@@ -1,4 +1,4 @@
-// Stand-ins for CFeObject::Func_636D0 (0x636D0): the globals it reads, the widget manager and menu flow as raw
+// Stand-ins for CFeFade::Func_636D0 (0x636D0): the globals it reads, the widget manager and menu flow as raw
 // storage (classes with virtuals), CInput::ActivePadsConnected (0x17750), C_vt_003AB4B8::Slot0 (0xC2DF0)
 // and CStateMachine::SetState (0x146E0).
 #include "core/inobject.h"
@@ -8,8 +8,8 @@
 #include "app/appstate.h"
 #include "net/netsession_min.h"
 #include "common/conv.h"
+#include "render/graphicsmgr.h"
 
-int g_screenWidth, g_screenHeight, g_safeAreaLeft, g_safeAreaRight, g_safeAreaTop;
 #define g_fe_4D4244 IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244
 #define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[16])  // 0x00559F8C
@@ -22,7 +22,7 @@ char g_widgetMgrStorage[0x8000];
 extern "C" char g_menuFlowStorage[0x1000];
 char g_menuFlowStorage[0x1000];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-void *volatile g_tickEscape[] = { &g_screenWidth, &g_screenHeight, &g_safeAreaLeft, &g_safeAreaRight, &g_safeAreaTop,
+void *volatile g_tickEscape[] = { &g_graphicsManager.m_displayWidth, &g_graphicsManager.m_displayHeight, &g_graphicsManager.m_safeAreaLeft, &g_graphicsManager.m_safeAreaRight, &g_graphicsManager.m_safeAreaTop,
     &g_fe_4D4244, &g_fe_4D537C, g_fe_559F8C, &g_timeStep, &g_fe_557854, &g_fe_557868, &g_app, &g_input,
     g_widgetMgrStorage, g_menuFlowStorage };
 

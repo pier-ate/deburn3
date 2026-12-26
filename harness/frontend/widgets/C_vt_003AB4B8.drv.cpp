@@ -11,23 +11,24 @@
 #include "core/textbank.h"
 #include "score/scoremessage.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_clob)();
 static volatile int g_sk[8];
 static void *volatile g_ptrEsc;
 static volatile float g_fl, g_fl2;
-CFont *g_font;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 CFeTextBoxParams g_feTextBoxParams;
 extern float g_fe_570394;
 CVec2 g_fe_406E10;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_570394
-void *volatile g_escB[] = { &g_textBank, &g_font };
+void *volatile g_escB[] = { &g_textBank, &g_graphicsManager.m_font };
 
-int           g_feNextLayer;
-CFeWidget    *g_feWidgets;
-CFeTexDict    g_feTexDict;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game      g_game;
-void *volatile g_escape4B8[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets, &g_feTexDict.m_textureId, &g_game };
+void *volatile g_escape4B8[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_feFade.m_texDict.m_textureId, &g_game };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).

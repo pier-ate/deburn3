@@ -21,10 +21,8 @@ struct SScreenState;
 void SaveMenuKey(SScreenState *s, int key);
 struct SNameEntryFlow;
 void ShowSaveMessage(SNameEntryFlow *s, int kind);
-int g_saveSpaceNeeded;          // 0x44CB14
-int g_saveSpaceFree;            // 0x44CB18
 CSaveGame g_saveGame;           // 0x420C88
-void *volatile g_escapeS19[] = { &g_saveSpaceNeeded, &g_saveSpaceFree, &g_saveDevice };
+void *volatile g_escapeS19[] = { &g_saveJob.m_clustersNeeded, &g_saveJob.m_clustersFree, &g_saveDevice };
 // 0x18790 StartDelete: no arguments, calls out.
 void StartDelete() { g_ssSink[18]++; g_ssClob(); }
 // 0x589E0: value=EAX, dst/fmt on the stack, caller-pop; calls out.
@@ -114,7 +112,6 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_ssSink[24] = size;
 }
 
-unsigned short *g_feTextHeap;
 // 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
 int CB3MessageBoxComponent::Func_D1660(int a, bool b)
 {
@@ -157,7 +154,7 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[30] = 1; return true; }
 SProfileRecord *g_profile;
 CSaveJob g_saveJob;
-void *volatile g_drvEscape[] = { &g_feTextHeap, &g_profile, &g_options, &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4) };
+void *volatile g_drvEscape[] = { &g_feFade.m_strings.m_next, &g_profile, &g_options, &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4) };
 struct SNameEntryFlow;
 void ConfirmNameEntry(SNameEntryFlow *s);
 // 0x21CE0 CSaveJob::StartSlot: this=EDX, slot=EAX, name and resetProfile on the stack, ret 8.

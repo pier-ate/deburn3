@@ -18,14 +18,14 @@ bool __stdcall ExtrasListOpen(CExtrasList *list)
 {
     CONV_STACK(list);
     CExtrasListView *view = (CExtrasListView *) list;
-    if (&g_screenMgr.m_s0BFC == g_feCurrentScreen) {
+    if (&g_screenMgr.m_s0BFC == g_feFade.m_screen) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = list;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = list;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     view->m_list.pos = view->m_cursor;
     view->m_list.count = 5;
     CMenuItem *firstItem = view->m_items;
@@ -67,14 +67,14 @@ bool __stdcall ExtrasListOpen(CExtrasList *list)
 void C_vt_003ABE9C::Slot0()
 {
     CExtrasListView *listView = (CExtrasListView *)this;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
     if (P23Raw<short>(input, 0x58)) {           // back
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
     } else {
         if (P23Raw<short>(input, 0x28) && listView->m_list.pos != 0) {                              // up
@@ -83,11 +83,11 @@ void C_vt_003ABE9C::Slot0()
             listView->m_list.pos++;
         } else {
             if (P23Raw<short>(input, 0x40)) {   // accept
-                g_fe_557A68 = 0;
-                g_feFlag_55927F = false;
-                g_fe_557A6C = g_game.input.m_b38;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
+                g_feFade.m_result = 0;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_pad = g_game.input.m_b38;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
                 PlayFeStartSound();
             }
             return;

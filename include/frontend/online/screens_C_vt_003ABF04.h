@@ -15,7 +15,6 @@
 #include "hud/hudwidget.h"
 #include "vehicle/netsnapshot.h"
 
-extern unsigned short *g_feTextHeap;            // 0x00559278 bump allocator for screen texts
 
 template <class T> inline T &RawAt(void *base, int offset) { return *(T *)((char *)base + offset); }
 

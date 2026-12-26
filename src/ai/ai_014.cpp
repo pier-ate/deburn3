@@ -19,17 +19,21 @@ extern int g_ai3F72CC;                  // 0x003F72CC
 extern int g_ai3F72D0;                  // 0x003F72D0
 extern int g_ai3F72D4;                  // 0x003F72D4
 
-// FUNCTION: 0x0016c370
-// esc516: `extern inline` (COMDAT): 0x16C4B0 spills across its calls (0 of 16 sites keep); neutral in the harness.
-extern inline __declspec(noinline) float CB3AIAvoidanceMap::FreeSpaceAt(int i)
+// p5x: one name per function: these are the inline members GenerateTarget 0x16C4B0 calls (18 sites; the compiler keeps them out of line there).
+// m65x (found by m60x): the table entry in a local gives GenerateTarget one symbol more per call, which decides the order of its reloads
+// (20 without, 0 with).
+// FUNCTION: 0x0016c370 ?GetFreeSpace@CB3AIAvoidanceMap@@
+inline float CB3AIAvoidanceMap::GetFreeSpace(int i) const
 {
-    return m_b[i] * (8.0f / 255.0f);
+    int n = m_b[i];
+    return (float)n * (8.0f / 255.0f);
 }
 
-// FUNCTION: 0x0016c390
-float CB3AIAvoidanceMap::CoverValueAt(int i)
+// FUNCTION: 0x0016c390 ?GetCoverValue@CB3AIAvoidanceMap@@
+inline float CB3AIAvoidanceMap::GetCoverValue(int i) const
 {
-    return m_c[i] * (500.0f / 32767.0f);
+    int n = m_c[i];
+    return (float)n * (500.0f / 32767.0f);
 }
 
 // FUNCTION: 0x0016c3b0
@@ -92,9 +96,6 @@ static __forceinline bool IsTurning(CAIAvoidRacer *racer)
     return CornerIsKnown(racer) && IsCornerFollowed(*(int *)((char *)racer + 0x1BF8));
 }
 
-// p432: replacing the inline GetFreeSpace/GetCoverValue uses after the min scan with the out-of-line
-// FreeSpaceAt/CoverValueAt (18 call sites like the game) made the harness score worse (909 -> 1087:
-// frame 0x48 vs the game's 0x68, game spills more); reverted.
 // m5s (34 forms, 52 holds): equal arms on R / t2 / the width 56, loop shapes 52-177, the clamp's arguments 174, forms of the inverse 52-60.
 // m12s (10 builds, 52 holds): equal arms on m_441 (either read) / m_442 56, on m_440 63; m_490 read volatile 52, through a local 56.
 // m21s (19 forms, 52 holds): the reciprocal as a running product 56-60, on the members 242; R through a local 174-373; the m walk as for / while 173-177.

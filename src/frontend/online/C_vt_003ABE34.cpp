@@ -23,11 +23,12 @@
 #include "frontend/screenmgr.h"         // CMenuItem
 #include "cg1/unicode.h"
 #include "frontend/feheap.h"
+#include "render/graphicsmgr.h"
 
 // Link-only escape (p572, esc229 linkctx.py kind 2): the online/front-end harnesses escape these (fe_standins.h,
 // online_globals.h drivers); the game reloads them after pointer stores. /OPT:REF drops the array.
 // Not g_fe_557838: escaping it cost 8 front-end functions (its load scheduled later: finallink_esc229).
-__declspec(selectany) void *volatile g_linkEscapeOnlineFe[] = { &g_feFlag_55927F, &g_fe_557A68 };
+__declspec(selectany) void *volatile g_linkEscapeOnlineFe[] = { &g_feFade.m_startFlag, &g_feFade.m_result };
 #include "frontend/feicons.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"    // g_feTextBoxParams
@@ -190,10 +191,10 @@ void COnlineScreen3ABE34::Func_B34F0()
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p && p->menu.rep[6].pressed) {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
@@ -223,10 +224,10 @@ void COnlineScreen3ABE34::Func_B3C40()
             m_380 = 3;
             m_110 = 6;
         } else if (r == 1 || r == 5 || r == 14) {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
@@ -270,10 +271,10 @@ void COnlineScreen3ABE34::Func_B3C40()
         if (r != 1 && r != 5)
             return;
     backSound:
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -327,10 +328,10 @@ back:
                 return;
             }
         } else {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
@@ -483,9 +484,9 @@ void OnlineEnterWait()
         g_widgetMgr.m_w0E70.Func_CCC90();
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.m_active = false;
-        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
         if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
         g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
@@ -493,22 +494,22 @@ void OnlineEnterWait()
     // esc121: ShowTextPanel (frontend/textpanel.h) written out: the panel's texture read, then BuildText's
     // own read (`root`) and its store order.
     const unsigned short *text = g_textBank->strings[0x12];
-    int texture = g_feTexDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_textureId;
     g_widgetMgr.m_w4A30.m_active = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     WaitTextBoxOffset();
     g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = 32.0f;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
     // esc151: the sprite stays the member (store, then call through the member), as in BuildText.
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
     g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F598, &s_waitPos, &s_waitPivot, &g_feFade,
                                                                  text, &g_feTextBoxParams, 3, 0);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
     panel->SetupPanelEx(&s_waitAnchor, &g_fe_4A30F8, &s_waitSize, 0x1b, 0);
     g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x12], false, false, 80.0f);
@@ -518,9 +519,9 @@ void OnlineEnterWait()
     if (g_widgetMgr.m_w0C8C.m_active)
         g_widgetMgr.m_w0C8C.Func_E3980();
     if (g_widgetMgr.m_w7634.m_active) {
-        g_feTexDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
         g_widgetMgr.m_w7634.m_panel = 0;
-        g_feTexDict.Free(g_widgetMgr.m_w7634.m_layer + 1, g_widgetMgr.m_w7634.m_textSprite);
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w7634.m_layer + 1, g_widgetMgr.m_w7634.m_textSprite);
         g_widgetMgr.m_w7634.m_active = false;
     }
     if (g_widgetMgr.m_w0D80.m_active) {
@@ -564,35 +565,35 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     g_widgetMgr.m_w0A98.SetText(0xE, title);
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.m_active = false;
-        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
         if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
         g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     }
     const unsigned short *text = view->m_370;
-    int texture = g_feTexDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_textureId;
     g_widgetMgr.m_w4A30.m_active = true;
     g_widgetMgr.m_w4A30.m_0B = false;
     ClearTextBoxOffset();
     g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = 32.0f;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(g_feTexDict.m_textureId,
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId,
                                                                        g_widgetMgr.m_w4A30.m_layer + 1);
     g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F598, &s_errPos, &s_errPivot, &g_feFade,
                                                                  text, &g_feTextBoxParams, 3, 0);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
     panel->SetupPanelEx(&s_errAnchor, &g_fe_4A30F0, &s_errSize, 0x1b, 0);
     if (g_widgetMgr.m_w7634.m_active) {
-        g_feTexDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
         g_widgetMgr.m_w7634.m_panel = 0;
-        g_feTexDict.Free(g_widgetMgr.m_w7634.m_layer + 1, g_widgetMgr.m_w7634.m_textSprite);
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w7634.m_layer + 1, g_widgetMgr.m_w7634.m_textSprite);
         g_widgetMgr.m_w7634.m_active = false;
     }
     g_widgetMgr.m_w7634.Init();
@@ -704,21 +705,21 @@ void COnlineScreen3ABE34::PollUserState()
 bool COnlineScreen3ABE34::Activate()
 {
     CSignInScreenView *view = (CSignInScreenView *)this;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     for (int i = 0; i < 0x28; i++) {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x10;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x10;
         view->m_texts[i] = text;
     }
-    unsigned short *buffer = g_feTextHeap;
-    g_feTextHeap += 0x200;
+    unsigned short *buffer = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x200;
     view->m_370 = buffer;
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
@@ -756,7 +757,7 @@ bool COnlineScreen3ABE34::Activate()
 // FUNCTION: 0x000b31d0 ?Slot0@COnlineScreen3ABE34@@UAEXXZ
 void COnlineScreen3ABE34::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     switch (m_110) {
     case 0:
@@ -768,10 +769,10 @@ void COnlineScreen3ABE34::Slot0()
     case 2:
         m_390++;
         if (m_390 > 720) {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)

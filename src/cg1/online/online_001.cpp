@@ -1279,8 +1279,8 @@ void CNetClockSync::Func_1B8820()
 }
 
 // ---- 0x001B7EF0 receive pump -----------------------------------------------------------------
-int g_netRxPackets;     // 0x004A1EC4 datagrams taken off the transport (debug counter)
-int g_netRxEchoes;      // 0x004A1EC8 datagrams from a known player address that were echoed
+int g_netRxPackets = 0; // 0x004A1EC4 datagrams taken off the transport (debug counter)
+int g_netRxEchoes = 0;  // 0x004A1EC8 datagrams from a known player address that were echoed
 
 struct CNetSessionRx                    // the session fields the pump reads (the shared view hides them)
 {

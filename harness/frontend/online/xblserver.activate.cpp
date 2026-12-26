@@ -9,6 +9,7 @@
 #include "common/pin.h"
 #include "common/xmmparam.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_actLib)(int);
 static volatile int g_actSink[16];
@@ -71,13 +72,11 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 
 extern CVec2 g_fe_4A2F00;
 extern float g_fe_56E574;
-CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
-unsigned short *g_feTextHeap;
 // g_fe_56E574 (the box height ShowTextPanel gets by value) is not escaped: the game loads it at its use,
 // after the first Alloc (match_m21).
 void *volatile g_actEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F00,
-                                 &g_font, &g_feTextBoxParams, &g_feTextHeap };
+                                 &g_graphicsManager.m_font, &g_feTextBoxParams, &g_feFade.m_strings.m_next };
 #include "textpanel_stubs.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
@@ -90,5 +89,4 @@ extern "C" __declspec(dllexport) void HarnessPanelAligned(CFeSpriteSetup *s, int
     g_actEsc[3] = &v;
     s->SetupPanelEx(&v, &v, &v, n, 0);
 }
-CFeTexDict g_feTexDict;
-void *volatile g_actEscape2[] = { &g_feTexDict };
+void *volatile g_actEscape2[] = { &g_feFade.m_texDict };

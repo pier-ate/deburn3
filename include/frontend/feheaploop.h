@@ -9,7 +9,7 @@
 static __forceinline void FreeInLoop(int layer, void *mem)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeHeapLayer *slot = &g_feTexDict.m_layers[layer];
+    CFeHeapLayer *slot = &g_feFade.m_texDict.m_layers[layer];
     CFeBlockList *list = &slot->blocks;
     if (block->next)
         block->next->prev = block->prev;

@@ -72,6 +72,7 @@ public:
     char m_pad700;
     bool m_701;
     bool m_702;
+    char m_pad703[0x708 - 0x703];       // (p5x: up to the next screen of g_screenMgr)
     bool ItemLocked(int i) const { return ((const char *)this)[0x16 + i * 20] != 0; }
 };
 void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id);   // 0x9BF20 (ret 0xC; id as two stack dwords)

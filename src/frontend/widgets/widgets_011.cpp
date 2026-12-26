@@ -14,6 +14,7 @@
 #include "hud/hudwidget.h"              // g_hudTextures
 #include "track/texdict.h"
 #include "core/conv.h"
+#include "render/graphicsmgr.h"
 
 extern float g_fe_571E20;               // 0x00571E20 (right edge the hint text may reach)
 
@@ -41,14 +42,13 @@ static SPair s_capUv1     = { 1.0f, 0.3984375f };       // 0x408828 cap uv1
 
 // m31w (rules 200, 208): named constants; the number of names decides the operand order of the row products. Harness: 6
 // to 8 names 9, 9 to 18 names 29. The link turns the same product between 8 and 9 names (seen in scratch copies; this text's
-// own score in the link is not measured).
+// own score in the link is not measured). p8x: the font as a member of g_graphicsManager counts as one name more (29), so the row
+// text's height 27.0f is a plain number now (0); with g_feFade as one object the bars' height 28.0f too.
 static const float kHintTitleHeight = 36.0f;
 static const float kHintTitleSpacing = 1.5f;
 static const float kHintTitleWidth = 400.0f;
-static const float kHintLineHeight = 27.0f;
 static const float kHintBarWidth = 110.0f;
 static const float kHintCapWidth = 500.0f;
-static const float kHintBarHeight = 28.0f;
 
 // FUNCTION: 0x000eddc0 (matched m35x 9 -> 0, 13 builds: the dead read of s_textStep.x in front. Older: m31w 44 -> 9, 60 builds: names, harness pool (common/litpool.h), the text row without its helper. Left, one product: the text row's
 // x (game a copy of i times s_textStep.x from memory, ours the step loaded first). With 9 or more names x is right and y turns (29). m28w 44 unchanged, 27 builds: `off + base` against `base + off` follows the symbol numbers: one named constant or one pool constant less turns more sums the wrong way (70 / 72), none turns the
@@ -79,18 +79,18 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
     // m35x, needed for the match: a dead read, no code. It gives s_textStep.x a lower symbol number than the row loop would, so the
     // row's `x * i` takes i first and `y * i` takes y first, as in the game (operand order follows these numbers).
     { float z = s_textStep.x; }
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     CTexDict *hud = g_hudTextures;
     int layer = w->m_layer;
     int textLayer = layer + 1;
     CTexture *bars = hud->Find("loading_bars");
     w->m_active = true;
     w->m_0B = false;
-    CFeSprite *head = (CFeSprite *)g_feTexDict.Alloc(tex, textLayer);
+    CFeSprite *head = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, textLayer);
     w->m_0C = head;
     if (kind == 2) {
         CVec2 pivot(1.0f, 0.5f);
-        head->SetText(&PAIR(s_hdrTextPos), &pivot, &g_feTextColour, &g_feTextColour2, kHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], 0x33, kHintTitleWidth);
+        head->SetText(&PAIR(s_hdrTextPos), &pivot, &g_feFade.m_text, &g_feFade.m_text2, kHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], 0x33, kHintTitleWidth);
         return true;
     }
     int base;
@@ -102,27 +102,27 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
         base = textId;
     // h12w: (float)i is written at each use (no `float f`): the game copies the converted value per product
     for (int i = 0; i < 2; i++) {
-        CFeSpriteDef *text = g_feTexDict.Alloc(tex, textLayer);
+        CFeSpriteDef *text = g_feFade.m_texDict.Alloc(tex, textLayer);
         ((void **)&w->m_18)[i] = text;
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 anchor = PAIR(s_textStep) * (float)i + PAIR(s_textPos);
-        text->SetupFontText(kHintLineHeight, g_font, &anchor, &textPivot, (const CVec4 *)g_feCameraTarget, g_textBank->strings[base + 1 + i], g_2dTextDraw[2]);
+        text->SetupFontText(27.0f, g_graphicsManager.m_font, &anchor, &textPivot, &g_feFade.m_white, g_textBank->strings[base + 1 + i], g_2dTextDraw[2]);
         *(CVec2 *)&text->textScale = CVec2(1.2f / text->size.x, 1.2f / text->size.y);
 
-        CFeSprite *bar = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
+        CFeSprite *bar = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
         w->m_pairs[i].first = bar;
         CVec2 imgPos = PAIR(s_imgPos) + PAIR(s_imgStep) * (float)i;
-        CVec2 imgSize(kHintBarWidth, kHintBarHeight);
+        CVec2 imgSize(kHintBarWidth, 28.0f);
         CVec2 imgPivot(1.0f, 0.5f);
-        bar->SetImage(&imgPos, &imgPivot, &imgSize, (const CVec4 *)g_feCameraTarget, bars,
+        bar->SetImage(&imgPos, &imgPivot, &imgSize, &g_feFade.m_white, bars,
                       &((const CVec2 *)s_rowUv[i])[0], &((const CVec2 *)s_rowUv[i])[1], 0);
 
-        CFeSprite *cap = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
+        CFeSprite *cap = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
         w->m_pairs[i].second = cap;
         CVec2 capPos = PAIR(s_imgStep) * (float)i + PAIR(s_imgPos);
-        CVec2 capSize(kHintCapWidth, kHintBarHeight);     // i3x: 500 wide, like the end image (0xEDF56 loads 0x3A2808), not 110
+        CVec2 capSize(kHintCapWidth, 28.0f);     // i3x: 500 wide, like the end image (0xEDF56 loads 0x3A2808), not 110
         CVec2 capPivot(0.0f, 0.5f);
-        cap->SetImage(&capPos, &capPivot, &capSize, (const CVec4 *)g_feCameraTarget, bars,
+        cap->SetImage(&capPos, &capPivot, &capSize, &g_feFade.m_white, bars,
                       &PAIR(s_capUv0), &PAIR(s_capUv1), 0);
 
         // The line may not run past the panel's right edge: shrink it to fit and place it again.
@@ -138,20 +138,20 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
         }
     }
     CVec2 headPivot(1.0f, 0.5f);
-    ((CFeSprite *)w->m_0C)->SetText(&PAIR(s_hdrTextPos), &headPivot, &g_feTextColour, &g_feTextColour2, kHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], 0x33, kHintTitleWidth);
+    ((CFeSprite *)w->m_0C)->SetText(&PAIR(s_hdrTextPos), &headPivot, &g_feFade.m_text, &g_feFade.m_text2, kHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], 0x33, kHintTitleWidth);
 
-    CFeSprite *hdrImg = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
+    CFeSprite *hdrImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
     w->m_10 = hdrImg;
-    CVec2 hdrSize(kHintBarWidth, kHintBarHeight);
+    CVec2 hdrSize(kHintBarWidth, 28.0f);
     CVec2 hdrPivot(1.0f, 0.5f);
-    hdrImg->SetImage(&PAIR(s_hdrPos), &hdrPivot, &hdrSize, (const CVec4 *)g_feCameraTarget, bars,
+    hdrImg->SetImage(&PAIR(s_hdrPos), &hdrPivot, &hdrSize, &g_feFade.m_white, bars,
                      &PAIR(s_hdrUv0), &PAIR(s_hdrUv1), 0);
 
-    CFeSprite *endImg = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
+    CFeSprite *endImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
     w->m_14 = endImg;
-    CVec2 endSize(kHintCapWidth, kHintBarHeight);
+    CVec2 endSize(kHintCapWidth, 28.0f);
     CVec2 endPivot(0.0f, 0.5f);
-    endImg->SetImage(&PAIR(s_hdrPos), &endPivot, &endSize, (const CVec4 *)g_feCameraTarget, bars,
+    endImg->SetImage(&PAIR(s_hdrPos), &endPivot, &endSize, &g_feFade.m_white, bars,
                      &PAIR(s_capUv0), &PAIR(s_capUv1), 0);
     return true;
 }

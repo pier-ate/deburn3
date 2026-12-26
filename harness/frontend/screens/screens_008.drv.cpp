@@ -24,7 +24,6 @@ PIN_FUNC(qsort);
 // Slot2 (0x755E0) callees and data.
 SOnlineBoardRow g_onlineBoard[8];
 char g_fe_56D810[0x20];
-CVec4 g_feColourSelected, g_feCaptionColour;
 // f40b: Slot2 indexes the real 9-row grids g_fe_467760 (cells, defined further down) / g_fe_467A28 (texts) by
 // `[n]`; the row-1 views g_fe_46779C / g_fe_467B86 are gone.
 UTF16 g_fe_467A28[9][5][35];

@@ -1,6 +1,7 @@
 // Harness driver for src/world/environment.cpp.
 #include "core/inobject.h"
 #include "common/pin.h"
+#include "gamemodes/statustable_aae48.h"
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "common/xmmparam.h"
 #include "core/conv.h"
@@ -101,15 +102,13 @@ void *volatile harness_escape_flare[] = { &s_flareBehind, &s_flareSizeX, &s_flar
 CScreenFade g_screenFade;
 CGraphicsManager g_graphicsManager;
 CB3Game g_game;
-int g_localOwnerId;
-extern int g_3FA66C;  extern int g_3FA65C;  extern int g_3FA5E4;
 extern float g_flareGreenLift;
 // g_playerFlows holds polymorphic objects: raw storage under the symbol.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
 void *volatile harness_escape[] = { &g_environment, &g_screenFade, &g_audio4D53AC, &g_timeStep, &g_raceState, &g_graphicsManager, &g_playerFlowsStorage,
-                                    &g_3FA5E4, &g_3FA66C, &g_3FA65C };
+                                    &g_statusTable.m_rec924.busy, &g_statusTable.m_lock4[1].busy, &g_statusTable.m_lock4[0].busy };
 
 // 0x157630: this unused (ret 8), the id on the stack.
 int CIdList::GetRegion(CgsID id)
@@ -211,7 +210,7 @@ static float g_dirIn[3], g_angOut, g_radOut;
 // LoadStep (0x1888F0) callees.
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 extern int g_sunTexC;  extern int g_sunTexB;  extern int g_sunTexA;
-__declspec(align(16)) char g_statusTableStorage[0x990];
+__declspec(align(16)) char g_statusTableStorage[0x9F8];
 #pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
@@ -240,11 +239,6 @@ void CIdList::GetTrackPath(char *out, CgsID id)
     g_sink2 = (int)id;
     g_fp();
 }
-struct C_vt_003AAE48 : CStatusTable     // as src/world/environment.cpp declares it
-{
-    virtual int TryLock(int type, int index);
-    virtual int GetValue(int type);
-};
 // 0x23870 / 0x23B00: this=ECX, args on the stack (ret 8 / ret 4).
 int C_vt_003AAE48::TryLock(int type, int index)
 {

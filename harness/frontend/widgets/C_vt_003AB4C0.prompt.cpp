@@ -27,5 +27,4 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
 }
 
 #include "frontend/fecommon.h"
-char g_feCameraTarget[16];
-void *volatile g_prompt4C0Esc[] = { &g_feCameraTarget };
+void *volatile g_prompt4C0Esc[] = { &g_feFade.m_white };

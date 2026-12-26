@@ -14,6 +14,7 @@
 #include "core/conv.h"
 #include "game/teamcrashtally.h"
 #include "frontend/feheaploop.h"        // FreeInLoop
+#include "render/graphicsmgr.h"
 
 // The widget's layout block past the sprites (m_24): the column rectangle and the text buffers.
 struct CTallyTextView
@@ -30,7 +31,6 @@ struct CTallyTextView
     unsigned short *numbers[2];         // +0x38 one string buffer per column
 };
 
-extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
 // esc535: a CVec2 temporary built in a call's argument list (the original's `&CVec2(..)`).
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
@@ -63,7 +63,7 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     CTallyTextView *v = (CTallyTextView *)this;
     m_active = true;
     m_0B = false;
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     int layer = m_layer;
     v->origin = *a;
     v->extent = *b;
@@ -71,21 +71,21 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     CFeSpriteDef **sprites = m_sprites;
     CFeSpriteDef **slot = sprites;
     for (int i = 0; i < 6; i++)
-        *slot++ = g_feTexDict.Alloc(tex, layer);
-    unsigned short *text = g_feTextHeap;
-    g_feTextHeap += 16;
+        *slot++ = g_feFade.m_texDict.Alloc(tex, layer);
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 16;
     v->numbers[0] = text;
-    text = g_feTextHeap;
-    g_feTextHeap += 16;
+    text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 16;
     v->numbers[1] = text;
 
     CHudSprite *bar = (CHudSprite *)m_sprites[5];
     SetSplitBar(bar, CVec2(v->left, v->top + 1.0f), CVec2(0.0f, 0.0f), *(const CVec2 *)&v->extent,
-                *(const CVec4 *)g_feCameraTarget);
+                g_feFade.m_white);
 
     {   // esc535: the title read first, pos/pivot as argument-list temporaries (80 -> 74)
     const wchar_t *title = (const wchar_t *)g_textBank->strings[0x9CD];
-    ((CHudSprite *)sprites[0])->SetPromptText(g_font, TempVec2(CVec2(v->left + 24.0f, midY)), TempVec2(CVec2(0.0f, 0.5f)), (const CVec4 *)g_feCameraTarget, 1, 1, 0, v->height * 1.1f, title, 0, FLT_MAX);
+    ((CHudSprite *)sprites[0])->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(v->left + 24.0f, midY)), TempVec2(CVec2(0.0f, 0.5f)), &g_feFade.m_white, 1, 1, 0, v->height * 1.1f, title, 0, FLT_MAX);
     }
     LayoutTexts();
     return true;
@@ -130,8 +130,6 @@ void C_vt_003AB580::Release()
 // i.e. the innermost object starts at crashSetup2P + 0x190 and holds the numbers at +0x38, the same offset as
 // CTallyTextView::numbers, so both reads share the `0x38 + 4i` induction value (one member at +0x1C8: 23, the
 // walker starts at m_sprites instead).
-extern CVec4  g_feColourSelected;       // 0x00557890
-extern CVec4  g_feCaptionColour;        // 0x00557A00 (g_feFade+0x180)
 #include "core/vec2init.h"
 extern SVec2Init g_fe_407880Data;  // 0x00407880 (1.2, 1.2)
 #define g_fe_407880 ((CVec2 &)g_fe_407880Data)
@@ -158,12 +156,12 @@ void C_vt_003AB580::LayoutTexts()
         IntToWStrFwd(v->numbers[i], TeamCrashTally().m_numbers[i]);
         CVec2 posA(x, v->top - 2.0f);
         CFeSpriteDef *name = m_sprites[1 + i];
-        name->SetupFontText(v->height * 0.7f, g_font, &posA, &pivotA, &g_feColourSelected, g_playerNames[i], g_2dTextDraw[2]);
+        name->SetupFontText(v->height * 0.7f, g_graphicsManager.m_font, &posA, &pivotA, &g_feFade.m_selected, g_playerNames[i], g_2dTextDraw[2]);
         CVec2 tsA = g_fe_407880 / name->size;
         name->textScale = *(CFeTextScale *)&tsA;
         CVec2 posB(x, yB);
         CFeSpriteDef *num = m_sprites[3 + i];
-        num->SetupFontText(v->height * 1.2f, g_font, &posB, &pivotB, &g_feCaptionColour, v->numbers[i], g_2dTextDraw[2]);
+        num->SetupFontText(v->height * 1.2f, g_graphicsManager.m_font, &posB, &pivotB, &g_feFade.m_caption, v->numbers[i], g_2dTextDraw[2]);
         CVec2 tsB = g_fe_407880 / num->size;
         num->textScale = *(CFeTextScale *)&tsB;
     }

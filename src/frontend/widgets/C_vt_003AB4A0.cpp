@@ -78,14 +78,14 @@ bool C_vt_003AB4A0::Refresh()
     int panelLayer = m_layer;
     m_active = true;
     m_0B = false;
-    CGt2dFrame *rootFrame = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *rootFrame = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     int textLayer = panelLayer + 1;
     m_18 = (CFeSpriteDef *)FeAddChildInline(rootFrame);
     FeResetRect(m_18);
-    if (g_feScreenPhase == 0)
+    if (g_feFade.m_phase == 0)
         FeSetPos(m_18, 0.0f, g_fe_5712dc);
-    m_0c = g_feTexDict.Alloc((int)m_18, panelLayer);
-    m_14 = g_feTexDict.Alloc((int)m_18, textLayer);
+    m_0c = g_feFade.m_texDict.Alloc((int)m_18, panelLayer);
+    m_14 = g_feFade.m_texDict.Alloc((int)m_18, textLayer);
     {
         CVec2 panelSize(g_fe_571268, g_fe_5712a0);
         CVec2 panelPivot(0.0f, 1.0f);
@@ -99,7 +99,7 @@ bool C_vt_003AB4A0::Refresh()
         ((CFeSpriteSetup *)m_14)->SetupPanel(&textAnchor, &textPivot, &textSize);
     }
     if ((void *)g_session != (void *)&g_frontEnd) {
-        m_10 = g_feTexDict.Alloc((int)m_18, textLayer);
+        m_10 = g_feFade.m_texDict.Alloc((int)m_18, textLayer);
         FeCopySprite(m_0c, m_10);
     }
     return true;
@@ -128,12 +128,12 @@ extern inline __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CF
 // in place (CVec2::operator-=: x -= 0 round-trips x through XMM1 into the same slot).
 void C_vt_003AB4A0::Slot0(int arg)
 {
-    switch (g_feScreenPhase) {
+    switch (g_feFade.m_phase) {
     case 2:
     case 3:
     case 4:
         if (g_widgetMgr.m_w0D08.m_active) {
-            float off = g_fe_557A60 * 32.0f;
+            float off = g_feFade.m_progress * 32.0f;
             CVec2 p = m_14->pos;
             p -= CVec2(0.0f, off);
             m_0c->pos = p;
@@ -147,7 +147,7 @@ void C_vt_003AB4A0::Slot0(int arg)
         // fall through
     case 0:
     case 1: {
-        float off = g_fe_557A60 * -96.0f;
+        float off = g_feFade.m_progress * -96.0f;
         FeSetPos(m_18, 0.0f, off + g_fe_5712dc);
         break;
     }
@@ -162,12 +162,12 @@ void C_vt_003AB4A0::Release()
     int layer = m_layer;
     int textLayer = layer + 1;
     m_active = false;
-    g_feTexDict.Free(layer, m_0c);
+    g_feFade.m_texDict.Free(layer, m_0c);
     m_0c = 0;
-    g_feTexDict.Free(textLayer, m_14);
+    g_feFade.m_texDict.Free(textLayer, m_14);
     m_14 = 0;
     if (m_10) {
-        g_feTexDict.Free(textLayer, m_10);
+        g_feFade.m_texDict.Free(textLayer, m_10);
         m_10 = 0;
     }
     FeFreeRootSprite(m_18);

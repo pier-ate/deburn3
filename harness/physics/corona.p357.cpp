@@ -4,6 +4,7 @@
 #include "render/trails.h"
 #include "render/shapeparticles.h"
 #include "common/conv.h"
+#include "frontend/fefade.h"
 
 static void (*volatile g_fp357)();
 static int *volatile g_pq;
@@ -57,6 +58,5 @@ void CTrail::Init(int type)
 // ---- 0x184590 (FxHitEffects) ----
 #include "game/raceobj.h"
 CB3Game g_game;                            // 0x004A71A0 (input at +0x706C)
-void *g_feCurrentScreen;                               // 0x00557A70
 // esc567 (tools/escprune.py): &g_fxJoltFadeA and &g_fxJoltFadeB no longer escaped: 0x184590 172 -> 153 (each alone 161 / 157).
-void *volatile g_p357_escape2[] = { &g_game, &g_noFrontEndReturn, &g_feCurrentScreen, &g_fxJoltModeA, &g_fxJoltModeB, &g_fxJoltScaleA, &g_fxJoltTimeA, &g_fxJoltScaleB, &g_fxJoltTimeB };
+void *volatile g_p357_escape2[] = { &g_game, &g_noFrontEndReturn, &g_feFade.m_screen, &g_fxJoltModeA, &g_fxJoltModeB, &g_fxJoltScaleA, &g_fxJoltTimeA, &g_fxJoltScaleB, &g_fxJoltTimeB };

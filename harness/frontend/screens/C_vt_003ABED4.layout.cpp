@@ -6,16 +6,14 @@
 #include "frontend/fedraw.h"
 #include "common/conv.h"
 #include "core/vec4.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_lyFp)();
 static volatile int g_lySink[16];
 
-CFont *g_fontSmall;                                     // 0x4D6188
-CFont *g_font;                                          // 0x4D6180
 CFeUVRect g_feIconUVs[24];                              // 0x5576B0
-CVec4 g_feColourSelected;                               // 0x557890
-void *volatile g_lyEsc[] = { &g_fontSmall, &g_font, g_feArrowTexture, g_feIconUVs,
-                             &g_feColourSelected, &g_feWhite };
+void *volatile g_lyEsc[] = { &g_graphicsManager.m_fontSmall, &g_graphicsManager.m_font, g_feArrowTexture, g_feIconUVs,
+                             &g_feFade.m_selected, &g_feFade.m_white };
 
 // 0xECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
 bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)

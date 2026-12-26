@@ -16,8 +16,8 @@ char g_screenMgrStorage[0xDD70];
 extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
-CFeFade  g_feFade;
-void    *g_feCurrentScreen;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 void *volatile g_escape[] = { &g_game, &g_feFade };
 
 // 0x63670 CFeFade::Reset: this=EAX, calls out.

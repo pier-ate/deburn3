@@ -15,9 +15,9 @@
 #include "frontend/C_vt_003AB5D8.h"
 
 #include "core/vec2init.h"
+#include "render/graphicsmgr.h"
 extern SVec2Init g_feLayoutPosData[];  // 0x00407EB0 (.data pairs: anchors of the prompt row)
 #define g_feLayoutPos ((CVec2 *)g_feLayoutPosData)
-extern CVec4 g_feFadeColour2;
 // .data tuning floats (one declaration each: mvplink reads one address per line; with the shared line
 // g_fe_57131c/g_fe_57134c were zero-filled in the MVP link and the help bar sat at y = 0, mvploop8)
 extern float g_fe_57131c;               // 0x0057131C (504.0: help bar y when hidden)
@@ -32,11 +32,11 @@ extern float g_hintScale[];             // 0x00397AF8 (.rdata: default scale per
 
 typedef CFeSpriteDef *CFeSpritePtr;
 
-// FeFree with the layer table g_feTexDict.m_layers (0x557A4C) indexed by byte offset.
+// FeFree with the layer table g_feFade.m_texDict.m_layers (0x557A4C) indexed by byte offset.
 static __forceinline void FreeSpriteLayer(void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = (CFeBlockList *)((char *)&g_feTexDict.m_layers->blocks + layer * sizeof(CFeHeapLayer));
+    CFeBlockList *list = (CFeBlockList *)((char *)&g_feFade.m_texDict.m_layers->blocks + layer * sizeof(CFeHeapLayer));
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -57,7 +57,7 @@ static __forceinline void FreeSpriteLayer(void *mem, int layer)
 static __forceinline void FreeSpriteAtOffset(void *mem, int off)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = (CFeBlockList *)((char *)g_feTexDict.m_layers + off + offsetof(CFeHeapLayer, blocks));
+    CFeBlockList *list = (CFeBlockList *)((char *)g_feFade.m_texDict.m_layers + off + offsetof(CFeHeapLayer, blocks));
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -75,7 +75,7 @@ static __forceinline void FreeSpriteAtOffset(void *mem, int off)
 // The same free with the layer's list formed before the block (Release's order).
 static __forceinline void FreeSpriteInLayer(int layer, void *mem)
 {
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
     CFeBlock *block = (CFeBlock *)mem - 1;
     if (block->next)
         block->next->prev = block->prev;
@@ -113,7 +113,7 @@ void BuildPromptLabelRight(CB3PromptsComponent *w);             // 0xD43D0
 void BuildPromptLabelAlt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
-    int texId = g_feTexDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_textureId;
     float x = g_feLayoutPos[6].x;
     float y = g_feLayoutPos[6].y;
     float bx = x;
@@ -122,13 +122,13 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w)
     half = half * 0.5f + 5.0f;
     x -= half;
     if (!w->Raw<CFeSpritePtr>(0x28))
-        w->Raw<CFeSpritePtr>(0x28) = g_feTexDict.Alloc(texId, layer);
+        w->Raw<CFeSpritePtr>(0x28) = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 pivot(1.0f, 0.5f);
     const unsigned short *text = g_textBank->strings[0xBFA];
     CVec2 textPos(x, y);
-    w->Raw<CFeSpritePtr>(0x28)->SetupFontText(g_k3A35C4, g_font, &textPos, &pivot, &g_feFadeColour2, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    w->Raw<CFeSpritePtr>(0x28)->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.m_fade2, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->Raw<CFeSpritePtr>(0x54))
-        w->Raw<CFeSpritePtr>(0x54) = g_feTexDict.Alloc(texId, layer);
+        w->Raw<CFeSpritePtr>(0x54) = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     CVec2 anchor(bx, y);
     w->Raw<CFeSpritePtr>(0x54)->SetupButton(&anchor, &btnPivot, 3);
@@ -138,17 +138,17 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w)
 void BuildPromptLabelLeft(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
-    int texId = g_feTexDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_textureId;
     float x = g_feButtonSizes[3].x * 0.5f + 5.0f;
     x += g_feLayoutPos[2].x;
     if (!w->Raw<CFeSpritePtr>(0x7C))
-        w->Raw<CFeSpritePtr>(0x7C) = g_feTexDict.Alloc(texId, layer);
+        w->Raw<CFeSpritePtr>(0x7C) = g_feFade.m_texDict.Alloc(texId, layer);
     const unsigned short *text = g_textBank->strings[0x147];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x, g_feLayoutPos[2].y);
-    w->Raw<CFeSpritePtr>(0x7C)->SetupFontText(g_k3A35C4, g_font, &textPos, &pivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    w->Raw<CFeSpritePtr>(0x7C)->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->Raw<CFeSpritePtr>(0x90))
-        w->Raw<CFeSpritePtr>(0x90) = g_feTexDict.Alloc(texId, layer);
+        w->Raw<CFeSpritePtr>(0x90) = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     w->Raw<CFeSpritePtr>(0x90)->SetupButton(&g_feLayoutPos[2], &btnPivot, 3);
 }
@@ -158,16 +158,16 @@ void BuildPromptLabelLeft(CB3PromptsComponent *w)
 void BuildPromptLabelRight(CB3PromptsComponent *prompts)
 {
     int layer = prompts->m_layer;
-    int texId = g_feTexDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_textureId;
     float labelX = g_feLayoutPos[4].x - (g_feButtonSizes[3].x * 0.5f + 5.0f);
     if (!prompts->Raw<CFeSpritePtr>(0x84))
-        prompts->Raw<CFeSpritePtr>(0x84) = g_feTexDict.Alloc(texId, layer);
+        prompts->Raw<CFeSpritePtr>(0x84) = g_feFade.m_texDict.Alloc(texId, layer);
     const unsigned short *labelText = g_textBank->strings[0x1C7];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, g_feLayoutPos[4].y);
-    prompts->Raw<CFeSpritePtr>(0x84)->SetupFontText(g_k3A35C4, g_font, &labelPos, &labelPivot, &g_feFade.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
+    prompts->Raw<CFeSpritePtr>(0x84)->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->Raw<CFeSpritePtr>(0x98))
-        prompts->Raw<CFeSpritePtr>(0x98) = g_feTexDict.Alloc(texId, layer);
+        prompts->Raw<CFeSpritePtr>(0x98) = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     prompts->Raw<CFeSpritePtr>(0x98)->SetupButton(&g_feLayoutPos[4], &buttonPivot, 3);
 }
@@ -177,17 +177,17 @@ void BuildPromptLabelRight(CB3PromptsComponent *prompts)
 void BuildPromptLabelFlag(CB3PromptsComponent *prompts, bool flag)
 {
     int layer = prompts->m_layer;
-    int texDictId = g_feTexDict.m_textureId;
+    int texDictId = g_feFade.m_texDict.m_textureId;
     int stringId = flag ? 0x1C5 : 0x1C6;
     float labelX = g_feLayoutPos[3].x - (g_feButtonSizes[8].x * 0.5f + 5.0f);
     if (!prompts->Raw<CFeSpritePtr>(0x80))
-        prompts->Raw<CFeSpritePtr>(0x80) = g_feTexDict.Alloc(texDictId, layer);
+        prompts->Raw<CFeSpritePtr>(0x80) = g_feFade.m_texDict.Alloc(texDictId, layer);
     const unsigned short *text = g_textBank->strings[stringId];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, g_feLayoutPos[3].y);
-    prompts->Raw<CFeSpritePtr>(0x80)->SetupFontText(g_k3A35C4, g_font, &labelPos, &labelPivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    prompts->Raw<CFeSpritePtr>(0x80)->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->Raw<CFeSpritePtr>(0x94))
-        prompts->Raw<CFeSpritePtr>(0x94) = g_feTexDict.Alloc(texDictId, layer);
+        prompts->Raw<CFeSpritePtr>(0x94) = g_feFade.m_texDict.Alloc(texDictId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     prompts->Raw<CFeSpritePtr>(0x94)->SetupButton(&g_feLayoutPos[3], &buttonPivot, 8);
 }
@@ -199,13 +199,13 @@ void BuildPromptLabelFlag(CB3PromptsComponent *prompts, bool flag)
 void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
 {
     int layer = m_layer;
-    int texId = g_feTexDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_textureId;
     if (scale < 0.0f)
         scale = g_hintScale[slot];
     float pivotX = 0.0f;
     float buttonX = (g_fe_571368 - g_fe_571348) * scale + g_fe_571348;
     float posY = g_fe_57131c;
-    if (g_feScreenPhase == 5)
+    if (g_feFade.m_phase == 5)
         posY = g_fe_57131c + g_fe_571394;
     float textX;
     float halfWidth = 0.5f * g_feButtonSizes[slot].x + 5.0f;
@@ -215,12 +215,12 @@ void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
     } else
         textX = halfWidth + buttonX;
     if (!Raw < CFeSpritePtr > (0x1C + slot * 4))
-        Raw < CFeSpritePtr > (0x1C + slot * 4) = g_feTexDict.Alloc(texId, layer);
+        Raw < CFeSpritePtr > (0x1C + slot * 4) = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 textPivot(pivotX, 0.5f);
     CVec2 textPos(textX, posY);
-    Raw < CFeSpritePtr > (0x1C + slot * 4)->SetupFontText(g_k3A35C4, g_font, &textPos, &textPivot, &g_feFadeColour2, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB);
+    Raw < CFeSpritePtr > (0x1C + slot * 4)->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_fade2, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB);
     if (!Raw < CFeSpritePtr > (0x48 + slot * 4))
-        Raw < CFeSpritePtr > (0x48 + slot * 4) = g_feTexDict.Alloc(texId, layer);
+        Raw < CFeSpritePtr > (0x48 + slot * 4) = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     CVec2 buttonPos(buttonX, posY);
     Raw < CFeSpritePtr > (0x48 + slot * 4)->SetupButton(&buttonPos, &buttonPivot, slot);
@@ -232,23 +232,23 @@ void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
 void CB3PromptsComponent::Func_D4180(bool useAltLayout)
 {
     int layer = m_layer;
-    int texId = g_feTexDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_textureId;
     if (!Raw<CFeSpritePtr>(0x78))
-        Raw<CFeSpritePtr>(0x78) = g_feTexDict.Alloc(texId, layer);
+        Raw<CFeSpritePtr>(0x78) = g_feFade.m_texDict.Alloc(texId, layer);
     float textOffsetX = g_feButtonSizes[5].x * 0.5f + 5.0f;
     if (useAltLayout) {
         const unsigned short *label = g_textBank->strings[0x14];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(g_feLayoutPos[5].x + textOffsetX, g_feLayoutPos[5].y);
-        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_k3A35C4, g_font, &textPos, &textPivot, &g_feFadeColour2, label, (PFN_FeSpriteDraw)Draw2DTextB);
+        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_fade2, label, (PFN_FeSpriteDraw)Draw2DTextB);
     } else {
         const unsigned short *label = g_textBank->strings[0x14];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(g_feLayoutPos[1].x + textOffsetX, g_feLayoutPos[1].y);
-        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_k3A35C4, g_font, &textPos, &textPivot, &g_feFade.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
+        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
     }
     if (!Raw<CFeSpritePtr>(0x8C))
-        Raw<CFeSpritePtr>(0x8C) = g_feTexDict.Alloc(texId, layer);
+        Raw<CFeSpritePtr>(0x8C) = g_feFade.m_texDict.Alloc(texId, layer);
     if (useAltLayout) {
         CVec2 buttonPivot(0.5f, 0.5f);
         Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[5], &buttonPivot, 5);
@@ -264,21 +264,21 @@ void CB3PromptsComponent::Func_D4180(bool useAltLayout)
 void CB3PromptsComponent::Func_D45E0(int textId, bool flag)
 {
     int layer = m_layer;
-    int texDictId = g_feTexDict.m_textureId;
+    int texDictId = g_feFade.m_texDict.m_textureId;
     float anchorX = g_fe_571318;
     float anchorY = g_fe_57131c;
     if (!flag)
         anchorX = g_fe_57134c;
-    if (g_feScreenPhase == 5)
+    if (g_feFade.m_phase == 5)
         anchorY = g_fe_571394 + g_fe_57131c;
     if (!Raw<CFeSpritePtr>(0x9C))
-        Raw<CFeSpritePtr>(0x9C) = g_feTexDict.Alloc(texDictId, layer);
+        Raw<CFeSpritePtr>(0x9C) = g_feFade.m_texDict.Alloc(texDictId, layer);
     const unsigned short *text = g_textBank->strings[textId];
     CVec2 textPivot(0.0f, 0.5f);
     CVec2 textPos(anchorX + 21.0f, anchorY);
-    Raw<CFeSpritePtr>(0x9C)->SetupFontText(g_k3A35C4, g_font, &textPos, &textPivot, &g_feFadeColour2, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    Raw<CFeSpritePtr>(0x9C)->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_fade2, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!Raw<CFeSpritePtr>(0xA0))
-        Raw<CFeSpritePtr>(0xA0) = g_feTexDict.Alloc(texDictId, layer);
+        Raw<CFeSpritePtr>(0xA0) = g_feFade.m_texDict.Alloc(texDictId, layer);
     CVec2 boxPivot(0.5f, 0.5f);
     CVec2 boxAnchor(anchorX, anchorY);
     Raw<CFeSpritePtr>(0xA0)->SetupFlagBox(&boxAnchor, &boxPivot, Raw<int>(0x18));
@@ -488,7 +488,7 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
 void CB3PromptsComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
-    int parent = g_feTexDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_textureId;
     bool lit = false;
     int icon;
     unsigned __int64 shown = Raw<unsigned __int64>(0x10);
@@ -526,7 +526,7 @@ void CB3PromptsComponent::Slot0(int arg)
         if (lit == true) {
             CFeSprite *spr = Raw<CFeSprite *>(0xA4);
             if (!spr) {
-                spr = (CFeSprite *)g_feTexDict.Alloc(parent, m_layer);
+                spr = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer);
                 Raw<CFeSprite *>(0xA4) = spr;
                 CVec4 colour;
                 colour.x = 1.0f; colour.y = 1.0f; colour.z = 1.0f; colour.w = 1.0f;
@@ -545,7 +545,7 @@ void CB3PromptsComponent::Slot0(int arg)
     float t;
     float &timer = Raw<float>(0xA8);
     bool slideOut;
-    switch (g_feScreenPhase) {
+    switch (g_feFade.m_phase) {
     case 2:
     case 5:
         slideOut = Raw<bool>(0xAC);
@@ -634,9 +634,9 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
     Raw<int>(0x18) = extra;
     Raw<bool>(0xAC) = false;
     float fadeAlpha;
-    switch (g_feScreenPhase) {
+    switch (g_feFade.m_phase) {
     case 2: case 3: case 4:
-        fadeAlpha = g_fe_557A60 * 0.4f;
+        fadeAlpha = g_feFade.m_progress * 0.4f;
         break;
     case 5:
         fadeAlpha = 0.4f;
@@ -754,7 +754,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
 
 // FUNCTION: 0x000d5ad0 ?Release@CB3PromptsComponent@@UAEXXZ (m2x 2 -> 0, MATCH: the second free's offset is written out too, behind an
 // equal-arm ternary, which VC folds after it has numbered the products: that gives the lea the game's base / index order. i4w 121 -> 2: the null test in FreeSpriteAtOffset's unlink, `layer * sizeof` at the first free of each loop; left: base / index order of the second free's lea, 150 forms. i1w 123 -> 121: no offset local for the first pair
-// (420 forms of the two loops and the free: none better); w49ai 179 -> 123: the layer is turned into a byte offset (`off = layer * sizeof(CFeHeapLayer)`, once per iteration inside the `if (a[i])`) and handed to FreeSpriteAtOffset, which adds it to g_feTexDict.m_layers + offsetof(blocks): the shift is shared by both frees and the +4 folds into each lea, size 0x2C2 = the game's, 249 insns both; left: a pure EBP/EDI swap (game layer=EDI, i=EBP; ours layer=EBP, i=EDI), the lea operand order ([off+base+4] vs [base+off+4]) and the entry pushes (all four at once in the game); tried w49ai: for-loop form (179), declaration order of i/layer (same), `unsigned __int64 i = 0` (132), `off + (char *)m_layers` operand order (same); older: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]. p591: in the game `this` stays in ECX all along (never spilled) and the layer is homed at [esp+0x10] (copied `mov edx,edi; shl edx,4` per free, EDI then reused as the node temp and reloaded from the stack); 467 diff lines; tried: one natural form, m_active store before the layer load; esc413 (all 179 or worse): list as
+// (420 forms of the two loops and the free: none better); w49ai 179 -> 123: the layer is turned into a byte offset (`off = layer * sizeof(CFeHeapLayer)`, once per iteration inside the `if (a[i])`) and handed to FreeSpriteAtOffset, which adds it to g_feFade.m_texDict.m_layers + offsetof(blocks): the shift is shared by both frees and the +4 folds into each lea, size 0x2C2 = the game's, 249 insns both; left: a pure EBP/EDI swap (game layer=EDI, i=EBP; ours layer=EBP, i=EDI), the lea operand order ([off+base+4] vs [base+off+4]) and the entry pushes (all four at once in the game); tried w49ai: for-loop form (179), declaration order of i/layer (same), `unsigned __int64 i = 0` (132), `off + (char *)m_layers` operand order (same); older: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]. p591: in the game `this` stays in ECX all along (never spilled) and the layer is homed at [esp+0x10] (copied `mov edx,edi; shl edx,4` per free, EDI then reused as the node temp and reloaded from the stack); 467 diff lines; tried: one natural form, m_active store before the layer load; esc413 (all 179 or worse): list as
 // &m_layers[layer].blocks or &((CFeHeapLayer *)(base + layer*16))->blocks in FreeSpriteLayer (179: ours still CSEs
 // layer*16+4 where the game CSEs layer<<4 in EDX and folds +4 per free with `lea esi,[edx+esi+4]`), FreeSpriteInLayer
 // (list before block) 215, m_layer read at each call 305; also left: the game pushes all four callee-saved regs at

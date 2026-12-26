@@ -2,6 +2,7 @@
 #include "frontend/C_vt_003AB540.h"
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
+#include "render/graphicsmgr.h"
 
 void CB3ChatDisplayComponent::Slot0(int arg) {}
 CB3ChatDisplayComponent g_w540;
@@ -10,8 +11,7 @@ CB3ChatDisplayComponent g_w540;
 #include "render/eatrax.h"
 #include "common/xmmparam.h"
 #include "common/align.h"
-CFont *g_fontSmall;
-void *volatile g_escapeFont540[] = { &g_fontSmall };
+void *volatile g_escapeFont540[] = { &g_graphicsManager.m_fontSmall };
 // 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0 (the real body, as in C_vt_003AB5A8.drv.cpp).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
@@ -107,12 +107,9 @@ atBreak:
     return best * font->texSize.x;
 }
 
-extern unsigned short *g_feTextHeap;
-unsigned short *g_feTextHeap;
-void *volatile g_escapeHeap540[] = { &g_feTextHeap };
+void *volatile g_escapeHeap540[] = { &g_feFade.m_strings.m_next };
 // 0xC1BD0 is the real function now (src); its callees:
 #include "frontend/screenmgr.h"
-CFeFade g_feFade;                       // 0x00557880
 void *volatile g_escapeFade540[] = { &g_feFade };
 static void (*volatile g_cbClob540)();
 // 0x1C3750 / 0x1C4750: draw callbacks, only their addresses are stored.
@@ -161,9 +158,8 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CB3ChatDisplayComponent *w, 
 // p389_fron: globals and callees of 0xC1630.
 CVec2 g_fe_406C60[4], g_fe_406C90[4], g_fe_406CB0[4], g_fe_406C80, g_fe_406C88;  extern CVec2 g_fe_4A3270;
 extern float g_fe_5701FC;  extern float g_fe_5701F0;
-CVec4 g_feListColour;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5701F0, g_fe_5701FC
-void *volatile g_escape540b[] = { g_fe_406C90, g_fe_406CB0, &g_fe_4A3270, &g_feListColour };
+void *volatile g_escape540b[] = { g_fe_406C90, g_fe_406CB0, &g_fe_4A3270, &g_feFade.m_black };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {

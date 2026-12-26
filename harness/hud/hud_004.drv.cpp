@@ -1,5 +1,6 @@
 // Harness driver for src/hud/hud_004.cpp (distance widget).
 #include "hud/distancewidget.h"
+#include "render/graphicsmgr.h"
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;                  // 0x004A71A0 (current, sub)
@@ -14,7 +15,7 @@ unsigned int   g_2dBatchCount;
 CB3HUDEscapeDistance g_distanceWidget;       // 0x003FE410 (owned by the HUD manager TU)
 
 // The font pointer is written elsewhere in the game, so the game reloads it after each SetText.
-void *volatile harness_escape_hudFont = &g_hudFont;
+void *volatile harness_escape_hudFont = &g_graphicsManager.m_font;
 
 CB3HUDComponent *g_widget = &g_distanceWidget;
 float g_dt;

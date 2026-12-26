@@ -24,6 +24,13 @@
 #include "camera/tracktables.h"
 #include "gamemodes/racestats.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
+#include "render/graphicsmgr.h"
+#include "gamemodes/statustable_aae48.h"
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
@@ -36,7 +43,6 @@ SCarSlotTextures g_slots;               // 0x00464018
 
 SGameProgress g_progress;               // 0x0044D680
 CFrontEndRequest g_lsBlock;
-extern CFeFade g_feFade;
 extern float g_fe_557838;                      // 0x00557838
 CB3Game g_game;                        // 0x004A71A0 (the game takes its address)
 extern "C" char g_specialStorage[0x1C0];
@@ -61,9 +67,6 @@ void ApplyProfile(SProfileRecord *record)
     g_ldSink = record;
     g_ldClob();
 }
-extern "C" char g_feObjStorage[0x2100];
-char g_feObjStorage[0x2100];
-#pragma comment(linker, "/alternatename:?g_feObject@@3UCFeObject@@A=_g_feObjStorage")
 extern float g_fe_557870;                      // 0x00557870
 extern float g_fe_5592C8;                      // 0x005592C8
 CCarSlots g_carSlots;
@@ -119,7 +122,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_ldSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }
 
-void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_game, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_special, &g_carSlots, &g_feObject, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_fe_5A3759, &g_feTextures, &g_hudTextures, &g_breakerState };
+void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_game, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_special, &g_carSlots, &g_feFade, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_fe_5A3759, &g_feTextures, &g_hudTextures, &g_breakerState };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;
@@ -139,8 +142,8 @@ int FindTrackIndex(CgsID id)
 }
 PIN_FUNC(FindTrackIndex);
 
-static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_feObject.Func_63590(); }
-static __declspec(noinline) void Call636D0() { g_feObject.Func_636D0(); }
+static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_feFade.Func_63590(); }
+static __declspec(noinline) void Call636D0() { g_feFade.Func_636D0(); }
 void __stdcall Func_61FC0(const void *request);
 void Func_60570(CWidgetMgr *mgr);
 // CFeFade::Func_63050 0x63050: data owned by other TUs.
@@ -150,9 +153,7 @@ CVec4 g_feColourScale3FFE70;            // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
 void *volatile g_ldEsc63050[] = { g_feViewMem464730, &g_feColourScale3FFE70, &g_fe559668, &g_fe55966C };
 // Func_60570: the widget list (owned by the widgets TU; every widget's Init writes them).
-extern int g_feNextLayer;               // 0x00557A54
-extern CFeWidget *g_feWidgets;                 // 0x00557A58
-void *volatile g_ldEsc60570[] = { &g_feNextLayer, &g_feWidgets };
+void *volatile g_ldEsc60570[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 // 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10. Unpinned LTCG-custom
 // (esc268/esc293): the pinned __fastcall sink homes totalSize=ECX, nodeCount=EDX on entry.
 static void __fastcall ISVRegs(int totalSize, int nodeCount) { g_ldSink = (void *)(totalSize * nodeCount); }

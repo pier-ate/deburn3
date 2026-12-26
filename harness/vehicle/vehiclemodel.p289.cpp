@@ -3,10 +3,9 @@
 #include "app/feloadtask.h"
 #include "cg1/audioengine.h"
 #include "world/worldstream.h"
+#include "gamemodes/statustable_aae48.h"
 
 static void (*volatile g_fp289)();
-extern CLock g_lockOwner2;                     // 0x003FA4D4
-CLock g_lockOther;                      // 0x003FA014
 CFeStreamBuffer *g_memHookOwner;        // 0x004A1ED8
 SOnlineMemHooks g_defaultMemHooks;      // 0x004A1BC0
 
@@ -57,7 +56,6 @@ extern "C" SOnlineMemHooks *GetOnlineMemHooks()
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_memHookOwner
 // esc653: g_streamIndex escaped: the game keeps 0x18CBC0's `idx` copy in a spill slot ([esp+0x18]) across the
 // run-list stores instead of re-reading the global (ours rematerialised it from 0x7397B4 when unescaped).
-// esc653: g_localOwnerId escaped too: the game re-reads it after TryAcquire (`mov eax,[0x3FA644]`) where an
+// esc653: g_statusTable.mode escaped too: the game re-reads it after TryAcquire (`mov eax,[0x3FA644]`) where an
 // unescaped one is CSE'd into EBX for the whole function (199 -> 280 without it).
-extern int g_localOwnerId;              // 0x003FA644 (defined in vehiclemodel.drv.cpp)
-void *volatile harness_escape289[] = { &g_lockOwner2, &g_lockOther, &g_streamIndex, &g_localOwnerId };
+void *volatile harness_escape289[] = { &g_statusTable.m_rec814, &g_statusTable.m_rec354, &g_streamIndex, &g_statusTable.mode };

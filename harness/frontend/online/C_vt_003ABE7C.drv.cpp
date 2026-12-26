@@ -4,8 +4,9 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #define FE_STANDIN_FADE
 #include "../fe_standins.h"
-bool g_fe_4D617E;
-CVec4 g_feColourHighlight;
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #define ONL_WIDGETMGR
 #define ONL_CDDD0
 #define ONL_FEFREE
@@ -21,7 +22,7 @@ CVec4 g_feColourHighlight;
 #include "online_standins.h"
 
 // The colours sit inside the front-end object at 0x557880, whose address escapes (recipe 7).
-void *volatile g_escapeColours[] = { &g_feFade, &g_feColourHighlight };
+void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_highlight };
 extern const int g_onlineRowTexts2[]; extern const int g_onlineRowTexts2[];
 extern const int g_onlineColCaptions[]; extern const int g_onlineColCaptions[];
 static void *volatile g_crtEsc[8];
@@ -93,7 +94,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
 
 // ---- 0x9D490's callees ----
 bool g_titleKeySet;
-void *volatile g_escapeJoin[] = { &g_fe_4D617E /* i8o: the game reads it again after each call */, &g_titleKeySet, &g_fe_463B70, &g_fe_463B74 };
+void *volatile g_escapeJoin[] = { &g_graphicsManager.m_pal50 /* i8o: the game reads it again after each call */, &g_titleKeySet, &g_fe_463B70, &g_fe_463B74 };
 // 0xFD710 / 0xFD720 (netsession.cpp): taken by address only.
 void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
 void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }
@@ -181,6 +182,4 @@ bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *tex
 }
 
 int g_fe_557740[4];
-CVec4 g_feTextColour;
-CFont *g_fontSmall;
-void *volatile g_escapeBars[] = { g_fe_557740, g_feArrowTexture, &g_fontSmall, &g_feTextColour };
+void *volatile g_escapeBars[] = { g_fe_557740, g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_feFade.m_text };

@@ -7,13 +7,14 @@
 #include "frontend/C_vt_003AB4B0.h"
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
-#include "frontend/screenmgr.h"         // g_feScreenPhase
+#include "frontend/screenmgr.h"         // g_feFade.m_phase
 #include "frontend/widgetmgr.h"         // g_widgetMgr (the row widget at +0x6620)
 #include "frontend/loadscreen.h"        // g_frontEndRequest
-#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next
 #include "hud/hudwidget.h"              // CHudSprite::SetPromptText
 #include "hud/timerwidget.h"            // FormatTitleText
 #include <float.h>
+#include "render/graphicsmgr.h"
 
 // 0x1C1530 CGt2dFrame::AddChild inlined (as in C_vt_003AB4A0.cpp): parent, position, size, colour.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
@@ -75,7 +76,7 @@ bool C_vt_003AB4B0::Func_C4170()
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     m_time = 0.0f;
     int layer = m_layer;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
@@ -87,28 +88,28 @@ bool C_vt_003AB4B0::Func_C4170()
         int len = 0;
         while (text[len])
             len++;
-        unsigned short *dst = g_feTextHeap;
+        unsigned short *dst = g_feFade.m_strings.m_next;
         int n = len * 4;
-        g_feTextHeap = dst + n;
+        g_feFade.m_strings.m_next = dst + n;
         FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
-        m_spriteA = g_feTexDict.Alloc((int)m_root, layer);
+        m_spriteA = g_feFade.m_texDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
-        ((CHudSprite *)m_spriteA)->SetPromptText(g_font, &pos, &pivot, (const CVec4 *)g_feCameraTarget, g_frontEndRequest.m_headingStyle, 1, 0, 42.0f, (const wchar_t *)dst, 0, FLT_MAX);
+        ((CHudSprite *)m_spriteA)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, g_frontEndRequest.m_headingStyle, 1, 0, 42.0f, (const wchar_t *)dst, 0, FLT_MAX);
     }
     text = g_frontEndRequest.m_caption;
     if (text) {
         int len = 0;
         while (text[len])
             len++;
-        unsigned short *dst = g_feTextHeap;
+        unsigned short *dst = g_feFade.m_strings.m_next;
         int n = len * 4;
-        g_feTextHeap = dst + n;
+        g_feFade.m_strings.m_next = dst + n;
         FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
-        m_spriteB = g_feTexDict.Alloc((int)m_root, layer);
+        m_spriteB = g_feFade.m_texDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(0.0f, 22.0f);
-        ((CHudSprite *)m_spriteB)->SetPromptText(g_font, &pos, &pivot, (const CVec4 *)&g_fe_4A32C0, g_frontEndRequest.m_headingStyle, 1, 0, 28.0f, (const wchar_t *)dst, 0, FLT_MAX);
+        ((CHudSprite *)m_spriteB)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&g_fe_4A32C0, g_frontEndRequest.m_headingStyle, 1, 0, 28.0f, (const wchar_t *)dst, 0, FLT_MAX);
     }
     return true;
 }
@@ -117,15 +118,15 @@ bool C_vt_003AB4B0::Func_C4170()
 // Slot 0: animate while the screen opens (2) or is idle (5); fade with the screen otherwise.
 void C_vt_003AB4B0::Slot0(int arg)
 {
-    switch (g_feScreenPhase) {
+    switch (g_feFade.m_phase) {
     case 2:
     case 5:
         Animate(arg);
         break;
     case 3:
     case 4: {
-        CVec4 colour = g_feWhite;
-        colour.w = g_fe_557A60;
+        CVec4 colour = g_feFade.m_white;
+        colour.w = g_feFade.m_progress;
         m_root->colour = colour;
         break;
     }
@@ -149,7 +150,7 @@ void C_vt_003AB4B0::Animate(int dt)
     if (m_time >= g_fe_5704D4)
         return;
     {
-        CVec4 colour = *(const CVec4 *)g_feCameraTarget;
+        CVec4 colour = g_feFade.m_white;
         float scale = 1.0f;
         if (g_widgetMgr.m_w6620.m_active && g_widgetMgr.m_w6620.m_1c8[0x3c])
             m_time = g_fe_5704D4;
@@ -164,12 +165,12 @@ void C_vt_003AB4B0::Animate(int dt)
         } else if (!(g_fe_570524 > m_time)) {
             if (m_time < g_fe_5704C0) {
                 if (m_spriteB) {
-                    CVec4 v = *(const CVec4 *)g_feCameraTarget;
+                    CVec4 v = g_feFade.m_white;
                     v.w = (m_time - g_fe_570524) * g_fe_5704B8;
                     m_spriteB->colour.v = v.v;
                 }
             } else if (m_spriteB) {
-                m_spriteB->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
+                m_spriteB->colour.v = g_feFade.m_white.v;
             }
         }
         m_root->size = CVec2(scale, scale);
@@ -184,13 +185,13 @@ void C_vt_003AB4B0::Release()
     int layer = m_layer;
     m_active = false;
     if (m_spriteA) {
-        g_feTexDict.Free(layer, m_spriteA);
+        g_feFade.m_texDict.Free(layer, m_spriteA);
         m_spriteA = 0;
     }
     FeFreeRootSprite(m_root);
     m_root = 0;
     if (m_spriteB) {
-        g_feTexDict.Free(layer, m_spriteB);
+        g_feFade.m_texDict.Free(layer, m_spriteB);
         m_spriteB = 0;
     }
 }

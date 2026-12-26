@@ -12,7 +12,7 @@
 
 volatile int g_drvSink;
 // The game takes the addresses of the SetCurrentScreen globals elsewhere (screens_001's driver).
-void *volatile g_drvEscape[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927D, &g_textBank };
+void *volatile g_drvEscape[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_19fd, &g_textBank };
 
 // Callers like 0x6A0A0: set the cursor, then tail-jump with this in EAX.
 extern "C" __declspec(dllexport) void HarnessEntry(int n)

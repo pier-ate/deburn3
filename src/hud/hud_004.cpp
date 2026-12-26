@@ -3,6 +3,7 @@
 #include "hud/distancewidget.h"
 
 #include <float.h>
+#include "render/graphicsmgr.h"
 
 static float kUnitHeight = 25.0f;       // 0x0054F708 (the TU's one local initialiser)
 
@@ -78,7 +79,7 @@ static __forceinline void EscapeTenthDigit(wchar_t *s, unsigned tenth)
 }
 
 // FUNCTION: 0x000503e0
-// (history: was NONMATCHING; dds1: ddc's body + real LapDistance/_ftol2 stand-ins and g_hudFont escape; IntToWStr stand-in convention (out pushed, game passes EAX); register allocation of this/p)
+// (history: was NONMATCHING; dds1: ddc's body + real LapDistance/_ftol2 stand-ins and g_graphicsManager.m_font escape; IntToWStr stand-in convention (out pushed, game passes EAX); register allocation of this/p)
 void CB3HUDEscapeDistance::Refresh()
 {
     CRacer *leader = 0;
@@ -121,7 +122,7 @@ void CB3HUDEscapeDistance::Refresh()
     float x = label->pos.x;
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
     {
-        CVec2 pivot(0.0f, g_hudFont->baseline);
+        CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(x, y);
         m_sprites[NUMBER]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 25.0f, 1.0f, m_text, 0x61, FLT_MAX);
     }
@@ -131,7 +132,7 @@ void CB3HUDEscapeDistance::Refresh()
         float nw = number->size.x;
         const wchar_t *text = g_textBank->strings[unit];
         colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-        CVec2 pivot(0.0f, g_hudFont->baseline);
+        CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(nw + nx + 5.0f, y);
         m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, kUnitHeight, 1.0f, text, 1, FLT_MAX);
     }

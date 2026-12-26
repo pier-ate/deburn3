@@ -19,6 +19,9 @@
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "gamemodes/modec.h"
+#include "gamemodes/statustable_aae48.h"
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -68,19 +71,17 @@ void CB3AICar::Slot8(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 #include "frontend/screenload.h"
 #include "app/racetask.h"
 #include "gamemodes/carparts.h"
-struct CSlotState16 { int m_state; char pad[12]; };
-extern CSlotState16 g_slotStateA[];           // 0x003FA5A4
-extern CSlotState16 g_slotStateB[];           // 0x003FA0E4
-extern CSlotState16 g_slotStateC[];           // 0x003F9DC4
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
 CVec4 g_vecOrigin;                      // 0x004A1F70
-int g_localOwnerId;                     // 0x003FA644
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile harness_escape3[] = { g_loadQueueStorage, g_slotStateA, g_slotStateB, g_slotStateC, g_roadSegs };
+void *volatile harness_escape3[] = { g_loadQueueStorage, g_statusTable.m_rec8e4, g_statusTable.m_rec424, g_statusTable.m_rec104, g_roadSegs };
 // 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
 bool CLoadQueue::Cancel(int id)
 {

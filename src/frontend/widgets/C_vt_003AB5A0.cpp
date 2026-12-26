@@ -12,6 +12,7 @@
 #include "net/fesprites.h"
 #include "game/raceobj.h"
 #include "core/conv.h"
+#include "render/graphicsmgr.h"
 
 // Row metrics (.data, 0x4077D0..0x4077DC): label/icon padding and the icon size.
 float g_promptPadX = 4.0f;              // 0x004077D0
@@ -93,7 +94,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
     CONV_STACK(button2);
     CONV_STACK(style);
     SPromptBarView *v = (SPromptBarView *)this;
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     int panelId = 0x1B;
     if (v->mode != 1 && !v->flag60)
         panelId = 0x11B;
@@ -144,7 +145,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         v->top = v->top - 32.0f - (10.0f + g_promptIconSize.h) * 2.0f;
         for (int i = 0; i < 3; i++) {
             if (!v->icons[i])
-                v->icons[i] = g_feTexDict.Alloc(tex, m_layer + 1);
+                v->icons[i] = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
             PlaceIcon(i, 320.0f, false);
         }
     } else {
@@ -152,7 +153,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         v->top = v->top - 32.0f - ((float)rows - 1.0f) * 32.0f;
         for (int i = 0; i < rows; i++) {
             if (!v->labels[i])
-                v->labels[i] = g_feTexDict.Alloc(tex, m_layer + 1);
+                v->labels[i] = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
             float rowY;
             if (v->mode == 8)
                 rowY = (float)i * 40.0f;
@@ -166,7 +167,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
             CVec2 *pivot = (CVec2 *)&pts.x;
             CVec2 *rowPos = (CVec2 *)&pts.z;
             CFeSpriteDef *spr = v->labels[i];
-            spr->SetupFontText(g_k3A7964, g_font, rowPos, pivot, &g_feFade.colour, v->rows[i].text, DrawFeMenuText);
+            spr->SetupFontText(g_k3A7964, g_graphicsManager.m_font, rowPos, pivot, &g_feFade.colour, v->rows[i].text, DrawFeMenuText);
             CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&ts;
             spr->m_2C = -1.0f;
@@ -176,7 +177,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         extra = 0.0f;
     v->bar = 0;
     if (rows > 0) {
-        v->bar = g_feTexDict.Alloc(tex, m_layer + 1);
+        v->bar = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
         MoveBar(0.0f);
     }
     CVec4 title;                        // {pos, pivot}: one 16-byte local in the game
@@ -194,7 +195,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
 // through a named CVec2 pointer (164), `first` read in the else arm of the first overlap test (159), the rows arms in
 // the game's order (151), declared bool / returns true: the game ends `mov al,1` (126; widgetmgr.h + 5 stand-ins);
 // left: the LayoutPrompt pushes interleave with the +0x20..+0x44 zero stores in the game, the overlap compare loads.
-// Older: frame (and esp,-16), convention and control flow match; the game keeps this=EDI and g_feTextureId/style in ESI (we swap ESI/EDI), schedules the stores/constant loads differently, tail-merges the three D4700 arms differently and returns `mov al,1` (our decl is void); tried: tex local vs direct g_feTextureId, CVec2 temp vs float zero, CVec4 dead local for the frame; esc547 191 -> 181: the prompt byte stored after the tex load (183), g_font escaped in the driver (the game loads it after the +0x84 store); left: LayoutPrompt's pushes scheduled earlier in ours)
+// Older: frame (and esp,-16), convention and control flow match; the game keeps this=EDI and g_feTextureId/style in ESI (we swap ESI/EDI), schedules the stores/constant loads differently, tail-merges the three D4700 arms differently and returns `mov al,1` (our decl is void); tried: tex local vs direct g_feTextureId, CVec2 temp vs float zero, CVec4 dead local for the frame; esc547 191 -> 181: the prompt byte stored after the tex load (183), g_graphicsManager.m_font escaped in the driver (the game loads it after the +0x84 store); left: LayoutPrompt's pushes scheduled earlier in ours)
 // Shows a button-prompt bar: allocates the two layout sprites, lays the rows out (a second time
 // with the other boxes when they overlap) and slides the overlay widget to fit the row count.
 bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
@@ -209,16 +210,16 @@ bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     m_active = true;
     m_0B = false;
     Raw<bool>(0x60) = flag;
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     Raw<char>(0x94) = (char)prompt;
-    Raw<CFeSpriteDef *>(0x80) = g_feTexDict.Alloc(tex, m_layer);
-    Raw<CFeSpriteDef *>(0x84) = g_feTexDict.Alloc(tex, m_layer + 1);
+    Raw<CFeSpriteDef *>(0x80) = g_feFade.m_texDict.Alloc(tex, m_layer);
+    Raw<CFeSpriteDef *>(0x84) = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
     CVec4 aligned16;                    // dead: the original frame is `and esp,-16`
     aligned16.v = _mm_setzero_ps();
     CVec2 zero(0.0f, 0.0f);
     CVec2 *p68 = &Raw<CVec2>(0x68);    // esc618: through a named CVec2 pointer (esc610 form): 181 -> 164
     *p68 = zero;
-    Raw<CFont *>(0x78) = g_font;
+    Raw<CFont *>(0x78) = g_graphicsManager.m_font;
     Raw<short>(0x7C) = -1;
     Raw<short>(0x7E) = -1;
     Raw<float>(0x74) = 1.0f;
@@ -372,10 +373,10 @@ void C_vt_003AB5A0::Slot0(int arg)
         n = 3;
     if (n == 0)
         return;
-    switch (g_feScreenPhase) {
+    switch (g_feFade.m_phase) {
     case 2: {
         float step = 0.9f / (float)n;
-        float t = g_fe_557A60;
+        float t = g_feFade.m_progress;
         for (int i = 0; i < n; i++) {
             float lo = (float)i * step;
             float c = ClampF(t, lo, kRowWindow + lo);
@@ -423,8 +424,8 @@ void C_vt_003AB5A0::Slot0(int arg)
     }
     case 3:
     case 4: {
-        float t0 = g_fe_557A60;
-        int hold = g_feScreenPhase == 3 ? (int)Raw<unsigned short>(0x0C) : -1;
+        float t0 = g_feFade.m_progress;
+        int hold = g_feFade.m_phase == 3 ? (int)Raw<unsigned short>(0x0C) : -1;
         if (Raw<int>(0x48) >= 0) {
             Raw<int>(0x48) = -1;
             RowSelectCue();
@@ -516,30 +517,30 @@ void C_vt_003AB5A0::Func_CCC90()
 {
     SPromptBarView *v = (SPromptBarView *)this;
     m_active = false;
-    g_feTexDict.Free(m_layer, v->setup);
-    g_feTexDict.Free(m_layer + 1, v->textBox);
+    g_feFade.m_texDict.Free(m_layer, v->setup);
+    g_feFade.m_texDict.Free(m_layer + 1, v->textBox);
     int nil;                                // always 0
     memset(&nil, 0, sizeof(nil));           // matching: a null the compiler does not see as a constant
     if ((int)v->bar != nil) {
-        g_feTexDict.Free(m_layer + 1, v->bar);
+        g_feFade.m_texDict.Free(m_layer + 1, v->bar);
         v->bar = (CFeSpriteDef *)nil;
     }
     // matching: the equal arms raise `this` above the null (no instruction)
     for (int i = 0; i < 2; i++) {
         if ((int)((int)v > 0 ? v->labels[i] : v->labels[i]) != nil) {
-            FreePromptSprite(g_feTexDict, v->labels[i], m_layer + 1, nil);
+            FreePromptSprite(g_feFade.m_texDict, v->labels[i], m_layer + 1, nil);
             v->labels[i] = (CFeSpriteDef *)nil;
         }
     }
     for (int j = 0; j < 3; j++) {
         if ((int)((int)v > 0 ? v->icons[j] : v->icons[j]) != nil) {
-            FreePromptSprite(g_feTexDict, v->icons[j], m_layer + 1, nil);
+            FreePromptSprite(g_feFade.m_texDict, v->icons[j], m_layer + 1, nil);
             v->icons[j] = (CFeSpriteDef *)nil;
         }
     }
     v->setup = (CFeSpriteSetup *)nil;
     v->textBox = (CFeSpriteDef *)nil;
-    if (!v->flag60 && g_feScreenPhase == 5) {
+    if (!v->flag60 && g_feFade.m_phase == 5) {
         CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
         if (Raw<unsigned __int64>(0x88) == 0 && Raw<int>(0x90) == nil) {
             if (overlay.m_active)
@@ -572,7 +573,7 @@ void C_vt_003AB5A0::PlaceLabel(int index, float x, bool flag)
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x20 + index * 4);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
-    spr->SetupFontText(height, g_font, &anchor, &pivot, &(&g_feFade.colour)[style], Raw<const unsigned short *>(0x10 + index * 8), DrawFeMenuText);
+    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], Raw<const unsigned short *>(0x10 + index * 8), DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;
@@ -592,7 +593,7 @@ void C_vt_003AB5A0::PlaceIcon(int index, float x, bool held)
     CVec2 pivot(0.5f, 0.5f);
     CVec2 pos(x, y);
     Raw<CFeSprite *>(0x28 + index * 4)->SetImage(&pos, &pivot, (const CVec2 *)&g_promptIconSize,
-                                                 (const CVec4 *)g_feCameraTarget,
+                                                 &g_feFade.m_white,
                                                  g_promptIconTex[index], &uv0, &uv1, 0);
 }
 
@@ -621,7 +622,7 @@ void C_vt_003AB5A0::MoveBar(float t)
     else
         y = (g_promptIconSize.h + 2.0f) * (float)row + Raw<float>(0x50);
     CVec2 anchor(0.0f, y);
-    Raw<CFeSpriteSetup *>(0x44)->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - t) + half) * 0.5f, t, (const CVec4 *)g_feCameraTarget);
+    Raw<CFeSpriteSetup *>(0x44)->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - t) + half) * 0.5f, t, &g_feFade.m_white);
 }
 
 // FUNCTION: 0x000cd190 ?Func_CD190@C_vt_003AB5A0@@QAEXPBG@Z
@@ -675,6 +676,11 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
         return (&g_promptButtons[mode].first)[Raw<unsigned short>(0x0C)];
     return Raw<unsigned short>(0x0C) + 6;
 }
+
+#ifdef B3_WHOLE_PROGRAM
+// p5x: vtable 0x3AB5A0 slot 1 is 0xCCC90 itself: one function under two names (as CB3TableComponent's, widgets_007.cpp).
+#pragma comment(linker, "/alternatename:?Release@C_vt_003AB5A0@@UAEXXZ=?Func_CCC90@C_vt_003AB5A0@@QAEXXZ")
+#endif
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"

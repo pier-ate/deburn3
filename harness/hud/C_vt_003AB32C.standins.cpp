@@ -80,6 +80,6 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feWhite;
+    colour = g_feFade.m_white;
     draw = DrawFePanel;
 }

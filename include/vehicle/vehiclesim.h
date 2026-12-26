@@ -152,15 +152,7 @@ void ResetPeerStates(CNetSession *session);
 // 0x00118E60 (partState=EDI, sub-object=ESI, no stack arguments; saves EBX).
 void Func_118E60(void *partState, void *sub);
 
-// Six registered tuning records at 0x00478A50 (+0xAE0); 0x0011A8B0 (this=EDI, record=ECX).
-struct CTuningBank
-{
-    char            pad000[0xAE0];
-    CVehicleTuning *m_slots[6];             // +0xAE0
-    void Release(CVehicleTuning *tuning);
-};
-extern struct CVehicleTuning g_vehicleTuning[];  // 0x00478A50
-#define g_tuningBank IN_OBJECT(g_vehicleTuning, 0, CTuningBank *)  // 0x00478A50
+extern struct CTuningBank g_tuningBank; // 0x00478A50 (p8x) the six registered tuning records: physics/vehicletuning.h
 
 // A scroll position in a short list (the object at CVehicle+0x1448): index at +0x80, count at +0x84.
 struct CListCursor
@@ -193,7 +185,7 @@ void Func_122500(CVehicle *car);
 void Func_125E20(CVehicle *car);
 
 // 0x0011A810 (bank and car on the stack, ret 8): finds or registers the tuning record for the car's racer.
-CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *car);
+CVehicleTuning * __stdcall AcquireTuning(CTuningBank *bank, CVehicle *car);
 // 0x00132D10 (record=EAX, car=EBX) and 0x00134710 (car=EAX, record=ECX): callees of AcquireTuning.
 void RegisterTuning(CVehicleTuning *record, CVehicle *car);
 void CopyTuning(CVehicleTuning *record, CVehicle *car);   // record=ECX, car=EAX (esc262: R9 order)

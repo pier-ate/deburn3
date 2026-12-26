@@ -631,8 +631,7 @@ void SSampleRing::Add(unsigned short now, unsigned short last)
 }
 
 // 0x0040A210: the margin (0.01) added to the bounds below.
-extern SVec4Init g_boundsMarginData;  // 0x0040A210
-#define g_boundsMargin ((CVec4 &)g_boundsMarginData)
+extern CVec4F g_boundsMargin;  // 0x0040A210
 extern CVec4 g_boundsMin0, g_boundsMin1, g_boundsMax1, g_boundsMax0;    // 0x5A38E0, 0x5A3910, 0x5A3920, 0x5A3940
 extern int g_idBlock[31];       // 0x00420BE0 (b6x)
 #define g_420C18 g_idBlock[14]  // 0x00420C18 (-1 = unset)
@@ -1520,8 +1519,7 @@ void CMatrix::Orthonormalise()
 // World bounds used to unpack positions (0x00752D60 / 0x00752D70) and the margin added (0x0040A200).
 #define g_netWorldMin IN_OBJECT(g_world, 0x144360, CVec4 *)  // 0x00752D60
 #define g_netWorldMax IN_OBJECT(g_world, 0x144370, CVec4 *)  // 0x00752D70
-extern SVec4Init g_netWorldMarginData;                   // 0x0040A200  (b4x) static bytes in the game: core/vec4init.h
-#define g_netWorldMargin ((CVec4 &)g_netWorldMarginData)
+extern CVec4F g_netWorldMargin;                   // 0x0040A200
 
 // Sign-magnitude 8.8 fixed point (bit 15 = sign).
 static __forceinline float UnpackFixed88(unsigned short w)
@@ -1898,7 +1896,7 @@ CVec4 g_boundsMin0;                                      // 0x005a38e0
 CVec4 g_boundsMin1;                                      // 0x005a3910
 CVec4 g_boundsMax0;                                      // 0x005a3940
 // ==== end datadefs ====
-SVec4Init g_netWorldMarginData = { 50.0f, 50.0f, 50.0f, 0.0f };  // 0x0040A200 (b4x)
+CVec4F g_netWorldMargin(50.0f, 50.0f, 50.0f, 0.0f);              // 0x0040A200 (b4x)
 
 // A 0x14-byte message header seen field by field (the order of the stores in 0x100440).
 struct SSeqBlock
@@ -2910,7 +2908,7 @@ extern const float g_k39A34C = 10240.0f;                 // 0x0039A34C
 extern const float g_k39BF24 = 3.1415927f;               // 0x0039BF24
 int g_sampleRingSize = 30;                               // 0x003EBDB4
 int g_netStampLead = 4;                                  // 0x003EBDB8
-SVec4Init g_boundsMarginData = { 0.01f, 0.01f, 0.01f, 0.0f }; // 0x0040A210
+CVec4F g_boundsMargin(0.01f, 0.01f, 0.01f, 0.0f);             // 0x0040A210
 CVec4 g_vecOrigin;                                       // 0x004A1F70
 float g_netAngleToByte = StartValue(40.58451f);          // 0x005A3900
 float g_netAngleScale = 1.0f / g_netAngleToByte;         // 0x005A3964

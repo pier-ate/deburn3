@@ -13,7 +13,7 @@
 #include "core/textbank.h"
 #include "cg1/lobbyclient.h"
 #include "camera/tracktables.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap, RawAt
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next, RawAt
 #include "frontend/online/screens_C_vt_003AC0C0.h"      // g_feTextBoxParams
 #include "frontend/C_vt_003AB4C0.h"
 #include "frontend/feicons.h"
@@ -22,11 +22,12 @@
 #include "net/fesprites.h"
 #include "frontend/menuflow.h"
 #include "game/raceobj.h"                               // g_race.input (CInput menu queries)
-#include "frontend/screenmgr.h"                         // g_feScreenPhase, g_feFade
+#include "frontend/screenmgr.h"                         // g_feFade.m_phase, g_feFade
 #include "frontend/widgetmgr.h"
 #include "frontend/textpanel.h"
+#include "render/graphicsmgr.h"
 extern const char g_lobbyRequestData[];        // 0x003830E0 ""
-#include "frontend/fesprite.h"                          // g_feTextColour
+#include "frontend/fesprite.h"                          // g_feFade.m_text
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
@@ -55,7 +56,7 @@ static __forceinline void BrowseListGames(int first, void *screen)
 // m14l (10): the second entry or its name in a local at five places 10; destinations in locals 41, the clear path first 311.
 // m10l (10): equal arms / references on the copied names, loop heads, volatile page stores 10-126; 18 forms.
 // FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (m17s 10 -> 0: the name copies written out with a renamed walker, and a.m_3C stored
-// through b, the base of the stores in front (55 forms). Older: esc252 140 -> 10 (ddc's form): the title length as an index loop `while (title[len] != 0) len++;` before `text = g_feTextHeap; g_feTextHeap += len + 0x20;` (the heap load now follows the loop), strcpy to `(char *)this + off`, and the two tables as one list (b = list[n + 9], a = list[n] declared after b's stores); left: the strcpy intrinsic's address operand order ([eax+esi] vs [esi+eax]) and one push placement before the 0x243215 call (ddc 10 too; esc278: strcpy to &RawAt<char> or to a named dst local, `a` declared next to `b`, a named b.name local: all 10); esc153 181 -> 173 from the by-reference ShowTextPanel height; esc177 173 -> 141: the two name copies are the strcpy intrinsic (`sub ecx,eax; lea esi,[ecx+0x15C4]` pointer-difference loop), and the SelectRoom stand-in now uses this. Left: the text-heap pointer is loaded before the title WStrLen loop (game: after it, EAX; moving the load after the loop, as a statement or via an inline allocator, strength-reduces the loop to a pointer walk, 169); Func_9E160 gets this in ECX (game EAX; that callee is unmatched); the tail reloads this into EAX not EDI. Earlier: the game keeps this in ESI and a zero in EBX for the whole body; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS; best score 141)
+// through b, the base of the stores in front (55 forms). Older: esc252 140 -> 10 (ddc's form): the title length as an index loop `while (title[len] != 0) len++;` before `text = g_feFade.m_strings.m_next; g_feFade.m_strings.m_next += len + 0x20;` (the heap load now follows the loop), strcpy to `(char *)this + off`, and the two tables as one list (b = list[n + 9], a = list[n] declared after b's stores); left: the strcpy intrinsic's address operand order ([eax+esi] vs [esi+eax]) and one push placement before the 0x243215 call (ddc 10 too; esc278: strcpy to &RawAt<char> or to a named dst local, `a` declared next to `b`, a named b.name local: all 10); esc153 181 -> 173 from the by-reference ShowTextPanel height; esc177 173 -> 141: the two name copies are the strcpy intrinsic (`sub ecx,eax; lea esi,[ecx+0x15C4]` pointer-difference loop), and the SelectRoom stand-in now uses this. Left: the text-heap pointer is loaded before the title WStrLen loop (game: after it, EAX; moving the load after the loop, as a statement or via an inline allocator, strength-reduces the loop to a pointer walk, 169); Func_9E160 gets this in ECX (game EAX; that callee is unmatched); the tail reloads this into EAX not EDI. Earlier: the game keeps this in ESI and a zero in EBX for the whole body; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS; best score 141)
 // m13l (10, unchanged): other strcpy forms, equal arms, title loops 10-126.
 // Opens the friends list (the "join friend" screen): allocates the screen's text blocks, shows the
 // title, the help bar and the text box with its panel; remembers the host and room names of a game
@@ -70,25 +71,25 @@ static __forceinline void BrowseListGames(int first, void *screen)
 bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const char *roomName, int value)
 {
     CONV_STACK_THIS();
-    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    unsigned short *text = g_feTextHeap;
-    g_feTextHeap += 0x20;
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x20;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     RawAt<unsigned short *>(this, 0x1270) = text;
     unsigned short **slots = &RawAt<unsigned short *>(this, 0x1224);
     int left = 9;
     do {
-        text = g_feTextHeap;
-        g_feTextHeap += 0x20;
+        text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x20;
         slots[10] = text;
-        text = g_feTextHeap;
-        g_feTextHeap += 6;
+        text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 6;
         slots[0] = text;
         slots++;
     } while (--left);
@@ -96,8 +97,8 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     int len = 0;
     while (title[len] != 0)
         len++;
-    text = g_feTextHeap;
-    g_feTextHeap += len + 0x20;
+    text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += len + 0x20;
     RawAt<unsigned short *>(this, 0x1274) = text;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xE28 / 4]);
     g_widgetMgr.m_w0000.Open(0);
@@ -216,15 +217,15 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.m_active = false;
-        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
         if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
         g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
@@ -329,9 +330,9 @@ bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int 
 int COnlineScreen3ABE7C::IsEntryJoinable(int index)
 {
     if (m_listB[index].cur < m_listB[index].max && (m_listB[index].flags & 5) == 0 && m_listB[index].valid) {
-        if ((m_listB[index].flags & 0x10) && g_fe_4D617E)
+        if ((m_listB[index].flags & 0x10) && g_graphicsManager.m_pal50)
             return 1;
-        if ((m_listB[index].flags & 0x20) && !g_fe_4D617E)
+        if ((m_listB[index].flags & 0x20) && !g_graphicsManager.m_pal50)
             return 1;
     }
     return 0;
@@ -343,8 +344,6 @@ extern CVec2 g_fe_56EA90;                       // 0x0056EA90
 extern float g_fe_56EACC;                       // 0x0056EACC
 extern SVec2Init g_feJoinListPivotData;  // 0x004053D0 {0.5, ...}
 #define g_feJoinListPivot ((CVec2 &)g_feJoinListPivotData)
-extern CVec4 g_feColourHighlight;               // 0x005578A0
-extern CVec4 g_feColourSelected;                // 0x00557890
 
 // The pair the scroll markers read (+0x1AFC): the selection's place in the whole result list, and the list's length.
 struct SJoinScroll
@@ -378,7 +377,7 @@ typedef char CheckOffset_SJoinView[offsetof(SJoinView, ticks) == 0x1B00 ? 1 : -1
 static __forceinline int EntryJoinable(const COnlineScreen3ABE7C *s, int index)
 {
     if (s->m_listB[index].cur < s->m_listB[index].max && (s->m_listB[index].flags & 5) == 0 && s->m_listB[index].valid) {
-        if (((s->m_listB[index].flags & 0x10) && g_fe_4D617E) || ((s->m_listB[index].flags & 0x20) && !g_fe_4D617E))
+        if (((s->m_listB[index].flags & 0x10) && g_graphicsManager.m_pal50) || ((s->m_listB[index].flags & 0x20) && !g_graphicsManager.m_pal50))
             return 1;
     }
     return 0;
@@ -430,19 +429,19 @@ static __forceinline void ListCaption(C_vt_003AB550 *w, const CVec2 *textPos, co
 {
     w->m_active = true;
     w->m_0B = false;
-    int root = g_feTexDict.m_textureId;
-    *(CFeSpriteDef **)((char *)w + 0x30) = g_feTexDict.Alloc(root, w->m_layer + 1);
+    int root = g_feFade.m_texDict.m_textureId;
+    *(CFeSpriteDef **)((char *)w + 0x30) = g_feFade.m_texDict.Alloc(root, w->m_layer + 1);
     ListCaptionText(*(CFeSpriteDef **)((char *)w + 0x30), height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
-                    &g_feFade.colour, g_font);
+                    &g_feFade.colour, g_graphicsManager.m_font);
     *(void **)((char *)w + 0x34) = 0;
 }
 static __forceinline void ListCaptionPanel(C_vt_003AB550 *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                            const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                            const unsigned short *text, float height)
 {
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     ListCaption(w, textPos, textPivot, text, height);
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, w->m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, w->m_layer);
     *(CFeSpriteSetup **)((char *)w + 0x34) = panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
 }
@@ -465,7 +464,7 @@ bool COnlineScreen3ABE7C::UpdateList()
             if (g_widgetMgr.m_w4A10.m_active) {
                 g_widgetMgr.m_w4A10.m_active = false;
                 if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-                    g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+                    g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
                     g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
                 }
             }
@@ -529,7 +528,7 @@ bool COnlineScreen3ABE7C::UpdateList()
         if ((char)IsEntryJoinable(i))
             JOIN_VIEW->label[i].c[1].colour = g_feFade.colour;
         else
-            JOIN_VIEW->label[i].c[1].colour = g_feColourHighlight;
+            JOIN_VIEW->label[i].c[1].colour = g_feFade.m_highlight;
         SetRowHeader(i, JOIN_VIEW->listB[i].m_30);
         UpdateListSetRowLabel(this, i, JOIN_VIEW->listB[i].m_40);
         SetRowCount(JOIN_VIEW->listB[i].m_34, i, JOIN_VIEW->listB[i].m_38);
@@ -540,19 +539,19 @@ bool COnlineScreen3ABE7C::UpdateList()
         if (EntryJoinable(this, i))
             JOIN_VIEW->bar[i].colour = g_feFade.colour;
         else
-            JOIN_VIEW->bar[i].colour = g_feColourHighlight;
+            JOIN_VIEW->bar[i].colour = g_feFade.m_highlight;
         Utf8ToUnicode(g_lobbyRequestData, RawAt<unsigned short *>(this, 0x124C + i * 4), 0x20);
         if (EntryJoinable(this, i))
             JOIN_VIEW->label[i].c[1].colour = g_feFade.colour;
         else
-            JOIN_VIEW->label[i].c[1].colour = g_feColourHighlight;
+            JOIN_VIEW->label[i].c[1].colour = g_feFade.m_highlight;
         JOIN_VIEW->label[i].c[2].text = 0;
         JOIN_VIEW->cell[i + 1][2].draw = 0;
         JOIN_VIEW->cell[i + 1][2].drawText = 0;
         if (EntryJoinable(this, i))
             JOIN_VIEW->label[i].c[2].colour = g_feFade.colour;
         else
-            JOIN_VIEW->label[i].c[2].colour = g_feColourHighlight;
+            JOIN_VIEW->label[i].c[2].colour = g_feFade.m_highlight;
         JOIN_VIEW->cell[i + 1][3].drawText = 0;
         JOIN_VIEW->cell[i + 1][3].draw = 0;
         JOIN_VIEW->cell[i + 1][4].drawText = 0;
@@ -576,19 +575,19 @@ bool COnlineScreen3ABE7C::UpdateList()
             if (EntryJoinable(this, oldPos))
                 JOIN_VIEW->label[oldPos].c[k].colour = g_feFade.colour;
             else
-                JOIN_VIEW->label[oldPos].c[k].colour = g_feColourHighlight;
+                JOIN_VIEW->label[oldPos].c[k].colour = g_feFade.m_highlight;
         } while (++k < 5);
         if (EntryJoinable(this, oldPos))
             JOIN_VIEW->bar[oldPos].colour = g_feFade.colour;
         else
-            JOIN_VIEW->bar[oldPos].colour = g_feColourHighlight;
+            JOIN_VIEW->bar[oldPos].colour = g_feFade.m_highlight;
     }
     if (EntryJoinable(this, RawAt<unsigned short>(this, 0x1AF8))) {
         int k = 0;
         do {
-            JOIN_VIEW->label[RawAt<unsigned short>(this, 0x1AF8)].c[k].colour = g_feColourSelected;
+            JOIN_VIEW->label[RawAt<unsigned short>(this, 0x1AF8)].c[k].colour = g_feFade.m_selected;
         } while (++k < 5);
-        JOIN_VIEW->bar[RawAt<unsigned short>(this, 0x1AF8)].colour = g_feColourSelected;
+        JOIN_VIEW->bar[RawAt<unsigned short>(this, 0x1AF8)].colour = g_feFade.m_selected;
     }
     if (EntryJoinable(this, RawAt<unsigned short>(this, 0x1AF8))) {
         if (g_widgetMgr.m_w0D80.m_active) {
@@ -604,7 +603,7 @@ bool COnlineScreen3ABE7C::UpdateList()
         ListPrompt(0x141, 3);
     }
     unsigned char flags = m_listB[RawAt<unsigned short>(this, 0x1AF8)].flags;
-    if (((flags & 0x10) && g_fe_4D617E) || ((flags & 0x20) && !g_fe_4D617E))
+    if (((flags & 0x10) && g_graphicsManager.m_pal50) || ((flags & 0x20) && !g_graphicsManager.m_pal50))
         g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x1BC / 4], false, true, 80.0f);
     else
         g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x3E24 / 4], false, true, 80.0f);
@@ -633,7 +632,6 @@ typedef char CheckSize_SOnlineGrid[sizeof(SOnlineGrid) == 0x134C - 0x1270 ? 1 : 
 extern int g_fe_557740[4];              // 0x00557740 four words copied into every bar
 struct SBarWords2 { int w[2]; };
 #include "frontend/fetextures.h"        // g_feTexture46469C
-extern CFont *g_fontSmall;              // 0x004D6188
 
 // FUNCTION: 0x0009e160
 // esc273: matched by writing the j==2/3 arm's Label.text = 0 first (moves the zero's xor ahead of the
@@ -695,7 +693,7 @@ void COnlineScreen3ABE7C::Func_9E160()
                 continue;
             }
             if (i == 0) {
-                Label(i * 5 + j).colour = g_feTextColour;
+                Label(i * 5 + j).colour = g_feFade.m_text;
                 Label(i * 5 + j).text = g_textBank->strings[g_onlineColCaptions[j]];
                 Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
                 Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
@@ -720,7 +718,7 @@ void COnlineScreen3ABE7C::Func_9E160()
             else
                 RawAt<CVec2>(&Label(i * 5 + j), 0x10) = CVec2(0.0f, 0.0f);
             RawAt<float>(&Label(i * 5 + j), 0x20) = 24.0f;
-            RawAt<CFont *>(&Label(i * 5 + j), 0x24) = g_fontSmall;
+            RawAt<CFont *>(&Label(i * 5 + j), 0x24) = g_graphicsManager.m_fontSmall;
             RawAt<int>(&Label(i * 5 + j), 0x2C) = 0;
             Cell(i * 5 + j).data = (char *)&Label(i * 5 + j) - 0x20;
         }
@@ -743,7 +741,7 @@ void COnlineScreen3ABE7C::SetRowIcon(bool on, int row)
     if (ok)
         Bar(row).colour = g_feFade.colour;
     else
-        Bar(row).colour = g_feColourHighlight;
+        Bar(row).colour = g_feFade.m_highlight;
 }
 
 // FUNCTION: 0x0009e600 ?SetRowHeader@COnlineScreen3ABE7C@@
@@ -783,7 +781,7 @@ void COnlineScreen3ABE7C::SetRowHeader(int row, int kind)
     if (ok)
         Label(row * 5 + 7).colour = g_feFade.colour;
     else
-        Label(row * 5 + 7).colour = g_feColourHighlight;
+        Label(row * 5 + 7).colour = g_feFade.m_highlight;
 }
 
 // FUNCTION: 0x0009e740 ?SetRowLabel@COnlineScreen3ABE7C@@
@@ -801,7 +799,7 @@ void COnlineScreen3ABE7C::SetRowLabel(int row, int textIndex)
     if (ok)
         Label(row * 5 + 8).colour = g_feFade.colour;
     else
-        Label(row * 5 + 8).colour = g_feColourHighlight;
+        Label(row * 5 + 8).colour = g_feFade.m_highlight;
 }
 
 // Expands the "joining" text (string 0x72) with the game's name (0x9E880, 0x9D580).
@@ -828,7 +826,7 @@ void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
     if (ok)
         Label(row * 5 + 9).colour = g_feFade.colour;
     else
-        Label(row * 5 + 9).colour = g_feColourHighlight;
+        Label(row * 5 + 9).colour = g_feFade.m_highlight;
 }
 
 
@@ -943,7 +941,7 @@ static __forceinline void BrowseTextBoxParams()
 {
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = 32.0f;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
@@ -981,7 +979,7 @@ void COnlineScreen3ABE7C::Slot0()
 {
     SLobbyRequest request;
     UTF16 name[0x20];
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     switch (m_state) {
     case 0: {
@@ -1036,14 +1034,14 @@ void COnlineScreen3ABE7C::Slot0()
         unsigned oldPos = RawAt<unsigned short>(this, 0x1AF8);
         CFeListPos *cursor = (CFeListPos *)&RawAt<unsigned short>(this, 0x1AF8);
         if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 3;
+            g_feFade.m_result = 3;
             goto leaveBack;
         }
         if (g_game.input.MenuPressed10(0)) {
-            g_fe_557A68 = 0x24;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 0x24;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
@@ -1081,9 +1079,9 @@ void COnlineScreen3ABE7C::Slot0()
         BrowseSfx141400();
         {
             unsigned char flags = RawAt<unsigned char>(this, 0x162C + cursor->pos * 0x48);     // m_listA[pos].flags
-            if (((flags & 0x10) && g_fe_4D617E) || ((flags & 0x20) && !g_fe_4D617E))
+            if (((flags & 0x10) && g_graphicsManager.m_pal50) || ((flags & 0x20) && !g_graphicsManager.m_pal50))
                 g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x1BC / 4], false, true, 80.0f);
-            else if (g_fe_4D617E)
+            else if (g_graphicsManager.m_pal50)
                 g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x2C9C / 4], false, true, 80.0f);
             else
                 g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x2CA0 / 4], false, true, 80.0f);
@@ -1111,10 +1109,10 @@ void COnlineScreen3ABE7C::Slot0()
                 if ((char)IsEntryJoinable(oldPos))
                     *lab = g_feFade.colour;
                 else
-                    *lab = g_feColourHighlight;
+                    *lab = g_feFade.m_highlight;
                 unsigned cur = RawAt<unsigned short>(this, 0x1AF8);
                 if ((char)IsEntryJoinable(cur))
-                    RawAt<CVec4>(this, 0x1F0 + (k + cur * 5) * 0x50) = g_feColourSelected;
+                    RawAt<CVec4>(this, 0x1F0 + (k + cur * 5) * 0x50) = g_feFade.m_selected;
                 k++;
                 lab = (CVec4 *)((char *)lab + 0x50);
             } while (k < 5);
@@ -1123,10 +1121,10 @@ void COnlineScreen3ABE7C::Slot0()
             if ((char)IsEntryJoinable(oldPos))
                 RawAt<CVec4>(this, 0xFE0 + oldPos * 0x40) = g_feFade.colour;
             else
-                RawAt<CVec4>(this, 0xFE0 + oldPos * 0x40) = g_feColourHighlight;
+                RawAt<CVec4>(this, 0xFE0 + oldPos * 0x40) = g_feFade.m_highlight;
             unsigned cur = RawAt<unsigned short>(this, 0x1AF8);
             if ((char)IsEntryJoinable(cur))
-                RawAt<CVec4>(this, 0xFE0 + cur * 0x40) = g_feColourSelected;
+                RawAt<CVec4>(this, 0xFE0 + cur * 0x40) = g_feFade.m_selected;
         }
         return;
     }
@@ -1139,11 +1137,11 @@ void COnlineScreen3ABE7C::Slot0()
             goto lobbyError;
         case 2:
             if (RawAt<char>(&g_netSession, 5) && g_netSession.FindFreeSlot() > -1) {
-                g_fe_557A6C = g_game.input.m_b38;
-                g_fe_557A68 = 1;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
+                g_feFade.m_pad = g_game.input.m_b38;
+                g_feFade.m_result = 1;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
                 if (!g_sfx.m_started) {
                     g_sfx.m_started = true;
                     if (g_sfx.m_enabled)
@@ -1199,11 +1197,11 @@ void COnlineScreen3ABE7C::Slot0()
             goto closing;
         if (!g_game.input.MenuPressed10(0))
             return;
-        g_fe_557A68 = 0x24;
+        g_feFade.m_result = 0x24;
     leaveBack:
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -1221,10 +1219,10 @@ void COnlineScreen3ABE7C::Slot0()
         }
         if (RawAt<char>(this, 0x15C4)) {
         closing:
-            g_fe_557A68 = 0x18;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x18;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
@@ -1243,18 +1241,18 @@ void COnlineScreen3ABE7C::Slot0()
             // BuildText's own read (`root`) and its store order.
             // (the header inline itself is declined in this large function: a call, 326)
             const UTF16 *boxText = g_textBank->strings[0x1BC / 4];
-            int texture = g_feTexDict.m_textureId;
+            int texture = g_feFade.m_texDict.m_textureId;
             g_widgetMgr.m_w4A30.m_active = true;
             g_widgetMgr.m_w4A30.m_0B = false;
-            int root = g_feTexDict.m_textureId;
+            int root = g_feFade.m_texDict.m_textureId;
             BrowseTextBoxParams();
             // esc151: through the member, as in BuildText.
-            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
             g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos,
                                                                          &g_feJoinTextPivot, &g_feFade, boxText,
                                                                          &g_feTextBoxParams, 0x67, 0);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
             panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
             BrowseSfx141440();

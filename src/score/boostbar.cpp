@@ -39,15 +39,17 @@ static __forceinline void RegisterFloats(float *var, const char *name, const cha
     }
 }
 
+extern const char kBoostBarCfg[64] = "../Export/ValueDB/Score.cfg"; // 0x003A2E48 (p5x: a constant array in the game, 64 bytes; score.cpp has its own)
+
 // FUNCTION: 0x0017a0f0
 // Caller 0x16542 (start-up).
 void RegisterBoostBarTuning()
 {
-    RegisterFloats(&g_minBoostTime, "Minimum Boost Time (seconds)", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, 0.0f, 0);
-    RegisterFloats(&g_minBoostRecoveryTime, "Minimum Boost Recovery Time (seconds)", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, 0.0f, 0);
-    RegisterFloats(g_boostBarSizes, "Boost Bar sizes (Boost Units)", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, 720.0f, 4);
-    RegisterFloats(g_boostEarningMult, "Boost Earning Multiplier", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, g_k3A7F34, 4);
-    RegisterFloats(g_boostRate, "Boost Rate (Boost Units per Second)", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, 720.0f, 4);
+    RegisterFloats(&g_minBoostTime, "Minimum Boost Time (seconds)", "Boost Bar", kBoostBarCfg, 0.0f, 0.0f, 0);
+    RegisterFloats(&g_minBoostRecoveryTime, "Minimum Boost Recovery Time (seconds)", "Boost Bar", kBoostBarCfg, 0.0f, 0.0f, 0);
+    RegisterFloats(g_boostBarSizes, "Boost Bar sizes (Boost Units)", "Boost Bar", kBoostBarCfg, 0.0f, 720.0f, 4);
+    RegisterFloats(g_boostEarningMult, "Boost Earning Multiplier", "Boost Bar", kBoostBarCfg, 0.0f, g_k3A7F34, 4);
+    RegisterFloats(g_boostRate, "Boost Rate (Boost Units per Second)", "Boost Bar", kBoostBarCfg, 0.0f, 720.0f, 4);
 }
 
 // FUNCTION: 0x0017a320

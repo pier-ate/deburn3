@@ -79,15 +79,7 @@ enum
 enum { LOBBY_RECORD_SIZE = 0x400 };
 
 // Shared lobby state owned by the lobby client's own file.
-struct SRankPlayer
-{
-    char m_name[0x64];
-};
 extern char        *g_lobbyRecord;         // 0x49F548, LOBBY_RECORD_SIZE bytes
-extern unsigned     g_rankWhen;            // 0x49F674
-extern char         g_rankAuth[];          // 0x49F678
-extern int          g_rankNumPlayers;      // 0x49F70C
-extern SRankPlayer  g_rankPlayers[];       // 0x49F714
 
 struct SLobbyPlayer                        // 0x64 bytes
 {
@@ -438,7 +430,7 @@ extern "C" void *DirtyMemAlloc(int size);     // 0x1B9070
 extern "C" {
 void LobbyApiDestroySession(void *session);                     // 0x21B0A0
 void LobbyApiLogout(LobbyApiRefT *lobby, int flags);            // 0x216190
-void LobbyApiSetPlayInfo(char *info, const char *record);       // 0x216810
+void LobbyApiSetPlayInfo(struct LobbyApiRoomT *info, const char *record);       // 0x216810 (LobbyApiRoomDecode in src/eaonline/lobbyapi.cpp)
 void LobbyApiCancel(void *request);                             // 0x1B35F0 (ICF-folded no-op getter)
 int  _stricmp(const char *a, const char *b);
 const char *TagFieldFind(const char *record, const char *tag);   // 0x2134B0 (also cg1/netconn.h)
@@ -473,7 +465,7 @@ int  LobbyTrackerGetRowSize(void *op, int which);                          // 0x
 // Library sort/filter callbacks over entries with a tagged header (+8): 0x1BBB20, 0x1BC8E0.
 int LobbyEntryIsBuddy(void *ctx, void *list, const int *entry);
 int LobbyCompareEntries(void *ctx, void *list, const char *a, const char *b);
-extern char g_lobbyPlayInfo[];          // 0x49F550
+extern struct LobbyApiRoomT g_lobbyPlayInfo;    // 0x49F550 (p8x) the record of the game being played (eaonline/lobbyroom.h, 0x4E0 bytes)
 extern int  g_lobbyMsgCount;            // 0x49FA30
 extern char g_lobbyMessages[8][0x80];   // 0x49F148 (i4s: the real start of the queue, 8 texts up to g_lobbyRecord 0x49F548)
 

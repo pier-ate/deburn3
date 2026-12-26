@@ -11,23 +11,24 @@
 #include "core/maths.h"
 #include "core/vec4.h"
 #include "audio/soundmgr.h"
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x000eeea0
 void C_vt_003AB510::Release()
 {
     m_active = false;
     if (m_14) {
-        g_feTexDict.Free(m_layer, m_14);
+        g_feFade.m_texDict.Free(m_layer, m_14);
         m_14 = 0;
     }
     if (m_18) {
-        g_feTexDict.Free(m_layer, m_18);
+        g_feFade.m_texDict.Free(m_layer, m_18);
         m_18 = 0;
     }
-    g_feTexDict.Free(m_layer + 1, m_1c);
-    g_feTexDict.Free(m_layer, m_20);
-    g_feTexDict.Free(m_layer, m_24);
-    g_feTexDict.Free(m_layer, m_28);
+    g_feFade.m_texDict.Free(m_layer + 1, m_1c);
+    g_feFade.m_texDict.Free(m_layer, m_20);
+    g_feFade.m_texDict.Free(m_layer, m_24);
+    g_feFade.m_texDict.Free(m_layer, m_28);
     m_1c = 0;
     m_20 = 0;
     m_24 = 0;
@@ -59,18 +60,18 @@ void C_vt_003AB510::Func_EEF50(float t)
 // Phases 0-1 fade the centre sprite in (alpha 0), phases 2-4 out (alpha t), phase 5 pulses it.
 void C_vt_003AB510::Slot0(int arg)
 {
-    CVec4 cam = *(const CVec4 *)g_feCameraTarget;
-    switch (g_feScreenPhase) {
+    CVec4 cam = g_feFade.m_white;
+    switch (g_feFade.m_phase) {
     case 0:
     case 1:
         cam.w = 0.0f;
-        Func_EEF50(1.0f - g_fe_557A60);
+        Func_EEF50(1.0f - g_feFade.m_progress);
         break;
     case 2:
     case 3:
     case 4:
     {
-        float t = g_fe_557A60;
+        float t = g_feFade.m_progress;
         cam.w = t;
         Func_EEF50(1.0f - t);
         break;
@@ -192,9 +193,9 @@ bool C_vt_003AB510::Func_EE710()
 {
     m_active = true;
     m_0B = false;
-    CVec4 camColour = *(const CVec4 *)g_feCameraTarget;
+    CVec4 camColour = g_feFade.m_white;
     CVec4 fadeColour = g_feFade.colour;                 // front-end colour 0 (175, 210, 255)
-    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     CGt2dFrame *rootNode = FeAddChildNode(parent);
     m_root0 = (CFeSpriteDef *)rootNode;
     camColour.w = 0.0f;
@@ -204,13 +205,13 @@ bool C_vt_003AB510::Func_EE710()
     FeResetRect(m_root1);
     m_root1->pos = ((const CVec2 *)&g_fe_4088D0)[0];
     m_root1->size = ((const CVec2 *)&g_fe_4088D0)[1];
-    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root1;
-    m_14 = g_feTexDict.Alloc((int)m_root0, m_layer);
-    m_18 = g_feTexDict.Alloc((int)m_root0, m_layer);
-    m_1c = g_feTexDict.Alloc((int)m_root0, m_layer + 1);
-    m_20 = g_feTexDict.Alloc((int)m_root0, m_layer);
-    m_24 = g_feTexDict.Alloc((int)m_root0, m_layer);
-    m_28 = g_feTexDict.Alloc((int)m_root0, m_layer);
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_root1;
+    m_14 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
+    m_18 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
+    m_1c = g_feFade.m_texDict.Alloc((int)m_root0, m_layer + 1);
+    m_20 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
+    m_24 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
+    m_28 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
     float titleX = g_fe_571F34;
     if (m_14) {
         CVec4 grey;
@@ -220,17 +221,17 @@ bool C_vt_003AB510::Func_EE710()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(titleX, 26.0f);
-        m_14->SetupFontText(26.0f, g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_14->SetupFontText(26.0f, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     if (m_18) {
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(titleX, 46.0f);
-        m_18->SetupFontText(21.0f, g_font, &anchor, &pivot, &fadeColour, g_textBank->strings[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_18->SetupFontText(21.0f, g_graphicsManager.m_font, &anchor, &pivot, &fadeColour, g_textBank->strings[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 pivot(0.5f, 1.0f);
         CVec2 anchor(g_fe_571F40, 414.0f);
-        m_1c->SetupFontText(27.0f, g_font, &anchor, &pivot, &camColour, g_textBank->strings[0], (PFN_FeSpriteDraw)Draw2DTextB);
+        m_1c->SetupFontText(27.0f, g_graphicsManager.m_font, &anchor, &pivot, &camColour, g_textBank->strings[0], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     float labelX = g_fe_571F3C;
     {
@@ -241,7 +242,7 @@ bool C_vt_003AB510::Func_EE710()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(labelX, g_fe_571EC4);
-        m_20->SetupFontText(23.0f, g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_20->SetupFontText(23.0f, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -251,7 +252,7 @@ bool C_vt_003AB510::Func_EE710()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(labelX, g_fe_571EC4);
-        m_24->SetupFontText(23.0f, g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_24->SetupFontText(23.0f, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     CVec2 size20 = m_20->size;
     CVec2 size24 = m_24->size;
@@ -264,7 +265,7 @@ bool C_vt_003AB510::Func_EE710()
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(leftX, g_fe_571EC4);
-        m_20->SetupFontText(23.0f, g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_20->SetupFontText(23.0f, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -274,7 +275,7 @@ bool C_vt_003AB510::Func_EE710()
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(size20.x + leftX, g_fe_571EC4);
-        m_24->SetupFontText(23.0f, g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_24->SetupFontText(23.0f, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 logoSize(455.0f, 146.0f);

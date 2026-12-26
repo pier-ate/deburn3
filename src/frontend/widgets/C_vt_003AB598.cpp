@@ -15,8 +15,8 @@
 #include "frontend/feheap.h"
 #include "frontend/fesprite.h"
 #include "frontend/C_vt_003AB5D8.h"
+#include "render/graphicsmgr.h"
 
-extern CVec4 g_feListColour;        // 0x00557980
 extern float g_fe_571474;               // 0x00571474 (bar width)
 extern float g_fe_571450;               // 0x00571450 (bottom bar's rest position)
 extern float g_fe_571408;               // 0x00571408 (title anchor)
@@ -29,27 +29,27 @@ bool C_vt_003AB598::Func_D5DD0()
     m_active = true;
     m_0B = false;
     int layer = m_layer;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     int top = layer + 1;
     if (!(g_session && (void *)g_session == &g_game.crashSetup2P)) {
-        m_barA = g_feTexDict.Alloc(root, layer);
-        m_barB = g_feTexDict.Alloc(root, layer);
+        m_barA = g_feFade.m_texDict.Alloc(root, layer);
+        m_barB = g_feFade.m_texDict.Alloc(root, layer);
     }
-    m_iconA = g_feTexDict.Alloc(root, top);
-    m_iconB = g_feTexDict.Alloc(root, top);
+    m_iconA = g_feFade.m_texDict.Alloc(root, top);
+    m_iconB = g_feFade.m_texDict.Alloc(root, top);
     {
         CVec2 uv1(1.0f, 1.0f);
         CVec2 size(32.0f, 32.0f);
         CVec2 uv0(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 pos(30.0f, 22.0f);
-        ((CFeSprite *)m_iconA)->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
+        ((CFeSprite *)m_iconA)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
                                          g_feTexture46467C, &uv0, &uv1, 0);
     }
     {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(g_fe_571408, g_fe_571464);
-        m_iconB->SetupFontText(22.0f, g_font, &anchor, &pivot, (const CVec4 *)g_feCameraTarget, g_textBank->strings[0x1AE], (PFN_FeSpriteDraw)Draw2DTextB);
+        m_iconB->SetupFontText(22.0f, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_white, g_textBank->strings[0x1AE], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     SlideBars(0.0f);
     return true;
@@ -75,7 +75,7 @@ void C_vt_003AB598::SlideBars(float phase)
         pivot.x = 0.0f;
         w = g_fe_571474;
         size.x = w;
-        ((CFeSprite *)m_barA)->Place(anchor, pivot, size, g_feListColour, Draw2DSprite);
+        ((CFeSprite *)m_barA)->Place(anchor, pivot, size, g_feFade.m_black, Draw2DSprite);
     }
     {
         CVec2 anchor(0.0f, g_fe_571450);
@@ -83,22 +83,22 @@ void C_vt_003AB598::SlideBars(float phase)
         CVec2 size;
         size.y = 64.0f;
         size.x = w;
-        ((CFeSprite *)m_barB)->Place(anchor, pivot, size, g_feListColour, Draw2DSprite);
+        ((CFeSprite *)m_barB)->Place(anchor, pivot, size, g_feFade.m_black, Draw2DSprite);
     }
 }
 
 // FUNCTION: 0x000d6070
 void C_vt_003AB598::Slot0(int arg)
 {
-    CVec4 colour = *(const CVec4 *)g_feCameraTarget;
-    int phase = g_feScreenPhase;
+    CVec4 colour = g_feFade.m_white;
+    int phase = g_feFade.m_phase;
     if (phase >= 2) {
         if (phase > 4) {                // then-arm first: the slide call lands after these tests
             if (phase != 5)
                 goto zero;
             goto keep;
         }
-        SlideBars(g_fe_557A60);
+        SlideBars(g_feFade.m_progress);
     }
 zero:
     colour.w = 0.0f;
@@ -113,14 +113,14 @@ void C_vt_003AB598::Release()
 {
     int layer = m_layer;
     m_active = false;
-    g_feTexDict.Free(layer + 1, m_iconA);
+    g_feFade.m_texDict.Free(layer + 1, m_iconA);
     m_iconA = 0;
-    g_feTexDict.Free(layer + 1, m_iconB);
+    g_feFade.m_texDict.Free(layer + 1, m_iconB);
     m_iconB = 0;
     if (!(g_game.current && g_game.current == &g_special)) {
-        g_feTexDict.Free(layer, m_barA);
+        g_feFade.m_texDict.Free(layer, m_barA);
         m_barA = 0;
-        g_feTexDict.Free(layer, m_barB);
+        g_feFade.m_texDict.Free(layer, m_barB);
         m_barB = 0;
     }
 }

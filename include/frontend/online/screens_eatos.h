@@ -63,6 +63,7 @@ public:
     char      m_padd8[0xdc - 0xd8];
     char      m_state;                  // +0xDC
     char      m_dd;                     // +0xDD
+    char      m_padde[0xe8 - 0xde];     // (p5x: up to the next screen of g_screenMgr)
 };
 
 

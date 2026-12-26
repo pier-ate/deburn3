@@ -15,23 +15,23 @@
 #include "track/texdict.h"
 #include "frontend/fedraw.h"
 #include "frontend/fesprite.h"
+#include "render/graphicsmgr.h"
 
-CFont *g_font;
-CVec4 g_feListColour;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // g_feTextLimit: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 // g_feTextLimitNarrow: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 int g_feSelectSink;
-void *volatile g_wEscape[] = { &g_feTexDict.m_textureId, &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feListColour };
+void *volatile g_wEscape[] = { &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feFade.m_black };
 C_vt_003AB520 g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
 // Globals of 0xEA220 C_vt_003AB520::Slot0 (the goal list's per-frame update) and its callee.
 #include "audio/sfxplayer.h"
-float g_fe_557A60;
 extern float g_fe_571BAC;  extern float g_fe_571B7C;  extern float g_fe_571B78;  extern float g_fe_571B60;  extern float g_fe_571B20;  extern float g_fe_571B00;  extern float g_fe_571ADC;
 #include "gamemodes/racestats.h"
 #include "frontend/fetitle.h"
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571B78, g_fe_571B7C, g_fe_571BAC, g_fe_571ADC, g_fe_571B00, g_fe_571B60, g_fe_571B20
-// esc312: re-escaped g_fe_557A60 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_upEscape[] = { g_feTexture46468C, &g_feScreenPhase, &g_fe_557A60 };
+// esc312: re-escaped g_feFade.m_progress (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_upEscape[] = { g_feTexture46468C, &g_feFade.m_phase, &g_feFade.m_progress };
 // 0x142480 CSfxPlayer::Func_142480: this=EAX, calls out.
 void CSfxPlayer::Func_142480() { g_ssSink[21] = (int)this; g_ssClob(); }
 // 0x1C1740 CGt2dFrame::FreeChildren: the real render2d_005.cpp, out of line as in the link; the level the game
@@ -45,12 +45,10 @@ typedef void (CB3TableComponent::*PFN_ED140)();
 PIN_METHOD(CB3TableComponent, Func_ED140, PFN_ED140);
 
 // Stand-ins for the callees of 0xEAA10 C_vt_003AB520::Select (now defined in src).
-char g_feCameraTarget[16];
-CVec4 g_fe_5578B0, g_feColourSelected;
 extern float g_fe_571B44;  extern float g_fe_571AEC;  extern float g_fe_571AD4;
 extern CVec2 g_fe_571BD0;                      // 0x00571BD0 (f42i: one CVec2, was two floats)
 CVec2 g_fe_4084B0(256.0f, 40.0f);       // 0x004084B0 (f42i: the .data pair, was one float)
-void *volatile g_selEscape[] = { g_feCameraTarget, &g_fe_5578B0, &g_feColourSelected };
+void *volatile g_selEscape[] = { &g_feFade.m_white, &g_feFade.m_colour30, &g_feFade.m_selected };
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_ssSink[20] = (int)spr + (int)ctx; }
 // 0xEAC60 FeListScroll is now real source (src/frontend/widgets/widgets_007.cpp); its callees and data follow.
 #include "assets/vehicledb.h"
@@ -65,12 +63,11 @@ extern const int g_modeTextIds3[20];
 const UTF16 g_defaultRecordName[5] = { '#', '@', '|', '^', 0 };
 extern UTF16 g_feRowNames[][9];
 extern const int g_modeTextIds3[];
-CVec4 g_fePanelColourA, g_fePanelColourB;
 extern float g_fe_571BE4;
 UTF16 g_thousandSep = ',';
 UTF16 g_minusSign = '-';
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571BE4
-void *volatile g_lsEscape[] = { &g_progress, g_feRowNames, &g_fePanelColourA, &g_fePanelColourB };
+void *volatile g_lsEscape[] = { &g_progress, g_feRowNames, &g_feFade.m_panelA, &g_feFade.m_panelB };
 // 0x157720 / 0x158640 (cdecl, CgsID by value on the stack).
 int FindVehicleIndex(CgsID id) { g_lsSink[0] = (int)id + (int)(id >> 32); g_ssClob(); return g_lsSink[1]; }   // w49t: both halves (game stack[+4,+8])
 int FindTrackIndex(CgsID id) { g_lsSink[2] = (int)id + (int)(id >> 32); g_ssClob(); return g_lsSink[3]; }
@@ -80,8 +77,7 @@ void FormatDistance(UTF16 *out, float metres) { CONV_STACK(metres); g_lsSink[5] 
 // 0xB52A0 CFeBarSprite::Setup (this=ESI, outer=EDI, five on the stack, ret 0x14; callee of FeListUpdate 0xEC2E0): w52b
 // the real matched body (widgets_007.febar.cpp) replaces the stand-in, which left ESI/EDI untouched, so the caller kept
 // `edi = 0x5579D0` across the calls where the game reloads it before every one.
-CVec4 g_fePanelColourWide;                 // 0x005579D0
-void *volatile g_flEscape[] = { &g_fePanelColourWide };
+void *volatile g_flEscape[] = { &g_feFade.m_panelWide };
 
 // HudFontTextWidth 0x1C0F50, SetupAnchoredRect 0x1C32C0, FeTextCharPos 0x1C3380, FeTextCharSize 0x1C34A0 and the image
 // and text draws: widgets_007.r2d5.cpp (j1x: the real render2d_005.cpp).
@@ -181,7 +177,6 @@ CVec2 g_fe_4084C0, g_fe_4084C8;
 // is its score in the whole-program link too.
 extern float g_fe_571B94;  extern float g_fe_571B64;  extern float g_fe_571AD0;  extern float g_fe_571AA8;     // 0xEB5E0
 CVec4 g_fe_4084F0;
-CFont *g_fontSmall;
 static const unsigned short *g_ebeTexts[5];
 // 0xEAC60 calls it as (page=ECX, w, 5, texts) with the text array in its own frame.
 static __declspec(noinline) void EbeCaller(int page)

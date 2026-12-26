@@ -25,7 +25,6 @@ char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
-unsigned short *g_feTextHeap;
 float g_feMovieFadeA, g_feMovieFadeB;  extern float g_feMovieFadeD;  extern float g_feMovieFadeC;
 // Text id tables shared with other modules (rdata in the game); only their loads matter here. The movie screen's own
 // tables are defined in src. (extern first: const has internal linkage.)
@@ -37,12 +36,12 @@ extern const int g_modeTextIdsOn0[];
 const int g_modeTextIdsOn1[6] = { 0x6ED, 0x6E4, 0x6EB, 0x6E5, 0x6E8, 0x6E7 };
 extern const int kPlayText5b[];
 const unsigned g_milestoneNeed[10] = { 0xDBBA0, 0x9EB10, 0x927C0, 0xC3500, 0xDBBA0, 0xB71B0, 1, 2, 3, 4 };
-// esc312: re-escaped g_fe_4D4244, g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_fe_4D4244, g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_78160Escape[] = { g_netSessionStorage, /* esc284: g_promptButtons unescaped (game W0 A0) */ g_onlinePlayers, &g_textBank,
-                                   g_feLoaderStorage, &g_fe_4D4244, &g_feTextHeap };
+                                   g_feLoaderStorage, &g_fe_4D4244, &g_feFade.m_strings.m_next };
 // esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
 // (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).
-void *volatile g_esc342Fe[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };
+void *volatile g_esc342Fe[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase };
 
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; 0x17850/0x17890 MenuUp/MenuDown: this=EDX.
 bool CInput::MenuAccept(char player)

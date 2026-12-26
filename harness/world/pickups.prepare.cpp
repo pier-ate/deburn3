@@ -12,19 +12,17 @@
 #include "vehicle/netsnapshot.h"
 #include "camera/trackscene.h"
 #include "camera/trackdata.h"
+#include "gamemodes/statustable_aae48.h"
 
 static void (*volatile g_pfp)();
 volatile int g_pfSink;
 
-extern CLock g_lockA;                          // 0x003FA4C4
-extern CLock g_lockB;                          // 0x003FA004
-int g_localOwnerId;                     // 0x003FA644
 // h12c: the road segments (+0x2C) and the pickup state (+0x12B764) are fields of the world object.
 class CB3World { public: char m_bytes[0x12B764 + 0x28]; };
 CB3World g_world;                       // 0x0060EA00
-// esc312: re-escaped g_localOwnerId (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_prepare[] = { &g_lockA, &g_lockB, &g_fileDevice, &g_hudTextures,
-    &g_session, &g_trafficSystem, g_trafficPaths, &g_world, &g_localOwnerId };
+// esc312: re-escaped g_statusTable.mode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape_prepare[] = { &g_statusTable.m_rec804, &g_statusTable.m_rec344, &g_fileDevice, &g_hudTextures,
+    &g_session, &g_trafficSystem, g_trafficPaths, &g_world, &g_statusTable.mode };
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)

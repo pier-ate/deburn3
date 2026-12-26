@@ -8,6 +8,7 @@
 #include "core/hconst/h4.h"
 #include "core/hconst/h5.h"
 #include "audio/soundmgr.h"
+#include "gamemodes/statustable_aae48.h"
 
 // FUNCTION: 0x00135500
 // Fades the effects out over 30 frames, stops everything, unloads the generic bank and flushes
@@ -31,7 +32,7 @@ bool CSoundMgr::Shutdown()
         Service();
     if (!IsIdle())
         return false;
-    g_audio3F9D04 = 2;
+    g_statusTable.m_rec044.busy = 2;
     m_6b54 = 0;
     m_2e00 = 0x18;
     return true;

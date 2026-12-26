@@ -7,6 +7,7 @@
 #include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "frontend/fefade.h"
 
 #ifdef ONL_LIST_NEXT
 // 0xCBDC0 CFeListPos::Next (this=EAX): the real body (src/frontend/widgets/C_vt_003AB5C0.cpp).
@@ -160,8 +161,8 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 // In the game the screen state (0x557A5C-0x557A70, 0x55927D/F) is part of the front-end object
 // at 0x557880 whose address escapes (CFeFade::Reset), and g_textBank's address is taken too, so
 // LTCG must assume pointer stores may change them (DECOMP_WORKFLOW recipe 7).
-void *volatile g_onlEscape[] = { &g_feCurrentScreen, &g_feScreenTimer, &g_feScreenPhase,
-                                 &g_feFlag_55927D, &g_feFlag_55927F, &g_textBank, &g_fe_557838 };
+void *volatile g_onlEscape[] = { &g_feFade.m_screen, &g_feFade.m_timer, &g_feFade.m_phase,
+                                 &g_feFade.m_19fd, &g_feFade.m_startFlag, &g_textBank, &g_fe_557838 };
 #endif
 
 
@@ -325,7 +326,10 @@ void CFeTexDict::Free(int layer, void *mem)
     block->next = list->heap->freeList;
     list->heap->freeList = block;
 }
-CFeTexDict g_feTexDict;
+#ifndef FE_HAS_FEFADE
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
+#endif
 // These sit inside a widget (0x554900) whose address escapes (recipe 7).
 void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34) };
 #endif

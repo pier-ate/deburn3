@@ -6,6 +6,7 @@
 #include "audio/musicstream.h"
 #include "audio/musicplayer.h"          // CMusicPlayer::LoadSoundtrack
 #include "core/rdataconst.h"
+#include "gamemodes/statustable_aae48.h"
 
 
 // Linear gain to DirectSound millibels; silence below 1e-5.
@@ -20,7 +21,7 @@ static inline LONG GainToMillibels(float gain)
 
 // Link-only (RULES p572, esc227): the harness escapes both; in the final link Init 0x155720 popped EDI
 // right after the rep stosd instead of with ESI before the g_musicRandom seed stores (game). /OPT:REF drops it.
-__declspec(selectany) void *volatile g_linkEscapeMusic[] = { &g_musicRandom, &g_musicBufferClaimed };
+__declspec(selectany) void *volatile g_linkEscapeMusic[] = { &g_musicRandom, &g_statusTable.m_lock1F.busy };
 
 // FUNCTION: 0x00155720
 // Creates the 44.1kHz stereo DirectSound stream, sets up its mix bins, claims the shared music buffer if available, counts the user's soundtracks and resets playback state.
@@ -55,16 +56,16 @@ void CMusicStream::Init()
     m_stream->SetHeadroom(0);
 
     BYTE *musicBuffer;
-    if (g_musicBufferOwner >= 0 && g_musicBufferOwner != g_localOwnerId) {
+    if (g_statusTable.m_lock1F.owner >= 0 && g_statusTable.m_lock1F.owner != g_statusTable.mode) {
         musicBuffer = 0;
-    } else if (g_musicBufferClaimed) {
+    } else if (g_statusTable.m_lock1F.busy) {
         musicBuffer = 0;
     } else {
-        musicBuffer = g_musicBuffer;
-        g_musicBufferClaimed = -1;
+        musicBuffer = ((BYTE *)g_statusTable.m_lock1F.value);
+        g_statusTable.m_lock1F.busy = -1;
     }
     m_buffer = musicBuffer;
-    m_bc = g_musicBufferSize;
+    m_bc = g_statusTable.m_lock1F.size;
 
     HANDLE findHandle = XFindFirstSoundtrack(&data);
     if (findHandle != INVALID_HANDLE_VALUE) {
@@ -331,10 +332,3 @@ void CMusicStream::SetVolume(float gain)
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 CRandom g_musicRandom;                                   // 0x0047a080
 // ==== end datadefs ====
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_musicBufferClaimed;                                // 0x003FA68C
-int g_musicBufferOwner;                                  // 0x003FA690
-int g_musicBufferSize;                                   // 0x003FA694
-BYTE *g_musicBuffer;                                     // 0x003FA698
-// ==== end of data ====

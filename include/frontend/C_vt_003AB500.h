@@ -11,7 +11,7 @@
 class CB3PostEventComponent;
 
 // 0xE3AF0 / 0xE3B30 (this=EDI): the per-frame string pool is reached as g_feFade + 0x19F8
-// (CFeStringPool::m_next of g_feStrings, 0x557A78 + 0x1800); these two are CFeStringPool::AddTime
+// (CFeStringPool::m_next of g_feFade.m_strings, 0x557A78 + 0x1800); these two are CFeStringPool::AddTime
 // (0x64180) and its money twin, compiled with the pool base 0x557880 as `this`.
 struct CFeFrontEnd
 {

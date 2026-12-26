@@ -1,11 +1,12 @@
 // Harness driver for src/hud/hud_014.cpp (speedometer).
 #include "hud/speedwidget.h"
+#include "render/graphicsmgr.h"
 extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 extern const float g_k3A55F8 = 0.75f;   // 0x003A55F8 (rdataconst.h)
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;                  // 0x004A71A0 (current, sub)
-void *volatile harness_escape_hudFont = &g_hudFont;     // written elsewhere in the game (wave1 rule 6)
+void *volatile harness_escape_hudFont = &g_graphicsManager.m_font;     // written elsewhere in the game (wave1 rule 6)
 float          g_hudGridRight, g_hudGridLeft;
 CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];

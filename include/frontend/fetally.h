@@ -27,7 +27,7 @@ struct CFeTallySprite : CFeSpriteDef
 
 struct CFeTallyObj                      // 0x6C bytes
 {
-    CFeTexDict   *m_dict;               // +0x00 (g_feTexDict)
+    CFeTexDict   *m_dict;               // +0x00 (g_feFade.m_texDict)
     int           m_layerA;             // +0x04 (layer + 1)
     int           m_layerB;             // +0x08 (layer)
     void         *m_0c;                 // +0x0C sprite freed by the widget's reset (0xB69A0)

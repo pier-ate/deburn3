@@ -344,7 +344,7 @@ void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
         }
     }
     if (list.time < session->m_30D98) {
-        if (g_feCurrentScreen)
+        if (g_feFade.m_screen)
             g_feFade.Reset();
         *((char *)&g_menuFlow + 0x6B1) = 0;
         g_menuFlow.m_state630.m_82 = false;

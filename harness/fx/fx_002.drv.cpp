@@ -13,6 +13,7 @@
 #include "core/conv.h"
 #include "app/racetask.h"
 #include <stdlib.h>
+#include "render/graphicsmgr.h"
 
 CB3Game     g_game;
 unsigned int g_2dBatchCount;
@@ -26,7 +27,8 @@ static void (*volatile g_opaque)();
 static volatile int g_sink;
 bool C_vt_003B122C::Init() { g_opaque(); return true; }   // 0x17D790 (real body in C_vt_003B122C.cpp)
 // 0x17E2F0 Draw is the real body (src); its callees:
-CViewCamera *g_currentView;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 void HudBeginBatch() { g_opaque(); g_sink += 3; }
 void Set2DMode(int mode) { g_sink = mode; g_opaque(); g_sink += mode; }          // 0x1C82E0 (mode=ESI)
 void Set2DStateB(int index) { g_sink = index + 1; g_opaque(); g_sink += index; } // 0x1C83D0 (index=ESI)

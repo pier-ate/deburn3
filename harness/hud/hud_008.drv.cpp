@@ -4,6 +4,9 @@
 #include "hud/timewidget.h"
 #include "cg1/twod.h"
 #include "core/rdataconst.h"
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 extern const float g_k388E90;
 extern const float g_k388F08;
 extern const float g_k3A2928;

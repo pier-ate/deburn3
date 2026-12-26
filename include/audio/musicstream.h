@@ -93,11 +93,6 @@ public:
 // The owner is audio/musicplayer.h's CMusicPlayer (g_musicPlayer; CMusicPlayer::NextSong).
 
 // Music buffer hand-off from the start-up code (placeholder names; 0x003FA68C-0x003FA698).
-extern int   g_musicBufferClaimed;      // 0x003FA68C
-extern int   g_musicBufferOwner;        // 0x003FA690
-extern int   g_musicBufferSize;         // 0x003FA694
-extern BYTE *g_musicBuffer;             // 0x003FA698
-extern int   g_localOwnerId;            // 0x003FA644
 extern CRandom g_musicRandom;           // 0x0047A080 song shuffle (seeded by Init)
 extern float g_musicVolumeScale;        // 0x004A1C54
 // The file device (0x004AED9C), also declared by core/loadqueue.h (the same cg1/hddfile.h class).

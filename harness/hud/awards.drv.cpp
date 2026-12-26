@@ -1,5 +1,6 @@
 // Harness driver for src/hud/awards.cpp (award counter widget, empty widget).
 #include "hud/awardswidget.h"
+#include "render/graphicsmgr.h"
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;                  // 0x004A71A0 (current, sub)
@@ -11,7 +12,8 @@ int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
-bool           g_hudWideBar;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 int            g_awardNames[5] = { 0x883, 0x884, 0x885 };
 
 // The static widget objects (owned by the HUD manager TU).
@@ -33,4 +35,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     g_widgets[i & 1]->Update(g_dt);     // Update is only reached through the vtable
 }
 struct CTexture **volatile g_escape46469C = g_feArrowTexture;
-bool *volatile g_escapeWideBar = &g_hudWideBar;
+bool *volatile g_escapeWideBar = &g_graphicsManager.m_hudWideBar;

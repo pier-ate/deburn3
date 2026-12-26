@@ -15,6 +15,7 @@
 #include <float.h>
 #include "hud/hudwidget.h"
 #include "frontend/feicons.h"
+#include "render/graphicsmgr.h"
 extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C total needed per milestone
 extern const int g_messageTextIds[];      // 0x0039E978 (hud/letterboxwidget.h)
 
@@ -71,8 +72,8 @@ void C_vt_003AB570::BuildMilestoneTexts()
     const unsigned short **slots = (const unsigned short **)((char *)this + 0x18);
     if (*slots)
         return;
-    UTF16 *text = g_feTextHeap;
-    g_feTextHeap += 0x400;
+    UTF16 *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x400;
     *(UTF16 **)((char *)this + 0x14) = text;
     for (int i = 0; i < 10; i++, slots++) {
         *slots = text;
@@ -96,11 +97,11 @@ void C_vt_003AB570::Release()
 {
     m_active = false;
     if (m_0c) {
-        g_feTexDict.Free(m_layer + 1, m_0c);
+        g_feFade.m_texDict.Free(m_layer + 1, m_0c);
         m_0c = 0;
     }
     if (m_10) {
-        g_feTexDict.Free(m_layer, m_10);
+        g_feFade.m_texDict.Free(m_layer, m_10);
         m_10 = 0;
     }
 }
@@ -133,7 +134,7 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
     BuildMilestoneTextsW(this);
     m_active = true;
     m_0B = false;
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     CVec2 pos;
     if (a == 0) {
         pos.x = g_fe_571538;
@@ -145,7 +146,7 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
     CONV_EXPOSE(index);                 // the game reads the id from its argument slot each time (0xD638C, 0xD64F4)
     int *icon = (int *)GetFeIcon(index, mode);
     CVec2 size((float)icon[0x38 / 4], (float)icon[0x3C / 4]);
-    m_10 = g_feTexDict.Alloc(tex, m_layer);
+    m_10 = g_feFade.m_texDict.Alloc(tex, m_layer);
     CVec4 colour;
     if (m_0c) {
         colour.x = 0.9f;
@@ -154,7 +155,7 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
         colour.w = 1.0f;
         CVec2 textPivot(0.5f, 0.5f);
         CVec2 textPos(g_fe_5714a0, g_fe_5714c0);
-        ((CHudSprite *)m_0c)->SetPromptText(g_font, &textPos, &textPivot, &colour, 1, 0, 0, 38.0f, 0, 0, FLT_MAX);
+        ((CHudSprite *)m_0c)->SetPromptText(g_graphicsManager.m_font, &textPos, &textPivot, &colour, 1, 0, 0, 38.0f, 0, 0, FLT_MAX);
     }
     // The game lays mode 1 out falling into the `ext = size` copy shared with the default and jumps
     // from mode 2 straight to the halving (0xD6533 -> 0xD64A7): a goto, not an if/else chain (esc522).

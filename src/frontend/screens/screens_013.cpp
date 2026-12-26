@@ -6,7 +6,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menudesc.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feFade.m_strings.m_next
 #include "cg1/wstring.h"
 
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
@@ -70,20 +70,20 @@ static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, voi
 bool __stdcall NameEntryActivate(void *screen)
 {
     CNameEntryView *view = (CNameEntryView *)screen;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
-    UTF16 *text = g_feTextHeap;
-    g_feTextHeap += 9;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
+    UTF16 *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 9;
     view->name[0] = text;
     *text = 0;
-    text = g_feTextHeap;
-    g_feTextHeap += 9;
+    text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 9;
     view->name[1] = text;
     *text = 0;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[419]);

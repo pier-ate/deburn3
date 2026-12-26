@@ -12,7 +12,7 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feWhite;
+    colour = g_feFade.m_white;
     draw = DrawFePanel;
 }
 
@@ -39,7 +39,7 @@ void FeEndView(int unused, const CFeBounds *bounds)
     rec->m_24 = 0.0f;
     rec->m_28 = 0.0f;
     rec->m_30 = true;
-    if (g_feViewPasses && g_game.current != &g_special) {
+    if (g_graphicsManager.m_feViewPasses && g_game.current != &g_special) {
         FeViewPassA(rec);
         FeViewPassB(rec);
     }
@@ -51,9 +51,6 @@ void FeEndView(int unused, const CFeBounds *bounds)
 }
 
 // Colour tables the panel multiplies the sprite colour by (placeholder names).
-extern CVec4 g_feListColour;            // 0x00557980
-extern CVec4 g_fePanelColourA;          // 0x005579A0
-extern CVec4 g_fePanelColourB;          // 0x005579B0
 extern CVec2 g_fePanelUV[2];            // 0x00572748
 // 0x1C7EC0: four corners (EAX), an origin, the count and one colour per corner on the stack.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
@@ -72,9 +69,9 @@ static inline CVec2 PanelMid(const CVec2 &a, const CVec2 &b) { return a + (b - a
 void DrawFePanel(CFeSpriteDef *spr, void *ctx)
 {
     const CVec2 *scale = (const CVec2 *)ctx;
-    CVec4 c0 = g_feListColour * spr->colour;
-    CVec4 c1 = g_fePanelColourA * spr->colour;
-    CVec4 c2 = g_fePanelColourB * spr->colour;
+    CVec4 c0 = g_feFade.m_black * spr->colour;
+    CVec4 c1 = g_feFade.m_panelA * spr->colour;
+    CVec4 c2 = g_feFade.m_panelB * spr->colour;
     CVec2 v0, v1;
     {
     CVec2 a = spr->size * *scale;

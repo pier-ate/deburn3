@@ -18,15 +18,12 @@ extern D3DResource *g_4A1D10;                  // 0x004A1D10
 void *volatile g_pinStates[] = { &g_graphicsManager, &g_4A1D10, &g_environment };
 extern CLightVolume g_lightVolume;             // 0x00549E50
 CLightBox *g_box;
-DWORD g_rsDefault93;                    // 0x004D6B34
 C2DTexture *g_2dBoundTexture;           // 0x0075DB70
 extern float g_549E08;                         // 0x00549E08
-int g_texAnimPhase;                     // 0x004D6660
 CEnvironment g_environment;             // 0x0060E040
 int *g_typeB;
 class CViewCamera;
-CViewCamera *g_currentView;             // 0x004D6520
-void *volatile g_viewEscape[] = { &g_currentView };     // i9b: escaped, as in the whole-program link (0x393C0 12 -> 0)
+void *volatile g_viewEscape[] = { &g_graphicsManager.m_currentView };     // i9b: escaped, as in the whole-program link (0x393C0 12 -> 0)
 static volatile unsigned g_oolSink;
 static void (*volatile g_oolFp)();
 static void __fastcall OolSink(int a, unsigned b) { g_oolSink = a + b; g_oolFp(); }

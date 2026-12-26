@@ -20,6 +20,7 @@ public:
     unsigned short *m_wide;             // +0x20 its UTF-16 copy
     int        m_24;
     int        m_state;                 // +0x28 0: reading, 1: text cursor, 2: downloading, 3: accepted
+    char       m_pad2c[0x38 - 0x2c];    // (p5x: up to the next screen of g_screenMgr)
 };
 
 void StartTextDownload();               // 0xA6E50

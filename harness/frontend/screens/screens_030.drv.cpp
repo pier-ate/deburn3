@@ -34,12 +34,10 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 struct CTexture;
 SOnlineBoardRow g_onlineBoard[8];
 UTF16 g_fe_467A28[9][5][35];
-CVec4 g_feCaptionColour[2];
-CVec4 g_feColourSelected;
 int g_strikePipLayers[17];
 UTF16 g_minusSign = '-';
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4608F4
-void *volatile g_p30Escape2[] = { g_fe_467A28, g_feCaptionColour, &g_feColourSelected };
+void *volatile g_p30Escape2[] = { g_fe_467A28, &g_feFade.m_caption,&g_feFade.m_selected };
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 // w49q: the real 0x1B2C60 body, plain (not COMDAT): LTCG then knows it writes only EAX/ECX/EDX and memory through dst,
 // as the game's callers do (0x8BFF0 keeps the template colour in XMM0 across it).

@@ -11,8 +11,6 @@ unsigned char g_shadowFlag;             // 0x004A1D29
 unsigned char g_texturedFlag;           // 0x004A1D2A
 int           g_blendMode;              // 0x004A1D30
 void         *g_rwBoundTexture;         // 0x0075DB70
-float         g_shadowMatrix[16];       // 0x004D66F0
-float         g_shadowConst[4];         // 0x004D6730
 CGraphicsManager g_graphicsManager;
 struct SShadowVec3 { float x, y, z; SShadowVec3() {} SShadowVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct SShadowPosVert { SShadowVec3 pos; float u, v; };
@@ -28,7 +26,6 @@ void SetAlphaBlendStages();
 void SetBlendMode(int mode);
 static CMoveSegment g_seg2, g_seg1;
 static CMatrix g_segM;
-void DrawShadowConst5(int a, int b);
 void BindShadowTexture(void *texture);
 struct CDebugVertex;
 void DrawDebugTriStrip(const CMatrix *m, CDebugVertex *v, int n);
@@ -57,9 +54,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     ShadowDrawSegments(&g_seg1, &g_seg2, &g_segM, 1.0f, 1.0f, 0.0f);   // 0x19A565
     SetAlphaBlendStages();     // 0x19A56D
     SetBlendMode(a);           // 0x1ACD4D: eax = mode
-    DrawShadowConst5(a, b);    // 0x2C9E2
     BindShadowTexture((void *)a);
     BindShadowTexture(0);
-    DrawDebugTriStrip((const CMatrix *)g_shadowMatrix, (CDebugVertex *)a, b);
-    DrawDebugLines((const CMatrix *)(g_shadowConst ? g_shadowMatrix : g_shadowMatrix + 1), (CDebugVertex *)b, a);
+    DrawDebugTriStrip((const CMatrix *)g_graphicsManager.m_shadowMatrix, (CDebugVertex *)a, b);
+    DrawDebugLines((const CMatrix *)(g_graphicsManager.m_shadowConst ? g_graphicsManager.m_shadowMatrix : g_graphicsManager.m_shadowMatrix + 1), (CDebugVertex *)b, a);
 }

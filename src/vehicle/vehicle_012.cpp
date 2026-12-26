@@ -17,6 +17,7 @@
 #include "cg1/viewcamera.h"
 #include "app/racetask.h"
 #include "gamemodes/gamemode.h"
+#include "render/graphicsmgr.h"
 
 void HudBeginBatch();               // 0x001C72F0 (2D library)
 void HudEndBatch();                     // 0x001C6F30
@@ -87,7 +88,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
         if (!*((char *)self + 0x18FA) && !*(int *)((char *)self + 0x10D8)) {
             int n = g_raceState.numRacers;
             CVec4 camPos;
-            camPos = *(CVec4 *)((char *)g_currentView->m_target + 0x30);
+            camPos = *(CVec4 *)((char *)g_graphicsManager.m_currentView->m_target + 0x30);
             float dist[kMaxRacers];
             int order[kMaxRacers];
             for (int i = 0; i < n; i++) {
@@ -300,7 +301,7 @@ template <class T> static inline T &TagAt(void *p, int off) { return *(T *)((cha
 #define TAG_BUMP(r)     TagAt<float>(r, 0x16C4)
 #define TAG_FLAG(r)     TagAt<int>(r, 0x1920)
 
-// The view being rendered as the tags read it (g_currentView, 0x4D6520): a CViewCamera (cg1/viewcamera.h)
+// The view being rendered as the tags read it (g_graphicsManager.m_currentView, 0x4D6520): a CViewCamera (cg1/viewcamera.h)
 // followed by the screen size and the clip planes.
 struct CTagView
 {
@@ -398,7 +399,7 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
                              float scale, int money, bool moneyTag, float flagScale)
 {
-    CTagView *view = (CTagView *)g_currentView;
+    CTagView *view = (CTagView *)g_graphicsManager.m_currentView;
     // m46x: the order of these definitions gives the variables their numbers, and with them the operand order of the products below
     CVec2 tri[3];               // the triangle marker (a slot of its own, [esp+0x128] in the game)
     CVec2 window = view->viewWindow;
@@ -611,7 +612,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             textScale.y = 0.03f;
         }
         CVec2 pivot(flagScale, 0.0f);
-        spr.SetupStyledText(0.0f, 0.0f, lineH, text, &anchor, &pivot, &textScale, 2, &col1, g_font);
+        spr.SetupStyledText(0.0f, 0.0f, lineH, text, &anchor, &pivot, &textScale, 2, &col1, g_graphicsManager.m_font);
         TagDrawSprite(spr, out);
     }
 
@@ -623,7 +624,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         textScale.x = 0.9f;
         textScale.y = 0.9f;
         CVec2 pivot(0.0f, 1.0f);
-        spr.SetupStyledText(0.0f, 0.0f, bar * 2.0f, g_hudTagName, &anchor, &pivot, &textScale, 2, &col2, g_font);
+        spr.SetupStyledText(0.0f, 0.0f, bar * 2.0f, g_hudTagName, &anchor, &pivot, &textScale, 2, &col2, g_graphicsManager.m_font);
         TagDrawSprite(spr, out);
 
         anchor.x = sx - 10.0f;
@@ -680,7 +681,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         textScale.y = 0.03f;
         CVec2 pivot(0.5f, 1.0f);
         unsigned short *who = (unsigned short *)((char *)b + 0x1984);      // the racer's name
-        spr.SetupStyledTextB(0.0f, 0.0f, lineH, &anchor, &pivot, who, &textScale, 2, &col1, g_font);
+        spr.SetupStyledTextB(0.0f, 0.0f, lineH, &anchor, &pivot, who, &textScale, 2, &col1, g_graphicsManager.m_font);
         TagDrawSprite(spr, out);
     }
 }

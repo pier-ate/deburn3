@@ -33,16 +33,14 @@ extern const float g_k3A7950 = 20.0f;
 #include "game/eventrequest.h"
 
 SProfileRecord *g_profile;
-CFeTexDict g_feTexDict;
-void *volatile g_drvEscapeLayers = &g_feTexDict.m_layers;
-char       g_feCameraTarget[16];
-CVec4      g_feColourFade, g_feColourOn, g_feColourOff, g_feColourSelected;
+void *volatile g_drvEscapeLayers = &g_feFade.m_texDict.m_layers;
+CVec4 g_feColourFade, g_feColourOn, g_feColourOff;  
 extern float g_fe_5717A8;  extern float g_fe_5716D8;  extern float g_fe_5715F8;  extern float g_fe_571570;
 float      g_feBlendScale;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5717A8, g_fe_571570, g_fe_5715F8, g_fe_5716D8
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_drvEscape[] = { &g_feColourSelected, &g_feColourFade, &g_feBlendScale,
-                                 g_feCameraTarget, &g_feTexDict.m_textureId, &g_textBank, &g_profile };
+void *volatile g_drvEscape[] = { &g_feFade.m_selected, &g_feColourFade, &g_feBlendScale,
+                                 &g_feFade.m_white, &g_feFade.m_texDict.m_textureId, &g_textBank, &g_profile };
 static volatile int g_sink[8];
 
 // c1x: GetRegionCourseStatus 0x158400 is the real assets_011.cpp body (.d80e0.cpp).
@@ -115,11 +113,9 @@ static __declspec(noinline) void CallD8530(int i)
 }
 extern float g_feFadeRate;  extern float g_fe57173C;
 void *volatile g_escFadeRate[] = { &g_feFadeRate, &g_fe57173C };
-float g_fe_557A60;
-int g_feScreenPhase;
 extern void *g_fe4A1D58;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D58
-void *volatile g_drvEscapeSfx[] = { &g_frontEnd, &g_fe_557A60, &g_feScreenPhase, &g_feTexDict };
+void *volatile g_drvEscapeSfx[] = { &g_frontEnd, &g_feFade.m_progress, &g_feFade.m_phase, &g_feFade.m_texDict };
 // 0x154A0: this=EDI (kept), calls out.
 void CB3FrontEnd::Func_154A0()
 {
@@ -173,7 +169,7 @@ extern float g_fe4A1D68;
 extern float g_fe_5715B0;
 CB3Game g_game;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5715B0
-void *volatile g_drvEscapeDAC70[] = { &g_game, &g_feTexDict };
+void *volatile g_drvEscapeDAC70[] = { &g_game, &g_feFade.m_texDict };
 // esc236: g_fe4A1D68 is written once in the game (0xDD850) and never read or address-taken; escaping it here
 // let the store alias this+0x252 (ours stored before the loop-guard compare, the game after it).
 void *volatile g_drvEscapeDD850[] = { &g_sfx };
@@ -336,6 +332,4 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 void *volatile g_drvEscape4[] = { g_menuFlowStorage };
 
-int        g_feNextLayer;
-CFeWidget *g_feWidgets;
-void *volatile g_drvEscapeInit[] = { &g_feNextLayer, &g_feWidgets };
+void *volatile g_drvEscapeInit[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };

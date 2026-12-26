@@ -19,8 +19,6 @@ extern unsigned char g_shadowFlag;     // 0x004A1D29 (placeholder name)
 extern unsigned char g_texturedFlag;    // 0x004A1D2A (set while a texture is bound by BindTexture)
 extern int           g_blendMode;       // 0x004A1D30
 extern void         *g_rwBoundTexture;  // 0x0075DB70 (the cache RW keeps of the stage-0 texture)
-extern float         g_shadowMatrix[16];// 0x004D66F0 (multiplied into the shadow matrices)
-extern float         g_shadowConst[4];  // 0x004D6730 (vertex shader constant 0x70)
 
 struct RwMatrixTag;
 // out = a * b is XGMatrixMultiply 0x1CF153 (xgmath.h, stdcall; esc230: it was declared here as RwMatrixMul, a
@@ -123,7 +121,7 @@ void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, cons
     mat[7] = 0.0f;
     mat[11] = 0.0f;
     mat[15] = 1.0f;
-    XGMatrixMultiply((XGMATRIX *)mat, (XGMATRIX *)mat, (const XGMATRIX *)g_shadowMatrix);
+    XGMatrixMultiply((XGMATRIX *)mat, (XGMATRIX *)mat, (const XGMATRIX *)g_graphicsManager.m_shadowMatrix);
     XGMatrixTranspose((XGMATRIX *)mat, (const XGMATRIX *)mat);      // xgraphicsltcg.lib, inlined by LTCG
     D3DDevice_SetVertexShaderConstant4(0x70, mat);
     RwXbDrawWithState(6, 8, (int)g_shadowVerts, 0x14);
@@ -151,12 +149,7 @@ void SetBlendMode(int mode)
     RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 }
 
-// FUNCTION: 0x00043ec0
-void DrawShadowConst5(int a, int b)
-{
-    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
-    RwXbDrawWithState(5, b, a, 0x20);
-}
+// (p5x: 0x43EC0 DrawShadowConst5, an inline function, stands with its only caller in track/track_002.cpp.)
 
 // FUNCTION: 0x00043bf0
 // Texture bind (texture=EAX, 18 callers): stage 0 samples it, or is switched to the neutral state.
@@ -192,7 +185,7 @@ void DrawDebugTriStrip(const CMatrix *matrix, CDebugVertex *v, int n)
     m[7] = 0.0f;
     m[11] = 0.0f;
     m[15] = 1.0f;
-    XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_shadowMatrix);
+    XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_graphicsManager.m_shadowMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);      // xgraphicsltcg.lib, inlined by LTCG
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     RwXbDrawWithState(6, n, (int)v, 0x20);
@@ -208,7 +201,7 @@ void DrawDebugLines(const CMatrix *matrix, CDebugVertex *v, int n)
     m[7] = 0.0f;
     m[11] = 0.0f;
     m[15] = 1.0f;
-    XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_shadowMatrix);
+    XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_graphicsManager.m_shadowMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);      // xgraphicsltcg.lib, inlined by LTCG
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     RwXbDrawWithState(2, n, (int)v, 0x20);

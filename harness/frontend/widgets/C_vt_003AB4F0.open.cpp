@@ -37,8 +37,7 @@ void CB3FrontEnd::Func_154A0()
 }
 
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
-CVec4 g_feListColour;                   // 0x00557980
 CVec2 g_feUnitUV5576B0[2];              // 0x005576B0
 #define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 // esc312: re-escaped g_fe_4D4248 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_openEscape[] = { &g_feListColour, g_feUnitUV5576B0, &g_feTexture464718, &g_fe_4D4248 };
+void *volatile g_openEscape[] = { &g_feFade.m_black, g_feUnitUV5576B0, &g_feTexture464718, &g_fe_4D4248 };

@@ -19,6 +19,7 @@
 #define ONL_REL_AB5D0
 #define ONL_REL_AB5D8
 #include "online_standins.h"
+#include "render/graphicsmgr.h"
 
 bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag);
 
@@ -42,7 +43,6 @@ void CFeTexDict::Free(int layer, void *mem)
     CVec2 v(1.0f, 2.0f);
     g_onlAlignedPtr = &v;
 }
-CFeTexDict g_feTexDict;
 void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34) };
 // The online library: cdecl, outside LTCG; pointers escape.
 void *(*g_onlineAlloc)(int size, int flags);
@@ -108,21 +108,21 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     TermsShowCaller();
 }
 CFeTextBoxParams g_feTextBoxParams;
-float g_fe_56ED58, g_fe_56ECCC;
-CVec2 g_fe_56ECD8;  extern CVec2 g_fe_4A3000;
+extern float g_fe_56ED58, g_fe_56ECCC;      // (p5x: defined by the source)
+extern CVec2 g_fe_56ECD8;  extern CVec2 g_fe_4A3000;
 // g_fe_56ECCC (the box height ShowTextPanel gets by value) is not escaped (match_m21/m24).
-void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, &g_fe_56ED58, &g_fe_56ECD8, &g_fe_4A3000, &g_feTexDict.m_textureId, &g_font };
+void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, &g_fe_56ED58, &g_fe_56ECD8, &g_fe_4A3000, &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font };
 extern const char g_lobbyRequestData[];
 const char g_lobbyRequestData[] = "";
-CFont *g_font;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 #include "net/netvoice.h"
 // p346: OnlineTermsShow (0xA52F0) and its callees.
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-unsigned short *g_feTextHeap;
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_onlTosEscape3[] = { &g_fe_46889C, &g_feTextHeap };
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_onlTosEscape3[] = { &g_fe_46889C, &g_feFade.m_strings.m_next };
 // 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
 float g_onlTosF[1];
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)

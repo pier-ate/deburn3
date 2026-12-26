@@ -17,7 +17,7 @@ CVec2f g_fe_570D40;
 // f42h: the two tally numbers (0x4D4960) are read through game/teamcrashtally.h's view of g_game.crashSetup2P.
 volatile int g_drvSink;
 // The game takes the addresses of the SetCurrentScreen globals elsewhere (screens_001's driver).
-void *volatile g_drvEscape[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927D, &g_textBank };
+void *volatile g_drvEscape[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_19fd, &g_textBank };
 
 // esc158: a second Activate site (the game has five, 0x6C849-0x6C895).
 __declspec(noinline) void ActivateAgain(int n)

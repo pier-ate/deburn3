@@ -17,7 +17,8 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/screens_C_vt_003ABF94.h"     // LobbyPromptCb0
 #include "frontend/online/screens_C_vt_003ABE14.h"     // OnlineShowPrompt
-#include "frontend/online/screens_C_vt_003ABF04.h"     // RawAt, g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h"     // RawAt, g_feFade.m_strings.m_next
+#include "render/graphicsmgr.h"
 extern const char g_lobbyRequestData[];         // 0x003830E0
 #include "cg1/wstring.h"
 #include "gamemodes/modec.h"
@@ -69,41 +70,41 @@ static __forceinline void SetNameCallback(void *screen)
 bool CB3OnlineLobbyPage::Open(int arg)
 {
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
-    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     RawAt<float>(this, 0xC) = 0.0f;
     unsigned short **slots = &RawAt<unsigned short *>(this, 0x135C);
     unsigned short *text;
     int left = 6;
     do {
-        text = g_feTextHeap;
-        g_feTextHeap += 0x10;
+        text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x10;
         slots[-6] = text;
-        text = g_feTextHeap;
-        g_feTextHeap += 0x10;
+        text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x10;
         slots[0] = text;
         slots++;
     } while (--left);
-    text = g_feTextHeap;
-    g_feTextHeap += 0x10;
+    text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x10;
     RawAt<unsigned short *>(this, 0x1374) = text;
-    text = g_feTextHeap;
-    g_feTextHeap += 3;
+    text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 3;
     RawAt<unsigned short *>(this, 0x1378) = text;
-    text = g_feTextHeap;
-    g_feTextHeap += 0x20;
+    text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x20;
     RawAt<unsigned short *>(this, 0x137C) = text;
-    text = g_feTextHeap;
-    g_feTextHeap += 0x100;
+    text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x100;
     RawAt<unsigned short *>(this, 0x1380) = text;
-    text = g_feTextHeap;
-    g_feTextHeap += 2;
+    text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 2;
     RawAt<unsigned short *>(this, 0x1384) = text;
     RawAt<char>(this, 0x13A5) = 0;
     RawAt<char>(this, 0x13A6) = 0;
@@ -174,7 +175,7 @@ void CB3OnlineLobbyPage::ShowRows()
         void *mem = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
         g_widgetMgr.m_w4A10.m_active = false;
         if (mem) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, mem);
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, mem);
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
@@ -225,7 +226,6 @@ struct SOnlineCol
 typedef void (*PFeColumnCb)(void *, void *);
 extern float g_fe_56EBDC;               // 0x0056EBDC the player rows' x (set at run time)
 struct CFont;
-extern CFont *g_fontSmall;              // 0x004D6188 (frontend/online/screens_C_vt_003AC094.h)
 #define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
 
 // The icon UV rectangle as four dword copies (a whole CFeUVRect assignment compiles to a `lea` pointer copy; w34a).
@@ -333,7 +333,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
             RawAt<CVec4>(this, 0x750) = g_feFade.colour;
             RawAt<float>(this, 0x770) = 24.0f;
             RawAt<CVec2>(this, 0x760) = CVec2(0.0f, 0.0f);
-            RawAt<CFont *>(this, 0x774) = g_fontSmall;
+            RawAt<CFont *>(this, 0x774) = g_graphicsManager.m_fontSmall;
             RawAt<int>(this, 0x77C) = 0;
             RawAt<const unsigned short *>(this, 0x778) = g_textBank->strings[0xE50 / 4];
             RawAt<const unsigned short *>(this, 0x778) = g_textBank->strings[0xE50 / 4];
@@ -344,7 +344,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
             RawAt<CVec4>(this, 0x7A0) = g_feFade.colour;
             RawAt<CVec2>(this, 0x7B0) = CVec2(0.0f, 0.0f);
             RawAt<float>(this, 0x7C0) = 24.0f;
-            RawAt<CFont *>(this, 0x7C4) = g_fontSmall;
+            RawAt<CFont *>(this, 0x7C4) = g_graphicsManager.m_fontSmall;
             RawAt<int>(this, 0x7CC) = 0;
             RawAt<const unsigned short *>(this, 0x7C8) = g_textBank->strings[0x2FBC / 4];
             RawAt<CVec2>(this, 0x7B0) = CVec2(1.0f, 0.0f);
@@ -368,7 +368,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
     RawAt<CVec4>(this, 0x340) = g_feFade.colour;
     RawAt<CVec2>(this, 0x350) = CVec2(0.5f, 0.0f);
     RawAt<float>(this, 0x360) = 24.0f;
-    RawAt<CFont *>(this, 0x364) = g_fontSmall;
+    RawAt<CFont *>(this, 0x364) = g_graphicsManager.m_fontSmall;
     RawAt<int>(this, 0x36C) = 0;
     RawAt<int>(this, 0x368) = RawAt<int>(this, 0x1380);
     Utf8ToUnicode("?", RawAt<UTF16 *>(this, 0x1380), 2);
@@ -379,7 +379,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
     RawAt<CVec2>(this, 0xEF8) = CVec2(0.5f, 0.5f);
     RawAt<CVec4>(this, 0xEB0) = g_feFade.colour;
     RawAt<float>(this, 0xED0) = 24.0f;
-    RawAt<CFont *>(this, 0xED4) = g_fontSmall;
+    RawAt<CFont *>(this, 0xED4) = g_graphicsManager.m_fontSmall;
     RawAt<int>(this, 0xEDC) = 0;
     RawAt<UTF16 *>(this, 0xED8) = m_title;
     RawAt<CVec2>(this, 0xEC0) = CVec2(0.0f, 0.5f);
@@ -388,13 +388,13 @@ void CB3OnlineLobbyPage::Func_A1AC0()
     for (int r = 0; r < ONLINE_VISIBLE_ROWS; r++) {
         VIEW->label[r].colour = g_feFade.colour;
         VIEW->label[r].size = 24.0f;
-        VIEW->label[r].font = g_fontSmall;
+        VIEW->label[r].font = g_graphicsManager.m_fontSmall;
         VIEW->label[r].text = VIEW->labelText[r];
         VIEW->label[r].pos = CVec2(0.0f, 0.0f);
         VIEW->label[r].flag = 0;
         VIEW->value[r].colour = g_feFade.colour;
         VIEW->value[r].size = 24.0f;
-        VIEW->value[r].font = g_fontSmall;
+        VIEW->value[r].font = g_graphicsManager.m_fontSmall;
         VIEW->value[r].text = VIEW->valueText[r];
         VIEW->value[r].pos = CVec2(1.0f, 0.0f);
         VIEW->value[r].flag = 0;
@@ -416,7 +416,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
         CopyUV(VIEW->icons[r].i[2].uv, g_feIconUVs[4]);
         VIEW->icons[r].i[2].pivot = CVec2(0.5f, 0.5f);
         VIEW->arrow[r].size = CVec2(20.0f, 22.0f);
-        VIEW->arrow[r].colour = *(const CVec4 *)g_feCameraTarget;
+        VIEW->arrow[r].colour = g_feFade.m_white;
         VIEW->arrow[r].tex = *(void **)&g_fe_464618;
         CopyUV(VIEW->arrow[r].uv, g_feIconUVs[0]);
         VIEW->arrow[r].pivot = CVec2(0.5f, 0.5f);
@@ -936,10 +936,10 @@ void OnlineCheckLobbyReady()
     bool controller = OnlineIsController();
     if (g_widgetMgr.m_w0E70.Poll(0, !controller) == 0 && lobby->GetRequestStatus() == 2) {
         g_widgetMgr.m_w0E70.Func_CCC90();
-        g_fe_557A68 = 0x1E;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x1E;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
         g_sfx.Func_141440();
     }
@@ -1093,12 +1093,12 @@ inline void CB3OnlineLobbyPage::SetRowLabel(int row, const char *name, bool flag
             if (flagB)
                 OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feRowColours[1]);
             else
-                OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feColourSelected);
+                OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feFade.m_selected);
         } else if (flagA) {
             if (flagB)
                 At<CVec4>(0x390 + row * 0x50).v = g_feRowColours[2].v;      // (i7o) `.v`: `=` stays a call in the link
             else
-                OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feColourHighlight);
+                OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feFade.m_highlight);
         } else {
             if (flagB)
                 At<CVec4>(0x390 + row * 0x50).v = g_feRowColours[0].v;
@@ -1115,9 +1115,9 @@ static __forceinline void LobbySetRowLabelOff(CB3OnlineLobbyPage *p, int row, co
     if (row >= p->m_top && (row -= p->m_top) < ONLINE_VISIBLE_ROWS) {
         Utf8ToUnicode(name, p->At<UTF16 *>(0x1344 + row * 4), 0x10);
         if (row == p->At<unsigned short>(4) && p->m_state == 1)
-            p->At<CVec4>(0x390 + row * 0x50) = g_feColourSelected;
+            p->At<CVec4>(0x390 + row * 0x50) = g_feFade.m_selected;
         else if (flagA)
-            p->At<CVec4>(0x390 + row * 0x50) = g_feColourHighlight;
+            p->At<CVec4>(0x390 + row * 0x50) = g_feFade.m_highlight;
         else
             p->At<CVec4>(0x390 + row * 0x50) = g_feFade.colour;
     }
@@ -1162,12 +1162,12 @@ inline void CB3OnlineLobbyPage::SetPlayerHeadsetStatus(int row, int value, bool 
             if (flagB)
                 At<CVec4>(0x570 + row * 0x50) = g_feRowColours[1];
             else
-                At<CVec4>(0x570 + row * 0x50) = g_feColourSelected;
+                At<CVec4>(0x570 + row * 0x50) = g_feFade.m_selected;
         } else if (flagA) {
             if (flagB)
                 At<CVec4>(0x570 + row * 0x50) = g_feRowColours[2];
             else
-                At<CVec4>(0x570 + row * 0x50) = g_feColourHighlight;
+                At<CVec4>(0x570 + row * 0x50) = g_feFade.m_highlight;
         } else {
             if (flagB)
                 At<CVec4>(0x570 + row * 0x50) = g_feRowColours[0];
@@ -1284,7 +1284,7 @@ void CB3OnlineLobbyPage::ClearRow(int row)
             if (r < ONLINE_VISIBLE_ROWS) {
                 Utf8ToUnicode("", At<UTF16 *>(0x1344 + r * 4), 0x10);
                 if (r == At<unsigned short>(4) && m_state == 1)
-                    OnlineCopyColour(&At<CVec4>(r * 0x50 + 0x390), g_feColourSelected);
+                    OnlineCopyColour(&At<CVec4>(r * 0x50 + 0x390), g_feFade.m_selected);
                 else
                     OnlineCopyColour(&At<CVec4>(0x390 + r * 0x50), g_feFade.colour);
             }
@@ -1500,7 +1500,7 @@ void CB3OnlineLobbyPage::RebuildList()
                 void *mem = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
                 g_widgetMgr.m_w4A10.m_active = false;
                 if (mem) {
-                    g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, mem);
+                    g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, mem);
                     g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
                 }
             }
@@ -1746,9 +1746,9 @@ void CB3OnlineLobbyPage::HandleError(int code)
     FeReleaseBlockWidget(g_widgetMgr.m_w4A10);
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.m_active = false;
-        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
         if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
         g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
@@ -1769,12 +1769,12 @@ bool FewerThanHalfFlagged(void *ctx, int id);           // 0xFEEA0 (src/net/net_
 static __forceinline void LobbyStartForward(int result, bool flag)
 {
     float restart = g_fe_557838;
-    g_fe_557A68 = result;
-    g_feFlag_55927F = flag;
-    g_feScreenTimer = restart;
-    g_feScreenPhase = 3;
+    g_feFade.m_result = result;
+    g_feFade.m_startFlag = flag;
+    g_feFade.m_timer = restart;
+    g_feFade.m_phase = 3;
     if (result < 3)
-        g_fe_557A6C = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.m_b38;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
@@ -1801,7 +1801,7 @@ static __forceinline void LobbyStartForward(int result, bool flag)
 void CB3OnlineLobbyPage::Slot0()
 {
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     // k3o: MATCH_VOLATILE on both reads: the game loads the step before it compares the state; every plain form
     // (about 50, see above) and either one alone compares first (6).
@@ -2411,7 +2411,7 @@ void CB3OnlineLobbyPage::Func_A01F0()
         void *sprite = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
         g_widgetMgr.m_w4A10.m_active = false;
         if (sprite) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, sprite);
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, sprite);
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
@@ -2483,7 +2483,7 @@ void CB3OnlineLobbyPage::Func_A01F0()
     CFeSpriteSetup *panel = g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
     int layer = g_widgetMgr.m_w0AC4.m_layer;
     if (!panel) {
-        panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xA8), layer);
+        panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xA8), layer);
         g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60) = panel;
     }
     panel->SetupPanelEx(&s_popupAnchor, &g_fe_4A2FD8, &s_popupSize, 0x1F, 0);
@@ -2508,7 +2508,7 @@ void CB3OnlineLobbyPage::Func_9FE30()
         void *sprite = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
         g_widgetMgr.m_w4A10.m_active = false;
         if (sprite) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, sprite);
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, sprite);
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
@@ -2582,7 +2582,7 @@ void CB3OnlineLobbyPage::Func_9FE30()
     CFeSpriteSetup *panel = g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
     int layer = g_widgetMgr.m_w0AC4.m_layer;
     if (!panel) {
-        panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xA8), layer);
+        panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xA8), layer);
         g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60) = panel;
     }
     panel->SetupPanelEx(&s_popupAnchor, &g_fe_4A2FD8, &s_popupSize, 0x1F, 0);

@@ -8,6 +8,7 @@
 #include "core/conv.h"
 #include "app/racetask.h"
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
+#include "gamemodes/statustable_aae48.h"
 
 // TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
@@ -367,7 +368,7 @@ void CPlayerFlow_Stop(CPlayerFlow *f)
 
 #include "game/locks.h"
 #include "camera/cameratuning.h"
-#include "audio/musicstream.h"  // g_localOwnerId
+#include "audio/musicstream.h"  // g_statusTable.mode
 #include "core/vec4.h"
 #include <string.h>
 
@@ -389,7 +390,6 @@ struct CRaceCamData
     char          m_tuning[4];        // +0x2C30 camera tuning (InitCamTuning)
 };
 #define g_raceCamData IN_OBJECT(g_replayCameraBase, 0, CRaceCamData **)  // 0x0047A134 (= g_47A134 / g_replayCameraBase)
-extern CLock         g_raceCamLock;   // 0x003F9D14
 extern CKfsLoad      g_raceKfsLoad;   // 0x0047A0D0
 extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 extern bool          g_raceCam47A131; // 0x0047A131
@@ -405,7 +405,7 @@ static __forceinline void LoadRaceFlow_InitCamTuning(char *tuning) { InitCamTuni
 bool EntityMgr_LoadRaceFlow()
 {
     if (!g_raceCamData) {
-        CRaceCamData *d = (CRaceCamData *)g_raceCamLock.TryAcquire(g_localOwnerId);
+        CRaceCamData *d = (CRaceCamData *)g_statusTable.m_rec054.TryAcquire(g_statusTable.mode);
         g_raceCamData = d;
         if (!d)
             return false;

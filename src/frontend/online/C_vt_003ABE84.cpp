@@ -63,14 +63,14 @@ static __forceinline int TrackIdRegion13(CgsID id)
 // and the tracks of the chosen region, then shows the menu.
 bool COnlineScreenSelection::Func_B2520()
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     SSelectionView *s = (SSelectionView *)this;
 
     s->vehicleCount = 0;
@@ -141,7 +141,7 @@ bool COnlineScreenSelection::Func_B2520()
 // (formerly not matching: formerly not matching the game keeps push ebp/and esp,-8 (alignment mode) in Slot0; our LTCG build gives no frame although callees hold aligned CVec2 locals and the driver calls Slot0 through CScreen*; the switch/branches otherwise match; tried: aligned frames in both callees, CScreen* virtual call, this EDI stand-in)
 void COnlineScreen3ABE84::Slot0()
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         switch (m_650) {
         case 0:
             Func_B2860();
@@ -173,11 +173,11 @@ void COnlineScreen3ABE84::Func_B2860()
             *(int *)(p + 0x10) = 0;
             int *eventId = (int *)(p + 0x14);
             *eventId = 0;
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = timer;
-            g_feScreenPhase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = timer;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
         }
@@ -188,11 +188,11 @@ void COnlineScreen3ABE84::Func_B2860()
             CgsID track = GetEventTrack(*(CgsID *)(p + 0x10));
             float timer = g_fe_557838;
             *(CgsID *)(p + 8) = track;
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = timer;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = timer;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
             return;
         }
@@ -201,10 +201,10 @@ void COnlineScreen3ABE84::Func_B2860()
         }
     }
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         // PlayFeBackSound with the channel test inverted: keeps this copy apart from the 0x24 one below.
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;

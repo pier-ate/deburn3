@@ -13,30 +13,24 @@
 #include "vehicle/vehiclemodelset.h"
 #include "app/racetask.h"
 
-float g_fe_557A60;
-int   g_feScreenPhase;
-void *volatile g_escape480[] = { &g_fe_557A60, &g_feScreenPhase };
+void *volatile g_escape480[] = { &g_feFade.m_progress, &g_feFade.m_phase };
 
 CB3EventSummaryComponent g_w480;
 struct CMgrStub { char pad[0x5AD0]; CB3EventSummaryComponent w; };
 extern CMgrStub g_mgr480;
 CMgrStub g_mgr480;
 
-CVec4 g_feCaptionColour;
 CVec2 g_fe_407010(1.2f, 1.2f);
-CVec4 g_feColourSelected;
-char g_feCameraTarget[16];
 float g_hudGridRight, g_hudGridLeft;
 CFeUVRect g_feIconUVs[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
-void *volatile g_escape480c[] = { &g_feCaptionColour, &g_feColourSelected, g_feCameraTarget, g_feArrowTexture, g_feIconUVs, &g_textBank };
+void *volatile g_escape480c[] = { &g_feFade.m_caption, &g_feFade.m_selected, &g_feFade.m_white, g_feArrowTexture, g_feIconUVs, &g_textBank };
 
-unsigned short *g_feTextHeap;
 unsigned short g_txt480[64];
 unsigned char g_byte480;
 unsigned short *g_o480a, *g_o480b;
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape480b[] = { g_txt480, &g_byte480, &g_feTextHeap };
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape480b[] = { g_txt480, &g_byte480, &g_feFade.m_strings.m_next };
 
 // Show's inputs: the session's rules object (g_session+0x1B8), the lap source, the race state and race object.
 CB3Game g_game;

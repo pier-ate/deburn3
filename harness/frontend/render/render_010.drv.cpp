@@ -1,6 +1,9 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/render/render_010.cpp.
 #include "frontend/feicons.h"
+#include "frontend/fefade.h"
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 
 // DrawFeTextSprite 0xF9CE0: the real draft body is in the source (p566); the stand-in is gone.
 

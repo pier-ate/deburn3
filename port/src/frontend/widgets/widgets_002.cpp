@@ -14,6 +14,7 @@ struct CFeSpriteDef;
 void (DrawTallySprite)(CFeSpriteDef *spr, void *ctx);
 #define DrawTallySprite(spr, ctx) DrawTallySprite_Xbox(spr, ctx)
 #include PORT_ORIGINAL_TU
+#include "render/graphicsmgr.h"
 #undef DrawTallySprite
 
 void (DrawTallySprite)(CFeSpriteDef *spr, void *ctx)
@@ -136,7 +137,7 @@ void (DrawTallySprite)(CFeSpriteDef *spr, void *ctx)
     } else {
         TallyDigits(buf, number);
     }
-    const SFontView *font = (const SFontView *)g_font;
+    const SFontView *font = (const SFontView *)g_graphicsManager.m_font;
     CVec2 ts = font->texSize;
     CVec2 gl = ts * spr->size;
     gl = gl * 0.7f;
@@ -176,7 +177,7 @@ void (DrawTallySprite)(CFeSpriteDef *spr, void *ctx)
     shadow.v = _mm_setzero_ps();
     shadow.w = mainCol.w * lit;
     ringSz = CVec2(spr->size.x * g_fe_56FC3C, spr->size.y * g_fe_56FC3C);
-    Set2DTexture(((const SFontView *)g_font)->texture);
+    Set2DTexture(((const SFontView *)g_graphicsManager.m_font)->texture);
     for (int i = 0; i < 4; i++) {
         CVec2 at(ringSz.x + off.x, ringSz.y + off.y);
         Draw2DRects((const C2DColour *)&shadow, &at, g_2dCorners, n, g_2dUVs);

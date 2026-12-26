@@ -13,8 +13,6 @@ extern const int g_fe395710[][2];
 extern const int g_fe395728[];
 extern const int g_carTextIds[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
 CVec2 g_fe4065A0[5];
-CFont *g_font;
-CVec4 g_feTextColour, g_feTextColour2;
 extern float g_fe_56FCA4;
 #include "render/trails.h"
 CTrailDef g_trailDefs[7];

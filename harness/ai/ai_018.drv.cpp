@@ -44,7 +44,7 @@ CBoostFx   g_effectsManager[2];
 #define g_racers IN_OBJECT(g_world, 0x12b7d0, CRacer (*)[2])  // 0x0073A1D0
 CBoostView g_viewCamera;                // 0x004D6200
 CBoostFx   g_boostEffectView;           // 0x004D6340
-// The renderer also keeps the fx block's address in a global pointer (g_currentView2,
+// The renderer also keeps the fx block's address in a global pointer (g_graphicsManager.m_currentView2,
 // render/water.cpp): an address escape, as in the game.
 void *volatile g_escapeBoostFx[] = { &g_boostEffectView };
 extern "C" __declspec(dllexport) void HarnessBoostFx(const CBoostView *view)

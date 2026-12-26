@@ -337,7 +337,6 @@ struct CInput
 #define g_padDevices IN_OBJECT(g_game, 0x7104, CPadDevice (*)[kNumPads])  // 0x004AE2A4 (= g_game.input+0x98; addressed absolutely)
 
 #define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (rumble blocked: probably "paused")
-extern void *g_feCurrentScreen;                   // 0x00557A70 (front end: rumble blocked when != 0)
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
 
 #endif

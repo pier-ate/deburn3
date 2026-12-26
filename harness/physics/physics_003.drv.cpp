@@ -6,9 +6,9 @@
 #include "physics/physicsdebug.h"
 
 #include "app/racetask.h"
-CViewCamera *g_currentView;     // 0x004D6520
-// esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_currentView };
+#include "render/graphicsmgr.h"
+// esc312: re-escaped g_graphicsManager.m_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape[] = { &g_graphicsManager.m_currentView };
 static void (*volatile g_fp)();
 CVec4 g_v[8];
 float g_f[8];

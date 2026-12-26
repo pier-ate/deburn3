@@ -17,8 +17,8 @@
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
 #include "vehicle/netsnapshot.h"
+#include "gamemodes/statustable_aae48.h"
 
-extern CStatusTable g_statusTable;      // 0x003F9CC0
 
 static inline void ClearTimer(CEnvTimer *t)
 {
@@ -89,9 +89,9 @@ void CB3GameData::Shutdown()
     for (int i = 0; i < 5; i++)
         m_channels[i].m_60 = 0;
     if (g_statusTable.mode == kStatusDone)
-        g_statusTable.r800.state = kStatusDone;
+        g_statusTable.m_rec804.busy = kStatusDone;
     else
-        g_statusTable.r340.state = kStatusDone;
+        g_statusTable.m_rec344.busy = kStatusDone;
 }
 
 // FUNCTION: 0x0018bed0 ?Configure@CB3GameData@@
@@ -204,9 +204,6 @@ const char *g_pickupNames[9] = {
     "pickup_multiplierx2", "pickup_multiplierx4", "pickup_gamebreaker", "pickup_stealer",
 };
 
-extern CLock g_lockA;                               // 0x003FA4C4
-extern CLock g_lockB;                               // 0x003FA004
-extern int g_localOwnerId;                          // 0x003FA644
 
 extern CB3World g_world;                            // 0x0060EA00
 // The parts of the world object the loader fills in. They are fields of g_world, not objects of their own: the
@@ -256,8 +253,8 @@ bool CB3GameData::Prepare()
     case 0x18:
         e->b588 = 0;
         e->lock = 0;
-        e->lock = (char *)(g_localOwnerId == 2 ? g_lockA.TryAcquire(g_localOwnerId)
-                                               : g_lockB.TryAcquire(g_localOwnerId));
+        e->lock = (char *)(g_statusTable.mode == 2 ? g_statusTable.m_rec804.TryAcquire(g_statusTable.mode)
+                                               : g_statusTable.m_rec344.TryAcquire(g_statusTable.mode));
         if (!e->lock)
             return false;
         e->mode = 2;
@@ -484,8 +481,3 @@ bool CB3GameData::Prepare()
         return true;
     }
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CLock g_lockB;                                           // 0x003FA004
-CLock g_lockA;                                           // 0x003FA4C4
-// ==== end of data ====

@@ -30,12 +30,13 @@
 #include "audio/musicplayer.h"
 #include "game/eventrequest.h"
 #include "hud/hudplayer_min.h"
+#include "gamemodes/statustable_aae48.h"
 
 // Link-only escape (p572): in the game's whole-program build these globals behave as aliased (the harness
 // drivers escape them: the game reloads them after every store through `this`), but in the final link they are
 // externs resolved to the data blob and LTCG hoists their loads. A discardable, address-taking COMDAT is
 // visible to LTCG and removed by /OPT:REF, so it adds no bytes to the image.
-__declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80, &g_localOwnerId };
+__declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80, &g_statusTable.mode };
 
 // Original data by address: the session pointer (0x4D5370) and the breaker scale word (0x73B938).
 
@@ -61,7 +62,7 @@ inline float PlayerLastSeen(const CNetPlayer *p) { return *(const float *)((cons
 // Takes the local owner's lock of one of three families (0x3FA5B4 / 0x3FA0F4 / 0x3F9DD4 and +0x10).
 inline int AcquireForOwner(int *forOwner0, int *forOwner2, int *other)
 {
-    int owner = g_localOwnerId;
+    int owner = g_statusTable.mode;
     if (owner == 0)
         return reinterpret_cast<CLock *>(forOwner0)->TryAcquire(owner);
     if (owner == 2)
@@ -110,7 +111,7 @@ static __forceinline float PadClamped18(CPad &pad)
 // CPad::Button18 (0x210E0) is inlined here, Button19Press is not.
 void CModeCStated::V03()
 {
-    if (!g_feFlag_55927E && m_state == 6) {
+    if (!g_feFade.m_19fe && m_state == 6) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
         if (PadClamped18(pad) != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
@@ -1165,8 +1166,8 @@ bool CModeCOnline::Func_2B2B0()
             g_raceState.racerPool[0].Retire(2);
             Func_61FC0(&g_frontEndRequest);
         }
-        if (g_feObject.m_screen)
-            g_feObject.Reset();
+        if (g_feFade.m_screen)
+            g_feFade.Reset();
         g_menuFlow.m_state630.m_82 = true;
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;
@@ -1250,9 +1251,9 @@ bool C_vt_003A98A0::V01()
 {
     m_state = 1;
     if (m_60 == 0)
-        m_60 = AcquireForOwner(&g_3FA5B4, &g_3FA0F4, &g_3F9DD4);
+        m_60 = AcquireForOwner(&g_statusTable.m_rec8e4[1].busy, &g_statusTable.m_rec424[1].busy, &g_statusTable.m_rec104[1].busy);
     if (m_64 == 0)
-        m_64 = AcquireForOwner(&g_3FA5C4, &g_3FA104, &g_3F9DE4);
+        m_64 = AcquireForOwner(&g_statusTable.m_rec904.busy, &g_statusTable.m_rec424[2].busy, &g_statusTable.m_rec104[2].busy);
     ClearFlags();
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
@@ -1462,14 +1463,14 @@ void C_vt_003A98A0::V02()
         }
     case 13 :
         g_netSession.Func_FCB90();
-        g_feObject.CloseScreen();
+        g_feFade.CloseScreen();
         g_netSession.Func_FE410();
         g_netSession.Func_FE4D0(false);
         g_eventRequest.Start();
         m_state = 15;
         break;
     case 14 :
-        g_feObject.CloseScreen();
+        g_feFade.CloseScreen();
         g_game.Set2f0(&g_frontEnd);
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         m_state = 15;
@@ -1480,7 +1481,7 @@ void C_vt_003A98A0::V02()
 // FUNCTION: 0x0002bb30
 void C_vt_003A98A0::V03()
 {
-    if (!g_feFlag_55927E && m_state == 6 && !g_noFrontEndReturn) {
+    if (!g_feFade.m_19fe && m_state == 6 && !g_noFrontEndReturn) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
         if (pad.Button18() != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
@@ -1497,15 +1498,15 @@ void C_vt_003A98A0::V03()
 // FUNCTION: 0x0002bbb0
 void C_vt_003A98A0::V04()
 {
-    if (g_localOwnerId == 0) {
-        g_3FA5B4 = 2;
-        g_3FA5C4 = 2;
-    } else if (g_localOwnerId == 2) {
-        g_3FA0F4 = 2;
-        g_3FA104 = 2;
+    if (g_statusTable.mode == 0) {
+        g_statusTable.m_rec8e4[1].busy = 2;
+        g_statusTable.m_rec904.busy = 2;
+    } else if (g_statusTable.mode == 2) {
+        g_statusTable.m_rec424[1].busy = 2;
+        g_statusTable.m_rec424[2].busy = 2;
     } else {
-        g_3F9DD4 = 2;
-        g_3F9DE4 = 2;
+        g_statusTable.m_rec104[1].busy = 2;
+        g_statusTable.m_rec104[2].busy = 2;
     }
     m_60 = 0;
     m_64 = 0;
@@ -1978,7 +1979,7 @@ bool Func_2A5D0()
     }
     if (Abs(stickValue) > 0.15f)
         input->lastActive = const_cast<float &>(g_timeNow);
-    if (stickValue > 0.0f && !g_feCurrentScreen) {
+    if (stickValue > 0.0f && !g_feFade.m_screen) {
         *((char *)&g_soundMgr + 0x6B4D) = 1;
         *((char *)&g_raceState.racerPool[0] + 0x19BD) = 0;
         g_game.input.SetRumbleEnabled(true);
@@ -2307,11 +2308,5 @@ waiting :
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 unsigned char g_playerOrder[8] = { 0, 1, 2, 3, 4, 5, 6, 7 }; // 0x003C84C0
-int g_3F9DD4;                                            // 0x003F9DD4
-int g_3F9DE4;                                            // 0x003F9DE4
-int g_3FA0F4;                                            // 0x003FA0F4
-int g_3FA104;                                            // 0x003FA104
-int g_3FA5B4;                                            // 0x003FA5B4
-CLock g_scratchLock;                                     // 0x003FA5C4
-int g_playerScore[8];                                    // 0x004A1CD4
+int g_playerScore[8] = { 0 };                            // 0x004A1CD4
 // ==== end of data ====

@@ -7,23 +7,34 @@
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 #include "net/fesprites.h"
 #include "core/conv.h"
+#include "core/startvalue.h"
+#include "core/vec2init.h"
 #include "net/netvoice.h"
 #include "frontend/textpanel.h"
 
 extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003ABE74.h)
-extern unsigned short *g_feTextHeap;            // 0x00559278 (screens_C_vt_003ABF04.h)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (screens_C_vt_003ABE4C.cpp)
 char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesim.h)
 
 // Initialised data at 0x405630-0x405660 (the terms text box and its prompt panel).
-static CVec2   s_boxPos      = CVec2(320.0f, 168.0f);      // 0x405630 text box position (x: initialiser 0x299F80)
-static CVec2   s_boxPivot    = CVec2(0.5f, 0.5f);          // 0x405638
-static CVec2   s_panelAnchor = CVec2(64.0f, 112.0f);       // 0x405640
-static CVec2   s_panelSize   = CVec2(513.0f, 113.0f);      // 0x405648
-static CVec2f  s_textPos     = { 48.0f, 96.0f };           // 0x405650
-static CVec2f  s_textSize    = { 544.0f, 224.0f };         // 0x405658
-static CVec2   s_scrollPivot = CVec2(0.5f, 0.0f);          // 0x405660
+// p5x: all plain structs (their values stand in the file), and the three values made from them at start-up, by the initialisers 0x299FA0,
+// 0x299FC0 and 0x29A000 of this file (they stood in C_vt_003AC08C.cpp as finished numbers).
+static SVec2Init s_boxPosData      = { kScreenWidth * 0.5f, 168.0f };   // 0x405630 text box position (x: initialiser 0x299F80)
+static SVec2Init s_boxPivotData    = { 0.5f, 0.5f };       // 0x405638
+static SVec2Init s_panelAnchorData = { 64.0f, 112.0f };    // 0x405640
+static SVec2Init s_panelSizeData   = { 513.0f, 113.0f };   // 0x405648
+static CVec2f    s_textPos         = { 48.0f, 96.0f };     // 0x405650
+static CVec2f    s_textSize        = { 544.0f, 224.0f };   // 0x405658
+static SVec2Init s_scrollPivotData = { 0.5f, 0.0f };       // 0x405660
+#define s_boxPos      ((CVec2 &)s_boxPosData)
+#define s_boxPivot    ((CVec2 &)s_boxPivotData)
+#define s_panelAnchor ((CVec2 &)s_panelAnchorData)
+#define s_panelSize   ((CVec2 &)s_panelSizeData)
+#define s_scrollPivot ((CVec2 &)s_scrollPivotData)
+float g_fe_56ECCC = StartValue(496.0f);                                     // 0x0056ECCC text box height
+CVec2 g_fe_56ECD8(s_textSize.x + s_textPos.x + 8.0f, s_textPos.y);          // 0x0056ECD8 scroll bar anchor: right of the text
+float g_fe_56ED58 = s_textSize.y;                                           // 0x0056ED58 scroll bar height
 
 // FUNCTION: 0x000a57a0 ?FreeBuffers@COnlineScreen3AC0C0@@
 // Releases the download's buffers and the terms text.
@@ -83,17 +94,17 @@ void COnlineScreen3AC0C0::PollDone()
     // Two identical cases (the game compares 4 and 5 with sub/dec, not a range check).
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
     case 4:
-        g_fe_557A68 = 0x13;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x13;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
         break;
     case 5:
-        g_fe_557A68 = 0x13;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x13;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
         break;
     }
@@ -238,10 +249,10 @@ void COnlineScreen3AC0C0::PollTermsText()
             ((CFeWidget *)&g_widgetMgr.m_w0D80)->Release();
         g_widgetMgr.m_w0D80.Func_D4700(0, 0);
     } else if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 0x17;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x17;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     } else if (g_game.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
         int row = m_list.pos;
@@ -265,16 +276,16 @@ void COnlineScreen3AC0C0::PollTermsText()
 // the entry widgets (title, help text, text box and panel) and logs in to the lobby.
 bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag)
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    unsigned short *text = g_feTextHeap;
-    g_feTextHeap += 0x12;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x12;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     ((COnlineScreen3AC0C0 *)screen)->m_04 = text;
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x62]);
     g_widgetMgr.m_w0000.Open(0);
@@ -303,7 +314,7 @@ bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const ch
 // connect, download, text, accept prompt) while the screen is showing (phase 5).
 void COnlineScreen3AC0C0::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     switch (m_state) {
     case 0: {
@@ -363,10 +374,10 @@ void COnlineScreen3AC0C0::Slot0()
             break;
         }
         case 2:
-            g_fe_557A68 = 0x13;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x13;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             break;
         }
@@ -374,10 +385,10 @@ void COnlineScreen3AC0C0::Slot0()
     }
     case 7:
         if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-            g_fe_557A68 = 0x17;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x17;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
         }
         break;

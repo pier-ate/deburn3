@@ -1,7 +1,7 @@
 // Harness driver for src/physics/physics_004.cpp: call sites shaped like the originals.
 #include "physics/vehicletuning.h"
 
-CVehicleTuning g_vehicleTuning[6];      // 0x00478A50
+CTuningBank g_tuningBank;               // 0x00478A50
 int g_x[6];
 
 // 0x1103f4: mov ecx,..; mov eax,0x478a50; mov edx,6; loop { call; mov [ecx-0x18],ebx; mov [ecx],ebx;
@@ -9,7 +9,7 @@ int g_x[6];
 extern "C" __declspec(dllexport) void HarnessEntry(int v)
 {
     for (int i = 0; i < 6; i++) {
-        g_vehicleTuning[i].SetDefaults();
+        g_tuningBank.m_records[i].SetDefaults();
         g_x[i] = v;
     }
 }

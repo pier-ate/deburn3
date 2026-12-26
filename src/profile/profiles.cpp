@@ -101,9 +101,6 @@ char *CopySlotName(const char **name)
     return g_slotNameBuf;
 }
 
-// The job's tail after the blocks (+0x6C on), which the class does not name yet.
-struct SSaveJobTail { char pad00[0x6C]; int clusters; int freeClusters; int clusterSize; };
-
 // FUNCTION: 0x00021c20
 // Lay out the three profile slots in the save file, size the file in whole disk clusters.
 void CSaveJob::Setup()
@@ -128,12 +125,11 @@ void CSaveJob::Setup()
     m_current.index = 0;
     g_slotDefaultName = g_slotNames[0];
     Init();
-    SSaveJobTail *t = (SSaveJobTail *)this;
-    t->freeClusters = g_saveDevice.m_freeClusters;
+    m_clustersFree = g_saveDevice.m_freeClusters;
     unsigned cluster = XGetDiskClusterSize("u:\\");
-    t->clusterSize = cluster;
-    t->clusters = (0xEA00 + cluster - 1) / cluster + 2;
-    m_bytes = t->clusters * cluster;
+    m_clusterSize = cluster;
+    m_clustersNeeded = (0xEA00 + cluster - 1) / cluster + 2;
+    m_bytes = m_clustersNeeded * cluster;
 }
 
 // FUNCTION: 0x00021ce0

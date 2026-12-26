@@ -8,9 +8,9 @@
 
 CFileDevice    *g_driveDevices[2];          // 0x0049C108
 char            g_driveNames[2][5];         // 0x0049C110
-unsigned int    g_numDrives;                // 0x004A1EA4
-CFileDevice    *g_defaultDevice;            // 0x004A1EAC
-static BOOL     s_rwFileSystemInstalled;    // 0x004A1EA8
+unsigned int    g_numDrives = 0;            // 0x004A1EA4
+static BOOL     s_rwFileSystemInstalled = { 0 }; // 0x004A1EA8
+CFileDevice    *g_defaultDevice = 0;        // 0x004A1EAC
 static RwFileFunctions s_rwFileFunctions;   // 0x0049C0DC, RW's own functions
 
 // The RW file hooks have external linkage (not static) so that the final link's /ORDER can place them

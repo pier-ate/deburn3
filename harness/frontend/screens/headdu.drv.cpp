@@ -19,9 +19,10 @@
 
 #define g_textBankBuffer IN_OBJECT(g_game, 0x2e1fc, void **)  // 0x004D539C
 #define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0
-extern int g_textBankSize;
-extern int g_headBankSize;
-CVec4      g_feListColour;
+#include "gamemodes/statustable_aae48.h"
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (p8x)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 int        g_language;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_language
 // m18w: 0x463C66 is g_eventRequest.m_176, no global of its own (the game takes the request's address)

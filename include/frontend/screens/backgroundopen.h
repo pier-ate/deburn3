@@ -16,7 +16,6 @@
 
 extern float     g_fe_56FDE8;           // 0x0056FDE8
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
-extern CVec4     g_feListColour;        // 0x00557980 (placeholder name)
 extern CVec2     g_feUnitUV5576B0[2];   // 0x005576B0 (uv0, uv1 of the unit rectangle)
 #define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 
@@ -28,28 +27,28 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     int l2 = w->m_layer + 2;
     w->m_active = true;
     w->m_0B = false;
-    int texId = g_feTexDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_textureId;
     w->m_style = (char)mode;
-    w->m_64 = g_feFlag_55927D;
+    w->m_64 = g_feFade.m_19fd;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feTexDict.m_layers[l2].mode = 16;
-    g_feTexDict.m_layers[l1].mode = 8;
+    g_feFade.m_texDict.m_layers[l2].mode = 16;
+    g_feFade.m_texDict.m_layers[l1].mode = 8;
     switch (mode) {
     case 3:
     case 6: {
-        w->m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        w->m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         CVec2 size(g_fe_56FD58, g_fe_56FDE8);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 0.0f);
-        ((CFeSpriteDef *)w->m_handle)->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+        ((CFeSpriteDef *)w->m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         return true;
     }
     case 1: {
-        w->m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        w->m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         g_fe_4D4248 = 0x1A;
-        tint = *(const CVec4 *)g_feCameraTarget;
+        tint = g_feFade.m_white;
         if (g_fe_4D4244 == 0x17) {
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
@@ -62,19 +61,19 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            ((CFeSpriteDef *)w->m_handle)->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+            ((CFeSpriteDef *)w->m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         }
         w->FadeTo(-1.0f);
         w->Update();
         return true;
     }
     case 0: {
-        w->m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        w->m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         if (g_fe_4D4248 != 0x1A) {
             g_frontEnd.Func_154A0();
             g_fe_4D4248 = 0x1A;
         }
-        tint = *(const CVec4 *)g_feCameraTarget;
+        tint = g_feFade.m_white;
         if (g_fe_4D4244 == 0x17) {
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
@@ -87,7 +86,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            ((CFeSpriteDef *)w->m_handle)->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+            ((CFeSpriteDef *)w->m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         }
         w->FadeTo(0.8f);
         w->Update();
@@ -97,25 +96,25 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         w->m_67 = true;
         w->m_66 = true;
         w->m_fade = 0.0f;
-        w->m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        w->m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         CVec2 size(g_fe_56FD58, 352.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        FeCameraSetup((CFeSpriteDef *)w->m_handle, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size, &g_feCamera);
+        FeCameraSetup((CFeSpriteDef *)w->m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
         w->FadeTo(-1.0f);
         w->Update();
         return true;
     }
     case 2: {
-        w->m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        w->m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         {
             CVec2 size(g_fe_56FD58, 480.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
-            FeCameraSetup((CFeSpriteDef *)w->m_handle, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size,
+            FeCameraSetup((CFeSpriteDef *)w->m_handle, &anchor, &g_feFade.m_white, &pivot, &size,
                           &g_feCamera);
         }
-        CFeSprite *mark = (CFeSprite *)g_feTexDict.Alloc(texId, l2);
+        CFeSprite *mark = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, l2);
         *(CFeSprite **)((char *)w + 0x38) = mark;
         {
             CVec4 colour;
@@ -132,12 +131,12 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         return true;
     }
     case 5: {
-        CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
+        CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
         w->m_handle = (int)spr;
         CVec2 size(g_fe_56FD58, 384.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        spr->SetImage(&anchor, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464718, &g_feUnitUV5576B0[0],
+        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_feTexture464718, &g_feUnitUV5576B0[0],
                       &g_feUnitUV5576B0[1], 0);
         break;
     }
@@ -163,7 +162,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         return true;
     case 11:
         w->m_handle = 0;
-        tint = *(const CVec4 *)g_feCameraTarget;
+        tint = g_feFade.m_white;
         break;
     }
     w->FadeTo(-1.0f);

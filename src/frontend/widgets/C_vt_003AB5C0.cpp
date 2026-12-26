@@ -22,7 +22,6 @@ static float s_icon_x   = 90.0f;        // 0x570AE8
 static float s_barY     = 438.0f;       // 0x570B18
 static float s_barW     = 640.0f;       // 0x570B20
 static float s_textY    = 413.0f;       // 0x570B3C
-extern CVec4 g_feListColour;            // 0x00557980 (placeholder name)
 extern CVec2 g_fePivotHalf;             // 0x004075D0 (0.5, 0.5)
 
 // 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
@@ -70,22 +69,22 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
     m_31 = 3;
     m_30 = 0;
     int textLayer = layer + 1;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
-    m_18 = g_feTexDict.Alloc((int)m_root, layer);
-    m_1c = g_feTexDict.Alloc((int)m_root, layer);
-    m_20 = g_feTexDict.Alloc((int)m_root, layer);
+    m_18 = g_feFade.m_texDict.Alloc((int)m_root, layer);
+    m_1c = g_feFade.m_texDict.Alloc((int)m_root, layer);
+    m_20 = g_feFade.m_texDict.Alloc((int)m_root, layer);
     {
         CVec2 size(s_barW, 2.0f);
         CVec2 pivot(0.0f, 1.0f);
         CVec2 anchor(0.0f, s_barY - 50.0f);
-        ((CFeBarSprite *)m_18)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feListColour);
+        ((CFeBarSprite *)m_18)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feFade.m_black);
     }
     {
         CVec2 size(s_barW, 2.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, s_barY);
-        ((CFeBarSprite *)m_1c)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feListColour);
+        ((CFeBarSprite *)m_1c)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feFade.m_black);
     }
     {
         CVec2 size(s_barW, 50.0f);
@@ -97,16 +96,16 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
             isText = 1;
         sp->SetupText(&anchor, &pivot, &size, isText, 0.0f);
     }
-    m_10 = g_feTexDict.Alloc((int)m_root, textLayer);
-    m_14 = g_feTexDict.Alloc((int)m_root, textLayer);
-    m_0c = g_feTexDict.Alloc((int)m_root, textLayer);
+    m_10 = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
+    m_14 = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
+    m_0c = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
     // Both colours at function scope: c1 is also the images' colour (the game's two share one stack slot).
     CVec4 c1;
     CVec4 c2;
     float textY;
     {
-        c1 = g_feTextColour;
-        c2 = g_feTextColour2;
+        c1 = g_feFade.m_text;
+        c2 = g_feFade.m_text2;
         c1.w = 0.0f;
         c2.w = 0.0f;
         textY = s_textY;
@@ -114,7 +113,7 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
         ((CFeSprite *)m_0c)->SetText(&textPos, &g_fePivotHalf, &c1, &c2, 22.0f, 1.0f, g_textBank->strings[0xC1], 0, FLT_MAX);
     }
     {
-        c1 = *(CVec4 *)g_feCameraTarget;
+        c1 = g_feFade.m_white;
         c1.w = 0.0f;
         float iconX = s_icon_x;
         {
@@ -142,27 +141,27 @@ void C_vt_003AB5C0::Release()
     int layer = m_layer;
     int textLayer = layer + 1;
     if (m_0c) {
-        g_feTexDict.Free(textLayer, m_0c);
+        g_feFade.m_texDict.Free(textLayer, m_0c);
         m_0c = 0;
     }
     if (m_10) {
-        g_feTexDict.Free(textLayer, m_10);
+        g_feFade.m_texDict.Free(textLayer, m_10);
         m_10 = 0;
     }
     if (m_14) {
-        g_feTexDict.Free(textLayer, m_14);
+        g_feFade.m_texDict.Free(textLayer, m_14);
         m_14 = 0;
     }
     if (m_18) {
-        g_feTexDict.Free(layer, m_18);
+        g_feFade.m_texDict.Free(layer, m_18);
         m_18 = 0;
     }
     if (m_1c) {
-        g_feTexDict.Free(layer, m_1c);
+        g_feFade.m_texDict.Free(layer, m_1c);
         m_1c = 0;
     }
     if (m_20) {
-        g_feTexDict.Free(layer, m_20);
+        g_feFade.m_texDict.Free(layer, m_20);
         m_20 = 0;
     }
     if (m_root) {

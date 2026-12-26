@@ -7,7 +7,6 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #define FE_STANDIN_FADE
 #include "../fe_standins.h"
-CVec4 g_feColourHighlight;
 #define ONL_WIDGETMGR
 #define ONL_ALIGNED_CALLEE
 #define ONL_LOBBY
@@ -17,11 +16,10 @@ CVec4 g_feColourHighlight;
 #include "C_vt_003ABE7C.enter.cpp"
 #include "textpanel_stubs.h"            // esc121: 0x98E80 expands the ShowTextPanel twin
 
-CFeTexDict g_feTexDict;
 void *volatile g_escapeText[] = { &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active };
 CGraphicsManager g_graphicsManager;
 bool g_titleKeySet;
-CVec2 g_feOpenTextPos, g_feOpenTextPivot, g_feOpenAnchor, g_feOpenSize;  extern CVec2 g_feOpenPivot;
+extern CVec2 g_feOpenTextPos, g_feOpenTextPivot, g_feOpenAnchor, g_feOpenSize;  extern CVec2 g_feOpenPivot;
 extern float g_feOpenUnused;
 // esc312: re-escaped g_tourTrack, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape2[] = { &g_graphicsManager, &g_titleKeySet, &g_feOpenTextPos,

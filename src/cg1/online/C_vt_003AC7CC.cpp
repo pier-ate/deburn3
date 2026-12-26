@@ -9,7 +9,7 @@
 extern "C" const char XlUserDefaultConfig[];
 
 unsigned char g_titleKey[32];       // 0x0049C124
-bool          g_titleKeySet;        // 0x004A1EBC
+bool          g_titleKeySet = false; // 0x004A1EBC
 
 // First byte of a network packet: two flag bits and a 6-bit XOR parity.
 struct SPacketHeader

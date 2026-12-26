@@ -34,7 +34,7 @@ CVec4 CosV(const CVec4 &a)
 }
 
 // ---- 0x459C0: the radial-blur set-up (called from EntityMgr_Prepare 0x1AE620 per player) ----
-// The block it fills lives at g_currentView2 + 0x60 (0x24+ bytes, placeholder names).
+// The block it fills lives at g_graphicsManager.m_currentView2 + 0x60 (0x24+ bytes, placeholder names).
 struct SBlurParams
 {
     CVec4 pos;                          // +0x00 view position + 10 * forward
@@ -86,7 +86,7 @@ bool BlurSetup(int player, SBlurParams *p)
     oldPos.v = p->pos.v;
     float oldTime = p->f24;
     float now = g_audioTime;
-    char *cam = (char *)*(void **)((char *)g_currentView + 0x68);
+    char *cam = (char *)*(void **)((char *)g_graphicsManager.m_currentView + 0x68);
     SMatrixRows view(((CQuatPos *)(cam + 0x20))->ToMatrix());
     p->pos.v = _mm_add_ps(view.r3, ScaleRow(view.r2, 10.0f));
     p->f24 = now;

@@ -5,6 +5,7 @@
 #include "core/conv.h"
 
 #include <float.h>
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x000508b0  (ends in a backward jmp; harness.py now ends a function there by default)
 bool CMessageWidget::ChooseMessage()
@@ -82,7 +83,7 @@ void CMessageWidget::Update(float dt)
                     m_sprite = view->AllocSprite(pool, m_root);
                     CVec2 pos(0.0f, 0.0f);
                     CVec2 pivot = g_hudAnchors[m_anchor];
-                    (*slot)->SetPromptText(g_hudFont, &pos, &pivot, &g_hudManager.barColour, m_style, m_flag, 0, 64.0f, m_text, 0, FLT_MAX);
+                    (*slot)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_hudManager.barColour, m_style, m_flag, 0, 64.0f, m_text, 0, FLT_MAX);
                     return;
                 }
                 m_timer += g_timeStep;

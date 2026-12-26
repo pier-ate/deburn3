@@ -140,8 +140,7 @@ void Func_C8A60(int value, CB3HeadingComponent *w)
     g_ssSink[13] += value;
 }
 // --- 0x87900 CMaskScreenView::Init callees ---
-unsigned short *g_feTextHeap;
-void *volatile g_026EscapeInit[] = { &g_feTextHeap };
+void *volatile g_026EscapeInit[] = { &g_feFade.m_strings.m_next };
 // 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
 bool CScreen::MakeCurrent(bool instant)
 {
@@ -317,4 +316,4 @@ void CB3BackgroundComponent::Update()
 }
 // 0x89330 Func_89330: the real body (src/frontend/screens/screens_026.cpp, p493_fe).
 extern SOnlineBoardRow g_onlineBoard[];
-void *volatile g_026Escape3[] = { g_onlineBoard, &g_feTexDict.m_layers };
+void *volatile g_026Escape3[] = { g_onlineBoard, &g_feFade.m_texDict.m_layers };

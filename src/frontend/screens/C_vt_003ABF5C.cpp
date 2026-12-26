@@ -51,13 +51,13 @@ void C_vt_003ABF5C::Func_80FF0()
 // selected car (when its slot is usable) goes to the car-stats widget.
 void C_vt_003ABF5C::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feScreenPhase = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
+        g_feFade.m_result = 3;
+        g_feFade.m_phase = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
         PlayFeStartSound();
         return;
     }

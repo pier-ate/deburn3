@@ -19,7 +19,8 @@
 #include "frontend/textpanel.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "frontend/fesprite.h"          // Draw2DImage
-#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next
+#include "render/graphicsmgr.h"
 
 extern float g_fe_56E3E8;               // 0x0056E3E8
 extern float g_fe_571968;               // 0x00571968
@@ -84,14 +85,16 @@ static __forceinline CFeBlock *TakeListBlock(CFeBlockList *list)
 
 static __forceinline CFeSpriteDef *NewRowSprite(int parent, int layer)
 {
-    CFeSpriteDef *spr = (CFeSpriteDef *)(TakeLayerBlock(&g_feTexDict.m_layers[layer]) + 1);
+    CFeTexDict &dict = g_feFade.m_texDict;  // p8x: here and in NewSprite (Activate 5 without: base / index order of the layer address)
+    CFeSpriteDef *spr = (CFeSpriteDef *)(TakeLayerBlock(&dict.m_layers[layer]) + 1);
     *(int *)spr->m_38 = parent;
     return spr;
 }
 
 static __forceinline CFeSpriteDef *NewSprite(int parent, int layer)
 {
-    CFeSpriteDef *spr = (CFeSpriteDef *)(TakeListBlock(&g_feTexDict.m_layers[layer].blocks) + 1);
+    CFeTexDict &dict = g_feFade.m_texDict;
+    CFeSpriteDef *spr = (CFeSpriteDef *)(TakeListBlock(&dict.m_layers[layer].blocks) + 1);
     *(int *)spr->m_38 = parent;
     return spr;
 }
@@ -161,7 +164,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     float a = WIDGET_AT(float, 0x44);
     a -= WIDGET_AT(float, 0x4C) * rowTop;
     SetupBarHere((CFeSpriteSetup *)WIDGET_AT(void *, 0x38), &anchor, &pivot, diff + 640.0f, a, slid,
-                 &g_feWhite);       // m20s: 0x557990 under the name the rest of this file uses (16 -> 14)
+                 &g_feFade.m_white);       // m20s: 0x557990 under the name the rest of this file uses (16 -> 14)
 }
 
 // CFeSpriteSetup::SetupPanelEx (0xFAD30) expanded in place (the same body as src/frontend/widgets/C_vt_003AB538.cpp).
@@ -173,7 +176,7 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
     *(int *)&p->m_2C = b;
     p->pos = *anchor - *size * *pivot;
     p->size = *size;
-    p->colour = g_feWhite;
+    p->colour = g_feFade.m_white;
     p->draw = DrawFePanelEx;
 }
 
@@ -185,9 +188,9 @@ static __forceinline bool BuildPromptText(C_vt_003AB550 *w, const CVec2 *textPos
 {
     w->m_active = true;
     w->m_0B = false;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
-    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.size = height;
     g_feTextBoxParams.a = -1;
@@ -202,7 +205,7 @@ static __forceinline bool ShowPromptBox(C_vt_003AB550 *w, int flags, const CVec2
                                         const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                         const unsigned short *text, float height)
 {
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     bool ok = BuildPromptText(w, textPos, textPivot, text, height, size->x, 3, 0);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)NewSprite(root, w->m_layer);
     WIDGET_AT(CFeSpriteSetup *, 0x34) = panel;
@@ -218,27 +221,27 @@ static __forceinline bool ShowPromptBox(C_vt_003AB550 *w, int flags, const CVec2
 // arrow's y): the set-up of the matched Setup 0xE2D80, block takes with the early return, the row sprite through a
 // pointer array, no Raw<T> calls, the box width by value, the reciprocals from the parameters; harness: the real
 // SetupTextBox (XMM0-5 only) and Func_E3140's clobbers. Then left, both in the bar: the place of `divss xmm6,xmm5`
-// and of `[eax+0x28] = a`. Older: 942 (w34a, was 1133; skeleton 366 -> 314, insns 533 -> 579, game 613): SetupPanelEx (ShowPromptBox) and SetupBar (SetupBarHere) expanded in place as the game does (1133 -> 1042), the five-text heap loop as `int n = 0; do {..} while (n < 5)` (a for loop is fully unrolled, the game's stays rolled `mov esi,5 .. dec esi; jne`: 1042 -> 982), the six list items through their own `SItem *` locals (950), the row sprites through a `CFeSpriteDef **` base (the game indexes [edi*4+abs], not a walked pointer: 942); left: the heap-loop / list-pos stores order (game stores m_pos/m_count first), `lea eax,&m_pos` before `lea ecx,m_items`, the first arrow image's colour/y evaluation order, the shared panel tail of the two ShowPromptBox arms. Earlier: structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms; esc625: `g_feTextHeap += 0x20` on the global (esc624) gives the game's copy-then-add in both heap blocks, 1188 -> 1133)
+// and of `[eax+0x28] = a`. Older: 942 (w34a, was 1133; skeleton 366 -> 314, insns 533 -> 579, game 613): SetupPanelEx (ShowPromptBox) and SetupBar (SetupBarHere) expanded in place as the game does (1133 -> 1042), the five-text heap loop as `int n = 0; do {..} while (n < 5)` (a for loop is fully unrolled, the game's stays rolled `mov esi,5 .. dec esi; jne`: 1042 -> 982), the six list items through their own `SItem *` locals (950), the row sprites through a `CFeSpriteDef **` base (the game indexes [edi*4+abs], not a walked pointer: 942); left: the heap-loop / list-pos stores order (game stores m_pos/m_count first), `lea eax,&m_pos` before `lea ecx,m_items`, the first arrow image's colour/y evaluation order, the shared panel tail of the two ShowPromptBox arms. Earlier: structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms; esc625: `g_feFade.m_strings.m_next += 0x20` on the global (esc624) gives the game's copy-then-add in both heap blocks, 1188 -> 1133)
 // Makes this the current screen: the five room names (from the lobby, or the account form's name when `a`),
 // the list widget over them and the text box on its panel (`b` picks the prompt text). this = EBX.
 bool COnlineScreen3ABFAC::Activate(bool a, bool b)
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     int n = 0;
     do {
-        unsigned short *p = g_feTextHeap;
-        g_feTextHeap += 0x20;
+        unsigned short *p = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x20;
         m_text[n++] = p;
     } while (n < 5);
-    unsigned short *p = g_feTextHeap;
-    g_feTextHeap += 0x20;
+    unsigned short *p = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x20;
     m_name = p;
     if (a) {
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3DA]);
@@ -264,7 +267,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     // selected, centred labels.
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_w0C8C;
     CFeListPos *list = (CFeListPos *)&m_pos;
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     WIDGET_AT(bool, 0xA) = true;
     float width = g_fe_56E3E8 - 30.0f - 64.0f;
     WIDGET_AT(bool, 0xB) = false;
@@ -293,7 +296,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     colour = g_feFade.colour;
     float y = (float)(WIDGET_AT(char, 0x58) - 1) * g_fe_5718AC * 0.0f + WIDGET_AT(float, 0x40) - g_fe_57190C;
     if (WIDGET_AT(CFeListPos *, 0xC)->pos == 0)
-        colour = g_feColourHighlight;
+        colour = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)WIDGET_AT(CFeSpriteDef *, 0x30), CVec2(WIDGET_AT(float, 0x48), y), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
@@ -303,7 +306,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     float y2 = (float)(WIDGET_AT(char, 0x58) - 1) * g_fe_5718AC + WIDGET_AT(float, 0x40);
     y2 += g_fe_57190C;
     if (WIDGET_AT(CFeListPos *, 0xC)->pos == WIDGET_AT(CFeListPos *, 0xC)->count - 1)
-        colour2 = g_feColourHighlight;
+        colour2 = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)WIDGET_AT(CFeSpriteDef *, 0x34), CVec2(WIDGET_AT(float, 0x48), y2), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     WIDGET_AT(CFeSpriteDef *, 0x38) = NewSprite(tex, layer);
@@ -339,7 +342,7 @@ void COnlineScreen3ABFAC::CloseCursor()
 void COnlineScreen3ABFAC::Slot0()
 {
     CONV_ALIGN_NEED();                  // the original realigns (`and esp,-8`) with no local of its own
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     switch ((unsigned char)m_state) {
@@ -463,10 +466,10 @@ void COnlineScreen3ABFAC::Slot0()
                 g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
                 return;
             }
-            g_fe_557A68 = 0x22;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x22;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
         }

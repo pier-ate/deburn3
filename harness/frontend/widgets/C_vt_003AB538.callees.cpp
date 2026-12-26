@@ -40,8 +40,7 @@ void CB3TableComponent::Func_ED6C0()
 
 // 0xED090 CB3TableComponent::Func_ED090: the real body (copy of src/frontend/widgets/widgets_007.cpp, MATCH
 // there). The game expands it, with CFeTexDict::Alloc and SetupPanelEx, inside 0xD2020 (0xD274C..0xD29AC);
-// its inlined code is what frees EDI there (0xD2734 `mov edi,[g_feTexDict.m_layers]`), so `this` arrives in ECX.
-extern CVec4 g_feListColour;
+// its inlined code is what frees EDI there (0xD2734 `mov edi,[g_feFade.m_texDict.m_layers]`), so `this` arrives in ECX.
 bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
 {
     CONV_STACK(anchor);
@@ -52,18 +51,18 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
     CVec2 pad(1.0f, 2.0f);
     m_active = true;
     m_0B = false;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     m_flags = 0;
     if (panel)
         m_flags = 1;
     if (panelBox)
         m_flags |= 2;
     Raw<int>(0x1C) = 0;
-    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(data, anchor, &g_feListColour, pivot, size);
+    text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
     if (m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
         m_10 = (int)back;
         if (m_flags & 2)
             back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_0c)->size, 0x1F, 0);
@@ -72,17 +71,15 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
     }
     return true;
 }
-CVec4 g_feListColour = CVec4(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f));   // 0x00557980
 
 // Data read by 0xD2020 (initialised data in the game; dynamic initialisers keep them unfolded).
-CVec4 g_feColourSelected = CVec4(_mm_set_ps(1.0f, 1.0f, 1.0f, 1.0f));   // 0x00557890
 CVec2 g_fe_407C80(0.0f, 0.5f);          // 0x00407C80
 CVec2 g_fe_407C88(1.0f, 0.5f);          // 0x00407C88
 #include "profile/calculateddata.h"
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
 UTF16 g_thousandSep = ',';              // 0x003F7B00
 UTF16 g_minusSign = '-';                // 0x003F7B0C
-void *volatile g_d20Esc[] = { &g_feColourSelected, &g_calculatedData };
+void *volatile g_d20Esc[] = { &g_feFade.m_selected, &g_calculatedData };
 
 // Draw callbacks stored by address into the stat cell records (0x1C3750 / 0x1C4750).
 struct CFeIconXform;

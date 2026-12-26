@@ -3,8 +3,10 @@
 #include "render/eatrax.h"
 #include "frontend/feicons.h"
 #include "frontend/C_vt_003AB5D8.h"
+#include "render/graphicsmgr.h"
 
-CFont *g_font;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static void (*volatile g_clob)();
 // esc100: 0x1C7710 / 0x1C7430 in the game's order (colour=ECX pinned by a shift count, corners=EAX stored
 // first, origin/count/uvs on the stack; Draw2DRects has an `and esp,-8` frame). Were unresolved (/FORCE).
@@ -23,9 +25,9 @@ float g_pad;
 float g_widthSink;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 void *volatile g_pin2d[] = { g_2dCorners, g_2dUVs };
-// esc690 (tools/escadd.py --each): g_font escapes as in the whole-program link (FeTextDrawA 0xF7C20 700 -> 631,
+// esc690 (tools/escadd.py --each): g_graphicsManager.m_font escapes as in the whole-program link (FeTextDrawA 0xF7C20 700 -> 631,
 // FeTextDrawB 0xF6DC0 1098 -> 1040 = their ltcgfull scores per esc676; nothing else moves).
-void *volatile g_escFont690[] = { &g_font };
+void *volatile g_escFont690[] = { &g_graphicsManager.m_font };
 struct SFeTextTail;
 int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail);   // 0xF6B40 (spr=EAX, tail on the stack; src)
 // 0xF6E2E (FeTextDrawB): count = BuildFeTextRects(spr, tail).

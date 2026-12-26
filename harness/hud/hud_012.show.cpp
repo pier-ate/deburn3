@@ -10,7 +10,6 @@ static void (*volatile g_showClob)();
 static volatile int g_showSink[8];
 static volatile float g_showF[2];
 
-CFont *g_font;                          // 0x4D6180
 // g_hudManager (its colourHi, 0x54FA20): defined in hud_012.drv.cpp
 extern UTF16 g_barTitleBuf[];              // 0x463A50
 

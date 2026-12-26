@@ -19,6 +19,9 @@
 #define ONL_ERRORTEXT
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 void COnlineScreen3ABFAC::Slot1() {}
 COnlineScreen3ABFAC g_screenA, g_screenB;

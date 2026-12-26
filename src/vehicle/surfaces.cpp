@@ -130,7 +130,6 @@ struct CRumbleSlot;
 struct CRumbleSlotB;
 void ResetRumbleSlot(CRumbleSlot *s);           // 0x00119F40 (this=ESI; src/vehicle/playercarrumble.cpp)
 void Func_1068A0(CRumbleSlotB *s);              // 0x001068A0 (this=ESI; src/vehicle/C_vt_003B1108.cpp)
-extern int g_cullTotals[2][6];                  // 0x00479530 / 0x00479548 (interleaved zeroing)
 
 // A car record as the group loops touch it: the kind byte at +0x215, the wheel count and its copy at
 // +0x1169/+0x116A and the tuning pointer at +0x13F8. The two groups differ only in the record size.
@@ -306,14 +305,14 @@ void __stdcall Func_110280(CVehicleBank *bank)
     bank->m_E9C98[1] = 0;
     bank->m_E9C98[2] = 0;
     bank->m_E9C98[3] = 0;
-    int *cullTotal = &g_cullTotals[1][0];
-    CVehicleTuning *tuning = g_vehicleTuning;
-    for (int remaining = 6; remaining; remaining--) {
-        tuning->SetDefaults();
-        cullTotal[-6] = 0;
-        cullTotal[0] = 0;
-        tuning++;
-        cullTotal++;
+    CVehicleTuning **slot = g_tuningBank.m_af8;                 // (p8x) the second row's pointer first, then the records': 0 (else 2)
+    CVehicleTuning *record = g_tuningBank.m_records;
+    for (int left = 6; left; left--) {
+        record->SetDefaults();
+        slot[-6] = 0;                                           // m_slots
+        slot[0] = 0;
+        record++;
+        slot++;
     }
 }
 typedef char CheckA[sizeof(CBankCarA) == 0x1580 ? 1 : -1];
@@ -1837,12 +1836,8 @@ void __stdcall Func_1121F0(CSlotContact *pair)
 
 #include "vehicle/collisionhull.h"
 #include "audio/sfxplayer.h"
-// g_app.debug (CDebugDisplay at 0x4A52A0) +0x13: set to 1 by ResetDebugDisplay 0x116080 at boot; the box-box
-// test for two type-1 cars. The game reads it absolute (0x4A52B3); g_app is src-defined, so read it through g_app
-// (a blob alias of 0x4A52B3 stays 0 in our link: mvploop66 r1).
-#include "app/appstate.h"
+#include "app/appstate.h"                // g_app.debug.b13 (0x4A52B3, set at boot by 0x116080): the box-box test for two type-1 cars
 #include "vehicle/debugdisplay.h"
-#define g_carBoxContacts (((CDebugDisplay *)g_app.debug)->b13)
 extern float g_crashPairRestitution;    // 0x004A1D98 (.data, 0.0): e of the crashed-pair impulse
 extern float g_crashPairNormalBlend;    // 0x0041A4C0 (.data, -0.9): the normal is bent towards the closing velocity by this
 extern float g_crashPairCrashDepth;     // 0x003EBE50 5000: impulse above which a racer hitting a wreck crashes too
@@ -1898,7 +1893,7 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
 // the stores before each tow update are _mm_store_ps (the game reloads the tow pointer after them; only those two:
 // more of them swap carA/carB between ESI/EBX).)
 // Contact response for a pair with at least one crashed car (and for car pairs that are not two plain racers).
-// Contacts come from the box-box test 0x108EF0 when both are type-1 objects (+0x20C) and g_carBoxContacts is
+// Contacts come from the box-box test 0x108EF0 when both are type-1 objects (+0x20C) and g_app.debug.b13 is
 // set, else from the hull pair (SetupPair). The cars are pushed apart by mass (a car of collide kind 2 does not
 // move; a towing car moves with its tow), the normal is bent towards the closing velocity, and the two-body
 // impulse (0x10F8D0) is applied as a force. A racer still driving whose impulse exceeds 5000 (2500 against a
@@ -1917,7 +1912,7 @@ void __stdcall Func_113960(SContactWorld world, CSlotContact *pair)
         return;
     if (pair->a->type == 4 && pair->b->type == 4 && TrafAt<char *>(carA, 0x2424) == carB)
         return;
-    if (g_carBoxContacts && TrafAt<char>(carA, 0x20C) == 1 && TrafAt<char>(carB, 0x20C) == 1) {
+    if (g_app.debug.b13 && TrafAt<char>(carA, 0x20C) == 1 && TrafAt<char>(carB, 0x20C) == 1) {
         CVec4 pt, dir;
         float depth;
         {
@@ -3312,7 +3307,7 @@ float g_carCarSwipeMph = 35.0f;                          // 0x0041A4C4
 float g_carCarSwipeMphLow = 20.0f;                       // 0x0041A4C8
 float g_carCarSwipeAngle = 40.0f;                        // 0x0041A4CC
 float g_carCarPushScale = 20.0f;                         // 0x0041A4D0
-CVehicleTuning g_vehicleTuning[6];                       // 0x00478A50
+CTuningBank g_tuningBank;                                // 0x00478A50 (p8x: with the slots, once g_cullTotals)
 bool g_netClockFlag;                                     // 0x004A1D8C
 float g_crashPairRestitution;                            // 0x004A1D98
 int g_netClockTick;                                      // 0x004A1D9C

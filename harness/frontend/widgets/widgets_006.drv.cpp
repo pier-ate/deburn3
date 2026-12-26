@@ -17,8 +17,6 @@ static volatile CgsID g_trackSink;
 CgsID GetEventTrack(CgsID event) { g_trackSink = event; g_feClob(); return g_trackSink; }
 PIN_FUNC(GetEventTrack);
 
-CFeFade    g_feFade;
-CVec4      g_feColourHighlight;
 CFeUVRect  g_feIconUVs[20];
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 
@@ -33,7 +31,7 @@ extern "C" __declspec(dllexport) int HarnessEntry()
     g_feSink[5] = (int)(a + b);
     CVec2 aligned(1.0f, 2.0f);
     g_feSink[3] = (int)&aligned;
-    g_feSink[4] = (int)&g_feTexDict.m_textureId;
+    g_feSink[4] = (int)&g_feFade.m_texDict.m_textureId;
     if (w->IsSelectedLocked())       // 0x7480C: test al,al
         g_feClob();
     return 0;

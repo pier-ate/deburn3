@@ -50,14 +50,14 @@ static __forceinline void MovieFaderFrame()
 // `r.max.x = g_fe_56FD58; offset = {0,0}; r.min.x = 0; r.max.y = 352; r.min.y = 64` (the game's store order, 0x78A0E..) 75 -> 67;
 // separate CVec2f locals instead of CFeRect lose the `and esp` frame (301). Left: the inlined SetMode(3) copies the old mode to ESI
 // (`mov esi,eax` / `lea eax,[esi-1]`, musicplayer.h: merge item), the three camera locals' slots (game: r at +0x18, offset at +0x28;
-// ours offset below r). Before w25d: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc281: g_fe_557A68 = 0 before the m_b38 copy, 146 -> 140; esc502 tried: `MenuAccept(0) || ButtonAPressed(true, 0)` in a static __forceinline helper gives ButtonAPressed 0x179D0 the game's edge=EBX (conv SAME, and the game's `mov [esp+0x18],ebx` this spill appears) but 93 -> 103 (the case-1 fader stores then go through a `xor dl,dl` zero register); a plain `inline` helper was not expanded (111); not kept)
+// ours offset below r). Before w25d: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc281: g_feFade.m_result = 0 before the m_b38 copy, 146 -> 140; esc502 tried: `MenuAccept(0) || ButtonAPressed(true, 0)` in a static __forceinline helper gives ButtonAPressed 0x179D0 the game's edge=EBX (conv SAME, and the game's `mov [esp+0x18],ebx` this spill appears) but 93 -> 103 (the case-1 fader stores then go through a `xor dl,dl` zero register); a plain `inline` helper was not expanded (111); not kept)
 // esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size) and its stand-in given the real body
 // (this=ESI, size=ECX, pivot=EDI): 167 -> 151.
 // Older: frame and block structure match; register allocation differs (this in ESI not EBX, the SetMode "restarted" flag in BL not a stack slot), most likely because the stand-ins for the loader, widget and music callees do not get the game's conventions
 // Per-frame update: 0 load the movie, 1 fade in, 2 play until skipped or done, 3/4 leave.
 void C_vt_003ABEFC::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
@@ -76,27 +76,27 @@ void C_vt_003ABEFC::Slot0()
     case 1: {
         fader.m_active = false;
         fader.Close();
-        int texture = g_feTexDict.m_textureId;
+        int texture = g_feFade.m_texDict.m_textureId;
         int layer = g_widgetMgr.m_w0000.m_layer;
         int lo = g_widgetMgr.m_w0000.m_layer + 1;
         int hi = g_widgetMgr.m_w0000.m_layer + 2;
-        fader.m_64 = g_feFlag_55927D;
+        fader.m_64 = g_feFade.m_19fd;
         fader.m_fadeTime = -1.0f;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 10;
         fader.m_68 = false;
-        g_feTexDict.m_layers[hi].mode = 0x10;
-        g_feTexDict.m_layers[lo].mode = 8;
+        g_feFade.m_texDict.m_layers[hi].mode = 0x10;
+        g_feFade.m_texDict.m_layers[lo].mode = 8;
         fader.m_67 = true;
         fader.m_66 = true;
         fader.m_fade = 0.0f;
-        fader.m_handle = (int)g_feTexDict.Alloc(texture, layer);
+        fader.m_handle = (int)g_feFade.m_texDict.Alloc(texture, layer);
         MovieFaderFrame();
         CVec2 size(g_fe_56FD58, 352.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        FeCameraSetup((CFeSpriteDef *)fader.m_handle, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size, &g_feCamera);
+        FeCameraSetup((CFeSpriteDef *)fader.m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
         fader.FadeTo(-1.0f);
         fader.Update();
         fader.m_fadeTime = m_fadeTime;
@@ -128,32 +128,32 @@ void C_vt_003ABEFC::Slot0()
         g_musicPlayer.SetMode(1);
         int lo = g_widgetMgr.m_w0000.m_layer + 1;
         int hi = g_widgetMgr.m_w0000.m_layer + 2;
-        fader.m_64 = g_feFlag_55927D;
+        fader.m_64 = g_feFade.m_19fd;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 4;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feTexDict.m_layers[hi].mode = 0x10;
-        g_feTexDict.m_layers[lo].mode = 8;
+        g_feFade.m_texDict.m_layers[hi].mode = 0x10;
+        g_feFade.m_texDict.m_layers[lo].mode = 8;
         fader.Start(0);
         fader.Update();
         // f43f: the four leave stores inside each arm, the flag first (see the note above the function)
         if (m_phase == 3) {
-            g_feFlag_55927F = false;
-            g_feScreenPhase = 3;
-            g_feScreenTimer = 0.0f;     // g1: timer first; VC reverses the hoisted pair (the game stores 557A60 first)
-            g_fe_557A60 = 0.0f;
-            g_fe_557A68 = 2;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_phase = 3;
+            g_feFade.m_timer = 0.0f;     // g1: timer first; VC reverses the hoisted pair (the game stores 557A60 first)
+            g_feFade.m_progress = 0.0f;
+            g_feFade.m_result = 2;
+            g_feFade.m_pad = g_game.input.m_b38;
         } else {
-            g_feFlag_55927F = false;
-            g_feScreenPhase = 3;
-            g_feScreenTimer = 0.0f;
-            g_fe_557A60 = 0.0f;
-            g_fe_557A68 = 0;   // first (esc281: the game stores it between the m_b38 load and its store)
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_phase = 3;
+            g_feFade.m_timer = 0.0f;
+            g_feFade.m_progress = 0.0f;
+            g_feFade.m_result = 0;   // first (esc281: the game stores it between the m_b38 load and its store)
+            g_feFade.m_pad = g_game.input.m_b38;
         }
         break;
     }

@@ -10,6 +10,7 @@
 #include "hud/countdownwidget.h"
 #include "hud/signstyle.h"
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x0004f990
 bool CB3HUDCrashTimer::Init(int player, int anchor, int flags, bool allRacers)
@@ -122,7 +123,7 @@ void CB3HUDCrashTimer::Refresh()
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(0.0f, rowY);
         // 0x1C1B20: the 2D library's SetupFontText (CHudSprite is the same sprite as CFeSpriteDef).
-        ((CFeSpriteDef *)spr)->SetupFontText(size, (CFont *)g_hudFont, &anchor, &pivot, &colour, (const unsigned short *)m_text, DrawFeCaptionTextB);
+        ((CFeSpriteDef *)spr)->SetupFontText(size, (CFont *)g_graphicsManager.m_font, &anchor, &pivot, &colour, (const unsigned short *)m_text, DrawFeCaptionTextB);
     }
     spr->textScale = CVec2(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(SHudSignStyle **)((char *)spr + 0x2C) = &g_signStyle[1];  // 0x54F530

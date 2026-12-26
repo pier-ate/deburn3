@@ -196,7 +196,7 @@ void *volatile harness_escape_audio[] = {&g_audioTime};
 void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx);
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 void MatrixToQuatAxis(CVec4 *out, const float *m);
-CVec4 g_boundsMargin;  // g_boundsMax0: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMax1: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMin0: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMin1: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
+// g_boundsMargin: defined in src/net/C_vt_003AC6E8.cpp (p9x)  // g_boundsMax0: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMax1: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMin0: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMin1: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
 int g_idBlock[31];      // 0x00420BE0 (b6x: g_420C18 is its [14])
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];

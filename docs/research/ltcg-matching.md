@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 109 sections, 312 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 110 sections, 315 KB
 
 | # | Section | File |
 |---|---|---|
@@ -670,6 +670,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 651 | p3x: the front end's request 0x463C78 and the two profile copies are one object each; census of the parts that still stand alone (2026-12-26) | this file |
 | 652 | o1x: a vector that only inlined functions touch has late numbers; force the orders before hunting for numbers; give a global its own place in the address chains (2026-12-26) | this file |
 | 653 | p7x: what a `const float` in a header becomes, and what keeps LTCG from folding it (2026-12-26) | this file |
+| 654 | p8x: split objects made one typed object, and what that does to the functions (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3729,4 +3730,25 @@ Measured in small vc71 /GL + /LTCG links and against 13,156 start-up functions o
    constructor that only writes memory is no barrier, a destructor (= `atexit`) is one. So a harness or a link in which nothing stands in front folds all derived constants. Put an
    object with a constructor and a destructor first (`hdrconsts.py file` does) when a function has to read them from .bss.
 4. **A const object with a constructor and literal arguments becomes data, barrier or not**, but takes two symbol numbers (three with a destructor), which moves the .bss order of what follows.
+
+## p8x: split objects made one typed object, and what that does to the functions (2026-12-26)
+
+Eight containers: g_saveJob 0x44CAA8, g_app 0x4A4B90, g_lobbyPlayInfo 0x49F550, g_tuningBank 0x478A50, the queued render-state tables 0x75DB80 / 0x75D4A0, g_graphicsManager 0x4D6170 (33 parts),
+g_statusTable 0x3F9CC0 (52 names), g_feFade 0x557880 (31). `tools/objcensus.py LINKDIR` lists what is left: 63 pairs in 17 containers, most of them no part at all.
+
+1. **How:** a class with typed members and a size check in the header that owns it, a map `old name -> container.member`, then `tools/partmember.py MAP [--apply]` (uses, externs, definitions, IN_OBJECT macros, includes, a harness
+   definition where the driver had the part) and `--config` for the rows of config/. By hand: views of the same object under other types, macros of the old name, string literals (linker pragmas, tools/xemurun.py).
+2. **Merging parts takes names out of a function, and that turns operand orders.** Six functions of g_feFade's 413 files and one of g_graphicsManager's 252 lost 5 to 135 rows (0x90FC0, 0xE8BC0, 0xEDDC0, 0xF1410, 0xF2570, 0xF9CE0).
+   None is a tie of the symbols in front of the file: the score is the same at every pad of tools/padscan.py. It is the count inside the function. What put them right, tried in this order:
+   - one part under a name of its own: `const CVec4 &panelA = g_feFade.m_panelA;` (0xF9CE0 135 -> 0), `const CVec2 &k = g_feFlagCellK2;` (0xF2570 24 -> 0);
+   - a value read twice as a local: `float flash = d.m_C8;` (0xF1410 80 -> 0);
+   - the container's member as a reference in EVERY helper that is expanded there: `CFeTexDict &dict = g_feFade.m_texDict;` in both allocation helpers gives 0, in one of them 5 or 6 (0x90FC0);
+   - where a function already has a row of named constants, one to three of them as plain numbers (0xEDDC0 6 -> 5 names 29 -> 0; 0xE8BC0 11 -> 8 or 9 names 12 -> 0, 10 or 11 names 12).
+3. **The definition must survive.** The tool's first version dropped the `data this file owns` line of a container that was in the map as its own part (`g_feFade g_feFade`; it keeps it now, with a test), and nothing in the
+   harness sees that: the drivers define the object. In the relink g_feFade was then an unresolved symbol, and every function still matched because the address is masked. After such a merge compare the unresolved symbols of the link's link.log with the snapshot's,
+   or look for one definition per container in src/.
+4. A class with virtuals as the container (g_statusTable): the driver gives raw storage and `/alternatename:?g_statusTable@@3U..@@A=?g_statusTableStorage@@3PADA`, plus its address in an escape array. A container the harness
+   support library defines (config/harness_objects.csv, not /GL) is not escaped: define it in the driver when the game takes its address (0x1AABD0 and g_tuningBank).
+5. What was wrong in a real link before (all MATCH in the harness): the loaders read lock entries that C_vt_003AAE48::V00 never filled (g_lsTexLocks, g_slotStateA/B/C, g_btvSizeA/B), the tuning reset cleared a table nobody read,
+   Setup 0x21C20 wrote the save sizes into g_saveJob while the menus read two zero globals, g_app's debug flag 0x4A52B2 could never be set.
 

@@ -13,6 +13,8 @@
 #include "world/roadnet.h"
 #include <string.h>
 #include <mmintrin.h>
+#include "render/graphicsmgr.h"
+#include "gamemodes/statustable_aae48.h"
 
 
 
@@ -2817,8 +2819,6 @@ void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix
 #include "app/racetask.h"
 
 extern int g_btvLoadMark;               // 0x003F7644 (-1 until the first load step)
-extern int g_btvSizeA;                  // 0x003FA4EC buffer size used when g_localOwnerId == 2
-extern int g_btvSizeB;                  // 0x003FA02C otherwise
 bool FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
 
 // The load state kept in the tail of g_trafficSystem (the world object is 0x37xxx bytes).
@@ -2862,7 +2862,7 @@ bool CB3TrafficSystem::UpdateModelLoad()
             g_vehicleList.GetVehiclePath(path, *(CgsID *)g_laneKeys[laneIndex]);
             strcat(path, ".btv");
             load->done = false;
-            int bufferSize = (g_localOwnerId == 2) ? g_btvSizeA : g_btvSizeB;
+            int bufferSize = (g_statusTable.mode == 2) ? g_statusTable.m_rec824[0].size : g_statusTable.m_rec364[0].size;
             load->handle = g_loadQueue.Load(path, &load->done, load->buffers[load->cur], bufferSize);
             load->state = 3;
             return false;
@@ -2952,8 +2952,6 @@ int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
 #include "core/vec4.h"
 #include "world/trafficaxle.h"
 
-extern CLock g_trafficModelLocks[12];   // 0x003FA024 (stride 0x10; owner 2 uses the set 0x4C locks further on)
-extern int   g_localOwnerId;            // 0x003FA644
 #define g_trackTable73A164 IN_OBJECT(g_world, 0x12b764, int **)  // 0x0073A164 (track data table; [2] = its point count)
 extern const unsigned char g_trackVariantLanes[][3];    // 0x0039EE90 (per g_trackVariants entry)
 void __stdcall StepSectionLoad(CLoadWorld *world, float t);
@@ -3035,15 +3033,15 @@ bool CB3TrafficSystem::UpdateLoad()
     switch (TW_AT(int, 0x374F8)) {
     case 1:
     case 0x18: {
-        CLock *lk = g_trafficModelLocks;
+        CLock *lk = g_statusTable.m_rec364;
         int *held = &TW_AT(int, 0x343F0);
-        for (; (int)lk < (int)(g_trafficModelLocks + 12); lk++) {
+        for (; (int)lk < (int)(g_statusTable.m_rec364 + 12); lk++) {
             if (*held == 0) {
                 int got;
-                if (g_localOwnerId == 2)
-                    got = lk[0x4C].TryAcquire(g_localOwnerId);
+                if (g_statusTable.mode == 2)
+                    got = lk[0x4C].TryAcquire(g_statusTable.mode);
                 else
-                    got = lk->TryAcquire(g_localOwnerId);
+                    got = lk->TryAcquire(g_statusTable.mode);
                 *held = got;
                 if (!got)
                     return false;
@@ -3230,7 +3228,6 @@ bool CB3TrafficSystem::UpdateLoad()
 #include "world/trafficaxle.h"
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
-extern CLock g_trafficModelLocks[12];  // 0x003FA024 (stride 0x10; owner 2 uses the set 0x4C locks further on)
 #define TW_AT(T, off) (*(T *)((char *)tw + (off)))
 
 // An axle back off the lane (TrafficReset_1A1E10 expands it for both axles of every driver).
@@ -3274,11 +3271,11 @@ void __stdcall TrafficReset_1A1E10(void *traffic)
         ResetCarFields((CTrafficCar *)tw->m_cars[i]);
     for (int i = 0; i < TW_AT(signed char, 0x34450); i++)
         g_vehicleStats[i].Unregister();
-    CLock *lock = g_trafficModelLocks;
+    CLock *lock = g_statusTable.m_rec364;
     int *modelValues = &TW_AT(int, 0x343F0);
     int *modelKeys = &TW_AT(int, 0x34390);
-    for (; (int)lock < (int)(g_trafficModelLocks + 12); lock++) {
-        if (g_localOwnerId == 2)
+    for (; (int)lock < (int)(g_statusTable.m_rec364 + 12); lock++) {
+        if (g_statusTable.mode == 2)
             lock[0x4C].busy = 2;
         else
             lock->busy = 2;
@@ -3311,16 +3308,11 @@ void __stdcall TrafficReset_1A1E10(void *traffic)
 class CViewCamera;
 struct CModelBlurState;
 struct SModelBlurLights;
-extern CViewCamera *g_currentView;                       // 0x004D6520
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (0x1CC each, by view)
 #define g_racePlayerRacer73BB8C IN_OBJECT(g_world, 0x12d18c, char (*)[])  // 0x0073BB8C (0x27E0 per view: the view's racer)
 extern char g_blurSlotTable[];  // 0x004D6C90
 #define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, CModelBlurState *)  // 0x004D6C90
-extern unsigned char g_trafficDrawOn;                    // 0x004D61CD
-extern float g_trafficLodFar;                            // 0x004D61E4
-extern float g_trafficLodNear;                           // 0x004D61E8
 extern float g_trafficDrawDist2;                         // 0x0060E944
-extern char g_viewFrustum[];                             // 0x004D67F0 (g_graphicsManager+0x680)
 #define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 (g_playerFlows[n]+0xC20, stride 0xC50)
 #include "core/vec4init.h"
 extern SVec4Init g_axisXData;  // 0x004175F0 (1, 0, 0, 0)
@@ -3439,7 +3431,7 @@ static __forceinline unsigned char ViewVisible(char *view)
     sphere.y = TF(float, view, 0x34);
     sphere.z = TF(float, view, 0x38);
     sphere.w = TF(float, TF(char *, view, 0x40), 0x14);
-    unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
+    unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_graphicsManager.m_viewFrustum);
     TF(unsigned char, view, 0x5B) = vis;
     return vis;
 }
@@ -3448,7 +3440,7 @@ static __forceinline unsigned char ViewVisible(char *view)
 static __forceinline float LodDist2(float lod)
 {
     float d = lod;
-    d *= TF(float, g_currentView, 0x90);
+    d *= TF(float, g_graphicsManager.m_currentView, 0x90);
     return d * d;
 }
 
@@ -3465,7 +3457,7 @@ static __forceinline float LodDist2(float lod)
 // loop and the two effect loops (30 -> 10); the flow copy loop as a pointer to the lod member (10 -> 5). Left: the two LOD
 // products load [view+0x90] first (the game the global: arrays, struct members, references, a member inline all the same), and
 // [k + ids] in the first light loop (11 index forms).
-// m3s: 5 -> 1 found, not used: both globals read through a volatile access (`LodDist2(*(MATCH_VOLATILE float *)&g_trafficLodNear)`)
+// m3s: 5 -> 1 found, not used: both globals read through a volatile access (`LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodNear)`)
 // are loaded first as in the game. The last row, [k + ids] at 0x1A53B8, holds over 40 more forms (typed records, swapped sums,
 // equal arms, references, the counter outside, an inline, the counter shared).
 // m5s, m8s, m11s: 50 more changes of blocks, index forms and borders: 1.
@@ -3475,22 +3467,22 @@ static __forceinline float LodDist2(float lod)
 // point `lp` declared with the box and assigned (frame 0xE74, the game's), the flow copy loop reads the lod first, the
 // near list's matrix as one CMatrix copy, the effect loops' car pointer moved to the frame (+0x70 / +0x1360). About 700
 // climbed forms. Left: lod / model homes in the near list, the two glow loops (one shared vel / origin pair in the game),
-// DrawModelAtLod's lod loaded before the pushes. w52c 591 -> 585:`dsq` (the LengthSq result slot of DistSq4, now a by-reference scratch) and `lod` are function-level locals shared by the near-list and flow loops (591 -> 589 -> 585); the game's d2 temp and lod share ONE frame slot ([esp+0x10], d2 reloaded into XMM6 before lod is stored), ours keeps them in two (0x14 / 0x1c); tried no gain: `float far2, near2` declared far-first (589); the low-scalar area still differs (game S0 = 24 refs: sb walker / k / loop pointers share [esp+0xc], ours spreads them over three slots); w47b 712 -> 591: (1) the three "find the entry, then test it" scans are loops that LEAVE on a hit (helpers BatchShows / StreamBlockShows: `for (..) if (ids[i] == s) return vis[i]; return 0;`), so the game's exits are a found-id test and a not-found `continue` with no second `i < count` compare (712 -> 664, instruction counts 913/913); (2) `nf = flow.n` is read after the first copy loop (-> 627), not together with `n`; (3) the model's box pair through one pointer `const CVec4 *box = (const CVec4 *)(model + 0xE80); box[0], box[1]` (the game's `add eax,0xE80` then `[eax+0x10]`: -> 591). Tried, no gain: `stream` formed first thing (717: the imul moves up, the game loads `view` into EDX at entry and forms the stream later), `CVec4 lp; lp = TransformPoint(..)` (704), sphere xyz read through a typed struct view (642: the `lea ebx,[edi+0xa0]` CSE stays), `fx = car + 0x70` before the flag test (no change), DistSq4 for the near list (same code as the open-coded sub + LengthSq, kept). Left: the CSE of &d->pos (`lea ebx,[edi+0xa0]` + pos vector held in XMM6 across the FindDriverInBatch call) takes EBX so lod spills to [esp+0xc] and d2 sits in XMM7 where the game has XMM6 (the game's lea is just the ecx argument and dies at the call); frame slot order (lods/flowLods at 0x54/0x98 where the game has 0x60/0x120); the second glow loop's head loads g_glowVecs[0] into a stack temp early; earlier: w38 712, no change (re-measured: 913 game / 916 ours insns, mnemonic skeleton diff 93; the only structural block is the draw-list frame copy after the flow loop; the rest is register homes: the game pushes ESI/EBX after the eye copy (ours before it), eye is copied through ESI where ours uses EDX, i = ESI / zero = EBX swapped, near2/far2 operand order); w29b 765 -> 712: the stream-block visibility byte is assigned per branch (no `v = 1` pre-initialisation: it cost `mov dl,1` up front where the game has `mov al,1` only on the not-found exit and a shared out-of-line `test byte [..+0x58],3; setne al`): `if (!stream[0x44]) v = 1; else if (id == -1) v = 0; else { j = first match (while loop); v = j < 0x11 ? (flags & 3) != 0 : 1; }`; left: i/zero registers swapped in the first loops (game i = ESI, zero = EBX, lod = EBX later; ours i = EBX, zero = ESI, lod on the stack), the flow loop's `i = 0` is `xor ebx,ebx; cmp [n],ebx; mov [esp+0xc],ebx` in the game (ours folds to `test eax,eax; mov [esp+0xc],0`); tried w29b: near2/far2 as `g * scale` or `scale * g` (VC loads [view+0x90] first either way, the game loads the global first: 772), `extern inline` on the SphereInFrustum stand-in (810, 45 worse); w11b 798 -> 765: cam scale read twice through g_currentView (no camScale local: the game's mulss takes [view+0x90] as a memory operand), no `pos` reference, the stream pointer formed just before ForEachB (the game stores it after the count stores), the wheel result rows loaded into four locals before the destination address is formed (game: 4 loads, then 4 stores). Open: (1) the game reloads [d+0xB0] for the radius after the SphereInFrustum call and the byte store, ours keeps the model pointer in EBX; a stand-in that writes memory (`g_sR = 0;` in harness/world/trafficmodels.render.cpp SphereInFrustum) reloads it like the game and scores 10 lower, but the real body is call-free and read-only, so it was not kept; (2) lod is spilled to [esp+0xc] because the lea of &d->pos takes EBX; (3) spinA/steer matrix slot order, scalar slot order (racer / near2 / far2 / d2 at the game's 0x14 / 0x24 / 0x20 / 0x10), the glow loop's word/maskp slots. w8c 1424 -> 798: frame object SRenderFrame (lists + batch, the game's 0xE74 frame with every slot at the game's offset), PrepareTrafficView 0x314F0 called not inlined, wheel arms with own temporaries, DistSq4 = LengthSq, field-wise list appends, no model/fl locals. Left: lod and the model pointer compete for EBX (game: lod in EBX, model re-read after the sphere test), visibility byte in DL, scheduling. esc452 (1897 -> 1424): draw lists as {array; count} structs (the vip append loop was a rep movsd memcpy), wheel matrix memcpy -> CMatrix assignment. Older: whole function written from the disassembly, callees at their game conventions, frame 0xE84 vs 0xE74; aligned LCS of the two instruction streams only 0.22 (stack slots and register homes of the three 12/16-byte lists and the batch differ throughout); tried: AxisAlignedRotation results copied (m = f()) instead of initialised, the batch as a CDriverBatch cast with the 0x7D0 pad removed)
+// DrawModelAtLod's lod loaded before the pushes. w52c 591 -> 585:`dsq` (the LengthSq result slot of DistSq4, now a by-reference scratch) and `lod` are function-level locals shared by the near-list and flow loops (591 -> 589 -> 585); the game's d2 temp and lod share ONE frame slot ([esp+0x10], d2 reloaded into XMM6 before lod is stored), ours keeps them in two (0x14 / 0x1c); tried no gain: `float far2, near2` declared far-first (589); the low-scalar area still differs (game S0 = 24 refs: sb walker / k / loop pointers share [esp+0xc], ours spreads them over three slots); w47b 712 -> 591: (1) the three "find the entry, then test it" scans are loops that LEAVE on a hit (helpers BatchShows / StreamBlockShows: `for (..) if (ids[i] == s) return vis[i]; return 0;`), so the game's exits are a found-id test and a not-found `continue` with no second `i < count` compare (712 -> 664, instruction counts 913/913); (2) `nf = flow.n` is read after the first copy loop (-> 627), not together with `n`; (3) the model's box pair through one pointer `const CVec4 *box = (const CVec4 *)(model + 0xE80); box[0], box[1]` (the game's `add eax,0xE80` then `[eax+0x10]`: -> 591). Tried, no gain: `stream` formed first thing (717: the imul moves up, the game loads `view` into EDX at entry and forms the stream later), `CVec4 lp; lp = TransformPoint(..)` (704), sphere xyz read through a typed struct view (642: the `lea ebx,[edi+0xa0]` CSE stays), `fx = car + 0x70` before the flag test (no change), DistSq4 for the near list (same code as the open-coded sub + LengthSq, kept). Left: the CSE of &d->pos (`lea ebx,[edi+0xa0]` + pos vector held in XMM6 across the FindDriverInBatch call) takes EBX so lod spills to [esp+0xc] and d2 sits in XMM7 where the game has XMM6 (the game's lea is just the ecx argument and dies at the call); frame slot order (lods/flowLods at 0x54/0x98 where the game has 0x60/0x120); the second glow loop's head loads g_glowVecs[0] into a stack temp early; earlier: w38 712, no change (re-measured: 913 game / 916 ours insns, mnemonic skeleton diff 93; the only structural block is the draw-list frame copy after the flow loop; the rest is register homes: the game pushes ESI/EBX after the eye copy (ours before it), eye is copied through ESI where ours uses EDX, i = ESI / zero = EBX swapped, near2/far2 operand order); w29b 765 -> 712: the stream-block visibility byte is assigned per branch (no `v = 1` pre-initialisation: it cost `mov dl,1` up front where the game has `mov al,1` only on the not-found exit and a shared out-of-line `test byte [..+0x58],3; setne al`): `if (!stream[0x44]) v = 1; else if (id == -1) v = 0; else { j = first match (while loop); v = j < 0x11 ? (flags & 3) != 0 : 1; }`; left: i/zero registers swapped in the first loops (game i = ESI, zero = EBX, lod = EBX later; ours i = EBX, zero = ESI, lod on the stack), the flow loop's `i = 0` is `xor ebx,ebx; cmp [n],ebx; mov [esp+0xc],ebx` in the game (ours folds to `test eax,eax; mov [esp+0xc],0`); tried w29b: near2/far2 as `g * scale` or `scale * g` (VC loads [view+0x90] first either way, the game loads the global first: 772), `extern inline` on the SphereInFrustum stand-in (810, 45 worse); w11b 798 -> 765: cam scale read twice through g_graphicsManager.m_currentView (no camScale local: the game's mulss takes [view+0x90] as a memory operand), no `pos` reference, the stream pointer formed just before ForEachB (the game stores it after the count stores), the wheel result rows loaded into four locals before the destination address is formed (game: 4 loads, then 4 stores). Open: (1) the game reloads [d+0xB0] for the radius after the SphereInFrustum call and the byte store, ours keeps the model pointer in EBX; a stand-in that writes memory (`g_sR = 0;` in harness/world/trafficmodels.render.cpp SphereInFrustum) reloads it like the game and scores 10 lower, but the real body is call-free and read-only, so it was not kept; (2) lod is spilled to [esp+0xc] because the lea of &d->pos takes EBX; (3) spinA/steer matrix slot order, scalar slot order (racer / near2 / far2 / d2 at the game's 0x14 / 0x24 / 0x20 / 0x10), the glow loop's word/maskp slots. w8c 1424 -> 798: frame object SRenderFrame (lists + batch, the game's 0xE74 frame with every slot at the game's offset), PrepareTrafficView 0x314F0 called not inlined, wheel arms with own temporaries, DistSq4 = LengthSq, field-wise list appends, no model/fl locals. Left: lod and the model pointer compete for EBX (game: lod in EBX, model re-read after the sphere test), visibility byte in DL, scheduling. esc452 (1897 -> 1424): draw lists as {array; count} structs (the vip append loop was a rep movsd memcpy), wheel matrix memcpy -> CMatrix assignment. Older: whole function written from the disassembly, callees at their game conventions, frame 0xE84 vs 0xE74; aligned LCS of the two instruction streams only 0.22 (stack slots and register homes of the three 12/16-byte lists and the batch differ throughout); tried: AxisAlignedRotation results copied (m = f()) instead of initialised, the batch as a CDriverBatch cast with the 0x7D0 pad removed)
 void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
 {
     char *tw = (char *)traffic;
-    char *cam = TF(char *, g_currentView, 0x68);
+    char *cam = TF(char *, g_graphicsManager.m_currentView, 0x68);
     CVec4 eye = TF(CVec4, cam, 0x30);
     CVec4 up;
     up.x = 0.0f;
     up.y = 1.0f;
     up.z = 0.0f;
-    if (!*(int *)tw || !g_trafficDrawOn)
+    if (!*(int *)tw || !g_graphicsManager.m_trafficDrawOn)
         return;
     float lodDist2[2];                          // far, near
     // matching (m3s, m17s): volatile reads, the game loads the two tunables before the view's scale
-    lodDist2[1] = LodDist2(*(MATCH_VOLATILE float *)&g_trafficLodNear);
-    lodDist2[0] = LodDist2(*(MATCH_VOLATILE float *)&g_trafficLodFar);
+    lodDist2[1] = LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodNear);
+    lodDist2[0] = LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodFar);
     int racer = g_racePlayerRacer73BB8C[view * 0x27E0];
 
     SRenderFrame frame;
@@ -4146,9 +4138,6 @@ void TrafficUpdate_1A20F0(void *traffic)
 #include "core/vec4init.h"
 extern const float kTrafficFixedStep = 45.0f;            // 0x003B1770
 int g_btvLoadMark = -1;                                  // 0x003F7644
-CLock g_trafficModelLocks[12];                           // 0x003FA024
-int g_btvSizeB;                                          // 0x003FA02C
-int g_btvSizeA;                                          // 0x003FA4EC
 SVec4Init g_axisXData = { 1.0f, 0.0f, 0.0f, 0.0f };      // 0x004175F0
 SVec4Init g_axisYData = { 0.0f, 1.0f, 0.0f, 0.0f };      // 0x00417600
 SVec4Init g_glowVecsData[5] = {                          // 0x00417620

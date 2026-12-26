@@ -3,17 +3,16 @@
 #include "core/conv.h"
 #include "assets/idlist.h"
 #include "frontend/screenload.h"
+#include "gamemodes/statustable_aae48.h"
 
 static void (*volatile g_fpBtv)();
 static volatile int g_btvSink;
 static void *volatile g_btvEscape;
 
-int g_localOwnerId;                     // 0x003FA644
 // Written by the session code through pointers in the game: UpdateLoad 0x1A13F0 reloads it after every
 // CLock::TryAcquire (whose `busy = -1` store may alias it); unescaped, LTCG keeps it in EDX across the call (esc45).
-void *volatile g_btvOwnerEscape = &g_localOwnerId;
+void *volatile g_btvOwnerEscape = &g_statusTable.mode;
 extern int g_btvLoadMark;                 // 0x003F7644
-extern int g_btvSizeB;  extern int g_btvSizeA;             // 0x003FA4EC / 0x003FA02C
 
 // 0x1572C0: this=ECX, id on the stack, ret 8.
 int CIdList::IndexOf(CgsID id) { g_btvSink = count; g_fpBtv(); return (int)id + g_btvSink; }

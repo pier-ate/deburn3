@@ -43,6 +43,7 @@
 #include "gamemodes/gamemode.h"
 #include "render/graphicsmgr.h"
 #include "vehicle/carentity.h"
+#include "app/appstate.h"
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -1089,28 +1090,27 @@ struct SRacerId { char pad000[0x1970]; CgsID m_id; };
 // removed down to the id test + RegisterTuning. Only volatile gives memory loads (one per use, not the game's).
 // The game's 0x11A810 is called once, its address is taken nowhere in the image, and it still has both parameters
 // on the stack (ret 8); the game gives EBX to the id's low word in the loop and loads car twice.
-CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *car)
+CVehicleTuning * __stdcall AcquireTuning(CTuningBank *bank, CVehicle *car)
 {
     CONV_STACK_ASM(car);        // i8t: the driver's pin only holds in the harness; in the link car came in EAX (0x11A8F0: 18 -> 0)
-    CTuningBank *b = (CTuningBank *)bank;
     int i = 0;
     for (; i < 6; i++) {
-        CVehicleTuning *t = b->m_slots[i];
+        CVehicleTuning *t = bank->m_slots[i];
         if (!t) {
             CVehicle *owner = *(CVehicle *MATCH_VOLATILE *)&car;
-            b->m_slots[i] = &bank[i];
-            RegisterTuning(&bank[i], owner);
-            CopyTuning(&bank[i], owner);
-            return b->m_slots[i];
+            bank->m_slots[i] = &bank->m_records[i];
+            RegisterTuning(&bank->m_records[i], owner);
+            CopyTuning(&bank->m_records[i], owner);
+            return bank->m_slots[i];
         }
         CVehicle *owner = *(CVehicle *MATCH_VOLATILE *)&car;
         SRacerId *racer = (SRacerId *)((int)owner > (int)t ? owner->m_racer : owner->m_racer);   // equal arms (see above)
         if (t->m_id == racer->m_id) {
-            CopyTuning(b->m_slots[i], owner);
-            CVehicleTuning *slot = b->m_slots[i];
+            CopyTuning(bank->m_slots[i], owner);
+            CVehicleTuning *slot = bank->m_slots[i];
             if ((int)owner > (int)slot)     // same value either way (see above)
                 return slot;
-            return b->m_slots[i];
+            return bank->m_slots[i];
         }
     }
     return 0;
@@ -1218,7 +1218,7 @@ extern float g_rumbleCrashCrashFadeTimeS;               // 0x003C8468
 // they are header inlines in the original (their only out-of-line callers are 0x17EDE/0x17EEF).
 static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, 1) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -1227,7 +1227,7 @@ static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 // before the amount store and the fade after it).
 static __forceinline void JoltLargeInline(CInput *in, char player, float amount, float time)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, 1) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
@@ -1865,7 +1865,7 @@ bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // esc681: the car base's ow
     CVehicle *car = (CVehicle *)this;
     car->Func_122830((char *)in + 0x10, (char *)in + 0x90);
     CarAt<CPlayerInput *>(this, 0x13F4) = in;
-    CarAt<CVehicleTuning *>(this, 0x13F8) = AcquireTuning(g_vehicleTuning, car);
+    CarAt<CVehicleTuning *>(this, 0x13F8) = AcquireTuning(&g_tuningBank, car);
     ((CGearbox *)((char *)this + 0x1448))->Init((CCarView *)this);
     CarAt<char>(this, 0x218) = -1;
     unsigned __int64 id = CarAt<unsigned __int64>(in, 0x1970);
@@ -2369,7 +2369,7 @@ struct SDebugWallBuffer { void GatherWalls(int player); };              // 0x001
 // as the game expands them (header inlines).
 static __forceinline void RumbleJoltSmall(CInput *in, char player, float time, unsigned mask)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, mask) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -2377,7 +2377,7 @@ static __forceinline void RumbleJoltSmall(CInput *in, char player, float time, u
 static __forceinline void RumbleJoltLarge(CInput *in, char player, float amount, float time, float fade,
                                           unsigned mask = 1)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
@@ -2391,7 +2391,7 @@ static __forceinline void RumbleJoltLarge(CInput *in, char player, float amount,
 static __forceinline void RumbleJoltLargeAmount(CInput *in, char player, float amount, float time, float fade,
                                                 unsigned mask = 1)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
@@ -2414,7 +2414,7 @@ static __forceinline void RumbleKerb(CInput *in, char player, unsigned mask)
 }
 static __forceinline void RumbleHold(CInput *in, char player, float level)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, 1) && level != in->largeHold[player])
         in->largeHold[player] = level * 0.9f;
@@ -2423,8 +2423,8 @@ static __forceinline void RumbleHold(CInput *in, char player, float level)
 // FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870
 // MATCH h10v (395 -> 0): &g_game.input passed at each call instead of a local, amount / time / fade by value and
 // largeAmount[player] indexed at every use (426 -> 320, the game's lea); the last two jolt sets compare the amount itself
-// (RumbleJoltLargeAmount, 295); g_feCurrentScreen escaped in the driver again (161: the game reloads it after the +0x4AC1 byte
-// stores); the boost-start arms in the game's order (0). Notes from before the match (superseded): (w48g 437 -> 395 (insns 379 of 392):RumbleJoltLarge takes amount/time/fade as `const float &` (the game loads each tuning global where it is used: amount after the three gates and the pad check, time after the compare, fade after the amount store; by-value parameters hoist the amount load above the first gate) and copies the amount into a local right after `CanRumble` (`float a = amount;`: with the bare reference the clamp re-reads the global after the stores, 414; the local gives the game's single amount load, 398), stores time, then level = a, then fade, then clamps `level > 0.999999f` (the game's re-read of [ecx] for the clamp at the kerb and boost sites; at the 0x41A4E0 site it compares xmm0 directly). Still open: the game keeps `&largeAmount[player]` in ECX (`lea ecx,[eax*4+0x4aed78]` after the compare; stores of amount and the clamp go through it, time/fade through [eax*4+..]) at all five large-jolt sites: ours addresses the array directly in every form tried this wave (`float *level`, `float &level`, pointer arithmetic, level declared inside the if, compare through the array and stores through a pointer; a mini case without /GL builds an LEA only when the pointer escapes); the boost site's time store comes after the clamp compare in the game (xmm1 holds time from the early load); layout: the game places the `else` (boost-start hold) block after the 0x1015 & 8 block and reloads EDI = g_feCurrentScreen after every `+0x4AC1` byte store (a char store through `this` kills the cached global: harness escape of g_feCurrentScreen gives 671, reverted); older (f31a 444 -> 437): RumbleJoltLarge stores time, amount, fade; the out-of-line CInput::JoltLarge 0x17F60 stores time, fade, amount. Earlier notes: ours loads amount (and fade) above the gates and addresses the array directly. `const float &` parameters give the lazy loads (397) but reload the amount after the largeTime store (fixed by the `a` local above). A CInput::Jolt-style wrapper (type switch inside) scored 453 / 641. w43b 1525 -> 444: was a reduced draft; now the wall gather (SDebugWallBuffer::GatherWalls 0x1AB820, pinned this=ECX), the kerb jolt in a BARE `for` over the wheels (bound re-read: 590), the kerb jolt twice by wheel parity (`if (i & 1) RumbleKerb(..,1) else RumbleKerb(..,3)`: the game has the large-jolt block twice, the arms differ only in a mask the compiler folds: 575 -> 444; a `mask = (i & 1) ? ..` ternary gives arithmetic, not arms), boost jolt (the game passes +0x3C841C as the amount and +0x3C8418 as the time) / boost-start hold, and the two jolt sets of the +0x1015 & 8 block; harness: the driver pins the function (this=ECX, arg pushed) and g_feCurrentScreen is no longer escaped in playercarrumble.fc60.cpp (the game keeps it in EDI from before the wheel loop: 652 -> 601, 0x11FC60 and the other MATCHes unchanged); left: the game loads the jolt time AFTER the three gates (ours hoists the load above them), xmm2/xmm3 swapped (game zero = xmm3, 0.999999 = xmm2), ours `mov ecx,1` CSE of the constant 1 shared by the `!= 1` compare and the +0x4AC1 store, the edi reload after +0x4AC1 = 1; the 0x41A4D4..E8 / 0x7547C4/C8 jolt variables are unnamed (not in config/subsystems/vdb_entries.csv); was: reduced draft, harness-visible since p565; left out: the contact gather and rumble tail)
+// (RumbleJoltLargeAmount, 295); g_feFade.m_screen escaped in the driver again (161: the game reloads it after the +0x4AC1 byte
+// stores); the boost-start arms in the game's order (0). Notes from before the match (superseded): (w48g 437 -> 395 (insns 379 of 392):RumbleJoltLarge takes amount/time/fade as `const float &` (the game loads each tuning global where it is used: amount after the three gates and the pad check, time after the compare, fade after the amount store; by-value parameters hoist the amount load above the first gate) and copies the amount into a local right after `CanRumble` (`float a = amount;`: with the bare reference the clamp re-reads the global after the stores, 414; the local gives the game's single amount load, 398), stores time, then level = a, then fade, then clamps `level > 0.999999f` (the game's re-read of [ecx] for the clamp at the kerb and boost sites; at the 0x41A4E0 site it compares xmm0 directly). Still open: the game keeps `&largeAmount[player]` in ECX (`lea ecx,[eax*4+0x4aed78]` after the compare; stores of amount and the clamp go through it, time/fade through [eax*4+..]) at all five large-jolt sites: ours addresses the array directly in every form tried this wave (`float *level`, `float &level`, pointer arithmetic, level declared inside the if, compare through the array and stores through a pointer; a mini case without /GL builds an LEA only when the pointer escapes); the boost site's time store comes after the clamp compare in the game (xmm1 holds time from the early load); layout: the game places the `else` (boost-start hold) block after the 0x1015 & 8 block and reloads EDI = g_feFade.m_screen after every `+0x4AC1` byte store (a char store through `this` kills the cached global: harness escape of g_feFade.m_screen gives 671, reverted); older (f31a 444 -> 437): RumbleJoltLarge stores time, amount, fade; the out-of-line CInput::JoltLarge 0x17F60 stores time, fade, amount. Earlier notes: ours loads amount (and fade) above the gates and addresses the array directly. `const float &` parameters give the lazy loads (397) but reload the amount after the largeTime store (fixed by the `a` local above). A CInput::Jolt-style wrapper (type switch inside) scored 453 / 641. w43b 1525 -> 444: was a reduced draft; now the wall gather (SDebugWallBuffer::GatherWalls 0x1AB820, pinned this=ECX), the kerb jolt in a BARE `for` over the wheels (bound re-read: 590), the kerb jolt twice by wheel parity (`if (i & 1) RumbleKerb(..,1) else RumbleKerb(..,3)`: the game has the large-jolt block twice, the arms differ only in a mask the compiler folds: 575 -> 444; a `mask = (i & 1) ? ..` ternary gives arithmetic, not arms), boost jolt (the game passes +0x3C841C as the amount and +0x3C8418 as the time) / boost-start hold, and the two jolt sets of the +0x1015 & 8 block; harness: the driver pins the function (this=ECX, arg pushed) and g_feFade.m_screen is no longer escaped in playercarrumble.fc60.cpp (the game keeps it in EDI from before the wheel loop: 652 -> 601, 0x11FC60 and the other MATCHes unchanged); left: the game loads the jolt time AFTER the three gates (ours hoists the load above them), xmm2/xmm3 swapped (game zero = xmm3, 0.999999 = xmm2), ours `mov ecx,1` CSE of the constant 1 shared by the `!= 1` compare and the +0x4AC1 store, the edi reload after +0x4AC1 = 1; the 0x41A4D4..E8 / 0x7547C4/C8 jolt variables are unnamed (not in config/subsystems/vdb_entries.csv); was: reduced draft, harness-visible since p565; left out: the contact gather and rumble tail)
 // Slot 0 of C_vt_003B1160 (this=ECX, dt bits on the stack, ret 4): the player car's per-frame update: the wall
 // gather 0x1AB820, the crash or driving step, slot 7, then the pad rumble: the kerb jolt (a wheel on a rumble strip
 // above 20 mph), the boost jolt / boost-start hold, and two more jolt sets while a flag of the damage block is set.
@@ -2818,7 +2818,6 @@ static inline float SteerSin(float angle)
     v.z = angle;
     return SinSeries(v.GetZ() * v.GetZ(), angle);
 }
-extern bool g_fe_4D617E;                // 0x004D617E (frame-time flag: the suspension velocity divides by 1.2 * dt)
 extern CVec4 g_debrisScaleA;            // 0x0040AF40 (also declared in src/physics/physics_002.cpp)
 extern CVec4 g_debrisScaleB;            // 0x0040AF50
 struct CWheelBlock { char b[0xC0]; };       // one wheel record (this + 0x820 + w * 0xC0)
@@ -3001,7 +3000,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             float x = comp - travel;
             float dy = y1 - y0;
             float vel;
-            if (g_fe_4D617E)
+            if (g_graphicsManager.m_pal50)
                 vel = dy / (dt * 1.2f);
             else
                 vel = dy / dt;
@@ -4630,9 +4629,7 @@ extern CVec4 g_contactScratch;                                      // 0x005A62D
 // 0x00107950 (ten stack arguments, caller-pop; src/traffic/C_vt_003B1188.cpp). Only for +0x20C == 1 with 0x4A52B2 set.
 bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
                          CVec4 *a, CVec4 *b, CVec4 *push);
-// 0x004A52B2 (.data byte, 0 in the image; no writer checked). esc466: a plain global, not `static const`: the
-// game tests it at run time, and a constant 0 deleted the whole BoxContactTriangles branch.
-char g_4A52B2 = 0;
+// p8x: that byte is g_app.debug.b12 (ResetDebugDisplay 0x116080 sets it at boot); as a global of its own it stayed 0 in our link.
 // .data read by 0x109EA0, 0 in the image, dumped from the running original (mvploop51 o3).
 // g1: not const, as above (dynamic initialisers 0x2B92A0, 0x2B9280).
 static float g_contactSlideImpulse = 1440000.0f;           // 0x005A538C
@@ -4674,7 +4671,7 @@ __forceinline void CVtCar::BodyContactStep()
         CVec4                      push;
         __declspec(align(16)) char pair[0x140];     // esc466: the game's frame (0x174) holds only 0x140 bytes here
     } contact;
-    if (CarAt<char>(c, 0x20C) == 1 && g_4A52B2) {
+    if (CarAt<char>(c, 0x20C) == 1 && g_app.debug.b12) {
         CarAt<char>(c, 0x212) = BoxContactTriangles(c + 0x1D0, CarAt<CMatrix *>(c, 0x204), c + 0x70,
                                                     CarAt<void *>(c, 0x200), &CarAt<CVec4>(c, 0x160),
                                                     &CarAt<CVec4>(c, 0x170), c + 0x190, &CarAt<CVec4>(c, 0x1A0),

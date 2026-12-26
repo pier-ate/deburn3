@@ -29,10 +29,10 @@ int CLock::TryAcquire(int id)
     busy = -1;
     return value;
 }
-void CStatusTable::Update() { if (m_988 > 0 && --m_988 == 0) mode = -1; }   // keeps ECX
-int  CStatusTable::TryLock(int type, int index) { g_fp(); return r010.value + type + index; }
-void CStatusTable::SetDone(int type, int index) { g_fp(); r010.state = type + index; }
-int  CStatusTable::GetValue(int type) { g_fp(); return r010.value + type; }
+void CStatusTable::Update() { if (m_modeHold > 0 && --m_modeHold == 0) mode = -1; }   // keeps ECX
+int  CStatusTable::TryLock(int type, int index) { g_fp(); return m_rec014.size + type + index; }
+void CStatusTable::SetDone(int type, int index) { g_fp(); m_rec014.busy = type + index; }
+int  CStatusTable::GetValue(int type) { g_fp(); return m_rec014.size + type; }
 
 class C_vt_003AAE28 : public CStateMachine
 {

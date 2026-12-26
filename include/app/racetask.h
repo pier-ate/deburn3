@@ -117,7 +117,6 @@ public:
 };
 
 // Race start-up globals (placeholder names; addresses in the comments).
-extern int   g_raceStartDelay;          // 0x003FA648 (> 0: Start fails; Stop sets 2)
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
 #define g_raceMusicId IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
@@ -200,15 +199,11 @@ void HudEndBatch();                     // 0x001C6F30 (2D library)
 void DrawWorldTime();                   // 0x0001A590 (debug text "World Time %.5f")
 void DrawRaceMessages(CRacer *racer);   // 0x0001A1E0 (racer=EAX; countdown and race messages)
 
-extern CViewCamera *g_currentView;      // 0x004D6520 (view being rendered; assets/skeldebug.h's g_cameraHolder)
-extern void       *g_currentView2;      // 0x004D6524
 
-extern void *g_feCurrentScreen;         // 0x00557A70 (frontend/screenmgr.h)
 #ifndef OWN_g_fe_5A3759
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (frontend/femode.h)
 #else
 extern bool g_fe_5A3759;  // 0x005A3759 (config/inobject_keep.txt)
 #endif
-extern int   g_localOwnerId;            // 0x003FA644 (audio/musicstream.h)
 
 #endif

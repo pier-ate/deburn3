@@ -35,7 +35,6 @@ struct CFeEventDef
 };
 
 extern void ForceCompletion(int screen);        // 0x00076FD0 (the action entry's handler)
-extern unsigned short *g_feTextHeap;            // 0x00559278 bump allocator for screen texts (64 bytes each)
 
 // CB3BackgroundComponent::Open (mode 7), expanded: the fader block written through a reference local with the
 // layer numbers read as two member reads (esc326 rule, the 0x8B210/0x74C60 form); its deleted 16-byte object
@@ -46,15 +45,15 @@ static __forceinline void FeFaderOpen7()
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_0B = false;
     fader.m_68 = false;
     fader.m_active = true;
     fader.m_style = 7;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
-    g_feTexDict.m_layers[hi].mode = 16;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 16;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
 }
 
 // Fill in one menu entry each (inlined; the store order name, value, min, max, step decides the caller's code).
@@ -96,6 +95,8 @@ static __forceinline void InitList(CFeListPos &list, int count)
     list.count = count;
 }
 
+extern const wchar_t kCheatsTitle[] = L"CHEATS";    // 0x0038F9D8 (p5x: a constant array in the game)
+
 // FUNCTION: 0x000769f0
 // h4l 100 -> MATCH: the entries are filled in by inlined setters (each argument is evaluated before the entry's first
 // store); the same stores written out here, in any order, scored 94-108. The `and esp,-16` frame needs the W callees
@@ -121,8 +122,8 @@ bool C_vt_003ABF74::Activate()
     m_numShown = 0;
     BuildList();
     for (int i = 0; i < m_numShown; i++) {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 32;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 32;
         m_texts[i] = text;
         text[0] = 0;
     }
@@ -130,7 +131,7 @@ bool C_vt_003ABF74::Activate()
     RefreshTexts();
 
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_menu, false, kScreenWidth, false);
-    g_widgetMgr.m_w0A98.SetText(5, L"CHEATS");
+    g_widgetMgr.m_w0A98.SetText(5, kCheatsTitle);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 15);
     g_widgetMgr.m_w0A7C.Refresh();
 
@@ -143,16 +144,16 @@ bool C_vt_003ABF74::Activate()
 // highlighted entry (activate/decrease/increase) and refresh the texts.
 void C_vt_003ABF74::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
 
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (g_game.input.MenuBack(0)) {
         Apply();
-        g_fe_557A68 = 3;
-        g_feScreenPhase = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
+        g_feFade.m_result = 3;
+        g_feFade.m_phase = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
         PlayFeStartSound();
     } else if (pad->menu.rep[MENU_UP].pressed && m_list.pos != 0) {
         m_list.pos--;
@@ -310,10 +311,10 @@ void ForceCompletion(int screen)
         g_raceState.racerPool[0].Retire(6);
         break;
     }
-    g_fe_557A68 = 3;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 3;
+    g_feFade.m_result = 3;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 3;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)

@@ -65,15 +65,15 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     int layer = g_widgetMgr.m_w0000.m_layer;
     int l1 = g_widgetMgr.m_w0000.m_layer + 1;
     int l2 = g_widgetMgr.m_w0000.m_layer + 2;
-    w->m_64 = g_feFlag_55927D;
+    w->m_64 = g_feFade.m_19fd;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feTexDict.m_layers[l2].mode = 16;
-    g_feTexDict.m_layers[l1].mode = 8;
+    g_feFade.m_texDict.m_layers[l2].mode = 16;
+    g_feFade.m_texDict.m_layers[l1].mode = 8;
     return layer;
 }
 

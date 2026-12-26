@@ -6,14 +6,15 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
 
 CB3EATraxDisplay g_eaTraxDisplay;
 // The game takes the HUD dictionary pointer's address somewhere, so stores may alias it.
 CTexDict **volatile g_pinHudTextures = &g_hudTextures;
-CFont  *g_font;
-int g_screenWidth, g_screenHeight, g_safeAreaRight, g_safeAreaLeft, g_safeAreaTop;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // The screen metrics sit in a mode structure whose address the game takes (load order in 0x2EB50).
-void *volatile g_scrEsc[] = { &g_screenWidth, &g_screenHeight, &g_safeAreaRight, &g_safeAreaLeft, &g_safeAreaTop };
+void *volatile g_scrEsc[] = { &g_graphicsManager.m_displayWidth, &g_graphicsManager.m_displayHeight, &g_graphicsManager.m_safeAreaRight, &g_graphicsManager.m_safeAreaLeft, &g_graphicsManager.m_safeAreaTop };
 #define g_timeNow IN_OBJECT(g_game, 0x7060, volatile float *)  // 0x004AE200
 
 static void (*volatile g_fp)();

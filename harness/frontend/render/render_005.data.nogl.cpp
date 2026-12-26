@@ -4,7 +4,6 @@ struct CFont;
 struct CTexture;
 struct CVec2 { float x, y; };
 struct CVec4 { float x, y, z, w; };
-CFont   *g_fontTitle;                   // 0x004D6184
 float    g_textShadowScale = 1.0f;             // 0x00572528
 float    g_textGlowShiftX = 1.0f;              // 0x0057254C
 float    g_textGlowShiftY = 1.0f;              // 0x00572530

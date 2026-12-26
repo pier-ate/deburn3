@@ -106,3 +106,9 @@ int CHddFile::Update(int)
 {
     return m_state;
 }
+
+// p5x: the vtable slot (0x3AAD9C) holds 0x24B90, the `return 0` to which the linker folded every such function (CB3GameMode::V14).
+int CHddFile::Cancel()
+{
+    return 0;
+}

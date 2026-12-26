@@ -49,13 +49,9 @@ void __stdcall FeCameraSetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const
 void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                              const CVec2 *size, const CFeCamera *camera);
 
-// CFeTexDict / g_feTexDict (0x557A20) are in include/frontend/feheap.h.
+// CFeTexDict / g_feFade.m_texDict (0x557A20) are in include/frontend/feheap.h.
 
-extern char      g_feCameraTarget[];    // 0x00557990
 extern float     g_fe_56FD58;           // 0x0056FD58 (shared by many front-end TUs)
-extern float     g_fe_557A60;           // 0x00557A60
-extern int       g_fe_557A68;           // 0x00557A68
-extern int       g_fe_557A6C;           // 0x00557A6C
 #define g_fe_4D4239 IN_OBJECT(g_game, 0x2d099, bool *)  // 0x004D4239
 extern float     g_fe_557838;           // 0x00557838 (the screen timer's restart value)
 

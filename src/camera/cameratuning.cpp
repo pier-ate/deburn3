@@ -440,6 +440,8 @@ void ReleaseSlot(unsigned __int64 id)
     }
 }
 
+extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15DC (p5x: a constant array in the game)
+
 // FUNCTION: 0x00160790
 // Builds "../Export/ValueDB/Camera/<id>.cfg" into the slot (the slot's CgsID is at +0xA0, the path at +0xA8).
 void BuildSlotPath(CReplaySlot *s)
@@ -449,7 +451,7 @@ void BuildSlotPath(CReplaySlot *s)
     for (char *p = name + CGSID_MAX_CHARS - 1; *p == ' ' && p >= name; p--)
         *p = 0;
     char *path = (char *)s + 0xA8;
-    const char *src = "../Export/ValueDB/Camera/";
+    const char *src = kCameraCfgDir;
     char *dst = path;
     while ((*dst++ = *src++) != 0)
         ;
@@ -529,7 +531,7 @@ void InitCamTuning(char *p)
 {
     float *f = (float *)p;
     char *cfg = p + 0x240;
-    const char *src = "../Export/ValueDB/Camera/";
+    const char *src = kCameraCfgDir;
     char *dst = cfg;
     while ((*dst++ = *src++) != 0)
         ;

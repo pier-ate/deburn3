@@ -6,7 +6,6 @@
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
 
-RwUInt32 g_shapeParticleVS;
 void BeginShapeParticleDraw();
 void EndShapeParticleDraw();
 CShapeParticlePool g_pools[4];

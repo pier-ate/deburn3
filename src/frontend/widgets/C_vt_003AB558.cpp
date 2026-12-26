@@ -15,6 +15,7 @@
 #include <float.h>
 #include "core/conv.h"
 #include "core/maths.h"                 // ClampF (the staggered slide clamp)
+#include "render/graphicsmgr.h"
 
 // The layout of m_data (the object starts at +0x0C).
 struct C558Data
@@ -76,7 +77,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
     } else {
         height = d.itemH;
     }
-    CFont *font = g_font;
+    CFont *font = g_graphicsManager.m_font;
     const unsigned short *text = d.items[index].text;
     float w = HudFontTextWidth(font, text);
     if (w * height > d.m_C0)
@@ -85,7 +86,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
         pivot.x = 0.5f;
     CFeSpriteDef *spr = d.sprites[index];
     CVec2 anchor(width, y);
-    spr->SetupFontText(height, g_font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText);
+    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;
@@ -94,7 +95,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
         FormatTitleText(buf, (const wchar_t *)g_textBank->strings[0xF4], 0x20, false);
         CVec2 pivot2(0.5f, 1.15f);
         CVec2 pos(width, y);
-        ((CHudSprite *)d.sprites[9 + index])->SetPromptText(g_font, &pos, &pivot2, (const CVec4 *)g_feCameraTarget, 1, 2, 0, d.itemH * 0.75f, buf, 0, FLT_MAX);
+        ((CHudSprite *)d.sprites[9 + index])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.m_white, 1, 2, 0, d.itemH * 0.75f, buf, 0, FLT_MAX);
     }
 }
 
@@ -119,7 +120,7 @@ void CB3VSelectComponent::MoveBar(float t)
         half = item->size.x * 0.5f;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(x - half, (d.itemH + 2.0f) * (float)idx + d.y);
-    d.bar->SetupBar(&anchor, &pivot, width, d.width, t, (const CVec4 *)g_feCameraTarget);
+    d.bar->SetupBar(&anchor, &pivot, width, d.width, t, &g_feFade.m_white);
 }
 
 // Frees a node's children, then the node itself from its parent's list: FeFreeRootSprite 0x1C1610's body. A copy, because
@@ -160,21 +161,21 @@ void CB3VSelectComponent::Release()
     int i = 0;
     do {
         if (d.sprites[i + 9]) {
-            g_feTexDict.FreeInline(d.sprites[i + 9], l3);
+            g_feFade.m_texDict.FreeInline(d.sprites[i + 9], l3);
             d.sprites[i + 9] = 0;
         }
         if (!d.sprites[i])
             break;                      // the list ends at the first item without a sprite (0xF1E31 -> 0xF1E99)
-        g_feTexDict.FreeInline(d.sprites[i], l2);
+        g_feFade.m_texDict.FreeInline(d.sprites[i], l2);
         d.sprites[i] = 0;
         i++;
     } while (i < 9);
     if (d.m_60) {
-        g_feTexDict.FreeInline(d.m_60, layer);
+        g_feFade.m_texDict.FreeInline(d.m_60, layer);
         d.m_60 = 0;
     }
     // esc539: no null test here (0xF1EE8 frees d.bar unconditionally).
-    g_feTexDict.FreeInline(d.bar, textLayer);
+    g_feFade.m_texDict.FreeInline(d.bar, textLayer);
     d.bar = 0;
     FreeRootInline((CGt2dFrame *)d.root);
     d.root = 0;
@@ -289,7 +290,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     d.items = items;
     *(int *)(m_data + 0xA4 - 0x0C) = -1;
     d.m_B4 = gap;
-    CGt2dFrame *root = FrameAddChild((CGt2dFrame *)g_feTexDict.m_textureId);
+    CGt2dFrame *root = FrameAddChild((CGt2dFrame *)g_feFade.m_texDict.m_textureId);
     d.root = (CFeSpriteDef *)root;
     // Through the member read back (the game keeps both sets of stores; through `root` ours drops the first)
     CGt2dFrame *r = (CGt2dFrame *)d.root;
@@ -303,17 +304,17 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     r->colour.w = 1.0f;
     d.y = y - ((float)d.list->count - 1.0f) * (d.itemH + 2.0f) * 0.5f;
     for (int i = 0; i < d.list->count; i++) {
-        d.sprites[i] = g_feTexDict.Alloc((int)d.root, l2);
+        d.sprites[i] = g_feFade.m_texDict.Alloc((int)d.root, l2);
         CFeSpriteDef *&title = d.sprites[9 + i];
         CFeSpriteDef *old = title;      // esc618: loaded before the highlight test (the game's mov eax,[edi] before je)
         if (d.items[i].highlight && !old) {
-            title = g_feTexDict.Alloc((int)d.root, l3);
+            title = g_feFade.m_texDict.Alloc((int)d.root, l3);
         } else if (old) {
-            g_feTexDict.FreeInline(old, l2);    // the game frees it in layer+2 and keeps the pointer
+            g_feFade.m_texDict.FreeInline(old, l2);    // the game frees it in layer+2 and keeps the pointer
         }
         RefreshItem(i, false, d.m_AC);
     }
-    d.bar = (CFeSpriteSetup *)g_feTexDict.Alloc((int)d.root, textLayer);
+    d.bar = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc((int)d.root, textLayer);
     MoveBar(0.0f);
     d.centred = b1C;
     d.m_60 = 0;
@@ -331,7 +332,6 @@ extern float g_feMenuStagger;           // 0x005721AC (per-item window of the sl
 extern float g_feMenuStaggerInv;        // 0x00572150 (1 / that window)
 extern float g_feMenuGlowRate;          // 0x0057212C
 extern float g_feMenuFlashRate;         // 0x0057216C
-extern int   g_feScreenPhase;           // 0x00557A64
 #include "audio/sfxplayer.h"
 
 // A sprite's x position, written back as a whole CVec2 (the game reads the pair into a temporary, sets x and
@@ -482,12 +482,12 @@ void CB3VSelectComponent::Slot0(int arg)
             return;
         }
     }
-    switch (g_feScreenPhase) {
+    switch (g_feFade.m_phase) {
     case 2: {
         // The items slide in from the side, one after another (t: 0..1 of the whole slide).
         int n = d.list->count;
         float step = 0.9f / (float)n;
-        float t = g_fe_557A60;
+        float t = g_feFade.m_progress;
         float half = 0.0f;
         int i = 0;
         if (n > 0) {
@@ -515,7 +515,7 @@ void CB3VSelectComponent::Slot0(int arg)
     }
     // esc483: arms in jump-table order (0xF1D9C: 2 -> 0xF1812, 5 -> 0xF198C, 3/4 -> 0xF1B99).
     case 5: {
-        CVec4 glow = *(const CVec4 *)g_feCameraTarget;      // the root's colour, alpha set below
+        CVec4 glow = g_feFade.m_white;      // the root's colour, alpha set below
         float a;
         a = d.m_CC;
         if (d.m_D0) {
@@ -572,13 +572,14 @@ void CB3VSelectComponent::Slot0(int arg)
         if (d.m_C8 < 0.0f)
             return;
         d.m_C8 = dt + d.m_C8;
-        d.sprites[sel]->m_2C = d.m_C8 < 0.4f ? d.m_C8 * g_feMenuFlashRate : -1.0f;
+        float flash = d.m_C8;           // p8x: a local (80 without, since the phase and the colours are parts of g_feFade)
+        d.sprites[sel]->m_2C = flash < 0.4f ? flash * g_feMenuFlashRate : -1.0f;
         return;
     }
     case 3:
     case 4: {
-        float progress = g_fe_557A60;
-        int keep = g_feScreenPhase == 3 ? (int)d.list->pos : -1;
+        float progress = g_feFade.m_progress;
+        int keep = g_feFade.m_phase == 3 ? (int)d.list->pos : -1;
         C558SlideOut(this, d, progress, keep, false, tmp);
         MoveBar(progress);
         return;

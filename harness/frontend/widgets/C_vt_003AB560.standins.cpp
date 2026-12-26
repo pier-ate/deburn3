@@ -9,6 +9,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_s560Clob)();
 static volatile int g_s560Sink[32];
@@ -33,9 +34,6 @@ bool CFeListPos::Prev() { g_s560Sink[3] = pos; g_s560Clob(); return g_s560Sink[4
 #include "core/textbank.h"
 #include "cg1/unicode.h"
 #include "frontend/screenmgr.h"
-CVec4 g_feColourHighlight;              // 0x5578A0
-CVec4 g_feColourSelected;               // 0x557890
-CFeFade g_feFade;                       // 0x557880
 void *volatile g_s560Esc2[] = { &g_textBank };
 // 0x1BDCD0 (this=ECX, name=EAX, out=ESI): the real body (src/cg1/online/online_007.cpp). esc162: the
 // earlier opaque stand-in took `this` on the stack (the caller pushed &g_buddyClient).
@@ -78,12 +76,9 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->m
 #include "frontend/C_vt_003AB5D8.h"
 #include "game/eventrequest.h"
 CVec2 g_fe_406780(544.0f, 272.0f), g_fe_406790(48.0f, 112.0f);
-__declspec(align(16)) char g_feCameraTarget[16];            // 0x557990
-CVec4 g_feListColour;                                       // 0x557980
 CFeUVRect g_feIconUVs[8];                                   // 0x5576B0
-CFont *g_fontSmall;                                         // 0x4D6188
 CCarSlots g_carSlots;                                       // 0x464018
-void *volatile g_s560Esc3[] = { g_feCameraTarget, &g_feListColour, g_feIconUVs, g_feArrowTexture, &g_fontSmall, &g_carSlots,
+void *volatile g_s560Esc3[] = { &g_feFade.m_white, &g_feFade.m_black, g_feIconUVs, g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_carSlots,
                                 /* esc284: g_fe_406780 unescaped (game W0 A0) */ &g_fe_406790 };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)

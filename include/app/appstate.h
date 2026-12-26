@@ -4,8 +4,7 @@
 #ifndef APP_APPSTATE_H
 #define APP_APPSTATE_H
 
-struct CDebugDisplay;                   // +0x710 (0x116080 resets it: this=EAX)
-void ResetDebugDisplay(CDebugDisplay *d);   // 0x00116080
+#include "vehicle/debugdisplay.h"       // CDebugDisplay
 
 struct CAppState
 {
@@ -14,20 +13,24 @@ struct CAppState
     bool  pauseLatched;                 // 0x02
     bool  showLatched;                  // 0x03
     char  pad004[0x710 - 4];
-    char  debug[0x25F0 - 0x710];        // 0x710 CDebugDisplay
+    CDebugDisplay debug;                // 0x710 (p8x: typed; b12 switches the box / triangle contacts on, b13 the car / car boxes)
     bool  m_25f0;
     bool  m_25f1;
     bool  m_25f2;
     bool  m_25f3;
-    bool  m_25f4;
+    bool  m_25f4;                       // 0x25F4 while clear, CB3Game::Update keeps g_taskFlag649B9B at 0
     char  pad25f5[0x25FC - 0x25F5];
     int   m_25fc;                       // 0x25FC
-    char  pad2600[0x2608 - 0x2600];
+    float m_textX;                      // 0x2600 the cursor of the debug readout (0x14470)
+    float m_textY;                      // 0x2604
     bool  m_2608;                       // 0x2608
+    bool  m_2609;                       // 0x2609 only written (0x15F10)
+    int   m_260c;                       // 0x260C only written (0x15F10)
 
     void Init();                        // 0x00013EB0 (this=ESI)
     void DrawDebug();                   // 0x00013FB0 (this=EDI): the per-frame debug overlays
 };
+typedef char CheckSize_CAppState[sizeof(CAppState) == 0x2610 ? 1 : -1];     // g_game 0x4A71A0 follows
 
 // The instance (raceobj.h's g_paused is its first byte). The race tasks run the game mode's
 // Update only while `paused` is set and its Render while `showA` is set, so the first two flags

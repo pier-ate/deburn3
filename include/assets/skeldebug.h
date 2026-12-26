@@ -5,6 +5,7 @@
 
 #include "core/inobject.h"
 #include "core/matrix.h"
+#include "render/graphicsmgr.h"
 
 struct CSkeleton
 {
@@ -40,8 +41,7 @@ struct CText3D
 
 struct CCamera { char pad[0x20]; CQuatPos view; };
 struct CCameraHolder { char pad[0x68]; CCamera *camera; };
-extern class CViewCamera *g_currentView;  // 0x004D6520
-#define g_cameraHolder IN_OBJECT(g_currentView, 0, CCameraHolder **)  // 0x004D6520
+#define g_cameraHolder IN_OBJECT(g_graphicsManager.m_currentView, 0, CCameraHolder **)  // 0x004D6520
 
 // 0x00038C00 (cdecl; render_008): transforms `count` points by a matrix (SSE asm); the skeleton
 // code uses it to pose the bones in world space.

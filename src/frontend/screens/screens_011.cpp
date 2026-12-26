@@ -43,14 +43,14 @@ bool __stdcall Func_77DC0(CScreenMgr *mgr)
 {
     CONV_STACK(mgr);
     SMainMenuView *v = (SMainMenuView *)mgr;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = mgr;
-    g_feFlag_55927F = false;
-    g_feScreenPhase = 2;
-    g_feScreenTimer = 0.0f;
+    g_feFade.m_screen = mgr;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_phase = 2;
+    g_feFade.m_timer = 0.0f;
     // Straight-line in the game: the text bank pointer is reloaded for every string (the stores alias it).
 // esc535: each item filled through its own `CMenuItem *it` (the game's text store comes before the enabled byte).
 #define MAIN_MENU_ITEM(i, str) { \

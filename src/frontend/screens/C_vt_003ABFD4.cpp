@@ -24,14 +24,14 @@
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
-// Leaving the screen: where to go next (g_fe_557A68), its flag, and the restarted timer in the
+// Leaving the screen: where to go next (g_feFade.m_result), its flag, and the restarted timer in the
 // fade-out phase (4).
 __forceinline void LeaveSoundScreen(int next, bool flag)
 {
-    g_fe_557A68 = next;
-    g_feFlag_55927F = flag;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 4;
+    g_feFade.m_result = next;
+    g_feFade.m_startFlag = flag;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 4;
 }
 
 // This screen's members: the cursor/count pair, three menu descriptions (the first two are
@@ -141,15 +141,15 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
         CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
         int lo = g_widgetMgr.m_w0000.m_layer + 1;
         int hi = g_widgetMgr.m_w0000.m_layer + 2;
-        fader.m_64 = g_feFlag_55927D;
+        fader.m_64 = g_feFade.m_19fd;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 7;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feTexDict.m_layers[hi].mode = 16;
-        g_feTexDict.m_layers[lo].mode = 8;
+        g_feFade.m_texDict.m_layers[hi].mode = 16;
+        g_feFade.m_texDict.m_layers[lo].mode = 8;
         g_sfx.StartEffectsTest();
         break;
     }
@@ -186,7 +186,7 @@ void C_vt_003ABFD4::Slot0()
     } else {
         g_sfx.m_testTimer = 1;
     }
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (v->m_mode != 3 && !g_fe_5A3759)
         who = (char)g_game.feLocalPlayer;
@@ -260,25 +260,25 @@ void C_vt_003ABFD4::Slot0()
     } else if (pad->menu.rep[5].pressed) {
         float t = g_fe_557838;
         v->m_54 = true;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = t;
-        g_feScreenPhase = 4;
-        g_fe_557A6C = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = t;
+        g_feFade.m_phase = 4;
+        g_feFade.m_pad = g_game.input.m_b38;
         PlayFeBackSound();
     } else if ((char)pad->Button12(true)) {
         if (v->m_mode == 3) {
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_pad = g_game.input.m_b38;
             PlayFeBackSound();
         } else {
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
-            g_fe_557A68 = 6;
-            g_feFlag_55927F = true;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
+            g_feFade.m_result = 6;
+            g_feFade.m_startFlag = true;
             PlayFeBackSound();
         }
     } else if (pad->menu.rep[6].pressed) {
@@ -296,7 +296,7 @@ void C_vt_003ABFD4::Slot1()
 {
     g_sfx.m_testTimer = 1;
     if (!m_54)
-        g_feFlag_55927E = false;
+        g_feFade.m_19fe = false;
 }
 
 // FUNCTION: 0x00082f30

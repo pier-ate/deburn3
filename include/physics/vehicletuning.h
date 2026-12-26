@@ -79,6 +79,17 @@ struct CVehicleTuning                   // 0x1D0 bytes
 };
 typedef char CheckSize_CVehicleTuning[sizeof(CVehicleTuning) == 0x1D0 ? 1 : -1];
 
-extern CVehicleTuning g_vehicleTuning[6];   // 0x00478A50
+// (p8x) The bank of the racers' tunings, one object of 0xB10 bytes: AcquireTuning 0x11A810 takes a record by its slot, Release 0x11A8B0
+// gives it back; the vehicle bank's reset 0x110280 and the race's effect reset 0x1AABD0 clear the slots.
+struct CTuningBank
+{
+    CVehicleTuning  m_records[6];           // +0x000
+    CVehicleTuning *m_slots[6];             // +0xAE0 the records in use
+    CVehicleTuning *m_af8[6];               // +0xAF8 only cleared (the type is a guess)
+    void Release(CVehicleTuning *tuning);   // 0x11A8B0 (this=EDI, tuning=ECX)
+};
+typedef char CheckSize_CTuningBank[sizeof(CTuningBank) == 0xB10 ? 1 : -1];      // g_vehicleStats 0x479560 follows
+
+extern CTuningBank g_tuningBank;            // 0x00478A50
 
 #endif

@@ -13,10 +13,12 @@
 #include "cg1/spheretree.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fetextpos.h"
+#include "render/graphicsmgr.h"
 // Real d3d8ltcg.lib for D3DDevice_SetPalette (RULES 17).
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 
-CFont *g_font;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static volatile int g_feSink[16];
 static CVec2 *volatile g_feAligned;
 static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
@@ -95,13 +97,13 @@ void *volatile harness_escape[] = {&g_owner, (void *)&FeDrawCellText, (void *)&F
 // The game's callers of these helpers have 8-aligned frames (named CVec2 locals).
 #define FE_ALIGNED_FRAME() CVec2 fe_v(1.0f, 2.0f); g_feAligned = &fe_v
 static __declspec(noinline) void Call6(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
-{ FE_ALIGNED_FRAME(); node->SetupStyledText(0.f, 0.f, g_feSink[0], text, v2, v2 + 1, v2, 2, col, g_font); }
+{ FE_ALIGNED_FRAME(); node->SetupStyledText(0.f, 0.f, g_feSink[0], text, v2, v2 + 1, v2, 2, col, g_graphicsManager.m_font); }
 static __declspec(noinline) void Call7(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
-{ FE_ALIGNED_FRAME(); node->SetupStyledTextB(0.f, 0.f, g_feSink[2], v2, v2 + 1, text, v2, 2, col, g_font); }
+{ FE_ALIGNED_FRAME(); node->SetupStyledTextB(0.f, 0.f, g_feSink[2], v2, v2 + 1, text, v2, 2, col, g_graphicsManager.m_font); }
 static __declspec(noinline) void Call8(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
-{ FE_ALIGNED_FRAME(); node->SetupCaptionText(0.f, 0.f, g_feSink[1], text, v2, v2 + 1, col, g_font, style); }
+{ FE_ALIGNED_FRAME(); node->SetupCaptionText(0.f, 0.f, g_feSink[1], text, v2, v2 + 1, col, g_graphicsManager.m_font, style); }
 static __declspec(noinline) void Call9(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
-{ FE_ALIGNED_FRAME(); node->SetupCaptionTextB(0.f, 0.f, g_feSink[3], text, v2, v2 + 1, col, g_font, style); }
+{ FE_ALIGNED_FRAME(); node->SetupCaptionTextB(0.f, 0.f, g_feSink[3], text, v2, v2 + 1, col, g_graphicsManager.m_font, style); }
 
 struct CHudSprite;
 void HudDrawFontText(CHudSprite *spr, void *ctx);
@@ -135,8 +137,8 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 15: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextShadowB); break;
     case 26: ALIGN_TAKE(g_alignTaken = (void *)&HudDrawFontText); break;
     case 27: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextOutlineA); break;
-    case 16: FontEqualiseDigits(g_font); break;
-    case 40: DrawFontString(g_font, (const wchar_t *)text, v2->x, v2->y, col->x, (const float *)col); break;
+    case 16: FontEqualiseDigits(g_graphicsManager.m_font); break;
+    case 40: DrawFontString(g_graphicsManager.m_font, (const wchar_t *)text, v2->x, v2->y, col->x, (const float *)col); break;
     case 18: node->SetupRect(v2, v2 + 1, v2 + 2, col); break;
     case 19: FeTextCellSize(out, 0, (CFeTextCell *)data); break;
     case 20: ALIGN_TAKE(g_alignTaken = (void *)&FeTextCellSize); break;
@@ -144,7 +146,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 25: FeDrawCellTextA(out, 0, (CFeStyledCell *)data); break;
     case 22: g_sink = (int)FeTextCharPos(node, out, style); break;
     case 23: g_sink = (int)FeTextCharSize(node, out, style); break;
-    case 10: g_sink = (int)MeasureFontAdvance(g_font, text); break;
+    case 10: g_sink = (int)MeasureFontAdvance(g_graphicsManager.m_font, text); break;
     case 41: DrawFeIconAnchored((const CFeIconXform *)col, (const CFeImageBox *)data, out, v2); break;
     case 42: DrawFeCellTextXformA(out, v2, g_sink, (const CFeIconXform *)col, (CFeStyledCell *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeCellTextXformA); break;
     case 43: DrawFeCellTextFit(out, v2, (unsigned short *)text, (const CFeIconXform *)col, (CFeTextCell *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeCellTextFit); break;

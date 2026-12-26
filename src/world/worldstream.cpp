@@ -11,8 +11,8 @@
 #include "game/racers.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
+#include "gamemodes/statustable_aae48.h"
 
-extern CStatusTable g_statusTable;      // 0x003F9CC0
 
 // The collision/geometry helpers the blocks hand off to (world_00x, cg1).
 struct SBlockGeometry;
@@ -210,9 +210,9 @@ void CWorldStream::Stop()
             for (int j = 0; j < g_streamPool.m_numB; j++) {
                 if (m_blocksB[i] == g_streamPool.m_blocksB[j]) {
                     if (g_statusTable.mode == 2)
-                        g_statusTable.r5d0[j].state = kStatusDone;
+                        g_statusTable.m_rec5d4[j].busy = kStatusDone;
                     else
-                        g_statusTable.r220[j].state = kStatusDone;
+                        g_statusTable.m_rec224[j].busy = kStatusDone;
                     g_streamPool.m_blocksB[j] = 0;
                     break;
                 }
@@ -792,18 +792,18 @@ void CStreamPool::Close()
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i]) {
             if (g_statusTable.mode == 2)
-                g_statusTable.r4a0[i].state = kStatusDone;
+                g_statusTable.m_rec4a4[i].busy = kStatusDone;
             else
-                g_statusTable.r180[i].state = kStatusDone;
+                g_statusTable.m_rec184[i].busy = kStatusDone;
             m_blocksA[i] = 0;
         }
     }
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i]) {
             if (g_statusTable.mode == 2)
-                g_statusTable.r5d0[i].state = kStatusDone;
+                g_statusTable.m_rec5d4[i].busy = kStatusDone;
             else
-                g_statusTable.r220[i].state = kStatusDone;
+                g_statusTable.m_rec224[i].busy = kStatusDone;
             m_blocksB[i] = 0;
         }
     }
@@ -824,8 +824,8 @@ SStreamBlock *CStreamPool::AcquireA()
 {
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i] == 0) {
-            CLock *lock = g_statusTable.mode == 2 ? (CLock *)&g_statusTable.r4a0[i].state
-                                                  : (CLock *)&g_statusTable.r180[i].state;
+            CLock *lock = g_statusTable.mode == 2 ? &g_statusTable.m_rec4a4[i]
+                                                  : &g_statusTable.m_rec184[i];
             m_blocksA[i] = (SStreamBlock *)lock->TryAcquire(g_statusTable.mode);
             if (!m_blocksA[i])
                 return 0;
@@ -842,11 +842,11 @@ void CStreamPool::ReleaseA(SStreamBlock *block)
     for (int i = 0; i < m_numA; i++) {
         if (block == m_blocksA[i]) {
             if (g_statusTable.mode == 2) {
-                g_statusTable.r4a0[i].state = kStatusDone;
+                g_statusTable.m_rec4a4[i].busy = kStatusDone;
                 m_blocksA[i] = 0;
                 return;
             }
-            g_statusTable.r180[i].state = kStatusDone;
+            g_statusTable.m_rec184[i].busy = kStatusDone;
             m_blocksA[i] = 0;
             return;
         }
@@ -858,8 +858,8 @@ SStreamBlock *CStreamPool::AcquireB()
 {
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i] == 0) {
-            CLock *lock = g_statusTable.mode == 2 ? (CLock *)&g_statusTable.r5d0[i].state
-                                                  : (CLock *)&g_statusTable.r220[i].state;
+            CLock *lock = g_statusTable.mode == 2 ? &g_statusTable.m_rec5d4[i]
+                                                  : &g_statusTable.m_rec224[i];
             m_blocksB[i] = (SStreamBlock *)lock->TryAcquire(g_statusTable.mode);
             if (!m_blocksB[i])
                 return 0;
@@ -876,11 +876,11 @@ void CStreamPool::ReleaseB(SStreamBlock *block)
     for (int i = 0; i < m_numB; i++) {
         if (block == m_blocksB[i]) {
             if (g_statusTable.mode == 2) {
-                g_statusTable.r5d0[i].state = kStatusDone;
+                g_statusTable.m_rec5d4[i].busy = kStatusDone;
                 m_blocksB[i] = 0;
                 return;
             }
-            g_statusTable.r220[i].state = kStatusDone;
+            g_statusTable.m_rec224[i].busy = kStatusDone;
             m_blocksB[i] = 0;
             return;
         }

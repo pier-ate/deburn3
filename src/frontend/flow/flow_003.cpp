@@ -394,15 +394,15 @@ static __forceinline void FlowBFaderSetup()
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 4;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 0x10;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
 }
 
 static __forceinline void FlowBFader(int movie)
@@ -703,15 +703,15 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 4;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 0x10;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     fader.Start(0);
     fader.Update();
     *(int *)((char *)&g_frontEnd + 0x240) = movie;
@@ -870,5 +870,5 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-bool g_fe_4A1D44;                                        // 0x004A1D44
+bool g_fe_4A1D44 = false;                                // 0x004A1D44
 // ==== end of data ====

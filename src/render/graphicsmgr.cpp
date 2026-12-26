@@ -6,6 +6,7 @@
 #include <xgraphics.h>
 #include "render/graphicsmgr.h"
 #include "input/options.h"
+#include "gamemodes/statustable_aae48.h"
 
 // FUNCTION: 0x0003d4a0
 // Bits per pixel of the render-target formats the manager creates (0 for anything else).
@@ -105,9 +106,9 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     m_displayHeight = 480;
     g_pal50Hz = m_pal50 = false;
     g_45B9B8 = 0;
-    m_9b0 = 0;
-    m_9b4 = 0;
-    m_9b8 = 16;
+    m_safeAreaLeft = 0;
+    m_safeAreaRight = 0;
+    m_safeAreaTop = 16;
     m_9a8 = 640;
     m_9ac = 448;
     RwEngineInit(NULL, 1, 0x4000);
@@ -200,8 +201,6 @@ struct SResourceImage
     void         *m_08;
 };
 extern SResourceImage g_resourceImages[3];               // 0x003E7B9C
-extern CLock          g_resourceLock;                    // 0x003FA64C (value = the resource block)
-extern int            g_localOwnerId;                    // 0x003FA644
 extern int            g_rasterExtOffset;                 // 0x00759288 RwRaster plugin offset of the target link
 extern D3DGAMMARAMP   g_gammaRamp;                       // 0x0045D1A8
 
@@ -293,7 +292,7 @@ void CGraphicsManager::Construct()
     OpenRenderWare(videoFlags, widescreen == XC_VIDEO_FLAGS_WIDESCREEN);
     CreateBlurTargets(this);
 
-    char *block = (char *)TryAcquireInline(g_resourceLock, g_localOwnerId);
+    char *block = (char *)TryAcquireInline(g_statusTable.m_lock1D, g_statusTable.mode);
     CopyFirstResourceImage(g_resourceImages[0], block);
     CopyResourceImage(g_resourceImages[2], block);
     if (g_resourceImages[1].table)
@@ -380,5 +379,4 @@ void CGraphicsManager::Construct()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const int g_blurTextureSizes[4] = { 256, 128, 64, 32 }; // 0x003876C4
-CLock g_resourceLock;                                    // 0x003FA64C
 // ==== end of data ====

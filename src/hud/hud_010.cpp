@@ -6,6 +6,7 @@
 
 #include <float.h>
 #include "core/conv.h"
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x00053be0
 CVec2 CB3HUD::GetAlignPos(int anchor)
@@ -149,7 +150,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
     } else {
         CHudSprite *number = m_sprites[POSITION];
         totalPivot.x = 0.0f;
-        totalPivot.y = g_hudFont->baseline;
+        totalPivot.y = g_graphicsManager.m_font->baseline;
         pos.x = number->size.x + number->pos.x + 1.0f;
         pos.y = number->size.y * totalPivot.y + number->pos.y;
         CVec2 *lp = &m_sprites[LABEL]->pos;
@@ -248,7 +249,7 @@ void CB3HUDPos::Refresh()
         pos.x = 0.0f;
         pos.y = 47.0f;
         pivot.x = 0.0f;
-        pivot.y = g_hudFont->baseline;
+        pivot.y = g_graphicsManager.m_font->baseline;
         height = 56.0f;
     }
     m_sprites[POSITION]->SetText(&pos, &pivot, &colour, &colour2, height, 1.5f, m_posText, 0x41, FLT_MAX);

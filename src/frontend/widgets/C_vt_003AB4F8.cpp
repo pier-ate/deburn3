@@ -7,23 +7,23 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/feicons.h"
+#include "render/graphicsmgr.h"
 
 static float s_captionX = kScreenWidth * 0.5f;          // 0x005709D4
 
-extern CVec4 g_feCaptionColour;         // 0x00557A00 (g_feFade+0x180)
 
 // FUNCTION: 0x000cb380
 // When the list moves, lays the selected entry's text out again, centred at (320, 120).
 void C_vt_003AB4F8::Slot0(int arg)
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         int pos = m_list->pos;
         if (pos != m_shown) {
             CFeSpriteDef *spr = m_sprite;
             m_shown = pos;
             CVec2 pivot(0.5f, 0.5f);
             CVec2 anchor(s_captionX, g_k3A1A00);
-            spr->SetupFontText(40.0f, g_font, &anchor, &pivot, &g_feCaptionColour, m_entries[pos].text, g_2dTextDraw[1]);
+            spr->SetupFontText(40.0f, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, m_entries[pos].text, g_2dTextDraw[1]);
             CFeTextScale scale = { 2.0f / spr->size.x, 2.0f / spr->size.y };
             spr->textScale = scale;
         }
@@ -34,5 +34,5 @@ void C_vt_003AB4F8::Slot0(int arg)
 void C_vt_003AB4F8::Release()
 {
     m_active = false;
-    g_feTexDict.Free(m_layer, m_sprite);
+    g_feFade.m_texDict.Free(m_layer, m_sprite);
 }

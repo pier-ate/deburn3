@@ -6,6 +6,7 @@
 #include "app/racetask.h"
 #include "app/appstate.h"
 #include "hud/hudwidget.h"
+#include "gamemodes/statustable_aae48.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -14,9 +15,11 @@ char g_menuFlowStorage[0x970];
 CB3Game   g_game;
 CAppState  g_app;
 CB3HUDManager       g_hudManager;
-int   g_localOwnerId;
-int   g_raceStartDelay;
-void *g_feCurrentScreen;
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 unsigned int g_2dBatchCount;
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
 

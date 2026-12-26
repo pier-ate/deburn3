@@ -19,6 +19,7 @@
 #include "render/graphicsmgr.h"
 #include "race/playerflow.h"
 #include "core/textbank.h"
+#include "gamemodes/statustable_aae48.h"
 #define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (defined in gameobj.data.nogl.cpp)
 
 // Objects with virtual functions are plain storage under the class's symbol (no vtable stand-ins).
@@ -35,8 +36,6 @@ STORAGE(CMenuFlow, g_menuFlow, 0x100)
 STORAGE(CGraphicsManager, g_graphicsManager, 0x1000)
 __declspec(align(16)) char g_vehicleAudioMgrStorage[0x2000];
 #pragma comment(linker, "/ALTERNATENAME:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=?g_vehicleAudioMgrStorage@@3PADA")
-extern void *g_audioBufC;  extern void *g_audioBufB;  extern void *g_audioBufA;
-int g_musicBufferClaimed;
 extern CAppState g_app;
 extern "C" const void *const vtbl_3A9044[] = { (void *)0x3A9044 };
 extern "C" const void *const vtbl_3A9048[] = { (void *)0x3A9048 };
@@ -102,9 +101,8 @@ float g_sfxVolumeScale, g_audio3EBFD0;
 extern bool g_pal50Hz;
 extern int g_language;
 extern UTF16 g_thousandSep;  extern UTF16 g_decimalPoint;
-CVec2 g_screenOffset, g_screenLast;
-float g_screenAccumX, g_screenAccumY;
-bool  g_feFlag_55927D;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 extern int g_netClock;  extern int g_frameCount;
 STORAGE(CB3World, g_world, 0x140000)   // StartRace reaches the slot arrays inside it
 // esc482: g_raceClock IS the clock at the start of g_world (0x60EA00 for both: 0x165F0 passes it to
@@ -120,12 +118,12 @@ int g_rwXbRenderStateNumDirty;
 // esc339: re-escaped g_frameCount (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x15F10 559 -> 557,
 // nothing worse; g_frameStep (init.cpp) gives the same 557 alone or together, so it stays un-escaped; g_flag3F7B14 costs 0x15F10
 // +2 and g_frameCountNext 0x165F0 496 -> 500; g_entityClockFlag is a retired name (esc315: g_raceClock.m_running))
-// esc329: re-escaped g_feFlag_55927D, g_taskFlag649B9B (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape[] = { &g_screenOffset, &g_screenAccumX, &g_screenAccumY, &g_screenLast, &g_language,
-    &g_thousandSep, &g_decimalPoint, &g_paused, &g_audioLockState, &g_audioBufA /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_musicBufferClaimed, &g_frameTime, &g_app,
-    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFlag_55927D, &g_taskFlag649B9B,
+// esc329: re-escaped g_feFade.m_19fd, g_taskFlag649B9B (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape[] = { &g_graphicsManager.m_screenOffset, &g_graphicsManager.m_screenAccumX, &g_graphicsManager.m_screenAccumY, &g_graphicsManager.m_screenLast, &g_language,
+    &g_thousandSep, &g_decimalPoint, &g_paused, &g_statusTable.m_lock20.busy, &g_statusTable.m_buffers[0] /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_statusTable.m_lock1F.busy, &g_frameTime, &g_app,
+    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFade.m_19fd, &g_taskFlag649B9B,
     /* esc567 (tools/escprune.py): &g_frameCount dropped again: 0x15F10 139 -> 133 since esc482's stand-ins, no MATCH lost */
-    &g_localOwnerId /* w22a: 0x15F10 reloads [0x3FA644] (edx) before each TryAcquire call; the lock write may alias it */,
+    &g_statusTable.mode /* w22a: 0x15F10 reloads [0x3FA644] (edx) before each TryAcquire call; the lock write may alias it */,
     &g_textBank /* esc482: 0x15F10 re-reads [0x4d532c] after the RaceField stores (0x16503, 0x1656C) */,
     &g_fe_5A3749 /* esc482: 0x165F0 loads it after the fe2E1E0/fe2E1E4 stores (0x16789) */,
     &g_audioTime /* esc482: re-read per store in 0x15F10 (0x164F3, 0x1655C) and 0x165F0 (0x16B30, 0x16B4F) */ };

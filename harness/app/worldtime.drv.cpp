@@ -8,8 +8,12 @@ extern const float g_k396EB0 = 320.0f;
 #include "app/racetask.h"
 #include "app/appstate.h"
 #include "hud/hudwidget.h"
+#include "gamemodes/statustable_aae48.h"
 
 // Globals owned by other TUs.
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (p8x)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 CB3Game   g_game;
 CAppState  g_app;
 CB3HUDManager       g_hudManager;
@@ -27,10 +31,9 @@ char g_menuFlowStorage[0x970];
 struct CNetRaceCar { char pad[0x1A98]; void *ai; char pad1a9c[0x1AB0 - 0x1A9C]; };
 #define g_netRaceCars IN_OBJECT(g_world, 0x13bdc0, CNetRaceCar (*)[8])  // 0x0074A7C0
 void *volatile harness_escape_start[] = { g_menuFlowStorage, g_netRaceCars };
-extern int g_localOwnerId;
-extern int g_raceStartDelay;
 float g_hudSafeBottom, g_hudSafeRight;
-void *g_feCurrentScreen;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 unsigned int g_2dBatchCount;
 
 CB3OnePlayerStage    g_raceTask;                // g_game+0x2D430

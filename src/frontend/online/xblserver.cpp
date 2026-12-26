@@ -45,16 +45,16 @@ static __forceinline void ShowHelpOne(const unsigned short *text)
 // Makes this the current screen, shows the title, and the text box on a panel (the screen without a connect).
 bool COnlineScreen3ABE44::Activate()
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    unsigned short *heap = g_feTextHeap;
-    g_feTextHeap += 0x32;
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    unsigned short *heap = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x32;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     *(unsigned short **)((char *)this + 8) = heap;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x65]);
     g_widgetMgr.m_w0000.Open(0);
@@ -78,16 +78,16 @@ bool COnlineScreen3ABE44::Activate()
 // Makes this the current screen, shows the title and its text box on a panel and starts connecting.
 bool COnlineScreen3ABE44::Activate2()
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    unsigned short *heap = g_feTextHeap;
-    g_feTextHeap += 0x32;
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    unsigned short *heap = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x32;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     *(unsigned short **)((char *)this + 8) = heap;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x65]);
     g_widgetMgr.m_w0000.Open(0);
@@ -99,6 +99,8 @@ bool COnlineScreen3ABE44::Activate2()
     return true;
 }
 
+extern const char kLobbyServer[] = "xblburnout05.ea.com";   // 0x00393090 (p5x: a constant array in the game)
+
 // FUNCTION: 0x000962C0 ?StartConnect@COnlineScreen3ABE44@@
 // (esc151: MATCH from BuildText calling SetupTextBox through the member (frontend/textpanel.h: no hoisted EBX
 // zero, texture in EBX) and CBuddyClient::Create taking language as an int (pushed as is))
@@ -107,16 +109,16 @@ bool COnlineScreen3ABE44::StartConnect()
 {
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.m_active = false;
-        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
         if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
         g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     }
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelPos, &g_fe_4A2F00, &s_panelSize,
                                       (int)g_textBank->strings[0x69], 32.0f, true, g_fe_56E574, 0x67, 0);
-    g_netSession.m_lobby.OpenSession("xblburnout05.ea.com", 0x5532);
+    g_netSession.m_lobby.OpenSession(kLobbyServer, 0x5532);
     char user[100];
     char password[100];
     UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
@@ -134,7 +136,7 @@ bool COnlineScreen3ABE44::StartConnect()
 // FUNCTION: 0x000964f0 ?Slot0@COnlineScreen3ABE44@@
 void COnlineScreen3ABE44::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     switch (m_state) {
     case 0:
@@ -211,10 +213,10 @@ void COnlineScreen3ABE44::PollAuth()
             return;
         case 3:
             g_fe_5A3749 = false;
-            g_fe_557A68 = 0x14;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x14;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
         }
@@ -244,18 +246,18 @@ void COnlineScreen3ABE44::PollConnected()
     case LOBBYREQ_PENDING:
         return;
     case LOBBYREQ_FAILED:
-        g_fe_557A68 = 0x15;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x15;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
         return;
     case LOBBYREQ_DONE:
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
         return;
     }

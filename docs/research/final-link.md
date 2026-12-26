@@ -2430,7 +2430,8 @@ Batch report: docs/research/batches/m9l.md. New baseline build/ltcgfull_i17: 406
 
 ## b4x: start values of our data, D3D shadow copies, callbacks that close a call cycle (2026-12-25)
 
-- **Static vectors.** `CVec4` has a constructor, so `CVec4 g = CVec4(..)` is made by start-up code; where the game has static bytes the
+- **Static vectors.** (p9x: right bytes, wrong block; new ones are `CVec2 g(a, b)` / `CVec4F g(a, b, c, d)`, see "p9x" below.) `CVec4` has a
+  constructor, so `CVec4 g = CVec4(..)` is made by start-up code; where the game has static bytes the
   object is `SVec4Init gData = {..}` behind the macro `((CVec4 &)gData)` (include/core/vec4init.h): 13 objects (g_unitX 0x408F10,
   g_netWorldMargin 0x40A200, g_skidLift 0x3FBD10, kTagOrange 0x416830 ..). `tools/initcheck.py LINKDIR` compares the start value of every
   data object of a finished link with the XBE. Open: 1307 rows STANDIN (globals and tables with no definition in src).
@@ -2619,5 +2620,89 @@ in tools/finallink.py. What it needs: the objects in address order, and these fa
 
 **Uncertain owners** (no code refers to them, so the byte order leaves a choice; the image is the same for each): g_acXnHexDigits 0x36FFEC
 (dirtynetxbox, dirtynet or netconnxbox), g_aLobbyErr 0x3C5DA8 (any object of 0x2147A0-0x21C3E0), g_aSslUnused 0x41D110 (protossl or eaonline_222e60).
+
+## p9x: how far our own data is from the game's order (2026-12-26)
+
+Question: what if the final link placed our .rdata / .data / .bss objects themselves, without the blobs and without `--data-redirect`? Then every
+object must stand where the game has it. Tools: `tools/dataaddr.py` (which game address is each of our objects), `tools/datalayout.py` (how far
+each file is from the right order), `tools/datafix.py` (rewrites the clear cases). None of them links; they read a finished link.
+
+### The form of a definition decides its block
+
+LTCG puts all `/GL` data into a few blocks. Each block runs through ALL files in link order. Which block an object goes to depends on how it is
+written, so **the game's address says how the original line looked**. Measured in small links (build/agent_p9x/exp1.py, exp2.py, exp3.py; the first
+start-up function registers a destructor, as g_game's constructor does in the game); the game shows the same blocks in the same order:
+
+| block | game address | the definition | order inside a file |
+|---|---|---|---|
+| K | 0x383000-0x3AA000 | `extern const T x = ..` | as defined |
+| A | 0x3C7F70-0x3F7C9F | `T x = constant;` without a constructor: number, pointer, plain struct | as defined |
+| B | 0x3F7CA0-0x41A7AB | an inline constructor and at least one constant part that is not 0: `CVec2 x(64.0f, 112.0f)`, `CVec2 x(StartValue(64.0f), 1.0f)`, locks, the header's unit vectors (header-constants.md) | as defined |
+| C | none in the game | a plain struct with a start-up part: `SVec2Init x = { StartValue(1.5f), 1.0f }`; it follows B | hash |
+| D | 0x41A7AC-0x4A1C6F | `T x;` | hash of the name (bss-order.md 2) |
+| E | 0x4A1C70-0x4A1F6F | `T x = 0;`, `T x[8] = { 0 };` | as defined |
+| F | 0x4A1F70-0x4A438F | an inline constructor whose constant parts are all 0: `CVec2 x(0.0f, 0.0f)` | as defined |
+| G | 0x4A4390-0x754797 | written by start-up code: a sum of other globals, `StartValue(..)`, a constructor LTCG cannot run, `CVec2 x;` | hash with the compiler's own numbers (bss-order.md 3) |
+| H | 0x754798-0x755F47 | zero statics of functions | code generation |
+| I | from 0x755F48 | D3D side and render state; not understood | ? |
+
+What follows from it:
+
+1. **`= 0` or nothing is a fact, not a taste.** g_numVehicleCfgs 0x4A1DC0 has `= 0` in the original, g_boostVolume 0x47A024 has no initialiser.
+2. **Static vectors are real constructors.** `CVec2 g(a, b)` and a four-number vector class leave static bytes in block B. The `SVec2Init` /
+   `SVec4Init` form of b4x and b5x has the right bytes but lands in block A. Our CVec4 has only an `__m128` constructor, which LTCG leaves to
+   start-up code; `CVec4F` (core/vec4init.h) has the missing one. It is a class of its own because one more member in vec4.h renumbers every file.
+   So the game's CVec4 itself has a constructor from four floats.
+3. **Two floats side by side in block B are one CVec2.** Example: g_lightGlowSide / g_lightGlowUp 0x41A79C.
+4. A float at a block G address written as a plain constant in our source (149 of them, block A) needs `StartValue` or its real formula.
+5. In our whole-program link LTCG still folds many StartValue floats into .data: no start-up function in front of them calls `atexit` or native
+   code. That ends when g_game's constructor is the first start-up function of our link too (header-constants.md says the same of the header's constants).
+
+### Which object is which (tools/dataaddr.py)
+
+A MATCH reads its globals in the game's order, so our operand and the game's at the same place are one object. On i30: 5,387 data symbols, 49,471
+operands paired. 1,937 addresses are declared, 1,283 come from the code, 444 from strings the game holds once, 102 from the name, 45 from pointers,
+7 from the distance of a library object file; 709 have none (590 of them are strings of the D3D library's own error texts).
+
+- The final link's rows without an address (finallink_p2f): **86 of 143 globals now have one** (61 by name, 25 by pairing), as do **32 of the 35
+  ambiguous strings**, 12 of the 29 absent ones and 45 of the 47 vtables. `tools/finaldata.py` reads the name and build/reports/dataaddr.tsv itself; run
+  dataaddr.py on the snapshot first. This was counted from the old link's table; no final link has run with it yet.
+- Left: about 35 D3D library objects that the matched code never names, `standin_end_*` marks, second names of one object (list in the batch report
+  p9x), g_trafficLights.
+- **An address read only from an inner offset is weak**: a constant behind `D3DPRIMITIVETOVERTEXCOUNT` that the map does not list gave that table a
+  wrong address with 30 votes. Such rows must agree in their first bytes; if both are zero they are marked `inner` and nobody uses them.
+  tools/xcuvals.py found the error: run it after adding data rows to symbols.csv.
+- Rows of the source `dataaddr` in config/symbols.csv do not reach the link's `/EXPORT` list (datadefs.data_address_map).
+
+### Where our data stands (tools/datalayout.py)
+
+Table per file, closest first: build/reports/datalayout.tsv; per object: datalayout_objects.tsv. Defined objects, before and after this batch's edits,
+same tool, no link read:
+
+| | objects | right | wrong form | wrong order in the file | another file's | hash, not judged |
+|---|---|---|---|---|---|---|
+| before | 2,389 | 659 | 634 | 99 | 618 | 370 |
+| after | 2,389 | 757 | 553 | 82 | 618 | 370 |
+
+With the objects only the link has: 2,538, of them 776 right. In 49 of 275 files nothing is open. "Another file's" is mostly the four collecting files
+(core/gamedata, zerodata, vecdata, objdata) and render/shaderdata.
+
+**First batch, 29 files, 0 harness matches lost** (81 definitions rewritten, about 20 moved): measured in the relink's map over those files, block E went
+from 28 to 45 of 45 objects in the game's order, block A from 185 to 202 of 204, and 26 of 28 vectors stand in order in block B (2 before). Relinks
+p9x_1 and p9x_2 on i30: 4,255 -> 4,256 each, 0x5CA10 and 0xF31E0 gained.
+- p9x_1 lost 0x5C380, the known symbol-count tie of game_010.cpp; with o1x's two pad objects (p9x_2) it matches.
+- p9x_2 lost 0x13F610 for a reason worth knowing: **a definition moved out of the block `// ==== data this file owns` gets an /EXPORT**
+  (`datadefs.block_unexported`), so it escapes. g_streamNearDist has a config/data_noescape.csv row now. The harness gives the same 38 with the
+  export and 0 without; no third relink was made. Check the `/EXPORT` lines of link.rsp after moving such a definition.
+
+### The rest, in the order that pays
+
+1. Forms, file by file with `datafix.py --tu X` (dry run first, then the harness): 189 constants that belong in B, 149 that need StartValue, 26 `= 0`,
+   28 for F. Biggest: C_vt_003AB4D0 (58), physics/corona (31), hud/hud_009 (26), render/eatrax (21). Declarations in headers and harness copies have to change
+   with them; datafix lists them.
+2. Pixel and vertex shader tables g_ps3E8xxx / g_vs3E8xxx: `const` in ours (block K), initialised and NOT const in the game (block A). 54 objects.
+3. The 618 objects in the wrong file. The owner column names the file or the two files it lies between.
+4. Order in block D (57 objects): the hash of the real name decides, so each wrong place is a wrong name (bss-order.md).
+5. Block G last: its order needs the header constants of every file right first (header-constants.md) and g_game's constructor in front.
 
 

@@ -95,7 +95,6 @@ typedef char CheckSize_CIconCell[sizeof(CIconCell) == 0x30 ? 1 : -1];
 struct CTexture;
 
 extern float g_fe_56F228;               // 0x0056F228 cell text height
-extern CFont *g_fontSmall;              // 0x004D6188
 
 class COnlineScreen3AC094 : public CScreen
 {

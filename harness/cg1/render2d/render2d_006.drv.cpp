@@ -16,7 +16,8 @@
 #include "app/racetask.h"
 #include "frontend/fecommon.h"
 
-CFeTexDict g_feTexDict;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 C2DTexture *g_2dTexture;
 C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
@@ -176,7 +177,7 @@ extern int g_2dModeTab3[];  extern int g_2dModeTab2[];  extern int g_2dModeTab1[
 int g_rsQueuedTab[256], g_rsValueTab[256];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 static void (*volatile g_primHook)();
-int g_rsQueued, g_rsCount, g_rsList[64], g_rsValue;
+int g_rsCount, g_rsList[64];  
 
 // The game's callers hold aligned frames: provider helper, then the direct call.
 static __declspec(noinline) void DrawRectsAligned(CVec4 *col, const CVec2 *origin, int count)
@@ -269,7 +270,7 @@ static __declspec(noinline) void RenderSiteView(CSpriteView *view)
 // 0x4C051/0x4D28E/0x4EE0B (this = lea [n*0x70 + base + 0x14], layer = movsx word +1, parent [x+8]).
 static __declspec(noinline) void AllocSiteConst(int parent)
 {
-    g_sink = (int)g_feTexDict.Alloc(parent, 0);
+    g_sink = (int)g_feFade.m_texDict.Alloc(parent, 0);
 }
 static __declspec(noinline) void AllocSitePtr(CFeTexDict *dict, const short *lay, int parent)
 {
@@ -278,7 +279,7 @@ static __declspec(noinline) void AllocSitePtr(CFeTexDict *dict, const short *lay
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
 // esc329: re-escaped g_2dTexelBias (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_feTexDict.m_layers, &g_2dTexture, &g_2dTexelBias };
+void *volatile harness_escape[] = { &g_feFade.m_texDict.m_layers, &g_2dTexture, &g_2dTexelBias };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, void *mem, short layer, float x, float y,
                                                    CSpriteView *view, int count, CVec4 *col, CFeSpriteDef *spr,
@@ -286,7 +287,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
 {
     switch (which) {
     case 0: Set2DTextureOutOfLine(tex); break;
-    case 1: g_feTexDict.Free(layer, mem); break;
+    case 1: g_feFade.m_texDict.Free(layer, mem); break;
     case 2: Set2DTexelBias(x, y); break;
     case 3: Flush2D(); break;
     case 4: AllocSiteConst(count); AllocSitePtr((CFeTexDict *)mem, &layer, count); break;

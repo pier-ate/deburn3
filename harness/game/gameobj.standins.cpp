@@ -61,7 +61,7 @@ void CNetSession::Func_FC710() { CVec2 v(1.0f, 2.0f); g_alignedPtr = &v; g_fp();
 void CNetSession::Func_FC990() { g_fp(); g_sinkA = *(int *)this; ((char *)this)[8] = 1; }
 
 // 0x636D0: this=ESI.
-void CFeObject::Func_636D0() { g_fp(); g_sinkA = (int)m_screen; ((char *)this)[4] = 1; }
+void CFeFade::Func_636D0() { g_fp(); g_sinkA = (int)m_screen; ((char *)this)[4] = 1; }
 
 // 0x1AA720: this on the stack, ret 4.
 void CB3World::Update()

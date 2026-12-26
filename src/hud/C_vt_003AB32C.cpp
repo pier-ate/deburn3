@@ -5,6 +5,7 @@
 #include "core/conv.h"
 #include "net/fesprites.h"
 #include "cg1/twod.h"
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x0004e3b0
 // extent=ECX, scale=EDX, origin=ESI, ctx=EDI, `this` on the stack (ret 4). Declared (origin, extent, scale, ctx):
@@ -79,7 +80,7 @@ static __forceinline void SkewX(float &x, float y, float bottom, float slant)
 // to [ebp-0x30] as two dwords, multiplies with scale->x loaded first, and assigns each product back to that slot);
 // (2) bottom and slant come before it (with (1) the convention stays scale=EAX/offset=ECX, unlike esc444's form);
 // (3) uv[2] = g->uv + g->uvSize, re-read from the glyph, not uv[3] + ..; (4) c[1]/uv[1]/c[4]/uv[4] component-wise
-// (the 0x68 frame, no c[4]/uv[4] induction pointers); (5) the loop's Find re-reads g_hudFont; (6) n unsigned (ja).
+// (the 0x68 frame, no c[4]/uv[4] induction pointers); (5) the loop's Find re-reads g_graphicsManager.m_font; (6) n unsigned (ja).
 // Left: the game keeps 0.0 in XMM7 for the uv.x test and uses XMM3 as its one temporary (ours compares with the
 // pool 0.0 and has a register spare); in the component-wise copies the game moves x as a dword through the
 // induction pointer and y as a float through XMM3 from [base+ofs], and re-reads c[n].y for each slant line, where
@@ -89,7 +90,7 @@ static __forceinline void SkewX(float &x, float y, float bottom, float slant)
 int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr)
 {
     CVec2 off = *offset;
-    const SPopFont *font = (const SPopFont *)g_hudFont;
+    const SPopFont *font = (const SPopFont *)g_graphicsManager.m_font;
     const SPopGlyph *g = font->Find(*text);
     CVec2 *c = g_2dCorners;
     CVec2 *uv = g_2dUVs;
@@ -133,7 +134,7 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
         uv++;
         n++;
         off.x += g->advance * size.x;
-        g = ((const SPopFont *)g_hudFont)->Find(*text);
+        g = ((const SPopFont *)g_graphicsManager.m_font)->Find(*text);
     }
 }
 
@@ -300,7 +301,7 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
     offs[2].x = offs[0].x;
     offs[2].y = offs[1].y;
     offs[3] = CVec2(0.0f, 0.0f) - offs[2];
-    Set2DTexture(*(C2DTexture **)((char *)g_hudFont + 4));
+    Set2DTexture(*(C2DTexture **)((char *)g_graphicsManager.m_font + 4));
     // ctx->owner re-read at every use (the game reloads [ctx+4] after each call)
     void *msg;
     if (((char *)ctx->owner)[0x11B]) {
@@ -316,7 +317,7 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
     while (msg) {
         FormatScoreLineW(idx, buf, 0x40, (const CScoreMessage *)msg);
         // matching: the font is loaded in the block of the call above, whose arguments are popped before the measuring
-        const CFont *font = *(const CFont *MATCH_VOLATILE *)&g_hudFont;
+        const CFont *font = *(const CFont *MATCH_VOLATILE *)&g_graphicsManager.m_font;
         BLOCK_BORDER(measure)
         float w = MeasureFontAdvance(font, (const unsigned short *)buf);
         w = w * scale.x * 25.0f;

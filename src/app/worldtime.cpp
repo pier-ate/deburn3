@@ -27,6 +27,7 @@
 #include "debug/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "gamemodes/modec.h"
+#include "gamemodes/statustable_aae48.h"
 
 // FUNCTION: 0x00019fb0 ?IsNearZero@@YA_NM@Z
 HEADER_INLINE(bool IsNearZero(float x))
@@ -44,9 +45,9 @@ bool CB3OnePlayerStage::Start()
 {
     g_fe_5A3759 = false;
     bool raceStarted = false;
-    if (g_raceStartDelay <= 0) {
-        if (g_localOwnerId != 1)
-            g_localOwnerId = 1;
+    if (g_statusTable.m_modeHold <= 0) {
+        if (g_statusTable.mode != 1)
+            g_statusTable.mode = 1;
         if (!CTaskLink::Start())
             return false;
         raceStarted = true;
@@ -122,8 +123,8 @@ void DrawWorldTime()
     sprintf(text, "World Time %.5f", (double)g_worldTime);
     Utf8ToUnicode(text, (UTF16 *)wtext, 256);
     float y = sy * 50.0f;
-    float x = sx * g_k396EB0 - HudFontTextWidth(g_font, (const unsigned short *)wtext) * size * 0.5f;
-    DrawFontString(g_font, wtext, x, y, size, colour);
+    float x = sx * g_k396EB0 - HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)wtext) * size * 0.5f;
+    DrawFontString(g_graphicsManager.m_font, wtext, x, y, size, colour);
 }
 
 // FUNCTION: 0x0001a6a0  (matched with a `CViewCamera *camera = &g_viewCamera` local (EDI reused for UpdateBoostEffects' camera) and a `CTaskMode *currentMode = mode` local; CONV_ALIGN_NEED gives the `and esp,-8` frame)
@@ -143,7 +144,7 @@ void CB3OnePlayerStage::Render()
         paused = false;
     g_graphicsManager.RenderWater(0);
     if (g_hudHidden || paused) {
-        if (!g_feCurrentScreen && !g_noFrontEndReturn) {
+        if (!g_feFade.m_screen && !g_noFrontEndReturn) {
             HudBeginBatch();
             HudFlush(0);
             if (g_app.pauseLatched)
@@ -153,7 +154,7 @@ void CB3OnePlayerStage::Render()
             HudEndBatch();
             g_hudManager.Render();
         }
-    } else if (!g_feCurrentScreen) {
+    } else if (!g_feFade.m_screen) {
         if (g_noFrontEndReturn) {
             HudBeginBatch();
             HudFlush(0);
@@ -173,9 +174,9 @@ void CB3OnePlayerStage::Render()
             HudEndBatch();
         }
     }
-    RwCameraEndUpdate(g_currentView->m_camera);
-    g_currentView = 0;
-    g_currentView2 = 0;
+    RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
+    g_graphicsManager.m_currentView = 0;
+    g_graphicsManager.m_currentView2 = 0;
 }
 
 // FUNCTION: 0x0001a830
@@ -194,7 +195,7 @@ void CB3OnePlayerStage::Stop()
     g_raceStartTime = now;
     g_raceStartTime2 = now;
     g_race2E1ED = false;
-    g_raceStartDelay = 2;
+    g_statusTable.m_modeHold = 2;
 }
 
 // FUNCTION: 0x0001a8b0
@@ -245,9 +246,9 @@ struct CNetRaceCar
 bool CB3OnlineStage::Start()
 {
     bool started = false;
-    if (g_raceStartDelay <= 0) {
-        if (g_localOwnerId != 1)
-            g_localOwnerId = 1;
+    if (g_statusTable.m_modeHold <= 0) {
+        if (g_statusTable.mode != 1)
+            g_statusTable.mode = 1;
         if (!CTaskLink::Start())
             return false;
         started = true;
@@ -357,7 +358,7 @@ void CB3OnlineStage::Stop()
     step = 0x18;
     g_race2E1F0 = 1;
     FeBuddyLogin(&g_buddyClient);
-    g_raceStartDelay = 2;
+    g_statusTable.m_modeHold = 2;
 }
 
 // FUNCTION: 0x0001ac30
@@ -399,9 +400,9 @@ void CB3OnlineStage::Render()
     g_world.BeginFrame();
     g_graphicsManager.RenderWater(0);
     if (g_hudHidden) {
-        if (!g_feCurrentScreen && !g_noFrontEndReturn)
+        if (!g_feFade.m_screen && !g_noFrontEndReturn)
             g_hudManager.Render();
-    } else if (!g_feCurrentScreen) {
+    } else if (!g_feFade.m_screen) {
         if (!g_noFrontEndReturn)
             g_hudManager.Render();
         HudBeginBatch();
@@ -411,9 +412,9 @@ void CB3OnlineStage::Render()
             Flush2D();
         HudEndBatch();
     }
-    RwCameraEndUpdate(g_currentView->m_camera);
-    g_currentView = 0;
-    g_currentView2 = 0;
+    RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
+    g_graphicsManager.m_currentView = 0;
+    g_graphicsManager.m_currentView2 = 0;
 }
 
 // FUNCTION: 0x0001af20
@@ -496,7 +497,7 @@ static __forceinline void RaceMsgDigits(UTF16 *p, unsigned n)
 static __forceinline void RaceMsgPrompt(CHudSprite *spr, const CVec2 &pivot, const CVec4 &tint, float height,
                                         const UTF16 *msg, const CVec2 &pos)
 {
-    spr->SetPromptText(g_font, &pos, &pivot, &tint, 1, 2, 0, height, (const wchar_t *)msg, 0, 3.402823466e+38f);
+    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &tint, 1, 2, 0, height, (const wchar_t *)msg, 0, 3.402823466e+38f);
 }
 
 // FUNCTION: 0x0001a1e0 DrawRaceMessages
@@ -562,7 +563,7 @@ void DrawRaceMessages(CRacer *racer)
     CHudSprite spr;
     CVec2 scale = RaceMsgScreenScale();
     RaceMsgPrompt(&spr, CVec2(0.5f, 0.0f), colour * unit, height, msg,
-                  CVec2((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_9b0 - g_graphicsManager.m_9b4) * 0.5f,
+                  CVec2((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight) * 0.5f,
                         180.0f));
     SRaceMsgQuad tmp;   // 0x20 bytes at [esp+0x50] (the game's frame is 0xB8)
     tmp.pos = spr.pos;
@@ -572,8 +573,3 @@ void DrawRaceMessages(CRacer *racer)
     tmp.size.y = tmp.size.y * scale.y;
     spr.draw((CHudSprite *)&tmp, &spr.u);
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_localOwnerId;                                      // 0x003FA644
-int g_raceStartDelay;                                    // 0x003FA648
-// ==== end of data ====

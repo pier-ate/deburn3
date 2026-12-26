@@ -8,6 +8,6 @@
 // Called from the game-mode code at 0x2A5C2: leave once the current screen is idle (phase 5).
 void FeExitScreenWhenIdle()
 {
-    if (g_feScreenPhase == 5)
+    if (g_feFade.m_phase == 5)
         BeginScreenExit(true);
 }

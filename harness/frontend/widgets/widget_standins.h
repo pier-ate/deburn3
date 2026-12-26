@@ -9,11 +9,11 @@
 //                    (W3B's widget set)
 //   FE_INLINE_FEFREE with FE_W3B_SET: leave Free out (the case defines it inline)
 //   FE_WIDGETMGR     g_widgetMgr as raw storage, and _purecall
-//   FE_FEFREE        g_feTexDict and Free with the real body (this on the stack)
+//   FE_FEFREE        g_feFade.m_texDict and Free with the real body (this on the stack)
 //   FE_FREEROOT      g_feHeapLayers (address-taken) and FeFreeRootSprite
 //   FE_ALLOC         Alloc
 //   FE_SETUPTEXT     CFeSpriteDef::SetupText with the real body
-//   FE_FONTTEXT      CFeSpriteDef::SetupFontText with the real body, g_font, g_2dTextDraw
+//   FE_FONTTEXT      CFeSpriteDef::SetupFontText with the real body, g_graphicsManager.m_font, g_2dTextDraw
 #ifndef HARNESS_WIDGET_STANDINS_H
 #define HARNESS_WIDGET_STANDINS_H
 
@@ -26,6 +26,7 @@
 #include "render/eatrax.h"              // CFont
 #include "common/conv.h"
 #include "common/pin.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_feClob)();
 static volatile int g_feSink[16];
@@ -35,10 +36,9 @@ static volatile int g_feSink[16];
 #ifndef FE_REAL_FREEROOT
 #define FE_FREEROOT_FUNC
 #endif
-int           g_feNextLayer;
-CFeWidget    *g_feWidgets;
-CFeTexDict    g_feTexDict;
-void *volatile g_feEscape[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
+void *volatile g_feEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 
 // esc691: FE_R2D6_REAL = the unit links the real render2d_006.cpp (<tu>.r2d6.cpp), which defines Free itself.
 #if !defined(FE_INLINE_FEFREE) && !defined(FE_R2D6_REAL)
@@ -65,7 +65,6 @@ extern "C" int __cdecl _purecall() { return 0; }
 #endif
 
 #ifdef FE_FEFREE
-CFeTexDict g_feTexDict;
 // 0x1C68C0 stand-in: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
 void CFeTexDict::Free(int layer, void *mem)
 {
@@ -89,7 +88,7 @@ void CFeTexDict::Free(int layer, void *mem)
 
 #ifdef FE_FREEROOT
 #define FE_FREEROOT_FUNC
-void *volatile g_feEscapeLayers[] = { &g_feTexDict.m_layers };
+void *volatile g_feEscapeLayers[] = { &g_feFade.m_texDict.m_layers };
 #endif
 
 #ifdef FE_FREEROOT_FUNC
@@ -195,13 +194,14 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
     m_2C = b + 1.0f;
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feWhite;
+    colour = g_feFade.m_white;
     draw = DrawFeTextSprite;
 }
 #endif
 
 #ifdef FE_FONTTEXT
-CFont *g_font;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
 PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };

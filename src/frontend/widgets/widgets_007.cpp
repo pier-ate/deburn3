@@ -23,7 +23,7 @@
 #include "cg1/cgsid.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "frontend/fetitle.h"           // g_feTexture46468C
-#include "frontend/screenmgr.h"         // g_feScreenPhase
+#include "frontend/screenmgr.h"         // g_feFade.m_phase
 #include "gamemodes/racestats.h"
 #include "profile/calculateddata.h"
 #include "camera/cartables.h"           // g_carIds
@@ -33,8 +33,8 @@
 #include "game/savegame.h"              // g_progress
 #include "profile/records.h"            // SRecords (FeListScroll's record tables)
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
+#include "render/graphicsmgr.h"
 
-extern CVec4 g_feListColour;        // 0x00557980
 
 
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
@@ -81,17 +81,17 @@ void C_vt_003AB520::Release()
     m_active = false;
     for (int i = 0; i < Raw<int>(0x60); i++) {
         void **rows = &Raw<void *>(0x34);
-        g_feTexDict.FreeInline(rows[i], m_layer);
+        g_feFade.m_texDict.FreeInline(rows[i], m_layer);
         rows[i] = 0;
         if (i < Raw<int>(0x58) && (&Raw<void *>(0x4C))[i]) {
-            g_feTexDict.Free(m_layer, (&Raw<void *>(0x4C))[i]);
+            g_feFade.m_texDict.Free(m_layer, (&Raw<void *>(0x4C))[i]);
             (&Raw<void *>(0x4C))[i] = 0;
         }
         if (i == 0 && Raw<void *>(0x54)) {
-            g_feTexDict.Free(m_layer, Raw<void *>(0x54));
+            g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x54));
             Raw<void *>(0x54) = 0;
         }
-        g_feTexDict.FreeInline((&Raw<void *>(0x68))[i], m_layer + 1);
+        g_feFade.m_texDict.FreeInline((&Raw<void *>(0x68))[i], m_layer + 1);
         (&Raw<void *>(0x68))[i] = 0;
     }
     void **row = &Raw<void *>(0x80);
@@ -99,17 +99,17 @@ void C_vt_003AB520::Release()
         void **p = row;
         for (int c = 3; c != 0; c--) {
             if (*p) {
-                g_feTexDict.FreeInline(*p, m_layer + 1);
+                g_feFade.m_texDict.FreeInline(*p, m_layer + 1);
                 *p = 0;
             }
             p++;
         }
         row = p;
     }
-    g_feTexDict.FreeInline(Raw<void *>(0x30), m_layer);
+    g_feFade.m_texDict.FreeInline(Raw<void *>(0x30), m_layer);
     Raw<void *>(0x30) = 0;
     if (Raw<void *>(0x5C)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x5C), m_layer + 1);
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x5C), m_layer + 1);
         Raw<void *>(0x5C) = 0;
     }
     FreeRootNodeInline(Raw<CGt2dFrame *>(0xD0));
@@ -155,8 +155,6 @@ void C_vt_003AB520::SelectNext()
     }
 }
 
-extern CVec4 g_fe_5578B0;               // 0x005578B0 (unselected row colour)
-extern CVec4 g_feColourSelected;        // 0x00557890
 extern float g_fe_571AD4;               // 0x00571AD4 (selected bar width + left)
 extern float g_fe_571B44;               // 0x00571B44 (bar left)
 #include "core/vec2init.h"
@@ -202,15 +200,15 @@ void C_vt_003AB520::Select(int index)
         index = 0;
     else if (index >= Raw<int>(0x60))
         index = Raw<int>(0x60) - 1;
-    Raw<CFeSpriteDef *>(0x68 + Raw<int>(0x64) * 4)->colour = g_fe_5578B0;
+    Raw<CFeSpriteDef *>(0x68 + Raw<int>(0x64) * 4)->colour = g_feFade.m_colour30;
     float x = g_fe_571AD4;
     for (int i = 0; i < Raw<int>(0x60); i++) {
         if (i == index)
             SetListBar(Raw<CFeSpriteDef *>(0x34 + i * 4), CVec2(g_fe_571B44, (float)i * g_fe_571AEC + 120.0f),
-                       CVec2(0.0f, 0.0f), CVec2(x - g_fe_571B44, 32.0f), *(const CVec4 *)g_feCameraTarget, 0);
+                       CVec2(0.0f, 0.0f), CVec2(x - g_fe_571B44, 32.0f), g_feFade.m_white, 0);
         else
             SetListBar(Raw<CFeSpriteDef *>(0x34 + i * 4), CVec2(g_fe_571B44, (float)i * g_fe_571AEC + 120.0f),
-                       CVec2(0.0f, 0.0f), CVec2(g_fe_4084B0.x, 32.0f), *(const CVec4 *)g_feCameraTarget, 1);
+                       CVec2(0.0f, 0.0f), CVec2(g_fe_4084B0.x, 32.0f), g_feFade.m_white, 1);
     }
     // The list panel: top-left at (selected bar's right end, the first row's top), the height of the rows. The
     // game passes this size in ECX and the anchor in ESI (SetupPanelEx 0xFAD30: ESI = anchor, EDX = pivot, ECX =
@@ -226,12 +224,11 @@ void C_vt_003AB520::Select(int index)
     CVec2 anchor(x, 120.95f);
     ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x30))->SetupPanelEx(&anchor, &zero, &size, 0x36, 1);
     Raw<int>(0x64) = index;
-    Raw<CFeSpriteDef *>(0x68 + index * 4)->colour = g_feColourSelected;
+    Raw<CFeSpriteDef *>(0x68 + index * 4)->colour = g_feFade.m_selected;
     CallFeListScroll(this, Raw<int>(0x64));
     FeListUpdate(this, index);
 }
 
-extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 extern bool  g_fe_4A1D44;               // 0x004A1D44 (next to g_hudMaxPools)
 extern float g_fe_571AFC;               // 0x00571AFC (anchor x of the row labels)
 extern const int kPlayText1[];          // 0x0039FB50 (.rdata: text ids of the four rows)
@@ -296,8 +293,8 @@ static __forceinline void GoalPickCue()
 // cue and goal-slot pick when it ends, and the outro pulse when no band is selected.
 void C_vt_003AB520::Slot0(int arg)
 {
-    CVec4 col = *(const CVec4 *)g_feCameraTarget;
-    switch (g_feScreenPhase) {
+    CVec4 col = g_feFade.m_white;
+    switch (g_feFade.m_phase) {
     case 0:
     case 1:
         col.w = 0.0f;
@@ -305,7 +302,7 @@ void C_vt_003AB520::Slot0(int arg)
     case 2:
     case 3:
     case 4:
-        col.w = g_fe_557A60;
+        col.w = g_feFade.m_progress;
         break;
     case 5: {
         if (0.0f > Raw<float>(0x100))
@@ -325,7 +322,7 @@ void C_vt_003AB520::Slot0(int arg)
                     float angle = (Raw<float>(0x100) - lo) * g_fe_571B00 * 720.0f;
                     angle *= g_k3A1248;
                     f = (1.0f - Cos(angle)) * 0.5f;
-                    ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
+                    ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = g_feFade.m_white.v;
                 } else {
                     if (hi >= old)
                         GoalPickCue();
@@ -333,7 +330,7 @@ void C_vt_003AB520::Slot0(int arg)
                     CFeImageCtx *img = (CFeImageCtx *)((char *)bands[band].icon + 0x20);
                     img->texture = g_feTexture46468C[3];
                     img->palette = 0;
-                    ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = g_fe_5578B0.v;
+                    ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = g_feFade.m_colour30.v;
                     char cur = Raw<char>(0x10D);
                     Raw<float>(0x100) = 0.0f;
                     if (cur >= Raw<int>(0x64) * 5 + 5 || cur < 0) {
@@ -347,7 +344,7 @@ void C_vt_003AB520::Slot0(int arg)
                             Raw<float>(0x100) = -1.0f;
                         } else {
                             for (int k = 0; k < 5; k++)
-                                bands[k].bar->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
+                                bands[k].bar->colour.v = g_feFade.m_white.v;
                         }
                     }
                 }
@@ -458,17 +455,17 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     CONV_EXPOSE(useHeap);       // f43i 217 -> 205: read from its slot [ebp+0x1c] at 0xE9E78
     m_active = true;
     m_0B = false;
-    CVec4 colour = *(const CVec4 *)g_feCameraTarget;
+    CVec4 colour = g_feFade.m_white;
     Raw<float>(0x100) = -1.0f;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
-    CGt2dFrame *root = FeAddRootInline(&((CGt2dFrame *)g_feTexDict.m_textureId)->kids, parent);
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *root = FeAddRootInline(&((CGt2dFrame *)g_feFade.m_texDict.m_textureId)->kids, parent);
     Raw<CGt2dFrame *>(0xD0) = root;
     colour.w = 0.0f;            // t7: the game stores a 0 over the copy's w (0xE9E69) before copying it into the root
     root->colour = colour;
     CGt2dFrame *second = Raw<CGt2dFrame *>(0xD0);
     if (useHeap) {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x60;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x60;
         Raw<unsigned short *>(0xCC) = text;
     }
     Raw<int>(0x10) = a;
@@ -495,8 +492,8 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         Raw<int>(0x60) = 4;
         for (int i = 0; i < Raw<int>(0x60); i++) {
             CGt2dFrame *owner = Raw<int>(0x64) == i ? second : Raw<CGt2dFrame *>(0xD0);
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)owner, m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)owner, m_layer + 1);   // labels one layer up (`inc eax`, 0xE9F79)
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feFade.m_texDict.Alloc((int)owner, m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feFade.m_texDict.Alloc((int)owner, m_layer + 1);   // labels one layer up (`inc eax`, 0xE9F79)
             labels[i] = g_textBank->strings[kPlayText1[i]];
         }
         Raw<CGt2dFrame *>(0xD0)->pos = CVec2(0.0f, pitch * 0.5f);
@@ -504,8 +501,8 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     case 0:
         Raw<int>(0x60) = 4;
         for (int i = 0; i < Raw<int>(0x60); i++) {
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer + 1);
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feFade.m_texDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feFade.m_texDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer + 1);
         }
         labels[0] = g_textBank->strings[0xA4C / 4];
         labels[1] = g_textBank->strings[0xA48 / 4];
@@ -515,28 +512,28 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     case 1:     // modes 1 and 2 are two copies in the game (separate row loops; the label tail is cross-jumped)
         Raw<int>(0x60) = 1;
         for (int i = 0; i < Raw<int>(0x60); i++) {
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer + 1);
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feFade.m_texDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feFade.m_texDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer + 1);
         }
         labels[0] = g_textBank->strings[0x27AC / 4];
         break;
     case 2:
         Raw<int>(0x60) = 1;
         for (int i = 0; i < Raw<int>(0x60); i++) {
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer + 1);
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feFade.m_texDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feFade.m_texDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer + 1);
         }
         labels[0] = g_textBank->strings[0x27AC / 4];
         break;
     }
-    Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc((int)second, m_layer);
+    Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc((int)second, m_layer);
     for (int i = 0; i < Raw<int>(0x60); i++) {
         CVec2 pivot(0.5f, 0.5f);
         float y = (float)i * pitch + 136.0f;
-        const CVec4 *colour = i == Raw<int>(0x64) ? &g_feColourSelected : &g_fe_5578B0;
+        const CVec4 *colour = i == Raw<int>(0x64) ? &g_feFade.m_selected : &g_feFade.m_colour30;
         CVec2 anchor(g_fe_571AFC, y);
         CFeSpriteDef *spr = (&Raw<CFeSpriteDef *>(0x68))[i];
-        spr->SetupFontText(25.0f, g_font, &anchor, &pivot, colour, labels[i], g_2dTextDraw[1]);
+        spr->SetupFontText(25.0f, g_graphicsManager.m_font, &anchor, &pivot, colour, labels[i], g_2dTextDraw[1]);
         *(CVec2 *)&spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     }
     Select(Raw<int>(0x64));
@@ -546,7 +543,6 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
 extern float g_fe_571B2C, g_fe_571BEC, g_fe_571B24, g_fe_571BA4;    // 0x571B2C, 0x571BEC, 0x571B24, 0x571BA4
 extern SVec2Init g_fe_4084C8Data;  // 0x004084C8 (18.0f, 18.0f, .data)
 #define g_fe_4084C8 ((CVec2 &)g_fe_4084C8Data)
-extern CFont *g_fontSmall;              // 0x004D6188
 
 template <class T> static inline T &WAt(void *p, int off) { return *(T *)((char *)p + off); }
 
@@ -563,7 +559,7 @@ extern "C" int __cdecl _stricmp(const char *a, const char *b);
 // (0xEB5E0's text-cell loops).
 static __forceinline CFeSpriteDef *FeListAllocZ(int parent, int layer)
 {
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
     CFeBlock *block = list->heap->freeList;
     CFeBlock *res = 0;
     if (block) {
@@ -698,11 +694,11 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
     colX[2] = g_fe_571B64;
     CGt2dFrame *owner = WAt<CGt2dFrame *>(w, 0xD4) ? WAt<CGt2dFrame *>(w, 0xD4) : WAt<CGt2dFrame *>(w, 0xD0);
     for (int i = 0; i < count; i++) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x80 + i * 4) = spr;
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(colX[i], y0);
-        spr->SetupFontText(25.0f, g_fontSmall, &anchor, &pivot, &g_fe_5578B0, titles[i], (PFN_FeSpriteDraw)Draw2DTextB);
+        spr->SetupFontText(25.0f, g_graphicsManager.m_fontSmall, &anchor, &pivot, &g_feFade.m_colour30, titles[i], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     float y1 = g_fe_571AD0 + g_k3A1A00;
     float pitch = g_fe_571BA4;
@@ -711,7 +707,7 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
         WAt<CFeSpriteDef *>(w, 0x8C + (j - 1) * 12) = spr;
         CVec2 row(0.0f, (float)(j - 1) * pitch + y1);
         CVec2 piv(0.0f, 0.0f);
-        FeListTextAt<g_fe_571AA8>(spr, g_fontSmall, &row, &piv, &g_feColourSelected, cellA[j - 1],
+        FeListTextAt<g_fe_571AA8>(spr, g_graphicsManager.m_fontSmall, &row, &piv, &g_feFade.m_selected, cellA[j - 1],
                      (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
     }
     for (j = 1; j <= rows; j++) {
@@ -719,13 +715,13 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
         WAt<CFeSpriteDef *>(w, 0x90 + (j - 1) * 12) = spr;
         CVec2 row(0.0f, (float)(j - 1) * pitch + y1);
         CVec2 piv(0.0f, 0.0f);
-        FeListTextAt<g_fe_571B94>(spr, g_fontSmall, &row, &piv, &g_feColourSelected, cellB[j - 1],
+        FeListTextAt<g_fe_571B94>(spr, g_graphicsManager.m_fontSmall, &row, &piv, &g_feFade.m_selected, cellB[j - 1],
                      (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
     }
     if (!texts)
         y1 += g_fe_4084C0.y * 0.5f;
     for (j = 1; j <= rows; j++) {
-        CFeBlock *block = FeListTakeBlock(&g_feTexDict.m_layers[WAt<short>(w, 8) + 1].blocks);
+        CFeBlock *block = FeListTakeBlock(&g_feFade.m_texDict.m_layers[WAt<short>(w, 8) + 1].blocks);
         CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
         WAt<CGt2dFrame *>(spr, 0x38) = owner;
         WAt<CFeSpriteDef *>(w, 0x94 + (j - 1) * 12) = spr;
@@ -733,7 +729,7 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
             // matching (m13w): the pitch is read from its stack slot here (0xEBABB)
             CVec2 at(colX[2], (float)(j - 1) * *(MATCH_VOLATILE float *)&pitch + y1);
             CVec2 piv(0.0f, 0.0f);
-            FeListText(WAt<CFeSpriteDef *>(w, 0x94 + (j - 1) * 12), g_fontSmall, &at, &piv, &g_feColourSelected,
+            FeListText(WAt<CFeSpriteDef *>(w, 0x94 + (j - 1) * 12), g_graphicsManager.m_fontSmall, &at, &piv, &g_feFade.m_selected,
                        texts[j - 1], (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
             continue;
         }
@@ -753,7 +749,7 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
             frame = 0;
         } else {
             unsigned char nframes = *(unsigned char *)((char *)tex + 0x69);
-            colour = *(const CVec4 *)g_feCameraTarget;
+            colour = g_feFade.m_white;
             frame = nframes > 1 ? frames[j - 1] % nframes : 0;
         }
         CVec2 uv0(0.0f, 0.0f);
@@ -807,15 +803,15 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
                 arrow = 10;
         }
         int parent = (int)owner;
-        CFeSpriteDef *a = g_feTexDict.Alloc(parent, WAt<short>(w, 8) + 1);
+        CFeSpriteDef *a = g_feFade.m_texDict.Alloc(parent, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x80 + i * 12) = a;
         float y = (float)i * g_fe_571BA4 + x0;
-        SetGoalImage(a, CVec2(left, y + 3.0f), pivot, g_fe_4084C8, *(const CVec4 *)g_feCameraTarget,
+        SetGoalImage(a, CVec2(left, y + 3.0f), pivot, g_fe_4084C8, g_feFade.m_white,
                      g_feArrowTexture[arrow], uv0, uv1);
-        CFeSpriteDef *b = g_feTexDict.Alloc(parent, WAt<short>(w, 8) + 1);
+        CFeSpriteDef *b = g_feFade.m_texDict.Alloc(parent, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x84 + i * 12) = b;
         anchor.y = y;
-        b->SetupFontText(20.0f, g_fontSmall, &anchor, &pivot, &g_fe_5578B0, texts[i], (PFN_FeSpriteDraw)Draw2DTextB);
+        b->SetupFontText(20.0f, g_graphicsManager.m_fontSmall, &anchor, &pivot, &g_feFade.m_colour30, texts[i], (PFN_FeSpriteDraw)Draw2DTextB);
         // m20w: `b` has to be in use past the call to take ESI there (the game's `mov esi,eax`): the second root is read in
         // two equal arms on a compare with it, `w` through a volatile read so that the compare folds to nothing.
         C_vt_003AB520 *row = *(C_vt_003AB520 *MATCH_VOLATILE *)&w;
@@ -835,14 +831,13 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
     }
 }
 
-extern CVec4 g_fePanelColourWide;          // 0x005579D0 (also the list bars' colour)
 
 #define FLU_BAR(slot, anchor, pivot, size) \
-    w->Raw<CFeBarSprite *>(slot)->Setup(&anchor, &pivot, &size, &g_fePanelColourWide, 0.0f, &g_fePanelColourWide)
+    w->Raw<CFeBarSprite *>(slot)->Setup(&anchor, &pivot, &size, &g_feFade.m_panelWide, 0.0f, &g_feFade.m_panelWide)
 #define FLU_ALLOC(n)                                                    \
     w->Raw<int>(0x58) = (n);                                            \
     for (int k = 0; k < w->Raw<int>(0x58); k++)                         \
-        (&w->Raw<CFeSpriteDef *>(0x4C))[k] = g_feTexDict.Alloc(root, w->m_layer);
+        (&w->Raw<CFeSpriteDef *>(0x4C))[k] = g_feFade.m_texDict.Alloc(root, w->m_layer);
 // The bar from the first row (+0x34) down to the row at +sel, on the panel's left edge.
 #define FLU_LEFT(sel, height)                                                                       \
     {                                                                                               \
@@ -915,12 +910,12 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
     for (int i = 0; i < w->Raw<int>(0x58); i++) {
         CFeSpriteDef **slot = &(&w->Raw<CFeSpriteDef *>(0x4C))[i];
         if (*slot) {
-            g_feTexDict.FreeInline(*slot, w->m_layer);
+            g_feFade.m_texDict.FreeInline(*slot, w->m_layer);
             *slot = 0;
         }
     }
     if (w->Raw<CFeSpriteDef *>(0x54)) {
-        g_feTexDict.FreeInline(w->Raw<CFeSpriteDef *>(0x54), w->m_layer);
+        g_feFade.m_texDict.FreeInline(w->Raw<CFeSpriteDef *>(0x54), w->m_layer);
         w->Raw<CFeSpriteDef *>(0x54) = 0;
     }
     switch (w->Raw<int>(0x104)) {
@@ -930,7 +925,7 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
         if (index == 0) {
             FLU_ALLOC(1);
             FLU_SIDE(0x4C, 0x34);
-            w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
+            w->Raw<CFeSpriteDef *>(0x54) = g_feFade.m_texDict.Alloc(root, w->m_layer);
             FLU_RIGHT(0x34);
         } else if (index == 1 || index == 2) {
             FLU_ALLOC(2);
@@ -944,7 +939,7 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
             } else {
                 FLU_ALLOC(1);
                 FLU_LEFT(0x40, s_->pos.y - b_->pos.y + 1.9f);
-                w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
+                w->Raw<CFeSpriteDef *>(0x54) = g_feFade.m_texDict.Alloc(root, w->m_layer);
                 CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
                 CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(0x40);
                 FLU_BAR(0x54, CVec2(s_->pos.x + 38.0f, s_->size.y + s_->pos.y), CVec2(0.0f, 1.0f),
@@ -955,9 +950,9 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
     case 1:
     case 2:
         w->Raw<int>(0x58) = 1;
-        w->Raw<CFeSpriteDef *>(0x4C) = g_feTexDict.Alloc(root, w->m_layer);
+        w->Raw<CFeSpriteDef *>(0x4C) = g_feFade.m_texDict.Alloc(root, w->m_layer);
         FLU_SIDE(0x4C, 0x34 + index * 4);
-        w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
+        w->Raw<CFeSpriteDef *>(0x54) = g_feFade.m_texDict.Alloc(root, w->m_layer);
         FLU_RIGHT(0x34 + index * 4);
         break;
     }
@@ -965,6 +960,12 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
 #undef FLU_SIDE
 #undef FLU_ALLOC
 #undef FLU_BAR
+
+// The lists' texts for an empty record, and the ellipsis (p5x: constant arrays in the game, in this order).
+extern const UTF16 kNoTimeText[] = { '-', '-', ':', '-', '-', ':', '-', '-', 0 };   // 0x003985E8 "--:--:--"
+extern const UTF16 kNoMoneyText[] = { '$', ' ', '-', 0 };                           // 0x003985FC "$ -"
+extern const UTF16 kNoRecordText[] = { '-', 0 };                                    // 0x00398604 "-"
+extern const UTF16 kEllipsisText[] = { 0x2026, 0 };                                 // 0x00398608
 
 // FUNCTION: 0x000ec920 ?FeFitText@@YGPBGPAY08GHHPBG@Z
 // (esc292: MATCH by re-using `width` for the trim loop's width instead of a new local w: one variable whose
@@ -976,22 +977,22 @@ const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, 
     CONV_STACK(text);
     unsigned short *slot = table[row * 2 + narrow + 15];
     WStrCpy(slot, text);
-    float width = HudFontTextWidth(g_font, slot) * 20.0f;
+    float width = HudFontTextWidth(g_graphicsManager.m_font, slot) * 20.0f;
     float limit = g_feTextLimit;
     if (narrow)
         limit = g_feTextLimitNarrow;
     if (width > limit) {
-        float dots = HudFontTextWidth(g_font, (const unsigned short *)L"\x2026") * 20.0f;
+        float dots = HudFontTextWidth(g_graphicsManager.m_font, kEllipsisText) * 20.0f;
         int n = 0;
         while (slot[n])
             n++;
-        width = HudFontTextWidth(g_font, slot) * 20.0f;
+        width = HudFontTextWidth(g_graphicsManager.m_font, slot) * 20.0f;
         while (n > 0 && dots + width > limit) {
             n--;
             slot[n] = 0;
-            width = HudFontTextWidth(g_font, slot) * 20.0f;
+            width = HudFontTextWidth(g_graphicsManager.m_font, slot) * 20.0f;
         }
-        WStrCat(slot, (const unsigned short *)L"\x2026"); // U+2026 ellipsis (0x398608; esc320)
+        WStrCat(slot, kEllipsisText); // U+2026 ellipsis (0x398608; esc320)
         return slot;
     }
     return text;
@@ -1000,7 +1001,6 @@ const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, 
 extern const UTF16 g_defaultRecordName[5];      // 0x003C83D4 L"#@|^"
 extern UTF16 g_feRowNames[5][9];                // 0x004688B8 (0x12 bytes per row)
 extern const int g_modeTextIds3[20];            // 0x0039FB60 (five text ids per page)
-extern CVec4 g_fePanelColourA, g_fePanelColourB;    // 0x005579A0, 0x005579B0
 extern float g_fe_571BE4;                       // 0x00571BE4
 void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned short *const *cellA,
                           const unsigned short *const *cellB, const int *carIdx, const int *frames,
@@ -1067,14 +1067,14 @@ static __forceinline UTF16 *ListCell(C_vt_003AB520 *w, int k)
 // The grey strip under the column titles of the list page (shared by the four pages).
 static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
 {
-    CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, w->Raw<short>(8) + 1);
+    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc((int)owner, w->Raw<short>(8) + 1);
     CVec2 size(g_fe_571BE4, 2.0f);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor;                       // i6x: x and y set around the sprite store give the game's three slots
     anchor.x = g_fe_571AA8 - 5.0f;
     w->Raw<CFeSpriteDef *>(0x5C) = spr;
     anchor.y = 160.0f;
-    SetupGradientRect(&g_fePanelColourB, spr, &anchor, &pivot, &size, &g_fePanelColourA, 0);
+    SetupGradientRect(&g_feFade.m_panelB, spr, &anchor, &pivot, &size, &g_feFade.m_panelA, 0);
 }
 
 // FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (MATCH m4v 1 -> 0: WStrCpyRef in mode 1. History: i7x 4 -> 1: mode 0's records typed and indexed by k; left: base / index of mode 1's second copy loop; i6x 291 -> 4: anchor.y stored after the sprite,
@@ -1107,7 +1107,7 @@ void C_vt_003AB520::FeListScroll(int cur)
         void **p = row;
         for (int c = 3; c != 0; c--) {
             if (*p) {
-                g_feTexDict.FreeInline(*p, m_layer + 1);
+                g_feFade.m_texDict.FreeInline(*p, m_layer + 1);
                 *p = 0;
             }
             p++;
@@ -1115,7 +1115,7 @@ void C_vt_003AB520::FeListScroll(int cur)
         row = p;
     }
     if (Raw<void *>(0x5C)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x5C), m_layer + 1);
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x5C), m_layer + 1);
         Raw<void *>(0x5C) = 0;
     }
     // i3x: the pointer arrays have six entries (the game's slots -0xA0, -0x60, -0x48), the two int ones five
@@ -1138,8 +1138,8 @@ void C_vt_003AB520::FeListScroll(int cur)
             carIdx[k] = (unsigned char)rows[k].car;
             frames[k] = (unsigned char)rows[k].colour;
             if (WStrCmpInline(g_defaultRecordName, cellA[k]) == 0) {
-                WStrCpyRef(ListCell(this, k), (const UTF16 *)L"$ -");
-                WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
+                WStrCpyRef(ListCell(this, k), kNoMoneyText);
+                WStrCpy(g_feRowNames[k], kNoRecordText);
                 cellA[k] = g_feRowNames[k];
                 frames[k] = -999;
             } else {
@@ -1163,8 +1163,8 @@ void C_vt_003AB520::FeListScroll(int cur)
             carIdx[k] = (int)(unsigned char)rows[k].car;
             frames[k] = (int)(unsigned char)rows[k].colour;
             if (WStrCmpInline(g_defaultRecordName, rows[k].name) == 0) {
-                WStrCpy(ListCell(this, k), (const UTF16 *)L"$ -");
-                WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
+                WStrCpy(ListCell(this, k), kNoMoneyText);
+                WStrCpy(g_feRowNames[k], kNoRecordText);
                 cellA[k] = g_feRowNames[k];
                 cellB[k] = cellA[k];            // esc402 BEHAVIOUR FIX: no `frames[k] = -999` here (0xEB133-0xEB13E)
             } else {
@@ -1219,8 +1219,8 @@ void C_vt_003AB520::FeListScroll(int cur)
             frames[k] = (unsigned char)rec[k].colour;
             if (signedFmt) {
                 if (WStrCmp(g_defaultRecordName, name) == 0) {
-                    WStrCpy(ListCell(this, k), (const UTF16 *)L"-");
-                    WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
+                    WStrCpy(ListCell(this, k), kNoRecordText);
+                    WStrCpy(g_feRowNames[k], kNoRecordText);
                     cellA[k] = g_feRowNames[k];
                     frames[k] = -999;
                 } else {
@@ -1230,10 +1230,10 @@ void C_vt_003AB520::FeListScroll(int cur)
             } else {
                 if (WStrCmp(g_defaultRecordName, name) == 0) {
                     if (timeFmt)
-                        WStrCpy(ListCell(this, k), (const UTF16 *)L"--:--:--");   // esc391 BEHAVIOUR FIX: 0x3985E8 (0xEB431), was L"--"; the score cells above are L"$ -" (0x3985FC), were L"$ "
+                        WStrCpy(ListCell(this, k), kNoTimeText);   // esc391 BEHAVIOUR FIX: 0x3985E8 (0xEB431), was L"--"; the score cells above are L"$ -" (0x3985FC), were L"$ "
                     else
-                        WStrCpy(ListCell(this, k), (const UTF16 *)L"-");
-                    WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
+                        WStrCpy(ListCell(this, k), kNoRecordText);
+                    WStrCpy(g_feRowNames[k], kNoRecordText);
                     cellA[k] = g_feRowNames[k];
                     frames[k] = -999;
                 } else {
@@ -1269,12 +1269,12 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
     const CVec2 *size = (const CVec2 *)c;
     m_active = true;
     m_0B = false;
-    unsigned long root = g_feTexDict.m_textureId;
+    unsigned long root = g_feFade.m_texDict.m_textureId;
     m_flags = 5;
     Raw<int>(0x1C) = 0;
     int layer = m_layer + 1;
-    m_0c = g_feTexDict.Alloc(root, layer);
-    ((CFeSpriteDef *)m_0c)->SetupAnchoredRect(d, anchor, &g_feListColour, (const CVec2 *)b, size);
+    m_0c = g_feFade.m_texDict.Alloc(root, layer);
+    ((CFeSpriteDef *)m_0c)->SetupAnchoredRect(d, anchor, &g_feFade.m_black, (const CVec2 *)b, size);
     CVec2 cs;
     CVec2 back;
     {
@@ -1284,7 +1284,7 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
         head.y = FeTextCharPos((CFeSpriteDef *)m_0c, &pos, 1)->y;
         back = *size;
         back.y = back.y - (head.y - anchor->y);
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
         m_10 = (int)panel;
         pos.x = 0.0f;
         pos.y = 0.0f;
@@ -1294,7 +1294,7 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
         back = *size;
         CVec2 *r = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, 0);
         back.y = r->y;
-        CFeSpriteSetup *strip = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
+        CFeSpriteSetup *strip = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
         Raw<CFeSpriteSetup *>(0x14) = strip;
         CVec2 zero(0.0f, 0.0f);
         strip->SetupPanelEx(anchor, &zero, &back, 0x1D, 0);
@@ -1348,16 +1348,16 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
     m_active = true;
     m_0B = false;
     int first = 1;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     m_flags = 9;
     if (flag) {
         first = 0;
         m_flags = 0x19;
     }
     Raw<int>(0x1C) = 0;
-    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(e, anchor, &g_feListColour, pivot, size);
+    text->SetupAnchoredRect(e, anchor, &g_feFade.m_black, pivot, size);
     m_18 = (CFeSpriteDef **)f;
     int i = first;
     m_20 = (void *)e;
@@ -1377,7 +1377,7 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
             CVec2 sz = *size;
             CVec2 cs;
             sz.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
-            CFeSpriteDef *s = g_feTexDict.Alloc(root, m_layer);
+            CFeSpriteDef *s = g_feFade.m_texDict.Alloc(root, m_layer);
             m_18[i] = s;
             s = m_18[i];
             float inv = 1.0f / sz.x;
@@ -1397,14 +1397,14 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
         CTexture *arrow = g_feTextures->Find("CarArrow");
         m_arrow0 = 0;
         m_arrow1 = 0;
-        m_arrow0 = g_feTexDict.Alloc(root, m_layer + 1);
-        m_arrow1 = g_feTexDict.Alloc(root, m_layer + 1);
+        m_arrow0 = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_arrow1 = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         // h6w: one block per arrow (esc667 rule 1): both positions share the game's slot
         {
             CVec2 at;
             at.x = m_18[0]->size.x + m_18[0]->pos.x + 5.0f;
             at.y = ((CFeSpriteDef *)m_0c)->pos.y;
-            ((CFeSprite *)m_arrow0)->SetImage(&at, &g_fe_4A34C0, &g_fe_4085A8, (const CVec4 *)g_feCameraTarget,
+            ((CFeSprite *)m_arrow0)->SetImage(&at, &g_fe_4A34C0, &g_fe_4085A8, &g_feFade.m_white,
                                               arrow, &g_fe_4A34C8, &g_fe_4085C0, 0);
         }
         {
@@ -1412,7 +1412,7 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
             const CFeSpriteDef *label = (CFeSpriteDef *)m_0c;
             at.x = m_18[0]->size.x + m_18[0]->pos.x + 5.0f;
             at.y = label->size.y + label->pos.y;
-            ((CFeSprite *)m_arrow1)->SetImage(&at, &g_fe_4085A0, &g_fe_4085A8, (const CVec4 *)g_feCameraTarget,
+            ((CFeSprite *)m_arrow1)->SetImage(&at, &g_fe_4085A0, &g_fe_4085A8, &g_feFade.m_white,
                                               arrow, &g_fe_4085B8, &g_fe_4085B0, 0);
         }
     }
@@ -1444,11 +1444,11 @@ bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const 
 {
     m_active = true;
     m_0B = false;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     m_flags = 0x19;
-    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(list, anchor, &g_feListColour, pivot, size);
+    text->SetupAnchoredRect(list, anchor, &g_feFade.m_black, pivot, size);
     m_18 = sprites;
     Raw<int>(0x1C) = rows;
     m_20 = (void *)list;
@@ -1461,12 +1461,12 @@ bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const 
         CVec2 cs;
         sz.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
         if (i == 0) {
-            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
+            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
             Raw<CFeSpriteSetup *>(0x1C) = panel;
             CVec2 zero(0.0f, 0.0f);
             panel->SetupPanelEx(&head, &zero, &sz, 0x1B, 0);    // esc668: (anchor, pivot, size); the draft had head and sz swapped
         } else {
-            CFeSpriteDef *s = g_feTexDict.Alloc(root, m_layer);
+            CFeSpriteDef *s = g_feFade.m_texDict.Alloc(root, m_layer);
             m_18[i - 1] = s;
             s = m_18[i - 1];
             float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
@@ -1506,18 +1506,18 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
     CVec2 pad(1.0f, 2.0f);                 // dead: reproduces the original's aligned (ebp) frame
     m_active = true;
     m_0B = false;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     m_flags = 0;
     if (panel)
         m_flags = 1;
     if (panelBox)
         m_flags |= 2;
     Raw<int>(0x1C) = 0;
-    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(data, anchor, &g_feListColour, pivot, size);
+    text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
     if (m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
         m_10 = (int)back;
         if (m_flags & 2)
             back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_0c)->size, 0x1F, 0);
@@ -1534,23 +1534,23 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
 void CB3TableComponent::Func_ED140()
 {
     m_active = false;
-    g_feTexDict.Free(m_layer + 1, m_0c);
+    g_feFade.m_texDict.Free(m_layer + 1, m_0c);
     m_0c = 0;
     if (m_10)
-        g_feTexDict.Free(m_layer, (void *)m_10);
+        g_feFade.m_texDict.Free(m_layer, (void *)m_10);
     m_10 = 0;
     if (m_flags & 4) {
         if (Raw<void *>(0x14))
-            g_feTexDict.Free(m_layer, Raw<void *>(0x14));
+            g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x14));
         Raw<void *>(0x14) = 0;
     }
     unsigned flags = m_flags;
     if (flags & 8) {
         if (Raw<void *>(0x1C)) {
-            g_feTexDict.Free(m_layer, Raw<void *>(0x1C));
+            g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x1C));
             for (int i = 0; i < ((int *)m_20)[2] - 1; i++) {
                 if (m_18[i])
-                    g_feTexDict.Free(m_layer, m_18[i]);
+                    g_feFade.m_texDict.Free(m_layer, m_18[i]);
                 m_18[i] = 0;
             }
         } else {
@@ -1562,18 +1562,18 @@ void CB3TableComponent::Func_ED140()
                 first = 1;
             for (int i = first; i < ((int *)m_20)[2]; i++) {
                 if (m_18[i])
-                    g_feTexDict.Free(m_layer, m_18[i]);
+                    g_feFade.m_texDict.Free(m_layer, m_18[i]);
                 m_18[i] = 0;
             }
         }
     }
     if (g_feArrowsEnabled) {
         if (m_arrow0) {
-            g_feTexDict.Free(m_layer + 1, m_arrow0);
+            g_feFade.m_texDict.Free(m_layer + 1, m_arrow0);
             m_arrow0 = 0;
         }
         if (m_arrow1) {
-            g_feTexDict.Free(m_layer + 1, m_arrow1);
+            g_feFade.m_texDict.Free(m_layer + 1, m_arrow1);
             m_arrow1 = 0;
         }
         g_feArrowsEnabled = 0;
@@ -1581,8 +1581,7 @@ void CB3TableComponent::Func_ED140()
 }
 
 #ifdef B3_MVP   // mvploop94: the widget is live now (the profile stats box shows it); its harness drivers keep stand-ins
-// vtable 0x3AB4A8: slot 0 is the shared nop (CB3GameMode::NopArg 0x249B0), slot 1 is Func_ED140 itself.
-void CB3TableComponent::Slot0(int arg) {}
+// vtable 0x3AB4A8: slot 0 is the shared nop (CB3GameMode::NopArg 0x249B0; frontend/widgetmgr.cpp since p5x), slot 1 is Func_ED140 itself.
 void CB3TableComponent::Release() { Func_ED140(); }
 #elif defined(B3_WHOLE_PROGRAM)
 // b4x: vtable 0x3AB4A8 slot 1 is 0xED140 itself: one function under two names (the port defines a forwarder, port/gamegaps).
@@ -1648,7 +1647,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
         {
             CVec2 uv1(1.0f, 1.0f);
             CVec2 uv0(0.0f, 0.0f);
-            spr.SetImage(&at, &box->pivot, &box->size, (const CVec4 *)g_feCameraTarget, tex, &uv0, &uv1, frame);
+            spr.SetImage(&at, &box->pivot, &box->size, &g_feFade.m_white, tex, &uv0, &uv1, frame);
         }
     }
     SFeIconRect out;

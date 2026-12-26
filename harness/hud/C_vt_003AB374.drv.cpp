@@ -1,6 +1,7 @@
 // Harness driver for src/hud/C_vt_003AB374.cpp (letterbox widget).
 #include "hud/letterboxwidget.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;                  // 0x004A71A0 (current, sub)
@@ -14,7 +15,7 @@ unsigned int   g_2dBatchCount;
 
 // esc441: escaped: the game re-reads it after the (leaf, this-writing) SetImage call in Rebuild 0x50A70.
 void *volatile g_escFeTexture464658 = &g_feTexture464658;
-void *volatile g_escHudFont = &g_hudFont;               // h16d: written by another TU (0x50A70 reads it again)
+void *volatile g_escHudFont = &g_graphicsManager.m_font;               // h16d: written by another TU (0x50A70 reads it again)
 CVec2          g_uvTopLeft;             // 0x0056FD98
 CVec2          g_uvBottomRight;         // 0x0056FDA0
 

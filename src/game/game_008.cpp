@@ -6,71 +6,71 @@ int CStatusTable::GetValue(int type)
 {
     switch (type) {
     case 0:
-        return r050.value;
+        return m_rec054.size;
     case 1:
         if (mode == 0)
-            return r8e0[0].value;
+            return m_rec8e4[0].size;
         if (mode == 2)
-            return r420[0].value;
-        return r100[0].value;
+            return m_rec424[0].size;
+        return m_rec104[0].size;
     case 2:
         if (mode == 2)
-            return r820[0].value;
-        return r360[0].value;
+            return m_rec824[0].size;
+        return m_rec364[0].size;
     case 3:
         if (mode == 0)
-            return r910.value;
+            return m_rec914.size;
         if (mode == 2)
-            return r480.value;
-        return r160.value;
+            return m_rec484.size;
+        return m_rec164.size;
     case 5:
         if (mode == 0)
-            return r930.value;
+            return m_rec934.size;
         if (mode == 2)
-            return r490.value;
-        return r170.value;
+            return m_rec494.size;
+        return m_rec174.size;
     case 6:
         if (mode == 2)
-            return r4a0[0].value;
-        return r180[0].value;
+            return m_rec4a4[0].size;
+        return m_rec184[0].size;
     case 7:
         if (mode == 2)
-            return r5d0[0].value;
-        return r220[0].value;
+            return m_rec5d4[0].size;
+        return m_rec224[0].size;
     case 8:
-        return r060.value;
+        return m_rec064.size;
     case 9:
         if (mode == 2)
-            return r800.value;
-        return r340.value;
+            return m_rec804.size;
+        return m_rec344.size;
     case 10:
-        return r010.value;
+        return m_rec014.size;
     case 11:
-        return r020.value;
+        return m_rec024.size;
     case 13:
         if (mode == 2)
-            return r810.value;
-        return r350.value;
+            return m_rec814.size;
+        return m_rec354.size;
     case 12:
-        return r030.value;
+        return m_rec034.size;
     case 14:
-        return value00C;
+        return m_rec004.size;
     case 15:
-        return r040.value;
+        return m_rec044.size;
     case 16:
-        return r940.value;
+        return m_rec944.size;
     case 17:
-        return r960.value;
+        return m_rec964.size;
     case 20:
-        return r950.value;
+        return m_rec954.size;
     case 18:
-        return r970.value;
+        return m_rec974.size;
     case 19:
-        return r900.value;
+        return m_rec904.size;
     case 21:
-        return r070[0].value;
+        return m_rec074[0].size;
     case 22:
-        return r0f0.value;
+        return m_rec074[8].size;
     }
     return -1;
 }

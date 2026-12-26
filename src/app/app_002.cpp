@@ -27,7 +27,7 @@ void CAppState::Init()
 {
     g_420C60 = 0;
     g_420C5C = 0x40;
-    ResetDebugDisplay((CDebugDisplay *)debug);
+    ResetDebugDisplay(&debug);
     m_25f0 = false;
     m_25f1 = false;
     m_25f2 = false;
@@ -85,7 +85,7 @@ void ApplyPauseRequests(CAppState *app)
 // bounds and, while the fade counter runs, the queued debug geometry.
 void CAppState::DrawDebug()
 {
-    CDebugDisplay *d = (CDebugDisplay *)debug;
+    CDebugDisplay *d = &debug;
     if (d->show07)
         d->DrawSkeletons();
     if (d->show08)
@@ -159,7 +159,7 @@ void CLine3D::Draw(const CColourF *colour)
 #pragma inline_depth()
 
 // FUNCTION: 0x00014170
-// Debug text: converts a UTF-8 string and draws it in g_font (the arguments after the string are
+// Debug text: converts a UTF-8 string and draws it in g_graphicsManager.m_font (the arguments after the string are
 // forwarded: the caller at 0x14550 passes two pointers, a size of 20.0 and a position).
 // Whole-program link: 0 since m1l (AppCallback14470 calls it through DbgBar, so this function has no aligned entry; before, ours
 // padded the frame by 4 for DrawFontString).
@@ -167,7 +167,7 @@ void __fastcall DrawDebugString(int unused, const char *text, float a, float b, 
 {
     wchar_t buf[256];
     Utf8ToUnicode(text, (UTF16 *)buf, 256);
-    DrawFontString(g_font, buf, a, b, size, pos);
+    DrawFontString(g_graphicsManager.m_font, buf, a, b, size, pos);
 }
 
 // The stroke font used by CText3D::Draw: per glyph six line segments of (x0, y0, x1, y1) bytes on a
@@ -268,8 +268,8 @@ static __forceinline void AppDebugAlign16()
 // the only exact form; history: only the epilogue differed: the game reloads X at g_app+0x2600 and stores it back before `Y += 16`, and ours drops that self-store; tried: X*=1, X=X, X-=0, a copy local, (float)(double)X, member-wise CVec2 ref, a 2-float struct copy (score 28), a CVec2 ctor or operator+ assign (52-92, bigger frame); esc274: X += 0.0f / -0.0f, 0+X, X/=1, a 0 dx local, reference locals (all folded, 8), x/y locals read at the top (69: spilled), _mm_store_ss(&X, _mm_load_ss(&X)) (14: keeps the store but via a register address); suspect: a cursor struct/helper whose X write the optimiser can't see as a no-op, e.g. a clamp or a write through another type; best score 8; esc325: `_mm_store_ss(&X, _mm_set_ss(X))` keeps the self-store (7: the intrinsic store always takes its address in a register, `mov eax,&X; movss [eax]`, also through a view struct or g_app.pad2600), `X = _mm_set_ss(X).m128_f32[0]` keeps it via a stack round trip (8), _mm_load_ss + m128_f32 (15), a float* cursor with nx/ny locals (8, folded), int-pun copy (8); best score 7)
 // Debug text readout at (g_app+0x2600, +0x2604): the label, three numbers in a row and a bar
 // of up to ten '*' for the ratio of the last two. The cursor moves down 16 per call.
-#define APP_DEBUG_X (*(float *)((char *)&g_app + 0x2600))
-#define APP_DEBUG_Y (*(float *)((char *)&g_app + 0x2604))
+#define APP_DEBUG_X g_app.m_textX
+#define APP_DEBUG_Y g_app.m_textY
 #pragma inline_depth(0)
 void AppCallback14470(const char *text, float a, float b, float c, bool flag)
 {
@@ -285,16 +285,16 @@ void AppCallback14470(const char *text, float a, float b, float c, bool flag)
     wchar_t wtext[256];
     char buf[32];
     Utf8ToUnicode(text, (UTF16 *)wtext, 256);
-    DrawFontString(g_font, wtext, APP_DEBUG_X, APP_DEBUG_Y, 20.0f, &colour.r);
+    DrawFontString(g_graphicsManager.m_font, wtext, APP_DEBUG_X, APP_DEBUG_Y, 20.0f, &colour.r);
     sprintf(buf, "%.03f", (double)a);
     Utf8ToUnicode(buf, (UTF16 *)wtext, 256);
-    DrawFontString(g_font, wtext, APP_DEBUG_X + 270.0f, APP_DEBUG_Y, 20.0f, &colour.r);
+    DrawFontString(g_graphicsManager.m_font, wtext, APP_DEBUG_X + 270.0f, APP_DEBUG_Y, 20.0f, &colour.r);
     sprintf(buf, "%.03f", (double)b);
     Utf8ToUnicode(buf, (UTF16 *)wtext, 256);
-    DrawFontString(g_font, wtext, APP_DEBUG_X + 340.0f, APP_DEBUG_Y, 20.0f, &colour.r);
+    DrawFontString(g_graphicsManager.m_font, wtext, APP_DEBUG_X + 340.0f, APP_DEBUG_Y, 20.0f, &colour.r);
     sprintf(buf, "%.03f", (double)c);
     Utf8ToUnicode(buf, (UTF16 *)wtext, 256);
-    DrawFontString(g_font, wtext, APP_DEBUG_X + 410.0f, APP_DEBUG_Y, 20.0f, &colour.r);
+    DrawFontString(g_graphicsManager.m_font, wtext, APP_DEBUG_X + 410.0f, APP_DEBUG_Y, 20.0f, &colour.r);
     if (g_app.m_2608 && c > 0.0f) {
         int n = Clamp(1 - (int)((1.0f - b / c) * -10.0f), 0, 10);
         if (n > 0) {

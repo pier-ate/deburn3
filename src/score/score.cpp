@@ -11,6 +11,7 @@
 #include "app/racetask.h"
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"
+#include "gamemodes/statustable_aae48.h"
 
 // Link-only escape (p572, esc229 linkctx.py kind 2): score's, gamemodes_007's, crashprops' and vehicleaudio's
 // harnesses escape g_slotCars. /OPT:REF drops the array.
@@ -80,13 +81,13 @@ void NetFlag01_B(CNetSession *session, int slot)
 // Mirror of UnregisterScoreTuning (0x192320), below; the externs it uses are declared further down.
 // CValueRegistry::Register is the out-of-line call (0x1AEDB0); the rest of RegisterFloat (0x1AEE20) and its
 // integer twin is expanded here for every entry. Entry types: VALUE_FLOAT (2) and VALUE_INT (1).
-#define SCORE_CFG "../Export/ValueDB/Score.cfg"
+extern const char kScoreCfg[64] = "../Export/ValueDB/Score.cfg";    // 0x003A4990 (p5x: a constant array in the game, 64 bytes)
 
 static __forceinline void RegisterScoreFloat(void *var, const char *name, const char *group,
                                              float min, float max, unsigned char count, int flags)
 {
     CValueRegistry *r = &g_valueDB->m_registry;
-    CValueEntry *e = r->Register(name, group, SCORE_CFG, flags);
+    CValueEntry *e = r->Register(name, group, kScoreCfg, flags);
     e->type = VALUE_FLOAT;
     e->var = var;
     e->count = count;
@@ -95,7 +96,7 @@ static __forceinline void RegisterScoreFloat(void *var, const char *name, const 
     if (max != 0.0f || min != 0.0f)
         e->flags |= VALUEFLAG_RANGE;
     r->Apply(e);
-    if (r->IsFileEnabled(SCORE_CFG) == true) {
+    if (r->IsFileEnabled(kScoreCfg) == true) {
         r->Notify(e);
     } else {
         e->type = VALUE_FREE;
@@ -106,14 +107,14 @@ static __forceinline void RegisterScoreFloat(void *var, const char *name, const 
 static __forceinline void RegisterScoreInt(void *var, const char *name, const char *group, unsigned char count)
 {
     CValueRegistry *r = &g_valueDB->m_registry;
-    CValueEntry *e = r->Register(name, group, SCORE_CFG, 0);
+    CValueEntry *e = r->Register(name, group, kScoreCfg, 0);
     e->type = VALUE_INT;
     e->var = var;
     e->count = count;
     *(int *)&e->min = 0;
     *(int *)&e->max = 0;
     r->Apply(e);
-    if (r->IsFileEnabled(SCORE_CFG) == true) {
+    if (r->IsFileEnabled(kScoreCfg) == true) {
         r->Notify(e);
     } else {
         e->type = VALUE_FREE;
@@ -306,9 +307,9 @@ bool CSnapshotBuffer::Prepare()
         return false;
     f80 = hdr.f08;
     if (data == 0) {
-        unsigned p = g_snapBufferLock.TryAcquire(g_localOwnerId);
+        unsigned p = g_statusTable.m_rec064.TryAcquire(g_statusTable.mode);
         data = (void *)p;
-        int limit = g_snapBufferLock.pad;
+        int limit = g_statusTable.m_rec064.size;
         f60 = 0;
         base = p;
         f70 = limit;

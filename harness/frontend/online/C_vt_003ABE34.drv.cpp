@@ -21,6 +21,9 @@
 #include "online_standins.h"
 
 #include <xtl.h>
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 int g_language;
 // g_textBank escapes too: 0xB34F0 reloads it after each store into the screen (the game's code takes its address).
 void *volatile g_b34Esc[] = { &g_netSession, &g_feFade, &g_textBank };

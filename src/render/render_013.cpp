@@ -3,8 +3,7 @@
 #include "render/shapeparticles.h"
 
 #include "core/vec4init.h"
-extern SVec4Init kParticleColourScaleData;  // 0x003FBEE0 {0.5, 0.5, 0.5, 0}
-#define kParticleColourScale ((const CVec4 &)kParticleColourScaleData)
+extern CVec4F kParticleColourScale;  // 0x003FBEE0 {0.5, 0.5, 0.5, 0}
 
 // esc499: the game loads all three components before storing any (x through EBX, y/z through
 // XMM4/XMM3): the arguments of an inline setter, not three member copies.
@@ -70,5 +69,5 @@ void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec4init.h"
 extern const float kParticleGravity = -9.8f;             // 0x00387464
-SVec4Init kParticleColourScaleData = { 0.5f, 0.5f, 0.5f, 0.0f }; // 0x003FBEE0
+CVec4F kParticleColourScale(0.5f, 0.5f, 0.5f, 0.0f);             // 0x003FBEE0
 // ==== end of data ====

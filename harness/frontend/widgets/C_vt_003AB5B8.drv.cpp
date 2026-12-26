@@ -9,8 +9,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3ConnectionAnimationCompone
     w->Init();
 }
 
-int   g_feScreenPhase;
-void *volatile g_slot0Escape[] = { &g_feScreenPhase, &g_timeStep };
+void *volatile g_slot0Escape[] = { &g_feFade.m_phase, &g_timeStep };
 extern "C" __declspec(dllexport) void HarnessSlot0(CB3ConnectionAnimationComponent *w)
 {
     CFeWidget *p = w;

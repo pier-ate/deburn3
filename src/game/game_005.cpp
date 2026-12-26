@@ -1,10 +1,11 @@
 // Rumble state and input initialisation (config/tu_split.csv tu 11, 0x17FF0-0x18110).
 #include "game/input.h"
+#include "frontend/fefade.h"
 
 // FUNCTION: 0x00017ff0
 void CInput::SetLargeHold(char player, float level, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (CanRumble(player, mask) && level != largeHold[player])
         largeHold[player] = level * 0.9f;

@@ -16,6 +16,7 @@
 #include "frontend/screenmgr.h"           // g_feFade
 #include "hud/hudwidget.h"                // CHudSprite::SetPromptText
 #include "core/textbank.h"
+#include "render/graphicsmgr.h"
 
 // The layout of m_data (the object starts at +0x0C).
 struct C518Data
@@ -121,7 +122,7 @@ bool C_vt_003AB518::Func_C3370(bool startInState3)
     // pointer by 0x0C, the game addresses everything from `this` (ECX).
     m_active = true;
     m_0B = false;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     *(float *)((char *)this + 0xA0) = -1.0f;    // m_A0
     *(float *)((char *)this + 0x9C) = 0.0f;     // m_9C
     *(int *)((char *)this + 0x94) = 0;          // m_94
@@ -148,7 +149,7 @@ bool C_vt_003AB518::Func_C3370(bool startInState3)
     rootRef->pos = *(CVec2 *)&g_fe_406EC0;      // 0x406EC0/4: the viewport origin, copied whole
     CVec2 size(g_fe_570410 - g_fe_406EC0.x, g_fe_570414 - g_fe_406EC0.y);
     rootRef->size = size;
-    g_feTexDict.m_layers[m_layer].m_0C = (int)rootRef;
+    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)rootRef;
     return true;
 }
 
@@ -184,7 +185,7 @@ void C_vt_003AB518::Release()
     int n = 32;
     do {
         if (*p) {
-            g_feTexDict.FreeInline(*p, m_layer);
+            g_feFade.m_texDict.FreeInline(*p, m_layer);
             *p = 0;
         }
         p++;
@@ -287,11 +288,11 @@ bool C_vt_003AB518::IsDone()
 void C_vt_003AB518::NextSprite()
 {
     C518Data &d = *(C518Data *)m_data;
-    int tex = g_feTexDict.m_textureId;  // esc70: the member keeps this load above the counter store
+    int tex = g_feFade.m_texDict.m_textureId;  // esc70: the member keeps this load above the counter store
     int slot = (int)d.counter % 32;
     d.counter++;
     if (!d.sprites[slot])
-        d.sprites[slot] = g_feTexDict.Alloc(tex, m_layer);
+        d.sprites[slot] = g_feFade.m_texDict.Alloc(tex, m_layer);
     d.current = d.sprites[slot];
 }
 
@@ -393,12 +394,12 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
         if (kind == 8 || kind == 9) {
             float h = g_c518Heights[kind];
             void **strings = (void **)g_textBank->strings;
-            ((CHudSprite *)d.current)->SetPromptText(g_font, TempVec2(CVec2(g_fe_570418 * 0.5f, g_fe_570414)), TempVec2(CVec2(0.5f, 0.0f)), (const CVec4 *)g_feCameraTarget, 1, 1, 0, h, (const wchar_t *)strings[id], 0, FLT_MAX);
+            ((CHudSprite *)d.current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(g_fe_570418 * 0.5f, g_fe_570414)), TempVec2(CVec2(0.5f, 0.0f)), &g_feFade.m_white, 1, 1, 0, h, (const wchar_t *)strings[id], 0, FLT_MAX);
         } else {
             CFeSpriteDef *spr = d.current;
             CVec2 pivot(0.5f, 0.0f);
             CVec2 anchor(g_fe_570418 * 0.5f, g_fe_570414);
-            spr->SetupFontText(g_c518Heights[kind], g_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[g_c518Colours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
+            spr->SetupFontText(g_c518Heights[kind], g_graphicsManager.m_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[g_c518Colours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
             CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&ts;
         }
@@ -408,7 +409,7 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
         CVec2 size(400.0f, 100.0f);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(g_fe_570418 * 0.5f, g_fe_570414);
-        ((CFeSprite *)d.current)->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
+        ((CFeSprite *)d.current)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
                                            g_fe_46465C, &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
         ret = (CGt2dFrame *)d.current;
     }

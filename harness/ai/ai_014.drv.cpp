@@ -78,10 +78,7 @@ static volatile float g_sinkF;
 extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, CB3AICar *drv, CAISegHolder *lane,
                                                     unsigned short seg, const CVec4 *pos, float *a, float *b, float *c, int k)
 {
-    if (k == 4) {
-        g_sinkF = av->FreeSpaceAt(seg);             // 0x16C76F: this=EAX, index=ECX
-        g_sinkF = av->CoverValueAt(seg);            // 0x16CCCC
-    }
+    // (p5x) GetFreeSpace 0x16C370 / GetCoverValue 0x16C390 are reached through GenerateTarget, as in the game.
     if (k == 3)
         av->CalculateCarPositionInMap();            // 0x16D37F: ebx = map
     if (k == 2)

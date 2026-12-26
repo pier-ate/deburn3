@@ -28,7 +28,7 @@ static void *volatile g_escI;
 struct SThreadHandle { void *handle; unsigned id; };
 extern SThreadHandle g_threads[];
 __declspec(align(16)) char g_statusTableStorage[0x9F8];
-#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCStatusTable@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 extern int g_idBlock[];
 extern int g_frameCountNext;
 extern bool g_flag3F7B14;
@@ -42,7 +42,6 @@ extern const CStateEntry g_menuStateTable[];
 extern float g_frameStep;
 extern CCarSlots g_carSlots;
 extern CB3EATraxDisplay g_eaTraxDisplay;
-CFeFade g_feFade;
 CSaveJob g_saveJob;
 extern SProfileRecord *g_profile;
 extern CValueDB *g_valueDB;

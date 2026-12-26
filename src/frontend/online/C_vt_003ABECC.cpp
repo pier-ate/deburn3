@@ -21,6 +21,7 @@
 #include "camera/tracktables.h"
 #include "frontend/textpanel.h"
 #include "assets/trackregion.h"         // TrackIdRegion
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x00099510 ?BuildOptionList@COnlineScreen3ABECC@@
 // Builds the list of selectable categories: two fixed entries, then every vehicle category (2-8)
@@ -58,7 +59,7 @@ void COnlineScreen3ABECC::BuildOptionList()
 // FUNCTION: 0x00099b20 ?Slot0@COnlineScreen3ABECC@@
 void COnlineScreen3ABECC::Slot0()
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         switch (m_f4) {
         case 1:
             if (m_mode == 1 || m_mode == 0)
@@ -203,7 +204,7 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
 }
 
 // FUNCTION: 0x00099b90 ?Func_99B90@COnlineScreen3ABECC@@
-// The accept tail is written out with the g_fe_557A6C store after the timer/phase stores (OnlineScreenAccept's
+// The accept tail is written out with the g_feFade.m_pad store after the timer/phase stores (OnlineScreenAccept's
 // order gives the store before them); same in 0x9A0D0.
 // Option list input (mode 0): accept stores the choice into the output block and fades out, back
 // leaves, up/down move the cursor, left/right open the value picker 0x9A3A0.
@@ -221,11 +222,11 @@ void COnlineScreen3ABECC::Func_99B90()
             m_sink->OrHi(m_6f0);
             m_sink->OrMid(m_optionIds[m_6f4]);
             m_sink->OrLang(g_language);
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
             return;
         }
@@ -274,12 +275,12 @@ void COnlineScreen3ABECC::Func_99E20()
             m_sink->OrLang(g_language);
             // OnlineScreenAccept written out, the timer stored through a pointer local: that keeps
             // the g_fe_557838 load below OrMid's byte store (esc138).
-            float *timer = &g_feScreenTimer;
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_fe_557A6C = g_game.input.m_b38;
+            float *timer = &g_feFade.m_timer;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_pad = g_game.input.m_b38;
             *timer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
         }
@@ -326,11 +327,11 @@ void COnlineScreen3ABECC::Func_9A0D0()
             } else {
                 m_sink->b18[2] = 0;
             }
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
             return;
         }
@@ -634,23 +635,23 @@ void COnlineScreen3ABECC::Func_9A3A0()
         // copy `mov ebx,ecx` keeps the panel's in EBX and the text takes EDI.
         const unsigned short *text = g_textBank->strings[textId];
         float height = s_panelSize.x - 16.0f;
-        int root = g_feTexDict.m_textureId;
+        int root = g_feFade.m_texDict.m_textureId;
         {
             g_widgetMgr.m_w4A30.m_active = true;
             g_widgetMgr.m_w4A30.m_0B = false;
-            int texture = g_feTexDict.m_textureId;
+            int texture = g_feFade.m_texDict.m_textureId;
             PanelTextBoxOffset();
             g_feTextBoxParams.scale = 1.0f;
-            g_feTextBoxParams.font = g_font;
+            g_feTextBoxParams.font = g_graphicsManager.m_font;
             g_feTextBoxParams.size = 26.0f;
             g_feTextBoxParams.a = -1;
             g_feTextBoxParams.b = -1;
-            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
             g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade,
                                                                         text, &g_feTextBoxParams, 3, 0);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer);
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer);
         g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
         panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A2F90, &s_panelSize, 0x11b, 0);
         return;
@@ -755,23 +756,23 @@ void COnlineScreen3ABECC::Func_9A8D0()
         // out of line, 186 vs 223 instructions).
         const unsigned short *text = g_textBank->strings[textId];
         float height = s_panelSize.x - 16.0f;
-        int root = g_feTexDict.m_textureId;
+        int root = g_feFade.m_texDict.m_textureId;
         {
             g_widgetMgr.m_w4A30.m_active = true;
             g_widgetMgr.m_w4A30.m_0B = false;
-            int texture = g_feTexDict.m_textureId;
+            int texture = g_feFade.m_texDict.m_textureId;
             PanelTextBoxOffset();
             g_feTextBoxParams.scale = 1.0f;
-            g_feTextBoxParams.font = g_font;
+            g_feTextBoxParams.font = g_graphicsManager.m_font;
             g_feTextBoxParams.size = 26.0f;
             g_feTextBoxParams.a = -1;
             g_feTextBoxParams.b = -1;
-            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
             g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade,
                                                                         text, &g_feTextBoxParams, 3, 0);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer);
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer);
         g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
         panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A2F90, &s_panelSize, 0x11b, 0);
         return;
@@ -1242,16 +1243,16 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
     COnlineScreen3ABECC *screen = (COnlineScreen3ABECC *)screenArg;
     // SetCurrentScreen (frontend/screenmgr.h) written out: the title buffer is taken between its two halves, and the
     // four stores go through references, which keeps them in this order in front of the title store (i2o).
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    unsigned short *title = g_feTextHeap;
-    g_feTextHeap += 3;
-    void *&current = *(void **)&g_feCurrentScreen;
-    bool &flag27F = g_feFlag_55927F;
-    float &timer = g_feScreenTimer;
-    int &phase = g_feScreenPhase;
+    unsigned short *title = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 3;
+    void *&current = *(void **)&g_feFade.m_screen;
+    bool &flag27F = g_feFade.m_startFlag;
+    float &timer = g_feFade.m_timer;
+    int &phase = g_feFade.m_phase;
     current = screen;
     flag27F = false;
     timer = 0.0f;

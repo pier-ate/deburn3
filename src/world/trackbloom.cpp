@@ -12,6 +12,7 @@
 #include "game/raceobj.h"               // g_race.trackList
 #include "cg1/cgsid.h"
 #include <string.h>
+#include "gamemodes/statustable_aae48.h"
 
 // FUNCTION: 0x0019b110
 void __stdcall ResetTrackBloom(CTrackBloom *bloom)
@@ -22,12 +23,12 @@ void __stdcall ResetTrackBloom(CTrackBloom *bloom)
     }
     bloom->m_00 = false;
     bloom->m_04 = 0;
-    if (g_localOwnerId == 0)
-        g_3FA5F4.busy = 2;
-    else if (g_localOwnerId == 2)
-        g_3FA154.busy = 2;
+    if (g_statusTable.mode == 0)
+        g_statusTable.m_rec934.busy = 2;
+    else if (g_statusTable.mode == 2)
+        g_statusTable.m_rec494.busy = 2;
     else
-        g_3F9E34.busy = 2;
+        g_statusTable.m_rec174.busy = 2;
     UnregisterValue(&bloom->m_value0);
     UnregisterValue(&bloom->m_value1);
     bloom->m_state = 0x18;
@@ -37,10 +38,10 @@ void __stdcall ResetTrackBloom(CTrackBloom *bloom)
 extern const char *g_cfgPathPrefix;
 extern char g_cfgPath[100];
 
-// The three per-owner lock/buffer slots (g_3FA5F4, g_3FA154, g_3F9E34 are their first words).
+// The three per-owner lock/buffer slots (g_statusTable.m_rec934, g_statusTable.m_rec494, g_statusTable.m_rec174 are their first words).
 static inline CLock *BloomLock()
 {
-    return g_localOwnerId == 0 ? &g_3FA5F4 : g_localOwnerId == 2 ? &g_3FA154 : &g_3F9E34;
+    return g_statusTable.mode == 0 ? &g_statusTable.m_rec934 : g_statusTable.mode == 2 ? &g_statusTable.m_rec494 : &g_statusTable.m_rec174;
 }
 
 // FUNCTION: 0x0019ae10
@@ -69,12 +70,12 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
         bloom->m_state = 2;
         // fall through
     case 2: {
-        if (g_localOwnerId == 0)
-            bloom->m_04 = g_3FA5F4.TryAcquire(g_localOwnerId);
-        else if (g_localOwnerId == 2)
-            bloom->m_04 = g_3FA154.TryAcquire(g_localOwnerId);
+        if (g_statusTable.mode == 0)
+            bloom->m_04 = g_statusTable.m_rec934.TryAcquire(g_statusTable.mode);
+        else if (g_statusTable.mode == 2)
+            bloom->m_04 = g_statusTable.m_rec494.TryAcquire(g_statusTable.mode);
         else
-            bloom->m_04 = g_3F9E34.TryAcquire(g_localOwnerId);
+            bloom->m_04 = g_statusTable.m_rec174.TryAcquire(g_statusTable.mode);
         if (!bloom->m_04)
             return false;
         if ((g_raceState.f10 | g_raceState.f0c) == 0)
@@ -83,12 +84,12 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
             g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
         strcat(path, "static.dat");
         int size;
-        if (g_localOwnerId == 0)
-            size = g_3FA5F4.pad;
-        else if (g_localOwnerId == 2)
-            size = g_3FA154.pad;
+        if (g_statusTable.mode == 0)
+            size = g_statusTable.m_rec934.size;
+        else if (g_statusTable.mode == 2)
+            size = g_statusTable.m_rec494.size;
         else
-            size = g_3F9E34.pad;
+            size = g_statusTable.m_rec174.size;
         bloom->m_loadId = g_loadQueue.Load(path, &bloom->m_00, (void *)bloom->m_04, size);
         bloom->m_state = 3;
         return false;
@@ -121,8 +122,5 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 const char *g_cfgPathPrefix = "../export/ValueDB/TrackBloom/"; // 0x003F762C
-CLock g_3F9E34;                                          // 0x003F9E34
-CLock g_3FA154;                                          // 0x003FA154
-CLock g_3FA5F4;                                          // 0x003FA5F4
-char g_cfgPath[100];                                     // 0x004A1E30
+char g_cfgPath[100] = { 0 };                             // 0x004A1E30
 // ==== end of data ====

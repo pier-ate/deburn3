@@ -12,14 +12,13 @@
 #include "game/savegame.h"
 #include "input/options.h"
 #include "app/racetask.h"
+#include "gamemodes/statustable_aae48.h"
 
 volatile int g_smSink;
 static int volatile g_smA, g_smB;
 void *volatile g_smEsc;
 
 // Data owned by other TUs.
-extern CLock g_audioLockB;  extern CLock g_audioLockA;
-int g_localOwnerId;
 CMusicPreset g_musicPreset;
 extern float g_sfxVolumeStep;
 float g_sfxScaleA = 1.0f, g_sfxScaleB = 0.85f;
@@ -33,7 +32,7 @@ void C_vt_003AD188::Update() { g_smSink = m_slot; }
 bool C_vt_003AD188::Reset(int player) { return player != 0; }
 void CAudioListener::Slot0() { g_smSink = 1; }
 void CAudioListener::Init(int i) { g_smSink = i; }
-void *volatile harness_escape_sm[] = {&g_audioLockA, &g_audioLockB, &g_localOwnerId, &g_options,
+void *volatile harness_escape_sm[] = {&g_statusTable.m_lock1E, &g_statusTable.m_lock20, &g_statusTable.mode, &g_options,
     &g_fileDevice, &g_musicPreset, &g_sfxScaleA, &g_sfxScaleB, g_soundEngineTable,
     g_soundEngineTable2, &g_listenerCtl};
 

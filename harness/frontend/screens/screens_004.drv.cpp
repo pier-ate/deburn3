@@ -15,9 +15,9 @@ CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
 float g_fe_5707B0, g_fe_5707EC;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5707B0, g_fe_5707EC
-// esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_s004Esc[] = { /* esc284: g_promptButtons unescaped (game W0 A0) */ &g_feFlag_55927F,
-                               &g_feScreenTimer, &g_feScreenPhase, &g_feTexDict.m_textureId, &g_feCurrentScreen };
+// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_s004Esc[] = { /* esc284: g_promptButtons unescaped (game W0 A0) */ &g_feFade.m_startFlag,
+                               &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_texDict.m_textureId, &g_feFade.m_screen };
 static CVec4 *volatile g_s004V16;
 
 static CVec4 *volatile g_s004Align16;

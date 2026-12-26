@@ -953,8 +953,8 @@ bool CMusicPlayerImpl::Func_1543B0()
 }
 
 // (b4x) Plain floats behind g_sfxScaleDefaults (0x154703 / 0x1549E5 read them; as array elements their loads move: 0 -> 6).
-float g_musicCueVolume = 0.75f;             // 0x003EC95C
-float g_musicCueVolumeSurround = 0.75f;     // 0x003EC960
+extern float g_musicCueVolume;              // 0x003EC95C, defined at the end of the file
+extern float g_musicCueVolumeSurround;      // 0x003EC960
 
 // FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ
 // (dds1: matches with the volume scale read as extern const g_k3EC95C, as ddc does; history: was NONMATCHING only B28: the game loads m_5e0 into ECX between the movss and the mulss of the volume, ours after the mulss (the same in 0x154800); esc125 fixed: `flags618 & 0x80` byte test gives jns, PickTrackBank declared (path, b, a) gives the game's set-up order, the volume scale is g_sfxScaleDefaults[9] (0x3EC95C), not [0]; tried esc125: vol local, vol *= k, k *= vol, stream pointer local, SetVolume helper, unescaping g_sfxScaleDefaults - all 6; best score 6)
@@ -1623,4 +1623,6 @@ float g_sfxScaleB = 0.85f;                               // 0x003EC92C
 float g_sfxScaleC = 0.455f;                              // 0x003EC930
 float g_sfxScaleD = 0.6f;                                // 0x003EC934
 float g_sfxScaleDefaults[9] = { 1.0f, 1.0f, 0.65f, 0.65f, 0.4f, 0.5f, 0.7f, 0.8f, 1.0f }; // 0x003EC938
+float g_musicCueVolume = 0.75f;                          // 0x003EC95C
+float g_musicCueVolumeSurround = 0.75f;                  // 0x003EC960
 // ==== end of data ====

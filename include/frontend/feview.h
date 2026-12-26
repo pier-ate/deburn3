@@ -30,11 +30,8 @@ struct CFeView
     void *handle;                       // +0x58 the RenderWare object released at the end
 };
 
-extern class CViewCamera *g_currentView;  // 0x004D6520
-#define g_feView IN_OBJECT(g_currentView, 0, CFeView **)  // 0x004D6520
-extern void *g_currentView2;  // 0x004D6524
-#define g_feViewRecord IN_OBJECT(g_currentView2, 0, CFeViewRecord **)  // 0x004D6524
-extern bool           g_feViewPasses;           // 0x004D61D2 run the extra 3D passes
+#define g_feView IN_OBJECT(g_graphicsManager.m_currentView, 0, CFeView **)  // 0x004D6520
+#define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentView2, 0, CFeViewRecord **)  // 0x004D6524
 extern unsigned int   g_feViewHeader[2];        // 0x00409710
 
 // 0x1C6F30 HudEndBatch (render2d_006, app/racetask.h): closes the 2D batch. esc230: it was declared here as

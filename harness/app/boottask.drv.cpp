@@ -4,13 +4,16 @@
 // (esc525: the game's inline budget; without it LTCG expands Render's `vector constructor iterator` call 0x135FA.)
 #include "game/input.h"
 #include "core/rdataconst.h"
+#include "gamemodes/statustable_aae48.h"
 extern const float g_k3A7950 = 20.0f;
 #include "app/boottask.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "debug/entitymgr.h"
 #include "common/pin.h"
 
-int g_raceStartDelay;                   // 0x003FA648
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 volatile int g_sink;
 volatile float g_fsink;
 
@@ -36,12 +39,11 @@ bool CTaskLink::Start()                 // the base's own virtual slot 1 (esc681
     return g_sink + (int)mode != 0;
 }
 
-int g_localOwnerId;                     // 0x003FA644
 extern int g_bootKeepView;                     // 0x004A1C70
 struct SBootFadeA { char pad[0x40]; struct SBootFadeSrc *src; };
 struct SBootFadeB { char pad[0xF60]; float out[8]; };
 // g_bootKeepView not escaped: the game hoists its load above the m_step store in Start 0x12790 (esc33)
-void *volatile harness_escape[] = { &g_bootTask, &g_localOwnerId, &g_raceViewReset, &g_raceViewFlag, &g_frameTime,
+void *volatile harness_escape[] = { &g_bootTask, &g_statusTable.mode, &g_raceViewReset, &g_raceViewFlag, &g_frameTime,
                                     &g_onlineActivePlayer };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)

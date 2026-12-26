@@ -8,7 +8,7 @@
 // FUNCTION: 0x000a63d0 ?Slot0@COnlineScreen3ABDFC@@
 void COnlineScreen3ABDFC::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
 
     switch (m_state) {
@@ -35,14 +35,14 @@ void COnlineScreen3ABDFC::Slot0()
     }
 
     if (g_game.input.MenuAccept(0) && g_netSession.m_lobby.GetRequestStatus() != LOBBYREQ_PENDING) {
-        g_fe_557A68 = 1;
-        g_fe_557A6C = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_pad = g_game.input.m_b38;
     } else if (g_game.input.MenuBack(0) && g_netSession.m_lobby.GetRequestStatus() != LOBBYREQ_PENDING) {
         m_state = 2;
         FeSetPrompt(7, g_textBank->strings[0x83], 5, false);
         return;
     } else if (g_game.input.MenuPressed10(0) && g_netSession.m_lobby.GetRequestStatus() != LOBBYREQ_PENDING) {
-        g_fe_557A68 = 0x24;
+        g_feFade.m_result = 0x24;
     } else {
         if (g_game.input.MenuUp(0) && m_list.pos != 0) {
             m_list.pos--;
@@ -52,9 +52,9 @@ void COnlineScreen3ABDFC::Slot0()
             m_list.Next();
         return;
     }
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 3;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 3;
     PlayFeStartSound();
 }
 

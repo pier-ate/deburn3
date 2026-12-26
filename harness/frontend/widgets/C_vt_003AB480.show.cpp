@@ -10,7 +10,6 @@
 int           g_language;
 UTF16         g_thousandSep = ',';
 UTF16         g_minusSign = '-';
-CFeStringPool g_feStrings;
 
 // IntToWStr (0x1B2EF0) comes from C_vt_003AB480.standins.cpp (string_001.cpp).
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h; flow_001.cpp reads it)

@@ -154,16 +154,7 @@ static __declspec(noinline) void CallLinks(CPartFxEnd *fx, bool wide)
     fx->Func_12CEF0(wide);
 }
 
-// 0x128d40 GetBox: scale vectors in .data
-CVec4 g_boxScaleDefault = CVec4(_mm_set_ps(0, 0.5f, 2.0f, 0.2f));
-CVec4 g_boxScale6 = CVec4(_mm_set_ps(0, 0, 0.5f, 0));
-CVec4 g_boxScale45 = CVec4(_mm_set_ps(0, 0.6f, 2.0f, 0.75f));
-CVec4 g_boxScale23 = CVec4(_mm_set_ps(0, 1.0f, 1.0f, 0.75f));
-CVec4 g_boxScaleB = CVec4(_mm_set_ps(0, 0.9f, 0.9f, 0.9f));
-CVec4 g_boxScaleB6 = CVec4(_mm_set_ps(0, 0, 0.7f, 0));
-CVec4 g_boxScaleOne = CVec4(_mm_set_ps(1, 1, 1, 1));
-CVec4 g_partAngleAxis = CVec4(_mm_set_ps(0, 0, 1, 0));    // 0x0040AF70
-CVec4 g_partAngleAxis2 = CVec4(_mm_set_ps(0, 1, 0, 0));   // 0x0040AF80
+// 0x128d40 GetBox: its scale vectors and the part axes are defined in src/physics/physics_002.cpp (p9x)
 float g_zOut, g_angOut;
 CDebugBox g_boxOut;
 static __declspec(noinline) void CallGetBox(CPhysicsDebug *d, int part)

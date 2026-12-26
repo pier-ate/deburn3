@@ -59,11 +59,17 @@ public:
     virtual int  GetSubType();          // slot 37 (+0x94)
 };
 
+// (p9x) The file's initialised globals 0x3EC22C-0x3EC26C in the game's order: the compiler lays them out as defined.
+float g_audio3EC22C = 2.0f;                           // 0x003EC22C
 // The in-game sound banks, one per kind of event (0x003EC230-0x003EC23C).
 const char *g_bankSingle   = "sound\\single.awd";     // 0x003EC230
 const char *g_bankRoadRage = "sound\\roadrage.awd";   // 0x003EC234
 const char *g_bankCrash    = "sound\\crash.awd";      // 0x003EC238
 const char *g_bankElim     = "sound\\elim.awd";       // 0x003EC23C
+float g_streamNearDist = 10.0f;                       // 0x003EC240
+int g_audio3EC24C = -1;                               // 0x003EC24C
+int g_reverbRoom = -5000;                             // 0x003EC250: the room level the reverb is easing towards
+int g_reverbRoomApplied = -10001;                     // 0x003EC254: the room level last sent to the DSP
 const char *g_hudCfg           = "../export/ValueDB/Sound/HUD.cfg";   // 0x003EC258
 const char *g_hudGroupAggr     = "Sound/Hud/Aggressive Driving";      // 0x003EC25C
 const char *g_hudGroupGeneral  = "Sound/Hud/General";                 // 0x003EC260
@@ -188,8 +194,6 @@ struct SI3DL2Listener
 };
 // 0x0020A200 (XDK, cdecl): applies the listener block to the DSP effect image (g_soundMgr.m_effects).
 extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *params);
-int g_reverbRoom = -5000;               // 0x003EC250 (.data): the room level the reverb is easing towards
-int g_reverbRoomApplied = -10001;       // 0x003EC254 (.data): the room level last sent to the DSP
 
 // FUNCTION: 0x0013ef40 (j1a 21 -> MATCH: `any` declared at the top, before inSession, tested as `== 1`, and CONV_EXPOSE_BYTE; any two of the
 // three alone give 3-92. Older notes: i3a unchanged, 625 generated forms; h9a: no one-step edit helps; h2h (177 generated forms, build/agent_h2h/ef.py): `int any` 19 but with one instruction too
@@ -1609,9 +1613,6 @@ void CSfxPlayer::PlayBoostGain()
 extern const float g_k387C04 = 0.06f;                    // 0x00387C04
 extern const CgsID kCarPosCue = 0xB77A0416DB9FF9C0ui64;  // 0x0039C358
 extern const CgsID kCarPosCueB = 0xB7FC61C5E1FFF9C0ui64; // 0x0039C360
-float g_audio3EC22C = 2.0f;                              // 0x003EC22C
-float g_streamNearDist = 10.0f;                          // 0x003EC240
-int g_audio3EC24C = -1;                                  // 0x003EC24C
 int g_audio3EC970 = -1;                                  // 0x003EC970
 float g_audio5A8558 = StartValue(1.0f);                  // 0x005A8558
 // ==== end of data ====

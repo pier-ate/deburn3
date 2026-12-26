@@ -16,8 +16,9 @@ char g_screenMgrStorage[0xDD70];
 extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
-bool g_feFlag_55927E;
-void *volatile g_escape[] = { &g_game, &g_options, &g_feFlag_55927E, &g_screenMgr, &g_menuFlow };
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
+void *volatile g_escape[] = { &g_game, &g_options, &g_feFade.m_19fe, &g_screenMgr, &g_menuFlow };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[8];

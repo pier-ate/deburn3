@@ -42,9 +42,6 @@ extern int   g_language;                // 0x0045B9BC (also declared in hud/hudw
 #include "core/inobject.h"
 #define g_viewModeA IN_OBJECT(g_game, 0x295bc, int *)  // 0x004D075C 2 or 5
 #define g_viewModeB IN_OBJECT(g_game, 0x2a20c, int *)  // 0x004D13AC 2 or 5
-extern struct CVec2 g_screenOffset;  // 0x004D6198
-#define g_screenOffsetX IN_OBJECT(g_screenOffset, 0, float *)  // 0x004D6198 screen position adjust
-extern float g_screenOffsetY;           // 0x004D619C
 
 // Audio-side globals (inside the 0x411560 sound-effect block; MERGE ITEM: audio/sfxplayer.h).
 #define g_sfxVolume IN_OBJECT(g_soundMgr, 0x62d8, float *)  // 0x004115E8

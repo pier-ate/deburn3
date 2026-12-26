@@ -12,13 +12,11 @@ unsigned char g_shadowFlag;             // 0x004A1D29
 unsigned char g_texturedFlag;           // 0x004A1D2A
 int           g_blendMode;              // 0x004A1D30
 void         *g_rwBoundTexture;         // 0x0075DB70
-float         g_shadowMatrix[16];       // 0x004D66F0
-float         g_shadowConst[4];         // 0x004D6730
 SShadowPosVert g_shadowVerts[8];        // 0x0054F058
 DWORD         g_debugVertexShader;      // 0x00460764
 static void (*volatile g_s7Fp)();
 static volatile int g_s7Sink;
-void *volatile g_s7ShadowEscape[] = { g_shadowQuad, g_shadowVerts, &g_debugVertexShader, g_shadowMatrix, g_shadowConst,
+void *volatile g_s7ShadowEscape[] = { g_shadowQuad, g_shadowVerts, &g_debugVertexShader, g_graphicsManager.m_shadowMatrix, g_graphicsManager.m_shadowConst,
                                       &g_hudTextures, &g_rwBoundTexture, &g_blendMode, &g_texturedFlag, &g_shadowFlag };
 void *volatile g_s7D3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4 };
 

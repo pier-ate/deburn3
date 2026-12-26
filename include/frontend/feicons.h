@@ -38,7 +38,6 @@ struct C2DColour;
 
 // A front-end sprite record as the set-up helpers fill it (0xF9240, 0xF9320, 0xF9C00).
 struct CFont;                           // the bitmap font (include/render/eatrax.h)
-extern CFont *g_font;                   // 0x004D6180 (g_graphicsManager+0x10)
 struct CFeSpriteDef;
 struct CFeTextScale { float x, y; };   // a CVec2 without constructors, for the union below
 typedef void (*PFN_FeSpriteDraw)(CFeSpriteDef *spr, void *ctx);
@@ -158,11 +157,8 @@ struct CFeButtonCtx
     int   glyph;                        // +0x08 index into the glyph tables
 };
 #define g_feButtonTexture IN_OBJECT(g_carSlots, 0x66c, C2DTexture **)  // 0x00464684 (placeholder name; shown as g_carSlots+0x66C)
-extern CVec4 g_feFadeColour2;           // 0x00557950 (g_feFade+0xD0)
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9410
 
-extern char g_feCameraTarget[];  // 0x00557990
-#define g_feWhite IN_OBJECT(g_feCameraTarget, 0, CVec4 *)  // 0x00557990
 void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9CE0
 
 
@@ -173,7 +169,7 @@ void DrawFeQuad(CFeQuad *quad, void *ctx);              // 0xF96F0
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx);        // 0xF9650 (texture 0x90)
 void DrawFeQuadIcon92(CFeQuad *quad, void *ctx);        // 0xF96A0 (texture 0x92)
 
-// 0xF67B0 (text=EAX, flags on the stack): width of a string in the bitmap font g_font; the
+// 0xF67B0 (text=EAX, flags on the stack): width of a string in the bitmap font g_graphicsManager.m_font; the
 // sibling of MeasureFontText (0xF8480). flags: 0x20 = apply the space kerning, 0x40 = measure to
 // the last glyph's advance instead of its extent (p61_new: added).
 float MeasureFeText(const unsigned short *text, unsigned char flags);

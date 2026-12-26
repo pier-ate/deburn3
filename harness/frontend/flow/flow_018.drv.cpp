@@ -32,9 +32,8 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 CB3Game g_game;
-CFeFade g_feFade;
-void *g_feCurrentScreen;
-bool g_feFlag_55927D;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CFrontEndRequest g_frontEndRequest;
 extern unsigned short *g_fe_467730[];
 void *volatile g_escape[] = { &g_game, &g_feFade, &g_raceMusicId, &g_fe_463AFC, &g_frontEndRequest };

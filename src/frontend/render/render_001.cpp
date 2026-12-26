@@ -2,6 +2,7 @@
 // 314: headers H1 H2 H3 H5 H4). All five functions match.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
+#include "frontend/fefade.h"
 
 // matching (o3x): a call that VC drops (every caller passes false). LTCG gives the UV set-up 0xF2010 the frame of a function whose caller
 // keeps the stack 8-aligned, but its only call left in the game (0x63050) does not align. So I take it that the original program had
@@ -31,7 +32,7 @@ void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
     c->glyph = id;
     pos = *anchor - *pivot * glyph;
     size = glyph;
-    colour = g_feWhite;
+    colour = g_feFade.m_white;
     draw = DrawFeButtonSprite;
     RebuildGlyphUvs(false);         // matching (o3x): see the helper
 }
@@ -85,7 +86,7 @@ void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
 #define ctx ((CFeButtonCtx *)ctxp)
     CVec4 colour;
     CFeSpriteDef *s = spr;
-    colour.v = _mm_mul_ps(g_feFadeColour2.v, spr->colour.v);
+    colour.v = _mm_mul_ps(g_feFade.m_fade2.v, spr->colour.v);
     // the inset as one expression (with named scaled/diff locals the second corner pair's operands swap)
     CVec2 inset = ((g_feGlyphSizeB[ctx->glyph] - g_feGlyphSizeA[ctx->glyph]) * (s->size * ctx->scale)) * 0.5f;
     CVec2 origin(0.0f, 0.0f);
@@ -132,12 +133,11 @@ void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int fla
     if (flags & 8) f[3] = 1;
     pos = *anchor - *pivot * s;
     size = boxSize;
-    colour = g_feWhite;
+    colour = g_feFade.m_white;
     draw = DrawFeFlagBox;
 }
 
 extern C2DTexture *g_feFlagBoxTexture;  // 0x00464688 (g_carSlots+0x670; placeholder name)
-extern CVec4 g_feFadeColour3;           // 0x00557960 (g_feFade+0xE0; the "off" cell colour)
 // In the order the game's dynamic initialisers (0x2B5180..) run, i.e. the original definition order.
 extern CVec2 g_feFlagCellK2;            // 0x00572438 cell 2/3 size factors
 extern CVec2 g_feFlagCellK0;            // 0x005723D0 cell 0/1 size factors
@@ -176,13 +176,14 @@ void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
     // Each static has its own guard bit (0x754BE0 bits 1..0x10), initialised where it is declared.
     static CVec2 s_off3 = spr->size * g_feFlagCellK3;
     static CVec2 s_off1 = g_feFlagCellK1 * spr->size;
-    static CVec2 s_size23 = spr->size * g_feFlagCellK2;
+    const CVec2 &k = g_feFlagCellK2;    // matching (p8x): one name more, since the two colours are parts of one object (24 without)
+    static CVec2 s_size23 = spr->size * k;
     static CVec2 s_size01 = g_feFlagCellK0 * spr->size;
     static CVec2 s_zero(0.0f, 0.0f);
     const signed char *flags = (const signed char *)ctx;
     CVec4 colours[2];
-    colours[0].v = _mm_mul_ps(g_feFadeColour3.v, spr->colour.v);
-    colours[1].v = _mm_mul_ps(g_feFadeColour2.v, spr->colour.v);
+    colours[0].v = _mm_mul_ps(g_feFade.m_fade3.v, spr->colour.v);
+    colours[1].v = _mm_mul_ps(g_feFade.m_fade2.v, spr->colour.v);
     // c[2..7] are filled and never read (the game keeps the stores because c escapes to Draw2DRects)
     CVec2 c[8];
     float cx = spr->pos.x + s_off1.x;
@@ -207,6 +208,3 @@ void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
     c[1] = AddVec2(c[0], s_size23);
     Draw2DRects((const C2DColour *)&colours[flags[3]], &spr->pos, c, 1, g_feFlagUv3);
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-// ==== end of data ====

@@ -29,17 +29,17 @@ static __forceinline CVec4 MakeColour(float x, float y, float z, float w)
 }
 
 // FUNCTION: 0x000c2360
-// (formerly not matching:  the game does `add [g_feNextLayer],2` right after the layer store and the g_feWidgets link before the colour stores; we load/add the register later; tried: Register(2), open-coded, unescaped globals, driver calling g_widgetMgr.m_w4B00.Init() (no change), id tables as loops (42), dst.v = c.v (80); suspect: the scheduler sinks the global ops past the non-aliased colour temp stores, the game's temp may have been aliasable; best score 34)
+// (formerly not matching:  the game does `add [g_feFade.m_nextLayer],2` right after the layer store and the g_feFade.m_widgets link before the colour stores; we load/add the register later; tried: Register(2), open-coded, unescaped globals, driver calling g_widgetMgr.m_w4B00.Init() (no change), id tables as loops (42), dst.v = c.v (80); suspect: the scheduler sinks the global ops past the non-aliased colour temp stores, the game's temp may have been aliasable; best score 34)
 // Registers the widget (2 layers) and sets its colour palette (black at half alpha, light grey, dark
 // grey) and the two four-entry slot id tables at +0x50 and +0x60 to {0, -1, -2, -3}.
 void CB3ConnectionAnimationComponent::Init()
 {
     m_active = false;
     m_0B = false;
-    m_layer = (short)g_feNextLayer;
-    g_feNextLayer += 2;
-    m_next = g_feWidgets;
-    g_feWidgets = this;
+    m_layer = (short)g_feFade.m_nextLayer;
+    g_feFade.m_nextLayer += 2;
+    m_next = g_feFade.m_widgets;
+    g_feFade.m_widgets = this;
     Raw<CVec4>(0x70) = MakeColour(0.0f, 0.0f, 0.0f, 0.5f);
     Raw<CVec4>(0x80) = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
     Raw<CVec4>(0x90) = MakeColour(0.29803923f, 0.29803923f, 0.29803923f, 1.0f);
@@ -111,7 +111,7 @@ static __forceinline bool IsLerpState(const int &s)
 #pragma inline_depth()
 void CB3ConnectionAnimationComponent::Slot0(int arg)
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     CVec4 zero;
     FE_B8_TIMER += g_timeStep;
@@ -206,21 +206,21 @@ void CB3ConnectionAnimationComponent::Release()
     void **spr = (void **)((char *)this + 0x0c);
     void *first = spr[0];
     m_active = false;
-    g_feTexDict.Free(m_layer, first);
-    g_feTexDict.FreeInline(spr[1], m_layer);
-    g_feTexDict.FreeInline(spr[2], m_layer);
-    g_feTexDict.FreeInline(spr[3], m_layer);
-    g_feTexDict.FreeInline(spr[4], m_layer);
-    g_feTexDict.FreeInline(spr[5], m_layer);
-    g_feTexDict.FreeInline(spr[6], m_layer);
-    g_feTexDict.FreeInline(spr[7], m_layer);
-    g_feTexDict.FreeInline(spr[8], m_layer);
-    g_feTexDict.FreeInline(spr[9], m_layer + 1);
-    g_feTexDict.FreeInline(spr[10], m_layer + 1);
-    g_feTexDict.FreeInline(spr[11], m_layer + 1);
-    g_feTexDict.FreeInline(spr[12], m_layer + 1);
-    g_feTexDict.FreeInline(spr[13], m_layer + 1);
-    g_feTexDict.FreeInline(spr[14], m_layer + 1);
-    g_feTexDict.FreeInline(spr[15], m_layer + 1);
-    g_feTexDict.FreeInline(spr[16], 1 + m_layer);
+    g_feFade.m_texDict.Free(m_layer, first);
+    g_feFade.m_texDict.FreeInline(spr[1], m_layer);
+    g_feFade.m_texDict.FreeInline(spr[2], m_layer);
+    g_feFade.m_texDict.FreeInline(spr[3], m_layer);
+    g_feFade.m_texDict.FreeInline(spr[4], m_layer);
+    g_feFade.m_texDict.FreeInline(spr[5], m_layer);
+    g_feFade.m_texDict.FreeInline(spr[6], m_layer);
+    g_feFade.m_texDict.FreeInline(spr[7], m_layer);
+    g_feFade.m_texDict.FreeInline(spr[8], m_layer);
+    g_feFade.m_texDict.FreeInline(spr[9], m_layer + 1);
+    g_feFade.m_texDict.FreeInline(spr[10], m_layer + 1);
+    g_feFade.m_texDict.FreeInline(spr[11], m_layer + 1);
+    g_feFade.m_texDict.FreeInline(spr[12], m_layer + 1);
+    g_feFade.m_texDict.FreeInline(spr[13], m_layer + 1);
+    g_feFade.m_texDict.FreeInline(spr[14], m_layer + 1);
+    g_feFade.m_texDict.FreeInline(spr[15], m_layer + 1);
+    g_feFade.m_texDict.FreeInline(spr[16], 1 + m_layer);
 }

@@ -24,14 +24,12 @@ struct CEnvHeader
 typedef char CheckSize_CEnvHeader[sizeof(CEnvHeader) == 0xB0 ? 1 : -1];
 
 
-extern int g_localOwnerId;                                      // 0x003FA644
 
 // Sun/ambient keyframes (.rdata at 0x003A3F80): 9 triples of floats.
 extern const float g_envSunKeys[9][3];
 
 // Per-owner "light changed" words, set to 2 by the lighting reset (0x003FA5E4 owner 0,
 // 0x003FA66C owner 2, 0x003FA65C anything else).
-extern int g_3FA5E4, g_3FA66C, g_3FA65C;
 // 0x0041A55C: lift added to the flare colour's green channel (0.3).
 extern float g_flareGreenLift;
 

@@ -20,6 +20,7 @@
 #include "debug/entitymgr.h"
 #include "cg1/twod.h"
 #include "core/rdataconst.h"
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x000cad90
 // Slot 1: free the sprites and the root node.
@@ -27,22 +28,22 @@ void CB3HelpBarComponent::Release()
 {
     m_active = false;
     if (m_sprites[0]) {
-        g_feTexDict.Free(m_layer, m_sprites[0]);
+        g_feFade.m_texDict.Free(m_layer, m_sprites[0]);
         m_sprites[0] = 0;
     }
     if (m_sprites[1]) {
-        g_feTexDict.Free(m_layer, m_sprites[1]);
+        g_feFade.m_texDict.Free(m_layer, m_sprites[1]);
         m_sprites[1] = 0;
     }
     if (m_sprites[3]) {
-        g_feTexDict.Free(m_layer, m_sprites[3]);
+        g_feFade.m_texDict.Free(m_layer, m_sprites[3]);
         m_sprites[3] = 0;
     }
     if (m_sprites[2]) {
-        g_feTexDict.Free(m_layer, m_sprites[2]);
+        g_feFade.m_texDict.Free(m_layer, m_sprites[2]);
         m_sprites[2] = 0;
     }
-    g_feTexDict.m_layers[m_layer].m_0C = 0;
+    g_feFade.m_texDict.m_layers[m_layer].m_0C = 0;
     if (m_root) {
         FeFreeRootSprite(m_root);
         m_root = 0;
@@ -333,7 +334,7 @@ bool CB3HelpBarComponent::Func_C9F50()
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     m_sprites[0] = 0;
     Raw<bool>(0x6E) = false;
     m_root = (CFeSpriteDef *)FeAddChildInlineG(root);
@@ -342,7 +343,7 @@ bool CB3HelpBarComponent::Func_C9F50()
     float w = g_fe_57087C;
     m_root->pos = CVec2(x - w * 0.5f, g_fe_570848 - 14.0f);
     m_root->size = CVec2(w, 28.0f);
-    g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
     return true;
 }
 
@@ -375,7 +376,6 @@ struct CFeHelpBox
 extern float g_fe_570848;               // 0x00570848
 extern float g_fe_570868;               // 0x00570868
 extern float g_fe_57087C;               // 0x0057087C
-extern CVec4 g_fe_5578B0;               // 0x005578B0 (g_feColourHighlight+0x10)
 void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
 // hud/hudwidget.h declares a different `struct CFont`, so the bitmap font's texture (render/eatrax.h
 // CFont +0x04) is read through this view.
@@ -398,7 +398,7 @@ void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
     CFeHelpBox *box = this;
     float cy = g_fe_570848 + 32.0f;
     CVec2 size(g_fe_57087C, 28.0f);
-    float adv = MeasureFontAdvance(g_font, text);
+    float adv = MeasureFontAdvance(g_graphicsManager.m_font, text);
     box->m_2C = c;
     box->text = text;
     box->width = adv * 28.0f + c;
@@ -409,7 +409,7 @@ void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
     CVec2 anchor(g_fe_570868, cy);
     box->pos = anchor - off;
     box->size = size;
-    box->colour = g_fe_5578B0;
+    box->colour = g_feFade.m_colour30;
     box->draw = DrawHelpBox;
 }
 
@@ -419,17 +419,17 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, fl
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
     g_fe_46889C.text = text;
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     Raw<CFeListPos *>(0xc) = &g_fe_46889C.list;
     Raw<CFeHelpText *>(0x10) = &g_fe_46889C;
     Raw<bool>(0x6d) = false;
     Raw<float>(0x50) = width;
     if (m_sprites[0]) {
-        g_feTexDict.Free(m_layer, m_sprites[0]);
+        g_feFade.m_texDict.Free(m_layer, m_sprites[0]);
         m_sprites[0] = 0;
     }
     if (text) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(tex, m_layer);
+        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, m_layer);
         m_sprites[0] = spr;
         ((CFeHelpBox *)spr)->Setup(Raw<CFeHelpText *>(0x10)->text, a, b, Raw<float>(0x50));
     }
@@ -446,15 +446,15 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 {
     m_active = true;
     m_0B = false;
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     Raw<float>(0x50) = width;
-    m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
+    m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineF((CGt2dFrame *)tex);
     FeResetRect(m_root);
     float w = g_fe_57087C;
     m_root->pos = CVec2(g_fe_570868 - w * 0.5f, g_fe_570848 - 14.0f);
     m_root->size = CVec2(w, 28.0f);
-    g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
     Raw<CFeListPos *>(0xc) = list;
     Raw<const CFeHelpText *>(0x10) = help;
     Raw<signed char>(0x6d) = -1;
@@ -482,14 +482,14 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
 {
     m_active = true;
     m_0B = false;
-    int tex = g_feTexDict.m_textureId;
-    m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
+    int tex = g_feFade.m_texDict.m_textureId;
+    m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineH((CGt2dFrame *)tex);
     FeResetRect(m_root);
     // f38b: the box globals are read where they are used, with no px / w locals (see the note above)
     m_root->pos = CVec2(g_fe_570868 - g_fe_57087C * 0.5f, g_fe_570848 - 14.0f);
     m_root->size = CVec2(g_fe_57087C, 28.0f);
-    g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
     Raw<int>(0xc) = 0;
     Raw<int>(0x10) = 0;
     Raw<signed char>(0x6d) = -1;
@@ -497,40 +497,39 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
     {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(g_fe_570868, g_fe_570848);
-        ((CHudSprite *)m_sprites[0])->SetPromptText(g_font, &pos, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0, 28.0f, (const wchar_t *)text, 0, FLT_MAX);
+        ((CHudSprite *)m_sprites[0])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, 28.0f, (const wchar_t *)text, 0, FLT_MAX);
     }
     return true;
 }
 
 extern float g_fe_570820;               // 0x00570820
-extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 // FUNCTION: 0x000ca3a0 (esc624 38 -> MATCH: the heap bump as `t0 = g_feTextHeap; g_feTextHeap += 16;` (a compound
-// assignment on the global gives the game's `mov ecx,eax; add eax,0x20`; `g_feTextHeap = t0 + 16` gave lea and
+// assignment on the global gives the game's `mov ecx,eax; add eax,0x20`; `g_feFade.m_strings.m_next = t0 + 16` gave lea and
 // moved the member stores). History: esc612 61 -> 38:FeAddChildInlineI (slot parent first, size through a CVec2
 // pointer) and FeResetRectB (size through a CVec2 pointer) keep the pos zeros ahead of the size stores in both
 // groups; I with plain size stores 65 (the pos zeros sink after the add); left: the heap bump (`mov ecx,eax; add
 // eax,0x20`, ours lea) and the member stores after it; slot pointers for the 0x48/0x4C stores (either, both,
-// declared at the top): 38. esc382 102 -> 61: BEHAVIOUR FIX, the second Func_CA700 call is (0, true) (the game pushes 1 then 0; ours had (1, false)), and the 0x6E byte as `(two != 0) + 1` (game: test/setne/inc). Left: the heap bump's `mov ecx,eax; add eax,0x20` (ours lea; also tried: member = heap then heap += 16 (66: reload), a post-increment through a 32-byte element pointer (66), an in-place `h += 16` local (61, same code)), the AddChild size stores before `add eax,8` (an AddChild with size through n before the advance: 104, it moves the pos zeros after the size stores) and FeResetRect's pos zeros stored last in ours; tried esc530 (31 differing lines base): the bump as `g_feTextHeap += 16; member = g_feTextHeap - 16` (36), through a local h (36), `(g_feTextHeap += 16) - 16` (36), `&t0[16]` (31), px read before FeResetRect as Func_CA200 (31), px and w both before it (40); esc338 231 -> 102: each SetText call with its own pivot/pos block (133), then FeAddChildInlineG (the early-return FeTakeBlock null arm, as Func_C9F50/Func_CA200); not retried after: the frame and heap-bump items below; earlier: convention (this=EBX, ret 8), prologue and Alloc/SetText/CA700 call shapes agree; left: frame 0x58 vs 0x48 (extra stack locals), g_feTextHeap bump (game: load, ecx=copy, add, store, then store member; ours lea form), the inlined AddChild null arm (game `jne body; xor eax,eax; jmp`, same as Func_CA200/SetHelp) and its colour stores; tried: named t0/t1 heap copies, ++ form, tex first, shared pos/pivot locals, FeAddChildInlineC)
+// declared at the top): 38. esc382 102 -> 61: BEHAVIOUR FIX, the second Func_CA700 call is (0, true) (the game pushes 1 then 0; ours had (1, false)), and the 0x6E byte as `(two != 0) + 1` (game: test/setne/inc). Left: the heap bump's `mov ecx,eax; add eax,0x20` (ours lea; also tried: member = heap then heap += 16 (66: reload), a post-increment through a 32-byte element pointer (66), an in-place `h += 16` local (61, same code)), the AddChild size stores before `add eax,8` (an AddChild with size through n before the advance: 104, it moves the pos zeros after the size stores) and FeResetRect's pos zeros stored last in ours; tried esc530 (31 differing lines base): the bump as `g_feFade.m_strings.m_next += 16; member = g_feFade.m_strings.m_next - 16` (36), through a local h (36), `(g_feFade.m_strings.m_next += 16) - 16` (36), `&t0[16]` (31), px read before FeResetRect as Func_CA200 (31), px and w both before it (40); esc338 231 -> 102: each SetText call with its own pivot/pos block (133), then FeAddChildInlineG (the early-return FeTakeBlock null arm, as Func_C9F50/Func_CA200); not retried after: the frame and heap-bump items below; earlier: convention (this=EBX, ret 8), prologue and Alloc/SetText/CA700 call shapes agree; left: frame 0x58 vs 0x48 (extra stack locals), g_feFade.m_strings.m_next bump (game: load, ecx=copy, add, store, then store member; ours lea form), the inlined AddChild null arm (game `jne body; xor eax,eax; jmp`, same as Func_CA200/SetHelp) and its colour stores; tried: named t0/t1 heap copies, ++ form, tex first, shared pos/pivot locals, FeAddChildInlineC)
 // Builds the two-line prompt box (this=EBX, text and optional text2 on the stack, ret 8): up to four
 // sprites on the layer, a root node (a child of the front end's root) and the two text lines laid out
 // by CFeSprite::SetText, the second one on the right.
 bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
 {
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     m_active = true;
     m_0B = false;
-    unsigned short *t0 = g_feTextHeap;
-    g_feTextHeap += 16;                 // esc624: compound assignment on the global (`mov ecx,eax; add eax,0x20`)
+    unsigned short *t0 = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 16;                 // esc624: compound assignment on the global (`mov ecx,eax; add eax,0x20`)
     Raw<unsigned short *>(0x48) = t0;
-    unsigned short *t1 = g_feTextHeap;
-    g_feTextHeap += 16;
+    unsigned short *t1 = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 16;
     Raw<unsigned short *>(0x4c) = t1;
     bool two = text2 != 0;
-    m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
-    m_sprites[1] = g_feTexDict.Alloc(tex, m_layer);
+    m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
+    m_sprites[1] = g_feFade.m_texDict.Alloc(tex, m_layer);
     if (two) {
-        m_sprites[3] = g_feTexDict.Alloc(tex, m_layer);
-        m_sprites[2] = g_feTexDict.Alloc(tex, m_layer);
+        m_sprites[3] = g_feFade.m_texDict.Alloc(tex, m_layer);
+        m_sprites[2] = g_feFade.m_texDict.Alloc(tex, m_layer);
     }
     m_root = (CFeSpriteDef *)FeAddChildInlineI((CGt2dFrame *)tex);
     FeResetRectB(m_root);
@@ -538,7 +537,7 @@ bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned 
     float w = g_fe_57087C;
     m_root->pos = CVec2(px - w * 0.5f, g_fe_570848 - 14.0f);
     m_root->size = CVec2(w, 28.0f);
-    g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
     Raw<int>(0xc) = 0;
     Raw<int>(0x10) = 0;
     Raw<signed char>(0x6d) = -1;
@@ -590,7 +589,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
         int n = FeHelpLayoutLine(&scale, &pos, &text, spr, ctx);
         if (pos.x > spr->pos.x) {
             if (n > 0) {
-                Set2DTexture(((CFontView *)g_font)->texture);
+                Set2DTexture(((CFontView *)g_graphicsManager.m_font)->texture);
                 CVec2 origin(0.0f, 0.0f);
                 Draw2DTexturedStrip(&spr->colour, &origin, g_2dCorners, n, g_2dUVs);   // the strip 0x1C7710 (call 0xC9AD5)
             }
@@ -640,13 +639,13 @@ static __forceinline void SetCorner(CVec2 &p, float x, float y)
 int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
 {
     const unsigned short *t = *text;
-    const SGlyph *g = ((const SFont *)g_font)->Find(*t);
+    const SGlyph *g = ((const SFont *)g_graphicsManager.m_font)->Find(*t);
     CVec2 *u = g_2dUVs;                 // &g_2dCorners[n] / &g_2dUVs[n], walked with n
     float baseline = spr->size.y + spr->pos.y;
     float slant = g_fe_5708C4 * scale->x * 0.6f;
     CVec2 *c = g_2dCorners;
     unsigned n = 0;
-    CVec2 texSize = ((const SFont *)g_font)->texSize;
+    CVec2 texSize = ((const SFont *)g_graphicsManager.m_font)->texSize;
     CVec2 size = *scale * texSize * 28.0f;
     for (;;) {
         if (g->uv.x >= 0.0f) {
@@ -682,7 +681,7 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
         c++;
         u++;
         n++;
-        g = ((const SFont *)g_font)->Find(*t);
+        g = ((const SFont *)g_graphicsManager.m_font)->Find(*t);
     }
     if (*t == 0) {
         *text = ctx->text;
@@ -733,8 +732,6 @@ void CB3HelpBarComponent::Func_CA700(int pos, bool last)
     }
 }
 
-extern int   g_feScreenPhase;           // 0x00557A64
-extern float g_fe_557A60;               // 0x00557A60 (screen transition progress, 0..1)
 extern float g_fe_570814;               // 0x00570814 (half of the 0.8 s pulse)
 #define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
@@ -786,7 +783,7 @@ static __forceinline void HelpScrollText(CB3HelpBarComponent *c, float dt)
 }
 
 // FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@ (MATCH m45x, 16 -> 0: m42x's one drop helper for all sprites (17), then the operand order of the two `dt + y`
-// sums computed from the numbers of the compiler's temporaries (a load's key: rule in build/reports/m45x.txt). Below: history. m35x 16 unchanged, 7 builds: dead reads of the two globals, 32.0 or size.y in front 16, drop scaled first 22. m28w 16 unchanged, 9 builds: drop before cy 24, size references for the box 19-20, cy formed behind the size read 39-85, 32.0 under two names 16. m21w 16 unchanged, 10 builds: the centre in equal arms 18-75, 32.0 from a g_k object 24-41, a BLOCK_BORDER behind the three position reads 59 (phase 5: the loads' order is right there, the registers and one store are not) / 60. m14w 16 unchanged, 11 new forms: height, y, x, 32.0 as volatile reads in the game's order 47 (phase 5) / 51-65 (transition), 32.0 as a writable global 16-36. m12w 16 unchanged, 21 forms: the centre formed inside the drop helper 19-38 (phase 5) and 40-99 (transition), 32.0 as a volatile pool read 17-94. m9w 16 unchanged, 33 forms. h6w 57 -> 16: the harness escapes &g_752D80 (30: the pulse loop's rotation gone), a size reference in two of the arrow drops (18), cy / drop read first and scaled after (16); left: 32.0 loaded after pos.x in the phase-5 drop, and the load order at 0xCABDB (g_fe_557A60, 32.0, size.y, pos.y, g_fe_570848); 60 forms of the helper, the two scalars and the scroll sum: 16-141. h5w 98 -> 57:one function-scope CVec2 p for the arrows' slide and every HelpDropY (83: the frame is right), the scroll through `CVec2 *scroll = &b->invSize` (the game's add ecx,0x20), the shown index in an int local, `g + baseSize`; left: a pure rotation of the pulse loop's registers (pulsing / sprites / temp = ESI / EDX / EDI, ours EDI / ESI / EDX) and two late 32.0 loads; tried on the loop: reference / pointer locals, nested tests, counter position, array views; w28c 415 -> 98: the pulse scale as a per-arm named float (`k = (half - (t - half)) * 0.5f` / `k = t * 0.5f`: the game multiplies by 0.5 inside both arms), pos = basePos + CVec2(g.x * -0.5f, g.y * -0.5f) (no product temp), the frame time read from the parameter at each use and the help-text step as one __forceinline helper (HelpScrollText) called from both arms (the game has the block twice and `b->invSize.y = dt + b->invSize.y` via add ecx,0x20), update branch order `!= -> Setup, else scroll`; left: the frame (0x2c vs 0x3c: HelpDropY's temp slot sits above the pulse temps in ours, the game's below), XMM/GP numbering of the pulse loop (pulsing/sprites/counter IV registers esi/edx/edi vs ours edi/esi/edx), dt hoisted into XMM6 at entry in ours; was: MVP draft from the disassembly and the Ghidra pseudo-C; esc474 791 -> 642: the pulse in CVec2 operator form (`g = size * (t * 0.5f)`, `size + g`, `pos + g * -0.5f`: the scalar `gx * -0.5f` was folded to a subtract, constset showed the game's -0.5 missing), `phase > 4` as the first arm (the game's fall-through), the transition arm's pos copied through a CVec2 local (HelpDropY) with the mode byte re-read per test; esc476 642 -> 415: the phase-5 loop over SHelpBarView member arrays (pulsing/sprites/baseSize/basePos/pulseStart: the game's walked esi/edx/eax and pulseStart at [edx+0x3c] follow), `t > 0.8f` expiry as the first arm, sprites[1+i] re-read per store, the 0x6c block's pos through CVec2 copies with the clamp arm first, the mode byte read at its test, the box's tail drop through HelpDropY; left: frame 0x3c vs 0x2c, dt loaded at entry (ours) and XMM/GP numbering;
+// sums computed from the numbers of the compiler's temporaries (a load's key: rule in build/reports/m45x.txt). Below: history. m35x 16 unchanged, 7 builds: dead reads of the two globals, 32.0 or size.y in front 16, drop scaled first 22. m28w 16 unchanged, 9 builds: drop before cy 24, size references for the box 19-20, cy formed behind the size read 39-85, 32.0 under two names 16. m21w 16 unchanged, 10 builds: the centre in equal arms 18-75, 32.0 from a g_k object 24-41, a BLOCK_BORDER behind the three position reads 59 (phase 5: the loads' order is right there, the registers and one store are not) / 60. m14w 16 unchanged, 11 new forms: height, y, x, 32.0 as volatile reads in the game's order 47 (phase 5) / 51-65 (transition), 32.0 as a writable global 16-36. m12w 16 unchanged, 21 forms: the centre formed inside the drop helper 19-38 (phase 5) and 40-99 (transition), 32.0 as a volatile pool read 17-94. m9w 16 unchanged, 33 forms. h6w 57 -> 16: the harness escapes &g_752D80 (30: the pulse loop's rotation gone), a size reference in two of the arrow drops (18), cy / drop read first and scaled after (16); left: 32.0 loaded after pos.x in the phase-5 drop, and the load order at 0xCABDB (g_feFade.m_progress, 32.0, size.y, pos.y, g_fe_570848); 60 forms of the helper, the two scalars and the scroll sum: 16-141. h5w 98 -> 57:one function-scope CVec2 p for the arrows' slide and every HelpDropY (83: the frame is right), the scroll through `CVec2 *scroll = &b->invSize` (the game's add ecx,0x20), the shown index in an int local, `g + baseSize`; left: a pure rotation of the pulse loop's registers (pulsing / sprites / temp = ESI / EDX / EDI, ours EDI / ESI / EDX) and two late 32.0 loads; tried on the loop: reference / pointer locals, nested tests, counter position, array views; w28c 415 -> 98: the pulse scale as a per-arm named float (`k = (half - (t - half)) * 0.5f` / `k = t * 0.5f`: the game multiplies by 0.5 inside both arms), pos = basePos + CVec2(g.x * -0.5f, g.y * -0.5f) (no product temp), the frame time read from the parameter at each use and the help-text step as one __forceinline helper (HelpScrollText) called from both arms (the game has the block twice and `b->invSize.y = dt + b->invSize.y` via add ecx,0x20), update branch order `!= -> Setup, else scroll`; left: the frame (0x2c vs 0x3c: HelpDropY's temp slot sits above the pulse temps in ours, the game's below), XMM/GP numbering of the pulse loop (pulsing/sprites/counter IV registers esi/edx/edi vs ours edi/esi/edx), dt hoisted into XMM6 at entry in ours; was: MVP draft from the disassembly and the Ghidra pseudo-C; esc474 791 -> 642: the pulse in CVec2 operator form (`g = size * (t * 0.5f)`, `size + g`, `pos + g * -0.5f`: the scalar `gx * -0.5f` was folded to a subtract, constset showed the game's -0.5 missing), `phase > 4` as the first arm (the game's fall-through), the transition arm's pos copied through a CVec2 local (HelpDropY) with the mode byte re-read per test; esc476 642 -> 415: the phase-5 loop over SHelpBarView member arrays (pulsing/sprites/baseSize/basePos/pulseStart: the game's walked esi/edx/eax and pulseStart at [edx+0x3c] follow), `t > 0.8f` expiry as the first arm, sprites[1+i] re-read per store, the 0x6c block's pos through CVec2 copies with the clamp arm first, the mode byte read at its test, the box's tail drop through HelpDropY; left: frame 0x3c vs 0x2c, dt loaded at entry (ours) and XMM/GP numbering;
 // this=ECX, dt on the stack (ret 4), EBP frame with `and esp, -8`)
 // Slot 0, the per-frame update of the help box. During the screen transition (phase 2-4) the box slides down by
 // 32 px times the transition progress; in phase 5 the two arrow sprites pulse for 0.8 s after a press, the
@@ -796,10 +793,10 @@ void CB3HelpBarComponent::Slot0(int arg)
 {
     CVec2 p;
     CFeSpriteDef *box = m_sprites[0];
-    if (!box || g_feScreenPhase < 2)
+    if (!box || g_feFade.m_phase < 2)
         return;
-    if (g_feScreenPhase > 4) {
-        if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase > 4) {
+        if (g_feFade.m_phase != 5)
             return;
         float half = g_fe_570814;
         SHelpBarView *v = (SHelpBarView *)this;
@@ -852,7 +849,7 @@ void CB3HelpBarComponent::Slot0(int arg)
     } else {
         // esc474: the game lays the transition arm out last (phase > 4 is the fall-through) and copies
         // each sprite's pos through a CVec2 local (HelpDropY); the mode byte is re-read after the stores.
-        float t = g_fe_557A60;
+        float t = g_feFade.m_progress;
         HelpDropY(box, t, p);
         if (Raw<unsigned char>(0x6e) == 1 || Raw<unsigned char>(0x6e) == 2) {
             CFeSpriteDef *left = m_sprites[1];      // m45x: a local here gives two temporaries fewer, so the second HelpScrollText keeps its order

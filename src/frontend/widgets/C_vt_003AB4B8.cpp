@@ -10,11 +10,12 @@
 #include "core/textbank.h"
 #include "score/scoremessage.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "render/graphicsmgr.h"
 
-// Link-only (RULES p572): every widget constructor reloads g_feNextLayer/g_feWidgets after its stores and the game never
+// Link-only (RULES p572): every widget constructor reloads g_feFade.m_nextLayer/g_feFade.m_widgets after its stores and the game never
 // takes their addresses; the harness escapes them, in the final link LTCG would hoist the loads (the ~12 CFeWidget Init
 // functions). /OPT:REF drops the array.
-__declspec(selectany) void *volatile g_linkEscapeFeWidget[] = { &g_feNextLayer, &g_feWidgets };
+__declspec(selectany) void *volatile g_linkEscapeFeWidget[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 
 // FUNCTION: 0x000c2d90
 // Registers the widget (2 layers) and clears the two badge slots; the filler strings at +0x50 and
@@ -69,7 +70,7 @@ void C_vt_003AB4B8::Reset()
     CONV_STACK_THIS();
     m_active = false;
     if (m_backdrop) {
-        g_feTexDict.Free(m_layer, m_backdrop);
+        g_feFade.m_texDict.Free(m_layer, m_backdrop);
         m_backdrop = 0;
     }
     CFeSprite **p = m_label;
@@ -77,9 +78,9 @@ void C_vt_003AB4B8::Reset()
     do {
         int layer = m_layer + 1;
         if (*p) {
-            g_feTexDict.FreeInline(*p, layer);
+            g_feFade.m_texDict.FreeInline(*p, layer);
             *p = 0;
-            g_feTexDict.FreeInline(p[-2], layer);
+            g_feFade.m_texDict.FreeInline(p[-2], layer);
             p[-2] = 0;
         }
         p++;
@@ -122,12 +123,12 @@ static __forceinline void EntryFormatInt(const int *value, UTF16 *dst, const UTF
 void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
 {
     int layer = m_layer + 1;
-    int texture = g_feTexDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_textureId;
     CVec2 extent;                       // h5w: only x is used; as a CVec2 it keeps the game's stack slot, shared with black
     extent.x = g_fe_570394 - 40.0f;
     CVec2 pos(50.0f, (float)slot * 135.0f + 105.0f);
-    m_label[slot] = (CFeSprite *)g_feTexDict.Alloc(texture, layer);
-    m_frame[slot] = (CFeSprite *)g_feTexDict.Alloc(texture, layer);
+    m_label[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, layer);
+    m_frame[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, layer);
     struct SBadgeView { char pad[0x20]; CFeTextBoxParams params[2]; };
 #define all (((SBadgeView *)this)->params)
     CFeTextBoxParams *params = &all[slot];
@@ -135,7 +136,7 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
     params->offset.y = 1.1f;
     all[slot].size = 28.8f;
     all[slot].scale = 0.0f;
-    all[slot].font = g_font;
+    all[slot].font = g_graphicsManager.m_font;
     all[slot].a = -1;
     all[slot].b = -1;
     int number = car + 1;
@@ -165,9 +166,9 @@ void C_vt_003AB4B8::FreeEntry(unsigned char slot)
 {
     int layer = m_layer + 1;
     if (m_label[slot]) {
-        g_feTexDict.Free(layer, m_label[slot]);
+        g_feFade.m_texDict.Free(layer, m_label[slot]);
         m_label[slot] = 0;
-        g_feTexDict.Free(layer, m_frame[slot]);
+        g_feFade.m_texDict.Free(layer, m_frame[slot]);
         m_frame[slot] = 0;
     }
 }
@@ -178,8 +179,8 @@ void C_vt_003AB4B8::MakeBackdrop()
 {
     // matching: the texture id read into a local before the Alloc call (permuter_tier2_1104; inline in the call it
     // scored 12, ECX/EDX swapped in the CVec2 temp copies)
-    int texture = g_feTexDict.m_textureId;
-    CFeSprite *s = (CFeSprite *)g_feTexDict.Alloc(texture, m_layer);
+    int texture = g_feFade.m_texDict.m_textureId;
+    CFeSprite *s = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, m_layer);
     m_backdrop = s;
     CVec4 black;
     black.x = 0.0f;

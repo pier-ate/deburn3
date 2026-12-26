@@ -5,6 +5,9 @@
 #include "common/pin.h"
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[8];

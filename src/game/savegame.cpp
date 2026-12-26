@@ -8,6 +8,7 @@
 #include "core/conv.h"
 #include "input/options.h"              // CGameOptions::ApplySound; CSoundMgr (audio/soundmgr.h)
 #include "profile/records.h"             // MergeRecords
+#include "render/graphicsmgr.h"
 
 extern CSaveFlowMaster g_saveFlowMaster;        // 0x003F9A30 (vtable 0x3AAE00)
 
@@ -20,8 +21,7 @@ extern const CStateEntry g_saveMasterStates[];  // 0x00384F68
 #include "profile/calculateddata.h"
 
 // Options applied on load.
-extern struct CVec2 g_screenOffset;  // 0x004D6198
-#define g_steerX IN_OBJECT(g_screenOffset, 0, float *)  // 0x004D6198
+#define g_steerX IN_OBJECT(g_graphicsManager.m_screenOffset, 0, float *)  // 0x004D6198
 // Applied with CGameOptions::ApplySound (0x20860, input/options.h; the same 0x40-byte block as
 // SGameOptions) and CSoundMgr::ApplyOptions (0x135350, g_soundMgr). The saved records are merged
 // with MergeRecords (0x1F6F0, profile/records.h).
@@ -257,7 +257,7 @@ void __stdcall LoadGame(int slot, int *loaded)
     g_viewModeA = g_options.flag3D ? 2 : 5;
     g_viewModeB = g_options.flag3E ? 2 : 5;
     g_steerX = g_options.steerX * 0.0075f;
-    g_screenOffsetY = g_options.steerY * -0.0075f;
+    g_graphicsManager.m_screenOffset.y = g_options.steerY * -0.0075f;
     CGameOptions *options = (CGameOptions *)&g_options;
     options->ApplySound();
     g_soundMgr.ApplyOptions(options);

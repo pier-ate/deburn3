@@ -41,16 +41,13 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 SProfileRecord *g_profile;
-unsigned short *g_feTextHeap;
 struct SRecordHead { char data[0x162]; };
 #define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_s017Escape[] = { &g_recordsShown, &g_feTextHeap, &g_profile };
+void *volatile g_s017Escape[] = { &g_recordsShown, &g_feFade.m_strings.m_next, &g_profile };
 
 // For 0x7DBD0 FeProfileMenuKey.
-int g_saveSpaceNeeded;          // 0x44CB14
-extern int g_saveSpaceFree;            // 0x44CB18
-void *volatile g_s017Escape2[] = { &g_saveSpaceNeeded, &g_saveSpaceFree, &g_saveDevice, &g_options };
+void *volatile g_s017Escape2[] = { &g_saveJob.m_clustersNeeded, &g_saveJob.m_clustersFree, &g_saveDevice, &g_options };
 // 0x589E0: value=EAX, dst/fmt on the stack, caller-pop; calls out.
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 {

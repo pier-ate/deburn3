@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "world/texanim.h"
+#include "render/graphicsmgr.h"
 
 // Hold count encoded in the name of frame `index` after the base name.
 static __forceinline char FrameHold(const CTexAnim *anim, int index)
@@ -42,7 +43,7 @@ static __forceinline float DueTime(const CTexAnim *anim)
 // cur/dir locals (the game's unthreaded else-if test and the join reload of current), the non-pingpong `hold` local
 // set to 1 before the delay store and stored once, tick cleared before phase++; left: ours cross-jumps the
 // non-pingpong FrameHold tail into the pingpong one (game keeps both copies; a naked atol stand-in and a swapped
-// mulss operand were neutral), atol argument in EDX (game EAX). esc433: 292 -> 124: FrameHold __forceinline (the game inlines strlen and calls atol 0x243A41 directly at all three uses; `static inline` stayed out of line) and the driver escapes g_texAnimTick/g_texAnimPhase too (the owner->set reload and numActive double check now match, owner stays in EDX). Left: the pingpong block: the game re-reads anim->current (movsx edi,[esi+0x10]) at the join after the direction/hold stores, ours forwards the register; cur/dir register choice (bl/al vs al/dl). Earlier: the game re-reads owner->set after the tick stores and checks numActive twice; register allocation differs from there on)
+// mulss operand were neutral), atol argument in EDX (game EAX). esc433: 292 -> 124: FrameHold __forceinline (the game inlines strlen and calls atol 0x243A41 directly at all three uses; `static inline` stayed out of line) and the driver escapes g_graphicsManager.m_texAnimTick/g_graphicsManager.m_texAnimPhase too (the owner->set reload and numActive double check now match, owner stays in EDX). Left: the pingpong block: the game re-reads anim->current (movsx edi,[esi+0x10]) at the join after the direction/hold stores, ours forwards the register; cur/dir register choice (bl/al vs al/dl). Earlier: the game re-reads owner->set after the tick stores and checks numActive twice; register allocation differs from there on)
 // f9a (54 holds): ours merges the looping arm's tail into the pingpong `direction == -1` tail with the two movsx
 // registers exchanged (`sub edx,ecx` serves both `hold - anim->hold` and `anim->hold - hold`); the game keeps its
 // own copy. Same code from: `anim->period * (float)(..)` in the looping arm, in the pingpong arms, an int `steps`
@@ -53,11 +54,11 @@ void CTexAnimator::Update(CTexAnimOwner *owner)
     if (owner->set == 0)
         return;
 
-    if (++g_texAnimTick == 2) {
-        g_texAnimTick = 0;
-        g_texAnimPhase++;
-        if (g_texAnimPhase == 17)
-            g_texAnimPhase = 0;
+    if (++g_graphicsManager.m_texAnimTick == 2) {
+        g_graphicsManager.m_texAnimTick = 0;
+        g_graphicsManager.m_texAnimPhase++;
+        if (g_graphicsManager.m_texAnimPhase == 17)
+            g_graphicsManager.m_texAnimPhase = 0;
     }
 
     if (owner->set->numActive > 0) {

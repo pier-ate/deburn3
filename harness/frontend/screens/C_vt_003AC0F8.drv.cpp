@@ -162,8 +162,8 @@ const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };   // 0x0039D870
 void *volatile g_escape78DD0[] = { (void *)g_vehicleIds };
 // Front-end screen state every screen's Open writes (0x557A70 current screen, 0x55927F, 0x557A5C timer, 0x557A64
 // phase): escaped so 0x78DD0 keeps its stores (esc251, as decompdecomp's driver).
-// esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeFeCurrent[] = { &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_feCurrentScreen };
+// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeFeCurrent[] = { &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_screen };
 // 0x8D630 PickRandomUnlocked: no arguments, u64 in EDX:EAX.
 static volatile CgsID g_unlockSink;
 CgsID PickRandomUnlocked() { g_ssClob(); return g_unlockSink; }

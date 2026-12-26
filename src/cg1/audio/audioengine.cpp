@@ -3047,7 +3047,7 @@ unsigned char g_audioLangC = 10;                         // 0x003F7BD6
 SOnlineMemHooks g_defaultMemHooks;                       // 0x004A1BC0
 CRandom g_rand4A1BE0;                                    // 0x004A1BE0
 float g_musicVolumeScale;                                // 0x004A1C54
-int g_channelSerial;                                     // 0x004A1EE8
-float g_streamBaseVolume;                                // 0x004A1EEC
-float g_audio4A1EF0;                                     // 0x004A1EF0
+int g_channelSerial = 0;                                 // 0x004A1EE8
+float g_streamBaseVolume = 0.0f;                         // 0x004A1EEC
+float g_audio4A1EF0 = 0.0f;                              // 0x004A1EF0
 // ==== end of data ====

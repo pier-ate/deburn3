@@ -13,6 +13,9 @@
 #define SS_D4700
 #include "../screens/screen_standins.h"
 #include "textpanel_stubs.h"            // match_m26: 0x98BC0 expands the ShowTextPanel twin
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 // 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out.
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[14] = 1; }
@@ -57,11 +60,10 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 }
 void COnlineScreen3ABE54::Slot1() {}
 // Activate (0x98050) callees.
-unsigned short *g_feTextHeap;
 extern "C" char g_netSessionStorageBE54[0x30E00];
 char g_netSessionStorageBE54[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorageBE54")
-void *volatile g_be54Esc[] = { &g_feTextHeap, g_netSessionStorageBE54, &g_feCurrentScreen, &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927F, &g_feFlag_55927D, &g_textBank };
+void *volatile g_be54Esc[] = { &g_feFade.m_strings.m_next, g_netSessionStorageBE54, &g_feFade.m_screen, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_startFlag, &g_feFade.m_19fd, &g_textBank };
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).

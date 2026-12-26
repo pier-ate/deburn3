@@ -245,8 +245,8 @@ void DrawEffectStrip(int mode)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-D3DSurface *g_effectSavedTarget;                         // 0x004A1D08
-D3DSurface *g_effectSavedDepth;                          // 0x004A1D0C
+D3DSurface *g_effectSavedTarget = 0;                     // 0x004A1D08
+D3DSurface *g_effectSavedDepth = 0;                      // 0x004A1D0C
 float g_domeHiA = StartValue(0.765625f);                 // 0x004D7058
 float g_domeHiB = StartValue(0.015625f);                 // 0x004D9154
 float g_domeLoA = StartValue(0.765625f);                 // 0x004D9164

@@ -124,7 +124,7 @@ struct SMovieGainData
     const char *group;                  // 0x3EAF54
 };
 SMovieGainData s_movieGainData = { "ovid\\movie.xwb", 0.5f, 0.5f, "../export/ValueDB/Sound/Movie.cfg", "Sound/Front End" };  // 0x3EAF44
-bool g_feGainsRegistered;               // 0x004A1D45 (g_fe_4A1D44+1: the two gains are registered once)
+bool g_feGainsRegistered = false;       // 0x004A1D45 (g_fe_4A1D44+1: the two gains are registered once)
 
 extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text bank id of its description)
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
@@ -166,14 +166,14 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
         g_soundMgr.Service();
     } while (!v->m_stream8->Play(s_movieGainData.bank, 0x21, 0));
 
-    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
 
     int idx = FindCarIndex(car);
     int nameId = idx > -1 ? g_carNameIds[idx] : 0x4EA;
@@ -191,17 +191,17 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
 
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
+    g_widgetMgr.m_w0000.m_64 = g_feFade.m_19fd;
     g_widgetMgr.m_w0000.m_active = true;
     g_widgetMgr.m_w0000.m_0B = false;
     g_widgetMgr.m_w0000.m_style = 0xB;
     g_widgetMgr.m_w0000.m_fade = -1.0f;
     g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
     g_widgetMgr.m_w0000.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 0x10;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
-    CopyVec4(At<CVec4>(&g_widgetMgr.m_w0000, 0x10), (CVec4 &)g_feCameraTarget);   // 0x54FF40 (the game calls CVec4::operator= 0x116A0 out of line here)
+    CopyVec4(At<CVec4>(&g_widgetMgr.m_w0000, 0x10), g_feFade.m_white);   // 0x54FF40 (the game calls CVec4::operator= 0x116A0 out of line here)
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
 
@@ -232,7 +232,7 @@ void C_vt_003ABFF4::Slot0()
             v->m_stream4->m_volume = s_movieGainData.movieGain;
         }
     }
-    if (g_feScreenPhase == 5 && g_widgetMgr.m_w6868.m_time > At<float>(&g_widgetMgr.m_w6868, 0x74)) {
+    if (g_feFade.m_phase == 5 && g_widgetMgr.m_w6868.m_time > At<float>(&g_widgetMgr.m_w6868, 0x74)) {
         CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
         unsigned __int64 bits = 0x10;
         if ((At<unsigned __int64>(&w, 0x10) & bits) != bits) {
@@ -242,11 +242,11 @@ void C_vt_003ABFF4::Slot0()
             w.Func_D4700(mask | bits, 3);
         }
         if (g_game.input.MenuAccept(0)) {
-            g_fe_557A68 = 2;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_result = 2;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
         }
     }

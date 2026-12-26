@@ -11,7 +11,7 @@
 #include "frontend/screenmgr.h"
 #include "net/netsession_min.h"
 #include "core/textbank.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feFade.m_strings.m_next
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "frontend/online/onlinefe.h"
@@ -22,6 +22,7 @@
 #include "frontend/feheap.h"
 #include "game/raceobj.h"
 #include "game/input.h"
+#include "render/graphicsmgr.h"
 
 // The fields OnlineFriendsActivate fills (COnlineScreen3AC0F0 keeps them as padding).
 struct CFriendsScreenView
@@ -47,29 +48,29 @@ bool OnlineFriendsActivate(void *screen)
 {
     COnlineScreen3AC0F0 *self = (COnlineScreen3AC0F0 *)screen;
     CFriendsScreenView *view = (CFriendsScreenView *)screen;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     int n = 0;
     do {
-        UTF16 *text = g_feTextHeap;
-        g_feTextHeap += 0x10;
+        UTF16 *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x10;
         view->m_names[n] = text;
-        text = g_feTextHeap;
-        g_feTextHeap += 0x10;
+        text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x10;
         view->m_extra[n] = text;
         n++;
     } while (n < 10);
-    UTF16 *text = g_feTextHeap;
-    g_feTextHeap += 0x10;
+    UTF16 *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x10;
     view->m_d44 = text;
-    text = g_feTextHeap;
-    g_feTextHeap += 0x20;
+    text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x20;
     view->m_d48 = text;
     for (int i = 0; i < g_fe_57C390; i++)
         Utf8ToUnicode((const char *)&g_netSession + 0x9970 + (unsigned char)i * 16, view->m_names[i], 0x10);
@@ -89,14 +90,14 @@ bool OnlineFriendsActivate(void *screen)
 // The per-frame state machine; only runs while the front end is in phase 5.
 void COnlineScreen3AC0F0::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (m_state == STATE_LEAVE) {
         if (g_widgetMgr.m_w0E70.Poll(0, g_netSession.IsGameOwner() ? false : true) == 0) {
-            g_feFlag_55927F = false;
-            g_fe_557A68 = 3;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_result = 3;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
         }
         return;
@@ -233,7 +234,7 @@ void COnlineScreen3AC0F0::CloseWidgets()
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
@@ -306,7 +307,7 @@ static __forceinline void AddItemWhenOffline(COnlineScreen3AC0F0 *s, int value, 
 static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
 {
     if (!g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60))
-        g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60) = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xa8), layer);
+        g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60) = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xa8), layer);
     return g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
 }
 
@@ -324,7 +325,7 @@ void COnlineScreen3AC0F0::BuildMenu()
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
@@ -401,10 +402,10 @@ void COnlineScreen3AC0F0::Func_AC170()
     if (nav->m_back)
         OnlineScreenBack(3);
     else if (nav->m_home) {
-        g_fe_557A68 = 0x24;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x24;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
 }
@@ -447,29 +448,29 @@ void COnlineScreen3AC0F0::Func_AC440()
             g_widgetMgr.m_w0F40.Func_D0120(0x27E);
             return;
         case 3:
-            g_fe_557A68 = 0x2C;
+            g_feFade.m_result = 0x2C;
             break;
         case 4:
             m_state = STATE_5;
             FeSetPrompt(7, g_textBank->strings[0x47], 5, false);
             return;
         case 5:
-            g_fe_557A68 = 0x2A;
+            g_feFade.m_result = 0x2A;
             break;
         default:
             return;
         }
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     } else if (nav->m_back) {
         CloseWidgets();
     } else if (nav->m_home) {
-        g_fe_557A68 = 0x24;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x24;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
 }
@@ -697,7 +698,6 @@ extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (plac
 #define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
 #include "frontend/fetextures.h"        // g_feTexture46469C
 struct CFont;
-extern CFont *g_fontSmall;              // 0x004D6188 (frontend/online/screens_C_vt_003AC094.h)
 #define g_fe_57C2F0 IN_OBJECT(g_netSession, 0x9970, char (*)[])  // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
 
 // One axis entry of the table (a row or a column): the two extents and a flag (0xC bytes).
@@ -714,7 +714,7 @@ struct SOnlineCell3AC0F0
     void *data;
 };
 
-// (Func_ACB90's notes while it differed: 711 (w34a, was 1463; skeleton 564 -> 131: the table's records as named fields of a view struct SOnlineTable3AC0F0 over the screen instead of RawAt offsets and a rows/cols pointer (the game stores [esi+disp], never a base register); the four UV dwords copied per CVec2 member (a CFeUVRect assignment made a `lea ecx` copy); the cell grid indexed [row][col] per use with the col 0/1 Find+test inside their arms and drawText stored first for rows >= 1 (the game's grid loop now agrees structurally); the driver escapes &g_fontSmall (the game reloads [0x4D6188] for every label: 1203 -> 711). Left: store order of the prologue (game: cell/ext pointers interleaved with the column extents 7/10/10/464 first), stack slots (game frame 0x38, five CVec2 temp pairs; ours 0x28), the bool the game stores to [esp+0x17] after `BuddyRosterIsAsked(e) == 1` (dec/neg/sbb/inc, then jne), xmm register homes). Earlier: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run; tried: rolled vs unrolled row extents, title position written twice)
+// (Func_ACB90's notes while it differed: 711 (w34a, was 1463; skeleton 564 -> 131: the table's records as named fields of a view struct SOnlineTable3AC0F0 over the screen instead of RawAt offsets and a rows/cols pointer (the game stores [esi+disp], never a base register); the four UV dwords copied per CVec2 member (a CFeUVRect assignment made a `lea ecx` copy); the cell grid indexed [row][col] per use with the col 0/1 Find+test inside their arms and drawText stored first for rows >= 1 (the game's grid loop now agrees structurally); the driver escapes &g_graphicsManager.m_fontSmall (the game reloads [0x4D6188] for every label: 1203 -> 711). Left: store order of the prologue (game: cell/ext pointers interleaved with the column extents 7/10/10/464 first), stack slots (game frame 0x38, five CVec2 temp pairs; ours 0x28), the bool the game stores to [esp+0x17] after `BuddyRosterIsAsked(e) == 1` (dec/neg/sbb/inc, then jne), xmm register homes). Earlier: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run; tried: rolled vs unrolled row extents, title position written twice)
 #include <stddef.h>
 // The table's records, laid over the screen (COnlineScreen3AC0F0 keeps them as padding in m_18).
 struct SOnlineCellRow3AC0F0             // a row of the grid: four cells (0x30 bytes)
@@ -851,14 +851,14 @@ void COnlineScreen3AC0F0::Func_ACB90()
     t->m_title.colour = g_feFade.colour;
     t->m_title.pivot = CVec2(0.0f, 0.0f);
     t->m_title.height = 24.0f;
-    t->m_title.font = g_fontSmall;
+    t->m_title.font = g_graphicsManager.m_fontSmall;
     t->m_title.m_4c = 0;
     t->m_title.text = g_textBank->strings[0x394];
     t->m_title.pivot = CVec2(0.0f, 0.0f);
     t->m_caption.colour = g_feFade.colour;
     t->m_caption.height = 24.0f;
     t->m_caption.pivot = CVec2(0.0f, 0.0f);
-    t->m_caption.font = g_fontSmall;
+    t->m_caption.font = g_graphicsManager.m_fontSmall;
     t->m_caption.m_4c = 0;
     t->m_caption.text = g_textBank->strings[0x2FBC / 4];
     t->m_caption.pivot = CVec2(1.0f, 0.0f);
@@ -867,13 +867,13 @@ void COnlineScreen3AC0F0::Func_ACB90()
     for (int i = 0; i < 10; i++) {
         t->m_labelA[i].colour = g_feFade.colour;
         t->m_labelA[i].height = 24.0f;
-        t->m_labelA[i].font = g_fontSmall;
+        t->m_labelA[i].font = g_graphicsManager.m_fontSmall;
         t->m_labelA[i].m_4c = 0;
         t->m_labelA[i].text = t->m_names[i];
         t->m_labelA[i].pivot = CVec2(0.0f, 0.0f);
         t->m_labelB[i].colour = g_feFade.colour;
         t->m_labelB[i].height = 24.0f;
-        t->m_labelB[i].font = g_fontSmall;
+        t->m_labelB[i].font = g_graphicsManager.m_fontSmall;
         t->m_labelB[i].m_4c = 0;
         t->m_labelB[i].text = t->m_extra[i];
         t->m_labelB[i].pivot = CVec2(1.0f, 0.0f);

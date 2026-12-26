@@ -14,17 +14,16 @@ static volatile int g_suSink[16];
 static volatile float g_suFSink[4];
 static void *volatile g_suEsc[8];
 
-unsigned short *g_feTextHeap;
 bool  g_fe_4A1D44;
 extern float g_fe_571AFC;
 CFrontEndRequest g_frontEndRequest;
 extern const int kPlayText1[4] = { 0x6da, 0x6db, 0x6dc, 0x6dd };
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571AFC, g_fe_4A1D44
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h13w: g_textBank escapes in the whole-program link; without it 0xE9DA0's label loop loads it before the sprite store (6 -> 0)
 struct CTextBank;
 #define g_textBank IN_OBJECT(g_game, 0x2e18c, CTextBank **)  // 0x004D532C
-void *volatile g_suEscape[] = { &g_frontEndRequest, &g_feTextHeap, &g_textBank };
+void *volatile g_suEscape[] = { &g_frontEndRequest, &g_feFade.m_strings.m_next, &g_textBank };
 
 // 0x1C1530 CGt2dFrame::AddChild, 0x1C1B20 SetupFontText: widgets_007.r2d5.cpp (j1x: the real render2d_005.cpp).
 // 0x627B0 FindGoalSlot: req and cur on the stack, plain=AL, key=EDI (callee-pop, ret 8).

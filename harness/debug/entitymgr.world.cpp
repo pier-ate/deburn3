@@ -23,7 +23,6 @@ static volatile int g_wdD, g_wdE, g_wdF;      // esc330: distinct sinks for othe
 struct CVehicleBank;
 
 // ---- data ----
-extern CLock g_snapBufferLock;                 // 0x003F9D24
 CB3EffectsManager g_effectsManager;                         // 0x005A9A00
 CB3HUDManager g_hudManager;                             // 0x0054F900
 extern D3DVertexBuffer *g_effectVB;            // 0x004A1CF8

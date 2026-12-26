@@ -79,9 +79,9 @@ char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
 struct CB3EffectsManager { char pad[0x20]; };
 CB3EffectsManager g_effectsManager;
-int g_feScreenPhase, g_fe_557A68, g_fe_557A6C;
-float g_feScreenTimer, g_fe_557838;
-bool g_feFlag_55927F;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
+float g_fe_557838;  
 static void (*volatile g_clobS)();
 // 0x167DC0: a leaf returning a flag.
 bool FlowsPaused() { return g_sink[13] != 0; }
@@ -108,7 +108,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_clobS();
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
-void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_fe_5A3759, g_onlinePlayers, &g_onlineActivePlayer, &g_feScreenPhase, &g_fe_557A68, &g_feScreenTimer, &g_fe_557838, &g_feFlag_55927F, g_playerFlowsStorage };
+void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_fe_5A3759, g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_phase, &g_feFade.m_result, &g_feFade.m_timer, &g_fe_557838, &g_feFade.m_startFlag, g_playerFlowsStorage };
 CB3Game g_game;
 // 0x72CC0 is the target (src/frontend/screens/C_vt_003AC0A4.cpp).
 void C_vt_003AC0A4::Slot1() {}

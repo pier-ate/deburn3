@@ -86,7 +86,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int 
     mode->V50(a, (unsigned char)b);
     mode->V51();
     r += mode->V52();
-    r += g_feObject.CloseScreen();
+    r += g_feFade.CloseScreen();
     return r;
 }
 void *volatile harness_escape[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };

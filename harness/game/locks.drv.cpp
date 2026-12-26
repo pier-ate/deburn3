@@ -2,6 +2,7 @@
 #include "game/locks.h"
 #include "game/statustable.h"
 #include "common/pin.h"
+#include "gamemodes/statustable_aae48.h"
 
 // The game reaches TryLock and Update as virtuals (thiscall); pin them so LTCG keeps it.
 typedef int (CStatusTable::*PFN_TryLock)(int, int);
@@ -9,7 +10,10 @@ PIN_METHOD(CStatusTable, TryLock, PFN_TryLock);
 typedef void (CStatusTable::*PFN_Update)();
 PIN_METHOD(CStatusTable, Update, PFN_Update);
 
-CStatusTable g_statusTable;             // 0x3F9CC0
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+CStatusTable g_baseTable;               // p8x: only for the base's vtable, which names the targets
 CLock g_locks[4];
 volatile int g_sink;
 

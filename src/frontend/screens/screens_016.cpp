@@ -13,26 +13,26 @@
 bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
 {
     SProfileScreenView *view = (SProfileScreenView *)screen;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x197]);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0F40.Func_CD7F0();
-    unsigned short *text = g_feTextHeap;
-    g_feTextHeap += 0x100;
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x100;
     view->text = text;
     unsigned short **row = view->rows;
     char n = 3;
     do {
-        unsigned short *r = g_feTextHeap;
-        g_feTextHeap += 0x12;
+        unsigned short *r = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x12;
         *row++ = r;
     } while (--n);
     view->m_08 = -1;

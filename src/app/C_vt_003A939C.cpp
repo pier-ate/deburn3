@@ -9,6 +9,7 @@
 #include "render/graphicsmgr.h"
 #include "cg1/viewcamera.h"
 #include "frontend/menuflow.h"
+#include "gamemodes/statustable_aae48.h"
 
 // The front-end state during which the split-screen HUD keeps drawing (the pause menu).
 const CgsID kStateRacePause = 0x94413EA3518C496Cui64;
@@ -49,9 +50,9 @@ bool CB3TwoPlayerSplitScreenStage::Start()
 {
     g_fe_5A3759 = false;
     bool started = false;
-    if (g_raceStartDelay <= 0) {
-        if (g_localOwnerId != 2)
-            g_localOwnerId = 2;
+    if (g_statusTable.m_modeHold <= 0) {
+        if (g_statusTable.mode != 2)
+            g_statusTable.mode = 2;
         if (!CTaskLink::Start())
             return false;
         started = true;
@@ -112,7 +113,7 @@ void CB3TwoPlayerSplitScreenStage::Render()
     else
         g_world.BeginReplayFrame();
     g_graphicsManager.RenderWater(0);
-    if (!g_feCurrentScreen || CurrentStateId(&g_menuFlow) == kStateRacePause) {
+    if (!g_feFade.m_screen || CurrentStateId(&g_menuFlow) == kStateRacePause) {
         g_hudManager.Render();
         HudBeginBatch();
         HudFlush(0);
@@ -121,9 +122,9 @@ void CB3TwoPlayerSplitScreenStage::Render()
             Flush2D();
         HudEndBatch();
     }
-    RwCameraEndUpdate(g_currentView->m_camera);
-    g_currentView = 0;
-    g_currentView2 = 0;
+    RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
+    g_graphicsManager.m_currentView = 0;
+    g_graphicsManager.m_currentView2 = 0;
 }
 
 // FUNCTION: 0x00020c70
@@ -139,5 +140,5 @@ void CB3TwoPlayerSplitScreenStage::Stop()
     g_raceStartTime = now;
     g_raceViewFlag = true;
     g_raceStartTime2 = now;
-    g_raceStartDelay = 2;
+    g_statusTable.m_modeHold = 2;
 }

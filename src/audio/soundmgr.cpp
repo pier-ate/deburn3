@@ -17,9 +17,8 @@
 #include "input/options.h"
 #include "app/racetask.h"
 #include "core/conv.h"
+#include "gamemodes/statustable_aae48.h"
 
-extern CLock g_audioLockA;              // 0x003FA67C (busy, owner, pad, value)
-extern CLock g_audioLockB;              // 0x003FA69C
 extern float g_sfxVolumeStep;           // 0x003EC064 (0.01: a .data float owned elsewhere)
 
 // CLock::TryAcquire (0x18BB0) as the game inlines it at 0x13526D and 0x1350F4.
@@ -68,8 +67,8 @@ void CSoundMgr::Init()
     config.m_3c = 0x16;
     config.m_1c = g_fileDevice;
     config.m_10 = 2;
-    config.m_14 = TryAcquireInline(g_audioLockB, g_localOwnerId);
-    config.m_18 = g_audioLockB.pad;
+    config.m_14 = TryAcquireInline(g_statusTable.m_lock20, g_statusTable.mode);
+    config.m_18 = g_statusTable.m_lock20.size;
     InitEngine(&config);
 
     g_listenerCtl[0].m_listener = (CSoundListener *)AudioCreateListener(0, 4, 0, 0);
@@ -101,9 +100,9 @@ void CSoundMgr::Init()
 bool CSoundMgr::Start()
 {
     if (!m_6b54)
-        m_6b54 = ((CLock *)&g_audio3F9D04)->TryAcquire(g_localOwnerId);
+        m_6b54 = g_statusTable.m_rec044.TryAcquire(g_statusTable.mode);
     if (!m_6b58)
-        m_6b58 = TryAcquireInline(g_audioLockA, g_localOwnerId);
+        m_6b58 = TryAcquireInline(g_statusTable.m_lock1E, g_statusTable.mode);
     if (!OpenEngine(m_6b54, m_6b58, 0x801C0, 0x400E0))
         return false;
     if (!m_bank) {
@@ -192,6 +191,4 @@ int g_soundEngineTable[33] = {                           // 0x003EBFE0
     0, 0, 2048, 0,
 };
 float g_sfxVolumeStep = 0.01f;                           // 0x003EC064
-CLock g_audioLockA;                                      // 0x003FA67C
-CLock g_audioLockB;                                      // 0x003FA69C
 // ==== end of data ====

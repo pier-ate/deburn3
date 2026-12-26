@@ -11,7 +11,7 @@
 #include "frontend/C_vt_003AB4C0.h"
 
 #include "frontend/textpanel.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next
 #include "cg1/unicode.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
@@ -58,25 +58,25 @@ bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     m_mode = mode;
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
-    unsigned short *title = g_feTextHeap;
-    g_feTextHeap += 0x20;
+    unsigned short *title = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x20;
     m_title = title;
     m_persona = (const char *)persona;
     Utf8ToUnicode((const char *)persona, title, 0x20);
-    unsigned short *line = g_feTextHeap;
-    g_feTextHeap += 0x40;
+    unsigned short *line = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x40;
     const unsigned short *caption = g_textBank->strings[0x42B];
     OnlineFormatPair(&caption, line, L"%1 - %2", &m_title);
     g_widgetMgr.m_w0A98.SetText(0xE, line);
@@ -106,7 +106,7 @@ bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
 void COnlineScreen3ABE04::Slot0()
 {
     CONV_ALIGN_NEED();
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
 
     switch (m_state) {
@@ -165,10 +165,10 @@ void COnlineScreen3ABE04::PollList()
         // OnlineScreenBack); the compiler merges the common flag/timer stores above the branch
         // and leaves m_mode in EAX. A shared prefix with a mode local kept it in EBP.
         if (m_mode == 1) {
-            g_fe_557A68 = 0x25;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x25;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
         } else {
             OnlineScreenBack(3);
@@ -183,10 +183,10 @@ void COnlineScreen3ABE04::PollDone()
 {
     if (g_game.input.MenuAccept(0)) {
         if (m_mode == 1) {
-            g_fe_557A68 = 0x25;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x25;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
         } else {
             OnlineScreenAccept();

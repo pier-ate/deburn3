@@ -2,6 +2,7 @@
 // Front-end 2D code filed under net/ (see include/net/fesprites.h). The draw callback 0xFAE00 is in
 // src/net/net_004_panelex.cpp: 22 harness drivers include this file next to their own DrawFePanelEx stand-in.
 #include "net/fesprites.h"
+#include "frontend/fefade.h"
 
 // FUNCTION: 0x000fad30 ?SetupPanelEx@CFeSpriteSetup@@
 void CFeSpriteSetup::SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a,
@@ -12,7 +13,7 @@ void CFeSpriteSetup::SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const
     *(int *)&m_2C = b;
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feWhite;
+    colour = g_feFade.m_white;
     draw = DrawFePanelEx;
 }
 

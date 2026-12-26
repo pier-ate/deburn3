@@ -10,6 +10,7 @@
 #include "common/align.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
+#include "render/graphicsmgr.h"
 #define FE_WIDGETMGR_STORAGE
 
 #define g_fe_411C18 IN_OBJECT(g_soundMgr, 0x6908, bool *)  // 0x00411C18
@@ -25,21 +26,18 @@ void *volatile g_escapeTextBank[] = { &g_textBank };
 // 0xCF0D0 (this=ESI, flag=AL, type/index on the stack, ret 8) is decompiled in src (match_m11);
 // its colours (globals of other TUs).
 CVec4 g_feKeyHighlight;                 // 0x407930
-CFeFade g_feFade;                       // 0x557880
-CVec4 g_feColourSelected;               // 0x557890
-void *volatile g_escapeCF0D0[] = { &g_feFade, &g_feColourSelected };   // esc284: g_feKeyHighlight unescaped (game W0 A0)
+void *volatile g_escapeCF0D0[] = { &g_feFade, &g_feFade.m_selected };   // esc284: g_feKeyHighlight unescaped (game W0 A0)
 
 // 0x4D6188 / 0x570E18 (globals of other TUs); 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
 #include "net/netsession_min.h"
-CFont *g_fontSmall;
 extern float g_feTextRightEdge;
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow: m_current 0x567174, m_context 0x567178 (0xCFA90)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextRightEdge
-void *volatile g_escapeFont[] = { &g_fontSmall, g_menuFlowStorage };
+void *volatile g_escapeFont[] = { &g_graphicsManager.m_fontSmall, g_menuFlowStorage };
 // A leaf that keeps XMM2 (the real shape, as in widgets_007.drv.cpp).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
@@ -75,11 +73,9 @@ extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
-void *g_feCurrentScreen;
-int g_feScreenPhase;
 #include "frontend/fedraw.h"
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_feSink[27] = a + b; }
-void *volatile g_escapeMore[] = { &g_feCurrentScreen, &g_feScreenPhase, &g_widgetMgrStorage, &g_screenMgrStorage };
+void *volatile g_escapeMore[] = { &g_feFade.m_screen, &g_feFade.m_phase, &g_widgetMgrStorage, &g_screenMgrStorage };
 
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
@@ -185,10 +181,9 @@ static __declspec(noinline) void ProviderCDDD0(int v)
     g_w5A8.Func_CDDD0(v != 0, v);
 }
 int g_language;
-unsigned short *g_feTextHeap;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_language
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeCD7F0[] = { &g_feTextHeap };
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeCD7F0[] = { &g_feFade.m_strings.m_next };
 // w40b: the game takes the address of the two texture dictionary pointers (the icon cells' Find calls load them after the stores)
 void *volatile g_escapeTex5A8[] = { &g_feTextures, &g_hudTextures };
 static __declspec(noinline) void ProviderCD7F0()

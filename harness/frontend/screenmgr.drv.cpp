@@ -1,211 +1,46 @@
 // Harness driver for src/frontend/screenmgr.cpp.
+#define SCREENMGR_REAL_SCREENS          // as the source (p5x)
 #include "frontend/screenmgr.h"
 
 // CRT stand-in (the harness links /NODEFAULTLIB).
 extern "C" int __cdecl _purecall() { return 0; }
 
-// Stand-ins for the screen virtuals (each lives in its own src/frontend/screens/ TU).
-void C_vt_003ABDE4::Slot0() {}
-void C_vt_003ABDE4::Slot1() {}
-void C_vt_003ABDEC::Slot0() {}
-void C_vt_003ABDEC::Slot1() {}
-void C_vt_003ABDF4::Slot0() {}
-void C_vt_003ABDF4::Slot1() {}
-void C_vt_003ABDFC::Slot0() {}
-void C_vt_003ABDFC::Slot1() {}
-void C_vt_003ABE04::Slot0() {}
-void C_vt_003ABE04::Slot1() {}
-void C_vt_003ABE0C::Slot0() {}
-void C_vt_003ABE0C::Slot1() {}
-void C_vt_003ABE14::Slot0() {}
-void C_vt_003ABE14::Slot1() {}
-void C_vt_003ABE1C::Slot0() {}
-void C_vt_003ABE1C::Slot1() {}
-void C_vt_003ABE24::Slot0() {}
-void C_vt_003ABE24::Slot1() {}
-void C_vt_003ABE2C::Slot0() {}
-void C_vt_003ABE2C::Slot1() {}
-void C_vt_003ABE34::Slot0() {}
-void C_vt_003ABE34::Slot1() {}
-void C_vt_003ABE3C::Slot0() {}
-void C_vt_003ABE3C::Slot1() {}
-void C_vt_003ABE44::Slot0() {}
-void C_vt_003ABE44::Slot1() {}
-void C_vt_003ABE4C::Slot0() {}
-void C_vt_003ABE4C::Slot1() {}
-void C_vt_003ABE54::Slot0() {}
-void C_vt_003ABE54::Slot1() {}
-void C_vt_003ABE5C::Slot0() {}
-void C_vt_003ABE5C::Slot1() {}
-void C_vt_003ABE64::Slot0() {}
-void C_vt_003ABE64::Slot1() {}
-void C_vt_003ABE6C::Slot0() {}
-void C_vt_003ABE6C::Slot1() {}
-void C_vt_003ABE74::Slot0() {}
-void C_vt_003ABE74::Slot1() {}
-void C_vt_003ABE7C::Slot0() {}
-void C_vt_003ABE7C::Slot1() {}
-void C_vt_003ABE84::Slot0() {}
-void C_vt_003ABE84::Slot1() {}
-void C_vt_003ABE8C::Slot0() {}
-void C_vt_003ABE8C::Slot1() {}
-void C_vt_003ABE94::Slot0() {}
-void C_vt_003ABE94::Slot1() {}
-void C_vt_003ABE9C::Slot0() {}
-void C_vt_003ABE9C::Slot1() {}
-void C_vt_003ABEA4::Slot0() {}
-void C_vt_003ABEA4::Slot1() {}
-void C_vt_003ABEA4::Slot2(int arg) {}
-void C_vt_003ABEA4::Slot3(int arg) {}
-void C_vt_003ABEB4::Slot0() {}
-void C_vt_003ABEB4::Slot1() {}
-void C_vt_003ABEBC::Slot0() {}
-void C_vt_003ABEBC::Slot1() {}
-void C_vt_003ABEC4::Slot0() {}
-void C_vt_003ABEC4::Slot1() {}
-void C_vt_003ABECC::Slot0() {}
-void C_vt_003ABECC::Slot1() {}
-void C_vt_003ABED4::Slot0() {}
-void C_vt_003ABED4::Slot1() {}
-void C_vt_003ABEDC::Slot0() {}
-void C_vt_003ABEDC::Slot1() {}
-void C_vt_003ABEE4::Slot0() {}
-void C_vt_003ABEE4::Slot1() {}
-void C_vt_003ABEEC::Slot0() {}
-void C_vt_003ABEEC::Slot1() {}
-void C_vt_003ABEF4::Slot0() {}
-void C_vt_003ABEF4::Slot1() {}
-void C_vt_003ABEFC::Slot0() {}
-void C_vt_003ABEFC::Slot1() {}
-void C_vt_003ABF04::Slot0() {}
-void C_vt_003ABF04::Slot1() {}
-void C_vt_003ABF04::Slot2(int arg) {}
-void C_vt_003ABF04::Slot3(int arg) {}
-void C_vt_003ABF14::Slot0() {}
-void C_vt_003ABF14::Slot1() {}
-void C_vt_003ABF1C::Slot0() {}
-void C_vt_003ABF1C::Slot1() {}
-void C_vt_003ABF24::Slot0() {}
-void C_vt_003ABF24::Slot1() {}
-void C_vt_003ABF24::Slot2() {}
-void C_vt_003ABF24::Slot3(int arg) {}
-void C_vt_003ABF34::Slot0() {}
-void C_vt_003ABF34::Slot1() {}
-void C_vt_003ABF3C::Slot0() {}
-void C_vt_003ABF3C::Slot1() {}
-void C_vt_003ABF44::Slot0() {}
-void C_vt_003ABF44::Slot1() {}
-void C_vt_003ABF4C::Slot0() {}
-void C_vt_003ABF4C::Slot1() {}
-void C_vt_003ABF54::Slot0() {}
-void C_vt_003ABF54::Slot1() {}
-void C_vt_003ABF5C::Slot0() {}
-void C_vt_003ABF5C::Slot1() {}
-void C_vt_003ABF64::Slot0() {}
-void C_vt_003ABF64::Slot1() {}
-void C_vt_003ABF64::Slot2() {}
-void C_vt_003ABF64::Slot3(int arg) {}
-void C_vt_003ABF74::Slot0() {}
-void C_vt_003ABF74::Slot1() {}
-void C_vt_003ABF7C::Slot0() {}
-void C_vt_003ABF7C::Slot1() {}
-void C_vt_003ABF84::Slot0() {}
-void C_vt_003ABF84::Slot1() {}
-void C_vt_003ABF84::Slot2(int arg) {}
-void C_vt_003ABF84::Slot3(int arg) {}
-void C_vt_003ABF94::Slot0() {}
-void C_vt_003ABF94::Slot1() {}
-void C_vt_003ABF9C::Slot0() {}
-void C_vt_003ABF9C::Slot1() {}
-void C_vt_003ABFA4::Slot0() {}
-void C_vt_003ABFA4::Slot1() {}
-void C_vt_003ABFAC::Slot0() {}
-void C_vt_003ABFAC::Slot1() {}
-void C_vt_003ABFB4::Slot0() {}
-void C_vt_003ABFB4::Slot1() {}
-void C_vt_003ABFBC::Slot0() {}
-void C_vt_003ABFBC::Slot1() {}
-void C_vt_003ABFC4::Slot0() {}
-void C_vt_003ABFC4::Slot1() {}
-void C_vt_003ABFC4::Slot2(int arg) {}
-void C_vt_003ABFC4::Slot3(int arg) {}
-void C_vt_003ABFD4::Slot0() {}
-void C_vt_003ABFD4::Slot1() {}
-void C_vt_003ABFDC::Slot0() {}
-void C_vt_003ABFDC::Slot1() {}
-void C_vt_003ABFE4::Slot0() {}
-void C_vt_003ABFE4::Slot1() {}
-void C_vt_003ABFEC::Slot0() {}
-void C_vt_003ABFEC::Slot1() {}
-void C_vt_003ABFF4::Slot0() {}
-void C_vt_003ABFF4::Slot1() {}
-void C_vt_003ABFFC::Slot0() {}
-void C_vt_003ABFFC::Slot1() {}
-void C_vt_003ABFFC_2::Slot0() {}
-void C_vt_003ABFFC_2::Slot1() {}
-void C_vt_003AC004::Slot0() {}
-void C_vt_003AC004::Slot1() {}
-void C_vt_003AC00C::Slot0() {}
-void C_vt_003AC00C::Slot1() {}
-void C_vt_003AC014::Slot0() {}
-void C_vt_003AC014::Slot1() {}
-void C_vt_003AC01C::Slot0() {}
-void C_vt_003AC01C::Slot1() {}
-void C_vt_003AC01C::Slot2() {}
-void C_vt_003AC01C::Slot3(int arg) {}
-void C_vt_003AC02C::Slot0() {}
-void C_vt_003AC02C::Slot1() {}
-void C_vt_003AC034::Slot0() {}
-void C_vt_003AC034::Slot1() {}
-void C_vt_003AC03C::Slot0() {}
-void C_vt_003AC03C::Slot1() {}
-void C_vt_003AC044::Slot0() {}
-void C_vt_003AC044::Slot1() {}
-void C_vt_003AC04C::Slot0() {}
-void C_vt_003AC04C::Slot1() {}
-void C_vt_003AC054::Slot0() {}
-void C_vt_003AC054::Slot1() {}
-void C_vt_003AC05C::Slot0() {}
-void C_vt_003AC05C::Slot1() {}
-void C_vt_003AC064::Slot0() {}
-void C_vt_003AC064::Slot1() {}
-void C_vt_003AC06C::Slot0() {}
-void C_vt_003AC06C::Slot1() {}
-void C_vt_003AC074::Slot0() {}
-void C_vt_003AC074::Slot1() {}
-void C_vt_003AC074::Slot2() {}
-void C_vt_003AC074::Slot3(int arg) {}
-void C_vt_003AC084::Slot0() {}
-void C_vt_003AC084::Slot1() {}
-void C_vt_003AC08C::Slot0() {}
-void C_vt_003AC08C::Slot1() {}
-void C_vt_003AC094::Slot0() {}
-void C_vt_003AC094::Slot1() {}
-void C_vt_003AC09C::Slot0() {}
-void C_vt_003AC09C::Slot1() {}
-void C_vt_003AC0A4::Slot0() {}
-void C_vt_003AC0A4::Slot1() {}
-void C_vt_003AC0A4::Slot2() {}
-void C_vt_003AC0B0::Slot0() {}
-void C_vt_003AC0B0::Slot1() {}
-void C_vt_003AC0B8::Slot0() {}
-void C_vt_003AC0B8::Slot1() {}
-void C_vt_003AC0C0::Slot0() {}
-void C_vt_003AC0C0::Slot1() {}
-void C_vt_003AC0C8::Slot0() {}
-void C_vt_003AC0C8::Slot1() {}
-void C_vt_003AC0D0::Slot0() {}
-void C_vt_003AC0D0::Slot1() {}
-void C_vt_003AC0D8::Slot0() {}
-void C_vt_003AC0D8::Slot1() {}
-void C_vt_003AC0E0::Slot0() {}
-void C_vt_003AC0E0::Slot1() {}
-void C_vt_003AC0E8::Slot0() {}
-void C_vt_003AC0E8::Slot1() {}
-void C_vt_003AC0F0::Slot0() {}
-void C_vt_003AC0F0::Slot1() {}
-void C_vt_003AC0F8::Slot0() {}
-void C_vt_003AC0F8::Slot1() {}
+// Stand-ins for the screen virtuals (each lives in its own src/frontend/ TU). The empty ones (0x20CD0) are in the source (p5x).
+#define SLOT0(C) void C::Slot0() {}
+#define SLOT1(C) void C::Slot1() {}
+#define SLOT2(C) void C::Slot2() {}
+#define SLOT2A(C) void C::Slot2(int arg) {}
+#define SLOT3A(C) void C::Slot3(int arg) {}
+
+SLOT0(C_vt_003ABDE4) SLOT0(C_vt_003ABDEC) SLOT0(C_vt_003ABDF4) SLOT0(C_vt_003ABDFC) SLOT0(C_vt_003ABE04)
+SLOT0(C_vt_003ABE0C) SLOT0(C_vt_003ABE14) SLOT0(C_vt_003ABE1C) SLOT0(C_vt_003ABE24) SLOT0(C_vt_003ABE2C)
+SLOT0(C_vt_003ABE34) SLOT0(C_vt_003ABE3C) SLOT0(C_vt_003ABE44) SLOT0(C_vt_003ABE4C) SLOT0(C_vt_003ABE54)
+SLOT0(C_vt_003ABE5C) SLOT0(C_vt_003ABE64) SLOT0(C_vt_003ABE6C) SLOT0(C_vt_003ABE74) SLOT0(C_vt_003ABE7C)
+SLOT0(C_vt_003ABE84) SLOT0(C_vt_003ABE8C) SLOT0(C_vt_003ABE94) SLOT0(C_vt_003ABE9C) SLOT0(C_vt_003ABEA4)
+SLOT0(C_vt_003ABEB4) SLOT0(C_vt_003ABEBC) SLOT0(C_vt_003ABEC4) SLOT0(C_vt_003ABECC) SLOT0(C_vt_003ABED4)
+SLOT0(C_vt_003ABEDC) SLOT0(C_vt_003ABEE4) SLOT0(C_vt_003ABEEC) SLOT0(C_vt_003ABEF4) SLOT0(C_vt_003ABEFC)
+SLOT0(C_vt_003ABF04) SLOT0(C_vt_003ABF14) SLOT0(C_vt_003ABF1C) SLOT0(C_vt_003ABF34) SLOT0(C_vt_003ABF3C)
+SLOT0(C_vt_003ABF44) SLOT0(C_vt_003ABF4C) SLOT0(C_vt_003ABF54) SLOT0(C_vt_003ABF5C) SLOT0(C_vt_003ABF64)
+SLOT0(C_vt_003ABF74) SLOT0(C_vt_003ABF7C) SLOT0(C_vt_003ABF84) SLOT0(C_vt_003ABF94) SLOT0(C_vt_003ABF9C)
+SLOT0(C_vt_003ABFA4) SLOT0(C_vt_003ABFAC) SLOT0(C_vt_003ABFB4) SLOT0(C_vt_003ABFBC) SLOT0(C_vt_003ABFC4)
+SLOT0(C_vt_003ABFD4) SLOT0(C_vt_003ABFDC) SLOT0(C_vt_003ABFE4) SLOT0(C_vt_003ABFEC) SLOT0(C_vt_003ABFF4)
+SLOT0(C_vt_003AC004) SLOT0(C_vt_003AC00C) SLOT0(C_vt_003AC014) SLOT0(C_vt_003AC01C) SLOT0(C_vt_003AC02C)
+SLOT0(C_vt_003AC034) SLOT0(C_vt_003AC03C) SLOT0(C_vt_003AC044) SLOT0(C_vt_003AC04C) SLOT0(C_vt_003AC054)
+SLOT0(C_vt_003AC05C) SLOT0(C_vt_003AC064) SLOT0(C_vt_003AC06C) SLOT0(C_vt_003AC074) SLOT0(C_vt_003AC084)
+SLOT0(C_vt_003AC08C) SLOT0(C_vt_003AC094) SLOT0(C_vt_003AC09C) SLOT0(C_vt_003AC0A4) SLOT0(C_vt_003AC0B0)
+SLOT0(C_vt_003AC0B8) SLOT0(C_vt_003AC0C0) SLOT0(C_vt_003AC0C8) SLOT0(C_vt_003AC0D0) SLOT0(C_vt_003AC0D8)
+SLOT0(C_vt_003AC0E0) SLOT0(C_vt_003AC0E8) SLOT0(C_vt_003AC0F0) SLOT0(C_vt_003AC0F8)
+
+SLOT1(C_vt_003ABDF4) SLOT1(C_vt_003ABE1C) SLOT1(C_vt_003ABE4C) SLOT1(C_vt_003ABED4) SLOT1(C_vt_003ABEEC)
+SLOT1(C_vt_003ABEF4) SLOT1(C_vt_003ABF34) SLOT1(C_vt_003ABF3C) SLOT1(C_vt_003ABF54) SLOT1(C_vt_003ABF64)
+SLOT1(C_vt_003ABFA4) SLOT1(C_vt_003ABFB4) SLOT1(C_vt_003ABFD4) SLOT1(C_vt_003ABFF4) SLOT1(C_vt_003AC01C)
+SLOT1(C_vt_003AC034) SLOT1(C_vt_003AC03C) SLOT1(C_vt_003AC044) SLOT1(C_vt_003AC064) SLOT1(C_vt_003AC074)
+SLOT1(C_vt_003AC0B0) SLOT1(C_vt_003AC0C0) SLOT1(C_vt_003AC0D0) SLOT1(C_vt_003AC0D8) SLOT1(C_vt_003AC0E8)
+
+SLOT2A(C_vt_003ABEA4) SLOT2A(C_vt_003ABF04) SLOT2(C_vt_003ABF24) SLOT2A(C_vt_003ABF84) SLOT2A(C_vt_003ABFC4)
+SLOT2(C_vt_003AC0A4)
+SLOT3A(C_vt_003ABEA4) SLOT3A(C_vt_003ABF04) SLOT3A(C_vt_003ABF24) SLOT3A(C_vt_003ABF64) SLOT3A(C_vt_003ABF84)
+SLOT3A(C_vt_003ABFC4) SLOT3A(C_vt_003AC01C) SLOT3A(C_vt_003AC074)
 
 // The game constructs g_screenMgr from its .CRT$XCU initialiser (0x26AED0: mov eax,0x559390; jmp 0x63B80).
 extern "C" __declspec(dllexport) void *HarnessEntry()

@@ -11,8 +11,8 @@
 // a closable one leaves on pad 0's confirm, or pad 1's while the special mode is running.
 void C_vt_003AC054::Slot0()
 {
-    if (g_feScreenPhase == 5) {
-        if (m_05 && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_feCurrentScreen)
+    if (g_feFade.m_phase == 5) {
+        if (m_05 && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_feFade.m_screen)
             g_feFade.Reset();
         if (m_04 && (g_game.input.MenuAccept(0) ||
                      (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_special)))

@@ -7,17 +7,19 @@
 // the per-frame camera release, the Swap through RwCameraSetup). It runs no simulation step, no input poll and no
 // sound service; the two per-player flags Update clears after its Swap are cleared there, after the extra frames.
 #include PORT_ORIGINAL_TU
+#include "render/graphicsmgr.h"
+#include "frontend/fefade.h"
 
 void PortRenderOnlyFrame()
 {
     g_game.RenderCurrent();
     g_graphicsManager.RenderWater(0);
-    if (g_feCurrentScreen || g_feFlag555D5A)
-        reinterpret_cast<CSpriteView *>(&g_feTexDict)->Render(0, (int)g_feSprites557A50);
+    if (g_feFade.m_screen || g_feFlag555D5A)
+        reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, (int)g_feFade.m_viewCamera);
     g_eaTraxDisplay.Render();
-    RwObjectRelease(*reinterpret_cast<int *>(reinterpret_cast<char *>(g_currentView) + 0x58));
-    g_currentView = 0;
-    g_currentView2 = 0;
-    g_feClearedFlag = false;
-    RwCameraSetup(g_gm4D64D8, 0, 1);
+    RwObjectRelease(*reinterpret_cast<int *>(reinterpret_cast<char *>(g_graphicsManager.m_currentView) + 0x58));
+    g_graphicsManager.m_currentView = 0;
+    g_graphicsManager.m_currentView2 = 0;
+    g_graphicsManager.m_feClearedFlag = false;
+    RwCameraSetup(g_graphicsManager.m_rwCamera, 0, 1);
 }

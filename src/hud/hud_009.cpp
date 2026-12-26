@@ -23,7 +23,6 @@
 #include "cg1/fenode.h"
 #include "core/conv.h"
 
-extern int g_screenWidth, g_screenHeight, g_safeAreaLeft, g_safeAreaRight, g_safeAreaTop;   // 0x004D652C.. (render/eatrax.h clashes with hudwidget.h)
 
 extern CB3HUDScoreList g_hudWidget3AB3C8;      // 0x003FDFF0
 extern CB3HUDEscapeDistance  g_distanceWidget;       // 0x003FE410
@@ -321,7 +320,7 @@ void CB3HUDManager::SetViews(int count)
 {
     layoutMode = count;
     if (count == 2) {
-        if (g_hudWideBar) {
+        if (g_graphicsManager.m_hudWideBar) {
             static float halfWidth = g_hudViewWidth * 0.5f;
             CB3HUD *a = &players[0];
             CVec2 *amin = &a->rectMin;
@@ -440,8 +439,8 @@ void CB3HUD::ResetView()
     view.Reset();
     // A temporary stored straight into the member, not a named local (esc30/esc75): ResetView is then not "W",
     // so CB3HUDManager::Setup does not align for it, and the live slot makes it realign itself (`and esp,-8`), as the game.
-    root->size = CVec2((float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * (1.0f / kScreenWidth),
-                       (float)(g_screenHeight - 2 * g_safeAreaTop) * (1.0f / kScreenHeight));
+    root->size = CVec2((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight) * (1.0f / kScreenWidth),
+                       (float)(g_graphicsManager.m_displayHeight - 2 * g_graphicsManager.m_safeAreaTop) * (1.0f / kScreenHeight));
     fade = -1.0f;
     state = 0;
     prevState = 5;
@@ -559,7 +558,7 @@ bool CB3HUDManager::Setup()
     for (int j = 0; j < layoutMode; j++)
         players[j].ResetView();
     if (layoutMode == 2) {
-        if (g_hudWideBar) {
+        if (g_graphicsManager.m_hudWideBar) {
             static float halfWidth = g_hudViewWidth * 0.5f;
             HudSetRootRect(&players[0], 0.0f, 0.0f, halfWidth, g_hudViewHeight);
             HudSetRootRect(&players[1], halfWidth, 0.0f, halfWidth, g_hudViewHeight);

@@ -31,8 +31,6 @@ struct SScreenState
     int   sub;                          // +0x08
 };
 
-extern int g_saveSpaceNeeded;           // 0x0044CB14
-extern int g_saveSpaceFree;             // 0x0044CB18
 
 // The name typed on the on-screen keyboard (0x553F44, owned by widgetmgr.cpp).
 
@@ -44,7 +42,7 @@ struct SNameEntryFlow
     char    pad05[3];
     int     sub;                        // +0x08
     int     slot;                       // +0x0C
-    unsigned short *text;               // +0x10 (g_feTextHeap block, 0x100 characters)
+    unsigned short *text;               // +0x10 (g_feFade.m_strings.m_next block, 0x100 characters)
     unsigned short *rows[3];            // +0x14 (blocks of 0x12 characters)
     int     m_20;                       // +0x20 the previous g_options+0x3F
     float   m_24;                       // +0x24
@@ -274,8 +272,8 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BE], 1, 0);
         break;
     case 2: {
-        g_saveSpaceFree = g_saveDevice.m_freeClusters;
-        int missing = g_saveSpaceNeeded - g_saveDevice.m_freeClusters;
+        g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
+        int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
         FormatInt(&missing, s->text, g_textBank->strings[0x85]);
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, s->text, 1, 0);
         break;
@@ -310,7 +308,7 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
 // accept selects, the page buttons switch pages and back leaves the screen.
 void C_vt_003AC09C::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuLeft(0)) {
         g_widgetMgr.m_w0F40.Func_CE080();
@@ -379,10 +377,10 @@ void C_vt_003AC09C::Func_7EE90()
     WStrNCpy(g_profile->name, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), 9);
     PlayFeStartSound();
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-    g_fe_557A68 = 3;
-    g_feScreenPhase = 3;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
+    g_feFade.m_result = 3;
+    g_feFade.m_phase = 3;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
     PlayFeStartSound();
 }
 
@@ -392,10 +390,10 @@ void C_vt_003AC09C::Func_7EF80()
 {
     PlayFeBackSound();
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-    g_fe_557A68 = 3;
-    g_feScreenPhase = 3;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
+    g_feFade.m_result = 3;
+    g_feFade.m_phase = 3;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
     PlayFeStartSound();
 }
 
@@ -417,7 +415,7 @@ void CheckSaveFlow();                   // 0x18AC0
 void C_vt_003ABF54::Slot0()
 {
     SNameEntryFlow *s = (SNameEntryFlow *)this;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (s->sub == 0xE) {
         if (g_game.input.MenuLeft(0)) {
@@ -553,10 +551,10 @@ void C_vt_003ABF54::Slot0()
         case 17:
             g_options.autosave = false;
         back:
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
@@ -731,8 +729,8 @@ void NameEntryKey(SNameEntryFlow *s, int key)
             if (g_widgetMgr.m_w68F0.m_active) {
                 g_widgetMgr.m_w68F0.Release();
             }
-            g_saveSpaceFree = g_saveDevice.m_freeClusters;
-            int missing = g_saveSpaceNeeded - g_saveDevice.m_freeClusters;
+            g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
+            int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
             FormatInt(&missing, s->text, g_textBank->strings[0x85]);
             g_widgetMgr.m_w68F0.Func_D0890(false, 1, s->text, 1, 0);
             if (g_widgetMgr.m_w0D80.m_active) {
@@ -982,23 +980,23 @@ bool C_vt_003AC09C::Show()
 // 0xC leaves it with the back cue.
 void C_vt_003ABE5C::Slot0()
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         int r = g_widgetMgr.m_w68F0.Func_D1660(0, 1);
         switch (r) {
         default:
             m_selection = r;
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             break;
         case 0xC:
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
             break;
         case 0xD:
@@ -1013,14 +1011,14 @@ bool OpenNameEntry(SNameEntryFlow *s)
     SetCurrentScreen(s);
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0A7C.Refresh();
-    unsigned short *text = g_feTextHeap;
-    g_feTextHeap += 0x100;
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x100;
     s->text = text;
     unsigned short **row = s->rows;
     int n = 3;
     do {
-        unsigned short *r = g_feTextHeap;
-        g_feTextHeap += 0x12;
+        unsigned short *r = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x12;
         *row++ = r;
     } while (--n);
     if (s->m_04)

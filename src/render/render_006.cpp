@@ -918,7 +918,6 @@ void __stdcall DrawLightTrails(CTrail *trail)
     }
 }
 
-extern unsigned char g_4D61D4;          // 0x004D61D4 (corona/fx pass enabled)
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 struct CCarEntity;
 #define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610 (the first racer's car; stride 0x27E0)
@@ -946,7 +945,7 @@ static __forceinline float PlayerFlashTime(int view)
 void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 {
     char *f = (char *)fx;
-    if (!g_4D61D4)
+    if (!g_graphicsManager.m_coronaPassOn)
         return;
     bool sparksOn = (&g_hudHidden)[view * 0x27E0];
     bool flag10 = true;

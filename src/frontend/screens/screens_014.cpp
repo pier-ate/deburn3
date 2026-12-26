@@ -31,7 +31,7 @@ enum { NAME_CAPACITY = 9 };
 void C_vt_003ABFDC::Slot0()
 {
     CONV_ALIGN_NEED();
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     switch ((unsigned char)m_keyboard) {
@@ -127,11 +127,11 @@ void C_vt_003ABFDC::Slot0()
                     if (m_name1)
                         WStrNCpy((unsigned short *)((char *)profile + 0x2C), m_name1, NAME_CAPACITY);
                 }
-                g_fe_557A68 = 0;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
-                g_fe_557A6C = g_game.input.m_b38;
+                g_feFade.m_result = 0;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
+                g_feFade.m_pad = g_game.input.m_b38;
                 PlayFeStartSound();
                 break;
             }
@@ -156,10 +156,10 @@ void C_vt_003ABFDC::Slot0()
             }
         }
         if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
         }
         return;
@@ -235,27 +235,27 @@ bool C_vt_003AC05C::Activate()
 // Each case arm carries the whole exit tail (merged by the compiler); the duplicated 1-uses put 1 in EBX.
 void C_vt_003AC05C::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     switch (g_widgetMgr.m_w68F0.Func_D1660(0, 1)) {
     case 0: {
         int cursor = g_game.input.m_b38;
         g_options.autosave = 0;
-        g_fe_557A6C = cursor;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = cursor;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
         break;
     }
     case 1:
     case 12:
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
         break;
     }

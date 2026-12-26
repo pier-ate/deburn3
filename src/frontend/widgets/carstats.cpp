@@ -85,7 +85,7 @@ void CB3CarViewComponent::Init()
 {
     Register(1);
     C_vt_003A9AEC *comp = &m_component;
-    comp->Reset();
+    comp->Init();
     m_fade = 0;
     m_flash = 0;
     m_vehicle = 0;
@@ -115,7 +115,7 @@ extern CGraphicsManager g_graphicsManager;      // 0x004D6170
 static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float alpha)
 {
     CVec4 colour;
-    colour = *(const CVec4 *)g_feCameraTarget;
+    colour = g_feFade.m_white;
     colour.w = alpha;
     spr->SetImage(&g_fe_406B50, &g_fe_4A3250, &g_fe_406B58, &colour, texture, &g_fe_4A3258,
                   &g_fe_406B90, 0);
@@ -146,17 +146,17 @@ bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
     AssignRef(*(int *)m_b8, (int)0xFD462907);
     m_active = true;
     m_0B = false;
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     m_90 = m90;
     m_e4 = flash;
     m_fade = 0;
     m_flash = 0;
     if (!flash) {
-        g_feTexDict.m_layers[m_layer].mode = 8;
-        m_fade = (CFeSprite *)g_feTexDict.Alloc(tex, m_layer);
+        g_feFade.m_texDict.m_layers[m_layer].mode = 8;
+        m_fade = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, m_layer);
     } else {
-        g_feTexDict.m_layers[m_layer].mode = 2;
-        m_flash = (CFeSprite *)g_feTexDict.Alloc(tex, m_layer);
+        g_feFade.m_texDict.m_layers[m_layer].mode = 2;
+        m_flash = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, m_layer);
     }
     m_c0 = 1.0f;
     *(float *)m_c4 = 0.0f;
@@ -168,19 +168,19 @@ bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
     m_d0[4] = (int)g_feTextures->Find("Camchange5");
     CVec4 colour;
     if (m_fade) {
-        colour = *(const CVec4 *)g_feCameraTarget;
+        colour = g_feFade.m_white;
         colour.w = m_c0;
         m_fade->SetImage(&g_fe_406B50, &g_fe_4A3250, &g_fe_406B58, &colour, (CTexture *)m_d0[0],
                          &g_fe_4A3258, &g_fe_406B90, 0);
     }
     if (m_flash) {
         // i4x: the same colour variable (SetImage only reads it: with the harness callee's pin gone it does not escape)
-        colour = *(const CVec4 *)g_feCameraTarget;
+        colour = g_feFade.m_white;
         colour.w = 0.0f;
         m_flash->Place(g_fe_406B50, g_fe_4A3250, g_fe_406B58, colour, Draw2DSprite);
     }
     C_vt_003A9AEC *comp = &m_component;
-    comp->Slot2();
+    comp->Activate();
     g_viewCamera.m_target = (CViewTarget *)comp;
     *(CViewCamera **)((char *)comp + 0x40) = &g_viewCamera;
     float turn = 180.0f;
@@ -456,7 +456,7 @@ void CB3CarViewComponent::Func_C07E0(int dt)
     CViewCamera *cam = &g_viewCamera;
     *(CViewCamera **)((char *)g_viewCamera.m_target + 0x40) = cam;
     float step = g_timeStep;
-    comp->Slot4(step);
+    comp->Notify(step);
     cam->Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
 }
@@ -602,7 +602,7 @@ void CB3CarViewComponent::Func_C0960(int dt)
     ((CViewTarget *)&m_component)->m_placement.FromMatrix(cam);
     C_vt_003A9AEC *comp = &m_component;
     float step = g_timeStep;
-    comp->Slot4(step);
+    comp->Notify(step);
     ((CViewTarget *)&m_component)->m_fov = 45.0f;
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
@@ -629,7 +629,7 @@ void CB3CarViewComponent::UpdateFlash(float dt)
     CONV_STACK(dt);
     if (m_flashing) {
         CVec4 colour;
-        colour.v = g_feWhite.v;
+        colour.v = g_feFade.m_white.v;
         float &time = m_flashTime;      // esc322: the reference makes the field the loaded operand of the add
         float t = time + dt;
         float f = t / m_flashLength;
@@ -688,7 +688,7 @@ void CB3CarViewComponent::Func_C1350(int dt)
             m_cc = next;
         }
     }
-    CVec4 colour = *(const CVec4 *)g_feCameraTarget;
+    CVec4 colour = g_feFade.m_white;
     colour.w = m_c0;
     m_fade->colour = colour;
 }
@@ -725,13 +725,13 @@ void CB3CarViewComponent::Release()
     }
     m_a4 = 0;
     m_active = false;
-    (&m_component)->Slot3();
+    (&m_component)->Stop();
     if (m_fade) {
-        g_feTexDict.Free(m_layer, m_fade);
+        g_feFade.m_texDict.Free(m_layer, m_fade);
         m_fade = 0;
     }
     if (m_flash) {
-        g_feTexDict.Free(m_layer, m_flash);
+        g_feFade.m_texDict.Free(m_layer, m_flash);
         m_flash = 0;
     }
     ReleaseVoice(g_sfx.m_voice);

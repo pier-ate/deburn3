@@ -19,10 +19,9 @@ static void (*volatile g_tagFp)() = TagClob;
 extern float g_tagRangeA;             // 0x0060E540
 extern float g_tagRangeB;             // 0x0060E560
 CB3HUDManager g_hudManager;
-CFont *g_font;                          // 0x004D6180
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_tagRangeA, g_tagRangeB
-void *volatile g_tagEscape[] = { &g_fe_5A3759, &g_font, &g_graphicsManager, &g_hudManager.textColour, &g_hudManager.white, &g_hudManager.colourLo };
+void *volatile g_tagEscape[] = { &g_fe_5A3759, &g_graphicsManager.m_font, &g_graphicsManager, &g_hudManager.textColour, &g_hudManager.white, &g_hudManager.colourLo };
 
 // esc676: Set2DTexelBias = the real render2d_006.cpp body (r2d6 case file).
 // esc100: 0x1C7C90 in the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).

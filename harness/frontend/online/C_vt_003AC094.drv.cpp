@@ -6,21 +6,20 @@
 #include "../fe_standins.h"
 #include "common/conv.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
 // g_fe_56F230: defined in src/frontend/online/C_vt_003AC094.cpp (tools/datadefs.py)
 static void (*volatile g_acClob)();
 static volatile int g_acSink[8];
 int *volatile g_acAnyPtr;                // esc418: a pointer the compiler cannot see through
-CVec4 g_feColourSelected;               // 0x557890
 extern float g_fe_56F228;                      // 0x56F228
-CFont *g_fontSmall;                     // 0x4D6188
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern float g_fe_56F208, g_fe_56F1F4;
-extern char g_feCameraTarget[16];
-extern CFont *g_font;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F208, g_fe_56F1F4
-void *volatile g_acEscape[] = { &g_textBank, &g_fontSmall, g_feCameraTarget, &g_font };
+void *volatile g_acEscape[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_feFade.m_white, &g_graphicsManager.m_font };
 
 void COnlineScreen3AC094::Slot1() {}
 COnlineScreen3AC094 g_screenList;

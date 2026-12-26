@@ -32,14 +32,14 @@ bool C_vt_003AB568::Init(int mode, int region, int index)
 {
     m_active = true;
     m_0B = false;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     m_mode = mode;
     m_region = region;
     m_count = BuildList();
     m_index = index;
-    m_left = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-    m_right = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-    m_name = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+    m_left = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    m_right = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    m_name = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
     Refresh();
     return true;
 }
@@ -53,7 +53,7 @@ void C_vt_003AB568::Release()
     CFeSprite **p = &m_left;
     for (int i = 0; i < 3; i++) {
         if (p[i]) {
-            g_feTexDict.FreeInline(p[i], m_layer + 1);
+            g_feFade.m_texDict.FreeInline(p[i], m_layer + 1);
             p[i] = 0;
         }
     }
@@ -80,7 +80,7 @@ CgsID C_vt_003AB568::Refresh()
     {
         CVec2 pivot(1.0f, 0.5f);
         CVec2 pos(s_arrowX, s_arrowY);
-        m_right->SetImage(&pos, &pivot, &g_carArrowSize, &g_feWhite, tex, &g_carArrowRightUV0,
+        m_right->SetImage(&pos, &pivot, &g_carArrowSize, &g_feFade.m_white, tex, &g_carArrowRightUV0,
                           &g_carArrowRightUV1, 0);
     }
 
@@ -98,13 +98,13 @@ CgsID C_vt_003AB568::Refresh()
     {
         CVec2 namePivot(1.0f, 0.5f);
         CVec2 namePos(s_arrowX - (g_carArrowSize.x + 8.0f), s_arrowY);
-        m_name->SetText(&namePos, &namePivot, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
+        m_name->SetText(&namePos, &namePivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
     }
 
     {
         CVec2 leftPivot(1.0f, 0.5f);
         CVec2 leftPos(m_name->pos.x - 8.0f, s_arrowY);
-        m_left->SetImage(&leftPos, &leftPivot, &g_carArrowSize, &g_feWhite, tex, &g_carArrowLeftUV0,
+        m_left->SetImage(&leftPos, &leftPivot, &g_carArrowSize, &g_feFade.m_white, tex, &g_carArrowLeftUV0,
                          &g_carArrowLeftUV1, 0);
     }
     return id;

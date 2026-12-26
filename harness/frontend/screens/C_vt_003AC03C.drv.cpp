@@ -33,18 +33,13 @@ static void (*volatile g_clob2)();
 static volatile int g_sink[32];
 static volatile float g_sinkF;
 
-CFeFade g_feFade;
-void *g_feCurrentScreen;
-float g_feScreenTimer;
-int g_feScreenPhase;
-bool g_feFlag_55927D;
-bool g_feFlag_55927F;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game g_game;
-int g_fe_557A68;
 float g_fe_557838;
-void *volatile g_escape[] = { &g_feCurrentScreen, &g_feFlag_55927D, &g_feFlag_55927F, &g_feScreenTimer,
-                              &g_feScreenPhase, &g_feLobby, &g_textBank,
-                              &g_game, &g_sfx, &g_fe_557A68, &g_fe_557838 };
+void *volatile g_escape[] = { &g_feFade.m_screen, &g_feFade.m_19fd, &g_feFade.m_startFlag, &g_feFade.m_timer,
+                              &g_feFade.m_phase, &g_feLobby, &g_textBank,
+                              &g_game, &g_sfx, &g_feFade.m_result, &g_fe_557838 };
 
 // 0x63670: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
@@ -130,7 +125,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     g_clob();
     return (CFeSpriteDef *)g_sink[21];
 }
-void *volatile g_escapeBD180[] = { &g_feTexDict.m_textureId, &g_feTexDict.m_layers, &g_fe_570064, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
+void *volatile g_escapeBD180[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, &g_fe_570064, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
 bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
 {
@@ -246,15 +241,12 @@ bool CIdList::IsEnabled(CgsID id) { g_ac03cSink = (int)id + (int)this; g_ac03cFp
 bool CIdList::Contains(CgsID id) { g_ac03cSink = (int)id - (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
 
 // p124_fe: CB3CarouselComponent::Init (compiled in above) links the widget registry.
-int g_feNextLayer;
-CFeWidget *g_feWidgets;
 
 // p120_fe: externals of the lobby page/slot functions (never called by this TU).
 void __stdcall Func_BE250(CB3CarouselComponent *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
 // Func_BCF50: now defined in the included C_vt_003AB4E0.cpp (p229_fe); its externals (never called by this TU):
 extern float g_fe_57004C;  extern float g_fe_56FFC4;
 CVec2 g_fe_406938, g_fe_406940, g_fe_406948, g_fe_406950, g_fe_406958;
-char g_feCameraTarget[16];
 #include "track/texdict.h"
 CTexture *CTexDict::Find(const char *name) { g_ac03cSink = (int)name; g_ac03cFp(); return (CTexture *)g_ac03cSink; }
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ac03cSink = (int)spr; g_ac03cFp(); }
@@ -269,8 +261,6 @@ CgsID CIdList::GetNthOfClass(int cls, int n) { g_ac03cSink = cls * n; g_ac03cFp(
 #include "frontend/C_vt_003AB5D8.h"
 extern const int g_carTextIds[NUM_CARS] = { 0x611, 0x612 };   // sized as camera/cartables.h declares it
 extern float g_fe_57005C;  extern float g_fe_570014;
-CVec4 g_feTextColour, g_feTextColour2;
-CFeTexDict g_feTexDict;
 void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
 {
     CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
@@ -279,7 +269,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     g_ac03cFp();
     this->pos = *pos;
 }
-void *volatile g_ac03cEscape2[] = { &g_fe_570014, &g_fe_57005C, &g_feTexDict };
+void *volatile g_ac03cEscape2[] = { &g_fe_570014, &g_fe_57005C, &g_feFade.m_texDict };
 // Callees of 0xBDA90 CB3CarouselComponent::Release (p382), compiled in via C_vt_003AB4E0.cpp.
 void CGt2dFrame::FreeChildren() { g_sink[20] = (int)this; g_clob(); }
 void CFeTexDict::Free(int layer, void *mem) { g_sink[21] = (int)mem + layer; g_clob(); }

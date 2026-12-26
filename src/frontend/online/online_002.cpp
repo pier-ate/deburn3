@@ -13,7 +13,7 @@
 #include "core/textbank.h"
 #include "cg1/lobbyclient.h"
 #include "render/graphicsmgr.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap, RawAt
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next, RawAt
 #include "frontend/online/screens_C_vt_003ABF34.h"      // g_tourTrack, g_tourEvent
 #include "frontend/online/screens_C_vt_003AC0C0.h"      // g_feTextBoxParams
 #include "frontend/C_vt_003AB4C0.h"
@@ -32,14 +32,10 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 // esc309: this screen's own copies; the g_feJoin* names belong to 0x4053B0.. (C_vt_003ABE7C.cpp, 0x9C360), and sharing
 // them made both functions read one set of globals in a full link.
 #include "core/vec2init.h"
-extern SVec2Init g_feOpenTextPosData;  // 0x00405230 {0, 168}
-#define g_feOpenTextPos ((CVec2 &)g_feOpenTextPosData)
-extern SVec2Init g_feOpenTextPivotData;  // 0x00405238 {0.5, 0.5}
-#define g_feOpenTextPivot ((CVec2 &)g_feOpenTextPivotData)
-extern SVec2Init g_feOpenAnchorData;  // 0x00405240 {64, 112}
-#define g_feOpenAnchor ((CVec2 &)g_feOpenAnchorData)
-extern SVec2Init g_feOpenSizeData;  // 0x00405248
-#define g_feOpenSize ((CVec2 &)g_feOpenSizeData)
+extern CVec2 g_feOpenTextPos;  // 0x00405230 {0, 168}
+extern CVec2 g_feOpenTextPivot;  // 0x00405238 {0.5, 0.5}
+extern CVec2 g_feOpenAnchor;  // 0x00405240 {64, 112}
+extern CVec2 g_feOpenSize;  // 0x00405248
 extern CVec2 g_feOpenPivot;                     // 0x004A2F70
 extern float g_feOpenUnused;                    // 0x0056E914
 
@@ -70,16 +66,16 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *MATCH_VOLATILE request)
     // The game reloads request from [ebp+0xC] at each use; a cached copy would live in EBX across the WStrFormat
     // call, and a caller holding EBX there takes EBX (arg4) away from WStrFormat in the whole program (esc72).
 #define params ((SLobbyCreateParams *)request)
-    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    unsigned short *text = g_feTextHeap;
-    g_feTextHeap += 0x40;
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x40;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     RawAt<unsigned short *>(screen, 4) = text;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x105C / 4]);
     g_widgetMgr.m_w0000.Open(0);
@@ -136,10 +132,10 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *MATCH_VOLATILE request)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-SVec2Init g_feOpenTextPosData = { 72.0f, 168.0f };       // 0x00405230
-SVec2Init g_feOpenTextPivotData = { 0.0f, 0.5f };        // 0x00405238
-SVec2Init g_feOpenAnchorData = { 64.0f, 112.0f };        // 0x00405240
-SVec2Init g_feOpenSizeData = { 513.0f, 113.0f };         // 0x00405248
-CVec2 g_feOpenPivot;                                     // 0x004A2F70
+CVec2 g_feOpenTextPos(72.0f, 168.0f);                    // 0x00405230
+CVec2 g_feOpenTextPivot(0.0f, 0.5f);                     // 0x00405238
+CVec2 g_feOpenAnchor(64.0f, 112.0f);                     // 0x00405240
+CVec2 g_feOpenSize(513.0f, 113.0f);                      // 0x00405248
+CVec2 g_feOpenPivot(0.0f, 0.0f);                         // 0x004A2F70
 float g_feOpenUnused = StartValue(496.0f);               // 0x0056E914
 // ==== end of data ====

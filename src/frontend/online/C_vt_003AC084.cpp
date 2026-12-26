@@ -15,7 +15,7 @@
 // Accept fades to the next screen; back, or the online home button (MenuPressed10), backs out.
 void COnlineScreen3AC084::Slot0()
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         if (g_game.input.MenuAccept(0)) {
             OnlineScreenAccept();
             return;
@@ -75,7 +75,7 @@ static __forceinline void BoardUpdate(COnlineScreen3ABF84 *screen, COnlinePlayer
 void COnlineScreen3ABF84::Slot0()
 {
     CONV_ALIGN_OBJ();
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         COnlinePlayerInput *player = (COnlinePlayerInput *)((char *)g_onlinePlayers + g_onlineActivePlayer * 0x188);
         BoardUpdate(this, player);
         if (g_game.current && g_game.current->mode) {

@@ -26,14 +26,14 @@ bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
     CONV_STACK_THIS();
     CONV_STACK(filter);
     CScreenView0B8 *view = (CScreenView0B8 *)this;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     view->m_filter = filter;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[3141]);
     g_widgetMgr.m_w0000.Open(0);
@@ -91,13 +91,13 @@ bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
 void C_vt_003AC0B8::Slot0()
 {
     CScreenView0B8 *view = (CScreenView0B8 *)this;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (!g_sfx.m_enabled)
@@ -108,10 +108,10 @@ void C_vt_003AC0B8::Slot0()
         return;
     }
     if (g_game.input.MenuPressed10(0)) {
-        g_fe_557A68 = 0x24;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 0x24;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
         return;
     }
@@ -120,11 +120,11 @@ void C_vt_003AC0B8::Slot0()
         filter->kind = kRowValues2[view->m_04];
         ((SLobbyFilter *)view->m_filter)->a = (short)view->m_08;
         ((SLobbyFilter *)view->m_filter)->b = (short)view->m_0c;
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
         return;
     }

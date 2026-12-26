@@ -53,6 +53,7 @@ public:
     int        m_scroll;                // +0x460
     int        m_464;                   // +0x464
     int        m_468;                   // +0x468
+    int        m_46c;                   // +0x46C (p5x: up to the next screen of g_screenMgr)
     CVec4 &Style(int row) { return *(CVec4 *)(m_styles + row * 0x50); }
 };
 typedef char CheckLayout_COnlineScreen3ABDF4[offsetof(COnlineScreen3ABDF4, m_scroll) == 0x460 ? 1 : -1];

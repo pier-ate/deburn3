@@ -24,14 +24,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, float t)
 // Stand-ins for the 2D library and the 3D passes the view end calls.
 static void (*volatile g_clob)();
 static volatile int g_sink2;
-bool           g_feViewPasses;
 unsigned int   g_feViewHeader[2];
 CB3Game       g_game;
 CGraphicsManager g_graphicsManager;
 C2DTexture    *g_2dTexture;
 unsigned int   g_2dBatchCount;
 C2DTexture    *g_2dBoundTexture;
-void *volatile harness_escape_view[] = { &g_feViewPasses, &g_feViewRecord, &g_feView };
+void *volatile harness_escape_view[] = { &g_graphicsManager.m_feViewPasses, &g_feViewRecord, &g_feView };
 void CLink::V00() {}
 void CLink::V01() {}
 void CLink::V02() {}
@@ -90,7 +89,8 @@ extern "C" __declspec(dllexport) void HarnessEndView(int a, const CFeBounds *b)
 
 // Panel draw callback dependencies.
 static void *volatile g_esc2;
-CVec4 g_feListColour, g_fePanelColourA, g_fePanelColourB;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 extern CVec2 g_fePanelUV[];
 CFeUVRect g_feIconUVs[16];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]

@@ -55,89 +55,84 @@ static inline void CountDown(int &n)
 // Per-frame: run down every record's busy count, and the mode hold time.
 void CStatusTable::Update()
 {
-    if (m_988 > 0 && --m_988 == 0)
+    if (m_modeHold > 0 && --m_modeHold == 0)
         mode = -1;
-    CountDown(r050.state);
-    CountDown(r060.state);
-    CountDown(r070[0].state);
-    CountDown(r070[1].state);
-    CountDown(r070[2].state);
-    CountDown(r070[3].state);
-    CountDown(r070[4].state);
-    CountDown(r070[5].state);
-    CountDown(r070[6].state);
-    CountDown(r070[7].state);
-    CountDown(r0f0.state);
-    CountDown(r010.state);
-    CountDown(r020.state);
-    CountDown(r030.state);
-    CountDown(r340.state);
-    CountDown(r170.state);
-    CountDown(r160.state);
-    CountDown(r350.state);
-    CountDown(r180[0].state);
-    CountDown(r180[1].state);
-    CountDown(r180[2].state);
-    CountDown(r180[3].state);
-    CountDown(r180[4].state);
-    CountDown(r180[5].state);
-    CountDown(r180[6].state);
-    CountDown(r180[7].state);
-    CountDown(r180[8].state);
-    CountDown(r180[9].state);
+    CountDown(m_rec054.busy);
+    CountDown(m_rec064.busy);
+    CountDown(m_rec074[0].busy);
+    CountDown(m_rec074[1].busy);
+    CountDown(m_rec074[2].busy);
+    CountDown(m_rec074[3].busy);
+    CountDown(m_rec074[4].busy);
+    CountDown(m_rec074[5].busy);
+    CountDown(m_rec074[6].busy);
+    CountDown(m_rec074[7].busy);
+    CountDown(m_rec074[8].busy);
+    CountDown(m_rec014.busy);
+    CountDown(m_rec024.busy);
+    CountDown(m_rec034.busy);
+    CountDown(m_rec344.busy);
+    CountDown(m_rec174.busy);
+    CountDown(m_rec164.busy);
+    CountDown(m_rec354.busy);
+    CountDown(m_rec184[0].busy);
+    CountDown(m_rec184[1].busy);
+    CountDown(m_rec184[2].busy);
+    CountDown(m_rec184[3].busy);
+    CountDown(m_rec184[4].busy);
+    CountDown(m_rec184[5].busy);
+    CountDown(m_rec184[6].busy);
+    CountDown(m_rec184[7].busy);
+    CountDown(m_rec184[8].busy);
+    CountDown(m_rec184[9].busy);
     for (int i = 0; i < 18; i++)
-        CountDown(r220[i].state);
-    CountDown(r800.state);
-    CountDown(r490.state);
-    CountDown(r480.state);
-    CountDown(r810.state);
+        CountDown(m_rec224[i].busy);
+    CountDown(m_rec804.busy);
+    CountDown(m_rec494.busy);
+    CountDown(m_rec484.busy);
+    CountDown(m_rec814.busy);
     for (int i = 0; i < 19; i++)
-        CountDown(r4a0[i].state);
+        CountDown(m_rec4a4[i].busy);
     for (int i = 0; i < 35; i++)
-        CountDown(r5d0[i].state);
-    CountDown(state004);
-    CountDown(r040.state);
+        CountDown(m_rec5d4[i].busy);
+    CountDown(m_rec004.busy);
+    CountDown(m_rec044.busy);
     for (int i = 0; i < 12; i++) {
-        CountDown(r360[i].state);
-        CountDown(r820[i].state);
+        CountDown(m_rec364[i].busy);
+        CountDown(m_rec824[i].busy);
     }
-    CountDown(r100[0].state);
-    CountDown(r420[0].state);
-    CountDown(r100[1].state);
-    CountDown(r420[1].state);
-    CountDown(r100[2].state);
-    CountDown(r420[2].state);
-    CountDown(r100[3].state);
-    CountDown(r420[3].state);
-    CountDown(r100[4].state);
-    CountDown(r420[4].state);
-    CountDown(r100[5].state);
-    CountDown(r420[5].state);
-    CountDown(r8e0[0].state);
-    CountDown(r8e0[1].state);
-    CountDown(r920.state);
-    CountDown(r910.state);
-    CountDown(r930.state);
-    CountDown(r940.state);
-    CountDown(r960.state);
-    CountDown(r970.state);
-    CountDown(r900.state);
-    CountDown(r950.state);
+    CountDown(m_rec104[0].busy);
+    CountDown(m_rec424[0].busy);
+    CountDown(m_rec104[1].busy);
+    CountDown(m_rec424[1].busy);
+    CountDown(m_rec104[2].busy);
+    CountDown(m_rec424[2].busy);
+    CountDown(m_rec104[3].busy);
+    CountDown(m_rec424[3].busy);
+    CountDown(m_rec104[4].busy);
+    CountDown(m_rec424[4].busy);
+    CountDown(m_rec104[5].busy);
+    CountDown(m_rec424[5].busy);
+    CountDown(m_rec8e4[0].busy);
+    CountDown(m_rec8e4[1].busy);
+    CountDown(m_rec924.busy);
+    CountDown(m_rec914.busy);
+    CountDown(m_rec934.busy);
+    CountDown(m_rec944.busy);
+    CountDown(m_rec964.busy);
+    CountDown(m_rec974.busy);
+    CountDown(m_rec904.busy);
+    CountDown(m_rec954.busy);
 }
 
 // FUNCTION: 0x000190f0
 bool CStatusTable::SetMode(int newMode)
 {
-    if (m_988 > 0)
+    if (m_modeHold > 0)
         return false;
     if (mode != newMode)
         mode = newMode;
     return true;
-}
-
-static inline CLock &Lock(CStatusRec &r)
-{
-    return *(CLock *)&r.state;
 }
 
 // FUNCTION: 0x00019110
@@ -147,79 +142,79 @@ int CStatusTable::TryLock(int type, int index)
 {
     switch (type) {
     case 0:
-        return Lock(r050).TryAcquire(mode);
+        return m_rec054.TryAcquire(mode);
     case 1:
         if (mode == 0)
-            return Lock(r8e0[index]).TryAcquire(mode);
+            return m_rec8e4[index].TryAcquire(mode);
         else if (mode == 2)
-            return Lock(r420[index]).TryAcquire(mode);
+            return m_rec424[index].TryAcquire(mode);
         else
-            return Lock(r100[index]).TryAcquire(mode);
+            return m_rec104[index].TryAcquire(mode);
     case 2:
         if (mode == 2)
-            return Lock(r820[index]).TryAcquire(mode);
+            return m_rec824[index].TryAcquire(mode);
         else
-            return Lock(r360[index]).TryAcquire(mode);
+            return m_rec364[index].TryAcquire(mode);
     case 3:
         if (mode == 0)
-            return Lock(r910).TryAcquire(mode);
+            return m_rec914.TryAcquire(mode);
         else if (mode == 2)
-            return Lock(r480).TryAcquire(mode);
+            return m_rec484.TryAcquire(mode);
         else
-            return Lock(r160).TryAcquire(mode);
+            return m_rec164.TryAcquire(mode);
     case 5:
         if (mode == 0)
-            return Lock(r930).TryAcquire(mode);
+            return m_rec934.TryAcquire(mode);
         else if (mode == 2)
-            return Lock(r490).TryAcquire(mode);
+            return m_rec494.TryAcquire(mode);
         else
-            return Lock(r170).TryAcquire(mode);
+            return m_rec174.TryAcquire(mode);
     case 6:
         if (mode == 2)
-            return Lock(r4a0[index]).TryAcquire(mode);
+            return m_rec4a4[index].TryAcquire(mode);
         else
-            return Lock(r180[index]).TryAcquire(mode);
+            return m_rec184[index].TryAcquire(mode);
     case 7:
         if (mode == 2)
-            return Lock(r5d0[index]).TryAcquire(mode);
+            return m_rec5d4[index].TryAcquire(mode);
         else
-            return Lock(r220[index]).TryAcquire(mode);
+            return m_rec224[index].TryAcquire(mode);
     case 8:
-        return Lock(r060).TryAcquire(mode);
+        return m_rec064.TryAcquire(mode);
     case 9:
         if (mode == 2)
-            return Lock(r800).TryAcquire(mode);
+            return m_rec804.TryAcquire(mode);
         else
-            return Lock(r340).TryAcquire(mode);
+            return m_rec344.TryAcquire(mode);
     case 10:
-        return Lock(r010).TryAcquire(mode);
+        return m_rec014.TryAcquire(mode);
     case 11:
-        return Lock(r020).TryAcquire(mode);
+        return m_rec024.TryAcquire(mode);
     case 13:
         if (mode == 2)
-            return Lock(r810).TryAcquire(mode);
+            return m_rec814.TryAcquire(mode);
         else
-            return Lock(r350).TryAcquire(mode);
+            return m_rec354.TryAcquire(mode);
     case 12:
-        return Lock(r030).TryAcquire(mode);
+        return m_rec034.TryAcquire(mode);
     case 14:
-        return ((CLock *)&state004)->TryAcquire(mode);
+        return ((CLock *)&m_rec004.busy)->TryAcquire(mode);
     case 15:
-        return Lock(r040).TryAcquire(mode);
+        return m_rec044.TryAcquire(mode);
     case 16:
-        return Lock(r940).TryAcquire(mode);
+        return m_rec944.TryAcquire(mode);
     case 17:
-        return Lock(r960).TryAcquire(mode);
+        return m_rec964.TryAcquire(mode);
     case 18:
-        return Lock(r970).TryAcquire(mode);
+        return m_rec974.TryAcquire(mode);
     case 19:
-        return Lock(r900).TryAcquire(mode);
+        return m_rec904.TryAcquire(mode);
     case 20:
-        return Lock(r950).TryAcquire(mode);
+        return m_rec954.TryAcquire(mode);
     case 21:
-        return Lock(r070[index]).TryAcquire(mode);
+        return m_rec074[index].TryAcquire(mode);
     case 22:
-        return Lock(r0f0).TryAcquire(mode);
+        return m_rec074[8].TryAcquire(mode);
     }
     return 0;
 }

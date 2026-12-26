@@ -442,22 +442,22 @@ void CPcSettingsScreen::Open(int page, int cursor)
         g_widgetMgr.m_w0A98.SetText(5, m_caption);
         CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
         int lo = fader.m_layer + 1, hi = fader.m_layer + 2;
-        fader.m_64 = g_feFlag_55927D;
+        fader.m_64 = g_feFade.m_19fd;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 7;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feTexDict.m_layers[hi].mode = 16;
-        g_feTexDict.m_layers[lo].mode = 8;
+        g_feFade.m_texDict.m_layers[hi].mode = 16;
+        g_feFade.m_texDict.m_layers[lo].mode = 8;
     } else {
         // the heading's left-hand logo (style 14) comes from FeTitleEventTextId 0xC8710, which looks the current screen
         // up in a list of the game's screens (DRIVER DETAILS = 3 for the option screens): asked as the GAMEPLAY screen
-        void *self = g_feCurrentScreen;
-        g_feCurrentScreen = &g_screenMgr.m_s18B4;
+        void *self = g_feFade.m_screen;
+        g_feFade.m_screen = &g_screenMgr.m_s18B4;
         g_widgetMgr.m_w0A98.SetText(0xE, m_caption);
-        g_feCurrentScreen = self;
+        g_feFade.m_screen = self;
         g_widgetMgr.m_w0000.Open(0);
     }
     // the prompts: Cancel / Change / Confirm on a category page, as GAMEPLAY and AUDIO; Back / Change / Select on the
@@ -581,11 +581,11 @@ void CPcSettingsScreen::OpenPage(int page, bool accept)
 // Leaves through the fade with a result code (phase 3 keeps the selected label, as an accept; 4 slides everything)
 void CPcSettingsScreen::Leave(int code, bool accept)
 {
-    g_fe_557A68 = code;
-    g_fe_557A6C = g_game.input.m_b38;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = accept ? 3 : 4;
+    g_feFade.m_result = code;
+    g_feFade.m_pad = g_game.input.m_b38;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = accept ? 3 : 4;
     if (accept)
         PlayFeStartSound();
     else
@@ -594,7 +594,7 @@ void CPcSettingsScreen::Leave(int code, bool accept)
 
 void CPcSettingsScreen::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (m_page == PAGE_DISPLAY && m_fullscreenShown != PortSettingsGet().fullscreen) {
         m_fullscreenShown = PortSettingsGet().fullscreen;   // F11 toggled it while the page is open
@@ -642,10 +642,10 @@ void CPcSettingsScreen::Slot0()
         // as they are now (every change is already live) and are saved, as a Confirm would.
         PortSettingsSave();
         s_active = false;
-        g_fe_557A68 = 6;
-        g_feFlag_55927F = true;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 6;
+        g_feFade.m_startFlag = true;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
         return;
     }

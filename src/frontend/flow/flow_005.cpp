@@ -43,7 +43,7 @@ void C_vt_003AC1B4::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_UPDATE:
         if (g_game.input.IdleTime(-1) > g_k3A7F34) {
-            if (g_feCurrentScreen)
+            if (g_feFade.m_screen)
                 g_feFade.Reset();
             g_menuFlow.SetState(kState_0C0, 0);
         }
@@ -52,7 +52,7 @@ void C_vt_003AC1B4::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 1:
-            if (g_feCurrentScreen)
+            if (g_feFade.m_screen)
                 g_feFade.Reset();
             g_menuFlow.SetState(kState_0C0, 0);
             break;
@@ -67,7 +67,7 @@ void C_vt_003AC160::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_2:
-        if (g_feCurrentScreen)
+        if (g_feFade.m_screen)
             g_feFade.Reset();
         g_fe_463AF0 = 1;
         break;

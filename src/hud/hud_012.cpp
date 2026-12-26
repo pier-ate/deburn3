@@ -21,6 +21,7 @@
 #include "net/netsession_min.h"
 #include "score/combo.h"
 #include "frontend/femode.h"            // g_fe_5A3759
+#include "render/graphicsmgr.h"
 
 // The TU's own animation constants (the 31 TU-local .CRT$XCU initialisers 0x267660+, after the H1-H5 blocks), as
 // non-const statics so the code loads them like the game. Names are the last digits of the .bss address 0x54fXXX.
@@ -711,7 +712,6 @@ void CB3HUDScore::Refresh(float dt)
 }
 
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x0005A920 (hud_016)
-extern CFont *g_font;                   // 0x004D6180
 extern UTF16 g_barTitleBuf[];           // 0x00463A50 shared scratch for the formatted prompt title
 
 // CFeTexDict::Alloc 0x1C6850 a second time, with the layer as the first parameter (m9h). ShowBarEntry loads and pushes the
@@ -757,10 +757,10 @@ struct SBarBoxParams
 {
     float  x, y;                        // +0x00 offset 1.5, 1.5
     float  size, scale;                 // +0x08 30, -5
-    CFont *font;                        // +0x10 g_font
+    CFont *font;                        // +0x10 g_graphicsManager.m_font
     short  a, b;                        // +0x14 0, -1
-    // w49n: built field by field at run time (the game writes the floats from its pool, then g_font and the shorts)
-    __forceinline SBarBoxParams() : x(1.5f), y(1.5f), size(30.0f), scale(-5.0f), font(g_font), a(0), b(-1) {}
+    // w49n: built field by field at run time (the game writes the floats from its pool, then g_graphicsManager.m_font and the shorts)
+    __forceinline SBarBoxParams() : x(1.5f), y(1.5f), size(30.0f), scale(-5.0f), font(g_graphicsManager.m_font), a(0), b(-1) {}
 };
 
 // FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (MATCH m9h 150 -> 0: AllocNode(layer, parent), a second body of
@@ -812,7 +812,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         case 9: {
             CHudSprite *spr = (CHudSprite *)e->m_00;
             FormatTitleText(g_barTitleBuf, buf, 0x50, false);
-            spr->SetPromptText(g_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, 4, 2, 0, 32.0f, g_barTitleBuf, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
+            spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, 4, 2, 0, 32.0f, g_barTitleBuf, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
             break;
         }
         case 10:
@@ -820,7 +820,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         case 12: {
             CHudSprite *spr = (CHudSprite *)e->m_00;
             FormatTitleText(g_barTitleBuf, buf, 0x50, false);
-            spr->SetPromptText(g_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, 1, 2, 0, 32.0f, g_barTitleBuf, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
+            spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, 1, 2, 0, 32.0f, g_barTitleBuf, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
             break;
         }
         case 24: {

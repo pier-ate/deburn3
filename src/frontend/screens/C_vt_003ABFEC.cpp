@@ -7,7 +7,7 @@
 #include "core/textbank.h"
 #include "net/netsession_min.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"      // g_onlinePlayers
-#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next
 #include "frontend/screenmgr.h"
 #include "frontend/flowscreens.h"
 #include "frontend/feheap.h"
@@ -22,11 +22,11 @@
 bool C_vt_003ABFEC::PollPrompt()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        g_fe_557A68 = 0;
-        g_feFlag_55927F = false;
-        g_fe_557A6C = g_game.input.m_b38;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
     return true;
@@ -60,11 +60,11 @@ bool C_vt_003ABFEC::Func_78160()
             return true;
         }
         int player = g_game.input.m_b38;
-        g_fe_557A68 = 0;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
-        g_fe_557A6C = player;
+        g_feFade.m_result = 0;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        g_feFade.m_pad = player;
         PlayFeStartSound();
         return true;
     }
@@ -87,7 +87,7 @@ bool C_vt_003ABFEC::Func_78160()
 // Per-frame update (slot 0): phase 0 polls the prompt, phase 1 runs 0x78160.
 void C_vt_003ABFEC::Slot0()
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         switch (*(int *)&m_data[0xC]) {
         case 0:
             PollPrompt();
@@ -143,22 +143,22 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
     CB3BackgroundComponent &fader = *w;
     int outer = g_widgetMgr.m_w0000.m_layer + 1;
     int inner = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = style;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[inner].mode = 16;
-    g_feTexDict.m_layers[outer].mode = 8;
+    g_feFade.m_texDict.m_layers[inner].mode = 16;
+    g_feFade.m_texDict.m_layers[outer].mode = 8;
 }
 
 // FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z
-// h4l: matched by `g_feTextHeap += len` in case 5 and the milestone in a local of its own.
+// h4l: matched by `g_feFade.m_strings.m_next += len` in case 5 and the milestone in a local of its own.
 // History before the match: w50f 166 -> 81: cases 1/2/4 set textId and style BEFORE the Func_CA200 call (the game's stores sit between the call's argument load and the call), cases 9/10 modify `movie` itself (`if (movie < 2) movie = 1 - movie; v = movie + 0x23`, no copy `m`: arg already holds the original), case 3 stores textId, style, arg in that order, case 8 sets m_0f before m_fade. Left: the game spills s2 (the kPlayText5b string) to [esp+0x28] with v at [esp+0x2c], frame sub 0x24 against ours 0x14, v/arg slot order; tried w50f: s2 declared before s1 (87 -> worse). w25d 181 -> 166: case 5's `need` is the SAME local as the cases' movie id
 // `v` (the game's default arm reads [esp+0x2C], which is also the slot FormatInt(&v, ..) writes: one address-taken local, no `need`);
-// the text-heap length is computed before g_feTextHeap is read (the game's `mov esi,[0x559278]` sits after both strlen loops);
+// the text-heap length is computed before g_feFade.m_strings.m_next is read (the game's `mov esi,[0x559278]` sits after both strlen loops);
 // `int arg = movie` after the m_fade store (the game's `mov [esp+0x24],ebx` at 0x78392 is after `movss [esi+8],xmm0`). Left: the game
 // spills s2 (kPlayText5b string, EAX when loaded: the base register is its result) to [esp+0x28] before the strlen loops while ours
 // keeps it in EDX, so ours has 5 frame slots (sub 0x14) against the game's 6 (sub 0x24); ours loads the milestone value before the
@@ -221,8 +221,8 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         style = 7;
         int need = g_milestoneNeed[movie];
         int len = WStrLen(name) + WStrLen(kPlayTextSep) + 0x42;
-        UTF16 *dst = g_feTextHeap;
-        g_feTextHeap += len;            // not `= dst + len`: the game keeps `format` in its stack slot (81 -> 0)
+        UTF16 *dst = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += len;            // not `= dst + len`: the game keeps `format` in its stack slot (81 -> 0)
         FormatInt(&need, dst, format);
         WStrCat(dst, kPlayTextSep);
         WStrCat(dst, name);

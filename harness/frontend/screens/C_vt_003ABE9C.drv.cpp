@@ -17,8 +17,8 @@
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_9CEscape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_46889C, &g_textBank, &g_feCurrentScreen,
-                                &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_feFlag_55927D };
+void *volatile g_9CEscape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_46889C, &g_textBank, &g_feFade.m_screen,
+                                &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_19fd };
 
 // 0xCB560 (virtual slot 1, called directly): this=ECX.
 void C_vt_003AB5B0::Release() { ((CSsPinned *)this)->Touch(); }

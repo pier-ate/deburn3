@@ -12,10 +12,11 @@
 #include "net/fesprites.h"
 #include "cg1/wstring.h"
 #include "core/conv.h"
-#include "frontend/feicons.h"           // g_font, CFeSpriteDef::SetupFontText
+#include "frontend/feicons.h"           // g_graphicsManager.m_font, CFeSpriteDef::SetupFontText
 #include "frontend/febar.h"             // CFeBarSprite::Setup
 #include "hud/awardswidget.h"           // g_hudFontTextDraw
 #include "core/rdataconst.h"
+#include "render/graphicsmgr.h"
 
 // This TU's own layout statics (0x571130-0x571174; .CRT$XCU initialisers).
 static float kPanelWidth  = 368.0f;     // 0x571154
@@ -27,7 +28,6 @@ static CVec2 s_titlePos(610.0f, 76.0f); // 0x407D60 (x: initialiser 0x2ACB40)
 struct CTexture;
 #define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, struct CTexture **)  // 0x00464600
 
-extern unsigned short *g_feTextHeap;            // 0x00559278 (screens_C_vt_003ABF04.h)
 
 // The medal counts of the profile (g_calculatedData.m_medals, m_medalsByKind).
 // The panel's column 0 is the region's sum, columns 1 and 2 its race and its crash events.
@@ -87,8 +87,8 @@ static __forceinline UTF16 *CatEnd(UTF16 *dst, const UTF16 *src)
 // Bump allocator for screen texts (UTF-16 units).
 static __forceinline UTF16 *AllocText(int units)
 {
-    UTF16 *r = g_feTextHeap;
-    g_feTextHeap += units;
+    UTF16 *r = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += units;
     return r;
 }
 
@@ -117,9 +117,9 @@ static __forceinline void WriteSignedN(UTF16 *p, int v)
 // and the SetText stand-in reads *pivot (without that, the tpivot stores were scheduled before the pushes).
 void C_vt_003AB5C8::BuildPanel()
 {
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     CTexture *texture = g_feSettingsTexture;
-    CFeSprite *panel = (CFeSprite *)g_feTexDict.Alloc(root, m_layer);
+    CFeSprite *panel = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_panel = panel;
     {
     CVec2 size(kPanelWidth, kPanelHeight);
@@ -127,13 +127,13 @@ void C_vt_003AB5C8::BuildPanel()
     CVec2 uv0(0.0f, 0.0f);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(kPanelX, kPanelY);
-    panel->SetImage(&pos, &pivot, &size, &g_feWhite, texture, &uv0, &uv1, 0);
+    panel->SetImage(&pos, &pivot, &size, &g_feFade.m_white, texture, &uv0, &uv1, 0);
     }
-    CFeSprite *title = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
+    CFeSprite *title = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
     m_title = title;
     {
     CVec2 titlePivot(1.0f, 0.0f);
-    title->SetText(&s_titlePos, &titlePivot, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, g_textBank->strings[0x9AB], 0x21, 3.4028235e38f);
+    title->SetText(&s_titlePos, &titlePivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, g_textBank->strings[0x9AB], 0x21, 3.4028235e38f);
     }
 }
 
@@ -143,27 +143,27 @@ void C_vt_003AB5C8::FreeSprites()
 {
     for (int row = 0; row < 3; row++) {
         if (m_a[row]) {
-            g_feTexDict.FreeInline(m_a[row], m_layer + 1);
+            g_feFade.m_texDict.FreeInline(m_a[row], m_layer + 1);
             m_a[row] = 0;
         }
         if (m_b[row]) {
-            g_feTexDict.FreeInline(m_b[row], m_layer + 1);
+            g_feFade.m_texDict.FreeInline(m_b[row], m_layer + 1);
             m_b[row] = 0;
         }
         if (m_c[row]) {
-            g_feTexDict.FreeInline(m_c[row], m_layer + 1);
+            g_feFade.m_texDict.FreeInline(m_c[row], m_layer + 1);
             m_c[row] = 0;
         }
         if (m_d[row]) {
-            g_feTexDict.FreeInline(m_d[row], m_layer + 2);
+            g_feFade.m_texDict.FreeInline(m_d[row], m_layer + 2);
             m_d[row] = 0;
         }
         if (m_f[row]) {
-            g_feTexDict.FreeInline(m_f[row], m_layer + 2);
+            g_feFade.m_texDict.FreeInline(m_f[row], m_layer + 2);
             m_f[row] = 0;
         }
         if (m_g[row]) {
-            g_feTexDict.FreeInline(m_g[row], m_layer + 2);
+            g_feFade.m_texDict.FreeInline(m_g[row], m_layer + 2);
             m_g[row] = 0;
         }
     }
@@ -174,11 +174,11 @@ void C_vt_003AB5C8::Release()
 {
     m_active = false;
     if (m_panel) {
-        g_feTexDict.Free(m_layer, m_panel);
+        g_feFade.m_texDict.Free(m_layer, m_panel);
         m_panel = 0;
     }
     if (m_title) {
-        g_feTexDict.Free(m_layer + 2, m_title);
+        g_feFade.m_texDict.Free(m_layer + 2, m_title);
         m_title = 0;
     }
     FreeSprites();
@@ -192,7 +192,6 @@ void C_vt_003AB5C8::SetValue(int v)
     Layout();
 }
 
-extern CVec4 g_feColourSelected;                // 0x00557890
 extern float g_fe_571174, g_fe_571164;          // 0x571174, 0x571164
 #include "core/vec4init.h"
 extern CVec4 g_feBarCentreB;  // 0x004A33F0 (all zero)
@@ -204,17 +203,15 @@ extern SVec4Init g_feBarCentreAData;  // 0x00407D30
 #define g_feBarCentreA ((CVec4 &)g_feBarCentreAData)
 extern float g_settingsRowX[3];                 // 0x00571214
 extern float g_settingsRowY[3];                 // 0x00571220
-extern struct CFeFade g_feFade;  // 0x00557880
-#define g_feItemColour IN_OBJECT(g_feFade, 0, CVec4 *)  // 0x00557880
 
 // FUNCTION: 0x000d3060 (m26w MATCH 6 -> 0: the columns through their own member arrays, `value` named before `label`: the order of the references picks the array VC bases the loop pointer on. History: m15w 6 unchanged, 32 builds: `cell = &m_b[row]` inside the loop puts the lea in the game's place but bases it on m_f (31-33). m8w 6 unchanged, 10 forms: BLOCK_BORDERs and equal arms 11-127. h18w 15 -> 6: the value text's end point named. Left: `lea ebx,[esi+0x1c]` (cell)
 // stands one row early, in front of the store of row * 3's zero; 40 loop / declaration-order forms, an explicit
-// row * 3 counter 65-87, a do-while 139. h16w 26 -> 15: SetupFontText takes the height first; h6w 114 -> 26: the driver escapes g_font / g_hudFontTextDraw (100), one walking pointer on m_b's row for all columns, stepped before `row` (73), the value text's position as a sum of two CVec2 temporaries, the indent first (26). Left: `lea ebx` one row early and which XMM register takes the y sum. Tried: 45 forms of that sum and of the scale stores. Before: w32e 114 unchanged; the value text's position as three statements `y = rowY + top + 14; x = size.x + g571174 + rowX; k = size.y * 0.4f; pos = (k + x, y + k)` gives equal instruction counts (307 = 307) but 147: VC still loads rowY after x and the sum order differs; the textScale pair store order (game x then y in every block, ours y then x in blocks 2 and 3 only) and the base register (m_b vs m_f) are the real remaining differences; w25c 114 -> 114 (frame 0xD0, conventions and every call set-up agree; written through the named m_a..m_g arrays now, same code as the `&m_b[row]` pointer walk): the game's loop base register is `lea ebx,[esi+0x1c]` = &m_b[0] (Allocs at [ebx], +0xc, -0xc, +0x30, +0x3c) where ours takes &m_f[0] (esi+0x4c), which shifts every [ebx+..] displacement (about 20 operand rows); the base follows neither the first access, the access order, nor the label/value references (direct m_f[row]/m_g[row] reads: 196); the value text's `k` and pos sums are scheduled differently (game: rowY, size.x, size.y*0.4 loaded first into xmm0/1/2; k inlined twice: 354) and the textScale stores of blocks 2 and 3 are x-last in ours (game x first); esc571 132 -> 114: the four textScale stores through a named `CVec2 *` local (esc569's punned-store form; the first alone: 124). Before: first draft, 1 compile (harness stand-ins for SetFontText/Setup are new, the Layout stand-in is gone); the game keeps ~25 locals in the frame (0xD0) with the three CVec2 per bar built in the prologue, we have not matched the frame or the XMM homes; logic follows the disassembly: per row five Allocs (m_b, m_c, m_a at layer + 1, m_f, m_g at + 2), three CFeBarSprite::Setup bars under the meter, then label/value text laid out twice (left aligned, then centred as a pair); not tried: register homes, local CVec2 scopes, the bar locals shared between calls)
+// row * 3 counter 65-87, a do-while 139. h16w 26 -> 15: SetupFontText takes the height first; h6w 114 -> 26: the driver escapes g_graphicsManager.m_font / g_hudFontTextDraw (100), one walking pointer on m_b's row for all columns, stepped before `row` (73), the value text's position as a sum of two CVec2 temporaries, the indent first (26). Left: `lea ebx` one row early and which XMM register takes the y sum. Tried: 45 forms of that sum and of the scale stores. Before: w32e 114 unchanged; the value text's position as three statements `y = rowY + top + 14; x = size.x + g571174 + rowX; k = size.y * 0.4f; pos = (k + x, y + k)` gives equal instruction counts (307 = 307) but 147: VC still loads rowY after x and the sum order differs; the textScale pair store order (game x then y in every block, ours y then x in blocks 2 and 3 only) and the base register (m_b vs m_f) are the real remaining differences; w25c 114 -> 114 (frame 0xD0, conventions and every call set-up agree; written through the named m_a..m_g arrays now, same code as the `&m_b[row]` pointer walk): the game's loop base register is `lea ebx,[esi+0x1c]` = &m_b[0] (Allocs at [ebx], +0xc, -0xc, +0x30, +0x3c) where ours takes &m_f[0] (esi+0x4c), which shifts every [ebx+..] displacement (about 20 operand rows); the base follows neither the first access, the access order, nor the label/value references (direct m_f[row]/m_g[row] reads: 196); the value text's `k` and pos sums are scheduled differently (game: rowY, size.x, size.y*0.4 loaded first into xmm0/1/2; k inlined twice: 354) and the textScale stores of blocks 2 and 3 are x-last in ours (game x first); esc571 132 -> 114: the four textScale stores through a named `CVec2 *` local (esc569's punned-store form; the first alone: 124). Before: first draft, 1 compile (harness stand-ins for SetFontText/Setup are new, the Layout stand-in is gone); the game keeps ~25 locals in the frame (0xD0) with the three CVec2 per bar built in the prologue, we have not matched the frame or the XMM homes; logic follows the disassembly: per row five Allocs (m_b, m_c, m_a at layer + 1, m_f, m_g at + 2), three CFeBarSprite::Setup bars under the meter, then label/value text laid out twice (left aligned, then centred as a pair); not tried: register homes, local CVec2 scopes, the bar locals shared between calls)
 // Lays out the rows of the settings box: for each of the three rows the meter bars and the label /
 // value text pair (this on the stack).
 void C_vt_003AB5C8::Layout()
 {
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     LayoutMeters();
     CVec2 size1(95.0f, 2.0f);
     CVec2 zero1(0.0f, 0.0f);
@@ -229,11 +226,11 @@ void C_vt_003AB5C8::Layout()
     CVec2 pivot4(0.0f, 1.0f);
     for (int row = 0; row < 3; row++) {
         // The row's five sprites: three bars (m_b, m_c, m_a) and the label / value text (m_f, m_g).
-        m_b[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-        m_c[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-        m_a[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-        m_f[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
-        m_g[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
+        m_b[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_c[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_a[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_f[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
+        m_g[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
         CFeSprite *meter = m_d[row];
         float top = meter->size.y + meter->pos.y - meter->pos.y;
         float y2 = top + 12.0f;
@@ -258,7 +255,7 @@ void C_vt_003AB5C8::Layout()
         {
             CFeSpriteDef *s = label;
             CVec2 pos(g_fe_571174 + g_settingsRowX[row], g_settingsRowY[row] + top + 14.0f);
-            s->SetupFontText(g_fe_571164, g_font, &pos, &pivot1, &g_feColourSelected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(g_fe_571164, g_graphicsManager.m_font, &pos, &pivot1, &g_feFade.m_selected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -274,7 +271,7 @@ void C_vt_003AB5C8::Layout()
             CVec2 pos;
             pos = CVec2(indent + end.x, end.y + indent);
             CFeSpriteDef *s = value;
-            s->SetupFontText(g_k3A35C4, g_font, &pos, &pivot2, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -284,7 +281,7 @@ void C_vt_003AB5C8::Layout()
             CFeSpriteDef *s = label;
             centred = g_fe_571174 + g_settingsRowX[row] - (value->size.x + s->size.x + 6.0f) * 0.5f;
             CVec2 pos(centred, bar->size.y + bar->pos.y - 4.0f);
-            s->SetupFontText(g_fe_571164, g_font, &pos, &pivot3, &g_feColourSelected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(g_fe_571164, g_graphicsManager.m_font, &pos, &pivot3, &g_feFade.m_selected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -292,7 +289,7 @@ void C_vt_003AB5C8::Layout()
         {
             CVec2 pos(label->size.x + centred + 3.0f, bar->size.y + bar->pos.y - 4.0f);
             CFeSpriteDef *s = value;
-            s->SetupFontText(g_k3A35C4, g_font, &pos, &pivot4, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &pos, &pivot4, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -344,7 +341,7 @@ static __forceinline void MeterSetup(CFeSpriteSetup *s, const CVec2 *anchor, con
 // // Builds the three meter sprites (one per row): each shows the cell's c, b, a and d - a - b - c.
 void C_vt_003AB5C8::LayoutMeters()
 {
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     int i = 0;
     CVec2 pivot(0.0f, 0.0f);
     for (; i < 3; i++) {
@@ -352,7 +349,7 @@ void C_vt_003AB5C8::LayoutMeters()
         int b = CellBm(i, m_current);
         int a = CellAm(i, m_current);
         int d = CellRestm(i, m_current);
-        CFeSpriteSetup *s = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer + 2);
+        CFeSpriteSetup *s = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
         m_d[i] = (CFeSprite *)s;
         CVec2 anchor(g_meterPosX[i], g_meterPosY[i]);
         MeterSetup(s, &anchor, &pivot, c, b, a, d);

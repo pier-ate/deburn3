@@ -51,7 +51,7 @@ void COption::InitRange(const COptionRange *range, int textId, char b, int c)
 void C_vt_003AC0F8::Slot0()
 {
     CONV_ALIGN_NEED();
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         switch (m_mode) {
         case 0:
             Func_79360();
@@ -83,11 +83,11 @@ void C_vt_003AC0F8::Func_79360()
             *(CgsID *)(p + 0x10) = 0;
             *(int *)(p + 0x18) = *(int *)(p + 0x6C0);
         }
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 0;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 0;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -98,10 +98,10 @@ void C_vt_003AC0F8::Func_79360()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -579,7 +579,7 @@ static __forceinline bool TrackAvailable(CgsID id)
 // what the loop keeps live (0 in ESI, 1 in EDX, 0x2CB in EDI across it), not in the loop body; esc582: 17, the unused dword is at
 // [esp+0xc] (frame +0); the CgsIDToString/PickRandomTrackA DIFF conv lines are probe noise (same bodies); no change
 // from a `mode` copy, an outer CgsID id, no screen local; text as a ternary / if-else 26, switch stores 100, v as an
-// if 78; replacing TrackListEnabled / IdListIndexOf / TrackIndexOf by calls keeps the 17 slot rows; permuter 600 s; esc251: 610 -> 17 with decompdecomp's body (TrackAvailableInl: CIdList::IsEnabled/Find and the variant search written out; FindTrackIndex as an inline j loop; region/t declared once for both loops; the text id as an if) and the driver escaping g_feCurrentScreen/55927F/timer/phase (41 without it). esc291: only the frame is left: the game's 0x28 frame (3 pushes) holds region at +0x0, t at +0x4 and the two 16-byte name buffers at +0x8/+0x18 (four inlined CgsIDToString buffers share them); ours is 0x30 with an unused dword at +0x0 (region +0x8, buffers +0xC/+0x1C, then 4 bytes of rounding): some 4-byte local keeps a slot it never uses; no change from region/t declaration order or placement (top, after i, for-scoped region), a `CgsID *pid` copy, `const CgsID &id` (187), no id local (142), for-scoped t (25). Older note: logic follows the disassembly; this arrives on the stack (the game has this=EBX direct, value=EAX, no `and esp`) so the whole frame and every home differ; tried: unrolled for vs do-while (rolled, 651 -> 615 diff lines), TrackAvailable forceinline helper)
+// if 78; replacing TrackListEnabled / IdListIndexOf / TrackIndexOf by calls keeps the 17 slot rows; permuter 600 s; esc251: 610 -> 17 with decompdecomp's body (TrackAvailableInl: CIdList::IsEnabled/Find and the variant search written out; FindTrackIndex as an inline j loop; region/t declared once for both loops; the text id as an if) and the driver escaping g_feFade.m_screen/55927F/timer/phase (41 without it). esc291: only the frame is left: the game's 0x28 frame (3 pushes) holds region at +0x0, t at +0x4 and the two 16-byte name buffers at +0x8/+0x18 (four inlined CgsIDToString buffers share them); ours is 0x30 with an unused dword at +0x0 (region +0x8, buffers +0xC/+0x1C, then 4 bytes of rounding): some 4-byte local keeps a slot it never uses; no change from region/t declaration order or placement (top, after i, for-scoped region), a `CgsID *pid` copy, `const CgsID &id` (187), no id local (142), for-scoped t (25). Older note: logic follows the disassembly; this arrives on the stack (the game has this=EBX direct, value=EAX, no `and esp`) so the whole frame and every home differ; tried: unrolled for vs do-while (rolled, 651 -> 615 diff lines), TrackAvailable forceinline helper)
 // esc669: 17, no change: the vehicle loop's counter shared with `region` or with `t` (one variable for both
 // loops), and `text` as one function-scope variable for both loops (alone or with either sharing): identical code.
 // f4d: 17 kept (58 variants). Two separate facts about the frame. (1) Slot ORDER: the game has region at +0 and t at
@@ -602,14 +602,14 @@ bool CScreenView2A08::Func_78DD0(int value)
     char *p = (char *)this;
 #define F(T, off) (*(T *)(p + (off)))
     F(int, 0x20) = value;
-    if (g_feCurrentScreen == g_fe_559F8C) {
+    if (g_feFade.m_screen == g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     F(short, 0xC8) = 0;
     F(short, 0xCA) = 4;
     if (F(int, 0x6C0) > 4)

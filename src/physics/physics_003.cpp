@@ -5,6 +5,7 @@
 #include "app/racetask.h"
 #include "core/conv.h"
 #include "core/deadlocals.h"            // DEAD_LOCALS_64 (m58x, 0x131F60)
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x001319c0
 void CDebugArrow::Set(const CVec4 &colour, const CVec4 &tail, const CVec4 &tip, const CVec4 &head1, const CVec4 &head2)
@@ -265,6 +266,6 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
         }
     }
 
-    CMatrix view = g_currentView->m_target->m_placement.ToMatrix();
+    CMatrix view = g_graphicsManager.m_currentView->m_target->m_placement.ToMatrix();
     dbg->DrawBoxes();
 }

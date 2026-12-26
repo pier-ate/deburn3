@@ -1126,7 +1126,7 @@ void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMa
 // 0x900/0x901 culling is right for cars too, as round 24 found for the road).
 // #define B3_MVP_CAR_CULL_WORKAROUND 1
 #include <math.h>                           // fabsf
-#include "app/racetask.h"                    // g_currentView
+#include "app/racetask.h"                    // g_graphicsManager.m_currentView
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 struct CModelBlurState;
 template <class T> static inline T &MvpF(const void *p, int off) { return *(T *)((char *)p + off); }
@@ -1290,7 +1290,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
     else
         SetRenderStateInline(0x93, 0);
     if (MvpF<char>(blk, 0x101B)) {
-        const CMatrix *viewMatrix = MvpF<CMatrix *>(g_currentView, 0x68);
+        const CMatrix *viewMatrix = MvpF<CMatrix *>(g_graphicsManager.m_currentView, 0x68);
         const CVec4 cam = viewMatrix->row[3];
         CMatrix parts[6];
         float dist[6];
@@ -1406,9 +1406,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
 #include "game/raceobj.h"
 #include "render/graphicsmgr.h"
 
-extern bool g_feClearedFlag;        // 0x004D6B30
 #define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
-extern CFont *g_font;                   // 0x004D6180 (g_graphicsManager+0x10)
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours); // 0x001C7EC0
 void Flush2D();                         // 0x001C69C0
 
@@ -1475,7 +1473,7 @@ void __stdcall RenderLoadingFrame(float progress)
     if (g_game.b2CE62 && !g_fe_5A3749)
         g_game.input.Poll();
     D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
-    g_feClearedFlag = true;
+    g_graphicsManager.m_feClearedFlag = true;
     g_graphicsManager.RenderWater(0);
     HudBeginBatch();
 
@@ -1486,8 +1484,8 @@ void __stdcall RenderLoadingFrame(float progress)
     dark.w = 1.0f;
     dark *= tint;
     float size = s_scale.y * 40.0f;
-    DrawFontString(g_font, kLoadingText,
-                   (320.0f - HudFontTextWidth(g_font, (const unsigned short *)kLoadingText) * size * 0.5f) * s_scale.x,
+    DrawFontString(g_graphicsManager.m_font, kLoadingText,
+                   (320.0f - HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)kLoadingText) * size * 0.5f) * s_scale.x,
                    s_textPos.y * s_scale.y, size, &dark.x);
 
     // The bar's frame, and its black inside one pixel in.
@@ -1589,9 +1587,9 @@ void __stdcall RenderLoadingFrame(float progress)
     if (g_2dBatchCount > 0)
         Flush2D();
     HudEndBatch();
-    RwCameraEndUpdate(*(RwCamera **)((char *)g_currentView + 0x58));
-    g_currentView = 0;
-    g_currentView2 = 0;
+    RwCameraEndUpdate(*(RwCamera **)((char *)g_graphicsManager.m_currentView + 0x58));
+    g_graphicsManager.m_currentView = 0;
+    g_graphicsManager.m_currentView2 = 0;
     if (s_loadingProgress < 0.75f)
         s_loadingProgress += 0.01f;
 }
@@ -1646,36 +1644,5 @@ float g_blurTabD;                                        // 0x0045BB8C
 DWORD g_debugVertexShader;                               // 0x00460764
 bool g_blurEffectsOn;                                    // 0x004A1D28
 CGraphicsManager g_graphicsManager;                      // 0x004D6170
-bool g_fe_4D617E;                                        // 0x004D617E
-bool g_hudWideBar;                                       // 0x004D617F
-CFont *g_font;                                           // 0x004D6180
-CFont *g_fontTitle;                                      // 0x004D6184
-CFont *g_fontSmall;                                      // 0x004D6188
-float g_screenAccumX;                                    // 0x004D618C
-float g_screenAccumY;                                    // 0x004D6190
-CVec2 g_screenOffset;                                    // 0x004D6198
-float g_screenOffsetY;                                   // 0x004D619C
-CVec2 g_screenLast;                                      // 0x004D61A0
-unsigned char g_trafficDrawOn;                           // 0x004D61CD
-bool g_feViewPasses;                                     // 0x004D61D2
-unsigned char g_4D61D4;                                  // 0x004D61D4
-float g_trafficLodFar;                                   // 0x004D61E4
-float g_trafficLodNear;                                  // 0x004D61E8
-int g_gm4D64D8;                                          // 0x004D64D8
-CViewCamera *g_currentView;                              // 0x004D6520
-void *g_currentView2;                                    // 0x004D6524
-int g_screenWidth;                                       // 0x004D652C
-int g_screenHeight;                                      // 0x004D6530
-RwUInt32 g_shapeParticleVS;                              // 0x004D65E0
-int g_texAnimPhase;                                      // 0x004D6660
-int g_texAnimTick;                                       // 0x004D6664
-float g_shadowMatrix[16];                                // 0x004D66F0
-float g_shadowConst[4];                                  // 0x004D6730
-char g_viewFrustum[816];                                 // 0x004D67F0
-int g_safeAreaLeft;                                      // 0x004D6B20
-int g_safeAreaRight;                                     // 0x004D6B24
-int g_safeAreaTop;                                       // 0x004D6B28
-int g_netClock32;                                        // 0x004D6B2C
-bool g_feClearedFlag;                                    // 0x004D6B30
 void *g_blurStageTex;                                    // 0x004D6C00
 // ==== end of data ====

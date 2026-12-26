@@ -15,7 +15,7 @@
 #include "frontend/feicons.h"
 #include "frontend/fetextrecord.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next
 #include "gamemodes/modec.h"                            // g_localPlayerKey
 #include "gamemodes/modetext.h"                         // FormatWithText
 #include "cg1/wstring.h"                                // IntToWStr, g_minusSign, g_thousandSep
@@ -62,7 +62,6 @@ int __cdecl CompareOnlineRows(const void *a, const void *b)
 // 0x96FE0 lays one board row out (row in EAX, mode on the stack, ret 4).
 void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen);        // 0x96BA0
 
-extern CVec4 g_feCaptionColour;                 // 0x00557A00 (g_feFade+0x180)
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 (template)
 extern CFeTextRecord g_fe_56D250;               // 0x0056D250 (the caption's record)
 extern UTF16 g_fe_4682E8[];                     // 0x004682E8 (the caption's text buffer)
@@ -78,7 +77,6 @@ struct SFeCell { float a; float b; bool c; };                   // 12 bytes
 extern SFeCell g_fe_467980[14];                                 // 0x00467980
 // g_fe_467760 0x00467760 (SFeStep[9][5]): frontend/online/screens_C_vt_003ABF04.h
 extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
-extern CVec4 g_feColourSelected;                                // 0x00557890
 extern float g_fe_56E774;                                       // 0x0056E774
 extern float g_fe_56E6B8;                                       // 0x0056E6B8
 extern float g_fe_56E6BC;                                       // 0x0056E6BC
@@ -114,14 +112,14 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
         g_fe_467980[12].b = g_fe_56E774;
         g_fe_467980[12].a = 5.0f;
         flag = false;
-        colour = g_feColourSelected;
+        colour = g_feFade.m_selected;
     } else {
         g_fe_467980[9].b = 150.0f;
         g_fe_467980[9].a = 40.0f;
         g_fe_467980[10].b = 140.0f;
         g_fe_467980[10].a = 5.0f;
         flag = true;
-        colour = g_feColourSelected;
+        colour = g_feFade.m_selected;
     }
     for (int i = 0; i < 7; i++) {
         // The template copy of BoardRowText's CopyRowRecord (0x8B440, C_vt_003ABF04.cpp): the CVec2 pairs as dwords.
@@ -351,7 +349,7 @@ void __stdcall Func_96FE0(int row, int column)
             } else if (show) {
                 g_fe_56C850[j][column] = g_fe_56D850;
                 g_fe_56C850[j][column].m_text = (const char *)g_fe_467A28[j][column];
-                g_fe_56C850[j][column].m_20 = g_feCaptionColour;
+                g_fe_56C850[j][column].m_20 = g_feFade.m_caption;
                 CVec2 centre(1.0f, 0.5f);
                 *(int *)&g_fe_56C850[j][column].m_30 = *(const int *)&centre.x;
                 *(int *)&g_fe_56C850[j][column].m_34 = *(const int *)&centre.y;
@@ -455,14 +453,14 @@ void COnlineScreen3ABF84::Refresh()
         rec.m_text = (const char *)g_fe_4682E8;
         *(int *)&rec.m_30 = *(const int *)&centre.x;
         *(int *)&rec.m_34 = *(const int *)&centre.y;
-        rec.m_20 = g_feCaptionColour;
+        rec.m_20 = g_feFade.m_caption;
         g_fe_4678E0.draw = (void *)DrawFeCellTextXformA;
         g_fe_4678E0.record = &rec;
         g_fe_4678E0.xform = (void *)FeDrawCellTextA;
     } else if (g_onlineBoard[0].m_used && g_onlineBoard[1].m_used) {
-        unsigned short *text = g_feTextHeap;
+        unsigned short *text = g_feFade.m_strings.m_next;
         const CPlayerKey *key = g_onlineBoard[0].m_player;
-        g_feTextHeap += 0x40;
+        g_feFade.m_strings.m_next += 0x40;
         {
             CUtf8Text name = { (const char *)key };
             BoardNameText(name, text, g_textBank->strings[0x2F0]);

@@ -6,13 +6,10 @@
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
 
-float g_fe_557A60;
-int   g_feScreenPhase;
-void *volatile g_escape4B0[] = { &g_feWhite, &g_fe_557A60, &g_feScreenPhase };
+void *volatile g_escape4B0[] = { &g_feFade.m_white, &g_feFade.m_progress, &g_feFade.m_phase };
 
 extern float g_fe_570540;  extern float g_fe_570524;  extern float g_fe_5704E4;  extern float g_fe_5704D8;  extern float g_fe_5704D4;  extern float g_fe_5704C0;  extern float g_fe_5704B8;  extern float g_fe_57049C;
-char g_feCameraTarget[16];
-void *volatile g_escape4B0b[] = { g_feCameraTarget, &g_fe_5704D4 };
+void *volatile g_escape4B0b[] = { &g_feFade.m_white, &g_fe_5704D4 };
 
 C_vt_003AB4B0 g_w4B0;
 

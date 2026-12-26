@@ -1,5 +1,8 @@
 // Harness driver for src/game/game_005.cpp: call sites shaped like the originals.
 #include "game/raceobj.h"
+#include "frontend/fefade.h"
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 
 // Stand-ins for globals owned by other TUs.
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C = 0x004AE20C)

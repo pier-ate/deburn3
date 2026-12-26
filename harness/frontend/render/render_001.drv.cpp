@@ -4,13 +4,15 @@
 #include "common/conv.h"
 #include "common/align.h"
 #include "common/pin.h"
+#include "frontend/fefade.h"
 
 CVec2 g_feButtonSizes[16];
 static volatile int g_sink;
 
 CVec2 g_feGlyphSizeA[16], g_feGlyphPosA[16], g_feGlyphSizeB[16], g_feGlyphPosB[16];
 CFeUvRect g_feGlyphUvA[16], g_feGlyphUvB[16];
-CVec4 g_feFadeColour2;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;

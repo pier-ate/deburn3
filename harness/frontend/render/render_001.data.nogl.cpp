@@ -4,7 +4,6 @@
 #include "frontend/feicons.h"
 
 C2DTexture *g_feFlagBoxTexture;         // 0x00464688
-CVec4 g_feFadeColour3;                  // 0x00557960
 CVec2 g_feFlagCellK0;                   // 0x005723D0
 CVec2 g_feFlagCellK1;                   // 0x005723E8
 CVec2 g_feFlagCellK2;                   // 0x00572438

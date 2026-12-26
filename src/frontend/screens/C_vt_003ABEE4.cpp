@@ -20,6 +20,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x0007bdd0
 void FormatBankText(unsigned short *out, ...)
@@ -112,22 +113,22 @@ bool C_vt_003ABEE4::Activate()
 // selection and rebuild the icon.
 void C_vt_003ABEE4::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (P23Raw<short>(player, 0x40)) {
         m_selection = EntryList(this)->pos;
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     } else if (P23Raw<short>(player, 0x58)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
     } else {
         // m22w: one body behind an `||`, the list pointer set in each operand and used in the body (15 -> 0): VC copies the
@@ -178,8 +179,6 @@ struct SStatsView                                                    // the scre
 };
 typedef char CheckOffset_SStatsList[offsetof(SStatsView, list) == 0x6C0 ? 1 : -1];
 
-extern char g_feCameraTarget[];  // 0x00557990
-#define g_fe_557990 IN_OBJECT(g_feCameraTarget, 0, CVec4 *)  // 0x00557990 icon colour
 extern CVec4 g_fe_4A2C70;               // 0x004A2C70 shadow colour
 #include "core/vec2init.h"
 extern SVec2Init g_fe_403698Data;  // 0x00403698 list size
@@ -297,13 +296,13 @@ void C_vt_003ABEE4::Func_7C210(int sel)
                     v->cells[row * 3 + col].colour = g_feFade.colour;
                     v->cells[row * 3 + col].text = name;
                     v->cells[row * 3 + col].height = 20.0f;
-                    v->cells[row * 3 + col].font = g_font;
+                    v->cells[row * 3 + col].font = g_graphicsManager.m_font;
                     v->cells[row * 3 + col].style = 0;
                     v->list.calls[row * 3 + col].draw = (void *)DrawFeCellFitB;
                     v->list.calls[row * 3 + col].text = (void *)FeDrawCellText;
                     v->list.calls[row * 3 + col].cell = &v->cells[row * 3 + col];
                 } else if (col == 1) {
-                    v->icons[row].cell.colour = g_fe_557990;
+                    v->icons[row].cell.colour = g_feFade.m_white;
                     v->icons[row].cell.pivot = g_fe_4036A0;
                     v->icons[row].cell.m_18 = *(CVec2 *)g_fe_403668;
                     v->icons[row].cell.m_20 = g_fe_4036A8[row];
@@ -317,7 +316,7 @@ void C_vt_003ABEE4::Func_7C210(int sel)
                     v->cells[row * 3 + col].colour = g_feFade.colour;
                     v->cells[row * 3 + col].text = v->text[row];
                     v->cells[row * 3 + col].height = 20.0f;
-                    v->cells[row * 3 + col].font = g_font;
+                    v->cells[row * 3 + col].font = g_graphicsManager.m_font;
                     v->cells[row * 3 + col].style = 0;
                     v->list.calls[row * 3 + col].draw = (void *)DrawFeCellFitB;
                     v->list.calls[row * 3 + col].text = (void *)FeDrawCellText;
@@ -352,7 +351,7 @@ void C_vt_003ABEE4::Func_7C210(int sel)
                 v->cells[row * 3 + col].colour = g_feFade.colour;
                 v->cells[row * 3 + col].text = text;
                 v->cells[row * 3 + col].height = 20.0f;
-                v->cells[row * 3 + col].font = g_font;
+                v->cells[row * 3 + col].font = g_graphicsManager.m_font;
                 v->cells[row * 3 + col].style = 0;
                 if (col == 1)
                     v->cells[row * 3 + col].colour = g_fe_4A2C70;

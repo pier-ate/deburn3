@@ -19,7 +19,8 @@
 #include "core/textbank.h"             // g_textBank
 #include "net/netsession_min.h"          // g_menuFlow.m_current
 #include "audio/musicplayerdata.h"       // g_language
-#include "frontend/online/screens_C_vt_003ABF04.h" // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h" // g_feFade.m_strings.m_next
+#include "render/graphicsmgr.h"
 
 // 0x1C4A60 (sprite=ESI, caller-pop, an 8-aligned frame): render2d_005, not declared yet.
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);
@@ -46,7 +47,7 @@ static __forceinline void KbCursorLeft(CB3OnScreenKeyboardComponent *k)
 // arg is a float on the stack (virtual slot 0 keeps the int declaration).
 void CB3OnScreenKeyboardComponent::Slot0(int arg)
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         float dt = *(float *)&arg;
         float t = Raw<float>(0x20) + dt;
         Raw<float>(0x20) = t;
@@ -79,9 +80,9 @@ void CB3OnScreenKeyboardComponent::Release()
 {
     m_active = false;
     if (m_48)
-        g_feTexDict.Free(m_layer, m_48);
+        g_feFade.m_texDict.Free(m_layer, m_48);
     if (m_4C)
-        g_feTexDict.Free(m_layer + 1, m_4C);
+        g_feFade.m_texDict.Free(m_layer + 1, m_4C);
     m_48 = 0;
     m_4C = 0;
     g_fe_411C18 = true;
@@ -97,7 +98,7 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
         if (m_active)
             Release();
         KbOpenPanel(this, pageArg);
-        if (g_feCurrentScreen == &g_screenMgr.m_s3810) {
+        if (g_feFade.m_screen == &g_screenMgr.m_s3810) {
             Raw<void *>(0x35C) = 0;
             Raw<bool>(0x1FA1) = false;
         } else {
@@ -127,7 +128,7 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
         Func_CF0D0(false, m_page);
         if (m_active)
             Release();
-        if (g_feScreenPhase == 5) {
+        if (g_feFade.m_phase == 5) {
             if (Raw<unsigned __int64>(0x3210) != 0 || Raw<int>(0x3218) != 0) {
                 unsigned __int64 savedFlags = Raw<unsigned __int64>(0x3210);
                 int savedStyle = Raw<int>(0x3218);
@@ -237,18 +238,18 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0()
     for (int i = 0; i < 3; i++)
         GlyphUv(g_feGlyphUv[i], o[2 * i], o[2 * i + 1], g_feGlyphSize[2 * i], g_feGlyphSize[2 * i + 1], g_feAtlasSize[2 * i], g_feAtlasSize[2 * i + 1]);
     GlyphUv(g_feGlyphUv[3], o[6], o[7], g_feGlyphSize[6], g_feGlyphSize[7], g_feAtlasSize[6], g_feAtlasSize[7]);
-    UTF16 *p = g_feTextHeap;
-    g_feTextHeap += 0x40;
+    UTF16 *p = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x40;
     Raw < UTF16 * > (0x30D4) = p;
-    p = g_feTextHeap;
-    g_feTextHeap += 0x40;
+    p = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x40;
     Raw < UTF16 * > (0x30D8) = p;
     {
         UTF16 **label = &Raw < UTF16 * > (0x30DC);
         for (int row = 0; row < 5; row++) {
             for (int col = 0; col < 15; col++) {
-                p = g_feTextHeap;
-                g_feTextHeap += 2;
+                p = g_feFade.m_strings.m_next;
+                g_feFade.m_strings.m_next += 2;
                 *label++ = p;
             }
         }
@@ -446,7 +447,6 @@ void CB3OnScreenKeyboardComponent::Func_D0120(int value)
 
 // The font the widget's text is measured with (g_graphicsManager+0x18) and the right edge the
 // text must stay inside (.data float at 0x570E18). Placeholder names.
-extern CFont *g_fontSmall;              // 0x004D6188
 extern float g_feTextRightEdge;         // 0x00570E18 (NOT g_feTextLimit 0x571BC8: same name before dataaudit1 linked both to 0x571BC8)
 
 // FUNCTION: 0x000cf640 ?FeDrawScaledText@@ (esc224 declaration: (pos, style, scale, text), register params after the stack ones with the EAX one last; ddc's rect schedule)
@@ -621,14 +621,14 @@ void CB3OnScreenKeyboardComponent::Func_CFDE0()
         return;
     WStrNCpy(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
     float limit = g_feTextRightEdge - 5.0f;
-    float width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
+    float width = HudFontTextWidth(g_graphicsManager.m_fontSmall, buf) * 29.0f;
     SKeyboardTextWindow *w = (SKeyboardTextWindow *)this;
     while (width > limit) {
         w->windowStart++;
         if (w->windowEnd == w->windowStart)
             break;
         CopyText(buf, w->windowStart, (int)(w->windowEnd - w->windowStart) + 1);
-        width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
+        width = HudFontTextWidth(g_graphicsManager.m_fontSmall, buf) * 29.0f;
     }
 }
 
@@ -655,13 +655,13 @@ void CB3OnScreenKeyboardComponent::Func_CFCC0()
         return;
     WStrNCpy(visibleText, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
     float maxWidth = g_feTextRightEdge - 5.0f;
-    float textWidth = HudFontTextWidth(g_fontSmall, visibleText) * 29.0f;
+    float textWidth = HudFontTextWidth(g_graphicsManager.m_fontSmall, visibleText) * 29.0f;
     while (textWidth > maxWidth) {
         Raw<UTF16 *>(0x30D0)--;
         if (Raw<UTF16 *>(0x30D0) == Raw<UTF16 *>(0x30CC))
             break;
         CopyText(visibleText, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
-        textWidth = HudFontTextWidth(g_fontSmall, visibleText) * 29.0f;
+        textWidth = HudFontTextWidth(g_graphicsManager.m_fontSmall, visibleText) * 29.0f;
     }
 }
 
@@ -672,7 +672,7 @@ void CB3OnScreenKeyboardComponent::Func_CFF40()
 {
     UTF16 buf[64];
     CopyText(buf, Raw<UTF16 *>(0x30D8), Raw<int>(0x0C) - (int)(Raw<UTF16 *>(0x30CC) - Raw<UTF16 *>(0x30D4)) + 1);
-    float width = buf[0] != 0 ? HudFontTextWidth(g_fontSmall, buf) * 29.0f : 0.0f;
+    float width = buf[0] != 0 ? HudFontTextWidth(g_graphicsManager.m_fontSmall, buf) * 29.0f : 0.0f;
     CVec2 pos(width, -2.0f);
     Raw<CVec2>(0x6D8) = pos;
     if (!Raw<bool>(0x1E)) {
@@ -701,10 +701,10 @@ static float kBarH       = 150.0f;              // 0x570E58
 bool CB3OnScreenKeyboardComponent::Func_CDAD0(char arg)
 {
     float y = kPanelY;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     m_active = true;
     m_0B = false;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_48 = panel;
     if (arg)
         y = kPanelYAlt;
@@ -714,7 +714,7 @@ bool CB3OnScreenKeyboardComponent::Func_CDAD0(char arg)
         CVec2 anchor(kPanelX, y);
         panel->SetupPanelEx(&anchor, &pivot, &size, 0x11F, 0);
     }
-    CFeSpriteDef *bar = g_feTexDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *bar = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_4C = bar;
     {
         float y = kBarY;
@@ -966,7 +966,6 @@ struct CFeStyledCell;
 // 0x1C3750 (render2d_005): draws a styled cell's text fitted to limit->x.
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);
 
-extern CVec4 g_feColourSelected;                // 0x00557890 (g_feFade+0x10)
 #include "core/vec4init.h"
 extern SVec4Init g_feKeyHighlightData;  // 0x00407930 (the selected key's background: 100,18,26)
 #define g_feKeyHighlight ((CVec4 &)g_feKeyHighlightData)
@@ -1051,23 +1050,23 @@ void CB3OnScreenKeyboardComponent::Func_CF0D0(bool highlight, CFeIdPair key)
     if (highlight) {
         if (key.type == 4 && key.index == 12) {
             Raw<CFeArrowCell>(0x3000).colour = g_feKeyHighlight;
-            Raw<CFeArrowCell>(0x3000).tint = g_feColourSelected;
+            Raw<CFeArrowCell>(0x3000).tint = g_feFade.m_selected;
         } else if (key.type == 4 && key.index == 14) {
             Raw<CFeArrowCell>(0x3040).colour = g_feKeyHighlight;
-            Raw<CFeArrowCell>(0x3040).tint = g_feColourSelected;
+            Raw<CFeArrowCell>(0x3040).tint = g_feFade.m_selected;
         } else {
             KeyCell(this, key.type * 15 + key.index).box.colour = g_feKeyHighlight;
-            KeyCell(this, key.type * 15 + key.index).text.m_20 = g_feColourSelected;
+            KeyCell(this, key.type * 15 + key.index).text.m_20 = g_feFade.m_selected;
         }
     } else if (key.type == 1 && key.index == 1 && m_18) {
         KeyCell(this, 16).box.colour = g_feKeyHighlight;
         KeyCell(this, 16).box.colour.w = 0.25f;
-        KeyCell(this, 16).text.m_20 = g_feColourSelected;
+        KeyCell(this, 16).text.m_20 = g_feFade.m_selected;
         KeyCell(this, 16).text.m_20.w = 0.5f;
     } else if (key.type == 2 && key.index == 1 && m_19) {
         KeyCell(this, 31).box.colour = g_feKeyHighlight;
         KeyCell(this, 31).box.colour.w = 0.25f;
-        KeyCell(this, 31).text.m_20 = g_feColourSelected;
+        KeyCell(this, 31).text.m_20 = g_feFade.m_selected;
         KeyCell(this, 31).text.m_20.w = 0.5f;
     } else if (key.type == 4 && key.index == 12) {
         Raw<CFeArrowCell>(0x3000).colour = g_fe_4A33A0;
@@ -1108,7 +1107,7 @@ static const CFeIdPair kKbShiftIcon = { 1, 0 };
 static const CFeIdPair kKbCapsLockIcon = { 2, 0 };
 static const CFeIdPair kKbSymbolsIcon = { 3, 0 };
 static const CFeIdPair kKbAccentsIcon = { 4, 0 };
-static const char kKbIconTexture[4][9] = { "TButton", "TButton", "Buttons", "Buttons" };     // 0x00397414
+extern const char kKbIconTexture[4][9] = { "TButton", "TButton", "Buttons", "Buttons" };     // 0x00397414
 
 static __forceinline int KeyIndex(const CFeIdPair &key) { return key.type * 15 + key.index; }
 static __forceinline bool KeyIs(const CFeIdPair &key, CFeIdPair o) { return key.type == o.type && key.index == o.index; }
@@ -1224,7 +1223,7 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
             k.keys[KeyIndex(key)].text.m_20 = g_feFade.colour;
             *(CVec2 *)&k.keys[KeyIndex(key)].text.m_30 = CVec2(0.5f, 0.5f);
             *(float *)&k.keys[KeyIndex(key)].text.m_40 = 25.0f;
-            k.keys[KeyIndex(key)].text.m_44 = (int)g_fontSmall;
+            k.keys[KeyIndex(key)].text.m_44 = (int)g_graphicsManager.m_fontSmall;
             k.keys[KeyIndex(key)].text.m_4c = 0;
             k.keys[KeyIndex(key)].text.m_text = (const char *)k.labels[KeyIndex(key)];
             if (key.index == 1) {

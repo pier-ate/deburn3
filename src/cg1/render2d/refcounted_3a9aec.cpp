@@ -1,5 +1,5 @@
 // Child group component, vtable 0x3A9AEC (config/tu_split.csv tu 550).
-#include "cg1/childgroup.h"
+#include "cg1/groupchild.h"
 
 // FUNCTION: 0x001c8720
 void CChildGroup::Init()
@@ -16,10 +16,10 @@ void CChildGroup::Deactivate()
 }
 
 // FUNCTION: 0x001c8740
-void CChildGroup::Notify(int arg)
+void CChildGroup::Notify(float dt)
 {
     for (int i = 0; i < m_numChildren; i++)
-        m_children[i].m_child->Notify(this, arg);
+        m_children[i].m_child->Notify(this, dt);
 }
 
 // FUNCTION: 0x001c8770
@@ -41,7 +41,7 @@ bool CChildGroup::Activate()
     m.row[1].v = g_vecY.v;
     m.row[2].v = g_vecZ.v;
     m.row[3].v = g_vecOrigin.v;
-    m_placement.FromMatrix(m);
+    ((CQuatPos *)m_placement)->FromMatrix(m);
     m_active = true;
     return true;
 }

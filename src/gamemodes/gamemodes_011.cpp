@@ -137,7 +137,7 @@ void C_vt_003A9EA0::V02()
     }
     case 12:
         g_netSession.Func_FCB90();
-        g_feObject.CloseScreen();
+        g_feFade.CloseScreen();
         g_netSession.Func_FE410();
         g_netSession.Func_FE4D0(false);
         g_eventRequest.Start();

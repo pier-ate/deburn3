@@ -24,6 +24,7 @@
 #include "frontend/feicons.h"
 #include <string.h>
 #include <stdlib.h>
+#include "render/graphicsmgr.h"
 
 // The caption text ids (0x3EB058, initialised data).
 static int s_captionIds[15] = { 0x4b0, 0x4b1, 0x4b4, 0x4ba, 0x4bc, 0x4be, 0x4bf, 0x4c5,
@@ -31,6 +32,7 @@ static int s_captionIds[15] = { 0x4b0, 0x4b1, 0x4b4, 0x4ba, 0x4bc, 0x4be, 0x4bf,
 
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+extern const wchar_t kNoOptionText[] = L"---";  // 0x00394570 (p5x: a constant array in the game)
 
 // esc600: IntToWStr written in an inline candidate. The aligned Func_AE800 called it directly through
 // FORMAT_SIGNED, which took IntToWStr's dst out of EAX for the whole program (sublink string_001 + this TU; the
@@ -51,7 +53,7 @@ static __forceinline void StatDigits(UTF16 *p, unsigned n)
 // the kick question and 2 browses the list (back / up / down).
 void COnlineScreen3AC094::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     switch (m_c1c) {
@@ -109,10 +111,10 @@ void COnlineScreen3AC094::Slot0()
     case 3:
         if (g_widgetMgr.m_w0E70.Poll(0, true))
             return;
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
         return;
     case 1:
@@ -124,19 +126,19 @@ void COnlineScreen3AC094::Slot0()
                 Func_AF090();
                 return;
             }
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
             return;
         }
         if (player->m_58) {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
             return;
         }
@@ -178,7 +180,6 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x1C4030 (address only: the title row's draw callback)
-extern CVec4 g_feColourSelected;                // 0x00557890
 
 // esc682 (esc568 wrapper; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): the aligned Func_AE800
 // called FormatTextArgs 0x7CC90 directly.
@@ -256,7 +257,7 @@ void COnlineScreen3AC094::Func_AE800()
             m_cells[i * 2 + j].colour = g_feFade.colour;
             m_cells[i * 2 + j].text = text;
             m_cells[i * 2 + j].height = 20.0f;
-            m_cells[i * 2 + j].font = g_fontSmall;
+            m_cells[i * 2 + j].font = g_graphicsManager.m_fontSmall;
             m_cells[i * 2 + j].style = 0;
         }
     }
@@ -271,7 +272,7 @@ void COnlineScreen3AC094::Func_AE800()
     {
         char name[13];
         m_titleMark.pos = CVec2(0.0f, 0.0f);
-        m_titleMark.font = g_font;
+        m_titleMark.font = g_graphicsManager.m_font;
         m_titleMark.scale = 1.0f;
         m_titleMark.height = 20.0f;
         m_titleMark.a = -1;
@@ -295,7 +296,7 @@ void COnlineScreen3AC094::Func_AE800()
         CgsIDToString(id, name);
         for (char *p = name + 11; *p == ' ' && p >= name; p--)
             *p = 0;
-        m_icon.colour = *(const CVec4 *)g_feCameraTarget;
+        m_icon.colour = g_feFade.m_white;
         m_icon.pivot = CVec2(g_fe_56F208, g_fe_56F1F4);
         m_icon.m_18 = CVec2(1.0f, 0.5f);
         m_icon.m_20 = CVec2(0.0f, 0.0f);
@@ -401,7 +402,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
             text = g_textBank->strings[textId];
         }
         if (!text)
-            text = L"---";     // esc391 BEHAVIOUR FIX: the game's fallback is L"---" (0x394570, mov ecx at 0xAEF3D), was L"--"
+            text = kNoOptionText;   // esc391 BEHAVIOUR FIX: the game's fallback is "---" (0x394570, mov ecx at 0xAEF3D), was "--"
         WStrCopy(dst, text);
         break;
     }
@@ -410,7 +411,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
             OptDistance(dst, (float)m_14);
             break;
         }
-        WStrCopy(dst, L"---");
+        WStrCopy(dst, kNoOptionText);
         break;
     case 9:
         if (m_14 > 0 && m_18 > -1 && m_18 < 0x24) {
@@ -419,14 +420,14 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
             WStrNCpy(dst, text, 0x18);
             break;
         }
-        WStrCopy(dst, L"---");
+        WStrCopy(dst, kNoOptionText);
         break;
     case 10:
         if (m_1c > 0) {
             OptDistance(dst, (float)m_1c);
             break;
         }
-        WStrCopy(dst, L"---");
+        WStrCopy(dst, kNoOptionText);
         break;
     case 11:
         if (m_1c > 0 && m_20 > -1 && m_20 < 0x43) {
@@ -437,7 +438,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
                 break;
             }
         }
-        WStrCopy(dst, L"---");
+        WStrCopy(dst, kNoOptionText);
         break;
     case 12:
         OptBankText(dst, m_38, 0x14);
@@ -455,7 +456,6 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
-extern CVec4 g_feColourSelected;                // 0x00557890
 
 // FUNCTION: 0x000af090 ?Func_AF090@COnlineScreen3AC094@@QAE_NXZ
 // i4o 42 -> MATCH: the cell pivots are CVec2 temporaries inside the row loop (VC stores the constant pair once in front of
@@ -489,7 +489,7 @@ bool COnlineScreen3AC094::Func_AF090()
     for (int i = 0; i < 7; i++) {
         CVec4 colour;
         if (i == 3) {
-            colour = g_feColourSelected;
+            colour = g_feFade.m_selected;
         } else {
             colour = g_feFade.colour;
             colour.w = 1.0f - AbsInt(i - 3) * g_fe_56F230;
@@ -498,13 +498,13 @@ bool COnlineScreen3AC094::Func_AF090()
         m_cellA[i].colour = colour;
         m_cellA[i].text = m_text[i];
         m_cellA[i].height = g_fe_56F228;
-        m_cellA[i].font = g_fontSmall;
+        m_cellA[i].font = g_graphicsManager.m_fontSmall;
         m_cellA[i].style = 0;
         m_cellB[i].pivot = CVec2(1.0f, 0.5f);
         m_cellB[i].colour = colour;
         m_cellB[i].text = m_other[i];
         m_cellB[i].height = g_fe_56F228;
-        m_cellB[i].font = g_fontSmall;
+        m_cellB[i].font = g_graphicsManager.m_fontSmall;
         m_cellB[i].style = 0;
         m_list.rowArr[i].draw0 = (void *)DrawFeCellFitB;
         m_list.rowArr[i].text0 = (void *)FeDrawCellText;

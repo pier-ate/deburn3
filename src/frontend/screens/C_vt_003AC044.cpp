@@ -33,7 +33,6 @@ struct SWStrArg
 #define g_fe_463AFC IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, unsigned char *)  // 0x00463C63
-extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg);   // 0x72290 (below)
 // esc66 (esc44 wrapper): called straight from the aligned bodies of Slot0 0x71AF0 and OpenCarShow 0x717B0,
@@ -92,15 +91,15 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
             } else {
                 const UTF16 *arg = g_textBank->strings[0x2F4 + g_eventRequest.m_30];
                 const UTF16 *fmt = g_textBank->strings[0x9CE];
-                UTF16 *dst = g_feTextHeap;
-                g_feTextHeap += 0x29;
+                UTF16 *dst = g_feFade.m_strings.m_next;
+                g_feFade.m_strings.m_next += 0x29;
                 FormatOneString(dst, fmt, &arg);
                 g_widgetMgr.m_w0A98.SetText(0xE, dst);
             }
         } else {
             const UTF16 *fmt = g_textBank->strings[0x9CE];
-            UTF16 *dst = g_feTextHeap;
-            g_feTextHeap += 0x29;
+            UTF16 *dst = g_feFade.m_strings.m_next;
+            g_feFade.m_strings.m_next += 0x29;
             SWStrArg a;
             a.buf[0] = 0;
             a.text = g_playerNames[g_eventRequest.m_30 % 2];
@@ -148,7 +147,7 @@ void C_vt_003AC044::Slot0()
     CONV_ALIGN_NEED();
     SLobbyScreenView *s = (SLobbyScreenView *)this;
     int player = 0;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (!g_game.input.ActivePadsConnected())
         return;
@@ -159,10 +158,10 @@ void C_vt_003AC044::Slot0()
             s->page = g_widgetMgr.m_w61C0.m_page;
             s->vehicleIndex = CarShowSlotIndexInClass(g_feLobby.m_selected);
         }
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             bool enabled = g_sfx.m_enabled;
             g_sfx.m_backStarted = true;
@@ -187,11 +186,11 @@ void C_vt_003AC044::Slot0()
                         s->page = g_widgetMgr.m_w61C0.m_page;
                         s->vehicleIndex = CarShowSlotIndexInClass(g_feLobby.m_selected);
                     }
-                    g_fe_557A68 = 0;
-                    g_feFlag_55927F = false;
-                    g_feScreenTimer = g_fe_557838;
-                    g_feScreenPhase = 3;
-                    g_fe_557A6C = g_game.input.m_b38;
+                    g_feFade.m_result = 0;
+                    g_feFade.m_startFlag = false;
+                    g_feFade.m_timer = g_fe_557838;
+                    g_feFade.m_phase = 3;
+                    g_feFade.m_pad = g_game.input.m_b38;
                     if (!g_sfx.m_started) {
                         bool enabled = g_sfx.m_enabled;
                         g_sfx.m_started = true;
@@ -436,15 +435,15 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 0xB;
     fader.m_fade = -1.0f;               // b3x: 0x71867 stores +0x5C (0x54FF8C) before +0x60
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 0x10;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
     CarShowCopyVec4(*(CVec4 *)((char *)&g_widgetMgr.m_w0000 + 0x10), ((const CVec4 *)&g_feFade)[0x11]);   // 0x557990
     g_widgetMgr.m_w0000.FadeTo(-1.0f);

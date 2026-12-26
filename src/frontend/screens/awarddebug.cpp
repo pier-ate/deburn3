@@ -18,7 +18,6 @@
 #include "audio/sfxplayer.h"
 #include "profile/calculateddata.h"
 
-extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 extern float g_fe_56B3D8;               // 0x0056B3D8 (placeholder: the menu width)
 
 // FUNCTION: 0x0007adf0 ?Activate@C_vt_003ABFBC@@
@@ -32,8 +31,8 @@ bool C_vt_003ABFBC::Activate()
     list->count = 9;
     int item = 0;
     do {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 64;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 64;
         m_texts[item] = text;
         item++;
     } while (item < 9);
@@ -157,12 +156,12 @@ static __forceinline short PadWord(COnlinePlayerInput *in, int offset) { return 
 static __forceinline void StartForward(int result, bool flag)
 {
     float restart = g_fe_557838;
-    g_fe_557A68 = result;
-    g_feFlag_55927F = flag;
-    g_feScreenTimer = restart;
-    g_feScreenPhase = 3;
+    g_feFade.m_result = result;
+    g_feFade.m_startFlag = flag;
+    g_feFade.m_timer = restart;
+    g_feFade.m_phase = 3;
     if (result < 3)
-        g_fe_557A6C = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.m_b38;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
@@ -175,10 +174,10 @@ static __forceinline void StartForward(int result, bool flag)
 static __forceinline void StartBack(int result, bool flag)
 {
     float restart = g_fe_557838;
-    g_fe_557A68 = result;
-    g_feFlag_55927F = flag;
-    g_feScreenTimer = restart;
-    g_feScreenPhase = 4;
+    g_feFade.m_result = result;
+    g_feFade.m_startFlag = flag;
+    g_feFade.m_timer = restart;
+    g_feFade.m_phase = 4;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
@@ -195,7 +194,7 @@ static __forceinline void StartBack(int result, bool flag)
 // value of the row (two profile counters, the goal index, the mode index, the DNAS error).
 void C_vt_003ABFBC::Slot0()
 {
-    if (g_feScreenPhase != 5) {
+    if (g_feFade.m_phase != 5) {
         return;
     }
     COnlinePlayerInput *input = (g_onlinePlayers + g_onlineActivePlayer);

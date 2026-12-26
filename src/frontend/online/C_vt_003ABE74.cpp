@@ -52,7 +52,6 @@ extern inline __declspec(noinline) bool COnlineScreen3ABE74::IsBelowLimit(int ro
 // help box, the title text box and its panel, clears the nine entries and starts the game-list query.
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-extern unsigned short *g_feTextHeap;    // 0x00559278 (frontend/online/screens_C_vt_003ABF04.h cannot be included here: SOnlineRow twice)
 void OnlineInitTable(COnlineScreen3ABE74 *screen);      // 0xAAD00 (defined below)
 extern CVec2 g_fe_4A3050;              // 0x004A3050 (0, 0)
 extern float g_fe_56F024;               // 0x0056F024 the text box height
@@ -70,22 +69,22 @@ __declspec(noinline) bool COnlineScreen3ABE74::Activate(int mode, void *filter)
     SetCurrentScreen(this);
     *(bool *)((char *)&g_netSession + 0x9A56) = false;
     for (int row = 0; row < 9; row++) {
-        unsigned short *nameText = g_feTextHeap;
-        g_feTextHeap += 0x20;
+        unsigned short *nameText = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x20;
         m_rowTextB[row] = nameText;
-        unsigned short *cellText = g_feTextHeap;
-        g_feTextHeap += 6;
+        unsigned short *cellText = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 6;
         m_rowText[row] = cellText;
     }
-    unsigned short *scratchText = g_feTextHeap;
-    g_feTextHeap += 0x20;
+    unsigned short *scratchText = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x20;
     m_1570 = scratchText;
     const unsigned short *joinCaption = g_textBank->strings[0x72];
     int captionLen = 0;
     while (joinCaption[captionLen] != 0)
         captionLen++;
-    unsigned short *statusText = g_feTextHeap;
-    g_feTextHeap += captionLen + 0x20;
+    unsigned short *statusText = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += captionLen + 0x20;
     m_1574 = statusText;
     m_mode = mode;
     m_filter = filter;
@@ -145,15 +144,15 @@ void COnlineScreen3ABE74::ShowLobbyError(int errorCode)
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.m_active = false;
-        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
         if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
         g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
@@ -308,7 +307,6 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
 
 extern float g_fe_56EFF8, g_fe_56EFBC;  // 0x0056EFF8 / 0x0056EFBC the list's anchor
 extern float g_fe_56F050, g_fe_56F018;  // 0x0056F050 / 0x0056F018 the list's size
-extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
 extern CVec2 g_fe_56EFD8;              // 0x0056EFD8 the scroll bar's anchor
 extern float g_fe_56EFF0;               // 0x0056EFF0 the scroll bar's height
 static CVec2 s_listPivot = CVec2(0.5f, 0.0f);       // 0x405950
@@ -363,7 +361,7 @@ bool COnlineScreen3ABE74::ShowResults()
         if (g_widgetMgr.m_w4A10.m_active) {
             g_widgetMgr.m_w4A10.m_active = false;
             if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-                g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+                g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
                 g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
             }
         }
@@ -432,11 +430,11 @@ bool COnlineScreen3ABE74::ShowResults()
         labels = count ? (char *)this + 0x4F0 : (char *)this + 0x4F0;
         do {
             *(CVec4 *)(labels + row + k * 0x50) = g_feFade.colour;    // Label((old + 1) * 5 + k).colour
-            *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;
+            *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feFade.m_selected;
             k++;
         } while (k < 5);
         *(CVec4 *)((char *)this + 0x12E0 + old * 0x40) = g_feFade.colour;
-        *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feColourSelected;
+        *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feFade.m_selected;
     }
     CFeWidget *prompt = &g_widgetMgr.m_w0D80;
     if (m_entries[m_sel].players < m_entries[m_sel].maxPlayers) {
@@ -464,21 +462,21 @@ static __forceinline bool RowBelowLimit(COnlineScreen3ABE74 *s, int row) { retur
 // game does (esc570, esc500: a helper, so that its CVec2 temporary is not an aligned object of Slot0 itself).
 static __forceinline void JoinShowTextPanel(const unsigned short *text)
 {
-    int texture = g_feTexDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_textureId;
     g_widgetMgr.m_w4A30.m_active = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = 32.0f;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
     g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot,
                                                                  &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
     g_widgetMgr.m_w4A30.Raw<CFeSpriteSetup *>(0x34) = panel;
     panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
 }
@@ -514,7 +512,7 @@ static __forceinline void JoinSfxJoined() { g_sfx.PlayJoinedGame(); }
 // "searching" box, 4/6 the room selection replies, 5 the join reply, 7 and 8 the room lookups.
 void COnlineScreen3ABE74::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;       // the status query is a virtual call
     switch (m_state) {
@@ -544,18 +542,18 @@ void COnlineScreen3ABE74::Slot0()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             JoinPlayBack();
             return;
         }
         if (g_game.input.MenuPressed10(0)) {
-            g_fe_557A68 = 0x24;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 0x24;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled) {
@@ -574,10 +572,10 @@ void COnlineScreen3ABE74::Slot0()
             g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 3);
         for (int k = 0; k < 5; k++) {
             *(CVec4 *)Label((prev + 1) * 5 + k).colour = g_feFade.colour;
-            *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;
+            *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feFade.m_selected;
         }
         *(CVec4 *)((char *)this + 0x12E0 + prev * 0x40) = g_feFade.colour;
-        *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feColourSelected;
+        *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feFade.m_selected;
         JoinSfxMove();
         return;
     }
@@ -592,14 +590,14 @@ void COnlineScreen3ABE74::Slot0()
         }
         }
         if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 0x18;
+            g_feFade.m_result = 0x18;
             goto startTail;
         }
         if (g_game.input.MenuPressed10(0)) {
-            g_fe_557A68 = 0x24;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 0x24;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 // k3o: MATCH_VOLATILE keeps these two arms apart from case 1's; read plainly, the compiler merges
@@ -654,11 +652,11 @@ void COnlineScreen3ABE74::Slot0()
                 return;
             if (!(g_netSession.FindFreeSlot() > -1))
                 return;
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
             JoinSfxJoined();
             return;
@@ -679,11 +677,11 @@ void COnlineScreen3ABE74::Slot0()
             return;
         case 2:
             if (m_state == 6) {
-                g_fe_557A68 = 0x2D;
+                g_feFade.m_result = 0x2D;
             startTail:
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
                 PlayFeStartSound();
                 return;
             }
@@ -736,7 +734,6 @@ int __cdecl CompareGameEntries(const void *pa, const void *pb)
 }
 
 extern int g_fe_557740[4];                      // 0x00557740 (the second cell colour of the table's rows, copied as four words)
-extern CFont *g_fontSmall;                      // 0x004D6188
 #include "frontend/fetextures.h"                // g_feTexture46469C
 struct SOnlineColumn { float a, b; bool flag; };   // 0xC bytes: the column geometry records at +0x1598 / +0x1610
 struct SOnlineWords2 { int w[2]; };     // 8-byte halves of g_fe_557740 (the game copies them as two integer struct copies)
@@ -808,7 +805,7 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
                 continue;
             }
             if (row == 0) {
-                *(CVec4 *)screen->Label(row * 5 + col).colour = g_feTextColour;
+                *(CVec4 *)screen->Label(row * 5 + col).colour = g_feFade.m_text;
                 screen->Label(row * 5 + col).text = g_textBank->strings[g_onlineRowTexts[11 + col]];
                 screen->Cell(row * 5 + col).draw = (void (*)())DrawFeCellFitB;
                 screen->Cell(row * 5 + col).drawText = (void (*)())FeDrawCellText;
@@ -833,7 +830,7 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
             else
                 *(CVec2 *)(screen->Label(row * 5 + col).m_10) = CVec2(0.0f, 0.0f);
             *(float *)(&screen->Label(row * 5 + col).m_10[0x10]) = 24.0f;
-            *(CFont **)(&screen->Label(row * 5 + col).m_10[0x14]) = g_fontSmall;
+            *(CFont **)(&screen->Label(row * 5 + col).m_10[0x14]) = g_graphicsManager.m_fontSmall;
             *(int *)(&screen->Label(row * 5 + col).m_2c[0]) = 0;
             screen->Cell(row * 5 + col).data = (char *)&screen->Label(row * 5 + col) - 0x20;
         }
@@ -945,7 +942,7 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }

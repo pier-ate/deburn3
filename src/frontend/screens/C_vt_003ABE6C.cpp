@@ -36,14 +36,14 @@ struct CTimedScreenView
 bool C_vt_003ABE6C::Activate()
 {
     CTimedScreenView *view = (CTimedScreenView *)this;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 0;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 0;
 
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
@@ -111,15 +111,15 @@ void C_vt_003ABE6C::Func_76110()
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 16;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 16;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
@@ -147,13 +147,13 @@ void C_vt_003ABE6C::Slot0()
         return;
     }
     if (view->m_04 > 0.0f) {
-        if (g_feScreenPhase != 5)
+        if (g_feFade.m_phase != 5)
             return;
         if (g_audioTime > view->m_04)
             BeginScreenExit(false);
         return;
     }
-    switch (g_feScreenPhase) {
+    switch (g_feFade.m_phase) {
     case 2:
     case 5:
         if (g_widgetMgr.m_w6620.Raw<bool>(0x204)) {

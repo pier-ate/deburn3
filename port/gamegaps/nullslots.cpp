@@ -1,79 +1,14 @@
-// PORT-GAP: screen virtuals the matched source declares (include/frontend/screenmgr.h, menuflow.h) and never defines
-// because the game's body is empty: the XBE vtable slot holds 0x20CD0, the ICF-folded `ret` every empty no-argument
-// member shares (NullFunction). Without a definition the port linked them to traps. Listed from the port's trap
-// table against the XBE vtables (each comment: the vtable slot); remove a line once src/ defines the member.
-#include "core/hconst.h"
-#include "frontend/flow.h"
-#include "frontend/menuflow.h"
-#include "frontend/screenmgr.h"
-
-void C_vt_003ABDE4::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABDE8)
-void C_vt_003ABDEC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABDF0)
-void C_vt_003ABDFC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE00)
-void C_vt_003ABE04::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE08)
-void C_vt_003ABE0C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE10)
-void C_vt_003ABE14::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE18)
-void C_vt_003ABE24::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE28)
-void C_vt_003ABE34::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE38)
-void C_vt_003ABE3C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE40)
-void C_vt_003ABE44::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE48)
-void C_vt_003ABE54::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE58)
-void C_vt_003ABE5C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE60)
-void C_vt_003ABE64::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE68)
-void C_vt_003ABE6C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE70)
-void C_vt_003ABE74::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE78)
-void C_vt_003ABE7C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE80)
-void C_vt_003ABE84::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE88)
-void C_vt_003ABE8C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE90)
-void C_vt_003ABE94::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABE98)
-void C_vt_003ABE9C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABEA0)
-void C_vt_003ABEA4::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABEA8)
-void C_vt_003ABEB4::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABEB8)
-void C_vt_003ABEBC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABEC0)
-void C_vt_003ABEC4::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABEC8)
-void C_vt_003ABECC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABED0)
-void C_vt_003ABEDC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABEE0)
-void C_vt_003ABEE4::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABEE8)
-void C_vt_003ABEFC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF00)
-void C_vt_003ABF04::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF08)
-void C_vt_003ABF14::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF18)
-void C_vt_003ABF1C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF20)
-void C_vt_003ABF24::Slot0() {}   // PORT 0x00020CD0 (vtable 0x3ABF24)
-void C_vt_003ABF24::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF28)
-void C_vt_003ABF44::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF48)
-void C_vt_003ABF4C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF50)
-void C_vt_003ABF5C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF60)
-void C_vt_003ABF64::Slot2() {}   // PORT 0x00020CD0 (vtable 0x3ABF6C)
-void C_vt_003ABF74::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF78)
-void C_vt_003ABF7C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF80)
-void C_vt_003ABF84::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF88)
-void C_vt_003ABF94::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABF98)
-void C_vt_003ABF9C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABFA0)
-void C_vt_003ABFAC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABFB0)
-void C_vt_003ABFBC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABFC0)
-void C_vt_003ABFC4::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABFC8)
-void C_vt_003ABFDC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABFE0)
-void C_vt_003ABFE4::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABFE8)
-void C_vt_003ABFEC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3ABFF0)
-void C_vt_003ABFFC::Slot0() {}   // PORT 0x00020CD0 (vtable 0x3ABFFC)
-void C_vt_003ABFFC::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC000)
-void C_vt_003AC004::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC008)
-void C_vt_003AC00C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC010)
-void C_vt_003AC014::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC018)
-void C_vt_003AC01C::Slot2() {}   // PORT 0x00020CD0 (vtable 0x3AC024)
-void C_vt_003AC02C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC030)
-void C_vt_003AC04C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC050)
-void C_vt_003AC054::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC058)
-void C_vt_003AC05C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC060)
-void C_vt_003AC06C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC070)
-void C_vt_003AC074::Slot2() {}   // PORT 0x00020CD0 (vtable 0x3AC07C)
-void C_vt_003AC084::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC088)
-void C_vt_003AC08C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC090)
-void C_vt_003AC094::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC098)
-void C_vt_003AC09C::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC0A0)
-void C_vt_003AC0A4::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC0A8)
-void C_vt_003AC0B8::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC0BC)
-void C_vt_003AC0C8::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC0CC)
-void C_vt_003AC0E0::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC0E4)
-void C_vt_003AC0F0::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC0F4)
-void C_vt_003AC0F8::Slot1() {}   // PORT 0x00020CD0 (vtable 0x3AC0FC)
+// PORT-ALIAS: screen and widget virtuals whose function has its body under another name (the linker folded the original's copies, or src/ names the
+// Release function by its address). The empty virtuals that stood here are in src/frontend/screenmgr.cpp and widgetmgr.cpp now (p5x). The whole-program
+// link has the same aliases in src/ (screenmgr.cpp, widgets/C_vt_003AB588.cpp, widgets/C_vt_003AB5A0.cpp, widgets/widgets_007.cpp: B3_WHOLE_PROGRAM).
+#pragma comment(linker, "/alternatename:?Slot1@C_vt_003ABE4C@@UAEXXZ=?Slot1@C_vt_003AC0E8@@UAEXXZ")            // 0x7F9C0 (tail jump to ResetSaveFlows)
+#pragma comment(linker, "/alternatename:?Slot1@C_vt_003ABF54@@UAEXXZ=?Slot1@C_vt_003AC0E8@@UAEXXZ")            // 0x7F9C0
+#pragma comment(linker, "/alternatename:?Slot1@C_vt_003AC0B0@@UAEXXZ=?Slot1@C_vt_003AC0E8@@UAEXXZ")            // 0x7F9C0
+#pragma comment(linker, "/alternatename:?Slot1@COnlineScreen3ABDF4@@UAEXXZ=?Slot1@CB3OnlineLobbyPage@@UAEXXZ") // 0xA1AB0 (clears the lobby buddy callback)
+#pragma comment(linker, "/alternatename:?Slot1@COnlineScreen3AC0C0@@UAEXXZ=?FreeBuffers@COnlineScreen3AC0C0@@QAEXXZ")  // 0xA57A0
+#pragma comment(linker, "/alternatename:?Slot3@C_vt_003ABEA4@@UAEXH@Z=?Slot3@C_vt_003ABF04@@UAEXH@Z")          // 0x8A2F0
+#pragma comment(linker, "/alternatename:?Slot3@C_vt_003ABFC4@@UAEXH@Z=?Slot3@C_vt_003ABF04@@UAEXH@Z")          // 0x8A2F0
+#pragma comment(linker, "/alternatename:?Slot0@C_vt_003ABF04@@UAEXXZ=?Slot0@C_vt_003ABEA4@@UAEXXZ")            // 0x88CC0
+#pragma comment(linker, "/alternatename:?Slot0@C_vt_003ABFC4@@UAEXXZ=?Slot0@COnlineScreen3ABF84@@UAEXXZ")      // 0x96A90
+#pragma comment(linker, "/alternatename:?Slot0@C_vt_003AC064@@UAEXXZ=?Slot0@C_vt_003ABE94@@UAEXXZ")            // 0x8D6C0
+#pragma comment(linker, "/alternatename:?Slot1@C_vt_003AC064@@UAEXXZ=?V00@C_vt_003A93D0@@UAEXXZ")              // 0x15B160

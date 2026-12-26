@@ -14,6 +14,7 @@
 #include "game/racers.h"
 #include "audio/sfxplayer.h"
 #include "hud/signstyle.h"
+#include "render/graphicsmgr.h"
 
 // b3x: one object, 0x54F46C: H1's kRandScale of this file is what every inlined CRandom::Float reads (0x4878E).
 extern float g_breakerRandScale;
@@ -1282,7 +1283,7 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
 }
 
 // The font's layout as include/render/eatrax.h has it (CFont/CFontGlyph). hud/hudwidget.h, included here, defines
-// a second, partial CFont (MERGE ITEM: one CFont), so this TU views g_hudFont through a local copy of the layout.
+// a second, partial CFont (MERGE ITEM: one CFont), so this TU views g_graphicsManager.m_font through a local copy of the layout.
 struct SMvpGlyph
 {
     CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw)
@@ -1307,7 +1308,7 @@ struct SMvpFont
         return g;
     }
 };
-#define g_font ((SMvpFont *)g_hudFont)
+#define MVP_FONT ((SMvpFont *)g_graphicsManager.m_font)
 
 // (b - a) * t + a per component (the game's subps/mulps/addps lerp).
 static inline CVec4 MvpLerp4(const CVec4 &a, const CVec4 &b, float t)
@@ -1452,7 +1453,7 @@ int BoostGlowLayout(SBoostMsg *const *msg, const CVec2 *pos, const CVec2 *scale)
 {
     const unsigned short *text = (const unsigned short *)(*msg)->_pad04;
     unsigned short ch = *text;
-    SMvpFont *font = g_font;
+    SMvpFont *font = MVP_FONT;
     CVec2 *corners = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
     int quadCount = 0;
@@ -1527,7 +1528,7 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
             black.z = 0.0f;
             black.w = spr->colour.w * spr->colour.w;
             shadow.w = shadow.w * black.w;
-            Set2DTexture((C2DTexture *)g_font->texture);
+            Set2DTexture((C2DTexture *)MVP_FONT->texture);
             n = BoostGlowLayout((SBoostMsg *const *)ctx, &spr->pos, &scale);
             // four shadow copies at off +- sprd, then four black ones at +- sprd (sprd.x flipped after each pass)
             int k = 2;

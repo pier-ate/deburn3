@@ -27,7 +27,6 @@ extern float g_audio3EBFD0;             // 0x003EBFD0
 #define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
 extern float g_audio4A1EF0;             // 0x004A1EF0
 extern float g_sfxGainCScale;           // 0x003EC424 (0.3)
-extern int   g_audio3F9D04;             // 0x003F9D04
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC
 
 // ---- p21_aud additions (names are placeholders) ----

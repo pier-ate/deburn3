@@ -9,14 +9,13 @@ extern const float g_k3A7F34 = 10.0f;
 #define FE_REAL_FREEROOT
 #include "widget_standins.h"
 #include "frontend/felobby.h"
+#include "render/graphicsmgr.h"
 
 // m22w: aligned apart from g_carCursorArrowPivot: Open's loop compares with the end of this array (0x570098), which must
 // not be the address of another object.
 __declspec(align(32)) CVec2 g_carCursorPos[2];
-float          g_fe_557A60;
-int            g_feScreenPhase;
 void *volatile g_escape578[] = { &g_feLobby, &g_widgetMgr.m_w60C0.m_phys, &g_widgetMgr.m_w60C0.m_a4, &g_widgetMgr.m_w60C0.m_slotB,
-                                 &g_fe_557A60, &g_feScreenPhase };
+                                 &g_feFade.m_progress, &g_feFade.m_phase };
 
 C_vt_003AB578 g_w578;
 
@@ -71,7 +70,6 @@ void CGt2dFrame::FreeChildren()
         kids.used = 0;
     }
 }
-CFont     *g_fontSmall;                 // 0x004D6188
 CVec2      g_carCursorTextPivot;        // 0x00406A20
 __declspec(align(32)) CVec2 g_carCursorArrowPivot;   // 0x00406A28 (m22w: see g_carCursorPos)
 CVec2      g_carCursorArrowSize;        // 0x00406A30
@@ -84,9 +82,9 @@ CVec2      g_carCursorRootPos;          // 0x00406A78
 CVec2      g_carCursorRootSize;         // 0x00406A80
 CVec4      g_carCursorArrowColourB;     // 0x00406A90
 CVec4      g_carCursorArrowColourA;     // 0x00406AA0
-// g_feItemColour is not escaped: Open loads it once before the first HudFontTextWidth call and keeps it in
+// g_feFade.colour is not escaped: Open loads it once before the first HudFontTextWidth call and keeps it in
 // XMM4 across both texts' sprite stores, so nothing the game stores through a pointer can reach it.
-void *volatile g_escape578b[] = { &g_textBank, &g_fontSmall, &g_feTextures };
+void *volatile g_escape578b[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_feTextures };
 
 // 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0 (a leaf: the caller keeps XMM2-XMM4 across it).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)

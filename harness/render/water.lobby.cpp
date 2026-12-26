@@ -38,12 +38,13 @@ void __stdcall SetScreenSpaceOffsetCall(float x, float y)
 PIN_FUNC(SetScreenSpaceOffsetCall);
 
 // 0x1ADA40 the stream's cube pass (stdcall, ret 4).
-extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
+class CWorldStream;
+void __stdcall RenderStreamCube(CWorldStream *stream)
 {
     g_lbSink = (int)stream;
     g_lbFp();
 }
-PIN_FUNC(Mvp_RenderStreamCube_1ADA40);
+PIN_FUNC(RenderStreamCube);
 
 // 0x188F80 SpawnFlareB (this in EAX).
 void CEnvironment::SpawnFlareB() { g_lbSink = (int)this; g_lbFp(); }

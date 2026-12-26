@@ -27,9 +27,9 @@ static __forceinline void ReleaseFree(CFeTexDict *dict, int layer, void *mem)
 // the frees written out behind the test it is `add eax, -8`: 122 forms).
 static __forceinline void FreePair(CFeBlockPair *pair, int layer)
 {
-    ReleaseFree(&g_feTexDict, layer, pair->first);
+    ReleaseFree(&g_feFade.m_texDict, layer, pair->first);
     pair->first = 0;
-    ReleaseFree(&g_feTexDict, layer, pair->second);
+    ReleaseFree(&g_feFade.m_texDict, layer, pair->second);
     pair->second = 0;
 }
 
@@ -56,15 +56,15 @@ void C_vt_003AB548::Release()
         }
     }
     if (m_0C) {
-        ReleaseFree(&g_feTexDict, upper, m_0C);
+        ReleaseFree(&g_feFade.m_texDict, upper, m_0C);
         m_0C = 0;
     }
     if (m_14) {
-        ReleaseFree(&g_feTexDict,layer, m_14);
+        ReleaseFree(&g_feFade.m_texDict,layer, m_14);
         m_14 = 0;
     }
     if (m_10) {
-        ReleaseFree(&g_feTexDict,layer, m_10);
+        ReleaseFree(&g_feFade.m_texDict,layer, m_10);
         m_10 = 0;
     }
 }

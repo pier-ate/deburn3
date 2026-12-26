@@ -4,6 +4,7 @@
 #include "core/rdataconst.h"
 
 #include <float.h>
+#include "render/graphicsmgr.h"
 
 static float kBarHeight = 27.0f;        // 0x0054FCCC
 static float kUnitHeight = 27.0f;       // 0x0054FCDC
@@ -46,7 +47,7 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
 
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-        CVec2 pivot(1.0f, g_hudFont->baseline);
+        CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(-18.0f, kBarHeight * -0.3f);
         m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, kUnitHeight, 1.25f, unitText, 0x11, FLT_MAX);
     }
@@ -55,7 +56,7 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
     m_text[1] = 0;
     CHudSprite *unit = m_sprites[UNIT];
     CVec2 at;
-    at.y = g_hudFont->baseline * kUnitHeight + unit->pos.y;
+    at.y = g_graphicsManager.m_font->baseline * kUnitHeight + unit->pos.y;
     CVec2 *np = &m_numberPos;
     at.x = unit->pos.x - 6.0f;
     np->y = at.y;
@@ -63,7 +64,7 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
         float t = g_k3A55F8;
         np->x = at.x;
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, t);
-        CVec2 pivot(1.0f, g_hudFont->baseline);
+        CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
         m_sprites[NUMBER]->SetText(np, &pivot, &g_hudManager.colourLo, &colour, 48.0f, 1.5f, m_text, 0x31, FLT_MAX);
     }
     m_shownSpeed = 0.0f;
@@ -82,7 +83,7 @@ void CB3HUDSpeedo::Update(float dt)
             speed = car->speed * 3.6f;          // m/s to km/h
         FormatInt(m_text, (int)speed);
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
-        CVec2 pivot(1.0f, g_hudFont->baseline);
+        CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
         ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &pivot, &g_hudManager.colourLo, &colour, 48.0f, 1.5f, m_text, 0x71, FLT_MAX);
         m_shownSpeed = m_car->speed;
     }

@@ -18,6 +18,7 @@
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
 #include "core/rdataconst.h"
+#include "render/graphicsmgr.h"
 extern const float g_k3925A4 = 1.4f;
 extern const float g_k3A795C = 25.0f;
 extern const float g_k3A1234;
@@ -34,7 +35,6 @@ int            g_buttonTextIds[10];
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
 SOnlineBoardRow g_onlineBoard[8];
-unsigned short *g_feTextHeap;
 // g_fe_56D810: defined in src/frontend/screens/C_vt_003ABF04.cpp (tools/datadefs.py)
 extern char g_fe_467738[];
 // 0x8A0E0's tables (defined here: the layouts are in src/frontend/screens/C_vt_003ABF04.cpp).
@@ -50,17 +50,15 @@ SFeStyle g_fe_56D660;
 // 0x8B440 BoardRowText: the board records, the template, the row text ids and the two callbacks.
 CFeTextRecord g_fe_56C850[9][5];
 extern CFeTextRecord g_fe_56D850;
-CVec4 g_feCaptionColour;
 float g_fe_56DF94;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssSink[20] = 1; g_ssClob(); }
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[21] = 1; g_ssClob(); }
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56DF94
-void *volatile g_bdEscape[] = { g_fe_56C850, &g_fe_56D850, &g_feCaptionColour, &g_raceState,
+void *volatile g_bdEscape[] = { g_fe_56C850, &g_fe_56D850, &g_feFade.m_caption, &g_raceState,
                                 (void *)DrawFeCellFitA, (void *)FeDrawCellTextA };
-char g_feCameraTarget[16];
-CVec4 g_feColourSelected;
-CFont *g_font;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static void *volatile g_crtEsc[8];
 
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
@@ -171,7 +169,7 @@ void C_vt_003ABF04::Slot0() {}
 void C_vt_003ABF04::Slot1() {}
 C_vt_003ABF04 g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
-void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, g_netSessionStorage, &g_session, &g_feTextHeap,
+void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
                               g_fe_56D810, g_fe_467738, g_onlinePlayers, &g_fe_5A3759, &g_fe_5A375A, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).

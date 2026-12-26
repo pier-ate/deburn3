@@ -29,20 +29,20 @@ static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, 
 // code and textId on the stack (ret 8).
 bool CScreenView0D78::Show(int code, int textId)
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     m_04 = code;
     m_08 = textId;
     m_0c = false;
 
     CB3HeadingComponent &w = g_widgetMgr.m_w0A98;
-    int texId = g_feTexDict.m_textureId;    // read before the layer (game ECX, then EAX)
+    int texId = g_feFade.m_texDict.m_textureId;    // read before the layer (game ECX, then EAX)
     int layer = w.m_layer;
     w.m_active = true;
     w.m_0B = false;
@@ -53,9 +53,9 @@ bool CScreenView0D78::Show(int code, int textId)
     w.Raw<char>(0x27) = 0;
     w.Raw<char>(0x28) = 0;
     w.m_0c = 0;
-    w.m_10 = g_feTexDict.Alloc(texId, layer);
+    w.m_10 = g_feFade.m_texDict.Alloc(texId, layer);
     float extra = 0.0f;
-    if (g_feScreenPhase != 0)
+    if (g_feFade.m_phase != 0)
         extra = g_fe_5707B0;
     // anchor and pivot share one 16-byte stack block (the game's frame is `and esp,-16`)
     CVec4 box;
@@ -71,15 +71,15 @@ bool CScreenView0D78::Show(int code, int textId)
     // the two heap layers as Open's (0xB9620) own lo/hi locals, read from the widget itself
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 16;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 16;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();

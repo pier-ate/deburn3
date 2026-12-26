@@ -35,6 +35,7 @@
 #include "app/feloadtask.h"
 #include "app/racetask.h"
 #include "cg1/audioengine.h"
+#include "gamemodes/statustable_aae48.h"
 
 extern const int g_vehicleCategory[0x43];                   // 0x0039FEA8 (frontend/online/screens_C_vt_003ABECC.h)
 
@@ -447,8 +448,6 @@ struct SStreamIndexView
     SStreamRun ***m_50;               // +0x50
     short           m_54;               // +0x54
 };
-extern CLock g_lockOwner2;              // 0x003FA4D4 (its +8 word is the block size)
-extern CLock g_lockOther;               // 0x003FA014
 // FUNCTION: 0x0018cbc0
 // h2c levers: TryAcquire's result through one `held` local (self->base is then re-read after the join, 181 -> 160);
 // Alloc rounds with the member `align`, not its parameter (160 -> 35); size and Init before the index, count before
@@ -456,7 +455,7 @@ extern CLock g_lockOther;               // 0x003FA014
 // esc653: `and esp,-16` comes from the CVec4 row copies (CVec4::operator= temporaries); Alloc's early `result = 0;
 // return 0` gives jbe/xor where result stays live and sbb/not/and where it is dead; Release twice on the first three
 // failures, one inlined-Release guard per late exit (lists / lists[j][i] failures share the success tail); harness
-// escapes g_streamIndex/g_localOwnerId (p289).
+// escapes g_streamIndex/g_statusTable.mode (p289).
 bool Func_18CBC0(SStreamCopy *self)
 {
     SStreamArena a;
@@ -465,17 +464,17 @@ bool Func_18CBC0(SStreamCopy *self)
     a.align = 4;
     if (self->base == 0) {
         unsigned held;
-        if (g_localOwnerId == 2)
-            held = g_lockOwner2.TryAcquire(g_localOwnerId);
+        if (g_statusTable.mode == 2)
+            held = g_statusTable.m_rec814.TryAcquire(g_statusTable.mode);
         else
-            held = g_lockOther.TryAcquire(g_localOwnerId);
+            held = g_statusTable.m_rec354.TryAcquire(g_statusTable.mode);
         self->base = held;
         if (self->base == 0) {
             a.Release();
             return false;
         }
     }
-    unsigned lockSize = g_localOwnerId == 2 ? g_lockOwner2.pad : g_lockOther.pad;
+    unsigned lockSize = g_statusTable.mode == 2 ? g_statusTable.m_rec814.size : g_statusTable.m_rec354.size;
     a.Init(self->base, lockSize);
     SStreamIndexView *idx = (SStreamIndexView *)g_streamIndex;
     unsigned short count = idx->m_40;
@@ -1221,11 +1220,6 @@ typedef char CheckSize_CBgvModelView2[offsetof(CBgvModelView, m_1978) == 0x1978 
 // The score objects 0x18D0E0 prepares (src/score/score.cpp; MERGE ITEM: declare in a score header).
 struct CB3Score { bool Prepare(int slot); };            // 0x192EA0 (slot=EAX, this=EDI)
 struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70 (this=EAX, id on the stack, ret 4)
-struct CSlotState16 { int m_state; char pad[12]; };
-extern CSlotState16 g_slotStateA[];     // 0x003FA5A4 (local owner 0)
-extern CSlotState16 g_slotStateB[];     // 0x003FA0E4 (local owner 2)
-extern CSlotState16 g_slotStateC[];     // 0x003F9DC4 (any other owner)
-extern int g_localOwnerId;
 bool FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
 // esc65: 0x18D0E0 below is aligned (and esp); called directly from it, FixupLoadedModel's callee
 // RelocateBlurFile 0x31010 lost its EBX parameter in the final link (esc57). A wrapper with no aligned object.
@@ -1293,14 +1287,14 @@ bool CModelBase::Slot0()
     }
     // fall through
     case 2: {
-        int owner = g_localOwnerId;
+        int owner = g_statusTable.mode;
         CLock *lock;
         if (owner == 0)
-            lock = (CLock *)&g_slotStateA[v->m_19bc];
+            lock = &g_statusTable.m_rec8e4[v->m_19bc];
         else if (owner == 2)
-            lock = (CLock *)&g_slotStateB[v->m_19bc];
+            lock = &g_statusTable.m_rec424[v->m_19bc];
         else
-            lock = (CLock *)&g_slotStateC[v->m_19bc];
+            lock = &g_statusTable.m_rec104[v->m_19bc];
         v->m_50 = (CBgvData *)lock->TryAcquire(owner);
         if (!v->m_50)
             return false;
@@ -1310,12 +1304,12 @@ bool CModelBase::Slot0()
 #pragma inline_depth(0)
         strcat(path, ".bgv");
         int size;
-        if (g_localOwnerId == 0)
-            size = ((CLock *)&g_slotStateA[0])->pad;
-        else if (g_localOwnerId == 2)
-            size = ((CLock *)&g_slotStateB[0])->pad;
+        if (g_statusTable.mode == 0)
+            size = g_statusTable.m_rec8e4[0].size;
+        else if (g_statusTable.mode == 2)
+            size = g_statusTable.m_rec424[0].size;
         else
-            size = ((CLock *)&g_slotStateC[0])->pad;
+            size = g_statusTable.m_rec104[0].size;
         v->m_19a4 = g_loadQueue.Load(path, &v->m_19aa, v->m_50, size);
         v->m_1978 = 3;
     }
@@ -1473,7 +1467,7 @@ struct CModelResetView
     char              pad19AB[0x19BC - 0x19AB];
     signed char       m_slot;                       // +0x19BC
 };
-// CSlotState16 and g_slotStateA/B/C are declared above (p349_vehi, before 0x18D0E0).
+// CSlotState16 and g_statusTable.m_rec8e4/B/C are declared above (p349_vehi, before 0x18D0E0).
 
 // What 0x18DA00 reads and writes of the model object (and of the object at +0x1198, which has the same layout).
 struct CModelShakeSrc { char pad00[0x50]; float pad50; };
@@ -1603,12 +1597,12 @@ void CModelBase::Slot2()
         }
         {
             int slot = v->m_slot;
-            if (g_localOwnerId == 0)
-                g_slotStateA[slot].m_state = 2;
-            else if (g_localOwnerId == 2)
-                g_slotStateB[slot].m_state = 2;
+            if (g_statusTable.mode == 0)
+                g_statusTable.m_rec8e4[slot].busy = 2;
+            else if (g_statusTable.mode == 2)
+                g_statusTable.m_rec424[slot].busy = 2;
             else
-                g_slotStateC[slot].m_state = 2;
+                g_statusTable.m_rec104[slot].busy = 2;
         }
         if (v->m_50) {
             {
@@ -1815,7 +1809,7 @@ void DrawModel(CModelDrawView *m)
         return;
     if (!*(bool *)((char *)&g_graphicsManager + 0x5E))
         return;
-    CViewCamera *view = g_currentView;
+    CViewCamera *view = g_graphicsManager.m_currentView;
     CVec4 d;
     d.v = _mm_sub_ps(m->m_10.row[3].v, view->m_target->m_placement.pos.v);
     float distSq = LengthSq(d);
@@ -2021,10 +2015,3 @@ void __stdcall Func_18E3E0(CB3PlayerCar *self)
     look->row[3] = mat.row[3];
     NormaliseLook(look);
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CSlotState16 g_slotStateC[1];                            // 0x003F9DC4
-CSlotState16 g_slotStateB[1];                            // 0x003FA0E4
-CLock g_lockOwner2;                                      // 0x003FA4D4
-CSlotState16 g_slotStateA[1];                            // 0x003FA5A4
-// ==== end of data ====

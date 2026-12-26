@@ -18,7 +18,7 @@
 #include "frontend/flow_p15.h"             // OnlineListOpenOn
 #include "frontend/online/screens_C_vt_003ABE04.h"
 #include "gamemodes/modetext.h"             // FormatWithText (0x6D4C0)
-#include "gamemodes/modec.h"                // g_feObject
+#include "gamemodes/modec.h"                // g_feFade
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "core/textbank.h"
@@ -267,7 +267,7 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case STATEMSG_NOTIFY:
         if (b == 0x28) {
-            if (g_feCurrentScreen)
+            if (g_feFade.m_screen)
                 g_feFade.Reset();
             g_sfx.Play(g_sfx.m_channelB, 0x709430F4887C8000ui64, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
             st->m_done = 3;
@@ -376,7 +376,7 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
     case STATEMSG_UPDATE:
         if (st->m_done != 1 && g_fe_57BD1C && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0) {
             st->m_done = 1;
-            ((CFeObject *)&g_feFade)->CloseScreen();        // g_feObject: one object, one name in this function
+            g_feFade.CloseScreen();        // g_feFade: one object, one name in this function
             g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
             scr->At<unsigned>(0x1330) |= 1;
             scr->At<char>(0x13A8) = 1;

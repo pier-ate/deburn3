@@ -21,10 +21,7 @@ static void (*volatile g_rfClob)();
 static volatile int g_rfSink[32];
 static void *volatile g_rfEsc[8];
 
-int           g_feNextLayer;
-CFeWidget    *g_feWidgets;
-CFeTexDict    g_feTexDict;
-void *volatile g_rfEscape[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
+void *volatile g_rfEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
@@ -48,21 +45,17 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     return s;
 }
 
-CFont *g_font;
-char g_feCameraTarget[16];
 CTextBank *g_textBank;
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
-unsigned short *g_feTextHeap;
-CVec4 g_feCaptionColour;
 CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56D250;
 extern UTF16 g_fe_4682E8[];
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678E0;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4678E0
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56D250, g_fe_4682E8, &g_localPlayerKey, &g_feCaptionColour,
-                                 &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_feTextHeap };
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56D250, g_fe_4682E8, &g_localPlayerKey, &g_feFade.m_caption,
+                                 &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_feFade.m_strings.m_next };
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[0] = 1; }
@@ -112,14 +105,13 @@ struct SFeCell { float a; float b; bool c; };
 SFeCell g_fe_467980[14];
 SFeStep g_fe_467760[9][5];
 CFeTextRecord g_fe_56C850[9][5];
-CVec4 g_feColourSelected;
 char g_fe_56D810[0x20];
 char g_fe_467738[16];
 static volatile float g_rfSeed = 3.0f;
 extern float g_fe_56E774;  extern float g_fe_56E6E0;  extern float g_fe_56E6BC;  extern float g_fe_56E6B8;
 extern float g_fe_56E710;  extern float g_fe_56E6FC;  extern float g_fe_56E6F0;  extern float g_fe_56E6EC;
 extern float g_fe_56E750;
-void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_fe_56D810, &g_feColourSelected };
+void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_fe_56D810, &g_feFade.m_selected };
 // 0x96FE0 is real source now; its data and callees (p474_mix):
 UTF16 g_fe_467A28[9][5][35];
 SBoardStyle g_fe_56D6B0[5];

@@ -20,6 +20,7 @@ public:
 
     char m_state;                       // +0x04 (0: authenticating, 1: connected)
     char m_phase;                       // +0x05
+    char m_pad06[0xc - 0x06];           // (p5x: up to the next screen of g_screenMgr)
 };
 
 

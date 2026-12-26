@@ -4,8 +4,9 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #define FE_STANDIN_FADE
 #include "../fe_standins.h"
-bool g_fe_4D617E;
-CVec4 g_feColourHighlight;
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #define ONL_WIDGETMGR
 #define ONL_PROMPTTEXTS
 #define ONL_LOBBY
@@ -13,11 +14,10 @@ CVec4 g_feColourHighlight;
 #define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
-// SetText / Open / Func_D4700 / Refresh / SetHelp / Alloc stand-ins, g_feTextHeap and friends.
+// SetText / Open / Func_D4700 / Refresh / SetHelp / Alloc stand-ins, g_feFade.m_strings.m_next and friends.
 #include "C_vt_003ABE7C.enter.cpp"
-CFeTexDict g_feTexDict;                 // 0x00557A20 (esc71: replaces enter.cpp's g_feTextureId)
 
-void *volatile g_escapeColours[] = { &g_feFade, &g_feColourHighlight };
+void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_highlight };
 static void *volatile g_crtEsc[8];
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }

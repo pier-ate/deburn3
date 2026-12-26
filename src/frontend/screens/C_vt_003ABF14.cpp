@@ -52,14 +52,14 @@ static __forceinline bool SplashRealignW(C_vt_003AB510 *w)
 // clock, sets up the title backdrop sprite, opens the front-end widgets and drops the music to mode 0.
 bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 0;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 0;
     COnlinePlayerInput *players[4];
     for (char i = 0; i < 4; i++)
         players[i] = &g_onlinePlayers[i];
@@ -78,9 +78,9 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     w.Raw<char>(0x27) = 0;
     w.Raw<char>(0x28) = 0;
     w.m_0c = 0;
-    w.m_10 = g_feTexDict.Alloc(g_feTexDict.m_textureId, layer);
+    w.m_10 = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
     float extra = 0.0f;
-    if (g_feScreenPhase != 0)
+    if (g_feFade.m_phase != 0)
         extra = g_fe_5707B0;
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(0.0f, g_fe_5707EC + extra);
@@ -103,15 +103,15 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
 // event) or leaves forward; in state 1 accept does the forward exit directly.
 void C_vt_003ABF14::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     int *state = (int *)((char *)this + 0x14);
     float *startTime = (float *)((char *)this + 0x18);
     if (g_game.input.IdleTime(-1) > 90.0f) {
-        g_fe_557A68 = 5;
-        g_feFlag_55927F = true;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 5;
+        g_feFade.m_startFlag = true;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -127,7 +127,7 @@ void C_vt_003ABF14::Slot0()
             return;
         if (!(g_audioTime > *startTime + 2.0f))
             return;
-        g_fe_557A6C = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.m_b38;
         break;
     case 0:
         if (!g_game.input.ButtonAPressed(true, -1))
@@ -147,15 +147,15 @@ void C_vt_003ABF14::Slot0()
             *state = 1;
             return;
         }
-        g_fe_557A6C = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.m_b38;
         break;
     default:
         return;
     }
-    g_fe_557A68 = 1;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 3;
+    g_feFade.m_result = 1;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 3;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)

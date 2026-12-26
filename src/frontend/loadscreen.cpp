@@ -37,6 +37,8 @@
 #include "frontend/randomunlock.h"         // g_feRandom
 #include <string.h>
 #include <float.h>
+#include "render/graphicsmgr.h"
+#include "gamemodes/statustable_aae48.h"
 
 // Link-only (RULES p572): the game reloads g_session after stores through pointers and never takes its address; the
 // harness escapes it, but in the final link it is a plain extern whose loads LTCG hoists. /OPT:REF drops the array.
@@ -685,11 +687,6 @@ void Func_60EE0(CFrontEndRequest *block)
 
 #include "app/appstate.h"
 #include "frontend/menuflow.h"
-extern int g_screenWidth;               // 0x004D652C (render/eatrax.h clashes with hud/hudwidget.h here)
-extern int g_screenHeight;              // 0x004D6530
-extern int g_safeAreaLeft;              // 0x004D6B20 (esc62: was swapped)
-extern int g_safeAreaRight;             // 0x004D6B24
-extern int g_safeAreaTop;               // 0x004D6B28
 #define g_fe_4D4244 IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244 (include/frontend/femisc.h)
 #define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C (g_game+0x2E1DC)
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
@@ -698,7 +695,7 @@ extern float g_fe_557870;               // 0x00557870
 extern float g_fe_5592C8;               // 0x005592C8
 extern float g_fe_557854;               // 0x00557854 (fade-out ramp scale; placeholder name)
 extern float g_fe_557868;               // 0x00557868 (fade-in ramp scale; placeholder name)
-struct CFeScreenView { virtual void Tick(); };                          // the current screen (g_feObject+0x1F0), slot 0
+struct CFeScreenView { virtual void Tick(); };                          // the current screen (g_feFade+0x1F0), slot 0
 
 // esc568: Func_636D0's CVec2 `scale` realigns its frame in our whole-program link (`and esp,-8`, the game has a
 // plain EBP frame), and an aligned caller takes the register params away from everything below it (esc57/esc65):
@@ -723,7 +720,7 @@ static __forceinline int OnlinePlayerHasSlot(int player)
     return 0;
 }
 
-// FUNCTION: 0x000636d0 ?Func_636D0@CFeObject@@QAEXXZ (h5p 44 -> MATCH: width and height as floats before dt, both scale
+// FUNCTION: 0x000636d0 ?Func_636D0@CFeFade@@QAEXXZ (h5p 44 -> MATCH: width and height as floats before dt, both scale
 // products in the CVec2 constructor (44 -> 20); the online test as an int inline with two returns (20 -> 2); the hold
 // time read in the compare and again into its local in the else arm (2 -> 0). History: esc556: 304 -> 44: CVec2 scale copy (EBP frame
 // back, CONV_ALIGN_NEED dropped), the fade arms read and write `timer` through the reference (`timer = dt + timer;
@@ -741,11 +738,11 @@ static __forceinline int OnlinePlayerHasSlot(int player)
 // Per-frame front-end update (this=ESI=g_feFade): scales the root node to the safe area, advances the
 // fade state machine (+0x1E4: 0 fade-in, 1 fade-out, 2 hold, 3/4 fade to the caller's result, 5/6 idle), then
 // ticks the screen and the registered widgets.
-void CFeObject::Func_636D0()
+void CFeFade::Func_636D0()
 {
     char *c = (char *)this;
-    float w = (float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight);
-    float h = (float)(g_screenHeight - g_safeAreaTop * 2);
+    float w = (float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight);
+    float h = (float)(g_graphicsManager.m_displayHeight - g_graphicsManager.m_safeAreaTop * 2);
     float dt = g_timeStep;
     CVec2 scale(w * g_fe_557870 * 2.44140625e-6f, h * g_fe_5592C8 * 4.3402778e-6f);
     *(CVec2 *)(*(char **)(c + 0x1B4) + 8) = scale;
@@ -818,7 +815,7 @@ void CFeObject::Func_636D0()
         if (!c[0x19FD]) {
             int mode = g_fe_4D4244;
             if ((mode == 0x17 || mode == 0x18 || mode == 1) && done) {
-                ((CFeFade *)this)->Reset();
+                Reset();
                 int a = *(int *)(c + 0x1E8);
                 int b = a < 3 ? *(int *)(c + 0x1EC) : 0;
                 if (g_menuFlow.m_current)
@@ -1173,7 +1170,7 @@ bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudsigns.cpp; the re
 // FUNCTION: 0x00063590
 // Resets the front-end sprite view and root node scale, reloads the HUD slot textures and the
 // request block (this=ESI).
-bool CFeObject::Func_63590()
+bool CFeFade::Func_63590()
 {
     char *c = (char *)this;
     ((CHudView *)(c + 0x1A0))->Reset();
@@ -1313,7 +1310,6 @@ struct SLoadScrnEntry
 
 // The status locks that hand out the slot textures' buffers (0x003F9D34..0x003F9DB4; the one at
 // 0x003F9DB4 is held while the LoadScrn.bin directory is copied out).
-extern CLock g_lsTexLocks[9];
 
 // FUNCTION: 0x00062bd0
 // Steps the load of the LoadScrn.bin directory and the slot buffers (this = EDI): grab the table
@@ -1330,7 +1326,7 @@ bool CCarSlots::Func_62BD0()
         }
     }
     if (!m_table) {
-        m_table = (CPackedTable *)g_lsTexLocks[8].TryAcquire(g_localOwnerId);
+        m_table = (CPackedTable *)g_statusTable.m_rec074[8].TryAcquire(g_statusTable.mode);
         if (!m_table)
             return false;
     }
@@ -1353,14 +1349,14 @@ bool CCarSlots::Func_62BD0()
             entries[entry] = directory[entry];
         m_file->Close();
         m_file = 0;
-        g_lsTexLocks[8].busy = 2;
+        g_statusTable.m_rec074[8].busy = 2;
         *(int *)((char *)this + 0x6B4) = 5;
     }
     // fall through
     case 5:
         for (int slot = 0; slot < 8; slot++) {
             if (!m_tex[slot]) {
-                m_tex[slot] = (CPackedTexture *)g_lsTexLocks[slot].TryAcquire(g_localOwnerId);
+                m_tex[slot] = (CPackedTexture *)g_statusTable.m_rec074[slot].TryAcquire(g_statusTable.mode);
                 if (!m_tex[slot])
                     break;
             }
@@ -1696,16 +1692,16 @@ static __forceinline void FeRegisterWidget(char *w, int layers)
 {
     *(bool *)(w + 0xA) = false;
     *(bool *)(w + 0xB) = false;
-    *(short *)(w + 8) = (short)g_feNextLayer;
-    g_feNextLayer += layers;
-    *(CFeWidget **)(w + 4) = g_feWidgets;
-    g_feWidgets = (CFeWidget *)w;
+    *(short *)(w + 8) = (short)g_feFade.m_nextLayer;
+    g_feFade.m_nextLayer += layers;
+    *(CFeWidget **)(w + 4) = g_feFade.m_widgets;
+    g_feFade.m_widgets = (CFeWidget *)w;
 }
 
 // FUNCTION: 0x00060570 Func_60570
 // (mgr=EDI; matched in the ddc project.)
-// Initialises the 45 front-end widgets of g_widgetMgr: each one is linked into g_feWidgets (0x557A58) with its run of
-// sprite layers from g_feNextLayer (0x557A54), either by its own Init or inline here, and its handles are cleared.
+// Initialises the 45 front-end widgets of g_widgetMgr: each one is linked into g_feFade.m_widgets (0x557A58) with its run of
+// sprite layers from g_feFade.m_nextLayer (0x557A54), either by its own Init or inline here, and its handles are cleared.
 // Without it every widget has layer 0 and CFeFade::Reset (0x63670) finds no widget to release.
 void Func_60570(CWidgetMgr *mgr)
 {
@@ -2169,42 +2165,11 @@ extern const char *const g_hudSlotTexNames[kNumHudSlotTextures] = { // 0x0038A4C
     "hud_sign_exclam", "HUD_Sign_Flame", "HUD_Signs_TD", "HUD_Sign_Crash", "sign_tip", "cross", "cup", "LOADCAR2",
     "LOADCAR1", "FE_Element01", "Arrow",
 };
-CLock g_lsTexLocks[9];                                   // 0x003F9D34
 SVec4Init g_feColourScale3FFE70Data = { 0.003921569f, 0.003921569f, 0.003921569f, 1.0f }; // 0x003FFE70
 char g_feViewMem464730[12288];                           // 0x00464730
-CFeFade g_feFade;                                        // 0x00557880
-CVec4 g_feColourSelected;                                // 0x00557890
-CVec4 g_feColourHighlight;                               // 0x005578A0
-CVec4 g_fe_5578B0;                                       // 0x005578B0
-CVec4 g_feTextColour;                                    // 0x005578C0
-CVec4 g_feTextColour2;                                   // 0x005578D0
-CVec4 g_feFadeColour1;                                   // 0x00557940
-CVec4 g_feFadeColour2;                                   // 0x00557950
-CVec4 g_feFadeColour3;                                   // 0x00557960
-CVec4 g_fe557970;                                        // 0x00557970
-CVec4 g_feListColour;                                    // 0x00557980
-char g_feCameraTarget[16];                               // 0x00557990
-CVec4 g_fePanelColourA;                                  // 0x005579A0
-CVec4 g_fePanelColourB;                                  // 0x005579B0
-CVec4 g_fePanelColourWide;                               // 0x005579D0
-CFeTexDict g_feTexDict;                                  // 0x00557A20
-void *g_feSprites557A50;                                 // 0x00557A50
-int g_feNextLayer;                                       // 0x00557A54
-CFeWidget *g_feWidgets;                                  // 0x00557A58
-float g_feScreenTimer;                                   // 0x00557A5C
-float g_fe_557A60;                                       // 0x00557A60
-int g_feScreenPhase;                                     // 0x00557A64
-int g_fe_557A68;                                         // 0x00557A68
-int g_fe_557A6C;                                         // 0x00557A6C
-void *g_feCurrentScreen;                                 // 0x00557A70
-CFeStringPool g_feStrings;                               // 0x00557A78
-unsigned short *g_feTextHeap;                            // 0x00559278
+CFeFade g_feFade;                                        // 0x00557880 (p8x: one object of 0x1A00 bytes, 31 globals before)
 float g_fe_557870 = StartValue(640.0f);                  // 0x00557870
 float g_fe_5592C8 = StartValue(480.0f);                  // 0x005592C8
-bool g_feFlag_55927C;                                    // 0x0055927C
-bool g_feFlag_55927D;                                    // 0x0055927D
-bool g_feFlag_55927E;                                    // 0x0055927E
-bool g_feFlag_55927F;                                    // 0x0055927F
 float g_fe_557838 = StartValue(0.4f);                    // 0x00557838
 float g_fe_557868 = 1.0f / g_fe_557838;                  // 0x00557868
 float g_fe_557854 = StartValue(2.5f);                    // 0x00557854

@@ -23,13 +23,28 @@
 
 extern "C" int __cdecl wsprintfW(wchar_t *buffer, const wchar_t *format, ...);   // 0x001CF979 (XAPI)
 void RwCameraSetup(int gm, int a, int b);       // 0x001D9420 (cdecl)
-extern int g_gm4D64D8;                          // 0x004D64D8 (g_graphicsManager+0x368)
+
+// The two lines per language (p5x: constant arrays; the game keeps them in the block of file-level constants, 0x384B48-0x384D8C).
+extern const char kDiscErrorEnglish1[] = "There is a problem with the disc you are using.";                  // 0x00384B48
+extern const char kDiscErrorEnglish2[] = "It may be dirty or damaged.";                                      // 0x00384B78
+extern const char kDiscErrorSwedish1[] = "Spelskivan du anv\xe4nder har ett fel.";                          // 0x00384B94
+extern const char kDiscErrorSwedish2[] = "Den kan vara smutsig eller skadad.";                               // 0x00384BB8
+extern const char kDiscErrorGerman1[]  = "Bei der benutzten CD ist ein Problem aufgetreten.";                // 0x00384BDC
+extern const char kDiscErrorGerman2[]  = "M\xf6glicherweise ist sie verschmutzt oder besch\xe4" "digt.";    // 0x00384C10
+extern const char kDiscErrorFrench1[]  = "Le disque utilis\xe9 pr\xe9sente une anomalie.";                  // 0x00384C44
+extern const char kDiscErrorFrench2[]  = "Il est peut-\xeatre sale ou endommag\xe9.";                       // 0x00384C70
+extern const char kDiscErrorItalian1[] = "Il disco in uso ha qualche problema.";                             // 0x00384C94
+extern const char kDiscErrorItalian2[] = "Potrebbe essere sporco o danneggiato.";                            // 0x00384CBC
+extern const char kDiscErrorSpanish1[] = "Hay un problema con el disco que est\xe1 usando.";                // 0x00384CE4
+extern const char kDiscErrorSpanish2[] = "Puede estar sucio o da\xf1" "ado.";                               // 0x00384D14
+extern const char kDiscErrorDutch1[]   = "Er is een probleem met de disc die jij gebruikt.";                 // 0x00384D30
+extern const char kDiscErrorDutch2[]   = "De disc is mogelijk vuil of beschadigd.";                          // 0x00384D64
 
 // x that centres a line of text of 30-pixel glyphs on the safe area.
 static __forceinline float DiscErrorCentreX(const wchar_t *text)
 {
-    float half = (float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * 0.5f;
-    float width = HudFontTextWidth(g_font, (const unsigned short *)text) * g_k3A7964;
+    float half = (float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight) * 0.5f;
+    float width = HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)text) * g_k3A7964;
     return half - width * 0.5f;
 }
 
@@ -48,51 +63,51 @@ void ShowDiscError(int drive, int arg)
 
     switch (g_language) {
     case 3:     // German
-        wsprintfW(line1, L"%hs", "Bei der benutzten CD ist ein Problem aufgetreten.");
-        wsprintfW(line2, L"%hs", "M\xf6glicherweise ist sie verschmutzt oder besch\xe4" "digt.");
+        wsprintfW(line1, L"%hs", kDiscErrorGerman1);
+        wsprintfW(line2, L"%hs", kDiscErrorGerman2);
         break;
     case 4:     // French
-        wsprintfW(line1, L"%hs", "Le disque utilis\xe9 pr\xe9sente une anomalie.");
-        wsprintfW(line2, L"%hs", "Il est peut-\xeatre sale ou endommag\xe9.");
+        wsprintfW(line1, L"%hs", kDiscErrorFrench1);
+        wsprintfW(line2, L"%hs", kDiscErrorFrench2);
         break;
     case 5:     // Spanish
-        wsprintfW(line1, L"%hs", "Hay un problema con el disco que est\xe1 usando.");
-        wsprintfW(line2, L"%hs", "Puede estar sucio o da\xf1" "ado.");
+        wsprintfW(line1, L"%hs", kDiscErrorSpanish1);
+        wsprintfW(line2, L"%hs", kDiscErrorSpanish2);
         break;
     case 6:     // Italian
-        wsprintfW(line1, L"%hs", "Il disco in uso ha qualche problema.");
-        wsprintfW(line2, L"%hs", "Potrebbe essere sporco o danneggiato.");
+        wsprintfW(line1, L"%hs", kDiscErrorItalian1);
+        wsprintfW(line2, L"%hs", kDiscErrorItalian2);
         break;
     case 10:    // Dutch
-        wsprintfW(line1, L"%hs", "Er is een probleem met de disc die jij gebruikt.");
-        wsprintfW(line2, L"%hs", "De disc is mogelijk vuil of beschadigd.");
+        wsprintfW(line1, L"%hs", kDiscErrorDutch1);
+        wsprintfW(line2, L"%hs", kDiscErrorDutch2);
         break;
     case 11:    // Swedish
-        wsprintfW(line1, L"%hs", "Spelskivan du anv\xe4nder har ett fel.");
-        wsprintfW(line2, L"%hs", "Den kan vara smutsig eller skadad.");
+        wsprintfW(line1, L"%hs", kDiscErrorSwedish1);
+        wsprintfW(line2, L"%hs", kDiscErrorSwedish2);
         break;
     default:    // English
-        wsprintfW(line1, L"%hs", "There is a problem with the disc you are using.");
-        wsprintfW(line2, L"%hs", "It may be dirty or damaged.");
+        wsprintfW(line1, L"%hs", kDiscErrorEnglish1);
+        wsprintfW(line2, L"%hs", kDiscErrorEnglish2);
         break;
     }
 
     for (;;) {
         D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
-        g_feClearedFlag = true;
+        g_graphicsManager.m_feClearedFlag = true;
         g_graphicsManager.RenderWater(0);
         HudBeginBatch();
         Set2DMode(0);
-        DrawFontString(g_font, line1, DiscErrorCentreX(line1), 200.0f, g_k3A7964, &colour.x);
-        DrawFontString(g_font, line2, DiscErrorCentreX(line2), 240.0f, g_k3A7964, &colour.x);
+        DrawFontString(g_graphicsManager.m_font, line1, DiscErrorCentreX(line1), 200.0f, g_k3A7964, &colour.x);
+        DrawFontString(g_graphicsManager.m_font, line2, DiscErrorCentreX(line2), 240.0f, g_k3A7964, &colour.x);
         if (g_2dBatchCount > 0)
             Flush2D();
         HudEndBatch();
-        RwObjectRelease(*(int *)((char *)g_currentView + 0x58));
-        g_currentView = 0;
-        g_currentView2 = 0;
-        g_feClearedFlag = false;
-        RwCameraSetup(g_gm4D64D8, 0, 1);
+        RwObjectRelease(*(int *)((char *)g_graphicsManager.m_currentView + 0x58));
+        g_graphicsManager.m_currentView = 0;
+        g_graphicsManager.m_currentView2 = 0;
+        g_graphicsManager.m_feClearedFlag = false;
+        RwCameraSetup(g_graphicsManager.m_rwCamera, 0, 1);
     }
 }
 
@@ -183,6 +198,3 @@ bool WaitDiscReady(CB3Game *race)
     *(int *)(p + 0x2E1E8) = 0x17;
     return true;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-// ==== end of data ====

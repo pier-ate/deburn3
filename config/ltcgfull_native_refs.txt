@@ -62,4 +62,4 @@ _XGSwizzleRect@32  # 0x361454 calls=1 ptrs=0
 _XGUnswizzleRect@32  # 0x361bb4 calls=1 ptrs=0
 _D3D__TextureState  # data 0x35d498 ptrs=45
 _D3D__DirtyFlags  # data 0x35fb50 ptrs=99
-_D3D__RenderState  # data 0x35fb58 ptrs=24
+_D3D__RenderState  # data 0x35fb58 ptrs=20

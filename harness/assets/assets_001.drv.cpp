@@ -7,21 +7,22 @@
 #include "common/align.h"
 #include "game/raceobj.h"
 #include "audio/soundmgr.h"
+#include "render/graphicsmgr.h"
+#include "gamemodes/statustable_aae48.h"
 
 static void (*volatile g_entryFp)();
 volatile int g_entrySink;
 
 CB3Game g_game;
 CSoundMgr g_soundMgr;
-extern int g_3F9CD4;
-bool g_feClearedFlag;
-extern int g_gm4D64D8;  // 0x004D64D8
-#define g_rwCamera IN_OBJECT(g_gm4D64D8, 0, void **)  // 0x004D64D8
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
+#define g_rwCamera IN_OBJECT(g_graphicsManager.m_rwCamera, 0, void **)  // 0x004D64D8
 
 #include "net/netsession_min.h"
 char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
-void *volatile harness_escape_entry[] = {&g_game, &g_soundMgr, g_netSessionStorage, &g_3F9CD4, &g_feClearedFlag, &g_rwCamera};
+void *volatile harness_escape_entry[] = {&g_game, &g_soundMgr, g_netSessionStorage, &g_statusTable.m_rec014.busy, &g_graphicsManager.m_feClearedFlag, &g_rwCamera};
 
 // CRT / RenderWare: cdecl, outside LTCG.
 extern "C" unsigned int __cdecl _controlfp(unsigned int v, unsigned int mask) { g_entrySink = v + mask; g_entryFp(); return v; }

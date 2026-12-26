@@ -26,13 +26,13 @@ float        g_fe_572104[9];
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-int          g_feScreenPhase, g_fe_557A68, g_fe_557A6C;
-bool         g_feFlag_55927F;
-float        g_feScreenTimer, g_fe_557838;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
+float g_fe_557838;  
 CB3Game     g_game;
-// esc567 (tools/escprune.py): &g_feScreenPhase no longer escaped: 0x8C920 579 -> 571, no MATCH lost
+// esc567 (tools/escprune.py): &g_feFade.m_phase no longer escaped: 0x8C920 579 -> 571, no MATCH lost
 // (&g_textBank must stay: 0x8D330, 0x8D490, 0x8D590 lose their MATCH without it).
-void *volatile g_escapeBF1C[] = { &g_textBank, g_fe_572104, g_widgetMgrStorage, &g_game, &g_sfx, &g_fe_557A68, &g_fe_557A6C };
+void *volatile g_escapeBF1C[] = { &g_textBank, g_fe_572104, g_widgetMgrStorage, &g_game, &g_sfx, &g_feFade.m_result, &g_feFade.m_pad };
 
 // 0x8D020 (this on the stack, ret 4).
 // 0x17790 MenuAccept: this=ESI, player=AL; 0x17810 MenuBack / 0x17850 MenuUp / 0x17890 MenuDown /

@@ -3,10 +3,12 @@
 #include "game/input.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
+#include "frontend/fefade.h"
 
 // Stand-ins for globals owned by other TUs.
 #define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
-void *g_feCurrentScreen;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game     g_game;                    // 0x004A71A0
 volatile int g_sink;
 void *volatile harness_escape[] = {&g_game};

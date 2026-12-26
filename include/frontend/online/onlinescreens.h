@@ -19,21 +19,21 @@
 // Confirm: remembers the confirming pad and fades out to the next screen (result 1).
 __forceinline void OnlineScreenAccept()
 {
-    g_fe_557A68 = 1;
-    g_feFlag_55927F = false;
-    g_fe_557A6C = g_game.input.m_b38;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 3;
+    g_feFade.m_result = 1;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_pad = g_game.input.m_b38;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 3;
     PlayFeStartSound();
 }
 
 // Back out with `result` (3: back, 0x24: the online "home" button).
 __forceinline void OnlineScreenBack(int result)
 {
-    g_fe_557A68 = result;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 4;
+    g_feFade.m_result = result;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 4;
     PlayFeBackSound();
 }
 
@@ -104,7 +104,8 @@ public:
 
     char m_pad04[0x2c - 0x04];
     char m_state;                       // +0x2C
+    char m_pad2d[0x34 - 0x2d];          // (p5x: up to the next screen of g_screenMgr)
 };
-typedef char CheckSize_COnlineScreen3ABE8C[sizeof(COnlineScreen3ABE8C) == 0x30 ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABE8C[sizeof(COnlineScreen3ABE8C) == 0x34 ? 1 : -1];
 
 #endif

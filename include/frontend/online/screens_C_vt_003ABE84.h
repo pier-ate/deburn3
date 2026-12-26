@@ -16,6 +16,7 @@ public:
 
     char m_pad04[0x650 - 0x04];
     int  m_650;                         // +0x650 the screen's state
+    char m_pad654[0x660 - 0x654];       // (p5x: up to the next screen of g_screenMgr)
 };
 
 #endif

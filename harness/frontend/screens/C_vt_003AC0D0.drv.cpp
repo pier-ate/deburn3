@@ -16,7 +16,6 @@ char g_widgetMgrStorage[0x7640];
 
 #include "../../common/xmmparam.h"
 static volatile float g_feF[4];
-bool  g_feFlag_55927E;
 float g_fe_572104[8];
 
 // 0x1B4230 CStateMachine::Notify: standard (virtual) convention; pinned.

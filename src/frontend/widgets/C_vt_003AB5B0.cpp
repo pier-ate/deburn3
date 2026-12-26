@@ -10,13 +10,13 @@
 
 // FUNCTION: 0x000cb560
 // Slot 1: free the icon sprites. FeFree is expanded in the loop (FreeInline, W4D): with
-// g_feTexDict.Free the harness's inline stand-in expanded it, but the final link called 0x1C68C0 (esc227).
+// g_feFade.m_texDict.Free the harness's inline stand-in expanded it, but the final link called 0x1C68C0 (esc227).
 void C_vt_003AB5B0::Release()
 {
     m_active = false;
     for (int i = 0; i < m_count; i++) {
         if (m_sprites[i]) {
-            g_feTexDict.FreeInline(m_sprites[i], m_layer);
+            g_feFade.m_texDict.FreeInline(m_sprites[i], m_layer);
             m_sprites[i] = 0;
         }
     }
@@ -35,12 +35,12 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
     m_active = true;
     m_0B = false;
     m_count = count;
-    int parent = g_feTexDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_textureId;
     const CVec2 *pos = (const CVec2 *)a, *pivot = (const CVec2 *)b, *size = (const CVec2 *)c;
     const CVec2 *uv0 = (const CVec2 *)d, *uv1 = (const CVec2 *)e;
     const CVec4 *colour = (const CVec4 *)colours;
     for (int i = 0; i < m_count; i++) {
-        CFeSprite *sprite = (CFeSprite *)g_feTexDict.Alloc(parent, m_layer);
+        CFeSprite *sprite = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer);
         m_sprites[i] = sprite;
         sprite->SetImage(&pos[i], &pivot[i], &size[i], &colour[i], (CTexture *)g_feIconTextures[ids[i]],
                          &uv0[i], &uv1[i], 0);

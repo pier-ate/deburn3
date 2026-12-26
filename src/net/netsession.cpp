@@ -12,12 +12,12 @@
 #include "net/netvoice.h"
 #include <new>
 #include "app/feloader.h"                               // g_frontEnd 0x004D4008
+#include "render/graphicsmgr.h"
 
 #define g_netTick IN_OBJECT(g_netSession, 0x78, int *)  // 0x005729F8
 extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/options.h)
 #define g_lobbyAddrText IN_OBJECT(g_netSession, 0x9778, char (*)[])  // 0x0057C0F8
 #define g_lobbyAddr IN_OBJECT(g_netSession, 0xa5c, unsigned *)  // 0x005733DC
-extern int g_netClock32;                                // 0x004D6B2C (read at 0xFD41B; int, see Func_FD400)
 #define g_activeScreen IN_OBJECT(g_game, 0x2e1d0, char **)  // 0x004D5370
 // Link-only (RULES p572): the game reloads 0x4D5370 after the host-id store (Func_FCD60) and never takes its address; the
 // harness escapes it (netsession.drv g_netEscP425), in the final link LTCG would hoist the load. /OPT:REF drops it.
@@ -118,7 +118,7 @@ void CNetSession::Func_FD400()
 {
     m_30DD8 = true;
     m_30DD4 = 0;
-    m_30DD0 = NetClockDelta((unsigned)g_netClock, (unsigned)g_netClock32);
+    m_30DD0 = NetClockDelta((unsigned)g_netClock, (unsigned)g_graphicsManager.m_netClock);
 }
 
 // FUNCTION: 0x000fc360
@@ -681,7 +681,7 @@ void CNetSession::Func_FC710()
     g_net468924 = kNetDefaultRange;
     m_30D98 += g_timeStep;
     if (m_30DD8)
-        m_30DD4 = m_30DD0 - NetClockDelta((unsigned)g_netClock, g_netClock32);
+        m_30DD4 = m_30DD0 - NetClockDelta((unsigned)g_netClock, g_graphicsManager.m_netClock);
     else
         m_30DD4 = 0;
     unsigned short stamp = (unsigned short)g_netClock;
@@ -904,6 +904,9 @@ bool Func_FD710(void *, CNetSession *session)
 // b4x: the online screens name the two lobby callbacks NetSessionLobbyCallbackA / B (frontend/online/onlinefe.h says why).
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?Func_FD710@@YA_NPAXPAUCNetSession@@@Z")
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
+// p5x: two EA library functions with empty bodies, folded onto 0x20CD0 (app/app_003.cpp).
+#pragma comment(linker, "/alternatename:?Crt_NullSub20CD0@@YAXPAX@Z=?NullFunction@@YAXXZ")
+#pragma comment(linker, "/alternatename:?LobbyEventTrace@@YAXPAULobbyApiRefT@@PBUSLobbyEvent@@@Z=?NullFunction@@YAXXZ")
 #endif
 
 // Copies a C string (the original's inlined strcpy loop).

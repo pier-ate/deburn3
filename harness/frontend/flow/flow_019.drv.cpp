@@ -260,8 +260,8 @@ bool __stdcall OnlineListOpenOn(void *list, const char *settings)
 #include "w4a_align.h"
 static volatile int g_s6[24];
 static void *volatile g_e6[8];
-CFeFade g_feFade;
-void *g_feCurrentScreen;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 int g_language;
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
@@ -269,8 +269,8 @@ char g_buddyClientStorage[0x124];
 #include "../../../src/cg1/string/unicode.cpp"
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_s6[0] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
-// 0x27D20 CFeObject::CloseScreen: this=EAX.
-bool CFeObject::CloseScreen() { g_s6[1] = (int)this; g_clob(); return g_s6[2] != 0; }
+// 0x27D20 CFeFade::CloseScreen: this=EAX.
+bool CFeFade::CloseScreen() { g_s6[1] = (int)this; g_clob(); return g_s6[2] != 0; }
 // 0xFE410 CNetSession::Func_FE410: this=EAX.
 void CNetSession::Func_FE410() { g_s6[3] = (int)this; g_clob(); }
 // 0x141010 CSfxPlayer::Play: channel=EAX, the rest on the stack, ret 0x18.
@@ -337,8 +337,8 @@ extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *u
 { g_e6[4] = ref; g_e6[7] = user; g_s6[1] = state + info + flags; g_clob(); }
 PIN_FUNC(BuddyApiLogin);
 PIN_FUNC(BuddyApiPresence);
-// esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feObject, &g_feFade, &g_fe_57BD1C, g_buddyClientStorage, &g_feCurrentScreen };
+// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feFade, &g_feFade, &g_fe_57BD1C, g_buddyClientStorage, &g_feFade.m_screen };
 C_vt_003AC1E4 g_state590;
 
 // esc312: re-escaped g_fe_5A375A, g_tourTrack, g_fe_463B00, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

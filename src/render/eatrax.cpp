@@ -8,6 +8,7 @@
 #include "core/maths.h"
 #include "game/input.h"              // g_timeNow
 #include "render/eatrax.h"
+#include "render/graphicsmgr.h"
 
 // TU-local constants (dynamically initialised; .CRT$XCU 843-863). Mostly the panel's layout in
 // units of its size and UVs in the panel texture. Placeholder names.
@@ -169,7 +170,7 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
     Draw2DRects((const C2DColour *)&spr->colour, &spr->pos, g_2dCorners, (corner - g_2dCorners) / 2, g_2dUVs);
 
     if (textAlpha > 0.0f) {
-        CFont *font = g_font;
+        CFont *font = g_graphicsManager.m_font;
         size.x = Get(spr->size.x) * 0.23272729f;
         size.y = Get(spr->size.y);
         float maxWidth = Get(spr->size.x) * kTextWidth;
@@ -291,8 +292,8 @@ void CB3EATraxDisplay::Render()
 {
     Update();
     if (m_sprite->info.slide != 0.0f) {
-        CVec2 size((float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * (1.0f / 640.0f),
-                   (float)(g_screenHeight - 2 * g_safeAreaTop) * (1.0f / 480.0f));
+        CVec2 size((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight) * (1.0f / 640.0f),
+                   (float)(g_graphicsManager.m_displayHeight - 2 * g_graphicsManager.m_safeAreaTop) * (1.0f / 480.0f));
         root->size = size;
         CSpriteView::Render(0, numPools);
     }

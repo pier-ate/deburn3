@@ -32,11 +32,10 @@ extern "C" char g_wStorage550C38[sizeof(CB3HelpBarComponent)];
 char g_wStorage550C38[sizeof(CB3HelpBarComponent)];
 #pragma comment(linker, "/alternatename:?g_feWidget550C38@@3VCB3HelpBarComponent@@A=_g_wStorage550C38")
 #define g_feWidget550C38 IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38
-unsigned short *g_feTextHeap;           // 0x00559278
-// esc312: re-escaped g_feTextHeap, g_engineDuckTime, g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_feFade.m_strings.m_next, g_engineDuckTime, g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escapeTally[] = { &g_game.crashSetup2P, &g_worldTime, &g_game, &g_feWidget550C38,
                                    &g_textBank, &g_breakerState, &g_raceState,
-                                   &g_session, &g_feTextHeap, &g_engineDuckTime, &g_73B938 };
+                                   &g_session, &g_feFade.m_strings.m_next, &g_engineDuckTime, &g_73B938 };
 
 // The game's bodies (0x141F90 audio_008, 0x1417E0 / 0x140FE0 C_vt_003AD188, matched): this=ESI, kept across
 // Play (esc255 from ddc: a faithful callee body instead of a sink).

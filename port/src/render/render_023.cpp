@@ -1,7 +1,7 @@
 // PC port partial override of src/render/render_023.cpp (docs/research/pc-port.md "Port build"; "Graphics settings":
 // the Motion blur slider).
 //
-// The boost zoom blur: BlurSetup 0x459C0 fills the view's blur block (g_currentView2 + 0x60) for the first 0.3 s of a
+// The boost zoom blur: BlurSetup 0x459C0 fills the view's blur block (g_graphicsManager.m_currentView2 + 0x60) for the first 0.3 s of a
 // boost or at high speed; DrawScreenBlur 0x461C0 zooms the back buffer into gm+0x8A8 in four taps, DrawScreenBlur2
 // 0x474D0 lays it back over the picture with SRCALPHA / INVSRCALPHA and the alpha p[8] * 255 (block +0x20). The
 // Motion blur setting scales that alpha in the second pass only (a copy of the block), so the blend follows the slider

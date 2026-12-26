@@ -111,13 +111,13 @@ bool C_vt_003AB598::Func_D5DD0()
     m_active = true;
     m_0B = false;
     int layer = m_layer;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     int top = layer + 1;
     if (g_ssSink[21]) {
-        m_barA = g_feTexDict.Alloc(root, layer);
-        m_barB = g_feTexDict.Alloc(root, layer);
+        m_barA = g_feFade.m_texDict.Alloc(root, layer);
+        m_barB = g_feFade.m_texDict.Alloc(root, layer);
     }
-    m_iconA = g_feTexDict.Alloc(root, top);
+    m_iconA = g_feFade.m_texDict.Alloc(root, top);
     CVec2 pos(30.0f, 22.0f);
     g_ssSink[18] = (int)&pos;
     g_ssClob();

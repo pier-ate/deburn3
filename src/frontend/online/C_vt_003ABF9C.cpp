@@ -14,8 +14,8 @@
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
 #include "frontend/fecommon.h"          // FormatDistanceText
-#include "frontend/fesprite.h"          // g_feTextColour
-#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
+#include "frontend/fesprite.h"          // g_feFade.m_text
+#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feFade.m_strings.m_next
 #include <stdlib.h>
 #include "core/conv.h"
 #include "core/maths.h"                 // Max
@@ -24,6 +24,7 @@
 #include "frontend/fedraw.h"            // DrawFeIconBox, SizeFeIconBox
 #include "cg1/cgsid.h"
 #include <string.h>
+#include "render/graphicsmgr.h"
 
 extern float g_fe_56F424;               // 0x0056F424 menu width
 extern float g_fe_56F484, g_fe_56F42C, g_fe_56F41C, g_fe_56F404, g_fe_56F474;   // 0x0056F484 ... text box / scroll list tuning
@@ -204,8 +205,6 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int co
     FormatRankField(rank, dst, column);
 }
 
-extern struct CFeFade g_feFade;  // 0x00557880
-#define g_feItemColour IN_OBJECT(g_feFade, 0, CVec4 *)  // 0x00557880
 
 // The leaderboard's grid as Func_B1EA0 fills it: rows 0 and 1 are the header, 2 to 6 the visible ranks (offsets from the screen object, the
 // arrays Func_B1660 sets up below; placeholder names).
@@ -276,11 +275,11 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 0, first, field, 0x20);
                     if (strcmp(field, "-") == 0) {
-                        table->cells[row][0].colour = g_feColourHighlight;
-                        table->cells[row][1].colour = g_feColourHighlight;
-                        table->cells[row][2].colour = g_feColourHighlight;
-                        table->cells[row][3].colour = g_feColourHighlight;
-                        table->cells[row][4].colour = g_feColourHighlight;
+                        table->cells[row][0].colour = g_feFade.m_highlight;
+                        table->cells[row][1].colour = g_feFade.m_highlight;
+                        table->cells[row][2].colour = g_feFade.m_highlight;
+                        table->cells[row][3].colour = g_feFade.m_highlight;
+                        table->cells[row][4].colour = g_feFade.m_highlight;
                     } else {
                         table->cells[row][0].colour = g_feFade.colour;
                         table->cells[row][1].colour = g_feFade.colour;
@@ -342,7 +341,7 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
         void *block = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
         g_widgetMgr.m_w4A10.m_active = false;
         if (block) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, block);
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, block);
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
@@ -384,24 +383,24 @@ bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
     CONV_STACK(vehicle);
     COnlineScreen3ABF9C *settingsScreen = (COnlineScreen3ABF9C *)screen;
     char *base = (char *)screen;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     unsigned short **textSlots = (unsigned short **)(base + 0xB10);
     for (char row = 0; row < 7; row++) {
         for (char col = 0; col < 5; col++) {
-            unsigned short *text = g_feTextHeap;
-            g_feTextHeap += 0x20;
+            unsigned short *text = g_feFade.m_strings.m_next;
+            g_feFade.m_strings.m_next += 0x20;
             textSlots[row * 5 + col] = text;
         }
     }
-    unsigned short *nameBuffer = g_feTextHeap;
-    g_feTextHeap += 0x20;
+    unsigned short *nameBuffer = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x20;
     *(unsigned short **)(base + 0xC80) = nameBuffer;
     Utf8ToUnicode(g_netSession.m_lobby.m_userName, *(unsigned short **)(base + 0xB18), 0x20);
     base[0xF04] = (char)mode;
@@ -470,7 +469,7 @@ void COnlineScreen3ABF9C::Func_B06F0()
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
@@ -532,7 +531,7 @@ void COnlineScreen3ABF9C::Func_B08A0()
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
             g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
@@ -746,7 +745,7 @@ void COnlineScreen3ABF9C::Func_B1080()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
+        g_feFade.m_result = 3;
     } else {
         if (g_game.input.MenuUp(0) && *selectedIndex != 0) {
             (*selectedIndex)--;
@@ -758,11 +757,11 @@ void COnlineScreen3ABF9C::Func_B1080()
         }
         if (!g_game.input.MenuPressed10(0))
             return;
-        g_fe_557A68 = 0x24;
+        g_feFade.m_result = 0x24;
     }
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 4;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 4;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
@@ -799,10 +798,10 @@ void COnlineScreen3ABF9C::Func_B1190()
         int entry = m_view.pos + m_first;
         if (entry >= 0 && entry < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
             RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 1, entry, m_name, 0x10);
-        g_fe_557A68 = 0x2C;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x2C;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -817,10 +816,10 @@ void COnlineScreen3ABF9C::Func_B1190()
         return;
     }
     if (g_game.input.MenuPressed10(0)) {
-        g_fe_557A68 = 0x24;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 0x24;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -934,7 +933,6 @@ struct SSettingsDraw                    // 0xC bytes (cf. SOnlineCell)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
-extern CFont *g_fontSmall;              // 0x004D6188
 
 // FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@ (k2o 7 -> MATCH: the head's stores in plain order, sizes and pointers first, then x, y, flag column by column. History: i4o 224 -> 7,instruction count equal: SSettingsCell lacked 8 bytes (behaviour bug: text size, font and text were stored 8 bytes too low), the row vectors are CVec2 temporaries in the loop, the second nest names `first = i * 5` after j, the head's store order from an order search. Left: three head stores (+0xC90, +0xC98, colsB[4].flag) in rotated places. Older: w55c 408 -> 224: the first nest writes `cells[i * 5 + j].f` directly (the game keeps no `cell` pointer / `idx` local there: every store recomputes `lea edx,[esi+ecx]; lea edx,[edx+edx*4]; shl edx,4`; a named `cell`/`idx` made VC keep a pointer register and fold differently) and tests j == 1 before j == 4 (game order); the SECOND nest stays on a named `idx` (direct expressions there: 238, hoisted-store order draw,drawText,data / j == 4 first: 226-229). Left (224): the head stores of the column tables are a permutation (game groups colsB/colsA by hoisted XMM0-4 and keeps i spilled at [esp+0x10] from the zero register EDI), the second nest hoists `draw = 0` above the j == 4 test and folds idx once (game: per-arm, j=4 folded: `lea edx,[ecx+ecx*2+0x35a]`); older: frame, loop structure (rolled) and cell/draw record stores match in shape; the head differs: the game keeps zero in EDX/EDI (byte flag stores `mov [..],dl`, `mov [esp+0x10],edi`) and hoists -1/140/64/0/26 into XMM0-4 once, ours reloads constants per store and uses immediates; the store order of the column tables is a permutation; tried: int/char loop counters (int unrolls fully), do-while loops, pointer locals vs macros (locals spill this out of EAX), explicit flag stores)
 // Builds the settings table: column widths and offsets, the colour / text / font of every cell (row 1
@@ -997,14 +995,14 @@ void COnlineScreen3ABF9C::Func_B1660()
         rows[i].pivot = CVec2(0.5f, 0.5f);
         for (int j = 0; j < 5; j++) {
             if (i == 1) {
-                cells[i * 5 + j].colour = g_feTextColour;
+                cells[i * 5 + j].colour = g_feFade.m_text;
                 cells[i * 5 + j].text = g_textBank->strings[g_settingsCaptionIds[j]];
             } else {
                 cells[i * 5 + j].colour = g_feFade.colour;
                 cells[i * 5 + j].text = texts[i * 5 + j];
             }
             cells[i * 5 + j].textSize = 26.0f;
-            cells[i * 5 + j].font = g_fontSmall;
+            cells[i * 5 + j].font = g_graphicsManager.m_fontSmall;
             cells[i * 5 + j].m_4c = 0;
             if (j == 1) {
                 cells[i * 5 + j].pivot = CVec2(1.0f, 0.0f);
@@ -1050,7 +1048,7 @@ void COnlineScreen3ABF9C::Func_B1660()
 // FUNCTION: 0x000b0a30 ?Slot0@COnlineScreen3ABF9C@@
 void COnlineScreen3ABF9C::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     switch (m_phase) {
     case 0:
@@ -1080,10 +1078,10 @@ void COnlineScreen3ABF9C::PollBack()
     C_vt_003AB5A0 *w = &g_widgetMgr.m_w0E70;
     if (w->Poll(0, true) == 0) {
         if (m_phase == 0) {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
         } else {
             Func_B06F0();

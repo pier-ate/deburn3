@@ -14,13 +14,10 @@
 #include <string.h>
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
-extern unsigned short *g_feTextHeap;            // 0x00559278 (frontend/online/screens_C_vt_003ABF04.h)
 void StopSaveFlow();                            // 0x00018810 (src/game/savegame.cpp)
-extern int g_saveSpaceNeeded;                   // 0x0044CB14 (profile block; src/gamemodes/gamemodes_001.cpp)
-extern int g_saveSpaceFree;                     // 0x0044CB18 (p194: the free space seen when the prompt was built)
 
 // FUNCTION: 0x00070bf0 ?Show@CPopupView@@QAE_NXZ
-// (formerly not matching: formerly not matching: the body matches except the game pushes EDI at entry, before the g_feCurrentScreen test; ours pushes it after the Reset arm (shrink-wrapped); tried: manual SetCurrentScreen x2 orders, Refresh via local pointer, three Reset stand-ins (asm xor esi/edi, two live locals)
+// (formerly not matching: formerly not matching: the body matches except the game pushes EDI at entry, before the g_feFade.m_screen test; ours pushes it after the Reset arm (shrink-wrapped); tried: manual SetCurrentScreen x2 orders, Refresh via local pointer, three Reset stand-ins (asm xor esi/edi, two live locals)
 // Returns true (al = 1).
 // Opens the prompt: the first page, with the number of saves found on the selected unit.
 bool CPopupView::Show()
@@ -29,8 +26,8 @@ bool CPopupView::Show()
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0xC9]);
-    unsigned short *text = g_feTextHeap;
-    g_feTextHeap += 0x100;
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x100;
     g_fe_467730[1] = text;
     m_page = 4;
     m_saveCount = g_saveDevice.CountSaves(0);
@@ -82,8 +79,8 @@ void CPopupView::Start()
         g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
         break;
     case 3: {
-        int missing = g_saveSpaceNeeded - g_saveDevice.m_freeClusters;
-        g_saveSpaceFree = g_saveDevice.m_freeClusters;
+        int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
+        g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
         FormatInt(&missing, g_fe_467730[1], g_textBank->strings[0x84]);
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_fe_467730[1], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
@@ -106,7 +103,7 @@ void CPopupView::Start()
 void C_vt_003AC0E8::Slot0()
 {
     CPopupView *self = (CPopupView *)this;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     int r = g_widgetMgr.m_w68F0.Func_D1660(0, 1);
     self->m_page = r;
@@ -114,11 +111,11 @@ void C_vt_003AC0E8::Slot0()
     case 4:
         switch (self->m_result) {
         case 2:
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             break;
         }
@@ -126,11 +123,11 @@ void C_vt_003AC0E8::Slot0()
     case 5:
         switch (self->m_result) {
         case 2:
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             break;
         }
@@ -143,7 +140,7 @@ void C_vt_003AC0E8::Slot0()
             DWORD *d = (DWORD *)&data;
             d[0] = d[1] = 2;
             d[2] = 0x75;
-            d[3] = g_saveSpaceNeeded;
+            d[3] = g_saveJob.m_clustersNeeded;
             XLaunchNewImageA(NULL, &data);
             break;
         }
@@ -167,7 +164,3 @@ void C_vt_003AC0E8::Slot0()
         break;
     }
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_saveSpaceNeeded;                                   // 0x0044CB14
-// ==== end of data ====

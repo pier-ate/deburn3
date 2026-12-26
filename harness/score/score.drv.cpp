@@ -16,6 +16,7 @@ extern const float g_k3A7964 = 30.0f;        // 0x003A7964 (rdataconst.h)
 #include "common/pin.h"
 #include "score/combo.h"
 #include "gamemodes/moderules.standins.h"
+#include "gamemodes/statustable_aae48.h"
 CB3Game g_game;
 #include "score/replay.standins.h"
 
@@ -23,11 +24,9 @@ extern "C" char g_netSessionStorage[0x31000];
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 
-CLock g_snapBufferLock;
-int g_localOwnerId;
 static void (*volatile g_fp)();
 volatile int g_sinkS;
-void *volatile harness_escape_score[] = { &g_snapshot, &g_snapBufferLock, &g_localOwnerId, g_slotCars };
+void *volatile harness_escape_score[] = { &g_snapshot, &g_statusTable.m_rec064, &g_statusTable.mode, g_slotCars };
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)
@@ -142,17 +141,18 @@ float g_rumbleAirBigAirBaseJoltAmount00To10 = 1.0f; // 0x003C8454
 float g_rumbleAirBigAirJoltTimeS = 0.05f;          // 0x003C8458
 // 0x17EC0 / 0x17F00 / 0x17F60: the game_004 bodies (Jolt's convention comes from them: this=EAX,
 // amount=XMM0, mask=EDX; type, player, time, delay, fade on the stack, ret 0x14).
-void *g_feCurrentScreen;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 void CInput::JoltSmall(char player, float time, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (CanRumble(player, mask) && time > smallTime[player])
         smallTime[player] = time;
 }
 void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (CanRumble(player, mask) && amount > largeAmount[player]) {
         largeTime[player] = time;

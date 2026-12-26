@@ -1,6 +1,7 @@
 // Per-player flow state helper (config/tu_split.csv tu 452, 0x168360-0x168A40). Placeholder names.
 #include "core/inobject.h"
 #include "race/playerflow.h"
+#include "frontend/fefade.h"
 
 // FUNCTION: 0x00168360
 // Called from the state at 0x168380 (flow in EAX): picks a sub-state from the mode field at
@@ -33,7 +34,6 @@ extern CB3EffectsManager  g_effectsManager;                     // 0x005A9A00 (i
 #define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 extern float g_audio3EBFD0;                 // 0x003EBFD0
 #define g_flow411E50 IN_OBJECT(g_soundMgr, 0x6b40, float *)  // 0x00411E50 (reset to 0 when the state is left)
-extern bool  g_feFlag_55927E;               // 0x0055927E
 #define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 
 static inline char *MvpFlowAt(CPlayerFlow *f, int ofs) { return (char *)f + ofs; }
@@ -143,7 +143,7 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
             flow->SetState(0xBA38E5FB73BF9888ui64, *(int *)(g_racerSlotObjs64B38C + flow->m_racer * 0x30));
             return;
         case 7:
-        if (g_feFlag_55927E)
+        if (g_feFade.m_19fe)
             return;
         if (flow->TestFlag(2)) {
             *(int *)MvpFlowAt(flow, 0xC3C) = 5;

@@ -17,6 +17,7 @@
 #include "game/eventrequest.h"
 #include "frontend/loadscreen.h"
 #include "frontend/menuflow.h"
+#include "gamemodes/statustable_aae48.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -26,10 +27,10 @@ extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 
-void *g_feCurrentScreen;                // 0x00557A70
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3World g_world;                 // 0x0060EA00
-bool g_feClearedFlag;                   // 0x004D6B30
-void *volatile harness_escape[] = { &g_feCurrentScreen, &g_world, &g_screenMgrStorage, &g_frontEnd };
+void *volatile harness_escape[] = { &g_feFade.m_screen, &g_world, &g_screenMgrStorage, &g_frontEnd };
 
 // 0x34C2E0 D3DDevice_Clear: plain __stdcall (non-LTCG library), ret 0x18.
 void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)
@@ -192,7 +193,7 @@ extern CEventRequest g_eventRequest;           // 0x00463AF0
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 extern const char *g_feMovieGroup;                     // 0x3C8388
 extern const char *g_feMovieCfg;     // 0x3C8384
-void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_frontEndRequest, &g_feMovieGain, &g_feStreamBytes };
+void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_frontEndRequest, &g_feMovieGain, &g_statusTable.m_rec964.size };
 // 0x61B20 (request=EAX, a leaf).
 void ResetFrontEndRequest(CFrontEndRequest *request)
 {

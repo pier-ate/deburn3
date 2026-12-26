@@ -9,7 +9,7 @@ void CStatusTable::V00() {}
 void CStatusTable::V01() {}
 void CStatusTable::V05() {}
 #ifdef STATUSTABLE_STUB_LOCKS
-void CStatusTable::Update() { m_988 = 0; }
+void CStatusTable::Update() { m_modeHold = 0; }
 int  CStatusTable::TryLock(int type, int index) { return type + index; }
 #endif
 

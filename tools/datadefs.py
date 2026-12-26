@@ -182,10 +182,11 @@ def declarations():
     return out
 
 
-def symbols_csv():
+def symbols_csv(skip=()):
+    """{name: va} of the data rows; skip = sources (the `source` column) to leave out."""
     out = {}
     for r in csv.DictReader(open(os.path.join(ROOT, "config", "symbols.csv"), encoding="utf-8")):
-        if r["kind"] == "data":
+        if r["kind"] == "data" and r["source"] not in skip:
             out.setdefault(r["name"], int(r["address"], 16))
     return out
 
@@ -204,7 +205,8 @@ def address_of(ident, decls, syms):
 
 def data_address_map():
     """{identifier: va} for every declared global with a known address (used by ltcgfull's data exports)."""
-    syms = symbols_csv()
+    # (p9x) rows of tools/dataaddr.py are facts for the data tools only: a new row here would add an /EXPORT to the link
+    syms = symbols_csv(skip=("dataaddr",))
     out = dict(syms)
     for f in _real(glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)):   # file-scope definitions
         for line in _lines(f):

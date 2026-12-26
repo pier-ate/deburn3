@@ -17,8 +17,6 @@
 #include "track/texdict.h"
 
 // g_valueDB: carstats.vdbptr.nogl.cpp (i4x, i3a rule 1)
-int          g_feNextLayer;
-CFeWidget    *g_feWidgets;
 // 0x1AEF80 CValueRegistry::Find: this in EDI (arrives directly), var on the stack, ret 4.
 CValueEntry *CValueRegistry::Find(void *var)
 {
@@ -35,11 +33,10 @@ CValueEntry *CValueRegistry::Find(void *var)
     return 0;
 }
 
-void *volatile g_escape4E8[] = { g_feShowCars, &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
+void *volatile g_escape4E8[] = { g_feShowCars, &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 void *volatile g_escapeSfx = &g_sfx;
-char g_feCameraTarget[16];
 CVec4 g_fe_406B70;
-class CGraphicsManager { public: char m_members[0x9BC]; };      // render/graphicsmgr.h's size
+#include "render/graphicsmgr.h"
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (b7x: holds g_viewCamera and g_invViewWidth)
 void *volatile g_escapeView[] = { &g_fe_406B70, &g_graphicsManager, &g_timeStep };
 // 0x1C8A60 CViewCamera::Update (this=EDI, kept), calls out.
@@ -51,7 +48,7 @@ void CViewCamera::Update()
     }
     m_viewWindow.x = m_invWindow.x;
 }
-void *volatile g_escapeCam = g_feCameraTarget;
+void *volatile g_escapeCam = &g_feFade.m_white;
 // 0x142160 CSfxPlayer::StopVoice (this=EDI): the real body (src/audio/audio_010.cpp).
 void CSfxPlayer::StopVoice()
 {
@@ -112,12 +109,12 @@ extern const CVec4 g_fe_406BB0 = CVec4(_mm_set_ps(0, 0, 0, 8.0f));    // 0x00406
 CVec4 g_lerpOut;
 static __declspec(noinline) void EmitLerp() { g_lerpOut = LerpCall(g_vecX, g_vecY, 0.5f); }
 void *volatile g_escapeC0960[] = { &g_fe_3EB140, &g_vecOrigin };
-void C_vt_003A9AEC::Reset() {}
-void C_vt_003A9AEC::ClearFlag() {}
-void C_vt_003A9AEC::Slot2() {}
-void C_vt_003A9AEC::Slot3() {}
-void C_vt_003A9AEC::Slot4(float dt) {}
-void C_vt_003A9AEC::SetItems(void *, int) {}
+void CChildGroup::Init() {}
+void CChildGroup::Deactivate() {}
+bool CChildGroup::Activate() { return true; }
+void CChildGroup::Stop() {}
+void CChildGroup::Notify(float dt) {}
+void CChildGroup::SetChildren(SGroupChild *, int) {}
 
 static CB3CarViewComponent g_w4E8;
 static volatile float g_sinkF;
@@ -167,7 +164,7 @@ static volatile int g_bfSink[8];
 CVec2 g_fe_406B50, g_fe_406B58, g_fe_406B90;  extern CVec2 g_fe_4A3258;  extern CVec2 g_fe_4A3250;
 extern const int g_vehicleCategory[8]; const int g_vehicleCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 void *volatile g_escapeBF[] = { &g_fe_406B50, &g_fe_406B58, &g_fe_406B90, &g_fe_4A3250, &g_fe_4A3258,
-                                &g_feTextures, &g_frontEnd, &g_feTexDict.m_textureId };
+                                &g_feTextures, &g_frontEnd, &g_feFade.m_texDict.m_textureId };
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
 CTexture *CTexDict::Find(const char *name)
 {

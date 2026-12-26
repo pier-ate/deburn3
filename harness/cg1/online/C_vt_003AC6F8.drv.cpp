@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "cg1/lobbyclient.h"
+#include "eaonline/lobbyroom.h"
 #include "common/pin.h"
 #include "core/conv.h"
 #include "cg1/netconn.h"
@@ -21,7 +22,7 @@ const char *TagFieldFind(const char *record, const char *tag) { g_lib(13); retur
 int  TagFieldGetNumber(const char *field, int defval) { g_lib(14); return *field + defval; }
 void LobbyApiDestroySession(void *session) { g_lib((int)session + 15); }
 void LobbyApiLogout(LobbyApiRefT *lobby, int flags) { g_lib((int)lobby + flags); }
-void LobbyApiSetPlayInfo(char *info, const char *record) { g_lib(16); *info = *record; }
+void LobbyApiSetPlayInfo(LobbyApiRoomT *info, const char *record) { g_lib(16); *(char *)info = *record; }
 void LobbyApiCancel(void *request) { ESC(*(int *)((char *)request + 0x18)); }   // 0x1B35F0 is a leaf getter
 int  _stricmp(const char *a, const char *b) { g_lib(18); return *a - *b; }
 int  NetConnStatus(int selector, void *buf, int size) { g_lib(selector); return size + (int)buf; }
@@ -182,10 +183,9 @@ extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[] = "";
 void *(*g_onlineAlloc)(int size, int flags);
 void  (*g_onlineFree)(void *mem);
 extern char *g_lobbyRecord;
-extern char g_lobbyPlayInfo[];
 extern int g_lobbyMsgCount;
 extern char g_lobbyMessages[][0x80];
-void *volatile harness_escape_lobby[] = {&g_onlineAlloc, &g_onlineFree, g_lobbyPlayInfo,
+void *volatile harness_escape_lobby[] = {&g_onlineAlloc, &g_onlineFree, &g_lobbyPlayInfo,
     g_lobbyMessages};
 
 void LobbyStateCallback(int a, int b, int status, CLobbyClient *client) { g_lib(a + b + status + (int)client); }

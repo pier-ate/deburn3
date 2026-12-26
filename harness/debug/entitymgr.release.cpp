@@ -12,19 +12,15 @@
 #include "vehicle/surfaces.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "gamemodes/statustable_aae48.h"
 
 static void (*volatile g_rfp)();
 static volatile int g_rs;
 static volatile int g_rs2;
 
 // Globals the body writes (0x3F9D14, 0x3FA4D4, 0x3FA014, 0x47A12C/0x47A134, 0x3FA644, 0x5B93A4..0x5E3D6C).
-extern struct CLock g_lockOwner2;  // 0x003FA4D4
-#define g_lock3FA4D4 IN_OBJECT(g_lockOwner2, 0, int *)  // 0x003FA4D4
-extern struct CLock g_lockOther;  // 0x003FA014
-#define g_lock3FA014 IN_OBJECT(g_lockOther, 0, int *)  // 0x003FA014
 int g_raceCamStep;
-int   g_localOwnerId;
-void *volatile g_escOwnerId[] = { &g_localOwnerId };    // h13v: escapes in the whole program (0x1A9C50 47 -> 32)
+void *volatile g_escOwnerId[] = { &g_statusTable.mode };    // h13v: escapes in the whole program (0x1A9C50 47 -> 32)
 int   g_5B93A4, g_5C74F4, g_5D5644, g_5E3794, g_5E38BC;
 int   g_5E39AC, g_5E3A9C, g_5E3B8C, g_5E3C7C, g_5E3D6C;
 extern "C" char g_hudStorage[0x400];

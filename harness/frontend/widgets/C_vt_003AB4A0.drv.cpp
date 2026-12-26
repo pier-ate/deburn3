@@ -9,11 +9,7 @@
 #include "vehicle/netsnapshot.h"
 #include "app/feloader.h"
 
-int g_feNextLayer;
-CFeWidget *g_feWidgets;
-int g_feScreenPhase;
-void *volatile g_escape4A0[] = { &g_feScreenPhase, &g_session, &g_frontEnd, &g_feTexDict.m_textureId, &g_feNextLayer, &g_feWidgets, &g_fe_557A60 };
-float g_fe_557A60;
+void *volatile g_escape4A0[] = { &g_feFade.m_phase, &g_session, &g_frontEnd, &g_feFade.m_texDict.m_textureId, &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_feFade.m_progress };
 C_vt_003AB4A0 g_widget;
 void CB3PromptsComponent::Slot0(int arg) { g_feClob(); }
 void CB3PromptsComponent::Release() { g_feClob(); }
@@ -26,7 +22,7 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feWhite;
+    colour = g_feFade.m_white;
     draw = DrawFePanel;
 }
 extern "C" __declspec(dllexport) void HarnessEntry()

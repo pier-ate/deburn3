@@ -10,26 +10,23 @@
 #include "world/trackbloom.h"
 #include "net/netsession_min.h"
 #include "frontend/loadscreen.h"
+#include "gamemodes/statustable_aae48.h"
 
 static void (*volatile g_stFp)();
 static volatile int g_st1, g_st2, g_st3, g_st4, g_st5;
 
-extern CLock g_lockFeTex3FA604;                // 0x003FA604
-extern CLock g_lockFeA3FA624;                  // 0x003FA624
-extern CLock g_lockStage3FA634;                // 0x003FA634
 int g_rsCount;                          // 0x0075DB60
 int g_rsList[0x100];                    // 0x0075DE20
 int g_rsQueuedTab[0x100];               // 0x0075DB80
 int g_rsValueTab[0x100];                // 0x0075D4A0
 #define g_trackBloom7397B0 IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
-int g_raceStartDelay;                   // 0x003FA648
 CEnvironment g_environment;             // 0x0060E040
 extern "C" char g_netSessionStorage[sizeof(CNetSession)];
 char g_netSessionStorage[sizeof(CNetSession)];  // CNetSession has virtual members: raw storage
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-void *volatile harness_escape_stop[] = { &g_lockFeTex3FA604, &g_lockFeA3FA624, &g_lockStage3FA634, &g_rsCount,
+void *volatile harness_escape_stop[] = { &g_statusTable.m_rec944, &g_statusTable.m_rec964, &g_statusTable.m_rec974, &g_rsCount,
                                          g_rsList, g_rsQueuedTab, g_rsValueTab, &g_trackBloom7397B0,
-                                         &g_raceStartDelay, &g_environment, g_netSessionStorage };
+                                         &g_statusTable.m_modeHold, &g_environment, g_netSessionStorage };
 
 // Callees of CB3FrontEnd::Start (0x14860) that were left unresolved (all four resolved to one address,
 // so harness.py reported "addresses map inconsistently"; esc272).

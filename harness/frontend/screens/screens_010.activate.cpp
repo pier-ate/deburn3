@@ -23,10 +23,8 @@ extern "C" char g_raceStateStorage[0x1400];
 char g_raceStateStorage[0x1400];
 #pragma comment(linker, "/alternatename:?g_raceState@@3UCRaceState@@A=_g_raceStateStorage")
 
-unsigned short *g_feTextHeap;
-CFeTexDict g_feTexDict;                 // 0x00557A20 (esc71: was g_feHeapLayers, now its m_layers)
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_actEscape[] = { &g_feTexDict.m_layers, &g_feTextHeap };
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_actEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_strings.m_next };
 
 // 0x18E050 Retire: this=EAX, reason on the stack, ret 4.
 void CRacer::Retire(int reason)
@@ -42,7 +40,7 @@ void *volatile g_actEscape2[] = { &g_breakerState, &g_block73B8A0 };
 #define g_mode_4D4C74 IN_OBJECT(g_game, 0x2dad4, bool *)  // 0x004D4C74
 extern bool g_debugSwitch_4A1D47, g_debugSwitch_4A1D48, g_debugSwitch_4A1D49;
 // w26c: the SetCurrentScreen globals, address-taken in the game (its stores stay ahead of the item stores).
-void *volatile g_actEscape3[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase,
+void *volatile g_actEscape3[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase,
                                   &g_mode_4D4C74, &g_raceState };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.

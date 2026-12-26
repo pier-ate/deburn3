@@ -76,7 +76,7 @@ void C_vt_003AC174::OnMessage(int msg, int a, int b, int c)
         bool fromMain = (b == (int)&g_menuFlow + 0x90);
         s->m_fromMain = fromMain;
         if (fromMain)
-            g_feFlag_55927E = true;
+            g_feFade.m_19fe = true;
         s->m_options = g_options;
         switch (c) {
         case 3:

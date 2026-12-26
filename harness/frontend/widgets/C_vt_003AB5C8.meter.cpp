@@ -1,5 +1,5 @@
 // 0xFA4E0 SetupMeter as the real body (net_001.cpp: d=EBX direct, ret 0xC) plus the 2D-library
-// stand-ins that file needs (copied from harness/net/net_001.drv.cpp). g_feWhite is the driver's.
+// stand-ins that file needs (copied from harness/net/net_001.drv.cpp). g_feFade.m_white is the driver's.
 #include "net/fesprites.h"
 #include "cg1/twod.h"
 #include "core/conv.h"

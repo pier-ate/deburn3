@@ -22,15 +22,6 @@ void   FormatDistance(UTF16 *out, float metres);                 // 0x640B0 (out
 void   FormatArgs(UTF16 *dst, const UTF16 *fmt, const UTF16 *a, const UTF16 *b,
                   const UTF16 *c);                              // 0x641C0 (a=EDX, b=ECX, c=EAX)
 
-// 0x557A78: transient strings handed to widgets; reset elsewhere every frame.
-class CFeStringPool
-{
-public:
-    UTF16 *AddTime(float seconds);      // 0x64180 (this=EDI, seconds=XMM0)
-
-    UTF16  m_buf[0xC00];
-    UTF16 *m_next;                      // +0x1800
-};
-extern CFeStringPool g_feStrings;       // 0x00557A78
+// CFeStringPool (g_feFade.m_strings 0x557A78) is in frontend/fefade.h (p8x).
 
 #endif

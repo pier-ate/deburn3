@@ -16,14 +16,6 @@ CVec4 __stdcall Vec4NegPlain(const CVec4 &v)
     return -v;
 }
 
-// 0x1ADA40 RenderStreamCube (debug/entitymgr.cpp), which render/water.cpp calls under its MVP-section name.
-class CWorldStream;
-void __stdcall RenderStreamCube(CWorldStream *stream);
-extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
-{
-    RenderStreamCube((CWorldStream *)stream);
-}
-
 // 0x34E4E0: D3DDevice_SetScreenSpaceOffset called out of line by render/water.cpp.
 void __stdcall SetScreenSpaceOffsetCall(float x, float y)
 {

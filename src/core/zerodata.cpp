@@ -61,7 +61,6 @@ CFlareVertex g_flareSunVerts[4];                         // 0x004D9320
 extern const CVec4 g_549280 = { 0.0f, 0.0f, 0.0f, 0.0f }; // 0x00549280
 STrailCamHist g_trailCamHist[2][18];                     // 0x005492B0
 SShadowPosVert g_shadowVerts[8];                         // 0x0054F058
-CVec4 g_feCaptionColour;                                 // 0x00557A00
 CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
 SBoardStyle g_fe_56D660;                                 // 0x0056D660
 SBoardIconCtx g_fe_56DB60[8];                            // 0x0056DB60

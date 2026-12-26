@@ -31,7 +31,7 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 
 // three arms (select, Button12, back) instead of once after the chain: the game's arms each load the sound flag, VC merges
 // the identical tails itself and the arms then share the stores like the game (224 -> 91); statement order inside an arm
 // changes nothing (VC reorders the stores); left: the game hoists `movss xmm0,[g_fe_557838]` and `mov al,[g_sfx.m_backStarted]`
-// above the arm's stores (select: before `mov [esi+5c],1`), ours loads them after (and puts g_fe_557A68 = 1 first);
+// above the arm's stores (select: before `mov [esi+5c],1`), ours loads them after (and puts g_feFade.m_result = 1 first);
 // esc523 389 -> 321: the pad index is a named char local reused by the toggle's
 // `m_b3b[player] ? padIndex : -1` (char result, `or al,0xff; movsx`), the toggle and SetItem flag re-read padSwitch[slot]
 // (the game forwards DL: `sete dl` .. `test dl,dl; sete bl`); left: ours hoists the constant 1 into EBX (the game keeps
@@ -39,7 +39,7 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 
 void C_vt_003AC0D0::Slot0()
 {
     char player = 0;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
 
     if (m_mode == 1 && !g_fe_5A3759)
@@ -72,35 +72,35 @@ void C_vt_003AC0D0::Slot0()
     }
     if (pad->menu.rep[MENU_SELECT].pressed) {
         m_accepted = true;
-        g_fe_557A6C = g_game.input.m_b38;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
         PlayFeBackSound();
     } else if ((char)pad->Button12(true)) {
         // the sound in each mode arm (see the note: the arms join the select arm's tail at different points)
         if (m_mode == 0) {
-            g_feScreenPhase = 4;
-            g_feScreenTimer = g_fe_557838;
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
+            g_feFade.m_phase = 4;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
             PlayFeBackSound();
         } else {
-            g_feScreenPhase = 4;
-            g_feScreenTimer = g_fe_557838;
-            g_fe_557A68 = 6;
-            g_feFlag_55927F = true;
+            g_feFade.m_phase = 4;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_result = 6;
+            g_feFade.m_startFlag = true;
             PlayFeBackSound();
         }
     } else if (pad->menu.rep[MENU_BACK].pressed) {
         m_accepted = true;
         g_menuFlow.Notify(0x4A, 0);
-        g_fe_557A68 = 3;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
-        g_feFlag_55927F = false;
+        g_feFade.m_result = 3;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
+        g_feFade.m_startFlag = false;
         PlayFeBackSound();
     }
 }
@@ -109,5 +109,5 @@ void C_vt_003AC0D0::Slot0()
 void C_vt_003AC0D0::Slot1()
 {
     if (!m_accepted)
-        g_feFlag_55927E = false;
+        g_feFade.m_19fe = false;
 }

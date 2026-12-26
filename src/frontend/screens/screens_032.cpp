@@ -9,6 +9,6 @@
 // start" wait. Once pad 0 confirms, start the fade-out.
 void C_vt_003ABE94::Slot0()
 {
-    if (g_feScreenPhase == 5 && g_game.input.MenuAccept(0))
+    if (g_feFade.m_phase == 5 && g_game.input.MenuAccept(0))
         BeginScreenExit(false);
 }

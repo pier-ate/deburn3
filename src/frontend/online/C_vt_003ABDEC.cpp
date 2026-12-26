@@ -37,7 +37,7 @@ bool COnlineScreen3ABDEC::Activate()
 // FUNCTION: 0x000af610 ?Slot0@COnlineScreen3ABDEC@@
 void COnlineScreen3ABDEC::Slot0()
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         if (g_game.input.MenuAccept(0)) {
             OnlineScreenAccept();
             return;

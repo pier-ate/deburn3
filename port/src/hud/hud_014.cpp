@@ -11,6 +11,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/speedwidget.h"
 #include "core/rdataconst.h"
+#include "render/graphicsmgr.h"
 
 int PortUnitsLanguage();                // port/hud/units.cpp
 static int PortSpeedoLanguage(CB3HUDSpeedo *speedo);
@@ -51,7 +52,7 @@ static int PortSpeedoLanguage(CB3HUDSpeedo *speedo)
         if (unit) {
             const wchar_t *text = g_textBank->strings[metric ? TEXT_UNIT_KMH : TEXT_UNIT_MPH];
             CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-            CVec2 pivot(1.0f, g_hudFont->baseline);
+            CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
             CVec2 pos(-18.0f, kBarHeight * -0.3f);
             unit->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, kUnitHeight, 1.25f, text, 0x11, FLT_MAX);
         }

@@ -57,7 +57,5 @@ public:
 };
 
 // g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
-extern int   g_texAnimTick;             // 0x004D6664
-extern int   g_texAnimPhase;            // 0x004D6660 (0..16)
 
 #endif

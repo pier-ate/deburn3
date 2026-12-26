@@ -10,7 +10,6 @@
 #include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
 #include "frontend/fedraw.h"            // DrawFeIcon (0x1C4320)
 
-extern bool g_fe_4D617E;
 #include "net/netsession_min.h"                // 0x004D617E (a region/language flag the list filter reads)
 
 struct SOnlineListEntry2                // 0x48 bytes
@@ -21,7 +20,7 @@ struct SOnlineListEntry2                // 0x48 bytes
     int  max;                           // +0x28
     int  m_2c;
     int  m_30;                          // +0x30 (-1 when unused)
-    unsigned char flags;                // +0x34 (1 and 4: unusable; 0x10: only when g_fe_4D617E, 0x20: only when not)
+    unsigned char flags;                // +0x34 (1 and 4: unusable; 0x10: only when g_graphicsManager.m_pal50, 0x20: only when not)
     unsigned char valid;                // +0x35
     char m_36[0x48 - 0x36];
 };
@@ -81,6 +80,7 @@ public:
     int               m_count;          // +0x1B08 (p172_fe: replaces m_pad1b08[0x1b15 - 0x1b08]) number of entries
     char              m_pad1b0c[0x1b15 - 0x1b0c];
     char              m_state;          // +0x1B15
+    char              m_pad1b16[0x1b20 - 0x1b16];   // (p5x: up to the next screen of g_screenMgr)
 };
 
 // One game of the lobby list the callback 0x9C910 appends to the screen's first table (nine 0x48-byte

@@ -24,7 +24,7 @@ static __forceinline void FailLobbyRequest(int &state, CLobbyClient *lobby)
 // FUNCTION: 0x000b4930 ?Slot0@C_vt_003ABE64@@UAEXXZ (j1o / k1s 42 -> MATCH: the failure block and the leaving tail written in every arm with its own return, no shared `failed` flag; VC merges the copies. Earlier notes: i4s 42 unchanged, 18 forms with two failure copies 92-103. w56c 121 -> 42: both cases are nested switches (the game's dec chains and block order) and the failure block is written ONCE after the outer switch behind a `failed` flag (no new goto): with two failure copies the 4 extra zero stores tip VC into an EBX zero register (92; dropping the m_failed store alone removes it, 39), one copy has the game's zero-register-free code. Left: the game keeps TWO heads (`State()=2; mov ecx/eax,[m_resultCount]; push`, cross-jumped into one `stores; call` tail: ShowLobbyError has one call site 0xB4A7B) which a single IR copy does not give (4 insns); the vptr load is `mov edx,[0x57BCFC]` in the game (eax here, both calls); `mov al,[g_sfx.m_started]` sits after the g_fe_557A6C store in the game (movsx into eax), before the movss here (local `first` after each of the five stores, stmtsweep of the five stores: no change). Earlier: block order: the original shares one error tail between case 0 and 1 and tests case 0 with a dec chain, and keeps g_sfx.m_started loaded after the g_fe_557A6C store; tried: bool done, int pending (r-2), goto advance + nested switch, early return, switch in case 0 (adds ebx zero); esc22: switches in both cases give the game's dec chains and block order but an EBX zero register, one shared failure block (goto) removes EBX but loses the game's second `State()=2; push` prefix (38 lines))
 void C_vt_003ABE64::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     // Every arm has its own copy of its tail and its own return; VC merges the copies.
@@ -53,11 +53,11 @@ void C_vt_003ABE64::Slot0()
         if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
             return;
         // the same leaving tail as at `advance`
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -71,11 +71,11 @@ void C_vt_003ABE64::Slot0()
     }
 advance:
     {
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)

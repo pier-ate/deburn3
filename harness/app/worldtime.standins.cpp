@@ -12,8 +12,6 @@ static void (*volatile g_op)();
 static volatile int g_sink;
 
 CGraphicsManager g_graphicsManager;
-CViewCamera     *g_currentView;
-void            *g_currentView2;
 CB3World       g_world;
 struct CBoostEffectView { int x[4]; };
 
@@ -105,7 +103,6 @@ void Set2DMode(int mode)
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (2nd argument of a pinned __fastcall sink), size on the stack.
 #include "cg1/unicode.h"
 #include "cg1/fenode.h"
-CFont *g_font;
 static void *volatile g_utfEscape;
 static void __fastcall Utf8Sink(int a, const char *src) { g_sink = *src + a; }
 PIN_FUNC(Utf8Sink);

@@ -10,15 +10,13 @@ static void (*volatile g_stClob)();
 static volatile int g_stSink[8];
 static volatile float g_stSinkF;
 
-unsigned short  *g_feTextHeap;
 float            g_hudGridRight;
 float            g_hudGridLeft;
-char             g_feCameraTarget[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h6w: &g_textBank escaped again, as in the whole-program link (0xCD350 8 -> MATCH; esc567 had dropped it for 74 -> 68
 // while the source was still wrong).
-void *volatile g_stEscape[] = { &g_feTexDict.m_textureId, g_feCameraTarget, &g_feTextHeap, &g_textBank };
+void *volatile g_stEscape[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_white, &g_feFade.m_strings.m_next, &g_textBank };
 
 void DrawSplitBar(CHudSprite *spr, void *ctx) { g_stSink[2] = (int)spr; }
 

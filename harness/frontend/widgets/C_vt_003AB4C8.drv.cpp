@@ -2,6 +2,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/widgetmgr.h"
 #include "core/rdataconst.h"
+#include "render/graphicsmgr.h"
 extern const float g_k3A7964 = 30.0f;
 extern const float g_k398B94;
 #include "frontend/screenmgr.h"
@@ -25,21 +26,16 @@ static volatile int g_sink[16];
 static volatile float g_fsink[16];
 static const void *volatile g_psink[4];
 
-extern CFont *g_fontSmall;
 extern CVec2 g_fe_408A28;
 float g_fe_572104[9];
 float g_fe_572034;
 float g_fe_572070;
-char  g_feCameraTarget[16];
-CFeFade g_feFade;
-int        g_feNextLayer;
-CFeWidget *g_feWidgets;
 // h14w: storage of their own (undefined globals share one address): 0xEFF90 88 -> 78, 0xEF600 341 -> 339, the link's
 // scores. Not escaped: escaping them gives 144.
-float g_fe_557A60;  extern float g_fe_5720FC;  extern float g_fe_5720D0;  extern float g_fe_5720A4;  extern float g_fe_572090;  extern float g_fe_572060;
+extern float g_fe_5720FC; extern float g_fe_5720D0; extern float g_fe_5720A4; extern float g_fe_572090; extern float g_fe_572060;  
 extern float g_fe_408A38[];  extern float g_fe_408A30[];       // 0xEF600 339 -> 335
-void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, g_feCameraTarget, &g_feFade,
-                              &g_feNextLayer, &g_feWidgets, &g_font, &g_fontSmall, &g_fe_408A28 };
+void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, &g_feFade.m_white, &g_feFade,
+                              &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_graphicsManager.m_font, &g_graphicsManager.m_fontSmall, &g_fe_408A28 };
 
 // 0xEF600 SetItem: the real body is built from the src TU since esc494 (the stand-in is gone).
 // 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
@@ -69,8 +65,6 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     this->draw = draw;
     __asm xorps xmm3, xmm3
 }
-CFont *g_font;
-CFont *g_fontSmall;
 CVec2 g_fe_408A28(256.0f, 24.0f);
 // w48k: 0x141400 CSfxPlayer::Func_141400 (this=EAX, calls out): was an opaque cdecl call (UNRES-REGS).
 #include "audio/sfxplayer.h"
@@ -86,9 +80,8 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
 void CGt2dFrame::FreeChildren() { g_sink[6] = (int)this; g_clob(); }
 typedef void (CGt2dFrame::*PFN_FreeKids4C8)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids4C8);
-int g_feScreenPhase;
 // esc409: address-taken in the game (LTCG keeps 0xF0910's load after the m_active store), as in C_vt_003AB480.drv.cpp.
-void *volatile g_escape4C8[] = { &g_feScreenPhase };
+void *volatile g_escape4C8[] = { &g_feFade.m_phase };
 void CB3VSelectComponent::Slot0(int arg) { g_sink[7] = arg; }
 void CB3VSelectComponent::Release() { g_sink[8] = 1; }
 
@@ -121,19 +114,16 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     g_sink[11] = a + b + (int)this;
     return true;
 }
-unsigned short *g_feTextHeap;
 extern float g_fe_5720F0;
 int g_fe_572044;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5720F0, g_fe_572044
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_esc4C8c[] = { &g_feTexDict.m_textureId, &g_feTexDict.m_layers, &g_feTextHeap };
-CVec4 g_feColourSelected;
-CVec4 g_feColourHighlight;              // n6x: was undefined here; escapes as in the game, so 0xEFF90 loads it again after every sprite store
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_esc4C8c[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, &g_feFade.m_strings.m_next };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }
 #define FE_SETIMAGE_UV0_FREE            // i7t: SetItem 0xEF600 14 -> 11 (the pin made its uv local escape)
 #include "frontend/widgets/fe_setimage.h"
 CFeUVRect g_feIconUVs[24];
-void *volatile g_esc4C8b[] = { g_feArrowTexture, &g_feColourSelected, &g_feColourHighlight, g_feIconUVs };
+void *volatile g_esc4C8b[] = { g_feArrowTexture, &g_feFade.m_selected, &g_feFade.m_highlight, g_feIconUVs };
 
 static __declspec(noinline) void ArrowCaller(int item, float x)
 {

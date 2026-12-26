@@ -22,14 +22,14 @@
 // for the screen's mode (+0x04), up/down move the list's highlight.
 void C_vt_003ABFB4::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     CgsID id;
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feScreenPhase = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
+        g_feFade.m_result = 3;
+        g_feFade.m_phase = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -132,30 +132,30 @@ bool CExtrasCredits::Show()
 {
     CExtrasCreditsState *s = (CExtrasCreditsState *)this;
     // SetCurrentScreen(this), written out: the backdrop's layer is read in the middle of it.
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
+    g_feFade.m_screen = this;
     int layer = g_widgetMgr.m_w0000.m_layer;
     int lo = layer + 1;
     int hi = lo ? layer + 2 : layer + 2;        // matching: the equal arms emit nothing (`add ecx,2` one row up)
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     // CB3BackgroundComponent::Open (0xB9620), mode 11, expanded.
-    g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
+    g_widgetMgr.m_w0000.m_64 = g_feFade.m_19fd;
     g_widgetMgr.m_w0000.m_active = true;
     g_widgetMgr.m_w0000.m_0B = false;
     g_widgetMgr.m_w0000.m_style = 0xB;
     g_widgetMgr.m_w0000.m_fade = -1.0f;
     g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
     g_widgetMgr.m_w0000.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 0x10;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     BLOCK_BORDER(b80bd0)        // matching: no instruction; the screen's stores above keep their place in front of the backdrop's
     g_widgetMgr.m_w0000.m_handle = 0;
-    CreditsCopyTint(RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10), *(const CVec4 *)g_feCameraTarget);
+    CreditsCopyTint(RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10), g_feFade.m_white);
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
     g_widgetMgr.m_w0D80.Func_D4700(0x101, 0xF);

@@ -50,8 +50,8 @@ static char g_sessionStorage[0x1C8];
 static void *volatile g_escape[] = { &g_netSession, &g_session, &g_fakeMode };
 
 // Stand-ins for the leave handler's callees.
-void *g_feCurrentScreen;
-CFeFade g_feFade;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")

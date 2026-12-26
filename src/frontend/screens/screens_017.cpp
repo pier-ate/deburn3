@@ -19,8 +19,6 @@
 #include "frontend/menuflow.h"
 #include <string.h>
 
-extern int g_saveSpaceNeeded;           // 0x0044CB14 (profile block)
-extern int g_saveSpaceFree;             // 0x0044CB18
 void ShowPrompt6Off();                  // 0x00080170 (screens_019)
 void HideHintWidget();                  // 0x00080270 (screens_019)
 
@@ -69,8 +67,8 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
     case 8:
         PROFILE_PROMPT(0x22F8 / 4)
     case 9:
-        g_saveSpaceFree = g_saveDevice.m_freeClusters;
-        value = g_saveSpaceNeeded - g_saveSpaceFree;
+        g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
+        value = g_saveJob.m_clustersNeeded - g_saveJob.m_clustersFree;
         FormatInt(&value, *(UTF16 **)((char *)screen + 0xC), g_textBank->strings[0x214 / 4]);
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(const unsigned short **)((char *)screen + 0xC), 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
@@ -137,8 +135,8 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
             state = 3;
             if (g_widgetMgr.m_w68F0.m_active)
                 g_widgetMgr.m_w68F0.Release();
-            g_saveSpaceFree = g_saveDevice.m_freeClusters;
-            int missing = g_saveSpaceNeeded - g_saveDevice.m_freeClusters;
+            g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
+            int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
             FormatInt(&missing, *(UTF16 **)((char *)screen + 0xC), g_textBank->strings[0x85]);
             g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(UTF16 **)((char *)screen + 0xC), 1, 0);
             if (g_widgetMgr.m_w0D80.m_active)
@@ -274,10 +272,10 @@ void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
     if (state != 0x11)
         return;
     if (*(bool *)((char *)&g_game + 0x2D09C)) {
-        g_fe_557A68 = 3;
-        g_feScreenPhase = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
+        g_feFade.m_result = 3;
+        g_feFade.m_phase = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
         PlayFeStartSound();
     } else {
         state = 1;
@@ -297,18 +295,18 @@ void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
 bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
 {
     SSimpleScreenView *view = (SSimpleScreenView *)screen;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x192]);
-    unsigned short *text = g_feTextHeap;
-    g_feTextHeap += 0x100;
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x100;
     view->text = text;
     if (!*(bool *)((char *)&g_game + 0x2D09C)) {
         view->state = 0;
@@ -371,7 +369,7 @@ static __forceinline void FeProfileEnterState(C_vt_003ABEF4 *screen, int mode, i
 // result (mode 4).
 void C_vt_003ABEF4::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     int &state = *(int *)((char *)this + 4);
     int &slot = *(int *)((char *)this + 8);
@@ -446,10 +444,10 @@ void C_vt_003ABEF4::Slot0()
     case 12:                            // B
         switch (state) {
         case 1:
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
             break;
         case 5:
@@ -497,15 +495,15 @@ void C_vt_003ABEF4::Slot0()
             break;
         case 11:                        // "autosave will be disabled" YES: leave without saving
             g_options.autosave = false;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
             if (*(bool *)((char *)&g_game + 0x2D09C)) {
-                g_fe_557A68 = 4;
-                g_feScreenPhase = 3;
+                g_feFade.m_result = 4;
+                g_feFade.m_phase = 3;
                 PlayFeStartSound();
             } else {
-                g_fe_557A68 = 3;
-                g_feScreenPhase = 3;
+                g_feFade.m_result = 3;
+                g_feFade.m_phase = 3;
                 PlayFeStartSound();
             }
             break;
@@ -663,10 +661,10 @@ static __forceinline void FeLoadProfileBusy(int &state)
 // Leaves the LOAD PROFILE screen forward (result r) with the start sound.
 static __forceinline void FeLoadProfileExit(int r)
 {
-    g_fe_557A68 = r;
-    g_feScreenPhase = 3;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
+    g_feFade.m_result = r;
+    g_feFade.m_phase = 3;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
     PlayFeStartSound();
 }
 
@@ -694,7 +692,7 @@ static __forceinline void FeLoadProfileSlot(int &state, int slot)
 // 12 = B leaves back.
 void C_vt_003AC0B0::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     int &state = *(int *)((char *)this + 4);
     int choice = g_widgetMgr.m_w68F0.Func_D1660(0, true);
@@ -705,10 +703,10 @@ void C_vt_003AC0B0::Slot0()
         case 2:
         case 4:
         case 8:
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
             break;
         }
@@ -760,7 +758,3 @@ void C_vt_003AC0B0::Slot0()
         break;
     }
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_saveSpaceFree;                                     // 0x0044CB18
-// ==== end of data ====

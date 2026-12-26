@@ -16,9 +16,8 @@
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
 float g_fe_56FDE8;
 float g_fe_56FD58;
-CVec4 g_feListColour;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FD58
-void *volatile g_ac06cEscape[] = { &g_fe_4D4248, &g_fe_56FDE8, &g_feListColour, &g_frontEnd };
+void *volatile g_ac06cEscape[] = { &g_fe_4D4248, &g_fe_56FDE8, &g_feFade.m_black, &g_frontEnd };
 
 // 0x1C57C0 CFeCamera::Setup: the real body (render2d_006, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI,
 // anchor/colour on the stack, ret 8). Unresolved, the call took the default all-stack convention (esc209).

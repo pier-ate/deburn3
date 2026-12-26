@@ -2,6 +2,9 @@
 #include "frontend/widgets/w3b_feheap.h"     // FeFree inline, as the game inlines it here
 #include "frontend/fecommon.h"
 #include "frontend/C_vt_003AB580.h"
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 void C_vt_003AB580::Slot0(int arg) {}
 C_vt_003AB580 g_w580;

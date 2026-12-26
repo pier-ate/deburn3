@@ -19,7 +19,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     int layer = m_layer;
     m_list = list;
     m_active = true;
@@ -28,9 +28,9 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     Origin() = *anchor - *pivot * Size();
     m_pos = -1;
     m_count = list->count;
-    m_up = (CFeSprite *)g_feTexDict.Alloc(root, layer);
-    m_down = (CFeSprite *)g_feTexDict.Alloc(root, layer);
-    m_thumb = (CFeSprite *)g_feTexDict.Alloc(root, layer);
+    m_up = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
+    m_down = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
+    m_thumb = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
     SetupArrow(0);
     SetupArrow(1);
 
@@ -42,7 +42,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
         m_step -= perEntry * thumb;
     }
     m_thumb->Place(CVec2(m_left, m_list->pos * m_step + m_top + 16.0f), CVec2(0.0f, 0.0f),
-                   CVec2(10.0f, thumb), g_feColourHighlight, Draw2DSprite);
+                   CVec2(10.0f, thumb), g_feFade.m_highlight, Draw2DSprite);
     return true;
 }
 
@@ -57,11 +57,11 @@ void C_vt_003AB5D8::SetupArrow(int which)
     if (which == 1) {
         icon = 16;
         if (m_list->pos == m_list->count - 1)
-            colour = g_feColourHighlight;
+            colour = g_feFade.m_highlight;
         y = m_height + m_top - 8.0f;
     } else {
         if (m_list->pos == 0)
-            colour = g_feColourHighlight;
+            colour = g_feFade.m_highlight;
         y = m_top + 8.0f;
     }
     CVec2 size(10.0f, 10.0f);
@@ -75,7 +75,7 @@ void C_vt_003AB5D8::SetupArrow(int which)
 // FUNCTION: 0x000e2b50
 void C_vt_003AB5D8::Slot0(int arg)
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         if (m_list->count != m_count) {
             m_count = m_list->count;
             float step = (m_height - 32.0f) / m_count;
@@ -87,7 +87,7 @@ void C_vt_003AB5D8::Slot0(int arg)
             PlaceThumb();
             m_thumb->size = CVec2(m_thumb->size.x, step);
             if (m_pos == m_count - 1)
-                m_down->colour = g_feColourHighlight;
+                m_down->colour = g_feFade.m_highlight;
             else
                 m_down->colour = g_feFade.colour;
         }
@@ -95,11 +95,11 @@ void C_vt_003AB5D8::Slot0(int arg)
         if (pos != m_pos) {
             m_pos = pos;
             if (pos == 0)
-                m_up->colour = g_feColourHighlight;
+                m_up->colour = g_feFade.m_highlight;
             else
                 m_up->colour = g_feFade.colour;
             if (m_pos == m_count - 1)
-                m_down->colour = g_feColourHighlight;
+                m_down->colour = g_feFade.m_highlight;
             else
                 m_down->colour = g_feFade.colour;
             PlaceThumb();
@@ -113,10 +113,10 @@ void C_vt_003AB5D8::Release()
 {
     int layer = m_layer;
     m_active = false;
-    g_feTexDict.Free(layer, m_up);
+    g_feFade.m_texDict.Free(layer, m_up);
     m_up = 0;
-    g_feTexDict.Free(layer, m_down);
+    g_feFade.m_texDict.Free(layer, m_down);
     m_down = 0;
-    g_feTexDict.Free(layer, m_thumb);
+    g_feFade.m_texDict.Free(layer, m_thumb);
     m_thumb = 0;
 }

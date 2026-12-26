@@ -15,10 +15,15 @@ CSoundMgr  g_soundMgr;                                   // 0x0040B310
 C_vt_003AD188 g_listenerCtl[2];                          // 0x00411E80
 CSaveJob   g_saveJob;                                    // 0x0044CAA8
 
-// These three are declared with their base class by the files that use them: the same object under that decorated name.
+C_vt_003AAE48 g_statusTable;                             // 0x003F9CC0 (p8x: every file uses this type now)
+
+// These two are declared with their base class by the files that use them: the same object under that decorated name.
 CSaveFlowMaster g_saveFlowMaster;                        // 0x003F9A30
 CSaveFlow       g_saveFlow;                              // 0x003F9BA0
-C_vt_003AAE48   g_statusTable;                           // 0x003F9CC0
 #pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCStateMachine@@A=?g_saveFlowMaster@@3VCSaveFlowMaster@@A")
 #pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=?g_saveFlow@@3VCSaveFlow@@A")
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCStatusTable@@A=?g_statusTable@@3UC_vt_003AAE48@@A")
+// p5x: its vtable 0x3AAE48. Slot 5 is GetOwnerValue 0x23AB0 (declared outside the vtable, gamemodes/statustable_aae48.h); the base's slots 0
+// and 1 stand only in the base's own vtable, which nothing uses.
+#pragma comment(linker, "/alternatename:?V05@CStatusTable@@UAEXXZ=?GetOwnerValue@C_vt_003AAE48@@QAEHHH@Z")
+#pragma comment(linker, "/alternatename:?V00@CStatusTable@@UAEXXZ=?V00@C_vt_003AAE48@@UAEXXZ")
+#pragma comment(linker, "/alternatename:?V01@CStatusTable@@UAEXXZ=?V01@C_vt_003AAE48@@UAEXXZ")

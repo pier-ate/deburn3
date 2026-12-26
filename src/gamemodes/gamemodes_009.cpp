@@ -29,7 +29,7 @@ static __forceinline void ClearOnlinePadShort()
 
 // FUNCTION: 0x00027d20
 // Closes the front end's current screen, if one is up.
-bool CFeObject::CloseScreen()
+bool CFeFade::CloseScreen()
 {
     if (m_screen) {
         Reset();
@@ -210,7 +210,7 @@ void C_vt_003A9280::V02()
         break;
     case 15:
         g_netSession.Func_FCB90();
-        g_feObject.CloseScreen();
+        g_feFade.CloseScreen();
         g_netSession.Func_FE410();
         g_netSession.Func_FE4D0(false);
         g_eventRequest.Start();

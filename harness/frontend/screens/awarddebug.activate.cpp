@@ -21,16 +21,9 @@ static void (*volatile g_adClob2)();
 static volatile int g_adSink[32];
 static CVec4 *volatile g_adAligned;
 
-CFeFade g_feFade;
-void *g_feCurrentScreen;
-float g_feScreenTimer;
-int g_feScreenPhase;
-bool g_feFlag_55927D;
-bool g_feFlag_55927F;
-unsigned short *g_feTextHeap;
 extern float g_fe_56B3D8;
-void *volatile g_adEscape[] = { &g_feCurrentScreen, &g_feFlag_55927D, &g_feFlag_55927F, &g_feScreenTimer,
-                                &g_feScreenPhase, &g_textBank, &g_feTextHeap };
+void *volatile g_adEscape[] = { &g_feFade.m_screen, &g_feFade.m_19fd, &g_feFade.m_startFlag, &g_feFade.m_timer,
+                                &g_feFade.m_phase, &g_textBank, &g_feFade.m_strings.m_next };
 
 // 0x63670: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_adClob(); }

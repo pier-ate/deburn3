@@ -16,7 +16,6 @@ static void (*volatile g_rsClob)();
 static volatile int g_rsSink[8];
 static const void *volatile g_rsEsc[4];
 
-CVec4 g_feColourHighlight;              // 0x005578A0
 extern float g_fe_56E49C;                      // 0x0056E49C
 float g_fe_571968;                      // 0x00571968
 float g_fe_571920;                      // 0x00571920
@@ -25,7 +24,6 @@ float g_fe_5718AC;                      // 0x005718AC
 float g_fe_57190C;                      // 0x0057190C
 float g_fe_571950;                      // 0x00571950
 float g_fe_5718C8;                      // 0x005718C8
-char g_feCameraTarget[16];              // 0x00557990
 CFeUVRect g_feIconUVs[32];              // 0x005576B0
 
 // 0x1BCA00 (this=EAX).

@@ -5,15 +5,17 @@
 #include "common/conv.h"
 #include "widget_standins.h"
 #include "common/pin.h"
+#include "gamemodes/statustable_aae48.h"
 
 static void (*volatile g_clob)();
 static volatile int g_sk[8];
 
-CFeTexDict    g_feTexDict;
-CLock         g_scratchLock;
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 extern CGlobeMesh *g_globeMesh;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_globeMesh
-void *volatile g_escape530[] = { &g_feTexDict.m_textureId, &g_scratchLock, &g_feTexDict.m_layers };
+void *volatile g_escape530[] = { &g_feFade.m_texDict.m_textureId, &g_statusTable.m_rec904, &g_feFade.m_texDict.m_layers };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 void CFeTexDict::Free(int layer, void *mem)

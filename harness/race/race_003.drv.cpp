@@ -2,6 +2,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "core/inobject.h"
 #include "race/playerflow.h"
+#include "gamemodes/statustable_aae48.h"
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 #include "common/pin.h"
 #include "common/conv.h"
@@ -32,14 +33,15 @@ void *volatile harness_escape_tick[] = { &g_audio4D53AC, &g_flow47A105 };
 #include "game/locks.h"
 #include "camera/cameratuning.h"
 struct CRaceCamData;
-CLock         g_raceCamLock;            // 0x003F9D14
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 extern CKfsLoad g_raceKfsLoad;            // 0x0047A0D0
 extern int g_raceCamStep;            // 0x0047A12C
 extern bool g_raceAfterClip;          // 0x0047A130
 extern bool g_raceCam47A131;          // 0x0047A131
 extern bool g_replayCamera;           // 0x0047A132
-int           g_localOwnerId;           // 0x003FA644
-void *volatile harness_escape_cam[] = { &g_raceCamLock, &g_raceKfsLoad };
+void *volatile harness_escape_cam[] = { &g_statusTable.m_rec054, &g_raceKfsLoad };
 bool EntityMgr_LoadRaceFlow();
 
 // C_vt_003A9510::OnMessage 0x167F50: callees owned by other TUs.

@@ -19,6 +19,7 @@
 #include "world/worldenv.h"
 #include "audio/sound3d.h"
 #include "gamemodes/modes007.h"
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x0017c0f0
 void NetPlayersFlag4D9A(CNetSession *s)
@@ -306,7 +307,6 @@ struct CEnvTarget
 #include <xtl.h>
 
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
-extern float g_shadowConst[4];          // 0x004D6730 (vertex shader constant 0x70)
 extern float g_debugQuadAlpha;          // 0x004A1D34
 #include "core/vec4init.h"
 extern SVec4Init g_fxModelExtentData;  // 0x00415EC0 (half extents of the box)
@@ -376,7 +376,7 @@ void CModelFx1::Update(int player)
     g_debugQuadAlpha = 0.078125f;
     RwXbSetRenderState(0x3D, 0x13);
     BindShadowTexture(fx->m_texture);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();
 }
@@ -506,12 +506,12 @@ void CModelFx2::Update(int texture)
     Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.5f);
     Fx2Vert(v[1], fx->m_p[3], 0.0f, 1.0f);
     Fx2Vert(v[2], fx->m_p[1], 1.0f, 1.0f);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
     RwXbDrawWithState(5, 3, (int)v, 0x20);
     Fx2Vert(v[0], fx->m_p[4], 0.0f, 0.5f);
     Fx2Vert(v[1], fx->m_p[0], 0.0f, 1.0f);
     Fx2Vert(v[2], fx->m_p[2], 1.0f, 1.0f);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
     RwXbDrawWithState(5, 3, (int)v, 0x20);
     Fx2Vert(v[0], fx->m_p[5], 0.0f, 0.5f);
     Fx2Vert(v[1], fx->m_p[0], 1.0f, 1.0f);
@@ -519,7 +519,7 @@ void CModelFx2::Update(int texture)
     Fx2Vert(v[3], fx->m_p[0], 1.0f, 1.0f);
     Fx2Vert(v[4], fx->m_p[4], 1.0f, 0.5f);
     Fx2Vert(v[5], fx->m_p[5], 0.0f, 0.5f);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     // Each arm sets all six vertices; the compiler hoists the two that are the same (v[0], v[2]) above the
     // branch, which is what keeps XMM2 free for the arms' 0.5f.
@@ -538,7 +538,7 @@ void CModelFx2::Update(int texture)
         Fx2Vert(v[4], fx->m_p[2], 0.0f, 0.5f);
         Fx2Vert(v[5], fx->m_p[3], 0.0f, 0.0f);
     }
-    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();
 }

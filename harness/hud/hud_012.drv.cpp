@@ -3,6 +3,9 @@
 #include "common/pin.h"
 #include "score/scoremessage.h"
 #include "hud/barwidget.h"
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 #include "cg1/twod.h"

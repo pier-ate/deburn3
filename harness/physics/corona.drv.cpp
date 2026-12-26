@@ -20,12 +20,14 @@
 #include "vehicle/playercar.h"
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
+#include "frontend/fefade.h"
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 
 static void (*volatile g_fp)();
-CViewCamera *g_currentView;                 // 0x004D6520
 extern CB3EffectsManager g_effectsManager;                             // 0x005A9A00
 CGraphicsManager g_graphicsManager;         // 0x004D6170
-void *volatile harness_escape[] = {&g_effectsManager, &g_currentView, &g_graphicsManager, &g_hudHidden};
+void *volatile harness_escape[] = {&g_effectsManager, &g_graphicsManager.m_currentView, &g_graphicsManager, &g_hudHidden};
 volatile int g_s1, g_s2, g_s3, g_s4;
 // g_fxTable60DFD0: defined in src/physics/corona.cpp (tools/datadefs.py)
 void *volatile harness_escape2[] = {&g_trackAudio};

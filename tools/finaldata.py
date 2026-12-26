@@ -11,7 +11,8 @@ link would look like if src data were placed at its original address".
 
 Which original object a src symbol is:
   - global (`?g_x@@3HA`, C names): config/symbols.csv / declaration comments (mvplink.load_name_maps datas, by
-    identifier); size from the decoration, build/map/sizeof_cache.json, else the gap to the next map symbol;
+    identifier), else the address the name spells (g_ps3E8288, (p9x) name_address), else the row of
+    build/reports/dataaddr.tsv (tools/dataaddr.py: the operands of our MATCHes against the game's); size from the decoration, build/map/sizeof_cache.json, else the gap to the next map symbol;
   - string literal (`??_C@_0`/`??_C@_1`): our bytes up to the terminator, found once in the original .rdata at a
     string start (the byte before is NUL); the LTCG string area (from 0x383000) is preferred when it holds a copy;
   - float literal (`__real@<hex>`): the address the game's own code reads that value from (float_reads), else the value
@@ -123,6 +124,27 @@ def definition_addresses():
     return out
 
 
+def name_address(name):
+    """(p9x) The data address an identifier spells at its end (g_ps3E8288, g_fe44CFC0_, g_k3A1248__opaque), or None."""
+    import dataaddr
+    return dataaddr.name_address(name)
+
+
+def paired_addresses(path=None):
+    """(p9x) {decorated symbol: va} of build/reports/dataaddr.tsv, the table tools/dataaddr.py makes from a finished whole-program
+    link: rows the code or the pointers of our MATCHes prove. Rows with a CONFLICT (one object of ours, several of the game) and
+    address-of-pointer rows with one vote are left out. {} when the table is missing."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = path or os.path.join(root, "build", "reports", "dataaddr.tsv")
+    out = {}
+    if os.path.exists(path):
+        for r in csv.DictReader(open(path, encoding="utf-8"), delimiter="\t"):
+            if r["game"] and r["how"] and "CONFLICT" not in (r["note"] or "") and r["how"].split()[0] in ("code", "pointer", "name", "value", "shift") \
+                    and r["how"] not in ("pointer 1", "code 1"):
+                out[r["symbol"]] = int(r["game"], 16)
+    return out
+
+
 def float_reads(x):
     """{4 bytes: va}: the .rdata address the game's compiled code reads each float value from. (p2x) Every value has
     exactly one (795 values, 7986 reads: 597 in the float pool, 186 among the header constants, 12 behind the strings),
@@ -139,10 +161,19 @@ def float_reads(x):
     return {v: next(iter(c)) for v, c in seen.items() if len(c) == 1}
 
 
+def n_slots(rdata, base, va):
+    """Number of code pointers at a vtable's address."""
+    k = 0
+    while 0x11000 <= struct.unpack_from("<I", rdata, va - base + 4 * k)[0] < 0x2CC200:
+        k += 1
+    return max(k, 1)
+
+
 def redirect(out_dir, x, blobs, src_obj_names, datas, src_va):
     """Rewrite default.exe in out_dir (see the module docstring). -> summary dict."""
     datas = dict(datas)
     reads = float_reads(x)
+    paired = paired_addresses()
     for k, v in definition_addresses().items():
         datas.setdefault(k, v)
     exe = Pe(os.path.join(out_dir, "default.exe"))
@@ -211,6 +242,8 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va):
                 if va is None:
                     va2, n2 = find_unique(rdata, rd["va"], needle, 2 if wide else 1, string_start=True)
                     va, why = (va2, "") if va2 is not None else (None, f"{'ambiguous' if max(n, n2) > 1 else 'absent'}")
+                if s in paired:                              # (p9x) the copy our MATCHes' code reads
+                    va, why = paired[s], ""
         elif s.startswith("__real@"):
             kind = "float"
             h = s[7:]
@@ -236,10 +269,13 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va):
                 size = 4 * len(slots)
                 va, n = find_unique(rdata, rd["va"], struct.pack(f"<{len(slots)}I", *slots), 4)
                 why = "" if va is not None else ("ambiguous" if n > 1 else "absent")
+            if va is None and s in paired:                         # (p9x) the constructor's own store names the table
+                va, why = paired[s], ""
+                size = size or 4 * n_slots(rdata, rd["va"], va)
         elif mvplink.classify(s) in ("data", "cdata") and not s.startswith(("??_", "__")):
             kind = "global"
             name = mvplink.ident(s) if s.startswith("?") else s[1:]
-            va = datas.get(name)
+            va = datas.get(name) or name_address(name) or paired.get(s)
             if va is None:
                 why = "no original address"
             else:

@@ -2,8 +2,7 @@
 #include "frontend/online/screens_C_vt_003ABE74.h"
 #include "frontend/fesprite.h"
 #include "frontend/feicons.h"
+#include "render/graphicsmgr.h"
 
-CVec4 g_feTextColour;
 int g_fe_557740[4];
-CFont *g_fontSmall;
-void *volatile g_tableEsc[] = { &g_feTextColour, g_fe_557740, &g_fontSmall, g_feArrowTexture };
+void *volatile g_tableEsc[] = { &g_feFade.m_text, g_fe_557740, &g_graphicsManager.m_fontSmall, g_feArrowTexture };

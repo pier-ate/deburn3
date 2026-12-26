@@ -166,15 +166,15 @@ bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
 // (f42o) The music mode 0x411BE4 and the flag 0x411C15 are CSoundMgr members (+0x68D4 / +0x6905): as externs of
 // their own nothing escaped them in the whole-program link and the load was hoisted over the m_0C store (f42m).
 
-// Starts the fade-out to the next screen: `code` goes to g_fe_557A68, the confirming pad is remembered
+// Starts the fade-out to the next screen: `code` goes to g_feFade.m_result, the confirming pad is remembered
 // when `pad` is set (Slot0's exits).
 static __forceinline void LeaveScreen(int code, bool pad)
 {
     if (pad)
-        g_fe_557A6C = g_game.input.m_b38;
-    g_fe_557A68 = code;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+    g_feFade.m_result = code;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 3;
 }
 
 // Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style` on its two heap layers: the block every
@@ -186,15 +186,15 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
     CB3BackgroundComponent &fader = *w;
     int l1 = g_widgetMgr.m_w0000.m_layer + 1;
     int l2 = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = style;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[l2].mode = 16;
-    g_feTexDict.m_layers[l1].mode = 8;
+    g_feFade.m_texDict.m_layers[l2].mode = 16;
+    g_feFade.m_texDict.m_layers[l1].mode = 8;
 }
 
 // FUNCTION: 0x00074c60 ?Slot0@C_vt_003AC0D8@@UAEXXZ
@@ -210,7 +210,7 @@ void C_vt_003AC0D8::Slot0()
     // MATCH_VOLATILE: the game stores g_profile into its one frame slot at entry and never reads it back
     // (a plain local, an address-taken one and a pinned one are all optimised away).
     SProfileRecord *MATCH_VOLATILE profile = g_profile;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     m_08 = g_widgetMgr.m_w5D60.m_58;
     switch (m_04) {
@@ -249,19 +249,19 @@ void C_vt_003AC0D8::Slot0()
             Func_74750(false, true);
         if (g_game.input.MenuBack(0)) {
             g_sfx.Func_141480();
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
             return;
         }
         if (g_game.input.MenuPressed10(0)) {
             g_sfx.Func_141480();
-            g_fe_557A68 = 0x49;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 0x49;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
             return;
         }
@@ -330,11 +330,11 @@ void C_vt_003AC0D8::Slot0()
             if ((CurrentStateId(&g_menuFlow) == kState_2C8 || CurrentStateId(&g_menuFlow) == kState_6D8) &&
                 !g_widgetMgr.m_w0070.m_isVehicle) {
                 *((char *)&g_game + 0x2D09A) = 0;       // 0x004D423A
-                g_fe_557A68 = 0;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
-                g_fe_557A6C = g_game.input.m_b38;
+                g_feFade.m_result = 0;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
+                g_feFade.m_pad = g_game.input.m_b38;
                 PlayFeStartSound();
                 return;
             }
@@ -385,10 +385,10 @@ void C_vt_003AC0D8::Slot0()
         }
         if (g_game.input.MenuPressed10(0)) {
             g_sfx.Func_141480();
-            g_fe_557A68 = 0x49;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 0x49;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
         }
         return;
@@ -411,11 +411,11 @@ void C_vt_003AC0D8::Slot0()
         if (m_12)
             Func_74750(false, true);
         if (g_game.input.MenuAccept(0) && !g_widgetMgr.m_w0070.IsSelectedLocked()) {
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_fe_557A6C = g_game.input.m_b38;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
         }
@@ -439,10 +439,10 @@ void C_vt_003AC0D8::Slot0()
         }
         if (g_game.input.MenuPressed10(0)) {
             g_sfx.Func_141480();
-            g_fe_557A68 = 0x49;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 0x49;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
         }
         return;
@@ -454,7 +454,7 @@ void C_vt_003AC0D8::Slot0()
 #if 0   // esc251: the first transcription (Func_74750 arguments guessed the other way round), kept for reference
 void C_vt_003AC0D8::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     m_08 = g_widgetMgr.m_w5D60.m_58;
     switch (m_04) {
@@ -493,7 +493,7 @@ void C_vt_003AC0D8::Slot0()
             Func_74750(true, true);
         if (g_game.input.MenuBack(0)) {
             g_sfx.Func_141480();
-            g_fe_557A68 = 3;
+            g_feFade.m_result = 3;
             goto backTail;
         }
         if (g_game.input.MenuPressed10(0)) {
@@ -543,15 +543,15 @@ void C_vt_003AC0D8::Slot0()
         if (g_fe_4A1D46) {
             int lo = g_widgetMgr.m_w0000.m_layer + 1;
             int hi = g_widgetMgr.m_w0000.m_layer + 2;
-            g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
+            g_widgetMgr.m_w0000.m_64 = g_feFade.m_19fd;
             g_widgetMgr.m_w0000.m_active = true;
             g_widgetMgr.m_w0000.m_0B = false;
             g_widgetMgr.m_w0000.m_style = 4;
             g_widgetMgr.m_w0000.m_fade = -1.0f;
             g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
             g_widgetMgr.m_w0000.m_68 = false;
-            g_feTexDict.m_layers[hi].mode = 0x10;
-            g_feTexDict.m_layers[lo].mode = 8;
+            g_feFade.m_texDict.m_layers[hi].mode = 0x10;
+            g_feFade.m_texDict.m_layers[lo].mode = 8;
             g_widgetMgr.m_w0000.Start(0);
             g_widgetMgr.m_w0000.Update();
             g_fe_4A1D46 = false;
@@ -573,18 +573,18 @@ void C_vt_003AC0D8::Slot0()
         if (g_game.input.MenuAccept(0)) {
             if ((CurrentStateId(&g_menuFlow) == kState_2C8 || CurrentStateId(&g_menuFlow) == kState_6D8) &&
                 !g_widgetMgr.m_w0070.m_isVehicle) {
-                g_fe_557A6C = g_game.input.m_b38;
+                g_feFade.m_pad = g_game.input.m_b38;
                 *((char *)&g_game + 0x2D09A) = 0;       // 0x004D423A
-                g_fe_557A68 = 0;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
+                g_feFade.m_result = 0;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
                 if (g_sfx.m_started) {
                     *((char *)&g_game + 0x2D09A) = 0;   // 0x004D423A
-                    g_feScreenTimer = g_fe_557838;
-                    g_feScreenPhase = 3;
-                    g_fe_557A68 = 0;
-                    g_feFlag_55927F = false;
+                    g_feFade.m_timer = g_fe_557838;
+                    g_feFade.m_phase = 3;
+                    g_feFade.m_result = 0;
+                    g_feFade.m_startFlag = false;
                     return;
                 }
                 g_sfx.m_started = true;
@@ -643,25 +643,25 @@ void C_vt_003AC0D8::Slot0()
             return;
         g_sfx.Func_141480();
     backCode49:
-        g_fe_557A68 = 0x49;
+        g_feFade.m_result = 0x49;
     backTail:
-        g_feScreenTimer = g_fe_557838;
+        g_feFade.m_timer = g_fe_557838;
         if (g_sfx.m_backStarted) {
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
-            g_feFlag_55927F = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
+            g_feFade.m_startFlag = false;
             return;
         }
         {
             bool loop = true;
             if (!g_sfx.m_enabled) {
                 loop = false;
-                g_feScreenTimer = g_fe_557838;
+                g_feFade.m_timer = g_fe_557838;
             }
-            g_feFlag_55927F = false;
-            g_feScreenPhase = 4;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_phase = 4;
             g_sfx.m_backStarted = true;
-            g_fe_557838 = g_feScreenTimer;
+            g_fe_557838 = g_feFade.m_timer;
             g_sfx.Play(0, 0x53706B33CF000000ui64, 0.2f, 1.0f, loop, 0.0f);
         }
         return;
@@ -680,29 +680,29 @@ void C_vt_003AC0D8::Slot0()
         if (m_12)
             Func_74750(true, true);
         if (g_game.input.MenuAccept(0) && !g_widgetMgr.m_w0070.IsSelectedLocked()) {
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 0;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             if (g_sfx.m_started) {
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
-                g_fe_557A68 = 0;
-                g_feFlag_55927F = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
+                g_feFade.m_result = 0;
+                g_feFade.m_startFlag = false;
                 return;
             }
             g_sfx.m_started = true;
             if (g_sfx.m_enabled) {
-                g_feFlag_55927F = false;
+                g_feFade.m_startFlag = false;
                 g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
                 return;
             }
         startTail:
-            g_feFlag_55927F = false;
-            g_fe_557A68 = 0;
-            g_feScreenPhase = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_result = 0;
+            g_feFade.m_phase = 3;
             g_sfx.m_started = true;
-            g_feScreenTimer = g_fe_557838;
+            g_feFade.m_timer = g_fe_557838;
             g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
             return;
         }
@@ -742,5 +742,5 @@ void C_vt_003AC0D8::Slot1()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const unsigned short g_feBlankText[2] = { 32, 0 }; // 0x0038F358
-bool g_fe_4A1D46;                                        // 0x004A1D46
+bool g_fe_4A1D46 = false;                                // 0x004A1D46
 // ==== end of data ====

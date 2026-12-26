@@ -5,7 +5,6 @@
 #include "vehicle/vehiclesim.h"
 
 CValueDB     *g_valueDB;                // 0x004A1E94
-CVehicleTuning g_vehicleTuning[6];
 static void (*volatile g_fp)();
 
 // 0x1AEF80 CValueRegistry::Find: this in EDI (arrives directly), var on the stack, ret 4.

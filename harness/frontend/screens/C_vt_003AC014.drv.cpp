@@ -14,10 +14,9 @@ extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 #include "frontend/C_vt_003AB5D8.h"
 #include "core/random.h"
 
-bool g_feFlag_55927C;
 CCarSlots g_carSlots;
-// esc329: re-escaped g_feFlag_55927C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_p19Escape[] = { &g_fe_463AF0, &g_carSlots, &g_feFlag_55927C };
+// esc329: re-escaped g_feFade.m_carSlotsWait (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_p19Escape[] = { &g_fe_463AF0, &g_carSlots, &g_feFade.m_carSlotsWait };
 
 // 0x62EE0: this=EDI, returns al.
 bool CCarSlots::Func_62EE0()
@@ -33,11 +32,10 @@ bool CCarSlots::Func_62EE0()
 // ---- 0x77BC0 callees ----
 #define g_feRandom IN_OBJECT(g_game, 0x2ae38, CRandom *)  // 0x004D1FD8
 float g_fe_56FD58;
-char g_feCameraTarget[16];
 CFeUVRect g_feIconUVs[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FD58
-// esc329: re-escaped g_feFlag_55927D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_p19Escape2[] = { &g_feTexDict.m_textureId, &g_feCameraTarget, &g_feIconUVs, &g_feRandom, &g_feFlag_55927D };
+// esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_p19Escape2[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_white, &g_feIconUVs, &g_feRandom, &g_feFade.m_19fd };
 // 0xBA990 Close: this=EAX.
 void CB3BackgroundComponent::Close() { g_ssSink[6] = m_layer; g_ssClob(); }
 // 0xB9D10 FadeTo and 0xBA1C0: this=ESI, t on the stack, ret 4.
@@ -81,10 +79,9 @@ void C_vt_003AB4B8::Release() { g_ssClob(); }
 // ---- 0x778D0 callees ----
 #define g_raceMusicId IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 float g_fe_56FDE8;
-CVec4 g_feListColour;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FDE8
 // esc312: re-escaped g_raceMusicId (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_p19Escape3[] = { &g_feListColour, &g_raceMusicId };
+void *volatile g_p19Escape3[] = { &g_feFade.m_black, &g_raceMusicId };
 // 0xCB5F0: the real body, C_vt_003AC014.cb5f0.cpp.
 
 void C_vt_003AC014::Slot1() {}

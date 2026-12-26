@@ -4,6 +4,9 @@
 // the audio calls, CPlayerFlow helpers other than Func_167CE0) stay unresolved.
 #include "race/playerflow.h"
 #include "ai/C_vt_003A9398.h"
+#include "frontend/fefade.h"
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 
 void Flow_PickSubState(CPlayerFlow *flow);
 

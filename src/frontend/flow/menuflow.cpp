@@ -9,7 +9,7 @@ CMenuFlow g_menuFlow;                   // 0x00567170, constructed by this TU's 
 // (0x567174 = m_current), g_netEventArg (0x567178 = m_context), g_fe_567820 and g_fe_567822 (m_state630.m_80/m_82)
 // were declared globals inside it (all members since esc132). With a src-defined g_menuFlow, SetState updated m_current in src storage while every
 // `g_netEventSink->OnEvent(...)` read the never-set blob copy (null), so the per-frame message 4 (gameobj.cpp) and
-// the screen result message 5 (CFeObject::Func_636D0) were never delivered (mvp_loop round 5).
+// the screen result message 5 (CFeFade::Func_636D0) were never delivered (mvp_loop round 5).
 // The constructor (our compiled one, as for the src-defined object) runs on the blob storage instead.
 #include <new>
 static struct SMenuFlowMvpInit

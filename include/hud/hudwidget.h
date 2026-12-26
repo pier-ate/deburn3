@@ -18,7 +18,7 @@
 #include "hud/hudmath.h"
 #include "track/texdict.h"
 #include "cg1/twod.h"
-#include "cg1/font.h"                   // CFont (g_hudFont)
+#include "cg1/font.h"                   // CFont (g_graphicsManager.m_font)
 #include "cg1/spriteview.h"             // CSpriteView (CHudView::Reset)
 #include "cg1/wstring.h"
 #include "frontend/feheap.h"            // CFeTexDict (CHudView::AllocSprite / FreeSprite)
@@ -302,8 +302,6 @@ enum
 };
 
 // CFont (baseline at 0x10, glyph buckets): include/cg1/font.h, shared with render/eatrax.h.
-extern struct CFont *g_font;  // 0x004D6180
-#define g_hudFont IN_OBJECT(g_font, 0, CFont **)  // 0x004D6180
 
 extern int     g_language;            // 0x0045B9BC (0 and 1 use miles)
 // g_minusSign and g_decimalPoint are in include/cg1/wstring.h.

@@ -197,8 +197,8 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
     m_48 = false;
     m_3c = 0.0f;
     m_38 = 0;
-    unsigned short *texts = g_feTextHeap;
-    g_feTextHeap += 0x80;
+    unsigned short *texts = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x80;
     m_44 = (int)texts;
     m_4d = false;
     m_mask = 0xFFFFFFFFu;
@@ -240,14 +240,14 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
     // esc112: the layer numbers are separate member reads, +1 first, here after the m_active store (the game's order).
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_0B = false;
     fader.m_style = 8;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 16;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 16;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
@@ -255,8 +255,8 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
 
     unsigned short *&caption = *(unsigned short **)((char *)this + 0x28);   // m_28
     if (id < 0xF90) {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x40;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x40;
         caption = text;
         int arg1 = g_frontEndRequest.m_numRounds;
         int arg0 = g_frontEndRequest.m_round;
@@ -366,10 +366,10 @@ void Func_88720()
     CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
     if (mode->Slot37() == 5 || g_netSession.IsGameOwner())
         MarkPlayersPending2();
-    g_fe_557A68 = 0x41;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 3;
+    g_feFade.m_result = 0x41;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 3;
     PlayFeStartSound();
 }
 
@@ -390,10 +390,10 @@ void C_vt_003ABE3C::Slot0()
     CMaskScreenView *view = (CMaskScreenView *)this;
     bool ready = g_widgetMgr.m_w6620.m_active && !RawAt<bool>(&g_widgetMgr.m_w6620, 0x204);
     SetW0D80Flag(ready || view->m_48);
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
-    if (view->m_48 != g_feFlag_55927D) {
-        view->m_48 = g_feFlag_55927D;
+    if (view->m_48 != g_feFade.m_19fd) {
+        view->m_48 = g_feFade.m_19fd;
         if (view->m_48) {
             RawAt<short>(&g_widgetMgr.m_w0A98, 0x24) = 0xC1;
             bank = g_textBank->strings;
@@ -468,10 +468,10 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
     if (m_49 && g_game.input.MenuBack(0)) {
         float timer = g_fe_557838;
         bool flag = m_4c;
-        g_fe_557A68 = 3;
-        g_feScreenTimer = timer;
-        g_feScreenPhase = 4;
-        g_feFlag_55927F = flag;
+        g_feFade.m_result = 3;
+        g_feFade.m_timer = timer;
+        g_feFade.m_phase = 4;
+        g_feFade.m_startFlag = flag;
         PlayFeBackSound();
         return;
     }
@@ -487,11 +487,11 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
         if (g_game.input.MenuDown(0))
             ((CFeListPos *)((char *)this + 4))->Next();
     } else if (g_game.input.MenuAccept(0)) {
-        g_fe_557A68 = 2;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
-        g_fe_557A6C = g_game.input.m_b38;
+        g_feFade.m_result = 2;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
         PlayFeStartSound();
     }
 }
@@ -508,26 +508,26 @@ void CMaskScreenView::Func_88490(COnlinePlayerInput *player)
     if ((mask & 0x200000) == 0x200000) c = true;
     if (m_49 && RawAt<unsigned short>(player, 0x58)) {
         if (a) {
-            g_fe_557A68 = 0x46;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x46;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
         } else if (b) {
             if (NetAllPlayersFinished()) {
                 Func_88720();
             } else {
-                g_fe_557A68 = 0x43;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
+                g_feFade.m_result = 0x43;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
                 PlayFeStartSound();
             }
         } else {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
         }
     }
@@ -539,17 +539,17 @@ void CMaskScreenView::Func_88490(COnlinePlayerInput *player)
                 Func_88720();
                 return;
             }
-            g_fe_557A68 = 0x43;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x43;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
         } else {
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
         }
     }
@@ -566,16 +566,16 @@ void __stdcall Func_88230(SMaskViewArg view)
     if (NetAllPlayersFinished())
         Func_88720();
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 5) {
-        g_fe_557A68 = 0x45;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 0x45;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
     } else if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
-        g_fe_557A68 = 0x44;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x44;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
 }
@@ -590,10 +590,10 @@ void CMaskScreenView::PromptCountdown()
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
         MarkPlayersPending4();
         g_widgetMgr.m_w0E70.Func_CCC90();
-        g_fe_557A68 = 0x45;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x45;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
         return;
     }
@@ -622,10 +622,10 @@ void __stdcall Func_88170(CMaskScreenView *view)
         g_widgetMgr.m_w0E70.Func_CCC90();
     }
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
-        g_fe_557A68 = 0x42;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x42;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
 }
@@ -642,11 +642,11 @@ void CMaskScreenView::Func_887C0()
             return;
         }
         if (m_4a) {
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
         }
     }
@@ -716,12 +716,12 @@ bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 16;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 16;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
@@ -748,7 +748,7 @@ int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b)
 // Slot 0 of the online list screens (shared by C_vt_003ABEA4 and C_vt_003ABF04).
 void C_vt_003ABEA4::Slot0()
 {
-    if (g_feScreenPhase == 5)
+    if (g_feFade.m_phase == 5)
         UpdateOnlineScreen(reinterpret_cast<COnlineScreen3ABF84 *>(this), &g_onlinePlayers[g_onlineActivePlayer]);
 }
 
@@ -757,7 +757,6 @@ void C_vt_003ABEA4::Slot0()
 extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
 extern CFeTextRecord g_fe_56D850;                               // 0x0056D850 (template)
 extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
-extern CVec4 g_feCaptionColour;                                 // 0x00557A00
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
 
@@ -805,7 +804,7 @@ static __forceinline void BoardSignedDigits(UTF16 *p, unsigned n)
 }
 
 // FUNCTION: 0x00088cf0 ?Slot2@C_vt_003ABEA4@@UAEXH@Z
-// (i2d 26 -> MATCH: the name cell's colour set in every arm, chosen by the name (r.m_34), so loop 1's row pointer is based at +0x34. h13d 43 -> 26:the score's sign test reads the member again, which bases loop 4's row pointer at +0x10 as in the game. Left: loop 1 walks row+0, the game row+0x34 (the name, read once: a helper by value / reference, a pointer to it, a second named read 26; the row through g_onlineBoard[row] 77). h11d 490 -> 43 (behaviour fix: the TEMPLATE takes colour and text before the copy, and the (0.5, 0.5) pivot only in the first time column; the draft copied first and set the pivot in all three number columns); CopyBoardCell in CVec2 pairs; cells through the global path. Left: loops 1 and 4 walk row+0, the game row+0x34 / +0x10. Older: w52d 496, no gain: tried and reverted (score identical, IV base still row+0 in loop 1 where the game's is row+0x34 = m_player; loops 2-4 already match theirs row+0xC/+8/+0x10 = the member read twice): a `player` local / pointer-to-member / raw-cast read of r.m_player before or inside the used test; BoardNumberCell taking centre as two floats (the Start/7C210 scalar lever) -> identical. w49q 513 -> 496: BoardNumberCell stores the template's centre/colour/text before the record's own fields (the game interleaves tmpl.m_30, rec.m_20, rec.m_30, tmpl.m_34, ...). Tried, no gain: CVec2 pair copies in CopyCellRecord (568: paired `ld,ld` loads like the game but a worse schedule overall), one function-scope `int j` for the four column loops (517: moved cur to 0x1c, idx still highest), the game's exact interleave order (499). Same findings as BoardApply 0x8BFF0: the game bases the board-row pointer on the 2nd member (+0x34 / +0xC / +8) and slot order is idx < cur. Older: frame size 0x44 now equal, call sequence/set-up equal; ~330 of ~830 diff lines: the game walks the board rows through &row.m_player (cl,[eax-0x34]) with the loop counter/pointer in [esp+0x10]/[esp+0x14] and stores 0.0/0.5 centre once before loop A, hoists g_feColourSelected into XMM0 and schedules the template-record copy loads differently; ours indexes rows from the row base and spills the counters elsewhere; tried: shared BoardNumberCell helper with centre local per loop vs by reference, CVec4 operator= vs .v copies (the =-temporary cost the 0x10 frame), CONV_ALIGN16_OBJ in the call-free copy helper (needed for and esp,-16 once .v copies are used), template stores before vs after the record copy (after: frame matched), centre hoisted above loop A; esc281: `value = -value` before the minus-sign store, 536 -> 530)
+// (i2d 26 -> MATCH: the name cell's colour set in every arm, chosen by the name (r.m_34), so loop 1's row pointer is based at +0x34. h13d 43 -> 26:the score's sign test reads the member again, which bases loop 4's row pointer at +0x10 as in the game. Left: loop 1 walks row+0, the game row+0x34 (the name, read once: a helper by value / reference, a pointer to it, a second named read 26; the row through g_onlineBoard[row] 77). h11d 490 -> 43 (behaviour fix: the TEMPLATE takes colour and text before the copy, and the (0.5, 0.5) pivot only in the first time column; the draft copied first and set the pivot in all three number columns); CopyBoardCell in CVec2 pairs; cells through the global path. Left: loops 1 and 4 walk row+0, the game row+0x34 / +0x10. Older: w52d 496, no gain: tried and reverted (score identical, IV base still row+0 in loop 1 where the game's is row+0x34 = m_player; loops 2-4 already match theirs row+0xC/+8/+0x10 = the member read twice): a `player` local / pointer-to-member / raw-cast read of r.m_player before or inside the used test; BoardNumberCell taking centre as two floats (the Start/7C210 scalar lever) -> identical. w49q 513 -> 496: BoardNumberCell stores the template's centre/colour/text before the record's own fields (the game interleaves tmpl.m_30, rec.m_20, rec.m_30, tmpl.m_34, ...). Tried, no gain: CVec2 pair copies in CopyCellRecord (568: paired `ld,ld` loads like the game but a worse schedule overall), one function-scope `int j` for the four column loops (517: moved cur to 0x1c, idx still highest), the game's exact interleave order (499). Same findings as BoardApply 0x8BFF0: the game bases the board-row pointer on the 2nd member (+0x34 / +0xC / +8) and slot order is idx < cur. Older: frame size 0x44 now equal, call sequence/set-up equal; ~330 of ~830 diff lines: the game walks the board rows through &row.m_player (cl,[eax-0x34]) with the loop counter/pointer in [esp+0x10]/[esp+0x14] and stores 0.0/0.5 centre once before loop A, hoists g_feFade.m_selected into XMM0 and schedules the template-record copy loads differently; ours indexes rows from the row base and spills the counters elsewhere; tried: shared BoardNumberCell helper with centre local per loop vs by reference, CVec4 operator= vs .v copies (the =-temporary cost the 0x10 frame), CONV_ALIGN16_OBJ in the call-free copy helper (needed for and esp,-16 once .v copies are used), template stores before vs after the record copy (after: frame matched), centre hoisted above loop A; esc281: `value = -value` before the minus-sign store, 536 -> 530)
 // w59d (496 unchanged): the loop's IV base is the member with the MOST references counted before dead-code removal / CSE, ties
 // to the first: a probe reading r.m_player twice (second read stored to a global, 508, +4 insns) gives base row+0x34 = the game's
 // `mov cl,[eax-0x34]`; a dead second read (`(void)`) or the SBoardRowReset overlay (m_34) changes nothing. Fixing the base alone
@@ -840,12 +839,12 @@ void C_vt_003ABEA4::Slot2(int arg)
             // i2d: named and unnamed rows get the same colour, one store per arm (merged by the compiler). The
             // game walks this loop from &row.m_34, so its source reads the member a second time in this arm.
             if (r.m_34)
-                g_fe_56D850.m_20 = g_feColourSelected;
+                g_fe_56D850.m_20 = g_feFade.m_selected;
             else
-                g_fe_56D850.m_20 = g_feColourSelected;
+                g_fe_56D850.m_20 = g_feFade.m_selected;
         } else {
             CopyCellText(text, g_textBank->strings[0x256]);
-            g_fe_56D850.m_20 = g_feColourSelected;
+            g_fe_56D850.m_20 = g_feFade.m_selected;
         }
         g_fe_56D850.m_text = (const char *)text;
         CopyBoardCell(g_fe_56C850[j][1], g_fe_56D850);
@@ -862,7 +861,7 @@ void C_vt_003ABEA4::Slot2(int arg)
                 CopyCellText(text, g_textBank->strings[0x257]);
             else
                 BoardFormatTime(text, r.m_0C);
-            g_fe_56D850.m_20 = g_feCaptionColour;
+            g_fe_56D850.m_20 = g_feFade.m_caption;
             *(CVec2 *)&g_fe_56D850.m_30 = CVec2(0.5f, 0.5f);
             g_fe_56D850.m_text = (const char *)text;
             CFeTextRecord &rec = g_fe_56C850[j][2];
@@ -881,7 +880,7 @@ void C_vt_003ABEA4::Slot2(int arg)
             else
                 BoardFormatTime(text, r.m_08);
             g_fe_56D850.m_text = (const char *)text;
-            g_fe_56D850.m_20 = g_feCaptionColour;
+            g_fe_56D850.m_20 = g_feFade.m_caption;
             CFeTextRecord &rec = g_fe_56C850[j][3];
             CopyBoardCell(rec, g_fe_56D850);
             g_fe_467760[j][3].a = (int)DrawFeCellFitA;
@@ -901,7 +900,7 @@ void C_vt_003ABEA4::Slot2(int arg)
                 dst = text + 1;
             }
             BoardSignedDigits(dst, value);
-            g_fe_56D850.m_20 = g_feCaptionColour;
+            g_fe_56D850.m_20 = g_feFade.m_caption;
             g_fe_56D850.m_text = (const char *)text;
             CFeTextRecord &rec = g_fe_56C850[j][4];
             CopyBoardCell(rec, g_fe_56D850);
@@ -1023,7 +1022,7 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
         g_fe_56C850[i][0].m_text = (const char *)g_textBank->strings[kBoardRankIds[i - 1]];
         *(CVec2 *)&g_fe_56C850[i][0].m_30 = CVec2(0.0f, 0.0f);
         *(float *)&g_fe_56C850[i][0].m_40 = 35.0f;
-        g_fe_56C850[i][0].m_20 = g_feCaptionColour;
+        g_fe_56C850[i][0].m_20 = g_feFade.m_caption;
         g_fe_467760[i][0].a = (int)DrawFeCellFitA;
         g_fe_467760[i][0].c = (int)&g_fe_56C850[i][0];
         g_fe_467760[i][0].b = (int)FeDrawCellTextA;

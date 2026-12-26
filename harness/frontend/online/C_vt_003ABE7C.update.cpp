@@ -12,7 +12,6 @@ static void (*volatile g_ulClob)();
 
 // 0xED090 CB3TableComponent::Func_ED090: this=EDI, panel=ECX (CL), five stack arguments (ret 0x14); calls out.
 // esc357: the real body (widgets_007.cpp, MATCH); the sink form had this and panel on the stack, ret 0x1C.
-CVec4 g_feListColour;        // 0x00557980
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10)
 // (widgets_007.drv.cpp's form).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
@@ -37,18 +36,18 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
     CVec2 pad(1.0f, 2.0f);
     m_active = true;
     m_0B = false;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     m_flags = 0;
     if (panel)
         m_flags = 1;
     if (panelBox)
         m_flags |= 2;
     Raw<int>(0x1C) = 0;
-    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(data, anchor, &g_feListColour, pivot, size);
+    text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
     if (m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
         m_10 = (int)back;
         if (m_flags & 2)
             back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_0c)->size, 0x1F, 0);
@@ -71,4 +70,3 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     g_ulClob();
     return true;
 }
-CVec4 g_feColourSelected;

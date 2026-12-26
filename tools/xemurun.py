@@ -570,7 +570,8 @@ def idt_handlers(gdb):
 #                        generic screen-change anchor; value is the screen object (usually a g_screenMgr member).
 #   ('bp', va)         - a breakpoint on a set-up function (the title, the name keyboard, the question box and the
 #                        main menu by default: pop-ups that are not screen changes).
-SCREEN_VAR_SYM = "?g_feCurrentScreen@@3PAXA"
+SCREEN_VAR_SYM = "?g_feFade@@3UCFeFade@@A"      # p8x: the running screen is g_feFade.m_screen (+0x1F0) ...
+OLD_SCREEN_VAR_SYM = "?g_feCurrentScreen@@3PAXA"        # ... a global of its own in builds made before that
 ORIG_SCREEN_VAR = 0x557A70                     # plain .xiso runs of the original game
 ORIG_SCREENMGR = 0x559390
 DEFAULT_ANCHORS = [                            # (map symbol in our build, original VA)
@@ -1476,7 +1477,10 @@ def main(argv=None):
         screen_var = None
         anchor_specs = {}                           # key -> spec (recording)
         if a.record or any(c["key"][0] == "screen" for c in chain):
-            screen_var = syms.by_name.get(SCREEN_VAR_SYM) if syms else ORIG_SCREEN_VAR
+            screen_var = ORIG_SCREEN_VAR
+            if syms:
+                fade = syms.by_name.get(SCREEN_VAR_SYM)
+                screen_var = syms.by_name.get(OLD_SCREEN_VAR_SYM) or (fade + 0x1F0 if fade else None)
         if a.record:
             for spec in ([] if a.no_default_anchors else
                          [s if syms else f"{o:#x}" for s, o in DEFAULT_ANCHORS]) + a.anchor:

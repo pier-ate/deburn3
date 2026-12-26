@@ -14,6 +14,9 @@
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static volatile float g_onlF[16];
 static volatile int g_xblA, g_xblB, g_xblC;
 static void *volatile g_xblEsc4[4];

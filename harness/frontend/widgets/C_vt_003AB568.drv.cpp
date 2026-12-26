@@ -34,7 +34,6 @@ void C_vt_003AB568::Slot0(int arg) {}
 C_vt_003AB568 g_w568;
 
 CVec2 g_carArrowLeftUV1;  // g_carArrowLeftUV0: defined in src/frontend/widgets/C_vt_003AB568.cpp (tools/datadefs.py)  // g_carArrowRightUV0: defined in src/frontend/widgets/C_vt_003AB568.cpp (tools/datadefs.py)  // g_carArrowRightUV1: defined in src/frontend/widgets/C_vt_003AB568.cpp (tools/datadefs.py)  // g_carArrowSize: defined in src/frontend/widgets/C_vt_003AB568.cpp (tools/datadefs.py)
-CVec4 g_feTextColour, g_feTextColour2;
 CB3Game g_game;
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };
 const CgsID g_trackVariants[kNumTrackVariants] = { 2 };

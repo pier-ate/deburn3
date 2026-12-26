@@ -20,7 +20,7 @@
 // FUNCTION: 0x000af960 ?Slot0@COnlineScreen3ABE14@@
 void COnlineScreen3ABE14::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
 
     switch (m_state) {
@@ -146,10 +146,10 @@ void COnlineScreen3ABE14::State0()
             break;
         }
         case 3:
-            g_fe_557A68 = 0x26;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x26;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             break;
         }
@@ -286,11 +286,11 @@ void OnlineShowPrompt(bool online, int index, int mode, void *user)
 void COnlineScreen3ABE14::PollAccept()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        g_feFlag_55927F = false;
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
 }
@@ -314,11 +314,11 @@ void COnlineScreen3ABE14::State3()
 {
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
     case 0:
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
-        g_fe_557A6C = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
         PlayFeStartSound();
         break;
     case 1:

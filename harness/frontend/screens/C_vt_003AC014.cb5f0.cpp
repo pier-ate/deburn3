@@ -6,6 +6,5 @@
 #include "../../../src/frontend/render/render_004.cpp"      // CFeSprite::SetText (the rest of the file stays unresolved)
 
 // What the body needs beyond the driver's globals.
-CVec4 g_feTextColour, g_feTextColour2;  // 0x005578C0, 0x005578D0
 CVec2 g_fePivotHalf;                    // 0x004075D0
 void *volatile g_cb5f0Escape[] = { &g_fePivotHalf };

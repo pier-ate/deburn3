@@ -35,6 +35,8 @@
 #include "core/inobject.h"
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"
+#include "render/graphicsmgr.h"
+#include "gamemodes/statustable_aae48.h"
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 #include "common/pin.h"
@@ -57,16 +59,14 @@ unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateL
 // r2_game globals owned by other TUs.
 CB3Game g_game;
 int g_netClock;
-bool g_feFlag_55927E;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_state630.m_82 was g_fe_567822, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-extern int g_3FA5B4;
-extern int g_3FA104;
-extern int g_3FA0F4;
-extern int g_3F9DE4;
-extern int g_3F9DD4;
-int g_localOwnerId;
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 CSnapshotBuffer g_snapshot;
 struct CFrontEndRequest { int m_data[0x100]; };
 CFrontEndRequest g_frontEndRequest;
@@ -161,13 +161,14 @@ inline SNetSlot *CNetSession::FindSlot(int id)
     return 0;
 }
 // 0xFD400: this=EDX (a leaf: the shape of the real body).
-unsigned g_netClock32;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 void CNetSession::Func_FD400()
 {
     unsigned now = (unsigned)g_netClock;
     m_30DD8 = true;
     m_30DD4 = 0;
-    unsigned other = g_netClock32;
+    unsigned other = g_graphicsManager.m_netClock;
     if ((now < 0x55555555 && other > 0xAAAAAAAA) || (!(other < 0x55555555 && now > 0xAAAAAAAA) && now > other)) {
         if (now < 0x55555555 && other > 0xAAAAAAAA)
             m_30DD0 = now - other - 1;
@@ -388,12 +389,11 @@ CNetPlayer *CNetSession::FindPlayer(int id)
 #include "frontend/screenmgr.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "app/racetask.h"
-void *g_feCurrentScreen;
 #define g_screen5593E4 IN_OBJECT(g_screenMgr, 0x54, char (*)[0x6c])  // 0x005593E4
 extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
-void *volatile harness_escape4[] = { g_onlinePlayers, &g_onlineActivePlayer, &g_feCurrentScreen, g_screen5593E4, &g_soundMgrStorage };
+void *volatile harness_escape4[] = { g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_screen, g_screen5593E4, &g_soundMgrStorage };
 // 0x1935F0: progress=EAX (an aligned frame in the original).
 void ScoreUpdate(CRaceProgress *progress)
 {
@@ -628,7 +628,7 @@ void *volatile harness_escape[] = { &g_game, &g_race2E1F0, &g_752D30, &g_752D31,
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A3768, &g_5A376C, &g_73B8A8, &g_snapshot,
-                                     &g_localOwnerId, &g_73B938, g_menuFlowStorage, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
+                                     &g_statusTable.mode, &g_73B938, g_menuFlowStorage, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_localPlayerKey };
 
 extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)

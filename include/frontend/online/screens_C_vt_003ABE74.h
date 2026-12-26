@@ -110,6 +110,7 @@ public:
     bool              m_done;                       // +0x1940 the query finished
     char              m_flag1941;                   // +0x1941
     char              m_state;                      // +0x1942
+    char              m_pad1943[0x1950 - 0x1943];   // (p5x: up to the next screen of g_screenMgr)
 };
 
 #define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70

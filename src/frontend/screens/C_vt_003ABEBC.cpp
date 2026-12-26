@@ -23,7 +23,6 @@
 #include "frontend/C_vt_003AB5D8.h"       // g_feIconUVs, g_feArrowTexture
 #include "frontend/fesprite.h"          // Draw2DImage
 
-extern UTF16 *g_feTextHeap;             // 0x00559278 bump allocator for screen texts (frontend/online/screens_C_vt_003ABF04.h)
 
 UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);   // 0x00074680 (index=EDX)
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
@@ -67,7 +66,7 @@ static __forceinline CFeBlock *StartTakeBlock(CFeHeapLayer *l)
 // variable into the offset in place, the table is the base of the address as in the game (31 -> 25)
 static __forceinline CFeSpriteDef *StartNewSprite(int parent, int offset)
 {
-    CFeBlock *block = StartTakeBlock((CFeHeapLayer *)((char *)g_feTexDict.m_layers + offset));
+    CFeBlock *block = StartTakeBlock((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + offset));
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -124,7 +123,7 @@ static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
     CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
     float gain = w->Raw<MATCH_VOLATILE float>(0x4C);     // matching (k4s, 37 -> 31): loaded before +0x44
     float a = w->Raw<float>(0x44) - gain * rowTop;
-    StartSetupBar(((CFeSpriteSetup *)w->Raw<void *>(0x38)), &anchor, &pivot, 640.0f + diff, a, slid, (const CVec4 *)g_feCameraTarget);
+    StartSetupBar(((CFeSpriteSetup *)w->Raw<void *>(0x38)), &anchor, &pivot, 640.0f + diff, a, slid, &g_feFade.m_white);
 }
 
 static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeListPos *list, CMenuItem *items, int tex)
@@ -160,7 +159,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     CVec4 colour;
     colour = g_feFade.colour;
     if (w->Raw<CFeListPos *>(0xC)->pos == 0)
-        colour = g_feColourHighlight;
+        colour = g_feFade.m_highlight;
     StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), CVec2(w->Raw<float>(0x48), y), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour,
                   g_feArrowTexture[0], &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
@@ -168,7 +167,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     float y2 = (float)(w->Raw<char>(0x58) - 1) * g_fe_5718AC + w->Raw<float>(0x40);
     y2 += g_fe_57190C;
     if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
-        colour2 = g_feColourHighlight;
+        colour2 = g_feFade.m_highlight;
     StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), CVec2(w->Raw<float>(0x48), y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2,
                   g_feArrowTexture[0], &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     w->Raw<CFeSpriteDef *>(0x38) = StartNewSprite(tex, layer);
@@ -202,14 +201,14 @@ static __forceinline void SetItem(C_vt_003ABEBC::Item *item, const UTF16 *text, 
 // `flag` adds the "any" row first; `id` (b, c) is the vehicle that gets the cursor.
 bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 {
-    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     m_04 = 0;
     m_08[0] = flag;
     int index = 0;
@@ -242,8 +241,8 @@ bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     } else {
         const UTF16 *fmt = g_textBank->strings[0x2C90 / 4];
         int length = WStrLen(fmt);
-        UTF16 *buf = g_feTextHeap;
-        g_feTextHeap = buf + length + 4;
+        UTF16 *buf = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next = buf + length + 4;
         struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
         char number[0x20];
         t.str = 0;
@@ -255,7 +254,7 @@ bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     // esc483 behaviour fix: the game sets the list position/count before the menu set-up (0x73EB9..0x73EF1:
     // pos = the picked entry, count = rows written); the draft passed m_list unset.
     StartSetList(&m_list, m_04, index);
-    StartScrollSetup(&g_widgetMgr.m_w0C8C, &m_list, (CMenuItem *)&m_items[0], g_feTexDict.m_textureId);
+    StartScrollSetup(&g_widgetMgr.m_w0C8C, &m_list, (CMenuItem *)&m_items[0], g_feFade.m_texDict.m_textureId);
 #if defined(_M_IX86) && _MSC_VER < 1400
     // matching (m38x, moved here by o4x, 2 -> 0): never run and no code; 2 or 3 slides behind the set-up give the row loop's layer offset a
     // symbol number that puts the layer table first in the sum (rule 211). In front of it they also move `layer` itself (0 -> 6).
@@ -285,8 +284,8 @@ CgsID GetPickedVehicle(const SVehiclePick *picker)
 // Takes `count` characters from the front-end text heap (inline in FormatVehicleSlotText; ddc's form).
 static __forceinline UTF16 *AllocFeText(int count)
 {
-    UTF16 *p = g_feTextHeap;
-    g_feTextHeap += count;
+    UTF16 *p = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += count;
     return p;
 }
 
@@ -331,26 +330,26 @@ UTF16 *__fastcall FormatVehicleSlotText(int unused, int index)
 // Back leaves, Up/Down move the cursor; the prompt overlay then shows the entry's lock state.
 void C_vt_003ABEBC::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuAccept(0)) {
         int pos = m_list.pos;
         if (!m_items[pos].locked) {
             m_04 = pos;
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
         }
     }
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
         return;
     }

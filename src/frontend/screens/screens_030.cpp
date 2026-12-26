@@ -150,7 +150,6 @@ typedef char CheckSize_SBoardIconSlot[sizeof(SBoardIconSlot) == 0x50 ? 1 : -1];
 
 extern UTF16 g_fe_467A28[9][5][35];             // 0x00467A28 (shared with 0x96FE0)
 extern SBoardIconSlot g_fe_56DB60[8];           // 0x0056DB60 the icon-strip contexts
-extern CVec4 g_feCaptionColour[2];              // 0x00557A00 (+0x10: the second caption colour)
 extern int g_strikePipLayers[17];               // 0x004608F0 the HUD's icon textures
 #define g_fe_4608F4 ((struct CTexture *)g_strikePipLayers[1])   // 0x004608F4 the icon texture (b6x)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3750
@@ -229,7 +228,7 @@ void __stdcall BoardApply(bool flag)
         }
         CopyBoardRecord(BOARD_CELLS[idx][2], g_fe_56D850);
         BOARD_CELLS[idx][2].m_text = (const char *)g_fe_467A28[idx - 1][1];
-        BOARD_CELLS[idx][2].m_20 = g_feColourSelected;
+        BOARD_CELLS[idx][2].m_20 = g_feFade.m_selected;
         *(CVec2 *)&BOARD_CELLS[idx][2].m_30 = CVec2(0.0f, 0.5f);
         g_fe_467760[idx][2].a = (int)DrawFeCellFitA;
         g_fe_467760[idx][2].c = (int)&BOARD_CELLS[idx][2];
@@ -243,15 +242,15 @@ void __stdcall BoardApply(bool flag)
                 *(CVec2 *)&BOARD_CELLS[idx][3].m_30 = CVec2(0.5f, 0.0f);
                 if (BOARD_ROWS[pos].f3) {
                     BoardApplyTime(text, BOARD_ROWS[pos].time);
-                    BOARD_CELLS[idx][3].m_20 = g_feColourSelected;
+                    BOARD_CELLS[idx][3].m_20 = g_feFade.m_selected;
                     g_fe_467760[idx][3].a = (int)DrawFeCellFitB;
                 } else {
                     if (BOARD_ROWS[pos].f2) {
                         CopyCellText(text, g_textBank->strings[0x2c60 / 4], 0x23);
-                        BOARD_CELLS[idx][3].m_20 = g_feCaptionColour[1];
+                        BOARD_CELLS[idx][3].m_20 = g_feFade.m_caption2;
                     } else {
                         CopyCellText(text, g_textBank->strings[0xba8 / 4], 0x23);
-                        BOARD_CELLS[idx][3].m_20 = g_feCaptionColour[0];
+                        BOARD_CELLS[idx][3].m_20 = g_feFade.m_caption;
                     }
                     g_fe_467760[idx][3].a = (int)DrawFeCellFitA;
                 }
@@ -262,7 +261,7 @@ void __stdcall BoardApply(bool flag)
                 g_fe_56DB60[idx - 1].count = Min_114E0(5, BOARD_ROWS[pos].count);
                 g_fe_56DB60[idx - 1].texture = g_fe_4608F4;
                 g_fe_56DB60[idx - 1].size = CVec2(28.0f, 28.0f);
-                g_fe_56DB60[idx - 1].colour = g_feColourSelected;
+                g_fe_56DB60[idx - 1].colour = g_feFade.m_selected;
                 g_fe_56DB60[idx - 1].uv0 = CVec2(0.0f, 0.0f);
                 g_fe_56DB60[idx - 1].uv1 = CVec2(1.0f, 1.0f);
                 g_fe_467760[idx][3].a = (int)BoardIconStrip;    // m59x: callback, record field, context, as in the other arm
@@ -286,7 +285,7 @@ void __stdcall BoardApply(bool flag)
             BoardApplyDigits(digits, score);
             CopyBoardRecord(BOARD_CELLS[idx][4], g_fe_56D850);
             BOARD_CELLS[idx][4].m_text = (const char *)g_fe_467A28[idx - 1][3];
-            BOARD_CELLS[idx][4].m_20 = g_feCaptionColour[0];
+            BOARD_CELLS[idx][4].m_20 = g_feFade.m_caption;
             g_fe_467760[idx][4].a = (int)DrawFeCellFitB;
             g_fe_467760[idx][4].c = (int)&BOARD_CELLS[idx][4];
             pos++;

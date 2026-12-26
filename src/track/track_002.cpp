@@ -13,6 +13,7 @@
 #include "world/worldenv.h"
 #include "rw/rwcore.h"
 #include "physics/physicsdebug.h"
+#include "render/graphicsmgr.h"
 
 // A 0x20-byte vertex of the debug strips (DrawShadowConst5 draws mode 5 with stride 0x20). 16-byte aligned: the array
 // sits at [esp+0x90] in the game, directly behind `dir`, with the 8 spare bytes of the frame above it.
@@ -44,7 +45,6 @@ struct SRoadDbgLink { unsigned short m_a, m_b; };
 struct SRoadEnds { CVec4 hi, lo, nearLo, farLo; };
 
 extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);   // 0x001D7D50
-extern float g_shadowConst[4];          // 0x004D6730
 
 static __forceinline void SetDbgVertex(SRoadDbgVertex *v, const CVec4 &p, CRGBA colour)
 {
@@ -54,11 +54,13 @@ static __forceinline void SetDbgVertex(SRoadDbgVertex *v, const CVec4 &p, CRGBA 
     v->colour = colour;
 }
 
-// DrawShadowConst5 (0x43EC0, render/shadow.cpp) is a header inline in the game: its copy is called for the picked
-// link and expanded in the loop below. A copy of the body until physicsdebug.h holds it.
-static inline void DrawRoadStrip(int vertices, int count)
+// A strip of `count` vertices of 0x20 bytes with the shadow constant in vertex shader register 0x70. p5x: an inline function whose only user is
+// the function below (the game lays it out between render/shadow.cpp's functions): the picked link calls the copy at 0x2C9E2 and 0x2CC8F, the
+// loop has it expanded. render/shadow.cpp held a second body of it.
+// FUNCTION: 0x00043ec0 ?DrawShadowConst5@@YAXHH@Z
+inline void DrawShadowConst5(int vertices, int count)
 {
-    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
     RwXbDrawWithState(5, count, vertices, 0x20);
 }
 
@@ -154,7 +156,7 @@ void DrawTrafficDebug2C640()
                     SetDbgVertex(&v[3], nearHi, colour1);
                     SetDbgVertex(&v[4], ends.lo, colour0);
                     SetDbgVertex(&v[5], ends.hi, colour0);
-                    DrawRoadStrip((int)v, 6);
+                    DrawShadowConst5((int)v, 6);
                 }
                 if (hasNext) {
                     // The same at the far end, pointing back along the link.
@@ -171,7 +173,7 @@ void DrawTrafficDebug2C640()
                     SetDbgVertex(&v[3], ends.hi, colour0);
                     SetDbgVertex(&v[4], ends.farLo, colour1);
                     SetDbgVertex(&v[5], farHi, colour1);
-                    DrawRoadStrip((int)v, 6);
+                    DrawShadowConst5((int)v, 6);
                 }
             } else {
                 SetDbgVertex(&v[0], ends.nearLo, colour1);
@@ -180,7 +182,7 @@ void DrawTrafficDebug2C640()
                 SetDbgVertex(&v[3], nearHi, colour1);
                 SetDbgVertex(&v[4], ends.farLo, colour1);
                 SetDbgVertex(&v[5], farHi, colour1);
-                DrawRoadStrip((int)v, 6);
+                DrawShadowConst5((int)v, 6);
             }
         }
 
@@ -219,7 +221,7 @@ void DrawTrafficDebug2C640()
                         SetDbgVertex(&v[3], nearHi, colour1);
                         SetDbgVertex(&v[4], ends.lo, colour0);
                         SetDbgVertex(&v[5], ends.hi, colour0);
-                        DrawRoadStrip((int)v, 6);
+                        DrawShadowConst5((int)v, 6);
                     }
                     if (hasNext) {
                         dir = Vec4Sub(ends.nearLo, ends.farLo);
@@ -235,7 +237,7 @@ void DrawTrafficDebug2C640()
                         SetDbgVertex(&v[3], ends.hi, colour0);
                         SetDbgVertex(&v[4], ends.farLo, colour1);
                         SetDbgVertex(&v[5], farHi, colour1);
-                        DrawRoadStrip((int)v, 6);
+                        DrawShadowConst5((int)v, 6);
                     }
                 } else {
                     SetDbgVertex(&v[0], ends.nearLo, colour1);
@@ -244,7 +246,7 @@ void DrawTrafficDebug2C640()
                     SetDbgVertex(&v[3], nearHi, colour1);
                     SetDbgVertex(&v[4], ends.farLo, colour1);
                     SetDbgVertex(&v[5], farHi, colour1);
-                    DrawRoadStrip((int)v, 6);
+                    DrawShadowConst5((int)v, 6);
                 }
             }
             nextSeg = LinkNode(seg, node).m_seg[1];

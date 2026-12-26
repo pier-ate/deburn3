@@ -22,6 +22,7 @@
 #include "gamemodes/savestate.h"      // g_saveDevice
 #include "score/scoremessage.h"          // FormatInt
 #include "cg1/fenode.h"                  // HudFontTextWidth
+#include "render/graphicsmgr.h"
 
 // Per-TU constants (their own .bss copies with dynamic initialisers; 0x571098, 0x571118).
 static float kBarEdge  = 640.0f;
@@ -32,13 +33,11 @@ int  NewestSaveSlot();                  // 0x000D29C0
 
 extern float g_fe_407C58;               // 0x00407C58 (513.0)
 extern float g_fe_571074;               // 0x00571074 (g_fe_407C58 - 32.0, XCU init 0x2AC250)
-extern int   g_saveSpaceNeeded;         // 0x0044CB14 (profile block)
 extern int   g_fe_5710B0;               // 0x005710B0
 extern float g_fe_5710B8;               // 0x005710B8 (XCU init 0x2AC270)
 #include "core/vec2init.h"
 extern SVec2Init g_feScreenCentreData;  // 0x00407C68 (320, 240)
 #define g_feScreenCentre ((CVec2 &)g_feScreenCentreData)
-extern unsigned short *g_feTextHeap;    // 0x00559278 screen text bump allocator (64 bytes per text)
 
 // A UTF-16 argument for WStrFormat: either a caller's string or a decimal number (0xD2B90, 0xD2A90).
 struct SWStrArg
@@ -110,7 +109,7 @@ static __forceinline CFeBlock *MsgBoxMoveBlock(CFeBlockList *list)
 
 static __forceinline CFeSpriteDef *MsgBoxAlloc(int parent, int layer)
 {
-    CFeBlock *block = MsgBoxMoveBlock(&g_feTexDict.m_layers[layer].blocks);
+    CFeBlock *block = MsgBoxMoveBlock(&g_feFade.m_texDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -140,7 +139,7 @@ static __forceinline void MsgBoxFontText(CFeSpriteDef *spr, CFont *font, const C
 
 // FUNCTION: 0x000d0890 ?Func_D0890@CB3MessageBoxComponent@@
 // f2d 7 -> MATCH: MsgBoxFontText stores the font and the text through one `void **slots` pointer to invSize.
-// (formerly NONMATCHING w3d 10 -> 7 (permuter 540 s): the text-box block nested as `if (mode != 5) { if (mode != 6) {..} }` and tpos.y assigned after tpos.x (stores x, x, y as the game); left: the label's text store before the font store (a swap in MsgBoxFontText: 185 again); esc590 29 -> 10: the draw store through a named pointer local in MsgBoxFontText (`*drawSlot = draw`, like the font/text/1-over-w slots; the plain member store was sunk below the 1/size divides, and that also swapped XMM4/XMM5 for 30.0/320.0 in the loop: 29 -> 15), the text-box pivot/pos written member by member (pivot.y first, pos.y, pivot.x, pos.x: 23 -> 18, with the draw slot 10). Left: the game stores the label's text before the font (every text-first form: 185, the font gets spilled across HudFontTextWidth and the store sinks; tried direct casts, declaration orders, a text copy local), and pivot.x/pos.x/pos.y store order after the pushes (game x, x, y; ours y, x, x; `float ty` first 13, x-x-y 23, x-y-x 16). Permuter 900 s at 29 found nothing. esc588 731 -> 29, conv SAME (this=EBX, flag=CL, four on the stack, ret 0x10). Fixed: the game expands CFeTexDict::Alloc in the item loop and the bar block (TU-local MsgBoxAlloc; the first two Allocs stay calls) and SetupFontText in the labels (MsgBoxFontText, only HudFontTextWidth called): that was the missing 0x135 bytes; wide is a bool (byte test), panelFlags = 0x1B set at the top, `size` assigned (copied out of the return slot), Func_D19F0 returns int (no movzx), +0x70 is a CVec2 store, the text-heap bump `t = g; g += n`, returns true (`mov al,1`); in the driver: unaligned direct callers (this=EBX), g_font escaped, SetupTextBox stand-in with the game's write set. Left: XMM4/XMM5 swapped for 320.0/30.0 in the loop, the label's font store after the text store and the draw store scheduled earlier in the game, the text-box pivot.x stored after the pushes; tried: text-before-font with direct casts or named slots (frame +0x10), direct casts (39), tpos before tpivot (53). Before: p590 frame/this-on-stack notes; mvploop8 draft)
+// (formerly NONMATCHING w3d 10 -> 7 (permuter 540 s): the text-box block nested as `if (mode != 5) { if (mode != 6) {..} }` and tpos.y assigned after tpos.x (stores x, x, y as the game); left: the label's text store before the font store (a swap in MsgBoxFontText: 185 again); esc590 29 -> 10: the draw store through a named pointer local in MsgBoxFontText (`*drawSlot = draw`, like the font/text/1-over-w slots; the plain member store was sunk below the 1/size divides, and that also swapped XMM4/XMM5 for 30.0/320.0 in the loop: 29 -> 15), the text-box pivot/pos written member by member (pivot.y first, pos.y, pivot.x, pos.x: 23 -> 18, with the draw slot 10). Left: the game stores the label's text before the font (every text-first form: 185, the font gets spilled across HudFontTextWidth and the store sinks; tried direct casts, declaration orders, a text copy local), and pivot.x/pos.x/pos.y store order after the pushes (game x, x, y; ours y, x, x; `float ty` first 13, x-x-y 23, x-y-x 16). Permuter 900 s at 29 found nothing. esc588 731 -> 29, conv SAME (this=EBX, flag=CL, four on the stack, ret 0x10). Fixed: the game expands CFeTexDict::Alloc in the item loop and the bar block (TU-local MsgBoxAlloc; the first two Allocs stay calls) and SetupFontText in the labels (MsgBoxFontText, only HudFontTextWidth called): that was the missing 0x135 bytes; wide is a bool (byte test), panelFlags = 0x1B set at the top, `size` assigned (copied out of the return slot), Func_D19F0 returns int (no movzx), +0x70 is a CVec2 store, the text-heap bump `t = g; g += n`, returns true (`mov al,1`); in the driver: unaligned direct callers (this=EBX), g_graphicsManager.m_font escaped, SetupTextBox stand-in with the game's write set. Left: XMM4/XMM5 swapped for 320.0/30.0 in the loop, the label's font store after the text store and the draw store scheduled earlier in the game, the text-box pivot.x stored after the pushes; tried: text-before-font with direct casts or named slots (frame +0x10), direct casts (39), tpos before tpivot (53). Before: p590 frame/this-on-stack notes; mvploop8 draft)
 // Lays out the message box: mode (+0x90) 0 = text only, 1-4 = text and choices, 5 = choices only, 6 = save
 // slots. The panel goes to +0x88, the text sprite to +0x8C, one label per item to +0x38.., the bar to +0x4C.
 bool CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned short *text, int sel, bool wide)
@@ -151,21 +150,21 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned shor
     CONV_STACK(wide);
     m_active = true;
     m_0B = false;
-    int parent = g_feTexDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_textureId;
     int panelFlags = 0x1B;
     Raw<char>(0x90) = (char)mode;
     Raw<bool>(0x6C) = flag;
     Raw<float>(0xF4) = 0.0f;
-    Raw<CFeSpriteDef *>(0x88) = g_feTexDict.Alloc(parent, m_layer);
+    Raw<CFeSpriteDef *>(0x88) = g_feFade.m_texDict.Alloc(parent, m_layer);
     if (Raw<char>(0x90) != 5)
-        Raw<CFeSpriteDef *>(0x8C) = g_feTexDict.Alloc(parent, m_layer + 1);
+        Raw<CFeSpriteDef *>(0x8C) = g_feFade.m_texDict.Alloc(parent, m_layer + 1);
     if (Raw<char>(0x90) == 6) {
-        unsigned short *t = g_feTextHeap;
-        g_feTextHeap += 0x20;
+        unsigned short *t = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x20;
         Raw<unsigned short *>(0x5DC) = t;
     }
     Raw<CVec2>(0x70) = CVec2(0.0f, 0.0f);
-    Raw<CFont *>(0x80) = g_font;
+    Raw<CFont *>(0x80) = g_graphicsManager.m_font;
     Raw<float>(0x7C) = 1.0f;
     Raw<float>(0x78) = g_k3A7964;
     Raw<short>(0x84) = -1;
@@ -244,10 +243,10 @@ void CB3MessageBoxComponent::Slot0(int arg)
         return;
     int i;
     CVec2 p;
-    switch (g_feScreenPhase) {
+    switch (g_feFade.m_phase) {
     case 2: {
         float step = 0.6f / (float)n;
-        float t = g_fe_557A60;
+        float t = g_feFade.m_progress;
         for (int i = 0; i < n; i++) {
             float slide = g_fe_571124;
             float rate = g_fe_5710F0;
@@ -284,8 +283,8 @@ void CB3MessageBoxComponent::Slot0(int arg)
     }
     case 3:
     case 4: {
-        float t = g_fe_557A60;
-        int sel = g_feScreenPhase == 3 ? (int)Raw<unsigned short>(0x0C) : -1;
+        float t = g_feFade.m_progress;
+        int sel = g_feFade.m_phase == 3 ? (int)Raw<unsigned short>(0x0C) : -1;
         if (Raw<int>(0x50) >= 0) {
             Raw<int>(0x50) = -1;
             for (i = 0; i < n; i++) {
@@ -316,7 +315,7 @@ void CB3MessageBoxComponent::Slot0(int arg)
             } else {
                 CVec4 c = Raw<CFeSpriteDef *>(0x38 + i * 4)->colour;
                 if (Raw<bool>(0x6C) && Raw<bool>(0x14 + i * 8))
-                    c = g_feColourHighlight;
+                    c = g_feFade.m_highlight;
                 c.w = a;
                 Raw<CFeSpriteDef *>(0x38 + i * 4)->colour = c;
             }
@@ -348,7 +347,7 @@ static __forceinline void MsgBoxItemLabel(CB3MessageBoxComponent *self, bool fla
     CFeSpriteDef *spr = self->Raw<CFeSpriteDef *>(0x38 + index * 4);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
-    MsgBoxFontText(spr, g_font, &anchor, &pivot, &(&g_feFade.colour)[style],
+    MsgBoxFontText(spr, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style],
                    self->Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText, height);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
@@ -363,7 +362,7 @@ static __forceinline void MsgBoxSelBar(CB3MessageBoxComponent *self, float t)
     float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
     y += (float)self->Raw<unsigned short>(0x0C) * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)self->Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget);
+    ((CFeSpriteSetup *)self->Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, &g_feFade.m_white);
 }
 
 // FUNCTION: 0x000d1830
@@ -385,7 +384,7 @@ void CB3MessageBoxComponent::Func_D1830(bool flag, int index, float x)
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + index * 4);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
-    spr->SetupFontText(height, g_font, &anchor, &pivot, &(&g_feFade.colour)[style], Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText);
+    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;
@@ -401,7 +400,7 @@ void CB3MessageBoxComponent::Func_D1930(float t)
     float y = Raw<CVec2 *>(0x88)->y + Raw<float>(0xF4) + 15.0f;
     y += (float)Raw<unsigned short>(0x0C) * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget);
+    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, &g_feFade.m_white);
 }
 
 // The list position pair {cursor, count}.
@@ -417,7 +416,7 @@ static __forceinline void SetListPos(unsigned short *pos, int cur, int count)
 // `ok = slot.profile.empty` in the empty arm (the game stores the constant 1 there: written as `true` VC takes the zero
 // register away, 239); `for (i = 0;` in both loops on one `i` initialised at the top (`for (; ..)` in the first: 239).
 // Left: that `ok` store, and label / item in ESI / EDI in the second loop (game EDI / ESI; 250 declaration and helper forms).
-// Older: h18w 292 -> 223: the second slot loop's empty arm first; h11w 329 -> 292: the second slot loop formats the label in both arms instead of a goto, and stores profiles[i] first; other goto-free forms of the first loop were no better; older: w60b 374 -> 360: the function-scope `int i = 0;` is initialised at the top and the first slot loop continues from it (`for (; i < kNumSaveSlots; i++)`, the second keeps `i = 0`): VC then forms the zero register at entry (`xor edi,edi`: cur = 0 is `mov [esp+0xc],edi`, as the game's `mov [esp+0x10],ebx`), which the old `int i;` form never did; left: the register choice (zero in EDI, this in EBX, 1 in ESI where the game has zero EBX, this ESI, 1 EDI), `saves == 0` is still `test eax,eax` (the game `cmp eax,ebx`), loop 1's `i` is a stack slot [esp+0x14] shared with `count` (VC folds i == count == 3 after the loop; the game keeps both), and both loops keep `ok` in a stack byte (the game: BL in loop 2); tried: `for (; i ..)` in BOTH loops 355 but 257 insns vs 264 (the game re-zeroes loop 2), declaring i before count/cur (360, same); w51c 375 -> 374 (one function-scope `int i` for both slot loops, f35a): the cause is the web order, not statements: in the game EBX holds the constant 0 from the prologue (`xor ebx,ebx`; cur = 0 is `mov [esp+0x10],ebx`, `saves == 0` is `cmp eax,ebx`) and that register IS the first slot loop's `i` (`mov eax,ebx` = Validate(i), `lea ecx,[ebx+1]`, `inc ebx`), EDI holds the constant 1, ESI = this is the walked item pointer in both loops and `this` is reloaded from [esp+0x34] after them; ours keeps this in EBX through the loops, has no zero register and spills i to [esp+0x18]; the second loop's `ok` is BL in the game (i in [esp+0x1c]) and a stack byte in the first loop (ours: [esp+0x30] in both); esc588: returns int (the game's caller pushes EAX with no movzx); esc567 382 -> 380: the driver no longer escapes &g_saveSpaceNeeded (tools/escprune.py);structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)
+// Older: h18w 292 -> 223: the second slot loop's empty arm first; h11w 329 -> 292: the second slot loop formats the label in both arms instead of a goto, and stores profiles[i] first; other goto-free forms of the first loop were no better; older: w60b 374 -> 360: the function-scope `int i = 0;` is initialised at the top and the first slot loop continues from it (`for (; i < kNumSaveSlots; i++)`, the second keeps `i = 0`): VC then forms the zero register at entry (`xor edi,edi`: cur = 0 is `mov [esp+0xc],edi`, as the game's `mov [esp+0x10],ebx`), which the old `int i;` form never did; left: the register choice (zero in EDI, this in EBX, 1 in ESI where the game has zero EBX, this ESI, 1 EDI), `saves == 0` is still `test eax,eax` (the game `cmp eax,ebx`), loop 1's `i` is a stack slot [esp+0x14] shared with `count` (VC folds i == count == 3 after the loop; the game keeps both), and both loops keep `ok` in a stack byte (the game: BL in loop 2); tried: `for (; i ..)` in BOTH loops 355 but 257 insns vs 264 (the game re-zeroes loop 2), declaring i before count/cur (360, same); w51c 375 -> 374 (one function-scope `int i` for both slot loops, f35a): the cause is the web order, not statements: in the game EBX holds the constant 0 from the prologue (`xor ebx,ebx`; cur = 0 is `mov [esp+0x10],ebx`, `saves == 0` is `cmp eax,ebx`) and that register IS the first slot loop's `i` (`mov eax,ebx` = Validate(i), `lea ecx,[ebx+1]`, `inc ebx`), EDI holds the constant 1, ESI = this is the walked item pointer in both loops and `this` is reloaded from [esp+0x34] after them; ours keeps this in EBX through the loops, has no zero register and spills i to [esp+0x18]; the second loop's `ok` is BL in the game (i in [esp+0x1c]) and a stack byte in the first loop (ours: [esp+0x30] in both); esc588: returns int (the game's caller pushes EAX with no movzx); esc567 382 -> 380: the driver no longer escapes &g_saveJob.m_clustersNeeded (tools/escprune.py);structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)
 // h9w 360 -> 329 (~580 builds): declarations cur, i, count; the menu item through a reference in both slot loops; mode
 // 5's third text through MsgBoxPickText. The zero is now in EBX as in the game; left: `this` / the constant 1 in ESI / EDI (ours EDI / ESI), and `ok` in the dead
 // parameter slot of `sel` where the game gives it a frame byte. No gain: CONV_STACK(sel), a counter per loop, the loops
@@ -467,7 +466,7 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
         cur = 1;
         if (sel <= 1)
             cur = sel;
-        if (g_feCurrentScreen == &g_screenMgr.m_s3184) {
+        if (g_feFade.m_screen == &g_screenMgr.m_s3184) {
             int saves = g_saveDevice.CountSaves(0);
             Raw<SMenuItem>(0x10).text = g_textBank->strings[0x648 / 4];
             Raw<SMenuItem>(0x10).highlighted = !saves;
@@ -508,7 +507,7 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
         count = 3;
         cur = Raw<int>(0x68) = NewestSaveSlot();
         const SProfileRecord *profiles[kNumSaveSlots];
-        if (g_feCurrentScreen == &g_screenMgr.m_s17D8) {
+        if (g_feFade.m_screen == &g_screenMgr.m_s17D8) {
             for (i = 0; i < kNumSaveSlots; i++) {
                 SMenuItem &item = Raw<SMenuItem>(0x10 + i * 8);
                 UTF16 *label = (UTF16 *)&Raw<char>(0x92 + i * 0x20);
@@ -531,7 +530,7 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
                 item.highlighted = ok;
                 item.m_05 = false;
             }
-        } else if (g_feCurrentScreen == &g_screenMgr.m_s17E4 || g_feCurrentScreen == &g_screenMgr.m_s1810) {
+        } else if (g_feFade.m_screen == &g_screenMgr.m_s17E4 || g_feFade.m_screen == &g_screenMgr.m_s1810) {
             for (i = 0; i < kNumSaveSlots; i++) {
                 SSaveSlot &slot = g_saveGame.m_slots[i];
                 profiles[i] = &slot.profile;
@@ -539,7 +538,7 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
                 UTF16 *label = (UTF16 *)&Raw<char>(0x92 + i * 0x20);
                 bool ok = false;
                 if (slot.profile.empty) {       // h18w: the empty arm first (292 -> 223)
-                    if (g_saveDevice.m_freeClusters < g_saveSpaceNeeded) {
+                    if (g_saveDevice.m_freeClusters < g_saveJob.m_clustersNeeded) {
                         WStrCopy(label, g_textBank->strings[0x22bc / 4]);
                         ok = true;
                     } else {
@@ -702,31 +701,31 @@ void CB3MessageBoxComponent::Release()
 {
     CONV_ALIGN_NEED();
     m_active = false;
-    g_feTexDict.Free(m_layer, Raw<void *>(0x88));
+    g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x88));
     if (Raw<char>(0x90) != 5)
-        g_feTexDict.Free(m_layer + 1, Raw<void *>(0x8C));
+        g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x8C));
     if (Raw<void *>(0x4C)) {
-        g_feTexDict.Free(m_layer + 1, Raw<void *>(0x4C));
+        g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x4C));
         Raw<void *>(0x4C) = 0;
     }
     if (Raw<void *>(0x38)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x38), m_layer + 1);
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x38), m_layer + 1);
         Raw<void *>(0x38) = 0;
     }
     if (Raw<void *>(0x3C)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x3C), m_layer + 1);
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x3C), m_layer + 1);
         Raw<void *>(0x3C) = 0;
     }
     if (Raw<void *>(0x40)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x40), m_layer + 1);
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x40), m_layer + 1);
         Raw<void *>(0x40) = 0;
     }
     if (Raw<void *>(0x44)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x44), m_layer + 1);
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x44), m_layer + 1);
         Raw<void *>(0x44) = 0;
     }
     if (Raw<void *>(0x48)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x48), m_layer + 1);
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x48), m_layer + 1);
         Raw<void *>(0x48) = 0;
     }
     if (g_widgetMgr.m_w49D0.m_active)
@@ -842,7 +841,6 @@ struct CFeIconXform;
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                              // 0x001C4750
-extern CVec4 g_feColourSelected;        // 0x00557890
 extern SVec2Init g_fe_407C80Data;  // 0x00407C80 (0, 0.5): stat label pivot
 #define g_fe_407C80 ((CVec2 &)g_fe_407C80Data)
 extern SVec2Init g_fe_407C88Data;  // 0x00407C88 (1, 0.5): stat value pivot
@@ -907,7 +905,6 @@ static __forceinline void MsgBoxDigits(UTF16 *p, unsigned n, UTF16 sep)
 
 // w32f: the game expands CB3TableComponent::Func_ED090 (flags 2) inside Func_D2020 (0xD274C..0xD29AC) and keeps the
 // out-of-line 0xED090 for its other callers: a TU-local forceinline copy of the body (the w32c rule).
-extern CVec4 g_feListColour;            // 0x00557980
 
 // 0x1C6850 CFeTexDict::Alloc and 0xFAD30 CFeSpriteSetup::SetupPanelEx are expanded inside Func_D2020 too (the
 // other callers keep the calls): TU-local copies of the bodies.
@@ -929,7 +926,7 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
     ((int *)inv)[3] = b;                // m_2C
     p->pos = *anchor - *pivot * *size;
     p->size = *size;
-    p->colour = g_feWhite;
+    p->colour = g_feFade.m_white;
     p->draw = DrawFePanelEx;
 }
 
@@ -942,12 +939,12 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
     if (panelBox)
         t.m_flags |= 2;
     t.Raw<int>(0x1C) = 0;
-    int root = g_feTexDict.m_textureId;
-    CFeSpriteDef *text = AllocInline(root, g_feTexDict.m_layers + t.m_layer + 1);
+    int root = g_feFade.m_texDict.m_textureId;
+    CFeSpriteDef *text = AllocInline(root, g_feFade.m_texDict.m_layers + t.m_layer + 1);
     t.m_0c = text;
-    text->SetupAnchoredRect(data, anchor, &g_feListColour, pivot, size);
+    text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
     if (t.m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, g_feTexDict.m_layers + t.m_layer);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, g_feFade.m_texDict.m_layers + t.m_layer);
         t.m_10 = (int)back;
         if (t.m_flags & 2)
             SetupPanelExInline(back, anchor, pivot, &((CFeSpriteDef *)t.m_0c)->size, 0x1F, 0);
@@ -966,7 +963,7 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
 // exact, 83: only the registers of the text loads left), and the equal choice on the timestamp for those registers.
 // Older notes: (m22w 30 unchanged, 47 builds; not applied, 6: the header is right with the cells store in equal arms on `(int)cols > 0 && (int)cols > count` (build/agent_m22w/s/n2.py "d"); left: the value cell's lea and `style = 0` against the first draw store. m20w 30 unchanged, 27 builds: header addresses and registers right with the origin copied in equal arms, its spill store then 2 rows late (14). m15w 30 unchanged, 47 builds on m10w's 8 form: the two column / cell addresses change places (10) or
 // registers (8), never both; the row's constant goes to EBX with the pointers named (34-36). m10w 30 unchanged, not applied 8 (24 builds): m9w's form with the cells' address taken before the columns' and
-// `value->style = 0` after label.data; left: those two leas swapped (game columns EAX first, then cells ECX, count EDX), the style store one row off. m9w, not applied, 10 (75 builds): -1.0f read from g_k3B16C0 into `m`; lines in a local, the +0x108 store, count in a local; the cells' then the columns' address in equal arms on `rec`; a BLOCK_BORDER; the stores +0x10C, +0x110, +0x114; CVec2(m, m) at +0xF8; 5 and 2; and `stamp ? stamp : stamp` as FromSeconds' argument (101 -> 18: turns the scratch registers of everything after it). Left: the two leas in swapped order, `value->style = 0` two rows early. m2x 32 -> 30: the row's record through one named pointer; the header's stores: 60 forms, 37-163; i7x 38 -> 32, ~900 forms: the cells' draw records as an indexed array of label / value pairs; left: the table header's four stores; h14w 40 -> 38, the link's score: g_feWhite defined in the driver; older: w53d 497 -> 493: the two minus-sign writes go through MsgBoxPutMinus, `UTF16 *e = cursor++; *e = g_minusSign;` (the w53b SetV form; `e = cursor; *e = ..; cursor = e + 1` is 497, the plain `*out++ =` 497); left: the game stores through the copied cursor and bumps it in place (`mov eax,esi; neg ecx; mov [eax],bx; add eax,2`), ours stores through the base and writes `lea eax,[ebx+2]` (the base copy-propagates into the arm); w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
+// `value->style = 0` after label.data; left: those two leas swapped (game columns EAX first, then cells ECX, count EDX), the style store one row off. m9w, not applied, 10 (75 builds): -1.0f read from g_k3B16C0 into `m`; lines in a local, the +0x108 store, count in a local; the cells' then the columns' address in equal arms on `rec`; a BLOCK_BORDER; the stores +0x10C, +0x110, +0x114; CVec2(m, m) at +0xF8; 5 and 2; and `stamp ? stamp : stamp` as FromSeconds' argument (101 -> 18: turns the scratch registers of everything after it). Left: the two leas in swapped order, `value->style = 0` two rows early. m2x 32 -> 30: the row's record through one named pointer; the header's stores: 60 forms, 37-163; i7x 38 -> 32, ~900 forms: the cells' draw records as an indexed array of label / value pairs; left: the table header's four stores; h14w 40 -> 38, the link's score: g_feFade.m_white defined in the driver; older: w53d 497 -> 493: the two minus-sign writes go through MsgBoxPutMinus, `UTF16 *e = cursor++; *e = g_minusSign;` (the w53b SetV form; `e = cursor; *e = ..; cursor = e + 1` is 497, the plain `*out++ =` 497); left: the game stores through the copied cursor and bumps it in place (`mov eax,esi; neg ecx; mov [eax],bx; add eax,2`), ours stores through the base and writes `lea eax,[ebx+2]` (the base copy-propagates into the arm); w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
 // block-scope pivot/at message locals as two function-scope locals (541, same code), panel size/anchor/pivot declared pivot-first (559), the time-format
 // ternary as an if/else local (541, same code), rec6[2] = label stored first (544; the game anchors the record pointer on rec6[1]) -- the layout left is
 // frame slots (game hidden/date 0x20, message at 0x30, selected 0x40; ours message 0x18) and register homes (the game frees EDI/ESI after the last `this` use and
@@ -984,7 +981,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     // esc489: the record pointer and the box centre after the ED140 call (the game computes them there,
     // 0xD206A; computed above it, pos was read once and went to the stack: this=EDI, pos [ebp+8], ret 4).
     CVec4 selected;
-    selected.v = g_feColourSelected.v;
+    selected.v = g_feFade.m_selected.v;
     SProfileRecord *rec = &g_saveGame.m_slots[pos].profile;
 #define D2020_CENTRE_Y (Raw<float>(0xF4) * 0.5f + Raw<CFeSpriteDef *>(0x88)->pos.y)
 
@@ -1000,7 +997,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
         Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, (const CVec2 *)&at, (const CVec2 *)&pivot, (fade),   \
                                                 g_textBank->strings[(id) / 4], &Raw<char>(0x70), 3, 0);          \
     } while (0)
-    if (g_feCurrentScreen == &g_screenMgr.m_s17D8) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s17D8) {
         if (rec->empty) {
             D2020_MESSAGE(&g_feFade, 0x22C4);
             return;
@@ -1009,9 +1006,9 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
             D2020_MESSAGE(&g_feFade, 0x220);
             return;
         }
-    } else if (g_feCurrentScreen == &g_screenMgr.m_s17E4 || g_feCurrentScreen == &g_screenMgr.m_s1810) {
+    } else if (g_feFade.m_screen == &g_screenMgr.m_s17E4 || g_feFade.m_screen == &g_screenMgr.m_s1810) {
         if (rec->empty) {
-            if (g_saveDevice.m_freeClusters < g_saveSpaceNeeded)
+            if (g_saveDevice.m_freeClusters < g_saveJob.m_clustersNeeded)
                 D2020_MESSAGE(&g_feFade, 0x22C8);
             else
                 D2020_MESSAGE(&g_feFade, 0x22C4);
@@ -1120,13 +1117,13 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
         v->text[0][i].colour.v = selected.v;
         v->text[0][i].text = Raw<const unsigned short *>(0x514 + i * 4);
         v->text[0][i].height = 24.0f;
-        v->text[0][i].font = g_font;
+        v->text[0][i].font = g_graphicsManager.m_font;
         v->text[0][i].style = 0;
         v->text[1][i].pivot = g_fe_407C88;
         v->text[1][i].colour.v = selected.v;
         v->text[1][i].text = Raw<const unsigned short *>(0x528 + i * 4);
         v->text[1][i].height = 24.0f;
-        v->text[1][i].font = g_font;
+        v->text[1][i].font = g_graphicsManager.m_font;
         v->text[1][i].style = 0;
         v->cells[i][0].draw = (void *)DrawFeCellFitB;
         v->cells[i][0].drawText = (void *)FeDrawCellText;

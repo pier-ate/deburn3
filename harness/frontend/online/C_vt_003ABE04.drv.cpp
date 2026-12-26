@@ -20,6 +20,9 @@
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 void COnlineScreen3ABE04::Slot1() {}
 extern struct CFeHelpText g_feHelp;  // 0x0046889C

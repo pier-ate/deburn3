@@ -14,7 +14,6 @@ float     g_fe_56FDE8;
 #ifndef BGO_NO_4D4244
 #endif
 #ifndef BGO_NO_LISTCOLOUR
-CVec4     g_feListColour;
 #endif
 #ifndef BGO_NO_UNITUV
 CVec2     g_feUnitUV5576B0[2];
@@ -29,7 +28,6 @@ CTexture *g_feArrowTexture[32];
 #ifndef BGO_NO_CAMERA
 #endif
 #ifndef BGO_NO_CAMERATARGET
-char      g_feCameraTarget[0x40];
 #endif
 
 // The callees of the cases that fold away: they only have to link.

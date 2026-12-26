@@ -10,6 +10,7 @@
 #include "input/options.h"
 #include "profile/records.h"
 #include "common/pin.h"
+#include "render/graphicsmgr.h"
 
 void StartLoad();
 void StartDelete();
@@ -38,7 +39,8 @@ CSaveFlowMaster g_saveFlowMaster;
 CStateMachine  g_saveFlow;
 extern const CStateEntry g_saveFlowStates[];
 extern const CStateEntry g_saveMasterStates[];
-float g_screenOffsetY;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 extern int g_saveDeleteResult;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)
 CSoundMgr g_soundMgr;                   // 0x0040B310
 // Its virtuals (the object needs the vtable); not called here.

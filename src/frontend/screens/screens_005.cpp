@@ -30,12 +30,12 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
-    w->m_64 = g_feFlag_55927D;
+    w->m_64 = g_feFade.m_19fd;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 16;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 16;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     return layer;
 }
 
@@ -47,14 +47,14 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 bool __stdcall Func_72A30(void *screen)
 {
     char *screenBytes = (char *)screen;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     screenBytes[0x178] = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;

@@ -15,8 +15,7 @@
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (declared in hud/hudwidget.h)
 
 // Skid points sit 8.5 cm above the contact point. (b4x) Static bytes in the game, no start-up code: core/vec4init.h.
-SVec4Init g_skidLiftData = { 0.0f, 0.0854f, 0.0f, 0.0f };    // 0x003FBD10
-#define g_skidLift ((CVec4 &)g_skidLiftData)
+CVec4F g_skidLift(0.0f, 0.0854f, 0.0f, 0.0f);                // 0x003FBD10
 
 // FUNCTION: 0x0003b0b0
 inline void CSkidMgr::CopyPoint(CSkidPoint *dst, int to, const CSkidPoint *src, int from)

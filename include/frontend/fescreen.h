@@ -25,11 +25,11 @@ __forceinline void PlayFeStartSound()
 // fade-out phase (3).
 __forceinline void BeginScreenExit(bool flag)
 {
-    g_fe_557A68 = 2;
-    g_feFlag_55927F = flag;
-    g_fe_557A6C = g_game.input.m_b38;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 3;
+    g_feFade.m_result = 2;
+    g_feFade.m_startFlag = flag;
+    g_feFade.m_pad = g_game.input.m_b38;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 3;
     PlayFeStartSound();
 }
 

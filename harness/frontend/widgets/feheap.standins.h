@@ -1,19 +1,18 @@
 // Shared stand-ins for the wave-1 widget TUs.
 #include "frontend/feheap.h"
 
-int           g_feNextLayer;
-CFeWidget    *g_feWidgets;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 int           g_sink;
 
 // In the game 0x557A4C sits inside a larger front-end object whose address escapes, so code
 // re-reads it after every store through a block pointer. Taking its address reproduces that.
-void *volatile harness_escape_feHeapLayers = &g_feTexDict.m_layers;
-void *volatile harness_escape_feNextLayer = &g_feNextLayer;
-void *volatile harness_escape_feWidgets = &g_feWidgets;
+void *volatile harness_escape_feHeapLayers = &g_feFade.m_texDict.m_layers;
+void *volatile harness_escape_feNextLayer = &g_feFade.m_nextLayer;
+void *volatile harness_escape_feWidgets = &g_feFade.m_widgets;
 
 // 0x1C68C0 CFeTexDict::Free: `inline` in the 2D library's file, so LTCG inlines it across files.
 // The address keeps the out-of-line copy (as the game's 0x1C68C0).
-CFeTexDict g_feTexDict;
 inline void CFeTexDict::Free(int layer, void *mem)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;

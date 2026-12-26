@@ -12,6 +12,7 @@
 #include "physics/physicsdebug.h"
 #include "common/pin.h"
 #include "common/conv.h"
+#include "render/graphicsmgr.h"
 
 void DrawTrafficDebug2C640();           // 0x0002C640
 static void (*volatile g_opaque)();
@@ -31,10 +32,11 @@ void BindShadowTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 // h11c: 0x43EC0 DrawShadowConst5 is an inline copy in the source (called for the picked link, expanded in the loop); what it
 // calls is escaped here as in the game.
-float g_shadowConst[4];                 // 0x004D6730
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = mode + b + a + size; g_opaque(); }
 PIN_FUNC(RwXbDrawWithState);
-void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, g_shadowConst };
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, g_graphicsManager.m_shadowConst };
 
 void *volatile g_roadEscape[] = { &g_trafficSystem, g_roadSegs, g_pickupState, &g_raceState };
 

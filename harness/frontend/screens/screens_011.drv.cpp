@@ -21,8 +21,8 @@ char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 #define g_fe_57BD1E IN_OBJECT(g_netSession, 0x939e, bool *)  // 0x57BD1E
 void *volatile g_escapeFlag011 = &g_fe_57BD1E;
-// esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape011[] = { g_feLoaderStorage, &g_textBank, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_feCurrentScreen };
+// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape011[] = { g_feLoaderStorage, &g_textBank, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_screen };
 
 // 0x152E0 CB3FrontEnd::StopMovie: this on the stack (ret 4).
 void CB3FrontEnd::StopMovie()

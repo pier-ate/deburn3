@@ -124,8 +124,6 @@ void CCarView::Func_125AC0()
 
 // 0x10A440 SetCarMatrix: the real body (surfaces.bind.cpp).
 // ---- 0x110280 callees (stand-ins) ----
-extern CVehicleTuning g_vehicleTuning[];          // 0x00478A50
-int g_cullTotals[2][6];                     // 0x00479530
 extern int g_netStampLead8;                   // 0x003EBDC0
 extern int g_netStampWords[];           // 0x003EBDCC
 extern bool g_netClockFlag;                        // 0x004A1D8C

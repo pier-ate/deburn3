@@ -6,6 +6,7 @@
 #include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "frontend/fefade.h"
 
 // Opaque calls (clobber EAX/ECX/EDX like a real call, preserve callee-saved registers).
 static void (*volatile g_feClob1)();
@@ -52,23 +53,18 @@ extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
-CFeFade    g_feFade;
-void      *g_feCurrentScreen;
-float      g_feScreenTimer;
-int        g_feScreenPhase;
-bool       g_feFlag_55927D;
-bool       g_feFlag_55927F;
+#define FE_HAS_FEFADE                   // p8x: for online/online_standins.h
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game   g_game;
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
 #pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
-int        g_fe_557A68;
-int        g_fe_557A6C;
 float      g_fe_557838;
 #define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560
 // In the game these globals sit inside objects whose addresses escape, so LTCG may not reorder
 // accesses to them (wave1-world-modes-fe.md rule 6).
-void *volatile g_feEscape[] = { &g_sfx, &g_fe_557A6C, &g_fe_557A68 };
+void *volatile g_feEscape[] = { &g_sfx, &g_feFade.m_pad, &g_feFade.m_result };
 #endif
 
 #endif

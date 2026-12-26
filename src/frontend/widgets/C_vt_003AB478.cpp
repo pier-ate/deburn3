@@ -13,12 +13,13 @@
 #include "frontend/fecommon.h"
 #include "frontend/fetally.h"           // CHudSprite
 #include "frontend/C_vt_003AB5D8.h"     // CFeSprite::SetText
-#include "frontend/fesprite.h"          // g_feTextColour
+#include "frontend/fesprite.h"          // g_feFade.m_text
 #include "core/textbank.h"
 #include <stddef.h>
 #include <float.h>
 #include "core/conv.h"                  // MATCH_VOLATILE
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
+#include "render/graphicsmgr.h"
 
 extern const int g_fe395710[][2];       // 0x395710 (stride 8; text ids of the layout modes)
 extern const int g_fe395728[];          // 0x395728
@@ -42,16 +43,16 @@ void C_vt_003AB478::Release()
     m_active = false;
     for (int i = 0; i < 3; i++) {
         if (m_sprites[i]) {
-            g_feTexDict.FreeInline(m_sprites[i], m_layer);
+            g_feFade.m_texDict.FreeInline(m_sprites[i], m_layer);
             m_sprites[i] = 0;
         }
     }
     if (m_sprites[3]) {
-        g_feTexDict.FreeInline(m_sprites[3], m_layer + 1);
+        g_feFade.m_texDict.FreeInline(m_sprites[3], m_layer + 1);
         m_sprites[3] = 0;
     }
     if (m_sprites[4]) {
-        g_feTexDict.FreeInline(m_sprites[4], m_layer + 1);
+        g_feFade.m_texDict.FreeInline(m_sprites[4], m_layer + 1);
         m_sprites[4] = 0;
     }
 }
@@ -130,16 +131,16 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
 static __forceinline void PromptTextRef(CHudSprite *spr, const wchar_t *text, const CVec2 &pos, const CVec2 &pivot,
                                         int c, float height)
 {
-    spr->SetPromptText(g_font, &pos, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, c, height, text, 0, FLT_MAX);
+    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, c, height, text, 0, FLT_MAX);
 }
 static __forceinline void TitleTextRef(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const unsigned short *text)
 {
-    spr->SetText(&pos, &pivot, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
+    spr->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
 }
 
 // FUNCTION: 0x000b8bc0 ?Func_B8BC0@C_vt_003AB478@@QAEXXZ (MATCHING m4x 49 -> MATCH: the second prompt's text read as an equal-arm ternary, the sprite through a local. Older: h14w 53 -> 49: the third prompt's position is written `[1] + [2]`, the anchor first; older: w50b 395 -> 382: the SetPromptText / SetText calls' pivot and computed position are by-reference temporaries (PromptTextRef / TitleTextRef, one fresh CVec2(0.5, 0.5) per call as the game: its pivot temps share the slot of the final loop's `c` at 0x30) and the title's `p` is a copy-init of g_fe4065A0[3] (only x goes through memory); still frame 0x44 vs 0x34: our ints v0/v1/v2/root start 8 bytes higher (a CVec2-sized slot at the very bottom is allocated and never referenced) and size / offset sit 8 higher than the game's 0x20 / 0x28; tried w50b with no change: `*pos - pivot * size` without the `offset` local, FeInlinePromptText taking the pivot as a float (by-value CVec2 is C2719); older: frame 0x44 vs game 0x34: address-taken CVec2 locals do not share the game's slots, and the schedule of the inline SetPromptText block differs (~300 diff lines, mostly offset-shifted copies); control flow, switch table, callee conventions (font=EAX/this=EDI, text=ECX), layer=EBX, edi=&m_0C and the rolled alpha loop agree; tried: for vs do-while loop (do-while rolls it), function-scope pivot and pos (frame 0x54), by-reference temporary pivot for the inline block, block-scoped pivot per call)
 // h8w 346 -> 53: the driver links the real SetPromptText / MeasurePromptText / SetText bodies and escapes g_textBank and
-// g_font (207: the old stand-ins kept their pointer arguments, so the caller's vectors escaped); the common stores of
+// g_graphicsManager.m_font (207: the old stand-ins kept their pointer arguments, so the caller's vectors escaped); the common stores of
 // case 7 and case 11 are written once after the if (VC duplicates the tail into both arms). Left: the second prompt's
 // block only. The game keeps v1 in EDI from the compare to the text load, the new sprite in EDX and copies it to EDI
 // last; ours reloads the sprite from m_sprites[2]. A sprite local or m_sprites[2] for the store takes EDI away from v1
@@ -152,7 +153,7 @@ void C_vt_003AB478::Func_B8BC0()
     int v2 = 0xF90;
     int v0 = 0xF90;
     int v1 = 0xF90;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     switch (m_mode) {
     case 1:
         v0 = 0xB32;
@@ -196,20 +197,20 @@ void C_vt_003AB478::Func_B8BC0()
         v1 = 0xCA2;
         break;
     }
-    m_sprites[0] = g_feTexDict.Alloc(root, m_layer);
-    m_sprites[1] = g_feTexDict.Alloc(root, m_layer);
+    m_sprites[0] = g_feFade.m_texDict.Alloc(root, m_layer);
+    m_sprites[1] = g_feFade.m_texDict.Alloc(root, m_layer);
     {
         CFeSpriteDef *spr = m_sprites[0];
-        FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_font,
+        FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_graphicsManager.m_font,
                            (const wchar_t *)g_textBank->strings[0x389], &g_fe4065A0[0], CVec2(0.5f, 0.5f),
-                           (const CVec4 *)g_feCameraTarget, 1, 1, 1, 40.0f, 40.0f, 0, FLT_MAX);
+                           &g_feFade.m_white, 1, 1, 1, 40.0f, 40.0f, 0, FLT_MAX);
     }
     PromptTextRef((CHudSprite *)m_sprites[1], (const wchar_t *)g_textBank->strings[v0], g_fe4065A0[1], CVec2(0.5f, 0.5f),
                   0, 24.0f);
     Raw<CVec2>(0x28) = m_sprites[1]->pos;
     Raw<CVec2>(0x38) = m_sprites[1]->size;
     if (v1 != 0xF90) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer);
+        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer);
         m_sprites[2] = spr;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos;
@@ -221,8 +222,8 @@ void C_vt_003AB478::Func_B8BC0()
         Raw<CVec2>(0x40) = m_sprites[2]->size;
     }
     if (v2 != 0xF90) {
-        m_sprites[4] = g_feTexDict.Alloc(root, m_layer + 1);
-        m_sprites[3] = g_feTexDict.Alloc(root, m_layer + 1);
+        m_sprites[4] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_sprites[3] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         TitleTextRef((CFeSprite *)m_sprites[4], g_fe4065A0[4], CVec2(1.0f, 1.0f), g_textBank->strings[v2]);
         PromptTextRef((CHudSprite *)m_sprites[3], (const wchar_t *)g_textBank->strings[0xB26], g_fe4065A0[3],
                       CVec2(0.5f, 0.5f), 1, 26.0f);
@@ -231,8 +232,8 @@ void C_vt_003AB478::Func_B8BC0()
         p.x -= (s->size.x + s->pos.x) - s->pos.x;
         s->pos = p;
     }
-    g_feTexDict.m_layers[m_layer].mode = 1;
-    g_feTexDict.m_layers[m_layer + 1].mode = 1;
+    g_feFade.m_texDict.m_layers[m_layer].mode = 1;
+    g_feFade.m_texDict.m_layers[m_layer + 1].mode = 1;
     CFeSpriteDef **sp = m_sprites;
     int n = 5;
     do {
@@ -377,7 +378,7 @@ void C_vt_003AB478::Layout()
             continue;
         if (v->start[i] > v->time)
             continue;
-        g_feTexDict.m_layers[kLayoutLayer[i] + m_layer].mode = 0;
+        g_feFade.m_texDict.m_layers[kLayoutLayer[i] + m_layer].mode = 0;
         float t = ClampF((v->time - v->start[i]) / kLayoutFadeTime[i], 0.0f, 1.0f);
         float inv = 1.0f - t;
         CVec4 c = v->spr[i]->colour;
@@ -425,9 +426,9 @@ void C_vt_003AB478::Layout()
                 float t2 = ClampF((v->time - end) * 2.0f, 0.0f, 1.0f);
                 float inv2 = 1.0f - t2;
                 if (inv2 == 0.0f) {
-                    g_feTexDict.m_layers[kLayoutLayer[i] + m_layer].mode = 1;
+                    g_feFade.m_texDict.m_layers[kLayoutLayer[i] + m_layer].mode = 1;
                 } else {
-                    CVec4 c2 = *(const CVec4 *)g_feCameraTarget;
+                    CVec4 c2 = g_feFade.m_white;
                     c2.w = inv2;
                     v->spr[i]->colour = c2;
                 }

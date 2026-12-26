@@ -16,7 +16,6 @@
 #include "online_standins.h"
 #include "common/align.h"
 
-CFeTexDict g_feTexDict;
 const CVec2 g_feListPivot = CVec2(0.5f, 0.0f);
 const CVec2 g_feListAnchor = CVec2(600.0f, 112.0f);
 // These sit inside widgets whose addresses escape (recipe 7).

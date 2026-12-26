@@ -11,6 +11,7 @@
 #include "core/conv.h"
 #include "common/align.h"
 #include "render/water.h"
+#include "render/graphicsmgr.h"
 
 class CViewCamera;
 struct CModelBlurState { char pad00[0x18]; bool m_blur; };
@@ -21,20 +22,15 @@ static volatile int g_sR;
 static volatile float g_fR;
 static void *volatile g_pR;
 
-CViewCamera *g_currentView;                       // 0x004D6520
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8
 extern char g_blurSlotTable[];  // 0x004D6C90
 #define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, CModelBlurState *)  // 0x004D6C90
-unsigned char g_trafficDrawOn;                    // 0x004D61CD
-float g_trafficLodFar;                            // 0x004D61E4
-float g_trafficLodNear;                           // 0x004D61E8
 extern float g_trafficDrawDist2;                         // 0x0060E944
-char g_viewFrustum[0x100];                        // 0x004D67F0
 CVec4 g_axisX;                                    // 0x004175F0
 CVec4 g_axisY;                                    // 0x00417600
 CB3EffectsManager g_effectsManager;                                   // 0x005A9A00
 CVec4 g_glowVecs[6];                              // 0x00417620
-void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g_effectsManager, g_viewFrustum, &g_hudCarCount };
+void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g_effectsManager, g_graphicsManager.m_viewFrustum, &g_hudCarCount };
 
 // 0x19D710: this=EDI, callback and context on the stack (ret 8).
 // esc355: the real body (worldstream.cpp, MATCH); the opaque form came out this=ESI (standinaudit DIFF:regs).
@@ -100,7 +96,7 @@ void __stdcall PrepareTrafficView(char *view, char *flags)
     sphere.y = *(float *)(view + 0x34);
     sphere.z = *(float *)(view + 0x38);
     sphere.w = *(float *)(model + 0x14);
-    unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
+    unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_graphicsManager.m_viewFrustum);
     unsigned char any = 0;
     for (int j = 0; j < *(signed char *)(model + 0xC); j++) {
         if (flags[0x4B2 + j] == 3) {

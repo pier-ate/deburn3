@@ -21,7 +21,6 @@
 
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
 #define g_fe_4AED44 IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4)
-extern CVec4       g_feListColour;      // 0x00557980 (placeholder name)
 extern float       g_fe_56FDE8;         // 0x0056FDE8
 
 // esc504: the accept test as a forwarding inline (esc500 case 2): written in Slot0, whose CVec2 locals make it an
@@ -54,21 +53,21 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     int layer = g_widgetMgr.m_w0000.m_layer;
     int l1 = g_widgetMgr.m_w0000.m_layer + 1;
     int l2 = g_widgetMgr.m_w0000.m_layer + 2;
-    w->m_64 = g_feFlag_55927D;
+    w->m_64 = g_feFade.m_19fd;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feTexDict.m_layers[l2].mode = 16;
-    g_feTexDict.m_layers[l1].mode = 8;
+    g_feFade.m_texDict.m_layers[l2].mode = 16;
+    g_feFade.m_texDict.m_layers[l1].mode = 8;
     return layer;
 }
 
 // FUNCTION: 0x00086f70 ?Show@C_vt_003AC06C@@
 // esc113: matched once FeFaderBegin reads the fader's m_layer through the global separately for the layer,
-// layer+1 and layer+2, in that order (esc112's rule), and Show reads g_feTexDict.m_textureId before the fader
+// layer+1 and layer+2, in that order (esc112's rule), and Show reads g_feFade.m_texDict.m_textureId before the fader
 // block (the game loads it into EDI ahead of the fader stores). Through `w->m_layer` the block stays different.
 // this=ECX, textId=EAX, style/arg/value on the stack, ret 0xC.
 // Becomes the current screen. Text 0xF90 opens the full-screen backdrop for the intro movies; any other text
@@ -100,14 +99,14 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
         if (s->needButton)
             g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     } else {
-        int tex = g_feTexDict.m_textureId;
+        int tex = g_feFade.m_texDict.m_textureId;
         int layer = FeFaderBegin(w, 3);
-        CFeSpriteDef *spr = g_feTexDict.Alloc(tex, layer);
+        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, layer);
         w->m_handle = (int)spr;
         float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
         float pivot[2] = { 0.0f, 0.0f };
         float anchor[2] = { 0.0f, 0.0f };
-        spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feListColour);
+        spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feFade.m_black);
         g_widgetMgr.m_w0F08.Func_CB5F0(0);
     }
     return true;
@@ -142,7 +141,7 @@ static __forceinline void NoticeAcceptCue()
 void C_vt_003AC06C::Slot0()
 {
     SNoticeScreen *s = (SNoticeScreen *)this;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
     switch (s->step) {
@@ -159,17 +158,17 @@ void C_vt_003AC06C::Slot0()
         w->m_active = false;
         w->Close();
         if (s->message) {
-            int textureId = g_feTexDict.m_textureId;
+            int textureId = g_feFade.m_texDict.m_textureId;
             int layer = FeFaderBegin(w, 10);
             w->m_67 = true;
             w->m_66 = true;
             w->m_fade = 0.0f;
-            CFeSpriteDef *spr = g_feTexDict.Alloc(textureId, layer);
+            CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(textureId, layer);
             w->m_handle = (int)spr;
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup(spr, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size, &g_feCamera);
+            FeCameraSetup(spr, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
             w->FadeTo(-1.0f);
             w->Update();
             w->m_fadeTime = s->value;
@@ -199,19 +198,19 @@ void C_vt_003AC06C::Slot0()
         g_frontEnd.StopMovie();
         w->Open(3);
         if (s->step == 3) {
-            g_feFlag_55927F = false;
-            g_feScreenPhase = 3;
-            g_feScreenTimer = 0.0f;     // g1: timer first; VC reverses the hoisted pair (the game stores 557A60 first)
-            g_fe_557A60 = 0.0f;
-            g_fe_557A68 = 2;
-            g_fe_557A6C = g_fe_4AED44;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_phase = 3;
+            g_feFade.m_timer = 0.0f;     // g1: timer first; VC reverses the hoisted pair (the game stores 557A60 first)
+            g_feFade.m_progress = 0.0f;
+            g_feFade.m_result = 2;
+            g_feFade.m_pad = g_fe_4AED44;
         } else {
-            g_feFlag_55927F = false;
-            g_feScreenPhase = 3;
-            g_feScreenTimer = 0.0f;
-            g_fe_557A60 = 0.0f;
-            g_fe_557A68 = 0;
-            g_fe_557A6C = g_fe_4AED44;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_phase = 3;
+            g_feFade.m_timer = 0.0f;
+            g_feFade.m_progress = 0.0f;
+            g_feFade.m_result = 0;
+            g_feFade.m_pad = g_fe_4AED44;
         }
         return;
     }

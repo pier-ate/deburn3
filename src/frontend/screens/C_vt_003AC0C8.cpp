@@ -51,24 +51,24 @@ bool C_vt_003AC0C8::Activate()
 // fade-out (phase 3).
 void C_vt_003AC0C8::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuUp(0) && m_cursor != 0) {
         m_cursor--;
     } else if (g_game.input.MenuDown(0) && m_cursor + 1 < (unsigned short)m_count) {
         m_cursor++;
     } else if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
     } else if (g_game.input.MenuAccept(0)) {
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 0;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 0;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
 }

@@ -6,7 +6,6 @@
 #include "../../../src/frontend/render/render_001.cpp"      // the real CFeSpriteDef::SetupButton
 
 extern const float g_k3A35C4;   // .rdata object at 0x3A35C4 (rdataconst.h)
-CFont *g_font;
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 // Real shape (widget_standins.h FE_FONTTEXT) but clobbering XMM0-XMM3 like the original.
 static __declspec(noinline) float MeasureFontText(const CFont *font, const unsigned short *text)
@@ -38,9 +37,6 @@ static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
 PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
 
-CFeTexDict g_feTexDict;
-CFeFade    g_feFade;
-CVec4      g_feFadeColour2;
 CVec2      g_feButtonSizes[16];
 CVec2      g_feLayoutPos[8];
 // p194: render_001.cpp now also holds DrawFeButtonSprite and the glyph UV set-up: stand-ins for what they use.
@@ -59,9 +55,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_feSink[3] = (int)spr; }
 #include "../../common/xmmparam.h"
 #include "frontend/online/onlinefe.h"
 #include "cg1/buddyclient.h"
-int   g_feScreenPhase;
-float g_fe_557A60;
-void *volatile g_feEscapeB[] = { &g_feScreenPhase, &g_fe_557A60, &g_buddyClient };
+void *volatile g_feEscapeB[] = { &g_feFade.m_phase, &g_feFade.m_progress, &g_buddyClient };
 static volatile float g_feFsA, g_feFsB;
 float g_fe_571318, g_fe_571394, g_fe_571348, g_fe_571368;  extern float g_fe_57134c;  extern float g_fe_57131c;
 float g_hintScale[11];
@@ -71,7 +65,6 @@ float g_feFlagBoxSize = 32.0f;          // 0x00572428
 // DrawFeFlagBox's data (render_001.cpp declares them; their own harness leaves them unresolved)
 CVec2 g_feFlagUv0[2], g_feFlagUv1[2], g_feFlagUv2[2], g_feFlagUv3[2];
 CVec2 g_feFlagCellK0, g_feFlagCellK1, g_feFlagCellK2, g_feFlagCellK3;
-CVec4 g_feFadeColour3;
 float g_fe_57132c;
 // 0x1BE4E0 / 0x1BE530 / 0x1BE580: this=EDI, caller-pop, return a bool.
 // Shaped like the real bodies (online_008.cpp): m_ref re-read after every roster call keeps this in EDI.
@@ -122,7 +115,7 @@ CB3PromptsComponent g_widget;
 // game never takes its address, and a pinned (address-taken) function is not entry-aligned for LTCG, so it lost the
 // game's `push ebp; mov ebp,esp` frame (alignscan.py 0xD4C80: EBP frame without `and esp`); conv still SAME.
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_57132c, g_fe_571394, g_fe_57131c
-void *volatile g_feEscape5D0[] = { &g_feTexDict, &g_feTexDict.m_textureId, &g_textBank, &g_feFade, &g_feFadeColour2,
+void *volatile g_feEscape5D0[] = { &g_feFade.m_texDict, &g_feFade.m_texDict.m_textureId, &g_textBank, &g_feFade, &g_feFade.m_fade2,
                                    &g_feLayoutPos, &g_fe_571318, &g_fe_57134c,
                                    &g_fe_571348, &g_fe_571368 };
 

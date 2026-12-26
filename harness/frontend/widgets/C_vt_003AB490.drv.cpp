@@ -12,10 +12,10 @@
 #include "cg1/fenode.h"
 #include "audio/sfxplayer.h"
 #include "frontend/screens_026.h"
+#include "render/graphicsmgr.h"
 
 #define g_gameSubMode IN_OBJECT(g_eventRequest, 0x8, int *)  // 0x00463AF8
 // g_k3A1248 (FeArrowDraw's pi/180), g_k3A7964 (FeTitleApplyStyle's title x) and g_k3A2928: C_vt_003AB490.consts.nogl.cpp.
-void *g_feCurrentScreen;
 #define g_feScr_559680 IN_OBJECT(g_screenMgr, 0x2f0, char (*)[4])  // 0x00559680
 #define g_feScr_55A2A4 IN_OBJECT(g_screenMgr, 0xf14, char (*)[4])  // 0x0055A2A4
 #define g_feScr_55A388 IN_OBJECT(g_screenMgr, 0xff8, char (*)[4])  // 0x0055A388
@@ -81,19 +81,16 @@ void *volatile g_escScr[] = {g_feScr_559680,g_feScr_55A2A4,g_feScr_55A388,g_feSc
 CB3HeadingComponent g_widget;
 
 
-CFont *g_font;
-char g_feCameraTarget[16];
-CVec4 g_feTextColour, g_feTextColour2;
-void *volatile g_esc490[] = { g_feCameraTarget, &g_feTextColour, &g_feTextColour2, &g_sfx, g_feTexture46468C,
-                              &g_font };
+void *volatile g_esc490[] = { &g_feFade.m_white, &g_feFade.m_text, &g_feFade.m_text2, &g_sfx, g_feTexture46468C,
+                              &g_graphicsManager.m_font };
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 // FeTitleBackDraw's colours, arc size and arc texture (written by the game's front-end set-up elsewhere).
-CVec4 g_feListColour, g_fePanelColourA, g_fePanelColourB, g_fe_407250;
+CVec4 g_fe_407250;  
 CVec2 g_fe_407240;
-void *volatile g_escBackDraw[] = { &g_feListColour, &g_fePanelColourA, &g_fePanelColourB,
+void *volatile g_escBackDraw[] = { &g_feFade.m_black, &g_feFade.m_panelA, &g_feFade.m_panelB,
                                    /* esc284: g_fe_407250/407240 unescaped (game W0 A0) */ &g_feTitleArcTexture, g_2dCorners };
 // esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
@@ -155,10 +152,9 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);            
 extern "C" char g_netSessionStorage[0x31000];   // no vtable of CLobbyClient wanted
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-UTF16 *g_feTextHeap;
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escApply[] = { &g_textBank, &g_netSession, &g_raceState, &g_fe_5A3759, &g_feTextHeap };
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escApply[] = { &g_textBank, &g_netSession, &g_raceState, &g_fe_5A3759, &g_feFade.m_strings.m_next };
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

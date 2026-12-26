@@ -778,10 +778,8 @@ struct C2DVertex
 void Set2DPrimitive(int prim);          // 0x001C6A20 (prim=ESI)
 
 // The render-state queue the primitive switch feeds (placeholder names; 0x42 is the queued state id).
-extern int g_rsQueued;                  // 0x0075DC88
 extern int g_rsCount;                   // 0x0075DB60
 extern int g_rsList[];                  // 0x0075DE20
-extern int g_rsValue;                   // 0x0075D5A8
 extern int g_2dPrimTable[][3];          // 0x003A7C28
 
 // FUNCTION: 0x001c6a20
@@ -792,13 +790,13 @@ void Set2DPrimitive(int prim)
         if (g_2dBatchCount > 0)
             Flush2D();
         int a = g_2dPrimTable[prim][1];
-        if (!g_rsQueued) {
+        if (!g_rsQueuedTab[0x42]) {
             g_rsList[g_rsCount] = 0x42;
-            g_rsQueued = 1;
+            g_rsQueuedTab[0x42] = 1;
             g_rsCount++;
         }
         int b = g_2dPrimTable[prim][2];
-        g_rsValue = a;
+        g_rsValueTab[0x42] = a;
         if (!g_blurSlotQueued[48]) {
             g_blurSlotQueued[48] = 1;
             g_blurSlotList[g_blurSlotCount[0] * 4] = 0xc;

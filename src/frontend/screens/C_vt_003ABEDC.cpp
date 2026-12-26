@@ -37,10 +37,10 @@ void C_vt_003ABEDC::Slot0()
 {
     CScreenView0D78 *view = (CScreenView0D78 *)this;
     g_widgetMgr.m_w0D80.Raw<bool>(0xAC) = view->m_0c;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
-    if (view->m_0c != g_feFlag_55927D) {
-        view->m_0c = g_feFlag_55927D;
+    if (view->m_0c != g_feFade.m_19fd) {
+        view->m_0c = g_feFade.m_19fd;
         if (view->m_0c) {
             g_widgetMgr.m_w0A98.Raw<short>(0x24) = 0xC1;
             const unsigned short *help = g_textBank->strings[0xC1];
@@ -70,10 +70,10 @@ void C_vt_003ABEDC::Slot0()
         MsgStartScreenForward(view->m_04);
         return;
     case 5:
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -85,10 +85,10 @@ void C_vt_003ABEDC::Slot0()
     default:
         if (!g_game.input.MenuBack(0))
             return;
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)

@@ -5,6 +5,7 @@
 #include "core/conv.h"
 
 #include <float.h>
+#include "render/graphicsmgr.h"
 
 // TU-local data (seg 92: entries 1554-1559).
 static CVec2 s_topPos(0.0f, 0.0f);                                  // 0x004A2570 (statically zero)
@@ -71,7 +72,7 @@ static __forceinline void SetPlainSprite(CHudSprite *spr, const CVec2 &at, const
 // real SetPromptText in the harness (its stand-in pinned the colour pointer). Every instruction agrees now; left: `clear` in the
 // bars' slot +0x40, the game's in the other colour slot +0x50 (scopes, names, declaration order, one variable per slot: no change).
 // FUNCTION: 0x00050a70
-// History of older drafts (h16d 27 -> 23 with g_hudFont escaping in the harness (the link had 22). The game has two 16-byte
+// History of older drafts (h16d 27 -> 23 with g_graphicsManager.m_font escaping in the harness (the link had 22). The game has two 16-byte
 // colour slots after the bars: +0x50 = the first line's outer, the second line's centre and the prompt's colour; +0x40 = the bars'
 // black, the first line's centre and the second line's outer. One function-scope `tint` for the first set gives the game's code and
 // frame with the two slots exchanged (59); a second one used by the bars too puts every slot right but reorders the bars (103).
@@ -157,7 +158,7 @@ void CLetterboxWidget::Rebuild(int mode)
         clear.x = clear.y = clear.z = clear.w = 0.0f;
         if (text) {
             CVec2 one(1.0f, 1.0f);
-            m_prompt->SetPromptText(g_hudFont, &s_promptPos, &one, &clear, 1, 1, 0, 36.0f, text, 1, FLT_MAX);
+            m_prompt->SetPromptText(g_graphicsManager.m_font, &s_promptPos, &one, &clear, 1, 1, 0, 36.0f, text, 1, FLT_MAX);
             view->pools[pool].flags = 0;
             return;
         }

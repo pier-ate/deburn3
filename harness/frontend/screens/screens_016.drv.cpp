@@ -14,8 +14,7 @@
 #include "core/textbank.h"
 
 SProfileRecord *g_profile;
-unsigned short *g_feTextHeap;
-void *volatile g_s016Escape[] = { &g_profile, &g_feTextHeap };
+void *volatile g_s016Escape[] = { &g_profile, &g_feFade.m_strings.m_next };
 
 // 0xB9620 CB3BackgroundComponent::Open: this and mode on the stack, ret 8 (realigns).
 bool CB3BackgroundComponent::Open(int mode)

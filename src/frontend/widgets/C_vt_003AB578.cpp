@@ -12,7 +12,8 @@
 #include "frontend/widgetmgr.h"         // g_widgetMgr.m_w60C0 (the lobby cursor, busy flag, pairs; esc71)
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
-#include "frontend/screenmgr.h"         // g_feScreenPhase
+#include "frontend/screenmgr.h"         // g_feFade.m_phase
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x000beb10
 int CFeLobby::SlotIndex(int slot)
@@ -110,22 +111,22 @@ void C_vt_003AB578::Update(float dt)
         else
             hide = false;
         int mode = !hide;
-        g_feTexDict.m_layers[m_layer].mode = mode;
-        g_feTexDict.m_layers[m_layer + 1].mode = mode;
-        g_feTexDict.m_layers[m_layer + 2].mode = mode;
+        g_feFade.m_texDict.m_layers[m_layer].mode = mode;
+        g_feFade.m_texDict.m_layers[m_layer + 1].mode = mode;
+        g_feFade.m_texDict.m_layers[m_layer + 2].mode = mode;
         m_shown = m_want;
     }
 }
 
 // Link-only (RULES p572, esc227): the harness escapes both; in the final link Slot0 scheduled its CVec2
-// copy's first load ahead of the g_fe_557A60 read (game: after it). /OPT:REF drops the array.
-__declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_fe_557A60, &g_feScreenPhase };
+// copy's first load ahead of the g_feFade.m_progress read (game: after it). /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_feFade.m_progress, &g_feFade.m_phase };
 
 // FUNCTION: 0x000bf7f0
 void C_vt_003AB578::Slot0(int arg)
 {
-    if (g_feScreenPhase == 2 || g_feScreenPhase == 3) {
-        CVec2 p(g_feTune[0x48 / 4], (1.0f - g_fe_557A60) * g_feTune[0x54 / 4]);
+    if (g_feFade.m_phase == 2 || g_feFade.m_phase == 3) {
+        CVec2 p(g_feTune[0x48 / 4], (1.0f - g_feFade.m_progress) * g_feTune[0x54 / 4]);
         m_rootPos->pos = p;
     }
     RefreshTargets();
@@ -141,21 +142,21 @@ void C_vt_003AB578::Release()
     m_active = false;
     for (int i = 0; i < 2; i++) {
         if (m_b[i]) {
-            g_feTexDict.FreeInline(m_b[i], m_layer);
+            g_feFade.m_texDict.FreeInline(m_b[i], m_layer);
             m_b[i] = 0;
         }
         if (m_a[i]) {
-            g_feTexDict.FreeInline(m_a[i], m_layer + 1);
+            g_feFade.m_texDict.FreeInline(m_a[i], m_layer + 1);
             m_a[i] = 0;
         }
         if (m_sprites[i]) {
-            g_feTexDict.FreeInline(m_sprites[i], m_layer + 2);
+            g_feFade.m_texDict.FreeInline(m_sprites[i], m_layer + 2);
             m_sprites[i] = 0;
         }
     }
-    g_feTexDict.m_layers[m_layer].m_0C = 0;
-    g_feTexDict.m_layers[m_layer + 1].m_0C = 0;
-    g_feTexDict.m_layers[m_layer + 2].m_0C = 0;
+    g_feFade.m_texDict.m_layers[m_layer].m_0C = 0;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = 0;
+    g_feFade.m_texDict.m_layers[m_layer + 2].m_0C = 0;
     FreeRootInline(m_root);
     m_root = 0;
     FreeRootInline(m_rootPos);
@@ -165,9 +166,6 @@ void C_vt_003AB578::Release()
 #include "cg1/fenode.h"                // CFeNode, HudFontTextWidth
 #include "core/textbank.h"
 #include "track/texdict.h"
-extern CFont *g_fontSmall;              // 0x004D6188
-extern struct CFeFade g_feFade;  // 0x00557880
-#define g_feItemColour IN_OBJECT(g_feFade, 0, CVec4 *)  // 0x00557880 (g_feFade+0: the normal item colour)
 #include "core/vec2init.h"
 extern SVec2Init g_carCursorTextPivotData;  // 0x00406A20 (0.5 0)
 #define g_carCursorTextPivot ((CVec2 &)g_carCursorTextPivotData)
@@ -353,27 +351,27 @@ bool C_vt_003AB578::Open(bool b)
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     m_rootPos = (CFeSpriteDef *)CursorAddChild(root);
     CursorResetNode((CGt2dFrame *)m_rootPos);
     m_3e = b;
     for (int i = 0; i < 2; i++) {
-        m_b[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer);
-        m_a[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer + 1);
-        m_sprites[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer + 2);
+        m_b[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer);
+        m_a[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer + 1);
+        m_sprites[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer + 2);
     }
     m_root = (CFeSpriteDef *)CursorAddChild(root);
     CursorResetNode((CGt2dFrame *)m_root);
     m_root->pos = g_carCursorRootPos;
     m_root->size = g_carCursorRootSize;
-    g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
-    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root;
-    g_feTexDict.m_layers[m_layer + 2].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer + 2].m_0C = (int)m_root;
     // m22w: never runs. VC numbers the values of an inlined expression at its first expansion, and the first expansion
     // orders its operands differently from the later ones; the game's code is that of later ones throughout. With one text
     // and one arrow expanded here, the first FindTexture's index order and the arrows' products are the game's (both needed).
     if (0) {
-        CursorSetupTextAt(m_b[0], g_fontSmall, g_carCursorPos[0] * g_carCursorScale + g_carCursorTextOffset,
+        CursorSetupTextAt(m_b[0], g_graphicsManager.m_fontSmall, g_carCursorPos[0] * g_carCursorScale + g_carCursorTextOffset,
                           &g_carCursorTextPivot, &g_carCursorArrowColourA, g_textBank->strings[0x16E],
                           (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
         CVec2 size = g_carCursorArrowSize * g_carCursorScale;
@@ -381,15 +379,15 @@ bool C_vt_003AB578::Open(bool b)
         CursorSetImage(m_a[0], &anchor, &g_carCursorArrowPivot, &size, &g_carCursorArrowColourA, 0,
                        &g_carCursorArrowUV0, &g_carCursorArrowUV1);
     }
-    CVec4 colour(g_feItemColour.v);
+    CVec4 colour(g_feFade.colour.v);
     {
         const unsigned short *text = g_textBank->strings[0x16E];
-        CursorSetupTextAt(m_b[0], g_fontSmall, CursorPlus(g_carCursorPos[0] * g_carCursorScale, g_carCursorTextOffset),
+        CursorSetupTextAt(m_b[0], g_graphicsManager.m_fontSmall, CursorPlus(g_carCursorPos[0] * g_carCursorScale, g_carCursorTextOffset),
                           &g_carCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
     }
     {
         const unsigned short *text = g_textBank->strings[0x170];
-        CursorSetupTextAt2(m_b[1], g_fontSmall, g_carCursorPos[1] * g_carCursorScale + g_carCursorTextOffset,
+        CursorSetupTextAt2(m_b[1], g_graphicsManager.m_fontSmall, g_carCursorPos[1] * g_carCursorScale + g_carCursorTextOffset,
                           &g_carCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
     }
     for (int i = 0; i < 2; i++) {

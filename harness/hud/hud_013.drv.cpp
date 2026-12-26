@@ -5,6 +5,9 @@
 #include "common/leafclob.h"
 #include "core/textbank.h"
 #include "frontend/feheap.h"
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 CPlayerCar g_cars[2];
 CPlayerCar *volatile g_carPtr = &g_cars[0];

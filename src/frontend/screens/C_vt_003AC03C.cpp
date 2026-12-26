@@ -27,14 +27,14 @@ bool C_vt_003AC03C::Show(int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     Func_812A0(mode);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x103, 3);
@@ -92,13 +92,13 @@ void C_vt_003AC03C::Func_81320(int index)
 // Per-frame update (phase 5 only): back leaves, up/down step the lobby list by one entry.
 void C_vt_003AC03C::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feScreenPhase = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
+        g_feFade.m_result = 3;
+        g_feFade.m_phase = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)

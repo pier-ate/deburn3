@@ -45,14 +45,10 @@ char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 
 static volatile int g_s7[24];
-CFeFade g_feFade;
-void *g_feCurrentScreen;
-bool g_feFlag_55927D, g_feFlag_55927F;
-float g_feScreenTimer;
-int g_feScreenPhase;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 float g_feMovieFadeB;
-CFeTexDict g_feTexDict;                 // 0x00557A20 (esc71: was g_feHeapLayers, now its m_layers)
-void *volatile g_escape7[] = { &g_textBank, &g_feTexDict.m_layers, &g_feFade, &g_feCurrentScreen, &g_feFlag_55927D, g_feLoaderStorage, &g_fe_4D4244, &g_feMovieFadeB, g_widgetMgrStorage };
+void *volatile g_escape7[] = { &g_textBank, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_screen, &g_feFade.m_19fd, g_feLoaderStorage, &g_fe_4D4244, &g_feMovieFadeB, g_widgetMgrStorage };
 
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_s7[0] = (int)this; g_clob(); }

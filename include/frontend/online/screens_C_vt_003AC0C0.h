@@ -17,7 +17,7 @@ struct CFeTextBoxParams
     CVec2  offset;                      // +0x00
     float  size;                        // +0x08 32.0
     float  scale;                       // +0x0C 1.0
-    CFont *font;                        // +0x10 g_font
+    CFont *font;                        // +0x10 g_graphicsManager.m_font
     short  a;                           // +0x14 -1
     short  b;                           // +0x16 -1
 };
@@ -31,7 +31,7 @@ class COnlineScreen3AC0C0 : public CScreen
 {
 public:
     void Slot0();                       // 0xA5500 (not decompiled yet)
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Slot1();                       // the vtable slot holds 0xA57A0, FreeBuffers itself (p5x; frontend/screenmgr.cpp)
     void PollAccept();                  // 0xA5E30 (this ESI)
     void ShowDeclinePrompt();           // 0xA5E70 (this EAX)
     void ShowLoadFailedPrompt();        // 0xA5D80 (this EAX)

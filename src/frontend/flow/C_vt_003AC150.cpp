@@ -74,7 +74,7 @@ void C_vt_003AC150::Tick()
     case 0:
     case 2:
         if (m_timer > 60.0f) {
-            if (g_feCurrentScreen)
+            if (g_feFade.m_screen)
                 g_feFade.Reset();
             mode->Slot54();
             Enter1();
@@ -629,7 +629,7 @@ void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
             m_sent[k] = 0;
         for (int i = 0; i < g_netSession.m_numSlots; i++)
             g_netSession.m_slots[i].m_4D = 0;
-        if (g_feCurrentScreen)
+        if (g_feFade.m_screen)
             g_feFade.Reset();
         m_timer = 0.0f;
         m_28 = false;
@@ -637,7 +637,7 @@ void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
         break;
     }
     case STATEMSG_LEAVE:
-        if (g_feCurrentScreen)
+        if (g_feFade.m_screen)
             g_feFade.Reset();
         break;
     case STATEMSG_NOTIFY:

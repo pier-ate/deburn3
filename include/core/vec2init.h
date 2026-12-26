@@ -1,5 +1,8 @@
 // SVec2Init: a CVec2 with a value in the file (b5x), the twin of SVec4Init (core/vec4init.h).
 //
+// Not needed for new definitions (p9x, docs/research/final-link.md): `CVec2 g_x(64.0f, 112.0f);` is enough. LTCG runs CVec2's
+// constructor itself and leaves the bytes in .data, in the block where the game has them; an SVec2Init lands in another block.
+// The older form, still used by some files (b5x):
 // CVec2 has a constructor, so C++ gives it no constant initialiser, and the game holds many such vectors as plain .data bytes.
 // Define those as an SVec2Init, and read them as CVec2 through a macro of the usual name:
 //     extern SVec2Init g_feJoinAnchorData;                 // 0x004053C0

@@ -1321,16 +1321,29 @@ void CVehicleAudio::FindConfig(CgsID id)
 }
 
 // .data words that CVehicleAudioSet::Init (0x137F50) reads and writes (initialised in the image).
-int g_vehicleAudioPlayerMark = -1;                  // 0x003EC07C reset to 0 once the player voices are cleared
-int g_vehicleAudioAIMark = -1;                      // 0x003EC068 same for the AI voices (0x3EC064 is g_sfxVolumeStep)
-int g_vehicleAudioRowMark = -1;                     // 0x003EC0DC same after the surface rows are filled in
+// (p9x) The file's initialised globals 0x3EC068-0x3EC0DC in the game's order: the compiler lays them out as defined.
+int g_vehicleAudioAIMark = -1;                      // 0x003EC068 reset to 0 once the AI voices are cleared (0x3EC064 is g_sfxVolumeStep)
+float g_engineStepForward = 5.5f;                   // 0x003EC074
+float g_engineStepRight = 5.5f;                     // 0x003EC078
+int g_vehicleAudioPlayerMark = -1;                  // 0x003EC07C same for the player voices
+const char *g_miscSoundCfgPath = "../export/ValueDB/Sound/Misc.cfg"; // 0x003EC080
+const char *g_boostGroupA = "Sound/Misc";           // 0x003EC084
+const char *g_boostGroupB = "Sound/Boost";          // 0x003EC088
 const char *g_soundMiscCfg = "../export/ValueDB/Sound/Misc.cfg";    // 0x003EC08C ValueDB cfg of the misc tuning
 const char *g_soundMiscGroup = "Sound/Misc/Vehicle Volume Tailoff"; // 0x003EC090
 const char *g_soundSurfaceCfg = "../export/ValueDB/Sound/Surface.cfg";  // 0x003EC094
 // 0x003EC098: ValueDB groups of the surface rows, in address order (the rows of m_curves are not).
 const char *g_soundSurfaceGroup[10] = { "None", "Tarmac", "Offline Tarmac", "Gravel", "Pavement", "Snow",
                                         "Offline Gravel", "Metal", "Wood", "Concrete" };
+// Tuning scales of the per-racer sound update (0x003EC0C0..0x003EC0D8).
+float g_vehicleSoundTwoPlayerSelf = 0.65f;          // 0x003EC0C0 volume scale of the human slot in split screen
+float g_vehicleSoundTwoPlayerOther = 1.0f;          // 0x003EC0C4
 float g_vehicleSoundMasterScale = 0.88f;            // 0x003EC0C8 applied to the master gain after its ValueDB load
+float g_vehicleSoundCfgVolume = 1.0f;               // 0x003EC0CC scales the config volume at cfg+0x24
+float g_vehicleSoundSpeedLow = 0.6f;                // 0x003EC0D0 low speed bound as a fraction of the car's top speed
+float g_vehicleSoundSpeedHigh = 0.85f;              // 0x003EC0D4 (initialised .data in the game, not a run-time copy of g_k39CC00)
+float g_vehicleSoundLayerMin = 0.5f;                // 0x003EC0D8 layer scale at full speed
+int g_vehicleAudioRowMark = -1;                     // 0x003EC0DC set to 0 after the surface rows are filled in
 
 // CValueRegistry::RegisterFloat (0x1AEE20) with the tuning arguments of this module (no range, count 0,
 // flags 0) as the game's compiler inlined it into 0x137F50 for the first registrations.
@@ -1502,14 +1515,6 @@ void CVehicleAudioSet::Init()
         g_vehicleAudioRowMark = 0;
 }
 
-// Tuning scales of the per-racer sound update (.data, initialised; 0x003EC0C0..0x003EC0D8).
-float g_vehicleSoundTwoPlayerSelf = 0.65f;      // 0x003EC0C0 volume scale of the human slot in split screen
-float g_vehicleSoundTwoPlayerOther = 1.0f;      // 0x003EC0C4
-float g_vehicleSoundCfgVolume = 1.0f;           // 0x003EC0CC scales the config volume at cfg+0x24
-float g_vehicleSoundSpeedLow = 0.6f;            // 0x003EC0D0 low speed bound as a fraction of the car's top speed
-float g_vehicleSoundSpeedHigh = 0.85f;          // 0x003EC0D4 (initialised .data in the game, not a run-time copy of g_k39CC00)
-float g_vehicleSoundLayerMin = 0.5f;            // 0x003EC0D8 layer scale at full speed
-
 // FUNCTION: 0x0013b270
 // h1h 36 -> MATCH: the clamp writes its own variable (three arms, `t = speed` last) instead of clamping t in place, which
 // had crossed XMM0/XMM1 through the whole function; store order load / layer / volume.
@@ -1582,7 +1587,11 @@ const char *g_skidGroup[7] = { "Sound/Skids", "Sound/Skids/Sample1", "Sound/Skid
 
 // Defined here, not in another file: with the definition elsewhere the whole-program link schedules the entry of
 // Clear 0x13B480 differently (9 -> 0).
-bool g_skidTuned;                                               // 0x004A1DC6
+// (p9x) The other explicit zeros of the file stand in front of it, in the game's order.
+int g_numVehicleCfgs = 0;                                       // 0x004A1DC0
+bool g_surroundTuned = false;                                   // 0x004A1DC4
+bool g_boostVolumesRegistered = false;                          // 0x004A1DC5
+bool g_skidTuned = false;                                       // 0x004A1DC6
 
 // The three layer blocks are 0x48 bytes apart from 0x003EC108; the tuned floats start at +8 of each.
 #define LCF(base, k) ((float *)g_engineLayerCfg + (base) + (k))
@@ -1704,11 +1713,6 @@ extern const CgsID g_engineSoundIds[43] = {              // 0x0039BBF8
 extern const float g_k39D074 = 0.42f;                    // 0x0039D074
 extern const float g_k3A5A58 = 0.28f;                    // 0x003A5A58
 extern const float g_k3A7F38 = 0.375f;                   // 0x003A7F38
-float g_engineStepForward = 5.5f;                        // 0x003EC074
-float g_engineStepRight = 5.5f;                          // 0x003EC078
-const char *g_miscSoundCfgPath = "../export/ValueDB/Sound/Misc.cfg"; // 0x003EC080
-const char *g_boostGroupA = "Sound/Misc";                // 0x003EC084
-const char *g_boostGroupB = "Sound/Boost";               // 0x003EC088
 const char *g_genericBankPath = "sound\\generic.awd";    // 0x003EC100
 float g_slipRateLo = -0.4f;                              // 0x003EC1E0
 float g_slipRateHi = 1.0f;                               // 0x003EC1E4
@@ -1730,7 +1734,4 @@ float g_boostVolume;                                     // 0x0047A024
 float g_boostChainVolume;                                // 0x0047A028
 float g_aiBoostInVolume;                                 // 0x0047A02C
 float g_boostInVolume;                                   // 0x0047A030
-int g_numVehicleCfgs;                                    // 0x004A1DC0
-bool g_surroundTuned;                                    // 0x004A1DC4
-bool g_boostVolumesRegistered;                           // 0x004A1DC5
 // ==== end of data ====

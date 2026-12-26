@@ -18,6 +18,7 @@
 #include "rw/rwcore.h"
 #include "physics/partfx.h"
 #include "traffic/carview.h"
+#include "gamemodes/statustable_aae48.h"
 
 // The active online player's pad.
 static __forceinline CPad *ActiveOnlinePad()
@@ -246,9 +247,9 @@ bool CBootTask::Start()
     switch (d->m_step) {
     case 1:
     case 0x18:
-        if (g_raceStartDelay <= 0) {
-        if (g_localOwnerId != 1)
-            g_localOwnerId = 1;
+        if (g_statusTable.m_modeHold <= 0) {
+        if (g_statusTable.mode != 1)
+            g_statusTable.mode = 1;
         d->m_step = 2;
         g_raceViewReset = false;
         g_raceViewFlag = false;
@@ -352,7 +353,6 @@ void CBootTask::UpdateFade(SBootFadeA *a, SBootFadeB *b)
 }
 
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
-extern float g_shadowConst[4];          // 0x004D6730 (vertex shader constant 0x70)
 
 static inline CVec4 &BtVecAt(void *base, int off) { return *(CVec4 *)((char *)base + off); }
 static inline float &BtFloatAt(void *base, int off) { return *(float *)((char *)base + off); }
@@ -615,14 +615,14 @@ static __forceinline void BtBeginFrame()
 // subtractions, and in loop 2 an outer `pair` pointer copied to an inner cursor (`cursor = pair; pair += 2;`, the game's
 // [esp+0x28] += 0x180) plus a tail copy and row references. Left: the four splats' stack slots and XMM homes (game
 // xmm3-xmm6, ours xmm4-xmm7) and the order of a few stores before the loops; 700 climbed forms of the loop bodies.
-// Older notes: w58b 263 -> 241: each arrow loop writes through a walked element cursor (`CDebugArrow *cursor1 = arrows; ... cursor1->Set(..); cursor1++;` in loop 1, `cursor = &arrows[8]` in loop 2: 263 -> 251 -> 241; `CDebugArrow *e = cursor++; e->Set(..)` was 283); tried, worse: walked `axis`/`wheel`/`length` pointers for the 0xC00 / 0x180 matrices and the 0xA90 floats (294, 274 for `wheel` alone, 269 for `length` alone); left: 325 vs 331 insns, the game's loops are `jmp`-to-test while loops (`mov [esp+0x10],6; jmp L` / `mov [esp+0x20],2; jmp L`) where ours rotate, xmm splat homes xmm3-6 vs ours xmm4-7, scalar slots 0x10/0x14 vs 0x14/0x18; w49m 281 -> 263, frame 0x1054 = the game's now: the arrow tail of loop 1 is a by-value copy `CVec4 p; p.v = ...` (one movaps; the CVec4 struct copy came out as dword moves, 325), the head arrow of each loop uses the FIRST declared splat pair (k02a/k03a) and the tail head the second (the game stores the four splats in use order; the other way round 264); left: the game keeps the loop-2 arrow pointer as its own walked variable (outer `[esp+0x28] += 0x180`, inner edi) where ours runs one pointer (`&arrows[8+i*2]` per outer iteration and `arrows[8+i*2+k]` fold back to one induction variable, 265/263), a `CVec4 tail` copy of m.row[3] in loop 2 (the game stores m.row[3] AND a tail copy) gives 328 insns but scores 271, scalar slots 4 higher than the game's (an unused 0x10 hole in ours), xmm splat homes xmm4-7 vs xmm3-6; NONMATCHING 300 diff lines; first draft from the disassembly, structure and callees in order; the game keeps matrix=EDI/body=ESI (ours swapped), frame 0x1054 (ours 0x1044, 16 bytes of locals missing), RwCameraBeginUpdate call set-up differs; the arrow loops are the inlined body of CPhysicsBody::DrawOverlay's loops 1 and 2 with colours scaled to 255, written after src/physics/physics_003.cpp; tried: SBtArrow with out-of-line ctor for the vector constructor iterator, DrawOverlay/Update/BeginFrame stand-ins in the original conventions; esc525 405 -> 281: g_currentView/2 stored before RwCameraBeginUpdate(g_currentView->m_camera) (0x1355D), distinct Begin/End stand-ins (ICF had folded them), the driver's -inlT56 budget keeps the `vector constructor iterator` call (0x135FA) over a 120-vertex array with an empty ctor, SetDebugUntextured __forceinline, each arrow loop splats its own 0.2/0.3 constants (0x137D3). Left: frame 0x1044 vs 0x1054, sign-mask/arrow-pointer schedule, slot numbering)
+// Older notes: w58b 263 -> 241: each arrow loop writes through a walked element cursor (`CDebugArrow *cursor1 = arrows; ... cursor1->Set(..); cursor1++;` in loop 1, `cursor = &arrows[8]` in loop 2: 263 -> 251 -> 241; `CDebugArrow *e = cursor++; e->Set(..)` was 283); tried, worse: walked `axis`/`wheel`/`length` pointers for the 0xC00 / 0x180 matrices and the 0xA90 floats (294, 274 for `wheel` alone, 269 for `length` alone); left: 325 vs 331 insns, the game's loops are `jmp`-to-test while loops (`mov [esp+0x10],6; jmp L` / `mov [esp+0x20],2; jmp L`) where ours rotate, xmm splat homes xmm3-6 vs ours xmm4-7, scalar slots 0x10/0x14 vs 0x14/0x18; w49m 281 -> 263, frame 0x1054 = the game's now: the arrow tail of loop 1 is a by-value copy `CVec4 p; p.v = ...` (one movaps; the CVec4 struct copy came out as dword moves, 325), the head arrow of each loop uses the FIRST declared splat pair (k02a/k03a) and the tail head the second (the game stores the four splats in use order; the other way round 264); left: the game keeps the loop-2 arrow pointer as its own walked variable (outer `[esp+0x28] += 0x180`, inner edi) where ours runs one pointer (`&arrows[8+i*2]` per outer iteration and `arrows[8+i*2+k]` fold back to one induction variable, 265/263), a `CVec4 tail` copy of m.row[3] in loop 2 (the game stores m.row[3] AND a tail copy) gives 328 insns but scores 271, scalar slots 4 higher than the game's (an unused 0x10 hole in ours), xmm splat homes xmm4-7 vs xmm3-6; NONMATCHING 300 diff lines; first draft from the disassembly, structure and callees in order; the game keeps matrix=EDI/body=ESI (ours swapped), frame 0x1054 (ours 0x1044, 16 bytes of locals missing), RwCameraBeginUpdate call set-up differs; the arrow loops are the inlined body of CPhysicsBody::DrawOverlay's loops 1 and 2 with colours scaled to 255, written after src/physics/physics_003.cpp; tried: SBtArrow with out-of-line ctor for the vector constructor iterator, DrawOverlay/Update/BeginFrame stand-ins in the original conventions; esc525 405 -> 281: g_graphicsManager.m_currentView/2 stored before RwCameraBeginUpdate(g_graphicsManager.m_currentView->m_camera) (0x1355D), distinct Begin/End stand-ins (ICF had folded them), the driver's -inlT56 budget keeps the `vector constructor iterator` call (0x135FA) over a 120-vertex array with an empty ctor, SetDebugUntextured __forceinline, each arrow loop splats its own 0.2/0.3 constants (0x137D3). Left: frame 0x1044 vs 0x1054, sign-mask/arrow-pointer schedule, slot numbering)
 // Clears the screen, starts the first racer's camera and, when the task's draw flag (+0x24D) is set, draws the
 // racer's debug overlay: through CPhysicsBody::DrawOverlay in mode 2, else 20 arrows (8 suspension axes + 12
 // wheel axes) drawn as one line list.
 void CBootTask::Render()
 {
     D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
-    g_feClearedFlag = true;
+    g_graphicsManager.m_feClearedFlag = true;
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     BtBeginFrame();
@@ -631,16 +631,16 @@ void CBootTask::Render()
     void *owner = racer + 0x90;
     void *model = *(void **)((char *)matrix + 0x40);
     if (*((char *)this + 0x24d)) {
-        g_currentView = &g_viewCamera;
-        g_currentView2 = &g_boostEffectView;
-        RwCameraBeginUpdate(g_currentView->m_camera);
+        g_graphicsManager.m_currentView = &g_viewCamera;
+        g_graphicsManager.m_currentView2 = &g_boostEffectView;
+        RwCameraBeginUpdate(g_graphicsManager.m_currentView->m_camera);
         char *gm = (char *)&g_graphicsManager;
-        *(float *)(gm + 0x9a0) = *(float *)((char *)g_currentView->m_camera + 0x68);
-        *(float *)(gm + 0x9a4) = *(float *)((char *)g_currentView->m_camera + 0x6c);
+        *(float *)(gm + 0x9a0) = *(float *)((char *)g_graphicsManager.m_currentView->m_camera + 0x68);
+        *(float *)(gm + 0x9a4) = *(float *)((char *)g_graphicsManager.m_currentView->m_camera + 0x6c);
         *(int *)(gm + 0x990) = 0;
         *(int *)(gm + 0x994) = 0;
-        *(int *)(gm + 0x998) = *(int *)((char *)g_currentView + 0x78);
-        *(int *)(gm + 0x99c) = *(int *)((char *)g_currentView + 0x7c);
+        *(int *)(gm + 0x998) = *(int *)((char *)g_graphicsManager.m_currentView + 0x78);
+        *(int *)(gm + 0x99c) = *(int *)((char *)g_graphicsManager.m_currentView + 0x7c);
         UpdateViewBlock(&g_graphicsManager, gm + 0x500);
         if (*(int *)((char *)this + 0x248) == 2) {
             ((CPhysicsBody *)owner)->DrawOverlay((CPhysicsDebug *)((char *)owner + 0x300), matrix);
@@ -687,13 +687,13 @@ void CBootTask::Render()
             }
             BeginDebugDraw();
             SetDebugUntextured();
-            D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+            D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
             RwXbDrawWithState(2, 0x78, (int)arrows, 0x20);
             ResetAlphaBlend();
         }
-        RwCameraEndUpdate(g_currentView->m_camera);
-        g_currentView = 0;
-        g_currentView2 = 0;
+        RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
+        g_graphicsManager.m_currentView = 0;
+        g_graphicsManager.m_currentView2 = 0;
     }
 }
 
@@ -706,7 +706,7 @@ void CBootTask::Stop()
     if (mode)
         mode->Stop();
     m_sub.Slot3();
-    int *delay = &g_raceStartDelay;
+    int *delay = &g_statusTable.m_modeHold;
     *delay = 2;
     m_step = 0x18;
 }

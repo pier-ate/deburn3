@@ -13,6 +13,7 @@
 #define CompositeView(view) CompositeView_Xbox(view)
 #define FeViewDrawPasses(rec) FeViewDrawPasses_Xbox(rec)
 #include PORT_ORIGINAL_TU
+#include "render/graphicsmgr.h"
 #undef CompositeView
 #undef FeViewDrawPasses
 
@@ -27,7 +28,7 @@ void (FeViewDrawPasses)(CFeViewRecord *rec)
         FeViewDrawPasses_Xbox(rec);
         return;
     }
-    if (k <= 0.0f || !g_feViewPasses || (void *)g_session == (void *)&g_game.crashSetup2P)
+    if (k <= 0.0f || !g_graphicsManager.m_feViewPasses || (void *)g_session == (void *)&g_game.crashSetup2P)
         return;
     FeViewPassA(rec);
     SFeViewBlurRec *r = (SFeViewBlurRec *)rec;

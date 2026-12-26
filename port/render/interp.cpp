@@ -280,7 +280,7 @@ void XAddUiView(XList &l, UiView *v, int poolCount)
 
 // Which sprite views the frame draws: the race HUD's player views (CB3HUDManager::Render 0x536C0, g_hudManager
 // 0x54F900: players[i].view at +0x14 + i * 0x70, layoutMode +0x170) and the front end's sprites (the Update tail:
-// g_feTexDict 0x557A20, g_feSprites557A50 pool records, while g_feCurrentScreen 0x557A70 or g_feFlag555D5A).
+// g_feFade.m_texDict 0x557A20, g_feFade.m_viewCamera pool records, while g_feFade.m_screen 0x557A70 or g_feFlag555D5A).
 void CaptureUi(XList &l, bool race)
 {
     static int s_ui = getenv("B3_INTERPUI") ? atoi(getenv("B3_INTERPUI")) : 1;   // 0: no 2D interpolation
@@ -391,7 +391,7 @@ void CaptureExtras(XList &l, bool frontEnd = false)
 
 // ---- the widgets' own state (agent 34) ----
 // Much of what the HUD and the menus animate is not in the 2D nodes but in the widget objects, read by their draw
-// callbacks at draw time: timers and phases (the menus' bouncing arrows, the screens' fade alpha CFeObject+0x1E0,
+// callbacks at draw time: timers and phases (the menus' bouncing arrows, the screens' fade alpha CFeFade+0x1E0,
 // list scrolls, the car-show phase), bar values, pop-up clocks. The widgets are static objects in three ranges of
 // .data / .bss; a step's change of a float there is interpolated like the rest (the floats only: a dword is taken as
 // a float when both values are normal floats of magnitude 1e-6..1e6 or zero; pointers, small integers, bytes,
@@ -401,8 +401,8 @@ const struct { size_t lo, hi; } kRanges[] = {
     {0x3FD460, 0x3FFA60},   // the HUD widgets (g_boostBarWidgets 0x3FD550, g_timeWidget, g_crashBreaker0,
                             // g_strikeWidget0, g_popupBarWidget ...: hud_009's statics)
     {0x54F900, 0x567170},   // g_hudManager (its views' fades), the HUD's statics, g_widgetMgr 0x54FF30 (the
-                            // front end's widgets), g_feObject 0x557880 (0x1A00 bytes: the fade timer / alpha +0x1DC /
-                            // +0x1E0, the sprite view g_feTexDict +0x1A0 inside it), g_screenMgr 0x559390 (the screens)
+                            // front end's widgets), g_feFade 0x557880 (0x1A00 bytes: the fade timer / alpha +0x1DC /
+                            // +0x1E0, the sprite view g_feFade.m_texDict +0x1A0 inside it), g_screenMgr 0x559390 (the screens)
 };
 const int kNumRanges = sizeof(kRanges) / sizeof(kRanges[0]);
 unsigned *s_rangeBuf[kNumRanges][2];
@@ -588,7 +588,7 @@ unsigned HashItems(const XList &l, bool ui)
 }
 
 // $B3_STATELOG=<n> in the front end (agent 34): every n simulation steps (g_frameCount), the current screen
-// (g_feCurrentScreen 0x557A70), the menu flow's current state (g_menuFlow 0x567170 + 4), the lobby cars'
+// (g_feFade.m_screen 0x557A70), the menu flow's current state (g_menuFlow 0x567170 + 4), the lobby cars'
 // placements and the 2D nodes' hash: an interpolated run must print the same lines, at the same frames, as one
 // without (menus react to the same input at the same steps)
 void StateLogFrontEnd(int every)
@@ -773,7 +773,7 @@ bool RaceEligible()
 }
 
 // The front end (agent 34): it is a task too, the loader CB3FrontEnd at g_game+0x2CE68 (vtable 0x3A9E7C), run by
-// CB3Game::Update's case 5 like a race: per step the menu flow's message 4 and CFeObject::Func_636D0 0x636D0 (the
+// CB3Game::Update's case 5 like a race: per step the menu flow's message 4 and CFeFade::Func_636D0 0x636D0 (the
 // fade, the screen's Tick, the widgets' Slot0), the task's Update (CB3FrontEnd::Slot2 0x14C80: the movie, the
 // sub-objects) while running; then FrameService, CFrameTimer::Update, RenderCurrent = the task's Render
 // (FeLoaderSlot3 0x14D20: the clear and, on the car-pick screens, the lobby 3D pass EntityMgrSetLobbyCursor
@@ -1414,7 +1414,7 @@ void StepDiff()
 //   - what every render recomputes from the state it draws (the views and the camera blocks, the cars' and traffic
 //     cars' light samples and world sections, the world streams' visibility): the game's own render writes them
 //     again from S_n;
-//   - the render APIs' caches (RenderWare's render-state copy 0x41AA70, the 2D batch state, g_rsDefault93, the
+//   - the render APIs' caches (RenderWare's render-state copy 0x41AA70, the 2D batch state, g_graphicsManager.m_rsDefault93, the
 //     model blur state, the vertex scratch buffers), which must stay coherent with the port's D3D state;
 //   - anything another thread writes: the game's DVD I/O thread (DvdIoThread, src/cg1/fs/filedevice.cpp) completes
 //     reads into g_dvdDevice 0x3F9040, the music player and the world streams while the extra frames draw. Putting
@@ -1439,7 +1439,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
                             // matrices, which the extra frames' camera writes leave as NaN
     {0x4D6340, 0x4D63D0},   // g_boostEffectView (g_graphicsManager+0x1D0)
     {0x4D63E0, 0x4D6470},   // g_boostEffectView2 (split screen's second view)
-    {0x4D6850, 0x4D69C0},   // g_texAnimTick ..
+    {0x4D6850, 0x4D69C0},   // g_graphicsManager.m_texAnimTick ..
     {0x4D9190, 0x4D9410},   // g_flareQuad, g_flareSunA / B, g_flareProjX
     {0x4D9430, 0x4E1430},   // g_streakVerts (render_007.cpp: the light streaks' vertex scratch, 0x20 a vertex;
                             // declared [256], used past it: up to 0x4DD9A0 seen; nothing named up to 0x549280)

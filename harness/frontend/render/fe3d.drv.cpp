@@ -2,6 +2,8 @@
 #include "core/inobject.h"
 #include "frontend/fe3d.h"
 #include "core/rdataconst.h"
+#include "gamemodes/statustable_aae48.h"
+#include "frontend/fefade.h"
 extern const float g_k3A69D0;
 extern const float g_k39922C;      // 0x0039922C (rdataconst.h)
 #include "frontend/feicons.h"
@@ -18,8 +20,9 @@ extern const float g_k39922C;      // 0x0039922C (rdataconst.h)
 struct CWidgetStub { char pad[0x20]; CSprite *sprite; char pad2[0x60 - 0x24]; float v60; float v64; };
 CWidgetStub g_widgets[4];
 float g_f[4];
-int g_localOwnerId;
-CLock g_scratchLock;
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 CGlobeMesh *g_globeMesh;
 CFeSpriteDef g_sprites[2];
 // The 2D batch flush DrawGlobe expands at its tail (stand-ins as harness/render/C_vt_003AB368.strip.cpp).
@@ -30,7 +33,7 @@ struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];               // 0x00752F78
 // (b4x) SetVertexShaderConstantNotInline and 0x34F9A0 come from d3d8ltcg.lib.
 // Both are addressed from other TUs in the final link, so a store through the sprite pointer may alias them.
-void *volatile g_fe3dEsc[] = { &g_localOwnerId, &g_scratchLock, g_2dVSConst,
+void *volatile g_fe3dEsc[] = { &g_statusTable.mode, &g_statusTable.m_rec904, g_2dVSConst,
                                g_2dPrimTable, g_2dVerts };
 // DrawGlobe (0xF31E0) is the real body in src/frontend/render/fe3d.cpp; its externals:
 bool g_2dState8F;                       // 0x004A1B98
@@ -46,9 +49,9 @@ RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 #define g_fe_4645B4 IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4
 #define g_fe_4645B0 IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0
 extern unsigned char g_fe_4A1D2C;  extern unsigned char g_fe_4A1D2B;
-unsigned long g_rsDefault93;            // 0x004D6B34
 float g_debugQuadAlpha;                 // 0x004A1D34
-CVec4 g_feColourSelected;               // 0x00557890
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 static void (*volatile g_fp0)();
 // k1b: a sink of its own each, or the linker folds the five identical bodies into one address (tools/foldaudit.py)
 static volatile int g_sinkFlush, g_sinkEnd, g_sinkPresent, g_sinkBegin, g_sinkReset;
@@ -77,7 +80,6 @@ int CLock::TryAcquire(int id)
 static void (*volatile g_fp)();
 static volatile int g_sink;
 char g_viewStorage[0x100];
-CViewCamera *g_currentView = (CViewCamera *)g_viewStorage;
 CGraphicsManager g_graphicsManager;
 // 0x43BF0 BindShadowTexture: texture=EAX. In the game it is a leaf that writes RW stage-state globals and
 // touches no XMM register, so its callers keep floats in XMM across the call (0xF5D50 keeps 500/z in XMM0).

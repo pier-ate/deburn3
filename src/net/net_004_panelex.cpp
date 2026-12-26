@@ -5,6 +5,7 @@
 #include "net/fesprites.h"
 #include "cg1/twod.h"
 #include "frontend/fetextures.h"
+#include "frontend/fefade.h"
 
 // 0x001C7EC0: four corners (EAX), an origin, the count and one colour per corner on the stack.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
@@ -15,10 +16,6 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
 #define g_fePanelTexC       (g_feArrowTexture[8])       // 0x00464674
 #define g_fePanelTexD       (g_feArrowTexture[9])       // 0x00464678
 extern CVec2 g_fePanelCorner[2];        // 0x00409800 (32, 32), 0x00409808 (16, 16): corner size in pixels
-extern CVec4 g_fePanelColourB;          // 0x005579B0
-extern CVec4 g_fePanelColourA;          // 0x005579A0
-extern CVec4 g_fePanelColourWide;       // 0x005579D0 (both ends with the m_2C style)
-extern CVec4 g_feListColour;            // 0x00557980
 extern float g_fePanelLineW;            // 0x00572808 (1.9)
 extern float g_fePanelEdge;             // 0x00572814 (1.0)
 extern CVec2 g_fePanelUvOpen[2];        // 0x005727E0
@@ -64,11 +61,11 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
 {
     const SFePanelCtx *ctx = (const SFePanelCtx *)ctxp;
     CVec4 fill = spr->colour;
-    CVec4 lo = g_fePanelColourB * spr->colour;
-    CVec4 hi = g_fePanelColourA * spr->colour;
+    CVec4 lo = g_feFade.m_panelB * spr->colour;
+    CVec4 hi = g_feFade.m_panelA * spr->colour;
     // matching: the game computes this product twice; equal arms on the address keep VC from sharing it
-    CVec4 wideLo = *(ctxp ? &g_fePanelColourWide : &g_fePanelColourWide) * spr->colour;
-    CVec4 wideHi = g_fePanelColourWide * spr->colour;
+    CVec4 wideLo = *(ctxp ? &g_feFade.m_panelWide : &g_feFade.m_panelWide) * spr->colour;
+    CVec4 wideHi = g_feFade.m_panelWide * spr->colour;
     if (ctx->style) {
         lo = wideLo;
         hi = wideHi;
@@ -103,7 +100,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
         }
         Set2DTexture(tex);
         if (ctx->flags & FEPANEL_PLAIN) {
-            lo = g_feListColour;
+            lo = g_feFade.m_black;
             fill = lo;
         } else if (ctx->flags & FEPANEL_OTHER_TEX) {
             fill = lo;

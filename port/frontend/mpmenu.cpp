@@ -183,10 +183,10 @@ void CMpChoiceScreen::Open(int cursor)
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 480.0f, false);
     // the heading as the game's multiplayer screens draw it: style 0xE, whose left-hand logo FeTitleEventTextId
     // 0xC8710 picks by the current screen (4 = MULTIPLAYER for g_screenMgr+0x2A08, 0x55BD98): asked as that screen
-    void *self = g_feCurrentScreen;
-    g_feCurrentScreen = (char *)&g_screenMgr + 0x2A08;
+    void *self = g_feFade.m_screen;
+    g_feFade.m_screen = (char *)&g_screenMgr + 0x2A08;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x324 / 4]);    // SELECT OPTION
-    g_feCurrentScreen = self;
+    g_feFade.m_screen = self;
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)m_help, 80.0f, &m_list, 0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);                            // Back / Select
@@ -199,11 +199,11 @@ void CMpChoiceScreen::Open(int cursor)
 // Leaves through the fade (phase 3 keeps the selected label, as an accept; 4 slides everything out, as a back)
 void CMpChoiceScreen::Leave(int code, bool accept)
 {
-    g_fe_557A68 = code;
-    g_fe_557A6C = g_game.input.m_b38;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = accept ? 3 : 4;
+    g_feFade.m_result = code;
+    g_feFade.m_pad = g_game.input.m_b38;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = accept ? 3 : 4;
     if (accept)
         PlayFeStartSound();
     else
@@ -213,7 +213,7 @@ void CMpChoiceScreen::Leave(int code, bool accept)
 // As the main menu's Slot0 0x782C0 / Func_78160 0x78160 and the SETTINGS menu's Slot0 0x852B0
 void CMpChoiceScreen::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (m_state == 0) {
         // the notice box (C_vt_003ABFEC::PollPrompt 0x780D0): dismissed -> on into the Xbox Live flow

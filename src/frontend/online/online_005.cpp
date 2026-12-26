@@ -10,7 +10,7 @@
 #include "frontend/felobby.h"
 #include "frontend/C_vt_003AB4C0.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap, RawAt
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next, RawAt
 #include "core/textbank.h"
 #include "cg1/unicode.h"
 #include "cg1/lobbyclient.h"
@@ -39,35 +39,35 @@ typedef char CheckSize_SListMenuView[sizeof(SListMenuView) == 0xC18 ? 1 : -1];
 // changes once the request is accepted.
 bool __stdcall OnlineListOpenOn(void *screen, const char *name)
 {
-    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     unsigned short **slots = &RawAt<unsigned short *>(screen, 0x5C);
     int left = 6;
     do {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x10;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x10;
         *slots = text;
         slots++;
     } while (--left);
     slots = &RawAt<unsigned short *>(screen, 0x860);
     left = 7;
     do {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x18;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x18;
         slots[-0x95] = text;
-        text = g_feTextHeap;
-        g_feTextHeap += 0x2C;
+        text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x2C;
         *slots = text;
         slots++;
     } while (--left);
-    unsigned short *nameText = g_feTextHeap;
-    g_feTextHeap += 0x20;
+    unsigned short *nameText = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x20;
     RawAt<unsigned short *>(screen, 0xC18) = nameText;
     Utf8ToUnicode(name, nameText, 0x20);
 

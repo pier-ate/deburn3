@@ -5,6 +5,7 @@
 
 #include "hud/hudwidget.h"
 #include "common/conv.h"
+#include "render/graphicsmgr.h"
 
 // ---- sprite pools (0x1C6850 alloc: this=ECX, pool=EAX, parent on stack, ret 4;
 //      0x1C68C0 free: this on stack, pool=ECX, sprite=EAX, ret 4)
@@ -102,7 +103,7 @@ static CGlyph *FindGlyph(CFontGlyphs *f, unsigned short c)
 
 float HudMeasureText(const wchar_t *text, unsigned char flags)
 {
-    CFontGlyphs *font = (CFontGlyphs *)g_hudFont;
+    CFontGlyphs *font = (CFontGlyphs *)g_graphicsManager.m_font;
     float spacing = 0.0f;
     if (flags & 0x20)
         spacing = FindGlyph(font, ' ')->width * 0.5f;

@@ -40,8 +40,8 @@ static void (*volatile g_e63Clob)();
 static volatile int g_e63Sink[8];
 CPromptButtons g_promptButtons[16];             // 0x003EBC98
 int            g_buttonTextIds[10];             // 0x003EBC5C
-// esc329: re-escaped g_feFlag_55927E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_eecEsc5[] = { &g_fe_5A3740, &g_feFlag_55927E };  // written elsewhere in the game
+// esc329: re-escaped g_feFade.m_19fe (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_eecEsc5[] = { &g_fe_5A3740, &g_feFade.m_19fe };  // written elsewhere in the game
 // g_netSession (0x00572980) has virtual members: raw storage.
 extern "C" { char g_netSessionStorage[0x1000]; }
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
@@ -79,9 +79,8 @@ static __declspec(noinline) void Call86B50(C_vt_003ABEEC *s) { s->Func_86B50(0);
 // 0x85F70 Activate: this=EBX, two stack args; called from a plain helper (callers 0x2A5D0, 0x67670, 0x6B5B0).
 static volatile bool g_eecFlagA, g_eecFlagB;
 static __declspec(noinline) void CallActivate() { g_screen.Activate(g_eecFlagA, g_eecFlagB); }
-unsigned short *g_feTextHeap;
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_eecEsc4[] = { &g_game.crashSetup2P, &g_textBank, &g_feTextHeap };
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_eecEsc4[] = { &g_game.crashSetup2P, &g_textBank, &g_feFade.m_strings.m_next };
 // 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
 bool CScreen::MakeCurrent(bool instant)
 {

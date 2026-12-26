@@ -6,7 +6,7 @@
 
 // The caches (g_rwXbRenderState 0x0075D4A0 .. g_rwXbStageTexture 0x0075DB70) are declared by the game in
 // include/rw/rwcore.h with their Xbox addresses: absolute symbols, shared with the game's other names for them
-// (g_rsCount, g_rsValue, g_rsQueued, g_2dBoundTexture, g_rwBoundTexture, g_rwXbStageTexture1, g_blurSlot*).
+// (g_rsCount, g_rsValueTab[0x42], g_rsQueuedTab[0x42], g_2dBoundTexture, g_rwBoundTexture, g_rwXbStageTexture1, g_blurSlot*).
 extern void *s_stageTextureRw[4];         // RW 0x0041AA34 the RwRaster bound per stage
 
 // Sets a state in both the cache and D3D (start-up: the cache must agree with the device).

@@ -10,10 +10,10 @@
 #include "common/pin.h"
 #include "common/align.h"
 #include "cg1/wstring.h"
-int           g_feNextLayer;
-CFeWidget    *g_feWidgets;
-void *volatile harness_escape_feHeapLayers = &g_feTexDict.m_layers;
-CFeTexDict g_feTexDict;
+#include "render/graphicsmgr.h"
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
+void *volatile harness_escape_feHeapLayers = &g_feFade.m_texDict.m_layers;
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 // esc676: CFeTexDict::Free = the real render2d_006.cpp body (r2d6 case file).
 
@@ -26,7 +26,6 @@ static volatile float g_skf, g_skf2;
 #include "frontend/febar.h"
 #include "hud/awardswidget.h"
 
-CVec4 g_feTextColour, g_feTextColour2;
 struct CTexture;
 #define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, struct CTexture **)  // 0x00464600
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
@@ -56,10 +55,9 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 // 0xD3060 is the real body in the source now (p472_fe). Its callees:
 extern float g_fe_571174;  extern float g_fe_571164;                 // 0x571174, 0x571164
 CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarOuterB;  extern CVec4 g_feBarCentreB;     // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
-CFont *g_font;                                  // 0x4D6180
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 HudDrawFn g_hudFontTextDraw;                    // 0x3A7B88
-CFeFade g_feFade;                               // 0x557880
-CVec4 g_feColourSelected;                       // 0x557890
 // 0x1C1B20 CFeSpriteDef::SetupFontText: the real body, in harness/b3_frontend_widgets_C_vt_003AB5C8.fonttext.cpp.
 // 0xB52A0 CFeBarSprite::Setup: the matched body (this=ESI, outer=EDI, the rest on the stack, ret 0x14),
 // in harness/b3_frontend_widgets_C_vt_003AB5C8.febar.cpp.
@@ -69,11 +67,10 @@ void C_vt_003AB5C8::Slot0(int arg) {}
 // Result tallies and meter positions (zero in the image, filled at run time).
 extern float g_meterPosY[];
 extern float g_meterPosX[];
-unsigned short *g_feTextHeap;
 unsigned short g_minusSign = '-';
-void *volatile harness_escape_tables[] = { &g_feTextHeap, &g_feTexDict.m_textureId,
+void *volatile harness_escape_tables[] = { &g_feFade.m_strings.m_next, &g_feFade.m_texDict.m_textureId,
                                            &g_feSettingsTexture, &g_textBank,       // inside g_carSlots (0x464018)
-                                           &g_hudFontTextDraw, &g_font };           // h6w: 0xD3060 re-reads both, as in the whole-program link
+                                           &g_hudFontTextDraw, &g_graphicsManager.m_font };           // h6w: 0xD3060 re-reads both, as in the whole-program link
 
 // 0x1B2EF0 IntToWStr stand-in: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf.
 #include "common/inttowstr_comdat.h"

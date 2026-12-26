@@ -34,9 +34,8 @@ int g_flowOut;
 
 // 0x34130 DrawList reads the current view camera (0x4D6520) and the graphics manager (defined above).
 class CViewCamera;
-CViewCamera *g_currentView;
-// esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_view[] = { &g_graphicsManager, g_graphicsManager.m_viewport, &g_currentView };
+// esc312: re-escaped g_graphicsManager.m_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape_view[] = { &g_graphicsManager, g_graphicsManager.m_viewport, &g_graphicsManager.m_currentView };
 extern "C" void VctorPin007();          // render_007.vctor.nogl.cpp (keeps ??_H stdcall; esc470)
 void *volatile harness_escape_vctor[] = { (void *)&VctorPin007 };
 

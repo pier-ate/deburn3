@@ -12,6 +12,7 @@
 #include "app/racetask.h"
 #include "common/pin.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
 
 struct CHudCar { void DrawTag(int idx, void *tags, int money, float scale, bool flag); };
 void __stdcall DrawHudCarTags(void *arg);
@@ -36,7 +37,6 @@ RwUInt32 g_rwXbRenderStateDirty[168];
 RwUInt32 g_rwXbRenderStateList[168];
 RwInt32  g_rwXbRenderStateNumDirty;
 }
-CViewCamera *g_currentView;             // 0x004D6520
 
 // 0x194200: b=ECX, this=EDX, leaf. Unpinned member (esc295, esc293 rule: the game sets ECX (b) before EDX, so
 // EDX is `this`); a pinned __fastcall sink homes the registers.
@@ -53,7 +53,7 @@ bool CRaceProgress::IsAheadOf(const CRaceProgress *b) const
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBatchCount
 void *volatile harness_escape[] = { &g_raceState, g_slotCars, &g_breakerState, &g_session, &g_tracker, &g_hudCarCount, g_hudCars, &g_2dState8F,
-    &g_currentView };           // m46x: its address is taken in the game's program: the loads through it stay behind the matrix copy (0x18F060)
+    &g_graphicsManager.m_currentView };           // m46x: its address is taken in the game's program: the loads through it stay behind the matrix copy (0x18F060)
 
 // 0x1AE570: add edi,0x126b50; push edi; call. esc160: the game's caller 0x1AE340 realigns (`and esp,-8`)
 // and aligns for this call; a provider like it gives DrawHudCarTags its aligned entry.

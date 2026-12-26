@@ -17,9 +17,8 @@
 #include "common/xmmparam.h"
 #include "common/align.h"
 
-unsigned short *g_feTextHeap;
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[2][18])  // 0x004CFAD4
-void *volatile g_n13Escape[] = { &g_feTextHeap, g_playerNames };
+void *volatile g_n13Escape[] = { &g_feFade.m_strings.m_next, g_playerNames };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
 static volatile float g_n13F[4];
 bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)

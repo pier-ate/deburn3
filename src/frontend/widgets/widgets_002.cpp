@@ -25,8 +25,8 @@
 #include "frontend/C_vt_003AB4C0.h"
 #include "gamemodes/modec.h"            // g_73B938
 #include "core/rdataconst.h"            // g_k3B1684
+#include "render/graphicsmgr.h"
 
-extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 #define g_feWidget550C38 IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38 = g_widgetMgr.m_w0D08 (TODO(merge): use the member)
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
@@ -55,6 +55,8 @@ struct STallyData
     unsigned char state;                // +0x2C
     unsigned char flags;                // +0x2D
 };
+
+extern const char kStrikeTexture[] = "HUD_Strikeout";    // 0x00395580 (p5x: a constant array in the game)
 
 // Per-row duration of TallyStartRow's row types (.rdata 0x3953C8).
 static const float s_rowDuration[21] = {
@@ -172,8 +174,8 @@ static __forceinline void TallyShowPrompt(CFeTallyObj *t, int parent, const wcha
 // joins the two copies, but only after they have advanced the EAX / ECX / EDX rotation.
 static __forceinline void TallyShowPoints(C_vt_003AB488 *w, int points)
 {
-    unsigned short *s = g_feTextHeap;
-    g_feTextHeap += 0x10;
+    unsigned short *s = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x10;
     FormatMoney(s, points);
     FeTallySetMode(TallyOf(w), TallyLayer(w), s, 0, 5, 0, 0);
     g_sfx.Func_141F90(1.0f, 1.0f);
@@ -215,8 +217,8 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         FeTallyAwardRows(arg, extra, w);
         return;
     case 4: {
-        const wchar_t *text = (const wchar_t *)g_feTextHeap;
-        g_feTextHeap += 0x10;
+        const wchar_t *text = (const wchar_t *)g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x10;
         FormatMoney((UTF16 *)text, w->AddPoints(arg, 0));
         CFeTallyObj *t = TallyOf(w);
         int parent = t->m_layerW;
@@ -233,15 +235,15 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         int *score = (int *)&w->m_a4[0xcc - 0xa4];
         const wchar_t *textR;
         if (arg || score[0] > 0) {
-            textL = (const wchar_t *)g_feTextHeap;
-            g_feTextHeap += 0x10;
+            textL = (const wchar_t *)g_feFade.m_strings.m_next;
+            g_feFade.m_strings.m_next += 0x10;
             FormatMoney((UTF16 *)textL, w->AddPoints(arg, 0));
         } else {
             textL = 0;
         }
         if (extra || score[1] > 0) {
-            textR = (const wchar_t *)g_feTextHeap;
-            g_feTextHeap += 0x10;
+            textR = (const wchar_t *)g_feFade.m_strings.m_next;
+            g_feFade.m_strings.m_next += 0x10;
             FormatMoney((UTF16 *)textR, w->AddPoints(extra, 1));
         } else {
             textR = 0;
@@ -431,14 +433,14 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         if (arg == 10) {
             text = g_textBank->strings[0x2824 / 4];
         } else if (arg == 8) {
-            text = (const wchar_t *)g_feTextHeap;
-            g_feTextHeap += 0x10;
+            text = (const wchar_t *)g_feFade.m_strings.m_next;
+            g_feFade.m_strings.m_next += 0x10;
             const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
             CUniText name((const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984));
             FormatWithText((UTF16 *)text, fmt, name);
         } else {
-            text = (const wchar_t *)g_feTextHeap;
-            g_feTextHeap += 0x10;
+            text = (const wchar_t *)g_feFade.m_strings.m_next;
+            g_feFade.m_strings.m_next += 0x10;
             const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
             CUniText name((const UTF16 *)((char *)&g_raceState.racerPool[1] + 0x1984));
             FormatWithText((UTF16 *)text, fmt, name);
@@ -495,7 +497,7 @@ static __forceinline void FreeBlockAt(CFeHeapLayer *layers, void *mem, int layer
 
 static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 {
-    FreeBlockAt(g_feTexDict.m_layers, slot, layer);
+    FreeBlockAt(g_feFade.m_texDict.m_layers, slot, layer);
     slot = 0;
 }
 
@@ -583,7 +585,7 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor((float)sign * 40.0f, 0.0f);
     CFeSprite **slot = &self->m_rows[col][n];
-    CFeTexDict *dict = &g_feTexDict;
+    CFeTexDict *dict = &g_feFade.m_texDict;
     CFeSpriteDef *spr = dict->Alloc(parent, layer);
     *slot = (CFeSprite *)spr;
     SetupTallySprite(spr, &anchor, &pivot, &size, count, points);
@@ -787,11 +789,11 @@ static __forceinline CVec2 AddFirst(const CVec2 &a, const CVec2 &b)
 // of its own, ScaleRef for the fades; half / centre / offset / rect / uv locals split 190-458. m4x 199 -> 196: 2.5 read from g_k3A2D50. m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,
 // product * 0.7 component by component, `step + off`. Left: (1) slots: the game has `off` at [40] sharing with the head's `size * 0.5f`
 // temporary and ctr at [58], ours the other way round plus one slot more; its text buffer lies behind all 16-byte vectors; gl shares
-// sc's slot; (2) g_font is loaded only where it is used in the game, ours hoists the loads of the glyph loop and of the texture onto the
+// sc's slot; (2) g_graphicsManager.m_font is loaded only where it is used in the game, ours hoists the loads of the glyph loop and of the texture onto the
 // loop's edges (both read through a volatile pointer: 194, not kept); the loop as an inlined TallyRects helper 429-527;
 // (3) sc.x * k and the two fades of bit 0x40. k3x 241 -> 217: the character is a plain local (no CONV_STACK), the text pointer set after the glyph scale, the font re-read per glyph; i7x 282 -> 241, ~620 forms: the text's drop as a named CVec2 before the sum, Cos through ScaleRef, a local font for the first glyph; i6x 691 -> 282 (missing / extra rows with slots masked: 265 -> 47): text part in a block
 // with its own locals, whole CVec2 expressions, sc scaled through ScaleRef; a named CVec2 for each intermediate value (half,
-// adv, pos) gives the game's slots (374 -> 282). Left: mostly slots, g_font hoisted out of the glyph loop. Older: w48k: the harness CTexDict::Find stand-in had this=EDI (conv DIFF(regs); the game's is ESI, ret 4): now the real track_006.cpp body + widgets_002.stricmp.nogl.cpp (conv SAME), which scores 819 against the old source (the source had been tuned against EDI; w45b/t10 saw the same 761 -> 819); then cp / up declared BEFORE the text buffer (the game loads `mov esi, 0x49fad0; mov edi, 0x4a0ab0` right after the `cmp number, -1`) and the buffer written only in the `number == -1` arm (`"1/2"` stores) with the digits in the else arm (the game's two arms, no buffer init before the branch): 819 -> 766. Tried: `float ux = g->uv.x; if (!(ux < 0))` (the game compares a register copy of uv.x with the zero in XMM3: 768, reverted). With the faithful Find the remaining gap is spr = EBX in the game (ours EDI), the ring flag in a stack byte, ts.x * size.x operand order; the old 761 note follows. w45b re-measured 761 (insns 577, game 593), no change: the text part's gap is the allocation, the game keeps cp / up in ESI / EDI (`mov esi,0x49fad0; mov edi,0x4a0ab0` before the first glyph), n in [esp+0x2c], the text pointer in [esp+0x4c], reads ctx again from [ebp+0xc] for `number` and re-reads g_font ([0x4d6180]) at every Find in the glyph loop; ours hoists font into EDI (cp in ECX, up in ESI) and fx into EDI before it; tried: `font` as a macro over g_font at every use, `number` read through `(STallyFx *)ctx` (both 761: VC CSEs the global / the param load); left: those homes (the 16 insns ours lacks are the game's per-glyph reloads), the head 0.5 constant in XMM5; earlier w44b 946 -> 761 (insns 562 -> 577, game 593): every rectangle is built as `rc.lo = ctr - ring/glow/CVec2(sx, sy); rc.hi = ctr + ..` (CVec2 operators: the game's movss to a temp slot + dword copies; the scalar x/y form had none of them: 946 -> 850 -> 813 with the main rect, 892 when the uv rect stayed CVec2(0,0)/(1,1) temporaries: the game stores uv.lo/hi as four scalar movss, so uv is written field by field); `float sy; if (bits & 4 ..) { sy = sc.y * w } else sy = sc.y;` (the game loads sy after computing w: 813 -> 810); the strip loop writes `*cp++ = pos; *up++ = g->uv; *cp++ = b + pos; *up++ = uv1` (two pointer increments as BuildFeTextRects: 810 -> 770); `CVec2 ts = font->texSize; gl = ts * spr->size` (ts.x * size.x operand order: 770 -> 761); tried and reverted: a named `CVec2 anchor(ox, oy); off = anchor - CVec2(mid, h35)` (the game keeps the sum in memory slots [0x60]/[0x64], ours stays in registers: +8), g_font re-read at every use instead of a `font` local (+4, the load stays hoisted); left: bit 1 / bit 2 / bit 4 arm register homes (game 0.5 in XMM5, spr=EBX ctx=ESI; ours 0.5 in XMM7, ctx=EDI), frame 0xc4 vs 0xb4)
+// adv, pos) gives the game's slots (374 -> 282). Left: mostly slots, g_graphicsManager.m_font hoisted out of the glyph loop. Older: w48k: the harness CTexDict::Find stand-in had this=EDI (conv DIFF(regs); the game's is ESI, ret 4): now the real track_006.cpp body + widgets_002.stricmp.nogl.cpp (conv SAME), which scores 819 against the old source (the source had been tuned against EDI; w45b/t10 saw the same 761 -> 819); then cp / up declared BEFORE the text buffer (the game loads `mov esi, 0x49fad0; mov edi, 0x4a0ab0` right after the `cmp number, -1`) and the buffer written only in the `number == -1` arm (`"1/2"` stores) with the digits in the else arm (the game's two arms, no buffer init before the branch): 819 -> 766. Tried: `float ux = g->uv.x; if (!(ux < 0))` (the game compares a register copy of uv.x with the zero in XMM3: 768, reverted). With the faithful Find the remaining gap is spr = EBX in the game (ours EDI), the ring flag in a stack byte, ts.x * size.x operand order; the old 761 note follows. w45b re-measured 761 (insns 577, game 593), no change: the text part's gap is the allocation, the game keeps cp / up in ESI / EDI (`mov esi,0x49fad0; mov edi,0x4a0ab0` before the first glyph), n in [esp+0x2c], the text pointer in [esp+0x4c], reads ctx again from [ebp+0xc] for `number` and re-reads g_graphicsManager.m_font ([0x4d6180]) at every Find in the glyph loop; ours hoists font into EDI (cp in ECX, up in ESI) and fx into EDI before it; tried: `font` as a macro over g_graphicsManager.m_font at every use, `number` read through `(STallyFx *)ctx` (both 761: VC CSEs the global / the param load); left: those homes (the 16 insns ours lacks are the game's per-glyph reloads), the head 0.5 constant in XMM5; earlier w44b 946 -> 761 (insns 562 -> 577, game 593): every rectangle is built as `rc.lo = ctr - ring/glow/CVec2(sx, sy); rc.hi = ctr + ..` (CVec2 operators: the game's movss to a temp slot + dword copies; the scalar x/y form had none of them: 946 -> 850 -> 813 with the main rect, 892 when the uv rect stayed CVec2(0,0)/(1,1) temporaries: the game stores uv.lo/hi as four scalar movss, so uv is written field by field); `float sy; if (bits & 4 ..) { sy = sc.y * w } else sy = sc.y;` (the game loads sy after computing w: 813 -> 810); the strip loop writes `*cp++ = pos; *up++ = g->uv; *cp++ = b + pos; *up++ = uv1` (two pointer increments as BuildFeTextRects: 810 -> 770); `CVec2 ts = font->texSize; gl = ts * spr->size` (ts.x * size.x operand order: 770 -> 761); tried and reverted: a named `CVec2 anchor(ox, oy); off = anchor - CVec2(mid, h35)` (the game keeps the sum in memory slots [0x60]/[0x64], ours stays in registers: +8), g_graphicsManager.m_font re-read at every use instead of a `font` local (+4, the load stays hoisted); left: bit 1 / bit 2 / bit 4 arm register homes (game 0.5 in XMM5, spr=EBX ctx=ESI; ours 0.5 in XMM7, ctx=EDI), frame 0xc4 vs 0xb4)
 // i3x 766 -> 691 (~200 climb builds, build/agent_i3x/b6h.py): sc scaled in place instead of sx / sy locals (the
 // largest step), glowSz exposed, the text pass with locals of its own. Left: spr in EDI because the ring flag takes BL
 // (game: spr = EBX, the flag in a stack byte; CONV_EXPOSE(ringOn) moves the flag but not spr: 714-736), frame 0xA4 vs 0xC4.
@@ -909,7 +911,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         Set2DMode(0);
     }
     if (ringOn) {
-        CTexture *strike = g_hudTextures->Find("HUD_Strikeout");
+        CTexture *strike = g_hudTextures->Find(kStrikeTexture);
         rc.lo = ctr - ringSz;
         rc.hi = ctr + ringSz;
         Set2DTexture(strike);
@@ -933,10 +935,10 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         }
 
         float pen = 0.0f;
-        CVec2 ts = ((const SFontView *)g_font)->texSize;
+        CVec2 ts = ((const SFontView *)g_graphicsManager.m_font)->texSize;
         CVec2 gl = GlyphScale(ts, spr->size);
         const UTF16 *p = buf;           // k3x: after the glyph scale, as the game (0xB75F5)
-        const SFontView *font = ((const SFontView *)g_font);
+        const SFontView *font = ((const SFontView *)g_graphicsManager.m_font);
         const SFontGlyph *g = font->Find(buf[0]);
         int n = 0;
         CVec2 tl;
@@ -957,7 +959,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
             if (!c)
                 break;
             pen = g->advance * gl.x + pen;
-            font = (*(const SFontView *MATCH_VOLATILE *)&g_font);   // read again per glyph, not hoisted out of the loop
+            font = (*(const SFontView *MATCH_VOLATILE *)&g_graphicsManager.m_font);   // read again per glyph, not hoisted out of the loop
             g = font->Find(c);
         } while (true);
 
@@ -974,7 +976,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         shadow = zero;
         shadow.w = mainCol.w * lit;
         step = spr->size * g_fe_56FC3C;
-        const SFontView *tf = (*(const SFontView *MATCH_VOLATILE *)&g_font);
+        const SFontView *tf = (*(const SFontView *MATCH_VOLATILE *)&g_graphicsManager.m_font);
         Set2DTexture((tf ? tf : tf)->texture);      // equal arms: tf leaves the scratch register rotation
         for (int i = 0; i < 4; i++) {
             CVec2 at = AddFirst(step, org);
@@ -1032,7 +1034,7 @@ static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int st
 {
     CVec2 pivot(g_k3B1684, 0.0f);           // the game loads its 0.5 from 0x3B1684 (esc255 from ddc)
     CVec2 pos(0.0f, 0.0f);
-    ((CHudSprite *)t->m_0c)->SetPromptText(g_font, &pos, &pivot, colour, style, 0, 0, 52.0f, text, 0, FLT_MAX);
+    ((CHudSprite *)t->m_0c)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, colour, style, 0, 0, 52.0f, text, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000b7a30 ?FeTallySetMode@@
@@ -1276,7 +1278,7 @@ void CFeTallyObj::ShowCentre(int parent, bool second, const wchar_t *text)
         m_sprite[0] = m_dict->Alloc(parent, m_layerA);
     CVec2 pivot(0.5f, 0.0f);
     CVec2 pos(0.0f, 55.0f);
-    ((CHudSprite *)m_sprite[0])->SetPromptText(g_font, &pos, &pivot, &g_feColourOne, style, 1, 0, 42.0f, text, 0, FLT_MAX);
+    ((CHudSprite *)m_sprite[0])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feColourOne, style, 1, 0, 42.0f, text, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000b8550
@@ -1289,7 +1291,7 @@ void CFeTallyObj::ShowLeft(int parent, bool second, const wchar_t *text)
             m_sprite[0] = m_dict->Alloc(parent, m_layerA);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(-120.0f, 55.0f);
-        ((CHudSprite *)m_sprite[0])->SetPromptText(g_font, &pos, &pivot, &g_feColourOne, style, 1, 0, 42.0f, text, 0, FLT_MAX);
+        ((CHudSprite *)m_sprite[0])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feColourOne, style, 1, 0, 42.0f, text, 0, FLT_MAX);
     }
 }
 
@@ -1303,7 +1305,7 @@ void CFeTallyObj::ShowRight(int parent, bool second, const wchar_t *text)
             m_sprite[1] = m_dict->Alloc(parent, m_layerA);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(120.0f, 55.0f);
-        ((CHudSprite *)m_sprite[1])->SetPromptText(g_font, &pos, &pivot, &g_feColourOne, style, 1, 0, 42.0f, text, 0, FLT_MAX);
+        ((CHudSprite *)m_sprite[1])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feColourOne, style, 1, 0, 42.0f, text, 0, FLT_MAX);
     }
 }
 

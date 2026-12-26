@@ -2853,7 +2853,7 @@ float g_slotStepPeriodMax = 40.0f;                       // 0x003EC324
 float g_pitchCurveGainA[4];                              // 0x0047A034
 float g_pitchCurveGainB[4];                              // 0x0047A044
 float g_pitchCurveSpeed[4];                              // 0x0047A054
-int g_activeAmbientSlots;                                // 0x004A1DC8
-bool g_ambTuningRegistered;                              // 0x004A1DCC
-bool g_esmRegistered;                                    // 0x004A1DCD
+int g_activeAmbientSlots = 0;                            // 0x004A1DC8
+bool g_ambTuningRegistered = false;                      // 0x004A1DCC
+bool g_esmRegistered = false;                            // 0x004A1DCD
 // ==== end of data ====

@@ -24,9 +24,9 @@ static float  s_scrollHeight = s_boxSize.y;
 // Starts the back-out: the screen timer restarts, the phase becomes 4 and the "back" cue plays once.
 static __forceinline void StartBackOut()
 {
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 4;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 4;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
@@ -40,9 +40,9 @@ static __forceinline void StartBackOut()
 // cue had been played already: the caller then frees the text.
 static __forceinline bool CancelDownload()
 {
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 4;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 4;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
@@ -113,7 +113,7 @@ static __forceinline bool PollTextDownload(COnlineScreen3ABFA4 *s, bool skipHead
 // 2 and 3 waiting for the download of the first / second text.
 void COnlineScreen3ABFA4::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     switch (m_state) {
     case 0:
@@ -129,7 +129,7 @@ void COnlineScreen3ABFA4::Slot0()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 3;
+            g_feFade.m_result = 3;
             goto backOut;
         }
         if (g_game.input.MenuPressed10(0))
@@ -188,7 +188,7 @@ void COnlineScreen3ABFA4::Slot0()
         return;
     case 2:
         if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 3;
+            g_feFade.m_result = 3;
             if (CancelDownload())
                 return;
         } else if (!PollTextDownload(this, false)) {
@@ -198,7 +198,7 @@ void COnlineScreen3ABFA4::Slot0()
         return;
     case 3:
         if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 3;
+            g_feFade.m_result = 3;
             if (CancelDownload())
                 return;
         } else if (!PollTextDownload(this, true)) {
@@ -209,7 +209,7 @@ void COnlineScreen3ABFA4::Slot0()
     }
     return;
 pressed10:
-    g_fe_557A68 = 0x24;
+    g_feFade.m_result = 0x24;
 backOut:
     StartBackOut();
 }

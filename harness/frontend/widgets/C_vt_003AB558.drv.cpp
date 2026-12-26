@@ -11,14 +11,14 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
 static volatile float g_fsink[16];
 static const void *volatile g_psink[4];
 
-void *volatile harness_escape_feHeapLayers = &g_feTexDict.m_layers;
-CFeTexDict g_feTexDict;
+void *volatile harness_escape_feHeapLayers = &g_feFade.m_texDict.m_layers;
 void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
@@ -26,13 +26,11 @@ void CFeTexDict::Free(int layer, void *mem)
 }
 extern float g_fe_572148;
 extern float g_fe_572168;
-char  g_feCameraTarget[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_572148, g_fe_572168
 // h14w: storage of their own: undefined, these all shared one address and VC merged their loads (0xF1410 44 -> 30, as
 // in the link). Not escaped: escaping them gives 285.
-float g_fe_557A60;  extern float g_feMenuStaggerInv;  extern float g_feMenuStagger;  extern float g_feMenuGlowRate;  extern float g_feMenuFlashRate;  extern float g_feMenuAnimTime;
-int   g_feScreenPhase;
-void *volatile g_esc558[] = { g_feCameraTarget };
+extern float g_feMenuStaggerInv; extern float g_feMenuStagger; extern float g_feMenuGlowRate; extern float g_feMenuFlashRate; extern float g_feMenuAnimTime;  
+void *volatile g_esc558[] = { &g_feFade.m_white };
 
 // 0xF0EA0 Setup is the real body now (src/frontend/widgets/C_vt_003AB558.cpp, p552).
 // 0x1C1530 CGt2dFrame::AddChild: this=EDX, returns the child in EAX.
@@ -64,13 +62,11 @@ __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned sh
     }
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
-CFont *g_font;
-CFeFade g_feFade;
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[9] = (int)spr; }
 // w48k: 0x141400 CSfxPlayer::Func_141400 (this=EAX, calls out): was an opaque cdecl call (UNRES-REGS).
 #include "audio/sfxplayer.h"
 void CSfxPlayer::Func_141400() { g_sink[10] = (int)this; g_clob(); }
-void *volatile g_esc558b[] = { &g_font, &g_feFade, &g_textBank };
+void *volatile g_esc558b[] = { &g_graphicsManager.m_font, &g_feFade, &g_textBank };
 // 0x1C1B20 SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw)
 {

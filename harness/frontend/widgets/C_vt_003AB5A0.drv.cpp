@@ -2,6 +2,7 @@
 #include "core/inobject.h"
 #include "frontend/widgetmgr.h"
 #include "core/rdataconst.h"
+#include "render/graphicsmgr.h"
 extern const float g_k3A7964 = 30.0f;
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -17,19 +18,12 @@ extern const float g_k3A7964 = 30.0f;
 
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
-CFont     *g_font;
-CFeFade    g_feFade;
-char       g_feCameraTarget[16];
 CB3Game   g_game;
 #define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, CTexture *(*)[])  // 0x004645EC
 static volatile float g_fsink[8];
-void *volatile g_esc5A0[] = { &g_feFade, g_feCameraTarget, &g_game, g_promptIconTex };
+void *volatile g_esc5A0[] = { &g_feFade, &g_feFade.m_white, &g_game, g_promptIconTex };
 
-int g_feScreenPhase;
-int           g_feNextLayer;
-CFeWidget    *g_feWidgets;
-CFeTexDict    g_feTexDict;
-void *volatile g_feEscape[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
+void *volatile g_feEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 // 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4.
 void CFeTexDict::Free(int layer, void *mem)
 {
@@ -60,7 +54,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     *(int *)((char *)s + 0x38) = parent;
     return s;
 }
-void *volatile g_escPhase[] = { &g_feScreenPhase, &g_feTexDict.m_textureId };
+void *volatile g_escPhase[] = { &g_feFade.m_phase, &g_feFade.m_texDict.m_textureId };
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 #include "../../common/xmmparam.h"
 extern float g_promptBoxTextH;
@@ -72,8 +66,8 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[12] = 
 #include "../../../src/net/net_004.cpp"
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_promptBoxTextH
 void *volatile g_escPrompt[] = { 0  };
-// esc547 probe: the game loads g_font after the +0x84 sprite store in SetPromptTexts 0xCBE40
-void *volatile g_escFont547 = &g_font;
+// esc547 probe: the game loads g_graphicsManager.m_font after the +0x84 sprite store in SetPromptTexts 0xCBE40
+void *volatile g_escFont547 = &g_graphicsManager.m_font;
 static void (*volatile g_d47Clob)();
 // 0xD4700 (this, a, b on the stack, c=EDX) and 0xD5AD0 (this=ECX): leaves of the overlay widget.
 bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
@@ -99,7 +93,6 @@ void CB3PromptsComponent::Release() { ALIGN_NEED(); g_feSink[12] <<= (int)this; 
 void CB3PromptsComponent::Slot0(int arg) { g_feSink[13] = arg; }
 // 0x141400 / 0x141440 CSfxPlayer front-end cues: this=EAX, call out.
 static void (*volatile g_s5Clob)();
-float g_fe_557A60;                      // 0x557A60 the screen's transition time
 void CSfxPlayer::Func_141400() { g_feSink[14] = (int)this; g_s5Clob(); }
 void CSfxPlayer::Func_141440() { g_feSink[15] = (int)this; g_s5Clob(); }
 void C_vt_003AB5A0::Release() { g_feSink[1] = 1; }

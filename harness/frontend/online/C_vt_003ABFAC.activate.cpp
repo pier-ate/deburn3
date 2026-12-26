@@ -17,6 +17,7 @@
 #include "common/pin.h"
 #include "common/xmmparam.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_actLib)(int);
 static volatile int g_actSink[16];
@@ -171,18 +172,15 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     draw = fn;
 }
 
-CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
-unsigned short *g_feTextHeap;
-// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_actEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34),
-                                 &g_font, &g_feTextBoxParams, &g_feTextHeap };
+                                 &g_graphicsManager.m_font, &g_feTextBoxParams, &g_feFade.m_strings.m_next };
 #include "textpanel_stubs.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
-CFeTexDict g_feTexDict;
 extern CVec2 g_fe_4A2ED0;
-void *volatile g_actEscape2[] = { &g_feTexDict };
+void *volatile g_actEscape2[] = { &g_feFade.m_texDict };
 
 #include "common/leafclob.h"
 // 0xE3140 (this=EAX, row on the stack, ret 4). i6o: as in harness/frontend/screens/C_vt_003ABEBC.drv.cpp (w61b), the
@@ -210,7 +208,6 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }
 #include "../../../src/net/net_005.cpp"
 
 void *volatile g_actEscape3[] = { &g_feArrowTexture };      // re-read for the second arrow (0x9146D)
-CVec4 g_feColourHighlight;              // 0x005578A0
 extern float g_fe_56E3E8;
 float g_fe_571968;
 float g_fe_571920;

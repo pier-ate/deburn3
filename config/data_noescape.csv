@@ -1,6 +1,7 @@
 address,name,evidence
 0x003EC970,g_audio3EC970,k3x: not address-taken (one load and one store in the image; both in 0x13E980); sublink on ltcgfull_i23 without its export: 0x13E980 30 -> 0
 0x003EC24C,g_audio3EC24C,k3x: not address-taken (one compare and one store; both in 0x13E980); same sublink as g_audio3EC970
+0x003EC240,g_streamNearDist,"p9x: one load in the image (0x13F728), never address-taken. Exported, 0x13F610 goes 0 -> 38 (relink p9x_2; tools/escadd.py gives the same 38 in the harness)"
 0x003EC410,g_audio3EC410,wave i (i1a): only loaded in the game (never address-taken); deny relink on ltcgfull_i1: 0x151D30 27 -> 10 / 0x151B70 39 -> 10 and the same total as the null relink (3812)
 0x003EC40C,g_audio3EC40C,wave i (i1a): same relink as g_audio3EC410
 0x004A1D14,g_fxListNext,m22p: not address-taken (one load and one store in 0x17E8A0); relink m22p_2 on ltcgfull_i18 without its export: +1 -0 (0x17E8A0)
@@ -21,8 +22,6 @@ address,name,evidence
 0x0045B9BC,g_language,esc14: 0x20760
 0x0045B9C0,g_pal50Hz,esc14: 0x20760
 0x00557838,g_fe_557838,esc14: 0x7BC60 0x85590 (one of 0x557838/A68/A6C, 0x411560)
-0x00557A68,g_fe_557A68,esc14: 0x7BC60 0x85590
-0x00557A6C,g_fe_557A6C,esc14: 0x7BC60 0x85590
 0x00411560,g_sfx,esc14: 0x7BC60 0x85590
 0x003F7278,g_3F7278,esc14: 0x165460 CFlowPartState::Init (escaping it moves its load below the two this-> stores)
 0x003EC930,g_sfxScaleC,esc639: 0x715F0 C_vt_003ABFF4::Slot1 (esc632 made SetMusicMode read it; escaping it moves the movss below the byte stores; harnesses keep it unescaped)
@@ -51,7 +50,6 @@ address,name,evidence
 0x003F7294,g_aiTuningGroups,esc639 batch: 0x16afd0
 0x003F72BC,g_aiTuningCfg,esc639 batch: 0x16afd0
 0x003F7BD6,g_audioLangC,esc639 batch: 0x1cc3e0
-0x003FA69C,g_audioLockB,esc639 batch: 0x135040
 0x00420C5C,g_420C5C,esc639 batch: 0x14090
 0x00420C60,g_420C60,esc639 batch: 0x14090
 0x00460770,g_signA,esc639 batch: 0x4dd00
@@ -100,8 +98,6 @@ address,name,evidence
 0x004A1B20,g_2dStateA,esc693: not address-taken; blame G=[0x1c72f0] L=[]
 0x004A1B64,g_2dStateB,esc693: not address-taken; blame G=[0x1c72f0] L=[]
 0x004A1B98,g_2dState8F,esc693: not address-taken; blame G=[0x1c72f0] L=[]
-0x003FA644,g_localOwnerId,esc693: not address-taken; blame G=[0x12790] L=[] (CBootTask::Start: the game hoists a compare above a this-> store)
-0x003FA648,g_raceStartDelay,esc693: not address-taken; blame G=[0x12790] L=[]
 0x004A1C70,g_bootKeepView,esc693: not address-taken; blame G=[0x12790] L=[]
 0x004CFB14,g_raceViewFlag,esc693: not address-taken; blame G=[0x12790] L=[]
 0x004A1D2A,g_texturedFlag,g1: not address-taken; the game stores it after the matrix load of the next call; relink gains 0x131a80 0x131e30 (+4 -0 with the two g1 cppescape rows)

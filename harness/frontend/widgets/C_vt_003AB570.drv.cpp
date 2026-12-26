@@ -15,12 +15,11 @@ extern const int g_modeTextIdsOff1[];
 extern const int g_modeTextIdsOff2[];
 const int g_modeTextIds3[16] = { 9, 10 };
 const int g_messageTextIds[16] = { 11, 12 };
-unsigned short *g_feTextHeap;
 extern const unsigned g_milestoneNeed[10] = { 2 };typedef void (C_vt_003AB570::*PFN_BuildMilestoneTexts)();
 PIN_METHOD(C_vt_003AB570, BuildMilestoneTexts, PFN_BuildMilestoneTexts);
 int g_modeArg[2];
 const unsigned short *volatile g_modeOut[2];
-void *volatile g_textEscape[] = { &g_textBank, &g_widget, &g_feTextHeap };
+void *volatile g_textEscape[] = { &g_textBank, &g_widget, &g_feFade.m_strings.m_next };
 const unsigned short *ModeTextOn(int index, int mode);
 const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget);
 

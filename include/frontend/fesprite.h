@@ -15,8 +15,6 @@ struct CTexDict;
 #define g_feTextures IN_OBJECT(g_game, 0x2d030, CTexDict **)  // 0x004D41D0
 
 // Text colours of g_feFade (0x557880): +0x40 the text, +0x50 its shadow/outline.
-extern CVec4 g_feTextColour;            // 0x005578C0
-extern CVec4 g_feTextColour2;           // 0x005578D0
 
 
 // p55_d3d: draw-callback contexts and callees of the 2D text/image sprite draws (0x1C1A60-0x1C51A0).

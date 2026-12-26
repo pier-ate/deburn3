@@ -9,6 +9,7 @@
 #include "cg1/fenode.h"
 #include "net/fesprites.h"
 #include "core/conv.h"
+#include "render/graphicsmgr.h"
 
 const float kTextLineHeight = 27.0f;
 
@@ -29,8 +30,6 @@ static CFeTextWindow s_window;
 
 struct CFont;
 struct CFeFade;
-extern CFont   *g_fontSmall;            // 0x004D6188
-extern CFeFade  g_feFade;               // 0x00557880
 
 // 0x1C1530 CGt2dFrame::AddChild inlined into the widget (as in C_vt_003AB4A0.cpp).
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
@@ -83,7 +82,7 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 // returns, between the two anchor loads) 36 -> 0. History: esc613 90 -> 64: the AddChild and
 // FeResetRect stores in the game's order (esc612: size through CVec2*, the block advance after all the block-relative
 // stores); left: the zero lives in XMM7 for the whole body (ours XMM1, so the later XMM numbers shift) and the
-// frame is 0x28 (game 0x20); one shared CVec2 zero for pivot/panel 65, s_window.origin memberwise 133; esc567 92 -> 90: the setup stand-in file no longer escapes &g_fontSmall (tools/escprune.py);esc399 138 -> 92: the game re-reads s_border (0x407B00) after every store through m_clip (4 loads), ours kept both floats in XMM2/XMM3: s_border has external linkage and the driver escapes its address (g_w498BorderEscape), so the sprite stores may alias it; making it non-static alone was neutral. Left: the AddChild stores (below) and the zero in XMM7 (ours XMM1) for the whole body. Earlier: convention (this=EDI, pos=EBX direct, size/text/mode stack, ret 0xC), frame and call set-up match; the inlined AddChild stores the parent, then pos/size/colour ascending with xmm7=0 and xmm0=1.0, ours hoists the size/colour stores above the parent store and pos last (same unsolved issue as 0xC4170/0xC9F50); sub esp 0x28 vs 0x20; tried: float zero/one locals, pos/size via CVec2 locals, driver caller with/without aligned frame)
+// frame is 0x28 (game 0x20); one shared CVec2 zero for pivot/panel 65, s_window.origin memberwise 133; esc567 92 -> 90: the setup stand-in file no longer escapes &g_graphicsManager.m_fontSmall (tools/escprune.py);esc399 138 -> 92: the game re-reads s_border (0x407B00) after every store through m_clip (4 loads), ours kept both floats in XMM2/XMM3: s_border has external linkage and the driver escapes its address (g_w498BorderEscape), so the sprite stores may alias it; making it non-static alone was neutral. Left: the AddChild stores (below) and the zero in XMM7 (ours XMM1) for the whole body. Earlier: convention (this=EDI, pos=EBX direct, size/text/mode stack, ret 0xC), frame and call set-up match; the inlined AddChild stores the parent, then pos/size/colour ascending with xmm7=0 and xmm0=1.0, ours hoists the size/colour stores above the parent store and pos last (same unsolved issue as 0xC4170/0xC9F50); sub esp 0x28 vs 0x20; tried: float zero/one locals, pos/size via CVec2 locals, driver caller with/without aligned frame)
 // Lays `text` out in a clipped box at `pos` (size `size`): a clip node, the text sprite (scrolled
 // by the cursor functions below) and a panel frame. this=EDI, pos=EBX, ret 0xC.
 bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
@@ -93,7 +92,7 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     CONV_STACK(mode);
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     CGt2dFrame *clip = FeAddChildInline(root);
     m_clip = (CFeSpriteDef *)clip;
     FeResetRect(m_clip);
@@ -105,21 +104,21 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
         CVec2 sz(size->x - s_border.x, size->y - (s_border.y + 2.0f));
         m_clip->size = sz;
     }
-    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_clip;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_clip;
     s_window.scale = 1.0f;
     s_window.height = 26.0f;
     {
         CVec2 o(0.0f, 0.0f);
         s_window.origin = o;
     }
-    s_window.font = g_fontSmall;
+    s_window.font = g_graphicsManager.m_fontSmall;
     s_window.firstLine = 0;
     s_window.numLines = (short)(int)(size->y / s_lineHeight + 2.0f);
-    m_text = g_feTexDict.Alloc((int)root, m_layer + 1);
+    m_text = g_feFade.m_texDict.Alloc((int)root, m_layer + 1);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(pos->x + s_border.x, pos->y + s_border.y);
     m_text->SetupTextBox(size->x - s_border.x * 2.0f, &anchor, &pivot, &g_feFade, text, &s_window, mode, 0);
-    m_frame = (CFeSpriteDef *)g_feTexDict.Alloc((int)root, m_layer);
+    m_frame = (CFeSpriteDef *)g_feFade.m_texDict.Alloc((int)root, m_layer);
     CVec2 zero(0.0f, 0.0f);
     ((CFeSpriteSetup *)m_frame)->SetupPanelEx((const CVec2 *)pos, &zero, (const CVec2 *)size, 0x1b, 0);
     m_cursor = 0;
@@ -133,11 +132,11 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
 void C_vt_003AB498::Release()
 {
     m_active = false;
-    g_feTexDict.Free(m_layer + 1, m_text);
+    g_feFade.m_texDict.Free(m_layer + 1, m_text);
     if (m_cursor)
-        g_feTexDict.Free(m_layer + 1, m_cursor);
-    g_feTexDict.Free(m_layer, m_frame);
-    g_feTexDict.m_layers[m_layer + 1].m_0C = 0;
+        g_feFade.m_texDict.Free(m_layer + 1, m_cursor);
+    g_feFade.m_texDict.Free(m_layer, m_frame);
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = 0;
     m_text = 0;
     m_cursor = 0;
     m_frame = 0;
@@ -212,9 +211,9 @@ bool C_vt_003AB498::ScrollUp()
 // Creates the highlight bar on first use and lays it over the current line.
 void C_vt_003AB498::PlaceCursor()
 {
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     if (!m_cursor)
-        m_cursor = g_feTexDict.Alloc(root, m_layer + 1);
+        m_cursor = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     CFeSpriteDef *frame = m_frame;
     CVec2 size(frame->size.x - s_border.x, kTextLineHeight);
     CVec2 pivot(0.0f, 0.0f);

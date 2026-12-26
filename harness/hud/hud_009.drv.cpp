@@ -55,8 +55,7 @@ extern CTimeWidget g_timeWidget;                      // 0x003FDD98
 struct SHud3FE250 { char m_00; char pad01[3]; int m_04; int m_08; };
 extern SHud3FE250 g_hud3FE250;                       // 0x003FE250
 float            g_hudViewWidth, g_hudViewHeight;   // 0x0054FA88, 0x0054F8F0
-bool             g_hudWideBar;                      // 0x004D617F
-bool *volatile   g_escapeWideBar = &g_hudWideBar;
+bool *volatile   g_escapeWideBar = &g_graphicsManager.m_hudWideBar;
 
 extern void __stdcall HudInitModeWidgets(CB3HUDManager *hud);
 extern void HudInitMessageWidgets(CB3HUDManager *hud);
@@ -66,7 +65,6 @@ extern void HudInitLayoutWidgetsB(CB3HUDManager *hud);
 
 CB3HUDComponent *g_widgets[4] = { &g_hudWidget3AB3C8, &g_distanceWidget, &g_timerWidget, &g_messageWidget0 };
 float g_dt;
-int g_screenWidth, g_screenHeight, g_safeAreaLeft, g_safeAreaRight, g_safeAreaTop;
 CVec2 g_a, g_b;
 
 // Data-only address: CallReset gets no aligned entry, so 0x538B0 keeps its own `and esp,-8` (R7c).

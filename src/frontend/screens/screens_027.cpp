@@ -16,14 +16,14 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
 {
     CONV_STACK(mode);
     CChoiceViewFull *view = (CChoiceViewFull *)self;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = self;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = self;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     int id = 0x88;
     g_widgetMgr.m_w6ED0.Setup(g_fe_404690, 1, &id, g_fe_404670, g_fe_404678, g_fe_404680, g_fe_4A2E10, g_fe_4046A0);
     g_widgetMgr.m_w0000.Open(0);
@@ -80,7 +80,7 @@ static inline bool ChoiceListNext(CFeListPos *l)
 void C_vt_003ABF7C::Slot0()
 {
     CChoiceSlotView *view = (CChoiceSlotView *)this;
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         COnlinePlayerInput *pad = &g_onlinePlayers[g_onlineActivePlayer];
         if (P23Raw<short>(pad, 0x40)) {
             view->m_68 = view->m_0c;
@@ -97,11 +97,11 @@ void C_vt_003ABF7C::Slot0()
                     view->m_08 = 2;
                     break;
                 }
-                g_fe_557A6C = g_game.input.m_b38;
-                g_fe_557A68 = 0;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
+                g_feFade.m_pad = g_game.input.m_b38;
+                g_feFade.m_result = 0;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
                 PlayFeStartSound();
                 break;
             case 0:
@@ -151,10 +151,10 @@ void C_vt_003ABF7C::Slot0()
                 Func_89C70((CChoiceView *)this);
                 break;
             case 0:
-                g_fe_557A68 = 3;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 4;
+                g_feFade.m_result = 3;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 4;
                 PlayFeBackSound();
                 break;
             }
@@ -261,26 +261,26 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
     FeFaderAlign89DC0();
     CScreenView0C *view = (CScreenView0C *)this;
     view->m_08 = flag;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 0;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 0;
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 16;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 16;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
@@ -301,7 +301,7 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
 void C_vt_003ABE0C::Slot0()
 {
     CScreenView0C *view = (CScreenView0C *)this;
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);
         } else if (view->m_08) {

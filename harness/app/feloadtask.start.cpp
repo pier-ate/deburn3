@@ -13,12 +13,12 @@
 #include "net/netsession_min.h"
 #include "frontend/loadscreen.h"
 #include "game/eventrequest.h"
+#include "gamemodes/statustable_aae48.h"
+#include "frontend/fefade.h"
 
 static void (*volatile g_stFp)();
 static volatile int g_stSink[8];
 
-int g_localOwnerId;                     // 0x003FA644
-bool g_feFlag_55927C;                   // 0x0055927C
 #define g_raceViewReset IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0
 #define g_raceViewFlag IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
 #define g_raceW4AED89 IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89
@@ -27,16 +27,16 @@ int g_language;                         // 0x0045B9BC
 #define g_race2E1F0 IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390
 #define g_race2E1ED IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D
 CGraphicsManager g_graphicsManager;     // 0x004D6170
-extern "C" char g_statusTableStorage[0x990];
-char g_statusTableStorage[0x990];
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCStatusTable@@A=_g_statusTableStorage")
+extern "C" char g_statusTableStorage[0x9F8];
+char g_statusTableStorage[0x9F8];
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=_g_statusTableStorage")
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
 extern "C" char g_carSlotsStorage[0x700];
 char g_carSlotsStorage[0x700];
 #pragma comment(linker, "/alternatename:?g_carSlots@@3VCCarSlots@@A=_g_carSlotsStorage")
-void *volatile harness_escape_start[] = { &g_localOwnerId, &g_feFlag_55927C, &g_raceViewReset, &g_raceViewFlag,
+void *volatile harness_escape_start[] = { &g_statusTable.mode, &g_feFade.m_carSlotsWait, &g_raceViewReset, &g_raceViewFlag,
                                           &g_raceW4AED89, /* esc284: g_sfxAltMixer unescaped (game W0 A0) */ &g_language, &g_race2E1F0, &g_race2E1ED,
                                           &g_sfx, &g_graphicsManager, g_statusTableStorage, g_loadQueueStorage,
                                           g_carSlotsStorage };
@@ -44,7 +44,7 @@ void *volatile harness_escape_start[] = { &g_localOwnerId, &g_feFlag_55927C, &g_
 // 0x190F0 CStatusTable::SetMode (the real body): this=EAX, mode=ECX.
 bool CStatusTable::SetMode(int newMode)
 {
-    if (m_988 > 0)
+    if (m_modeHold > 0)
         return false;
     if (mode != newMode)
         mode = newMode;

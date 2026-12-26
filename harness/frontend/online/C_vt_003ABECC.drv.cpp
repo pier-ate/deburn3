@@ -9,12 +9,12 @@
 #include "assets/events.h"
 #include "cg1/cgsid.h"
 #include "game/savegame.h"
+#include "render/graphicsmgr.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
 void *volatile g_escapeECC[] = { &g_game.trackList, &g_feRandom };
 bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag);
-unsigned short *g_feTextHeap;           // 0x00559278
 char g_eccGame[0x30];                  // the lobby game record handed to 0x995F0
 void *volatile g_escapeGame[] = { g_eccGame };
 CgsID PickRandomTrackB();
@@ -71,16 +71,16 @@ void COnlineScreen3ABECC::Slot1() {}
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-CFeTexDict g_feTexDict;
 extern CVec2 g_fe_4A2F90;
-CFont *g_font;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 CFeTextBoxParams g_feTextBoxParams;
 float g_fe_572104[16];
 extern const int g_fe_393758[4];
 extern const int g_fe_393758[];
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };
-void *volatile g_eccEsc2[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F90, &g_font, &g_feTexDict,
-                               &g_feTextBoxParams, &g_feTexDict.m_textureId, &g_sfx, &g_textBank };
+void *volatile g_eccEsc2[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F90, &g_graphicsManager.m_font, &g_feFade.m_texDict,
+                               &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId, &g_sfx, &g_textBank };
 CgsID PickRandomUnlocked() { CgsID id = g_eccSh; return id; }
 struct CEccPinned { void Touch(); };
 void CEccPinned::Touch() { g_eccSink[7] = (int)this; g_eccClob(); }

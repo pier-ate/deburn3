@@ -13,6 +13,7 @@
 #include "core/textbank.h"
 #include "core/rdataconst.h"
 #include "common/litpool.h"             // m31w: the literal pool as the link finds it (0x54D90)
+#include "render/graphicsmgr.h"
 extern const float g_k3A2D54;
 extern const float g_k3895C8;
 extern const float g_k3A2D50;
@@ -76,8 +77,9 @@ struct StrikeAwardDef { int a; int stages; int type; unsigned char flags; };
 StrikeAwardDef g_strikeAwardDefs[17] = { { 1, 1, 0, 0 }, { 4, 2, 1, 2 } };
 int g_strikePipLayers[32];
 CB3HUDManager g_hudManager;
-bool g_hudWideBar;
-void *volatile harness_escape_strike5[] = { g_strikeAwardDefs, g_strikePipLayers, &g_hudManager, &g_hudWideBar };
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
+void *volatile harness_escape_strike5[] = { g_strikeAwardDefs, g_strikePipLayers, &g_hudManager, &g_graphicsManager.m_hudWideBar };
 // 0x5A920 FormatTitleText (dst=EAX, src=ECX, size and lastWord on the stack, caller-pop).
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
@@ -141,8 +143,7 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 
 // 0x1C6850 CFeTexDict::Alloc and 0x1C1B20 CFeSpriteDef::SetupFontText (+ 0x1C0F50 HudFontTextWidth): the real bodies,
 // in strikeout.font.cpp (esc674; the models that were here kept 0x56200 at 18 while it matched in ltcgfull).
-CFont *g_font;
-void *volatile harness_escape_font[] = { &g_font };     // the game loads its font elsewhere (esc257, from ddc)
+void *volatile harness_escape_font[] = { &g_graphicsManager.m_font };     // the game loads its font elsewhere (esc257, from ddc)
 // 2D library: texture binding state, 0x1C69C0 Flush2D, D3D SetPalette, 0x1C7430 Draw2DRects (corners=EAX,
 // colour=ECX, origin/count/uvs on the stack; an `and esp,-8` frame).
 C2DTexture *g_2dTexture, *g_2dBoundTexture;

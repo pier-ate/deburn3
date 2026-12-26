@@ -86,7 +86,6 @@ extern SFeCellRaw g_fe_467980[14];      // 0x00467980 (ABF04: 9 cells, then the 
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 extern CFeTextRecord g_fe_56C850[9][5]; // 0x0056C850
 extern CFeTextRecord g_fe_56D850;       // 0x0056D850 the text record template
-extern CVec4 g_feColourSelected;        // 0x00557890
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
@@ -225,7 +224,7 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     {
         g_fe_56D850.m_text = (const char *)g_fe_467A28[0][2];
         g_fe_56C850[0][2] = g_fe_56D850;
-        g_fe_56C850[0][2].m_20 = g_feColourSelected;
+        g_fe_56C850[0][2].m_20 = g_feFade.m_selected;
         // (game 0x75B9F: the pair goes through a CVec2 temporary, `movss [t]; mov r,[t]` copy-outs: esc451)
         *(CVec2 *)&g_fe_56C850[0][2].m_30 = CVec2(1.0f, 0.5f);
         g_fe_467760[0][2].a = (int)DrawFeCellFitB;
@@ -288,7 +287,6 @@ bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
 // loop walkers are created in the game's order (4 -> MATCH), and the two extra names for the grids are gone.
 extern CFeTextRecord g_fe_56C850[9][5]; // 0x0056C850
 extern CFeTextRecord g_fe_56D850;       // 0x0056D850 the text record template
-extern CVec4 g_feCaptionColour;         // 0x00557A00
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3A80
@@ -351,7 +349,7 @@ void C_vt_003ABFC4::Slot2(int arg)
         }
         g_fe_56D850.m_text = (const char *)g_fe_467A28[n][0];
         CopyTextRecord(&g_fe_56C850[n][0], &g_fe_56D850);
-        g_fe_56C850[n][0].m_20 = g_feColourSelected;
+        g_fe_56C850[n][0].m_20 = g_feFade.m_selected;
         CVec2 size(0.0f, 0.5f);
         *(CVec2 *)&g_fe_56C850[n][0].m_30 = size;
         g_fe_467760[n][0].a = (int)DrawFeCellFitB;
@@ -379,7 +377,7 @@ void C_vt_003ABFC4::Slot2(int arg)
             }
             g_fe_56D850.m_text = (const char *)g_fe_467A28[n][2];
             CopyTextRecord(&g_fe_56C850[n][2], &g_fe_56D850);
-            g_fe_56C850[n][2].m_20 = g_feCaptionColour;
+            g_fe_56C850[n][2].m_20 = g_feFade.m_caption;
             CVec2 size(1.0f, 0.5f);
             *(CVec2 *)&g_fe_56C850[n][2].m_30 = size;
             g_fe_467760[n][2].a = (int)DrawFeCellFitA;

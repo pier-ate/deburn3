@@ -41,7 +41,6 @@ void BindShadowTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = mode + b + a + size; g_opaque(); }
 PIN_FUNC(RwXbDrawWithState);
-CFont *g_font;
 void __stdcall DrawFontString(CFont *font, const wchar_t *text, float a, float b, float size, const float *pos)
 {
     ALIGN_NEED();

@@ -6,100 +6,100 @@ void CStatusTable::SetDone(int type, int index)
 {
     switch (type) {
     case 0:
-        r050.state = kStatusDone;
+        m_rec054.busy = kStatusDone;
         break;
     case 1:
         if (mode == 0)
-            r8e0[index].state = kStatusDone;
+            m_rec8e4[index].busy = kStatusDone;
         else if (mode == 2)
-            r420[index].state = kStatusDone;
+            m_rec424[index].busy = kStatusDone;
         else
-            r100[index].state = kStatusDone;
+            m_rec104[index].busy = kStatusDone;
         break;
     case 2:
         if (mode == 2)
-            r820[index].state = kStatusDone;
+            m_rec824[index].busy = kStatusDone;
         else
-            r360[index].state = kStatusDone;
+            m_rec364[index].busy = kStatusDone;
         break;
     case 3:
         if (mode == 0)
-            r910.state = kStatusDone;
+            m_rec914.busy = kStatusDone;
         else if (mode == 2)
-            r480.state = kStatusDone;
+            m_rec484.busy = kStatusDone;
         else
-            r160.state = kStatusDone;
+            m_rec164.busy = kStatusDone;
         break;
     case 5:
         if (mode == 0)
-            r930.state = kStatusDone;
+            m_rec934.busy = kStatusDone;
         else if (mode == 2)
-            r490.state = kStatusDone;
+            m_rec494.busy = kStatusDone;
         else
-            r170.state = kStatusDone;
+            m_rec174.busy = kStatusDone;
         break;
     case 6:
         if (mode == 2)
-            r4a0[index].state = kStatusDone;
+            m_rec4a4[index].busy = kStatusDone;
         else
-            r180[index].state = kStatusDone;
+            m_rec184[index].busy = kStatusDone;
         break;
     case 7:
         if (mode == 2)
-            r5d0[index].state = kStatusDone;
+            m_rec5d4[index].busy = kStatusDone;
         else
-            r220[index].state = kStatusDone;
+            m_rec224[index].busy = kStatusDone;
         break;
     case 8:
-        r060.state = kStatusDone;
+        m_rec064.busy = kStatusDone;
         break;
     case 9:
         if (mode == 2)
-            r800.state = kStatusDone;
+            m_rec804.busy = kStatusDone;
         else
-            r340.state = kStatusDone;
+            m_rec344.busy = kStatusDone;
         break;
     case 10:
-        r010.state = kStatusDone;
+        m_rec014.busy = kStatusDone;
         break;
     case 11:
-        r020.state = kStatusDone;
+        m_rec024.busy = kStatusDone;
         break;
     case 13:
         if (mode == 2)
-            r810.state = kStatusDone;
+            m_rec814.busy = kStatusDone;
         else
-            r350.state = kStatusDone;
+            m_rec354.busy = kStatusDone;
         break;
     case 12:
-        r030.state = kStatusDone;
+        m_rec034.busy = kStatusDone;
         break;
     case 14:
-        state004 = kStatusDone;
+        m_rec004.busy = kStatusDone;
         break;
     case 15:
-        r040.state = kStatusDone;
+        m_rec044.busy = kStatusDone;
         break;
     case 16:
-        r940.state = kStatusDone;
+        m_rec944.busy = kStatusDone;
         break;
     case 17:
-        r960.state = kStatusDone;
+        m_rec964.busy = kStatusDone;
         break;
     case 20:
-        r950.state = kStatusDone;
+        m_rec954.busy = kStatusDone;
         break;
     case 18:
-        r970.state = kStatusDone;
+        m_rec974.busy = kStatusDone;
         break;
     case 19:
-        r900.state = kStatusDone;
+        m_rec904.busy = kStatusDone;
         break;
     case 21:
-        r070[index].state = kStatusDone;
+        m_rec074[index].busy = kStatusDone;
         break;
     case 22:
-        r0f0.state = kStatusDone;
+        m_rec074[8].busy = kStatusDone;
         break;
     }
 }

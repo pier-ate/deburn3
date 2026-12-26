@@ -22,10 +22,6 @@ static const CgsID kSaveFlowIdle = 0x93CB4D00AA95607Fui64;
 // The derived status table (0x3F9CC0): gamemodes/statustable_aae48.h.
 #include "gamemodes/statustable_aae48.h"
 
-static inline CLock &RecLock(CStatusRec &r)
-{
-    return *reinterpret_cast<CLock *>(&r.state);
-}
 
 // CLock::TryAcquire (0x18BB0) written out: the game inlines it here for the types this class adds.
 // TODO(merge): game/locks.h could make TryAcquire an inline.
@@ -63,7 +59,7 @@ static inline void InitLockEntry(CLock &l, int owner, int size, unsigned char *p
     l.busy = 0;
     l.value = (int)p;
     l.owner = owner;
-    l.pad = size;
+    l.size = size;
 }
 
 // FUNCTION: 0x00022f60 (MATCH since h9c, 335 -> 0: every entry through one inline setter in the order busy, value, owner,
@@ -76,7 +72,7 @@ void C_vt_003AAE48::V00()
 {
     CLock *L = reinterpret_cast<CLock *>(reinterpret_cast<char *>(this) + 4);
     mode = -1;
-    m_988 = 0;
+    m_modeHold = 0;
     m_buffers[0] = XPhysicalAlloc(0x3c3e00, MAXULONG_PTR, 0, 4);
     m_buffers[1] = XPhysicalAlloc(0x1a37000, MAXULONG_PTR, 0, 4);
     void *b2 = XPhysicalAlloc(0x20c00, MAXULONG_PTR, 0, 0x404);
@@ -176,7 +172,7 @@ int C_vt_003AAE48::TryLock(int type, int index)
         return TryAcquireInline(m_lock20, mode);
     case 4:
         if (mode == 0)
-            return RecLock(r920).TryAcquire(mode);
+            return m_rec924.TryAcquire(mode);
         else if (mode == 2)
             return m_lock4[1].TryAcquire(mode);
         else
@@ -204,7 +200,7 @@ void C_vt_003AAE48::SetDone(int type, int index)
         break;
     case 4:
         if (mode == 0)
-            r920.state = kStatusDone;
+            m_rec924.busy = kStatusDone;
         else if (mode == 2)
             m_lock4[1].busy = kStatusDone;
         else
@@ -221,20 +217,20 @@ int C_vt_003AAE48::GetValue(int type)
 {
     switch (type) {
     case 0x1D:
-        return m_lock1D.pad;
+        return m_lock1D.size;
     case 0x1E:
-        return m_lock1E.pad;
+        return m_lock1E.size;
     case 0x1F:
-        return m_lock1F.pad;
+        return m_lock1F.size;
     case 0x20:
-        return m_lock20.pad;
+        return m_lock20.size;
     case 4:
         if (mode == 0)
-            return r920.value;
+            return m_rec924.size;
         else if (mode == 2)
-            return m_lock4[1].pad;
+            return m_lock4[1].size;
         else
-            return m_lock4[0].pad;
+            return m_lock4[0].size;
     default:
         return CStatusTable::GetValue(type);
     }
@@ -250,12 +246,12 @@ int C_vt_003AAE48::GetOwnerValue(int type, int index)
         return 0;
     int m = mode;
     if (mode == 2) {
-        if (r810.f8 < 0 || r810.f8 == m)
-            return r820[0].id;
+        if (m_rec814.owner < 0 || m_rec814.owner == m)
+            return m_rec814.value;
         return 0;
     }
-    if (r350.f8 < 0 || r350.f8 == m)
-        return r360[0].id;
+    if (m_rec354.owner < 0 || m_rec354.owner == m)
+        return m_rec354.value;
     return 0;
 }
 

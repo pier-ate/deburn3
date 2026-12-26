@@ -228,8 +228,8 @@ void C_vt_003AC1D8::OnMessage(int msg, int a, int b, int c)
         ScreenRefresh(false, &g_screenMgr.m_s0D1C);
         return;
     case STATEMSG_UPDATE:
-        if (g_feFlag_55927D) {
-            if (g_feCurrentScreen)
+        if (g_feFade.m_19fd) {
+            if (g_feFade.m_screen)
                 g_feFade.Reset();
             g_fe_463AF0 = 3;
             g_menuFlow.SetState(kState_018, 0);

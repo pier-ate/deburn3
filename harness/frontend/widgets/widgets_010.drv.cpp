@@ -12,11 +12,11 @@
 #include "common/xmmparam.h"
 #include "core/textbank.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "render/graphicsmgr.h"
 
 extern "C" int __cdecl _purecall() { return 0; }
 // 0x1C1B20 stand-in (the real body of widget_standins.h's FE_FONTTEXT) that also clobbers XMM0-XMM3 like the
 // original (EDC70 keeps its constant 1.0 in XMM4 across the call).
-CFont *g_font;
 static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
 PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
@@ -47,14 +47,11 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
 }
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[2] = (int)spr; }
 void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[3] = (int)spr; }
-int g_feScreenPhase;
-CFeFade g_feFade;
 extern CFeTextBoxParams g_feTextBoxParams;
-char g_feCameraTarget[16];
-// g_font is g_graphicsManager+0x10 (address-taken in the game): escaped, so the a10 arm's m_30 store stays
-// above the g_font load as in 0xEDAF0 (m24).
-void *volatile g_w010Escape[] = { &g_feTexDict.m_layers, &g_feTexDict.m_textureId, &g_feTextBoxParams, &g_feFade, &g_textBank,
-                                  &g_font };
+// g_graphicsManager.m_font is g_graphicsManager+0x10 (address-taken in the game): escaped, so the a10 arm's m_30 store stays
+// above the g_graphicsManager.m_font load as in 0xEDAF0 (m24).
+void *volatile g_w010Escape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_texDict.m_textureId, &g_feTextBoxParams, &g_feFade, &g_textBank,
+                                  &g_graphicsManager.m_font };
 
 void C_vt_003AB550::Slot0(int arg) {}
 C_vt_003AB590 g_w590;

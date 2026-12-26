@@ -315,5 +315,5 @@ void CAIPlanner::UpdateAttack()
 int g_ai3F7290 = -1;                                     // 0x003F7290
 int g_ai3F72C0 = -1;                                     // 0x003F72C0
 int g_ai3F72D8 = -1;                                     // 0x003F72D8
-bool g_aiRandomSeeded;                                   // 0x004A1E28
+bool g_aiRandomSeeded = false;                           // 0x004A1E28
 // ==== end of data ====

@@ -112,7 +112,7 @@ static __forceinline void FreeBlockAt(CFeHeapLayer *layers, void *mem, int layer
 // The row sprites' release: the same body, with the block header reached as `mem - 8` on an integer.
 static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 {
-    FreeBlockAt(g_feTexDict.m_layers, slot, layer);
+    FreeBlockAt(g_feFade.m_texDict.m_layers, slot, layer);
     slot = 0;
 }
 
@@ -133,8 +133,8 @@ bool C_vt_003AB488::Open()
     m_active = true;
     m_0B = false;
     int layer = m_layer;
-    ((CFeTallyObj *)&m_tally)->Init(&g_feTexDict, layer + 1, layer);
-    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
+    ((CFeTallyObj *)&m_tally)->Init(&g_feFade.m_texDict, layer + 1, layer);
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     CGt2dFrame *n0 = FeAddChildInline(root);
     *(CGt2dFrame **)(self + 0x70) = n0;
     FeSetPos(n0, 320.0f, 170.0f);

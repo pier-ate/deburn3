@@ -15,9 +15,8 @@
 #include "../flow/w4a_align.h"
 #include "common/align.h"
 
-unsigned short *g_feTextHeap;
 unsigned short *g_fe_467730[2];
-void *volatile g_escapeP[] = { &g_feTextHeap, &g_fe_467730 };
+void *volatile g_escapeP[] = { &g_feFade.m_strings.m_next, &g_fe_467730 };
 
 // 0x1B4520: this in ECX, root in EAX.
 int CSaveDevice::CountSaves(const char *root)
@@ -30,9 +29,8 @@ int CSaveDevice::CountSaves(const char *root)
 void StopSaveFlow() { g_ssClob(); g_ssSink[21] = 1; }
 // 0x189C0: no arguments.
 void ResetSaveFlows() { g_ssClob(); g_ssSink[22] = 1; g_ssClob(); }
-extern int g_saveSpaceNeeded;          // 0x44CB14
-int g_saveSpaceFree;            // 0x44CB18
-void *volatile g_escapeS[] = { &g_saveSpaceNeeded, &g_saveSpaceFree };
+CSaveJob g_saveJob;             // 0x44CAA8
+void *volatile g_escapeS[] = { &g_saveJob.m_clustersNeeded, &g_saveJob.m_clustersFree };
 void *volatile g_escapeP2[] = { &g_onlinePlayers };
 static void *volatile g_acPtr[4];
 // 0x1CFF88 XLaunchNewImageA: __stdcall, ret 8.

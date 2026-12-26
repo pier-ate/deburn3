@@ -1,6 +1,7 @@
 // Rumble jolts (config/tu_split.csv tu 10, 0x17EC0-0x17FF0). See include/game/input.h.
 #include "game/input.h"
 #include "core/conv.h"
+#include "frontend/fefade.h"
 
 enum { kJoltSmall = 0, kJoltLarge = 1 };
 
@@ -26,7 +27,7 @@ void CInput::Jolt(int type, int player, float amount, float time, float delay, f
 // FUNCTION: 0x00017f00
 void CInput::JoltSmall(char player, float time, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (CanRumble(player, mask) && time > smallTime[player])
         smallTime[player] = time;
@@ -35,7 +36,7 @@ void CInput::JoltSmall(char player, float time, unsigned mask)
 // FUNCTION: 0x00017f60
 void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
         return;
     if (CanRumble(player, mask) && amount > largeAmount[player]) {
         largeTime[player] = time;

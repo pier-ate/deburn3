@@ -37,14 +37,14 @@ static inline void SetPadMenuBody(SMenuBody *b, int style)
 // otherwise four entries, one per player. (this=EAX, x on the stack.)
 bool C_vt_003AC0D0::Func_82FC0(bool x)
 {
-    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     m_accepted = false;
     SMenuHeader *header;
     // esc402: the body block re-addressed from `this` at each use, no long-lived pointer local
@@ -95,15 +95,15 @@ bool C_vt_003AC0D0::Func_82FC0(bool x)
         CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
         int lo = g_widgetMgr.m_w0000.m_layer + 1;
         int hi = g_widgetMgr.m_w0000.m_layer + 2;
-        fader.m_64 = g_feFlag_55927D;
+        fader.m_64 = g_feFade.m_19fd;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 7;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feTexDict.m_layers[hi].mode = 0x10;
-        g_feTexDict.m_layers[lo].mode = 8;
+        g_feFade.m_texDict.m_layers[hi].mode = 0x10;
+        g_feFade.m_texDict.m_layers[lo].mode = 8;
         g_widgetMgr.m_w0D80.Func_D4700(0x18A, 0xF);
         m_mode = 1;
     } else {

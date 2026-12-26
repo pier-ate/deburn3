@@ -17,6 +17,7 @@
 #include "audio/musicplayer.h"
 #include "game/raceobj.h"
 #include "app/appstate.h"
+#include "render/graphicsmgr.h"
 #include "cg1/audioengine.h"
 #include "core/valuedb.h"
 #include "game/eventrequest.h"
@@ -25,6 +26,7 @@
 #include "audio/soundmgr.h"
 #include "audio/trackaudio.h"
 #include "cg1/audiostream.h"
+#include "gamemodes/statustable_aae48.h"
 
 // FUNCTION: 0x000146e0 ?SetState@CStateMachine@@
 void CStateMachine::SetState(CgsID id, int arg)
@@ -156,10 +158,10 @@ void CB3FrontEnd::Slot2()
 void FeLoaderSlot3()
 {
     D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
-    g_feClearedFlag = true;
-    if (g_feCurrentScreen == &g_screenMgr.m_s02B8 || g_feCurrentScreen == &g_screenMgr.m_s1078 ||
-        g_feCurrentScreen == &g_screenMgr.m_s37D0 ||
-        (g_feCurrentScreen == &g_screenMgr.m_s0D88 && g_screenMgr.m_s0D88.m_flag))
+    g_graphicsManager.m_feClearedFlag = true;
+    if (g_feFade.m_screen == &g_screenMgr.m_s02B8 || g_feFade.m_screen == &g_screenMgr.m_s1078 ||
+        g_feFade.m_screen == &g_screenMgr.m_s37D0 ||
+        (g_feFade.m_screen == &g_screenMgr.m_s0D88 && g_screenMgr.m_s0D88.m_flag))
         EntityMgrSetLobbyCursor(&g_world, g_widgetMgr.m_w60C0.m_slotB);
 }
 
@@ -295,8 +297,8 @@ bool CB3FrontEnd::StreamReady()
     SFeLoaderStream *d = (SFeLoaderStream *)this;
     switch (d->m_state) {
     case 0x18: {
-        memset(d->m_25c, 0, g_feStreamBytes);
-        FeBufInit((SFeBuf *)&d->m_264, d->m_25c, g_feStreamBytes);
+        memset(d->m_25c, 0, g_statusTable.m_rec964.size);
+        FeBufInit((SFeBuf *)&d->m_264, d->m_25c, g_statusTable.m_rec964.size);
         d->m_state = 2;
     }
         // fall through
@@ -366,9 +368,6 @@ void CB3FrontEnd::StopMovie()
 #include "world/trackbloom.h"
 #include "net/netsession_min.h"
 
-extern CLock g_lockFeTex3FA604;             // 0x003FA604 (Data/Frontend.txd buffer; +8 its size)
-extern CLock g_lockFeA3FA624;               // 0x003FA624 (+0x25C)
-extern CLock g_lockStage3FA634;             // 0x003FA634 (Data/stagehed.bin buffer; +8 its size)
 extern int g_rsCount;                       // 0x0075DB60
 extern int g_rsList[];                      // 0x0075DE20
 extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
@@ -393,15 +392,15 @@ void CB3FrontEnd::Stop()
     SFeLoaderData *d = (SFeLoaderData *)this;
     Func_154A0();
     StopMovie();
-    g_lockFeA3FA624.busy = 2;
+    g_statusTable.m_rec964.busy = 2;
     *(int *)(c + 0x25C) = 0;
     d->m_buffer.Release();
     if (((char *)&g_netSession)[0x92E8])
         g_netSession.m_lobby.Vfn05();
-    g_lockFeTex3FA604.busy = 2;
+    g_statusTable.m_rec944.busy = 2;
     *(int *)(c + 0x1C8) = 0;
     c[0x261] = 0;
-    g_lockStage3FA634.busy = 2;
+    g_statusTable.m_rec974.busy = 2;
     *(int *)(c + 0x1CC) = 0;
     c[0x262] = 0;
     g_environment.ResetLighting();
@@ -418,7 +417,7 @@ void CB3FrontEnd::Stop()
         task->owner->Slot2();
     if (task->mode)
         task->mode->Stop();
-    g_raceStartDelay = 2;
+    g_statusTable.m_modeHold = 2;
     char *mp = (char *)&g_musicPlayer;
     if (*(int *)(mp + 0x5FC)) {
         mp[0x62D] = 0;
@@ -437,10 +436,8 @@ void CB3FrontEnd::Stop()
 #include "core/loadqueue.h"
 #include "render/graphicsmgr.h"
 
-extern CStatusTable g_statusTable;          // 0x003F9CC0
 #define g_loadQueue IN_OBJECT(g_game, 0x7c3c, CLoadQueue *)  // 0x004AEDDC (g_game+0x7C3C)
 #define g_raceW4AED89 IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89 (g_game+0x7BE9, two bytes set to 1)
-extern bool g_feFlag_55927C;                // 0x0055927C
 extern float g_sfxScaleC;                   // 0x003EC930
 extern int g_language;                      // 0x0045B9BC
 bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
@@ -521,7 +518,7 @@ bool CB3FrontEnd::Start()
 {
     char *c = (char *)this;
     char *mp = (char *)&g_musicPlayer;
-    if (g_feFlag_55927C)
+    if (g_feFade.m_carSlotsWait)
         return false;
     int &state = *(int *)(c + 0x238);
     switch (state) {
@@ -536,16 +533,16 @@ bool CB3FrontEnd::Start()
         memset(c + 8, 0, 0x6C * 4);
         state = 2;
     case 2:
-        *(int *)(c + 0x25C) = g_lockFeA3FA624.TryAcquire(g_localOwnerId);
+        *(int *)(c + 0x25C) = g_statusTable.m_rec964.TryAcquire(g_statusTable.mode);
         if (!*(int *)(c + 0x25C))
             return false;
         state = 3;
     case 3: {
-        int buf = g_lockFeTex3FA604.TryAcquire(g_localOwnerId);
+        int buf = g_statusTable.m_rec944.TryAcquire(g_statusTable.mode);
         *(int *)(c + 0x1C8) = buf;
         if (!buf)
             return false;
-        g_loadQueue.Load("Data/Frontend.txd", (bool *)(c + 0x261), (void *)buf, g_lockFeTex3FA604.pad);
+        g_loadQueue.Load("Data/Frontend.txd", (bool *)(c + 0x261), (void *)buf, g_statusTable.m_rec944.size);
         state = 4;
     }
     case 4:
@@ -555,12 +552,12 @@ bool CB3FrontEnd::Start()
         LoadFeSlotTextures((SCarSlotTextures *)&g_carSlots);
         state = 5;
     case 5: {
-        int buf = g_lockStage3FA634.TryAcquire(g_localOwnerId);
+        int buf = g_statusTable.m_rec974.TryAcquire(g_statusTable.mode);
         *(int *)(c + 0x1CC) = buf;
         if (!buf)
             return false;
         c[0x262] = 0;
-        g_loadQueue.Load("Data/stagehed.bin", (bool *)(c + 0x262), (void *)buf, g_lockStage3FA634.pad);
+        g_loadQueue.Load("Data/stagehed.bin", (bool *)(c + 0x262), (void *)buf, g_statusTable.m_rec974.size);
         state = 6;
     }
     case 6:
@@ -669,9 +666,6 @@ const char *g_feVoiceFile = "tracks\\_femain.rws";       // 0x003C837C
 float g_feMovieGain = 1.0f;                              // 0x003C8380
 const char *g_feMovieCfg = "../export/ValueDB/Sound/Movie.cfg"; // 0x003C8384
 const char *g_feMovieGroup = "Sound/Front End";          // 0x003C8388
-CLock g_lockFeTex3FA604;                                 // 0x003FA604
-CLock g_lockFeA3FA624;                                   // 0x003FA624
-CLock g_lockStage3FA634;                                 // 0x003FA634
 char g_feMovieName[36];                                  // 0x00420C64
 CEventRequest g_eventRequest;                            // 0x00463AF0
 // ==== end of data ====

@@ -11,18 +11,18 @@
 // A yes/no prompt: confirming starts the fade-out (phase 3), backing out the "back" fade (4).
 void C_vt_003ABDE4::Slot0()
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
         case 0:
         case 3:
         case 4:
         case 13:
             g_sfx.Func_141440();
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
             break;
 
@@ -31,10 +31,10 @@ void C_vt_003ABDE4::Slot0()
         case 5:
         case 14:
             g_sfx.Func_141480();
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
             break;
         }

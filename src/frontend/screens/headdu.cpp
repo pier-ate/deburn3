@@ -11,6 +11,7 @@
 #include "frontend/screenload.h"
 #include "cg1/wstring.h"
 #include "input/options.h"
+#include "gamemodes/statustable_aae48.h"
 
 // A text bank file as loaded: a count and a table of string offsets, relocated in place.
 struct CTextBankFile
@@ -22,10 +23,7 @@ struct CTextBankFile
 
 #define g_textBankBuffer IN_OBJECT(g_game, 0x2e1fc, void **)  // 0x004D539C (g_game+0x2E1FC) buffer for Data/Global??.bin
 #define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0 (g_game+0x2E200) buffer for Data/Head??.bin
-extern int        g_textBankSize;       // 0x003F9CDC size of that buffer (a pool table entry)
-extern int        g_headBankSize;       // 0x003F9CEC
 #include "game/eventrequest.h"          // g_eventRequest.m_176 (0x463C66)
-extern CVec4      g_feListColour;   // 0x00557980
 
 enum { TEXT_LANGUAGE_PROMPT = 0x97C };
 
@@ -108,7 +106,7 @@ bool C_vt_003AC034::Activate()
 
 // FUNCTION: 0x000776d0  (h2l MATCH 57 -> 0: `m_chosen = true` in each of the three language arms. The arms are merged after
 // register allocation, but the constant is counted three times before that, which puts it in EBX for the whole function.
-// SUPERSEDED history: the game keeps the constant 1 in EBX (saved) for m_chosen, Poll's accept, g_fe_463C66, g_fe_557A68 and the sound flag; otherwise identical; p64: probe shows a use of 1 in the ENTRY block (after the phase check, before the m_chosen test) pins EBX for the whole function; 8 uses in the arms alone never gave a register; the game has some entry-block use of 1 that is not a visible store/compare; tried: extra duplicate uses (counted, no effect), probe entry store pins it but is not faithful; sv74_07: harness SS_D5AD0 Release stand-in reads this from [esp+4] (ours `push this`, game `mov ecx`), PIN_METHOD did not fix it, a stand-in using ECX before its call is the next step; the inlined PlayFeStartSound's m_started store and loop=true push are EBX uses too; hk3_24: bool accept=true local at top for Poll and m_chosen (same 60), named bool one (60), Release stand-in storing this before its clobber (89, worse, reverted); esc341: the 89 was the Release stand-in going to an LTCG register (ESI) once `this` was used before its call; headdu.drv's own Release forwarding to the pinned CSsPinned::Touch gives the game's `mov ecx,0x550CB0` (60 -> 57); the EBX constant is the only difference left; best score 57)
+// SUPERSEDED history: the game keeps the constant 1 in EBX (saved) for m_chosen, Poll's accept, g_fe_463C66, g_feFade.m_result and the sound flag; otherwise identical; p64: probe shows a use of 1 in the ENTRY block (after the phase check, before the m_chosen test) pins EBX for the whole function; 8 uses in the arms alone never gave a register; the game has some entry-block use of 1 that is not a visible store/compare; tried: extra duplicate uses (counted, no effect), probe entry store pins it but is not faithful; sv74_07: harness SS_D5AD0 Release stand-in reads this from [esp+4] (ours `push this`, game `mov ecx`), PIN_METHOD did not fix it, a stand-in using ECX before its call is the next step; the inlined PlayFeStartSound's m_started store and loop=true push are EBX uses too; hk3_24: bool accept=true local at top for Poll and m_chosen (same 60), named bool one (60), Release stand-in storing this before its clobber (89, worse, reverted); esc341: the 89 was the Release stand-in going to an LTCG register (ESI) once `this` was used before its call; headdu.drv's own Release forwarding to the pinned CSsPinned::Touch gives the game's `mov ecx,0x550CB0` (60 -> 57); the EBX constant is the only difference left; best score 57)
 // f9d: both sides have the same six uses of 1 (Poll's push, m_chosen, 0x463C66, 0x557A68, the sound's started
 // flag and its loop push); the game's `mov ebx,1` sits at the END of the m_chosen test block (after `test al,al`
 // and the pushes), i.e. hoisted to the uses' common dominator, not placed for a use in that block. A compare with 1
@@ -116,7 +114,7 @@ bool C_vt_003AC034::Activate()
 // `(m_chosen & 1) == 0` 13 (`test bl,al`), `== false` 57, `^ true` 81, `1 - m_chosen` 71, Poll(0, !m_chosen) 57.
 // None kept: the game's test is `test al,al`.
 // f42i (57, no change; 19 variants): f42d's "assignment value as an argument" forms do not give the register:
-// `g_fe_557A68 = g_fe_463C66 = true` (both directions), `Poll(0, accept = true)` + `m_chosen = accept`, the sound's
+// `g_feFade.m_result = g_fe_463C66 = true` (both directions), `Poll(0, accept = true)` + `m_chosen = accept`, the sound's
 // `loop = m_started = true` (57) / `Play(.., m_started = true, ..)` (60); the exit block as a forceinline helper
 // with an int / bool result parameter, the sound taking the same bool, one bool / int local feeding all six uses
 // (57); the test as a switch on m_chosen (57-65), `m_chosen = !chosen` on a copy, a goto (57).
@@ -125,7 +123,7 @@ void C_vt_003AC034::Slot0()
     const char *globalName;
     const char *headName;
 
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
 
     if (!m_chosen) {
@@ -160,8 +158,8 @@ void C_vt_003AC034::Slot0()
     case 1:
     case 0x18:
         if (m_globalBuf) {
-            g_loadQueue.Load(globalName, &m_globalLoaded, m_globalBuf, g_textBankSize);
-            g_loadQueue.Load(headName, &m_headLoaded, m_headBuf, g_headBankSize);
+            g_loadQueue.Load(globalName, &m_globalLoaded, m_globalBuf, g_statusTable.m_rec014.size);
+            g_loadQueue.Load(headName, &m_headLoaded, m_headBuf, g_statusTable.m_rec024.size);
             m_state = 2;
         }
         break;
@@ -170,12 +168,12 @@ void C_vt_003AC034::Slot0()
             g_game.SetTextBank(m_globalBuf);
             g_game.SetHeadBank(m_headBuf);
             m_state = 0x17;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.m_b38;
             g_eventRequest.m_176 = true;
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
         }
         break;
@@ -187,8 +185,3 @@ void C_vt_003AC034::Slot1()
 {
     m_state = 0x18;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_textBankSize;                                      // 0x003F9CDC
-int g_headBankSize;                                      // 0x003F9CEC
-// ==== end of data ====

@@ -85,11 +85,11 @@ void COnlineScreen3ABE54::Func_983E0()
         m_08 = m_cc;
         m_0c = m_e8;
         ClearLowByteThenOr(&m_20, m_e4);
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -100,10 +100,10 @@ void COnlineScreen3ABE54::Func_983E0()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -153,7 +153,7 @@ void COnlineScreen3ABE54::Func_983E0()
 // Each state has its own call (the compiler merges the twins); shared case labels left `this` in ECX.
 void COnlineScreen3ABE54::Slot0()
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         switch (m_e0) {
         case 0:
             Func_983E0();
@@ -386,42 +386,42 @@ void COnlineScreen3ABE54::Func_98BC0()
 // password, two lists) filled from the values the caller left in the screen (m_04, m_08, m_0c, m_20).
 bool COnlineScreen3ABE54::Activate()
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x20;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x20;
         m_98 = text;
     }
     {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x11;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x11;
         m_9c = text;
     }
     {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x20;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x20;
         m_a0 = text;
     }
     {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x11;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x11;
         m_a4 = text;
     }
     {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x11;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x11;
         m_9c = text;
     }
     {
-        unsigned short *text = g_feTextHeap;
-        g_feTextHeap += 0x80;
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x80;
         m_a8 = text;
     }
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x417]);
@@ -473,5 +473,5 @@ bool COnlineScreen3ABE54::Activate()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CVec2 g_fe_4A2F50;                                       // 0x004A2F50
+CVec2 g_fe_4A2F50(0.0f, 0.0f);                           // 0x004A2F50
 // ==== end of data ====

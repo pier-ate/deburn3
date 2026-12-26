@@ -4,6 +4,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "gamemodes/racestats.h"
+#include "render/graphicsmgr.h"
 extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pulls in <xtl.h>)
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -60,14 +61,14 @@ void FormatDistanceText(UTF16 *dst, float metres)
 // Shows the goal list screen: becomes the current screen and builds the widgets.
 bool C_vt_003ABEB4::Show()
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x103, 3);
     g_widgetMgr.m_w0A7C.Refresh();
@@ -117,13 +118,13 @@ static __forceinline void RefreshGoalTextsW(C_vt_003ABEB4 *screen)
 // 0..25) and the two scroll arrows dim at either end. SetArrows' two end cases are inlined here.
 void C_vt_003ABEB4::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feScreenPhase = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
+        g_feFade.m_result = 3;
+        g_feFade.m_phase = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
         PlayFeStartSound();
         return;
     }
@@ -171,6 +172,8 @@ CgsID CarBOf(const SProfileRecord *r);  // 0x0001BBA0 (record=EAX)
 
 // A macro (historical: an inline_depth(0) region around WStrCpy would have kept a helper out of line; esc41 dropped that region).
 #define FormatSigned(out_, value_)                                                      do {                                                                                    UTF16 *o_ = (out_);                                                                 int    v_ = (value_);                                                               if (v_ < 0) {                                                                           v_ = -v_;                                                                           *o_++ = g_minusSign;                                                                    }                                                                                   IntToWStr(o_, v_, 1, g_thousandSep);                                            } while (0)
+
+extern const wchar_t kNoGoalText[] = L"---";    // 0x003913F8 (p5x: a constant array in the game)
 
 // The game calls the plain WStrCopy (0x1B2DF0, R6e) out of line here (esc41: was inline_depth(0) around WStrCpy).
 
@@ -258,7 +261,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
             if (text)
                 break;
         }
-        WStrCopy(out, L"---");  // esc391 BEHAVIOUR FIX: every fallback is L"---" (0x3913F8, 0x81E55), was L"--"
+        WStrCopy(out, kNoGoalText);  // esc391 BEHAVIOUR FIX: every fallback is L"---" (0x3913F8, 0x81E55), was L"--"
         return true;
     }
     case 20:
@@ -266,14 +269,14 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
             FormatDistanceText(out, g_calculatedData.m_oncomingDistance);
             return true;
         }
-        WStrCopy(out, L"---");
+        WStrCopy(out, kNoGoalText);
         return true;
     case 21:
         if (g_calculatedData.m_oncomingDistance > 0.0f) {
             text = GoalBankText(GetTrackNameId(FindTrackIndex(SelectedTrackA())));
             break;
         }
-        WStrCopy(out, L"---");
+        WStrCopy(out, kNoGoalText);
         return true;
     case 22:
         if (g_calculatedData.m_oncomingDistance > 0.0f) {
@@ -287,21 +290,21 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
                 }
             }
         }
-        WStrCopy(out, L"---");
+        WStrCopy(out, kNoGoalText);
         return true;
     case 23:
         if (g_calculatedData.m_driftDistance > 0.0f) {
             FormatDistanceText(out, g_calculatedData.m_driftDistance);
             return true;
         }
-        WStrCopy(out, L"---");
+        WStrCopy(out, kNoGoalText);
         return true;
     case 24:
         if (g_calculatedData.m_driftDistance > 0.0f) {
             text = GoalBankText(GetTrackNameId(FindTrackIndex(SelectedTrackB())));
             break;
         }
-        WStrCopy(out, L"---");
+        WStrCopy(out, kNoGoalText);
         return true;
     case 25:
         if (g_calculatedData.m_driftDistance > 0.0f) {
@@ -317,7 +320,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
                 }
             }
         }
-        WStrCopy(out, L"---");
+        WStrCopy(out, kNoGoalText);
         return true;
     case 26: FormatBankText(out, g_calculatedData.m_numCarsUnlocked, 0x43); return true;
     case 27: FormatBankText(out, g_calculatedData.m_numSignatures, 0x14); return true;
@@ -367,9 +370,7 @@ void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen)
 // The goal list screen's data as Func_82010 lays it out (C_vt_003ABEB4 keeps it as padding):
 // five name cells and five description cells (0x50-byte rows whose sprite starts 0x20 in), the
 // column table and the list layout the 0xECB60 widget takes.
-extern CVec4 g_feColourSelected;        // 0x00557890
 extern float g_fe_56BD78;               // 0x0056BD78 (text scale)
-extern CFont *g_fontSmall;              // 0x004D6188
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
@@ -445,7 +446,7 @@ bool C_vt_003ABEB4::Func_82010()
 {
     SGoalScreenView *v = (SGoalScreenView *) this;
     CVec4 colour;
-    colour.v = g_feColourSelected.v;
+    colour.v = g_feFade.m_selected.v;
     v->m_620 = 5;
     v->m_624 = 2;
     v->m_628 = v->columns;
@@ -474,13 +475,13 @@ bool C_vt_003ABEB4::Func_82010()
         *(CVec4 *)v->descRows[i].cell.colour = colour;
         v->descRows[i].cell.text = v->descs[i];
         v->descRows[i].cell.scale = g_fe_56BD78;
-        v->descRows[i].cell.font = g_fontSmall;
+        v->descRows[i].cell.font = g_graphicsManager.m_fontSmall;
         v->descRows[i].cell.m_2C = 0;
         *(CVec2 *)v->nameRows[i].cell.pivot = right;
         *(CVec4 *)v->nameRows[i].cell.colour = colour;
         v->nameRows[i].cell.text = v->names[i];
         v->nameRows[i].cell.scale = g_fe_56BD78;
-        v->nameRows[i].cell.font = g_fontSmall;
+        v->nameRows[i].cell.font = g_graphicsManager.m_fontSmall;
         v->nameRows[i].cell.m_2C = 0;
         v->hooks[i][0].draw = (void (*)())DrawFeCellFitB;       // m23w: [row][column], not [2 * i + column]
         v->hooks[i][0].drawText = (void (*)())FeDrawCellText;
@@ -594,14 +595,14 @@ bool CExtrasSlide::Show()
     zeros[4] = 0.0f; zeros[5] = 0.0f; zeros[6] = 0.0f; zeros[7] = 0.0f;
     uvs[0] = 0.25f; uvs[1] = 0.5f; uvs[2] = 0.25f; uvs[3] = 0.5f;
     uvs[4] = 0.25f; uvs[5] = 0.5f; uvs[6] = 0.25f; uvs[7] = 0.5f;
-    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     g_widgetMgr.m_w0000.Open(0);
     m_movie = 0;
     g_widgetMgr.m_w0D80.Func_D4700(0, 3);
@@ -633,7 +634,7 @@ void C_vt_003AC004::Slot0()
 {
     CONV_ALIGN_NEED();
     SGroupScreen *screen = static_cast<SGroupScreen *>(static_cast<CScreen *>(this));
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     int zero = 0;
     switch (screen->m_phase) {
@@ -652,12 +653,12 @@ void C_vt_003AC004::Slot0()
             if (!screen->m_allMet)
                 return;
             int acceptedValue = g_game.input.m_b38;
-            g_fe_557A68 = 2;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = acceptedValue;
+            g_feFade.m_result = 2;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = acceptedValue;
         } else if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 3;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 3;
+            g_feFade.m_phase = 3;
         } else {
             if (g_game.input.MenuUp(0)) {
                 g_widgetMgr.m_w5B58.SelectPrev();
@@ -679,8 +680,8 @@ void C_vt_003AC004::Slot0()
             g_widgetMgr.m_w0D80.Func_D5DA0(PromptMask(promptIcon, 0), 3);
             return;
         }
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)

@@ -17,7 +17,7 @@
 #include "game/raceobj.h"
 #include "net/netvoice.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next
 #include "score/scoremessage.h"                         // FormatInt
 #include "game/eventrequest.h"                          // g_race.crashSetup2P
 #include "core/vec2.h"
@@ -55,7 +55,7 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     int layer = g_widgetMgr.m_w0000.m_layer;
     int hi = layer + 2;
     float off = g_k3B16C0;                  // -1.0f, no fade running
-    w->m_64 = g_feFlag_55927D;
+    w->m_64 = g_feFade.m_19fd;
     w->m_active = true;
     w->m_0B = false;
     int l2 = layer;
@@ -70,9 +70,9 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
         w->m_fade = off;
     w->m_fadeTime = off;
     w->m_68 = false;
-    int hiOffset = lo ? hi * (int)sizeof(g_feTexDict.m_layers[0]) : hi * (int)sizeof(g_feTexDict.m_layers[0]);
-    ((CFeHeapLayer *)((char *)g_feTexDict.m_layers + hiOffset))->mode = 16;
-    g_feTexDict.m_layers[lo].mode = 8;
+    int hiOffset = lo ? hi * (int)sizeof(g_feFade.m_texDict.m_layers[0]) : hi * (int)sizeof(g_feFade.m_texDict.m_layers[0]);
+    ((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + hiOffset))->mode = 16;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     return layer;
 }
 
@@ -118,7 +118,7 @@ static __forceinline bool ActivateModeFlag38()
 // FUNCTION: 0x00085f70?Activate@C_vt_003ABEEC@@QAE_N_N0@Z (m15w 17 -> MATCH, 45 builds: m8w's form plus an equal-arm store on `lo > hi && lo > layer` in FeFaderBegin; either test alone 11. Older: m9w 17 unchanged, 18 forms on top of m8w's 7: the flag read first, a short layer, two copies of the layer 7; `t` in equal arms on `lo && l2` 11 (EAX and ECX swapped). m8w 17 unchanged, 137 forms, 7 at best, not kept: `hi = layer + 2` first, -1.0f read from g_k3B16C0 into a local, the m_64 / m_active / m_0B stores, `int l2 = layer; int lo = l2 + 1;`, a BLOCK_BORDER, then `t = lo ? hi * 16 : hi * 16` as the byte offset of the m_layers store: every instruction in place, left only the layer in EAX (game ECX), so lo is `inc eax` for `lea eax,[ecx+1]`. `hi = lo ? layer + 2 : layer + 2` alone 12, with the border 9, with the constant read before it 8. m7c 17 unchanged, 34 forms: a BLOCK_BORDER after the m_0B store 13, the m_layers load is then in the game's place and only the layer's register is left (ESI, game ECX); not kept. m4c 17 unchanged, 39 forms: a volatile m_0B store with a volatile m_layers read leaves only the registers (layer in ECX, hi by lea esi in the game). h17d 17 kept: the whole of Open expanded (backgroundopen.h) 18, 10 orders of its head 18-30. h6d 17 kept: 123 more forms of FeFaderBegin (layer reads, store orders, heap references), 16 at best. h4l 17 unchanged, 43 fader / tail forms: lo / hi
 // at any place of the store list 17 (23 without the `layer` local), the fader through the widget or a reference 18-36,
 // a SetLayerMode helper 36, the mode stores first 34, m_state before the fader 32, the tail block in both arms of
-// `if (m_local)` 119-243, no align object 282. The same helper text matches in C_vt_003AC06C::Show 0x86F70. esc533: score 73 is now ONE instruction plus jump offsets: the first Slot38 test loads the mode into EAX and copies it to ECX (`mov eax,[eax+0x1b8]; test; mov edx,[eax]; mov ecx,eax`), the game loads it straight into ECX (the third Slot38 site already does); tried esc533: a `mode` local, empty-then/else, De Morgan `!a || !b || !c`, an inline ModeSlot38() helper (all the same), the null test and the call through two different access paths (71: ECX load but `mov eax,ecx` for the vtable read); a permuter candidate. Older note, 96.9%: left were the first Slot38 call's register (game loads the mode straight into ECX), the count++ / text-bank load order before FormatInt, the fader block's g_feTexDict.m_layers load (game: after the m_0B store) and the register choice after Func_86D90; tried: fader indices from one layer read / at the stores, a `linked` bool local, a strings local before count++)
+// `if (m_local)` 119-243, no align object 282. The same helper text matches in C_vt_003AC06C::Show 0x86F70. esc533: score 73 is now ONE instruction plus jump offsets: the first Slot38 test loads the mode into EAX and copies it to ECX (`mov eax,[eax+0x1b8]; test; mov edx,[eax]; mov ecx,eax`), the game loads it straight into ECX (the third Slot38 site already does); tried esc533: a `mode` local, empty-then/else, De Morgan `!a || !b || !c`, an inline ModeSlot38() helper (all the same), the null test and the call through two different access paths (71: ECX load but `mov eax,ecx` for the vtable read); a permuter candidate. Older note, 96.9%: left were the first Slot38 call's register (game loads the mode straight into ECX), the count++ / text-bank load order before FormatInt, the fader block's g_feFade.m_texDict.m_layers load (game: after the m_0B store) and the register choice after Func_86D90; tried: fader indices from one layer read / at the stores, a `linked` bool local, a strings local before count++)
 // f8a (73, unchanged): the f7 menu-entry sweep is moot here, the seven-entry local arm and the n-indexed arm already
 // match row for row (only the first Slot38 site and the jump offsets it shifts differ). Two more forms of that site, both
 // 73: the call through the unused ActivateSessionBool(mode, 0x98) helper, and `bool slot38 = g_session && mode &&
@@ -129,7 +129,7 @@ static __forceinline bool ActivateModeFlag38()
 // h2l (73 -> 17): the mode's flag comes from an inlined helper with a bool result set under `if (g_session && mode)`
 // (first Slot38 site: 73 -> 50), and the number shown is a second local, `int number = count + 1` (its slot is
 // shared with count's; the scratch registers after it are the game's now: 50 -> 17). Left: only FeFaderBegin's
-// block: the game loads g_feTexDict.m_layers after the m_0B store, ours before the m_64 store, so the layer index
+// block: the game loads g_feFade.m_texDict.m_layers after the m_0B store, ours before the m_64 store, so the layer index
 // is in ESI instead of ECX. Tried there: the fader through a reference (18), no result (17), hi before lo (17, 24
 // with the reference), one layer read (33), the layer read through `w` (17).
 // Makes the screen current and builds its menu: the local mode lists seven fixed captions, the other
@@ -145,7 +145,7 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
     v->m_61 = false;
     v->m_left = false;
     if (instant)
-        g_feFlag_55927E = true;
+        g_feFade.m_19fe = true;
     else
         count = v->m_list.pos;
     CMenuItem *items = v->m_items;
@@ -225,8 +225,8 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
     }
     const unsigned short *title = g_textBank->strings[0x464 / 4];
     if (!v->m_local && g_session && g_session == (CSnapSession *)&g_game.crashSetup2P) {
-        unsigned short *buf = g_feTextHeap;
-        g_feTextHeap += 0x20;
+        unsigned short *buf = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x20;
         count = ActivateMax(0, g_game.feLocalPlayer);
         if (ActivateModeFlag38())
             count += *((unsigned char *)&g_game + 0x2E181) * 2;
@@ -254,7 +254,7 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
 void C_vt_003ABEEC::Slot0()
 {
     const CActivateView *view = (const CActivateView *)this;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     int player;
     if (view->m_local) {
@@ -262,10 +262,10 @@ void C_vt_003ABEEC::Slot0()
     } else {
         player = g_game.feLocalPlayer;
         if (player < 0) {
-            g_fe_557A68 = 6;
-            g_feFlag_55927F = true;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 6;
+            g_feFade.m_startFlag = true;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
             return;
         }
@@ -296,7 +296,7 @@ void C_vt_003ABEEC::Slot0()
 void C_vt_003ABEEC::Slot1()
 {
     if (!m_62)
-        g_feFlag_55927E = false;
+        g_feFade.m_19fe = false;
 }
 
 // FUNCTION: 0x00086b50
@@ -321,10 +321,10 @@ void C_vt_003ABEEC::Func_86B50(int player)
         break;
     case kResultAccept:
         g_raceState.racerPool[0].Retire(1);
-        g_fe_557A68 = 6;
-        g_feFlag_55927F = true;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 6;
+        g_feFade.m_startFlag = true;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -355,10 +355,10 @@ void C_vt_003ABEEC::Func_86800(int player)
         }
         break;
     case 4:
-        g_fe_557A68 = 9;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 9;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -389,10 +389,10 @@ void C_vt_003ABEEC::Func_86910(int player)
         }
         break;
     case 4:
-        g_fe_557A68 = 0xb;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0xb;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -422,12 +422,12 @@ void C_vt_003ABEEC::Func_86A20(int player)
     case 4:
         if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series && g_game.series.stage > 0
             && *(int *)((char *)this + 0x40) == 2)
-            g_fe_557A68 = 8;
+            g_feFade.m_result = 8;
         else
-            g_fe_557A68 = 7;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+            g_feFade.m_result = 7;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -594,10 +594,10 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
         if (s->m_local) {
             switch (idx) {
             case 0:
-                g_fe_557A68 = 6;
-                g_feFlag_55927F = true;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
+                g_feFade.m_result = 6;
+                g_feFade.m_startFlag = true;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
                 PlayFeStartSound();
                 return;
             case 4:
@@ -617,10 +617,10 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
                 return;
             case 2:
                 s->m_left = true;
-                g_fe_557A68 = 0x4C;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
+                g_feFade.m_result = 0x4C;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
                 PlayFeStartSound();
                 return;
             case 5:
@@ -631,10 +631,10 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
                 return;
             case 3:
                 s->m_left = true;
-                g_fe_557A68 = 0x4D;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
+                g_feFade.m_result = 0x4D;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
                 PlayFeStartSound();
                 return;
             default:
@@ -643,10 +643,10 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
         }
         switch (s->m_action[idx]) {
         case 0:
-            g_fe_557A68 = 6;
-            g_feFlag_55927F = true;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 6;
+            g_feFade.m_startFlag = true;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
         case 1:
@@ -661,18 +661,18 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
             return;
         case 3:
             s->m_left = true;
-            g_fe_557A68 = 0x4C;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x4C;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
         case 4:
             s->m_left = true;
-            g_fe_557A68 = 0x4D;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x4D;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
         case 5:
@@ -732,10 +732,10 @@ padCheck:
     if (Abs(v) > 0.15f)
         pl->m_184 = g_audioTime;
     if (v > 0.0f) {
-        g_fe_557A68 = 6;
-        g_feFlag_55927F = true;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 6;
+        g_feFade.m_startFlag = true;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
     }
 }

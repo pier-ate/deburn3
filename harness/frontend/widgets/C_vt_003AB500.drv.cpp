@@ -9,12 +9,12 @@
 #include "audio/sfxplayer.h"
 #include "frontend/loadscreen.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
 
 CB3PostEventComponent g_w500;
 void C_vt_003AB520::Slot0(int arg) { g_feSink[7] = arg; }
 void C_vt_003AB520::Release() {}
 C_vt_003AB520 g_w520;
-int g_feNextLayer;
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k388F08 = 22.0f;
 extern const float g_k395BE0 = 128.0f;
@@ -28,21 +28,14 @@ extern const float g_k399654;
 extern const float g_k3A7964;
 extern const float g_k3A69B4 = 0.2f;
 extern const float g_k3A69BC = 0.05f;       // m28w: as in the whole-program link (undefined it shifts 0xE8BC0's constant window by one)
-unsigned short *g_feTextHeap;
-int g_feScreenPhase;
-CFeWidget *g_feWidgets;
 
 // g_fe_57198C: defined in src/frontend/widgets/C_vt_003AB500.cpp (tools/datadefs.py)
 // g_fe_571A54: defined in src/frontend/widgets/C_vt_003AB500.cpp (tools/datadefs.py)
-CFeTexDict g_feTexDict;
-float g_fe_557A60;
-char  g_feCameraTarget[16];
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 #define g_fe_74C144 IN_OBJECT(g_world, 0x13d744, unsigned short (*)[4])  // 0x0074C144
 CFrontEndRequest g_frontEndRequest;
 CFeTextScale g_feRowTextScale = { 1.2f, 1.2f };
 CVec2 g_feRowEndPad(40.0f, 8.0f);
-CVec4 g_feColourSelected, g_feCaptionColour;
 CVec4 g_feRowColourDim, g_feRowColourHot, g_feRowColourDim2;
 #include "profile/calculateddata.h"
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
@@ -61,8 +54,6 @@ void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /*
 #define g_feIconSlotTextures IN_OBJECT(g_carSlots, 0x6bc, CTexture *(*)[])  // 0x004646D4
 #define g_feIconFlags IN_OBJECT(g_carSlots, 0x6dc, int (*)[])  // 0x004646F4
 extern float g_fe_571A24;
-CFeFade g_feFade;
-CFeStringPool g_feStrings;
 CB3Game g_game;
 extern CVec4 g_fe_4A3490;
 #define g_feTexture464650 IN_OBJECT(g_carSlots, 0x638, CTexture **)  // 0x00464650
@@ -72,7 +63,7 @@ CFeUVRect g_feIconUVs[16];
 // 0xE6320 182 -> 169, 0xE68F0 90 -> 82, no MATCH lost.
 // h6w: &g_fe_571A14 and &g_fe_5719C8 dropped together (nothing takes their address in the whole program):
 // 0xE68F0 45 -> 6, 0xE6320 81 -> 52, 0xE5570 209 -> 202, no MATCH lost.
-void *volatile g_escape500[] = { &g_feTexDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, g_fe_74C144, &g_frontEndRequest,&g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_feFade.m_texDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feFade.m_widgets, &g_feFade.m_strings.m_next, &g_feFade.m_nextLayer, &g_feFade.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_fe_5A3759, g_fe_74C144, &g_frontEndRequest,&g_feFade.m_selected, &g_feFade.m_caption, &g_feFade.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 
 static void CallerA(int type, float f, int flag)
@@ -90,7 +81,7 @@ static __declspec(noinline) void ProviderE47B0(int index, int slot)
     ALIGN_PROVIDER();
     // E6F60's call shape: uv=EAX, index=ECX (m_138), this=EDX, slot pushed as 2
     g_w500.Func_E4840(index);
-    g_w500.Func_E4990(4, index, slot, (CFeSpriteDef *)g_feWidgets, (CFeSpriteDef *)g_feTexDict.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
+    g_w500.Func_E4990(4, index, slot, (CFeSpriteDef *)g_feFade.m_widgets, (CFeSpriteDef *)g_feFade.m_texDict.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
 }
 // esc196: E48E0's game callers are E53E0/E5570 only; no direct call from the AlignedHelper chain.
 static __declspec(noinline) void ProviderE48E0(int index, int slot)
@@ -114,7 +105,7 @@ static __declspec(noinline) void ProviderRow(int index, int slot, float f)
     ALIGN_PROVIDER();
     FeRowSetText(&g_w500, index, slot, g_textBank->strings[slot], f, 30.0f);
     FeRowSetCaption(&g_w500, index, slot, slot + 1);
-    FeRowSetLabel(&g_w500, index, (CFeSpriteDef *)g_feWidgets, slot, f, g_fe_571A54);
+    FeRowSetLabel(&g_w500, index, (CFeSpriteDef *)g_feFade.m_widgets, slot, f, g_fe_571A54);
 }
 static __declspec(noinline) void CallerSwap(int a, int b)
 {
@@ -159,7 +150,7 @@ static __declspec(noinline) void CallRelease()
 static __declspec(noinline) void ProviderE5B10(int type, int flag)
 {
     ALIGN_PROVIDER();
-    g_w500.Func_E5B10(type, flag, 7, (CFeSpriteDef *)g_feWidgets, (CFeSpriteDef *)g_feTexDict.m_layers);
+    g_w500.Func_E5B10(type, flag, 7, (CFeSpriteDef *)g_feFade.m_widgets, (CFeSpriteDef *)g_feFade.m_texDict.m_layers);
 }
 static __declspec(noinline) void ProviderE6200()
 {

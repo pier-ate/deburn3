@@ -18,14 +18,12 @@
 #include "frontend/fedraw.h"            // DrawFeIcon
 #include "cg1/fenode.h"                 // FeDrawIconTextAt
 #include "net/fesprites.h"              // DrawFePanelEx
-#include "frontend/fecommon.h"          // g_feTextureId, g_feCameraTarget
+#include "frontend/fecommon.h"          // g_feTextureId, g_feFade.m_white
 #include "frontend/C_vt_003AB5D8.h"     // g_feIconUVs
 #include "game/eventrequest.h"          // g_carSlots
+#include "render/graphicsmgr.h"
 
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
-extern CVec4 g_feColourSelected;        // 0x00557890
-extern CVec4 g_feListColour;            // 0x00557980
-extern CFont *g_fontSmall;              // 0x004D6188
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60 (sprite=ESI)
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
@@ -167,7 +165,7 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         m_E68 = (unsigned short *)buf;
     }
     char name[0x10];                        // function scope: a slot of its own above the two whites (0x70)
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     m_scroll = 0;
     m_E84 = false;
     m_E7C = 0;
@@ -199,7 +197,7 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     ResetSprite(m_root);
     m_root->pos = g_fe_406790;
 
-    CFeSpriteDef *panel = g_feTexDict.Alloc((int)m_root, m_layer);
+    CFeSpriteDef *panel = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
     m_E70 = panel;
     {
         CVec2 anchor(0.0f, 0.0f);
@@ -211,15 +209,15 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         ((int *)inv)[3] = 0;                // m_2C
         panel->pos = anchor - pivot * *size;
         panel->size = *size;
-        panel->colour = *(CVec4 *)g_feCameraTarget;
+        panel->colour = g_feFade.m_white;
         panel->draw = DrawFePanelEx;
     }
 
-    m_E6C = g_feTexDict.Alloc((int)m_root, m_layer + 2);
+    m_E6C = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 2);
     {
         CVec2 listPivot(0.0f, 0.0f);
         CVec2 listAnchor(0.0f, 1.0f);
-        m_E6C->SetupAnchoredRect(&m_table, &listAnchor, &g_feListColour, &listPivot, &g_fe_406788);
+        m_E6C->SetupAnchoredRect(&m_table, &listAnchor, &g_feFade.m_black, &listPivot, &g_fe_406788);
     }
 
     m_table.rowDims = &m_rowDims[0];
@@ -253,15 +251,15 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         m_rowDims[i].c = false;
     }
 
-    HeaderText(this, 0).colour = g_feColourHighlight;
+    HeaderText(this, 0).colour = g_feFade.m_highlight;
     HeaderText(this, 0).height = 24.0f;
-    HeaderText(this, 0).font = g_fontSmall;
+    HeaderText(this, 0).font = g_graphicsManager.m_fontSmall;
     HeaderText(this, 0).m_2C = 0;
     HeaderText(this, 0).text = g_textBank->strings[0x26];
     HeaderText(this, 0).pivot = CVec2(0.0f, 0.5f);
-    HeaderText(this, 1).colour = g_feColourHighlight;
+    HeaderText(this, 1).colour = g_feFade.m_highlight;
     HeaderText(this, 1).height = 24.0f;
-    HeaderText(this, 1).font = g_fontSmall;
+    HeaderText(this, 1).font = g_graphicsManager.m_fontSmall;
     HeaderText(this, 1).m_2C = 0;
     HeaderText(this, 1).text = g_textBank->strings[0x27];
     HeaderText(this, 1).pivot = CVec2(0.0f, 0.5f);
@@ -291,14 +289,14 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         m_icons2[i].pivot = CVec2(0.0f, 0.5f);
         m_names[i].colour = g_feFade.colour;
         m_names[i].height = 24.0f;
-        m_names[i].font = g_fontSmall;
+        m_names[i].font = g_graphicsManager.m_fontSmall;
         m_names[i].text = m_nameA[i];
         m_names[i].pivot = CVec2(0.0f, 0.5f);
         m_names[i].m_2C = 0;
         m_states[i].colour = g_feFade.colour;
         unsigned short *state = m_nameB[i];
         m_states[i].height = 24.0f;
-        m_states[i].font = g_fontSmall;
+        m_states[i].font = g_graphicsManager.m_fontSmall;
         m_states[i].m_2C = 0;
         m_states[i].pivot = CVec2(0.0f, 0.5f);
         m_states[i].text = state;
@@ -460,11 +458,11 @@ void CB3BuddyDisplayComponent::Release()
 {
     m_active = false;
     if (m_E70)
-        g_feTexDict.Free(m_layer, m_E70);
+        g_feFade.m_texDict.Free(m_layer, m_E70);
     if (m_E7C)
-        g_feTexDict.Free(m_layer + 1, m_E7C);
+        g_feFade.m_texDict.Free(m_layer + 1, m_E7C);
     if (m_E6C)
-        g_feTexDict.Free(m_layer + 2, m_E6C);
+        g_feFade.m_texDict.Free(m_layer + 2, m_E6C);
     m_E6C = 0;
     m_E7C = 0;
     m_E70 = 0;
@@ -642,15 +640,15 @@ void CB3BuddyDisplayComponent::Func_BBB90(bool keepCursor)
             Utf8ToUnicode(name, m_nameB[i - m_scroll], 0x10);
             bool selected = i - m_scroll == m_list.pos;
             if (pending) {
-                m_states[i - m_scroll].colour = g_feColourHighlight;
-                m_names[i - m_scroll].colour = g_feColourHighlight;
+                m_states[i - m_scroll].colour = g_feFade.m_highlight;
+                m_names[i - m_scroll].colour = g_feFade.m_highlight;
                 if (selected) {
                     m_states[i - m_scroll].colour *= 1.2f;
                     m_names[i - m_scroll].colour *= 1.2f;
                 }
             } else if (selected) {
-                m_names[i - m_scroll].colour = g_feColourSelected;
-                m_states[i - m_scroll].colour = g_feColourSelected;
+                m_names[i - m_scroll].colour = g_feFade.m_selected;
+                m_states[i - m_scroll].colour = g_feFade.m_selected;
             } else {
                 m_names[i - m_scroll].colour = g_feFade.colour;
                 m_states[i - m_scroll].colour = g_feFade.colour;
@@ -669,7 +667,7 @@ void CB3BuddyDisplayComponent::Func_BBB90(bool keepCursor)
         m_list.count = count;
     } else if (m_E7C != 0) {
         if (BuddyApiRosterCount(g_buddyClient.m_ref) == 0) {
-            g_feTexDict.FreeInline(m_E7C, m_layer + 1);
+            g_feFade.m_texDict.FreeInline(m_E7C, m_layer + 1);
             m_E7C = 0;
         }
     }

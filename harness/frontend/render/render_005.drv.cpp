@@ -1,8 +1,10 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/render/render_005.cpp.
 #include "frontend/textsprite.h"
+#include "render/graphicsmgr.h"
 
-CFont *g_font;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 void NullFunction() {}
 // esc100: 0x1C7710 in the game's order (colour=ECX pinned by a shift count, corners=EAX stored first,
 // origin/count/uvs on the stack). Was unresolved (/FORCE).

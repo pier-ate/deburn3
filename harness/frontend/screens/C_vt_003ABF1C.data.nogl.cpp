@@ -7,7 +7,4 @@ extern const CgsID g_trackVariants[36] = { 1, 2, 3 };
 extern const CgsID g_vehicleIds[100] = { 4, 5, 6 };
 class CScreenMgr { char pad[0x10000]; };
 CScreenMgr g_screenMgr;
-struct CFeFade { char pad[0x100]; };
-CFeFade g_feFade;
-void *g_feCurrentScreen;
-bool g_feFlag_55927D;
+struct CFeFade { char pad[0x1A00]; };

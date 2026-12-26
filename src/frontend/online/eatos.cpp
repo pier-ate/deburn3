@@ -37,7 +37,6 @@ void SEaEntry::Init(int textId, char flag, int v)
 }
 
 extern float g_fe_572104[];                     // 0x00572104 the scale per item type
-extern unsigned short *g_feTextHeap;            // 0x00559278
 
 // Layout of the second terms screen (COnlineScreen3AC02C) as 0x8DCA0 fills it.
 struct SEaFormView
@@ -81,36 +80,36 @@ static __forceinline void FillBodyHead(SMenuBody *b, const unsigned short *title
 bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
 {
     SEaFormView *s = (SEaFormView *)screen;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = s;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = s;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     s->flag = flag;
     {
-        unsigned short *t = g_feTextHeap;
-        g_feTextHeap += 0x20;
+        unsigned short *t = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x20;
         s->text[0] = t;
         *t = 0;
     }
     {
-        unsigned short *t = g_feTextHeap;
-        g_feTextHeap += 0x20;
+        unsigned short *t = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x20;
         s->text[1] = t;
         *t = 0;
     }
     {
-        unsigned short *t = g_feTextHeap;
-        g_feTextHeap += 0x20;
+        unsigned short *t = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x20;
         s->text[2] = t;
         *t = 0;
     }
     {
-        unsigned short *t = g_feTextHeap;
-        g_feTextHeap += 0x40;
+        unsigned short *t = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x40;
         s->text[3] = t;
         *t = 0;
     }
@@ -174,7 +173,7 @@ void COnlineScreen3AC02C::Slot0()
 {
     CONV_ALIGN_NEED();                  // the original realigns (`and esp,-8`) with no local of its own
     SEaFormView *s = (SEaFormView *)this;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     switch ((unsigned char)s->state) {
@@ -255,11 +254,11 @@ void COnlineScreen3AC02C::Slot0()
                 return;
             if (((char *)s)[0xAA] != 0)
                 return;
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
@@ -270,10 +269,10 @@ void COnlineScreen3AC02C::Slot0()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
         }
         return;
@@ -350,11 +349,11 @@ void COnlineScreen3AC02C::Slot0()
         case 0:
             return;
         case 2:
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
@@ -690,19 +689,19 @@ static __forceinline void FillRangeBody(SMenuBody *b, const unsigned short *titl
 bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
 {
     SEaDobView *s = (SEaDobView *)screen;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = s;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = s;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     s->m_d4 = 0;
     s->m_cc = 0;
     {
-        unsigned short *t = g_feTextHeap;
-        g_feTextHeap += 0x40;
+        unsigned short *t = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x40;
         s->typed = t;
         *t = 0;
     }
@@ -892,7 +891,7 @@ void COnlineScreen3ABF3C::Slot0()
 {
     CONV_ALIGN_NEED();                  // the original realigns (`and esp,-8`) with no local of its own
     SEaDobScreen *s = (SEaDobScreen *)this;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (s->m_e6 == 0) {
         int length = g_netSession.m_lobby.ReceiveWebText();
@@ -975,10 +974,10 @@ void COnlineScreen3ABF3C::Slot0()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
+            g_feFade.m_result = 3;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
             PlayFeBackSound();
             return;
         }
@@ -1058,11 +1057,11 @@ void COnlineScreen3ABF3C::Slot0()
         case 0:
             return;
         case 2:
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
+            g_feFade.m_result = 1;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
@@ -1090,10 +1089,10 @@ void COnlineScreen3ABF3C::Slot0()
                 g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
                 return;
             }
-            g_fe_557A68 = 0x22;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x22;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
@@ -1300,7 +1299,6 @@ void StartEaTosDownload()
 }
 
 extern float g_fe_572104[];                     // 0x00572104 the scale per item type
-extern unsigned short *g_feTextHeap;            // 0x00559278
 
 // The e-mail check's message box (text with the prompt's two buttons); 0x90C50 expands it in three arms,
 // one of them reading the text by id inside (esc253, from ddc).

@@ -32,14 +32,14 @@ void ShowPromptBar()     // not static: the final link's /ORDER needs the name, 
 bool C_vt_003ABE24::Activate()
 {
     CONV_STACK_THIS();
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xBE3]);   // +0x2F8C
     ShowPromptBar();
@@ -49,10 +49,10 @@ bool C_vt_003ABE24::Activate()
 
 static __forceinline void BackOut()
 {
-    g_fe_557A68 = 3;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 4;
+    g_feFade.m_result = 3;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 4;
     PlayFeBackSound();
 }
 
@@ -64,14 +64,14 @@ static __forceinline void BackOut()
 // with the start jingle, 5 or the back button leaves it with the back cue.
 void C_vt_003ABE24::Slot0()
 {
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
         case 4:
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             // fall through: the back button is polled too
         default:

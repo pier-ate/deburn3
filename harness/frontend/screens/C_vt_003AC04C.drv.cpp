@@ -25,9 +25,9 @@ float g_fe_572104[8];
 extern int g_fe_3EAFE4[];
 extern int g_fe_3EAFEC[];
 // esc329: re-escaped g_hudShowIcon (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_04CEscape[] = { &g_options, g_fe_572104, &g_textBank, &g_feCurrentScreen,
-                                 &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_feFlag_55927D,
-                                 &g_fe_557838, &g_fe_557A68, &g_fe_557A6C, g_fe_3EAFE4, g_fe_3EAFEC, g_menuFlowStorage, &g_hudShowIcon };
+void *volatile g_04CEscape[] = { &g_options, g_fe_572104, &g_textBank, &g_feFade.m_screen,
+                                 &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_19fd,
+                                 &g_fe_557838, &g_feFade.m_result, &g_feFade.m_pad, g_fe_3EAFE4, g_fe_3EAFEC, g_menuFlowStorage, &g_hudShowIcon };
 
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }

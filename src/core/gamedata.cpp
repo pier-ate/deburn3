@@ -27,11 +27,11 @@ struct SFlareUVSet { float uv[8]; };                                        // r
 struct CStreakDef                                                           // render/trails.h
 {
     const char *name;
-    unsigned char hasList1, pad05[3];
+    unsigned char hasList1;
     int mode, blend;
     float f10, f14;
     unsigned colour[3];
-    unsigned char dim, pad25[3];
+    unsigned char dim;
     float f28[13];
     unsigned f5C[4];
     float f6C[5];
@@ -686,7 +686,6 @@ extern const unsigned long g_2dVSProgram[26] = {         // 0x003F7B18
     0x0020021B, 0x0836106C, 0x2070F848, 0x00000000, 0x0020041B, 0x0836106C, 0x2070F819, 0xFFFFFFFF,
 };
 unsigned char g_audioLangA = 6;                          // 0x003F7BD4
-int g_audio3F9D04;                                       // 0x003F9D04
 extern const SFlareUVSet g_flareGhostUV[8] = {           // 0x003FB9E0
     { 0.0f, 0.5f, 0.5f, 0.5f, 0.5f, 0.75f, 0.0f, 0.75f }, { 0.5f, 0.5f, 1.0f, 0.5f, 1.0f, 0.75f, 0.5f, 0.75f },
     { 0.0f, 0.75f, 0.5f, 0.75f, 0.5f, 1.0f, 0.0f, 1.0f }, { 0.5f, 0.75f, 1.0f, 0.75f, 1.0f, 1.0f, 0.5f, 1.0f },
@@ -815,7 +814,5 @@ int g_hudMaxSprites;                                     // 0x004A1D3C
 int g_hudMaxPools;                                       // 0x004A1D40
 int g_ambientFlag4A1DD0;                                 // 0x004A1DD0
 void (__cdecl *g_netTypeHook)(int);                      // 0x004A1EC0
-int g_4A719C;                                            // 0x004A719C
-unsigned long g_rsDefault93;                             // 0x004D6B34
 SPickList2 g_fe_41A360[28] = { { g_uiItems3ECAE0, 0 } }; // 0x0041A360
 // ==== end of data ====

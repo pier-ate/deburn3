@@ -20,6 +20,7 @@
 #include "game/racers.h"
 #include "core/rdataconst.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
+#include "render/graphicsmgr.h"
 
 static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
 
@@ -29,8 +30,8 @@ bool COnlineScreen3ABF84::Open(unsigned flags)
 {
     RawAt<float>(this, 0x28) = 0.0f;
     RawAt<int>(this, 0x24) = 0;
-    unsigned short *text = g_feTextHeap;
-    g_feTextHeap += 128;
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 128;
     RawAt<unsigned short *>(this, 0x30) = text;
     RawAt<int>(this, 0x38) = -1;
     RawAt<int>(this, 0x3C) = 0;
@@ -85,16 +86,16 @@ extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, 
 extern char    g_fe_468678[];                           // 0x00468678
 
 // Link-only (RULES p572, esc227): COnlineScreen3ABF84::Open 0x89FE0 keeps its two member stores ahead of the
-// g_feTextHeap bump (the game treats the heap pointer as possibly aliasing the screen); every online-screen
-// harness escapes g_feTextHeap, in the final link LTCG sank the stores past it. /OPT:REF drops the array.
-__declspec(selectany) void *volatile g_linkEscapeFeTextHeap[] = { &g_feTextHeap };
+// g_feFade.m_strings.m_next bump (the game treats the heap pointer as possibly aliasing the screen); every online-screen
+// harness escapes g_feFade.m_strings.m_next, in the final link LTCG sank the stores past it. /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeFeTextHeap[] = { &g_feFade.m_strings.m_next };
 extern SFeStyle g_fe_56D660;                            // 0x0056D660
 extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
 #define g_fe_56D870 (*(SFeStyle *)&g_fe_56D850.m_20)    // its style part, 0x56D870 (m15w: one object, not two)
 
 // FUNCTION: 0x0008a0e0
 // Sets up the board's layout tables: the grid (cells zeroed, the extra row off) and the two text
-// styles (selected colour and the camera target colour, font g_font).
+// styles (selected colour and the camera target colour, font g_graphicsManager.m_font).
 void InitBoardLayout()
 {
     SFeGrid *grid = (SFeGrid *)g_fe_56D810;
@@ -117,20 +118,20 @@ void InitBoardLayout()
         g_fe_467980[i].a = 0.0f;
     }
 
-    g_fe_56D660.colour = *(CVec4 *)g_feCameraTarget;
+    g_fe_56D660.colour = g_feFade.m_white;
     g_fe_56D660.a = CVec2(0.0f, 0.0f);
     g_fe_56D660.b = CVec2(g_k3925A4, g_k3925A4);
     g_fe_56D660.size = g_k3A795C;
-    g_fe_56D660.font = g_font;
+    g_fe_56D660.font = g_graphicsManager.m_font;
     g_fe_56D660.m_28 = 0;
     g_fe_56D660.m_2c = 1;
     g_fe_56D660.m_30 = 1;
 
-    g_fe_56D870.colour = g_feColourSelected;
+    g_fe_56D870.colour = g_feFade.m_selected;
     g_fe_56D870.a = CVec2(0.5f, 0.5f);
     g_fe_56D870.b = CVec2(g_k3925A4, g_k3925A4);
     g_fe_56D870.size = g_k3A795C;
-    g_fe_56D870.font = g_font;
+    g_fe_56D870.font = g_graphicsManager.m_font;
     g_fe_56D870.m_28 = 0;
     g_fe_56D870.m_2c = 2;
 
@@ -230,29 +231,29 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
     }
 
     if (RawAt<bool>(screen, 0x20) && RawAt<short>(player, 0x58) != 0) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
     }
     if (RawAt<bool>(screen, 0x21) && RawAt<short>(player, 0x40) != 0) {
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
     float t = RawAt<float>(screen, 0x28) + g_timeStep;
     RawAt<float>(screen, 0x28) = t;
     if (t > g_k3A1234) {
         int player0 = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
-        g_fe_557A6C = player0;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        g_feFade.m_pad = player0;
         PlayFeStartSound();
     }
 }
@@ -265,10 +266,10 @@ void BoardShow2()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
         MarkPlayersPending2();
-    g_fe_557A68 = 0x41;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 3;
+    g_feFade.m_result = 0x41;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 3;
     PlayFeStartSound();
 }
 
@@ -371,10 +372,10 @@ void COnlineScreen3ABF84::PollPrompts()
     }
     answer = g_widgetMgr.m_w0E70.Poll(0, true);
     if (answer == 4) {
-        g_fe_557A68 = 0x42;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_result = 0x42;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
 }
@@ -413,11 +414,11 @@ void COnlineScreen3ABF84::Func_8B0B0()
             BoardShow2();
             return;
         }
-        g_fe_557A6C = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
 }
@@ -439,15 +440,15 @@ bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
     // esc112: the two layer numbers are separate member reads, +1 first (the game's `lea eax,[ecx+1]; add ecx,2`).
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 16;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 16;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
@@ -528,7 +529,6 @@ void C_vt_003ABF04::Slot2(int arg)
 
 extern CFeTextRecord g_fe_56C850[9][5];         // 0x0056C850 the results board records
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record template
-extern CVec4 g_feCaptionColour;                 // 0x00557A00
 extern float g_fe_56DF94;                       // 0x0056DF94
 static const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // 0x003926E4 text ids of the ranks (screens_026.cpp has its own copy)
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -589,7 +589,7 @@ void BoardRowText()
         g_fe_467980[c].a = 6.5f;
 
     CVec4 caption;
-    caption = g_feCaptionColour;
+    caption = g_feFade.m_caption;
     int i;
     for (i = 1; i < nA + 1; i++)
         FillBoardCell(i, 1, kBoardRankIds[i - 1], caption);
@@ -776,11 +776,11 @@ void COnlineScreen3ABF84::Func_8AC70(const COnlinePlayerInput *player)
             return;
         }
         int pad = g_game.input.m_b38;
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
-        g_fe_557A6C = pad;
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        g_feFade.m_pad = pad;
         PlayFeStartSound();
     }
 }

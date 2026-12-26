@@ -2,6 +2,9 @@
 #include "net/netsession_min.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "lobby_vstubs.h"
+#include "frontend/fefade.h"
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
 struct CNetMsgBlocks : CNetMsgHeader

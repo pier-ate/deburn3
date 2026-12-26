@@ -16,19 +16,6 @@
 #include "rw/rwcore.h"
 #include "frontend/fefade.h"
 
-// The front-end object at 0x557880 (a larger object than screenmgr.h's CFeFade view).
-struct CFeObject
-{
-    char  m_pad00[0x1F0];
-    void *m_screen;                     // +0x1F0 the current screen (0x557A70)
-
-    void Reset() { ((CFeFade *)this)->Reset(); }   // 0x63670 (this=EAX): CFeFade::Reset (esc54 forwarder)
-    void Func_636D0();                  // 0x636D0 (this=ESI; R1: called by CB3Game::BeginTask)
-    bool Func_63590();                  // 0x63590 (this=ESI; p159_fe: resets the sprite view, HUD slot textures and the request block)
-    bool CloseScreen();                 // 0x27D20 (this=EAX): resets the front end if a screen is up
-};
-extern struct CFeFade g_feFade;  // 0x00557880
-#define g_feObject IN_OBJECT(g_feFade, 0, CFeObject *)  // 0x00557880
 
 #define g_raceClock IN_OBJECT(g_world, 0, CRaceClock *)  // 0x0060EA00 (the clock object at the start of the entity manager)
 #define g_752D30 IN_OBJECT(g_world, 0x144330, bool *)  // 0x00752D30
@@ -150,15 +137,8 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002
 #define g_5A3768 IN_OBJECT(g_netSession, 0x30de8, int *)  // 0x005A3768 (player id the lobby step last handled)
 void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/screens_003.cpp)
 #define g_73B8A8 IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
-extern bool  g_feFlag_55927E;           // 0x0055927E (frontend/screenmgr.h)
 #define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (game/input.h)
 #include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_state630.m_82 (esc132)
-extern struct CLock g_scratchLock;  // 0x003FA5C4
-#define g_3FA5C4 IN_OBJECT(g_scratchLock, 0, int *)    // 0x003FA5C4
-extern int g_3FA5B4;  // 0x003FA5B4 / 0x003FA5C4 (placeholder: set to 2 for owner 0)
-extern int   g_3FA0F4, g_3FA104;        // 0x003FA0F4 / 0x003FA104 (owner 2)
-extern int   g_3F9DD4, g_3F9DE4;        // 0x003F9DD4 / 0x003F9DE4 (any other owner)
-extern int   g_localOwnerId;            // 0x003FA644 (audio/musicstream.h)
 
 // Racer fields touched by 0x29780 (racer+0x111C and +0x1188: two running totals).
 inline int &RacerTotalA(CRacer *racer) { return *(int *)((char *)racer + 0x111C); }

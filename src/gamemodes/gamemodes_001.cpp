@@ -9,9 +9,9 @@
 
 // class C_vt_003AAE00: gamemodes/saveflow.h
 #include "gamemodes/saveflow.h"
+#include "game/savegame.h"
 
 extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (a C_vt_003AAE00; game/locks.cpp)
-extern int           g_saveSpaceNeeded; // 0x0044CB14 (profile block)
 
 static const CgsID kScreenStart   = 0x93D12267889D607Fui64;
 static const CgsID kScreenIdle    = 0x93D12267661960F7ui64;
@@ -308,7 +308,7 @@ void C_vt_003AAE1C::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_NOTIFY:
         switch (a) {
         case 0:
-            if (g_saveDevice.m_freeClusters >= g_saveSpaceNeeded) {
+            if (g_saveDevice.m_freeClusters >= g_saveJob.m_clustersNeeded) {
                     g_saveFlowMaster.SetState(kScreenStart, 0);
                     g_saveFlow.SetState(kSaveFlowIdle, 0);
                     NotifyMenuFlowInline(0x2E, 0);

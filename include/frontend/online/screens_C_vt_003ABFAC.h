@@ -27,6 +27,7 @@ public:
     unsigned short *m_name;             // +0x4C the name as UTF-16 (filled from the entry widget's text)
     char  m_state;                      // +0x50 0: browse, 1: confirm, 2: wait, 3: prompt
     char  m_flag;                       // +0x51
+    char  m_pad52[0x58 - 0x52];         // (p5x: up to the next screen of g_screenMgr)
 };
 
 #endif

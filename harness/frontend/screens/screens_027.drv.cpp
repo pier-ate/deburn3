@@ -25,10 +25,10 @@ extern const float g_k395D54;
 #include "core/textbank.h"
 #include "vehicle/netsnapshot.h"
 
-// esc329: re-escaped g_feFlag_55927D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_027Escape[] = { &g_session, &g_textBank, &g_feFlag_55927F, &g_feScreenPhase,
-                                 &g_feScreenTimer, &g_onlinePlayers, &g_onlineActivePlayer, &g_feCurrentScreen, &g_feFlag_55927D };
+// esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_027Escape[] = { &g_session, &g_textBank, &g_feFade.m_startFlag, &g_feFade.m_phase,
+                                 &g_feFade.m_timer, &g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_screen, &g_feFade.m_19fd };
 
 // 0xF1DB0 CB3VSelectComponent::Release (this=ECX): called out of line from 0x89C70.
 void CB3VSelectComponent::Release() { g_ssSink[2] = 1 << (int)this; g_ssClob(); }

@@ -94,5 +94,5 @@ bool CAIBehaviour::TryAttack()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_nextFlashPattern;                                  // 0x004A1E24
+int g_nextFlashPattern = 0;                              // 0x004A1E24
 // ==== end of data ====

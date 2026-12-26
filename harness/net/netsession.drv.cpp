@@ -9,12 +9,14 @@
 #include "app/feloader.h"
 #include "cg1/netpeers.h"
 #include "cg1/buddyclient.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
 int g_netClock;
 bool g_pal50Hz;
-int g_netClock32;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
 extern CNetSession g_netSession;
@@ -49,8 +51,8 @@ void CNetSession::Func_1B7EF0() { CONV_STACK_THIS(); g_sink2 = (int)this + 3; g_
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 // g_netComms, g_net478928/468924 and g_timeStep stay unresolved: defining them (95.6%) let LTCG
 // schedule the m_30DD8 load after the float stores, unlike the game (98.2% unresolved).
-// g_netClock32 (0x4D6B2C) escapes: the game loads it after Func_FD400's this-> stores (esc274).
-void *volatile g_netEscBuddy[] = { &g_buddyClient, &g_netClock32 };
+// g_graphicsManager.m_netClock (0x4D6B2C) escapes: the game loads it after Func_FD400's this-> stores (esc274).
+void *volatile g_netEscBuddy[] = { &g_buddyClient, &g_graphicsManager.m_netClock };
 
 
 // ---- stand-ins for 0xFC9F0 ----

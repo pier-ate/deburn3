@@ -9,8 +9,6 @@ void *volatile g_p3gm = &g_graphicsManager;
 unsigned char g_texturedFlag;           // 0x004A1D2A
 int           g_blendMode;              // 0x004A1D30
 void         *g_rwBoundTexture;         // 0x0075DB70
-float         g_shadowMatrix[16];       // 0x004D66F0
-float         g_shadowConst[4];         // 0x004D6730
 static void (*volatile g_p3fp)();
 static volatile int g_p3sink;
 static void __fastcall P3ConstSink(int a, const void *b) { g_p3sink = a + (int)b; }

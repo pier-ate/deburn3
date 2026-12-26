@@ -10,6 +10,7 @@
 #include "core/conv.h"
 #include "core/rdataconst.h"
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
+#include "render/graphicsmgr.h"
 
 static float kCountHeight = 56.0f;      // 0x0054FD08 (initialiser 0x268360): height of the takedown count's text
 
@@ -47,7 +48,7 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
 
     float width;
     int text;
-    if (g_hudWideBar) {
+    if (g_graphicsManager.m_hudWideBar) {
         width = 64.0f;
         text = 0x7E6;
     } else {
@@ -100,7 +101,7 @@ void CB3HUDTakedowns::Update(float dt)
 // still at fault. h16d: 14, the same rows in the link (was 40 / 205). The harness's Utf8ToUnicode ended in asm
 // clobbers, which hid its reads and writes from this caller; with the real body the old text scored 212 and VC read the
 // threshold after the call. The end of the copy in a local before FormatInt gives 46, `at` initialised before the height 39;
-// g_hudFont, g_textBank and g_hudFontTextDraw escaping in the harness, as in the link, 14. Left: a scheduling tie, the first
+// g_graphicsManager.m_font, g_textBank and g_hudFontTextDraw escaping in the harness, as in the link, 14. Left: a scheduling tie, the first
 // height product and at[8]'s store one place early (~60 forms, a statement sweep). Older notes, wrong harness: h5h 64 -> 40:m_next re-read into a local for nx (the game's EAX; m_nextCount then gets EBX and
 // is copied to ESI for the call), the first scale stored through a pointer, height before the literal's copy. Left, all
 // scheduling: the colour copy one push early in the SetText set-up, the last two float steps of height, the bank's strings load,
@@ -118,7 +119,7 @@ void CB3HUDTakedowns::Refresh()
     float lw = m_label->size.x;
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
-        CVec2 pivot(0.0f, g_hudFont->baseline);
+        CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(lw + lx + 8.0f, 47.0f);
         m_count->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, kCountHeight, 1.5f, m_countText, 1, FLT_MAX);
     }
@@ -156,7 +157,7 @@ void CB3HUDTakedowns::Refresh()
     {
         CVec2 zero(0.0f, 0.0f);
         CVec2 pos(0.0f, y);
-        ((CFeSpriteDef *)spr)->SetupFontText(height, (CFont *)g_hudFont, &pos, &zero, &g_hudManager.textColour, (const unsigned short *)name, (PFN_FeSpriteDraw)g_hudFontTextDraw);
+        ((CFeSpriteDef *)spr)->SetupFontText(height, (CFont *)g_graphicsManager.m_font, &pos, &zero, &g_hudManager.textColour, (const unsigned short *)name, (PFN_FeSpriteDraw)g_hudFontTextDraw);
     }
     CVec2 *textScale = &spr->textScale;
     *textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
@@ -166,7 +167,7 @@ void CB3HUDTakedowns::Refresh()
     {
         CVec2 zero(0.0f, 0.0f);
         CVec2 pos(nx, y);
-        ((CFeSpriteDef *)spr)->SetupFontText(height, (CFont *)g_hudFont, &pos, &zero, &g_hudManager.textColour, (const unsigned short *)m_nextText, (PFN_FeSpriteDraw)g_hudFontTextDraw);
+        ((CFeSpriteDef *)spr)->SetupFontText(height, (CFont *)g_graphicsManager.m_font, &pos, &zero, &g_hudManager.textColour, (const unsigned short *)m_nextText, (PFN_FeSpriteDraw)g_hudFontTextDraw);
     }
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     ((CHudPoolRec *)view->pools)[pool].flags &= ~1;

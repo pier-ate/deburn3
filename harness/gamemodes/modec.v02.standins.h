@@ -103,7 +103,7 @@ bool CNetSession::Func_FCB90()
     return true;
 }
 #ifndef HAVE_V02_CLOSESCREEN
-bool CFeObject::CloseScreen() { g_v02s = (int)this + 11; g_fp(); return g_v02s != 0; }
+bool CFeFade::CloseScreen() { g_v02s = (int)this + 11; g_fp(); return g_v02s != 0; }
 #endif
 void CNetSession::Func_FE410() { g_v02s = (int)this + 12; g_fp(); }
 // esc359: the game shape (this=EAX kept in EDI, player loop calling Func_1002F0(ESI), bool on the stack)

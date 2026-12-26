@@ -14,12 +14,8 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 
-CFeFade    g_feFade;
-void      *g_feCurrentScreen;
-float      g_feScreenTimer;
-int        g_feScreenPhase;
-bool       g_feFlag_55927D;
-bool       g_feFlag_55927F;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
 int        g_feSink[16];
 extern float g_fe_56B530;

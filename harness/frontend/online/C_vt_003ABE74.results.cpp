@@ -6,7 +6,6 @@
 // w55b: textpanel_stubs.h's body inlined here so SetupFontText can have the game's convention (this=ESI, font=EAX,
 // height=XMM2, 5 stack args, ret 0x14): the stub took only font=EAX, which left ShowResults' call set-up out of line.
 static void *volatile g_tpStubSink[4];
-char g_feCameraTarget[16];
 static void TextPanelDrawStub(CFeSpriteDef *spr, void *ctx) { g_tpStubSink[0] = spr; }
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { TextPanelDrawStub, TextPanelDrawStub };
 void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float h, const unsigned short *text, int d, float e)
@@ -95,7 +94,6 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
 
 extern float g_fe_56F050;  extern float g_fe_56F018;  extern float g_fe_56EFF8;  extern float g_fe_56EFF0;  extern float g_fe_56EFBC;
 extern CVec2 g_fe_56EFD8;
-CVec4 g_feColourSelected;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56EFF0, g_fe_56F050, g_fe_56EFBC
-void *volatile g_rsEscape[] = { &g_fe_56F018, &g_fe_56EFF8, &g_fe_56EFD8, &g_feColourSelected, &g_widgetMgr.m_w4A10.Raw<CFeListPos *>(0x0C), &g_widgetMgr.m_w4A10.m_0B, &g_widgetMgr.m_w4A10.Raw<void *>(0x10),
+void *volatile g_rsEscape[] = { &g_fe_56F018, &g_fe_56EFF8, &g_fe_56EFD8, &g_feFade.m_selected, &g_widgetMgr.m_w4A10.Raw<CFeListPos *>(0x0C), &g_widgetMgr.m_w4A10.m_0B, &g_widgetMgr.m_w4A10.Raw<void *>(0x10),
                                 &g_widgetMgr.m_w4A10.Raw<int>(0x18), &g_widgetMgr.m_w4A10.Raw<int>(0x1C) };

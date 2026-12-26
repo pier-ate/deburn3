@@ -17,8 +17,8 @@
 #include "audio/soundmgr.h"
 #include "audio/musicplayerdata.h"
 
-void *volatile g_mgEscape[] = { &g_audioStreamPool, &g_feScreenPhase, &g_feFlag_55927F, &g_feScreenTimer,
-                                &g_fe_557A68, &g_fe_557A6C };
+void *volatile g_mgEscape[] = { &g_audioStreamPool, &g_feFade.m_phase, &g_feFade.m_startFlag, &g_feFade.m_timer,
+                                &g_feFade.m_result, &g_feFade.m_pad };
 
 // 0x1CE9F0 CAudioStream::Resume: this=ESI.
 void CAudioStream::Resume() { g_ssSink[20] = m_state; g_ssClob(); g_ssSink[21] = m_flags; }
@@ -36,7 +36,6 @@ bool CAudioStream::Close() { bool r = m_inUse; g_ssClob(); return r; }
 // g_valueDB (0x004A1E94): moviegains.vdbptr.nogl.cpp
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-char g_feCameraTarget[16];              // 0x00557990
 const int g_carNameIds[NUM_CARS] = { 11, 12, 13 };      // 0x003A03F8
 extern const int g_carDescIds[NUM_CARS];
 const int g_carDescIds[NUM_CARS] ={ 21, 22, 23 };      // 0x003A0508

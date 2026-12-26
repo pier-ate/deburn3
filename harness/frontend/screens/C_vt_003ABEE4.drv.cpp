@@ -21,6 +21,7 @@
 #include "game/savegame.h"
 #include "frontend/C_vt_003AB4C0.h"
 #include <stdio.h>
+#include "render/graphicsmgr.h"
 
 // Activate's callees: 0xB9620 Open holds an aligned frame (ALIGN_NEED).
 bool CB3BackgroundComponent::Open(int mode)
@@ -37,10 +38,10 @@ SProfileRecord *g_profile;
 SProfileUnlocks g_profileCopyB;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-// esc329: re-escaped g_feFlag_55927D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// esc312: re-escaped g_profile, g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_profile, g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_ee4Escape2[] = { &g_profileCopyB, &g_fe_46889C,
-                                  &g_textBank, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_profile, &g_feCurrentScreen, &g_feFlag_55927D };
+                                  &g_textBank, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_profile, &g_feFade.m_screen, &g_feFade.m_19fd };
 // 0x1BE60 ApplyProfile: record=EAX.
 static SProfileRecord *volatile g_ee4Rec;
 void ApplyProfile(SProfileRecord *record) { g_ee4Rec = record; g_ssClob(); }
@@ -79,8 +80,8 @@ bool CFeListPos::Next()
 }
 // p174_fe: the screen's Slot0 (0x7C060) and its icon refresh (0x7CB90).
 extern float g_fe_4A2C60[];  extern float g_fe_403690[];  extern float g_fe_403680[];  extern float g_fe_403670[];  extern float g_fe_403668[];  extern float g_fe_403660[];
-void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_widgetMgr, &g_feScreenPhase,
-                                 &g_feFlag_55927F, &g_feScreenTimer, g_fe_403680, g_fe_403660, g_fe_403668,
+void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_widgetMgr, &g_feFade.m_phase,
+                                 &g_feFade.m_startFlag, &g_feFade.m_timer, g_fe_403680, g_fe_403660, g_fe_403668,
                                  g_fe_403670, g_fe_4A2C60, g_fe_403690 };
 // 0xCB560 (virtual slot 1, called directly) and 0xED140: this=ECX.
 void C_vt_003AB5B0::Release() { ((CSsPinned *)this)->Touch(); }
@@ -103,18 +104,17 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
     return true;
 }
 // 0x7C210 is now real source (src/frontend/screens/C_vt_003ABEE4.cpp); its callees and data follow.
-extern char g_feCameraTarget[];  // 0x00557990
-#define g_fe_557990 IN_OBJECT(g_feCameraTarget, 0, CVec4 *)  // 0x00557990
 extern CVec4 g_fe_4A2C70;
 CVec2 g_fe_403698, g_fe_4036A0;
 CVec2 g_fe_4036A8[5], g_fe_4036D0[5];
 #define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
-CFont *g_font;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x7C210 went 535 -> 571 without them).
-void *volatile g_ee4Escape3[] = { &g_fe_557990, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
-                                  g_fe_4036A8, g_fe_4036D0, &g_feTexture464634, &g_font };
+void *volatile g_ee4Escape3[] = { &g_feFade.m_white, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
+                                  g_fe_4036A8, g_fe_4036D0, &g_feTexture464634, &g_graphicsManager.m_font };
 static volatile int g_ee4Sink2[4];
 // 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).
 const int g_goalCarTable[20] = { 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3 };

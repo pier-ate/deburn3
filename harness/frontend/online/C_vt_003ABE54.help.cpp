@@ -7,6 +7,7 @@
 #include "common/pin.h"
 #include "common/xmmparam.h"
 #include "common/align.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_hlLib)(int);
 static volatile int g_hlSink[16];
@@ -89,10 +90,9 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 }
 
 extern CVec2 g_fe_4A2F50;
-CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
-void *volatile g_hlEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F50, &g_font,
-                                &g_feTextBoxParams, &g_feTexDict.m_textureId };
+void *volatile g_hlEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F50, &g_graphicsManager.m_font,
+                                &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId };
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_hlSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 // sv36_05: another of SetupPanelEx's game callers writes a CVec2 in its own body (R11), so the game's

@@ -7,7 +7,7 @@
 #include "net/netsession_min.h"
 #include "core/conv.h"
 #include "frontend/screenmgr.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feFade.m_strings.m_next
 #include "cg1/lobbyclient.h"
 #include "cg1/buddyclient.h"
 #include "gamemodes/modetext.h"         // FormatWithText, CUtf8Text (0x932B0)
@@ -50,7 +50,7 @@ void COnlineScreen3ABF94::EnterBrowse()
         g_widgetMgr.m_w4BF0.Func_BAB00((int)m_buf158);
     g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = true;
     if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) == 0)
-        g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = g_feTexDict.Alloc(g_widgetMgr.m_w4BF0.Raw<int>(0xE74), g_widgetMgr.m_w4BF0.m_layer + 1);
+        g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = g_feFade.m_texDict.Alloc(g_widgetMgr.m_w4BF0.Raw<int>(0xE74), g_widgetMgr.m_w4BF0.m_layer + 1);
     g_widgetMgr.m_w4BF0.Func_BC3E0();
     if (g_widgetMgr.m_w0C8C.m_active)
         g_widgetMgr.m_w0C8C.Func_E3980();
@@ -73,20 +73,20 @@ extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003A
 // just browses.
 bool COnlineScreen3ABF94::Activate()
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    unsigned short *heap = g_feTextHeap;
-    g_feTextHeap += 0x300 / 2;
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    unsigned short *heap = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x300 / 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     *(unsigned short **)((char *)this + 0x138) = heap;
     m_textBase = 0x454;
-    void *buf = g_feTextHeap;
-    g_feTextHeap += 0x8A8 / 2;
+    void *buf = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x8A8 / 2;
     m_buf158 = buf;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1A]);
     g_widgetMgr.m_w0000.Open(0);
@@ -101,7 +101,7 @@ bool COnlineScreen3ABF94::Activate()
     m_state = 2;
     g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = true;
     if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) == 0)
-        g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = g_feTexDict.Alloc(g_widgetMgr.m_w4BF0.Raw<int>(0xE74), g_widgetMgr.m_w4BF0.m_layer + 1);
+        g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = g_feFade.m_texDict.Alloc(g_widgetMgr.m_w4BF0.Raw<int>(0xE74), g_widgetMgr.m_w4BF0.m_layer + 1);
     g_widgetMgr.m_w4BF0.Func_BC3E0();
     m_150 = false;
     m_answer = false;
@@ -123,7 +123,7 @@ bool COnlineScreen3ABF94::Activate()
         g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, g_lobbyRequestData, (int)host, port);
         g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
         if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
             g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
         }
     }
@@ -136,10 +136,10 @@ int LobbyErrorTextId(int code);                 // 0x000FECE0 (code=EAX; net_014
 // as 0x83270's, inlined in three places of Slot0 (the compiler merges the copies).
 static __forceinline void LeaveWithBackCue()
 {
-    g_fe_557A68 = 3;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 4;
+    g_feFade.m_result = 3;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 4;
     PlayFeBackSound();
 }
 
@@ -150,7 +150,7 @@ static __forceinline void LeaveWithBackCue()
 // list size, then the per-state input polling (a jump table over m_state).
 void COnlineScreen3ABF94::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (g_fe_57BD1C && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
         LeaveWithBackCue();
@@ -222,10 +222,10 @@ void COnlineScreen3ABF94::Slot0()
             int status = lobby->GetRequestStatus();
             if (status <= 0 || status > 2)
                 return;
-            g_fe_557A68 = 0x20;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x20;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
         }
         return;
@@ -374,7 +374,7 @@ void COnlineScreen3ABF94::PollNameEntry()
                 m_state = 10;
                 g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
                 if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
-                    g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
+                    g_feFade.m_texDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
                     g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
                 }
                 g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
@@ -385,7 +385,7 @@ void COnlineScreen3ABF94::PollNameEntry()
                 m_state = 10;
                 g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
                 if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
-                    g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
+                    g_feFade.m_texDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
                     g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
                 }
                 g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
@@ -481,10 +481,10 @@ void COnlineScreen3ABF94::PollRosterList()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -1177,10 +1177,10 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             float timer = g_fe_557838;
             screen->m_sessionId = sessionId;
             screen->m_34 = false;
-            g_fe_557A68 = 0x1F;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = timer;
-            g_feScreenPhase = 3;
+            g_feFade.m_result = 0x1F;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = timer;
+            g_feFade.m_phase = 3;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled) {
@@ -1257,7 +1257,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
     float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
-    bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, (const CVec4 *)g_feCameraTarget);
+    bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, &g_feFade.m_white);
 }
 
 // FUNCTION: 0x00095510 ?Func_95510@COnlineScreen3ABF94@@QAEX_N@Z (MATCH i8o, 262 -> 0, with one behaviour fix (the down arrow's y): the list set-up in the form of the solved Activate 0x90FC0 (row layer, no pitch / zero locals, SetImageHere by reference), the first arrow colour assigned after `y`; harness: Func_E3140 writes XMM0-3 only, a second SetupBar site. History: w56a 396 -> 329: the row sprite stores through `CFeSpriteDef **rowSprites = &w->Raw<..>(0x14)` + `rowSprites[i]` (the game's `[esi*4 + 0x550BD0]` indexed store; `Raw<>(0x14 + i*4)` strength-reduces to `add edi,4`: 362 -> 329; the loop still hoists layer+1 into EDI where the game recomputes it from its spilled layer [esp+0x18]), the up arrow's y in a `float y` computed before the colour test, as CB3ScrollVSelectComponent::Setup 0xE2D80 (the game: cvtsi2ss..subss before `jne`); left: the game keeps each arrow colour in a stack CVec4 ([esp+0x30], movaps in both arms) where ours holds it in XMM4 (the same open issue as Setup 0xE2D80 / Activate 0x90FC0: the game holds ~8 XMM values there), which also puts the CVec2 temps in fresh slots (frame +0xC: the game shares them with the dead byte locals); the row loop is `[esi*4 + 0x550BD0]` indexed in the game, ours strength-reduces to `add edi,4` (rowSprites[i] as in ABFAC is untried here); tried w56a: size/pivot declared before the colour block (370), `pitch` loaded before the width stores (389); earlier: the roster-entry half (calls, branch layout, AddEntry call/expand split) agrees with the game; left: byte-local frame offsets (-0xC), the final m_numEntries increment through a register, and the inlined list-widget Setup block (hoisted constant loads and store order of the widget fields, SetImage expanded with folded size*pivot through CVec2 stack temps); tried: inline AddEntry (fixed the repeated mov eax,edi), invited/blocked order, StoreEntryHere + shared increment, GetBuddyState real-body stand-in)
@@ -1375,7 +1375,7 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_w0C8C;
     if (w->m_active)
         w->Func_E3980();
-    int tex = g_feTexDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_textureId;
     w->m_active = true;
     float width = g_fe_56E49C - 30.0f - 64.0f;
     w->m_0B = false;
@@ -1395,16 +1395,16 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     w->Raw<float>(0x54) = -1.0f;
     CFeSpriteDef **rowSprites = &w->Raw<CFeSpriteDef *>(0x14);
     for (int i = 0; i < w->Raw<char>(0x58); i++) {
-        rowSprites[i] = g_feTexDict.Alloc(tex, rowLayer);
+        rowSprites[i] = g_feFade.m_texDict.Alloc(tex, rowLayer);
         w->Func_E3140(i);
     }
-    w->Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(tex, layer);
-    w->Raw<CFeSpriteDef *>(0x34) = g_feTexDict.Alloc(tex, layer);
+    w->Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(tex, layer);
+    w->Raw<CFeSpriteDef *>(0x34) = g_feFade.m_texDict.Alloc(tex, layer);
     CVec4 colour;
     float y = (float)(w->Raw<char>(0x58) - 1) * g_fe_5718AC * 0.0f + w->Raw<float>(0x40) - g_fe_57190C;
     colour = g_feFade.colour;
     if (w->Raw<CFeListPos *>(0xC)->pos == 0)
-        colour = g_feColourHighlight;
+        colour = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), CVec2(w->Raw<float>(0x48), y), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
@@ -1413,10 +1413,10 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     float y2 = (float)(w->Raw<char>(0x58) - 1) * g_fe_5718AC + w->Raw<float>(0x40);
     y2 += g_fe_57190C;
     if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
-        colour2 = g_feColourHighlight;
+        colour2 = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), CVec2(w->Raw<float>(0x48), y2), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
-    w->Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
+    w->Raw<CFeSpriteDef *>(0x38) = g_feFade.m_texDict.Alloc(tex, layer);
     SlideBarHere(w, 0.0f);
 }
 
@@ -1572,15 +1572,15 @@ void COnlineScreen3ABF94::Func_932B0()
         g_widgetMgr.m_w0F40.Func_D0120(0x27E);
         return;
     case 2:
-        g_fe_557A68 = 0x25;
+        g_feFade.m_result = 0x25;
         goto startSound;
     case 3:
         strncpy((char *)this + 4, m_name, 0x10);
-        g_fe_557A68 = 0x2C;
+        g_feFade.m_result = 0x2C;
     startSound:
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
         if (g_sfx.m_started)
             return;
         g_sfx.m_started = true;

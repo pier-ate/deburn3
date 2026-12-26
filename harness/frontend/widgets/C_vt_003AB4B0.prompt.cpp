@@ -6,16 +6,15 @@
 #include "hud/timerwidget.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "common/conv.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_promptClob)();
 static volatile int g_promptSink;
 static volatile float g_promptSinkF;
-CFont *g_font;
-unsigned short *g_feTextHeap;
 CFrontEndRequest g_frontEndRequest;
 extern float g_fe_570510;
 extern CVec4 g_fe_4A32C0;
-void *volatile g_prompt4B0Esc[] = { &g_feTextHeap, &g_frontEndRequest, &g_fe_570510, &g_fe_4A32C0, &g_font };
+void *volatile g_prompt4B0Esc[] = { &g_feFade.m_strings.m_next, &g_frontEndRequest, &g_fe_570510, &g_fe_4A32C0, &g_graphicsManager.m_font };
 
 // 0x5A920: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.
 // esc282: the game's body is in widget_standins.h (FE_TITLETEXT_GAMEBODY, defined by the drv);

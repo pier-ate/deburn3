@@ -4,6 +4,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
 #include "cg1/twod.h"
+#include "frontend/fefade.h"
 
 // FUNCTION: 0x000f9650
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx)
@@ -72,28 +73,19 @@ void DrawFeQuad(CFeQuad *quad, void *ctx)
 // (bottom, top: only .x of the bottom one is used as u) and the right cap (bottom, top).
 #define g_feTabTexLarge IN_OBJECT(g_carSlots, 0x5b4, C2DTexture **)  // 0x004645CC (g_carSlots+0x5B4)
 #define g_feTabTexSmall IN_OBJECT(g_carSlots, 0x6ac, C2DTexture **)  // 0x004646C4 (g_carSlots+0x6AC)
-extern CVec4 g_fePanelColourWide;       // 0x005579D0 (net_004.cpp: g_fePanelColourWide)
-extern CVec4 g_fePanelColourA;          // 0x005579A0 (net_004.cpp: g_fePanelColourA)
 extern CVec2 g_feTabOrigin;             // 0x004A35E0 (0, 0)
 extern CVec2 g_feTabCapTL;              // 0x004A35E8 (0, 0)
 #include "core/vec2init.h"
-extern SVec2Init g_feTabCapBRData;  // 0x00409308 (0, 1)
-#define g_feTabCapBR ((CVec2 &)g_feTabCapBRData)
-extern SVec2Init g_feTabMidBData;  // 0x00409310 (0, 1)
-#define g_feTabMidB ((CVec2 &)g_feTabMidBData)
+extern CVec2 g_feTabCapBR;  // 0x00409308 (0, 1)
+extern CVec2 g_feTabMidB;  // 0x00409310 (0, 1)
 extern CVec2 g_feTabMidT;               // 0x004A35F0 (0, 0)
-extern SVec2Init g_feTabEndBData;  // 0x00409318 (1, 1)
-#define g_feTabEndB ((CVec2 &)g_feTabEndBData)
+extern CVec2 g_feTabEndB;  // 0x00409318 (1, 1)
 extern CVec2 g_feTabEndT;               // 0x004A35F8 (0, 0)
-extern SVec2Init g_feTabCapTLLData;  // 0x00409328 (22/128, 0)
-#define g_feTabCapTLL ((CVec2 &)g_feTabCapTLLData)
-extern SVec2Init g_feTabCapBRLData;  // 0x00409330 (0, 1)
-#define g_feTabCapBRL ((CVec2 &)g_feTabCapBRLData)
-extern SVec2Init g_feTabMidBLData;  // 0x00409338 (0, 1)
-#define g_feTabMidBL ((CVec2 &)g_feTabMidBLData)
+extern CVec2 g_feTabCapTLL;  // 0x00409328 (22/128, 0)
+extern CVec2 g_feTabCapBRL;  // 0x00409330 (0, 1)
+extern CVec2 g_feTabMidBL;  // 0x00409338 (0, 1)
 extern CVec2 g_feTabMidTL;              // 0x004A3600 (0, 0)
-extern SVec2Init g_feTabEndBLData;  // 0x00409340 (106/128, 1)
-#define g_feTabEndBL ((CVec2 &)g_feTabEndBLData)
+extern CVec2 g_feTabEndBL;  // 0x00409340 (106/128, 1)
 extern CVec2 g_feTabEndTL;              // 0x004A3608 (0, 0)
 
 // The uvs of the ten strip vertices (bottom, top per column): left cap, the two middle columns with one
@@ -134,7 +126,7 @@ static __forceinline void SetFeTabUVs(CVec2 *uv, const CVec2 &capTL, const CVec2
 // The list widget's row bar (the sprite draw callback C_vt_003AB520::Select 0xEAA10 and 0xC5E55 store at
 // +0x3C) as one 10-vertex strip: a left cap, a middle stretched over two columns, a right cap.
 // ctx flags: 4 = the large size (caps 49/22 wide, other texture and uvs), 2 = the middle columns get the
-// g_fePanelColourA tint (else the edge tint), 1 = draw the right cap (else the middle's uvs continue).
+// g_feFade.m_panelA tint (else the edge tint), 1 = draw the right cap (else the middle's uvs continue).
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
 {
     const CFeSpriteDef *q = spr;
@@ -142,10 +134,10 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
     // matching: both arms set both colours; the shared product moves above the branch with the game's load order
     CVec4 edge, centre;
     if (flags & 2) {
-        edge = g_fePanelColourWide * q->colour;
-        centre = g_fePanelColourA * q->colour;
+        edge = g_feFade.m_panelWide * q->colour;
+        centre = g_feFade.m_panelA * q->colour;
     } else {
-        edge = g_fePanelColourWide * q->colour;
+        edge = g_feFade.m_panelWide * q->colour;
         centre = edge;
     }
     float left, right;
@@ -205,17 +197,18 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-SVec2Init g_feTabEndBData = { 1.0f, 1.0f };              // 0x00409318
-SVec2Init g_feTabCapTLLData = { 0.171875f, 0.0f };       // 0x00409328
-SVec2Init g_feTabEndBLData = { 0.828125f, 1.0f };        // 0x00409340
-CVec2 g_feTabOrigin;                                     // 0x004A35E0
-CVec2 g_feTabCapTL;                                      // 0x004A35E8
-SVec2Init g_feTabCapBRData = { StartValue(0.59375f), 1.0f }; // 0x00409308
-CVec2 g_feTabMidT(0.59375f, 0.0f);                       // 0x004A35F0
-SVec2Init g_feTabMidBData = { StartValue(0.71875f), 1.0f }; // 0x00409310
-CVec2 g_feTabEndT(0.734375f, 0.0f);                      // 0x004A35F8
-SVec2Init g_feTabCapBRLData = { StartValue(0.5546875f), 1.0f }; // 0x00409330
-CVec2 g_feTabMidTL(0.5546875f, 0.0f);                    // 0x004A3600
-SVec2Init g_feTabMidBLData = { StartValue(0.65625f), 1.0f }; // 0x00409338
-CVec2 g_feTabEndTL(0.65625f, 0.0f);                      // 0x004A3608
+// (p9x) one start-up part each; the order fits both blocks, 0x409308.. (a part that is not 0) and 0x4A35E0.. (the constant part is 0)
+CVec2 g_feTabOrigin(0.0f, 0.0f);                         // 0x004A35E0
+CVec2 g_feTabCapTL(0.0f, 0.0f);                          // 0x004A35E8
+CVec2 g_feTabCapBR(StartValue(0.59375f), 1.0f);          // 0x00409308
+CVec2 g_feTabMidT(StartValue(0.59375f), 0.0f);           // 0x004A35F0
+CVec2 g_feTabMidB(StartValue(0.71875f), 1.0f);           // 0x00409310
+CVec2 g_feTabEndT(StartValue(0.734375f), 0.0f);          // 0x004A35F8
+CVec2 g_feTabEndB(1.0f, 1.0f);                           // 0x00409318
+CVec2 g_feTabCapTLL(0.171875f, 0.0f);                    // 0x00409328
+CVec2 g_feTabCapBRL(StartValue(0.5546875f), 1.0f);       // 0x00409330
+CVec2 g_feTabMidTL(StartValue(0.5546875f), 0.0f);        // 0x004A3600
+CVec2 g_feTabMidBL(StartValue(0.65625f), 1.0f);          // 0x00409338
+CVec2 g_feTabEndTL(StartValue(0.65625f), 0.0f);          // 0x004A3608
+CVec2 g_feTabEndBL(0.828125f, 1.0f);                     // 0x00409340
 // ==== end of data ====

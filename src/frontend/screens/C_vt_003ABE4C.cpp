@@ -41,14 +41,14 @@ __forceinline void AutosaveBackToAsk()
 // The SetText call is written in each arm; the compiler tail-merges the two calls.
 bool C_vt_003ABE4C::Activate()
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     g_widgetMgr.m_w0000.Open(0);
     // g_options.autosave is a flag (SGameOptions::autosave).
     if (g_options.autosave)
@@ -56,8 +56,8 @@ bool C_vt_003ABE4C::Activate()
     else
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x193]);
     g_widgetMgr.m_w0A7C.Refresh();
-    unsigned short *slice = g_feTextHeap;
-    g_feTextHeap += 0x100;
+    unsigned short *slice = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x100;
     TextSlice(this) = slice;
     Func_709E0();
     return true;
@@ -272,11 +272,11 @@ void C_vt_003ABE4C::Func_70400(int key)
 // written last (the game's order in every inlined copy here; the shared helper stores it before the timer).
 static __forceinline void LeaveScreen(bool flag)
 {
-    g_fe_557A68 = 2;
-    g_feFlag_55927F = flag;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 3;
-    g_fe_557A6C = g_game.input.m_b38;
+    g_feFade.m_result = 2;
+    g_feFade.m_startFlag = flag;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 3;
+    g_feFade.m_pad = g_game.input.m_b38;
     PlayFeStartSound();
 }
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D set when the screen is left from step 0 by the box's result 0
@@ -314,7 +314,7 @@ struct CAutosaveView
 
 void C_vt_003ABE4C::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     CAutosaveView *view = (CAutosaveView *)this;
     int *step = &view->m_step;

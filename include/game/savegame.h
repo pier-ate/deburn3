@@ -137,7 +137,11 @@ public:
     void      *m_60;                    // +0x60
     int        m_64;                    // +0x64
     int        m_68;                    // +0x68
+    int        m_clustersNeeded;        // +0x6C (p8x) disk clusters a save needs; the prompts tell how many are missing
+    int        m_clustersFree;          // +0x70 free clusters of the device when Setup ran or the last prompt was built
+    int        m_clusterSize;           // +0x74 bytes
 };
+typedef char CheckSize_CSaveJob[sizeof(CSaveJob) == 0x78 ? 1 : -1];      // the profile record 0x44CB20 follows
 
 // Derived Inits of the two static save-flow owners (thiscall, ret 0xC; profiles.cpp).
 // The Inits are the classes' own (gamemodes/saveflow.h), called directly.

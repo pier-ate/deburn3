@@ -760,11 +760,7 @@ class C_vt_003ABFA4 : public CScreen
 {
 public:
     void Slot0();
-    void Slot1();
-    // 0xA66A0 (this on the stack, ret 4). Heads the TU after online/C_vt_003ABDFC.cpp.
-    // esc694: declared __stdcall (a member's `this` is then pushed): the call is an unresolved external in the
-    // whole-program link (the body is COnlineScreen3ABFA4::Activate), which took this in ECX (0x6EBF0).
-    void __stdcall Activate();
+    void Slot1();                       // (Activate 0xA66A0: COnlineScreen3ABFA4, frontend/online/screens_C_vt_003ABFA4.h)
 private:
     char m_data[0x34];
 };
@@ -803,7 +799,7 @@ public:
     int             m_10;               // +0x10 (-1 on activation)
     CFeListPos      m_list;             // +0x14
     CMenuItem       m_menu[9];          // +0x18
-    unsigned short *m_texts[9];         // +0x60 (64 UTF-16 units each, from g_feTextHeap)
+    unsigned short *m_texts[9];         // +0x60 (64 UTF-16 units each, from g_feFade.m_strings.m_next)
 };
 typedef char CheckSize_C_vt_003ABFBC[sizeof(C_vt_003ABFBC) == 0x84 ? 1 : -1];
 
@@ -1265,21 +1261,12 @@ private:
     int  m_mode;
 };
 
-// Front-end screen state at 0x557880..0x557A70 (owned elsewhere; names are placeholders).
-// 0x557880 is really a larger front-end object: +0x1D8 = g_feWidgets (0x557A58), +0x1E4 =
-// g_feScreenPhase, +0x1F0 = g_feCurrentScreen, +0x1F8 = g_feStrings; 0x63670 resets it.
-// MERGE ITEM: one CFrontEnd class for 0x557880..0x559080.
 #include "core/vec4.h"
-#include "frontend/fefade.h"            // CFeFade (0x557880, Reset = 0x63670)
-extern CFeFade g_feFade;                // 0x00557880 (+0x00: the normal item colour)
-extern CVec4   g_feColourHighlight;     // 0x005578A0 (g_feFade+0x20)
-extern void   *g_feCurrentScreen;       // 0x00557A70
-extern float   g_feScreenTimer;         // 0x00557A5C
-extern int     g_feScreenPhase;         // 0x00557A64
-extern bool    g_feFlag_55927D;         // 0x0055927D
-extern bool    g_feFlag_55927C;         // 0x0055927C (p19_fe: set while the car slots wait to be applied)
-extern bool    g_feFlag_55927E;         // 0x0055927E
-extern bool    g_feFlag_55927F;         // 0x0055927F
+#include "frontend/fefade.h"            // CFeFade g_feFade (0x557880): the running screen, its fade, the colours
+
+#ifdef SCREENMGR_REAL_SCREENS   // (p5x) frontend/screenmgr.cpp only: the online screens' real classes, so that the vtables name their functions
+#include "frontend/online/screenclasses.h"
+#endif
 
 class CScreenMgr
 {
@@ -1386,14 +1373,14 @@ extern CScreenMgr g_screenMgr;         // 0x00559390
 // Inlined at the top of every screen's activation (0x85440, 0x86F70, 0x765E0, ...).
 inline void SetCurrentScreen(void *screen)
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
 }
 
 #endif

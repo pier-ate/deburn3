@@ -45,19 +45,19 @@ int   g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large = 1; // 0x003C848C
 float g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10 = 0.8f; // 0x003C8490
 float g_rumbleCarVWorldCrashingCarVWorldJoltTimeS = 0.1f; // 0x003C8494
 float g_rumbleMenuMenuTestJoltTimeS = 0.3f;        // 0x003C8498
-int   g_rumbleKerbKerbJoltType0Samll1Large;        // 0x004A1CA0
-float g_rumbleKerbKerbFadeTimeS;                   // 0x004A1CA4
-int   g_rumbleAirBigAirJoltType0Samll1Large;       // 0x004A1CA8
-float g_rumbleAirBigAirFadeTimeS;                  // 0x004A1CAC
-int   g_rumbleCarVCarCarVCarJoltType0Samll1Large;  // 0x004A1CB0
-float g_rumbleCarVCarCarVCarFadeTimeS;             // 0x004A1CB4
-int   g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large; // 0x004A1CB8
-float g_rumbleCarVTrafficCarVTrafficFadeTimeS;     // 0x004A1CBC
-int   g_rumbleCarVTrafficCrashingCarVCarJoltType0Samll1Large; // 0x004A1CC0
-float g_rumbleCarVTrafficCrashingCarVCarFadeTimeS; // 0x004A1CC4
-int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large; // 0x004A1CC8
-float g_rumbleCarVWorldCarVWorldFadeTimeS;         // 0x004A1CCC
-float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS; // 0x004A1CD0
+int   g_rumbleKerbKerbJoltType0Samll1Large = 0;    // 0x004A1CA0
+float g_rumbleKerbKerbFadeTimeS = 0.0f;            // 0x004A1CA4
+int   g_rumbleAirBigAirJoltType0Samll1Large = 0;   // 0x004A1CA8
+float g_rumbleAirBigAirFadeTimeS = 0.0f;           // 0x004A1CAC
+int   g_rumbleCarVCarCarVCarJoltType0Samll1Large = 0; // 0x004A1CB0
+float g_rumbleCarVCarCarVCarFadeTimeS = 0.0f;      // 0x004A1CB4
+int   g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large = 0; // 0x004A1CB8
+float g_rumbleCarVTrafficCarVTrafficFadeTimeS = 0.0f; // 0x004A1CBC
+int   g_rumbleCarVTrafficCrashingCarVCarJoltType0Samll1Large = 0; // 0x004A1CC0
+float g_rumbleCarVTrafficCrashingCarVCarFadeTimeS = 0.0f; // 0x004A1CC4
+int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large = 0; // 0x004A1CC8
+float g_rumbleCarVWorldCarVWorldFadeTimeS = 0.0f;  // 0x004A1CCC
+float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS = 0.0f; // 0x004A1CD0
 
 // An int variable: registered by hand (0x1AEDB0 plus the entry set-up), inlined at each use.
 // esc230: __forceinline: the harness expands `inline` here, the whole-program link kept it out of line.

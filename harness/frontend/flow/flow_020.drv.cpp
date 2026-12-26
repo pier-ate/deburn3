@@ -8,12 +8,6 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CFeFade g_feFade;
-void   *g_feCurrentScreen;
-float   g_feScreenTimer;
-int     g_feScreenPhase;
-bool    g_feFlag_55927D;
-bool    g_feFlag_55927F;
 
 // Callers 0x85F70 / 0x87900: a screen method with this in EBX and the flag on its own stack.
 struct CScreenCaller : CScreen
@@ -29,7 +23,7 @@ struct CScreenCaller : CScreen
         m_61 = 0;
         m_62 = 0;
         if (instant)
-            g_feFlag_55927D = true;
+            g_feFade.m_19fd = true;
     }
 };
 CScreenCaller g_screenA, g_screenB;

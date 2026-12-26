@@ -4,7 +4,7 @@
 #include "core/hconst/h6.h"
 #include "core/rdataconst.h"
 #include "frontend/C_vt_003AB4E0.h"
-#include "frontend/screenmgr.h"         // g_feScreenPhase
+#include "frontend/screenmgr.h"         // g_feFade.m_phase
 #include "assets/idlist.h"
 #include "camera/cartables.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"      // g_calculatedData
@@ -15,7 +15,7 @@
 #include "frontend/C_vt_003AB4E8.h"        // g_feShowCars
 #include "frontend/C_vt_003AB5D8.h"        // CFeSprite
 #include "frontend/fesprite.h"
-#include "net/fesprites.h"             // g_feTextColour
+#include "net/fesprites.h"             // g_feFade.m_text
 #include "core/textbank.h"
 #include <float.h>
 
@@ -60,10 +60,10 @@ void CB3CarouselComponent::Init()
 {
     m_active = false;
     m_0B = false;
-    m_layer = (short)g_feNextLayer;
-    g_feNextLayer += 4;
-    m_next = g_feWidgets;
-    g_feWidgets = this;
+    m_layer = (short)g_feFade.m_nextLayer;
+    g_feFade.m_nextLayer += 4;
+    m_next = g_feFade.m_widgets;
+    g_feFade.m_widgets = this;
     Raw<int>(0x20C) = 0;
     m_mode = 9;
     Raw<int>(0x260) = -1;
@@ -107,17 +107,17 @@ void __stdcall Func_BCF50(CB3CarouselComponent *w)
         {
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(g_fe_56FFC4, g_fe_57004C);
-            w_0->Raw < CFeSprite * > (0x22C)->SetImage(&pos, &pivot, &g_fe_406938, (const CVec4 *)g_feCameraTarget, tex, &g_fe_406948, &g_fe_406950, 0);
+            w_0->Raw < CFeSprite * > (0x22C)->SetImage(&pos, &pivot, &g_fe_406938, &g_feFade.m_white, tex, &g_fe_406948, &g_fe_406950, 0);
         }
         {
             CVec2 pivot(1.0f, 0.0f);
             CVec2 pos(g_fe_56FFC4 - (g_fe_406938.x + 8.0f), 76.0f);
-            w_0->Raw < CFeSprite * > (0x218)->SetText(&pos, &pivot, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
+            w_0->Raw < CFeSprite * > (0x218)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
         }
         {
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(w->Raw < CFeSprite * > (0x218)->pos.x - 8.0f, g_fe_57004C);
-            w_0->Raw < CFeSprite * > (0x228)->SetImage(&pos, &pivot, &g_fe_406938, (const CVec4 *)g_feCameraTarget, tex, &g_fe_406940, &g_fe_406958, 0);
+            w_0->Raw < CFeSprite * > (0x228)->SetImage(&pos, &pivot, &g_fe_406938, &g_feFade.m_white, tex, &g_fe_406940, &g_fe_406958, 0);
         }
     }
 }
@@ -139,7 +139,7 @@ void CB3CarouselComponent::Func_BD0D0()
         {
             CVec2 pivot(1.0f, 1.0f);
             CVec2 pos(g_fe_57005C, 380.0f);
-            Raw<CFeSprite *>(0x21C)->SetText(&pos, &pivot, &g_feTextColour, &g_feTextColour2, g_fe_570014, 1.5f, text, 0x21, FLT_MAX);
+            Raw<CFeSprite *>(0x21C)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, g_fe_570014, 1.5f, text, 0x21, FLT_MAX);
         }
     }
 }
@@ -219,7 +219,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     m_stateTime = 0.0f;
     m_234 = mode;
     Raw<int>(0x230) = sel;
-    int texture = g_feTexDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_textureId;
     float x, w, y, h;
     if (sel == 1) {
         x = 96.0f;
@@ -234,7 +234,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
         y = t;
     }
     if (c) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(texture, m_layer);
+        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(texture, m_layer);
         Raw<CFeSpriteDef *>(0x20C) = spr;
         CVec2 size(w, h);
         CVec2 pivot(0.0f, 0.0f);
@@ -250,41 +250,41 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
             ((CFeLobby *)this)->SetVariant(Raw<int>(0x250));
         CTexture *tex = g_feTextures->Find("CarArrow");
         if (Raw<int>(0x260) == -1) {
-            Raw<CFeSprite *>(0x220) = (CFeSprite *)g_feTexDict.Alloc(texture, m_layer + 3);
-            Raw<CFeSprite *>(0x224) = (CFeSprite *)g_feTexDict.Alloc(texture, m_layer + 3);
+            Raw<CFeSprite *>(0x220) = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, m_layer + 3);
+            Raw<CFeSprite *>(0x224) = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, m_layer + 3);
         }
         if (m_mode == 9) {
-            Raw<CFeSprite *>(0x228) = (CFeSprite *)g_feTexDict.Alloc(texture, m_layer + 3);
-            Raw<CFeSprite *>(0x22C) = (CFeSprite *)g_feTexDict.Alloc(texture, m_layer + 3);
+            Raw<CFeSprite *>(0x228) = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, m_layer + 3);
+            Raw<CFeSprite *>(0x22C) = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, m_layer + 3);
         }
         if (Raw<int>(0x260) == -1) {
-            Raw<CFeSprite *>(0x220)->SetImage(&g_fe_406908, &g_fe_406900, &g_fe_406918, (const CVec4 *)g_feCameraTarget, tex, &g_fe_4A3210, &g_fe_406930, 0);
-            Raw<CFeSprite *>(0x224)->SetImage(&g_fe_406910, &g_fe_406900, &g_fe_406918, (const CVec4 *)g_feCameraTarget, tex, &g_fe_406928, &g_fe_406920, 0);
+            Raw<CFeSprite *>(0x220)->SetImage(&g_fe_406908, &g_fe_406900, &g_fe_406918, &g_feFade.m_white, tex, &g_fe_4A3210, &g_fe_406930, 0);
+            Raw<CFeSprite *>(0x224)->SetImage(&g_fe_406910, &g_fe_406900, &g_fe_406918, &g_feFade.m_white, tex, &g_fe_406928, &g_fe_406920, 0);
         }
     }
-    // The block allocation of g_feTexDict.Alloc, inlined (list at +0x40 of the texture record).
+    // The block allocation of g_feFade.m_texDict.Alloc, inlined (list at +0x40 of the texture record).
     CFeSpriteDef *spr = (CFeSpriteDef *)FeAddChildInline((CGt2dFrame *)texture);
     // The node is reset again through the member (as Func_BAB00 does).
     Raw<CFeSpriteDef *>(0x214) = spr;
     ResetSpriteDef(Raw<CFeSpriteDef *>(0x214));
     Raw<CFeSpriteDef *>(0x214)->pos = CVec2(x, 72.0f);
     Raw<CFeSpriteDef *>(0x214)->size = CVec2(w, y);
-    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)Raw<CFeSpriteDef *>(0x214);
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)Raw<CFeSpriteDef *>(0x214);
     if (c) {
-        CFeSpriteDef *bar = g_feTexDict.Alloc(texture, m_layer + 2);
+        CFeSpriteDef *bar = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
         Raw<CFeSpriteDef *>(0x210) = bar;
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 224.0f);
-        ((CFeSpriteSetup *)bar)->SetupBar(&anchor, &pivot, 300.0f, x - 8.0f, w + 16.0f, (const CVec4 *)g_feCameraTarget);
+        ((CFeSpriteSetup *)bar)->SetupBar(&anchor, &pivot, 300.0f, x - 8.0f, w + 16.0f, &g_feFade.m_white);
     }
     Raw<int>(0x218) = 0;
     Raw<int>(0x21C) = 0;
     if (Raw<int>(0x230) == 0) {
         if (m_mode == 9) {
-            Raw<CFeSpriteDef *>(0x218) = g_feTexDict.Alloc(texture, m_layer + 2);
+            Raw<CFeSpriteDef *>(0x218) = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
             Func_BCF50(this);
         }
-        Raw<CFeSpriteDef *>(0x21C) = g_feTexDict.Alloc(texture, m_layer + 2);
+        Raw<CFeSpriteDef *>(0x21C) = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
         Func_BD0D0();
     }
     Func_BD730();
@@ -446,7 +446,7 @@ void CB3CarouselComponent::Update(int dt)
 // Slot 0: update only while the screen is idle (tail call).
 void CB3CarouselComponent::Slot0(int arg)
 {
-    if (g_feScreenPhase == 5)
+    if (g_feFade.m_phase == 5)
         Update(arg);
 }
 
@@ -457,11 +457,11 @@ void CB3CarouselComponent::Func_BD9C0()
     void **p = (void **)((char *)this + 0x1FC);
     for (int i = 4; i != 0; i--) {
         if (p[-4]) {
-            g_feTexDict.FreeInline(p[-4], m_layer + 1);
+            g_feFade.m_texDict.FreeInline(p[-4], m_layer + 1);
             p[-4] = 0;
         }
         if (p[0]) {
-            g_feTexDict.FreeInline(p[0], m_layer + 1);
+            g_feFade.m_texDict.FreeInline(p[0], m_layer + 1);
             p[0] = 0;
         }
         p++;
@@ -473,7 +473,7 @@ void CB3CarouselComponent::Func_BD9C0()
 static __forceinline void FreeBlockLocal(void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -495,7 +495,7 @@ void CB3CarouselComponent::Release()
 {
     m_active = false;
     if (Raw<void *>(0x20C)) {
-        g_feTexDict.Free(m_layer, Raw<void *>(0x20C));
+        g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x20C));
         Raw<void *>(0x20C) = 0;
     }
     Func_BD9C0();
@@ -1036,7 +1036,7 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
     char *p = (char *)w;
     if (w->m_234 == 4 && *(int *)(p + 0x260) != -1)
         return;
-    int texture = g_feTexDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_textureId;
     int idx = w->m_prevPos - 1;
     if (w->m_state == 1)
         idx--;
@@ -1048,10 +1048,10 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
         SFeCarEntry *it = &items[idx];
         CFeSpriteDef **lock = &((CFeSpriteDef **)(p + 0x1FC))[used];
         if (!it->f6 && w->m_234 == 4)
-            *lock = g_feTexDict.Alloc(texture, w->m_layer + 1);
+            *lock = g_feFade.m_texDict.Alloc(texture, w->m_layer + 1);
         else
             *lock = 0;
-        CFeSpriteDef *s = g_feTexDict.Alloc(texture, w->m_layer + 1);
+        CFeSpriteDef *s = g_feFade.m_texDict.Alloc(texture, w->m_layer + 1);
         lock[-4] = s;                   // the icon slot: +0x1EC = +0x1FC - 4 entries
         int kind = w->m_234;
         if (kind == 4) {

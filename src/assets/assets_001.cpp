@@ -9,6 +9,8 @@
 #include "core/vec2.h"
 #include "core/conv.h"
 #include "net/netsession_min.h"         // g_netSession, CNetSession::Func_FC9F0 (session shutdown)
+#include "render/graphicsmgr.h"
+#include "gamemodes/statustable_aae48.h"
 
 // TODO(merge): these belong in the owners' headers (render/, score/, input/).
 // main() drives g_game through CB3Game::Init (0x15A60), LoadStep (0x15F10), Update (0x165F0)
@@ -20,10 +22,7 @@ void UnregisterScoreTuning();           // 0x00192320 (score.cpp)
 void UnregisterBoostBarTuning();        // 0x0017A320
 void UnregisterRumbleTuning();          // 0x000201A0
 
-extern bool  g_feClearedFlag;       // 0x004D6B30
-extern int g_gm4D64D8;  // 0x004D64D8
-#define g_rwCamera IN_OBJECT(g_gm4D64D8, 0, void **)  // 0x004D64D8 (RwCamera *)
-extern int   g_3F9CD4;                  // 0x003F9CD4
+#define g_rwCamera IN_OBJECT(g_graphicsManager.m_rwCamera, 0, void **)  // 0x004D64D8 (RwCamera *)
 
 // The race object fields main() touches. TODO(merge): CB3Game members (game/raceobj.h).
 struct CRaceObjMainView
@@ -56,7 +55,7 @@ int main()
     game->Init();
     while (!game->LoadStep()) {
         RenderLoadingFrame(-1.0f);
-        g_feClearedFlag = false;
+        g_graphicsManager.m_feClearedFlag = false;
         RwCameraShowRaster(g_rwCamera, 0, 1);
     }
     while (!race->quit)
@@ -67,7 +66,7 @@ int main()
     UnregisterRumbleTuning();
     g_netSession.Func_FC9F0();
     g_soundMgr.Shutdown();
-    g_3F9CD4 = 2;
+    g_statusTable.m_rec014.busy = 2;
     race->m_2E1FC = 0;
     race->m_2E200 = 0;
     race->mode = 2;
@@ -75,7 +74,3 @@ int main()
     g_game.ShutdownRace();
     return 0;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_3F9CD4;                                            // 0x003F9CD4
-// ==== end of data ====

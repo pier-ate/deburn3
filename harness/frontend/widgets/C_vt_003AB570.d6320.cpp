@@ -3,15 +3,15 @@
 #include "frontend/feicons.h"
 #include "hud/hudwidget.h"
 #include "common/conv.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_d63Clob)();
 static volatile int g_d63Sink;
 static volatile float g_d63SinkF;
 extern float g_fe_571538;  extern float g_fe_571518;  extern float g_fe_5714dc;  extern float g_fe_5714b4;
 extern float g_fe_5714c0;  extern float g_fe_5714a0;
-CFont *g_font;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5714b4, g_fe_571538, g_fe_5714dc, g_fe_5714c0, g_fe_5714a0, g_fe_571518
-void *volatile g_d63Esc[] = { &g_font };
+void *volatile g_d63Esc[] = { &g_graphicsManager.m_font };
 
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
 // esc522: the real body (MATCH in src/game/game_010.cpp, copied verbatim with its view struct; esc510).
@@ -90,7 +90,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     draw = fn;
 }
 
-void *volatile g_d63EscTex = &g_feTexDict.m_textureId;
+void *volatile g_d63EscTex = &g_feFade.m_texDict.m_textureId;
 static C2DTexture *volatile g_d63Icon;
 // 0xF91D0 GetFeIcon: id=EAX, kind=ECX; a leaf. esc522: the real body (MATCH in
 // src/frontend/render/render_007.cpp); the symmetric `id + kind` sink let LTCG swap the two registers.

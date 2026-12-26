@@ -14,6 +14,7 @@
 #include "gamemodes/modec.h"
 #include "net/fesprites.h"
 #include "core/textbank.h"
+#include "render/graphicsmgr.h"
 
 static CVec2 s_textAnchor = CVec2(320.0f, 168.0f);      // 0x4060F0 (x: initialiser 0x29F860)
 static CVec2 s_textPivot  = CVec2(0.5f, 0.5f);          // 0x4060F8
@@ -39,10 +40,10 @@ static __forceinline void BuildCaption(C_vt_003AB550 *w, const CVec2 *textPos, c
 {
     w->m_active = true;
     w->m_0B = false;
-    int root = g_feTexDict.m_textureId;
-    w->Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, w->m_layer + 1);
+    int root = g_feFade.m_texDict.m_textureId;
+    w->Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, w->m_layer + 1);
     SetupStyledTextInline(w->Raw<CFeSpriteDef *>(0x30), height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
-                          &g_feFade.colour, g_font);
+                          &g_feFade.colour, g_graphicsManager.m_font);
     w->Raw<void *>(0x34) = 0;
 }
 
@@ -50,9 +51,9 @@ static __forceinline void ShowCaptionPanel(C_vt_003AB550 *w, int flags, const CV
                                            const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                            const unsigned short *text, float height)
 {
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     BuildCaption(w, textPos, textPivot, text, height);
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, w->m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, w->m_layer);
     w->Raw<CFeSpriteSetup *>(0x34) = panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
 }
@@ -63,14 +64,14 @@ static __forceinline void ShowCaptionPanel(C_vt_003AB550 *w, int flags, const CV
 // Makes the stats screen current: the title, one help line and the caption text sprite over a panel.
 bool __stdcall FeStatsScreenStart(void *screen)
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x4DB]);

@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "cg1/lobbyclient.h"
+#include "eaonline/lobbyroom.h"
 #include "cg1/netconn.h"
 #include "cg1/netclock.h"
 #include "core/maths.h"
@@ -93,7 +94,7 @@ void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
     if (ev->m_type == 'play')
-        LobbyApiSetPlayInfo(g_lobbyPlayInfo, ev->m_record);
+        LobbyApiSetPlayInfo(&g_lobbyPlayInfo, ev->m_record);
 }
 
 // FUNCTION: 0x001b9230
@@ -2195,6 +2196,6 @@ int LobbyTranslateError(int code)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 char g_lobbyMessages[8][0x80];                           // 0x0049F148
 char *g_lobbyRecord;                                     // 0x0049F548
-char g_lobbyPlayInfo[292];                               // 0x0049F550
+LobbyApiRoomT g_lobbyPlayInfo;                           // 0x0049F550 (p8x: 0x4E0 bytes, was char[292] and four parts)
 int g_lobbyMsgCount;                                     // 0x0049FA30
 // ==== end of data ====

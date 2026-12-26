@@ -18,10 +18,11 @@
 #include "cg1/wstring.h"
 #include "cg1/fenode.h"                 // FeTextCellSize, FeDrawIconTextAt
 #include "frontend/fedraw.h"            // DrawFeIcon
-#include "frontend/feicons.h"           // g_font
-#include "frontend/fecommon.h"          // g_feCameraTarget
+#include "frontend/feicons.h"           // g_graphicsManager.m_font
+#include "frontend/fecommon.h"          // g_feFade.m_white
 #include "core/maths.h"
 #include "core/vec4.h"
+#include "render/graphicsmgr.h"
 
 extern const int g_soundtrackModeTextIds[2];     // 0x00391850 (.rdata, indexed by the soundtrack mode 0/1)
 void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen);
@@ -38,31 +39,31 @@ static __forceinline void ResetSoundtrackFader()
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
+    fader.m_64 = g_feFade.m_19fd;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 9;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 0x10;
-    g_feTexDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
 }
 
 // FUNCTION: 0x00083500
-// (history: was NONMATCHING; dds1: m_538 branch, ActivateCaller through a volatile pointer, front-end globals in the driver escape (ddc's context); only the store order differs: the game stores g_feCurrentScreen/flag/timer/phase before this->m_9B8/m_9BC, ours hoists the m_9B8/m_9BC stores above them (7 operand, 3 moved); ResetSoundtrackFader helper (CONV_ALIGN16_OBJ) + g_musicPlayer.m_538 branch ported from ddc took 132 -> 27; tried earlier: direct call from HarnessEntry, noinline caller helper, CVec4 locals in stand-ins, SS_R7B stand-ins; best score 27)
+// (history: was NONMATCHING; dds1: m_538 branch, ActivateCaller through a volatile pointer, front-end globals in the driver escape (ddc's context); only the store order differs: the game stores g_feFade.m_screen/flag/timer/phase before this->m_9B8/m_9BC, ours hoists the m_9B8/m_9BC stores above them (7 operand, 3 moved); ResetSoundtrackFader helper (CONV_ALIGN16_OBJ) + g_musicPlayer.m_538 branch ported from ddc took 132 -> 27; tried earlier: direct call from HarnessEntry, noinline caller helper, CVec4 locals in stand-ins, SS_R7B stand-ins; best score 27)
 // Entering the soundtrack screen: sets up the caption, the hints and the fader, switches the music
 // player to mode 3 and starts the preview of the current soundtrack.
 bool C_vt_003ABED4::Activate()
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = this;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     m_9B8 = (int)&g_musicPlayer;
     m_9BC = (int)((char *)&g_musicPlayer + 0x4E4);
     int mode;
@@ -160,9 +161,7 @@ struct SSongTable                       // +0x7F8
     SSongCell *cells;                   // +0x18
     int       m_1c;                     // +0x1C copy of screen +0x7F0
 };
-extern CFont *g_fontSmall;              // 0x004D6188
 #include "frontend/fetextures.h"        // g_feSelectArrowTexture
-extern CVec4 g_feColourSelected;        // 0x00557890
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                      // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
@@ -215,7 +214,7 @@ static __forceinline CVec4 SongZero()
 // FUNCTION: 0x000837f0
 // m23w 48 -> MATCH: the cells are a two-dimensional array, cells[group][column], not cells[group * 5 + column].
 // Older notes: (m18w 48 unchanged, 14 builds: cell / obj / label addresses in locals 48, a slot reference 98, obj first in the cells 83-105, its store last 177, a cell pointer 419. m9w 48 unchanged, 9 forms: any volatile store or equal arms in the group loop stops its unrolling (1136). m5c 48 unchanged, 7 forms: the first cell's obj set earlier 73-103, the last cell's obj first 50. i9s 82 -> 48: table members, then its origin, then the columns in plain member order: the head
-// is right. Left: `lea ebx,[label 0]` + its store four rows early, 1.0f and 560.0f loaded earlier, the last icon store later. i5s 389 -> 82, frame 0x58 and 454 insns as the game: the three groups are a `for` loop that the compiler unrolls (each temporary's lifetime then spans all three copies, so the seven CVec2 keep separate slots), with every CVec2 assigned straight into its member. Left: the order of the first table / column stores, of the first group's cell stores and of a few constant loads (about 2,500 climbed store orders). Older notes on the three-call form: h14d (389 unchanged): ten forms of SongGroup's seven CVec2 (assigned from a temporary, set through a reference / pointer / by-value helper, declared together and assigned later, in a block, const references) give the same code; one inlined set-up per record 862; the groups written out 530; `CVec2 q[7]` 373 but frame 0x68; ~300 store orders and CVec4 argument forms 384 at best. h11d 515 -> 389 (behaviour fix: both bars' and the second label's scale is (0.5, 0.5), not (1, 1): XMM0 = [0x3B1684] at 0x83ABC..0x83BA2; the "tints" 0x5577E0 / 0x5577F0 are g_feIconUVs[19] / [20]). Left: the game keeps the group's seven CVec2 slots apart (frame 0x58); a `CVec2 q[7]` assigned per component does that (-16) and all seven as arguments give the 0x58 frame with the stores up front. Older: w61a 518 kept: the seven CVec2 temporaries as `CVec2 &` parameters of SongGroup bound to function-scope locals, assigned at use: 518, frame 0x48 (scalarised after inlining); all seven with initialisers at the top of SongGroup: frame 0x58 = game but 743 (constants stored up front, not sunk); four at the top, three at use: 588; w53a 665 -> 518: the bar tints (SSongTint now four ints) are copied dword by dword from a pointer view of the colour into `v->bar[g].tint.r..a` (the game stores each as [esi+0x4e0..]; the struct copy `tint = *(const SSongTint *)&g` made VC form `lea edi,[esi+0x4e0]` and store through it: -147 points, insns 461 -> 455 of 454). No effect (665 unchanged): the three CVec2 call arguments of Func_ECB60 as a file-local forceinline wrapper taking `const CVec2 &` (frame stays 0x48), all six declaration orders of box/corner/origin, the seven per-group CVec2 temporaries as one function-level `SSongTemps` struct passed to SongGroup (same frame 0x48: VC still shares the slots). Left: the game defers the last group's cell stores (0x8f0..0x924) between the Func_ECB60 argument builds and starts with a different order of the first stores (0x848/0x84c between 0x810 and 0x814); frame 0x48 vs 0x58. Older: w36b 880 -> 665 (insns 466 -> 461, game 454, frame 0x28 -> 0x48, game 0x58): SongGroup without reference aliases (`SSongRow &r = v->row[g]` etc. made the compiler form lea ecx,[esi+0x410] base registers: every store is now `v->row[g].field`, [esi+off] as in the game: 880 -> 671), the seven per-group CVec2 temporaries as named locals at their use (667) and one `zero` CVec4 for groups 0 and 2 (665); left: the game's table.origin / style.shadow temps share slot 0x38 while ours use 0x10.., zero at 0x40 and sel at 0x50 in the game, constant-load scheduling at the top (game loads four xmm constants first), 426 moved rows; older: functionally complete first pass (all stores, the 15 cells and the Func_ECB60 call follow the disassembly) but the build differs from the game in store order and addressing: the game addresses every field as [esi+off] (members of the screen, no derived pointers) in the order style, group 0 (label, row, bar, label2, bar2, its cells), group 1, group 2; ours keeps cols/cells/style as base registers and hoists constants; frame 0x28 vs 0x58 (the game's CVec2 temporaries stay in the frame); tried: reference views over the screen storage, a single zero CVec4 vs one per group; esc476 955 -> 880: the SSongView member view (every store [esi+off], no cols/cells base registers), the three groups as a forceinline SongGroup (the game's per-group CVec2 slots 0x8..0x3c repeat in each group), the colours passed as `CVec4(g.v)` temporaries (the game holds g_feFade.colour in XMM5 across the stores), the selected bar colour from g_feWhite (0x557990, movaps), the bar tints copied as four dwords (SSongTint); with block-top named CVec2 locals the frame becomes the game's 0x58 and the count 454 = 454 but the score rises to 987 (slots constructed up front); a for loop over the groups stays a loop (1261); left: the CVec2 temp slots (ours share them, frame 0x28), the sel slot (game 0x50, ours 0x40) and the schedule)
+// is right. Left: `lea ebx,[label 0]` + its store four rows early, 1.0f and 560.0f loaded earlier, the last icon store later. i5s 389 -> 82, frame 0x58 and 454 insns as the game: the three groups are a `for` loop that the compiler unrolls (each temporary's lifetime then spans all three copies, so the seven CVec2 keep separate slots), with every CVec2 assigned straight into its member. Left: the order of the first table / column stores, of the first group's cell stores and of a few constant loads (about 2,500 climbed store orders). Older notes on the three-call form: h14d (389 unchanged): ten forms of SongGroup's seven CVec2 (assigned from a temporary, set through a reference / pointer / by-value helper, declared together and assigned later, in a block, const references) give the same code; one inlined set-up per record 862; the groups written out 530; `CVec2 q[7]` 373 but frame 0x68; ~300 store orders and CVec4 argument forms 384 at best. h11d 515 -> 389 (behaviour fix: both bars' and the second label's scale is (0.5, 0.5), not (1, 1): XMM0 = [0x3B1684] at 0x83ABC..0x83BA2; the "tints" 0x5577E0 / 0x5577F0 are g_feIconUVs[19] / [20]). Left: the game keeps the group's seven CVec2 slots apart (frame 0x58); a `CVec2 q[7]` assigned per component does that (-16) and all seven as arguments give the 0x58 frame with the stores up front. Older: w61a 518 kept: the seven CVec2 temporaries as `CVec2 &` parameters of SongGroup bound to function-scope locals, assigned at use: 518, frame 0x48 (scalarised after inlining); all seven with initialisers at the top of SongGroup: frame 0x58 = game but 743 (constants stored up front, not sunk); four at the top, three at use: 588; w53a 665 -> 518: the bar tints (SSongTint now four ints) are copied dword by dword from a pointer view of the colour into `v->bar[g].tint.r..a` (the game stores each as [esi+0x4e0..]; the struct copy `tint = *(const SSongTint *)&g` made VC form `lea edi,[esi+0x4e0]` and store through it: -147 points, insns 461 -> 455 of 454). No effect (665 unchanged): the three CVec2 call arguments of Func_ECB60 as a file-local forceinline wrapper taking `const CVec2 &` (frame stays 0x48), all six declaration orders of box/corner/origin, the seven per-group CVec2 temporaries as one function-level `SSongTemps` struct passed to SongGroup (same frame 0x48: VC still shares the slots). Left: the game defers the last group's cell stores (0x8f0..0x924) between the Func_ECB60 argument builds and starts with a different order of the first stores (0x848/0x84c between 0x810 and 0x814); frame 0x48 vs 0x58. Older: w36b 880 -> 665 (insns 466 -> 461, game 454, frame 0x28 -> 0x48, game 0x58): SongGroup without reference aliases (`SSongRow &r = v->row[g]` etc. made the compiler form lea ecx,[esi+0x410] base registers: every store is now `v->row[g].field`, [esi+off] as in the game: 880 -> 671), the seven per-group CVec2 temporaries as named locals at their use (667) and one `zero` CVec4 for groups 0 and 2 (665); left: the game's table.origin / style.shadow temps share slot 0x38 while ours use 0x10.., zero at 0x40 and sel at 0x50 in the game, constant-load scheduling at the top (game loads four xmm constants first), 426 moved rows; older: functionally complete first pass (all stores, the 15 cells and the Func_ECB60 call follow the disassembly) but the build differs from the game in store order and addressing: the game addresses every field as [esi+off] (members of the screen, no derived pointers) in the order style, group 0 (label, row, bar, label2, bar2, its cells), group 1, group 2; ours keeps cols/cells/style as base registers and hoists constants; frame 0x28 vs 0x58 (the game's CVec2 temporaries stay in the frame); tried: reference views over the screen storage, a single zero CVec4 vs one per group; esc476 955 -> 880: the SSongView member view (every store [esi+off], no cols/cells base registers), the three groups as a forceinline SongGroup (the game's per-group CVec2 slots 0x8..0x3c repeat in each group), the colours passed as `CVec4(g.v)` temporaries (the game holds g_feFade.colour in XMM5 across the stores), the selected bar colour from g_feFade.m_white (0x557990, movaps), the bar tints copied as four dwords (SSongTint); with block-top named CVec2 locals the frame becomes the game's 0x58 and the count 454 = 454 but the score rises to 987 (slots constructed up front); a for loop over the groups stays a loop (1261); left: the CVec2 temp slots (ours share them, frame 0x28), the sel slot (game 0x50, ours 0x40) and the schedule)
 void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
 {
     SSongView *v = (SSongView *)s;
@@ -250,7 +249,7 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
     v->style.shadow = CVec2(2.0f, 2.0f);
     v->style.gap = -2.0f;
     v->style.size = 22.0f;
-    v->style.font = g_fontSmall;
+    v->style.font = g_graphicsManager.m_fontSmall;
     v->style.m_14 = -1;
     v->style.m_16 = -1;
     // The three row groups: label, row, bar, second label, second bar and the group's five cells. The compiler unrolls
@@ -258,8 +257,8 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
     for (int g = 0; g < 3; g++) {
         CVec4 colour, bar;
         if (g == 1) {
-            colour.v = g_feColourSelected.v;
-            bar.v = g_feWhite.v;
+            colour.v = g_feFade.m_selected.v;
+            bar.v = g_feFade.m_white.v;
         } else {
             colour.v = g_feFade.colour.v;
             bar = SongZero();
@@ -268,7 +267,7 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
         v->label[g].lab.colour = colour;
         v->label[g].lab.parent = (char *)s + 4 + g * 6;
         v->label[g].lab.height = 40.0f;
-        v->label[g].lab.font = g_font;
+        v->label[g].lab.font = g_graphicsManager.m_font;
         v->label[g].lab.mode = 2;
         v->row[g].anchor = CVec2(0.0f, 0.5f);
         v->row[g].colour = colour;
@@ -287,7 +286,7 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
         v->label2[g].lab.colour = colour;
         v->label2[g].lab.parent = v->parent2[g];
         v->label2[g].lab.height = 22.0f;
-        v->label2[g].lab.font = g_fontSmall;
+        v->label2[g].lab.font = g_graphicsManager.m_fontSmall;
         v->label2[g].lab.mode = 3;
         v->bar2[g].colour = bar;
         v->bar2[g].size = CVec2(12.0f, 21.0f);
@@ -351,7 +350,7 @@ void C_vt_003ABED4::Slot0()
 {
     CONV_ALIGN_NEED();
     int style = 0xF;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuAccept(0)) {
         g_options.m_3A = (m_9C0 == 2);
@@ -413,10 +412,10 @@ void C_vt_003ABED4::Slot0()
         Func_84570(this);
         return;
     }
-    g_feScreenPhase = 3;
-    g_fe_557A68 = 3;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
+    g_feFade.m_phase = 3;
+    g_feFade.m_result = 3;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
     PlayFeStartSound();
 }
 

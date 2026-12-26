@@ -63,8 +63,6 @@ struct CGlobeMesh
 // view axis for a longitude/latitude pair.
 CVec4 __stdcall GlobeDirection(float lon, float lat);   // callee-pop: lat on the stack, ret 4 (0xF3000)
 
-extern int   g_localOwnerId;            // 0x003FA644 (audio/musicstream.h)
-extern CLock g_scratchLock;             // 0x003FA5C4 (value = the scratch buffer)
 extern CGlobeMesh *g_globeMesh;         // 0x004A1D80
 
 // 0x000F30F0 (this=EAX): initialises a 3D sprite (zero rect, white, draw callback 0xF31E0) and

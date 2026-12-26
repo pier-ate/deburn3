@@ -2,6 +2,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB538.cpp.
 #include "frontend/widgetmgr.h"
 #include "core/rdataconst.h"
+#include "render/graphicsmgr.h"
 extern const float g_k3A7964 = 30.0f;
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -25,12 +26,13 @@ static volatile int g_sink[16];
 static volatile float g_fsink[16];
 static void *volatile g_crtEsc[8];
 
-CFont     *g_font;
-CFeFade    g_feFade;
-char       g_feCameraTarget[16];
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CSaveGame  g_saveGame;
-void *volatile g_esc538[] = { &g_feFade, g_feCameraTarget, &g_saveGame, &g_textBank, &g_font };
-// esc588: &g_font escaped (the game reloads g_font after every inline Alloc in 0xD0890's item loop: 106 -> 29;
+void *volatile g_esc538[] = { &g_feFade, &g_feFade.m_white, &g_saveGame, &g_textBank, &g_graphicsManager.m_font };
+// esc588: &g_graphicsManager.m_font escaped (the game reloads g_graphicsManager.m_font after every inline Alloc in 0xD0890's item loop: 106 -> 29;
 // 0xD2020 1318 -> 1323)
 
 // 0xD0890: the real body now lives in src (p560); its callees are unresolved (/FORCE).
@@ -52,13 +54,12 @@ void CFeTexDict::Free(int layer, void *mem)
     block->next = list->heap->freeList;
     list->heap->freeList = block;
 }
-CFeTexDict g_feTexDict;
 extern float g_fe_407C58;
 extern float g_fe_571074;
 extern int g_fe_5710B0;
 extern float g_fe_5710B8;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5710B8, g_fe_5710B0, g_fe_571074
-void *volatile g_esc538c[] = { &g_feTexDict.m_layers, &g_widgetMgr.m_w49D0.m_active };
+void *volatile g_esc538c[] = { &g_feFade.m_texDict.m_layers, &g_widgetMgr.m_w49D0.m_active };
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
@@ -145,15 +146,13 @@ void *volatile g_esc538b[] = { &g_game };
 
 
 // Stand-ins for 0xD19F0: the save device / save game / FormatInt callees and their globals.
-void *g_feCurrentScreen;
-int g_saveSpaceNeeded;          // 0x44CB14
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
-// esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// i8x: &g_saveSpaceNeeded escaped again (esc567 had dropped it on an older draft): the link exports it, and 0xD19F0 then
+// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// i8x: &g_saveJob.m_clustersNeeded escaped again (esc567 had dropped it on an older draft): the link exports it, and 0xD19F0 then
 // scores the link's 10 here as well (30 without; found with grow.py on the link's own objects).
-void *volatile g_esc538d[] = { &g_saveDevice, &g_options, &g_feCurrentScreen, &g_saveSpaceNeeded };
+void *volatile g_esc538d[] = { &g_saveDevice, &g_options, &g_feFade.m_screen, &g_saveJob.m_clustersNeeded };
 // 0x1B4520: this in ECX, root in EAX.
 int CSaveDevice::CountSaves(const char *root)
 {

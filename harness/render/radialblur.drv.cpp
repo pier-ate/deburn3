@@ -146,14 +146,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
 // 0x18DF6F (DrawModel, p523): lod in EAX, push &car+0x90, push &car+0x10, push &g_modelBlurState (0x4D6C90); ret 0xC.
 #include "app/racetask.h"
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
-extern CViewCamera *g_currentView;             // 0x004D6520
-extern void *g_currentView2;                   // 0x004D6524
 struct CModelBlurState;
 void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod);
 char g_modelBlurStateStorage[0x400];    // 0x004D6C90
 char g_carBlock[0x1100];
-// esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_pinModelBlur[] = { g_modelBlurStateStorage, g_carBlock, &g_worldTime, &g_currentView };
+// esc312: re-escaped g_graphicsManager.m_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_pinModelBlur[] = { g_modelBlurStateStorage, g_carBlock, &g_worldTime, &g_graphicsManager.m_currentView };
 void __stdcall RenderLoadingFrame(float progress);   // 0x2F650 (stdcall, ret 4; callers 0x77B96 / 0x156465)
 extern "C" __declspec(dllexport) void HarnessEntry2(int lod)
 {

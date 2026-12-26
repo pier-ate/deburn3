@@ -8,6 +8,9 @@
 #define OWN_g_modeA
 #define OWN_g_modeB
 #include "common/pin.h"
+#include "frontend/fefade.h"
+CFeFade g_feFade;                     // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k39B2B0 = 0.35f;
 extern const float g_k3A69B4 = 0.2f;
@@ -110,7 +113,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *c
 // 0x11A91B: AcquireTuning from its own unaligned entry (R11: no CVec4 above it).
 extern "C" __declspec(dllexport) void HarnessEntryAcq(CVehicle *car)
 {
-    g_tuneSink += (int)AcquireTuning((CVehicleTuning *)&g_tuningBank, car);
+    g_tuneSink += (int)AcquireTuning(&g_tuningBank, car);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry2(CVehicle *car)
@@ -211,13 +214,13 @@ extern "C" __declspec(dllexport) void HarnessEntry10(CVehicle *dst, CVehicle *sr
 // ---- p227_veh ----
 float g_rumbleAnchorPad = 0.5f;             // 0x003EBF5C
 int   g_3EBF60 = -1;                        // 0x003EBF60
-CVehicleTuning g_vehicleTuning[6];          // 0x00478A50
+CTuningBank g_tuningBank;                   // 0x00478A50
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                          // 0x004A1F70
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_3EBF60
-void *volatile harness_escape_p227[] = { g_vehicleTuning, &g_game.crashSetup2P };
+void *volatile harness_escape_p227[] = { &g_tuningBank,&g_game.crashSetup2P };
 
 typedef int (CVehicle::*PFN_i)();
 PIN_METHOD(CVehicle, Func_11AEF0, PFN_i);       // w4c: this=ECX at both game call sites (0x11C490, 0x11D460)

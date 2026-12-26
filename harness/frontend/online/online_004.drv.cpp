@@ -28,23 +28,23 @@
 #define ONL_MOVETOLOBBY
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
-extern CFont *g_fontSmall;
-void *volatile g_onlEscape6[] = { &g_fontSmall };   // the game sets it when it loads the fonts (dds1, from ddc)
+#include "render/graphicsmgr.h"
+void *volatile g_onlEscape6[] = { &g_graphicsManager.m_fontSmall };   // the game sets it when it loads the fonts (dds1, from ddc)
 #include "common/align.h"
 
 // ---- 0xA6EE0 / 0xA9120 callees ----
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "frontend/C_vt_003AB540.h"
-unsigned short *g_feTextHeap;
-void *volatile g_onlEscape5[] = { &g_feTextHeap };
+void *volatile g_onlEscape5[] = { &g_feFade.m_strings.m_next };
 // 0xA86D0 is the real body in src/frontend/online/online_004.cpp (p465_mix); its callbacks and font:
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *, const CVec2 *, unsigned short *, const struct CFeIconXform *, CFeStyledCell *) { g_onlClob(); }
 // esc330: the two had identical bodies, so both callback pointers were one folded address (tools/foldaudit.py).
 static volatile int g_onlCellSink;
 void FeDrawCellText(CVec2 *, int n, CFeStyledCell *) { g_onlCellSink = n; g_onlClob(); }
-CFont *g_fontSmall;                     // 0x004D6188
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
 void CB3ChatDisplayComponent::Func_C1970(int mode) { CONV_STACK(mode); g_onlSink[15] = m_layer + mode; g_onlClob(); }
 // 0xCD7F0: this=ECX (kept), calls out.

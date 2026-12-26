@@ -8,6 +8,7 @@
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "core/conv.h"
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x0005a3f0
 // esc136: the bar's v/u are stored through a float* view of the pair (v first), which keeps both stores and
@@ -90,7 +91,7 @@ void CB3HUDTimer::Refresh()
         colour2 = Lerp(colour2, g_hudManager.colourMid, f);
     }
 
-    CVec2 pivot(1.0f, g_hudFont->baseline);
+    CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
     CVec2 pos(m_sprites[LABEL]->pos.x - 4.0f, 47.0f);
     m_sprites[TIME]->SetText(&pos, &pivot, &colour, &colour2, 56.0f, 1.25f, m_text, 0x61, FLT_MAX);
 

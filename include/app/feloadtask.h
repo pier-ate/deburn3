@@ -59,8 +59,6 @@ extern const char *g_feMovieBank;       // 0x003C8378 "ovid\movie.xwb"
 extern const char *const g_feMovieNames[];  // 0x00383600 format of each movie's file name (one %d)
 extern const int g_feMovieSizes[];      // 0x00383C18 (480 ...: per-movie height, read on both the PAL and NTSC paths)
 extern char g_feMovieName[];            // 0x00420C64 the formatted file name
-extern struct CLock g_lockFeA3FA624;  // 0x003FA624
-#define g_feStreamBytes IN_OBJECT(g_lockFeA3FA624, 0x8, unsigned *)  // 0x003FA62C size of the loader's packet buffer
 extern const char *g_feMovieGroup;      // 0x003C8388 "Sound/Front End"
 extern const char *g_feMovieCfg;        // 0x003C8384 "../export/ValueDB/Sound/Movie.cfg"
 extern float g_feMovieGain;             // 0x003C8380 (1.0)
@@ -78,6 +76,5 @@ void FeLoaderSlot3();                   // 0x00014D20
 class CB3World;
 void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor);   // 0x001AE6F0 (both on the stack, ret 8)
 
-extern bool g_feClearedFlag;            // 0x004D6B30 (placeholder; was shown as g_playerFlows+0x7010)
 
 #endif

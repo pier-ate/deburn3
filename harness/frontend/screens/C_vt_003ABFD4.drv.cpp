@@ -21,11 +21,11 @@
 #include "game/input.h"
 
 float g_fe_572104[8];
-// esc329: re-escaped g_feFlag_55927D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_FD4Escape[] = { &g_options, &g_audioVolumeA, &g_audioVolumeB, g_fe_572104, &g_session,
-                                 &g_game.crashSetup2P, &g_fe_5A3759, &g_feFlag_55927F,
-                                 &g_feScreenTimer, &g_feScreenPhase, &g_textBank, &g_feCurrentScreen, &g_feFlag_55927D };
+                                 &g_game.crashSetup2P, &g_fe_5A3759, &g_feFade.m_startFlag,
+                                 &g_feFade.m_timer, &g_feFade.m_phase, &g_textBank, &g_feFade.m_screen, &g_feFade.m_19fd };
 
 // 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
 // esc390: reads through `this` like the game (+0x2E1D0), or LTCG drops the EAX `this` (conv DIFF).
@@ -37,7 +37,7 @@ void CSfxPlayer::StartEffectsTest() { CONV_STACK_THIS(); g_ssClob2(); }
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-void *volatile g_FD4Escape2[] = { g_menuFlowStorage,&g_fe_557838, &g_fe_557A68, &g_fe_557A6C };
+void *volatile g_FD4Escape2[] = { g_menuFlowStorage,&g_fe_557838, &g_feFade.m_result, &g_feFade.m_pad };
 // 0x20D40 CPad::Button12: the real body (this=ECX, edge on the stack; keeps ECX).
 #include "../../../src/app/app_003.cpp"
 // 0x141400 (this=EAX).

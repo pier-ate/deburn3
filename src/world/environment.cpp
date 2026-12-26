@@ -25,6 +25,7 @@
 // The block at m_98 is a packed texture: CPackedTexture::Fixup (0x001C8E20, this=ECX) relocates it.
 #include "cg1/packedtexture.h"
 #include "game/raceobj.h"               // g_race.trackList
+#include "gamemodes/statustable_aae48.h"
 
 // 0x00032DC0 = SetupFlareA (src/render/render_006.cpp; edi = dir, eax = colour, stack: height, size): sets up the
 // sun flare. The callers pass their `colour` local (the entry's sun direction, CEnvEntry::m_sunDir) as `p`, which
@@ -94,21 +95,9 @@ extern const float g_envSunKeys[9][3] = {
     { 8.9f, 20.0f, 0.8f },
 };
 
-// The object at 0x3F9CC0 is the derived status table (vtable 0x3AAE48; its full declaration is in
-// src/gamemodes/C_vt_003AAE48.cpp). LoadStep calls its TryLock 0x23870 / GetValue 0x23B00 directly. Declared
-// as the base CStatusTable, the compiler binds the calls to the base slots 0x19110 / 0x196F0 instead (the
-// object's static type is known), which have no type-4 lock: in the MVP build enviro.dat never loaded.
-// b3x: all the overrides are declared: a vtable the link builds from this declaration held the base's slots 2 and 4.
-struct C_vt_003AAE48 : CStatusTable
-{
-    virtual void V00();                         // 0x00022F60
-    virtual void V01();                         // 0x000237D0
-    virtual void Update();                      // 0x00023800
-    virtual int TryLock(int type, int index);   // 0x00023870
-    virtual void SetDone(int type, int index);  // 0x000239E0
-    virtual int GetValue(int type);             // 0x00023B00
-};
-extern C_vt_003AAE48 g_statusTable;     // 0x003F9CC0
+// g_statusTable (0x3F9CC0) is the derived status table: LoadStep calls its TryLock 0x23870 / GetValue 0x23B00 directly. Declared as
+// the base CStatusTable, the compiler binds the calls to the base slots 0x19110 / 0x196F0 instead (the object's static type is
+// known), which have no type-4 lock: in the MVP build enviro.dat never loaded.
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 extern int g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (placeholder names)
 
@@ -245,12 +234,12 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
 // (CONV_ALIGN_NEED): that made CB3World::Release 0x1AA990 pad for this call in the whole-program link (14), the CVec4 does not (0).
 void CEnvironment::ResetLighting()
 {
-    if (g_localOwnerId == 0)
-        g_3FA5E4 = 2;
-    else if (g_localOwnerId == 2)
-        g_3FA66C = 2;
+    if (g_statusTable.mode == 0)
+        g_statusTable.m_rec924.busy = 2;
+    else if (g_statusTable.mode == 2)
+        g_statusTable.m_lock4[1].busy = 2;
     else
-        g_3FA65C = 2;
+        g_statusTable.m_lock4[0].busy = 2;
     CONV_ALIGN16_OBJ();
     m_14C = false;
     m_13C = false;
@@ -738,9 +727,6 @@ void CScreenFade::Update()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-int g_3FA5E4;                                            // 0x003FA5E4
-int g_3FA65C;                                            // 0x003FA65C
-int g_3FA66C;                                            // 0x003FA66C
 float g_flareGreenLift = 0.3f;                           // 0x0041A55C
 int g_sunTexA;                                           // 0x0045BC10
 int g_sunTexC;                                           // 0x0045D118

@@ -13,14 +13,14 @@ bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
 {
     CONV_STACK(screen);
     CONV_STACK(mode);
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     int style, text;
     switch (mode) {
     case 0:
@@ -53,7 +53,7 @@ void C_vt_003ABF4C::Slot0()
 {
     bool b = g_widgetMgr.m_w6620.m_active && !g_widgetMgr.m_w6620.m_1c8[0x3C];
     g_widgetMgr.m_w0D80.Raw<bool>(0xAC) = b;
-    if (g_feScreenPhase == 5) {
+    if (g_feFade.m_phase == 5) {
         if (b) {
             if (g_game.input.MenuAccept(0))
                 *(float *)&g_widgetMgr.m_w6620.m_13c = 600.0f;

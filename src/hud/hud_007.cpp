@@ -6,6 +6,7 @@
 
 #include <float.h>
 #include "core/rdataconst.h"
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x00051650
 // esc107 (43 -> 16 -> 0): &g_textBank escaped in the driver (the game loads g_textBank->strings after the
@@ -90,7 +91,7 @@ void CB3HUDLapTimer::Refresh()
         pos.x = m_sprites[LABEL]->pos.x;
         pos.y = g_k389CB8;
         pivot.x = 0.0f;
-        pivot.y = g_hudFont->baseline;
+        pivot.y = g_graphicsManager.m_font->baseline;
         align = 0x21;
     }
 

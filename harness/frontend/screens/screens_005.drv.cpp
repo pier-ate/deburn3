@@ -12,7 +12,7 @@
 
 bool __stdcall Func_72A30(void *screen);
 
-void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_feFlag_55927D };   // the flag is written by other screens too
+void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_feFade.m_19fd };   // the flag is written by other screens too
 
 static CVec4 *volatile g_s005Align16;
 // 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned local.

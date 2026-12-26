@@ -98,7 +98,7 @@ inline void FeReleaseBlockWidget(C_vt_003AB590 &w)
         void *&block = w.Raw<void *>(0x14);
         w.m_active = false;
         if (block) {
-            g_feTexDict.Free(w.m_layer, block);
+            g_feFade.m_texDict.Free(w.m_layer, block);
             block = 0;
         }
     }
@@ -258,9 +258,8 @@ struct COnlinePlayerInput
 #define g_fe_5A3740 IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (placeholder: the lobby's host id)
 
 // Colours of the list rows (0x4054B0: normal, highlighted, own; placeholders). The front end's item
-// colours are g_feFade.colour (0x557880), g_feColourSelected (+0x10) and g_feColourHighlight (+0x20).
+// colours are g_feFade.colour (0x557880), g_feFade.m_selected (+0x10) and g_feFade.m_highlight (+0x20).
 extern CVec4 g_feRowColours[3];                 // 0x004054B0
-extern CVec4 g_feColourSelected;                // 0x00557890 (g_feFade+0x10; r1-frontend: added, placeholder name)
 
 // Text-size callback of an icon (stored at +0x15C of the screen's rows by Slot0): the icon's
 // size in pixels, doubled in x plus two (0xA4790).

@@ -48,8 +48,9 @@ extern "C" __declspec(dllexport) float HarnessEntry(float s, float t)
 struct SBlurParams;
 bool BlurSetup(int player, SBlurParams *p);
 CVec4 g_blurOne;                        // 0x003FC750
-CViewCamera *g_currentView;
-void *volatile g_viewEscape[] = { &g_currentView };     // i9b: escaped, as in the whole-program link (0x459C0 122 -> 114, the link's score)
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
+void *volatile g_viewEscape[] = { &g_graphicsManager.m_currentView };     // i9b: escaped, as in the whole-program link (0x459C0 122 -> 114, the link's score)
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")

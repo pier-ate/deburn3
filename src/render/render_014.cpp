@@ -16,14 +16,13 @@ extern SVec4Init g_shapeGravity4Data;  // 0x003FBED0 (0, -9.8, 0, 0 style gravit
 #define g_shapeGravity4 ((CVec4 &)g_shapeGravity4Data)
 extern "C" void RwXbDrawPrim(int type, int start, int count);   // 0x001D7D30 (RW draw, cdecl)
 
-extern RwUInt32 g_shapeParticleVS;              // 0x004D65E0 (vertex shader handle)
 
 // FUNCTION: 0x0003c2a0
 // Particle vertex shader, no pixel shader, alpha blending on, alpha test off, z-test/write on
 // with LESS, no culling.
 void BeginShapeParticleDraw()
 {
-    RwXbSetVertexShader(g_shapeParticleVS);
+    RwXbSetVertexShader(g_graphicsManager.m_shapeParticleVS);
     RwXbSetPixelShader(0);
     RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
     RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);

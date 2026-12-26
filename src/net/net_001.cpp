@@ -2,6 +2,7 @@
 // net/ by the split, but it is front-end 2D code (see include/net/fesprites.h). Placeholder names.
 #include "core/inobject.h"
 #include "net/fesprites.h"
+#include "frontend/fefade.h"
 
 // Meter draw callback context (the sprite from +0x20): the inverse size, how many segments each
 // of the four rows lights, and the number of rows the sprite is divided into.
@@ -31,7 +32,7 @@ void CFeSpriteSetup::SetupMeter(const CVec2 *anchor, const CVec2 *pivot, int a, 
     ctx->counts[0] = (signed char)d;
     pos = *anchor - *pivot * size;
     this->size = size;
-    colour = g_feWhite;
+    colour = g_feFade.m_white;
     draw = DrawFeMeter;
 }
 

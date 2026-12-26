@@ -2,12 +2,14 @@
 extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 #include "input/options.h"
 #include "game/raceobj.h"
+#include "render/graphicsmgr.h"
 
 CB3Game g_game;                        // 0x004A71A0 (the options are at +0x7000)
 bool  g_pal50Hz;
 extern char g_45B9B8;
 int   g_language;
-float g_screenOffsetY;
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 float g_sfxScaleA = 1.0f, g_sfxScaleB = 0.85f;
 
 static CGameOptions *Options() { return (CGameOptions *)((char *)&g_game + 0x7000); }
@@ -25,5 +27,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 // Address-taken in the game (members of g_game and of the 0x411560 sound block; rule 7).
 void *volatile g_optEscapes[] = {
     &g_viewModeA, &g_viewModeB, &g_sfxVolume, &g_sfxVolume2, &g_sfxLevelA, &g_sfxLevelB,
-    &g_soundMono, &g_sfxMixFlagsA, &g_sfxMixFlagsB, &g_screenOffsetX, &g_screenOffsetY,
+    &g_soundMono, &g_sfxMixFlagsA, &g_sfxMixFlagsB, &g_graphicsManager.m_screenOffset.x, &g_graphicsManager.m_screenOffset.y,
 };

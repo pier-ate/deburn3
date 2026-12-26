@@ -20,14 +20,6 @@ static const void *volatile g_dsPtr;
 
 int g_language;                         // 0x0045B9BC
 CGraphicsManager g_graphicsManager;     // 0x004D6170
-int g_gm4D64D8;                         // 0x004D64D8
-CFont *g_font;                          // 0x004D6180
-CViewCamera *g_currentView;             // 0x004D6520
-void *g_currentView2;                   // 0x004D6524
-bool g_feClearedFlag;                   // 0x004D6B30
-int g_screenWidth;                      // 0x004D652C
-int g_safeAreaLeft;                     // 0x004D6B24
-int g_safeAreaRight;                    // 0x004D6B20
 unsigned int g_2dBatchCount;            // 0x004A1B9C
 
 // 0x34C2E0 D3DDevice_Clear: plain __stdcall (non-LTCG library), ret 0x18.

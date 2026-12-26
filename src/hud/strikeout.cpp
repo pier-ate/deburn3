@@ -20,6 +20,7 @@
 #include "hud/timerwidget.h"
 #include "hud/awardswidget.h"
 #include "core/rdataconst.h"
+#include "render/graphicsmgr.h"
 
 // TU-local constants (the 9 TU-local .CRT$XCU initialisers 0x267540+, after the H1-H5 blocks); the names carry the
 // last digits of the .bss address 0x54fbXX.
@@ -633,7 +634,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     } else {
         p.x = 0.5f;
         p.y = 0.0f;
-        maxWidth = (g_hudManager.layoutMode == 2 && g_hudWideBar) ? 256.0f : 512.0f;
+        maxWidth = (g_hudManager.layoutMode == 2 && g_graphicsManager.m_hudWideBar) ? 256.0f : 512.0f;
     }
     switch (def->flags & 6) {
     case 0:
@@ -659,7 +660,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     }
     CHudSprite *spr = (CHudSprite *)icon->dict->Alloc((int)root, icon->layerA);
     icon->tex0 = spr;
-    spr->SetPromptText(g_font, pos, &p, &colour, def->a, 2, def->stages, 44.0f, title, 0, maxWidth);
+    spr->SetPromptText(g_graphicsManager.m_font, pos, &p, &colour, def->a, 2, def->stages, 44.0f, title, 0, maxWidth);
     }
     CHudSprite *t0 = (CHudSprite *)icon->tex0;
     icon->width = t0->size.x;
@@ -737,7 +738,7 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
     tex1 = spr;
     CVec2 pivot(0.0f, 0.5f);
     // 0x1C1B20: the 2D library's SetupFontText (the same sprite type as CHudSprite).
-    ((CFeSpriteDef *)spr)->SetupFontText(32.0f, g_font, &anchor, &pivot, &g_hudManager.textColour, (const unsigned short *)text, (PFN_FeSpriteDraw)StrikeScoreDraw);
+    ((CFeSpriteDef *)spr)->SetupFontText(32.0f, g_graphicsManager.m_font, &anchor, &pivot, &g_hudManager.textColour, (const unsigned short *)text, (PFN_FeSpriteDraw)StrikeScoreDraw);
     CStrikeText *t = (CStrikeText *)spr;
     t->timer = 0.0f;
     t->scale = 1.0f;

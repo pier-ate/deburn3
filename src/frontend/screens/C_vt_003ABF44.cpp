@@ -48,10 +48,10 @@ struct SScreenBF44View
 static __forceinline void ShowBuildMenu(C_vt_003ABF44 *screen)
 {
     SScreenBF44View *v = (SScreenBF44View *)screen;
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
     v->list.pos = (unsigned short)v->selection;
     v->list.count = 4;
     CMenuItem *items = v->items;
@@ -77,9 +77,9 @@ bool C_vt_003ABF44::Show()
 {
     CONV_STACK_THIS();
     SScreenBF44View *v = (SScreenBF44View *)this;
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {   // BEHAVIOUR FIX (b2x): 0x80297 compares with 0x559F8C, not this screen (0x55A394)
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {   // BEHAVIOUR FIX (b2x): 0x80297 compares with 0x559F8C, not this screen (0x55A394)
         g_feFade.Reset();
-        g_feFlag_55927D = false;
+        g_feFade.m_19fd = false;
     }
     ShowBuildMenu(this);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1AF]);
@@ -128,14 +128,14 @@ static inline unsigned short PadWord(COnlinePlayerInput *p, int off) { return *(
 void C_vt_003ABF44::Slot0()
 {
     SScreenBF44View *v = (SScreenBF44View *)this;
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     COnlinePlayerInput *p = &g_onlinePlayers[g_onlineActivePlayer];
     if (PadWord(p, 0x58)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -151,11 +151,11 @@ void C_vt_003ABF44::Slot0()
         v->list.pos++;
     } else {
         if (PadWord(p, 0x40) && v->list.pos == 3) {
-            g_feScreenPhase = 3;
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)

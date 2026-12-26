@@ -309,7 +309,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         CVec2 pivot(0.5f, 0.5f);
         CFeSpriteDef digits;
         CFeSpriteDef &hs = digits;          // (its address stays in ESI from the set-up to the draw call)
-        hs.SetupFontText(17.0f, g_font, &spr->pos, &pivot, &textColour, text, (PFN_FeSpriteDraw)g_hudFontTextDraw);
+        hs.SetupFontText(17.0f, g_graphicsManager.m_font, &spr->pos, &pivot, &textColour, text, (PFN_FeSpriteDraw)g_hudFontTextDraw);
         *(CVec2 *)&hs.textScale = CVec2(0.8f / hs.size.x, 0.8f / hs.size.y);
         CVec2 mid;
         mid = spr->pos + spr->size * 0.5f;
@@ -326,7 +326,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
 // size math), and DB4E0 calls it through FePulseRect so spr stays in EAX (R11).
 void FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t)
 {
-    CVec4 c = *(CVec4 *)g_feCameraTarget;
+    CVec4 c = g_feFade.m_white;
     float s = t * 0.8f + g_k3A69B4;
     CVec2 sz = *size * s;
     CVec2 half = sz * 0.5f;
@@ -610,7 +610,7 @@ void CB3SatNavComponent::Slot0(int arg)
         Func_DE220(*(float *)&arg);
         return;
     }
-    switch (g_feScreenPhase) {
+    switch (g_feFade.m_phase) {
     case 5:
         Func_E1F10(*(float *)&arg);
         return;
@@ -619,7 +619,7 @@ void CB3SatNavComponent::Slot0(int arg)
         Func_E0440(arg);
         if (FeLoaderRaw<int>(0x240) != 0x1A) {
             if (g_fe4A1D58) {
-                g_feTexDict.Free(m_layer + 8, g_fe4A1D58);
+                g_feFade.m_texDict.Free(m_layer + 8, g_fe4A1D58);
                 g_fe4A1D58 = 0;
             }
             g_frontEnd.Func_154A0();
@@ -639,7 +639,7 @@ void CB3SatNavComponent::Slot0(int arg)
         {
             CGt2dFrame *node = *(CGt2dFrame **)((char *)this + 0x228);
             CVec4 c = node->colour;
-            c.w = g_fe_557A60;
+            c.w = g_feFade.m_progress;
             node->colour = c;
         }
         break;
@@ -650,7 +650,7 @@ void CB3SatNavComponent::Slot0(int arg)
 static __forceinline void FreeEntryBlock(void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -689,7 +689,7 @@ static __forceinline CFeBlock *TakeEntryBlock(CFeBlockList *list)
 
 static __forceinline CFeSpriteDef *AllocEntryBlock(int layer, int parent)
 {
-    CFeBlock *block = TakeEntryBlock(&g_feTexDict.m_layers[layer].blocks);
+    CFeBlock *block = TakeEntryBlock(&g_feFade.m_texDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -699,7 +699,7 @@ static __forceinline CFeSpriteDef *AllocEntryBlock(int layer, int parent)
 static __forceinline void FreeLayerBlock(void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -720,7 +720,7 @@ static __forceinline void FreeLayerBlock(void *mem, int layer)
 static __forceinline void FreeLayerBlockAtOffset(void *mem, int off)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = (CFeBlockList *)((char *)g_feTexDict.m_layers + off + offsetof(CFeHeapLayer, blocks));
+    CFeBlockList *list = (CFeBlockList *)((char *)g_feFade.m_texDict.m_layers + off + offsetof(CFeHeapLayer, blocks));
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -840,7 +840,7 @@ static __forceinline bool NextEvent(CB3SatNavComponent &w, int &event)
 // numGroups is hoisted over the event loop, 258 -> 188); (3) one free helper per slot with entryPtr re-read; (4) the page
 // id compared as a CgsID, EventMemberId for the group ids. Left: the colour's stack slot (0x60, game 0x70), VehicleInDb's
 // walked vehicle pointer (+0x10, game +0x14), id / region load order, a kept copy of the 0x8DC counter, where e is
-// reloaded after the arms, the 0x3E / 0x38 lock test's first arm. Older: w49p 1182 (unchanged; conv lines all SAME): the layout is not decided by where `done:` sits in the source (the `if (n < kNumEvents) goto foundEvent; done: release; return; foundEvent:` order gives the identical 0x8C0-byte function and score 1182), nor by the found chunk inside the loop body with `break` and a `textId == 0` test after it (1186); the game's loop exit falls into done while the break jumps straight to the found chunk with no `n >= kNumEvents` re-test (ours re-tests after the break: jne +found; found: jge done); neighbour declaration orders of layerA/layerB/isVehicle: identical; older: w43c 1316 -> 1182 (insns 650 game / 645 ours, mnemonic-skeleton diff 324 -> 281): (a) the entry index is unsigned arithmetic, `((unsigned)entry - (unsigned)w.EntryRaw(0)) >> 4` (the game's one `sub esi,0x550044; shr esi,4`, ours was two subs and a sar); (b) the event-in-database search is a `static __forceinline VehicleInDb(id)` with `return true` (no `exists` flag; the loops then match the game's walked pointers) that reads g_vehicleDb->numGroups in its loop bound (1316 -> 1161); (c) the event loop breaks on a match and the found chunk follows it (`if (n >= kNumEvents) goto done`), 1184 -> 1175; (d) the badge colour is `CVec4 colour = *(const CVec4 *)g_feCameraTarget; colour.w = 0.0f;` (declare+assign gave a movaps copy, the init form gives the game's four dword moves + the w store: skeleton 291 -> 281, insns 639 -> 645, score 1161 -> 1182 = register shifts); the free blocks are the TU-local forceinline ReleaseEntry at one `done:`. LEFT (layout, the dominant 250 rows): the game puts `done` (the three frees) RIGHT AFTER the event loop's exit (the loop's `jl` falls into it; entry `cmp ebx,0x49; jge done` and the vehicle arm / the 0x8E7 arm jump back to it), then the found chunk (GetEventType, special-event search, texts), then the vehicle arm, then the status icon block, with the 0x8E7 arm after it; ours has done at the end. Tried: ReleaseEntry called at each of the three places instead of `goto done` (no tail merge: 916 insns, 2037), NextEvent as a forceinline helper with return true/false (layout worse, skeleton 659), numGroups hoisted into a local before the loop (loaded before the entry compare, 1184), `bool locked` / EntryLocked() helper for the 0x3E/0x38 icon (identical code: ours emits neg/sbb/and/add, the game sete/test/je), found flag instead of break. Also left: the game hoists `numGroups` (loaded once after the entry jge, kept at [esp+0x34]) but reloads g_vehicleDb->groups per event; the id pair is stored to [esp+0x50] after the select; esc165: EventTrackRegion instead of the hand-scheduled name rewrite 1468 -> 1328)
+// reloaded after the arms, the 0x3E / 0x38 lock test's first arm. Older: w49p 1182 (unchanged; conv lines all SAME): the layout is not decided by where `done:` sits in the source (the `if (n < kNumEvents) goto foundEvent; done: release; return; foundEvent:` order gives the identical 0x8C0-byte function and score 1182), nor by the found chunk inside the loop body with `break` and a `textId == 0` test after it (1186); the game's loop exit falls into done while the break jumps straight to the found chunk with no `n >= kNumEvents` re-test (ours re-tests after the break: jne +found; found: jge done); neighbour declaration orders of layerA/layerB/isVehicle: identical; older: w43c 1316 -> 1182 (insns 650 game / 645 ours, mnemonic-skeleton diff 324 -> 281): (a) the entry index is unsigned arithmetic, `((unsigned)entry - (unsigned)w.EntryRaw(0)) >> 4` (the game's one `sub esi,0x550044; shr esi,4`, ours was two subs and a sar); (b) the event-in-database search is a `static __forceinline VehicleInDb(id)` with `return true` (no `exists` flag; the loops then match the game's walked pointers) that reads g_vehicleDb->numGroups in its loop bound (1316 -> 1161); (c) the event loop breaks on a match and the found chunk follows it (`if (n >= kNumEvents) goto done`), 1184 -> 1175; (d) the badge colour is `CVec4 colour = g_feFade.m_white; colour.w = 0.0f;` (declare+assign gave a movaps copy, the init form gives the game's four dword moves + the w store: skeleton 291 -> 281, insns 639 -> 645, score 1161 -> 1182 = register shifts); the free blocks are the TU-local forceinline ReleaseEntry at one `done:`. LEFT (layout, the dominant 250 rows): the game puts `done` (the three frees) RIGHT AFTER the event loop's exit (the loop's `jl` falls into it; entry `cmp ebx,0x49; jge done` and the vehicle arm / the 0x8E7 arm jump back to it), then the found chunk (GetEventType, special-event search, texts), then the vehicle arm, then the status icon block, with the 0x8E7 arm after it; ours has done at the end. Tried: ReleaseEntry called at each of the three places instead of `goto done` (no tail merge: 916 insns, 2037), NextEvent as a forceinline helper with return true/false (layout worse, skeleton 659), numGroups hoisted into a local before the loop (loaded before the entry compare, 1184), `bool locked` / EntryLocked() helper for the 0x3E/0x38 icon (identical code: ours emits neg/sbb/and/add, the game sete/test/je), found flag instead of break. Also left: the game hoists `numGroups` (loaded once after the entry jge, kept at [esp+0x34]) but reloads g_vehicleDb->groups per event; the id pair is stored to [esp+0x50] after the select; esc165: EventTrackRegion instead of the hand-scheduled name rewrite 1468 -> 1328)
 // Builds the sprites of one list entry (the 0x10-byte record at `entryPtr`; its index is its offset
 // from the picker): finds the next event (or vehicle) to show, its status icon and label, sets the
 // icon, label and "locked" badge sprites; when nothing is left it frees the entry's sprites.
@@ -955,33 +955,33 @@ end:
         }
 
         if (!e[1])
-            e[1] = (int)g_feTexDict.Alloc(w.Active(), layerA);
+            e[1] = (int)g_feFade.m_texDict.Alloc(w.Active(), layerA);
         {
             // esc632: a literal 26.0f (game movss [0x397540] .rdata at 0xD72B5); only the badge below
             // reads the kEntryIconW/H statics (0xD7460 / 0xD7478). Same value, so no behaviour change.
             CVec2 size(26.0f, 26.0f);
             CVec2 pos(kBarPad + alpha, y);
-            ((CFeSprite *)e[1])->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
+            ((CFeSprite *)e[1])->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
                                           (CTexture *)g_feIconTextures[icon], &g_feIconUVs[0].uv0,
                                           &g_feIconUVs[0].uv1, 0);   // esc309: game 0x5576B0 / 0x5576B8
         }
         if (!e[0])
-            e[0] = (int)g_feTexDict.Alloc(w.Active(), layerA);
+            e[0] = (int)g_feFade.m_texDict.Alloc(w.Active(), layerA);
         CFeSpriteDef *label;
         {
             CVec2 pos(kEntryLabelX + alpha, y);
             label = (CFeSpriteDef *)e[0];       // k2x: read after the position (8 -> 2)
-            label->SetupFontText(labelH, g_font, &pos, &pivot, (const CVec4 *)&(&g_feFade.colour)[sel], (const unsigned short *)g_textBank->strings[textId], DrawFeMenuText);
+            label->SetupFontText(labelH, g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&(&g_feFade.colour)[sel], (const unsigned short *)g_textBank->strings[textId], DrawFeMenuText);
         }
         ShowWhole(label);
 
         int *ev = (int *)FindEventVehicle(e[3]);
         if (!w.m_isVehicle && ev && icon != 0x3E &&
             (*(CgsID *)&ev[0x10 / 4] != 0 && icon != 0x3B || ev[0x30 / 4] == 2 && icon == 0x38)) {
-            CVec4 colour = *(const CVec4 *)g_feCameraTarget;
+            CVec4 colour = g_feFade.m_white;
             colour.w = 0.0f;
             if (!e[2])
-                e[2] = (int)g_feTexDict.Alloc(w.Active(), layerB);
+                e[2] = (int)g_feFade.m_texDict.Alloc(w.Active(), layerB);
             CVec2 size(kEntryIconH, kEntryIconW);
             CVec2 pos(kEntryIconX + alpha, y);
             ((CFeSprite *)e[2])->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[0x3D],
@@ -1021,7 +1021,7 @@ void CB3SatNavComponent::Release()
     int le = m_layer + 0xE;
     int ld = m_layer + 0xD;
     if (Raw<void *>(0x188)) {
-        g_feTexDict.Free(m_layer + 6, Raw<void *>(0x188));
+        g_feFade.m_texDict.Free(m_layer + 6, Raw<void *>(0x188));
         Raw<void *>(0x188) = 0;
     }
     if (Raw<void *>(0x17C)) {
@@ -1168,8 +1168,6 @@ static CVec2 kArrowUpUv1(0.3125f, 0.34375f);    // 0x408198
 static CVec2 kArrowUpUv0(0.0f, 0.0f);           // 0x4A3450
 static SVec4Init kPickShadeData = { 0.0f, 0.0f, 0.0f, 0.4f };  // 0x408160  (b4x: static bytes, core/vec4init.h)
 #define kPickShade ((CVec4 &)kPickShadeData)
-extern CVec4 g_fePanelColourA;                  // 0x005579A0
-extern CVec4 g_fe557970;                        // 0x00557970 (g_feFade+0xF0)
 extern const int g_pickTitleText[];             // 0x0039F9B0 (declared again below)
 
 // The game calls the header inline Min (0x114E0, core/maths.h) out of line here.
@@ -1199,7 +1197,7 @@ static __forceinline CFeBlock *PickTakeBlock(CFeBlockList *list)
 // CFeTexDict::Alloc (0x1C6850) expanded through g_feHeapLayers.
 static __forceinline CFeSpriteDef *PickAlloc(int parent, int layer)
 {
-    CFeBlock *block = PickTakeBlock(&g_feTexDict.m_layers[layer].blocks);
+    CFeBlock *block = PickTakeBlock(&g_feFade.m_texDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -1208,7 +1206,7 @@ static __forceinline CFeSpriteDef *PickAlloc(int parent, int layer)
 // the caller once per iteration: the shift is shared, the +4 of offsetof(blocks) folds into each lea).
 static __forceinline CFeSpriteDef *PickAllocAtOffset(int parent, int off)
 {
-    CFeBlock *block = PickTakeBlock((CFeBlockList *)((char *)g_feTexDict.m_layers + off + offsetof(CFeHeapLayer, blocks)));
+    CFeBlock *block = PickTakeBlock((CFeBlockList *)((char *)g_feFade.m_texDict.m_layers + off + offsetof(CFeHeapLayer, blocks)));
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -1281,7 +1279,7 @@ static __forceinline void PickPlaceImageUvFirst(SPickImage *img, const CVec2 &an
 
 static __forceinline void PickSetText(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, float height, const unsigned short *text)
 {
-    spr->SetText(&pos, &pivot, &g_feTextColour, &g_feTextColour2, height, 1.0f, text, 0x12, FLT_MAX);
+    spr->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, height, 1.0f, text, 0x12, FLT_MAX);
 }
 
 static __forceinline void PickPlacePanel(CFeSpriteDef *box, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size, const CVec4 &colour)
@@ -1321,7 +1319,7 @@ static __forceinline void PickPlacePanel(CFeSpriteDef *box, const CVec2 &anchor,
 // TODO(merge): the sprite pointers at +0x230..+0x248, +0x78C (entries per row), +0x8DC/+0x8E5/+0x8E7 are raw.
 void CB3SatNavComponent::Func_DC3E0()
 {
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     int layer = m_layer;
     int l0f = layer + 0xF;
     int l10 = layer + 0x10;
@@ -1356,14 +1354,14 @@ void CB3SatNavComponent::Func_DC3E0()
     // the game forms these two layers' byte offsets once and keeps them for the allocations below
     int off0f = l0f * sizeof(CFeHeapLayer);
     int off10 = l10 * sizeof(CFeHeapLayer);
-    *(int *)((char *)g_feTexDict.m_layers + off0f + offsetof(CFeHeapLayer, mode)) = 8;
-    *(int *)((char *)g_feTexDict.m_layers + off10 + offsetof(CFeHeapLayer, mode)) = 0x10;
+    *(int *)((char *)g_feFade.m_texDict.m_layers + off0f + offsetof(CFeHeapLayer, mode)) = 8;
+    *(int *)((char *)g_feFade.m_texDict.m_layers + off10 + offsetof(CFeHeapLayer, mode)) = 0x10;
     for (int i = 0; i < Count(); i++) {
         void **e = (void **)EntryRaw(i);
         if (!e[0])
-            e[0] = g_feTexDict.Alloc(Active(), l13);
+            e[0] = g_feFade.m_texDict.Alloc(Active(), l13);
         if (!e[1])
-            e[1] = g_feTexDict.Alloc(Active(), l13);
+            e[1] = g_feFade.m_texDict.Alloc(Active(), l13);
         Func_D6D20(e, 0.0f, 0);
     }
     Raw<char>(0x8E7) = 1;
@@ -1469,15 +1467,15 @@ void CB3SatNavComponent::Func_DC3E0()
     Raw<CFeSpriteDef *>(0x244) = PickAlloc(Active(), l12);
     Raw<CFeSpriteDef *>(0x248) = PickAlloc(root, l13);
     ((CFeSprite *)Raw<CFeSpriteDef *>(0x230))->Place(CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(16.0f, kPickStripH0), kPickShade, Draw2DSprite);
-    ((CFeSprite *)Raw<CFeSpriteDef *>(0x234))->Place(CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(2.0f, kPickStripH1), g_fePanelColourA, Draw2DSprite);
+    ((CFeSprite *)Raw<CFeSpriteDef *>(0x234))->Place(CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(2.0f, kPickStripH1), g_feFade.m_panelA, Draw2DSprite);
     PickPlaceImage((SPickImage *)Raw<CFeSpriteDef *>(0x238), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(kBarBase, kPickPanelH),
-                   *(CVec4 *)g_feCameraTarget, g_feTexture464658, CVec2(kPickUvLeft, 0.0f), CVec2(kPickUvRight, kPickUvBottom));
-    PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x23C), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(kBarBase, kPickPanelH), g_fe557970,
+                   g_feFade.m_white, g_feTexture464658, CVec2(kPickUvLeft, 0.0f), CVec2(kPickUvRight, kPickUvBottom));
+    PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x23C), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(kBarBase, kPickPanelH), g_feFade.m_colourF0,
                    g_fe464660, CVec2(kPickUvInset, kPickUvInset), CVec2(kPickUvEndX - kPickUvInset, kPickUvEndY - kPickUvInset));
     // i6w: the text in a local first (191 -> 149): the game stores the two points after its load
     const unsigned short *title = g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_screenMgr.m_s0CE0.m_08)]];     // m18w: 0x55A078, the region the picker was opened for
     PickSetText((CFeSprite *)Raw<CFeSpriteDef *>(0x244), CVec2(kBarBase * 0.5f, 78.0f), CVec2(0.5f, 0.0f), 24.0f, title);
-    PickPlacePanel(Raw<CFeSpriteDef *>(0x240), CVec2(kBarBase, 75.0f), CVec2(1.0f, 0.0f), CVec2(kBarBase - 10.0f, 30.0f), *(CVec4 *)g_feCameraTarget);
+    PickPlacePanel(Raw<CFeSpriteDef *>(0x240), CVec2(kBarBase, 75.0f), CVec2(1.0f, 0.0f), CVec2(kBarBase - 10.0f, 30.0f), g_feFade.m_white);
     PlaceBar(1.0f);
 }
 
@@ -1532,7 +1530,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     CONV_STACK(b);
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     int l5 = m_layer + 5;
     int l14 = m_layer + 0xE;
     int l6 = m_layer + 6;
@@ -1697,9 +1695,9 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     Raw<float>(0x708) = 0.0f;
     m_710 = 0.0f;
     o6 = l6 * sizeof(CFeHeapLayer);         // m1x, m45x: byte offsets, used again by the allocations below
-    ((CFeHeapLayer *)((char *)g_feTexDict.m_layers + o6))->mode = 0x10;
+    ((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + o6))->mode = 0x10;
     o14 = l14 * sizeof(CFeHeapLayer);
-    ((CFeHeapLayer *)((char *)g_feTexDict.m_layers + o14))->mode = 8;
+    ((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + o14))->mode = 8;
     g_fe4A1D64 = 0.0f;
     CGt2dFrame *node = PickAddChild(root);
     Raw<CGt2dFrame *>(0x228) = node;
@@ -1747,11 +1745,11 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             uv[0] = g_feIconUVs[0].uv0;             // esc309: the game reads 0x5576B0..0x5576BC (rect 0),
             uv[1] = g_feIconUVs[0].uv1;             // not the first float of rects 0..3
             ((CFeSprite *)img)->Place(CVec2((float)k * 512.0f, (float)i * 512.0f), CVec2(0.0f, 0.0f), CVec2(512.0f, 512.0f),
-                                      *(CVec4 *)g_feCameraTarget, (PFN_FeSpriteFn)Draw2DImage);
+                                      g_feFade.m_white, (PFN_FeSpriteFn)Draw2DImage);
         }
     }
     PickPlaceImage((SPickImage *)Raw<CFeSpriteDef *>(0x180), CVec2(0.0f, g_fe_5716C0), CVec2(0.0f, 0.0f), CVec2(g_fe_57160C, g_fe_571580),
-                   *(CVec4 *)g_feCameraTarget, g_feTexture464658, *(CVec2 *)&g_fe56FDB0[0], *(CVec2 *)&g_fe56FDB0[2]);
+                   g_feFade.m_white, g_feTexture464658, *(CVec2 *)&g_fe56FDB0[0], *(CVec2 *)&g_fe56FDB0[2]);
     {
         SPickImage *quad = (SPickImage *)Raw<CFeSpriteDef *>(0x17C);
         ((float *)quad)[0xC] = 0.0f;                // the icon quad keeps two floats in +0x30 / +0x34 instead of a texture
@@ -1759,10 +1757,10 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         quad->uv0 = *(CVec2 *)&g_fe56FE08[0];
         quad->uv1 = *(CVec2 *)&g_fe56FE08[2];
         ((CFeSprite *)quad)->Place(CVec2(0.0f, g_fe_5716A0), CVec2(0.0f, 0.0f), CVec2(g_fe_57160C, g_fe_571628),
-                                   *(CVec4 *)g_feCameraTarget, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+                                   g_feFade.m_white, (PFN_FeSpriteFn)DrawFeQuadIcon90);
     }
     Raw<CFeSpriteDef *>(0x188) = PickAllocAtOffset((int)root, o6);
-    PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x188), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(g_fe_571634, g_fe_57174C), g_fe557970,
+    PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x188), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(g_fe_571634, g_fe_57174C), g_feFade.m_colourF0,
                    g_fe464660, CVec2(g_fe_57157C, g_fe_57157C), CVec2(g_fe_5716FC - g_fe_57157C, g_fe_571774 - g_fe_57157C));
     {
         // i6w: the entry's byte offset, and the list's fields on `this` (the game's [ebx+0x294..0x2A0]): 249 -> 205
@@ -1950,7 +1948,7 @@ void CB3SatNavComponent::PlaceBar(float t)
     float xt = (x - kBarSlide) * t + kBarSlide;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor((kBarFarX - kBarNearX) * t + kBarNearX, row);
-    Bar()->SetupBar(&anchor, &pivot, (kBarEnd - s) + xt + 64.0f, 64.0f, xt, (const CVec4 *)g_feCameraTarget);
+    Bar()->SetupBar(&anchor, &pivot, (kBarEnd - s) + xt + 64.0f, 64.0f, xt, &g_feFade.m_white);
 }
 
 // FUNCTION: 0x000dd740
@@ -2040,23 +2038,23 @@ void CB3SatNavComponent::Func_DD9C0()
     int l12 = m_layer + 0x12;
     int l10 = m_layer + 0x10;
     int l0a = m_layer + 0xA;
-    g_feTexDict.m_layers[l0f].mode = 0;
-    g_feTexDict.m_layers[l10].mode = 0;
+    g_feFade.m_texDict.m_layers[l0f].mode = 0;
+    g_feFade.m_texDict.m_layers[l10].mode = 0;
     FeFreeRootSprite(Raw<CFeSpriteDef *>(0x24C));
     Raw<CFeSpriteDef *>(0x24C) = 0;
-    g_feTexDict.Free(l0a, Raw<void *>(0x230));
+    g_feFade.m_texDict.Free(l0a, Raw<void *>(0x230));
     Raw<void *>(0x230) = 0;
-    g_feTexDict.Free(l0f, Raw<void *>(0x238));
+    g_feFade.m_texDict.Free(l0f, Raw<void *>(0x238));
     Raw<void *>(0x238) = 0;
-    g_feTexDict.Free(l0f, Raw<void *>(0x234));
+    g_feFade.m_texDict.Free(l0f, Raw<void *>(0x234));
     Raw<void *>(0x234) = 0;
-    g_feTexDict.Free(l10, Raw<void *>(0x23C));
+    g_feFade.m_texDict.Free(l10, Raw<void *>(0x23C));
     Raw<void *>(0x23C) = 0;
-    g_feTexDict.Free(l12, Raw<void *>(0x244));
+    g_feFade.m_texDict.Free(l12, Raw<void *>(0x244));
     Raw<void *>(0x244) = 0;
-    g_feTexDict.Free(l11, Raw<void *>(0x240));
+    g_feFade.m_texDict.Free(l11, Raw<void *>(0x240));
     Raw<void *>(0x240) = 0;
-    g_feTexDict.Free(l13, Raw<void *>(0x248));     // esc398: layer + 0x13 (the game's ECX = the l13 reload), was l10
+    g_feFade.m_texDict.Free(l13, Raw<void *>(0x248));     // esc398: layer + 0x13 (the game's ECX = the l13 reload), was l10
     Raw<void *>(0x248) = 0;
     void **p = (void **)((char *)this + 0xAC);
     for (int n = 12; n; n--, p += 4) {
@@ -2143,7 +2141,7 @@ extern SVec2Init g_fe408128Data;  // 0x00408128 (40, 40): the entry sprites' siz
 // entry grows with t, the previous one shrinks) and places it on its layout point, size 40 / box.
 void CB3SatNavComponent::Func_DA910(float t)
 {
-    CVec4 col = *(const CVec4 *)g_feCameraTarget;
+    CVec4 col = g_feFade.m_white;
     Clock() = 0.0f;
     if (Flag8E8())
         col.w = t;
@@ -2153,7 +2151,7 @@ void CB3SatNavComponent::Func_DA910(float t)
             col.w = 1.0f;
     }
     if (Flash()) {
-        g_feTexDict.Free(m_layer + 0xD, Flash());
+        g_feFade.m_texDict.Free(m_layer + 0xD, Flash());
         Flash() = 0;
         Spr(m_last)->p.m_2c = 1.0f;
         Func_E09F0();
@@ -2295,7 +2293,6 @@ extern float g_fe_5715F8;               // 0x005715F8 (dynamic initialiser)
 extern float g_fe_5716D8;               // 0x005716D8
 extern float g_fe_5717A8;               // 0x005717A8
 extern float g_fe_571570;               // 0x00571570
-extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
 
 // The picker's slide slot (stride 0x40) as the slide helpers use it: up to four sprites and a
 // direction byte (-1 = pick it from the side of the screen).
@@ -2361,7 +2358,7 @@ void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
     CVec2 pivot(dir, 0.0f);
     s->spr[0]->SetupText(&anchor, &pivot, &size, 0x31, 8.0f);
     s->spr[1]->pos = CVec2(s->spr[0]->pos.x + g_feSlideOffsets[0], s->spr[0]->pos.y + g_feSlideOffsets[1]);
-    CVec4 c = g_feColourSelected;
+    CVec4 c = g_feFade.m_selected;
     c.w = b;
     s->spr[1]->colour = c;
     if (s->spr[2]) {
@@ -2412,7 +2409,7 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
         CVec2 offset(left, top);
         label->pos = s->spr[1]->pos + offset;
         s->spr[3]->pos = s->spr[1]->pos + CVec2(left + width, top + 13.0f);
-        CVec4 c = g_feColourSelected;
+        CVec4 c = g_feFade.m_selected;
         c.w = b;
         s->spr[2]->colour = c;
         s->spr[3]->colour = c;
@@ -2824,14 +2821,14 @@ void CB3SatNavComponent::Func_E0740()
     int l13 = layer + 13;
     int l11 = layer + 11;
     int l12 = layer + 12;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     CVec2 zero(0.0f, 0.0f);
     CgsID id = g_events[Raw<int>(0x300)];   // esc585: EventFirstId written out as a ternary (255 -> 173)
     CgsID first = id < kNumEventGroups ? g_eventGroups[id][0] : id;
     SfxPlayInline(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
     CPickSlot *slot = &Raw<CPickSlot>(0x40);
-    slot->spr0 = g_feTexDict.Alloc(root, l10);
-    slot->spr1 = g_feTexDict.Alloc(root, l13);
+    slot->spr0 = g_feFade.m_texDict.Alloc(root, l10);
+    slot->spr1 = g_feFade.m_texDict.Alloc(root, l13);
     slot->reverse = false;
     int trackIdx = FindTrackIndex(GetEventTrack(first));
     CVec2 &s_pos = TrackPointSlot();        // b4x: GetTrackPoint's own static (0x7547F0), not a second one
@@ -2839,7 +2836,7 @@ void CB3SatNavComponent::Func_E0740()
     s_pos.y = g_trackPoints[trackIdx].y;
     CVec2 p = s_pos;
     int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
-    slot->spr1->SetupFontText(18.0f, g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget, g_textBank->strings[EventKindText(entry)], (PFN_FeSpriteDraw)Draw2DTextB);
+    slot->spr1->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_feFade.m_white, g_textBank->strings[EventKindText(entry)], (PFN_FeSpriteDraw)Draw2DTextB);
     FeSlotSlideTo(slot, &p, 0.0f);
     entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
     // i8w: a second read of the selection, in front of the call, used by the later tests: the second -1 test stays (21 -> 2).
@@ -2870,15 +2867,15 @@ void CB3SatNavComponent::Func_E0740()
     char *v = (char *)veh;
     if (!((*(__int64 *)(v + 0x10) != 0 && status != 3) || (*(int *)(v + 0x30) == 2 && status <= 0)))
         return;
-    Raw<CFeSpriteDef *>(0x84) = g_feTexDict.Alloc(root, l11);
-    CFeSpriteDef *badge = g_feTexDict.Alloc(root, l12);
+    Raw<CFeSpriteDef *>(0x84) = g_feFade.m_texDict.Alloc(root, l11);
+    CFeSpriteDef *badge = g_feFade.m_texDict.Alloc(root, l12);
     Raw<CFeSpriteDef *>(0x80) = badge;
     Raw<bool>(0xA2) = false;
     {
         CVec2 uv0(0.0f, 0.0f);
         CVec2 uv1(1.0f, 1.0f);
         CVec2 size(47.0f, 23.5f);
-        ((CFeSprite *)badge)->SetImage(&zero, &zero, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464514,
+        ((CFeSprite *)badge)->SetImage(&zero, &zero, &size, &g_feFade.m_white, g_feTexture464514,
                                        &uv0, &uv1, 0);
     }
 }
@@ -2887,7 +2884,7 @@ void CB3SatNavComponent::Func_E0740()
 static __forceinline void FreeSlotBlock(void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -2990,7 +2987,7 @@ extern float g_fe571668;                // 0x00571668 (dynamic initialiser: 0.0)
 static __forceinline void EntryCaption(CB3SatNavComponent *w, CFeSpriteDef **slot2, int layer, CVec2 &pt, float rev)
 {
     if (!*slot2)
-        *slot2 = g_feTexDict.Alloc(w->SprParent(), layer);
+        *slot2 = g_feFade.m_texDict.Alloc(w->SprParent(), layer);
     if (rev > 0.0f) {                   // k3x: both components in each arm; the extra uses give `pt` the lower slot
         pt.x -= 35.0f;
         pt.y -= 15.0f;
@@ -3001,7 +2998,7 @@ static __forceinline void EntryCaption(CB3SatNavComponent *w, CFeSpriteDef **slo
     wchar_t *text = (wchar_t *)((char *)w + 0x8F0);
     FormatTitleText(text, (const wchar_t *)g_textBank->strings[244], 0x20, false);
     CVec2 pivot(rev, 1.0f);
-    ((CHudSprite *)*slot2)->SetPromptText(g_font, &pt, &pivot, (const CVec4 *)g_feCameraTarget, 1, 2, 0, 60.0f, text, 0, FLT_MAX);
+    ((CHudSprite *)*slot2)->SetPromptText(g_graphicsManager.m_font, &pt, &pivot, &g_feFade.m_white, 1, 2, 0, 60.0f, text, 0, FLT_MAX);
 }
 
 extern const unsigned char g_pickReverse[];     // 0x0039FA20 (per layout row: slot direction flag)
@@ -3031,7 +3028,7 @@ static __forceinline void EntryFlashCourse(CB3SatNavComponent *w, CFeSpriteDef *
                                            int id, int tag, int l8, int l9, CVec2 &pt, CVec2 &size)
 {
     if (!*slot)
-        *slot = g_feTexDict.Alloc(w->SprParent(), l8);
+        *slot = g_feFade.m_texDict.Alloc(w->SprParent(), l8);
     pt = LayoutPointOff(w->m_region, i);
     float rev = (float)(signed char)g_pickReverse[LayoutBase(w->m_region) + i];
     int b34 = 0x2F, b35 = 0x30;
@@ -3061,7 +3058,7 @@ static __forceinline void EntryFlashOther(CB3SatNavComponent *w, CFeSpriteDef **
                                           int id, int l8, int l9, CVec2 &pt, CVec2 &size)
 {
     if (!*slot)
-        *slot = g_feTexDict.Alloc(w->SprParent(), l8);
+        *slot = g_feFade.m_texDict.Alloc(w->SprParent(), l8);
     pt = LayoutPointOff(w->m_region, i);
     float rev = (float)(signed char)g_pickReverse[LayoutBase(w->m_region) + i];
     int b34 = 0x32;
@@ -3094,11 +3091,11 @@ static __forceinline int RegionFirstTag(int region)
 static __forceinline void ReleaseEntrySlots(CFeSpriteDef **slot, CFeSpriteDef **slot2, int l8, int l9)
 {
     if (*slot) {
-        g_feTexDict.Free(l8, *slot);
+        g_feFade.m_texDict.Free(l8, *slot);
         *slot = 0;
     }
     if (*slot2) {
-        g_feTexDict.Free(l9, *slot2);
+        g_feFade.m_texDict.Free(l9, *slot2);
         *slot2 = 0;
     }
 }
@@ -3178,11 +3175,11 @@ void CB3SatNavComponent::Func_E0E80()
     SfxPlayInline(g_sfx.m_channelB, 0xE137FC2324D40000ui64, 0.24f, 1.0f, false, 0.0f);
     g_fe4A1D54 = false;
     if (g_fe4A1D50) {
-        g_feTexDict.Free(layer, g_fe4A1D50);
+        g_feFade.m_texDict.Free(layer, g_fe4A1D50);
         g_fe4A1D50 = 0;
     }
     if (g_fe4A1D58) {
-        g_feTexDict.Free(layer, g_fe4A1D58);
+        g_feFade.m_texDict.Free(layer, g_fe4A1D58);
         g_fe4A1D58 = 0;
     }
     if (Raw<void *>(0x1F0)) {
@@ -3220,7 +3217,7 @@ extern SVec2Init g_fe4131C8Data[];  // 0x004131C8 per picker kind: (120, 180)-st
 // the call re-homes FeCameraSetupScaled 0x1C58A0's pivot (game EBX) to the stack.
 static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size)
 {
-    FeCameraSetupScaled((CFeSpriteDef *)g_fe4A1D58, anchor, (const CVec4 *)g_feCameraTarget, pivot, size,
+    FeCameraSetupScaled((CFeSpriteDef *)g_fe4A1D58, anchor, &g_feFade.m_white, pivot, size,
                         &g_fe4080E8, &g_feCamera);
 }
 
@@ -3239,7 +3236,7 @@ static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickList5 *p
     g_fe57173C_14 = anchor2;
     g_fe57173C_4 = pl->Position();
     if (!g_fe4A1D58)
-        g_fe4A1D58 = g_feTexDict.Alloc(w->Raw<int>(0x228), l8);
+        g_fe4A1D58 = g_feFade.m_texDict.Alloc(w->Raw<int>(0x228), l8);
     CVec2 zero(0.0f, 0.0f);
     CVec2 half(0.5f, 0.5f);
     SatNavSetupScaled(&anchor2, &half, &zero);
@@ -3294,10 +3291,10 @@ void CB3SatNavComponent::Func_DAED0()
             pt = pl->Position();
             pt += GetLayoutBoxPosAt(region, pos);
             if (!g_fe4A1D50)
-                g_fe4A1D50 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
+                g_fe4A1D50 = g_feFade.m_texDict.Alloc(Raw<int>(0x228), l8);
             CVec2 zero(0.0f, 0.0f);
             CVec2 half(0.5f, 0.5f);
-            ((CFeFlashSprite *)g_fe4A1D50)->Init(&pt, &half, &zero, (const CVec4 *)g_feCameraTarget, 0.0f, id,
+            ((CFeFlashSprite *)g_fe4A1D50)->Init(&pt, &half, &zero, &g_feFade.m_white, 0.0f, id,
                                                   0x40, 0x40, -1);
         }
         g_fe4A1D64 = 0.0f;
@@ -3327,7 +3324,7 @@ void CB3SatNavComponent::Func_DAED0()
         Raw<SUiItemList>(0x294).m_08 = 10.0f;
         SUiItemList *list = &Raw<SUiItemList>(0x294);
         if (!Raw<SUiPanel *>(0x22C))
-            Raw<SUiPanel *>(0x22C) = (SUiPanel *)g_feTexDict.Alloc(Raw<int>(0x228), l5);
+            Raw<SUiPanel *>(0x22C) = (SUiPanel *)g_feFade.m_texDict.Alloc(Raw<int>(0x228), l5);
         SatNavInitList(this, list);
         return;
     }
@@ -3339,7 +3336,7 @@ void CB3SatNavComponent::Func_DAED0()
         if (Raw<CVec2>(0x2D8 + i * 8).x >= 0.0f) {
             CFeFlashSprite *&slot = Raw<CFeFlashSprite *>(0x1F0 + i * 4);
             if (!slot)
-                slot = (CFeFlashSprite *)g_feTexDict.Alloc(Raw<int>(0x228), l8);
+                slot = (CFeFlashSprite *)g_feFade.m_texDict.Alloc(Raw<int>(0x228), l8);
             float f30;
             int b34;
             if (i == 0) {
@@ -3352,12 +3349,12 @@ void CB3SatNavComponent::Func_DAED0()
             // CFeFlashSprite::Init expanded (as in Func_DA0B0): a zero-size sprite at `pt` (unwritten here).
             CVec2 zero(0.0f, 0.0f);
             CVec2 half(0.5f, 0.5f);
-            FlashSpriteInit(slot, &pt, &half, &zero, (const CVec4 *)g_feCameraTarget, f30, id, b34, 0x8F, 0xFF);
+            FlashSpriteInit(slot, &pt, &half, &zero, &g_feFade.m_white, f30, id, b34, 0x8F, 0xFF);
             CFeFlashParams *pp = &Raw<CFeFlashSprite *>(0x1F0)->p;
             pp->m_24 = 0.0f;
             pp->m_28 = 0.0f;
         } else if (Raw<CFeFlashSprite *>(0x1F0 + i * 4)) {
-            g_feTexDict.Free(l8, Raw<CFeFlashSprite *>(0x1F0 + i * 4));
+            g_feFade.m_texDict.Free(l8, Raw<CFeFlashSprite *>(0x1F0 + i * 4));
             Raw<CFeFlashSprite *>(0x1F0 + i * 4) = 0;
         }
     }
@@ -3408,7 +3405,7 @@ void CB3SatNavComponent::Func_DAC70()
             t = Clock() * g_fe_5715B0;
             if (i == m_pos) {
                 if (!Flash()) {
-                    Flash() = (CFeFlashSprite *)g_feTexDict.Alloc(SprParent(), m_layer + 0xD);
+                    Flash() = (CFeFlashSprite *)g_feFade.m_texDict.Alloc(SprParent(), m_layer + 0xD);
                     Flash()->CopyFrom(Spr(m_pos));
                     if (m_last != -1)
                         Spr(m_pos)->p.m_2c = 0.0f;
@@ -3612,7 +3609,7 @@ void CB3SatNavComponent::Func_DB4E0()
             SatNavZoomIn(this, pl, GetLayoutBoxPosAt(region, pos), sc, tt, box);
         } else {
             if (g_fe4A1D58) {
-                g_feTexDict.Free(l8, g_fe4A1D58);
+                g_feFade.m_texDict.Free(l8, g_fe4A1D58);
                 g_fe4A1D58 = 0;
             }
         }
@@ -3624,7 +3621,7 @@ void CB3SatNavComponent::Func_DB4E0()
         // layout box (slot 0x40, stored at 0xDB5B6; i5w: until then this passed the unit); the pulse rect's anchor is the
         // entry's point pt2 (EDX, 0xDBDE6), its size the unit. Earlier drafts had both crossed: the Crash Nav event
         // screen drew this marker 300-500 px wide over the top-left corner.
-        ((CFeFlashSprite *)g_fe4A1D50)->Init(&place, &half, &sc, (const CVec4 *)g_feCameraTarget, 0.0f, id, 0x40, 0x40,
+        ((CFeFlashSprite *)g_fe4A1D50)->Init(&place, &half, &sc, &g_feFade.m_white, 0.0f, id, 0x40, 0x40,
                                              0xFF);
         float tt2 = FeBlend(g_fe4A1D64 - 0.5f, 0);
         CVec2 pt2 = pl->Position();
@@ -3682,19 +3679,19 @@ void CB3SatNavComponent::Func_DB4E0()
             if (!(old == row0)) {
                 if (row0.x >= 0.0f) {
                     if (!Raw<void *>(0x1F0))
-                        Raw<void *>(0x1F0) = g_feTexDict.Alloc(Raw<int>(0x228), l8);
+                        Raw<void *>(0x1F0) = g_feFade.m_texDict.Alloc(Raw<int>(0x228), l8);
                     float f30 = GetTrackValue(track) + 90.0f;
                     CVec2 zero(0.0f, 0.0f);
                     CVec2 half(0.5f, 0.5f);
                     // anchor = the unit (EDI), size zero (ECX, 0xDC095: xmm6 = 0); was crossed
-                    Raw<CFeFlashSprite *>(0x1F0)->Init(&anchor, &half, &zero, (const CVec4 *)g_feCameraTarget, f30, id,
+                    Raw<CFeFlashSprite *>(0x1F0)->Init(&anchor, &half, &zero, &g_feFade.m_white, f30, id,
                                                        0x37, 0x8F, -1);
                     Raw<CFeFlashSprite *>(0x1F0)->SetPhase(0.0f, 0.0f);
                     Raw<char>(0x290) = 1;
                     break;
                 }
                 if (Raw<void *>(0x1F0)) {
-                    g_feTexDict.Free(l8, Raw<void *>(0x1F0));
+                    g_feFade.m_texDict.Free(l8, Raw<void *>(0x1F0));
                     Raw<void *>(0x1F0) = 0;
                 }
             }
@@ -3832,7 +3829,7 @@ void CB3SatNavComponent::Func_E1CA0(float dt)
 static __forceinline void FreeBlock(void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -3861,22 +3858,22 @@ void CB3SatNavComponent::Func_DF6E0()
     int layer2 = layer + 2;
     int layer10 = layer + 10;
     if (Raw<void *>(0x204)) {
-        g_feTexDict.m_layers[layer].mode = 0;
+        g_feFade.m_texDict.m_layers[layer].mode = 0;
         FreeBlock(Raw<void *>(0x204), layer);
         Raw<void *>(0x204) = 0;
     }
     if (Raw<void *>(0x208)) {
-        g_feTexDict.m_layers[layer + 1].mode = 0;
+        g_feFade.m_texDict.m_layers[layer + 1].mode = 0;
         FreeBlock(Raw<void *>(0x208), layer + 1);
         Raw<void *>(0x208) = 0;
     }
     if (Raw<void *>(0x20C)) {
-        g_feTexDict.m_layers[layer2].mode = 0;
+        g_feFade.m_texDict.m_layers[layer2].mode = 0;
         FreeBlock(Raw<void *>(0x20C), layer2);
         Raw<void *>(0x20C) = 0;
     }
     if (Raw<void *>(0x210)) {
-        g_feTexDict.m_layers[layer2 + 1].mode = 0;
+        g_feFade.m_texDict.m_layers[layer2 + 1].mode = 0;
         FreeBlock(Raw<void *>(0x210), layer2 + 1);
         Raw<void *>(0x210) = 0;
     }
@@ -3933,20 +3930,20 @@ void CB3SatNavComponent::Func_DF960()
     int l10 = m_layer + 10;
     int l11 = m_layer + 11;
     int l12 = m_layer + 12;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     int l13 = m_layer + 13;
     char *base2 = (char *)this + 0x80;
     {
     CVec2 zero(0.0f, 0.0f);         // (its block ends before the last slide: `q` takes over its slot)
     signed char *profile = (signed char *)g_profile;
     Raw<bool>(0x8E9) = false;
-    Raw<CFeSpriteDef *>(0x40) = g_feTexDict.Alloc(root, l10);
-    Raw<CFeSpriteDef *>(0x44) = g_feTexDict.Alloc(root, l13);
-    Raw<CFeSpriteDef *>(0x48) = g_feTexDict.Alloc(root, l13);
+    Raw<CFeSpriteDef *>(0x40) = g_feFade.m_texDict.Alloc(root, l10);
+    Raw<CFeSpriteDef *>(0x44) = g_feFade.m_texDict.Alloc(root, l13);
+    Raw<CFeSpriteDef *>(0x48) = g_feFade.m_texDict.Alloc(root, l13);
     char *reverse = &Raw<char>(0x4C);           // i4w: the pointer first (SIB order of the table load)
     *reverse = g_pickReverse[LayoutBase(m_region) + m_pos];
     SfxPlayInline(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
-    Raw<CFeSpriteDef *>(0x44)->SetupFontText(18.0f, g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget, g_textBank->strings[g_pickTitleText[LayoutBase(m_region) + m_pos]], (PFN_FeSpriteDraw)Draw2DTextB);
+    Raw<CFeSpriteDef *>(0x44)->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_feFade.m_white, g_textBank->strings[g_pickTitleText[LayoutBase(m_region) + m_pos]], (PFN_FeSpriteDraw)Draw2DTextB);
     if (g_pickKindMode[g_pickKindIdx[m_pos + LayoutBase(m_region)]] == 0x2F && Raw<int>(0x1C0 + m_pos * 4)) {
         int i = 0;
         if (Raw<int>(0x78C + m_pos * 4) > 0) {
@@ -4006,40 +4003,40 @@ void CB3SatNavComponent::Func_DF960()
         const unsigned short *text = Raw<bool>(0x8E9) ? (const unsigned short *)((char *)this + 0x930)
                                                       : Raw<const unsigned short *>(0x8EC);
         CPickSlot *slot0 = &Raw<CPickSlot>(0x40);
-        ((CFeSpriteDef **)slot0)[2]->SetupFontText(18.0f, g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget, text, (PFN_FeSpriteDraw)Draw2DTextB);
+        ((CFeSpriteDef **)slot0)[2]->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_feFade.m_white, text, (PFN_FeSpriteDraw)Draw2DTextB);
         CVec2 p = LayoutPointOff(m_region, m_pos);
         FeSlotSlideTo(slot0, &p, 0.0f);
     }
     CFeSprite *icon;
     CFeSpriteDef **slot2 = (CFeSpriteDef **)base2;      // the second slot: sprites at +0, +4, +8, +0xC
-    slot2[1] = g_feTexDict.Alloc(root, l11);
-    slot2[0] = g_feTexDict.Alloc(root, l12);
+    slot2[1] = g_feFade.m_texDict.Alloc(root, l11);
+    slot2[0] = g_feFade.m_texDict.Alloc(root, l12);
     base2[0x22] = g_pickReverse[m_pos + LayoutBase(m_region)];
     if (Raw<int>(0x86C + m_pos * 4) == 0) {
-        slot2[2] = g_feTexDict.Alloc(root, l13);
-        slot2[3] = g_feTexDict.Alloc(root, l13);
+        slot2[2] = g_feFade.m_texDict.Alloc(root, l13);
+        slot2[3] = g_feFade.m_texDict.Alloc(root, l13);
         char buf[4];
         sprintf(buf, "%d/", Raw<int>(0x7FC + m_pos * 4));
         Utf8ToUnicodeChecked(buf, (UTF16 *)(base2 + 0x10), 4);
         CFeSpriteDef *num = slot2[2];
-        num->SetupFontText(30.0f, g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget, (UTF16 *)(base2 + 0x10), (PFN_FeSpriteDraw)g_hudFontTextDraw);
+        num->SetupFontText(30.0f, g_graphicsManager.m_font, &zero, &zero, &g_feFade.m_white, (UTF16 *)(base2 + 0x10), (PFN_FeSpriteDraw)g_hudFontTextDraw);
         *(CVec2 *)&num->textScale = CVec2(0.8f / num->size.x, 0.8f / num->size.y);
         sprintf(buf, "%d", Raw<int>(0x71C + m_pos * 4));
         Utf8ToUnicodeChecked(buf, (UTF16 *)(base2 + 0x18), 4);
         CFeSpriteDef *den = slot2[3];
-        den->SetupFontText(17.0f, g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget, (UTF16 *)(base2 + 0x18), (PFN_FeSpriteDraw)g_hudFontTextDraw);
+        den->SetupFontText(17.0f, g_graphicsManager.m_font, &zero, &zero, &g_feFade.m_white, (UTF16 *)(base2 + 0x18), (PFN_FeSpriteDraw)g_hudFontTextDraw);
         *(CVec2 *)&den->textScale = CVec2(0.8f / den->size.x, 0.8f / den->size.y);
         icon = (CFeSprite *)slot2[0];
         CVec2 uv1(1.0f, 1.0f);
         CVec2 uv0(0.0f, 0.0f);
         CVec2 size(28.0f, 28.0f);
-        icon->SetImage(&zero, &zero, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464504, &uv0, &uv1, 0);
+        icon->SetImage(&zero, &zero, &size, &g_feFade.m_white, g_feTexture464504, &uv0, &uv1, 0);
     } else {
         icon = (CFeSprite *)slot2[0];
         CVec2 uv0(0.0f, 0.0f);
         CVec2 uv1(1.0f, 1.0f);
         CVec2 size(47.0f, 23.5f);
-        icon->SetImage(&zero, &zero, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464514, &uv0, &uv1, 0);
+        icon->SetImage(&zero, &zero, &size, &g_feFade.m_white, g_feTexture464514, &uv0, &uv1, 0);
     }
     }
     float w = Raw<CFeSpriteDef *>(0x40)->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
@@ -4073,7 +4070,7 @@ static inline CFeBlock *FeMoveBlockW(CFeBlockList *list)
 
 static __forceinline CFeSpriteDef *AllocInline(int layer, int parent)
 {
-    CFeBlock *block = FeMoveBlockW(&g_feTexDict.m_layers[layer].blocks);
+    CFeBlock *block = FeMoveBlockW(&g_feFade.m_texDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -4104,7 +4101,7 @@ static __forceinline void FeEndViewQuad(CFeSpriteDef *quad, const CVec2 &uv0, co
     FeQuadPos(&quad->pos, anchor);
     CVec2 *sz = &quad->size;            // esc628 (esc612's size pointer): 92 -> 84
     FeQuadSize(sz, size);
-    quad->colour = *(CVec4 *)g_feCameraTarget;
+    quad->colour = g_feFade.m_white;
     quad->draw = (PFN_FeSpriteDraw)FeEndView;
 }
 
@@ -4125,7 +4122,7 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
     CVec2 pos = anchor - pivot;
     spr->pos = pos;
     spr->size = size;
-    spr->colour = *(CVec4 *)g_feCameraTarget;
+    spr->colour = g_feFade.m_white;
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
 }
 
@@ -4159,15 +4156,15 @@ struct CTexDictNodes : CFeTexDict
 void CB3SatNavComponent::Func_DDCF0()
 {
     int layer = m_layer;
-    int parent = g_feTexDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_textureId;
     int layerC = layer + 2;
     int layerFar = layer + 10;
     // i3w: every pair is a loop of two, which VC unrolls (48 -> 2)
     for (int i = 0; i < 2; i++)
-        (&Raw<CFeSpriteDef *>(0x204))[i] = ((CTexDictNodes &)g_feTexDict).AllocNode(i + layer, parent);     // m42x
+        (&Raw<CFeSpriteDef *>(0x204))[i] = ((CTexDictNodes &)g_feFade.m_texDict).AllocNode(i + layer, parent);     // m42x
     for (int i = 0; i < 2; i++) {
         (&Raw<CFeSpriteDef *>(0x20C))[i] = AllocInline(layerC + i, parent);
-        g_feTexDict.m_layers[layerC + i].mode = 8;
+        g_feFade.m_texDict.m_layers[layerC + i].mode = 8;
     }
     Raw<CFeSpriteDef *>(0x218) = AllocInline(layerFar, parent);
 

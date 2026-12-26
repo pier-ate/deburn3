@@ -14,11 +14,10 @@
 #include "net/fesprites.h"
 #include "frontend/screenmgr.h"         // g_feFade
 #include "frontend/fecommon.h"          // g_feTextureId
+#include "render/graphicsmgr.h"
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60 (sprite=ESI)
-extern unsigned short *g_feTextHeap;            // 0x00559278 (frontend/online/screens_C_vt_003ABF04.h)
 
 struct CFont;
-extern CFont *g_fontSmall;              // 0x004D6188
 // 0x001C1060 (render2d_005; cursor=ECX, text=EDX, font=EDI, scale=XMM3, next and flag on the stack, ret 8)
 float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag);
 
@@ -33,7 +32,6 @@ extern SVec2Init g_fe_406CB0Data[];  // 0x00406CB0 layout (style 3)
 #define g_fe_406CB0 ((CVec2 *)g_fe_406CB0Data)
 extern float g_fe_5701F0;               // 0x005701F0 (runtime-initialised)
 extern float g_fe_5701FC;               // 0x005701FC (runtime-initialised)
-extern CVec4 g_feListColour;            // 0x00557980
 
 // FUNCTION: 0x000c1630 ?Func_C1630@CB3ChatDisplayComponent@@QAEXH@Z
 // Lays the log box out for one of four styles (this=EDI, style=EAX): copies the style's four
@@ -83,7 +81,7 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
     }
     {
         CVec2 anchor(Raw<CVec2>(0x840).x, Raw<CVec2>(0x840).y - 1.0f);
-        m_860->SetupAnchoredRect(&Raw<CVec2>(0x10), &anchor, &g_feListColour, &Raw<CVec2>(0x848), &Raw<CVec2>(0x858));
+        m_860->SetupAnchoredRect(&Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &Raw<CVec2>(0x848), &Raw<CVec2>(0x858));
     }
     const CVec2 &size = Raw<CVec2>(0x850);
     p = Raw<CVec2>(0x840) - Raw<CVec2>(0x848) * size;     // pivot * size
@@ -100,12 +98,12 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
 void CB3ChatDisplayComponent::Func_C1970(int mode)
 {
     for (int i = 0; i < 10; i++) {
-        unsigned short *s = g_feTextHeap;
-        g_feTextHeap += 0x11;
+        unsigned short *s = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x11;
         Raw<unsigned short *>(0x7F0 + i * 4) = s;
         *s = 0;
-        unsigned short *l = g_feTextHeap;
-        g_feTextHeap += 0x40;
+        unsigned short *l = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x40;
         Raw<unsigned short *>(0x818 + i * 4) = l;
         *l = 0;
     }
@@ -233,7 +231,7 @@ typedef char CheckSize_SLogTable[sizeof(SLogTable) == 0x1A0 ? 1 : -1];
 // int-split copy of +0x10 (same), +0x20 store next to +0x30 (40).
 // f9d: the stores in the game's literal order (+0x24, +0x28, three 10.0f, +0x20, +0x10, [+0x30], 0x18, 0x1C, 0x2C,
 // +0x14 as two int copies) 40; with the +0x30 store through a `widths` pointer 47; the pointer form alone 42.
-// esc197 304 -> 284: g_feTexDict.m_textureId read once into a `tex` local (the game keeps it in ESI
+// esc197 304 -> 284: g_feFade.m_texDict.m_textureId read once into a `tex` local (the game keeps it in ESI
 // across both Allocs; ours reloaded it). Its 9-entry column loop already matches the game's shape.
 // Left: the game keeps the constant 0 in EBX (`xor ebx,ebx` at entry, bl stores, `cmp eax,ebx` in the
 // expanded AddChild) and stores the 1s as immediates; ours puts 1 in BL and tests with `test`
@@ -247,16 +245,16 @@ typedef char CheckSize_SLogTable[sizeof(SLogTable) == 0x1A0 ? 1 : -1];
 bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
 {
     CONV_STACK(mode);
-    int tex = g_feTexDict.m_textureId;  // read once (the game keeps it in ESI across both Allocs)
+    int tex = g_feFade.m_texDict.m_textureId;  // read once (the game keeps it in ESI across both Allocs)
     m_active = true;
     m_0B = false;
-    m_864 = g_feTexDict.Alloc(tex, m_layer);
-    m_860 = g_feTexDict.Alloc(tex, m_layer + 1);
+    m_864 = g_feFade.m_texDict.Alloc(tex, m_layer);
+    m_860 = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
     CFeBlock *block = TakeBlockInline((CGt2dFrame *)tex);
     float unit = g_k3B168C[0];          // 1.0f
     m_root = (CFeSpriteDef *)InitNodeInline(block, (CGt2dFrame *)tex, unit);
     ResetRectInline(m_root, unit);
-    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_root;
     Func_C1630(mode);
     SLogTable *table = &Raw<SLogTable>(0x10);
     // The table header. Matching: the three addresses and the two constants are values of their own in front of a block
@@ -295,12 +293,12 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
     for (int i = 0; i < 10; i++) {
         cells[0][i].colour = g_feFade.colour;
         cells[0][i].height = 23.0f;
-        cells[0][i].font = g_fontSmall;
+        cells[0][i].font = g_graphicsManager.m_fontSmall;
         cells[0][i].text = bufs(0, i);
         cells[0][i].m_4C = 0;
         cells[1][i].colour = g_feFade.colour;
         cells[1][i].height = 23.0f;
-        cells[1][i].font = g_fontSmall;
+        cells[1][i].font = g_graphicsManager.m_fontSmall;
         cells[1][i].text = bufs(1, i);
         cells[1][i].m_4C = 0;
         for (int k = 0; k < 2; k++) {
@@ -327,9 +325,9 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
 void CB3ChatDisplayComponent::Release()
 {
     m_active = false;
-    g_feTexDict.Free(m_layer + 1, m_860);
-    g_feTexDict.Free(m_layer, m_864);
-    g_feTexDict.m_layers[m_layer + 1].m_0C = 0;
+    g_feFade.m_texDict.Free(m_layer + 1, m_860);
+    g_feFade.m_texDict.Free(m_layer, m_864);
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = 0;
     m_860 = 0;
     m_864 = 0;
     FeFreeRootSprite(m_root);
@@ -350,7 +348,7 @@ void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char 
         float wrapWidth = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
         const unsigned short *lineStart = text;
         const unsigned short *lineEnd;
-        FeWrapLine(g_fontSmall, text, &lineStart, wrapWidth, &lineEnd, true);
+        FeWrapLine(g_graphicsManager.m_fontSmall, text, &lineStart, wrapWidth, &lineEnd, true);
         if (lineStart == lineEnd)
             return;
         for (;;) {
@@ -371,7 +369,7 @@ void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char 
                 Raw<unsigned short *>(0x814)[0] = 0x20;
                 Raw<unsigned short *>(0x814)[1] = 0;
             }
-            FeWrapLine(g_fontSmall, lineStart, &lineStart, wrapWidth, &lineEnd, true);
+            FeWrapLine(g_graphicsManager.m_fontSmall, lineStart, &lineStart, wrapWidth, &lineEnd, true);
             if (lineStart == lineEnd)
                 break;
             int byteCount = (int)(lineEnd - lineStart) * 2;
@@ -388,7 +386,7 @@ void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char 
 
 // FUNCTION: 0x000c21f0 ?Func_C21F0@CB3ChatDisplayComponent@@QAEXH@Z (h15w MATCH 6 -> 0: FeWrapLine takes the font first; esc573 tried: cursor declared at the
 // top, `while (true)` (113), the text through a `**pc` pointer, text+font locals (6); permuter 600 s mix: 6;
-// convverdict's FeWrapLine DIFF (ours lacks ECX) is a probe artefact: the call set-up rows agree; esc252 124 -> 6 (ddc's form): next/buf declared at the top, guarded do-while over a row pointer walking down from +0x818 + n*4 (name row = row[-10]), `from` copy of cursor after FeWrapLine; left: the game loads cursor before g_fontSmall for FeWrapLine (a font local: no change); before: frame 0x88 vs 0x8c: the game spills the row counter i and keeps `next` in EDX across the memcpy (len in EBX), mine keeps i in EBX and reloads next from the stack after the stores; the rest of the shape and XMM4 limit match; tried: i>=1, i outside for, split condition, end local, cursor assigned before the copy; esc322: the game's other FeWrapLine site 0xC2162 loads the font first, this one the cursor first (loop head); `line = cursor` local, font local, `CFont *&` font reference, `cursor` through a pointer or a reference local, text+font locals: all score 6; class: argument load order at a loop head, best score 6)
+// convverdict's FeWrapLine DIFF (ours lacks ECX) is a probe artefact: the call set-up rows agree; esc252 124 -> 6 (ddc's form): next/buf declared at the top, guarded do-while over a row pointer walking down from +0x818 + n*4 (name row = row[-10]), `from` copy of cursor after FeWrapLine; left: the game loads cursor before g_graphicsManager.m_fontSmall for FeWrapLine (a font local: no change); before: frame 0x88 vs 0x8c: the game spills the row counter i and keeps `next` in EDX across the memcpy (len in EBX), mine keeps i in EBX and reloads next from the stack after the stores; the rest of the shape and XMM4 limit match; tried: i>=1, i outside for, split condition, end local, cursor assigned before the copy; esc322: the game's other FeWrapLine site 0xC2162 loads the font first, this one the cursor first (loop head); `line = cursor` local, font local, `CFont *&` font reference, `cursor` through a pointer or a reference local, text+font locals: all score 6; class: argument load order at a loop head, best score 6)
 // f3b (still 6, 11 variants): the tail of the inner loop as an `if (*next != 0) { .. }` block, a forceinline
 // WrapSmall(cursor, text, limit, next) wrapper, text/font locals assigned at the loop head, `&cursor` in a pointer
 // declared outside the loop, no `from` copy (cursor read directly), `rest = next` local, `*cursor` in the first
@@ -410,11 +408,11 @@ void CB3ChatDisplayComponent::Func_C21F0(int rows)
         return;
     unsigned short **row = &Raw<unsigned short *>(0x818) + n;   // the text rows; row[-10] is the name row
     do {
-        if (**row != 0 && HudFontTextWidth(g_fontSmall, *row) > limit) {
+        if (**row != 0 && HudFontTextWidth(g_graphicsManager.m_fontSmall, *row) > limit) {
             memcpy(buf, *row, sizeof(buf));
             const unsigned short *cursor = buf;
             do {
-                FeWrapLine(g_fontSmall, cursor, &cursor, limit, &next, true);
+                FeWrapLine(g_graphicsManager.m_fontSmall, cursor, &cursor, limit, &next, true);
                 const unsigned short *from = cursor;
                 if (from == next)
                     break;

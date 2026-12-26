@@ -23,9 +23,8 @@ struct CTextSprite
     TextSpriteDrawFn draw;              // 0x3C
 };
 
-extern CFont *g_font;                   // 0x004D6180 (also declared in frontend/feicons.h)
 
-// 0xF8480: the width of a string in g_font, in texture-size units (string=EAX; 0 when nothing shows).
+// 0xF8480: the width of a string in g_graphicsManager.m_font, in texture-size units (string=EAX; 0 when nothing shows).
 float MeasureFontText(const wchar_t *text);
 
 // 0xF8590: fill sprite `spr` (ESI) with `text` at height h, anchored at `pos` (EBX) with `pivot` (EDI);

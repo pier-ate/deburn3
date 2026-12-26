@@ -17,6 +17,7 @@
 #include "game/eventrequest.h"
 #include "game/racers.h"
 #include "vehicle/netsnapshot.h"
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x0017e100
 void CRacerTags::Render()
@@ -113,7 +114,7 @@ bool CRacerTags::Draw()
     CTagEntry ents[0x42];               // one per tracked car (m_cars[0x42]); the game's frame is sized for 0x42
     float now = g_audioTime;
     CVec4 viewPos;
-    viewPos = ((CTagViewRaw *)g_currentView)->m_pos->v30;
+    viewPos = ((CTagViewRaw *)g_graphicsManager.m_currentView)->m_pos->v30;
     int n = 0;
     bool drew = false;
     for (int k = 0; k < 8; k++) {

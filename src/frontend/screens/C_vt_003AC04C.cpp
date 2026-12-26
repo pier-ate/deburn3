@@ -74,12 +74,12 @@ bool C_vt_003AC04C::Func_84E20()
 }
 
 // FUNCTION: 0x00084f90
-// (esc599 26 -> MATCH: the accept arm writes g_fe_557A68 before g_fe_557A6C, BeginScreenExit's order;
+// (esc599 26 -> MATCH: the accept arm writes g_feFade.m_result before g_feFade.m_pad, BeginScreenExit's order;
 // esc259 140 -> 26: ddc's body, nested ifs per pad test, the back-sound body written out in the back arm)
 // Idle input: up/down move the cursor, left/right flip the option under it, accept and back leave.
 void C_vt_003AC04C::Slot0()
 {
-    if (g_feScreenPhase != 5) {
+    if (g_feFade.m_phase != 5) {
         return;
     }
     CMenuScreenView *v = (CMenuScreenView *) this;
@@ -102,19 +102,19 @@ void C_vt_003AC04C::Slot0()
                 // esc599: 557A68 before 557A6C in source (BeginScreenExit's order); the scheduler still
                 // stores 557A6C first, but the m_b38 value now takes ECX like the game (A3 mov [abs],eax
                 // was one byte short)
-                g_fe_557A68 = 1;
-                g_fe_557A6C = g_game.input.m_b38;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 4;
+                g_feFade.m_result = 1;
+                g_feFade.m_pad = g_game.input.m_b38;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 4;
                 PlayFeBackSound();
                 return;
             } else if (pad->menu.rep[MENU_BACK].pressed) {
                 g_menuFlow.Notify(0x4A, 0);
-                g_fe_557A68 = 3;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 4;
+                g_feFade.m_result = 3;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 4;
                 if (g_sfx.m_backStarted) {
                     return;
                 }

@@ -30,7 +30,7 @@ void C_vt_003ABE1C::Slot0()
             }
         }
     }
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
@@ -43,20 +43,20 @@ void C_vt_003ABE1C::Slot0()
             if (m_singlePad && m_multiOnly[pos])
                 return;
             m_cursor = pos;
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
         }
     }
     if (g_game.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
         PlayFeBackSound();
         return;
     }

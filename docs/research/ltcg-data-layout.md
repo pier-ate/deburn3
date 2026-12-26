@@ -56,6 +56,9 @@ sources without `/GL`.
 
 ## 2. `.data` (initialised writable data)
 
+(p9x) There is more than one block: objects with a constructor LTCG runs itself follow the plain ones, and `= 0` has a block of its own in .bss. The
+whole list with the game's addresses: final-link.md "p9x: how far our own data is from the game's order".
+
 | Rule | Evidence |
 |---|---|
 | All `/GL` modules' `.data` forms **one block**: modules in link order, then **definition order** within each. File-statics are interleaved at their definition position. Reference order doesn't matter. | `vars`, `vars_rev`, `mix`, `libs` |

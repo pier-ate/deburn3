@@ -13,19 +13,10 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CFeFade    g_feFade;
-void      *g_feCurrentScreen;
-float      g_feScreenTimer;
-int        g_feScreenPhase;
-bool       g_feFlag_55927D;
-bool       g_feFlag_55927F;
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
-CFeTexDict g_feTexDict;
-char       g_feCameraTarget[0x40];
 float      g_fe_56FD58;
-float      g_fe_557A60;
-int        g_fe_557A68;
-int        g_fe_557A6C;
 int        g_sink[8];
 
 static void (*volatile g_efOp)();

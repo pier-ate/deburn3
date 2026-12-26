@@ -8,12 +8,13 @@
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/feicons.h"
+#include "render/graphicsmgr.h"
 
 // FUNCTION: 0x000d06b0
 void C_vt_003AB4D8::FreeExtra()
 {
     if (m_extra) {
-        g_feTexDict.Free(m_layer + 1, m_extra);
+        g_feFade.m_texDict.Free(m_layer + 1, m_extra);
         m_extra = 0;
     }
 }
@@ -30,9 +31,9 @@ bool C_vt_003AB4D8::Init()
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    int root = g_feTexDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
 
-    CFeSpriteDef *panel = g_feTexDict.Alloc(root, layer);
+    CFeSpriteDef *panel = g_feFade.m_texDict.Alloc(root, layer);
     m_panel = panel;
     CVec2 size(g_k3A1A00, 40.0f);
     CVec2 pivot(0.5f, 0.5f);
@@ -45,11 +46,11 @@ bool C_vt_003AB4D8::Init()
     m_text.c[4] = 0;
     m_1C = 0;
     int textLayer = m_layer + 1;
-    CFeSpriteDef *text = g_feTexDict.Alloc(root, textLayer);
+    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, textLayer);
     m_textSprite = text;
     CVec2 textPivot(0.5f, 0.5f);
     CVec2 textAnchor(g_k396EB0, 290.0f);
-    text->SetupFontText(50.0f, g_font, &textAnchor, &textPivot, &g_feFade.colour, m_text.c, g_2dTextDrawB[1]);
+    text->SetupFontText(50.0f, g_graphicsManager.m_font, &textAnchor, &textPivot, &g_feFade.colour, m_text.c, g_2dTextDrawB[1]);
     CFeTextScale scale = { 2.0f / text->size.x, 2.0f / text->size.y };
     text->textScale = scale;
     for (int i = 0; i < 4; i++)
@@ -60,8 +61,8 @@ bool C_vt_003AB4D8::Init()
 // FUNCTION: 0x000d0820
 void C_vt_003AB4D8::Release()
 {
-    g_feTexDict.Free(m_layer, m_panel);
+    g_feFade.m_texDict.Free(m_layer, m_panel);
     m_panel = 0;
-    g_feTexDict.Free(m_layer + 1, m_textSprite);
+    g_feFade.m_texDict.Free(m_layer + 1, m_textSprite);
     m_active = false;
 }

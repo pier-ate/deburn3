@@ -5,6 +5,7 @@
 #include "core/rdataconst.h"            // g_k3A7ED8
 
 #include <string.h>
+#include "render/graphicsmgr.h"
 
 typedef unsigned long DWORD;
 extern "C" DWORD __stdcall XGetVideoStandard();
@@ -50,8 +51,8 @@ void CGameOptions::Apply()
     g_viewModeB = m_3e ? 2 : 5;
     float y = screenY * -0.0075f;
     float x = screenX * 0.0075f;
-    g_screenOffsetX = x;
-    g_screenOffsetY = y;
+    g_graphicsManager.m_screenOffset.x = x;
+    g_graphicsManager.m_screenOffset.y = y;
     ApplySound();
 }
 

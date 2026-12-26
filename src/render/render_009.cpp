@@ -14,7 +14,7 @@
 #include "world/environment.h"            // g_environment
 #include "game/gameobj.h"                  // RwXbSetRenderStateOOL
 #include <math.h>
-#include "world/texanim.h"                 // g_texAnimPhase
+#include "world/texanim.h"                 // g_graphicsManager.m_texAnimPhase
 #include "cg1/viewcamera.h"
 
 
@@ -160,7 +160,7 @@ void SetTrailPassStates()
     RwXbSetRenderState(0x3C, 0);
     RwXbSetVertexShader(GM_WORD(0x468));
     RwXbSetPixelShader(GM_WORD(0x46C));
-    g_rwXbStageTexture[0] = (void *)((DWORD *)((char *)&g_graphicsManager + 0x4AC))[g_texAnimPhase];
+    g_rwXbStageTexture[0] = (void *)((DWORD *)((char *)&g_graphicsManager + 0x4AC))[g_graphicsManager.m_texAnimPhase];
     RwXbSetStageState(0, 5, 2);
     RwXbSetStageState(0, 10, 0xE0000000);
     RwXbSetStageState(0, 11, 0);
@@ -211,7 +211,6 @@ void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, fl
         D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)vertexBuffer, 20);
 }
 
-extern DWORD g_rsDefault93;             // 0x004D6B34 (render state 0x93's default value)
 
 // A type record as 0x3A3C0 reads it (placeholder names; *type = kind).
 struct SLightTypeB
@@ -302,7 +301,7 @@ void CLightVolume::SetTypeB(int *typeRecord)
     if (rec->flags & 0x20)
         RwXbSetRenderState(0x93, 0);
     else
-        RwXbSetRenderState(0x93, g_rsDefault93);
+        RwXbSetRenderState(0x93, g_graphicsManager.m_rsDefault93);
     if (rec->flags & 0x200) {
         CVec4 scrollConst;
         scrollConst.x = 1.0f - (rec->scroll - floor(rec->scroll));
@@ -326,7 +325,6 @@ void CLightVolume::SetTypeB(int *typeRecord)
 // (+0x484/+0x488, stage 1 = the off-screen scene), 4 additive (+0x418/+0x41C, returns early),
 // 5 nothing, 6/9/10/default the plain lit shaders. Field names follow SLightTypeB.
 class CViewCamera;
-extern CViewCamera *g_currentView;      // 0x004D6520 (app/racetask.h)
 struct SLightTypeA
 {
     int            kind;                // +0x00
@@ -343,11 +341,11 @@ struct SLightTypeA
 // B3_MVP_CULL_WORKAROUND (mvp_loop19r) is OFF since mvploop24: with the camera following the car (round 20)
 // and the physics fixes (round 22) the light chains draw with the original's CULLMODE; see the end of SetType.
 // FUNCTION: 0x000393c0 ?SetType@CLightVolume@@QAEXPAH@Z (MATCH i9b 12 -> 0: only the harness was wrong, its
-// driver did not escape g_currentView; the link matched already. The notes below about 12 are history)
+// driver did not escape g_graphicsManager.m_currentView; the link matched already. The notes below about 12 are history)
 // Each case sends its own pixel-shader constant (the game cross-jumps the calls' tails); the scroll
 // constant is built per arm as in SetTypeB, which also puts every stack slot where the game has it.
 // Case 8 sets pc.w in each arm (that places the pending pop after the w load, as the game does).
-// Before i9b (score 12): only the load order at the top of case 2 differs: the game loads g_currentView
+// Before i9b (score 12): only the load order at the top of case 2 differs: the game loads g_graphicsManager.m_currentView
 // (ECX) and m_target (EAX) before the 0.5f / env loads, ours after them.
 // f12b (108 -> 12): case 2 keeps the view target in a named local declared first and calls
 // `target->m_placement.ToMatrix()`; that gives the game's ECX/EAX pair, which un-rotates the scratch
@@ -470,7 +468,7 @@ void CLightVolume::SetType(int *t)
     }
     case 2: {
         CVec4 c40, c30, c10, pc;
-        CViewTarget *target = g_currentView->m_target;
+        CViewTarget *target = g_graphicsManager.m_currentView->m_target;
         c40.x = 0.5f; c40.y = ty->a; c40.z = 0.0f; c40.w = ty->b;
         c30.x = 1.0f; c30.y = 1.0f; c30.z = 1.0f; c30.w = 1.0f;
         CVec4 e = env * ty->a;
@@ -527,7 +525,7 @@ void CLightVolume::SetType(int *t)
     if (ty->flags & 0x20)
         RwXbSetRenderState(0x93, 0);
     else
-        RwXbSetRenderState(0x93, g_rsDefault93);
+        RwXbSetRenderState(0x93, g_graphicsManager.m_rsDefault93);
     if (ty->flags & 0x200) {
         CVec4 scrollConst;
         scrollConst.x = 1.0f - (ty->scroll - floor(ty->scroll));

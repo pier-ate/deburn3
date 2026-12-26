@@ -29,8 +29,7 @@ PIN_FUNC(ProtoHttpDestroy);
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-unsigned short *g_feTextHeap;
-void *volatile g_eaEsc2[] = { g_menuFlowStorage, &g_feTextHeap };
+void *volatile g_eaEsc2[] = { g_menuFlowStorage, &g_feFade.m_strings.m_next };
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall EaUtf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
 PIN_FUNC(EaUtf8Sink);

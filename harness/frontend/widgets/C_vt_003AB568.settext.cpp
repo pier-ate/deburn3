@@ -4,7 +4,7 @@
 // registers. The other functions of render_004.cpp are reached only through the draw-callback pointers SetText
 // stores; what they call stays unresolved (opaque).
 // HARNESS-LINK: /FORCE:UNRESOLVED
+#include "render/graphicsmgr.h"
 #include "../../../src/frontend/render/render_004.cpp"
 
-CFont *g_font;                          // 0x0055C1C8 stand-in storage (the driver has none without FE_FONTTEXT)
-void *volatile g_escSetText690[] = { &g_font };
+void *volatile g_escSetText690[] = { &g_graphicsManager.m_font };

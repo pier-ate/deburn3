@@ -110,9 +110,10 @@ PIN_FUNC(RwMatrixMul);
 extern D3DSurface *g_effectTarget;
 D3DSurface *g_effectSavedTarget;
 unsigned char g_fe_4A1D2B;
-extern int g_cullTotals[][6];
+#include "physics/vehicletuning.h"
+CTuningBank g_tuningBank;                  // 0x478A50 (p8x: its address is taken in the game, 0x11A91C)
+void *volatile harness_escape_tuning[] = { &g_tuningBank };
 unsigned char g_texturedFlag;
 int g_blendMode;
-float g_shadowMatrix[16], g_shadowConst[4];
 void *g_rwBoundTexture;
 #include "../physics/physics_003.render.cpp"

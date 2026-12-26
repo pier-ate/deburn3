@@ -565,7 +565,7 @@ bool LeaveOnlineSession(int unused, CNetSession *session)
         g_menuFlow.m_state630.m_82 = false;
         buddy->Destroy();
         session->Func_1B7CC0();
-        if (g_feCurrentScreen)
+        if (g_feFade.m_screen)
             g_feFade.Reset();
         g_menuFlow.SetState(0x6D6123044330FCCFui64, 0);
         g_menuFlow.SetState(0x94413E70BF8E74AFui64, 0);

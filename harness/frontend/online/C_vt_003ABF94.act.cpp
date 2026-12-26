@@ -24,8 +24,7 @@ char g_acNetSessionStorage[0x30E00];
 void *volatile g_acNetEsc = &g_acNetSessionStorage;
 extern const char g_lobbyRequestData[];
 const char g_lobbyRequestData[] = "";
-unsigned short *g_feTextHeap;
-void *volatile g_acEscape[] = { &g_feTextHeap };
+void *volatile g_acEscape[] = { &g_feFade.m_strings.m_next };
 
 // 0x63670 CFeFade::Reset: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_acClob(); }

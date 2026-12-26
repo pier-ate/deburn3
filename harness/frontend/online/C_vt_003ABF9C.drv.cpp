@@ -19,6 +19,9 @@
 #define ONL_FEFREE
 #define ONL_SETUP_F0EA0
 #include "online_standins.h"
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 void COnlineScreen3ABF9C::Slot1() {}
 // The buddy client object (0x57C1CC): raw storage, as in the other online drivers.
@@ -59,7 +62,6 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
 // 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out; realigns the frame.
 void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[9] = 1; g_onlClob(); }
 // Globals of Func_B1EA0 (0xB1EA0): the list widget at 0x554940.
-CVec4 g_feColourHighlight;              // 0x5578A0
 extern float g_fe_56F424;
 void *volatile g_escapeB06F0[] = { &g_buddyClient };
 COnlineScreen3ABF9C g_screen;

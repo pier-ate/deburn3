@@ -3,6 +3,13 @@
 #include "world/trafficnet.h"
 #include "world/trafficnode.h"
 #include "world/roadnet.h"
+#include "render/graphicsmgr.h"
+#include "gamemodes/statustable_aae48.h"
+__declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A5A58 = 0.28f;   // 0x003A5A58 (rdataconst.h)
@@ -20,7 +27,6 @@ void __stdcall TrafficReset_1A1E10(void *traffic);   // 0x1A1E10
 void TrafficUpdate_1A20F0(void *traffic);            // 0x1A20F0 (traffic=EBX)
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
-extern CLock g_trafficModelLocks[];   // 0x3FA024
 CVehicleStats g_vehicleStats[8];            // 0x479560
 static volatile int g_unregSink;
 static void (*volatile g_unregFp)();

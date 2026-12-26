@@ -14,10 +14,9 @@
 #include "gamemodes/savestate.h"
 #include "cg1/statemachine.h"
 
-unsigned short *g_feTextHeap;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_p19Escape[] = { &g_options, &g_feTextHeap, &g_fe_46889C, &g_textBank };
+void *volatile g_p19Escape[] = { &g_options, &g_feFade.m_strings.m_next, &g_fe_46889C, &g_textBank };
 // Slot1's data (the game writes them elsewhere).
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D
 // esc312: re-escaped g_fe_4D423D, g_fe_5A375A (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

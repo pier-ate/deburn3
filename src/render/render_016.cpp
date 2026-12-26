@@ -53,7 +53,7 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
     if (pool->count == 0)
         return;
     CMatrix m;
-    CViewTarget *tg = g_currentView->m_target;     // esc668: a pointer local (game: view in ECX, the result slot's lea in EDX)
+    CViewTarget *tg = g_graphicsManager.m_currentView->m_target;     // esc668: a pointer local (game: view in ECX, the result slot's lea in EDX)
     m = tg->m_placement.ToMatrix();
     CVec4 eye = *(CVec4 *)((char *)&g_graphicsManager + 0x660);
     CVec4 right;

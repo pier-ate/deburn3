@@ -14,9 +14,9 @@ void COnlineScreen3ABE8C::ShowLobbyError(int code)
 {
     m_state = 2;
     g_widgetMgr.m_w4A30.m_active = false;
-    g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+    g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
     if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
         g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     }
     g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
@@ -45,7 +45,7 @@ static __forceinline void BuddyLoginAs(const char *name, const UTF16 *fmt)
 // FUNCTION: 0x000991f0 ?Slot0@COnlineScreen3ABE8C@@
 void COnlineScreen3ABE8C::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feFade.m_phase != 5)
         return;
 
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -91,11 +91,11 @@ void COnlineScreen3ABE8C::Slot0()
         case LOBBYREQ_DONE:
             if (g_netSession.IsOnlineFlag5() && g_netSession.FindFreeSlot() > -1) {
                 g_sfx.PlayGameMade();
-                g_fe_557A68 = 1;
-                g_feFlag_55927F = false;
-                g_feScreenTimer = g_fe_557838;
-                g_feScreenPhase = 3;
-                g_fe_557A6C = g_game.input.m_b38;
+                g_feFade.m_result = 1;
+                g_feFade.m_startFlag = false;
+                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_phase = 3;
+                g_feFade.m_pad = g_game.input.m_b38;
                 PlayFeStartSound();
 
                 BuddyLoginAs((const char *)this + 0x0c, g_textBank->strings[0xBF2]);
