@@ -24,6 +24,9 @@
 extern const int g_fe395710[][2];       // 0x395710 (stride 8; text ids of the layout modes)
 extern const int g_fe395728[];          // 0x395728
 extern const int g_carTextIds[];        // 0x39FFB8 text id per car index
+// Start values of the five numbers at +0x48; [1] for mode 7. (q3x: they stand right behind the trail definitions and were read as
+// g_trailDefs[6], past that table's end.)
+extern float g_fe_419188[2][5];         // 0x00419188
 
 // FUNCTION: 0x000b89e0
 // Slot 0: advance the timer and re-lay out in mode 7, or while 0x4D4244 is 0x17.
@@ -277,8 +280,6 @@ extern float g_fe_56FCA4;               // 0x56FCA4
 // memset(.., 0, 5) gives the same split but addresses through `lea edx,[eax+0x20]` (21). esc252: the +0x48 block
 // written through a `float *c` and m_mode re-read from memory as in the game.)
 // Resets the widget for `mode` and loads that mode's colour/size tuning, then lays it out.
-// q3x: the ten floats at 0x419188 stand right behind the trail definitions; they were read as g_trailDefs[6], past that table's end.
-extern float g_fe_419188[2][5];         // 0x00419188 start values of the five numbers at +0x48; [1] for mode 7
 bool C_vt_003AB478::Setup(int mode, int arg)
 {
     m_mode = mode;
