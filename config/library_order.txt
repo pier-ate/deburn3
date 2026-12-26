@@ -2,7 +2,7 @@
 # `python tools/libplace.py --write` from the addresses of their sections in the XBE. tools/finallink.py names one symbol
 # of each in its first object, so that our linker loads them in this order.
 # library | object file | a symbol only this file defines | round (2 = found in the second round over the libraries, not
-# named by us) | first address | equal/differing sections. "differs" = the XBE has another version of this file (QFE): blob
+# named by us; 0 = found by itself in the first round, not named: libplace.NATURAL) | first address | equal/differing sections. "differs" = the XBE has another version of this file (QFE): blob
 xapilib.lib xcalcsig.obj _g_pfnxcseOnline 1 0x1CF537 16/0
 xapilib.lib xgetvideostandard.obj _XGetVideoStandard@0 1 0x1CF8EA 1/0
 xapilib.lib xgetvideoflags.obj _XGetVideoFlags@0 1 0x1CF913 1/0
@@ -43,9 +43,9 @@ xapilib.lib krnlptch.obj _XapiRestrictCodeSelectorLimit@0 1 0x1D3ECB 5/0
 xapilib.lib xapiheap.obj _HeapCreate@12 1 0x1D3FF4 6/0
 xapilib.lib xemodule.obj _XGetSectionHandleA@4 1 0x1D40B7 4/0
 xapilib.lib xgetparentalcontrolsetting.obj _XGetParentalControlSetting@0 1 0x1D4167 1/0
-xapilib.lib xidinp.obj _XInputOpen@16 1 0x363C24 6/0
-xapilib.lib xpp.obj _XdReportDeviceInsertionRemoval@12 1 0x363D2C 4/0
-xapilib.lib typeinfo.obj ?XID_EndTypeDescriptionTable@@3KA 1 0x362AE0 7/0
+xapilib.lib xidinp.obj _XInputOpen@16 1 0x363C24 7/0
+xapilib.lib xpp.obj _XdReportDeviceInsertionRemoval@12 1 0x363D2C 5/0
+xapilib.lib typeinfo.obj _IrRemoteTypeInfoENTRY 1 0x362AE0 10/0
 xapilib.lib xapitls.obj __tls_index 1 0x41A7D4 4/1 differs
 xapilib.lib heap.obj _MmHeapDeCommitFreeBlockThreshold 1 0x1D418C 23/0
 xapilib.lib powerdwn.obj _XAutoPowerDownResetTimer@0 1 0x1D67A4 3/0
@@ -53,26 +53,28 @@ xapilib.lib xapiterm.obj _XapiShutdownIrpCompleteEvent 1 0x1D6845 7/0
 xapilib.lib contsig.obj _XapipContentDirectoryTemplate 1 0x1D68C4 5/0
 xapilib.lib xapidlla.obj _XapiChangeCodeSelectorLimit@8 1 0x1D6AAC 1/0
 xapilib.lib compstra.obj _g_rgdwLoc 1 0x3C03E0 1/0
-xapilib.lib xid.obj ?XID_Globals@@3U_XID_GLOBALS@@A 1 0x41A7D8 31/0
+xapilib.lib xid.obj ?XID_gResourceRequirements@@3U_USB_RESOURCE_REQUIREMENTS@@A 1 0x41A7D8 35/0
 xapilib.lib usbdev.obj ?USBD_SubmitSynchronousRequestComplete@@YGXPAT_URB@@PAU_KEVENT@@@Z 1 0x364D94 26/0
-xapilib.lib usbd.obj _USBD_EndClassDescriptionTable 1 0x365318 10/0
-xapilib.lib usbinit.obj ?sm_2ndLevelHub@IUsbInit@@0EA 1 0x362B10 7/0
-xapilib.lib usbmem.obj ?USBD_PageZeroBytesRemaining@@3KA 1 0x365454 5/0
-xapilib.lib tree.obj ?g_DeviceTree@@3VCDeviceTree@@A 1 0x41A880 40/0
-xapilib.lib ohcd.obj _OHCD_PoolAllocateEndpoint@0 1 0x366280 14/0
-xapilib.lib hub.obj ?GLOBAL_HubInfo@@3U_USBHUB_INFO@@A 1 0x41A968 29/0
-xapilib.lib roothub.obj @OHCD_RootHubProcessHotPlug@8 1 0x367551 5/0
-xapilib.lib schedule.obj @OHCD_ScheduleAddEndpointControlOrBulk@8 1 0x367751 6/0
+xapilib.lib usbd.obj _USBD_EndClassDescriptionTable 1 0x41A878 13/0
+xapilib.lib usbinit.obj ?sm_2ndLevelHub@IUsbInit@@0EA 1 0x362B10 8/0
+xapilib.lib usbmem.obj ?USBD_PageZeroBytesRemaining@@3KA 1 0x362C08 5/0
+xapilib.lib tree.obj ?g_DeviceTree@@3VCDeviceTree@@A 1 0x41A880 41/0
+xapilib.lib ohcd.obj _OHCD_PoolAllocateEndpoint@0 1 0x363496 17/0
+xapilib.lib hub.obj _USBHUB_DescriptionPointer 1 0x41A968 32/0
+xapilib.lib roothub.obj @OHCD_RootHubProcessHotPlug@8 1 0x3636CB 6/0
+xapilib.lib pool.obj @OHCD_fPoolInit@4 1 0x36377B 2/0
+xapilib.lib schedule.obj @OHCD_ScheduleInitialize@4 1 0x363940 7/0
+xapilib.lib devsys.obj _OHCD_DevSysCheckHardware@4 1 0x3639A1 2/0
 xapilib.lib isr.obj _IsrEntryCount 1 0x41AA2C 14/0
 xapilib.lib isoch.obj _OHCD_IsochPoolAllocateEndpoint@0 1 0x3683AA 8/0
 xapilib.lib transfer.obj _OHCD_PoolAllocateTD@4 1 0x368A06 13/0
-xapilib.lib mountmu.obj _g_XapiCurrentUserDevices 1 0x369EB3 2/0
-xapilib.lib mu.obj ?MU_gResourceRequirements@@3U_USB_RESOURCE_REQUIREMENTS@@A 1 0x41D5D0 17/0
-xapilib.lib disk.obj ?ReverseEndian@@YGKK@Z 1 0x36A48E 21/0
-xapilib.lib mrb.obj ?MU_MrbTimeout@@YGXPAU_KDPC@@PAX11@Z 1 0x36B021 13/0
 xapilib.lib cancelio.obj _XapiDpcForCancelIo@16 2 0x24D2D7 2/0
 xapilib.lib muldiv.obj _MulDiv@12 2 0x24D3D0 1/0
 xapilib.lib process.obj _IsBadReadPtr@8 2 0x24D4F0 3/0
+xapilib.lib mountmu.obj _g_XapiCurrentUserDevices 2 0x362CC4 2/0
+xapilib.lib mu.obj ?MU_gResourceRequirements@@3U_USB_RESOURCE_REQUIREMENTS@@A 2 0x41D5D0 18/0
+xapilib.lib disk.obj ?ReverseEndian@@YGKK@Z 2 0x36A48E 21/0
+xapilib.lib mrb.obj ?MU_MrbTimeout@@YGXPAU_KDPC@@PAX11@Z 2 0x36B021 13/0
 xmv.lib decoder.obj ?g_MixBins@XMV@@3PAU_DSMIXBINS@@A 1 0x2CC200 13/0
 xmv.lib memset.obj ?ClearMemory@XMV@@YIXPAXK@Z 1 0x2CD199 8/0
 xmv.lib backend.obj ?RenderBlockToYUY2@XMV@@YGXPAE00KK0K@Z 1 0x2CD277 10/0
@@ -84,48 +86,49 @@ xmv.lib deblock.obj ?FilterHorizontalEdge@XMV@@YGXPAEJJJ@Z 1 0x2D0901 10/0
 xmv.lib motioncomp.obj ?MotionCompensationNoErrorNoRounding@XMV@@YGXPAEK0KHH@Z 1 0x2D0ED7 26/0
 xmv.lib tables.obj ?g_XIntra8HuffmanTables@XMV@@3PAU_XIntra8HuffmanTable@1@A 1 0x2D49C8 4/0
 xmv.lib xintra8.obj ?g_OrientationRemap@XMV@@3PAEA 1 0x2D275E 19/0
-dsound.lib dsapi.obj ?m_wfxMixDest@CDirectSoundBufferSettings@DirectSound@@2UtWAVEFORMATEX@@B 1 0x1D6AD1 162/0
-dsound.lib dscommon.obj ?m_dwRefCount@CFpState@DirectSound@@0KA 1 0x300460 14/0
-dsound.lib hrtf.obj ?m_nAlgorithm@CHRTFSource@DirectSound@@0IA 1 0x300B4C 39/0
-dsound.lib globals.obj _g_DirectSoundCriticalSection 1 0x300464 19/0
-dsound.lib gpdsp.obj ??0CMcpxGPDspManager@DirectSound@@QAE@XZ 1 0x3004C8 13/0
-dsound.lib wmaxmo.obj ?g_WmaXmoPostSeekToTimeSilence@@3KA 1 0x36C18C 59/0
-dsound.lib mcpapu.obj ?m_Interrupt@CMcpxAPU@DirectSound@@1U_KINTERRUPT@@A 1 0x1D6AD9 49/0
-dsound.lib wmaudio.obj _WMAFileDecodeClose@4 1 0x302284 10/0
-dsound.lib wmaudio_parse.obj _CLSID_AsfXStreamTypeDRMAuxData 1 0x30C994 17/0
-dsound.lib wmadecs_api.obj _WMARawDecInit@44 1 0x30450F 6/0
-dsound.lib msaudiodec.obj _audecDelete_XDS@4 1 0x304640 13/0
-dsound.lib msaudio.obj _msaudioGetSamplePerFrame_XDS@16 1 0x3054D0 41/0
-dsound.lib strmdec_wma.obj _getMask 1 0x30CC28 11/0
-dsound.lib x86.obj _auSaveHistoryMono_XDS@12 1 0x30780D 4/0
-dsound.lib entropydec.obj _prvGetNextRunDEC_XDS@12 1 0x3098B5 9/0
-dsound.lib dectables.obj _g_rgfltLsfReconLevel 1 0x30CDB0 1/0
-dsound.lib lowrate_common.obj _cfltInverseRand2Float_XDS 1 0x31A650 23/0
-dsound.lib fft.obj _prvFFT4DCT_XDS@8 1 0x31A6A8 11/0
-dsound.lib lpc.obj _g_rgiLsfReconLevel_XDS 1 0x31A700 21/0
-dsound.lib huffdec.obj _huffDecGet@20 1 0x30C891 1/0
-dsound.lib mcpstrm.obj ?HasPendingData@CMcpxStream@DirectSound@@QAEHXZ 1 0x36C21C 44/0
-dsound.lib dsmath.obj ?NormalizeVector2@Math@DirectSound@@YGMPAU_D3DVECTOR@@@Z 1 0x2F9D72 6/0
-dsound.lib heap.obj ?m_pSlopMemoryHeap@CMcpxSlopMemoryHeap@DirectSound@@2PAV12@A 1 0x36C244 31/0
-dsound.lib mcpvoice.obj ?m_dwStuckVoiceCount@CMcpxVoiceClient@DirectSound@@2KA 1 0x36C258 52/0
-dsound.lib mcpbuf.obj ?MapBuffer@CMcpxBuffer@DirectSound@@IAEXK@Z 1 0x36C280 42/0
-dsound.lib i3dl2.obj ?m_dwSamplesPerSec@CI3DL2Listener@DirectSound@@2KB 1 0x300370 36/0
-dsound.lib dspdma.obj ??0CMcpxDspScratchDma@DirectSound@@QAE@H@Z 1 0x2FD458 6/0
-dsound.lib cipher.obj ?lfsr@@YGX_KPAXK@Z 1 0x300BF0 4/0
-dsound.lib mcpxcore.obj ?m_adwEPOutputBufferSizes@CMcpxCore@DirectSound@@2QBKB 1 0x36C2CC 33/0
-dsound.lib float.obj _prvAdaptTrigToSubframeConfig_XDS@4 1 0x1D6AE1 5/0
-dsound.lib ac97.obj ?m_dwSilenceSize@CAc97Channel@DirectSound@@2KB 1 0x30042C 34/0
-dsound.lib epdsp.obj ?AC3GetTotalScratchSize@CMcpxEPDspManager@DirectSound@@SGKXZ 1 0x76B940 11/0
-xonlines.lib xonline.obj ?g_pszDNSName@@3PAPADA 1 0x41CC7C 39/0
-xonlines.lib xnet.obj ?g_pXn@@3PAVCXn@@A 1 0x20F9AE 49/0
+dsound.lib dsapi.obj ?m_wfxMixDest@CDirectSoundBufferSettings@DirectSound@@2UtWAVEFORMATEX@@B 1 0x1D6AD1 210/0
+dsound.lib dscommon.obj ?m_asStep@CImaAdpcmCodec@DirectSound@@0QBFB 0 0x2F74D0 15/0
+dsound.lib hrtf.obj ?m_nAlgorithm@CHRTFSource@DirectSound@@0IA 0 0x2F7724 39/0
+dsound.lib globals.obj _g_DirectSoundCriticalSection 0 0x300150 19/0
+dsound.lib gpdsp.obj ??0CMcpxGPDspManager@DirectSound@@QAE@XZ 0 0x2F7E2E 13/0
+dsound.lib wmaxmo.obj ?g_WmaXmoPostSeekToTimeSilence@@3KA 0 0x36C18C 62/0
+dsound.lib mcpapu.obj ?m_Interrupt@CMcpxAPU@DirectSound@@1U_KINTERRUPT@@A 0 0x1D6AD9 50/0
+dsound.lib wmaudio.obj _WMAFileDecodeClose@4 0 0x302284 11/0
+dsound.lib wmaudio_parse.obj _CLSID_AsfXStreamTypeDRMAuxData 0 0x302FC7 17/0
+dsound.lib wmadecs_api.obj _WMARawDecInit@44 0 0x30450F 6/0
+dsound.lib msaudiodec.obj _audecDelete_XDS@4 0 0x304640 13/0
+dsound.lib main.obj _g_pRight 0 0x30CAD4 2/0
+dsound.lib msaudio.obj _msaudioGetSamplePerFrame_XDS@16 0 0x3054D0 42/0
+dsound.lib strmdec_wma.obj _getMask 0 0x307264 11/0
+dsound.lib x86.obj _auSaveHistoryMono_XDS@12 0 0x30780D 6/0
+dsound.lib entropydec.obj _prvGetNextRunDEC_XDS@12 0 0x3098B5 9/0
+dsound.lib dectables.obj _g_rgfltLsfReconLevel 0 0x30CDB0 1/0
+dsound.lib lowrate_common.obj _cfltInverseRand2Float_XDS 0 0x30A5EC 23/0
+dsound.lib fft.obj _prvFFT4DCT_XDS@8 0 0x30B33B 11/0
+dsound.lib lpc.obj _g_rgiLsfReconLevel_XDS 0 0x30BAA0 21/0
+dsound.lib huffdec.obj _huffDecGet@20 0 0x30C891 1/0
+dsound.lib mcpstrm.obj ?HasPendingData@CMcpxStream@DirectSound@@QAEHXZ 0 0x36C21C 45/0
+dsound.lib dsmath.obj ?NormalizeVector2@Math@DirectSound@@YGMPAU_D3DVECTOR@@@Z 0 0x2F9D72 6/0
+dsound.lib heap.obj ?m_pSlopMemoryHeap@CMcpxSlopMemoryHeap@DirectSound@@2PAV12@A 0 0x36C244 33/0
+dsound.lib mcpvoice.obj ?m_dwStuckVoiceCount@CMcpxVoiceClient@DirectSound@@2KA 0 0x36C258 53/0
+dsound.lib mcpbuf.obj ?MapBuffer@CMcpxBuffer@DirectSound@@IAEXK@Z 0 0x36C280 44/0
+dsound.lib i3dl2.obj ?m_dwSamplesPerSec@CI3DL2Listener@DirectSound@@2KB 0 0x2FC98A 36/0
+dsound.lib dspdma.obj ??0CMcpxDspScratchDma@DirectSound@@QAE@H@Z 0 0x2FD458 6/0
+dsound.lib cipher.obj ?lfsr@@YGX_KPAXK@Z 0 0x2FD6A5 4/0
+dsound.lib mcpxcore.obj ?m_adwEPOutputBufferSizes@CMcpxCore@DirectSound@@2QBKB 0 0x36C2CC 34/0
+dsound.lib float.obj _prvAdaptTrigToSubframeConfig_XDS@4 0 0x1D6AE1 5/0
+dsound.lib ac97.obj ?m_dwSilenceSize@CAc97Channel@DirectSound@@2KB 0 0x2FE443 34/0
+dsound.lib epdsp.obj ?AC3GetTotalScratchSize@CMcpxEPDspManager@DirectSound@@SGKXZ 0 0x76B940 11/0
+xonlines.lib xonline.obj ?g_pszDNSName@@3PAPADA 1 0x41CC7C 43/0
+xonlines.lib xnet.obj ?g_pXn@@3PAVCXn@@A 1 0x20F9AE 62/0
 xonlines.lib sock.obj ?SockCountSendTotal@CXnSock@@CGIPAU_WSABUF@@I@Z 1 0x339841 54/0
 xonlines.lib xnetp.obj _XNetOpenConfigVolume@0 1 0x33BAB7 26/0
 xonlines.lib ip.obj ?IpTerm2@CXnIp@@IAEXXZ 1 0x33BF9E 89/3 differs
-xonlines.lib base.obj ?s_XNetParamsMax@CXnBase@@0UXNetParams@@B 1 0x3410ED 42/0
+xonlines.lib base.obj ?s_XNetParamsMax@CXnBase@@0UXNetParams@@B 1 0x3410ED 41/0
 xonlines.lib reboot.obj ?TitleRebootPath@@3PADA 1 0x3C4428 15/0
 xonlines.lib xontask.obj ?TaskInitializeContext@CXo@@IAEXPAUXONLINETASK_CONTEXT@@@Z 1 0x31B4C7 4/0
 xonlines.lib users.obj ?CompleteRecentLogonTimeCacheOpenTask@CXo@@IAEXXZ 1 0x31B505 12/0
-xonlines.lib logon.obj ?g_dwMACSRetryDelayInMilliSeconds@@3PAKA 1 0x3C4488 55/1 differs
+xonlines.lib logon.obj ?g_dwMACSRetryDelayInMilliSeconds@@3PAKA 1 0x3C4488 54/1 differs
 xonlines.lib titlecache.obj ??0CTitleCache@@QAE@PAVCXo@@K@Z 1 0x3201E1 14/0
 xonlines.lib presence.obj ?g_PresenceURLs@@3PAPBDA 1 0x41CC94 77/1 differs
 xonlines.lib feedback.obj ?FeedbackResetHistory@CXo@@IAEJK@Z 1 0x32501F 1/0
@@ -135,18 +138,18 @@ xonlines.lib accounts.obj ?WToUtf8@CXo@@IAEPAEPAGPAEPBG@Z 1 0x32667B 1/0
 xonlines.lib advnotif.obj ?UpdateFromMessageQueue@CAdvNotifUser@@AAEHHKKPAK0PAUXONLINE_ADVNOTIF_NOTIFICATIONS@@@Z 1 0x3266D7 9/0
 xonlines.lib stats.obj ?rgxrltypeFromxstatstype@@3PAW4XRL_TYPE@@A 1 0x3C44C8 2/0
 xonlines.lib krb5.obj ?KRB5_Module_Startup@@YGXPAUtagASN1module_t@@@Z 1 0x3269B0 58/0
-xonlines.lib localcache.obj ?g_xonCacheParams@@3QAY04$$CBGA 1 0x329900 87/0
+xonlines.lib localcache.obj ?g_xonCacheParams@@3QAY04$$CBGA 1 0x329900 86/0
 xonlines.lib xrlutil.obj ?g_rgszMonths@@3QAY03$$CBDA 1 0x41CC9C 39/0
 xonlines.lib memutil.obj ?XoSysAlloc@@YGPAXIK@Z 1 0x32CBAB 9/0
-xonlines.lib baseio.obj ?ReadWriteFileContinue@CXo@@IAEJPAUXONLINETASK_HANDLE__@@@Z 1 0x32CC76 15/0
-xonlines.lib nicx.obj ?s_InterruptObject@CXnNic@@0U_KINTERRUPT@@A 1 0x41CCA8 26/0
+xonlines.lib baseio.obj ?ReadWriteFileContinue@CXo@@IAEJPAUXONLINETASK_HANDLE__@@@Z 1 0x32CC76 14/0
+xonlines.lib nicx.obj ?s_InterruptObject@CXnNic@@0U_KINTERRUPT@@A 1 0x41CCA8 27/0
 xonlines.lib ipdns.obj ?InitFromString@CDnsName@@QAEHPBD@Z 1 0x342A49 12/0
 xonlines.lib ipqos.obj ?IpQosCliSignal@CXnIp@@QAEXPAUCQosCli@1@@Z 1 0x3430F4 31/1 differs
 xonlines.lib ipcfg.obj ?IpConfigTerm@CXnIp@@IAEXXZ 1 0x3453C6 34/0
 xonlines.lib enet.obj ?EnetCaptureXfer@CXnEnet@@IAEPAEPAEI0H@Z 1 0x3484DF 19/0
 xonlines.lib halx.obj ?HalQueryTsc@@YGXPAT_LARGE_INTEGER@@@Z 1 0x348E95 6/0
-xonlines.lib socktcp.obj ?TcpValidateSeqs@CXnSock@@AAEHPAVCTcpSocket@@KKPAK1@Z 1 0x349085 45/0
-xonlines.lib sockudp.obj ?UdpShutdown@CXnSock@@AAEJPAVCSocket@@K@Z 1 0x34B15E 7/1 differs
+xonlines.lib socktcp.obj ?TcpValidateSeqs@CXnSock@@AAEHPAVCTcpSocket@@KKPAK1@Z 1 0x349085 46/0
+xonlines.lib sockudp.obj ?UdpShutdown@CXnSock@@AAEJPAVCSocket@@K@Z 1 0x34B15E 8/1 differs
 xonlines.lib tcpipxsum.obj _tcpipxsum@12 1 0x34B8DC 1/0
 xonlines.lib ipicmp.obj ?IpRecvIcmp@CXnIp@@AAEXPAVCPacket@@PAUCIpHdr@@PAXI@Z 1 0x34BA28 1/0
 xonlines.lib md5.obj ?msr_MD5Init@@YGHPAUmsr_MD5_CTX@@@Z 1 0x34BB86 5/0
@@ -155,7 +158,7 @@ xonlines.lib messaging.obj ?g_fXOnlineMessageAllowUnknownMsgTypes@@3HA 1 0x41CD2
 xonlines.lib upnpnat.obj ?pbFixedSOAPWANPPPHeaders@@3PAEA 1 0x3C5CD8 78/0
 xonlines.lib contutil.obj ?SetEndOfFileNt@CXo@@IAEJPAXK@Z 1 0x333274 4/0
 xonlines.lib dirops.obj ?s_rgpfndircrawlHandlers@CXo@@1QBQ81@AEJPAUXONLINETASK_DIRCRAWL@@@ZB 1 0x33338E 10/0
-xonlines.lib livesign.obj ?XCalculateLiveSignatureBegin@@YGPAXK@Z 1 0x3337A0 4/0
+xonlines.lib livesign.obj ?XCalculateLiveSignatureBegin@@YGPAXK@Z 1 0x3BFDB0 5/0
 xonlines.lib presmsg.obj ?g_PresMsgXrlInfo@@3QBUXRL_INFO@@B 1 0x3338D8 12/0
 xonlines.lib storul.obj ?s_rgpfnstorulHandlers@CXo@@1QBQ81@AEJPAUXONLINETASK_STORAGE_UPLOAD@@@ZB 1 0x333E81 31/3 differs
 xonlines.lib teams.obj ?g_TeamsXrlInfo@@3UXRL_INFO@@B 1 0x3C5D78 10/0
@@ -169,7 +172,7 @@ xvoice.lib vfntinterface.obj _nciCreateVoiceFontSCMR3200 1 0x2277A0 1/0
 xvoice.lib nciscmr3200.obj _nciGetInfoSCMR3200 1 0x227800 14/0
 xvoice.lib vfntutility.obj _VFntCopyLocBlockToExpBlock 1 0x228100 6/0
 xvoice.lib vfntcreatefont.obj _VFntInitializeVoiceFontBlock 1 0x228250 13/0
-xvoice.lib hawk2.obj ?HAWK_gResourceRequirements@@3U_USB_RESOURCE_REQUIREMENTS@@A 1 0x41D160 33/0
+xvoice.lib hawk2.obj ?HAWK_gResourceRequirements@@3U_USB_RESOURCE_REQUIREMENTS@@A 1 0x3B2384 37/0
 xvoice.lib packsc.obj _NellyPackSC3 1 0x228450 6/0
 xvoice.lib coder.obj _NellyQuantSC3 1 0x228530 5/0
 xvoice.lib encsc.obj _Kaiwin0 1 0x228670 18/0
@@ -270,8 +273,8 @@ xvoice.lib psmaxa6w7as.obj _ownippsMax_32f 1 0x241BD0 1/0
 xvoice.lib psmaxm6a6as.obj _ownippsMax_64f 1 0x241CC0 1/0
 xvoice.lib psmaxa6as.obj _ownippsMax_16s 1 0x241EC0 1/0
 xvoice.lib nurand.obj _NuRand 1 0x241F90 1/0
-xvoice.lib xhvengine.obj ?g_wfx@XHVNamespace@@3UtWAVEFORMATEX@@A 2 0x24DAD2 40/0
-xvoice.lib voicechatmode.obj __xhv_voicechat_mode 2 0x24E3CE 65/0
+xvoice.lib xhvengine.obj ?g_wfx@XHVNamespace@@3UtWAVEFORMATEX@@A 2 0x24DAD2 45/0
+xvoice.lib voicechatmode.obj __xhv_voicechat_mode 2 0x24E30D 66/0
 xvoice.lib xhvutils.obj ??0CEncoderInputStream@XHVNamespace@@QAE@XZ 2 0x24EF8A 22/0
 xvoice.lib localtalker.obj ?s_bEnableHeadphone@CLocalTalker@XHVNamespace@@0HA 2 0x24F200 34/3 differs
 xvoice.lib voicecodecsutils.obj ?g_pCustomStack@XHVNamespace@@3PAXA 2 0x24FAAF 7/0
@@ -300,12 +303,14 @@ xvoice.lib avgfilter_dual.obj - 2 0x3C70C4 1/0
 xvoice.lib melcep_Int.obj _piNLogC 2 0x3C70F8 2/0
 xvoice.lib pswtfixa6as.obj - 2 0x3FB9E4 1/0
 libcmt.lib sprintf.obj _sprintf 1 0x243215 1/0
-libcmt.lib onexit.obj ___onexitinit 1 0x24326D 5/0
+libcmt.lib onexit.obj ___onexitinit 1 0x24326D 6/0
 libcmt.lib purevirt.obj ___pPurecall 1 0x24335F 2/0
 libcmt.lib ceil.obj _ceil 1 0x243373 3/0
 libcmt.lib qsort.obj _qsort 1 0x243450 2/0
 libcmt.lib floor.obj _floor 1 0x243743 3/0
 libcmt.lib snprintf.obj __snprintf 1 0x243816 1/0
+libcmt.lib delete.obj ??3@YAXPAX@Z 1 0x24386D 1/0
+libcmt.lib new.obj ??2@YAPAXI@Z 1 0x243872 1/0
 libcmt.lib strncpy.obj _strncpy 1 0x243880 1/0
 libcmt.lib strncmp.obj _strncmp 1 0x2439B0 1/0
 libcmt.lib atox.obj _atol 1 0x2439E9 3/0
@@ -348,15 +353,17 @@ libcmt.lib fpinit.obj __FPmtterm 1 0x244DA4 5/0
 libcmt.lib ftol2.obj __ftol2 1 0x244DF0 1/0
 libcmt.lib 87ctrigh.obj _sinh 1 0x244E68 1/0
 libcmt.lib pow.obj __pow_default 1 0x244E98 2/0
-libcmt.lib _file.obj __cflush 1 0x2450AD 8/0
+libcmt.lib _file.obj __cflush 1 0x2450AD 10/0
 libcmt.lib ftell.obj __ftell_lk 1 0x24520E 3/0
 libcmt.lib fflush.obj __flush 1 0x2453B1 7/0
 libcmt.lib fseek.obj __fseek_lk 1 0x24556A 3/0
+libcmt.lib feoferr.obj _feof 1 0x245642 1/0
 libcmt.lib fputs.obj _fputs 1 0x24564D 2/0
 libcmt.lib fgets.obj _fgets 1 0x2456C4 2/0
-libcmt.lib fwrite.obj __fwrite_lk 1 0x24574A 1/0
-libcmt.lib fread.obj __fread_lk 1 0x2458AD 1/0
+libcmt.lib fwrite.obj __fwrite_lk 1 0x24574A 3/0
+libcmt.lib fread.obj __fread_lk 1 0x2458AD 3/0
 libcmt.lib fclose.obj __fclose_lk 1 0x2459F1 3/0
+libcmt.lib fopen.obj __fsopen 1 0x245A8E 3/0
 libcmt.lib strlen.obj _strlen 1 0x245B00 1/0
 libcmt.lib strcmp.obj _strcmp 1 0x245B90 1/0
 libcmt.lib strcat.obj _strcpy 1 0x245C20 1/0
@@ -382,7 +389,7 @@ libcmt.lib util.obj __d_mzero 1 0x247588 5/0
 libcmt.lib fpctrl.obj __statfp 1 0x2476C1 5/0
 libcmt.lib ismbspc.obj __ismbcspace 1 0x247752 1/0
 libcmt.lib input.obj __input 1 0x247782 4/0
-libcmt.lib tidtable.obj _gpFlsFree 1 0x248347 10/0
+libcmt.lib tidtable.obj ___pmtinit 1 0x248347 10/0
 libcmt.lib fp8.obj __setdefaultprecision 1 0x248557 1/0
 libcmt.lib isctype.obj __isctype 1 0x248569 4/0
 libcmt.lib crt0init.obj ___xt_z 1 0x3BFDC8 4/0
@@ -406,7 +413,7 @@ libcmt.lib powhlp.obj __d_inttype 1 0x249D5C 5/0
 libcmt.lib _newmode.obj __newmode 1 0x41D49C 1/0
 libcmt.lib nlsdata2.obj ___lc_collate_cp 1 0x41D4A0 4/0
 libcmt.lib _sftbuf.obj __stdbuf 1 0x249F13 3/0
-libcmt.lib ioinit.obj ___badioinfo 1 0x249FC5 2/0
+libcmt.lib ioinit.obj ___badioinfo 1 0x249FC5 3/0
 libcmt.lib closeall.obj __fcloseall 1 0x24A02A 2/0
 libcmt.lib dosmap.obj __errno 1 0x24A0AE 7/0
 libcmt.lib lseek.obj __lseek_lk 1 0x24A133 6/0
@@ -431,7 +438,7 @@ libcmt.lib ungetc.obj __ungetc_lk 1 0x24B2C6 1/0
 libcmt.lib mbtowc.obj _mbtowc 1 0x24B332 1/0
 libcmt.lib matherr.obj __matherr_flag 1 0x3C6A88 2/0
 libcmt.lib winxfltr.obj __XcptActTabCount 1 0x3C6A90 1/0
-libcmt.lib mbctype.obj __setmbcp 1 0x24B369 7/0
+libcmt.lib mbctype.obj __setmbcp 1 0x24B369 8/0
 libcmt.lib thread.obj __mtxthreadnotification@4 1 0x24B5EC 4/0
 libcmt.lib initcrit.obj ___crtInitCritSecAndSpinCount 1 0x24B616 4/0
 libcmt.lib fputwc.obj __putwc_lk 1 0x24B687 1/0
@@ -455,9 +462,10 @@ libcmt.lib constpow.obj __pow10neg 1 0x3C6C80 1/0
 libcmt.lib ncommode.obj __commode 1 0x41D5AC 1/0
 libcmt.lib txtmode.obj __fmode 1 0x41D5B0 1/0
 libcmt.lib llshr.obj __allshr 2 0x257470 1/0
+libcmt.lib 87ctran.obj _exp 2 0x257494 1/0
 libcmt.lib acos.obj _acos 2 0x2574B0 2/0
 libcpmt.lib wctrans.obj - 1 0x38FEA8 1/0
 libc.lib hooks.obj ?__pInconsistency@@3P6AXXZA 1 0x24D1CF 4/0
 libc.lib lowhelpr.obj __NLG_Return 1 0x24D210 1/0
-libc.lib unhandld.obj ?__CxxUnhandledExceptionFilter@@YGJPAU_EXCEPTION_POINTERS@@@Z 1 0x24D25C 4/0
+libc.lib unhandld.obj ?__CxxUnhandledExceptionFilter@@YGJPAU_EXCEPTION_POINTERS@@@Z 1 0x24D25C 6/0
 libc.lib validate.obj ?_ValidateExecute@@YAHP6GHXZ@Z 1 0x24D2C0 1/0

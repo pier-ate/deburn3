@@ -2917,4 +2917,55 @@ object (`tools/finalpairs.py`). finaldata.py uses that before names and comments
 3, but is worse as a whole (2,434): 0xB4B10, a load-order tie, came out 0x10 shorter and moved the 2,629 functions behind it. Replaced objects change the symbol numbers in front of such ties;
 `finallink.py --pad N` puts a symbol pad there (not used in a link yet). 0x18D0E0 loses two registers with the `inline_depth(1)` form at pads 0 and 16, although it matches in a two-object link: that form is not settled.
 
+## q20x: every library section at its place (2026-12-26)
+
+XMV, DSOUND, WMADEC, XONLINE, XNET, D3D, XGRPH and XPP have the original's start and size in the final link (`finallink_q20a`), and `.XTLID` its size. In `.text` every library
+lies at one distance, +0x290, which is our extra game functions in front of them (q12x, cause 1). What was wrong:
+
+**1. /OPT:ICF keeps the copy that its sort puts first, not the first one loaded.** Read from Link.Exe 7.10.3077 (routine 0x448F00) and compared with its link log: for every section
+group the linker makes one list of ALL COMDAT sections in load order, the ones /OPT:REF will drop included; a COMDAT name counts once in the program, static COMDATs once per object,
+`_$E` functions and empty sections not at all. It sorts the list with the CRT's `qsort`, which does not keep the order of equal elements, by **number of relocations, then size**, and
+keeps the first referenced section of each run of equal ones. So which of two equal functions survives, and where it stands, depends on the number of ALL functions of the group.
+`python tools/linkicf.py LINK.rsp OUT.tsv` writes the lists of a real link (debug API) with the sorted place; `order()` in it repeats the sort (tools/test_linkicf.py).
+
+**2. Do not name every library file.** A file that is loaded and leaves no byte (dsound's wavexmo, ac97xmo, dsoundi, main) still stands in those lists. With all other files named in
+the first object it was loaded last, and DSOUND and WMADEC kept other copies (14 and 7 runs of distances). dsound.lib gets one name, `dsapi.obj`; the linker's own order is then the
+game's (`NATURAL` in tools/libplace.py, round 0 in config/library_order.txt). The same change makes xapilib, xonlines, xvoice and libcmt worse: their roots are needed.
+
+**3. A file behind a file of a later library is of the linker's second round.** xapilib's mountmu, mu, disk and mrb stand behind xvoice's hawk2 in XPP; they were named in the first.
+
+**4. Wrong names for equal functions.** `tools/libplace.py` now follows the calls when bytes are equal, reads section names above eight characters, and places small functions into
+the gaps between their neighbours. References of the RenderWare and XHV code had gone to the wrong library function: `_fwrite` 0x245861 (we called `_fread`), `__fsopen` 0x245A8E,
+`_fopen` 0x245AEA, `_XHVEngine_UnregisterRemoteTalker@16` 0x24E020 (we called Register..), `_XHVEngine_SetMixBinMapping@24` 0x24E060 and `_XHVEngine_SetPlaybackPriority@24` 0x24E084
+(we called SubmitIncomingVoicePacket for both), `_IDirectSoundBuffer_SetMixBinVolumes@8` 0x2F5658. These were 0xD0 bytes of libcmt and 0x70 of DSOUND. `___crtTlsAlloc@4` 0x24847E and
+`IpConfigProbe` 0x3419F0 were never missing: their bytes occur inside other functions.
+
+**5. Files of another version.** xnetp.obj is one as well (xbox-platform.md), so it is linked as the game's bytes like the other ten. A blob keeps its input section's name (`XNET_RD`),
+and a literal that a later file of ours also has is given its own name (presence.obj's 0x772D00), so that the later copy is dropped.
+
+**6. `.XTLID`** is made by imagebld from the map by library name: the patched copies are written to `libs/xonlines.lib` instead of `b3_xonlines.lib`.
+
+| | before (q12a) | after (q20a) | |
+|---|---|---|---|
+| DSOUND | -0x70, 14 runs | 0 | causes 2 and 4 |
+| WMADEC | +4, 7 runs | 0 | 2 |
+| XPP | -4, 19 runs | 0 | 1, 3 |
+| XNET | -8, 8 runs | 0 | 5; HTONS and HTONL (24 bytes) in another order |
+| XONLINE | 0 (four pairs crossed) | the same | 1, see below |
+| XON_RD | +0x44, 16 runs | +0x40, 12 runs | five literals, see below |
+| .XTLID | -0x2E0 | 0, 290 of 292 rows | 6 |
+| libcmt | five distances, 0xD0 apart | one | 4 |
+| xcalcsig.obj | +0x1A / -0x98 | 0 | 1, came right with the rest |
+
+**Left, and why.**
+- XONLINE (DownloadCleanupThrottleSettings 0x32515F, three pairs in krb5.obj), HTONS / HTONL 0x33A271, and in `.text` 0x24B2C3 (3 bytes), 0x24FC8C (1 byte), 0x251036 (0x18 bytes): another
+  copy of equal functions is kept. The lists of these groups contain functions of files we do not have in the game's version (XONLINE, XNET) or the game's own dropped functions
+  (`.text`), so the sort cannot be made to agree except by chance. Nothing behind them moves, apart from alignment.
+- XON_RD +0x40: `CONTENT-LENGTH`, `serviceType`, `errorDescription`, `errorCode` (0x3B1340-0x3B1379) and `" "` 0x3AC8D8 are read only by upnpnat.obj but stand in the game's `.rdata`: a file
+  linked before xonlines.lib had the same literals, and nothing else of it is left. The first four stand between the strings of 0x1B6023 (`NUMUSR`) and 0x1BD7E3 (`<html>`), so it was a game file.
+- `_strtol` 0x246111: our `NetConnTitleId` calls `strtoul` (src/eaonline/netconnxbox.cpp), the game `strtol` (0x214DEC).
+
+**A link of an older snapshot.** `finallink.py --snapshot DIR --src-va OLDLINK/src_va.csv` takes the list of defined functions from an earlier link when source files have been renamed since.
+Start-up code of the renamed files is then carried over from the original (4,830 functions of ours instead of 12,185), so only code addresses are comparable with q12a.
+
 

@@ -107,6 +107,20 @@ is 98–100% matched. The only real `.text` change from QFEs is about 410 bytes 
 `localtalker.obj`: an allocated object grew from `0x58` to `0x94` bytes, which changes four functions.
 xonlines QFE7 shows no `.text` change; its differences are in the XONLINE, XNET and XON_RD sections.
 
+### Facts from the library links (q20x, 2026-12-26)
+
+- **`xnetp.obj` is another version too.** Every function of ours is in the XBE unchanged, and one more: 0x33BDD4, eleven bytes, `mov ecx, [g_pXn 0x41CC8C]; jmp 0x33F13A`
+  (into ip.obj), called by logon.obj at 0x31F98F. So eleven object files differ from our XDK's: xvoice localtalker and ten of xonlines (logon, presence, messaging, storul,
+  msasn1, kerberos, ip, ipqos, sockudp, xnetp).
+- **`.XTLID`** is a list of (API number, address): the high half of the number is the library (1 xapilib, 3 xonlines, 4 xonlines' network part, 7 and 8 voice, 0xB dsound).
+  imagebld makes it from the functions in `default.map` and goes by the LIBRARY'S NAME there: a patched copy linked as `b3_xonlines.lib` has no rows.
+- **Merge directives.** xapilib carries `/merge:.CRT=.data`, `.XAPI=.data`, `.XID=.XPP`, `.XPP*=XPP`; xmv, dsound, wmadec and xnet merge their `_RD`, `_RW`, `_URW` parts into the
+  code section, so a constant of ip.obj (0x34BFF8) stands behind the code of XNET, not with ip's code. COFF section names above eight characters (`DSOUND_RD`, `.XPPRDATA`) are in
+  the string table (`/3587`).
+- **Twins in dsound.lib and xvoice.lib.** Many API functions are equal byte for byte except for the call: `IDirectSoundBuffer_SetVolume` / `_SetMixBinVolumes` (0x2F5658 is the
+  second), `XHVEngine_RegisterRemoteTalker` / `_UnregisterRemoteTalker` (0x24E020 is the second), `SubmitIncomingVoicePacket` / `SetMixBinMapping` 0x24E060 / `SetPlaybackPriority`
+  0x24E084. A name from the bytes alone is a guess there; `tools/libplace.py` follows the calls.
+
 ## Naming the CIL library sections (D3D, XGRPH): tools/cilmatch.py (esc16)
 
 `d3d8ltcg.lib` and `xgraphicsltcg.lib` hold compiler IR, so there are no bytes to search for. The method

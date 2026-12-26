@@ -67,6 +67,9 @@ class Obj:
         for s in range(nsec):
             o = 20 + optsz + 40 * s
             nm = d[o:o + 8].rstrip(b"\0").decode("latin-1")
+            if re.fullmatch(r"/\d+", nm):       # (q20x) a name of more than 8 characters stands in the string table (DSOUND_RD, .XPPDATA)
+                p = st + int(nm[1:])
+                nm = d[p:d.index(b"\0", p)].decode("latin-1")
             size, raw, rel, _, nrel, _, chars = struct.unpack_from("<IIIIHHI", d, o + 16)
             body = b"" if chars & 0x80 or not raw else d[raw:raw + size]
             relocs = []
@@ -117,7 +120,8 @@ class Place:
     def region(self, sec):
         n = sec["name"].split("$")[0]
         n = MERGED.get(n, n)
-        n = {".XPPCODE": "XPP", "XMV_RD": "XMV", "XMV_RW": "XMV", "XNET_RD": "XNET"}.get(n, n)      # /MERGE directives
+        # the libraries' own /merge directives: xapilib .CRT, .XAPI -> .data; .XID, .XPP* -> XPP; xmv, dsound, wmadec, xnet *_RD, *_RW, *_URW
+        n = "XPP" if n.startswith((".XPP", ".XID")) else ".data" if n in (".CRT", ".XAPI") else re.sub(r"^(XMV|DSOUND|WMADEC|XNET)_U?R[WD]$", r"\1", n)
         if n not in self.mem:
             self.unknown[n] += 1
             return None
@@ -204,6 +208,55 @@ class Place:
             if (v if typ == 6 else v + va + site + 4) & 0xFFFFFFFF != t + (q[1] if q[2] > 0 else 0):
                 return False
         return True
+
+    def contradicts(self, o, sec, va):
+        """(q20x) a relocation target whose address is known is another one in the game's bytes at va: `_fread` 0x2459A5 and `_fwrite` 0x245861
+        differ only in the function they call"""
+        for site, si, typ in sec["relocs"]:
+            q, raw = o.syms[si], self.bytes_at(va + site, 4)
+            if raw is None or typ not in (6, 0x14):
+                return True
+            if q[2] > 0:
+                t = {self.base[(id(o), q[2] - 1)] + q[1]} if (id(o), q[2] - 1) in self.base else set()
+            else:
+                t = {self.base[(id(d), dk)] + dv for d, dk, dv in self.defs.get(q[0], []) if (id(d), dk) in self.base}
+            v = struct.unpack("<i", raw)[0] - struct.unpack_from("<i", sec["body"], site)[0]
+            if t and (v if typ == 6 else v + va + site + 4) & 0xFFFFFFFF not in t:
+                return True
+        return False
+
+    def ranges(self):
+        """(q20x) sorted [(start, end)] of the placed code"""
+        out = set()
+        for o in self.objs:
+            for k, sec in enumerate(o.sections):
+                va = self.base.get((id(o), k))
+                if va is not None and sec["chars"] & 0x20 and self.state[(id(o), k)][0] == "equal":
+                    out.add((va, va + sec["size"]))
+        return sorted(out)
+
+    def fill_gaps(self):
+        """(q20x) A function whose bytes stand in several files of a library (`__fsopen` / `__wfsopen`), or that is too short to be sure of
+        (`_feof`, 11 bytes): placed where the code around it leaves a hole of just its size and no known target speaks against it."""
+        rs = self.ranges()
+        ends, starts, n = {b for _a, b in rs}, {a for a, _b in rs}, 0
+        for o in self.objs:
+            for k, sec in enumerate(o.sections):
+                if (id(o), k) in self.base or not sec["chars"] & 0x20:
+                    continue
+                near = lambda va, al: any(e in ends for e in range(va - al + 1, va + 1))        # noqa: E731
+                al = 1 << max(0, (sec["chars"] >> 20 & 15) - 1)
+                c = [v for v in self.cands.get((id(o), k), []) or (self.forwarder(o, sec) if o.lib == "libcmt.lib" else []) if v not in starts and near(v, al) and self.free(rs, v, v + sec["size"])
+                     and not self.contradicts(o, sec, v)]
+                if len(c) == 1 and (sec["relocs"] or any(s in starts for s in range(c[0] + sec["size"], c[0] + sec["size"] + 16))):
+                    self.settle(o, k, c[0], "gap")
+                    n += (id(o), k) in self.base
+        return n
+
+    @staticmethod
+    def free(rs, a, b):
+        i = bisect.bisect_right(rs, (a, 1 << 32))
+        return all(q <= a or p >= b for p, q in rs[max(0, i - 3):i + 2])
 
     def forwarder(self, o, sec):
         """addresses of a function too short for search(): `jmp F`, `mov ecx, [p]; jmp F`; by where it goes"""
@@ -333,7 +386,7 @@ class Place:
                     self.settle(o, k, self.votes[key].most_common(1)[0][0], "reference")
             if not self.queue:
                 # members already used: their other sections with a unique place, and ambiguous ones next to a neighbour
-                used = {q[0] for q in self.base}
+                used, rs = {q[0] for q in self.base}, self.ranges()
                 for o in self.objs:
                     if id(o) not in used:
                         continue
@@ -346,7 +399,11 @@ class Place:
                         if (id(o), k) in self.base or not c:
                             continue
                         near = [self.base[(id(o), j)] for j in range(len(o.sections)) if (id(o), j) in self.base]
+                        if sec["chars"] & 0x20:     # (q20x) not inside a function (8 bytes of __freefls@4 are `___crtTlsAlloc@4`'s)
+                            c = [q for q in c if self.free(rs, q, q + sec["size"]) or (q, q + sec["size"]) in rs]
                         pick = [q for q in c if any(abs(q - b) < 0x4000 for b in near)]
+                        if len(pick) > 1 and sec["relocs"]:
+                            pick = [q for q in pick if not self.contradicts(o, sec, q)]
                         if len(c) == 1 or len(pick) == 1:
                             va = (pick or c)[0]
                             twins = [j for j in range(len(o.sections)) if va in self.cands.get((id(o), j), [])]
@@ -354,7 +411,7 @@ class Place:
                                                    or not self.targets_agree(o, sec, va)):
                                 continue        # the same bytes, another callee: only the one whose callee is right
                             self.settle(o, k, va, "same object")
-                if not self.queue:
+                if not self.queue and not self.fill_gaps():
                     # equal bytes and nothing that tells them apart: the first one stands for the place (public_names does
                     # not use its name)
                     taken = set(self.base.values())
@@ -497,12 +554,19 @@ def sequence(rows, sec):
 ORDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "library_order.txt")   # not $B3_SRC_ROOT's
 # the second round of the linker over all libraries starts here in .text (after libc's hooks.obj)
 SWEEP2 = 0x24D2D7
+# (q20x) Of these libraries only the first file is named (the others have round 0 in the order file). A file that is loaded and has no byte
+# in the image (dsound's wavexmo, ac97xmo, dsoundi, main) is in no row, yet its COMDATs take part in /OPT:ICF, whose choice among equal
+# functions follows the list of all of them; when every other file is named, these come last and other copies are kept.
+NATURAL = {"dsound.lib": "dsapi.obj"}
+# (q20x) Files of which every function we have is in the image and one more is: another version too. xnetp.obj has an eleven-byte forwarder at
+# 0x33BDD4 (`mov ecx, g_pXn; jmp 0x33F13A`), called by the newer logon.obj at 0x31F98F, that our XDK's file lacks.
+ADDED = [("xonlines.lib", "xnetp.obj")]
 ORDER_HEAD = """\
 # (q4x) The object files of the native XDK libraries in the order in which the game's linker loaded them, written by
 # `python tools/libplace.py --write` from the addresses of their sections in the XBE. tools/finallink.py names one symbol
 # of each in its first object, so that our linker loads them in this order.
 # library | object file | a symbol only this file defines | round (2 = found in the second round over the libraries, not
-# named by us) | first address | equal/differing sections. "differs" = the XBE has another version of this file (QFE): blob
+# named by us; 0 = found by itself in the first round, not named: libplace.NATURAL) | first address | equal/differing sections. "differs" = the XBE has another version of this file (QFE): blob
 """
 
 
@@ -513,7 +577,7 @@ def load_order(pl, rows):
     for s, (lo, hi) in SECTIONS.items():
         for r in owned(rows, lo, hi):
             # constants and strings many files share say nothing: whoever came first keeps them
-            if (r["size"] >= 8 or not r["code"]) and (r["lib"], r["state"]) != ("libc.lib", "differs") and not r["symbol"].startswith(("__real@", "??_C@")):
+            if (r["size"] >= 8 or not r["code"] or r["how"] == "gap") and (r["lib"], r["state"]) != ("libc.lib", "differs") and not r["symbol"].startswith(("__real@", "??_C@")):
                 own[(s, r["section"])].append(r)
     # a member's place in a group: its largest contiguous run
     members, edges, chains = {}, collections.defaultdict(set), []
@@ -536,6 +600,8 @@ def load_order(pl, rows):
                 m["va"] = best[k][0]
                 if SWEEP2 <= best[k][0] < 0x257580:
                     m["round"] = 2
+            elif any(r["code"] for r in rs) and any(LIBS.index(p[0]) > LIBS.index(k[0]) for p in seq[:seq.index(k)]):
+                m["round"] = 2      # (q20x) behind a file of a later library: mountmu, mu, disk, mrb behind xvoice's hawk2 in XPP
         for lib in LIBS:
             q = [k for k in seq if k[0] == lib]
             rank = 0 if any(r["code"] for r in rs) else 1
@@ -547,7 +613,8 @@ def load_order(pl, rows):
         seq = []
         for r in owned(rows, lo, hi):
             k = (r["lib"], r["member"])
-            if not r["code"] and k in members and not r["symbol"].startswith(("__real@", "??_C@")) and seq[-1:] != [k]:
+            if not r["code"] and "$" not in r["section"] and k in members and not r["symbol"].startswith(("__real@", "??_C@")) \
+                    and seq[-1:] != [k]:        # (q20x) `.CRT$XCA`: the linker sorts those by the name behind the $
                 seq.append(k)
         chains.append((2, s, "all data", [(a, b) for a, b in zip(seq, seq[1:])
                                           if a[0] == b[0] and (a not in coded or b not in coded)]))
@@ -584,6 +651,10 @@ def load_order(pl, rows):
             res.append(free[0])
             left.remove(free[0])
         out[lib] = [members[k] for k in res]
+        if lib in NATURAL:
+            for m in out[lib]:
+                if m["member"] != NATURAL[lib] and m["round"] == 1:
+                    m["round"] = 0
     return out, conflicts
 
 
@@ -612,15 +683,22 @@ def placement(x=None):
 def public_names(pl):
     """{address: public library symbol}; of several names the one of the first library, defined in a section with our bytes"""
     out = {}
+    # (q20x) fopen.obj and wfopen.obj are equal byte for byte; wfopen's __wopenfile is not in the image, fopen's __openfile is
+    away = collections.Counter()
+    for o in pl.objs:
+        for k, sec in enumerate(o.sections):
+            if (id(o), k) in pl.base:
+                away[id(o)] += sum(1 for _site, si, _t in sec["relocs"] if o.syms[si] and o.syms[si][2] == 0 and o.syms[si][0] in pl.defs
+                                   and not any((id(d), dk) in pl.base for d, dk, _v in pl.defs[o.syms[si][0]]))
     for n, ds in pl.defs.items():
         for o, k, v in ds:
             st = pl.state.get((id(o), k))
             if st and st[1] != "twin":
-                key = (st[0] != "equal", LIBS.index(o.lib), len(ds), n)
+                key = (st[0] != "equal", LIBS.index(o.lib), away[id(o)], len(ds), n)
                 va = pl.base[(id(o), k)] + v
                 if va not in out or key < out[va]:
                     out[va] = key
-    return {va: k[3] for va, k in out.items()}
+    return {va: k[-1] for va, k in out.items()}
 
 
 def data_owned(rows):
@@ -644,7 +722,11 @@ def qfe_parts(pl, rows):
             if st["differs"]:
                 end = seq[i + 1][0] if i + 1 < len(seq) else b
                 parts.setdefault((lib, m), []).append((s, a, end))
+    for k in ADDED:
+        parts.setdefault(k, [])
     out = []
+    at = {r["va"]: r for s, (lo, hi) in SECTIONS.items() for r in owned(rows, lo, hi)}
+    rank = {(lib, m["member"]): i for lib, ms in load_order(pl, rows)[0].items() for i, m in enumerate(ms)}
     for (lib, m), ps in parts.items():
         whole = []                       # the other runs of the same file in the other sections
         for s, (lo, hi) in SECTIONS.items():
@@ -654,10 +736,22 @@ def qfe_parts(pl, rows):
             whole += [(s, q[0], seq[i + 1][0] if i + 1 < len(seq) else q[1]) for i, q in enumerate(seq)
                       if (q[2], q[3]) == (lib, m)]
         o = next(o for o in pl.objs if (o.lib, o.member) == (lib, m))
-        flags = {q["name"].split("$")[0]: q["chars"] & ~0x00F01000 for q in o.sections}
+        flags = {q["name"]: q["chars"] & ~0x00F01000 for q in o.sections}
+        # (q20x) the input section's name: XNET_RD (merged into XNET) stood among the code
+        whole = [(at[a]["section"], a, e) for _s, a, e in whole]
+        # (q20x) one of its inline functions that is placed under another file's name (`ret 4` 0x33CDBD between two runs of ip.obj)
+        for i in range(len(whole) - 1, 0, -1):
+            if whole[i - 1][0] == whole[i][0] and 0 < whole[i][1] - whole[i - 1][2] < 16:
+                whole[i - 1:i + 1] = [(whole[i][0], whole[i - 1][1], whole[i][2])]
         names = {q[0]: pl.base[(id(o), q[2] - 1)] + q[1] for q in o.syms
                  if q and q[2] > 0 and q[4] == 2 and (id(o), q[2] - 1) in pl.base}
-        out.append(dict(lib=lib, member=m, parts=[(s, a, e, flags[s]) for s, a, e in whole], names=names,
+        # (q20x) a literal that stands under a later file's name although this file has it too is this file's: presmsg's two at 0x772D00
+        # are presence.obj's. [(section, start, end, flags, symbol)]
+        shared = [(r["section"], r["va"], r["va"] + r["size"] + 3 & ~3, flags[r["section"]], r["symbol"]) for r in at.values()
+                  if r["lib"] == lib and rank.get((lib, r["member"]), 0) > rank.get((lib, m), 1 << 30)
+                  and r["symbol"].startswith("??_C@") and r["section"] in flags
+                  and any(q and q[0] == r["symbol"] and q[2] > 0 for q in o.syms)]
+        out.append(dict(lib=lib, member=m, parts=[(s, a, e, flags[s]) for s, a, e in whole], names=names, shared=shared,
                         differs=sorted({s for s, _a, _e in ps})))
     return out
 

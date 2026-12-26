@@ -524,6 +524,8 @@ class Blobs:
             items = sorted(defs[id(r)].items())
             if r.get("comdat"):      # the COMDAT symbol (the region's start) must be the section's first external
                 items.sort(key=lambda kv: kv[1] != r["start"])
+                if r.get("label"):   # tools/finallink.py (q20x): a library literal's own name
+                    items.insert(0, (r["label"], r["start"]))
             for name, va in items:
                 c.symbol(name, idx, va - base)
             p = os.path.join(OUT, "blobs", f"{r['name']}.obj")

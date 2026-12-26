@@ -172,6 +172,9 @@ class FinalBlobs(mvplink.Blobs):
                 r = next(r for r in self.regions if r["start"] <= lo < r["end"] and r["sec"] == ".text")
                 self.regions += [dict(r, name=f"code_{lo:06x}", start=lo, end=hi, comdat=2, fold=True), dict(r, name=f"code_{nxt:06x}", start=nxt)]
                 r["end"] = lo
+            for r in self.regions:              # (q20x) 0x24D594 is int3 padding behind the import jumps: with it the part began 0x10 late
+                if r["start"] == 0x24D594:
+                    r.update(start=0x24D5A0, name="code_24d5a0")
             for q in libs.qfe if qfe else ():
                 q["regions"], q["blob_names"] = [], []
                 for s, lo, hi, flags in q["parts"]:
@@ -179,6 +182,10 @@ class FinalBlobs(mvplink.Blobs):
                              chars=flags, code=bool(flags & 0x20))
                     self.regions.append(r)
                     q["regions"].append(r["name"])
+                for s, lo, hi, flags, label in q["shared"]:        # (q20x) COMDAT literals under their own names: the later file's copy is dropped
+                    self.regions.append(dict(name=f"qfe_{os.path.splitext(q['member'])[0]}_{lo:06x}", sec=s, start=lo, end=hi, align=4,
+                                             chars=flags, comdat=2, label=label))
+                    q["regions"].append(self.regions[-1]["name"])
         self.regions += [dict(name=f"g_{a:06x}", sec=".text", start=a, end=b, chars=Coff.CODE, align=16, comdat=2)
                          for a, b in game_ranges]
         if plan:                # (q1x) --own-inits: only the start-up functions our objects do not produce
@@ -222,7 +229,7 @@ class FinalBlobs(mvplink.Blobs):
         self._ends = {r["end"]: r for r in self._sorted}
         self._game_starts = {va for va, _ in game_functions()}
         for q in libs.qfe if libs and qfe else ():
-            q["blob_names"] = [self.sym(lo) for _s, lo, _hi, _f in q["parts"]]
+            q["blob_names"] = [self.sym(p[1]) for p in q["parts"] + q["shared"]]
         self.drop_false_references(init_blob)
 
     def drop_false_references(self, init_blob):
@@ -603,7 +610,10 @@ class Libraries:
             if not mine:
                 out.append(lib)
                 continue
-            src, p = repo_paths.sdk("xdk5849", "XDK", "xbox", "lib", lib), os.path.join(OUT, "b3_" + lib)
+            # (q20x) under the library's own name: the map names it, and imagebld makes the .XTLID table (API number, address) from the map's
+            # functions by library name; as b3_xonlines.lib and b3_xvoice.lib 91 of the game's 292 rows were missing
+            os.makedirs(os.path.join(OUT, "libs"), exist_ok=True)
+            src, p = repo_paths.sdk("xdk5849", "XDK", "xbox", "lib", lib), os.path.join(OUT, "libs", lib)
             r = xdk.run("lib", ["/nologo", "/LIST", src], capture_output=True, text=True)
             gone = [m for m in r.stdout.split() if any(m.replace("\\", "/").split("/")[-1].lower() == q["member"].lower()
                                                        for q in mine)]
@@ -721,6 +731,8 @@ def main():
     ap.add_argument("--replace", action="append", default=[], metavar="NAME.obj=PATH",
                     help="(q12x) with --snapshot: this object in the place of the snapshot's object of that name")
     ap.add_argument("--pad", type=int, default=0, metavar="N", help="(q12x) with --snapshot: a symbol pad of N (1-63) behind the first object")
+    ap.add_argument("--src-va", default=None, metavar="CSV", help="(q20x) with --snapshot: the src_va.csv of an earlier link of the same snapshot says "
+                    "which functions our objects define; for a snapshot older than the source tree, whose files have been renamed since")
     ap.add_argument("--snapshot", default=None, metavar="DIR",
                     help="(p2x) link a finished ltcgfull run's objects, in its order and with its library members and "
                          "native references (see the docstring); implies --relink")
@@ -796,6 +808,10 @@ def main():
     fnames, dnames = mvplink.load_name_maps()
     gfuncs = game_functions()
     annotated = {int(v, 16) for s, _ in objs for v, _n in harness.find_targets([s])}
+    known = {}
+    if a.src_va:
+        known = {int(r["va"], 16): r["symbol"] for r in csv.DictReader(open(a.src_va))}
+        annotated |= set(known)
     # object order: game objects (src TUs and per-function blobs) by their lowest original address, i.e. the
     # tu_split.csv order; src files with no annotated function go after them
     src_key = {o: min((int(v, 16) for v, _n in harness.find_targets([s])), default=GAME[1]) for s, o in objs}
@@ -850,6 +866,7 @@ def main():
         sys.exit("pass 1 produced no image; see build/finallink/link_pass1.log")
     src_va = src_va_map(objs, os.path.join(OUT, "default.map"))
     p1syms = harness.map_symbols(os.path.join(OUT, "default.map"))
+    src_va.update({va: n for va, n in known.items() if n in p1syms})
     for va, sym in COMPILER_GENERATED.items():
         if sym in p1syms and not a.blob_game:
             src_va[va] = sym       # (p2x) also over a source copy written for the harness (VectorConstructorIterator)
@@ -937,7 +954,7 @@ def main():
             print(f"library order: {libs.order_object(first[-1], [blobs.sym(v) for v in sorted(rw)])} names", flush=True)
         seen = {}
         for q in libs.qfe:
-            qfe_starts |= {lo for _s, lo, _h, _f in q["parts"]}
+            qfe_starts |= {p[1] for p in q["parts"] + q["shared"]}
             for n, va in q["names"].items():
                 if not n.startswith(("??_C@", "__real@")) and len(libs.pl.defs[n]) == 1 and blobs.region_of(va):
                     qfe_names[n] = seen[va] = va

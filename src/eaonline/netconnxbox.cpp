@@ -120,7 +120,7 @@ unsigned char *__stdcall XOnlineGetLogonUsers(void);                          //
 int __stdcall XOnlineTaskContinue(int hSock);                                 // 0x31AA80
 int __stdcall XOnlineLogonTaskGetResults(int hSock);                                 // 0x31AAB0
 void BuddyXboxControl(unsigned int uSelect, int iValue, void *pBuf, int iBufSize);   // 0x220F90 (another module)
-unsigned long strtoul(const char *pText, char **ppEnd, int iBase);       // 0x246111
+long strtol(const char *pText, char **ppEnd, int iBase);                 // 0x246111
 int _stricmp(const char *pA, const char *pB);                             // 0x244C51
 unsigned int __stdcall XNetGetTitleXnAddr(void *pAddr);                   // 0x33932E
 int __stdcall XNetConnect(int iHost);                                   // 0x3394FB
@@ -195,7 +195,7 @@ static unsigned int NetConnTitleId(const char *pText)
     {
         return 0x45410004;
     }
-    return strtoul(pText, 0, 16);
+    return strtol(pText, 0, 16);
 }
 
 // FUNCTION: 0x00214E00 _NetConnXblQuery (static: pRef arrives in ESI; MATCH in the real harness, ea13a)

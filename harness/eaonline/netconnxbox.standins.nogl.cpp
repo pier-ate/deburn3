@@ -38,7 +38,7 @@ unsigned char *__stdcall XOnlineGetLogonUsers(void) { return (unsigned char *)&g
 int __stdcall XOnlineTaskContinue(int hSock) { return hSock + 16; }                                  // 0x31AA80
 int __stdcall XOnlineLogonTaskGetResults(int hSock) { return hSock + 17; }                                  // 0x31AAB0
 void BuddyXboxControl(unsigned int uSelect, int iValue, void *pBuf, int iBufSize) { g_eaSink = uSelect + iValue + (int)pBuf + iBufSize + 18; }   // 0x220F90
-unsigned long strtoul(const char *pText, char **ppEnd, int iBase) { return (unsigned long)pText + (unsigned long)ppEnd + iBase + 19; }   // 0x246111
+long strtol(const char *pText, char **ppEnd, int iBase) { return (long)pText + (unsigned long)ppEnd + iBase + 19; }   // 0x246111
 unsigned int __stdcall XNetGetTitleXnAddr(void *pAddr) { return (unsigned int)pAddr + 21; }           // 0x33932E
 int __stdcall XNetConnect(int iHost) { return iHost + 22; }                                         // 0x3394FB
 int __stdcall XNetGetConnectStatus(int iHost) { return iHost + 23; }                                         // 0x339506
