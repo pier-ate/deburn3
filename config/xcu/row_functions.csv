@@ -517,7 +517,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 515,0x1A4420,0x1A55D0,8,low,0.19,0.80,B1 W7,,CGlowModelRef,world/world_r515.cpp:8,,,src/world/world_r515.cpp
 516,0x1A5680,0x1A6A30,18,low,0.19,0.53,,another class,CRoadNode CSpawnWeights,world/world_r516.cpp:18,,,src/world/world_r516.cpp
 517,0x1A6B40,0x1A9600,15,medium,0.65,1.00,T2,another class,CB3TrafficVehicle,traffic/traffic_003.cpp:15,B3TrafficVehicle.cpp,high,src/traffic/traffic_003.cpp
-518,0x1A98C0,0x1A98D0,2,medium,0.67,0.65,,,,debug/entitymgr.cpp:2,,,src/debug/debug_r518.cpp
+518,0x1A98C0,0x1A98D0,2,medium,0.67,0.65,,,,debug/debug_r518.cpp:2,,,src/debug/debug_r518.cpp
 519,0x1A98F0,0x1AB560,16,medium,0.67,0.95,C1,,SEntityLayout SEntTypeEBody CB3World,debug/debug_r519.cpp:16,B3World.cpp,high,src/debug/debug_r519.cpp
 520,0x1AB5F0,0x1AE6F0,21,low,0.47,0.54,,no call or data joins the two sides,SDebugWallBuffer SCrashPropTable CMeshRenderer CB3World,debug/entitymgr.cpp:21,,,src/debug/entitymgr.cpp
 521,0x1AEAA0,0x1AED30,3,low,0.44,0.35,,no call or data joins the two sides,,cg1/valuedb/valuedb_001.cpp:3,,,src/cg1/valuedb/valuedb_001.cpp

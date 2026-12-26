@@ -3108,7 +3108,7 @@ void __stdcall Func_12EBA0(SCarPartFx *fx)
     if (car) {
         char st = car[0x215];
         if (st == 1 || st == 2 || st == 3) {
-            lo1x = krPartDoorLow1; hi1x = krPartDoorHigh1; lo2x = krPartDoorLow2; hi2x = krPartDoorHigh2;
+            lo1x = krPartDoorLow1; hi1x = krPartDoorHigh1; lo2x = -0.3f; hi2x = krPartDoorHigh2;
         }
     }
     if (f2 > 0.5f || n5 > hi1x || lo1x > n5) {

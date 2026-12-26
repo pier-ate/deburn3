@@ -28,6 +28,9 @@
 const float krButton2dObjectL2ImageSizeX = 128.0f;                      // the glyph texture (the PS2 map's names)
 const float krButton2dObjectL2ImageSizeY = 64.0f;
 
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants328(float r) { return r * krButton2dObjectL2ImageSizeX + r * krButton2dObjectL2ImageSizeY; }
+
 // matching (o3x): a call that VC drops (every caller passes false). LTCG gives the UV set-up 0xF2010 the frame of a function whose caller
 // keeps the stack 8-aligned, but its only call left in the game (0x63050) does not align. So I take it that the original program had
 // a second reference to it in a function with an aligned frame, and that this one left no code; where it stood is not known. By rule
@@ -62,7 +65,9 @@ struct CMenuImageUVs : CFeUvRect
 // Converts the glyph pixel rectangles (position + size, 128x64 texture) to UVs. One caller (0x63050).
 void InitFeGlyphUvs()
 {
-    CVec2 imageSize(krButton2dObjectL2ImageSizeX, krButton2dObjectL2ImageSizeY);
+    // Literals (q24x): folding the load of a named constant already gives its value the constant's address in the whole program; the game
+    // reads 128 at another file's constant (0x395BE0) and 64 in D3D's part (0x35BF1C).
+    CVec2 imageSize(128.0f, 64.0f);
     for (int i = 0; i < 11; i++) {
         CMenuImageUVs a, b;
         a.CalculateUV(g_feGlyphPosA[i].x, g_feGlyphPosA[i].y, g_feGlyphSizeA[i].x, g_feGlyphSizeA[i].y, imageSize.x, imageSize.y, 0);

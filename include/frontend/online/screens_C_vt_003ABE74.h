@@ -115,7 +115,6 @@ public:
 
 #define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
 #define g_lobbyServiceId IN_OBJECT(g_fe_463B70, 0, SOnlineServiceId *)  // 0x00463B70 the lobby service's 64-bit id
-extern const char     g_lobbyRequestData[];     // 0x003830E0
 struct CNetSession;
 bool Func_FD710(void *unused, CNetSession *session);    // 0x000FD710 (src/net/netsession.cpp; only its address is stored)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720 (src/net/netsession.cpp; only its address is stored)

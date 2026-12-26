@@ -26,6 +26,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/defs.h"
+#include "core/anglesdeg.h"             // AtanDeg
 #include "core/maths.h"
 #include "core/vec4.h"
 #include "core/assign.h"

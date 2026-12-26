@@ -517,7 +517,7 @@ order,row,src,present,note
 515,515,src/world/world_r515.cpp,src/world/world_r515.cpp,
 516,516,src/world/world_r516.cpp,src/world/world_r516.cpp,
 517,517,src/traffic/traffic_003.cpp,src/traffic/traffic_003.cpp,
-518,518,src/debug/debug_r518.cpp,src/debug/entitymgr.cpp,
+518,518,src/debug/debug_r518.cpp,src/debug/debug_r518.cpp,
 519,519,src/debug/debug_r519.cpp,src/debug/debug_r519.cpp,
 520,520,src/debug/entitymgr.cpp,src/debug/entitymgr.cpp,
 521,521,src/cg1/valuedb/valuedb_001.cpp,src/cg1/valuedb/valuedb_001.cpp,

@@ -181,7 +181,7 @@ void C_vt_003AC1CC::OnMessage(int msg, int a, int b, int c)
             break;
 
         case 0x19:
-            break;
+            return;                 // q24x: `return`, for the entry of its own the case has in the game's jump table
         }
         break;
 

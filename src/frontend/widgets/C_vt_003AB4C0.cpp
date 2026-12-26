@@ -65,7 +65,7 @@ const float krIconScaleX = krIconSlant;                                 // 0x005
 const float krHelpSlideDuration = krFontScaleX;                         // 0x00570814 0.4
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants298(float r) { return r * krHelpIconGap + r * krHelpTextGap + r * krHelpBoxMargin + r * krFullScale; }
+inline float UnplacedConstants298(float r) { return r * krHelpIconGap + r * krHelpTextGap + r * krHelpBoxMargin + r * krHelpBarHeight + r * krFullScale; }
 
 // The help box sprite's layout (a text sprite of the 2D library; only what is set here).
 struct CFeHelpBox
@@ -103,7 +103,7 @@ void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
     CONV_STACK(text);
     CONV_STACK(c);
     CFeHelpBox *box = this;
-    float cy = krHelpBarBaseY + krHelpBarHeight;
+    float cy = krHelpBarBaseY + 32.0f;      // the bar's height; a literal here and in HelpDropY: the value's address is the pool's (q24x)
     CVec2 size(krHelpBarSizeX, krHelpTextSize);
     float adv = MeasureFontAdvance(g_graphicsManager.m_font, text);
     box->m_2C = c;
@@ -734,7 +734,7 @@ static __forceinline void HelpDropY(CFeSpriteDef *const &slot, float t, CVec2 &p
     CFeSpriteDef *s = slot;
     p = slot->pos;
     const CVec2 &size = slot->size;
-    p.y = ((krHelpBarBaseY + krHelpBarHeight) - size.y * krHalf) - t * krHelpBarHeight;
+    p.y = ((krHelpBarBaseY + 32.0f) - size.y * krHalf) - t * 32.0f;
     s->pos = p;
 }
 

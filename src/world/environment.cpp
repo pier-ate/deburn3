@@ -47,6 +47,9 @@ const float krSunFlareSize = 12.0f;
 
 const float krHorizonBaseY = 49.0f / 64.0f * krUnitScale;               // 0x0060E194 0.765625 49 of 64 texels
 const float krSkyTexel = krUnitScale / 64.0f;                           // 0x0060E1B0 0.015625
+
+// A constant the game's file also has; where it reads it is not known. Like the headers' inline functions this one only keeps it in the file.
+inline float UnplacedConstants483(float r) { return r * krOneOverTwoPi; }
 extern const float krSkyLevelY = 49.0f / 64.0f * krUnitScale;           // 0x0060E1C0 0.765625
 extern const float krHorizonNearV = 65.0f / 64.0f * krUnitScale;        // 0x0060E1C4 1.01562 one texel past the end
 
@@ -576,7 +579,7 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial)
     if (dir[2] >= 0.0f) {
         if (dir[0] >= 0.0f) {
             if (dir[0] > dir[2])
-                a = ATan2(dir[2], dir[0]) * krOneOverTwoPi;
+                a = ATan2(dir[2], dir[0]) * 0.159154937f;      // literal: the value's address is the pool's (q24x)
             else
                 a = 0.25f - ATan2(dir[0], dir[2]) * 0.159154937f;
         } else {

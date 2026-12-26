@@ -53,10 +53,14 @@ m9l: B3_LTCGFULL_LIBCMT (default 1; =0 is the recipe up to ltcgfull_i16, another
 and xgraphicsltcg's swizzler.obj from the same list, defines B3_LINK_LIBCMT and references XGSwizzleRect /
 XGUnswizzleRect natively, as RenderWare does: LoadWaterTextures 0x40820 418 -> MATCH. The json records "libcmt".
 
-Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else addr):
-    addr  (default since esc697) each TU by its lowest `// FUNCTION:` address, TUs without one last, ties by path.
-          This is the game's own link order as far as its code layout shows it (our links lay functions out in
-          link-line order too). LTCG's decisions follow the order: stack-alignment pads and providers (esc696:
+Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else rows):
+    rows  (default since q23x) the order of config/xcu/link_order.csv, i.e. of the game's start-up functions, which the
+          linker lays out object by object; a file that is part of several rows stands at its own one, files without
+          a row (data only) last. It differs from addr where a file holds a function of an earlier row: entitymgr
+          with 0x1A98C0 of row 518 stood in front of debug_r519 and cost CMusicStream::Stop 0x155C00 and four callers
+          their convention (i39on: 4,248 -> 4,254 with rows and one source fix, 0 lost).
+    addr  (default from esc697 to i39on) each TU by its lowest `// FUNCTION:` address, TUs without one last, ties by path.
+          LTCG's decisions follow the order: stack-alignment pads and providers (esc696:
           0x1633F0, 0x174960), which member of a call cycle gets the custom convention (esc697: CMusicStream::Stop
           0x155C00), register tie-breaks (esc593: 0x5F4A0, 0xB4B10).
     path  the pre-esc697 default: sorted source paths (src/ai/.. first). Kept for comparing with older baselines.
@@ -73,6 +77,7 @@ line and ltcgfull.json's "order" key say which one a run used. tools/escblame.py
 """
 import argparse
 import concurrent.futures
+import csv
 import glob
 import json
 import os
@@ -204,15 +209,30 @@ def compile_one(src, gl=True):
     return src, obj, (r.stdout + r.stderr) if r.returncode else None
 
 
-DEFAULT_ORDER = os.environ.get("B3_LTCGFULL_ORDER") or "addr"     # esc697: address order (was path)
+DEFAULT_ORDER = os.environ.get("B3_LTCGFULL_ORDER") or "rows"     # q23x: the game's file order (was addr since esc697)
+ROWS = os.path.join(ROOT, "config", "xcu", "link_order.csv")
+
+
+def source_rows(path=None):
+    """(q23x) {"src/..cpp": its row in the game's link order}: the row it is the file of, else the first one it is part of"""
+    own, part = {}, {}
+    with open(path or ROWS, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["row"].isdigit():
+                for p in r["present"].split():
+                    part.setdefault(p, int(r["row"]))
+                if r["src"] in r["present"].split():
+                    own.setdefault(r["src"], int(r["row"]))
+    return {**part, **own}
 
 
 def ordered_sources(order=None):
-    """src/**/*.cpp in link-line order: 'addr' = by each TU's lowest FUNCTION address (the game's layout), 'path' =
-    sorted paths. (never a variants.py/permuter scratch copy `_variant_*`: its definitions would duplicate the TU's)"""
+    """src/**/*.cpp in link-line order: 'rows' = the game's order of files (config/xcu/link_order.csv), 'addr' = by each TU's
+    lowest FUNCTION address, 'path' = sorted paths. (never a variants.py/permuter scratch copy `_variant_*`: its definitions
+    would duplicate the TU's)"""
     order = order or DEFAULT_ORDER
-    if order not in ("addr", "path") and not order.startswith("file:"):
-        sys.exit(f"ltcgfull: unknown object order {order!r} (addr | path | file:<order file>)")
+    if order not in ("rows", "addr", "path") and not order.startswith("file:"):
+        sys.exit(f"ltcgfull: unknown object order {order!r} (rows | addr | path | file:<order file>)")
     srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
                   if not os.path.basename(s).startswith("_variant_"))
     # ea1: non-/GL library TUs (src/eaonline/, tools/srcsets.py) are not part of the whole-program link yet
@@ -222,6 +242,9 @@ def ordered_sources(order=None):
             vas = [int(v, 16) for v, _n in harness.find_targets([s])]
             return (min(vas) if vas else 1 << 32, s)
         srcs.sort(key=_lowest)
+    if order == "rows":                             # (stable: files of one row stay in address order)
+        rows = source_rows()
+        srcs.sort(key=lambda s: rows.get(os.path.relpath(s, ROOT).replace("\\", "/"), 1 << 32))
     if order.startswith("file:"):
         srcs = apply_order_file(srcs, order[5:])
     return srcs
@@ -267,12 +290,12 @@ def main():
     ap.add_argument("--no-cpp-standins", dest="cpp_standins", action="store_false",
                     help="data stand-ins only for header-declared globals (the pre-esc491 behaviour)")
     ap.add_argument("--extra", nargs="*", default=[], help="extra .cpp files linked in (experiments; not compared)")
-    ap.add_argument("--order", default=DEFAULT_ORDER, metavar="addr|path|file:F",
+    ap.add_argument("--order", default=DEFAULT_ORDER, metavar="rows|addr|path|file:F",
                     help="(esc698: file:<order file> = addr plus that file's moves, see the docstring) "
-                         "object order on the link line: addr (default since esc697; $B3_LTCGFULL_ORDER overrides) = "
-                         "by each TU's lowest FUNCTION address, the original's own link order, or path = sorted "
-                         "source paths (the older baselines). LTCG's alignment, call-cycle convention and register "
-                         "tie-break decisions follow the input order (esc593, esc696, esc697)")
+                         "object order on the link line: rows (default since q23x; $B3_LTCGFULL_ORDER overrides) = the "
+                         "game's own order of files (config/xcu/link_order.csv), addr = by each TU's lowest FUNCTION "
+                         "address, or path = sorted source paths (the older baselines). LTCG's alignment, call-cycle "
+                         "convention and register tie-break decisions follow the input order (esc593, esc696, esc697)")
     a = ap.parse_args()
     srcs = ordered_sources(a.order)
     print(f"  object order: {a.order}")
@@ -310,13 +333,16 @@ def main():
             # from a generated first object, so LTCG's alignment walk visits them before our address-ordered roots
             root = root_order_obj([s for s, _ in objs], OUT)
             # (second on the line, as relink.apply_root_order: in front of everything it flipped 0x1B64E0, f42o_r1)
-            # (i9t) the symbol pad behind the first object decides the load-order ties (tools/linkpad.py)
+            pairs = objs[:1] + ([(None, root)] if root else []) + objs[1:] + extra_objs
+            # (i9t, q23x) symbol pads decide the load-order ties (tools/linkpad.py, chosen by tools/tiepads.py)
             import linkpad
-            pad = linkpad.build(OUT, linkpad.setting(), shlex.split(FLAGS), xdk.run)
-            if pad:
-                print(f"  symbol pad: {linkpad.setting()}", flush=True)
-            front = [(None, o) for o in (pad, root) if o]
-            link(objs[:1] + front + objs[1:] + extra_objs, exports)
+            pads = linkpad.settings()
+            if pads:
+                print(f"  symbol pads: {linkpad.text(pads)}", flush=True)
+                src_of = {o: s for s, o in pairs}
+                pairs = [(src_of.get(o), o) for o in linkpad.apply_pads(
+                    [o for _s, o in pairs], linkpad.build_all(OUT, pads, shlex.split(FLAGS), xdk.run))]
+            link(pairs, exports)
     compare_all(a, objs, failed)
 
 
@@ -708,7 +734,7 @@ def compare_all(a, objs, failed):
         except ValueError:
             pass
     import linkpad
-    json.dump(dict(files=per_file, matched=matched, total=total, order=order, pad=linkpad.setting(),
+    json.dump(dict(files=per_file, matched=matched, total=total, order=order, pad=linkpad.text(linkpad.settings()) or 0,
                    icf=os.environ.get("B3_LTCGFULL_ICF") != "0",     # relink.py follows the snapshot's setting
                    libcmt=libmembers.libcmt_enabled(), header_consts=hdrlink.enabled(),
                    root_order=os.environ.get("B3_LTCGFULL_ROOT_ORDER", "0")), open(jpath, "w"), indent=1)

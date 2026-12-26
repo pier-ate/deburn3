@@ -20,6 +20,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
+#include "core/anglesdeg.h"             // AtanDeg
 #include "camera/C_vt_003A93D0.h"
 #include "core/conv.h"
 #include "core/maths.h"

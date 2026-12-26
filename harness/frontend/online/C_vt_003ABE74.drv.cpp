@@ -75,7 +75,6 @@ int CLobbyClient::ListGames(void *callback, void *user)
 }
 
 void *volatile g_idEscape = &g_lobbyServiceId;     // address-taken in the game (recipe 7)
-extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[] = "x";
 bool Func_FD710(void *, CNetSession *) { g_onlSink[3] = 1; return true; }          // 0x FD710 (address only)
 bool NotifyLobbyEvent(int, CNetSession *) { g_onlSink[4] = 2; return true; }       // 0xFD720 (address only)
 extern "C" char *__cdecl strncpy(char *dst, const char *src, size_t n)

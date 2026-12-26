@@ -1,4 +1,4 @@
-// The entity manager at 0x0060EA00 (config/tu_split.csv tu 517, 0x1A98C0-0x1AEAA0): debug / tweak
+// The entity manager at 0x0060EA00, second file (row 520, 0x1AB5F0-0x1AEAA0; debug_r519.cpp is the first): debug / tweak
 // overlays. Xbox build only. The manager is a huge object whose layout is unknown; members are
 // reached through Field<T>(this, offset) until it is understood. Names are placeholders.
 #include "core/consts/barrier.h"
@@ -213,21 +213,6 @@ struct ISessionObj
 
 // The embedded objects the constructor 0x1A9930 sets up (placeholders: only their vtables are known;
 // the classes are C_vt_003B122C, CB3PlayerCar, CB3AICar and C_vt_003B11C8).
-
-// FUNCTION: 0x001a98c0
-bool SVehicleFlags::Func_1A98C0()
-{
-    return m_216 == -1;
-}
-
-// ---- 0x1A98D0: a virtual of the vehicle classes (slot 5) ----
-// FUNCTION: 0x001a98d0
-int SVehicleFlags::Func_1A98D0()
-{
-    if (m_216 != -1 && m_1352)
-        return 0;
-    return 1;
-}
 
 // ---- light-volume / debug-draw helpers (0x1AABD0-0x1AD797; placeholder names) ----
 extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/render_004.cpp)
@@ -1845,6 +1830,8 @@ void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
 // Update. Every function of the image from CB3World::Release 0x1AA990 (the last one in link order that reaches
 // the cycle) down enters through Stop, so the first walker was a function later in link order than
 // CB3World::Release that is not in the image. Whole-program link only: the harness contexts do not need it.
+// It only works in a file BEHIND the one with CB3World::Release (debug_r519.cpp) on the link line, and ltcgfull.py orders the files by
+// their lowest address: 0x1A98C0 / 0x1A98D0 at the head of this file put it in front of debug_r519.cpp and lost the five functions (q24x).
 void LinkOnly_MusicStreamUpdate(CMusicStream *stream)
 {
     stream->Update();

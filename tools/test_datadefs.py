@@ -38,6 +38,22 @@ class ExportedData(unittest.TestCase):
         self.assertEqual(datadefs.exported_data({0x4A71A0, 0x3A2808}), {0x3A2808})
 
 
+class Declarators(unittest.TestCase):
+    def names(self, s):
+        return [n for n, _ in datadefs._declarators(s)[1]]
+
+    def test_initialiser_is_not_the_name(self):
+        # q23x: 0xEB5E0's krFirstX got krSecondX's address
+        self.assertEqual(self.names("const float krSecondX = krTrackBoxWidth + krFirstX"), ["krSecondX"])
+        self.assertEqual(self.names("const float g_a = 1.0f"), ["g_a"])
+        self.assertEqual(self.names("float a = b, c = d"), ["a", "c"])
+        self.assertEqual(datadefs._declarators("const float g_a = x")[0], "const float")
+
+    def test_plain(self):
+        self.assertEqual(datadefs._declarators("bool a, *b[3]"), ("bool", [("a", "a"), ("b", "*b[3]")]))
+        self.assertEqual(datadefs._no_init("float x[N == 2 ? 1 : 3]"), "float x[N == 2 ? 1 : 3]")
+
+
 class StandinLines(unittest.TestCase):
     def test_scalar(self):
         self.assertEqual(datadefs.standin_lines(0x406A90, "CVec4 g_a;"), ["CVec4 g_a;  // 0x00406a90"])

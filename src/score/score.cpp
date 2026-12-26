@@ -62,7 +62,7 @@ extern const float kScoreEventLevels[4] = { 8.0f, 15.0f, 30.0f, 120.0f };   // 0
 #pragma comment(linker, "/alternatename:?g_scoreEvtVt3A4A0C_@@3PAMA=?kScoreEventLevels@@3QBMB")
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants495(float r) { return r * krScoreThree + r * krScoreValue04 + r * krScoreZero + r * krScoreOneA + r * krScoreOneB + r * krScoreOneC + r * krScoreValue160; }
+inline float UnplacedConstants495(float r) { return r * krScoreThree + r * krScoreValue04 + r * krScoreZero + r * krScoreOneA + r * krScoreOneB + r * krScoreOneC + r * krScoreSecondsPerMinute + r * krScoreSlowestSpeed + r * krScoreValue160; }
 
 // Link-only escape (p572, esc229 linkctx.py kind 2): score's, gamemodes_007's, crashprops' and vehicleaudio's
 // harnesses escape g_slotCars. /OPT:REF drops the array.
@@ -694,7 +694,7 @@ float TruncateTimeToHundredths(float t)
 {
     if (t == krLapTimeUnset || t == 0.0f)
         return t;
-    float rest = t - (float)(int)(t / krScoreSecondsPerMinute) * 60.0f;
+    float rest = t - (float)(int)(t / 60.0f) * 60.0f;     // a literal: the first function compiled that reads 60 gives it its one address (q24x)
     int secs = (int)rest;
     int cs = (int)((rest - (float)secs) * 100.0f) % 100;
     return (float)cs / 100.0f + ((float)(int)(t * (1.0f / 60.0f)) * 60.0f + (float)secs);
@@ -1045,9 +1045,9 @@ bool Func_197EA0(CRacer *a, CRacer *b)
 {
     if (RawAt<int>(a, 0x134C) == 3 || RawAt<int>(b, 0x134C) == 3)
         return false;
-    if (RawAt<float>(g_slotCars[RawAt<signed char>(a, 0x19BC)].car, 0xBC) * g_k38994C < krScoreSlowestSpeed)
+    if (RawAt<float>(g_slotCars[RawAt<signed char>(a, 0x19BC)].car, 0xBC) * g_k38994C < 40.0f)      // mph; a literal, as 60 above (q24x)
         return false;
-    if (RawAt<float>(g_slotCars[RawAt<signed char>(b, 0x19BC)].car, 0xBC) * g_k38994C < krScoreSlowestSpeed)
+    if (RawAt<float>(g_slotCars[RawAt<signed char>(b, 0x19BC)].car, 0xBC) * g_k38994C < 40.0f)
         return false;
     RawAt<bool>(a, 0x16B4) = true;
     RawAt<CRacer *>(a, 0x16B0) = b;

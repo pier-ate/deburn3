@@ -992,7 +992,9 @@ def stubs_obj(traps, zeros):
         code += b"\x68\0\0\0\0\xE8\0\0\0\0\xCC" + b"\xCC" * 5          # push str; call MvpTrap; int3
         rel_s.append((off + 1, i))
         rel_c.append(off + 6)
-    ti = c.section(".text", bytes(code), Coff.CODE)
+    # (q24x) without stubs the section is empty, but its alignment still counts: in the final link it stood between the last LTCG function and
+    # the first library one (0x1CF537) and moved all the libraries by 9 to 16 bytes
+    ti = c.section(".text", bytes(code), Coff.CODE if traps else Coff.CODE & ~0x00F00000 | Coff.align_flag(1))
     # writable (mvploop44): xemurun --count-silenced turns the first dword of a silenced trap's name into its hit
     # counter; in .rdata the guest's `inc` faulted (#PF err 3)
     si = c.section(".data", bytes(strs) or b"\0", Coff.DATA)

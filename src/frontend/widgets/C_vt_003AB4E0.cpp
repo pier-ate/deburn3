@@ -77,7 +77,7 @@ const float krMenuPromptRightEdgeOnScreen = krMenuPageRightEdge - krTilePixels; 
 const float krIconHelpFontHeightPixels = krCaptionTextSize;             // 0x00570014 26
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants287(float r) { return r * krArrowSheetU + r * krArrowSheetV + r * krPanelWidth + r * krShortListY + r * krShortHighlightY + r * krMedalSize + r * krIconWidth + r * krFadeInTime + r * krFadeOutTime + r * krSlideTime + r * krPulseTime; }
+inline float UnplacedConstants287(float r) { return r * krArrowSheetU + r * krArrowSheetV + r * krPanelWidth + r * krHighlightY + r * krShortListY + r * krMedalSize + r * krIconWidth + r * krFadeInTime + r * krFadeOutTime + r * krSlideTime + r * krPulseTime; }
 
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
 extern CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930;   // 0x00406900.. (arrow pivot / pos / size / uvs)
@@ -327,7 +327,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
         CFeSpriteDef *bar = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
         Raw<CFeSpriteDef *>(0x210) = bar;
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(0.0f, krHighlightY);
+        CVec2 anchor(0.0f, krShortHighlightY);      // 0x395BFC, the second of the file's two 224s (q24x)
         ((CFeSpriteSetup *)bar)->SetupBar(&anchor, &pivot, 300.0f, x - krCaptionGap, w + 16.0f, &g_feFade.m_white);
     }
     Raw<int>(0x218) = 0;
@@ -616,7 +616,7 @@ CVec2 CB3CarouselComponent::Func_BDD90(int index)
         slide = krRowPitch;
     } else {
         step = krMedalRowPitch;
-        slide = krMenuPromptRightEdgeOnScreen;
+        slide = krItemMove;                 // q24x: 0x56FFCC (96); was krMenuPromptRightEdgeOnScreen (594), which the harness masks
     }
     if (Raw<int>(0x230) == 1 && m_234 == 2) // f42d: re-read; with `mode` the mode == 0 arm is threaded past this test
         baseY = 231.902344f;                // 0x4367E700 at 0x3B18A0 (esc208: was 231.902f)

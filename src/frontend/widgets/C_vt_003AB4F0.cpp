@@ -134,9 +134,10 @@ bool CB3BackgroundComponent::Open(int mode)
     switch (mode) {
     case 3:
     case 6: {
-        int handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
+        // q23x: stored at once, as in the other cases. The detour over a local (i9t), needed while the size came from two exported globals, let the
+        // link load the file's own constants in front of the call (28)
+        m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         CVec2 size(krMenuTotalWidth, krLayoutSizeY);
-        m_handle = handle;              // i9t: stored after the size, else the link stores it one place early (8)
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 0.0f);
         ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);

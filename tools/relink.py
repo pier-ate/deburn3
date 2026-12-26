@@ -138,6 +138,25 @@ def order_objs(files, order):
     return out + sorted(have - seen)
 
 
+def source_objects(lines, srcs, src_root):
+    """(q23x) {source: its object on the link line}. A relink folder holds only the objects it made itself, so the others are found through its
+    link.rsp: an object by its name (game__eventrecords.obj), a replaced one by what follows its first part (rep_copy__game__eventrecords.obj; not by
+    the end alone: rep_x__frontend__render__render_001 is not render__render_001)."""
+    objs, reps = {}, {}
+    for l in lines:
+        if is_obj_line(l):
+            b = obj_key(line_base(l))
+            objs[b] = unquote(l)
+            if b.startswith("rep_"):
+                reps[b[4:]] = reps[b[4:].partition("__")[2]] = unquote(l)
+    out = {}
+    for s in srcs:
+        k = obj_key(s, src_root)
+        if k in reps or k in objs:
+            out[s] = reps.get(k) or objs[k]
+    return out
+
+
 def rebase_line(line, snap_dir):
     """A link.rsp line whose file is gone (the repo moved since ltcgfull ran): the same basename under
     snap_dir/obj (objects) or snap_dir (libraries, native objects, stand-ins), else unchanged. /EXPORT lines and
@@ -311,8 +330,8 @@ def main(argv=None):
     ap.add_argument("--dir", help="finished ltcgfull output (default $B3_LTCGFULL_OUT, else build/ltcgfull)")
     ap.add_argument("--replace", action="append", default=[], metavar="SRC=OBJ")
     ap.add_argument("--add", action="append", default=[], metavar="SRC@AFTER_OBJ")
-    ap.add_argument("--pad", type=int, metavar="N", help="symbol pad of N data symbols (0-63) instead of the snapshot's; "
-                    "decides the load-order ties (tools/linkpad.py)")
+    ap.add_argument("--pad", metavar="N[,N@OBJ ..]", help="symbol pads of N data symbols (0-63) behind the first object / in front "
+                    "of OBJ instead of the snapshot's; they decide the load-order ties (tools/linkpad.py, tools/tiepads.py)")
     ap.add_argument("--name-undefined", action="store_true", help="define every undefined symbol of the snapshot in a native stub "
                     "object, each at its own address (tools/undefobj.py), for tools/addrcheck.py")
     ap.add_argument("--score", action="store_true", help="score the relinked DLL and compare with the snapshot")
@@ -379,11 +398,11 @@ def main(argv=None):
         root = ltcgfull.root_order_obj([s for s in snap_srcs if os.path.exists(s)], os.path.join(out, "obj"),
                                        os.path.join(snap, "game.map"))
         lines = apply_root_order(lines, root)
-    if a.pad is not None:               # (i9t) another symbol pad than the snapshot's (tools/linkpad.py)
+    if a.pad is not None:               # (i9t, q23x) other symbol pads than the snapshot's (tools/linkpad.py)
         import linkpad
         import shlex as _shlex
-        pad = linkpad.build(os.path.join(out, "obj"), a.pad % 64, _shlex.split(ltcgfull.FLAGS), xdk.run)
-        lines = linkpad.apply_pad(lines, pad)
+        lines = linkpad.apply_pads(lines, linkpad.build_all(os.path.join(out, "obj"), linkpad.parse(a.pad),
+                                                            _shlex.split(ltcgfull.FLAGS), xdk.run))
     if a.name_undefined:                # (b3x) one stub per undefined symbol, so the map and addrcheck.py can name them
         import undefobj
         stub = os.path.join(out, "obj", "undefobj.obj")

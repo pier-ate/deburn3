@@ -34,7 +34,9 @@ struct CTexRect
 
     // A picture of `size` pixels at `pos` of a texture of `texture` pixels (0x2647B0 for 0x54F358). The sums are written per component:
     // CVec2's operator+ loads the operands of the second one in the other order (q22x).
-    static CTexRect OfPicture(const CVec2 &pos, const CVec2 &size, const CVec2 &texture)
+    // __forceinline: in the whole-program link the start-up code called it, and this copy, which the game does not have, stood behind the
+    // game's last function and moved every library in .text by 0xC0 to 0xD0 (q24x).
+    static __forceinline CTexRect OfPicture(const CVec2 &pos, const CVec2 &size, const CVec2 &texture)
     {
         CTexRect r;
         r.uv0 = pos / texture;

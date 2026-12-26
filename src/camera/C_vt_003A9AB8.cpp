@@ -18,6 +18,7 @@
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
+#include "core/anglesdeg.h"             // AtanDeg, ASinDeg
 #include "core/inobject.h"
 #include <xmmintrin.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
@@ -79,12 +80,6 @@ static __forceinline float UnitSignF(float x)
     return s.f;
 }
 
-// Pitch or roll in degrees of a unit vector's y (q19x). The product is a value of its own: written out as
-// `0.0f - ATan2(..) * krRadToDeg` VC folds the sign into the constant, the game subtracts from zero.
-static __forceinline float ASinDeg(float s)
-{
-    return ATan2(s, Sqrt(1.0f - s * s)) * krRadToDeg;
-}
 
 extern float g_camAimLimit;             // 0x003F7228 (0.2)
 extern float g_camAimStep;              // 0x003F722C (0.3)

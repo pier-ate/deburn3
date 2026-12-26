@@ -38,6 +38,8 @@ const float krPopupTextHeight  = 25.0f;
 const float krPopupSlantShare  = 0.6f;
 const float krPopupSlideTime   = 0.1f;
 const float krPopupStartScale  = 1.5f;
+static const unsigned short kSpaceText[] = { ' ', 0 };                  // at 0x00388678 (q24x: constants of the file, not literals, which are one object for the program)
+static const unsigned short kPlusText[]  = { '+', ' ', 0 };             // 0x0038867C
 
 const float krReasonLineWidth = krScreenWidth;                          // 0x0054F5B0 640
 const CVec2 kPopupTexelScale(1.0f / krReasonLineWidth, 1.0f / krPopupTextHeight); // 0x003FCD30 0.0015625
@@ -308,9 +310,9 @@ void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg)
 {
     CONV_STACK(size);
     if (index)
-        buf = WStrCpy(buf, (const UTF16 *)L"+ ");
+        buf = WStrCpy(buf, kPlusText);
     GetScoreMessageText(msg, buf);
-    const UTF16 *s = (const UTF16 *)L" ";
+    const UTF16 *s = kSpaceText;
     UTF16 *p = buf;
     while (*p)
         p++;

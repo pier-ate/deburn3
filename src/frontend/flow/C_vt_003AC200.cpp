@@ -80,7 +80,6 @@ void C_vt_003AC200::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             case 3: case 6: case 7:
-                a = 0;
                 break;
             }
             break;

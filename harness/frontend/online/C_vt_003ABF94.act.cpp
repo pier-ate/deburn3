@@ -22,8 +22,6 @@ extern "C" char g_acNetSessionStorage[0x30E00];
 char g_acNetSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_acNetSessionStorage")
 void *volatile g_acNetEsc = &g_acNetSessionStorage;
-extern const char g_lobbyRequestData[];
-const char g_lobbyRequestData[] = "";
 void *volatile g_acEscape[] = { &g_feFade.m_strings.m_next };
 
 // 0x63670 CFeFade::Reset: this=EAX, calls out.

@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 113 sections, 322 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 114 sections, 327 KB
 
 | # | Section | File |
 |---|---|---|
@@ -674,6 +674,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 655 | q1x: one address per float value: the first function compiled decides which (2026-12-26) | this file |
 | 656 | q17x: wrong objects behind masked MATCHes, and forms that keep a function when an object is corrected (2026-12-26) | this file |
 | 657 | q19x: what decides where a constant is loaded: value, memory or another file's copy (2026-12-26) | this file |
+| 658 | q23x: what a load-order tie depends on, and how to settle all of them in one run (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3803,4 +3804,31 @@ q19_a (178 exports fewer) gives 12 of them back, q19_b (the same with four edite
 6. **Not solved:** `if (best != FLT_MAX)` behind a branch that leaves best at FLT_MAX (0x1630D0, 0x1631E0): the game compares on both paths, with a visible constant VC skips the compare (16 forms, 39 / 44 at best). `link-opaque` stays there.
 7. **The ties are open, and no common pad settles them.** 0x2AEA0 needs g_snapshot in chain 0-2 or 25-63 (it is in 7), 0x5C380 g_2dScratch in 42-63 (21): with 37 symbols more in front (q19_h) both match, as "k2x" predicts.
    0x5F4A0 and 0x5FD30 stay at 2 there, and 0x66C40, 0xB4B10 and 0xF31E0 turn the other way.
+
+## q23x: what a load-order tie depends on, and how to settle all of them in one run (2026-12-26)
+
+Settles q19x 7, on top of "k2x". The 12 ties of `config/ties.csv` in the links ltcgfull_i38on and i39on, read from the running compiler (`tools/tiepads.py`, which uses `tools/symbucket.py`).
+
+1. **What is counted.** LTCG numbers every symbol of every object in the order of the link line (counter 0x108A95A8, from -2 downwards, code 0x107BC362 in C2.Dll 13.10.3077). Each object counts all it has once more: its
+   sections, its functions and the static inline functions of the SDK headers (2 each), names that header inlines use (1), header constants (1, and 2 for the start-up function), strings (2). Usual blocks: D3D8.h 311,
+   dsound.h 101, math.h 89, d3dx 20, xmmintrin.h 6. A file with N plain integers takes N + 2. An `/EXPORT` of data seems to count one more in the object that defines it: the export of g_fe_56FDE8 taken out turned 0xF31E0 alone,
+   which is what the rule gives for one number less in C_vt_003AB4F0.obj (one less in front of everything would turn five others).
+2. **From which point, per function.** An address or literal the function reads sits in chain (number & 63) of its symbol, an integer in (value & 63). A symbol has ONE number, mostly that of the first object that names it, and
+   only what is added in front of THAT object moves it: g_game in core/loadqueue (3rd object), g_world and g_graphicsManager in app/boottask, g_snapshot in gamemodes_013, g_2dScratch in render/eatrax, the strings in the
+   file that has them. g_feFade, g_widgetMgr, g_screenMgr and g_soundMgr carry a later one (app/feloadtask), so read it, do not guess it. Integers never move. A function has as many separate counts as objects
+   that first name its symbols: "the number of symbols in front of the file" is only right when all of them stand in front of the pad.
+3. **What decides.** The dropped constants are gone through chain 0 to 63, their live-range numbers are pushed, the variables pop them in symbol order. Two loads, or two terms of a sum, of equal priority come out in the order of
+   these numbers. So a tie is one or two conditions `number of piece a < number of piece b`. For 11 of the 12 functions `config/ties.csv` has the pair; each gives match or no match at all 64 pads of the harness and in nine
+   links. Tested on links that were not used for learning: 8 and 40 symbols more in front of i38on 17 of 18 (0x66C40 had one of 130 pairs that fit its harness, the wrong one), i39on 11 of 11 (0x5F4A0, 0x5FD30 and
+   0xBA6A0 differ, 0xB4B10, 0x1B64E0 and six others match), i39on with q24x's changed files 11 of 11. For 0x303D0 no pair gives its harness row (pads 15 to 22 are bad); it was right in every link.
+4. **One pad is not enough, several at different places are.** On i39on 0x5F4A0 wants 5 or 6 symbols more in front of everything, 0x5FD30 36 to 54. A second pad moves only what is first named behind it.
+   `python tools/tiepads.py auto SNAP --write` traces the link (90 s), computes a setting (seconds), proves it with one relink and a full score (70 s) and writes `config/ltcgfull_pad.txt`, which ltcgfull.py reads.
+   i39on in the order of the game's files with `34@core/loadqueue,34@app/feloadtask`: 4,257 of 4,257, 0 lost, the first setting computed. With q24x's 31 changed files the rule asks for `34@core/loadqueue,37@app/feloadtask` instead, which
+   held at the first try (4,257 of 4,257 again). The setting belongs to one state of the sources: run it again after every full link.
+5. **The pads are a tool, not a fact about the game.** The 12 windows together hold about 12 bits, the counts in front of 14 objects are unknown. The same search on 60 programs whose ties were moved by random numbers of
+   symbols found a setting every time (one pad in 6, two in 30, three in 24). What makes up the original's count (headers included for nothing, declarations nobody uses) leaves no trace in the image.
+6. **Not every function that turns between two links is a tie.** 0xB9620 (28) took the result of a call into a local that the other cases of the switch do not have, and LTCG moved the file's own constants in front of the call;
+   five audio functions (0x152ED0 0x153310 0x155900 0x155C00 0x16D00) hang on the walk order of a call cycle ("g9"), which the split of a file had turned. A tie that is wrong has the same small score in every link, and a pad
+   turns it in the harness too (`tools/padscan.py`).
+7. A new tie: a row in `config/ties.csv` (address, part of the decorated name, no rule). `tiepads.py learn 0xVA` makes the 64 harness links; without a rule the tool uses all pairs that explain them and every link traced so far.
 

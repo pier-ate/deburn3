@@ -14,7 +14,6 @@ static volatile int g_opSink[16];
 static CVec4 *volatile g_opV16;
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[4])  // 0x00559F8C
-extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[4] = "";
 void *volatile g_opEscape[] = { &g_feFade.m_strings.m_next, g_fe_559F8C };
 
 struct COpPinned { __declspec(noinline) void Touch() { g_opSink[0] = (int)this; g_opClob(); } };

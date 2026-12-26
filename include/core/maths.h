@@ -244,11 +244,14 @@ inline float Floor(float x)
 #endif
 }
 
-// atan in degrees; out-of-line copy at 0x000BFAE0.
+#ifndef CORE_ANGLESDEG_H
+// atan in degrees; out-of-line copy at 0x000BFAE0. The files that use it have core/anglesdeg.h in front, whose copy reads the game's named
+// constant; this one stays for the others (q24x: every file counts its symbols, and the count decides ties).
 inline float AtanDeg(float t)
 {
     return ATan2(t, 1.0f) * RAD_TO_DEG;
 }
+#endif
 
 // Square root: SSE, but also inline asm, so the argument and result go through stack slots
 // (`movss [x],xmm0; sqrtss xmm0,[x]; movss [r],xmm0`, as in 0x11B10).

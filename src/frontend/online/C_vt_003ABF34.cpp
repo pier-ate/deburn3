@@ -91,7 +91,6 @@ const CVec2 kPopupSize(544.0f, 176.0f);                                 // 0x004
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants258(float r) { return r * krMuteIconWidth + r * krMuteIconHeight + r * krSignalIconWidth + r * krSignalIconHeight + r * krHintWidth + r * krColumnGap + r * krHintPadding + r * krHintFrames + r * krHintTextWidth + r * krValueBoxSpacing + r * krValueBoxBorder; }
-extern const char g_lobbyRequestData[];         // 0x003830E0
 #include "cg1/wstring.h"
 #include "gamemodes/modec.h"
 #include "frontend/felist.h"
@@ -210,7 +209,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
     s.empty[0] = 0;
     s.name = RawAt<UTF16 *>(this, 0x137C);
     WStrFormat(s.out, fmt, s.name ? s.name : s.empty, 0, 0, 0);
-    g_widgetMgr.m_w4160.Func_C1ED0(s.out, g_lobbyRequestData);
+    g_widgetMgr.m_w4160.Func_C1ED0(s.out, "");
     player->m_72 = 0;
     return true;
 }

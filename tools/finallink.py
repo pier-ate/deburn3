@@ -475,7 +475,11 @@ LIBRARY_SECTIONS = [".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D"
 # folds into 0x1D2879; the second was loaded in the second round only and kept the code there, 0x4478 bytes late
 # Further names that belong behind a row: crt0.obj has no name of its own (four files define __amsg_exit; the first is the one), bitmapa.obj no row
 SAME_FILE_NAME = {("xapilib.lib", "xmem.obj"): ["_XMemAlloc@8"], ("libcmt.lib", "crt0.obj"): ["__amsg_exit"],
-                  ("xapilib.lib", "xapiterm.obj"): ["@RtlFindFirstSetRightMember@4"]}
+                  ("xapilib.lib", "xapiterm.obj"): ["@RtlFindFirstSetRightMember@4"],
+                  # (q24x) xapiatls.obj has no code, but an empty .text section with alignment 2. Not named it was loaded last, behind xapidlla.obj
+                  # (0x1D6AAC, 37 bytes), and moved dsapi.obj from the odd 0x1D6AD1 on: +1, then +16 from RenderWare's first block. In the game it
+                  # stood where the address was even; which place that was is not known.
+                  ("xapilib.lib", "contsig.obj"): ["__tls_array"]}
 # (q12x) The compiler's vector destructor iterator stands alone between the EA SDK and XVOICE in the game (0x2276E9): a C++ file of theirs, of which
 # nothing else was linked, came in front of xvoice.lib's. vecdtor_object() lets the compiler write it again.
 VECDTOR = "??_I@YGXPAXIHP6EX0@Z@Z"
@@ -730,7 +734,7 @@ def main():
     ap.add_argument("--verbose-lib", action="store_true", help="(q4x) /VERBOSE: link_*.log says what loads each file")
     ap.add_argument("--replace", action="append", default=[], metavar="NAME.obj=PATH",
                     help="(q12x) with --snapshot: this object in the place of the snapshot's object of that name")
-    ap.add_argument("--pad", type=int, default=0, metavar="N", help="(q12x) with --snapshot: a symbol pad of N (1-63) behind the first object")
+    ap.add_argument("--pad", default="", metavar="N[,N@OBJ ..]", help="(q12x, q23x) with --snapshot: other symbol pads than the snapshot's (tools/linkpad.py)")
     ap.add_argument("--src-va", default=None, metavar="CSV", help="(q20x) with --snapshot: the src_va.csv of an earlier link of the same snapshot says "
                     "which functions our objects define; for a snapshot older than the source tree, whose files have been renamed since")
     ap.add_argument("--snapshot", default=None, metavar="DIR",
@@ -771,7 +775,11 @@ def main():
             ap.error("--blob-game needs --out and has no --snapshot")
         srcs = []
     objs, failed = [], []
-    if a.relink:
+    if a.snapshot:                      # (q23x) by link.rsp: the snapshot may be a relink folder, whose other objects lie where its own snapshot has them
+        import relink
+        with open(os.path.join(ltcgfull.OUT, "link.rsp")) as f:
+            objs = list(relink.source_objects(f.read().splitlines(), srcs, ROOT).items())
+    elif a.relink:
         objs = [(s, ltcgfull._obj_path(s)) for s in srcs if os.path.exists(ltcgfull._obj_path(s))]
     else:
         mvp_tus = [t for t in (a.mvp_tus or "").split(",") if t]
@@ -836,7 +844,8 @@ def main():
         if a.pad:                           # (q12x) replaced objects move the symbol numbers that decide load-order ties (tools/linkpad.py)
             import linkpad
             import shlex
-            snap_objs.insert(1, linkpad.build(os.path.join(OUT, "pad"), a.pad % 64, shlex.split(ltcgfull.FLAGS), xdk.run))
+            snap_objs = linkpad.apply_pads(snap_objs, linkpad.build_all(os.path.join(OUT, "pad"), linkpad.parse(a.pad),
+                                                                        shlex.split(ltcgfull.FLAGS), xdk.run))
         norm = lambda p: os.path.normcase(os.path.abspath(p))
         ours = {norm(o): o for o in src_objs}
         src_objs = [ours.get(norm(o), o) for o in snap_objs]
@@ -1133,6 +1142,8 @@ def main():
             pickle.dump(dict(args, regions=blobs.regions), f)
         redir = finaldata.redirect(OUT, x, blobs, **args)
         print("data redirect: " + json.dumps(redir), flush=True)
+        import redirvalues
+        print("constants the step sent to a place with another value, put back: %d reads" % redirvalues.repair(OUT), flush=True)      # (q23x)
     mvplink.write_tables(traps, zeros, aliases, why, blobs.ext_from)
     errs = [l for l in log.splitlines() if " error " in l or "fatal error" in l]
     warn4037 = sum(1 for l in log.splitlines() if "LNK4037" in l)

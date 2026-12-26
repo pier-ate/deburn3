@@ -60,6 +60,7 @@ const float krBarPivotX           = 0.0f;
 const float krBarPivotY           = 0.5f;
 const float krArrowPivotX         = 0.5f;
 const float krArrowPivotY         = 0.5f;
+static const unsigned short kSpaceText[] = { ' ', 0 };                  // at 0x00398258 (q24x: a constant of the file, not a literal, which is one object for the program)
 
 // "extern": also read by the pages into which the game expanded Setup and SlideBar (0x73CE0, 0x90FC0, 0x95510).
 const float krLabelsIndentX = krMenuIndent;                             // 0x00571948 84
@@ -247,7 +248,7 @@ void CB3ScrollVSelectComponent::Func_E3140(int row)
         if (Raw<bool>(0x5A) && item->enabled)
             colour = g_feFade.m_highlight;
     } else {
-        text = (const unsigned short *)L" ";
+        text = kSpaceText;
     }
     CFont *font = g_graphicsManager.m_font;
     float w = HudFontTextWidth(font, text);

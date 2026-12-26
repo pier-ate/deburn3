@@ -73,7 +73,6 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants257(float r) { return r * krHeadingIndent + r * krPopupHeight + r * krPopupWidth; }
-extern const char g_lobbyRequestData[];        // 0x003830E0 ""
 #include "frontend/fesprite.h"                          // g_feFade.m_text
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
@@ -219,7 +218,7 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     for (int n = 0; n < 9; n++) {
         SOnlineListEntry1 &b = list[n + 9];
         b.m_3C = 0;
-        sprintf(b.name, g_lobbyRequestData);
+        sprintf(b.name, "");
         b.id = 0;
         b.m_08 = 0;
         b.m_0C = 0;
@@ -229,7 +228,7 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
         b.m_40 = -1;
         SOnlineListEntry1 &a = list[n];
         (&b - 9)->m_3C = 0;         // a.m_3C (m17s: reached from b, like the stores in front; the push then moves up as in the game)
-        sprintf(a.name, g_lobbyRequestData);
+        sprintf(a.name, "");
         a.m_34 = -1;
         a.m_38 = -1;
         a.m_40 = -1;
@@ -574,7 +573,7 @@ bool COnlineScreen3ABE7C::UpdateList()
             JOIN_VIEW->bar[i].colour = g_feFade.colour;
         else
             JOIN_VIEW->bar[i].colour = g_feFade.m_highlight;
-        Utf8ToUnicode(g_lobbyRequestData, RawAt<unsigned short *>(this, 0x124C + i * 4), 0x20);
+        Utf8ToUnicode("", RawAt<unsigned short *>(this, 0x124C + i * 4), 0x20);
         if (EntryJoinable(this, i))
             JOIN_VIEW->label[i].c[1].colour = g_feFade.colour;
         else

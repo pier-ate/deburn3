@@ -58,7 +58,6 @@ typedef void (*LobbyNewHookT)(bool, const char *, int);
 #define LB_23(o)           LOBBY_AT(o, bool, 0x23)
 #define LB_4B0(o)          LOBBY_AT(o, void *, 0x4b0)
 #define LB_PLUGFLAG(o)     LOBBY_AT(o, bool, 0x4cf)
-extern const char g_lobbyRequestData[];     // 0x3830E0
 static int s_listKind = 4;                   // 0x41A7A4: kind of the list m_3ec was created with
 #define LB_4CE(o)          LOBBY_AT(o, bool, 0x4ce)
 
@@ -251,8 +250,8 @@ void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
     char name[0x40];
     char tmp[0x201];
     char text[0x201];
-    TagFieldGetString(TagFieldFind(ev->m_record, "N"), name, 0x40, g_lobbyRequestData);
-    TagFieldGetString(TagFieldFind(ev->m_record, "T"), text, 0x201, g_lobbyRequestData);
+    TagFieldGetString(TagFieldFind(ev->m_record, "N"), name, 0x40, "");
+    TagFieldGetString(TagFieldFind(ev->m_record, "T"), text, 0x201, "");
     unsigned int flags = ev->m_error;
     if ((flags & 0x8000000) && !(flags & 0x200000) && g_lobbyMsgCount < 8) {
         strcpy(tmp, text);
@@ -276,7 +275,7 @@ void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
     }
     if (flags & 0x40000000) {
         if ((client->m_connected && (flags & 0x80)) || (!client->m_connected && !(flags & 0x80))) {
-            TagFieldGetString(TagFieldFind(ev->m_record, "T"), g_lobbyRecord, 0x400, g_lobbyRequestData);
+            TagFieldGetString(TagFieldFind(ev->m_record, "T"), g_lobbyRecord, 0x400, "");
             BuddyMsgT cb = (BuddyMsgT)client->m_buddyCb[0];
             if (cb)
                 cb(name, g_lobbyRecord, client->m_buddyCb[1]);
@@ -308,7 +307,7 @@ bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void 
     TagFieldSetString(tags, 0x100, "SKU", "FLAME");
     TagFieldSetString(tags, 0x100, "SLUS", "SLUS-FLAME");
     TagFieldSetString(tags, 0x100, "LANG", m_language);
-    TagFieldSetString(tags, 0x100, "FROM", g_lobbyRequestData);
+    TagFieldSetString(tags, 0x100, "FROM", "");
     TagFieldSetString(tags, 0x100, "MID", LobbyGetMachineId());
     LobbyApiRefT *lobby = m_lobby = LobbyApiCreate(tags, 0, 0);
     g_lobbyMsgCount = 0;
@@ -943,7 +942,7 @@ void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client)
             SSessionError error;
             LobbySessionGetInfo((void *)a, &error);
             TagFieldGetString(TagFieldFind((const char *)error.m_w[4], "LKEY"), client->m_gameList, 0x80,
-                              g_lobbyRequestData);
+                              "");
             client->m_error = 1;
             if (!LB_4B0(client))
                 LB_4B0(client) = LobbyTrackerCreate(client->m_lobby, 10);
@@ -1717,8 +1716,8 @@ void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user)
     if (ev->m_error == 0) {
         char name[0x24];
         char paramStr[0x84];
-        TagFieldGetString(TagFieldFind(ev->m_record, "NAME"), name, 0x24, g_lobbyRequestData);
-        TagFieldGetString(TagFieldFind(ev->m_record, "PARAMS"), paramStr, 0x84, g_lobbyRequestData);
+        TagFieldGetString(TagFieldFind(ev->m_record, "NAME"), name, 0x24, "");
+        TagFieldGetString(TagFieldFind(ev->m_record, "PARAMS"), paramStr, 0x84, "");
         unsigned sysFlags = TagFieldGetNumber(TagFieldFind(ev->m_record, "SYSFLAGS"), 0);
         bool ranked = ((sysFlags >> 16) & 1) != 0;
         int params[9];
@@ -1754,7 +1753,7 @@ void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user)
         LB_468(client) = TagFieldGetNumber(TagFieldFind(ev->m_record, "G"), -1);
         if (LB_468(client) >= 0) {
             LB_464(client) = (char)TagFieldGetNumber(TagFieldFind(ev->m_record, "RI"), 0);
-            TagFieldGetString(TagFieldFind(ev->m_record, "RM"), LB_PERSONA(client), 0x24, g_lobbyRequestData);
+            TagFieldGetString(TagFieldFind(ev->m_record, "RM"), LB_PERSONA(client), 0x24, "");
             if (LB_468(client) == 0) {
                 client->m_aborted = true;
                 if (LB_ONLINECB(client)) {

@@ -127,6 +127,22 @@ class TestOrder(unittest.TestCase):
             self.assertEqual(relink.rebase_line(RSP[6], d), RSP[6])        # /EXPORT lines are kept
 
 
+class TestSourceObjects(unittest.TestCase):
+    def test_own_replaced_and_absent(self):
+        # q23x: finallink.py on a relink folder: most objects lie in the snapshot, the replaced ones in the folder
+        lines = ['"D:\\snap\\obj\\game__EventRecords.obj"', '"D:\\r\\obj\\rep_world_002__world__world_002.obj"', '"D:\\r\\obj\\rep_debug__entitymgr.obj"',
+                 '"D:\\r\\obj\\linkpad_0.obj"', '"d3d8ltcg.lib"', "/EXPORT:foo,DATA"]
+        src = ["D:\\t\\src\\game\\EventRecords.cpp", "D:\\t\\src\\world\\world_002.cpp", "D:\\t\\src\\debug\\entitymgr.cpp", "D:\\t\\src\\debug\\debug_r518.cpp",
+               "D:\\t\\src\\world_002.cpp"]
+        self.assertEqual(relink.source_objects(lines, src, "D:\\t"), {
+            src[0]: "D:\\snap\\obj\\game__EventRecords.obj", src[1]: "D:\\r\\obj\\rep_world_002__world__world_002.obj", src[2]: "D:\\r\\obj\\rep_debug__entitymgr.obj"})
+
+    def test_name_that_is_the_end_of_another(self):
+        lines = ['"D:\\r\\obj\\rep_render_001__frontend__render__render_001.obj"', '"D:\\s\\obj\\render__render_001.obj"']
+        a, b = "D:\\t\\src\\frontend\\render\\render_001.cpp", "D:\\t\\src\\render\\render_001.cpp"
+        self.assertEqual(relink.source_objects(lines, [a, b], "D:\\t"), {a: lines[0].strip('"'), b: lines[1].strip('"')})
+
+
 class TestEbxhuntOrder(unittest.TestCase):
     def test_relink_all_uses_recorded_order(self):
         import ebxhunt

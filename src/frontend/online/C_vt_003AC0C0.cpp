@@ -50,7 +50,6 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants260(float r) { return r * krPopupWidth; }
 
-extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003ABE74.h)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (screens_C_vt_003ABE4C.cpp)
 char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesim.h)
@@ -380,7 +379,7 @@ void COnlineScreen3AC0C0::HandleLobbyStatus()
         int port;
         g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
         if (!g_buddyClient.m_connected)
-            g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, g_lobbyRequestData, (int)host, port);
+            g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, "", (int)host, port);
         break;
     }
     case 1:

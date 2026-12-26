@@ -26,7 +26,6 @@ static CVec4 *volatile g_e7V16;
 CFeTextBoxParams g_feTextBoxParams;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[4] = "";
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")

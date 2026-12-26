@@ -2968,4 +2968,50 @@ and a literal that a later file of ours also has is given its own name (presence
 **A link of an older snapshot.** `finallink.py --snapshot DIR --src-va OLDLINK/src_va.csv` takes the list of defined functions from an earlier link when source files have been renamed since.
 Start-up code of the renamed files is then carried over from the original (4,830 functions of ours instead of 12,185), so only code addresses are comparable with q12a.
 
+## q23x: a final link in which no game function differs (2026-12-26)
+
+`finallink_q23b`, made from the relink folder q23_auto2 (i39on's objects in the game's file order, one changed source file, two symbol pads; ltcg-matching.md "q23x"): 4,257 of 4,257 at the original address, 3,382 with equal
+bytes, 875 equal but for addresses, 0 that differ (i39on: 3,344 / 903 / 10). 0x5F4A0 and 0x5FD30 are equal to the byte. A link before it (`finallink_q23`, one object under another name, data step repeated by hand) also had 0 that
+differ, but 3,530 equal: 154 functions read 32.0, 40.0, 60.0, 28.0, 128, 27.0, -0.3 and 0.707 elsewhere in q23b. Why the step placed these values better there was not traced; they are the values of q24x's point 3 below.
+
+1. **The snapshot may be a relink folder.** finallink.py finds the objects of the sources through the folder's link.rsp now (`relink.source_objects`), so a setting proven by `tiepads.py auto` or a replaced object goes into a
+   final link without a new whole-program compile. `--pad` takes the same setting text as linkpad.py. A replaced object keeps relink.py's name (`rep_<file>__<object>`), or hdrlink.py does not find its row and carries
+   its start-up functions over from the original.
+2. **An address comment read wrong (0xEB5E0).** The code was equal; two constants had one address. tools/datadefs.py took the last name of `extern const float krSecondX = krTrackBoxWidth + krFirstX; // 0x00571B94` for the name of
+   the object, so krFirstX got krSecondX's address, and the data step sent both reads to one place. Initialisers are cut off now: 611 constants get an address
+   they did not have, 60 another one, and 303 words that are no names (`f` of `1.0f`, words of strings) lose theirs. The list of data exports does not change by it.
+3. **A read must keep its value.** The data step moves whole windows (an object whose size is only the way to the next name, a run of a file's statics with a proven distance). Where such a window is too long or shifted in part, a
+   read gets the neighbour's number: a start-up function of i39on's final link reads 57.2958 for 0.0 (`_$E23`), and in q23 257 reads of 64.0 went to 96.0 (0x395BE4), among them 0x63050. finaldiff.py masks data addresses, so
+   nothing shows it. `python tools/redirvalues.py LINKDIR` compares the value at the old and the new place of every constant read; finallink.py puts such reads back to our own constant.
+
+## q24x: what still moved in i39on's final link, by cause (2026-12-26)
+
+1. **One extra function moved every library.** Behind the game's last function stood `CTexRect::OfPicture` (0xBD bytes), called out of line by the start-up function 0x2647B0; the game has it expanded. `__forceinline` in
+   include/render/texrect.h. `build/agent_q12x/extras.py LINKDIR lo hi`-style check: list the map's symbols behind 0x1CEFC0 before looking at library offsets.
+2. **A proven run of a file's statics ended at the first start-up constant inside it** (tools/finaldata.py `windows()`): everything behind it kept our address. A run goes on behind a smaller window now, but only from the next
+   address that the code proves (going on without proof lost 39 functions): 466 moved data operands -> 305 on the same link.
+3. **A float value has one address in the program, that of the first reader LTCG compiles** (its file's named constant, or the pool for a literal). Even a load that is folded away counts (0xF2010 reads no 128, but its named
+   128 gave the value its address). So when a whole group of functions reads a value at the wrong place, change the FIRST reader, not the group:
+   - the game reads the pool, we a named constant: write the literal there and keep the constant in the file's run with `UnplacedConstantsN` (32.0 HelpDropY, 40.0 0x197EA0, 60.0 TruncateTimeToHundredths, 1/2pi EnvDirToAngle 0x189660,
+     -0.3 0x12EBA0, 0.707 0x1868A0, 8000 0x10ED30, 170 0xB5770: 181 functions);
+   - the game reads another file's constant: an inline function's constant is that of the first file that USES the function (not of one that only includes it). 180/pi is carstats.cpp's through AtanDeg, so C_vt_003A9AB8.cpp's
+     conversions go through the same function, core/anglesdeg.h (19 functions).
+   Still open, homes in files whose known code does not read the value first: 28.0 (C_vt_003AB4C0, 13 functions), 27.0 (hud_012, 11), 0.0254 (render_022, 4), 0.45 (ai_018, 3), 330, 148, 56, 44, 380, 2.4 (1 or 2 each).
+4. **Two `extern const` tables of one name in two files are one object in the link** (LNK4006 in link.log: kBoardRankIds, kEllipsisText). `static` in one of them. A wide literal that the game has once per file is a constant of
+   the file, and hdrconsts.py `file` shows its hole in the const run ("not there: 388678+2"): L" ", L"+ ", L"\x2026".
+5. **Our own object for an empty string.** g_lobbyRequestData (0x3830E0) was the literal "", which the game has once for the program (16 functions).
+6. **A jump table one entry short** (0x66310, 0x68980, 0x6C920: byte table 4 bytes early). A case that does nothing has an entry of its own when it says `return` and another one says `break`; with `break` alone it is the default.
+7. **Reads the harness masks:** CB3CarouselComponent 0xBDD90 took 594 (krMenuPromptRightEdgeOnScreen) for 96 (krItemMove, 0x56FFCC), the distance a list moves in the modes that are not 0: a behaviour bug; 0xBD180 the first
+   of two equal 224s.
+8. **What the data step cannot say.** An end address (`cmp eax, table + n`) or a negative offset (`g_2dScratch - 0x20`) is the address of our neighbour object; the linked value has no name, so the step sends it where most
+   readers of that address go: 0x33740 0x43350 0x43570 0x8A0E0 0x8A2B0 0xB5770 0xF9CE0 0x18A170 0x19A050 0x1AC430. No source is wrong there; they become right when our own .data stands in the game's order.
+   `&krUnitScale` in a file's own copy of Normalise (0x367C0 0x16D420 0x178E10 0x1AF280 0x1B1780, and 0x128A20) is the header's constant in the game (0x3832AC): the copies would have to be one inline function.
+9. **An empty section still has its alignment.** The first library function 0x1CF537 stood at 0x1CF540 because mvp_stubs.obj had an empty 16-aligned .text in front of it (tools/mvplink.py: alignment 1 now), and dsapi.obj left the odd
+   0x1D6AD1 because of xapiatls.obj's empty 2-aligned .text (`__tls_array` named earlier in finallink.py; its place in the game is not known). 0x1CF537-0x1D7030 is exact now. Open: the RenderWare part follows the imports at
+   0x1D7036, but code_1d7036.obj is 16-aligned with 6 bytes of lead and lands at 0x1D7046, which moves RenderWare, the EA SDK, XHV and libcmt by 0x10 and more (465 functions).
+10. **`// 0x..` behind a definition is the address of the NAME for the data step**, program-wide (tools/datadefs.py `data_address_map`). A file's own copy of a table that another file also has must not carry one: write `// at 0x..`
+   (0x89330, 0x8A340 were sent to the other copy).
+
+Final link q24f (relink of i39on's objects with the q24x files): 3,741 equal, 512 equal but for addresses, 4 differ (i39on: 3,344 / 903 / 10). Part of the gain is q23x's data step.
+
 

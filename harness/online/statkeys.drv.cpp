@@ -53,8 +53,6 @@ SProfileRecord *g_profile;
 // (esc682: the full table is src/camera/carids.inc, written by tools/gentables.py; see camera_005.cpp)
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 #define g_fe_463B78 IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
-extern const char g_lobbyRequestData[];
-const char g_lobbyRequestData[] = "";
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_regionSplit
 // (0x44D1C4; its `total` fields were g_fe_44D1D0 .. g_fe_44D234 before), g_44D1BC, g_numGoalsDoneB, g_numGoalsDone,
 // g_profileCar, g_profileCompletion

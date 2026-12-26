@@ -69,8 +69,6 @@ inline void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
 
 // The list's scroll bar height. g2: was 0 here; the game's initialiser 0x295D60 loads .rdata 0x3B2070.
 
-extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003ABE74.h)
-
 // FUNCTION: 0x000921a0 ?Activate@COnlineScreen3ABF94@@
 // Makes this the current screen: the text buffers, the title widgets and the list, then either
 // shows the sign-in-less prompt and connects to the buddy server (when not connected yet) or
@@ -124,7 +122,7 @@ bool COnlineScreen3ABF94::Activate()
         char host[0x100];
         int port;
         g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
-        g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, g_lobbyRequestData, (int)host, port);
+        g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, "", (int)host, port);
         g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
         if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
             g_feFade.m_texDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
@@ -185,7 +183,7 @@ void COnlineScreen3ABF94::Slot0()
         char host[0x100];
         int port;
         g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
-        g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, g_lobbyRequestData, (int)host, port);
+        g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, "", (int)host, port);
     }
     if (g_buddyClient.m_connected) {
         int count = BuddyApiRosterCount(g_buddyClient.m_ref);
@@ -1509,7 +1507,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
         }
     session:
         if (sessionId > 0) {
-            strncpy(screen->m_hostName, g_lobbyRequestData, 0x20);
+            strncpy(screen->m_hostName, "", 0x20);
             float timer = g_feFadeDuration;
             screen->m_sessionId = sessionId;
             screen->m_34 = false;

@@ -27,7 +27,6 @@ extern SUiItem g_uiItems3ECA68[3], g_uiItems3ECAE0[39];
 #pragma comment(linker, "/alternatename:?g_defaultRecordName@@3PAGA=?g_defaultRecordName@@3QBGB")
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const char g_lobbyRequestData[8] = { 0, 0, 0, 0, 0, 0, 0, 0 }; // 0x003830E0
 // Literals of the compiler's constant pool that src/ reads by name (their values must be visible: 0x14DDF0, 0xD6600).
 extern const float g_k3879E4 = -3.0f;                    // 0x003879E4
 extern const float g_k39A25C = 1.5707964f;               // 0x0039A25C

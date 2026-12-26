@@ -74,7 +74,7 @@ const float krSideHitShare      = 0.3f;
 const float krHitCentre         = 0.5f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants368(float r) { return r * krHitEnergyMax + r * krHitFull + r * krFastestHitSpeed + r * krFastHitEnergyMax + r * krPartFlatMin + r * krPartEnergyMax + r * krPartShareMin + r * krPartShareMax + r * krLooseEnergyMax + r * krSmallHitEnergyMax + r * krSmallHitShare + r * krHitSizeScale + r * krHitCentre; }
+inline float UnplacedConstants368(float r) { return r * krHitEnergyMax + r * krHitFull + r * krFastestHitSpeed + r * krFastHitEnergyMax + r * krPartFlatMin + r * krPartEnergyMax + r * krPartShareMin + r * krPartShareMax + r * krLooseEnergyMin + r * krLooseEnergyMax + r * krSmallHitEnergyMax + r * krSmallHitShare + r * krHitSizeScale + r * krHitCentre; }
 // traffic/carview.h declares g_carMgr as a CCarMgr; this file sees it as a CEntityTable (below).
 #define g_carMgr g_carMgr_carview
 #include "traffic/carview.h"
@@ -1229,7 +1229,7 @@ void Func_10ED30(CRecordTable *table, CVehicle *car)
     if (c->m_116C - pos.y > krDropHeight) {
         table->m_rng.Int();
         float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
-        if ((v - krLooseEnergyMin) * (1.0f / 17000.0f) > r)
+        if ((v - 8000.0f) * (1.0f / 17000.0f) > r)      // literal: the value's address is the pool's (q24x)
             SetPartTarget((const CPartVec3 *)&pos, car);
     }
 }

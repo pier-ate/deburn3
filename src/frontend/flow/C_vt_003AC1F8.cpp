@@ -64,6 +64,11 @@ void C_vt_003AC1F8::OnMessage(int msg, int a, int b, int c)
                 return;
             }
             break;
+        case 0x30:                  // q24x: named and without effect: the game's jump table has an entry of its own for these four (with `break` it has not)
+        case 0x31:
+        case 0x32:
+        case 0x36:
+            return;
         case 0x37:
         case 0x3A:
             if (PopupScreen().m_result == 0) {

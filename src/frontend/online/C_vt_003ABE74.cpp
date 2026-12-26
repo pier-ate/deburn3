@@ -155,7 +155,7 @@ __declspec(noinline) bool COnlineScreen3ABE74::Activate(int mode, void *filter)
     SOnlineGameEntry *entry = m_entries;
     for (int i = 0; i < 9; i++, entry++) {
         entry->m_30 = -1;
-        sprintf(entry->name, g_lobbyRequestData);
+        sprintf(entry->name, "");
         entry->m_20 = 0;
         entry->m_24 = 0;
         entry->m_28 = 0;
@@ -442,7 +442,7 @@ bool COnlineScreen3ABE74::ShowResults()
     for (; i < 9; i++) {
         Row(i + 1).cell[0].draw = 0;
         Row(i + 1).cell[0].drawText = 0;
-        Utf8ToUnicode(g_lobbyRequestData, m_rowTextB[i], 0x20);
+        Utf8ToUnicode("", m_rowTextB[i], 0x20);
         Label((i + 1) * 5 + 2).text = 0;
         Row(i + 1).cell[2].draw = 0;
         Row(i + 1).cell[2].drawText = 0;
@@ -529,7 +529,7 @@ bool COnlineScreen3ABE74::SelectRow(int row)
     m_54 = &g_netSession;
     m_5c = &g_netSession;
     m_4c = 0;
-    m_40 = g_lobbyRequestData;
+    m_40 = "";
     m_50 = (void (*)())Func_FD710;
     m_58 = (void (*)())NotifyLobbyEvent;
     return true;

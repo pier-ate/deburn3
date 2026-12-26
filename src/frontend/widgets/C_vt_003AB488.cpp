@@ -83,7 +83,7 @@ const float krRowTextSize = krFontScaleX;                               // 0x005
 const CVec4F kRowWhite(1.0f, 1.0f, 1.0f, 1.0f);                         // 0x00406440 no reader known
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants281(float r) { return r * krDoubleStep + r * krFourfoldStep + r * krSmallPointStep + r * krMiddlePointStep + r * krLargePointStep + r * krRowValue2 + r * krRowShare + r * krRowStart + r * krPopupWidth; }
+inline float UnplacedConstants281(float r) { return r * krDoubleStep + r * krFourfoldStep + r * krSmallPointStep + r * krMiddlePointStep + r * krLargePointStep + r * krTallyY + r * krRowValue2 + r * krRowShare + r * krRowStart + r * krPopupWidth; }
 
 extern const char *g_tallyTextureNames[8];      // 0x003EB120 (.data: the HUD_crash_* texture names)
 
@@ -209,7 +209,7 @@ bool C_vt_003AB488::Open()
     CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     CGt2dFrame *n0 = FeAddChildInline(root);
     *(CGt2dFrame **)(self + 0x70) = n0;
-    FeSetPos(n0, krTallyX, krTallyY);
+    FeSetPos(n0, krTallyX, 170.0f);     // literal: the value's address is the pool's (q24x)
     FeSetSize(*(CGt2dFrame **)(self + 0x70), krTallyScale, krTallyScale);
     CGt2dFrame *n1 = FeAddChildInline(root);
     *(CGt2dFrame **)(self + 0x74) = n1;

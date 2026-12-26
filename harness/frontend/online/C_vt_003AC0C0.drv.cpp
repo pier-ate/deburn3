@@ -113,8 +113,6 @@ extern const CVec2 kScrollStart;                    // 0x0056ECD8 (defined by th
 extern CVec2 g_fe_4A3000;
 // krBoxPixelWidth (the box height ShowTextPanel gets by value) is not escaped (match_m21/m24).
 void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, (void *)&krPageScrollHeightInPixels, (void *)&kScrollStart,&g_fe_4A3000, &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font };
-extern const char g_lobbyRequestData[];
-const char g_lobbyRequestData[] = "";
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 

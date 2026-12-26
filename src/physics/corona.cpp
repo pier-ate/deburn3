@@ -86,7 +86,7 @@ SFxSpeedRamp g_fxHitSparkRange = { krHitSparkMinSpeed, krHitSparkMaxSpeed, krHit
 SFxSpeedRamp g_fxLowSparkSpeeds = { krLowSparkMinSpeed, krLowSparkMaxSpeed, krLowSparkMinRate, krLowSparkMaxRate };  // 0x0060DFD0
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants481(float r) { return r * krFxHalf + r * krFxMinusOne + r * krFxValue95 + r * krFxValue24 + r * krFxHalfB + r * krFxValue8 + r * krFxValue20000 + r * krFxValue133 + r * krFxValue171 + r * krFxHalfC + r * krFxThreeQuarters + r * krFxValue08A + r * krFxValue08B + r * krFxHalfD + r * krFxHalfE + r * krFxHalfF + r * krFxValue08C + r * krFxFull + r * krFxNone; }
+inline float UnplacedConstants481(float r) { return r * krFxHalf + r * krFxMinusOne + r * krFxValue95 + r * krFxValue24 + r * krFxHalfB + r * krFxValue8 + r * krFxValue20000 + r * krFxValue133 + r * krFxValue171 + r * krFxHalfC + r * krFxThreeQuarters + r * krFxValue08A + r * krFxValue08B + r * krFxHalfD + r * krFxHalfE + r * krFxHalfF + r * krFxValue08C + r * krFxFull + r * krFxNone + r * krSparkAlongLimit; }
 extern const SFxSteamKind kFxSteamKinds[26] = {                      // 0x003A3648
     { 8, 4.0f, 0.0f, 0.1f, 0.6f, 0.25f, 0.25f, 0.04f, 0.8f, 1.0f, 0.6f, 0.8f, 1.0f, 0.5f },
     { 7, 14.0f, 0.0f, 0.1f, 0.6f, 0.25f, 2.0f, 0.04f, 1.0f, 1.0f, 0.6f, 1.0f, 1.0f, 0.0f },
@@ -3122,7 +3122,7 @@ void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool p
         CVec4 V1;
         V1 = car->vel;
         CVec4 N = -U;
-        if (krSparkAlongLimit > vel.Dot(N) && t > krSparkHotTime) {
+        if (0.707f > vel.Dot(N) && t > krSparkHotTime) {      // literal here and twice below: the value's address is the pool's (q24x)
             CVec4 W = V1 * 0.75f;
             FxGlassSpray183140(&W, 3, fx, &A, W, &V1, U, 200.0f, h);
         }
@@ -3247,7 +3247,7 @@ void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
         }
     }
     V0 = car->vel;
-    if (krSparkAlongLimit > V.Dot(-U) && t > krSparkHotTime) {
+    if (0.707f > V.Dot(-U) && t > krSparkHotTime) {
         CVec4 scaled = V0 * 0.75f;
         FxGlassSpray183140(&scaled, 3, fxArg, &A, scaled, &V0, U, 150.0f, h);
     }
@@ -3298,7 +3298,7 @@ void __stdcall FxHitSparks1868A0(CB3EffectsManager *fxArg, SCarBody *car)
         CVec4 vel2;
         vel2 = ((CPlayerCar *)car)->VelocityAt(&pos);
         CVec4 negUp = -up;
-        if (krSparkAlongLimit > vel2.Dot(negUp) && heat > 1750.0f) {
+        if (0.707f > vel2.Dot(negUp) && heat > 1750.0f) {
             SFxPoints pts;
             float k = 0.75f;
             CVec4 scaled = vel2 * k;

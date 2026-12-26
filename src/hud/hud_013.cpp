@@ -33,6 +33,7 @@ const float krScoreListTitleHeight = 40.0f;
 const float krScoreListTextHeight  = 24.0f;
 const float krScoreListNameGap     = 10.0f;
 const float krScoreListTop         = 120.0f;
+static const wchar_t kEllipsisText[] = { 0x2026, 0 };                   // at 0x00389948 (q24x: a constant of the file, not a literal, which is one object for the program)
 
 const float krValueColumnRight = krScoreListTextHeight * 7.0f;          // 0x0054FC8C 168
 const float krScoreListRowPitch = krHudPanelGap;                        // 0x0054FC90 27
@@ -384,14 +385,14 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
         HudNCpy((const UTF16 *)((char *)r + 0x1984), name, 16);
         float width = MeasureFeText(name, flags | 0x40) * krScoreListTextHeight;
         if (width > avail) {
-            float ellipsis = MeasureFeText(L"\x2026", flags | 0x40);
+            float ellipsis = MeasureFeText(kEllipsisText, flags | 0x40);
             int len = WStrLen(name);
             while (len > 1 && width + ellipsis > avail) {
                 len--;
                 name[len] = 0;
                 width = MeasureFeText(name, flags | 0x40) * krScoreListTextHeight;
             }
-            HudCat(name, L"\x2026");
+            HudCat(name, kEllipsisText);
         }
         w->m_sprites[slot * 2]->SetText(&CVec2(0.0f, y), &CVec2(0.0f, 0.0f), &colA, &colB, krScoreListTextHeight, 1.0f, name, flags, FLT_MAX);
         slot++;

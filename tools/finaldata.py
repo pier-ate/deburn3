@@ -169,6 +169,25 @@ def n_slots(rdata, base, va):
     return max(k, 1)
 
 
+def windows(wins):
+    """[[first, end, target, name, sites]] sorted and without overlap. LTCG data never overlaps; a window over-long by the gap fallback is cut at
+    the next one. (q24x) A run of a file's statics has a sixth item, our addresses at which code proves its distance; it goes on behind a smaller
+    window inside it, from the next such address on. One placed start-up constant used to end the run, and everything behind it kept our
+    address (eatos.cpp's run: 13 of 62 reads placed). Going on without such an address is wrong: 39 functions lost their right address."""
+    kept, wins = [], sorted(wins)
+    while wins:
+        w = wins.pop(0)
+        if kept and w[0] < kept[-1][1]:
+            p = kept[-1]
+            if len(p) > 5 and w[1] < p[1]:
+                rest = [u for u in p[5] if u >= w[1]]
+                if rest:
+                    bisect.insort(wins, [rest[0], p[1], p[2] + rest[0] - p[0], p[3], 0, rest])
+            p[1] = w[0]
+        kept.append(w)
+    return kept
+
+
 def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
     """Rewrite default.exe in out_dir (see the module docstring). -> summary dict. unnamed (q1x): [(our address, size, original address,
     label)] of objects the map has no name for (header constants, tools/hdrlink.py data_pairs)."""
@@ -298,9 +317,16 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
     unnamed = finalpairs.start_up(pairs, unnamed)
     named, statics = finalpairs.objects(pairs, sorted((a, a + n if n and a not in no_end else None, nxt, s) for a, s, _k, _v, n, _w, nxt in found),
                                         sorted((a, a + n) for a, n, _v, _s in unnamed))
+    started = {a: va for a, _n, va, s in unnamed if s.startswith("start-up")}
     for r in found:
         hit = named.get(r[0])
         r.append("")
+        if not (hit and hit[1] > hit[2]) and r[2] == "global" and started.get(r[0], r[3]) != r[3]:
+            # (q24x) two files can have a constant of one name each (krBoardTop in C_vt_003ABEA4.cpp and screens_030.cpp), and a name's address is
+            # that of one of them: the file's own start-up function goes before the name
+            if r[3] is not None:
+                r[7] = f"declared 0x{r[3]:08X}, the file's start-up function says otherwise"
+            r[3], r[5] = started[r[0]], ""
         if hit and hit[1] > hit[2]:
             if r[3] is not None and r[3] != r[0] + hit[0]:
                 r[7] = f"declared 0x{r[3]:08X}, the code says otherwise ({hit[1]} : {hit[2]})"
@@ -329,7 +355,8 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
         rows.append(dict(kind="static", sym="behind %#x, %d reads" % (addrs[k], votes), ours=lo, size=hi - lo, orig=lo + delta if dst is not None else None,
                          why="" if dst is not None else "original address outside the data blob"))
         if dst is not None:
-            wins.append([lo, hi, dst, rows[-1]["sym"], 0])
+            wins.append([lo, hi, dst, rows[-1]["sym"], 0,
+                         sorted(u for u in pairs if lo <= u < hi and finalpairs.best(pairs[u]) - u == delta)])
     for a, n, va, s in unnamed:         # (q1x)
         dst = blob_addr(va)
         rows.append(dict(kind="unnamed", sym=s, ours=a, orig=va if dst is not None else None, size=n,
@@ -337,12 +364,7 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
         if dst is not None:
             wins.append([a, a + n, dst, s, 0])
     rows.sort(key=lambda r: r["ours"])
-    wins.sort()
-    kept = []
-    for w in wins:     # LTCG data never overlaps; a window over-long by the gap fallback is cut at the next one
-        if kept and w[0] < kept[-1][1]:
-            kept[-1][1] = w[0]
-        kept.append(w)
+    kept = windows(wins)
     los = [w[0] for w in kept]
     sites = 0
     for fo in exe.highlow_sites():
@@ -354,7 +376,9 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
             w[4] += 1
             sites += 1
     open(exe.path, "wb").write(exe.d)
-    nsites = {w[3]: w[4] for w in kept}
+    nsites = collections.Counter()
+    for w in kept:
+        nsites[w[3]] += w[4]
     with open(os.path.join(out_dir, "data_redirects.csv"), "w", newline="") as fh:
         wr = csv.writer(fh)
         wr.writerow(["kind", "symbol", "ours", "orig", "size", "sites", "why"])

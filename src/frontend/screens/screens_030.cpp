@@ -47,7 +47,7 @@ const float krNameColumnWidth  = 120.0f;
 const float krTimeColumnWidth  = 140.0f;
 const float krScoreColumnWidth = 80.0f;
 const float krColumnGap        = 5.0f;
-extern const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // 0x003926E4 text ids of the ranks (screens_026.cpp has its own copy)
+static const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // at 0x003926E4: text ids of the ranks (C_vt_003ABEA4.cpp has its own copy; static since q24x: two extern ones were one in the link)
 
 // One object of two compiler numbers stands here in the game (ownconsts.py: hidden objects); a zero vector leaves nothing in .data. Its name is a guess.
 const CVec2 kBoardPivot(0.0f, 0.0f);

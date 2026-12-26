@@ -104,9 +104,21 @@ def _split_top(s, sep=","):
     return out + [cur]
 
 
+def _no_init(decl):
+    """a declarator without its initialiser: 'float x = a + b' -> 'float x'"""
+    depth = 0
+    for i, c in enumerate(decl):
+        depth += c in "([{"
+        depth -= c in ")]}"
+        if c == "=" and not depth:
+            return decl[:i].rstrip()
+    return decl
+
+
 def _declarators(stmt):
-    """'bool a, *b[3]' -> spec 'bool', [(ident, declarator)]."""
-    parts = _split_top(stmt)
+    """'bool a, *b[3]' -> spec 'bool', [(ident, declarator)]. (q23x) Initialisers are cut off first: `extern const float krSecondX =
+    krTrackBoxWidth + krFirstX;` gave krFirstX its address, and the final link read krFirstX from krSecondX's place (0xEB5E0)."""
+    parts = [_no_init(p) for p in _split_top(stmt)]
     first = parts[0]
     # the first declarator starts at the last identifier-run boundary before the first declarator identifier:
     # find identifiers; the declarator identifier is the last identifier not inside [] or ()-params

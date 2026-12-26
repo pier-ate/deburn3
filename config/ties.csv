@@ -1,0 +1,15 @@
+# Functions whose whole-program form has a load-order tie: two loads (or terms of a sum) of one priority whose order follows symbol numbers (tools/tiepads.py)
+# rule: a<b = variable piece a must get the lower live-range number (hex symbol numbers inside the function, a.1 = its second piece); several = all of them
+va,symbol,rule,note
+0x2AEA0,?ReceiveSnapshot@@,2a<28,g_snapshot alone (k2x)
+0x303D0,?DrawModelAtLod@@,,no pair of first numbers explains its harness row (bad at 8 of 64 pads); good in every link so far
+0x5C380,?StrikeSpriteDraw@@,1<5 5<2,g_2dScratch and g_colourWhiteData (o1x)
+0x5F0A0,?SetupSingleRace@@,5<6,
+0x5F4A0,?SetupMultiRace@@,1ec<1eb,the narrowest: 4 of 64 in the harness; two loads in front of the last loop
+0x5FD30,?SetupOnlineRace@@,1ad<1ac,the same two loads as in 0x5F4A0
+0x66C40,?OnMessage@C_vt_003AC13C@@,88<9,
+0xB4B10,?Func_B4B10@C_vt_003ABE64@@,3c<3d e0<e1,order of a sum of three globals; 16 bytes shorter when wrong
+0xBA6A0,?Slot0@CB3BackgroundComponent@@,e3<34,g_game against g_feFade
+0xF31E0,?DrawGlobe@@,29<21,
+0x112E70,?Func_112E70@@,5<1,
+0x1B64E0,?UpdateUsers@CXNetLink@@,1<2,its two resource names

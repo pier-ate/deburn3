@@ -68,5 +68,40 @@ class OpaqueConsts(unittest.TestCase):
         self.assertEqual(ltcgfull.opaque_consts(os.path.join(self.root, "build", "x.cpp")), [])
 
 
+class RowOrder(unittest.TestCase):
+    """q23x: the object order `rows`"""
+    FILES = {"a/late.cpp": 0x3000, "a/early.cpp": 0x5000, "a/part.cpp": 0x1000, "a/two.cpp": 0x4000, "a/data.cpp": None}
+    CSV = ("order,row,src,present,note\n0,0,src/a/x.cpp,src/a/late.cpp,\n1,1,src/a/early.cpp,src/a/early.cpp,\n"
+           "2,2,src/a/late.cpp,src/a/late.cpp src/a/two.cpp src/a/part.cpp,\n3,,src/a/data.cpp,src/a/data.cpp,place not known\n")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.saved = ltcgfull.ROOT, ltcgfull.ROWS
+        ltcgfull.ROOT, ltcgfull.ROWS = self.tmp.name, os.path.join(self.tmp.name, "rows.csv")
+        os.makedirs(os.path.join(self.tmp.name, "src", "a"))
+        for n, va in self.FILES.items():
+            with open(os.path.join(self.tmp.name, "src", *n.split("/")), "w") as f:
+                f.write("// FUNCTION: 0x%08X\nvoid f() {}\n" % va if va else "int g;\n")
+        with open(ltcgfull.ROWS, "w") as f:
+            f.write(self.CSV)
+
+    def tearDown(self):
+        ltcgfull.ROOT, ltcgfull.ROWS = self.saved
+        self.tmp.cleanup()
+
+    def order(self, how):
+        return [os.path.relpath(s, os.path.join(self.tmp.name, "src")).replace("\\", "/") for s in ltcgfull.ordered_sources(how)]
+
+    def test_own_row_before_part_of_a_row(self):
+        self.assertEqual(ltcgfull.source_rows(), {"src/a/late.cpp": 2, "src/a/early.cpp": 1, "src/a/two.cpp": 2, "src/a/part.cpp": 2})
+
+    def test_rows(self):
+        # one row: by address; no row: last
+        self.assertEqual(self.order("rows"), ["a/early.cpp", "a/part.cpp", "a/late.cpp", "a/two.cpp", "a/data.cpp"])
+
+    def test_addr(self):
+        self.assertEqual(self.order("addr"), ["a/part.cpp", "a/late.cpp", "a/two.cpp", "a/early.cpp", "a/data.cpp"])
+
+
 if __name__ == "__main__":
     unittest.main()

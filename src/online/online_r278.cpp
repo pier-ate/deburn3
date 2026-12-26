@@ -44,7 +44,6 @@ inline float UnplacedConstants278(float r) { return r * krPopupHeight + r * krPo
 
 // 0xB4B10: submit the finished race's ranking record.
 #define g_fe_463B78 IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
-extern const char g_lobbyRequestData[];     // 0x003830E0 ""
 
 // FUNCTION: 0x000b4b10 ?Func_B4B10@C_vt_003ABE64@@QAEXXZ
 // esc576: MATCH (3 -> 0, permuter --gen mix) once the best lap is read from its field at each use instead of a
@@ -132,7 +131,7 @@ void C_vt_003ABE64::Func_B4B10()
             TagFieldSetNumber(results, 0x428, "DCD", 0);
             TagFieldSetNumber(results, 0x428, "DCDP1VEH", 0);
             TagFieldSetNumber(results, 0x428, "DCDP2VEH", 0);
-            TagFieldSetString(results, 0x428, "DCDP2NAME", g_lobbyRequestData);
+            TagFieldSetString(results, 0x428, "DCDP2NAME", "");
         } else if (g_fe_463B00 == 4) {
             TagFieldSetNumber(results, 0x428, "CD", 0);
             TagFieldSetNumber(results, 0x428, "CDVEH", 0);
