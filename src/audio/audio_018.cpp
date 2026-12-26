@@ -31,16 +31,17 @@ const float krLayerFadeHigh = 0.75f;                                    // no re
 const float krLayerLow = 1.0f - krLayerFadeHigh;                        // 0x005A8890 0.25
 
 // Per-layer tuning (0x0040F798-0x0040F7E4, zero in the XBE; nothing in the game writes them).
-static float s_fadeInEnd[2];            // 0x0040F798
-static float s_fadeInStart[2];          // 0x0040F7A0 also the start threshold
-static float s_bendEnd[2];              // 0x0040F7A8
-static float s_bendStart[2];            // 0x0040F7B0 also the start threshold
-static float s_pitchMax[2];             // 0x0040F7B8
-static float s_pitchMin[2];             // 0x0040F7C0
-static float s_gainMax[2];              // 0x0040F7C8
-static float s_gainMin[2];              // 0x0040F7D0
-static float s_fadeOutGain[2];          // 0x0040F7D8
-static float s_fadeInGain[2];           // 0x0040F7E0
+// (q35x) They lie inside g_soundMgr (0x40B310-0x411E78), behind its random generator; they were ten arrays of their own.
+#define s_fadeInEnd    IN_OBJECT(g_soundMgr, 0x4488, float (*)[2])      // 0x0040F798
+#define s_fadeInStart  IN_OBJECT(g_soundMgr, 0x4490, float (*)[2])      // 0x0040F7A0 also the start threshold
+#define s_bendEnd      IN_OBJECT(g_soundMgr, 0x4498, float (*)[2])      // 0x0040F7A8
+#define s_bendStart    IN_OBJECT(g_soundMgr, 0x44A0, float (*)[2])      // 0x0040F7B0 also the start threshold
+#define s_pitchMax     IN_OBJECT(g_soundMgr, 0x44A8, float (*)[2])      // 0x0040F7B8
+#define s_pitchMin     IN_OBJECT(g_soundMgr, 0x44B0, float (*)[2])      // 0x0040F7C0
+#define s_gainMax      IN_OBJECT(g_soundMgr, 0x44B8, float (*)[2])      // 0x0040F7C8
+#define s_gainMin      IN_OBJECT(g_soundMgr, 0x44C0, float (*)[2])      // 0x0040F7D0
+#define s_fadeOutGain  IN_OBJECT(g_soundMgr, 0x44C8, float (*)[2])      // 0x0040F7D8
+#define s_fadeInGain   IN_OBJECT(g_soundMgr, 0x44D0, float (*)[2])      // 0x0040F7E0
 
 static inline float Saturate(float x)
 {

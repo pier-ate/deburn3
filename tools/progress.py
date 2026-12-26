@@ -20,7 +20,8 @@ source they #include, transitively (own scanner over the file's dir, include/
 and harness/, conservatively following every #include line whatever #if guards
 it), the compiler flags, $HARNESS_LINKFLAGS, tools/{harness,xdk,xbe}.py,
 the function-start/vtable lists harness.py reads, and orig/default.xbe's
-size/mtime. A TU whose hash is unchanged is not rebuilt; its cached results are
+size/mtime. A TU whose hash is unchanged and whose DLL in build/harness/ is still
+the one that build left (q35x) is not rebuilt; its cached results are
 printed with "(cached)". Build errors are never cached, nor is a harness that
 died part-way (no closing "m/n matched" line, or fewer status lines than n:
 esc575, tests in tools/test_progress.py). --force rebuilds all;
@@ -68,6 +69,17 @@ def tu_files(src):
             return rel, [drv, src] + rest
         return rel, [src, drv] + rest
     return rel, [src] + rest
+
+
+def dll_stamp(rel, root=ROOT):
+    """[size, time in ns] of the DLL harness.py builds for src/<rel>, None without one. (q35x) A cache entry names the build it describes: a run by hand, or a
+    progress run that was stopped before it wrote its cache, leaves another one there."""
+    p = os.path.join(root, "build", "harness", "__".join(["src", *os.path.splitext(rel)[0].replace("\\", "/").split("/")]), "case.dll")
+    try:
+        s = os.stat(p)
+        return [s.st_size, s.st_mtime_ns]
+    except OSError:
+        return None
 
 
 def run_one(src):
@@ -280,7 +292,7 @@ def main():
     for s in srcs:
         rel = os.path.relpath(s, os.path.join(ROOT, "src"))
         c = cache.get(rel)
-        if c and c.get("hash") == hashes[s][0]:
+        if c and c.get("hash") == hashes[s][0] and c.get("dll", dll_stamp(rel)) == dll_stamp(rel):
             fresh[rel] = (dict(results=c["results"], error=None, **({"data": c["data"]} if c.get("data") else {})), True)
         else:
             todo.append(s)
@@ -290,6 +302,7 @@ def main():
                 print(f"why {rel}: " + ("no cache entry (new, or failed/changed mid-build last time)" if not c
                       else "inputs changed (the cache entry predates input lists)" if old is None
                       else ", ".join(ch[:8]) + (f" (+{len(ch) - 8} more)" if len(ch) > 8 else "") if ch
+                      else "another build replaced its DLL in build/harness/" if c["hash"] == hashes[s][0]
                       else "flags/tools/function lists/xbe changed"))
     print(f"{len(srcs)} TU(s): {len(srcs) - len(todo)} cached, {len(todo)} to build"
           + (" (--force)" if a.force else ""), flush=True)
@@ -317,7 +330,7 @@ def main():
             show(rel, entry, False)
             # cache only a clean build whose inputs didn't change while it ran (another agent editing a header)
             if not err and Hasher().tu_hash(s, gh)[0] == hashes[s][0]:
-                newcache[rel] = dict(hash=hashes[s][0], results=entry["results"], inputs=hashes[s][1])
+                newcache[rel] = dict(hash=hashes[s][0], results=entry["results"], inputs=hashes[s][1], dll=dll_stamp(rel))
                 if data:
                     newcache[rel]["data"] = data
     report = {rel: e for rel, (e, _) in fresh.items()}
@@ -358,7 +371,10 @@ def main():
         ledger = report if not a.filter else {k: v for k, v in old.items() if k in live} | report
         write_json(LEDGER, payload(ledger))
         c = load_json(CACHE, "tus")
-        c = {k: v for k, v in c.items() if k in live} | newcache
+        # (q35x) a build that failed or whose files changed while it ran drops the old entry too: its DLL replaced the one the entry describes, and with the
+        # old text back the TU counted as cached while every tool that reads build/harness/ saw the other build
+        gone = {os.path.relpath(s, os.path.join(ROOT, "src")) for s in todo} - set(newcache)
+        c = {k: v for k, v in c.items() if k in live and k not in gone} | newcache
         write_json(CACHE, dict(version=CACHE_VERSION, tus=c))
     total = ledger
     if os.path.normcase(os.path.abspath(a.json)) != os.path.normcase(LEDGER):

@@ -5068,7 +5068,7 @@ address,name,kind,convention,confidence,source,notes
 0x00391840,g_songChoiceTextIds,data,int[4],likely,p386_fron,text ids by song choice (0x1c1..0x1c4) used by 0x84570
 0x003EAFE0,g_lineBreak,data,UTF16[2],likely,p386_fron,L"\n" separator used by 0x84570
 0x000C8710,FeTitleEventTextId,function,cdecl,low,p387_fron,returns text id (10 = none); not decompiled
-0x003EBC52,g_feTitleIconIdx,data,,low,p387_fron,signed char icon index per title type 6-9
+0x003EBC58,g_feTitleIconIdx,data,signed char[4],high,q35x,icon index of the title types 6-9 (0xC9182 reads [style + 0x3EBC52]); g_c518Table ends here
 0x004D5330,g_textBank2,data,,medium,p387_fron,text bank after g_textBank (CB3Game+0x2E190)
 0x000A76D0,COnlineScreen3ABDF4::Func_A76D0,function,custom EBX this,medium,p387_fron,game list refresh+pad handling
 0x000A7A00,COnlineScreen3ABDF4::Func_A7A00,function,custom EAX this,medium,p387_fron,main menu accept/back/up/down

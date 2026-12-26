@@ -71,11 +71,10 @@ struct CPromptTextView
     float          tableValue;          // +0x14 krPromptSizeTable[index]
 };
 
-struct CUiFadeEntry { float a, b; };
-extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x30)
-
-// 0x5DFD0 (scale=EAX, view on the stack): measures the text; returns an index into g_uiFadeTable
-// (0 for none). The three draw callbacks: placeholders.
+// 0x5DFD0 (scale=EAX, view on the stack): lays the text out in g_2dCorners and returns the number of corners
+// (0 for none). (q35x) The width is read from the last of them, `g_2dCorners[n - 1]`; until now from a table g_uiFadeTable of our own at 0x49FAC8, one
+// entry in front of the corners, whose memory nobody wrote: every prompt text counted as one character wide.
+// The three draw callbacks: placeholders.
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);
 void PromptDrawA(CHudSprite *spr, void *ctx);       // 0x5AC20
 void PromptDrawB(CHudSprite *spr, void *ctx);       // 0x5B670
@@ -103,7 +102,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     int n = MeasurePromptText(&unit, view);
     float f;
     if (n > 0) {
-        f = g_uiFadeTable[n].a - (0.5f - g_uiFadeTable[n].b) * 0.4f;
+        f = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;
         if (f <= 0.0f)
             f = 1.0f;
     } else
@@ -1171,5 +1170,4 @@ SVec4Init g_promptPaletteData[12] = {                    // 0x003FFA80
     SVec4Init(1.0f, 0.9f, 0.8f, 1.0f), SVec4Init(0.5f, 0.3f, 0.0f, 1.0f), SVec4Init(1.0f, 0.9f, 0.8f, 1.0f),
 };
 SVec4Init g_colourWhiteData(1.0f, 1.0f, 1.0f, 1.0f);     // 0x003FFB40
-CUiFadeEntry g_uiFadeTable[1];                           // 0x0049FAC8
 // ==== end of data ====

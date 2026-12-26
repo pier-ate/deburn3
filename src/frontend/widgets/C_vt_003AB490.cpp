@@ -107,7 +107,7 @@ extern const float krTextHeadingIndent = krTitleTextSize * krTitleSlant; // 0x00
 inline float UnplacedConstants297(float r) { return r * krTitleShadowAlpha + r * krBandOffsetY + r * krBandLeftEnd + r * krBandRightEnd + r * krHiddenAlpha; }
 
 // 0xC8F10 FeTitleSetStyle: declared in frontend/widgetmgr.h (an 8-aligned frame).
-extern signed char g_feTitleIconIdx[];  // 0x003EBC52 (icon index per title type)
+extern signed char g_feTitleIconIdx[];  // 0x003EBC58 (icon index of the title types 6 to 9)
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330 (the text bank after g_textBank)
 // 0xC8710: the text id of the current event's caption (10 = none); no arguments.
 int FeTitleEventTextId();
@@ -796,7 +796,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     case 7:
     case 8:
     case 9: {
-        int icon = g_feTitleIconIdx[style];
+        int icon = g_feTitleIconIdx[style - 6];
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
         w->m_14 = spr;
         CVec2 size(krArrowSize, krArrowSize);
@@ -1005,5 +1005,6 @@ void CB3HeadingComponent::Release()
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-signed char g_feTitleIconIdx[10] = { 0, 0, 47, 14, 11, 2, 14, 22, 20, 21 }; // 0x003EBC52
+// (q35x: the four titles 6-9 that have an icon. Until now ten entries from 0x3EBC52 on, whose first six were the end of g_c518Table.)
+signed char g_feTitleIconIdx[4] = { 14, 22, 20, 21 };    // 0x003EBC58
 // ==== end of data ====

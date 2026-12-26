@@ -1883,6 +1883,8 @@ void CB3HUDBoostBar::AttachToSelf()
     m_flame->parent = m_root;
     m_slideTime = -1.0f;
 }
+// (q35x) A second copy of this file's krRandomIntToUnit. As an alias to it (which has to be `extern` then) 0x48C00 and 0x4C390 are lost in the
+// whole-program link: LTCG holds only a constant no other file can see over a store.
 float g_breakerRandScale = 2.32830644e-10f;              // 0x0054f46c (XCU sets 2^-32 = 0x2F800000; mvploop62)   // q6x: until C_vt_003AD148.cpp, C_vt_003B1108.cpp, C_vt_003B1120.cpp, C_vt_003B122C.cpp, audio_014.cpp, audio_015.cpp, audio_020.cpp, corona.cpp, crashprops.cpp, fxtypes.h, game_010.cpp, physics_002.cpp, surfaces.cpp, traffic_001.cpp, trafficmodels.cpp, vehicle_001.cpp, vehicle_006.cpp, world_001.cpp, world_r516.cpp read their inlined copy of the code that reads this file's krRandomIntToUnit
 
 // FUNCTION: 0x0004d990

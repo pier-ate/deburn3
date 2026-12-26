@@ -1,6 +1,6 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/score/score.cpp (n2_score batch). Call sites shaped like the originals.
-extern const float g_k38994C;   // 0x0038994C (rdataconst.h)
+extern const float g_k38994C = 2.2369363f;   // 0x0038994C (rdataconst.h; hud/awards.cpp has it)
 extern const float g_k3A7950 = 20.0f;        // 0x003A7950 (rdataconst.h)
 extern const float g_k3A7964 = 30.0f;        // 0x003A7964 (rdataconst.h)
 #include "core/consts/randomconsts.h"

@@ -18,7 +18,8 @@ __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/p
 #pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 // g_musicRandom: defined in src/audio/audio_021.cpp (tools/datadefs.py)
-float g_musicVolumeScale;
+struct SStreamGroupLevel { float master; float volume; };
+SStreamGroupLevel g_streamGroupLevels[16];      // g_musicVolumeScale is its [13].volume
 void *volatile harness_escape[] = {&g_statusTable.m_lock1F.busy, 
     &g_statusTable.mode, &g_musicRandom, &g_musicVolumeScale, &g_fileDevice, &g_musicPlayer};
 

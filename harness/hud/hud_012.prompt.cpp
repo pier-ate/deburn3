@@ -4,5 +4,4 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "../../src/game/game_010.cpp"
 extern const float krPromptSizeTable[3];  // game_010.cpp
-extern CUiFadeEntry g_uiFadeTable[];
-void *volatile g_promptEsc012[] = { (void *)krPromptSizeTable, g_uiFadeTable };
+void *volatile g_promptEsc012[] = { (void *)krPromptSizeTable, &g_2dScratch };

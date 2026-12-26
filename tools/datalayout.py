@@ -48,7 +48,7 @@ ROOT = repo_paths.ROOT
 OUT = os.path.join(ROOT, "build", "reports", "datalayout.tsv")
 BLOCKS = [("K", 0x383000), ("-", 0x3AA000), ("A", 0x3C7F70), ("B", 0x3F7CA0), ("D", 0x41A7AC), ("E", 0x4A1C70), ("F", 0x4A1F70),
           ("G", 0x4A4390), ("H", 0x754798), ("I", 0x755F48), ("-", 0x76C000)]
-CATCHALL = ("core/gamedata", "core/zerodata", "core/vecdata", "core/objdata")
+CATCHALL = ("core/gamedata", "core/zerodata")
 WITH_CTOR = {"CVec2", "CVec4", "CMatrix", "CStateMachine", "CSaveFlow", "CStatusTable"}
 SKIP = re.compile(r"\s*(?:typedef|using|struct\s+\w+\s*$|class\s+\w+\s*$|union\s+\w+\s*$|template|friend|return|enum|#|operator)\b")
 

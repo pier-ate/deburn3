@@ -3430,4 +3430,35 @@ code, whatever object it is in.
 tools/xbe_finalize.py keeps the built header, puts in these fields (`COPIED`, 552 bytes, and the folder), prints them with their reasons, and writes nothing if one other byte of the file differs, in the header, a section or between two sections.
 Until then it had put the original's whole header on any body with the right digests.
 
+## q35x: every global's extent against the game's code, and names nothing defines (2026-12-27)
+
+`python -X utf8 tools/objextent.py RELINKDIR` compares all 2,200 globals of ours with the game: declared size (from clang-cl) against how far the game's code reads or writes from the address (block copies, fields through callees, loops with a constant
+end, bounded indices), one object inside another, two objects at one address, `IN_OBJECT` members behind the end, operands of matching functions that lie in another object of ours than the game's (APART), and variables the link found nowhere (UNDEF). Its
+text explains the false rows; config/objextent_ignore.txt names the ones that stay.
+
+**1. What was wrong in the linked program**, again in functions that all "match":
+
+| object | was | is | in the running game |
+|---|---|---|---|
+| g_vecX, g_vecY, g_vecZ 0x3F8110 | aliases to g_vecXData .. spelled `VCVec4` since q33x; CVec4 is a struct, `UCVec4` | src/app/app_r006.cpp | undefined, so every reader took the first bytes of the image as an axis: all identity matrices (0x1871E0, 0x1A8C90, 0x1C8770 ..) |
+| g_uiFadeTable 0x49FAC8 | an object of 8 bytes | `g_2dCorners[n - 1]`: g_2dScratch begins at 0x49FAD0 and the "table" starts one entry before it | CHudSprite::SetPromptText and its inline copies take a text's width from its last corner; they read memory nobody writes, so each text counted as one character wide: anchored wrongly, never shrunk to its field |
+| g_flow47A134 0x47A134 | defined nowhere | `/alternatename` to g_replayCameraBase | the race's camera records came from the image's header |
+| g_streamGroupLevels 0x4A1BE8 | 13 groups; g_musicVolumeScale 0x4A1C54 a float of its own | 16 groups (0x1CD490 sets 16), the scale is `[13].volume` | the music's volume was multiplied with a 0 nothing ever wrote: silent; 24 bytes behind the array overwritten |
+| g_netSession 0x572980 | 0x30DF0 bytes | 0x30E28 | session start and the peer look-up wrote up to 56 bytes behind it |
+| audio_018's ten tables 0x40F798 | arrays of their own | members of g_soundMgr (+0x4488) | none: zeros on both sides |
+| g_streakVerts, CAITuning, g_feTitleIconIdx | 14,324 vertices, 0x180 bytes, ten entries from 0x3EBC52 | 14,320, 0x130, four from 0x3EBC58 | none: too big, over start-up constants, g_trailMemory and the end of g_c518Table |
+
+**2. An `/alternatename` whose left side is misspelled fails silently.** The name stays undefined, /FORCE gives it the image's base, and masked comparisons agree. After writing one, look for the name in the relink's link.log (`unresolved external symbol`)
+or for an UNDEF row. The letter in front of the class name is U for struct, V for class; the map shows the right spelling.
+
+**3. No class of ours is too small where memory is made for it**: the game's own code has no `new`; of the 35 class names with two sizes in our files (views of the front part of a class) none defines an object with the smaller one
+(`objextent.py --classes`).
+
+**4. progress.py and stale DLLs.** Its include scan is complete (against CL's /showIncludes on every file). The hole was the cache: a build that failed, or a run stopped before it wrote its cache, left another DLL under the old entry; with the old text
+back the TU was "cached" while datacheck, argroles and the like read the other build. An entry now names its DLL's size and time, and a failed build drops the entry.
+
+**5. A start-up constant that other files read under a second name.** An alias needs the constant `extern`, and LTCG holds only a constant no other file can see in a register over a store. So it works for some
+(g_aiRiskScale = ai_014's krInvMoveTime; g_fe_571A54, g_fe_57198C, g_fe_5719D4 = C_vt_003AB500's krLabelPlace, krPulseRowOutAnchorX, krLeftRowsLeftX) and costs matches elsewhere (krRandomIntToUnit: 0x48C00, 0x4C390; krScreenBottomY / krScreenRight:
+0x53700, 39; relink q35b). There the second copy stays until the readers get the inline function that reads the constant. Same values, no effect in the game.
+
 

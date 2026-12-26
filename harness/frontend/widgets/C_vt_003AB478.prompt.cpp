@@ -3,5 +3,4 @@
 // temporaries escape. What game_010.cpp needs beyond these stays unresolved.
 #include "../../../src/game/game_010.cpp"
 extern const float krPromptSizeTable[3];  // game_010.cpp
-extern CUiFadeEntry g_uiFadeTable[];
-void *volatile g_p478Esc[] = { (void *)krPromptSizeTable, g_uiFadeTable, (void *)&PromptDrawA };
+void *volatile g_p478Esc[] = { (void *)krPromptSizeTable, &g_2dScratch, (void *)&PromptDrawA };

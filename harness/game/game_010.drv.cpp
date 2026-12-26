@@ -8,10 +8,8 @@
 #include "common/conv.h"
 #include "common/pin.h"
 
-struct CUiFadeEntry { float a, b; };
 extern const float krPromptSizeTable[3];  // game_010.cpp
-extern CUiFadeEntry g_uiFadeTable[];
-void *volatile harness_escape_g010[] = { (void *)krPromptSizeTable, g_uiFadeTable };
+void *volatile harness_escape_g010[] = { (void *)krPromptSizeTable, 0 };        // (q35x) g_uiFadeTable stood here; 0x5C380 matches without it too
 static void (*volatile g_g010Fp)();
 volatile int g_g010Sink;
 

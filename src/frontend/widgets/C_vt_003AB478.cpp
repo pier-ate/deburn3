@@ -40,6 +40,7 @@
 #include "core/conv.h"                  // MATCH_VOLATILE
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
 #include "render/graphicsmgr.h"
+#include "cg1/twod.h"                   // g_2dCorners
 
 // The file's own constants, in the game's order (row 283 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 const float krTitleTextSize    = 40.0f;
@@ -55,7 +56,6 @@ extern const float krCarStayTimes[5] = { 2.5f, 2.0f, 2.0f, -1.0f, -1.0f }; // th
 static const unsigned char kLayoutLayer[5] = { 0, 0, 0, 1, 1 };
 extern const int g_fe395710[3][2] = { { 2871, 2872 }, { 2873, 2874 }, { 2875, 2876 } }; // 0x00395710 (b6x: a row per layout mode m_78, as g_fe395728)
 extern const int g_fe395728[3] = { 3126, 3127, 3984 };   // 0x00395728
-extern const int knNoText = 0xF90; // text id of an empty line
 
 const CVec2 kTitlePosition(320.0f, 180.0f);                             // 0x004065A0
 const CVec2 kFirstLinePosition(320.0f, 220.0f);                         // 0x004065A8
@@ -166,7 +166,7 @@ void C_vt_003AB478::Release()
 }
 
 // The text part of a HUD sprite (CHudSprite +0x20, src/game/game_010.cpp's CPromptTextView: same layout).
-// MERGE ITEM (game_010 owner): move CPromptTextView, krPromptSizeTable and g_uiFadeTable into a header.
+// MERGE ITEM (game_010 owner): move CPromptTextView and krPromptSizeTable into a header.
 struct CPromptTextView
 {
     struct CFont  *font;                // +0x00
@@ -179,9 +179,7 @@ struct CPromptTextView
     unsigned char  m_13;                // +0x13
     float          tableValue;          // +0x14 krPromptSizeTable[index]
 };
-struct CUiFadeEntry { float a, b; };
 extern const float krPromptSizeTable[3];  // 0x0054FE20 (placeholder)
-extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x30)
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0 (scale=EAX, view on the stack)
 void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
 
@@ -205,7 +203,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     int n = MeasurePromptText(&unit, view);
     float f;
     if (n > 0) {
-        f = g_uiFadeTable[n].a - (0.5f - g_uiFadeTable[n].b) * 0.4f;
+        f = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;     // (q35x) the text's last corner
         if (f <= 0.0f)
             f = 1.0f;
     } else

@@ -2686,8 +2686,9 @@ unsigned char g_audioLangB = 7;                          // 0x003F7BD5
 unsigned char g_audioLangC = 10;                         // 0x003F7BD6
 SOnlineMemHooks g_defaultMemHooks;                       // 0x004A1BC0
 CRandom g_rand4A1BE0;                                    // 0x004A1BE0
-SStreamGroupLevel g_streamGroupLevels[13];               // 0x004A1BE8 (q33x: from core/zerodata.cpp)
-float g_musicVolumeScale;                                // 0x004A1C54
+// (q35x) 16 groups, as CAudioEngine's Init clears them (0x1CD490, `i < 16`). With 13 of them Init wrote 1.0 over the 24 bytes behind, and the music's group 13
+// was a float of its own that nothing ever set (g_musicVolumeScale, include/audio/musicstream.h): the music streams stayed at volume 0.
+SStreamGroupLevel g_streamGroupLevels[16];               // 0x004A1BE8
 CFeStreamBuffer *g_memHookOwner = 0;                     // 0x004A1ED8 (q33x: from C_vt_003AB4D0.cpp)
 int g_channelSerial = 0;                                 // 0x004A1EE8
 float g_streamBaseVolume = 0.0f;                         // 0x004A1EEC

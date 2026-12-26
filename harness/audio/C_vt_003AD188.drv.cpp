@@ -39,7 +39,7 @@ void *volatile harness_escape_take[] = {&g_audio3EC22C};
 void *volatile harness_escape_ad188[] = {&g_sfx, &g_engineDuckTime, &g_worldTime, &g_boostLossVolume, &g_boostGainVolume};
 
 extern SStreamGroupDef g_streamGroupDefs[];     // q18x: src/audio/audio_r393.cpp has it
-SStreamGroupLevel g_streamGroupLevels[15];
+SStreamGroupLevel g_streamGroupLevels[16];
 SStreamGroupSet *volatile g_streamSet;
 void *volatile harness_escape_sg[] = {&g_streamGroupDefs, &g_streamGroupLevels};
 CVec4 g_cuePos;

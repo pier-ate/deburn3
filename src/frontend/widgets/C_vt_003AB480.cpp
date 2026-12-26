@@ -48,6 +48,7 @@
 #include "game/raceobj.h"                 // g_race
 #include "app/racetask.h"                 // g_735524, g_fe_5A3759
 #include "render/graphicsmgr.h"
+#include "cg1/twod.h"                     // g_2dCorners
 
 // The file's own constants, in the game's order (row 295 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 const float krTitleTextSize  = 40.0f;
@@ -224,9 +225,7 @@ struct CPromptTextView
     unsigned char  m_13;                // +0x13
     float          tableValue;          // +0x14 krPromptSizeTable[index]
 };
-struct CUiFadeEntry { float a, b; };
 extern const float krPromptSizeTable[3];  // 0x0054FE20 (placeholder)
-extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x30)
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0 (scale=EAX, view on the stack)
 void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
 
@@ -249,7 +248,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     int n = MeasurePromptText(&unit, view);
     float f;
     if (n > 0) {
-        f = g_uiFadeTable[n].a - (0.5f - g_uiFadeTable[n].b) * 0.4f;
+        f = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;     // (q35x) the text's last corner
         if (f <= 0.0f)
             f = 1.0f;
     } else

@@ -234,8 +234,10 @@ void CPlayerFlow::Setup(int index)
     ChangeState(this, 0xBA38E6DC828A38A1ui64, 0);
 }
 // q30x: the same object as g_replayCameraBase (below). As an expression of that name EntityMgr_ResetPlayerFlow 0x1674B0 loads it before the byte
-// stores (0 -> 112, also escaped), so the second name stays and is defined nowhere.
+// stores (0 -> 112, also escaped), so the second name stays. (q35x) The linker gives it the object's address: defined nowhere, it was the image's own base,
+// and the race's camera records (m_bd0.Attach, the camera keys below) were read from the bytes of the program's header.
 extern char *g_flow47A134;      // 0x0047A134 (record table: per key +0x990 time, +0x9A4 flags, stride 0x20)
+#pragma comment(linker, "/alternatename:?g_flow47A134@@3PADA=?g_replayCameraBase@@3HA")
 
 // Slot views for the virtual calls below (no bodies anywhere, so LTCG keeps the calls virtual: round 19 rule).
 struct CMvpFlowContext                  // +0x250: slots 0, 2

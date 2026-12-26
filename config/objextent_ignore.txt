@@ -1,0 +1,28 @@
+# Rows of tools/objextent.py that are not ours to repair: CLASS 0xADDRESS # reason
+UNDEF 0x7593D4 # g_onlineAlloc: the online SDK's own data, comes with src/eaonline (left out of the whole-program link)
+UNDEF 0x7593D8 # g_onlineFree: the same
+UNDEF 0x36EA4C # kRwGuid36EA4C: RenderWare's GUID, comes with the code extracted from the XBE
+PLACE 0x3F9BC4 # the save flow: the object is g_saveFlowObject with its 168 bytes, savestate.h names only its state machine
+PLACE 0x3F9BC8 # the same
+PLACE 0x3F9BCC # the same
+
+# Members with an extern of their own, because the member's expression costs a match (config/inobject_keep.txt); the final link puts them into the object
+INSIDE 0x464654 # g_feArrowTexture in g_carSlots
+INSIDE 0x464688 # g_feFlagBoxTexture in g_carSlots
+INSIDE 0x4D532C # g_textBank in g_game
+INSIDE 0x64B288 # g_snapshot in g_world
+INSIDE 0x667E90 # g_localSlotA in g_world
+INSIDE 0x734FA0 # g_fxContactCount in g_world
+INSIDE 0x73A164 # g_pickupState in g_world
+APART 0x60EA00 # g_slotCars in g_world
+
+# RenderWare's own variables: ours are names for them, the memory comes with RenderWare's extracted code
+APART 0x75DB60 # g_rsCount
+APART 0x75DB70 # g_rwBoundTexture / g_2dBoundTexture
+APART 0x75DB74 # g_rwXbStageTexture1
+SPANS 0x75DB70 # the three stage textures behind each other: RwXb.. reads them as an array
+
+APART 0x54FA94 # g_hudSafeBottom: a second copy of hud_009's krScreenBottomY with the same value; as an alias SetViews 0x53700 is lost in the link
+APART 0x54FA98 # g_hudSafeRight: the same with krScreenRight
+APART 0x752F78 # g_2dVerts: 0x5E5E4 has the end of the array as the base of a falling index
+INSIDE 0x3A7B88 # g_hudFontTextDraw = g_2dTextDrawB[2], the same pointer: as a const member it is not read again behind a call (0x5A010, 0xD3060)

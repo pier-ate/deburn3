@@ -82,7 +82,7 @@ struct CAITuning
     float m_maxCosAngleOffLaneStop;                               // +0x118 AI/Aggressive Driving/Slam: "Max. cos angle off lane to stop attack"
     float m_soonAfterStartingSlamAICar;                           // +0x11C AI/Aggressive Driving/Slam: "How soon after starting to slam is the AI car committed and can't stop"
     float m_longRubbedAICarGoesBlind;                             // +0x120 AI/Aggressive Driving/Reactions: "How long a rubbed AI car goes blind for (seconds)"
-    float m_rest[0x60 - 0x49];          // +0x124 (unregistered; size unknown)
+    float m_rest[3];                    // +0x124 (unregistered; q35x: the object ends at +0x130 at the latest, where g_trailMemory begins; it had 0x5C bytes here)
 
     void Init();                        // 0x16AFD0 (this=EAX)
 };

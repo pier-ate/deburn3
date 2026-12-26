@@ -933,6 +933,7 @@ void CNetSession::Func_1B7EB0()
 }
 
 // ---- 0x001B7EF0 receive pump -----------------------------------------------------------------
+void (*g_netTypeHook)(int) = 0;     // 0x004A1EC0 (q35x: in front of the counters, as in the game)
 int g_netRxPackets = 0; // 0x004A1EC4 datagrams taken off the transport (debug counter)
 int g_netRxEchoes = 0;  // 0x004A1EC8 datagrams from a known player address that were echoed
 
@@ -1375,5 +1376,3 @@ void SNetMsgPair::Func_1B88F0()
         }
     }
 }
-
-void (*g_netTypeHook)(int) = 0;                          // 0x004A1EC0 (q33x: from core/gamedata.cpp)

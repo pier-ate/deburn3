@@ -591,8 +591,6 @@ order,row,src,present,note
 587,587,src/cg1/audio/audio_r587.cpp,src/cg1/audio/audio_r587.cpp,
 588,588,src/cg1/audio/audiostream.cpp,src/cg1/audio/audiostream.cpp,
 589,,src/core/gamedata.cpp,src/core/gamedata.cpp,no function of the game: place not known
-590,,src/core/objdata.cpp,src/core/objdata.cpp,no function of the game: place not known
 591,,src/core/pooldata.cpp,src/core/pooldata.cpp,no function of the game: place not known
-592,,src/core/vecdata.cpp,src/core/vecdata.cpp,no function of the game: place not known
 593,,src/core/zerodata.cpp,src/core/zerodata.cpp,no function of the game: place not known
 594,,src/render/render_017.cpp,src/render/render_017.cpp,no function of the game: place not known

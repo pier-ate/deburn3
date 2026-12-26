@@ -269,20 +269,9 @@ def ref_class(kinds):
     return "write" if kinds == {"WRITE"} else "mixed"
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("link")
-    ap.add_argument("--query", nargs="*", default=[])
-    ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "objcensus.tsv"))
-    opt = ap.parse_args()
-    refs = collections.defaultdict(set)
-    for r in csv.DictReader(open(repo_paths.build_map("datarefs.csv"))):
-        refs[int(r["target_va"], 16)].add(r["ref_type"])
-    objs = names(opt.link)
-    for n, a in statics().items():
-        objs.setdefault(n, (a, 0, "static"))
-    print(len(objs), "objects", file=sys.stderr)
-    img = cp.xbe_image()
+def extents(img):
+    """[(lo, hi, function, access address, copy?, moving?, callee)]: how far the game's code reads or writes from every address it takes (also used by
+    tools/objextent.py)"""
     starts = [v for v in sorted(harness.original_function_starts()) if v < 0x2CC200]
     sums = {}
     for v in starts:
@@ -317,6 +306,23 @@ def main():
                         if g:
                             b = max(g)
                             ext.append((a[1], a[1] + b[0], v, b[1], b[2], b[3], t))
+    return ext
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("link")
+    ap.add_argument("--query", nargs="*", default=[])
+    ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "objcensus.tsv"))
+    opt = ap.parse_args()
+    refs = collections.defaultdict(set)
+    for r in csv.DictReader(open(repo_paths.build_map("datarefs.csv"))):
+        refs[int(r["target_va"], 16)].add(r["ref_type"])
+    objs = names(opt.link)
+    for n, a in statics().items():
+        objs.setdefault(n, (a, 0, "static"))
+    print(len(objs), "objects", file=sys.stderr)
+    ext = extents(cp.xbe_image())
     for q in (int(x, 16) for x in opt.query):                  # the game's best extents that start at / cover an address
         c = sorted((x for x in ext if x[0] <= q < x[1] and x[1] - x[0] < 0x100000), key=lambda x: (x[0], -x[1]))
         seen = set()

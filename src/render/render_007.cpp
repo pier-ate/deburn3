@@ -155,9 +155,10 @@ struct CStreakVertex
     CStreakVertex() {}                  // (q34x) puts g_streakVerts into LTCG's block of start-up objects
 };
 struct CStreakUV { float u, v; };       // the vertex's texture coordinates as a pair (CVec2 is 8-aligned, +0x14 is not)
-// (q34x) All the room up to the next object, 0x5492B0; nothing else in it is named by the game. DrawList puts four vertices per segment here without
-// a limit and a list of g_streakDefs holds up to 540 segments; with the 256 of until now more than 64 wrote over what follows.
-CStreakVertex g_streakVerts[14324];     // 0x004D9430
+// (q34x) DrawList puts four vertices per segment here without a limit and a list of g_streakDefs holds up to 540 segments; with the 256 of until now more
+// than 64 wrote over what follows. (q35x) The object ends at 0x549230: from there on start-up code (0x261100-0x261CD0) fills this file's constants. That is
+// room for 3,580 segments of four vertices to the byte.
+CStreakVertex g_streakVerts[3580 * 4];  // 0x004D9430
 extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);   // 0x001D7D50 (cdecl)
 
 // g_graphicsManager fields without a name yet.

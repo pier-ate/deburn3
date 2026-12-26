@@ -107,7 +107,7 @@ struct CNetMsgBlob : CNetMsgHeader { unsigned size; int m_14; char data[1]; void
 
 // NormaliseLook (0x40AE0, matched in water.cpp; ret 4): stand-in
 #include "render/normaliselook_real.h"     // esc186: the real leaf body (was g_fp)
-extern CVec4 g_vecOrigin;
+CVec4 g_vecOrigin;
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));

@@ -94,7 +94,8 @@ public:
 
 // Music buffer hand-off from the start-up code (placeholder names; 0x003FA68C-0x003FA698).
 extern CRandom g_musicRandom;           // 0x0047A080 song shuffle (seeded by Init)
-extern float g_musicVolumeScale;        // 0x004A1C54
+extern struct SStreamGroupLevel g_streamGroupLevels[];  // 0x004A1BE8 (cg1/audioengine.h)
+#define g_musicVolumeScale IN_OBJECT(g_streamGroupLevels, 0x6C, float *)    // 0x004A1C54 (q35x: g_streamGroupLevels[13].volume, the music's group; was an object of its own)
 // The file device (0x004AED9C), also declared by core/loadqueue.h (the same cg1/hddfile.h class).
 #define g_fileDevice IN_OBJECT(g_game, 0x7bfc, CFileDevice **)  // 0x004AED9C
 

@@ -63,7 +63,7 @@ g_rumbleCarVTrafficCrashingCarVCarJoltType0Samll1Large,int g_rumbleCarVTrafficCr
 g_shadowVerts,struct SShadowPosVert { public: char m[0x14]; }; SShadowPosVert g_shadowVerts[8];
 g_speedWidget0,class CB3HUDSpeedo { public: char m[0x50]; }; CB3HUDSpeedo g_speedWidget0;
 g_speedWidget1,class CB3HUDSpeedo { public: char m[0x50]; }; CB3HUDSpeedo g_speedWidget1;
-g_streamGroupLevels,struct SStreamGroupLevel { public: char m[0x8]; }; SStreamGroupLevel g_streamGroupLevels[13];
+g_streamGroupLevels,struct SStreamGroupLevel { public: char m[0x8]; }; SStreamGroupLevel g_streamGroupLevels[16];
 g_strikeWidget0,class CB3HUDPrimaryMessage { public: char m[0x1a8]; }; CB3HUDPrimaryMessage g_strikeWidget0;
 g_strikeWidget1,class CB3HUDPrimaryMessage { public: char m[0x1a8]; }; CB3HUDPrimaryMessage g_strikeWidget1;
 g_timeWidget,class CTimeWidget { public: char m[0xd8]; }; CTimeWidget g_timeWidget;

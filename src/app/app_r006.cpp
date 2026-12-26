@@ -87,6 +87,10 @@ extern const CVec4F g_vecXData, g_vecYData, g_vecZData;
 const CVec4F g_vecXData(1.0f, 0.0f, 0.0f, 0.0f);         // 0x003F8110
 const CVec4F g_vecYData(0.0f, 1.0f, 0.0f, 0.0f);         // 0x003F8120
 const CVec4F g_vecZData(0.0f, 0.0f, 1.0f, 0.0f);         // 0x003F8130
-#pragma comment(linker, "/alternatename:?g_vecX@@3VCVec4@@B=?g_vecXData@@3UCVec4F@@B")
-#pragma comment(linker, "/alternatename:?g_vecY@@3VCVec4@@B=?g_vecYData@@3UCVec4F@@B")
-#pragma comment(linker, "/alternatename:?g_vecZ@@3VCVec4@@B=?g_vecZData@@3UCVec4F@@B")
+CVec4F g_vecOriginData(0.0f, 0.0f, 0.0f, 0.0f);          // 0x004A1F70 (q35x: from net/C_vt_003AC6E8.cpp; row 6 like the axes, in the block of the zero vectors)
+// (q35x) CVec4 is a struct: U in the names. From q33x until now the three aliases had V (class) and tied nothing, so in the linked program every reader of
+// an axis (all identity matrices) read the first bytes of the image instead. tools/objextent.py lists such names as UNDEF.
+#pragma comment(linker, "/alternatename:?g_vecX@@3UCVec4@@B=?g_vecXData@@3UCVec4F@@B")
+#pragma comment(linker, "/alternatename:?g_vecY@@3UCVec4@@B=?g_vecYData@@3UCVec4F@@B")
+#pragma comment(linker, "/alternatename:?g_vecZ@@3UCVec4@@B=?g_vecZData@@3UCVec4F@@B")
+#pragma comment(linker, "/alternatename:?g_vecOrigin@@3UCVec4@@A=?g_vecOriginData@@3UCVec4F@@A")

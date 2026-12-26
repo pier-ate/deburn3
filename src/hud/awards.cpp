@@ -39,6 +39,7 @@ const float krTakedownNextRowGap     = 20.0f;
 const float krTakedownNextInset      = 10.0f;
 const float krTakedownBarWidth       = 188.0f;
 const float krTakedownNarrowBarWidth = 64.0f;
+extern const float g_k38994C = 2.2369363f;               // 0x0038994C m/s to mph (q35x: from score/score.cpp; the constant's one copy lies in front of this file's table)
 extern const int g_awardNames[3] = { 0x883, 0x884, 0x885 };
 
 const float krTakedownCountHeight = krHudIconHeight;                    // 0x0054FD08 56

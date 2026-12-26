@@ -193,6 +193,19 @@ struct CNetSession
     float        m_30DE4;                       // +0x30DE4 time of the last accepted peer list (0xFDE90)
     int          m_30DE8;                       // +0x30DE8 id of that list's peer
     bool         m_30DEC;                       // +0x30DEC a peer list was accepted
+    // (q35x) The object has at least 0x30E28 bytes. It was declared up to here, and netsession.cpp's writes to the fields below (Init, Func_FC9F0,
+    // Func_FDAC0, NetPollLobbyPeer) went into whatever the linker put behind g_netSession.
+    char         pad30ded[0x30e02 - 0x30ded];
+    bool         m_30E02;                       // +0x30E02 cleared at the start and end of a session
+    bool         m_30E03;                       // +0x30E03 the same
+    char         pad30e04[4];
+    int          m_30E08;                       // +0x30E08
+    int          m_30E0C;                       // +0x30E0C
+    char         pad30e10[8];
+    int          m_30E18;                       // +0x30E18 starts at 0x3C
+    void        *m_probe;                       // +0x30E1C the block of the look-up that is running (Crt_2147A0), 0 = none
+    int          m_probePlayerId;               // +0x30E20 the player it asks about, -1 = none
+    float        m_probeTime;                   // +0x30E24 its time, for the limit of 15 seconds
 
     void ResetMessages();
     void SortPlayerIds();

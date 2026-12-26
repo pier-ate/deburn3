@@ -13,7 +13,6 @@ void HudDrawFontText(CHudSprite *spr, void *ctx);                           // 0
 // Literals of the compiler's constant pool that src/ reads by name (their values must be visible: 0x14DDF0, 0xD6600).
 extern const float g_k3879E4 = -3.0f;                    // 0x003879E4
 extern const float g_k39A25C = 1.5707964f;               // 0x0039A25C
-extern const float g_k3A1248 = 0.017453292f;             // 0x003A1248
 HudDrawFn g_hudFontTextDraw = HudDrawFontText;           // 0x003A7B88
 extern const float g_boostSideRows[10][6] = {            // 0x003AB038
     { 0.3f, 0.63f, 0.95f, 0.2f, 0.3f, 0.2f }, { 0.25f, 0.62f, 1.0f, 0.2f, 1.0f, 0.0f },

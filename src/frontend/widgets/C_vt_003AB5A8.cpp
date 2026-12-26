@@ -227,15 +227,10 @@ bool CFeIdPair::Is(CFeIdPair o) const
 struct SFeGlyphUv { CVec2 min, max; };
 // 5 rows (0x407960..0x4079FF): g_feGlyphSize follows at 0x407A00 (mvploop42; a 6th zero row overlapped it).
 // (q33x) CVec2 with its constructor: the three tables lie in the block of the constant vectors.
-CVec2 g_feGlyphOrigins[5][4] = {
-    { CVec2(0.0f, 0.0f), CVec2(0.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
-    { CVec2(15.0f, 0.0f), CVec2(15.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
-    { CVec2(30.0f, 0.0f), CVec2(30.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
-    { CVec2(45.0f, 0.0f), CVec2(45.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
-    { CVec2(60.0f, 0.0f), CVec2(60.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
-};
-CVec2 g_feGlyphSize[4] = { CVec2(13.0f, 15.0f), CVec2(13.0f, 15.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f) };
-CVec2 g_feAtlasSize[4] = { CVec2(128.0f, 32.0f), CVec2(128.0f, 32.0f), CVec2(128.0f, 64.0f), CVec2(128.0f, 64.0f) };
+// (q35x) Defined at the end of the file, behind g_feKbIconColourData, as in the game.
+extern CVec2 g_feGlyphOrigins[5][4];
+extern CVec2 g_feGlyphSize[4];
+extern CVec2 g_feAtlasSize[4];
 SFeGlyphUv g_feGlyphUv[4];
 
 // One glyph's UV rect: its pixel rect (x, y) + (w, h) over the atlas size. The corners are copied as two pairs.
@@ -1304,6 +1299,15 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
 extern const char g_feKbCursor[2] = { 124, 0 };          // 0x003AC6C8
 SVec4Init g_feKeyHighlightData(0.39215687f, 0.07058824f, 0.101960786f, 1.0f); // 0x00407930
 SVec4Init g_feKbIconColourData(1.0f, 1.0f, 1.0f, 1.0f);  // 0x00407950
+CVec2 g_feGlyphOrigins[5][4] = {                         // 0x00407960
+    { CVec2(0.0f, 0.0f), CVec2(0.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
+    { CVec2(15.0f, 0.0f), CVec2(15.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
+    { CVec2(30.0f, 0.0f), CVec2(30.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
+    { CVec2(45.0f, 0.0f), CVec2(45.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
+    { CVec2(60.0f, 0.0f), CVec2(60.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
+};
+CVec2 g_feGlyphSize[4] = { CVec2(13.0f, 15.0f), CVec2(13.0f, 15.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f) };          // 0x00407A00
+CVec2 g_feAtlasSize[4] = { CVec2(128.0f, 32.0f), CVec2(128.0f, 32.0f), CVec2(128.0f, 64.0f), CVec2(128.0f, 64.0f) };      // 0x00407A20
 SVec2Init g_feKbIconSizeData[4] = {                      // 0x00407A40
     SVec2Init(21.0f, 23.8f), SVec2Init(21.0f, 23.8f), SVec2Init(21.0f, 21.0f), SVec2Init(21.0f, 21.0f),
 };

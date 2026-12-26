@@ -27,6 +27,7 @@
 const float krThrottleHigh   = 0.8f;
 const float krThrottleFull   = 1.0f;
 extern const char kStageDataFile[] = "Stagedat.bgd"; // 0x003A0CB8: no reader found
+extern const float g_k3A1248 = 0.017453292f;            // 0x003A1248 pi/180 (q35x: from core/gamedata.cpp; the constant's one copy lies between this file's data and cameratuning.cpp's)
 const float krThrottleClosed = 0.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.

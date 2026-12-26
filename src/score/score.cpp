@@ -3959,7 +3959,6 @@ extern const STakedownCar g_takedownCars[8];     // 0x003A4FF0
 
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k38994C = 2.2369363f;               // 0x0038994C
 float g_boundsStartMin[3] = { 10000.0f, 10000.0f, 10000.0f }; // 0x003F7388 (q27x: nothing reads the two)
 float g_boundsStartMax[3] = { -10000.0f, -10000.0f, -10000.0f }; // 0x003F7394
 float g_score3F73A0 = 5.0f;                              // 0x003F73A0

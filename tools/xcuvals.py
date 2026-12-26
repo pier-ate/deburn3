@@ -537,7 +537,8 @@ def scan_object(path, rel, lines=None):
                     ga = c["func"].get(ident_of(t["name"])) if t["typ"] & 0x20 else where(t)[0]
                     here[off] = (ident_of(t["name"]) or t["name"], ga + add if ga else None, None)
         diff = compare(ours, g[va:va + size], here, end, by, va, g, None)
-        if diff and not dsize and any(ours[:end]) and all(int(r[1]) >= end - 12 and not any(ours[r[1]:end]) for r in diff):
+        # (q35x) `or end > 64`: also behind an array that is zero altogether, whose element type is not known here (g_debugVerts: 64 vertices and 8 bytes of filling)
+        if diff and not dsize and (any(ours[:end]) or end > 64) and all(int(r[1]) >= end - 12 and not any(ours[r[1]:end]) for r in diff):
             diff = [("PAD",) + r[1:] for r in diff]        # (q3x) the zeros up to the next 16-aligned object
         blind = [k for k, v in here.items() if v[1] is None and v[2] is None]
         if blind:                                          # (q3x) pointers whose target has no known address: not compared
