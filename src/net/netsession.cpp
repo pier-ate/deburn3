@@ -1,4 +1,28 @@
 // Online game session object (config/tu_split.csv tu 356, 0xFC300-0xFDB40; g_netSession, 0x572980).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "net/netsession_min.h"
 #include <stdio.h>
@@ -13,6 +37,13 @@
 #include <new>
 #include "app/feloader.h"                               // g_frontEnd 0x004D4008
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 351 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krSessionPollStep = 0.05f;                                  // no reader found
+const float krSessionTimeout  = 15.0f;                                  // no reader found
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants351(float r) { return r * krSessionPollStep + r * krSessionTimeout + r * krPopupWidth; }
 
 #define g_netTick IN_OBJECT(g_netSession, 0x78, int *)  // 0x005729F8
 extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/options.h)
@@ -283,8 +314,8 @@ static __forceinline int NetClockDelta(unsigned a, unsigned b)
 }
 
 // p561: the whole body, from the disassembly (it was a one-test draft calling a trap).
-extern float g_net478928;                               // 0x00478928 (set to 50.0 every frame; reader not identified)
-extern float g_net468924;                               // 0x00468924 (same)
+float g_net478928;                                       // 0x00478928
+float g_net468924;                                       // 0x00468924
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
 void __stdcall NetPollLobbyPeer(CNetSession *sess);     // 0x000FD830 (below)
 extern "C" void BuddyApiUpdate(BuddyApiRefT *ref);                  // 0x00211690 (EA buddy API, cdecl; not decompiled)

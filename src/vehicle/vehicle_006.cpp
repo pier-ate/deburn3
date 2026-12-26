@@ -34,7 +34,7 @@ void UpdateDebugMaxima();               // 0x00116110
 extern int g_debugVertCount;            // 0x004A1DA4 vertices queued by the streamed-mesh debug callbacks
 extern int g_debugVertCountB;           // 0x004A1DA8 (placeholder name)
 extern CRandom g_random478A38;          // 0x00478A38
-extern char g_debugVerts[];             // 0x005A7770 0x20-byte vertices
+char g_debugVerts[0x800];                                // 0x005A7770
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);          // 0x001AFF70 (ret 0x10)
 // 0x0034F8F0 d3d8ltcg (reg=ECX, data=EDX; d3d8.h). esc230: was declared as SetVSConstant4, a name with no body
 // outside B3_MVP (a trap in the final link).

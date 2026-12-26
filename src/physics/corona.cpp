@@ -193,6 +193,19 @@ CVec4 PlacementDirection(const CQuatPos &q);
 
 // ---- 0x1871E0: the boost flame glow of one car (mvp_loop54 draft; harness-visible since p566) ----
 #include "score/boostbar.h"
+SFxSparkDef g_fxSparkDefs[4] = {                         // 0x003EADE8
+    { "fxpopcornspark", 900, 1, 3.0f, 0.012f, 1.9f, 0.8f, 0.4f, 1.0f, 0.7f, 0.2f, 0.05f, 0.5f, 1.0f, 1.0f, 1.0f,
+      0.01f, 150.0f, -14.700001f, 0.25f },
+    { "fxpopcorndebris", 900, 0, 4.0f, 0.011f, 0.07f, 0.06f, 0.02f, 1.0f, 0.07f, 0.06f, 0.02f, 0.5f, 1.0f, 1.0f, 1.0f,
+      0.01f, 150.0f, -14.700001f, 0.2f },
+    { "fxpopcorndebris", 300, 0, 4.0f, 0.0055f, 0.87f, 0.86f, 0.82f, 0.65f, 0.87f, 0.86f, 0.82f, 0.25f, 1.0f, 1.0f,
+      1.0f, 0.01f, 150.0f, -24.5f, 0.5f },
+    { "fxpopcorndebris", 900, 0, 4.0f, 0.014f, 0.13725491f, 0.13725491f, 0.13725491f, 0.8f, 0.13725491f, 0.13725491f,
+      0.13725491f, 0.5f, 1.0f, 1.0f, 1.0f, 0.01f, 150.0f, -24.5f, 0.2f },
+};
+SFxFireSys g_fxFireSys;                                  // 0x0060E200
+
+
 
 // FUNCTION: 0x0017e490 PlacementDirection (i1p 14 -> MATCH: the components through the by-value accessors GetX() .. GetW(),
 // as in QuatRight, plain sums. Earlier notes: w20a 22 -> 14: written as CQuat::ToMatrix's third row (matrix.h, matched 0x13D10): product locals xx, yz, wx, xz, wy, yy in that order, then `CVec4 r` with r.x = wy + xz, r.y = yz - wx, r.z = 1 - xx - yy (w left unset, as QuatUp); left only x and y swapped between xmm1/xmm2 (game x=xmm1, y=xmm2, z=xmm3, w=xmm0); w20a variants 10-41: yy first 41, wy/xz first 24, xx last 31, locals x,y,z,w first 44, yy before xx 31, wx/xz/wy order 23; the old in-place form was 22; older: z/w in xmm0/xmm3 swapped, w*x scheduled late; tried: in-place s with w-first float locals = best, operand orders canonicalised, product locals wy/wx/xz, ry temp, store orders, decl orders; suspect: R8b reference-weight tie of z vs w; esc304: QuatUp's form (separate `CVec4 r`, w unset, its slot shared with s) with `r.x = s.y*s.w + s.x*s.z; r.y = s.z*s.y - s.x*s.w` scores 22 but leaves r.w uninitialised in source (kept the in-place form, which returns s.w explicitly as the game does); 18 other operand orders/product locals 10-23 diff lines, none moves w to xmm0: the game computes w*x in place right after w*y (w dies there), ours keeps z*y in place; best score 23; esc586 23 -> 22: declaring the locals y, w, x, z (the only lever: other declaration orders 23-50); operand orders, product/sum temporaries, `w *= x`, s.y first all 22 (canonicalised); permuter --gen mix 540 s nothing)
@@ -447,7 +460,7 @@ void CB3EffectsManager::Construct()
         s.m_e128 = s.def->m_04;
         s.m_e12c = s.def->m_08;
         s.size = s.def->size * 1.75f;
-        s.m_e11c = s.def->m_44;
+        s.m_e11c = *(const int *)&s.def->m_44;      // the float's bits, copied through a register
     }
     for (int i = 0; i < 6; i++)
         ((CTrail *)&f->trails[i])->Init(i);
@@ -4013,7 +4026,6 @@ void LinkOnly_FxMemberPins(void (SFxCrashCarEx::**fire)(CB3EffectsManager *, flo
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const float g_k3A5600 = 0.8f;                     // 0x003A5600
-extern const float g_k3A69B8 = 0.95f;                    // 0x003A69B8
 int g_trailMemoryUsed = -1;                              // 0x003F7318
 int g_fxMemOff[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; // 0x003F731C
 int g_fxSparkKinds[3] = { 20, 21, 22 };                  // 0x0041A514

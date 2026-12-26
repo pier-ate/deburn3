@@ -1,7 +1,32 @@
 // Front-end widget CB3VSelectComponent (config/tu_split.csv, 0xF0E70-0xF2010, g_widgetMgr+0xAC4): a
 // vertical menu with a highlight bar. Only the small methods are here so far. (p7_fe)
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+
+const float krBarScale = 0.6f;
+
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"         // CMenuItem
 #include "frontend/felist.h"
@@ -24,6 +49,26 @@
 #include "cg1/wstring.h"
 #include "track/texdict.h"
 #include "frontend/fesprite.h"
+
+// The file's own constants, in the game's order (row 327 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krItemGap       = 2.0f;
+const float krSlideShare    = 0.9f;
+const float krSlideDistance = 320.0f;
+const float krHalfWay       = 0.5f;
+const float krBarTravel     = 640.0f;
+const float krFullAlpha     = 1.0f;
+const float krNoTime        = 0.0f;
+
+const CVec2 kBarBorder(4.0f, 4.0f);                                     // 0x00408AF0
+const float krHighlightRatio = krBarScale;                              // 0x00572188 0.6
+const float krSelectCursorPaddingPixels = krHighlightRatio * 18.0f + kBarBorder.x; // 0x00572148 14.8
+const float krItemWindow = 1.0f - krSlideShare;                         // 0x005721AC 0.1
+const float krInvItemSpan = 1.0f / krItemWindow;                        // 0x00572150 10
+const float krShowDuration = krFontScaleY;                              // 0x00572158 0.4
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants327(float r) { return r * krSlideDistance + r * krFullAlpha + r * krNoTime + r * krPopupWidth; }
 
 // ---- from C_vt_003AB4C8.cpp (tools/filemerge.py --move) ----
 // The start of CB3VSelectComponent's layout (include/frontend/widgetmgr.h; the rest is in
@@ -75,14 +120,12 @@ struct C558Data
     bool          centred;              // +0xD4
 };
 
-extern float g_fe_572148;               // 0x00572148
-extern float g_fe_572168;               // 0x00572168
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 
 // FUNCTION: 0x000f0e70
 void CB3VSelectComponent::SetupDefault(CFeListPos *list, CMenuItem *items, float width)
 {
-    Setup(84.0f, 240.0f, 30.0f, 40.0f, list, items, false, width, false);
+    Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, list, items, false, width, false);
 }
 
 // FUNCTION: 0x000f1160 ?RefreshItem@CB3VSelectComponent@@QAEXH_NM@Z
@@ -93,7 +136,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
     CONV_STACK_THIS();
     C558Data &d = *(C558Data *)m_data;
     CVec2 pivot(0.0f, 0.5f);
-    float y = (d.itemH + 2.0f) * (float)index + d.y;
+    float y = (d.itemH + krItemGap) * (float)index + d.y;
     int style;
     float height;
     if (d.items[index].enabled) {
@@ -141,17 +184,17 @@ void CB3VSelectComponent::MoveBar(float t)
     C558Data &d = *(C558Data *)m_data;
     int idx = d.list->pos;
     CFeSpriteDef *item = d.sprites[idx];
-    float top = item->size.x + g_fe_572148;
-    float base = d.width * 2.0f + g_fe_572168;
+    float top = item->size.x + krSelectCursorPaddingPixels;
+    float base = d.width * 2.0f + krMenuTotalWidth;
     float half = 0.0f;
     t = (top - base) * t + base;
     float diff = t - top;
-    float width = diff + 640.0f;
+    float width = diff + krBarTravel;
     float x = diff * -0.5f;
     if (d.centred)
         half = item->size.x * 0.5f;
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(x - half, (d.itemH + 2.0f) * (float)idx + d.y);
+    CVec2 anchor(x - half, (d.itemH + krItemGap) * (float)idx + d.y);
     d.bar->SetupBar(&anchor, &pivot, width, d.width, t, &g_feFade.m_white);
 }
 
@@ -334,7 +377,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     r->colour.y = 1.0f;
     r->colour.z = 1.0f;
     r->colour.w = 1.0f;
-    d.y = y - ((float)d.list->count - 1.0f) * (d.itemH + 2.0f) * 0.5f;
+    d.y = y - ((float)d.list->count - 1.0f) * (d.itemH + krItemGap) * 0.5f;
     for (int i = 0; i < d.list->count; i++) {
         d.sprites[i] = g_feFade.m_texDict.Alloc((int)d.root, l2);
         CFeSpriteDef *&title = d.sprites[9 + i];
@@ -359,11 +402,6 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 
 // MVP draft, harness-visible since p568.
 // The slide/fade globals of the menu (0.0 in the image: set by the .CRT$XCU initialisers).
-extern float g_feMenuAnimTime;          // 0x00572158 (seconds of the slide in/out)
-extern float g_feMenuStagger;           // 0x005721AC (per-item window of the slide)
-extern float g_feMenuStaggerInv;        // 0x00572150 (1 / that window)
-extern float g_feMenuGlowRate;          // 0x0057212C
-extern float g_feMenuFlashRate;         // 0x0057216C
 #include "audio/sfxplayer.h"
 
 // A sprite's x position, written back as a whole CVec2 (the game reads the pair into a temporary, sets x and
@@ -408,7 +446,7 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, C558Data &d, cons
         }
     }
     float flash, alpha;
-    if (u < 0.5f) {             // esc483: the game tests 0.5 > t, this arm first (0xF1554)
+    if (u < krHalfWay) {             // esc483: the game tests 0.5 > t, this arm first (0xF1554)
         alpha = u * 2.0f;
         flash = 1.0f - alpha;
     } else {
@@ -473,22 +511,22 @@ void CB3VSelectComponent::Slot0(int arg)
         d.m_C4 = dt + d.m_C4;
     // w52f: the global is read at each use (no `dur` local): 535 -> 516 (the game keeps it in XMM1, C4 in XMM0)
     if (d.m_D2) {
-        if (d.m_C4 >= g_feMenuAnimTime)
-            d.m_C4 = g_feMenuAnimTime;
-    } else if (d.m_C4 >= g_feMenuAnimTime) {
+        if (d.m_C4 >= krShowDuration)
+            d.m_C4 = krShowDuration;
+    } else if (d.m_C4 >= krShowDuration) {
         d.m_C4 = -1.0f;
     }
     if (d.m_C4 >= 0.0f) {
         // esc483: the slide-out (m_D2 set) is the first arm in the game (0xF14A1 `je` to the slide-in).
         if (d.m_D2) {
-            float t = (g_feMenuAnimTime - d.m_C4) / g_feMenuAnimTime;
+            float t = (krShowDuration - d.m_C4) / krShowDuration;
             int keep = d.m_D3 ? (int)d.list->pos : -1;
             C558SlideOut(this, d, t, keep, true, tmp);
             MoveBar(t);
             return;
         }
         {
-            float t = d.m_C4 / g_feMenuAnimTime;
+            float t = d.m_C4 / krShowDuration;
             int n = d.list->count;
             float step = 0.9f / (float)n;
             int i = 0;
@@ -497,8 +535,8 @@ void CB3VSelectComponent::Slot0(int arg)
                     // m18w: indexed, the title's address taken first: VC sets its own pointer (+0x38) up last, as the game
                     CFeSpriteDef *&title = d.sprites[9 + i];
                     const float off = (float)i * step;
-                    const float v = ClampF(t, off, g_feMenuStagger + off);
-                    float x = 1.0f - (v - off) * g_feMenuStaggerInv;
+                    const float v = ClampF(t, off, krItemWindow + off);
+                    float x = 1.0f - (v - off) * krInvItemSpan;
                     CFeSpriteDef *s = d.sprites[i];
                     CVec2 p = s->pos;
                     if (d.m_D1)
@@ -526,9 +564,9 @@ void CB3VSelectComponent::Slot0(int arg)
             do {
                 CFeSpriteDef *&title = d.sprites[9 + i];
                 float off = (float)i * step;
-                float v = ClampF(t, off, off + g_feMenuStagger);
+                float v = ClampF(t, off, off + krItemWindow);
                 CFeSpriteDef *s = d.sprites[i];
-                float x = 1.0f - (v - off) * g_feMenuStaggerInv;
+                float x = 1.0f - (v - off) * krInvItemSpan;
                 tmp = s->pos;
                 if (d.centred)
                     half = s->size.x * 0.5f;
@@ -557,7 +595,7 @@ void CB3VSelectComponent::Slot0(int arg)
                 a = 0.0f;
                 d.m_CC = a;
             } else {
-                a *= g_feMenuGlowRate;
+                a *= krInvFontScaleX;
             }
         } else {
             a += dt;
@@ -566,7 +604,7 @@ void CB3VSelectComponent::Slot0(int arg)
                 a = 1.0f;
                 d.m_CC = 0.4f;
             } else {
-                a *= g_feMenuGlowRate;
+                a *= krInvFontScaleX;
             }
         }
         glow.w = a;
@@ -605,7 +643,7 @@ void CB3VSelectComponent::Slot0(int arg)
             return;
         d.m_C8 = dt + d.m_C8;
         float flash = d.m_C8;           // p8x: a local (80 without, since the phase and the colours are parts of g_feFade)
-        d.sprites[sel]->m_2C = flash < 0.4f ? flash * g_feMenuFlashRate : -1.0f;
+        d.sprites[sel]->m_2C = flash < 0.4f ? flash * krInvFontScaleY : -1.0f;
         return;
     }
     case 3:
@@ -629,11 +667,4 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, short 
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_fe_572168 = StartValue(640.0f);                  // 0x00572168
-float g_feMenuGlowRate = StartValue(2.5f);               // 0x0057212C
-float g_feMenuFlashRate = StartValue(2.5f);              // 0x0057216C
-float g_fe_572148 = StartValue(14.8f);                   // 0x00572148
-float g_feMenuStagger = StartValue(0.100000024f);        // 0x005721AC
-float g_feMenuStaggerInv = 1.0f / g_feMenuStagger;       // 0x00572150
-float g_feMenuAnimTime = StartValue(0.4f);               // 0x00572158
 // ==== end of data ====

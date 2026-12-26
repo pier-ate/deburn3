@@ -85,7 +85,7 @@ struct CNetRecQueue
     void Push(const SRec16 *d, const SRec16 *c, unsigned char a, int b);     // 0x103F50
 };
 // ExtractRotationBytes (0x102CA0) is now defined in src (p437_mix).
-extern float g_netAngleToByte;     // 0x5A3900
+// 0x5A3900
 
 class CB3NetworkPlayer
 {
@@ -131,7 +131,7 @@ void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix
 // 0x103660 callees (not decompiled)
 #define g_netWorldMax IN_OBJECT(g_world, 0x144370, CVec4 *)    // 0x00752D70 g_netWorldMargin: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
 static volatile float g_fa, g_fb, g_fc;
-extern float g_netAngleScale;      // 0x5A3964
+// 0x5A3964
 
 // 0x101E10 callees: CRT ceil (0x243373, non-LTCG), IsShowingReplay (0x17310), globals.
 #include <math.h>

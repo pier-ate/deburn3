@@ -1,4 +1,8 @@
 // Wide-string helpers, config/tu_split.csv tu 523.
+#include "core/consts/barrier.h"
+#include "core/consts/moremaths.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include "core/defs.h"
 #include "cg1/wstring.h"
 

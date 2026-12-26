@@ -4,10 +4,8 @@
 #include "net/dirtysock_min.h"
 
 static volatile int g_voipSink;
-
-// i4s: 0xFC710's three floats were undefined and shared one address under /FORCE:UNRESOLVED (the score's last 4 points)
-float g_net478928;      // 0x00478928
-float g_net468924;      // 0x00468924
+extern float g_net478928;
+extern float g_net468924;
 
 extern "C" {
 int VoipLocal(VoipRefT *pVoip) { return ((int *)pVoip)[0x60 / 4]; }                     // 0x00242740

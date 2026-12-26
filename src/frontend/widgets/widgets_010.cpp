@@ -16,20 +16,6 @@
 #include <float.h>
 #include "render/graphicsmgr.h"
 
-// FUNCTION: 0x000edd80
-void C_vt_003AB550::Release()
-{
-    void *a = Raw<void *>(0x30);
-    m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, a);
-    void *b = Raw<void *>(0x34);
-    if (b) {
-        g_feFade.m_texDict.Free(m_layer, b);
-        Raw<void *>(0x34) = 0;
-    }
-    Raw<void *>(0x30) = 0;
-}
-
 // FUNCTION: 0x000eda80 ?Func_EDA80@C_vt_003AB550@@
 // (esc5: the dead push ecx is the R7b alignment pad; the harness needs ALIGN_PROVIDER() in HarnessEntry)
 // Builds a text (0xEDAF0) and a panel sprite behind it.
@@ -111,6 +97,20 @@ bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int text
     *(int *)&spr->m_2C = (int)&Raw<char>(0x10);
     Raw<void *>(0x34) = 0;
     return true;
+}
+
+// FUNCTION: 0x000edd80
+void C_vt_003AB550::Release()
+{
+    void *a = Raw<void *>(0x30);
+    m_active = false;
+    g_feFade.m_texDict.Free(m_layer + 1, a);
+    void *b = Raw<void *>(0x34);
+    if (b) {
+        g_feFade.m_texDict.Free(m_layer, b);
+        Raw<void *>(0x34) = 0;
+    }
+    Raw<void *>(0x30) = 0;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

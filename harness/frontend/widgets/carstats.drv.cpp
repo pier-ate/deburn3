@@ -35,10 +35,9 @@ CValueEntry *CValueRegistry::Find(void *var)
 
 void *volatile g_escape4E8[] = { g_feShowCars, &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 void *volatile g_escapeSfx = &g_sfx;
-CVec4 g_fe_406B70;
 #include "render/graphicsmgr.h"
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (b7x: holds g_viewCamera and g_invViewWidth)
-void *volatile g_escapeView[] = { &g_fe_406B70, &g_graphicsManager, &g_timeStep };
+void *volatile g_escapeView[] = { &g_graphicsManager, &g_timeStep };
 // 0x1C8A60 CViewCamera::Update (this=EDI, kept), calls out.
 void CViewCamera::Update()
 {
@@ -100,8 +99,6 @@ const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                      // 0x004A1F70
 extern float g_fe_3EB140[];          // 0x003EB140
-extern const CVec4 g_fe_406BA0 = CVec4(_mm_set_ps(0, 0, 0, 12.0f));   // 0x00406BA0
-extern const CVec4 g_fe_406BB0 = CVec4(_mm_set_ps(0, 0, 0, 8.0f));    // 0x00406BB0
 // The real 0x340E0 is the out-of-line COMDAT copy of the Lerp asm (vec4.h's LerpCall since esc383; asm
 // naming its parameters; stack args, result slot in EAX). esc172: it must be a COMDAT (`inline
 // __declspec(noinline)`), so Func_C0960 assumes the full XMM clobber set (ltcg-conventions R8); a plain
@@ -161,10 +158,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
 
 // ---- 0xBFCB0 (Func_BFCB0) callees ----
 static volatile int g_bfSink[8];
-CVec2 g_fe_406B50, g_fe_406B58, g_fe_406B90;  extern CVec2 g_fe_4A3258;  extern CVec2 g_fe_4A3250;
 extern const int g_vehicleCategory[8]; const int g_vehicleCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
-void *volatile g_escapeBF[] = { &g_fe_406B50, &g_fe_406B58, &g_fe_406B90, &g_fe_4A3250, &g_fe_4A3258,
-                                &g_feTextures, &g_frontEnd, &g_feFade.m_texDict.m_textureId };
+void *volatile g_escapeBF[] = { &g_feTextures, &g_frontEnd, &g_feFade.m_texDict.m_textureId };
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
 CTexture *CTexDict::Find(const char *name)
 {

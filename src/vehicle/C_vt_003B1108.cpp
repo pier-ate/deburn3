@@ -120,7 +120,7 @@ bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270
 struct CRumbleHead { int m_0; char *m_4; char *m_8; };
 extern CRumbleHead g_rumbleHead;        // 0x005A3AA0
 extern char g_rumblePoolA[];            // 0x005A3AB0
-extern char g_rumblePoolB[];            // 0x005A52B0
+char g_rumblePoolB[0xC0];                                // 0x005A52B0
 struct CZero8 { int v[8]; void Clear() { v[0] = 0; v[1] = 0; v[2] = 0; v[3] = 0; v[4] = 0; v[5] = 0; v[6] = 0; v[7] = 0; } };
 struct CRumbleTable
 {

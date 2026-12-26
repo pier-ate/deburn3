@@ -97,7 +97,7 @@ void CMessageWidget::Update(float dt) { g_sink[6] = (int)dt + 3; }
 // A leaf that only touches XMM0, like the real one (its callees are inlined stand-in calls there).
 static volatile float g_initF;
 static volatile int g_initI, g_initP;
-int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;      // (q5x) of CB3HUDComponent::Register
+extern int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
 // esc44: owner in EDX only when the call is written in a wrapper without an aligned object (hud_standins.h).
 static __forceinline void RegisterWidget(CB3HUDComponent *w, int player, int nPools, int nSprites, int nTexts)
 {

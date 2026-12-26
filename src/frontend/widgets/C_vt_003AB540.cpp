@@ -1,8 +1,29 @@
 // Front-end widget CB3ChatDisplayComponent (config/tu_split.csv tu 291, 0xC1630-0xC2360, .CRT$XCU segment
 // 276: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far; 0xC1630 (a 6-way style
 // switch, this=EDI, style=EAX), 0xC1970, 0xC1BD0 (set-up), 0xC1ED0 and 0xC21F0 are not.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/C_vt_003AB540.h"
 #include "frontend/fesprite.h"
 #include "core/conv.h"
@@ -15,27 +36,37 @@
 #include "frontend/screenmgr.h"         // g_feFade
 #include "frontend/fecommon.h"          // g_feTextureId
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 290 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krAnchorLift     = 1.0f;
+const float krRowHeight      = 23.0f;
+const float krHelpTextSize   = 16.0f;
+const float krPromptTextSize = 9.0f;
+
+extern const CVec2 kHelpBoxPosition(48.0f, 192.0f);                     // 0x00406C60
+extern const CVec2 kHelpBoxPivot(0.0f, 1.0f);                           // 0x00406C68
+extern const CVec2 kHelpBoxSize(560.0f, 96.0f);                         // 0x00406C70
+extern const CVec2 kHelpTextSize(560.0f, 240.0f);                       // 0x00406C78
+extern const CVec2 kPromptBoxPosition(304.0f, 128.0f);                  // 0x00406C80
+extern const CVec2 kPromptBoxPivot(0.0f, 0.0f);                         // 0x004A3270
+extern const CVec2 kPromptBoxSize(305.0f, 241.0f);                      // 0x00406C88
+const CVec2 kChatBoxPosition(0.0f, 158.0f);                             // 0x00406C90
+const CVec2 kChatBoxPivot(0.0f, 1.0f);                                  // 0x00406C98
+const CVec2 kChatBoxSize(krMenuTotalWidth, 80.0f);                      // 0x00406CA0 640
+const float krWrapFontScale = krTilePixels * 5.0f;                      // 0x005701F0 80
+const CVec2 kChatTextSize(krWrapFontScale + 448.0f, 240.0f);            // 0x00406CA8 528
+const CVec2 kTallChatBoxPosition(0.0f, 174.0f);                         // 0x00406CB0
+const CVec2 kTallChatBoxPivot(0.0f, 1.0f);                              // 0x00406CB8
+const CVec2 kTallChatBoxSize(krMenuTotalWidth, 96.0f);                  // 0x00406CC0 640
+const float krLargeBoxFontScale = krTilePixels * 5.0f;                  // 0x005701FC 80
+const CVec2 kTallChatTextSize(krLargeBoxFontScale + 448.0f, 240.0f);    // 0x00406CC8 528
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60 (sprite=ESI)
 
 struct CFont;
 // 0x001C1060 (render2d_005; cursor=ECX, text=EDX, font=EDI, scale=XMM3, next and flag on the stack, ret 8)
 float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag);
 
-extern CVec2 g_fe_406C60;               // 0x00406C60 .. 78 help box layout (style 0). q3x: four objects (core/vecdata.cpp, online_004.cpp),
-extern struct SVec2Init g_fe_406C68Data, g_fe_406C70Data, g_fe_406C78Data;    // read here as one array that nothing defined
-#define g_fe_406C68 ((CVec2 &)g_fe_406C68Data)
-#define g_fe_406C70 ((CVec2 &)g_fe_406C70Data)
-#define g_fe_406C78 ((CVec2 &)g_fe_406C78Data)
-extern CVec2 g_fe_406C80;               // 0x00406C80 pos (style 1)
-extern CVec2 g_fe_4A3270;               // 0x004A3270 pivot (style 1, runtime-initialised)
-extern CVec2 g_fe_406C88;               // 0x00406C88 size (style 1)
 #include "core/vec2init.h"
-extern SVec2Init g_fe_406C90Data[];  // 0x00406C90 layout (style 2)
-#define g_fe_406C90 ((CVec2 *)g_fe_406C90Data)
-extern SVec2Init g_fe_406CB0Data[];  // 0x00406CB0 layout (style 3)
-#define g_fe_406CB0 ((CVec2 *)g_fe_406CB0Data)
-extern float g_fe_5701F0;               // 0x005701F0 (runtime-initialised)
-extern float g_fe_5701FC;               // 0x005701FC (runtime-initialised)
 
 // FUNCTION: 0x000c1630 ?Func_C1630@CB3ChatDisplayComponent@@QAEXH@Z
 // Lays the log box out for one of four styles (this=EDI, style=EAX): copies the style's four
@@ -47,44 +78,44 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
     float h;
     switch (style) {
     case 0:
-        Raw<CVec2>(0x840) = g_fe_406C60;
-        Raw<CVec2>(0x848) = g_fe_406C68;
-        Raw<CVec2>(0x850) = g_fe_406C70;
-        Raw<CVec2>(0x858) = g_fe_406C78;
-        Raw<CVec2>(0x10) = g_fe_406C78;
+        Raw<CVec2>(0x840) = kHelpBoxPosition;
+        Raw<CVec2>(0x848) = kHelpBoxPivot;
+        Raw<CVec2>(0x850) = kHelpBoxSize;
+        Raw<CVec2>(0x858) = kHelpTextSize;
+        Raw<CVec2>(0x10) = kHelpTextSize;
         mode = 0x1d;
-        Raw<float>(0xA8) = 16.0f;
+        Raw<float>(0xA8) = krHelpTextSize;
         break;
     case 1:
-        Raw<CVec2>(0x840) = g_fe_406C80;
-        Raw<CVec2>(0x848) = g_fe_4A3270;
-        Raw<CVec2>(0x850) = g_fe_406C88;
-        Raw<CVec2>(0x858) = g_fe_406C88;
-        Raw<CVec2>(0x10) = g_fe_406C88;
+        Raw<CVec2>(0x840) = kPromptBoxPosition;
+        Raw<CVec2>(0x848) = kPromptBoxPivot;
+        Raw<CVec2>(0x850) = kPromptBoxSize;
+        Raw<CVec2>(0x858) = kPromptBoxSize;
+        Raw<CVec2>(0x10) = kPromptBoxSize;
         mode = 0x1e;
-        Raw<float>(0xA8) = 9.0f;
+        Raw<float>(0xA8) = krPromptTextSize;
         break;
     case 2:
-        Raw<CVec2>(0x840) = g_fe_406C90[0];
-        h = g_fe_5701F0;
-        Raw<CVec2>(0x848) = g_fe_406C90[1];
-        Raw<CVec2>(0x850) = g_fe_406C90[2];
-        Raw<CVec2>(0x858) = g_fe_406C90[3];
-        Raw<CVec2>(0x10) = g_fe_406C90[3];
+        Raw<CVec2>(0x840) = kChatBoxPosition;
+        h = krWrapFontScale;
+        Raw<CVec2>(0x848) = kChatBoxPivot;
+        Raw<CVec2>(0x850) = kChatBoxSize;
+        Raw<CVec2>(0x858) = kChatTextSize;
+        Raw<CVec2>(0x10) = kChatTextSize;
         Raw<float>(0xA8) = h;
         break;
     case 3:
-        Raw<CVec2>(0x840) = g_fe_406CB0[0];
-        h = g_fe_5701FC;
-        Raw<CVec2>(0x848) = g_fe_406CB0[1];
-        Raw<CVec2>(0x850) = g_fe_406CB0[2];
-        Raw<CVec2>(0x858) = g_fe_406CB0[3];
-        Raw<CVec2>(0x10) = g_fe_406CB0[3];
+        Raw<CVec2>(0x840) = kTallChatBoxPosition;
+        h = krLargeBoxFontScale;
+        Raw<CVec2>(0x848) = kTallChatBoxPivot;
+        Raw<CVec2>(0x850) = kTallChatBoxSize;
+        Raw<CVec2>(0x858) = kTallChatTextSize;
+        Raw<CVec2>(0x10) = kTallChatTextSize;
         Raw<float>(0xA8) = h;
         break;
     }
     {
-        CVec2 anchor(Raw<CVec2>(0x840).x, Raw<CVec2>(0x840).y - 1.0f);
+        CVec2 anchor(Raw<CVec2>(0x840).x, Raw<CVec2>(0x840).y - krAnchorLift);
         m_860->SetupAnchoredRect(&Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &Raw<CVec2>(0x848), &Raw<CVec2>(0x858));
     }
     const CVec2 &size = Raw<CVec2>(0x850);
@@ -285,23 +316,23 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
     *(int *)&table->extent.y = extentY;
     table->colData[0].flag = true;
     table->colData[1].flag = true;
-    table->rowData[0].size = 23.0f;
+    table->rowData[0].size = krRowHeight;
     Raw<SLogTable>(0x10).rowData[0].flag = false;   // i8x: off this, not `table` (20 -> 17)
     for (int i = 1; i < 10; i++) {
         table->rowData[i].gap = one;
-        table->rowData[i].size = 23.0f;
+        table->rowData[i].size = krRowHeight;
         table->rowData[i].flag = false;
     }
 #define bufs(c, i) Raw<unsigned short *>(0x7F0 + (c) * 0x28 + (i) * 4)
 #define cells (*(SLogCell (*)[2][10])((char *)this + 0x1B0))     // [column][row]
     for (int i = 0; i < 10; i++) {
         cells[0][i].colour = g_feFade.colour;
-        cells[0][i].height = 23.0f;
+        cells[0][i].height = krRowHeight;
         cells[0][i].font = g_graphicsManager.m_fontSmall;
         cells[0][i].text = bufs(0, i);
         cells[0][i].m_4C = 0;
         cells[1][i].colour = g_feFade.colour;
-        cells[1][i].height = 23.0f;
+        cells[1][i].height = krRowHeight;
         cells[1][i].font = g_graphicsManager.m_fontSmall;
         cells[1][i].text = bufs(1, i);
         cells[1][i].m_4C = 0;
@@ -447,14 +478,5 @@ void CB3ChatDisplayComponent::Func_C21F0(int rows)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-#include "core/vec2init.h"
-SVec2Init g_fe_406C90Data[4] = {                         // 0x00406C90
-    { 0.0f, 158.0f }, { 0.0f, 1.0f }, { StartValue(640.0f), 80.0f }, { StartValue(528.0f), 240.0f },
-};
-SVec2Init g_fe_406CB0Data[4] = {                         // 0x00406CB0
-    { 0.0f, 174.0f }, { 0.0f, 1.0f }, { StartValue(640.0f), 96.0f }, { StartValue(528.0f), 240.0f },
-};
-CVec2 g_fe_4A3270;                                       // 0x004A3270
-float g_fe_5701F0 = StartValue(80.0f);                   // 0x005701F0
-float g_fe_5701FC = StartValue(80.0f);                   // 0x005701FC
+CVec2 g_fe_4A3270;                                       // 0x004A3270   // q6x: until online_004.cpp read kPromptBoxPivot
 // ==== end of data ====

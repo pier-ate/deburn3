@@ -19,14 +19,14 @@
 void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos);
 
 extern bool g_reqShow;  extern bool g_reqPauseState;  extern bool g_reqPauseOn;  extern bool g_reqPauseOff;  extern bool g_reqPauseHold;  extern bool g_reqPause;
-int  g_420C60, g_420C5C;
+extern int g_420C60, g_420C5C;
 AppCallback g_appCallback;
 CAppState g_app;                        // 0x004A4B90
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
 CGraphicsManager g_graphicsManager;
-char g_debugVerts4A4390[0x1000];
+extern char g_debugVerts4A4390[0x1000];
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_trafficSystem, &g_graphicsManager, g_debugVerts4A4390 };
 // Debug passes called by 0x13FB0 (stand-ins; conventions per the original).
 void CDebugDisplay::DrawSkeletons() { CONV_STACK_THIS(); g_sink = (int)this; g_opaque(); }
@@ -61,9 +61,9 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 void ResetDebugDisplay(CDebugDisplay *d) { g_sink = (int)d; g_opaque(); }
 
 struct CGlyph3D { unsigned char seg[6][4]; };
-extern const CGlyph3D g_glyphPunct[100] = {};
-extern const CGlyph3D g_glyphDigits[100] = {};
-extern const CGlyph3D g_glyphLetters[100] = {};
+extern const CGlyph3D g_glyphPunct[100];
+extern const CGlyph3D g_glyphDigits[100];
+extern const CGlyph3D g_glyphLetters[100];
 CColourF g_textColour;
 CMatrix g_textView;
 // esc330: 0x141D0's identity rows; undefined, all four sat at the /FORCE:UNRESOLVED address (tools/foldaudit.py).

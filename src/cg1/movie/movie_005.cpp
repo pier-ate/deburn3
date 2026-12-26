@@ -1,4 +1,9 @@
 // Light rig -> shader constants, config/tu_split.csv tu 556 (not movie code).
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/randomconsts.h"
+#include "core/consts/oldnames.h"
 #include "cg1/lightconsts.h"
 #include "core/conv.h"
 

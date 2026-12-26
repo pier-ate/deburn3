@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/audio/audio_015.cpp.
 #define SOUNDCORE_MGR
 #define SOUNDCORE_REAL_ISPLAYING
@@ -144,13 +145,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     ((CSoundParams *)&ta->At<char>(0x7E8))->UpdateFade(&pos3, (CVoice **)&ta->At<char>(0x868),
                                                        g_worldTime, 1.0f, g_vol);   // 0x151AFC
 }
-
-
-// Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls CQuat::ToMatrix 0x13D10 out of line in CTrackAudio::Update 0x14C880;
-// the full program exhausts the LTCG inliner budget, this small harness does not.
-// HARNESS-LINK: /d2:"-inlT70 -inlfcsw20"
-// HARNESS-LINK: /FORCE:UNRESOLVED
-unsigned g_audio3EC404 = 12;
+extern unsigned g_audio3EC404;
 extern float g_audio3EC408;
 void *volatile harness_escape_ta2[] = {&g_audio3EC404};
 

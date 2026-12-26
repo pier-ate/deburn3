@@ -14,6 +14,24 @@ struct CTexRect
 
     CTexRect() {}
 
+    // (q16x) Two corners in texture coordinates (0x2B4910 for 0x572748, 0x2B4B70 for 0x572848).
+    CTexRect(float u0, float v0, float u1, float v1)
+    {
+        CVec2 a(u0, v0);
+        CVec2 b(u1, v1);
+        uv0 = a;
+        uv1 = b;
+    }
+
+    // (q16x) Two corners in pixels of a texture of `texture` pixels (the three of the framed panel, 0x5727F8, 0x5727E0, 0x572838).
+    CTexRect(const CVec2 &first, const CVec2 &last, const CVec2 &texture)
+    {
+        CVec2 a = first / texture;
+        CVec2 b = last / texture;
+        uv0 = a;
+        uv1 = b;
+    }
+
     // A picture of `size` pixels at `pos` of a texture of `texture` pixels (0x2647B0 for 0x54F358; 5 instructions of the sums still differ:
     // the game loads the size first in both of them).
     static CTexRect OfPicture(const CVec2 &pos, const CVec2 &size, const CVec2 &texture)

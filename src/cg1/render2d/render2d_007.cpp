@@ -1,4 +1,10 @@
 // 2D library: a cached on/off render state (config/tu_split.csv tu 549).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/randomconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include "rw/rwcore.h"
 #include "cg1/twod.h"
 #include "core/conv.h"

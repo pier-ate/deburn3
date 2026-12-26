@@ -1,13 +1,53 @@
 // Front-end widget CB3ConnectionAnimationComponent (config/tu_split.csv tu 292, 0xC2360-0xC2D90, g_widgetMgr+0x4B00).
 // Only Init is decompiled so far.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/fesprite.h"
 #include "frontend/screenmgr.h"
 #include "audio/soundmgr.h"
 #include "core/maths.h"
+
+// The file's own constants, in the game's order (row 291 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krStepTime        = 0.2f;
+const float krOffShade        = 0.0f;
+const float krLitShade        = 0.6f;
+const float krDimShade        = 0.29803923f;
+const float krPulseShade      = 0.6f;
+const float krNodeWidth       = 17.0f;
+const float krNodeHeight      = 8.0f;
+const float krNodeInnerWidth  = 9.0f;
+const float krNodeInnerHeight = 9.0f;
+const float krNodeOuterWidth  = 17.0f;
+const float krNodeGapX        = 3.0f;
+const float krNodeGapY        = 3.0f;
+
+const float krNodeStep = krNodeWidth;                                   // 0x005702D4 17
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants291(float r) { return r * krOffShade + r * krLitShade + r * krDimShade + r * krPulseShade + r * krNodeHeight + r * krNodeInnerWidth + r * krNodeInnerHeight + r * krNodeOuterWidth + r * krNodeGapX + r * krNodeGapY; }
 
 static __forceinline void SetColour(CVec4 &dst, float x, float y, float z, float w)
 {
@@ -115,7 +155,7 @@ void CB3ConnectionAnimationComponent::Slot0(int arg)
         return;
     CVec4 zero;
     FE_B8_TIMER += g_timeStep;
-    if (FE_B8_TIMER > 0.2f) {
+    if (FE_B8_TIMER > krStepTime) {
         int *sp = FE_B8_STATE;
         CFeSpriteDef **pp = (CFeSpriteDef **)((char *)this + 0x14);
         for (int n = 4; n != 0; n--, sp++, pp += 2) {

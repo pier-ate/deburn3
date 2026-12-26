@@ -4,8 +4,7 @@
 #include "../../src/render/shadow.cpp"
 #include "physics/physicsdebug.h"
 #include "common/conv.h"
-
-unsigned char g_shadowFlag;             // 0x004A1D29
+extern unsigned char g_shadowFlag;
 static void (*volatile g_p3Fp)();
 static void *volatile g_p3Sink;
 

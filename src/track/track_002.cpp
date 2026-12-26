@@ -3,6 +3,27 @@
 // Despite the provisional path this is not track code: the only function draws the AI road graph as
 // a translucent ribbon (from 5 below to 20 above each link of the road, walking the segments from
 // the first one up to the end), starting at the node picked by the traffic world's counter.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include <xtl.h>
 #include "core/matrix.h"
 #include "core/colour.h"
@@ -95,7 +116,7 @@ void DrawTrafficDebug2C640()
     SRoadEnds ends;                     // hi, lo: the two greens, then the upper / lower end of a fade-out ribbon
     CRGBA colour0;
     CRGBA colour1;
-    ends.hi.x = 0.0f; ends.hi.y = 0.5f; ends.hi.z = 0.0f; ends.hi.w = 0.0f;
+    ends.hi.x = 0.0f; ends.hi.y = krHalfFrame; ends.hi.z = 0.0f; ends.hi.w = 0.0f;
     ends.lo.x = 0.0f; ends.lo.y = 0.5f; ends.lo.z = 0.0f; ends.lo.w = 0.5f;
     colour0.Set(ends.hi);
     colour1.Set(ends.lo);

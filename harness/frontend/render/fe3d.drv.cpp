@@ -4,7 +4,7 @@
 #include "core/rdataconst.h"
 #include "gamemodes/statustable_aae48.h"
 #include "frontend/fefade.h"
-extern const float g_k3A69D0;
+extern const float g_k3A69D0 = 65535.0f;    // cg1/input/pad.cpp
 extern const float g_k39922C;      // 0x0039922C (rdataconst.h)
 #include "frontend/feicons.h"
 #include <xtl.h>

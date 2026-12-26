@@ -27,8 +27,8 @@ bool SubmitEventResult(int mode, int player, SEventRecords *ev);
 void ClearRecordPlayers(SRecords *records);
 bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned char flags);
 
-extern unsigned __int64 g_45B9B0;       // 0x0045B9B0 a CgsID (b7x: this file stores its halves)
-extern unsigned __int64 g_44D678;       // 0x0044D678 a CgsID
+CgsID g_45B9B0;                                          // 0x0045B9B0
+CgsID g_44D678;                                          // 0x0044D678
 #define g_45B9B0 (*(int *)&g_45B9B0)
 #define g_45B9B4 (((int *)&g_45B9B0)[1])
 #define g_44D678 (*(int *)&g_44D678)

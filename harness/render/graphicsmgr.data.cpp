@@ -19,7 +19,7 @@ extern int            g_rasterExtOffset;
 extern D3DGAMMARAMP   g_gammaRamp;
 SResourceImage g_resourceImages[3];
 int            g_rasterExtOffset;
-D3DGAMMARAMP   g_gammaRamp;
+extern D3DGAMMARAMP g_gammaRamp;
 
 #define DW(name, n) extern const DWORD name[1]; const DWORD name[1] = { n };
 DW(g_vs3E7D58, 21) DW(g_vs3E7F60, 22) DW(g_vs3E8828, 23) DW(g_vs3E88C0, 24) DW(g_vs3E89E8, 25) DW(g_vs3E8B10, 26)

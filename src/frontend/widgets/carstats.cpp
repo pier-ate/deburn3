@@ -3,8 +3,29 @@
 //
 // Not decompiled yet: 0xBFB50/0xBFBE0 (header inline matrix helpers), 0xBFCB0 (Open), 0xC0080,
 // 0xC0230, 0xC07E0, 0xC0960, 0xC1350, 0xC14D0 (Update), 0xC1530 (Release).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/defs.h"
 #include "core/maths.h"
 #include "core/vec4.h"
@@ -28,6 +49,53 @@
 #include "audio/ambientaudio.h"         // CSfxVoiceOwner::PlayStart
 #include "frontend/felobby.h"           // g_feLobby
 #include <stdio.h>
+
+// The file's own constants, in the game's order (row 289 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krFirstDistance          = 9.0f;
+const float krFullScale              = 1.0f;
+const float krViewFov                = 45.0f;
+const float krSpinSpeed              = 20.0f;
+const float krStartAngle             = 180.0f;
+const float krHeightShare            = 0.9f;
+const float krTargetShare            = 0.2f;
+const float krDistancePerLength      = 2.8f;
+const float krTiltAngle              = 5.0f;
+const float krFadeMargin             = 0.05f;
+const float krBackwards              = -1.0f;
+const float krFlashDelay             = 0.5f;
+const float krFrontTilt              = -5.0f;
+const float krRearTurn               = 15.0f;
+const float krRearTilt               = 10.0f;
+const float krSideTurn               = 270.0f;
+const float krFrontHeightShare       = 0.3f;
+const float krRearHeightShare        = 0.9f;
+const float krSideHeightShare        = 0.6f;
+const float krFrontDistancePerHeight = 1.5f;
+const float krRearDistancePerHeight  = 1.5f;
+const float krFarthestDistance       = 2.5f;
+const float krSwingRate              = 0.5f;
+const float krShotLength3            = 3.0f;
+const float krFrontShotLength        = 2.0f;
+const float krRearShotLength         = 2.0f;
+const float krSideShotLength         = 2.0f;
+const float krFlashPeak              = 0.1333f;
+const float krFlashAlpha             = 0.8f;
+
+const CVec2 kPicturePosition(0.0f, 64.0f);                              // 0x00406B50
+const CVec2 kPictureSize(640.0f, 352.0f);                               // 0x00406B58
+const CVec2 kPicturePivot(0.0f, 0.0f);                                  // 0x004A3250
+const CVec4F kTiltAxis(1.0f, 0.0f, 0.0f, 0.0f);                         // 0x00406B60 no reader known
+const CVec4F kTurnAxis(0.0f, 1.0f, 0.0f, 0.0f);                         // 0x00406B70
+const CVec2 kPictureUV0(0.0f, 0.0f);                                    // 0x004A3258
+const CVec2 kPictureUVRight(1.0f, 0.0f);                                // 0x00406B80 no reader known, as the next
+const CVec2 kPictureUVBottom(0.0f, 1.0f);                               // 0x00406B88
+const CVec2 kPictureUV1(1.0f, 1.0f);                                    // 0x00406B90
+const CVec4F kSwingStart(12.0f, 1.0f, 6.0f, 0.0f);                      // 0x00406BA0
+const CVec4F kSwingEnd(8.0f, 1.0f, 6.0f, 0.0f);                         // 0x00406BB0
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants289(float r) { return r * krBackwards + r * krFrontTilt + r * krShotLength3 + r * krPopupWidth; }
 
 // FUNCTION: 0x000bfae0 ?AtanDeg@@YAMM@Z
 HEADER_INLINE(float AtanDeg(float t))
@@ -97,14 +165,6 @@ void CB3CarViewComponent::Init()
 }
 
 #include "core/vec2init.h"
-extern SVec2Init g_fe_406B50Data;  // 0x00406B50 (0, 64) image anchor
-#define g_fe_406B50 ((CVec2 &)g_fe_406B50Data)
-extern SVec2Init g_fe_406B58Data;  // 0x00406B58 (640, 352) image size
-#define g_fe_406B58 ((CVec2 &)g_fe_406B58Data)
-extern SVec2Init g_fe_406B90Data;  // 0x00406B90 (1, 1)
-#define g_fe_406B90 ((CVec2 &)g_fe_406B90Data)
-extern CVec2 g_fe_4A3250;               // 0x004A3250 pivot (0, 0)
-extern CVec2 g_fe_4A3258;               // 0x004A3258 uv0 (0, 0)
 extern const int g_vehicleCategory[];
 class CGraphicsManager;
 extern CGraphicsManager g_graphicsManager;      // 0x004D6170
@@ -117,8 +177,8 @@ static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float 
     CVec4 colour;
     colour = g_feFade.m_white;
     colour.w = alpha;
-    spr->SetImage(&g_fe_406B50, &g_fe_4A3250, &g_fe_406B58, &colour, texture, &g_fe_4A3258,
-                  &g_fe_406B90, 0);
+    spr->SetImage(&kPicturePosition, &kPicturePivot, &kPictureSize, &colour, texture, &kPictureUV0,
+                  &kPictureUV1, 0);
 }
 
 // FUNCTION: 0x000bfcb0 (i4x 4 -> MATCH: one `colour` for both arms, with SetImage's colour parameter not pinned in the harness. History: f6b 18 -> 4: the orbit block as four plain member stores with the distance FIRST (m_84 = 9.0f; m_88 = turn; m_8c = 1; m_80 = 1): VC loads the 9.0f at the join into XMM1 and sinks its store below the others and the next call's `push eax`, exactly the game's rows (the same order inside the old CarViewSetOrbit helper: 15, the helper is gone). Left: 4 stack-slot rows, the frame 0x38 vs 0x28 (see esc636 below); with ONE shared `colour` for both arms the frame and slots are the game's and only Place's `movaps xmm0,[colour]` is late (after the pos/size stores, game before them): 8, not kept; `CVec4(colour.v)` as the Place argument 47. esc633 40 -> 18: push edi placement fixed by AssignRef on the +0xB8 store, Place's movaps by a separate flashColour; left: frame 0x38 vs 0x28 (the game packs both colours in one slot) and the 9.0f orbit load (AssignRef on CarViewSetOrbit's stores: no change); older: push edi/xor edi/test al scheduled before the +0xB4..+0xBC stores, Place's movaps colour load scheduled late, the 9.0f dist load not hoisted into XMM1 before the m_88..m_84 stores; sv84_07 fixed: SetImage stand-in out of inline_depth(0) (size=ECX/uv1=EDX as game), one function-scope CVec4 colour shared by both arms (slots = game); tried: block-scoped colours, fade via __forceinline helper, tex local, CgsID halves, ternary vs if for 180; suspect: statement order of the head stores / dist; esc332: dist/one locals declared after the if (no change: the 9.0f load is scheduled after the m_80 store either way; the game hoists it into XMM1 at the join); esc503 42 -> 40: the m_80..m_8C stores through the inline setter CarViewSetOrbit (esc499 argument form; the 9.0f is still loaded after the m_88 store); tried esc503: the turn as a ternary argument (49), turn/dist assigned in both arms of an if/else (50, the branch flips); best score 40)
@@ -158,7 +218,7 @@ bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
         g_feFade.m_texDict.m_layers[m_layer].mode = 2;
         m_flash = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, m_layer);
     }
-    m_c0 = 1.0f;
+    m_c0 = krFullScale;
     *(float *)m_c4 = 0.0f;
     m_c8 = 0.0f;
     m_d0[0] = (int)g_feTextures->Find("Camchange");
@@ -170,27 +230,27 @@ bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
     if (m_fade) {
         colour = g_feFade.m_white;
         colour.w = m_c0;
-        m_fade->SetImage(&g_fe_406B50, &g_fe_4A3250, &g_fe_406B58, &colour, (CTexture *)m_d0[0],
-                         &g_fe_4A3258, &g_fe_406B90, 0);
+        m_fade->SetImage(&kPicturePosition, &kPicturePivot, &kPictureSize, &colour, (CTexture *)m_d0[0],
+                         &kPictureUV0, &kPictureUV1, 0);
     }
     if (m_flash) {
         // i4x: the same colour variable (SetImage only reads it: with the harness callee's pin gone it does not escape)
         colour = g_feFade.m_white;
         colour.w = 0.0f;
-        m_flash->Place(g_fe_406B50, g_fe_4A3250, g_fe_406B58, colour, Draw2DSprite);
+        m_flash->Place(kPicturePosition, kPicturePivot, kPictureSize, colour, Draw2DSprite);
     }
     C_vt_003A9AEC *comp = &m_component;
     comp->Activate();
     g_viewCamera.m_target = (CViewTarget *)comp;
     *(CViewCamera **)((char *)comp + 0x40) = &g_viewCamera;
-    float turn = 180.0f;
+    float turn = krStartAngle;
     if (m_e4)
         turn = 0.0f;
     // the orbit block: the distance first (the game loads the 9.0f at the join and stores it last)
-    m_84 = 9.0f;
+    m_84 = krFirstDistance;
     m_88 = turn;
-    m_8c = 1.0f;
-    m_80 = 1.0f;
+    m_8c = krFullScale;
+    m_80 = krFullScale;
     m_ac = 0;
     m_slotA = -1;
     m_slotB = -1;
@@ -395,16 +455,16 @@ void CB3CarViewComponent::Func_C0230()
         m_slotB = m_slotA;
         m_slotA = -1;
         if (!m_e4)
-            m_88 = 180.0f;
+            m_88 = krStartAngle;
         else
             m_88 = 0.0f;
         mi = *(char **)(car + 0x50);
         CVec4 ext = Vec4Sub(*(CVec4 *)(mi + 0xE80), *(CVec4 *)(mi + 0xE90));
-        m_80 = ext.y * 0.9f;
-        *(CVec4 *)m_70 = ext * 0.2f;
+        m_80 = ext.y * krHeightShare;
+        *(CVec4 *)m_70 = ext * krTargetShare;
         ((float *)m_70)[0] = 0.0f;
         ((float *)m_70)[2] = 0.0f;
-        m_84 = *(float *)(*(char **)(car + 0x50) + 0x14) * 2.8f;
+        m_84 = *(float *)(*(char **)(car + 0x50) + 0x14) * krDistancePerLength;
         if (m_84 > 8.0f && 12.0f > m_84)
             m_84 = 8.0f;
         if (!m_e4)
@@ -416,8 +476,6 @@ void CB3CarViewComponent::Func_C0230()
 
 // The turntable's axis and up vector (0.0, 1.0, 0.0, 0.0).
 #include "core/vec4init.h"
-extern SVec4Init g_fe_406B70Data;  // 0x00406B70
-#define g_fe_406B70 ((CVec4 &)g_fe_406B70Data)
 
 // FUNCTION: 0x000c07e0
 // Matching notes. m16w 12 -> 0: only the XMM registers of row 0 (game XMM0) and of the row 1 / 2 copies (XMM1) were
@@ -430,15 +488,15 @@ extern SVec4Init g_fe_406B70Data;  // 0x00406B70
 void CB3CarViewComponent::Func_C07E0(int dt)
 {
     float ft = *(float *)&dt;
-    ((CViewTarget *)&m_component)->m_fov = 45.0f / m_8c;
-    m_88 = ft * 20.0f + m_88;
+    ((CViewTarget *)&m_component)->m_fov = krViewFov / m_8c;
+    m_88 = ft * krSpinSpeed + m_88;
     if (m_88 > 360.0f)
         m_88 = m_88 - 360.0f;
     CMatrix m;
-    m = CMatrix::Rotation(g_fe_406B70, m_88);
+    m = CMatrix::Rotation(kTurnAxis, m_88);
     m.row[3] = m.row[2] * -m_84;
     m.row[3].y = m_80;
-    m = CamLookAt(&m, (const CVec4 *)m_70, &g_fe_406B70);
+    m = CamLookAt(&m, (const CVec4 *)m_70, &kTurnAxis);
     if (m_90) {
         // m.row[3] -= m.row[0] * k; the two arms are equal on purpose (matching notes)
         float k = -1.0f;
@@ -462,10 +520,6 @@ void CB3CarViewComponent::Func_C07E0(int dt)
 }
 
 extern float g_fe_3EB140[3];            // 0x003EB140: 145, 185, 145 (camera swing angles)
-extern SVec4Init g_fe_406BB0Data;  // 0x00406BB0
-#define g_fe_406BB0 ((const CVec4 &)g_fe_406BB0Data)
-extern SVec4Init g_fe_406BA0Data;  // 0x00406BA0
-#define g_fe_406BA0 ((const CVec4 &)g_fe_406BA0Data)
 
 // FUNCTION: 0x000c0960
 // Camera of the showroom's intro (this=ESI, dt = float bits on the stack): m_e8 is the shot
@@ -487,11 +541,11 @@ void CB3CarViewComponent::Func_C0960(int dt)
     switch (m_e8) {
     case 0: {
         float t = m_ec * 0.33333334f;
-        cam = CMatrix::Rotation(g_fe_406B70, g_fe_3EB140[0]);
-        cam.row[3] = LerpCall(g_fe_406BA0, g_fe_406BB0, t);
+        cam = CMatrix::Rotation(kTurnAxis, g_fe_3EB140[0]);
+        cam.row[3] = LerpCall(kSwingStart, kSwingEnd, t);
         if (!m_flashing) {
             if (t > 1.0f && m_slotB != -1) {
-                StartFlash(0.5f);
+                StartFlash(krFlashDelay);
                 m_0c = 1;
             }
         }
@@ -505,14 +559,14 @@ void CB3CarViewComponent::Func_C0960(int dt)
     }
     case 1: {
         CVec4 a, c;
-        float u = m_ec * 0.5f;
+        float u = m_ec * krSwingRate;
         float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
         float h = b[1] - b[5];
         float bz = b[2];
-        float lim = 2.5f;
-        float m = MinF(h * 1.5f, lim);
+        float lim = krFarthestDistance;
+        float m = MinF(h * krFrontDistancePerHeight, lim);
         float y = m + bz;
-        float k = h * 0.3f;
+        float k = h * krFrontHeightShare;
         cam = CMatrix::Rotation(cam.row[1], (g_fe_3EB140[2] - g_fe_3EB140[1]) * u + g_fe_3EB140[1]);
         CMatrix r2;
         r2 = CMatrix::Rotation(cam.row[0], -5.0f);
@@ -522,8 +576,8 @@ void CB3CarViewComponent::Func_C0960(int dt)
         a.x = b[0] * -2.0f; a.y = k; a.z = y - 0.5f;
         cam.row[3] = LerpCall(c, a, u);
         if (!m_flashing) {
-            if (m_ec + 0.06665f >= 2.0f)
-                StartFlash(0.5f);
+            if (m_ec + 0.06665f >= krFrontShotLength)
+                StartFlash(krFlashDelay);
         }
         if (u >= 1.0f) {
             m_e8 = 2;
@@ -533,24 +587,24 @@ void CB3CarViewComponent::Func_C0960(int dt)
     }
     case 2: {
         CVec4 a, c;
-        float u = m_ec * 0.5f;
+        float u = m_ec * krSwingRate;
         float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
         float h = b[1] - b[5];
         float bz = b[6];
-        float lim = 2.5f;
-        float m = MinF(h * 1.5f, lim);
+        float lim = krFarthestDistance;
+        float m = MinF(h * krRearDistancePerHeight, lim);
         float z = bz - m;
-        float hh = h * 0.9f;
-        cam = CMatrix::Rotation(cam.row[1], 15.0f);
+        float hh = h * krRearHeightShare;
+        cam = CMatrix::Rotation(cam.row[1], krRearTurn);
         CMatrix r2;
-        r2 = CMatrix::Rotation(cam.row[0], 10.0f);
+        r2 = CMatrix::Rotation(cam.row[0], krRearTilt);
         CMatrix r = cam * r2;
         cam = r;
         a.x = b[4] * -2.0f; a.y = hh; a.z = z;
         c.x = b[4]; c.y = hh; c.z = z;
         cam.row[3] = LerpCall(a, c, u);
         if (!m_flashing) {
-            if (m_ec + 0.06665f >= 2.0f)
+            if (m_ec + 0.06665f >= krRearShotLength)
                 StartFlash(0.5f);
         }
         if (u >= 1.0f) {
@@ -568,13 +622,13 @@ void CB3CarViewComponent::Func_C0960(int dt)
         float lim = 6.5f;
         float m = MinF(h * 2.5f, lim);
         float p = m + bx;
-        float k = h * 0.6f;
-        cam = CMatrix::Rotation(g_fe_406B70, 270.0f);
+        float k = h * krSideHeightShare;
+        cam = CMatrix::Rotation(kTurnAxis, krSideTurn);
         a.x = p; a.y = k; a.z = b[2] + b[0];
         c.x = p; c.y = k; c.z = 0.0f;
         cam.row[3] = LerpCall(a, c, u);
         if (!m_flashing) {
-            if (m_ec + 0.06665f >= 2.0f)
+            if (m_ec + 0.06665f >= krSideShotLength)
                 StartFlash(0.5f);
         }
         if (u >= 1.0f) {
@@ -585,17 +639,17 @@ void CB3CarViewComponent::Func_C0960(int dt)
     }
     case 4: {
         float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
-        m_88 = m_88 - ft * 20.0f;
+        m_88 = m_88 - ft * krSpinSpeed;
         if (m_88 > 360.0f)
             m_88 = m_88 - 360.0f;
         float s = Sin((m_88 + 225.0f) * DEG_TO_RAD);
         float lo = b[1];
         float hi = b[5];
-        cam = CMatrix::Rotation(g_fe_406B70, m_88);
+        cam = CMatrix::Rotation(kTurnAxis, m_88);
         cam.row[3] = cam.row[2] * -m_84;
         cam.row[3].y = s * 0.4f + 0.75f;
         cam.row[3].y *= lo - hi;
-        cam = CamLookAt(&cam, (const CVec4 *)m_70, &g_fe_406B70);
+        cam = CamLookAt(&cam, (const CVec4 *)m_70, &kTurnAxis);
         break;
     }
     }
@@ -603,7 +657,7 @@ void CB3CarViewComponent::Func_C0960(int dt)
     C_vt_003A9AEC *comp = &m_component;
     float step = g_timeStep;
     comp->Notify(step);
-    ((CViewTarget *)&m_component)->m_fov = 45.0f;
+    ((CViewTarget *)&m_component)->m_fov = krViewFov;
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     m_ec = ft + m_ec;
@@ -634,15 +688,15 @@ void CB3CarViewComponent::UpdateFlash(float dt)
         float t = time + dt;
         float f = t / m_flashLength;
         time = t;
-        if (f < 0.1333f)
+        if (f < krFlashPeak)
             f = f * 7.501875f;
         else
-            f = 1.0f - (f - 0.1333f) * 1.1538018f;
+            f = 1.0f - (f - krFlashPeak) * 1.1538018f;
         if (t >= m_flashLength) {
             f = 0.0f;
             m_flashing = false;
         }
-        colour.w = f * 0.8f;
+        colour.w = f * krFlashAlpha;
         m_flash->colour = colour;
     }
 }
@@ -659,7 +713,7 @@ void CB3CarViewComponent::Func_C1350(int dt)
         m_c0 = 1.0f;
         break;
     case 1:
-        m_c0 = m_c0 - ft * 5.0f;
+        m_c0 = m_c0 - ft * krTiltAngle;
         if (m_c0 <= 0.0f) {
             m_a8 = 2;
             m_c0 = 0.0f;
@@ -670,7 +724,7 @@ void CB3CarViewComponent::Func_C1350(int dt)
         g_sfx.StopVoice();
         break;
     case 3:
-        m_c0 = ft * 5.0f + m_c0;
+        m_c0 = ft * krTiltAngle + m_c0;
         if (m_c0 >= 1.0f) {
             m_a8 = 0;
             m_c0 = 1.0f;
@@ -684,7 +738,7 @@ void CB3CarViewComponent::Func_C1350(int dt)
             s[4] = tex;
             s[5] = 0;
             int next = (m_cc + 1) % 5;
-            m_c8 = m_b4 + 0.05f;
+            m_c8 = m_b4 + krFadeMargin;
             m_cc = next;
         }
     }
@@ -741,12 +795,4 @@ void CB3CarViewComponent::Release()
 #include "core/vec2init.h"
 #include "core/vec4init.h"
 float g_fe_3EB140[3] = { 145.0f, 185.0f, 145.0f };       // 0x003EB140
-SVec2Init g_fe_406B50Data = { 0.0f, 64.0f };             // 0x00406B50
-SVec2Init g_fe_406B58Data = { 640.0f, 352.0f };          // 0x00406B58
-SVec4Init g_fe_406B70Data = { 0.0f, 1.0f, 0.0f, 0.0f };  // 0x00406B70
-SVec2Init g_fe_406B90Data = { 1.0f, 1.0f };              // 0x00406B90
-SVec4Init g_fe_406BA0Data = { 12.0f, 1.0f, 6.0f, 0.0f }; // 0x00406BA0
-SVec4Init g_fe_406BB0Data = { 8.0f, 1.0f, 6.0f, 0.0f };  // 0x00406BB0
-CVec2 g_fe_4A3250;                                       // 0x004A3250
-CVec2 g_fe_4A3258;                                       // 0x004A3258
 // ==== end of data ====

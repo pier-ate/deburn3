@@ -1,17 +1,7 @@
 // Harness driver for src/score/score_004.cpp.
 #include "score/combo.h"
 #include "common/conv.h"
-#define NEED_GETQUERYVALUE
-#define NEED_SLOT63
-#define NEED_BOTHKINDZERO
-#define NEED_BOTHKINDZERO_B
-#include "gamemodes/moderules.standins.h"
-
-static void (*volatile g_fp)();
-CB3Game g_game;
-const SScoreEventInfo g_scoreEvents[SCOREEVENT_NONE] = { { 1, 25, 0, 0 } };
-
-#include "score/replay.standins.h"
+// (q15x) The game object and the mode stand-ins are those of score.cpp's driver (score_004.score_199460_drv.cpp).
 
 struct CPlayerView { char pad[0x13f4]; CRacer *racer; };
 

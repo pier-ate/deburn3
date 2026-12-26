@@ -387,13 +387,13 @@ struct SFxSparkDef
     const char *name;                   // +0x00
     int         m_04;                   // +0x04
     int         m_08;                   // +0x08
-    char        pad0C[4];
+    float       m_0c;                   // +0x0C (q16x: the values of the table are floats up to its end)
     float       size;                   // +0x10
     float       colA[4];                // +0x14
     float       colB[4];                // +0x24
-    char        pad34[0x44 - 0x34];
-    int         m_44;                   // +0x44
-    char        pad48[0x50 - 0x48];
+    float       m_34[4];                // +0x34
+    float       m_44;                   // +0x44
+    float       m_48[2];                // +0x48
 };
 extern SFxSparkDef g_fxSparkDefs[4];    // 0x003EADE8
 extern int g_fxPoolSizes[4];            // 0x00387470

@@ -47,6 +47,10 @@ SVec4Init g_shapeGravity4Data = { 0.0f, -4.9f, 0.0f, -4.9f };    // 0x003FBED0 h
 CVec4F kParticleColourScale(0.5f, 0.5f, 0.5f, 0.0f);             // 0x003FBEE0 read by AddParticle (render_013.cpp)
 #define g_shapeGravity4 ((CVec4 &)g_shapeGravity4Data)
 extern "C" void RwXbDrawPrim(int type, int start, int count);   // 0x001D7D30 (RW draw, cdecl)
+int g_fxPoolSizes[4] = { 40, 60, 40, 60 };               // 0x00387470
+int g_fxPoolStarts[4] = { 0, 40, 100, 140 };             // 0x00387480
+
+
 
 
 // FUNCTION: 0x0003c2a0

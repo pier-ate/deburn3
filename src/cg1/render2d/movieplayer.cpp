@@ -1,7 +1,26 @@
 // View camera update and its texture-projection matrix (config/tu_split.csv tu 551).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/randomconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include "cg1/viewcamera.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"
+
+// The file's own constants, in the game's order (row 571 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMovieLevelLeft   = 0.6f;                                  // the constants of the movie player's file: no reader found
+const float krMovieLevelRight  = 0.6f;
+const float krMovieVolume      = 1.0f;
+const float krMovieBrightness  = 1.0f;
+const float krMovieMargin      = 8.0f;
+const float krMovieLine        = 2.0f;
+const float krMovieLabelWidth  = 120.0f;
+const float krMovieLabelHeight = 12.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants571(float r) { return r * krMovieLevelLeft + r * krMovieLevelRight + r * krMovieVolume + r * krMovieBrightness + r * krMovieMargin + r * krMovieLine + r * krMovieLabelWidth + r * krMovieLabelHeight; }
 
 // Row by row through CVec4::operator= (what CMatrix's implicit copy would do).
 static inline void CopyMatrix(CMatrix &dst, const CMatrix &src)

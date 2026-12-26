@@ -177,7 +177,7 @@ PIN_METHOD(CLobbyClient, Login, PFN_Login);
 PIN_METHOD(CLobbyClient, StartListGames, PFN_StartList);
 PIN_METHOD(CLobbyClient, ListGames, PFN_ListGames);
 extern const char *const g_lobbyLanguages[];
-const char *const g_lobbyLanguages[] = { "en", "fr", "de", "es", "it", "ja" };
+extern const char *const g_lobbyLanguages[];
 extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[] = "";
 
 void *(*g_onlineAlloc)(int size, int flags);

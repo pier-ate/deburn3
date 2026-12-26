@@ -2,6 +2,10 @@
 // The TU starts at 0x1B3190: 0x1B3150 (a UTF-16 compare) is the end of the string TU before it.
 // It ends at 0x1B3EC0 and includes 0x1B3E00/0x1B3E20 (DVD device methods). See
 // include/cg1/filedevice.h.
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include <stdio.h>
 #include <string.h>
 #include "cg1/filedevice.h"

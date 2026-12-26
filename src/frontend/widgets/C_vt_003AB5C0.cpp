@@ -299,21 +299,3 @@ void C_vt_003AB5C0::Slot0(int arg)
     }
     }
 }
-
-// FUNCTION: 0x000cbda0
-bool CFeListPos::Prev()
-{
-    if (pos == 0)
-        return false;
-    pos--;
-    return true;
-}
-
-// FUNCTION: 0x000cbdc0
-bool CFeListPos::Next()
-{
-    if (pos + 1 >= count)
-        return false;
-    pos++;
-    return true;
-}

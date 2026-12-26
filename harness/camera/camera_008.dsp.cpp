@@ -34,7 +34,7 @@ PIN_FUNC(Rw1F63B0); PIN_FUNC(Rw1F5AA0); PIN_FUNC(Rw20C2D0); PIN_FUNC(RwVoiceSetC
 static void (*volatile g_commitFp)();
 static volatile int g_commitSink;
 extern int g_dspJitterBase;
-unsigned g_dspJitterRange = 0xA;
+extern unsigned g_dspJitterRange;
 extern CRandom g_rand47A078;
 void RwDspPushParam(int handle, SDspParam *param) { g_commitSink = handle; g_commitSink = (int)param; g_commitSink = *(int *)param->data; g_commitFp(); }
 PIN_FUNC(RwDspPushParam);

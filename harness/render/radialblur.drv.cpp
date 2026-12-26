@@ -32,9 +32,7 @@ static void (*volatile g_fp)();
 const void *volatile g_sinkP;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource, (void *)&D3DDevice_SetVertexShaderConstant1, (void *)&D3DDevice_SetVertexShaderConstantNotInlineFast, &g_environment };
-// 0x2F260 callees: CTexDict::Find is the real one (radialblur.texdict.cpp).
-
-char g_blurSlotTable[0x80];
+extern char g_blurSlotTable[0x80];
 extern int g_blurTabB;  extern int g_blurTabA;
 extern float g_blurLevelMid[];  extern float g_blurLevelLo[];  extern float g_blurLevelHi[];
 extern float g_blurTabD;  extern float g_blurTabC;

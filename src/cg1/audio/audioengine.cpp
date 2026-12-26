@@ -1,4 +1,9 @@
 // Audio engine core (config/tu_split.csv tu 559, 0x1C9500-0x1CE050): the small helpers.
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/randomconsts.h"
+#include "core/consts/oldnames.h"
 #include "cg1/audioengine.h"
 #include "core/rdataconst.h"            // g_k3A69B4
 #include "core/conv.h"
@@ -31,6 +36,10 @@ extern CFeStreamBuffer *g_memHookOwner;                 // 0x004A1ED8
 
 // ---- CSoundBankList::Init (0x1C9B30) -----------------------------------------------------------------------
 #include "cg1/spheretree.h"     // CPool
+extern const float g_k3A7ED8 = 0.01f;                    // 0x003A7ED8
+unsigned char g_audioLangA = 6;                          // 0x003F7BD4
+
+
 
 // FUNCTION: 0x001c9600
 void CFeStreamBuffer::Release()
@@ -308,83 +317,6 @@ void CSoundBankList::Init(void *effects, int count, const void *table)
     self[0] = (int)RwAudioFunc_1F6C40(0);
 }
 
-// FUNCTION: 0x001c9c30
-bool CBankSlots::Layout(int base)
-{
-    CONV_STACK(base);
-    int &origin = *(int *)&m_pad00[8];
-    if (!origin)
-        origin = base;
-    int offset = origin;
-    for (int i = 0; i < m_count; i++) {
-        m_slots[i].m_loaded = false;
-        m_slots[i].m_handle = offset;
-        offset += m_slots[i].m_id;
-    }
-    return true;
-}
-
-static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }
-
-// FUNCTION: 0x001c9c80 ?Load@CSoundBankList@@QAEPAXPBDHH@Z
-// esc78: BankRead declares name before slot; with (slot, owner, name, ..) the two zero register args
-// were set up name (EDI) first, the game sets slot (ECX) first (R9: right to left in declaration order).
-void *CSoundBankList::Load(const char *name, int flags, int size)
-{
-    SBankListRaw *list = (SBankListRaw *)this;
-    size_t len = strlen(name);
-    for (char *c = (char *)name; len != 0; c++, len--)
-        if (*c == '/')
-            *c = 0x5C;   // backslash
-    SBankRaw *bank = 0;
-    for (SBankNode *node = list->head; node; node = node->next) {
-        SBankRaw *b = BankOfNode(node);
-        if (_stricmp(b->name, name) == 0) {
-            bank = b;
-            break;
-        }
-    }
-    if (bank) {
-        if (bank->loaded) {
-            bank->refs++;
-            return bank;
-        }
-        if (bank->state == 0x100)
-            bank->loaded = true;
-        else
-            bank->loaded = BankRead(name, 0, *(SBankOwner **)this, bank, size);
-        if (!bank->loaded)
-            return 0;
-        bank->flag = (char)flags;
-        return bank;
-    }
-    for (SBankNode *node = list->head; node; node = node->next) {
-        SBankRaw *b = (SBankRaw *)&node->bank;
-        unsigned st = b->state;
-        if (!(st & 0x100)) {
-            BankRead(0, 0, *(SBankOwner **)this, b, 0);
-            return 0;
-        }
-    }
-    SBankNode *fresh = list->free->head;
-    if (!fresh)
-        return 0;
-    list->free->head = fresh->next;
-    if (fresh->next)
-        fresh->next->prev = 0;
-    SBankNode *head = list->head;
-    if (!head) {
-        fresh->next = 0;
-    } else {
-        fresh->next = head;
-        head->prev = fresh;
-    }
-    list->head = fresh;
-    int slot = ((CBankSlots *)this)->Mark(size);
-    BankRead(name, slot, *(SBankOwner **)this, (SBankRaw *)&fresh->bank, size);
-    return 0;
-}
-
 // Unlink from the loaded list, push onto the free list.
 static __forceinline void BankNodeMove(SBankListRaw *list, SBankNode *node)
 {
@@ -401,157 +333,6 @@ static __forceinline void BankNodeMove(SBankListRaw *list, SBankNode *node)
     if (old)
         old->prev = node;
     list->free->head = node;
-}
-
-// FUNCTION: 0x001c9de0 ?Unload@CSoundBankList@@QAEXPAX@Z
-// Drops one reference to a loaded bank; on the last one it frees the bank, releases its slot id and moves
-// its list node from the loaded list onto the free list.
-void CSoundBankList::Unload(void *bank)
-{
-    // matching (permuter_near1103b): `id` is a two-definition variable (bank, then the bank's slot id), the unlink
-    // is open-coded here (BankNodeMove scores 4: EDX/ECX for the game's ECX/ECX at the free-list push) and the
-    // head store is chained (a single store also scores 4)
-    void *id = bank;
-    CSoundBank *b = (CSoundBank *)bank;
-    int refs = (unsigned char)b->pad3a8;
-    if (refs > 0) {
-        b->pad3a8 = refs - 1;
-        return;
-    }
-    id = b->m_39c;
-    b->Func_1C98A0();
-    ((CBankSlots *)this)->Unmark((int)id);
-    SBankListRaw *list = (SBankListRaw *)this;
-    SBankNode *node = (SBankNode *)((char *)bank - 8);
-    if (node->next)
-        node->next->prev = node->prev;
-    if (node->prev) {
-        node->prev->next = node->next;
-        node->prev = 0;
-    } else {
-        SBankNode *next = node->next;
-        list->head = list->head = next;     // matching: the chained store
-    }
-    SBankNode *old = list->free->head;
-    node->next = old;
-    if (old)
-        old->prev = node;
-    list->free->head = node;
-}
-
-// FUNCTION: 0x001c9e50 ?FindSound@CSoundBankList@@QAEPAUCSound@@PB_KH@Z
-// esc87: the bank is a typed sub-object pointer taken first and the flag is read THROUGH it (`b->loaded`):
-// that gives the game's bank=EAX (lea above the je) and flag=CL. `node->loaded` + `node->bank` (array
-// decay) put the flag in AL and the bank lea in ECX after the branch.
-CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
-{
-    CONV_STACK(flags);
-    struct Bank { char pad[0x3AA]; bool loaded; };
-    struct Node { Node *next; Node *prev; Bank bank; };
-    for (Node *node = *(Node **)&m_pad[0x34]; node; node = node->next) {
-        Bank *b = &node->bank;
-        if (b->loaded) {
-            CSound *sound = FindBankSound(b, id, flags);
-            if (sound)
-                return sound;
-        }
-    }
-    return 0;
-}
-
-// FUNCTION: 0x001c9e90
-int CBankSlots::Mark(int id)
-{
-    for (int i = 0; i < m_count; i++) {
-        if (m_slots[i].m_id == id && !m_slots[i].m_loaded) {
-            m_slots[i].m_loaded = true;
-            return m_slots[i].m_handle;
-        }
-    }
-    return 0;
-}
-
-// FUNCTION: 0x001c9ed0
-void CBankSlots::Unmark(int id)
-{
-    for (int i = 0; i < m_count; i++) {
-        if (m_slots[i].m_handle == id && m_slots[i].m_loaded) {
-            m_slots[i].m_loaded = false;
-            return;
-        }
-    }
-}
-
-// The orientation block behind CListenerRef::m_data (placeholder).
-struct SListenerFrame
-{
-    char     pad00[0x48];
-    CVec3f   m_front;                   // +0x48
-    CVec3f   m_up;                      // +0x54
-    CVec3f   m_right;                   // +0x60 up x front
-    unsigned m_dirty;                   // +0x6C bit 2 = up changed, bit 3 = front changed
-};
-
-#define LISTENER_FRAME(r) ((SListenerFrame *)(r)->m_data)
-static __forceinline void UpdateRight(CListenerRef *r)
-{
-    LISTENER_FRAME(r)->m_right.x = LISTENER_FRAME(r)->m_up.z * LISTENER_FRAME(r)->m_front.y - LISTENER_FRAME(r)->m_up.y * LISTENER_FRAME(r)->m_front.z;
-    LISTENER_FRAME(r)->m_right.y = LISTENER_FRAME(r)->m_up.x * LISTENER_FRAME(r)->m_front.z - LISTENER_FRAME(r)->m_up.z * LISTENER_FRAME(r)->m_front.x;
-    LISTENER_FRAME(r)->m_right.z = LISTENER_FRAME(r)->m_up.y * LISTENER_FRAME(r)->m_front.x - LISTENER_FRAME(r)->m_up.x * LISTENER_FRAME(r)->m_front.y;
-}
-
-// Position / velocity / change flags of the listener data behind CListenerRef::m_data (placeholder).
-struct SListenerKin
-{
-    char     pad00[0x30];
-    CVec3f   m_pos;                     // +0x30
-    CVec3f   m_vel;                     // +0x3C
-    char     pad48[0x6C - 0x48];
-    unsigned m_dirty;                   // +0x6C bit 0 = position, bit 1 = velocity
-};
-
-// FUNCTION: 0x001c9f10 ?Update@CListenerRef@@QAEXPBUCVec3f@@M@Z
-// Derives the velocity from the position change; a jump of more than 100 units/s in velocity is ignored.
-void CListenerRef::Update(const CVec3f *pos, float time)
-{
-    float *lastTime = (float *)((char *)this + 4);
-    CVec3f p = {pos->x, pos->y, pos->z};
-    CVec3f prev = ((SListenerKin *)m_data)->m_pos;
-    float dt = time - *lastTime;
-    float adt = Abs(dt);
-    if (!(adt <= g_k384208)) {
-        float inv = 1.0f / dt;
-        CVec3f v = {(p.x - prev.x) * inv, (p.y - prev.y) * inv, (p.z - prev.z) * inv};
-        CVec3f old = ((SListenerKin *)m_data)->m_vel;
-        CVec3f d = {v.x - old.x, v.y - old.y, v.z - old.z};
-        if (RwV3dLength((const RwV3d *)&d) > 100.0f)
-            v = old;
-        ((SListenerKin *)m_data)->m_vel = v;
-        ((SListenerKin *)m_data)->m_dirty |= 2;
-    }
-    ((SListenerKin *)m_data)->m_pos = p;
-    ((SListenerKin *)m_data)->m_dirty |= 1;
-    *lastTime = time;
-}
-
-// FUNCTION: 0x001ca080
-void CListenerRef::SetUp(const CVec3f *up)
-{
-    SListenerFrame *f = (SListenerFrame *)m_data;
-    CVec3f v = {up->x, up->y, up->z};
-    f->m_up = v;
-    UpdateRight(this);
-    ((SListenerFrame *)m_data)->m_dirty |= 4;
-}
-
-// FUNCTION: 0x001ca130
-void CListenerRef::SetFront(const CVec3f *front)
-{
-    SListenerFrame *f = (SListenerFrame *)m_data;
-    CVec3f v = {front->x, front->y, front->z};
-    f->m_front = v;
-    UpdateRight(this);
-    ((SListenerFrame *)m_data)->m_dirty |= 8;
 }
 
 // FUNCTION: 0x001ca1e0
@@ -1728,19 +1509,6 @@ void CVoicePool::Init(int count, void *effects, int unitScale)
     v->m_30 = 0;
 }
 
-// FUNCTION: 0x001cbf00
-bool CSlotTable::Layout(int base, int stride)
-{
-    m_base = base;
-    m_stride = stride;
-    for (int i = 0; i < m_count; i++) {
-        m_entries[i].m_offset = base;
-        base += stride;
-        m_entries[i].m_used = false;
-    }
-    return true;
-}
-
 // A pooled voice as the pool's Release sees it: the list node starts 8 bytes before it.
 struct SVoiceNode { SVoiceNode *next; SVoiceNode *prev; };
 struct SVoiceRaw { char pad00[0x134]; int slotId; int m_138; };      // +0x134 slot in the pool's table
@@ -1758,60 +1526,6 @@ struct SPoolRaw
     char        pad2c[4];
     int         m_30;                   // +0x30 nonzero: every slot is released together
 };
-
-static __forceinline SVoiceNode *PopFreeNode(SPoolRaw *p)
-{
-    SVoiceNode *node = p->free->head;
-    if (!node)
-        return 0;
-    p->free->head = node->next;
-    if (node->next)
-        node->next->prev = 0;
-    SVoiceNode *head = p->head;
-    if (!head) {
-        node->next = 0;
-    } else {
-        node->next = head;
-        head->prev = node;
-    }
-    p->head = node;
-    return node;
-}
-// FUNCTION: 0x001cbf30 ?Acquire@CFeVoicePool@@QAEPAUCStreamVoice@@_N@Z
-CStreamVoice *CFeVoicePool::Acquire(bool all)
-{
-    SPoolRaw *p = (SPoolRaw *)this;
-    SVoiceNode *node = PopFreeNode(p);
-    SVoiceRaw *v = (SVoiceRaw *)((char *)node + 8);
-    int size, id;
-    if (all) {
-        for (int k = 0; k < p->count; k++) {
-            for (int j = 0; j < p->count; j++) {
-                if (!p->slots[j].used) {
-                    p->slots[j].used = true;
-                    break;
-                }
-            }
-        }
-        size = p->m_20 * p->count;
-        id = p->m_28;
-        p->m_30 = (int)v;
-    } else {
-        size = p->m_20;
-        for (int j = 0; j < p->count; j++) {
-            if (!p->slots[j].used) {
-                p->slots[j].used = true;
-                id = p->slots[j].id;
-                goto done;
-            }
-        }
-        id = 0;
-      done:;
-    }
-    v->m_138 = size;
-    v->slotId = id;
-    return (CStreamVoice *)v;
-}
 
 // FUNCTION: 0x001cc010
 void CVoicePool::Release(CStreamVoice *voice)
@@ -2959,50 +2673,6 @@ void CVoiceSlotPool::SetPaused(bool paused)
         PoolVoiceSetPaused(&m_voices[i], paused);
     for (int i = 0; i < 16; i++)
         PoolStreamSetPaused(&m_streams[i], paused);
-}
-
-// A fade of one stream group's level towards a target pair (0x1CDBC0).
-struct SGroupFade
-{
-    float        from[2];               // +0x00
-    const float *target;                // +0x08
-    float        duration;              // +0x0C
-    float        time;                  // +0x10
-};
-
-static __forceinline void StepGroupFade(SGroupFade *fade, SStreamGroupLevel *out, float d)
-{
-    if (fade->time >= 0.0f && fade->duration > 0.0f) {
-        float k = 1.0f - fade->time / fade->duration;
-        const float *t = fade->target;
-        float f0 = fade->from[0];
-        out->master = (t[0] - f0) * k + f0;
-        float f1 = fade->from[1];
-        out->volume = (t[1] - f1) * k + f1;
-        fade->time -= d;
-    } else if (const float *t = fade->target) {
-        out->master = t[0];
-        out->volume = t[1];
-    }
-}
-
-// FUNCTION: 0x001cdbc0
-// esc201 (441 -> MATCH): a rolled 16-iteration loop with an `unsigned` counter, the element indexed in the body;
-// VC unrolls it 8x itself (the game's `mov esi,2` trip counter; an int counter unrolls without it: 73, unsigned
-// char does not unroll: 985). The step caches the target pointer and each `from` in locals (no reload after the
-// out stores).
-// Advances the 16 stream-group level fades by d seconds.
-void CSoundPlayer::Func_1CDBC0(float d)
-{
-    for (unsigned i = 0; i < 16; i++)
-        StepGroupFade((SGroupFade *)(m_pad + 0x2644) + i, &g_streamGroupLevels[i], d);
-}
-
-// FUNCTION: 0x001ce000
-int CSoundFormatHolder::FormatTime()
-{
-    CSoundFormat f = *(CSoundFormat *)(m_src + 0x10);
-    return (int)((float)f.m_size * (8.0f / f.m_bits));
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

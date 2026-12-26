@@ -31,8 +31,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     g_coreFp();
     return (void *)m_pad[0];
 }
-
-CEngineLayerCfg g_engineLayerCfg[3];
+extern CEngineLayerCfg g_engineLayerCfg[3];
 extern const char *g_genericBankPath;
 void *volatile harness_escape_va[] = {g_engineLayerCfg, &g_genericBankPath};
 

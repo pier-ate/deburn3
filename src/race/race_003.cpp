@@ -262,7 +262,7 @@ struct CMvpFlowContext                  // +0x250: slots 0, 2
 };
 
 #define g_raceRec737710 IN_OBJECT(g_world, 0x128d10, char (*)[])  // 0x00737710 per player records (stride 0x1050)
-extern bool  g_flow47A104;              // 0x0047A104
+bool g_flow47A104;                                       // 0x0047A104
 
 static inline unsigned __int64 MvpRacerId(int racer)
 {

@@ -2,6 +2,27 @@
 // and the message helpers around it (config/tu_split.csv tu 364, 0xFF090-0x104410). Only the
 // small functions are decompiled here so far. Names are placeholders.
 #define OWN_g_localSlotA            // (b6x) config/inobject_keep.txt
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <string.h>
 #include <math.h>
@@ -35,6 +56,14 @@
 #include "score/scoreprogress.h"
 #include "debug/entitymgr.h"
 #include "vehicle/collisionhull.h"   // Vec4Min, Vec4Max
+
+// The file's own constants, in the game's order (row 359 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const unsigned char kPositionBits[4] = { 16, 16, 16, 0 };  // 0x0039A5D0 bits per axis (a guess: no reader found)
+extern const unsigned char kVelocityBits[4] = { 8, 8, 8, 0 };     // 0x0039A5D4
+extern const unsigned char kSpinBits[4]     = { 8, 8, 8, 0 };     // 0x0039A5D8
+
+const float krNetSteps = 255.0f / krTwoPi;                              // 0x005A3900 40.5845 angle to the byte of a packed pose
+const float krByteStep = 1.0f / krNetSteps;                             // 0x005A3964 0.0246399 and back
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760
@@ -83,25 +112,6 @@ void HandleFD7D0(int unused, CNetMsgHeader *msg, CNetSession *session)
     }
 }
 void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
-struct SMsgSnapHeader
-{
-    CNetMsgHeader hdr;                          // +0x00
-    int           data[0x18];                   // +0x10
-};
-
-// FUNCTION: 0x000fe100 HandleFE100
-// Takes the snapshot header a player sent and notes that it came (+0x4F8).
-void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session)
-{
-    CNetPlayer *player = MsgPlayer(session, msg->seq);
-    if (player && g_snapshotIn.header) {
-        if (msg->flags & NETMSG_PENDING) {
-            memcpy(g_snapshotIn.header, ((SMsgSnapHeader *)msg)->data, sizeof(((SMsgSnapHeader *)msg)->data));
-            msg->flags &= ~NETMSG_PENDING;
-        }
-        NET_PLAYER_FIELD(player, unsigned char, 0x4f8) = 1;
-    }
-}
 
 // FUNCTION: 0x000ff090
 // Componentwise absolute value (result slot in EAX, the vector pushed).
@@ -2354,7 +2364,6 @@ void PostMsg0A(CNetMsgHeader *m)
 // ---- p282_net: the pose packers (inverses of CPoseMatrix::Unpack / CPoseMatrixFull::UnpackFull) and
 // the player record initialiser.
 
-extern float g_netAngleToByte;      // 0x5A3900
 // Clamps in place to -1..1.
 static __forceinline float &ClampUnit(float &v)
 {
@@ -2371,7 +2380,7 @@ static __forceinline float ATan2Ref(const float &y, const float &x)
 static __forceinline unsigned char AngleByte(float ang)
 {
     // the game reads +pi from the object 0x39BF24 twice and -pi from the float pool (0x3B1874)
-    return (unsigned char)((MinF(g_k39BF24, MaxF(-3.14159274f, ang)) + g_k39BF24) * g_netAngleToByte);
+    return (unsigned char)((MinF(g_k39BF24, MaxF(-3.14159274f, ang)) + g_k39BF24) * krNetSteps);
 }
 
 // FUNCTION: 0x00102CA0
@@ -2406,7 +2415,6 @@ void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, 
 }
 
 // 0x005A3964: radians per angle byte (2*pi/255 style scale; set at run time).
-extern float g_netAngleScale;
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
 // SinCosVec (0x48680) expanded in place.
 static __forceinline CVec4 SinCosInline(float angle)
@@ -2421,9 +2429,9 @@ static __forceinline CVec4 SinCosInline(float angle)
 // Builds the rotation part of `out` (ESI) from three angle bytes (yaw-like a, pitch-like b, roll c).
 void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatrix *out)
 {
-    float ang0 = (float)a * g_netAngleScale - g_k39BF24;
-    float ang1 = (float)b * g_netAngleScale - g_k39BF24;
-    float ang2 = (float)c * g_netAngleScale - g_k39BF24;
+    float ang0 = (float)a * krByteStep - g_k39BF24;
+    float ang1 = (float)b * krByteStep - g_k39BF24;
+    float ang2 = (float)c * krByteStep - g_k39BF24;
     CVec4 v;
     v = SinCosVec2(ang2, ang1);
     CVec4 sc = SinCosInline(ang0);
@@ -2910,12 +2918,9 @@ void CNetMsgBlob::Post(unsigned n, const void *src, int v)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-extern const float g_k39A34C = 10240.0f;                 // 0x0039A34C
 extern const float g_k39BF24 = 3.1415927f;               // 0x0039BF24
 int g_sampleRingSize = 30;                               // 0x003EBDB4
 int g_netStampLead = 4;                                  // 0x003EBDB8
 CVec4F g_boundsMargin(0.01f, 0.01f, 0.01f, 0.0f);             // 0x0040A210
 CVec4 g_vecOrigin;                                       // 0x004A1F70
-float g_netAngleToByte = StartValue(40.58451f);          // 0x005A3900
-float g_netAngleScale = 1.0f / g_netAngleToByte;         // 0x005A3964
 // ==== end of data ====

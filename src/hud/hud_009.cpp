@@ -135,6 +135,12 @@ static __forceinline void HudSetRootRect(CB3HUD *p, float x, float y, float w, f
 void HudInitLayoutWidgetsA(CB3HUDManager *hud);
 void HudInitLayoutWidgetsB(CB3HUDManager *hud);
 void HudInitMessageWidgets(CB3HUDManager *hud);
+int g_hudMaxTexts;                                       // 0x004A1D38
+int g_hudMaxSprites;                                     // 0x004A1D3C
+int g_hudMaxPools;                                       // 0x004A1D40
+
+
+
 
 // FUNCTION: 0x00052ab0 ?Setup@CB3HUDManager@@QAE_NXZ
 // The ResetView loop has its own block-scoped index (`players[j]`): a shared `i` / walked pointer merged the

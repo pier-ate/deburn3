@@ -8,20 +8,6 @@
 #include "frontend/fecommon.h"
 #include "frontend/feicons.h"
 
-// FUNCTION: 0x000cb560
-// Slot 1: free the icon sprites. FeFree is expanded in the loop (FreeInline, W4D): with
-// g_feFade.m_texDict.Free the harness's inline stand-in expanded it, but the final link called 0x1C68C0 (esc227).
-void C_vt_003AB5B0::Release()
-{
-    m_active = false;
-    for (int i = 0; i < m_count; i++) {
-        if (m_sprites[i]) {
-            g_feFade.m_texDict.FreeInline(m_sprites[i], m_layer);
-            m_sprites[i] = 0;
-        }
-    }
-}
-
 // FUNCTION: 0x000cb470
 // (esc154: matched by the driver: two call sites with different pointer arguments, as the game has three;
 // one site let LTCG propagate the constant stack arguments and moved the prologue schedule, score 28.)
@@ -46,4 +32,18 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
                          &uv0[i], &uv1[i], 0);
     }
     return true;
+}
+
+// FUNCTION: 0x000cb560
+// Slot 1: free the icon sprites. FeFree is expanded in the loop (FreeInline, W4D): with
+// g_feFade.m_texDict.Free the harness's inline stand-in expanded it, but the final link called 0x1C68C0 (esc227).
+void C_vt_003AB5B0::Release()
+{
+    m_active = false;
+    for (int i = 0; i < m_count; i++) {
+        if (m_sprites[i]) {
+            g_feFade.m_texDict.FreeInline(m_sprites[i], m_layer);
+            m_sprites[i] = 0;
+        }
+    }
 }

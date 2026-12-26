@@ -1,9 +1,27 @@
 // Xbox controller devices: XInput polling, analogue scaling and rumble output,
 // config/tu_split.csv tu 528 (0x1B5000-0x1B5880, including 0x1B57A0/0x1B57E0).
+#include "core/consts/barrier.h"
+#include "core/consts/moremaths.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include <string.h>
 #include "cg1/xinputpad.h"
 #include "game/input.h"
 #include "core/rdataconst.h"
+
+// The file's own constants, in the game's order (row 539 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPressThreshold = 0.2f;                                    // 0x003A69B4, read all over the program as g_k3A69B4 (defined in frontend/widgets/C_vt_003AB4D0.cpp)
+extern const float g_k3A69B8 = 0.95f;                    // 0x003A69B8
+extern const float g_k3A69BC = 0.05f;                    // 0x003A69BC
+extern const float g_k3A69C0 = 0.9f;                     // 0x003A69C0
+extern const float g_k3A69C4 = 0.1f;                     // 0x003A69C4
+const float krStickMaximum   = 0.9f;                                    // CXInputPad::Init has the numbers: names there made a whole-program link differ (p576)
+const float krStickDeadZone  = 0.2f;
+extern const float g_k3A69D0 = 65535.0f;                 // 0x003A69D0
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants539(float r) { return r * krPressThreshold + r * krStickMaximum + r * krStickDeadZone; }
+
 
 // FUNCTION: 0x001b5000
 void CXInputPad::Init()

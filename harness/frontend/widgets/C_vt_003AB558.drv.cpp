@@ -24,12 +24,12 @@ void CFeTexDict::Free(int layer, void *mem)
     CONV_STACK_THIS();
     FreeInline(mem, layer);
 }
-extern float g_fe_572148;
-extern float g_fe_572168;
+
+
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_572148, g_fe_572168
 // h14w: storage of their own: undefined, these all shared one address and VC merged their loads (0xF1410 44 -> 30, as
 // in the link). Not escaped: escaping them gives 285.
-extern float g_feMenuStaggerInv; extern float g_feMenuStagger; extern float g_feMenuGlowRate; extern float g_feMenuFlashRate; extern float g_feMenuAnimTime;  
+
 void *volatile g_esc558[] = { &g_feFade.m_white };
 
 // 0xF0EA0 Setup is the real body now (src/frontend/widgets/C_vt_003AB558.cpp, p552).
@@ -142,17 +142,8 @@ extern const float g_k398B94;
 #define FE_FEFREE
 #define FE_ALLOC
 
-extern CVec2 g_fe_408A28;
-float g_fe_572104[9];
-float g_fe_572034;
-float g_fe_572070;
-// h14w: storage of their own (undefined globals share one address): 0xEFF90 88 -> 78, 0xEF600 341 -> 339, the link's
-// scores. Not escaped: escaping them gives 144.
-extern float g_fe_5720FC; extern float g_fe_5720D0; extern float g_fe_5720A4; extern float g_fe_572090; extern float g_fe_572060;  
-extern float g_fe_408A38[];  extern float g_fe_408A30[];       // 0xEF600 339 -> 335
-void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, &g_feFade.m_white, &g_feFade,
-                              &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_graphicsManager.m_font, &g_graphicsManager.m_fontSmall, &g_fe_408A28 };
-CVec2 g_fe_408A28(256.0f, 24.0f);
+void *volatile g_esc4C8[] = { &g_feFade.m_white, &g_feFade,
+                              &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_graphicsManager.m_font, &g_graphicsManager.m_fontSmall };
 
 // 0x1C1740 CGt2dFrame::FreeChildren: this=ECX, calls out.
 void CGt2dFrame::FreeChildren() { g_sink[6] = (int)this; g_clob(); }
@@ -176,9 +167,6 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     g_sink[11] = a + b + (int)this;
     return true;
 }
-extern float g_fe_5720F0;
-int g_fe_572044;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5720F0, g_fe_572044
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_esc4C8c[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, &g_feFade.m_strings.m_next };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }

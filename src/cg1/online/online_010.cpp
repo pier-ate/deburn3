@@ -1,5 +1,9 @@
 // Packed-table fix-up, fixed-size pools and a bounding-sphere hierarchy, config/tu_split.csv
 // tu 542 (0x1BEEF0-0x1BF590). See include/cg1/spheretree.h.
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include <stddef.h>
 #include "cg1/spheretree.h"
 #include "core/rdataconst.h"

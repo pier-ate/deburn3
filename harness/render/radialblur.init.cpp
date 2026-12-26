@@ -15,10 +15,10 @@ extern const char *g_globalFontName;
 extern const char *g_headFontName;
 extern DWORD g_debugVertexShader;
 extern const DWORD g_blurVSDecl[];
-DWORD g_blurVSProgram[4];
+extern DWORD g_blurVSProgram[4];
 extern bool g_blurEffectsOn;
 struct SBlurTune { float f[8]; char pad20[5]; unsigned char b25; };
-SBlurTune g_blurTune;
+extern SBlurTune g_blurTune;
 extern char g_blurSlotTable[];          // 0x004D6C90 (b7x: g_modelBlurResetState is its start)
 // esc336: g_blurEffectsOn and g_blurTune escaped again (esc305 had removed them as DIRECT-RW): un-escaped,
 // 0x2EF90 InitGraphicsManager went 56 -> 142 (the tune stores stand for reads in other TUs the harness lacks).

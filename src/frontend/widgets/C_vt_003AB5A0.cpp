@@ -1,9 +1,33 @@
 // Button-prompt bar widget C_vt_003AB5A0 (g_widgetMgr+0xE70; config/tu_split.csv tu 305,
 // 0xCBE40-0xCD350, .CRT$XCU segment 290: headers H1 H2 H3 H5 H4 H6, then this file's statics).
 // p20_fe: the row layout helpers (0xCCF00, 0xCCFF0, 0xCD0A0) and the cursor poll (0xCD2A0).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+
+const float krPromptScale = 0.6f;
+
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "core/rdataconst.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -13,6 +37,32 @@
 #include "game/raceobj.h"
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 304 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krLabelInset    = 16.0f;
+const float krLabelTextSize = 30.0f;
+const float krIconGap       = 2.0f;
+const float krBoxGap        = 10.0f;
+const float krSlideShare    = 0.9f;
+const float krSlideDistance = 320.0f;
+const float krHalfWay       = 0.5f;
+
+const CVec2 kPromptBox[3] = { CVec2(64.0f, 112.0f), CVec2(513.0f, 241.0f), CVec2(320.0f, 240.0f) }; // 0x004077A0 position, size and text of the first layout
+const CVec2 kTallPromptBox[3] = { CVec2(64.0f, 80.0f), CVec2(513.0f, 321.0f), CVec2(320.0f, 240.0f) }; // 0x004077B8 the same when the rows overlap
+const float krMessageTotalWidth = kPromptBox[1].x - 32.0f;              // 0x00570C64 481
+const CVec2 kBarBorder(4.0f, 4.0f);                                     // 0x004077D0
+const CVec2 kPromptIconSize(42.0f, 32.0f);                              // 0x004077D8
+const float krRowLength = 1.0f - krSlideShare;                          // 0x00570D04 0.1
+const float krInvItemWindow = 1.0f / krRowLength;                       // 0x00570CD4 10
+const float krPromptRatio = krPromptScale;                              // 0x00570CC4 0.6
+const float krBarExtraWidthInPixels = krPromptRatio * 40.0f + kBarBorder.x; // 0x00570C8C 28
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants304(float r) { return r * krLabelInset + r * krLabelTextSize + r * krIconGap + r * krSlideDistance + r * krHalfWay + r * krMenuGapX + r * krPopupWidth; }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_buttonTextIds[15] = { 425, 426, 429, 286, 427, 428, 3984, 3984, 3984, 3984, 0, 0, 0, 0, 0 }; // 0x003EBC5C (b6x: 15; g_promptButtons holds 0-14, 15 = none)
 
 // ---- widgets_003.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x000cbde0
@@ -28,33 +78,115 @@ void C_vt_003AB5A0::SetPrompt(int prompt, const unsigned short *text, int style,
     SetPromptTexts(prompt, text, button1, button2, style, flag);
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_buttonTextIds[15] = { 425, 426, 429, 286, 427, 428, 3984, 3984, 3984, 3984, 0, 0, 0, 0, 0 }; // 0x003EBC5C (b6x: 15; g_promptButtons holds 0-14, 15 = none)
+// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z
+// m23w 6 -> MATCH: the five zero stores at +0x20 are two arrays (labels[2], icons[3]), each through its own pointer.
+// Older notes: (m16w 6 unchanged, 17 builds: +0x70 / +0x74 set by an inlined helper 12-19, as one CVec2 28-95, +0x70 / +0x74 / +0x44 / +0x95 through the label or +0x68 pointer 22-38. m12w 6 unchanged, 8 forms: +0x70 through p68 or a reference 22, 30.0 in a local 12-60, an equal-arm label store 6. m9w 6 unchanged, 20 forms: each LayoutPrompt argument in equal arms on another 6, the +0x70 store's address in equal arms 22-37. m8w 6 unchanged, 24 forms: volatile and reordered +0x70 / label stores 6-16, equal arms on LayoutPrompt's arguments 6, a BLOCK_BORDER 6 / 51. h18w 12 -> 6: the +0x70 store after the first two pointers (858 store orders, 163 with AssignRef: none better); h14w 31 -> 12: the five zero stores +0x20..+0x30 through one named pointer; left: two of LayoutPrompt's pushes one or two stores early; about 700 store orders: 10 / 11 only in orders with no reason behind them, not kept; older: f43b 96 -> 31: (1) the +0x60 flag store written after m_active / m_0B (stmtsweep; the game still emits it first): 88; (2) the rows pick written out in each arm of the overlay.m_active if / else, the closed arm without Release tests (the game's 0xCC03F block never tests m_active; one shared pick re-tests it on both paths, the tests copied into the closed arm 145, a bool local 110-116): 31. Left: the game interleaves the first LayoutPrompt's pushes with the +0x74 .. +0x44 stores, ours pushes first (a second sweep of 15 moves: no change). Before, w27b 126 -> 96: the overlap test is one `||` chain `a.y > b.y || (first && b.bottom > first->y) || (!first && b.bottom > a.bottom)` (the game's second `cmp edx,ebx` at 0xCBF49 is the third operand's `!first`, entered from the second's fall-through; `je` for first == 0 jumps past it); swapping the overlay arms (`!m_active` first) 98. Left: the game threads the known `m_active == 0` into the zero arm (no Release test, direct `jg` into the shared push block) and tail-duplicates the `rows` dispatch into both arms; LayoutPrompt's constant pushes interleave with the +0x20..+0x44 stores. Older: esc618 181 -> 126:+0x68
+// through a named CVec2 pointer (164), `first` read in the else arm of the first overlap test (159), the rows arms in
+// the game's order (151), declared bool / returns true: the game ends `mov al,1` (126; widgetmgr.h + 5 stand-ins);
+// left: the LayoutPrompt pushes interleave with the +0x20..+0x44 zero stores in the game, the overlap compare loads.
+// Older: frame (and esp,-16), convention and control flow match; the game keeps this=EDI and g_feTextureId/style in ESI (we swap ESI/EDI), schedules the stores/constant loads differently, tail-merges the three D4700 arms differently and returns `mov al,1` (our decl is void); tried: tex local vs direct g_feTextureId, CVec2 temp vs float zero, CVec4 dead local for the frame; esc547 191 -> 181: the prompt byte stored after the tex load (183), g_graphicsManager.m_font escaped in the driver (the game loads it after the +0x84 store); left: LayoutPrompt's pushes scheduled earlier in ours)
+// Shows a button-prompt bar: allocates the two layout sprites, lays the rows out (a second time
+// with the other boxes when they overlap) and slides the overlay widget to fit the row count.
+bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
+                                   const unsigned short *button1, const unsigned short *button2,
+                                   int style, bool flag)
+{
+    CONV_STACK(prompt);
+    CONV_STACK(text);
+    CONV_STACK(button1);
+    CONV_STACK(button2);
+    CONV_STACK(style);
+    m_active = true;
+    m_0B = false;
+    Raw<bool>(0x60) = flag;
+    int tex = g_feFade.m_texDict.m_textureId;
+    Raw<char>(0x94) = (char)prompt;
+    Raw<CFeSpriteDef *>(0x80) = g_feFade.m_texDict.Alloc(tex, m_layer);
+    Raw<CFeSpriteDef *>(0x84) = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
+    CVec4 aligned16;                    // dead: the original frame is `and esp,-16`
+    aligned16.v = _mm_setzero_ps();
+    CVec2 zero(0.0f, 0.0f);
+    CVec2 *p68 = &Raw<CVec2>(0x68);    // esc618: through a named CVec2 pointer (esc610 form): 181 -> 164
+    *p68 = zero;
+    Raw<CFont *>(0x78) = g_graphicsManager.m_font;
+    Raw<short>(0x7C) = -1;
+    Raw<short>(0x7E) = -1;
+    Raw<float>(0x74) = 1.0f;
+    Raw<float>(0x70) = g_k3A7964;
+    // m23w: two arrays (SPromptBarView: labels[2], icons[3]), each through its own pointer (6 -> 0)
+    CFeSpriteDef **labels = &Raw<CFeSpriteDef *>(0x20);
+    labels[0] = 0;
+    labels[1] = 0;
+    CFeSpriteDef **icons = &Raw<CFeSpriteDef *>(0x28);
+    icons[0] = 0;
+    icons[1] = 0;
+    icons[2] = 0;
+    Raw<int>(0x44) = 0;
+    Raw<bool>(0x95) = false;
+    LayoutPrompt(&kPromptBox[0].x, &kPromptBox[1].x, &kPromptBox[2].x, text, button1,
+                 button2, style);
+    CFeSpriteDef *a = Raw<CFeSpriteDef *>(0x80);
+    CFeSpriteDef *b = Raw<CFeSpriteDef *>(0x84);
+    // w27: the game's chain falls from the `first` test into a second `first == 0` test (cmp edx,ebx at 0xCBF49).
+    if (a->pos.y > b->pos.y ||
+        (Raw<CFeSpriteDef *>(0x20) && b->size.y + b->pos.y > Raw<CFeSpriteDef *>(0x20)->pos.y) ||
+        (!Raw<CFeSpriteDef *>(0x20) && b->size.y + b->pos.y > a->size.y + a->pos.y)) {
+        Raw<bool>(0x95) = true;
+        LayoutPrompt(&kTallPromptBox[0].x, &kTallPromptBox[1].x, &kTallPromptBox[2].x, text, button1,
+                     button2, style);
+    }
+    int rows;
+    char mode = Raw<char>(0x94);
+    if (mode == 8)
+        rows = 3;
+    else if (g_promptButtons[mode].first != 15)     // esc618: the game's arm order (`je` to rows = 0 last)
+        rows = Raw<unsigned short>(0x0E);
+    else
+        rows = 0;
+    if (!Raw<bool>(0x60)) {
+        CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
+        CFeWidget *overlayBase = &overlay;
+        // f43b: the rows pick is written out in each arm. The open arm re-reads m_active after the three stores
+        // (`mov al,[0x550CBA]` behind `cmp eax,1`) and tests it per row arm; the closed arm (0xCC03F) has no
+        // Release test at all and jumps into the open arm's D4700 tails.
+        if (overlay.m_active) {
+            Raw<int>(0x88) = overlay.Raw<int>(0x10);
+            Raw<int>(0x8C) = overlay.Raw<int>(0x14);
+            Raw<int>(0x90) = overlay.Raw<int>(0x18);
+            if (rows > 1) {
+                if (overlay.m_active)
+                    overlayBase->Release();
+                overlay.Func_D4700(0x104, 3);
+            } else if (rows == 1) {
+                if (overlay.m_active)
+                    overlayBase->Release();
+                overlay.Func_D4700(4, 0);
+            } else {
+                if (overlay.m_active)
+                    overlayBase->Release();
+                overlay.Func_D4700(0, 0);
+            }
+        } else {
+            Raw<int>(0x88) = 0;
+            Raw<int>(0x8C) = 0;
+            Raw<int>(0x90) = 0;
+            if (rows > 1)
+                overlay.Func_D4700(0x104, 3);
+            else if (rows == 1)
+                overlay.Func_D4700(4, 0);
+            else
+                overlay.Func_D4700(0, 0);
+        }
+    }
+    return true;
+}
 // ==== end of data ====
 // ---- end of it ----
 
-// Row metrics (.data, 0x4077D0..0x4077DC): label/icon padding and the icon size.
-float g_promptPadX = 4.0f;              // 0x004077D0
-float g_promptPadY = 4.0f;              // 0x004077D4
-// The icon size, passed whole to SetImage as a CVec2 (8 bytes: mvploop77, the link's size audit). A plain
-// aggregate rather than CVec2, whose constructor would make it a dynamic (.CRT$XCU) initialiser.
-struct SPromptIconSize { float w; float h; };
-SPromptIconSize g_promptIconSize = { 42.0f, 32.0f };    // 0x004077D8 (h, at 0x004077DC, is also the row pitch)
 #define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, CTexture *(*)[])  // 0x004645EC (one texture per row)
-
-// Per-TU statics (.CRT$XCU dynamic initialisers: 0x570CC4, 0x570C84, 0x570C8C).
-static float kPromptScale = 0.6f;
-static float kBarEdge = 640.0f;
-static float kBarSlide = kPromptScale * 40.0f + g_promptPadX;
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 
-// Prompt layout boxes (.data 0x4077A0..0x4077CC): three {x, y} pairs for the first layout pass
-// and three for the retry when the rows overlap.
-float g_promptLayoutA[6] = { 64.0f, 112.0f, 513.0f, 241.0f, 320.0f, 240.0f };    // 0x004077A0
-float g_promptLayoutB[6] = { 64.0f, 80.0f, 513.0f, 321.0f, 320.0f, 240.0f };     // 0x004077B8
-
-extern float g_promptBoxTextH;          // 0x00570C64 (.data: height of the prompt text box)
 
 // File-local view of the bar's members behind CFeWidget (the header keeps them as m_data[0x8c]):
 // the row structs {text, two flag bytes} at +0x10, the label and icon sprite arrays, the layout state.
@@ -159,9 +291,9 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
             unsigned short *count = &v->rowCount;
             *count = (unsigned short)rows;
         }
-        float iconH = g_promptIconSize.h;
+        float iconH = kPromptIconSize.y;
         extra = iconH;
-        v->top = v->top - 32.0f - (10.0f + g_promptIconSize.h) * 2.0f;
+        v->top = v->top - 32.0f - (krBoxGap + kPromptIconSize.y) * 2.0f;
         for (int i = 0; i < 3; i++) {
             if (!v->icons[i])
                 v->icons[i] = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
@@ -175,9 +307,9 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
                 v->labels[i] = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
             float rowY;
             if (v->mode == 8)
-                rowY = (float)i * 40.0f;
+                rowY = (float)i * krMenuGapY;
             else
-                rowY = (g_promptIconSize.h + 2.0f) * (float)i;
+                rowY = (kPromptIconSize.y + 2.0f) * (float)i;
             CVec4 pts;                  // {pivot, anchor}: one 16-byte local in the game
             pts.x = 0.5f;
             pts.y = 0.5f;
@@ -204,118 +336,12 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
     title.w = 0.5f;
     title.x = boxC[0];
     title.y = (v->top - extra * 0.5f - boxA[1]) * 0.5f + boxA[1];
-    v->textBox->SetupTextBox(g_promptBoxTextH, (CVec2 *)&title.x, (CVec2 *)&title.z, &g_feFade, text,
+    v->textBox->SetupTextBox(krMessageTotalWidth, (CVec2 *)&title.x, (CVec2 *)&title.z, &g_feFade, text,
                              v->textBuf, 0x67, 0);
-}
-
-// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z
-// m23w 6 -> MATCH: the five zero stores at +0x20 are two arrays (labels[2], icons[3]), each through its own pointer.
-// Older notes: (m16w 6 unchanged, 17 builds: +0x70 / +0x74 set by an inlined helper 12-19, as one CVec2 28-95, +0x70 / +0x74 / +0x44 / +0x95 through the label or +0x68 pointer 22-38. m12w 6 unchanged, 8 forms: +0x70 through p68 or a reference 22, 30.0 in a local 12-60, an equal-arm label store 6. m9w 6 unchanged, 20 forms: each LayoutPrompt argument in equal arms on another 6, the +0x70 store's address in equal arms 22-37. m8w 6 unchanged, 24 forms: volatile and reordered +0x70 / label stores 6-16, equal arms on LayoutPrompt's arguments 6, a BLOCK_BORDER 6 / 51. h18w 12 -> 6: the +0x70 store after the first two pointers (858 store orders, 163 with AssignRef: none better); h14w 31 -> 12: the five zero stores +0x20..+0x30 through one named pointer; left: two of LayoutPrompt's pushes one or two stores early; about 700 store orders: 10 / 11 only in orders with no reason behind them, not kept; older: f43b 96 -> 31: (1) the +0x60 flag store written after m_active / m_0B (stmtsweep; the game still emits it first): 88; (2) the rows pick written out in each arm of the overlay.m_active if / else, the closed arm without Release tests (the game's 0xCC03F block never tests m_active; one shared pick re-tests it on both paths, the tests copied into the closed arm 145, a bool local 110-116): 31. Left: the game interleaves the first LayoutPrompt's pushes with the +0x74 .. +0x44 stores, ours pushes first (a second sweep of 15 moves: no change). Before, w27b 126 -> 96: the overlap test is one `||` chain `a.y > b.y || (first && b.bottom > first->y) || (!first && b.bottom > a.bottom)` (the game's second `cmp edx,ebx` at 0xCBF49 is the third operand's `!first`, entered from the second's fall-through; `je` for first == 0 jumps past it); swapping the overlay arms (`!m_active` first) 98. Left: the game threads the known `m_active == 0` into the zero arm (no Release test, direct `jg` into the shared push block) and tail-duplicates the `rows` dispatch into both arms; LayoutPrompt's constant pushes interleave with the +0x20..+0x44 stores. Older: esc618 181 -> 126:+0x68
-// through a named CVec2 pointer (164), `first` read in the else arm of the first overlap test (159), the rows arms in
-// the game's order (151), declared bool / returns true: the game ends `mov al,1` (126; widgetmgr.h + 5 stand-ins);
-// left: the LayoutPrompt pushes interleave with the +0x20..+0x44 zero stores in the game, the overlap compare loads.
-// Older: frame (and esp,-16), convention and control flow match; the game keeps this=EDI and g_feTextureId/style in ESI (we swap ESI/EDI), schedules the stores/constant loads differently, tail-merges the three D4700 arms differently and returns `mov al,1` (our decl is void); tried: tex local vs direct g_feTextureId, CVec2 temp vs float zero, CVec4 dead local for the frame; esc547 191 -> 181: the prompt byte stored after the tex load (183), g_graphicsManager.m_font escaped in the driver (the game loads it after the +0x84 store); left: LayoutPrompt's pushes scheduled earlier in ours)
-// Shows a button-prompt bar: allocates the two layout sprites, lays the rows out (a second time
-// with the other boxes when they overlap) and slides the overlay widget to fit the row count.
-bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
-                                   const unsigned short *button1, const unsigned short *button2,
-                                   int style, bool flag)
-{
-    CONV_STACK(prompt);
-    CONV_STACK(text);
-    CONV_STACK(button1);
-    CONV_STACK(button2);
-    CONV_STACK(style);
-    m_active = true;
-    m_0B = false;
-    Raw<bool>(0x60) = flag;
-    int tex = g_feFade.m_texDict.m_textureId;
-    Raw<char>(0x94) = (char)prompt;
-    Raw<CFeSpriteDef *>(0x80) = g_feFade.m_texDict.Alloc(tex, m_layer);
-    Raw<CFeSpriteDef *>(0x84) = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
-    CVec4 aligned16;                    // dead: the original frame is `and esp,-16`
-    aligned16.v = _mm_setzero_ps();
-    CVec2 zero(0.0f, 0.0f);
-    CVec2 *p68 = &Raw<CVec2>(0x68);    // esc618: through a named CVec2 pointer (esc610 form): 181 -> 164
-    *p68 = zero;
-    Raw<CFont *>(0x78) = g_graphicsManager.m_font;
-    Raw<short>(0x7C) = -1;
-    Raw<short>(0x7E) = -1;
-    Raw<float>(0x74) = 1.0f;
-    Raw<float>(0x70) = g_k3A7964;
-    // m23w: two arrays (SPromptBarView: labels[2], icons[3]), each through its own pointer (6 -> 0)
-    CFeSpriteDef **labels = &Raw<CFeSpriteDef *>(0x20);
-    labels[0] = 0;
-    labels[1] = 0;
-    CFeSpriteDef **icons = &Raw<CFeSpriteDef *>(0x28);
-    icons[0] = 0;
-    icons[1] = 0;
-    icons[2] = 0;
-    Raw<int>(0x44) = 0;
-    Raw<bool>(0x95) = false;
-    LayoutPrompt(&g_promptLayoutA[0], &g_promptLayoutA[2], &g_promptLayoutA[4], text, button1,
-                 button2, style);
-    CFeSpriteDef *a = Raw<CFeSpriteDef *>(0x80);
-    CFeSpriteDef *b = Raw<CFeSpriteDef *>(0x84);
-    // w27: the game's chain falls from the `first` test into a second `first == 0` test (cmp edx,ebx at 0xCBF49).
-    if (a->pos.y > b->pos.y ||
-        (Raw<CFeSpriteDef *>(0x20) && b->size.y + b->pos.y > Raw<CFeSpriteDef *>(0x20)->pos.y) ||
-        (!Raw<CFeSpriteDef *>(0x20) && b->size.y + b->pos.y > a->size.y + a->pos.y)) {
-        Raw<bool>(0x95) = true;
-        LayoutPrompt(&g_promptLayoutB[0], &g_promptLayoutB[2], &g_promptLayoutB[4], text, button1,
-                     button2, style);
-    }
-    int rows;
-    char mode = Raw<char>(0x94);
-    if (mode == 8)
-        rows = 3;
-    else if (g_promptButtons[mode].first != 15)     // esc618: the game's arm order (`je` to rows = 0 last)
-        rows = Raw<unsigned short>(0x0E);
-    else
-        rows = 0;
-    if (!Raw<bool>(0x60)) {
-        CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
-        CFeWidget *overlayBase = &overlay;
-        // f43b: the rows pick is written out in each arm. The open arm re-reads m_active after the three stores
-        // (`mov al,[0x550CBA]` behind `cmp eax,1`) and tests it per row arm; the closed arm (0xCC03F) has no
-        // Release test at all and jumps into the open arm's D4700 tails.
-        if (overlay.m_active) {
-            Raw<int>(0x88) = overlay.Raw<int>(0x10);
-            Raw<int>(0x8C) = overlay.Raw<int>(0x14);
-            Raw<int>(0x90) = overlay.Raw<int>(0x18);
-            if (rows > 1) {
-                if (overlay.m_active)
-                    overlayBase->Release();
-                overlay.Func_D4700(0x104, 3);
-            } else if (rows == 1) {
-                if (overlay.m_active)
-                    overlayBase->Release();
-                overlay.Func_D4700(4, 0);
-            } else {
-                if (overlay.m_active)
-                    overlayBase->Release();
-                overlay.Func_D4700(0, 0);
-            }
-        } else {
-            Raw<int>(0x88) = 0;
-            Raw<int>(0x8C) = 0;
-            Raw<int>(0x90) = 0;
-            if (rows > 1)
-                overlay.Func_D4700(0x104, 3);
-            else if (rows == 1)
-                overlay.Func_D4700(4, 0);
-            else
-                overlay.Func_D4700(0, 0);
-        }
-    }
-    return true;
 }
 
 // .data floats the original builds at start-up (0x570D04 / 0x570CD4 / 0x570C88). g1: the row window was guessed as 0.4;
 // the game's initialisers 0x2AA3E0 / 0x2AA400 load .rdata 0x3B22B0 and store its inverse.
-static float kRowWindow = 0.100000024f;
-static float kRowWindowInv = 1.0f / 0.100000024f;
-static float kHoldInv = 1.0f / 0.4f;
 
 // esc683: the two cues through inline candidates. Slot0 is an aligned frame; its direct calls took FindSound
 // 0x1C9E50's id out of EBX for the whole program (hubscan depth 3). esc568's rule.
@@ -331,15 +357,19 @@ static __forceinline void RowMoveCue()
 // The chosen label's pulse: `timer` counts up to 0.4 s; -1 switches it off.
 static __forceinline float HoldFlash(float timer)
 {
-    return timer < 0.4f ? timer * kHoldInv : -1.0f;
+    return timer < 0.4f ? timer * krInvFontScaleY : -1.0f;
 }
 
 // What is left (1..0) of a row's slide at clamped time c, for a window that starts at lo.
 static __forceinline float RowSlideLeft(float c, float lo)
 {
-    float u = (c - lo) * kRowWindowInv;
+    float u = (c - lo) * krInvItemWindow;
     return 1.0f - u;
 }
+
+#define PROMPT_MODE Raw<char>(0x94)
+#define ROW_SPRITE(i) \
+    (PROMPT_MODE == 8 ? Raw<CFeSpriteDef *>(0x28 + (i) * 4) : Raw<CFeSpriteDef *>(0x20 + (i) * 4))
 
 // FUNCTION: 0x000cc440 ?Slot0@C_vt_003AB5A0@@UAEXH@Z
 // h15w MATCH 146 -> 0: the held row's icon is placed by its own PlaceIcon call. PlaceIcon does not read its third argument,
@@ -379,9 +409,6 @@ static __forceinline float RowSlideLeft(float c, float lo)
 // w33b: the game re-reads the mode byte [this+0x94] at every use (the float / dword stores in between may alias
 // it), so there is no `mode` local; the row sprite is a branch between the label array (+0x20) and the icon
 // array (+0x28).
-#define PROMPT_MODE Raw<char>(0x94)
-#define ROW_SPRITE(i) \
-    (PROMPT_MODE == 8 ? Raw<CFeSpriteDef *>(0x28 + (i) * 4) : Raw<CFeSpriteDef *>(0x20 + (i) * 4))
 void C_vt_003AB5A0::Slot0(int arg)
 {
     CVec2 tmp;          // the one position temporary the row writes share
@@ -398,7 +425,7 @@ void C_vt_003AB5A0::Slot0(int arg)
         float t = g_feFade.m_progress;
         for (int i = 0; i < n; i++) {
             float lo = (float)i * step;
-            float c = ClampF(t, lo, kRowWindow + lo);
+            float c = ClampF(t, lo, krRowLength + lo);
             float w = RowSlideLeft(c, lo);
             CFeSpriteDef *s = ROW_SPRITE(i);
             tmp = s->pos;
@@ -578,7 +605,7 @@ void C_vt_003AB5A0::PlaceLabel(int index, float x, bool flag)
     if (Raw<char>(0x94) == 8)
         y = (float)index * 40.0f + Raw<float>(0x50);
     else
-        y = (g_promptIconSize.h + 2.0f) * (float)index + Raw<float>(0x50);
+        y = (kPromptIconSize.y + 2.0f) * (float)index + Raw<float>(0x50);
     float height;
     int style;
     if (flag) {
@@ -606,12 +633,12 @@ void C_vt_003AB5A0::PlaceIcon(int index, float x, bool held)
     if (Raw<char>(0x94) == 8)
         y = (float)index * 40.0f + Raw<float>(0x50);
     else
-        y = (g_promptIconSize.h + 2.0f) * (float)index + Raw<float>(0x50);
+        y = (kPromptIconSize.y + 2.0f) * (float)index + Raw<float>(0x50);
     CVec2 uv1(1.0f, 1.0f);
     CVec2 uv0(0.0f, 0.0f);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 pos(x, y);
-    Raw<CFeSprite *>(0x28 + index * 4)->SetImage(&pos, &pivot, (const CVec2 *)&g_promptIconSize,
+    Raw<CFeSprite *>(0x28 + index * 4)->SetImage(&pos, &pivot, &kPromptIconSize,
                                                  &g_feFade.m_white,
                                                  g_promptIconTex[index], &uv0, &uv1, 0);
 }
@@ -627,21 +654,21 @@ void C_vt_003AB5A0::MoveBar(float t)
     float top;
     if (mode == 8) {
         spr = Raw<CFeSpriteDef *>(0x28 + row * 4);
-        top = spr->size.x + kBarSlide;
+        top = spr->size.x + krBarExtraWidthInPixels;
     } else {
         spr = Raw<CFeSpriteDef *>(0x20 + row * 4);
-        top = spr->size.x + kBarSlide;
-        half = kBarSlide * 0.5f;
+        top = spr->size.x + krBarExtraWidthInPixels;
+        half = krBarExtraWidthInPixels * 0.5f;
     }
-    t = (top - kBarEdge) * t + kBarEdge;
+    t = (top - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
     float y;
     if (mode == 8)
         y = (float)row * 40.0f + Raw<float>(0x50);
     else
-        y = (g_promptIconSize.h + 2.0f) * (float)row + Raw<float>(0x50);
+        y = (kPromptIconSize.y + 2.0f) * (float)row + Raw<float>(0x50);
     CVec2 anchor(0.0f, y);
-    Raw<CFeSpriteSetup *>(0x44)->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - t) + half) * 0.5f, t, &g_feFade.m_white);
+    Raw<CFeSpriteSetup *>(0x44)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - t) + half) * 0.5f, t, &g_feFade.m_white);
 }
 
 // FUNCTION: 0x000cd190 ?Func_CD190@C_vt_003AB5A0@@QAEXPBG@Z
@@ -654,17 +681,17 @@ void C_vt_003AB5A0::Func_CD190(const unsigned short *text)
         return;
     char mode = Raw<char>(0x94);
     if (mode == 8)
-        h = g_promptIconSize.h;
+        h = kPromptIconSize.y;
     else if (mode != 0 && mode != 1)
         h = g_k3A7964;
     if (Raw<bool>(0x95)) {
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 pos(g_promptLayoutB[4], (Raw<float>(0x50) - h * 0.5f - g_promptLayoutB[1]) * 0.5f + g_promptLayoutB[1]);
-        spr->SetupTextBox(g_promptBoxTextH, &pos, &pivot, &g_feFade, text, &Raw<char>(0x68), 3, 0);
+        CVec2 pos(kTallPromptBox[2].x, (Raw<float>(0x50) - h * 0.5f - kTallPromptBox[0].y) * 0.5f + kTallPromptBox[0].y);
+        spr->SetupTextBox(krMessageTotalWidth, &pos, &pivot, &g_feFade, text, &Raw<char>(0x68), 3, 0);
     } else {
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 pos(g_promptLayoutA[4], (Raw<float>(0x50) - h * 0.5f - g_promptLayoutA[1]) * 0.5f + g_promptLayoutA[1]);
-        spr->SetupTextBox(g_promptBoxTextH, &pos, &pivot, &g_feFade, text, &Raw<char>(0x68), 3, 0);
+        CVec2 pos(kPromptBox[2].x, (Raw<float>(0x50) - h * 0.5f - kPromptBox[0].y) * 0.5f + kPromptBox[0].y);
+        spr->SetupTextBox(krMessageTotalWidth, &pos, &pivot, &g_feFade, text, &Raw<char>(0x68), 3, 0);
     }
 }
 
@@ -703,5 +730,4 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_promptBoxTextH = StartValue(481.0f);             // 0x00570C64
 // ==== end of data ====

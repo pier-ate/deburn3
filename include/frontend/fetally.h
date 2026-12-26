@@ -11,7 +11,8 @@
 
 struct CFeSpriteDef;
 
-extern CVec4 g_feColourOne;             // 0x004064F0 (1, 1, 1, 1 in .data)
+#include "core/vec4init.h"
+extern const CVec4F kTallyWhite;        // 0x004064F0 (1, 1, 1, 1 in .data; widgets_002.cpp)
 
 void DrawTallySprite(CFeSpriteDef *spr, void *ctx);   // 0xB6F90 (draw callback; not decompiled)
 int FeTallyPoints(int mode);

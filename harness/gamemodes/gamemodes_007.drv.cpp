@@ -252,7 +252,7 @@ void ProgressReplayHook(CRaceProgress *p)
 typedef void (C_vt_003A9D50::*PFN_F26D30)();
 PIN_METHOD(C_vt_003A9D50, Func_26D30, PFN_F26D30);
 
-#include "../../src/score/score_004.cpp"
+// (q15x) src/score/score_004.cpp is a file of its own beside this one (<file>.score_004_src.cpp): its headers declare CVehicle again.
 
 // ---- p5_gm stand-ins and globals ----
 float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };

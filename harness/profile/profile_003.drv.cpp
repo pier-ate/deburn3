@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/profile/profile_003.cpp: callers load the input object into EDI.
 #include "game/raceobj.h"
 

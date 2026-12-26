@@ -1,4 +1,12 @@
 // Voice chat queries and peer management for the network comms object (0x0057392C).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include <string.h>
 #include "net/netvoice.h"
 

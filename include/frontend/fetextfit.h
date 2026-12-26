@@ -12,7 +12,4 @@ const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, 
 class C_vt_003AB520;
 void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned short *const *texts);
 
-extern float g_feTextLimit;           // 0x00571BC8 (box width, 20-unit pixels)
-extern float g_feTextLimitNarrow;      // 0x00571B6C
-
 #endif

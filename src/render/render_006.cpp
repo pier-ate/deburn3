@@ -72,6 +72,8 @@ extern const float g_k395BE0;  // 0x00395BE0
 // shifts it every 1/96 s, 0x367C0 draws each trail point as a quad between its positions at two history
 // times, each seen through that time's camera (motion-blurred streaks), in immediate mode.
 #include "render/trailcamhist.h"        // g_trailCamHist (k1t: shared with corona.cpp's 0x17EE00)
+CFlareVertex g_flareVerts[4];                            // 0x004D9240
+
 
 // FUNCTION: 0x00032930
 // i6b 196 -> MATCH: the elements are read through the by-value accessors GetX() .. GetZ() and written in their natural order (196 -> 30: VC
@@ -223,7 +225,7 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D
 
 // The 4 vertices drawn by FlushFlareB (0x4D9198, stride 0x18); g_flareCorners is a view of their u, v.
 struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; };
-extern CFlareQuadVertex g_flareQuad[4];  // 0x004D9198
+CFlareQuadVertex g_flareQuad[4];                         // 0x004D9198
 
 // Flare globals written by 0x32DC0 (placeholder names; defined by the harness driver / datadefs).
 extern bool  g_flareBehind;             // 0x0045D168 (the sun is behind the camera)

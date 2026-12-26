@@ -10,8 +10,6 @@ const void *volatile g_escape;
 extern "C" int sprintf(char *buf, const char *fmt, ...) { g_escape = buf; g_lib((int)fmt); return 0; }
 PIN_FUNC(sprintf);
 
-const int g_valueDBCrcTable[256] = { 1, 2, 3 };
-
 // 0x249B0: the GtComm notify hook, `ret 4`.
 void CValueRegistry::Notify(CValueEntry *) {}
 

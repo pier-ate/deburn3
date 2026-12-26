@@ -22,6 +22,7 @@ SPEC (one per source file; # starts a comment line):
   with g_fe_5718E0 .. keep        old definitions that stay
   number krHudPanelGap ..         (q9x) the same for optional constants of the headers: numbers in the code, the name in UnplacedConstants
   extern i59 i61                  `extern const` (a template argument needs it; for readers in other files the tool does it itself)
+  extern kPos kSize               (q15x) the same for objects of `v` lines
   literal c3 c5                   write these as numbers in the code again (a name can change the order of instructions)
   bucket i27 140              take this .bss place for a header constant whose name is to change
   c2 inline const UTF16 *SlashText() { return L"/"; }     a text literal between the constants: a header-style inline function keeps its place
@@ -61,7 +62,7 @@ def spec(p):
         elif w == "reads": s["reads"] = True
         elif w == "literal": s["lit"] |= {int(q[1:]) for q in r.split()}
         elif w == "number": s["num"] = s.get("num", []) + r.split()
-        elif w == "extern": s["ext"] |= {int(q[1:]) for q in r.split()}
+        elif w == "extern": s["ext"] |= {int(q[1:]) for q in r.split() if q[0] == "i"}; s["extn"] = s.get("extn", set()) | {q for q in r.split() if q[0] != "i"}     # q15x: names of `v` objects too
         elif w == "bucket": a, b = r.split(); s["fix"][int(a[1:])] = int(b)
         elif w == "late": a, b = r.split(" ", 1); s["late"] = (int(a), b)
         elif w in ("top", "line"): s[w].append(r)
@@ -183,7 +184,7 @@ def run(p, apply, frm=None):
         for a, n in new.items():
             for o in ({x for x, y in olds.items() if y == n and x.startswith("g_")} | (decl_names(t, a) if "%06X" % a in t.upper() else set())):
                 if re.search(rf"\b{o}(?:Data)?\b", t): others[n].append((os.path.relpath(f, ROOT).replace("\\", "/"), o))
-    ext = {n for n in others if n in {q[0] for q in s["i"].values()} | {new[v[0]] for v in s["v"]}} | {nm[k] for k in s["ext"]}
+    ext = {n for n in others if n in {q[0] for q in s["i"].values()} | {new[v[0]] for v in s["v"]}} | {nm[k] for k in s["ext"]} | s.get("extn", set())
     # the block
     w = lambda n, rest, c: f"{n}{rest};" + ("" if not c else " " * max(1, 72 - len(n + rest) - 1) + "// " + c)
     def lits(ks):

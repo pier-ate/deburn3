@@ -17,15 +17,11 @@ static CVec2 *volatile g_al;
 
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
-extern float g_fe_56FB98, g_fe_56FBC4, g_fe_56FBE8, g_fe_56FC40;
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-CVec4         g_feColourOne;
 CB3HUDManager g_hudManager;
-// esc336: g_fe_56FB98/BC4/BE8/C40 escaped again (esc305 had removed them as DIRECT-RW; 0xB7E60 went 245 -> 278 without them).
-// esc567 (tools/escprune.py): g_fe_56FBE8 un-escaped again: 0xB7E60 245 -> 225 (esc336's measurement predates later fixes).
-void *volatile g_escape002[] = { &g_feFade.m_texDict.m_layers, &g_graphicsManager.m_font, &g_feColourOne, &g_hudManager.white, &g_audioTime, &g_fe_56FB98, &g_fe_56FBC4, &g_fe_56FC40 };
+void *volatile g_escape002[] = { &g_feFade.m_texDict.m_layers, &g_graphicsManager.m_font, &g_hudManager.white, &g_audioTime };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 // esc676: CFeTexDict::Free = the real render2d_006.cpp body (r2d6 case file).

@@ -842,7 +842,7 @@ struct CFeTextBoxCtx                    // = &sprite->invSize as SetupTextBox fi
     int                   flags;        // +0x10
     float                 scale;        // +0x14
 };
-extern const float g_2dTextAlign[];     // 0x003A7B08 {0, 0, 1, 0.5}: per-alignment line offset factor
+extern const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f }; // 0x003A7B08
 // 0x001C28E0 (not decompiled; scale=EAX, font=ECX, size=XMM0, scale=XMM3, then spr, cursor, align
 // factor and flags on the stack, caller-pop): builds the rectangles of one line, returns their count.
 int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, CFeSpriteDef *spr,

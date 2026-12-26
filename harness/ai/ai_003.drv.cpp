@@ -99,7 +99,7 @@ extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A2D50 = 2.5f;    // 0x003A2D50
 extern const float g_k3A69BC = 0.05f;   // 0x003A69BC
 CRandom    g_aiRandom;                  // 0x0047A138
-extern const unsigned g_flashPatterns[16] = { 0x1D4E8E27 };
+extern const unsigned g_flashPatterns[16];
 extern int g_nextFlashPattern;          // 0x004A1E24
 void *volatile g_pins[] = { &g_worldTime, &g_frameTime, &g_raceState };
 

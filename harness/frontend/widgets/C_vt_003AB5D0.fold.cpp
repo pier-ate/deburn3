@@ -24,9 +24,6 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_d5Channel = (int)id + (int)volume + (int)pitch + loop + (int)fade;
 }
 
-extern float g_fe_5712F4;
-// h3s: undefined, these two shared address 0x10000000 as well
-extern float g_fe_571364;
 #include "frontend/C_vt_003AB5D8.h"
 CFeUVRect g_feIconUVs[1];               // 0x005576B0 (q3x)
 

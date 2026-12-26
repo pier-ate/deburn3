@@ -1,9 +1,30 @@
 // Front-end widget C_vt_003AB578 (config/tu_split.csv, 0xBEB10-0xC0xxx, g_widgetMgr+0x6428):
 // two grid-cursor sprites that ease towards a size taken from the lobby state. (W4D)
 // 0xBEB10 is not a member of the widget: it reads the lobby object at 0x5560F0.
+#include "core/consts/barrier.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "core/rdataconst.h"
 #include "core/maths.h"
 #include "cg1/fenode.h"                // CGt2dFrame (FreeRootInline)
@@ -14,6 +35,46 @@
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_feFade.m_phase
 #include "render/graphicsmgr.h"
+
+// q3x: Update and Slot0 read these through g_feTune, one float array over 0x00406A30..0x00406A88 of the game's layout. They are separate
+// objects; in our link the array ran into the wrong ones (0xBF5F0 took the arrow's offset for its uv, 0xBF7F0 white for the root's place).
+#include "core/vec2init.h"
+
+#include "frontend/freeroot.h"             // FreeRootInline (0xBF860, both roots)
+
+#include "cg1/fenode.h"                // CFeNode, HudFontTextWidth
+#include "core/textbank.h"
+#include "track/texdict.h"
+#include "core/vec4init.h"
+
+// The file's own constants, in the game's order (row 288 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krCursorTextSize  = 20.0f;
+const float krFillSpeed       = 3.0f;
+const float krSmallestFill    = 0.1f;
+const float krCursorValue205  = 205.0f;
+const float krCursorValue140  = 140.0f;
+const float krCursorValue2500 = 2500.0f;
+const float krCursorValue500  = 500.0f;
+
+extern const CVec2 kCursorTextPivot(0.5f, 0.0f);                        // 0x00406A20
+extern const CVec2 kCursorArrowPivot(0.5f, 0.5f);                       // 0x00406A28
+extern const CVec2 kCursorArrowSize(0.25f, 0.4f);                       // 0x00406A30 times kCursorScale
+const CVec2 kCursorTopRight(1.0f, 0.0f);                                // 0x00406A38 no reader known, as the next two
+const CVec2 kCursorBottomLeft(0.0f, 1.0f);                              // 0x00406A40
+const CVec2 kCursorBottomRight(1.0f, 1.0f);                             // 0x00406A48
+extern const CVec2 kCursorArrowUV0(0.015625f, 0.6875f);                 // 0x00406A50
+extern const CVec2 kCursorArrowUV1(0.953125f, 1.0f);                    // 0x00406A58
+extern const CVec2 kCursorTextOffset(256.0f, 384.0f);                   // 0x00406A60
+extern const CVec2 kCursorArrowOffset(256.0f, 408.0f);                  // 0x00406A68
+extern const CVec2 kCursorScale(384.0f, 32.0f);                         // 0x00406A70
+extern const CVec2 kCursorRootPosition(0.0f, 384.0f);                   // 0x00406A78
+extern const CVec2 kCursorRootSize(640.0f, 32.0f);                      // 0x00406A80
+extern const CVec4F kCursorArrowColourB(1.0f, 1.0f, 1.0f, 1.0f);        // 0x00406A90
+extern const CVec4F kCursorArrowColourA(0.3f, 0.3f, 0.3f, 1.0f);        // 0x00406AA0
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants288(float r) { return r * krCursorValue205 + r * krCursorValue2500 + r * krCursorValue500 + r * krPopupWidth; }
 
 // FUNCTION: 0x000beb10
 int CFeLobby::SlotIndex(int slot)
@@ -52,149 +113,6 @@ void C_vt_003AB578::Init()
     g_carCursorPos[1].x = 0.789f;
     g_carCursorPos[1].y = 0.0f;
 }
-
-// FUNCTION: 0x000bf4c0
-void C_vt_003AB578::RefreshTargets()
-{
-    int cur = g_widgetMgr.m_w60C0.m_slotB;
-    unsigned char flag;
-    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
-        flag = g_feLobby.m_entries[g_feLobby.m_selected + 20].flag;
-    else
-        flag = g_feLobby.m_entries[g_feLobby.m_selected].flag;
-    m_want = (flag == 0);
-    if (cur > -1 && g_widgetMgr.m_w60C0.m_a4 != 1) {
-        m_target[0] = ClampF((g_widgetMgr.m_w60C0.m_phys[cur][1] - g_k395D54) * (1.0f / 65.0f), g_k3A69C4, 1.0f);
-        m_target[1] = ClampF((g_widgetMgr.m_w60C0.m_phys[cur][0] - g_k3A2808) * 0.0005f, g_k3A69C4, 1.0f);
-    } else {
-        m_target[0] = g_k3A69C4;
-        m_target[1] = g_k3A69C4;
-    }
-}
-
-// q3x: Update and Slot0 read these through g_feTune, one float array over 0x00406A30..0x00406A88 of the game's layout. They are separate
-// objects; in our link the array ran into the wrong ones (0xBF5F0 took the arrow's offset for its uv, 0xBF7F0 white for the root's place).
-#include "core/vec2init.h"
-extern SVec2Init g_carCursorArrowSizeData;  // 0x00406A30 (0.25 0.4, times the scale)
-#define g_carCursorArrowSize ((CVec2 &)g_carCursorArrowSizeData)
-extern SVec2Init g_carCursorArrowUV0Data;  // 0x00406A50
-#define g_carCursorArrowUV0 ((CVec2 &)g_carCursorArrowUV0Data)
-extern SVec2Init g_carCursorArrowUV1Data;  // 0x00406A58
-#define g_carCursorArrowUV1 ((CVec2 &)g_carCursorArrowUV1Data)
-extern SVec2Init g_carCursorScaleData;  // 0x00406A70 (384 32)
-#define g_carCursorScale ((CVec2 &)g_carCursorScaleData)
-extern SVec2Init g_carCursorRootPosData;  // 0x00406A78 (0 384)
-#define g_carCursorRootPos ((CVec2 &)g_carCursorRootPosData)
-extern SVec2Init g_carCursorRootSizeData;  // 0x00406A80 (640 32)
-#define g_carCursorRootSize ((CVec2 &)g_carCursorRootSizeData)
-
-// FUNCTION: 0x000bf5f0
-void C_vt_003AB578::Update(float dt)
-{
-    if (m_target[0] > m_cur[0]) {
-        m_cur[0] = dt * 3.0f + m_cur[0];
-        if (m_cur[0] > m_target[0])
-            m_cur[0] = m_target[0];
-    } else if (m_cur[0] > m_target[0]) {
-        m_cur[0] = m_cur[0] - dt * 3.0f;
-        if (m_cur[0] < 0.1f)
-            m_cur[0] = 0.1f;
-    }
-    if (m_target[1] > m_cur[1]) {
-        m_cur[1] = dt * 3.0f + m_cur[1];
-        if (m_cur[1] > m_target[1])
-            m_cur[1] = m_target[1];
-    } else if (m_cur[1] > m_target[1]) {
-        m_cur[1] = m_cur[1] - dt * 3.0f;
-        if (m_cur[1] < 0.1f)
-            m_cur[1] = 0.1f;
-    }
-    for (int i = 0; i < 2; i++) {
-        CFeSpriteDef *s = m_sprites[i];
-        float v = (float)(int)((m_cur[i] + 0.0001f) * 10.0f) * 0.1f;
-        CVec2 sz(g_carCursorScale.x * g_carCursorArrowSize.x * v, g_carCursorScale.y * g_carCursorArrowSize.y);   // esc62: operand order = the game's loads
-        CVec2 uv((g_carCursorArrowUV1.x - g_carCursorArrowUV0.x) * v + g_carCursorArrowUV0.x, g_carCursorArrowUV1.y);
-        s->size = sz;
-        s = m_sprites[i];
-        CVec2 *p = &s->invSize;
-        p[0] = g_carCursorArrowUV0;
-        p[1] = uv;
-    }
-    if (g_feLobby.m_state == 0 && m_want != m_shown) {
-        bool hide;
-        if (!m_want || m_3e)
-            hide = true;
-        else
-            hide = false;
-        int mode = !hide;
-        g_feFade.m_texDict.m_layers[m_layer].mode = mode;
-        g_feFade.m_texDict.m_layers[m_layer + 1].mode = mode;
-        g_feFade.m_texDict.m_layers[m_layer + 2].mode = mode;
-        m_shown = m_want;
-    }
-}
-
-// Link-only (RULES p572, esc227): the harness escapes both; in the final link Slot0 scheduled its CVec2
-// copy's first load ahead of the g_feFade.m_progress read (game: after it). /OPT:REF drops the array.
-__declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_feFade.m_progress, &g_feFade.m_phase };
-
-// FUNCTION: 0x000bf7f0
-void C_vt_003AB578::Slot0(int arg)
-{
-    if (g_feFade.m_phase == 2 || g_feFade.m_phase == 3) {
-        CVec2 p(g_carCursorRootPos.x, (1.0f - g_feFade.m_progress) * g_carCursorRootSize.y);
-        m_rootPos->pos = p;
-    }
-    RefreshTargets();
-    Update(*(float *)&arg);
-}
-
-#include "frontend/freeroot.h"             // FreeRootInline (0xBF860, both roots)
-
-// FUNCTION: 0x000bf860
-// MATCH i5x: i4w's null test in the root node's unlink. Older notes (w21d: twin 0xD1440 uses the FreeInline of the TexDict (list-shaped, item frees) which already is what the sprite frees here do; the 8 rows are only the two root-free tails (game `mov ecx,[esi]; mov ecx,[ecx+0x10]` ... `mov edx,[esi]`, ours edx then ecx); the matched out-of-line twin 0x1C1610 ends differently (edx, then ecx after `pop esi`), so it does not show the game's inline-copy register choice (esc563 class); two register swaps in the tail of each inlined root-free (4 lines; ecx/edx order); tried: 4 spellings of the tail, shared list helper, harness FeListFree `if (f = block->next = ..)` tail; suspect: the inlined root-free is another header-inline helper, see ltcg-matching.md esc87 free-list push tie; best score 8; esc325 class: register tie (the free-list push re-reads list->heap into ECX then EDX in the game, EDX then ECX here), skipped)
-void C_vt_003AB578::Release()
-{
-    m_active = false;
-    for (int i = 0; i < 2; i++) {
-        if (m_b[i]) {
-            g_feFade.m_texDict.FreeInline(m_b[i], m_layer);
-            m_b[i] = 0;
-        }
-        if (m_a[i]) {
-            g_feFade.m_texDict.FreeInline(m_a[i], m_layer + 1);
-            m_a[i] = 0;
-        }
-        if (m_sprites[i]) {
-            g_feFade.m_texDict.FreeInline(m_sprites[i], m_layer + 2);
-            m_sprites[i] = 0;
-        }
-    }
-    g_feFade.m_texDict.m_layers[m_layer].m_0C = 0;
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = 0;
-    g_feFade.m_texDict.m_layers[m_layer + 2].m_0C = 0;
-    FreeRootInline(m_root);
-    m_root = 0;
-    FreeRootInline(m_rootPos);
-    m_rootPos = 0;
-}
-
-#include "cg1/fenode.h"                // CFeNode, HudFontTextWidth
-#include "core/textbank.h"
-#include "track/texdict.h"
-extern SVec2Init g_carCursorTextPivotData;  // 0x00406A20 (0.5 0)
-#define g_carCursorTextPivot ((CVec2 &)g_carCursorTextPivotData)
-extern SVec2Init g_carCursorArrowPivotData;  // 0x00406A28 (0.5 0.5)
-#define g_carCursorArrowPivot ((CVec2 &)g_carCursorArrowPivotData)
-extern SVec2Init g_carCursorTextOffsetData;  // 0x00406A60 (256 384)
-#define g_carCursorTextOffset ((CVec2 &)g_carCursorTextOffsetData)
-extern SVec2Init g_carCursorArrowOffsetData;  // 0x00406A68 (256 408)
-#define g_carCursorArrowOffset ((CVec2 &)g_carCursorArrowOffsetData)
-#include "core/vec4init.h"
-extern SVec4Init g_carCursorArrowColourBData;  // 0x00406A90 (1 1 1 1)
-#define g_carCursorArrowColourB ((CVec4 &)g_carCursorArrowColourBData)
-extern SVec4Init g_carCursorArrowColourAData;  // 0x00406AA0 (0.3 0.3 0.3 1)
-#define g_carCursorArrowColourA ((CVec4 &)g_carCursorArrowColourAData)
 
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 
@@ -365,8 +283,8 @@ bool C_vt_003AB578::Open(bool b)
     }
     m_root = (CFeSpriteDef *)CursorAddChild(root);
     CursorResetNode((CGt2dFrame *)m_root);
-    m_root->pos = g_carCursorRootPos;
-    m_root->size = g_carCursorRootSize;
+    m_root->pos = kCursorRootPosition;
+    m_root->size = kCursorRootSize;
     g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
     g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_root;
     g_feFade.m_texDict.m_layers[m_layer + 2].m_0C = (int)m_root;
@@ -374,55 +292,151 @@ bool C_vt_003AB578::Open(bool b)
     // orders its operands differently from the later ones; the game's code is that of later ones throughout. With one text
     // and one arrow expanded here, the first FindTexture's index order and the arrows' products are the game's (both needed).
     if (0) {
-        CursorSetupTextAt(m_b[0], g_graphicsManager.m_fontSmall, g_carCursorPos[0] * g_carCursorScale + g_carCursorTextOffset,
-                          &g_carCursorTextPivot, &g_carCursorArrowColourA, g_textBank->strings[0x16E],
-                          (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
-        CVec2 size = g_carCursorArrowSize * g_carCursorScale;
-        CVec2 anchor = g_carCursorPos[0] * g_carCursorScale + g_carCursorArrowOffset;
-        CursorSetImage(m_a[0], &anchor, &g_carCursorArrowPivot, &size, &g_carCursorArrowColourA, 0,
-                       &g_carCursorArrowUV0, &g_carCursorArrowUV1);
+        CursorSetupTextAt(m_b[0], g_graphicsManager.m_fontSmall, g_carCursorPos[0] * kCursorScale + kCursorTextOffset,
+                          &kCursorTextPivot, &kCursorArrowColourA, g_textBank->strings[0x16E],
+                          (PFN_FeSpriteDraw)Draw2DTextA, krCursorTextSize);
+        CVec2 size = kCursorArrowSize * kCursorScale;
+        CVec2 anchor = g_carCursorPos[0] * kCursorScale + kCursorArrowOffset;
+        CursorSetImage(m_a[0], &anchor, &kCursorArrowPivot, &size, &kCursorArrowColourA, 0,
+                       &kCursorArrowUV0, &kCursorArrowUV1);
     }
     CVec4 colour(g_feFade.colour.v);
     {
         const unsigned short *text = g_textBank->strings[0x16E];
-        CursorSetupTextAt(m_b[0], g_graphicsManager.m_fontSmall, CursorPlus(g_carCursorPos[0] * g_carCursorScale, g_carCursorTextOffset),
-                          &g_carCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
+        CursorSetupTextAt(m_b[0], g_graphicsManager.m_fontSmall, CursorPlus(g_carCursorPos[0] * kCursorScale, kCursorTextOffset),
+                          &kCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, krCursorTextSize);
     }
     {
         const unsigned short *text = g_textBank->strings[0x170];
-        CursorSetupTextAt2(m_b[1], g_graphicsManager.m_fontSmall, g_carCursorPos[1] * g_carCursorScale + g_carCursorTextOffset,
-                          &g_carCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
+        CursorSetupTextAt2(m_b[1], g_graphicsManager.m_fontSmall, g_carCursorPos[1] * kCursorScale + kCursorTextOffset,
+                          &kCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, krCursorTextSize);
     }
     for (int i = 0; i < 2; i++) {
         CTexture *tex = CursorFindTexture(g_feTextures, "CarArrow");
-        CVec2 size = g_carCursorArrowSize * g_carCursorScale;
-        CVec2 anchor = g_carCursorPos[i] * g_carCursorScale + g_carCursorArrowOffset;
-        CursorSetImage(m_a[i], &anchor, &g_carCursorArrowPivot, &size, &g_carCursorArrowColourA, tex,
-                       &g_carCursorArrowUV0, &g_carCursorArrowUV1);
+        CVec2 size = kCursorArrowSize * kCursorScale;
+        CVec2 anchor = g_carCursorPos[i] * kCursorScale + kCursorArrowOffset;
+        CursorSetImage(m_a[i], &anchor, &kCursorArrowPivot, &size, &kCursorArrowColourA, tex,
+                       &kCursorArrowUV0, &kCursorArrowUV1);
         tex = CursorFindTexture(g_feTextures, "CarArrow");
-        CVec2 sizeB = g_carCursorArrowSize * g_carCursorScale;
-        CVec2 anchorB = g_carCursorPos[i] * g_carCursorScale + g_carCursorArrowOffset;
-        CursorSetImage(m_sprites[i], &anchorB, &g_carCursorArrowPivot, &sizeB, &g_carCursorArrowColourB, tex,
-                       &g_carCursorArrowUV0, &g_carCursorArrowUV1);
+        CVec2 sizeB = kCursorArrowSize * kCursorScale;
+        CVec2 anchorB = g_carCursorPos[i] * kCursorScale + kCursorArrowOffset;
+        CursorSetImage(m_sprites[i], &anchorB, &kCursorArrowPivot, &sizeB, &kCursorArrowColourB, tex,
+                       &kCursorArrowUV0, &kCursorArrowUV1);
     }
     m_want = false;
     m_shown = false;
     return true;
 }
 
+// FUNCTION: 0x000bf4c0
+void C_vt_003AB578::RefreshTargets()
+{
+    int cur = g_widgetMgr.m_w60C0.m_slotB;
+    unsigned char flag;
+    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
+        flag = g_feLobby.m_entries[g_feLobby.m_selected + 20].flag;
+    else
+        flag = g_feLobby.m_entries[g_feLobby.m_selected].flag;
+    m_want = (flag == 0);
+    if (cur > -1 && g_widgetMgr.m_w60C0.m_a4 != 1) {
+        m_target[0] = ClampF((g_widgetMgr.m_w60C0.m_phys[cur][1] - krCursorValue140) * (1.0f / 65.0f), g_k3A69C4, 1.0f);
+        m_target[1] = ClampF((g_widgetMgr.m_w60C0.m_phys[cur][0] - g_k3A2808) * 0.0005f, g_k3A69C4, 1.0f);
+    } else {
+        m_target[0] = g_k3A69C4;
+        m_target[1] = g_k3A69C4;
+    }
+}
+
+// FUNCTION: 0x000bf5f0
+void C_vt_003AB578::Update(float dt)
+{
+    if (m_target[0] > m_cur[0]) {
+        m_cur[0] = dt * krFillSpeed + m_cur[0];
+        if (m_cur[0] > m_target[0])
+            m_cur[0] = m_target[0];
+    } else if (m_cur[0] > m_target[0]) {
+        m_cur[0] = m_cur[0] - dt * krFillSpeed;
+        if (m_cur[0] < krSmallestFill)
+            m_cur[0] = krSmallestFill;
+    }
+    if (m_target[1] > m_cur[1]) {
+        m_cur[1] = dt * krFillSpeed + m_cur[1];
+        if (m_cur[1] > m_target[1])
+            m_cur[1] = m_target[1];
+    } else if (m_cur[1] > m_target[1]) {
+        m_cur[1] = m_cur[1] - dt * krFillSpeed;
+        if (m_cur[1] < krSmallestFill)
+            m_cur[1] = krSmallestFill;
+    }
+    for (int i = 0; i < 2; i++) {
+        CFeSpriteDef *s = m_sprites[i];
+        float v = (float)(int)((m_cur[i] + 0.0001f) * 10.0f) * 0.1f;
+        CVec2 sz(kCursorScale.x * kCursorArrowSize.x * v, kCursorScale.y * kCursorArrowSize.y);   // esc62: operand order = the game's loads
+        CVec2 uv((kCursorArrowUV1.x - kCursorArrowUV0.x) * v + kCursorArrowUV0.x, kCursorArrowUV1.y);
+        s->size = sz;
+        s = m_sprites[i];
+        CVec2 *p = &s->invSize;
+        p[0] = kCursorArrowUV0;
+        p[1] = uv;
+    }
+    if (g_feLobby.m_state == 0 && m_want != m_shown) {
+        bool hide;
+        if (!m_want || m_3e)
+            hide = true;
+        else
+            hide = false;
+        int mode = !hide;
+        g_feFade.m_texDict.m_layers[m_layer].mode = mode;
+        g_feFade.m_texDict.m_layers[m_layer + 1].mode = mode;
+        g_feFade.m_texDict.m_layers[m_layer + 2].mode = mode;
+        m_shown = m_want;
+    }
+}
+
+// Link-only (RULES p572, esc227): the harness escapes both; in the final link Slot0 scheduled its CVec2
+// copy's first load ahead of the g_feFade.m_progress read (game: after it). /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_feFade.m_progress, &g_feFade.m_phase };
+
+// FUNCTION: 0x000bf7f0
+void C_vt_003AB578::Slot0(int arg)
+{
+    if (g_feFade.m_phase == 2 || g_feFade.m_phase == 3) {
+        CVec2 p(kCursorRootPosition.x, (1.0f - g_feFade.m_progress) * kCursorRootSize.y);
+        m_rootPos->pos = p;
+    }
+    RefreshTargets();
+    Update(*(float *)&arg);
+}
+
+// FUNCTION: 0x000bf860
+// MATCH i5x: i4w's null test in the root node's unlink. Older notes (w21d: twin 0xD1440 uses the FreeInline of the TexDict (list-shaped, item frees) which already is what the sprite frees here do; the 8 rows are only the two root-free tails (game `mov ecx,[esi]; mov ecx,[ecx+0x10]` ... `mov edx,[esi]`, ours edx then ecx); the matched out-of-line twin 0x1C1610 ends differently (edx, then ecx after `pop esi`), so it does not show the game's inline-copy register choice (esc563 class); two register swaps in the tail of each inlined root-free (4 lines; ecx/edx order); tried: 4 spellings of the tail, shared list helper, harness FeListFree `if (f = block->next = ..)` tail; suspect: the inlined root-free is another header-inline helper, see ltcg-matching.md esc87 free-list push tie; best score 8; esc325 class: register tie (the free-list push re-reads list->heap into ECX then EDX in the game, EDX then ECX here), skipped)
+void C_vt_003AB578::Release()
+{
+    m_active = false;
+    for (int i = 0; i < 2; i++) {
+        if (m_b[i]) {
+            g_feFade.m_texDict.FreeInline(m_b[i], m_layer);
+            m_b[i] = 0;
+        }
+        if (m_a[i]) {
+            g_feFade.m_texDict.FreeInline(m_a[i], m_layer + 1);
+            m_a[i] = 0;
+        }
+        if (m_sprites[i]) {
+            g_feFade.m_texDict.FreeInline(m_sprites[i], m_layer + 2);
+            m_sprites[i] = 0;
+        }
+    }
+    g_feFade.m_texDict.m_layers[m_layer].m_0C = 0;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = 0;
+    g_feFade.m_texDict.m_layers[m_layer + 2].m_0C = 0;
+    FreeRootInline(m_root);
+    m_root = 0;
+    FreeRootInline(m_rootPos);
+    m_rootPos = 0;
+}
+
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-SVec2Init g_carCursorTextPivotData = { 0.5f, 0.0f };     // 0x00406A20
-SVec2Init g_carCursorArrowPivotData = { 0.5f, 0.5f };    // 0x00406A28
-SVec2Init g_carCursorArrowSizeData = { 0.25f, 0.4f };    // 0x00406A30
-SVec2Init g_carCursorArrowUV0Data = { 0.015625f, 0.6875f }; // 0x00406A50
-SVec2Init g_carCursorArrowUV1Data = { 0.953125f, 1.0f }; // 0x00406A58
-SVec2Init g_carCursorTextOffsetData = { 256.0f, 384.0f }; // 0x00406A60
-SVec2Init g_carCursorArrowOffsetData = { 256.0f, 408.0f }; // 0x00406A68
-SVec2Init g_carCursorScaleData = { 384.0f, 32.0f };      // 0x00406A70
-SVec2Init g_carCursorRootPosData = { 0.0f, 384.0f };     // 0x00406A78
-SVec2Init g_carCursorRootSizeData = { 640.0f, 32.0f };   // 0x00406A80
-SVec4Init g_carCursorArrowColourBData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x00406A90
-SVec4Init g_carCursorArrowColourAData = { 0.3f, 0.3f, 0.3f, 1.0f }; // 0x00406AA0
 // ==== end of data ====

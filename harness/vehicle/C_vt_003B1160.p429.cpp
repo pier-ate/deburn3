@@ -1,2 +1,35 @@
 // The harness of src/vehicle/playercarrumble.cpp, which this file was part of (q2x, tools/filesplit.py).
-#include "playercarrumble.p429.cpp"
+// p429_mix stand-ins for 0x119D60 (virtual slot 8 of C_vt_003B1160, pinned in the driver).
+#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_fe_5A3759
+#define OWN_g_hudShowIcon
+#define OWN_g_modeA
+#define OWN_g_modeB
+#include "common/pin.h"
+#include "core/conv.h"
+#include "traffic/carview.h"
+#include "core/random.h"
+#include "core/vec4.h"
+
+// Out-of-line Max (0x11510) as the real callee: the game calls it out of line from 0x119D60.
+#pragma inline_depth(0)
+#include "../../src/core/vec4.cpp"
+#pragma inline_depth()
+
+static void (*volatile g_fp429)();
+static volatile int g_s429;
+extern CRandom g_random478A40;
+CVec4 g_40ADE0;                             // 0x0040ADE0
+CVec4 g_40ADF0;                             // 0x0040ADF0
+void *volatile harness_escape_p429[] = { &g_random478A40 };
+
+// 0x120800: this=ECX, one stack argument, ret 4 (virtual; pinned in the driver).
+void CCarView::Func_120800(int arg)
+{
+    CONV_STACK(arg);
+    g_s429 = arg;
+    g_fp429();
+    g_s429 = (int)this;
+}
+typedef void (CCarView::*PFN_120800)(int);
+PIN_METHOD(CCarView, Func_120800, PFN_120800);

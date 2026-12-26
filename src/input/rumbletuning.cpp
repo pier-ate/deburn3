@@ -1,6 +1,14 @@
 // Rumble (force feedback) tuning: the 47 ValueDB variables of Input/rumble.cfg
 // (config/tu_split.csv tu 21, 0x1F7C0-0x20760). Register is called once at start-up (0x16547),
 // Unregister at shutdown (0x1564BC). Variable names follow their ValueDB names.
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "core/valuedb.h"
 
 const char *g_rumbleGroups[11] = {                  // 0x003C83E4

@@ -7,9 +7,9 @@
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
 #include "score/scoreshadow.h"
-unsigned char g_shadowFlag;             // 0x004A1D29
-unsigned char g_texturedFlag;           // 0x004A1D2A
-int           g_blendMode;              // 0x004A1D30
+extern unsigned char g_shadowFlag;
+extern unsigned char g_texturedFlag;
+extern int g_blendMode;
 void         *g_rwBoundTexture;         // 0x0075DB70
 CGraphicsManager g_graphicsManager;
 struct SShadowVec3 { float x, y, z; SShadowVec3() {} SShadowVec3(float a, float b, float c) : x(a), y(b), z(c) {} };

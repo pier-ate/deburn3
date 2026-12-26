@@ -4,11 +4,6 @@
 
 static void (*volatile g_clobIcon)();
 static volatile float g_sinkIcon;
-void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
-{
-    g_clobIcon();
-    g_sinkIcon = pos->x + size->y + a + b + row->spacing;
-}
 PIN_FUNC(DrawFeIcon);
 
 // Called through a pointer in the game.

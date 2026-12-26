@@ -174,8 +174,7 @@ SFxSteamKind g_fxSteamKinds[16];                // 0x003A3648
 void *volatile harness_escape_kinds[] = {g_fxSteamKinds};
 typedef void (SFxCrashCarEx::*PFN_181780)(CB3EffectsManager *, float);
 PIN_METHOD(SFxCrashCarEx, DoVehicleFire, PFN_181780);   // 0x181780: this=ECX
-// 0x189D50: this=EAX (g_fxFireSys), three stack dwords, ret 0xC; realigns the stack.
-SFxFireSys g_fxFireSys;                     // 0x0060E200
+extern SFxFireSys g_fxFireSys;
 void *volatile harness_escape_fire[] = {&g_fxFireSys};
 // h15b: SFxFireSys::Spawn (0x189D50) and SFxCarRows::Func18A170 (0x18A170) are the real bodies (corona.fire.cpp)
 // 0x184BE0 is the real body in src/physics/corona.cpp (p379_phys).

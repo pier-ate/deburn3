@@ -14,7 +14,7 @@
 #include "common/litpool.h"             // m31w: the literal pool as the link finds it (0xEDDC0)
 #include "frontend/widgets/feheap.standins.h"
 
-extern float g_fe_571E20;
+
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571E20
 // g4: &g_textBank escaped again (46 -> 44; esc567 had dropped it at 825 -> 820): it lies in an object whose address the image takes.
 void *volatile g_edEscape[] = { &g_feFade.m_texDict.m_textureId, &g_hudTextures, &g_textBank };

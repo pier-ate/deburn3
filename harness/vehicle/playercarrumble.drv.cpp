@@ -11,8 +11,7 @@
 #include "frontend/fefade.h"
 CFeFade g_feFade;                     // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
-// .rdata const objects at their original addresses (core/rdataconst.h)
-extern const float g_k39B2B0 = 0.35f;
+extern const float g_k39B2B0;
 extern const float g_k3A69B4 = 0.2f;
 extern const float g_k39B264 = -0.7f;
 extern const float g_k39B260 = -0.9f;
@@ -42,7 +41,7 @@ char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 CB3Game g_game;                            // 0x004A71A0
 char g_modeA[0x74], g_modeB[0x74];          // 0x004D4FFC, 0x004D5070 (game-mode objects inside g_game; p544 0x11D460)
-float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };      // 0x0041A4EC
+extern float g_hevyTuning[3];
 float       g_5A8070;                       // 0x005A8070
 char        g_contactLock;                  // 0x00478A30
 CVec4       g_va, g_vb;
@@ -213,7 +212,7 @@ extern "C" __declspec(dllexport) void HarnessEntry10(CVehicle *dst, CVehicle *sr
 
 // ---- p227_veh ----
 float g_rumbleAnchorPad = 0.5f;             // 0x003EBF5C
-int   g_3EBF60 = -1;                        // 0x003EBF60
+extern int g_3EBF60;
 CTuningBank g_tuningBank;                   // 0x00478A50
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120

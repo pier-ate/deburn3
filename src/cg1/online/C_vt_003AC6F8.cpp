@@ -2,6 +2,13 @@
 // 507; vtable 0x3AC6F8, include/cg1/lobbyclient.h). Wave 4 decompiled the memory hooks, the small
 // virtual slots and the callbacks; the request/response machinery (0x1B8DE0-0x1B9050,
 // 0x1B9230-0x1BA9xx, 0x1BC090-0x1BC710) is not attempted yet. The error switch 0x1BCA20 is at the end (esc95).
+#include "core/consts/barrier.h"
+#include "core/consts/moremaths.h"
+
+const float krTickRange = 4294967300.0f;                                // 2^32: the high half of a 64-bit number as a float
+
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -11,6 +18,14 @@
 #include "cg1/netclock.h"
 #include "core/maths.h"
 #include "frontend/online/onlinefe.h"    // SLobbyRequest (Join)
+
+// The file's own constants, in the game's order (row 544 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const char *const g_lobbyLanguages[12] = {        // 0x003A78A4
+    "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
+};
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants544(float r) { return r * krTickRange; }
 
 // Fields of CLobbyClient that include/cg1/lobbyclient.h still hides in its padding (r1_cg1).
 #define LOBBY_AT(obj, T, off) (*(T *)((char *)(obj) + (off)))
@@ -272,7 +287,6 @@ void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
     }
 }
 
-extern const char *const g_lobbyLanguages[];    // 0x3A78A4, indexed by the language setting
 
 // FUNCTION: 0x001b9480 ?Func_1B9480@CLobbyClient@@QAE_NHP6AXPAX@Z010H@Z
 // (Matches since escapesweep dropped &g_lobbyMsgCount from the driver's escape array: escaping it moved the first

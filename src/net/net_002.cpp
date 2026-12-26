@@ -1,10 +1,43 @@
 // A front-end panel sprite (config/tu_split.csv tu 345, 0xFA780-0xFAD30). Filed under net/ by the
 // split, but it is front-end 2D code (see include/net/fesprites.h). 0xFA840 (the draw callback)
 // is decompiled below.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include <string.h>
 #include "net/fesprites.h"
 #include "frontend/feview.h"
 #include "frontend/C_vt_003AB5D8.h"
+
+// The file's own constants, in the game's order (row 340 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "render/texrect.h"
+const float krPanelBorder      = 2.0f;                                  // no reader found
+const float krPanelTextureSize = 32.0f;
+const float krPanelMiddle      = 0.5f;
+
+const CTexRect kCapRect((krPanelTextureSize - 1.0f) / krPanelTextureSize, (krPanelTextureSize - 1.0f) / krPanelTextureSize, 1.0f, 1.0f); // 0x00572748 ? ? ? ? the last pixel of the texture
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants340(float r) { return r * krPanelBorder; }
 
 // FUNCTION: 0x000fa780 ?SetupPanel@CFeSpriteSetup@@
 void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size)
@@ -17,11 +50,10 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
 }
 
 // Colour tables the panel multiplies the sprite colour by (placeholder names).
-extern CVec2 g_fePanelUV[2];            // 0x00572748
 // 0x1C7EC0: four corners (EAX), an origin, the count and one colour per corner on the stack.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
-static inline CVec2 PanelMid(const CVec2 &a, const CVec2 &b) { return a + (b - a) * 0.5f; }
+static inline CVec2 PanelMid(const CVec2 &a, const CVec2 &b) { return a + (b - a) * krPanelMiddle; }
 
 // The strip's vertex colours are built at the start of the same scratch memory as the corners.
 #define g_2dColours ((CVec4 *)g_2dCorners)
@@ -42,13 +74,13 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     {
     CVec2 a = spr->size * *scale;
     v0 = a * CVec2(0.0f, 1.0f);
-    v1 = a * 32.0f;
+    v1 = a * krPanelTextureSize;
     }
     CVec2 origin(0.0f, 0.0f);
     g_2dCorners[18] = spr->pos + v0;
     g_2dCorners[19] = spr->pos + spr->size;
     Set2DTexture(g_feIconTextures[0x93]);
-    Draw2DRects((const C2DColour *)&c0, &origin, &g_2dCorners[18], 1, g_fePanelUV);
+    Draw2DRects((const C2DColour *)&c0, &origin, &g_2dCorners[18], 1, &kCapRect.uv0);
 
     CVec2 *q = &g_2dCorners[12];
     q[0] = spr->pos - v0;
@@ -70,7 +102,3 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     q[1] = q[0] + v1;
     Draw2DRects((const C2DColour *)&c2, &origin, q, 1, &g_feIconUVs[0].uv0);
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CVec2 g_fePanelUV[2] = { CVec2(0.96875f, 0.96875f), CVec2(1.0f, 1.0f) }; // 0x00572748
-// ==== end of data ====

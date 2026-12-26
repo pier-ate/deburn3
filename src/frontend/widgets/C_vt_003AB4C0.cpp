@@ -68,32 +68,179 @@ const float krHelpSlideDuration = krFontScaleX;                         // 0x005
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants298(float r) { return r * krHelpIconGap + r * krHelpTextGap + r * krHelpBoxMargin + r * krFullScale; }
 
-// FUNCTION: 0x000cad90
-// Slot 1: free the sprites and the root node.
-void CB3HelpBarComponent::Release()
+// The help box sprite's layout (a text sprite of the 2D library; only what is set here).
+struct CFeHelpBox
 {
-    m_active = false;
-    if (m_sprites[0]) {
-        g_feFade.m_texDict.Free(m_layer, m_sprites[0]);
-        m_sprites[0] = 0;
+    CVec2                 pos;          // +0x00
+    CVec2                 size;         // +0x08
+    CVec4                 colour;       // +0x10
+    const unsigned short *text;         // +0x20
+    float                 m_24;         // +0x24 text offset
+    float                 width;        // +0x28 text width
+    float                 m_2C;         // +0x2C
+    char                  m_30[0x3C - 0x30];
+    PFN_FeSpriteDraw      draw;         // +0x3C
+
+    void Setup(const unsigned short *text, bool a, bool b, float c);    // 0x000C9870
+};
+
+void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
+// hud/hudwidget.h declares a different `struct CFont`, so the bitmap font's texture (render/eatrax.h
+// CFont +0x04) is read through this view.
+struct CFontView
+{
+    int         m_00;
+    C2DTexture *texture;                // +0x04
+};
+// 0x407300. x is 0.0 in the image and 1/608 (1 / the help box width g_fe_57087C) after the .CRT$XCU initialisers
+// (xcu_snapshot, mvploop10); with 0 the help text never advances and DrawHelpBox loops forever.
+static CVec2 s_helpScale(1.0f / 608.0f, 1.0f / 28.0f);
+
+// FUNCTION: 0x000c9870
+// (esc245: matches once the driver stops escaping g_fe_570868: the game loads it after the box stores, so its
+// address is not taken anywhere; escaped, our load moved one instruction earlier, score 6.)
+void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
+{
+    CONV_STACK(text);
+    CONV_STACK(c);
+    CFeHelpBox *box = this;
+    float cy = krHelpBarBaseY + krHelpBarHeight;
+    CVec2 size(krHelpBarSizeX, krHelpTextSize);
+    float adv = MeasureFontAdvance(g_graphicsManager.m_font, text);
+    box->m_2C = c;
+    box->text = text;
+    box->width = adv * krHelpTextSize + c;
+    if (a)
+        box->m_24 = b ? (adv * krHalf + size.x) * 0.01f : 0.0f;
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 off = pivot * size;
+    CVec2 anchor(krHelpMidX, cy);
+    box->pos = anchor - off;
+    box->size = size;
+    box->colour = g_feFade.m_colour30;
+    box->draw = DrawHelpBox;
+}
+
+// FUNCTION: 0x000c9990
+// Draw callback of the help box sprite: scrolls the text (ctx: text, offset, width) across the box
+// in lines laid out by 0xC9B00, binds the font's texture and draws the glyph rectangles of each.
+void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
+{
+    CFeHelpCtx *ctx = (CFeHelpCtx *)ctxp;
+    float boxW = krHelpBarSizeX;
+    CVec2 scale = spr->size * s_helpScale;
+    CVec2 box = spr->pos + spr->size;
+    const unsigned short *text = ctx->text;
+    float off = ctx->offset * g_k3A2928 - boxW;
+    if (off > boxW) {
+        float period = ctx->width;
+        off -= (float)(int)(off / period) * period;
     }
-    if (m_sprites[1]) {
-        g_feFade.m_texDict.Free(m_layer, m_sprites[1]);
-        m_sprites[1] = 0;
+    CVec2 pos(spr->pos.x - scale.x * off, spr->pos.y);
+    for (;;) {
+        int n = FeHelpLayoutLine(&scale, &pos, &text, spr, ctx);
+        if (pos.x > spr->pos.x) {
+            if (n > 0) {
+                Set2DTexture(((CFontView *)g_graphicsManager.m_font)->texture);
+                CVec2 origin(0.0f, 0.0f);
+                Draw2DTexturedStrip(&spr->colour, &origin, g_2dCorners, n, g_2dUVs);   // the strip 0x1C7710 (call 0xC9AD5)
+            }
+            if (pos.x > box.x)
+                break;
+        }
     }
-    if (m_sprites[3]) {
-        g_feFade.m_texDict.Free(m_layer, m_sprites[3]);
-        m_sprites[3] = 0;
+}
+
+
+// render/eatrax.h's CFontGlyph/CFont layout (this TU sees hud/hudwidget.h's CFont).
+struct SGlyph { CVec2 uv, uvSize, offset; float advance; unsigned short code; };
+struct SFont
+{
+    int m_00; void *texture; CVec2 texSize; char pad10[0xC]; SGlyph *last; SGlyph *buckets[128];
+    const SGlyph *Find(unsigned short ch) const
+    {
+        const SGlyph *gl = buckets[ch & 0x7F];
+        while (gl->code != ch && gl != last)
+            gl++;
+        return gl;
     }
-    if (m_sprites[2]) {
-        g_feFade.m_texDict.Free(m_layer, m_sprites[2]);
-        m_sprites[2] = 0;
+};
+
+// One corner of a glyph quad from the x of one point and the y of another (h12w: two member stores in an
+// inline: the x goes through a GPR and the y through an XMM register, as in the game).
+static __forceinline void SetCorner(CVec2 &p, float x, float y)
+{
+    p.x = x;
+    p.y = y;
+}
+
+// FUNCTION: 0x000c9b00 FeHelpLayoutLine (MATCH in the harness since m12w, 8 -> 0: `float &x3 = c[3].x;` in front of `c[0] = c[1]`, as in 0x1C1CB0 / 0x4E960; plain C++. Older: m10w 8 unchanged, 12 forms (named corners, equal arms on c[2] / c[3], `+=` for the slants). h12w 526 -> 8 (295 insns both): (1) the mixed corners go through
+// SetCorner; (2) one `break` for all three loop exits and one `if (*t == 0) {rewind; return n;}` after the loop;
+// (3) c, u advanced before n, u declared before baseline, c before n; (4) `!(uv.x >= 0)` for the space test (the game's
+// jb, not ja); (5) no CONV_STACK pins. Left: 4 rows, two orders between the c+3 pointer (EDI) and the c+2 one (EBX):
+// their initialisation at 0xC9C00 and their `add r,0x28` at 0xC9DEB; every other statement order, operand order, a
+// CVec2 reference for c[3] and SetCorner by reference are 8 or worse. Older: w60f (stays 543, analysis only): w60f's dome lesson (BuildEffectDome 0x32020: separate walked pointers per field are kept as separate IVs, while indexing or one cursor merges them) was not applied here: the game's per-k pointers also serve the .y reads through k0 + 0xC/0x14/0x1C/0x24, which needs a source that reads y and x of one point through different pointers, and no plausible form was found; w52f (stays 543): the game writes c[1] / u[1] / c[4] / u[4] with NO CVec2 temporary: x copied through a GPR (`mov ebx,[edi]; mov [eax],ebx`), y through XMM (`movss xmm2,[ecx+0x14]; movss [eax+4],xmm2`), and reads every .y as [k0 + 0xC/0x14/0x1C/0x24] while x and whole-point stores use the per-k pointers; member-by-member stores (`c[1].x = c[3].x; c[1].y = c[2].y;` x4) give insns 337 -> 312 (game 295) and stack-slot rows 59 -> 4 but score 544 (the y copy is a GPR pair in ours, XMM in the game; a float local for the y changes nothing: VC folds it); `c[1] = CVec2(c[3].x, c[1].y); c[1].y = c[2].y;` scores 487 / 483 with the redundant store (forbidden form, shows the y must go through XMM); tried no change: k=4 through `(c+3)[1]` (543), g_2dCorners[n+4] indexed (554), all indexed + local c/u (545), .y reads through a separate `r = &g_2dCorners[n]` (564); w49u 602 -> 543: the strip is written through two walked pointers `c = &g_2dCorners[n]`, `u = &g_2dUVs[n]` (c[k] / u[k], advanced with n) instead of g_2dCorners[n + k]; insns 337 vs the game's 295 (was 314), frame 0x98 vs 0x68, still more IVs than the game's 10; corners walked + UVs indexed 557 (worse). w33b 604 -> 602: `unsigned n` (the game's `ja` on the 0x1F7 limit). Left (structure, skeleton diff 141 of 295): the game has 10 walked IVs (corners k=-1..3, UVs k=-1..3) and reaches k=4 as `[C0+0x20]` / `[U0+0x20]` and the slant reads as `[C0+0xC/0x14/0x1C/0x24]`, with n itself in a stack slot ([ebp-4]); ours makes 12 IVs (k=4 too) and reads six values as `[n*8+abs]` because n sits in EAX. Moving the size/baseline/slant statements (texSize first): 624, worse. Older: NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10); esc478 715 -> 604:
+// arrays indexed directly (g_2dCorners[n + k]) and CVec2 scale products. Left: the game copies font->texSize to a
+// stack slot through EBX/EDI and multiplies from the slot (a by-value operand: ours reads it from the font), frame
+// 0x68 vs ours 0xa0, and ours keeps some [n+4] accesses as `[n*8 + base]` instead of the game's per-index walked pointers)
+// Lays the help text out from *text at *pos into g_2dCorners/g_2dUVs as a strip of slanted glyph quads
+// (5 points each: a joining duplicate, then bottom-left, bottom-right, top-left, top-right), advancing pos.x.
+// Stops after a space (one word per call) with *text at the next character; at the end of the string it
+// rewinds *text to ctx->text and adds the gap ctx+0xC (scaled). Returns the point count.
+int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
+{
+    const unsigned short *t = *text;
+    const SGlyph *g = ((const SFont *)g_graphicsManager.m_font)->Find(*t);
+    CVec2 *u = g_2dUVs;                 // &g_2dCorners[n] / &g_2dUVs[n], walked with n
+    float baseline = spr->size.y + spr->pos.y;
+    float slant = krIconScaleX * scale->x * krIconSlant;
+    CVec2 *c = g_2dCorners;
+    unsigned n = 0;
+    CVec2 texSize = ((const SFont *)g_graphicsManager.m_font)->texSize;
+    CVec2 size = *scale * texSize * krHelpTextSize;
+    for (;;) {
+        if (g->uv.x >= 0.0f) {
+            if (n > 0x1F7)
+                break;
+            c[3] = *pos + g->offset * size;
+            u[3] = g->uv;
+            c[2] = c[3] + g->uvSize * size;
+            u[2] = CVec2(g->uv.x + g->uvSize.x, g->uvSize.y + g->uv.y);
+            SetCorner(c[1], c[3].x, c[2].y);
+            SetCorner(u[1], u[3].x, u[2].y);
+            SetCorner(c[4], c[2].x, c[3].y);
+            SetCorner(u[4], u[2].x, u[3].y);
+            c[1].x = (baseline - c[1].y) * slant + c[1].x;
+            c[2].x = (baseline - c[2].y) * slant + c[2].x;
+            float &x3 = c[3].x;         // m12w: taken here, one statement early, as in 0x1C1CB0 and 0x4E960 (8 -> 0)
+            c[0] = c[1];
+            x3 = (baseline - c[3].y) * slant + x3;
+            c[4].x = (baseline - c[4].y) * slant + c[4].x;
+            u[0] = u[1];
+            c += 5;
+            u += 5;
+            n += 5;
+        }
+        pos->x += g->advance * size.x;
+        t++;
+        if (*t == 0)
+            break;
+        if (!(g->uv.x >= 0.0f))         // a space: its glyph has no texture area
+            break;
+        c[0] = c[-1];
+        u[0] = u[-1];
+        c++;
+        u++;
+        n++;
+        g = ((const SFont *)g_graphicsManager.m_font)->Find(*t);
     }
-    g_feFade.m_texDict.m_layers[m_layer].m_0C = 0;
-    if (m_root) {
-        FeFreeRootSprite(m_root);
-        m_root = 0;
+    if (*t == 0) {
+        *text = ctx->text;
+        pos->x = *(const float *)((const char *)ctx + 0xC) * scale->x + pos->x;
+        return n;
     }
+    *text = t;
+    return n;
 }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
@@ -390,91 +537,6 @@ bool CB3HelpBarComponent::Func_C9F50()
     return true;
 }
 
-// FUNCTION: 0x000cae20
-void CB3HelpBarComponent::UpdateBounds()
-{
-    Raw<float>(0x5c) = m_sprites[1]->pos.x;
-    Raw<float>(0x60) = m_sprites[2]->pos.x;
-    Raw<float>(0x64) = m_sprites[3]->pos.x - m_sprites[1]->size.x - g_k3A7950;
-    Raw<float>(0x68) = m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950;
-    Raw<bool>(0x6c) = true;
-}
-
-// The help box sprite's layout (a text sprite of the 2D library; only what is set here).
-struct CFeHelpBox
-{
-    CVec2                 pos;          // +0x00
-    CVec2                 size;         // +0x08
-    CVec4                 colour;       // +0x10
-    const unsigned short *text;         // +0x20
-    float                 m_24;         // +0x24 text offset
-    float                 width;        // +0x28 text width
-    float                 m_2C;         // +0x2C
-    char                  m_30[0x3C - 0x30];
-    PFN_FeSpriteDraw      draw;         // +0x3C
-
-    void Setup(const unsigned short *text, bool a, bool b, float c);    // 0x000C9870
-};
-
-void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
-// hud/hudwidget.h declares a different `struct CFont`, so the bitmap font's texture (render/eatrax.h
-// CFont +0x04) is read through this view.
-struct CFontView
-{
-    int         m_00;
-    C2DTexture *texture;                // +0x04
-};
-// 0x407300. x is 0.0 in the image and 1/608 (1 / the help box width g_fe_57087C) after the .CRT$XCU initialisers
-// (xcu_snapshot, mvploop10); with 0 the help text never advances and DrawHelpBox loops forever.
-static CVec2 s_helpScale(1.0f / 608.0f, 1.0f / 28.0f);
-
-// FUNCTION: 0x000c9870
-// (esc245: matches once the driver stops escaping g_fe_570868: the game loads it after the box stores, so its
-// address is not taken anywhere; escaped, our load moved one instruction earlier, score 6.)
-void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
-{
-    CONV_STACK(text);
-    CONV_STACK(c);
-    CFeHelpBox *box = this;
-    float cy = krHelpBarBaseY + krHelpBarHeight;
-    CVec2 size(krHelpBarSizeX, krHelpTextSize);
-    float adv = MeasureFontAdvance(g_graphicsManager.m_font, text);
-    box->m_2C = c;
-    box->text = text;
-    box->width = adv * krHelpTextSize + c;
-    if (a)
-        box->m_24 = b ? (adv * krHalf + size.x) * 0.01f : 0.0f;
-    CVec2 pivot(0.5f, 0.5f);
-    CVec2 off = pivot * size;
-    CVec2 anchor(krHelpMidX, cy);
-    box->pos = anchor - off;
-    box->size = size;
-    box->colour = g_feFade.m_colour30;
-    box->draw = DrawHelpBox;
-}
-
-// FUNCTION: 0x000cad00
-void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, float width)
-{
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.list.count = 1;
-    g_fe_46889C.text = text;
-    int tex = g_feFade.m_texDict.m_textureId;
-    Raw<CFeListPos *>(0xc) = &g_fe_46889C.list;
-    Raw<CFeHelpText *>(0x10) = &g_fe_46889C;
-    Raw<bool>(0x6d) = false;
-    Raw<float>(0x50) = width;
-    if (m_sprites[0]) {
-        g_feFade.m_texDict.Free(m_layer, m_sprites[0]);
-        m_sprites[0] = 0;
-    }
-    if (text) {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, m_layer);
-        m_sprites[0] = spr;
-        ((CFeHelpBox *)spr)->Setup(Raw<CFeHelpText *>(0x10)->text, a, b, Raw<float>(0x50));
-    }
-}
-
 // FUNCTION: 0x000ca090 ?SetHelp@CB3HelpBarComponent@@
 // esc612 MATCH (15 -> 0): FeAddChildInlineF writes the parent through a named slot (`CGt2dFrame **par = &n->parent`)
 // between the pos and size stores; a plain `n->parent = parent` there had sunk below the size stores.
@@ -606,128 +668,6 @@ bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned 
     Raw<float>(0x68) = 0.0f;
     Raw<char>(0x6c) = 0;
     return true;
-}
-
-// FUNCTION: 0x000c9990
-// Draw callback of the help box sprite: scrolls the text (ctx: text, offset, width) across the box
-// in lines laid out by 0xC9B00, binds the font's texture and draws the glyph rectangles of each.
-void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
-{
-    CFeHelpCtx *ctx = (CFeHelpCtx *)ctxp;
-    float boxW = krHelpBarSizeX;
-    CVec2 scale = spr->size * s_helpScale;
-    CVec2 box = spr->pos + spr->size;
-    const unsigned short *text = ctx->text;
-    float off = ctx->offset * g_k3A2928 - boxW;
-    if (off > boxW) {
-        float period = ctx->width;
-        off -= (float)(int)(off / period) * period;
-    }
-    CVec2 pos(spr->pos.x - scale.x * off, spr->pos.y);
-    for (;;) {
-        int n = FeHelpLayoutLine(&scale, &pos, &text, spr, ctx);
-        if (pos.x > spr->pos.x) {
-            if (n > 0) {
-                Set2DTexture(((CFontView *)g_graphicsManager.m_font)->texture);
-                CVec2 origin(0.0f, 0.0f);
-                Draw2DTexturedStrip(&spr->colour, &origin, g_2dCorners, n, g_2dUVs);   // the strip 0x1C7710 (call 0xC9AD5)
-            }
-            if (pos.x > box.x)
-                break;
-        }
-    }
-}
-
-
-// render/eatrax.h's CFontGlyph/CFont layout (this TU sees hud/hudwidget.h's CFont).
-struct SGlyph { CVec2 uv, uvSize, offset; float advance; unsigned short code; };
-struct SFont
-{
-    int m_00; void *texture; CVec2 texSize; char pad10[0xC]; SGlyph *last; SGlyph *buckets[128];
-    const SGlyph *Find(unsigned short ch) const
-    {
-        const SGlyph *gl = buckets[ch & 0x7F];
-        while (gl->code != ch && gl != last)
-            gl++;
-        return gl;
-    }
-};
-
-// One corner of a glyph quad from the x of one point and the y of another (h12w: two member stores in an
-// inline: the x goes through a GPR and the y through an XMM register, as in the game).
-static __forceinline void SetCorner(CVec2 &p, float x, float y)
-{
-    p.x = x;
-    p.y = y;
-}
-
-// FUNCTION: 0x000c9b00 FeHelpLayoutLine (MATCH in the harness since m12w, 8 -> 0: `float &x3 = c[3].x;` in front of `c[0] = c[1]`, as in 0x1C1CB0 / 0x4E960; plain C++. Older: m10w 8 unchanged, 12 forms (named corners, equal arms on c[2] / c[3], `+=` for the slants). h12w 526 -> 8 (295 insns both): (1) the mixed corners go through
-// SetCorner; (2) one `break` for all three loop exits and one `if (*t == 0) {rewind; return n;}` after the loop;
-// (3) c, u advanced before n, u declared before baseline, c before n; (4) `!(uv.x >= 0)` for the space test (the game's
-// jb, not ja); (5) no CONV_STACK pins. Left: 4 rows, two orders between the c+3 pointer (EDI) and the c+2 one (EBX):
-// their initialisation at 0xC9C00 and their `add r,0x28` at 0xC9DEB; every other statement order, operand order, a
-// CVec2 reference for c[3] and SetCorner by reference are 8 or worse. Older: w60f (stays 543, analysis only): w60f's dome lesson (BuildEffectDome 0x32020: separate walked pointers per field are kept as separate IVs, while indexing or one cursor merges them) was not applied here: the game's per-k pointers also serve the .y reads through k0 + 0xC/0x14/0x1C/0x24, which needs a source that reads y and x of one point through different pointers, and no plausible form was found; w52f (stays 543): the game writes c[1] / u[1] / c[4] / u[4] with NO CVec2 temporary: x copied through a GPR (`mov ebx,[edi]; mov [eax],ebx`), y through XMM (`movss xmm2,[ecx+0x14]; movss [eax+4],xmm2`), and reads every .y as [k0 + 0xC/0x14/0x1C/0x24] while x and whole-point stores use the per-k pointers; member-by-member stores (`c[1].x = c[3].x; c[1].y = c[2].y;` x4) give insns 337 -> 312 (game 295) and stack-slot rows 59 -> 4 but score 544 (the y copy is a GPR pair in ours, XMM in the game; a float local for the y changes nothing: VC folds it); `c[1] = CVec2(c[3].x, c[1].y); c[1].y = c[2].y;` scores 487 / 483 with the redundant store (forbidden form, shows the y must go through XMM); tried no change: k=4 through `(c+3)[1]` (543), g_2dCorners[n+4] indexed (554), all indexed + local c/u (545), .y reads through a separate `r = &g_2dCorners[n]` (564); w49u 602 -> 543: the strip is written through two walked pointers `c = &g_2dCorners[n]`, `u = &g_2dUVs[n]` (c[k] / u[k], advanced with n) instead of g_2dCorners[n + k]; insns 337 vs the game's 295 (was 314), frame 0x98 vs 0x68, still more IVs than the game's 10; corners walked + UVs indexed 557 (worse). w33b 604 -> 602: `unsigned n` (the game's `ja` on the 0x1F7 limit). Left (structure, skeleton diff 141 of 295): the game has 10 walked IVs (corners k=-1..3, UVs k=-1..3) and reaches k=4 as `[C0+0x20]` / `[U0+0x20]` and the slant reads as `[C0+0xC/0x14/0x1C/0x24]`, with n itself in a stack slot ([ebp-4]); ours makes 12 IVs (k=4 too) and reads six values as `[n*8+abs]` because n sits in EAX. Moving the size/baseline/slant statements (texSize first): 624, worse. Older: NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10); esc478 715 -> 604:
-// arrays indexed directly (g_2dCorners[n + k]) and CVec2 scale products. Left: the game copies font->texSize to a
-// stack slot through EBX/EDI and multiplies from the slot (a by-value operand: ours reads it from the font), frame
-// 0x68 vs ours 0xa0, and ours keeps some [n+4] accesses as `[n*8 + base]` instead of the game's per-index walked pointers)
-// Lays the help text out from *text at *pos into g_2dCorners/g_2dUVs as a strip of slanted glyph quads
-// (5 points each: a joining duplicate, then bottom-left, bottom-right, top-left, top-right), advancing pos.x.
-// Stops after a space (one word per call) with *text at the next character; at the end of the string it
-// rewinds *text to ctx->text and adds the gap ctx+0xC (scaled). Returns the point count.
-int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
-{
-    const unsigned short *t = *text;
-    const SGlyph *g = ((const SFont *)g_graphicsManager.m_font)->Find(*t);
-    CVec2 *u = g_2dUVs;                 // &g_2dCorners[n] / &g_2dUVs[n], walked with n
-    float baseline = spr->size.y + spr->pos.y;
-    float slant = krIconScaleX * scale->x * krIconSlant;
-    CVec2 *c = g_2dCorners;
-    unsigned n = 0;
-    CVec2 texSize = ((const SFont *)g_graphicsManager.m_font)->texSize;
-    CVec2 size = *scale * texSize * krHelpTextSize;
-    for (;;) {
-        if (g->uv.x >= 0.0f) {
-            if (n > 0x1F7)
-                break;
-            c[3] = *pos + g->offset * size;
-            u[3] = g->uv;
-            c[2] = c[3] + g->uvSize * size;
-            u[2] = CVec2(g->uv.x + g->uvSize.x, g->uvSize.y + g->uv.y);
-            SetCorner(c[1], c[3].x, c[2].y);
-            SetCorner(u[1], u[3].x, u[2].y);
-            SetCorner(c[4], c[2].x, c[3].y);
-            SetCorner(u[4], u[2].x, u[3].y);
-            c[1].x = (baseline - c[1].y) * slant + c[1].x;
-            c[2].x = (baseline - c[2].y) * slant + c[2].x;
-            float &x3 = c[3].x;         // m12w: taken here, one statement early, as in 0x1C1CB0 and 0x4E960 (8 -> 0)
-            c[0] = c[1];
-            x3 = (baseline - c[3].y) * slant + x3;
-            c[4].x = (baseline - c[4].y) * slant + c[4].x;
-            u[0] = u[1];
-            c += 5;
-            u += 5;
-            n += 5;
-        }
-        pos->x += g->advance * size.x;
-        t++;
-        if (*t == 0)
-            break;
-        if (!(g->uv.x >= 0.0f))         // a space: its glyph has no texture area
-            break;
-        c[0] = c[-1];
-        u[0] = u[-1];
-        c++;
-        u++;
-        n++;
-        g = ((const SFont *)g_graphicsManager.m_font)->Find(*t);
-    }
-    if (*t == 0) {
-        *text = ctx->text;
-        pos->x = *(const float *)((const char *)ctx + 0xC) * scale->x + pos->x;
-        return n;
-    }
-    *text = t;
-    return n;
 }
 
 static CVec2 s_pivotLeft(0.0f, 0.5f);   // 0x407308
@@ -899,6 +839,66 @@ void CB3HelpBarComponent::Slot0(int arg)
             return;
         HelpScrollText(this, *(float *)&arg);
     }
+}
+
+// FUNCTION: 0x000cad00
+void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, float width)
+{
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_fe_46889C.text = text;
+    int tex = g_feFade.m_texDict.m_textureId;
+    Raw<CFeListPos *>(0xc) = &g_fe_46889C.list;
+    Raw<CFeHelpText *>(0x10) = &g_fe_46889C;
+    Raw<bool>(0x6d) = false;
+    Raw<float>(0x50) = width;
+    if (m_sprites[0]) {
+        g_feFade.m_texDict.Free(m_layer, m_sprites[0]);
+        m_sprites[0] = 0;
+    }
+    if (text) {
+        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, m_layer);
+        m_sprites[0] = spr;
+        ((CFeHelpBox *)spr)->Setup(Raw<CFeHelpText *>(0x10)->text, a, b, Raw<float>(0x50));
+    }
+}
+
+// FUNCTION: 0x000cad90
+// Slot 1: free the sprites and the root node.
+void CB3HelpBarComponent::Release()
+{
+    m_active = false;
+    if (m_sprites[0]) {
+        g_feFade.m_texDict.Free(m_layer, m_sprites[0]);
+        m_sprites[0] = 0;
+    }
+    if (m_sprites[1]) {
+        g_feFade.m_texDict.Free(m_layer, m_sprites[1]);
+        m_sprites[1] = 0;
+    }
+    if (m_sprites[3]) {
+        g_feFade.m_texDict.Free(m_layer, m_sprites[3]);
+        m_sprites[3] = 0;
+    }
+    if (m_sprites[2]) {
+        g_feFade.m_texDict.Free(m_layer, m_sprites[2]);
+        m_sprites[2] = 0;
+    }
+    g_feFade.m_texDict.m_layers[m_layer].m_0C = 0;
+    if (m_root) {
+        FeFreeRootSprite(m_root);
+        m_root = 0;
+    }
+}
+
+// FUNCTION: 0x000cae20
+void CB3HelpBarComponent::UpdateBounds()
+{
+    Raw<float>(0x5c) = m_sprites[1]->pos.x;
+    Raw<float>(0x60) = m_sprites[2]->pos.x;
+    Raw<float>(0x64) = m_sprites[3]->pos.x - m_sprites[1]->size.x - g_k3A7950;
+    Raw<float>(0x68) = m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950;
+    Raw<bool>(0x6c) = true;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

@@ -1,6 +1,28 @@
 // The tournament task (vtable 0x003AA0F8): rounds of races on a fixed list of events, with
 // running totals and a running order (config/tu_split.csv tu 52, 0x2D7B0-0x2DD30).
 // Placeholder names throughout.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <string.h>
 #include "assets/idlist.h"
@@ -213,17 +235,4 @@ void CTournament::LoadRace()
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = 8;
     g_raceOver = false;
-}
-
-// ---- track_003.cpp until q2x (tools/filemerge.py) ----
-// FUNCTION: 0x0002dd30
-// In the g_special mode (0x4D4798, see raceobj.h) the race lasts half the laps.
-bool CLapCounter::IsOnLastLap()
-{
-    unsigned char laps;
-    if (g_game.current && g_game.current == &g_special)
-        laps = numLaps[1] / 2;
-    else
-        laps = numLaps[1];
-    return lap[1] + 1 >= laps;
 }

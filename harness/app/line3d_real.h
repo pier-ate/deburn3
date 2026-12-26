@@ -13,9 +13,7 @@
 #include "../../src/app/app_002.cpp"
 #include "common/pin.h"
 
-int  g_420C60, g_420C5C;                // 0x00420C60 / 0x00420C5C (queued debug vertices / capacity)
 CGraphicsManager g_graphicsManager;
-char g_debugVerts4A4390[0x1000];        // 0x004A4390
 
 static void (*volatile g_l3Fp)();
 static volatile int g_l3Sink;

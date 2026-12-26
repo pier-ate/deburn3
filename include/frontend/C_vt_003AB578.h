@@ -34,6 +34,4 @@ public:
     char          m_3f;
 };
 
-extern struct SVec2Init g_carCursorArrowSizeData;  // 0x00406A30 (q3x: g_feTune, a float array over its neighbours, is gone)
-
 #endif

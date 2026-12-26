@@ -72,8 +72,7 @@ PIN_FUNC(RwStreamSetVoiceLevel); PIN_FUNC(RwStreamSetVolume); PIN_FUNC(RwStreamR
 // 0x1CB2D0: obj=ESI (used twice after the call, never written).
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { g_esc = buf; g_esc = (void *)fmt; g_fp(); buf[0] = 0; return g_sink; }
 PIN_FUNC(sprintf);
-// _ftol2: harness/cg1/audio/audioengine.ftol2.nogl.cpp (non-LTCG: clobbers ECX/EDX like the CRT's)
-unsigned char g_audioLangA = 6;
+extern unsigned char g_audioLangA;
 extern unsigned char g_audioLangB;
 extern unsigned char g_audioLangC;
 

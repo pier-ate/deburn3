@@ -10,25 +10,16 @@
 #include "cg1/fenode.h"
 #include "common/align.h"
 
-extern float g_fe_570418;
-extern float g_fe_570414;  extern float g_fe_570410;
-// 0x406EC0/4 are one CVec2 in the game (0xC3370 copies it whole): one object (g2).
-extern CVec2f g_fe_406EC0;
 struct SC518Entry { unsigned short id, style; };
 SC518Entry g_c518Table[64];
-float g_c518Heights[16];
 #define g_c518Clock IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x4D4234
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_570418
-void *volatile g_esc518[] = { &g_c518Clock, &g_feFade.m_texDict.m_textureId, g_c518Table, &g_fe_570410,
-                              &g_fe_570414, &g_fe_406EC0 };
+void *volatile g_esc518[] = { &g_c518Clock, &g_feFade.m_texDict.m_textureId, g_c518Table };
 
 // 0xC36F0 is the real function in src/ now (p480).
 // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) is the real body in src (esc76; FeCentreNodes 0xC40C0
 // keeps its `and esp,-8` since it stores CVec2 temporaries). Its data and callees (SetImage 0x1C19A0 is the real body):
-int g_c518Colours[16];                  // 0x003963B4
 CFeUVRect g_feIconUVs[9];               // 0x005576B0
-// esc284: unescaping g_c518Colours + g_fe_406EC0/406EC4 (never written in the game) loses 0xC3370's MATCH (22).
-void *volatile g_esc518b[] = { g_c518Colours, &g_feFade, &g_textBank, g_feIconUVs, &g_fe_46465C, &g_feFade.m_white };
+void *volatile g_esc518b[] = { &g_feFade, &g_textBank, g_feIconUVs, &g_fe_46465C, &g_feFade.m_white };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[12] = (int)spr + (int)ctx; }
 #include "frontend/widgets/fe_setimage.h"
 void CGt2dFrame::FreeChildren() { g_feSink[7] = (int)this; g_feClob(); }    // 0x1C1740: this=ECX

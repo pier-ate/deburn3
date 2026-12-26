@@ -649,7 +649,7 @@ void CB3Game::Init()
 // ---- p308_game: the load state machine (0x15F10) and the per-frame step (0x165F0) -----------------
 // Callees and globals whose owners have no header yet (placeholder names; addresses in the comments).
 #define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/screens_xblserver.h)
-extern float        g_3EAD58;           // 0x003EAD58 (a countdown, -1 = off)
+float g_3EAD58 = -1.0f;                                  // 0x003EAD58
 #define g_feFlag555D5A IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 // esc694: g_raceClock (gamemodes/modec.h) IS the clock at the start of g_world, 0x60EA00 for both. Update 0x165F0

@@ -106,6 +106,7 @@ struct SMenuItem
     bool                  highlighted;
     bool                  m_05;
 };
+#include "profile/calculateddata.h"
 
 // FUNCTION: 0x000d0860 ?Func_D0860@CB3MessageBoxComponent@@ (i4x 27 -> MATCH: `text` read into a local that CONV_STACK pins; no parameter pinned. History: w3 coordinator: `__fastcall` on the header declaration, this definition and the screens_019.kb.cpp stand-in (w2b's merge item) stays 27, with textId read from the stack and ECX pushed: reverted; esc590 30 -> 27: CONV_STACK(c) + the driver's call from an aligned NEED helper under a provider (the game's caller 0x7F1E0 is aligned; D0860 pads with push ecx) give the game's shape: one register param, four on the stack, ret 0x10, push ecx/pop ecx; but LTCG picks b (ECX) for the register, never textId (EDX in the game). Tried in esc590 (D0890 convention SAME): orders (a,b,textId,..) and (textId,a,b,..), CONV_STACK on b+c / a+c / b+c with a text local first (b+c: all five on the stack, ret 0x14), all-constant driver args like the game (0x8BD,1,1,0,0: still b=ECX, c=AL without CONV_STACK(c)); a register param seems to be chosen among b/c only; esc588: with Func_D0890's convention now the game's (this=EBX), 30: ours takes textId=ECX and c=EAX with three on the stack (the game textId=EDX, four on the stack, dead push ecx/pop ecx); CONV_STACK on a/b/flag/c (35) puts textId on the stack too; c is bool now; earlier notes: the game takes only the text id in EDX with all four other arguments on the stack (and a dead push ecx); we put two of them in EAX/ECX; tried: text id first/second/third/fourth/last, CONV_STACK on a/b/c, two leading dummy params, aligned frame in the driver; sv6_04: CallD0860 helper with ALIGN_PROVIDER (no change), dropping Func_D0890's CONV_STACKs (27), D0860 called from a plain noinline helper off HarnessEntry with no CVec2 (30, but then Func_D0890 takes this=EBX direct as in the game; the constant args 1,1 folded); suspect: our Func_D0890 takes this on the stack because of the CVec2 driver frame above it (R7d), fix D0890's entry first, then call D0860 from an unaligned helper with varied args; esc228: not a declaration order case: ours pushes `this` for Func_D0890 (which takes it on the stack, no `and esp,-16`, 925), the game's this=EBX/textId=EDX entry is D0890's EBX this passed through; fix D0890's frame first; best score 24)
 void CB3MessageBoxComponent::Func_D0860(int textId, int a, int b, bool flag, bool c)
@@ -179,6 +180,43 @@ static __forceinline void MsgBoxFontText(CFeSpriteDef *spr, CFont *font, const C
     spr->size = sz;
     spr->colour = *colour;
     *drawSlot = draw;
+}
+
+// esc447: the bodies of Func_D1830 / Func_D1930 as __forceinline helpers: the game expands both in Func_D0890
+// (no call there) and calls them out of line from 0xD0D80 and the others.
+static __forceinline void MsgBoxItemLabel(CB3MessageBoxComponent *self, bool flag, int index, float x)
+{
+    float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
+    y += (float)index * 32.0f;
+    int style = (flag != 0);
+    if (self->Raw<bool>(0x6C) && self->Raw<SMenuItem>(0x10 + index * 8).highlighted)
+        style = 2;
+    float height;
+    if (flag) {
+        self->Raw<float>(0x64) = 0.0f;
+        height = krMenuGapY;
+    } else {
+        height = g_k3A7964;
+    }
+    CFeSpriteDef *spr = self->Raw<CFeSpriteDef *>(0x38 + index * 4);
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 anchor(x, y);
+    MsgBoxFontText(spr, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style],
+                   self->Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText, height);
+    CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
+    *(CVec2 *)&spr->textScale = inv;
+    spr->m_2C = -1.0f;
+}
+
+static __forceinline void MsgBoxSelBar(CB3MessageBoxComponent *self, float t)
+{
+    CFeSpriteDef *sel = self->Raw<CFeSpriteDef *>(0x38 + self->Raw<unsigned short>(0x0C) * 4);
+    float x = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
+    CVec2 pivot(0.0f, 0.5f);
+    float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
+    y += (float)self->Raw<unsigned short>(0x0C) * 32.0f;
+    CVec2 anchor(0.0f, y);
+    ((CFeSpriteSetup *)self->Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - x) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, x, &g_feFade.m_white);
 }
 
 // FUNCTION: 0x000d0890 ?Func_D0890@CB3MessageBoxComponent@@
@@ -369,41 +407,121 @@ void CB3MessageBoxComponent::Slot0(int arg)
     }
 }
 
-// esc447: the bodies of Func_D1830 / Func_D1930 as __forceinline helpers: the game expands both in Func_D0890
-// (no call there) and calls them out of line from 0xD0D80 and the others.
-static __forceinline void MsgBoxItemLabel(CB3MessageBoxComponent *self, bool flag, int index, float x)
+// FUNCTION: 0x000d1440 ?Release@CB3MessageBoxComponent@@UAEXXZ
+// esc160 / f41e: the entry `push edi` is the pad of an aligned-entry NEED function (it keeps the three Free calls
+// 8-aligned). Release itself held a deleted 8-aligned object: all 29 game callers call it aligned and 8 pad for
+// it, while CFeTexDict::Free 0x1C68C0 is not W (a dead double there costs 14 link MATCHes, relink f41e_r1).
+// CONV_ALIGN_NEED here: whole-program link 19 -> MATCH, 0 lost (relink f41e_r2).
+// Slot 1: gives the box's sprites back to the layer heaps. The three pointer fields at +0x88/+0x8C/+0x4C
+// go through the out-of-line FeFree; the item sprites (+0x38..+0x48) are freed by its inlined copy.
+void CB3MessageBoxComponent::Release()
 {
-    float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
-    y += (float)index * 32.0f;
-    int style = (flag != 0);
-    if (self->Raw<bool>(0x6C) && self->Raw<SMenuItem>(0x10 + index * 8).highlighted)
-        style = 2;
-    float height;
-    if (flag) {
-        self->Raw<float>(0x64) = 0.0f;
-        height = krMenuGapY;
-    } else {
-        height = g_k3A7964;
+    CONV_ALIGN_NEED();
+    m_active = false;
+    g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x88));
+    if (Raw<char>(0x90) != 5)
+        g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x8C));
+    if (Raw<void *>(0x4C)) {
+        g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x4C));
+        Raw<void *>(0x4C) = 0;
     }
-    CFeSpriteDef *spr = self->Raw<CFeSpriteDef *>(0x38 + index * 4);
-    CVec2 pivot(0.5f, 0.5f);
-    CVec2 anchor(x, y);
-    MsgBoxFontText(spr, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style],
-                   self->Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText, height);
-    CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
-    *(CVec2 *)&spr->textScale = inv;
-    spr->m_2C = -1.0f;
+    if (Raw<void *>(0x38)) {
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x38), m_layer + 1);
+        Raw<void *>(0x38) = 0;
+    }
+    if (Raw<void *>(0x3C)) {
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x3C), m_layer + 1);
+        Raw<void *>(0x3C) = 0;
+    }
+    if (Raw<void *>(0x40)) {
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x40), m_layer + 1);
+        Raw<void *>(0x40) = 0;
+    }
+    if (Raw<void *>(0x44)) {
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x44), m_layer + 1);
+        Raw<void *>(0x44) = 0;
+    }
+    if (Raw<void *>(0x48)) {
+        g_feFade.m_texDict.FreeInline(Raw<void *>(0x48), m_layer + 1);
+        Raw<void *>(0x48) = 0;
+    }
+    if (g_widgetMgr.m_w49D0.m_active)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    Raw<void *>(0x88) = 0;
+    Raw<void *>(0x8C) = 0;
 }
 
-static __forceinline void MsgBoxSelBar(CB3MessageBoxComponent *self, float t)
+// FUNCTION: 0x000d1660
+// The list widget's input step (this=EDI; player and accept on the stack, ret 8): up/down move the
+// cursor, back returns 12, accept/select returns the action code of the highlighted entry for the
+// widget's mode (0..11), 13 = nothing happened.
+int CB3MessageBoxComponent::Func_D1660(int a, bool b)
 {
-    CFeSpriteDef *sel = self->Raw<CFeSpriteDef *>(0x38 + self->Raw<unsigned short>(0x0C) * 4);
-    float x = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
-    CVec2 pivot(0.0f, 0.5f);
-    float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
-    y += (float)self->Raw<unsigned short>(0x0C) * 32.0f;
-    CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)self->Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - x) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, x, &g_feFade.m_white);
+    char player = (char)a;
+    if (!m_active || !Raw<char>(0x90))
+        return 13;
+    unsigned short &cur = Raw<unsigned short>(0xC);
+    if (g_game.input.MenuUp(player) && cur != 0) {
+        cur = cur - 1;
+    } else if (g_game.input.MenuDown(player) && cur + 1 < Raw<unsigned short>(0xE)) {
+        cur = cur + 1;
+    } else {
+        if (g_game.input.MenuBack(player))
+            return 12;
+        bool ok;
+        if (!b)
+            ok = g_game.input.MenuSelect(player);
+        else
+            ok = g_game.input.MenuAccept(player);
+        if (!ok)
+            return 13;
+        int idx = cur;
+        switch (Raw<signed char>(0x90)) {
+        case 1:
+            switch (idx) {
+            case 0: return 0;
+            case 1: return 1;
+            }
+            break;
+        case 2:
+            if (idx == 0)
+                return 2;
+            break;
+        case 3:
+            switch (idx) {
+            case 0: return 2;
+            case 1: return 3;
+            }
+            break;
+        case 4:
+            switch (idx) {
+            case 0: return 4;
+            case 1: return 5;
+            }
+            break;
+        case 5:
+            switch (idx) {
+            case 0: return 4;
+            case 1: return 6;
+            case 2: return 7;
+            case 3: return 8;
+            }
+            break;
+        case 6:
+            if (Raw<bool>(0x14 + idx * 8))
+                break;
+            switch (idx) {
+            case 0: return 9;
+            case 1: return 10;
+            case 2: return 11;
+            }
+            break;
+        }
+        return 13;
+    }
+    if (Raw<signed char>(0x90) == 6)
+        Func_D2020(cur);
+    return 13;
 }
 
 // FUNCTION: 0x000d1830
@@ -665,188 +783,8 @@ CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
     result.y = y + 1.0f;
     return result;
 }
-
-// The later of two used slots, the lower one on a tie.
-static __forceinline int NewerSlot(const unsigned *stamp, int a, int b)
-{
-    if (stamp[b] > stamp[a])
-        return b;
-    return a;
-}
-
-// FUNCTION: 0x000d29c0 ?NewestSaveSlot@@
-// h7w 104 -> MATCH: every arm returns its own result (VC merges the two slot-0-vs-2 tails into the middle one, as
-// the game), `empty` before `stamp` in the fill loop, and slot 0 vs 1 through NewerSlot. History: esc412 170 -> 104: the `if (empty[0])` arm first (the game's fall-through after `test dl,dl; je` is the slot-0-empty case; ours had `if (!empty[0])` first: 110), stamp stored before empty in the fill loop (104; two loops 108); left: the game places the shared `stamp[0] < stamp[2] ? 2 : 0` tail in the middle (after the empty[1] arm) and the !empty[1] arm's `ja` jumps back into it (esc33 late cross-jump): writing that arm as `if (!empty[2] && stamp[2] > stamp[1]) return <same>; return stamp[0] < stamp[1];` gives the game's block order but the two copies differ by register (ours `cmp esi,[esp+0x14]` vs `cmp esi,eax`), so they do not merge (112); and register homes of the unrolled fill loop (game: empty[0] DL, stamp[0] EAX, stamp[1] ECX, empty[2] BL (EBX pushed), empty[1]/empty[2]/stamp[2] at [esp+1]/[esp+2]/[esp+0xc]; ours pushes EDI instead of EBX and keeps empty[1] in CL); earlier: the game spills the slot 1/2 empty flags and slot 2 timestamp to the stack and tests slot 0 first; ours reads all three first and orders blocks differently; tried: bool locals, arrays, struct array, Ghidra shape, three find-newest loops)
-// Which of the three save slots holds the newest profile (0 when none is in use): flags are
-// "slot empty", the timestamps break ties towards the lower slot.
-// f42i (104, no change; 26 variants): the game's fill loads ascend (empty0, empty1, stamp0, stamp1, empty2, stamp2)
-// and keep stamp0 / stamp1 / empty0 in EAX / ECX / DL, the rest in memory; ours loads stamp2 first. The loop is
-// needed (six explicit statements, any order: 134-141); counted down 126-131, do/while 164, unsigned index, a slot
-// walker, a slot pointer in the body, char flags, output pointers 104, empty stored first 110, two loops 108.
-int NewestSaveSlot()
-{
-    bool     empty[kNumSaveSlots];
-    unsigned stamp[kNumSaveSlots];
-    for (int i = 0; i < kNumSaveSlots; i++) {
-        empty[i] = !!g_saveGame.m_slots[i].profile.empty;
-        stamp[i] = g_saveGame.m_slots[i].profile.timestamp;
-    }
-    if (empty[0]) {
-        if (empty[1]) {
-            if (empty[2])
-                return 0;
-            return 2;
-        }
-        if (empty[2])
-            return 1;
-        return stamp[2] > stamp[1] ? 2 : 1;
-    }
-    if (empty[1]) {
-        if (empty[2])
-            return 0;
-        return stamp[0] < stamp[2] ? 2 : 0;
-    }
-    if (empty[2])
-        return NewerSlot(stamp, 0, 1);
-    if (stamp[2] > stamp[1])
-        return stamp[0] < stamp[2] ? 2 : 0;
-    return NewerSlot(stamp, 0, 1);
-}
-
-// FUNCTION: 0x000d2a90 ?FormatThreeNumbers@@
-void FormatThreeNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b,
-                        const unsigned *c)
-{
-    SWStrArg sa(*a);
-    SWStrArg sb(*b);
-    SWStrArg sc(*c);
-    WStrFormat(dst, fmt, sa.Get(), sb.Get(), sc.Get(), 0);
-}
-
-// FUNCTION: 0x000d2b90 ?FormatTwoNumbers@@
-void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b)
-{
-    SWStrArg sa(*a);
-    SWStrArg sb(*b);
-    WStrFormat(dst, fmt, sa.Get(), sb.Get(), 0, 0);
-}
-
-// FUNCTION: 0x000d1440 ?Release@CB3MessageBoxComponent@@UAEXXZ
-// esc160 / f41e: the entry `push edi` is the pad of an aligned-entry NEED function (it keeps the three Free calls
-// 8-aligned). Release itself held a deleted 8-aligned object: all 29 game callers call it aligned and 8 pad for
-// it, while CFeTexDict::Free 0x1C68C0 is not W (a dead double there costs 14 link MATCHes, relink f41e_r1).
-// CONV_ALIGN_NEED here: whole-program link 19 -> MATCH, 0 lost (relink f41e_r2).
-// Slot 1: gives the box's sprites back to the layer heaps. The three pointer fields at +0x88/+0x8C/+0x4C
-// go through the out-of-line FeFree; the item sprites (+0x38..+0x48) are freed by its inlined copy.
-void CB3MessageBoxComponent::Release()
-{
-    CONV_ALIGN_NEED();
-    m_active = false;
-    g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x88));
-    if (Raw<char>(0x90) != 5)
-        g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x8C));
-    if (Raw<void *>(0x4C)) {
-        g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x4C));
-        Raw<void *>(0x4C) = 0;
-    }
-    if (Raw<void *>(0x38)) {
-        g_feFade.m_texDict.FreeInline(Raw<void *>(0x38), m_layer + 1);
-        Raw<void *>(0x38) = 0;
-    }
-    if (Raw<void *>(0x3C)) {
-        g_feFade.m_texDict.FreeInline(Raw<void *>(0x3C), m_layer + 1);
-        Raw<void *>(0x3C) = 0;
-    }
-    if (Raw<void *>(0x40)) {
-        g_feFade.m_texDict.FreeInline(Raw<void *>(0x40), m_layer + 1);
-        Raw<void *>(0x40) = 0;
-    }
-    if (Raw<void *>(0x44)) {
-        g_feFade.m_texDict.FreeInline(Raw<void *>(0x44), m_layer + 1);
-        Raw<void *>(0x44) = 0;
-    }
-    if (Raw<void *>(0x48)) {
-        g_feFade.m_texDict.FreeInline(Raw<void *>(0x48), m_layer + 1);
-        Raw<void *>(0x48) = 0;
-    }
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Func_ED140();
-    Raw<void *>(0x88) = 0;
-    Raw<void *>(0x8C) = 0;
-}
-
-// FUNCTION: 0x000d1660
-// The list widget's input step (this=EDI; player and accept on the stack, ret 8): up/down move the
-// cursor, back returns 12, accept/select returns the action code of the highlighted entry for the
-// widget's mode (0..11), 13 = nothing happened.
-int CB3MessageBoxComponent::Func_D1660(int a, bool b)
-{
-    char player = (char)a;
-    if (!m_active || !Raw<char>(0x90))
-        return 13;
-    unsigned short &cur = Raw<unsigned short>(0xC);
-    if (g_game.input.MenuUp(player) && cur != 0) {
-        cur = cur - 1;
-    } else if (g_game.input.MenuDown(player) && cur + 1 < Raw<unsigned short>(0xE)) {
-        cur = cur + 1;
-    } else {
-        if (g_game.input.MenuBack(player))
-            return 12;
-        bool ok;
-        if (!b)
-            ok = g_game.input.MenuSelect(player);
-        else
-            ok = g_game.input.MenuAccept(player);
-        if (!ok)
-            return 13;
-        int idx = cur;
-        switch (Raw<signed char>(0x90)) {
-        case 1:
-            switch (idx) {
-            case 0: return 0;
-            case 1: return 1;
-            }
-            break;
-        case 2:
-            if (idx == 0)
-                return 2;
-            break;
-        case 3:
-            switch (idx) {
-            case 0: return 2;
-            case 1: return 3;
-            }
-            break;
-        case 4:
-            switch (idx) {
-            case 0: return 4;
-            case 1: return 5;
-            }
-            break;
-        case 5:
-            switch (idx) {
-            case 0: return 4;
-            case 1: return 6;
-            case 2: return 7;
-            case 3: return 8;
-            }
-            break;
-        case 6:
-            if (Raw<bool>(0x14 + idx * 8))
-                break;
-            switch (idx) {
-            case 0: return 9;
-            case 1: return 10;
-            case 2: return 11;
-            }
-            break;
-        }
-        return 13;
-    }
-    if (Raw<signed char>(0x90) == 6)
-        Func_D2020(cur);
-    return 13;
-}
+void FormatThreeNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b, const unsigned *c);
+void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b);
 
 // esc489: Func_D2020 is compiled everywhere now (was B3_MVP || B3_FINAL_DRAFTS: its harness build gave
 // this=EDI/pos on the stack, ret 4, which cost Func_D1660 0xD1660's MATCH). Its convention (this=ECX copied to
@@ -882,7 +820,6 @@ struct CFeIconXform;
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                              // 0x001C4750
-#include "profile/calculateddata.h"
 
 struct SPlainVec2 { float x, y; };      // a CVec2 without the 8-byte alignment
 struct SPlainVec4 { float x, y, z, w; };
@@ -1177,6 +1114,71 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     PanelBehindTable(g_widgetMgr.m_w49D0, false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
                      &Raw<char>(0xF8), true);
     g_widgetMgr.m_w49D0.Func_ED6C0();
+}
+
+// The later of two used slots, the lower one on a tie.
+static __forceinline int NewerSlot(const unsigned *stamp, int a, int b)
+{
+    if (stamp[b] > stamp[a])
+        return b;
+    return a;
+}
+
+// FUNCTION: 0x000d29c0 ?NewestSaveSlot@@
+// h7w 104 -> MATCH: every arm returns its own result (VC merges the two slot-0-vs-2 tails into the middle one, as
+// the game), `empty` before `stamp` in the fill loop, and slot 0 vs 1 through NewerSlot. History: esc412 170 -> 104: the `if (empty[0])` arm first (the game's fall-through after `test dl,dl; je` is the slot-0-empty case; ours had `if (!empty[0])` first: 110), stamp stored before empty in the fill loop (104; two loops 108); left: the game places the shared `stamp[0] < stamp[2] ? 2 : 0` tail in the middle (after the empty[1] arm) and the !empty[1] arm's `ja` jumps back into it (esc33 late cross-jump): writing that arm as `if (!empty[2] && stamp[2] > stamp[1]) return <same>; return stamp[0] < stamp[1];` gives the game's block order but the two copies differ by register (ours `cmp esi,[esp+0x14]` vs `cmp esi,eax`), so they do not merge (112); and register homes of the unrolled fill loop (game: empty[0] DL, stamp[0] EAX, stamp[1] ECX, empty[2] BL (EBX pushed), empty[1]/empty[2]/stamp[2] at [esp+1]/[esp+2]/[esp+0xc]; ours pushes EDI instead of EBX and keeps empty[1] in CL); earlier: the game spills the slot 1/2 empty flags and slot 2 timestamp to the stack and tests slot 0 first; ours reads all three first and orders blocks differently; tried: bool locals, arrays, struct array, Ghidra shape, three find-newest loops)
+// Which of the three save slots holds the newest profile (0 when none is in use): flags are
+// "slot empty", the timestamps break ties towards the lower slot.
+// f42i (104, no change; 26 variants): the game's fill loads ascend (empty0, empty1, stamp0, stamp1, empty2, stamp2)
+// and keep stamp0 / stamp1 / empty0 in EAX / ECX / DL, the rest in memory; ours loads stamp2 first. The loop is
+// needed (six explicit statements, any order: 134-141); counted down 126-131, do/while 164, unsigned index, a slot
+// walker, a slot pointer in the body, char flags, output pointers 104, empty stored first 110, two loops 108.
+int NewestSaveSlot()
+{
+    bool     empty[kNumSaveSlots];
+    unsigned stamp[kNumSaveSlots];
+    for (int i = 0; i < kNumSaveSlots; i++) {
+        empty[i] = !!g_saveGame.m_slots[i].profile.empty;
+        stamp[i] = g_saveGame.m_slots[i].profile.timestamp;
+    }
+    if (empty[0]) {
+        if (empty[1]) {
+            if (empty[2])
+                return 0;
+            return 2;
+        }
+        if (empty[2])
+            return 1;
+        return stamp[2] > stamp[1] ? 2 : 1;
+    }
+    if (empty[1]) {
+        if (empty[2])
+            return 0;
+        return stamp[0] < stamp[2] ? 2 : 0;
+    }
+    if (empty[2])
+        return NewerSlot(stamp, 0, 1);
+    if (stamp[2] > stamp[1])
+        return stamp[0] < stamp[2] ? 2 : 0;
+    return NewerSlot(stamp, 0, 1);
+}
+
+// FUNCTION: 0x000d2a90 ?FormatThreeNumbers@@
+void FormatThreeNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b,
+                        const unsigned *c)
+{
+    SWStrArg sa(*a);
+    SWStrArg sb(*b);
+    SWStrArg sc(*c);
+    WStrFormat(dst, fmt, sa.Get(), sb.Get(), sc.Get(), 0);
+}
+
+// FUNCTION: 0x000d2b90 ?FormatTwoNumbers@@
+void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b)
+{
+    SWStrArg sa(*a);
+    SWStrArg sb(*b);
+    WStrFormat(dst, fmt, sa.Get(), sb.Get(), 0, 0);
 }
 #undef D2020_CENTRE_Y
 

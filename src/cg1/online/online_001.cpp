@@ -1,5 +1,8 @@
 // Online session helpers: player table and peer slot handling, config/tu_split.csv tu 532
 // (0x1B6640-0x1B8960). Only the small functions are decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/oldnames.h"
 #include <string.h>
 #include <stdio.h>
 #include "net/netsession_min.h"
@@ -9,6 +12,14 @@
 #include "cg1/xnetlink.h"
 #include "cg1/lobbyclient.h"
 #include "net/ipoctets.h"
+
+// The file's own constants, in the game's order (row 543 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTimeRangeA = 4294967300.0f;                               // 2^32: the high half of a 64-bit number as a float
+const float krTimeRangeB = 4294967300.0f;
+const float krTimeRangeC = 4294967300.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants543(float r) { return r * krTimeRangeA + r * krTimeRangeB + r * krTimeRangeC; }
 
 typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
 void NetSendHook(const void *buf);             // 0x1B7450 (not decompiled)

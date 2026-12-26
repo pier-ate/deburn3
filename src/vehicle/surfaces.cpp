@@ -2381,7 +2381,7 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
 struct CTrafficAudioCar;
 struct CTrafficAudioParams;
 void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params);    // 0x00134ED0
-extern struct CVehicleStats g_vehicleStats[];  // 0x00479560
+CVehicleStats g_vehicleStats[12];                        // 0x00479560
 #define g_vehicleStatsBytes IN_OBJECT(g_vehicleStats, 0, char (*)[])  // 0x00479560 g_vehicleStats (0xB0-byte records)
 
 // FUNCTION: 0x00120ba0

@@ -12,43 +12,9 @@
 
 static void (*volatile g_clob)();
 static volatile int g_sk[8];
-
-// 0xB7E60 stand-in: this=EAX, dt on the stack (ret 4); calls out and uses XMM registers.
-void CFeTally::Update(float dt)
-{
-    CONV_STACK(dt);
-    g_sk[0] = (int)this;
-    g_clob();
-    g_sk[1] = (int)dt;
-}
-
-// 0xB79A0 CFeTallyObj::Init: this=EAX, three stack arguments (ret 0xC); holds an 8-aligned frame.
-void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
-{
-    CONV_STACK(dict);
-    CONV_STACK(layerA);
-    CONV_STACK(layerB);
-    ALIGN_NEED();
-    g_sk[2] = (int)this;
-    g_clob();
-    g_sk[3] = (int)dict + layerA + layerB;
-}
-// 0xB8360 / 0xB8410 (this=ECX, kept): leaves.
-void CFeTallyObj::FreeSprites() { g_sk[4] += m_layerA; }
-void CFeTallyObj::FreeAll() { g_sk[5] += m_layerB; }
 typedef void (CFeTallyObj::*PFN_TallyFree)();
 PIN_METHOD(CFeTallyObj, FreeSprites, PFN_TallyFree);
 PIN_METHOD(CFeTallyObj, FreeAll, PFN_TallyFree);
-
-// 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
-CTexture *CTexDict::Find(const char *name)
-{
-    CONV_STACK(name);
-    g_sk[6] = (int)name;
-    g_clob();
-    g_sk[7] = count;
-    return entries[g_sk[7]].tex;
-}
 extern const char *g_tallyTextureNames[];
 void CGt2dFrame::FreeChildren() { g_sk[4] = (int)this; g_clob(); }    // 0x1C1740: this=ECX
 typedef void (CGt2dFrame::*PFN_FreeKids)();

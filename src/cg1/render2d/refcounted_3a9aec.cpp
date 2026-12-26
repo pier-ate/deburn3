@@ -1,4 +1,10 @@
 // Child group component, vtable 0x3A9AEC (config/tu_split.csv tu 550).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/randomconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include "cg1/groupchild.h"
 
 // FUNCTION: 0x001c8720

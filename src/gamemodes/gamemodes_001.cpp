@@ -69,6 +69,11 @@ inline void UpdateSaveScreens()
     if (g_saveFlowMaster.m_current)
         g_saveFlowMaster.m_current->OnMessage(STATEMSG_UPDATE, g_saveFlowMaster.m_context, 0, 0);
 }
+extern const CStateEntry g_saveFlowStates[6] = {         // 0x003850A8
+    { 0x93CB4D00AA95607Fui64, 24 }, { 0x93CB4D00D778FCEFui64, 48 }, { 0x93CB4D00E7330B63ui64, 80 },
+    { 0x93CB4D00BE87CA23ui64, 104 }, { 0x93CB4D008244256Fui64, 136 }, { 0x0000000000000000ui64, 0 },
+};
+
 
 // FUNCTION: 0x00022660
 // Caller 0x18679: g_saveFlowMaster.Init(&g_saveFlow, table 0x384F68, clock 0x4AE1E0). Enters the

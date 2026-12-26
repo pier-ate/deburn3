@@ -1,4 +1,10 @@
 // CPackedTexture fix-up and size, config/tu_split.csv tu 555.
+#include "core/consts/barrier.h"
+#include "core/consts/moremaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/randomconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include "cg1/packedtexture.h"
 
 // ---- movie_003.cpp until q2x (tools/filemerge.py) ----

@@ -17,8 +17,7 @@
 
 static void (*volatile g_fp429)();
 static volatile int g_s429;
-
-CRandom g_random478A40;                     // 0x00478A40
+extern CRandom g_random478A40;
 CVec4 g_40ADE0;                             // 0x0040ADE0
 CVec4 g_40ADF0;                             // 0x0040ADF0
 void *volatile harness_escape_p429[] = { &g_random478A40 };

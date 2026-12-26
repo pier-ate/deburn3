@@ -1,7 +1,28 @@
 // Front-end widget C_vt_003AB478 (config/tu_split.csv tu 284, 0xB8850-0xB9620, .CRT$XCU segment
 // 269: headers H1 H2 H3 H5 H4 H6). Only slot 0 is decompiled so far.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/C_vt_003AB478.h"
 #include "frontend/femisc.h"
 #include "render/trails.h"
@@ -21,12 +42,97 @@
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
 #include "render/graphicsmgr.h"
 
+// The file's own constants, in the game's order (row 283 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTitleTextSize    = 40.0f;
+const float krLineTextSize     = 24.0f;
+const float krLineSpacing      = 26.0f;
+const float krUnlockedTextSize = 26.0f;
+const float krLateStart        = 4.0f;
+const float krFullLength       = 1.0f;
+extern const float krStayTimes[5] = { 2.5f, 2.0f, 2.0f, -1.0f, -1.0f }; // the numbers Setup writes at +0x5C; -1 = stays
+// Layout tables (.rdata 0x3956E0 / 0x395708): per-element fade duration and heap layer offset.
+static const float kLayoutFadeTime[5] = { 0.3f, 0.3f, 0.3f, 0.25f, 0.6f };
+extern const float krCarStayTimes[5] = { 2.5f, 2.0f, 2.0f, -1.0f, -1.0f }; // the same for mode 7
+static const unsigned char kLayoutLayer[5] = { 0, 0, 0, 1, 1 };
+extern const int g_fe395710[3][2] = { { 2871, 2872 }, { 2873, 2874 }, { 2875, 2876 } }; // 0x00395710 (b6x: a row per layout mode m_78, as g_fe395728)
+extern const int g_fe395728[3] = { 3126, 3127, 3984 };   // 0x00395728
+extern const int knNoText = 0xF90; // text id of an empty line
+
+const CVec2 kTitlePosition(320.0f, 180.0f);                             // 0x004065A0
+const CVec2 kFirstLinePosition(320.0f, 220.0f);                         // 0x004065A8
+const CVec2 kLineStep(0.0f, 26.0f);                                     // 0x004065B0
+const CVec2 kUnlockedPosition(krMenuPageRightEdge - 16.0f, 330.0f);     // 0x004065B8 594
+const CVec2 kCarNamePosition(krMenuPageRightEdge - 16.0f, 380.0f);      // 0x004065C0 594
+const float krMessageBlinkScale = krTwoPi * 0.6f;                       // 0x0056FCA0 3.76991
+const float krLateSpan = krFullLength * 7.0f;                           // 0x0056FC58 7
+const float krTotalWindow = krLateSpan + 2.0f;                          // 0x0056FCA4 9
+const float krCarStartTimes[5] = { 0.5f, 1.0f, 1.0f, krLateSpan + 1.8f, krLateSpan + 1.0f }; // 0x0041919C, mode 7; the last two 8.8 8
+const float krStartTimes[5] = { 1.0f, 1.5f, 1.5f, krLateSpan + 1.8f, krLateSpan + 1.0f }; // 0x00419188; the last two 8.8 8
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants283(float r) { return r * krLineSpacing + r * krLateStart + r * krPopupWidth; }
+
 extern const int g_fe395710[][2];       // 0x395710 (stride 8; text ids of the layout modes)
 extern const int g_fe395728[];          // 0x395728
 extern const int g_carTextIds[];        // 0x39FFB8 text id per car index
-// Start values of the five numbers at +0x48; [1] for mode 7. (q3x: they stand right behind the trail definitions and were read as
-// g_trailDefs[6], past that table's end.)
-extern float g_fe_419188[2][5];         // 0x00419188
+
+
+// FUNCTION: 0x000b8850
+// (esc325 9 -> MATCH: the five bytes at +0x20 are cleared by a byte loop. The loop's own zero (`xor ecx,ecx`,
+// stored as `mov [+0x20],ecx / mov [+0x24],cl`) is not shared with the bool `m_0B = false`, which stays
+// `mov byte,0`; with two separate constant-0 stores (int + char) the byte zeros were CSE'd and +0x0B took CL.
+// memset(.., 0, 5) gives the same split but addresses through `lea edx,[eax+0x20]` (21). esc252: the +0x48 block
+// written through a `float *c` and m_mode re-read from memory as in the game.)
+// Resets the widget for `mode` and loads that mode's colour/size tuning, then lays it out.
+bool C_vt_003AB478::Setup(int mode, int arg)
+{
+    m_mode = mode;
+    m_active = true;
+    m_0B = false;
+    m_time = 0.0f;
+    Raw<int>(0x78) = arg;
+    for (int i = 0; i < 5; i++)
+        m_20[i] = 0;
+    const float *d = krStartTimes;
+    float *c = &Raw<float>(0x48);   // five values at +0x48, their rates at +0x5C
+    if (m_mode == 7) {
+        const float *e = krCarStartTimes;       // mode 7
+        c[0] = e[0];
+        c[5] = 2.5f;
+        c[1] = e[1];
+        c[6] = 2.0f;
+        c[2] = e[2];
+        c[7] = 2.0f;
+        c[3] = e[3];
+        c[8] = -1.0f;
+        float last = e[4];
+        c[9] = -1.0f;
+        float t = krTotalWindow;
+        c[4] = last;
+        Raw<float>(0x74) = t;
+        Func_B8BC0();
+        return true;
+    }
+    c[0] = d[0];
+    c[5] = 2.5f;
+    c[1] = d[1];
+    c[6] = 2.0f;
+    c[2] = d[2];
+    c[7] = 2.0f;
+    c[3] = d[3];
+    c[8] = -1.0f;
+    c[4] = d[4];
+    c[9] = -1.0f;
+    Raw<float>(0x74) = krFullLength;
+    if (m_mode == 3 || m_mode == 11 || m_mode == 10 || m_mode == 9) {
+        c[0] += 4.0f;
+        c[1] += 4.0f;
+        c[2] += 4.0f;
+    }
+    Func_B8BC0();
+    return true;
+}
 
 // FUNCTION: 0x000b89e0
 // Slot 0: advance the timer and re-lay out in mode 7, or while 0x4D4244 is 0x17.
@@ -79,9 +185,6 @@ extern float g_hudPromptTable[];        // 0x0054FE20 (placeholder)
 extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x30)
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0 (scale=EAX, view on the stack)
 void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
-#include "core/vec2init.h"
-extern SVec2Init g_fe4065A0Data[];  // 0x004065A0
-#define g_fe4065A0 ((CVec2 *)g_fe4065A0Data)
 
 // CHudSprite::SetPromptText (0x5AA60, src/game/game_010.cpp) as the game inlines it here (same copy as
 // C_vt_003AB500.cpp's FeInlinePromptText).
@@ -205,11 +308,11 @@ void C_vt_003AB478::Func_B8BC0()
     {
         CFeSpriteDef *spr = m_sprites[0];
         FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_graphicsManager.m_font,
-                           (const wchar_t *)g_textBank->strings[0x389], &g_fe4065A0[0], CVec2(0.5f, 0.5f),
-                           &g_feFade.m_white, 1, 1, 1, 40.0f, 40.0f, 0, FLT_MAX);
+                           (const wchar_t *)g_textBank->strings[0x389], &kTitlePosition, CVec2(0.5f, 0.5f),
+                           &g_feFade.m_white, 1, 1, 1, krTitleTextSize, krTitleTextSize, 0, FLT_MAX);
     }
-    PromptTextRef((CHudSprite *)m_sprites[1], (const wchar_t *)g_textBank->strings[v0], g_fe4065A0[1], CVec2(0.5f, 0.5f),
-                  0, 24.0f);
+    PromptTextRef((CHudSprite *)m_sprites[1], (const wchar_t *)g_textBank->strings[v0], kFirstLinePosition, CVec2(0.5f, 0.5f),
+                  0, krLineTextSize);
     Raw<CVec2>(0x28) = m_sprites[1]->pos;
     Raw<CVec2>(0x38) = m_sprites[1]->size;
     if (v1 != 0xF90) {
@@ -217,20 +320,20 @@ void C_vt_003AB478::Func_B8BC0()
         m_sprites[2] = spr;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos;
-        pos = g_fe4065A0[1] + g_fe4065A0[2];        // h14w: the anchor first (53 -> 49)
+        pos = kFirstLinePosition + kLineStep;      // h14w: the anchor first (53 -> 49)
         // Both arms read the same text: a plain read loads it too early and moves v1 out of its register (m4x 49 -> MATCH).
         PromptTextRef((CHudSprite *)spr,
-                      (const wchar_t *)(root ? g_textBank->strings[v1] : g_textBank->strings[v1]), pos, pivot, 0, 24.0f);
+                      (const wchar_t *)(root ? g_textBank->strings[v1] : g_textBank->strings[v1]), pos, pivot, 0, krLineTextSize);
         Raw<CVec2>(0x30) = m_sprites[2]->pos;
         Raw<CVec2>(0x40) = m_sprites[2]->size;
     }
     if (v2 != 0xF90) {
         m_sprites[4] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         m_sprites[3] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        TitleTextRef((CFeSprite *)m_sprites[4], g_fe4065A0[4], CVec2(1.0f, 1.0f), g_textBank->strings[v2]);
-        PromptTextRef((CHudSprite *)m_sprites[3], (const wchar_t *)g_textBank->strings[0xB26], g_fe4065A0[3],
-                      CVec2(0.5f, 0.5f), 1, 26.0f);
-        CVec2 p = g_fe4065A0[3];
+        TitleTextRef((CFeSprite *)m_sprites[4], kCarNamePosition, CVec2(1.0f, 1.0f), g_textBank->strings[v2]);
+        PromptTextRef((CHudSprite *)m_sprites[3], (const wchar_t *)g_textBank->strings[0xB26], kUnlockedPosition,
+                      CVec2(0.5f, 0.5f), 1, krUnlockedTextSize);
+        CVec2 p = kUnlockedPosition;
         CFeSpriteDef *s = m_sprites[3];
         p.x -= (s->size.x + s->pos.x) - s->pos.x;
         s->pos = p;
@@ -251,88 +354,6 @@ void C_vt_003AB478::Func_B8BC0()
     } while (n);
 }
 
-// FUNCTION: 0x000b95b0
-// Registers the widget (6 layers) and clears its state; the layout is still raw offsets.
-// esc48_constsched: the trailing +0x24/+0x38 clear is a 5-trip loop; with the (unrolled) loop in the function the
-// shared `mov dl,1` is loaded at its first use (after the 0x65 store), as in the game; written out it is hoisted.
-void C_vt_003AB478::Init()
-{
-    Register(6);
-    Raw<int>(0x20) = 0;
-    Raw<int>(0x4C) = 0;
-    Raw<int>(0x50) = 0;
-    Raw<int>(0x54) = 0;
-    Raw<int>(0x58) = 0;
-    Raw<bool>(0x65) = false;
-    Raw<bool>(0x66) = Raw<bool>(0x67) = true;
-    for (int i = 0; i < 5; i++) {           // two 5-entry int arrays at +0x24 and +0x38
-        Raw<int>(0x24 + i * 4) = 0;
-        Raw<int>(0x38 + i * 4) = 0;
-    }
-}
-
-extern float g_fe_56FCA4;               // 0x56FCA4
-
-// FUNCTION: 0x000b8850
-// (esc325 9 -> MATCH: the five bytes at +0x20 are cleared by a byte loop. The loop's own zero (`xor ecx,ecx`,
-// stored as `mov [+0x20],ecx / mov [+0x24],cl`) is not shared with the bool `m_0B = false`, which stays
-// `mov byte,0`; with two separate constant-0 stores (int + char) the byte zeros were CSE'd and +0x0B took CL.
-// memset(.., 0, 5) gives the same split but addresses through `lea edx,[eax+0x20]` (21). esc252: the +0x48 block
-// written through a `float *c` and m_mode re-read from memory as in the game.)
-// Resets the widget for `mode` and loads that mode's colour/size tuning, then lays it out.
-bool C_vt_003AB478::Setup(int mode, int arg)
-{
-    m_mode = mode;
-    m_active = true;
-    m_0B = false;
-    m_time = 0.0f;
-    Raw<int>(0x78) = arg;
-    for (int i = 0; i < 5; i++)
-        m_20[i] = 0;
-    const float *d = g_fe_419188[0];
-    float *c = &Raw<float>(0x48);   // five values at +0x48, their rates at +0x5C
-    if (m_mode == 7) {
-        c[0] = d[5];
-        c[5] = 2.5f;
-        c[1] = d[6];
-        c[6] = 2.0f;
-        c[2] = d[7];
-        c[7] = 2.0f;
-        c[3] = d[8];
-        c[8] = -1.0f;
-        float last = d[9];
-        c[9] = -1.0f;
-        float t = g_fe_56FCA4;
-        c[4] = last;
-        Raw<float>(0x74) = t;
-        Func_B8BC0();
-        return true;
-    }
-    c[0] = d[0];
-    c[5] = 2.5f;
-    c[1] = d[1];
-    c[6] = 2.0f;
-    c[2] = d[2];
-    c[7] = 2.0f;
-    c[3] = d[3];
-    c[8] = -1.0f;
-    c[4] = d[4];
-    c[9] = -1.0f;
-    Raw<float>(0x74) = 1.0f;
-    if (m_mode == 3 || m_mode == 11 || m_mode == 10 || m_mode == 9) {
-        c[0] += 4.0f;
-        c[1] += 4.0f;
-        c[2] += 4.0f;
-    }
-    Func_B8BC0();
-    return true;
-}
-
-
-// Layout tables (.rdata 0x3956E0 / 0x395708): per-element fade duration and heap layer offset.
-static const float kLayoutFadeTime[5] = { 0.3f, 0.3f, 0.3f, 0.25f, 0.6f };
-static const unsigned char kLayoutLayer[5] = { 0, 0, 0, 1, 1 };
-extern float g_fe_56FCA0;               // 0x0056FCA0
 
 // Scalar times vector, scalar first (Layout's pulse scale of an element's base size).
 static inline CVec2 ScaleVec2(float s, const CVec2 &v)
@@ -391,7 +412,7 @@ void C_vt_003AB478::Layout()
         switch (i) {
         case 0:
         case 3:
-            v->spr[i]->m_2C = g_fe_56FCA0 * inv;
+            v->spr[i]->m_2C = krMessageBlinkScale * inv;
             if (!v->played[i]) {
                 SfxPlayInline(g_sfx.m_channelB, 0xB9A33E7654300000ui64, 0.7f, 1.0f, false, 0.0f);
                 v->played[i] = 1;
@@ -439,15 +460,26 @@ void C_vt_003AB478::Layout()
     }
 }
 
+// FUNCTION: 0x000b95b0
+// Registers the widget (6 layers) and clears its state; the layout is still raw offsets.
+// esc48_constsched: the trailing +0x24/+0x38 clear is a 5-trip loop; with the (unrolled) loop in the function the
+// shared `mov dl,1` is loaded at its first use (after the 0x65 store), as in the game; written out it is hoisted.
+void C_vt_003AB478::Init()
+{
+    Register(6);
+    Raw<int>(0x20) = 0;
+    Raw<int>(0x4C) = 0;
+    Raw<int>(0x50) = 0;
+    Raw<int>(0x54) = 0;
+    Raw<int>(0x58) = 0;
+    Raw<bool>(0x65) = false;
+    Raw<bool>(0x66) = Raw<bool>(0x67) = true;
+    for (int i = 0; i < 5; i++) {           // two 5-entry int arrays at +0x24 and +0x38
+        Raw<int>(0x24 + i * 4) = 0;
+        Raw<int>(0x38 + i * 4) = 0;
+    }
+}
+
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-#include "core/vec2init.h"
-extern const int g_fe395710[3][2] = { { 2871, 2872 }, { 2873, 2874 }, { 2875, 2876 } }; // 0x00395710 (b6x: a row per layout mode m_78, as g_fe395728)
-extern const int g_fe395728[3] = { 3126, 3127, 3984 };   // 0x00395728
-SVec2Init g_fe4065A0Data[5] = {                          // 0x004065A0
-    { 320.0f, 180.0f }, { 320.0f, 220.0f }, { 0.0f, 26.0f }, { StartValue(594.0f), 330.0f },
-    { StartValue(594.0f), 380.0f },
-};
-float g_fe_56FCA0 = StartValue(3.7699115f);              // 0x0056FCA0
-float g_fe_56FCA4 = StartValue(9.0f);                    // 0x0056FCA4
 // ==== end of data ====

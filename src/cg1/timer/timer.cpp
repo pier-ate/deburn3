@@ -1,7 +1,16 @@
 // Frame timer, config/tu_split.csv tu 529. 0x1B57A0 and 0x1B57E0 at the start of the CSV range
 // are input code (pad manager) and live in src/cg1/input/pad.cpp.
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/oldnames.h"
 #include "core/maths.h"
 #include "cg1/frametimer.h"
+
+// The file's own constants, in the game's order (row 540 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTickRange = 4294967300.0f;                                // 2^32: the high half of a 64-bit number as a float
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants540(float r) { return r * krTickRange; }
 
 // FUNCTION: 0x001b5880
 void CFrameTimer::Init(float stepMs, float maxBehindMs)

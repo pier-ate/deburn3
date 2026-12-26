@@ -41,7 +41,7 @@
 #define kLayoutH6_2_5a      krInvFontScaleX
 #define kLayoutH6_2_5b      krInvFontScaleY
 #define kGridSpanX          krScrollPixelsX
-#define kGridSpanY          krScrollSpanY
+#define kGridSpanY          krTileGridSizeY
 #define kGridCellsSpanX     krBackdropColumns
 #define kGridCellsSpanY     krTileMapCellsY
 #define kGridInvCell        krOneOverTilePixels
@@ -51,7 +51,7 @@
 #define kGridCellsY         krLayoutRows
 #define kElemWidth          krTitleBarHeight
 #define kElemHeight         krHelpBarRowHeight
-#define kElemWidthCopy      krBodyTop
+#define kElemWidthCopy      krBodyPosY
 #define kElemTop            krContentOuterHeight
 #define kElemTop2           krContentHeight
 #define kGridRowLast        krBodyRows

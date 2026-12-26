@@ -1,7 +1,28 @@
 // Front-end widget code (config/tu_split.csv tu 327, 0xEDDC0-0xEE490, .CRT$XCU segment 309: headers
 // H1 H2 H3 H5 H4 H6). One function: the loading screen's hint panel for C_vt_003AB548.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -17,39 +38,39 @@
 #include "render/graphicsmgr.h"
 #include "frontend/feheaploop.h"        // FreeInLoop
 
-extern float g_fe_571E20;               // 0x00571E20 (right edge the hint text may reach)
+// The file's own constants, in the game's order (row 323 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krHintBarWidth    = 110.0f;
+const float krHintTextHeight  = 27.0f;
+const float krHintRowStep     = 33.0f;
+const float krHintTitleHeight = 36.0f;
+const float krHintTitleWidth  = 400.0f;
+const float krHintBarHeight   = 28.0f;
+const float krHintCapWidth    = 500.0f;
 
-// The panel's layout (.data 0x4087B0, file-static in the original): pairs of floats. g2: four x values were 0 here; the game's
-// initialisers set them (they are 0 in the image). m31w: separate objects, not one table: the game has one initialiser
-// for each of the four (0x2B3030 on, 0x4087B8 / D0 / E0 / E8).
-struct SPair { float x, y; };
-static SPair s_hdrTextPos = { 556.0f, 107.0f };         // 0x4087B0 header text position
-static SPair s_hdrPos     = { 140.0f, 107.0f };         // 0x4087B8 header image / cap position
-static SPair s_textPos    = { 120.0f, 140.0f };         // 0x4087C0 text row origin
-static SPair s_textStep   = { -30.0f, 33.0f };          // 0x4087C8 text row step
-static SPair s_imgPos     = { 140.0f, 140.0f };         // 0x4087D0 image row origin
-static SPair s_imgStep    = { 0.0f, 33.0f };            // 0x4087D8 image row step
-static SPair s_unused7E0  = { 570.0f, 360.0f };         // 0x4087E0 (unused here)
-static SPair s_unused7E8  = { 640.0f, 360.0f };         // 0x4087E8 (unused here)
-static SPair s_hdrUv0     = { 0.0f, 0.1640625f };       // 0x4087F0 header image uv0
-static SPair s_hdrUv1     = { 0.6484375f, 0.3984375f }; // 0x4087F8 header image uv1
-static SPair s_rowUv[2][2] = {                          // 0x408800 the bars of row 0 and 1: uv0, uv1
-    { { 0.0f, 0.4296875f }, { 0.6484375f, 0.65625f } },
-    { { 0.0f, 0.6875f }, { 0.6484375f, 0.9140625f } },
-};
-static SPair s_capUv0     = { 0.6640625f, 0.1640625f }; // 0x408820 cap uv0
-static SPair s_capUv1     = { 1.0f, 0.3984375f };       // 0x408828 cap uv1
-#define PAIR(p) (*(const CVec2 *)&(p))
+const CVec2 kHintTitlePosition(556.0f, 107.0f);                         // 0x004087B0
+const CVec2 kHintTitleBarPosition(krMenuTotalWidth - krHintCapWidth, 107.0f); // 0x004087B8 140
+const CVec2 kHintTextPosition(120.0f, 140.0f);                          // 0x004087C0
+const CVec2 kHintTextStep(-30.0f, 33.0f);                               // 0x004087C8
+const CVec2 kHintBarPosition(krMenuTotalWidth - krHintCapWidth, 140.0f); // 0x004087D0 140
+const CVec2 kHintBarStep(0.0f, 33.0f);                                  // 0x004087D8
+const CVec2 kHintPromptPosition(krMenuPageRightEdge - 40.0f, 360.0f);   // 0x004087E0 570 no reader known, as the next
+const CVec2 kHintPromptBarPosition(krMenuTotalWidth, 360.0f);           // 0x004087E8 640
+const CVec2 kHintTitleUV0(0.0f, 0.1640625f);                            // 0x004087F0
+const CVec2 kHintTitleUV1(0.6484375f, 0.3984375f);                      // 0x004087F8
+const CVec2 kHintRowUVs[4] = { CVec2(0.0f, 0.4296875f), CVec2(0.6484375f, 0.65625f), CVec2(0.0f, 0.6875f), CVec2(0.6484375f, 0.9140625f) }; // 0x00408800
+const CVec2 kHintCapUV0(0.6640625f, 0.1640625f);                        // 0x00408820
+const CVec2 kHintCapUV1(1.0f, 0.3984375f);                              // 0x00408828
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants323(float r) { return r * krHintTextHeight + r * krHintRowStep + r * krHintBarHeight; }
+
 
 // m31w (rules 200, 208): named constants; the number of names decides the operand order of the row products. Harness: 6
 // to 8 names 9, 9 to 18 names 29. The link turns the same product between 8 and 9 names (seen in scratch copies; this text's
 // own score in the link is not measured). p8x: the font as a member of g_graphicsManager counts as one name more (29), so the row
 // text's height 27.0f is a plain number now (0); with g_feFade as one object the bars' height 28.0f too.
-static const float kHintTitleHeight = 36.0f;
+// (q15x) krHintTitleHeight, krHintTitleWidth, krHintBarWidth and krHintCapWidth are among the constants above.
 static const float kHintTitleSpacing = 1.5f;
-static const float kHintTitleWidth = 400.0f;
-static const float kHintBarWidth = 110.0f;
-static const float kHintCapWidth = 500.0f;
 
 // FUNCTION: 0x000eddc0 (matched m35x 9 -> 0, 13 builds: the dead read of s_textStep.x in front. Older: m31w 44 -> 9, 60 builds: names, harness pool (common/litpool.h), the text row without its helper. Left, one product: the text row's
 // x (game a copy of i times s_textStep.x from memory, ours the step loaded first). With 9 or more names x is right and y turns (29). m28w 44 unchanged, 27 builds: `off + base` against `base + off` follows the symbol numbers: one named constant or one pool constant less turns more sums the wrong way (70 / 72), none turns the
@@ -79,7 +100,7 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
 {
     // m35x, needed for the match: a dead read, no code. It gives s_textStep.x a lower symbol number than the row loop would, so the
     // row's `x * i` takes i first and `y * i` takes y first, as in the game (operand order follows these numbers).
-    { float z = s_textStep.x; }
+    { float z = kHintTextStep.x; }
     int tex = g_feFade.m_texDict.m_textureId;
     CTexDict *hud = g_hudTextures;
     int layer = w->m_layer;
@@ -91,7 +112,7 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
     w->m_0C = head;
     if (kind == 2) {
         CVec2 pivot(1.0f, 0.5f);
-        head->SetText(&PAIR(s_hdrTextPos), &pivot, &g_feFade.m_text, &g_feFade.m_text2, kHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], 0x33, kHintTitleWidth);
+        head->SetText(&kHintTitlePosition, &pivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], 0x33, krHintTitleWidth);
         return true;
     }
     int base;
@@ -106,60 +127,59 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
         CFeSpriteDef *text = g_feFade.m_texDict.Alloc(tex, textLayer);
         ((void **)&w->m_18)[i] = text;
         CVec2 textPivot(0.0f, 0.5f);
-        CVec2 anchor = PAIR(s_textStep) * (float)i + PAIR(s_textPos);
+        CVec2 anchor = kHintTextStep * (float)i + kHintTextPosition;
         text->SetupFontText(27.0f, g_graphicsManager.m_font, &anchor, &textPivot, &g_feFade.m_white, g_textBank->strings[base + 1 + i], g_2dTextDraw[2]);
         *(CVec2 *)&text->textScale = CVec2(1.2f / text->size.x, 1.2f / text->size.y);
 
         CFeSprite *bar = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
         w->m_pairs[i].first = bar;
-        CVec2 imgPos = PAIR(s_imgPos) + PAIR(s_imgStep) * (float)i;
-        CVec2 imgSize(kHintBarWidth, 28.0f);
+        CVec2 imgPos = kHintBarPosition + kHintBarStep * (float)i;
+        CVec2 imgSize(krHintBarWidth, 28.0f);
         CVec2 imgPivot(1.0f, 0.5f);
         bar->SetImage(&imgPos, &imgPivot, &imgSize, &g_feFade.m_white, bars,
-                      &((const CVec2 *)s_rowUv[i])[0], &((const CVec2 *)s_rowUv[i])[1], 0);
+                      &kHintRowUVs[i * 2], &kHintRowUVs[i * 2 + 1], 0);
 
         CFeSprite *cap = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
         w->m_pairs[i].second = cap;
-        CVec2 capPos = PAIR(s_imgStep) * (float)i + PAIR(s_imgPos);
-        CVec2 capSize(kHintCapWidth, 28.0f);     // i3x: 500 wide, like the end image (0xEDF56 loads 0x3A2808), not 110
+        CVec2 capPos = kHintBarStep * (float)i + kHintBarPosition;
+        CVec2 capSize(krHintCapWidth, 28.0f);     // i3x: 500 wide, like the end image (0xEDF56 loads 0x3A2808), not 110
         CVec2 capPivot(0.0f, 0.5f);
         cap->SetImage(&capPos, &capPivot, &capSize, &g_feFade.m_white, bars,
-                      &PAIR(s_capUv0), &PAIR(s_capUv1), 0);
+                      &kHintCapUV0, &kHintCapUV1, 0);
 
         // The line may not run past the panel's right edge: shrink it to fit and place it again.
         CFeSpriteDef *&line = ((CFeSpriteDef **)&w->m_18)[i];   // h14w: a reference, re-read at each use (346 -> 275)
         CVec2 sz = line->size;
         CVec2 at = line->pos;
-        if (sz.x + at.x > g_fe_571E20) {
-            float k = (g_fe_571E20 - at.x) / sz.x;
+        if (sz.x + at.x > krMenuPageRightEdge) {
+            float k = (krMenuPageRightEdge - at.x) / sz.x;
             sz.x = sz.x * k;
             sz.y = sz.y * k;
             line->size = sz;
-            line->pos = PAIR(s_textStep) * (float)i + PAIR(s_textPos) - sz * CVec2(0.0f, 0.5f);
+            line->pos = kHintTextStep * (float)i + kHintTextPosition - sz * CVec2(0.0f, 0.5f);
         }
     }
     CVec2 headPivot(1.0f, 0.5f);
-    ((CFeSprite *)w->m_0C)->SetText(&PAIR(s_hdrTextPos), &headPivot, &g_feFade.m_text, &g_feFade.m_text2, kHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], 0x33, kHintTitleWidth);
+    ((CFeSprite *)w->m_0C)->SetText(&kHintTitlePosition, &headPivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], 0x33, krHintTitleWidth);
 
     CFeSprite *hdrImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
     w->m_10 = hdrImg;
-    CVec2 hdrSize(kHintBarWidth, 28.0f);
+    CVec2 hdrSize(krHintBarWidth, 28.0f);
     CVec2 hdrPivot(1.0f, 0.5f);
-    hdrImg->SetImage(&PAIR(s_hdrPos), &hdrPivot, &hdrSize, &g_feFade.m_white, bars,
-                     &PAIR(s_hdrUv0), &PAIR(s_hdrUv1), 0);
+    hdrImg->SetImage(&kHintTitleBarPosition, &hdrPivot, &hdrSize, &g_feFade.m_white, bars,
+                     &kHintTitleUV0, &kHintTitleUV1, 0);
 
     CFeSprite *endImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
     w->m_14 = endImg;
-    CVec2 endSize(kHintCapWidth, 28.0f);
+    CVec2 endSize(krHintCapWidth, 28.0f);
     CVec2 endPivot(0.0f, 0.5f);
-    endImg->SetImage(&PAIR(s_hdrPos), &endPivot, &endSize, &g_feFade.m_white, bars,
-                     &PAIR(s_capUv0), &PAIR(s_capUv1), 0);
+    endImg->SetImage(&kHintTitleBarPosition, &endPivot, &endSize, &g_feFade.m_white, bars,
+                     &kHintCapUV0, &kHintCapUV1, 0);
     return true;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_fe_571E20 = StartValue(610.0f);                  // 0x00571E20
 // ==== end of data ====
 
 // ---- C_vt_003AB548.cpp until q2x (tools/filemerge.py) ----

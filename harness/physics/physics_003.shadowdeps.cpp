@@ -4,10 +4,8 @@
 #include "render/graphicsmgr.h"
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (shadow.cpp SetupBlobShadow)
 void *volatile g_p3gm = &g_graphicsManager;
-// Callees that src/render/shadow.cpp gained in wave 4 (3dbdaab); without them this TU failed to link
-// (silently 0/0 until progress.py reported build errors). Same shapes as harness/render/shadow.drv.cpp.
-unsigned char g_texturedFlag;           // 0x004A1D2A
-int           g_blendMode;              // 0x004A1D30
+extern unsigned char g_texturedFlag;
+extern int g_blendMode;
 void         *g_rwBoundTexture;         // 0x0075DB70
 static void (*volatile g_p3fp)();
 static volatile int g_p3sink;

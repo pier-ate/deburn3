@@ -1,5 +1,13 @@
 // Net message: a player's voice-chat state (type 0x11). Lives at +0xC58 in the per-player object;
 // 0x9FBCA posts it with a state derived from the voice status (0x001044E0).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "net/netmsg.h"
 
 struct CNetMsgVoiceState : CNetMsgHeader

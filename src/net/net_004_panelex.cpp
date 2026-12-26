@@ -4,6 +4,7 @@
 #define OWN_g_feArrowTexture            // (b6x) config/inobject_keep.txt
 #include "net/fesprites.h"
 #include "cg1/twod.h"
+#include "render/texrect.h"
 #include "frontend/fetextures.h"
 #include "frontend/fefade.h"
 
@@ -15,12 +16,13 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
 #define g_fePanelTexA       (g_feArrowTexture[7])       // 0x00464670
 #define g_fePanelTexC       (g_feArrowTexture[8])       // 0x00464674
 #define g_fePanelTexD       (g_feArrowTexture[9])       // 0x00464678
-extern CVec2 g_fePanelCorner[2];        // 0x00409800 (32, 32), 0x00409808 (16, 16): corner size in pixels
-extern float g_fePanelLineW;            // 0x00572808 (1.9)
-extern float g_fePanelEdge;             // 0x00572814 (1.0)
-extern CVec2 g_fePanelUvOpen[2];        // 0x005727E0
-extern CVec2 g_fePanelUvFill[2];        // 0x005727F8
-extern CVec2 g_fePanelUvClosed[2];      // 0x00572838
+// The file's own constants are in net_004.cpp.
+extern const CVec2    kPanelCorner[2];  // 0x00409800 (32, 32), 0x00409808 (16, 16): corner size in pixels
+extern const float    krPanelLine;      // 0x00572808 (1.9)
+extern const float    krPanelRim;       // 0x00572814 (1.0)
+extern const CTexRect kOpenUVs;         // 0x005727E0
+extern const CTexRect kPanelRect;       // 0x005727F8
+extern const CTexRect kFrameClosedUVs;        // 0x00572838
 
 // The panel's own data behind the sprite's common part (+0x20).
 struct SFePanelCtx
@@ -72,30 +74,30 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
     }
     CVec4 mid = Lerp(lo, hi, 0.5f);
     CVec2 px = spr->size * ctx->invSize;
-    CVec2 edge = px * g_fePanelEdge;
+    CVec2 edge = px * krPanelRim;
     CVec2 line = px * 2.0f;
     CVec2 origin(0.0f, 0.0f);
     if (ctx->style) {
-        edge = px * g_fePanelLineW * 0.5f;
-        line = px * g_fePanelLineW;
+        edge = px * krPanelLine * 0.5f;
+        line = px * krPanelLine;
     }
     CVec2 corner;
     if (!(ctx->flags & FEPANEL_PLAIN) && !(ctx->flags & FEPANEL_OTHER_TEX)) {
         if (ctx->flags & FEPANEL_SMALL) {
-            corner = px * g_fePanelCorner[1];
+            corner = px * kPanelCorner[1];
             Set2DTextureOutOfLine(g_fePanelTexA);
         } else {
-            corner = px * g_fePanelCorner[0];
+            corner = px * kPanelCorner[0];
             Set2DTextureOutOfLine(g_fePanelTexB);
         }
         fill = lo;
     } else {
         C2DTexture *tex;
         if (ctx->flags & FEPANEL_SMALL) {
-            corner = px * g_fePanelCorner[1];
+            corner = px * kPanelCorner[1];
             tex = g_fePanelTexD;
         } else {
-            corner = px * g_fePanelCorner[0];
+            corner = px * kPanelCorner[0];
             tex = g_fePanelTexC;
         }
         Set2DTexture(tex);
@@ -126,38 +128,38 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
     c[7].Set((GX(spr->pos) + zero) + GX(spr->size), GY(c[8]));
     CVec2 *uv = &c[10];
     if (ctx->flags & FEPANEL_OPEN_START) {
-        uv[0].x = g_fePanelUvOpen[0].x;
-        uv[0].y = g_fePanelUvOpen[0].y;
-        uv[1].x = g_fePanelUvOpen[1].x;
-        uv[1].y = g_fePanelUvOpen[1].y;
+        uv[0].x = kOpenUVs.uv0.x;
+        uv[0].y = kOpenUVs.uv0.y;
+        uv[1].x = kOpenUVs.uv1.x;
+        uv[1].y = kOpenUVs.uv1.y;
     } else {
-        uv[0].x = g_fePanelUvFill[0].x;
-        uv[0].y = g_fePanelUvFill[0].y;
-        uv[1].x = g_fePanelUvFill[1].x;
-        uv[1].y = g_fePanelUvFill[1].y;
+        uv[0].x = kPanelRect.uv0.x;
+        uv[0].y = kPanelRect.uv0.y;
+        uv[1].x = kPanelRect.uv1.x;
+        uv[1].y = kPanelRect.uv1.y;
     }
-    uv[2].x = g_fePanelUvFill[0].x;
-    uv[2].y = g_fePanelUvFill[0].y;
-    uv[3].x = g_fePanelUvFill[1].x;
-    uv[3].y = g_fePanelUvFill[1].y;
-    uv[4].x = g_fePanelUvFill[0].x;
-    uv[4].y = g_fePanelUvFill[0].y;
-    uv[5].x = g_fePanelUvFill[1].x;
-    uv[5].y = g_fePanelUvFill[1].y;
-    uv[6].x = g_fePanelUvFill[0].x;
-    uv[6].y = g_fePanelUvFill[0].y;
-    uv[7].x = g_fePanelUvFill[1].x;
-    uv[7].y = g_fePanelUvFill[1].y;
+    uv[2].x = kPanelRect.uv0.x;
+    uv[2].y = kPanelRect.uv0.y;
+    uv[3].x = kPanelRect.uv1.x;
+    uv[3].y = kPanelRect.uv1.y;
+    uv[4].x = kPanelRect.uv0.x;
+    uv[4].y = kPanelRect.uv0.y;
+    uv[5].x = kPanelRect.uv1.x;
+    uv[5].y = kPanelRect.uv1.y;
+    uv[6].x = kPanelRect.uv0.x;
+    uv[6].y = kPanelRect.uv0.y;
+    uv[7].x = kPanelRect.uv1.x;
+    uv[7].y = kPanelRect.uv1.y;
     if (ctx->flags & FEPANEL_OPEN_END) {
-        uv[8].x = g_fePanelUvClosed[0].x;
-        uv[8].y = g_fePanelUvClosed[0].y;
-        uv[9].x = g_fePanelUvClosed[1].x;
-        uv[9].y = g_fePanelUvClosed[1].y;
+        uv[8].x = kFrameClosedUVs.uv0.x;
+        uv[8].y = kFrameClosedUVs.uv0.y;
+        uv[9].x = kFrameClosedUVs.uv1.x;
+        uv[9].y = kFrameClosedUVs.uv1.y;
     } else {
-        uv[8].x = g_fePanelUvFill[0].x;
-        uv[8].y = g_fePanelUvFill[0].y;
-        uv[9].x = g_fePanelUvFill[1].x;
-        uv[9].y = g_fePanelUvFill[1].y;
+        uv[8].x = kPanelRect.uv0.x;
+        uv[8].y = kPanelRect.uv0.y;
+        uv[9].x = kPanelRect.uv1.x;
+        uv[9].y = kPanelRect.uv1.y;
     }
     Draw2DRects((const C2DColour *)&fill, &origin, c, 5, uv);
 
@@ -221,7 +223,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
     if (ctx->flags & FEPANEL_OPEN_END)
         q[0].Set(GX(c[5]), GY(c[5]) - GY(edge));
     else
-        q[0].Set(GX(edge) + GX(c[9]), GY(c[9]) - GY(edge));
+        q[0].Set((GX(edge) + zero) + GX(c[9]), GY(c[9]) - GY(edge));    // matching: as in c[7], a number of its own for edge.x
     q[1].Set(GX(c[2]) - GX(edge), GY(q[0]));
     q[2].Set(GX(q[0]), GY(line) + GY(q[0]));
     q[3].Set(GX(q[1]), GY(q[2]));

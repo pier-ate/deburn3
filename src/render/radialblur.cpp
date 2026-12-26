@@ -57,7 +57,7 @@ inline float UnplacedConstants63(float r) { return r * krRefractionVacuum + r * 
 void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, unsigned short arg);   // 0x31AB0
 float g_blurConst;                                                              // 0x004A1CF4
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
-extern char g_blurSlotTable[];                                                  // 0x004D6C90 (ResetBlurSlotTable's EAX at 0x2F2CF)
+char g_blurSlotTable[0x350];                             // 0x004D6C90
 void HudBeginBatch();                                                           // 0x1C72F0
 void HudEndBatch();                                                             // 0x1C6F30
 void Set2DMode(int mode);                                                       // 0x1C82E0 (mode in ESI)
@@ -253,7 +253,12 @@ extern const char *g_globalFontName;                                            
 extern const char *g_headFontName;                                              // 0x003C84CC "HeadFont"
 extern DWORD g_debugVertexShader;                                               // 0x00460764
 extern const DWORD g_blurVSDecl[];                                              // 0x00387CD4
-extern DWORD g_blurVSProgram[];                                                 // 0x003EAD60
+unsigned long g_blurVSProgram[34] = {                    // 0x003EAD60
+    0x00082078, 0x00000000, 0x00EE001B, 0x08361800, 0x20B08800, 0x00000000, 0x00EE201B, 0x08363800, 0x20B04800,
+    0x00000000, 0x00EE401B, 0x08365800, 0x20B02800, 0x00000000, 0x00EE601B, 0x08367800, 0x20B01800, 0x00000000,
+    0x0047401A, 0xC4355800, 0x20B0E800, 0x00000000, 0x0620121B, 0x980013FF, 0x10A8F848, 0x00000000, 0x0060061B,
+    0x3800106C, 0xE0A0F818, 0x00000000, 0x0087601A, 0xC400286A, 0xF0B0E801, 0x00000000,
+};
 extern bool g_blurEffectsOn;                                                    // 0x004A1D28
 struct SBlurTune                                                                // 0x004D6FE0
 {
@@ -261,7 +266,7 @@ struct SBlurTune                                                                
     char pad20[5];
     unsigned char b25;
 };
-extern SBlurTune g_blurTune;
+SBlurTune g_blurTune;                                    // 0x004D6FE0
 #define g_modelBlurResetState IN_OBJECT(g_blurSlotTable, 0, int (*)[6])  // 0x004D6C90
 void Init2DState();                                                             // 0x1C7150
 void FontEqualiseDigits(CFont *font);                                           // 0x1C1480 (font in EDI)

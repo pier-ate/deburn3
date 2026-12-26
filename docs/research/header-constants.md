@@ -495,6 +495,69 @@ Rows 63, 64, 66, 72, 77, 79, 82, 97, 328, 331, 333. Per row: report q14x. New ru
 7. **An `#define OWN_x` must stand above every include** after a merge (0x17A720: 164 -> 0; the other file's headers had already chosen the macro form of g_textBank).
 8. `filesplit.py` did not know `struct __declspec(align(16)) X {`: it left the type in the old file. Fixed; race_r447 split at once.
 
+## q10x: frontend/flow, screens, online and the files directly in frontend (2026-12-26)
+
+Rows 122-128 and the rest of frontend up to 272; per file: report q10x. New rules:
+
+1. **The results and leaderboard panels are built from the layout constants**: y 95 = `krListTop + 10.0f`, height 305 = `(krListBottom - krListTop) - 20.0f` (rows 197, 237, 242, 252: this is why these files
+   read krListTop / krListBottom), width 430 = `krMenuPageRightEdge - krBoardX`. Other widths are sums of the file's own columns: 180 = 40 + 140 (row 242), 520 = 40+200+5+50+5+200+20 (197), 355 = 40+150+5+140+20 (252).
+2. **Usual derivations of front-end numbers**: 48, 112, 224, 272, 336, 368, 544 = `krTilePixels * n`; 256 = `krTilePixels * 16`; 496 = `512.0f - krTilePixels`; 280 = `krTilePixels * 17.5f`; 18 = `krTilePixels + 2`;
+   179.2 = `krTitleBarPixels * 2.8f`; 0.35 and 0.2333 = krFadeLevel and krFadeLevel * (2/3); 384 = krListWidth.
+3. **A table can start one entry late in our source.** If its first entry is a layout constant or part of a text, the game indexes it `[n - 1]` and the number in front is another constant: kTextIdsA (row 204, 600.0f in
+   front), g_eaMonthDays (118 = the 'v' of a text in front), both with one entry too many before.
+4. **A text between two own constants** must be the real one, as a raw spec line `cN extern const wchar_t kText[] = L"---";` (L"--" and L"---" differ in the run). The same for the ellipsis of row 241.
+5. **Scroll bar positions** are `kListAnchor.x + kListSize.x + 8.0f`, anchor first: with `const CVec2` operands this gives the game's `movss [size]; addss [anchor]`.
+6. If a name in the code costs a match, keep the number there (`literal cN` in the spec): rows 252 and others.
+7. **A row can have an array of vectors between two headers** (row 124: g_feIconUVs 0x5576B0 in front of randomfloat.h, its size table behind frametime.h). `CVec2(..)` in the array's braces is folded into .data; through an
+   inline function that assigns the two members the array stays in .bss with a start-up function. Its shape against the game's is not proven.
+8. **`filemerge.py` cannot undo a `filesplit.py` cut** while the `*_src.cpp` harness files of the cut exist (the driver includes the source twice: "too many include files"). `filemerge.py --move` works if both files declare the
+   shared array with the same bounds.
+
+## q16x: cg1, net, online, track, core, input and the collection files of core (2026-12-26)
+
+Rows 1, 20, 21, 53-57, 274-278, 339-362 and 521-587; per file: report q16x. New rules:
+
+1. **`tools/movedef.py FROM TO name .. --try`** takes a table or variable out of a collection file (core/gamedata.cpp, zerodata.cpp, another folder's end block) and puts it into the file that owns it: in the
+   place of the `extern` line there, or in front of the first function. Second definitions in the harness become declarations (harnessrepair.py), every file whose harness has the source is built, and all is put
+   back if one function stops matching. What it refuses: vectors with values (`CVec2`, `CVec4` have constructors in the headers), `const` tables whose values the compiler must not see, names several case files define.
+   Two checks it does not make: (a) a harness HEADER that brings in the source (harness/app/line3d_real.h, harness/cg1/render2d/render2d006_real.h) is a host it does not see, so run the whole progress.py after the
+   moves (g_2dScratch and g_2dTexture had to go back: some 40 drivers define them beside render2d_006.cpp); (b) the initialiser is now read with the owner's type: `char m_cfg[0x40]` turned the floats of
+   g_engineLayerCfg into bytes (400.0 -> 0) and every function still matched. `python tools/xcuvals.py --check FOLDER` for each folder that got something finds it (g_fxSparkDefs too).
+2. **A constant that other files read as `g_k<address>` is this file's own constant if the address lies in its run**: move the definition here with movedef.py, then `cN move g_k..` in the spec puts it in its place in
+   the block (0x3A69B8-0x3A69D0 pad.cpp, 0x3A7950 online_r545, 0x3A7F38 audio_r580, 0x39A34C net_016). The name stays; the readers do not change. The definitions had been at the end of whatever file needed them first.
+3. **An array of `CVec2(1.0f, 2.0f)` calls with nothing but numbers is static data**, without a start-up function and without a change of the .bss order: g_meterUV0 / g_meterUV1 (0x409590) went home from vecdata.cpp that way.
+   One named constant among the numbers makes start-up code of it (q13x, rule 5).
+4. **CTexRect** (include/render/texrect.h) has a constructor for each form of the start-up code: four numbers (0x2B4910), two corners divided by the texture's size (0x5727F8, 0x5727E0, 0x572838), a picture's place and
+   size. Each has two named corners (`CVec2 a(..), b(..); uv0 = a; uv1 = b;`). Without them the members are filled in place, and with `const CVec2 &` parameters copied to `a` and `b` a fifth and sixth instruction differ.
+5. **A vector table written as one array of floats can be two rectangles**: g_feBarUV[12] (0x57284C) was the last three numbers of one, the first word of something else, and the next one; its index 3 (123.72) and 11
+   (22.352) belong to nobody. Start-up values that make no sense beside their neighbours are the sign.
+6. **New names in a file can turn the operands of a sum far away** (0xFAE00: `edge.x + corner.x`, load of the corner first). `(edge.x + zero) + corner.x` with a local `float zero = 0.0f` gives the first operand a number
+   of its own and puts it right without an instruction; fourteen other forms did not.
+7. **`ownwrite.py --from OLDTEXT` writes over later edits of the functions.** With go.py's `pre_ROW.cpp` make the hand edits before the first run, or again after it.
+8. **Do not try to split render2d_005.cpp by rows** (555-564): its `#pragma optimize("y", off)` lines stand under an `#ifdef` that covers several rows. string_001.cpp and unicode.cpp (526-531, 533), and rows
+   578, 579 and 585 of the audio engine lose a match or a declaration when they are cut (report q16x).
+
+## q15x: the remaining widget files, score_004 (2026-12-26)
+
+Rows 281-284 288-291 293 296 303 304 312 316 319 320 323 326 327 are complete (start-up functions, .bss order and const run all equal).
+
+1. **`extern const` rescues vectors too**: 0xBEC10 117 -> 0 with `extern const CVec2` on the definition (q14x's rule for floats).
+2. **A last share is `1.0f` minus the others.** The bits tell: 0x3E4CCCCC is `1.0f - 0.4f - 0.4f`, not 0.2f (0x571B9C, third column of the goal list), 0x3DCCCCCB is `1.0f - 0.1f - 0.8f`, not 0.1f
+   (0x571BD8). A constant one or two units off a round number is a difference.
+3. **The start-up code gives a sum's operand order**: `movss [256]; addss [own]` for 0x571AE8 is written `own + kSize.x`. For `movaps xmm; addss [mem]` write `(rows + first)` (0x56FD68).
+4. **A plain number stored at start-up comes from named constants** (`1.0f / krFlashTime`). Written as a number it becomes a static constant and folds into its readers (C_vt_003AB4C8: 35 and 148 rows).
+5. **An array that several start-up functions write is several objects** (0x4065A0, 0x406C90). A float[5] with only its last two elements computed is one array, static up to there (0x419188, 0x41919C).
+   Give its comment the address of element 0, not of the first store: xcuvals.py reads the first address.
+6. **Four floats filled by a function with a stack frame are a CTexRect** (0x56FD98, 0x56FDB0, 0x56FE08); with the real objects FadeTo 0xB9D10 lost its last 2 rows.
+7. **Two own constants squeezed against a header constant narrow the header's name**: krTileGridSizeY (bucket 126..145) for krScrollSpanY, krBodyPosY (86..91) for krBodyTop. krMenuBodyTop (80) fitted
+   the file at hand and broke two others: check at least ten finished files.
+8. **Before ownwrite.py**: delete the source's `core/consts/` include lines and its definitions of texts the spec writes (constants between two headers are dropped without a message otherwise); a candidate
+   name that a header has shows as "no fit".
+9. **Zero dwords between small tables are unused first entries.** g_comboRepeatMsg starts at 0x3A4AEC with 4 zero bytes (kinds 0 and 1), g_slamMsgOwn at 0x3A4B14 (slam kind 0); byte tables are aligned to 4 only.
+10. **More than 100 compile errors after `filemerge.py --move` can be one lost macro** (row 496: `RAWF`, moved as an empty #define / #undef pair). `--keep`, compile, read the first line.
+11. **After a split of a shared source, look at its include headers** (`render2d006_real.h` brings in render2d_006.cpp, whose 0x1C58A0 and 0x1C5F40 are in render2d_r565.cpp now): two functions of C_vt_003AB4D0 and
+    one of widgets_007 differed until the harness had the second file.
+
 ## Repeat it
 
 ```sh

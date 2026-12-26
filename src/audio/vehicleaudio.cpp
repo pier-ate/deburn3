@@ -130,6 +130,15 @@ struct CRacerVA
     char   pad10BC[0x18FD - 0x10BC];
     bool   m_drifting;                  // +0x18FD
 };
+CEngineLayerCfg g_engineLayerCfg[3] = {                  // 0x003EC108
+    { 0x5B568666B7D60000ui64, 0.0f, 0.0f, 5.0f, 0.75f, 2.0f, 100.0f, 7.0f, -2000.0f, 2.0f, 0.0f, 10.0f, 0.5f, 2.0f,
+      -100.0f, 7.0f, 100.0f },
+    { 0x5B568666BDF08000ui64, 4.0f, 0.0f, 7.0f, 0.95f, 4.0f, 100.0f, 7.0f, -1000.0f, 5.0f, 0.0f, 15.0f, 0.75f, 3.0f,
+      300.0f, 15.0f, -4500.0f },
+    { 0x5B568666C40B0000ui64, 6.0f, 0.0f, 10.0f, 1.0f, 4.0f, 400.0f, 15.0f, -500.0f, 5.0f, 0.0f, 10.0f, 0.75f, 5.0f,
+      100.0f, 10.0f, -200.0f },
+};
+
 
 // FUNCTION: 0x00136c50
 // Plays the gear-change sound when the racer's gear counter has gone up, and keeps its voice with
@@ -1361,7 +1370,6 @@ void CEngineLayers::Stop()
 float g_vehicleTuned479EC0;                              // 0x00479ec0
 extern const float g_k39D074 = 0.42f;                    // 0x0039D074
 extern const float g_k3A5A58 = 0.28f;                    // 0x003A5A58
-extern const float g_k3A7F38 = 0.375f;                   // 0x003A7F38
 const char *g_genericBankPath = "sound\\generic.awd";    // 0x003EC100
 float g_slipRateLo = -0.4f;                              // 0x003EC1E0
 float g_slipRateHi = 1.0f;                               // 0x003EC1E4

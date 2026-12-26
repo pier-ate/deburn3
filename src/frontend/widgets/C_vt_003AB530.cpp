@@ -1,8 +1,29 @@
 // Front-end widget CB3GlobeComponent (config/tu_split.csv, 0xC5B20-0xC7C60, g_widgetMgr+0x5D60): the
 // globe screen's widget. Only Show (0xC6690) and the transition starter (0xC7C20) are decompiled.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/fe3d.h"
@@ -26,6 +47,66 @@
 #include "render/graphicsmgr.h"
 #include "gamemodes/statustable_aae48.h"
 
+// The file's own constants, in the game's order (row 296 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+static const float kGlobePitch[3] = { 25.0f, 30.0f, 12.0f };      // 0x3967B4
+static const float kGlobeYaw[3]   = { 245.0f, 0.0f, 95.0f };      // 0x3967C0
+const float krZoomStartTime    = 0.25f;
+const float krZoomHalf         = 0.5f;
+const float krFadeEndTime      = 0.25f;
+const float krTurnEndTime      = 0.6f;
+const float krTurnTime         = 0.6f;
+const float krZoomValue03      = 0.3f;
+const float krFlashTime        = 0.4f;
+const float krZoomStart        = 0.0f;
+const float krPictureFadeTime  = 0.25f;
+const float krPictureStartTime = 0.15f;
+const float krZoomInTime       = 0.25f;
+const float krZoomOutStart     = 0.0f;
+const float krZoomOutTime      = 0.25f;
+const float krPictureOutTime   = 0.15f;
+const float krPictureEndTime   = 0.25f;
+const float krArriveTime       = 1.5f;
+const float krSpinSpeed        = 20.0f;
+const float krStripX           = 320.0f;
+const float krStripY           = 345.0f;
+const float krStripWidth       = 500.0f;
+const float krTitleSize        = 40.0f;
+const float krCountTextSize    = 36.0f;
+const float krGoalTextSize     = 25.0f;
+
+const float krGlobeFullWidth = krMenuTotalWidth;                        // 0x005706C0 640 no reader known
+const float krOnePerFlashPeriodInPixels = 1.0f / krFlashTime;           // 0x005706A0 2.5 no reader known
+const CVec2 kGlobeBorder(4.0f, 4.0f);                                   // 0x004070C0 no reader known, as the next
+const CVec2 kGlobeBoxSize(480.0f, 120.0f);                              // 0x004070C8
+const CVec4F kGlobeCamA(75.0f, -10.0f, 500.0f, 0.0f);                   // 0x004070D0
+const CVec4F kGlobeCamB(0.0f, 0.0f, 101.0f, 0.0f);                      // 0x004070E0
+const CVec2 kIcon5Pos(410.0f, 343.0f);                                  // 0x004070F0
+const CVec2 kIcon5Sz(48.0f, 48.0f);                                     // 0x004070F8
+const CVec2 kIconUV0(0.5f, 0.5f);                                       // 0x00407100
+const CVec2 kIconUV1(1.0f, 1.0f);                                       // 0x00407108
+const CVec2 kLabel2Pos(480.0f, 343.0f);                                 // 0x00407110
+const CVec2 kIcon6Pos(530.0f, 343.0f);                                  // 0x00407118
+const CVec2 kIcon6Sz(32.0f, 32.0f);                                     // 0x00407120
+const CVec2 kIcon1Pos(140.0f, 343.0f);                                  // 0x00407128
+const CVec2 kIcon1Sz(72.0f, 72.0f);                                     // 0x00407130
+const CVec2 kPictureUV0(0.5f, 0.5f);                                    // 0x00407138 no reader known, as the next
+const CVec2 kPictureUV1(1.0f, 1.0f);                                    // 0x00407140
+const CVec2 kLabel1Pos(213.0f, 343.0f);                                 // 0x00407148
+const CVec2 kIcon2Pos(255.0f, 343.0f);                                  // 0x00407150
+const CVec2 kIcon2Sz(32.0f, 32.0f);                                     // 0x00407158
+const CVec2 kRegionUV0A(0.5f, 0.0f);                                    // 0x00407160 the region icon's three uv rectangles: two loose vectors each
+const CVec2 kRegionUV0B(1.0f, 0.5f);                                    // 0x00407168
+const CVec2 kRegionUV1A(0.0f, 0.0f);                                    // 0x004A32F0
+const CVec2 kRegionUV1B(0.5f, 0.5f);                                    // 0x00407170
+const CVec2 kRegionUV2A(0.0f, 0.5f);                                    // 0x00407178
+const CVec2 kRegionUV2B(0.5f, 1.0f);                                    // 0x00407180
+const CVec2 kPivotRight(1.0f, 0.6f);                                    // 0x00407188
+const CVec2 kPivotLeft(0.0f, 0.4f);                                     // 0x00407190
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants296(float r) { return r * krZoomStartTime + r * krZoomHalf + r * krFadeEndTime + r * krTurnEndTime + r * krTurnTime + r * krZoomValue03 + r * krZoomStart + r * krPictureFadeTime + r * krPictureStartTime + r * krZoomInTime + r * krZoomOutStart + r * krZoomOutTime + r * krPictureOutTime + r * krPictureEndTime + r * krTitleSize; }
+
 struct CTexture;
 #define g_feTexture4645C8 IN_OBJECT(g_carSlots, 0x5b0, struct CTexture **)  // 0x004645C8 (= g_carSlots+0x5B0)
 struct CTexture;
@@ -36,26 +117,6 @@ __declspec(selectany) void *volatile g_linkEscapeGlobe[] = { &g_feTexture4645C8,
 extern HudDrawFn g_hudFontTextDraw;             // 0x003A7B88
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850 (not decompiled)
 
-// Layout constants of the globe screen's statistics strip (.data dynamic initialisers 0x4070F0-0x407194).
-// esc480: the game reads these as CVec2 pairs (0xC5F81: kIcon1Sz.x * 0.5, `push 0x407148` = &kLabel1Pos).
-static CVec2 kIcon5Pos(410.0f, 343.0f);     // 0x4070F0
-static CVec2 kIcon5Sz(48.0f, 48.0f);        // 0x4070F8
-static CVec2 kLabel2Pos(480.0f, 343.0f);    // 0x407110
-static CVec2 kIcon6Pos(530.0f, 343.0f);     // 0x407118
-static CVec2 kIcon6Sz(32.0f, 32.0f);        // 0x407120
-static CVec2 kIcon1Pos(140.0f, 343.0f);     // 0x407128
-static CVec2 kIcon1Sz(72.0f, 72.0f);        // 0x407130
-static CVec2 kLabel1Pos(213.0f, 343.0f);    // 0x407148
-static CVec2 kIcon2Pos(255.0f, 343.0f);     // 0x407150
-static CVec2 kIcon2Sz(32.0f, 32.0f);        // 0x407158
-static CVec2 kPivotRight(1.0f, 0.6f);                       // 0x407188
-static CVec2 kPivotLeft(0.0f, 0.4f);                        // 0x407190
-// The region icon's three uv rectangles. Loose vectors in the game, not one array: rect 0 = 0x407160, 0x407168; rect 1 = 0x4A32F0,
-// 0x407170; rect 2 = 0x407178, 0x407180. No address on the definition's own lines: the PC port turned the array into a view of 0x407178 (g2).
-static CFeUVRect kUvSel[3] = { { CVec2(0.5f, 0.0f), CVec2(1.0f, 0.5f) },
-                               { CVec2(0.0f, 0.0f), CVec2(0.5f, 0.5f) },
-                               { CVec2(0.0f, 0.5f), CVec2(0.5f, 1.0f) } };
-static CFeUVRect kUvHalf  = { CVec2(0.5f, 0.5f), CVec2(1.0f, 1.0f) };        // 0x407100
 
 #define FLD(T, off) (*(T *)((char *)this + (off)))
 
@@ -176,9 +237,9 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
 #define BLK ((CFeSpriteDef **)m_blk)    // i4w: member accesses, not a kept block pointer (125 -> 109)
     if (!BLK[0]) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 1);
-        CVec2 size(500.0f, 64.0f);
+        CVec2 size(krStripWidth, 64.0f);
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 anchor(320.0f, 345.0f);
+        CVec2 anchor(krStripX, krStripY);
         BLK[0] = spr;
         int *kind = (int *)((char *)spr + 0x20);
         *kind = 7;
@@ -190,9 +251,9 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
     if (!BLK[1]) {
         CVec2 uv0, uv1;
         switch (sel) {
-        case 0: uv0 = kUvSel[0].uv0; uv1 = kUvSel[0].uv1; break;
-        case 1: uv0 = kUvSel[1].uv0; uv1 = kUvSel[1].uv1; break;
-        case 2: uv0 = kUvSel[2].uv0; uv1 = kUvSel[2].uv1; break;
+        case 0: uv0 = kRegionUV0A; uv1 = kRegionUV0B; break;
+        case 1: uv0 = kRegionUV1A; uv1 = kRegionUV1B; break;
+        case 2: uv0 = kRegionUV2A; uv1 = kRegionUV2B; break;
         }
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         BLK[1] = spr;
@@ -206,17 +267,17 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
     if (!BLK[3]) {
         BLK[3] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         FeCountText(BLK[3], FLD(int, 0x70 + sel * 4), "%d/", this, 0x90, &kLabel1Pos, &kPivotRight,
-                    &g_feFade.m_white, 36.0f, 0.8f);
+                    &g_feFade.m_white, krCountTextSize, 0.8f);
     }
     if (!BLK[4]) {
         BLK[4] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         FeCountText(BLK[4], FLD(int, 0x7c + sel * 4), "%d", this, 0x9c, &kLabel1Pos, &kPivotLeft,
-                    &g_feFade.colour, 25.0f, 0.5f);
+                    &g_feFade.colour, krGoalTextSize, 0.5f);
     }
     if (!BLK[5]) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         BLK[5] = spr;
-        FeIconSprite(spr, g_feTexture4645C8, kUvHalf.uv0, kUvHalf.uv1, kIcon5Pos, kIcon5Sz);
+        FeIconSprite(spr, g_feTexture4645C8, kIconUV0, kIconUV1, kIcon5Pos, kIcon5Sz);
     }
     if (!BLK[6]) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
@@ -226,12 +287,12 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
     if (!BLK[7]) {
         BLK[7] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         FeCountText(BLK[7], FLD(int, 0x88), "%d/", this, 0xa8, &kLabel2Pos, &kPivotRight,
-                    &g_feFade.m_white, 36.0f, 0.8f);
+                    &g_feFade.m_white, krCountTextSize, 0.8f);
     }
     if (!BLK[8]) {
         BLK[8] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         FeCountText(BLK[8], FLD(int, 0x8c), "%d", this, 0xb4, &kLabel2Pos, &kPivotLeft,
-                    &g_feFade.colour, 25.0f, 0.5f);
+                    &g_feFade.colour, krGoalTextSize, 0.5f);
         // j1x: only a newly built strip starts invisible (0xC656D skips this too when the last sprite exists)
         CVec4 faded;
         faded.x = 1.0f;
@@ -287,13 +348,7 @@ struct SGlobeSprite
 };
 typedef char CheckSize_SGlobeData[sizeof(SGlobeData) == 0x18 ? 1 : -1];
 
-static const float kGlobePitch[3] = { 25.0f, 30.0f, 12.0f };      // 0x3967B4
-static const float kGlobeYaw[3]   = { 245.0f, 0.0f, 95.0f };      // 0x3967C0
 // (b4x) static bytes in the game: core/vec4init.h (through frontend/fe3d.h).
-static SVec4Init kGlobeCamAData = { 75.0f, -10.0f, 500.0f, 0.0f };  // 0x4070D0
-static SVec4Init kGlobeCamBData = { 0.0f, 0.0f, 101.0f, 0.0f };     // 0x4070E0
-#define kGlobeCamA ((CVec4 &)kGlobeCamAData)
-#define kGlobeCamB ((CVec4 &)kGlobeCamBData)
 
 float FloorF(float x);                      // 0x0001AF40 (out-of-line Floor)
 
@@ -361,9 +416,9 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
             CVec4 white;
             CVec2 uv1, uv0;
             switch (g->m_58) {
-            case 0: uv0 = kUvSel[0].uv0; uv1 = kUvSel[0].uv1; break;
-            case 1: uv0 = kUvSel[1].uv0; uv1 = kUvSel[1].uv1; break;
-            case 2: uv0 = kUvSel[2].uv0; uv1 = kUvSel[2].uv1; break;
+            case 0: uv0 = kRegionUV0A; uv1 = kRegionUV0B; break;
+            case 1: uv0 = kRegionUV1A; uv1 = kRegionUV1B; break;
+            case 2: uv0 = kRegionUV2A; uv1 = kRegionUV2B; break;
             }
             white.x = 1.0f;
             white.y = 1.0f;
@@ -388,7 +443,7 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
             unsigned short *dst = (unsigned short *)((char *)g + 0x90);
             Utf8ToUnicodeChecked(text, dst, 6);
             CVec2 scale(0.8f, 0.8f);
-            ((CFeSpriteDef *)g->m_blk[3])->SetupStyledTextB(0.0f, 0.0f, 36.0f, &kLabel1Pos, &kPivotRight, dst, &scale, 2, &g_feFade.m_white, g_graphicsManager.m_font);
+            ((CFeSpriteDef *)g->m_blk[3])->SetupStyledTextB(0.0f, 0.0f, krCountTextSize, &kLabel1Pos, &kPivotRight, dst, &scale, 2, &g_feFade.m_white, g_graphicsManager.m_font);
         }
         if (g->m_blk[4]) {
             char text[6];
@@ -519,7 +574,7 @@ void CB3GlobeComponent::Slot0(int arg)
     case 8:
         m_60 = 0.0f;
         SetGlobePos(POS, -100.0f, 0.0f, 1000.0f);
-        m_64 = dt * 20.0f + m_64;
+        m_64 = dt * krSpinSpeed + m_64;
         if (m_64 > 360.0f)
             m_64 = m_64 - 360.0f;
         COPY_POS();
@@ -534,7 +589,7 @@ void CB3GlobeComponent::Slot0(int arg)
         POS = kGlobeCamA;
         pitch = kGlobePitch[m_58];
         yaw = kGlobeYaw[m_58];
-        if (m_60 > 1.5f) {
+        if (m_60 > krArriveTime) {
             GlobeMoveCue();
             CFeSpriteDef *sprite = m_sprite;
             // matching: two borders, no instruction; they keep the stores between the sprite's load and the copy
@@ -737,20 +792,6 @@ void CB3GlobeComponent::Slot0(int arg)
 #undef GD
 }
 
-// FUNCTION: 0x000c7c20
-// Starts moving from the current position m_58 to `target`; m_54 is the transition kind (3 or 4
-// for a step of one, 4 or 3 plus one otherwise, by direction).
-void __fastcall CB3GlobeComponent::Func_C7C20(int target)
-{
-    int cur = m_58;
-    m_60 = 0.0f;
-    if (target > cur)
-        m_54 = (target - cur == 1) ? 3 : 4;
-    else
-        m_54 = (cur - target == 1) ? 4 : 3;
-    m_5c = target;
-}
-
 // FUNCTION: 0x000c7af0
 // Release: frees the globe mesh lock and every sprite block the widget holds.
 void CB3GlobeComponent::Release()
@@ -799,6 +840,20 @@ void CB3GlobeComponent::Release()
         g_feFade.m_texDict.Free(m_layer + 2, m_blk[8]);
         m_blk[8] = 0;
     }
+}
+
+// FUNCTION: 0x000c7c20
+// Starts moving from the current position m_58 to `target`; m_54 is the transition kind (3 or 4
+// for a step of one, 4 or 3 plus one otherwise, by direction).
+void __fastcall CB3GlobeComponent::Func_C7C20(int target)
+{
+    int cur = m_58;
+    m_60 = 0.0f;
+    if (target > cur)
+        m_54 = (target - cur == 1) ? 3 : 4;
+    else
+        m_54 = (cur - target == 1) ? 4 : 3;
+    m_5c = target;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

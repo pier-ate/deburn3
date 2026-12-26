@@ -103,7 +103,7 @@ struct SResourceImage
 };
 extern SResourceImage g_resourceImages[3];               // 0x003E7B9C
 extern int            g_rasterExtOffset;                 // 0x00759288 RwRaster plugin offset of the target link
-extern D3DGAMMARAMP   g_gammaRamp;                       // 0x0045D1A8
+D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8
 
 // Vertex shader microcode and pixel shader definitions (.data; shaderdata.cpp).
 extern const DWORD g_vs3E7D58[], g_vs3E7F60[], g_vs3E8828[], g_vs3E88C0[], g_vs3E89E8[], g_vs3E8B10[],

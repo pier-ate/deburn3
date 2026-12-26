@@ -444,7 +444,7 @@ struct CRacerRumbleBlock
     char     pad13C[0x148 - 0x13C];
     void    *m_148;                 // +0x148 (its +0x10DC int is copied to m_138)
 };
-extern CRandom g_random478A40;      // 0x00478A40
+CRandom g_random478A40;                                  // 0x00478A40
 extern CVec4 g_40ADE0;              // 0x0040ADE0 (1,0,0,0)
 #include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
 #include "render/water.h"           // NormaliseLook 0x40AE0

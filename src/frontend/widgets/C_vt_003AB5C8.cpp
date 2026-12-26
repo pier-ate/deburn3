@@ -161,6 +161,8 @@ static __forceinline void WriteSignedN(UTF16 *p, int v)
     IntToWStr(p, v, 1, 0);
 }
 
+#include "core/vec4init.h"
+
 // FUNCTION: 0x000d2c40
 // Builds the settings panel: a textured background sprite with a right-aligned title text above it.
 // esc122: the title text is read in the argument list (a `text` local loads it before the pushes, into ECX),
@@ -187,62 +189,35 @@ void C_vt_003AB5C8::BuildPanel()
     }
 }
 
-// FUNCTION: 0x000d3860
-// Releases the three rows of sprites back to the frontend texture dictionary and clears the pointers.
-void C_vt_003AB5C8::FreeSprites()
+// esc692: SetupMeter 0xFA4E0 (one argument in EBX in the game) through an inline candidate: LayoutMeters is
+// reached from the aligned Show 0x80290 / Slot0 0x804D0 of C_vt_003ABF44 through SetValue and Layout (esc568).
+static __forceinline void MeterSetup(CFeSpriteSetup *s, const CVec2 *anchor, const CVec2 *pivot, int a, int b,
+                                     int c, int d)
 {
-    for (int row = 0; row < 3; row++) {
-        if (m_a[row]) {
-            g_feFade.m_texDict.FreeInline(m_a[row], m_layer + 1);
-            m_a[row] = 0;
-        }
-        if (m_b[row]) {
-            g_feFade.m_texDict.FreeInline(m_b[row], m_layer + 1);
-            m_b[row] = 0;
-        }
-        if (m_c[row]) {
-            g_feFade.m_texDict.FreeInline(m_c[row], m_layer + 1);
-            m_c[row] = 0;
-        }
-        if (m_d[row]) {
-            g_feFade.m_texDict.FreeInline(m_d[row], m_layer + 2);
-            m_d[row] = 0;
-        }
-        if (m_f[row]) {
-            g_feFade.m_texDict.FreeInline(m_f[row], m_layer + 2);
-            m_f[row] = 0;
-        }
-        if (m_g[row]) {
-            g_feFade.m_texDict.FreeInline(m_g[row], m_layer + 2);
-            m_g[row] = 0;
-        }
-    }
+    s->SetupMeter(anchor, pivot, a, b, c, d);
 }
 
-// FUNCTION: 0x000d3a80
-void C_vt_003AB5C8::Release()
+// FUNCTION: 0x000d2d50
+// h10w 63 -> 0 (MATCH): the cells are SRegionCount {byLevel[4], total}, so the first number read sits at +4 of its
+// table and not at the table's own address. VC sorts the terms of `total - a - b - c` by symbol and offset: with a at
+// offset 0 of the symbol two of the nine arms subtracted a last and the shared tail broke up. History: (f43f 70 -> 63: the counter is declared and zeroed BEFORE the pivot (`int i = 0; CVec2 pivot(..); for (; i < 3; i++)`: the game stores i at [ebp-0x14] in front of the two pivot stores). The rest getter again: all nine game arms leave b in EDX and c in ECX and share `sub eax,edx; sub eax,ecx` (0xD2FE9), ours shares only `sub eax,ecx`; tried: one switch copying the whole CSettingCell to a local and `d - a - b - c` behind it (289), a rest getter whose arms set r = d - a and two out-values b, c with `return v - b - c` and `default: return 0` (228; both change the registers of the whole function); kept CellRestm. Before: w50c 350 -> 70:the four getters are Open's per-row merged forms (CellCm / CellBm / CellAm / CellRestm: each row's column switch yields one value, the arms jump to one store), not the per-arm-return CellC..CellRest; frame 0x30, counter spill, conv (SetupMeter d in EBX) and every row up to the d - a - b - c getter now agree (the earlier note's "d on the stack" was the old getters' frame). Left: the rest getter's row-0 arms. The game's 9 arms all load d, a, b, c, subtract a in the arm (row 0 reuses the a the a-getter preloaded into EBX/EDX/ECX) and share one tail `sub eax,edx; sub eax,ecx` (b in EDX, c in ECX in every arm); ours folds b as a memory operand / swaps ECX and EDX in the row-0 arms, so the tail is only `sub eax,ecx` and those arms subtract everything themselves (+8 instructions, 5 regalloc rows); tried: plain per-arm-return CellRest for d (320), d - a / b / c as three merged out-values x - y - z (420, VC folds the nine arms to 222 instructions), SEL_REST as Restm (70, kept))
+// // Builds the three meter sprites (one per row): each shows the cell's c, b, a and d - a - b - c.
+void C_vt_003AB5C8::LayoutMeters()
 {
-    m_active = false;
-    if (m_panel) {
-        g_feFade.m_texDict.Free(m_layer, m_panel);
-        m_panel = 0;
+    int root = g_feFade.m_texDict.m_textureId;
+    int i = 0;
+    CVec2 pivot(0.0f, 0.0f);
+    for (; i < 3; i++) {
+        int c = CellCm(i, m_current);
+        int b = CellBm(i, m_current);
+        int a = CellAm(i, m_current);
+        int d = CellRestm(i, m_current);
+        CFeSpriteSetup *s = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
+        m_d[i] = (CFeSprite *)s;
+        CVec2 anchor(krDeltaLeft[i], krNumberLineY[i]);
+        MeterSetup(s, &anchor, &pivot, c, b, a, d);
     }
-    if (m_title) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_title);
-        m_title = 0;
-    }
-    FreeSprites();
 }
-
-// FUNCTION: 0x000d3ad0
-void C_vt_003AB5C8::SetValue(int v)
-{
-    FreeSprites();
-    m_current = v;
-    Layout();
-}
-
-#include "core/vec4init.h"
 extern CVec4 g_feBarCentreB;  // 0x004A33F0 (all zero)
 
 // FUNCTION: 0x000d3060 (m26w MATCH 6 -> 0: the columns through their own member arrays, `value` named before `label`: the order of the references picks the array VC bases the loop pointer on. History: m15w 6 unchanged, 32 builds: `cell = &m_b[row]` inside the loop puts the lea in the game's place but bases it on m_f (31-33). m8w 6 unchanged, 10 forms: BLOCK_BORDERs and equal arms 11-127. h18w 15 -> 6: the value text's end point named. Left: `lea ebx,[esi+0x1c]` (cell)
@@ -367,34 +342,59 @@ bool C_vt_003AB5C8::Open(int currentEntry)
     return true;
 }
 
-// esc692: SetupMeter 0xFA4E0 (one argument in EBX in the game) through an inline candidate: LayoutMeters is
-// reached from the aligned Show 0x80290 / Slot0 0x804D0 of C_vt_003ABF44 through SetValue and Layout (esc568).
-static __forceinline void MeterSetup(CFeSpriteSetup *s, const CVec2 *anchor, const CVec2 *pivot, int a, int b,
-                                     int c, int d)
+// FUNCTION: 0x000d3860
+// Releases the three rows of sprites back to the frontend texture dictionary and clears the pointers.
+void C_vt_003AB5C8::FreeSprites()
 {
-    s->SetupMeter(anchor, pivot, a, b, c, d);
+    for (int row = 0; row < 3; row++) {
+        if (m_a[row]) {
+            g_feFade.m_texDict.FreeInline(m_a[row], m_layer + 1);
+            m_a[row] = 0;
+        }
+        if (m_b[row]) {
+            g_feFade.m_texDict.FreeInline(m_b[row], m_layer + 1);
+            m_b[row] = 0;
+        }
+        if (m_c[row]) {
+            g_feFade.m_texDict.FreeInline(m_c[row], m_layer + 1);
+            m_c[row] = 0;
+        }
+        if (m_d[row]) {
+            g_feFade.m_texDict.FreeInline(m_d[row], m_layer + 2);
+            m_d[row] = 0;
+        }
+        if (m_f[row]) {
+            g_feFade.m_texDict.FreeInline(m_f[row], m_layer + 2);
+            m_f[row] = 0;
+        }
+        if (m_g[row]) {
+            g_feFade.m_texDict.FreeInline(m_g[row], m_layer + 2);
+            m_g[row] = 0;
+        }
+    }
 }
 
-// FUNCTION: 0x000d2d50
-// h10w 63 -> 0 (MATCH): the cells are SRegionCount {byLevel[4], total}, so the first number read sits at +4 of its
-// table and not at the table's own address. VC sorts the terms of `total - a - b - c` by symbol and offset: with a at
-// offset 0 of the symbol two of the nine arms subtracted a last and the shared tail broke up. History: (f43f 70 -> 63: the counter is declared and zeroed BEFORE the pivot (`int i = 0; CVec2 pivot(..); for (; i < 3; i++)`: the game stores i at [ebp-0x14] in front of the two pivot stores). The rest getter again: all nine game arms leave b in EDX and c in ECX and share `sub eax,edx; sub eax,ecx` (0xD2FE9), ours shares only `sub eax,ecx`; tried: one switch copying the whole CSettingCell to a local and `d - a - b - c` behind it (289), a rest getter whose arms set r = d - a and two out-values b, c with `return v - b - c` and `default: return 0` (228; both change the registers of the whole function); kept CellRestm. Before: w50c 350 -> 70:the four getters are Open's per-row merged forms (CellCm / CellBm / CellAm / CellRestm: each row's column switch yields one value, the arms jump to one store), not the per-arm-return CellC..CellRest; frame 0x30, counter spill, conv (SetupMeter d in EBX) and every row up to the d - a - b - c getter now agree (the earlier note's "d on the stack" was the old getters' frame). Left: the rest getter's row-0 arms. The game's 9 arms all load d, a, b, c, subtract a in the arm (row 0 reuses the a the a-getter preloaded into EBX/EDX/ECX) and share one tail `sub eax,edx; sub eax,ecx` (b in EDX, c in ECX in every arm); ours folds b as a memory operand / swaps ECX and EDX in the row-0 arms, so the tail is only `sub eax,ecx` and those arms subtract everything themselves (+8 instructions, 5 regalloc rows); tried: plain per-arm-return CellRest for d (320), d - a / b / c as three merged out-values x - y - z (420, VC folds the nine arms to 222 instructions), SEL_REST as Restm (70, kept))
-// // Builds the three meter sprites (one per row): each shows the cell's c, b, a and d - a - b - c.
-void C_vt_003AB5C8::LayoutMeters()
+// FUNCTION: 0x000d3a80
+void C_vt_003AB5C8::Release()
 {
-    int root = g_feFade.m_texDict.m_textureId;
-    int i = 0;
-    CVec2 pivot(0.0f, 0.0f);
-    for (; i < 3; i++) {
-        int c = CellCm(i, m_current);
-        int b = CellBm(i, m_current);
-        int a = CellAm(i, m_current);
-        int d = CellRestm(i, m_current);
-        CFeSpriteSetup *s = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
-        m_d[i] = (CFeSprite *)s;
-        CVec2 anchor(krDeltaLeft[i], krNumberLineY[i]);
-        MeterSetup(s, &anchor, &pivot, c, b, a, d);
+    m_active = false;
+    if (m_panel) {
+        g_feFade.m_texDict.Free(m_layer, m_panel);
+        m_panel = 0;
     }
+    if (m_title) {
+        g_feFade.m_texDict.Free(m_layer + 2, m_title);
+        m_title = 0;
+    }
+    FreeSprites();
+}
+
+// FUNCTION: 0x000d3ad0
+void C_vt_003AB5C8::SetValue(int v)
+{
+    FreeSprites();
+    m_current = v;
+    Layout();
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

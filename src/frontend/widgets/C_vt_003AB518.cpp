@@ -1,9 +1,30 @@
 // Front-end widget C_vt_003AB518 (config/tu_split.csv, 0xC3370-0xC4170, g_widgetMgr+0x7580): a
 // pool of 32 cached sprites (+0x0C), the current one (+0x8C), the root node (+0x90) and an
 // animated value (+0xA4 moving towards +0xA8). (p7_fe)
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "core/maths.h"
 #include "core/conv.h"                  // CONV_STACK_ASM
 #include "frontend/widgetmgr.h"
@@ -17,6 +38,32 @@
 #include "hud/hudwidget.h"                // CHudSprite::SetPromptText
 #include "core/textbank.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 293 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPromptBarHeight = 64.0f;
+const float krLongestText     = 600.0f;
+const float krTextHeightShare = 0.9f;
+const float krTextGap         = 10.0f;
+const float krButtonGap       = 16.0f;
+const float krPairGap         = 20.0f;
+const float krShortTime       = 60.0f;
+const float krLongTime        = 120.0f;
+const float krSlideDistance   = 320.0f;
+const float krFadeDistance    = 160.0f;
+const float krLowTarget       = 70.0f;
+const float krHighTarget      = 90.0f;
+const float krFadeInTime      = 1.0f;
+const float krShowTime        = 3.0f;
+const float krFullFade        = 1.0f;
+const float krFadeOutTime     = 0.1f;
+extern const float krHintTextHeights[12] = { 28.0f, 28.0f, 36.0f, 48.0f, 25.0f, 25.0f, 22.0f, 22.0f, 40.0f, 28.0f, 120.0f, 24.0f }; // 0x00396384, by kind
+extern const int knHintColours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4: g_feFade colour index per kind
+
+const CVec2 kViewportOrigin(0.0f, 71.0f);                               // 0x00406EC0
+const CVec2 kViewEnd(krMenuTotalWidth, krLayoutSizeY - krPromptBarHeight); // 0x00570410 640 416
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants293(float r) { return r * krLongestText + r * krFullFade; }
 
 // The layout of m_data (the object starts at +0x0C).
 struct C518Data
@@ -55,17 +102,10 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 
 #include "frontend/C_vt_003AB5D8.h"       // CFeSprite
 #define g_c518Clock IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x004D4234 (a millisecond counter inside g_game's input block)
-extern float g_fe_570418;               // 0x00570418
-extern float g_fe_570410;               // 0x00570410
-extern float g_fe_570414;               // 0x00570414
-// 0x00406EC0: the viewport origin (x, y). One object: 0xC3370 copies it whole and reads both fields; two
-// extern floats became two unrelated objects in the whole-program link (g2, esc694 rule).
-extern CVec2f g_fe_406EC0;
 
 // 0x3EB150: {id, style} per entry; 0x396384 / 0x3963B4: per-kind height and bank, indexed by style & 0xFF.
 struct SC518Entry { unsigned short id, style; };
 extern SC518Entry g_c518Table[];        // 0x003EB150
-extern float g_c518Heights[];           // 0x00396384
 
 void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b);
 
@@ -129,8 +169,8 @@ bool C_vt_003AB518::Func_C3370(bool startInState3)
     *(int *)((char *)this + 0x98) = 0;          // counter
     *(int *)((char *)this + 0x8C) = 0;          // current
     *(int *)((char *)this + 0xAC) = 0;          // state
-    *(float *)((char *)this + 0xA4) = 70.0f;    // value
-    *(float *)((char *)this + 0xA8) = 70.0f;    // target
+    *(float *)((char *)this + 0xA4) = krLowTarget;    // value
+    *(float *)((char *)this + 0xA8) = krLowTarget;    // target
     if (startInState3)
         *(int *)((char *)this + 0x94) = 3;
     for (int i = 0; i < 32; i++)
@@ -146,8 +186,8 @@ bool C_vt_003AB518::Func_C3370(bool startInState3)
     node->colour.y = 1.0f;
     node->colour.z = 1.0f;
     node->colour.w = 1.0f;
-    rootRef->pos = *(CVec2 *)&g_fe_406EC0;      // 0x406EC0/4: the viewport origin, copied whole
-    CVec2 size(g_fe_570410 - g_fe_406EC0.x, g_fe_570414 - g_fe_406EC0.y);
+    rootRef->pos = kViewportOrigin;     // 0x406EC0/4: the viewport origin, copied whole
+    CVec2 size(kViewEnd.x - kViewportOrigin.x, kViewEnd.y - kViewportOrigin.y);
     rootRef->size = size;
     g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)rootRef;
     return true;
@@ -227,7 +267,7 @@ void C_vt_003AB518::Func_C36F0(int arg)
             d.m_A0 -= dt;
             if (d.m_A0 < 0.0f) {
                 d.state = 1;
-                d.m_A0 = 3.0f;
+                d.m_A0 = krShowTime;
             }
         }
         if (d.m_9C > 0.0f) {
@@ -247,15 +287,15 @@ void C_vt_003AB518::Func_C36F0(int arg)
         d.m_A0 -= dt;
         if (d.m_A0 <= 0.0f) {
             d.state = 2;
-            d.m_A0 = 1.0f;
-            g_widgetMgr.m_w0000.m_fadeTime = (float)g_c518Clock * 0.001f + 1.0f;
+            d.m_A0 = krFadeInTime;
+            g_widgetMgr.m_w0000.m_fadeTime = (float)g_c518Clock * 0.001f + krFadeInTime;
         }
         break;
     case 2: {
         d.m_A0 -= dt;
         float alpha = d.m_A0;
         if (alpha <= 0.0f) {
-            d.m_A0 = 0.1f;
+            d.m_A0 = krFadeOutTime;
             d.state = 3;
             alpha = 0.0f;
         }
@@ -311,13 +351,13 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
         unsigned short style = g_c518Table[i].style;
         unsigned kind = style & 0xFF;
         CGt2dFrame *a = w->Func_C3E90(style, g_c518Table[i].id);
-        float h = g_c518Heights[kind] * 0.9f;
+        float h = krHintTextHeights[kind] * krTextHeightShare;
         i = d.m_94;
         if (i != -1) {
             if (style & 0x8000) {
-                d.target = 90.0f;
+                d.target = krHighTarget;
             } else if (style & 0x1000) {
-                d.target = 70.0f;
+                d.target = krLowTarget;
             }
             if (style & 0x400) {
                 style = g_c518Table[i].style;
@@ -329,32 +369,31 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
                 unsigned short next = g_c518Table[i].style;
                 unsigned long k = next & 0xFF;
                 if (k == 2) {
-                    h += 60.0f;
+                    h += krShortTime;
                 } else if (1 == k) {
-                    h += 20.0f;
+                    h += krPairGap;
                 } else if (k == 3) {
-                    h += 120.0f;
+                    h += krLongTime;
                 } else if (k == 7) {
-                    h += 10.0f;
+                    h += krTextGap;
                 } else if (k == 5) {
-                    h += 16.0f;
+                    h += krButtonGap;
                 }
                 if (next & 0x100) {
-                    h += 320.0f;
+                    h += krSlideDistance;
                 }
             }
         }
         if (style & 0x200) {
-            h += 320.0f;
+            h += krSlideDistance;
         }
         if (style & 0x2000) {
-            h = g_c518Heights[kind] * 0.9f + h;
+            h = krHintTextHeights[kind] * krTextHeightShare + h;
         }
         d.m_9C = h / d.value;
     }
 }
 
-extern int g_c518Colours[];           // 0x003963B4: g_feFade colour index per kind
 
 // A CVec2 temporary built in a call's argument list.
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
@@ -392,14 +431,14 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
     if (id != 0xF90) {
         NextSprite();
         if (kind == 8 || kind == 9) {
-            float h = g_c518Heights[kind];
+            float h = krHintTextHeights[kind];
             void **strings = (void **)g_textBank->strings;
-            ((CHudSprite *)d.current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(g_fe_570418 * 0.5f, g_fe_570414)), TempVec2(CVec2(0.5f, 0.0f)), &g_feFade.m_white, 1, 1, 0, h, (const wchar_t *)strings[id], 0, FLT_MAX);
+            ((CHudSprite *)d.current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMenuTotalWidth * 0.5f, kViewEnd.y)), TempVec2(CVec2(0.5f, 0.0f)), &g_feFade.m_white, 1, 1, 0, h, (const wchar_t *)strings[id], 0, FLT_MAX);
         } else {
             CFeSpriteDef *spr = d.current;
             CVec2 pivot(0.5f, 0.0f);
-            CVec2 anchor(g_fe_570418 * 0.5f, g_fe_570414);
-            spr->SetupFontText(g_c518Heights[kind], g_graphicsManager.m_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[g_c518Colours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
+            CVec2 anchor(krMenuTotalWidth * 0.5f, kViewEnd.y);
+            spr->SetupFontText(krHintTextHeights[kind], g_graphicsManager.m_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[knHintColours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
             CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&ts;
         }
@@ -408,14 +447,14 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
         NextSprite();
         CVec2 size(400.0f, 100.0f);
         CVec2 pivot(0.5f, 0.0f);
-        CVec2 pos(g_fe_570418 * 0.5f, g_fe_570414);
+        CVec2 pos(krMenuTotalWidth * 0.5f, kViewEnd.y);
         ((CFeSprite *)d.current)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
                                            g_fe_46465C, &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
         ret = (CGt2dFrame *)d.current;
     }
     if (++d.m_94 >= 0x2C2) {
         d.m_94 = -1;
-        d.m_A0 = 160.0f / d.value;
+        d.m_A0 = krFadeDistance / d.value;
     }
     return ret;
 }
@@ -425,7 +464,7 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
 // to end 16 before it, b 16 after.
 void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b)
 {
-    static float half = g_fe_570418 * 0.5f;
+    static float half = krMenuTotalWidth * 0.5f;
     // Temporaries stored into the members, not named CVec2 locals: the game realigns here (and esp,-8)
     // although 0xC3D00 calls it aligned; named locals make it W and the realign goes (esc75/esc76).
     a->pos = CVec2(half - 16.0f - a->size.x, a->pos.y);
@@ -434,8 +473,4 @@ void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-CVec2f g_fe_406EC0 = { 0.0f, 71.0f };                    // 0x00406EC0 (q3x: it was zero)
-float g_fe_570418 = StartValue(640.0f);                  // 0x00570418
-float g_fe_570410 = StartValue(640.0f);                  // 0x00570410
-float g_fe_570414 = StartValue(416.0f);                  // 0x00570414
 // ==== end of data ====

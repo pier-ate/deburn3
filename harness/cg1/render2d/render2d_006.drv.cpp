@@ -44,7 +44,7 @@ extern "C" long __stdcall D3DDevice_CreateVertexShader(const unsigned long *decl
 }
 PIN_FUNC(D3DDevice_CreateVertexShader);
 extern const unsigned long g_2dVSDecl[];
-extern const unsigned long g_2dVSProgram[4] = {5, 6, 7, 8};
+extern const unsigned long g_2dVSProgram[4];
 extern unsigned long g_2dVSHandle;
 
 unsigned char g_d3dDirtyFlags;
@@ -126,7 +126,7 @@ __declspec(noinline) void __stdcall D3D::DestroyResource(D3DResource *res)
 }
 extern int g_2dModeB;                           // 0x4A1B60
 bool g_2dState8F;                        // 0x4A1B98 (render2d_007.cpp)
-D3DVIEWPORT8 g_2dViewport;               // 0x4A1B7C
+extern D3DVIEWPORT8 g_2dViewport;
 // 0x1C17A0: this=EDI
 void CGt2dScene::SaveRect()
 {

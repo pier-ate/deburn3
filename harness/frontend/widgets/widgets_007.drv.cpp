@@ -22,7 +22,7 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // g_feTextLimit: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 // g_feTextLimitNarrow: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 int g_feSelectSink;
-void *volatile g_wEscape[] = { &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feFade.m_black };
+void *volatile g_wEscape[] = { &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font,&g_feFade.m_black };
 C_vt_003AB520 g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
 // Globals of 0xEA220 C_vt_003AB520::Slot0 (the goal list's per-frame update) and its callee.
 #include "audio/sfxplayer.h"
@@ -144,10 +144,6 @@ static __declspec(noinline) void CallIconBox()
 
 // 0xECB60 (p449_mix): callers hold CVec2 locals (aligned frame); a=EAX (0: no arrows), size=ECX.
 extern int g_feArrowsEnabled;                                    // 0x4A1D70
-CVec2 g_fe_4085A0, g_fe_4085A8, g_fe_4085B0, g_fe_4085B8, g_fe_4085C0;  extern CVec2 g_fe_4A34C8;  extern CVec2 g_fe_4A34C0;
-// j1x: g_feArrowsEnabled is not escaped (nor is it in the link): with the real render2d bodies 0xECB60 matches without it.
-void *volatile g_ecbEscape[] = { &g_fe_4A34C0, &g_fe_4A34C8, &g_fe_4085A0, &g_fe_4085A8,
-                                 &g_fe_4085B0, &g_fe_4085B8, &g_fe_4085C0 };
 static CFeSpriteDef *g_ecbSprites[8];
 __declspec(noinline) void EcbCaller(int a, int flag)
 {

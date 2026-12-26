@@ -39,6 +39,10 @@ const float krFlashFirstTime = 0.05f;
 const float krFlashRange     = 25.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+extern const unsigned g_flashPatterns[16] = {            // 0x003A2638
+    0x1d4e8e27, 0xf680bd1d, 0xa0e08104, 0xfe78fe7d, 0x8d275659, 0xaa48e76f, 0x968cd67, 0xa2a80144, 0xf079ceff,
+    0xa6024301, 0xd3b84fbb, 0xa35973df, 0xace24141, 0x12094208, 0xff387e00, 0xa5434220,
+};
 inline float UnplacedConstants465(float r) { return r * krFlashFirstTime + r * krFlashRange; }
 
 // The owner/target racer fields CAIBehaviour::Update reads (see ai/aigaps.h's CAIRacerView; these are the ones

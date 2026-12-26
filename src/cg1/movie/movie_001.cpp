@@ -1,7 +1,23 @@
 // CRenderTarget creation with new rasters, config/tu_split.csv tu 552.
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/randomconsts.h"
+#include "core/consts/unitscale.h"
+
+const float krMovieFadeTime = 0.25f;                                    // no reader found
+const float krMovieWaitMs   = 2000.0f;                                  // no reader found
+
+#include "core/consts/smallranges.h"
+#include "core/consts/oldnames.h"
 #include "cg1/rendertarget.h"
 #include "core/vec2.h"
 #include "core/conv.h"
+
+// The file's own constants, in the game's order (row 572 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants572(float r) { return r * krMovieFadeTime + r * krMovieWaitMs; }
 
 // The `and esp,-8` frame comes from a deleted CVec2 (esc34, CONV_ALIGN_OBJ). The offset pair is written
 // through a float pointer: plain member stores let the scheduler put the calls' `add esp,0x38` before them.

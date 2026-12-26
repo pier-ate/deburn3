@@ -70,18 +70,6 @@ void CGt2dFrame::FreeChildren()
         kids.used = 0;
     }
 }
-CVec2      g_carCursorTextPivot;        // 0x00406A20
-__declspec(align(32)) CVec2 g_carCursorArrowPivot;   // 0x00406A28 (m22w: see g_carCursorPos)
-CVec2      g_carCursorArrowSize;        // 0x00406A30
-CVec2      g_carCursorArrowUV0;         // 0x00406A50
-CVec2      g_carCursorArrowUV1;         // 0x00406A58
-CVec2      g_carCursorTextOffset;       // 0x00406A60
-CVec2      g_carCursorArrowOffset;      // 0x00406A68
-CVec2      g_carCursorScale;            // 0x00406A70
-CVec2      g_carCursorRootPos;          // 0x00406A78
-CVec2      g_carCursorRootSize;         // 0x00406A80
-CVec4      g_carCursorArrowColourB;     // 0x00406A90
-CVec4      g_carCursorArrowColourA;     // 0x00406AA0
 // g_feFade.colour is not escaped: Open loads it once before the first HudFontTextWidth call and keeps it in
 // XMM4 across both texts' sprite stores, so nothing the game stores through a pointer can reach it.
 void *volatile g_escape578b[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_feTextures };

@@ -9,8 +9,7 @@
 #include "core/matrix.h"
 void FlushFlareB();
 void FlushFlareC();
-
-CFlareVertex g_flareVerts[4];
+extern CFlareVertex g_flareVerts[4];
 extern C2DTexture *g_flareTex;
 // g_flareArg: defined in src/render/render_006.cpp (tools/datadefs.py)
 // g_flareTex2: defined in src/render/render_006.cpp (tools/datadefs.py)
@@ -18,7 +17,7 @@ extern CTexture *g_flareSunTex;
 extern int g_flareQueryIdx;
 extern int g_flareFrame;
 struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; };
-CFlareQuadVertex g_flareQuad[4];
+extern CFlareQuadVertex g_flareQuad[4];
 CGraphicsManager g_graphicsManager;
 extern bool g_flareBehind;
 float g_flareScreenW, g_flareScreenH, g_flareProjX, g_flareProjY;  extern float g_flareSizeY;  extern float g_flareSizeX;  extern float g_flareInvFov;  extern float g_flareAspect;

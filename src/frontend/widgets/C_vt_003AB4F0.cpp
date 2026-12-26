@@ -1,9 +1,30 @@
 // Widget CB3BackgroundComponent (g_widgetMgr+0x0000), the screen fader/overlay (config/tu_split.csv
 // tu 285, 0xB9620-0xBAB00, .CRT$XCU segment 270: headers H1 H2 H3 H5 H4 H6). Only Release is
 // decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -11,311 +32,53 @@
 #include "frontend/feicons.h"
 #include "core/conv.h"                  // CONV_STACK (Open, p563)
 
-// FUNCTION: 0x000ba980
-void CB3BackgroundComponent::Release()
-{
-    m_active = false;
-    Close();
-}
-
-extern float g_fe_56FD1C;               // 0x0056FD1C
-extern float g_fe_56FD78;               // 0x0056FD78
-extern float g_fe_56FDD8;               // 0x0056FDD8
-extern float g_fe_56FDEC;               // 0x0056FDEC
-extern float g_fe_56FDFC;               // 0x0056FDFC
-
-// FUNCTION: 0x000ba100 ?Update@CB3BackgroundComponent@@QAEXXZ
-// MATCH since esc305 un-escaped the driver's never-address-taken globals. Older notes: (4 moved:the m_38 store and the g_fe464660 load come before the push 0/uv1 lea, where the game sinks them after; the named `parent` copy local fixed the ECX-before-movsx order, 27->16; tried: store after Alloc/base/uv0/uv1/size/at end, reread m_38 for the call, tex local, uv built from globals, Start-style tmp copy+block; suspect: g_fe464660 is a member of an address-taken object, so its load is ordered after the m_38 store; best score 16)
-// Builds the fader's image sprite (+0x38) from the texture the front end loaded.
-void CB3BackgroundComponent::Update()
-{
-    int parent = g_feFade.m_texDict.m_textureId;
-    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer + 2);
-    Raw<CFeSprite *>(0x38) = spr;
-    float base = g_fe_56FD1C;
-    CVec2 uv0(base, base);
-    CVec2 uv1(g_fe_56FDD8 - base, g_fe_56FDFC - base);
-    CVec2 size(g_fe_56FD78, g_fe_56FDEC);
-    CVec2 pivot(0.0f, 0.0f);
-    CVec2 pos(0.0f, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_colourF0, g_fe464660, &uv0, &uv1, 0);
-}
-
 #include "core/vec4init.h"
-extern SVec4Init g_fe_406670Data;  // 0x00406670 (.data constant, 1 1 1 0.5)
-#define g_fe_406670 ((CVec4 &)g_fe_406670Data)
-extern SVec4Init g_fe_406680Data;  // 0x00406680 (.data constant, 1 1 1 1)
-#define g_fe_406680 ((CVec4 &)g_fe_406680Data)
-extern float g_fe_56FD48;               // 0x0056FD48
-extern float g_fe_56FDE4;               // 0x0056FDE4
-extern float g_fe_56FDE8;               // 0x0056FDE8
-
-// FUNCTION: 0x000b9c30
-// Builds the fader's arrow sprite (+0x24), tinted by the camera target (this=ESI).
-void CB3BackgroundComponent::Start(int mode)
-{
-    CVec4 colour;
-    int tmp1 = g_feFade.m_texDict.m_textureId;
-    CVec4 base;
-    CVec4 tmp3;
-    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(tmp1, m_layer + 1);
-    CFeSprite *tmp5 = spr;
-    {
-        tmp5 = tmp5;
-        {
-            Raw < CFeSprite * > (0x24) = spr;
-            if ((char) mode)
-                base = g_fe_406670;
-            else
-                base = g_fe_406680;
-            colour = base * g_feFade.m_white;
-        }
-    }
-    CVec2 uv1(g_fe_56FDE4, g_fe_56FD48);
-    CVec2 uv0(0.0f, 0.0f);
-    CVec2 size(g_fe_56FD58, g_fe_56FDE8);
-    CVec2 pivot(0.0f, 0.0f);
-    CVec2 pos(0.0f, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &colour, g_feTexture464658, &uv0, &uv1, 0);
-}
 
 #include "app/feloader.h"
 #include "frontend/fesprite.h"
 #include "frontend/femisc.h"
 
-extern float g_fe_56FD0C, g_fe_56FD20, g_fe_56FD54, g_fe_56FD64;      // 0x0056FD0C .. 0x0056FD64
-extern float g_fe_56FDA8, g_fe_56FDC4, g_fe_56FE18, g_fe_56FDCC;
-extern CVec2 g_fe_56FD68, g_fe_56FD70;                                  // uv0 / uv1 of the fader image
-extern float g_fe56FDB0[];  // 0x0056FDB0
-#define g_fe_56FDB0 IN_OBJECT(g_fe56FDB0, 0, int (*)[4])    // 0x0056FDB0 uv pairs / icon uvs
-extern float g_fe56FE08[];  // 0x0056FE08
-#define g_fe_56FE08 IN_OBJECT(g_fe56FE08, 0, int (*)[4])    // 0x0056FE08 uv pairs / icon uvs
-extern float g_fe56FD98[];  // 0x0056FD98
-#define g_fe_56FD98 IN_OBJECT(g_fe56FD98, 0, int (*)[4])    // 0x0056FD98 uv pairs / icon uvs (q3x: this name had no definition)
-extern int g_fe_56FD30[4];  // uv pairs / icon uvs
-
-// The textured sprites of the fader: texture, flags, two uv pairs, then placement at (0, y) with
-// a zero pivot (CFeSprite::SetImage's body, inlined).
-static __forceinline void FadeImage(CFeSprite *s, float anchorY, const int *uv, const CVec4 &colour)
-{
-    int *raw = (int *)s;
-    raw[0xC] = (int)g_feTexture464658;
-    raw[0xD] = 0;
-    raw[8] = uv[0];
-    raw[9] = uv[1];
-    raw[0xA] = uv[2];
-    raw[0xB] = uv[3];
-    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(g_fe_56FD58, g_fe_56FD20), colour,
-             (PFN_FeSpriteFn)Draw2DImage);
-}
-
-// The two icon quads: two floats in place of the texture, four uv dwords.
-static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
-                                   const CVec4 &colour, const CVec2 &sz)
-{
-    ((float *)s)[0xC] = f0;
-    ((float *)s)[0xD] = f1;
-    int *raw = (int *)s;
-    raw[8] = uv[0];
-    raw[9] = uv[1];
-    raw[0xA] = uv[2];
-    raw[0xB] = uv[3];
-    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), sz, colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
-}
-// The first icon quad also reads the icon height (between its two uv pairs), which the second reuses.
-static __forceinline float FadeIconSized(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
-                                         const CVec4 &colour)
-{
-    ((float *)s)[0xC] = f0;
-    ((float *)s)[0xD] = f1;
-    CVec2 *uvs = (CVec2 *)((char *)s + 0x20);
-    uvs[0] = ((const CVec2 *)uv)[0];
-    float h = g_fe_56FD64;
-    uvs[1] = ((const CVec2 *)uv)[1];
-    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(g_fe_56FD58, h), colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
-    return h;
-}
-static __forceinline void FadeIconSized(float h, CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
-                                        const CVec4 &colour)
-{
-    ((float *)s)[0xC] = f0;
-    ((float *)s)[0xD] = f1;
-    int *raw = (int *)s;
-    raw[8] = uv[0];
-    raw[9] = uv[1];
-    raw[0xA] = uv[2];
-    raw[0xB] = uv[3];
-    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(g_fe_56FD58, h), colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
-}
-static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
-                                   const CVec4 &colour)
-{
-    ((float *)s)[0xC] = f0;
-    ((float *)s)[0xD] = f1;
-    int *raw = (int *)s;
-    raw[8] = uv[0];
-    raw[9] = uv[1];
-    raw[0xA] = uv[2];
-    raw[0xB] = uv[3];
-    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(g_fe_56FD58, g_fe_56FD64), colour,
-             (PFN_FeSpriteFn)DrawFeQuadIcon90);
-}
-
-// FUNCTION: 0x000b9d10 ?FadeTo@CB3BackgroundComponent@@QAEXM@Z
-// Sets the fader to `target` (0..1): allocates its five sprites on first use, rebuilds the
-// camera-tinted image (+0x34) with alpha = target and refreshes the four overlay quads.
-void CB3BackgroundComponent::FadeTo(float target)
-{
-    int layer = m_layer + 1;
-    int texId = g_feFade.m_texDict.m_textureId;
-    if (!Raw<CFeSprite *>(0x24)) {
-        for (int i = 0; i < 4; i++)
-            Raw<CFeSprite *>(0x24 + i * 4) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
-    }
-    if (target < 0.0f) {
-        target = 0.0f;
-    } else {
-        CVec4 tint = g_feFade.m_white;
-        tint.w = target;
-        if (!Raw<CFeSprite *>(0x34))
-            Raw<CFeSprite *>(0x34) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
-        CVec2 size(g_fe_56FD58, g_fe_56FD54);
-        CVec2 pivot(0.0f, 0.0f);
-        CVec2 pos(0.0f, g_fe_56FD0C);
-        Raw<CFeSprite *>(0x34)->SetImage(&pos, &pivot, &size, &tint, g_feTexture464658, &g_fe_56FD68, &g_fe_56FD70, 0);
-    }
-    const CVec4 &cam = g_feFade.m_white;
-    FadeImage(Raw<CFeSprite *>(0x24), 0.0f, g_fe_56FD98, cam);
-    FadeImage(Raw<CFeSprite *>(0x30), g_fe_56FDC4, g_fe_56FDB0, cam);
-    float h = FadeIconSized(Raw<CFeSprite *>(0x28), g_fe_56FE18, 1.0f, target, g_fe_56FD30, cam);
-    FadeIconSized(h, Raw<CFeSprite *>(0x2C), g_fe_56FDA8, target, 1.0f, g_fe_56FE08, cam);
-}
-
-// esc66 (esc44 wrapper): called straight from Slot0's aligned body, CB3FrontEnd::StreamReady 0x151D0's callee
-// CMovieFrame::Create 0x1C9200 lost EBX in the final link (tools/ebxhunt.py).
-static __forceinline bool IconStreamReady()
-{
-    return g_frontEnd.StreamReady();
-}
-
-// The 64..352 box the movie shows in, drawn through the front-end camera.
-static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
-{
-    CVec2 pivot(0.0f, 0.0f);
-    CVec2 size(g_fe_56FD58, 352.0f);
-    CVec2 anchor(0.0f, 64.0f);
-    FeCameraSetup(spr, &anchor, colour, &pivot, &size, &g_feCamera);
-}
-
-// The movie's time in seconds, 0.44 s ahead (the fade of style 10 is measured against it).
-static __forceinline float MovieFadeClock()
-{
-    return (float)*(unsigned *)((char *)&g_frontEnd + 0x22C) * 0.001f + 0.44f;
-}
-
-// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (harness match since h18w 6 -> 0: MovieFadeClock used twice, in the test and in the product; older: esc573 tried: the two zero stores joined under
-// `if (!m_66 || !m_67)` (50), nested else-if, a goto join, a `float *fade` local (all 6); permuter 600 s mix: 6. The
-// game keeps every 0.0f compare in XMM1 (one CSE zero) and gives the post-call store its own xorps XMM0; ours
-// stores the CSE zero and copies it. Earlier: esc275 8 -> 6: `float &f = m_fade` declared
-// inside the `m_fade >= 0` block (test still on m_fade) loads m_fade first for f*g_fe_56FDCC and f+dt like the
-// game; left: the post-LoadMovie join copies the stored zero into the compare register (`movaps xmm1,xmm0`)
-// where the game re-materialises it (`xorps xmm1,xmm1`); tried esc275: operands swapped (g*m_fade, dt+m_fade)
-// and *(float*)&arg in the add (canonicalised, 8), fade value local (25), `this` copy (8), reference over the
-// test (6) / over the zero stores (12) / mul-only (8) / separate refs for mul and add (12), `!(m_fade < 0)`
-// (30), `0 <= m_fade` and a const zero (6); esc263: the Setup call's `mov esi,g_feCamera` order fixed by
-// FeCameraSetup's camera-last declaration, 15 -> 8)
-// f3b (still 6, ~90 variants): grid of 63 over which of the six m_fade accesses (zero stores, >= 0 test, 0.4
-// compare, mul, -1 store, add) go through the reference: 6 needs mul AND add through it; the add through it is what
-// turns the game's second xorps into the movaps (add plain: xorps right, both operand orders wrong, 8); never both.
-// Also 6: m_fade = 0 / 0.0 / a static const / an inline setter, `f = f + dt`, const reference, a sub-struct pointer
-// (this+0x58)->time for the block or for everything, the level in a local or a lerp helper; worse: a real float
-// parameter (pinned thiscall helper, plain adds: 14, the movaps appears there too, so the int/float argument is not
-// the cause), `limit = 0` after case 1's if (33), speed initialised to 1 (30), a non-const static zero (16+).
-// f38k (still 6, 7 forms): the stored zero as `(float)zero` of an int local, `dt - dt`, `0.0f * 1.0f`, the call
-// result in a bool local stored after the zero, case 1's test as `m_fade < limit`: all 6 (VC folds each to the same
-// CSE zero); the zero store in front of the call 31. Both arms end in one shared tail in the game too (jmp 0xBA7CA).
-// Per-frame update (slot 0; the argument is the frame time as a float): fades by m_style, loads
-// the movie and sets the camera sprite up once it streams.
-void CB3BackgroundComponent::Slot0(int arg)
-{
-    float dt = *(float *)&arg;
-    float limit = 0.8f;
-    switch (m_style) {
-    case 10:
-        if (m_fadeTime > 0.0f) {
-            float now = MovieFadeClock();
-            if (now > m_fadeTime) {
-                limit = 1.0f;
-                // h18w: the clock taken again, not `now`: the zero after LoadMovie is then made afresh as in the game
-                float v = (MovieFadeClock() - m_fadeTime) * g_fe_56FDCC;
-                FadeTo(MinF(v, limit));
-                return;
-            }
-        }
-        // fall through
-    case 1:
-        limit = 0.0f;
-        if (m_fade < 0.0f && Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x34));
-            Raw<void *>(0x34) = 0;
-        }
-        break;
-    case 0:
-        break;
-    case 8:
-        if (g_feFade.m_19fd != m_64) {
-            if (g_feFade.m_19fd) {
-                Start(0);
-                Update();
-            } else {
-                Close();
-            }
-            m_64 = g_feFade.m_19fd;
-        }
-        return;
-    case 9: {
-        bool flag = g_feFade.m_19fd;
-        if (flag != m_64) {
-            m_64 = flag;
-            if (flag)
-                FadeTo(1.0f);
-            else
-                FadeTo(0.8f);
-        }
-        return;
-    }
-    default:
-        return;
-    }
-
-    if (!m_66) {
-        m_66 = g_frontEnd.LoadMovie();
-        m_fade = 0.0f;
-    } else if (!m_67) {
-        m_67 = IconStreamReady();
-        m_fade = 0.0f;
-    }
-    if (m_fade >= 0.0f) {
-        float &f = m_fade;
-        float speed;
-        if (0.4f > f) {
-            speed = f * g_fe_56FDCC;
-        } else {
-            speed = 1.0f;
-            f = -1.0f;
-        }
-        f += dt;
-        FadeTo((limit - 1.0f) * speed + 1.0f);
-    }
-    if (m_65 && m_67 && m_66 && g_fe_4D4244 == 0x17) {
-        SetupMovieBox((CFeSpriteDef *)m_handle, (const CVec4 *)((char *)this + 0x10));
-        m_65 = false;
-    }
-}
-
 // ---- the boot loop: the intro movie screen opens the fader in mode 2 (Open was an MVP draft until p563) ----
 #include "app/feloader.h"
 #include "frontend/femisc.h"
+
+// The file's own constants, in the game's order (row 284 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krBoxTop        = 64.0f;
+const float krBoxHeight     = 352.0f;
+const float krBoxLeft       = 0.0f;
+const float krPictureHeight = 480.0f;
+const float krFlashTime     = 0.4f;
+const float krFadeStep      = 0.04f;
+const float krBoxFade       = 0.8f;
+const float krFadeLimit     = 0.8f;
+
+#include "core/startvalue.h"
+#include "render/texrect.h"
+const float krFadeRow = StartValue(6.0f);                               // 0x0056FD88 6
+const float krBoxLines = krLayoutRows - krFadeRow * 2.0f;               // 0x0056FD50 18
+extern const CTexRect kTitleRect(0.0f, 0.0f, krLayoutColumns / 64.0f, 4.0f / 32.0f); // 0x0056FD98 ? ? ? ?
+extern const CTexRect kHelpRowArea(0.0f, krBodyRows / 32.0f, krLayoutColumns / 64.0f, (krBodyRows + 4.0f) / 32.0f); // 0x0056FDB0 ? ? ? ?
+extern const CTexRect kFadeUpperShadeRegion(0.0f, krBodyTopRow / 32.0f, krLayoutColumns / 64.0f, (krBodyTopRow + 2.0f) / 32.0f); // 0x0056FD30 ? ? ? ?
+extern const CTexRect kBottomFadeArea(0.0f, krContentTextRows / 32.0f, krLayoutColumns / 64.0f, (krContentTextRows + 2.0f) / 32.0f); // 0x0056FE08 ? ? ? ?
+const CTexRect kBackdropMiddleRect(0.0f, krFadeRow / 32.0f, krLayoutColumns / 64.0f, (krBoxLines + krFadeRow) / 32.0f); // 0x0056FD68 ? ? ? ?
+const float krBoxY = krHelpBarRowHeight + krTitleBarHeight;             // 0x0056FD0C 96
+const float krBoxSizeY = krLayoutSizeY - krBoxY * 2.0f;                 // 0x0056FD54 288
+const float krBoxFullHeightOnScreen = krLayoutSizeY - krTitleBarHeight * 2.0f; // 0x0056FE04 352
+const float krInvFadeWindow = 1.0f / krFlashTime;                       // 0x0056FDCC 2.5
+const CVec4F kHalfWhite(1.0f, 1.0f, 1.0f, 0.5f);                        // 0x00406670
+const CVec4F kFullWhite(1.0f, 1.0f, 1.0f, 1.0f);                        // 0x00406680
+const CVec4F kDarkGrey(0.25f, 0.25f, 0.25f, 1.0f);                      // 0x00406690 no reader known, as the next
+const CVec2 kLogoPosition(65.0f, 97.0f);                                // 0x004066A0
+const CVec2 kLogoSize(512.0f, 192.0f);                                  // 0x004066A8
+const CVec2 kLoadingPosition(krMenuTotalWidth * 0.5f, 276.0f);          // 0x004066B0 320
+const CVec2 kLoadingPivot(0.5f, 0.5f);                                  // 0x004066B8
+const CVec2 kWarningPosition(krMenuTotalWidth * 0.5f, 176.0f);          // 0x004066C0 320
+const CVec2 kWarningPivot(0.5f, 0.5f);                                  // 0x004066C8
+const CVec2 kWarningSize(128.0f, 128.0f);                               // 0x004066D0
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants284(float r) { return r * krBoxTop + r * krBoxHeight + r * krBoxLeft + r * krPictureHeight + r * krFadeStep + r * krFadeLimit; }
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
 #define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 
@@ -373,7 +136,7 @@ bool CB3BackgroundComponent::Open(int mode)
     case 3:
     case 6: {
         int handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
-        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
+        CVec2 size(krMenuTotalWidth, krLayoutSizeY);
         m_handle = handle;              // i9t: stored after the size, else the link stores it one place early (8)
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 0.0f);
@@ -385,7 +148,7 @@ bool CB3BackgroundComponent::Open(int mode)
         g_fe_4D4248 = 0x1A;
         CopyTint(*(CVec4 *)((char *)this + 0x10), g_feFade.m_white);
         if (g_fe_4D4244 == 0x17) {
-            CVec2 size(g_fe_56FD58, 352.0f);
+            CVec2 size(krMenuTotalWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
             FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (CVec4 *)((char *)this + 0x10), &pivot, &size, &g_feCamera);
@@ -393,7 +156,7 @@ bool CB3BackgroundComponent::Open(int mode)
             m_67 = false;
             m_66 = false;
             m_65 = true;
-            CVec2 size(g_fe_56FD58, 352.0f);
+            CVec2 size(krMenuTotalWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
             ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
@@ -410,7 +173,7 @@ bool CB3BackgroundComponent::Open(int mode)
         }
         CopyTint(*(CVec4 *)((char *)this + 0x10), g_feFade.m_white);
         if (g_fe_4D4244 == 0x17) {
-            CVec2 size(g_fe_56FD58, 352.0f);
+            CVec2 size(krMenuTotalWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
             FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (CVec4 *)((char *)this + 0x10), &pivot, &size, &g_feCamera);
@@ -418,12 +181,12 @@ bool CB3BackgroundComponent::Open(int mode)
             m_67 = false;
             m_66 = false;
             m_65 = true;
-            CVec2 size(g_fe_56FD58, 352.0f);
+            CVec2 size(krMenuTotalWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
             ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         }
-        FadeTo(0.8f);
+        FadeTo(krBoxFade);
         Update();
         return true;
     }
@@ -432,7 +195,7 @@ bool CB3BackgroundComponent::Open(int mode)
         m_66 = true;
         m_fade = 0.0f;
         m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
-        CVec2 size(g_fe_56FD58, 352.0f);
+        CVec2 size(krMenuTotalWidth, 352.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
         FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
@@ -443,7 +206,7 @@ bool CB3BackgroundComponent::Open(int mode)
     case 2: {
         m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         {
-            CVec2 size(g_fe_56FD58, 480.0f);
+            CVec2 size(krMenuTotalWidth, 480.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
             FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
@@ -467,7 +230,7 @@ bool CB3BackgroundComponent::Open(int mode)
     case 5: {
         CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
         m_handle = (int)spr;
-        CVec2 size(g_fe_56FD58, 384.0f);
+        CVec2 size(krMenuTotalWidth, 384.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
         spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_feTexture464718, &g_feIconUVs[0].uv0,
@@ -502,6 +265,151 @@ bool CB3BackgroundComponent::Open(int mode)
     FadeTo(-1.0f);
     Func_BA1C0(-1.0f);
     return true;
+}
+
+// FUNCTION: 0x000b9c30
+// Builds the fader's arrow sprite (+0x24), tinted by the camera target (this=ESI).
+void CB3BackgroundComponent::Start(int mode)
+{
+    CVec4 colour;
+    int tmp1 = g_feFade.m_texDict.m_textureId;
+    CVec4 base;
+    CVec4 tmp3;
+    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(tmp1, m_layer + 1);
+    CFeSprite *tmp5 = spr;
+    {
+        tmp5 = tmp5;
+        {
+            Raw < CFeSprite * > (0x24) = spr;
+            if ((char) mode)
+                base = kHalfWhite;
+            else
+                base = kFullWhite;
+            colour = base * g_feFade.m_white;
+        }
+    }
+    CVec2 uv1(krTiledWidthU, krGridHeightV);
+    CVec2 uv0(0.0f, 0.0f);
+    CVec2 size(krMenuTotalWidth, krLayoutSizeY);
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 pos(0.0f, 0.0f);
+    spr->SetImage(&pos, &pivot, &size, &colour, g_feTexture464658, &uv0, &uv1, 0);
+}
+
+
+// The textured sprites of the fader: texture, flags, two uv pairs, then placement at (0, y) with
+// a zero pivot (CFeSprite::SetImage's body, inlined).
+static __forceinline void FadeImage(CFeSprite *s, float anchorY, const int *uv, const CVec4 &colour)
+{
+    int *raw = (int *)s;
+    raw[0xC] = (int)g_feTexture464658;
+    raw[0xD] = 0;
+    raw[8] = uv[0];
+    raw[9] = uv[1];
+    raw[0xA] = uv[2];
+    raw[0xB] = uv[3];
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, krTitleBarHeight), colour,
+             (PFN_FeSpriteFn)Draw2DImage);
+}
+
+// The two icon quads: two floats in place of the texture, four uv dwords.
+static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
+                                   const CVec4 &colour, const CVec2 &sz)
+{
+    ((float *)s)[0xC] = f0;
+    ((float *)s)[0xD] = f1;
+    int *raw = (int *)s;
+    raw[8] = uv[0];
+    raw[9] = uv[1];
+    raw[0xA] = uv[2];
+    raw[0xB] = uv[3];
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), sz, colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+}
+// The first icon quad also reads the icon height (between its two uv pairs), which the second reuses.
+static __forceinline float FadeIconSized(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
+                                         const CVec4 &colour)
+{
+    ((float *)s)[0xC] = f0;
+    ((float *)s)[0xD] = f1;
+    CVec2 *uvs = (CVec2 *)((char *)s + 0x20);
+    uvs[0] = ((const CVec2 *)uv)[0];
+    float h = krHelpBarRowHeight;
+    uvs[1] = ((const CVec2 *)uv)[1];
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, h), colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+    return h;
+}
+static __forceinline void FadeIconSized(float h, CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
+                                        const CVec4 &colour)
+{
+    ((float *)s)[0xC] = f0;
+    ((float *)s)[0xD] = f1;
+    int *raw = (int *)s;
+    raw[8] = uv[0];
+    raw[9] = uv[1];
+    raw[0xA] = uv[2];
+    raw[0xB] = uv[3];
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, h), colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+}
+static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
+                                   const CVec4 &colour)
+{
+    ((float *)s)[0xC] = f0;
+    ((float *)s)[0xD] = f1;
+    int *raw = (int *)s;
+    raw[8] = uv[0];
+    raw[9] = uv[1];
+    raw[0xA] = uv[2];
+    raw[0xB] = uv[3];
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, krHelpBarRowHeight), colour,
+             (PFN_FeSpriteFn)DrawFeQuadIcon90);
+}
+
+// FUNCTION: 0x000b9d10 ?FadeTo@CB3BackgroundComponent@@QAEXM@Z
+// Sets the fader to `target` (0..1): allocates its five sprites on first use, rebuilds the
+// camera-tinted image (+0x34) with alpha = target and refreshes the four overlay quads.
+void CB3BackgroundComponent::FadeTo(float target)
+{
+    int layer = m_layer + 1;
+    int texId = g_feFade.m_texDict.m_textureId;
+    if (!Raw<CFeSprite *>(0x24)) {
+        for (int i = 0; i < 4; i++)
+            Raw<CFeSprite *>(0x24 + i * 4) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
+    }
+    if (target < 0.0f) {
+        target = 0.0f;
+    } else {
+        CVec4 tint = g_feFade.m_white;
+        tint.w = target;
+        if (!Raw<CFeSprite *>(0x34))
+            Raw<CFeSprite *>(0x34) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
+        CVec2 size(krMenuTotalWidth, krBoxSizeY);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 pos(0.0f, krBoxY);
+        Raw<CFeSprite *>(0x34)->SetImage(&pos, &pivot, &size, &tint, g_feTexture464658, &kBackdropMiddleRect.uv0, &kBackdropMiddleRect.uv1, 0);
+    }
+    const CVec4 &cam = g_feFade.m_white;
+    FadeImage(Raw<CFeSprite *>(0x24), 0.0f, (const int *)&kTitleRect, cam);
+    FadeImage(Raw<CFeSprite *>(0x30), krContentOuterHeight, (const int *)&kHelpRowArea, cam);
+    float h = FadeIconSized(Raw<CFeSprite *>(0x28), krBodyPosY, 1.0f, target, (const int *)&kFadeUpperShadeRegion, cam);
+    FadeIconSized(h, Raw<CFeSprite *>(0x2C), krContentHeight, target, 1.0f, (const int *)&kBottomFadeArea, cam);
+}
+
+
+// FUNCTION: 0x000ba100 ?Update@CB3BackgroundComponent@@QAEXXZ
+// MATCH since esc305 un-escaped the driver's never-address-taken globals. Older notes: (4 moved:the m_38 store and the g_fe464660 load come before the push 0/uv1 lea, where the game sinks them after; the named `parent` copy local fixed the ECX-before-movsx order, 27->16; tried: store after Alloc/base/uv0/uv1/size/at end, reread m_38 for the call, tex local, uv built from globals, Start-style tmp copy+block; suspect: g_fe464660 is a member of an address-taken object, so its load is ordered after the m_38 store; best score 16)
+// Builds the fader's image sprite (+0x38) from the texture the front end loaded.
+void CB3BackgroundComponent::Update()
+{
+    int parent = g_feFade.m_texDict.m_textureId;
+    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer + 2);
+    Raw<CFeSprite *>(0x38) = spr;
+    float base = krOneOverTilePixels;
+    CVec2 uv0(base, base);
+    CVec2 uv1(krBackdropColumns - base, krTileMapCellsY - base);
+    CVec2 size(krScrollPixelsX, krTileGridSizeY);
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 pos(0.0f, 0.0f);
+    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_colourF0, g_fe464660, &uv0, &uv1, 0);
 }
 // ---- 0xBA1C0 (promoted from the mvploop84 MVP draft; this=ESI, t on the stack, ret 4) ----
 // The sibling of FadeTo for the loader picture: allocates its four sprites at +0x38/+0x3C/+0x40/+0x44 (layer + 2)
@@ -555,9 +463,9 @@ void CB3BackgroundComponent::Func_BA1C0(float t)
             Raw<CFeSprite *>(0x38 + i * 4) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
     }
     // matching (i8x): the UV base is named once; one use below still reads the global, else zero and base swap XMM homes
-    float base = g_fe_56FD1C;
-    float right = g_fe_56FDD8;
-    float width = g_fe_56FD78;
+    float base = krOneOverTilePixels;
+    float right = krBackdropColumns;
+    float width = krScrollPixelsX;
     float flag;
     if (t < 0.0f) {
         flag = 0.0f;
@@ -566,20 +474,149 @@ void CB3BackgroundComponent::Func_BA1C0(float t)
         colour.w = t;
         if (!Raw<CFeSprite *>(0x48))
             Raw<CFeSprite *>(0x48) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
-        SetImageRef(Raw<CFeSprite *>(0x48), CVec2(0.0f, g_fe_56FD0C), CVec2(0.0f, 0.0f), CVec2(width, g_fe_56FD54),
+        SetImageRef(Raw<CFeSprite *>(0x48), CVec2(0.0f, krBoxY), CVec2(0.0f, 0.0f), CVec2(width, krBoxSizeY),
                     colour, g_fe464660, CVec2(base, base),
-                    CVec2(right - g_fe_56FD1C, (g_fe_56FD54 + 16.0f) * 0.0625f - base));
+                    CVec2(right - krOneOverTilePixels, (krBoxSizeY + 16.0f) * 0.0625f - base));
         flag = t;
     }
     float uvRight = right - base;
-    LoaderImage(Raw<CFeSprite *>(0x38), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(width, g_fe_56FD20 + 1.0f), g_feFade.m_colourF0,
-                g_fe464660, CVec2(base, base), CVec2(uvRight, g_fe_56FD20 * 0.0625f - base));
-    LoaderImage(Raw<CFeSprite *>(0x44), CVec2(0.0f, g_fe_56FDC4), CVec2(0.0f, 0.0f), CVec2(width, g_fe_56FD20), g_feFade.m_colourF0,
-                g_fe464660, CVec2(base, base), CVec2(uvRight, g_fe_56FD20 * 0.0625f - base));
-    LoaderQuad(Raw<CFeSprite *>(0x3C), CVec2(0.0f, g_fe_56FE18 + 1.0f), CVec2(0.0f, 0.0f), CVec2(width, g_fe_56FD64),
-               g_feFade.m_colourF0, 1.0f, flag, CVec2(base, base), CVec2(uvRight, g_fe_56FD64 * 0.0625f - base));
-    LoaderQuad(Raw<CFeSprite *>(0x40), CVec2(0.0f, g_fe_56FDA8), CVec2(0.0f, 0.0f), CVec2(width, g_fe_56FD64), g_feFade.m_colourF0,
-               flag, 1.0f, CVec2(base, base), CVec2(uvRight, g_fe_56FD64 * 0.0625f - base));
+    LoaderImage(Raw<CFeSprite *>(0x38), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight + 1.0f), g_feFade.m_colourF0,
+                g_fe464660, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
+    LoaderImage(Raw<CFeSprite *>(0x44), CVec2(0.0f, krContentOuterHeight), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight), g_feFade.m_colourF0,
+                g_fe464660, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
+    LoaderQuad(Raw<CFeSprite *>(0x3C), CVec2(0.0f, krBodyPosY + 1.0f), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight),
+               g_feFade.m_colourF0, 1.0f, flag, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
+    LoaderQuad(Raw<CFeSprite *>(0x40), CVec2(0.0f, krContentHeight), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight), g_feFade.m_colourF0,
+               flag, 1.0f, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
+}
+
+// esc66 (esc44 wrapper): called straight from Slot0's aligned body, CB3FrontEnd::StreamReady 0x151D0's callee
+// CMovieFrame::Create 0x1C9200 lost EBX in the final link (tools/ebxhunt.py).
+static __forceinline bool IconStreamReady()
+{
+    return g_frontEnd.StreamReady();
+}
+
+// The 64..352 box the movie shows in, drawn through the front-end camera.
+static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
+{
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 size(krMenuTotalWidth, 352.0f);
+    CVec2 anchor(0.0f, 64.0f);
+    FeCameraSetup(spr, &anchor, colour, &pivot, &size, &g_feCamera);
+}
+
+// The movie's time in seconds, 0.44 s ahead (the fade of style 10 is measured against it).
+static __forceinline float MovieFadeClock()
+{
+    return (float)*(unsigned *)((char *)&g_frontEnd + 0x22C) * 0.001f + 0.44f;
+}
+
+// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (harness match since h18w 6 -> 0: MovieFadeClock used twice, in the test and in the product; older: esc573 tried: the two zero stores joined under
+// `if (!m_66 || !m_67)` (50), nested else-if, a goto join, a `float *fade` local (all 6); permuter 600 s mix: 6. The
+// game keeps every 0.0f compare in XMM1 (one CSE zero) and gives the post-call store its own xorps XMM0; ours
+// stores the CSE zero and copies it. Earlier: esc275 8 -> 6: `float &f = m_fade` declared
+// inside the `m_fade >= 0` block (test still on m_fade) loads m_fade first for f*g_fe_56FDCC and f+dt like the
+// game; left: the post-LoadMovie join copies the stored zero into the compare register (`movaps xmm1,xmm0`)
+// where the game re-materialises it (`xorps xmm1,xmm1`); tried esc275: operands swapped (g*m_fade, dt+m_fade)
+// and *(float*)&arg in the add (canonicalised, 8), fade value local (25), `this` copy (8), reference over the
+// test (6) / over the zero stores (12) / mul-only (8) / separate refs for mul and add (12), `!(m_fade < 0)`
+// (30), `0 <= m_fade` and a const zero (6); esc263: the Setup call's `mov esi,g_feCamera` order fixed by
+// FeCameraSetup's camera-last declaration, 15 -> 8)
+// f3b (still 6, ~90 variants): grid of 63 over which of the six m_fade accesses (zero stores, >= 0 test, 0.4
+// compare, mul, -1 store, add) go through the reference: 6 needs mul AND add through it; the add through it is what
+// turns the game's second xorps into the movaps (add plain: xorps right, both operand orders wrong, 8); never both.
+// Also 6: m_fade = 0 / 0.0 / a static const / an inline setter, `f = f + dt`, const reference, a sub-struct pointer
+// (this+0x58)->time for the block or for everything, the level in a local or a lerp helper; worse: a real float
+// parameter (pinned thiscall helper, plain adds: 14, the movaps appears there too, so the int/float argument is not
+// the cause), `limit = 0` after case 1's if (33), speed initialised to 1 (30), a non-const static zero (16+).
+// f38k (still 6, 7 forms): the stored zero as `(float)zero` of an int local, `dt - dt`, `0.0f * 1.0f`, the call
+// result in a bool local stored after the zero, case 1's test as `m_fade < limit`: all 6 (VC folds each to the same
+// CSE zero); the zero store in front of the call 31. Both arms end in one shared tail in the game too (jmp 0xBA7CA).
+// Per-frame update (slot 0; the argument is the frame time as a float): fades by m_style, loads
+// the movie and sets the camera sprite up once it streams.
+void CB3BackgroundComponent::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    float limit = 0.8f;
+    switch (m_style) {
+    case 10:
+        if (m_fadeTime > 0.0f) {
+            float now = MovieFadeClock();
+            if (now > m_fadeTime) {
+                limit = 1.0f;
+                // h18w: the clock taken again, not `now`: the zero after LoadMovie is then made afresh as in the game
+                float v = (MovieFadeClock() - m_fadeTime) * krInvFadeWindow;
+                FadeTo(MinF(v, limit));
+                return;
+            }
+        }
+        // fall through
+    case 1:
+        limit = 0.0f;
+        if (m_fade < 0.0f && Raw<void *>(0x34)) {
+            g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x34));
+            Raw<void *>(0x34) = 0;
+        }
+        break;
+    case 0:
+        break;
+    case 8:
+        if (g_feFade.m_19fd != m_64) {
+            if (g_feFade.m_19fd) {
+                Start(0);
+                Update();
+            } else {
+                Close();
+            }
+            m_64 = g_feFade.m_19fd;
+        }
+        return;
+    case 9: {
+        bool flag = g_feFade.m_19fd;
+        if (flag != m_64) {
+            m_64 = flag;
+            if (flag)
+                FadeTo(1.0f);
+            else
+                FadeTo(0.8f);
+        }
+        return;
+    }
+    default:
+        return;
+    }
+
+    if (!m_66) {
+        m_66 = g_frontEnd.LoadMovie();
+        m_fade = 0.0f;
+    } else if (!m_67) {
+        m_67 = IconStreamReady();
+        m_fade = 0.0f;
+    }
+    if (m_fade >= 0.0f) {
+        float &f = m_fade;
+        float speed;
+        if (krFlashTime > f) {
+            speed = f * krInvFadeWindow;
+        } else {
+            speed = 1.0f;
+            f = -1.0f;
+        }
+        f += dt;
+        FadeTo((limit - 1.0f) * speed + 1.0f);
+    }
+    if (m_65 && m_67 && m_66 && g_fe_4D4244 == 0x17) {
+        SetupMovieBox((CFeSpriteDef *)m_handle, (const CVec4 *)((char *)this + 0x10));
+        m_65 = false;
+    }
+}
+
+// FUNCTION: 0x000ba980
+void CB3BackgroundComponent::Release()
+{
+    m_active = false;
+    Close();
 }
 
 // FUNCTION: 0x000ba990
@@ -621,27 +658,5 @@ void CB3BackgroundComponent::Close()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-SVec4Init g_fe_406670Data = { 1.0f, 1.0f, 1.0f, 0.5f };  // 0x00406670
-SVec4Init g_fe_406680Data = { 1.0f, 1.0f, 1.0f, 1.0f };  // 0x00406680
-float g_fe_56FDE8 = StartValue(480.0f);                  // 0x0056FDE8
-float g_fe_56FD78 = StartValue(656.0f);                  // 0x0056FD78
-float g_fe_56FDEC = StartValue(496.0f);                  // 0x0056FDEC
-float g_fe_56FDD8 = g_fe_56FD78 * 0.0625f;               // 0x0056FDD8
-float g_fe_56FDFC = g_fe_56FDEC * 0.0625f;               // 0x0056FDFC
-float g_fe_56FD1C = StartValue(0.0625f);                 // 0x0056FD1C
-float g_fe_56FDE4 = g_fe_56FD58 * 0.0625f * 0.015625f;   // 0x0056FDE4
-float g_fe_56FD48 = g_fe_56FDE8 * 0.0625f * 0.03125f;    // 0x0056FD48
-float g_fe_56FD20 = StartValue(64.0f);                   // 0x0056FD20
-float g_fe_56FD64 = StartValue(32.0f);                   // 0x0056FD64
-float g_fe_56FE18 = g_fe_56FD20;                         // 0x0056FE18
-float g_fe_56FDC4 = g_fe_56FDE8 - g_fe_56FD20;           // 0x0056FDC4
-float g_fe_56FDA8 = g_fe_56FDC4 - g_fe_56FD64;           // 0x0056FDA8
-float g_fe56FD98[4] = { StartValue(0.0f), StartValue(0.0f), StartValue(0.625f), StartValue(0.125f) }; // 0x0056FD98 (q3x: one object)
-float g_fe56FDB0[4] = { StartValue(0.0f), StartValue(0.8125f), StartValue(0.625f), StartValue(0.9375f) }; // 0x0056FDB0
-float g_fe56FE08[4] = { StartValue(0.0f), StartValue(0.75f), StartValue(0.625f), StartValue(0.8125f) }; // 0x0056FE08
-CVec2 g_fe_56FD68(0.0f, 0.1875f);                        // 0x0056FD68
-CVec2 g_fe_56FD70(0.625f, 0.75f);                        // 0x0056FD70
-float g_fe_56FD0C = g_fe_56FD64 + g_fe_56FD20;           // 0x0056FD0C
-float g_fe_56FD54 = g_fe_56FDE8 - g_fe_56FD0C * 2.0f;    // 0x0056FD54
-float g_fe_56FDCC = StartValue(2.5f);                    // 0x0056FDCC
+float g_fe_56FDE8 = StartValue(480.0f);                  // 0x0056FDE8   // q6x: until C_vt_003AC014.cpp, C_vt_003AC06C.cpp, backgroundopen.h read their inlined copy of the code that reads this file's krLayoutSizeY
 // ==== end of data ====

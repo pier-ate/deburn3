@@ -3813,8 +3813,6 @@ void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const C
 #include "core/vec4init.h"
 extern const float g_k384208 = 0.000015258789f;          // 0x00384208
 extern const float g_k3925A4 = 1.4f;                     // 0x003925A4
-extern const float g_k3A69BC = 0.05f;                    // 0x003A69BC
-extern const float g_k3A7950 = 20.0f;                    // 0x003A7950
 int g_partPairTable[8] = { 3, 2, 1, 0, 5, 4, 7, 6 };     // 0x003EBF8C
 int g_partSlotTable[7] = { 4, 5, 3, 3, 1, 2, 7 };        // 0x003EBFAC
 CVec4F g_boxScaleDefault(0.2f, 2.0f, 0.5f, 0.0f);        // 0x0040AEE0

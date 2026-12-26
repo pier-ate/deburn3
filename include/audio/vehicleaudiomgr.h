@@ -119,7 +119,7 @@ struct CVoiceRec
 struct CEngineLayerCfg
 {
     CgsID id;                           // +0x00 sound looked up in the generic bank
-    char  m_cfg[0x48 - 8];
+    float m_cfg[16];                    // +0x08 (q16x: floats, as the table in vehicleaudio.cpp has them)
 };
 extern CEngineLayerCfg g_engineLayerCfg[3];     // 0x003EC108
 extern float g_layerScaleA;                     // 0x003EC208 (1.0)

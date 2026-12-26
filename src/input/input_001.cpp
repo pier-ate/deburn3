@@ -1,5 +1,13 @@
 // Game options (input_001, 0x20760-0x2092F): reset to defaults and apply to the video, audio and
 // rumble settings. The object is CB3Game+0x7000 (0x004AE1A0); see include/input/options.h.
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "input/options.h"
 #include "game/raceobj.h"
 #include "core/rdataconst.h"            // g_k3A7ED8

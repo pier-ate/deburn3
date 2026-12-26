@@ -1,6 +1,33 @@
 // Scroll-bar widget C_vt_003AB5D8 (config/tu_split.csv tu 320, 0xE2880-0xE2D30; no .CRT$XCU
 // segment). Init (0xE2880) heads the TU, as the widgets' Inits do (0xE2D30, 0xEF060); it and
 // SetupArrow (0xE2A60) were in widgets_006.cpp until consolidation4.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+
+const float krThumbWidth = 10.0f;
+const float krArrowSize  = 10.0f;
+
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -24,7 +51,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     m_list = list;
     m_active = true;
     m_0B = false;
-    Size() = CVec2(10.0f, height);
+    Size() = CVec2(krThumbWidth, height);
     Origin() = *anchor - *pivot * Size();
     m_pos = -1;
     m_count = list->count;
@@ -37,12 +64,12 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     float perEntry = 1.0f / m_count;
     float thumb = (m_height - 32.0f) * perEntry;
     m_step = thumb;
-    if (thumb < 10.0f) {
-        thumb = 10.0f;                  // clamp first, then step back by perEntry * the clamped size
+    if (thumb < krThumbWidth) {
+        thumb = krThumbWidth;                  // clamp first, then step back by perEntry * the clamped size
         m_step -= perEntry * thumb;
     }
     m_thumb->Place(CVec2(m_left, m_list->pos * m_step + m_top + 16.0f), CVec2(0.0f, 0.0f),
-                   CVec2(10.0f, thumb), g_feFade.m_highlight, Draw2DSprite);
+                   CVec2(krThumbWidth, thumb), g_feFade.m_highlight, Draw2DSprite);
     return true;
 }
 
@@ -64,7 +91,7 @@ void C_vt_003AB5D8::SetupArrow(int which)
             colour = g_feFade.m_highlight;
         y = m_top + 8.0f;
     }
-    CVec2 size(10.0f, 10.0f);
+    CVec2 size(krArrowSize, krArrowSize);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(m_left, y);
     (&m_up)[which]->SetImage(&pos, &pivot, &size, &colour, g_feArrowTexture[0],

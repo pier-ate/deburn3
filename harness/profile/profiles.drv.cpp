@@ -21,11 +21,10 @@ void StopRumbleLike(CInput *in)
     in->stop[0] = true;
     in->OutputRumble();
 }
-
-const char *g_slotDefaultName;
-char g_slotNameBuf[64];
-const char *g_slotNames[3] = { "a", "b", "c" };
-char *g_slotData;
+extern const char *g_slotDefaultName;
+extern char g_slotNameBuf[64];
+extern const char *g_slotNames[3];
+extern char *g_slotData;
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")

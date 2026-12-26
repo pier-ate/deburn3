@@ -203,12 +203,4 @@ void C_vt_003AB4A0::Release()
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 extern float g_fe_57132c;
 float g_fe_57132c = 640.0f;                              // 0x0057132c (initialiser 0x2AD360)
-extern float g_fe_571394;
-float g_fe_571394 = -61.5f;                              // 0x00571394 (initialiser 0x2AD800)
-extern float g_fe_571318;
-float g_fe_571318 = 386.75f;                             // 0x00571318 (initialiser 0x2AD7C0)
-extern float g_fe_571348;
-float g_fe_571348 = 45.0f;                               // 0x00571348 (initialiser 0x2AD730)
-extern float g_fe_571368;
-float g_fe_571368 = 595.0f;                              // 0x00571368 (initialiser 0x2AD760)
 // ==== end datadefs ====

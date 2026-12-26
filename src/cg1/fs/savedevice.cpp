@@ -1,5 +1,9 @@
 // Save-game storage device (config/tu_split.csv tu 527). The TU starts at 0x1B4310 (the reset,
 // wave1-cg1), not 0x1B43C0.
+#include "core/consts/barrier.h"
+#include "core/consts/moremaths.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include "cg1/savedevice.h"
 #include "core/conv.h"
 

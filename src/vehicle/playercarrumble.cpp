@@ -129,6 +129,12 @@ bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *p
 static float g_contactSlideImpulse = 1440000.0f;           // 0x005A538C
 static float g_contactRestSpin = 0.09f;                    // 0x005A3A94
 extern CVec4 g_gravity4;                                    // 0x0040A8A0 (0, -20, 0, 0), .data
+int g_3EBF60 = -1;                                       // 0x003EBF60
+float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };   // 0x0041A4EC
+extern const float g_k39B2B0 = 0.35f;                    // 0x0039B2B0
+
+
+
 
 // FUNCTION: 0x00109ea0 ?Func_109EA0@CVehicleBaseView@@
 // h2c 139 -> MATCH: `driven` is one bool expression tested after it (139 -> 86; an if/else that sets it keeps the

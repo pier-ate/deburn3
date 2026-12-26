@@ -1,9 +1,9 @@
 tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables,subsystem,confidence,evidence
 0,(compiler-generated: vector constructor iterator ??_H),0x011000,0x011030,1,48,,,compiler,high,pilot-core: compiler-generated `vector constructor iterator` (ctor 0x1A9C40); not source
-1,src/core/loadqueue.cpp,0x011030,0x0114E0,5,1149,,,core/io,low,row 1; a file of the game; start low 0.16
-2,src/app/boottask.cpp,0x0114E0,0x013B20,39,9454,,m:3a9154,app tasks: boot/frontend loader + movie glue,low,row 2; a file of the game; start low 0.53: another vtable class (0x3A9154); header-inline copies start
+1,src/core/loadqueue.cpp,0x011030,0x0114E0,5,1149,,,core/io,low,row 1; a file of the game; start low 0.36: no call or data joins the two sides
+2,src/app/boottask.cpp,0x0114E0,0x013B20,39,9454,,m:3a9154,app tasks: boot/frontend loader + movie glue,low,row 2; a file of the game; start low 0.50: another vtable class (0x3A9154); header-inline copies start
 3,src/app/app_001.cpp,0x013B20,0x013B80,1,93,,,app tasks: boot/frontend loader + movie glue,high,row 3; goes to src/app/app_r003.cpp; start high 0.95: no call or data joins the two sides
-4,src/app/app_001.cpp,0x013B80,0x013EB0,7,772,,,app tasks: boot/frontend loader + movie glue,low,row 4; a file of the game; start low 0.54: header-inline copies start
+4,src/app/app_001.cpp,0x013B80,0x013EB0,7,772,,,app tasks: boot/frontend loader + movie glue,low,row 4; a file of the game; start low 0.53: header-inline copies start
 5,src/app/app_002.cpp,0x013EB0,0x0146E0,7,2028,,,app tasks: boot/frontend loader + movie glue,medium,row 5; a file of the game; start medium 0.78: another class
 6,src/app/app_r006.cpp,0x0146E0,0x014730,1,80,,m:3a9e7c,app tasks: boot/frontend loader + movie glue,low,row 6; a file of the game; start low 0.47: no call or data joins the two sides
 7,src/app/feloadtask.cpp,0x014730,0x015510,11,3500,,,app tasks: boot/frontend loader + movie glue,low,row 7; a file of the game; PS2 B3FrontEnd.cpp (high); start low 0.47: another vtable class (0x3A9E7C)
@@ -53,13 +53,13 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 51,src/gamemodes/C_vt_003A9528.cpp,0x0298D0,0x029B20,4,569,42,,game-mode rule classes (16 event types),high,row 49; a file of the game; start high 1.00: another vtable class (0x3A9528); rule: (q5x) game mode 0x3A9528
 52,src/gamemodes/gamemodes_013.cpp,0x029B20,0x02B5C0,33,6527,43,,game-mode rule classes (16 event types),high,row 50; a file of the game; start high 1.00: rule: (q5x) CModeCOnline (base of the online modes); the row's own 1 3 7 10 5 60 are read by 0x2A180 0x2A5D0 0x2AB80 0x2AD10
 53,src/gamemodes/C_vt_003A98A0.cpp,0x02B5C0,0x02C0D0,22,2642,44,,game-mode rule classes (16 event types),high,row 51; a file of the game; start high 1.00: another vtable class (0x3A98A0); rule: (q5x) game mode 0x3A98A0
-54,src/track/track_001.cpp,0x02C0D0,0x02C640,2,1377,45,,game-mode rule classes (16 event types),high,row 52; goes to src/gamemodes/gamemodes_016.cpp; start high 0.95: header-inline copies start
-55,src/track/track_002.cpp,0x02C640,0x02D270,1,3118,46,,track game-data (Gamedata.bgd) loader,medium,row 53; a file of the game; start medium 0.62: no call or data joins the two sides
-56,src/track/gamedata.cpp,0x02D270,0x02D7B0,15,1219,47,m:3a962c,track game-data (Gamedata.bgd) loader,medium,row 54; a file of the game; start medium 0.63: another vtable class (0x3A962C)
-57,src/track/C_vt_003AA0F8.cpp,0x02D7B0,0x02DD30,6,1354,48,m:3aa0f8,track game-data (Gamedata.bgd) loader,high,row 55; a file of the game; start high 0.94: another vtable class (0x3AA0F8)
-58,src/track/C_vt_003AA0F8.cpp,0x02DD30,0x02DD80,1,68,49,,track game-data (Gamedata.bgd) loader,low,row 56; goes to src/track/track_r056.cpp; start low 0.33: another class
-59,src/track/track_006.cpp,0x02DD80,0x02DE40,3,173,50,,track game-data (Gamedata.bgd) loader,high,row 57; goes to src/track/track_004.cpp; start high 0.95: header-inline copies start
-60,src/render/eatrax.cpp,0x02DE40,0x02EBE0,5,3469,51,,rendering + effects,medium,row 58; a file of the game; start medium 0.60: no call or data joins the two sides
+54,src/track/track_001.cpp,0x02C0D0,0x02C640,2,1377,45,,game-mode rule classes (16 event types),high,row 52; goes to src/gamemodes/gamemodes_016.cpp; start high 0.94: header-inline copies start
+55,src/track/track_002.cpp,0x02C640,0x02D270,1,3118,46,,track game-data (Gamedata.bgd) loader,low,row 53; a file of the game; start low 0.59: no call or data joins the two sides
+56,src/track/gamedata.cpp,0x02D270,0x02D7B0,15,1219,47,m:3a962c,track game-data (Gamedata.bgd) loader,medium,row 54; a file of the game; start medium 0.60: another vtable class (0x3A962C)
+57,src/track/C_vt_003AA0F8.cpp,0x02D7B0,0x02DD30,6,1354,48,m:3aa0f8,track game-data (Gamedata.bgd) loader,high,row 55; a file of the game; start high 0.93: another vtable class (0x3AA0F8)
+58,src/track/track_r056.cpp,0x02DD30,0x02DD80,1,68,49,,track game-data (Gamedata.bgd) loader,medium,row 56; a file of the game; start medium 0.60: another class
+59,src/track/track_006.cpp,0x02DD80,0x02DE40,3,173,50,,track game-data (Gamedata.bgd) loader,high,row 57; goes to src/track/track_004.cpp; start high 0.94: header-inline copies start
+60,src/render/eatrax.cpp,0x02DE40,0x02EBE0,5,3469,51,,rendering + effects,low,row 58; a file of the game; start low 0.57: no call or data joins the two sides
 61,src/render/radialblur.cpp,0x02EBE0,0x0300A0,10,5217,52,,rendering + effects,low,row 59; goes to src/render/render_r059.cpp; start low 0.24
 62,src/render/radialblur.cpp,0x0300A0,0x030120,1,125,,,rendering + effects,medium,row 60; goes to src/render/render_r060.cpp; start medium 0.60
 63,src/render/radialblur.cpp,0x030120,0x030150,1,48,53,,rendering + effects,low,row 61; goes to src/render/render_r061.cpp; start low 0.48
@@ -292,370 +292,366 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 290,src/online/online_003.cpp,0x0B4770,0x0B4930,1,434,262,,online stats record keys,high,row 275; a file of the game; start high 1.00: no call or data joins the two sides
 291,src/online/C_vt_003ABE64.cpp,0x0B4930,0x0B4A90,1,338,263,m:3abe64,online stats record keys,high,row 276; a file of the game; start high 1.00: another vtable class (0x3ABE64); rule: class 0x3ABE64 first part; rows 275 and 279 fixed
 292,src/online/statkeys.cpp,0x0B4A90,0x0B4B10,1,116,264,,online stats record keys,high,row 277; a file of the game; start high 1.00: rule: stat keys; rows 275 and 279 fixed
-293,src/online/statkeys.cpp,0x0B4B10,0x0B50C0,1,1441,265,,online stats record keys,low,row 278; goes to src/online/online_r278.cpp; start low 0.46: another vtable class (0x3ABE64); rule: stat keys; rows 275 and 279 fixed
+293,src/online/online_r278.cpp,0x0B4B10,0x0B50C0,1,1441,265,,online stats record keys,low,row 278; a file of the game; start low 0.55: another vtable class (0x3ABE64); rule: stat keys; rows 275 and 279 fixed
 294,src/frontend/widgets/C_vt_003AC1B0.cpp,0x0B50C0,0x0B52A0,1,480,266,m:3ac1b0,frontend widgets / presentation,high,row 279; a file of the game; start high 1.00: another vtable class (0x3AC1B0); rule: vtable 0x3AC1B0 belongs to the menu states: the row with highlightfade.h
 295,src/frontend/widgets/widgets_001.cpp,0x0B52A0,0x0B5770,2,1214,,,frontend widgets / presentation,high,row 280; a file of the game; start high 1.00: another class; rule: 2D object with the maths header only
-296,src/frontend/widgets/C_vt_003AB488.cpp,0x0B5770,0x0B5D80,3,1522,,m:3ab488,frontend widgets / presentation,high,row 281; start high 1.00: another vtable class (0x3AB488)
-297,src/frontend/widgets/widgets_002.cpp,0x0B5D80,0x0B6ED0,8,4385,267,,frontend widgets / presentation,high,row 281; goes to src/frontend/widgets/C_vt_003AB488.cpp
-298,src/frontend/widgets/widgets_002.cpp,0x0B6ED0,0x0B8850,12,6433,268,,frontend widgets / presentation,low,row 282; a file of the game; start low 0.24: another class
-299,src/frontend/widgets/C_vt_003AB478.cpp,0x0B8850,0x0B9620,6,3468,269,m:3ab478,frontend widgets / presentation,high,row 283; a file of the game; start high 1.00: another vtable class (0x3AB478)
-300,src/frontend/widgets/C_vt_003AB4F0.cpp,0x0B9620,0x0BAB00,8,5277,270,m:3ab4f0,frontend widgets / presentation,high,row 284; a file of the game; PS2 B3BackgroundComponent.cpp (high); start high 1.00: another vtable class (0x3AB4F0)
-301,src/frontend/widgets/C_vt_003AB560.cpp,0x0BAB00,0x0BC4F0,7,6578,271,m:3ab560,frontend widgets / presentation,high,row 285; a file of the game; PS2 B3BuddyDisplayComponent.cpp (high); start high 0.99: another vtable class (0x3AB560)
-302,src/frontend/widgets/C_vt_003AB508.cpp,0x0BC4F0,0x0BCA70,2,1393,272,m:3ab508,frontend widgets / presentation,high,row 286; a file of the game; PS2 B3BuddyReadMailComponent.cpp (medium); start high 0.99: another vtable class (0x3AB508)
-303,src/frontend/widgets/C_vt_003AB4E0.cpp,0x0BCA70,0x0BEB10,29,8154,273,m:3ab4e0,frontend widgets / presentation,high,row 287; a file of the game; PS2 B3CarouselComponent.cpp (high); start high 0.97: another vtable class (0x3AB4E0)
-304,src/frontend/widgets/C_vt_003AB578.cpp,0x0BEB10,0x0BFAE0,7,3981,274,m:3ab578,frontend widgets / presentation,high,row 288; a file of the game; start high 0.93: another vtable class (0x3AB578)
-305,src/frontend/widgets/carstats.cpp,0x0BFAE0,0x0C1630,18,6889,275,m:3ab4e8,frontend widgets / presentation,high,row 289; a file of the game; PS2 B3CarViewComponent.cpp (high); start high 0.96: another vtable class (0x3AB4E8); header-inline copies start
-306,src/frontend/widgets/C_vt_003AB540.cpp,0x0C1630,0x0C2360,6,3329,276,m:3ab540,frontend widgets / presentation,high,row 290; a file of the game; PS2 B3ChatDisplayComponent.cpp (high); start high 1.00: another vtable class (0x3AB540); another PS2 file
-307,src/frontend/widgets/C_vt_003AB5B8.cpp,0x0C2360,0x0C2D90,3,2585,277,m:3ab5b8,frontend widgets / presentation,high,row 291; a file of the game; PS2 B3ConnectionAnimationComponent.cpp (high); start high 0.99: another vtable class (0x3AB5B8); another PS2 file
-308,src/frontend/widgets/C_vt_003AB4B8.cpp,0x0C2D90,0x0C3370,6,1466,278,m:3ab4b8,frontend widgets / presentation,high,row 292; a file of the game; start high 0.98: another vtable class (0x3AB4B8)
-309,src/frontend/widgets/C_vt_003AB518.cpp,0x0C3370,0x0C4170,9,3517,279,m:3ab518,frontend widgets / presentation,high,row 293; a file of the game; start high 0.99: another vtable class (0x3AB518)
-310,src/frontend/widgets/C_vt_003AB4B0.cpp,0x0C4170,0x0C4620,4,1183,280,m:3ab4b0,frontend widgets / presentation,high,row 294; a file of the game; start high 1.00: another vtable class (0x3AB4B0)
-311,src/frontend/widgets/C_vt_003AB480.cpp,0x0C4620,0x0C5B20,7,5320,281,m:3ab480,frontend widgets / presentation,high,row 295; a file of the game; PS2 B3EventSummaryComponent.cpp (high); start high 0.99: another vtable class (0x3AB480)
-312,src/frontend/widgets/C_vt_003AB530.cpp,0x0C5B20,0x0C7C60,5,8463,282,m:3ab530,frontend widgets / presentation,high,row 296; a file of the game; PS2 B3GlobeComponent.cpp (high); start high 0.97: another vtable class (0x3AB530)
-313,src/frontend/widgets/C_vt_003AB490.cpp,0x0C7C60,0x0C9870,13,7076,283,m:3ab490,frontend widgets / presentation,high,row 297; a file of the game; PS2 B3HeadingComponent.cpp (high); start high 0.98: another vtable class (0x3AB490)
-314,src/frontend/widgets/C_vt_003AB4C0.cpp,0x0C9870,0x0CAE70,13,5549,284,m:3ab4c0,frontend widgets / presentation,high,row 298; a file of the game; PS2 B3HelpBarComponent.cpp (high); start high 1.00: another vtable class (0x3AB4C0)
-315,src/frontend/widgets/C_vt_003AB568.cpp,0x0CAE70,0x0CB380,5,1244,285,m:3ab568,frontend widgets / presentation,high,row 299; a file of the game; start high 0.98: another vtable class (0x3AB568)
-316,src/frontend/widgets/C_vt_003AB4F8.cpp,0x0CB380,0x0CB470,2,217,286,m:3ab4f8,frontend widgets / presentation,high,row 300; a file of the game; start high 1.00: another vtable class (0x3AB4F8)
-317,src/frontend/widgets/C_vt_003AB5B0.cpp,0x0CB470,0x0CB5F0,2,363,287,m:3ab5b0,frontend widgets / presentation,high,row 301; a file of the game; start high 0.98: another vtable class (0x3AB5B0)
-318,src/frontend/widgets/C_vt_003AB5C0.cpp,0x0CB5F0,0x0CBDA0,3,1948,288,m:3ab5c0,frontend widgets / presentation,high,row 302; a file of the game; start high 0.98: another vtable class (0x3AB5C0)
-319,src/frontend/widgets/C_vt_003AB5C0.cpp,0x0CBDA0,0x0CBDE0,2,45,289,,frontend widgets / presentation,low,row 303; goes to src/frontend/widgets/widgets_r303.cpp; start low 0.57
-320,src/frontend/widgets/C_vt_003AB5A0.cpp,0x0CBDE0,0x0CD350,10,5425,290,m:3ab5a0,frontend widgets / presentation,high,row 304; a file of the game; start high 0.99: another vtable class (0x3AB5A0)
-321,src/frontend/widgets/C_vt_003AB580.cpp,0x0CD350,0x0CD780,3,1055,291,m:3ab580,frontend widgets / presentation,high,row 305; a file of the game; start high 0.99: another vtable class (0x3AB580)
-322,src/frontend/widgets/C_vt_003AB5A8.cpp,0x0CD780,0x0D0150,30,10516,292,m:3ab5a8,frontend widgets / presentation,high,row 306; a file of the game; PS2 B3OnScreenKeyboardComponent.cpp (high); start high 0.98: another vtable class (0x3AB5A8); header-inline copies start
-323,src/frontend/widgets/C_vt_003AB498.cpp,0x0D0150,0x0D06B0,5,1335,293,m:3ab498,frontend widgets / presentation,high,row 307; a file of the game; start high 0.99: another vtable class (0x3AB498)
-324,src/frontend/widgets/C_vt_003AB4D8.cpp,0x0D06B0,0x0D0860,4,411,294,m:3ab4d8,frontend widgets / presentation,high,row 308; a file of the game; start high 0.96: another vtable class (0x3AB4D8)
-325,src/frontend/widgets/C_vt_003AB538.cpp,0x0D0860,0x0D2C40,13,9087,295,m:3ab538,frontend widgets / presentation,high,row 309; a file of the game; PS2 B3MessageBoxComponent.cpp (high); start high 0.96: another vtable class (0x3AB538)
-326,src/frontend/widgets/C_vt_003AB5C8.cpp,0x0D2C40,0x0D3AF0,7,3693,296,m:3ab5c8,frontend widgets / presentation,high,row 310; a file of the game; start high 0.97: another vtable class (0x3AB5C8)
-327,src/frontend/widgets/C_vt_003AB4A0.cpp,0x0D3AF0,0x0D3EA0,4,916,297,m:3ab4a0,frontend widgets / presentation,high,row 311; a file of the game; start high 0.98: another vtable class (0x3AB4A0)
-328,src/frontend/widgets/C_vt_003AB5D0.cpp,0x0D3EA0,0x0D5DD0,13,7895,298,m:3ab5d0,frontend widgets / presentation,high,row 312; a file of the game; PS2 B3PromptsComponent.cpp (high); start high 0.99: another vtable class (0x3AB5D0)
-329,src/frontend/widgets/C_vt_003AB598.cpp,0x0D5DD0,0x0D6160,4,892,299,m:3ab598,frontend widgets / presentation,high,row 313; a file of the game; PS2 B3ReplaySymbolComponent.cpp (medium); start high 0.99: another vtable class (0x3AB598)
-330,src/frontend/widgets/C_vt_003AB570.cpp,0x0D6160,0x0D6600,5,1144,300,m:3ab570,frontend widgets / presentation,high,row 314; a file of the game; PS2 B3RewardImageComponent.cpp (medium); start high 0.93: another vtable class (0x3AB570)
-331,src/frontend/widgets/C_vt_003AB4D0.cpp,0x0D6600,0x0E2880,50,49392,301,m:3ab4d0,frontend widgets / presentation,high,row 315; a file of the game; PS2 B3SatNavComponent.cpp (high); start high 1.00: another vtable class (0x3AB4D0)
-332,src/frontend/widgets/C_vt_003AB5D8.cpp,0x0E2880,0x0E2D30,4,1171,302,m:3ab5d8,frontend widgets / presentation,high,row 316; a file of the game; PS2 B3ScrollBarComponent.cpp (medium); start high 0.96: another vtable class (0x3AB5D8)
-333,src/frontend/widgets/C_vt_003AB588.cpp,0x0E2D30,0x0E3AF0,6,3484,303,m:3ab588,frontend widgets / presentation,high,row 317; a file of the game; PS2 B3ScrollVSelectComponent.cpp (high); start high 0.97: another vtable class (0x3AB588)
-334,src/frontend/widgets/C_vt_003AB500.cpp,0x0E3AF0,0x0E9D20,60,24674,304,m:3ab500,frontend widgets / presentation,high,row 318; a file of the game; PS2 B3PostEventComponent.cpp (high); start high 0.97: another vtable class (0x3AB500)
-335,src/frontend/widgets/widgets_007.cpp,0x0E9D20,0x0ECA20,12,11427,305,m:3ab4a8 m:3ab520,frontend widgets / presentation,high,row 319; a file of the game; start high 0.97: another vtable class (0x3AB520)
-336,src/frontend/widgets/widgets_007.cpp,0x0ECA20,0x0ED530,6,2781,306,,frontend widgets / presentation,high,row 320; goes to src/frontend/widgets/widgets_009.cpp; PS2 B3TableComponent.cpp (high); start high 1.00: another vtable class (0x3AB4A8)
-337,src/frontend/widgets/widgets_009.cpp,0x0ED530,0x0ED960,5,1031,,,frontend widgets / presentation,high,row 320; PS2 B3TableComponent.cpp (high)
-338,src/frontend/widgets/C_vt_003AB590.cpp,0x0ED960,0x0EDA80,2,268,307,m:3ab550 m:3ab590,frontend widgets / presentation,high,row 321; a file of the game; PS2 B3TableSelectComponent.cpp (medium); start high 0.95: another vtable class (0x3AB590)
-339,src/frontend/widgets/widgets_010.cpp,0x0EDA80,0x0EDDC0,4,819,308,,frontend widgets / presentation,high,row 322; a file of the game; PS2 B3TextComponent.cpp (medium); start high 0.95: another vtable class (0x3AB550)
-340,src/frontend/widgets/widgets_011.cpp,0x0EDDC0,0x0EE710,2,2361,309,m:3ab548,frontend widgets / presentation,high,row 323; a file of the game; PS2 B3TipComponent.cpp (medium); start high 0.94: another vtable class (0x3AB548)
-341,src/frontend/widgets/C_vt_003AB510.cpp,0x0EE710,0x0EEFD0,4,2198,310,m:3ab510,frontend widgets / presentation,high,row 324; a file of the game; PS2 B3TitleScreenComponent.cpp (medium); start high 0.98: another vtable class (0x3AB510)
-342,src/frontend/widgets/C_vt_003AB528.cpp,0x0EEFD0,0x0EF060,1,130,311,m:3ab528,frontend widgets / presentation,high,row 325; a file of the game; PS2 B3VListComponent.cpp (medium); start high 0.99: another vtable class (0x3AB528)
-343,src/frontend/widgets/C_vt_003AB4C8.cpp,0x0EF060,0x0F0DF0,11,7467,312,m:3ab4c8,frontend widgets / presentation,high,row 326; a file of the game; PS2 B3VOptionsSelectComponent.cpp (high); start high 0.99: another vtable class (0x3AB4C8)
-344,src/frontend/widgets/C_vt_003AB558.cpp,0x0F0DF0,0x0F2010,9,4585,313,m:3ab558,frontend widgets / presentation,high,row 327; a file of the game; PS2 B3VSelectComponent.cpp (high); start high 0.98: another vtable class (0x3AB558); another PS2 file
-345,src/frontend/render/render_001.cpp,0x0F2010,0x0F24A0,3,1141,314,,frontend 3D / render helpers,high,row 328; a file of the game; start high 0.91: no call or data joins the two sides; rule: 2D objects: constructor and drawing function in one file
-346,src/frontend/render/render_r329.cpp,0x0F24A0,0x0F29B0,2,1285,315,,frontend 3D / render helpers,high,row 329; a file of the game; start high 1.00: rule: same
-347,src/frontend/render/render_003.cpp,0x0F29B0,0x0F2E70,1,1201,316,,frontend 3D / render helpers,high,row 330; a file of the game; start high 1.00
-348,src/frontend/render/fe3d.cpp,0x0F2E70,0x0F67B0,8,14578,317,,frontend 3D / render helpers,high,row 331; a file of the game; start high 0.98: no call or data joins the two sides
-349,src/frontend/render/render_004.cpp,0x0F67B0,0x0F68E0,1,301,318,,frontend 3D / render helpers,medium,row 332; goes to src/frontend/render/render_r332.cpp; start medium 0.83: no call or data joins the two sides
-350,src/frontend/render/render_004.cpp,0x0F68E0,0x0F8480,5,7020,319,,frontend 3D / render helpers,low,row 333; start low 0.29
-351,src/frontend/render/render_005.cpp,0x0F8480,0x0F9170,4,3278,,,frontend 3D / render helpers,low,row 333; goes to src/frontend/render/render_004.cpp
-352,src/frontend/render/render_007.cpp,0x0F9170,0x0F91D0,1,90,320,,frontend 3D / render helpers,medium,row 334; goes to src/frontend/render/render_r334.cpp; start medium 0.85: no call or data joins the two sides
-353,src/frontend/render/render_007.cpp,0x0F91D0,0x0F9240,1,108,321,,frontend 3D / render helpers,low,row 335; goes to src/frontend/render/render_r335.cpp; start low 0.36
-354,src/frontend/render/render_007.cpp,0x0F9240,0x0F9650,3,1017,,,frontend 3D / render helpers,low,row 336; goes to src/frontend/render/render_008.cpp; start low 0.35
-355,src/frontend/render/render_008.cpp,0x0F9650,0x0F9C00,4,1435,322,,frontend 3D / render helpers,low,row 336
-356,src/frontend/render/render_010.cpp,0x0F9C00,0x0FA4E0,2,2254,324,,frontend 3D / render helpers,high,row 338; a file of the game; start high 1.00: rule: same
-357,src/net/net_001.cpp,0x0FA4E0,0x0FA780,2,658,325,,online game session / networking,high,row 339; a file of the game; start high 1.00: rule: same
-358,src/net/net_002.cpp,0x0FA780,0x0FAC70,2,1251,326,,online game session / networking,high,row 340; a file of the game; start high 1.00: rule: same
-359,src/net/net_r341.cpp,0x0FAC70,0x0FAD30,1,188,327,,online game session / networking,high,row 341; a file of the game; PS2 B3RadialBlur2dObject.cpp (high); start high 1.00: rule: CB3RadialBlur2dObject by its own
-360,src/net/net_004.cpp,0x0FAD30,0x0FAE00,1,199,328,,online game session / networking,high,row 342; start high 1.00: rule: same
-361,src/net/net_004_panelex.cpp,0x0FAE00,0x0FB810,1,2566,,,online game session / networking,high,row 342; goes to src/net/net_004.cpp
-362,src/net/net_005.cpp,0x0FB810,0x0FBCE0,2,1208,329,,online game session / networking,high,row 343; a file of the game; start high 1.00: rule: same
-363,src/net/net_006.cpp,0x0FBCE0,0x0FBD50,1,110,330,,online game session / networking,high,row 344; a file of the game; start high 0.97: no call or data joins the two sides
-364,src/net/net_007.cpp,0x0FBD50,0x0FBD90,1,55,331,,online game session / networking,medium,row 345; a file of the game; start medium 0.89: another class
-365,src/net/net_008.cpp,0x0FBD90,0x0FBDD0,1,51,332,,online game session / networking,medium,row 346; a file of the game; start medium 0.89: another class
-366,src/net/net_009.cpp,0x0FBDD0,0x0FBE60,2,131,333,,online game session / networking,medium,row 347; a file of the game; start medium 0.78: no call or data joins the two sides
-367,src/net/net_009.cpp,0x0FBE60,0x0FBED0,2,96,334,,online game session / networking,low,row 348; goes to src/net/net_r348.cpp; start low 0.44
-368,src/net/net_010.cpp,0x0FBED0,0x0FBF50,1,115,335,,online game session / networking,medium,row 349; a file of the game; start medium 0.87: another class
-369,src/net/net_010.cpp,0x0FBF50,0x0FC300,1,930,336,,online game session / networking,low,row 350; goes to src/net/net_r350.cpp; start low 0.50: another class
-370,src/net/netsession.cpp,0x0FC300,0x0FD7D0,22,5167,337,i:3ac6e8 i:3ac6f8 i:3ac7cc,online game session / networking,medium,row 351; start medium 0.84: another class
-371,src/net/C_vt_003AC6E8.cpp,0x0FD7D0,0x0FD830,1,94,,,online game session / networking,medium,row 351; goes to src/net/netsession.cpp
-372,src/net/netsession.cpp,0x0FD830,0x0FDB40,2,768,,,online game session / networking,medium,row 351
-373,src/net/net_013.cpp,0x0FDB40,0x0FE100,3,1450,338,,online game session / networking,low,row 352; goes to src/net/net_r352.cpp; start low 0.17
-374,src/net/C_vt_003AC6E8.cpp,0x0FE100,0x0FE170,1,106,339,,online game session / networking,low,row 353; goes to src/net/net_r353.cpp; start low 0.15
-375,src/net/net_013.cpp,0x0FE170,0x0FE320,4,397,,,online game session / networking,low,row 354; goes to src/net/net_014.cpp; start low 0.14
-376,src/net/net_014.cpp,0x0FE320,0x0FEDB0,14,2595,340,,online game session / networking,low,row 354
-377,src/net/net_015.cpp,0x0FEDB0,0x0FEE80,2,199,,,online game session / networking,low,row 354; goes to src/net/net_014.cpp
-378,src/net/net_016.cpp,0x0FEE80,0x0FEEE0,2,77,341,,online game session / networking,low,row 355; a file of the game; start low 0.26
-379,src/net/net_017.cpp,0x0FEEE0,0x0FEFD0,2,217,342,,online game session / networking,low,row 356; a file of the game; start low 0.26
-380,src/net/net_018.cpp,0x0FEFD0,0x0FF030,1,94,343,,online game session / networking,low,row 357; start low 0.49: header-inline copies start
-381,src/net/net_019.cpp,0x0FF030,0x0FF090,1,88,,,online game session / networking,low,row 357; goes to src/net/net_018.cpp
-382,src/net/C_vt_003AC6E8.cpp,0x0FF090,0x0FF0E0,1,73,,m:3ac6e8,online game session / networking,low,row 357; goes to src/net/net_018.cpp
-383,src/net/C_vt_003AC6E8.cpp,0x0FF0E0,0x0FFD50,10,3071,344,,online game session / networking,low,row 358; goes to src/net/C_vt_003B1160.cpp; start low 0.14: another vtable class (0x3B1160); header-inline copies start
-384,src/net/C_vt_003AC6E8.cpp,0x0FFD50,0x104410,47,17755,345,,online game session / networking,medium,row 359; a file of the game; start medium 0.88: another vtable class (0x3AC6E8); header-inline copies start
-385,src/net/net_020.cpp,0x104410,0x104440,1,44,346,,online game session / networking,medium,row 360; a file of the game; start medium 0.69: another class
-386,src/net/net_020.cpp,0x104440,0x1044C0,1,126,347,,online game session / networking,low,row 361; goes to src/net/net_r361.cpp; start low 0.51: another class
-387,src/net/net_021.cpp,0x1044C0,0x104670,4,402,348,,online game session / networking,high,row 362; start high 0.91: header-inline copies start
-388,src/net/net_022.cpp,0x104670,0x104770,2,247,,,online game session / networking,high,row 362; goes to src/net/net_021.cpp
-389,src/vehicle/vehicle_001.cpp,0x104770,0x104840,3,183,,,world entities: player/race cars + crash physics,high,row 362; goes to src/net/net_021.cpp
-390,src/vehicle/vehicle_001.cpp,0x104840,0x1064B0,16,7193,349,,world entities: player/race cars + crash physics,low,row 363; a file of the game; start low 0.44: another vtable class (0x3B1240); header-inline copies start
-391,src/vehicle/vehicle_002.cpp,0x1064B0,0x106630,4,353,,m:3b1108,world entities: player/race cars + crash physics,low,row 364; start low 0.18: header-inline copies start
-392,src/vehicle/C_vt_003B1108.cpp,0x106630,0x107950,11,4818,350,,world entities: player/race cars + crash physics,low,row 364; goes to src/vehicle/vehicle_002.cpp
-393,src/traffic/C_vt_003B1188.cpp,0x107950,0x107E90,1,1331,,,world entities: player/race cars + crash physics,high,row 365; goes to src/vehicle/C_vt_003B1108.cpp; start high 0.96: another vtable class (0x3B1160)
-394,src/vehicle/C_vt_003B1108.cpp,0x107E90,0x109CE0,12,7676,351,,world entities: player/race cars + crash physics,high,row 365
-395,src/vehicle/vehicle_r366.cpp,0x109CE0,0x109EA0,4,416,352,,world entities: player/race cars + crash physics,medium,row 366; start medium 0.66: another vtable class (0x3B1108)
-396,src/vehicle/playercarrumble.cpp,0x109EA0,0x10A440,1,1435,,,world entities: player/race cars + crash physics,medium,row 366; goes to src/vehicle/vehicle_r366.cpp
-397,src/vehicle/vehicle_r366.cpp,0x10A440,0x10A9D0,4,1384,,,world entities: player/race cars + crash physics,medium,row 366
-398,src/vehicle/vehicle_004.cpp,0x10A9D0,0x10C3B0,13,6532,353,,world entities: player/race cars + crash physics,low,row 367; a file of the game; start low 0.34: no call or data joins the two sides
-399,src/vehicle/crashprops.cpp,0x10C3B0,0x10EDF0,21,10640,354,,world entities: player/race cars + crash physics,medium,row 368; a file of the game; start medium 0.87: header-inline copies start
-400,src/vehicle/vehicle_005.cpp,0x10EDF0,0x10F8D0,13,2705,355,,world entities: player/race cars + crash physics,medium,row 369; a file of the game; start medium 0.70: another vtable class (0x3B1138)
-401,src/vehicle/surfaces.cpp,0x10F8D0,0x10FB20,1,590,,,world entities: player/race cars + crash physics,high,row 370; goes to src/vehicle/vehicle_r370.cpp; start high 0.97: no call or data joins the two sides
-402,src/vehicle/surfaces.cpp,0x10FB20,0x115FC0,35,25506,356,,world entities: player/race cars + crash physics,low,row 371; start low 0.34: header-inline copies start
-403,src/vehicle/vehicle_006.cpp,0x115FC0,0x116E30,8,3610,,,world entities: player/race cars + crash physics,low,row 371; goes to src/vehicle/surfaces.cpp
-404,src/vehicle/vehicle_007.cpp,0x116E30,0x1170B0,1,638,357,,world entities: player/race cars + crash physics,low,row 372; start low 0.18
-405,src/vehicle/vehicle_008.cpp,0x1170B0,0x117240,1,387,,,world entities: player/race cars + crash physics,low,row 372; goes to src/vehicle/vehicle_007.cpp
-406,src/vehicle/C_vt_003B1160.cpp,0x117240,0x119F40,15,11421,358,m:3b1160,world entities: player/race cars + crash physics,low,row 373; a file of the game; start low 0.40: another vtable class (0x3B1160)
-407,src/vehicle/C_vt_003B1120.cpp,0x119F40,0x11A7B0,6,2110,359,,world entities: player/race cars + crash physics,high,row 374; a file of the game; start high 0.94: another vtable class (0x3B1120)
-408,src/vehicle/playercarrumble.cpp,0x11A7B0,0x120800,29,24457,360,,world entities: player/race cars + crash physics,high,row 375; a file of the game; start high 0.95: another vtable class (0x3B1160); header-inline copies start
-409,src/traffic/traffic_001.cpp,0x120800,0x120BA0,4,894,361,,traffic vehicles,high,row 376; start high 0.94: another vtable class (0x3B11EC)
-410,src/vehicle/surfaces.cpp,0x120BA0,0x120EC0,1,795,,,traffic vehicles,high,row 376; goes to src/traffic/traffic_001.cpp
-411,src/traffic/traffic_001.cpp,0x120EC0,0x121BC0,9,3283,,,traffic vehicles,high,row 376
-412,src/traffic/C_vt_003B1188.cpp,0x121BC0,0x122D00,13,4335,362,m:3b1188,traffic vehicles,medium,row 377; a file of the game; start medium 0.89: another vtable class (0x3B1160)
-413,src/vehicle/playercarrumble.cpp,0x122D00,0x125100,5,9158,,,traffic vehicles,medium,row 378; goes to src/traffic/traffic_r378.cpp; start medium 0.78: another vtable class (0x3B1188)
-414,src/traffic/traffic_r378.cpp,0x125100,0x126D40,13,7131,363,,traffic vehicles,medium,row 378
-415,src/traffic/C_vt_003B1188.cpp,0x126D40,0x127080,1,822,,,traffic vehicles,medium,row 379; goes to src/physics/physics_001.cpp; start medium 0.77: another vtable class (0x3B1160)
-416,src/physics/physics_001.cpp,0x127080,0x127340,3,691,364,,physics / collision world,medium,row 379
-417,src/physics/physics_002.cpp,0x127340,0x131780,56,41661,365,,physics / collision world,low,row 380; a file of the game; start low 0.34: no call or data joins the two sides
-418,src/physics/physics_r381.cpp,0x131780,0x1319C0,2,549,366,,physics / collision world,medium,row 381; a file of the game; start medium 0.79
-419,src/physics/physics_003.cpp,0x1319C0,0x132950,4,3964,367,,physics / collision world,medium,row 382; a file of the game; start medium 0.70: another class
-420,src/physics/physics_004.cpp,0x132950,0x132D10,1,951,368,,physics / collision world,medium,row 383; a file of the game; start medium 0.77: another class
-421,src/physics/vehiclephysics.cpp,0x132D10,0x134ED0,5,8614,369,,vehicle physics tuning (ValueDB),high,row 384; a file of the game; start high 0.93: no call or data joins the two sides
-422,src/audio/vehicleaudiomgr.cpp,0x134ED0,0x1354A0,6,1430,370,i:3ad130 i:3ad148 i:3ad15c i:3ad190,"audio (sound manager, SFX, music)",medium,row 385; a file of the game; start medium 0.62: another vtable class (0x3AD174)
-423,src/audio/audio_002.cpp,0x1354A0,0x1356E0,3,551,,m:3ad174,"audio (sound manager, SFX, music)",low,row 386; goes to src/audio/C_vt_003AD174.cpp; start low 0.17: header-inline copies start
-424,src/audio/C_vt_003AD174.cpp,0x1356E0,0x1357E0,3,212,371,,"audio (sound manager, SFX, music)",low,row 386
-425,src/audio/vehicleaudioai.cpp,0x1357E0,0x135F40,9,1830,372,m:3ad15c,"audio (sound manager, SFX, music)",high,row 387; a file of the game; start high 0.96: another vtable class (0x3AD15C)
-426,src/audio/C_vt_003AD130.cpp,0x135F40,0x136C50,6,3296,373,m:3ad130,"audio (sound manager, SFX, music)",high,row 388; a file of the game; start high 0.96: another vtable class (0x3AD130)
-427,src/audio/vehicleaudio.cpp,0x136C50,0x13B480,13,18382,374,,"audio (sound manager, SFX, music)",low,row 389; a file of the game; start low 0.51: another vtable class (0x3AD130)
-428,src/audio/vehicleaudio.cpp,0x13B480,0x13E4F0,4,12383,375,,"audio (sound manager, SFX, music)",low,row 390; goes to src/audio/audio_r390.cpp; start low 0.31
-429,src/audio/vehicleaudio.cpp,0x13E4F0,0x13E5B0,1,181,376,,"audio (sound manager, SFX, music)",low,row 391; goes to src/audio/audio_r391.cpp; start low 0.33
-430,src/audio/audio_003.cpp,0x13E5B0,0x13E980,4,944,377,,"audio (sound manager, SFX, music)",high,row 392; a file of the game; start high 0.90: another class
-431,src/audio/audio_r393.cpp,0x13E980,0x13FA60,9,4251,378,m:3ad188,"audio (sound manager, SFX, music)",high,row 393; a file of the game; start high 0.98: another class
-432,src/audio/audio_r394.cpp,0x13FA60,0x13FE10,2,921,379,,"audio (sound manager, SFX, music)",low,row 394; a file of the game; start low 0.46: another vtable class (0x3AD188)
-433,src/audio/C_vt_003AD188.cpp,0x13FE10,0x1418A0,39,6382,380,,"audio (sound manager, SFX, music)",low,row 395; start low 0.48: another class
-434,src/audio/audio_004.cpp,0x1418A0,0x1419F0,3,310,,,"audio (sound manager, SFX, music)",low,row 395; goes to src/audio/C_vt_003AD188.cpp
-435,src/audio/C_vt_003AD188.cpp,0x1419F0,0x142160,6,1854,,,"audio (sound manager, SFX, music)",low,row 395
-436,src/audio/audio_010.cpp,0x142160,0x142200,3,138,,,"audio (sound manager, SFX, music)",low,row 395; goes to src/audio/C_vt_003AD188.cpp
-437,src/audio/C_vt_003AD188.cpp,0x142200,0x1424B0,8,614,,,"audio (sound manager, SFX, music)",low,row 395
-438,src/audio/audio_013.cpp,0x1424B0,0x142550,1,152,381,,"audio (sound manager, SFX, music)",low,row 396; a file of the game; start low 0.27
-439,src/audio/audio_014.cpp,0x142550,0x143190,9,3072,382,m:3ad148 m:3ad190,"audio (sound manager, SFX, music)",high,row 397; goes to src/audio/audio_r397.cpp; start high 0.98: another class
-440,src/audio/audio_r398.cpp,0x143190,0x145F00,3,11602,383,,"audio (sound manager, SFX, music)",medium,row 398; a file of the game; start medium 0.74: another class
-441,src/audio/audio_014.cpp,0x145F00,0x145F60,1,85,384,,"audio (sound manager, SFX, music)",low,row 399; goes to src/audio/audio_r399.cpp; start low 0.45: another class
-442,src/audio/audio_014.cpp,0x145F60,0x146280,1,794,385,,"audio (sound manager, SFX, music)",low,row 400; goes to src/audio/audio_r400.cpp; start low 0.29: another class
-443,src/audio/audio_014.cpp,0x146280,0x148C10,22,10476,386,,"audio (sound manager, SFX, music)",low,row 401; a file of the game; start low 0.20: another class
-444,src/audio/C_vt_003AD148.cpp,0x148C10,0x149FE0,11,4987,387,,"audio (sound manager, SFX, music)",medium,row 402; a file of the game; start medium 0.78: another vtable class (0x3AD148)
-445,src/audio/C_vt_003AD190.cpp,0x149FE0,0x14A4E0,6,1246,388,,"audio (sound manager, SFX, music)",high,row 403; a file of the game; start high 0.91: another vtable class (0x3AD190)
-446,src/audio/b3xboxfx.cpp,0x14A4E0,0x14A6A0,1,436,,,"audio (sound manager, SFX, music)",high,row 404; start high 0.94: another vtable class (0x3AD174)
-447,src/audio/audio_015.cpp,0x14A6A0,0x14A710,2,99,389,,"audio (sound manager, SFX, music)",high,row 404; goes to src/audio/b3xboxfx.cpp
-448,src/audio/audio_015.cpp,0x14A710,0x151EC0,46,30219,390,,"audio (sound manager, SFX, music)",low,row 405; start low 0.45: another class
-449,src/audio/audio_016.cpp,0x151EC0,0x1521C0,2,757,,,"audio (sound manager, SFX, music)",low,row 405; goes to src/audio/audio_015.cpp
-450,src/audio/audio_017.cpp,0x1521C0,0x152290,1,197,391,,"audio (sound manager, SFX, music)",high,row 406; a file of the game; start high 0.97: another class
-451,src/audio/audio_018.cpp,0x152290,0x1526A0,3,1020,392,,"audio (sound manager, SFX, music)",medium,row 407; a file of the game; start medium 0.79: another class
-452,src/audio/audio_r408.cpp,0x1526A0,0x152800,2,327,393,,"audio (sound manager, SFX, music)",medium,row 408; a file of the game; start medium 0.80: another class
-453,src/audio/audio_019.cpp,0x152800,0x152E00,5,1504,394,,"audio (sound manager, SFX, music)",medium,row 409; a file of the game; start medium 0.70: another class
-454,src/audio/audio_020.cpp,0x152E00,0x1556C0,44,10142,395,,"audio (sound manager, SFX, music)",medium,row 410; a file of the game; start medium 0.77: another class
-455,src/audio/audio_r411.cpp,0x1556C0,0x155720,1,83,396,,"audio (sound manager, SFX, music)",low,row 411; a file of the game; start low 0.29
-456,src/audio/audio_021.cpp,0x155720,0x155FD0,11,2144,397,,"audio (sound manager, SFX, music)",low,row 412; a file of the game; start low 0.45
-457,src/audio/audio_022.cpp,0x155FD0,0x156400,2,1055,398,,"audio (sound manager, SFX, music)",medium,row 413; a file of the game; start medium 0.88: another class
-458,src/assets/assets_001.cpp,0x156400,0x156510,1,263,399,,asset lists: vehicles + tracks,high,row 414; a file of the game; start high 0.90
-459,src/assets/assets_002.cpp,0x156510,0x156AB0,1,1425,400,,asset lists: vehicles + tracks,high,row 415; a file of the game; start high 0.98: no call or data joins the two sides
-460,src/assets/assets_003.cpp,0x156AB0,0x156D50,1,662,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp; start low 0.26: another class
-461,src/assets/assets_004.cpp,0x156D50,0x156F20,1,460,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
-462,src/assets/assets_005.cpp,0x156F20,0x157190,1,623,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
-463,src/assets/vehiclelist.cpp,0x157190,0x157850,14,1631,402,,asset lists: vehicles + tracks,low,row 416
-464,src/assets/assets_009.cpp,0x157850,0x157940,1,239,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
-465,src/assets/vehiclelist.cpp,0x157940,0x157C20,4,704,,,asset lists: vehicles + tracks,low,row 416
-466,src/assets/assets_r417.cpp,0x157C20,0x157CE0,1,180,403,,asset lists: vehicles + tracks,low,row 417; a file of the game; start low 0.58: no call or data joins the two sides
-467,src/assets/assets_011.cpp,0x157CE0,0x158610,14,2259,404,,asset lists: vehicles + tracks,low,row 418; a file of the game; start low 0.58: no call or data joins the two sides
-468,src/camera/camera_r419.cpp,0x158610,0x158640,1,41,405,,players + camera behaviours,high,row 419; a file of the game; start high 0.93: no call or data joins the two sides
-469,src/camera/camera_001.cpp,0x158640,0x1586F0,3,148,406,,players + camera behaviours,medium,row 420; a file of the game; start medium 0.71: no call or data joins the two sides
-470,src/camera/camera_002.cpp,0x1586F0,0x1587E0,3,221,407,,players + camera behaviours,medium,row 421; a file of the game; start medium 0.69: no call or data joins the two sides
-471,src/camera/camera_003.cpp,0x1587E0,0x158920,3,303,408,,players + camera behaviours,low,row 422; a file of the game; start low 0.53: no call or data joins the two sides
-472,src/camera/camera_004.cpp,0x158920,0x158A60,1,318,409,,players + camera behaviours,low,row 423; a file of the game; start low 0.54: no call or data joins the two sides
-473,src/camera/camera_005.cpp,0x158A60,0x158DE0,7,814,410,,players + camera behaviours,low,row 424; a file of the game; start low 0.54: no call or data joins the two sides
-474,src/camera/camera_r425.cpp,0x158DE0,0x158E30,1,80,411,,players + camera behaviours,medium,row 425; a file of the game; start medium 0.70: another class
-475,src/camera/camera_006.cpp,0x158E30,0x159060,2,546,412,,players + camera behaviours,medium,row 426; a file of the game; start medium 0.70: another class
-476,src/camera/camera_007.cpp,0x159060,0x159240,1,476,,,players + camera behaviours,low,row 427; a file of the game; start low 0.51: no call or data joins the two sides
-477,src/camera/camera_008.cpp,0x159240,0x159330,1,227,,,players + camera behaviours,low,row 428; a file of the game; start low 0.51: no call or data joins the two sides
-478,src/camera/camera_009.cpp,0x159330,0x159470,1,310,,,players + camera behaviours,low,row 429; a file of the game; start low 0.51: no call or data joins the two sides
-479,src/camera/camera_010.cpp,0x159470,0x1595A0,2,295,413,,players + camera behaviours,medium,row 430; a file of the game; start medium 0.70: another class
-480,src/camera/camera_011.cpp,0x1595A0,0x159750,3,412,414,,players + camera behaviours,high,row 431; a file of the game; start high 0.92: header-inline copies start
-481,src/camera/C_vt_003A93BC.cpp,0x159750,0x159C00,2,1180,415,m:3a93bc,players + camera behaviours,low,row 432; start low 0.51: another vtable class (0x3A93BC)
-482,src/camera/C_vt_003A93D0.cpp,0x159C00,0x159C10,1,7,,m:3a93d0,players + camera behaviours,low,row 432; goes to src/camera/C_vt_003A93BC.cpp
-483,src/camera/C_vt_003A93D0.cpp,0x159C10,0x15B670,14,6662,416,,players + camera behaviours,medium,row 433; a file of the game; start medium 0.89: another vtable class (0x3A93D0)
-484,src/camera/C_vt_003AA118.cpp,0x15B670,0x15BD10,5,1659,417,m:3aa118,players + camera behaviours,high,row 434; a file of the game; start high 0.90: another vtable class (0x3AA118)
-485,src/camera/players.cpp,0x15BD10,0x15CDF0,5,4281,418,m:3a9514,players + camera behaviours,high,row 435; a file of the game; start high 0.90: another vtable class (0x3A9514)
-486,src/camera/C_vt_003AA0C4.cpp,0x15CDF0,0x15DA10,7,3042,419,m:3aa0c4,players + camera behaviours,high,row 436; a file of the game; start high 0.91: another vtable class (0x3AA0C4)
-487,src/camera/C_vt_003A9384.cpp,0x15DA10,0x15DC60,2,580,420,m:3a9384,players + camera behaviours,high,row 437; a file of the game; start high 0.91: another vtable class (0x3A9384)
-488,src/camera/C_vt_003A975C.cpp,0x15DC60,0x15E040,2,986,421,m:3a94fc m:3a975c m:3a9ab8 m:3a9c28,camera tuning + replay keyframes,high,row 438; a file of the game; start high 0.91: another vtable class (0x3A975C)
-489,src/camera/camera_r439.cpp,0x15E040,0x15E060,1,17,422,,camera tuning + replay keyframes,low,row 439; a file of the game; start low 0.42
-490,src/camera/C_vt_003A9C28.cpp,0x15E060,0x15EF20,3,3754,423,,camera tuning + replay keyframes,high,row 440; a file of the game; start high 0.98: another vtable class (0x3A9C28)
-491,src/camera/C_vt_003A94FC.cpp,0x15EF20,0x15F550,3,1553,424,,camera tuning + replay keyframes,high,row 441; a file of the game; start high 0.98: another vtable class (0x3A94FC)
-492,src/camera/C_vt_003A9AB8.cpp,0x15F550,0x160690,3,4402,425,,camera tuning + replay keyframes,high,row 442; a file of the game; start high 0.98: another vtable class (0x3A9AB8)
-493,src/camera/cameratuning.cpp,0x160690,0x163870,27,12532,426,,camera tuning + replay keyframes,low,row 443; a file of the game; start low 0.39
-494,src/camera/cameratuning.cpp,0x163870,0x163D60,3,1240,,,camera tuning + replay keyframes,low,row 444; goes to src/camera/camera_r444.cpp; start low 0.11
-495,src/camera/cameratuning.cpp,0x163D60,0x163DF0,1,136,427,,camera tuning + replay keyframes,low,row 445; goes to src/camera/camera_r445.cpp; start low 0.26: another class
-496,src/race/race_r446.cpp,0x163DF0,0x163E70,1,119,428,,race management (game-object methods),high,row 446; a file of the game; start high 0.91: no call or data joins the two sides
-497,src/race/race_r447.cpp,0x163E70,0x165140,19,4693,429,,race management (game-object methods),low,row 447; a file of the game; start low 0.35: no call or data joins the two sides
-498,src/race/race_001.cpp,0x165140,0x166EB0,21,7378,430,,race management (game-object methods),low,row 448; a file of the game; start low 0.21
-499,src/race/race_002.cpp,0x166EB0,0x166EE0,1,48,431,,race management (game-object methods),medium,row 449; a file of the game; start medium 0.86: another class
-500,src/race/race_002.cpp,0x166EE0,0x166F80,1,145,432,,race management (game-object methods),low,row 450; goes to src/race/race_r450.cpp; start low 0.55: another class
-501,src/race/race_r451.cpp,0x166F80,0x167150,2,449,433,m:3a94f8 m:3a9510 m:3aa0d8,race management (game-object methods),medium,row 451; a file of the game; start medium 0.81: another class
-502,src/race/race_003.cpp,0x167150,0x167EC0,13,3342,434,,race management (game-object methods),low,row 452; a file of the game; start low 0.23: another vtable class (0x3AA0E0)
-503,src/race/C_vt_003A9510.cpp,0x167EC0,0x168170,2,667,435,,race management (game-object methods),high,row 453; a file of the game; start high 0.92: another vtable class (0x3A9510)
-504,src/race/C_vt_003AA0D8.cpp,0x168170,0x168260,1,226,436,,race management (game-object methods),high,row 454; a file of the game; start high 0.95: another vtable class (0x3AA0D8)
-505,src/race/C_vt_003A94F8.cpp,0x168260,0x1682A0,1,64,437,,race management (game-object methods),high,row 455; a file of the game; start high 0.95: another vtable class (0x3A94F8)
-506,src/ai/C_vt_003A9D4C.cpp,0x1682A0,0x168360,1,192,438,m:3a9d4c,AI drivers,high,row 456; a file of the game; start high 0.95: another vtable class (0x3A9D4C)
-507,src/ai/C_vt_003A9398.cpp,0x168360,0x168A40,2,1749,439,m:3a9398,AI drivers,high,row 457; a file of the game; start high 0.95: another vtable class (0x3A9398)
-508,src/ai/ai_001.cpp,0x168A40,0x168BF0,2,428,440,m:3a9044 m:3a9c3c m:3aa0dc,AI drivers,high,row 458; a file of the game; start high 0.96: another vtable class (0x3A9C3C)
-509,src/ai/C_vt_003AA0DC.cpp,0x168BF0,0x168CF0,1,244,441,,AI drivers,high,row 459; a file of the game; start high 0.97: another vtable class (0x3AA0DC)
-510,src/ai/C_vt_003A9044.cpp,0x168CF0,0x168D60,1,110,442,,AI drivers,high,row 460; a file of the game; start high 0.97: another vtable class (0x3A9044)
-511,src/ai/C_vt_003A964C.cpp,0x168D60,0x168FC0,2,598,443,m:3a964c,AI drivers,high,row 461; a file of the game; start high 0.97: another vtable class (0x3A964C)
-512,src/ai/C_vt_003A94F4.cpp,0x168FC0,0x169390,1,968,444,m:3a94f4,AI drivers,high,row 462; a file of the game; start high 0.97: another vtable class (0x3A94F4)
-513,src/ai/C_vt_003A94F4.cpp,0x169390,0x169490,1,256,445,,AI drivers,low,row 463; goes to src/ai/ai_r463.cpp; start low 0.39
-514,src/ai/ai_002.cpp,0x169490,0x169540,1,173,446,,AI drivers,high,row 464; a file of the game; start high 0.98: no call or data joins the two sides
-515,src/ai/ai_003.cpp,0x169540,0x16A9F0,14,5237,447,,AI drivers,low,row 465; a file of the game; start low 0.16
-516,src/ai/ai_005.cpp,0x16A9F0,0x16AA50,1,82,448,,AI drivers,medium,row 466; goes to src/ai/ai_r466.cpp; start medium 0.65
-517,src/ai/ai_005.cpp,0x16AA50,0x16AFD0,6,1368,449,,AI drivers,low,row 467; start low 0.17
-518,src/ai/aituning.cpp,0x16AFD0,0x16C370,1,5018,,,AI drivers,low,row 467; goes to src/ai/ai_005.cpp
-519,src/ai/ai_014.cpp,0x16C370,0x1706A0,20,17044,450,,AI drivers,low,row 468; a file of the game; PS2 B3AIAvoidance.cpp (high); start low 0.36: header-inline copies start
-520,src/ai/C_vt_003B1204.cpp,0x1706A0,0x1717B0,13,4273,451,m:3b1204,AI drivers,low,row 469; a file of the game; PS2 B3AICar.cpp (high); start low 0.51: another vtable class (0x3B1204)
-521,src/ai/ai_015.cpp,0x1717B0,0x1718A0,2,217,452,,AI drivers,low,row 470; a file of the game; start low 0.27
-522,src/ai/ai_016.cpp,0x1718A0,0x173790,15,7772,453,,AI drivers,low,row 471; goes to src/ai/ai_r471.cpp; PS2 B3AIDriver.cpp (high); start low 0.28
-523,src/ai/ai_016.cpp,0x173790,0x1746F0,12,3823,454,,AI drivers,low,row 472; goes to src/ai/ai_r472.cpp; start low 0.30: another class
-524,src/ai/ai_016.cpp,0x1746F0,0x179760,56,20153,455,,AI drivers,low,row 473; start low 0.11: another class
-525,src/ai/ai_017.cpp,0x179760,0x1797F0,1,135,,,AI drivers,low,row 473; goes to src/ai/ai_016.cpp
-526,src/ai/ai_018.cpp,0x1797F0,0x17A0F0,4,2272,456,,AI drivers,high,row 474; a file of the game; start high 0.92: another class
-527,src/score/boostbar.cpp,0x17A0F0,0x17A6B0,6,1405,457,,boost bar,high,row 475; a file of the game; start high 0.90
-528,src/fx/fx_001.cpp,0x17A6B0,0x17C0F0,20,6607,458,,boost bar,medium,row 476; a file of the game; start medium 0.71: no call or data joins the two sides
-529,src/fx/fx_r477.cpp,0x17C0F0,0x17CE70,4,3419,459,m:3b122c,in-game visual effects,low,row 477; a file of the game; start low 0.44: no call or data joins the two sides
-530,src/fx/fx_r479.cpp,0x17CE70,0x17D790,3,2317,461,,in-game visual effects,medium,row 479; a file of the game; start medium 0.86: another class
-531,src/fx/C_vt_003B122C.cpp,0x17D790,0x17E100,14,2283,462,,in-game visual effects,low,row 480; a file of the game; start low 0.40: another vtable class (0x3B122C)
-532,src/fx/fx_002.cpp,0x17E100,0x17E490,4,878,,,in-game visual effects,low,row 481; goes to src/physics/corona.cpp; start low 0.33: no call or data joins the two sides
-533,src/physics/corona.cpp,0x17E490,0x17F7E0,13,4825,463,,collision response / crash detection,low,row 481
-534,src/render/render_006.cpp,0x17F7E0,0x17FB10,1,802,,,collision response / crash detection,low,row 481; goes to src/physics/corona.cpp
-535,src/physics/corona.cpp,0x17FB10,0x188750,40,35603,,,collision response / crash detection,low,row 481
-536,src/world/environment.cpp,0x188750,0x188880,1,302,,,world environment + pickups,low,row 482; goes to src/world/world_r482.cpp; start low 0.53: no call or data joins the two sides
-537,src/world/environment.cpp,0x188880,0x189D50,16,5235,464,,world environment + pickups,medium,row 483; start medium 0.60: another class
-538,src/world/world_001.cpp,0x189D50,0x18AB50,2,3563,,,world environment + pickups,medium,row 483; goes to src/world/environment.cpp
-539,src/physics/corona.cpp,0x18AB50,0x18AF90,1,1078,,,world environment + pickups,medium,row 483; goes to src/world/environment.cpp
-540,src/world/world_002.cpp,0x18AF90,0x18B150,1,446,,,world environment + pickups,medium,row 483; goes to src/world/environment.cpp
-541,src/world/world_003.cpp,0x18B150,0x18B250,1,249,,,world environment + pickups,low,row 484; goes to src/world/pickups.cpp; PS2 B3GameData.cpp (high); start low 0.54: no call or data joins the two sides
-542,src/world/pickups.cpp,0x18B250,0x18BF70,5,3316,465,,world environment + pickups,low,row 484; PS2 B3GameData.cpp (high)
-543,src/vehicle/vehicle_009.cpp,0x18BF70,0x18C260,1,744,466,,vehicle models + entity classes,low,row 485; a file of the game; start low 0.46: no call or data joins the two sides
-544,src/vehicle/vehicle_010.cpp,0x18C260,0x18C470,6,474,467,m:3b11a0 m:3b11c8,vehicle models + entity classes,medium,row 486; a file of the game; start medium 0.90: another vtable class (0x3B11C8); header-inline copies start
-545,src/vehicle/vehiclemodel.cpp,0x18C470,0x18DE00,17,6382,468,,vehicle models + entity classes,medium,row 487; a file of the game; PS2 B3PlayerCar.cpp (high); start medium 0.88: another vtable class (0x3B11A0)
-546,src/vehicle/vehiclemodel.cpp,0x18DE00,0x18E670,10,2102,469,,vehicle models + entity classes,medium,row 488; goes to src/vehicle/C_vt_003B1204.cpp; start medium 0.82: another vtable class (0x3B1204)
-547,src/vehicle/C_vt_003B11A0.cpp,0x18E670,0x18E6B0,1,64,470,,vehicle models + entity classes,high,row 489; a file of the game; start high 0.90: another vtable class (0x3B11A0)
-548,src/vehicle/vehiclemodel.cpp,0x18E6B0,0x18E820,2,355,471,,vehicle models + entity classes,high,row 490; goes to src/vehicle/C_vt_003B11C8.cpp; start high 0.90: another vtable class (0x3B11C8)
-549,src/vehicle/vehicle_011.cpp,0x18E820,0x18EA50,3,550,472,,vehicle models + entity classes,low,row 491; a file of the game; start low 0.47: no call or data joins the two sides
-550,src/vehicle/vehicle_012.cpp,0x18EA50,0x18FE20,4,5036,473,,vehicle models + entity classes,low,row 492; a file of the game; start low 0.43: no call or data joins the two sides
-551,src/vehicle/vehicle_013.cpp,0x18FE20,0x190110,4,738,474,,vehicle models + entity classes,low,row 493; a file of the game; start low 0.33
-552,src/vehicle/vehicle_014.cpp,0x190110,0x190220,1,264,475,,vehicle models + entity classes,medium,row 494; start medium 0.75: another class
-553,src/score/score.cpp,0x190220,0x190270,1,79,,,scoring: burnout points + boost earning,medium,row 494; goes to src/vehicle/vehicle_014.cpp
-554,src/score/score.cpp,0x190270,0x199350,66,36580,476,,scoring: burnout points + boost earning,low,row 495; a file of the game; start low 0.21
-555,src/score/score.cpp,0x199350,0x199D60,6,2513,477,,scoring: burnout points + boost earning,low,row 496; goes to src/score/score_004.cpp; start low 0.17: header-inline copies start
-556,src/score/score_004.cpp,0x199D60,0x19A050,4,709,,,scoring: burnout points + boost earning,low,row 496
-557,src/score/score.cpp,0x19A050,0x19A3E0,1,905,,,scoring: burnout points + boost earning,low,row 496; goes to src/score/score_004.cpp
-558,src/score/score_007.cpp,0x19A3E0,0x19A9E0,3,1514,478,,scoring: burnout points + boost earning,medium,row 497; a file of the game; start medium 0.68: no call or data joins the two sides
-559,src/score/score_008.cpp,0x19A9E0,0x19AAC0,1,223,479,,scoring: burnout points + boost earning,medium,row 498; a file of the game; start medium 0.68: no call or data joins the two sides
-560,src/world/world_004.cpp,0x19AAC0,0x19AE10,1,833,480,,track bloom / static world,high,row 499; a file of the game; start high 0.96: no call or data joins the two sides
-561,src/world/trackbloom.cpp,0x19AE10,0x19B1B0,2,919,481,,track bloom / static world,medium,row 500; a file of the game; start medium 0.70: no call or data joins the two sides
-562,src/world/world_005.cpp,0x19B1B0,0x19B1E0,1,48,482,,track bloom / static world,low,row 501; a file of the game; start low 0.53: no call or data joins the two sides
-563,src/world/world_006.cpp,0x19B1E0,0x19B440,1,599,483,,track bloom / static world,medium,row 502; a file of the game; start medium 0.77: another class
-564,src/world/world_r503.cpp,0x19B440,0x19B4A0,1,90,484,,track bloom / static world,medium,row 503; a file of the game; start medium 0.77: another class
-565,src/world/world_007.cpp,0x19B4A0,0x19B890,2,991,,,track bloom / static world,low,row 504; a file of the game; start low 0.59: another class
-566,src/world/world_008.cpp,0x19B890,0x19C640,7,3441,485,,track bloom / static world,medium,row 505; a file of the game; start medium 0.80: another class
-567,src/world/worldstream.cpp,0x19C640,0x19DBF0,24,5342,486,,world streaming + traffic models,low,row 506; a file of the game; start low 0.49
-568,src/world/world_009.cpp,0x19DBF0,0x19E160,4,1361,,,world streaming + traffic models,medium,row 507; a file of the game; start medium 0.81: another class
-569,src/world/world_011.cpp,0x19E160,0x19E2A0,2,298,487,,world streaming + traffic models,medium,row 508; a file of the game; start medium 0.81: another class
-570,src/world/world_r509.cpp,0x19E2A0,0x19E430,1,399,488,,world streaming + traffic models,medium,row 509; a file of the game; start medium 0.80: another class
-571,src/world/world_r510.cpp,0x19E430,0x19E5B0,1,376,489,,world streaming + traffic models,medium,row 510; a file of the game; start medium 0.77: another class
-572,src/world/world_r511.cpp,0x19E5B0,0x19E6D0,2,288,490,,world streaming + traffic models,medium,row 511; a file of the game; start medium 0.73: another class
-573,src/world/world_013.cpp,0x19E6D0,0x19EBA0,3,1204,,,world streaming + traffic models,medium,row 512; start medium 0.64: another class
-574,src/world/trafficmodels.cpp,0x19EBA0,0x1A1000,17,9169,491,,world streaming + traffic models,medium,row 512; goes to src/world/world_013.cpp
-575,src/world/trafficmodels.cpp,0x1A1000,0x1A10E0,1,210,492,,world streaming + traffic models,low,row 513; goes to src/world/world_r513.cpp; start low 0.15
-576,src/world/trafficmodels.cpp,0x1A10E0,0x1A4420,22,12938,493,,world streaming + traffic models,low,row 514; a file of the game; PS2 B3TrafficSystem.cpp (high); start low 0.19
-577,src/world/world_r515.cpp,0x1A4420,0x1A5680,8,4639,494,,world streaming + traffic models,low,row 515; a file of the game; start low 0.19
-578,src/world/world_r516.cpp,0x1A5680,0x1A6B40,18,5193,495,,world streaming + traffic models,low,row 516; a file of the game; start low 0.19: another class
-579,src/traffic/traffic_003.cpp,0x1A6B40,0x1A98C0,15,11544,496,,traffic / world population,medium,row 517; a file of the game; PS2 B3TrafficVehicle.cpp (high); start medium 0.65: another class
-580,src/debug/entitymgr.cpp,0x1A98C0,0x1A98F0,2,43,497,i:3b1108 i:3b1120 i:3b1138 i:3b1160 i:3b1188 i:3b11a0 i:3b11c8 i:3b11ec i:3b1204 i:3b122c i:3b1240,debug / tweak overlays,medium,row 518; goes to src/debug/debug_r518.cpp; start medium 0.72
-581,src/debug/entitymgr.cpp,0x1A98F0,0x1AB5F0,16,7275,498,,debug / tweak overlays,low,row 519; goes to src/debug/debug_r519.cpp; PS2 B3World.cpp (high); start low 0.47
-582,src/debug/entitymgr.cpp,0x1AB5F0,0x1AEAA0,21,13309,499,,debug / tweak overlays,low,row 520; a file of the game; start low 0.23
-583,src/cg1/valuedb/valuedb_001.cpp,0x1AEAA0,0x1AED70,3,698,500,,ValueDB tuning registry + CgsID helpers,low,row 521; a file of the game; start low 0.45: no call or data joins the two sides
-584,src/cg1/valuedb/valuedb.cpp,0x1AED70,0x1AF280,12,1214,501,m:3a9fa4,ValueDB tuning registry + CgsID helpers,low,row 522; a file of the game; start low 0.45: another vtable class (0x3A9FA4)
-585,src/cg1/math/geometry.cpp,0x1AF280,0x1AF980,1,1788,502,,math library 2 (SSE geometry),low,row 523; a file of the game; start low 0.45: no call or data joins the two sides
-586,src/cg1/math/math_001.cpp,0x1AF980,0x1B2B90,27,12594,503,,math library 2 (SSE geometry),low,row 524; a file of the game; start low 0.45: no call or data joins the two sides
-587,src/cg1/string/unicode.cpp,0x1B2B90,0x1B2C60,1,196,504,,string / unicode utilities,low,row 525; a file of the game; start low 0.51: no call or data joins the two sides
-588,src/cg1/string/unicode.cpp,0x1B2C60,0x1B2CE0,1,124,505,,string / unicode utilities,low,row 526; goes to src/cg1/string/string_r526.cpp; start low 0.25
-589,src/cg1/string/unicode.cpp,0x1B2CE0,0x1B2DF0,1,272,506,,string / unicode utilities,low,row 527; goes to src/cg1/string/string_r527.cpp; start low 0.25
-590,src/cg1/string/string_001.cpp,0x1B2DF0,0x1B2E20,1,36,,,string / unicode utilities,high,row 528; goes to src/cg1/string/string_r528.cpp; start high 0.90: no call or data joins the two sides
-591,src/cg1/string/string_001.cpp,0x1B2E20,0x1B2E60,1,51,,,string / unicode utilities,low,row 529; goes to src/cg1/string/string_r529.cpp; start low 0.25
-592,src/cg1/string/string_001.cpp,0x1B2E60,0x1B2EA0,1,52,,,string / unicode utilities,low,row 530; goes to src/cg1/string/string_r530.cpp; start low 0.25
-593,src/cg1/string/string_001.cpp,0x1B2EA0,0x1B2EF0,1,68,,,string / unicode utilities,low,row 531; goes to src/cg1/string/string_r531.cpp; start low 0.25
-594,src/cg1/string/string_001.cpp,0x1B2EF0,0x1B3150,3,581,,,string / unicode utilities,low,row 532; a file of the game; start low 0.43: header-inline copies start
-595,src/cg1/string/string_001.cpp,0x1B3150,0x1B3190,1,53,,,string / unicode utilities,low,row 533; goes to src/cg1/string/string_r533.cpp; start low 0.25
-596,src/cg1/fs/filedevice.cpp,0x1B3190,0x1B3CA0,31,2573,,m:3aad58,file system + async I/O + saves,low,row 534; a file of the game; start low 0.51: another vtable class (0x3AAD58)
-597,src/cg1/fs/C_vt_003AAD78.cpp,0x1B3CA0,0x1B3EC0,7,480,,,file system + async I/O + saves,medium,row 535; a file of the game; start medium 0.88: another vtable class (0x3AAD78)
-598,src/cg1/fs/fs_001.cpp,0x1B3EC0,0x1B4170,8,612,,m:3aad78 m:3aad84 m:3aada4,file system + async I/O + saves,medium,row 536; a file of the game; start medium 0.89: another vtable class (0x3AAD84)
-599,src/cg1/fs/statemachine.cpp,0x1B4170,0x1B4310,6,350,,m:3aa0e0 m:3aae00 m:3aae28 m:3ac188,file system + async I/O + saves,high,row 537; a file of the game; start high 0.90: no call or data joins the two sides
-600,src/cg1/fs/savedevice.cpp,0x1B4310,0x1B5000,12,3219,,,file system + async I/O + saves,medium,row 538; a file of the game; start medium 0.69: another class
-601,src/cg1/input/pad.cpp,0x1B5000,0x1B5880,11,2066,,m:3a9b04,"input (XInput pads, rumble)",low,row 539; a file of the game; start low 0.51: another vtable class (0x3A9B04)
-602,src/cg1/timer/timer.cpp,0x1B5880,0x1B5A80,2,503,,,timer,medium,row 540; a file of the game; start medium 0.89: another class
-603,src/cg1/timer/timer_001.cpp,0x1B5A80,0x1B5BC0,3,299,,,timer,low,row 541; a file of the game; start low 0.60: another class
-604,src/cg1/timer/timer_001.cpp,0x1B5BC0,0x1B5D90,3,439,,,timer,low,row 542; goes to src/cg1/timer/timer_r542.cpp; start low 0.44: another class
-605,src/cg1/online/C_vt_003AC7CC.cpp,0x1B5D90,0x1B6640,12,2132,,m:3ac7cc,online: Xbox Live + EA lobby client,low,row 543; goes to src/cg1/online/online_001.cpp; start low 0.42: another vtable class (0x3AC7CC)
-606,src/cg1/online/online_001.cpp,0x1B6640,0x1B8960,44,8674,,,online: Xbox Live + EA lobby client,low,row 543
-607,src/cg1/online/online_002.cpp,0x1B8960,0x1B8DE0,4,1108,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp; start medium 0.88: another vtable class (0x3AC6F8)
-608,src/cg1/online/C_vt_003AC6F8.cpp,0x1B8DE0,0x1BD0A0,96,16375,,m:3ac6f8,online: Xbox Live + EA lobby client,medium,row 544
-609,src/cg1/online/online_003.cpp,0x1BD0A0,0x1BD0E0,1,60,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
-610,src/cg1/online/online_004.cpp,0x1BD0E0,0x1BD370,5,611,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
-611,src/cg1/online/online_005.cpp,0x1BD370,0x1BD630,5,671,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
-612,src/cg1/online/online_006.cpp,0x1BD630,0x1BD9D0,6,902,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
-613,src/cg1/online/online_007.cpp,0x1BD9D0,0x1BDF00,12,1225,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
-614,src/cg1/online/online_008.cpp,0x1BDF00,0x1BE780,23,2041,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
-615,src/cg1/online/online_008.cpp,0x1BE780,0x1BE940,1,441,,,online: Xbox Live + EA lobby client,low,row 545; goes to src/cg1/online/online_r545.cpp; start low 0.33
-616,src/cg1/online/online_009.cpp,0x1BE940,0x1BE9B0,2,101,,,online: Xbox Live + EA lobby client,high,row 546; goes to src/cg1/online/online_r546.cpp; start high 0.95: no call or data joins the two sides
-617,src/cg1/online/online_009.cpp,0x1BE9B0,0x1BEA60,1,167,,,online: Xbox Live + EA lobby client,low,row 547; goes to src/cg1/online/online_r547.cpp; start low 0.37
-618,src/cg1/online/online_009.cpp,0x1BEA60,0x1BEEF0,8,1143,,,online: Xbox Live + EA lobby client,low,row 548; a file of the game; start low 0.24
-619,src/cg1/online/online_r549.cpp,0x1BEEF0,0x1BEF30,1,50,,,online: Xbox Live + EA lobby client,medium,row 549; a file of the game; start medium 0.80: another class
-620,src/cg1/online/online_r550.cpp,0x1BEF30,0x1BF040,2,256,,,online: Xbox Live + EA lobby client,medium,row 550; a file of the game; start medium 0.80: another class
-621,src/cg1/online/online_010.cpp,0x1BF040,0x1BF640,5,1507,,,online: Xbox Live + EA lobby client,medium,row 551; a file of the game; start medium 0.79: another class
-622,src/cg1/render2d/render2d_001.cpp,0x1BF640,0x1BF760,2,271,,,2D / UI rendering library,medium,row 552; a file of the game; start medium 0.79: another class
-623,src/cg1/render2d/render2d_001.cpp,0x1BF760,0x1C0430,1,3277,,,2D / UI rendering library,low,row 553; goes to src/cg1/render2d/render2d_r553.cpp; start low 0.33
-624,src/cg1/render2d/render2d_004.cpp,0x1C0430,0x1C0F50,8,2792,,,2D / UI rendering library,medium,row 554; a file of the game; start medium 0.61: no call or data joins the two sides
-625,src/cg1/render2d/render2d_005.cpp,0x1C0F50,0x1C0FE0,1,142,,,2D / UI rendering library,medium,row 555; goes to src/cg1/render2d/render2d_r555.cpp; start medium 0.61: no call or data joins the two sides
-626,src/cg1/render2d/render2d_005.cpp,0x1C0FE0,0x1C1060,1,128,,,2D / UI rendering library,low,row 556; goes to src/cg1/render2d/render2d_r556.cpp; start low 0.30
-627,src/cg1/render2d/render2d_005.cpp,0x1C1060,0x1C1250,1,496,,,2D / UI rendering library,low,row 557; goes to src/cg1/render2d/render2d_r557.cpp; start low 0.30
-628,src/cg1/render2d/render2d_005.cpp,0x1C1250,0x1C17A0,7,1310,,,2D / UI rendering library,low,row 558; goes to src/cg1/render2d/render2d_r558.cpp; PS2 Gt2dFrameHierarchy.cpp (high); start low 0.23
-629,src/cg1/render2d/render2d_005.cpp,0x1C17A0,0x1C1C50,8,1122,,,2D / UI rendering library,low,row 559; goes to src/cg1/render2d/render2d_r559.cpp; start low 0.59: another class; another PS2 file
-630,src/cg1/render2d/render2d_005.cpp,0x1C1C50,0x1C32C0,11,5661,,,2D / UI rendering library,low,row 560; a file of the game; start low 0.18
-631,src/cg1/render2d/render2d_005.cpp,0x1C32C0,0x1C3750,4,1129,,,2D / UI rendering library,low,row 561; goes to src/cg1/render2d/render2d_r561.cpp; start low 0.38
-632,src/cg1/render2d/render2d_005.cpp,0x1C3750,0x1C4750,6,4055,,,2D / UI rendering library,low,row 562; goes to src/cg1/render2d/render2d_r562.cpp; start low 0.37
-633,src/cg1/render2d/render2d_005.cpp,0x1C4750,0x1C4FA0,7,2075,,,2D / UI rendering library,low,row 563; goes to src/cg1/render2d/render2d_r563.cpp; start low 0.14
-634,src/cg1/render2d/render2d_005.cpp,0x1C4FA0,0x1C57C0,5,2028,,,2D / UI rendering library,low,row 564; goes to src/cg1/render2d/render2d_r564.cpp; start low 0.20
-635,src/cg1/render2d/render2d_006.cpp,0x1C57C0,0x1C6020,5,2101,,,2D / UI rendering library,low,row 565; goes to src/cg1/render2d/render2d_r565.cpp; start low 0.44
-636,src/cg1/render2d/render2d_006.cpp,0x1C6020,0x1C6850,8,2031,,,2D / UI rendering library,low,row 566; goes to src/cg1/render2d/render2d_r566.cpp; start low 0.24
-637,src/cg1/render2d/render2d_006.cpp,0x1C6850,0x1C8650,21,7507,,,2D / UI rendering library,low,row 567; a file of the game; start low 0.30: another class
-638,src/cg1/render2d/render2d_006.cpp,0x1C8650,0x1C8690,1,50,,,2D / UI rendering library,low,row 568; goes to src/cg1/render2d/render2d_r568.cpp; start low 0.25
-639,src/cg1/render2d/render2d_007.cpp,0x1C8690,0x1C8720,1,142,507,,2D / UI rendering library,medium,row 569; a file of the game; start medium 0.68: no call or data joins the two sides
-640,src/cg1/render2d/refcounted_3a9aec.cpp,0x1C8720,0x1C8870,6,288,508,m:3a9aec,2D / UI rendering library,medium,row 570; a file of the game; start medium 0.70: another vtable class (0x3A9AEC)
-641,src/cg1/render2d/movieplayer.cpp,0x1C8870,0x1C8C10,2,908,509,,2D / UI rendering library,high,row 571; a file of the game; start high 0.95: no call or data joins the two sides
-642,src/cg1/movie/movie_001.cpp,0x1C8C10,0x1C8DA0,2,385,510,,movie playback (XMV) + misc,medium,row 572; a file of the game; start medium 0.83: another class
-643,src/cg1/movie/movie_004.cpp,0x1C8DA0,0x1C8F70,4,445,511,,movie playback (XMV) + misc,medium,row 573; a file of the game; start medium 0.79: another class
-644,src/cg1/movie/movie_005.cpp,0x1C8F70,0x1C9200,1,642,512,,movie playback (XMV) + misc,medium,row 574; a file of the game; start medium 0.79: another class
-645,src/cg1/movie/moviectl.cpp,0x1C9200,0x1C92C0,1,189,513,,movie playback (XMV) + misc,medium,row 575; goes to src/cg1/movie/movie_r575.cpp; start medium 0.79: another class
-646,src/cg1/movie/moviectl.cpp,0x1C92C0,0x1C9480,2,429,514,,movie playback (XMV) + misc,low,row 576; start low 0.45: another class
-647,src/cg1/movie/movie_006.cpp,0x1C9480,0x1C9500,1,119,,,movie playback (XMV) + misc,low,row 576; goes to src/cg1/movie/moviectl.cpp
-648,src/cg1/audio/audio_r577.cpp,0x1C9500,0x1C9600,2,232,515,,audio engine core,medium,row 577; a file of the game; start medium 0.79: another class
-649,src/cg1/audio/audioengine.cpp,0x1C9600,0x1C9660,1,91,516,,audio engine core,medium,row 578; goes to src/cg1/audio/audio_r578.cpp; start medium 0.79: another class
-650,src/cg1/audio/audioengine.cpp,0x1C9660,0x1C9C30,6,1448,517,,audio engine core,low,row 579; goes to src/cg1/audio/audio_r579.cpp; start low 0.35
-651,src/cg1/audio/audioengine.cpp,0x1C9C30,0x1C9F10,6,689,518,,audio engine core,low,row 580; goes to src/cg1/audio/audio_r580.cpp; start low 0.22: another class
-652,src/cg1/audio/audioengine.cpp,0x1C9F10,0x1CA1E0,3,686,519,,audio engine core,low,row 581; goes to src/cg1/audio/audio_r581.cpp; start low 0.41: another class
-653,src/cg1/audio/audioengine.cpp,0x1CA1E0,0x1CBF00,34,7258,520,,audio engine core,low,row 582; a file of the game; start low 0.41: another vtable class (0x3AD174)
-654,src/cg1/audio/audioengine.cpp,0x1CBF00,0x1CBF30,1,44,521,,audio engine core,low,row 583; goes to src/cg1/audio/audio_r583.cpp; start low 0.23: another class
-655,src/cg1/audio/audioengine.cpp,0x1CBF30,0x1CC010,1,212,522,,audio engine core,low,row 584; goes to src/cg1/audio/audio_r584.cpp; start low 0.26: another class
-656,src/cg1/audio/audioengine.cpp,0x1CC010,0x1CDBC0,24,6909,523,,audio engine core,low,row 585; goes to src/cg1/audio/audio_r585.cpp; start low 0.26: another class
-657,src/cg1/audio/audioengine.cpp,0x1CDBC0,0x1CE000,1,1076,524,,audio engine core,low,row 586; goes to src/cg1/audio/audio_r586.cpp; start low 0.35: another class
-658,src/cg1/audio/audioengine.cpp,0x1CE000,0x1CE050,1,72,525,,audio engine core,low,row 587; goes to src/cg1/audio/audio_r587.cpp; start low 0.54: another class
-659,src/cg1/audio/audiostream.cpp,0x1CE050,0x1CF05E,26,3924,526,,"streamed audio (DirectSound streams, WMA music)",medium,row 588; a file of the game; start medium 0.78: another class
+296,src/frontend/widgets/C_vt_003AB488.cpp,0x0B5770,0x0B6ED0,11,5907,267,m:3ab488,frontend widgets / presentation,high,row 281; a file of the game; start high 1.00: another vtable class (0x3AB488)
+297,src/frontend/widgets/widgets_002.cpp,0x0B6ED0,0x0B8850,12,6433,268,,frontend widgets / presentation,low,row 282; a file of the game; start low 0.29: another class
+298,src/frontend/widgets/C_vt_003AB478.cpp,0x0B8850,0x0B9620,6,3468,269,m:3ab478,frontend widgets / presentation,high,row 283; a file of the game; start high 1.00: another vtable class (0x3AB478)
+299,src/frontend/widgets/C_vt_003AB4F0.cpp,0x0B9620,0x0BAB00,8,5277,270,m:3ab4f0,frontend widgets / presentation,high,row 284; a file of the game; PS2 B3BackgroundComponent.cpp (high); start high 1.00: another vtable class (0x3AB4F0)
+300,src/frontend/widgets/C_vt_003AB560.cpp,0x0BAB00,0x0BC4F0,7,6578,271,m:3ab560,frontend widgets / presentation,high,row 285; a file of the game; PS2 B3BuddyDisplayComponent.cpp (high); start high 0.99: another vtable class (0x3AB560)
+301,src/frontend/widgets/C_vt_003AB508.cpp,0x0BC4F0,0x0BCA70,2,1393,272,m:3ab508,frontend widgets / presentation,high,row 286; a file of the game; PS2 B3BuddyReadMailComponent.cpp (medium); start high 0.99: another vtable class (0x3AB508)
+302,src/frontend/widgets/C_vt_003AB4E0.cpp,0x0BCA70,0x0BEB10,29,8154,273,m:3ab4e0,frontend widgets / presentation,high,row 287; a file of the game; PS2 B3CarouselComponent.cpp (high); start high 0.97: another vtable class (0x3AB4E0)
+303,src/frontend/widgets/C_vt_003AB578.cpp,0x0BEB10,0x0BFAE0,7,3981,274,m:3ab578,frontend widgets / presentation,high,row 288; a file of the game; start high 0.93: another vtable class (0x3AB578)
+304,src/frontend/widgets/carstats.cpp,0x0BFAE0,0x0C1630,18,6889,275,m:3ab4e8,frontend widgets / presentation,high,row 289; a file of the game; PS2 B3CarViewComponent.cpp (high); start high 0.96: another vtable class (0x3AB4E8); header-inline copies start
+305,src/frontend/widgets/C_vt_003AB540.cpp,0x0C1630,0x0C2360,6,3329,276,m:3ab540,frontend widgets / presentation,high,row 290; a file of the game; PS2 B3ChatDisplayComponent.cpp (high); start high 1.00: another vtable class (0x3AB540); another PS2 file
+306,src/frontend/widgets/C_vt_003AB5B8.cpp,0x0C2360,0x0C2D90,3,2585,277,m:3ab5b8,frontend widgets / presentation,high,row 291; a file of the game; PS2 B3ConnectionAnimationComponent.cpp (high); start high 0.99: another vtable class (0x3AB5B8); another PS2 file
+307,src/frontend/widgets/C_vt_003AB4B8.cpp,0x0C2D90,0x0C3370,6,1466,278,m:3ab4b8,frontend widgets / presentation,high,row 292; a file of the game; start high 0.98: another vtable class (0x3AB4B8)
+308,src/frontend/widgets/C_vt_003AB518.cpp,0x0C3370,0x0C4170,9,3517,279,m:3ab518,frontend widgets / presentation,high,row 293; a file of the game; start high 0.99: another vtable class (0x3AB518)
+309,src/frontend/widgets/C_vt_003AB4B0.cpp,0x0C4170,0x0C4620,4,1183,280,m:3ab4b0,frontend widgets / presentation,high,row 294; a file of the game; start high 1.00: another vtable class (0x3AB4B0)
+310,src/frontend/widgets/C_vt_003AB480.cpp,0x0C4620,0x0C5B20,7,5320,281,m:3ab480,frontend widgets / presentation,high,row 295; a file of the game; PS2 B3EventSummaryComponent.cpp (high); start high 0.99: another vtable class (0x3AB480)
+311,src/frontend/widgets/C_vt_003AB530.cpp,0x0C5B20,0x0C7C60,5,8463,282,m:3ab530,frontend widgets / presentation,high,row 296; a file of the game; PS2 B3GlobeComponent.cpp (high); start high 0.97: another vtable class (0x3AB530)
+312,src/frontend/widgets/C_vt_003AB490.cpp,0x0C7C60,0x0C9870,13,7076,283,m:3ab490,frontend widgets / presentation,high,row 297; a file of the game; PS2 B3HeadingComponent.cpp (high); start high 0.98: another vtable class (0x3AB490)
+313,src/frontend/widgets/C_vt_003AB4C0.cpp,0x0C9870,0x0CAE70,13,5549,284,m:3ab4c0,frontend widgets / presentation,high,row 298; a file of the game; PS2 B3HelpBarComponent.cpp (high); start high 1.00: another vtable class (0x3AB4C0)
+314,src/frontend/widgets/C_vt_003AB568.cpp,0x0CAE70,0x0CB380,5,1244,285,m:3ab568,frontend widgets / presentation,high,row 299; a file of the game; start high 0.98: another vtable class (0x3AB568)
+315,src/frontend/widgets/C_vt_003AB4F8.cpp,0x0CB380,0x0CB470,2,217,286,m:3ab4f8,frontend widgets / presentation,high,row 300; a file of the game; start high 1.00: another vtable class (0x3AB4F8)
+316,src/frontend/widgets/C_vt_003AB5B0.cpp,0x0CB470,0x0CB5F0,2,363,287,m:3ab5b0,frontend widgets / presentation,high,row 301; a file of the game; start high 0.98: another vtable class (0x3AB5B0)
+317,src/frontend/widgets/C_vt_003AB5C0.cpp,0x0CB5F0,0x0CBDA0,3,1948,288,m:3ab5c0,frontend widgets / presentation,high,row 302; a file of the game; start high 0.98: another vtable class (0x3AB5C0)
+318,src/frontend/widgets/widgets_r303.cpp,0x0CBDA0,0x0CBDE0,2,45,289,,frontend widgets / presentation,high,row 303; a file of the game; start high 0.98: no call or data joins the two sides
+319,src/frontend/widgets/C_vt_003AB5A0.cpp,0x0CBDE0,0x0CD350,10,5425,290,m:3ab5a0,frontend widgets / presentation,medium,row 304; a file of the game; start medium 0.81: another vtable class (0x3AB5A0)
+320,src/frontend/widgets/C_vt_003AB580.cpp,0x0CD350,0x0CD780,3,1055,291,m:3ab580,frontend widgets / presentation,high,row 305; a file of the game; start high 0.99: another vtable class (0x3AB580)
+321,src/frontend/widgets/C_vt_003AB5A8.cpp,0x0CD780,0x0D0150,30,10516,292,m:3ab5a8,frontend widgets / presentation,high,row 306; a file of the game; PS2 B3OnScreenKeyboardComponent.cpp (high); start high 0.98: another vtable class (0x3AB5A8); header-inline copies start
+322,src/frontend/widgets/C_vt_003AB498.cpp,0x0D0150,0x0D06B0,5,1335,293,m:3ab498,frontend widgets / presentation,high,row 307; a file of the game; start high 0.99: another vtable class (0x3AB498)
+323,src/frontend/widgets/C_vt_003AB4D8.cpp,0x0D06B0,0x0D0860,4,411,294,m:3ab4d8,frontend widgets / presentation,high,row 308; a file of the game; start high 0.96: another vtable class (0x3AB4D8)
+324,src/frontend/widgets/C_vt_003AB538.cpp,0x0D0860,0x0D2C40,13,9087,295,m:3ab538,frontend widgets / presentation,high,row 309; a file of the game; PS2 B3MessageBoxComponent.cpp (high); start high 0.96: another vtable class (0x3AB538)
+325,src/frontend/widgets/C_vt_003AB5C8.cpp,0x0D2C40,0x0D3AF0,7,3693,296,m:3ab5c8,frontend widgets / presentation,high,row 310; a file of the game; start high 0.97: another vtable class (0x3AB5C8)
+326,src/frontend/widgets/C_vt_003AB4A0.cpp,0x0D3AF0,0x0D3EA0,4,916,297,m:3ab4a0,frontend widgets / presentation,high,row 311; a file of the game; start high 0.98: another vtable class (0x3AB4A0)
+327,src/frontend/widgets/C_vt_003AB5D0.cpp,0x0D3EA0,0x0D5DD0,13,7895,298,m:3ab5d0,frontend widgets / presentation,high,row 312; a file of the game; PS2 B3PromptsComponent.cpp (high); start high 0.99: another vtable class (0x3AB5D0)
+328,src/frontend/widgets/C_vt_003AB598.cpp,0x0D5DD0,0x0D6160,4,892,299,m:3ab598,frontend widgets / presentation,high,row 313; a file of the game; PS2 B3ReplaySymbolComponent.cpp (medium); start high 0.99: another vtable class (0x3AB598)
+329,src/frontend/widgets/C_vt_003AB570.cpp,0x0D6160,0x0D6600,5,1144,300,m:3ab570,frontend widgets / presentation,high,row 314; a file of the game; PS2 B3RewardImageComponent.cpp (medium); start high 0.93: another vtable class (0x3AB570)
+330,src/frontend/widgets/C_vt_003AB4D0.cpp,0x0D6600,0x0E2880,50,49392,301,m:3ab4d0,frontend widgets / presentation,high,row 315; a file of the game; PS2 B3SatNavComponent.cpp (high); start high 1.00: another vtable class (0x3AB4D0)
+331,src/frontend/widgets/C_vt_003AB5D8.cpp,0x0E2880,0x0E2D30,4,1171,302,m:3ab5d8,frontend widgets / presentation,high,row 316; a file of the game; PS2 B3ScrollBarComponent.cpp (medium); start high 0.96: another vtable class (0x3AB5D8)
+332,src/frontend/widgets/C_vt_003AB588.cpp,0x0E2D30,0x0E3AF0,6,3484,303,m:3ab588,frontend widgets / presentation,high,row 317; a file of the game; PS2 B3ScrollVSelectComponent.cpp (high); start high 0.97: another vtable class (0x3AB588)
+333,src/frontend/widgets/C_vt_003AB500.cpp,0x0E3AF0,0x0E9D20,60,24674,304,m:3ab500,frontend widgets / presentation,high,row 318; a file of the game; PS2 B3PostEventComponent.cpp (high); start high 0.97: another vtable class (0x3AB500)
+334,src/frontend/widgets/widgets_007.cpp,0x0E9D20,0x0ECA20,12,11427,305,m:3ab4a8 m:3ab520,frontend widgets / presentation,high,row 319; a file of the game; start high 0.97: another vtable class (0x3AB520)
+335,src/frontend/widgets/widgets_009.cpp,0x0ECA20,0x0ED960,11,3812,306,,frontend widgets / presentation,high,row 320; a file of the game; PS2 B3TableComponent.cpp (high); start high 1.00: another vtable class (0x3AB4A8)
+336,src/frontend/widgets/C_vt_003AB590.cpp,0x0ED960,0x0EDA80,2,268,307,m:3ab550 m:3ab590,frontend widgets / presentation,high,row 321; a file of the game; PS2 B3TableSelectComponent.cpp (medium); start high 0.95: another vtable class (0x3AB590)
+337,src/frontend/widgets/widgets_010.cpp,0x0EDA80,0x0EDDC0,4,819,308,,frontend widgets / presentation,high,row 322; a file of the game; PS2 B3TextComponent.cpp (medium); start high 0.95: another vtable class (0x3AB550)
+338,src/frontend/widgets/widgets_011.cpp,0x0EDDC0,0x0EE710,2,2361,309,m:3ab548,frontend widgets / presentation,high,row 323; a file of the game; PS2 B3TipComponent.cpp (medium); start high 0.95: another vtable class (0x3AB548)
+339,src/frontend/widgets/C_vt_003AB510.cpp,0x0EE710,0x0EEFD0,4,2198,310,m:3ab510,frontend widgets / presentation,high,row 324; a file of the game; PS2 B3TitleScreenComponent.cpp (medium); start high 0.98: another vtable class (0x3AB510)
+340,src/frontend/widgets/C_vt_003AB528.cpp,0x0EEFD0,0x0EF060,1,130,311,m:3ab528,frontend widgets / presentation,high,row 325; a file of the game; PS2 B3VListComponent.cpp (medium); start high 0.99: another vtable class (0x3AB528)
+341,src/frontend/widgets/C_vt_003AB4C8.cpp,0x0EF060,0x0F0DF0,11,7467,312,m:3ab4c8,frontend widgets / presentation,high,row 326; a file of the game; PS2 B3VOptionsSelectComponent.cpp (high); start high 0.99: another vtable class (0x3AB4C8)
+342,src/frontend/widgets/C_vt_003AB558.cpp,0x0F0DF0,0x0F2010,9,4585,313,m:3ab558,frontend widgets / presentation,high,row 327; a file of the game; PS2 B3VSelectComponent.cpp (high); start high 0.98: another vtable class (0x3AB558); another PS2 file
+343,src/frontend/render/render_001.cpp,0x0F2010,0x0F24A0,3,1141,314,,frontend 3D / render helpers,high,row 328; a file of the game; start high 0.91: no call or data joins the two sides; rule: 2D objects: constructor and drawing function in one file
+344,src/frontend/render/render_r329.cpp,0x0F24A0,0x0F29B0,2,1285,315,,frontend 3D / render helpers,high,row 329; a file of the game; start high 1.00: rule: same
+345,src/frontend/render/render_003.cpp,0x0F29B0,0x0F2E70,1,1201,316,,frontend 3D / render helpers,high,row 330; a file of the game; start high 1.00
+346,src/frontend/render/fe3d.cpp,0x0F2E70,0x0F67B0,8,14578,317,,frontend 3D / render helpers,high,row 331; a file of the game; start high 0.98: no call or data joins the two sides
+347,src/frontend/render/render_004.cpp,0x0F67B0,0x0F68E0,1,301,318,,frontend 3D / render helpers,medium,row 332; goes to src/frontend/render/render_r332.cpp; start medium 0.83: no call or data joins the two sides
+348,src/frontend/render/render_004.cpp,0x0F68E0,0x0F8480,5,7020,319,,frontend 3D / render helpers,low,row 333; start low 0.29
+349,src/frontend/render/render_005.cpp,0x0F8480,0x0F9170,4,3278,,,frontend 3D / render helpers,low,row 333; goes to src/frontend/render/render_004.cpp
+350,src/frontend/render/render_007.cpp,0x0F9170,0x0F91D0,1,90,320,,frontend 3D / render helpers,medium,row 334; goes to src/frontend/render/render_r334.cpp; start medium 0.85: no call or data joins the two sides
+351,src/frontend/render/render_007.cpp,0x0F91D0,0x0F9240,1,108,321,,frontend 3D / render helpers,low,row 335; goes to src/frontend/render/render_r335.cpp; start low 0.36
+352,src/frontend/render/render_007.cpp,0x0F9240,0x0F9650,3,1017,,,frontend 3D / render helpers,low,row 336; goes to src/frontend/render/render_008.cpp; start low 0.35
+353,src/frontend/render/render_008.cpp,0x0F9650,0x0F9C00,4,1435,322,,frontend 3D / render helpers,low,row 336
+354,src/frontend/render/render_010.cpp,0x0F9C00,0x0FA4E0,2,2254,324,,frontend 3D / render helpers,high,row 338; a file of the game; start high 1.00: rule: same
+355,src/net/net_001.cpp,0x0FA4E0,0x0FA780,2,658,325,,online game session / networking,high,row 339; a file of the game; start high 1.00: rule: same
+356,src/net/net_002.cpp,0x0FA780,0x0FAC70,2,1251,326,,online game session / networking,high,row 340; a file of the game; start high 1.00: rule: same
+357,src/net/net_r341.cpp,0x0FAC70,0x0FAD30,1,188,327,,online game session / networking,high,row 341; a file of the game; PS2 B3RadialBlur2dObject.cpp (high); start high 1.00: rule: CB3RadialBlur2dObject by its own
+358,src/net/net_004.cpp,0x0FAD30,0x0FAE00,1,199,328,,online game session / networking,high,row 342; start high 1.00: rule: same
+359,src/net/net_004_panelex.cpp,0x0FAE00,0x0FB810,1,2566,,,online game session / networking,high,row 342; goes to src/net/net_004.cpp
+360,src/net/net_005.cpp,0x0FB810,0x0FBCE0,2,1208,329,,online game session / networking,high,row 343; a file of the game; start high 1.00: rule: same
+361,src/net/net_006.cpp,0x0FBCE0,0x0FBD50,1,110,330,,online game session / networking,high,row 344; a file of the game; start high 0.97: no call or data joins the two sides
+362,src/net/net_007.cpp,0x0FBD50,0x0FBD90,1,55,331,,online game session / networking,medium,row 345; a file of the game; start medium 0.86: another class
+363,src/net/net_008.cpp,0x0FBD90,0x0FBDD0,1,51,332,,online game session / networking,medium,row 346; a file of the game; start medium 0.86: another class
+364,src/net/net_009.cpp,0x0FBDD0,0x0FBE60,2,131,333,,online game session / networking,medium,row 347; a file of the game; start medium 0.73: no call or data joins the two sides
+365,src/net/net_r348.cpp,0x0FBE60,0x0FBED0,2,96,334,,online game session / networking,medium,row 348; a file of the game; start medium 0.70: no call or data joins the two sides
+366,src/net/net_010.cpp,0x0FBED0,0x0FBF50,1,115,335,,online game session / networking,medium,row 349; a file of the game; start medium 0.84: another class
+367,src/net/net_r350.cpp,0x0FBF50,0x0FC300,1,930,336,,online game session / networking,medium,row 350; a file of the game; start medium 0.74: another class
+368,src/net/netsession.cpp,0x0FC300,0x0FD7D0,22,5167,337,i:3ac6e8 i:3ac6f8 i:3ac7cc,online game session / networking,medium,row 351; start medium 0.81: another class
+369,src/net/C_vt_003AC6E8.cpp,0x0FD7D0,0x0FD830,1,94,,,online game session / networking,medium,row 351; goes to src/net/netsession.cpp
+370,src/net/netsession.cpp,0x0FD830,0x0FDB40,2,768,,,online game session / networking,medium,row 351
+371,src/net/net_r352.cpp,0x0FDB40,0x0FE100,3,1450,338,,online game session / networking,low,row 352; a file of the game; start low 0.17
+372,src/net/net_r353.cpp,0x0FE100,0x0FE170,1,106,339,,online game session / networking,low,row 353; a file of the game; start low 0.15
+373,src/net/net_013.cpp,0x0FE170,0x0FE320,4,397,,,online game session / networking,low,row 354; goes to src/net/net_014.cpp; start low 0.14
+374,src/net/net_014.cpp,0x0FE320,0x0FEDB0,14,2595,340,,online game session / networking,low,row 354
+375,src/net/net_015.cpp,0x0FEDB0,0x0FEE80,2,199,,,online game session / networking,low,row 354; goes to src/net/net_014.cpp
+376,src/net/net_016.cpp,0x0FEE80,0x0FEEE0,2,77,341,,online game session / networking,low,row 355; a file of the game; start low 0.26
+377,src/net/net_017.cpp,0x0FEEE0,0x0FEFD0,2,217,342,,online game session / networking,low,row 356; a file of the game; start low 0.26
+378,src/net/net_018.cpp,0x0FEFD0,0x0FF030,1,94,343,,online game session / networking,low,row 357; start low 0.49: header-inline copies start
+379,src/net/net_019.cpp,0x0FF030,0x0FF090,1,88,,,online game session / networking,low,row 357; goes to src/net/net_018.cpp
+380,src/net/C_vt_003AC6E8.cpp,0x0FF090,0x0FF0E0,1,73,,m:3ac6e8,online game session / networking,low,row 357; goes to src/net/net_018.cpp
+381,src/net/C_vt_003AC6E8.cpp,0x0FF0E0,0x0FFD50,10,3071,344,,online game session / networking,low,row 358; goes to src/net/C_vt_003B1160.cpp; start low 0.14: another vtable class (0x3B1160); header-inline copies start
+382,src/net/C_vt_003AC6E8.cpp,0x0FFD50,0x104410,47,17755,345,,online game session / networking,medium,row 359; a file of the game; start medium 0.88: another vtable class (0x3AC6E8); header-inline copies start
+383,src/net/net_020.cpp,0x104410,0x104440,1,44,346,,online game session / networking,medium,row 360; a file of the game; start medium 0.68: another class
+384,src/net/net_r361.cpp,0x104440,0x1044C0,1,126,347,,online game session / networking,medium,row 361; a file of the game; start medium 0.68: another class
+385,src/net/net_021.cpp,0x1044C0,0x104670,4,402,348,,online game session / networking,medium,row 362; start medium 0.90: header-inline copies start
+386,src/net/net_022.cpp,0x104670,0x104770,2,247,,,online game session / networking,medium,row 362; goes to src/net/net_021.cpp
+387,src/vehicle/vehicle_001.cpp,0x104770,0x104840,3,183,,,world entities: player/race cars + crash physics,medium,row 362; goes to src/net/net_021.cpp
+388,src/vehicle/vehicle_001.cpp,0x104840,0x1064B0,16,7193,349,,world entities: player/race cars + crash physics,low,row 363; a file of the game; start low 0.42: another vtable class (0x3B1240); header-inline copies start
+389,src/vehicle/vehicle_002.cpp,0x1064B0,0x106630,4,353,,m:3b1108,world entities: player/race cars + crash physics,low,row 364; start low 0.18: header-inline copies start
+390,src/vehicle/C_vt_003B1108.cpp,0x106630,0x107950,11,4818,350,,world entities: player/race cars + crash physics,low,row 364; goes to src/vehicle/vehicle_002.cpp
+391,src/traffic/C_vt_003B1188.cpp,0x107950,0x107E90,1,1331,,,world entities: player/race cars + crash physics,high,row 365; goes to src/vehicle/C_vt_003B1108.cpp; start high 0.96: another vtable class (0x3B1160)
+392,src/vehicle/C_vt_003B1108.cpp,0x107E90,0x109CE0,12,7676,351,,world entities: player/race cars + crash physics,high,row 365
+393,src/vehicle/vehicle_r366.cpp,0x109CE0,0x109EA0,4,416,352,,world entities: player/race cars + crash physics,medium,row 366; start medium 0.66: another vtable class (0x3B1108)
+394,src/vehicle/playercarrumble.cpp,0x109EA0,0x10A440,1,1435,,,world entities: player/race cars + crash physics,medium,row 366; goes to src/vehicle/vehicle_r366.cpp
+395,src/vehicle/vehicle_r366.cpp,0x10A440,0x10A9D0,4,1384,,,world entities: player/race cars + crash physics,medium,row 366
+396,src/vehicle/vehicle_004.cpp,0x10A9D0,0x10C3B0,13,6532,353,,world entities: player/race cars + crash physics,low,row 367; a file of the game; start low 0.34: no call or data joins the two sides
+397,src/vehicle/crashprops.cpp,0x10C3B0,0x10EDF0,21,10640,354,,world entities: player/race cars + crash physics,medium,row 368; a file of the game; start medium 0.87: header-inline copies start
+398,src/vehicle/vehicle_005.cpp,0x10EDF0,0x10F8D0,13,2705,355,,world entities: player/race cars + crash physics,medium,row 369; a file of the game; start medium 0.70: another vtable class (0x3B1138)
+399,src/vehicle/surfaces.cpp,0x10F8D0,0x10FB20,1,590,,,world entities: player/race cars + crash physics,high,row 370; goes to src/vehicle/vehicle_r370.cpp; start high 0.97: no call or data joins the two sides
+400,src/vehicle/surfaces.cpp,0x10FB20,0x115FC0,35,25506,356,,world entities: player/race cars + crash physics,low,row 371; start low 0.34: header-inline copies start
+401,src/vehicle/vehicle_006.cpp,0x115FC0,0x116E30,8,3610,,,world entities: player/race cars + crash physics,low,row 371; goes to src/vehicle/surfaces.cpp
+402,src/vehicle/vehicle_007.cpp,0x116E30,0x1170B0,1,638,357,,world entities: player/race cars + crash physics,low,row 372; start low 0.18
+403,src/vehicle/vehicle_008.cpp,0x1170B0,0x117240,1,387,,,world entities: player/race cars + crash physics,low,row 372; goes to src/vehicle/vehicle_007.cpp
+404,src/vehicle/C_vt_003B1160.cpp,0x117240,0x119F40,15,11421,358,m:3b1160,world entities: player/race cars + crash physics,low,row 373; a file of the game; start low 0.40: another vtable class (0x3B1160)
+405,src/vehicle/C_vt_003B1120.cpp,0x119F40,0x11A7B0,6,2110,359,,world entities: player/race cars + crash physics,high,row 374; a file of the game; start high 0.94: another vtable class (0x3B1120)
+406,src/vehicle/playercarrumble.cpp,0x11A7B0,0x120800,29,24457,360,,world entities: player/race cars + crash physics,high,row 375; a file of the game; start high 0.95: another vtable class (0x3B1160); header-inline copies start
+407,src/traffic/traffic_001.cpp,0x120800,0x120BA0,4,894,361,,traffic vehicles,high,row 376; start high 0.94: another vtable class (0x3B11EC)
+408,src/vehicle/surfaces.cpp,0x120BA0,0x120EC0,1,795,,,traffic vehicles,high,row 376; goes to src/traffic/traffic_001.cpp
+409,src/traffic/traffic_001.cpp,0x120EC0,0x121BC0,9,3283,,,traffic vehicles,high,row 376
+410,src/traffic/C_vt_003B1188.cpp,0x121BC0,0x122D00,13,4335,362,m:3b1188,traffic vehicles,medium,row 377; a file of the game; start medium 0.89: another vtable class (0x3B1160)
+411,src/vehicle/playercarrumble.cpp,0x122D00,0x125100,5,9158,,,traffic vehicles,medium,row 378; goes to src/traffic/traffic_r378.cpp; start medium 0.78: another vtable class (0x3B1188)
+412,src/traffic/traffic_r378.cpp,0x125100,0x126D40,13,7131,363,,traffic vehicles,medium,row 378
+413,src/traffic/C_vt_003B1188.cpp,0x126D40,0x127080,1,822,,,traffic vehicles,medium,row 379; goes to src/physics/physics_001.cpp; start medium 0.77: another vtable class (0x3B1160)
+414,src/physics/physics_001.cpp,0x127080,0x127340,3,691,364,,physics / collision world,medium,row 379
+415,src/physics/physics_002.cpp,0x127340,0x131780,56,41661,365,,physics / collision world,low,row 380; a file of the game; start low 0.34: no call or data joins the two sides
+416,src/physics/physics_r381.cpp,0x131780,0x1319C0,2,549,366,,physics / collision world,medium,row 381; a file of the game; start medium 0.79
+417,src/physics/physics_003.cpp,0x1319C0,0x132950,4,3964,367,,physics / collision world,medium,row 382; a file of the game; start medium 0.70: another class
+418,src/physics/physics_004.cpp,0x132950,0x132D10,1,951,368,,physics / collision world,medium,row 383; a file of the game; start medium 0.77: another class
+419,src/physics/vehiclephysics.cpp,0x132D10,0x134ED0,5,8614,369,,vehicle physics tuning (ValueDB),high,row 384; a file of the game; start high 0.93: no call or data joins the two sides
+420,src/audio/vehicleaudiomgr.cpp,0x134ED0,0x1354A0,6,1430,370,i:3ad130 i:3ad148 i:3ad15c i:3ad190,"audio (sound manager, SFX, music)",medium,row 385; a file of the game; start medium 0.62: another vtable class (0x3AD174)
+421,src/audio/audio_002.cpp,0x1354A0,0x1356E0,3,551,,m:3ad174,"audio (sound manager, SFX, music)",low,row 386; goes to src/audio/C_vt_003AD174.cpp; start low 0.17: header-inline copies start
+422,src/audio/C_vt_003AD174.cpp,0x1356E0,0x1357E0,3,212,371,,"audio (sound manager, SFX, music)",low,row 386
+423,src/audio/vehicleaudioai.cpp,0x1357E0,0x135F40,9,1830,372,m:3ad15c,"audio (sound manager, SFX, music)",high,row 387; a file of the game; start high 0.96: another vtable class (0x3AD15C)
+424,src/audio/C_vt_003AD130.cpp,0x135F40,0x136C50,6,3296,373,m:3ad130,"audio (sound manager, SFX, music)",high,row 388; a file of the game; start high 0.96: another vtable class (0x3AD130)
+425,src/audio/vehicleaudio.cpp,0x136C50,0x13B480,13,18382,374,,"audio (sound manager, SFX, music)",low,row 389; a file of the game; start low 0.51: another vtable class (0x3AD130)
+426,src/audio/vehicleaudio.cpp,0x13B480,0x13E4F0,4,12383,375,,"audio (sound manager, SFX, music)",low,row 390; goes to src/audio/audio_r390.cpp; start low 0.31
+427,src/audio/vehicleaudio.cpp,0x13E4F0,0x13E5B0,1,181,376,,"audio (sound manager, SFX, music)",low,row 391; goes to src/audio/audio_r391.cpp; start low 0.33
+428,src/audio/audio_003.cpp,0x13E5B0,0x13E980,4,944,377,,"audio (sound manager, SFX, music)",high,row 392; a file of the game; start high 0.90: another class
+429,src/audio/audio_r393.cpp,0x13E980,0x13FA60,9,4251,378,m:3ad188,"audio (sound manager, SFX, music)",high,row 393; a file of the game; start high 0.98: another class
+430,src/audio/audio_r394.cpp,0x13FA60,0x13FE10,2,921,379,,"audio (sound manager, SFX, music)",low,row 394; a file of the game; start low 0.46: another vtable class (0x3AD188)
+431,src/audio/C_vt_003AD188.cpp,0x13FE10,0x1418A0,39,6382,380,,"audio (sound manager, SFX, music)",low,row 395; start low 0.48: another class
+432,src/audio/audio_004.cpp,0x1418A0,0x1419F0,3,310,,,"audio (sound manager, SFX, music)",low,row 395; goes to src/audio/C_vt_003AD188.cpp
+433,src/audio/C_vt_003AD188.cpp,0x1419F0,0x142160,6,1854,,,"audio (sound manager, SFX, music)",low,row 395
+434,src/audio/audio_010.cpp,0x142160,0x142200,3,138,,,"audio (sound manager, SFX, music)",low,row 395; goes to src/audio/C_vt_003AD188.cpp
+435,src/audio/C_vt_003AD188.cpp,0x142200,0x1424B0,8,614,,,"audio (sound manager, SFX, music)",low,row 395
+436,src/audio/audio_013.cpp,0x1424B0,0x142550,1,152,381,,"audio (sound manager, SFX, music)",low,row 396; a file of the game; start low 0.27
+437,src/audio/audio_014.cpp,0x142550,0x143190,9,3072,382,m:3ad148 m:3ad190,"audio (sound manager, SFX, music)",high,row 397; goes to src/audio/audio_r397.cpp; start high 0.98: another class
+438,src/audio/audio_r398.cpp,0x143190,0x145F00,3,11602,383,,"audio (sound manager, SFX, music)",medium,row 398; a file of the game; start medium 0.74: another class
+439,src/audio/audio_014.cpp,0x145F00,0x145F60,1,85,384,,"audio (sound manager, SFX, music)",low,row 399; goes to src/audio/audio_r399.cpp; start low 0.45: another class
+440,src/audio/audio_014.cpp,0x145F60,0x146280,1,794,385,,"audio (sound manager, SFX, music)",low,row 400; goes to src/audio/audio_r400.cpp; start low 0.29: another class
+441,src/audio/audio_014.cpp,0x146280,0x148C10,22,10476,386,,"audio (sound manager, SFX, music)",low,row 401; a file of the game; start low 0.20: another class
+442,src/audio/C_vt_003AD148.cpp,0x148C10,0x149FE0,11,4987,387,,"audio (sound manager, SFX, music)",medium,row 402; a file of the game; start medium 0.78: another vtable class (0x3AD148)
+443,src/audio/C_vt_003AD190.cpp,0x149FE0,0x14A4E0,6,1246,388,,"audio (sound manager, SFX, music)",high,row 403; a file of the game; start high 0.91: another vtable class (0x3AD190)
+444,src/audio/b3xboxfx.cpp,0x14A4E0,0x14A6A0,1,436,,,"audio (sound manager, SFX, music)",high,row 404; start high 0.94: another vtable class (0x3AD174)
+445,src/audio/audio_015.cpp,0x14A6A0,0x14A710,2,99,389,,"audio (sound manager, SFX, music)",high,row 404; goes to src/audio/b3xboxfx.cpp
+446,src/audio/audio_015.cpp,0x14A710,0x151EC0,46,30219,390,,"audio (sound manager, SFX, music)",low,row 405; start low 0.45: another class
+447,src/audio/audio_016.cpp,0x151EC0,0x1521C0,2,757,,,"audio (sound manager, SFX, music)",low,row 405; goes to src/audio/audio_015.cpp
+448,src/audio/audio_017.cpp,0x1521C0,0x152290,1,197,391,,"audio (sound manager, SFX, music)",high,row 406; a file of the game; start high 0.97: another class
+449,src/audio/audio_018.cpp,0x152290,0x1526A0,3,1020,392,,"audio (sound manager, SFX, music)",medium,row 407; a file of the game; start medium 0.79: another class
+450,src/audio/audio_r408.cpp,0x1526A0,0x152800,2,327,393,,"audio (sound manager, SFX, music)",medium,row 408; a file of the game; start medium 0.80: another class
+451,src/audio/audio_019.cpp,0x152800,0x152E00,5,1504,394,,"audio (sound manager, SFX, music)",medium,row 409; a file of the game; start medium 0.70: another class
+452,src/audio/audio_020.cpp,0x152E00,0x1556C0,44,10142,395,,"audio (sound manager, SFX, music)",medium,row 410; a file of the game; start medium 0.77: another class
+453,src/audio/audio_r411.cpp,0x1556C0,0x155720,1,83,396,,"audio (sound manager, SFX, music)",low,row 411; a file of the game; start low 0.29
+454,src/audio/audio_021.cpp,0x155720,0x155FD0,11,2144,397,,"audio (sound manager, SFX, music)",low,row 412; a file of the game; start low 0.45
+455,src/audio/audio_022.cpp,0x155FD0,0x156400,2,1055,398,,"audio (sound manager, SFX, music)",medium,row 413; a file of the game; start medium 0.88: another class
+456,src/assets/assets_001.cpp,0x156400,0x156510,1,263,399,,asset lists: vehicles + tracks,high,row 414; a file of the game; start high 0.90
+457,src/assets/assets_002.cpp,0x156510,0x156AB0,1,1425,400,,asset lists: vehicles + tracks,high,row 415; a file of the game; start high 0.98: no call or data joins the two sides
+458,src/assets/assets_003.cpp,0x156AB0,0x156D50,1,662,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp; start low 0.26: another class
+459,src/assets/assets_004.cpp,0x156D50,0x156F20,1,460,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
+460,src/assets/assets_005.cpp,0x156F20,0x157190,1,623,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
+461,src/assets/vehiclelist.cpp,0x157190,0x157850,14,1631,402,,asset lists: vehicles + tracks,low,row 416
+462,src/assets/assets_009.cpp,0x157850,0x157940,1,239,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
+463,src/assets/vehiclelist.cpp,0x157940,0x157C20,4,704,,,asset lists: vehicles + tracks,low,row 416
+464,src/assets/assets_r417.cpp,0x157C20,0x157CE0,1,180,403,,asset lists: vehicles + tracks,low,row 417; a file of the game; start low 0.58: no call or data joins the two sides
+465,src/assets/assets_011.cpp,0x157CE0,0x158610,14,2259,404,,asset lists: vehicles + tracks,low,row 418; a file of the game; start low 0.58: no call or data joins the two sides
+466,src/camera/camera_r419.cpp,0x158610,0x158640,1,41,405,,players + camera behaviours,high,row 419; a file of the game; start high 0.93: no call or data joins the two sides
+467,src/camera/camera_001.cpp,0x158640,0x1586F0,3,148,406,,players + camera behaviours,medium,row 420; a file of the game; start medium 0.71: no call or data joins the two sides
+468,src/camera/camera_002.cpp,0x1586F0,0x1587E0,3,221,407,,players + camera behaviours,medium,row 421; a file of the game; start medium 0.69: no call or data joins the two sides
+469,src/camera/camera_003.cpp,0x1587E0,0x158920,3,303,408,,players + camera behaviours,low,row 422; a file of the game; start low 0.53: no call or data joins the two sides
+470,src/camera/camera_004.cpp,0x158920,0x158A60,1,318,409,,players + camera behaviours,low,row 423; a file of the game; start low 0.54: no call or data joins the two sides
+471,src/camera/camera_005.cpp,0x158A60,0x158DE0,7,814,410,,players + camera behaviours,low,row 424; a file of the game; start low 0.54: no call or data joins the two sides
+472,src/camera/camera_r425.cpp,0x158DE0,0x158E30,1,80,411,,players + camera behaviours,medium,row 425; a file of the game; start medium 0.70: another class
+473,src/camera/camera_006.cpp,0x158E30,0x159060,2,546,412,,players + camera behaviours,medium,row 426; a file of the game; start medium 0.70: another class
+474,src/camera/camera_007.cpp,0x159060,0x159240,1,476,,,players + camera behaviours,low,row 427; a file of the game; start low 0.51: no call or data joins the two sides
+475,src/camera/camera_008.cpp,0x159240,0x159330,1,227,,,players + camera behaviours,low,row 428; a file of the game; start low 0.51: no call or data joins the two sides
+476,src/camera/camera_009.cpp,0x159330,0x159470,1,310,,,players + camera behaviours,low,row 429; a file of the game; start low 0.51: no call or data joins the two sides
+477,src/camera/camera_010.cpp,0x159470,0x1595A0,2,295,413,,players + camera behaviours,medium,row 430; a file of the game; start medium 0.70: another class
+478,src/camera/camera_011.cpp,0x1595A0,0x159750,3,412,414,,players + camera behaviours,high,row 431; a file of the game; start high 0.92: header-inline copies start
+479,src/camera/C_vt_003A93BC.cpp,0x159750,0x159C00,2,1180,415,m:3a93bc,players + camera behaviours,low,row 432; start low 0.51: another vtable class (0x3A93BC)
+480,src/camera/C_vt_003A93D0.cpp,0x159C00,0x159C10,1,7,,m:3a93d0,players + camera behaviours,low,row 432; goes to src/camera/C_vt_003A93BC.cpp
+481,src/camera/C_vt_003A93D0.cpp,0x159C10,0x15B670,14,6662,416,,players + camera behaviours,medium,row 433; a file of the game; start medium 0.89: another vtable class (0x3A93D0)
+482,src/camera/C_vt_003AA118.cpp,0x15B670,0x15BD10,5,1659,417,m:3aa118,players + camera behaviours,high,row 434; a file of the game; start high 0.90: another vtable class (0x3AA118)
+483,src/camera/players.cpp,0x15BD10,0x15CDF0,5,4281,418,m:3a9514,players + camera behaviours,high,row 435; a file of the game; start high 0.90: another vtable class (0x3A9514)
+484,src/camera/C_vt_003AA0C4.cpp,0x15CDF0,0x15DA10,7,3042,419,m:3aa0c4,players + camera behaviours,high,row 436; a file of the game; start high 0.91: another vtable class (0x3AA0C4)
+485,src/camera/C_vt_003A9384.cpp,0x15DA10,0x15DC60,2,580,420,m:3a9384,players + camera behaviours,high,row 437; a file of the game; start high 0.91: another vtable class (0x3A9384)
+486,src/camera/C_vt_003A975C.cpp,0x15DC60,0x15E040,2,986,421,m:3a94fc m:3a975c m:3a9ab8 m:3a9c28,camera tuning + replay keyframes,high,row 438; a file of the game; start high 0.91: another vtable class (0x3A975C)
+487,src/camera/camera_r439.cpp,0x15E040,0x15E060,1,17,422,,camera tuning + replay keyframes,low,row 439; a file of the game; start low 0.42
+488,src/camera/C_vt_003A9C28.cpp,0x15E060,0x15EF20,3,3754,423,,camera tuning + replay keyframes,high,row 440; a file of the game; start high 0.98: another vtable class (0x3A9C28)
+489,src/camera/C_vt_003A94FC.cpp,0x15EF20,0x15F550,3,1553,424,,camera tuning + replay keyframes,high,row 441; a file of the game; start high 0.98: another vtable class (0x3A94FC)
+490,src/camera/C_vt_003A9AB8.cpp,0x15F550,0x160690,3,4402,425,,camera tuning + replay keyframes,high,row 442; a file of the game; start high 0.98: another vtable class (0x3A9AB8)
+491,src/camera/cameratuning.cpp,0x160690,0x163870,27,12532,426,,camera tuning + replay keyframes,low,row 443; a file of the game; start low 0.39
+492,src/camera/cameratuning.cpp,0x163870,0x163D60,3,1240,,,camera tuning + replay keyframes,low,row 444; goes to src/camera/camera_r444.cpp; start low 0.11
+493,src/camera/cameratuning.cpp,0x163D60,0x163DF0,1,136,427,,camera tuning + replay keyframes,low,row 445; goes to src/camera/camera_r445.cpp; start low 0.26: another class
+494,src/race/race_r446.cpp,0x163DF0,0x163E70,1,119,428,,race management (game-object methods),high,row 446; a file of the game; start high 0.91: no call or data joins the two sides
+495,src/race/race_r447.cpp,0x163E70,0x165140,19,4693,429,,race management (game-object methods),low,row 447; a file of the game; start low 0.35: no call or data joins the two sides
+496,src/race/race_001.cpp,0x165140,0x166EB0,21,7378,430,,race management (game-object methods),low,row 448; a file of the game; start low 0.21
+497,src/race/race_002.cpp,0x166EB0,0x166EE0,1,48,431,,race management (game-object methods),medium,row 449; a file of the game; start medium 0.86: another class
+498,src/race/race_002.cpp,0x166EE0,0x166F80,1,145,432,,race management (game-object methods),low,row 450; goes to src/race/race_r450.cpp; start low 0.55: another class
+499,src/race/race_r451.cpp,0x166F80,0x167150,2,449,433,m:3a94f8 m:3a9510 m:3aa0d8,race management (game-object methods),medium,row 451; a file of the game; start medium 0.81: another class
+500,src/race/race_003.cpp,0x167150,0x167EC0,13,3342,434,,race management (game-object methods),low,row 452; a file of the game; start low 0.23: another vtable class (0x3AA0E0)
+501,src/race/C_vt_003A9510.cpp,0x167EC0,0x168170,2,667,435,,race management (game-object methods),high,row 453; a file of the game; start high 0.92: another vtable class (0x3A9510)
+502,src/race/C_vt_003AA0D8.cpp,0x168170,0x168260,1,226,436,,race management (game-object methods),high,row 454; a file of the game; start high 0.95: another vtable class (0x3AA0D8)
+503,src/race/C_vt_003A94F8.cpp,0x168260,0x1682A0,1,64,437,,race management (game-object methods),high,row 455; a file of the game; start high 0.95: another vtable class (0x3A94F8)
+504,src/ai/C_vt_003A9D4C.cpp,0x1682A0,0x168360,1,192,438,m:3a9d4c,AI drivers,high,row 456; a file of the game; start high 0.95: another vtable class (0x3A9D4C)
+505,src/ai/C_vt_003A9398.cpp,0x168360,0x168A40,2,1749,439,m:3a9398,AI drivers,high,row 457; a file of the game; start high 0.95: another vtable class (0x3A9398)
+506,src/ai/ai_001.cpp,0x168A40,0x168BF0,2,428,440,m:3a9044 m:3a9c3c m:3aa0dc,AI drivers,high,row 458; a file of the game; start high 0.96: another vtable class (0x3A9C3C)
+507,src/ai/C_vt_003AA0DC.cpp,0x168BF0,0x168CF0,1,244,441,,AI drivers,high,row 459; a file of the game; start high 0.97: another vtable class (0x3AA0DC)
+508,src/ai/C_vt_003A9044.cpp,0x168CF0,0x168D60,1,110,442,,AI drivers,high,row 460; a file of the game; start high 0.97: another vtable class (0x3A9044)
+509,src/ai/C_vt_003A964C.cpp,0x168D60,0x168FC0,2,598,443,m:3a964c,AI drivers,high,row 461; a file of the game; start high 0.97: another vtable class (0x3A964C)
+510,src/ai/C_vt_003A94F4.cpp,0x168FC0,0x169390,1,968,444,m:3a94f4,AI drivers,high,row 462; a file of the game; start high 0.97: another vtable class (0x3A94F4)
+511,src/ai/C_vt_003A94F4.cpp,0x169390,0x169490,1,256,445,,AI drivers,low,row 463; goes to src/ai/ai_r463.cpp; start low 0.39
+512,src/ai/ai_002.cpp,0x169490,0x169540,1,173,446,,AI drivers,high,row 464; a file of the game; start high 0.98: no call or data joins the two sides
+513,src/ai/ai_003.cpp,0x169540,0x16A9F0,14,5237,447,,AI drivers,low,row 465; a file of the game; start low 0.16
+514,src/ai/ai_005.cpp,0x16A9F0,0x16AA50,1,82,448,,AI drivers,medium,row 466; goes to src/ai/ai_r466.cpp; start medium 0.65
+515,src/ai/ai_005.cpp,0x16AA50,0x16AFD0,6,1368,449,,AI drivers,low,row 467; start low 0.17
+516,src/ai/aituning.cpp,0x16AFD0,0x16C370,1,5018,,,AI drivers,low,row 467; goes to src/ai/ai_005.cpp
+517,src/ai/ai_014.cpp,0x16C370,0x1706A0,20,17044,450,,AI drivers,low,row 468; a file of the game; PS2 B3AIAvoidance.cpp (high); start low 0.36: header-inline copies start
+518,src/ai/C_vt_003B1204.cpp,0x1706A0,0x1717B0,13,4273,451,m:3b1204,AI drivers,low,row 469; a file of the game; PS2 B3AICar.cpp (high); start low 0.51: another vtable class (0x3B1204)
+519,src/ai/ai_015.cpp,0x1717B0,0x1718A0,2,217,452,,AI drivers,low,row 470; a file of the game; start low 0.27
+520,src/ai/ai_016.cpp,0x1718A0,0x173790,15,7772,453,,AI drivers,low,row 471; goes to src/ai/ai_r471.cpp; PS2 B3AIDriver.cpp (high); start low 0.28
+521,src/ai/ai_016.cpp,0x173790,0x1746F0,12,3823,454,,AI drivers,low,row 472; goes to src/ai/ai_r472.cpp; start low 0.30: another class
+522,src/ai/ai_016.cpp,0x1746F0,0x179760,56,20153,455,,AI drivers,low,row 473; start low 0.11: another class
+523,src/ai/ai_017.cpp,0x179760,0x1797F0,1,135,,,AI drivers,low,row 473; goes to src/ai/ai_016.cpp
+524,src/ai/ai_018.cpp,0x1797F0,0x17A0F0,4,2272,456,,AI drivers,high,row 474; a file of the game; start high 0.92: another class
+525,src/score/boostbar.cpp,0x17A0F0,0x17A6B0,6,1405,457,,boost bar,high,row 475; a file of the game; start high 0.90
+526,src/fx/fx_001.cpp,0x17A6B0,0x17C0F0,20,6607,458,,boost bar,medium,row 476; a file of the game; start medium 0.71: no call or data joins the two sides
+527,src/fx/fx_r477.cpp,0x17C0F0,0x17CE70,4,3419,459,m:3b122c,in-game visual effects,low,row 477; a file of the game; start low 0.44: no call or data joins the two sides
+528,src/fx/fx_r479.cpp,0x17CE70,0x17D790,3,2317,461,,in-game visual effects,medium,row 479; a file of the game; start medium 0.86: another class
+529,src/fx/C_vt_003B122C.cpp,0x17D790,0x17E100,14,2283,462,,in-game visual effects,low,row 480; a file of the game; start low 0.40: another vtable class (0x3B122C)
+530,src/fx/fx_002.cpp,0x17E100,0x17E490,4,878,,,in-game visual effects,low,row 481; goes to src/physics/corona.cpp; start low 0.33: no call or data joins the two sides
+531,src/physics/corona.cpp,0x17E490,0x17F7E0,13,4825,463,,collision response / crash detection,low,row 481
+532,src/render/render_006.cpp,0x17F7E0,0x17FB10,1,802,,,collision response / crash detection,low,row 481; goes to src/physics/corona.cpp
+533,src/physics/corona.cpp,0x17FB10,0x188750,40,35603,,,collision response / crash detection,low,row 481
+534,src/world/environment.cpp,0x188750,0x188880,1,302,,,world environment + pickups,low,row 482; goes to src/world/world_r482.cpp; start low 0.53: no call or data joins the two sides
+535,src/world/environment.cpp,0x188880,0x189D50,16,5235,464,,world environment + pickups,medium,row 483; start medium 0.60: another class
+536,src/world/world_001.cpp,0x189D50,0x18AB50,2,3563,,,world environment + pickups,medium,row 483; goes to src/world/environment.cpp
+537,src/physics/corona.cpp,0x18AB50,0x18AF90,1,1078,,,world environment + pickups,medium,row 483; goes to src/world/environment.cpp
+538,src/world/world_002.cpp,0x18AF90,0x18B150,1,446,,,world environment + pickups,medium,row 483; goes to src/world/environment.cpp
+539,src/world/world_003.cpp,0x18B150,0x18B250,1,249,,,world environment + pickups,low,row 484; goes to src/world/pickups.cpp; PS2 B3GameData.cpp (high); start low 0.54: no call or data joins the two sides
+540,src/world/pickups.cpp,0x18B250,0x18BF70,5,3316,465,,world environment + pickups,low,row 484; PS2 B3GameData.cpp (high)
+541,src/vehicle/vehicle_009.cpp,0x18BF70,0x18C260,1,744,466,,vehicle models + entity classes,low,row 485; a file of the game; start low 0.46: no call or data joins the two sides
+542,src/vehicle/vehicle_010.cpp,0x18C260,0x18C470,6,474,467,m:3b11a0 m:3b11c8,vehicle models + entity classes,medium,row 486; a file of the game; start medium 0.90: another vtable class (0x3B11C8); header-inline copies start
+543,src/vehicle/vehiclemodel.cpp,0x18C470,0x18DE00,17,6382,468,,vehicle models + entity classes,medium,row 487; a file of the game; PS2 B3PlayerCar.cpp (high); start medium 0.88: another vtable class (0x3B11A0)
+544,src/vehicle/vehiclemodel.cpp,0x18DE00,0x18E670,10,2102,469,,vehicle models + entity classes,medium,row 488; goes to src/vehicle/C_vt_003B1204.cpp; start medium 0.82: another vtable class (0x3B1204)
+545,src/vehicle/C_vt_003B11A0.cpp,0x18E670,0x18E6B0,1,64,470,,vehicle models + entity classes,high,row 489; a file of the game; start high 0.90: another vtable class (0x3B11A0)
+546,src/vehicle/vehiclemodel.cpp,0x18E6B0,0x18E820,2,355,471,,vehicle models + entity classes,high,row 490; goes to src/vehicle/C_vt_003B11C8.cpp; start high 0.90: another vtable class (0x3B11C8)
+547,src/vehicle/vehicle_011.cpp,0x18E820,0x18EA50,3,550,472,,vehicle models + entity classes,low,row 491; a file of the game; start low 0.47: no call or data joins the two sides
+548,src/vehicle/vehicle_012.cpp,0x18EA50,0x18FE20,4,5036,473,,vehicle models + entity classes,low,row 492; a file of the game; start low 0.43: no call or data joins the two sides
+549,src/vehicle/vehicle_013.cpp,0x18FE20,0x190110,4,738,474,,vehicle models + entity classes,low,row 493; a file of the game; start low 0.33
+550,src/vehicle/vehicle_014.cpp,0x190110,0x190220,1,264,475,,vehicle models + entity classes,medium,row 494; start medium 0.75: another class
+551,src/score/score.cpp,0x190220,0x190270,1,79,,,scoring: burnout points + boost earning,medium,row 494; goes to src/vehicle/vehicle_014.cpp
+552,src/score/score.cpp,0x190270,0x199350,66,36580,476,,scoring: burnout points + boost earning,low,row 495; a file of the game; start low 0.21
+553,src/score/score_004.cpp,0x199350,0x19A3E0,11,4127,477,,scoring: burnout points + boost earning,low,row 496; a file of the game; start low 0.17: header-inline copies start
+554,src/score/score_007.cpp,0x19A3E0,0x19A9E0,3,1514,478,,scoring: burnout points + boost earning,medium,row 497; a file of the game; start medium 0.68: no call or data joins the two sides
+555,src/score/score_008.cpp,0x19A9E0,0x19AAC0,1,223,479,,scoring: burnout points + boost earning,medium,row 498; a file of the game; start medium 0.68: no call or data joins the two sides
+556,src/world/world_004.cpp,0x19AAC0,0x19AE10,1,833,480,,track bloom / static world,high,row 499; a file of the game; start high 0.96: no call or data joins the two sides
+557,src/world/trackbloom.cpp,0x19AE10,0x19B1B0,2,919,481,,track bloom / static world,medium,row 500; a file of the game; start medium 0.70: no call or data joins the two sides
+558,src/world/world_005.cpp,0x19B1B0,0x19B1E0,1,48,482,,track bloom / static world,low,row 501; a file of the game; start low 0.53: no call or data joins the two sides
+559,src/world/world_006.cpp,0x19B1E0,0x19B440,1,599,483,,track bloom / static world,medium,row 502; a file of the game; start medium 0.77: another class
+560,src/world/world_r503.cpp,0x19B440,0x19B4A0,1,90,484,,track bloom / static world,medium,row 503; a file of the game; start medium 0.77: another class
+561,src/world/world_007.cpp,0x19B4A0,0x19B890,2,991,,,track bloom / static world,low,row 504; a file of the game; start low 0.59: another class
+562,src/world/world_008.cpp,0x19B890,0x19C640,7,3441,485,,track bloom / static world,medium,row 505; a file of the game; start medium 0.80: another class
+563,src/world/worldstream.cpp,0x19C640,0x19DBF0,24,5342,486,,world streaming + traffic models,low,row 506; a file of the game; start low 0.49
+564,src/world/world_009.cpp,0x19DBF0,0x19E160,4,1361,,,world streaming + traffic models,medium,row 507; a file of the game; start medium 0.81: another class
+565,src/world/world_011.cpp,0x19E160,0x19E2A0,2,298,487,,world streaming + traffic models,medium,row 508; a file of the game; start medium 0.81: another class
+566,src/world/world_r509.cpp,0x19E2A0,0x19E430,1,399,488,,world streaming + traffic models,medium,row 509; a file of the game; start medium 0.80: another class
+567,src/world/world_r510.cpp,0x19E430,0x19E5B0,1,376,489,,world streaming + traffic models,medium,row 510; a file of the game; start medium 0.77: another class
+568,src/world/world_r511.cpp,0x19E5B0,0x19E6D0,2,288,490,,world streaming + traffic models,medium,row 511; a file of the game; start medium 0.73: another class
+569,src/world/world_013.cpp,0x19E6D0,0x19EBA0,3,1204,,,world streaming + traffic models,medium,row 512; start medium 0.64: another class
+570,src/world/trafficmodels.cpp,0x19EBA0,0x1A1000,17,9169,491,,world streaming + traffic models,medium,row 512; goes to src/world/world_013.cpp
+571,src/world/trafficmodels.cpp,0x1A1000,0x1A10E0,1,210,492,,world streaming + traffic models,low,row 513; goes to src/world/world_r513.cpp; start low 0.15
+572,src/world/trafficmodels.cpp,0x1A10E0,0x1A4420,22,12938,493,,world streaming + traffic models,low,row 514; a file of the game; PS2 B3TrafficSystem.cpp (high); start low 0.19
+573,src/world/world_r515.cpp,0x1A4420,0x1A5680,8,4639,494,,world streaming + traffic models,low,row 515; a file of the game; start low 0.19
+574,src/world/world_r516.cpp,0x1A5680,0x1A6B40,18,5193,495,,world streaming + traffic models,low,row 516; a file of the game; start low 0.19: another class
+575,src/traffic/traffic_003.cpp,0x1A6B40,0x1A98C0,15,11544,496,,traffic / world population,medium,row 517; a file of the game; PS2 B3TrafficVehicle.cpp (high); start medium 0.65: another class
+576,src/debug/entitymgr.cpp,0x1A98C0,0x1A98F0,2,43,497,i:3b1108 i:3b1120 i:3b1138 i:3b1160 i:3b1188 i:3b11a0 i:3b11c8 i:3b11ec i:3b1204 i:3b122c i:3b1240,debug / tweak overlays,medium,row 518; goes to src/debug/debug_r518.cpp; start medium 0.72
+577,src/debug/entitymgr.cpp,0x1A98F0,0x1AB5F0,16,7275,498,,debug / tweak overlays,low,row 519; goes to src/debug/debug_r519.cpp; PS2 B3World.cpp (high); start low 0.47
+578,src/debug/entitymgr.cpp,0x1AB5F0,0x1AEAA0,21,13309,499,,debug / tweak overlays,low,row 520; a file of the game; start low 0.23
+579,src/cg1/valuedb/valuedb_001.cpp,0x1AEAA0,0x1AED70,3,698,500,,ValueDB tuning registry + CgsID helpers,low,row 521; a file of the game; start low 0.44: no call or data joins the two sides
+580,src/cg1/valuedb/valuedb.cpp,0x1AED70,0x1AF280,12,1214,501,m:3a9fa4,ValueDB tuning registry + CgsID helpers,low,row 522; a file of the game; start low 0.45: another vtable class (0x3A9FA4)
+581,src/cg1/math/geometry.cpp,0x1AF280,0x1AF980,1,1788,502,,math library 2 (SSE geometry),low,row 523; a file of the game; start low 0.44: no call or data joins the two sides
+582,src/cg1/math/math_001.cpp,0x1AF980,0x1B2B90,27,12594,503,,math library 2 (SSE geometry),low,row 524; a file of the game; start low 0.44: no call or data joins the two sides
+583,src/cg1/string/unicode.cpp,0x1B2B90,0x1B2C60,1,196,504,,string / unicode utilities,low,row 525; a file of the game; start low 0.51: no call or data joins the two sides
+584,src/cg1/string/unicode.cpp,0x1B2C60,0x1B2CE0,1,124,505,,string / unicode utilities,low,row 526; goes to src/cg1/string/string_r526.cpp; start low 0.25
+585,src/cg1/string/unicode.cpp,0x1B2CE0,0x1B2DF0,1,272,506,,string / unicode utilities,low,row 527; goes to src/cg1/string/string_r527.cpp; start low 0.25
+586,src/cg1/string/string_001.cpp,0x1B2DF0,0x1B2E20,1,36,,,string / unicode utilities,high,row 528; goes to src/cg1/string/string_r528.cpp; start high 0.90: no call or data joins the two sides
+587,src/cg1/string/string_001.cpp,0x1B2E20,0x1B2E60,1,51,,,string / unicode utilities,low,row 529; goes to src/cg1/string/string_r529.cpp; start low 0.25
+588,src/cg1/string/string_001.cpp,0x1B2E60,0x1B2EA0,1,52,,,string / unicode utilities,low,row 530; goes to src/cg1/string/string_r530.cpp; start low 0.25
+589,src/cg1/string/string_001.cpp,0x1B2EA0,0x1B2EF0,1,68,,,string / unicode utilities,low,row 531; goes to src/cg1/string/string_r531.cpp; start low 0.25
+590,src/cg1/string/string_001.cpp,0x1B2EF0,0x1B3150,3,581,,,string / unicode utilities,low,row 532; a file of the game; start low 0.43: header-inline copies start
+591,src/cg1/string/string_001.cpp,0x1B3150,0x1B3190,1,53,,,string / unicode utilities,low,row 533; goes to src/cg1/string/string_r533.cpp; start low 0.25
+592,src/cg1/fs/filedevice.cpp,0x1B3190,0x1B3CA0,31,2573,,m:3aad58,file system + async I/O + saves,low,row 534; a file of the game; start low 0.51: another vtable class (0x3AAD58)
+593,src/cg1/fs/C_vt_003AAD78.cpp,0x1B3CA0,0x1B3EC0,7,480,,,file system + async I/O + saves,medium,row 535; a file of the game; start medium 0.88: another vtable class (0x3AAD78)
+594,src/cg1/fs/fs_001.cpp,0x1B3EC0,0x1B4170,8,612,,m:3aad78 m:3aad84 m:3aada4,file system + async I/O + saves,medium,row 536; a file of the game; start medium 0.89: another vtable class (0x3AAD84)
+595,src/cg1/fs/statemachine.cpp,0x1B4170,0x1B4310,6,350,,m:3aa0e0 m:3aae00 m:3aae28 m:3ac188,file system + async I/O + saves,high,row 537; a file of the game; start high 0.90: no call or data joins the two sides
+596,src/cg1/fs/savedevice.cpp,0x1B4310,0x1B5000,12,3219,,,file system + async I/O + saves,medium,row 538; a file of the game; start medium 0.68: another class
+597,src/cg1/input/pad.cpp,0x1B5000,0x1B5880,11,2066,,m:3a9b04,"input (XInput pads, rumble)",low,row 539; a file of the game; start low 0.51: another vtable class (0x3A9B04)
+598,src/cg1/timer/timer.cpp,0x1B5880,0x1B5A80,2,503,,,timer,medium,row 540; a file of the game; start medium 0.89: another class
+599,src/cg1/timer/timer_001.cpp,0x1B5A80,0x1B5BC0,3,299,,,timer,low,row 541; a file of the game; start low 0.60: another class
+600,src/cg1/timer/timer_r542.cpp,0x1B5BC0,0x1B5D90,3,439,,,timer,low,row 542; a file of the game; start low 0.60: another class
+601,src/cg1/online/C_vt_003AC7CC.cpp,0x1B5D90,0x1B6640,12,2132,,m:3ac7cc,online: Xbox Live + EA lobby client,low,row 543; goes to src/cg1/online/online_001.cpp; start low 0.42: another vtable class (0x3AC7CC)
+602,src/cg1/online/online_001.cpp,0x1B6640,0x1B8960,44,8674,,,online: Xbox Live + EA lobby client,low,row 543
+603,src/cg1/online/online_002.cpp,0x1B8960,0x1B8DE0,4,1108,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp; start medium 0.88: another vtable class (0x3AC6F8)
+604,src/cg1/online/C_vt_003AC6F8.cpp,0x1B8DE0,0x1BD0A0,96,16375,,m:3ac6f8,online: Xbox Live + EA lobby client,medium,row 544
+605,src/cg1/online/online_003.cpp,0x1BD0A0,0x1BD0E0,1,60,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
+606,src/cg1/online/online_004.cpp,0x1BD0E0,0x1BD370,5,611,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
+607,src/cg1/online/online_005.cpp,0x1BD370,0x1BD630,5,671,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
+608,src/cg1/online/online_006.cpp,0x1BD630,0x1BD9D0,6,902,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
+609,src/cg1/online/online_007.cpp,0x1BD9D0,0x1BDF00,12,1225,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
+610,src/cg1/online/online_008.cpp,0x1BDF00,0x1BE780,23,2041,,,online: Xbox Live + EA lobby client,medium,row 544; goes to src/cg1/online/C_vt_003AC6F8.cpp
+611,src/cg1/online/online_r545.cpp,0x1BE780,0x1BE940,1,441,,,online: Xbox Live + EA lobby client,low,row 545; a file of the game; start low 0.59: no call or data joins the two sides
+612,src/cg1/online/online_r546.cpp,0x1BE940,0x1BE9B0,2,101,,,online: Xbox Live + EA lobby client,high,row 546; a file of the game; start high 0.94: no call or data joins the two sides
+613,src/cg1/online/online_r547.cpp,0x1BE9B0,0x1BEA60,1,167,,,online: Xbox Live + EA lobby client,medium,row 547; a file of the game; start medium 0.62: no call or data joins the two sides
+614,src/cg1/online/online_009.cpp,0x1BEA60,0x1BEEF0,8,1143,,,online: Xbox Live + EA lobby client,low,row 548; a file of the game; start low 0.48: no call or data joins the two sides
+615,src/cg1/online/online_r549.cpp,0x1BEEF0,0x1BEF30,1,50,,,online: Xbox Live + EA lobby client,medium,row 549; a file of the game; start medium 0.78: another class
+616,src/cg1/online/online_r550.cpp,0x1BEF30,0x1BF040,2,256,,,online: Xbox Live + EA lobby client,medium,row 550; a file of the game; start medium 0.78: another class
+617,src/cg1/online/online_010.cpp,0x1BF040,0x1BF640,5,1507,,,online: Xbox Live + EA lobby client,medium,row 551; a file of the game; start medium 0.76: another class
+618,src/cg1/render2d/render2d_001.cpp,0x1BF640,0x1BF760,2,271,,,2D / UI rendering library,medium,row 552; a file of the game; start medium 0.76: another class
+619,src/cg1/render2d/render2d_r553.cpp,0x1BF760,0x1C0430,1,3277,,,2D / UI rendering library,low,row 553; a file of the game; start low 0.59: no call or data joins the two sides
+620,src/cg1/render2d/render2d_004.cpp,0x1C0430,0x1C0F50,8,2792,,,2D / UI rendering library,low,row 554; a file of the game; start low 0.58: no call or data joins the two sides
+621,src/cg1/render2d/render2d_005.cpp,0x1C0F50,0x1C0FE0,1,142,,,2D / UI rendering library,low,row 555; goes to src/cg1/render2d/render2d_r555.cpp; start low 0.58: no call or data joins the two sides
+622,src/cg1/render2d/render2d_005.cpp,0x1C0FE0,0x1C1060,1,128,,,2D / UI rendering library,low,row 556; goes to src/cg1/render2d/render2d_r556.cpp; start low 0.27
+623,src/cg1/render2d/render2d_005.cpp,0x1C1060,0x1C1250,1,496,,,2D / UI rendering library,low,row 557; goes to src/cg1/render2d/render2d_r557.cpp; start low 0.27
+624,src/cg1/render2d/render2d_005.cpp,0x1C1250,0x1C17A0,7,1310,,,2D / UI rendering library,low,row 558; goes to src/cg1/render2d/render2d_r558.cpp; PS2 Gt2dFrameHierarchy.cpp (high); start low 0.21
+625,src/cg1/render2d/render2d_005.cpp,0x1C17A0,0x1C1C50,8,1122,,,2D / UI rendering library,low,row 559; goes to src/cg1/render2d/render2d_r559.cpp; start low 0.56: another class; another PS2 file
+626,src/cg1/render2d/render2d_005.cpp,0x1C1C50,0x1C32C0,11,5661,,,2D / UI rendering library,low,row 560; a file of the game; start low 0.18
+627,src/cg1/render2d/render2d_005.cpp,0x1C32C0,0x1C3750,4,1129,,,2D / UI rendering library,low,row 561; goes to src/cg1/render2d/render2d_r561.cpp; start low 0.38
+628,src/cg1/render2d/render2d_005.cpp,0x1C3750,0x1C4750,6,4055,,,2D / UI rendering library,low,row 562; goes to src/cg1/render2d/render2d_r562.cpp; start low 0.37
+629,src/cg1/render2d/render2d_005.cpp,0x1C4750,0x1C4FA0,7,2075,,,2D / UI rendering library,low,row 563; goes to src/cg1/render2d/render2d_r563.cpp; start low 0.14
+630,src/cg1/render2d/render2d_005.cpp,0x1C4FA0,0x1C57C0,5,2028,,,2D / UI rendering library,low,row 564; goes to src/cg1/render2d/render2d_r564.cpp; start low 0.20
+631,src/cg1/render2d/render2d_r565.cpp,0x1C57C0,0x1C6020,5,2101,,,2D / UI rendering library,low,row 565; a file of the game; start low 0.44
+632,src/cg1/render2d/render2d_r566.cpp,0x1C6020,0x1C6850,8,2031,,,2D / UI rendering library,low,row 566; a file of the game; start low 0.36
+633,src/cg1/render2d/render2d_006.cpp,0x1C6850,0x1C8650,21,7507,,,2D / UI rendering library,low,row 567; a file of the game; start low 0.49: another class
+634,src/cg1/render2d/render2d_r568.cpp,0x1C8650,0x1C8690,1,50,,,2D / UI rendering library,low,row 568; a file of the game; start low 0.48: no call or data joins the two sides
+635,src/cg1/render2d/render2d_007.cpp,0x1C8690,0x1C8720,1,142,507,,2D / UI rendering library,medium,row 569; a file of the game; start medium 0.63: no call or data joins the two sides
+636,src/cg1/render2d/refcounted_3a9aec.cpp,0x1C8720,0x1C8870,6,288,508,m:3a9aec,2D / UI rendering library,medium,row 570; a file of the game; start medium 0.66: another vtable class (0x3A9AEC)
+637,src/cg1/render2d/movieplayer.cpp,0x1C8870,0x1C8C10,2,908,509,,2D / UI rendering library,high,row 571; a file of the game; start high 0.95: no call or data joins the two sides
+638,src/cg1/movie/movie_001.cpp,0x1C8C10,0x1C8DA0,2,385,510,,movie playback (XMV) + misc,medium,row 572; a file of the game; start medium 0.80: another class
+639,src/cg1/movie/movie_004.cpp,0x1C8DA0,0x1C8F70,4,445,511,,movie playback (XMV) + misc,medium,row 573; a file of the game; start medium 0.75: another class
+640,src/cg1/movie/movie_005.cpp,0x1C8F70,0x1C9200,1,642,512,,movie playback (XMV) + misc,medium,row 574; a file of the game; start medium 0.75: another class
+641,src/cg1/movie/movie_r575.cpp,0x1C9200,0x1C92C0,1,189,513,,movie playback (XMV) + misc,medium,row 575; a file of the game; start medium 0.75: another class
+642,src/cg1/movie/moviectl.cpp,0x1C92C0,0x1C9480,2,429,514,,movie playback (XMV) + misc,medium,row 576; start medium 0.64: another class
+643,src/cg1/movie/movie_006.cpp,0x1C9480,0x1C9500,1,119,,,movie playback (XMV) + misc,medium,row 576; goes to src/cg1/movie/moviectl.cpp
+644,src/cg1/audio/audio_r577.cpp,0x1C9500,0x1C9600,2,232,515,,audio engine core,medium,row 577; a file of the game; start medium 0.75: another class
+645,src/cg1/audio/audioengine.cpp,0x1C9600,0x1C9660,1,91,516,,audio engine core,medium,row 578; goes to src/cg1/audio/audio_r578.cpp; start medium 0.75: another class
+646,src/cg1/audio/audioengine.cpp,0x1C9660,0x1C9C30,6,1448,517,,audio engine core,low,row 579; goes to src/cg1/audio/audio_r579.cpp; start low 0.30
+647,src/cg1/audio/audio_r580.cpp,0x1C9C30,0x1C9F10,6,689,518,,audio engine core,low,row 580; a file of the game; start low 0.42: another class
+648,src/cg1/audio/audio_r581.cpp,0x1C9F10,0x1CA1E0,3,686,519,,audio engine core,medium,row 581; a file of the game; start medium 0.62: another class
+649,src/cg1/audio/audioengine.cpp,0x1CA1E0,0x1CBF00,34,7258,520,,audio engine core,medium,row 582; a file of the game; start medium 0.62: another vtable class (0x3AD174)
+650,src/cg1/audio/audio_r583.cpp,0x1CBF00,0x1CBF30,1,44,521,,audio engine core,low,row 583; a file of the game; start low 0.42: another class
+651,src/cg1/audio/audio_r584.cpp,0x1CBF30,0x1CC010,1,212,522,,audio engine core,low,row 584; a file of the game; start low 0.47: another class
+652,src/cg1/audio/audioengine.cpp,0x1CC010,0x1CDBC0,24,6909,523,,audio engine core,low,row 585; goes to src/cg1/audio/audio_r585.cpp; start low 0.47: another class
+653,src/cg1/audio/audio_r586.cpp,0x1CDBC0,0x1CE000,1,1076,524,,audio engine core,low,row 586; a file of the game; start low 0.59: another class
+654,src/cg1/audio/audio_r587.cpp,0x1CE000,0x1CE050,1,72,525,,audio engine core,medium,row 587; a file of the game; start medium 0.69: another class
+655,src/cg1/audio/audiostream.cpp,0x1CE050,0x1CF05E,26,3924,526,,"streamed audio (DirectSound streams, WMA music)",medium,row 588; a file of the game; start medium 0.74: another class

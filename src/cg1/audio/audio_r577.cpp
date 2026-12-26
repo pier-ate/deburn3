@@ -1,5 +1,11 @@
 // audio_r577. Part of audioengine.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
+#include "core/consts/barrier.h"
+#include "core/consts/moremaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/randomconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include "cg1/audioengine.h"
 #include "core/rdataconst.h"            // g_k3A69B4
 #include "core/conv.h"
@@ -23,6 +29,12 @@
 #include "camera/emitterspec.h"
 #include "camera/enginedsp.h"
 #include "core/random.h"
+
+// The file's own constants, in the game's order (row 577 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krFullPercent = 100.0f;                                     // no reader found
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants577(float r) { return r * krFullPercent; }
 
 // The block size padded up to a multiple of the stream alignment.
 static __forceinline int AlignedSize(int size, int align)

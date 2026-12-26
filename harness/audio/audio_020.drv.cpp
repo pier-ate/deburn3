@@ -10,7 +10,7 @@ extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 #include "vehicle/netsnapshot.h"
 
 char g_path[64];
-CMusicEntry g_musicEntries[44];
+extern CMusicEntry g_musicEntries[44];
 extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")

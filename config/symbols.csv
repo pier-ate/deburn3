@@ -390,14 +390,14 @@ address,name,kind,convention,confidence,source,notes
 0x001B5A80,CRaceClock::Init,func,this=ecx,guess,src/cg1/timer/timer_001.cpp,
 0x001B5AC0,CRaceClock::Update,func,this=ecx,matched,src/cg1/timer/timer_001.cpp,race obj +0x7040; 34 callers
 0x001B5B60,CRaceClock::ApplyRate,func,this=ecx,matched,src/cg1/timer/timer_001.cpp,
-0x001B5BC0,CDateTime::FromSeconds,func,this=esi ret 4,guess,src/cg1/timer/timer_001.cpp,31-day months since 2000
-0x001B5C60,GetGameLanguage,func,,matched,src/cg1/timer/timer_001.cpp,"XGetLanguage, English=1 only in NA"
-0x001B5CE0,CDateTime::ToLocalTime,func,this=esi,matched,src/cg1/timer/timer_001.cpp,
+0x001B5BC0,CDateTime::FromSeconds,func,this=esi ret 4,guess,src/cg1/timer/timer_r542.cpp,31-day months since 2000
+0x001B5C60,GetGameLanguage,func,,matched,src/cg1/timer/timer_r542.cpp,"XGetLanguage, English=1 only in NA"
+0x001B5CE0,CDateTime::ToLocalTime,func,this=esi,matched,src/cg1/timer/timer_r542.cpp,
 0x004A1EB4,g_frameCount,data,,likely,disasm,
 0x0049C120,g_frameStep,data,,likely,disasm,float seconds per frame
-0x001BE940,CBuddyList::GetPresence,func,this=ecx name=eax ret 4,matched,src/cg1/online/online_009.cpp,object 0x57C1CC
-0x001BE970,CBuddyList::IsJoinable,func,this=ecx name=eax ret 4,matched,src/cg1/online/online_009.cpp,
-0x001BE9B0,ClearPendingSends,func,stdcall ret 4,guess,src/cg1/online/online_009.cpp,
+0x001BE940,CBuddyList::GetPresence,func,this=ecx name=eax ret 4,matched,src/cg1/online/online_r546.cpp,object 0x57C1CC
+0x001BE970,CBuddyList::IsJoinable,func,this=ecx name=eax ret 4,matched,src/cg1/online/online_r546.cpp,
+0x001BE9B0,ClearPendingSends,func,stdcall ret 4,guess,src/cg1/online/online_r547.cpp,
 0x001BEA60,JoinPacketCallback,func,cdecl,guess,src/cg1/online/online_009.cpp,address taken at 0x100CD0
 0x001BEA90,CPeerJoin::OnIdle,func,this=edx type=ecx from=eax ret 4,matched,src/cg1/online/online_009.cpp,
 0x001BEAE0,CPeerJoin::OnHosting,func,this=edx ret 4,guess,src/cg1/online/online_009.cpp,
@@ -845,8 +845,8 @@ address,name,kind,convention,confidence,source,notes
 0x000D06F0,C_vt_003AB4D8::Init,func,this=edi,matched,src/frontend/widgets/C_vt_003AB4D8.cpp,
 0x000D0820,C_vt_003AB4D8::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4D8.cpp,
 0x000CB9D0,C_vt_003AB5C0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5C0.cpp,
-0x000CBDA0,CFeListPos::Prev,func,this=ecx,matched,src/frontend/widgets/C_vt_003AB5C0.cpp,
-0x000CBDC0,CFeListPos::Next,func,this=eax,matched,src/frontend/widgets/C_vt_003AB5C0.cpp,
+0x000CBDA0,CFeListPos::Prev,func,this=ecx,matched,src/frontend/widgets/widgets_r303.cpp,
+0x000CBDC0,CFeListPos::Next,func,this=eax,matched,src/frontend/widgets/widgets_r303.cpp,
 0x000D65B0,C_vt_003AB570::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB570.cpp,
 0x000D3E40,C_vt_003AB4A0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4A0.cpp,
 0x000C97F0,CB3HeadingComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB490.cpp,
@@ -1085,7 +1085,7 @@ address,name,kind,convention,confidence,source,notes
 0x001BE6E0,CBuddyClient::Decline,func,this=eax ret 4,matched,src/cg1/online/online_008.cpp,
 0x001BE710,CBuddyClient::CancelInvite,func,this=eax ret 4,matched,src/cg1/online/online_008.cpp,caller 0x93503
 0x001BE740,BuddyRespondCallback,func,cdecl,matched,src/cg1/online/online_008.cpp,
-0x001BE780,BuddyCompareEntries,func,cdecl,guess,src/cg1/online/online_008.cpp,roster sort (4 args)
+0x001BE780,BuddyCompareEntries,func,cdecl,guess,src/cg1/online/online_r545.cpp,roster sort (4 args)
 0x00211C20,BuddyApiFindUser,func,cdecl,guess,disasm,placeholders 0x211470-0x212A50: see cg1/buddyclient.h
 0x001B3190,InstallRwFileSystem,func,,matched,src/cg1/fs/filedevice.cpp,RwOsGetFileInterface hooks
 0x001B3210,FindDevice,func,path=eax,guess,src/cg1/fs/filedevice.cpp,
@@ -1157,7 +1157,7 @@ address,name,kind,convention,confidence,source,notes
 0x001CEF70,CAudioStream::SetMixBins,func,this=eax,guess,src/cg1/audio/audiostream.cpp,
 0x001CEFC0,CAudioStream::FillRing,func,this=esi,matched,src/cg1/audio/audiostream.cpp,
 0x004A1BEC,g_streamGroupVolumes,data,,guess,disasm,"stride 8, audio engine"
-0x001C9200,CMovieFrame::Create,func,this=eax heap=esi height=ebx ret 4,guess,src/cg1/movie/moviectl.cpp,inlined XGSetTextureHeader + GetSurfaceLevel
+0x001C9200,CMovieFrame::Create,func,this=eax heap=esi height=ebx ret 4,guess,src/cg1/movie/movie_r575.cpp,inlined XGSetTextureHeader + GetSurfaceLevel
 0x00352290,D3D::PixelJar::FindSurfaceWithinTexture,func,stdcall 8,confirmed,disasm+cilmatch esc16,d3d8ltcg; inlined GetSurfaceLevel2 part 1; was D3D_GetLevelInfo (corrected by esc16 cilmatch)
 0x0034FA80,D3D::CreateSurfaceOfTexture,func,data=eax parent=edi (ebx) ret 8,confirmed,disasm+cilmatch esc16,d3d8ltcg; part 2; was D3D_CreateSurface (corrected by esc16 cilmatch)
 0x001BEEF0,CPackedTable::Fixup,func,this=eax,matched,src/cg1/online/online_r549.cpp,
@@ -3641,7 +3641,7 @@ address,name,kind,convention,confidence,source,notes
 0x00197260,Func_197260,func,eax,guess,src/score/score.cpp,CB3Score near-miss streak step (progress=EAX; ThresholdUpdate+boost bar add, pays streak via 0x19A050); NONMATCHING only a float product order
 0x00197F90,Func_197F90,func,eax ecx,matched,src/score/score.cpp,car pair meeting classifier from orientation matrices (+0x204): 1 head-on cue / 2-3 side on / 0 none; declared (b=ECX a=EAX)
 0x00198250,CRacerEndBlock::Func_198250,func,this=edi + 2 stack ret 8,guess,src/score/score.cpp,swaps the racer+0x16D0 end block of the two local racers when the session links replays (g_session->mode slots 37/40); NONMATCHING one movzx
-0x0019A050,ScoreComboStep,func,stdcall 5 stack ret 0x14,guess,src/score/score.cpp,combo update (combo,1,victim,g_3F74D8[streak],streak); not decompiled
+0x0019A050,ScoreComboStep,func,stdcall 5 stack ret 0x14,guess,src/score/score_004.cpp,combo update (combo,1,victim,g_3F74D8[streak],streak); not decompiled
 0x003F7400,g_takedownWindow,data,float,guess,src/score/score.cpp,1.0 (takedown confirm window)
 0x003F75CC,g_comboBoostRate,data,float,guess,src/score/score.cpp,15.0 (boost per second of near-miss streak)
 0x003F74D8,g_comboValues,data,int[8],guess,src/score/score.cpp,streak payout table indexed by streak level (first dword 5)

@@ -1,7 +1,18 @@
 // Hard-disk file device (config/tu_split.csv tu 525). The TU starts at 0x1B3EC0: 0x1B3E00
 // (GetFile with 0x160-byte files) and 0x1B3E20 (async open, SetEvent on the I/O thread) belong to
 // the DVD device in filedevice.cpp. It ends at 0x1B4170 (0x1B4160 is slot 5 of vtable 0x3AAD84).
+#include "core/consts/barrier.h"
+#include "core/consts/moremaths.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include "cg1/hddfile.h"
+
+// The file's own constants, in the game's order (row 536 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krCubeCorner  = 0.577f;                                     // 1 / sqrt(3): no reader found
+const float krSmallLength = 1e-05f;                                     // no reader found
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants536(float r) { return r * krCubeCorner + r * krSmallLength; }
 
 // FUNCTION: 0x001b3ec0
 CFile *CHddDevice::GetFile(int index)

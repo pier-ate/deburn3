@@ -18,21 +18,19 @@ C2DTexture  *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
-float g_feBarUV[12];
 static void (*volatile g_clob)();
 static volatile int g_poly[6];
 // esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dTexture
-void *volatile g_escBar[] = { g_2dCorners, g_feBarUV, g_feArrowTexture };
+void *volatile g_escBar[] = { g_2dCorners, g_feArrowTexture };
 // 0x1C7960: pts=EAX, four stack arguments, caller-pop.
 // esc676: Draw2DColouredVerts = the real render2d_006.cpp body (r2d6 case file).
 // 0xFB900 DrawFeBar is real source now (p554); its data:
 #define g_feBarTexture IN_OBJECT(g_carSlots, 0x63c, C2DTexture **)  // 0x00464654
-float g_feBarUv[11];                    // 0x0057284C
 // esc284: g_barTipWidth/g_barHeight are never written or address-taken in the game, but without the escape
 // 0xFB810 loses its MATCH (7: the g_barHeight load is scheduled after `mov eax,[ebp+8]`, the game loads it first).
-void *volatile g_escBar2[] = { &g_feBarTexture, g_feBarUv, &g_barHeight };
+void *volatile g_escBar2[] = { &g_feBarTexture, &g_barHeight };
 
 CFeSpriteSetup g_spr[2];
 CVec4 g_colour;

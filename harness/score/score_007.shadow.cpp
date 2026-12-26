@@ -7,10 +7,9 @@
 #include "../render/rw.standins.cpp"
 #include "../../src/render/shadow.cpp"
 #include "common/pin.h"
-
-unsigned char g_shadowFlag;             // 0x004A1D29
-unsigned char g_texturedFlag;           // 0x004A1D2A
-int           g_blendMode;              // 0x004A1D30
+extern unsigned char g_shadowFlag;
+extern unsigned char g_texturedFlag;
+extern int g_blendMode;
 void         *g_rwBoundTexture;         // 0x0075DB70
 SShadowPosVert g_shadowVerts[8];        // 0x0054F058
 DWORD         g_debugVertexShader;      // 0x00460764

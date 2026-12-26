@@ -38,7 +38,6 @@ PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
 
 CVec2      g_feButtonSizes[16];
-CVec2      g_feLayoutPos[8];
 // p194: render_001.cpp now also holds DrawFeButtonSprite and the glyph UV set-up: stand-ins for what they use.
 CVec2      g_feGlyphSizeA[16], g_feGlyphPosA[16], g_feGlyphSizeB[16], g_feGlyphPosB[16];
 CFeUvRect  g_feGlyphUvA[16], g_feGlyphUvB[16];
@@ -57,15 +56,12 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_feSink[3] = (int)spr; }
 #include "cg1/buddyclient.h"
 void *volatile g_feEscapeB[] = { &g_feFade.m_phase, &g_feFade.m_progress, &g_buddyClient };
 static volatile float g_feFsA, g_feFsB;
-extern float g_fe_571318, g_fe_571394, g_fe_571348, g_fe_571368; extern float g_fe_57134c; extern float g_fe_57131c;
-float g_hintScale[11];
 // 0xF24A0 CFeSpriteDef::SetupFlagBox: the real body comes with render_001.cpp (match_m1), and so does its draw
 // callback DrawFeFlagBox 0xF2570 since p560 promoted it out of B3_MVP; its data is defined here.
 float g_feFlagBoxSize = 32.0f;          // 0x00572428
 // DrawFeFlagBox's data (render_001.cpp declares them; their own harness leaves them unresolved)
 CVec2 g_feFlagUv0[2], g_feFlagUv1[2], g_feFlagUv2[2], g_feFlagUv3[2];
 CVec2 g_feFlagCellK0, g_feFlagCellK1, g_feFlagCellK2, g_feFlagCellK3;
-extern float g_fe_57132c;
 // 0x1BE4E0 / 0x1BE530 / 0x1BE580: this=EDI, caller-pop, return a bool.
 // Shaped like the real bodies (online_008.cpp): m_ref re-read after every roster call keeps this in EDI.
 static void *(*volatile g_buddyRoster)(void *ref, int i);
@@ -114,10 +110,7 @@ CB3PromptsComponent g_widget;
 // 0xD4C80 keeps the plain thiscall (this=ECX) at both of its call sites in the game. w48j: NOT pinned any more: the
 // game never takes its address, and a pinned (address-taken) function is not entry-aligned for LTCG, so it lost the
 // game's `push ebp; mov ebp,esp` frame (alignscan.py 0xD4C80: EBP frame without `and esp`); conv still SAME.
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_57132c, g_fe_571394, g_fe_57131c
-void *volatile g_feEscape5D0[] = { &g_feFade.m_texDict, &g_feFade.m_texDict.m_textureId, &g_textBank, &g_feFade, &g_feFade.m_fade2,
-                                   &g_feLayoutPos, &g_fe_571318, &g_fe_57134c,
-                                   &g_fe_571348, &g_fe_571368 };
+void *volatile g_feEscape5D0[] = { &g_feFade.m_texDict, &g_feFade.m_texDict.m_textureId, &g_textBank, &g_feFade, &g_feFade.m_fade2 };
 
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned __int64 flags, int c)
 {

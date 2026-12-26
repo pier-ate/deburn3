@@ -40,9 +40,9 @@ inline float UnplacedConstants82(float r) { return r * krHalfFrame; }
 #include "score/scoreshadow.h"
 #include "physics/physicsdebug.h"       // DrawDebugTriStrip, DrawDebugLines, CDebugVertex
 
-extern unsigned char g_shadowFlag;     // 0x004A1D29 (placeholder name)
-extern unsigned char g_texturedFlag;    // 0x004A1D2A (set while a texture is bound by BindTexture)
-extern int           g_blendMode;       // 0x004A1D30
+unsigned char g_shadowFlag;                              // 0x004A1D29
+unsigned char g_texturedFlag;                            // 0x004A1D2A
+int g_blendMode;                                         // 0x004A1D30
 extern void         *g_rwBoundTexture;  // 0x0075DB70 (the cache RW keeps of the stage-0 texture)
 
 struct RwMatrixTag;

@@ -178,6 +178,8 @@ static __forceinline void FeTitleSetupFullW(CFeSpriteDef *spr, const CVec2 *anch
 {
     ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
 }
+#include "core/vec4init.h"
+#include "core/vec2init.h"
 
 // FUNCTION: 0x000c7c60
 void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
@@ -267,8 +269,6 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);   // 0x1C7C90 (game order, esc100)
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);   // 0x1C7EC0
-#include "core/vec4init.h"
-#include "core/vec2init.h"
 
 // The dark banner strip and the two lines along its top and bottom edges.
 static __forceinline void DrawTitleBanner(CFeSpriteDef *spr, const CVec2 &s, const CVec4 &tint)
@@ -721,148 +721,6 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
     ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, &CVec2(30.0f, krHeadingTextInsetY), &pivot, &g_feFade.m_white, 1, 1, 0, 44.0f, heapText, 0, FLT_MAX);
 }
 
-
-// Per-frame update of the title widget: slides the title text / arrow sprite in and out by the screen
-// phase and fades the caption text over (dt = the frame time, passed as the 4-byte argument).
-extern const float g_k3A2928;  // 0x003A2928
-
-// Steps the timer and hands the flag back: the game reads the flag byte before the step (m12w; as a parameter of an
-// inlined helper it is read first without a local of Slot0's own, which turned the operands of the slide-out sums).
-static __forceinline char StepTitleTimer(char flag, float &timer, float dt)
-{
-    timer += dt;
-    return flag;
-}
-
-// FUNCTION: 0x000c9460 ?Slot0@CB3HeadingComponent@@UAEXH@Z (MATCH in the harness since m12w, 19 -> 0: StepTitleTimer, and the slide-out product's first factor read through volatile (4 -> 0, the factor order). Older: m9w 19 unchanged, 23 forms: the timer's step written in both arms of the +0x28 test puts the byte test in the game's place (34, only a `movaps xmm1,xmm0` missing). 19, h18w 34 -> 19: the timer stepped through a reference and tested through it, the slide product read from the member; left: the +0x28 byte is loaded and tested after the step (the game: before it), ~690 forms. h10w 63 -> 34: the UV pair through one named pointer (63 -> 38), the timer step written on the member, and `k = g * timer`. Left: the game copies the new time (`movaps xmm1,xmm0`) before adding dt, so its XMM0/XMM1 are swapped in that arm; nine forms of the step and a re-read of v, none better. Before h10w, h6w: 15 more forms, none better (members instead of the t / v locals 74-76, other orders of case 2 156-260, CONV_EXPOSE(slide) 110-133). f10d: the XMM numbering follows two things: (a) the game multiplies with g_fe_57070C as the MEMORY operand (movaps xmm0,xmm1; mulss xmm0,[g] and movss xmm2,[this+0x1c]; mulss xmm2,[g]) where ours loads the global first and multiplies by the other operand, for either source order, `x = t; x *= g` (63) and a symbol+offset spelling (130); (b) in case 2 the game loads g_fe_557A60 straight into k's register and stores slide from it, ours loads XMM0 and copies; `k = g; if (..) slide = k / = g` moves the whole layout (223 / 227). Older:block layout and logic match the game (cases 2-5 first, slide-out block last, shared colour store), but XMM numbering differs: game keeps k=XMM2, zero=XMM3, 0.4=XMM4, -1=XMM5 and re-reads g_fe_57070C from memory, ours hoists g_fe_57070C into XMM2 (k lands in XMM3, zero XMM4, -1 XMM6); tried: goto-structured switch with 0/1 first and last (last gives the game layout), literal 0.0f vs a zero local, k/slide declaration order, operand order of the g_fe_57070C product)
-void CB3HeadingComponent::Slot0(int arg)
-{
-    float k = 1.0f;
-    float slide = -1.0f;
-    float dt = *(float *) & arg;
-    switch (g_feFade.m_phase) {
-    case 2 :
-        if (Raw < signed char > (0x26) < 3) {
-            slide = g_feFade.m_progress;
-        }
-        k = g_feFade.m_progress;
-        goto apply;
-    case 3 :
-    case 4 :
-        k = g_feFade.m_progress;
-        if (Raw < signed char > (0x26) < 3) {
-            CVec4 c = m_14->colour;
-            c.w = k;
-            m_14->colour = c;
-        }
-        goto place;
-    case 5 :
-        if (Raw < char > (0x27)) {
-            CVec2 size(krArrowSize, krArrowSize);
-            CVec2 pv(0.0f, 0.0f);
-            CVec2 at(krLeftArrowX, krArrowsRowY);
-            const CFeUVRect *uv = &g_feIconUVs[0];
-            CTexture *tex = g_feTexture46468C[Raw < signed char > (0x26)];
-            ((CFeSprite *) m_14)->SetImage(&at, &pv, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
-            Raw < char > (0x27) = 0;
-        }
-        if (!m_18) {
-            return;
-        }
-        if (Raw < float > (0x1c) < 0.0f) {
-            if (Raw < short > (0x24) < 0xF90 || Raw < int > (0x20) != 0) {
-                Raw < float > (0x1c) = 0.4f;
-            }
-        }
-        {
-            float v = Raw < float > (0x1c);
-            if (!(v >= 0.0f)) {
-                goto place;
-            }
-            if (Raw < short > (0x24) >= 0xF90 && Raw < int > (0x20) == 0) {
-                float &timer = Raw < float > (0x1c);    // h18w: stepped through a reference (34 -> 19)
-                if (StepTitleTimer(Raw < char > (0x28), timer, dt)) {
-                    slide = Raw < float > (0x1c) * krInvFontScaleX;
-                }
-                if (timer > 0.4f) {
-                    Raw < float > (0x1c) = -1.0f;
-                    Raw < char > (0x28) = 0;
-                    goto apply;
-                }
-            } else {
-                float t = Raw < float > (0x1c) - dt;
-                Raw < float > (0x1c) = t;
-                if (t < 0.0f) {
-                    short id = Raw < short > (0x24);
-                    if (id < 0xF90) {
-                        FeTitleLayoutText(this, (const unsigned short *) g_textBank->strings[id]);
-                    } else {
-                        FeTitleLayoutText(this, ((const unsigned short *) Raw < int > (0x20)));
-                    }
-                    Raw < short > (0x24) = 0xF90;
-                    Raw < int > (0x20) = 0;
-                    Raw < float > (0x1c) = 0.0f;
-                }
-            }
-        }
-        k = krInvFontScaleX * Raw < float > (0x1c);
-        goto apply;
-    case 0 :
-    case 1 :
-        goto slideOut;
-    default :
-        return;
-    }
-apply :
-    if (slide >= 0.0f) {
-        float f = krArrowSlideDistanceB * slide;
-        *(float *)((char *) m_14 + 0x24) = (krArrowSlideDistanceB - f) * krArrowRollFactorInPixels;
-        *(CVec2 *) m_14 = CVec2(krArrowX + f, krArrowsRowY);
-        CVec4 c = m_14->colour;
-        c.w = slide;
-        m_14->colour = c;
-    }
-place :
-    if (m_18) {
-        float x;
-        if (m_14 && !Raw < char > (0x28)) {
-            x = (krPanelX - (krPanelX - (m_14->size.x + m_14->pos.x)) * k);
-        } else {
-            x = (krPanelX - krNameInnerFarX * k);
-        }
-        *(CVec2 *) m_18 = CVec2(x, 0.0f);
-    }
-    return;
-slideOut :
-    {
-        float f = *(MATCH_VOLATILE float *) &g_feFade.m_progress * krBarTitleSlidePixels;     // m12w: the game loads g_feFade.m_progress first
-        *(CVec2 *) m_10 = CVec2(0.0f, krBarTitleOutY + f);
-        if (Raw < signed char > (0x26) == 4) {
-            *(CVec2 *) m_14 = CVec2(30.0f, krOutNameTopY + f);
-        }
-    }
-}
-
-// FUNCTION: 0x000c97f0
-void CB3HeadingComponent::Release()
-{
-    m_active = false;
-    g_feFade.m_texDict.Free(m_layer, m_10);
-    m_10 = 0;
-    if (m_0c) {
-        int textLayer = m_layer + 1;
-        g_feFade.m_texDict.m_layers[textLayer].m_0C = 0;
-        FeFreeRootSprite(m_18);
-        m_18 = 0;
-        g_feFade.m_texDict.Free(textLayer, m_0c);
-        m_0c = 0;
-    }
-    if (m_14) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_14);
-        m_14 = 0;
-    }
-}
-
 // FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVCB3HeadingComponent@@H@Z
 // m33x: 21 -> 0 with the plain code, after c1x had linked the real SetupTextSprite 0xF8590. All forms below were tuned against
 // the wrong stand-in and are not needed. (History: m21w 2 unchanged, 11 builds: `x ? x : x` on img, icon or &at 2 with the img local, 42-62 without it. m16w 2 unchanged, 48 builds: the texture would take EDX if one more single-use value took ECX between Alloc and the
@@ -1006,15 +864,151 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
     ((CFeSprite *)w->m_0c)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, scale, 1.0f, text, 0x12, FLT_MAX);
 }
 
+
+// Per-frame update of the title widget: slides the title text / arrow sprite in and out by the screen
+// phase and fades the caption text over (dt = the frame time, passed as the 4-byte argument).
+extern const float g_k3A2928;  // 0x003A2928
+
+// Steps the timer and hands the flag back: the game reads the flag byte before the step (m12w; as a parameter of an
+// inlined helper it is read first without a local of Slot0's own, which turned the operands of the slide-out sums).
+static __forceinline char StepTitleTimer(char flag, float &timer, float dt)
+{
+    timer += dt;
+    return flag;
+}
+
+// FUNCTION: 0x000c9460 ?Slot0@CB3HeadingComponent@@UAEXH@Z (MATCH in the harness since m12w, 19 -> 0: StepTitleTimer, and the slide-out product's first factor read through volatile (4 -> 0, the factor order). Older: m9w 19 unchanged, 23 forms: the timer's step written in both arms of the +0x28 test puts the byte test in the game's place (34, only a `movaps xmm1,xmm0` missing). 19, h18w 34 -> 19: the timer stepped through a reference and tested through it, the slide product read from the member; left: the +0x28 byte is loaded and tested after the step (the game: before it), ~690 forms. h10w 63 -> 34: the UV pair through one named pointer (63 -> 38), the timer step written on the member, and `k = g * timer`. Left: the game copies the new time (`movaps xmm1,xmm0`) before adding dt, so its XMM0/XMM1 are swapped in that arm; nine forms of the step and a re-read of v, none better. Before h10w, h6w: 15 more forms, none better (members instead of the t / v locals 74-76, other orders of case 2 156-260, CONV_EXPOSE(slide) 110-133). f10d: the XMM numbering follows two things: (a) the game multiplies with g_fe_57070C as the MEMORY operand (movaps xmm0,xmm1; mulss xmm0,[g] and movss xmm2,[this+0x1c]; mulss xmm2,[g]) where ours loads the global first and multiplies by the other operand, for either source order, `x = t; x *= g` (63) and a symbol+offset spelling (130); (b) in case 2 the game loads g_fe_557A60 straight into k's register and stores slide from it, ours loads XMM0 and copies; `k = g; if (..) slide = k / = g` moves the whole layout (223 / 227). Older:block layout and logic match the game (cases 2-5 first, slide-out block last, shared colour store), but XMM numbering differs: game keeps k=XMM2, zero=XMM3, 0.4=XMM4, -1=XMM5 and re-reads g_fe_57070C from memory, ours hoists g_fe_57070C into XMM2 (k lands in XMM3, zero XMM4, -1 XMM6); tried: goto-structured switch with 0/1 first and last (last gives the game layout), literal 0.0f vs a zero local, k/slide declaration order, operand order of the g_fe_57070C product)
+void CB3HeadingComponent::Slot0(int arg)
+{
+    float k = 1.0f;
+    float slide = -1.0f;
+    float dt = *(float *) & arg;
+    switch (g_feFade.m_phase) {
+    case 2 :
+        if (Raw < signed char > (0x26) < 3) {
+            slide = g_feFade.m_progress;
+        }
+        k = g_feFade.m_progress;
+        goto apply;
+    case 3 :
+    case 4 :
+        k = g_feFade.m_progress;
+        if (Raw < signed char > (0x26) < 3) {
+            CVec4 c = m_14->colour;
+            c.w = k;
+            m_14->colour = c;
+        }
+        goto place;
+    case 5 :
+        if (Raw < char > (0x27)) {
+            CVec2 size(krArrowSize, krArrowSize);
+            CVec2 pv(0.0f, 0.0f);
+            CVec2 at(krLeftArrowX, krArrowsRowY);
+            const CFeUVRect *uv = &g_feIconUVs[0];
+            CTexture *tex = g_feTexture46468C[Raw < signed char > (0x26)];
+            ((CFeSprite *) m_14)->SetImage(&at, &pv, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
+            Raw < char > (0x27) = 0;
+        }
+        if (!m_18) {
+            return;
+        }
+        if (Raw < float > (0x1c) < 0.0f) {
+            if (Raw < short > (0x24) < 0xF90 || Raw < int > (0x20) != 0) {
+                Raw < float > (0x1c) = 0.4f;
+            }
+        }
+        {
+            float v = Raw < float > (0x1c);
+            if (!(v >= 0.0f)) {
+                goto place;
+            }
+            if (Raw < short > (0x24) >= 0xF90 && Raw < int > (0x20) == 0) {
+                float &timer = Raw < float > (0x1c);    // h18w: stepped through a reference (34 -> 19)
+                if (StepTitleTimer(Raw < char > (0x28), timer, dt)) {
+                    slide = Raw < float > (0x1c) * krInvFontScaleX;
+                }
+                if (timer > 0.4f) {
+                    Raw < float > (0x1c) = -1.0f;
+                    Raw < char > (0x28) = 0;
+                    goto apply;
+                }
+            } else {
+                float t = Raw < float > (0x1c) - dt;
+                Raw < float > (0x1c) = t;
+                if (t < 0.0f) {
+                    short id = Raw < short > (0x24);
+                    if (id < 0xF90) {
+                        FeTitleLayoutText(this, (const unsigned short *) g_textBank->strings[id]);
+                    } else {
+                        FeTitleLayoutText(this, ((const unsigned short *) Raw < int > (0x20)));
+                    }
+                    Raw < short > (0x24) = 0xF90;
+                    Raw < int > (0x20) = 0;
+                    Raw < float > (0x1c) = 0.0f;
+                }
+            }
+        }
+        k = krInvFontScaleX * Raw < float > (0x1c);
+        goto apply;
+    case 0 :
+    case 1 :
+        goto slideOut;
+    default :
+        return;
+    }
+apply :
+    if (slide >= 0.0f) {
+        float f = krArrowSlideDistanceB * slide;
+        *(float *)((char *) m_14 + 0x24) = (krArrowSlideDistanceB - f) * krArrowRollFactorInPixels;
+        *(CVec2 *) m_14 = CVec2(krArrowX + f, krArrowsRowY);
+        CVec4 c = m_14->colour;
+        c.w = slide;
+        m_14->colour = c;
+    }
+place :
+    if (m_18) {
+        float x;
+        if (m_14 && !Raw < char > (0x28)) {
+            x = (krPanelX - (krPanelX - (m_14->size.x + m_14->pos.x)) * k);
+        } else {
+            x = (krPanelX - krNameInnerFarX * k);
+        }
+        *(CVec2 *) m_18 = CVec2(x, 0.0f);
+    }
+    return;
+slideOut :
+    {
+        float f = *(MATCH_VOLATILE float *) &g_feFade.m_progress * krBarTitleSlidePixels;     // m12w: the game loads g_feFade.m_progress first
+        *(CVec2 *) m_10 = CVec2(0.0f, krBarTitleOutY + f);
+        if (Raw < signed char > (0x26) == 4) {
+            *(CVec2 *) m_14 = CVec2(30.0f, krOutNameTopY + f);
+        }
+    }
+}
+
+// FUNCTION: 0x000c97f0
+void CB3HeadingComponent::Release()
+{
+    m_active = false;
+    g_feFade.m_texDict.Free(m_layer, m_10);
+    m_10 = 0;
+    if (m_0c) {
+        int textLayer = m_layer + 1;
+        g_feFade.m_texDict.m_layers[textLayer].m_0C = 0;
+        FeFreeRootSprite(m_18);
+        m_18 = 0;
+        g_feFade.m_texDict.Free(textLayer, m_0c);
+        m_0c = 0;
+    }
+    if (m_14) {
+        g_feFade.m_texDict.Free(m_layer + 2, m_14);
+        m_14 = 0;
+    }
+}
+
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-extern float g_fe_57087C;
-float g_fe_57087C = 608.0f;                              // 0x0057087c (initialiser 0x2A8020)
-extern float g_fe_570848;
-float g_fe_570848 = 400.0f;                              // 0x00570848 (initialiser 0x2A8000)
-extern float g_fe_570868;
-float g_fe_570868 = 320.0f;                              // 0x00570868 (initialiser 0x2A7FE0)
 // ==== end datadefs ====
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

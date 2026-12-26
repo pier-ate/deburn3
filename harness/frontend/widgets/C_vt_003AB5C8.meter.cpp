@@ -13,8 +13,6 @@ static volatile int g_meterPoly[6];
 C2DTexture  *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
-CVec2 g_meterUV0[4] = { CVec2(0.1875f, 0.734375f), CVec2(0.1875f, 0.5f), CVec2(0.1875f, 0.296875f), CVec2(0.1875f, 0.0625f) };
-CVec2 g_meterUV1[4] = { CVec2(0.8125f, 0.90625f), CVec2(0.8125f, 0.671875f), CVec2(0.8125f, 0.46875f), CVec2(0.8125f, 0.234375f) };
 // esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
