@@ -13,14 +13,15 @@ CB3BackgroundComponent g_widget;
 #include "frontend/fesprite.h"
 extern float g_fe_56FE18;  extern float g_fe_56FDCC;  extern float g_fe_56FDC4;  extern float g_fe_56FDA8;  extern float g_fe_56FD64;  extern float g_fe_56FD54;  extern float g_fe_56FD20;  extern float g_fe_56FD0C;
 extern CVec2 g_fe_56FD70;  extern CVec2 g_fe_56FD68;
-int g_fe_56FD98[4], g_fe_56FDB0[4], g_fe_56FD30[4], g_fe_56FE08[4];
+extern float g_fe56FD98[4];             // q3x: the file's own
+int g_fe_56FDB0[4], g_fe_56FD30[4], g_fe_56FE08[4];
 // g_fe_56FD64 is NOT escaped: with FadeTo reading it between the first icon's two uv pair copies,
 // the free load lands between the uv[2] load and store as in the game (MATCH). Escaped, it stayed
 // pinned one slot early (212).
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FDCC
 // esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_fe_4D4244 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape4F0b[] = { &g_frontEnd, &g_fe_56FD68, &g_fe_56FD70, g_fe_56FD98, g_fe_56FDB0, g_fe_56FD30, g_fe_56FE08, &g_fe_4D4244, &g_feFade.m_19fd };
+void *volatile g_escape4F0b[] = { &g_frontEnd, &g_fe_56FD68, &g_fe_56FD70, g_fe56FD98, g_fe_56FDB0, g_fe_56FD30, g_fe_56FE08, &g_fe_4D4244, &g_feFade.m_19fd };
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { ASM_OPAQUE(); g_feSink[8] = (int)spr; }
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_feSink[9] = (int)quad; }
 // esc406: 0xBA1C0 stores DrawFeQuadIcon92 (0xF96A0); a distinct body so ICF keeps it apart from 0x90

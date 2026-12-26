@@ -72,6 +72,22 @@ void C_vt_003AB578::RefreshTargets()
     }
 }
 
+// q3x: Update and Slot0 read these through g_feTune, one float array over 0x00406A30..0x00406A88 of the game's layout. They are separate
+// objects; in our link the array ran into the wrong ones (0xBF5F0 took the arrow's offset for its uv, 0xBF7F0 white for the root's place).
+#include "core/vec2init.h"
+extern SVec2Init g_carCursorArrowSizeData;  // 0x00406A30 (0.25 0.4, times the scale)
+#define g_carCursorArrowSize ((CVec2 &)g_carCursorArrowSizeData)
+extern SVec2Init g_carCursorArrowUV0Data;  // 0x00406A50
+#define g_carCursorArrowUV0 ((CVec2 &)g_carCursorArrowUV0Data)
+extern SVec2Init g_carCursorArrowUV1Data;  // 0x00406A58
+#define g_carCursorArrowUV1 ((CVec2 &)g_carCursorArrowUV1Data)
+extern SVec2Init g_carCursorScaleData;  // 0x00406A70 (384 32)
+#define g_carCursorScale ((CVec2 &)g_carCursorScaleData)
+extern SVec2Init g_carCursorRootPosData;  // 0x00406A78 (0 384)
+#define g_carCursorRootPos ((CVec2 &)g_carCursorRootPosData)
+extern SVec2Init g_carCursorRootSizeData;  // 0x00406A80 (640 32)
+#define g_carCursorRootSize ((CVec2 &)g_carCursorRootSizeData)
+
 // FUNCTION: 0x000bf5f0
 void C_vt_003AB578::Update(float dt)
 {
@@ -96,12 +112,12 @@ void C_vt_003AB578::Update(float dt)
     for (int i = 0; i < 2; i++) {
         CFeSpriteDef *s = m_sprites[i];
         float v = (float)(int)((m_cur[i] + 0.0001f) * 10.0f) * 0.1f;
-        CVec2 sz(g_feTune[0x40 / 4] * g_feTune[0x00 / 4] * v, g_feTune[0x44 / 4] * g_feTune[0x04 / 4]);   // esc62: operand order = the game's loads
-        CVec2 uv((g_feTune[0x28 / 4] - g_feTune[0x20 / 4]) * v + g_feTune[0x20 / 4], g_feTune[0x2C / 4]);
+        CVec2 sz(g_carCursorScale.x * g_carCursorArrowSize.x * v, g_carCursorScale.y * g_carCursorArrowSize.y);   // esc62: operand order = the game's loads
+        CVec2 uv((g_carCursorArrowUV1.x - g_carCursorArrowUV0.x) * v + g_carCursorArrowUV0.x, g_carCursorArrowUV1.y);
         s->size = sz;
         s = m_sprites[i];
         CVec2 *p = &s->invSize;
-        p[0] = *(CVec2 *)&g_feTune[0x20 / 4];
+        p[0] = g_carCursorArrowUV0;
         p[1] = uv;
     }
     if (g_feLobby.m_state == 0 && m_want != m_shown) {
@@ -126,7 +142,7 @@ __declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_feFade.m_progres
 void C_vt_003AB578::Slot0(int arg)
 {
     if (g_feFade.m_phase == 2 || g_feFade.m_phase == 3) {
-        CVec2 p(g_feTune[0x48 / 4], (1.0f - g_feFade.m_progress) * g_feTune[0x54 / 4]);
+        CVec2 p(g_carCursorRootPos.x, (1.0f - g_feFade.m_progress) * g_carCursorRootSize.y);
         m_rootPos->pos = p;
     }
     RefreshTargets();
@@ -166,27 +182,14 @@ void C_vt_003AB578::Release()
 #include "cg1/fenode.h"                // CFeNode, HudFontTextWidth
 #include "core/textbank.h"
 #include "track/texdict.h"
-#include "core/vec2init.h"
 extern SVec2Init g_carCursorTextPivotData;  // 0x00406A20 (0.5 0)
 #define g_carCursorTextPivot ((CVec2 &)g_carCursorTextPivotData)
 extern SVec2Init g_carCursorArrowPivotData;  // 0x00406A28 (0.5 0.5)
 #define g_carCursorArrowPivot ((CVec2 &)g_carCursorArrowPivotData)
-extern SVec2Init g_carCursorArrowSizeData;  // 0x00406A30 (0.25 0.4, times the scale)
-#define g_carCursorArrowSize ((CVec2 &)g_carCursorArrowSizeData)
-extern SVec2Init g_carCursorArrowUV0Data;  // 0x00406A50
-#define g_carCursorArrowUV0 ((CVec2 &)g_carCursorArrowUV0Data)
-extern SVec2Init g_carCursorArrowUV1Data;  // 0x00406A58
-#define g_carCursorArrowUV1 ((CVec2 &)g_carCursorArrowUV1Data)
 extern SVec2Init g_carCursorTextOffsetData;  // 0x00406A60 (256 384)
 #define g_carCursorTextOffset ((CVec2 &)g_carCursorTextOffsetData)
 extern SVec2Init g_carCursorArrowOffsetData;  // 0x00406A68 (256 408)
 #define g_carCursorArrowOffset ((CVec2 &)g_carCursorArrowOffsetData)
-extern SVec2Init g_carCursorScaleData;  // 0x00406A70 (384 32)
-#define g_carCursorScale ((CVec2 &)g_carCursorScaleData)
-extern SVec2Init g_carCursorRootPosData;  // 0x00406A78 (0 384)
-#define g_carCursorRootPos ((CVec2 &)g_carCursorRootPosData)
-extern SVec2Init g_carCursorRootSizeData;  // 0x00406A80 (640 32)
-#define g_carCursorRootSize ((CVec2 &)g_carCursorRootSizeData)
 #include "core/vec4init.h"
 extern SVec4Init g_carCursorArrowColourBData;  // 0x00406A90 (1 1 1 1)
 #define g_carCursorArrowColourB ((CVec4 &)g_carCursorArrowColourBData)

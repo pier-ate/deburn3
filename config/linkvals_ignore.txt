@@ -1,0 +1,30 @@
+# Operands of `python tools/linkvals.py` whose four bytes differ although the function reads the right data (batch q3x).
+#   0x<game address>[-0x<end>] ..  # reason
+# Read the instruction and the table behind it (both sides) before adding a row: 0x391CB4 looked like these and was a real bug.
+
+# The operand is the address in front of the table; the smallest index is 1 or more, and from there on both tables agree.
+0x38915c        # 0x54C10, index from 1
+0x3926e0        # 0x8B5C8, index from 1
+0x39a858        # 0x106050, index from 2
+0x39d868        # 0x74653, music cue ids, index from 1
+0x39f7e0-0x39f7e8       # 0xD8ED2, icon ids, index from 2
+0x3a49e0        # 0x2D704, index from 1
+0x3a4aeb 0x3a4af7 0x3f75d8 0x3f7600     # 0x19A164 .. 0x19A184, combo messages and points, index from 5
+0x7546f0        # 0x5E5E4, function statics filled on the first call
+0x752f60        # 0x1C79F7, the vertex in front of g_2dVerts, index from 1
+
+# Vtable pointers inside g_world, made by its start-up constructor (config/xcuvals_ignore.txt).
+0x73a1d0 0x73f190       # g_racers, g_raceState.aiDrivers
+
+# Reads of one or two bytes: the bytes behind them belong to other objects.
+0x3ac226 0x3ac22a       # 0x6CC60, language codes ("ja", "us")
+0x3aedee 0x3af512       # the ends of "sound,crashmod.awd" and "Data,Intro.kfs"
+0x3c84c5-0x3c84c8       # g_playerOrder, eight bytes
+0x3f7b04        # g_decimalPoint
+0x3f7bd4 0x3f7bd6       # g_audioLangA, g_audioLangC
+0x550c15 0x550c16 0x55cb81-0x55cb84     # flags in g_widgetMgr / g_screenMgr in front of a vtable pointer
+0x571db6        # g_feTextBoxParams
+0x4d53bd-0x4d53c0 0x55927f      # flags in g_game and g_feFade
+
+# Fonts and their pictures: the game's art, not in the repository (config/xcuvals_ignore.txt).
+0x3e7b98-0x3e7bbc       # g_resourceImages and the three fonts

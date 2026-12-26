@@ -254,7 +254,7 @@ void C_vt_003AC0E0::Func_85AC0()
         v->m_0d = (char)v->m_cursor[3];
         v->m_0e = !v->m_cursor[4];
         if (g_fe_391C8C[v->m_cursor[0]] == 1)
-            v->m_0c = (char)g_fe_391C8C[v->m_cursor[2] + 10];
+            v->m_0c = (char)kValues[v->m_cursor[2]];    // q3x: 0x85B95 reads 0x391CB4; `g_fe_391C8C[.. + 10]` is behind that table
         else
             v->m_0c = (char)v->m_cursor[2];
         g_feFade.m_pad = g_game.input.m_b38;

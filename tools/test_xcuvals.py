@@ -53,8 +53,37 @@ def main():
     got = {(x[0], x[2], x[6]) for x in rows}
     want = {("DIFF", "s_wrong", "+0x0"), ("DIFF", "s_pos", "+0x0"), ("DIFF", "g_table", "+0x14"), ("ZERO", "g_fe_56FD58", "+0x0")}
     assert want <= got, got
-    assert not [x for x in got if x[1] in ("s_ok", "s_dyn")], got
+    assert not [x for x in got if x[1] in ("s_ok", "s_dyn") and x[0] != "INFILE"], got       # right values; the game computes them (b4x)
     assert ("NOTFOUND", "s_none") in {(x[0], x[2]) for x in rows}, got
+
+    # q3x: sizes of the vector forms; undefined names; the allow list; --check's verdict
+    assert xv.declared_size("SVec2Init g_a = { 1.0f, 2.0f };") == 8 and xv.declared_size("CVec2f g_a[2] = {") == 16
+    assert xv.data_links(obj)[0] >= {"?g_fe_56FD58@@3HA"}
+    un = xv.undefined_rows({"?g_known_4182A0@@3HA"}, {"?g_known_4182A0@@3HA": "a.cpp", "?g_x_4182A4@@3HA": "a.cpp", "?g_x_64B380@@3HA": "a.cpp"})
+    assert [(x[0], x[2]) for x in un] == [("UNDEF", "g_x_4182A4"), ("UNDEF0", "g_x_64B380")], un
+    allow = os.path.join(SCRATCH, "allow.txt")
+    with open(allow, "w") as fh:
+        fh.write("# a comment\nDIFF 0x570D04 g_other  # read\nTAIL g_table # gone\n")
+    ig = xv.load_ignore(allow)
+    assert set(ig) == {("DIFF", "0x570d04"), ("DIFF", "g_other"), ("TAIL", "g_table")}, ig
+    new, stale = xv.check(rows, ig, True)
+    assert {(x[0], x[2]) for x in new} == {("DIFF", "s_pos"), ("DIFF", "g_table"), ("ZERO", "g_fe_56FD58"), ("NOTFOUND", "s_none")}, new
+    assert stale == [("DIFF", "g_other"), ("TAIL", "g_table")], stale
+    assert not xv.check([("INFILE", "0x1", "a"), ("UNDEF0", "0x2", "b")], {}, False)[0]
+    with open(allow, "w") as fh:
+        fh.write("DIFF 0x570D04\n")
+    try:
+        xv.load_ignore(allow)
+        raise AssertionError("a row without a reason was accepted")
+    except SystemExit:
+        pass
+
+    import linkvals
+    assert linkvals.load_ignore(["# x", "0x10-0x18 0x20 # why"]) == [(0x10, 0x18), (0x20, 0x21)]
+    p = struct.pack
+    assert linkvals.verdict(p("<f", 1.0), p("<f", 1.0), bool) is None and linkvals.verdict(p("<f", 1.0), b"\0" * 4, bool) == "ZERO"
+    assert linkvals.verdict(p("<I", 0x3AAE28), p("<I", 0x10200000), lambda n: n > 0x10000000) is None        # pointers
+    assert linkvals.verdict(p("<f", 1.0), p("<f", 2.0), lambda n: False) == "VALUE"
     print("test_xcuvals: ok")
 
 

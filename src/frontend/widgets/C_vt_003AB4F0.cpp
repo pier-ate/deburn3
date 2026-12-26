@@ -90,7 +90,9 @@ extern float g_fe56FDB0[];  // 0x0056FDB0
 #define g_fe_56FDB0 IN_OBJECT(g_fe56FDB0, 0, int (*)[4])    // 0x0056FDB0 uv pairs / icon uvs
 extern float g_fe56FE08[];  // 0x0056FE08
 #define g_fe_56FE08 IN_OBJECT(g_fe56FE08, 0, int (*)[4])    // 0x0056FE08 uv pairs / icon uvs
-extern int g_fe_56FD98[4], g_fe_56FD30[4];  // uv pairs / icon uvs
+extern float g_fe56FD98[];  // 0x0056FD98
+#define g_fe_56FD98 IN_OBJECT(g_fe56FD98, 0, int (*)[4])    // 0x0056FD98 uv pairs / icon uvs (q3x: this name had no definition)
+extern int g_fe_56FD30[4];  // uv pairs / icon uvs
 
 // The textured sprites of the fader: texture, flags, two uv pairs, then placement at (0, y) with
 // a zero pivot (CFeSprite::SetImage's body, inlined).
@@ -315,7 +317,6 @@ void CB3BackgroundComponent::Slot0(int arg)
 #include "app/feloader.h"
 #include "frontend/femisc.h"
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
-extern CVec2   g_feUnitUV5576B0[2];     // 0x005576B0 (uv0, uv1 of the unit rectangle)
 #define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 
 // The game calls CVec4's operator= (0x116A0) out of line in Open.
@@ -459,7 +460,7 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 size(10.0f, 10.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
-            mark->SetImage(&anchor, &pivot, &size, &colour, g_feTexture464658, &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);
+            mark->SetImage(&anchor, &pivot, &size, &colour, g_feTexture464658, &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);   // q3x: 0x5576B0 had a second name here, defined nowhere
         }
         return true;
     }
@@ -469,8 +470,8 @@ bool CB3BackgroundComponent::Open(int mode)
         CVec2 size(g_fe_56FD58, 384.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_feTexture464718, &g_feUnitUV5576B0[0],
-                      &g_feUnitUV5576B0[1], 0);
+        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_feTexture464718, &g_feIconUVs[0].uv0,
+                      &g_feIconUVs[0].uv1, 0);
         break;
     }
     case 8:
@@ -635,8 +636,7 @@ float g_fe_56FD64 = StartValue(32.0f);                   // 0x0056FD64
 float g_fe_56FE18 = g_fe_56FD20;                         // 0x0056FE18
 float g_fe_56FDC4 = g_fe_56FDE8 - g_fe_56FD20;           // 0x0056FDC4
 float g_fe_56FDA8 = g_fe_56FDC4 - g_fe_56FD64;           // 0x0056FDA8
-CVec2 g_uvTopLeft(0.0f, 0.0f);                           // 0x0056FD98
-CVec2 g_uvBottomRight(0.625f, 0.125f);                   // 0x0056FDA0
+float g_fe56FD98[4] = { StartValue(0.0f), StartValue(0.0f), StartValue(0.625f), StartValue(0.125f) }; // 0x0056FD98 (q3x: one object)
 float g_fe56FDB0[4] = { StartValue(0.0f), StartValue(0.8125f), StartValue(0.625f), StartValue(0.9375f) }; // 0x0056FDB0
 float g_fe56FE08[4] = { StartValue(0.0f), StartValue(0.75f), StartValue(0.625f), StartValue(0.8125f) }; // 0x0056FE08
 CVec2 g_fe_56FD68(0.0f, 0.1875f);                        // 0x0056FD68

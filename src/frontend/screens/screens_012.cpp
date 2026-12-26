@@ -46,7 +46,7 @@ bool C_vt_003ABE2C::Activate()
     g_widgetMgr.m_w0A7C.Refresh();
     for (int i = 0; i < 2; i++) {
         if (TeamCrashTally().m_numbers[i] > 0) {
-            g_widgetMgr.m_w6828.Setup(&g_fe_570D40, &g_fe_407888);   // origin (0,0), extent (0,32)
+            g_widgetMgr.m_w6828.Setup(&g_fe_570D40, &g_fe_407888);   // extent (480,32) (q3x)
             return true;
         }
     }

@@ -21,7 +21,11 @@ struct CFont;
 // 0x001C1060 (render2d_005; cursor=ECX, text=EDX, font=EDI, scale=XMM3, next and flag on the stack, ret 8)
 float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag);
 
-extern CVec2 g_fe_406C60[4];            // 0x00406C60 help box layout (style 0)
+extern CVec2 g_fe_406C60;               // 0x00406C60 .. 78 help box layout (style 0). q3x: four objects (core/vecdata.cpp, online_004.cpp),
+extern struct SVec2Init g_fe_406C68Data, g_fe_406C70Data, g_fe_406C78Data;    // read here as one array that nothing defined
+#define g_fe_406C68 ((CVec2 &)g_fe_406C68Data)
+#define g_fe_406C70 ((CVec2 &)g_fe_406C70Data)
+#define g_fe_406C78 ((CVec2 &)g_fe_406C78Data)
 extern CVec2 g_fe_406C80;               // 0x00406C80 pos (style 1)
 extern CVec2 g_fe_4A3270;               // 0x004A3270 pivot (style 1, runtime-initialised)
 extern CVec2 g_fe_406C88;               // 0x00406C88 size (style 1)
@@ -43,11 +47,11 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
     float h;
     switch (style) {
     case 0:
-        Raw<CVec2>(0x840) = g_fe_406C60[0];
-        Raw<CVec2>(0x848) = g_fe_406C60[1];
-        Raw<CVec2>(0x850) = g_fe_406C60[2];
-        Raw<CVec2>(0x858) = g_fe_406C60[3];
-        Raw<CVec2>(0x10) = g_fe_406C60[3];
+        Raw<CVec2>(0x840) = g_fe_406C60;
+        Raw<CVec2>(0x848) = g_fe_406C68;
+        Raw<CVec2>(0x850) = g_fe_406C70;
+        Raw<CVec2>(0x858) = g_fe_406C78;
+        Raw<CVec2>(0x10) = g_fe_406C78;
         mode = 0x1d;
         Raw<float>(0xA8) = 16.0f;
         break;

@@ -14,10 +14,9 @@ extern const int g_fe395728[];
 extern const int g_carTextIds[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
 CVec2 g_fe4065A0[5];
 extern float g_fe_56FCA4;
-#include "render/trails.h"
-CTrailDef g_trailDefs[7];
+float g_fe_419188[2][5];                // 0x00419188 (q3x)
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FCA4
-void *volatile g_trailEsc[] = { g_trailDefs };
+void *volatile g_trailEsc[] = { g_fe_419188 };
 C_vt_003AB478 g_w478;
 
 static __declspec(noinline) void CallSetup() { ALIGN_PROVIDER(); g_w478.Setup(g_feSink[0], g_feSink[1]); }

@@ -27,7 +27,8 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 extern float g_fe_5712F4;
 // h3s: undefined, these two shared address 0x10000000 as well
 extern float g_fe_571364;
-CVec2 g_feUnitUV5576B0[2];
+#include "frontend/C_vt_003AB5D8.h"
+CFeUVRect g_feIconUVs[1];               // 0x005576B0 (q3x)
 
 // 0x1C1930 Draw2DSprite (address only) and 0x1C19A0 CFeSprite::SetImage (the real body).
 static volatile int g_d5Sink;

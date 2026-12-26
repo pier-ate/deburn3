@@ -471,7 +471,6 @@ void CB3PromptsComponent::Func_D4C80()
 // notification arrow's y, its icon textures (g_feIconTextures) and the front-end sound channel.
 extern float g_fe_571364;               // 0x00571364 (442.5: notification icon y)
 extern float g_fe_5712F4;               // 0x005712F4 (2.5 = 1 / 0.4 s)
-extern CVec2 g_feUnitUV5576B0[2];       // 0x005576B0 (uv0, uv1 of the unit rectangle)
 
 static inline void SlideHint(CFeSpriteDef *spr, float y)
 {
@@ -534,7 +533,7 @@ void CB3PromptsComponent::Slot0(int arg)
                 CVec2 pivot(0.0f, 0.5f);
                 CVec2 pos((Raw<CFeSpriteDef *>(0x58)->pos.x - 24.0f) - 3.0f, g_fe_571364);
                 spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[icon],
-                              &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);
+                              &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);    // q3x: 0x5576B0 had a second name here, defined nowhere
                 Func_D4C80();
             } else {
                 *(C2DTexture **)((char *)spr + 0x30) = g_feIconTextures[icon];

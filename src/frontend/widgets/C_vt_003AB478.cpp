@@ -276,8 +276,9 @@ extern float g_fe_56FCA4;               // 0x56FCA4
 // `mov byte,0`; with two separate constant-0 stores (int + char) the byte zeros were CSE'd and +0x0B took CL.
 // memset(.., 0, 5) gives the same split but addresses through `lea edx,[eax+0x20]` (21). esc252: the +0x48 block
 // written through a `float *c` and m_mode re-read from memory as in the game.)
-// Resets the widget for `mode` and loads that mode's colour/size tuning (the trail definitions
-// at g_trailDefs[6] and constants), then lays it out.
+// Resets the widget for `mode` and loads that mode's colour/size tuning, then lays it out.
+// q3x: the ten floats at 0x419188 stand right behind the trail definitions; they were read as g_trailDefs[6], past that table's end.
+extern float g_fe_419188[2][5];         // 0x00419188 start values of the five numbers at +0x48; [1] for mode 7
 bool C_vt_003AB478::Setup(int mode, int arg)
 {
     m_mode = mode;
@@ -287,7 +288,7 @@ bool C_vt_003AB478::Setup(int mode, int arg)
     Raw<int>(0x78) = arg;
     for (int i = 0; i < 5; i++)
         m_20[i] = 0;
-    const float *d = (const float *)&g_trailDefs[6];
+    const float *d = g_fe_419188[0];
     float *c = &Raw<float>(0x48);   // five values at +0x48, their rates at +0x5C
     if (m_mode == 7) {
         c[0] = d[5];

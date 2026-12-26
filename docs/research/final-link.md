@@ -2776,4 +2776,25 @@ The initialiser blob is shortened by itself when .rdata would start too late (`-
 Tried and not kept: 0x75DB70 as one object (`g_rwXbStageTexture[0]` for `g_2dBoundTexture`). A full run gained 0xF31E0 and lost 0x303D0 0x33740 0x5C380
 0x5F4A0 0xF2570. The final link needs one object there in the end, so those five have to be repaired together with it.
 
+## q3x: wrong and missing values in our data (2026-12-26)
+
+A MATCH says nothing about the values a function reads: the harness masks addresses. Eighteen objects or reads were wrong in the source, all repaired, 0 matches lost.
+Two views are needed, because each is blind to half of the errors:
+
+- **Definitions**: `python tools/xcuvals.py --check` (whole tree, ~2.5 min, no link) compares every defined object with the game's image after start-up and
+  exits 1 on a difference that `config/xcuvals_ignore.txt` does not explain. New class UNDEF: a name the source uses and no file defines *with that type*
+  (the link makes a zero stand-in: g_fe_406C60 as `CVec2 [4]`, g_feUnitUV5576B0, g_fe_56FD98, g_minusSign).
+- **Reads**: `python tools/linkvals.py LINKDIR` (a finished link, ~1 min) follows every memory operand of the matching functions and compares the four bytes.
+  Only this one sees a read past the end of an object or through a neighbour: 0x85B95 `g_fe_391C8C[.. + 10]` (the next table, 0x391CB4), 0xAAD00
+  `g_onlineRowTexts[11 + col]` with 11 elements, 0xB8850 `g_trailDefs[6]`, 0xBF5F0 / 0xBF7F0 `g_feTune[..]` over seven separate objects.
+  Allow list `config/linkvals_ignore.txt`. In a harmless row the tables agree from the smallest index on: compare them before you believe it.
+
+How the values got lost: a stand-in struct in core/gamedata.cpp or trails.h with `char _pad58[8]` / `unsigned f5C[4]` where the game has floats and a string
+(g_streakDefs, g_trailDefs: the initialiser stops at the pad, and the records behind the first are zero), a table cut after its first row
+(g_fe_419B90, g_fe_41A360, g_trafficHornTimes), and a count taken from the harness driver's array. Neither /W4 nor any other option of this compiler reports
+an initialiser that is shorter than its array. Struct tables now come from the XBE: `RECORDS` in tools/gentables.py.
+
+Open: the constructors of g_world (0x1A9930, start-up 0x2CB2E0) and g_netSession (0xFC3D0, 0x2B7CD0) are not called by our start-up code, so the vtable
+pointers of their members are zero. The byte-exact link takes them from the initialiser blob; a build from source alone needs the calls.
+
 

@@ -34,8 +34,6 @@ public:
     char          m_3f;
 };
 
-// Tuning values of this widget and its siblings (.data 0x406A30..0x406A88).
-extern struct SVec2Init g_carCursorArrowSizeData;  // 0x00406A30
-#define g_feTune IN_OBJECT(g_carCursorArrowSizeData, 0, float (*)[])  // 0x00406A30
+extern struct SVec2Init g_carCursorArrowSizeData;  // 0x00406A30 (q3x: g_feTune, a float array over its neighbours, is gone)
 
 #endif

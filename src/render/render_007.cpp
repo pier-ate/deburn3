@@ -968,13 +968,8 @@ void AllocTrailMemory()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const float g_k395BE0 = 128.0f;                   // 0x00395BE0
-CTrailDef g_trailDefs[6] = {                             // 0x00418EA0
-    { { { 1.0f, 0.9f, 0.7f, 1.0f }, { 1.9f, 1.6f, 1.0f, 1.9f }, { 0.8f, 0.7f, 0.5f, 1.0f }, { 0.8f, 1.0f, 1.3f, 1.0f } }, { 2.0f, 0.4f, 0.8f, 0.25f }, 0.0f, 0.0f, { 0 }, 0, 0, { 0 } },
-    { { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } }, { 0.0f, 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, { 0 }, 0, 0, { 0 } },
-    { { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } }, { 0.0f, 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, { 0 }, 0, 0, { 0 } },
-    { { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } }, { 0.0f, 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, { 0 }, 0, 0, { 0 } },
-    { { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } }, { 0.0f, 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, { 0 }, 0, 0, { 0 } },
-    { { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } }, { 0.0f, 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, { 0 }, 0, 0, { 0 } },
+CTrailDef g_trailDefs[6] = {                             // 0x00418EA0 (q3x: all six; only the first twenty floats were here)
+#include "traildefs.inc"
 };
 void *g_trailBuffer;                                     // 0x0045D194
 char g_trailMemory[16384];                               // 0x0047A270

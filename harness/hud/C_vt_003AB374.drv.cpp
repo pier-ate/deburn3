@@ -16,8 +16,7 @@ unsigned int   g_2dBatchCount;
 // esc441: escaped: the game re-reads it after the (leaf, this-writing) SetImage call in Rebuild 0x50A70.
 void *volatile g_escFeTexture464658 = &g_feTexture464658;
 void *volatile g_escHudFont = &g_graphicsManager.m_font;               // h16d: written by another TU (0x50A70 reads it again)
-CVec2          g_uvTopLeft;             // 0x0056FD98
-CVec2          g_uvBottomRight;         // 0x0056FDA0
+float          g_fe56FD98[4];           // 0x0056FD98 (q3x)
 
 CLetterboxWidget g_letterbox;           // 0x003FF2C8 (owned by the HUD manager TU)
 CB3HUDComponent *g_widget = &g_letterbox;

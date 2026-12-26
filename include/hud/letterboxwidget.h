@@ -40,8 +40,10 @@ inline bool &HudLetterboxFlag(CB3HUDManager *hud) { return *(bool *)((char *)hud
 // esc389: this was `g_hudBarTexture`, which hudbar.h declares for 0x0046093C ("hud_element01"): one name for two
 // objects. The front end's widgets name 0x464658 g_feTexture464658 too (C_vt_003AB4F0.cpp, C_vt_003AB4D0.cpp).
 #include "frontend/fetextures.h"            // g_feTexture464658 (0x00464658), an element of g_feArrowTexture
-extern CVec2     g_uvTopLeft;               // 0x0056FD98
-extern CVec2     g_uvBottomRight;           // 0x0056FDA0
+// q3x: one object of four floats (0x2A26F0 stores all of it), as C_vt_003AB4F0.cpp reads it.
+extern float     g_fe56FD98[4];             // 0x0056FD98
+#define g_uvTopLeft     (*(CVec2 *)&g_fe56FD98[0])
+#define g_uvBottomRight (*(CVec2 *)&g_fe56FD98[2])
 // Text ids of the racer messages, indexed by CRaceProgress::message ids (0x0039E978).
 extern const int g_messageTextIds[];
 

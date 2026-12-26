@@ -434,7 +434,7 @@ void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-CVec2f g_fe_406EC0;                                      // 0x00406EC0
+CVec2f g_fe_406EC0 = { 0.0f, 71.0f };                    // 0x00406EC0 (q3x: it was zero)
 float g_fe_570418 = StartValue(640.0f);                  // 0x00570418
 float g_fe_570410 = StartValue(640.0f);                  // 0x00570410
 float g_fe_570414 = StartValue(416.0f);                  // 0x00570414

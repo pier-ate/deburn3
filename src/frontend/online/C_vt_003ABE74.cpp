@@ -966,7 +966,9 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-extern const int g_onlineRowTexts[11] = { 914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x00394158
+extern const int g_onlineRowTexts[16] = {                // 0x00394158 (q3x: 16, not 11: the caption row 0xAAD00 reads [11 + col])
+    914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358, 3984, 907, 908, 910, 911,
+};
 CVec2 g_fe_4A3050;                                       // 0x004A3050
 float g_fe_56EFF8 = StartValue(48.0f);                   // 0x0056EFF8
 float g_fe_56EFBC = StartValue(112.0f);                  // 0x0056EFBC

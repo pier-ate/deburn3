@@ -1,2 +1,1 @@
 name,address,note
-g_minusSign,0x003F7B0C,"t6 candidate (tools/loadonly.py): 54 compiled loads, no compiled store / address; loser reader 0xA5250"

@@ -7,6 +7,8 @@ after ALL of the game's 14,000 dynamic initialisers ran in the same emulator. So
 colours, structs, arrays and const tables are all covered, with or without a constructor call.
 
 usage: python tools/xcuvals.py [tu-substr ..] [--jobs 8] [--od | --o2] [--keep] [--out F]
+       python tools/xcuvals.py --check [tu-substr ..]      (q3x) exit 1 on a wrong start value (DIFF TAIL ZERO ULP PTR STR NOTFOUND
+                                                           UNDEF) that config/xcuvals_ignore.txt does not explain; whole tree ~3 min
        python tools/xcuvals.py --game 0x570D04 [count]     the game's start value(s) and the initialiser that writes them
        python tools/xcuvals.py --operands [tu-substr ..]   the other way round, no compile: the 4 bytes at every data operand of
                                                            every function of the last harness builds, game against ours
@@ -33,6 +35,10 @@ per object at most, then a count). Classes:
   FOUND / NOTFOUND   an object of 8 bytes or more WITHOUT a known address: its bytes are / are not somewhere in the game's
             data (address = the first place). NOTFOUND = a wrong value, or the compiler folded the object away in the game.
   NOADDR    smaller, or with pointers in it, and no known address: nothing to compare with
+  UNDEF / UNDEF0   (q3x, whole tree only) data the source uses that no src file defines with that type: the link makes it a zero
+            stand-in. UNDEF = the game has a value there; UNDEF0 = zero in the game too (state; still no definition of ours)
+  PAD       the zeros behind a shorter object, up to the next 16-byte boundary: not part of it     (these three are not errors)
+  PTR?      a pointer whose target has no known address on our side        ZERO?  a zero object without a known address
   NOOBJ     a definition with an address and a value that neither object file has (folded, or inside an #if): read it
 Run-time state that the game's image holds as non-zero does not exist here: .data values are start values.
 Needs the `unicorn` package. ~10 s for the game, then ~0.5 s per TU and compile. Exit code 1 if there is a DIFF row.
@@ -57,6 +63,8 @@ SCRATCH = os.path.join(ROOT, "build", "xcuvals")
 FLAGS = ["/nologo", "/c", "/Ob1", "/G6", "/arch:SSE", "/D_XBOX", "/DNDEBUG"]
 TABLE = (0x3B2390, 0x3BFDB0)
 LO, HI = 0x2CC000, 0x76C000                 # game data addresses
+IGNORE = os.path.join(ROOT, "config", "xcuvals_ignore.txt")
+WRONG = ("DIFF", "TAIL", "ZERO", "ULP", "PTR", "STR", "NOTFOUND", "UNDEF")          # what --check lets nobody add
 IMG_END = 0x800000
 OBJ_BASE = 0x10000000
 STUB = 0x0F000000                           # `xor eax, eax; ret`: every unknown function
@@ -273,11 +281,13 @@ def declarations(lines):
 
 SIZES = {"float": 4, "int": 4, "unsigned": 4, "unsigned int": 4, "long": 4, "unsigned long": 4, "short": 2, "unsigned short": 2,
          "char": 1, "unsigned char": 1, "signed char": 1, "bool": 1, "CVec2": 8, "CVec3": 12, "CVec4": 16, "double": 8,
-         "__int64": 8}
+         "__int64": 8, "DWORD": 4, "wchar_t": 2, "CgsID": 8, "CVec2f": 8, "SVec2Init": 8, "SVec4Init": 16, "CVec4F": 16,
+         "CMatrix": 64}
 
 
 def declared_size(line):
     """Bytes of a definition of a plain type (literal array bounds only), or None."""
+    line = re.sub(r"\b(SVec[24]Init|CVec4F)\s+(\w+)\s*\{", r"\1 \2 = {", line)
     code = re.sub(r"\b(?:extern|static|const|volatile|MATCH_VOLATILE|\"C\")\b|__declspec\([^()]*\)", " ",
                   line.partition("//")[0]).replace('"C"', " ")
     m = re.match(r"\s*([A-Za-z_][\w ]*?)\s*(\*?)\s*\b[A-Za-z_]\w*\s*((?:\[[^\]]*\]\s*)*)(?:=|;|\(|$)", code)
@@ -315,6 +325,19 @@ def shared_addresses():
             if a:
                 out.setdefault(n, (a, "%s:%d" % (os.path.relpath(f, ROOT).replace(os.sep, "/"), ln)))
     return out
+
+
+_LINES = {}
+
+
+def shared_line(how):
+    """The source line of an address source `include/x.h:12`, or ''."""
+    f, _, ln = how.rpartition(":")
+    if not f.endswith((".h", ".cpp")) or not ln.isdigit():
+        return ""
+    if f not in _LINES:
+        _LINES[f] = read_lines(os.path.join(ROOT, f))
+    return _LINES[f][int(ln) - 1] if int(ln) <= len(_LINES[f]) else ""
 
 
 def name_address(n):
@@ -356,7 +379,7 @@ def compare(ours, theirs, ptrs, end, by, va, gmem, strs):
     its bytes or None)}; ours is cut at `end`."""
     rows = []
     for o in range(0, end, 4):
-        a, b = ours[o:o + 4], theirs[o:o + 4]
+        a, b = ours[o:min(o + 4, end)], theirs[o:min(o + 4, end)]       # (q3x) the object can end inside the dword
         init = next((by[va + o + k] for k in range(len(a)) if va + o + k in by), 0)
         if o in ptrs:
             nm, ga, s = ptrs[o]
@@ -477,6 +500,9 @@ def scan_object(path, rel, lines=None):
             if n not in defline or s["name"] in seen or OBJ_BASE <= struct.unpack("<I", ours[:4].ljust(4, b"\0"))[0] < o.end:
                 continue
             m = m + b"\0" * (-len(m) % 4)
+            if not m:                                      # (q3x) zero, and nobody knows whether the game's is
+                rows.append(("ZERO?", "", n, rel, kind, "static" if s["cls"] == 3 else "global", "%d bytes" % size, "0", "", "", "",
+                             defline.get(n, 0)))
             if m:
                 seen.add(s["name"])
                 known = len(m) >= 8 and not any(a + k in ptrs for k in range(0, size, 4))
@@ -497,7 +523,8 @@ def scan_object(path, rel, lines=None):
         m = re.search(r"@@[234](?:M|H|I|J|K)[AB]$", s["name"])
         m1 = re.search(r"@@[234](?:D|C|E|_N)[AB]$", s["name"])
         end = 4 if m else 1 if m1 else end
-        end = min(end, declared_size(lines[defline[n] - 1]) or end) if n in defline else end
+        dsize = declared_size(lines[defline[n] - 1]) if n in defline else declared_size(shared_line(how))
+        end = min(end, dsize or end)
         here = {k: ("", None, None) for k in rts}
         for off in range(0, end, 4):
             if a + off in ptrs:
@@ -510,6 +537,13 @@ def scan_object(path, rel, lines=None):
                     ga = c["func"].get(ident_of(t["name"])) if t["typ"] & 0x20 else where(t)[0]
                     here[off] = (ident_of(t["name"]) or t["name"], ga + add if ga else None, None)
         diff = compare(ours, g[va:va + size], here, end, by, va, g, None)
+        if diff and not dsize and any(ours[:end]) and all(int(r[1]) >= end - 12 and not any(ours[r[1]:end]) for r in diff):
+            diff = [("PAD",) + r[1:] for r in diff]        # (q3x) the zeros up to the next 16-aligned object
+        blind = [k for k, v in here.items() if v[1] is None and v[2] is None]
+        if blind:                                          # (q3x) pointers whose target has no known address: not compared
+            rows.append(("PTR?", "0x%06X" % va, n, rel, kind, "static" if s["cls"] == 3 else "global", "+%#x" % blind[0],
+                         "%d of %d pointers" % (len(blind), len(here)), "%#x" % struct.unpack("<I", g[va + blind[0]:va + blind[0] + 4])[0],
+                         "", how, defline.get(n, 0)))
         if not diff and kind != "const" and any(ours[:end]) and not here:
             # (b4x) the same value, made at start-up on one side only: `CVec4 g_x(..)` where the game has bytes in the file
             base = next(x for x in o.secs if x["base"] <= a < x["base"] + max(x["size"], 1)) if "common" not in s else None
@@ -527,15 +561,82 @@ def scan_object(path, rel, lines=None):
     return rows, seen, notes
 
 
+def data_links(path):
+    """(q3x) ({decorated data symbols the object defines}, {those it uses without defining})."""
+    have, want = set(), set()
+    o = Obj(path)
+    for s in o.secs:                    # a second name through the linker counts as defined
+        if s["name"] == ".drectve":
+            have |= set(re.findall(r"/alternatename:([^\s=\"]+)=", s["data"].decode("latin1"), re.I))
+    for s in o.syms.values():
+        if s["cls"] == 2 and re.match(r"\?\w+@(?:\w+@)*@[23]", s["name"]):
+            (have if s["sec"] > 0 or "common" in s else want).add(s["name"])
+    return have, want
+
+
+def undefined_rows(have, want):
+    """(q3x) UNDEF / UNDEF0 rows: data the source uses and no file under src/ defines with that type; the whole-program link gives it
+    a zero stand-in. want = {decorated name: a file that uses it}."""
+    c, rows = ctx(), []
+    for s, rel in sorted(want.items()):
+        n = ident_of(s)
+        if s in have or not n:
+            continue
+        a, how = (c["sym"][n], "symbols.csv") if n in c["sym"] else c["shared"].get(n) or (name_address(n), "name")
+        if not a:
+            continue
+        z = min(max(declared_size(shared_line(c["shared"].get(n, (0, ""))[1])) or 4, 4), 0x1000) & ~3
+        off = next((k for k in range(0, z, 4) if any(c["g"][a + k:a + k + 4])), None)
+        rows.append(("UNDEF0" if off is None else "UNDEF", "0x%06X" % a, n, rel, "", "global", "+%#x" % (off or 0), s,
+                     show(c["g"][a + (off or 0):a + (off or 0) + 4]), "0x%06X" % c["by"].get(a, 0), how, 0))
+    return rows
+
+
+def load_ignore(path=None):
+    """{(class, address or name): reason} of config/xcuvals_ignore.txt: `CLASS key ..  # reason`; a reason is required."""
+    out = {}
+    path = path or IGNORE
+    for i, line in enumerate(read_lines(path) if os.path.exists(path) else []):
+        words, _, reason = line.partition("#")
+        words = words.split()
+        if not words:
+            continue
+        if not reason.strip() or len(words) < 2:
+            sys.exit("%s:%d: want `CLASS address-or-name ..  # reason`" % (path, i + 1))
+        for w in words[1:]:
+            out[words[0], w.lower()] = reason.strip()
+    return out
+
+
+def check(rows, ignore, whole):
+    """(new wrong values, [allow list keys that no row needs any more])."""
+    new, used = [], set()
+    for r in rows:
+        if r[0] not in WRONG:
+            continue
+        keys = [(r[0], k.lower()) for k in (r[1], r[2]) if k and (r[0], k.lower()) in ignore]
+        used.update(keys)
+        if not keys:
+            new.append(r)
+    return new, sorted(set(ignore) - used) if whole else []
+
+
 def scan_tu(job):
     rel, opts, keep = job
     rows, seen, notes = [], set(), []
+    links = set(), set()
+    if not os.path.exists(os.path.join(ROOT, rel)):         # moved by somebody else since the list was made
+        return rel, rows, 0, notes, links
     for opt in opts:
         obj, err = compile_tu(rel, opt, keep)
         if err:
             notes.append("%s: does not compile (/%s): %s" % (rel, opt, err.strip().splitlines()[-1]))
             continue
         r, s, nt = scan_object(obj, rel)
+        part = data_links(obj)
+        links[0].update(part[0])
+        if opt == opts[0]:              # /Od also keeps the uses that /O2 drops
+            links[1].update(part[1])
         notes += nt
         idents = {(x[2], x[1]) for x in r}
         rows += [x for x in r if (x[2], x[1]) in idents and not any(ident_of(q) == x[2] for q in seen)]
@@ -550,7 +651,7 @@ def scan_tu(job):
         if a and m.group(1) not in have:
             rows.append(("NOOBJ", "0x%06X" % a[0], m.group(1), rel, "", "", "", code.split("=", 1)[1].strip()[:60],
                          show(game()[0][a[0]:a[0] + 4]), "0x%06X" % game()[1].get(a[0], 0), "own", i + 1))
-    return rel, rows, len(seen), notes
+    return rel, rows, len(seen), notes, links
 
 
 def operand_values(job):
@@ -682,6 +783,7 @@ def main(argv=None):
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("--game", metavar="VA")
     ap.add_argument("--operands", action="store_true")
+    ap.add_argument("--check", action="store_true")
     ap.add_argument("--out")
     a = ap.parse_args(argv)
     a.out = a.out or os.path.join(ROOT, "build", "reports", "xcuvals_ops.tsv" if a.operands else "xcuvals.tsv")
@@ -703,10 +805,15 @@ def main(argv=None):
     print("xcuvals: %d TUs; game initialisers that did not run: %d%s" % (len(tus), len(bad), "".join(
         "\n  %#x %s" % b for b in bad[:8])), flush=True)
     rows, nobj, notes = [], 0, []
+    have, want, full = set(), {}, []
     with concurrent.futures.ProcessPoolExecutor(max(1, min(a.jobs, len(tus) or 1))) as ex:
-        for _rel, r, k, nt in ex.map(scan_tu, [(t, opts, a.keep) for t in tus], chunksize=2):
+        for _rel, r, k, nt, (h, w) in ex.map(scan_tu, [(t, opts, a.keep) for t in tus], chunksize=2):
             nobj += k
             notes += nt
+            have |= h
+            full += r
+            for s in w:
+                want.setdefault(s, _rel)
             cnt = collections.Counter()
             for x in r:
                 cnt[x[2]] += 1
@@ -714,6 +821,10 @@ def main(argv=None):
                     rows.append(x)
             rows += [("MORE", "", n, _rel, "", "", "", "", "%d more dwords" % (c - 8), "", "", 0)
                      for n, c in cnt.items() if c > 8]
+    if not a.filters:
+        undef = undefined_rows(have, want)
+        rows += undef
+        full += undef
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("class\taddress\tname\ttu\tstorage\tlinkage\toffset\tours\tgame\tinitialiser\taddr_source\tline\n")
@@ -723,6 +834,15 @@ def main(argv=None):
         print("  note", t)
     print("%d data objects compared; rows: %s -> %s" % (nobj, dict(collections.Counter(r[0] for r in rows)),
                                                        os.path.relpath(a.out, ROOT)))
+    if a.check:
+        new, stale = check(full, load_ignore(), not a.filters)
+        for r in new[:40]:
+            print("  WRONG %-8s %s %s %s:%s %s: ours %s, the game %s" % (r[0], r[1] or "no address", r[2], r[3], r[11], *r[6:9]))
+        for k in stale:
+            print("  no longer needed in config/xcuvals_ignore.txt: %s %s" % k)
+        print("xcuvals --check: %d wrong value(s) that config/xcuvals_ignore.txt does not explain, %d file(s) that do not compile" % (
+            len(new), len(notes)))
+        return 1 if new or notes else 0
     return 1 if any(r[0] == "DIFF" for r in rows) else 0
 
 

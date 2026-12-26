@@ -131,11 +131,14 @@ struct CTrailDef
     float life[4];                      // +0x40 lifetime of each ring
     float gravity;                      // +0x50
     float drag;                         // +0x54
-    char  _pad58[0x60 - 0x58];
+    float f58, f5C;                     // +0x58 (q3x: typed, the table's start values need it)
     int   points;                       // +0x60 points for the normal pool
     int   pointsBig;                    // +0x64 for the big pool (scaled by 2/3)
-    char  _pad68[0x7C - 0x68];
+    const char *texture;                // +0x68 "fxspark"
+    int   f6C, f70;                     // +0x6C (0)
+    float f74, f78;                     // +0x74 (1, 0.875)
 };
+typedef char CheckSize_CTrailDef[sizeof(CTrailDef) == 0x7C ? 1 : -1];
 
 // Four rings sharing one point budget; `current` rotates through them.
 struct CTrailPool

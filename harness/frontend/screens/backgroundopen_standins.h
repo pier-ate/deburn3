@@ -16,7 +16,7 @@ float     g_fe_56FDE8;
 #ifndef BGO_NO_LISTCOLOUR
 #endif
 #ifndef BGO_NO_UNITUV
-CVec2     g_feUnitUV5576B0[2];
+CFeUVRect g_feIconUVs[1];               // 0x005576B0 (q3x)
 #endif
 #ifndef BGO_NO_464718
 #endif

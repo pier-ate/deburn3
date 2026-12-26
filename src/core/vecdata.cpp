@@ -147,5 +147,6 @@ CMatrix g_uiSplitLeft = {                                // 0x00417FE0
 CMatrix g_uiSplitRight = {                               // 0x00418020
     { { 0.125f, 0.0f, 0.0f, 0.0f }, { 0.375f, 0.25f, 0.0f, 0.0f }, { 0.375f, 0.5f, 0.5f, 0.0f }, { 0.125f, 0.25f, 0.5f, 1.0f } },
 };
-CVec2f g_fe_407888 = { 0.0f, 32.0f };                    // 0x00407888
+#include "core/startvalue.h"
+CVec2f g_fe_407888 = { StartValue(480.0f), 32.0f };      // 0x00407888 (q3x: x is 640 * 0.75, stored at start-up by 0x2AAA30; it was 0)
 // ==== end of data ====

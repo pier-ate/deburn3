@@ -156,7 +156,9 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CB3ChatDisplayComponent *w, 
 }
 
 // p389_fron: globals and callees of 0xC1630.
-CVec2 g_fe_406C60[4], g_fe_406C90[4], g_fe_406CB0[4], g_fe_406C80, g_fe_406C88;  extern CVec2 g_fe_4A3270;
+#include "core/vec2init.h"
+SVec2Init g_fe_406C68Data, g_fe_406C70Data, g_fe_406C78Data;            // q3x
+CVec2 g_fe_406C60, g_fe_406C90[4], g_fe_406CB0[4], g_fe_406C80, g_fe_406C88;  extern CVec2 g_fe_4A3270;
 extern float g_fe_5701FC;  extern float g_fe_5701F0;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5701F0, g_fe_5701FC
 void *volatile g_escape540b[] = { g_fe_406C90, g_fe_406CB0, &g_fe_4A3270, &g_feFade.m_black };
