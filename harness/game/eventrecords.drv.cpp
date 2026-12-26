@@ -15,9 +15,10 @@
 #include "core/random.h"
 
 static void (*volatile g_fp)();
-// n16x, o4x: eight names that nothing reads, for the numbers above only (without them 0x5F4A0 is 2; padscan.py gives the same rows as with
-// n16x's 31 names).
-int g_statef7, g_stateb2, g_statep9, g_stateg7, g_statee2, g_staten7, g_statet8, g_stateh2;
+// n16x, o4x: names that nothing reads, for the numbers above only. How many depends on the globals the headers declare: since p8x joined
+// g_feFade and others, 9 to 21 names give 11 of 11 (swept 0 to 79; also 32, 33, 49, 50), so 15. If the three functions turn again, sweep again.
+int g_statef7, g_stateb2, g_statep9, g_stateg7, g_statee2, g_staten7, g_statet8, g_stateh2, g_statea2, g_statec2, g_stated2, g_statef2,
+    g_stateg2, g_statei2, g_statej2;
 volatile int g_sink;
 
 CEventRequest g_eventRequest;
