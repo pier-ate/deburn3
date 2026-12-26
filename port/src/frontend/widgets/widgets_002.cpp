@@ -50,7 +50,7 @@ void (DrawTallySprite)(CFeSpriteDef *spr, void *ctx)
     if ((bits & 2) && t < 0.75f) {
         float q = 1.0f - t * 1.3333334f;
         q = q * q;
-        sx = sc.x * Cos(q * q * g_fe_56FB90);
+        sx = sc.x * Cos(q * q * krTallyShakeRate);
     }
     float sy;
     if ((bits & 4) && t < 0.6f) {
@@ -176,7 +176,7 @@ void (DrawTallySprite)(CFeSpriteDef *spr, void *ctx)
     CVec4 &shadow = col3;
     shadow.v = _mm_setzero_ps();
     shadow.w = mainCol.w * lit;
-    ringSz = CVec2(spr->size.x * g_fe_56FC3C, spr->size.y * g_fe_56FC3C);
+    ringSz = CVec2(spr->size.x * krRowShadowScale, spr->size.y * krRowShadowScale);
     Set2DTexture(((const SFontView *)g_graphicsManager.m_font)->texture);
     for (int i = 0; i < 4; i++) {
         CVec2 at(ringSz.x + off.x, ringSz.y + off.y);
