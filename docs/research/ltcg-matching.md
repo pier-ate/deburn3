@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 112 sections, 318 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 113 sections, 322 KB
 
 | # | Section | File |
 |---|---|---|
@@ -673,6 +673,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 654 | p8x: split objects made one typed object, and what that does to the functions (2026-12-26) | this file |
 | 655 | q1x: one address per float value: the first function compiled decides which (2026-12-26) | this file |
 | 656 | q17x: wrong objects behind masked MATCHes, and forms that keep a function when an object is corrected (2026-12-26) | this file |
+| 657 | q19x: what decides where a constant is loaded: value, memory or another file's copy (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3778,4 +3779,28 @@ Thirteen small vc71 /GL + /LTCG links (build/agent_q1x/pool.py, pool2.py) and th
 4. **A helper that must not be emitted** (`#pragma inline_depth(1)` around a call in a function under `inline_depth(0)`): give it the caller's own pointer and read the field inside. With the field as the argument the
    temporary turns a register pair 100 rows later (0x18D0E0: 2 rows, in the harness too; `FixupModelData(v)` 0). The same rule as esc681's, here for a plain pointer.
 5. **After a function has gone back to an old text,** progress.py answers from its cache and leaves the DLL of the last experiment on disk; tuscore.py then reports the experiment. Build with `--force` first.
+
+## q19x: what decides where a constant is loaded: value, memory or another file's copy (2026-12-26)
+
+20 functions matched in the harness and differed in the link ltcgfull_i36on, after the source files had got their own constants. Three causes, none of them barrier.h, plus four ties. Relinks of i36on:
+q19_a (178 exports fewer) gives 12 of them back, q19_b (the same with four edited files) 16, 0 lost.
+
+1. **To LTCG a float constant is a value or a place in memory.** As a value it is an operand like any other: folded into the next constant, loaded once, placed by the register allocator in the order of its home's symbol
+   number ("n6x", "q1x"). As memory it is loaded where the statement stands. It is memory when the symbol is exported (`/EXPORT`), or when no /GL object defines it. A definition in any /GL file is a value in every file.
+   Proof for the export: the constant exported in the harness (`build/agent_q19x/sexp.py`) gives the link's scores: g_k384148 + g_k384150 0x19900 8 and 0x19A10 62, g_k3A2808 0x16C4B0 8 and 0x16D200 8
+   (0x146DD0 16, in the link 18).
+2. **The exports were our tool's.** ltcgfull exported every object with a known address, except those behind a `// ==== data this file owns` line. When the constants moved to the top of the files, 178 more objects were exported
+   (0x16C4B0 0x16D200 0x148C10 0x146DD0 0x14A710 0x1434E0 0x160840 0x89330 0xEDDC0 0x19900 0x19A10 0x105BD0). The program has no exports at all: a link without any data export loses 29 functions of 4,301
+   (q19_c). The exports are now the rows of `config/data_export.csv`, by address: the objects those 29 read. A new or moved object is never exported; a row is a debt (its functions miss the code by which the game's object escapes).
+3. **The harness hides constants the link shows.** `harness/<tu>.*.nogl.cpp` defines some without /GL, and harness.py's support.lib the rest. The link followed the first kind by the text of the file, so filesplit.py's wrappers
+   (`#include "old.rdata.nogl.cpp"`) switched it off (0x15F5E0 86, 0x160080 51, 0x164200 42). With all constants visible in the harness 1 of 4,246 functions changes for the second kind (0x302A0, right in the link); for the first
+   kind, in 35 files, those three and 8 more (0x1630D0 0x1631E0 0x85F70 0xC1BD0 0x179D0 0x5A010 0x164830 0x33740). The link now hides only constants whose harness line says `link-opaque`.
+4. **A product by a constant that must stay a product is a value of its own.** `0.0f - a * k` becomes `a * -k`, `x * k * 2.0f` becomes `x * (2k)`, `p * 10 * 10` becomes `p * 100`; the game keeps both steps. A local or a helper that ends
+   in the product stops it: `float mph = speed * k; score = mph * 2.0f + score;` (0x164200), `0.0f - ASinDeg(s)` (0x15F5E0, 0x160080), `h = p * 10; h = h * 10 + 20;` (0x5A010). A one-line inline function (`MpsToMph(x) * 2.0f`) does not.
+   Then the next constant's load may move: `step = a / b; step *= g;` in two statements gave 0x160080 its last 18.
+5. **A `__forceinline` helper is compiled as a function of its own, first of all.** If it reads a named constant, that constant becomes the address of the value for the whole program. ArmRacerTimers read krStartCountdown (4.5); the game's
+   4.5 is a literal's (0x3B1AB4), and 0x26D30 loaded its two constants in the other order. The time as an argument (`ArmRacerTimers(krStartCountdown)`) moves the read into the callers, which come late: 16 -> 0.
+6. **Not solved:** `if (best != FLT_MAX)` behind a branch that leaves best at FLT_MAX (0x1630D0, 0x1631E0): the game compares on both paths, with a visible constant VC skips the compare (16 forms, 39 / 44 at best). `link-opaque` stays there.
+7. **The ties are open, and no common pad settles them.** 0x2AEA0 needs g_snapshot in chain 0-2 or 25-63 (it is in 7), 0x5C380 g_2dScratch in 42-63 (21): with 37 symbols more in front (q19_h) both match, as "k2x" predicts.
+   0x5F4A0 and 0x5FD30 stay at 2 there, and 0x66C40, 0xB4B10 and 0xF31E0 turn the other way.
 

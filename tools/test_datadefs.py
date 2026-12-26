@@ -8,6 +8,36 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datadefs  # noqa: E402
 
 
+class ExportedData(unittest.TestCase):
+    """(q19x) the whole-program link exports the rows of config/data_export.csv, wherever the object is defined"""
+    KEYS = ("DATADEFS_ESCAPE", "DATADEFS_ESCAPE_EXTRA", "DATADEFS_DENY_EXTRA")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root, datadefs.ROOT = datadefs.ROOT, self.tmp.name
+        self.old = {k: os.environ.pop(k, None) for k in self.KEYS}
+        os.makedirs(os.path.join(self.tmp.name, "config"))
+        with open(os.path.join(self.tmp.name, "config", "data_export.csv"), "w") as f:
+            f.write("address,name,evidence\n0x004A71A0,g_game,x\n")
+
+    def tearDown(self):
+        datadefs.ROOT = self.root
+        for k, v in self.old.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+        self.tmp.cleanup()
+
+    def test_rows_only(self):
+        self.assertEqual(datadefs.exported_data({0x4A71A0, 0x3A2808}), {0x4A71A0})
+        self.assertEqual(datadefs.exported_data({0x3A2808}), set())
+
+    def test_extra(self):
+        os.environ["DATADEFS_ESCAPE_EXTRA"] = "0x3A2808"
+        os.environ["DATADEFS_DENY_EXTRA"] = "0x4A71A0"
+        self.assertEqual(datadefs.exported_data({0x4A71A0, 0x3A2808}), {0x3A2808})
+
+
 class StandinLines(unittest.TestCase):
     def test_scalar(self):
         self.assertEqual(datadefs.standin_lines(0x406A90, "CVec4 g_a;"), ["CVec4 g_a;  // 0x00406a90"])

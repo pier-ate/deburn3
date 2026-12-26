@@ -594,6 +594,31 @@ def block_unexported():
     return out
 
 
+def export_rows():
+    """(q19x) config/data_export.csv (address,name,evidence): the data symbols the whole-program link exports. {address: name}"""
+    p = os.path.join(ROOT, "config", "data_export.csv")
+    if not os.path.exists(p):
+        return {}
+    return {int(r["address"], 16): r["name"] for r in csv.DictReader(open(p, newline=""))}
+
+
+def exported_data(vas):
+    """(q19x) Subset of data `vas` that ltcgfull.export_data and relink.data_exports /EXPORT (= escape, for LTCG): the rows of
+    config/data_export.csv, plus / minus $DATADEFS_ESCAPE_EXTRA / $DATADEFS_DENY_EXTRA (escblame.py).
+
+    The old rule exported every object with a known address except the rows of data_noescape.csv and the objects behind a
+    `// ==== data this file owns (b5x` line (block_unexported). When the constants moved out of those blocks 178 more
+    objects were exported and 12 functions lost their match: an exported constant is loaded where it is used. A decision
+    by address cannot change with the place of a definition. $DATADEFS_ESCAPE=old (or another mode of address_taken_data)
+    gives the old rule."""
+    rows = set(export_rows())
+    if os.environ.get("DATADEFS_ESCAPE", "default") != "default" or not rows:
+        return address_taken_data(vas) - block_unexported()
+    rows |= {int(v, 16) for v in os.environ.get("DATADEFS_ESCAPE_EXTRA", "").split(",") if v.strip()}
+    rows -= {int(v, 16) for v in os.environ.get("DATADEFS_DENY_EXTRA", "").split(",") if v.strip()}
+    return set(vas) & rows
+
+
 def native_rows():
     """(t5) config/data_native.csv (name,address,note): globals that ltcgfull defines in a NATIVE (non-/GL) object
     instead of a /GL stand-in. `name` is the plain identifier or the decorated name (`?g_x@@3PAUT@@A`); the address
@@ -632,7 +657,7 @@ def address_taken_data(vas):
     mode = os.environ.get("DATADEFS_ESCAPE", "default")   # experiments: containers | taken | all | every
     if mode == "every":
         return set(vas)
-    if mode == "default":     # every global escapes except config/data_noescape.csv (measured, esc14)
+    if mode in ("default", "old"):     # every global escapes except config/data_noescape.csv (measured, esc14)
         deny = {int(r["address"], 16) for r in csv.DictReader(open(os.path.join(ROOT, "config", "data_noescape.csv")))}
         # esc641 experiments (tools/escblame.py relink): extra deny rows / deny rows forced to escape, comma lists
         deny |= {int(v, 16) for v in os.environ.get("DATADEFS_DENY_EXTRA", "").split(",") if v.strip()}

@@ -126,13 +126,27 @@ EXTRA_DEFINES = ((["-DB3_WHOLE_PROGRAM"] if os.environ.get("B3_LTCGFULL_WHOLE") 
 # into a path: three g8 runs silently defined nothing).
 
 
-_NOGL_CONST = re.compile(r"^\s*extern\s+const\s+(?:float|double)\s+(g_k[0-9A-Fa-f]+)\s*=", re.M)
+_NOGL_CONST = re.compile(r"^\s*extern\s+const\s+(?:float|double)\s+(g_k[0-9A-Fa-f]+)\s*=(.*)$", re.M)     # name, rest of the line
+_HARNESS_INC = re.compile(r'^[ \t]*#include[ \t]+"([^"/\\]+\.cpp)".*$', re.M)
 OPAQUE_SUFFIX = "__opaque"
+
+
+def _with_includes(path, depth=3):
+    """(q19x) Text of a harness file with the .cpp files of its own folder that it includes (tools/filesplit.py leaves a cut file's
+    harness as two-line files `#include "<old tu>.rdata.nogl.cpp"`)."""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+
+    def sub(m):
+        p = os.path.join(os.path.dirname(path), m.group(1))
+        return _with_includes(p, depth - 1) if depth and os.path.exists(p) else m.group(0)
+    return _HARNESS_INC.sub(sub, text)
 
 
 def opaque_consts(src):
     """esc598: the .rdata constants `src`'s own harness defines in a non-/GL `*.nogl.cpp` file (harness/<tu>.*.nogl.cpp,
-    the files tools/progress.py gives harness.py for this TU). There the game reads the value through memory where
+    the files tools/progress.py gives harness.py for this TU), since q19x only those whose line says `link-opaque`
+    (docs/research/ltcg-matching.md "q19x"). There the game reads the value through memory where
     other TUs fold it (race_001 FlowEntryScore 0x164200 loads g_k38994C once and reuses the register; cameratuning
     0x1631E0 compares against FLT_MAX from memory), so ltcgfull compiles this TU with each such name renamed to
     `<name>__opaque` (/D): an unresolved, opaque object for this TU only, while every other TU sees the valued
@@ -144,8 +158,14 @@ def opaque_consts(src):
         return []
     names, valued = set(), set()
     for f in glob.glob(os.path.join(ROOT, "harness", os.path.splitext(rel)[0]) + ".*.cpp"):
-        text = open(f, encoding="utf-8", errors="replace").read()
-        (names if ".nogl." in os.path.basename(f) else valued).update(_NOGL_CONST.findall(text))
+        text = _with_includes(f)
+        if ".nogl." in os.path.basename(f):
+            # (q19x) only the constants whose line says `link-opaque`: the game's program has no constant LTCG cannot read, so a
+            # function that needs one here has another source form. LTCGFULL_OPAQUE_ALL=1 = the old rule, every constant of the file
+            names.update(n for n, rest in _NOGL_CONST.findall(text)
+                         if "link-opaque" in rest or os.environ.get("LTCGFULL_OPAQUE_ALL"))
+        else:
+            valued.update(n for n, _ in _NOGL_CONST.findall(text))
     if os.environ.get("LTCGFULL_OPAQUE_STRICT"):
         # experiment (esc598 model B): every constant the TU reads that no /GL file of its harness defines (the
         # harness then links support.lib's non-/GL pool stub, harness.pool_stubs: opaque)
@@ -479,10 +499,8 @@ def export_data():
         m = re.match(r"\s*000[2-9]:[0-9a-f]{8}\s+(\?([A-Za-z_][A-Za-z0-9_]*)(?:@[^@\s]+)*@@3\S*)\s", line)
         if m and m.group(2) in amap:
             syms[m.group(1)] = amap[m.group(2)]
-    taken = datadefs.address_taken_data(set(syms.values()))
-    # (b5x) an object defined in a tools/defdata.py block whose only declarations are in .cpp files was a stand-in that is not
-    # exported (esc491 / esc641: exporting those loses matches); its definition in src/ keeps that decision
-    taken -= datadefs.block_unexported()
+    # (q19x) the rows of config/data_export.csv, by address; before: every global but data_noescape.csv's and those in a b5x block
+    taken = datadefs.exported_data(set(syms.values()))
     return sorted(f"{s},DATA" for s, va in syms.items() if va in taken)
 
 

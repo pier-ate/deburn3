@@ -210,7 +210,7 @@ def export_data_src(ltcgfull):
         m = re.match(r"\s*000[2-9]:[0-9a-f]{8}\s+(\?([A-Za-z_][A-Za-z0-9_]*)(?:@[^@\s]+)*@@3\S*)\s", line)
         if m and m.group(2) in amap and not objof.get(m.group(1), "").startswith("extra__standin"):
             syms[m.group(1)] = amap[m.group(2)]
-    taken = datadefs.address_taken_data(set(syms.values()))
+    taken = datadefs.exported_data(set(syms.values()))      # (q19x) as ltcgfull.export_data
     return sorted(f"{s},DATA" for s, va in syms.items() if va in taken)
 
 

@@ -227,7 +227,7 @@ def data_exports(pairs, lines, decide=None):
         known = datadefs.data_address_map()
 
         def decide(vas):
-            return datadefs.address_taken_data(set(vas)) - datadefs.block_unexported()
+            return datadefs.exported_data(set(vas))     # (q19x) as ltcgfull.export_data
     have = {l.strip() for l in lines if l.startswith("/EXPORT:")}
     defs = {}
     for src, obj in pairs:
