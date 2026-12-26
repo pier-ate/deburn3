@@ -2401,7 +2401,6 @@ void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int u
             k = RoadLaneState((CAIPlanner *)(*(char **)((char *)unk + 0x154) + 0x1A00), &g_roadSegs[id], n);
     }
 }
-extern float g_aiNoRaceSpeed;           // 0x005A9770 (.data, 0.0 at boot; set elsewhere)
 
 // What CAIPlannerPath::Direction reads (offsets from the path, planner+0x10; names are placeholders).
 struct CAIPathRacerView
@@ -2946,7 +2945,5 @@ float AIAcosf(float x)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/startvalue.h"
 CAITuning g_aiTuning;                                    // 0x0047A140
-float g_aiNoRaceSpeed = StartValue(22.352f);             // 0x005A9770
 // ==== end of data ====

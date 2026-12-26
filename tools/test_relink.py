@@ -137,6 +137,13 @@ class TestSourceObjects(unittest.TestCase):
         self.assertEqual(relink.source_objects(lines, src, "D:\\t"), {
             src[0]: "D:\\snap\\obj\\game__EventRecords.obj", src[1]: "D:\\r\\obj\\rep_world_002__world__world_002.obj", src[2]: "D:\\r\\obj\\rep_debug__entitymgr.obj"})
 
+    def test_added(self):
+        # q25x: debug_r518.cpp, added behind debug_r519.obj, has no object of its own name; an added object never takes the place of a source's own
+        a, b, c = "D:\\t\\src\\debug\\debug_r518.cpp", "D:\\t\\src\\debug\\debug_r519.cpp", "D:\\t\\src\\world\\world_002.cpp"
+        lines = ['"D:\\s\\obj\\debug__debug_r519.obj"', '"D:\\r\\obj\\add_debug_r518__debug__debug_r519.obj"', '"D:\\s\\obj\\world__world_002.obj"']
+        self.assertEqual(relink.source_objects(lines, [a, b, c], "D:\\t"), {a: lines[1].strip('"'), b: lines[0].strip('"'), c: lines[2].strip('"')})
+        self.assertEqual(relink.source_objects(lines[:2], [a, b, "D:\\t\\src\\x\\debug_r518.cpp"], "D:\\t"), {b: lines[0].strip('"')})      # two sources of that name
+
     def test_name_that_is_the_end_of_another(self):
         lines = ['"D:\\r\\obj\\rep_render_001__frontend__render__render_001.obj"', '"D:\\s\\obj\\render__render_001.obj"']
         a, b = "D:\\t\\src\\frontend\\render\\render_001.cpp", "D:\\t\\src\\render\\render_001.cpp"

@@ -723,56 +723,45 @@ void CB3OnScreenKeyboardComponent::Func_CFF40()
     }
 }
 
-// TU-local float constants (dynamic initialisers in the game, 0x570DE4-0x570E6C, in this order).
-// esc294: the side panel sits at (48, 200) and is 561 x 184 (0xCDB12: SetupPanelEx divides by
-// ECX's (561, 184), ESI's (48, 200) is the anchor); these were named the other way round.
-static float kPanelX     = 48.0f;               // 0x570E28
-static float kPanelY     = 200.0f;              // 0x570E6C
-static float kPanelYAlt  = 192.0f;              // 0x570DE4
-static float kPanelW     = 561.0f;              // 0x570DF8
-static float kPanelH     = 184.0f;              // 0x570E5C
-static float kBarX       = kPanelX + 4.0f;      // 0x570E08
-static float kBarY       = kPanelY + 7.0f;      // 0x570DFC
-static float kBarYAlt    = kPanelYAlt + 7.0f;   // 0x570E14
-static float kBarW       = 512.0f;              // 0x570DEC
-static float kBarH       = 150.0f;              // 0x570E58
+// esc294: the side panel sits at (48, 200) and is 561 x 184 (0xCDB12: SetupPanelEx divides by ECX's (561, 184), ESI's (48, 200) is the anchor).
+// q25x: Func_CDAD0 reads the constants at the top of the file (0x570DE4-0x570E6C), not a second set of its own.
 
 // FUNCTION: 0x000cdad0 ?Func_CDAD0@CB3OnScreenKeyboardComponent@@QAE_ND@Z (esc604: matches once Func_CE2B0 has its real body and takes this=EDI, caller-pop, as in the game; the notes below are history. esc573 8 -> 6:the m_18/m_19 xor load order fixed by an early dead copy of the m_3208 store (permuter dp; `m_19 = m_18 = false` and swapped stores alone: 8); left: only the Func_CE2B0 call (this pushed vs the game's EDI: our CE2B0 is an MVP draft); best score 8 (esc319: 15 -> 8, the 0x4B-byte fill of 1 at +0x3080 is a byte loop, not memset: it gives the game's `lea edi` before `mov ecx`/`mov eax,0x01010101`; left: Func_CE2B0 this on the stack instead of EDI and the m_18/m_19 xor load order); esc294: behaviour fix, the panel's anchor is (48, y) and its size 561 x 184, the old body swapped them; size declared first then pivot, anchor gives the game's slots and stores); left: Func_CE2B0 is called with this on the stack (game EDI: our CE2B0 is a short MVP draft, so LTCG homes it differently; needs its real body), which also moves `lea edi,[+0x3080]`, and the m_18/m_19 load order of the xor (both operand orders and != compile the same); older notes:`int root = g_feTexDict.m_textureId;` loaded first (before the m_active stores) and reused for both Allocs took 49 -> 25; only slots/scheduling: frame 0x28, calls, conventions and all stores match; the game places the first block's CVec2 locals ascending (anchor, pivot, size at S+8/+0x10/+0x18) and the second block's as pivot, size, anchor, colour, ours reverses them; `push edi` goes after `inc eax` in the game; `lea edi,[+0x3080]` comes before the two ecx/eax loads of the 0x4B-byte fill; flag xor loads [+0x18] into DL first; tried: scoped blocks, member-wise stores, declaration orders, local array v[3] (worse), xor operand order)
 // Builds the music-player panel: a 48-wide side panel and a 512x150 bar (the variant for arg
 // is a little shorter / higher), resets the text editing state and the page selection.
 bool CB3OnScreenKeyboardComponent::Func_CDAD0(char arg)
 {
-    float y = kPanelY;
+    float y = krPanelStartY;
     int root = g_feFade.m_texDict.m_textureId;
     m_active = true;
     m_0B = false;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_48 = panel;
     if (arg)
-        y = kPanelYAlt;
+        y = krRaisedPanelY;
     {
-        CVec2 size(kPanelW, kPanelH);
+        CVec2 size(krInputKeysExtentX, krKeysSizeY);
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(kPanelX, y);
+        CVec2 anchor(krKeysAnchorX, y);
         panel->SetupPanelEx(&anchor, &pivot, &size, 0x11F, 0);
     }
     CFeSpriteDef *bar = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_4C = bar;
     {
-        float y = kBarY;
+        float y = krInputBarTopY;
         if (arg)
-            y = kBarYAlt;
+            y = krRaisedBarBaseY;
         CVec4 colour;
         CVec2 anchor, size, pivot;
         colour.x = 1.0f;
         colour.y = 1.0f;
         colour.z = 1.0f;
         colour.w = 1.0f;
-        size.x = kBarW;
-        size.y = kBarH;
+        size.x = krBarWidth;
+        size.y = krBarRise;
         pivot.x = 0.0f;
         pivot.y = 0.0f;
-        anchor.x = kBarX;
+        anchor.x = krBarInsetX;
         anchor.y = y;
         bar->SetupAnchoredRect(&Raw<char>(0x28), &anchor, &colour, &pivot, &size);
     }

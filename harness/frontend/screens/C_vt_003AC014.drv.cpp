@@ -78,8 +78,7 @@ void C_vt_003AB4B8::Release() { g_ssClob(); }
 
 // ---- 0x778D0 callees ----
 #define g_raceMusicId IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
-float g_fe_56FDE8;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FDE8
+static volatile float s_krBackgroundMenuExtentY[1]; extern const float krBackgroundMenuExtentY = s_krBackgroundMenuExtentY[0];
 // esc312: re-escaped g_raceMusicId (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_p19Escape3[] = { &g_feFade.m_black, &g_raceMusicId };
 // 0xCB5F0: the real body, C_vt_003AC014.cb5f0.cpp.

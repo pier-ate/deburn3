@@ -14,7 +14,7 @@
 #include "frontend/fetextures.h"
 #include "app/feloader.h"
 
-extern float     g_fe_56FDE8;           // 0x0056FDE8
+extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (C_vt_003AB4F0.cpp's copy of the screen height)
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
 #include "frontend/C_vt_003AB5D8.h"     // g_iconRects 0x005576B0: [0] is the unit rectangle (q3x: it had a second name here, defined nowhere)
 #define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
@@ -39,7 +39,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     case 3:
     case 6: {
         w->m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
-        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
+        CVec2 size(g_fe_56FD58, krBackgroundMenuExtentY);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 0.0f);
         ((CFeSpriteDef *)w->m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);

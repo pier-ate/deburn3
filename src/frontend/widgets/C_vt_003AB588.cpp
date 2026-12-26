@@ -31,6 +31,10 @@ const float krArrowHeight = 9.0f;
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
+// q25x: this file's krMenuTotalWidth (0x005718C8) is external under a name of its own, because C_vt_003ABEBC.cpp, C_vt_003ABF94.cpp and
+// C_vt_003ABFAC.cpp read it (code of this file that the game expands there) and have a krMenuTotalWidth themselves. The name keeps the .bss order.
+extern const float krScrollListMenuExtentX;
+#define krMenuTotalWidth krScrollListMenuExtentX
 #include "core/consts/layout.h"
 #include <stdlib.h>
 #include "core/maths.h"                 // ClampF
@@ -514,9 +518,3 @@ void CB3ScrollVSelectComponent::Func_E3980()
 // p5x: vtable 0x3AB588 slot 1 is 0xE3980 itself: one function under two names (as CB3TableComponent's, widgets_007.cpp).
 #pragma comment(linker, "/alternatename:?Release@CB3ScrollVSelectComponent@@UAEXXZ=?Func_E3980@CB3ScrollVSelectComponent@@QAEXXZ")
 #endif
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/startvalue.h"
-#include "core/vec4init.h"
-float g_fe_5718C8 = StartValue(640.0f);                  // 0x005718C8   // q6x: until C_vt_003ABEBC.cpp, C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read their inlined copy of the code that reads this file's krMenuTotalWidth
-// ==== end of data ====

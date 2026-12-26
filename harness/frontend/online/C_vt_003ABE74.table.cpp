@@ -4,5 +4,6 @@
 #include "frontend/feicons.h"
 #include "render/graphicsmgr.h"
 
-int g_fe_557740[4];
-void *volatile g_tableEsc[] = { &g_feFade.m_text, g_fe_557740, &g_graphicsManager.m_fontSmall, g_feArrowTexture };
+#include "frontend/feiconuvs.h"
+CFeUVRect g_iconRects[21];
+void *volatile g_tableEsc[] = { &g_feFade.m_text, g_iconRects,&g_graphicsManager.m_fontSmall, g_feArrowTexture };

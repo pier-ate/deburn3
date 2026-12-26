@@ -54,13 +54,4 @@ CVec2 g_carCursorPos[2];                                 // 0x00570088
 CFeUvRect g_feGlyphUvB[11];                              // 0x00572218
 CFeUvRect g_feGlyphUvA[11];                              // 0x005722D8
 C2DVertex g_2dVerts[256];                                // 0x00752F78
-// g_iconRects (0x5576B0, 21 rectangles to 0x557800) is in frontend/carslots.cpp. g_fe_557740 and g_feTitleLogoUV below are its
-// [9] and [11] under their users' names: constants nobody writes, so the copies agree, but the byte-exact link needs them as
-// places in this table.
-int g_fe_557740[4] = {                                   // 0x00557740
-    StartValue((int)0x3F480000), StartValue((int)0x3D000000), StartValue((int)0x3F740000), StartValue((int)0x3EF00000),
-};
-CVec2 g_feTitleLogoUV[2] = {                             // 0x00557760
-    { StartValue(0.017578125f), StartValue(0.22265625f) }, { StartValue(1.0f), StartValue(0.79296875f) },
-};
 // ==== end of data ====

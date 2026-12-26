@@ -832,9 +832,9 @@ void COnlineScreen3ABE74::Slot0()
     }
 }
 
-extern int g_fe_557740[4];                      // 0x00557740 (the second cell colour of the table's rows, copied as four words)
+#include "frontend/feiconuvs.h"                 // g_iconRects: [9] (0x00557740) is the picture of the rows' bars
 struct SOnlineColumn { float a, b; bool flag; };   // 0xC bytes: the column geometry records at +0x1598 / +0x1610
-struct SOnlineWords2 { int w[2]; };     // 8-byte halves of g_fe_557740 (the game copies them as two integer struct copies)
+struct SOnlineWords2 { int w[2]; };     // 8-byte halves of g_iconRects[9] (the game copies them as two integer struct copies)
 // The highlight bar of table row i (0x40 bytes each from +0x12E0; the rows' cells point at them).
 static inline char *TableBar(COnlineScreen3ABE74 *s, int i) { return (char *)s + 0x12E0 + i * 0x40; }
 
@@ -893,8 +893,8 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
                     *(CVec2 *)(TableBar(screen, row - 1) + 0x10) = CVec2(krArrowIconWidth, krArrowIconHeight);
                     *(CVec4 *)TableBar(screen, row - 1) = *(CVec4 *)&g_feFade;
                     *(int *)(TableBar(screen, row - 1) + 0x30) = (int)g_feTexture46469C;
-                    *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x20) = *(const SOnlineWords2 *)&g_fe_557740[0];
-                    *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x28) = *(const SOnlineWords2 *)&g_fe_557740[2];
+                    *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x20) = *(const SOnlineWords2 *)&g_iconRects[9].uv0;
+                    *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x28) = *(const SOnlineWords2 *)&g_iconRects[9].uv1;
                     *(CVec2 *)(TableBar(screen, row - 1) + 0x18) = CVec2(0.5f, 0.5f);
                     screen->Cell(row * 5 + col).data = TableBar(screen, row - 1);
                 }
@@ -1007,5 +1007,4 @@ extern const int g_onlineRowTexts[16] = {                // 0x00394158 (q3x: 16,
     914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358, 3984, 907, 908, 910, 911,
 };
 CVec2 g_fe_4A3050;                                       // 0x004A3050
-float g_fe_56F024 = StartValue(496.0f);                  // 0x0056F024   // q6x: until textpanel.h read krTextExtentX
 // ==== end of data ====

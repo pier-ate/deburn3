@@ -30,8 +30,8 @@ typedef void (*PFN_FeRectDraw)(SFeRect *rect, void *ctx);
 // count and one colour per corner on the stack.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
-// A per-TU .bss copy with a dynamic initialiser (0x752F74), read as a variable, not folded.
-static float kByteScale = 1.0f / 255.0f;
+// 1/255, filled at start-up (0x2CC0B0, in row 579's file), so it is read as a variable, not folded.
+extern float g_2dByteScale;         // 0x00752F74
 
 static __forceinline CVec4 FeBytesToVec4(const unsigned char *b)
 {
@@ -54,9 +54,9 @@ void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx)
     CVec4 left = FeBytesToVec4(bytes);
     CVec4 right = FeBytesToVec4(bytes + 4);
     CVec4 cols[4];
-    cols[0] = left * spr->colour * kByteScale;
+    cols[0] = left * spr->colour * g_2dByteScale;
     cols[1] = cols[0];
-    cols[2] = right * spr->colour * kByteScale;
+    cols[2] = right * spr->colour * g_2dByteScale;
     cols[3] = cols[2];
     CVec2 q[4];
     q[0] = spr->pos;
@@ -79,8 +79,8 @@ void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
     CVec4 left = FeBytesToVec4(bytes);
     CVec4 right = FeBytesToVec4(bytes + 4);
     CVec4 cols[4];
-    cols[0] = left * spr->colour * kByteScale;
-    cols[1] = right * spr->colour * kByteScale;
+    cols[0] = left * spr->colour * g_2dByteScale;
+    cols[1] = right * spr->colour * g_2dByteScale;
     cols[2] = cols[0];
     cols[3] = cols[1];
     CVec2 q[4];

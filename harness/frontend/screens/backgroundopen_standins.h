@@ -8,7 +8,7 @@
 #ifndef BGO_NO_SCREENW
 float g_fe_56FD58;
 #endif
-float     g_fe_56FDE8;
+static volatile float s_krBackgroundMenuExtentY[1]; extern const float krBackgroundMenuExtentY = s_krBackgroundMenuExtentY[0];
 #ifndef BGO_NO_4D4248
 #endif
 #ifndef BGO_NO_4D4244

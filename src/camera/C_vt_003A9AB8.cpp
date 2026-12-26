@@ -89,9 +89,7 @@ struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
 static const float kShotMinDist = 15.0f;        // 0x003B16B4
 static const float kShotMaxDist = 50.0f;        // 0x003B16B8
 #define kShotSide g_k3A7F34                     // 0x003A7F34 10.0f side offset of the far edge (mode 1)
-static const float kShotEyeHeight = krShotEye;      // 0x003A1514 (mode 1)
 static const float kShotFovAhead = 60.0f;       // 0x003B17E8 (mode 1)
-static const float kShotRoadsideHeight = krShotRoadside;  // 0x003A2D50 (mode 0)
 #define kShotFovRoadside g_k3A795C              // 0x003A795C 25.0f (mode 0)
 
 // (f22a: RoadFind 0x1752A0 lives in its home TU, src/ai/ai_016.cpp; the MVP copy that sat here is gone)
@@ -168,7 +166,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         d.Normalise();
         d = d * ahead;
         d = Vec4Add(d, look.row[3]);
-        look.row[3].y = look.row[3].y + kShotEyeHeight;
+        look.row[3].y = look.row[3].y + krShotEye;
         look = CamLookAt(&look, &d, &g_camUp);
         out->Pose().FromMatrix(look);
         out->m_10 = kShotFovAhead;
@@ -212,7 +210,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         w.v = BlendKeys(m_18, (CKeyIndex *)m_08->m_track, entry, m_0C).v;
         CVec4 r = ShotLanePoint(m_1C, m_18, m_08);
         w.v = _mm_add_ps(w.v, (r * krShotSlide).v);
-        w.y = w.y + kShotRoadsideHeight;
+        w.y = w.y + krShotRoadside;
         out->pos = w;
         break;
     }

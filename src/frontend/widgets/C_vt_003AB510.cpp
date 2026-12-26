@@ -60,7 +60,7 @@ const float krCreditsGameLogoCentrePosY = krLayoutCentreY;              // 0x005
 extern SVec4Init g_fe_4088D0Data;  // 0x004088D0 (the inner node's pos and size)
 #define g_fe_4088D0 ((CVec4 &)g_fe_4088D0Data)
 #define g_feTitleLogo4645D0 IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0 (the BURNOUT 3 logo texture)
-extern CVec2     g_feTitleLogoUV[2];    // 0x00557760 (uv0, uv1)
+#include "frontend/feiconuvs.h"          // g_iconRects: [11] (0x00557760) is the logo
 
 // 0x1C1530 CGt2dFrame::AddChild inlined (as in C_vt_003AB4C8.cpp): the free-list take with the
 // early `return 0`.
@@ -237,8 +237,8 @@ bool C_vt_003AB510::Func_EE710()
         white.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         logoPos.y = krCreditsGameLogoCentrePosY;
-        ((CFeSprite *)m_28)->SetImage(&logoPos, &pivot, &logoSize, &white, g_feTitleLogo4645D0, &g_feTitleLogoUV[0],
-                                      &g_feTitleLogoUV[1], 0);
+        ((CFeSprite *)m_28)->SetImage(&logoPos, &pivot, &logoSize, &white, g_feTitleLogo4645D0, &g_iconRects[11].uv0,
+                                      &g_iconRects[11].uv1, 0);
     }
     *(float *)&m_2c = g_audioTime;
     return true;

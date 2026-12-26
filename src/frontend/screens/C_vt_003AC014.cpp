@@ -46,7 +46,7 @@ inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
 void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp; ret 4)
 void Func_77BC0();                                  // 0x00077BC0
 
-extern float  g_fe_56FDE8;                          // 0x0056FDE8 (the screen height static, placeholder name)
+extern const float krBackgroundMenuExtentY;         // 0x0056FDE8 (C_vt_003AB4F0.cpp's copy of the screen height)
 
 // Gives the caller its `and esp,-16` frame without a 16-byte object in the caller's own body (conv.h
 // CONV_ALIGN16_OBJ; R11 / esc43). esc684: with a `CVec4 dead` and CVec2 rectangle locals in Activate itself,
@@ -76,7 +76,7 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(texId, layer);
     w->m_handle = (int)spr;
-    float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
+    float size[2] = { g_fe_56FD58, krBackgroundMenuExtentY };
     float pivot[2] = { 0.0f, 0.0f };
     float anchor[2] = { 0.0f, 0.0f };
     spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feFade.m_black);

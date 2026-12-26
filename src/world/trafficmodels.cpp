@@ -1596,7 +1596,6 @@ void __stdcall TrafficReset_1A1E10(void *traffic)
 #include "render/water.h"
 #include <stdlib.h>
 class CViewCamera;
-extern float g_trafficDrawDist2;                         // 0x0060E944
 #include "core/vec4init.h"
 extern SVec4Init g_axisXData;  // 0x004175F0 (1, 0, 0, 0)
 extern SVec4Init g_axisYData;  // 0x00417600 (0, 1, 0, 0)
@@ -1934,5 +1933,4 @@ SVec4Init g_glowVecsData[5] = {                          // 0x00417620
 };
 unsigned char g_trafficLaneMask[0x3E80];                 // 0x00494F00
 unsigned char g_edgeBits[4000];                          // 0x00498D80
-float g_trafficDrawDist2 = StartValue(75625.0f);         // 0x0060E944
 // ==== end of data ====

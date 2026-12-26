@@ -131,7 +131,7 @@ struct CTrailDef
     int   points;                       // +0x60 points for the normal pool
     int   pointsBig;                    // +0x64 for the big pool (scaled by 2/3)
     const char *texture;                // +0x68 "fxspark"
-    int   f6C, f70;                     // +0x6C (0)
+    float f6C, f70;                     // +0x6C (0; floats: the start-up code 0x261360 stores them from the register of its 0.0f, q25x)
     float f74, f78;                     // +0x74 (1, 0.875)
 };
 typedef char CheckSize_CTrailDef[sizeof(CTrailDef) == 0x7C ? 1 : -1];

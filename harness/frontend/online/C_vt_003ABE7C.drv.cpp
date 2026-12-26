@@ -181,5 +181,6 @@ bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *tex
     return p[5] != 0;
 }
 
-int g_fe_557740[4];
-void *volatile g_escapeBars[] = { g_fe_557740, g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_feFade.m_text };
+#include "frontend/feiconuvs.h"
+CFeUVRect g_iconRects[21];
+void *volatile g_escapeBars[] = { g_iconRects,g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_feFade.m_text };

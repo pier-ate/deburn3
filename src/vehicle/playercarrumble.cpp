@@ -118,7 +118,8 @@ template <class T> static inline T &CarAt(void *base, int offset) { return *(T *
 struct CImpulseBody;
 float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 
-extern CVec4 g_gravity4;                                    // 0x0040A8A0 (0, -20, 0, 0), .data
+#include "core/vec4init.h"
+extern CVec4F g_gravity4;                                   // 0x0040A8A0 (0, -20, 0, 0), .data
 // 0x00107950 (ten stack arguments, caller-pop; src/traffic/C_vt_003B1188.cpp). Only for +0x20C == 1 with 0x4A52B2 set.
 bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
                          CVec4 *a, CVec4 *b, CVec4 *push);
@@ -127,7 +128,6 @@ bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *p
 // g1: not const, as above (dynamic initialisers 0x2B92A0, 0x2B9280).
 static float g_contactSlideImpulse = 1440000.0f;           // 0x005A538C
 static float g_contactRestSpin = 0.09f;                    // 0x005A3A94
-extern CVec4 g_gravity4;                                    // 0x0040A8A0 (0, -20, 0, 0), .data
 int g_3EBF60 = -1;                                       // 0x003EBF60
 float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };   // 0x0041A4EC
 extern const float g_k39B2B0 = 0.35f;                    // 0x0039B2B0

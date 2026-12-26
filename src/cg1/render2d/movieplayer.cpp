@@ -140,8 +140,3 @@ void CViewCamera::Update()
 
     CopyMatrix(m_texProj, TexProjection(m, m_offset, inv));
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/startvalue.h"
-float g_2dTextSlant = StartValue(0.6f);                  // 0x00752F70
-// ==== end of data ====

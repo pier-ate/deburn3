@@ -970,9 +970,6 @@ void AllocTrailMemory()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const float g_k395BE0 = 128.0f;                   // 0x00395BE0
-CTrailDef g_trailDefs[6] = {                             // 0x00418EA0 (q3x: all six; only the first twenty floats were here)
-#include "traildefs.inc"
-};
-void *g_trailBuffer;                                     // 0x0045D194
+void *g_trailBuffer;                                    // 0x0045D194
 char g_trailMemory[16384];                               // 0x0047A270
 // ==== end of data ====

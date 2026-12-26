@@ -131,13 +131,26 @@ def write(m):
         w.writerows(moves)
     src = sorted(os.path.relpath(p, ROOT).replace("\\", "/") for p in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True) if "_variant_" not in p)
     left = [p for p in src if p not in n_in and not p.startswith("src/eaonline")]
+    behind = {}
+    named = {}                  # (q25x) rows without a function: the file name given by hand (gamemodes_r040.cpp, online_r273.cpp ..) stays
+    with open(os.path.join(CFG, "link_order.csv"), encoding="utf-8") as f:
+        for q in csv.DictReader(f):
+            if q["row"] and q["src"] and q["note"].startswith("a file of the game without code"):
+                named[q["row"]] = q["src"]
+            m = re.match(r"start-up segment \d+, behind row (\d+)", q["note"])
+            if m:                   # a file without a row: its line stays behind that row
+                behind[m.group(1)] = q
+    left = [p for p in left if p not in set(named.values()) | set(target.values()) | {q["src"] for q in behind.values()}]
     with open(os.path.join(CFG, "link_order.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow("order,row,src,present,note".split(","))
         k = 0
         for q in m.rows:
             r = q["row"]
-            w.writerow([k, r, target.get(r, ""), " ".join(sorted(per.get(r, ()), key=lambda p: -per[r][p])), "" if r in target else "a file of the game without code of its own: header constants only"])
+            w.writerow([k, r, target.get(r, named.get(str(r), "")), " ".join(sorted(per.get(r, ()), key=lambda p: -per[r][p])) or named.get(str(r), ""), "" if r in target else "a file of the game without code of its own: header constants only"])
+            if str(r) in behind:
+                q = behind[str(r)]
+                w.writerow(["%d.5" % k, "", q["src"], q["present"], q["note"]])
             k += 1
         for p in left:
             w.writerow([k, "", p, p, "no function of the game: place not known"])

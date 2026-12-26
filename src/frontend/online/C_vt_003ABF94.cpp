@@ -1561,7 +1561,7 @@ extern const float krScrollLobbyAnchorY;  // 0x005718A4
 extern const float krRowPitch;  // 0x005718AC the row pitch
 extern const float krVSelectScrollArrowOffset;  // 0x0057190C
 extern const float krScrollBarClearance;  // 0x00571950
-extern float g_fe_5718C8;               // 0x005718C8
+extern const float krScrollListMenuExtentX;     // 0x005718C8 (C_vt_003AB588.cpp's copy of the screen width)
 
 // AddEntry expanded in place (the game inlines it at some sites and calls 0x92160 at others).
 static __forceinline void AddEntryHere(COnlineScreen3ABF94 *s, int textId, int value)
@@ -1607,7 +1607,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     float rowTop = row->size.x;
     float top = krScrollBarClearance + rowTop;
     CFeSpriteSetup *bar = (CFeSpriteSetup *)w->Raw<void *>(0x38);
-    float base = g_fe_5718C8;
+    float base = krScrollListMenuExtentX;
     t = (top - base) * t + base;
     float diff = t - top;
     CVec2 pivot(0.0f, 0.5f);

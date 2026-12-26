@@ -9,7 +9,7 @@ CgsID g_id;
 
 // q7x: the table's start-up function stays only when something reads the table (0x115130 does in the game).
 struct SBlastTune { float force, range; };
-extern SBlastTune g_blastTable[66];     // 0x005A8D18
+extern SBlastTune g_blastTable[NUM_CARS];     // 0x005A8D18
 float g_waveRange;
 
 struct CLoader {char pad[0x570]; CTrackSplines *splines; };

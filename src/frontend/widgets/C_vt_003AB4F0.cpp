@@ -22,6 +22,10 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
+// q25x: this file's krLayoutSizeY (0x0056FDE8) is external under a name of its own, because C_vt_003AC014.cpp, C_vt_003AC06C.cpp and
+// backgroundopen.h read it (code of this file that the game expands there) and have a krLayoutSizeY themselves. The name keeps the .bss order.
+extern const float krBackgroundMenuExtentY;
+#define krLayoutSizeY krBackgroundMenuExtentY
 #include "core/consts/layout.h"
 #include "core/inobject.h"
 #include "frontend/widgetmgr.h"
@@ -654,9 +658,3 @@ void CB3BackgroundComponent::Close()
         slotBuf++;
     } while (--remaining);
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/startvalue.h"
-#include "core/vec4init.h"
-float g_fe_56FDE8 = StartValue(480.0f);                  // 0x0056FDE8   // q6x: until C_vt_003AC014.cpp, C_vt_003AC06C.cpp, backgroundopen.h read their inlined copy of the code that reads this file's krLayoutSizeY
-// ==== end of data ====

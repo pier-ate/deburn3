@@ -10,7 +10,8 @@
 
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500
 extern CVec4 g_contactScratch;                                      // 0x005A62D0
-CVec4 g_gravity4;                                                   // 0x0040A8A0 (0, -20, 0, 0), .data: movaps-loaded
+#include "core/vec4init.h"
+CVec4F g_gravity4(0.0f, -20.0f, 0.0f, 0.0f);                        // 0x0040A8A0, .data: movaps-loaded
 
 bool SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body)
 {

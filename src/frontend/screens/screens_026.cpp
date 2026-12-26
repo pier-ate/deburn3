@@ -698,7 +698,7 @@ extern const float krBoardAnchorX; extern const float krTableHeight; extern cons
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_boardCellSizes[9] = { 15.0f, 170.0f, 100.0f, 110.0f, krSessionWaitSeconds, 5.0f, 5.0f, 5.0f, 5.0f }; // 0x003EAFF4
+float g_boardCellSizes[9] = { 15.0f, 170.0f, 100.0f, 110.0f, 115.0f, 5.0f, 5.0f, 5.0f, 5.0f }; // 0x003EAFF4 (q25x: with krSessionWaitSeconds the rest becomes start-up code)
 CPromptButtons g_promptButtons[10] = {                   // 0x003EBC98
     { 15, 15 }, { 15, 15 }, { 0, 15 }, { 1, 15 }, { 0, 1 }, { 2, 1 }, { 2, 3 }, { 4, 5 }, { 15, 15 }, { 13, 14 },
 };

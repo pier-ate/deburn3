@@ -38,15 +38,15 @@ extern const int g_carNameIds[NUM_CARS] = {         // 0x003A03F8 text ids of th
 extern const int g_carDescIds[NUM_CARS] = {         // 0x003A0508 .. and description
 #include "cardescids.inc"
 };
-// Per car: force and range of the wave a wrecked car sends out (vehicle/surfaces.cpp 0x115130). The first 66 cars only: the last has no entry in
-// the game either (0x5A8F28 holds 98.4985, a header constant). Steps of 0.5 and 10 over the basic car: the game fills the table in a start-up
-// function (it lies in .bss), so every entry is computed from the two constants.
+// Per car: force and range of the wave a wrecked car sends out (vehicle/surfaces.cpp 0x115130). Steps of 0.5 and 10 over the basic car: the game fills
+// the table in a start-up function (0x2C1870; it lies in .bss), so every entry is computed from the two constants. (q25x) One entry for every
+// car: that function stores 3.5 and 45 for the last one too (0x5A8F28, 0x5A8F2C).
 struct SBlastTune { float force, range; };          // vehicle/surfaces.cpp
 const float krWreckWaveForce = 2.0f;                // 0x003A0614
 const float krWreckWaveRange = 15.0f;               // 0x003A0618
 #define WRECK_WAVE(step) { krWreckWaveForce + step * 0.5f, krWreckWaveRange + step * 10.0f }
-extern SBlastTune g_blastTable[66];
-SBlastTune g_blastTable[66] = {                     // 0x005A8D18
+extern SBlastTune g_blastTable[NUM_CARS];
+SBlastTune g_blastTable[NUM_CARS] = {                    // 0x005A8D18
     WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0),
     WRECK_WAVE(0), WRECK_WAVE(1), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0),
     WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(1), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0),
@@ -55,7 +55,7 @@ SBlastTune g_blastTable[66] = {                     // 0x005A8D18
     WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0),
     WRECK_WAVE(0), WRECK_WAVE(1), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(0), WRECK_WAVE(5), WRECK_WAVE(0),
     WRECK_WAVE(0), WRECK_WAVE(1), WRECK_WAVE(1), WRECK_WAVE(1), WRECK_WAVE(2), WRECK_WAVE(2), WRECK_WAVE(2), WRECK_WAVE(3),
-    WRECK_WAVE(3), WRECK_WAVE(3),
+    WRECK_WAVE(3), WRECK_WAVE(3), WRECK_WAVE(3),
 };
 extern const CgsID g_carUnlockEvents[NUM_UNLOCK_EVENTS] = {     // 0x003A0620 the event that unlocks a car, by rank
 #include "carunlockevents.inc"

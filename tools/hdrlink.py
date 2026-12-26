@@ -60,6 +60,10 @@ def rows():
             for q in csv.DictReader(f):
                 if q["row"] in prof and q["src"] and os.path.exists(os.path.join(ROOT, q["src"])):
                     _ROWS[q["src"][4:-4]] = prof[q["row"]]
+                m = re.match(r"start-up segment (\d+), behind row (\d+), headers ([\w ]+)", q["note"] or "")
+                if m and q["src"]:              # (q25x) a file without header constants in .rdata, so without a row in header_profiles.csv
+                    _ROWS[q["src"][4:-4]] = dict.fromkeys(next(iter(prof.values())), "") | {
+                        "row": m.group(2) + ".5", "segment": m.group(1), "headers": m.group(3), "src": q["src"], "own_inits": "0", "own_consts": "0"}
     return _ROWS
 
 
@@ -220,8 +224,14 @@ def link_files(names):
     out = []
     for b in names:
         k = os.path.basename(b.replace("\\", "/"))[:-4].lower()
-        if k not in known and k.startswith(("rep_", "add_")):
+        while k not in known and k.startswith("rep_") and "__" in k:     # (q25x) `while`: a replaced object that is replaced again keeps both names
             k = k.split("__", 1)[1]
+        if k not in known and k.startswith("add_"):       # (q25x) add_<file>__<the object in front>: its own name is the first part
+            own = [q for q in known if q.rpartition("__")[2] == k[4:].split("__", 1)[0]]
+            if len(own) > 1:                                # two sources of that name: the one without an object of its own
+                have = [os.path.basename(n.replace("\\", "/"))[:-4].lower() for n in names]
+                own = [q for q in own if not any(n == q or n.startswith("rep_") and n.endswith("__" + q) for n in have)]
+            k = own[0] if len(own) == 1 else k
         if k in known:
             out.append((known[k], rows().get(known[k])))
     return out
@@ -328,7 +338,7 @@ def const_runs(img, H, files, lo):
     """Our const runs (at or behind address lo) paired with the rows of the files, in link order:
     [dict(tu, row, va, game, ours, pairs [(index in the game's run, index in ours)])]"""
     G = H.Game()
-    T = [(tu, r) for tu, r in files if r]
+    T = [(tu, r) for tu, r in files if r and r["const_va"]]
     out = []
     a0, ro = img.section(".rdata")
     off = max(lo - a0, 0) // 4 * 4

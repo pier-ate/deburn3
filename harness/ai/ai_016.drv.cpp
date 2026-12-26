@@ -22,9 +22,8 @@ extern const float g_k3A7ED8;   // 0x003A7ED8 (rdataconst.h)
 
 extern CAITuning g_aiTuning;
 CVec4 g_vecUp;                          // 0x0040A8C0
-extern float g_aiNoRaceSpeed;                  // 0x005A9770
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { g_roadSegs, &g_vecUp, &g_worldTime, &g_aiNoRaceSpeed, &g_raceState };
+void *volatile harness_escape[] = { g_roadSegs, &g_vecUp, &g_worldTime, &g_raceState };
 static void (*volatile g_fp)();
 volatile int g_sink;
 int g_x, g_sh;

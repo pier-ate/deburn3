@@ -12,7 +12,7 @@ CStreak *g_style;
 bool g_flagA, g_flagB;
 void (*g_hook)();
 
-extern CTrailDef g_trailDefs[];
+CTrailDef g_trailDefs[6];           // (q25x) defined in src/render/render_r069.cpp and filled at start-up
 CStreakDef g_streakDefs[24];
 char *g_streakObjs;
 extern void *g_trailBuffer;

@@ -221,8 +221,12 @@ def source_rows(path=None):
             if r["row"].isdigit():
                 for p in r["present"].split():
                     part.setdefault(p, int(r["row"]))
-                if r["src"] in r["present"].split():
+                # (q25x) or the row's own file exists while its functions still stand in another one (header constants only)
+                if r["src"] and (r["src"] in r["present"].split() or os.path.exists(os.path.join(ROOT, r["src"]))):
                     own.setdefault(r["src"], int(r["row"]))
+            m = re.match(r"start-up segment \d+, behind row (\d+)", r["note"] or "")        # (q25x) a file without a row
+            if m and r["src"]:
+                own.setdefault(r["src"], int(m.group(1)) + 0.5)
     return {**part, **own}
 
 
@@ -582,7 +586,9 @@ def _pick(syms, objof, name, src):
             o = o.lower() if o else o
             # relink.py renames a replaced / added object rep_<stem>__<obj> / add_<stem>__<obj> (f43a / f43b: a
             # name-only annotation went "ambiguous" once its TU was replaced)
-            return o == mine or (o is not None and o.startswith(("rep_", "add_")) and o.endswith("__" + mine))
+            # (q25x) in add_<stem>__<obj> the second name is the object in FRONT of the added one, the first is its own
+            return o == mine or (o is not None and (o.startswith("rep_") and o.endswith("__" + mine)
+                                                    or o.startswith("add_" + mine[:-4].rpartition("__")[2] + "__")))
         own = [s for s in cand if is_own(objof.get(s))]
         cand = own or cand
     return cand

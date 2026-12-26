@@ -141,19 +141,30 @@ def order_objs(files, order):
 def source_objects(lines, srcs, src_root):
     """(q23x) {source: its object on the link line}. A relink folder holds only the objects it made itself, so the others are found through its
     link.rsp: an object by its name (game__eventrecords.obj), a replaced one by what follows its first part (rep_copy__game__eventrecords.obj; not by
-    the end alone: rep_x__frontend__render__render_001 is not render__render_001)."""
-    objs, reps = {}, {}
+    the end alone: rep_x__frontend__render__render_001 is not render__render_001). (q25x) An added object is add_<file>__<the object in front of it>:
+    it is named by its own file's name, so it counts only for a source that has no other object and only when one source has that name."""
+    objs, reps, adds = {}, {}, {}
     for l in lines:
         if is_obj_line(l):
             b = obj_key(line_base(l))
             objs[b] = unquote(l)
             if b.startswith("rep_"):
                 reps[b[4:]] = reps[b[4:].partition("__")[2]] = unquote(l)
-    out = {}
+            elif b.startswith("add_"):
+                adds[b[4:]] = unquote(l)
+    out, left = {}, {}
     for s in srcs:
         k = obj_key(s, src_root)
         if k in reps or k in objs:
             out[s] = reps.get(k) or objs[k]
+        else:
+            left.setdefault(k.rpartition("__")[2], []).append(s)
+    for a, o in adds.items():
+        mine = [ss for n, ss in left.items() if a.startswith(n + "__") and a[len(n) + 2:] in {obj_key(q, src_root) for q in srcs}]
+        if len(mine) == 1 and len(mine[0]) == 1:
+            out[mine[0][0]] = o
+        else:
+            print("  relink: no single source for the added object %s (%d candidates)" % (o, sum(map(len, mine))))
     return out
 
 

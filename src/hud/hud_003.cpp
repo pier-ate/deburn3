@@ -48,7 +48,7 @@ const CVec2 kBoostUV[7] = {                                             // 0x005
 // The icon's vertices as fractions of the sprite size (the polygons, kBoostPolys: vertex count, then up to four vertex indices).
 static float s_boostVerts[7][2] =       // 0x003FCF38
 {
-    { 0.0f, 0.0f }, { 0.5f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, krBoostMiddle },
+    { 0.0f, 0.0f }, { 0.5f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 0.45f },     // a literal: with krBoostMiddle the rest becomes start-up code (q25x)
     { 0.0f, 1.0f }, { 0.5f, 1.0f }, { 1.0f, 1.0f },
 };
 static __m128 s_boostTint = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70

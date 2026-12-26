@@ -47,10 +47,10 @@ extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
 
 // 0x0040A8A0: the .data gravity vector (0, -20, 0, 0), read by 0x109560, 0x109EA0 (playercarrumble.cpp) and
 // 0x126520 (traffic, which names the same address kPartGravity). Owned here: 0x109560/0x109EA0 lie in this TU's
-// range (tu_split.csv row 371). Initialised from a static __m128 so it stays static .data (the original has no
-// .CRT$XCU entry for it; `= _mm_setr_ps(..)` would make a dynamic initialiser, esc487).
-static const __m128 kGravity4Init = { 0.0f, -20.0f, 0.0f, 0.0f };
-CVec4 g_gravity4 = kGravity4Init;       // 0x0040A8A0
+// range (tu_split.csv row 371). A CVec4F (core/vec4init.h) stays in .data as in the game, which has no start-up function for it
+// (q25x: a CVec4 made from a static __m128, the form until then, had one in the whole-program link).
+#include "core/vec4init.h"
+CVec4F g_gravity4(0.0f, -20.0f, 0.0f, 0.0f);        // 0x0040A8A0
 
 // FUNCTION: 0x00106630
 // car=EAX. match_m25: a `const CVec4 &n = car->m_matrix->row[2]` local was materialised as a pointer that
@@ -1235,7 +1235,6 @@ struct CRigidBody
     char     pad214;
     char     m_215;             // +0x215
 };
-extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) in .data
 __forceinline void CVehicle::IntegrateStep(float dt)
 {
     CRigidBody *b = (CRigidBody *)this;

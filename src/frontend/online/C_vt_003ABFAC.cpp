@@ -59,7 +59,7 @@ extern const float krScrollLobbyAnchorY;  // 0x005718A4
 extern const float krRowPitch;  // 0x005718AC the row pitch
 extern const float krVSelectScrollArrowOffset;  // 0x0057190C
 extern const float krScrollBarClearance;  // 0x00571950
-extern float g_fe_5718C8;               // 0x005718C8
+extern const float krScrollListMenuExtentX;     // 0x005718C8 (C_vt_003AB588.cpp's copy of the screen width)
 extern CVec2 g_fe_4A2ED0;               // 0x004A2ED0 (0, 0)
 
 // The text box and the panel behind it (.data constants at 0x404D30..0x404D4C).
@@ -182,7 +182,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     CFeSpriteDef *row = WIDGET_AT(CFeSpriteDef *, 0x14 + idx * 4);
     float rowTop = row->size.x;
     float top = krScrollBarClearance + rowTop;
-    float base = g_fe_5718C8;
+    float base = krScrollListMenuExtentX;
     float slid = (top - base) * t + base;
     float diff = slid - top;
     CVec2 pivot(0.0f, 0.5f);

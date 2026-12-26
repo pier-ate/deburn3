@@ -175,7 +175,7 @@ extern float g_crashPartSpinKeep;       // 0x003EBF78 (.data, 0.98)
 
 // p566: harness-visible (Func_126520 below uses these)
 // 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; matrix=ESI; src/net/C_vt_003AC6E8.cpp)
-extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) .data; defined in src/vehicle/C_vt_003B1108.cpp (esc487/esc489)
+extern CVec4F g_gravity4;               // 0x0040A8A0 (0, -20, 0, 0) .data; defined in src/vehicle/C_vt_003B1108.cpp (esc487/esc489)
 static const float kPartBangVolume = 100.0f;        // 0x003A2928
 
 // esc687 (esc568 wrapper): Func_126520 is an aligned frame; called straight from it, CTrackAudio::Func_14FC80

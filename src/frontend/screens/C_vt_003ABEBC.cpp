@@ -70,7 +70,7 @@ extern const float krLeftRowX;  // 0x0057191C
 extern const float krMenuLeftBarMidY;  // 0x00571970
 extern const float krVSelectScrollArrowOffset;  // 0x0057190C
 extern const float krScrollBarClearance;  // 0x00571950
-extern float g_fe_5718C8;               // 0x005718C8
+extern const float krScrollListMenuExtentX;     // 0x005718C8 (C_vt_003AB588.cpp's copy of the screen width)
 extern const float krRowPitch;  // 0x005718AC the row pitch
 
 static __forceinline CFeBlock *StartTakeBlock(CFeHeapLayer *l)
@@ -148,7 +148,7 @@ static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
     CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
     float rowTop = row->size.x;
     float top = krScrollBarClearance + rowTop;
-    float base = g_fe_5718C8;
+    float base = krScrollListMenuExtentX;
     float slid = (top - base) * t + base;
     float diff = slid - top;
     CVec2 pivot(0.0f, 0.5f);

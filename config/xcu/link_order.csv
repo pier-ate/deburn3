@@ -11,6 +11,7 @@ order,row,src,present,note
 9,9,src/game/game_002.cpp,src/game/game_002.cpp,
 10,10,src/game/savegame.cpp,src/game/savegame.cpp,
 11,11,src/game/locks.cpp,src/game/locks.cpp,
+11.5,,src/game/game_s004.cpp,src/game/game_s004.cpp,"start-up segment 4, behind row 11, headers frametime"
 12,12,src/game/game_009.cpp,src/game/game_009.cpp,
 13,13,src/app/worldtime.cpp,src/app/worldtime.cpp,
 14,14,src/app/C_vt_003A9E5C.cpp,src/app/C_vt_003A9E5C.cpp,
@@ -39,7 +40,7 @@ order,row,src,present,note
 37,37,src/gamemodes/C_vt_003A9B18.cpp,src/gamemodes/C_vt_003A9B18.cpp,
 38,38,src/gamemodes/C_vt_003A9048.cpp,src/gamemodes/C_vt_003A9048.cpp,
 39,39,src/gamemodes/C_vt_003A9D50.cpp,src/gamemodes/C_vt_003A9D50.cpp,
-40,40,,,a file of the game without code of its own: header constants only
+40,40,src/gamemodes/gamemodes_r040.cpp,src/gamemodes/gamemodes_r040.cpp,a file of the game without code of its own: header constants only
 41,41,src/gamemodes/C_vt_003A99A8.cpp,src/gamemodes/C_vt_003A99A8.cpp,
 42,42,src/gamemodes/gamemodes_007.cpp,src/gamemodes/gamemodes_007.cpp,
 43,43,src/gamemodes/gamemodes_r043.cpp,src/gamemodes/gamemodes_r043.cpp,
@@ -272,7 +273,7 @@ order,row,src,present,note
 270,270,src/frontend/online/C_vt_003ABF9C.cpp,src/frontend/online/C_vt_003ABF9C.cpp,
 271,271,src/frontend/online/C_vt_003ABE84.cpp,src/frontend/online/C_vt_003ABE84.cpp,
 272,272,src/frontend/online/C_vt_003ABE34.cpp,src/frontend/online/C_vt_003ABE34.cpp,
-273,273,,,a file of the game without code of its own: header constants only
+273,273,src/frontend/online/online_r273.cpp,src/frontend/online/online_r273.cpp,a file of the game without code of its own: header constants only
 274,274,src/online/online_002.cpp,src/online/online_002.cpp,
 275,275,src/online/online_003.cpp,src/online/online_003.cpp,
 276,276,src/online/C_vt_003ABE64.cpp,src/online/C_vt_003ABE64.cpp,
@@ -336,7 +337,7 @@ order,row,src,present,note
 334,334,src/frontend/render/render_r334.cpp,src/frontend/render/render_007.cpp,
 335,335,src/frontend/render/render_r335.cpp,src/frontend/render/render_007.cpp,
 336,336,src/frontend/render/render_008.cpp,src/frontend/render/render_008.cpp src/frontend/render/render_007.cpp,
-337,337,,,a file of the game without code of its own: header constants only
+337,337,src/frontend/render/render_r337.cpp,src/frontend/render/render_r337.cpp,a file of the game without code of its own: header constants only
 338,338,src/frontend/render/render_010.cpp,src/frontend/render/render_010.cpp,
 339,339,src/net/net_001.cpp,src/net/net_001.cpp,
 340,340,src/net/net_002.cpp,src/net/net_002.cpp,
@@ -415,6 +416,7 @@ order,row,src,present,note
 413,413,src/audio/audio_022.cpp,src/audio/audio_022.cpp,
 414,414,src/assets/assets_001.cpp,src/assets/assets_001.cpp,
 415,415,src/assets/assets_002.cpp,src/assets/assets_002.cpp,
+415.5,,src/assets/assets_s401.cpp,src/assets/assets_s401.cpp,"start-up segment 401, behind row 415, headers frametime"
 416,416,src/assets/vehiclelist.cpp,src/assets/vehiclelist.cpp src/assets/assets_003.cpp src/assets/assets_004.cpp src/assets/assets_005.cpp,
 417,417,src/assets/assets_r417.cpp,src/assets/assets_r417.cpp,
 418,418,src/assets/assets_011.cpp,src/assets/assets_011.cpp,
@@ -477,7 +479,7 @@ order,row,src,present,note
 475,475,src/score/boostbar.cpp,src/score/boostbar.cpp,
 476,476,src/fx/fx_001.cpp,src/fx/fx_001.cpp,
 477,477,src/fx/fx_r477.cpp,src/fx/fx_r477.cpp,
-478,478,,,a file of the game without code of its own: header constants only
+478,478,src/fx/fx_r478.cpp,src/fx/fx_r478.cpp,a file of the game without code of its own: header constants only
 479,479,src/fx/fx_r479.cpp,src/fx/fx_r479.cpp,
 480,480,src/fx/C_vt_003B122C.cpp,src/fx/C_vt_003B122C.cpp,
 481,481,src/physics/corona.cpp,src/physics/corona.cpp src/fx/fx_002.cpp src/render/render_006.cpp,

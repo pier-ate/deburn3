@@ -180,7 +180,6 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);
 #include "cg1/twod.h"
 #include "world/worldenv.h"
 D3DSurface *g_effectSavedTarget, *g_effectSavedDepth;
-extern float g_envSkyBandVLo;  extern float g_envSkyBandVHi;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 C2DTexture *g_2dBoundTexture;
 // esc553: the game stores g_2dBoundTexture before reading the texture's palette byte (+0x69) at 0x18927C, so in

@@ -759,6 +759,4 @@ float g_flareGreenLift = 0.3f;                           // 0x0041A55C
 int g_sunTexA;                                           // 0x0045BC10
 int g_sunTexC;                                           // 0x0045D118
 int g_sunTexB;                                           // 0x0045D11C
-float g_envSkyBandVLo = StartValue(0.765625f);           // 0x0060E1C0   // q6x: until entitymgr.cpp read krSkyLevelY
-float g_envSkyBandVHi = StartValue(1.015625f);           // 0x0060E1C4   // q6x: until entitymgr.cpp read krHorizonNearV
 // ==== end of data ====

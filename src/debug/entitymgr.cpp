@@ -1505,11 +1505,6 @@ void PushEffectTarget();                                           // 0x00032810
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
 extern int g_sunTexA;                                               // 0x0045BC10 (texture pointer)
 extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0C
-// mvploop62: the last band's v values are two file-scope floats after g_environment (set by XCU 0x2C7868 /
-// 0x2C7888; 0x18950D / 0x189557 read them by absolute address), not env+0x180/+0x184: our CEnvironment is
-// 0x150 bytes, so Field<float>(env, 0x180) read past it (tools/mvpsizecheck.py OVERRUN-OURS).
-extern float g_envSkyBandVLo;                                       // 0x0060E1C0
-extern float g_envSkyBandVHi;                                       // 0x0060E1C4
 // (0x1ADD60 is RenderStreamDecals, above the B3_MVP section.)
 void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view);               // 0x0017F7E0 (render/render_006.cpp)
 void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)

@@ -111,7 +111,6 @@ void C_vt_003AB4B8::Reset()
     } while (n);
 }
 
-extern float g_fe_570394;               // 0x00570394 (anchor of the player badges)
 // One 8-byte pair (h7w): declared as two floats and read as a CVec2, its y fell on whichever global the link put next.
 #include "core/vec2init.h"
 extern SVec2Init g_fe_406E10Data;  // 0x00406E10 badge frame padding (6, 6)
@@ -148,7 +147,7 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
     int layer = m_layer + 1;
     int texture = g_feFade.m_texDict.m_textureId;
     CVec2 extent;                       // h5w: only x is used; as a CVec2 it keeps the game's stack slot, shared with black
-    extent.x = g_fe_570394 - 40.0f;
+    extent.x = krMenuInnerMaxX - 40.0f;
     CVec2 pos(50.0f, (float)slot * 135.0f + 105.0f);
     m_label[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, layer);
     m_frame[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, layer);
@@ -217,5 +216,4 @@ void C_vt_003AB4B8::MakeBackdrop()
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 SVec2Init g_fe_406E10Data = { 6.0f, 6.0f };              // 0x00406E10
-float g_fe_570394 = StartValue(580.0f);                  // 0x00570394
 // ==== end of data ====

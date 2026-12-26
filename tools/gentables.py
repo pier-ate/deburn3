@@ -78,7 +78,8 @@ RECORDS = [
     # q22x: u = float * krUnitScale (core/consts/unitscale.h), which the compiler does not fold: the start-up function 0x25EE20 fills
     # everything behind the first one
     ("g_streakDefs", 0x4182A0, 24, "s?2i2f3{4{B}}?13f2?3i3f2u", "src/render/streakdefs.inc"),
-    ("g_trailDefs", 0x418EA0, 6, "4{4{f}}4{f}4f2is2i2f", "src/render/traildefs.inc"),
+    # q25x: likewise 0x261360, from the first record's +0x50 on
+    ("g_trailDefs", 0x418EA0, 6, "4{4{f}}4{f}u3f2is4f", "src/render/traildefs.inc"),
     # q7x: P = pointer and count of a path, `UI_PATH(array)` (include/assets/uipaths.h)
     ("g_fe_419B90", 0x419B90, 100, "2h2iP", "src/assets/vehiclepaths.inc"),
     ("g_fe_41A360", 0x41A360, 28, "P", "src/assets/eventpaths.inc"),

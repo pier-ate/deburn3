@@ -3014,4 +3014,48 @@ differ, but 3,530 equal: 154 functions read 32.0, 40.0, 60.0, 28.0, 128, 27.0, -
 
 Final link q24f (relink of i39on's objects with the q24x files): 3,741 equal, 512 equal but for addresses, 4 differ (i39on: 3,344 / 903 / 10). Part of the gain is q23x's data step.
 
+## q25x: what is left besides the game functions' own code (2026-12-26)
+
+**1. RenderWare, EA SDK, XHV and libcmt stood 0x10 and more too high** (465 functions with a moved code operand). The extracted RenderWare object began at 0x1D7036, six filler bytes
+before the first function, but is 16-aligned, so it landed at 0x1D7046. It begins at 0x1D7040 now (tools/finallink.py).
+
+**2. Start-up code: all 13,958 functions come from our objects.** 535 were missing, all of source files of which nothing is left but the headers' constants; 176 were too many.
+- A file of the game without code is a source file with `core/consts/barrier.h` and its row's headers (config/xcu/header_profiles.csv). Two of them do not even have constants in `.rdata`
+  (start-up segments 4 and 401, core/consts/frametime.h alone): config/xcu/link_order.csv has a line without a row, note `start-up segment N, behind row R, headers ..`.
+- Too many: generated data stand-ins that include `core/consts/` or world/skytexture.h (tools/datadefs.py leaves both out), and second names for one object (g_fe_557740 and g_feTitleLogoUV are
+  g_iconRects[9] and [11]).
+- A `const float` that is no literal makes everything behind it in the same aggregate start-up code. A CVec4 of a `static __m128` has a start-up function in the whole-program link, CVec4F
+  (core/vec4init.h) has none.
+- `/EXPORT` or `/ALTERNATENAME` on a constant makes it escape: LTCG then moves no store across its loads (0xB9620, 0xE2D80, 0xE33B0 differed). A header constant that another file needs is made external
+  under a name of its own: `extern const float X;` and `#define krHeaderName X` before the include.
+- The comparison by instructions stops at 128 of them. 0x2C1870 (145) hid that g_blastTable (0x5A8D18) had 66 entries for 67 cars: the last car's wave when it is wrecked was read behind the table.
+  Compare distances as well: every start-up function must stand at one distance from the game's.
+
+**3. Room in `.text`.** With all start-up code ours, `.text` is as long as the game's, and one alignment step too much moves `.rdata` and with it every redirected data address (link q25e: 1,064
+functions equal instead of 3,744, only because of 0x60 bytes). The trap bytes stand at the end of our own `.rdata` now. One byte is left: /OPT:ICF keeps libcmt's `__fpclear` 0x244DA4 (`ret`) where the
+game keeps `~DLBufferList` 0x24FC8C, and alignment makes 0x10 of it. finallink.py then tries 1 to 23 unreferenced COMDATs ("q20x", 1); one was enough. Link q25g: 4,020 functions equal, 237 equal but for addresses, 0 differ (i40on: 3,744 / 513 / 0); every
+start-up function at the game's address, 441,840 bytes equal, nothing copied for them.
+Left of the 237: the EA SDK stands 0x10 too low (174 functions, 168 of them only for that) from 0x211320 on, because BuddyRosterName 0x211310 is folded into xvoice's equal `_GetCurrentFrameStateSC` 0x228F30 where the game keeps
+buddyapi's copy: a second choice of the same kind. Compute a number of COMDATs that settles both with `order()` of tools/linkicf.py. The rest: a value of the const block (45).
+
+**4. What xbe_finalize refuses** (exit code 1): the digests of .text, XMV, DSOUND, WMADEC, XONLINE, XNET, D3D, XPP, .rdata, .data and XON_RD; the size of .rdata (4,547,420 for 289,684) and of XON_RD
+(+0x40); the addresses and raw offsets of every section behind .rdata; the file size. Not refused, but different: the list of library versions (LIBCPMT and LIBC missing, XONLINES flags 0x2001 for
+0x2007, XVOICE 0x4001 for 0x4004). Equal: XGRPH, DOLBY, .data1, and the title pictures, which are copied.
+
+**5. Why our file has 8.6 MB instead of 4.3 MB.** `--data-at-orig` puts the original's .rdata, .data and .bss into our .rdata as one run at their addresses. The .bss, 3,477,904 bytes of zeros, is stored in
+the file that way. Our own .rdata (352,732) and .data (460,032) stand behind it a second time. The size goes away with that recipe, not before.
+
+**6. Next steps by bytes** (tools/imagestatus.py on q25g; upper bounds, because pairing says nothing about the values):
+
+| step | bytes | what is missing |
+|---|---|---|
+| our own .rdata / .data / .bss at the game's addresses instead of the copy | 340,507 of game data; the 4.3 MB too much | the order of the data (LTCG's hash of names, tools/placerun.py), 106,496 bytes that no object of ours covers, 8,234 with another value |
+| library data | 256,980 | with the first row: the real libraries bring it |
+| EA SDK 0x10 higher | 94,170, and most of the 139,360 of game code equal but for addresses | the ICF choice at 0x211310 (3 above); cheapest step |
+| start-up functions | 35,744 | addresses of data |
+| C runtime, voice library, other libraries | 9,652 + 8,844 + 21,735 | addresses of data, and the ICF choices of "q20x" |
+| RenderWare | 233,120 | no source and no library of this build |
+| library files of another version | 104,848 network, 6,884 voice | an XDK with that version |
+| title pictures | 14,336 | the pictures as source files |
+
 

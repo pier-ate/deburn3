@@ -758,6 +758,8 @@ def _cpp_context(cpp):
             if m:
                 if m.group(1).endswith((".cpp", ".c")):
                     continue          # an included TU would duplicate its definitions
+                if m.group(1).startswith("core/consts/") or m.group(1) == "world/skytexture.h":
+                    continue          # (q25x) no types there, and each adds start-up functions the game does not have (169 in i39on)
                 local = os.path.join(here, m.group(1))
                 if os.path.exists(local):
                     s = '#include "%s"' % os.path.abspath(local).replace("\\", "/")

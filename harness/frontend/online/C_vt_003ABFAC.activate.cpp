@@ -215,7 +215,7 @@ static volatile float s_krScrollLobbyAnchorY[1]; extern const float krScrollLobb
 static volatile float s_krRowPitch[1]; extern const float krRowPitch = s_krRowPitch[0];
 static volatile float s_krVSelectScrollArrowOffset[1]; extern const float krVSelectScrollArrowOffset = s_krVSelectScrollArrowOffset[0];
 static volatile float s_krScrollBarClearance[1]; extern const float krScrollBarClearance = s_krScrollBarClearance[0];
-float g_fe_5718C8;
+static volatile float s_krScrollListMenuExtentX[1]; extern const float krScrollListMenuExtentX = s_krScrollListMenuExtentX[0];
 CFeUVRect g_iconRects[32];              // 0x005576B0
 
 // 0xCD7F0: this=ECX (kept), calls out.

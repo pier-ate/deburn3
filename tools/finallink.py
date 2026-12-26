@@ -175,6 +175,8 @@ class FinalBlobs(mvplink.Blobs):
             for r in self.regions:              # (q20x) 0x24D594 is int3 padding behind the import jumps: with it the part began 0x10 late
                 if r["start"] == 0x24D594:
                     r.update(start=0x24D5A0, name="code_24d5a0")
+                elif r["start"] == 0x1D7036:    # (q25x) the same behind the first six: RenderWare's first function is 0x1D7040, and a
+                    r.update(start=0x1D7040, name="code_1d7040")     # 16-aligned section with 6 bytes of lead went to the next boundary, +0x10
             for q in libs.qfe if qfe else ():
                 q["regions"], q["blob_names"] = [], []
                 for s, lo, hi, flags in q["parts"]:
@@ -1026,8 +1028,9 @@ def main():
         sup = []
         if traps:
             tc = Coff()
-            # (p6x) in .text$yb, behind every other .text: in .text it stood between the game and XAPILIB
-            ti = tc.section(".text$yb", b"\xcc" * (len(traps) + 15 & ~15), Coff.CODE)
+            # (p6x) in .text it stood between the game and XAPILIB. (q25x) Now that every start-up function is ours, .text is as long as the
+            # game's and has no room for them (0x60 bytes in .text$yb moved .rdata and with it all data): at the end of our own .rdata
+            ti = tc.section(".rdata$zzz", b"\xcc" * (len(traps) + 15 & ~15), Coff.RDATA)
             for i, n in enumerate(sorted(traps)):
                 tc.symbol(n, ti, i)
             sup = [os.path.join(OUT, "mvp_traps.obj")]
@@ -1097,7 +1100,17 @@ def main():
         # pad .text (a .text$ya group: after every .text contribution, before the initialiser bodies) until the
         # .rdata section, i.e. the thunk table and the data run behind it, starts at the original's VA
         rd_orig = next(s["va"] for s in x.sections if s["name"] == ".rdata")
-        for k in range(4):
+        icf_pads, icf_tries = 0, [1, 2, 3, 4, 6, 9, 14, 23]         # (q25x)
+
+        def pad_obj(size, comdats):
+            pc = Coff()
+            pc.section(".text$ya", b"\xcc" * size, Coff.CODE & ~0x00F00000 | Coff.align_flag(16))
+            for i in range(comdats):
+                pc.symbol(f"_icfpad_{i}", pc.section(".text", b"\xc3", Coff.CODE, comdat=2), 0)
+            p = os.path.join(OUT, "textpad.obj")
+            pc.write(p)
+            return p
+        for k in range(4 + len(icf_tries)):
             secs = {}
             for n_, rva_ in pe_section_rvas(os.path.join(OUT, "default.exe")):
                 secs.setdefault(n_, rva_)
@@ -1109,8 +1122,19 @@ def main():
             if pad + rd_orig - rd_ours < 0:
                 region = next((r for r in blobs.regions if r["name"] == "xcu_init"), None)
                 if region is None or not traps:
-                    print("  .rdata is already past the original's address: no pad can fix it", flush=True)
-                    break
+                    # (q25x) no blob of start-up code left to shorten. The usual rest is one byte: /OPT:ICF keeps the `ret` of libcmt's
+                    # __fpclear (0x244DA4) where the game keeps ~DLBufferList's (0x24FC8C), and alignment makes 0x10 of it. The choice depends
+                    # on the number of all COMDATs (final-link.md "q20x"), so try a few unreferenced ones, which /OPT:REF drops again.
+                    if not icf_tries:
+                        print("  .rdata is already past the original's address: no pad can fix it", flush=True)
+                        break
+                    icf_pads, pad = icf_tries.pop(0), 0
+                    print(f"  .rdata is past the original's address: {icf_pads} unreferenced COMDATs", flush=True)
+                    rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub, pad_obj(pad, icf_pads)],
+                                                            link_aliases, False, f"pad{k}", extra_args)
+                    if not (ok and rc == 0):
+                        break
+                    continue
                 # (p6x) shorten the initialiser blob by the missing bytes instead of asking for another run; the pad takes
                 # up the rounding, and the initialiser table's entries for the bodies cut off go to a trap byte
                 cut = (rd_ours - rd_orig - pad + 0xFF) & ~0xFF
@@ -1123,10 +1147,7 @@ def main():
                             {int(t[3:], 16) for t in aliases.values() if t.startswith(("_f_", "_d_"))})
                 print(f"  .rdata is past the original's address: init-cut is now {a.init_cut:#x}", flush=True)
             pad += rd_orig - rd_ours + cut
-            pc = Coff()
-            pc.section(".text$ya", b"\xcc" * pad, Coff.CODE & ~0x00F00000 | Coff.align_flag(16))
-            padobj = os.path.join(OUT, "textpad.obj")
-            pc.write(padobj)
+            padobj = pad_obj(pad, icf_pads)
             rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub, padobj],
                                                     link_aliases, False, f"pad{k}", extra_args)
             if not (ok and rc == 0):

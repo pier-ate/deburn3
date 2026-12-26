@@ -46,7 +46,7 @@ inline float UnplacedConstants235(float r) { return r * krPopupWidth; }
 
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
 #define g_fe_4AED44 IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4)
-extern float       g_fe_56FDE8;         // 0x0056FDE8
+extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (C_vt_003AB4F0.cpp's copy of the screen height)
 
 // esc504: the accept test as a forwarding inline (esc500 case 2): written in Slot0, whose CVec2 locals make it an
 // aligned holder, the ButtonAPressed call would re-home 0x179D0's edge (game EBX) to the stack.
@@ -128,7 +128,7 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
         int layer = FeFaderBegin(w, 3);
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, layer);
         w->m_handle = (int)spr;
-        float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
+        float size[2] = { g_fe_56FD58, krBackgroundMenuExtentY };
         float pivot[2] = { 0.0f, 0.0f };
         float anchor[2] = { 0.0f, 0.0f };
         spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feFade.m_black);

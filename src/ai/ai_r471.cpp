@@ -183,7 +183,6 @@ struct CAIDesiredRacer
     char            pad2444[0x2450 - 0x2444];
     int             m_2450;             // +0x2450
 };
-extern float g_aiNoRaceSpeed;           // 0x005A9770 (.data, 0.0 at boot; set elsewhere)
 
 // The CVec4 copy lives in a forceinline helper that calls nothing: written in Update's own body it makes Update a
 // 16-class caller, which re-homes TargetSpeedA/B's EBX `this` (two levels down, through UpdateTargetSpeed) on the stack
@@ -353,7 +352,6 @@ float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
 // static initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
 #include "core/startvalue.h"
 extern CAITuning g_aiTuning;
-extern float g_aiNoRaceSpeed;
 
 // FUNCTION: 0x001718a0 ?Prepare@CB3AIDriver@@QAE_NXZ
 // Resets the driver's steering state (this = the planner block at driver+0x1A00), then builds
@@ -681,7 +679,7 @@ void CB3AIDriver::CalculateDesiredSpeed()
     m_9c4 = road;
     racer = (CAIDesiredRacer *)m_racer;
     if (racer->m_state == 0) {
-        float cap = g_aiNoRaceSpeed;
+        float cap = kr50MilesPerHour;       // 0x005A9770
         m_9c4 = cap;
         m_9c4 = MinF(cap, speed);
     } else if (racer->m_kind == 1 && !useTarget) {

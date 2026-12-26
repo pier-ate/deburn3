@@ -184,7 +184,7 @@ class Blobs:
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         md.detail = True
         funcs = sorted(self.funcs)
-        out = set()
+        out, by = set(), {}
         for site, typ, tgt, kind, conf in self.relocs:
             r = self.region_of(site)
             # a jump-table entry is data inside .text: the linear sweep decodes the table itself (0x2080D0
@@ -195,12 +195,14 @@ class Blobs:
             f = funcs[i] if i >= 0 else site
             if not 0 <= site - f <= 0x4000:
                 continue
-            for ins in md.disasm(self.x.read_va(f, site - f + 16), f):
-                if ins.address <= site < ins.address + ins.size:
-                    if (ins.mnemonic in ("test", "and", "or", "xor") and ins.address < site == ins.address + ins.size - 4
-                            and ins.operands[-1].type == capstone.x86.X86_OP_IMM):
-                        out.add(site)
-                    break
+            by.setdefault(f, set()).add(site)
+        # (q25x) one sweep per function instead of one per site: the same answer, minutes less with every game function as a blob
+        for f, sites in by.items():
+            for ins in md.disasm(self.x.read_va(f, max(sites) - f + 16), f):
+                site = ins.address + ins.size - 4
+                if site > ins.address and site in sites and ins.mnemonic in ("test", "and", "or", "xor") \
+                        and ins.operands[-1].type == capstone.x86.X86_OP_IMM:
+                    out.add(site)
         return out
 
     def region_of(self, va, end_ok=False):

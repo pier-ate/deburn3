@@ -1123,7 +1123,7 @@ struct SOnlineGrid
     SOnlineGridRow  rowData[5];         // +0xA0
 };
 typedef char CheckSize_SOnlineGrid[sizeof(SOnlineGrid) == 0x134C - 0x1270 ? 1 : -1];
-extern int g_fe_557740[4];              // 0x00557740 four words copied into every bar
+#include "frontend/feiconuvs.h"         // g_iconRects: [9] (0x00557740) is copied into every bar
 struct SBarWords2 { int w[2]; };
 
 // FUNCTION: 0x0009e160
@@ -1176,8 +1176,8 @@ void COnlineScreen3ABE7C::Func_9E160()
                     RawAt<CVec2>(&Bar(i - 1), 0x10) = CVec2(krArrowIconWidth, krArrowIconHeight);
                     Bar(i - 1).colour = g_feFade.colour;
                     RawAt<int>(&Bar(i - 1), 0x30) = (int)g_feTexture46469C;
-                    RawAt<SBarWords2>(&Bar(i - 1), 0x20) = *(const SBarWords2 *)&g_fe_557740[0];
-                    RawAt<SBarWords2>(&Bar(i - 1), 0x28) = *(const SBarWords2 *)&g_fe_557740[2];
+                    RawAt<SBarWords2>(&Bar(i - 1), 0x20) = *(const SBarWords2 *)&g_iconRects[9].uv0;
+                    RawAt<SBarWords2>(&Bar(i - 1), 0x28) = *(const SBarWords2 *)&g_iconRects[9].uv1;
                     RawAt<CVec2>(&Bar(i - 1), 0x18) = CVec2(0.5f, 0.5f);
                     Cell(i * 5 + j).data = &Bar(i - 1);
                 }
