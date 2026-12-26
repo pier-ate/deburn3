@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 107 sections, 306 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 108 sections, 310 KB
 
 | # | Section | File |
 |---|---|---|
@@ -668,6 +668,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 649 | o4x: one game object, one object of ours: the event request; ties on symbol numbers in a relink (2026-12-26) | this file |
 | 650 | o5x: what the profile works out (0x44CFC8, 0x278 bytes) is one object; what changes when 30 globals become members (2026-12-26) | this file |
 | 651 | p3x: the front end's request 0x463C78 and the two profile copies are one object each; census of the parts that still stand alone (2026-12-26) | this file |
+| 652 | o1x: a vector that only inlined functions touch has late numbers; force the orders before hunting for numbers; give a global its own place in the address chains (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3687,4 +3688,30 @@ relink on ltcgfull_i30: 0x5C380 and 0x5F4A0 turned, both ties on the symbol pad 
    lines, exchanged). 0xF31E0: both counters numbered before the colour: 11 bad pads -> 6. Exchange the two first uses before looking for another form.
 4. **An #include added to a shared header turns ties in files nobody touched** (eventrecords.cpp 0x5F0A0, 0x5F4A0, 0x5FD30 and 0xBA6A0 went 0 -> 2 / 6 in the harness while other batches edited headers). Compare padscan.py before
    and after, not the score alone.
+
+## o1x: a vector that only inlined functions touch has late numbers; force the orders before hunting for numbers; give a global its own place in the address chains (2026-12-26)
+
+0x5CA10 DrawGradientQuads 60 -> MATCH in plain C++, at the first harness build, and in the whole-program link (relink of ltcgfull_i29: 0x5B670, 0x5C380, 0x5CA10 gained, 0 lost). It answers "n7x" 5: all 28 operand orders at once.
+About 650 traced spellings, none of them linked.
+
+1. **Do not name the components of a local vector in the function's own text.** `axis.x *= inv` there gives axis.x and axis.y the numbers 0Ch and 0Fh; a component that only inlined functions touch (constructor, `operator /=`,
+   `Dot(const CVec2 &, const CVec2 &)`) is numbered behind all of them, 293h and 459h. The game needs the late ones. With a component named in the text no shift of the other numbers can give all 28 orders: the pointers of uv[1].x and
+   c[0].x must have the same class mod 4, and dot products written in place stand 53 numbers apart, dot products through a function 52. Sign in the game's code: a loop pointer's load stands first in a product with a component
+   (`movss xmm, axis.y; mulss xmm, [c]`) in one dot product, and in every other sum of the function too.
+2. **A reciprocal numbered between the two components is a local of the operator.** The game computes `inv * axis.x` but `axis.y * inv` (0x5CA59, 0x5CA60): number(x) < number(inv) < number(y). `operator /=(CVec2 &a, float s) { float inv =
+   1.0f / s; a.x *= inv; a.y *= inv; }` gives that; a reciprocal named in the function costs 22 rows, `axis *= 1.0f / det` turns 12 orders.
+3. **Force the orders first, then look for numbers.** Compile a form once more with its wrong decisions turned inside the compiler (the comparison of the keys of op 278 / 27Ah; build/agent_o1x/nt.py `--force`, no link). 0 rows left:
+   the statements are right and only numbers are missing. Anything else: drop the form, no shift helps it. Then take each neutral change's shift (pointers mod 4, components) and ask which common shift makes a form right
+   (build/agent_o1x/fam.py: "pointers +2 or +3, components +1Ch to +4Ch", or "never"). Shifts of changes in different parts of the function add up. Here one natural change had it: the cut points written out,
+   `c[0] + (c[2] - c[0]) * f`, not through a helper (pointers +1, components +47h).
+4. **The dot product has the y product first and is written in steps** (`float r = a.y * b.y; r += a.x * b.x;`): one expression, or x first, costs 4 or 5 rows even with the orders forced.
+5. **Address chains ("n14x" 6, "k2x"): the number of a global comes from the FIRST object of the link that names it.** g_2dScratch gets it in render/eatrax.obj, the 59th object, so no name in game_010.cpp moves 0x5C380's pair there. A
+   link of the objects up to that one plus the function's own object gives the same number as the whole link (FFFF8E59h in both, 3 seconds instead of 70): build/agent_o1x/sl.py NAME [--snap=DIR] [--n=59] [--add=FILE.cpp].
+   Chains of g_2dScratch: ltcgfull_i29 25 (wrong), ltcgfull_i30 63 (right, at the edge of 42..63: one name fewer in front of eatrax.obj turns it).
+6. **A small object behind the first one can give ONE global any chain and leave every other where it is.** It names the global (`void *B3FirstNames() { return &g_2dScratch; }` with the real header) among pad names, 64 names in all, so
+   every later symbol keeps its number mod 64. build/agent_o1x/firstnames_a.cpp + firstnames_b.cpp: g_2dScratch at 53 in i29 and in i30, whatever the files in between do; the relink with them gave 0x5C380 and lost nothing. That
+   takes 0x5C380 out of the search for the common pad (`relink.py --pad`), which then only has to serve the others (0x5F4A0: 2 good pads of 64).
+7. In a harness the same: `// HARNESS-ORDER: drv-first` and the global defined in the driver. Its number then hangs on the driver alone, and names can be added to the TU. A class named before it takes the numbers of all its members
+   (CB3HUDManager 97), a static inline function takes two, a constant or global one; symbols are read from the end of the text to its start. The function's own text did not help (0x5C380: order of the first uses, references, a count
+   declared first: 6 each).
 

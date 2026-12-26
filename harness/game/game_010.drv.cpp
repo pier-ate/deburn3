@@ -1,4 +1,8 @@
 // Harness driver for src/game/game_010.cpp.
+// HARNESS-ORDER: drv-first
+// (o1x) This file is linked in front of the TU: g_2dScratch's number in the program is then given by the names of this file alone, and 0x5C380's two loads
+// at the loop end (view, rng.b) stand in the game's order while (number & 3Fh) is 2Ah..3Fh (now 36h: `python build/agent_n14x/hz.py 0x5C380 now=`, ltcg-matching.md "n14x" 6).
+// With the TU in front every name of its own moved it.
 #include "hud/hudwidget.h"
 #include "common/align.h"
 #include "common/conv.h"
@@ -63,11 +67,11 @@ static __declspec(noinline) void CallFade()
 extern "C" __declspec(dllexport) void HarnessEntryFade() { CallFade(); }
 
 // ---- StrikeSpriteDraw (0x5C380) / MeasurePromptText (0x5DFD0): globals and stand-ins of the 2D library.
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508] (first of this block: see the note at the top)
 CVec4 g_strikeColours[2];
 extern float g_strikeSlide[];
 float g_breakerRandScale;
 CB3HUDManager g_hudManager;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
@@ -89,11 +93,11 @@ void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;
 // ---- DrawGradientQuads (0x5CA10): called from PromptDrawA with its locals; arguments from globals.
 CVec4 g_promptPalette[3][4];
 // g_promptPalette is not escaped: the game never writes it (esc38 NEVER-WRITTEN).
-void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count, const CVec2 *dir, const CVec2 *span, int style, float fade);
+void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count, const CVec2 &dir, const CVec2 &span, int style, float fade);
 volatile int g_ggStyle;
 // esc497: no aligned object here (R11): the game's only caller, PromptDrawA, calls it through an esc44 wrapper.
 static __declspec(noinline) void CallGradient()
 {
-    DrawGradientQuads(g_gqBase, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, g_gqDir, g_gqSpan, g_ggStyle, g_gqFade);
+    DrawGradientQuads(g_gqBase, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, *g_gqDir, *g_gqSpan, g_ggStyle, g_gqFade);
 }
 extern "C" __declspec(dllexport) void HarnessEntryGradient() { CallGradient(); }

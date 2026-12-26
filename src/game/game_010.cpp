@@ -278,7 +278,9 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 // 0x1C7960 (points=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
 void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs,
                          const CVec4 *colours);
-extern SVec4Init g_promptPaletteData[];  // 0x003FFA80 (placeholder; three styles of four colour stops)
+// 0x003FFA80: styles 1 to 3 = gold, silver, bronze, four colour stops each (in the PS2 build twelve constants, kB3StylisedTextColourGoldA .. BronzeD; the white
+// behind them is kB3StylisedTextColourWhite, g_strikeColours kB3StylisedTextInfoColourL and R).
+extern SVec4Init g_promptPaletteData[];
 #define g_promptPalette ((CVec4 (*)[4])g_promptPaletteData)
 
 // HAND-ASM: the asm Lerp with only `a` through a pointer local and `b` named directly in the asm
@@ -333,57 +335,42 @@ static __forceinline CVec4 LerpAB(const CVec4 &a, const CVec4 &b, float t)
 #endif
 }
 
-// The point a fraction f of the way from a to b: the body of the HUD's Lerp(const CVec2 &, const CVec2 &, float)
-// (0x485F0, render_026.cpp), which the game expands inline in DrawGradientQuads. Every cut point goes through it
-// by reference (w14b: all twelve sites through the helper 863 -> 823; one component group only, 902-904; the
-// same expression written inline, or as a pair helper taking the quad pointer, 863/869).
-static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
+// Vector helpers of DrawGradientQuads (o1x). Its own text must not name axis.x or axis.y: then their symbol numbers are late ones, as in the game.
+// The reciprocal is a local of the operator: between the two components' numbers, so the game's `inv * x` and `y * inv` (0x5CA59, 0x5CA60).
+static __forceinline CVec2 &operator/=(CVec2 &a, float s)
 {
-    return a + (b - a) * f;
+    float inv = 1.0f / s;
+    a.x *= inv;
+    a.y *= inv;
+    return a;
 }
 
-// m53x: START HERE. Every statement is right: with only TWO operand orders forced inside the compiler the score is 0 (`tools/opsort.py game/game_010
-// DrawGradientQuads --va 0x5ca10 --force 2b:27a:11,5f:278:3e3`). Both are a load through a loop pointer against a named component, and hang on numbers:
-// (A) axis.y * c[0].y: the pointer's temporary must be 0 mod 4 (now 0x785, 1 mod 4); (B) band 2, pts[2].x: the pointer of c[0].x must be 2 mod 4 (now
-// 0xA0B, 3) and the component's number 0x401 or more (now 0x3E3), tex[5].x's at most 0x400 (now 0x3B2). `start = axis.y * c[0].y; start += ..` puts
-// both pointers right, but three others (0x954 of c[2].y, 0x948 and 0x936 of uv) are then one too low mod 4 (116): wanted is a form that lowers only the
-// first two. Same classes as now: order of c / uv, n outside, loop forms, CVec2 operators through the constructor. s2x's 576 dead locals (29) only
-// lifted the components over the loads' keys: not missing symbols.
-// m57x (60 builds, 60 unchanged): the distances mod 4 between the pointers c[0].y > uv[1].x > c[2].y > c[0].x must be (2, 2, 2). Now (1, 2, 3); (3, 2, 3)
-// with one dot product in place; (0, 0, 0) with a DotProduct(const CVec2 &, const CVec2 &) helper (169). ltcg-matching.md "m57x" point 4 and the m57x report.
-// m64x (10 builds, 60 unchanged): the plain dot products (`MaxF(c[0].x * axis.x + c[0].y * axis.y, 0.0f)`, 61) have the same classes, but forced only 6, not 0; the
-// tail's copies through a by-reference, pointer or index helper change nothing. With all pointers one lower (`float dt = t1 - t0` in the first cut) exactly this
-// is missing: one number more between the pointers of uv[0].y and uv[1].x, one fewer between c[2].y and c[0].x.
-// n7x (no harness build, about 1,600 forms compiled without /GL; 60 unchanged): the only classes mod 4 that give every order of the game are c[0].y 0, uv[1].y 1,
-// c[1].y 2, uv[0].y 2, uv[1].x 2, uv[0].x 0, c[2].y 0, c[1].x 0, c[2].x 2, c[0].x 2, with the components 1Eh to 4Eh higher (one band's cut statements written out do
-// that). Three distances vary: c[0].y to uv[1].y, uv[0].x to c[2].y, c[2].y to c[1].x. With the tail's second copy through a reference (`const CVec2 &q = c[1];
-// pts[1] = q;`) only the last is wrong (5 numbers, 4 or 8 wanted). ltcg-matching.md "n7x" point 5.
-// PS2 map: CB3StylisedText2dObject::_DispatchMetallic.
-// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 60; m29r 61 -> 60, masked rows 18 -> 15: the second dot product is the game's. Left: the first
-// one (the game copies axis.y, then multiplies by c[0].y in memory; `axis.y` direct or `(start * one)` gives that, but then the second turns, 85 / 109)
-// and the third band's pts[2]. m18r 73 -> 61: `inv` holds the cross term, the determinant and the reciprocal, first set before axis.y = d.x (0x5DD40's match): the 15 rows in front of the loop agree. Left: the loop's first dot product (game copies axis.y and multiplies by c[0].y in memory, y term as the sum's target, both sums), one CutPoint in the third band; m10h unchanged, 33 forms: `* one` inside axis * inv 73, the loop's dot product 136-189, the third band's cut 153-239, the axis from scalars or helpers 73-271; m8h unchanged, 29 forms: axis, inv or the dot products through `* one` / `+ zero` 73-523; m6c unchanged, 12 forms of the axis scaling and the dot product 73-259; m5c 136 -> 133 -> 73: the third band's cut factor before the two
-// stops are copied; 0.51f is the const object at 0x389DD0 (m3b), all seven reads or it costs. Left, 14 rows besides slots:
-// `axis.y *= inv` in place in XMM3 (equal arms on it 138), the y term as the sum's left operand in the loop (its operand
-// orders 73, equal arms 609-643), one load and one copy in the third band. History: 136; i9p unchanged, ~1,000 forms: 134 at best, but 0x5C380 then
-// goes 124 -> 127 (not kept); first difference: `axis.y *= inv` in the other operand order. i2d 139 -> 136: axis stored member by member (its scaling in 6 forms, the dot product in 10: no gain). h18d 204 -> 139: parameter order as in DrawFadeQuads, the third band's test against 0.48 (was 0.51), the axis scaled in place (~300 forms). Left: operand roles of the loop's dot product, a few temporaries' slots. h13d 230 -> 204: LerpAB sets b's pointer first, axis.y before axis.x (~370 forms climbed). h10d 823 -> 230: the walk is a counted loop (the compiler makes the
-// (count + 2) / 6 trip count itself: -> 416, 261 without a hand-written count), uvs declared right before count (count then stays on the stack
-// and uvs in EDX: the whole loop set-up agrees), the axis from references. Left: the first 15 instructions (the game loads dir->x first). w48i 823 unchanged: a count-up loop with the /6 in the loop condition (`do {..} while (++q < (unsigned)(count + 2) / 6)`) scored 947 (reverted); the preheader order is not settled by where q is written; the game's two pointer set-ups before the `mul` and count in ESI (`add esi,2; mul esi`) are one allocation decision, ours loads count into EAX; the by-value LerpAB temps are real in the game (seven result temps), so the w48i by-reference rule of 0x18A170 does not apply here; w47b 823, no change: conv lines read first (SAME, no stand-in issue: PromptDrawA/CallGradient are the only callers, Draw2DColouredVerts and LerpCall are the real bodies); the register difference is the whole preheader: the game loads count into ESI (`mov esi,[ebp+0x14]; cmp esi,4`), forms corners-uvs (`mov eax,[ebp+0x10]; lea ecx,[eax+4]; sub eax,edx; mov [esp+0x1c],eax`) and `lea ebx,[edx+0xc]` BEFORE `add esi,2; mov eax,0xAAAAAAAB; mul esi`, so uvs (EDX) is dead before the mul clobbers EDX and keeps its register; ours loads count into EAX and does `lea edx,[eax+2]; mul edx` first, so uvs is demoted to the stack and corners takes ECX (this is the (R2) demotion of the notes below, now located exactly: it is the order of the count test / q computation against the two pointer set-ups, which the c/uv/q declaration order does not move); w14b 863 -> 823: the cut points through the by-reference CutPoint helper (see it); the frame is still 0x464 against the game's 0x454 and uvs is on the stack (ours dir=EAX span=EDX corners=ECX): the preheader's /6 (`mul`) clobbers EDX before uvs is used, so R2 demotes uvs and promotes corners, while the game does `add esi,2; mul esi` after `lea ebx,[edx+0xc]` with count in ESI (c/uv/q declaration order and q placement change nothing: all 823); w13a's `int k = 1` variable index at c[k]/uv[k] sites reaches 735 only in one particular mix (uniform at every lane-1 site 850, five sites 859: a numbering accident, not the re-read the diagnosis assumed); esc497 898 -> 885: convention now SAME (dir=EAX span=ECX uvs=EDX): PromptDrawA calls it through the esc44 forceinline wrapper PromptGradientQuads and the driver's CallGradient holds no CVec4; register params still differ (ours dir=EAX span=EDX corners=ECX, uvs on the stack; declaration/placement of c/uv/q, an index loop and c derived from uv changed nothing or cost); stack layout: game order low->high = hot set, 4-byte temps, the seven LerpAB result temps (0x2F0..0x35C), then cols/tex/pts contiguous at the top; our arrays always sit right above the hot set (0x80) whatever their scope, order or owner (inline helper); a struct { cols; tex; pts } lands after the 4-byte temps but still below the Lerp temps (901; reversed field order 838 by chance, not the game's layout); scratch build/agent_esc497/var1..6,13; esc477 2155 -> 898: rewritten from the disassembly: stops copied by `switch (style)` into four CVec4 locals, faded with the LerpSpillA asm form, the six t0/t1 cases as nested ifs with CVec2-operator split points, `cols[k] = LerpAB(..); cols[k+1] = cols[k];` (the game's dword copy + movaps copy), n = 4/6/8 and the shared end-pair tail; same control flow and frame 0x454 now; left: stack-slot layout (game puts cols/tex/pts at the top of the frame, 0x360/0x3E0/0x420, and the hot scalars low; ours puts the arrays at 0x80..0x180: neither block nor function scope moves them), ECX/EDX roles in the loop (game ECX = corner pointer, EDX = copy-out temp, corners-uvs spilled at [esp+0x1c]; ours keeps it in EDX), and the convention: game dir=EAX span=ECX uvs=EDX, ours dir on the stack = R11 from TWO callers' forced-alignment objects (PromptDrawA's CVec2 locals passed by address, the esc19 open question, and the driver's CVec4 in CallGradient): with both removed (build/agent_esc477 experiment) conv is SAME and the score 885; tried: arrays at function scope (935), a `float tt = t` copy in LerpSpillA (same))
-// Draw a run of quads (corner pairs, six corners apiece) whose colour follows a four-stop gradient
-// along an axis (dir=EAX, span=ECX, uvs=EDX, the rest on the stack); a quad that crosses the stops at
-// 0.48 or 0.51 is cut into up to four strips, each pair of points with its own colour.
-void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count,
-                       const CVec2 *dir, const CVec2 *span, int style, float fade)
+static __forceinline float Cross(const CVec2 &a, const CVec2 &b)
 {
-    const CVec2 &s = *span;
-    const CVec2 &d = *dir;
-    CVec2 axis;
-    axis.x = 0.0f - d.y;
-    float inv = s.x * d.y;      // m18r: as in DrawFadeQuads: cross term, determinant, reciprocal in one variable
-    axis.y = d.x;
-    inv = s.y * d.x - inv;
-    inv = 1.0f / inv;
-    axis.x *= inv;
-    axis.y *= inv;
+    return a.x * b.y - a.y * b.x;
+}
+
+// The y product first, the x product added to it (0x5CC79..0x5CC84).
+static __forceinline float Dot(const CVec2 &a, const CVec2 &b)
+{
+    float r = a.y * b.y;
+    r += a.x * b.x;
+    return r;
+}
+
+// Draw a run of quads (corner pairs, six corners apiece) whose colour follows a four-stop gradient along an axis; a quad that crosses the stops at 0.48 or 0.51 is cut into
+// up to four strips, each pair of points with its own colour. PS2 map: CB3StylisedText2dObject::_DispatchMetallic (dir=EAX, span=ECX, uvs=EDX, the rest on the stack).
+// o1x (60 -> MATCH, plain C++): 28 operand orders hang on symbol numbers. What gives all of them: the axis only touched by inlined functions (constructor, operator /=,
+// Dot), and the cut points written out here. Do not write axis.x or axis.y in this function, and do not add an inlined call: docs/research/ltcg-matching.md "o1x".
+// Earlier work, 2155 -> 60: 0.51f is the const object at 0x389DD0 (m3b), all seven reads; the third band's cut factor before the two stops are copied (m5c); LerpAB's operand
+// order (h13d); the counted loop, uvs right before count (h10d); docs/research/ltcg-matching.md "m57x", "n7x" and the file's git history.
+// FUNCTION: 0x0005ca10 DrawGradientQuads
+void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count,
+                       const CVec2 &dir, const CVec2 &span, int style, float fade)
+{
+    // Across dir, and as long as makes Dot(span, axis) 1: a point's place along the gradient is Dot(point, axis).
+    CVec2 axis(-dir.y, dir.x);
+    axis /= Cross(dir, span);
     // The four colour stops (A at 0, B at 0.48, C at 0.51, D at 1). Any other style leaves them unset.
     CVec4 s0, s1, s2, s3;
     switch (style) {
@@ -413,14 +400,8 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
         const CVec2 *c = corners;
         const CVec2 *uv = uvs;
         for (; count >= 4; count -= 6) {
-            float along = axis.y;           // m29r: each dot product summed in its own y factor (the second one in place)
-            float start = along;
-            start *= c[0].y;
-            start += c[0].x * axis.x;
-            float t0 = MaxF(start, 0.0f);
-            along *= c[2].y;
-            along += c[2].x * axis.x;
-            float t1 = MinF(along, 1.0f);
+            float t0 = MaxF(Dot(c[0], axis), 0.0f);
+            float t1 = MinF(Dot(c[2], axis), 1.0f);
             int n;
             // m57x: each colour's place between two stops, (t - lo) / (hi - lo). The game multiplies by 2.0833335, 33.333332 and 2.0408163: exactly the
             // reciprocals of the f32 widths 0.48f, 0.51f - 0.48f and 1.0f - 0.51f (the compiler folds the divisions, same code).
@@ -435,10 +416,10 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                     cols[2] = s1;
                     cols[3] = s1;
                     float f = (0.48f - t0) / (t1 - t0);
-                    pts[2] = CutPoint(c[0], c[2], f);
-                    pts[3] = CutPoint(c[1], c[3], f);
-                    tex[2] = CutPoint(uv[0], uv[2], f);
-                    tex[3] = CutPoint(uv[1], uv[3], f);
+                    pts[2] = c[0] + (c[2] - c[0]) * f;
+                    pts[3] = c[1] + (c[3] - c[1]) * f;
+                    tex[2] = uv[0] + (uv[2] - uv[0]) * f;
+                    tex[3] = uv[1] + (uv[3] - uv[1]) * f;
                     // GAME BUG (h18d, 0x5D1BB..0x5D1DB): the second stop is compared with 0.48 again, not 0.51,
                     // so this arm is never taken and a quad ending between the stops gets all four strips.
                     if (t1 < 0.48f) {
@@ -449,10 +430,10 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                         cols[4] = s2;
                         cols[5] = s2;
                         float g = (g_k389DD0 - t0) / (t1 - t0);
-                        pts[4] = CutPoint(c[0], c[2], g);
-                        pts[5] = CutPoint(c[1], c[3], g);
-                        tex[4] = CutPoint(uv[0], uv[2], g);
-                        tex[5] = CutPoint(uv[1], uv[3], g);
+                        pts[4] = c[0] + (c[2] - c[0]) * g;
+                        pts[5] = c[1] + (c[3] - c[1]) * g;
+                        tex[4] = uv[0] + (uv[2] - uv[0]) * g;
+                        tex[5] = uv[1] + (uv[3] - uv[1]) * g;
                         cols[6] = LerpAB(s2, s3, (t1 - g_k389DD0) / (1.0f - 0.51f));
                         cols[7] = cols[6];
                         n = 8;
@@ -469,10 +450,10 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                     float f = (g_k389DD0 - t0) / (t1 - t0);
                     cols[2] = s2;
                     cols[3] = s2;
-                    pts[2] = CutPoint(c[0], c[2], f);
-                    pts[3] = CutPoint(c[1], c[3], f);
-                    tex[2] = CutPoint(uv[0], uv[2], f);
-                    tex[3] = CutPoint(uv[1], uv[3], f);
+                    pts[2] = c[0] + (c[2] - c[0]) * f;
+                    pts[3] = c[1] + (c[3] - c[1]) * f;
+                    tex[2] = uv[0] + (uv[2] - uv[0]) * f;
+                    tex[3] = uv[1] + (uv[3] - uv[1]) * f;
                     // GAME BUG (kept for matching): the end pair's colour (cols[4], cols[5]) is never
                     // set on this path (0x5D7B2..0x5DB2B: n = 6 with no store to [esp+0x3a0]/[0x3b0]),
                     // so it draws with whatever an earlier quad left there.
@@ -682,7 +663,7 @@ static __forceinline void PromptGradientQuads(const CVec2 *dir, const CVec2 *spa
                                               const CVec4 *base, const CVec2 *origin, const CVec2 *corners,
                                               int count, int style, float fade)
 {
-    DrawGradientQuads(base, origin, corners, uvs, count, dir, span, style, fade);
+    DrawGradientQuads(base, origin, corners, uvs, count, *dir, *span, style, fade);
 }
 
 // MVP draft (mvploop44): the prompt text sprites of types 0/1 (race messages, HUD prompts)
