@@ -7,6 +7,9 @@ code bytes, source files whose functions all match), then panels by origin (game
 library cg1, EA's online SDK, the original libraries and compiler-generated initialisers), one block per area (src/
 folder), one square per KB sorted by status. --style memmap writes the old .text address map instead.
 
+With docs/images/imagestatus.json (tools/imagestatus.py, run on the last final link) the top shows four tests instead of
+the cards, and what every byte of the whole default.xbe is: finished, not in place, different or a copy, and what is left.
+
 Reads build/progress.json (written by tools/progress.py), build/map/functions.csv, config/symbols.csv and
 config/text_regions.csv, and writes
   docs/images/progress.svg            tracked, self-contained dark panel for the README
@@ -347,6 +350,65 @@ EA_GROUPS = [("buddy", "Buddy list"), ("crypt", "Crypto"), ("dirtynet", "Network
              ("tagfield", "Tag fields"), ("eaonline_", "Not named yet")]
 
 
+# ---- the whole file (since 2026-12-26): tools/imagestatus.py sorts every byte of default.xbe by what the last final link has there
+STATUS_JSON = os.path.join(ROOT, "docs", "images", "imagestatus.json")
+FILE_STATES = [("done", "Finished, ours", "#3fb950", "built from our source, right in the final file"),
+               ("libdone", "Finished, library", "#58a6ff", "real Xbox library file, right in the final file"),
+               ("todo", "Not in place yet", "#e3b341", "we have it; wrong address, or a copy stands in"),
+               ("wrong", "Not the same yet", "#f85149", "ours differs from the original"),
+               ("copied", "Copied", "#8b77c9", "taken from the original, nothing of ours behind it"),
+               ("other", "Header and padding", "#56606c", "file header with Microsoft's signature, filler bytes")]
+NOTE = "Finished code of ours still points at the copied data, so it stays finished only once our own data stands in the same places."
+XBOX_LIBS = ("Video and sound libraries", "Network libraries", "Voice library", "Graphics libraries", "Other Xbox libraries", "C runtime")
+
+
+def load_file_status():
+    try:
+        return json.load(open(STATUS_JSON, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def percent(n, d):
+    """One decimal, rounded down: 100.0% only when nothing is missing."""
+    return f"{int(1000 * n / d) / 10 if d else 0:.1f}%"
+
+
+def steps(b, st):
+    """[(title, done, total, unit text)]: the four tests, each stricter than the one before."""
+    n = len(b["game"])
+    f = st["final"]
+    out = [("1. Functions match on their own", b["matched"], n, f"{b['matched']:,} of {n:,}")]
+    if st.get("full_total"):
+        out.append(("2. Match when built together", st["full_matched"], st["full_total"], f"{st['full_matched']:,} of {st['full_total']:,}"))
+    out.append(("3. Identical in the final file", f.get("identical", 0), f["total"], f"{f.get('identical', 0):,} of {f['total']:,}"))
+    fin = st["states"]["done"] + st["states"]["libdone"]
+    out.append(("4. Whole game file finished", fin, st["size"], f"{fin / 1024:,.0f} of {st['size'] / 1024:,.0f} KB"))
+    return out
+
+
+def left_rows(st):
+    """[(what, bytes, state colour key, what has to happen)]: everything that is not finished, in work order."""
+    p = st["parts"]
+
+    def n(parts, *states):
+        return sum(p.get(q, {}).get(s, 0) for q in ([parts] if isinstance(parts, str) else parts) for s in states)
+    rows = [("Game code", n("Game code", "todo"), "todo", "matches, but refers to things that sit at another address"),
+            ("Game code", n("Game code", "wrong"), "wrong", "comes out differently in the final file"),
+            ("Start-up functions", n("Start-up functions", "todo"), "todo", "equal to the original's, but not in the right position"),
+            ("Start-up functions", n("Start-up functions", "copied"), "copied", "still missing from our source, or no room for them"),
+            ("Game data", n("Game data", "todo"), "todo", "our source has the values; the final file still uses a copy"),
+            ("Game data", n("Game data", "wrong"), "wrong", "ours does not agree yet, or is not checked"),
+            ("Game data", n("Game data", "copied"), "copied", "not in our source, such as the built-in fonts"),
+            ("EA online code", n("EA online SDK", "todo"), "todo", "matches on its own, but not in the right position"),
+            ("Xbox libraries", n(XBOX_LIBS, "todo", "wrong"), "todo", "real library files, not in the right position"),
+            ("Xbox libraries", n(XBOX_LIBS, "copied"), "copied", "a version of the files that our Xbox SDK does not have"),
+            ("Library data", n("Library data", "todo", "copied", "wrong"), "copied", "should come from the libraries instead of a copy"),
+            ("RenderWare", n("RenderWare", "todo", "copied", "wrong"), "copied", "extracted from the original; no plan to decompile it"),
+            ("Title pictures", n("Title pictures", "todo", "copied", "wrong"), "copied", "artwork, stays a copy")]
+    return [r for r in rows if r[1]]
+
+
 def _esc(s):
     return html.escape(str(s), quote=True)
 
@@ -606,40 +668,79 @@ def svg_blocks(b, today, full_legend=False):
             col[-1][3] += bottom - e
     body_h = bottom
 
+    st = b.get("file_status")
     y_cards, card_h = 88, 100
-    y_leg = y_cards + card_h + 26
+    left = left_rows(st) if st else []
+    y_file = y_cards + card_h + 16                          # the whole-file panel, when there is an inventory
+    file_h = 138 + 22 * ((len(FILE_STATES) + 1) // 2) + 20 * len(left) if st else 0
+    y_leg = y_file + file_h + 58 if st else y_cards + card_h + 26
     legend = [l for l in LEGEND if full_legend or totals_all.get(l[0])]
     leg_rows = (len(legend) + 3) // 4
     y_body = y_leg + leg_rows * 22 + 12
     H = y_body + body_h + 44
     a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
       f'font-family="-apple-system, \'Segoe UI\', Helvetica, Arial, sans-serif" role="img">')
+    whole = (f"; {percent(st['states']['done'] + st['states']['libdone'], st['size'])} of the whole game file finished" if st else "")
     a(f'<title>Burnout 3: Takedown decompilation progress: {100 * b["matched"] / nfunc:.1f}% of game functions, '
-      f'{100 * mb / gb:.1f}% of game code matched</title>')
+      f'{100 * mb / gb:.1f}% of game code matched{whole}</title>')
     a("<defs>" + "".join(defs) + "</defs>")
     a(f'<rect width="{W}" height="{H}" rx="12" fill="url(#g-bg)" stroke="#30363d"/>')
     text(M, 46, 'Burnout 3: Takedown <tspan fill="#9aa3ad" font-weight="400">Xbox decompilation progress</tspan>',
          size=22, fill="#f0f6fc", weight=700)
     text(W - M, 46, f"Updated {today}", anchor="end")
-    text(M, 68, "Goal: source that builds the original default.xbe byte for byte. Matched = identical in its harness "
-                "build; the full-link SHA-1 is the final proof.", size=12)
-    cards = [("Game functions matched", b["matched"], nfunc, f"{b['matched']:,} of {nfunc:,}"),
-             ("Game code matched", mb, gb, f"{mb / 1024:,.0f} of {gb / 1024:,.0f} KB"),
-             ("Source files finished", tu_done, len(tus), f"{tu_done:,} of {len(tus):,}")]
-    cw = (W - 2 * M - 2 * 16) / 3
+    if st:
+        text(M, 68, "Goal: our source builds the original default.xbe byte for byte. "
+                    + ("It does: the SHA-1 is equal." if st["sha1_equal"] else "It does not yet. Four tests, each stricter than the one before:"), size=12)
+        cards, gap = steps(b, st), 12
+    else:
+        text(M, 68, "Goal: source that builds the original default.xbe byte for byte. Matched = identical in its harness "
+                    "build; the full-link SHA-1 is the final proof.", size=12)
+        cards = [("Game functions matched", b["matched"], nfunc, f"{b['matched']:,} of {nfunc:,}"),
+                 ("Game code matched", mb, gb, f"{mb / 1024:,.0f} of {gb / 1024:,.0f} KB"),
+                 ("Source files finished", tu_done, len(tus), f"{tu_done:,} of {len(tus):,}")]
+        gap = 16
+    cw = (W - 2 * M - (len(cards) - 1) * gap) / len(cards)
     for i, (lbl, n, d, sub) in enumerate(cards):
-        cx = M + i * (cw + 16)
+        cx = M + i * (cw + gap)
         a(f'<rect x="{cx:.1f}" y="{y_cards}" width="{cw:.1f}" height="{card_h}" rx="8" fill="url(#g-card)" stroke="#30363d"/>')
-        text(cx + 16, y_cards + 26, lbl, size=13)
-        text(cx + 16, y_cards + 60, f"{100 * n / d if d else 0:.1f}%", size=30, fill="#f0f6fc", weight=700)
-        text(cx + cw - 16, y_cards + 60, sub, anchor="end")
-        segs, bx, bw = 40, cx + 16, cw - 32
+        text(cx + 14, y_cards + 26, lbl, size=12 if st else 13)
+        text(cx + 14, y_cards + 60, percent(n, d), size=26 if st else 30, fill="#f0f6fc", weight=700)
+        text(cx + cw - 14, y_cards + 60, sub, size=11 if st else 12, anchor="end")
+        segs, bx, bw = 28 if st else 40, cx + 16, cw - 32
         sw = bw / segs
-        on = round(segs * n / d) if d else 0
+        on = int(segs * n / d) if d else 0
         a(f'<rect x="{bx - 2:.1f}" y="{y_cards + 72:.1f}" width="{bw + 4:.1f}" height="12" rx="3" fill="#0b0f14" stroke="#30363d"/>')
         for s in range(segs):
             fill = "url(#g-MATCH)" if s < on else "#1b2129"
             a(f'<rect x="{bx + s * sw + 0.5:.1f}" y="{y_cards + 74:.1f}" width="{sw - 1.2:.1f}" height="8" rx="1.2" fill="{fill}"/>')
+    if st:
+        size, colour = st["size"], {k: c for k, _l, c, _d in FILE_STATES}
+        a(f'<rect x="{M}" y="{y_file}" width="{inner}" height="{file_h}" rx="8" fill="url(#g-card)" stroke="#30363d"/>')
+        text(M + 16, y_file + 26, "The whole game file", size=15, fill="#f0f6fc", weight=600)
+        text(M + inner - 16, y_file + 26, f"{size / 1024:,.0f} KB in default.xbe, checked {st['date']}", anchor="end")
+        x, bw = M + 16, inner - 32
+        for k, _l, c, _d in FILE_STATES:
+            w = bw * st["states"].get(k, 0) / size
+            if w:
+                a(f'<rect x="{x:.1f}" y="{y_file + 40}" width="{max(w - 1, 0.8):.1f}" height="22" rx="2" fill="{c}"/>')
+            x += w
+        yy = y_file + 84
+        for i, (k, lbl, c, desc) in enumerate(FILE_STATES):
+            lx, ly = M + 16 + (i % 2) * (inner / 2 - 4), yy + (i // 2) * 22
+            n = st["states"].get(k, 0)
+            a(f'<rect x="{lx:.1f}" y="{ly - 10:.1f}" width="12" height="12" rx="2.5" fill="{c}"/>')
+            text(lx + 18, ly, f'<tspan fill="#f0f6fc" font-weight="600">{percent(n, size)} {_esc(lbl)}</tspan> {_esc(desc)}', size=11)
+        yy += 22 * ((len(FILE_STATES) + 1) // 2) + 12
+        text(M + 16, yy, "What is left", size=13, fill="#f0f6fc", weight=600)
+        for i, (what, n, k, todo) in enumerate(left):
+            ly = yy + 22 + 20 * i
+            a(f'<rect x="{M + 16}" y="{ly - 10:.1f}" width="12" height="12" rx="2.5" fill="{colour[k]}"/>')
+            text(M + 34, ly, _esc(what), fill="#e6edf3", weight=600)
+            text(M + 230, ly, f"{n / 1024:,.0f} KB" if n >= 10240 else f"{n / 1024:,.1f} KB", fill="#e6edf3", anchor="end")
+            text(M + 250, ly, _esc(todo))
+        text(M + 16, yy + 24 + 20 * len(left), NOTE, size=11)
+        text(M, y_leg - 26, f'Test 1 by area <tspan fill="#9aa3ad" font-weight="400" font-size="12">each function compiled on its own; '
+             'addresses are not compared</tspan>', size=15, fill="#f0f6fc", weight=600)
     for i, (k, lbl, desc) in enumerate(legend):
         lx = M + (i % 4) * ((W - 2 * M) / 4)
         ly = y_leg + (i // 4) * 22
@@ -682,7 +783,9 @@ table{border-collapse:collapse;margin-top:18px}th,td{padding:3px 12px;border-bot
 </style></head><body>
 <h1>Burnout 3: Takedown (Xbox) matching decompilation</h1>
 <div class="mut" id="sub"></div>
-<div class="big" id="pct"></div><div class="mut">of game code bytes matched in the harness</div>
+<div id="file">__FILE__</div>
+<script>if(self!==top)document.getElementById('file').remove()</script>
+<div class="big" id="pct"></div><div class="mut">of game code bytes matched, each function compiled on its own (addresses are not compared)</div>
 <div id="legend"></div>
 <canvas id="map"></canvas>
 <div id="tip"></div>
@@ -724,6 +827,30 @@ document.getElementById('tbl').innerHTML='<tr><th>Subsystem (src/ dir)</th><th>F
 """
 
 
+def file_section(b):
+    """The four tests and the whole-file inventory as HTML, for the page's top; empty without an inventory."""
+    st = b.get("file_status")
+    if not st:
+        return ""
+    size, colour = st["size"], {k: c for k, _l, c, _d in FILE_STATES}
+
+    def sw(k):
+        return f'<i class="sw" style="background:{colour[k]}"></i>'
+    out = ["<p>Goal: our source builds the original game file byte for byte. "
+           + ("It does.</p>" if st["sha1_equal"] else "It does not yet. Four tests, each stricter than the one before:</p>"),
+           "<table><tr><th>Test</th><th>Passed</th><th>%</th></tr>"]
+    out += [f"<tr><td>{_esc(t)}</td><td>{_esc(s)}</td><td>{percent(n, d)}</td></tr>" for t, n, d, s in steps(b, st)]
+    out.append(f'</table><h1 style="margin-top:22px">The whole game file</h1><div class="mut">{size / 1024:,.0f} KB, checked {_esc(st["date"])}</div>'
+               '<div style="display:flex;height:24px;max-width:1096px;margin:8px 0;gap:1px">'
+               + "".join(f'<div title="{_esc(l)}" style="flex:{st["states"].get(k, 0)} 0 0;background:{c}"></div>' for k, l, c, _d in FILE_STATES)
+               + "</div>")
+    out += [f'<div>{sw(k)}<b>{percent(st["states"].get(k, 0), size)}</b> {_esc(l)} <span class="mut">{_esc(d)}</span></div>' for k, l, _c, d in FILE_STATES]
+    out.append("<table><tr><th>What is left</th><th>KB</th><th style=\"text-align:left\">What has to happen</th></tr>")
+    out += [f'<tr><td>{sw(k)}{_esc(w)}</td><td>{n / 1024:,.1f}</td><td style="text-align:left">{_esc(t)}</td></tr>' for w, n, k, t in left_rows(st)]
+    out.append(f'</table><p class="mut">{NOTE}</p><h1 style="margin-top:26px">Test 1 by address</h1>')
+    return "\n".join(out)
+
+
 def html_page(b, today):
     t = totals(b)
     items = []
@@ -743,7 +870,7 @@ def html_page(b, today):
                 nrows=(TEXT[1] - ROW0 + ROW - 1) // ROW, items=items, subs=subsystems(b),
                 labels={k: v[0] for k, v in ALL.items()},
                 legend=[[k, ALL[k][0], round(t[k] / 1024)] for k in ALL])
-    return (PAGE.replace("__LIGHT__", css_l).replace("__DARK__", css_d)
+    return (PAGE.replace("__LIGHT__", css_l).replace("__DARK__", css_d).replace("__FILE__", file_section(b))
             .replace("__DATA__", json.dumps(data, separators=(",", ":")).replace("</", "<\\/")))
 
 
@@ -808,6 +935,7 @@ def generate(svg_path=None, html_path=None, quiet=False, style="blocks"):
     svg_path = svg_path or os.path.join(ROOT, "docs", "images", "progress.svg")
     html_path = html_path or os.path.join(ROOT, "build", "progress", "progress_map.html")
     b = build()
+    b["file_status"] = load_file_status()       # not for replayed or backfilled maps: it speaks of the present only
     today = datetime.date.today().isoformat()
     svg_text = svg(b, today, style)
     for path, text in ((svg_path, svg_text), (html_path, html_page(b, today))):

@@ -1,0 +1,83 @@
+{
+ "at_address": 4257,
+ "date": "2026-12-26",
+ "final": {
+  "differs": 4,
+  "identical": 3741,
+  "masked_equal": 512,
+  "total": 4257
+ },
+ "full_matched": 4253,
+ "full_total": 4257,
+ "link": "finallink_q24f",
+ "parts": {
+  "C runtime": {
+   "todo": 41421
+  },
+  "EA online SDK": {
+   "todo": 94170
+  },
+  "Game code": {
+   "done": 1420222,
+   "todo": 403024,
+   "wrong": 3664
+  },
+  "Game data": {
+   "copied": 110488,
+   "other": 2302,
+   "todo": 332447,
+   "wrong": 12270
+  },
+  "Graphics libraries": {
+   "libdone": 77494,
+   "todo": 90
+  },
+  "Library data": {
+   "copied": 257012,
+   "libdone": 592,
+   "other": 1657
+  },
+  "Network libraries": {
+   "copied": 104848,
+   "libdone": 95899,
+   "todo": 7489
+  },
+  "Other Xbox libraries": {
+   "libdone": 58274,
+   "todo": 17145
+  },
+  "Padding and headers": {
+   "other": 39945
+  },
+  "RenderWare": {
+   "copied": 233120
+  },
+  "Start-up functions": {
+   "copied": 19168,
+   "other": 752,
+   "todo": 458416
+  },
+  "Title pictures": {
+   "copied": 14336
+  },
+  "Video and sound libraries": {
+   "libdone": 349621,
+   "todo": 403
+  },
+  "Voice library": {
+   "copied": 6884,
+   "libdone": 5964,
+   "todo": 139875
+  }
+ },
+ "sha1_equal": false,
+ "size": 4308992,
+ "states": {
+  "copied": 745856,
+  "done": 1420222,
+  "libdone": 587844,
+  "other": 44656,
+  "todo": 1494480,
+  "wrong": 15934
+ }
+}
