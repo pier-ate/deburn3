@@ -257,7 +257,14 @@ extern "C" int  Rw1F8B10(int a, const void *guid, int b);              // 0x001F
 extern "C" void Rw1F8580(int a, unsigned int *out);                    // 0x001F8580 (writes the first dword of the block)
 extern "C" int  Rw20B450(int p, void *block, int a, int b, int c);     // 0x0020B450 (returns the handle)
 extern const unsigned char kRwGuid36EA4C[16];                          // 0x0036EA4C
-extern int g_audio3F7B90;                                              // 0x003F7B90 (8)
+// (q27x) The mix bins of a RenderWare voice, as LoadChannelLayer 0x1CA820 hands them over: front, centre, low frequency and back at volume 0,
+// the bins 0x11 and 0x12 (DSMIXBIN_FXSEND_6 and 7, the reverb's inputs) at full volume.
+struct SVoiceMixBins
+{
+    int count;
+    struct { int bin; float volume; } bins[8];
+};
+extern SVoiceMixBins g_voiceMixBins;                                   // 0x003F7B90
 
 // ---- p92_aud additions (names are placeholders) ----
 // Query blocks of the stream calls 0x1F94A0 (the count of voices) and 0x1F9670 (one voice).

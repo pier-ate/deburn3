@@ -48,6 +48,7 @@ inline float UnplacedConstants227(float r) { return r * krPopupWidth; }
 #include "net/netsession_min.h"
 
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+int g_soundMenuTexts[2] = { 414, 413 };   // 0x003EAFD0 text numbers of the second list's two entries (q27x: was read as the bare address 0x3EAFD0)
 
 // Leaving the screen: where to go next (g_feFade.m_result), its flag, and the restarted timer in the
 // fade-out phase (4).
@@ -137,7 +138,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
             v->m_mode = 2;
             v->m_body2.title = g_textBank->strings[0x9ED];
             v->m_body2.style = 2;
-            v->m_body2.items = (void *)0x3EAFD0;
+            v->m_body2.items = g_soundMenuTexts;
             v->m_body2.kind = 4;
             v->m_body2.m_0e = 0;
             v->m_body2.m_10 = 0;

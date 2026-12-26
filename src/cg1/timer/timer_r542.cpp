@@ -5,6 +5,69 @@
 #include <xtl.h>
 #include "cg1/raceclock.h"
 
+// (q27x) The texts of the UPnP code this file also held: it asks the router for a UDP port mapping, so that other players can reach the console. The
+// code is not in the game, only these named texts are; nothing reads them. "User-Agent: PS2": they came from the PlayStation 2 build.
+#define UPNP_ENVELOPE "<?xml version=\"1.0\"?>\r\n<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" " \
+                      "SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><SOAP-ENV:Body>"
+#define UPNP_TYPE(t) " xmlns:dt=\"urn:schemas-microsoft-com:datatypes\" dt:dt=\"" t "\">"
+#define UPNP_NO_CACHE "Connection: Keep-Alive\r\nCache-Control: no-cache\r\n\r\n"
+#define UPNP_POST_HEADER " HTTP/1.1\r\nContent-Type: text/xml; charset=\"utf-8\"\r\nSOAPAction: \""
+extern const float kUpnpTimeout = 15.0f;                 // 0x003A6A6C
+extern const char kUpnpTestAddress[] = "81.6.198.229";   // 0x003A6A70
+extern const char kUpnpMulticastAddress[] = "239.255.255.250"; // 0x003A6A80
+extern const float kUpnpRetrySeconds = 60.0f;            // 0x003A6A90
+extern const char kUpnpSearch[] =                        // 0x003A6A98
+    "M-SEARCH * HTTP/1.1\r\nHost:239.255.255.250:1900\r\nST:urn:schemas-upnp-org:device:WANConnectionDevice:1\r\nMan:\"ssdp:discover\"\r\n"
+    "MX:3\r\n\r\n";
+extern const char kUpnpGet[] = "GET ";                   // 0x003A6B1C
+extern const char kUpnpGetHeader[] = " HTTP/1.1\r\nAccept: text/xml, application/xml\r\nUser-Agent: PS2\r\n"; // 0x003A6B28
+extern const char kUpnpGetEnd[] = "Connection: Keep-Alive\r\n\r\n"; // 0x003A6B68
+
+extern const char kUpnpAddPost[] = "POST ";              // 0x003A6B84
+extern const char kUpnpAddHeader[] = UPNP_POST_HEADER;   // 0x003A6B90
+extern const char kUpnpAddAction[] = "#AddPortMapping\"\r\nUser-Agent: PS2\r\n"; // 0x003A6BD4
+extern const char kUpnpAddHeaderEnd[] = UPNP_NO_CACHE;   // 0x003A6BF8
+extern const char kUpnpAddBody[] = UPNP_ENVELOPE "<m:AddPortMapping xmlns:m=\""; // 0x003A6C30
+extern const char kUpnpAddRemoteHost[] = "\"><NewRemoteHost" UPNP_TYPE("string"); // 0x003A6D08
+extern const char kUpnpAddExternalPort[] = "</NewRemoteHost><NewExternalPort" UPNP_TYPE("ui2"); // 0x003A6D58
+extern const char kUpnpAddInternalPort[] =               // 0x003A6DB8
+    "</NewExternalPort><NewProtocol" UPNP_TYPE("string") "UDP</NewProtocol><NewInternalPort" UPNP_TYPE("ui2");
+extern const char kUpnpAddClient[] = "</NewInternalPort><NewInternalClient" UPNP_TYPE("string"); // 0x003A6E78
+extern const char kUpnpAddEnd[] =                        // 0x003A6EE0
+    "</NewInternalClient><NewEnabled" UPNP_TYPE("boolean") "1</NewEnabled><NewPortMappingDescription" UPNP_TYPE("string")
+    "Criterion Games port mapping</NewPortMappingDescription><NewLeaseDuration" UPNP_TYPE("ui4")
+    "0</NewLeaseDuration></m:AddPortMapping></SOAP-ENV:Body></SOAP-ENV:Envelope>\r\n\r\n";
+
+extern const char kUpnpFindPost[] = "POST ";             // 0x003A707C
+extern const char kUpnpFindHeader[] = UPNP_POST_HEADER;  // 0x003A7088
+extern const char kUpnpFindAction[] = "#GetSpecificPortMappingEntry\"\r\nUser-Agent: PS2\r\n"; // 0x003A70CC
+extern const char kUpnpFindHeaderEnd[] = UPNP_NO_CACHE;  // 0x003A7100
+extern const char kUpnpFindBody[] = UPNP_ENVELOPE "<m:GetSpecificPortMappingEntry xmlns:m=\""; // 0x003A7138
+extern const char kUpnpFindRemoteHost[] = "\"><NewRemoteHost" UPNP_TYPE("string"); // 0x003A7218
+extern const char kUpnpFindExternalPort[] = "</NewRemoteHost><NewExternalPort" UPNP_TYPE("ui2"); // 0x003A7268
+extern const char kUpnpFindEnd[] =                       // 0x003A72C8
+    "</NewExternalPort><NewProtocol" UPNP_TYPE("string") "UDP</NewProtocol></m:GetSpecificPortMappingEntry></SOAP-ENV:Body></SOAP-ENV:Envelope>\r\n\r\n";
+
+extern const char kUpnpDeletePost[] = "POST ";           // 0x003A7380
+extern const char kUpnpDeleteHeader[] = UPNP_POST_HEADER; // 0x003A7388
+extern const char kUpnpDeleteAction[] = "#DeletePortMapping\"\r\nUser-Agent: PS2\r\n"; // 0x003A73CC
+extern const char kUpnpDeleteHeaderEnd[] = UPNP_NO_CACHE; // 0x003A73F4
+extern const char kUpnpDeleteBody[] = UPNP_ENVELOPE "<m:DeletePortMapping xmlns:m=\""; // 0x003A7428
+extern const char kUpnpDeleteRemoteHost[] = "\"><NewRemoteHost" UPNP_TYPE("string"); // 0x003A7500
+extern const char kUpnpDeleteExternalPort[] = "</NewRemoteHost><NewExternalPort" UPNP_TYPE("ui2"); // 0x003A7550
+extern const char kUpnpDeleteEnd[] =                     // 0x003A75B0
+    "</NewExternalPort><NewProtocol" UPNP_TYPE("string") "UDP</NewProtocol></m:DeletePortMapping></SOAP-ENV:Body></SOAP-ENV:Envelope>\r\n\r\n";
+
+extern const char kUpnpAddressPost[] = "POST ";          // 0x003A7660
+extern const char kUpnpAddressHeader[] = UPNP_POST_HEADER; // 0x003A7668
+extern const char kUpnpAddressAction[] = "#GetExternalIPAddress\"\r\nUser-Agent: PS2\r\n"; // 0x003A76AC
+extern const char kUpnpAddressHeaderEnd[] = UPNP_NO_CACHE; // 0x003A76D8
+extern const char kUpnpAddressBody[] = UPNP_ENVELOPE "<m:GetExternalIPAddress xmlns:m=\""; // 0x003A7710
+extern const char kUpnpAddressEnd[] = "\"/></SOAP-ENV:Body></SOAP-ENV:Envelope>\r\n\r\n"; // 0x003A77EC
+
+extern const char kUpnpDevice[] = "urn:schemas-upnp-org:device:wanconnectiondevice"; // 0x003A7818
+extern const char kUpnpDescriptionEnd[] = "</root>";     // 0x003A7848
+
 enum
 {
     SECONDS_PER_MINUTE = 60,

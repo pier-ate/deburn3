@@ -9,6 +9,7 @@
 #include "core/rdataconst.h"
 
 // The file's own constants, in the game's order (row 539 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const float kPowersOfTen[10] = { 1.0f, 10.0f, 100.0f, 1e3f, 1e4f, 1e5f, 1e6f, 1e7f, 1e8f, 1e9f }; // 0x003A6988 (q27x: nothing reads it)
 extern const float g_k3A69B4 = 0.2f;                     // 0x003A69B4
 extern const float g_k3A69B8 = 0.95f;                    // 0x003A69B8
 extern const float g_k3A69BC = 0.05f;                    // 0x003A69BC

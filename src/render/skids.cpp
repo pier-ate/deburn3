@@ -308,6 +308,9 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+const char *g_vehicleMaterialDir = "../export/ValueDB/VehicleMaterial/"; // 0x003E7BBC (q27x: nothing reads these three)
+const char *g_vehicleMaterialCfg = "../export/ValueDB/VehicleMaterial/default.cfg"; // 0x003E7BC0
+int g_3E7BC4 = 60;                                       // 0x003E7BC4
 CSkidType g_skidTypes[SKID_NUM_TYPES] = {                // 0x003E7BC8
     { "fxskid", 2, 0.25f, 0.0f, { 96.0f, 96.0f, 96.0f, 64.0f }, { 32.0f, 32.0f, 32.0f, 32.0f }, 0.3f },
     { "fxskid", 1, 0.25f, 0.25f, { 0.0f, 0.0f, 0.0f, 64.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 15.0f },

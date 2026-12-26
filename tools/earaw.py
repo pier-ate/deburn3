@@ -109,6 +109,18 @@ def annotations(path):
         return [(int(a, 16), n) for a, n in re.findall(r"^// FUNCTION: (0x[0-9A-Fa-f]+) (\S+)", f.read(), re.M)]
 
 
+def data_annotations(path):
+    """(q27x) `// DATA: 0x.. _Name`: data that no function of the SDK reads (the message tables, given to it by the game)"""
+    with open(path, encoding="utf-8") as f:
+        return [(int(a, 16), n) for a, n in re.findall(r"^// DATA: (0x[0-9A-Fa-f]+) (\S+)", f.read(), re.M)]
+
+
+def link_key(path):
+    """The files of the SDK in link order: by their first function; files with data only stand in front of all others, as their data do"""
+    f = annotations(path)
+    return (1, min(f)[0]) if f else (0, min(data_annotations(path))[0])
+
+
 def plain(n):
     return n.lstrip("_").split("@")[0]
 
@@ -225,7 +237,7 @@ def run(filters=(), objs=None, plant=False, verbose=False, emit=print):
             continue
         if stale:
             emit("%s: the source is newer than its harness build" % tu)
-        used, out = {}, []
+        used, out = {n: a for a, n in data_annotations(f)}, []
         for va, n in rows:
             out += c.function(tu, ob, va, n, used)
         out += c.data(tu, ob, used)

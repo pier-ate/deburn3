@@ -153,9 +153,9 @@ extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end o
 // (q15x) Two entries per kind, kinds 0 and 1 are empty: the .rdata has the zero bytes at 0x3A4AEC and 0x3A4AF8.
 extern const unsigned char g_comboRepeatMsg[10] = { 0, 0, 0, 0, 101, 102, 102, 102, 103, 104 }; // 0x003A4AEC
 extern const unsigned char g_comboRepeatMsgSlam[10] = { 0, 0, 0, 0, 105, 107, 109, 110, 111, 112 }; // 0x003A4AF8
-extern int g_comboRepeatPoints[];                   // 0x003F75EC (20/30)
-extern int g_comboRepeatPointsSlam[];               // 0x003F7614 (40/50/30)
-#define COMBO_REPEAT(level, kind) ((level) + (kind) * 2 - 5)     // (b6x) level 1-2, kind 2-4: entry 0-5
+extern int g_comboRepeatPoints[];                   // 0x003F75DC (20/30)
+extern int g_comboRepeatPointsSlam[];               // 0x003F7604 (40/50/30)
+#define COMBO_REPEAT(level, kind) ((level) + (kind) * 2 - 5)     // (b6x) level 1-2, kind 2-4: entry 0-5 behind the four empty ones
 extern const unsigned char g_comboEventMsg[15] = { 55, 56, 57, 58, 59, 60, 61, 62, 63, 68, 68, 68, 64, 64, 64 }; // 0x003A4B04 (b6x: event + kind * 3, kind 0-4)
 extern const unsigned char g_slamMsgOwn[20] = {          // 0x003A4B14, slam kind 0 is empty
     0, 0, 0, 0,
@@ -312,8 +312,8 @@ extern int g_score3F74CC[3];
 extern int g_comboValues[3];
 extern int g_score3F74E4[4];
 extern int g_positionPoints[5];
-extern int g_comboRepeatPoints[6];
-extern int g_comboRepeatPointsSlam[6];
+extern int g_comboRepeatPoints[10];
+extern int g_comboRepeatPointsSlam[10];
 extern int g_score4A1E2C;
 
 // Posts the tailgating award for the tracker's current step and credits its points.
@@ -647,10 +647,10 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
             int bonus;
             if (RawAt<bool>(c, 0xEC)) {
                 msg = g_comboRepeatMsgSlam[COMBO_REPEAT(level, RawAt<int>(c, 0xE4)) + 4];
-                bonus = g_comboRepeatPointsSlam[COMBO_REPEAT(level, RawAt<int>(c, 0xE4))];
+                bonus = g_comboRepeatPointsSlam[COMBO_REPEAT(level, RawAt<int>(c, 0xE4)) + 4];
             } else {
                 msg = g_comboRepeatMsg[COMBO_REPEAT(level, RawAt<int>(c, 0xE4)) + 4];
-                bonus = g_comboRepeatPoints[COMBO_REPEAT(level, RawAt<int>(c, 0xE4))];
+                bonus = g_comboRepeatPoints[COMBO_REPEAT(level, RawAt<int>(c, 0xE4)) + 4];
             }
             if (msg)
                 MvpComboAward(combo, combo->m_racer, msg, value + bonus);

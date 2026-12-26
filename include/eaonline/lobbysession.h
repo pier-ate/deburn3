@@ -15,7 +15,7 @@ typedef struct LobbySessionT
 {
     void *pApi;                 // +0x00 LobbyApi object (the EA lobby connection)
     int iUnk04;                 // +0x04
-    int iUnk08;                 // +0x08 second argument of LobbySessionCreate
+    int iUnk08;                 // +0x08 second argument of LobbySessionCreate: the message table (LobbySessionMessages 0x36F228); never read
     char aUnk0C[0x10];          // +0x0C
     int aState[16];             // +0x1C state stack; aState[iDepth] is the current state (index 0 = idle)
     int iDepth;                 // +0x5C top of aState (0..15)

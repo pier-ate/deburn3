@@ -2920,6 +2920,7 @@ void CNetMsgBlob::Post(unsigned n, const void *src, int v)
 extern const float g_k39BF24 = 3.1415927f;               // 0x0039BF24
 int g_sampleRingSize = 30;                               // 0x003EBDB4
 int g_netStampLead = 4;                                  // 0x003EBDB8
+int g_3EBDBC = -1;                                       // 0x003EBDBC (q27x: nothing reads it)
 CVec4F g_boundsMargin(0.01f, 0.01f, 0.01f, 0.0f);             // 0x0040A210
 CVec4 g_vecOrigin;                                       // 0x004A1F70
 // ==== end of data ====

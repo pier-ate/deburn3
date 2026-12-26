@@ -501,6 +501,7 @@ CVec4 CPartFx::PartPos(int part)
 }
 
 // CVec4::NormaliseLength 0x2C0D0's body, which the game expands inline in NearestParts.
+#include "core/normaliseone.h"
 static __forceinline float NormaliseLengthInl(CVec4 *d)
 {
     __m128 sq = _mm_mul_ps(d->v, d->v);
@@ -511,7 +512,7 @@ static __forceinline float NormaliseLengthInl(CVec4 *d)
     len = _mm_sqrt_ss(len);
     float length;
     _mm_store_ss(&length, len);
-    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+    __m128 inv = _mm_div_ss(NormaliseLengthOne(), len); // q27x
     d->v = _mm_mul_ps(d->v, _mm_shuffle_ps(inv, inv, 0));
     return length;
 }

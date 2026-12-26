@@ -30,6 +30,7 @@
 #include "score/scoregate.h"          // CMoveSegment, SegmentHitsSphere
 #include "world/trafficaxle.h"        // IntersectSegmentTriangle
 #include "camera/cameratuning.h"      // RecipExtent
+#include "core/normaliseone.h"
 
 // A kd-tree of triangle meshes (the world's collision geometry; p292_cg1, placeholder names). A child is
 // either an inner node (kind 0xFF; index = the 16-byte node holding its two children) or a leaf (index = the
@@ -1104,7 +1105,7 @@ static __forceinline CVec4 TriangleNormalInline(const CVec4 *a, const CVec4 *b, 
         __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
         len = _mm_add_ss(len, zwxy);
         len = _mm_sqrt_ss(len);
-        __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+        __m128 inv = _mm_div_ss(NormaliseOne(), len);   // q27x
         n.v = _mm_mul_ps(n.v, _mm_shuffle_ps(inv, inv, 0));
     }
     return n;

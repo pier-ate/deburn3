@@ -8,10 +8,8 @@
 extern "C" {
 #endif
 
-typedef struct XlUserEntryT     // 16 bytes (XlUserFn_210C40 divides by it)
-{
-    int aData[4];
-} XlUserEntryT;
+#include "eaonline/onlinemessage.h"
+typedef OnlineMessageT XlUserEntryT;    // (q27x) the "users" given to XlUserCreate are the sign-in messages; XlUserFn_210C40 = the number of one
 
 typedef struct XlUserRefT       // 0x17C4 bytes, allocated by XlUserCreate
 {
@@ -19,7 +17,7 @@ typedef struct XlUserRefT       // 0x17C4 bytes, allocated by XlUserCreate
     char aStatus[0x80];         // +0x1700 the status record XlUserStatus builds
     char aName[0x10];           // +0x1780 gamertag
     char aServer[0x10];         // +0x1790 service id
-    XlUserEntryT *pUsers;       // +0x17A0 the user table
+    XlUserEntryT *pUsers;       // +0x17A0 the message table
     int iPending;               // +0x17A4 the step XlUserUpdate runs next (1 start, 2 query, 3 connect)
     int iState;                 // +0x17A8 0..5 (XlUserGetState)
     int iError;                 // +0x17AC the result of the current state

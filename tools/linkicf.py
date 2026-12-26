@@ -6,7 +6,8 @@
 Writes OUT.tsv, no image. Columns: group, index, object, section number, number of relocations (hex), size, flags (0x2000 = referenced), and
 the index behind the sort. The linker sorts each group's list with msvcr71's qsort by (relocations, size) and keeps the FIRST referenced
 section of a set of equal ones (0x449da0), so which copy stays, and where it stands in the image, follows from the number and order of ALL
-COMDAT sections of the group, the ones /OPT:REF drops included (docs/research/final-link.md "q20x"). `order(rows)` repeats that sort."""
+COMDAT sections of the group, the ones /OPT:REF drops included (docs/research/final-link.md "q20x"). `order(rows)` repeats that sort;
+`pads()` (q27x) finds the number of unreferenced COMDATs with which the known choices are the game's (finallink.py calls it)."""
 import ctypes as C
 import os
 import struct
@@ -200,15 +201,49 @@ def order(rows):
     return a
 
 
-def main():
-    rsp, tsv, opts = sys.argv[1], sys.argv[2], sys.argv[3:]
+# (q27x) the choices of the .text group the game's addresses show: the kept copy, then its equals ((object, section number); the EA SDK's
+# section number depends on our source, so the caller gives it)
+CHOICES = [("BuddyRosterName 0x211310", ("buddyapi.obj", None), [("fadesc.obj", 23)]),
+           ("~DLBufferList 0x24FC8C", ("networkqueue.obj", 29), [("fpinit.obj", 6), ("voicechatmode.obj", 77), ("voicechatmode.obj", 141)]),
+           # our matherr.obj is loaded behind validate.obj, at 0x24D2D7: this choice alone does not bring it to the game's place
+           ("__matherr 0x24B2C3",("matherr.obj", 5), [("voicechatmode.obj", 138), ("voicechatmode.obj", 150), ("inactivemode.obj", 106)]),
+           ("CallEncoderWithStack 0x251036", ("voiceencoder.obj", 16), [("voicedecoder.obj", 16)])]
+
+
+def pads(res, sections, limit=120):
+    """(q27x) (number, wrong choices): with how many unreferenced COMDATs of one byte in the first object (finallink.py's textpad.obj) the sort keeps
+    the game's copy in all of CHOICES, or in most. sections = {"buddyapi.obj": section number of _BuddyRosterName}. 1.5 s per ten numbers."""
+    t = [r for g, rows in res if g == ".text" for r in rows if not (r[0] == "textpad.obj" and r[1] > 1)]
+    at = {(r[0], r[1]): i for i, r in enumerate(t)}
+    want = [(n, at[w[0], w[1] or sections[w[0]]], [at[q] for q in o if q in at]) for n, w, o in CHOICES]
+    best = None
+    for k in range(limit):
+        place = {i - k: p for p, i in enumerate(order([("", 0, 0, 1, 0)] * k + t))}
+        wrong = [n for n, w, o in want if any(place[q] < place[w] for q in o)]
+        if best is None or len(wrong) < len(best[1]):
+            best = k, wrong
+        if not wrong:
+            break
+    return best
+
+
+def lists(rsp, out, opts):
+    """dump() of a real link, stopped where the folding starts (about 4 minutes, most of it code generation)"""
     res = []
 
     def at_icf(d, c):
         res.extend(dump(d))
         d.done = True
-    d = LinkDebugger([xdk.TOOLS["link"], *(OPTS if not opts else opts), f"/OUT:{tsv}.exe", f"@{rsp}"], xdk.env(), limit=200)
+    d = LinkDebugger([xdk.TOOLS["link"], *opts, f"/OUT:{out}", f"@{rsp}"], xdk.env(), limit=900)
     d.run({ICF: at_icf})
+    if os.path.exists(out):
+        os.remove(out)                      # half an image
+    return res
+
+
+def main():
+    rsp, tsv, opts = sys.argv[1], sys.argv[2], sys.argv[3:]
+    res = lists(rsp, tsv + ".exe", opts or OPTS)
     with open(tsv, "w") as f:
         for g, rows in res:
             place = {j: i for i, j in enumerate(order(rows))}

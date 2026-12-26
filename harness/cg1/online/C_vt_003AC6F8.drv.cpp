@@ -15,6 +15,7 @@ static const void *volatile g_escape;
 
 // EA's online library and the CRT: cdecl outside LTCG (pinned, clobbering scratch registers).
 extern "C" {
+extern const char LobbySessionMessages[4] = { 1 };      // q27x: the EA SDK's (built without /GL)
 int  TagFieldSetNumber(char *buf, int size, const char *tag, int value) { g_lib(9); buf[size] = *tag; return value; }
 int  TagFieldSetString(char *buf, int size, const char *tag, const char *value) { g_lib(10); buf[size] = *tag; return *value; }
 int  LobbyApiRequest(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT cb, void *user) { g_lib(12); return (int)lobby + command + *record + (int)cb + (int)user; }

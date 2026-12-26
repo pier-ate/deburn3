@@ -194,6 +194,7 @@ void C_vt_003A93BC::Update(CCamOut *out, float dt)
 #pragma inline_depth()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+const char *g_challengeDataPaths[5] = { "/ProgData", "/Champ", "/Series", "/Chall", "/Stage" }; // 0x003F70F0 (q27x: nothing reads them)
 float g_camScanSpeed0 = 30.0f;                           // 0x003F7104
 float g_camScanSpeedMid = 12.0f;                         // 0x003F7108
 float g_camScanSpeedHigh = 7.5f;                         // 0x003F710C

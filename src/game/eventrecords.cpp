@@ -93,7 +93,16 @@ class CB3GameMode;
 #define g_onlineRules4 IN_OBJECT(g_game, 0x2df44, CB3GameMode *)  // 0x004D50E4
 class CSingleRace;                      // the task of a race outside a series (vtable 0x3A987C, track/gamedata.cpp): owns all set-ups but 0x5F0A0's
 #define g_singleRace IN_OBJECT(g_game, 0x2e068, CSingleRace *)  // 0x004D5208 (n16x: was g_onlineOwner)
-char g_onlineRaceEvent[] = "OnSgRcF";   // 0x003EC9F8
+// (q27x) The event ids of the race types outside a series, a forward and a reversed one each. The set-ups below only take the forward ones, and the
+// online games all the first of theirs.
+enum { OFFLINE_SINGLE_RACE = 0, OFFLINE_LAP_ELIMINATION = 2, OFFLINE_ROAD_RAGE = 6, OFFLINE_BURNING_LAP = 8 };
+char g_offlineEvents[14][9] = {         // 0x003EC978
+    "OffSgRcF", "OffSgRcR", "OffLpElF", "OffLpElR", "OffBtRcF", "OffBtRcR", "OffRRgeF", "OffRRgeR", "OffBrLpF", "OffBrLpR",
+    "OffSrvlF", "OffSrvlR", "OffCrshF", "OffCrshR",
+};
+char g_onlineEvents[12][9] = {          // 0x003EC9F8
+    "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR",
+};
 
 // The lap counter's event list (g_game.lapCounter, 0x004D5270). TODO(header): fields of
 // track/lapcounter.h's CLapCounter, whose numLaps[0] counts the events and numLaps[1] takes the
@@ -541,7 +550,7 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
             data->cars[2 + i] = request->m_cars[request->m_used + i];
             data->colours[2 + i] = request->m_colours[request->m_used + i];
         }
-        data->event = CgsIDFromString("OffSgRcF");
+        data->event = CgsIDFromString(g_offlineEvents[OFFLINE_SINGLE_RACE]);
         g_gameData.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
                              request->WorldEnvValue(), true);
         break;
@@ -549,7 +558,7 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
         g_crashSetup1P.m_mode = &g_multiRules1;
         data->numB = 0;
         data->track = request->m_track;
-        data->event = CgsIDFromString("OffBrLpF");
+        data->event = CgsIDFromString(g_offlineEvents[OFFLINE_BURNING_LAP]);
         break;
     case 2:
         g_crashSetup1P.m_mode = &g_multiRules2;
@@ -559,7 +568,7 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
             data->cars[2 + i] = request->m_cars[request->m_used + i];
             data->colours[2 + i] = request->m_colours[request->m_used + i];
         }
-        data->event = CgsIDFromString("OffRRgeF");
+        data->event = CgsIDFromString(g_offlineEvents[OFFLINE_ROAD_RAGE]);
         break;
     case 3:
         g_crashSetup1P.m_mode = &g_multiRules3;
@@ -602,7 +611,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
             data->colours[2 + i] = request->m_colours[request->m_used + i];
         }
         data->track = request->m_track;
-        data->event = CgsIDFromString("OffSgRcF");
+        data->event = CgsIDFromString(g_offlineEvents[OFFLINE_SINGLE_RACE]);
         g_gameData.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
                              request->WorldEnvValue(), true);
         break;
@@ -614,7 +623,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
             data->colours[2 + i] = request->m_colours[request->m_used + i];
         }
         data->track = request->m_track;
-        data->event = CgsIDFromString("OffRRgeF");
+        data->event = CgsIDFromString(g_offlineEvents[OFFLINE_ROAD_RAGE]);
         break;
     case 2:
         g_game.crashSetup2P.m_mode = &g_teamRules2;
@@ -693,7 +702,7 @@ static __forceinline void SetupOnlineRaceArm(SRaceSetupData *data, CEventRequest
 {
     data->numOpponents = request->NumPlayers() - 1;
     data->track = request->m_track;
-    data->event = CgsIDFromString(g_onlineRaceEvent);
+    data->event = CgsIDFromString(g_onlineEvents[0]);
 }
 
 // The rules object of the event's mode and what it needs of the set-up. An inlined helper in which case 0 leaves by

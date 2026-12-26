@@ -45,8 +45,12 @@ void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)
 #define ENT_SLOTS5 ENT_SLOTS4 virtual void V4() {}
 struct CEntTypeE { char data[0x12B260 - 0x3C910]; CEntTypeE() { EntityMgr_InitBuffers(this); } };
 struct CEntTypeA { virtual void V0() {} char pad[0x12B7D0 - 0x12B260 - 4]; };
-struct CEntTypeB { ENT_SLOTS2 char pad[0x27E0 - 4]; };
-struct CEntTypeB1 { ENT_SLOTS2 char pad[0x27E0 - 4]; };
+// q27x: 12 slots, the first number nobody has (5 to 11: debug/entitymgr_types.h). With 2 the table folded with C_vt_003ABFFC, two empty screens, which then
+// got 0x3B11A0; with 5 with SEntCarBase, and the cars got 0x3B1188.
+#define ENT_SLOTS12 ENT_SLOTS5 virtual void V5() {} virtual void V6() {} virtual void V7() {} virtual void V8() {} virtual void V9() {} \
+    virtual void V10() {} virtual void V11() {}
+struct CEntTypeB { ENT_SLOTS12 char pad[0x27E0 - 4]; };
+struct CEntTypeB1 { ENT_SLOTS12 char pad[0x27E0 - 4]; };
 struct CEntBase { virtual void V0() {} };
 struct CEntTypeC : CEntBase { ENT_SLOTS3 char pad[0x2470 - 4]; };
 struct CEntTypeD : CEntBase { ENT_SLOTS4 char pad[0x1AB0 - 4]; };

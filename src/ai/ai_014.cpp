@@ -30,6 +30,7 @@
 #include "ai/airoad.h"
 #include "world/worldenv.h"
 #include "race/flowrecord.h"
+#include "core/normaliseone.h"
 
 // The file's own constants, in the game's order (row 468 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 const float krFreeSpaceMargin = 0.2f;
@@ -636,7 +637,7 @@ static __forceinline __m128 NormalisedV(__m128 v)
     __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
     len = _mm_add_ss(len, zwxy);
     len = _mm_sqrt_ss(len);
-    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+    __m128 inv = _mm_div_ss(NormaliseOne(), len);       // q27x
     return _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
 }
 

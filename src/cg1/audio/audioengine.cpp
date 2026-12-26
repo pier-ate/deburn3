@@ -605,14 +605,14 @@ extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level);  
 // handle, the voice, the stream object and the extra level.
 void LoadChannelLayer(void **handle, int *a, const unsigned char *obj, int *b, char *c, int p)
 {
-    struct SLayerParams { unsigned int flags; unsigned int param; int m08; int *extra; float scale; };
+    struct SLayerParams { unsigned int flags; unsigned int param; int m08; const SVoiceMixBins *mixBins; float scale; };
     const unsigned int *o = (const unsigned int *)obj;
     SLayerParams params;
     Rw1F8580(Rw1F8B10(0, kRwGuid36EA4C, 0), &params.flags);
     unsigned int kind = o[0];
     params.flags |= 0x1400000;
     params.scale = 0.5f;
-    params.extra = &g_audio3F7B90;
+    params.mixBins = &g_voiceMixBins;
     params.param = o[1];
     int h = Rw20B450(p, &params, 0, 0, 0);
     int stream;
@@ -2680,7 +2680,9 @@ int g_3F7B80 = -1;                                       // 0x003F7B80
 int g_audio3F7B84 = -1;                                  // 0x003F7B84
 int g_audio3F7B88 = -1;                                  // 0x003F7B88
 int g_audio3F7B8C = -1;                                  // 0x003F7B8C
-int g_audio3F7B90 = 8;                                   // 0x003F7B90
+SVoiceMixBins g_voiceMixBins = {                         // 0x003F7B90 (q27x: only the count was here)
+    8, { { 0, 0.0f }, { 1, 0.0f }, { 2, 0.0f }, { 3, 0.0f }, { 4, 0.0f }, { 5, 0.0f }, { 0x11, 1.0f }, { 0x12, 1.0f } },
+};
 unsigned char g_audioLangB = 7;                          // 0x003F7BD5
 unsigned char g_audioLangC = 10;                         // 0x003F7BD6
 SOnlineMemHooks g_defaultMemHooks;                       // 0x004A1BC0

@@ -28,6 +28,19 @@ class Sort(unittest.TestCase):
         rows = [("a", 1, 2, 5, 0), ("b", 1, 0, 90, 0), ("c", 1, 2, 4, 0)]       # relocations first, then the size
         self.assertEqual(linkicf.order(rows), [1, 2, 0])
 
+    def test_pads(self):
+        """(q27x) the number of COMDATs that puts the wanted copy first, counted with none in the list; textpad.obj's own rows do not count"""
+        t = [("f%d.obj" % i, 1, i % 2, 16 + i % 5, 0) for i in range(60)] + [("fadesc.obj", 23, 2, 16, 0), ("buddyapi.obj", 7, 2, 16, 0)]
+        saved, linkicf.CHOICES = linkicf.CHOICES, linkicf.CHOICES[:1]
+        try:
+            n, wrong = linkicf.pads([(".text", [("textpad.obj", 2, 0, 1, 0)] + t), (".rdata", t)], {"buddyapi.obj": 7})
+        finally:
+            linkicf.CHOICES = saved
+        self.assertEqual(wrong, [])
+        for k in range(n + 1):
+            o = linkicf.order([("", 0, 0, 1, 0)] * k + t)
+            self.assertEqual(o.index(k + 61) < o.index(k + 60), k == n)
+
 
 if __name__ == "__main__":
     unittest.main()

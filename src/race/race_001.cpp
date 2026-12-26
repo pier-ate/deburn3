@@ -74,6 +74,7 @@ const float krFlowBetterScore  = 1.25f;
 inline float UnplacedConstants448(float r) { return r * krFlowSpeedScale + r * krFlowFull + r * krShotAHeight + r * krShotASide + r * krShotRightAngle + r * krShotFovStep + r * krShotAValue3 + r * krFlowEntryTime + r * krShotValue25 + r * krShotCValue6 + r * krShotCRange; }
 
 int g_3F7278 = -1;      // 0x003F7278
+float g_3F727C[5] = { 3.5f, 20.0f, -0.1f, 0.8f, 135.0f }; // 0x003F727C (q27x: nothing reads them)
 
 // Link-only escape (p572): the game reloads g_hudCarCount inside loops with stores through pointers; the harness
 // escapes it, the final link (extern resolved to the data blob) did not. Discardable COMDAT, removed by /OPT:REF.

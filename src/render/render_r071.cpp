@@ -21,3 +21,5 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
+
+extern const float k386EFC = 0.5f;                       // 0x00386EFC one of them (q27x: nothing reads it)

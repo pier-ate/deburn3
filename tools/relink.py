@@ -148,6 +148,8 @@ def source_objects(lines, srcs, src_root):
         if is_obj_line(l):
             b = obj_key(line_base(l))
             objs[b] = unquote(l)
+            while re.match(r"rep_.*?__(?:rep|add)_", b):        # (q27x) a relink of a relink replaced the object again: rep_ai_016__rep_ai_016__ai__ai_016
+                b = b.partition("__")[2]
             if b.startswith("rep_"):
                 reps[b[4:]] = reps[b[4:].partition("__")[2]] = unquote(l)
             elif b.startswith("add_"):

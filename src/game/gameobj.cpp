@@ -647,7 +647,9 @@ void CB3Game::Init()
 // ---- p308_game: the load state machine (0x15F10) and the per-frame step (0x165F0) -----------------
 // Callees and globals whose owners have no header yet (placeholder names; addresses in the comments).
 #define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/screens_xblserver.h)
+unsigned g_3EAD54 = 0xFF80C0FF;                          // 0x003EAD54 a colour (q27x: nothing reads it)
 float g_3EAD58 = -1.0f;                                  // 0x003EAD58
+float g_3EAD5C = 0.3f;                                   // 0x003EAD5C (q27x: nothing reads it)
 #define g_feFlag555D5A IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 // esc694: g_raceClock (gamemodes/modec.h) IS the clock at the start of g_world, 0x60EA00 for both. Update 0x165F0
@@ -1523,7 +1525,8 @@ int CB3GameMode::V15() { return 3; }
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 UTF16 g_thousandSep = ',';                               // 0x003F7B00
 UTF16 g_decimalPoint = '.';                              // 0x003F7B04
-bool g_flag3F7B14 = true;                                // 0x003F7B14
+int g_3F7B10 = -1;                                       // 0x003F7B10 (q27x: nothing reads it)
+bool g_flag3F7B14 = true;                               // 0x003F7B14
 int g_idBlock[31];                                       // 0x00420BE0 (b6x: 31, g_420C5C follows)
 char g_profileBuf44CB20[1180];                           // 0x0044CB20
 SProfileRecord *g_profile;                               // 0x0044CFBC

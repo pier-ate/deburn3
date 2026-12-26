@@ -144,6 +144,13 @@ class TestSourceObjects(unittest.TestCase):
         self.assertEqual(relink.source_objects(lines, [a, b, c], "D:\\t"), {a: lines[1].strip('"'), b: lines[0].strip('"'), c: lines[2].strip('"')})
         self.assertEqual(relink.source_objects(lines[:2], [a, b, "D:\\t\\src\\x\\debug_r518.cpp"], "D:\\t"), {b: lines[0].strip('"')})      # two sources of that name
 
+    def test_replaced_again(self):
+        # q27x: a relink on a relink folder replaced a replaced and an added object; finallink.py took 183 functions from the original for that
+        a, b, c = "D:\\t\\src\\ai\\ai_016.cpp", "D:\\t\\src\\debug\\debug_r518.cpp", "D:\\t\\src\\debug\\debug_r519.cpp"
+        lines = ['"D:\\r\\obj\\rep_ai_016__rep_ai_016__ai__ai_016.obj"', '"D:\\r\\obj\\rep_debug_r518__add_debug_r518__debug__debug_r519.obj"',
+                 '"D:\\s\\obj\\debug__debug_r519.obj"']
+        self.assertEqual(relink.source_objects(lines, [a, b, c], "D:\\t"), {s: l.strip('"') for s, l in zip((a, b, c), lines)})
+
     def test_name_that_is_the_end_of_another(self):
         lines = ['"D:\\r\\obj\\rep_render_001__frontend__render__render_001.obj"', '"D:\\s\\obj\\render__render_001.obj"']
         a, b = "D:\\t\\src\\frontend\\render\\render_001.cpp", "D:\\t\\src\\render\\render_001.cpp"

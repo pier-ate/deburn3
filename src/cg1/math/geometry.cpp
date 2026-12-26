@@ -21,6 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "cg1/frustum.h"
 #include "core/conv.h"
+#include "core/normaliseone.h"
 
 // Unit normal of the plane spanned by two edges.
 static __forceinline CVec4 SideNormal(const CVec4 &a, const CVec4 &b)
@@ -33,7 +34,7 @@ static __forceinline CVec4 SideNormal(const CVec4 &a, const CVec4 &b)
     CVec4 t;
     t.v = _mm_add_ss(len, zwxy);
     t.v = _mm_sqrt_ss(t.v);
-    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), t.v);
+    __m128 inv = _mm_div_ss(NormaliseOne(), t.v);       // q27x
     n.v = _mm_mul_ps(n.v, _mm_shuffle_ps(inv, inv, 0));
     return n;
 }

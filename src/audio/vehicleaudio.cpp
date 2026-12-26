@@ -1380,6 +1380,8 @@ float g_layerPitchBase[2] = { 1000.0f, -1000.0f };       // 0x003EC210
 float g_slipPositiveScale = 0.025f;                      // 0x003EC218
 float g_slipLimitHi = 20.0f;                             // 0x003EC21C
 float g_slipLimitLo = 20.0f;                             // 0x003EC220
+const char *g_soundTurboCfg = "../export/ValueDB/Sound/Turbo.cfg"; // 0x003EC224 (q27x: nothing reads these two)
+const char *g_soundTurboGroup = "Sound/Turbo";           // 0x003EC228
 float g_boostOutVolume;                                  // 0x00479EC4
 CVehicleAudioCfg g_vehicleCfgs[6];                       // 0x00479EC8
 float g_aiBoostLoopVolume;                               // 0x0047A018

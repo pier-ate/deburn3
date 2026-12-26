@@ -16,9 +16,10 @@
 
 static void (*volatile g_fp)();
 // n16x, o4x: names that nothing reads, for the numbers above only. How many depends on the globals the headers declare: since p8x joined
-// g_feFade and others, 9 to 21 names give 11 of 11 (swept 0 to 79; also 32, 33, 49, 50), so 15. If the three functions turn again, sweep again.
-int g_statef7, g_stateb2, g_statep9, g_stateg7, g_statee2, g_staten7, g_statet8, g_stateh2, g_statea2, g_statec2, g_stated2, g_statef2,
-    g_stateg2, g_statei2, g_statej2;
+// g_feFade and others, 9 to 21 names gave 11 of 11. q27x: 45 to 63 since the event ids are tables of the TU, not literals (swept 0 to 63 in
+// steps of 2), so 54. If the three functions turn again, sweep again.
+#define NINE_NAMES(k) g_state##k##1, g_state##k##2, g_state##k##3, g_state##k##4, g_state##k##5, g_state##k##6, g_state##k##7, g_state##k##8, g_state##k##9
+int NINE_NAMES(a), NINE_NAMES(b), NINE_NAMES(c), NINE_NAMES(d), NINE_NAMES(e), NINE_NAMES(f);
 volatile int g_sink;
 
 CEventRequest g_eventRequest;

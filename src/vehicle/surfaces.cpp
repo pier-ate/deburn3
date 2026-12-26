@@ -3237,6 +3237,7 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 int g_netStampLead8 = -1;                                // 0x003EBDC0
+int g_3EBDC4 = 1;                                        // 0x003EBDC4 (q27x: nothing reads it)
 int g_netStampWords[28] = {                              // 0x003EBDCC
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 };
@@ -3247,6 +3248,7 @@ float g_carTrafficCrashMphRep = 20.0f;                   // 0x003EBE48
 float g_carCarCrashMph = 150.0f;                         // 0x003EBE4C
 float g_crashPairCrashDepth = 5000.0f;                   // 0x003EBE50
 float g_crashPairCrashDepthRacer = 2500.0f;              // 0x003EBE54
+float g_3EBE58 = 800.0f;                                 // 0x003EBE58 (q27x: nothing reads it)
 float g_carCarSwipeMphBase = 30.0f;                      // 0x003EBE5C
 float g_carCarRearMphBase = 20.0f;                       // 0x003EBE60
 float g_carCarSwipeMphRange = 20.0f;                     // 0x003EBE64
@@ -3254,6 +3256,7 @@ float g_carCarRearMphRange = 50.0f;                      // 0x003EBE68
 float g_carTrafficImpulseScale = 100.0f;                 // 0x003EBE6C
 float g_carTrafficImpulseCap = 2000.0f;                  // 0x003EBE70
 float g_carTrafficDepthScale = 0.1f;                     // 0x003EBE74
+float g_3EBE78 = -0.2f;                                  // 0x003EBE78 (q27x: nothing reads it)
 float g_crashPairTakedownGap = 1.5f;                     // 0x003EBE7C
 float g_carCarLightFraction = 0.3f;                      // 0x003EBE80
 float g_blastRangeB = 20.0f;                             // 0x003EBE84
@@ -3263,6 +3266,20 @@ float g_blastForceA = 3.0f;                              // 0x003EBE90
 int g_blastDirs = 6;                                     // 0x003EBE94
 float g_blastDebrisScale = 35.0f;                        // 0x003EBE98
 float g_blastSpinScale = 0.35f;                          // 0x003EBE9C
+// (q27x) Names for the debug menu, which the retail game does not have: nothing reads them. The surface names are the collision surfaces in the
+// order of their numbers.
+const char *g_surfaceNames[39] = {                       // 0x003EBEA0
+    "eCS_None = 0", "eCS_RoadTarmac", "eCS_RoadConcrete", "eCS_RoadChevrons", "eCS_RoadDirt", "eCS_RoadGravel", "eCS_RoadCobbles",
+    "eCS_RoadSnowyCobbles", "eCS_RoadPaving", "eCS_RoadRumbleStrip", "eCS_RoadMetalGrille", "eCS_RoadSnow", "eCS_OfflineTarmac",
+    "eCS_OfflineConcrete", "eCS_OfflineDirt", "eCS_OfflineGrass", "eCS_OfflineGravel", "eCS_OfflinePavement", "eCS_OfflineSand",
+    "eCS_OfflineSnow", "eCS_OfflineRumbleStrip", "eCS_WallDirtBank", "eCS_WallRailings", "eCS_WallArmco", "eCS_WallStone", "eCS_WallHedge",
+    "eCS_WallWoodFence", "eCS_WallChainFence", "eCS_WallCorrMetal", "eCS_WallBillBoards", "eCS_WallBarriers", "eCS_WallTrees",
+    "eCS_GameChevrons", "eCS_Invisible", "eCS_CameraCollisionOnly", "eCS_Shadow", "eCS_DriveCollideOnly", "eCS_Foliage", "eCS_CrashRamp",
+};
+const char *g_crashKindNames[4] = { "Head-On", "T-Bone", "Rear-Ender", "Crane-Drop" }; // 0x003EBF3C
+const char *g_collisionFilterNames[4] = {                // 0x003EBF4C
+    "All Collision", "Driving Collision Only", "Crashing Collision Only", "Camera Collision Only",
+};
 float g_crashPairNormalBlend = -0.9f;                    // 0x0041A4C0
 float g_carCarSwipeMph = 35.0f;                          // 0x0041A4C4
 float g_carCarSwipeMphLow = 20.0f;                       // 0x0041A4C8

@@ -523,6 +523,8 @@ SWallSection g_wallSections[2] = {      // 0x003F7660
     { 0x50534190691D4000ui64, 0x1C, 0x27, 0x4B0, 0, 0x50, 0x5C, 0x2BB, 1 },
     { 0x5053419069445000ui64, 0x48, 0x55, 0x46A, 1, 0x7D, 0x88, 0x274, 0 },
 };
+// (q27x) Behind it stand 18 function pointers (0x3F76B0, all to empty functions or `return 0`; nothing reads them, not defined here) and:
+const char *g_nameCharacters = " -/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ01234567890_"; // 0x003F76F8 nothing reads it
 
 // The game calls these small helpers out of line at some sites of the wall code and expands them at others.
 #pragma inline_depth(0)

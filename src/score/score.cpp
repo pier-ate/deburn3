@@ -3831,8 +3831,8 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
 // kind 2..4, so the bases sit before the first used entry).
 extern const unsigned char g_comboRepeatMsg[];      // 0x003A4AF0 (repeat combo messages 0x65..0x68)
 extern const unsigned char g_comboRepeatMsgSlam[];  // 0x003A4AFC (the same after a slam: 0x69..0x70)
-extern int g_comboRepeatPoints[];                   // 0x003F75EC (20/30)
-extern int g_comboRepeatPointsSlam[];               // 0x003F7614 (40/50/30)
+extern int g_comboRepeatPoints[];                   // 0x003F75DC (20/30)
+extern int g_comboRepeatPointsSlam[];               // 0x003F7604 (40/50/30)
 extern const unsigned char g_comboEventMsg[];       // 0x003A4B04 (event + kind * 3; 0x40 = the takedown message)
 extern const unsigned char g_slamMsgOwn[];          // 0x003A4B18 (slam kind * 4 + weak + bonus * 2)
 extern const unsigned char g_slamMsgVictim[];       // 0x003A4B28 (the victim's message for the same slam)
@@ -3960,6 +3960,8 @@ extern const STakedownCar g_takedownCars[8];     // 0x003A4FF0
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const float g_k38994C = 2.2369363f;               // 0x0038994C
+float g_boundsStartMin[3] = { 10000.0f, 10000.0f, 10000.0f }; // 0x003F7388 (q27x: nothing reads the two)
+float g_boundsStartMax[3] = { -10000.0f, -10000.0f, -10000.0f }; // 0x003F7394
 float g_score3F73A0 = 5.0f;                              // 0x003F73A0
 float g_score3F73A4 = 2.0f;                              // 0x003F73A4
 float g_oncomingMinSpeed = 30.0f;                        // 0x003F73A8
@@ -4022,8 +4024,8 @@ int g_score3F74CC[3] = { 5, 10, 15 };                    // 0x003F74CC
 int g_comboValues[3] = { 5, 10, 15 };                    // 0x003F74D8
 int g_score3F74E4[4] = { 5, 10, 15, 25 };                // 0x003F74E4
 int g_positionPoints[5] = { 500, 400, 300, 200, 100 };   // 0x003F74F4 (b6x: entry 0 is position 1)
-int g_comboRepeatPoints[6] = { 20, 30, 20, 30, 20, 50 }; // 0x003F75EC
-int g_comboRepeatPointsSlam[6] = { 40, 50, 30, 40, 50, 75 }; // 0x003F7614
+int g_comboRepeatPoints[10] = { 0, 0, 0, 0, 20, 30, 20, 30, 20, 50 }; // 0x003F75DC (q27x: two per kind, kinds 0 and 1 are empty, as g_comboRepeatMsg)
+int g_comboRepeatPointsSlam[10] = { 0, 0, 0, 0, 40, 50, 30, 40, 50, 75 }; // 0x003F7604
 int g_3F7530[8] = { 100, 250, 500, 1000, 1250, 1500, 1750, 2000 }; // 0x003F7530
 float g_score3F75B4 = 15.0f;                             // 0x003F75B4
 float g_score3F75B8 = 7.0f;                              // 0x003F75B8
@@ -4033,6 +4035,8 @@ float g_score3F75C4 = 0.5f;                              // 0x003F75C4
 float g_score3F75C8 = 3.0f;                              // 0x003F75C8
 float g_comboBoostRate = 15.0f;                          // 0x003F75CC
 float g_score3F75D0 = 4.0f;                              // 0x003F75D0
+float g_score3F75D4 = 7.0f;                              // 0x003F75D4 (q27x: nothing reads it, nor the next)
+float g_score3F75D8 = 12.0f;                             // 0x003F75D8
 float g_parallelAngle = 25.0f;                           // 0x0041A798
 int g_score4A1E2C;                                       // 0x004A1E2C
 // ==== end of data ====

@@ -228,10 +228,11 @@ int XlUserFn_210A80(XlUserRefT *pRef, int iState, const char *pRecord)
     return 0;
 }
 
-// tags that map to a user table slot (.rdata 0x36F7E8, eight entries)
-static const unsigned int _XlUser_aTags[8] =
+// The NetConn status of each entry of the message table (XlUserDefaultConfig), 0 = the last one (.rdata 0x36F7E4; q27x: with '-svc', which the search
+// below does not compare again)
+static const unsigned int _XlUser_aTags[9] =
 {
-    '-upd', '-bsy', '-act', '-msg', '-inv', '-pin', '-dup', 0
+    '-svc', '-upd', '-bsy', '-act', '-msg', '-inv', '-pin', '-dup', 0
 };
 
 // FUNCTION: 0x00210BB0 _XlUserFn_210BB0 (k4s 7 -> MATCH)
@@ -258,7 +259,7 @@ XlUserEntryT *XlUserFn_210BB0(XlUserRefT *pRef, int iState)
             unsigned int uTag;
 
             while ((uIndex < 8) && ((uTag = *(volatile unsigned int *)&pRef->uTag) !=
-                                    ((const volatile unsigned int *)_XlUser_aTags)[uIndex++]))
+                                    ((const volatile unsigned int *)_XlUser_aTags)[++uIndex]))
             {
             }
         }

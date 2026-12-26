@@ -391,3 +391,13 @@ int CTaskLink::GetLapCount()
         laps = g_735524->laps;
     return laps;
 }
+
+// (q27x) English praise texts, four grades each for jumps, drifts, driving in the oncoming lane and near misses. Nothing reads them; the retail
+// game shows texts of the language file instead.
+const char *g_praiseTexts[4][4] = {                      // 0x003C8390
+    { "GOOD AIR!", "GREAT AIR!", "FANTASTIC AIR!", "AWESOME AIR!" },
+    { "GOOD DRIFT!", "GREAT DRIFT!", "FANTASTIC DRIFT!", "AWESOME DRIFT!" },
+    { "GOOD ONCOMING!", "GREAT ONCOMING!", "FANTASTIC ONCOMING!", "AWESOME ONCOMING!" },
+    { "GOOD NEAR MISS!", "GREAT NEAR MISS!", "FANTASTIC NEAR MISS!", "AWESOME NEAR MISS!" },
+};
+int g_3C83D0 = 1;                                        // 0x003C83D0 nothing reads it

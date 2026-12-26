@@ -1,5 +1,5 @@
 // render_r337: the game's source file of row 337 of config/xcu/header_profiles.csv. Nothing but its constants and their start-up functions (0x2B6220 on)
-// is left of it in the game (q25x; the folder is that of its neighbours, the names of its own constants are ours; its literal ones are not here yet).
+// is left of it in the game (q25x; the folder is that of its neighbours, the names of its own constants are ours).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -22,6 +22,8 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/startvalue.h"
+
+extern const float kIconValues[5] = { 9.0f, 5.0f, 1.0f, 16.0f, 15.0f }; // 0x003997C8 the file's literal constants (q27x: five single ones; nothing reads them)
 
 // Two texture windows of a 32x32 texture: the same box, one read upside down.
 #include "render/texrect.h"

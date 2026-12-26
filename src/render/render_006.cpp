@@ -70,6 +70,7 @@ extern const float g_k395BE0;  // 0x00395BE0
 #include "game/raceobj.h"
 #include "core/ftoi.h"                      // FloatToInt (DrawLightTrails' colour packing)
 #include "vehicle/collisionhull.h"          // Vec4Min (DrawLightTrails' 255 clamp)
+#include "core/normaliseone.h"
 #define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (gamemodes/modes007.h; a blue screen tint when set)
 
 // ---- 0x38200 / 0x367C0: the particle trails (CTrail, fx+0x39DD0 x6; trail 0 takes the wall-scrape points
@@ -766,7 +767,7 @@ static __forceinline CVec4 TrailNormalised(const CVec4 &n)
     CVec4 t;
     t.v = _mm_add_ss(len, zwxy);
     t.v = _mm_sqrt_ss(t.v);
-    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), t.v);
+    __m128 inv = _mm_div_ss(NormaliseOne(), t.v);       // q27x
     CVec4 r;
     r.v = _mm_mul_ps(n.v, _mm_shuffle_ps(inv, inv, 0));
     return r;

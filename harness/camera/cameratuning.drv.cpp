@@ -409,7 +409,7 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 }
 // 0x163630 (CKey::Hermite) is now the real body in src/camera/cameratuning.cpp (p427_mix).
 
-extern float g_hermiteK;                // 0x00414B00
+extern float g_hermiteK[16];            // 0x00414B00
 PIN_FUNC(ShotAllowed);
 PIN_FUNC(ShotAllowed2);
 
@@ -426,7 +426,7 @@ static __declspec(noinline) void CallVecs(CKey *keys, CKeyIndex *ki, float t, in
     g_fsink = e.x;
     CVec4 rc = ((const CMoveSegment *)&keys->pos)->RecipExtent();
     g_fsink = rc.x;
-    mm = HermiteBasis(&mm, &g_hermiteK);      // 0x1636E7 (CKey::Hermite, disabled)
+    mm = HermiteBasis(&mm, g_hermiteK);      // 0x1636E7 (CKey::Hermite, disabled)
     g_fsink = mm.row[0].x;
 }
 

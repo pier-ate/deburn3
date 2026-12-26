@@ -180,6 +180,13 @@ void __fastcall DrawDebugString(int unused, const char *text, float a, float b, 
     DrawFontString(g_graphicsManager.m_font, buf, a, b, size, pos);
 }
 
+// (q27x) The texts of the debug menu. Its code is not in the retail game, so nothing reads them.
+const char *g_debugMenuHelp = "A:Select   B:Cancel   X:Back   Y:Log   B/W:Win Select   Left Trig Pin Window"; // 0x003C7DD0
+const char *g_debugMenuPages[8] = {                      // 0x003C7DD4
+    "0 - General", "1 - AI", "2 - Graphics", "3 - Networking", "4 - Physics", "5 - Sound", "6 - Traffic", "7 - Misc",
+};
+const char *g_debugGraphScales[4] = { " Constant ", " Variable Relative ", " Variable Absolute ", " Auto " }; // 0x003C7DF4
+
 // The stroke font used by CText3D::Draw: per glyph six line segments of (x0, y0, x1, y1) bytes on a
 // 128-unit grid, ended by an all-zero segment. Digits, letters (upper case maps to lower) and the
 // punctuation ':' to '@'.

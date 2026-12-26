@@ -275,3 +275,7 @@ void DrawTrafficDebug2C640()
     }
     ResetAlphaBlend();
 }
+
+// (q27x) This file is the first to use CVec4::NormaliseLength (as boottask.cpp for Normalise). A discardable COMDAT, removed by /OPT:REF.
+#include "core/normaliseone.h"
+__declspec(selectany) __m128 (*g_firstUserNormaliseLengthOne)() = NormaliseLengthOne;

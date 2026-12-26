@@ -37,7 +37,7 @@ from xbe import Xbe  # noqa: E402
 ROOT = xdk.ROOT
 FLAGS = ["/nologo", "/c", "/O2", "/Ob1", "/G6", "/GF", "/Gy", "/arch:SSE", "/D_XBOX", "/DNDEBUG"]
 # what these objects fill: (kind, first address, address of the blob behind it)
-RANGES = [("text", 0x210710, 0x2276E9), ("rdata", 0x36F7E8, 0x3710D4), ("data", 0x3C5DA0, 0x3C5ED0),
+RANGES = [("text", 0x210710, 0x2276E9), ("rdata", 0x36EEE8, 0x3710D4), ("data", 0x3C5DA0, 0x3C5ED0),
           ("bss", 0x41CD30, 0x41D160)]
 # functions of ours the linker folds into an equal one of the game (ICF): (address, size)
 FOLDED = [(0x1B35F0, 8)]
@@ -356,7 +356,7 @@ def main():
         if a.no_compile else compile_all(a.out)
     objs.update(o.split("=", 1) for o in a.obj)
     order = [t for t in a.order.split(",") if t] or \
-        [os.path.basename(f)[:-4] for f in sorted(earaw.sources(), key=lambda f: min(earaw.annotations(f))[0])]
+        [os.path.basename(f)[:-4] for f in sorted(earaw.sources(), key=earaw.link_key)]
     exe, mapf, home, parsed = link(x, objs, order, a.out, a.v)
     xbe_out = os.path.join(a.out, "default.xbe")
     r = xdk.run("imagebld", imagebld_args(x, exe, xbe_out, a.out), capture_output=True, text=True)

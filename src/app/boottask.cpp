@@ -755,3 +755,8 @@ SVec4Init g_bootAxisXData = { 1.0f, 0.0f, 0.0f, 0.0f };  // 0x003F7F70
 SVec4Init g_bootAxisYData = { 0.0f, 1.0f, 0.0f, 0.0f };  // 0x003F7F80
 int g_bootKeepView;                                      // 0x004A1C70
 // ==== end of data ====
+
+// (q27x) This file is the first to use CVec4::Normalise, so its 1.0 is everybody's; the same for the function of the files with a body of their own.
+// A discardable COMDAT, removed by /OPT:REF.
+#include "core/normaliseone.h"
+__declspec(selectany) __m128 (*g_firstUserNormaliseOne)() = NormaliseOne;

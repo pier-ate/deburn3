@@ -686,6 +686,7 @@ extern int g_esmId2;
 float g_voiceJitterAmp = 250.0f;                         // 0x003EC2EC
 float g_voiceJitterPeriod = 1.2f;                        // 0x003EC2F0
 float g_voiceJitterBase = 0.5f;                          // 0x003EC2F4
+float g_3EC2F8 = 0.5f;                                   // 0x003EC2F8 (q27x: nothing reads it)
 extern float g_esmAirSatTime;
 extern float g_esmAirSatScalar;
 extern float g_esmLandModTime;

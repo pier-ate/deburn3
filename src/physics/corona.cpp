@@ -942,11 +942,11 @@ void __stdcall FxSub17FFF0(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
         if (car->racer->m_18fa)
             return;
         float speed = car->vel.w;
-        if (krLowSparkMaxSpeed > speed)
+        if (8.938889f > speed)              // krLowSparkMaxSpeed, 20 mph; a number, because the value's address is the pool's (0x3B0408, q27x)
             return;
         float k;
         if (62.572224f > speed)
-            k = (speed - krLowSparkMaxSpeed) * 1.6780609f + 120.0f;
+            k = (speed - 8.938889f) * 1.6780609f + 120.0f;
         else
             k = 210.0f;
         CMatrix m;
@@ -4027,6 +4027,7 @@ void LinkOnly_FxMemberPins(void (SFxCrashCarEx::**fire)(CB3EffectsManager *, flo
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const float g_k3A5600 = 0.8f;                     // 0x003A5600
+int g_trailMemorySize = 0x1AC00;                         // 0x003F7314 (q27x: nothing reads it)
 int g_trailMemoryUsed = -1;                              // 0x003F7318
 int g_fxMemOff[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; // 0x003F731C
 int g_fxSparkKinds[3] = { 20, 21, 22 };                  // 0x0041A514

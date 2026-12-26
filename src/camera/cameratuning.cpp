@@ -435,7 +435,7 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
     return KfsRunState(ld, buf, mode);
 }
 
-extern float g_hermiteK;                // 0x00414B00 (2.0)
+extern float g_hermiteK[16];            // 0x00414B00 the Hermite basis
 
 // FUNCTION: 0x00162070
 // A general 4x4 product k * g (k a row-major float[16], g a matrix); the Hermite basis is `k`, the
@@ -1027,7 +1027,7 @@ CVec4 CKey::Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t)
     g.row[3].y = m1->y;
     g.row[3].z = m1->z;
     g.row[3].w = 0.0f;
-    CMatrix basis = HermiteBasis(&g, &g_hermiteK);
+    CMatrix basis = HermiteBasis(&g, g_hermiteK);
     g = basis;
     float v[4];
     v[0] = t * (t * t);
@@ -1218,5 +1218,15 @@ CVec4 CKey::Tangent(int i)
 extern const float g_k3B03EC = 1.8f;                     // 0x003B03EC
 float g_camAimLimit = 0.2f;                              // 0x003F7228
 float g_camAimStep = 0.3f;                               // 0x003F722C
-float g_hermiteK = 2.0f;                                 // 0x00414B00
+// (q27x) Names for the camera editor of the developers, which the retail game does not have: nothing reads them.
+const char *g_camShotKindNames[3] = { "Static", "Rig Position", "Rig Orientation" }; // 0x003F7230
+const char *g_camBlendNames[4] = { "Cut", "Linear", "Smooth In/Out", "Catmull" }; // 0x003F723C
+const char *g_camFreezeNames[3] = { "Normal", "World Freeze", "World Unfreeze" }; // 0x003F724C
+const char *g_camRecordNames[3] = { "Normal", "Recording Start", "Recording End" }; // 0x003F7258
+const char *g_camSequenceNames[4] = { "Replay", "Intro", "Video", "Aftermath" }; // 0x003F7264
+const char *g_camKeyFrameFile = "KeyFrames.dat";         // 0x003F7274
+// (q27x) All 16 numbers: only the first was here, so HermiteBasis read 15 numbers of the neighbours and a camera between two key frames stood anywhere.
+float g_hermiteK[16] = {                                 // 0x00414B00
+    2.0f, -2.0f, 1.0f, 1.0f, -3.0f, 3.0f, -2.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
+};
 // ==== end of data ====

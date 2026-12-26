@@ -5,8 +5,7 @@
 #include "cg1/xnetlink.h"
 #include "core/conv.h"
 
-// The library's default user-list configuration (EA online library data, 0x36EEE8).
-extern "C" const char XlUserDefaultConfig[];
+#include "eaonline/onlinemessage.h"     // XlUserDefaultConfig 0x36EEE8, the library's sign-in messages (q27x)
 
 unsigned char g_titleKey[32];       // 0x0049C124
 bool          g_titleKeySet = false; // 0x004A1EBC
@@ -95,7 +94,7 @@ int CXNetLink::Connect()
         m_liveC5 = false;
         NetConnStartup("");
         if (m_users == NULL)
-            m_users = XlUserCreate(XlUserDefaultConfig);
+            m_users = XlUserCreate((const char *)XlUserDefaultConfig);
         m_gamertag[0] = 0;
         m_state = 1;
     case 1:

@@ -18,6 +18,7 @@ const float krTickRange = 4294967300.0f;                                // 2^32:
 #include "core/maths.h"
 #include "frontend/online/onlinefe.h"    // SLobbyRequest (Join)
 #include "cg1/buddyclient.h"
+#include "eaonline/onlinemessage.h"      // LobbySessionMessages 0x36F228 (q27x)
 
 // The file's own constants, in the game's order (row 544 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 extern const char *const g_lobbyLanguages[12] = {        // 0x003A78A4
@@ -1053,7 +1054,7 @@ int CLobbyClient::OpenSession(const char *name, int port)
     m_failed = false;
     m_resultReady = false;
     m_resultCount = 0;
-    m_session = LobbySessionCreate(m_lobby, "\x01");
+    m_session = LobbySessionCreate(m_lobby, (const char *)LobbySessionMessages);     // q27x: until then "\x01", the table's first word read as a string
     LobbySessionGetResult(m_session, LobbySessionGetState(m_session));
     LobbySessionTransition(m_session, 1, 0, this);
     int id = LobbySessionGetState(m_session);

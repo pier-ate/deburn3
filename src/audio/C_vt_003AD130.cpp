@@ -324,6 +324,8 @@ static __forceinline void EvalEngineCurves(const CEngineSurfaceCurves *c, int ro
     vol = (c->m_volHi[row] - c->m_volLo[row]) * t + c->m_volLo[row];
     pitch = (c->m_pitchHi[row] - c->m_pitchLo[row]) * t + c->m_pitchLo[row];
 }
+const char *g_engineMiscCfg = "../export/ValueDB/Sound/Misc.cfg"; // 0x003EC06C (q27x: this copy of the two names is not read)
+const char *g_engineMiscGroup = "Sound/Misc";       // 0x003EC070
 float g_engineStepForward = 5.5f;                   // 0x003EC074
 float g_engineStepRight = 5.5f;                     // 0x003EC078
 

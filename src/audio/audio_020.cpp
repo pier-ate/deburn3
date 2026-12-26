@@ -1651,6 +1651,8 @@ const char *g_eaTraxMatch = "EATraxD";                   // 0x003EC440
 const char *g_eaTraxLow = "0";                           // 0x003EC444
 const char *g_eaTraxHigh = "1";                          // 0x003EC448
 const char *g_eaTraxExt = ".xwb";                        // 0x003EC44C
+const char *g_soundRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC8C8 (q27x: nothing reads these two)
+const char *g_soundRadioGroup = "Sound/Radio";           // 0x003EC8CC
 const char *g_awdDir = "sound\\";                        // 0x003EC8D0
 const char *g_awdName = "ident";                         // 0x003EC8D4
 const char *g_bankDir = "tracks\\";                      // 0x003EC8D8
@@ -1667,4 +1669,7 @@ float g_sfxScaleD = 0.6f;                                // 0x003EC934
 float g_sfxScaleDefaults[9] = { 1.0f, 1.0f, 0.65f, 0.65f, 0.4f, 0.5f, 0.7f, 0.8f, 1.0f }; // 0x003EC938
 float g_musicCueVolume = 0.75f;                          // 0x003EC95C
 float g_musicCueVolumeSurround = 0.75f;                  // 0x003EC960
+const char *g_musicRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC964 (q27x: nothing reads these three)
+const char *g_musicRadioGroup = "Sound/Radio";           // 0x003EC968
+float g_audio3EC96C = 2.0f;                              // 0x003EC96C
 // ==== end of data ====
