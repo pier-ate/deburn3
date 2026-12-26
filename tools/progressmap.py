@@ -382,6 +382,14 @@ def percent(n, d):
     return f"{int(1000 * n / d) / 10 if d else 0:.1f}%"
 
 
+def goal(st):
+    """The line under the title. An equal SHA-1 is never stated without how much of the file is a copy."""
+    if not st["sha1_equal"]:
+        return "Goal: our source builds the original default.xbe byte for byte. It does not yet. Four tests, each stricter than the one before:"
+    return (f"Our build is identical to the original default.xbe (same SHA-1), but {st['states'].get('copied', 0) / 1024:,.0f} KB of it "
+            "are still copied from the original. Four tests, each stricter:")
+
+
 def steps(b, st):
     """[(title, done, total, unit text)]: the four tests, each stricter than the one before."""
     n = len(b["game"])
@@ -697,8 +705,7 @@ def svg_blocks(b, today, full_legend=False):
          size=22, fill="#f0f6fc", weight=700)
     text(W - M, 46, f"Updated {today}", anchor="end")
     if st:
-        text(M, 68, "Goal: our source builds the original default.xbe byte for byte. "
-                    + ("It does: the SHA-1 is equal." if st["sha1_equal"] else "It does not yet. Four tests, each stricter than the one before:"), size=12)
+        text(M, 68, _esc(goal(st)), size=12)
         cards, gap = steps(b, st), 12
     else:
         text(M, 68, "Goal: source that builds the original default.xbe byte for byte. Matched = identical in its harness "
@@ -844,8 +851,7 @@ def file_section(b):
 
     def sw(k):
         return f'<i class="sw" style="background:{colour[k]}"></i>'
-    out = ["<p>Goal: our source builds the original game file byte for byte. "
-           + ("It does.</p>" if st["sha1_equal"] else "It does not yet. Four tests, each stricter than the one before:</p>"),
+    out = [f"<p>{_esc(goal(st))}</p>",
            "<table><tr><th>Test</th><th>Passed</th><th>%</th></tr>"]
     out += [f"<tr><td>{_esc(t)}</td><td>{_esc(s)}</td><td>{percent(n, d)}</td></tr>" for t, n, d, s in steps(b, st)]
     out.append(f'</table><h1 style="margin-top:22px">The whole game file</h1><div class="mut">{size / 1024:,.0f} KB, checked {_esc(st["date"])}</div>'

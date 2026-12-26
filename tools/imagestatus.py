@@ -24,6 +24,7 @@ import argparse
 import bisect
 import csv
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -394,7 +395,10 @@ def main():
     assert sum(total.values()) == size, (total, size)
     full = json.load(open(a.full)) if a.full else {}
     ct = function_states(diff["crosstab"])
-    res = dict(date=datetime.date.today().isoformat(), link=os.path.basename(d), size=size, sha1_equal=diff["sha1"]["orig"] == diff["sha1"]["ours"],
+    # finaldiff compares the file before xbe_finalize.py copies the header fields that cannot be made (default.retail.xbe); the finished one is default.final.xbe
+    done = os.path.join(d, "default.final.xbe")
+    sha = hashlib.sha1(open(done, "rb").read()).hexdigest() if os.path.exists(done) else diff["sha1"]["ours"]
+    res = dict(date=datetime.date.today().isoformat(), link=os.path.basename(d), size=size, sha1_equal=diff["sha1"]["orig"] == sha,
                full_matched=full.get("matched"), full_total=full.get("total"),
                final=dict(total=len(diff["rows"]), **{k.replace("-", "_"): v for k, v in ct.items()}), at_address=diff["same_addr"],
                states=total, parts=parts)

@@ -2,14 +2,12 @@
  "at_address": 4257,
  "date": "2026-12-27",
  "final": {
-  "differs": 1,
-  "identical": 4255,
-  "masked_equal": 1,
+  "identical": 4257,
   "total": 4257
  },
- "full_matched": 4256,
+ "full_matched": 4257,
  "full_total": 4257,
- "link": "finallink_q32",
+ "link": "finallink_i46own",
  "parts": {
   "C runtime": {
    "libdone": 41421
@@ -18,15 +16,13 @@
    "done": 94170
   },
   "Game code": {
-   "done": 1823726,
-   "todo": 2464,
-   "wrong": 720
+   "done": 1826910
   },
   "Game data": {
-   "copied": 145619,
-   "done": 450275,
-   "other": 205,
-   "wrong": 25
+   "copied": 144701,
+   "done": 451280,
+   "other": 125,
+   "wrong": 18
   },
   "Graphics libraries": {
    "libdone": 77584
@@ -41,8 +37,7 @@
    "libdone": 103329
   },
   "Other Xbox libraries": {
-   "libdone": 75415,
-   "todo": 4
+   "libdone": 75419
   },
   "Padding and headers": {
    "other": 39945
@@ -67,16 +62,16 @@
    "todo": 308
   }
  },
- "placed_by_tool": 394443,
+ "placed_by_tool": 395448,
  "redirected_operands": 94,
- "sha1_equal": false,
+ "sha1_equal": true,
  "size": 4308992,
  "states": {
-  "copied": 544783,
-  "done": 2845755,
-  "libdone": 873982,
-  "other": 40939,
-  "todo": 2788,
-  "wrong": 745
+  "copied": 543865,
+  "done": 2849944,
+  "libdone": 873986,
+  "other": 40859,
+  "todo": 320,
+  "wrong": 18
  }
 }
