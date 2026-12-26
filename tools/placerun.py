@@ -618,6 +618,9 @@ class Step:
                                 mine[z] = self.our_byte(v)
                     i += w
             for a, b, d in self.doubt:          # behind an object's first difference: what no other object of ours has there is wrong in ours, not missing
+                if self.symbol(a)[2].startswith("extra__standin"):
+                    # ltcgfull.py's zero-filled stand-in for a name no source defines (the fonts): nothing of ours, so the original's bytes are a copy
+                    continue
                 for v in range(a, b):
                     z = v + d - lo
                     if self.areas[n][0] <= v < self.areas[n][1] and 0 <= z < len(state) and not state[z] and self.cover.at(v) == FREE and v not in self.val:
@@ -640,6 +643,11 @@ class Step:
                             if state[z] in (3, 4):
                                 self.counts["library, in place" if state[z] == 3 else "library, moved"] += 1
                                 state[z] = STATES.index("library")
+                    elif o.startswith("extra__standin"):    # (see above) the part in front of its first difference
+                        for z in range(p - lo, e - lo):
+                            if state[z]:
+                                self.counts["stand-in, copied"] += 1
+                                state[z] = 0
                     p = max(e, p + 1)
             for a, b in blob:
                 p, q = max(a, lo), min(b, STORED[n])
