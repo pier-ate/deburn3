@@ -2,13 +2,14 @@
  "at_address": 4257,
  "date": "2026-12-27",
  "final": {
+  "differs": 1,
   "identical": 4255,
-  "masked_equal": 2,
+  "masked_equal": 1,
   "total": 4257
  },
- "full_matched": 4257,
+ "full_matched": 4256,
  "full_total": 4257,
- "link": "finallink_q29z",
+ "link": "finallink_q32",
  "parts": {
   "C runtime": {
    "libdone": 41421
@@ -17,22 +18,22 @@
    "done": 94170
   },
   "Game code": {
-   "done": 1824206,
-   "todo": 2704
+   "done": 1823726,
+   "todo": 2464,
+   "wrong": 720
   },
   "Game data": {
-   "copied": 137509,
-   "done": 458125,
-   "other": 228,
-   "wrong": 258
+   "copied": 145619,
+   "done": 450275,
+   "other": 205,
+   "wrong": 25
   },
   "Graphics libraries": {
-   "libdone": 77570,
-   "todo": 14
+   "libdone": 77584
   },
   "Library data": {
-   "copied": 39940,
-   "libdone": 80671,
+   "copied": 39929,
+   "libdone": 80678,
    "other": 37
   },
   "Network libraries": {
@@ -40,8 +41,8 @@
    "libdone": 103329
   },
   "Other Xbox libraries": {
-   "libdone": 75148,
-   "todo": 271
+   "libdone": 75415,
+   "todo": 4
   },
   "Padding and headers": {
    "other": 39945
@@ -62,20 +63,20 @@
   },
   "Voice library": {
    "copied": 6884,
-   "libdone": 145523,
-   "todo": 316
+   "libdone": 145531,
+   "todo": 308
   }
  },
- "placed_by_tool": 402293,
+ "placed_by_tool": 394443,
  "redirected_operands": 94,
  "sha1_equal": false,
  "size": 4308992,
  "states": {
-  "copied": 536684,
-  "done": 2854085,
-  "libdone": 873686,
-  "other": 40962,
-  "todo": 3317,
-  "wrong": 258
+  "copied": 544783,
+  "done": 2845755,
+  "libdone": 873982,
+  "other": 40939,
+  "todo": 2788,
+  "wrong": 745
  }
 }
