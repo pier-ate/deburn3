@@ -355,6 +355,16 @@ def sections(o, m, qfe, into, places=None):
         k.count(p, "other", into)
 
 
+def function_states(crosstab):
+    """(q29x) finaldiff.py's {harness status: {state in the final file: count}} -> {state: count}. All of them, not only the harness MATCHes: with
+    B3_SRC_ROOT set finaldiff.py finds no progress.json and calls every function "not decompiled", and the map then showed 0 equal functions"""
+    out = {}
+    for c in crosstab.values():
+        for k, v in c.items():
+            out[k] = out.get(k, 0) + v
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", required=True, help="finished finallink.py output (after finaldiff.py)")
@@ -383,7 +393,7 @@ def main():
     total = {s: sum(c.get(s, 0) for c in parts.values()) for s in STATES}
     assert sum(total.values()) == size, (total, size)
     full = json.load(open(a.full)) if a.full else {}
-    ct = diff["crosstab"].get("MATCH", {})
+    ct = function_states(diff["crosstab"])
     res = dict(date=datetime.date.today().isoformat(), link=os.path.basename(d), size=size, sha1_equal=diff["sha1"]["orig"] == diff["sha1"]["ours"],
                full_matched=full.get("matched"), full_total=full.get("total"),
                final=dict(total=len(diff["rows"]), **{k.replace("-", "_"): v for k, v in ct.items()}), at_address=diff["same_addr"],

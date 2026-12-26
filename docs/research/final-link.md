@@ -3285,6 +3285,43 @@ from word lists; they say nothing about the original), 33 plain globals got `= 0
 In D all 121 neighbours of one of our files stand as the buckets say; the 16 that are not in the game's order belong to other files (`move`), or are g_420C60, which needs another form. So the plan does what it says. The cost: 4,255 of 4,257 functions
 (0x30150 and 0x33740 lost, not looked into). Eight `CVec4 x;` of block F could not get their form: our CVec4 has no constructor with four numbers. Nothing of the sample is in src/.
 
+**8. The library bytes.** What each run of finallink_i42own came from, and what tools/finallink.py does now:
+
+| run in i42own | cause | fix |
+|---|---|---|
+| libcmt 0x24B2C3-0x24D700, 8,003 bytes | matherr.obj loaded too late: its row in config/library_order.txt was `__matherr_flag`, which is a COMMON of 87cdisp.obj, fpexcept.obj and 87except.obj too, and a name that is satisfied loads nothing | `SAME_FILE_NAME`: `__matherr` behind crt0msg.obj |
+| 0x24D1DB-0x24D20A, 47 | hooks, lowhelpr, unhandld, validate and ehprolog are the single-threaded libc.lib's in the game (its `terminate()` has 0x34 bytes, libcmt.lib's 0x3C): a file of libcpmt.lib asked for them and was dropped again | b3cxx.lib in front of libcpmt.lib asks for the two names; the objects then come in the game's order |
+| voice library 5,102, XONLINE 726, XNET 18 | other copies of equal functions kept (4 above) | `LIBRARY_PADS` (steers only) |
+| htons, ntohl | ours were named ?HTONS@@.. / ?HTONL@@.. of sock.obj; the original's .XTLID lists htonl, htons, ntohl and ntohs | `BYTE_ORDER`, `EA_NAMES` |
+| 0x3553C4; 0x33E5C 0x8A180 0x18A14D 0x18A8A9 0x1AC4DF | an address in front of or at the end of an object | placerun.py `edge()` |
+| the call at 0xFC40A | `func_00011000`, netsession.cpp's name for `??_H` 0x11000, went to a trap byte | `compiler_helper()` |
+
+A row of library_order.txt must not be a name that is COMMON in another file of the library.
+
+**9. The result: finallink_q29z** (snapshot i43on, sources of d780e144a, from nothing with the tool alone): 4,308,992 bytes, 1,749 differ, 1,442 of them in the first 0x1000 (the header with its digests and the signature; tools/xbe_finalize.py puts the original's there once all
+sections are equal). 14 of the 17 sections are equal, .rdata and .data among them; 4,255 game functions equal, 2 differ in operands. finallink_i43own had 830,599, finallink_i42own 17,344. The 307 bytes behind the header:
+
+| bytes | where | cause |
+|---|---|---|
+| 281 | .XTLID | include/eaonline/netconnxbox.h declares XOnlineCleanup and XNetCleanup without `__stdcall`: two rows too many. Shown by running imagebld without the two names: 2 bytes are left, rows 237 and 238, two names of one folded function (0x33A271) in the other order; cause not known |
+| 10 | D3D 0x357156 0x357439 0x357522 0x35C744 | the library reads the string "\n" at 0x3B12BC, in the game's part of .rdata: a file of the game has it, none of ours |
+| 2 + 2 | 0xD25A3 (in 0xD2020), 0x1BDEC8 (in 0x1BDE00) | crossed addends (its source is changed since, "q31x" 6); the known switch row |
+| 8 | 0x23E1E8 | zero bytes in the game between psdp32fa6w7as.obj and psdp16sa6as.obj of the voice library, int3 in ours: probably another build of the object |
+| 4 | 0x35BD74 | int3 in the game, 0 in ours, in front of D3D_RD: cause not known |
+
+**10. What a link without tools/placerun.py would need.** That step puts 402,293 bytes into place after the link: K 151,106, S 32,668, P 3,272, A 67,050, B 129,489, C 8,708, L 768, libraries 9,232. The linker itself puts only the start-up table there (55,832), because the blocks lie one behind the other
+and one missing byte moves all behind it. So no part of the way pays by itself: every block must be complete, from the front.
+1. The libraries' part in front of the game's (.rdata 0x36B7C0-0x3830E0, .data 0x3BFDA8-0x3C7F70): the data of RenderWare and of library files in another version are cut from the original (39,940 bytes) and would have to stand in load order between the real objects'.
+2. In the source, by the list of 2: 480 definitions in another form (81 named constants for literals, 96 constructors, 60 without `const`, 43 statics into their functions, 48 `= 0`, 23 zero constructors, 48 start-up values, ..), 593 objects at another place or in another file (388 of them
+   strings and class tables), and the file statics, which the list does not hold. P's 284 follow from the code.
+3. 54 names in D, and names in G where tools/hdrconsts.py and ownconsts.py say so: chosen to fit, not found.
+4. Objects for what is still a copy: 982 bytes of K, 4,764 of S, 2,966 of B, and in A 128,704 bytes of fonts, which are artwork and stay a copy of the user's own file, as the title pictures do.
+5. The class tables of seven files: steered with declarations, tried one by one (5 above).
+
+Not possible: to prove a name in .bss, or to know which dropped function held a literal nobody reads. A wrong order in .bss shows only in the addresses in the code; the file has no bytes for it.
+
+**11. What only steers our tools and says nothing about the original:** the numbers in `LIBRARY_PADS`, the 48 copies of the two RenderWare functions, b3cxx.lib, placerun.py itself, the snapshot's tie pads, the names of the sample.
+
 ## q31x: the mode tables, and data moved into the game's block
 
 **1. The sixteen mode tables** (0x3A9048-0x3AA240, 67 slots each) come out of the real constructors now. CB3GameMode has the default bodies, each mode its overrides; four modes had no class at all (0x3A9650, 0x3A9C40, 0x3A9FB8, 0x3AA130). Until

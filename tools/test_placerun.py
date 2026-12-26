@@ -63,6 +63,14 @@ assert p.spread(c, {104: 1104}, ours.get, game.get, {}, lambda v: (100, 113), ma
 assert c.runs() == [(100, 113, 500)]
 
 
+# (q29x) two objects of ours for one of the game's: core/pooldata's g_k3B168C and the literal 1.0f both stand for 0x3B168C, and each gets that place
+o2 = dict(zip(range(100, 113), [0, 0, 0x80, 0x3F, 7, 7, 7, 7, 0, 0, 0x80, 0x3F, 7]))
+g2 = dict(zip(range(1000, 1004), [0, 0, 0x80, 0x3F]))
+c = p.Cover([(100, 113)])
+assert p.spread(c, {100: 1000, 108: 1000}, o2.get, lambda g: g2.get(g, 9), {}, lambda v: (100, 113), match) == []
+assert c.runs() == [(100, 104, 900), (108, 112, 892)], c.runs()
+
+
 # ---- the code against the names
 class Fake:
     val = {}
@@ -92,6 +100,12 @@ assert f.overrule([(100, 108, 1000, "a"), (108, 116, 1108, "b")], {108: 1008}) =
 f = Fake({100: 1}, {1000: 1, 1050: 2})  # nor does an object go where the game has another value
 f.cover.set(100, 4, 900)
 assert f.overrule([(100, 104, 1000, "a")], {100: 1050}) == [] and f.cover.at(100) == 900
+f = Fake()                              # (q29x) a loop's end one field behind the table, though the neighbour begins there; a table's base less an offset
+f.cover.set(100, 8, 900)
+f.cover.set(108, 8, 1000)
+assert f.edge(108, 1008) and f.edge(112, 1012) and f.edge(116, 1016) and not f.edge(108, 1012) and not f.edge(112, 1112 + 4)
+f.cover.set(180, 8, 900)
+assert f.edge(140, 1040) and not f.edge(141, 1040)
 f = Fake()                              # as many for the name as against it: the name stays
 f.cover.set(100, 8, 900)
 assert f.overrule([(100, 108, 1000, "a")], {100: 1000, 104: 1004, 106: 1050}) == []

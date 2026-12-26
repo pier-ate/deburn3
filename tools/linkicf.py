@@ -3,11 +3,13 @@
 
     MSYS_NO_PATHCONV=1 python tools/linkicf.py LINK.rsp OUT.tsv [link options ..]     # the response file and options of a finished link
 
-Writes OUT.tsv, no image. Columns: group, index, object, section number, number of relocations (hex), size, flags (0x2000 = referenced), and
-the index behind the sort. The linker sorts each group's list with msvcr71's qsort by (relocations, size) and keeps the FIRST referenced
-section of a set of equal ones (0x449da0), so which copy stays, and where it stands in the image, follows from the number and order of ALL
-COMDAT sections of the group, the ones /OPT:REF drops included (docs/research/final-link.md "q20x"). `order(rows)` repeats that sort;
-`pads()` (q27x) finds the number of unreferenced COMDATs with which the known choices are the game's (finallink.py calls it)."""
+Writes OUT.tsv, no image. Columns: group, index, object, section number, number of relocations (hex), size, flags (0x2000 = referenced), the
+index behind the sort, and the contents' checksum (LTCG writes one too, so equal functions of ours and of the libraries show). The linker sorts
+each group's list with msvcr71's qsort by (relocations, size) and keeps the FIRST referenced section of a set of equal ones (0x449da0), so which
+copy stays, and where it stands in the image, follows from the number and order of ALL COMDAT sections of the group, the ones /OPT:REF drops
+included (docs/research/final-link.md "q20x"). `order(rows)` repeats that sort; `pads()` (q27x, q29x) finds the unreferenced COMDATs with which
+the known choices are the game's (finallink.py calls it)."""
+import collections
 import ctypes as C
 import os
 import struct
@@ -90,18 +92,28 @@ def text_at(d, a):
     return s.decode("latin-1") if len(s) > 2 and all(32 <= c < 127 for c in s) else ""
 
 
-def dump(d, _c=None):
-    """[(group name, [(object, section number, relocations, size, flags)])]"""
-    linker, names, out = d.u32(LINKER_MOD), {}, []
+def object_names(texts):
+    """(q29x) {module: name of its object file} from {module: [text or "" per field]}: the field that holds an object name in the most modules decides;
+    another field can hold a stale text (networkqueue.obj went by the name of race__race_002.obj)"""
+    votes = collections.Counter(i for t in texts.values() for i, x in enumerate(t) if x.lower().endswith((".obj", ".o")))
+    fields = [i for i, _n in votes.most_common()]
+    b = lambda p: os.path.basename(p.replace("\\", "/"))                # noqa: E731
+    out = {}
+    for m, t in texts.items():
+        lib = next((x for x in t if x.lower().endswith(".lib")), "")
+        obj = next((t[i] for i in fields if i < len(t) and t[i].lower().endswith((".obj", ".o"))), "") or next((x for x in t if x and x != lib), "")
+        out[m] = f"{b(lib)}({b(obj)})" if lib else b(obj)
+    return out
 
-    def mod_name(m):
-        if m not in names:
-            t = [text_at(d, struct.unpack_from("<I", raw, o)[0]) for raw in [d.rd(m, 0x80)] for o in range(0, len(raw) - 3, 4)]
-            lib = next((x for x in t if x.lower().endswith(".lib")), "")
-            obj = next((x for x in t if x.lower().endswith((".obj", ".o"))), "") or next((x for x in t if x and x != lib), "")
-            b = lambda p: os.path.basename(p.replace("\\", "/"))        # noqa: E731
-            names[m] = f"{b(lib)}({b(obj)})" if lib else b(obj)
-        return names[m]
+
+def dump(d, _c=None):
+    """[(group name, [(object, section number, relocations, size, flags, checksum)])]"""
+    linker, texts, out = d.u32(LINKER_MOD), {}, []
+
+    def mod_name(m):                        # the module itself for now: its name follows when all are known
+        if m not in texts:
+            texts[m] = [text_at(d, struct.unpack_from("<I", raw, o)[0]) for raw in [d.rd(m, 0x80)] for o in range(0, len(raw) - 3, 4)]
+        return m
     arr = d.u32(BUCKETS)
     for i in range(d.u32(COUNT)):
         b = d.u32(arr + 4 * i)
@@ -111,7 +123,7 @@ def dump(d, _c=None):
             it = struct.unpack_from("<I", raw, 4 * j)[0]
             ct = d.u32(it + 0x20) if it else 0
             if not ct:
-                rows.append(("", 0, 0, 0, 0))
+                rows.append(("", 0, 0, 0, 0, 0))
                 continue
             q = struct.unpack("<15I", d.rd(ct, 60))
             m = q[6]
@@ -120,11 +132,12 @@ def dump(d, _c=None):
                 a, cnt = d.u32(m + 0x54), d.u32(m + 0x78)
                 if a <= ct <= a + cnt * 0x3C:
                     sec = (ct - a) // 0x3C + 1
-            rows.append((mod_name(m) if m else "", sec, 0 if m == linker else q[9], q[2] - q[5], q[1]))
+            rows.append((mod_name(m) if m else "", sec, 0 if m == linker else q[9], q[2] - q[5], q[1], q[11]))      # (q29x) q[11]: the checksum
         g = d.rd(grp, 0x80)
         nm = next((t for t in (text_at(d, struct.unpack_from("<I", g, o)[0]) for o in range(0, len(g) - 3, 4)) if t), f"{grp:#x}")
         out.append((nm, rows))
-    return out
+    names = object_names(texts)
+    return [(nm, [(names.get(r[0], ""), *r[1:]) for r in rows]) for nm, rows in out]
 
 
 def crt_qsort(a, comp):
@@ -195,36 +208,175 @@ def crt_qsort(a, comp):
 
 def order(rows):
     """the indices of a group's rows (number of relocations and size in columns 2 and 3) as the linker's comparison 0x4490f0 sorts them"""
-    s = lambda d: (d & 0xFFFFFFFF) - ((d & 0x80000000) << 1)        # noqa: E731
-    a = list(range(len(rows)))
-    crt_qsort(a, lambda x, y: s(rows[x][2] - rows[y][2]) or s(rows[x][3] - rows[y][3]))
-    return a
+    return sort_keys([(r[2] << 32) + r[3] for r in rows])
 
 
-# (q27x) the choices of the .text group the game's addresses show: the kept copy, then its equals ((object, section number); the EA SDK's
-# section number depends on our source, so the caller gives it)
-CHOICES = [("BuddyRosterName 0x211310", ("buddyapi.obj", None), [("fadesc.obj", 23)]),
-           ("~DLBufferList 0x24FC8C", ("networkqueue.obj", 29), [("fpinit.obj", 6), ("voicechatmode.obj", 77), ("voicechatmode.obj", 141)]),
-           # our matherr.obj is loaded behind validate.obj, at 0x24D2D7: this choice alone does not bring it to the game's place
-           ("__matherr 0x24B2C3",("matherr.obj", 5), [("voicechatmode.obj", 138), ("voicechatmode.obj", 150), ("inactivemode.obj", 106)]),
-           ("CallEncoderWithStack 0x251036", ("voiceencoder.obj", 16), [("voicedecoder.obj", 16)])]
+def sort_keys(k):
+    """(q29x) crt_qsort() on a list of numbers (left sorted), with the comparisons written out: the order of the indices, five times as fast"""
+    n, a, stk = len(k), list(range(len(k))), []
+    if n < 2:
+        return a
+    lo, hi = 0, n - 1
+    while True:
+        if hi - lo < 8:
+            for h in range(hi, lo, -1):
+                mx = lo
+                for p in range(lo + 1, h + 1):
+                    if k[p] > k[mx]:
+                        mx = p
+                k[mx], k[h], a[mx], a[h] = k[h], k[mx], a[h], a[mx]
+        else:
+            mid = lo + (hi - lo + 1) // 2
+            for i, j in ((lo, mid), (lo, hi), (mid, hi)):
+                if k[i] > k[j]:
+                    k[i], k[j], a[i], a[j] = k[j], k[i], a[j], a[i]
+            l, h, m = lo, hi, k[mid]                     # noqa: E741  (the value at mid stays the same: mid follows it)
+            while True:
+                if mid > l:
+                    l += 1                               # noqa: E741
+                    while l < mid and k[l] <= m:
+                        l += 1                           # noqa: E741
+                if mid <= l:
+                    l += 1                               # noqa: E741
+                    while l <= hi and k[l] <= m:
+                        l += 1                           # noqa: E741
+                h -= 1
+                while h > mid and k[h] > m:
+                    h -= 1
+                if h < l:
+                    break
+                k[l], k[h], a[l], a[h] = k[h], k[l], a[h], a[l]
+                if mid == h:
+                    mid = l
+            h += 1
+            if mid < h:
+                h -= 1
+                while h > mid and k[h] == m:
+                    h -= 1
+            if mid >= h:
+                h -= 1
+                while h > lo and k[h] == m:
+                    h -= 1
+            if h - lo >= hi - l:
+                if lo < h:
+                    stk.append((lo, h))
+                if l < hi:
+                    lo = l
+                    continue
+            else:
+                if l < hi:
+                    stk.append((l, hi))
+                if lo < h:
+                    hi = h
+                    continue
+        if not stk:
+            return a
+        lo, hi = stk.pop()
 
 
-def pads(res, sections, limit=120):
-    """(q27x) (number, wrong choices): with how many unreferenced COMDATs of one byte in the first object (finallink.py's textpad.obj) the sort keeps
-    the game's copy in all of CHOICES, or in most. sections = {"buddyapi.obj": section number of _BuddyRosterName}. 1.5 s per ten numbers."""
-    t = [r for g, rows in res if g == ".text" for r in rows if not (r[0] == "textpad.obj" and r[1] > 1)]
-    at = {(r[0], r[1]): i for i, r in enumerate(t)}
-    want = [(n, at[w[0], w[1] or sections[w[0]]], [at[q] for q in o if q in at]) for n, w, o in CHOICES]
-    best = None
-    for k in range(limit):
-        place = {i - k: p for p, i in enumerate(order([("", 0, 0, 1, 0)] * k + t))}
-        wrong = [n for n, w, o in want if any(place[q] < place[w] for q in o)]
-        if best is None or len(wrong) < len(best[1]):
-            best = k, wrong
-        if not wrong:
-            break
-    return best
+def _in(obj, *secs):
+    return [(obj, s) for s in secs]
+
+
+# (q27x, q29x) every set of equal COMDATs of the library groups of which the game's addresses show the kept copy: (group, name and address, the copies
+# that give the game's place, the others). (object, section number); the EA SDK's section number depends on our source, so the caller gives it (None).
+# Two or more copies on the left: they stand next to each other in their file, either gives the same image. "*": all sections of the object;
+# EQUAL: all other referenced sections with the same size, flags and checksum, which are ours: LTCG's have no object name of their own
+EQUAL = "="
+CHOICES = [(".text", "_f_001e8760 0x1E8760", _in("code_1e8760.obj", "*"), EQUAL),            # RenderWare's `return 1`, `return 4`: finallink.folded_functions()
+           (".text", "_f_001f30d0 0x1F30D0", _in("code_1f30d0.obj", "*"), EQUAL),
+           (".text", "_XapipCalculateContentSignatureUpdate@12 0x1CF79D", _in("xcalcsig.obj", 28), _in("xcalcsig.obj", 19)),
+           (".text", "_BuddyRosterName 0x211310", _in("buddyapi.obj", None), _in("fadesc.obj", 23)),
+           (".text", "??1DLBufferList@XHVNamespace@@QAE@XZ 0x24FC8C", _in("networkqueue.obj", 29), _in("fpinit.obj", 6) + _in("voicechatmode.obj", 77, 141)),
+           (".text", "__matherr 0x24B2C3", _in("matherr.obj", 5), _in("voicechatmode.obj", 150) + _in("inactivemode.obj", 106)),
+           (".text", "?SetPlaybackPriority@CBaseMode@XHVNamespace@@UAEJU_XUID@@KK@Z 0x24E3AE", _in("voicechatmode.obj", 165), _in("voicechatmode.obj", 144, 156)),
+           (".text", "?SetMaxPlaybackStreamsCount@CBaseMode@XHVNamespace@@UAEJK@Z 0x24E3B6", _in("voicechatmode.obj", 168), _in("voicechatmode.obj", 147)),
+           (".text", "?VoiceMailPlay@CBaseMode@XHVNamespace@@UAEJPAVCLocalTalker@2@KPBEH@Z 0x24E3BE", _in("voicechatmode.obj", 171, 174), _in("voicechatmode.obj", 159)),
+           (".text", "?VoiceMailStop@CBaseMode@XHVNamespace@@UAEJPAVCLocalTalker@2@H@Z 0x24E3C6", _in("voicechatmode.obj", 177), _in("voicechatmode.obj", 135, 162)),
+           (".text", "?CallEncoderWithStack@XHVNamespace@@YGHPAXP6AH0PAUNCI_CODEC_IO_BLOCK@@PAUtagVoicePropertiesBlock@@@ZPAUtagNciCodecBlock@@12@Z 0x251036",
+            _in("voiceencoder.obj", 16), _in("voicedecoder.obj", 16)),
+           ("XONLINE", "?xrldlDelayedConnectHandler@CXo@@IAEJPAUXRL_ASYNC@@@Z 0x3250DD", _in("download.obj", 8), _in("upload.obj", 8)),
+           ("XONLINE", "?DownloadCleanupThrottleSettings@CXo@@IAEXPAUXRL_ASYNC@@@Z 0x32515F", _in("download.obj", 20), _in("upload.obj", 23)),
+           ("XONLINE", "?xrlulsResponseHeaders@CXo@@IAEJPAX@Z 0x325B53", _in("upload.obj", 32), _in("download.obj", 29)),
+           ("XONLINE", "?ASN1Dec_KERB_ENCRYPTION_KEY@@YGHPAUASN1decoding_s@@KPAUKERB_ENCRYPTION_KEY@@@Z 0x326C43", _in("krb5.obj", 26), _in("krb5.obj", 17, 50)),
+           ("XONLINE", "?ASN1Enc_KERB_CHECKSUM@@YGHPAUASN1encoding_s@@KPAUKERB_CHECKSUM@@@Z 0x328635", _in("krb5.obj", 134, 137), _in("krb5.obj", 101, 107, 110, 113)),
+           ("XONLINE", "?ASN1Dec_PKERB_HOST_ADDRESSES@@YGHPAUASN1decoding_s@@KPAPAUPKERB_HOST_ADDRESSES_s@@@Z 0x326CFF", _in("krb5.obj", 29), _in("krb5.obj", 38)),
+           ("XONLINE", "?ASN1Enc_PKERB_HOST_ADDRESSES@@YGHPAUASN1encoding_s@@KPAPAUPKERB_HOST_ADDRESSES_s@@@Z 0x3283FA", _in("krb5.obj", 116, 119), _in("krb5.obj", 125)),
+           ("XONLINE", "?SendRecvClose@CXo@@IAEXPAUXONLINETASK_HANDLE__@@@Z 0x32CDBF", _in("baseio.obj", 28), _in("baseio.obj", 22)),
+           ("XNET", "??0CArpEntry@CXnEnet@@QAE@XZ 0x339435", _in("xnet.obj", 237), _in("xnet.obj", 224)),
+           # the game's .XTLID table names htonl, htons, ntohl and ntohs: all four are referenced
+           ("XNET", "_htons@4 0x33A271", _in("sock.obj", 331), _in("sock.obj", 55, 337)),
+           ("XNET", "_ntohl@4 0x33A280", _in("sock.obj", 334), _in("sock.obj", 49, 328))]
+FILLERS = (0x400, 0x1A)                     # sizes of the second kind of unreferenced COMDAT
+
+
+def pads(res, sections, limit=40, seconds=300):
+    """(q27x, q29x; steers only) ({group: [(number, size), ..]}, wrong choices): the unreferenced COMDATs in the first object (finallink.py's textpad.obj)
+    with which the sort keeps the game's copy in all of CHOICES: k of one byte, and where no k alone does it, m of another size behind them. The fewest
+    first. sections = {"buddyapi.obj": section number of _BuddyRosterName}. 0.02 s per try in .text; after `seconds` the best so far. A copy that no
+    longer is in the list, or is not referenced, does not count."""
+    out, bad, t0 = {}, [], time.time()
+    for group in dict.fromkeys(c[0] for c in CHOICES):
+        # textpad.obj's own rows are counted anew, but for its .text$ya part (no COMDAT, first section)
+        t = [r for g, rows in res if g == group for r in rows if not (r[0] == "textpad.obj" and (r[1] > 1 or group != ".text"))]
+        at = {(r[0], r[1]): i for i, r in enumerate(t)}
+        want = []
+        for g, name, win, others in CHOICES:
+            if g == group:
+                w = [i for o, s in win for i in ([at[o, s or sections[o]]] if s != "*" and (o, s or sections[o]) in at else
+                                                 [i for i, r in enumerate(t) if r[0] == o and r[3] and r[2] == 0] if s == "*" else [])]
+                if others == EQUAL:                                                                                                     # (q29x)
+                    o = [i for i, r in enumerate(t) if w and r[2:6] == t[w[0]][2:6] and i not in w and (r[4] & 0x2000 or not r[4])]
+                else:
+                    o = [at[q] for q in others if q in at and (t[at[q]][4] & 0x2000 or not t[at[q]][4])]
+                if w and o:
+                    want.append((name, w, o))
+        best = None
+        for k, m, size in sorted(((k, m, s) for m in range(limit) for s in (FILLERS if m else (1,)) for k in range(limit * 8 if not m else limit)),
+                                 key=lambda q: (q[1] > 0, q[0] + q[1], q)):
+            if time.time() - t0 > seconds and best:
+                break
+            n = k + m
+            place = [0] * (n + len(t))
+            for p, i in enumerate(order([("", 0, 0, 1, 0)] * k + [("", 0, 0, size, 0)] * m + t)):
+                place[i] = p
+            wrong = [name for name, w, o in want if min(place[n + q] for q in o) < min(place[n + q] for q in w)]
+            if best is None or len(wrong) < len(best[1]):
+                best = [q for q in ((k, 1), (m, size)) if q[0]], wrong
+            if not wrong or not want:
+                break
+        out[group] = best[0]
+        bad += best[1]
+    return out, bad
+
+
+def misplaced(symbols, starts, game):
+    """(q29x) the CHOICES a finished link did not make as the game's: symbols = {name: address} of its map, starts = {section: address} in the image,
+    game = {section: address in the original}. A symbol the map does not have does not count."""
+    out = []
+    for group, name, _win, _others in CHOICES:
+        sym, va = name.rsplit(" ", 1)
+        if sym in symbols and group in starts and symbols[sym] - starts[group] + game[group] != int(va, 16):
+            out.append(name)
+    return out
+
+
+def shifts(symbols, starts, sections, names):
+    """(q29x) runs of code that stands at another place than in the game: [(first address, last, distance, number of names)]. symbols and starts as in
+    misplaced(), sections = {name: (address, size)} of the original, names = {address in the game: name in our map}"""
+    out, last = [], None
+    where = sorted((a, a + n, s) for s, (a, n) in sections.items() if s in starts)
+    for va, n in sorted(names.items()):
+        s = next((s for a, b, s in where if a <= va < b), None)
+        if s is None or n not in symbols:
+            continue
+        d = symbols[n] - starts[s] + sections[s][0] - va
+        if d and last == (s, d):
+            out[-1] = (out[-1][0], va, d, out[-1][3] + 1)
+        elif d:
+            out.append((va, va, d, 1))
+        last = (s, d)
+    return out
 
 
 def lists(rsp, out, opts):
@@ -241,14 +393,27 @@ def lists(rsp, out, opts):
     return res
 
 
-def main():
-    rsp, tsv, opts = sys.argv[1], sys.argv[2], sys.argv[3:]
-    res = lists(rsp, tsv + ".exe", opts or OPTS)
+def write_lists(res, tsv):
+    """(q29x) a recorded link as a table; read_lists() gives it back, so a search for pads needs no second recording"""
     with open(tsv, "w") as f:
         for g, rows in res:
             place = {j: i for i, j in enumerate(order(rows))}
             for j, r in enumerate(rows):
-                f.write(f"{g}\t{j}\t{r[0]}\t{r[1]}\t{r[2]:08x}\t{r[3]:#x}\t{r[4]:08x}\t{place[j]}\n")
+                f.write(f"{g}\t{j}\t{r[0]}\t{r[1]}\t{r[2]:08x}\t{r[3]:#x}\t{r[4]:08x}\t{place[j]}\t{r[5] if len(r) > 5 else 0:08x}\n")
+
+
+def read_lists(tsv):
+    out = collections.OrderedDict()
+    with open(tsv) as t:
+        for f in (line.rstrip("\n").split("\t") for line in t):
+            out.setdefault(f[0], []).append((f[2], int(f[3]), int(f[4], 16), int(f[5], 16), int(f[6], 16), int(f[8], 16) if len(f) > 8 else 0))
+    return list(out.items())
+
+
+def main():
+    rsp, tsv, opts = sys.argv[1], sys.argv[2], sys.argv[3:]
+    res = lists(rsp, tsv + ".exe", opts or OPTS)
+    write_lists(res, tsv)
     print({g: len(r) for g, r in res})
 
 

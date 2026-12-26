@@ -79,6 +79,10 @@ assert imagestatus.verdict_end(named, "global", 0x150, 0x180) == 0x180      # no
 assert imagestatus.verdict_end(named, "static", 0x100, 0x180) == 0x100
 assert imagestatus.verdict_end(named, "string", 0x100, 0x130) == 0x130      # a string or a vtable knows its size
 
+# (q29x) the functions of the final file count whatever finaldiff.py calls their harness status
+assert imagestatus.function_states({"not decompiled": {"identical": 4255, "masked-equal": 2}}) == {"identical": 4255, "masked-equal": 2}
+assert imagestatus.function_states({"MATCH": {"identical": 5, "differs": 1}, "NONMATCHING": {"identical": 2}, "": {}}) == {"identical": 7, "differs": 1}
+
 # library code and the EA SDK: the same comparison, another name for what is equal
 m = bytearray(b"\x90" * 64)
 x = Image(".text", 0x1000, m)

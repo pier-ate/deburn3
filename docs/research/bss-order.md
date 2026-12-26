@@ -70,8 +70,12 @@ is the case for all of the game's header-constant copies.
 > takes two numbers, and one more if it registers a destructor with `atexit` (`$E3`, dtor `$E4`,
 > `$S5`). With nothing else consuming numbers, `n = 2k`.
 >
-> `eff(v) = min(bucket(name), bucket("$S<n>"))`. The order is **`eff` descending**, and ties go by `k`
-> ascending.
+> `eff(v) = min(bucket(name), bucket("$S<n>"))`. The order is **`eff` descending**. (q29x) Ties: whichever symbol
+> decides `eff` (the name or `$S<n>`) went into the table first comes first. A name goes in at its first
+> declaration, an early `extern` included; `$S<n>` at the definition. ("By `k` ascending" is the case without
+> early declarations.) An aggregate whose initialiser list start-up code computes (`Pod2 x = { f(), 1.0f };`)
+> stands behind all scalars and constructor objects of its file, in the same order among its kind. 100 random
+> programs of three files, 277 objects each, are predicted exactly (final-link.md "q29x").
 
 One way to read this: the walk goes down the 1024 buckets, and a variable is emitted when the walk has
 reached both its own bucket and its `$S` slot's bucket.

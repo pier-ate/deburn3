@@ -2,52 +2,46 @@
  "at_address": 4257,
  "date": "2026-12-27",
  "final": {
-  "differs": 1,
-  "identical": 4242,
-  "masked_equal": 14,
+  "identical": 4255,
+  "masked_equal": 2,
   "total": 4257
  },
  "full_matched": 4257,
  "full_total": 4257,
- "link": "finallink_i42own",
+ "link": "finallink_q29z",
  "parts": {
   "C runtime": {
-   "libdone": 33324,
-   "todo": 8097
+   "libdone": 41421
   },
   "EA online SDK": {
-   "done": 94154,
-   "todo": 16
+   "done": 94170
   },
   "Game code": {
-   "done": 1811326,
-   "todo": 13296,
-   "wrong": 2288
+   "done": 1824206,
+   "todo": 2704
   },
   "Game data": {
-   "copied": 138013,
-   "done": 457625,
-   "other": 220,
-   "wrong": 262
+   "copied": 137509,
+   "done": 458125,
+   "other": 228,
+   "wrong": 258
   },
   "Graphics libraries": {
-   "libdone": 77567,
-   "todo": 17
+   "libdone": 77570,
+   "todo": 14
   },
   "Library data": {
-   "copied": 40055,
-   "libdone": 80304,
-   "other": 41,
-   "wrong": 248
+   "copied": 39940,
+   "libdone": 80671,
+   "other": 37
   },
   "Network libraries": {
-   "copied": 104911,
-   "libdone": 102581,
-   "todo": 744
+   "copied": 104907,
+   "libdone": 103329
   },
   "Other Xbox libraries": {
-   "libdone": 74873,
-   "todo": 546
+   "libdone": 75148,
+   "todo": 271
   },
   "Padding and headers": {
    "other": 39945
@@ -57,33 +51,31 @@
    "todo": 12
   },
   "Start-up functions": {
-   "done": 471952,
-   "other": 752,
-   "todo": 5632
+   "done": 477584,
+   "other": 752
   },
   "Title pictures": {
    "copied": 14336
   },
   "Video and sound libraries": {
-   "libdone": 350023,
-   "todo": 1
+   "libdone": 350024
   },
   "Voice library": {
    "copied": 6884,
-   "libdone": 140737,
-   "todo": 5102
+   "libdone": 145523,
+   "todo": 316
   }
  },
- "placed_by_tool": 401793,
+ "placed_by_tool": 402293,
  "redirected_operands": 94,
  "sha1_equal": false,
  "size": 4308992,
  "states": {
-  "copied": 537307,
-  "done": 2835057,
-  "libdone": 859409,
-  "other": 40958,
-  "todo": 33463,
-  "wrong": 2798
+  "copied": 536684,
+  "done": 2854085,
+  "libdone": 873686,
+  "other": 40962,
+  "todo": 3317,
+  "wrong": 258
  }
 }

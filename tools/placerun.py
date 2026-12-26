@@ -556,14 +556,14 @@ class Step:
         return v + d if d != FREE else None
 
     def edge(self, v, g):
-        """Does an address at the edge of an object fit the game's g: one behind its end, or a table's start less a few elements?"""
-        for k in range(1, 5):
+        """Does an address at the edge of an object fit the game's g: behind its end, or a table's start less a few elements? (q29x) A loop over a table
+        ends at the field it walks along, up to an element behind the end (0x386B94 = end of g_flareGhostTab + 4), and D3D's SetTextureState reads
+        _D3DDIRTYFROMTEXTURESTATE - 0x118 (0x3553C1)."""
+        for k in range(1, 0x84):
             d = self.cover.at(v - k)
-            if d != FREE:
-                if v + d == g:
-                    return True
-                break
-        for k in range(4, 0x84, 4):
+            if d != FREE and v + d == g:
+                return True
+        for k in range(4, 0x124, 4):
             d = self.cover.at(v + k)
             if d != FREE and v + d == g:
                 return True
