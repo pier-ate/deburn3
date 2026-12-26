@@ -215,7 +215,7 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
         mvpsizecheck = None
     text_lo = min(sec[2] for sec in exe.secs if sec[0] == ".text") + exe.base
     text_hi = max(sec[2] + sec[1] for sec in exe.secs if sec[0] == ".text") + exe.base
-    rows, wins, seen_orig = [], [], set()
+    rows, wins, seen_orig, found, no_end = [], [], set(), [], frozenset()
     for a, s, f, o in syms:
         # src objects, and the LTCG library members: a literal COMDAT is taken from the LTCG output, so the 1.0f the
         # game code reads can be owned by d3d8ltcg:state.obj (the original's pool copy at 0x3B168C is shared too)
@@ -280,26 +280,63 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
             if va is None:
                 why = "no original address"
             else:
-                size = (mvpsizecheck.decor_size(s) if mvpsizecheck else None) or cache.get(
-                    mvplink.qualified(s) or name) or gap
+                size = (mvpsizecheck.decor_size(s) if mvpsizecheck else None) or cache.get(mvplink.qualified(s) or name)
+                if not size:        # (q12x) the way to the next name can hold statics of a file as well: no end for finalpairs
+                    size, no_end = gap, no_end | {a}
+            if size is None:        # (q12x) also for an object without an address: the code may give one below
+                size = (mvpsizecheck.decor_size(s) if mvpsizecheck else None) or cache.get(mvplink.qualified(s) or name)
+        elif o in src_obj_names and s.startswith("?"):      # (q12x) statics of functions and their guards: only the code can place them
+            kind, why = "local static", "not read by a function with the game's instructions"
         else:
             continue
+        found.append([a, s, kind, va, size, why, a + gap])
+    # (q12x) the link's own functions say where an object belongs: a function with the game's instructions reads the same objects at the
+    # same places (tools/finalpairs.py). That goes before names and comments, which can be wrong or missing
+    import finallink
+    import finalpairs
+    pairs, readers = finalpairs.code_pairs(exe, syms, src_va, x, finallink.game_functions())
+    unnamed = finalpairs.start_up(pairs, unnamed)
+    named, statics = finalpairs.objects(pairs, sorted((a, a + n if n and a not in no_end else None, nxt, s) for a, s, _k, _v, n, _w, nxt in found),
+                                        sorted((a, a + n) for a, n, _v, _s in unnamed))
+    for r in found:
+        hit = named.get(r[0])
+        r.append("")
+        if hit and hit[1] > hit[2]:
+            if r[3] is not None and r[3] != r[0] + hit[0]:
+                r[7] = f"declared 0x{r[3]:08X}, the code says otherwise ({hit[1]} : {hit[2]})"
+            r[3], r[5] = r[0] + hit[0], ""
+            r.append(0)
+        else:
+            r.append(1)
+    for a, s, kind, va, size, why, nxt, note, _p in sorted(found, key=lambda r: (r[8], r[0])):       # what is proved claims first
+        size = size or nxt - a
         dst = blob_addr(va) if va is not None else None
         if va is not None and dst is None:
             why, va = why or "original address outside the data blob", None
         # (p2x) a float literal and src's `g_k<addr>` of the same value are one object in the game: both may claim it
         if va is not None and va in seen_orig and not (kind == "float" and size == 4):
-            why, va = "original object already claimed by another symbol", None
+            if _p == 0:     # (q12x) two names in src for one object of the game (a source merge item); the code proves both
+                note = "second name of one object, proved by the code"
+            else:
+                why, va = "original object already claimed by another symbol", None
         if va is not None:
             seen_orig.add(va)
             wins.append([a, a + max(size or 4, 1), dst, s, 0])
-        rows.append(dict(kind=kind, sym=s, ours=a, orig=va, size=size, why=why))
+        rows.append(dict(kind=kind, sym=s, ours=a, orig=va, size=size, why=why or note))
+    for lo, hi, delta, votes in statics:        # (q12x) data the map has no name for: statics of a file, read by the functions of that file
+        dst = blob_addr(lo + delta)
+        k = bisect.bisect_right(addrs, lo) - 1
+        rows.append(dict(kind="static", sym="behind %#x, %d reads" % (addrs[k], votes), ours=lo, size=hi - lo, orig=lo + delta if dst is not None else None,
+                         why="" if dst is not None else "original address outside the data blob"))
+        if dst is not None:
+            wins.append([lo, hi, dst, rows[-1]["sym"], 0])
     for a, n, va, s in unnamed:         # (q1x)
         dst = blob_addr(va)
         rows.append(dict(kind="unnamed", sym=s, ours=a, orig=va if dst is not None else None, size=n,
                          why="" if dst is not None else "original address outside the data blob"))
         if dst is not None:
             wins.append([a, a + n, dst, s, 0])
+    rows.sort(key=lambda r: r["ours"])
     wins.sort()
     kept = []
     for w in wins:     # LTCG data never overlaps; a window over-long by the gap fallback is cut at the next one
@@ -348,3 +385,39 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
     summ["order_lis"]["all"] = [lis([o for _a, o, _k in placed]), len(placed)]
     json.dump(summ, open(os.path.join(out_dir, "data_redirects.json"), "w"), indent=1)
     return summ
+
+
+UNPLACED, ARGS = "default.unplaced.exe", "redirect.pickle"      # (q12x) written by finallink.py before this step
+
+
+class Regions:
+    """(q12x) finallink's data blob regions, read back from redirect.pickle"""
+
+    def __init__(self, regions):
+        self.regions = sorted(regions, key=lambda r: r["start"])
+        self.starts = [r["start"] for r in self.regions]
+
+    def region_of(self, va):
+        i = bisect.bisect_right(self.starts, va) - 1
+        return self.regions[i] if i >= 0 and va < self.regions[i]["end"] else None
+
+
+def main():
+    """(q12x) python tools/finaldata.py LINKDIR: the step again on a finished link (default.unplaced.exe -> default.exe -> default.retail.xbe)"""
+    import pickle
+    import shutil
+    import finallink
+    import repo_paths
+    from xbe import Xbe
+    d = os.path.abspath(sys.argv[1])
+    with open(os.path.join(d, ARGS), "rb") as f:
+        args = pickle.load(f)
+    x = Xbe(repo_paths.orig("default.xbe"))
+    shutil.copyfile(os.path.join(d, UNPLACED), os.path.join(d, "default.exe"))
+    print(json.dumps(redirect(d, x, Regions(args.pop("regions")), **args)))
+    r = finallink.build_xbe(x, d)
+    return r.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -594,8 +594,10 @@ def name_of(pl, lib, member):
     for q in o.syms:
         if q and q[2] > 0 and q[4] == 2 and (id(o), q[2] - 1) in pl.base and pl.state[(id(o), q[2] - 1)][0] == "equal":
             if sum(1 for d, _k, _v in pl.defs[q[0]] if d.lib == lib) == 1:
-                cand.append((bool(o.sections[q[2] - 1]["chars"] & 0x1000) and q[0].startswith("??_"), q[0]))
-    return min(cand, key=lambda c: c[0])[1] if cand else ""
+                # (q12x) a literal is a last resort: a file of another library may define it first, and then the name loads nothing
+                # (vfntcreatefont.obj, named by __real@3f266666, came 0x19E50 late)
+                cand.append((q[0].startswith(("__real@", "??_C@")), bool(o.sections[q[2] - 1]["chars"] & 0x1000) and q[0].startswith("??_"), q[0]))
+    return min(cand, key=lambda c: c[:2])[2] if cand else ""
 
 
 def placement(x=None):

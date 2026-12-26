@@ -2872,6 +2872,49 @@ and both index tables stand in the harness build byte for byte; the final link w
 
 Open: the D3D section is 8 bytes longer; `CVoiceChatMode` and all that hangs on it (0x24E30D-0x24EE87, 0x24FC79-0x2573B7) is dropped, because no
 symbol leads to `_xhv_voicechat_mode`: find the game's reference and give it the name. `SetMixBinHeadroom` (0x2F55C8, called at 0x24E7E8) goes with it. In XPP the order of
-17 runs differs by a few functions.
+17 runs differs by a few functions. (Most of this is solved: "q12x".)
+
+## q12x: the addresses that still move (2026-12-26)
+
+i34on had 1,002 functions equal except for relocated operands. `python tools/finalops.py LINKDIR` lists every such operand by what it points at. Two causes gave nearly all:
+
+**1. Functions behind the last game function.** The libraries' code begins where the game's ends (0x1CF05E). One extra function there moves all of XAPILIB, RenderWare, EA, XHV and
+libcmt, and 720 game functions call into those. So each extra costs hundreds of functions, not one:
+
+- An inline body in two copies folds only if every byte agrees. `GetQuatOf` and `CMatrix::GetQuat` 0x11B10 differed in one sum of two floats (+0x17B): with the rows
+  read through a local pointer `row` VC loads `row[2].z` first, with `mat.row[..]` written at each place `row[0].x` (harness: 2 of 5 forms match, both without the local; the
+  order in which the sum is written does not matter).
+- `#pragma inline_depth(0)` stops a `__forceinline` helper as well, so the helper itself is emitted. `#pragma inline_depth(1)` around the one call statement expands it
+  (`CallFixupLoadedModel`; esc681 did the same for `ModelVehiclePath`).
+- Placeholder virtual functions with invented bodies, written so that vtables do not fold, are functions the game does not have. Empty bodies fold with NullFunction 0x20CD0; a
+  different NUMBER of slots per class keeps the tables apart (entitymgr.h; 0x1A9930 stays a MATCH, an external table array loses it).
+- RenderWare's `return 4` 0x1F30D0 is also slot 9 of CXNetLink's vtable 0x3AC7CC: folded by the game's linker. `FOLDED` in finallink.py makes it a COMDAT section with the compiler's checksum.
+
+**2. Where our data objects belong.** A function with the game's instructions reads the same objects in the same order, so the operand pairs of all such functions prove an address for each
+object (`tools/finalpairs.py`). finaldata.py uses that before names and comments. Three details made half the gain:
+
+- An object of unknown size must not reach to the next name: file statics stand behind it (`g_fe_56FD70`, 8 bytes, had claimed 0x800 with 30 other objects).
+- Two names of ours for one object of the game may both take its address, if the code proves both.
+- The start-up pairing (hdrlink.py) guesses between start-up functions of one shape; the readers decide.
+
+`python tools/finaldata.py LINKDIR` repeats the step on a finished link (about 1.5 min) from `default.unplaced.exe`.
+
+**What a masked MATCH hides.** `finalpairs.py LINKDIR -v` also shows objects of ours that stand for two of the game's. These are wrong or merged globals in functions the harness calls MATCH:
+0xD2020 reads the two fields +0x194 / +0x198 of `g_calculatedData` crossed (0x44D15C / 0x44D160); the full list is in the q12x report.
+
+**Libraries.**
+
+- The linker went over the libraries twice, and the kernel jumps show it: `jmp [thunk]` six times at 0x1D7012 and eight times at 0x24D564 (from `XcBlockCryptCBC`, table order). Our
+  imports.obj named the whole table at once, so all 15 stood at the first place (+0x30 for RenderWare and EA). Now a member of a library behind xboxkrnl.lib names the second part.
+- The compiler's vector destructor iterator `??_I` stands alone at 0x2276E9, in front of XVOICE. `vecdtor_object()` compiles it; /O1 gives the game's 0x2A bytes.
+- 0x1CFF7A, called three times by g_game's code, is `XPhysicalFree` of xapilib, not an import jump of `MmFreeContiguousMemory` (which our source named, and which then stood in the image as well).
+- A second file of the same name in a library (xapilib xmem.obj), and members without a name of their own (crt0.obj, bitmapa.obj), need a line in `SAME_FILE_NAME`.
+- `_xhv_voicechat_mode` 0x374DE0 is read by the XHV blob (0x242563, 0x24258B); blobs now refer to library data by the library's names, and CVoiceChatMode is loaded.
+- A literal's name (`__real@..`) is no good in the library order: another library may define it first, and then the name loads nothing.
+
+**Measured** (functions with equal bytes, of 4,257): 3,247 given; 3,366 with the constructors of g_world and g_netSession called and the first data pairs; 3,478 with the data step as it is now, all
+4,257 at their address. A second link without any function behind the game's last one took the moved addresses of RenderWare from 123 functions (nothing else moved) to 0 and of the EA SDK from 119 to
+3, but is worse as a whole (2,434): 0xB4B10, a load-order tie, came out 0x10 shorter and moved the 2,629 functions behind it. Replaced objects change the symbol numbers in front of such ties;
+`finallink.py --pad N` puts a symbol pad there (not used in a link yet). 0x18D0E0 loses two registers with the `inline_depth(1)` form at pads 0 and 16, although it matches in a two-object link: that form is not settled.
 
 

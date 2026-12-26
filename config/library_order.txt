@@ -105,7 +105,7 @@ dsound.lib fft.obj _prvFFT4DCT_XDS@8 1 0x31A6A8 11/0
 dsound.lib lpc.obj _g_rgiLsfReconLevel_XDS 1 0x31A700 21/0
 dsound.lib huffdec.obj _huffDecGet@20 1 0x30C891 1/0
 dsound.lib mcpstrm.obj ?HasPendingData@CMcpxStream@DirectSound@@QAEHXZ 1 0x36C21C 44/0
-dsound.lib dsmath.obj __real@7f7fffff 1 0x2F9D72 6/0
+dsound.lib dsmath.obj ?NormalizeVector2@Math@DirectSound@@YGMPAU_D3DVECTOR@@@Z 1 0x2F9D72 6/0
 dsound.lib heap.obj ?m_pSlopMemoryHeap@CMcpxSlopMemoryHeap@DirectSound@@2PAV12@A 1 0x36C244 31/0
 dsound.lib mcpvoice.obj ?m_dwStuckVoiceCount@CMcpxVoiceClient@DirectSound@@2KA 1 0x36C258 52/0
 dsound.lib mcpbuf.obj ?MapBuffer@CMcpxBuffer@DirectSound@@IAEXK@Z 1 0x36C280 42/0
@@ -167,8 +167,8 @@ xonlines.lib string.obj ??_C@_0BK@CNKOIAEM@?1msgserver?1getstring?4ashx?$AA@ 1 0
 xvoice.lib ncisase3200.obj _nciCreateVoiceFont@8 1 0x227720 5/0
 xvoice.lib vfntinterface.obj _nciCreateVoiceFontSCMR3200 1 0x2277A0 1/0
 xvoice.lib nciscmr3200.obj _nciGetInfoSCMR3200 1 0x227800 14/0
-xvoice.lib vfntutility.obj __real@47c35000 1 0x228100 6/0
-xvoice.lib vfntcreatefont.obj __real@3f266666 1 0x228250 13/0
+xvoice.lib vfntutility.obj _VFntCopyLocBlockToExpBlock 1 0x228100 6/0
+xvoice.lib vfntcreatefont.obj _VFntInitializeVoiceFontBlock 1 0x228250 13/0
 xvoice.lib hawk2.obj ?HAWK_gResourceRequirements@@3U_USB_RESOURCE_REQUIREMENTS@@A 1 0x41D160 33/0
 xvoice.lib packsc.obj _NellyPackSC3 1 0x228450 6/0
 xvoice.lib coder.obj _NellyQuantSC3 1 0x228530 5/0
@@ -197,14 +197,14 @@ xvoice.lib demltplx.obj _NellyDemultiplex 1 0x22B550 4/0
 xvoice.lib hwin.obj _WindowKernel 1 0x22B5F0 6/0
 xvoice.lib scalevec.obj _ScaleVector 1 0x22B7B0 4/0
 xvoice.lib window.obj _NellyAdaptiveWindow 1 0x22B830 9/0
-xvoice.lib voicing.obj __real@c1200000 1 0x22B8E0 24/0
+xvoice.lib voicing.obj _ModifyPv 1 0x22B8E0 24/0
 xvoice.lib midpitch.obj _MidEstPitch 1 0x22BCA0 11/0
 xvoice.lib k2ask.obj _K2ASK 1 0x22BEC0 5/0
 xvoice.lib envtoas.obj _LogEnvelopeToAs 1 0x22BF20 5/0
 xvoice.lib lineintp.obj _linearinterp 1 0x22BFF0 4/0
 xvoice.lib seevoc.obj _NellySeevocFlattop 1 0x22C160 11/0
 xvoice.lib stftpks.obj _NellySTFTpeaks 1 0x22C4E0 5/0
-xvoice.lib midframe.obj __real@3fc3333340000000 1 0x22C680 11/0
+xvoice.lib midframe.obj _MidFrameParam 1 0x22C680 11/0
 xvoice.lib hfregen.obj _NellyInitHFRegen 1 0x22C830 15/0
 xvoice.lib outbufsc.obj _PreOutputManagerSC 1 0x22CF50 2/0
 xvoice.lib subfmsyn.obj _SubFrameSynth 1 0x22D0C0 8/0
@@ -217,9 +217,9 @@ xvoice.lib psffts.obj _ippsFFTInitAlloc_R_32f@16 1 0x22DB38 45/0
 xvoice.lib psdpca.obj _ippsDotProd_32f@16 1 0x230D78 1/0
 xvoice.lib astocs.obj _NellyAsToCs 1 0x230DF0 6/0
 xvoice.lib voicld.obj _VoicingLD 1 0x231000 8/0
-xvoice.lib ptchcand.obj __real@3faa9fbe 1 0x2311D0 21/0
+xvoice.lib ptchcand.obj _SelectPitchCandidates 1 0x2311D0 21/0
 xvoice.lib comppow.obj _powerpoly_125 1 0x2317D0 2/0
-xvoice.lib selepeak.obj __real@3d000000 1 0x231870 13/0
+xvoice.lib selepeak.obj _SelectPeaks 1 0x231870 13/0
 xvoice.lib psminmaxindxca.obj _ippsMaxIndx_32f@16 1 0x231DE4 2/0
 xvoice.lib magsq.obj _MagSq 1 0x232020 5/0
 xvoice.lib refinec0.obj _NellyRefineC0 1 0x2321A0 14/0
@@ -232,7 +232,7 @@ xvoice.lib warp.obj _NellyWarpSC36 1 0x232CA0 10/0
 xvoice.lib peakpick.obj _PeakPick 1 0x232D50 4/0
 xvoice.lib swsynth.obj _NellySWSynth 1 0x232DC0 8/0
 xvoice.lib trigsc.obj _fRadiansToIndex 1 0x3C5FC8 2/0
-xvoice.lib overadd.obj __real@3fc90fdb 1 0x233050 13/0
+xvoice.lib overadd.obj _FHTOverlapAdd 1 0x233050 13/0
 xvoice.lib postfilt.obj _PostFilter 1 0x233260 8/0
 xvoice.lib cstoenv.obj _NellyCsToEnv 1 0x233880 6/0
 xvoice.lib kstoas.obj _NellyKsToAs 1 0x2339E0 4/0
@@ -290,7 +290,7 @@ xvoice.lib com_wmsauxcode.obj _x_corr 2 0x2555B9 10/0
 xvoice.lib wmsparsebits.obj _prvExtractBits 2 0x255742 3/0
 xvoice.lib com_wmsmath.obj _absv 2 0x25588A 5/0
 xvoice.lib wmsbitratecontrol.obj __real@3f7d70a4 2 0x376548 3/0
-xvoice.lib com_wmsapf.obj __real@bfc999999999999a 2 0x25589F 21/1 differs
+xvoice.lib com_wmsapf.obj _apf 2 0x25589F 21/1 differs
 xvoice.lib wmssynth_spch.obj _prvDequantLSP10Indep 2 0x25657E 10/0
 xvoice.lib wmsdecfuncs.obj _prvAcbDecoder 2 0x2570AD 10/0
 xvoice.lib wmsclc.obj - 2 0x37A670 4/0

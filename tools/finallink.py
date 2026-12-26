@@ -46,8 +46,10 @@ import csv
 import glob
 import json
 import os
+import pickle
 import re
 import shlex
+import shutil
 import struct
 import subprocess
 import sys
@@ -69,6 +71,7 @@ OUT = os.path.join(ROOT, "build", "finallink")
 GAME = mvplink.GAME
 INIT_CODE = (0x257580, 0x2CC200)     # .CRT$XCU dynamic initialiser bodies (text_regions.csv "init")
 # game functions the compiler generates (no source): tu_split.csv TU 0 is the vector constructor iterator
+SECOND_SWEEP = "__imp__XcBlockCryptCBC@28"      # (q12x) first kernel import of the linker's second sweep over the libraries
 COMPILER_GENERATED = {0x11000: "??_H@YGXPAXIHP6EPAX0@Z@Z"}
 # library record order of the original XBE (x.libs); taken as its link order
 LIBS = ["xapilib.lib", "xmv.lib", "dsound.lib", "xboxkrnl.lib", "xonlines.lib", "xvoice.lib", "libcmt.lib",
@@ -165,6 +168,10 @@ class FinalBlobs(mvplink.Blobs):
             inside = lambda s: any(skip[i][0] <= s < skip[i][1] for i in
                                    range(max(0, bisect.bisect_right(starts, s) - 3), bisect.bisect_right(starts, s)))
             self.relocs = [r for r in self.relocs if not (r[0] >= 0x36B7C0 and inside(r[0]))]
+            for lo, hi, nxt in FOLDED:
+                r = next(r for r in self.regions if r["start"] <= lo < r["end"] and r["sec"] == ".text")
+                self.regions += [dict(r, name=f"code_{lo:06x}", start=lo, end=hi, comdat=2, fold=True), dict(r, name=f"code_{nxt:06x}", start=nxt)]
+                r["end"] = lo
             for q in libs.qfe if qfe else ():
                 q["regions"], q["blob_names"] = [], []
                 for s, lo, hi, flags in q["parts"]:
@@ -403,7 +410,7 @@ def blob_libraries(objs, libs_=None):
     libs_ (q4x, a Libraries): the EA SDK's compiled objects are b3ea.lib, the qfe_* objects go into the patched copies."""
     left, members = [], {name: [] for name, _r, _b in BLOB_LIBS}
     if libs_:
-        members["b3ea.lib"] = list(libs_.ea_objs)
+        members["b3ea.lib"] = list(libs_.ea_objs) + [vecdtor_object(OUT)]
         qfe = {os.path.basename(o)[:-4]: o for o in objs if os.path.basename(o).startswith("qfe_")}
         objs = [o for o in objs if o not in qfe.values()]
     for o in objs:
@@ -457,6 +464,50 @@ LIBRARY_REFS = ["_D3DDevice_SetTextureState_TexCoordIndex@8", "_D3DDevice_SetTex
 # so empty ones in the first object fix it (ours had XNET in front of XONLINE).
 LIBRARY_SECTIONS = [".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D", "XGRPH", "XPP"]
 
+# (q12x) xapilib.lib has two files xmem.obj, one with XMemAllocDefault / XMemFreeDefault, one with XMemAlloc / XMemFree. Their code is equal and
+# folds into 0x1D2879; the second was loaded in the second round only and kept the code there, 0x4478 bytes late
+# Further names that belong behind a row: crt0.obj has no name of its own (four files define __amsg_exit; the first is the one), bitmapa.obj no row
+SAME_FILE_NAME = {("xapilib.lib", "xmem.obj"): ["_XMemAlloc@8"], ("libcmt.lib", "crt0.obj"): ["__amsg_exit"],
+                  ("xapilib.lib", "xapiterm.obj"): ["@RtlFindFirstSetRightMember@4"]}
+# (q12x) The compiler's vector destructor iterator stands alone between the EA SDK and XVOICE in the game (0x2276E9): a C++ file of theirs, of which
+# nothing else was linked, came in front of xvoice.lib's. vecdtor_object() lets the compiler write it again.
+VECDTOR = "??_I@YGXPAXIHP6EX0@Z@Z"
+
+
+def vecdtor_object(out):
+    src, obj = os.path.join(out, "vecdtor.cpp"), os.path.join(out, "vecdtor.obj")
+    with open(src, "w") as f:
+        f.write('struct SVecDtor { ~SVecDtor(); int x; };\nextern "C" void b3_vecdtor(SVecDtor *p) { delete[] p; }\n')
+    r = xdk.run("cl", ["/nologo", "/c", "/O1", "/G6", "/Gy", "/Zl", src, "/Fo" + obj], capture_output=True, text=True)
+    if r.returncode or VECDTOR.encode() not in open(obj, "rb").read():
+        sys.exit("vecdtor.obj: " + r.stdout[-800:])
+    return obj
+
+
+# (q12x) Functions of the extracted RenderWare code that the game's linker folded with one of the game's: (start, end, next function). As a COMDAT
+# section of its own with the compiler's checksum it can fold here too. 0x1F30D0 `return 4` is slot 9 of CXNetLink's vtable 0x3AC7CC.
+FOLDED = [(0x1F30D0, 0x1F30D6, 0x1F30E0)]
+
+
+def library_modules(cil, libcmt):
+    """(q12x) The CIL library members of a snapshot in the order the final link needs.
+    1. sehprolg.obj is libcmt's (config/ltcgfull_lib_members.txt has it because ltcgfull links no libcmt). In the game it stands among
+       libcmt's files, 0x244784; as an object of the command line it stood in front of xapilib and moved the whole library part by 0x50.
+    2. D3D's data: the game has globals.obj's (D3D__TextureState 0x35D498 .. D3D__IndexData) behind vshader.obj's and in front of dxgcreate.obj's,
+       mpintr.obj's and pushres.obj's (m_PushSegmentSize 0x3609FC, g_VideoOffset 0x360A00, g_pFixup). So globals.obj stands between math.obj and
+       dxgcreate.obj; the xgraphics files go in front of it, since one behind it turns D3D::BlockOnTime's convention (final-link.md "f41d")."""
+    base = lambda o: os.path.basename(o.replace("\\", "/")).rsplit("__", 1)[-1].lower()
+    if libcmt:
+        cil = [o for o in cil if base(o) != "sehprolg.obj"]
+    names = [base(o) for o in cil]
+    if "globals.obj" in names and "dxgcreate.obj" in names:
+        front = [o for o in cil if base(o) in ("header.obj", "xgmath.obj", "swizzler.obj", "globals.obj")]
+        rest = [o for o in cil if o not in front]
+        at = [base(o) for o in rest].index("dxgcreate.obj")
+        cil = rest[:at] + front + rest[at:]
+    return cil
+
+
 EA_RANGES = [(0x210710, 0x2276E9), (0x36F7E8, 0x3710D4), (0x3C5DA0, 0x3C5ED0), (0x41CD30, 0x41D160)]     # ealink.RANGES
 
 
@@ -506,7 +557,21 @@ class Libraries:
         self.ea_uses = {n: next(iter(c.where[n])) for n in undefined if n in c.where and not n.startswith("__imp_")}
         return d
 
-    def order_object(self, path, skip=()):
+    def data_names(self, blobs):
+        """(q12x) {blob label: library name} of the library data that the extracted code (RenderWare, XHV) reads. The data blob has a copy of
+        it, so the reference stayed inside the blobs and the library file was not loaded: `__xhv_voicechat_mode` 0x374DE0, read by
+        the XHV wrapper at 0x242563 and 0x24258B, is the only thing that leads to CVoiceChatMode and all it needs (28 KB in .text, DSOUND)."""
+        starts = [a for a, _b in self.own_data]
+
+        def owned(t):
+            i = bisect.bisect_right(starts, t)
+            return any(self.own_data[k][0] <= t < self.own_data[k][1] for k in range(max(0, i - 3), i))
+        code = [(a, b) for _n, rs, _b in BLOB_LIBS for a, b in rs]
+        return {blobs.sym(t): self.names[t] for s, _y, t, _k, _c in blobs.relocs
+                if t in self.names and owned(t) and any(a <= s < b for a, b in code) and not self.names[t].startswith(("??_C@", "__real@"))}
+
+    def order_object(self, path, more=()):
+        """more (q12x): names the rows do not know, put behind them (labels of the RenderWare blob's parts)"""
         names = []
         import libplace
         for line in open(libplace.ORDER, encoding="utf-8"):
@@ -515,12 +580,13 @@ class Libraries:
                 continue
             lib, member, sym, rnd = f[:4]
             if lib == "xvoice.lib" and self.ea_objs:
-                names += [n for n in self.ea_order if n not in names]       # b3ea.lib stands in front of xvoice.lib
+                names += [n for n in [*self.ea_order, VECDTOR] if n not in names]       # b3ea.lib stands in front of xvoice.lib
             q = next((q for q in self.qfe if (q["lib"], q["member"]) == (lib, member)), None)
             if q and rnd == "1":
                 names += [n for n in q["blob_names"]]
-            elif sym != "-" and rnd == "1":
-                names.append(sym)
+            elif rnd == "1":
+                names += ([sym] if sym != "-" else []) + SAME_FILE_NAME.get((lib, member), [])
+        names += more
         c = Coff()
         i = c.section(".b3order", bytes(4 * len(names)), 0x40 | 0x40000000 | 0x02000000, comdat=2)
         c.symbol("_b3_library_order", i, 0)
@@ -591,6 +657,17 @@ def read_snapshot(snap):
     return objs, members, list(dict.fromkeys(refs))
 
 
+def build_xbe(x, out):
+    """default.exe -> default.xbe and default.retail.xbe in out; -> imagebld's result"""
+    xbe_out = os.path.join(out, "default.xbe")
+    args = [s for s in imagebld_args(x, os.path.join(out, "default.exe"), xbe_out, out) if not s.startswith("/INSERTFILE")]
+    r = xdk.run("imagebld", args, capture_output=True, text=True)
+    open(os.path.join(out, "imagebld.log"), "w").write(r.stdout + r.stderr)
+    if not r.returncode:
+        mvplink.retail_keys(xbe_out, os.path.join(out, "default.retail.xbe"))
+    return r
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
@@ -641,6 +718,9 @@ def main():
     ap.add_argument("--blob-game", action="store_true",
                     help="(q4x) test bed for the libraries: no src/ object, every game function is a blob (about 1 min)")
     ap.add_argument("--verbose-lib", action="store_true", help="(q4x) /VERBOSE: link_*.log says what loads each file")
+    ap.add_argument("--replace", action="append", default=[], metavar="NAME.obj=PATH",
+                    help="(q12x) with --snapshot: this object in the place of the snapshot's object of that name")
+    ap.add_argument("--pad", type=int, default=0, metavar="N", help="(q12x) with --snapshot: a symbol pad of N (1-63) behind the first object")
     ap.add_argument("--snapshot", default=None, metavar="DIR",
                     help="(p2x) link a finished ltcgfull run's objects, in its order and with its library members and "
                          "native references (see the docstring); implies --relink")
@@ -730,6 +810,17 @@ def main():
         at = next((i for i, o in enumerate(cil) if o.endswith("__shadersnapshot.obj")), None)
         if hal and at is not None and cil.index(hal[0]) < at:
             cil.insert(at, cil.pop(cil.index(hal[0])))
+        cil = library_modules(cil, bool(libs))
+        for rep in a.replace:               # (q12x) try a source change without a new whole-program compile
+            old, _, new = rep.partition("=")
+            hit = [i for i, o in enumerate(snap_objs) if os.path.basename(o.replace("\\", "/")) == old]
+            if len(hit) != 1 or not os.path.exists(new):
+                ap.error(f"--replace {rep}: {len(hit)} objects of that name in the snapshot, or no file {new}")
+            snap_objs[hit[0]] = os.path.abspath(new)
+        if a.pad:                           # (q12x) replaced objects move the symbol numbers that decide load-order ties (tools/linkpad.py)
+            import linkpad
+            import shlex
+            snap_objs.insert(1, linkpad.build(os.path.join(OUT, "pad"), a.pad % 64, shlex.split(ltcgfull.FLAGS), xdk.run))
         norm = lambda p: os.path.normcase(os.path.abspath(p))
         ours = {norm(o): o for o in src_objs}
         src_objs = [ours.get(norm(o), o) for o in snap_objs]
@@ -811,10 +902,28 @@ def main():
     blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut, libs, True, plan)
     # the kernel thunk table keeps first-reference order: one discardable object referencing every __imp_ in the
     # original order, linked first, reproduces it (tools/delink.py, phase3-relink.md)
+    # (q12x) the game took them in two sweeps over the libraries: its jumps `jmp [thunk]` stand in two runs, six behind the first XAPILIB / DSOUND
+    # part (0x1D7012) and those from XcBlockCryptCBC on behind the second (0x24D564). So the second half of the table is named by an object that
+    # only a library behind xboxkrnl.lib gives, and the linker looks for it in xboxkrnl.lib again after the last library
+    names = ["__imp_" + blobs.ords[t & 0xFFFF] for t in blobs.thunks]
+    cut = names.index(SECOND_SWEEP) if a.blob_libs and SECOND_SWEEP in names else len(names)
     imp = Coff()
-    si = imp.section(".idref", bytes(4 * len(blobs.thunks)), 0x40 | 0x40000000 | 0x02000000)
-    for i, t in enumerate(blobs.thunks):
-        imp.reloc(si, 4 * i, "__imp_" + blobs.ords[t & 0xFFFF])
+    si = imp.section(".idref", bytes(4 * (cut + 1)), 0x40 | 0x40000000 | 0x02000000)
+    for i, n in enumerate(names[:cut]):
+        imp.reloc(si, 4 * i, n)
+    second = None
+    if cut < len(names):
+        imp.reloc(si, 4 * cut, "_b3_second_sweep")
+        c = Coff()
+        i2 = c.section(".idref", bytes(4 * (len(names) - cut)), 0x40 | 0x40000000 | 0x02000000)
+        c.symbol("_b3_second_sweep", i2, 0)
+        for i, n in enumerate(names[cut:]):
+            c.reloc(i2, 4 * i, n)
+        c.write(os.path.join(OUT, "imports2.obj"))
+        second = os.path.join(OUT, "b3krnl2.lib")
+        r = xdk.run("lib", ["/nologo", f"/OUT:{second}", os.path.join(OUT, "imports2.obj")], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(f"lib b3krnl2.lib failed: {(r.stdout + r.stderr)[-1500:]}")
     for n in LIBRARY_SECTIONS:
         imp.section(n, b"", Coff.CODE & ~0x00F00000 | Coff.align_flag(1))
     imports = os.path.join(OUT, "imports.obj")
@@ -823,7 +932,9 @@ def main():
     if libs:
         if a.lib_order:
             first.append(os.path.join(OUT, "library_order.obj"))
-            print(f"library order: {libs.order_object(first[-1])} names", flush=True)
+            rw = [r["start"] for r in blobs.regions if any(a <= r["start"] < b for n, rs, _x in BLOB_LIBS if n == "b3rw.lib" for a, b in rs)]
+            qfe_starts |= set(rw)       # (q12x) RenderWare is cut into several objects: name them in order too
+            print(f"library order: {libs.order_object(first[-1], [blobs.sym(v) for v in sorted(rw)])} names", flush=True)
         seen = {}
         for q in libs.qfe:
             qfe_starts |= {lo for _s, lo, _h, _f in q["parts"]}
@@ -875,6 +986,8 @@ def main():
         # (p2x) a src name of blob code or data (_g_rwXbStageTexture 0x75DB70, _RwCameraSetViewWindow) is defined by the
         # blob object itself, as RenderWare's own object will define it, not through an /ALTERNATENAME (to LTCG a name no
         # object defines: final-link.md "b5x"). Measured neutral on c60933818: the same functions differ either way.
+        if libs:
+            blobs.rename = dict(getattr(blobs, "rename", None) or {}, **libs.data_names(blobs))
         blobs.extra_names = {s: int(t[3:], 16) for s, t in aliases.items() if why.get(s) in ("blob-func", "blob-data")
                              and re.match(r"_[fd]_[0-9a-f]{8}$", t) and blobs.region_of(int(t[3:], 16))}
         blobs.extra_names.update(qfe_names)
@@ -899,6 +1012,8 @@ def main():
         rest = [o for o in blob_objs if o not in init and o not in gblob]
         if a.blob_libs:
             rest, mvplink.LIBS = blob_libraries(rest, libs)
+            if second:
+                mvplink.LIBS.insert(mvplink.LIBS.index("xboxkrnl.lib") + 1, second)
         key = dict(src_key)
         key.update({o: int(os.path.basename(o)[2:8], 16) for o in gblob})
         game_objs = sorted(src_objs + gblob, key=lambda o: key[o])
@@ -993,8 +1108,13 @@ def main():
     redir = None
     if a.data_redirect and ok and rc == 0:
         import finaldata
-        redir = finaldata.redirect(OUT, x, blobs, {os.path.basename(o) for o in src_objs}, dnames, src_va,
-                                   hdrlink.data_pairs(OUT, plan) if plan else ())        # (q1x)
+        # (q12x) the link as it is and what the step needs, so that `python tools/finaldata.py DIR` can repeat it without a link
+        shutil.copyfile(os.path.join(OUT, "default.exe"), os.path.join(OUT, finaldata.UNPLACED))
+        args = dict(src_obj_names={os.path.basename(o) for o in src_objs}, datas=dict(dnames), src_va=src_va,
+                    unnamed=list(hdrlink.data_pairs(OUT, plan)) if plan else [])        # (q1x)
+        with open(os.path.join(OUT, finaldata.ARGS), "wb") as f:
+            pickle.dump(dict(args, regions=blobs.regions), f)
+        redir = finaldata.redirect(OUT, x, blobs, **args)
         print("data redirect: " + json.dumps(redir), flush=True)
     mvplink.write_tables(traps, zeros, aliases, why, blobs.ext_from)
     errs = [l for l in log.splitlines() if " error " in l or "fatal error" in l]
@@ -1018,15 +1138,11 @@ def main():
         print("\n".join(errs[:40]))
         sys.exit("link failed; see build/finallink/link_pass*.log")
     xbe_out = os.path.join(OUT, "default.xbe")
-    args = [s for s in imagebld_args(x, os.path.join(OUT, "default.exe"), xbe_out, OUT)
-            if not s.startswith("/INSERTFILE")]
-    r = xdk.run("imagebld", args, capture_output=True, text=True)
-    open(os.path.join(OUT, "imagebld.log"), "w").write(r.stdout + r.stderr)
+    r = build_xbe(x, OUT)
     summary["imagebld_rc"] = r.returncode
     if r.returncode:
         json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
         sys.exit("imagebld failed: " + (r.stdout + r.stderr)[-2000:])
-    mvplink.retail_keys(xbe_out, os.path.join(OUT, "default.retail.xbe"))
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "xbe_finalize.py"), xbe_out,
                         os.path.join(OUT, "default.final.xbe")], cwd=ROOT, capture_output=True, text=True)
     summary["finalize"] = dict(rc=r.returncode, out=(r.stdout + r.stderr).strip().splitlines()[:12])

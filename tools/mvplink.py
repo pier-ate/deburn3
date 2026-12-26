@@ -54,6 +54,7 @@ import os
 import re
 import struct
 import sys
+import zlib
 
 sys.path.insert(0, os.path.dirname(__file__))
 import repo_paths  # noqa: E402
@@ -515,6 +516,8 @@ class Blobs:
                     c.reloc(idx, site - base, rename.get(name, name), Coff.DIR32 if typ == "DIR32" else Coff.REL32)
             c.sections[idx - 1]["data"] = bytes(data)
             c.sections[idx - 1]["size"] = len(data)
+            if r.get("fold"):        # tools/finallink.py (q12x): /OPT:ICF compares the section's checksum
+                c.sections[idx - 1]["checksum"] = zlib.crc32(bytes(data), 0xFFFFFFFF) ^ 0xFFFFFFFF
             if r.get("bss"):         # tools/finallink.py: the zero-fill tail of .data as uninitialised data
                 assert not any(data) and not rels[id(r)], f"bss region {r['name']} holds bytes or relocations"
                 c.sections[idx - 1]["data"] = None
