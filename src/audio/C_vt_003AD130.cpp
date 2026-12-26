@@ -20,7 +20,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <string.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
@@ -43,7 +42,7 @@
 #include "game/racers.h"
 
 // The file's own constants, in the game's order (row 388 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-extern const CgsID g_engineSoundIds[43] = {              // 0x0039BBF8
+extern const CgsID g_engineSoundIds[39] = {              // 0x0039BBF8
     0x0000000000000000ui64, 0xBC43F177F0000000ui64, 0xBC43F177F0000000ui64, 0xBC43F177F0000000ui64,
     0x73A1281E40000000ui64, 0x73A1281E40000000ui64, 0xCFC1692A08000000ui64, 0xCFC1692A08000000ui64,
     0xBC43F177F0000000ui64, 0xCFC1692A08000000ui64, 0x941C524134000000ui64, 0xB85422C37B000000ui64,
@@ -53,8 +52,7 @@ extern const CgsID g_engineSoundIds[43] = {              // 0x0039BBF8
     0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x711E55A786FFF9C0ui64,
-    0x3F8000003F800000ui64, 0x0000000000000000ui64, 0x3F353F7D3F353F7Dui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
 };
 const CgsID kEngineSoundId = 0x711E55A786FFF9C0ui64;  // the engine sound in the generic bank, 0x0039BD30
 const float krEngineMixFrontLeft  = 1.0f;

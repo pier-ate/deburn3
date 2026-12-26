@@ -17,7 +17,6 @@
 #include "core/consts/twentyfive.h"
 #include "core/consts/fadelevel.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
 #include "core/rdataconst.h"

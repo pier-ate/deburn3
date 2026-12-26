@@ -12,12 +12,12 @@ C2DTexture *g_boostFlameTexTable[41];
 unsigned char g_d3dDirtyFlags;
 unsigned g_d3dVSConstShadow[8];
 extern unsigned g_2dVSConst[];
-int g_2dPrimTable[8][3];
+extern const int g_2dPrimTable[10][3];  // 0x003A7C28 (render2d_006.cpp, linked too)
 extern int g_2dPrim;
 struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf3DC, g_bf468, g_bf40C, g_bf488, g_bf4CC, g_bf4C0, g_bf43C, g_bf3E0, g_bf478, g_2dPrim
-void *volatile g_stripEsc[] = { g_boostFlameTexTable, &g_d3dDirtyFlags, g_d3dVSConstShadow, g_2dVSConst, g_2dPrimTable,
+void *volatile g_stripEsc[] = { g_boostFlameTexTable, &g_d3dDirtyFlags, g_d3dVSConstShadow, g_2dVSConst, (void *)g_2dPrimTable,
                                 g_2dVerts };
 static void (*volatile g_stripFp)();
 static volatile int g_stripSink;

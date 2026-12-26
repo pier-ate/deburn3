@@ -95,11 +95,6 @@ va,name,from,to,row,confidence,kind
 0x060120,CEventCars::PickCar,src/frontend/frontend_001.cpp,src/game/eventrecords.cpp,121,low,merge
 0x064490,CMenuFlow::EnterFromGame,src/frontend/flow/flow_002.cpp,src/frontend/flow/menuflow.cpp,128,low,merge
 0x0787C0,C_vt_003ABEFC::Slot0,src/frontend/screens/C_vt_003ABEFC.cpp,src/frontend/screens/C_vt_003ABFEC.cpp,206,low,merge
-0x0F67B0,MeasureFeText,src/frontend/render/render_004.cpp,src/frontend/render/render_r332.cpp,332,low,split
-0x0F8480,MeasureFontText,src/frontend/render/render_005.cpp,src/frontend/render/render_004.cpp,333,low,merge
-0x0F8590,SetupTextSprite,src/frontend/render/render_005.cpp,src/frontend/render/render_004.cpp,333,low,merge
-0x0F86A0,BuildTextSpriteStrip,src/frontend/render/render_005.cpp,src/frontend/render/render_004.cpp,333,low,merge
-0x0F8B90,DrawTextSpriteCb,src/frontend/render/render_005.cpp,src/frontend/render/render_004.cpp,333,low,merge
 0x0F9170,GetVehicleIcon,src/frontend/render/render_007.cpp,src/frontend/render/render_r334.cpp,334,low,split
 0x0F91D0,GetFeIcon,src/frontend/render/render_007.cpp,src/frontend/render/render_r335.cpp,335,low,split
 0x0F9240,CFeSpriteDef::SetupIcon,src/frontend/render/render_007.cpp,src/frontend/render/render_008.cpp,336,low,split

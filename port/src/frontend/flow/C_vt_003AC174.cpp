@@ -13,9 +13,6 @@
 // result codes either keep it (3, 0x4A: copy back into g_options, then apply) or only re-apply
 // the stored options (0x4B). +0x58 says whether the options were entered from the main menu
 // (state +0x90) or from the pause menu.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "game/savegame.h"

@@ -19,7 +19,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "audio/engineaudio.h"
 #include "core/rdataconst.h"            // g_k38994C
 #include "vehicle/carentity.h"

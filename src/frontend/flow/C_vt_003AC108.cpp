@@ -25,7 +25,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 184 of config/xcu/header_profiles.csv).
 

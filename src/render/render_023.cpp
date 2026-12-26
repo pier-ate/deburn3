@@ -13,7 +13,6 @@
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include <xtl.h>
 #include "rw/rwcore.h"
 #include "render/graphicsmgr.h"

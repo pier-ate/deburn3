@@ -1,4 +1,11 @@
 // Per-player flow state helper (config/tu_split.csv tu 452, 0x168360-0x168A40). Placeholder names.
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include "core/inobject.h"
 #include "race/playerflow.h"
 #include "frontend/fefade.h"

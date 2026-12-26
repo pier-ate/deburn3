@@ -21,7 +21,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include <string.h>
 #include "net/fesprites.h"
 #include "frontend/feview.h"

@@ -276,7 +276,6 @@ def run(p, apply, frm=None):
         for i, h in enumerate(hs):
             inc.append(f'#include "core/consts/{h}.h"')
             if i in between: inc += [""] + lits(between[i]) + [""]
-        inc.append('#include "core/consts/oldnames.h"')
         at = next(i for i, l in enumerate(res) if l.startswith("#include")); res = [l for l in res if not re.match(r'#include "core/hconst', l)]; res[at:at] = inc
     else: inc = []
     if not s["i"] and not s["c"] and not s["v"] and not raw:

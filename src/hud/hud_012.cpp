@@ -20,7 +20,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <stdio.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
@@ -937,7 +936,7 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
     else if (g->slide < krGaugeOut)
         x = (1.0f - (krGaugeTotal - g->slide) * 5.0f) * krGaugeEndWidth + krGaugeHalfX;
     CVec2 pos;
-    pos.x = x - kScreenWidth * 0.5f;
+    pos.x = x - krScreenWidth * 0.5f;
     pos.y = w->m_on ? 55.0f : 0.0f;
     g->sprite->pos = pos;
     CVec2 size;

@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 195 of config/xcu/header_profiles.csv).
 
@@ -66,13 +65,13 @@ UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);   // 0x00074680 
 // inline; the only call left is Func_E3140 per row. The copies below follow src/frontend/widgets/
 // C_vt_003AB588.cpp (Setup, SetupSetImage, SlideBar) and SetupBar; the inlined width reads 0x56A8CC where
 // the out-of-line Setup reads 0x571890.
-extern float g_fe_5718E0;               // 0x005718E0
-extern float g_fe_57191C;               // 0x0057191C
-extern float g_fe_571970;               // 0x00571970
-extern float g_fe_57190C;               // 0x0057190C
-extern float g_fe_571950;               // 0x00571950
+extern const float krLeftMenuArrowPositionX;  // 0x005718E0
+extern const float krLeftRowX;  // 0x0057191C
+extern const float krMenuLeftBarMidY;  // 0x00571970
+extern const float krVSelectScrollArrowOffset;  // 0x0057190C
+extern const float krScrollBarClearance;  // 0x00571950
 extern float g_fe_5718C8;               // 0x005718C8
-extern float g_fe_5718AC;               // 0x005718AC the row pitch
+extern const float krRowPitch;  // 0x005718AC the row pitch
 
 static __forceinline CFeBlock *StartTakeBlock(CFeHeapLayer *l)
 {
@@ -148,12 +147,12 @@ static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
     int idx = w->Raw<signed char>(0x59);
     CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
     float rowTop = row->size.x;
-    float top = g_fe_571950 + rowTop;
+    float top = krScrollBarClearance + rowTop;
     float base = g_fe_5718C8;
     float slid = (top - base) * t + base;
     float diff = slid - top;
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
+    CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->Raw<float>(0x40));
     float gain = w->Raw<MATCH_VOLATILE float>(0x4C);     // matching (k4s, 37 -> 31): loaded before +0x44
     float a = w->Raw<float>(0x44) - gain * rowTop;
     StartSetupBar(((CFeSpriteSetup *)w->Raw<void *>(0x38)), &anchor, &pivot, 640.0f + diff, a, slid, &g_feFade.m_white);
@@ -167,8 +166,8 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->Raw<bool>(0xB) = false;
     int layer1 = layer + 1;
     w->Raw<float>(0x50) = width;
-    w->Raw<float>(0x48) = g_fe_5718E0;
-    w->Raw<float>(0x44) = g_fe_57191C;
+    w->Raw<float>(0x48) = krLeftMenuArrowPositionX;
+    w->Raw<float>(0x44) = krLeftRowX;
     float slide = 0.0f;
     w->Raw<float>(0x4C) = slide;
     w->Raw<char>(0x58) = 7;
@@ -179,7 +178,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->Raw<bool>(0x5A) = true;
     w->Raw<char>(0x59) = 3;
     w->Raw<int>(0x3C) = -1;
-    w->Raw<float>(0x40) = g_fe_571970 - g_fe_5718AC * 3.0f;
+    w->Raw<float>(0x40) = krMenuLeftBarMidY - krRowPitch * 3.0f;
     w->Raw<float>(0x54) = -1.0f;
     for (int i = 0; i < w->Raw<char>(0x58); i++) {
         w->Raw<CFeSpriteDef *>(0x14 + i * 4) = StartNewSprite(tex, layer1 * sizeof(CFeHeapLayer));
@@ -188,7 +187,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     layer *= sizeof(CFeHeapLayer);          // m26w: from here on the byte offset
     w->Raw<CFeSpriteDef *>(0x30) = StartNewSprite(tex, layer);
     w->Raw<CFeSpriteDef *>(0x34) = StartNewSprite(tex, layer);
-    float y = (float)(w->Raw<char>(0x58) - 1) * g_fe_5718AC * slide + w->Raw<float>(0x40) - g_fe_57190C;
+    float y = (float)(w->Raw<char>(0x58) - 1) * krRowPitch * slide + w->Raw<float>(0x40) - krVSelectScrollArrowOffset;
     CVec4 colour;
     colour = g_feFade.colour;
     if (w->Raw<CFeListPos *>(0xC)->pos == 0)
@@ -197,8 +196,8 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
                   g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
-    float y2 = (float)(w->Raw<char>(0x58) - 1) * g_fe_5718AC + w->Raw<float>(0x40);
-    y2 += g_fe_57190C;
+    float y2 = (float)(w->Raw<char>(0x58) - 1) * krRowPitch + w->Raw<float>(0x40);
+    y2 += krVSelectScrollArrowOffset;
     if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feFade.m_highlight;
     StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), CVec2(w->Raw<float>(0x48), y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2,

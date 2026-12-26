@@ -25,8 +25,7 @@
 // - The LOCAL and ONLINE flows go back to the main menu by entering state +0xC0 (the split-screen flow's Back, the
 //   Xbox Live flow's FlowState17C handlers 0x6EC60 / 0x6ED80, quitting a race); with g_screenMgr+4 = 2 / 3 that ENTER
 //   opens the choice with the same row selected, so backing out of either flow lands on the choice.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4 (kScreenWidth)
-#include "core/hconst/h6.h"
+#include "core/consts/screen.h"
 #include "frontend/fescreen.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"

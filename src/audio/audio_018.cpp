@@ -20,7 +20,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include "core/maths.h"
 #include "core/rdataconst.h"
 #include "audio/layeredloop.h"

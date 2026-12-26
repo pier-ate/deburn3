@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include <math.h>
 #include "frontend/online/screens_C_vt_003ABFA4.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"     // g_fe_57C1C4
@@ -162,7 +161,7 @@ bool COnlineScreen3ABFA4::Activate()
     m_items[1].text = g_textBank->strings[0x3C9];
     m_items[1].enabled = false;
     m_items[1].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, krNewsRowTop, 30.0f, 40.0f, &m_list, m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, krNewsRowTop, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
     StartTextDownload();
     m_state = 2;
     return true;

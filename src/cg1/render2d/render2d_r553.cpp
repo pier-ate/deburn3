@@ -4,7 +4,6 @@
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/smallranges.h"
-#include "core/consts/oldnames.h"
 #include "cg1/spheretree.h"
 #include "cg1/twod.h"
 #include "rw/rwcore.h"

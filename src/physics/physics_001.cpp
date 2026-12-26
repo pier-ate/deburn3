@@ -6,7 +6,6 @@
 #include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/randomfloat.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "vehicle/carentity.h"

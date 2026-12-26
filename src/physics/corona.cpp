@@ -140,7 +140,6 @@ struct SFxListInfo { int count; const char *texture; };
 extern const SFxListInfo g_fxListInfo[3] = { { 126, "coronaglow" }, { 72, "coronaboost" }, { 72, "coronaboostred" } };   // 0x003A3E78
 
 #include "core/consts/smallranges.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "physics/corona.h"
 #include "cg1/viewcamera.h"
@@ -256,7 +255,7 @@ extern inline CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange 
     v.x = (float)r3;
     v.y = (float)r2;
     v.z = (float)r1;
-    CVec4 s = v * kRandScale;
+    CVec4 s = v * krRandomIntToUnit;
     const SFxRandRange *rr = range;
     CVec4 r;
     r.v = _mm_add_ps(rr->base.v, _mm_mul_ps(rr->scale.v, s.v));
@@ -279,7 +278,7 @@ extern inline CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *
     v.z = (float)r2;
     v.w = (float)r1;
     CVec4 s;
-    s = v * kRandScale;
+    s = v * krRandomIntToUnit;
     const SFxRandRange *rr = range;
     CVec4 r;
     r.v = _mm_add_ps(rr->base.v, _mm_mul_ps(rr->scale.v, s.v));

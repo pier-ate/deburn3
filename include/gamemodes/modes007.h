@@ -53,7 +53,8 @@ static __forceinline void CrashStartCall(void *table, void *car, int slot, int z
 // 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
 void __stdcall Func_61FC0(const void *request);
 #define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (cleared by the 0x3A9170 mode start)
-extern CVec4 g_40ADF0;                  // 0x0040ADF0 (0,1,0,0)
+#include "core/vec4init.h"
+extern const CVec4F kPartAxisY;  // 0x0040ADF0 (0,1,0,0)
 extern int   g_3C84B4[3];                // 0x003C84B4 (2/4/6; 0x25AB0 overwrites them with the lap source's tuning, truncated)
 extern float g_3C84A8[3];               // 0x003C84A8 (100/80/70; the lap source's +0x3A8/+0x3A4/+0x3A0 are copied in by 0x24A40)
 struct CCarMgr;

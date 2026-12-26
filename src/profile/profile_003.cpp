@@ -8,7 +8,6 @@
 #include "core/consts/matrixaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
-#include "core/consts/oldnames.h"
 #include "game/input.h"
 
 // The file's own constants, in the game's order (row 30 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).

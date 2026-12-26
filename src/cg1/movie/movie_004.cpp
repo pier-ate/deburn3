@@ -4,7 +4,6 @@
 #include "core/consts/worldaxes.h"
 #include "core/consts/randomconsts.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include "cg1/packedtexture.h"
 
 // ---- movie_003.cpp until q2x (tools/filemerge.py) ----

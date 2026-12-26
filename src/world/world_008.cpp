@@ -18,7 +18,6 @@
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "core/conv.h"
 #include "world/trafficjunction.h"
 #include "world/trafficnode.h"

@@ -4,7 +4,6 @@
 #include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/frametime.h"
-#include "core/consts/oldnames.h"
 #include "race/playerflow.h"
 #include "race/placement.h"
 #include "core/matrix.h"         // CQuat (was race/quat.h)

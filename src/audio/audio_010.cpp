@@ -1,6 +1,5 @@
 // Sound cues (provisional; config/tu_split.csv tu 404, 0x142160-0x142200, .CRT$XCU segment 385;
 // header blocks H1 H2 H3 H5 H4).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/sfxplayer.h"
 
 // FUNCTION: 0x00142160

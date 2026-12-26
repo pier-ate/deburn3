@@ -21,7 +21,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "frontend/randomunlock.h"
 #include "assets/idlist.h"
@@ -89,7 +88,7 @@ void COnlineScreen3ABECC::BuildOptionList()
         }
     } while (++cat < 7);
 }
-extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // Screen fields the open routine pokes (beyond the named ones in the class).
 #define ONL_FLD(T, base, off) (*(T *)((char *)(base) + (off)))
@@ -120,12 +119,12 @@ static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
     if (g_game.trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_6ec])) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(3, 1, krItemTextCentreX[type]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
     } else {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, krItemTextCentreX[type]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(3, true);
     }
 }
@@ -248,7 +247,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
                     if (ONL_FLD(int, screen, 0xFC + i * 4) == g_game.trackList.GetRegion(*(CgsID *)&screen->m_pairs[0])) {
                         unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
                         if (type != 0 && type != 6)
-                            g_widgetMgr.m_w0B9C.SetItem(1, i, g_fe_572104[type]);
+                            g_widgetMgr.m_w0B9C.SetItem(1, i, krItemTextCentreX[type]);
                         screen->m_6e8 = i;
                         break;
                     }
@@ -638,10 +637,10 @@ void COnlineScreen3ABECC::Func_9A3A0()
             // SetSeparatorOn (0xF0CF0) expanded: only a separator item (type 6) takes the value.
             if (m_6fc == 1) {
                 if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
-                    g_widgetMgr.m_w0B9C.SetItem(6, 0, g_fe_572104[6]);
+                    g_widgetMgr.m_w0B9C.SetItem(6, 0, krItemTextCentreX[6]);
             } else {
                 if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
-                    g_widgetMgr.m_w0B9C.SetItem(6, 1, g_fe_572104[6]);
+                    g_widgetMgr.m_w0B9C.SetItem(6, 1, krItemTextCentreX[6]);
             }
         } else {
             g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
@@ -1071,27 +1070,27 @@ void COnlineScreen3ABECC::Func_9AFE0()
         m_6f4 = 0;
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, krItemTextCentreX[type]);
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, m_6e8, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(1, m_6e8, krItemTextCentreX[type]);
     type = g_widgetMgr.m_w0B9C.Items()[2].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, krItemTextCentreX[type]);
     if (g_game.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(3, 1, krItemTextCentreX[type]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
     } else {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, krItemTextCentreX[type]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(3, !BodyDisabled(body, m_mode));
     }
     type = g_widgetMgr.m_w0B9C.Items()[4].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, krItemTextCentreX[type]);
     CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
@@ -1172,36 +1171,36 @@ void COnlineScreen3ABECC::Func_9B530()
         m_6f8 = 0;
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, krItemTextCentreX[type]);
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, m_6e8, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(1, m_6e8, krItemTextCentreX[type]);
     type = g_widgetMgr.m_w0B9C.Items()[2].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, krItemTextCentreX[type]);
     if (g_game.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(3, 1, krItemTextCentreX[type]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
     } else {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, krItemTextCentreX[type]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(3, !BodyDisabledTM(body, m_mode));
     }
     type = g_widgetMgr.m_w0B9C.Items()[4].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, krItemTextCentreX[type]);
     type = g_widgetMgr.m_w0B9C.Items()[5].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(5, m_6f8, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(5, m_6f8, krItemTextCentreX[type]);
     if (m_6fc == 1) {
         if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
-            g_widgetMgr.m_w0B9C.SetItem(6, 0, g_fe_572104[6]);
+            g_widgetMgr.m_w0B9C.SetItem(6, 0, krItemTextCentreX[6]);
     } else {
         if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
-            g_widgetMgr.m_w0B9C.SetItem(6, 1, g_fe_572104[6]);
+            g_widgetMgr.m_w0B9C.SetItem(6, 1, krItemTextCentreX[6]);
     }
     CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled(body, m_mode)) {
@@ -1268,18 +1267,18 @@ void COnlineScreen3ABECC::Func_9BBA0()
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, krItemTextCentreX[type]);
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, m_6ec, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(1, m_6ec, krItemTextCentreX[type]);
     if (!mode2) {
         type = g_widgetMgr.m_w0B9C.Items()[2].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(2, m_6f0, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(2, m_6f0, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_w0B9C.Items()[3].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(3, m_6f4, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(3, m_6f4, krItemTextCentreX[type]);
     CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
@@ -1343,7 +1342,7 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
             if (((CgsID *)(p + 0x218))[i] == id) {
                 unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
                 if (type != 0 && type != 6)
-                    g_widgetMgr.m_w0B9C.SetItem(1, i, g_fe_572104[type]);
+                    g_widgetMgr.m_w0B9C.SetItem(1, i, krItemTextCentreX[type]);
                 screen->m_6ec = i;
                 return;
             }
@@ -1359,7 +1358,7 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
         if (*(int *)(p + 0xfc + k * 4) == TrackIdRegion(key.id)) {
             unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
             if (type != 0 && type != 6)
-                g_widgetMgr.m_w0B9C.SetItem(1, k, g_fe_572104[type]);
+                g_widgetMgr.m_w0B9C.SetItem(1, k, krItemTextCentreX[type]);
             screen->m_6e8 = k;
             break;
         }
@@ -1390,7 +1389,7 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
         if (*(CgsID *)&screen->m_pairs[i] == id) {
             unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
             if (type != 0 && type != 6)
-                g_widgetMgr.m_w0B9C.SetItem(2, i, g_fe_572104[type]);
+                g_widgetMgr.m_w0B9C.SetItem(2, i, krItemTextCentreX[type]);
             screen->m_6ec = i;
             break;
         }
@@ -1398,12 +1397,12 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
     if (IdListIsEnabled(&g_game.trackList, id)) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(3, 1, krItemTextCentreX[type]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(3, RowDisabled((const SMenuBody *)(p + 8), screen->m_mode));
     } else {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, krItemTextCentreX[type]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(3, true);
     }
 }

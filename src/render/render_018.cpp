@@ -4,7 +4,6 @@
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include <xtl.h>
 #include <d3dx8math.h>
 #include "rw/rwcore.h"

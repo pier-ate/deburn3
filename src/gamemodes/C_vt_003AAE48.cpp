@@ -24,7 +24,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "cg1/statemachine.h"
 #include "gamemodes/savestate.h"
 #include "game/statustable.h"

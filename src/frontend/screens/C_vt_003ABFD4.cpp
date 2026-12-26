@@ -23,7 +23,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 227 of config/xcu/header_profiles.csv).
 
@@ -48,7 +47,7 @@ inline float UnplacedConstants227(float r) { return r * krPopupWidth; }
 #include "frontend/flow.h"
 #include "net/netsession_min.h"
 
-extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // Leaving the screen: where to go next (g_feFade.m_result), its flag, and the restarted timer in the
 // fade-out phase (4).
@@ -356,5 +355,5 @@ void C_vt_003ABFD4::Func_82F30(int i)
     default:
         return;
     }
-    g_widgetMgr.m_w0B9C.SetItem(i, value, g_fe_572104[type]);
+    g_widgetMgr.m_w0B9C.SetItem(i, value, krItemTextCentreX[type]);
 }

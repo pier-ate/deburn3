@@ -25,7 +25,6 @@ extern const float krIconSizes[14][2] = {
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 
 // The front-end icon sheet, filled by the file's last start-up function (0x269CC0).
 #include "frontend/feiconuvs.h"

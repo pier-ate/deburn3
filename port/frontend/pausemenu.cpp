@@ -12,7 +12,7 @@
 // SETTINGS instead of AUDIO when the pause menu's cursor is on this row (PortPausePcSettingsChosen). PC SETTINGS leaves
 // with code 1, which returns to the pause state (+0x90) as the game's AUDIO screen does; its ENTER from +0x400 re-opens
 // this menu with the cursor kept.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4 (kScreenWidth)
+#include "core/consts/screen.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/felist.h"
@@ -70,7 +70,7 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
     v->m_list.pos = (unsigned short)(!instant && cursor <= n ? cursor : 0);
     // lay the list out again with the new row (Func_86D90 0x86D90 does the same for the lobby's voice row)
     g_widgetMgr.m_w0AC4.Release();
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, v->m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, v->m_items, false, krScreenWidth, false);
     return result;
 }
 

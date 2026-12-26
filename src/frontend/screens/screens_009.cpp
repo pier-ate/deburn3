@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 201 of config/xcu/header_profiles.csv).
 
@@ -57,7 +56,7 @@ bool C_vt_003ABE1C::Activate()
     CFeListPos *list = &m_list;
     list->pos = cursor;
     list->count = itemCount;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krScreenWidth, false);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[m_titleId]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);

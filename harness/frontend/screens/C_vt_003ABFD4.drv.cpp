@@ -20,10 +20,10 @@
 #include "net/netsession_min.h"
 #include "game/input.h"
 
-float g_fe_572104[8];
+static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 // esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_FD4Escape[] = { &g_options, &g_audioVolumeA, &g_audioVolumeB, g_fe_572104, &g_session,
+void *volatile g_FD4Escape[] = { &g_options, &g_audioVolumeA, &g_audioVolumeB, (void *)krItemTextCentreX, &g_session,
                                  &g_game.crashSetup2P, &g_fe_5A3759, &g_feFade.m_startFlag,
                                  &g_feFade.m_timer, &g_feFade.m_phase, &g_textBank, &g_feFade.m_screen, &g_feFade.m_19fd };
 
@@ -55,6 +55,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CScreen *s = &g_screen;
     s->Slot0();
     s->Slot1();
-    g_screen.Func_82F30((int)g_fe_572104[0]);
+    g_screen.Func_82F30((int)krItemTextCentreX[0]);
     ALIGN_UNTRUSTED_CALL(g_screen.Func_828F0(g_fe_5A3759));
 }

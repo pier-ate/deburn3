@@ -11,7 +11,6 @@
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include "render/hudbar.h"
 
 // The file's own constants, in the game's order (row 96 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).

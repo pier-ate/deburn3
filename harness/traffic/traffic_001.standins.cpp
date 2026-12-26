@@ -1,4 +1,5 @@
 // Stand-ins for the callees of src/traffic/traffic_001.cpp that live in other TUs.
+#include "core/consts/randomconsts.h"
 #include <string.h>
 #include "common/pin.h"
 #include "core/conv.h"
@@ -34,10 +35,9 @@ void CCarView::Func_1253C0(bool arg)
 
 // 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
 #include "core/random.h"
-#include "core/hconst/h1.h"
 extern inline __declspec(noinline) float CRandom::Float()          // esc186: the real leaf body (was g_clob)
 {
-    return (float)Int() * kRandScale;
+    return (float)Int() * krRandomIntToUnit;
 }
 
 // 0x115130: stdcall, four stack arguments.

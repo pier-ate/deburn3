@@ -1,6 +1,5 @@
 // World environment + pickups (config/tu_split.csv tu 485, 0x18AF90-0x18B150): the spark
 // particles. Names are placeholders.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/vec2.h"

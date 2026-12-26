@@ -203,8 +203,10 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
+#ifndef FE_REAL_TEXTDRAW                // q21x: the driver links the real render2d_005.cpp, which has the tables
 PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
+#endif
 
 // 0x1C0F50 stand-in: the width of a string in a font (font=EDI, text=EDX, XMM0; leaf, keeps XMM2).
 static float MeasureFontText(const CFont *font, const unsigned short *text)

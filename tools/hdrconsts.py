@@ -286,7 +286,7 @@ def file(f):
     dr = sorted(q.replace("\\", "/") for q in glob.glob("harness/" + f[4:-4] + ".*.cpp")); text = open(f, encoding="utf-8", errors="replace").read(); open(d + "/barrier.cpp", "w").write(BARRIER)
     # q6x: a source that has its include lines itself is taken as it is (its own constants may stand between them)
     own = '#include "core/consts/allmaths.h"' in text or '#include "core/consts/mathconsts.h"' in text or '#include "core/consts/moremaths.h"' in text
-    for sub, head in (("/", ""),) if own else (("/plain/", ""), ("/", includes(r) + '#include "core/consts/oldnames.h"\n#line 1\n')):
+    for sub, head in (("/", ""),) if own else (("/plain/", ""), ("/", includes(r) + '#line 1\n')):
         open(d + sub + b, "w", encoding="utf-8").write(head + text)
         q = subprocess.run([sys.executable, "tools/harness.py", d + "/barrier.cpp", d + sub + b, *dr, "--flags", "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL /DB3_HEADER_CONSTS", "--no-conv"], capture_output=True, text=True, timeout=230)
         o = q.stdout + q.stderr; n.append(len(re.findall(r"\bMATCH\b", o))); e = re.search(r".*\berror\b.*", o)

@@ -24,7 +24,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003ABE34.h"
 #include "net/netsession_min.h"

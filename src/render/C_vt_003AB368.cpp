@@ -23,7 +23,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include <string.h>
 #include "render/boostwidget.h"
 #include "core/random.h"
@@ -189,8 +188,7 @@ const float krPipsExtentX = krPipBoxHeight;                             // 0x005
 // (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
 inline float UnplacedConstants97(float r) { return r * krGainLead + r * krGainFlashTime + r * krGainShakeTime + r * krGainShakeRate + r * krFullBarPixels + r * krTrackLeftU + r * krNotchLeftU + r * krNotchRightU + r * krNotchTopV + r * krNotchBottomV + r * krLossTime + r * krLossBlinkRate + r * krLossEdgeTime + r * krLossEdgeTiles + r * krBodyRightU + r * krBodyRowShare + r * krSparkLeftU + r * krSparkRightU + r * krSparkTopV + r * krSparkBottomV + r * krSparkMaxTurns + r * krBurstDelay + r * krBurstTime + r * krMessageHoldTime + r * krMessageLowLevel + r * krStarFadeTime + r * krPipPopTime + r * krStarStartAngle + r * krPipOverlap + r * krPipLeftU + r * krPipTopV + r * krPipRestScale; }
 
-// b3x: one object, 0x54F46C: H1's kRandScale of this file is what every inlined CRandom::Float reads (0x4878E).
-#define kRandScale krRandomIntToUnit
+// b3x: one object, 0x54F46C: H1's krRandomIntToUnit of this file is what every inlined CRandom::Float reads (0x4878E).
 
 extern const float g_k387C04;  // 0x00387C04
 #include "core/vec4init.h"
@@ -227,7 +225,7 @@ extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)
 // register (0x10CFA8 store / 0x10CFC3 reload; 7 of 36 sites, none kept). noinline: the small body would expand.
 extern inline __declspec(noinline) float CRandom::Float()
 {
-    return (float)Int() * kRandScale;
+    return (float)Int() * krRandomIntToUnit;
 }
 
 // The intrusive list links in front of each pooled sprite (CHudView::AllocSprite returns node+8).
@@ -273,7 +271,7 @@ void CHudView::MoveSprite(CHudSprite *spr, int fromPool, int toPool)
 // esc447: CRandom::Float's body for the sites the game expands (CB3HUDBoostBar::Animate 0x4C390 makes no call).
 static __forceinline float RandFloatInl(CRandom &r)
 {
-    return (float)r.Int() * kRandScale;
+    return (float)r.Int() * krRandomIntToUnit;
 }
 
 // FUNCTION: 0x00048800
@@ -410,7 +408,7 @@ extern const float g_k384A80;  // 0x00384A80
 // The generator's next value in [0, 1) (m57x: CGtRandom::RandomReal in the PS2 map).
 static __forceinline float RandReal(CRandom *r)
 {
-    return (float)r->Int() * kRandScale;
+    return (float)r->Int() * krRandomIntToUnit;
 }
 
 // m57x: one row of 0x48C00's edge, two triangles, each turned and shifted at random. A function of its own: its locals are then
@@ -705,7 +703,7 @@ extern C2DTexture *g_boostFlameTexTable[41];   // 0x00460848 (textures of the si
 // The 2D library's batch flush, inlined here (0x1C69C0; render2d_006.cpp keeps the out-of-line copy).
 struct C2DVertex;
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
-extern int           g_2dPrimTable[][3];        // 0x003A7C28
+extern const int     g_2dPrimTable[][3];        // 0x003A7C28
 extern int           g_2dPrim;                  // 0x004A1AD0
 extern C2DVertex     g_2dVerts[];               // 0x00752F78
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
@@ -1502,14 +1500,14 @@ static __forceinline float RandUnit(CRandom &r)
 {
     unsigned bits = RandStep(r);
     float f = (float)bits;
-    return f * kRandScale;
+    return f * krRandomIntToUnit;
 }
 
 static __forceinline float RandUnitInt(CRandom &r)
 {
     unsigned bits = r.Int();
     float f = (float)bits;
-    return f * kRandScale;
+    return f * krRandomIntToUnit;
 }
 
 static __forceinline float LerpRange(float a, float b, float t)
@@ -1629,10 +1627,10 @@ void CB3HUDBoostBar::Animate(float dt)
                 p->time = m_flames.m_500[0];
                 unsigned yBits = RandStep(m_rng);
                 p->pos[0] = MaxF(m_flames.m_500[2] - 0.05f, 0.0f);
-                p->pos[1] = (float)yBits * kRandScale * 0.5f;
+                p->pos[1] = (float)yBits * krRandomIntToUnit * 0.5f;
                 float y = p->pos[1];
                 unsigned xBits = RandStep(m_rng);
-                float r = (float)xBits * kRandScale;
+                float r = (float)xBits * krRandomIntToUnit;
                 p->pos[2] = LerpRange(krSparkMinRateX, krSparkMaxRateX, r);
                 p->pos[3] = LerpF(krSparkFirstRise, krSparksLowerRise, y);
                 float spin = RandUnit(m_rng);

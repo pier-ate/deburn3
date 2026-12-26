@@ -1,6 +1,13 @@
 // Leaderboards: best times and results per track and event (config/tu_split.csv tu 20,
 // 0x1E5F0-0x1F7C0, .CRT$XCU segment 14). Only the table walkers are decompiled so far.
 // Placeholder names.
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include "core/inobject.h"
 #include "profile/records.h"
 #include "game/racers.h"

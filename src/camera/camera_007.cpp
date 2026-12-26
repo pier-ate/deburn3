@@ -1,5 +1,8 @@
 // Positional-sound emitter placement (config/tu_split.csv tu 436, 0x159060-0x159240). Audio code
 // under a "camera" split label. Not decompiled: 0x159240 (small helper after the jump table).
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/unitscale.h"
 #include <float.h>
 #include "core/conv.h"
 #include "camera/emitterspec.h"

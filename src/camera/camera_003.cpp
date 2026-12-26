@@ -24,7 +24,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/defs.h"
 #include "camera/screenlayout.h"
 

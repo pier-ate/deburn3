@@ -1,4 +1,5 @@
 // Stand-ins for the callees of src/world/trafficmodels.cpp that are not decompiled (r1_world).
+#include "core/consts/randomconsts.h"
 #include "world/trafficnode.h"
 #include "world/roadnet.h"
 #include "core/conv.h"
@@ -182,5 +183,5 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
 // changes no function in this TU (0 changed, 0 lost), so the stand-in is faithful.)
 extern inline __declspec(noinline) float CRandom::Float()
 {
-    return (float)Int() * kRandScale;
+    return (float)Int() * krRandomIntToUnit;
 }

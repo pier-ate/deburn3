@@ -1,10 +1,33 @@
 // Event / vehicle picker CB3SatNavComponent (g_widgetMgr+0x70) and its flash sprites
 // (config/tu_split.csv tu 316, 0xD6600-0xE21D0, .CRT$XCU segment 301: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+
+const float krSixTenths = 0.6f;         // stands in front of layout.h in five files (rows 297, 304, 309, 315, 327): a header's, use unknown
+
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "core/rdataconst.h"
-#include "core/hconst/h7.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -36,6 +59,230 @@
 #include "cg1/fenode.h"              // CFeNode (Release)
 #include "hud/hudwidget.h"           // CHudSprite::SetPromptText (Func_DA0B0)
 
+// The file's own constants, in the game's order (row 315 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krZoomStart        = 0.5f;
+const float krZoomMiddle       = 0.5f;
+const float krZoomFull         = 1.0f;
+const float krZoomLineWidth    = 0.2f;
+const float krPickerSpare0     = 60.0f;
+const float krMarkerOffsetX    = 35.0f;
+const float krMarkerOffsetY    = -15.0f;
+const float krMapPieceWidth    = 512.0f;
+const float krMapPieceHeight   = 512.0f;
+const float krMapWidth         = 640.0f;
+const float krMapHeight        = 416.0f;
+const float krMapStripWidth    = 400.0f;
+const float krSlideOvershoot   = 2.0f;
+const float krListMargin       = 16.0f;
+const float krListSpare        = 0.0f;
+const float krListLeft         = -48.0f;
+const float krBarTileWidth     = 64.0f;
+const float krFirstEntryY      = 144.0f;
+const float krEntryIconPixels  = 26.0f;
+const float krEntryIconGap     = 5.0f;
+const float krEntrySpare0      = 19.0f;
+const float krEntryInset       = 21.0f;
+const float krEntryRowGap      = 3.0f;
+const float krEntrySweep       = 0.9f;
+const float krMoveStart        = 0.0f;
+const float krMoveInTime       = 0.3f;
+const float krBoxGrowTime      = 0.4f;
+const float krBoxHoldTime      = 0.2f;
+const float krBoxShrinkTime    = 0.8f;
+const float krBoxFadeTime      = 0.4f;
+const float krPanelInTime      = 0.3f;
+const float krPanelOutTime     = 0.3f;
+const float krPanelFadeTime    = 0.4f;
+const float krPanelSpeedPixels = 80.0f;
+const float krPanelLeftMargin  = 32.0f;
+const float krIntroStepA       = 0.1f;
+const float krIntroStepB       = 0.1f;
+const float krIntroStepC       = 0.0f;
+const float krIntroStepD       = 0.3f;
+const float krIntroStepE       = 0.025f;
+const float krIntroStepF       = 0.0f;
+const float krIntroStepG       = 0.0f;
+const float krIntroStepH       = 0.4f;
+const float krIntroStepI       = 0.0f;
+const float krIntroStepJ       = 0.5f;
+const float krIntroStepK       = 0.5f;
+const float krIntroStepL       = 0.3f;
+const float krCursorSpare      = 40.0f;
+const float krCursorSpareB     = 4.0f;
+const float krCursorBarWidth   = 12.0f;
+const float krCursorBarHeight  = 6.0f;
+const float krCursorFlashTime  = 0.4f;
+const float krFadedAlpha       = 0.35f;
+const float krFadedLow         = 0.15f;
+const float krEntryWidth       = 40.0f;
+const float krEntryHeight      = 40.0f;
+const float krEntryBorderX     = 17.0f;
+const float krEntryBorderY     = 17.0f;
+const float krSlotOutY         = 50.0f;
+const float krSlotTextY        = 28.0f;
+const float krSlotTextRowY     = 47.0f;
+const float krSlotSpareA       = 0.2f;
+const float krSlotHalf         = 0.5f;
+const float krSlotFull         = 1.0f;
+const float krBlinkTime        = 0.8f;
+const float krBlinkFull        = 1.0f;
+const float krBlinkHigh        = 1.3f;
+const float krPulseShare       = 0.9f;
+const float krSlotScale        = 3.0f;
+const float krSlideShare       = 0.3f;
+const float krSlideSpareA      = 0.2f;
+const float krSlideSpareB      = 1.8f;
+const float krSlotRows         = 5.0f;
+const float krSlotRowPixels    = 18.0f;
+const float krFollowerOffset   = 10.0f;
+const float krFollowerGap      = 6.0f;
+const float krFollowerCount    = 2.0f;
+const float krFollowerSpare    = 8.0f;
+const float krFadeStep         = 0.3f;
+const float krPickWait         = 0.4f;
+const float krPickSlide        = 0.8f;
+const float krPickNone         = 0.0f;
+const float krPickFadeTime     = 0.4f;
+const float krPickDouble       = 2.0f;
+const float krPickOrigin       = 0.0f;
+const float krTurnA            = 90.0f;
+const float krTurnB            = 90.0f;
+const float krTurnHalf         = 180.0f;
+const float krTurnStep         = 30.0f;
+const float krPageArrowSpare   = 17.0f;
+const float krPageArrowIndent  = 60.0f;
+
+inline CVec4 DividedBy(const CVec4 &v, float s) { float t = s; CVec4 r; r.v = _mm_div_ps(v.v, _mm_load1_ps(&t)); return r; }
+const CVec2 kEntryLineScale(0.2f, 0.0015f);                             // 0x004080D0 an entry squeezed to a line
+const CVec2 kEntryBarScale(1.0f, 0.0075f);                              // 0x004080D8
+const float krZoomOutLineEnd = krAboveHalf;                       // 0x005715DC 0.6
+const float krZoomOutHoldEnd = krZoomOutLineEnd + 0.05f;       // 0x005715D0 0.65
+const float krZoomOutGrowEnd = krZoomOutHoldEnd + 0.1f;           // 0x00571688 0.75
+const float krZoomOutTime = krZoomOutGrowEnd;                    // 0x00571664 0.75
+const float krZoomInLineEnd = krAboveHalf;                          // 0x005715C0 0.6
+const float krZoomInHoldEnd = krZoomInLineEnd + 0.05f;            // 0x005715EC 0.65
+const float krZoomInTime = krZoomInHoldEnd + 0.1f;                 // 0x005715A4 0.75
+const CVec2 kZoomOutLineScale = kEntryBarScale;                      // 0x00571780 1 0.0075
+const CVec2 kZoomInLineScale = kEntryBarScale;                             // 0x00571640 1 0.0075
+const CVec2 kZoomHoldScale = kZoomInLineScale;                            // 0x005715C8 1 0.0075
+const CVec2 kEntryFullScale(1.0f, 1.0f);                                // 0x004080E0
+const CVec2 kEntryDoubleScale(2.0f, 2.0f);                              // 0x004080E8
+const float krCrossHairWidth = krMapPieceWidth * 3.0f;       // 0x005716C4 1536
+const float krCrossHairHeight = krMapPieceHeight * 2.0f;                // 0x005715F4 1024
+const float krLayoutViewWidth = krMapHeight;                             // 0x005716DC 416
+const float krListColumnWidth = krMenuCentreY;                                // 0x005716E0 240
+const float krListColumnHeight = krMapHeight;                                   // 0x005715D8 416
+const float krListEdgeLineHeight = krListColumnHeight;                                // 0x005715A0 416
+const float krListEdgeShadeHeight = krListColumnHeight;                        // 0x0057162C 416
+const float krListPictureLeftU = krMapStripWidth / 1024.0f;                     // 0x00571654 0.390625
+const float krListPictureRightU = krMapWidth / 1024.0f;                   // 0x00571788 0.625
+const float krListPictureBottomV = (krListColumnHeight / krTilePixels) / krHelpBarPixels; // 0x00571720 0.8125
+const float krListTileColumns = krListColumnWidth / krTilePixels;                   // 0x005716D0 15
+const float krListTileRows = krListColumnHeight / krTilePixels;                   // 0x00571684 26
+const float krSelectBarRightX = krListColumnWidth + krListMargin;                // 0x00571704 256
+const float krSelectBarHiddenX = krListLeft - krListMargin;             // 0x0057166C -64
+const float krSelectBarShownX = krMapStripWidth + krListLeft;             // 0x005717A4 352
+const float krSelectBarTravel = (krSelectBarShownX - krSelectBarHiddenX) * krSlideOvershoot; // 0x005715E8 832
+const float krEntryIconRowHeight = krEntryIconPixels;                        // 0x005715AC 26
+const float krEntryTextInsetX = krEntryInset;                                      // 0x00571714 21
+const float krEntryLabelX = krEntryTextInsetX + (krEntryIconPixels + krEntryIconGap); // 0x005716AC 52
+const float krEntrySlideWidth = krListColumnWidth - krEntryTextInsetX;                       // 0x00571604 219
+const float krEntryRowPitch = (krBarTileWidth + krEntryRowGap) * krZoomStart; // 0x005715E0 33.5
+const float krEntryHalfInset = krEntryInset * krZoomStart;                  // 0x00571638 10.5
+const float krPanelHiddenX = krMapWidth + krListMargin;                    // 0x00571610 656
+const float krPanelShownX = krMapStripWidth;                             // 0x00571778 400
+const float krSelectBarOverhang = krZoomFull * 8.67f;                                    // 0x00571650 8.67
+const float krEntryStaggerTime = krZoomFull - krEntrySweep;            // 0x00571658 0.1
+const float krInvEntryStaggerTime = 1.0f / krEntryStaggerTime;      // 0x005716B4 10
+const float krEntryIconX = krEntryTextInsetX;                                 // 0x00571614 21
+const float krEntryIconHeight = krEntryIconPixels;                      // 0x0057165C 26
+const float krEntryIconWidth = krEntryIconHeight;              // 0x005717B4 26
+const float krInvMoveInTime = 1.0f / krMoveInTime;                  // 0x00571630 3.33333
+const float krInvBoxGrowTime = 1.0f / krBoxGrowTime;                     // 0x00571620 2.5
+const float krInvBoxHoldTime = 1.0f / krBoxHoldTime;              // 0x00571794 5
+const float krInvBoxShrinkTime = 1.0f / krBoxShrinkTime;            // 0x00571748 1.25
+const float krInvBoxFadeTime = 1.0f / krBoxFadeTime;              // 0x005717B8 2.5
+const float krMoveInEnd = krMoveInTime;                            // 0x005715FC 0.3
+const float krBoxGrowEnd = krMoveInEnd + krBoxGrowTime;               // 0x0057176C 0.7
+const float krBoxHoldEnd = krBoxGrowEnd + krBoxHoldTime;               // 0x005717C4 0.9
+const float krBoxShrinkEnd = krBoxHoldEnd + krBoxShrinkTime;         // 0x00571798 1.7
+const float krBoxFadeEnd = krBoxShrinkEnd + krBoxFadeTime;      // 0x005717C0 2.1
+const float krBoxTotalTime = krBoxFadeEnd;                   // 0x00571668 2.1
+const float krInvPanelInTime = 1.0f / krPanelInTime;         // 0x005716A8 3.33333
+const float krInvPanelOutTime = 1.0f / krPanelOutTime;       // 0x005716B0 3.33333
+const float krPanelBothTime = krPanelInTime + krPanelOutTime;           // 0x00571758 0.6
+const float krInvPanelFadeTime = 1.0f / krPanelFadeTime;         // 0x00571770 2.5
+const float krInvPanelSpeedPixels = 1.0f / krPanelSpeedPixels;   // 0x0057179C 0.0125
+const float krPanelRightX = krMapWidth;                                 // 0x00571678 640
+const float krPanelLeftX = -krPanelLeftMargin;                    // 0x00571734 -32
+const float krPanelTravel = krPanelLeftX - krPanelRightX; // 0x005716BC -672
+const float krIntroPhase1 = krIntroStepA;                             // 0x00571560 0.1
+const float krIntroPhase2 = krIntroPhase1 + krIntroStepB;        // 0x00571690 0.2
+const float krIntroPhase3 = krIntroPhase2 + krIntroStepC;       // 0x00571564 0.2
+const float krIntroPhase4 = krIntroPhase3 + krIntroStepD;        // 0x005717D0 0.5
+const float krIntroPhase5 = krIntroPhase4 + krIntroStepE;     // 0x005715B8 0.525
+const float krIntroPhase6 = krIntroPhase5 + krIntroStepF; // 0x0057178C 0.525
+const float krIntroPhase7 = krIntroPhase6 + krIntroStepG; // 0x005716D4 0.525
+const float krIntroPhase8 = krIntroPhase7 + krIntroStepH;      // 0x0057161C 0.925
+const float krIntroPhase9 = krIntroPhase8 + krIntroStepI;        // 0x005717AC 0.925
+const float krIntroPhase10 = krIntroPhase9 + krIntroStepJ;     // 0x005716B8 1.425
+const float krIntroPhase11 = krIntroPhase10 + krIntroStepK;    // 0x005715BC 1.925
+const float krIntroPhase12 = krIntroPhase11 + krIntroStepL;        // 0x0057156C 2.225
+const float krIntroMapTime = krIntroStepA + krIntroStepB + krIntroStepD + krIntroStepE; // 0x00571590 0.525
+const float krIntroTextTime = krIntroStepH + krIntroStepE;         // 0x005716CC 0.425
+const CVec2 kMarkerOffset(krMarkerOffsetX, krMarkerOffsetY);            // 0x004080F0 no reader known
+const CVec4F kFadedColour(1.0f, 1.0f, 1.0f, krFadedAlpha);              // 0x00408100
+const CVec4F kGreyColour(0.3f, 0.3f, 0.3f, 1.0f);                       // 0x00408110 no reader known
+const CVec2 kMapHalfSize = CVec2(krMapWidth, krMapHeight) * 0.5f;       // 0x00571698 ? ?
+const float krCursorHalfWidth = krCursorBarWidth * krZoomStart; // 0x00571760 6
+const float krCursorHalfHeight = krCursorBarHeight * krZoomStart;    // 0x0057168C 3
+const float krCursorStartX = -krCursorBarWidth;                      // 0x0057164C -12
+const float krCursorStartY = -krCursorBarHeight;             // 0x0057177C -6
+const float krCursorEndX = krCrossHairWidth + krCursorBarWidth; // 0x00571598 1548
+const float krCursorEndY = krCrossHairHeight + krCursorBarHeight; // 0x005716F4 1030
+const float krInvCursorFlashTime = 1.0f / krCursorFlashTime;         // 0x0057173C 2.5
+const CVec2 kEntryBorder(krEntryBorderX, krEntryBorderY);               // 0x00408120 no reader known
+const CVec2 kEntrySize(krEntryWidth, krEntryHeight);                    // 0x00408128
+const CVec2 kSelectedEntrySize = kEntrySize * 1.5f;                    // 0x005716E8 ? ?
+const float krInvBlinkTime = 1.0f / krBlinkTime;                        // 0x005715B0 1.25
+extern const float krInvFadeStep = 1.0f / krFadeStep;                // 0x00571718 3.33333
+const float krPulseTime = krPulseShare;                               // 0x00571730 0.9
+const float krInvPulseTime = 1.0f / krPulseTime;                  // 0x005717CC 1.11111
+const float krFollowerHalfGap = krFollowerHalfGap * krSlotHalf;               // 0x00571608 0 the game's own slip: it reads itself, so it is 0
+const float krFollowerNearY = krFollowerHalfGap + krFollowerGap; // 0x005717BC 6
+const float krFollowerFarY = krFollowerNearY + 20.0f;     // 0x00571588 26
+const float krSlotHiddenY = krSlotOutY;                                // 0x005717A8 50
+const float krSlotShownY = krFollowerOffset * krSlotScale;                 // 0x00571570 30
+const float krSlideRestShare = 1.0f - krSlideShare;                  // 0x0057158C 0.7
+const float krInvSlideShare = 1.0f / krSlideShare;       // 0x005715F8 3.33333
+const float krInvSlideRestShare = 1.0f / krSlideRestShare;    // 0x005716D8 1.42857
+const float krInvPickSlide = 1.0f / krPickSlide;                 // 0x00571710 1.25
+const float krPickTotalTime = krPickWait + krPickSlide;             // 0x005715A8 1.2
+const float krPickStartTime = krPickWait;                                   // 0x00571724 0.4
+const float krPickEndTime = krPickStartTime + krPickSlide;               // 0x00571700 1.2
+const float krInvPickFadeTime = 1.0f / krPickFadeTime;           // 0x005715F0 2.5
+const CVec2 kFollowerOffsetA(krFollowerOffset, krFollowerNearY); // 0x00408130 6
+const CVec2 kFollowerOffsetB(krFollowerOffset, krFollowerFarY);       // 0x00408138 26
+const CVec2 kFollowerOffsetC(krFollowerOffset, krFollowerNearY); // 0x00408140 6
+const CVec2 kFollowerOffsetD(krFollowerOffset, krFollowerNearY); // 0x00408148 6
+const CVec4F kCursorColour(1.0f, 1.0f, 1.0f, 0.3f);                     // 0x00408150
+const CVec4F kEdgeShade(0.0f, 0.0f, 0.0f, 0.4f);                        // 0x00408160
+const CVec2 kPageArrowPivot(0.5f, 0.5f);                                // 0x00408170
+const CVec4 kTitleCream = DividedBy(CVec4F(243.0f, 230.0f, 187.0f, 255.0f), 255.0f); // 0x00571550 ?
+const CVec2 kUpArrowPosition(krEntryLabelX + krPageArrowIndent, 123.0f); // 0x00408178 112
+const CVec2 kDownArrowPosition(kUpArrowPosition.x, (krEntryHalfInset + krEntryInset) * krFollowerGap + krFirstEntryY); // 0x00571728 112 333
+const CVec2 kPageArrowSize(24.0f, 12.0f);                               // 0x00408180
+const CVec2 kDownArrowUV1(0.3125f, 0.0f);                               // 0x00408188
+const CVec2 kDownArrowUV0(0.0f, 0.34375f);                              // 0x00408190
+const CVec2 kUpArrowUV1(0.3125f, 0.34375f);                             // 0x00408198
+const CVec2 kUpArrowUV0(0.0f, 0.0f);                                    // 0x004A3450
+extern const CVec4F kFullColour(1.0f, 1.0f, 1.0f, 1.0f);                       // 0x004081A0
+extern const CVec4F kDimColour(1.0f, 1.0f, 1.0f, 0.3f);                        // 0x004081B0
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants315(float r) { return r * krSixTenths + r * krZoomMiddle + r * krZoomLineWidth + r * krPickerSpare0 + r * krListSpare + r * krEntrySpare0 + r * krMoveStart + r * krCursorSpare + r * krCursorSpareB + r * krFadedLow + r * krSlotTextY + r * krSlotTextRowY + r * krSlotSpareA + r * krSlotFull + r * krBlinkFull + r * krBlinkHigh + r * krSlideSpareA + r * krSlideSpareB + r * krSlotRows + r * krSlotRowPixels + r * krFollowerCount + r * krFollowerSpare + r * krPickNone + r * krPickDouble + r * krPickOrigin + r * krTurnA + r * krTurnB + r * krTurnHalf + r * krTurnStep + r * krPageArrowSpare + r * krPopupWidth; }
+
 // esc66 (esc44 wrapper): called straight from the aligned bodies of Slot0 0xD9730, Func_DAED0 and Func_DB4E0,
 // CB3FrontEnd::StreamReady 0x151D0's callee CMovieFrame::Create 0x1C9200 lost EBX in the final link
 // (tools/ebxhunt.py).
@@ -57,13 +304,6 @@ static __forceinline void WidgetStreamPoll()
 #include <stdio.h>                  // sprintf (Func_DF960)
 #include "cg1/cgsid.h"
 
-extern SVec4Init g_feColourFadeData;  // 0x00408100 (1, 1, 1, 0.35)
-#define g_feColourFade ((CVec4 &)g_feColourFadeData)
-extern SVec4Init g_feColourOnData;  // 0x004081A0 (1, 1, 1, 1)
-#define g_feColourOn ((CVec4 &)g_feColourOnData)
-extern SVec4Init g_feColourOffData;  // 0x004081B0
-#define g_feColourOff ((CVec4 &)g_feColourOffData)
-extern float g_feBlendScale;            // 0x00571718
 int GetCourseStatus(int region, int course, SProfileRecord *profile);   // 0x00157B40 (profile EBX)
 void FeDrawFlash(CFeFlashSprite *spr, void *ctx);                 // 0x000D77A0
 
@@ -118,22 +358,16 @@ static __forceinline void RegionCounts(int region, int &count, int &full)
 // Fades the two sprites of a pair: 0.35 and 0.15 of the given alpha over the base colour.
 void FeSetPairAlpha(CFeSpritePair *pair, float alpha)
 {
-    CVec4 c = g_feColourFade;
+    CVec4 c = kFadedColour;
     c.w = alpha * g_k39B2B0;
     pair->a->colour = c;
     c.w = alpha * g_k384A80;
     pair->b->colour = c;
 }
 
-static float kPickMax   = 1.2f;                     // 0x5715A8 (dynamic initialiser in the game)
-static float kPickScale = 1.25f;                    // 0x571710 (1 / (1.2 - 0.4))
 void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u);           // 0xD6670 (p ECX, slot EDI, u XMM0; slot first: callers set ECX before EDI, R9 esc263)
 void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag);   // 0xD6980 (p ECX, slot EDI, u XMM0, flag on the stack, ret 4)
 
-extern float g_fe_5715F8;               // 0x005715F8 (dynamic initialiser)
-extern float g_fe_5716D8;               // 0x005716D8
-extern float g_fe_5717A8;               // 0x005717A8
-extern float g_fe_571570;               // 0x00571570
 
 // The picker's slide slot (stride 0x40) as the slide helpers use it: up to four sprites and a
 // direction byte (-1 = pick it from the side of the screen).
@@ -144,8 +378,6 @@ struct SSlideSlot
     signed char   dir;                  // +0x22
 };
 
-extern float g_feSlideOffsets[4];       // 0x00408130 (.data: {10, 0, 10, 0}: offsets of the two follower sprites)
-
 // The slide-out slot (CPickSlot): the text sprite, a follower, an optional second follower and the
 // direction byte (-1 = pick it from the side of the screen).
 struct SSlideToSlot
@@ -154,11 +386,6 @@ struct SSlideToSlot
     signed char   dir;                  // +0x0C
 };
 extern const float g_k396EB0 = 320.0f;                   // 0x00396EB0
-float g_fe_5717A8 = StartValue(50.0f);                   // 0x005717A8
-float g_fe_571570 = StartValue(30.0f);                   // 0x00571570
-float g_fe_5715F8 = StartValue(3.3333333f);              // 0x005715F8
-float g_fe_5716D8 = StartValue(1.4285715f);              // 0x005716D8
-float g_feSlideOffsets[4] = { 10.0f, StartValue(6.0f), 10.0f, StartValue(26.0f) }; // 0x00408130
 
 // FUNCTION: 0x000d6670 ?FeSlotSlideTo@@YAXPAUCPickSlot@@PBUCVec2@@M@Z
 // Slides the picker's text sprite out (u 0..1 = how far): beside the layout point p (a fraction of
@@ -171,11 +398,11 @@ void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
         return;
     float a, b;
     if (0.3f > u) {
-        a = g_fe_5715F8 * u;
+        a = krInvSlideShare * u;
         b = 0.0f;
     } else {
         a = 1.0f;
-        b = (u - 0.3f) * g_fe_5716D8;
+        b = (u - 0.3f) * krInvSlideRestShare;
     }
     CFeSpriteDef *ref = *(CFeSpriteDef **)((char *)&g_widgetMgr.m_w0070 + 0x228);
     CVec2 q = ref->pos + ref->size * *p;
@@ -194,22 +421,22 @@ void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
     float w, o;
     if (s->spr[2]) {
         w = MaxF(s->spr[1]->size.x, s->spr[2]->size.x);
-        o = g_fe_5717A8;
+        o = krSlotHiddenY;
     } else {
         w = s->spr[1]->size.x;
-        o = g_fe_571570;
+        o = krSlotShownY;
     }
     CVec2 from(w + g_k3A7950, 2.0f);
     CVec2 to(w + g_k3A7950, o);
     CVec2 size = from + (to - from) * a;
     CVec2 pivot(dir, 0.0f);
     s->spr[0]->SetupText(&anchor, &pivot, &size, 0x31, 8.0f);
-    s->spr[1]->pos = CVec2(s->spr[0]->pos.x + g_feSlideOffsets[0], s->spr[0]->pos.y + g_feSlideOffsets[1]);
+    s->spr[1]->pos = CVec2(s->spr[0]->pos.x + kFollowerOffsetA.x, s->spr[0]->pos.y + kFollowerOffsetA.y);
     CVec4 c = g_feFade.m_selected;
     c.w = b;
     s->spr[1]->colour = c;
     if (s->spr[2]) {
-        s->spr[2]->pos = CVec2(s->spr[0]->pos.x + g_feSlideOffsets[2], s->spr[0]->pos.y + g_feSlideOffsets[3]);
+        s->spr[2]->pos = CVec2(s->spr[0]->pos.x + kFollowerOffsetB.x, s->spr[0]->pos.y + kFollowerOffsetB.y);
         s->spr[2]->colour = c;
     }
 }
@@ -225,11 +452,11 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
         return;
     float a, b;
     if (0.3f > u) {
-        a = g_fe_5715F8 * u;
+        a = krInvSlideShare * u;
         b = 0.0f;
     } else {
         a = 1.0f;
-        b = (u - 0.3f) * g_fe_5716D8;
+        b = (u - 0.3f) * krInvSlideRestShare;
     }
     // h18w: the picker's root read at each use (20 -> 11)
     CVec2 q = g_widgetMgr.m_w0070.Raw<CFeSpriteDef *>(0x228)->pos + g_widgetMgr.m_w0070.Raw<CFeSpriteDef *>(0x228)->size * *p;
@@ -243,7 +470,7 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
     else
         q = CVec2(q.x + 5.0f, q.y + 5.0f);
     CVec2 from(50.0f, 2.0f);
-    CVec2 to(50.0f, flag ? g_fe_571570 : g_fe_5717A8);
+    CVec2 to(50.0f, flag ? krSlotShownY : krSlotHiddenY);
     CVec2 size = from + (to - from) * a;
     CVec2 pivot(dir, 0.0f);
     s->spr[1]->SetupText(&q, &pivot, &size, 0x31, 8.0f);
@@ -252,7 +479,7 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
         float width = label->size.x;
         float left = 25.0f;
         left -= (width + s->spr[3]->size.x) * 0.5f;
-        float top = g_fe_5717A8 * 0.5f - label->size.y * 0.25f;
+        float top = krSlotHiddenY * 0.5f - label->size.y * 0.25f;
         CVec2 offset(left, top);
         label->pos = s->spr[1]->pos + offset;
         s->spr[3]->pos = s->spr[1]->pos + CVec2(left + width, top + 13.0f);
@@ -285,10 +512,6 @@ bool IsOnCourse(int region, int entry, int course);   // 0x1579A0 (assets_010: r
 
 // File-local layout constants (dynamic initialisers in the game: .bss copies 0x5715E0.. set up
 // by the .CRT$XCU functions 0x2AEC60..0x2AEF60; names are placeholders).
-static float kBarBase     = 240.0f;                 // 0x5716E0
-static float kBarSpacing  = 33.5f;                  // 0x5715E0
-static float kBarPad      = 21.0f;                  // 0x571714
-static float kBarFadeMul  = kBarBase - kBarPad;     // 0x571604
 
 void __stdcall Func_D6D20(void *entry, float alpha, bool selected);   // 0xD6D20 (same TU)
 
@@ -383,10 +606,6 @@ static __forceinline void FreeLayerBlockAtOffset(void *mem, int off)
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 extern bool  g_fe4A1D54;                // 0x004A1D54 (declared again below)
-static float kEntryIconX = 21.0f;       // 0x571614 (= kBarPad)
-static float kEntryLabelX = 52.0f;      // 0x5716AC (kBarPad + 31)
-static float kEntryIconW = 26.0f;       // 0x57165C
-static float kEntryIconH = 26.0f;       // 0x5717B4 (= kEntryIconW)
 
 // The picker widget (g_widgetMgr+0x70), reached by absolute address in the game.
 template <class T> static __forceinline T &PickerRaw(int offset)
@@ -482,7 +701,7 @@ extern bool  g_fe4A1D54;                        // 0x004A1D54
 struct CTexture;
 extern bool  g_fe4A1D54;                // 0x004A1D54 (placeholder name: flag next to the texture-heap blocks)
 struct CTexture;
-extern const float g_k397EE0 = 144.0f;                   // 0x00397EE0
+extern const float g_k397EE0 = 144.0f;                   // 0x00397EE0   // q6x: until rdataconst.h read krFirstEntryY
 bool g_fe4A1D54;                                         // 0x004A1D54
 
 // FUNCTION: 0x000d6d20 (MATCH m50x 2 -> 0, 17 builds, plain C++: the search is NextEvent, and the class count is a variable that NextEvent sees in front of its event counter n, which turns the two reloads behind the vehicle loop; c is set before the count is read. The rest is history. m35x 2 unchanged, 4 builds: dead reads of n, numGroups or a constant in front of the function or of n's first store. m22w 2 unchanged, 13 builds: never-run copies of its inlined helpers in front, all 2. m18w 2 unchanged, 6 builds: a named count with a volatile re-read 8-179. m15w 2 unchanged, 8 builds: a dead assignment, own counter, c first, n by reference: same. m9w 2 unchanged, 9 forms of VehicleInDb's class loop: do / while / reference the same, a count local 8, swapped compares 6, a BLOCK_BORDER after the vehicle loop 231. k2x 8 -> 2: the label pointer read after its position vector; left: the order of two reloads (n, numClasses) after the
@@ -503,7 +722,7 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
     int *e = (int *)entryPtr;                       // [0] label, [1] icon, [2] badge, [3] event / vehicle index
     int idx = (int)(((unsigned)entryPtr - (unsigned)&PickerRaw<char>(0xA4)) >> 4);
     SProfileRecord *profile = g_profile;
-    float y = (float)idx * kBarSpacing + g_k397EE0;
+    float y = (float)idx * krEntryRowPitch + krFirstEntryY;
     CVec2 pivot(0.0f, 0.5f);
     int sel;
     float labelH;
@@ -613,7 +832,7 @@ end:
             // esc632: a literal 26.0f (game movss [0x397540] .rdata at 0xD72B5); only the badge below
             // reads the kEntryIconW/H statics (0xD7460 / 0xD7478). Same value, so no behaviour change.
             CVec2 size(26.0f, 26.0f);
-            CVec2 pos(kBarPad + alpha, y);
+            CVec2 pos(krEntryTextInsetX + alpha, y);
             ((CFeSprite *)e[1])->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
                                           (CTexture *)g_feIconTextures[icon], &g_iconRects[0].uv0,
                                           &g_iconRects[0].uv1, 0);   // esc309: game 0x5576B0 / 0x5576B8
@@ -622,7 +841,7 @@ end:
             e[0] = (int)g_feFade.m_texDict.Alloc(w.Active(), layerA);
         CFeSpriteDef *label;
         {
-            CVec2 pos(kEntryLabelX + alpha, y);
+            CVec2 pos(krEntryLabelX + alpha, y);
             label = (CFeSpriteDef *)e[0];       // k2x: read after the position (8 -> 2)
             label->SetupFontText(labelH, g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&(&g_feFade.colour)[sel], (const unsigned short *)g_textBank->strings[textId], DrawFeMenuText);
         }
@@ -635,8 +854,8 @@ end:
             colour.w = 0.0f;
             if (!e[2])
                 e[2] = (int)g_feFade.m_texDict.Alloc(w.Active(), layerB);
-            CVec2 size(kEntryIconH, kEntryIconW);
-            CVec2 pos(kEntryIconX + alpha, y);
+            CVec2 size(krEntryIconWidth, krEntryIconHeight);
+            CVec2 pos(krEntryIconX + alpha, y);
             ((CFeSprite *)e[2])->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[0x3D],
                                           &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
             return;
@@ -856,8 +1075,6 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         hs.draw(&hs, &hs.invSize);
     }
 }
-static float kIntroT3     = g_k3A69B4;       // 0x571690
-static float kIntroT2     = g_k3A69B4;       // 0x571564
 // FUNCTION: 0x000d7e00 ?FeSetPulseRect@@YAXPAUCFeFlashSprite@@PBUCVec2@@1M@Z
 // A pulsing rectangle: scaled by 0.2 + 0.8 * t about its centre at `anchor`, coloured like the
 // camera target with alpha t. esc198 MATCH: the colour copy is the first statement (game ESI copy before the
@@ -1167,17 +1384,10 @@ static __forceinline void PickPlaceImageUvFirst(SPickImage *img, const CVec2 &an
 extern const unsigned char g_pickKindIdx[];     // 0x0039F990 per layout row: index into g_pickKindMode
 extern const int g_pickKindMode[];              // 0x0039F978 (0x2F = the row lists career events)
 extern const int g_pickBgIcons[];               // 0x0039F7E8 per region: two rows of three backdrop icon indices
-extern float g_fe_57160C, g_fe_571580, g_fe_5716C0, g_fe_571628, g_fe_5716A0;   // 0x57160C / 571580 / 5716C0 / 571628 / 5716A0 (dynamic initialisers)
-extern float g_fe_57157C, g_fe_5716FC, g_fe_571774, g_fe_57174C, g_fe_571634;   // 0x57157C / 5716FC / 571774 / 57174C / 571634
-extern float g_fe_5715F4, g_fe_5716C4;          // 0x005715F4 (480), 0x005716C4 (640)
 #include "render/texrect.h"
 extern const CTexRect kHelpRowArea, kBottomFadeArea;   // 0x0056FDB0 / 0x0056FE08 (C_vt_003AB4F0.cpp)
-extern float g_fe571668;                        // 0x00571668 (0.0)
-extern float g_fe_57164C, g_fe_57177C;          // 0x0057164C / 0x0057177C
 extern bool  g_fe4A1D6C;                        // 0x004A1D6C
 extern float g_fe4A1D64;                        // 0x004A1D64
-extern SVec2Init g_fe4080E8Data;  // 0x004080E8
-#define g_fe4080E8 ((CVec2 &)g_fe4080E8Data)
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
 int GetCourse(int region, int entry);           // 0x00157A60 (assets_010: region=EAX, entry=ECX)
 bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile_001)
@@ -1201,33 +1411,12 @@ static __forceinline void PickRefreshStatus(CB3SatNavComponent *w)
     w->RefreshStatus();
 }
 extern float g_fe4A1D64;                // 0x004A1D64 (placeholder: float next to the texture-heap block 0x4A1D58)
-extern float g_fe571668;                // 0x00571668 (dynamic initialiser: 0.0; declared again below)
-extern float g_fe_57164C, g_fe_57177C;  // 0x0057164C, 0x0057177C (dynamic initialisers: the end corner at the start of the slide-in)
-extern float g_fe571668;                // 0x00571668 (dynamic initialiser: 0.0)
 extern bool  g_fe4A1D6C;                // 0x004A1D6C (placeholder: flag next to g_fe4A1D68)
-extern SVec2Init g_fe4080E8Data;  // 0x004080E8 (2.0, 2.0)
-#define g_fe4080E8 ((CVec2 &)g_fe4080E8Data)
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_game+0x2D0A8)
 extern const unsigned char g_pickKindIdx[];     // 0x0039F990 (per layout row: index into g_pickKindMode)
 extern const int           g_pickKindMode[];    // 0x0039F978 (0x2F = the row lists career events)
-SVec2Init g_fe4080E8Data = { 2.0f, 2.0f };               // 0x004080E8
 float g_fe4A1D64;                                        // 0x004A1D64
 bool g_fe4A1D6C;                                         // 0x004A1D6C
-float g_fe_57160C = StartValue(640.0f);                  // 0x0057160C
-float g_fe_571634 = StartValue(656.0f);                  // 0x00571634
-float g_fe_57174C = StartValue(496.0f);                  // 0x0057174C
-float g_fe_5716FC = g_fe_571634 * 0.0625f;               // 0x005716FC
-float g_fe_571774 = g_fe_57174C * 0.0625f;               // 0x00571774
-float g_fe_57157C = StartValue(0.0625f);                 // 0x0057157C
-float g_fe_571580 = StartValue(64.0f);                   // 0x00571580
-float g_fe_571628 = StartValue(32.0f);                   // 0x00571628
-float g_fe_5716C0 = StartValue(416.0f);                  // 0x005716C0
-float g_fe_5716A0 = g_fe_5716C0 - g_fe_571628;           // 0x005716A0
-float g_fe_5716C4 = StartValue(1536.0f);                 // 0x005716C4
-float g_fe_5715F4 = StartValue(1024.0f);                 // 0x005715F4
-float g_fe571668 = StartValue(2.1000001f);               // 0x00571668
-float g_fe_57164C = StartValue(-12.0f);                  // 0x0057164C
-float g_fe_57177C = StartValue(-6.0f);                   // 0x0057177C
 
 // FUNCTION: 0x000d8530?Func_D8530@CB3SatNavComponent@@QAE_NHHH@Z (MATCH m50x 41 -> 0, 10 builds on m38x's, m42x's and m45x's forms: three equal arms (region 31, the list's id 19, the count's test 9), the layer offsets named at the top (1), and three zeros read back from the fields cleared just before, which give m_region's address the number the last [this + region] sum needs. All of it is needed: each arm taken out alone costs 10 to 17 rows. The rest is history. m35x 47 -> 41, 40 builds: the loops' byte offsets formed in front of the loop with a second name inside give [layers + offset]; 31, not applied, with `region ? region : region` in the GetEventCourse call (one scratch register too many in front of it: tools/scratchorder.py). m26w 40 -> 37, 21 builds: `m_pos = 0` before RegionCounts gives `mov eax,esi`, but that store then stands in front of the switch (game: behind the join); the item list's index through helpers or `+=` 40-43. m20w 40 unchanged, 12 builds: a register compare in equal arms for `cur` 36 with the same dead load, seven forms of the item list's index no change. m15w 40 unchanged, 37 builds: `cur = region ? m_id : m_id` after the id == -1 arms gives the game's `mov eax,esi` (36) but leaves a dead load of m_region, not kept; no address form moves the [layers + offset] orders. m1x 169 -> 40, 1190 insns both: the six tiles' fields through one pointer to +0x20 (155), l6 / l14 turned into byte offsets in place after the mode store (150), one `parent` variable for the tile loop's three reads (86), the region named before GetEventCourse (76), the bars indexed instead of stepped (41), the row position named (40); left: `mov eax,esi` before the region switch (and a `mov edi,edi` pad), `[layers + offset]` base / index order at the two mode stores and the two loops, `[this + region]` at the last store, region in ECX before the item list: m_id read last there (`base + m_id`) fixes ECX but loads m_id too late (44); in-place offsets before the mode stores fix the order there but move the slots (208), l4 / l7 in place 259 / 343; i7w 205 -> 169: the tile pointers written on `this`, the sprite at +0x188 with +0x34 last, the two counts from two helpers with evNext between them; i6w 330 -> 205,1190 insns both: the bars' layer offset as `l7 << 4` (249), the list's fields stored on `this` from a byte offset (205); left: slots 8 apart in the tile / sprite pairs, `mov eax,esi` before the region switch, the tile loop's pointer (game &tile[1]; walked: 212); older: i5w 688 -> 330:(1) driver: the real CRaceClock::Update, so SUiPanel::Init leaves XMM6 / XMM7 alone and 0.0f stays in XMM7 (688 -> 561); (2) the tiles' index as one `t = i * 3 + k` (561 -> 368); (3) the bars' sizes built in place, no named w / h (364 -> 352); (4) tint before scale before origin (-> 344); (5) `e = m_id; e += base` (-> 334). Left: slots (region / profile / the two bools 4 apart), register rotation in the rows' arms. Older: w50e 795 -> 783 (the bar loop is the tile loop's form: the walked pointer starts at +0x34 (`bar[-1]`, `bar[0]`, as the game's `lea ecx,[ebx+0x34]` / `mov [ecx-4],eax`) and `off = l7 * sizeof(CFeHeapLayer)` goes to PickAllocAtOffset; w49al: the tile loop's `off = l4 * 16` 816 -> 795; the rest is the cascade of the frame 0x78 vs 0x58 (every [esp+N] differs, ESI/EDI pushed at entry), the loop-head pads (game `jmp; lea esp,[esp]; jmp`, ours one `lea esp,[esp]`) and EAX/EDX homes of parent/layers) older w49p 904 -> 816 (the layer-sum locals are declared l5, l14, l6, l4, l7 then profile (the game's lea order +5,+0xE,+6,+4,+7; l7 before l4 / profile in the middle: 904 -> 832) and `m_active = true; m_0B = false;` are the first statements, before the declarations (832 -> 816: the game's two stores precede its g_profile load); left: frame 0x78 vs 0x58 (every [esp+N] differs), ESI/EDI pushed at entry where the game pushes them after the sums and first stores, the tile loop's `add edx,eax` where the game keeps `lea edx,[edx+eax+4]` (the +4 of &layers[layer].blocks is hoisted: the Release / Rebuild issue), IV &tile[2] vs the game's &tile[1]; tried w49p: a walked pointer `t[-1] t[0] t[1]` for the tile loop (867, worse), CVec4 tint/black at function scope (identical), the five-declaration neighbours of the new order (all >= 832)) older: w41b 971 -> 911 (skeleton diff 187 -> 119; insns 1190 game / 1191 ours): (a) the icon quad's +0x30/+0x34 floats were also written as `quad->tex = 0` first (a dead double store, removed: 971 -> 963); (b) every Place call takes its anchor / pivot / size as CVec2 TEMPORARIES in the argument list instead of named locals (`Place(CVec2(0, g), CVec2(0, 0), CVec2(g, g), ..)`): VC folds const * const pivot products (12.0f * 0 -> 0 like the game, the named locals kept `mulss` on constants): 963 -> 911 (bar loop alone 963 -> 956, the 0x188 / 0x180 / quad sprites 956 -> 911; the bar loop's 12.0f/6.0f products are still not folded in the loop, the game's pre-loop block keeps only h*0 / w*0); (c) PickAddChild now stores parent, pos, then `block++; n = block` and size/colour (hud_009's HudAddChild form, esc291/esc612) so the first store group has the game's order; tried, neutral/worse: tile loop as `CFeSpriteDef *(*tile)[3]` (identical code; the game's IV is &tile[1] with [esi-4]/[esi]/[esi+4], ours &tile[2]), pivot hoisted out of the bar loop (identical), `Raw<SUiItemList>(0x294).m_items = ..` instead of the `list` pointer local (the stores then match but a spill appears: 911 -> 1049, ours keeps the Draw2DImage constant in ESI across the tile loop where the game stores the immediate each time); left: ESI/EDI pushed after the first stores in the game, the tile loop's `i` as a stack slot (`cvtsi2ss xmm0,[esp+0x10]`), XMM0 vs XMM7 zero home, frame 0x78 vs 0x58. (older w38 1264 -> 971 (mnemonic skeleton diff 321 -> 187; insns 1190 game / 1195 ours): (1) a MISSING store group: the game stores the node's pos/size/colour (8 floats) twice, inside the inlined AddChild and again through the node after `this+0x228 = node`; written as explicit stores through the local `node` the compiler deletes the first group as dead, read back through `CGt2dFrame *active = Raw<CGt2dFrame *>(0x228)` both survive (1264 -> 1158; same in Func_DC3E0); (2) the 0x10/0x14 pair is one `Raw<CVec2>(0x10) = CVec2(0.41666666f, 0.40625f)` (the game bounces both floats through a stack CVec2 and int-copies them); (3) the uv rectangles `img->uv0 = *(CVec2 *)&g_fe56FDB0[0]; img->uv1 = *(CVec2 *)&g_fe56FDB0[2]` (the game's int copies; same for g_fe56FE08; the extern stays float[4], the harness defines it so) and the 0x188 sprite's `uv0 = CVec2(a, a)`, `uv1 = CVec2(b - a, c - a)` (1158 -> 1065); (4) `if (b != 2) { picker search } else { m_id = ... }`: the game's `cmp b,2; je` puts the small arm after the big one (1065 -> 1023); (5) the tile loop indexed `tile[i * 3 + k]` over `for (i < 2)` instead of a walked pointer (1023 -> 971; the game's [esi-4]/[esi]/[esi+4] bases); the same index form for the bar loop is WORSE (1038); left: the game pushes ESI/EDI after the first block's stores (ours at entry), the Place inline's pivot/size CVec2 temporaries and int copies (movss [esp+N]; mov ecx,[esp+N]), register pressure; older: w9c 1401 -> 1248: the tail is the game's (`if (kind == 0) { DA0B0 ..; switch (b) } else { DAED0 ..; switch (b) with three separate arms }`, no store missing: every this-field store of the game is present); left: the game pushes ESI/EDI after the first block's stores (ours at entry), PickAlloc inline expansions and the tile/bar loops' pointer homes (`[ecx-4]` bases) and register pressure, anyVeh/anyEvent byte slots; this=EBX, ret 0xC; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
 // Opens the picker for a page: resets the state, numbers the region's rows (events first from 0, vehicles
@@ -1459,7 +1648,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
                                       g_feFade.m_white, (PFN_FeSpriteFn)Draw2DImage);
         }
     }
-    PickPlaceImage((SPickImage *)Raw<CFeSpriteDef *>(0x180), CVec2(0.0f, g_fe_5716C0), CVec2(0.0f, 0.0f), CVec2(g_fe_57160C, g_fe_571580),
+    PickPlaceImage((SPickImage *)Raw<CFeSpriteDef *>(0x180), CVec2(0.0f, krContentOuterHeight), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, krTitleBarHeight),
                    g_feFade.m_white, g_feTexture464658, kHelpRowArea.uv0, kHelpRowArea.uv1);
     {
         SPickImage *quad = (SPickImage *)Raw<CFeSpriteDef *>(0x17C);
@@ -1467,12 +1656,12 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         ((float *)quad)[0xD] = 1.0f;
         quad->uv0 = kBottomFadeArea.uv0;
         quad->uv1 = kBottomFadeArea.uv1;
-        ((CFeSprite *)quad)->Place(CVec2(0.0f, g_fe_5716A0), CVec2(0.0f, 0.0f), CVec2(g_fe_57160C, g_fe_571628),
+        ((CFeSprite *)quad)->Place(CVec2(0.0f, krContentHeight), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, krHelpBarRowHeight),
                                    g_feFade.m_white, (PFN_FeSpriteFn)DrawFeQuadIcon90);
     }
     Raw<CFeSpriteDef *>(0x188) = PickAllocAtOffset((int)root, o6);
-    PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x188), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(g_fe_571634, g_fe_57174C), g_feFade.m_colourF0,
-                   g_fe464660, CVec2(g_fe_57157C, g_fe_57157C), CVec2(g_fe_5716FC - g_fe_57157C, g_fe_571774 - g_fe_57157C));
+    PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x188), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(krScrollPixelsX, krTileGridSizeY), g_feFade.m_colourF0,
+                   g_fe464660, CVec2(krOneOverTilePixels, krOneOverTilePixels), CVec2(krBackdropColumns - krOneOverTilePixels, krTileMapCellsY - krOneOverTilePixels));
     {
         // i6w: the entry's byte offset, and the list's fields on `this` (the game's [ebx+0x294..0x2A0]): 249 -> 205
         // m38x: equal arms on e (no code), only for the match: one use more gives the entry EAX and the region ECX (14 rows)
@@ -1499,8 +1688,8 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             off = l7 << 4;             // sizeof(CFeHeapLayer); i6w: a shift, else VC shares it with the first PickAlloc's index (330 -> 249)
             bar[-1] = PickAllocAtOffset(Raw<int>(0x228), off);
             bar[0] = PickAllocAtOffset(Raw<int>(0x228), off);
-            ((CFeSprite *)bar[-1])->Place(CVec2(g_fe_57164C, 0.0f), CVec2(0.0f, 0.0f), CVec2(12.0f, g_fe_5715F4), g_feColourFade, Draw2DSprite);
-            ((CFeSprite *)bar[0])->Place(CVec2(0.0f, g_fe_57177C), CVec2(0.0f, 0.0f), CVec2(g_fe_5716C4, 6.0f), g_feColourFade, Draw2DSprite);
+            ((CFeSprite *)bar[-1])->Place(CVec2(krCursorStartX, 0.0f), CVec2(0.0f, 0.0f), CVec2(12.0f, krCrossHairHeight), kFadedColour, Draw2DSprite);
+            ((CFeSprite *)bar[0])->Place(CVec2(0.0f, krCursorStartY), CVec2(0.0f, 0.0f), CVec2(krCrossHairWidth, 6.0f), kFadedColour, Draw2DSprite);
         }
     }
     if (kind == 0) {
@@ -1511,8 +1700,8 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         Raw<float>(0x20) = 0.0f;
         Raw<float>(0x24) = 0.0f;
         Func_DDCF0();
-        Raw<float>(0x28) = g_fe_57164C;
-        Raw<float>(0x2C) = g_fe_57177C;
+        Raw<float>(0x28) = krCursorStartX;
+        Raw<float>(0x2C) = krCursorStartY;
         *((char *)&g_game + 0x2D09A) = 0;
         switch (b) {
         case 0:
@@ -1520,7 +1709,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             Func_E12D0(0.0f, true);
             break;
         case 1:
-            Func_E12D0(g_fe571668, false);
+            Func_E12D0(krBoxTotalTime, false);
             break;
         }
     } else {
@@ -1532,10 +1721,10 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             Func_E12D0(0.0f, true);
             break;
         case 1:
-            Func_E12D0(g_fe571668, false);
+            Func_E12D0(krBoxTotalTime, false);
             break;
         case 2:
-            Func_E12D0(g_fe571668, false);
+            Func_E12D0(krBoxTotalTime, false);
             break;
         }
     }
@@ -1545,14 +1734,6 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     Raw<char>(0x290) = 1;
     return true;
 }
-static float kBarFarX     = 352.0f;                 // 0x5717A4
-static float kBarNearX    = -64.0f;                 // 0x57166C
-static float kBarSlide    = (kBarFarX - kBarNearX) * 2.0f;   // 0x5715E8
-static float kBarWidthA   = 8.67f;                  // 0x571650
-static float kBarEnd      = kBarBase + 16.0f;       // 0x571704
-static float kBarFadeLen  = 0.100000024f;           // 0x571658 (initialiser 0x2AEF40)
-static float kBarFadeInv  = 1.0f / kBarFadeLen;     // 0x5716B4
-static float kBarAlphaScale = 2.5f;                 // 0x571618 (1 / 0.4)
 extern float g_fe4A1D68;                // 0x004A1D68 (placeholder: a float next to the texture-heap block 0x4A1D58)
 
 // The loader's state words (g_fe_4D4244 = +0x23C and the flags at +0x240 / +0x232, all inside g_frontEnd).
@@ -1774,8 +1955,6 @@ static __forceinline CVec2 LayoutPointOff(int layout, int index)
     return r;
 }
 
-extern SVec2Init g_fe408128Data;  // 0x00408128 (40, 40): the entry sprites' size
-#define g_fe408128 ((CVec2 &)g_fe408128Data)
 
 // The "best time" caption beside a picker entry's flash sprite (Func_DA0B0 expands it in both arms).
 static __forceinline void EntryCaption(CB3SatNavComponent *w, CFeSpriteDef **slot2, int layer, CVec2 &pt, float rev)
@@ -1828,10 +2007,10 @@ static __forceinline void EntryFlashCourse(CB3SatNavComponent *w, CFeSpriteDef *
     int b34 = 0x2F, b35 = 0x30;
     CVec4 white;
     white.w = white.z = white.y = white.x = 1.0f;
-    size = g_fe408128;
+    size = kEntrySize;
     switch (w->Status(i)) {
     case 4:
-        size = CVec2(g_fe408128.x * 0.5f, g_fe408128.y * 0.5f);
+        size = CVec2(kEntrySize.x * 0.5f, kEntrySize.y * 0.5f);
         b34 = 0x31;
         break;
     case 3:
@@ -1839,7 +2018,7 @@ static __forceinline void EntryFlashCourse(CB3SatNavComponent *w, CFeSpriteDef *
         b35 = 0x36;
         break;
     case 1:
-        size = CVec2(g_fe408128.x * 0.5f, g_fe408128.y * 0.5f);
+        size = CVec2(kEntrySize.x * 0.5f, kEntrySize.y * 0.5f);
         break;
     }
     EntryFlashInit((CFeFlashSprite *)*slot, &pt, &CVec2(0.5f, 0.5f), &size, &white, 0.0f, id, b34, b35, (unsigned char)(tag + id));
@@ -1858,14 +2037,14 @@ static __forceinline void EntryFlashOther(CB3SatNavComponent *w, CFeSpriteDef **
     int b34 = 0x32;
     CVec4 white;
     white.w = white.z = white.y = white.x = 1.0f;
-    size = g_fe408128;
+    size = kEntrySize;
     switch (w->Status(i)) {
     case 4:
-        size = CVec2(g_fe408128.x * 0.5f, g_fe408128.y * 0.5f);
+        size = CVec2(kEntrySize.x * 0.5f, kEntrySize.y * 0.5f);
         b34 = 0x34;
         break;
     case 1:
-        size = CVec2(g_fe408128.x * 0.5f, g_fe408128.y * 0.5f);
+        size = CVec2(kEntrySize.x * 0.5f, kEntrySize.y * 0.5f);
         break;
     }
     EntryFlashInit((CFeFlashSprite *)*slot, &pt, &CVec2(0.5f, 0.5f), &size, &white, 0.0f, id, b34, 0x33, 0xFF);
@@ -1895,7 +2074,6 @@ static __forceinline void ReleaseEntrySlots(CFeSpriteDef **slot, CFeSpriteDef **
 }
 
 extern const unsigned char g_pickReverse[];     // 0x0039FA20 (per layout row: slot direction flag)
-SVec2Init g_fe408128Data = { 40.0f, 40.0f };             // 0x00408128
 
 // FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (k3x 81 -> MATCH: stack slots follow the number of uses in the
 // source: the caption's `pt.y -= 15` written in both arms (pt below size, and the zero / 0.5 registers with it: 37), the icon
@@ -2019,7 +2197,7 @@ void CB3SatNavComponent::Func_DA910(float t)
             break;
         }
         CVec2 sz;
-        sz = CVec2(g_fe408128.x / Raw<float>(0x10), g_fe408128.y / Raw<float>(0x14));
+        sz = CVec2(kEntrySize.x / Raw<float>(0x10), kEntrySize.y / Raw<float>(0x14));
         CVec2 pt = LayoutPointOff(m_region, i);
         CVec2 half = sz * 0.5f;
         pt -= half;
@@ -2044,7 +2222,6 @@ static __forceinline void SatNavAlign16()
     (void)aligned;
 }
 
-extern float g_fe_5715B0;               // 0x005715B0 (a scale of the blink clock)
 
 // SetPhase (0xD7730), expanded in the game's copy of Func_DAC70: a helper of the +0x20 parameter
 // block (the game adds 0x20 once and stores at +4/+8), in SetPhase's store-per-arm form.
@@ -2063,7 +2240,6 @@ static __forceinline void FlashWave(CFeFlashParams *pp, float t)
     else
         pp->m_28 = f * 2.0f;
 }
-float g_fe_5715B0 = StartValue(1.25f);                   // 0x005715B0
 
 // FUNCTION: 0x000dac70 ?Func_DAC70@CB3SatNavComponent@@QAEXXZ
 // (esc400 139 -> MATCH: the expanded SetPhase works on `&spr->p` (the game's `add eax,0x20` then
@@ -2087,7 +2263,7 @@ void CB3SatNavComponent::Func_DAC70()
     for (int i = 0; i < count; i++) {
         CFeFlashSprite *s = Spr(i);
         if (s) {
-            t = Clock() * g_fe_5715B0;
+            t = Clock() * krInvBlinkTime;
             if (i == m_pos) {
                 if (!Flash()) {
                     Flash() = (CFeFlashSprite *)g_feFade.m_texDict.Alloc(SprParent(), m_layer + 0xD);
@@ -2126,7 +2302,7 @@ extern SVec2Init g_fe4131C8Data[];  // 0x004131C8 per picker kind: (120, 180)-st
 static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size)
 {
     FeCameraSetupScaled((CFeSpriteDef *)g_fe4A1D58, anchor, &g_feFade.m_white, pivot, size,
-                        &g_fe4080E8, &g_feCamera);
+                        &kEntryDoubleScale, &g_feCamera);
 }
 
 // Places and shows the vehicle's preview panel, still at size zero: the layout box's position plus the entry's offset over
@@ -2286,21 +2462,11 @@ float FeBlend(float t, int step)
     float lo = (float)step * g_k3A69B4;
     float hi = lo + 0.3f;
     float c = ClampF(t, lo, hi);
-    return (c - lo) * g_feBlendScale;
+    return (c - lo) * krInvFadeStep;
 }
 
 // ---- Func_DB4E0 (0xDB4E0): the picker's opening animation (state 3) ----
 extern float g_fe4A1D60;                // 0x004A1D60 (placeholder: audio clock at the moment the new entry was picked)
-extern float g_fe_5715A4;               // 0x005715A4 (dynamic initialiser: length of the zoom-in)
-extern float g_fe_5715C0, g_fe_5715EC;  // 0x005715C0 / 0x005715EC (dynamic initialisers: zoom-in phase ends)
-extern float g_fe_5715DC, g_fe_5715D0, g_fe_571688;   // 0x005715DC / 0x005715D0 / 0x00571688 (zoom-out phase ends)
-extern CVec2 g_fe5715C8;                // 0x005715C8 (dynamic initialiser)
-extern SVec2Init g_fe4080E0Data;  // 0x004080E0
-#define g_fe4080E0 ((CVec2 &)g_fe4080E0Data)
-extern SVec2Init g_fe4080D8Data;  // 0x004080D8
-#define g_fe4080D8 ((CVec2 &)g_fe4080D8Data)
-extern SVec2Init g_fe4080D0Data;  // 0x004080D0
-#define g_fe4080D0 ((CVec2 &)g_fe4080D0Data)
 extern SVec2Init g_fe4131C0Data;  // 0x004131C0 (144, 108)
 #define g_fe4131C0 ((CVec2 &)g_fe4131C0Data)
 extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry-size fraction)
@@ -2375,24 +2541,14 @@ static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, co
     // (0, 0), which made the preview vanish as soon as its zoom finished
     SatNavInRest(w, box, sc,
         tt < 0.5f ? (sc = CVec2(0.0f, 0.0f))
-        : tt >= 0.5f && tt < g_fe_5715DC ? (sc = Lerp(g_fe4080D0, g_fe4080D8, (tt - 0.5f) / (g_fe_5715DC - 0.5f)))
-        : tt >= 0.5f && tt < g_fe_5715D0 ? (sc = g_fe4080D8)
-        : tt >= 0.5f && tt < g_fe_571688 ? (sc = Lerp(g_fe5715C8, g_fe4080E0, (tt - g_fe_5715D0) / (g_fe_571688 - g_fe_5715D0)))
+        : tt >= 0.5f && tt < krZoomOutLineEnd ? (sc = Lerp(kEntryLineScale, kEntryBarScale, (tt - 0.5f) / (krZoomOutLineEnd - 0.5f)))
+        : tt >= 0.5f && tt < krZoomOutHoldEnd ? (sc = kEntryBarScale)
+        : tt >= 0.5f && tt < krZoomOutGrowEnd ? (sc = Lerp(kZoomHoldScale, kEntryFullScale, (tt - krZoomOutHoldEnd) / (krZoomOutGrowEnd - krZoomOutHoldEnd)))
         : (sc = CVec2(1.0f, 1.0f)));
 }
-SVec2Init g_fe4080D0Data = { 0.2f, 0.0015f };            // 0x004080D0
-SVec2Init g_fe4080D8Data = { 1.0f, 0.0075f };            // 0x004080D8
-SVec2Init g_fe4080E0Data = { 1.0f, 1.0f };               // 0x004080E0
 SVec2Init g_fe4131C0Data = { 144.0f, 108.0f };           // 0x004131C0
 float g_fe41A4A8 = 0.5f;                                 // 0x0041A4A8
 float g_fe4A1D60;                                        // 0x004A1D60
-float g_fe_5715DC = StartValue(0.6f);                    // 0x005715DC
-float g_fe_5715D0 = StartValue(0.65000004f);             // 0x005715D0
-float g_fe_571688 = StartValue(0.75000006f);             // 0x00571688
-float g_fe_5715C0 = StartValue(0.6f);                    // 0x005715C0
-float g_fe_5715EC = StartValue(0.65000004f);             // 0x005715EC
-float g_fe_5715A4 = StartValue(0.75000006f);             // 0x005715A4
-CVec2 g_fe5715C8(1.0f, 0.0075f);                         // 0x005715C8
 
 // FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (m49x 91 -> MATCH, 20 builds: the entry's place comes from one inline getter (SPickList5::Position) at all five places, the two point comparisons from CVec2's member operator==; the copy of x at 0xDB641 is the getter's second, equal result. The rest is history. m33x 159 -> 91 with the real GetTrackValue (0x158770, camera_002: writes through a pointer, so its call stays in place). The entry's place is a point of its own (`place`), the box in SatNavArrive copied plainly: every slot is the game's now (89 with the old fitted copy, slots wrong). Left: the first sum loads the box before the place (0xDB5E4), the copy of x (0xDB641), one loop pad. No gain: the x compare through helpers (91-118), the sum written out 111-252. Older, against a wrong stand-in: m20w 95 -> 89, 35 builds: SatNavArrive's own box copied by component; left: its sum lands in a temporary's slot, `b = at` in place gets the quotient's slot (97), a struct of both 91; the copy of x. m9w 95 unchanged, 10 more forms of the x compare (a multiply by one, equal arms, x reassigned, compare helpers) 95-122. m6x 99 -> 95: the panel's two zero points in the
 // other order. A box of its own in SatNavArrive puts two other slots right but exchanges it with the quotient: 97; ten forms
@@ -2422,7 +2578,7 @@ void CB3SatNavComponent::Func_DB4E0()
     int pos = m_pos;
     int id = m_ids[region][pos];
     // two points for the whole function: the flash sprite's anchor and the marker's size, both set to the unit first
-    CVec2 anchor(g_fe408128.x / Raw<CVec2>(0x18).x, g_fe408128.y / Raw<CVec2>(0x18).y);
+    CVec2 anchor(kEntrySize.x / Raw<CVec2>(0x18).x, kEntrySize.y / Raw<CVec2>(0x18).y);
     CVec2 size = anchor;
     int l8 = m_layer + 8;
     int carCount = *(int *)((char *)&g_carSlots + 0x5BC);
@@ -2452,7 +2608,7 @@ void CB3SatNavComponent::Func_DB4E0()
         if (g_fe4A1D6C) {
             // the panel zooms out towards the new entry
             tt = g_audioTime - g_fe4A1D60;
-            float T = g_fe_5715A4;
+            float T = krZoomInTime;
             if (Raw<SUiPanel *>(0x22C)) {
                 float k = MinF(tt / T, 1.0f);
                 CVec4 c;
@@ -2469,9 +2625,9 @@ void CB3SatNavComponent::Func_DB4E0()
             // j1x: the lower bound in every arm (0xDB790 -> 0xDB853)
             SatNavOutRest(this, sc,
                 tt < 0.5f ? (sc = CVec2(1.0f, 1.0f))
-                : tt >= 0.5f && tt < g_fe_5715C0 ? (sc = Lerp(g_fe4080E0, g_fe5715C8, (tt - 0.5f) / (g_fe_5715C0 - 0.5f)))
-                : tt >= 0.5f && tt < g_fe_5715EC ? (sc = g_fe5715C8)
-                : tt >= 0.5f && tt < T ? (sc = Lerp(g_fe4080D8, g_fe4080D0, (tt - g_fe_5715EC) / (T - g_fe_5715EC)))
+                : tt >= 0.5f && tt < krZoomInLineEnd ? (sc = Lerp(kEntryFullScale, kZoomHoldScale, (tt - 0.5f) / (krZoomInLineEnd - 0.5f)))
+                : tt >= 0.5f && tt < krZoomInHoldEnd ? (sc = kZoomHoldScale)
+                : tt >= 0.5f && tt < T ? (sc = Lerp(kEntryBarScale, kEntryLineScale, (tt - krZoomInHoldEnd) / (T - krZoomInHoldEnd)))
                 : (SatNavOutDone(mode, sc), SatNavArrive(this, pl, sc, box, GetLayoutBoxPosAt(m_region, m_pos))));
             return;
         }
@@ -2486,7 +2642,7 @@ void CB3SatNavComponent::Func_DB4E0()
         }
         if (!(tt >= 0.5f))
             return;
-        sc = CVec2(g_fe408128.x, g_fe408128.y) * g_k3A69B4;
+        sc = CVec2(kEntrySize.x, kEntrySize.y) * g_k3A69B4;
         CVec2 half(0.5f, 0.5f);
         // Init(anchor = EDI, pivot = ESI, size = ECX): the size is `sc` (0xDBD84), the anchor the entry's point plus the
         // layout box (slot 0x40, stored at 0xDB5B6; i5w: until then this passed the unit); the pulse rect's anchor is the
@@ -2599,7 +2755,7 @@ void CB3SatNavComponent::Func_DB4E0()
         for (int n = 5; n != 0; n--, row++, slot++) {
             if (*slot) {
                 CVec2 sz;
-                sz = CVec2(g_fe408128.x, g_fe408128.y) * 0.6f / sc;
+                sz = CVec2(kEntrySize.x, kEntrySize.y) * 0.6f / sc;
                 FePulseRect(*slot, row, &sz, t64 * 2.0f);   // anchor = the junction's point (EDX = EBX), size sz (ECX)
                 CFeFlashParams *fp = &(*slot)->p;
                 fp->m_24 = 0.0f;
@@ -2610,7 +2766,7 @@ void CB3SatNavComponent::Func_DB4E0()
         for (int n = 5; n != 0; n--, row++, slot++) {
             if (*slot) {
                 CVec2 sz;
-                sz = CVec2(g_fe408128.x, g_fe408128.y) * 0.6f / sc;
+                sz = CVec2(kEntrySize.x, kEntrySize.y) * 0.6f / sc;
                 FePulseRect(*slot, row, &sz, 1.0f);
                 CFeFlashParams *fp = &(*slot)->p;
                 fp->m_24 = 0.0f;
@@ -2622,26 +2778,6 @@ void CB3SatNavComponent::Func_DB4E0()
 
 // Constants of the picker's open set-up (Func_DC3E0). 0x5715xx/0x5716xx/0x5717xx are dynamic initialisers in the
 // game, 0x4081xx and 0x4A345x plain .data.
-static float kPickRootX    = 656.0f;            // 0x571610
-static float kPickStripH0  = 416.0f;            // 0x57162C
-static float kPickStripH1  = 416.0f;            // 0x5715A0
-static float kPickPanelH   = 416.0f;            // 0x5715D8
-#define kPickUvInset g_fe_57157C                // 0x57157C (q17x: one object with 0xD8530's)
-static float kPickUvEndX   = 15.0f;             // 0x5716D0
-static float kPickUvEndY   = 26.0f;             // 0x571684
-static float kPickUvLeft   = 0.390625f;         // 0x571654
-static float kPickUvRight  = 0.625f;            // 0x571788
-static float kPickUvBottom = 0.8125f;           // 0x571720
-static CVec2 kArrowDownPos(112.0f, 333.0f);     // 0x571728
-static CVec2 kArrowPivot(0.5f, 0.5f);           // 0x408170
-static CVec2 kArrowUpPos(112.0f, 123.0f);       // 0x408178 (x: initialiser 0x2AF880)
-static CVec2 kArrowSize(24.0f, 12.0f);          // 0x408180
-static CVec2 kArrowDownUv1(0.3125f, 0.0f);      // 0x408188
-static CVec2 kArrowDownUv0(0.0f, 0.34375f);     // 0x408190
-static CVec2 kArrowUpUv1(0.3125f, 0.34375f);    // 0x408198
-static CVec2 kArrowUpUv0(0.0f, 0.0f);           // 0x4A3450
-static SVec4Init kPickShadeData = { 0.0f, 0.0f, 0.0f, 0.4f };  // 0x408160  (b4x: static bytes, core/vec4init.h)
-#define kPickShade ((CVec4 &)kPickShadeData)
 extern const int g_pickTitleText[];             // 0x0039F9B0 (declared again below)
 
 // The game calls the header inline Min (0x114E0, core/maths.h) out of line here.
@@ -2728,7 +2864,7 @@ void CB3SatNavComponent::Func_DC3E0()
         active->colour.y = 1.0f;
         active->colour.z = 1.0f;
         active->colour.w = 1.0f;
-        CVec2 p(kPickRootX, 0.0f);
+        CVec2 p(krPanelHiddenX, 0.0f);
         ((CGt2dFrame *)Active())->pos = p;
     }
     // the game forms these two layers' byte offsets once and keeps them for the allocations below
@@ -2794,29 +2930,29 @@ void CB3SatNavComponent::Func_DC3E0()
             if (!ArrowDown())
                 ArrowDown() = (CFeSprite *)PickAlloc(Active(), l13);
             CVec4 colUp;
-            colUp = g_feColourOn;
+            colUp = kFullColour;
             if (Scroll() <= 0)
-                colUp = g_feColourOff;
+                colUp = kDimColour;
             CVec4 colDown;
-            colDown = g_feColourOff;
+            colDown = kDimColour;
             if (Scroll() < ScrollMax())
-                colDown = g_feColourOn;
+                colDown = kFullColour;
             SPickImage *up = (SPickImage *)ArrowUp();
             AssignRef(up->m_34, 0);
             up->tex = arrowTex;
-            up->uv0 = kArrowUpUv0;
-            up->uv1 = kArrowUpUv1;
-            up->pos = kArrowUpPos - kArrowSize * kArrowPivot;
-            up->size = kArrowSize;
+            up->uv0 = kUpArrowUV0;
+            up->uv1 = kUpArrowUV1;
+            up->pos = kUpArrowPosition - kPageArrowSize * kPageArrowPivot;
+            up->size = kPageArrowSize;
             up->colour = colUp;
             up->draw = (PFN_FeSpriteFn)Draw2DImage;
             SPickImage *down = (SPickImage *)ArrowDown();
             down->tex = arrowTex;
             down->m_34 = 0;
-            down->uv0 = kArrowDownUv0;
-            down->uv1 = kArrowDownUv1;
-            down->pos = kArrowDownPos - kArrowSize * kArrowPivot;
-            down->size = kArrowSize;
+            down->uv0 = kDownArrowUV0;
+            down->uv1 = kDownArrowUV1;
+            down->pos = kDownArrowPosition - kPageArrowSize * kPageArrowPivot;
+            down->size = kPageArrowSize;
             down->colour = colDown;
             down->draw = (PFN_FeSpriteFn)Draw2DImage;
         }
@@ -2846,16 +2982,16 @@ void CB3SatNavComponent::Func_DC3E0()
     Raw<CFeSpriteDef *>(0x240) = PickAlloc(Active(), l11);
     Raw<CFeSpriteDef *>(0x244) = PickAlloc(Active(), l12);
     Raw<CFeSpriteDef *>(0x248) = PickAlloc(root, l13);
-    ((CFeSprite *)Raw<CFeSpriteDef *>(0x230))->Place(CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(16.0f, kPickStripH0), kPickShade, Draw2DSprite);
-    ((CFeSprite *)Raw<CFeSpriteDef *>(0x234))->Place(CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(2.0f, kPickStripH1), g_feFade.m_panelA, Draw2DSprite);
-    PickPlaceImage((SPickImage *)Raw<CFeSpriteDef *>(0x238), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(kBarBase, kPickPanelH),
-                   g_feFade.m_white, g_feTexture464658, CVec2(kPickUvLeft, 0.0f), CVec2(kPickUvRight, kPickUvBottom));
-    PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x23C), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(kBarBase, kPickPanelH), g_feFade.m_colourF0,
-                   g_fe464660, CVec2(kPickUvInset, kPickUvInset), CVec2(kPickUvEndX - kPickUvInset, kPickUvEndY - kPickUvInset));
+    ((CFeSprite *)Raw<CFeSpriteDef *>(0x230))->Place(CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(16.0f, krListEdgeShadeHeight), kEdgeShade, Draw2DSprite);
+    ((CFeSprite *)Raw<CFeSpriteDef *>(0x234))->Place(CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(2.0f, krListEdgeLineHeight), g_feFade.m_panelA, Draw2DSprite);
+    PickPlaceImage((SPickImage *)Raw<CFeSpriteDef *>(0x238), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(krListColumnWidth, krListColumnHeight),
+                   g_feFade.m_white, g_feTexture464658, CVec2(krListPictureLeftU, 0.0f), CVec2(krListPictureRightU, krListPictureBottomV));
+    PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x23C), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(krListColumnWidth, krListColumnHeight), g_feFade.m_colourF0,
+                   g_fe464660, CVec2(krOneOverTilePixels, krOneOverTilePixels), CVec2(krListTileColumns - krOneOverTilePixels, krListTileRows - krOneOverTilePixels));
     // i6w: the text in a local first (191 -> 149): the game stores the two points after its load
     const unsigned short *title = g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_screenMgr.m_s0CE0.m_08)]];     // m18w: 0x55A078, the region the picker was opened for
-    PickSetText((CFeSprite *)Raw<CFeSpriteDef *>(0x244), CVec2(kBarBase * 0.5f, 78.0f), CVec2(0.5f, 0.0f), 24.0f, title);
-    PickPlacePanel(Raw<CFeSpriteDef *>(0x240), CVec2(kBarBase, 75.0f), CVec2(1.0f, 0.0f), CVec2(kBarBase - 10.0f, 30.0f), g_feFade.m_white);
+    PickSetText((CFeSprite *)Raw<CFeSpriteDef *>(0x244), CVec2(krListColumnWidth * 0.5f, 78.0f), CVec2(0.5f, 0.0f), 24.0f, title);
+    PickPlacePanel(Raw<CFeSpriteDef *>(0x240), CVec2(krListColumnWidth, 75.0f), CVec2(1.0f, 0.0f), CVec2(krListColumnWidth - 10.0f, 30.0f), g_feFade.m_white);
     PlaceBar(1.0f);
 }
 
@@ -2943,7 +3079,7 @@ void CB3SatNavComponent::Rebuild()
 void CB3SatNavComponent::PlaceBar(float t)
 {
     float **rect = (float **)EntryRaw(m_sel);
-    float row = (float)m_sel * kBarSpacing + g_k397EE0;
+    float row = (float)m_sel * krEntryRowPitch + krFirstEntryY;
     float x;
     if (*rect == 0) {
         x = 640.0f;
@@ -2957,13 +3093,13 @@ void CB3SatNavComponent::PlaceBar(float t)
         }
         x = (*rect)[2] + (*rect)[0];
     }
-    x = x - kBarPad;
-    x = x + kBarWidthA * 2.0f;
+    x = x - krEntryTextInsetX;
+    x = x + krSelectBarOverhang * 2.0f;
     float s = x;
-    float xt = (x - kBarSlide) * t + kBarSlide;
+    float xt = (x - krSelectBarTravel) * t + krSelectBarTravel;
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor((kBarFarX - kBarNearX) * t + kBarNearX, row);
-    Bar()->SetupBar(&anchor, &pivot, (kBarEnd - s) + xt + 64.0f, 64.0f, xt, &g_feFade.m_white);
+    CVec2 anchor((krSelectBarShownX - krSelectBarHiddenX) * t + krSelectBarHiddenX, row);
+    Bar()->SetupBar(&anchor, &pivot, (krSelectBarRightX - s) + xt + 64.0f, 64.0f, xt, &g_feFade.m_white);
 }
 
 // FUNCTION: 0x000dd740
@@ -2978,10 +3114,10 @@ void CB3SatNavComponent::UpdateBars(float t)
     memset((char *)this + 0x544, 0, 0x38);
     for (int i = 0; i < Count(); i++) {
         float lo = (float)i * step;
-        float hi = kBarFadeLen + lo;
+        float hi = krEntryStaggerTime + lo;
         float c = ClampF(t, lo, hi);
-        float f = (c - lo) * kBarFadeInv;
-        Func_D6D20(EntryRaw(i), (1.0f - f) * kBarFadeMul, 0);
+        float f = (c - lo) * krInvEntryStaggerTime;
+        Func_D6D20(EntryRaw(i), (1.0f - f) * krEntrySlideWidth, 0);
     }
     Field700() = 0;
     PlaceBar(t);
@@ -3030,7 +3166,7 @@ void CB3SatNavComponent::Func_DD850(float dt)
         // `v = dt; v += timer`, `dt += timer; timer = dt`, a dt copy local, the sum through a second lvalue form
         // (worse, 23), `if (timer < 0) return;` (esc198, esc236).
         timer = *(MATCH_VOLATILE float *)&dt + timer;
-        float a = timer < 0.4f ? timer * kBarAlphaScale : -1.0f;
+        float a = timer < 0.4f ? timer * krInvFontScaleY : -1.0f;
         CFeSpriteDef **entry = (CFeSpriteDef **)EntryRaw((signed char)m_8e5);
         if (*entry)
             (*entry)->m_2C = a;
@@ -3252,18 +3388,6 @@ void CB3SatNavComponent::Func_DDCF0()
 
 // Phase times of the picker's intro (dynamic initialisers in the game: .data 0x571560..0x5717D0, values
 // read from the start-up snapshot; names are placeholders).
-static float kIntroDiv    = 0.525000036f;     // 0x571590 (initialiser 0x2AF3C0)
-static float kIntroT1     = 0.1f;       // 0x571560
-static float kIntroT4     = 0.5f;       // 0x5717D0
-static float kIntroLen4   = 0.425f;     // 0x5716CC
-static float kIntroT5     = 0.525f;     // 0x5715B8
-static float kIntroT6     = 0.525f;     // 0x5716D4
-static float kIntroT7     = 0.525f;     // 0x57178C
-static float kIntroT9     = 0.924999952f;     // 0x57161C (initialiser 0x2AF320: kIntroT6 + 0.4)
-static float kIntroT8     = 0.924999952f;     // 0x5717AC
-static float kIntroT10    = 1.425f;     // 0x5716B8
-static float kIntroT11    = 1.925f;     // 0x5715BC
-static float kIntroT12    = 2.225f;     // 0x57156C
 
 // The zoom of a backdrop image's texture window about its centre (the half rectangle): uv0 = centre - centre*s,
 // uv1 = centre*s + centre.
@@ -3362,7 +3486,7 @@ void CB3SatNavComponent::Func_DE220(float t)
     switch (Raw<int>(0x21C)) {
     case 0: {
         float a = Raw<float>(0x704) * 10.0f;
-        float b = Raw<float>(0x704) / kIntroDiv;
+        float b = Raw<float>(0x704) / krIntroMapTime;
         if (a > 1.0f)
             a = 1.0f;
         if (b > 1.0f)
@@ -3370,18 +3494,18 @@ void CB3SatNavComponent::Func_DE220(float t)
         float d = b * -0.975f;
         ZoomUV(uv0, uv1, centre, d + 1.0f);
         SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, a);
-        if (Raw<float>(0x704) >= kIntroT1)
+        if (Raw<float>(0x704) >= krIntroPhase1)
             Raw<int>(0x21C) = 1;
         break;
     }
     case 1: {
-        float b = Raw<float>(0x704) / kIntroDiv;
+        float b = Raw<float>(0x704) / krIntroMapTime;
         if (b > 1.0f)
             b = 1.0f;
         float d = b * -0.975f;
         ZoomUV(uv0, uv1, centre, d + 1.0f);
         SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, 1.0f);
-        if (Raw<float>(0x704) >= kIntroT3) {
+        if (Raw<float>(0x704) >= krIntroPhase2) {
             Raw<int>(0x21C) = 3;
             return;
         }
@@ -3390,27 +3514,27 @@ void CB3SatNavComponent::Func_DE220(float t)
     case 2: {
         SetSpriteColour(Raw<CFeSprite *>(0x204), 1.0f, 1.0f, 1.0f, 1.0f);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
-        if (Raw<float>(0x704) >= kIntroT2)
+        if (Raw<float>(0x704) >= krIntroPhase3)
             Raw<int>(0x21C) = 3;
         break;
     }
     case 3: {
-        float b = (Raw<float>(0x704) - kIntroT2 + g_k3A69B4) / kIntroDiv;
+        float b = (Raw<float>(0x704) - krIntroPhase3 + g_k3A69B4) / krIntroMapTime;
         if (b > 1.0f)
             b = 1.0f;
         float d = b * -0.975f;
         float zs = d + 1.0f;
         ZoomUV(uv0, uv1, centre, zs);
         SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, 1.0f);
-        if (Raw<float>(0x704) >= kIntroT4)
+        if (Raw<float>(0x704) >= krIntroPhase4)
             Raw<int>(0x21C) = 4;
         break;
     }
     case 4: {
-        float x = Raw<float>(0x704) - kIntroT4;
-        float y = (Raw<float>(0x704) - kIntroT2 + g_k3A69B4) / kIntroDiv;
+        float x = Raw<float>(0x704) - krIntroPhase4;
+        float y = (Raw<float>(0x704) - krIntroPhase3 + g_k3A69B4) / krIntroMapTime;
         float fade = x * 40.0f;
-        x = x / kIntroLen4;
+        x = x / krIntroTextTime;
         if (fade > 1.0f)
             fade = 1.0f;
         if (y > 1.0f)
@@ -3425,19 +3549,19 @@ void CB3SatNavComponent::Func_DE220(float t)
         SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, 1.0f);
         ZoomUV(uv0, uv1, centre, zx);
         SetBackdropFade(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, fade);
-        if (Raw<float>(0x704) >= kIntroT5)
+        if (Raw<float>(0x704) >= krIntroPhase5)
             Raw<int>(0x21C) = 5;
         break;
     }
     case 5: {
         *((char *)&g_game + 0x2D09A) = 1;
-        float x = (Raw<float>(0x704) - kIntroT4) / kIntroLen4;
+        float x = (Raw<float>(0x704) - krIntroPhase4) / krIntroTextTime;
         if (x > 1.0f)
             x = 1.0f;
         float dx = x * -0.75f;
         ZoomUV(uv0, uv1, centre, dx + 1.0f);
         SetBackdrop(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, 1.0f);
-        if (Raw<float>(0x704) >= kIntroT7) {
+        if (Raw<float>(0x704) >= krIntroPhase6) {
             Raw<int>(0x21C) = 7;
             return;
         }
@@ -3446,11 +3570,11 @@ void CB3SatNavComponent::Func_DE220(float t)
     case 6:
         SetSpriteColour(Raw<CFeSprite *>(0x208), 1.0f, 1.0f, 1.0f, 1.0f);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
-        if (Raw<float>(0x704) >= kIntroT6)
+        if (Raw<float>(0x704) >= krIntroPhase7)
             Raw<int>(0x21C) = 7;
         break;
     case 7: {
-        float x = (Raw<float>(0x704) - kIntroT6 + 0.025f) / kIntroLen4;
+        float x = (Raw<float>(0x704) - krIntroPhase7 + 0.025f) / krIntroTextTime;
         if (x > 1.0f)
             x = 1.0f;
         float m = 1.0f - x;
@@ -3460,7 +3584,7 @@ void CB3SatNavComponent::Func_DE220(float t)
         float zs = dx + 1.0f;
         ZoomUV(uv0, uv1, centre, zs);
         SetBackdrop(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, 1.0f);
-        if (Raw<float>(0x704) >= kIntroT9) {
+        if (Raw<float>(0x704) >= krIntroPhase8) {
             SatNavResolveCue();
             Raw<int>(0x21C) = 9;
             return;
@@ -3472,14 +3596,14 @@ void CB3SatNavComponent::Func_DE220(float t)
         SetBackdrop(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, 1.0f);
         SetSpriteColour(Raw<CFeSprite *>(0x20C), 1.0f, 1.0f, 1.0f, 1.0f);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
-        if (Raw<float>(0x704) >= kIntroT8) {
+        if (Raw<float>(0x704) >= krIntroPhase9) {
             SatNavResolveCue();
             Raw<int>(0x21C) = 9;
         }
         break;
     }
     case 9: {
-        float y = (Raw<float>(0x704) - kIntroT8) * 2.0f;
+        float y = (Raw<float>(0x704) - krIntroPhase9) * 2.0f;
         if (y > 1.0f)
             y = 1.0f;
         y = y * 2.0f - 1.0f;
@@ -3489,14 +3613,14 @@ void CB3SatNavComponent::Func_DE220(float t)
         float y2 = y * y;
         SetSpriteColour(Raw<CFeSprite *>(0x210), 1.0f, 1.0f, 1.0f, y2 * y2);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
-        if (Raw<float>(0x704) >= kIntroT10) {
+        if (Raw<float>(0x704) >= krIntroPhase10) {
             SatNavResolveCue();
             Raw<int>(0x21C) = 10;
         }
         break;
     }
     case 10: {
-        float y = (Raw<float>(0x704) - kIntroT10) * 2.0f;
+        float y = (Raw<float>(0x704) - krIntroPhase10) * 2.0f;
         if (y > 1.0f)
             y = 1.0f;
         y = y * 2.0f - 1.0f;
@@ -3513,14 +3637,14 @@ void CB3SatNavComponent::Func_DE220(float t)
         SetSpriteColour(c, Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, w);
         SetSpriteColour(c, Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, w);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
-        if (Raw<float>(0x704) >= kIntroT11) {
+        if (Raw<float>(0x704) >= krIntroPhase11) {
             SfxPlayInline(g_sfx.m_channelB, 0xB1364C0B2E8A8000ui64, 0.4f, 1.0f, false, 0.0f);
             Raw<int>(0x21C) = 11;
         }
         break;
     }
     case 11: {
-        float x = (Raw<float>(0x704) - kIntroT11) * (10.0f / 3.0f);
+        float x = (Raw<float>(0x704) - krIntroPhase11) * (10.0f / 3.0f);
         if (x > 1.0f)
             x = 1.0f;
         Func_E1AF0(x);
@@ -3532,7 +3656,7 @@ void CB3SatNavComponent::Func_DE220(float t)
         SetSpriteColour(c, Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, 1.0f);
         SetSpriteColour(c, Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, 1.0f);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
-        if (Raw<float>(0x704) >= kIntroT12)
+        if (Raw<float>(0x704) >= krIntroPhase12)
             Raw<int>(0x21C) = 12;
         break;
     }
@@ -3788,12 +3912,12 @@ void CB3SatNavComponent::Func_E0080(float dt)
     t += Raw<float>(0x708);
     Raw<float>(0x708) = t;
     float &timer = Raw<float>(0x708);
-    timer = ClampF(t, 0.0f, kPickMax);
+    timer = ClampF(t, 0.0f, krPickTotalTime);
     if (0.4f > timer) {
         Func_E09F0();
         return;
     }
-    float u = (timer - 0.4f) * kPickScale;
+    float u = (timer - 0.4f) * krInvPickSlide;
     CPickSlot *b = &Raw<CPickSlot>(0x80);
     CPickSlot *a = &Raw<CPickSlot>(0x40);
     if (!a->spr0)
@@ -3809,7 +3933,6 @@ void CB3SatNavComponent::Func_E0080(float dt)
     }
 }
 
-extern float g_fePickStart;             // 0x00571724 (dynamic initialiser: 0.4)
 
 // esc236 R11 forwarders (esc195 form): E0250 is W (its CVec2 locals) and E1F10 holds a CVec2 too; a direct call
 // from such a body moves the callee's EBX `this` to the stack (E0740: game this=EBX direct).
@@ -3817,7 +3940,6 @@ static __forceinline void PickE0740(CB3SatNavComponent *w)
 {
     w->Func_E0740();
 }
-float g_fePickStart = StartValue(0.4f);                  // 0x00571724
 
 // FUNCTION: 0x000e0250 ?Func_E0250@CB3SatNavComponent@@QAEXM@Z (MATCH since m22w, 11 -> 0: a dead copy of ClampF * kPickScale and EventFirstId in front, see the body; history: m9w 11 unchanged, 14 forms: a multiply by one, equal arms on the clamp result, kPickScale or its address, volatile kPickScale, a BLOCK_BORDER all the same. h1i 30 -> 11: both blocks compute u in one expression and the second adds a named CVec2 shift to q. Left: the first block's `u * kPickScale` loads kPickScale first (the game u); 24 forms give 11 or 17. Before h1i: 30; w2b permuter: the second block's tail duplicated in an always-true `if (a) {T} else {T}` (a is &this->m_40) scores 11, NOT kept (not plausible source; the block layout it changes is the lead); left: the first block's `u * kPickScale` loads the constant first (game `movss xmm0,[u]` hoisted above the EventFirstId `test ecx,ecx`), kPickScale * u / ClampF()*k / split declarations all 11; esc236 101 -> 36: convention and frame are the game's now (this on the stack -> EBX, dt XMM0, ret 4, E0740 called with EBX direct): E0740 through the PickE0740 forwarder (R11 wrapper), E1F10's call through PickE0250, CONV_STACK_THIS, the slid value in a new local `e` (reassigning dt kept dt on the stack), `b` declared after the first block, `q = CVec2(q.x + w, q.y)` (the game's temporary copied back into q's slot), FeSlotSlideFrom __stdcall; left: two loads in the other operand order (`u * kPickScale`: game loads u first; `q.x + w`: game loads q.x into a new register); `*(MATCH_VOLATILE float *)&q.x + w` gives 17 but no MATCH (not kept); tried for u: `kPickScale * u`, `u *= k`, `ClampF() * k`, a reference, a volatile read (43); earlier esc198: CVec2 locals in helpers, driver helper drops)
 // f40b (30, no change; docs/research/batches/f40b.md): two basins only. 30: `w + q.x`, a `qx` local, the product in
@@ -3834,8 +3956,8 @@ void CB3SatNavComponent::Func_E0250(float dt)
     // m22w: never runs. VC numbers the operands of an inlined expression at its first expansion: with this one in front,
     // the first `u * kPickScale` below loads u first, as the second one does (11 -> 0). Both inlines are needed.
     if (0)
-        dt = ClampF(dt, 0.0f, 0.8f) * kPickScale + (float)EventFirstId(Raw<int>(0x300));
-    float start = g_fePickStart;
+        dt = ClampF(dt, 0.0f, 0.8f) * krInvPickSlide + (float)EventFirstId(Raw<int>(0x300));
+    float start = krPickStartTime;
     float timer = dt;
     timer += Raw<float>(0x708);
     Raw<float>(0x708) = timer;
@@ -3848,24 +3970,20 @@ void CB3SatNavComponent::Func_E0250(float dt)
     if (!a->spr0)
         PickE0740(this);
     if (a->spr0) {
-        float u = ClampF(e, 0.0f, 0.8f) * kPickScale;
+        float u = ClampF(e, 0.0f, 0.8f) * krInvPickSlide;
         CVec2 p = *GetTrackPoint(GetEventTrack(EventFirstId(Raw<int>(0x300))));
         FeSlotSlideTo(a, &p, u);
     }
     CPickSlot *b = &Raw<CPickSlot>(0x80);
     if (b->spr1) {
-        float u = ClampF(e, 0.0f, 0.8f) * kPickScale;
+        float u = ClampF(e, 0.0f, 0.8f) * krInvPickSlide;
         CVec2 q = *GetTrackPoint(GetEventTrack(EventFirstId(Raw<int>(0x300))));
         CVec2 shift(a->spr0->size.x / Raw<CFeSpriteDef *>(0x228)->size.x, 0.0f);
         q = q + shift;
         FeSlotSlideFrom(&q, b, u, 1);
     }
 }
-extern float g_feLayoutRefW;            // 0x005716DC (dynamic initialiser: 416.0)
-#define g_fe571610 kPickRootX           // b3x: one object, 0x571610 (0xDC518 and 0xE0E12 read the same address)
-extern float g_fe571778;                // 0x00571778 (dynamic initialiser: 400.0)
 
-extern float g_feFadeRate;              // 0x005715F0 (dynamic initialiser in the game)
 
 // One sprite's alpha fades by k, down to 0 (the colour block is copied through a local).
 static __forceinline void FeFadeSpriteAlpha(CFeSpriteDef *spr, float k)
@@ -3876,16 +3994,13 @@ static __forceinline void FeFadeSpriteAlpha(CFeSpriteDef *spr, float k)
         spr->colour = c;
     }
 }
-float g_feLayoutRefW = StartValue(416.0f);               // 0x005716DC
-float g_fe571778 = StartValue(400.0f);                   // 0x00571778
-float g_feFadeRate = StartValue(2.5f);                   // 0x005715F0
 
 // FUNCTION: 0x000e0440 ?Func_E0440@CB3SatNavComponent@@QAEXH@Z
 // Fades out the picker's slot sprites: four slots of three sprites (+0x40, stride 0x10), then
 // the extra slot at +0x80 (sprites 1, 2, 3, 0); arg is the frame time (a float, on the stack).
 void CB3SatNavComponent::Func_E0440(int arg)
 {
-    float k = g_feFadeRate * *(float *)&arg;
+    float k = krInvPickFadeTime * *(float *)&arg;
     CFeSpriteDef **s = &Raw<CFeSpriteDef *>(0x48);
     int n = 4;
     do {
@@ -4048,7 +4163,7 @@ void CB3SatNavComponent::Func_E09F0()
 // box origin and resets the scroll / flash state (hand-over from the loader).
 void CB3SatNavComponent::Func_E0CA0()
 {
-    float s = g_feLayoutRefW / (float)g_layoutBoxes[LayoutBase(m_region) + m_pos].w;
+    float s = krLayoutViewWidth / (float)g_layoutBoxes[LayoutBase(m_region) + m_pos].w;
     CVec2 *sc = &Raw<CVec2>(0x18);
     sc->x = s;
     sc->y = s;
@@ -4066,7 +4181,7 @@ void CB3SatNavComponent::Func_E0CA0()
     Func_DC3E0();
     CVec2 *act = (CVec2 *)Active();
     if (act)
-        *act = CVec2((g_fe571778 - g_fe571610) * 0.0f + g_fe571610, 0.0f);
+        *act = CVec2((krPanelShownX - krPanelHiddenX) * 0.0f + krPanelHiddenX, 0.0f);
     if (!g_sfx.m_countBusy) {
         g_sfx.m_countBusy = 60;
         SfxPlayInline(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
@@ -4092,12 +4207,12 @@ void CB3SatNavComponent::Func_E0E80()
     Func_E09F0();
     RefreshStatus();
     CVec2 *act = (CVec2 *)Active();
-    float zero = g_fe571668;
+    float zero = krBoxTotalTime;
     Raw<char>(0x8E7) = 0;
     Raw<char>(0x8E4) = 6;
     Raw<float>(0x704) = zero;
     if (act)
-        PickStoreActive(act, (g_fe571778 - g_fe571610) + g_fe571610);
+        PickStoreActive(act, (krPanelShownX - krPanelHiddenX) + krPanelHiddenX);
     SfxPlayInline(g_sfx.m_channelB, 0xE137FC2324D40000ui64, 0.24f, 1.0f, false, 0.0f);
     g_fe4A1D54 = false;
     if (g_fe4A1D50) {
@@ -4137,12 +4252,12 @@ bool CB3SatNavComponent::MovePrev()
 {
     if (m_isVehicle) {
         CVec4 on;
-        on = g_feColourOn;
+        on = kFullColour;
         if (m_sel == 0) {
             CVec4 c;
             c = on;
             if (Scroll() <= 1)
-                c = g_feColourOff;
+                c = kDimColour;
             if (ArrowUp())
                 ArrowUp()->colour = c;
             if (ArrowDown())
@@ -4160,7 +4275,7 @@ bool CB3SatNavComponent::MovePrev()
         CVec4 c;
         c = on;
         if (Scroll() <= 1)
-            c = g_feColourOff;
+            c = kDimColour;
         if (ArrowUp())
             ArrowUp()->colour = c;
         if (ArrowDown())
@@ -4178,14 +4293,14 @@ bool CB3SatNavComponent::MoveNext()
 {
     if (m_isVehicle) {
         CVec4 c;
-        c = g_feColourOn;
+        c = kFullColour;
         int max = ScrollMax();
         if (m_sel == 5) {
             int last = max - 1;
             if (Scroll() + 1 >= last)
-                c = g_feColourOff;
+                c = kDimColour;
             if (ArrowUp())
-                ArrowUp()->colour = g_feColourOn;
+                ArrowUp()->colour = kFullColour;
             if (ArrowDown())
                 ArrowDown()->colour = c;
             int n = Scroll();
@@ -4198,9 +4313,9 @@ bool CB3SatNavComponent::MoveNext()
             return false;
         }
         if (Scroll() + 1 >= max - 1)
-            c = g_feColourOff;
+            c = kDimColour;
         if (ArrowUp())
-            ArrowUp()->colour = g_feColourOn;
+            ArrowUp()->colour = kFullColour;
         if (ArrowDown())
             ArrowDown()->colour = c;
         Scroll()++;
@@ -4211,14 +4326,7 @@ bool CB3SatNavComponent::MoveNext()
     return true;
 }
 
-extern float g_fe57173C;                // 0x0057173C (dynamic initialiser, 1 / (1.2 - 0.4)-style scale)
 
-extern float g_fe_571598, g_fe_5716F4;  // 0x00571598, 0x005716F4 (dynamic initialisers: the start corner)
-extern float g_fe_5715FC, g_fe_57176C, g_fe_5717C4, g_fe_571798;    // 0x005715FC / 0057176C / 005717C4 / 00571798: phase end times
-extern float g_fe_571620, g_fe_571794, g_fe_571748, g_fe_5717B8;    // 0x00571620 / 00571794 / 00571748 / 005717B8: phase rate scales
-extern float g_fe_571630;               // 0x00571630 (slide-out rate)
-extern SVec4Init g_fe408150Data;  // 0x00408150 (.data: the reveal colour)
-#define g_fe408150 ((const CVec4 &)g_fe408150Data)
 
 // UpdateBars (this=EBX) reached through a wrapper with no aligned object (esc44): called directly
 // from the 16-aligned Func_E12D0 it costs UpdateBars 0xDD740 its MATCH.
@@ -4253,19 +4361,6 @@ static __forceinline void PlaceCorner(CFeSpritePair *pair, const CVec2 &p, float
     spr[0]->pos = CVec2(p.x - off * 12.0f, 0.0f);
     spr[1]->pos = CVec2(0.0f, p.y - off * 6.0f);
 }
-SVec4Init g_fe408150Data = { 1.0f, 1.0f, 1.0f, 0.3f };   // 0x00408150
-float g_fe_571630 = StartValue(3.3333333f);              // 0x00571630
-float g_fe_571620 = StartValue(2.5f);                    // 0x00571620
-float g_fe_571794 = StartValue(5.0f);                    // 0x00571794
-float g_fe_571748 = StartValue(1.25f);                   // 0x00571748
-float g_fe_5717B8 = StartValue(2.5f);                    // 0x005717B8
-float g_fe_5715FC = StartValue(0.3f);                    // 0x005715FC
-float g_fe_57176C = g_fe_5715FC + 0.4f;                  // 0x0057176C
-float g_fe_5717C4 = StartValue(0.90000004f);             // 0x005717C4
-float g_fe_571798 = StartValue(1.7f);                    // 0x00571798
-float g_fe_571598 = g_fe_5716C4 + 12.0f;                 // 0x00571598
-float g_fe_5716F4 = g_fe_5715F4 + 6.0f;                  // 0x005716F4
-float g_fe57173C = StartValue(2.5f);                     // 0x0057173C
 
 // FUNCTION: 0x000e12d0 ?Func_E12D0@CB3SatNavComponent@@QAEXM_N@Z (MATCH i3w 235 -> 0: `target`
 // set in each of the last three arms, the two corners through PlaceCorner, the slide-in's start corner built twice, the zero
@@ -4278,7 +4373,7 @@ float g_fe57173C = StartValue(2.5f);                     // 0x0057173C
 // phases, places the two edge pairs and the list sprites, fades them and sets the box sprite (+0x214).
 void CB3SatNavComponent::Func_E12D0(float t, bool flag)
 {
-    CVec2 start(g_fe_571598, g_fe_5716F4);
+    CVec2 start(krCursorEndX, krCursorEndY);
     CVec2 cur;
     CVec2 target;
     CVec2 boxPos = GetLayoutBoxPos(m_region, m_pos);
@@ -4286,8 +4381,8 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
     float k, grow, off, alpha, down, barsT;
     bool bars = false;
     Flag8E8() = true;
-    if (t <= g_fe_5715FC) {
-        k = g_fe_571630 * t;
+    if (t <= krMoveInEnd) {
+        k = krInvMoveInTime * t;
         grow = 0.0f;
         alpha = 1.0f - k;
         cur = Raw<CVec2>(0x28);
@@ -4301,11 +4396,11 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
             SfxPlayInline(channel, 0xE137F7FCF1000000ui64, 0.3f, 1.0f, false, 0.0f);
         }
     } else {
-        if (t <= g_fe_57176C) {
-            k = (t - g_fe_5715FC) * g_fe_571620;
+        if (t <= krBoxGrowEnd) {
+            k = (t - krMoveInEnd) * krInvBoxGrowTime;
             grow = 0.0f;                    // before the two points (i1w: 368 -> 333)
             // i3w: the slide's start corner is built twice; as a named local its two loads come in another order
-            cur = (boxEnd - CVec2(g_fe_57164C, g_fe_57177C)) * k + CVec2(g_fe_57164C, g_fe_57177C);
+            cur = (boxEnd - CVec2(krCursorStartX, krCursorStartY)) * k + CVec2(krCursorStartX, krCursorStartY);
             target = (boxPos - start) * k + start;
             alpha = 1.0f;
             down = 0.0f;
@@ -4317,8 +4412,8 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
                 SfxPlayInline(channel, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
             }
         } else {
-            if (t <= g_fe_5717C4) {
-                k = (t - g_fe_57176C) * g_fe_571794;
+            if (t <= krBoxHoldEnd) {
+                k = (t - krBoxGrowEnd) * krInvBoxHoldTime;
                 grow = 0.0f;
                 cur = boxEnd;
                 target = boxPos;            // i3w: in each of the three arms, not once after them
@@ -4327,8 +4422,8 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
                 alpha = 1.0f;
                 barsT = 0.0f;
                 bars = true;
-            } else if (t <= g_fe_571798) {
-                k = (t - g_fe_5717C4) * g_fe_571748;
+            } else if (t <= krBoxShrinkEnd) {
+                k = (t - krBoxHoldEnd) * krInvBoxShrinkTime;
                 if (flag) {
                     float degrees = k * 90.0f;
                     grow = Sin(degrees * g_k3A1248);
@@ -4343,7 +4438,7 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
                 down = 0.0f;
                 off = 0.0f;
             } else {
-                k = (t - g_fe_571798) * g_fe_5717B8;
+                k = (t - krBoxShrinkEnd) * krInvBoxFadeTime;
                 grow = 1.0f;
                 cur = boxEnd;
                 target = boxPos;
@@ -4366,12 +4461,12 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
     Func_DA910(down);
     Func_E1CA0(k);
     if (CVec2 *line = Raw<CVec2 *>(0x24C)) {
-        *line = CVec2(g_fe571610 + (g_fe571778 - g_fe571610) * grow, 0.0f);
+        *line = CVec2(krPanelHiddenX + (krPanelShownX - krPanelHiddenX) * grow, 0.0f);
     }
     CallUpdateBars(this, barsT);
     CFeSpriteDef *box = Raw<CFeSpriteDef *>(0x214);
     if (bars) {
-        SetBoxSprite(box, boxPos, boxEnd, g_fe408150);
+        SetBoxSprite(box, boxPos, boxEnd, kCursorColour);
     } else {
         CVec4 none;
         for (int i = 0; i < 4; i++)         // unrolled by VC (i3w)
@@ -4495,11 +4590,11 @@ void CB3SatNavComponent::Func_E1F10(float dt)
     case 5: {
         float t = Raw<float>(0x704) + dt;
         Raw<float>(0x704) = t;
-        if (g_fe571668 > t) {
+        if (krBoxTotalTime > t) {
             Func_E12D0(t, true);
         } else {
             Func_DAED0();
-            Func_E12D0(g_fe571668, true);
+            Func_E12D0(krBoxTotalTime, true);
             Raw<float>(0x704) = 0.0f;
             Raw<float>(0x708) = 0.0f;
             Raw<signed char>(0x8E4) = 3;
@@ -4532,7 +4627,7 @@ void CB3SatNavComponent::Func_E1F10(float dt)
     case 1: {
         m_710 = dt + m_710;
         if (g_k3B16E8 > m_710) {
-            dt = m_710 * g_fe57173C;
+            dt = m_710 * krInvCursorFlashTime;
         } else {
             dt = 1.0f;
             m_last = m_pos;
@@ -4564,9 +4659,6 @@ void CB3SatNavComponent::Func_E1F10(float dt)
         break;
     }
 }
-SVec4Init g_feColourFadeData = { 1.0f, 1.0f, 1.0f, 0.35f }; // 0x00408100
-SVec4Init g_feColourOnData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x004081A0
-SVec4Init g_feColourOffData = { 1.0f, 1.0f, 1.0f, 0.3f }; // 0x004081B0
 // ==== end of data ====
 
 // ---- widgets_004.cpp until q2x (tools/filemerge.py) ----

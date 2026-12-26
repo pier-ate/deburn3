@@ -117,19 +117,7 @@ __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned sh
     }
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
-// 0xF68E0 CFeSprite::SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
-void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
-{
-    ALIGN_NEED();
-    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
-    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
-    g_feSink[14] = (int)text;
-    g_feSink[15] = (int)pivot;
-    g_feClob();
-    this->pos = *pos;
-    this->colour = *colour;
-    this->colour.w = colour2->w + height + scale + maxWidth + flags;
-}
+// 0xF68E0 CFeSprite::SetText is the real body of render_004.cpp (C_vt_003AB490.textsprite.cpp; q21x).
 // 0x1412B0 CSfxPlayer::PlayMedal: this=ESI, medal=EAX, ding=CL; a leaf-ish function that keeps ESI.
 void CSfxPlayer::PlayMedal(int medal, bool ding)
 {

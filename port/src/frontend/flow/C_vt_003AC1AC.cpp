@@ -2,9 +2,6 @@
 // menu's fifth row (PC SETTINGS, port/src/frontend/screens/C_vt_003AC0C8.cpp) enters the options flow state
 // C_vt_003AC174 (+0x400) with kPcSettingsFlowArg, as GAMEPLAY / AUDIO / CONTROLLERS enter it with 0 / 1 / 3.
 // Everything else is the src/ code as it is.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 

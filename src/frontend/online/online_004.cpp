@@ -23,7 +23,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "frontend/online/screens_online_004.h"
 #include <string.h>
 #include "audio/sfxplayer.h"
@@ -644,13 +643,10 @@ void COnlineScreen3ABDF4::ResetMenu()
     }
 }
 
-extern CVec2 g_fe_406C60;               // 0x00406C60 (placeholder names: the help box layout, 0xA80F0)
-extern SVec2Init g_fe_406C68Data;  // 0x00406C68
-#define g_fe_406C68 ((CVec2 &)g_fe_406C68Data)
-extern SVec2Init g_fe_406C70Data;  // 0x00406C70
-#define g_fe_406C70 ((CVec2 &)g_fe_406C70Data)
-extern SVec2Init g_fe_406C78Data;  // 0x00406C78
-#define g_fe_406C78 ((CVec2 &)g_fe_406C78Data)
+extern const CVec2 kHelpBoxPosition;  // 0x00406C60 (placeholder names: the help box layout, 0xA80F0)
+extern const CVec2 kHelpBoxPivot;  // 0x00406C68
+extern const CVec2 kHelpBoxSize;  // 0x00406C70
+extern const CVec2 kHelpTextSize;  // 0x00406C78
 
 // FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ
 // Enters state 1 (remembering the old state in m_45c): closes the arrows widget and builds the
@@ -667,11 +663,11 @@ void COnlineScreen3ABDF4::Func_A80F0()
     g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x40000144, 0xF);
     CB3ChatDisplayComponent &w = g_widgetMgr.m_w4160;
-    w.Raw<CVec2>(0x840) = g_fe_406C60;
-    w.Raw<CVec2>(0x848) = g_fe_406C68;
-    w.Raw<CVec2>(0x850) = g_fe_406C70;
-    w.Raw<CVec2>(0x858) = g_fe_406C78;
-    w.Raw<CVec2>(0x10) = g_fe_406C78;
+    w.Raw<CVec2>(0x840) = kHelpBoxPosition;
+    w.Raw<CVec2>(0x848) = kHelpBoxPivot;
+    w.Raw<CVec2>(0x850) = kHelpBoxSize;
+    w.Raw<CVec2>(0x858) = kHelpTextSize;
+    w.Raw<CVec2>(0x10) = kHelpTextSize;
     w.Raw<float>(0xA8) = 16.0f;
     {
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
@@ -861,9 +857,9 @@ inline void CloseMenuWidget()
 }
 
 // Layout of the prompt help box (placeholder names; .data 0x406C80, 0x406C88, 0x4A3270).
-extern CVec2 g_fe_406C80;
-extern CVec2 g_fe_406C88;
-extern CVec2 g_fe_4A3270;
+extern const CVec2 kPromptBoxPosition;
+extern const CVec2 kPromptBoxSize;
+extern const CVec2 kPromptBoxPivot;
 
 // FUNCTION: 0x000a8ba0 (MATCH: spritePos local, y += 2, root loaded into a local, then the pos store; ddcb4)
 // Sets up the help text box after a pop-up state (called from RestoreState): hides the prompt
@@ -872,10 +868,10 @@ void Func_A8BA0()
 {
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
     CB3ChatDisplayComponent &w = g_widgetMgr.m_w4160;
-    w.Raw<CVec2>(0x840) = g_fe_406C80;
-    w.Raw<CVec2>(0x848) = g_fe_4A3270;
-    w.Raw<CVec2>(0x858) = w.Raw<CVec2>(0x850) = g_fe_406C88;
-    w.Raw<CVec2>(0x10) = g_fe_406C88;
+    w.Raw<CVec2>(0x840) = kPromptBoxPosition;
+    w.Raw<CVec2>(0x848) = kPromptBoxPivot;
+    w.Raw<CVec2>(0x858) = w.Raw<CVec2>(0x850) = kPromptBoxSize;
+    w.Raw<CVec2>(0x10) = kPromptBoxSize;
     w.Raw<float>(0xA8) = 9.0f;
     {
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
@@ -1137,7 +1133,4 @@ void OnlinePromptCallbackB(char flag, void *user)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-SVec2Init g_fe_406C68Data = { 0.0f, 1.0f };              // 0x00406C68
-SVec2Init g_fe_406C70Data = { 560.0f, 96.0f };           // 0x00406C70
-SVec2Init g_fe_406C78Data = { 560.0f, 240.0f };          // 0x00406C78
 // ==== end of data ====

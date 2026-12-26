@@ -12,6 +12,8 @@ static void (*volatile g_clob)();
 // first, origin/count/uvs on the stack; Draw2DRects has an `and esp,-8` frame). Were unresolved (/FORCE).
 #include "core/conv.h"
 #include "common/align.h"
+#include "frontend/textsprite.h"
+#include "cg1/twod.h"
 static volatile int g_poly[6];
 int g_polyColourShift, g_rectsColourShift;
 // esc676: Draw2DTexturedStrip = the real render2d_006.cpp body (r2d6 case file).
@@ -65,4 +67,19 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, u
     g_measurePin(text, flags);
     CallRects(spr, (void *)text);
     CallStrip(spr, (void *)text);
+}
+
+// ---- the driver of render_005.cpp before the merge (tools/filemerge.py) ----
+void NullFunction();
+// esc676: Draw2DTexturedStrip = the real render2d_006.cpp body (r2d6 case file).
+// DrawTextSpriteCb (0xF8B90) and BuildTextSpriteStrip (0xF86A0) are the real (draft) bodies in the source
+// file (p559); their 2D-library callees are left unresolved.
+void *volatile harness_escape[] = { (void *)&NullFunction };
+
+CVec2 g_pos, g_pivot;
+extern "C" __declspec(dllexport) void HarnessEntry_render_005(CTextSprite *spr, const wchar_t *text, float h, float mw)
+{
+    g_pos.x = h;
+    g_pos.y = mw;
+    SetupTextSprite(spr, &g_pos, &g_pivot, 60.0f, text, 384.0f);
 }

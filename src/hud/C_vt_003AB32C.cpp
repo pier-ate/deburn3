@@ -21,7 +21,6 @@
 const float krPopupTime = 0.6f;
 
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include "hud/hud3ab32cwidget.h"
 #include "score/scoremessage.h"
 #include "core/conv.h"
@@ -334,16 +333,16 @@ bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
     m_spriteA = view->AllocSprite(pool, m_root);
     m_spriteB = view->AllocSprite(pool, m_root);
     // Both widths are the full 640-unit screen (the game's xmm4 = this TU's H5 copy at 0x54F5C0, 640 after the
-    // .CRT$XCU initialisers). The draft had kH4_Epsilon (0.001): the reason line was laid out 0.001 units wide,
+    // .CRT$XCU initialisers). The draft had krOneOverFarDistance (0.001): the reason line was laid out 0.001 units wide,
     // so nothing showed under CRASHED! (mvploop76 r7 vs o4: sprite size.x 0.001 vs 640).
-    CVec2 panelSize(kScreenWidth, krPopupPanelHeight);
+    CVec2 panelSize(krScreenWidth, krPopupPanelHeight);
     CVec2 panelPivot(0.0f, 0.0f);
-    CVec2 panelAnchor(0.0f, kLetterboxBottom - krPopupPanelHeight);
+    CVec2 panelAnchor(0.0f, krLetterboxBottomBarTop - krPopupPanelHeight);
     ((CFeSpriteSetup *)m_spriteB)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
     m_bar = m_spriteA;
     CVec2 scale(0.0f, 0.5f);
-    CVec2 extent(kScreenWidth, krPopupTextHeight);
-    CVec2 origin(0.0f, kLetterboxBottom - 16.0f);
+    CVec2 extent(krScreenWidth, krPopupTextHeight);
+    CVec2 origin(0.0f, krLetterboxBottomBarTop - 16.0f);
     m_bar->SetPopupBar(&origin, &extent, &scale, *(void **)((char *)m_progress + 0x278));
     return true;
 }
@@ -376,8 +375,8 @@ void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int pre
         SetVisible(fadeIn);
     if (fadeIn)
         t = 1.0f - t;
-    CVec2 base(0.0f, kLetterboxBottom - krPopupPanelHeight);
-    CVec2 p = CVec2(t * 0.0f, kLetterboxHeight * t) + base;     // a whole vector sum: base.x (0) gives the zero one more use
+    CVec2 base(0.0f, krLetterboxBottomBarTop - krPopupPanelHeight);
+    CVec2 p = CVec2(t * 0.0f, krLetterboxBottomBarHeight * t) + base;     // a whole vector sum: base.x (0) gives the zero one more use
     m_spriteB->pos = p;
     CVec4 colour;
     colour.x = 1.0f;

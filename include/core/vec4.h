@@ -22,13 +22,20 @@
 
 // 1.0f splatted by Normalise through its address, so every module that uses Normalise gets its
 // own .rdata copy (internal linkage); the copy used by the out-of-line Normalise is 0x003832AC.
-#if defined(B3_HEADER_CONSTS) || defined(CORE_CONSTS_MATHCONSTS_H)
+#if defined(CORE_CONSTS_MATHCONSTS_H) && !defined(CORE_CONSTS_UNITSCALE_H)
+// (q21x) The game's file has no krUnitScale (thirteen files of cg1/): it must not get one from here, the file's own constants stand in its place.
+#define kVec4OneSS      _mm_set_ss(1.0f)
+#define kVec4ZeroLenSq  2.3283064e-10f
+#elif defined(B3_HEADER_CONSTS) || defined(CORE_CONSTS_MATHCONSTS_H)
 // (q1x, q6x: also in a file that includes the game's header constants itself) The game's name for it is krUnitScale: 0x3832AC is dword 15 of its file's header constants, the lone 1.0 behind the maths constants.
 #include "core/consts/unitscale.h"
 #define kVec4One        krUnitScale
 #define kVec4ZeroLenSq  2.3283064e-10f      // a literal: 0x3B191C is in the pool, no file has a copy of its own
 #else
 const float kVec4One = 1.0f;
+#endif
+#ifndef kVec4OneSS
+#define kVec4OneSS      _mm_load1_ps(&kVec4One)
 #endif
 
 struct __declspec(align(16)) CVec4
@@ -95,7 +102,7 @@ struct __declspec(align(16)) CVec4
         __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
         len = _mm_add_ss(len, zwxy);
         len = _mm_sqrt_ss(len);
-        __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+        __m128 inv = _mm_div_ss(kVec4OneSS, len);
         v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
     }
 
@@ -211,7 +218,7 @@ inline __declspec(noinline) float CVec4::NormaliseLength()
     len = _mm_sqrt_ss(len);
     float length;
     _mm_store_ss(&length, len);
-    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+    __m128 inv = _mm_div_ss(kVec4OneSS, len);
     v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
     return length;
 }

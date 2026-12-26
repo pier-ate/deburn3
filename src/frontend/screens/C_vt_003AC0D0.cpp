@@ -23,7 +23,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 228 of config/xcu/header_profiles.csv).
 
@@ -47,7 +46,7 @@ inline float UnplacedConstants228(float r) { return r * krPopupWidth; }
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern char g_fe_3EAFD8[];              // 0x003EAFD8 the item records of the vibration menu
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45 (the first of a per-player array)
-extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // The three fields every pad entry sets first, written through the entry's pointer.
 static inline void SetPadMenuBody(SMenuBody *b, int style)
@@ -117,7 +116,7 @@ bool C_vt_003AC0D0::Func_82FC0(bool x)
     if (x) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(0, (int)(g_game.padSwitch[player] == 0), g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(0, (int)(g_game.padSwitch[player] == 0), krItemTextCentreX[type]);
         g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x2B8 / 4]);
         // Open (0xB9620), expanded.
         CONV_ALIGN16_OBJ();
@@ -141,7 +140,7 @@ bool C_vt_003AC0D0::Func_82FC0(bool x)
         for (int i = 0; i < 4; i++) {
             unsigned char type = g_widgetMgr.m_w0B9C.Items()[i].type;
             if (type != 0 && type != 6)
-                g_widgetMgr.m_w0B9C.SetItem(i, (int)(g_game.padSwitch[i] == 0), g_fe_572104[type]);
+                g_widgetMgr.m_w0B9C.SetItem(i, (int)(g_game.padSwitch[i] == 0), krItemTextCentreX[type]);
         }
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2B8 / 4]);
         g_widgetMgr.m_w0000.Open(0);
@@ -211,7 +210,7 @@ void C_vt_003AC0D0::Slot0()
         g_game.padSwitch[slot] = !g_game.padSwitch[slot];
         unsigned char type = ((unsigned char *)g_widgetMgr.m_w0B9C.m_10)[m_cursor * 0x14 + 0xD];
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(m_cursor, (int)!g_game.padSwitch[slot], g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(m_cursor, (int)!g_game.padSwitch[slot], krItemTextCentreX[type]);
         g_sfx.Func_141400();
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, 0x4B, 0);

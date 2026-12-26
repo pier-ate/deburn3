@@ -20,7 +20,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 243 of config/xcu/header_profiles.csv).
 
@@ -44,7 +43,7 @@ inline float UnplacedConstants243(float r) { return r * krPopupWidth; }
 #include "assets/trackregion.h"         // inline twins (Start expands Find/FindTrackIndex/GetRegion)
 #include "game/input.h"
 
-extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 #include "profile/calculateddata.h"
 
@@ -83,12 +82,12 @@ void C_vt_003ABF1C::ShowMenuMode2(unsigned short count)
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(1, on, krItemTextCentreX[type]);
     }
 }
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
@@ -416,7 +415,7 @@ void C_vt_003ABF1C::Func_8D020()
     int row = *(unsigned short *)(p + 0x24);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[row].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(row, *cur, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(row, *cur, krItemTextCentreX[type]);
     if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::Func_141400 inlined
         g_sfx.m_verticalStarted = true;
         if (g_sfx.m_enabled)
@@ -455,7 +454,7 @@ void C_vt_003ABF1C::Func_8D020()
         g_widgetMgr.m_w0B9C.SetItemEnabled(1, *(int *)(p + 0x1E0) > 1);
         type = g_widgetMgr.m_w0B9C.Items()[1].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x6B8), g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x6B8), krItemTextCentreX[type]);
     }
 }
 
@@ -495,17 +494,17 @@ void C_vt_003ABF1C::ShowMenuThree(unsigned short count)
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(1, on, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_w0B9C.Items()[2].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6c0);
-        g_widgetMgr.m_w0B9C.SetItem(2, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(2, on, krItemTextCentreX[type]);
     }
 }
 
@@ -530,12 +529,12 @@ void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(1, on, krItemTextCentreX[type]);
     }
 }
 
@@ -561,7 +560,7 @@ void C_vt_003ABF1C::ShowMenu(unsigned short count)
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6bc);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
     }
 }
 

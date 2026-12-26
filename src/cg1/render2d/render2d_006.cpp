@@ -1,5 +1,8 @@
 // 2D/UI rendering library: texture binding, sprite-pool free and render state setters,
 // config/tu_split.csv tu 548 (0x1C57C0-0x1C8690). Only the small functions are decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/smallranges.h"
 #include "cg1/twod.h"
 #include "frontend/feheap.h"
 #include "core/conv.h"
@@ -20,9 +23,13 @@
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
 
+// The file's own constant in front of its tables (row 567 of config/xcu/header_profiles.csv; 0x003A7C10).
+const float krColourScale = 255.0f;                                     // no reader found
+inline float UnplacedConstants567(float r) { return r * krColourScale; }
+
 // The 2D library's helpers as the camera sprite draw expands them (forward copies of the declarations below).
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
-extern int           g_2dPrimTable[][3];        // 0x003A7C28
+extern const int     g_2dPrimTable[][3];        // 0x003A7C28
 extern int           g_2dPrim;                  // 0x004A1AD0
 extern struct C2DVertex g_2dVerts[];            // 0x00752F78
 extern int           g_rsCount;                 // 0x0075DB60
@@ -77,7 +84,7 @@ static __forceinline CVec2 MinXYWithProductY(const CVec2 &src, float hy, float h
 
 // ---- 2D library internals (names are placeholders) ----------------------------------------
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
-extern int           g_2dPrimTable[][3];        // 0x003A7C28, 12 bytes per primitive kind
+extern const int     g_2dPrimTable[][3];        // 0x003A7C28, 12 bytes per primitive kind
 extern int           g_2dPrim;                  // 0x004A1AD0
 extern struct C2DVertex g_2dVerts[];            // 0x00752F78
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
@@ -95,7 +102,7 @@ struct C2DVertex
 // The render-state queue the primitive switch feeds (placeholder names; 0x42 is the queued state id).
 extern int g_rsCount;                   // 0x0075DB60
 extern int g_rsList[];                  // 0x0075DE20
-extern int g_2dPrimTable[][3];          // 0x003A7C28
+extern const int g_2dPrimTable[][3];          // 0x003A7C28
 
 extern int g_rsQueuedTab[];             // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
@@ -1079,6 +1086,10 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const unsigned long g_2dVSDecl[5] = { 0x20000000, 0x40220000, 0x40220001, 0x40400002, 0xffffffff }; // 0x003A7C14
+extern const int g_2dPrimTable[10][3] = {                // 0x003A7C28
+    { 8, 7424, 4 }, { 8, 7424, 2 }, { 6, 7424, 4 }, { 6, 7425, 4 }, { 6, 7424, 2 }, { 6, 7425, 2 }, { 5, 7424, 4 },
+    { 5, 7425, 4 }, { 5, 7424, 2 }, { 5, 7425, 2 },
+};
 int g_2dModeTab0[8];                                     // 0x004A1A90
 int g_2dModeTab1[8];                                     // 0x004A1AB0
 int g_2dPrim;                                            // 0x004A1AD0

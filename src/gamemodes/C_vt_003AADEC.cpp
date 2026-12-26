@@ -1,10 +1,5 @@
 // Save-flow state (provisional; config/tu_split.csv tu 31, 0x22520-0x22660, .CRT$XCU segment 25;
 // header blocks H2 H1 H3 H5 H4).
-#include "core/hconst/h2.h"
-#include "core/hconst/h1.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h5.h"
-#include "core/hconst/h4.h"
 #include "gamemodes/savestate.h"
 
 // FUNCTION: 0x00022520

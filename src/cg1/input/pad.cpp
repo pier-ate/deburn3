@@ -3,7 +3,6 @@
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include <string.h>
 #include "cg1/xinputpad.h"
 #include "game/input.h"

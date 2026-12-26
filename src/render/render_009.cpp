@@ -20,7 +20,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"            // g_k395D78
 #include <xtl.h>
 #include "render/lightvolume.h"

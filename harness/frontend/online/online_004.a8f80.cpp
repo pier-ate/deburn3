@@ -33,8 +33,8 @@ void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_on
 // ---- 0xA8BA0 ----
 #include "frontend/widgetmgr.h"
 #include "core/conv.h"
-CVec2 g_fe_406C80, g_fe_406C88, g_fe_4A3270;
-void *volatile g_a8ba0Escape[] = { &g_fe_4A3270 };
+static volatile float s_kPromptBoxPivot[2]; extern const CVec2 kPromptBoxPivot(s_kPromptBoxPivot[0], s_kPromptBoxPivot[1]); static volatile float s_kPromptBoxSize[2]; extern const CVec2 kPromptBoxSize(s_kPromptBoxSize[0], s_kPromptBoxSize[1]); static volatile float s_kPromptBoxPosition[2]; extern const CVec2 kPromptBoxPosition(s_kPromptBoxPosition[0], s_kPromptBoxPosition[1]);
+void *volatile g_a8ba0Escape[] = { (void *)&kPromptBoxPivot };
 // 0xC21F0 CB3ChatDisplayComponent::Func_C21F0: rows=EAX, this on the stack, ret 4; calls out.
 void CB3ChatDisplayComponent::Func_C21F0(int rows)
 {

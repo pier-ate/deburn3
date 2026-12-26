@@ -8,15 +8,13 @@
 CVec4 g_boxClipMin = CVec4(_mm_set_ps(0.0f, 1000.0f, 1000.0f, 1000.0f));       // 0x0040A5E0
 CVec4 g_boxClipMax = CVec4(_mm_set_ps(0.0f, -1000.0f, -1000.0f, -1000.0f));    // 0x0040A5F0
 // esc465: Func_126520's .data axes (passed by address to SignedAngleAbout / CMatrix::Rotation).
-CVec4 g_40ADE0 = CVec4(_mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f));     // 0x0040ADE0
-CVec4 g_40ADF0 = CVec4(_mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f));     // 0x0040ADF0
 #include "core/vec4init.h"
-extern CVec4F g_40AE00;                                         // 0x0040AE00: defined in src/traffic/C_vt_003B1188.cpp (p9x)
+extern const CVec4F kPartAxisX, kPartAxisY, kPartAxisZ;     // 0x0040ADE0, ADF0, AE00 (traffic_r378.cpp)
 // esc489: Func_126520's gravity (was a TU-private kPartGravity); the real definition is in
 // src/vehicle/C_vt_003B1108.cpp (static .data form, esc487).
 static const __m128 kGravity4Init = { 0.0f, -20.0f, 0.0f, 0.0f };
 CVec4 g_gravity4 = kGravity4Init;       // 0x0040A8A0
-void *volatile harness_escape_clip[] = { &g_boxClipMin, &g_boxClipMax, &g_40ADE0, &g_40ADF0, &g_40AE00, &g_gravity4 };
+void *volatile harness_escape_clip[] = { &g_boxClipMin, &g_boxClipMax, (void *)&kPartAxisX, (void *)&kPartAxisY, (void *)&kPartAxisZ, &g_gravity4 };
 
 static __forceinline int SlabSide(float v, float lo, float hi)
 {

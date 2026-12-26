@@ -21,7 +21,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 192 of config/xcu/header_profiles.csv).
 
@@ -40,8 +39,8 @@ inline float UnplacedConstants192(float r) { return r * krPopupWidth; }
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 
-extern float g_fe_5707B0;               // 0x005707B0
-extern float g_fe_5707EC;               // 0x005707EC
+extern const float krBarTitleSlidePixels;  // 0x005707B0
+extern const float krBarTitleOutY;  // 0x005707EC
 
 // esc44: the call into SetupFull through a wrapper with no aligned object keeps its register params (R11).
 static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot)
@@ -87,13 +86,13 @@ bool CScreenView0D78::Show(int code, int textId)
     w.m_10 = g_feFade.m_texDict.Alloc(texId, layer);
     float extra = 0.0f;
     if (g_feFade.m_phase != 0)
-        extra = g_fe_5707B0;
+        extra = krBarTitleSlidePixels;
     // anchor and pivot share one 16-byte stack block (the game's frame is `and esp,-16`)
     CVec4 box;
     box.x = 0.0f;
     box.y = 0.0f;
     box.z = 0.0f;
-    box.w = g_fe_5707EC + extra;
+    box.w = krBarTitleOutY + extra;
     S004SetupFull(w.m_10, (const CVec2 *)&box.z, (const CVec2 *)&box.x);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();

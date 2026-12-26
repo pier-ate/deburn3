@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/maths.h"
 #include "frontend/online/screens_C_vt_003AC094.h"
 #include "core/textbank.h"

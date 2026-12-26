@@ -22,7 +22,6 @@
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "cg1/statemachine.h"
 #include "race/playerflow.h"

@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "cg1/xnetlink.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -55,8 +54,8 @@ int XNetLinkTakePending(CXNetLink *link)
     return 0;
 }
 
-extern float g_fe_5707B0;               // 0x005707B0
-extern float g_fe_5707EC;               // 0x005707EC
+extern const float krBarTitleSlidePixels;  // 0x005707B0
+extern const float krBarTitleOutY;  // 0x005707EC
 
 // The title sprite's set-up through a wrapper with no aligned object (esc44: keeps SetupFull's three
 // register params, this=EAX/pivot=ECX/anchor=EDX, under the caller's CVec2 locals, R11).
@@ -109,9 +108,9 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     w.m_10 = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
     float extra = 0.0f;
     if (g_feFade.m_phase != 0)
-        extra = g_fe_5707B0;
+        extra = krBarTitleSlidePixels;
     CVec2 pivot(0.0f, 0.0f);
-    CVec2 anchor(0.0f, g_fe_5707EC + extra);
+    CVec2 anchor(0.0f, krBarTitleOutY + extra);
     SplashSetupFullW(w.m_10, &anchor, &pivot);
     SplashRealignW(&g_widgetMgr.m_w4AD0);
     g_widgetMgr.m_w0000.Open(1);

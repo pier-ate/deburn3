@@ -21,7 +21,6 @@ const float krFadeShare = 0.8f;                                         // no re
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "world/roadnet.h"
 #include "world/trafficlight.h"
 

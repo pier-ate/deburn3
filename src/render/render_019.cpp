@@ -2,7 +2,6 @@
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include "render/sparkpool.h"
 #include "core/maths.h"
 #include "core/conv.h"

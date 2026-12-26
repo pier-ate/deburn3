@@ -23,7 +23,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "frontend/C_vt_003AB540.h"
 #include "frontend/fesprite.h"
 #include "core/conv.h"
@@ -478,5 +477,4 @@ void CB3ChatDisplayComponent::Func_C21F0(int rows)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-CVec2 g_fe_4A3270;                                       // 0x004A3270   // q6x: until online_004.cpp read kPromptBoxPivot
 // ==== end of data ====

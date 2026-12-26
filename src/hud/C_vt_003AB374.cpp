@@ -21,7 +21,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "hud/letterboxwidget.h"
 #include "core/conv.h"
 
@@ -238,7 +237,7 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
 
     if (!(view->pools[pool].flags & 1)) {
         CVec2 pos = kTextLeftEdge;
-        pos += CVec2(k * 0.0f, (kScreenHeight - kTextLeftEdge.y) * k);
+        pos += CVec2(k * 0.0f, (krGameScreenHeightInLines - kTextLeftEdge.y) * k);
         pos -= m_prompt->size;
         CHudSprite *prompt = m_prompt;
         prompt->pos = pos;

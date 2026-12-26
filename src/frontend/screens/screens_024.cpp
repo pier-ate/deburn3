@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 233 of config/xcu/header_profiles.csv).
 
@@ -108,7 +107,7 @@ void C_vt_003AC0E0::Slot0()
     }
 }
 
-extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // This screen's members: the five-row option menu description and its three value choices.
 struct CScreen0E0View
@@ -135,7 +134,7 @@ static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
 {
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[row].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(row, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(row, on, krItemTextCentreX[type]);
 }
 
 // FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXH@Z

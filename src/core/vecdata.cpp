@@ -30,7 +30,6 @@ CVec4 g_feRowColours[3] = {                              // 0x004054B0
     { 0.76862746f, 0.24705882f, 0.30588236f, 1.0f }, { 0.8235294f, 0.43137255f, 0.47058824f, 1.0f },
     { 0.5019608f, 0.14509805f, 0.18039216f, 1.0f },
 };
-CVec4 g_feColourOne = { 1.0f, 1.0f, 1.0f, 1.0f };        // 0x004064F0
 CVec2 g_fe_406780 = { 544.0f, 272.0f };                  // 0x00406780
 CVec2 g_fe_406788 = { 536.0f, 272.0f };                  // 0x00406788
 CVec2 g_fe_406790 = { 48.0f, 112.0f };                   // 0x00406790
@@ -46,10 +45,6 @@ CVec2 g_fe_406940 = { 0.3125f, 0.0f };                   // 0x00406940
 CVec2 g_fe_406948 = { 0.5f, 0.0f };                      // 0x00406948
 CVec2 g_fe_406950 = { 0.3125f, 0.65625f };               // 0x00406950
 CVec2 g_fe_406958 = { 0.5f, 0.65625f };                  // 0x00406958
-CVec2 g_fe_406C60 = { 48.0f, 192.0f };                   // 0x00406C60
-CVec2 g_fe_406C80 = { 304.0f, 128.0f };                  // 0x00406C80
-CVec2 g_fe_406C88 = { 305.0f, 241.0f };                  // 0x00406C88
-CVec2 g_fePivotHalf = { 0.5f, 0.5f };                    // 0x004075D0
 CVec2 g_feButtonSizes[11] = {                            // 0x00408BA0
     { 24.0f, 24.0f }, { 24.0f, 24.0f }, { 30.0f, 24.0f }, { 24.0f, 24.0f }, { 24.0f, 24.0f }, { 18.0f, 18.0f },
     { 24.0f, 24.0f }, { 24.0f, 24.0f }, { 24.0f, 24.0f }, { 24.0f, 24.0f }, { 24.0f, 24.0f },
@@ -73,8 +68,6 @@ CVec2 g_feGlyphPosB[11] = {                              // 0x00408D00
 CVec4 g_boxClipMin = { 1000.0f, 1000.0f, 1000.0f, 0.0f }; // 0x0040A5E0
 CVec4 g_boxClipMax = { -1000.0f, -1000.0f, -1000.0f, 0.0f }; // 0x0040A5F0
 CVec4 g_vecUp = { 0.0f, 1.0f, 0.0f, 0.0f };              // 0x0040A8C0
-CVec4 g_40ADE0 = { 1.0f, 0.0f, 0.0f, 0.0f };             // 0x0040ADE0
-CVec4 g_40ADF0 = { 0.0f, 1.0f, 0.0f, 0.0f };             // 0x0040ADF0
 CVec4 g_debrisScaleA = { 1.0f, 4.0f, 1.0f, 0.0f };       // 0x0040AF40
 CVec4 g_debrisScaleB = { 1.0f, 0.0f, 1.0f, 0.0f };       // 0x0040AF50
 CVec4 g_partProbeAxis[4] = {                             // 0x0040AFA0
@@ -127,5 +120,4 @@ CMatrix g_uiSplitRight = {                               // 0x00418020
     { { 0.125f, 0.0f, 0.0f, 0.0f }, { 0.375f, 0.25f, 0.0f, 0.0f }, { 0.375f, 0.5f, 0.5f, 0.0f }, { 0.125f, 0.25f, 0.5f, 1.0f } },
 };
 #include "core/startvalue.h"
-CVec2f g_fe_407888 = { StartValue(480.0f), 32.0f };      // 0x00407888 (q3x: x is 640 * 0.75, stored at start-up by 0x2AAA30; it was 0)
 // ==== end of data ====

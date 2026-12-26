@@ -29,9 +29,10 @@ struct CPromptTextView
     float          tableValue;          // +0x14
 };
 struct CUiFadeEntry { float a, b; };
-float g_hudPromptTable[8];
+static volatile float s_krPromptSizeTable[3];       // the start-up values of game_010.cpp's table
+extern const float krPromptSizeTable[3] = { s_krPromptSizeTable[0], s_krPromptSizeTable[1], s_krPromptSizeTable[2] };
 CUiFadeEntry g_uiFadeTable[8];
-void *volatile g_d63EscPrompt[] = { g_hudPromptTable, g_uiFadeTable };
+void *volatile g_d63EscPrompt[] = { (void *)krPromptSizeTable, g_uiFadeTable };
 // 0x5DFD0 MeasurePromptText (scale=EAX, view on the stack): a large body that calls out.
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
 {
@@ -56,7 +57,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     view->type = (char)c;
     view->m_12 = 0;
     view->m_13 = (unsigned char)d;
-    view->tableValue = g_hudPromptTable[b];
+    view->tableValue = krPromptSizeTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int n = MeasurePromptText(&unit, view);

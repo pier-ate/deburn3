@@ -12,11 +12,6 @@
 // The crash props (0x1ACE00) use the same draw with g_streamIndex+0x3C types and the matrices of
 // the crash-prop table 0x737674.
 #include "core/inobject.h"
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h4.h"
-#include "core/hconst/h5.h"
 #include <xtl.h>
 #include <string.h>
 #include "render/lightvolume.h"

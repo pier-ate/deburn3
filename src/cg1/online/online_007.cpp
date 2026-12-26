@@ -10,9 +10,6 @@ void BuddyMsgCallback(BuddyApiRefT *ref, BuddyMsgT *msg, void *user);
 void BuddyAdminMessage(BuddyMsgT *msg);
 void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user);
 void BuddyKickCallback(BuddyApiRefT *ref, int a, int b, void *user);
-extern const char *const g_buddyLocales[12] = {          // 0x003A78F0
-    "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
-};
 
 
 // FUNCTION: 0x001bd9d0
@@ -87,7 +84,7 @@ void CBuddyClient::Destroy()
     }
 }
 
-extern const char kBuddyResource[] = "/XBL/BURNOUT-CONSOLE-2005";   // 0x003A78D4 (p5x: a constant array in the game)
+extern const char kBuddyResource[];         // 0x003A78D4 (C_vt_003AC6F8.cpp)
 
 // FUNCTION: 0x001bdbd0
 int CBuddyClient::Connect(const char *account, const char *persona, int addr, int port)

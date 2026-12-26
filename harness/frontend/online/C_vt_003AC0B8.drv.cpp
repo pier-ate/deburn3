@@ -17,9 +17,9 @@ extern const float g_k398CC0 = 240.0f;
 #include "core/textbank.h"
 
 #include "frontend/online/screens_C_vt_003ABF34.h"
-float g_fe_572104[16];
+static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 void *volatile g_0B8Escape[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer,
-                                 &g_feFade.m_19fd, &g_textBank, g_fe_572104, g_onlinePlayers };
+                                 &g_feFade.m_19fd, &g_textBank, (void *)krItemTextCentreX, g_onlinePlayers };
 
 void C_vt_003AC0B8::Slot1() {}
 C_vt_003AC0B8 g_screen0B8;               // keeps the vtable (and Slot0) alive

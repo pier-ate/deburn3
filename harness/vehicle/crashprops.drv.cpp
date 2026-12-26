@@ -72,7 +72,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords 
 }
 
 // 0x10EC10: vel=EAX, car=EBX; callers 0x10EB18 / 0x101790.
-CVec4 g_40ADF0;                         // 0x0040ADF0
+#include "core/vec4init.h"
+static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxisY[0], s_kPartAxisY[1], s_kPartAxisY[2], s_kPartAxisY[3]);  // 0x0040ADF0
 CPartVec3 *volatile g_velArg;
 float g_limitArg;
 extern "C" __declspec(dllexport) void HarnessEntry2(SCrashCar *car, int u, bool noNet)

@@ -22,9 +22,6 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static volatile int g_feSink[16];
 static CVec2 *volatile g_feAligned;
 static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
-PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
-PFN_FeSpriteDraw const g_2dTextBoxDraw[] = { DrawStub, DrawStub };
-PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
 
 static int g_sink;
 static void *volatile g_esc2;

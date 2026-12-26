@@ -15,8 +15,8 @@
 #include "screen_standins.h"
 
 // g_fe_56B1D4: defined in src/frontend/screens/screens_012.cpp (tools/datadefs.py)
-CVec2f g_fe_407888;
-CVec2f g_fe_570D40;
+static volatile float s_kBarBox[2]; extern const CVec2 kBarBox(s_kBarBox[0], s_kBarBox[1]);
+static volatile float s_kBarPos[2]; extern const CVec2 kBarPos(s_kBarPos[0], s_kBarPos[1]);
 // f42h: the two tally numbers (0x4D4960) are read through game/teamcrashtally.h's view of g_game.crashSetup2P.
 volatile int g_drvSink;
 // The game takes the addresses of the SetCurrentScreen globals elsewhere (screens_001's driver).

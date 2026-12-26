@@ -22,7 +22,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "gamemodes/modes007.h"
 #include "core/rdataconst.h"

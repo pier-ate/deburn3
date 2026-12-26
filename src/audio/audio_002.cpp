@@ -2,11 +2,6 @@
 // segment 373; header blocks H1 H2 H3 H4 H5). The module starts with the out-of-line
 // CSoundMgr::Service (0x1354A0, audio_001.cpp); 0x1354E0 itself is five bytes of padding, not a
 // function.
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h4.h"
-#include "core/hconst/h5.h"
 #include "audio/soundmgr.h"
 #include "gamemodes/statustable_aae48.h"
 

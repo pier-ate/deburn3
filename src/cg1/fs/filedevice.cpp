@@ -5,7 +5,6 @@
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include <stdio.h>
 #include <string.h>
 #include "cg1/filedevice.h"

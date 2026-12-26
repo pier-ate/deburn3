@@ -23,7 +23,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "frontend/online/onlinescreens.h"
 #include "net/netsession_min.h"
 #include "cg1/unicode.h"

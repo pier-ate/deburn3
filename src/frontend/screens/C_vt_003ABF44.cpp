@@ -21,7 +21,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 220 of config/xcu/header_profiles.csv).
 
@@ -74,7 +73,7 @@ static __forceinline void ShowBuildMenu(C_vt_003ABF44 *screen)
     v->items[3].text = g_textBank->strings[0x1B5];
     v->items[3].enabled = false;
     v->items[3].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, items, false, krScreenWidth, false);
 }
 
 // FUNCTION: 0x00080290 (f7d 13 -> MATCH: the menu array through an `items` local, used for item 0's stores and as Setup's argument (the f6c lever of 0x7B970): the game's late &list EDX / &items ECX leas and the CX selection copy; history: esc340: 53 -> 13 by escaping g_feCurrentScreen/g_feFlag_55927F/g_feScreenTimer/g_feScreenPhase in the driver (escapeaudit: address-taken / field of g_feObject); without the escapes LTCG sank the four global stores below the menu-item stores; left: scratch tie, the game builds &list in EDX late and &items in ECX (ours ECX early, EDX), and the selection copy temp CX vs DX; tried esc340: a named CFeListPos *list for the pos/count stores and the Setup arg (13, no change); earlier: CONV_STACK_THIS, inlined build-menu helper, int zero for the flag store, help-string local hoisted (70), no help local (68), switch on a copied int selection; best score 13)

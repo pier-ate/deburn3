@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/vec4init.h"
 #include "frontend/p23_fe.h"
@@ -99,7 +98,7 @@ bool __stdcall ExtrasListOpen(CExtrasList *list)
     lastItem->enabled = false;
     lastItem->highlight = false;
     view->m_08 = -1;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, firstItem, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, firstItem, false, krScreenWidth, false);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[878]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);

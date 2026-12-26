@@ -27,7 +27,6 @@ const float krTextLineScale = 0.6f;
 
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
 #include <stdio.h>
 #include "frontend/widgetmgr.h"

@@ -20,7 +20,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "hud/speedwidget.h"
 #include "core/rdataconst.h"
 

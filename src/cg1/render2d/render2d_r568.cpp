@@ -4,7 +4,6 @@
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include "cg1/twod.h"
 #include "frontend/feheap.h"
 #include "core/conv.h"

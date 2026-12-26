@@ -26,7 +26,6 @@ const float krBarScale = 0.6f;
 
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"         // CMenuItem
 #include "frontend/felist.h"

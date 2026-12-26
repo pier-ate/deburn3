@@ -7,7 +7,6 @@
 #include "core/consts/matrixaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
-#include "core/consts/oldnames.h"
 #include "assets/events.h"
 #include "assets/trackregion.h"     // GetEventTrack/FindTrackIndex/GetTrackRegion inline twins
 #include "assets/vehicledb.h"

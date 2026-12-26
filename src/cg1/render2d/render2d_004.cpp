@@ -2,7 +2,6 @@
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/smallranges.h"
-#include "core/consts/oldnames.h"
 #include "cg1/uilist.h"
 #include "cg1/twod.h"
 #include "core/vec2.h"

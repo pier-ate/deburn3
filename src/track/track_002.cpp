@@ -23,7 +23,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include <xtl.h>
 #include "core/matrix.h"
 #include "core/colour.h"

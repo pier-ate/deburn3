@@ -16,7 +16,6 @@
 #include "core/consts/heightrange.h"
 #include "core/consts/twentyfive.h"
 #include "core/consts/fadelevel.h"
-#include "core/consts/oldnames.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
 #include "core/defs.h"

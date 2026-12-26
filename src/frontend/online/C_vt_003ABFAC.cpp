@@ -23,7 +23,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "frontend/online/screens_C_vt_003ABFAC.h"
 #include <stdio.h>
 #include <string.h>
@@ -54,12 +53,12 @@ const CVec2 kPanelSize(512.0f, 64.0f);                                  // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants248(float r) { return r * krPopupWidth; }
 
-extern float g_fe_571968;               // 0x00571968
-extern float g_fe_571920;               // 0x00571920
-extern float g_fe_5718A4;               // 0x005718A4
-extern float g_fe_5718AC;               // 0x005718AC the row pitch
-extern float g_fe_57190C;               // 0x0057190C
-extern float g_fe_571950;               // 0x00571950
+extern const float krOnlineDownArrowAnchorX;  // 0x00571968
+extern const float krLobbyLabelPivotX;  // 0x00571920
+extern const float krScrollLobbyAnchorY;  // 0x005718A4
+extern const float krRowPitch;  // 0x005718AC the row pitch
+extern const float krVSelectScrollArrowOffset;  // 0x0057190C
+extern const float krScrollBarClearance;  // 0x00571950
 extern float g_fe_5718C8;               // 0x005718C8
 extern CVec2 g_fe_4A2ED0;               // 0x004A2ED0 (0, 0)
 
@@ -182,12 +181,12 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     int idx = WIDGET_AT(signed char, 0x59);
     CFeSpriteDef *row = WIDGET_AT(CFeSpriteDef *, 0x14 + idx * 4);
     float rowTop = row->size.x;
-    float top = g_fe_571950 + rowTop;
+    float top = krScrollBarClearance + rowTop;
     float base = g_fe_5718C8;
     float slid = (top - base) * t + base;
     float diff = slid - top;
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + WIDGET_AT(float, 0x40));
+    CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + WIDGET_AT(float, 0x40));
     float a = WIDGET_AT(float, 0x44);
     a -= WIDGET_AT(float, 0x4C) * rowTop;
     SetupBarHere((CFeSpriteSetup *)WIDGET_AT(void *, 0x38), &anchor, &pivot, diff + 640.0f, a, slid,
@@ -301,8 +300,8 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     int layer = WIDGET_AT(short, 8);
     int rowLayer = layer + 1;
     WIDGET_AT(float, 0x50) = width;
-    WIDGET_AT(float, 0x48) = g_fe_571968;
-    WIDGET_AT(float, 0x44) = g_fe_571920;
+    WIDGET_AT(float, 0x48) = krOnlineDownArrowAnchorX;
+    WIDGET_AT(float, 0x44) = krLobbyLabelPivotX;
     WIDGET_AT(float, 0x4C) = 0.5f;
     WIDGET_AT(char, 0x58) = 5;
     WIDGET_AT(CFeListPos *, 0xC) = list;
@@ -310,7 +309,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     WIDGET_AT(bool, 0x5A) = false;
     WIDGET_AT(char, 0x59) = 2;
     WIDGET_AT(int, 0x3C) = -1;
-    WIDGET_AT(float, 0x40) = g_fe_5718A4 - g_fe_5718AC * 2.0f;
+    WIDGET_AT(float, 0x40) = krScrollLobbyAnchorY - krRowPitch * 2.0f;
     WIDGET_AT(float, 0x54) = -1.0f;
     CFeSpriteDef **rowSprites = &WIDGET_AT(CFeSpriteDef *, 0x14);
     for (int i = 0; i < WIDGET_AT(char, 0x58); i++) {
@@ -321,7 +320,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     WIDGET_AT(CFeSpriteDef *, 0x34) = NewSprite(tex, layer);
     CVec4 colour;
     colour = g_feFade.colour;
-    float y = (float)(WIDGET_AT(char, 0x58) - 1) * g_fe_5718AC * 0.0f + WIDGET_AT(float, 0x40) - g_fe_57190C;
+    float y = (float)(WIDGET_AT(char, 0x58) - 1) * krRowPitch * 0.0f + WIDGET_AT(float, 0x40) - krVSelectScrollArrowOffset;
     if (WIDGET_AT(CFeListPos *, 0xC)->pos == 0)
         colour = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)WIDGET_AT(CFeSpriteDef *, 0x30), CVec2(WIDGET_AT(float, 0x48), y), CVec2(0.5f, 0.5f),
@@ -330,8 +329,8 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     colour2 = g_feFade.colour;
     // i6o behaviour fix: the down arrow sits below the LAST row, no `* 0.0f` as for the up arrow (0x91447: mulss pitch;
     // addss [+0x40]; addss [0x57190C]); the draft put it over the top row (the same slip as esc473's in Setup).
-    float y2 = (float)(WIDGET_AT(char, 0x58) - 1) * g_fe_5718AC + WIDGET_AT(float, 0x40);
-    y2 += g_fe_57190C;
+    float y2 = (float)(WIDGET_AT(char, 0x58) - 1) * krRowPitch + WIDGET_AT(float, 0x40);
+    y2 += krVSelectScrollArrowOffset;
     if (WIDGET_AT(CFeListPos *, 0xC)->pos == WIDGET_AT(CFeListPos *, 0xC)->count - 1)
         colour2 = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)WIDGET_AT(CFeSpriteDef *, 0x34), CVec2(WIDGET_AT(float, 0x48), y2), CVec2(0.5f, 0.5f),

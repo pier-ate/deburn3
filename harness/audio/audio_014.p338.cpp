@@ -1,4 +1,5 @@
 // p338_audi: stand-ins for the callees of CAmbientSlot::UpdateSlot (0x146FA0).
+#include "core/consts/randomconsts.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/audio014.h"
@@ -24,5 +25,5 @@ extern inline __declspec(noinline) int CRandomGen::Next()
 // 0x48760 (matched in src/render/C_vt_003AB368.cpp): this=EAX, result on x87.
 float CRandom::Float()
 {
-    return (float)Int() * kRandScale;
+    return (float)Int() * krRandomIntToUnit;
 }

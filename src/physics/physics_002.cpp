@@ -23,7 +23,6 @@ const float krPartHiddenAngle = 1000.0f;                                // bent 
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include <string.h>
 #include "core/vec4.h"
 #include "core/rdataconst.h"            // g_k3A7950 g_k3A69BC

@@ -21,7 +21,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 238 of config/xcu/header_profiles.csv).
 
@@ -240,7 +239,7 @@ void Func_89C70(CChoiceView *self)
         view->m_items[2].highlight = false;
         break;
     }
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, krScreenWidth, false);
 
     int title = 0x283;
     if (view->m_64 == 1) {

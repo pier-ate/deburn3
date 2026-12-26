@@ -26,7 +26,6 @@ const float krStartCountdown  = 3.0f;
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "gamemodes/modes007.h"
 #include "core/rdataconst.h"
@@ -381,7 +380,7 @@ bool C_vt_003A9170::V09()
 static __forceinline void KickSlotCar(CSlotCar *car)
 {
     CVec4 dir;
-    dir = g_40ADF0;
+    dir = kPartAxisY;
     car->Func_125100(0x10, 0.5f, &dir);
     car->Func_125100(0x80, 1.6f, RawField<char *>(car, 0x204) + 0x20);
 }

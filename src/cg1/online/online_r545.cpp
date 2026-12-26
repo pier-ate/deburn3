@@ -20,7 +20,6 @@ extern const float g_k3A7964 = 30.0f;                    // 0x003A7964
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants545(float r) { return r * krTickRange + r * krLinkMinimum + r * krLinkTries + r * krLinkWait; }
 
-#include "core/consts/oldnames.h"
 #include <stdio.h>
 #include <string.h>
 #include "cg1/buddyclient.h"

@@ -6,6 +6,13 @@
 // include/core; this file only records the addresses with HEADER_INLINE markers.
 // 0x13B20 (a 31-dword fill with -1, called once from the CB3Game constructor at 0x15BDF) heads
 // the same run but isn't a maths helper.
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include "core/defs.h"
 #include "core/maths.h"
 #include "core/vec4.h"

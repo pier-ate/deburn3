@@ -23,7 +23,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 208 of config/xcu/header_profiles.csv).
 
@@ -33,8 +32,8 @@ inline float UnplacedConstants208(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 #include "game/teamcrashtally.h"
 
-extern CVec2f g_fe_407888;              // 0x00407888 (480, 32)
-extern CVec2f g_fe_570D40;              // 0x00570D40 (0, 0)
+extern const CVec2 kBarBox;  // 0x00407888 (480, 32)
+extern const CVec2 kBarPos;  // 0x00570D40 (0, 0)
 // The two team-crash tally numbers (0x004D4960): game/teamcrashtally.h (f42h: was `extern int g_fe_4D4960[2]`).
 
 // FUNCTION: 0x0007a030
@@ -71,7 +70,7 @@ bool C_vt_003ABE2C::Activate()
     g_widgetMgr.m_w0A7C.Refresh();
     for (int i = 0; i < 2; i++) {
         if (TeamCrashTally().m_numbers[i] > 0) {
-            g_widgetMgr.m_w6828.Setup(&g_fe_570D40, &g_fe_407888);   // extent (480,32) (q3x)
+            g_widgetMgr.m_w6828.Setup((const CVec2f *)&kBarPos, (const CVec2f *)&kBarBox);   // extent (480,32) (q3x)
             return true;
         }
     }

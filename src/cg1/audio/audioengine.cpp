@@ -3,7 +3,6 @@
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"
 #include "core/consts/randomconsts.h"
-#include "core/consts/oldnames.h"
 #include "cg1/audioengine.h"
 #include "core/rdataconst.h"            // g_k3A69B4
 #include "core/conv.h"

@@ -29,11 +29,12 @@ extern float g_blastDebrisScale;      // 0x003EBE98
 extern float g_blastSpinScale;        // 0x003EBE9C
 struct SBlastTune { float force; float range; };
 SBlastTune g_blastTable[8];                 // 0x005A8D18
-CVec4 g_40ADE0;                             // 0x0040ADE0
-CVec4 g_40ADF0;                             // 0x0040ADF0
+#include "core/vec4init.h"
+static volatile float s_kPartAxisX[4]; extern const CVec4F kPartAxisX(s_kPartAxisX[0], s_kPartAxisX[1], s_kPartAxisX[2], s_kPartAxisX[3]);  // 0x0040ADE0
+static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxisY[0], s_kPartAxisY[1], s_kPartAxisY[2], s_kPartAxisY[3]);  // 0x0040ADF0
 float g_breakerRandScale = RtF(2.3283064e-10f);   // 0x0054F46C
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
-void *volatile harness_escape_p525[] = { &g_40ADE0, &g_40ADF0, &g_worldTime, &g_breakerRandScale, g_blastTable };
+void *volatile harness_escape_p525[] = { (void *)&kPartAxisX, (void *)&kPartAxisY, &g_worldTime, &g_breakerRandScale, g_blastTable };
 
 // 0x158A60 FindCarIndex: the real body (src/camera/camera_005.cpp). It only reads, so 0x115130 keeps the racer's id over
 // it (h16v: the old stand-in stored a global, and the caller then read the id again).

@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 261 of config/xcu/header_profiles.csv).
 
@@ -79,7 +78,7 @@ bool COnlineScreen3ABDFC::Activate()
         SetItem(&m_items[5], g_textBank->strings[0x2AF], false);
     else
         SetListPos(&m_list, 0, m_list.count - 1);
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
 
     char user[104];
     char password[104];

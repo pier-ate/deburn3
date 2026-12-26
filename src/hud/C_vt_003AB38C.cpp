@@ -20,7 +20,6 @@
 #include "core/consts/fifty.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include <xmmintrin.h>
 #include "hud/strikeout.h"
 #include "game/raceobj.h"

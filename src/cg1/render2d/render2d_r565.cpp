@@ -3,7 +3,6 @@
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/smallranges.h"
-#include "core/consts/oldnames.h"
 #include "cg1/twod.h"
 #include "frontend/feheap.h"
 #include "core/conv.h"
@@ -26,6 +25,14 @@
 
 // The file's own constants, in the game's order (row 565 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 const float krColourScale = 255.0f;                                     // no reader found
+
+void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx);       // 0x1C6020
+void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx);      // 0x1C61A0
+// two-tone rectangle callbacks by style (SetupScaledRect)
+extern PFN_FeSpriteDraw const g_2dRectDraw[] = {            // 0x003A7BCC
+    DrawFeTwoToneRect,
+    DrawFeTwoToneRectB,
+};
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants565(float r) { return r * krColourScale; }
@@ -95,7 +102,7 @@ struct CFeCameraCtx
 
 // The 2D library's helpers as the camera sprite draw expands them (forward copies of the declarations below).
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
-extern int           g_2dPrimTable[][3];        // 0x003A7C28
+extern const int     g_2dPrimTable[][3];        // 0x003A7C28
 extern int           g_2dPrim;                  // 0x004A1AD0
 extern struct C2DVertex g_2dVerts[];            // 0x00752F78
 extern int           g_rsCount;                 // 0x0075DB60
@@ -184,7 +191,7 @@ static __forceinline CVec2 MinXYWithProductY(const CVec2 &src, float hy, float h
 
 // ---- 2D library internals (names are placeholders) ----------------------------------------
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
-extern int           g_2dPrimTable[][3];        // 0x003A7C28, 12 bytes per primitive kind
+extern const int     g_2dPrimTable[][3];        // 0x003A7C28, 12 bytes per primitive kind
 extern int           g_2dPrim;                  // 0x004A1AD0
 extern struct C2DVertex g_2dVerts[];            // 0x00752F78
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
@@ -202,7 +209,7 @@ struct C2DVertex
 // The render-state queue the primitive switch feeds (placeholder names; 0x42 is the queued state id).
 extern int g_rsCount;                   // 0x0075DB60
 extern int g_rsList[];                  // 0x0075DE20
-extern int g_2dPrimTable[][3];          // 0x003A7C28
+extern const int g_2dPrimTable[][3];          // 0x003A7C28
 
 extern int g_rsQueuedTab[];             // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
@@ -285,8 +292,6 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     } else
         g_2dBoundTexture = 0;
 }
-
-extern PFN_FeSpriteDraw g_2dRectDraw[];         // 0x003A7BCC
 
 // FUNCTION: 0x001c5e70
 // A rectangle at anchor - pivot * size, white, with the draw callback g_2dRectDraw[style].

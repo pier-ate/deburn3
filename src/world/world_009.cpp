@@ -8,7 +8,6 @@
 const float krMaxScriptDistance = 1000.0f;
 
 #include "core/consts/smallranges.h"
-#include "core/consts/oldnames.h"
 #include "world/trafficaxle.h"
 #include "traffic/trafficcar.h"
 #include "core/conv.h"

@@ -1,6 +1,12 @@
 // Sound manager virtuals and volume (provisional; config/tu_split.csv tu 393, 0x1356A0-0x1357E0,
 // .CRT$XCU segment 374; header blocks H1 H2 H3 H5 H4). vtable 0x3AD174.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include <xtl.h>
 #include "audio/soundmgr.h"
 #include "core/maths.h"                // ClampF

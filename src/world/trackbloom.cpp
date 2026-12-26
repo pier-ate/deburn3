@@ -1,5 +1,11 @@
 // Track bloom record helpers (config/tu_split.csv 0x19AE10-0x19B1B0).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include "core/loadqueue.h"
 #include "frontend/screenload.h"
 #include "core/valuedb.h"

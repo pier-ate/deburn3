@@ -2,6 +2,6 @@
 // (0x5DFD0) and PromptDrawA. The earlier stand-in kept its pointer arguments (CONV_STACK), which made the caller's CVec2
 // temporaries escape. What game_010.cpp needs beyond these stays unresolved.
 #include "../../../src/game/game_010.cpp"
-float g_hudPromptTable[16];
+extern const float krPromptSizeTable[3];  // game_010.cpp
 extern CUiFadeEntry g_uiFadeTable[];
-void *volatile g_p478Esc[] = { g_hudPromptTable, g_uiFadeTable, (void *)&PromptDrawA };
+void *volatile g_p478Esc[] = { (void *)krPromptSizeTable, g_uiFadeTable, (void *)&PromptDrawA };

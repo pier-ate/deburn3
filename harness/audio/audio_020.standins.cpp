@@ -1,4 +1,5 @@
 // Stand-ins for src/audio/audio_020.cpp's callees outside the TU (music player at 0x4115E8).
+#include "core/consts/randomconsts.h"
 #include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -292,7 +293,7 @@ bool CAudioStream::IsLoading()
 // 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
 extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real leaf body
 {
-    return (float)Int() * kRandScale;
+    return (float)Int() * krRandomIntToUnit;
 }
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x73BACA (+ i * 0x27E0)
 // g_playerFlows 0x4CFB20 holds polymorphic objects: raw storage under the symbol (f42k: 0x154A70 reads

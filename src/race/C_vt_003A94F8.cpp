@@ -1,5 +1,12 @@
 // C_vt_003A94F8: the game's source file of row 455 of config/xcu/header_profiles.csv. Part of race_003.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include "core/inobject.h"
 #include "race/playerflow.h"
 #include "game/racers.h"

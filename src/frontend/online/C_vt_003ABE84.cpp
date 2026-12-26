@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 271 of config/xcu/header_profiles.csv).
 
@@ -45,7 +44,7 @@ inline float UnplacedConstants271(float r) { return r * krPopupWidth; }
 #include "frontend/felist.h"
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
-extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 #include "frontend/flow_p15.h"          // COnlineScreenSelection
 
@@ -328,7 +327,7 @@ moved:
         return;
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[*(unsigned short *)(p + 0x18)].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(*(unsigned short *)(p + 0x18), *cur, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(*(unsigned short *)(p + 0x18), *cur, krItemTextCentreX[type]);
     if (column > 0 && column <= 2)
         return;
     int region = *(int *)(p + 0x58 + *(int *)(p + 0x644) * 4);
@@ -361,10 +360,10 @@ moved:
     g_widgetMgr.m_w0B9C.SetItemEnabled(2, *(int *)(p + 0x640) > 0);
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x648), g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x648), krItemTextCentreX[type]);
     type = g_widgetMgr.m_w0B9C.Items()[2].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(2, *(int *)(p + 0x64c), g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(2, *(int *)(p + 0x64c), krItemTextCentreX[type]);
 }
 
 // COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. C_vt_003AC0F8).
@@ -409,16 +408,16 @@ void COnlineScreen3ABE84::ShowMenu(unsigned short count)
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x644);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x648);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(1, on, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_w0B9C.Items()[2].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x64c);
-        g_widgetMgr.m_w0B9C.SetItem(2, on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(2, on, krItemTextCentreX[type]);
     }
 }

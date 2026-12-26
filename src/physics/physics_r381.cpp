@@ -11,7 +11,6 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/irradiance.h"
 #include "core/consts/frametime.h"
-#include "core/consts/oldnames.h"
 #include <string.h>
 #include "core/vec4.h"
 #include "core/rdataconst.h"            // g_k3A7950 g_k3A69BC

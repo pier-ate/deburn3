@@ -32,7 +32,6 @@ const float krArrowHeight = 9.0f;
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include <stdlib.h>
 #include "core/maths.h"                 // ClampF
 #include "frontend/widgetmgr.h"
@@ -148,10 +147,10 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 &pos, const 
 // 4.5, 17, 9 hoisted) where ours holds fewer.
 // w57d 257 -> 52: (1) SetupSetImage takes pos / pivot / size as `const CVec2 &` and the calls pass CVec2(..) expression
 // temporaries (w50): the 17 x 9 and 0.5 constants now stay in XMM registers as the game (no named size / pivot / at
-// locals); (2) the pitch local is gone (it made a movaps copy of g_fe_5718AC, the game uses one register); (3) the
+// locals); (2) the pitch local is gone (it made a movaps copy of krRowPitch, the game uses one register); (3) the
 // down arrow's y2 is computed after colour2 is loaded and before its test, like the up arrow; (4) the driver escapes
 // g_feArrowTexture (the game re-reads it per arrow, ours kept one load: 160 -> 67); (5) y before colour for the up
-// arrow, `y2 = n * pitch + top; y2 += g_fe_57190C` (the add order of the +0x40 / 0x57190C operands). Left: the 17.0 / 9.0
+// arrow, `y2 = n * pitch + top; y2 += krVSelectScrollArrowOffset` (the add order of the +0x40 / 0x57190C operands). Left: the 17.0 / 9.0
 // loads sit two instructions later than the game's, and the inlined SlideBar tail (the MoveBar 22 SetupBar-argument
 // scheduling, see MoveBar).
 // Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
@@ -519,13 +518,4 @@ void CB3ScrollVSelectComponent::Func_E3980()
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 float g_fe_5718C8 = StartValue(640.0f);                  // 0x005718C8   // q6x: until C_vt_003ABEBC.cpp, C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read their inlined copy of the code that reads this file's krMenuTotalWidth
-float g_fe_571950 = StartValue(14.8f);                   // 0x00571950   // q6x: until C_vt_003ABEBC.cpp, C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krScrollBarClearance
-float g_fe_5718E0 = StartValue(112.0f);                  // 0x005718E0   // q6x: until C_vt_003ABEBC.cpp read krLeftMenuArrowPositionX
-float g_fe_57191C = StartValue(64.0f);                   // 0x0057191C   // q6x: until C_vt_003ABEBC.cpp read krLeftRowX
-float g_fe_571970 = StartValue(240.0f);                  // 0x00571970   // q6x: until C_vt_003ABEBC.cpp read krMenuLeftBarMidY
-float g_fe_571968 = g_fe_5718C8 * 0.5f;                  // 0x00571968   // q6x: until C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krOnlineDownArrowAnchorX
-float g_fe_571920 = g_fe_5718C8 * 0.5f;                  // 0x00571920   // q6x: until C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krLobbyLabelPivotX
-float g_fe_5718A4 = StartValue(288.0f);                  // 0x005718A4   // q6x: until C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krScrollLobbyAnchorY
-float g_fe_5718AC = StartValue(32.0f);                   // 0x005718AC   // q6x: until C_vt_003ABEBC.cpp, C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krRowPitch
-float g_fe_57190C = StartValue(32.0f);                   // 0x0057190C   // q6x: until C_vt_003ABEBC.cpp, C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krVSelectScrollArrowOffset
 // ==== end of data ====

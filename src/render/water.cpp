@@ -10,7 +10,6 @@
 #include "core/consts/matrixaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <xtl.h>
 #include <xgmath.h>

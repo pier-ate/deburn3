@@ -35,7 +35,6 @@ const float krStateTextSize    = 24.0f;
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "frontend/C_vt_003AB560.h"
 #include "frontend/fesprite.h"

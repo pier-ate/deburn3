@@ -1,6 +1,6 @@
 // Real bodies of RandPointInRange (0x17E600) and RandVec4InRange (0x17E6E0), copied from
 // src/physics/corona.cpp, as callees of SFxFireSys::Spawn (0x189D50).
-#include "core/hconst.h"
+#include "core/consts/randomconsts.h"
 #include "core/vec4.h"
 #include "core/random.h"
 #include "physics/corona.h"
@@ -15,7 +15,7 @@ extern inline CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange 
     v.y = (float)r2;
     v.z = (float)r1;
     CVec4 s;
-    s = v * kRandScale;
+    s = v * krRandomIntToUnit;
     const SFxRandRange *rr = range;
     CVec4 r;
     r.v = _mm_add_ps(rr->base.v, _mm_mul_ps(rr->scale.v, s.v));
@@ -34,7 +34,7 @@ extern inline CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *
     v.z = (float)r2;
     v.w = (float)r1;
     CVec4 s;
-    s = v * kRandScale;
+    s = v * krRandomIntToUnit;
     const SFxRandRange *rr = range;
     CVec4 r;
     r.v = _mm_add_ps(rr->base.v, _mm_mul_ps(rr->scale.v, s.v));

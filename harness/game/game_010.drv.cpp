@@ -9,9 +9,9 @@
 #include "common/pin.h"
 
 struct CUiFadeEntry { float a, b; };
-float g_hudPromptTable[8];
+extern const float krPromptSizeTable[3];  // game_010.cpp
 extern CUiFadeEntry g_uiFadeTable[];
-void *volatile harness_escape_g010[] = { g_hudPromptTable, g_uiFadeTable };
+void *volatile harness_escape_g010[] = { (void *)krPromptSizeTable, g_uiFadeTable };
 static void (*volatile g_g010Fp)();
 volatile int g_g010Sink;
 

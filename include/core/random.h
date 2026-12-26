@@ -2,8 +2,7 @@
 #ifndef CORE_RANDOM_H
 #define CORE_RANDOM_H
 
-// kRandScale (uint32 -> [0,1)) is header block H1, include/core/hconst/h1.h.
-#include "core/hconst/h1.h"
+// The scale (uint32 -> [0,1)) is krRandomIntToUnit of core/consts/randomconsts.h; each file includes its own header constants.
 #include "core/vec4.h"
 #include "core/conv.h"                  // MATCH_VOLATILE
 

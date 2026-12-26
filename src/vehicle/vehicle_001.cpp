@@ -24,7 +24,6 @@ const float krFullLevel = 1.0f;
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <string.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)

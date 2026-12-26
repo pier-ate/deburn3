@@ -1,6 +1,13 @@
 // Controller queries, part 1 (config/tu_split.csv tu 24, 0x20CD0-0x20F50).
 // The CPad methods are split over app_003..app_006 by the .CRT$XCU segmentation; they probably
 // come from one pad source file. All of them inline CPad::Value (include/game/input.h).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include "game/input.h"
 
 // FUNCTION: 0x00020ce0

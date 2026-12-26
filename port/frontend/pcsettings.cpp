@@ -20,8 +20,6 @@
 // SETTINGS in the pause menu"): drawn as the pause menu's own AUDIO page (heading style 5, the translucent fader over
 // the race, the in-race prompts), read from the pad of the player who paused, Start resumes the race (code 6), and a
 // widescreen change re-shapes the race's views in place instead of SetView(0).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
@@ -47,7 +45,7 @@
 #include <stdio.h>
 #include <string.h>
 
-extern float g_fe_572104[];             // 0x00572104 the value column x per item type
+extern const float krItemTextCentreX[9]; // 0x00572104 the value column x per item type
 void PortWideViewsFrame();              // port/render/wideviews.cpp
 
 namespace {
@@ -391,7 +389,7 @@ void CPcSettingsScreen::ShowRow(int i)
         if (v < 0)
             v = 0;
         g_widgetMgr.m_w0B9C.Items()[i].m_00[0xC] = (char)v;   // the bar's level, as the AUDIO screen keeps it
-        g_widgetMgr.m_w0B9C.SetItem(i, v, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(i, v, krItemTextCentreX[type]);
         return;
     }
     char text[64];
@@ -400,7 +398,7 @@ void CPcSettingsScreen::ShowRow(int i)
     else
         FormatValue(m_page, i, text, sizeof text);
     Widen(m_value[i], 64, text);
-    g_widgetMgr.m_w0B9C.SetItem(i, 0, g_fe_572104[type]);
+    g_widgetMgr.m_w0B9C.SetItem(i, 0, krItemTextCentreX[type]);
 }
 
 void CPcSettingsScreen::Open(int page, int cursor)

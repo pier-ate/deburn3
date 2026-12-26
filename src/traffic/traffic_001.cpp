@@ -14,7 +14,6 @@
 #include "core/consts/twentyfive.h"
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
-#include "core/consts/oldnames.h"
 #include <string.h>
 #include "core/conv.h"
 #include "core/random.h"

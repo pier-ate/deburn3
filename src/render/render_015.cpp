@@ -1,8 +1,6 @@
 // render_015 (config/tu_split.csv tu 74, 0x3C810-0x3C8A0, .CRT$XCU segment 68).
 // Next in .text is CGraphicsManager::Construct (0x3C8A0), so this may belong to the graphics
 // manager's TU.
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
 #include <xtl.h>
 #include "render/graphicsmgr.h"
 

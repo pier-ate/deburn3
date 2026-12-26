@@ -5,8 +5,7 @@
 //
 // The screen object (g_screenMgr+0x1834) has room for four CMenuItem rows only (the next screen starts at +0x185C),
 // so the five rows live in s_rows here; CB3VSelectComponent::Setup keeps a pointer to whichever array it is given.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/screen.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
@@ -42,7 +41,7 @@ bool C_vt_003AC0C8::Activate()
     s_rows[4].text = PcSettingsMenuLabel();
     s_rows[4].enabled = false;
     s_rows[4].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, s_rows, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, s_rows, false, krScreenWidth, false);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x6C4 / 4]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);

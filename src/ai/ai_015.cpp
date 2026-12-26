@@ -17,7 +17,6 @@
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "ai/aicar.h"
 
 // The file's own constants (row 470 of config/xcu/header_profiles.csv): how many places a human player may be ahead of an AI racer, per game

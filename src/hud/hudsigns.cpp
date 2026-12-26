@@ -24,7 +24,6 @@ const float krSignShadowAlpha = 0.25f;
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "hud/hudwidget.h"
 #include "hud/signstyle.h"
 

@@ -3,6 +3,6 @@
 // the stack (CONV_STACK), so CB3SatNavComponent::Func_DA0B0's vectors escaped in the harness and not in the link.
 // What game_010.cpp needs beyond these stays unresolved.
 #include "../../../src/game/game_010.cpp"
-float g_hudPromptTable[16];
+extern const float krPromptSizeTable[3];  // game_010.cpp
 extern CUiFadeEntry g_uiFadeTable[];
-void *volatile g_escapeSatNavPrompt[] = { g_hudPromptTable, g_uiFadeTable, (void *)&PromptDrawA };
+void *volatile g_escapeSatNavPrompt[] = { (void *)krPromptSizeTable, g_uiFadeTable, (void *)&PromptDrawA };

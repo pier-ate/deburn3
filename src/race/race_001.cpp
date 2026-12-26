@@ -22,7 +22,6 @@ const float krFlowSpeedScale = 2.0f;
 
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "world/worldstream.h"          // CWorldStream::ReadyB

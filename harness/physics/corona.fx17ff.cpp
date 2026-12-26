@@ -1,5 +1,6 @@
 // Callees of FxSub17FFF0 (0x17FFF0): CRandom::Float (0x48760), CTrail::AddPoint (0x365D0, stand-in),
 // and the out-of-line header inlines TransformPoint (0x13CA0) / CVec4::operator+= (0x13BD0) from app_001.
+#include "core/consts/randomconsts.h"
 #include "physics/corona.h"
 #include "render/trails.h"
 #include "core/random.h"
@@ -20,7 +21,7 @@ float g_breakerRandScale = (float)g_tpSink;   // 0x0054F46C: dynamic initialiser
 // 0x48760: this=EAX, result on x87.
 extern inline __declspec(noinline) float CRandom::Float()
 {
-    return (float)Int() * kRandScale;
+    return (float)Int() * krRandomIntToUnit;
 }
 
 // 0x365D0: this, pos, vel and time on the stack, big in AL, height in XMM5, ret 0x10.

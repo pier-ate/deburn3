@@ -18,7 +18,6 @@
 #include "core/consts/twentyfive.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <string.h>
 #include <math.h>
@@ -771,7 +770,7 @@ void CVehicle::Func_126D40(int part)
     }
 }
 #include "core/vec4init.h"
-extern CVec4F g_40AE00;  // 0x0040AE00 (0,0,1,0)
+extern const CVec4F kPartAxisZ;  // 0x0040AE00 (0,0,1,0)
 
 
 // (PartIntegrate is harness-built, p535_sym)

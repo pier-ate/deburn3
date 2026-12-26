@@ -2,7 +2,7 @@
 #include "frontend/online/screens_online_004.h"
 #include "frontend/C_vt_003AB5A8.h"
 #include "core/conv.h"
-CVec2 g_fe_406C60, g_fe_406C68, g_fe_406C70, g_fe_406C78;
+static volatile float s_kHelpTextSize[2]; extern const CVec2 kHelpTextSize(s_kHelpTextSize[0], s_kHelpTextSize[1]); static volatile float s_kHelpBoxSize[2]; extern const CVec2 kHelpBoxSize(s_kHelpBoxSize[0], s_kHelpBoxSize[1]); static volatile float s_kHelpBoxPivot[2]; extern const CVec2 kHelpBoxPivot(s_kHelpBoxPivot[0], s_kHelpBoxPivot[1]); static volatile float s_kHelpBoxPosition[2]; extern const CVec2 kHelpBoxPosition(s_kHelpBoxPosition[0], s_kHelpBoxPosition[1]);
 void *volatile g_a80f0Escape[] = { 0 };
 static void (*volatile g_a80f0Clob)();
 static volatile int g_a80f0Sink[4];

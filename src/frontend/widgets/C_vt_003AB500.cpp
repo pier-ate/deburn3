@@ -22,7 +22,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/rdataconst.h"
 #include "frontend/fetally.h"
@@ -556,7 +555,7 @@ static __forceinline void FeRowLabel(CFeSpriteDef *spr, CB3PostEventComponent *w
 }
 
 // The text part of a HUD sprite (CHudSprite +0x20, src/game/game_010.cpp's CPromptTextView: same layout).
-// MERGE ITEM (game_010 owner): move CPromptTextView, g_hudPromptTable and g_uiFadeTable into a header.
+// MERGE ITEM (game_010 owner): move CPromptTextView, krPromptSizeTable and g_uiFadeTable into a header.
 struct CPromptTextView
 {
     struct CFont  *font;                // +0x00
@@ -567,10 +566,10 @@ struct CPromptTextView
     char           type;                // +0x11 selects the draw callback (0-3)
     unsigned char  m_12;                // +0x12
     unsigned char  m_13;                // +0x13
-    float          tableValue;          // +0x14 g_hudPromptTable[index]
+    float          tableValue;          // +0x14 krPromptSizeTable[index]
 };
 struct CUiFadeEntry { float a, b; };
-extern float g_hudPromptTable[];        // 0x0054FE20 (placeholder)
+extern const float krPromptSizeTable[3];  // 0x0054FE20 (placeholder)
 extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x30)
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0 (scale=EAX, view on the stack)
 void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
@@ -589,7 +588,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     view->type = (char)c;
     view->m_12 = 0;
     view->m_13 = (unsigned char)d;
-    view->tableValue = g_hudPromptTable[b];
+    view->tableValue = krPromptSizeTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int n = MeasurePromptText(&unit, view);

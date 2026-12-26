@@ -25,7 +25,6 @@ const float krWorstLapTime = 3.402823466e+38f;
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"            // g_k3A7950 g_k3A1234

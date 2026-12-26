@@ -1,10 +1,9 @@
 // Engine voice 3D update (provisional; config/tu_split.csv tu 438, 0x159330-0x159470, .CRT$XCU
 // segment 419; header blocks H1 H2 H3 H4 H5). Vehicle audio, despite the "camera" label.
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h4.h"
-#include "core/hconst/h5.h"
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/heightrange.h"
 #include "audio/sound3d.h"
 
 // FUNCTION: 0x00159330

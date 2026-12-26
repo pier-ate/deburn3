@@ -29,7 +29,6 @@ const float krScoreValue04 = 0.4f;
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "game/racers.h"
 #include "core/rdataconst.h"            // g_k38994C (2.2369363f)

@@ -1,8 +1,12 @@
 // Front-end "fading bar" sprite helpers (config/tu_split.csv tu 281, 0xB52A0-0xB5770,
 // .CRT$XCU segment 266: headers H1 H2 H3 H5 H4 H6 H7).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/smallranges.h"
+
+const float krColourUnit = 1.0f / 255.0f;       // 0x0039527C
+
 #include "frontend/febar.h"
 #include "core/conv.h"
 
@@ -84,9 +88,9 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     CVec4 cols[4];
     // m33x: the centre colour first, as in the game (33 -> 11 with the real Draw2DStrip)
     CVec4 ci;
-    ci = inner * (bar->colour * (1.0f / 255.0f));
+    ci = inner * (bar->colour * krColourUnit);
     CVec4 co;
-    co = outer * (bar->colour * (1.0f / 255.0f));
+    co = outer * (bar->colour * krColourUnit);
     float fadeFrac = data->fadeFrac;    // h14w: read into a local (81 -> 70)
     float fadeW = bar->size.x * fadeFrac;
     float margin = (bar->size.x - fadeW) * 0.5f;

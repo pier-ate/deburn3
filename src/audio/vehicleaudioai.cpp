@@ -2,7 +2,26 @@
 // segment 375; header blocks H1 H2 H3 H5 H4). vtable 0x3AD15C.
 // Not attempted yet: Init 0x1357E0, Load 0x135B40, Release 0x135BC0 (they need the shared
 // vehicle-audio code of vehicleaudio.cpp and the ValueDB registry).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
 #include "core/conv.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/vehiclesoundpool.h"

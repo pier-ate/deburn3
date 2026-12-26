@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 122 of config/xcu/header_profiles.csv).
 
@@ -134,8 +133,7 @@ void C_vt_003AB5C8::Slot0(int) {}
 // ---- end of it ----
 
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
-extern SVec4Init g_feColourScale3FFE70Data;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
-#define g_feColourScale3FFE70 ((CVec4 &)g_feColourScale3FFE70Data)
+extern const CVec4F kColourScale;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 #define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
 // Links a widget into the front-end widget list and gives it `layers` sprite layers (the inline CFeWidget::Register,
@@ -150,8 +148,6 @@ static __forceinline void FeRegisterWidget(char *w, int layers)
     g_feFade.m_widgets = (CFeWidget *)w;
 }
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
-extern SVec4Init g_feColourScale3FFE70Data;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
-#define g_feColourScale3FFE70 ((CVec4 &)g_feColourScale3FFE70Data)
 #define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
 void Func_60570(CWidgetMgr *mgr);              // 0x00060570 (MVP draft above, unresolved in the harness)

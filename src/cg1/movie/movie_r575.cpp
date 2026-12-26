@@ -6,7 +6,6 @@
 #include "core/consts/randomconsts.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/fifty.h"
-#include "core/consts/oldnames.h"
 #include "cg1/xmvmovie.h"
 #include <xgraphics.h>
 #include "core/maths.h"

@@ -53,7 +53,6 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
 }
 SFeCell g_fe_467980[14];
 char g_fe_467738[16];
-extern float g_fe_56C5C4;  extern float g_fe_56C5BC;  extern float g_fe_56C59C;  extern float g_fe_56C570;
 
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
 extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))

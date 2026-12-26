@@ -1,5 +1,7 @@
 // timer_r542: the game's source file of row 542 of config/xcu/header_profiles.csv. Part of timer_001.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
 #include <xtl.h>
 #include "cg1/raceclock.h"
 

@@ -21,7 +21,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <float.h>
 #include <xtl.h>                        // Direct3D_SetPushBufferSize

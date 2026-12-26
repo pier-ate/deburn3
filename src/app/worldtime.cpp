@@ -27,7 +27,6 @@ const float krWorldTimeValue40 = 0.4f;                                  // no re
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"

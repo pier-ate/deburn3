@@ -21,9 +21,6 @@
 #include "vehicle_013.memstream.cpp"        // CMemStream::Read/Write
 
 // Copies of the matching bodies of CCarControls::PackFull / Unpack (vehicle_013.cpp; Receive is stood in elsewhere).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
 // FUNCTION: 0x0018fe80
 void CCarControls::PackFull(CControlPacket *out, char extra)
 {

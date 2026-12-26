@@ -331,8 +331,8 @@ order,row,src,present,note
 329,329,src/frontend/render/render_r329.cpp,src/frontend/render/render_r329.cpp,
 330,330,src/frontend/render/render_003.cpp,src/frontend/render/render_003.cpp,
 331,331,src/frontend/render/fe3d.cpp,src/frontend/render/fe3d.cpp,
-332,332,src/frontend/render/render_r332.cpp,src/frontend/render/render_004.cpp,
-333,333,src/frontend/render/render_004.cpp,src/frontend/render/render_004.cpp src/frontend/render/render_005.cpp,
+332,332,src/frontend/render/render_r332.cpp,src/frontend/render/render_r332.cpp,
+333,333,src/frontend/render/render_004.cpp,src/frontend/render/render_004.cpp,
 334,334,src/frontend/render/render_r334.cpp,src/frontend/render/render_007.cpp,
 335,335,src/frontend/render/render_r335.cpp,src/frontend/render/render_007.cpp,
 336,336,src/frontend/render/render_008.cpp,src/frontend/render/render_008.cpp src/frontend/render/render_007.cpp,
@@ -588,11 +588,10 @@ order,row,src,present,note
 586,586,src/cg1/audio/audio_r586.cpp,src/cg1/audio/audio_r586.cpp,
 587,587,src/cg1/audio/audio_r587.cpp,src/cg1/audio/audio_r587.cpp,
 588,588,src/cg1/audio/audiostream.cpp,src/cg1/audio/audiostream.cpp,
-589,,src/cg1/render2d/drawtables.cpp,src/cg1/render2d/drawtables.cpp,no function of the game: place not known
-590,,src/core/gamedata.cpp,src/core/gamedata.cpp,no function of the game: place not known
-591,,src/core/objdata.cpp,src/core/objdata.cpp,no function of the game: place not known
-592,,src/core/pooldata.cpp,src/core/pooldata.cpp,no function of the game: place not known
-593,,src/core/vecdata.cpp,src/core/vecdata.cpp,no function of the game: place not known
-594,,src/core/zerodata.cpp,src/core/zerodata.cpp,no function of the game: place not known
-595,,src/render/render_017.cpp,src/render/render_017.cpp,no function of the game: place not known
-596,,src/render/shaderdata.cpp,src/render/shaderdata.cpp,no function of the game: place not known
+589,,src/core/gamedata.cpp,src/core/gamedata.cpp,no function of the game: place not known
+590,,src/core/objdata.cpp,src/core/objdata.cpp,no function of the game: place not known
+591,,src/core/pooldata.cpp,src/core/pooldata.cpp,no function of the game: place not known
+592,,src/core/vecdata.cpp,src/core/vecdata.cpp,no function of the game: place not known
+593,,src/core/zerodata.cpp,src/core/zerodata.cpp,no function of the game: place not known
+594,,src/render/render_017.cpp,src/render/render_017.cpp,no function of the game: place not known
+595,,src/render/shaderdata.cpp,src/render/shaderdata.cpp,no function of the game: place not known

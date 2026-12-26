@@ -1,6 +1,12 @@
 // App tasks: boot/front-end loader glue (provisional; config/tu_split.csv tu 4,
 // 0x13EB0-0x146E0). Only the two small state functions are decompiled.
-#include "core/hconst.h"
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include "core/conv.h"
 #include <xtl.h>
 #include "app/appstate.h"

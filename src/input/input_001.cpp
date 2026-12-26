@@ -7,7 +7,6 @@
 #include "core/consts/matrixaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
-#include "core/consts/oldnames.h"
 #include "input/options.h"
 #include "game/raceobj.h"
 #include "core/rdataconst.h"            // g_k3A7ED8

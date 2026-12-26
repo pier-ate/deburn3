@@ -9,7 +9,6 @@ const float krMovieFadeTime = 0.25f;                                    // no re
 const float krMovieWaitMs   = 2000.0f;                                  // no reader found
 
 #include "core/consts/smallranges.h"
-#include "core/consts/oldnames.h"
 #include "cg1/rendertarget.h"
 #include "core/vec2.h"
 #include "core/conv.h"

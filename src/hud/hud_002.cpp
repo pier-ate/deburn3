@@ -19,7 +19,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/screen.h"
 #include "core/consts/fifty.h"
-#include "core/consts/oldnames.h"
 #include <float.h>
 #include "core/maths.h"
 #include "cg1/wstring.h"

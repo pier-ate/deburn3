@@ -1,5 +1,8 @@
 // 2D/UI rendering library: sprite nodes, config/tu_split.csv (0x1C0F50-0x1C57C0). Only the small
 // functions are decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/unitscale.h"
 #include "cg1/fenode.h"
 #include "frontend/fesprite.h"
 #include "frontend/C_vt_003AB5D8.h"
@@ -842,7 +845,28 @@ struct CFeTextBoxCtx                    // = &sprite->invSize as SetupTextBox fi
     int                   flags;        // +0x10
     float                 scale;        // +0x14
 };
+// The draw callbacks of the set-up functions (from drawtables.cpp until q21x). They take the callbacks' addresses in the whole-program link, which
+// keeps those plain cdecl, as in the game (esc692).
+void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);         // 0x1C2BC0
+void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);   // 0x1C2D90
+void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);  // 0x1C3020
+void HudDrawFontText(CHudSprite *spr, void *ctx);                   // 0x1C5330
+extern PFN_FeSpriteDraw const g_2dTextDraw[] = {        // 0x003A7ADC: text by style (plain, shadow, outline); SetupText 0x1C1BF0 picks one
+    (PFN_FeSpriteDraw)Draw2DTextA,              // 0x1C2080
+    (PFN_FeSpriteDraw)Draw2DTextShadowA,        // 0x1C2110
+    (PFN_FeSpriteDraw)Draw2DTextOutlineA,       // 0x1C2210
+};
 extern const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f }; // 0x003A7B08
+extern PFN_FeSpriteDraw const g_2dTextBoxDraw[] = {     // 0x003A7B18: text boxes by style (SetupTextBox)
+    (PFN_FeSpriteDraw)Draw2DTextBoxA,
+    (PFN_FeSpriteDraw)Draw2DTextBoxShadowA,
+    (PFN_FeSpriteDraw)Draw2DTextBoxOutlineA,
+};
+extern PFN_FeSpriteDraw const g_2dTextDrawB[] = {       // 0x003A7B80: the second set (the font-text set-up); slot 2 is also read alone as g_hudFontTextDraw 0x3A7B88
+    (PFN_FeSpriteDraw)Draw2DTextB,              // 0x1C51A0
+    (PFN_FeSpriteDraw)Draw2DTextShadowB,        // 0x1C5230
+    (PFN_FeSpriteDraw)HudDrawFontText,
+};
 // 0x001C28E0 (not decompiled; scale=EAX, font=ECX, size=XMM0, scale=XMM3, then spr, cursor, align
 // factor and flags on the stack, caller-pop): builds the rectangles of one line, returns their count.
 int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, CFeSpriteDef *spr,

@@ -21,7 +21,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "frontend/fe3d.h"
 #include "core/rdataconst.h"
@@ -221,7 +220,7 @@ static __forceinline void GlobeUpVertex(int vi, const CVec4 &up, const CMatrix &
 
 // The 2D library's batch flush (Flush2D 0x1C69C0) is expanded in place at the end of DrawGlobe.
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
-extern int           g_2dPrimTable[][3];        // 0x003A7C28
+extern const int     g_2dPrimTable[][3];        // 0x003A7C28
 extern int           g_2dPrim;                  // 0x004A1AD0
 extern struct C2DVertex g_2dVerts[];            // 0x00752F78
 

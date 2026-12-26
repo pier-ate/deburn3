@@ -20,7 +20,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "ai/aigaps.h"
 #include "ai/aituning.h"
 #include "core/rdataconst.h"

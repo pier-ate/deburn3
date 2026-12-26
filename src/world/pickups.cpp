@@ -21,7 +21,6 @@
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "world/worldenv.h"
 #include "core/rdataconst.h"
 #include "game/statustable.h"

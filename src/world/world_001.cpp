@@ -1,7 +1,6 @@
 // World environment + pickups (config/tu_split.csv tu 484, 0x189D50-0x18AF90): the burning-wreck flame
 // spawners. Only SFxFireSys::Spawn is decompiled here so far (0x18A170 and 0x18AB50 live elsewhere).
 // SFxCarRows::Func18A170 (0x18A170, 0x9D7 bytes, p510_mix): the burning-wreck flame burst.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/random.h"

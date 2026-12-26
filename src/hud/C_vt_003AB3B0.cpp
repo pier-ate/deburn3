@@ -21,7 +21,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "hud/positionwidget.h"
 #include "audio/sfxplayer.h"
 #include <float.h>
@@ -81,10 +80,10 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         // esc668 (esc667 rule 1): the label's pivot/pos live in their own block; the game reuses their slots
         // for the later operator temporaries and for the total's pos/pivot (crossed: pivot's slot = pos).
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 pos(0.0f, kHudTop - 22.0f);
+        CVec2 pos(0.0f, krHudTextTop - 22.0f);
         // esc347: CFeSprite::SetText called directly, not through CHudSprite's forceinline view (esc230's view
         // cost 206 -> 276 here; one direct call of the two is enough)
-        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, (const unsigned short *)g_textBank->strings[TEXT_POSITION], 9, FLT_MAX);
+        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krOverscanMarginY, 1.0f, (const unsigned short *)g_textBank->strings[TEXT_POSITION], 9, FLT_MAX);
     }
 
     float width;
@@ -123,7 +122,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         *lp = CVec2(pos.x, m_sprites[LABEL]->pos.y);
     }
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.colourHi, kHudTextHeight, krHudScaleA, m_totalText, 1, FLT_MAX);
+    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.colourHi, krSubtitleRowHeight, krHudScaleA, m_totalText, 1, FLT_MAX);
     return true;
 }
 

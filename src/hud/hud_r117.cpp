@@ -20,7 +20,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
-#include "core/consts/oldnames.h"
 #include "hud/awardswidget.h"
 #include <float.h>
 #include <string.h>

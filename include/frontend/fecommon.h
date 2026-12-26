@@ -1,6 +1,6 @@
 // Engine-side declarations the front end uses, defined here until shared headers exist.
 // CTextBank is in include/core/textbank.h. The input types are in
-// include/game/input.h and kScreenWidth in include/core/hconst/h5.h.
+// include/game/input.h.
 #ifndef FRONTEND_FECOMMON_H
 #define FRONTEND_FECOMMON_H
 
@@ -56,8 +56,6 @@ extern float     g_fe_56FD58;           // 0x0056FD58 (shared by many front-end 
 extern float     g_feFadeDuration;           // 0x00557838 (the screen timer's restart value)
 
 // The front-end sound object at 0x411560 is CSfxPlayer g_sfx (include/audio/sfxplayer.h).
-
-// kScreenWidth (header block H5) is in include/core/hconst/h5.h; each TU includes its blocks.
 
 // Text formatting helpers of the 0x817D0-0x82290 screens TU (placeholder names).
 #include "cg1/unicode.h"

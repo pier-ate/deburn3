@@ -1,6 +1,5 @@
 // World environment TU (config/tu_split.csv tu 486, 0x18B150-0x18B250, .CRT$XCU segment 467;
 // header blocks H1 H2 H3 H5 H4).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "world/worldenv.h"
 
 // FUNCTION: 0x0018b150

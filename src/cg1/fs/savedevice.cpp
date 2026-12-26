@@ -3,7 +3,6 @@
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include "cg1/savedevice.h"
 #include "core/conv.h"
 

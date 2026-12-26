@@ -23,7 +23,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 265 of config/xcu/header_profiles.csv).
 
@@ -37,7 +36,7 @@ inline float UnplacedConstants265(float r) { return r * krPopupWidth; }
 #include "core/conv.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"   // g_onlinePlayers
 
-extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // The text ids of the three rows' choices and the values the third row stands for.
 static const int kRowChoices0[6] = { 0x2C5, 0x2C8, 0x2CA, 0x2C6, 0x2C9, 0xC4F };                                        // 0x003942A4
@@ -101,13 +100,13 @@ bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
     }
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(0, view->m_0c, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, view->m_0c, krItemTextCentreX[type]);
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, view->m_08, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(1, view->m_08, krItemTextCentreX[type]);
     type = g_widgetMgr.m_w0B9C.Items()[2].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(2, view->m_04, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(2, view->m_04, krItemTextCentreX[type]);
     return true;
 }
 
@@ -205,6 +204,6 @@ void C_vt_003AC0B8::Func_AB750()
     if (now != old) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[view->m_header.count].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(view->m_header.count, now, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(view->m_header.count, now, krItemTextCentreX[type]);
     }
 }

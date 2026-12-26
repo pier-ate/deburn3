@@ -102,6 +102,4 @@ inline void UpdateStateMachine(CStateMachine *sm)
 // MERGE ITEM: members of CB3Game (include/game/raceobj.h).
 // They are CB3Game::feLocalPlayer and CB3Game::fe2E1E4 (were g_fe_4D537C/g_fe_4D5384).
 
-// kH2_A/kH2_B are header block H2 (include/core/hconst/h2.h); each TU includes its blocks.
-
 #endif

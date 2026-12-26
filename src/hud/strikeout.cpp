@@ -20,7 +20,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include <xmmintrin.h>
 #include "hud/strikeout.h"
 #include "game/raceobj.h"
@@ -844,7 +843,6 @@ bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k3895C8 = 0.33f;                    // 0x003895C8   // q6x: until rdataconst.h read krSlideBackFadeTime
 extern const float g_k3A2D50 = 2.5f;                     // 0x003A2D50
 extern const float g_k3A2D54 = 0.65f;                    // 0x003A2D54
 extern const float g_k3A55F8 = 0.75f;                    // 0x003A55F8

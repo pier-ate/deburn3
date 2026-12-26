@@ -27,14 +27,17 @@ CGlobeMesh *g_globeMesh;
 CFeSpriteDef g_sprites[2];
 // The 2D batch flush DrawGlobe expands at its tail (stand-ins as harness/render/C_vt_003AB368.strip.cpp).
 unsigned g_2dVSConst[8];                // 0x004A1AE0
-int g_2dPrimTable[8][3];                // 0x003A7C28
+extern const int g_2dPrimTable[10][3] = { // 0x003A7C28 (the values of render2d_006.cpp)
+    { 8, 7424, 4 }, { 8, 7424, 2 }, { 6, 7424, 4 }, { 6, 7425, 4 }, { 6, 7424, 2 }, { 6, 7425, 2 }, { 5, 7424, 4 },
+    { 5, 7425, 4 }, { 5, 7424, 2 }, { 5, 7425, 2 },
+};
 int g_2dPrim;                           // 0x004A1AD0
 struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];               // 0x00752F78
 // (b4x) SetVertexShaderConstantNotInline and 0x34F9A0 come from d3d8ltcg.lib.
 // Both are addressed from other TUs in the final link, so a store through the sprite pointer may alias them.
 void *volatile g_fe3dEsc[] = { &g_statusTable.mode, &g_statusTable.m_rec904, g_2dVSConst,
-                               g_2dPrimTable, g_2dVerts };
+                               (void *)g_2dPrimTable, g_2dVerts };
 // DrawGlobe (0xF31E0) is the real body in src/frontend/render/fe3d.cpp; its externals:
 bool g_2dState8F;                       // 0x004A1B98
 unsigned int g_2dBatchCount;            // 0x004A1B9C

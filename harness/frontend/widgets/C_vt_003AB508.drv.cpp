@@ -5,6 +5,7 @@
 #define FE_ALLOC
 #define FE_FONTTEXT
 #define FE_FONTTEXT_GAMEBODY
+#define FE_REAL_TEXTDRAW
 #include "widget_standins.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 #include "net/fesprites.h"

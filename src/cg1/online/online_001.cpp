@@ -5,7 +5,6 @@
 const float krTimeRange = 4294967300.0f;                                // 2^32 (q18x: in front of the maths constants, as in rows 541-545)
 
 #include "core/consts/mathconsts.h"
-#include "core/consts/oldnames.h"
 #include <string.h>
 #include <stdio.h>
 #include "net/netsession_min.h"

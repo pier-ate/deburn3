@@ -28,7 +28,6 @@ const float krTitleShadowAlpha = 0.6f;
 
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -1016,6 +1015,4 @@ void CB3HeadingComponent::Release()
 #include "core/vec2init.h"
 #include "core/vec4init.h"
 signed char g_feTitleIconIdx[10] = { 0, 0, 47, 14, 11, 2, 14, 22, 20, 21 }; // 0x003EBC52
-float g_fe_5707EC = StartValue(-176.0f);                 // 0x005707EC   // q6x: until C_vt_003ABF14.cpp, screens_004.cpp read krBarTitleOutY
-float g_fe_5707B0 = StartValue(176.0f);                  // 0x005707B0   // q6x: until C_vt_003ABF14.cpp, screens_004.cpp read krBarTitleSlidePixels
 // ==== end of data ====

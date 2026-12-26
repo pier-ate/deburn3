@@ -7,9 +7,6 @@
 // Menu-flow state C_vt_003AC12C (g_menuFlow+0xC0) (config/tu_split.csv tu 134, 0x67A90-0x67D10,
 // .CRT$XCU segment 127: headers H1 H2 H3 H5 H4 H6 H7). p20_fe: the state's message handler
 // (the helper at 0x67B40 and the rest of the TU are not decompiled yet).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "frontend/flow.h"
 #include "frontend/online/onlinefe.h"
 #include "audio/soundmgr.h"

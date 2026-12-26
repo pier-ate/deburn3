@@ -6,7 +6,6 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/fifty.h"
-#include "core/consts/oldnames.h"
 #include "cg1/audioengine.h"
 #include "core/rdataconst.h"            // g_k3A69B4
 #include "core/conv.h"

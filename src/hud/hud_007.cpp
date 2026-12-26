@@ -22,7 +22,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "hud/lapwidget.h"
 
 #include <float.h>
@@ -63,13 +62,13 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
     m_currentText[1] = 0;
 
     CVec2 pivot(1.0f, 0.5f);
-    CVec2 pos(0.0f, kHudTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, g_textBank->strings[TEXT_LAP], 9, FLT_MAX);
+    CVec2 pos(0.0f, krHudTextTop - 22.0f);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_LAP], 9, FLT_MAX);
     Refresh();
 
     float width;
     if (m_compact) {
-        CVec2 right(m_sprites[CURRENT]->pos.x - 2.0f, kHudTop - 22.0f);
+        CVec2 right(m_sprites[CURRENT]->pos.x - 2.0f, krHudTextTop - 22.0f);
         CHudSprite *label = m_sprites[LABEL];
         label->pos = right - label->size * CVec2(1.0f, 0.5f);
     }
@@ -127,7 +126,7 @@ void CB3HUDLapTimer::Refresh()
     m_totalText[1] = (wchar_t)(m_shownLaps + '0');
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-        ((CFeSprite *)m_sprites[TOTAL])->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, kHudTextHeight, krHudScaleA, m_totalText, align, FLT_MAX);
+        ((CFeSprite *)m_sprites[TOTAL])->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krSubtitleRowHeight, krHudScaleA, m_totalText, align, FLT_MAX);
     }
 
     float height;

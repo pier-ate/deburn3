@@ -26,7 +26,6 @@
 const float krPromptScale = 0.6f;
 
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/rdataconst.h"
 #include "frontend/widgetmgr.h"

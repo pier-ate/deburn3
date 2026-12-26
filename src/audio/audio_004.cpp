@@ -1,7 +1,6 @@
 // Race timer ticks (provisional; config/tu_split.csv tu 398, 0x1418A0-0x1419F0, .CRT$XCU segment
 // 379; header blocks H1 H2 H3 H5 H4).
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "game/racers.h"

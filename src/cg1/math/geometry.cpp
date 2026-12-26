@@ -19,7 +19,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "cg1/frustum.h"
 #include "core/conv.h"
 

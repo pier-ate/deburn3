@@ -3,7 +3,6 @@
 // nodes and the leaf query (see include/cg1/spheretree.h). The 2D library proper starts at 0x1BF760.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
-#include "core/consts/oldnames.h"
 #include "cg1/spheretree.h"
 #include "cg1/twod.h"
 #include "rw/rwcore.h"

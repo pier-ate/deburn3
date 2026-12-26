@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include <string.h>
 #include <stdio.h>
 #include <stddef.h>
@@ -61,7 +60,7 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants247(float r) { return r * krPopupWidth; }
 
-extern float g_fe_572104[];                     // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 static __forceinline void FillBody(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char kind, unsigned char m0e)
 {
@@ -121,7 +120,6 @@ static __forceinline void FillRangeBody(SMenuBody *b, const unsigned short *titl
     b->m_04 = 0;
 }
 
-extern float g_fe_572104[];                     // 0x00572104 the scale per item type
 
 // FUNCTION: 0x0008f080
 // The day/year bodies go through the FillRangeBody helper; open-coded they schedule the leas differently.
@@ -171,22 +169,22 @@ bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
     {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(0, (int)s->date->month - 1, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(0, (int)s->date->month - 1, krItemTextCentreX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(1, (int)s->date->day, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(1, (int)s->date->day, krItemTextCentreX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(2, s->date->year, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(2, s->date->year, krItemTextCentreX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, (int)(((char *)s->date)[0xD4] == 0), g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(3, (int)(((char *)s->date)[0xD4] == 0), krItemTextCentreX[type]);
     }
     for (int i = 0; i < 11; i++) {
         if (_stricmp((char *)s->date + 0xCC, s_countryCodes[i]) == 0) {
@@ -203,19 +201,19 @@ bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
     {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[4].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(4, s->country, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(4, s->country, krItemTextCentreX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[5].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(5, s->language, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(5, s->language, krItemTextCentreX[type]);
     }
     {
         int on = 0;
         if (g_widgetMgr.m_w0B9C.Items()[7].type == 6) {
             if (((char *)s->date)[0xD5] == 0)
                 on = 1;
-            g_widgetMgr.m_w0B9C.SetItem(7, on, g_fe_572104[6]);
+            g_widgetMgr.m_w0B9C.SetItem(7, on, krItemTextCentreX[6]);
         }
     }
     s->state = 0;
@@ -835,7 +833,7 @@ void COnlineScreen3ABF3C::Func_90C50()
         // SetItemOn(0, false), expanded in the game's copy
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(0, false, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(0, false, krItemTextCentreX[type]);
     }
     if (strlen(m_date->email) < 6) {
         m_state = 3;

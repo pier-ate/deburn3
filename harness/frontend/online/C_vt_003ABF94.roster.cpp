@@ -17,12 +17,12 @@ static volatile int g_rsSink[8];
 static const void *volatile g_rsEsc[4];
 
 // 0x0056E49C
-float g_fe_571968;                      // 0x00571968
-float g_fe_571920;                      // 0x00571920
-float g_fe_5718A4;                      // 0x005718A4
-float g_fe_5718AC;                      // 0x005718AC
-float g_fe_57190C;                      // 0x0057190C
-float g_fe_571950;                      // 0x00571950
+static volatile float s_krOnlineDownArrowAnchorX[1]; extern const float krOnlineDownArrowAnchorX = s_krOnlineDownArrowAnchorX[0];  // 0x00571968
+static volatile float s_krLobbyLabelPivotX[1]; extern const float krLobbyLabelPivotX = s_krLobbyLabelPivotX[0];  // 0x00571920
+static volatile float s_krScrollLobbyAnchorY[1]; extern const float krScrollLobbyAnchorY = s_krScrollLobbyAnchorY[0];  // 0x005718A4
+static volatile float s_krRowPitch[1]; extern const float krRowPitch = s_krRowPitch[0];  // 0x005718AC
+static volatile float s_krVSelectScrollArrowOffset[1]; extern const float krVSelectScrollArrowOffset = s_krVSelectScrollArrowOffset[0];  // 0x0057190C
+static volatile float s_krScrollBarClearance[1]; extern const float krScrollBarClearance = s_krScrollBarClearance[0];  // 0x00571950
 float g_fe_5718C8;                      // 0x005718C8
 CFeUVRect g_iconRects[32];              // 0x005576B0
 

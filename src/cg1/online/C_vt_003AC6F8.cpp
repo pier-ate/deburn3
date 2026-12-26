@@ -8,7 +8,6 @@ const float krTickRange = 4294967300.0f;                                // 2^32:
 
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -21,6 +20,11 @@ const float krTickRange = 4294967300.0f;                                // 2^32:
 
 // The file's own constants, in the game's order (row 544 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 extern const char *const g_lobbyLanguages[12] = {        // 0x003A78A4
+    "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
+};
+// The buddy client's two tables (read by CBuddyClient::Connect 0x1BDBD0, online_007.cpp).
+extern const char kBuddyResource[] = "/XBL/BURNOUT-CONSOLE-2005";       // 0x003A78D4
+extern const char *const g_buddyLocales[12] = {          // 0x003A78F0
     "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
 };
 

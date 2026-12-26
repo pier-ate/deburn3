@@ -23,7 +23,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 251 of config/xcu/header_profiles.csv).
 
@@ -65,7 +64,7 @@ bool COnlineScreen3AC084::Activate(CgsID vehicle)
     m_items[1].text = g_textBank->strings[0x29D];
     m_items[1].enabled = false;
     m_items[1].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
     return true;
 }
 

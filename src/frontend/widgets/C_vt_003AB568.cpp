@@ -23,7 +23,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include <float.h>
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"

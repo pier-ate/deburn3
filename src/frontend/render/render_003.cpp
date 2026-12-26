@@ -8,7 +8,6 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
-#include "core/consts/oldnames.h"
 #include "cg1/twodtext.h"
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"

@@ -279,12 +279,13 @@ bool CB3Game::IsShowingReplay()
 extern float g_3C84A8[];
 extern int g_3C84B4[];
 #define g_463B28 IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28
-CVec4 g_40ADF0;
+#include "core/vec4init.h"
+static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxisY[0], s_kPartAxisY[1], s_kPartAxisY[2], s_kPartAxisY[3]);
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 // esc329: re-escaped g_752D30, g_40FC80, g_649B9E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape3[] = { &g_752D31, &g_raceClock, &g_735524, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_64B30C, &g_session, g_3F7530, g_3C84A8, g_3C84B4, &g_463B28, &g_40ADF0,
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_64B30C, &g_session, g_3F7530, g_3C84A8, g_3C84B4, &g_463B28, (void *)&kPartAxisY,
                                      g_feShowCars, &g_feFade.m_screen, (void *)&g_timeNow, &g_carMgr, &g_752D30, &g_40FC80, &g_649B9E };
 
 // 0x1B4260: this in EBX, callee-pop (the real body)

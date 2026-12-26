@@ -5,7 +5,6 @@ const float krTickRange = 4294967300.0f;                                // 2^32 
 
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include <xtl.h>
 #include "cg1/raceclock.h"
 

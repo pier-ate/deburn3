@@ -23,7 +23,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "frontend/online/screens_C_vt_003ABE54.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/textpanel.h"
@@ -52,7 +51,7 @@ const CVec2 kHelpPanelSize(512.0f, 96.0f);                              // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants254(float r) { return r * krPopupWidth; }
 
-extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // A menu body's fields in the order InitAction (0x7A4B0) stores a COption's (the same helper as
 // screens_013's: Activate's four bodies are written in exactly this store order).
@@ -160,13 +159,13 @@ bool COnlineScreen3ABE54::Activate()
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
     if (type != 0) {
         if (type != 6) {
-            g_widgetMgr.m_w0B9C.SetItem(2, m_e4, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(2, m_e4, krItemTextCentreX[type]);
         }
     }
     type = g_widgetMgr.m_w0B9C.Items()[3].type;
     if (type != 0) {
         if (type != 6) {
-            g_widgetMgr.m_w0B9C.SetItem(3, m_e8, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(3, m_e8, krItemTextCentreX[type]);
         }
     }
     Func_98BC0();
@@ -393,7 +392,7 @@ void COnlineScreen3ABE54::Func_988D0()
     if (*cursor != old) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[m_40].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(m_40, *cursor, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(m_40, *cursor, krItemTextCentreX[type]);
         Func_98BC0();
     }
 }
@@ -441,7 +440,7 @@ void COnlineScreen3ABE54::Func_989F0()
     }
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[m_40].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(m_40, 0, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(m_40, 0, krItemTextCentreX[type]);
 }
 
 // FUNCTION: 0x00098b70 ?ClearResult@COnlineScreen3ABE54@@

@@ -1,9 +1,12 @@
 // Track bloom / static world TU (config/tu_split.csv tu 504, 0x19B1E0-0x19B440, .CRT$XCU
 // segment 485; header blocks H1 H2 H3 H4).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h4.h"
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include <stdlib.h>
 #include <string.h>
 #include "world/texanim.h"

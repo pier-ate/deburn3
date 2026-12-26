@@ -29,7 +29,7 @@ public:
     // symbol in the final link (finallink_esc68 0x1B49F0, called by SetItemOn instead of 0xEF600).
     __forceinline void SetItem(int item, bool on, float scale) { SetItem(item, (int)on, scale); }
     // 0xF0CB0 (this=EDX, item=ECX, `on` on the stack, ret 4; W4B added): SetItem for the item's
-    // type unless it is an action (0) or a separator (6); the scale comes from g_fe_572104. `on` is a
+    // type unless it is an action (0) or a separator (6); the scale comes from krItemTextCentreX. `on` is a
     // full int (callers push the dword as is: 0x9A3A0, 0x9A8D0; the body passes it on unchanged).
     void SetItemOn(int item, int on);
     // esc69: forceinline forwarder. Two out-of-line names for 0xF0CB0 made finallink alias the int name to
@@ -42,7 +42,7 @@ public:
     void SetItemEnabled(int item, bool on);
     // p12_fe (added; MERGE ITEM, placeholder names):
     // 0xF0CF0 (this=EDX, item=EAX, value on the stack, ret 4): for a separator (type 6) item,
-    // SetItem(item, !value, g_fe_572104[6]).
+    // SetItem(item, !value, krItemTextCentreX[6]).
     void SetSeparatorOn(int item, bool value);
     // 0xEFED0 (this=EAX, t on the stack, ret 4): moves the highlight bar t (0..1) of the way to
     // the selected item (the same job as CB3VSelectComponent::MoveBar).

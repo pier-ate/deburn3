@@ -1,8 +1,28 @@
 // Menu-flow states C_vt_003AC158 and C_vt_003AC140 (config/tu_split.csv tu 155,
 // 0x698E0-0x69E40, .CRT$XCU segment 148: headers H1 H2 H3 H5 H4 H6 H7).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
 #include "frontend/flow.h"
 #include "audio/musicplayer.h"
 
@@ -21,7 +41,7 @@ void C_vt_003AC158::OnMessage(int msg, int a, int b, int c)
             switch (g_screenMgr.m_s2324.m_selection) {
             case 0:
                 g_flowMessage.textId = 0x982;
-                g_flowMessage.value = kH2_B;
+                g_flowMessage.value = krLongMovieLength;
                 switch (g_language) {
                 case 10: g_flowMessage.style = 0x12; break;
                 case 11: g_flowMessage.style = 0x19; break;
@@ -37,7 +57,7 @@ void C_vt_003AC158::OnMessage(int msg, int a, int b, int c)
 
             case 1:
                 g_flowMessage.textId = 0x983;
-                g_flowMessage.value = kH2_A;
+                g_flowMessage.value = krShortMovieSeconds;
                 switch (g_language) {
                 case 10: g_flowMessage.style = 0x0A; break;
                 case 11: g_flowMessage.style = 0x11; break;

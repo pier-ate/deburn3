@@ -19,8 +19,9 @@
 static void (*volatile g_fp429)();
 static volatile int g_s429;
 extern CRandom g_random478A40;
-CVec4 g_40ADE0;                             // 0x0040ADE0
-CVec4 g_40ADF0;                             // 0x0040ADF0
+#include "core/vec4init.h"
+static volatile float s_kPartAxisX[4]; extern const CVec4F kPartAxisX(s_kPartAxisX[0], s_kPartAxisX[1], s_kPartAxisX[2], s_kPartAxisX[3]);  // 0x0040ADE0
+static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxisY[0], s_kPartAxisY[1], s_kPartAxisY[2], s_kPartAxisY[3]);  // 0x0040ADF0
 void *volatile harness_escape_p429[] = { &g_random478A40 };
 
 // 0x120800: this=ECX, one stack argument, ret 4 (virtual; pinned in the driver).

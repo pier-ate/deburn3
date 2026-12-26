@@ -209,12 +209,12 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }
 
 void *volatile g_actEscape3[] = { &g_feArrowTexture };      // re-read for the second arrow (0x9146D)
 
-float g_fe_571968;
-float g_fe_571920;
-float g_fe_5718A4;
-float g_fe_5718AC;
-float g_fe_57190C;
-float g_fe_571950;
+static volatile float s_krOnlineDownArrowAnchorX[1]; extern const float krOnlineDownArrowAnchorX = s_krOnlineDownArrowAnchorX[0];
+static volatile float s_krLobbyLabelPivotX[1]; extern const float krLobbyLabelPivotX = s_krLobbyLabelPivotX[0];
+static volatile float s_krScrollLobbyAnchorY[1]; extern const float krScrollLobbyAnchorY = s_krScrollLobbyAnchorY[0];
+static volatile float s_krRowPitch[1]; extern const float krRowPitch = s_krRowPitch[0];
+static volatile float s_krVSelectScrollArrowOffset[1]; extern const float krVSelectScrollArrowOffset = s_krVSelectScrollArrowOffset[0];
+static volatile float s_krScrollBarClearance[1]; extern const float krScrollBarClearance = s_krScrollBarClearance[0];
 float g_fe_5718C8;
 CFeUVRect g_iconRects[32];              // 0x005576B0
 

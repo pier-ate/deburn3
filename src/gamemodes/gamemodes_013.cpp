@@ -29,7 +29,6 @@ const float krFinishedScoreTime = 7.0f;
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "gamemodes/modec.h"

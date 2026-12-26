@@ -20,7 +20,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include "fx/fxtypes.h"
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "net/netsession_min.h"

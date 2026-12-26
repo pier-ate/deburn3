@@ -24,7 +24,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "frontend/C_vt_003AB580.h"
 #include "cg1/wstring.h"

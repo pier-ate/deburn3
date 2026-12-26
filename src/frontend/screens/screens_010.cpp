@@ -23,7 +23,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 202 of config/xcu/header_profiles.csv).
 
@@ -156,7 +155,7 @@ bool C_vt_003ABF74::Activate()
     InitList(m_list, m_numShown);
     RefreshTexts();
 
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_menu, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_menu, false, krScreenWidth, false);
     g_widgetMgr.m_w0A98.SetText(5, kCheatsTitle);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 15);
     g_widgetMgr.m_w0A7C.Refresh();

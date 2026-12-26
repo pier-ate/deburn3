@@ -45,16 +45,7 @@ extern const char g_lobbyRequestData[8] = { 0, 0, 0, 0, 0, 0, 0, 0 }; // 0x00383
 extern const float g_k3879E4 = -3.0f;                    // 0x003879E4
 extern const float g_k39A25C = 1.5707964f;               // 0x0039A25C
 extern const float g_k3A1248 = 0.017453292f;             // 0x003A1248
-float g_c518Heights[12] = {                              // 0x00396384
-    28.0f, 28.0f, 36.0f, 48.0f, 25.0f, 25.0f, 22.0f, 22.0f, 40.0f, 28.0f, 120.0f, 24.0f,
-};
-int g_c518Colours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4
-float g_hintScale[11] = { 0.0f, 1.0f, 0.84f, 0.75f, 0.25f, 0.0f, 0.24f, 0.24f, 0.0f, 0.17f, 0.8f }; // 0x00397AF8
 HudDrawFn g_hudFontTextDraw = HudDrawFontText;           // 0x003A7B88
-int g_2dPrimTable[10][3] = {                             // 0x003A7C28
-    { 8, 7424, 4 }, { 8, 7424, 2 }, { 6, 7424, 4 }, { 6, 7425, 4 }, { 6, 7424, 2 }, { 6, 7425, 2 }, { 5, 7424, 4 },
-    { 5, 7425, 4 }, { 5, 7424, 2 }, { 5, 7425, 2 },
-};
 extern const float g_boostSideRows[10][6] = {            // 0x003AB038
     { 0.3f, 0.63f, 0.95f, 0.2f, 0.3f, 0.2f }, { 0.25f, 0.62f, 1.0f, 0.2f, 1.0f, 0.0f },
     { 0.32f, 0.7f, 0.97f, 0.0f, 0.2f, 0.9f }, { 0.28f, 0.6f, 0.99f, 0.3f, 0.0f, 0.4f },
@@ -224,9 +215,6 @@ float g_fe_404690[4] = { 1.0f, 1.0f, 1.0f, 1.0f };       // 0x00404690
 float g_fe_4046A0[2] = { 1.0f, 1.0f };                   // 0x004046A0 (q3x: as g_fe_403DA0; was 420 floats, among them another file's 0x00404C50 .. set at start-up)
 CStreakDef g_streakDefs[24] = {                          // 0x004182A0 (q3x: all 24; only the first was here)
 #include "streakdefs.inc"
-};
-float g_fe_419188[2][5] = {                              // 0x00419188 (q3x: C_vt_003AB478::Setup; it was read past the end of g_trailDefs)
-    { 1.0f, 1.5f, 1.5f, 8.8f, 8.0f }, { 0.5f, 1.0f, 1.0f, 8.8f, 8.0f },
 };
 int g_courseEventCount[18];                              // 0x0047A088
 void (__cdecl *g_netTypeHook)(int);                      // 0x004A1EC0

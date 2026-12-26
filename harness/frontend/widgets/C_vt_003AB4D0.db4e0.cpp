@@ -73,19 +73,18 @@ void *volatile g_dbEscTables[] = { g_pickBgIconsStorage, g_eventRankStorage };
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_dbSink[13] = (int)quad + (int)ctx; }
 
 // Dynamic-initialiser constants (0 in the .data image, set by the start-up code in the game).
-extern float g_fe_5716C0;  extern float g_fe_5716A0;  extern float g_fe_571628;  extern float g_fe_57160C;  extern float g_fe_571580;
-extern float g_fe_571774;  extern float g_fe_57174C;  extern float g_fe_5716FC;  extern float g_fe_571634;  extern float g_fe_57157C;
-extern float g_fe_5716C4;  extern float g_fe_5715F4;
+
+
+
 #include "render/texrect.h"
 extern const CTexRect kHelpRowArea(0.1f, 0.2f, 0.3f, 0.4f), kBottomFadeArea(0.5f, 0.6f, 0.7f, 0.8f);
 extern float g_fe4A1D60;
-extern float g_fe_571688;  extern float g_fe_5715EC;  extern float g_fe_5715DC;  extern float g_fe_5715D0;  extern float g_fe_5715C0;  extern float g_fe_5715A4;
-extern CVec2 g_fe5715C8;
-CVec2 g_fe4080D0(0.2f, 0.0015f), g_fe4080D8(1.0f, 0.0075f), g_fe4080E0(1.0f, 1.0f);
+
+ 
 CVec2 g_fe4131C0(144.0f, 108.0f);
 extern float g_fe41A4A8;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_57174C, g_fe_571688, g_fe_5716A0, g_fe_5715D0, g_fe_5715A4, g_fe_5715DC, g_fe_5715F4, g_fe_5716FC, g_fe_57157C, g_fe_57160C, g_fe_571774, g_fe_571580, g_fe_5715C0, g_fe4A1D60, g_fe_5715EC, g_fe_5716C4, g_fe_5716C0, g_fe_571628, g_fe_571634
 void *volatile g_dbEscData[] = {
     (void *)&kHelpRowArea, (void *)&kBottomFadeArea,
-    &g_fe5715C8, &g_fe4080D0, &g_fe4080D8, &g_fe4080E0, /* esc284: g_fe4131C0/g_fe41A4A8 unescaped (game W0 A0) */
+    /* esc284: g_fe4131C0/g_fe41A4A8 unescaped (game W0 A0) */
 };

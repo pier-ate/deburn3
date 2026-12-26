@@ -7,7 +7,6 @@
 #include "core/consts/matrixaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
-#include "core/consts/oldnames.h"
 #include <limits.h>
 #include "camera/cartables.h"
 #include "camera/trackscene.h"

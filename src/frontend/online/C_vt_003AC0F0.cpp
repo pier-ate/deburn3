@@ -27,7 +27,6 @@ const float krTableTextHeight = 24.0f;
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "audio/sfxplayer.h"
 #include "frontend/online/screens_C_vt_003AC0F0.h"

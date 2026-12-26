@@ -23,7 +23,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
 #include "frontend/C_vt_003AC150.h"
 #include "frontend/femode.h"

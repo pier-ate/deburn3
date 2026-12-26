@@ -11,7 +11,6 @@
 #include "core/consts/smallranges.h"
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
-#include "core/consts/oldnames.h"
 #include "hud/hudwidget.h"
 #include "core/vec2.h"
 #include "core/byval.h"                 // Get
@@ -48,7 +47,6 @@ const float krPromptQuarter        = 0.25f;
 const float krStrikeSlideShare     = -0.5f;
 const float krStrikeSlideTotal     = 2.0f;
 
-#pragma comment(linker, "/alternatename:?g_hudPromptTable@@3PAMA=?krPromptSizeTable@@3QBMB")   // the name in the frontend's files
 extern const float krPromptSizeTable[3] = { krPromptScaleSmall, krPromptScaleMiddle, krPromptScaleLarge }; // 0x0054FE20 1 1.25 1.5
 const float krStrikeSlideGrowthPixels = krStrikeSlideShare / 0.15f;     // 0x0054FE10 -3.33333
 const CVec4F kInfoColourLeft(0.5f, 0.9f, 0.9f, 1.0f);                   // 0x003FFA60
@@ -70,7 +68,7 @@ struct CPromptTextView
     char           type;                // +0x11 selects the draw callback (0-3)
     unsigned char  m_12;                // +0x12
     unsigned char  m_13;                // +0x13
-    float          tableValue;          // +0x14 g_hudPromptTable[index]
+    float          tableValue;          // +0x14 krPromptSizeTable[index]
 };
 
 struct CUiFadeEntry { float a, b; };

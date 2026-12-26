@@ -21,7 +21,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/rdataconst.h"
 #include "audio/trackaudio.h"
@@ -222,7 +221,7 @@ float CTrackAudio::Jitter(float amount)
     seed[0] = (seed[0] << 16) + (seed[0] >> 16);
     seed[0] += seed[1];
     seed[1] += seed[0];
-    // b3x: 0x14A6F0 reads 0x54F46C (the scale of CRandom::Float, compiled in C_vt_003AB368.cpp), not this file's kRandScale
+    // b3x: 0x14A6F0 reads 0x54F46C (the scale of CRandom::Float, compiled in C_vt_003AB368.cpp), not this file's krRandomIntToUnit
     return (float)(unsigned)seed[0] * g_breakerRandScale * amount * 2.0f + 1.0f - amount;
 }
 
@@ -1961,12 +1960,12 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
     float vol = params.m_volume;
     {
         float r = (float)((CRandom *)&m_randA)->Int() * g_breakerRandScale;
-        float d = r * kRandScale;
+        float d = r * krRandomIntToUnit;
         d *= 4.0f;
         d -= 2.0f;
         params.m_x += d;
         r = (float)((CRandom *)&m_randA)->Int() * g_breakerRandScale;
-        d = r * kRandScale;
+        d = r * krRandomIntToUnit;
         d *= 4.0f;
         d -= 2.0f;
         params.m_z += d;
@@ -1982,12 +1981,12 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
     }
     {
         float r = (float)((CRandom *)&m_randA)->Int() * g_breakerRandScale;
-        float d = r * kRandScale;
+        float d = r * krRandomIntToUnit;
         d *= 4.0f;
         d -= 2.0f;
         params.m_x += d;
         r = (float)((CRandom *)&m_randA)->Int() * g_breakerRandScale;
-        d = r * kRandScale;
+        d = r * krRandomIntToUnit;
         d *= 4.0f;
         d -= 2.0f;
         params.m_z += d;

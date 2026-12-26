@@ -25,7 +25,6 @@ const float krLargeMotorShare = 0.9f;
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
@@ -445,7 +444,8 @@ struct CRacerRumbleBlock
     void    *m_148;                 // +0x148 (its +0x10DC int is copied to m_138)
 };
 CRandom g_random478A40;                                  // 0x00478A40
-extern CVec4 g_40ADE0;              // 0x0040ADE0 (1,0,0,0)
+#include "core/vec4init.h"
+extern const CVec4F kPartAxisX;  // 0x0040ADE0 (1,0,0,0)
 #include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
 #include "render/water.h"           // NormaliseLook 0x40AE0
 // The spin/scale view of a wheel record (c + 0x878 + w * 0xC0): member accesses keep the record pointer as the loop's
@@ -1634,9 +1634,9 @@ void CVehicle::Func_119D60(int arg)
     else
         flags |= 8;
     {
-        dv = g_40ADF0.v;
+        dv = kPartAxisY.v;
         if (flags & 0x60) {
-            dv = g_40ADE0.v;
+            dv = kPartAxisX.v;
         }
         ((CSlotCar *)this)->Func_125100(flags, amount, &CVec4(dv));
     }

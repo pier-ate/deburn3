@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"            // g_k3A7950 g_k3A1234
@@ -695,7 +694,7 @@ extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
 // Layout constants of the leaderboard (the cell widths/heights are game data at 0x3EAFF4, the four
 // screen-rect floats are file-statics of this TU's data).
 extern float g_boardCellSizes[9];  // 0x003EAFF4 (b6x: a table of its own, not g_fe_3EAFEC's [2]-[10])
-extern float g_fe_56C570, g_fe_56C59C, g_fe_56C5BC, g_fe_56C5C4;   // 0x0056C570, 0x0056C59C, 0x0056C5BC, 0x0056C5C4
+extern const float krBoardAnchorX; extern const float krTableHeight; extern const float krBoardTop; extern const float krPanelSpan;  // 0x0056C570, 0x0056C59C, 0x0056C5BC, 0x0056C5C4
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
@@ -705,8 +704,4 @@ CPromptButtons g_promptButtons[10] = {                   // 0x003EBC98
 };
 CFrontEndRequest g_frontEndRequest;                      // 0x00463C78
 UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
-float g_fe_56C5C4 = StartValue(30.0f);                   // 0x0056C5C4
-float g_fe_56C59C = StartValue(95.0f);                   // 0x0056C59C
-float g_fe_56C570 = StartValue(580.0f);                  // 0x0056C570
-float g_fe_56C5BC = StartValue(305.0f);                  // 0x0056C5BC
 // ==== end of data ====

@@ -4,7 +4,6 @@
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include "cg1/statemachine.h"
 
 // FUNCTION: 0x001b4170

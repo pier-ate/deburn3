@@ -37,9 +37,9 @@ void CB3HUDComponent::SetVisible(bool show)
 // pointer, which made Rebuild's colour locals escape. What game_010.cpp needs beyond these stays unresolved.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "../../src/game/game_010.cpp"
-float g_hudPromptTable[16];
+extern const float krPromptSizeTable[3];  // game_010.cpp
 extern CUiFadeEntry g_uiFadeTable[];
-void *volatile g_promptEsc[] = { g_hudPromptTable, g_uiFadeTable, (void *)&PromptDrawA };
+void *volatile g_promptEsc[] = { (void *)krPromptSizeTable, g_uiFadeTable, (void *)&PromptDrawA };
 
 // ---- the 2D library's quad queue, called by DrawFeBar (0xB53F0, included above)
 static void (*volatile g_quadClob)();

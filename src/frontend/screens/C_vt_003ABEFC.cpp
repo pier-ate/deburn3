@@ -1,7 +1,5 @@
 // Attract/intro movie screen C_vt_003ABEFC (config/tu_split.csv tu 202, 0x787C0-0x78D50,
 // .CRT$XCU segment 194: headers H1 H2 H3 H5 H4 H6).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"

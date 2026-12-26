@@ -20,7 +20,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "cg1/math_001.h"
 #include "core/rdataconst.h"          // g_k3A2808
 #include "cg1/spheretree.h"

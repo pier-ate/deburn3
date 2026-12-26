@@ -21,11 +21,11 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 
 #define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
-float g_fe_572104[8];
+static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 extern int g_fe_3EAFE4[];
 extern int g_fe_3EAFEC[];
 // esc329: re-escaped g_hudShowIcon (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_04CEscape[] = { &g_options, g_fe_572104, &g_textBank, &g_feFade.m_screen,
+void *volatile g_04CEscape[] = { &g_options, (void *)krItemTextCentreX, &g_textBank, &g_feFade.m_screen,
                                  &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_19fd,
                                  &g_feFadeDuration, &g_feFade.m_result, &g_feFade.m_pad, g_fe_3EAFE4, g_fe_3EAFEC, g_menuFlowStorage, &g_hudShowIcon };
 

@@ -1,8 +1,12 @@
 // Countdown sound (provisional; config/tu_split.csv tu 407, 0x1424B0-0x142550, .CRT$XCU segment
 // 388; header blocks H1 H2 H3).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include "audio/sfxplayer.h"
 
 // FUNCTION: 0x001424b0

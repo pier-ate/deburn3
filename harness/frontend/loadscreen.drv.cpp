@@ -147,11 +147,12 @@ static __declspec(noinline) void Call636D0() { g_feFade.Func_636D0(); }
 void __stdcall Func_61FC0(const void *request);
 void Func_60570(CWidgetMgr *mgr);
 // CFeFade::Func_63050 0x63050: data owned by other TUs.
+#include "core/vec4init.h"
 extern char g_feViewMem464730[];        // 0x00464730
-CVec4 g_feColourScale3FFE70;            // 0x003FFE70 (1/255, 1/255, 1/255, 1)
+extern const CVec4F kColourScale;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 #define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
-void *volatile g_ldEsc63050[] = { g_feViewMem464730, &g_feColourScale3FFE70, &g_fe559668, &g_fe55966C };
+void *volatile g_ldEsc63050[] = { g_feViewMem464730, (void *)&kColourScale, &g_fe559668, &g_fe55966C };
 // Func_60570: the widget list (owned by the widgets TU; every widget's Init writes them).
 void *volatile g_ldEsc60570[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 // 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10. Unpinned LTCG-custom

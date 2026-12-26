@@ -8,7 +8,6 @@
 // differs from the one this speedometer last showed, the unit sprite gets the other text with Init's own SetText
 // arguments. The TU's headers are included first (their `extern int g_language;` declarations stay declarations of
 // the variable), so the macro reaches only the two function bodies, where `this` is the speedometer.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/speedwidget.h"
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"

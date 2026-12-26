@@ -5,7 +5,6 @@
 #include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/smallranges.h"
-#include "core/consts/oldnames.h"
 #include "world/staticworld.h"
 
 // The file's own constants, in the game's order (row 504 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).

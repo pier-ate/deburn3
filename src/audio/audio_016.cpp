@@ -1,10 +1,5 @@
 // Replay car alarms (provisional; config/tu_split.csv tu 411, 0x151EC0-0x1521C0, .CRT$XCU segment
 // 392; header blocks H1 H2 H3 H4 H5).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h4.h"
-#include "core/hconst/h5.h"
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
 #include "game/raceobj.h"

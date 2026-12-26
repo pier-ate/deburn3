@@ -22,7 +22,6 @@ const float krNearContactSq = 256.0f;
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <string.h>
 #include <stddef.h>
@@ -2731,7 +2730,8 @@ extern float g_blastRangeA;             // 0x003EBE88 30
 extern float g_blastForceB;             // 0x003EBE8C 2
 extern float g_blastForceA;             // 0x003EBE90 3
 extern int   g_blastDirs;               // 0x003EBE94 6
-extern CVec4 g_40ADE0;                  // 0x0040ADE0 (1,0,0,0)
+#include "core/vec4init.h"
+extern const CVec4F kPartAxisX;  // 0x0040ADE0 (1,0,0,0)
 extern float g_blastDebrisScale;        // 0x003EBE98 35
 extern float g_blastSpinScale;          // 0x003EBE9C 0.35
 struct CSlotCar;
@@ -2878,37 +2878,37 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, bool wide, bool narro
             int dir = i % g_blastDirs;
             switch (dir) {
             case 0: {
-                CVec4 v; v.v = g_40ADF0.v;
+                CVec4 v; v.v = kPartAxisY.v;
                 ((CSlotCar *)c)->Func_125100(1, f, &v);
                 break;
             }
             case 1: {
-                CVec4 kickB; kickB.v = g_40ADF0.v;
+                CVec4 kickB; kickB.v = kPartAxisY.v;
                 ((CSlotCar *)c)->Func_125100(8, f, &kickB);
                 break;
             }
             case 2: {
-                CVec4 v; v.v = g_40ADE0.v;
+                CVec4 v; v.v = kPartAxisX.v;
                 ((CSlotCar *)c)->Func_125100(0x20, f, &v);
                 break;
             }
             case 3: {
-                CVec4 v; v.v = g_40ADE0.v;
+                CVec4 v; v.v = kPartAxisX.v;
                 ((CSlotCar *)c)->Func_125100(0x40, f, &v);
                 break;
             }
             case 4: {
-                CVec4 kickE; kickE.v = g_40ADF0.v;
+                CVec4 kickE; kickE.v = kPartAxisY.v;
                 ((CSlotCar *)c)->Func_125100(4, f, &kickE);
                 break;
             }
             case 5: {
-                CVec4 v; v.v = g_40ADE0.v;
+                CVec4 v; v.v = kPartAxisX.v;
                 ((CSlotCar *)c)->Func_125100(0x40, f, &v);
                 break;
             }
             default: {
-                CVec4 kickD; kickD.v = g_40ADF0.v;
+                CVec4 kickD; kickD.v = kPartAxisY.v;
                 ((CSlotCar *)c)->Func_125100(2, f, &kickD);
                 break;
             }

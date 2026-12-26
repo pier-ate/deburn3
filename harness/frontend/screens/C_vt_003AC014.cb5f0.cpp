@@ -6,5 +6,5 @@
 #include "../../../src/frontend/render/render_004.cpp"      // CFeSprite::SetText (the rest of the file stays unresolved)
 
 // What the body needs beyond the driver's globals.
-CVec2 g_fePivotHalf;                    // 0x004075D0
-void *volatile g_cb5f0Escape[] = { &g_fePivotHalf };
+static volatile float s_kHalfPivot[2]; extern const CVec2 kHalfPivot(s_kHalfPivot[0], s_kHalfPivot[1]);  // 0x004075D0
+void *volatile g_cb5f0Escape[] = { (void *)&kHalfPivot };

@@ -18,7 +18,6 @@
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "world/trafficnet.h"
@@ -393,7 +392,7 @@ float CRoadNode::RandomTime(int group, int slot, float add)
 {
     unsigned u = g_trafficRandom.Int();
     float base = krSecondsPerMinute / m_times[group][slot];
-    float r = (float)u * g_breakerRandScale - 0.5f;     // k1: 0x54F46C as at 0x1A5E0D, not this file's kRandScale
+    float r = (float)u * g_breakerRandScale - 0.5f;     // k1: 0x54F46C as at 0x1A5E0D, not this file's krRandomIntToUnit
     float jitter = (r + r) * base;          // a separate statement stops the compiler factoring base out
     return jitter * 0.3f + base + add;
 }

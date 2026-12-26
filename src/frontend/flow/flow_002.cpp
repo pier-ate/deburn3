@@ -1,8 +1,5 @@
 // CMenuFlow::EnterFromGame (config/tu_split.csv tu 123, 0x64490-0x644F7, .CRT$XCU segment 116:
 // headers H1 H2 H3 H5 H4 H6 H7).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00064490

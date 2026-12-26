@@ -1,5 +1,4 @@
 // render_013 (config/tu_split.csv tu 72, 0x3C0D0-0x3C2A0, .CRT$XCU segment 66).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/shapeparticles.h"
 
 #include "core/vec4init.h"

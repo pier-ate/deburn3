@@ -23,7 +23,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 230 of config/xcu/header_profiles.csv).
 
@@ -40,7 +39,7 @@ inline float UnplacedConstants230(float r) { return r * krPopupWidth; }
 #include "game/savegame.h"
 #include "core/textbank.h"
 
-extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 #define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
 extern int   g_fe_3EAFE4[];             // 0x003EAFE4 the item records of the first menu
 extern int   g_fe_3EAFEC[];             // 0x003EAFEC and of the second
@@ -88,10 +87,10 @@ bool C_vt_003AC04C::Func_84E20()
     g_widgetMgr.m_w0B9C.Func_EF170(&v->m_header, 240.0f, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(0, (int)((char *)&g_options)[0x3B], g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, (int)(*(char *)&g_hudShowIcon != 0), g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(1, (int)(*(char *)&g_hudShowIcon != 0), krItemTextCentreX[type]);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[2429]);    // +0x25F4
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x10a, 0xf);

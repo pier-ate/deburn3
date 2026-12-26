@@ -23,7 +23,6 @@ const float krBoostRecentTime = 0.9f;
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "hud/buttonwidget.h"
 
 #include <float.h>
@@ -64,10 +63,10 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
 }
 
 // FUNCTION: 0x00051230  (NONMATCHING h5h: 0 in a scratch build once CFeSprite::SetText 0xF68E0 is declared (pos, pivot, colour, colour2,
-// height, scale, text, flags, maxWidth); shared header, so a merge item, docs/research/batches/h5h. Older: esc427 259 -> 88: SetText stand-in with the game's convention (HUD_SETTEXT_OWN in hud_006.standins.cpp: conv DIFF(regs+ret) -> SAME, 225), the boost icon placed with the inline CHudSprite::Place (pivot (1, 0.5): frame 0x34 -> the game's 0x44, 145), white stored x..w as four statements (the chained `=` stores w first) and after pos.x with pos.y last (94), `recent` declared before `pad` (88); esc535 88 -> 24: SetText's pos/pivot as argument-list temporaries (TempVec2, 69), &g_textBank escaped in the driver (LoadTextBank's out, esc506) plus the text pointer read into a local after the second alloc (24; the LABEL call now agrees); left: in the BONUS call the game stores m_sprites[BONUS] and loads the text after the four constant pushes, ours right after the alloc; tried: text inline in the call (worse), a spr local, the kScreenRight - 30 width as a local (all 24); f5c: the game's store + two text loads sit after the width's `push ecx / movss [esp]` and the three constant pushes, i.e. where the LABEL call (which matches) has them; all 24 again: spr local with the width read before the store, a `CHudSprite **slot`, the width local after the text, the direct CFeSprite::SetText call; worse: `(m_sprites[BONUS] = Alloc())->SetText(.., g_textBank->strings[..])` (36-39; the store stays early), named pos/pivot locals (40))
+// height, scale, text, flags, maxWidth); shared header, so a merge item, docs/research/batches/h5h. Older: esc427 259 -> 88: SetText stand-in with the game's convention (HUD_SETTEXT_OWN in hud_006.standins.cpp: conv DIFF(regs+ret) -> SAME, 225), the boost icon placed with the inline CHudSprite::Place (pivot (1, 0.5): frame 0x34 -> the game's 0x44, 145), white stored x..w as four statements (the chained `=` stores w first) and after pos.x with pos.y last (94), `recent` declared before `pad` (88); esc535 88 -> 24: SetText's pos/pivot as argument-list temporaries (TempVec2, 69), &g_textBank escaped in the driver (LoadTextBank's out, esc506) plus the text pointer read into a local after the second alloc (24; the LABEL call now agrees); left: in the BONUS call the game stores m_sprites[BONUS] and loads the text after the four constant pushes, ours right after the alloc; tried: text inline in the call (worse), a spr local, the krScreenRight - 30 width as a local (all 24); f5c: the game's store + two text loads sit after the width's `push ecx / movss [esp]` and the three constant pushes, i.e. where the LABEL call (which matches) has them; all 24 again: spr local with the width read before the store, a `CHudSprite **slot`, the width local after the text, the direct CFeSprite::SetText call; worse: `(m_sprites[BONUS] = Alloc())->SetText(.., g_textBank->strings[..])` (36-39; the store stays early), named pos/pivot locals (40))
 // f18a (24, nothing moved): what pins the store early is the width's `push ecx / movss [esp]` set-up: with a literal
 // width the store and the two text loads sink to the game's place (after `push 22.0`); kLabelHeight or a TU static in
-// place of kScreenRight change nothing (not an alias question). Lead, not proven: SetText's two register parameters
+// place of krScreenRight change nothing (not an alias question). Lead, not proven: SetText's two register parameters
 // (pivot=ECX, text=EAX) are free to sit anywhere in the parameter list, and a test callee declared
 // (pos, colour, colour2, pivot, text, height, scale, flags, maxWidth) with the text read in the argument list puts
 // the BONUS store and text loads exactly where the game has them (30: left only one `push white` and the three
@@ -136,7 +135,7 @@ void CB3HUDLap::Update(float dt)
         if (!m_sprites[BONUS]) {
             m_sprites[BONUS] = view->AllocSprite(pool, root);
             const unsigned short *text = g_textBank->strings[TEXT_BONUS_EVENT];
-            m_sprites[BONUS]->SetText(TempVec2(CVec2(0.0f, 404.0f)), TempVec2(CVec2(1.0f, 0.0f)), &g_hudManager.white, &g_hudManager.white, krLapBonusTextHeight, 1.0f, text, 0xB, kScreenRight - 30.0f);
+            m_sprites[BONUS]->SetText(TempVec2(CVec2(0.0f, 404.0f)), TempVec2(CVec2(1.0f, 0.0f)), &g_hudManager.white, &g_hudManager.white, krLapBonusTextHeight, 1.0f, text, 0xB, krScreenRight - 30.0f);
         }
     } else if (m_sprites[BONUS]) {
         view->FreeSprite(pool, m_sprites[BONUS]);

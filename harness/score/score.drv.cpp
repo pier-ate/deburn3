@@ -3,6 +3,7 @@
 extern const float g_k38994C;   // 0x0038994C (rdataconst.h)
 extern const float g_k3A7950 = 20.0f;        // 0x003A7950 (rdataconst.h)
 extern const float g_k3A7964 = 30.0f;        // 0x003A7964 (rdataconst.h)
+#include "core/consts/randomconsts.h"
 #include "core/inobject.h"
 #include "common/conv.h"
 #include "game/racers.h"
@@ -200,7 +201,7 @@ CRandom g_aiRandom;
 // 0x48760 CRandom::Float (this=EAX, result on x87): the game's leaf body.
 extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real leaf body
 {
-    return (float)Int() * kRandScale;
+    return (float)Int() * krRandomIntToUnit;
 }
 void DetectAndScoreTailgating(CRaceProgress *p);
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_nextFlashPattern

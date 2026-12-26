@@ -23,7 +23,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "frontend/C_vt_003AB528.h"
 #include "frontend/C_vt_003AB4C8.h"
 #include "frontend/feheaploop.h"        // FreeInLoop

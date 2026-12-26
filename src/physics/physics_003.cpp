@@ -15,7 +15,6 @@
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
 #include "core/consts/fadelevel.h"
-#include "core/consts/oldnames.h"
 #include "physics/physicsdebug.h"
 #include "physics/partfx.h"
 #include "cg1/viewcamera.h"

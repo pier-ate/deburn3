@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
 #include "frontend/C_vt_003AB4E0.h"
 #include "frontend/screenmgr.h"         // g_feFade.m_phase

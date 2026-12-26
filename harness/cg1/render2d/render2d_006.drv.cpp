@@ -50,7 +50,6 @@ extern unsigned long g_2dVSHandle;
 unsigned char g_d3dDirtyFlags;
 unsigned g_d3dVSConstShadow[8];
 extern unsigned g_2dVSConst[];
-int g_2dPrimTable[8][3];
 extern int g_2dPrim;
 struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];
@@ -59,7 +58,6 @@ extern int g_2dStateBTab[];  extern int g_2dStateATab1[];  extern int g_2dStateA
 // esc62: sized past the highest index the src uses ([0x13 * 4]); at [16] the stores ran into the next globals and
 // tools/datacheck.py read them as wrong-global operands
 int g_blurSlotValue[0x100], g_blurSlotQueued[0x100], g_blurSlotCount[4], g_blurSlotList[0x400];
-PFN_FeSpriteDraw g_2dRectDraw[4];
 
 // 0x34F9A0 (reg=ECX, data=EDX, count on the stack, ret 4)
 extern "C" void D3DFASTCALL D3DDevice_SetVertexShaderConstantNotInlineFast(INT reg, CONST void *data, DWORD count)

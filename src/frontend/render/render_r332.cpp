@@ -21,7 +21,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "cg1/twodtext.h"
 #include "render/eatrax.h"
 #include "frontend/feicons.h"

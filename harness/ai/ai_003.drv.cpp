@@ -1,4 +1,5 @@
 // Harness driver for src/ai/ai_003.cpp: call sites shaped like the originals.
+#include "core/consts/randomconsts.h"
 #include "ai/aigaps.h"
 extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
@@ -106,7 +107,7 @@ void *volatile g_pins[] = { &g_worldTime, &g_frameTime, &g_raceState };
 // 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
 extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real leaf body
 {
-    return (float)Int() * kRandScale;
+    return (float)Int() * krRandomIntToUnit;
 }
 
 // 0x198959: lea esi,[edx+0x1b70]; mov eax,1; call   0x169582: mov eax,esi; call

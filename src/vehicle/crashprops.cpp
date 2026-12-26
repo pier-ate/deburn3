@@ -20,7 +20,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "vehicle/crashprops.h"
@@ -1185,20 +1184,20 @@ void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool 
         if (!noNet)
             g_netSession.Func_10C5B0(m_2429);
         if (g_fe_5A3759) {
-            buf = g_40ADF0;
+            buf = kPartAxisY;
             ((CSlotCar *)this)->Func_125100(0x10, 0.5f, &buf);
         } else if (limit > ((const float *)vel)[2] * krSideHitShare) {
-            buf = g_40ADF0;
+            buf = kPartAxisY;
             ((CSlotCar *)this)->Func_125100(1, 0.5f, &buf);
             if (m_2428) {
-                buf = g_40ADF0;
+                buf = kPartAxisY;
                 m_towed->Func_125100(2, 0.5f, &buf);
             }
         } else if (limit > ((const float *)vel)[2] * -krSideHitShare) {
-            buf = g_40ADF0;
+            buf = kPartAxisY;
             ((CSlotCar *)this)->Func_125100(0x10, 0.5f, &buf);
         } else {
-            buf = g_40ADF0;
+            buf = kPartAxisY;
             ((CSlotCar *)this)->Func_125100(2, 0.5f, &buf);
         }
         if (m_2428)

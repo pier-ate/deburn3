@@ -1,6 +1,5 @@
 // esc350: the flag-box globals 0xF2570 reads were unresolved in this TU's link (tools/unresaudit.py MISSING DATA).
 // Compiled without /GL so LTCG cannot fold or see into them.
-#include "core/hconst.h"
 #include "frontend/feicons.h"
 
 C2DTexture *g_feFlagBoxTexture;         // 0x00464688

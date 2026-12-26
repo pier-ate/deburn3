@@ -167,7 +167,7 @@ The same five in the place of their objects in ltcgfull_i30 (`relink.py`): 29 of
 gained against a relink without any change; both are known ties of LTCG's symbol numbers. That link had no barrier (rule 5), so it measured the new
 symbols, not the start-up code. **Not measured:** a link with the barrier, and one with all files. Ties are to be expected there; `relink.py --pad` is the remedy.
 
-**The switch** (built by q1x: `B3_HEADER_CONSTS=1`, tools/hdrlink.py; numbers in section "q1x"). Nothing in src/ changes at first. For each file with a row the link
+**The switch is history (q21x): the include lines are in the files and there is no forced include.** What it was: (built by q1x: `B3_HEADER_CONSTS=1`, tools/hdrlink.py; numbers in section "q1x"). Nothing in src/ changes at first. For each file with a row the link
 tool writes a small header, the lines of `hdrconsts.py include` plus `#include "core/consts/oldnames.h"`, and compiles the file with `/FI<that header>` and
 `/DB3_HEADER_CONSTS`. oldnames.h shuts core/hconst/h1.h..h7.h and maps their placeholder names (kH5_610 ..; 318 files use them) to the new ones. The harness
 keeps core/hconst until the files carry the includes themselves. A file that has them already (batch 3, the 63 files under "Still open") guards them with
@@ -194,7 +194,7 @@ B3_HEADER_CONSTS and gets no forced include, only the define. g_game's destructo
 | 2 | Rows and files: a file of ours or a new name for every row, in config/tu_split.csv; which of our 44 files belong to which row | table done (q2x, "Rows and files" below); the low-confidence boundaries and the rest of the moves are open | one | |
 | 1 | **Done (q1x).** The switch: forced include in ltcgfull.py, relink.py and finallink.py; g_game's destructor (0x2CC1F0); one whole-program link with it on for the 486 files, against the same with it off; the ties | 3 tools, 1 source file | one, first | |
 | 3 | The files' own constants and start-up functions, by folder: turn the literals into file-level `const float`s in the game's order, `file` command until both lines say "all", harness MATCHes kept | see below | one per line below, in parallel | nobody else in the folder; batch 1 only for the final measurement |
-| 4 | Old names out: core/hconst names in 318 source and 5 harness files replaced by the new ones, include lines written into the files, core/hconst and oldnames.h deleted | mechanical, a script in tools/ | one | 1 |
+| 4 | **Done (q21x, tools/oldnames_out.py).** Old names out: core/hconst names in 318 source and 5 harness files replaced by the new ones, include lines written into the files, core/hconst and oldnames.h deleted | mechanical, a script in tools/ | one | 1 |
 | 5 | `g_k<address>` references that lie in a file's own run read the file's constant | after 3, per folder | with 3 | |
 
 Batch 3, own constants / start-up functions left (files with a row; 266 of the 589 rows need nothing):
@@ -578,9 +578,30 @@ Rows 281-284 288-291 293 296 303 304 312 316 319 320 323 326 327 are complete (s
 10. Tool: `hdrconsts.py file` masks addresses in start-up code, compares strings by text, picks the run with the most equal dwords and prints an "in order, with gaps" line. A zero that is only there for alignment
     in front of an 8-aligned table (CgsID) is not a difference: the linker makes it from the file's position.
 
+## q21x: the old names are out, the last rows (2026-12-26)
+
+core/hconst.h, core/hconst/ and core/consts/oldnames.h are gone: every file with a row has its include lines itself (`tools/oldnames_out.py --check` says 0), and
+tools/hdrlink.py forces nothing in front of a file any more; it only passes `-DB3_HEADER_CONSTS`. A new source file needs its lines from `hdrconsts.py include`.
+
+1. **The compiler's own numbers can be read** (q8x rule 5 as a tool): `python tools/initnums.py ROW` compiles the file without /GL at /Od, takes the number of every `_$E<n>` start-up function
+   and compares its bucket with the least one the game's .bss order allows (`!!` = this number cannot be the game's, so something with a number is missing in front). Rows that are equal
+   (316, 286, 300, 372, 393, 481) have no `!!`. Row 378 needed +6 and got it from three `const CVec4F` axes in front (2 each, though LTCG runs their constructors itself).
+2. **A vector of plain numbers takes two compiler numbers and leaves no start-up function**: that is where most "hidden objects" of tools/ownconsts.py are.
+3. **vec4.h must not bring krUnitScale into a file whose row does not have it.** Thirteen files of cg1/ got a 1.0 behind the maths constants from the inline CVec4::Normalise, and their own
+   constants then stood one place too late (rows 565, 567, 580). vec4.h now takes a plain 1.0f when mathconsts.h is there and unitscale.h is not.
+4. **A table that is too long can hold the constants behind it**: g_engineSoundIds (0x39BBF8) had 43 entries, the last four were kEngineSoundId and the six mix levels, which stood there twice (row 388).
+5. **"In front of layout.h" can be the header's own optional constant**: 85.0 at 0x396218 is krListTop (row 292); it only had to be named in the file.
+6. **An object of another file is made const everywhere at once**: `tools/crossname.py` (list `old new owner.cpp`) takes the second definitions out of src/, makes the readers' declarations
+   `extern const`, renames the uses and gives the harness files the constant with a value LTCG does not know. A driver that includes the owner's source must only declare it.
+7. `filemerge.py --try` tries only the harness files as they are. Two `*.r2d6.cpp` that include the same real source stop all three ways; with `--keep --mode 1` and one of them deleted render_005.cpp
+   went into render_004.cpp at once, and the row was equal (20 of 20, 70 of 70).
+
 ## Repeat it
 
 ```sh
+python tools/initnums.py 378                          # the compiler numbers of a row's start-up functions against the game's .bss order (q21x)
+python tools/crossname.py LIST.txt                    # one const name for an object that other files read under an old one (--apply)
+python tools/subst.py LIST.txt                        # exact replacements in many files, all or nothing (--apply)
 python tools/filerows.py                              # functions -> rows, summary (9 s); --rows 126 200, --funcs 0x64230 0x6FC90 for the evidence
 python tools/filerows.py --write                      # row_functions.csv, link_order.csv, file_moves.csv, file_sort.csv
 python tools/filesplit.py --plan high                 # splits of the plan (dry run; --apply)

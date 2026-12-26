@@ -29,7 +29,6 @@ const float krSteepSlopeY     = -0.7f;
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
@@ -3486,8 +3485,8 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
 // g1 BEHAVIOUR FIX: the break load is 999 (.rdata 0x3B1A24), not 36: 36 is 0x5A80D0's value (a wrong dump row,
 // mvploop51). A part is torn off here only when its wear was set to 1000 (physics_002.cpp); with 36 parts of a
 // wreck came off early. Not const: the game reads .data, as with kMvpSlipNorm.
-static float g_crashSettleSpin = 0.25f;                 // 0x005A80B8
-static float g_crashPartBreak = 999.0f;                 // 0x005A80C8
+extern const float krSettleSpinSpeed;                   // 0x005A80B8 (traffic_r378.cpp)
+extern const float krPartRipOffLimit;                     // 0x005A80C8 (traffic_r378.cpp)
 signed char g_crashSettleFrames = 5;                    // 0x003EBF88 (.data: read at run time, w43b)
 // 0x00125E20 is Func_125E20 (vehicle/vehiclesim.h, traffic/C_vt_003B1188.cpp).
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500 (vehicle_004.cpp)
@@ -3649,7 +3648,7 @@ void CVehicle::CrashStep(float dt)
                 if (s == 0 || s == 1)
                     dmg[0x4B2 + i] = 2;
             }
-            if (CarAt<float>(CarAt<char *>(c, 0xCC4), off) > g_crashPartBreak)
+            if (CarAt<float>(CarAt<char *>(c, 0xCC4), off) > krPartRipOffLimit)
                 DetachPart((CCarEntity *)c, i);
             i++;
             off += 4;
@@ -3730,7 +3729,7 @@ void CVehicle::CrashStep(float dt)
                     }
                 }
             }
-            if (0.5f > spd && g_crashSettleSpin > LengthSq(CarAt<CVec4>(c, 0xD0))
+            if (0.5f > spd && krSettleSpinSpeed > LengthSq(CarAt<CVec4>(c, 0xD0))
                 && g_worldTime > CarAt<float>(CarAt<char *>(c, 0xCC4), 0xFFC) && (flat || allDown)
                 && CarAt<signed char>(c, 0x1354) > g_crashSettleFrames) {
                 for (int w = 0; w < CarAt<signed char>(c, 0x1169); w++)

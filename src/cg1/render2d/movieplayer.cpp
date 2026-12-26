@@ -4,7 +4,6 @@
 #include "core/consts/worldaxes.h"
 #include "core/consts/randomconsts.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/oldnames.h"
 #include "cg1/viewcamera.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"

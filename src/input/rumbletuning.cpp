@@ -8,7 +8,6 @@
 #include "core/consts/matrixaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
-#include "core/consts/oldnames.h"
 #include "core/valuedb.h"
 
 const char *g_rumbleGroups[11] = {                  // 0x003C83E4

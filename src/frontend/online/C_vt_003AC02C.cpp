@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 246 of config/xcu/header_profiles.csv).
 
@@ -50,7 +49,7 @@ inline float UnplacedConstants246(float r) { return r * krPopupWidth; }
 #include "audio/sfxplayer.h"
 #include "frontend/C_vt_003AB5A8.h"
 
-extern float g_fe_572104[];                     // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // Layout of the second terms screen (COnlineScreen3AC02C) as 0x8DCA0 fills it.
 struct SEaFormView
@@ -96,7 +95,6 @@ static __forceinline void BadEntry(SEaFormView *s, int id)
     FeSetPrompt(2, g_textBank->strings[id], 0, false);
 }
 
-extern float g_fe_572104[];                     // 0x00572104 the scale per item type
 
 // FUNCTION: 0x0008dc60 ?Init@SEaEntry@@
 void SEaEntry::Init(int textId, char flag, int v)
@@ -181,7 +179,7 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
         if (g_widgetMgr.m_w0B9C.Items()[4].type == 6) {
             if (((char *)s->account)[0xD2] == 0)
                 on = 1;
-            g_widgetMgr.m_w0B9C.SetItem(4, on, g_fe_572104[6]);
+            g_widgetMgr.m_w0B9C.SetItem(4, on, krItemTextCentreX[6]);
         }
     }
     {
@@ -189,7 +187,7 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
         if (g_widgetMgr.m_w0B9C.Items()[5].type == 6) {
             if (((char *)s->account)[0xD3] == 0)
                 on = 1;
-            g_widgetMgr.m_w0B9C.SetItem(5, on, g_fe_572104[6]);
+            g_widgetMgr.m_w0B9C.SetItem(5, on, krItemTextCentreX[6]);
         }
     }
     g_widgetMgr.m_w0B9C.SetItemEnabled(6, screen->IsFormValid());   // CheckForm, expanded here
@@ -455,7 +453,7 @@ void COnlineScreen3AC02C::Func_8E8D0()
         s->text[1][i] = 0;
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(1, false, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(1, false, krItemTextCentreX[type]);
         g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
         if (strlen(s->account->password) <= 16 && strlen(s->account->password) >= 4) {
             g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
@@ -481,7 +479,7 @@ void COnlineScreen3AC02C::Func_8E8D0()
         s->text[2][i] = 0;
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(2, false, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(2, false, krItemTextCentreX[type]);
         if (strlen(s->confirm) <= 16 && strlen(s->confirm) >= 4) {
             g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
             if (strlen(s->account->password) == 0)

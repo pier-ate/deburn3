@@ -23,7 +23,6 @@ const float krPauseFade = 0.4f;
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
-#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
 #include "hud/hud013widget.h"
 #include "hud/distancewidget.h"
@@ -88,8 +87,8 @@ extern CBlankWidget     g_blankWidget;          // 0x003FE460
 extern CTimeWidget      g_timeWidget;           // 0x003FDD98
 // b3x: 0x54FA88 / 0x54F8F0 are this file's own copies of core/hconst/h5.h (0x52B3E and 0x5390F read the same address);
 // a second pair of globals would be two more objects in the final link.
-#define g_hudViewWidth  kScreenWidth
-#define g_hudViewHeight kScreenHeight
+#define g_hudViewWidth  krScreenWidth
+#define g_hudViewHeight krGameScreenHeightInLines
 
 extern void HudInitLayoutWidgetsA(CB3HUDManager *hud);
 extern void HudInitLayoutWidgetsB(CB3HUDManager *hud);
@@ -526,8 +525,8 @@ void CB3HUD::ResetView()
     view.Reset();
     // A temporary stored straight into the member, not a named local (esc30/esc75): ResetView is then not "W",
     // so CB3HUDManager::Setup does not align for it, and the live slot makes it realign itself (`and esp,-8`), as the game.
-    root->size = CVec2((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight) * (1.0f / kScreenWidth),
-                       (float)(g_graphicsManager.m_displayHeight - 2 * g_graphicsManager.m_safeAreaTop) * (1.0f / kScreenHeight));
+    root->size = CVec2((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight) * (1.0f / krScreenWidth),
+                       (float)(g_graphicsManager.m_displayHeight - 2 * g_graphicsManager.m_safeAreaTop) * (1.0f / krGameScreenHeightInLines));
     fade = -1.0f;
     state = 0;
     prevState = 5;

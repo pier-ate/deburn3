@@ -97,7 +97,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 95,0x048090,0x048090,1,high,0.99,0.65,,header-inline copies start,,render/render_024.cpp:1,,,src/render/render_024.cpp
 96,0x048430,0x048430,1,medium,0.77,1.00,B4,,,render/render_026.cpp:1,,,src/render/render_026.cpp
 97,0x0485F0,0x04D990,28,low,0.41,0.88,B51 W15,another vtable class (0x3AB368); header-inline copies start,CRandom CHudView CBoostSprite CBoostFlames 0x3AB368,render/render_026.cpp:1 render/C_vt_003AB368.cpp:27,,,src/render/C_vt_003AB368.cpp
-98,0x04DA90,0x04E360,7,low,0.31,0.98,B1 T1,,CB3HUDComponent,hud/hudsigns.cpp:7,B3HUDComponent.cpp,high,src/hud/hudsigns.cpp
+98,0x04DA90,0x04E360,7,low,0.30,0.98,B1 T1,,CB3HUDComponent,hud/hudsigns.cpp:7,B3HUDComponent.cpp,high,src/hud/hudsigns.cpp
 99,0x04E3B0,0x04EF50,7,high,0.98,1.00,B6 T2 W1,another vtable class (0x3AB32C),CHudSprite 0x3AB32C,hud/C_vt_003AB32C.cpp:7,B3HUDCrashCombo.cpp,high,src/hud/C_vt_003AB32C.cpp
 100,0x04F020,0x04F880,6,high,1.00,1.00,B1 W2,another vtable class (0x3AB308); another PS2 file,0x3AB308,hud/hud_001.cpp:6,B3HUDCrashStyle.cpp,high,src/hud/hud_001.cpp
 101,0x04F990,0x04FA10,3,high,0.99,0.99,,another vtable class (0x3AB350); another PS2 file,0x3AB350,hud/hud_002.cpp:3,B3HUDCrashTimer.cpp,high,src/hud/hud_002.cpp
@@ -330,9 +330,9 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 328,0x0F2010,0x0F2220,3,high,0.91,1.00,W13,no call or data joins the two sides; rule: 2D objects: constructor and drawing function in one file,CFeSpriteDef,frontend/render/render_001.cpp:3,,,src/frontend/render/render_001.cpp
 329,0x0F24A0,0x0F2570,2,high,1.00,1.00,B13,rule: same,CFeSpriteDef,frontend/render/render_r329.cpp:2,,,src/frontend/render/render_r329.cpp
 330,0x0F29B0,0x0F29B0,1,high,1.00,1.00,B1,,,frontend/render/render_003.cpp:1,,,src/frontend/render/render_003.cpp
-331,0x0F2E70,0x0F5D50,8,high,0.98,0.90,W3,no call or data joins the two sides,CGlobeMesh CSprite,frontend/render/fe3d.cpp:8,,,src/frontend/render/fe3d.cpp
-332,0x0F67B0,0x0F67B0,1,medium,0.83,0.66,,no call or data joins the two sides,,frontend/render/render_004.cpp:1,,,src/frontend/render/render_r332.cpp
-333,0x0F68E0,0x0F8B90,9,low,0.29,0.89,B3 V2 W6,,CFeSprite,frontend/render/render_004.cpp:5 frontend/render/render_005.cpp:4,,,src/frontend/render/render_004.cpp
+331,0x0F2E70,0x0F5D50,8,high,0.98,0.91,W3,no call or data joins the two sides,CGlobeMesh CSprite,frontend/render/fe3d.cpp:8,,,src/frontend/render/fe3d.cpp
+332,0x0F67B0,0x0F67B0,1,medium,0.81,0.71,,no call or data joins the two sides,,frontend/render/render_r332.cpp:1,,,src/frontend/render/render_r332.cpp
+333,0x0F68E0,0x0F8B90,9,low,0.48,0.92,B3 V2 W6,,CFeSprite,frontend/render/render_004.cpp:9,,,src/frontend/render/render_004.cpp
 334,0x0F9170,0x0F9170,1,medium,0.85,0.76,,no call or data joins the two sides,,frontend/render/render_007.cpp:1,,,src/frontend/render/render_r334.cpp
 335,0x0F91D0,0x0F91D0,1,low,0.36,0.33,,,,frontend/render/render_007.cpp:1,,,src/frontend/render/render_r335.cpp
 336,0x0F9240,0x0F9850,7,low,0.35,0.51,B4 W10,,CFeSpriteDef,frontend/render/render_007.cpp:3 frontend/render/render_008.cpp:4,,,src/frontend/render/render_008.cpp

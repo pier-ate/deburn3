@@ -1,4 +1,11 @@
 // Vehicle model / racer object accessors (config/tu_split.csv: 0x18C2C0-0x18E820).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
 #include "core/inobject.h"
 #include <new>
 #include "core/defs.h"

@@ -21,7 +21,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <new>
 #include "core/defs.h"

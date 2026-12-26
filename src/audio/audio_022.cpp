@@ -21,7 +21,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include "audio/soundmgr.h"
 #include "audio/proximityaudio.h"
 #include "audio/vehicleaudiomgr.h"

@@ -31,7 +31,6 @@ const float krRowIconHeight = 12.0f;
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feicons.h"
 #include "frontend/fedraw.h"

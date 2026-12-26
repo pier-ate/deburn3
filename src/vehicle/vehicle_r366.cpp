@@ -26,7 +26,6 @@ const float krContactPull = -0.75f;                                     // no re
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
-#include "core/consts/oldnames.h"
 #include <string.h>
 #include <stddef.h>
 

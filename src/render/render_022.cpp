@@ -21,7 +21,6 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "render/radialblur.h"
 #include "core/matrix.h"
 #include "core/vec2.h"

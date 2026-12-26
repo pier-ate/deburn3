@@ -18,22 +18,14 @@ class Switch(unittest.TestCase):
         if self.old is not None:
             os.environ["B3_HEADER_CONSTS"] = self.old
 
-    def test_off_by_default(self):
-        self.assertEqual(L.cl_flags(SRC), [])
+    def test_switch(self):
+        self.assertEqual(L.cl_flags(SRC), ["-DB3_HEADER_CONSTS"])
         os.environ["B3_HEADER_CONSTS"] = "0"
         self.assertEqual(L.cl_flags(SRC), [])
 
-    def test_on(self):
-        os.environ["B3_HEADER_CONSTS"] = "1"
-        src = [os.path.join(L.ROOT, "src", tu + ".cpp") for tu, r in L.rows().items() if "screen" in r["headers"].split()]
-        f = next((f for f in map(L.cl_flags, src) if len(f) > 1), None)
-        if f is None:
-            self.skipTest("every file has its own include lines")
-        self.assertEqual(f[0], "-DB3_HEADER_CONSTS")
-        self.assertTrue(f[1].startswith("/FI"))
-        t = open(f[1][3:]).read()
-        self.assertTrue(t.rstrip().endswith('#include "core/consts/oldnames.h"'))
-        self.assertIn('#include "core/consts/screen.h"', t)
+    def test_every_file_has_its_lines(self):
+        without = [tu for tu in L.rows() if not L.OWN_INCLUDE.search(open(os.path.join(L.ROOT, "src", tu + ".cpp"), encoding="utf-8", errors="replace").read())]
+        self.assertEqual(without, [])
 
     def test_no_row_and_scratch_copy(self):
         os.environ["B3_HEADER_CONSTS"] = "1"

@@ -23,7 +23,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "frontend/online/screens_C_vt_003ABF94.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
@@ -1558,12 +1557,12 @@ void COnlineScreen3ABF94::EnterBrowse()
 }
 
 extern "C" int BuddyRosterIsJoinable(BuddyRosterT *entry);   // 0x002113D0 (peerjoin.h declares it over BuddyT)
-extern float g_fe_571968;               // 0x00571968
-extern float g_fe_571920;               // 0x00571920
-extern float g_fe_5718A4;               // 0x005718A4
-extern float g_fe_5718AC;               // 0x005718AC the row pitch
-extern float g_fe_57190C;               // 0x0057190C
-extern float g_fe_571950;               // 0x00571950
+extern const float krOnlineDownArrowAnchorX;  // 0x00571968
+extern const float krLobbyLabelPivotX;  // 0x00571920
+extern const float krScrollLobbyAnchorY;  // 0x005718A4
+extern const float krRowPitch;  // 0x005718AC the row pitch
+extern const float krVSelectScrollArrowOffset;  // 0x0057190C
+extern const float krScrollBarClearance;  // 0x00571950
 extern float g_fe_5718C8;               // 0x005718C8
 
 // AddEntry expanded in place (the game inlines it at some sites and calls 0x92160 at others).
@@ -1608,13 +1607,13 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     int idx = w->Raw<signed char>(0x59);
     CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
     float rowTop = row->size.x;
-    float top = g_fe_571950 + rowTop;
+    float top = krScrollBarClearance + rowTop;
     CFeSpriteSetup *bar = (CFeSpriteSetup *)w->Raw<void *>(0x38);
     float base = g_fe_5718C8;
     t = (top - base) * t + base;
     float diff = t - top;
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
+    CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->Raw<float>(0x40));
     float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
     bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, &g_feFade.m_white);
 }
@@ -1741,8 +1740,8 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     int layer = w->m_layer;
     int rowLayer = layer + 1;
     w->Raw<float>(0x50) = width;
-    w->Raw<float>(0x48) = g_fe_571968;
-    w->Raw<float>(0x44) = g_fe_571920;
+    w->Raw<float>(0x48) = krOnlineDownArrowAnchorX;
+    w->Raw<float>(0x44) = krLobbyLabelPivotX;
     w->Raw<float>(0x4C) = 0.5f;
     w->Raw<char>(0x58) = 5;
     w->Raw<void *>(0x10) = m_entries;
@@ -1750,7 +1749,7 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     w->Raw<bool>(0x5A) = false;
     w->Raw<char>(0x59) = 2;
     w->Raw<int>(0x3C) = -1;
-    w->Raw<float>(0x40) = g_fe_5718A4 - g_fe_5718AC * 2.0f;
+    w->Raw<float>(0x40) = krScrollLobbyAnchorY - krRowPitch * 2.0f;
     w->Raw<float>(0x54) = -1.0f;
     CFeSpriteDef **rowSprites = &w->Raw<CFeSpriteDef *>(0x14);
     for (int i = 0; i < w->Raw<char>(0x58); i++) {
@@ -1760,7 +1759,7 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     w->Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(tex, layer);
     w->Raw<CFeSpriteDef *>(0x34) = g_feFade.m_texDict.Alloc(tex, layer);
     CVec4 colour;
-    float y = (float)(w->Raw<char>(0x58) - 1) * g_fe_5718AC * 0.0f + w->Raw<float>(0x40) - g_fe_57190C;
+    float y = (float)(w->Raw<char>(0x58) - 1) * krRowPitch * 0.0f + w->Raw<float>(0x40) - krVSelectScrollArrowOffset;
     colour = g_feFade.colour;
     if (w->Raw<CFeListPos *>(0xC)->pos == 0)
         colour = g_feFade.m_highlight;
@@ -1769,8 +1768,8 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     CVec4 colour2;
     colour2 = g_feFade.colour;
     // The down arrow sits below the last row: no `* 0.0f` here (0x95C99: mulss pitch; addss [+0x40]; addss [0x57190C]).
-    float y2 = (float)(w->Raw<char>(0x58) - 1) * g_fe_5718AC + w->Raw<float>(0x40);
-    y2 += g_fe_57190C;
+    float y2 = (float)(w->Raw<char>(0x58) - 1) * krRowPitch + w->Raw<float>(0x40);
+    y2 += krVSelectScrollArrowOffset;
     if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), CVec2(w->Raw<float>(0x48), y2), CVec2(0.5f, 0.5f),

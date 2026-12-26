@@ -22,7 +22,7 @@ static CVec2 *volatile g_al;
 #define g_ssClob g_clob
 #define ALIGNED_FRAME() CVec2 al_v(1.0f, 2.0f); g_al = &al_v
 
-float        g_fe_572104[9];
+static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
@@ -32,7 +32,7 @@ float g_feFadeDuration;
 CB3Game     g_game;
 // esc567 (tools/escprune.py): &g_feFade.m_phase no longer escaped: 0x8C920 579 -> 571, no MATCH lost
 // (&g_textBank must stay: 0x8D330, 0x8D490, 0x8D590 lose their MATCH without it).
-void *volatile g_escapeBF1C[] = { &g_textBank, g_fe_572104, g_widgetMgrStorage, &g_game, &g_sfx, &g_feFade.m_result, &g_feFade.m_pad };
+void *volatile g_escapeBF1C[] = { &g_textBank, (void *)krItemTextCentreX, g_widgetMgrStorage, &g_game, &g_sfx, &g_feFade.m_result, &g_feFade.m_pad };
 
 // 0x8D020 (this on the stack, ret 4).
 // 0x17790 MenuAccept: this=ESI, player=AL; 0x17810 MenuBack / 0x17850 MenuUp / 0x17890 MenuDown /

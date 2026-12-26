@@ -1,6 +1,6 @@
 // core/consts/*.h: the game's header constants, written so that every file that includes them leaves the same data
-// as in the game (docs/research/header-constants.md). NOTHING IN src/ INCLUDES THEM YET: the final link turns them on
-// per file (config/xcu/header_profiles.csv says which headers a file has, in which order).
+// as in the game (docs/research/header-constants.md). Every file of src/ with a row in config/xcu/link_order.csv includes
+// those of its row in config/xcu/header_profiles.csv, in that order, in front of everything else.
 //
 // What a file gets from them, in this order of the headers:
 //   .rdata      one copy of each literal `const float` that an initialiser, an inline function or the file's own code

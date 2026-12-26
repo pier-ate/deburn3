@@ -18,7 +18,6 @@
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "camera/C_vt_003A93BC.h"
 #include <xmmintrin.h>
 #include "core/conv.h"

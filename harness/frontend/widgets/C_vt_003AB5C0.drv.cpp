@@ -14,14 +14,14 @@
 // Globals and stand-ins for Func_CB5F0 (0xCB5F0).
 void DrawFeColouredQuad(const CVec2 *, const CVec2 *, int, const CVec4 *) { g_feClob(); }
 void DrawFeSolidQuad(const CVec4 *, const CVec2 *, const CVec2 *, int) { g_feClob(); }   // game order (esc100)
-CVec2 g_fePivotHalf;                    // 0x004075D0
+extern const CVec2 kHalfPivot;          // 0x004075D0 (C_vt_003AB5C0.cpp)
 CFeUVRect g_iconRects[16];              // 0x005576B0
 CCarSlots g_carSlots;                   // 0x00464018
 // h6w: 0xF68E0 CFeSprite::SetText = the real body (0xCB5F0 31 -> MATCH: a stand-in took pos in EDI, the real one on the
 // stack, which decides the text block's schedule). What render_004.cpp needs beyond it stays unresolved.
 #include "../../../src/frontend/render/render_004.cpp"
 void Draw2DSprite(CFeSprite *spr, void *ctx) { spr->time = 5.0f; }
-void *volatile g_cb5f0Escape[] = { &g_feFade.m_black, &g_fePivotHalf, g_iconRects, &g_textBank, &g_carSlots };
+void *volatile g_cb5f0Escape[] = { &g_feFade.m_black, (void *)&kHalfPivot, g_iconRects, &g_textBank, &g_carSlots };
 
 C_vt_003AB5C0 g_widget;
 CFeListPos    g_list;

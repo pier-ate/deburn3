@@ -21,7 +21,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "core/consts/oldnames.h"
 #include "hud/timerwidget.h"
 
 #include <float.h>
@@ -55,7 +54,7 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
     }
 
     CVec2 pivot(1.0f, 0.5f);
-    CVec2 pos(0.0f, kHudTop - 22.0f);
+    CVec2 pos(0.0f, krHudTextTop - 22.0f);
     ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, 27.0f, 1.0f, g_textBank->strings[TEXT_TIMER_LABEL], 9, FLT_MAX);
 
     CHudSprite *label = m_sprites[LABEL];

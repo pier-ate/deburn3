@@ -24,7 +24,6 @@ const float krBrakeMargin    = 1.02f;
 
 #include "core/consts/fadelevel.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "ai/airoad.h"
 #include "ai/aiplanner.h"
 #include "core/rdataconst.h"

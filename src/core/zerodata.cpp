@@ -65,13 +65,4 @@ int g_fe_557740[4] = {                                   // 0x00557740
 CVec2 g_feTitleLogoUV[2] = {                             // 0x00557760
     { StartValue(0.017578125f), StartValue(0.22265625f) }, { StartValue(1.0f), StartValue(0.79296875f) },
 };
-int g_fe_56FD30[4] = {                                   // 0x0056FD30
-    StartValue((int)0x00000000), StartValue((int)0x3E000000), StartValue((int)0x3F200000), StartValue((int)0x3E400000),
-};
-CVec2f g_fe_570D40 = { StartValue(80.0f), StartValue(115.2f) }; // 0x00570D40
-int g_fe_572044 = StartValue((int)0xC37C0000);           // 0x00572044
-float g_fe_572104[9] = {                                 // 0x00572104
-    StartValue(321.0f), StartValue(321.0f), StartValue(321.0f), StartValue(321.0f), StartValue(321.0f),
-    StartValue(321.0f), StartValue(529.0f), StartValue(321.0f), StartValue(321.0f),
-};
 // ==== end of data ====

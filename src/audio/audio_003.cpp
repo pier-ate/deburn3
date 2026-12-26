@@ -20,7 +20,6 @@
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
 #include "core/maths.h"
 #include "audio/enginedecel.h"

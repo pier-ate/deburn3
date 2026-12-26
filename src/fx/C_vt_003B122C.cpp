@@ -31,7 +31,6 @@ const float krBonusStep3    = 20000.0f;
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "core/consts/oldnames.h"
 #include "fx/fxtypes.h"
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "net/netsession_min.h"

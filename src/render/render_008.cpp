@@ -5,7 +5,6 @@
 // 0x38BC0 and 0x38C00 are small shared helpers called from vehicle/world code (0x10A110,
 // 0x10AF09, 0x156DAD); they may start a separate TU (an out-of-line header copy normally sits
 // before the module's own code, not after it).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
 #include "core/defs.h"
 #include "core/vec4.h"

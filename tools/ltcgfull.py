@@ -47,8 +47,8 @@ another baseline) links the CIL-library members of
 config/ltcgfull_lib_members.txt as explicit objects in front of the libraries (tools/libmembers.py), d3d8ltcg's
 globals.obj last: the CIL module order that gives D3D::BlockOnTime 0x351770 the game's time-in-EAX convention
 (+0x1C8DA0 +0x3BFB0 +0x3D500, 0 lost; final-link.md "f41d"). A member still pulled from a library is reported.
-q1x: B3_HEADER_CONSTS=1 (default off: another baseline) compiles every file with a row in config/xcu/header_profiles.csv behind a
-forced include of its header constants (tools/hdrlink.py; header-constants.md "The switch"). The json records "header_consts".
+q21x: the header constants (core/consts) are in the source files; $B3_HEADER_CONSTS and the forced include of q1x are history
+(tools/hdrlink.py). The json records "header_consts".
 m9l: B3_LTCGFULL_LIBCMT (default 1; =0 is the recipe up to ltcgfull_i16, another baseline) links libcmt's sehprolg.obj
 and xgraphicsltcg's swizzler.obj from the same list, defines B3_LINK_LIBCMT and references XGSwizzleRect /
 XGUnswizzleRect natively, as RenderWare does: LoadWaterTextures 0x40820 418 -> MATCH. The json records "libcmt".

@@ -1,6 +1,5 @@
 // Front-end icon helpers (config/tu_split.csv tu 340, 0xF9170-0xF9650, .CRT$XCU segment 321:
 // headers H1 H2 H3 H5 H4).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/maths.h"
 #include "core/rdataconst.h"
 #include "assets/idlist.h"

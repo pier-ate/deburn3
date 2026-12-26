@@ -1,9 +1,9 @@
 // p301_vehi stand-ins for 0x10CD10 (Func_10CD10).
+#include "core/consts/randomconsts.h"
 #include "common/pin.h"
 #include "core/conv.h"
 #include "core/vec4.h"
 #include "core/random.h"
-#include "core/hconst/h1.h"
 #include "fx/fxtypes.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
@@ -26,5 +26,5 @@ void __stdcall Func_12B390(void *record)
 // Calling Int() here instead loses 0x10D1C0.
 extern inline __declspec(noinline) float CRandom::Float()
 {
-    return (float)Int() * kRandScale;
+    return (float)Int() * krRandomIntToUnit;
 }

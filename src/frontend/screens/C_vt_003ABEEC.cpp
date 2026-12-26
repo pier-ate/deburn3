@@ -22,7 +22,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "core/consts/oldnames.h"
 
 // The file's own constants, in the game's order: the tables and texts further down, or none (row 234 of config/xcu/header_profiles.csv).
 
@@ -260,7 +259,7 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
         title = buf;
     }
     g_widgetMgr.m_w0A98.SetText(5, title);
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, krScreenWidth, false);
     g_widgetMgr.m_w0D80.Func_D4700(0x184, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     FeFaderBegin(&g_widgetMgr.m_w0000, 7);
@@ -731,7 +730,7 @@ void Func_86D90(C_vt_003ABEEC *screen)
     list->pos = 0;
     list->count = 7;
     view->m_list.pos = pos;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, krScreenWidth, false);
 }
 
 // FUNCTION: 0x00086e70
@@ -764,5 +763,5 @@ void Func_86E70(C_vt_003ABEEC *screen)
     list->pos = 0;
     list->count = 7;
     view->m_list.pos = pos;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, krScreenWidth, false);
 }
