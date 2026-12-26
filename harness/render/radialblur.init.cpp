@@ -9,8 +9,9 @@ static volatile int g_initSink;
 static const void *volatile g_initSinkP;
 
 struct CFont;
-CFont *g_globalFont, *g_smallFont, *g_headFont;
-CTexDict *g_globalFontDict, *g_smallFontDict, *g_headFontDict;
+extern CFont *g_globalFont, *g_smallFont, *g_headFont;                  // q31x: radialblur.cpp has them
+extern CTexDict *g_globalFontDict, *g_smallFontDict, *g_headFontDict;
+DWORD g_blurVSProgram[4];
 extern const char *g_globalFontName;
 extern const char *g_headFontName;
 extern DWORD g_debugVertexShader;
@@ -39,6 +40,7 @@ static struct FontSlotsInit
         g_smallFontDict = (CTexDict *)g_fontSrc;
         g_headFont = (CFont *)g_fontSrc;
         g_headFontDict = (CTexDict *)g_fontSrc;
+        g_blurVSProgram[0] = (DWORD)g_fontSrc;
     }
 } g_fontSlotsInit;
 

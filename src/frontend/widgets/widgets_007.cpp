@@ -685,7 +685,7 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
 
 // The lists' texts for an empty record, and the ellipsis (p5x: constant arrays in the game, in this order).
 
-extern const UTF16 g_defaultRecordName[5];      // 0x003C83D4 L"#@|^"
+extern UTF16 g_defaultRecordName[5];            // 0x003C83D4 L"#@|^"
 extern UTF16 g_feRowNames[5][9];                // 0x004688B8 (0x12 bytes per row)
 extern const int g_modeTextIds3[20];            // 0x0039FB60 (five text ids per page)
 void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned short *const *cellA,

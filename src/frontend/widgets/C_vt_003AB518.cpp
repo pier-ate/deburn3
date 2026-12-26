@@ -471,5 +471,8 @@ void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+SC518Entry g_c518Table[706] = {                          // 0x003EB150 (q31x: from core/gamedata.cpp)
+#include "menutextids.inc"
+};
 #include "core/startvalue.h"
 // ==== end of data ====

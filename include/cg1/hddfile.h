@@ -76,7 +76,7 @@ public:
 
     virtual int     Slot0(int);                     // 0x1B3D40 (returns 1)
     virtual int     GetStatus();                    // 0x1B3D50 (returns m_04)
-    virtual CFile  *GetFile(int index);             // slot 2
+    virtual CFile  *GetFile(int index) = 0;         // slot 2 (q31x: the game has no body and no table of the base class)
 
     // filedevice.cpp 0x1B33A0 (this=ESI, ret 8): opens `path` on the first idle file; 0 if none.
     CFile          *OpenFile(const char *path, unsigned int flags);

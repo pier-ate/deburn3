@@ -677,16 +677,10 @@ void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, f
 }
 extern const float g_k3A2808;
 extern const char *g_trafficCfgPath;
-const char *g_modelSuffixLow = ".l";                     // 0x003EC2D4
-const char *g_modelSuffixHigh = ".h";                    // 0x003EC2D8
 extern const char *g_esmCfgPath;
 extern const char *g_esmGroup;
 extern int g_esmId1;
 extern int g_esmId2;
-float g_voiceJitterAmp = 250.0f;                         // 0x003EC2EC
-float g_voiceJitterPeriod = 1.2f;                        // 0x003EC2F0
-float g_voiceJitterBase = 0.5f;                          // 0x003EC2F4
-float g_3EC2F8 = 0.5f;                                   // 0x003EC2F8 (q27x: nothing reads it)
 extern float g_esmAirSatTime;
 extern float g_esmAirSatScalar;
 extern float g_esmLandModTime;

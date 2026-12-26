@@ -394,6 +394,9 @@ int CTaskLink::GetLapCount()
 
 // (q27x) English praise texts, four grades each for jumps, drifts, driving in the oncoming lane and near misses. Nothing reads them; the retail
 // game shows texts of the language file instead.
+extern class CSaveGame g_saveGame;                       // 0x00420C88 game/savegame.cpp
+extern char *g_slotData;
+char *g_slotData = (char *)&g_saveGame;                  // 0x003C838C (q31x: from profile/profiles.cpp; its readers are there and in gameobj.cpp)
 const char *g_praiseTexts[4][4] = {                      // 0x003C8390
     { "GOOD AIR!", "GREAT AIR!", "FANTASTIC AIR!", "AWESOME AIR!" },
     { "GOOD DRIFT!", "GREAT DRIFT!", "FANTASTIC DRIFT!", "AWESOME DRIFT!" },

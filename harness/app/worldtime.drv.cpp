@@ -11,6 +11,9 @@ extern const float g_k396EB0 = 320.0f;
 #include "gamemodes/statustable_aae48.h"
 
 // Globals owned by other TUs.
+extern "C" char g_saveGameStorage[4];                     // 0x00420C88 (q31x: g_slotData in worldtime.cpp points to it)
+char g_saveGameStorage[4];
+#pragma comment(linker, "/alternatename:?g_saveGame@@3VCSaveGame@@A=_g_saveGameStorage")
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (p8x)
 #pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };

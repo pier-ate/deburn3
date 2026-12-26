@@ -11,7 +11,7 @@
 #include "common/align.h"
 
 struct SC518Entry { unsigned short id, style; };
-SC518Entry g_c518Table[64];
+extern SC518Entry g_c518Table[];
 #define g_c518Clock IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x4D4234
 void *volatile g_esc518[] = { &g_c518Clock, &g_feFade.m_texDict.m_textureId, g_c518Table };
 

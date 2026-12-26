@@ -850,5 +850,6 @@ float g_crashPartSpinKeep = 0.98f;                       // 0x003EBF78
 float g_crashPartSwing = 0.05f;                          // 0x003EBF7C
 float g_crashPartKnockOff = 300.0f;                      // 0x003EBF80
 float g_crashWheelLever = 0.1f;                          // 0x003EBF84
+signed char g_crashSettleFrames = 5;                     // 0x003EBF88 (q31x: from playercarrumble.cpp)
 CVec4 g_vecZero4A3830;                                   // 0x004A3830
 // ==== end of data ====

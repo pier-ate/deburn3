@@ -922,7 +922,7 @@ int FindVehicleIndex(CgsID id);                                     // 0x157720 
 bool NetAllPlayersFinished();                                       // 0xFEEE0
 void FormatDistance(UTF16 *out, float metres);                      // 0x640B0
 extern UTF16 g_minusSign;               // 0x003F7B0C
-extern const UTF16 g_3EBDA0[];          // 0x003EBDA0 L"-" (no time)
+extern UTF16 g_3EBDA0[];                // 0x003EBDA0 L"-" (no time)
 extern CgsID g_45B9B0;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
 extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindVehicleIndex)
 #define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 money of the race (single player)
@@ -3461,6 +3461,5 @@ extern const float g_k39697C = 44.0f;                    // 0x0039697C
 extern const float g_k398378 = 340.0f;                   // 0x00398378   // q6x: until rdataconst.h read krRowEndIndent
 extern const float g_k3983BC = 294.0f;                   // 0x003983BC   // q6x: until rdataconst.h read krScoreColumnX
 extern const float g_k399654 = 38.0f;                    // 0x00399654
-UTF16 g_plusSign = '+';                                  // 0x003F7B08
 CVec4 g_fe_4A3490;                                       // 0x004A3490
 // ==== end of data ====

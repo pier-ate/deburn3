@@ -1654,9 +1654,11 @@ void ResetAIDriver(CB3AICar *self, int)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_ai3F72C0 = -1;                                     // 0x003F72C0 (q31x: with g_ai3F72D8, from ai_005.cpp)
 int g_ai3F72C4 = -1;                                     // 0x003F72C4
 int g_ai3F72C8 = -1;                                     // 0x003F72C8
 int g_ai3F72CC = -1;                                     // 0x003F72CC
 int g_ai3F72D0 = -1;                                     // 0x003F72D0
 int g_ai3F72D4 = -1;                                     // 0x003F72D4
+int g_ai3F72D8 = -1;                                     // 0x003F72D8
 // ==== end of data ====

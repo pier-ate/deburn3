@@ -206,8 +206,8 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec4init.h"
 SVec4Init g_feBoxShadesData[4] = {                       // 0x004094A0
-    { 1.0f, 1.0f, 1.0f, 0.49803922f }, { 1.0f, 1.0f, 1.0f, 0.9607843f }, { 1.0f, 1.0f, 1.0f, 0.5686275f },
-    { 1.0f, 1.0f, 1.0f, 1.0f },
+    SVec4Init(1.0f, 1.0f, 1.0f, 0.49803922f), SVec4Init(1.0f, 1.0f, 1.0f, 0.9607843f),
+    SVec4Init(1.0f, 1.0f, 1.0f, 0.5686275f), SVec4Init(1.0f, 1.0f, 1.0f, 1.0f),
 };
-SVec4Init g_feBoxShadowData = { 0.0f, 0.0f, 0.0f, 0.35f }; // 0x004094E0
+SVec4Init g_feBoxShadowData(0.0f, 0.0f, 0.0f, 0.35f);    // 0x004094E0
 // ==== end of data ====

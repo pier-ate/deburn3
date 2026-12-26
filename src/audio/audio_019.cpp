@@ -43,7 +43,8 @@ inline float UnplacedConstants409(float r) { return r * krStreamFront + r * krSt
 // RenderWare-side DSP calls with no header yet (cdecl, outside LTCG).
 extern "C" void Rw20BC60(int handle, float value);     // 0x0020BC60
 extern "C" void Rw20BC40(int handle, float value);     // 0x0020BC40
-unsigned int g_dspJitterRange = 10;                      // 0x003EC434
+extern int g_dspJitterBase;                              // 0x003EC430
+extern unsigned int g_dspJitterRange;                    // 0x003EC434
 
 
 // esc469: built in every configuration (was B3_MVP || B3_FINAL_DRAFTS: "a real body moves `effects` from EBX
@@ -223,5 +224,6 @@ void CDspFilter::Commit()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 int g_dspJitterBase = 15;                                // 0x003EC430
+unsigned int g_dspJitterRange = 10;                      // 0x003EC434
 CRandom g_rand47A078;                                    // 0x0047A078
 // ==== end of data ====

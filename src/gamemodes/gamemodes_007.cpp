@@ -385,12 +385,13 @@ static __forceinline void KickSlotCar(CSlotCar *car)
     car->Func_125100(0x80, 1.6f, RawField<char *>(car, 0x204) + 0x20);
 }
 
-// FUNCTION: 0x00026a70 ?OnV21@C_vt_003A9170@@QAEXPAUCRacer@@0@Z
+// FUNCTION: 0x00026a70 ?V21@C_vt_003A9170@@UAEXPAUCRacer@@H@Z
 // esc144: MATCH once the 0x111750 stand-in has the game's registers (racer=EBX, mgr=ESI, two own values in EDI/EBP).
 // Slot 21 (ret 8): the other car's flags say it was hit hard; flag the racer and kick the slot car.
-void C_vt_003A9170::OnV21(CRacer *racer, CRacer *other)
+void C_vt_003A9170::V21(CRacer *racer, int arg)
 {
-    Func_197920(&racer->progress.opponent->progress, (int)other);
+    CRacer *other = (CRacer *)arg;          // q31x: slot 21 hands a racer over as an int
+    Func_197920(&racer->progress.opponent->progress, arg);
     unsigned char flags = RawField<unsigned char>(other, 0x174);
     if ((flags & 8) && !(flags & 2)) {
         unsigned char state = RawField<unsigned char>(racer, 0x1353) | 2;
@@ -420,6 +421,15 @@ void C_vt_003A9170::V20(CCarEntity *car)
 
 // FUNCTION: 0x00026b90 ?V23@C_vt_003A9048@@UAEXPAUCRacer@@0@Z
 void C_vt_003A9048::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
+// q31x: slot 23 of the 0x3A9170 family, the same body once more; the linker folds the two.
+void C_vt_003A9170::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
+
+// q31x: slot 18 of 0x3A9170 and 0x3A9650, the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
+void C_vt_003A9170::OnRacerResult(CRacer *racer, const CRaceResult *result)
+{
+    SetRaceResult(result, &racer->progress.opponent->progress);
+    m_4c[racer->progress.opponent->progress.slot] = RacerPoints(racer->progress.opponent);
+}
 
 // FUNCTION: 0x00026ba0 ?V25@C_vt_003A9170@@UAE_NHPAUCCarEntity@@0H@Z
 bool C_vt_003A9170::V25(int, CCarEntity *, CCarEntity *, int) { return true; }
@@ -467,5 +477,4 @@ void C_vt_003A9170::Func_26C20()
     g_752D80 = false;
     g_752D81 = false;
 }
-float g_audio3EBFD0 = 1.0f;                              // 0x003EBFD0
 // ==== end of data ====

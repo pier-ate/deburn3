@@ -407,5 +407,17 @@ void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// The game has this table of the sparks' effects between the data of skids.cpp and hud_008.cpp, not in physics/corona.cpp (q31x), which reads it.
+struct SFxSparkDef { const char *name; int m_04, m_08; float m[17]; };       // physics/corona.h
+SFxSparkDef g_fxSparkDefs[4] = {                         // 0x003EADE8
+    { "fxpopcornspark", 900, 1, 3.0f, 0.012f, 1.9f, 0.8f, 0.4f, 1.0f, 0.7f, 0.2f, 0.05f, 0.5f, 1.0f, 1.0f, 1.0f,
+      0.01f, 150.0f, -14.700001f, 0.25f },
+    { "fxpopcorndebris", 900, 0, 4.0f, 0.011f, 0.07f, 0.06f, 0.02f, 1.0f, 0.07f, 0.06f, 0.02f, 0.5f, 1.0f, 1.0f, 1.0f,
+      0.01f, 150.0f, -14.700001f, 0.2f },
+    { "fxpopcorndebris", 300, 0, 4.0f, 0.0055f, 0.87f, 0.86f, 0.82f, 0.65f, 0.87f, 0.86f, 0.82f, 0.25f, 1.0f, 1.0f,
+      1.0f, 0.01f, 150.0f, -24.5f, 0.5f },
+    { "fxpopcorndebris", 900, 0, 4.0f, 0.014f, 0.13725491f, 0.13725491f, 0.13725491f, 0.8f, 0.13725491f, 0.13725491f,
+      0.13725491f, 0.5f, 1.0f, 1.0f, 1.0f, 0.01f, 150.0f, -24.5f, 0.2f },
+};
 SScrapeVertex g_scrapeVerts[32];                         // 0x00754820
 // ==== end of data ====

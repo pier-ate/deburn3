@@ -2638,9 +2638,9 @@ start-up function registers a destructor, as g_game's constructor does in the ga
 |---|---|---|---|
 | K | 0x383000-0x3AA000 | `extern const T x = ..` | as defined |
 | A | 0x3C7F70-0x3F7C9F | `T x = constant;` without a constructor: number, pointer, plain struct | as defined |
-| B | 0x3F7CA0-0x41A4A3 | an inline constructor and at least one constant part that is not 0: `CVec2 x(64.0f, 112.0f)`, `CVec2 x(StartValue(64.0f), 1.0f)`, locks, the header's unit vectors (header-constants.md) | as defined |
+| B | 0x3F7CA0-0x41829F | an inline constructor and at least one constant part that is not 0: `CVec2 x(64.0f, 112.0f)`, `CVec2 x(StartValue(64.0f), 1.0f)`, locks, the header's unit vectors (header-constants.md) | as defined |
 | L | 0x41A4A4-0x41A7AB | (q29x) `static T x = constant;` INSIDE a function: 43 objects, each read by one function only | the last written first |
-| C | none in the game | a plain struct with a start-up part: `SVec2Init x = { StartValue(1.5f), 1.0f }` (q29x: the second half of each file's part of G) | hash |
+| C | 0x4182A0-0x41A4A3 (q29x) | a plain struct or array of them with a start-up part in the braces, and a value that is not 0 in front of that part: `S x[] = { { 1, 2.0f }, { 3, krA } }`. With nothing or 0 in front, `SVec2Init x = { StartValue(1.5f), 1.0f }`, it is the second half of each file's part of G | as G |
 | D | 0x41A7AC-0x4A1C6F | `T x;` | hash of the name (bss-order.md 2) |
 | E | 0x4A1C70-0x4A1F6F | `T x = 0;`, `T x[8] = { 0 };` | as defined |
 | F | 0x4A1F70-0x4A438F | an inline constructor whose constant parts are all 0: `CVec2 x(0.0f, 0.0f)` | as defined |
@@ -3211,42 +3211,99 @@ right signatures, so the tables can be made real classes: give the base's slots 
 
 ## q29x: what decides the place of our data, and the last library bytes (2026-12-27)
 
-**1. The order is LTCG's, and names decide only .bss.** The linker gets one finished .rdata, .data and .bss from LTCG. Every block of "p9x" runs through all `/GL` files in link order; what differs is the order inside a file:
+**1. The order is LTCG's, and names decide .bss and one small block of .data, nothing else.** The linker gets one finished .rdata, .data and .bss from LTCG. Every block of "p9x" runs through all `/GL` files in link order; what differs is the order
+inside a file:
 
 | block | order inside a file | how sure |
 |---|---|---|
 | K const, A values, B constructors, E `= 0`, F constructors with zeros | the order of the DEFINITIONS. Name, type, size, `static` and an earlier `extern` do not matter | proven |
+| C a brace list `T x[] = { .. }` of which start-up code fills a part, the part in front of that not 0 (0x4182A0-0x41A4A3: g_streakDefs, g_trailDefs, g_streamGroupDefs, 0x419A20, 0x419B90, 0x41A360) | as G: min(bucket(name), bucket(`$S<n>`)) falling | proven |
 | L `static T x = constant` inside a function (0x41A4A4-0x41A7AB) | the last written first | proven |
 | S vtables, then strings and `static const` inside a function | strings: the last written first; a literal belongs to the first file in link order that has it, also in code the linker drops. Vtables: 5 below | proven but for the vtables |
 | D plain globals | bucket(name) rising, 10 bits of a hash of the plain identifier (bss-order.md); equal ones: the last declared first | proven |
 | G values from start-up code | min(bucket(name), bucket(`$S<n>`)) falling; aggregates with a computed initialiser list behind all others of the file; ties as in bss-order.md 3 | proven |
 | P float literals, H function statics without a value | order of code generation | ltcg-data-layout.md 5; H's order fits the game's readers (4 of 4 neighbours) |
 
-Alignment: 1 for objects of one byte, 4 from two bytes on, 8 from 64 bytes on and for double / `__int64`, 16 if declared. So the "hash of names" that q26x's list of next steps gives for .rdata and .data is refuted.
-- Evidence 1: build/agent_q29x/ordexp.py, 100 random programs of three files with 277 objects each: no object off its predicted place.
-- Evidence 2: `tools/dataplan.py --check` on finallink_i42own with its own sources: 314 constants (0 off), 641 of A (4), 48 of E (0), 3 of F (0), 301 of D (2), 113 of B (3), 1,327 strings (35: literals that a header or macro writes first, as far as looked at).
+Alignment: 1 for objects of one byte, 4 from two bytes on, 8 from 64 bytes on and for double / `__int64`, 16 if declared. So the "hash of names" that q26x's list of next steps gives for .rdata and .data is refuted, but for block C.
+- Evidence 1: build/agent_q29x/ordexp.py, 100 random programs of three files with 277 objects each: no object off its predicted place. aggexp2.py, block C: 12 random programs, all 36 files in the predicted order, the block always behind B.
+- Evidence 2: `tools/dataplan.py --check` on finallink_q29z with its own sources: 378 constants (0 off), 616 of A (2), 63 of B (0), 50 of E (0), 3 of F (0), 299 of D (0), 1,329 strings (35: literals that a header or macro writes first, as far
+  as looked at). Files in link order: 5 of 3,436 objects off (g_feIconRemap, g_fe_39F530, g_defaultRecordName, g_uiItems3ECA68, g_uiItems3ECAE0; not looked into).
 - Evidence 3, block L: in locexp.py the statics stand behind B, files in link order, the last written first; in the game each of the 43 objects there is read by one function (two extents run into the next object), and the readers' addresses fall in
   all 25 pairs of neighbours of one file. Ours are globals. The same for the floats between the strings at 0x3B03E4-0x3B0438 (corona, environment): `static const float` inside a function.
 
 **2. `python tools/dataplan.py LINKDIR`** turns that into the work list, object by object (build/reports/dataplan.tsv): what stays, what needs another form, another place or another name, between which two neighbours, in which file, and for block D
-the buckets that fit. On i42own (objects with a name in the linker's map; file statics have none):
+the buckets that fit. On finallink_q29z (sources of q28x; objects with a name in the linker's map; file statics have none):
 
 | block | objects | stay | other form | other place | other name |
 |---|---|---|---|---|---|
-| K | 406 | 298 | 85 (81: the game reads a named constant, ours a literal) | 23 | |
-| S | 1,760 | 1,358 | 27 | 375 | |
-| P | 784 | 495 | 4 | 285, follows from the code | |
-| A | 609 | 417 | 71 (60: ours is const) | 121 | |
-| B | 206 | 84 | 68 (59: a plain struct for a constructor) | 54 | |
+| K | 406 | 297 | 86 (81: the game reads a named constant, ours a literal) | 23 | |
+| S | 1,781 | 1,367 | 26 | 388 | |
+| P | 784 | 494 | 6 | 284, follows from the code | |
+| A | 609 | 420 | 68 (60: ours is const) | 121 | |
+| B | 200 | 78 | 105 (96: a plain struct for a constructor, 38 of them in core/vecdata) | 17 | |
+| C | 6 | 6 | | | |
 | L | 43 | 0 | 43 | | |
-| D | 184 | 86 | 2 | 42 | 54 |
-| E | 100 | 46 | 53 (`= 0` missing) | 1 | |
-| F | 30 | 3 | 27 | | |
-| G | 171 | 113 | 57 | 1 | not judged: tools/hdrconsts.py, ownconsts.py |
-| H | 13 | 1 | 12 | | |
+| D | 184 | 87 | 1 | 42 | 54 |
+| E | 100 | 47 | 52 (48: `= 0` missing) | 1 | |
+| F | 30 | 4 | 26 | | |
+| G | 172 | 115 | 56 (48: no value at all in ours) | 1 | not judged: tools/hdrconsts.py, ownconsts.py |
+| H | 13 | 2 | 11 | | |
 
 **3. What the order says about the original's names: almost nothing.** The order of the 184 names in D holds 270 bits (1.5 per name; 33 names are alone in their file), a name has 10 bits. A candidate that fits proves nothing: it fits by chance in
 (room / 1024) of all cases. Our names are at chance level: 64 of 121 neighbours in one file rise (chance: 60 +- 6). So no name of ours is confirmed, and none can be found from the order alone; only the header constants, whose 524 files bind one
 set of names, narrow a bucket enough to refute a name (header-constants.md). Names chosen to fit are workarounds.
+
+**4. Which of several equal functions stays (/OPT:ICF).** The linker sorts each section group's COMDATs with an unstable sort by (relocations, size) and keeps the first referenced one of a set of equal ones ("q20x"), so every function more or
+less in the link can change the choice. A kept copy at another place than the game's moves everything between the two. finallink_i43own showed it: CXNetLink's slot 9 got a real body (`return 4`), the linker kept ours at the end of the game's
+code and dropped RenderWare's 0x1F30D0, and all behind that stood 0x10 low (830,599 bytes differed). The rule the tools follow now:
+- **Where the game keeps RenderWare's copy, ours must fold into it.** These are the RenderWare functions without relocations that a class table of the game names, and there are two: 0x1E8760 `return 1` (15 slots) and 0x1F30D0 `return 4`
+  (6 slots). finallink.py `folded_functions()` finds them and gives each a COMDAT section of its own, with 48 copies behind it (**steers only**): whichever of them is kept, the image is the same, and one of ours seldom comes first.
+  A body `return 1` or `return 4` in the source is therefore safe.
+- LTCG writes the checksum of a function's bytes into its section, as the compiler does. `linkicf.py` records it, so equal functions of ours show in the list although they have no name there (`EQUAL` in `CHOICES`).
+- `CHOICES` holds every set of equal functions of the libraries of which the game's addresses show the kept copy (19). A link compares the places in its own map with it; if one is wrong it records its lists (icf.tsv), works out numbers of
+  unreferenced COMDATs that give all of them (`pads()`, steers only) and links once more.
+- **Every link now prints the runs of code that stand at another place than the game's** (`code at another place than the game's: ..`). It must say 0 before a byte count means anything.
+- Our own equal functions need nothing: the order file names all twins side by side.
+
+**5. The class tables of one file** stand in front of its strings, in an order that is neither the names' nor the constructors'. In experiments (build/agent_q29x/vtexp.py, vtexp2.py) the order turns with the NUMBER of declarations in front,
+whatever they are, and jumps where the compiler's memory begins a new piece; most likely it follows the addresses of the compiler's own records. So it can be steered with declarations, but not derived. Of our eight files with class tables
+seven have several (238 tables, 91 of them in frontend/screenmgr), and in none of them our order is the game's.
+
+**6. Sections cannot stand in for the order.** `#pragma const_seg(".rdata$x")` / `data_seg` / `bss_seg` and `__declspec(allocate)` work under LTCG and sort by the part behind the `$`: a pragma around a definition moves constants, values, strings
+and plain .bss. They do not move class tables and float literals, and in the one case tried an object with a constant constructor went to .bss with them, to be filled at start-up (build/agent_q29x/allocexp.py, allocexp2.py). The game's order
+shows no use of them; they would be a workaround in every file.
+
+**7. The sample: 54 names and 46 forms in one relink** (build/agent_q29x/mksample.py on a copy of the sources of i41on, relink q29s, 70 files compiled again). The 54 `rename` rows of block D got names whose buckets fit (**workarounds**, chosen
+from word lists; they say nothing about the original), 33 plain globals got `= 0`, 13 `CVec2 x;` became `CVec2 x(0.0f, 0.0f);`. Counted in the relink's map, before -> after:
+
+| block | neighbours of one file in the game's order | .. and at the game's distance | whole block: objects at the game's distance to the one in front |
+|---|---|---|---|
+| D | 54 -> 94 of 98 | 10 -> 76 | 18 -> 92 of 184 |
+| E | 42 -> 48 of 55 | 34 -> 42 | 40 -> 56 of 100 |
+| F | 1 -> 3 of 3 | 0 -> 2 | 1 -> 9 of 30 |
+
+In D all 121 neighbours of one of our files stand as the buckets say; the 16 that are not in the game's order belong to other files (`move`), or are g_420C60, which needs another form. So the plan does what it says. The cost: 4,255 of 4,257 functions
+(0x30150 and 0x33740 lost, not looked into). Eight `CVec4 x;` of block F could not get their form: our CVec4 has no constructor with four numbers. Nothing of the sample is in src/.
+
+## q31x: the mode tables, and data moved into the game's block
+
+**1. The sixteen mode tables** (0x3A9048-0x3AA240, 67 slots each) come out of the real constructors now. CB3GameMode has the default bodies, each mode its overrides; four modes had no class at all (0x3A9650, 0x3A9C40, 0x3A9FB8, 0x3AA130). Until
+then the tables were names whose bytes came from the copy of the game's data: without that copy every virtual call of a mode went nowhere. `tools/slotcmp.py --va 0x<table> --all` on a relink: every slot right or an equal body.
+
+**2. A vector with numbers in the file.** `SVec2Init g_x = { 1.0f, 2.0f };` is an aggregate and lands among the plain values (block A). SVec2Init and SVec4Init have constructors since q31x, so `SVec2Init g_x(1.0f, 2.0f);` lands in the block of the
+constant vectors (B) while every reader keeps its macro and its type. 24 files changed, none lost a match. A plain `CVec2 g_x(1.0f, 2.0f);` does the same (two floats need no `__m128`), also as an array `CVec2 a[2] = { CVec2(..), CVec2(..) };`.
+
+**3. Which file a table belongs to** follows from its neighbours in the block, not from its readers: the shaders of graphicsmgr.cpp are not const and lie between the data of skids.cpp and hud_008.cpp; the spark effects' table of corona.cpp lies in
+front of hud_008's (sparks.cpp); the UI paths stand on both sides of g_eventGroups (assets_011.cpp). A const definition in core/ put them into .rdata, where nothing of the game looks for them.
+
+**4. Fields that were globals of their own.** g_blendFrom1 and g_blendFrom3 (0x3F7174, 0x3F71D4) are `g_blendWaves[2].m_duration` and `[6].m_duration`. The harness cannot tell; the plan of the data blocks shows it, because two objects claim one address.
+
+**5. Two names for one table.** CGraphicsManager::Construct 0x3C8A0 reads nine font words as an array of three records; written with the six names it keeps one crossed `[base + index]` (about 280 forms). `#pragma comment(linker, "/alternatename:array=first
+word")` gives the array its place without a second object. The words must then stand in one file, in this order.
+
+**6. A commutative sum that only the whole-program link crosses** (0xD2020: `a.m_events + a.m_crashes`): written as `int n = a.m_events; n += a.m_crashes;` both links load them in the game's order.
+
+**7. In a harness, a constant can lie exactly at `table[-4]`.** 0xF8B90 reads `g_2dCorners[count - 4]`; when the object in front of the table ends 0x14 bytes later, the comparison says "addresses map inconsistently" although the instructions agree. Put
+an unused object of the same size in front (the .bss order is large ones last, then the hash of the name).
 
 

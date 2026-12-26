@@ -210,7 +210,6 @@ extern "C" __declspec(dllexport) void HarnessEntry10(CVehicle *dst, CVehicle *sr
 }
 
 // ---- p227_veh ----
-float g_rumbleAnchorPad = 0.5f;             // 0x003EBF5C
 extern int g_3EBF60;
 CTuningBank g_tuningBank;                   // 0x00478A50
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110

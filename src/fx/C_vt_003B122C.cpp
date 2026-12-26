@@ -441,12 +441,12 @@ void BreakerRefresh(CBreakerState *state)
 extern const float g_k3A3408 = 5000.0f;                  // 0x003A3408   // q6x: until C_vt_003B1188.cpp, race_001.cpp, rdataconst.h, trafficmodels.cpp, vehiclestats.h read krBonusStep1
 extern const float g_k3A340C = 10000.0f;                 // 0x003A340C   // q6x: until profile_001.cpp, race_001.cpp, radialblur.cpp, rdataconst.h read krBonusStep2
 extern const float g_k3A35E4 = 20000.0f;                 // 0x003A35E4
-SVec4Init g_fxModelExtentData = { 0.0f, 1.4f, 0.0f, 0.0f }; // 0x00415EC0
+SVec4Init g_fxModelExtentData(0.0f, 1.4f, 0.0f, 0.0f);   // 0x00415EC0
 SModelFxUV g_fxModelUV[3] = {                            // 0x00415ED0
     { 1.0f, 1.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
 };
-SVec4Init g_fxModelColourData = { 0.6f, 0.6f, 0.6f, 1.0f }; // 0x00415EF0
-SVec4Init g_fxModel2ColourData = { 0.5f, 0.5f, 0.5f, 1.0f }; // 0x00416010
+SVec4Init g_fxModelColourData(0.6f, 0.6f, 0.6f, 1.0f);   // 0x00415EF0
+SVec4Init g_fxModel2ColourData(0.5f, 0.5f, 0.5f, 1.0f);  // 0x00416010
 float g_debugQuadAlpha;                                  // 0x004A1D34
 SModelFxUV g_fxModelUV2;                                 // 0x004A3ED0
 // ==== end of data ====

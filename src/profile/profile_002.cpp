@@ -611,5 +611,8 @@ void __stdcall MergeRecords(SRecords *saved, const SRecords *live)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+UTF16 g_defaultRecordName[5] = { '#', '@', '|', '^', 0 }; // 0x003C83D4 (q31x: .data, so not const)
+extern UTF16 g_3C83E0[];
+UTF16 g_3C83E0[2] = { '-', 0 };                          // 0x003C83E0 (nothing reads it)
 int g_44D670;                                            // 0x0044D670
 // ==== end of data ====

@@ -730,5 +730,5 @@ void FeFormatByteText(const unsigned char *value, unsigned short *dst, const uns
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec2init.h"
-SVec2Init g_fe_407010Data = { 1.2f, 1.2f };              // 0x00407010
+SVec2Init g_fe_407010Data(1.2f, 1.2f);           // 0x00407010
 // ==== end of data ====

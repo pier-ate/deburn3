@@ -61,19 +61,15 @@ inline float UnplacedConstants389(float r) { return r * krSpeedVolumeLow + r * k
 bool g_surroundTuned = false;                                   // 0x004A1DC4
 bool g_boostVolumesRegistered = false;                          // 0x004A1DC5
 bool g_skidTuned = false;                                       // 0x004A1DC6
-const char *g_soundSurfaceCfg = "../export/ValueDB/Sound/Surface.cfg";  // 0x003EC094
-// 0x003EC098: ValueDB groups of the surface rows, in address order (the rows of m_curves are not).
-const char *g_soundSurfaceGroup[10] = { "None", "Tarmac", "Offline Tarmac", "Gravel", "Pavement", "Snow",
-                                        "Offline Gravel", "Metal", "Wood", "Concrete" };
+extern const char *g_soundSurfaceCfg;                                   // 0x003EC094
+extern const char *g_soundSurfaceGroup[10];                             // 0x003EC098
 #define REG_ROW_OUT(name, cv, sf, gi, fld) \
     g_valueDB->m_registry.RegisterFloat(name, g_soundSurfaceGroup[gi], &m_curves[cv].fld[sf], g_soundSurfaceCfg, 0.0f, 0.0f, 0, 0)
 
 // ValueDB cfg and groups of the skid-layer tuning (Sound/Skids.cfg), .data 0x003EC0E0-0x003EC0FC. The pointers
 // are reloaded for every registration, as in CVehicleAudioSet::Init.
-const char *g_skidCfg = "../export/ValueDB/Sound/Skids.cfg";    // 0x003EC0E0
-const char *g_skidGroup[7] = { "Sound/Skids", "Sound/Skids/Sample1", "Sound/Skids/Sample1/Variant1",
-                               "Sound/Skids/Sample2", "Sound/Skids/Sample2/Variant1",
-                               "Sound/Skids/Sample3", "Sound/Skids/Sample3/Variant1" };    // 0x003EC0E4
+extern const char *g_skidCfg;                                   // 0x003EC0E0
+extern const char *g_skidGroup[7];                              // 0x003EC0E4
 #define SKID_OUT(name, gi, var) \
     g_valueDB->m_registry.RegisterFloat(name, g_skidGroup[gi], var, g_skidCfg, 0.0f, 0.0f, 0, 0)
 
@@ -129,14 +125,7 @@ struct CRacerVA
     char   pad10BC[0x18FD - 0x10BC];
     bool   m_drifting;                  // +0x18FD
 };
-CEngineLayerCfg g_engineLayerCfg[3] = {                  // 0x003EC108
-    { 0x5B568666B7D60000ui64, 0.0f, 0.0f, 5.0f, 0.75f, 2.0f, 100.0f, 7.0f, -2000.0f, 2.0f, 0.0f, 10.0f, 0.5f, 2.0f,
-      -100.0f, 7.0f, 100.0f },
-    { 0x5B568666BDF08000ui64, 4.0f, 0.0f, 7.0f, 0.95f, 4.0f, 100.0f, 7.0f, -1000.0f, 5.0f, 0.0f, 15.0f, 0.75f, 3.0f,
-      300.0f, 15.0f, -4500.0f },
-    { 0x5B568666C40B0000ui64, 6.0f, 0.0f, 10.0f, 1.0f, 4.0f, 400.0f, 15.0f, -500.0f, 5.0f, 0.0f, 10.0f, 0.75f, 5.0f,
-      100.0f, 10.0f, -200.0f },
-};
+extern CEngineLayerCfg g_engineLayerCfg[3];              // 0x003EC108
 
 
 // FUNCTION: 0x00136c50
@@ -171,6 +160,8 @@ void CVehicleAudio::UpdateGearSound(CRacer *racer)
     m_voice190 = 0;
     m_id194 = 0;
 }
+// (q31x) The initialised globals 0x3EC07C-0x3EC228 stand in the game's order from here on: the compiler lays them out as defined.
+int g_vehicleAudioPlayerMark = -1;                  // 0x003EC07C reset to 0 once the player voices are cleared
 const char *g_miscSoundCfgPath = "../export/ValueDB/Sound/Misc.cfg"; // 0x003EC080
 const char *g_boostGroupA = "Sound/Misc";           // 0x003EC084
 const char *g_boostGroupB = "Sound/Boost";          // 0x003EC088
@@ -683,11 +674,13 @@ void CVehicleAudio::UpdateVoiceD(CVehicleAudio *va, CRacer *racer)
 }
 
 // .data words that CVehicleAudioSet::Init (0x137F50) reads and writes (initialised in the image).
-// (p9x) The file's initialised globals 0x3EC068-0x3EC0DC in the game's order: the compiler lays them out as defined.
-int g_vehicleAudioAIMark = -1;                      // 0x003EC068 reset to 0 once the AI voices are cleared (0x3EC064 is g_sfxVolumeStep)
-int g_vehicleAudioPlayerMark = -1;                  // 0x003EC07C same for the player voices
+extern int g_vehicleAudioAIMark;                    // 0x003EC068 (vehicleaudiomgr.cpp)
 const char *g_soundMiscCfg = "../export/ValueDB/Sound/Misc.cfg";    // 0x003EC08C ValueDB cfg of the misc tuning
 const char *g_soundMiscGroup = "Sound/Misc/Vehicle Volume Tailoff"; // 0x003EC090
+const char *g_soundSurfaceCfg = "../export/ValueDB/Sound/Surface.cfg";  // 0x003EC094
+// 0x003EC098: ValueDB groups of the surface rows, in address order (the rows of m_curves are not).
+const char *g_soundSurfaceGroup[10] = { "None", "Tarmac", "Offline Tarmac", "Gravel", "Pavement", "Snow",
+                                        "Offline Gravel", "Metal", "Wood", "Concrete" };
 // Tuning scales of the per-racer sound update (0x003EC0C0..0x003EC0D8).
 float g_vehicleSoundTwoPlayerSelf = 0.65f;          // 0x003EC0C0 volume scale of the human slot in split screen
 float g_vehicleSoundTwoPlayerOther = 1.0f;          // 0x003EC0C4
@@ -697,6 +690,10 @@ float g_vehicleSoundSpeedLow = 0.6f;                // 0x003EC0D0 low speed boun
 float g_vehicleSoundSpeedHigh = 0.85f;              // 0x003EC0D4 (initialised .data in the game, not a run-time copy of g_k39CC00)
 float g_vehicleSoundLayerMin = 0.5f;                // 0x003EC0D8 layer scale at full speed
 int g_vehicleAudioRowMark = -1;                     // 0x003EC0DC set to 0 after the surface rows are filled in
+const char *g_skidCfg = "../export/ValueDB/Sound/Skids.cfg";    // 0x003EC0E0
+const char *g_skidGroup[7] = { "Sound/Skids", "Sound/Skids/Sample1", "Sound/Skids/Sample1/Variant1",
+                               "Sound/Skids/Sample2", "Sound/Skids/Sample2/Variant1",
+                               "Sound/Skids/Sample3", "Sound/Skids/Sample3/Variant1" };    // 0x003EC0E4
 
 // CValueRegistry::RegisterFloat (0x1AEE20) with the tuning arguments of this module (no range, count 0,
 // flags 0) as the game's compiler inlined it into 0x137F50 for the first registrations.
@@ -1370,6 +1367,14 @@ float g_vehicleTuned479EC0;                              // 0x00479ec0
 extern const float g_k39D074 = 0.42f;                    // 0x0039D074
 extern const float g_k3A5A58 = 0.28f;                    // 0x003A5A58
 const char *g_genericBankPath = "sound\\generic.awd";    // 0x003EC100
+CEngineLayerCfg g_engineLayerCfg[3] = {                  // 0x003EC108
+    { 0x5B568666B7D60000ui64, 0.0f, 0.0f, 5.0f, 0.75f, 2.0f, 100.0f, 7.0f, -2000.0f, 2.0f, 0.0f, 10.0f, 0.5f, 2.0f,
+      -100.0f, 7.0f, 100.0f },
+    { 0x5B568666BDF08000ui64, 4.0f, 0.0f, 7.0f, 0.95f, 4.0f, 100.0f, 7.0f, -1000.0f, 5.0f, 0.0f, 15.0f, 0.75f, 3.0f,
+      300.0f, 15.0f, -4500.0f },
+    { 0x5B568666C40B0000ui64, 6.0f, 0.0f, 10.0f, 1.0f, 4.0f, 400.0f, 15.0f, -500.0f, 5.0f, 0.0f, 10.0f, 0.75f, 5.0f,
+      100.0f, 10.0f, -200.0f },
+};
 float g_slipRateLo = -0.4f;                              // 0x003EC1E0
 float g_slipRateHi = 1.0f;                               // 0x003EC1E4
 float g_humanLayerScale = 0.5f;                          // 0x003EC1E8

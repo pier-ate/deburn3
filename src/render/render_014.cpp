@@ -42,7 +42,7 @@ const float krShapeTintLimit = 0.2f;                                    // the m
 // (q8x: kParticleGravity is read by AddParticle 0x3C0D0, in render_013.cpp until the two are one file.)
 inline float UnplacedConstants76(float r) { return r * krShapeFour + r * kParticleGravity + r * krShapePointSix + r * krHalfFrame; }
 
-SVec4Init g_shapeGravity4Data = { 0.0f, -4.9f, 0.0f, -4.9f };    // 0x003FBED0 half the gravity, for the g * t^2 term
+SVec4Init g_shapeGravity4Data(0.0f, -4.9f, 0.0f, -4.9f);         // 0x003FBED0 half the gravity, for the g * t^2 term
 CVec4F kParticleColourScale(0.5f, 0.5f, 0.5f, 0.0f);             // 0x003FBEE0 read by AddParticle (render_013.cpp)
 #define g_shapeGravity4 ((CVec4 &)g_shapeGravity4Data)
 extern "C" void RwXbDrawPrim(int type, int start, int count);   // 0x001D7D30 (RW draw, cdecl)

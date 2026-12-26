@@ -78,9 +78,12 @@ extern const CgsID g_eventGroup5[4] = {                 // 0x0039E738
 extern const CgsID g_eventGroup6[4] = {                 // 0x0039E758
     0x11E916D7F0D0E654ui64, 0x120E579630D0EC94ui64, 0x123398540F770654ui64, 0x1258D9124F770C94ui64,
 };
+// The paths of the marker on the satellite navigation screen lie around the next table (q31x: from core/gamedata.cpp).
+#include "../core/uipaths_first.inc"                     // 0x003ECA68, 0x003ECAE0
 const CgsID *g_eventGroups[kNumEventGroups] = {         // 0x003ED0F8 (q18x: .data, so the pointers are not const)
     g_eventGroup0, g_eventGroup1, g_eventGroup2, g_eventGroup3, g_eventGroup4, g_eventGroup5, g_eventGroup6,
 };
+#include "../core/uipaths.inc"                           // 0x003ED118: the other 62
 extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778
 extern const CgsID g_courses[kNumCourses] = {           // 0x0039E798 the first event course of each region's courses: US 6, EU 8, AS 4
     0xC4BD58A3E8C00000ui64, 0xC4BD93F267800000ui64, 0xC4BD58579D800000ui64, 0xC4BDA5FA30200000ui64,

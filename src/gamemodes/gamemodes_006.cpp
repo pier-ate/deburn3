@@ -20,11 +20,17 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "gamemodes/gamemode.h"
+#include "gamemodes/modes007.h"
 
 // FUNCTION: 0x000243a0
 // Slot 65. `this` is unused, so LTCG drops it but keeps thiscall's callee pop (ret 8).
-bool CGameModeB::BothKindZero(const CRacer *a, const CRacer *b)
+bool C_vt_003A9B18::BothKindZero(const CRacer *a, const CRacer *b)
+{
+    return a->progress.kind == 0 && b->progress.kind == 0;
+}
+
+// q31x: the same body once more; the linker folds the two.
+bool C_vt_003A9FB8::BothKindZero(const CRacer *a, const CRacer *b)
 {
     return a->progress.kind == 0 && b->progress.kind == 0;
 }

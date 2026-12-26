@@ -215,5 +215,5 @@ void C_vt_003AB4B8::MakeBackdrop()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-SVec2Init g_fe_406E10Data = { 6.0f, 6.0f };              // 0x00406E10
+SVec2Init g_fe_406E10Data(6.0f, 6.0f);           // 0x00406E10
 // ==== end of data ====

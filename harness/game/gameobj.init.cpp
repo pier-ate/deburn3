@@ -31,7 +31,7 @@ __declspec(align(16)) char g_statusTableStorage[0x9F8];
 #pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 extern int g_idBlock[];
 extern int g_frameCountNext;
-extern bool g_flag3F7B14;
+bool g_flag3F7B14 = true;       // q31x: cg1/string/string_r526.cpp
 extern int g_frameInterval;
 extern int g_499E48;
 extern int g_profileResets;

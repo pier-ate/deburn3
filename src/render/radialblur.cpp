@@ -509,6 +509,25 @@ extern const DWORD g_blurVSDecl[7] = {                   // 0x00387CD4
 };
 const char *g_globalFontName = "GlobalFont";             // 0x003C84C8
 const char *g_headFontName = "HeadFont";                 // 0x003C84CC
+// The three linked-in bitmap fonts: font, texture dictionary (a packed image) and the image's size (q31x). The fonts themselves lie in front of
+// this table, 0x3C84D8-0x3E7B98; they are artwork, so they stay names whose bytes come from the disc image.
+struct CFont;
+struct CTexDict;
+extern unsigned char g_globalFontData[];                 // 0x003C84D8
+extern unsigned char g_fontTexDictGlobal[];              // 0x003C9BB8
+extern unsigned char g_smallFontData[];                  // 0x003E23B8
+extern unsigned char g_fontTexDict1[];                   // 0x003E3A98
+extern unsigned char g_headFontData[];                   // 0x003D9CB8
+extern unsigned char g_fontTexDict2[];                   // 0x003DA2B8
+CFont *g_globalFont = (CFont *)g_globalFontData;         // 0x003E7B98
+CTexDict *g_globalFontDict = (CTexDict *)g_fontTexDictGlobal; // 0x003E7B9C
+unsigned g_globalFontDictSize = 0x10100;                 // 0x003E7BA0
+CFont *g_smallFont = (CFont *)g_smallFontData;           // 0x003E7BA4
+CTexDict *g_smallFontDict = (CTexDict *)g_fontTexDict1;  // 0x003E7BA8
+unsigned g_smallFontDictSize = 0x4100;                   // 0x003E7BAC
+CFont *g_headFont = (CFont *)g_headFontData;             // 0x003E7BB0
+CTexDict *g_headFontDict = (CTexDict *)g_fontTexDict2;   // 0x003E7BB4
+unsigned g_headFontDictSize = 0x8100;                    // 0x003E7BB8
 int g_blurTabA;                                          // 0x0045BB20
 int g_blurTabB;                                          // 0x0045BB24
 float g_blurLevelLo[8];                                  // 0x0045BB28

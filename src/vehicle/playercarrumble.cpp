@@ -127,6 +127,7 @@ bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *p
 // (q28x) The two limits 0x109EA0 reads are vehicle_r366.cpp's constants (start-up functions 0x2B92A0, 0x2B9280), not copies of this file's own.
 extern const float krSkidMinSq;                          // 1200 squared
 extern const float krRestSpin2;                          // 0.3 squared
+float g_rumbleAnchorPad = 0.5f;                          // 0x003EBF5C (q31x: from core/gamedata.cpp)
 int g_3EBF60 = -1;                                       // 0x003EBF60
 float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };   // 0x0041A4EC
 extern const float g_k39B2B0 = 0.35f;                    // 0x0039B2B0
@@ -3486,7 +3487,7 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
 // wreck came off early. Not const: the game reads .data, as with kMvpSlipNorm.
 extern const float krSettleSpinSpeed;                   // 0x005A80B8 (traffic_r378.cpp)
 extern const float krPartRipOffLimit;                     // 0x005A80C8 (traffic_r378.cpp)
-signed char g_crashSettleFrames = 5;                    // 0x003EBF88 (.data: read at run time, w43b)
+extern signed char g_crashSettleFrames;                 // 0x003EBF88 (traffic/C_vt_003B1188.cpp)
 // 0x00125E20 is Func_125E20 (vehicle/vehiclesim.h, traffic/C_vt_003B1188.cpp).
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500 (vehicle_004.cpp)
 extern CVec4 g_contactScratch;                                      // 0x005A62D0

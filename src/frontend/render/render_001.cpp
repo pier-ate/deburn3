@@ -139,3 +139,27 @@ void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
     }
 #undef ctx
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// (q31x: from core/vecdata.cpp; made by constructors, so that they lie in the block of the constant vectors as in the game)
+CVec2 g_feButtonSizes[11] = {                            // 0x00408BA0
+    CVec2(24.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(30.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(18.0f, 18.0f),
+    CVec2(24.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(24.0f, 24.0f),
+};
+CVec2 g_feGlyphSizeA[11] = {                             // 0x00408BF8
+    CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f), CVec2(43.0f, 31.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f),
+    CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f),
+};
+CVec2 g_feGlyphPosA[11] = {                              // 0x00408C50
+    CVec2(1.0f, 1.0f), CVec2(31.0f, 1.0f), CVec2(83.0f, 31.0f), CVec2(61.0f, 1.0f), CVec2(91.0f, 1.0f), CVec2(1.0f, 33.0f),
+    CVec2(61.0f, 1.0f), CVec2(61.0f, 1.0f), CVec2(91.0f, 1.0f), CVec2(91.0f, 1.0f), CVec2(61.0f, 1.0f),
+};
+CVec2 g_feGlyphSizeB[11] = {                             // 0x00408CA8
+    CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f), CVec2(43.0f, 31.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f),
+    CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f),
+};
+CVec2 g_feGlyphPosB[11] = {                              // 0x00408D00
+    CVec2(1.0f, 1.0f), CVec2(31.0f, 1.0f), CVec2(83.0f, 31.0f), CVec2(61.0f, 1.0f), CVec2(91.0f, 1.0f), CVec2(1.0f, 33.0f),
+    CVec2(61.0f, 1.0f), CVec2(61.0f, 1.0f), CVec2(91.0f, 1.0f), CVec2(91.0f, 1.0f), CVec2(61.0f, 1.0f),
+};
+// ==== end of data ====

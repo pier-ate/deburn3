@@ -8,6 +8,7 @@
 // 0x14E960 calls 0x14E510 through the CueStart wrapper (esc57); the own body below scores worse (0x14E510 16 vs 6).
 //#define SOUNDCORE_OWN_FINDSOUND
 #include "core/inobject.h"
+#define SC_REAL_GAIN_C
 #include "soundcore.standins.h"
 // 0x1C9E50: this=EAX, id=EBX, flags on the stack, ret 4 (id read after the loop too, as in audio_022's harness).
 // (The shared real-shaped body without the after-loop use takes id on the stack here, also with Func_14B600

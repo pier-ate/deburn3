@@ -3238,6 +3238,8 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 int g_netStampLead8 = -1;                                // 0x003EBDC0
 int g_3EBDC4 = 1;                                        // 0x003EBDC4 (q27x: nothing reads it)
+extern const char *g_cadCfgPath;
+const char *g_cadCfgPath = "../Export/ValueDB/Physics/cad.cfg"; // 0x003EBDC8 (q31x: from crashprops.cpp)
 int g_netStampWords[28] = {                              // 0x003EBDCC
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 };

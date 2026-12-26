@@ -6,7 +6,7 @@ int  g_420C60;
 #include "core/inobject.h"
 #define g_feFlag555D5A IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A
 class CViewCamera;
-extern float g_3EAD58;
+float g_3EAD58 = -1.0f;
 char *g_slotData;
 class CLoadQueue { char pad[0x400]; };
 struct CAITuning { char pad[0x400]; };

@@ -119,9 +119,9 @@ int C_vt_003A9048::Slot13()
     return 8;
 }
 
-// FUNCTION: 0x00024800 ?OnQuit@C_vt_003A9048@@UAEXXZ
-// Slot 7 (shared by 0x3A9770, 0x3A99A8, 0x3A9B18): back to the front end's idle state.
-void C_vt_003A9048::OnQuit()
+// FUNCTION: 0x00024800 ?OnQuit@CModeSlots@@UAEXXZ
+// Slot 7 (of all six slot-pair modes): back to the front end's idle state.
+void CModeSlots::OnQuit()
 {
     ChangeState(&g_menuFlow, kState_030, 0);
     if (CanRestart()) {
@@ -163,8 +163,14 @@ void C_vt_003A9048::OnRacerResult(CRacer *racer, const CRaceResult *result)
     SetRaceResult(result, &racer->progress.opponent->progress);
 }
 
+// q31x: slot 18 of 0x3A9528 and 0x3AA240, the same body once more; the linker folds the two.
+void CModeCStated::OnRacerResult(CRacer *racer, const CRaceResult *result)
+{
+    SetRaceResult(result, &racer->progress.opponent->progress);
+}
+
 // FUNCTION: 0x00024960
-void C_vt_003A9048::V20(CCarEntity *car)
+void CModeSlots::V20(CCarEntity *car)
 {
     CRacer *other = car->m_racer;
     if (other->progress.kind == 0) {

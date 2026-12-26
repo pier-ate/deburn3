@@ -36,7 +36,6 @@ extern CFeStreamBuffer *g_memHookOwner;                 // 0x004A1ED8
 // ---- CSoundBankList::Init (0x1C9B30) -----------------------------------------------------------------------
 #include "cg1/spheretree.h"     // CPool
 extern const float g_k3A7ED8 = 0.01f;                    // 0x003A7ED8
-unsigned char g_audioLangA = 6;                          // 0x003F7BD4
 
 
 
@@ -2683,6 +2682,7 @@ int g_audio3F7B8C = -1;                                  // 0x003F7B8C
 SVoiceMixBins g_voiceMixBins = {                         // 0x003F7B90 (q27x: only the count was here)
     8, { { 0, 0.0f }, { 1, 0.0f }, { 2, 0.0f }, { 3, 0.0f }, { 4, 0.0f }, { 5, 0.0f }, { 0x11, 1.0f }, { 0x12, 1.0f } },
 };
+unsigned char g_audioLangA = 6;                          // 0x003F7BD4
 unsigned char g_audioLangB = 7;                          // 0x003F7BD5
 unsigned char g_audioLangC = 10;                         // 0x003F7BD6
 SOnlineMemHooks g_defaultMemHooks;                       // 0x004A1BC0

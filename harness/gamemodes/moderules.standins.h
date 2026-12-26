@@ -26,10 +26,12 @@ int  CB3GameMode::V15() { return s_modeSink + 15; }
 int  CB3GameMode::ScoreFlags() { return s_modeSink + 16; }
 #endif
 const unsigned short *CB3GameMode::V17() { s_modeSink = 17; return 0; }
+#ifndef HAVE_COL_V19
 void CB3GameMode::V19(CCarEntity *) { s_modeSink = 19; }
+#endif
 void CB3GameMode::V20(CCarEntity *) { s_modeSink = 20; }
-void CB3GameMode::V21(CRacer *, int) { s_modeSink = 21; }
 #ifndef HAVE_GM007_SLOTS
+void CB3GameMode::V21(CRacer *, int) { s_modeSink = 21; }
 void CB3GameMode::V22(int) { s_modeSink = 22; }
 #endif
 void CB3GameMode::V23(CRacer *, CRacer *) { s_modeSink = 23; }
@@ -75,7 +77,6 @@ int  CB3GameMode::V58() { return s_modeSink + 58; }
 void CB3GameMode::V59(int value) { s_modeSink = value; }
 bool CB3GameMode::V61() { return s_modeSink == 61; }
 int  CB3GameMode::V62() { s_modeSink = 62; return 62; }
-bool CB3GameMode::V66() { return s_modeSink == 66; }
 #ifndef HAVE_ONRACERRESULT
 void CB3GameMode::OnRacerResult(CRacer *, const CRaceResult *) { s_modeSink = 18; }
 #endif
@@ -94,7 +95,7 @@ void CB3GameMode::ResetForRace() { s_modeSink = 27; }
 int  CB3GameMode::Slot60(int value) { return value + s_modeSink; }
 #endif
 #ifndef HAVE_RESETFORRACE_C
-void CGameModeC::ResetForRace() { s_modeSink = 28; }
+void CModeCRacing::ResetForRace() { s_modeSink = 28; }
 #endif
 #ifdef NEED_GETQUERYVALUE
 void CB3GameMode::GetQueryValue(int, const CModeQuery *, int *) {}
@@ -103,20 +104,20 @@ void CB3GameMode::GetQueryValue(int, const CModeQuery *, int *) {}
 bool CB3GameMode::Slot63() { return false; }
 #endif
 #if defined(NEED_BOTHKINDZERO) && !defined(HAVE_GAMEOBJ_SLOTS)
-bool CB3GameMode::BothKindZero(const CRacer *, const CRacer *) { return false; }
+bool CModeSlotsBase::BothKindZero(const CRacer *, const CRacer *) { return false; }
 #endif
 #ifndef HAVE_DRAINBOOST
 static int s_drainSink;
 void CB3GameMode::DrainBoost(CRacer *, int, int reason) { s_drainSink = reason; }
 #endif
 #ifdef NEED_BOTHKINDZERO_B
-bool CGameModeB::BothKindZero(const CRacer *, const CRacer *) { return false; }
+bool C_vt_003A9B18::BothKindZero(const CRacer *, const CRacer *) { return false; }
 #endif
 
 // Group C mode 0x3A9280's overrides, for the drivers that don't test them (HAVE_MODEC_<name> skips one).
 #ifdef NEED_MODEC
 #ifndef HAVE_MODEC_V00
-void C_vt_003A9280::V00() { s_modeSink = 100; }
+void CModeCRun::V00() { s_modeSink = 100; }
 #endif
 #ifndef HAVE_MODEC_V01
 bool C_vt_003A9280::V01() { s_modeSink = 101; return true; }
@@ -125,10 +126,13 @@ bool C_vt_003A9280::V01() { s_modeSink = 101; return true; }
 void C_vt_003A9280::V02() { s_modeSink = 102; }
 #endif
 #ifndef HAVE_MODEC_V04
-void C_vt_003A9280::V04() { s_modeSink = 104; }
+void CModeCStates::V04() { s_modeSink = 104; }
 #endif
 #ifndef HAVE_MODEC_V05
-void C_vt_003A9280::V05() { s_modeSink = 105; }
+void CModeCRun::V05() { s_modeSink = 105; }
+#endif
+#ifndef HAVE_MODEC_V33
+bool CModeCStates::V33(int) { s_modeSink = 133; return false; }
 #endif
 #ifndef HAVE_MODEC_OnQuit
 void C_vt_003A9280::OnQuit() { s_modeSink = 107; }
@@ -158,17 +162,14 @@ void CModeCOnline::V00() { s_modeSink = 153; }           // 0x29B40 ResetState (
 #ifndef HAVE_MODEC_Func_29BF0
 void CModeCOnline::OnQuit() { s_modeSink = 154; }        // 0x29BF0 (esc56: virtual)
 #endif
-#ifndef HAVE_COL_V19
-void CModeCOnline::V19(CCarEntity *) { s_modeSink = 219; }
-#endif
 #ifndef HAVE_COL_V28
 void CModeCOnline::V28() { s_modeSink = 228; }
 #endif
 #ifndef HAVE_COL_OnRacerResult
-void CModeCOnline::OnRacerResult(CRacer *, const CRaceResult *) { s_modeSink = 218; }
+void CModeCRacing::OnRacerResult(CRacer *, const CRaceResult *) { s_modeSink = 218; }
 #endif
 #ifndef HAVE_COL_GetQueryValue
-void CModeCOnline::GetQueryValue(int, const CModeQuery *, int *) { s_modeSink = 257; }
+void CModeCRacing::GetQueryValue(int, const CModeQuery *, int *) { s_modeSink = 257; }
 #endif
 #endif
 
@@ -254,8 +255,8 @@ bool C_vt_003A9170::V66() { return m_40 == 3; }
 #endif
 #ifndef HAVE_GM007_SLOTS
 void C_vt_003A9048::V00() { s_modeSink = 500; }
-void C_vt_003A9770::V00() { s_modeSink = 700; }
-void C_vt_003A9B18::GetQueryValue(int, const CModeQuery *, int *out) { *out = 957; }
+void CModeRaceSlots::V00() { s_modeSink = 700; }
+void C_vt_003A99A8::GetQueryValue(int, const CModeQuery *, int *out) { *out = 957; }
 void C_vt_003A9170::GetQueryValue(int, const CModeQuery *, int *out) { *out = 957; }
 void CModeSlots::V04() { m_04 = false; m_40 = 0; m_05 = false; }
 bool C_vt_003A9048::V25(int, CCarEntity *, CCarEntity *, int) { return false; }
@@ -269,7 +270,6 @@ int  C_vt_003A9170::V10() { return 10; }
 int  C_vt_003A93E8::V10() { return 14; }
 int  C_vt_003A9770::Slot11() { return 2; }
 bool C_vt_003A99A8::V01() { return m_4c; }
-void C_vt_003A9048::V21(CRacer *, int) { s_modeSink = 521; }
 void C_vt_003A9048::V23(CRacer *, CRacer *) { s_modeSink = 523; }
 void C_vt_003A9048::V26(CRacer *) { s_modeSink = 526; }
 bool C_vt_003A9048::V53() { return s_modeSink == 553; }
@@ -279,11 +279,13 @@ void C_vt_003A99A8::V29(CRacer *) { s_modeSink = 729; }
 bool C_vt_003A99A8::V33(int) { return s_modeSink == 733; }
 void CModeSlots::V23(CRacer *, CRacer *) { s_modeSink = 823; }
 void CModeSlotsBase::V23(CRacer *, CRacer *) { s_modeSink = 923; }      // 0x278B0 (esc680)
-void C_vt_003A9048::V20(CCarEntity *) { s_modeSink = 520; }
+void CModeSlots::V20(CCarEntity *) { s_modeSink = 520; }
 void C_vt_003A9170::V20(CCarEntity *) { s_modeSink = 620; }
 #endif
 #ifndef HAVE_GM013_SLOTS
 // esc20: the gamemodes_013 slot overrides (HAVE_GM013_SLOTS: the TU defines them).
+void CModeCRun::V03() { s_modeSink = 903; }
+void CModeCRun::V32(int, int) { s_modeSink = 932; }
 void CModeCOnline::V20(CCarEntity *) { s_modeSink = 920; }
 void CModeCOnline::V23(CRacer *, CRacer *) { s_modeSink = 923; }
 bool CModeCOnline::V25(int, CCarEntity *, CCarEntity *, int) { return s_modeSink == 925; }

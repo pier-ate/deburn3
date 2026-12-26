@@ -245,9 +245,7 @@ void ProgressReplayHook(CRaceProgress *p)
     g_sink = (int)p;
     g_fp();
 }
-// 0x26D30 C_vt_003A9D50::Func_26D30 is real source now (p555); the pin keeps its standard convention (this=ECX).
-typedef void (C_vt_003A9D50::*PFN_F26D30)();
-PIN_METHOD(C_vt_003A9D50, Func_26D30, PFN_F26D30);
+// q31x: 0x26CC0, 0x26D30, 0x26A70, 0x25970 and 0x27500 need no pins any more: they are virtual (CModeRaceSlots, C_vt_003A9170, C_vt_003A99A8).
 
 // (q15x) src/score/score_004.cpp is a file of its own beside this one (<file>.score_004_src.cpp): its headers declare CVehicle again.
 
@@ -347,9 +345,6 @@ CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int 
     return (CSlotCar *)g_sink2;
 }
 // 0x27700 / 0x276C0 need no pin: CModeSlots's own virtual V02/V09 (esc56).
-typedef void (C_vt_003A9170::*PFN_OnV21b)(CRacer *, CRacer *);
-PIN_METHOD(C_vt_003A9170, OnV21, PFN_OnV21b);
-
 PIN_FUNC(Func_197920);
 // 0x27670 needs no pin: CModeSlots's own virtual V01 (p562).
 // 0x278B0 needs no pin: CModeSlotsBase's own virtual V23 (esc680).
@@ -360,12 +355,8 @@ C_vt_003A9B18 g_m3;
 C_vt_003A9D50 g_m4;
 C_vt_003A9770 g_m5;
 C_vt_003A99A8 g_m6;
-typedef bool (C_vt_003A99A8::*PFN_OnV25)(int, CRacer *, CRacer *, CRacer *);
-PIN_METHOD(C_vt_003A99A8, OnV25, PFN_OnV25);
 typedef void (C_vt_003A9170::*PFN_F26C20)();
 PIN_METHOD(C_vt_003A9170, Func_26C20, PFN_F26C20);
-typedef bool (C_vt_003A9B18::*PFN_F26)();
-PIN_METHOD(C_vt_003A9B18, Func_26CC0, PFN_F26);
 CRaceResult g_result;
 
 
@@ -401,7 +392,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     g_sink += a->V10();
     g_sink += a->Slot13();
     g_sink += a->C_vt_003A9048::V53();
-    a->C_vt_003A9048::V21(racer, g_sink);
+    a->CB3GameMode::V21(racer, g_sink);
     b->V06();
     g_sink += b->V09();
     g_sink += b->Slot13();
@@ -413,12 +404,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     d->ResetForRace();
     g_sink += c->Slot13();
     g_sink += c->V09();
-    g_sink += c->Func_26CC0();
+    g_sink += c->CModeRaceSlots::V01();
     C_vt_003A9770 *e = &g_m5;
     g_sink += e->Slot13();
     g_sink += a->V09();
     g_sink += a->V01();
-    a->C_vt_003A9048::V20(car);
+    a->CModeSlots::V20(car);
     a->CModeSlotsBase::V23(racer, racer);
     g_sink += b->V33(g_sink);
     a->C_vt_003A9048::V26(racer);
@@ -429,7 +420,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     b->Func_26C20();
     C_vt_003A99A8 *f = &g_m6;
     f->C_vt_003A99A8::V23(racer, racer);
-    g_sink += f->OnV25(g_sink, racer, racer, racer);
+    g_sink += f->C_vt_003A99A8::V25(g_sink, car, car, g_sink);
     f->C_vt_003A99A8::V29(racer);
     f->C_vt_003A99A8::V67();
     g_sink += f->C_vt_003A99A8::V33(g_sink);
@@ -439,7 +430,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     a->Func_27700();
     ((CModeSlots *)a)->CModeSlots::V23(racer, racer);
     a->C_vt_003A9048::V23(racer, racer);
-    b->OnV21(racer, racer);
+    b->C_vt_003A9170::V21(racer, g_sink);
     C_vt_003A99A8 *volatile fv = &g_m6;
     fv->V19(car);
 }
@@ -473,8 +464,4 @@ void CVehicle::Func_1204C0(float t)
     g_fp();                             // the game's 0x1204C0 calls out: not a leaf
 }
 void *volatile harness_escape4[] = { g_racerSlots, &g_463C60 };
-
-// p79: 0x27500 is slot 25 of three other mode vtables as well, so it keeps its declared convention.
-typedef bool (C_vt_003A99A8::*PFN_Func_27500)(int, CRacer *, CRacer *, CRacer *);
-PIN_METHOD(C_vt_003A99A8, Func_27500, PFN_Func_27500);
 

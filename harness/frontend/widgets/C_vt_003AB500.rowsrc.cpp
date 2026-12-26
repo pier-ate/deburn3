@@ -6,7 +6,7 @@
 SGameProgress g_progress;               // 0x0044D680
 CgsID g_45B9B0;                         // 0x0045B9B0 the track of the race
 CgsID g_44D678;                         // 0x0044D678 the car of the race
-extern const unsigned short g_3EBDA0[] = { L'-', 0 };   // 0x003EBDA0
+unsigned short g_3EBDA0[] ={ L'-', 0 };   // 0x003EBDA0
 void *volatile g_rowSrcEscape[] = { &g_progress, &g_45B9B0, &g_44D678 };
 
 // 0x1EB00 (profile_002): the real body; the game passes table=ECX, player=EDX.

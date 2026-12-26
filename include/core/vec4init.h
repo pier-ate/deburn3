@@ -16,11 +16,13 @@
 struct __declspec(align(16)) SVec4Init
 {
     float x, y, z, w;
+    // q31x: SVec4Init g_x(..), so that the bytes lie in the block of the constant vectors (core/vec2init.h).
+    SVec4Init(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
 };
 
 // p9x: CVec4F, a CVec4 made from four numbers. The better form for the same objects: LTCG runs this constructor itself and leaves
 // the bytes in .data, in the block where the game keeps its constant vectors (0x3F7CA0-0x41A7AB; docs/research/final-link.md
-// "p9x"). An SVec4Init lands in the block of the plain numbers in front of it. CVec4's own constructor takes an __m128, which
+// "p9x"). CVec4's own constructor takes an __m128, which
 // LTCG leaves to start-up code. No macro is needed:   extern CVec4F g_unitX;   CVec4F g_unitX(1.0f, 0.0f, 0.0f, 0.0f);
 // The game's CVec4 has this constructor itself; it is kept apart because one more member in vec4.h renumbers every file.
 struct CVec4F : public CVec4

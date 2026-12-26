@@ -327,5 +327,5 @@ void C_vt_003AB510::Func_EEF50(float t)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-SVec4Init g_fe_4088D0Data = { 0.0f, 384.0f, 640.0f, 32.0f }; // 0x004088D0
+SVec4Init g_fe_4088D0Data(0.0f, 384.0f, 640.0f, 32.0f); // 0x004088D0
 // ==== end of data ====

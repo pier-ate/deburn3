@@ -186,7 +186,7 @@ void C_vt_003A9EA0::OnQuit()
 
 // FUNCTION: 0x000287f0
 // Marks which local player's id was reported.
-bool C_vt_003A9EA0::V33(int id)
+bool CModeCStates::V33(int id)
 {
     int i = 0;
     CLocalSlot *a = i < g_localCountA ? &g_localSlotA + i : 0;
@@ -245,7 +245,7 @@ bool C_vt_003A9EA0::V52()
 // ---- gamemodes_012.cpp before the merge (tools/filemerge.py) ----
 // FUNCTION: 0x00028900
 // Slot 27 of 0x3A9280, 0x3A98A0 and 0x3A9EA0; tail-calls the base (0x241E0).
-void CGameModeC::ResetForRace()
+void CModeCRacing::ResetForRace()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)
         g_raceState.racers[i]->progress.startTimer = krStartCountdown;

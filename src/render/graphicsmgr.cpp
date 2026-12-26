@@ -91,29 +91,34 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm);   // 0x2EF90 (render/radia
 void __stdcall InitCubeProbe(SCubeProbe *probe);         // 0x40B90 (render/water.h)
 void Reset2DRenderState();                               // 0x1BF760 (cg1/twod.h, which clashes with <xtl.h>)
 
-// The three packed shader/resource images linked into .data: {packed table, byte size, ?}. Construct copies
-// them, back to back, into the block of the lock at 0x3FA64C and registers each resource header of the
-// .data copy against the data of the copied one.
+// The packed images of the three linked-in fonts (radialblur.cpp). Construct copies them, back to back, into the block of the lock at
+// 0x3FA64C and registers each resource header of the .data copy against the data of the copied one.
+// (q31x) They are the words g_globalFontDict, g_globalFontDictSize, g_smallFont .. g_headFontDictSize one behind the other (global, small,
+// head font). Construct matches only when it reads them as an array (as six names: one row left in 280 forms), so the array is a second
+// name for the first of them.
 struct SResourceImage
 {
     CPackedTable *table;
     unsigned      size;
-    void         *m_08;
+    void         *nextFont;
 };
 extern SResourceImage g_resourceImages[3];               // 0x003E7B9C
+#pragma comment(linker, "/alternatename:?g_resourceImages@@3PAUSResourceImage@@A=?g_globalFontDict@@3PAUCTexDict@@A")
 extern int            g_rasterExtOffset;                 // 0x00759288 RwRaster plugin offset of the target link
 D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8
 
-// Vertex shader microcode and pixel shader definitions (.data; shaderdata.cpp).
-extern const DWORD g_vs3E7D58[], g_vs3E7F60[], g_vs3E8828[], g_vs3E88C0[], g_vs3E89E8[], g_vs3E8B10[],
-                   g_vs3E92A8[], g_vs3E9360[], g_vs3E96B8[], g_vs3E9760[], g_vs3EA338[], g_vs3EA4D0[],
-                   g_vs3EA678[], g_vs3E99B8[], g_vs3E9A50[], g_vs3E9D70[], g_vs3E9BF8[], g_vs3E9F98[],
-                   g_vs3E9FF0[], g_vs3EA034[], g_vs3EA7F0[], g_vs3EAB38[], g_vs3EAC80[];
-extern const D3DPIXELSHADERDEF g_ps3E8288, g_ps3E8378, g_ps3E8468, g_ps3E8648, g_ps3E8738, g_ps3E8558,
-                   g_ps3E8D08, g_ps3E8DF8, g_ps3E8EE8, g_ps3E8FD8, g_ps3E90C8, g_ps3E91B8, g_ps3E93E8,
-                   g_ps3E94D8, g_ps3E95C8, g_ps3E97D8, g_ps3E98C8, g_ps3EA3E0, g_ps3EA588, g_ps3EA700,
-                   g_ps3E9B08, g_ps3E9DB8, g_ps3E9C80, g_ps3E9EA8, g_ps3EA068, g_ps3EA158, g_ps3EA248,
-                   g_ps3EA868, g_ps3EA958, g_ps3EAA48, g_ps3EAB90;
+// Vertex shader microcode and pixel shader definitions, and what stands behind them in .data (q31x: not const, and in this file: they lie
+// between the data of skids.cpp and hud_008.cpp).
+#include "shaderdata.inc"
+unsigned g_3EAD54 = 0xFF80C0FF;                          // 0x003EAD54 a colour (q27x: nothing reads it)
+float g_3EAD58 = -1.0f;                                  // 0x003EAD58
+float g_3EAD5C = 0.3f;                                   // 0x003EAD5C (q27x: nothing reads it)
+unsigned long g_blurVSProgram[34] = {                    // 0x003EAD60 (created by InitBlurEffects, render_r059.cpp)
+    0x00082078, 0x00000000, 0x00EE001B, 0x08361800, 0x20B08800, 0x00000000, 0x00EE201B, 0x08363800, 0x20B04800,
+    0x00000000, 0x00EE401B, 0x08365800, 0x20B02800, 0x00000000, 0x00EE601B, 0x08367800, 0x20B01800, 0x00000000,
+    0x0047401A, 0xC4355800, 0x20B0E800, 0x00000000, 0x0620121B, 0x980013FF, 0x10A8F848, 0x00000000, 0x0060061B,
+    0x3800106C, 0xE0A0F818, 0x00000000, 0x0087601A, 0xC400286A, 0xF0B0E801, 0x00000000,
+};
 
 // CLock::TryAcquire (0x18BB0) as the game inlines it here (and at 0x13526D in soundmgr).
 static __forceinline int TryAcquireInline(CLock &lock, int id)
@@ -190,10 +195,10 @@ void CGraphicsManager::Construct()
     CreateBlurTargets(this);
 
     char *block = (char *)TryAcquireInline(g_statusTable.m_lock1D, g_statusTable.mode);
-    CopyFirstResourceImage(g_resourceImages[0], block);
-    CopyResourceImage(g_resourceImages[2], block);
+    CopyFirstResourceImage(g_resourceImages[0], block);     // the global font's textures
+    CopyResourceImage(g_resourceImages[2], block);          // the headline font's
     if (g_resourceImages[1].table)
-        CopyResourceImage(g_resourceImages[1], block);
+        CopyResourceImage(g_resourceImages[1], block);      // the small font's
 
     InitBlurEffects(this);
     GM_VS(g_vsDecl387558, g_vs3E7D58, 0x3D0);

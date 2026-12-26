@@ -132,7 +132,7 @@ BOOL WINAPI XGetSoundtrackSongInfo(DWORD a, UINT b, PDWORD c, PDWORD d, PWSTR e,
 }
 PIN_FUNC(XGetSoundtrackSongInfo);
 
-CMusicPreset g_musicPreset;
+extern CMusicPreset g_musicPreset;
 void *volatile harness_escape_preset[] = {&g_musicPreset};
 
 // 0x155CB0: out=EAX, index on the stack (ret 4), this unused.

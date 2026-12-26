@@ -25,6 +25,13 @@ void NullFunction() {}
 static void (*volatile g_cbPin[3])(CFeSprite *, void *) = { FeTextDrawA, FeTextDrawB, (void (*)(CFeSprite *, void *))NullFunction };
 float g_pad;
 float g_widthSink;
+// (q31x) Unused: without some bytes in front of g_2dScratch the constant of 0x57254C lies exactly where g_2dCorners[-4] would be, and the
+// comparison of 0xF8B90's addresses takes the two for one. Uninitialised globals are ordered by a hash of the name
+// (docs/research/bss-order.md): this one comes right before g_2dScratch.
+// It is as large because the large ones come last.
+extern S2dScratch g_spare119;
+S2dScratch g_spare119;
+void *volatile harness_escape_spare[] = { &g_spare119 };
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 void *volatile g_pin2d[] = { g_2dCorners, g_2dUVs };
 // esc690 (tools/escadd.py --each): g_graphicsManager.m_font escapes as in the whole-program link (FeTextDrawA 0xF7C20 700 -> 631,

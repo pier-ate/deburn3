@@ -196,16 +196,6 @@ CVec4 PlacementDirection(const CQuatPos &q);
 
 // ---- 0x1871E0: the boost flame glow of one car (mvp_loop54 draft; harness-visible since p566) ----
 #include "score/boostbar.h"
-SFxSparkDef g_fxSparkDefs[4] = {                         // 0x003EADE8
-    { "fxpopcornspark", 900, 1, 3.0f, 0.012f, 1.9f, 0.8f, 0.4f, 1.0f, 0.7f, 0.2f, 0.05f, 0.5f, 1.0f, 1.0f, 1.0f,
-      0.01f, 150.0f, -14.700001f, 0.25f },
-    { "fxpopcorndebris", 900, 0, 4.0f, 0.011f, 0.07f, 0.06f, 0.02f, 1.0f, 0.07f, 0.06f, 0.02f, 0.5f, 1.0f, 1.0f, 1.0f,
-      0.01f, 150.0f, -14.700001f, 0.2f },
-    { "fxpopcorndebris", 300, 0, 4.0f, 0.0055f, 0.87f, 0.86f, 0.82f, 0.65f, 0.87f, 0.86f, 0.82f, 0.25f, 1.0f, 1.0f,
-      1.0f, 0.01f, 150.0f, -24.5f, 0.5f },
-    { "fxpopcorndebris", 900, 0, 4.0f, 0.014f, 0.13725491f, 0.13725491f, 0.13725491f, 0.8f, 0.13725491f, 0.13725491f,
-      0.13725491f, 0.5f, 1.0f, 1.0f, 1.0f, 0.01f, 150.0f, -24.5f, 0.2f },
-};
 SFxFireSys g_fxFireSys;                                  // 0x0060E200
 
 

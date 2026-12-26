@@ -271,7 +271,7 @@ void C_vt_003AA240::V02()
 // FUNCTION: 0x00028d70
 // Slot 3 (shared by four modes): while the mode is in state 6 the first player's pad leaves it.
 // CPad::Button18 (0x210E0) is inlined here, Button19Press is not.
-void CModeCStated::V03()
+void CModeCRun::V03()
 {
     if (!g_feFade.m_19fe && m_state == 6) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];

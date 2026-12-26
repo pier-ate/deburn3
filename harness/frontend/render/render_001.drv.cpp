@@ -6,10 +6,8 @@
 #include "common/pin.h"
 #include "frontend/fefade.h"
 
-CVec2 g_feButtonSizes[16];
 static volatile int g_sink;
 
-CVec2 g_feGlyphSizeA[16], g_feGlyphPosA[16], g_feGlyphSizeB[16], g_feGlyphPosB[16];
 CFeUvRect g_feGlyphUvA[16], g_feGlyphUvB[16];
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };

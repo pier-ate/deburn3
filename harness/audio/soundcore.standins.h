@@ -162,7 +162,13 @@ void CVoice::SetParams(const CSoundParams *params)
 
 #ifdef SOUNDCORE_MGR
 // ---- Manager-level callees (only for the CSoundMgr TUs).
-float g_sfxVolumeScale, g_audio3EBFD0, g_audio4A1EF0, g_sfxGainCScale;
+#ifndef SC_REAL_MGR_DATA        // the driver of vehicleaudiomgr.cpp, which has these two (q31x)
+float g_sfxVolumeScale, g_audio3EBFD0;
+#endif
+#ifndef SC_REAL_GAIN_C          // the driver of audio_015.cpp
+float g_sfxGainCScale;
+#endif
+float g_audio4A1EF0;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
 #pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };

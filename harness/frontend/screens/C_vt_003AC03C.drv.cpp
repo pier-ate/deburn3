@@ -116,7 +116,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     g_sink[17] = (int)this + x;
     return true;
 }
-CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930;  extern CVec2 g_fe_4A3210;
+extern CVec2 g_fe_4A3210;
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); calls out.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
@@ -246,7 +246,6 @@ bool CIdList::Contains(CgsID id) { g_ac03cSink = (int)id - (int)this; g_ac03cFp(
 void __stdcall Func_BE250(CB3CarouselComponent *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
 // Func_BCF50: now defined in the included C_vt_003AB4E0.cpp (p229_fe); its externals (never called by this TU):
 extern float g_fe_57004C;  extern float g_fe_56FFC4;
-CVec2 g_fe_406938, g_fe_406940, g_fe_406948, g_fe_406950, g_fe_406958;
 #include "track/texdict.h"
 CTexture *CTexDict::Find(const char *name) { g_ac03cSink = (int)name; g_ac03cFp(); return (CTexture *)g_ac03cSink; }
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ac03cSink = (int)spr; g_ac03cFp(); }

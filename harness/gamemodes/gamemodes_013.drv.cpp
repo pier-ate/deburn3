@@ -16,6 +16,7 @@
 #define HAVE_COL_GetQueryValue
 #define HAVE_MODEC_Func_29BF0
 #define HAVE_MODEC_ResetState
+#define HAVE_MODEC_V33
 #define HAVE_M98_V00
 #define HAVE_M98_V01
 #define HAVE_M98_V05
@@ -610,7 +611,7 @@ bool C_vt_003A9EA0::V01() { return true; }
 bool C_vt_003A9EA0::Slot63() { return m_state == 9; }
 void C_vt_003A9EA0::V02() { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink13 = 2; }
 void C_vt_003A9EA0::OnQuit() { g_sink13 = 7; }
-bool C_vt_003A9EA0::V33(int) { return false; }
+bool CModeCStates::V33(int) { return false; }
 void C_vt_003A9EA0::V49(int, int) { g_sink13 = 49; }
 void C_vt_003A9EA0::V50(int, unsigned char) { g_sink13 = 50; }
 void C_vt_003A9EA0::V51() { g_sink13 = 51; }

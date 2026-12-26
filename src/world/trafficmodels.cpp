@@ -1927,11 +1927,11 @@ extern const float kTrafficFixedStep = 45.0f;            // 0x003B1770
 int g_loadMarks3F7630[5] = { -1, -1, -1, -1, -1 };       // 0x003F7630 (q27x: nothing reads them, nor those behind the next)
 int g_btvLoadMark = -1;                                  // 0x003F7644
 int g_loadMarks3F7648[6] = { -1, -1, -1, -1, -1, -1 };   // 0x003F7648
-SVec4Init g_axisXData = { 1.0f, 0.0f, 0.0f, 0.0f };      // 0x004175F0
-SVec4Init g_axisYData = { 0.0f, 1.0f, 0.0f, 0.0f };      // 0x00417600
+SVec4Init g_axisXData(1.0f, 0.0f, 0.0f, 0.0f);           // 0x004175F0
+SVec4Init g_axisYData(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00417600
 SVec4Init g_glowVecsData[5] = {                          // 0x00417620
-    { 1.8f, 0.0f, 0.0f, 0.0f }, { 2.0f, 1.4f, 0.2f, 0.0f }, { 0.8f, 2.0f, 0.8f, 0.0f }, { 0.0f, 0.5f, 0.0f, 0.0f },
-    { 0.0f, -0.5f, 0.0f, 0.0f },
+    SVec4Init(1.8f, 0.0f, 0.0f, 0.0f), SVec4Init(2.0f, 1.4f, 0.2f, 0.0f), SVec4Init(0.8f, 2.0f, 0.8f, 0.0f),
+    SVec4Init(0.0f, 0.5f, 0.0f, 0.0f), SVec4Init(0.0f, -0.5f, 0.0f, 0.0f),
 };
 unsigned char g_trafficLaneMask[0x3E80];                 // 0x00494F00
 unsigned char g_edgeBits[4000];                          // 0x00498D80

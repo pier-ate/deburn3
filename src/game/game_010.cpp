@@ -1165,11 +1165,11 @@ bool CEventRequest::Reset()
 #include "core/vec4init.h"
 extern const float g_k389DD0 = 0.51f;                    // 0x00389DD0   // q6x: until rdataconst.h read krGradientBand2
 SVec4Init g_promptPaletteData[12] = {                    // 0x003FFA80
-    { 0.9f, 0.85f, 0.0f, 1.0f }, { 0.9f, 0.85f, 0.8f, 1.0f }, { 0.58f, 0.48f, 0.08f, 1.0f },
-    { 0.9f, 0.85f, 0.2f, 1.0f }, { 0.7f, 0.7f, 0.7f, 1.0f }, { 0.95f, 0.95f, 0.95f, 1.0f }, { 0.5f, 0.5f, 0.5f, 1.0f },
-    { 0.9f, 0.9f, 0.9f, 1.0f }, { 0.9f, 0.4f, 0.1f, 1.0f }, { 1.0f, 0.9f, 0.8f, 1.0f }, { 0.5f, 0.3f, 0.0f, 1.0f },
-    { 1.0f, 0.9f, 0.8f, 1.0f },
+    SVec4Init(0.9f, 0.85f, 0.0f, 1.0f), SVec4Init(0.9f, 0.85f, 0.8f, 1.0f), SVec4Init(0.58f, 0.48f, 0.08f, 1.0f),
+    SVec4Init(0.9f, 0.85f, 0.2f, 1.0f), SVec4Init(0.7f, 0.7f, 0.7f, 1.0f), SVec4Init(0.95f, 0.95f, 0.95f, 1.0f),
+    SVec4Init(0.5f, 0.5f, 0.5f, 1.0f), SVec4Init(0.9f, 0.9f, 0.9f, 1.0f), SVec4Init(0.9f, 0.4f, 0.1f, 1.0f),
+    SVec4Init(1.0f, 0.9f, 0.8f, 1.0f), SVec4Init(0.5f, 0.3f, 0.0f, 1.0f), SVec4Init(1.0f, 0.9f, 0.8f, 1.0f),
 };
-SVec4Init g_colourWhiteData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x003FFB40
+SVec4Init g_colourWhiteData(1.0f, 1.0f, 1.0f, 1.0f);     // 0x003FFB40
 CUiFadeEntry g_uiFadeTable[1];                           // 0x0049FAC8
 // ==== end of data ====

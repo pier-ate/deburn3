@@ -81,7 +81,5 @@ extern CBlendWave g_blendWavesB[3];     // 0x004A1DDC
 float BlendWaveValue(const CBlendWave *wave, float t);
 
 extern float g_blendFrom0;              // 0x003F7200
-extern float g_blendFrom1;              // 0x003F7174
-extern float g_blendFrom3;              // 0x003F71D4
 
 #endif

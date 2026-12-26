@@ -31,7 +31,6 @@
 
 // FeTextDrawA (0xF7C20) and its strip builder (0xF7710): the italic front-end text. The glyphs go into the 2D
 // library's scratch strip (g_2dCorners / g_2dUVs): 4 points per glyph, joined by 2 degenerate points.
-#include "core/vec2init.h"
 #include "frontend/textsprite.h"
 #include "core/vec4init.h"
 #include "cg1/twod.h"
@@ -192,8 +191,7 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
         g = FeFindGlyphInt(g_graphicsManager.m_font, ch);
     }
 }
-extern SVec2Init g_feGlowOffsetsData[];  // 0x00408FE0 (unit offsets of the glow passes)
-#define g_feGlowOffsets ((CVec2 *)g_feGlowOffsetsData)
+extern CVec2 g_feGlowOffsets[];          // 0x00408FE0 (unit offsets of the glow passes)
 
 // CVec2's component product with the x factor read through MATCH_VOLATILE (matching only: the glow loop below loads a.x
 // first, and the plain operator* puts the other factor first there).
@@ -539,10 +537,9 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/vec2init.h"
-SVec2Init g_feGlowOffsetsData[8] = {                     // 0x00408FE0
-    { 0.0f, -1.0f }, { 0.8f, -0.8f }, { 1.0f, 0.0f }, { 0.8f, 0.8f }, { 0.0f, 1.0f }, { -0.8f, 0.8f }, { -1.0f, 0.0f },
-    { -0.8f, 0.8f },
+CVec2 g_feGlowOffsets[8] = {                             // 0x00408FE0
+    CVec2(0.0f, -1.0f), CVec2(0.8f, -0.8f), CVec2(1.0f, 0.0f), CVec2(0.8f, 0.8f),
+    CVec2(0.0f, 1.0f), CVec2(-0.8f, 0.8f), CVec2(-1.0f, 0.0f), CVec2(-0.8f, 0.8f),
 };
 // ==== end of data ====
 

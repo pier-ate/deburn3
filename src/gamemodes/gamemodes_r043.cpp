@@ -115,8 +115,8 @@ static __forceinline void ArmRacerTimers(float rCountdown)
     }
 }
 
-// FUNCTION: 0x00026ca0 ?V00@C_vt_003A9770@@UAEXXZ
-void C_vt_003A9770::V00()
+// FUNCTION: 0x00026ca0 ?V00@CModeRaceSlots@@UAEXXZ
+void CModeRaceSlots::V00()
 {
     m_04 = false;
     m_40 = 0;
@@ -125,8 +125,8 @@ void C_vt_003A9770::V00()
     m_05 = false;
 }
 
-// FUNCTION: 0x00026cc0 ?Func_26CC0@C_vt_003A9B18@@QAE_NXZ
-bool C_vt_003A9B18::Func_26CC0()
+// FUNCTION: 0x00026cc0 ?V01@CModeRaceSlots@@UAE_NXZ
+bool CModeRaceSlots::V01()
 {
     if (!ResetSlotsAndFlag())
         return false;
@@ -144,14 +144,14 @@ bool C_vt_003A9B18::Func_26CC0()
     return true;
 }
 
-// FUNCTION: 0x00026d30 ?Func_26D30@C_vt_003A9D50@@QAEXXZ
+// FUNCTION: 0x00026d30 ?V02@CModeRaceSlots@@UAEXXZ
 // Slot 2 of 0x3A9048/0x3A9770/0x3A9FB8 (tail of 0x3A9D50's): the race mode's per-frame state machine, the
 // sibling of C_vt_003A99A8::V02 0x25050 without its car-part/V67/AI-driver steps. State 1 (intro): music
 // mode 4, then on the armed frame the menu flow goes to the in-race state 0x94413E497BA7576B (g_752D30 set:
 // the loading overlay ends), the race clock restarts and racer timers are armed; afterwards state 2 once
 // g_worldTime passes racer 0's start time. State 2 (racing): music mode 5; when every local racer is out
 // (racer+0x134C == 3) state 3 and back to the front end, else a pad A press picks the local player.
-void C_vt_003A9D50::Func_26D30()
+void CModeRaceSlots::V02()
 {
     CModeSlots *self = (CModeSlots *)this;
     self->Func_27700();
@@ -286,7 +286,7 @@ int C_vt_003A9770::Slot13()
 int C_vt_003A9770::Slot11() { return 2; }
 
 // FUNCTION: 0x000271f0
-bool C_vt_003A9B18::V09()
+bool CModeRaceSlots::V09()
 {
     ResetSlots();
     m_04 = false;
@@ -306,10 +306,10 @@ bool C_vt_003A9B18::V09()
     return true;
 }
 
-// FUNCTION: 0x00027250 ?OnRacerResult@C_vt_003A99A8@@UAEXPAUCRacer@@PBUCRaceResult@@@Z (f38p MATCH: esc583's doubled m_full store is now BarSetFull(bar, false) above, one store whose dead read-back gives the pointer its second use, same code; esc583 MATCH: the m_full store written twice 20 -> 8 (one store folds opp+0x119C into [ecx+0x11ec]; `first->m_full = first->m_full = false` also matches), m_size read through opp 8 -> 6 (mulss operand order), the SetBoostBarLevel helper for both arms 6 -> 0; without the double store 31, without the opp read 2). History: NONMATCHING esc334: 46 -> 20. Behaviour fix: the game clears m_full (bar+0x50) right after SetRaceResult, before the tests, and the tail clears only m_55/m_56 (the old source cleared m_full at the end); the arms read through an `opp` local (no reload inside an arm), `fill <= 0` gives the game's comiss order. Left: the first store keeps opp+0x119C in EAX (`add eax,0x119c; mov [eax+0x50],dl`), ours folds it into [ecx+0x11ec] (tried a bool* local, a CRaceProgress* local, a static inline helper (27)); mulss operand order (m_size loaded) does not follow the source order (both orders give multiplier first; opp->...m_size * bar->m_multiplier 24). Older notes: logic and registers match; the game keeps "opponent + 0x119C" in EAX for the first/tail stores (add eax,0x119c, [eax+0x50]) and branches to the level-down arm out of line first (je 0x2733c); ours folds the offsets into [ecx+0x11ec] and lays the drain arm first; mulss operands swapped; tried: bar pointer local at top (150), local per arm, m_size*m_mult vs m_mult*m_size, 0<fill vs fill>0, drain temp, arm swap with ||/!(&&) (70, tie); suspect: the game's EAX pointer comes from a CBoostBar* temp shared across the first store and the drain tail; best score 70)
+// FUNCTION: 0x00027250 ?OnRacerResult@CModeRaceSlots@@UAEXPAUCRacer@@PBUCRaceResult@@@Z (f38p MATCH: esc583's doubled m_full store is now BarSetFull(bar, false) above, one store whose dead read-back gives the pointer its second use, same code; esc583 MATCH: the m_full store written twice 20 -> 8 (one store folds opp+0x119C into [ecx+0x11ec]; `first->m_full = first->m_full = false` also matches), m_size read through opp 8 -> 6 (mulss operand order), the SetBoostBarLevel helper for both arms 6 -> 0; without the double store 31, without the opp read 2). History: NONMATCHING esc334: 46 -> 20. Behaviour fix: the game clears m_full (bar+0x50) right after SetRaceResult, before the tests, and the tail clears only m_55/m_56 (the old source cleared m_full at the end); the arms read through an `opp` local (no reload inside an arm), `fill <= 0` gives the game's comiss order. Left: the first store keeps opp+0x119C in EAX (`add eax,0x119c; mov [eax+0x50],dl`), ours folds it into [ecx+0x11ec] (tried a bool* local, a CRaceProgress* local, a static inline helper (27)); mulss operand order (m_size loaded) does not follow the source order (both orders give multiplier first; opp->...m_size * bar->m_multiplier 24). Older notes: logic and registers match; the game keeps "opponent + 0x119C" in EAX for the first/tail stores (add eax,0x119c, [eax+0x50]) and branches to the level-down arm out of line first (je 0x2733c); ours folds the offsets into [ecx+0x11ec] and lays the drain arm first; mulss operands swapped; tried: bar pointer local at top (150), local per arm, m_size*m_mult vs m_mult*m_size, 0<fill vs fill>0, drain temp, arm swap with ||/!(&&) (70, tie); suspect: the game's EAX pointer comes from a CBoostBar* temp shared across the first store and the drain tail; best score 70)
 // Slot 18 (ret 8; shared by 0x3A9B18/0x3A9770/0x3A9D50): copies the result to the opponent and
 // resets its boost bar to level 0, or steps it down one level when both flags are set.
-void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
+void CModeRaceSlots::OnRacerResult(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
     BarSetFull(racer->progress.opponent->progress.boostBar, false);
@@ -348,7 +348,7 @@ void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
 }
 
 // FUNCTION: 0x000273d0
-void C_vt_003A9048::V21(CRacer *racer, int arg)
+void CB3GameMode::V21(CRacer *racer, int arg)
 {
     Func_197920(&racer->progress.opponent->progress, arg);
 }
@@ -379,12 +379,14 @@ void CModeSlots::V23(CRacer *racerA, CRacer *racerB)
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x00027500 ?Func_27500@C_vt_003A99A8@@QAE_NHPAUCRacer@@00@Z
-// Rule check for OnV25's event kinds 1..6 (the jump table at 0x27658): kind 1 marks the two opponents'
+// FUNCTION: 0x00027500 ?V25@CModeRaceSlots@@UAE_NHPAUCCarEntity@@0H@Z
+// Rule check for slot 25's event kinds 1..6 (the jump table at 0x27658): kind 1 marks the two opponents'
 // progress as met, 2 compares them, 3/4 and 5/6 call the score tests; for 5/6 the result also counts
 // towards the "second hit" bonus (m_46 reaching 2 posts message 0x90 to the opponent's combo).
-bool C_vt_003A99A8::Func_27500(int kind, CRacer *racerA, CRacer *racerB, CRacer *extra)
+bool CModeRaceSlots::V25(int kind, CCarEntity *carA, CCarEntity *carB, int extra)
 {
+    CRacer *racerA = (CRacer *)carA;        // q31x: slot 25 hands the offline modes racers
+    CRacer *racerB = (CRacer *)carB;
     bool passed;
     bool bonusEligible = false;
     switch (kind) {

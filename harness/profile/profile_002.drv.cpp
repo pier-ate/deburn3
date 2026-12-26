@@ -26,7 +26,6 @@ PIN_FUNC(FindTrackIndex);
 int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32) + 1; }
 PIN_FUNC(FindVehicleIndex);
 
-unsigned short g_defaultRecordName[9] = { '#', '@', '|', '^', 0, 0, '-', 0 };   // 0x3C83D4 (real ResetTrackRecords is in src)
 
 // Externals of the row fillers.
 #include "vehicle/netsnapshot.h"

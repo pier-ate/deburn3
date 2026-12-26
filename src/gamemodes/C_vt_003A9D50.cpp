@@ -132,7 +132,7 @@ void C_vt_003A9D50::V02()
             break;
         }
     }
-    Func_26D30();
+    CModeRaceSlots::V02();
 }
 
 // FUNCTION: 0x00024df0

@@ -812,3 +812,9 @@ bool CB3BuddyDisplayComponent::Func_BC490(char *out)
     }
     return err == 0;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CVec2 g_fe_406780(544.0f, 272.0f);                       // 0x00406780 (q31x: these three from core/vecdata.cpp)
+CVec2 g_fe_406788(536.0f, 272.0f);                       // 0x00406788
+CVec2 g_fe_406790(48.0f, 112.0f);                        // 0x00406790
+// ==== end of data ====

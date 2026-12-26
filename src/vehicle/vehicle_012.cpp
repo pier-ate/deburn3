@@ -330,11 +330,11 @@ static __forceinline CVec4 TagV4(float x, float y, float z, float w)
     return r;
 }
 // (b4x) static bytes in the game: core/vec4init.h.
-static SVec4Init kTagOrangeData = { 0.49f, 0.25f, 0.0f, 1.0f };        // 0x416830
-static SVec4Init kTagRedData = { 0.5f, 0.0f, 0.0f, 1.0f };             // 0x416840
-static SVec4Init kTagGreyData = { 0.5f, 0.5f, 0.5f, 1.0f };            // 0x416850
-static SVec4Init kTagBlueData = { 0.125f, 0.25f, 0.5f, 1.0f };         // 0x416860
-static SVec4Init kTagDimData = { 0.5f, 0.5f, 0.5f, 1.0f };             // 0x416870
+static SVec4Init kTagOrangeData(0.49f, 0.25f, 0.0f, 1.0f);             // 0x416830
+static SVec4Init kTagRedData(0.5f, 0.0f, 0.0f, 1.0f);                  // 0x416840
+static SVec4Init kTagGreyData(0.5f, 0.5f, 0.5f, 1.0f);                 // 0x416850
+static SVec4Init kTagBlueData(0.125f, 0.25f, 0.5f, 1.0f);              // 0x416860
+static SVec4Init kTagDimData(0.5f, 0.5f, 0.5f, 1.0f);                  // 0x416870
 #define kTagOrange ((const CVec4 &)kTagOrangeData)
 #define kTagRed ((const CVec4 &)kTagRedData)
 #define kTagGrey ((const CVec4 &)kTagGreyData)

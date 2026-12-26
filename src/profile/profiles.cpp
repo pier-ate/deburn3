@@ -34,7 +34,7 @@ extern const CStateEntry g_saveMasterStates[7] = { { 0x93D12267889D607Fui64, 24 
 const char *g_slotDefaultName;                           // 0x004A1C7C
 char g_slotNameBuf[32];                                  // 0x004A1C80
 const char *g_slotNames[3] = { "Profile 1", "Profile 2", "Profile 3" }; // 0x003C849C
-char *g_slotData = (char *)&g_saveGame;                  // 0x003C838C
+extern char *g_slotData;                                 // 0x003C838C &g_saveGame (app/worldtime.cpp)
 
 #include <string.h>
 

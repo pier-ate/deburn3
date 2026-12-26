@@ -19,7 +19,7 @@ extern int g_aftertouchPoints;
 extern int g_takedownSlamPoints;
 extern float g_takedownChainWindowA;
 extern float g_takedownChainWindowB;
-int   g_takedownChainPoints[8] = { 300, 500, 750, 1000, 1500, 2000, 2500, 3000 };
+extern int g_takedownChainPoints[10];
 extern const unsigned char g_slamMessages[];
 struct STakedownZone { int trackA, trackB; unsigned char msg, sectionMin, sectionMax, pad[5]; };
 extern const STakedownZone g_takedownZones[];

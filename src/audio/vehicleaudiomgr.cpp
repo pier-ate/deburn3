@@ -273,6 +273,9 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 const char *g_sfxBankPath = "sound\\generic.awd";        // 0x003EBFC8
+float g_sfxVolumeScale = 1.0f;                           // 0x003EBFCC
+extern float g_audio3EBFD0;
+float g_audio3EBFD0 = 1.0f;                              // 0x003EBFD0
 const char *g_sfxVolumeCfg = "../export/ValueDB/Sound/Voice.cfg"; // 0x003EBFD4
 const char *g_sfxVolumeGroup = "Sound/Voice";            // 0x003EBFD8
 int g_soundEngineTable[33] = {                           // 0x003EBFE0
@@ -280,4 +283,5 @@ int g_soundEngineTable[33] = {                           // 0x003EBFE0
     0, 0, 2048, 0,
 };
 float g_sfxVolumeStep = 0.01f;                           // 0x003EC064
+int g_vehicleAudioAIMark = -1;                           // 0x003EC068 reset to 0 once the AI voices are cleared (vehicleaudio.cpp)
 // ==== end of data ====

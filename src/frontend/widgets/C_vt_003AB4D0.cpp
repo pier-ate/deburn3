@@ -2339,7 +2339,7 @@ static __forceinline void SatNavInitList(CB3SatNavComponent *w, SUiItemList *lis
     w->Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
 }
 SVec2Init g_fe4131C8Data[4] = {                          // 0x004131C8 (b6x: one per picker kind; the files' unit vectors follow)
-    { 120.0f, 180.0f }, { 290.0f, 180.0f }, { 120.0f, 310.0f }, { 290.0f, 310.0f },
+    SVec2Init(120.0f, 180.0f), SVec2Init(290.0f, 180.0f), SVec2Init(120.0f, 310.0f), SVec2Init(290.0f, 310.0f),
 };
 float g_fe4A1D5C;                                        // 0x004A1D5C
 
@@ -2546,7 +2546,7 @@ static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, co
         : tt >= 0.5f && tt < krZoomOutGrowEnd ? (sc = Lerp(kZoomHoldScale, kEntryFullScale, (tt - krZoomOutHoldEnd) / (krZoomOutGrowEnd - krZoomOutHoldEnd)))
         : (sc = CVec2(1.0f, 1.0f)));
 }
-SVec2Init g_fe4131C0Data = { 144.0f, 108.0f };           // 0x004131C0
+SVec2Init g_fe4131C0Data(144.0f, 108.0f);        // 0x004131C0
 float g_fe41A4A8 = 0.5f;                                 // 0x0041A4A8
 float g_fe4A1D60;                                        // 0x004A1D60
 

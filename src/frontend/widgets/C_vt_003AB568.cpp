@@ -200,5 +200,5 @@ CVec2 g_carArrowRightUV1(0.3125f, 0.65625f);             // 0x004073d8
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec2init.h"
-SVec2Init g_carArrowLeftUV1Data = { 0.5f, 0.65625f };    // 0x004073E0
+SVec2Init g_carArrowLeftUV1Data(0.5f, 0.65625f); // 0x004073E0
 // ==== end of data ====

@@ -14,7 +14,7 @@ NOTFOUND kUvSel                 # right values; the link splits the table in the
 UNDEF 0x36EA4C kRwGuid36EA4C    # RenderWare's own GUID: comes with the code extracted from the XBE
 
 # Constants of the compiler's pool that src/ reads by name (include/core/rdataconst.h): the link writes them with their value.
-UNDEF g_k3B172C g_k3B168C g_k3B16A4 g_k3B16C0 g_k3B16E8 g_k3B1684 g_k3B1B54 g_k3B174C g_k3B1A20 g_k3B1A54 g_k3B16D0 g_k3B1B68   # pool constants
+UNDEF g_k3B16A4 g_k3B16C0 g_k3B16E8 g_k3B1684 g_k3B1B54 g_k3B174C g_k3B16D0 g_k3B1B68  # pool constants
 
 # Fonts and their pictures (128 KB of the game's art inside .data): not written into the repository.
-UNDEF 0x3E7B98 g_globalFont 0x3E7B9C g_globalFontDict g_resourceImages 0x3E7BA4 g_smallFont 0x3E7BA8 g_smallFontDict 0x3E7BB0 g_headFont 0x3E7BB4 g_headFontDict   # game art
+UNDEF g_globalFontData g_fontTexDictGlobal g_smallFontData g_fontTexDict1 g_headFontData g_fontTexDict2   # game art (q31x: the nine words in front of it are in radialblur.cpp)

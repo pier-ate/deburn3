@@ -5256,6 +5256,12 @@ address,name,kind,convention,confidence,source,notes
 0x003C9BB8,g_fontTexDictGlobal,data,,medium,mvp_loop39,embedded CTexDict of g_fontSlots[0] (GlobalFont); 0x10100 bytes of DXT texels up to 0x3D9CB8
 0x003DA2B8,g_fontTexDict2,data,,medium,mvp_loop39,embedded CTexDict of g_fontSlots[2]; 0x8100 bytes up to 0x3E23B8
 0x003E3A98,g_fontTexDict1,data,,medium,mvp_loop39,embedded CTexDict of g_fontSlots[1]; 0x4100 bytes up to 0x3E7B98
+0x003C84D8,g_globalFontData,data,,likely,q31x,CFont of font 0 (artwork: named only); g_globalFont points at it
+0x003D9CB8,g_headFontData,data,,likely,q31x,CFont of font 2 (artwork: named only); g_headFont points at it
+0x003E23B8,g_smallFontData,data,,likely,q31x,CFont of font 1 (artwork: named only); g_smallFont points at it
+0x003E7BA0,g_globalFontDictSize,data,unsigned,likely,q31x,size of the image at g_globalFontDict (0x10100)
+0x003E7BAC,g_smallFontDictSize,data,unsigned,likely,q31x,size of the image at g_smallFontDict (0x4100)
+0x003E7BB8,g_headFontDictSize,data,unsigned,likely,q31x,size of the image at g_headFontDict (0x8100)
 0x003A03C8,g_rateTable3A03C8,data,int[11],medium,mvp_loop39,0 then 1e6 2e6 5e6 1e7 15e6 2e7 3e7 5e7 7e7 9e7
 0x003A8280,g_pushWords3A8280,data,,low,mvp_loop39,NV2A push-buffer method words 0x0004xxxx (count 1)
 0x0003A840,CLightVolume::DrawInstances,func,stdcall lv count mats all ret 0x10,likely,mvp_loop38,"per instance (4x4 world matrix, w column = PS c2): eye range test (gm+0x660), half-space test (gm+0x690) unless all, VS 0x70 = gm+0x5C0 rows x matrix, LightDraw(6)"

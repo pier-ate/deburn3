@@ -247,6 +247,10 @@ bool IsGoalMet(const CGoalSet *set, int goal)
 class CModeCaller : public CB3GameMode
 {
 public:
+    // q31x: the slots every mode overrides are pure in the base
+    virtual void V00() {} virtual bool V01() { return true; } virtual void V02() {} virtual void V03() {} virtual void V04() {} virtual void OnQuit() {}
+    virtual int V10() { return 10; } virtual int Slot13() { return 13; } virtual void V20(CCarEntity *) {} virtual void V23(CRacer *, CRacer *) {}
+    virtual bool V25(int, CCarEntity *, CCarEntity *, int) { return false; }
     virtual bool V45();
     void Caller(const CRaceEvent *event, CRacer *racer)
     {

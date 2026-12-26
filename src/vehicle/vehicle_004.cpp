@@ -744,7 +744,7 @@ CVec4 g_contactScratch;                                  // 0x005a62d0
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec4init.h"
-SVec4Init g_hullBoundsInitMaxData = { -1000.0f, -1000.0f, -1000.0f, 0.0f }; // 0x0040A740
-SVec4Init g_hullBoundsInitMinData = { 1000.0f, 1000.0f, 1000.0f, 0.0f }; // 0x0040A750
+SVec4Init g_hullBoundsInitMaxData(-1000.0f, -1000.0f, -1000.0f, 0.0f); // 0x0040A740
+SVec4Init g_hullBoundsInitMinData(1000.0f, 1000.0f, 1000.0f, 0.0f); // 0x0040A750
 CVec4 g_clipBuf[2][0x78];                                // 0x005A53C0
 // ==== end of data ====

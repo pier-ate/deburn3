@@ -770,9 +770,9 @@ void DrawGlobeQuads(const CVec4 *where)
 // (0 from 270 on) about Y, the right quarters are always flat. Every vertex is offset by `where`.
 #define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindShadowTexture)
 // (b4x) The unit axes, static bytes in the game (core/vec4init.h).
-SVec4Init g_unitXData = { 1.0f, 0.0f, 0.0f, 0.0f };      // 0x00408F10
-SVec4Init g_unitYData = { 0.0f, 1.0f, 0.0f, 0.0f };      // 0x00408F20
-SVec4Init g_unitZData = { 0.0f, 0.0f, 1.0f, 0.0f };      // 0x00408F30
+SVec4Init g_unitXData(1.0f, 0.0f, 0.0f, 0.0f);           // 0x00408F10
+SVec4Init g_unitYData(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00408F20
+SVec4Init g_unitZData(0.0f, 0.0f, 1.0f, 0.0f);           // 0x00408F30
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const float g_k39922C = 0.875f;                   // 0x0039922C   // q6x: until rdataconst.h read krGlobePoleLatitude

@@ -8,7 +8,6 @@
 C2DTexture  *g_2dTexture;               // 0x004A1B78
 unsigned int g_2dBatchCount;            // 0x004A1B9C
 C2DTexture  *g_2dBoundTexture;          // 0x0075DB70
-CVec2 g_feGlowOffsets[8];               // 0x00408FE0
 
 static void (*volatile g_r4fp)();
 static volatile int g_r4sink[8];

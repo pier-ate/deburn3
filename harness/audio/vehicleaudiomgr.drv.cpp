@@ -1,6 +1,7 @@
 #define SOUNDCORE_MGR
 // Harness driver for src/audio/vehicleaudiomgr.cpp.
 #include "audio/vehicleaudiomgr.h"
+#define SC_REAL_MGR_DATA
 #include "soundcore.standins.h"
 #include "audio/audiogame.h"
 #include "audio/listener.h"

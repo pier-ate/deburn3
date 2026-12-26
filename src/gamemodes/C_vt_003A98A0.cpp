@@ -104,7 +104,7 @@ void C_vt_003A98A0::V00()
 {
     m_state = 0;
     ResetState();
-    m_60 = 0;
+    CModeCRun::m_state = 0;
     m_64 = 0;
 }
 
@@ -112,8 +112,8 @@ void C_vt_003A98A0::V00()
 bool C_vt_003A98A0::V01()
 {
     m_state = 1;
-    if (m_60 == 0)
-        m_60 = AcquireForOwner(&g_statusTable.m_rec8e4[1].busy, &g_statusTable.m_rec424[1].busy, &g_statusTable.m_rec104[1].busy);
+    if (CModeCRun::m_state == 0)
+        CModeCRun::m_state = AcquireForOwner(&g_statusTable.m_rec8e4[1].busy, &g_statusTable.m_rec424[1].busy, &g_statusTable.m_rec104[1].busy);
     if (m_64 == 0)
         m_64 = AcquireForOwner(&g_statusTable.m_rec904.busy, &g_statusTable.m_rec424[2].busy, &g_statusTable.m_rec104[2].busy);
     ClearFlags();
@@ -370,7 +370,7 @@ void C_vt_003A98A0::V04()
         g_statusTable.m_rec104[1].busy = 2;
         g_statusTable.m_rec104[2].busy = 2;
     }
-    m_60 = 0;
+    CModeCRun::m_state = 0;
     m_64 = 0;
     m_state = 0;
     g_752D30 = false;
@@ -544,7 +544,7 @@ bool C_vt_003A98A0::V52()
 }
 
 // FUNCTION: 0x0002bf70
-void CModeCOnline::GetQueryValue(int, const CModeQuery *query, int *out)
+void CModeCRacing::GetQueryValue(int, const CModeQuery *query, int *out)
 {
     *out = query->m_98;
 }
@@ -566,7 +566,7 @@ void C_vt_003A98A0::ClearFlags()
 
 // FUNCTION: 0x0002bfe0
 // A racer's result arrives: forward it to the opponent's progress and remember its value per slot.
-void CModeCOnline::OnRacerResult(CRacer *racer, const CRaceResult *result)
+void CModeCRacing::OnRacerResult(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
     m_4c[racer->progress.opponent->progress.slot] = RacerPoints(racer->progress.opponent);

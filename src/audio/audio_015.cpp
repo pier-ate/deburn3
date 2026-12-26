@@ -2799,7 +2799,7 @@ __declspec(noinline) bool CTrackAudio::Func_1518F0(int idx, const CVec4 *pos, fl
     return ClampedDotR(dir, d) > cosLimit ? 1 : 0;
 }
 
-unsigned int g_audio3EC404 = 12;                         // 0x003EC404
+extern unsigned int g_audio3EC404;                       // 0x003EC404
 extern float g_audio3EC408;             // 0x003EC408 (volume of the alarm loop)
 
 // FUNCTION: 0x00151990 (harness MATCH since esc35 escape fix; old note: only scheduling of the velocity copy: the game loads g_audio3EC408 and pushes it between the velocity stores (EAX/push interleaved) while ours loads it after all three stores; racer addressing, convention, calls match (reading pos through a `const CVec3f *pp = &racer->m_pos` pointer makes the induction pointer racer+0x48 like the game: try it on 0x151B70/0x151D30); tried: z-first, active-first, CVec3f copy, pointer-walk racer, pp pointer)
@@ -2984,13 +2984,15 @@ const char *g_trkStreamName3EC3C8 = "crash3.rws";        // 0x003EC3C8
 float g_crashSoundTuning[14] = {                         // 0x003EC3CC (q27x: nothing reads them)
     1.0f, 7.0f, 15.0f, 0.8f, 7.0f, 35.0f, 2.0f, 0.01f, 0.99f, 0.01f, 15.0f, 0.01f, 0.3f, 0.5f,
 };
+unsigned int g_audio3EC404 = 12;                         // 0x003EC404
 float g_audio3EC408 = 0.48f;                             // 0x003EC408
 float g_audio3EC40C = 0.4f;                              // 0x003EC40C volume of the alarm loop
 float g_audio3EC410 = 0.8f;                              // 0x003EC410 volume of the track loops
 float g_trackAudioConeCos = 0.17364818f;                 // 0x003EC414
 float g_audio3EC418 = 0.7f;                              // 0x003EC418
 float g_audio3EC41C = 2.0f;                              // 0x003EC41C
-float g_audio3EC420 = 1.0f;                              // 0x003EC420 (q27x: nothing reads it, nor the next)
+float g_audio3EC420 = 1.0f;                              // 0x003EC420 (q27x: nothing reads it)
+float g_sfxGainCScale = 0.3f;                            // 0x003EC424
 int g_audio3EC428 = 1;                                   // 0x003EC428
 int g_audio3EC42C = -1;                                  // 0x003EC42C
 // ==== end of data ====

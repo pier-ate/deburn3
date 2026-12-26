@@ -64,7 +64,7 @@ bool C_vt_003A9B18::V01()
 {
     m_4c = true;
     m_4d = true;
-    if (!Func_26CC0())
+    if (!CModeRaceSlots::V01())
         return false;
     m_4c = true;
     m_4d = false;
@@ -124,7 +124,7 @@ void C_vt_003A9B18::V67()
     bool anyReached = false;
     bool anyAbsent = false;
     int missing = 0;
-    ((C_vt_003A99A8 *)this)->C_vt_003A99A8::V67();
+    C_vt_003A99A8::V67();
     CRacer *racers[2];
     bool reached[2];
     bool absent[2];

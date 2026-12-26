@@ -258,7 +258,16 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 #endif
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-C2DTexture *g_boostGlowTex[20];                          // 0x00460770
+// (q31x: these two are from core/vecdata.cpp; the game has them in the block of the constant vectors, so they are made by constructors)
+CVec2 g_hudAnchors[9] = {                                // 0x003FD410
+    CVec2(0.5f, 0.0f), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.5f), CVec2(0.0f, 1.0f), CVec2(0.5f, 1.0f),
+    CVec2(1.0f, 1.0f), CVec2(1.0f, 0.5f), CVec2(1.0f, 0.0f), CVec2(0.0f, 0.0f),
+};
+CVec2 g_hudSlideDirs[9] = {                              // 0x003FD458
+    CVec2(0.0f, -1.0f), CVec2(-1.0f, -1.0f), CVec2(-1.0f, 0.0f), CVec2(-1.0f, 1.0f), CVec2(0.0f, 1.0f),
+    CVec2(1.0f, 1.0f), CVec2(1.0f, 0.0f), CVec2(1.0f, -1.0f), CVec2(0.0f, 0.0f),
+};
+C2DTexture *g_boostGlowTex[20];                         // 0x00460770
 CTexture *g_boostTexture;                                // 0x004607C0
 C2DTexture *g_boostSpriteTex;                            // 0x004607C4
 C2DTexture *g_boostTileTex[30];                          // 0x004607C8

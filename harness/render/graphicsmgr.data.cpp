@@ -8,57 +8,11 @@
 #include "common/pin.h"
 
 struct SCubeProbe;
-struct SResourceImage
-{
-    CPackedTable *table;
-    unsigned      size;
-    void         *m_08;
-};
-extern SResourceImage g_resourceImages[3];
 extern int            g_rasterExtOffset;
-extern D3DGAMMARAMP   g_gammaRamp;
-SResourceImage g_resourceImages[3];
 int            g_rasterExtOffset;
-extern D3DGAMMARAMP g_gammaRamp;
-
-#define DW(name, n) extern const DWORD name[1]; const DWORD name[1] = { n };
-DW(g_vs3E7D58, 21) DW(g_vs3E7F60, 22) DW(g_vs3E8828, 23) DW(g_vs3E88C0, 24) DW(g_vs3E89E8, 25) DW(g_vs3E8B10, 26)
-DW(g_vs3E92A8, 27) DW(g_vs3E9360, 28) DW(g_vs3E96B8, 29) DW(g_vs3E9760, 30) DW(g_vs3EA338, 31) DW(g_vs3EA4D0, 32)
-DW(g_vs3EA678, 33) DW(g_vs3E99B8, 34) DW(g_vs3E9A50, 35) DW(g_vs3E9D70, 36) DW(g_vs3E9BF8, 37) DW(g_vs3E9F98, 38)
-DW(g_vs3E9FF0, 39) DW(g_vs3EA034, 40) DW(g_vs3EA7F0, 41) DW(g_vs3EAB38, 42) DW(g_vs3EAC80, 43)
-
-#define PS(name) extern const D3DPIXELSHADERDEF name; const D3DPIXELSHADERDEF name = { __LINE__ };
-PS(g_ps3E8288)
-PS(g_ps3E8378)
-PS(g_ps3E8468)
-PS(g_ps3E8648)
-PS(g_ps3E8738)
-PS(g_ps3E8558)
-PS(g_ps3E8D08)
-PS(g_ps3E8DF8)
-PS(g_ps3E8EE8)
-PS(g_ps3E8FD8)
-PS(g_ps3E90C8)
-PS(g_ps3E91B8)
-PS(g_ps3E93E8)
-PS(g_ps3E94D8)
-PS(g_ps3E95C8)
-PS(g_ps3E97D8)
-PS(g_ps3E98C8)
-PS(g_ps3EA3E0)
-PS(g_ps3EA588)
-PS(g_ps3EA700)
-PS(g_ps3E9B08)
-PS(g_ps3E9DB8)
-PS(g_ps3E9C80)
-PS(g_ps3E9EA8)
-PS(g_ps3EA068)
-PS(g_ps3EA158)
-PS(g_ps3EA248)
-PS(g_ps3EA868)
-PS(g_ps3EA958)
-PS(g_ps3EAA48)
-PS(g_ps3EAB90)
+// The font table (render/radialblur.cpp). q31x: the shaders are in graphicsmgr.cpp itself.
+struct SResourceImage { void *table; unsigned size; void *nextFont; };
+SResourceImage g_resourceImages[3];
 
 static void (*volatile g_gdFp)();
 static void *volatile g_gdSink[3];

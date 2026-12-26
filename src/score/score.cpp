@@ -178,7 +178,7 @@ extern int   g_takedownPointMul, g_score3F7434, g_tradePoints, g_shuntPoints, g_
 extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_aftertouchPoints, g_takedownSlamPoints;
 extern int   g_score4A1E2C, g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
 extern int   g_slamPoints[4], g_slamPointsWeak[4], g_score3F7490[], g_oncomingAwards[], g_driftAwards[];
-extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[], g_takedownChainPoints[8];
+extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[], g_takedownChainPoints[10];
 extern int   g_3F7530[];
 extern float g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
 extern float g_scoreEvtVt3F758C_[], g_scoreEvtVt3F7598_[], g_scoreEvtVt3F75A4_[];
@@ -418,7 +418,7 @@ extern int   g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_score3F7480, g_l
 extern int   g_slamPoints[4], g_slamPointsWeak[4];          // 0x3F7448, 0x3F7458
 extern int   g_score3F7490[], g_oncomingAwards[], g_driftAwards[];  // 0x3F7490, 0x3F74A0, 0x3F74B0
 extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F4
-extern int   g_takedownChainPoints[8];                      // 0x3F7508
+extern int   g_takedownChainPoints[10];                      // 0x3F7508
 extern int   g_3F7530[];                                    // 0x3F7530
 extern float g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
 extern float g_scoreEvtVt3F758C_[], g_scoreEvtVt3F7598_[], g_scoreEvtVt3F75A4_[];
@@ -3933,7 +3933,7 @@ extern int   g_aftertouchPoints;        // 0x003F7474 (150) an aftertouch takedo
 extern int   g_takedownSlamPoints;      // 0x003F7478 (250) the flagB takedown (message from g_slamMessages)
 extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for the quick chain
 extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for the long chain
-extern int   g_takedownChainPoints[8];  // 0x003F7508 quick chain [0..], long chain [3..] (the game indexes up to 4)
+extern int   g_takedownChainPoints[10];  // 0x003F7508 quick chain [0..], long chain [3..] (the game indexes up to 4)
 extern const unsigned char g_slamMessages[5];   // 0x003A4B38
 
 // A signature-takedown zone: a track section range where a racer takedown gets its own message (67 entries).
@@ -4024,9 +4024,15 @@ int g_score3F74CC[3] = { 5, 10, 15 };                    // 0x003F74CC
 int g_comboValues[3] = { 5, 10, 15 };                    // 0x003F74D8
 int g_score3F74E4[4] = { 5, 10, 15, 25 };                // 0x003F74E4
 int g_positionPoints[5] = { 500, 400, 300, 200, 100 };   // 0x003F74F4 (b6x: entry 0 is position 1)
-int g_comboRepeatPoints[10] = { 0, 0, 0, 0, 20, 30, 20, 30, 20, 50 }; // 0x003F75DC (q27x: two per kind, kinds 0 and 1 are empty, as g_comboRepeatMsg)
-int g_comboRepeatPointsSlam[10] = { 0, 0, 0, 0, 40, 50, 30, 40, 50, 75 }; // 0x003F7604
+int g_takedownChainPoints[10] = { 300, 500, 750, 1000, 300, 500, 750, 1000, 300, 500 }; // 0x003F7508 (q31x: with the next seven, from core/gamedata.cpp)
 int g_3F7530[8] = { 100, 250, 500, 1000, 1250, 1500, 1750, 2000 }; // 0x003F7530
+float g_scoreEvtVt3F7550_[4] = { 15.0f, 30.0f, 60.0f, 90.0f }; // 0x003F7550
+float g_scoreEvtVt3F7560_[4] = { 50.0f, 100.0f, 200.0f, 300.0f }; // 0x003F7560
+float g_scoreEvtVt3F7570_[4] = { 45.0f, 90.0f, 180.0f, 270.0f }; // 0x003F7570
+float g_scoreEvtVt3F7580_[3] = { 1.0f, 5.0f, 10.0f };    // 0x003F7580
+float g_scoreEvtVt3F758C_[3] = { 0.1f, 4.0f, 8.0f };     // 0x003F758C
+float g_scoreEvtVt3F7598_[3] = { 0.1f, 4.0f, 8.0f };     // 0x003F7598
+float g_scoreEvtVt3F75A4_[4] = { 999.0f, 2.0f, 5.0f, 9.0f }; // 0x003F75A4
 float g_score3F75B4 = 15.0f;                             // 0x003F75B4
 float g_score3F75B8 = 7.0f;                              // 0x003F75B8
 float g_score3F75BC = 15.0f;                             // 0x003F75BC
@@ -4037,6 +4043,8 @@ float g_comboBoostRate = 15.0f;                          // 0x003F75CC
 float g_score3F75D0 = 4.0f;                              // 0x003F75D0
 float g_score3F75D4 = 7.0f;                              // 0x003F75D4 (q27x: nothing reads it, nor the next)
 float g_score3F75D8 = 12.0f;                             // 0x003F75D8
+int g_comboRepeatPoints[10] = { 0, 0, 0, 0, 20, 30, 20, 30, 20, 50 }; // 0x003F75DC (q27x: two per kind, kinds 0 and 1 are empty, as g_comboRepeatMsg)
+int g_comboRepeatPointsSlam[10] = { 0, 0, 0, 0, 40, 50, 30, 40, 50, 75 }; // 0x003F7604
 float g_parallelAngle = 25.0f;                           // 0x0041A798
 int g_score4A1E2C;                                       // 0x004A1E2C
 // ==== end of data ====

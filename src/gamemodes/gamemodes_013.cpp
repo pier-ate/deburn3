@@ -197,7 +197,7 @@ void CModeCOnline::OnQuit()
 }
 
 // FUNCTION: 0x00029d10
-void CModeCOnline::V19(CCarEntity *car)
+void CB3GameMode::V19(CCarEntity *car)
 {
     void *effect = RacerEffect(car->m_racer);
     if (effect)

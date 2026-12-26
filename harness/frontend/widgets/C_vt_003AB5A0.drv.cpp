@@ -16,7 +16,6 @@ extern const float g_k3A7964 = 30.0f;
 #define FE_WIDGETMGR
 #include "frontend/widgets/widget_standins.h"
 
-CPromptButtons g_promptButtons[16];
 CB3Game   g_game;
 #define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, CTexture *(*)[])  // 0x004645EC
 static volatile float g_fsink[8];

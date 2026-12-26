@@ -201,6 +201,6 @@ void C_vt_003AB508::Release()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-SVec2Init g_fe_406850Data = { 288.0f, 112.0f };          // 0x00406850
+SVec2Init g_fe_406850Data(288.0f, 112.0f);       // 0x00406850
 CFeTextBoxParams g_fe_56FF58;                            // 0x0056FF58
 // ==== end of data ====

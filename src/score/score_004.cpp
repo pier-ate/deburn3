@@ -79,7 +79,7 @@ extern float g_tradeBoost, g_shuntBoost, g_boostEarnBase, g_takedownWindow, g_sc
 extern float g_takedownContactMin, g_takedownChainWindowA, g_takedownChainWindowB, g_score3F7418, g_score3F741C;
 extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_aftertouchPoints, g_takedownSlamPoints;
 extern int   g_score4A1E2C, g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
-extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[], g_takedownChainPoints[8];
+extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[], g_takedownChainPoints[10];
 extern float g_tradeBoost, g_shuntBoost, g_boostEarnBase;   // 0x3F742C, 0x3F73F8, 0x3F73FC
 extern float g_takedownWindow, g_scoreWindow, g_score3F7408, g_takedownContactMin;  // 0x3F7400, 0x3F7404, 0x3F7408, 0x3F740C
 extern float g_takedownChainWindowA, g_takedownChainWindowB;    // 0x3F7410, 0x3F7414
@@ -89,7 +89,7 @@ extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_aftertouchP
 extern int   g_score4A1E2C;                                 // 0x4A1E2C
 extern int   g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
 extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F4
-extern int   g_takedownChainPoints[8];                      // 0x3F7508
+extern int   g_takedownChainPoints[10];                      // 0x3F7508
 
 // ---- p81_score batch ----
 extern float g_scoreWindow;             // 0x003F7404 (1.0)
@@ -186,7 +186,7 @@ extern int   g_aftertouchPoints;        // 0x003F7474 (150) an aftertouch takedo
 extern int   g_takedownSlamPoints;      // 0x003F7478 (250) the flagB takedown (message from g_slamMessages)
 extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for the quick chain
 extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for the long chain
-extern int   g_takedownChainPoints[8];  // 0x003F7508 quick chain [0..], long chain [3..] (the game indexes up to 4)
+extern int   g_takedownChainPoints[10];  // 0x003F7508 quick chain [0..], long chain [3..] (the game indexes up to 4)
 extern const unsigned char g_slamMessages[5] = { 170, 171, 172, 173, 174 }; // 0x003A4B38
 // (q18x) from core/gamedata.cpp; include/score/combo.h has the declaration.
 extern const SScoreEventInfo g_scoreEvents[30] = {       // 0x003A4B40

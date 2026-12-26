@@ -100,7 +100,7 @@ int  CLink::GetLapCount() { return pad004[6]; }
 float g_sfxVolumeScale, g_audio3EBFD0;
 extern bool g_pal50Hz;
 extern int g_language;
-extern UTF16 g_thousandSep;  extern UTF16 g_decimalPoint;
+UTF16 g_thousandSep = ',';  UTF16 g_decimalPoint = '.';      // q31x: cg1/string/string_r526.cpp
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 extern int g_netClock;  extern int g_frameCount;
@@ -153,7 +153,7 @@ extern "C" __declspec(dllexport) void KeepSlots(CB3GameMode *m, CModeCOnline *o,
     g_slotSink += (int)m->CB3GameMode::GetBoostEarnScale();
     g_slotSink += m->CB3GameMode::V37();
     g_slotSink += m->CB3GameMode::V15();
-    g_slotSink += m->CB3GameMode::BothKindZero((CRacer *)o, (CRacer *)st);
+    g_slotSink += sl->CModeSlotsBase::BothKindZero((CRacer *)o, (CRacer *)st);
     g_slotSink += o->CModeCOnline::SlotActive(g_slotSink);
     g_slotSink += o->CModeCOnline::V36();
     o->CModeCOnline::V54();

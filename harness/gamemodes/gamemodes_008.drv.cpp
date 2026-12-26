@@ -1,4 +1,5 @@
-// Harness driver for src/gamemodes/gamemodes_008.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
+// Harness driver for src/gamemodes/gamemodes_008.cpp. (q31x: the mode's other slots are defined in other files.)
 #define NEED_GETQUERYVALUE
 #define NEED_SLOT63
 #define NEED_BOTHKINDZERO

@@ -109,27 +109,9 @@ extern CB3Game g_game;                 // 0x004A71A0
 #endif
 
 // The embedded objects' constructors run on their raw storage (q28x: they were stores of table addresses, so this file did not hold the
-// tables). VT remains for the classes whose table cannot stand here yet: the sixteen modes (their `return 1` / `return 4` slots are the
-// library functions 0x1E8760 / 0x1F30D0, which our link has as code of the original, and most of their base's slots have no body yet).
-// q30x: the cameras, the boot task, the front-end loader and the value registry are the classes themselves now.
+// tables). q30x: the cameras, the boot task, the front-end loader and the value registry are the classes themselves; q31x: the sixteen modes too
+// (their `return 1` / `return 4` slots are folded into the library functions 0x1E8760 / 0x1F30D0 in the game).
 #define CONSTRUCT(off, T)   (reinterpret_cast<T *>(p + (off))->T::T())
-extern "C" const void *const vtbl_3A9048[];
-extern "C" const void *const vtbl_3A9170[];
-extern "C" const void *const vtbl_3A9280[];
-extern "C" const void *const vtbl_3A93E8[];
-extern "C" const void *const vtbl_3A9528[];
-extern "C" const void *const vtbl_3A9650[];
-extern "C" const void *const vtbl_3A9770[];
-extern "C" const void *const vtbl_3A98A0[];
-extern "C" const void *const vtbl_3A99A8[];
-extern "C" const void *const vtbl_3A9B18[];
-extern "C" const void *const vtbl_3A9C40[];
-extern "C" const void *const vtbl_3A9D50[];
-extern "C" const void *const vtbl_3A9EA0[];
-extern "C" const void *const vtbl_3A9FB8[];
-extern "C" const void *const vtbl_3AA130[];
-extern "C" const void *const vtbl_3AA240[];
-#define VT(off, id)     (*reinterpret_cast<const void *const **>(p + (off)) = vtbl_##id)
 
 // Raw field access for CB3Game members that are still padding in game/raceobj.h.
 template <typename T> static inline T &RaceField(CB3Game *race, unsigned off)
@@ -194,8 +176,48 @@ float CB3GameMode::GetBoostEarnScale() { return 1.0f; }
 // FUNCTION: 0x000155b0 ?SlotActive@CModeCOnline@@UAEEH@Z
 unsigned char CModeCOnline::SlotActive(int) { return false; }
 
-// FUNCTION: 0x000155c0 ?BothKindZero@CB3GameMode@@UAE_NPBUCRacer@@0@Z
-bool CB3GameMode::BothKindZero(const CRacer *, const CRacer *) { return true; }
+// q31x: the base's other default slots. In the game the linker folded them into equal functions of other files
+// (0x20CD0, 0x249B0, 0x24BA0, 0x24B90, 0x23C10), so their own places are not known.
+void CB3GameMode::V05() {}
+void CB3GameMode::V06() {}
+bool CB3GameMode::V09() { return false; }
+int CB3GameMode::Slot11() { return 0; }
+int CB3GameMode::V12() { return 0; }
+const unsigned short *CB3GameMode::V17() { return 0; }
+void CB3GameMode::OnRacerResult(CRacer *, const CRaceResult *) {}
+void CB3GameMode::V24(int) {}
+void CB3GameMode::V26(CRacer *) {}
+void CB3GameMode::V28() {}
+void CB3GameMode::V29(CRacer *) {}
+void CB3GameMode::V30(CRacer *) {}
+void CB3GameMode::V32(int, int) {}
+bool CB3GameMode::V34() { return false; }
+bool CB3GameMode::V35() { return false; }
+int CB3GameMode::V36() { return 6; }
+bool CB3GameMode::V38() { return false; }
+bool CB3GameMode::V39() { return false; }
+bool CB3GameMode::V40() { return false; }
+bool CB3GameMode::V41() { return false; }
+bool CB3GameMode::V42() { return false; }
+bool CB3GameMode::Slot44() { return false; }
+bool CB3GameMode::V45() { return false; }
+bool CB3GameMode::CanRestart() { return false; }
+bool CB3GameMode::V47() { return false; }
+bool CB3GameMode::V48() { return false; }
+void CB3GameMode::V49(int, int) {}
+void CB3GameMode::V50(int, unsigned char) {}
+void CB3GameMode::V51() {}
+bool CB3GameMode::V52() { return false; }
+bool CB3GameMode::V53() { return false; }
+void CB3GameMode::V54() {}
+void CB3GameMode::V55() {}
+int CB3GameMode::V58() { return 0; }
+void CB3GameMode::V59(int) {}
+bool CB3GameMode::V61() { return false; }
+int CB3GameMode::V62() { return 0; }
+
+// FUNCTION: 0x000155c0 ?BothKindZero@CModeSlotsBase@@UAE_NPBUCRacer@@0@Z
+bool CModeSlotsBase::BothKindZero(const CRacer *, const CRacer *) { return true; }
 
 // FUNCTION: 0x000155d0 ?V66@CModeSlots@@UAE_NXZ
 bool CModeSlots::V66() { return m_40 == 2; }
@@ -222,6 +244,8 @@ int C_vt_003A9280::V10() { return 15; }
 
 // FUNCTION: 0x00015650 ?V38@C_vt_003A93E8@@UAE_NXZ
 bool C_vt_003A93E8::V38() { return g_tourSetup.cars > 1; }
+// q31x: the same body once more; the linker folds the two.
+bool C_vt_003A9650::V38() { return g_tourSetup.cars > 1; }
 
 // FUNCTION: 0x00015660 ?V10@C_vt_003A9B18@@UAEHXZ
 int C_vt_003A9B18::V10() { return 8; }
@@ -350,22 +374,22 @@ CB3Game *ConstructRaceObj(CB3Game *self)
     CONSTRUCT(0x2D430, CB3OnePlayerStage);
     CONSTRUCT(0x2D5F8, CB3TwoPlayerSplitScreenStage);
     CONSTRUCT(0x2D7C8, CB3OnlineStage);
-    VT(0x2D9A0, 3A9770);
-    VT(0x2D9EC, 3A9048);
-    VT(0x2DA38, 3A9D50);
-    VT(0x2DA88, 3A99A8);
-    VT(0x2DAFC, 3A9170);
-    VT(0x2DB54, 3A9C40);
-    VT(0x2DBAC, 3A9650);
-    VT(0x2DC04, 3A93E8);
-    VT(0x2DC5C, 3AA130);
-    VT(0x2DCB4, 3A9FB8);
-    VT(0x2DD00, 3A9B18);
-    VT(0x2DD74, 3A9528);
-    VT(0x2DDD8, 3AA240);
-    VT(0x2DE5C, 3A9EA0);
-    VT(0x2DED0, 3A9280);
-    VT(0x2DF44, 3A98A0);
+    CONSTRUCT(0x2D9A0, C_vt_003A9770);
+    CONSTRUCT(0x2D9EC, C_vt_003A9048);
+    CONSTRUCT(0x2DA38, C_vt_003A9D50);
+    CONSTRUCT(0x2DA88, C_vt_003A99A8);
+    CONSTRUCT(0x2DAFC, C_vt_003A9170);
+    CONSTRUCT(0x2DB54, C_vt_003A9C40);
+    CONSTRUCT(0x2DBAC, C_vt_003A9650);
+    CONSTRUCT(0x2DC04, C_vt_003A93E8);
+    CONSTRUCT(0x2DC5C, C_vt_003AA130);
+    CONSTRUCT(0x2DCB4, C_vt_003A9FB8);
+    CONSTRUCT(0x2DD00, C_vt_003A9B18);
+    CONSTRUCT(0x2DD74, C_vt_003A9528);
+    CONSTRUCT(0x2DDD8, C_vt_003AA240);
+    CONSTRUCT(0x2DE5C, C_vt_003A9EA0);
+    CONSTRUCT(0x2DED0, C_vt_003A9280);
+    CONSTRUCT(0x2DF44, C_vt_003A98A0);
     CONSTRUCT(0x2E068, CSingleRace);
     reinterpret_cast<STail2E070 *>(p + 0x2E070)->STail2E070::STail2E070();
     CONSTRUCT(0x2E0D0, CTournament);
@@ -633,9 +657,7 @@ void CB3Game::Init()
 // ---- p308_game: the load state machine (0x15F10) and the per-frame step (0x165F0) -----------------
 // Callees and globals whose owners have no header yet (placeholder names; addresses in the comments).
 #define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/screens_xblserver.h)
-unsigned g_3EAD54 = 0xFF80C0FF;                          // 0x003EAD54 a colour (q27x: nothing reads it)
-float g_3EAD58 = -1.0f;                                  // 0x003EAD58
-float g_3EAD5C = 0.3f;                                   // 0x003EAD5C (q27x: nothing reads it)
+extern float g_3EAD58;                  // 0x003EAD58 (render/graphicsmgr.cpp)
 #define g_feFlag555D5A IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 // esc694: g_raceClock (gamemodes/modec.h) IS the clock at the start of g_world, 0x60EA00 for both. Update 0x165F0
@@ -1509,10 +1531,6 @@ bool CTaskLink::Start()
 int CB3GameMode::V15() { return 3; }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-UTF16 g_thousandSep = ',';                               // 0x003F7B00
-UTF16 g_decimalPoint = '.';                              // 0x003F7B04
-int g_3F7B10 = -1;                                       // 0x003F7B10 (q27x: nothing reads it)
-bool g_flag3F7B14 = true;                               // 0x003F7B14
 int g_idBlock[31];                                       // 0x00420BE0 (b6x: 31, g_420C5C follows)
 char g_profileBuf44CB20[1180];                           // 0x0044CB20
 SProfileRecord *g_profile;                               // 0x0044CFBC

@@ -596,4 +596,3 @@ order,row,src,present,note
 592,,src/core/vecdata.cpp,src/core/vecdata.cpp,no function of the game: place not known
 593,,src/core/zerodata.cpp,src/core/zerodata.cpp,no function of the game: place not known
 594,,src/render/render_017.cpp,src/render/render_017.cpp,no function of the game: place not known
-595,,src/render/shaderdata.cpp,src/render/shaderdata.cpp,no function of the game: place not known

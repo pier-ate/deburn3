@@ -62,6 +62,19 @@ inline float UnplacedConstants304(float r) { return r * krLabelInset + r * krLab
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 int g_buttonTextIds[15] = { 425, 426, 429, 286, 427, 428, 3984, 3984, 3984, 3984, 0, 0, 0, 0, 0 }; // 0x003EBC5C (b6x: 15; g_promptButtons holds 0-14, 15 = none)
+// (q31x) From screens_026.cpp: the game has them between the button texts and the data of render_r329.cpp.
+CPromptButtons g_promptButtons[10] = {                   // 0x003EBC98
+    { 15, 15 }, { 15, 15 }, { 0, 15 }, { 1, 15 }, { 0, 1 }, { 2, 1 }, { 2, 3 }, { 4, 5 }, { 15, 15 }, { 13, 14 },
+};
+// (q27x) Date and playing-time formats; nothing reads them.
+wchar_t g_formatDate[] = L"%1/%2/%3";                    // 0x003EBCE8
+wchar_t g_formatHourMin[] = L"%1 Hour %2 Min";           // 0x003EBCFC
+wchar_t g_formatHourMins[] = L"%1 Hour %2 Mins";         // 0x003EBD1C
+wchar_t g_formatHoursMin[] = L"%1 Hours %2 Min";         // 0x003EBD3C
+wchar_t g_formatHoursMins[] = L"%1 Hours %2 Mins";       // 0x003EBD5C
+wchar_t g_textMedalsAwarded[] = L"Medals Awarded";       // 0x003EBD80
+extern UTF16 g_3EBDA0[];
+UTF16 g_3EBDA0[2] = { '-', 0 };                          // 0x003EBDA0 a time that is not there (C_vt_003AB500.cpp)
 
 // ---- widgets_003.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x000cbde0

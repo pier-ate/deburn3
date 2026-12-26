@@ -66,7 +66,7 @@ bool CFeFade::CloseScreen()
 }
 
 // FUNCTION: 0x00027d40
-void C_vt_003A9280::V00()
+void CModeCRun::V00()
 {
     m_state = 0;
     ResetState();
@@ -240,7 +240,7 @@ void C_vt_003A9280::V02()
 }
 
 // FUNCTION: 0x000281c0
-void C_vt_003A9280::V04()
+void CModeCStates::V04()
 {
     m_state = 0;
     RwXbSetRenderState(0x7F, 0x80000001);
@@ -254,7 +254,7 @@ void C_vt_003A9280::V04()
 }
 
 // FUNCTION: 0x00028240
-void C_vt_003A9280::V05()
+void CModeCRun::V05()
 {
     m_state = 0;
     V00();                              // tail call through slot 0

@@ -112,10 +112,9 @@ int g_3C84B4[3] = { 2, 4, 6 };                           // 0x003C84B4
 // FUNCTION: 0x00025040 ?V01@C_vt_003A99A8@@UAE_NXZ
 bool C_vt_003A99A8::V01()
 {
-    C_vt_003A9B18 *self = (C_vt_003A9B18 *)this;
-    self->m_4c = true;
-    self->m_4d = true;
-    return self->Func_26CC0();
+    m_4c = true;
+    m_4d = true;
+    return CModeRaceSlots::V01();
 }
 
 // FUNCTION: 0x00025050 ?V02@C_vt_003A99A8@@UAEXXZ
@@ -344,7 +343,7 @@ void C_vt_003A99A8::V19(CCarEntity *car)
 }
 
 // FUNCTION: 0x00025930
-int C_vt_003A9B18::Slot13()
+int C_vt_003A99A8::Slot13()
 {
     CTaskView *owner = *(CTaskView **)((char *)g_session + 0x1BC);
     if (owner) {
@@ -358,10 +357,12 @@ int C_vt_003A9B18::Slot13()
     return 9;
 }
 
-// FUNCTION: 0x00025970 ?OnV25@C_vt_003A99A8@@QAE_NHPAUCRacer@@00@Z
-bool C_vt_003A99A8::OnV25(int kind, CRacer *a, CRacer *b, CRacer *c)
+// FUNCTION: 0x00025970 ?V25@C_vt_003A99A8@@UAE_NHPAUCCarEntity@@0H@Z
+bool C_vt_003A99A8::V25(int kind, CCarEntity *racerA, CCarEntity *racerB, int c)
 {
-    bool ok = Func_27500(kind, a, b, c);
+    CRacer *a = (CRacer *)racerA;           // q31x: slot 25 hands the offline modes racers
+    CRacer *b = (CRacer *)racerB;
+    bool ok = CModeRaceSlots::V25(kind, racerA, racerB, c);
     if (ok) {
         switch (kind) {
         case 1:
@@ -591,8 +592,8 @@ bool C_vt_003A99A8::V33(int id)
     return true;
 }
 
-// FUNCTION: 0x00025fb0 ?GetQueryValue@C_vt_003A9B18@@UAEXHPBUCModeQuery@@PAH@Z
-void C_vt_003A9B18::GetQueryValue(int, const CModeQuery *query, int *out)
+// FUNCTION: 0x00025fb0 ?GetQueryValue@C_vt_003A99A8@@UAEXHPBUCModeQuery@@PAH@Z
+void C_vt_003A99A8::GetQueryValue(int, const CModeQuery *query, int *out)
 {
     *out = *(const int *)((const char *)query + 0x68);
 }

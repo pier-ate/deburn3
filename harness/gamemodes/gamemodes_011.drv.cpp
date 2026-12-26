@@ -6,6 +6,7 @@
 #define NEED_MODEC
 #define HAVE_MODEC_Func_29BF0
 #define HAVE_MODEC_ResetState
+#define HAVE_MODEC_V33
 #define HAVE_RESETFORRACE_C
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"

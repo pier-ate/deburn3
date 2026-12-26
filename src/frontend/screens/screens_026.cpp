@@ -699,16 +699,6 @@ extern const float krBoardAnchorX; extern const float krTableHeight; extern cons
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 float g_boardCellSizes[9] = { 15.0f, 170.0f, 100.0f, 110.0f, 115.0f, 5.0f, 5.0f, 5.0f, 5.0f }; // 0x003EAFF4 (q25x: with krSessionWaitSeconds the rest becomes start-up code)
-CPromptButtons g_promptButtons[10] = {                   // 0x003EBC98
-    { 15, 15 }, { 15, 15 }, { 0, 15 }, { 1, 15 }, { 0, 1 }, { 2, 1 }, { 2, 3 }, { 4, 5 }, { 15, 15 }, { 13, 14 },
-};
-// (q27x) Date and playing-time formats; nothing reads them.
-wchar_t g_formatDate[] = L"%1/%2/%3";                    // 0x003EBCE8
-wchar_t g_formatHourMin[] = L"%1 Hour %2 Min";           // 0x003EBCFC
-wchar_t g_formatHourMins[] = L"%1 Hour %2 Mins";         // 0x003EBD1C
-wchar_t g_formatHoursMin[] = L"%1 Hours %2 Min";         // 0x003EBD3C
-wchar_t g_formatHoursMins[] = L"%1 Hours %2 Mins";       // 0x003EBD5C
-wchar_t g_textMedalsAwarded[] = L"Medals Awarded";       // 0x003EBD80
 CFrontEndRequest g_frontEndRequest;                      // 0x00463C78
 UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
 // ==== end of data ====

@@ -470,13 +470,13 @@ float g_fe_403668[2] = { 0.5f, 0.5f };                   // 0x00403668
 float g_fe_403670[4] = { 240.0f, 272.0f, 0.0f, 0.0f };   // 0x00403670
 float g_fe_403680[4] = { 1.0f, 1.0f, 1.0f, 1.0f };       // 0x00403680
 float g_fe_403690[2] = { 1.0f, 1.0f };                   // 0x00403690
-SVec2Init g_fe_403698Data = { 336.0f, 272.0f };          // 0x00403698
-SVec2Init g_fe_4036A0Data = { 48.0f, 60.8f };            // 0x004036A0
+SVec2Init g_fe_403698Data(336.0f, 272.0f);               // 0x00403698
+SVec2Init g_fe_4036A0Data(48.0f, 60.8f);                 // 0x004036A0
 SVec2Init g_fe_4036A8Data[5] = {                         // 0x004036A8
-    { 0.0f, 0.0f }, { 0.25f, 0.5f }, { 0.25f, 0.0f }, { 0.0f, 0.5f }, { 0.5f, 0.0f },
+    SVec2Init(0.0f, 0.0f), SVec2Init(0.25f, 0.5f), SVec2Init(0.25f, 0.0f), SVec2Init(0.0f, 0.5f), SVec2Init(0.5f, 0.0f),
 };
 SVec2Init g_fe_4036D0Data[5] = {                         // 0x004036D0
-    { 0.25f, 0.5f }, { 0.5f, 1.0f }, { 0.5f, 0.5f }, { 0.25f, 1.0f }, { 0.75f, 0.5f },
+    SVec2Init(0.25f, 0.5f), SVec2Init(0.5f, 1.0f), SVec2Init(0.5f, 0.5f), SVec2Init(0.25f, 1.0f), SVec2Init(0.75f, 0.5f),
 };
 float g_fe_4A2C60[4];                                    // 0x004A2C60
 CVec4 g_fe_4A2C70;                                       // 0x004A2C70

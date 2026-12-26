@@ -12,7 +12,7 @@ static volatile int g_p1, g_p2, g_p3;
 
 extern int g_trailMemoryUsed;                 // 0x003F7318
 extern CRandom g_trailRng;                         // 0x0045D1A0
-extern SFxSparkDef g_fxSparkDefs[4];
+SFxSparkDef g_fxSparkDefs[4];            // q31x: render/sparks.cpp
 extern const int g_fxPoolSizes[4] = { 0x28, 0x3C, 0x28, 0x3C };   // 0x00387470 (.rdata, never written: not escaped, esc35)
 extern const int g_fxPoolStarts[4] = { 0, 40, 100, 140 };         // 0x00387480
 char g_fxShapeParticles[0x1000];            // 0x00549FE0

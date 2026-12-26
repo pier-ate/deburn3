@@ -62,7 +62,7 @@
 // FUNCTION: 0x000298d0
 // Shared by 0x3A9528, 0x3A9EA0 and 0x3AA240 (ICF): slots 3 and 4 trade places while the session
 // owner flag allows it; a different selection clears the mark.
-void CModeCStated::V32(int, int selected)
+void CModeCRun::V32(int, int selected)
 {
     switch (m_state) {
     case 3:

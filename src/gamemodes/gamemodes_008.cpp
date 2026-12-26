@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "gamemodes/gamemode.h"
+#include "gamemodes/modes007.h"
 #include "gamemodes/racestats.h"
 
 // FUNCTION: 0x00027cc0

@@ -157,8 +157,8 @@ void CModeSlots::V02()
         g_game.fe2E1E0 = 0;     // esc62: 0x4D5380, not feLocalPlayer (0x4D537C)
 }
 
-// FUNCTION: 0x000277e0 ?V03@C_vt_003A9048@@UAEXXZ
-void C_vt_003A9048::V03()
+// FUNCTION: 0x000277e0 ?V03@CModeSlotsBase@@UAEXXZ
+void CModeSlotsBase::V03()
 {
     if (!V66())
         return;

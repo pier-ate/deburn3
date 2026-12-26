@@ -751,8 +751,8 @@ void CBootTask::Stop()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec4init.h"
-SVec4Init g_bootAxisXData = { 1.0f, 0.0f, 0.0f, 0.0f };  // 0x003F7F70
-SVec4Init g_bootAxisYData = { 0.0f, 1.0f, 0.0f, 0.0f };  // 0x003F7F80
+SVec4Init g_bootAxisXData(1.0f, 0.0f, 0.0f, 0.0f);       // 0x003F7F70
+SVec4Init g_bootAxisYData(0.0f, 1.0f, 0.0f, 0.0f);       // 0x003F7F80
 int g_bootKeepView;                                      // 0x004A1C70
 // ==== end of data ====
 
