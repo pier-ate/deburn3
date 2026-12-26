@@ -146,7 +146,7 @@ extern const char g_eventSelectable[kNumEvents] = { 1 };
 extern const int g_eventGroupSizes[7] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778
 extern const CgsID g_events[kNumEvents] = { 5 };
 static const CgsID g_grp0[] = { 9 };
-extern const CgsID *const g_eventGroups[kNumEventGroups] = { g_grp0 };
+const CgsID *g_eventGroups[kNumEventGroups] = { g_grp0 };
 int GetCupType(CgsID id) { CONV_STACK(id); return (int)id + (int)(id >> 32) + g_s5; }
 PIN_FUNC(GetCupType);
 SProfileRecord g_rec;

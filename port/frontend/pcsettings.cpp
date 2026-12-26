@@ -584,7 +584,7 @@ void CPcSettingsScreen::Leave(int code, bool accept)
     g_feFade.m_result = code;
     g_feFade.m_pad = g_game.input.m_b38;
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = accept ? 3 : 4;
     if (accept)
         PlayFeStartSound();
@@ -644,7 +644,7 @@ void CPcSettingsScreen::Slot0()
         s_active = false;
         g_feFade.m_result = 6;
         g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         PlayFeBackSound();
         return;

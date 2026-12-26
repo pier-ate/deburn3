@@ -27,7 +27,7 @@ extern const int g_eventKinds[kNumEvents];
 // c1x: nothing is renamed any more: GetRegionCourseStatus, GetEventTrack, GetEventCourse, EventKindText and GetEventMember are the real
 // bodies too, their stand-ins are gone. 0xD8530 37 -> 47: the same instructions as in the whole-program link.
 const CgsID g_ev0[2] = { 5, 6 };
-extern const CgsID *const g_eventGroups[kNumEventGroups];
+extern const CgsID *g_eventGroups[kNumEventGroups];
 
 extern "C" __declspec(dllexport) int HarnessEntry_widgets_005()
 {

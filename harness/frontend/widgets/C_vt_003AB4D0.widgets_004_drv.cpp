@@ -29,7 +29,7 @@ extern const int g_eventKinds[kNumEvents];
 
 const CgsID g_events[kNumEvents] = { 1 };
 const CgsID g_ev0[2] = { 5, 6 };
-const CgsID *const g_eventGroups[kNumEventGroups] = { g_ev0, g_ev0, g_ev0, g_ev0, g_ev0, g_ev0, g_ev0 };
+const CgsID *g_eventGroups[kNumEventGroups] = { g_ev0, g_ev0, g_ev0, g_ev0, g_ev0, g_ev0, g_ev0 };
 const CgsID g_vehicleIds[kNumVehicleIds] = { 2 };
 
 extern "C" __declspec(dllexport) int HarnessEntry_widgets_004()

@@ -252,7 +252,7 @@ static const unsigned __int64 s_grp[2] = { 5, 6 };
 const unsigned __int64 *g_eventGroupsStorage[8] = { s_grp };
 short g_layoutBoxesStorage[96] = { 1, 2, 3 };
 #pragma comment(linker, "/alternatename:?g_events@@3QB_KB=_g_eventsStorage")
-#pragma comment(linker, "/alternatename:?g_eventGroups@@3QBQB_KB=_g_eventGroupsStorage")
+#pragma comment(linker, "/alternatename:?g_eventGroups@@3PAPB_KA=_g_eventGroupsStorage")
 #pragma comment(linker, "/alternatename:?g_layoutBoxes@@3QBUCLayoutBox@@B=_g_layoutBoxesStorage")
 void *volatile g_drvEscapeTables[] = { g_eventsStorage, g_eventGroupsStorage, g_layoutBoxesStorage };
 // c1x: GetEventTrack 0x1582D0 and GetTrackPoint 0x158790 are the real bodies (.d80e0.cpp, .camera002.cpp).

@@ -79,7 +79,7 @@ extern const CgsID g_eventGroup5[4] = {                 // 0x0039E738
 extern const CgsID g_eventGroup6[4] = {                 // 0x0039E758
     0x11E916D7F0D0E654ui64, 0x120E579630D0EC94ui64, 0x123398540F770654ui64, 0x1258D9124F770C94ui64,
 };
-extern const CgsID *const g_eventGroups[kNumEventGroups] = {    // 0x003ED0F8
+const CgsID *g_eventGroups[kNumEventGroups] = {         // 0x003ED0F8 (q18x: .data, so the pointers are not const)
     g_eventGroup0, g_eventGroup1, g_eventGroup2, g_eventGroup3, g_eventGroup4, g_eventGroup5, g_eventGroup6,
 };
 extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778

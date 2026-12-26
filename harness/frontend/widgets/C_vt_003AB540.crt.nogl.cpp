@@ -13,5 +13,5 @@ extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...
 }
 
 // Constants 0xC1BD0 reads from the game's pool (core/rdataconst.h). Here, without /GL, so that they are not folded (m8w).
-extern const float g_k3A7F34 = 10.0f;           // 0x003A7F34
+extern const float g_k3A7F34 = 10.0f;           // 0x003A7F34 link-opaque (q19x: 0xC1BD0 8 with the value visible)
 extern const float g_k3B168C[1] = { 1.0f };     // 0x003B168C

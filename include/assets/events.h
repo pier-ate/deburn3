@@ -16,7 +16,7 @@ enum
 };
 
 extern const CgsID  g_events[kNumEvents];               // 0x0039DF38
-extern const CgsID *const g_eventGroups[kNumEventGroups]; // 0x003ED0F8
+extern const CgsID *g_eventGroups[kNumEventGroups]; // 0x003ED0F8
 extern const int    g_eventGroupSizes[kNumEventGroups]; // 0x0039E778
 extern const int    g_eventKinds[kNumEvents];           // 0x0039E180
 extern const signed char g_eventRank[kNumEvents];       // 0x0039E2F8
