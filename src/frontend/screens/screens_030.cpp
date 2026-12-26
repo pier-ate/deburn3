@@ -38,6 +38,7 @@
 #include "core/textbank.h"
 #include "vehicle/collisionhull.h"      // Vec4Min (inline-asm componentwise min)
 #include <stddef.h>
+#include <stdlib.h>
 
 // The file's own constants, in the game's order (row 242 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 const float krBoardTopMargin   = 8.0f;
