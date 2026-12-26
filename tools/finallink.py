@@ -44,6 +44,7 @@ import bisect
 import concurrent.futures
 import csv
 import glob
+import itertools
 import json
 import os
 import pickle
@@ -86,6 +87,39 @@ BLOB_LIBS = [("b3rw.lib", [(0x1D7036, 0x20F9AE)], "xonlines.lib"),
              ("b3ea.lib", [(0x210710, 0x2276E9)], "xvoice.lib"),
              ("b3xhv.lib", [(0x241FE0, 0x243215)], "libcmt.lib"),
              ("b3rw2.lib", [(0x24D594, 0x24DAD2)], "b3rw.lib")]
+# (q26x) --own-data: the data of these libraries, cut out of the original like their code; all other library data comes from the real library files.
+# (0x36EEE8-0x36F7E4, the texts of the online errors, comes from src/eaonline/xlusermessages.cpp and lobbymessages.cpp: q27x)
+LIB_BLOB_DATA = [("b3rw.lib", ".rdata", 0x36C38C, 0x36EDD8), ("b3rw.lib", ".data", 0x3C0810, 0x3C441C), ("b3rw.lib", ".bss", 0x41AA30, 0x41CC7C),
+                 ("b3xhv.lib", ".rdata", 0x373FF8, 0x374010), ("b3xhv.lib", ".data", 0x3C60C0, 0x3C60F8), ("b3xhv.lib", ".bss", 0x41D28C, 0x41D29C),
+                 ("b3rw2.lib", ".rdata", 0x374CDC, 0x374DD8), ("b3rw2.lib", ".bss", 0x4205E0, 0x420630)]
+# float literals inside RenderWare's part that XVOICE has too: COMDATs, the first library's copy stays, so they need the literal's own name
+LIB_BLOB_LITERALS = [0x36C418, 0x36D0D8, 0x36D6B8, 0x36E830, 0x36E844]
+# The game's own data (LTCG's), still needed from the original for what no object of ours has. It lies in discardable sections, which imagebld drops:
+# tools/placerun.py takes from there only what is missing. (name, output section, first, end, zero-fill)
+GAME_DATA_COPY = [("gcopy_rdata", "B3COPY", 0x3830E0, 0x3B2354, False), ("gcopy_data", "B3COPY", 0x3C7F70, 0x41A7AC, False),
+                  ("gcopy_bss", "B3ZERO", 0x420AD8, 0x76B93C, True)]
+DATA_SECTIONS = [(".rdata", 0x40000040), (".data", 0xC0000040), ("DOLBY", 0x40000040), ("XON_RD", 0x40000040), (".data1", 0xC0000040)]
+
+
+def own_data_regions(x):
+    """(q26x) the blob regions of --own-data in place of the three data regions"""
+    chars = {".rdata": Coff.RDATA, ".data": Coff.DATA, ".bss": Coff.BSS}
+    out = []
+    for lib, sec, lo, hi in LIB_BLOB_DATA:
+        for v in [v for v in LIB_BLOB_LITERALS if lo <= v < hi] + [hi]:
+            if lo < v:
+                out.append(dict(name=f"libd_{lo:06x}", sec=sec, start=lo, end=v, chars=chars[sec], align=4))
+                if sec == ".bss":
+                    out[-1].update(bss=True, raw_end=lo)
+            if v < hi:
+                label = "__real@%08x" % struct.unpack("<I", x.read_va(v, 4))[0]
+                out.append(dict(name=f"libd_{v:06x}", sec=sec, start=v, end=v + 4, chars=chars[sec], align=4, comdat=2, label=label))
+            lo = v + 4
+    for name, sec, lo, hi, zero in GAME_DATA_COPY:
+        out.append(dict(name=name, sec=sec, start=lo, end=hi, chars=0x42000080 if zero else 0x42000040, align=16))
+        if zero:
+            out[-1].update(bss=True, raw_end=lo)
+    return out
 
 
 def game_functions():
@@ -154,7 +188,7 @@ def tu_of():
 class FinalBlobs(mvplink.Blobs):
     """mvplink's blobs plus one COMDAT region per undecompiled game function and the initialiser bodies."""
 
-    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False, init_cut=0, libs=None, qfe=False, plan=None):
+    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False, init_cut=0, libs=None, qfe=False, plan=None, own_data=False):
         super().__init__(x, hits)
         if libs:
             # (q4x) the EA SDK's code comes from src/eaonline; data pointers inside data the libraries and the EA objects
@@ -167,7 +201,9 @@ class FinalBlobs(mvplink.Blobs):
             starts = [a for a, _b in skip]
             inside = lambda s: any(skip[i][0] <= s < skip[i][1] for i in
                                    range(max(0, bisect.bisect_right(starts, s) - 3), bisect.bisect_right(starts, s)))
-            self.relocs = [r for r in self.relocs if not (r[0] >= 0x36B7C0 and inside(r[0]))]
+            # (q26x) .. but for the data of the files of another version, which are cut out of the original: g_PresenceURLs 0x3C44C0 is two pointers
+            cut_out = [(p[1], p[2]) for q in libs.qfe if qfe for p in q.get("data", ())]
+            self.relocs = [r for r in self.relocs if not (r[0] >= 0x36B7C0 and inside(r[0])) or any(a <= r[0] < b for a, b in cut_out)]
             for lo, hi, nxt in FOLDED:
                 r = next(r for r in self.regions if r["start"] <= lo < r["end"] and r["sec"] == ".text")
                 self.regions += [dict(r, name=f"code_{lo:06x}", start=lo, end=hi, comdat=2, fold=True), dict(r, name=f"code_{nxt:06x}", start=nxt)]
@@ -188,6 +224,11 @@ class FinalBlobs(mvplink.Blobs):
                     self.regions.append(dict(name=f"qfe_{os.path.splitext(q['member'])[0]}_{lo:06x}", sec=s, start=lo, end=hi, align=4,
                                              chars=flags, comdat=2, label=label))
                     q["regions"].append(self.regions[-1]["name"])
+                for s, lo, hi, flags, al in q.get("data", ()):     # (q26x) --own-data
+                    self.regions.append(dict(name=f"qfe_{os.path.splitext(q['member'])[0]}_{lo:06x}", sec=s, start=lo, end=hi, align=al, chars=flags))
+                    if s == ".bss":
+                        self.regions[-1].update(bss=True, raw_end=lo)
+                    q["regions"].append(self.regions[-1]["name"])
         self.regions += [dict(name=f"g_{a:06x}", sec=".text", start=a, end=b, chars=Coff.CODE, align=16, comdat=2)
                          for a, b in game_ranges]
         if plan:                # (q1x) --own-inits: only the start-up functions our objects do not produce
@@ -206,7 +247,9 @@ class FinalBlobs(mvplink.Blobs):
             self.regions.append(dict(name="bss", sec=".bss", start=cut, end=da["end"], chars=Coff.BSS, align=32,
                                      bss=True, raw_end=cut))
             da["end"] = cut
-        if data_at_orig:
+        if own_data:            # (q26x)
+            self.regions = [r for r in self.regions if r["name"] not in ("rdata", "data", "bss")] + own_data_regions(x)
+        elif data_at_orig:
             # --data-at-orig (esc61): the original .rdata, .data and its zero-fill tail as one contiguous run right
             # after the kernel thunk table (.idata$5). All three are plain `.rdata` contributions: in that group the
             # non-LTCG objects come in command-line order (the three blob objects are consecutive and precede
@@ -228,10 +271,17 @@ class FinalBlobs(mvplink.Blobs):
                     r.update(sec=".rdata", chars=Coff.RDATA, align=16, bss=False)   # raw zeros: contiguous run
         self._sorted = sorted(self.regions, key=lambda r: r["start"])
         self._starts = [r["start"] for r in self._sorted]
+        self._reach = list(itertools.accumulate((r["end"] for r in self._sorted), max))
         self._ends = {r["end"]: r for r in self._sorted}
         self._game_starts = {va for va, _ in game_functions()}
+        # (q26x) relocs.csv has 121 "certain" addresses of game code in library code that are none: member offsets (`lea eax, [ebx + 0x21BF4]` in
+        # storul.obj), flag masks and D3D methods, and 0x1DD403 inside the jump-table entry 0x1DD400. No library names the middle of a game
+        # function, and nothing behind the initialisers (XMV .. XPP) names the game at all
+        library = lambda s: GAME[1] <= s < INIT_CODE[0] or INIT_CODE[1] <= s < 0x36B7C0
+        self.relocs = [r for r in self.relocs if not (r[1] == "DIR32" and library(r[0]) and GAME[0] <= r[2] < GAME[1]
+                                                      and (r[2] not in self._game_starts or r[0] >= INIT_CODE[1]))]
         for q in libs.qfe if libs and qfe else ():
-            q["blob_names"] = [self.sym(p[1]) for p in q["parts"] + q["shared"]]
+            q["blob_names"] = [self.sym(p[1]) for p in q["parts"] + q["shared"] + q.get("data", [])]
         self.drop_false_references(init_blob)
 
     def drop_false_references(self, init_blob):
@@ -254,8 +304,11 @@ class FinalBlobs(mvplink.Blobs):
 
     def region_of(self, va, end_ok=False):
         i = bisect.bisect_right(self._starts, va) - 1
-        if i >= 0 and va < self._sorted[i]["end"]:
-            return self._sorted[i]
+        # (q26x) a part can lie inside another one: localtalker.obj's constants 0x3A8088-0x3A8300 in the middle of the copy of the game's .rdata
+        while i >= 0 and self._reach[i] > va:
+            if va < self._sorted[i]["end"]:
+                return self._sorted[i]
+            i -= 1
         # esc63: a game function's start is never the end of the blob before it. The end_ok label (an end-of-table
         # pointer) at the next function's start shadowed the src definition: a vtable slot 0x159A80 / 0x18CA70 bound
         # to the end of blob g_159750 / g_18c940, the src function went unreferenced and /OPT:REF dropped it
@@ -423,9 +476,9 @@ def blob_libraries(objs, libs_=None):
         qfe = {os.path.basename(o)[:-4]: o for o in objs if os.path.basename(o).startswith("qfe_")}
         objs = [o for o in objs if o not in qfe.values()]
     for o in objs:
-        m = re.match(r"code_([0-9a-f]{6})\.obj$", os.path.basename(o))      # (members keep the order of the regions)
-        lib = m and next((name for name, rs, _b in BLOB_LIBS if any(a <= int(m.group(1), 16) < b for a, b in rs)),
-                         None)
+        m = re.match(r"(?:code|libd)_([0-9a-f]{6})\.obj$", os.path.basename(o))      # (members keep the order of the regions; libd_: q26x)
+        lib = m and next((name for name, rs, _b in BLOB_LIBS if any(a <= int(m.group(1), 16) < b for a, b in
+                                                                    rs + [(lo, hi) for n, _s, lo, hi in LIB_BLOB_DATA if n == name])), None)
         (members[lib].append(o) if lib else left.append(o))
     libs = list(LIBS)
     for name, _rs, before in BLOB_LIBS:
@@ -479,9 +532,10 @@ LIBRARY_SECTIONS = [".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D"
 SAME_FILE_NAME = {("xapilib.lib", "xmem.obj"): ["_XMemAlloc@8"], ("libcmt.lib", "crt0.obj"): ["__amsg_exit"],
                   ("xapilib.lib", "xapiterm.obj"): ["@RtlFindFirstSetRightMember@4"],
                   # (q24x) xapiatls.obj has no code, but an empty .text section with alignment 2. Not named it was loaded last, behind xapidlla.obj
-                  # (0x1D6AAC, 37 bytes), and moved dsapi.obj from the odd 0x1D6AD1 on: +1, then +16 from RenderWare's first block. In the game it
-                  # stood where the address was even; which place that was is not known.
-                  ("xapilib.lib", "contsig.obj"): ["__tls_array"]}
+                  # (0x1D6AAC, 37 bytes), and moved dsapi.obj from the odd 0x1D6AD1 on: +1, then +16 from RenderWare's first block. (q26x) Its place
+                  # shows in the game: support.obj ends at the odd 0x1D3E49, one int3 follows, xapi0dat.obj (alignment 1) begins at 0x1D3E4A. Behind
+                  # contsig.obj, as q24x had it, everything from xapi0dat.obj to xapiterm.obj (0x1D3E4A-0x1D68B7) stood one byte too low.
+                  ("xapilib.lib", "support.obj"): ["__tls_array"]}
 # (q12x) The compiler's vector destructor iterator stands alone between the EA SDK and XVOICE in the game (0x2276E9): a C++ file of theirs, of which
 # nothing else was linked, came in front of xvoice.lib's. vecdtor_object() lets the compiler write it again.
 VECDTOR = "??_I@YGXPAXIHP6EX0@Z@Z"
@@ -500,6 +554,34 @@ def vecdtor_object(out):
 # (q12x) Functions of the extracted RenderWare code that the game's linker folded with one of the game's: (start, end, next function). As a COMDAT
 # section of its own with the compiler's checksum it can fold here too. 0x1F30D0 `return 4` is slot 9 of CXNetLink's vtable 0x3AC7CC.
 FOLDED = [(0x1F30D0, 0x1F30D6, 0x1F30E0)]
+
+
+# (q26x, steers only) How many unreferenced COMDATs more than ours the linker saw in the libraries' own code sections, so that its sort keeps the
+# copies of equal functions the game has: _htons not at sock.obj's first place 0x3399AE, DownloadCleanupThrottleSettings 0x32515F in download.obj and
+# not in upload.obj, one of krb5.obj's pairs. The lists of these groups hold library objects only, so the numbers do not depend on our source.
+LIBRARY_PADS = {"XNET": 1, "XONLINE": 64}
+
+
+def native_behind(path, out):
+    """(q26x, steers only) A source file compiled without /GL (`// WHOLE-PROGRAM: native`, core/pooldata.cpp) brings its constants as plain .rdata / .data
+    of a command-line object: g_k386EF4 stood in front of all libraries' data and moved it by 4. The game has them among the compiler's own data. A copy
+    of the object with the sections called .rdata$z / .data$z stands behind all that; tools/placerun.py puts them at their addresses."""
+    d = bytearray(open(path, "rb").read())
+    machine, sections = struct.unpack_from("<HH", d, 0)
+    if machine != 0x14C:
+        return path
+    hit = False
+    for i in range(sections):
+        o = 20 + struct.unpack_from("<H", d, 16)[0] + 40 * i
+        n = bytes(d[o:o + 8]).rstrip(b"\0")
+        if n in (b".rdata", b".data"):
+            d[o:o + 8], hit = (n + b"$z").ljust(8, b"\0"), True
+    if not hit:
+        return path
+    os.makedirs(out, exist_ok=True)
+    p = os.path.join(out, os.path.basename(path))
+    open(p, "wb").write(d)
+    return p
 
 
 def library_modules(cil, libcmt):
@@ -521,7 +603,7 @@ def library_modules(cil, libcmt):
     return cil
 
 
-EA_RANGES = [(0x210710, 0x2276E9), (0x36F7E8, 0x3710D4), (0x3C5DA0, 0x3C5ED0), (0x41CD30, 0x41D160)]     # ealink.RANGES
+EA_RANGES = [(0x210710, 0x2276E9), (0x36EEE8, 0x3710D4), (0x3C5DA0, 0x3C5ED0), (0x41CD30, 0x41D160)]     # ealink.RANGES
 
 
 class Libraries:
@@ -543,6 +625,53 @@ class Libraries:
         self.qfe = libplace.qfe_parts(self.pl, self.rows) if qfe else []
         self.ea_home, self.ea_objs, self.ea_alias = {}, [], {}
 
+    def data_parts(self):
+        """(q26x) --own-data: the object files of another version bring their .rdata, .data and .bss from the original too: logon.obj 0x3C4488,
+        presence.obj 0x3C44C0, kerberos.obj 0x3C5C58, messaging.obj 0x3C5C68, msasn1.obj 0x3C5D88 .. (before, their code read the copy of the
+        game's data). Not what lies among the compiler's own data: localtalker.obj has the tables of the D3D header like every file that includes it,
+        and libplace finds them at 0x3A8088-0x3A8300, where D3D's own objects have theirs (0x3506D4, 0x353206, 0x35539D and 0x355684 read them).
+        Sets q["data"] = [(section, start, end, flags, alignment)]."""
+        ours = lambda va: any(lo <= va < hi for _n, _s, lo, hi, _z in GAME_DATA_COPY)
+        for q in self.qfe:
+            o = next(o for o in self.pl.objs if (o.lib, o.member) == (q["lib"], q["member"]))
+            q["data"] = sorted({(r["section"], r["va"], r["va"] + r["size"], o.sections[r["k"]]["chars"] & ~0x00F01000,
+                                 1 << max((o.sections[r["k"]]["chars"] >> 20 & 15) - 1, 0))
+                                for r in self.rows if (r["lib"], r["member"]) == (q["lib"], q["member"]) and r["va"] is not None
+                                and r["section"] in (".rdata", ".data", ".bss") and not ours(r["va"])})
+
+    def inner_names(self, blobs):
+        """(q26x) [(start, size, name)] of library data that extracted code reads behind its first byte (logon.obj copies the 9-byte key 0x772B08 with
+        two loads), for mvplink.LIB_DATA: name + offset, where only the name of the start is known"""
+        out = set()
+        for s, _y, t, _k, _c in blobs.relocs:
+            if t < 0x36B7C0 or t in self.names or blobs.region_of(t) or not blobs.region_of(s):
+                continue
+            # equal ones only: com_wmsrom.obj's tables are of another version, and _JumpTable + 0x3694 stood for the voice chat mode 0x374DE0
+            r = next((r for r in self.rows if r["va"] is not None and r["state"] == "equal" and r["va"] < t < r["va"] + r["size"]
+                      and r["va"] in self.names), None)
+            if r:               # from the last name in front of it to the next one: no other object with a name lies inside
+                base = max(v for v in self.names if r["va"] <= v < t)
+                end = min((v for v in self.names if t < v < r["va"] + r["size"]), default=r["va"] + r["size"])
+                out.add((base, end - base, self.names[base]))
+        return sorted(out)
+
+    def game_targets(self):
+        """(q26x) {name an object file of our libraries uses and does not define: what the same instruction names in the game}. For a function of the
+        object files of another version that has no code of its own there: 0x24DDB3 calls ~CLocalTalker, which the game folded into 0x24FC8C. The other
+        names of that kind the link reports (CXo's in logon.obj, messaging.obj) are used only by functions neither program keeps."""
+        objs, votes = {(o.lib, o.member): o for o in self.pl.objs}, {}
+        for r in self.rows:
+            if r["va"] is None or r["state"] != "equal":
+                continue
+            o = objs[(r["lib"], r["member"])]
+            for site, si, typ in o.sections[r["k"]]["relocs"]:
+                q = o.syms[si]
+                b = self.pl.bytes_at(r["va"] + site, 4) if q and q[2] == 0 and typ in (6, 0x14) else None
+                if b and len(b) == 4:
+                    t = struct.unpack("<I", b)[0] + (r["va"] + site + 4 if typ == 0x14 else 0) - struct.unpack_from("<I", o.sections[r["k"]]["body"], site)[0]
+                    votes.setdefault(q[0], []).append(t & 0xFFFFFFFF)
+        return {n: max(set(v), key=v.count) for n, v in votes.items()}
+
     def compile_ea(self, out):
         import ealink
         import earaw
@@ -552,7 +681,7 @@ class Libraries:
         c, bad = earaw.run(objs=objs, emit=lambda s: None)
         if bad:
             print(f"  earaw: {bad} rows (python tools/earaw.py)")
-        files = sorted(earaw.sources(), key=lambda f: min(earaw.annotations(f))[0])
+        files = sorted(earaw.sources(), key=earaw.link_key)
         self.ea_objs = [objs[os.path.basename(f)[:-4]] for f in files]
         parsed = {p: earaw.Obj(p) for p in self.ea_objs}
         public = {n: p for p, o in parsed.items() for n, _v, sn, _t, cl in o.sym.values() if sn > 0 and cl == 2}
@@ -583,9 +712,10 @@ class Libraries:
         return {blobs.sym(t): self.names[t] for s, _y, t, _k, _c in blobs.relocs
                 if t in self.names and owned(t) and any(a <= s < b for a, b in code) and not self.names[t].startswith(("??_C@", "__real@"))}
 
-    def order_object(self, path, more=()):
-        """more (q12x): names the rows do not know, put behind them (labels of the RenderWare blob's parts)"""
-        names = []
+    def order_object(self, path, more=(), first=()):
+        """more (q12x): names the rows do not know, put behind them (labels of the RenderWare blob's parts); first (q26x): put in front of them
+        (labels of the libraries' data parts: the online texts come before the EA objects of b3ea.lib)"""
+        names = list(first)
         import libplace
         for line in open(libplace.ORDER, encoding="utf-8"):
             f = line.split()
@@ -712,6 +842,10 @@ def main():
     ap.add_argument("--data-redirect", action="store_true",
                     help="with --data-at-orig: the data blob also defines every src-defined global, vtable, string "
                          "and float literal at its original address (/FORCE:MULTIPLE; the blob definition wins)")
+    ap.add_argument("--own-data", action="store_true",
+                    help="(q26x) no copy of the original's data in front of ours: the library data from the library files, ours where LTCG puts it. The "
+                         "game's data is linked into two discardable sections (imagebld drops them), from which tools/placerun.py takes what no object of "
+                         "ours has; needs --blob-libs")
     ap.add_argument("--blob-libs", action="store_true",
                     help="esc63: link the RenderWare, EA SDK and XHV code blobs as libraries in the original's "
                          "library position (BLOB_LIBS) instead of as objects ahead of every library")
@@ -810,12 +944,20 @@ def main():
     libs = None
     if a.libraries and a.blob_libs:
         libs = Libraries(x, a.qfe)
+        if a.own_data:
+            libs.data_parts()               # (q26x)
         hits.update({va: n for va, n in libs.names.items() if va not in mvplink.MANUAL_LIB_NAMES})
+        # (q26x) D3D and XGRPH functions by their decorated names in config/symbols.csv. mvplink.libhits() has them from build/d3dnames.csv, which a
+        # worktree lacks: RenderWare's calls of CreateSurface2 0x34FAF0, BeginPush 0x351C20 and Direct3DCreate8 0x35BB00 went to trap bytes
+        import nativerefs
+        for va, n in nativerefs.library_functions(x).items():
+            hits.setdefault(va, n)
         if a.ea:
             libs.compile_ea(OUT)
         print(f"libraries: {len(libs.names)} names placed, {len(libs.qfe)} object files of another version (blobs), "
               f"{len(libs.ea_objs)} EA objects", flush=True)
     fnames, dnames = mvplink.load_name_maps()
+    fnames.setdefault("func_00011000", 0x11000)      # (q26x) src's name for the compiler's vector constructor iterator ??_H (one call, 0xFC40B)
     gfuncs = game_functions()
     annotated = {int(v, 16) for s, _ in objs for v, _n in harness.find_targets([s])}
     known = {}
@@ -843,7 +985,9 @@ def main():
             if len(hit) != 1 or not os.path.exists(new):
                 ap.error(f"--replace {rep}: {len(hit)} objects of that name in the snapshot, or no file {new}")
             snap_objs[hit[0]] = os.path.abspath(new)
-        if a.pad:                           # (q12x) replaced objects move the symbol numbers that decide load-order ties (tools/linkpad.py)
+        if a.own_data:                      # (q26x)
+            snap_objs = [native_behind(o, os.path.join(OUT, "native")) for o in snap_objs]
+        if a.pad:                          # (q12x) replaced objects move the symbol numbers that decide load-order ties (tools/linkpad.py)
             import linkpad
             import shlex
             snap_objs = linkpad.apply_pads(snap_objs, linkpad.build_all(os.path.join(OUT, "pad"), linkpad.parse(a.pad),
@@ -867,7 +1011,7 @@ def main():
 
     # pass 1: blobs for every function src doesn't annotate; learn which annotated ones our link really defines
     blobs = FinalBlobs(x, hits, [(va, end) for va, end in gfuncs if va not in annotated], a.init_blob,
-                       a.data_at_orig, a.init_cut, libs)
+                       a.data_at_orig, a.init_cut, libs, own_data=a.own_data)
     blob_objs = blobs.build({va for va, _ in gfuncs if va not in annotated}) + (libs.ea_objs if libs else [])
     # ltcgfull links with /FORCE:MULTIPLE (one stand-in object defines g_fe_56C850 twice for LTCG); LNK4006 counts them
     multi = ["/FORCE:MULTIPLE"] if a.snapshot else []
@@ -927,7 +1071,9 @@ def main():
 
     plan = hdrlink.init_plan(os.path.join(OUT, "default.exe"), os.path.join(OUT, "default.map"), src_objs, a.init_cut) \
         if a.own_inits else None        # (q1x)
-    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut, libs, True, plan)
+    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut, libs, True, plan, a.own_data)
+    if a.own_data and libs:                 # (q26x)
+        mvplink.LIB_DATA = mvplink.LIB_DATA + libs.inner_names(blobs)
     # the kernel thunk table keeps first-reference order: one discardable object referencing every __imp_ in the
     # original order, linked first, reproduces it (tools/delink.py, phase3-relink.md)
     # (q12x) the game took them in two sweeps over the libraries: its jumps `jmp [thunk]` stand in two runs, six behind the first XAPILIB / DSOUND
@@ -954,6 +1100,9 @@ def main():
             sys.exit(f"lib b3krnl2.lib failed: {(r.stdout + r.stderr)[-1500:]}")
     for n in LIBRARY_SECTIONS:
         imp.section(n, b"", Coff.CODE & ~0x00F00000 | Coff.align_flag(1))
+    if a.own_data:              # (q26x) likewise the data sections, so that the discardable copy stands behind all of them
+        for n, flags in DATA_SECTIONS:
+            imp.section(n, b"", flags | Coff.align_flag(1))
     imports = os.path.join(OUT, "imports.obj")
     imp.write(imports)
     first, qfe_names, qfe_starts = [imports], {}, set()
@@ -962,14 +1111,19 @@ def main():
             first.append(os.path.join(OUT, "library_order.obj"))
             rw = [r["start"] for r in blobs.regions if any(a <= r["start"] < b for n, rs, _x in BLOB_LIBS if n == "b3rw.lib" for a, b in rs)]
             qfe_starts |= set(rw)       # (q12x) RenderWare is cut into several objects: name them in order too
-            print(f"library order: {libs.order_object(first[-1], [blobs.sym(v) for v in sorted(rw)])} names", flush=True)
+            # (q26x) --own-data: their data parts. Not those of RenderWare's second part (0x374CDC): it comes with its code, in the second round
+            second_rw = [(lo, hi) for n, _s, lo, hi in LIB_BLOB_DATA if n == "b3rw2.lib"]
+            libd = [r["start"] for r in blobs.regions if r["name"].startswith("libd_") and not any(a <= r["start"] < b for a, b in second_rw)]
+            qfe_starts |= set(libd)
+            print(f"library order: {libs.order_object(first[-1], [blobs.sym(v) for v in sorted(rw)], [blobs.sym(v) for v in libd])} names", flush=True)
         seen = {}
         for q in libs.qfe:
-            qfe_starts |= {p[1] for p in q["parts"] + q["shared"]}
+            qfe_starts |= {p[1] for p in q["parts"] + q["shared"] + q.get("data", [])}
             for n, va in q["names"].items():
                 if not n.startswith(("??_C@", "__real@")) and len(libs.pl.defs[n]) == 1 and blobs.region_of(va):
                     qfe_names[n] = seen[va] = va
     aliases, traps, zeros, why, bad = {}, {}, {}, {}, set()
+    library_uses = libs.game_targets() if a.own_data and libs else {}
     rc = None
     for p in range(2, a.passes + 2):
         extra = set()
@@ -990,12 +1144,20 @@ def main():
             plain = s.replace(ltcgfull.OPAQUE_SUFFIX, "")
             use = libs.ea_uses.get(s) if libs and s not in bad else None
             if use is not None:             # (q4x) what the EA objects take from elsewhere: the address says it, not the name
-                target, va = hits.get(use) or src_va.get(use) or (blobs.region_of(use) and blobs.sym(use)), use
+                # (q26x) code of a blob first: NetTick is the `jmp GetTickCount` at 0x243210 (equal to one of XHV's functions and folded into it), and
+                # libhits() calls that address GetTickCount too, so the calls went to 0x1D2238 directly
+                code = use < 0x36B7C0 and blobs.region_of(use) and blobs.sym(use)
+                target, va = code or hits.get(use) or src_va.get(use) or (blobs.region_of(use) and blobs.sym(use)), use
                 how = "ea" if target else "trap"
                 if target == s:
                     target, how = None, "trap"
             else:
                 target, va, how = mvplink.resolve(plain, blobs, fnames, dnames, hits, src_va, False, bad)
+                if how == "trap" and s in library_uses:     # (q26x)
+                    use = library_uses[s]
+                    t = (blobs.region_of(use) and blobs.sym(use)) or hits.get(use)
+                    if t and t != s:
+                        target, va, how = t, use, "library-use"
             if target:
                 aliases[s], why[s] = target, how
                 if target.startswith(("_f_", "_d_")):
@@ -1016,6 +1178,9 @@ def main():
         # object defines: final-link.md "b5x"). Measured neutral on c60933818: the same functions differ either way.
         if libs:
             blobs.rename = dict(getattr(blobs, "rename", None) or {}, **libs.data_names(blobs))
+        if a.own_data:          # (q26x) a literal that another object has too is dropped here, and with it our label: name it as everybody does
+            blobs.rename = dict(getattr(blobs, "rename", None) or {},
+                                **{blobs.sym(r["start"]): r["label"] for r in blobs.regions if r["name"].startswith("libd_") and r.get("label")})
         blobs.extra_names = {s: int(t[3:], 16) for s, t in aliases.items() if why.get(s) in ("blob-func", "blob-data")
                              and re.match(r"_[fd]_[0-9a-f]{8}$", t) and blobs.region_of(int(t[3:], 16))}
         blobs.extra_names.update(qfe_names)
@@ -1096,7 +1261,7 @@ def main():
                                                     False, "folded", extra_args)
             print(f"order: {len(folded)} second names of folded functions added; rc={rc}", flush=True)
     pad = 0
-    if a.data_at_orig and ok and rc == 0:
+    if (a.data_at_orig or a.own_data) and ok and rc == 0:
         # pad .text (a .text$ya group: after every .text contribution, before the initialiser bodies) until the
         # .rdata section, i.e. the thunk table and the data run behind it, starts at the original's VA
         rd_orig = next(s["va"] for s in x.sections if s["name"] == ".rdata")
@@ -1107,10 +1272,36 @@ def main():
             pc.section(".text$ya", b"\xcc" * size, Coff.CODE & ~0x00F00000 | Coff.align_flag(16))
             for i in range(comdats):
                 pc.symbol(f"_icfpad_{i}", pc.section(".text", b"\xc3", Coff.CODE, comdat=2), 0)
+            for g, n in LIBRARY_PADS.items() if a.own_data else ():      # (q26x)
+                for i in range(n):
+                    pc.symbol(f"_icfpad_{g}_{i}", pc.section(g, b"\xc3", Coff.CODE & ~0x00F00000 | Coff.align_flag(1), comdat=2), 0)
             p = os.path.join(OUT, "textpad.obj")
             pc.write(p)
             return p
+        icf_open = bool(libs and libs.ea_objs)
+
+        def icf_wrong():
+            """(q27x) the EA SDK's BuddyRosterName (0x211310) folded into xvoice's equal function: everything from 0x211320 on is 0x10 too low"""
+            at = harness.map_symbols(os.path.join(OUT, "default.map"))
+            return at.get("_BuddyRosterName", 0) - at.get("_XlUserUpdate", 0) != 0x211310 - 0x2107B0
+
+        def icf_number():
+            """(q27x) the number of COMDATs with which the linker's sort keeps the copies the game has, from the lists of the link itself (4 minutes)"""
+            import earaw
+            import linkicf
+            res = linkicf.lists(os.path.join(OUT, "link_folded.rsp" if folded or a.fill_missing else f"link_pass{p}.rsp"), os.path.join(OUT, "icf.exe"),
+                                ["/nologo", "/MACHINE:I386", "/SUBSYSTEM:XBOX", "/NODEFAULTLIB", *mvplink.ENTRY, "/LTCG", "/OPT:REF", "/FIXED:NO", *extra_args])
+            obj = next(o for o in libs.ea_objs if os.path.basename(o) == "buddyapi.obj")
+            n, wrong = linkicf.pads(res, {"buddyapi.obj": earaw.Obj(obj).by["_BuddyRosterName"][1]})
+            print(f"  equal functions: {n} unreferenced COMDATs give the game's copies" + (", but for " + ", ".join(wrong) if wrong else ""), flush=True)
+            return n
         for k in range(4 + len(icf_tries)):
+            if icf_open and icf_wrong():
+                icf_open, icf_pads, pad = False, icf_number(), 0
+                rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub, pad_obj(pad, icf_pads)],
+                                                        link_aliases, False, f"pad{k}", extra_args)
+                if not (ok and rc == 0):
+                    break
             secs = {}
             for n_, rva_ in pe_section_rvas(os.path.join(OUT, "default.exe")):
                 secs.setdefault(n_, rva_)
@@ -1153,7 +1344,17 @@ def main():
             if not (ok and rc == 0):
                 break
     redir = None
-    if a.data_redirect and ok and rc == 0:
+    if a.own_data and ok and rc == 0:           # (q26x) our data at the game's addresses, no second copy in the image
+        import finaldata
+        import placerun
+        shutil.copyfile(os.path.join(OUT, "default.exe"), os.path.join(OUT, finaldata.UNPLACED))
+        args = dict(src_obj_names={os.path.basename(o) for o in src_objs}, datas=dict(dnames), src_va=src_va,
+                    unnamed=list(hdrlink.data_pairs(OUT, plan)) if plan else [], ea_home=libs.ea_home if libs else {}, lib_names=libs.names if libs else None)
+        with open(os.path.join(OUT, finaldata.ARGS), "wb") as f:
+            pickle.dump(dict(args, regions=blobs.regions), f)
+        redir = placerun.place(OUT, x, args, finaldata.Regions(blobs.regions))
+        placerun.show(redir)
+    elif a.data_redirect and ok and rc == 0:
         import finaldata
         # (q12x) the link as it is and what the step needs, so that `python tools/finaldata.py DIR` can repeat it without a link
         shutil.copyfile(os.path.join(OUT, "default.exe"), os.path.join(OUT, finaldata.UNPLACED))
@@ -1179,7 +1380,7 @@ def main():
                    multiply_defined_lnk4006=sum(1 for l in log.splitlines() if "LNK4006" in l),
                    data_at_orig=a.data_at_orig, data_redirect=redir, text_pad=pad, init_cut=a.init_cut, blob_libs=a.blob_libs,
                    libs=[os.path.basename(l) for l in mvplink.LIBS],
-                   qfe_blobs={f"{q['lib']}:{q['member']}": [f"{s} {lo:#x}-{hi:#x}" for s, lo, hi, _f in q["parts"]]
+                   qfe_blobs={f"{q['lib']}:{q['member']}": [f"{p[0]} {p[1]:#x}-{p[2]:#x}" for p in q["parts"] + q.get("data", [])]
                               for q in (libs.qfe if libs else [])}, ea_objects=len(libs.ea_objs) if libs else 0,
                    alias_kinds={k: sum(1 for v in why.values() if v == k) for k in set(why.values())})
     json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)

@@ -23,9 +23,10 @@ DATA = (0x36B7C0, 0x76B940)         # the game's .rdata and .data with its zero 
 HEAD = struct.Struct("<I")
 
 
-def code_pairs(exe, syms, src_va, x, functions):
+def code_pairs(exe, syms, src_va, x, functions, by_function=None):
     """{our address: Counter(the game's address)}, {our address: set of functions}: every relocated data operand of the functions that have the
-    game's instructions. exe: finaldata.Pe; syms: its map rows (address, name, is function, object); functions: finallink.game_functions()."""
+    game's instructions. exe: finaldata.Pe; syms: its map rows (address, name, is function, object); functions: finallink.game_functions().
+    by_function (q26x): a dict that gets {(file offset, end) of our function: {our address: the game's, None if it reads two there}}."""
     text = [s for s in exe.secs if s[0] == ".text"]
     tlo, thi = min(s[2] for s in text) + exe.base, max(s[2] + s[1] for s in text) + exe.base
     at = {}
@@ -56,11 +57,34 @@ def code_pairs(exe, syms, src_va, x, functions):
                 continue
         fo = exe.foff(a - exe.base)
         mine = {fixed[k] for k in sites[bisect.bisect_left(sites, fo):bisect.bisect_left(sites, fo + aend - a)]}
+        own = {}
         for g, w in out:
             if DATA[0] <= g < DATA[1] and w in mine and not tlo <= w < thi:
                 pairs[w][g] += 1
                 readers[w].add(va)
+                own[w] = g if own.get(w, g) == g else None
+        if by_function is not None and own:
+            by_function[(fo, fo + aend - a)] = own
     return pairs, readers
+
+
+def drop_ends(pairs, front):
+    """(q26x, found by q27x) The end of one object is the start of the next: FeTextDrawA and FeTextDrawB compare a pointer with g_feGlowOffsetsData + 8 =
+    0x409020, and in our image that is the address of g_feBoxShadesData, which the game has at 0x4094A0. Such a vote speaks of the object in front, not
+    of its neighbour. front: [(our start, start of the next name, the game's start of ours or None, the game's start of the next one by name or None)].
+    Votes for the end of the object in front go, unless the neighbour's own name says the same or nothing else is known of it. -> [(our address, the
+    game's, votes)] taken out of `pairs`"""
+    out = []
+    for a, nxt, va, named in front:
+        c = pairs.get(nxt)
+        if va is None or not c or va + nxt - a not in c or named == va + nxt - a:
+            continue
+        if named is None and len(c) == 1:
+            continue
+        out.append((nxt, va + nxt - a, c.pop(va + nxt - a)))
+        if not c:
+            del pairs[nxt]
+    return out
 
 
 def best(counter):

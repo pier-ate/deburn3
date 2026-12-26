@@ -476,6 +476,8 @@ def data_pairs(out_dir, plan):
         for x, y in zip(S.bodies[j][1], S.H.inits(S.G.rd, [S.G.tab[q]])[0][1]):
             out.setdefault(x, (x, 4, y, "start-up %d" % q))
     behind = GAME_DATA[1] + blob_shift(os.path.join(out_dir, "default.map"))        # the game's own runs lie in the blob in front
+    if img.section("B3COPY")[0]:                # (q26x) finallink.py --own-data: no copy in front; ours begin where the library data ends
+        behind += CONST_BLOCK[0] - 0x100 - GAME_DATA[1]
     for r in const_runs(img, S.H, plan.files, behind):
         for i, j in r["pairs"]:
             x = r["va"] + 4 * j

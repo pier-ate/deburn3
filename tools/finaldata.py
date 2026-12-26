@@ -188,9 +188,29 @@ def windows(wins):
     return kept
 
 
-def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
+def edges(kept, said, reach=0x84):
+    """(q26x, found by q27x) Addresses that belong to the object beside the one they fall into: the end of the object in front (`p < table + n`) and a
+    table's start less a few elements (GetPickedVehicle 0x74640 reads g_vehicleIds - 8 = 0x39D868, in our image a place in the constant in front of
+    it, which has 0x39D864 there). kept: the windows; said: {our address: where every function with the game's instructions has it}. -> {our address:
+    target} where an object that ends there or begins behind it agrees with the code and the object it falls into does not"""
+    los, out = [w[0] for w in kept], {}
+    for v, t in said.items():
+        i = bisect.bisect_right(los, v) - 1
+        w = kept[i] if i >= 0 and v < kept[i][1] else None
+        if t is None or w and w[2] + v - w[0] == t:
+            continue
+        front = kept[i - 1] if w and i else kept[i] if i >= 0 else None
+        near = [p for p in kept[i + 1:i + 1 + reach // 4] if p[0] - v <= reach]
+        if front and front[1] == v and front[2] + v - front[0] == t or any(p[2] + v - p[0] == t for p in near):
+            out[v] = t
+    return out
+
+
+def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=(), inside=None):
     """Rewrite default.exe in out_dir (see the module docstring). -> summary dict. unnamed (q1x): [(our address, size, original address,
-    label)] of objects the map has no name for (header constants, tools/hdrlink.py data_pairs)."""
+    label)] of objects the map has no name for (header constants, tools/hdrlink.py data_pairs).
+    inside (q26x, tools/placerun.py): a test for the game's addresses that are data of the game. With it nothing is rewritten and no copy of the
+    original's data is needed: -> (rows, windows [our first, our end, the game's address, name, ..], the image, its map rows)."""
     datas = dict(datas)
     reads = float_reads(x)
     paired = paired_addresses()
@@ -212,6 +232,8 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
     bases = {k: next(iter(v)) for k, v in bases.items() if len(v) == 1}
 
     def blob_addr(va):
+        if inside:                  # (q26x)
+            return va if inside(va) else None
         r = blobs.region_of(va)
         return va + bases[r["name"]] if r is not None and r["name"] in bases else None
     # our function address -> original VA (for vtable slots)
@@ -313,8 +335,12 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
     # same places (tools/finalpairs.py). That goes before names and comments, which can be wrong or missing
     import finallink
     import finalpairs
-    pairs, readers = finalpairs.code_pairs(exe, syms, src_va, x, finallink.game_functions())
+    by_function = {}
+    pairs, readers = finalpairs.code_pairs(exe, syms, src_va, x, finallink.game_functions(), by_function)
     unnamed = finalpairs.start_up(pairs, unnamed)
+    all_votes = {u: collections.Counter(c) for u, c in pairs.items()}
+    at_start = {r[0]: r[3] for r in found}
+    finalpairs.drop_ends(pairs, [(r[0], r[6], r[3], at_start.get(r[6])) for r in found])       # (q26x)
     named, statics = finalpairs.objects(pairs, sorted((a, a + n if n and a not in no_end else None, nxt, s) for a, s, _k, _v, n, _w, nxt in found),
                                         sorted((a, a + n) for a, n, _v, _s in unnamed))
     started = {a: va for a, _n, va, s in unnamed if s.startswith("start-up")}
@@ -366,16 +392,32 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
     rows.sort(key=lambda r: r["ours"])
     kept = windows(wins)
     los = [w[0] for w in kept]
+    at_edge = {} if inside else edges(kept, {u: blob_addr(next(iter(c))) for u, c in all_votes.items() if len(c) == 1})
+    # (q26x) one address of ours that is two of the game's: the end of g_feGlowOffsetsData in FeTextDrawA / B, g_feBoxShadesData in 0xF9CE0. Each
+    # function says for itself which of the two it means
+    split, local = {u for u, c in all_votes.items() if len(c) > 1}, []
+    for (lo, hi), own in sorted(by_function.items()) if not inside else ():
+        e = edges(kept, {u: blob_addr(g) for u, g in own.items() if u in split and g is not None})
+        if e:
+            local.append((lo, hi, e))
+    firsts = [q[0] for q in local]
     sites = 0
-    for fo in exe.highlow_sites():
+    for fo in exe.highlow_sites() if not inside else ():
         v = struct.unpack_from("<I", exe.d, fo)[0]
         i = bisect.bisect_right(los, v) - 1
-        if i >= 0 and v < kept[i][1]:
+        j = bisect.bisect_right(firsts, fo) - 1
+        t = local[j][2].get(v) if j >= 0 and fo < local[j][1] else None
+        t = at_edge.get(v) if t is None else t
+        if t is not None:
+            struct.pack_into("<I", exe.d, fo, t)
+            sites += 1
+        elif i >= 0 and v < kept[i][1]:
             w = kept[i]
             struct.pack_into("<I", exe.d, fo, w[2] + v - w[0])
             w[4] += 1
             sites += 1
-    open(exe.path, "wb").write(exe.d)
+    if not inside:
+        open(exe.path, "wb").write(exe.d)
     nsites = collections.Counter()
     for w in kept:
         nsites[w[3]] += w[4]
@@ -408,7 +450,7 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
                          for k in sorted({p[2] for p in placed})}
     summ["order_lis"]["all"] = [lis([o for _a, o, _k in placed]), len(placed)]
     json.dump(summ, open(os.path.join(out_dir, "data_redirects.json"), "w"), indent=1)
-    return summ
+    return (rows, kept, exe, syms) if inside else summ
 
 
 UNPLACED, ARGS = "default.unplaced.exe", "redirect.pickle"      # (q12x) written by finallink.py before this step

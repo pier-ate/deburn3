@@ -14,8 +14,12 @@ Every byte of the file belongs to exactly one part and one state; the states add
           data no object of ours covers
   other   the header with Microsoft's signature, padding between functions and sections
 
-"done" for a function speaks of its code: the final link points its operands at the copy of the original's data (finallink.py --data-at-orig
---data-redirect), so it holds only together with the data, which is why no data byte is ever "done" here while that recipe is used."""
+"done" for a function speaks of its code: with finallink.py --data-at-orig --data-redirect the operands point at the copy of the original's data, so it
+holds only together with the data, and no data byte is ever "done" with that recipe.
+(q26x) With finallink.py --own-data the data is our own. tools/placerun.py moves the objects to their addresses and writes down whose each byte is
+(data_places.csv): an object of ours is "done" (`placed_by_tool` in the JSON: how many of these bytes the tool had to move; the linker alone would have
+put them elsewhere), library data "libdone", what was cut out of the original "copied". No byte counts that is not equal in the finished file, and an
+operand the tool sent to another address of the same constant (equal_constants.tsv) is "todo"."""
 import argparse
 import bisect
 import csv
@@ -83,13 +87,13 @@ def read(x, va, n):
         return b""
 
 
-def compare(marks, o, m, a, b, part):
+def compare(marks, o, m, a, b, part, state="libdone"):
     """Library code: equal bytes are done; a stretch that is mostly unequal stands at another address and counts as todo as a whole."""
     e = same(o, m, a, b)
     if not e or sum(e) < 0.5 * len(e):
         marks.set(a, b, part, "todo")
         return
-    marks.set(a, b, part, "libdone")
+    marks.set(a, b, part, state)
     for i, ok in enumerate(e):
         if not ok:                      # the whole operand, not only its unequal bytes
             marks.state[max(a - marks.va + i // 4 * 4, 0)] = marks.state[a - marks.va + i] = STATES.index("todo") + 1
@@ -117,7 +121,14 @@ def qfe_ranges(summary):
     return out
 
 
-def text(o, m, d, qfe):
+def redirected(d):
+    """(q26x) the operands placerun.py sent to another address of the same constant"""
+    p = os.path.join(d, "equal_constants.tsv")
+    return [int(l.split("\t")[0], 16) for l in open(p) if l.startswith("0x")] if os.path.exists(p) else []
+
+
+def text(o, m, d, qfe, own_ea=False):
+    """own_ea (q26x): the EA SDK's code comes from src/eaonline and its operands point at our own data, so equal bytes are done"""
     import hdrlink
     s = o.section(".text")
     k = Marks(s["va"], s["rsize"])
@@ -136,7 +147,10 @@ def text(o, m, d, qfe):
             k.set(a, b, p, "copied")
         else:
             compare(k, o, m, a, b, p)
-    k.set(EA[0], EA[1], "EA online SDK", "todo")
+    if own_ea:
+        compare(k, o, m, EA[0], EA[1], "EA online SDK", "done")
+    else:
+        k.set(EA[0], EA[1], "EA online SDK", "todo")
     for a, b in qfe:
         k.set(a, b, "Other Xbox libraries" if not (0x227700 <= a < 0x257580) else "Voice library", "copied")
     # start-up functions: an entry of the game's table with an equal function of ours, and the bytes at its place equal, is done
@@ -149,11 +163,37 @@ def text(o, m, d, qfe):
         n = min(hdrlink.startup_size(o, v), end - v)
         n = min((n + 15) // 16 * 16, end - v)
         k.set(v, v + n, None, "copied" if v not in pairs else "done" if all(same(o, m, v, v + n)) else "todo")
+    for v in redirected(d):
+        if k.va <= v < k.va + len(k.state):
+            k.set(v, v + 4, None, "todo")
     return k
 
 
 def in_image(v, secs):
     return any(a <= v < b for a, b in secs)
+
+
+def known_addresses(o):
+    """every data address the game names: a target of a relocation of its code, or a row of config/symbols.csv"""
+    out = set(owners(o)[0])
+    for r in csv.DictReader(open(os.path.join(ROOT, "config", "symbols.csv"), encoding="utf-8", errors="replace")):
+        try:
+            out.add(int(r["address"], 16))
+        except (TypeError, ValueError):
+            pass
+    return sorted(out)
+
+
+def verdict_end(named, kind, a, end):
+    """(q26x, q27x's rule) How far a row of data_redirects.csv can say "another value". The size of a `static` row, and of a `global` row without a
+    known type, is the way to the next name in OUR map; data of the game's next file can lie in between (8,234 "wrong" bytes in q25g, 284 with this
+    rule, none of them a wrong value in our source). So: not at all for a static, for a global up to the next address the game itself names."""
+    if kind == "static":
+        return a
+    if kind == "global":
+        i = bisect.bisect_right(named, a)
+        return min(end, named[i]) if i < len(named) else end
+    return end
 
 
 def data(o, d, name):
@@ -165,15 +205,16 @@ def data(o, d, name):
     osecs = [(q["va"], q["va"] + q["vsize"]) for q in o.sections]
     msecs = [(a, a + len(c)) for _n, a, c in img.secs]
     todo, wrong = STATES.index("todo") + 1, STATES.index("wrong") + 1
-    rows = []
+    rows, named = [], known_addresses(o)
     for r in csv.DictReader(open(os.path.join(d, "data_redirects.csv"))):
         if r["orig"] and r["size"]:
-            rows.append((int(r["orig"], 16), int(r["ours"], 16), int(r["size"]), r["kind"] == "static"))
+            rows.append((int(r["orig"], 16), int(r["ours"], 16), int(r["size"]), r["kind"]))
     rows.sort(key=lambda r: -r[2])      # small objects last: the exact ones win over the inferred stretches
-    for a, mine, n, inferred in rows:
+    for a, mine, n, kind in rows:
         lo, hi = max(a, s["va"]), min(a + n, s["va"] + s["rsize"])
         if lo >= hi:
             continue
+        sure = verdict_end(named, kind, a, a + n)
         x, y = o.read_va(lo, hi - lo), img.rd(mine + lo - a, hi - lo)
         i = 0
         while i < hi - lo:
@@ -186,7 +227,7 @@ def data(o, d, name):
             for z in range(j, j + w):
                 if ok:
                     k.state[z] = todo
-                elif not k.state[z] and not inferred:       # a `static` row's size is the way to the next name: no verdict from it
+                elif not k.state[z] and s["va"] + z < sure:
                     k.state[z] = wrong
             i += w
     k.spans.append((0, len(k.state), "Game data"))
@@ -209,6 +250,42 @@ def data(o, d, name):
                 k.set(s["va"] + a, s["va"] + b, "Library data" if own != "game" else "Game data", "copied" if any(raw[a:b]) else "other")
         i = j
     return k
+
+
+OWN_DATA = [(0x3830E0, 0x3B2354), (0x3B2390, 0x3BFDA8), (0x3C7F70, 0x41A7AC)]       # the game's own share of .rdata and .data; around it the libraries'
+
+
+def read_places(d):
+    """(q26x) [(first, end, state)] of tools/placerun.py, None for a link without that step"""
+    p = os.path.join(d, "data_places.csv")
+    if not os.path.exists(p):
+        return None
+    return [(int(r["first"], 16), int(r["end"], 16), r["state"]) for r in csv.DictReader(open(p))]
+
+
+def placed(o, m, places, name):
+    """(q26x) .rdata / .data / XON_RD of a link with our own data -> (marks, bytes moved by the tool). A byte placerun.py says nothing about is a copy."""
+    s, moved = o.section(name), 0
+    k = Marks(s["va"], s["rsize"])
+    end = s["va"] + s["rsize"]
+    eq = same(o, m, s["va"], end)
+    k.set(s["va"], end, "Library data", "copied")
+    for a, b in OWN_DATA:
+        k.set(a, b, "Game data", "copied")
+    for a, b, state in places:
+        a, b = max(a, s["va"]), min(b, end)
+        if a >= b:
+            continue
+        if state in ("linker", "tool"):         # also where it stands among the libraries' (the EA SDK's texts)
+            k.set(a, b, "Game data", "done")
+            moved += b - a if state == "tool" else 0
+        else:
+            k.set(a, b, "Library data" if state == "library" else None, {"library": "libdone", "zero": "other", "wrong": "wrong"}.get(state, "copied"))
+        for i in range(a - s["va"], b - s["va"]):
+            if not eq[i] and k.state[i] != STATES.index("copied") + 1:
+                k.state[i] = STATES.index("wrong") + 1
+                moved -= state == "tool"
+    return k, moved
 
 
 def owners(o):
@@ -244,7 +321,7 @@ def owners(o):
 owners.cache = None
 
 
-def sections(o, m, qfe, into):
+def sections(o, m, qfe, into, places=None):
     names = dict(XMV="Video and sound libraries", DSOUND="Video and sound libraries", WMADEC="Video and sound libraries",
                  DOLBY="Video and sound libraries", XONLINE="Network libraries", XNET="Network libraries", XON_RD="Network libraries",
                  D3D="Graphics libraries", XGRPH="Graphics libraries")
@@ -272,6 +349,9 @@ def sections(o, m, qfe, into):
                         k.state[i] = STATES.index("todo") + 1
             for a, b in qfe:
                 k.set(a, b, None, "copied")
+            for a, b, state in places or ():    # (q26x) XON_RD: what placerun.py took from the original
+                if state in ("copied", "wrong"):
+                    k.set(a, b, None, state)
         k.count(p, "other", into)
 
 
@@ -286,11 +366,16 @@ def main():
     summary = json.load(open(os.path.join(d, "summary.json")))
     diff = json.load(open(os.path.join(d, "finaldiff.json")))
     qfe = qfe_ranges(summary)
-    parts = {}
-    text(o, m, d, qfe).count("Padding and headers", "other", parts)
+    parts, places, moved = {}, read_places(d), 0
+    text(o, m, d, qfe, places is not None and summary.get("ea_objects", 0) > 0).count("Padding and headers", "other", parts)
     for n in (".rdata", ".data"):
-        data(o, d, n).count("Data", "copied", parts)
-    sections(o, m, qfe, parts)
+        if places is None:
+            data(o, d, n).count("Data", "copied", parts)
+        else:                           # (q26x)
+            k, by_tool = placed(o, m, places, n)
+            k.count("Library data", "copied", parts)
+            moved += by_tool
+    sections(o, m, qfe, parts, places)
     size = os.path.getsize(repo_paths.orig("default.xbe"))
     used = sum(sum(c.values()) for c in parts.values())
     pad = parts.setdefault("Padding and headers", {})
@@ -303,10 +388,15 @@ def main():
                full_matched=full.get("matched"), full_total=full.get("total"),
                final=dict(total=len(diff["rows"]), **{k.replace("-", "_"): v for k, v in ct.items()}), at_address=diff["same_addr"],
                states=total, parts=parts)
+    if places is not None:
+        res["placed_by_tool"], res["redirected_operands"] = moved, len(redirected(d))
     json.dump(res, open(a.out, "w", newline="\n"), indent=1, sort_keys=True)
     print("%-28s %s" % ("part", " ".join("%9s" % s for s in STATES)))
     for p, c in sorted(parts.items(), key=lambda t: -sum(t[1].values())) + [("WHOLE FILE", total)]:
         print("%-28s %s" % (p, " ".join("%9d" % c.get(s, 0) for s in STATES)))
+    if places is not None:
+        print("of the done data %d bytes were put in place by tools/placerun.py, not by the linker; %d operands sent to another address of the same constant "
+              "(todo)" % (moved, res["redirected_operands"]))
     print("wrote", os.path.relpath(a.out, ROOT))
 
 

@@ -2644,8 +2644,8 @@ start-up function registers a destructor, as g_game's constructor does in the ga
 | E | 0x4A1C70-0x4A1F6F | `T x = 0;`, `T x[8] = { 0 };` | as defined |
 | F | 0x4A1F70-0x4A438F | an inline constructor whose constant parts are all 0: `CVec2 x(0.0f, 0.0f)` | as defined |
 | G | 0x4A4390-0x754797 | written by start-up code: a sum of other globals, `StartValue(..)`, a constructor LTCG cannot run, `CVec2 x;` | hash with the compiler's own numbers (bss-order.md 3) |
-| H | 0x754798-0x755F47 | zero statics of functions | code generation |
-| I | from 0x755F48 | D3D side and render state; not understood | ? |
+| H | 0x754798-0x754C77 | zero statics of functions | code generation |
+| I | from 0x754C80 | (q26x) COMMON symbols of the libraries' C objects, first `_OHCD_GlobalPool` | the linker's |
 
 What follows from it:
 
@@ -3003,11 +3003,11 @@ differ, but 3,530 equal: 154 functions read 32.0, 40.0, 60.0, 28.0, 128, 27.0, -
 6. **A jump table one entry short** (0x66310, 0x68980, 0x6C920: byte table 4 bytes early). A case that does nothing has an entry of its own when it says `return` and another one says `break`; with `break` alone it is the default.
 7. **Reads the harness masks:** CB3CarouselComponent 0xBDD90 took 594 (krMenuPromptRightEdgeOnScreen) for 96 (krItemMove, 0x56FFCC), the distance a list moves in the modes that are not 0: a behaviour bug; 0xBD180 the first
    of two equal 224s.
-8. **What the data step cannot say.** An end address (`cmp eax, table + n`) or a negative offset (`g_2dScratch - 0x20`) is the address of our neighbour object; the linked value has no name, so the step sends it where most
+8. **What the data step cannot say.** ((q26x) It can now, for all but 0x8A0E0, 0x18A170 and 0x1AC430: each function is asked by itself.) An end address (`cmp eax, table + n`) or a negative offset (`g_2dScratch - 0x20`) is the address of our neighbour object; the linked value has no name, so the step sends it where most
    readers of that address go: 0x33740 0x43350 0x43570 0x8A0E0 0x8A2B0 0xB5770 0xF9CE0 0x18A170 0x19A050 0x1AC430. No source is wrong there; they become right when our own .data stands in the game's order.
    `&krUnitScale` in a file's own copy of Normalise (0x367C0 0x16D420 0x178E10 0x1AF280 0x1B1780, and 0x128A20) is the header's constant in the game (0x3832AC): the copies would have to be one inline function.
 9. **An empty section still has its alignment.** The first library function 0x1CF537 stood at 0x1CF540 because mvp_stubs.obj had an empty 16-aligned .text in front of it (tools/mvplink.py: alignment 1 now), and dsapi.obj left the odd
-   0x1D6AD1 because of xapiatls.obj's empty 2-aligned .text (`__tls_array` named earlier in finallink.py; its place in the game is not known). 0x1CF537-0x1D7030 is exact now. Open: the RenderWare part follows the imports at
+   0x1D6AD1 because of xapiatls.obj's empty 2-aligned .text (`__tls_array` named earlier in finallink.py). That place was wrong too: 0x1D3E4A-0x1D68B7 stood one byte low; the file belongs behind support.obj ("q26x" 5). Open: the RenderWare part follows the imports at
    0x1D7036, but code_1d7036.obj is 16-aligned with 6 bytes of lead and lands at 0x1D7046, which moves RenderWare, the EA SDK, XHV and libcmt by 0x10 and more (465 functions).
 10. **`// 0x..` behind a definition is the address of the NAME for the data step**, program-wide (tools/datadefs.py `data_address_map`). A file's own copy of a table that another file also has must not carry one: write `// at 0x..`
    (0x89330, 0x8A340 were sent to the other copy).
@@ -3057,5 +3057,113 @@ the file that way. Our own .rdata (352,732) and .data (460,032) stand behind it 
 | RenderWare | 233,120 | no source and no library of this build |
 | library files of another version | 104,848 network, 6,884 voice | an XDK with that version |
 | title pictures | 14,336 | the pictures as source files |
+
+## q27x: the equal functions all at the game's copies; data nobody reads, and four objects declared too small (2026-12-27)
+
+1. **The /OPT:ICF choices of one group are one question: the number of COMDATs in it.** Four choices of the `.text` group show in the game: BuddyRosterName 0x211310 (buddyapi.obj, not XVOICE's fadesc.obj 23), ~DLBufferList
+   0x24FC8C (networkqueue.obj, not libcmt's fpinit.obj), 0x24B2C3 (matherr.obj, not inactivemode.obj or voicechatmode.obj) and 0x251036 (voiceencoder.obj, not voicedecoder.obj). `pads()` of tools/linkicf.py sorts the link's own
+   list with k unreferenced one-byte COMDATs in front, for k = 0, 1, .., and stops where all four are right. On q25g's list that is k = 8 (also 55, 76, 81, 82, 129, ..: 15 of 400 numbers; behind the libraries 27, 45, 78, ..). The
+   simulation gives what q25g's two links showed (k = 0: both wrong; k = 1: only the first), so it can be trusted without trying. tools/finallink.py takes the lists under the debugger (4 minutes) when BuddyRosterName is folded
+   away and links once more with that number. The number belongs to one link: any other source gives another. Proven by link q27b (computed: 47): BuddyRosterName and ~DLBufferList are the game's copies, the EA SDK stands at its
+   addresses, 4,199 game functions equal and 58 equal but for addresses (q25g: 4,020 and 237), of the EA SDK's 94,169 bytes 1,700 differ (88,079), all in address operands. **List every competitor**: link q27a used 31, computed without two
+   one-byte functions of voicechatmode.obj, and one of these took ~DLBufferList's place (0x24E34F). 0x24B2C3 is still wrong in every link, and no number helps: our matherr.obj is loaded behind ldexp.obj (0x24D2D7), the game's between
+   crt0msg.obj and ungetc.obj, although config/library_order.txt names it; 0x24B2C3-0x24D700 stands 3 bytes too low for it. What the game had more or less of is not known (functions that /OPT:REF dropped leave no trace), so no cause in the
+   original is claimed.
+2. **A definition that is too small reads right only while the original's data stands behind it.** `g_hermiteK` was one float, HermiteBasis 0x162070 reads 16 (0x414B00, the Hermite basis); the eight mix bins behind the count
+   0x3F7B90 were missing; the two points tables of a repeated combo start four entries earlier (0x3F75DC, 0x3F7604); `XlUserDefaultConfig` was defined nowhere. The masked harness compare cannot see any of it. Look for game data that no
+   object of ours covers directly behind a covered global whose address is pushed or passed: build/agent_q27x/short.py did that for scalars (0 left).
+3. **A bare address in the source is a pointer into the original's image**: `(void *)0x3EAFD0` (0x828F0, the sound options) needs a definition like everything else.
+4. **Unread data has owners too.** Debug-menu names, tuning file names and the texts of UPnP code (0x3A6A6C-0x3A7850, "User-Agent: PS2") stand in the game although nothing reads them: LTCG drops unread `static` data and the literals of
+   functions the linker drops (tried on a small DLL: 0 of 5 literals left, an unread `extern const char *` with its text stays), not data with external linkage. So they were data with a name; they are defined in the file their
+   neighbours belong to, `extern const` for .rdata, and the comment at each says that nothing reads it. The texts at 0x3B1340-0x3B1378 ("CONTENT-LENGTH", "serviceType", ..) are not of this kind: XONLINE reads them (xonline.lib has them).
+5. **`(global)` rows of data_redirects.csv give the way to the next name as size**: a verdict "wrong value" is only good up to the next address the game's relocations or symbols.csv name. With that rule 8,234 bytes become 284, all explained
+   (docs/research/batches/q27x.md).
+6. **An end address is not a vote for the neighbour.** FeTextDrawA/B compare a pointer with g_feGlowOffsetsData + 8 = 0x409020; ours is the address of g_feBoxShadesData, so the data step moved that table to 0x409020 ("8 : 4"). An address
+   that is the end of the object in front on both sides must not count.
+7. **A body of CVec4::Normalise written out in a file needs the header's 1.0**: include/core/normaliseone.h (one inline function, first used in boottask.cpp, or in track_002.cpp for NormaliseLength), after "q24x" 3. Link q27a: 0x367C0, 0x16D420, 0x178E10, 0x1AF280, 0x1B1780, 0x128A20 equal.
+8. **Placeholder classes with empty slots need a number of slots nobody else has.** CEntTypeB (entitymgr.h, for the player car's 0x3B11A0) had two, like the two empty screens of C_vt_003ABFFC: one table after folding, and the data step
+   sent the screens to the player car's table (0x63B80). With five (link q27b) 0x63B80 is equal, but the table folded with SEntCarBase's and the constructor 0x1A9930 got 0x3B1188. Lengths 1-11 are taken (debug/entitymgr_types.h), so it has
+   12 now: alone in relink q27c, not yet shown by a final link.
+9. **A relink made on a relink folder** names an object `rep_x__rep_x__..` or `rep_x__add_x__..`. relink.source_objects did not know these, and finallink.py took 183 functions from the original without a word. Fixed; the line
+   "game functions: 4257; annotated in compiled src: N" must say 4257 twice.
+
+## q26x: our own data at the game's addresses, without the copy in front (2026-12-27)
+
+Not the target SHA-1. The link that this section measures is build/finallink_q26a (snapshot i40on), placed again with the finished tools.
+
+**1. The recipe.**
+
+    B3_HEADER_CONSTS=1 python tools/finallink.py --snapshot SNAP --out OUT --own-data --blob-libs --fill-missing --own-inits
+    B3_HEADER_CONSTS=1 python tools/placerun.py OUT        # the last step again on a finished link, one minute; --measure, --runs BLOCK
+    python tools/finaldiff.py --dir OUT; python tools/imagestatus.py --dir OUT
+
+`--own-data` takes the place of `--data-at-orig --data-redirect`. The copy of the game's data lies in two sections imagebld drops (B3COPY, B3ZERO). Then tools/placerun.py moves every object of ours to the
+address of its counterpart, rewrites the addresses, and takes from the original only what no object of ours has. **The placing is the tool's work, not the linker's.** Of the game's own data only the
+start-up table (55,832 bytes) stands in place by itself; behind the first shift nothing else does. default.xbe has the original's size, 4,308,992 bytes.
+
+**2. What lies where, and what decides it.** Blocks A to I are those of "p9x", rows H and I corrected there now: 0x754C74 is the last function static (a guard, read by CB3HUDManager::Setup 0x52AB0), and 0x754C80 is
+`_OHCD_GlobalPool`, a COMMON symbol of xapilib's USB driver (operand at 0x3635BF).
+
+| section | from - to | what | order |
+|---|---|---|---|
+| .rdata | 0x36B7C0-0x36BA10 | import table | |
+| | 0x36BA10-0x3830E0 | libraries, RenderWare, EA SDK, native objects | the order in which the linker loaded them |
+| | K 0x3830E8-0x3A8304 | constants | files in link order, in a file as defined |
+| | S 0x3A8304-0x3B1684 | strings and vtables | files in link order, in a file the last made first; a literal belongs to the first file that has it |
+| | P 0x3B1684-0x3B2354 | the compiler's float literals | order of code generation, files in reverse link order |
+| .data | 0x3B2360-0x3BFDA8 | start-up table | |
+| | 0x3BFDA8-0x3C7F70 | libraries | load order |
+| | A 0x3C7F70-0x3F7CA0 | data without a constructor | files in link order, as defined |
+| | B 0x3F7CA0-0x41A7AC | data with an inline constructor, among it 1,522 times the three axis vectors of the maths header | the same |
+| .bss | 0x41A7AC-0x420AD8, then D to I | libraries, then "p9x"'s blocks | D: key16 & 0x3FF of the name, rising; G: the smaller hash of the name and its `$S<n>`, falling |
+
+- **A library loses a literal that a game file has too.** `__real@` and `??_C@` are COMDATs, and the game's files stand in front of the libraries. So a library's own 0.1f at 0x371118 says that the first
+  reader LTCG compiles has no literal: it reads pad.cpp's named constant 0x3A69C4, and later literals go there too ("q24x"). 22 values are like that (list in batches/q26x.md). The other way round, "\n" at 0x3B12BC is read by D3D alone (0x357156, 0x357439, 0x357522): a game file has it in code the linker dropped.
+- **D3D's objects are compiler output like the game's**, so the tables of their header stand in block K (0x3A8088-0x3A8300). XHV's localtalker.obj has equal tables; tools/libplace.py cannot tell them apart.
+
+**3. How the tool finds a place**, strongest first: the object's name and the code that reads it (tools/finaldata.py); the same field of the same instruction in the game; a library section that libplace.py finds unchanged; equal
+stretches in the same order between two objects in place (nobody reads the axis vectors, but the linker keeps their order); equal bytes next to a placed object. Rules that cost bytes until they were there:
+- An object ends at its first difference, unless code reads on behind it. The map says only where the next name begins: 22,240 bytes of nameless axis vectors stood behind physics_002's last vector and went where it went.
+- The end of an object is no vote for its neighbour (q27x): g_feBoxShadesData goes to 0x4094A0, not to g_feGlowOffsetsData + 8 = 0x409020. One address of ours is then two of the game's, and each function says which one it means
+  (tools/finaldata.py `edges`, also for a table's start less a few elements: g_vehicleIds - 8 in 0x74640). In the old recipe too: q25g's data step repeated on a copy has 4,030 equal functions (before 4,020), none lost.
+- Reads of a constant whose value stands at a second address in ours get the game's address (93, all in library code). That steers; the cause is the missing named constant above. imagestatus.py counts them as "todo".
+
+**4. Counting.** data_places.csv has a state for each stretch: `linker` (ours, in place by itself), `tool` (ours, moved), `library`, `copied`, `wrong`, `zero`. The image is made of OUR bytes for the first three, so a wrong count would show as a
+wrong byte. imagestatus.py counts `linker` and `tool` as done only where the finished file is equal, prints how much the tool moved, and never counts a copy. The EA SDK's code counts now (src/eaonline). A `global` row's
+"wrong" ends at the next address the game names (q27x): 8,234 bytes of q25g become 339.
+
+| bytes | done | library | todo | wrong | copied | other |
+|---|---|---|---|---|---|---|
+| q25g, today's rules | 2,129,390 | 754,036 | 650,012 | 339 | 729,738 | 45,477 |
+| q26a | 2,826,395 | 848,650 | 45,241 | 2,681 | 545,046 | 40,979 |
+
+394,355 of the done bytes were moved by the tool. Copied: RenderWare 233,112 of code, 128,704 of fonts (0x3C84D8-0x3E7B98, game artwork: from the user's own default.xbe at build time, never a tracked file), library files of another version 111,795, the title pictures
+14,336, the rest data. Game functions: 4,240 equal, 16 equal but for an address, 1 differs (0xD6D20, one address). Per block:
+
+| block | bytes | ours | library | copied | wrong |
+|---|---|---|---|---|---|
+| libraries' .rdata | 96,544 | 8,960 (EA SDK) | 66,899 | 20,648 | 12 |
+| K | 152,100 | 147,059 | 12 | 5,013 | 0 |
+| S | 37,760 | 29,845 | 64 | 7,540 | 288 |
+| P | 3,280 | 3,276 | 0 | 0 | 0 |
+| start-up table | 55,880 | 55,832 | 48 | 0 | 0 |
+| libraries' .data | 33,224 | 568 | 13,112 | 19,500 | 28 |
+| A | 195,888 | 65,828 | 0 | 129,994 | 33 |
+| B | 142,092 | 138,819 | 0 | 3,108 | 0 |
+| XON_RD | 5,416 | 0 | 4,239 | 1,143 | 32 |
+
+**5. Faults in the tools and tables, repaired.** q26a was linked before these repairs, and two links after it failed on the last two points. Each repair is checked by itself; a complete link with all of them has not been made yet.
+- xapiatls.obj belongs behind support.obj (`__tls_array`), not where "q24x" 9 put it: 0x1D3E4A-0x1D68B7 stood one byte too low.
+- build/map/relocs.csv has 121 "certain" addresses of game code in library code that are none (member offsets such as `lea eax, [ebx + 0x21BF4]` in storul.obj, flag masks, D3D methods). Library code never names the middle of a game
+  function, and the sections XMV to XPP do not name the game at all.
+- The EA objects call `NetTick` 0x243210, a jump to GetTickCount, not 0x1D2238. 0x24DDB3 calls ~CLocalTalker, folded into 0x24FC8C. `func_00011000` is the compiler's vector constructor.
+- A part cut out of the original can lie inside another one; looking up "the last part that begins in front" then finds nothing behind the inner part. 727 names got a zero stand-in of 16 KB each that way.
+- A library section that is found but `differs` says nothing about its inside: _JumpTable + 0x3694 stood for the voice chat mode 0x374DE0, and /OPT:REF dropped the whole mode.
+
+**6. What only steers**, and says nothing about the original: tools/placerun.py as a whole; the two copy sections; unreferenced one-byte COMDATs that choose between equal functions (.text: linkicf.pads(); XNET 1, XONLINE 64: LIBRARY_PADS);
+the section names .rdata$z / .data$z of core/pooldata.cpp; the reads sent to an equal constant.
+
+**7. Left**, by yield: the merge lists of docs/research/batches/q26x.md (named constants, vtables of the flow states at 0x3A9044-0x3AA344 that game/gameobj.cpp only names, data nobody reads, fourteen start-up sums whose operands stand the other way round although the source has the game's order: cause not known). When the source has them,
+the next question is the linker's own order: the hash blocks D and G need every name, K and S one file order.
 
 
