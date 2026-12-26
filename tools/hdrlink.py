@@ -50,25 +50,18 @@ def norm(p):
 
 
 def rows():
-    """{TU (path under src/ without .cpp): row of config/xcu/header_profiles.csv}. A row whose file is gone, or that has none, takes the
-    file of config/xcu/link_order.csv (tools/filerows.py), so files split off or merged since the table was made count too."""
+    """{TU (path under src/ without .cpp): row of config/xcu/header_profiles.csv}, one file per row. The file of a row is the one
+    config/xcu/link_order.csv names (tools/filerows.py), not the table's own `src` column: that lists a file for every row it still holds
+    functions of, and the last of them won (i35on: 41 files with another row's headers, 15 functions lost in the whole-program link)."""
     global _ROWS
     if _ROWS is None:
-        _ROWS, free = {}, {}
-        there = lambda s: os.path.exists(os.path.join(ROOT, s))
+        _ROWS = {}
         with open(os.path.join(ROOT, "config", "xcu", "header_profiles.csv"), encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                files = [s for s in r["src"].split() if there(s)]
-                for s in files:
-                    _ROWS[s[4:-4]] = r
-                if not files:
-                    free[r["row"]] = r
-        order = os.path.join(ROOT, "config", "xcu", "link_order.csv")
-        if os.path.exists(order):
-            with open(order, encoding="utf-8") as f:
-                for q in csv.DictReader(f):
-                    if q["row"] in free and there(q["src"]) and q["src"][4:-4] not in _ROWS:
-                        _ROWS[q["src"][4:-4]] = free.pop(q["row"])
+            prof = {r["row"]: r for r in csv.DictReader(f)}
+        with open(os.path.join(ROOT, "config", "xcu", "link_order.csv"), encoding="utf-8") as f:
+            for q in csv.DictReader(f):
+                if q["row"] in prof and os.path.exists(os.path.join(ROOT, q["src"])):
+                    _ROWS[q["src"][4:-4]] = prof[q["row"]]
     return _ROWS
 
 

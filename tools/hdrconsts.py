@@ -227,7 +227,13 @@ def table():
     print("rows", len(out), "with start-up code", sum(1 for q in out if q[3] != ""), "| alignment cost: segments", c, "vectors", vc, "| profiles", len({q[5] for q in out}), "->", os.path.relpath(TABLE, ROOT))
     print("segments without a const run (only the frame time, or own objects):", miss)
     print("rows whose initialiser order differs from the header order:", [(q[0], q[3], q[5], q[10]) for q in out if "initialiser order" in q[10]])
-def load(): return list(csv.DictReader(open(TABLE)))
+def load():
+    """the profile table; the file of a row comes from link_order.csv where it exists (q15x: the table's own column is older than the splits and moves)"""
+    T = list(csv.DictReader(open(TABLE))); p = os.path.join(ROOT, "config", "xcu", "link_order.csv")
+    new = {q["row"]: q["src"] for q in csv.DictReader(open(p)) if q["row"] and os.path.exists(os.path.join(ROOT, q["src"]))} if os.path.exists(p) else {}
+    taken = set(new.values())       # a row without a file of its own must not answer for a file that has another row
+    for r in T: r["src"] = new.get(r["row"]) or " ".join(s for s in r["src"].split() if s not in taken)
+    return T
 def includes(r): return "".join(f'#include "core/consts/{h}.h"\n' for h in r["headers"].split())
 NATIVE = "struct Dyn { float v; Dyn(); ~Dyn(); }; Dyn::Dyn() { v = 1.5f; } Dyn::~Dyn() { v = 0; }\nextern \"C\" int __cdecl atexit(void (__cdecl *)(void)) { return 0; }\nextern \"C\" int _fltused = 1;\n"
 FIRST = "struct Dyn { float v; Dyn(); ~Dyn(); }; Dyn g_first; extern \"C\" __declspec(dllexport) int Entry0(int a) { return a + 1; }\n"
