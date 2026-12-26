@@ -359,6 +359,14 @@ FILE_STATES = [("done", "Finished, ours", "#3fb950", "built from our source, rig
                ("copied", "Copied", "#8b77c9", "taken from the original, nothing of ours behind it"),
                ("other", "Header and padding", "#56606c", "file header with Microsoft's signature, filler bytes")]
 NOTE = "Finished code of ours still points at the copied data, so it stays finished only once our own data stands in the same places."
+
+
+def note(st):
+    """The line under the list: what "finished" does not say. With --own-data links the data is ours, but placerun.py moved some of it."""
+    if not st.get("placed_by_tool"):
+        return NOTE
+    return (f"{st['placed_by_tool'] / 1024:,.0f} KB of the finished data are ours, but our own tool puts them in the right place after the link; "
+            "the original's linker did that by itself.")
 XBOX_LIBS = ("Video and sound libraries", "Network libraries", "Voice library", "Graphics libraries", "Other Xbox libraries", "C runtime")
 
 
@@ -403,7 +411,7 @@ def left_rows(st):
             ("EA online code", n("EA online SDK", "todo"), "todo", "matches on its own, but not in the right position"),
             ("Xbox libraries", n(XBOX_LIBS, "todo", "wrong"), "todo", "real library files, not in the right position"),
             ("Xbox libraries", n(XBOX_LIBS, "copied"), "copied", "a version of the files that our Xbox SDK does not have"),
-            ("Library data", n("Library data", "todo", "copied", "wrong"), "copied", "should come from the libraries instead of a copy"),
+            ("Library data", n("Library data", "todo", "copied", "wrong"), "copied", "belongs to library versions we do not have"),
             ("RenderWare", n("RenderWare", "todo", "copied", "wrong"), "copied", "extracted from the original; no plan to decompile it"),
             ("Title pictures", n("Title pictures", "todo", "copied", "wrong"), "copied", "artwork, stays a copy")]
     return [r for r in rows if r[1]]
@@ -738,7 +746,7 @@ def svg_blocks(b, today, full_legend=False):
             text(M + 34, ly, _esc(what), fill="#e6edf3", weight=600)
             text(M + 230, ly, f"{n / 1024:,.0f} KB" if n >= 10240 else f"{n / 1024:,.1f} KB", fill="#e6edf3", anchor="end")
             text(M + 250, ly, _esc(todo))
-        text(M + 16, yy + 24 + 20 * len(left), NOTE, size=11)
+        text(M + 16, yy + 24 + 20 * len(left), note(st), size=11)
         text(M, y_leg - 26, f'Test 1 by area <tspan fill="#9aa3ad" font-weight="400" font-size="12">each function compiled on its own; '
              'addresses are not compared</tspan>', size=15, fill="#f0f6fc", weight=600)
     for i, (k, lbl, desc) in enumerate(legend):
@@ -847,7 +855,7 @@ def file_section(b):
     out += [f'<div>{sw(k)}<b>{percent(st["states"].get(k, 0), size)}</b> {_esc(l)} <span class="mut">{_esc(d)}</span></div>' for k, l, _c, d in FILE_STATES]
     out.append("<table><tr><th>What is left</th><th>KB</th><th style=\"text-align:left\">What has to happen</th></tr>")
     out += [f'<tr><td>{sw(k)}{_esc(w)}</td><td>{n / 1024:,.1f}</td><td style="text-align:left">{_esc(t)}</td></tr>' for w, n, k, t in left_rows(st)]
-    out.append(f'</table><p class="mut">{NOTE}</p><h1 style="margin-top:26px">Test 1 by address</h1>')
+    out.append(f'</table><p class="mut">{note(st)}</p><h1 style="margin-top:26px">Test 1 by address</h1>')
     return "\n".join(out)
 
 
