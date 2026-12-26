@@ -87,27 +87,6 @@ bool CVehicleAudioAI::Init(CgsID id, int c)
     return false;
 }
 
-// FUNCTION: 0x00135c20
-// Inline: expanded in Pause and Stop; Init and UpdateIdle (after its asm ClampF) call this copy.
-inline void CVehicleAudioAI::StopIdle()
-{
-    CVoice *voice = m_idleVoices[0];
-    if (voice) {
-        voice->flags37 |= 4;
-        voice->m_fadeA = voice->m_fadeB = 0.5f;
-        m_idleVoices[0] = 0;
-        m_idleIds[0] = 0;
-    }
-    voice = m_idleVoices[1];
-    if (voice) {
-        voice->flags37 |= 4;
-        voice->m_fadeA = voice->m_fadeB = 0.5f;
-        m_idleVoices[1] = 0;
-        m_idleIds[1] = 0;
-    }
-    m_idleFrames = 0;
-}
-
 // FUNCTION: 0x00135900
 // h4h 40 -> MATCH: StopIdle is expanded in both arms and VC merges the copies; the uses of 0 are counted before the merge, which
 // gives the zero ECX. A shared tail behind a goto had ECX and EDX exchanged through the whole function.
@@ -198,6 +177,27 @@ void CVehicleAudioAI::Release()
             m_registered = false;
         }
     }
+}
+
+// FUNCTION: 0x00135c20
+// Inline: expanded in Pause and Stop; Init and UpdateIdle (after its asm ClampF) call this copy.
+inline void CVehicleAudioAI::StopIdle()
+{
+    CVoice *voice = m_idleVoices[0];
+    if (voice) {
+        voice->flags37 |= 4;
+        voice->m_fadeA = voice->m_fadeB = 0.5f;
+        m_idleVoices[0] = 0;
+        m_idleIds[0] = 0;
+    }
+    voice = m_idleVoices[1];
+    if (voice) {
+        voice->flags37 |= 4;
+        voice->m_fadeA = voice->m_fadeB = 0.5f;
+        m_idleVoices[1] = 0;
+        m_idleIds[1] = 0;
+    }
+    m_idleFrames = 0;
 }
 
 // FUNCTION: 0x00135c80

@@ -1,8 +1,31 @@
 // sparks (config/tu_split.csv tu 83, 0x44BF0-0x458C0, .CRT$XCU segment 77).
 // Scrape trails (include/render/sparks.h): allocation, point laying, expiry and drawing. A copy of
 // the skid-mark code (src/render/skids.cpp) for one type of 32 trails.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+
+const float krScrapeLift = 0.0254f;                                     // the strip lies this far above the road
+
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
 #include <d3dx8math.h>
 #include <string.h>
@@ -202,7 +225,7 @@ bool CScrape::AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal
     CSkidPoint np;                      // PORT: np.pos.w is never written (the game's lifted copy leaves w unset too)
     CVec4 &p = np.pos;
     CVec4 lifted = pos;
-    lifted.y += 0.0254f;
+    lifted.y += krScrapeLift;
     CopyXYZ(p, lifted);
     CVec4 src;                          // scratch: the transform's source, then dir and the cross product
     CVec4 &side = np.side;
@@ -365,7 +388,7 @@ void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
             CVec4 c255 = col * 255.0f;
             float halfWidth = LerpF(type->width, type->endWidth, t) * 0.5f;
             CVec4 offset = p->side * halfWidth * vOffset;
-            offset.y = offset.y + 0.0254f;
+            offset.y = offset.y + krScrapeLift;
             CVec4 left;
             left.v = _mm_sub_ps(p->pos.v, offset.v);
             *(RwV3d *)&vtx->x = *(const RwV3d *)&left;

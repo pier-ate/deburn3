@@ -1,6 +1,27 @@
 // Online screen C_vt_003ABECC (config/tu_split.csv tu 256, 0x99510-0x9C330; no .CRT$XCU segment).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "frontend/randomunlock.h"
 #include "assets/idlist.h"
@@ -22,6 +43,19 @@
 #include "frontend/textpanel.h"
 #include "assets/trackregion.h"         // TrackIdRegion
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 256 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const int g_fe_393758[5] = { 709, 712, 714, 710, 713 }; // 0x00393758
+extern const int g_categoryTextIds[9] = { 959, 958, 350, 351, 352, 353, 354, 355, 356 }; // 0x0039376C
+const float krHelpTextHeight = 26.0f;
+
+const CVec2 kHelpPosition(320.0f, 352.0f);                              // 0x004052F0
+const CVec2 kHelpPivot(0.5f, 0.5f);                                     // 0x004052F8
+const CVec2 kHelpPanelAnchor(64.0f, 304.0f);                            // 0x00405300
+const CVec2 kHelpPanelSize(512.0f, 96.0f);                              // 0x00405308
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants256(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x00099510 ?BuildOptionList@COnlineScreen3ABECC@@
 // Builds the list of selectable categories: two fixed entries, then every vehicle category (2-8)
@@ -55,6 +89,188 @@ void COnlineScreen3ABECC::BuildOptionList()
         }
     } while (++cat < 7);
 }
+extern float g_fe_572104[];             // 0x00572104 the scale per item type
+
+// Screen fields the open routine pokes (beyond the named ones in the class).
+#define ONL_FLD(T, base, off) (*(T *)((char *)(base) + (off)))
+// The lobby game record's fields as the open routine reads them.
+#define ONL_GAME(T, game, off) (*(T *)((char *)(game) + (off)))
+
+// The lobby game's track id: low dword at +0xC, high dword at +0x20.
+static __forceinline CgsID OnlGameTrack(void *game)
+{
+    union { struct { unsigned lo, hi; } p; CgsID id; } u;
+    u.p.lo = ONL_GAME(unsigned, game, 0xC);
+    u.p.hi = ONL_GAME(unsigned, game, 0x20);
+    return u.id;
+}
+
+// The lobby game's vehicle id: low dword at +0x24, high dword at +0x28.
+static __forceinline CgsID OnlGameVehicle(void *game)
+{
+    union { struct { unsigned lo, hi; } p; CgsID id; } u;
+    u.p.lo = ONL_GAME(unsigned, game, 0x24);
+    u.p.hi = ONL_GAME(unsigned, game, 0x28);
+    return u.id;
+}
+
+// The tail shared by the first-open paths: the picked track against the unlocked list, then the pick bar item.
+static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
+{
+    if (g_game.trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_6ec])) {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
+    } else {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, true);
+    }
+}
+CgsID PickRandomTrackB();
+CgsID __stdcall PickRandomTrackInRegion(int region);
+void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id);
+
+// FUNCTION: 0x000995f0 ?OpenOnlineScreen995F0@@YG_NPAX0_N@Z
+// i2o 292 -> MATCH: `break` (not `return true`) after the two pick tails and the last Func_9BF20 call, the region search as a
+// plain for loop with the hit inside, both ids built from their two dwords, the screen globals stored through references.
+// Opens the online game-setup screen for the lobby game record `request` (EAX); `screen` and `flag` are on the
+// stack (ret 8). flag: host / join caption and result code. Returns true.
+bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
+{
+    COnlineScreen3ABECC *screen = (COnlineScreen3ABECC *)screenArg;
+    // SetCurrentScreen (frontend/screenmgr.h) written out: the title buffer is taken between its two halves, and the
+    // four stores go through references, which keeps them in this order in front of the title store (i2o).
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFade.m_19fd = false;
+    }
+    unsigned short *title = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 3;
+    void *&current = *(void **)&g_feFade.m_screen;
+    bool &flag27F = g_feFade.m_startFlag;
+    float &timer = g_feFade.m_timer;
+    int &phase = g_feFade.m_phase;
+    current = screen;
+    flag27F = false;
+    timer = 0.0f;
+    phase = 2;
+    ONL_FLD(unsigned short *, screen, 0xEC) = title;
+    if (flag) {
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x417]);
+        ONL_FLD(int, screen, 0xF8) = 0x2C4;
+    } else {
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x8F]);
+        ONL_FLD(int, screen, 0xF8) = 0x2AC;
+    }
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    ONL_FLD(void *, screen, 0xF0) = request;
+    screen->m_f4 = 0;
+    screen->m_mode = ONL_GAME(int, request, 0x14);
+    screen->m_6f0 = ONL_GAME(unsigned char, request, 0x1F);
+    screen->m_6fc = ONL_GAME(char, request, 0x1A) == 1;
+    screen->m_6e8 = 0;
+    screen->m_6ec = 0;
+    ONL_FLD(int, screen, 0x1C0) = 0x2CB;
+    *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
+    ONL_FLD(int, screen, 0x210) = 1;
+    ONL_FLD(short, screen, 0x94) = 1;
+    ONL_FLD(short, screen, 0x96) = 6;
+    ONL_FLD(bool, screen, 0x98) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) > 6;
+    ONL_FLD(bool, screen, 0x99) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) > 6;
+    ONL_FLD(bool, screen, 0x9A) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) != 2;
+    ONL_FLD(bool, screen, 0x9B) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) != 2;
+    ONL_FLD(char, screen, 0x9C) = 0;
+    if (ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) > 6)
+        screen->m_mode = 4;
+    if (ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) != 2) {
+        if (screen->m_mode == 2 || screen->m_mode == 3)
+            screen->m_mode = 0;
+    }
+    ONL_FLD(short, screen, 4) = 0;
+    ONL_FLD(short, screen, 6) = 5;
+    screen->BuildOptionList();
+    screen->m_6f4 = 0;
+    screen->m_6f8 = 0;
+    for (int i = 0; i < screen->m_count; i++) {
+        if (screen->m_optionIds[i] == ONL_GAME(unsigned char, ONL_FLD(void *, screen, 0xF0), 0x1D))
+            screen->m_6f4 = i;
+        if (screen->m_optionIds[i] == ONL_GAME(unsigned char, ONL_FLD(void *, screen, 0xF0), 0x19))
+            screen->m_6f8 = i;
+    }
+    switch (screen->m_mode) {
+    case 0:
+        screen->Func_9AFE0();
+        break;
+    case 1:
+        screen->Func_9B530();
+        break;
+    case 2:
+    case 3:
+    case 4:
+        screen->Func_9BBA0();
+        break;
+    }
+    if (flag) {
+        screen->m_6ec = 0;
+        switch (screen->m_mode) {
+        case 0:
+        case 1:
+            *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
+            OpenScreenPickTail(screen);
+            break;
+        case 2:
+        case 3:
+        case 4:
+            *(CgsID *)((char *)screen + 0x218) = PickRandomUnlocked();
+            return true;
+        }
+    } else {
+        switch (screen->m_mode) {
+        case 0:
+        case 1:
+            if (screen->m_701) {
+                if (screen->m_702)
+                    *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
+                else
+                    Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
+            } else if (screen->m_702) {
+                void *game = ONL_FLD(void *, screen, 0xF0);
+                int region = GetTrackRegion(FindTrackIndex(OnlGameTrack(game)));
+                CgsID pick;
+                pick = PickRandomTrackInRegion(region);
+                *(CgsID *)&screen->m_pairs[0] = pick;
+                for (int i = 0; i < 4; i++) {
+                    if (ONL_FLD(int, screen, 0xFC + i * 4) == g_game.trackList.GetRegion(*(CgsID *)&screen->m_pairs[0])) {
+                        unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
+                        if (type != 0 && type != 6)
+                            g_widgetMgr.m_w0B9C.SetItem(1, i, g_fe_572104[type]);
+                        screen->m_6e8 = i;
+                        break;
+                    }
+                }
+                g_widgetMgr.m_w0B9C.SetItemEnabled(1, true);
+            } else {
+                Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
+            }
+            OpenScreenPickTail(screen);
+            break;
+        case 2:
+        case 3:
+        case 4:
+            if (screen->m_702)
+                *(CgsID *)((char *)screen + 0x218) = PickRandomUnlocked();
+            else
+                Func_9BF20(screen, OnlGameVehicle(ONL_FLD(void *, screen, 0xF0)));
+            break;
+        }
+    }
+    return true;
+}
 
 // FUNCTION: 0x00099b20 ?Slot0@COnlineScreen3ABECC@@
 void COnlineScreen3ABECC::Slot0()
@@ -77,130 +293,6 @@ void COnlineScreen3ABECC::Slot0()
             break;
         }
     }
-}
-
-// FUNCTION: 0x0009ac40
-// Picks a random track id among the listed tracks that are in the list and open in the profile
-// (the same selection as PickRandomTrackA 0x79BF0, without the enabled/name filters).
-// Callers 0x6D801, 0x8CB6F, 0x8D1CE, 0x99714, 0x9985B, 0x99947 ... Returns the id in EDX:EAX.
-CgsID PickRandomTrackB()
-{
-    CgsID id;
-    int count = 0;
-    int i;
-    for (i = 0; i < g_game.trackList.count; i++) {
-        id = g_game.trackList.ids[i];
-        int f = -1;
-        for (int j = 0; j < g_game.trackList.count; j++) {
-            if (g_game.trackList.ids[j] == id) {
-                f = j;
-                break;
-            }
-        }
-        if (f < 0)
-            continue;
-        int t = -1;
-        for (int j = 0; j < kNumTrackVariants; j++) {
-            if (g_trackVariants[j] == id) {
-                t = j;
-                break;
-            }
-        }
-        if (t == -1 || g_calculatedData.m_trackOpen[t])
-            count++;
-    }
-    int pick = g_feRandom.Int() % count;
-    int n = 0;
-    for (i = 0; i < g_game.trackList.count; i++) {
-        id = g_game.trackList.ids[i];
-        int f = -1;
-        for (int j = 0; j < g_game.trackList.count; j++) {
-            if (g_game.trackList.ids[j] == id) {
-                f = j;
-                break;
-            }
-        }
-        if (f < 0)
-            continue;
-        int t = -1;
-        for (int j = 0; j < kNumTrackVariants; j++) {
-            if (g_trackVariants[j] == id) {
-                t = j;
-                break;
-            }
-        }
-        if (t == -1 || g_calculatedData.m_trackOpen[t]) {
-            if (pick == n)
-                break;
-            n++;
-        }
-    }
-    return id;
-}
-
-// The region of a track id (CIdList::GetRegion 0x157630, first letter of its name) is TrackIdRegion in
-// assets/trackregion.h (esc167 replaced this TU's private copy).
-
-// FUNCTION: 0x0009adb0
-// Same as PickRandomTrackB but only counts/picks tracks of the given region.
-// Callers 0x6D820, 0x8CB9B, 0x8D1FA, 0x99981, 0x9A61C. Returns the id in EDX:EAX (this-less, ret 4).
-CgsID __stdcall PickRandomTrackInRegion(int region)
-{
-    CgsID id;
-    int count = 0;
-    int i;
-    for (i = 0; i < g_game.trackList.count; i++) {
-        id = g_game.trackList.ids[i];
-        if (TrackIdRegion(id) == region) {
-            int f = -1;
-            for (int j = 0; j < g_game.trackList.count; j++) {
-                if (g_game.trackList.ids[j] == id) {
-                    f = j;
-                    break;
-                }
-            }
-            if (f >= 0) {
-                int t = -1;
-                for (int j = 0; j < kNumTrackVariants; j++) {
-                    if (g_trackVariants[j] == id) {
-                        t = j;
-                        break;
-                    }
-                }
-                if (t == -1 || g_calculatedData.m_trackOpen[t])
-                    count++;
-            }
-        }
-    }
-    int pick = g_feRandom.Int() % count;
-    int n = 0;
-    for (i = 0; i < g_game.trackList.count; i++) {
-        id = g_game.trackList.ids[i];
-        if (TrackIdRegion(id) == region) {
-            int f = -1;
-            for (int j = 0; j < g_game.trackList.count; j++) {
-                if (g_game.trackList.ids[j] == id) {
-                    f = j;
-                    break;
-                }
-            }
-            if (f >= 0) {
-                int t = -1;
-                for (int j = 0; j < kNumTrackVariants; j++) {
-                    if (g_trackVariants[j] == id) {
-                        t = j;
-                        break;
-                    }
-                }
-                if (t == -1 || g_calculatedData.m_trackOpen[t]) {
-                    if (pick == n)
-                        break;
-                    n++;
-                }
-            }
-        }
-    }
-    return id;
 }
 
 // FUNCTION: 0x00099b90 ?Func_99B90@COnlineScreen3ABECC@@
@@ -356,16 +448,11 @@ void COnlineScreen3ABECC::Func_9A0D0()
 }
 
 extern const int g_fe_393758[];         // 0x00393758 (.rdata: text ids of the page-0 options)
-extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
 // Whether item `mode` of a menu body is flagged disabled (inlined at each use).
-static CVec2 s_textPos    = CVec2(320.0f, 352.0f);      // 0x4052F0 description text box
-static CVec2 s_textPivot  = CVec2(0.5f, 0.5f);          // 0x4052F8
 // esc153: the game passes 0x405300 as the panel anchor (ESI) and 0x405308 as its size (ECX), box height =
 // size.x - 16 (the same pair as 0x98BC0's 0x405180/0x405188).
 extern CVec2 g_fe_4A2F90;               // 0x004A2F90 (0, 0) the panel pivot (esc153: not 0x4A3000)
-static CVec2 s_panelAnchor = CVec2(64.0f, 304.0f);      // 0x405300
-static CVec2 s_panelSize  = CVec2(512.0f, 96.0f);       // 0x405308
 
 struct SMenuRange                       // a number item's range: its value goes from min to max
 {
@@ -478,6 +565,10 @@ static __forceinline void OptionsSfx141440() { g_sfx.Func_141440(); }
 // whole program (keep-ddmin round 4 named this object; sublink with the helper: both EBX = game). Same as
 // OnlineEnterWait's WaitTextBoxOffset (C_vt_003ABE34).
 static __forceinline void PanelTextBoxOffset() { g_feTextBoxParams.offset = CVec2(0.0f, 0.0f); }
+
+extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+CgsID PickRandomTrackB();
+CgsID __stdcall PickRandomTrackInRegion(int region);
 
 // FUNCTION: 0x0009a3a0 ?Func_9A3A0@COnlineScreen3ABECC@@
 // The `profile` local comes before `region`, as in 0x79590: IsTrackOpen never uses its `this`, so only a dead load and
@@ -634,7 +725,7 @@ void COnlineScreen3ABECC::Func_9A3A0()
         // esc153: the texture is read twice (ShowTextPanel's root for the panel, BuildText's for the box): the
         // copy `mov ebx,ecx` keeps the panel's in EBX and the text takes EDI.
         const unsigned short *text = g_textBank->strings[textId];
-        float height = s_panelSize.x - 16.0f;
+        float height = kHelpPanelSize.x - 16.0f;
         int root = g_feFade.m_texDict.m_textureId;
         {
             g_widgetMgr.m_w4A30.m_active = true;
@@ -643,21 +734,22 @@ void COnlineScreen3ABECC::Func_9A3A0()
             PanelTextBoxOffset();
             g_feTextBoxParams.scale = 1.0f;
             g_feTextBoxParams.font = g_graphicsManager.m_font;
-            g_feTextBoxParams.size = 26.0f;
+            g_feTextBoxParams.size = krHelpTextHeight;
             g_feTextBoxParams.a = -1;
             g_feTextBoxParams.b = -1;
             g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade,
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
                                                                         text, &g_feTextBoxParams, 3, 0);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer);
         g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
-        panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A2F90, &s_panelSize, 0x11b, 0);
+        panel->SetupPanelEx(&kHelpPanelAnchor, &g_fe_4A2F90, &kHelpPanelSize, 0x11b, 0);
         return;
     }
     unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);
 }
+CgsID PickRandomTrackB();
 
 // FUNCTION: 0x0009a8d0 ?Func_9A8D0@COnlineScreen3ABECC@@
 // (esc153: MATCH from the written-out ShowTextPanel reading the texture twice (root for the panel, then BuildText's
@@ -755,7 +847,7 @@ void COnlineScreen3ABECC::Func_9A8D0()
         // ShowTextPanel (frontend/textpanel.h) written out: the header inline is declined here (esc153: called
         // out of line, 186 vs 223 instructions).
         const unsigned short *text = g_textBank->strings[textId];
-        float height = s_panelSize.x - 16.0f;
+        float height = kHelpPanelSize.x - 16.0f;
         int root = g_feFade.m_texDict.m_textureId;
         {
             g_widgetMgr.m_w4A30.m_active = true;
@@ -764,20 +856,144 @@ void COnlineScreen3ABECC::Func_9A8D0()
             PanelTextBoxOffset();
             g_feTextBoxParams.scale = 1.0f;
             g_feTextBoxParams.font = g_graphicsManager.m_font;
-            g_feTextBoxParams.size = 26.0f;
+            g_feTextBoxParams.size = krHelpTextHeight;
             g_feTextBoxParams.a = -1;
             g_feTextBoxParams.b = -1;
             g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade,
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
                                                                         text, &g_feTextBoxParams, 3, 0);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer);
         g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
-        panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A2F90, &s_panelSize, 0x11b, 0);
+        panel->SetupPanelEx(&kHelpPanelAnchor, &g_fe_4A2F90, &kHelpPanelSize, 0x11b, 0);
         return;
     }
     unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);
+}
+
+// FUNCTION: 0x0009ac40
+// Picks a random track id among the listed tracks that are in the list and open in the profile
+// (the same selection as PickRandomTrackA 0x79BF0, without the enabled/name filters).
+// Callers 0x6D801, 0x8CB6F, 0x8D1CE, 0x99714, 0x9985B, 0x99947 ... Returns the id in EDX:EAX.
+CgsID PickRandomTrackB()
+{
+    CgsID id;
+    int count = 0;
+    int i;
+    for (i = 0; i < g_game.trackList.count; i++) {
+        id = g_game.trackList.ids[i];
+        int f = -1;
+        for (int j = 0; j < g_game.trackList.count; j++) {
+            if (g_game.trackList.ids[j] == id) {
+                f = j;
+                break;
+            }
+        }
+        if (f < 0)
+            continue;
+        int t = -1;
+        for (int j = 0; j < kNumTrackVariants; j++) {
+            if (g_trackVariants[j] == id) {
+                t = j;
+                break;
+            }
+        }
+        if (t == -1 || g_calculatedData.m_trackOpen[t])
+            count++;
+    }
+    int pick = g_feRandom.Int() % count;
+    int n = 0;
+    for (i = 0; i < g_game.trackList.count; i++) {
+        id = g_game.trackList.ids[i];
+        int f = -1;
+        for (int j = 0; j < g_game.trackList.count; j++) {
+            if (g_game.trackList.ids[j] == id) {
+                f = j;
+                break;
+            }
+        }
+        if (f < 0)
+            continue;
+        int t = -1;
+        for (int j = 0; j < kNumTrackVariants; j++) {
+            if (g_trackVariants[j] == id) {
+                t = j;
+                break;
+            }
+        }
+        if (t == -1 || g_calculatedData.m_trackOpen[t]) {
+            if (pick == n)
+                break;
+            n++;
+        }
+    }
+    return id;
+}
+
+// The region of a track id (CIdList::GetRegion 0x157630, first letter of its name) is TrackIdRegion in
+// assets/trackregion.h (esc167 replaced this TU's private copy).
+
+// FUNCTION: 0x0009adb0
+// Same as PickRandomTrackB but only counts/picks tracks of the given region.
+// Callers 0x6D820, 0x8CB9B, 0x8D1FA, 0x99981, 0x9A61C. Returns the id in EDX:EAX (this-less, ret 4).
+CgsID __stdcall PickRandomTrackInRegion(int region)
+{
+    CgsID id;
+    int count = 0;
+    int i;
+    for (i = 0; i < g_game.trackList.count; i++) {
+        id = g_game.trackList.ids[i];
+        if (TrackIdRegion(id) == region) {
+            int f = -1;
+            for (int j = 0; j < g_game.trackList.count; j++) {
+                if (g_game.trackList.ids[j] == id) {
+                    f = j;
+                    break;
+                }
+            }
+            if (f >= 0) {
+                int t = -1;
+                for (int j = 0; j < kNumTrackVariants; j++) {
+                    if (g_trackVariants[j] == id) {
+                        t = j;
+                        break;
+                    }
+                }
+                if (t == -1 || g_calculatedData.m_trackOpen[t])
+                    count++;
+            }
+        }
+    }
+    int pick = g_feRandom.Int() % count;
+    int n = 0;
+    for (i = 0; i < g_game.trackList.count; i++) {
+        id = g_game.trackList.ids[i];
+        if (TrackIdRegion(id) == region) {
+            int f = -1;
+            for (int j = 0; j < g_game.trackList.count; j++) {
+                if (g_game.trackList.ids[j] == id) {
+                    f = j;
+                    break;
+                }
+            }
+            if (f >= 0) {
+                int t = -1;
+                for (int j = 0; j < kNumTrackVariants; j++) {
+                    if (g_trackVariants[j] == id) {
+                        t = j;
+                        break;
+                    }
+                }
+                if (t == -1 || g_calculatedData.m_trackOpen[t]) {
+                    if (pick == n)
+                        break;
+                    n++;
+                }
+            }
+        }
+    }
+    return id;
 }
 
 // FUNCTION: 0x0009afe0 ?Func_9AFE0@COnlineScreen3ABECC@@
@@ -1080,8 +1296,6 @@ void COnlineScreen3ABECC::Func_9BBA0()
     }
 }
 
-extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
-
 // CIdList::IsEnabled (0x1575A0) inlined: an absent ID counts as enabled.
 static __forceinline bool IdListIsEnabled(const CIdList *list, CgsID id)
 {
@@ -1194,186 +1408,6 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
     }
 }
 
-// Screen fields the open routine pokes (beyond the named ones in the class).
-#define ONL_FLD(T, base, off) (*(T *)((char *)(base) + (off)))
-// The lobby game record's fields as the open routine reads them.
-#define ONL_GAME(T, game, off) (*(T *)((char *)(game) + (off)))
-
-// The lobby game's track id: low dword at +0xC, high dword at +0x20.
-static __forceinline CgsID OnlGameTrack(void *game)
-{
-    union { struct { unsigned lo, hi; } p; CgsID id; } u;
-    u.p.lo = ONL_GAME(unsigned, game, 0xC);
-    u.p.hi = ONL_GAME(unsigned, game, 0x20);
-    return u.id;
-}
-
-// The lobby game's vehicle id: low dword at +0x24, high dword at +0x28.
-static __forceinline CgsID OnlGameVehicle(void *game)
-{
-    union { struct { unsigned lo, hi; } p; CgsID id; } u;
-    u.p.lo = ONL_GAME(unsigned, game, 0x24);
-    u.p.hi = ONL_GAME(unsigned, game, 0x28);
-    return u.id;
-}
-
-// The tail shared by the first-open paths: the picked track against the unlocked list, then the pick bar item.
-static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
-{
-    if (g_game.trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_6ec])) {
-        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
-    } else {
-        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, g_fe_572104[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, true);
-    }
-}
-
-// FUNCTION: 0x000995f0 ?OpenOnlineScreen995F0@@YG_NPAX0_N@Z
-// i2o 292 -> MATCH: `break` (not `return true`) after the two pick tails and the last Func_9BF20 call, the region search as a
-// plain for loop with the hit inside, both ids built from their two dwords, the screen globals stored through references.
-// Opens the online game-setup screen for the lobby game record `request` (EAX); `screen` and `flag` are on the
-// stack (ret 8). flag: host / join caption and result code. Returns true.
-bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
-{
-    COnlineScreen3ABECC *screen = (COnlineScreen3ABECC *)screenArg;
-    // SetCurrentScreen (frontend/screenmgr.h) written out: the title buffer is taken between its two halves, and the
-    // four stores go through references, which keeps them in this order in front of the title store (i2o).
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
-        g_feFade.Reset();
-        g_feFade.m_19fd = false;
-    }
-    unsigned short *title = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 3;
-    void *&current = *(void **)&g_feFade.m_screen;
-    bool &flag27F = g_feFade.m_startFlag;
-    float &timer = g_feFade.m_timer;
-    int &phase = g_feFade.m_phase;
-    current = screen;
-    flag27F = false;
-    timer = 0.0f;
-    phase = 2;
-    ONL_FLD(unsigned short *, screen, 0xEC) = title;
-    if (flag) {
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x417]);
-        ONL_FLD(int, screen, 0xF8) = 0x2C4;
-    } else {
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x8F]);
-        ONL_FLD(int, screen, 0xF8) = 0x2AC;
-    }
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    ONL_FLD(void *, screen, 0xF0) = request;
-    screen->m_f4 = 0;
-    screen->m_mode = ONL_GAME(int, request, 0x14);
-    screen->m_6f0 = ONL_GAME(unsigned char, request, 0x1F);
-    screen->m_6fc = ONL_GAME(char, request, 0x1A) == 1;
-    screen->m_6e8 = 0;
-    screen->m_6ec = 0;
-    ONL_FLD(int, screen, 0x1C0) = 0x2CB;
-    *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
-    ONL_FLD(int, screen, 0x210) = 1;
-    ONL_FLD(short, screen, 0x94) = 1;
-    ONL_FLD(short, screen, 0x96) = 6;
-    ONL_FLD(bool, screen, 0x98) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) > 6;
-    ONL_FLD(bool, screen, 0x99) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) > 6;
-    ONL_FLD(bool, screen, 0x9A) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) != 2;
-    ONL_FLD(bool, screen, 0x9B) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) != 2;
-    ONL_FLD(char, screen, 0x9C) = 0;
-    if (ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) > 6)
-        screen->m_mode = 4;
-    if (ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) != 2) {
-        if (screen->m_mode == 2 || screen->m_mode == 3)
-            screen->m_mode = 0;
-    }
-    ONL_FLD(short, screen, 4) = 0;
-    ONL_FLD(short, screen, 6) = 5;
-    screen->BuildOptionList();
-    screen->m_6f4 = 0;
-    screen->m_6f8 = 0;
-    for (int i = 0; i < screen->m_count; i++) {
-        if (screen->m_optionIds[i] == ONL_GAME(unsigned char, ONL_FLD(void *, screen, 0xF0), 0x1D))
-            screen->m_6f4 = i;
-        if (screen->m_optionIds[i] == ONL_GAME(unsigned char, ONL_FLD(void *, screen, 0xF0), 0x19))
-            screen->m_6f8 = i;
-    }
-    switch (screen->m_mode) {
-    case 0:
-        screen->Func_9AFE0();
-        break;
-    case 1:
-        screen->Func_9B530();
-        break;
-    case 2:
-    case 3:
-    case 4:
-        screen->Func_9BBA0();
-        break;
-    }
-    if (flag) {
-        screen->m_6ec = 0;
-        switch (screen->m_mode) {
-        case 0:
-        case 1:
-            *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
-            OpenScreenPickTail(screen);
-            break;
-        case 2:
-        case 3:
-        case 4:
-            *(CgsID *)((char *)screen + 0x218) = PickRandomUnlocked();
-            return true;
-        }
-    } else {
-        switch (screen->m_mode) {
-        case 0:
-        case 1:
-            if (screen->m_701) {
-                if (screen->m_702)
-                    *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
-                else
-                    Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
-            } else if (screen->m_702) {
-                void *game = ONL_FLD(void *, screen, 0xF0);
-                int region = GetTrackRegion(FindTrackIndex(OnlGameTrack(game)));
-                CgsID pick;
-                pick = PickRandomTrackInRegion(region);
-                *(CgsID *)&screen->m_pairs[0] = pick;
-                for (int i = 0; i < 4; i++) {
-                    if (ONL_FLD(int, screen, 0xFC + i * 4) == g_game.trackList.GetRegion(*(CgsID *)&screen->m_pairs[0])) {
-                        unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
-                        if (type != 0 && type != 6)
-                            g_widgetMgr.m_w0B9C.SetItem(1, i, g_fe_572104[type]);
-                        screen->m_6e8 = i;
-                        break;
-                    }
-                }
-                g_widgetMgr.m_w0B9C.SetItemEnabled(1, true);
-            } else {
-                Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
-            }
-            OpenScreenPickTail(screen);
-            break;
-        case 2:
-        case 3:
-        case 4:
-            if (screen->m_702)
-                *(CgsID *)((char *)screen + 0x218) = PickRandomUnlocked();
-            else
-                Func_9BF20(screen, OnlGameVehicle(ONL_FLD(void *, screen, 0xF0)));
-            break;
-        }
-    }
-    return true;
-}
-
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const int g_fe_393758[5] = { 709, 712, 714, 710, 713 }; // 0x00393758
-extern const int g_categoryTextIds[9] = { 959, 958, 350, 351, 352, 353, 354, 355, 356 }; // 0x0039376C
 CVec2 g_fe_4A2F90;                                       // 0x004A2F90
 // ==== end of data ====

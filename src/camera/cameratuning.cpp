@@ -1,5 +1,26 @@
 // Camera tuning and replay keyframes (config/tu_split.csv tu 447, 0x15DC60-0x163DF0). Only the
 // small functions are decompiled so far. Placeholder names.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <xmmintrin.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
@@ -30,83 +51,17 @@
 #include "input/options.h"
 #include <stdio.h>
 
+// The file's own constants, in the game's order (row 443 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15DC (p5x: a constant array in the game)
+
 int FindVehicleIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30 (include/frontend/online/screens_C_vt_003ABF34.h)
 extern int g_replayCameraBase;          // 0x0047A134
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
+void ReleaseSlot(unsigned __int64 id);
 
-// FUNCTION: 0x0015dc60
-bool C_vt_003A975C::Prepare(CShotParams *p)
-{
-    if (m_slot >= 5 && m_slot <= 7)
-        p->m_fov = 60.0f;
-    else
-        p->m_fov = 90.0f;
-    m_carId = ((CShotCar *)g_slotCars[m_racer].car)->m_204;
-    return true;
-}
-
-// 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; this = ESI), as 0x160080 needs (esc562): after a member call
-// VC re-leas `&a` for the next call (the game's lea eax,[esp+0x20]) where a free function's pointer argument stays CSE'd
-// in ESI. (esc564 made it the real member tree-wide, replacing esc562's TU-local CMatrixOrthoView.)
-
-// FUNCTION: 0x0015dcb0
-// GetQuatOf(q, m) (core/matrix.h): the game sets up the matrix (EAX) before the quat pointer (ECX); a member call sets `this` last (match_m35).
-// Places the shot for one of the in-car/chase views (m_slot): the car's matrix with its row 3 moved to the
-// eye point and, for the look-at views, turned towards the aim point; the result goes to out as a quaternion
-// and position. The CVec4 operators and TransformPoint are called out of line here (inline_depth(0)).
-void C_vt_003A975C::V04(CCamOut *out, float dt)
-{
-    if (m_slot == 4)
-        return;
-    CMatrix m;
-    m = *(CMatrix *)m_carId;
-    CVec4 v;
-    switch (m_slot) {
-    case 1:
-        v = *m_0c;
-        v.y += 0.25f;
-        m.row[2] *= -1.0f;
-        m.row[0] *= -1.0f;
-        m.row[3] = TransformPoint(*(CMatrix *)m_carId, v);
-        break;
-    case 0:
-        m.row[3] = TransformPoint(*(CMatrix *)m_carId, *m_0c);
-        {
-            float d = ((CShotRacer *)g_raceState.racers[m_racer])->m_boost - 1.0f;
-            out->m_10 = (1.0f - d * d) * g_k3A795C + 90.0f;
-        }
-        break;
-    case 2:
-        v = TransformPoint(*(CMatrix *)m_carId, m_0c[1]);
-        m.row[3] = TransformPoint(*(CMatrix *)m_carId, m_0c[0]);
-        m = CamLookAt(&m, &v, &g_camUp);
-        break;
-    case 3:
-        v = TransformPoint(*(CMatrix *)m_carId, m_0c[1]);
-        m.row[3] += *m_0c;
-        m = CamLookAt(&m, &v, &g_camUp);
-        break;
-    case 5:
-        v = TransformPoint(*(CMatrix *)m_carId, g_camAimPts[m_08][0]);
-        m.row[3] = TransformPoint(*(CMatrix *)m_carId, g_camEyePts[m_08][0]);
-        m = CamLookAt(&m, &v, &g_camUp);
-        break;
-    case 6:
-        v = TransformPoint(*(CMatrix *)m_carId, g_camAimPts[m_08][1]);
-        m.row[3] = TransformPoint(*(CMatrix *)m_carId, g_camEyePts[m_08][1]);
-        m = CamLookAt(&m, &v, &g_camUp);
-        break;
-    case 7:
-        v = TransformPoint(*(CMatrix *)m_carId, g_camAimPts[m_08][2]);
-        m.row[3] = TransformPoint(*(CMatrix *)m_carId, g_camEyePts[m_08][2]);
-        m = CamLookAt(&m, &v, &g_camUp);
-        break;
-    }
-    CQuatPos *pose = (CQuatPos *)&out->quat;
-    GetQuatOf(pose->rot, m);
-    pose->pos.v = m.row[3].v;
-}
+extern float g_camAimLimit;             // 0x003F7228 (0.2)
+extern float g_camAimStep;              // 0x003F722C (0.3)
 
 static __forceinline CVec4 DivSplat(const CVec4 &v, float s)
 {
@@ -114,291 +69,6 @@ static __forceinline CVec4 DivSplat(const CVec4 &v, float s)
     CVec4 r;
     r.v = _mm_div_ps(v.v, _mm_load1_ps(&t));
     return r;
-}
-
-// Sign of x as +-1.0 (sign bit with the exponent of 1.0).
-static __forceinline float UnitSignF(float x)
-{
-    union { float f; unsigned int u; } s;
-    s.f = x;
-    s.u = (s.u & 0xbf800000) | 0x3f800000;
-    return s.f;
-}
-
-extern float g_camAimLimit;             // 0x003F7228 (0.2)
-extern float g_camAimStep;              // 0x003F722C (0.3)
-struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
-// The same racer seen from +0x10 (V04 0x160080 forms racer + 0x10 first: esc250, from decompdecomp).
-struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 position
-
-// FUNCTION: 0x00160080 ?V04@C_vt_003A9AB8@@UAEXPAUCCamOut@@M@Z
-// esc562: 4 -> MATCH: Orthonormalise called as a CMatrix member (then a TU-local view, the real member since esc564): after the member call VC
-// re-leas &a for GetQuatOf (the game's lea eax,[esp+0x20]); with the free Orthonormalise(&a) it keeps &a in ESI.
-// GetQuat as a member of the quaternion (this = q, the old lead) gave the order but still mov eax,esi (4).
-// History (best score 4: esc250 ported ddc's body (racer + 0x10, look = a, CMatrix temporaries, ternary roll, quat/pos stored back) and made g_k395D78 opaque (cameratuning.rdata.nogl.cpp: a known 57.29578 lets VC fold `0.0f - x*k`), 319 -> 6; GetQuatOf(pose->rot, a) gives the game's EAX-before-ECX order (4) but passes &a in ESI kept from Orthonormalise where the game re-does lea eax,[esp+0x20] (the game's 0xFF270 never writes ESI); a.GetQuat: lea right, order wrong (6); esc271: (CMatrix*)a.row, *(CMatrix*)&a.row[0], a CMatrix* local, a const reference, forceinline pointer wrappers in either parameter order all 4 (mov eax,esi). The game re-leas &a after 0xFF270 at 0x15CDCB too, but keeps ESI across the call at 0x109A27, so ESI is known preserved; only the member call form re-leas here. Lead: 0x11B10 as a member of the quaternion (this = q in ECX, set up last; matrix in EAX); needs a header change. Before: the same shape as CCamRig::Prepare 0x15A970 (aim matrix steered by capped yaw/pitch steps, roll levelled, Orthonormalise), so expect the same slot-layout and register differences; tried: nothing yet)
-// Re-aims the shot held in `out` at racer m_10: the quat/pos in out give the current pose; the yaw and
-// pitch toward the racer are capped by steps scaled by out->m_10 (the fov), the roll is levelled, the
-// fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
-void C_vt_003A9AB8::V04(CCamOut *out, float dt)
-{
-    if (m_20 != 0)
-        return;
-    CMatrix rot;
-    CAimRacerBody *racer = (CAimRacerBody *)((char *)g_raceState.racers[m_10] + 0x10);
-    CQuatPos *pose = (CQuatPos *)&out->quat;
-    CMatrix a;
-    a = pose->ToMatrix();
-    CMatrix look;
-    look = a;
-    NormaliseLook(&look);
-    CVec4 d;
-    d.v = TransformPoint(look, racer->m_pos).v;
-    float s = d.Length();
-    float yaw = ATan2(d.x, d.GetZ()) * g_k395D78;
-    s = d.y / s;
-    float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
-    float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
-    float lim = out->m_10 * g_camAimLimit;
-    if (Abs(yaw) > lim)
-        yaw = yaw - UnitSignF(yaw) * lim;
-    else
-        yaw = 0.0f;
-    if (Abs(pn) > step) {
-        pn = pn - UnitSignF(pn) * step;
-    } else {
-        float r = a.row[2].y;
-        float p2 = ATan2(r, Sqrt(1.0f - r * r)) * g_k395D78;
-        float x2 = UnitSignF(p2) * step + pn;
-        pn = (Abs(p2) > Abs(x2)) ? x2 : p2;
-    }
-    CVec4 d4;
-    d4.v = _mm_sub_ps(racer->m_pos.v, a.row[3].v);
-    CVec4 q;
-    q.z = FovFromDist(d4.Length()) - out->m_10;
-    q.x = pn;
-    q.y = yaw;
-    CVec4 ang;
-    ang.v = q.v;
-    out->m_10 = out->m_10 + ang.z;
-    CVec4 saved;
-    saved.v = a.row[3].v;
-    a.row[3].v = _mm_setzero_ps();
-    rot = CMatrix::Rotation(a.row[1], ang.y);
-    {
-        CMatrix t = a * rot;
-        a = t;
-    }
-    rot = CMatrix::Rotation(a.row[0], ang.x);
-    {
-        CMatrix t = a * rot;
-        a = t;
-    }
-    float roll;
-    if (Abs(a.row[0].y) <= g_k384208) {
-        roll = (a.row[1].Dot(g_camUp) < 0.0f) ? 180.0f : 0.0f;
-    } else {
-        float r = a.row[0].y;
-        roll = 0.0f - ATan2(r, Sqrt(1.0f - r * r)) * g_k395D78;
-    }
-    rot = CMatrix::Rotation(a.row[2], roll);
-    {
-        CMatrix t = a * rot;
-        a = t;
-    }
-    a.row[3].v = saved.v;
-    a.Orthonormalise();
-    GetQuatOf(pose->rot, a);
-    pose->pos.v = a.row[3].v;
-}
-
-// mvp_loop52 draft constants (.rdata of 0x15F5E0).
-static const float kShotMinDist = 15.0f;        // 0x003B16B4
-static const float kShotMaxDist = 50.0f;        // 0x003B16B8
-#define kShotSide g_k3A7F34                     // 0x003A7F34 10.0f side offset of the far edge (mode 1)
-static const float kShotEyeHeight = 4.25f;      // 0x003A1514 (mode 1)
-static const float kShotFovAhead = 60.0f;       // 0x003B17E8 (mode 1)
-static const float kShotRoadsideHeight = 2.5f;  // 0x003A2D50 (mode 0)
-#define kShotFovRoadside g_k3A795C              // 0x003A795C 25.0f (mode 0)
-
-// (f22a: RoadFind 0x1752A0 lives in its home TU, src/ai/ai_016.cpp; the MVP copy that sat here is gone)
-
-// The arguments are references: the game reads the members again in each arm (k2p).
-static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &node, CRoadSeg *const &seg)
-{
-    CVec4 v;
-    if (side == 1)
-        ((CAILaneView *)seg)->Right0(node, &v);
-    else
-        ((CAILaneView *)seg)->Right1(node, &v);
-    v.Normalise();
-    return v;
-}
-
-// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (MATCH since m16r, 22 -> 0: `m_1C == 0` in an int in front and NO `seg` local, m_08 read in the call itself, plus the volatile g_camAimLimit; history: m15r unchanged, 21 forms on top of the volatile g_camAimLimit: `m_1C == 0` in an int before `seg` gives the game's `sete al` and push order, but the seg / node reads go wrong (106); m8r unchanged, 43 forms of the last BlendKeys on top of the volatile g_camAimLimit (16): m_1C == 0 as a local or a ternary, equal arms on each argument 16-218, `m_1C ? m_18 : m_18` gives other registers but 35; m4c unchanged, 47 forms: 16 with g_camAimLimit read through volatile, not kept; k2p 103 -> 22: BlendKeys writes
-// its two points through a pointer (so the members are read again after it), `seg` read before the last BlendKeys with ShotLanePoint's arguments by
-// reference (46; either alone 183-224), the mode-0 tail in an `if (m_20 == 0)` block, which gives every stack slot of the game. Left: `sete al` (ours cl) and
-// the push order of the last BlendKeys, `lim`'s operand order (4 forms, no effect). i9p unchanged, 16 forms: references or
-// pointers to m_08 / m_18, m_1C == 0 written otherwise, the lim product in 3 operand orders (all 103); ShotLanePoint inline in the
-// body 208, its arguments by reference 163. The callees write what the game's do. i8p 148 -> 103: RoadWalk without its pin; one `look` for both modes 117, the tail of mode 0 in a helper 153. i5p 440 -> 148 (~2,100 climbed forms + 60 by hand): mode 1 keeps the eye and the
-// pose in one matrix as V04 0x15DCB0 does (`look = CamLookAt(&look, ..)`), the way ahead is scaled and added in d itself; mode 0 reads both node indices
-// before the first search, takes both BlendKeys results before subtracting the racer's position, adds the lane point last; the yaw reads d.GetZ(), `rel` is a const
-// reference, the roll is named (its Rotation result then has a slot of its own: frame 0x234). Left: the game reads m_1C / m_18 / m_08 again after mode 0's
-// last BlendKeys (ours keeps them in registers; exposing w or an array changes nothing), the clamps' slots, mode 1's matrix slot. h18a 506 -> 440: RoadWalk's
-// frac and idx without pins (474), road->m_track read into a local before the first BlendKeys; h11a 515 -> 506: `rel` by Vec4Sub, the roll written
-// in the Rotation call (252 climbed forms); left: EBX / ESI for +0x18 / +8 swapped, the three clamp slots, the node index in EDI; w60d 555 -> 515 with a HARNESS repair only (harness/camera/cameratuning.drv.cpp: the RoadFind stand-in stores a global, so its callers cannot keep a memory load or the Score result across it: mode 0's XMM4 forward is gone, the game re-reads [this+0xC]; the real RoadFind is a pure leaf in the harness but the game's callers treat it as writing memory); tried and reverted (w60d): `unsigned short n = load; m_18 = n;` before the stores (533) and `m_18 = load; n = m_18;` right after it (543; the game forwards the loaded DX into n with a late zero-extension, ours reloads [esi]; that extra read gives &m_18 4 references against the game's 3, hence the ESI/EBX home swap), a file-local ClampF taking (lo, hi, x) for the slot order lo 0x10 / hi 0x18 / x 0x24 (515, no change); w53c 555 unchanged (insns 614 of 626, skeleton diff 92): the node test reads `CRoadNode *nd = m_08->Node(m_18)` / `nd->m_seg[1]` (same code as the byte offsets, readable); tried and reverted: the eye copied as four scalar `from.row[3].x = m.x ..` statements gives the game's four integer-register copy and one insn less (627 of 626) but `from` drops to the bottom of the frame (0x244, 618); `float *frac = &m_0C; *frac = Score(..)` (685); left: mode 0 keeps the Score result in XMM4 and reads it for both BlendKeys calls where the game re-reads [this+0xC] (the value is forwarded across the two RoadFind calls in ours: the game does not forward it, cause not found), ClampF slot order (game lo 0x10 / hi 0x18 / x 0x24); w49a 597 -> 555, frame now 0x234 = the game's: mode 1 copies the Lerp midpoint into the eye (`from.row[3] = m`, the game's four integer-register copy right after the Lerp) BEFORE the AILaneRight3 / Normalise / t computation, and adds the eye height with `from.row[3].y = from.row[3].y + kShotEyeHeight` after t (the game reads [eye.y] there); `CVec4 m; m = Lerp()` gives the same code as `CVec4 m = Lerp()`; `from.row[3] = Lerp(..)` with t read from `from.row[3]` gives the game's GPR copy straight from the Lerp slot but puts `from` at the top of the frame (572, 163 !s rows) -- the game keeps both a Lerp slot m (0x40, re-read for t) and an eye copy, so m is a variable, the copy is GPR; left: slot order (ClampF's x/lo/hi slots 0x24/0x10/0x18 in the game vs 0x10/0x18/0x24, `this` at [esp+0x1c] vs 0x20), ebx/esi homes of &m_08/&m_18; previously: w39c 966 -> 597 (insns 622 of 626, skeleton diff 208 -> 86), structural repair of the MVP draft: `switch (m_20) { case 1: .. case 0: .. }` with case 1 FIRST (the game tests 0 then 1 with `sub ecx,0; je; dec ecx; jne` and lays case 1 out first); the distance clamps are core/maths.h ClampF(x, 15, 50) (the game's stack-slot maxss/minss; 966 -> 828); the lane arms write ONE vector q in place (`Right0(n, &q); q.Normalise(); q = p + q * kShotSide`, so VC merges the identical tails as the game does; operator*(float) = the spill + lea + movss chain; the old per-arm `v` locals gave duplicated tails) 828 -> 614; the shot's mid point is `Lerp(p, q, 0.5f)` (the game's esi/edi pointer asm, exact); `from` has only row 3 written (CamLookAt reads the eye; the draft's identity rows were extra stores); `CMatrix look; look = CamLookAt(..)` (the game copies the four rows out of the return slot); mode 0 builds `a`/`look` rows from g_vecX/Y/Z (`.v` movaps loads, the game reads .rdata 0x3F8110..), `{ CMatrix t = a * rot; a = t; }` for the three products (as V04 0x160080), `rel.Dot(*(CVec4 *)(rc + 0x10))` without a fwd copy. Left (597): stack-slot rows (frame 0x234 vs 0x224, 183 !s rows), regalloc (ebx/esi home swap for &m_18/&m_08, edx/ecx), and mode 0 caches the Score result in XMM4 (`movaps xmm4,xmm0`) where the game stores it and re-reads `[this+0xc]` for each BlendKeys argument (not found; RoadFind/BlendKeys real bodies are linked, Score is a stand-in: mode 1's re-reads agree); the lim/step order: with lim first VC turns step into (g_camAimStep / m_74) * m_10, with step first lim's multiply operands swap (`movss xmm3,[m_10]; mulss xmm3,[g_camAimLimit]`); tried `lim = m_10 * g_camAimLimit` (same))
-// Activates the shot (CPlayerFlow::Func_167CE0 calls slot 2 with flow+0x250 when it switches to this camera; the
-// race finish switches to it). The shot follows racer m_10's road position (m_08/m_18, the fraction m_0C from the
-// key score). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the road's edge, looks
-// further along the road from 4.25 m up (fov 60). Mode 0: the farther of the two neighbouring roads (or the side
-// the racer's road continues on) at 2 x speed (15..50 m) ahead, 2.5 m up at the lane edge, aimed at the racer
-// with capped steps (as V04), fov 25, then Place(out, 5).
-bool C_vt_003A9AB8::V02(CCamOut *out)
-{
-    CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_10];
-    char *rc = (char *)racer;
-    m_18 = *(unsigned short *)(rc + 0x18C8);
-    m_08 = *(CRoadSeg **)(rc + 0x18C4);
-    m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
-    switch (m_20) {
-    case 1: {
-        float ahead = ClampF(*(float *)(rc + 0x64), kShotMinDist, kShotMaxDist);
-        m_18 = *(unsigned short *)(rc + 0x18C8);
-        m_08 = *(CRoadSeg **)(rc + 0x18C4);
-        m_0C = 0.0f;
-        unsigned short n = m_18;
-        unsigned char sid = m_08->m_id;
-        RoadFind(m_08, n, 0, &sid, &n, true);
-        CRoadSeg *road = &g_roadSegs[sid];
-        RoadWalk(ahead, &m_0C, &road, &n, 0);
-        CVec4 p;
-        p.v = BlendKeys(n, (CKeyIndex *)road->m_track, 1, m_0C).v;
-        CRoadNode *nd = m_08->Node(m_18);
-        CVec4 q;
-        if (nd->m_seg[1] == 0xFF) {
-            ((CAILaneView *)road)->Right0(n, &q);
-            q.Normalise();
-            q.v = _mm_add_ps(p.v, (q * kShotSide).v);
-        } else if (nd->m_seg[0] == 0xFF) {
-            ((CAILaneView *)road)->Right1(n, &q);
-            q.Normalise();
-            q.v = _mm_add_ps(p.v, (q * kShotSide).v);
-        } else {
-            unsigned short n2 = n;
-            CRoadSeg *seg2 = road->Step(&n2, 1);
-            q = BlendKeys(n2, (CKeyIndex *)seg2->m_track, 0, m_0C);
-        }
-        CMatrix look;       // only the eye (row 3) is read by CamLookAt: rows 0-2 stay unset as in the game
-        look.row[3] = Lerp(p, q, 0.5f);
-        CVec4 d;
-        AILaneRight3(n, (CAILaneView *)road, &d);
-        d.Normalise();
-        d = d * ahead;
-        d = Vec4Add(d, look.row[3]);
-        look.row[3].y = look.row[3].y + kShotEyeHeight;
-        look = CamLookAt(&look, &d, &g_camUp);
-        out->Pose().FromMatrix(look);
-        out->m_10 = kShotFovAhead;
-        break;
-    }
-    case 0: {
-        m_18 = *(unsigned short *)(rc + 0x18C8);
-        m_08 = *(CRoadSeg **)(rc + 0x18C4);
-        m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
-        unsigned short nA = m_18, nB = m_18;    // both before the first search, as in the game
-        unsigned char sidA = m_08->m_id;
-        RoadFind(m_08, nA, 0, &sidA, &nA, true);
-        CRoadSeg *roadA = &g_roadSegs[sidA];
-        unsigned char sidB = m_08->m_id;
-        RoadFind(m_08, nB, 1, &sidB, &nB, true);
-        CRoadSeg *roadB = &g_roadSegs[sidB];
-        if (roadA == m_08)
-            m_1C = 0;
-        else if (roadB == m_08)
-            m_1C = 1;
-        else {
-            CVec4 da, db;
-            da = BlendKeys(nA, (CKeyIndex *)roadA->m_track, 1, m_0C);
-            db = BlendKeys(nB, (CKeyIndex *)roadB->m_track, 0, m_0C);
-            da = Vec4Sub(da, racer->m_pos);
-            db = Vec4Sub(db, racer->m_pos);
-            if (da.Length() > db.Length()) {
-                m_18 = nA;
-                m_08 = roadA;
-                m_1C = 0;
-            } else {
-                m_18 = nB;
-                m_08 = roadB;
-                m_1C = 1;
-            }
-        }
-        float dist = ClampF(*(float *)(rc + 0x64) * 2.0f, kShotMinDist, kShotMaxDist);
-        RoadWalk(dist, &m_0C, &m_08, &m_18, m_1C);
-        CVec4 w;
-        int entry = m_1C == 0;      // m16r: the end of the segment, worked out before m_08 is read
-        w.v = BlendKeys(m_18, (CKeyIndex *)m_08->m_track, entry, m_0C).v;
-        CVec4 r = ShotLanePoint(m_1C, m_18, m_08);
-        w.v = _mm_add_ps(w.v, (r * 1.0f).v);
-        w.y = w.y + kShotRoadsideHeight;
-        out->pos = w;
-        break;
-    }
-    }
-    if (m_20 == 0) {    // a block of its own: its locals share stack slots with mode 1's (k2p)
-        // Mode 0: aim the roadside shot at the racer (the V04 steps without the pitch fallback).
-        out->m_10 = kShotFovRoadside;
-        CMatrix a;
-        a.row[0].v = g_vecX.v;
-        a.row[1].v = g_vecY.v;
-        a.row[2].v = g_vecZ.v;
-        a.row[3] = out->pos;
-        CMatrix look;
-        look.row[0].v = g_vecX.v;
-        look.row[1].v = g_vecY.v;
-        look.row[2].v = g_vecZ.v;
-        look.row[3].v = a.row[3].v;
-        NormaliseLook(&look);
-        CVec4 d;
-        d.v = TransformPoint(look, racer->m_pos).v;
-        float len = d.Length();
-        float yaw = ATan2(d.x, d.GetZ()) * g_k395D78;
-        float s = d.y / len;
-        float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
-        float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
-        // m16r: MATCH_VOLATILE: the game loads the limit first, every plain form loads m_10 first (6)
-        float lim = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_10;
-        if (Abs(pn) > step)
-            pn = pn - UnitSignF(pn) * step;
-        else
-            pn = 0.0f;
-        const CVec4 &rel = Vec4Sub(a.row[3], racer->m_pos);
-        yaw = (((CVec4 *)(rc + 0x10))->Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
-        CVec4 saved;
-        saved.v = a.row[3].v;
-        a.row[3].v = _mm_setzero_ps();
-        CMatrix rot;
-        rot = CMatrix::Rotation(a.row[1], yaw);
-        {
-            CMatrix t = a * rot;
-            a = t;
-        }
-        rot = CMatrix::Rotation(a.row[0], pn);
-        {
-            CMatrix t = a * rot;
-            a = t;
-        }
-        float r0 = a.row[0].y;
-        float roll = 0.0f - ATan2(r0, Sqrt(1.0f - r0 * r0)) * g_k395D78;    // named: its Rotation result gets a slot of its own (i5p)
-        rot = CMatrix::Rotation(a.row[2], roll);
-        {
-            CMatrix t = a * rot;
-            a = t;
-        }
-        a.row[3].v = saved.v;
-        a.Orthonormalise();
-        out->Pose().FromMatrix(a);
-        Place((CCamPath *)out, (int)out->m_40, 5.0f, m_14);
-    }
-    return true;
 }
 
 // FUNCTION: 0x00160690
@@ -440,7 +110,6 @@ void ReleaseSlot(unsigned __int64 id)
     }
 }
 
-extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15DC (p5x: a constant array in the game)
 
 // FUNCTION: 0x00160790
 // Builds "../Export/ValueDB/Camera/<id>.cfg" into the slot (the slot's CgsID is at +0xA0, the path at +0xA8).
@@ -511,6 +180,18 @@ void InitSlot(CReplaySlot *s)
     RegisterVector("Focus Offset", "Camera/Follow/", focus, cfg);
     RegisterVector("Spring Coeff", "Camera/Follow/", spring, cfg);
     g_valueDB->m_registry.RegisterFloat("Down Angle", "Camera/Follow/", down, cfg, 0.0f, 0.0f, 0, 0);
+}
+
+// FUNCTION: 0x00160ad0
+// Drops the slot's six registered values.
+void ClearSlot(CReplaySlot *s)
+{
+    UnregisterValue((char *)s + 0x30);
+    UnregisterValue(s);
+    UnregisterValue((char *)s + 0x60);
+    UnregisterValue((char *)s + 0x70);
+    UnregisterValue((char *)s + 0x80);
+    UnregisterValue((char *)s + 0x90);
 }
 
 // w16b: one inlined three-float store per vector (the game's per-vector unit). With the 18 stores of an effect block
@@ -755,16 +436,167 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
     return KfsRunState(ld, buf, mode);
 }
 
-// FUNCTION: 0x00160ad0
-// Drops the slot's six registered values.
-void ClearSlot(CReplaySlot *s)
+extern float g_hermiteK;                // 0x00414B00 (2.0)
+
+// FUNCTION: 0x00162070
+// A general 4x4 product k * g (k a row-major float[16], g a matrix); the Hermite basis is `k`, the
+// block at 0x414B00. The terms are summed (p0 + p1) + p2 + p3.
+CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
 {
-    UnregisterValue((char *)s + 0x30);
-    UnregisterValue(s);
-    UnregisterValue((char *)s + 0x60);
-    UnregisterValue((char *)s + 0x70);
-    UnregisterValue((char *)s + 0x80);
-    UnregisterValue((char *)s + 0x90);
+    CONV_STACK(k);
+    CMatrix r;
+    r.row[0] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[0], g->row[1] * k[1]), g->row[2] * k[2]), g->row[3] * k[3]);
+    r.row[1] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[4], g->row[1] * k[5]), g->row[2] * k[6]), g->row[3] * k[7]);
+    r.row[2] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[8], g->row[1] * k[9]), g->row[2] * k[10]), g->row[3] * k[11]);
+    r.row[3] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[12], g->row[1] * k[13]), g->row[2] * k[14]), g->row[3] * k[15]);
+    return r;
+}
+
+// FUNCTION: 0x001622c0
+// esc519: `extern inline` (esc514/esc516): 0x1C09E0 spills XMM values across both its calls (a COMDAT).
+extern inline __declspec(noinline) CVec4 TransformVec4(const CMatrix *m, const float *v)
+{
+    __m128 r0 = m->row[0].v, r1 = m->row[1].v, r2 = m->row[2].v, r3 = m->row[3].v;
+    float x = v[0], y = v[1], z = v[2], w = v[3];
+    r3 = _mm_mul_ps(r3, _mm_load1_ps(&w));
+    r2 = _mm_mul_ps(r2, _mm_load1_ps(&z));
+    r1 = _mm_mul_ps(r1, _mm_load1_ps(&y));
+    r0 = _mm_mul_ps(r0, _mm_load1_ps(&x));
+    CVec4 o;
+    o.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(r0, r1), r2), r3);
+    return o;
+}
+
+// FUNCTION: 0x00162350 ?RecipExtent@CMoveSegment@@QBE?AUCVec4@@XZ
+// Per-axis reciprocal of the segment's extent (to - from); a near-zero extent gives FLT_MAX. A member (esc102):
+// both game call sites (0x1AFA8C, 0x1AFD91) set up the hidden return slot before `this`.
+// t3x: the inline copy: its two callers (0x1AF980, 0x1AFC90) keep no XMM register over the call.
+extern inline __declspec(noinline) CVec4 CMoveSegment::RecipExtent() const
+{
+    CVec4 d = Vec4Sub(to, from);
+    CVec4 r;
+    if (Abs(d.x) <= g_k384208) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
+    if (Abs(d.y) <= g_k384208) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;
+    if (Abs(d.z) <= g_k384208) r.z = 3.402823466e+38f; else r.z = 1.0f / d.z;
+    return r;
+}
+
+// The car as the box test sees it: pose matrix at +0x70, local box corners at +0x1D0/+0x1E0, the live
+// record (position at +0x30) at +0x204. Both g_slotCars[].car and g_flowCars[] point at it.
+struct CBoxCar
+{
+    char          pad00[0x70];
+    CMatrix       m_matrix;             // +0x070
+    char          pad0B0[0x1CC - 0xB0];
+    float         m_radius;             // +0x1CC
+    CVec4         m_boxA;               // +0x1D0 (the corner the point is tested against from above)
+    CVec4         m_boxB;               // +0x1E0
+    char          pad1F0[0x204 - 0x1F0];
+    CFollowLive  *m_live;               // +0x204
+    char          pad208[0x210 - 0x208];
+    bool          m_210;                // +0x210
+    char          pad211[0x218 - 0x211];
+    signed char   m_slot;               // +0x218
+};
+
+// A traffic car's collision body as the box test sees it: radius at +0x14, local box at +0xE80/+0xE90.
+struct CBoxBody
+{
+    char  pad00[0x14];
+    float m_radius;                     // +0x14
+    char  pad18[0xE80 - 0x18];
+    CVec4 m_boxA;                       // +0xE80
+    CVec4 m_boxB;                       // +0xE90
+};
+
+static __forceinline bool InBox(const CVec4 &lp, const CVec4 &a, const CVec4 &b)
+{
+    return lp.x >= b.x - 1.5f && lp.y >= b.y - 1.5f && lp.z >= b.z - 1.5f
+        && a.x + 1.5f >= lp.x && a.y + 1.5f >= lp.y && a.z + 1.5f >= lp.z;
+}
+static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
+
+// FUNCTION: 0x00162440
+// esc536: MATCH (83 -> 26 -> 2 -> 0): the traffic count is read in the loop condition each pass (game
+// `movzx eax, byte [edi+0x649b30]; cmp ebx, eax` at the loop end), the box corners are one `CVec4 box[2]`
+// array (two named locals got swapped slots in any declaration order), and d is computed before the body
+// pointer is read.
+// True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: the flow cars of
+// the same slot, any racer, or the traffic cars listed near racer `slot`.
+bool Func_162440(const CVec4 &pos, int slot)
+{
+    CVec4 box[2];
+    CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;
+    if (car->m_210) {
+        int id = car->m_slot;
+        for (int i = 0; i < g_hudCarCount; i++) {
+            CBoxCar *f = (CBoxCar *)g_flowCars[i];
+            if (f->m_slot == id) {
+                CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
+                float r = f->m_radius + 1.5f;
+                if (r * r >= LengthSq(d)) {
+                    box[0] = f->m_boxA;
+                    box[1] = f->m_boxB;
+                    CMatrix m;
+                    m = f->m_matrix;
+                    CVec4 lp;
+                    lp = TransformPoint(m, pos);
+                    if (InBox(lp, box[0], box[1]))
+                        return true;
+                }
+            }
+        }
+    }
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        CBoxCar *f = (CBoxCar *)g_slotCars[i].car;
+        CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
+        float r = f->m_radius + 1.5f;
+        if (r * r >= LengthSq(d)) {
+            box[0] = f->m_boxA;
+            box[1] = f->m_boxB;
+            CMatrix m;
+            m = f->m_matrix;
+            CVec4 lp = TransformPointInl(m, pos);
+            if (InBox(lp, box[0], box[1]))
+                return true;
+        }
+    }
+    for (int j = 0; j < g_trafficSystem.m_36350[slot]; j++) {
+        CB3TrafficVehicle *drv = &g_trafficDrivers[g_trafficSystem.m_racerFlag[slot][j]];
+        CVec4 d = Vec4Sub(drv->m_matrix.row[3], pos);
+        CBoxBody *body = (CBoxBody *)drv->m_body;
+        float r = body->m_radius + 1.5f;
+        if (r * r >= LengthSq(d)) {
+            box[0] = body->m_boxA;
+            box[1] = body->m_boxB;
+            CMatrix m;
+            m = drv->m_matrix;
+            NormaliseLook(&m);
+            CVec4 lp = TransformPointInl(m, pos);
+            if (InBox(lp, box[0], box[1]))
+                return true;
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x001629a0
+bool ShotAllowed2(CShotPick2 *p, float *range)
+{
+    unsigned short flags = p->m_60->m_flags;
+    unsigned type = flags & 0xFF;
+    if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
+        return true;
+    if (*range > p->m_50) {
+        if ((flags & 0x800) && *range - p->m_50 < 0.5f)
+            *range = p->m_50;
+        else if ((flags & 0x400) && *range - p->m_50 < 10.0f) {
+            *range = p->m_50;
+            return true;
+        } else if (!(flags & 0x400) && !(flags & 0x800))
+            *range = p->m_50;
+    }
+    return true;
 }
 
 // The point a shot looks at: the live subject position when the timer is low, else the cached
@@ -789,118 +621,6 @@ bool Place(CCamPath *p, int a, float s, int b)
     m = p->m_pose.ToMatrix();
     CVec4 pos = Vec4Add(m.row[3], m.row[2] * s);
     return PlaceAt(p, &pos, (const CCamLens *)a, b);
-}
-
-// FUNCTION: 0x00162f60
-// Builds the camera basis in ctl (a CMatrix: right, up, at, pos): looks along `look` flattened to the
-// horizontal plane (straight down +Z when it is nearly vertical), up is the world up.
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
-{
-    CMatrix *m = (CMatrix *)ctl;
-    CVec4 *at = &m->row[2];
-    m->row[0] = g_vecX;
-    m->row[1] = g_vecY;
-    m->row[2] = g_vecZ;
-    m->row[3] = g_vecOrigin;
-    SubjectEye(s, &m->row[3]);
-    m->row[1] = g_camUp;
-    if (Abs(look->y) > g_k3A69C0) {
-        at->x = 0.0f;
-        at->y = 0.0f;
-        at->z = 1.0f;
-    } else {
-        m->row[2] = *look;
-        m->row[2].y = 0.0f;
-        m->row[2].Normalise();
-    }
-    m->row[0] = Vec4Cross(m->row[1], m->row[2]);
-}
-
-
-// FUNCTION: 0x001630d0
-// esc150: matched with FLT_MAX read from the .rdata constant 0x3B172C (defined outside LTCG, so the no-hit
-// compare is not folded and FLT_MAX stays in XMM4) and the stream indexed in each call (imul in place + lea).
-// Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the lighting
-// block holding it, taking the nearest hit ShotAllowed accepts; y moves by that distance.
-CVec4 SnapToGround(const CVec4 *pos, int stream)
-{
-    CVec4 seg[2];
-    seg[0] = *pos;
-    seg[1] = *pos;
-    CVec4 out;
-    out = *pos;
-    seg[0].y = pos->y + 30.0f;
-    seg[1].y = pos->y - 30.0f;
-    float range[2];
-    range[0] = pos->y;
-    float best = g_k3B172C;
-    range[1] = best;
-    int slot = WorldSectionAt(&g_worldStreams[stream], pos);
-    SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
-    if (block) {
-        ((CShotTree *)block->m_A0)->Cast(seg, ShotAllowed, range);
-        best = range[1];
-    }
-    if (best != g_k3B172C)
-        out.y += best;
-    return out;
-}
-
-// FUNCTION: 0x00162350 ?RecipExtent@CMoveSegment@@QBE?AUCVec4@@XZ
-// Per-axis reciprocal of the segment's extent (to - from); a near-zero extent gives FLT_MAX. A member (esc102):
-// both game call sites (0x1AFA8C, 0x1AFD91) set up the hidden return slot before `this`.
-// t3x: the inline copy: its two callers (0x1AF980, 0x1AFC90) keep no XMM register over the call.
-extern inline __declspec(noinline) CVec4 CMoveSegment::RecipExtent() const
-{
-    CVec4 d = Vec4Sub(to, from);
-    CVec4 r;
-    if (Abs(d.x) <= g_k384208) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
-    if (Abs(d.y) <= g_k384208) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;
-    if (Abs(d.z) <= g_k384208) r.z = 3.402823466e+38f; else r.z = 1.0f / d.z;
-    return r;
-}
-
-// FUNCTION: 0x001631e0
-// esc150: matched as 0x1630D0 (FLT_MAX via g_k3B172C, g_worldStreams[stream] in each call).
-// The short variant of SnapToGroundShort: the segment runs from 5 m above the position down to it.
-CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
-{
-    CVec4 seg[2];
-    seg[0] = *pos;
-    seg[1] = *pos;
-    CVec4 out;
-    out = *pos;
-    seg[0].y = pos->y + 5.0f;
-    seg[1].y = pos->y;
-    float range[2];
-    range[0] = pos->y;
-    float best = g_k3B172C;
-    range[1] = best;
-    int slot = WorldSectionAt(&g_worldStreams[stream], pos);
-    SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
-    if (block) {
-        ((CShotTree *)block->m_A0)->Cast(seg, ShotAllowed, range);
-        best = range[1];
-    }
-    if (best != g_k3B172C)
-        out.y += best;
-    return out;
-}
-
-// FUNCTION: 0x00163440 ?BlendKeys@@YA?AUCVec4@@GPAUCKeyIndex@@HM@Z
-// h1g MATCH (18 -> 0, after about 90 forms in earlier batches): the two points are copied into a CVec4 v[2] array
-// (v[0] first) once both indices are in locals and the point base has been read. Two named CVec4 locals (31) or
-// references (22) put the base in EDI and swap XMM0 / XMM1; v[1] first 4; index expressions inside the copies 27.
-// The point `t` of the way from key i to key i + 1 along end `base` (0 / 1) of the key line.
-CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
-{
-    unsigned ia = ((const CKeyPair *)tbl->m_idx)[i].k[base], ib = ((const CKeyPair *)tbl->m_idx)[i + 1].k[base];
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
-    CVec4 v[2];
-    CVec4 *p = v;       // written through a pointer: the callers read their members again after the call (0x15F5E0, k2p)
-    p[0].v = pts[ia].v;
-    p[1].v = pts[ib].v;
-    return Vec4Add(v[0], Vec4Sub(v[1], v[0]) * t);
 }
 
 // BlendKeys as the game expands it inside KeyApply and SubjectEye.
@@ -1044,12 +764,38 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
     }
     *out = live->m_pos;
 }
+void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look);
 
 // FUNCTION: 0x00162ef0
 void CCamCtl::Select(CShotSubject *s)
 {
     CVec4 pos = SubjectPos(s);
     Emit(this, s, &pos);
+}
+
+// FUNCTION: 0x00162f60
+// Builds the camera basis in ctl (a CMatrix: right, up, at, pos): looks along `look` flattened to the
+// horizontal plane (straight down +Z when it is nearly vertical), up is the world up.
+void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
+{
+    CMatrix *m = (CMatrix *)ctl;
+    CVec4 *at = &m->row[2];
+    m->row[0] = g_vecX;
+    m->row[1] = g_vecY;
+    m->row[2] = g_vecZ;
+    m->row[3] = g_vecOrigin;
+    SubjectEye(s, &m->row[3]);
+    m->row[1] = g_camUp;
+    if (Abs(look->y) > g_k3A69C0) {
+        at->x = 0.0f;
+        at->y = 0.0f;
+        at->z = 1.0f;
+    } else {
+        m->row[2] = *look;
+        m->row[2].y = 0.0f;
+        m->row[2].Normalise();
+    }
+    m->row[0] = Vec4Cross(m->row[1], m->row[2]);
 }
 
 // FUNCTION: 0x00163040
@@ -1069,6 +815,63 @@ bool ShotAllowed(CShotPick *p, float *range)
         }
     }
     return true;
+}
+
+
+// FUNCTION: 0x001630d0
+// esc150: matched with FLT_MAX read from the .rdata constant 0x3B172C (defined outside LTCG, so the no-hit
+// compare is not folded and FLT_MAX stays in XMM4) and the stream indexed in each call (imul in place + lea).
+// Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the lighting
+// block holding it, taking the nearest hit ShotAllowed accepts; y moves by that distance.
+CVec4 SnapToGround(const CVec4 *pos, int stream)
+{
+    CVec4 seg[2];
+    seg[0] = *pos;
+    seg[1] = *pos;
+    CVec4 out;
+    out = *pos;
+    seg[0].y = pos->y + 30.0f;
+    seg[1].y = pos->y - 30.0f;
+    float range[2];
+    range[0] = pos->y;
+    float best = g_k3B172C;
+    range[1] = best;
+    int slot = WorldSectionAt(&g_worldStreams[stream], pos);
+    SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
+    if (block) {
+        ((CShotTree *)block->m_A0)->Cast(seg, ShotAllowed, range);
+        best = range[1];
+    }
+    if (best != g_k3B172C)
+        out.y += best;
+    return out;
+}
+
+// FUNCTION: 0x001631e0
+// esc150: matched as 0x1630D0 (FLT_MAX via g_k3B172C, g_worldStreams[stream] in each call).
+// The short variant of SnapToGroundShort: the segment runs from 5 m above the position down to it.
+CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
+{
+    CVec4 seg[2];
+    seg[0] = *pos;
+    seg[1] = *pos;
+    CVec4 out;
+    out = *pos;
+    seg[0].y = pos->y + 5.0f;
+    seg[1].y = pos->y;
+    float range[2];
+    range[0] = pos->y;
+    float best = g_k3B172C;
+    range[1] = best;
+    int slot = WorldSectionAt(&g_worldStreams[stream], pos);
+    SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
+    if (block) {
+        ((CShotTree *)block->m_A0)->Cast(seg, ShotAllowed, range);
+        best = range[1];
+    }
+    if (best != g_k3B172C)
+        out.y += best;
+    return out;
 }
 
 // FUNCTION: 0x001632e0
@@ -1091,277 +894,20 @@ unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
     return arg;
 }
 
-// FUNCTION: 0x00163d60
-// esc337 MATCH: the 0.5 splat is its own named float + _mm_load1_ps declared right after the divide
-// (gives the game's slot reuse with 3.0 and the early tangent load); history: (the game loads k[0].pos, k[1].pos and k[1].tan up front into xmm0/xmm2/xmm3, spills the 3.0 splat to [esp+8] before the subtract, and builds the 0.5 splat before the divide (ours after the subtract); the dt copy sits at [esp+0xc] in ours and [esp+8] in the game; tried: DivSplat forceinline, copy-first m1, vectors-up-front locals, d copy then -=, dt local early/late, r = (q-tan)*0.5 split, hoisted half/three locals, 14 variants in all; best kept = r-split with half_top ordering; suspect: the game's source computes the 0.5 scale or the tangent through a shared helper that hoists its operand loads, as BuildTangents 0x163870 does; esc265 (ddc's shape): `d *= 3.0f`, a copy q = d passed to DivSplat (without the copy 55), r assigned after declaration, `return r * 0.5f`: 55 -> 35; left: k[1].tan loaded late (the game loads it up front into xmm3) and the 0.5 splat/dt slots swapped; best score 35)
-CVec4 CKey::Tangent(int i)
+// FUNCTION: 0x00163440 ?BlendKeys@@YA?AUCVec4@@GPAUCKeyIndex@@HM@Z
+// h1g MATCH (18 -> 0, after about 90 forms in earlier batches): the two points are copied into a CVec4 v[2] array
+// (v[0] first) once both indices are in locals and the point base has been read. Two named CVec4 locals (31) or
+// references (22) put the base in EDI and swap XMM0 / XMM1; v[1] first 4; index expressions inside the copies 27.
+// The point `t` of the way from key i to key i + 1 along end `base` (0 / 1) of the key line.
+CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
 {
-    CKey *k = this + i;
-    CVec4 d = Vec4Sub(k[1].pos, k[0].pos);
-    d *= 3.0f;
-    CVec4 q = d;
-    CVec4 r;
-    r = DivSplat(q, k->dt);
-    float h = 0.5f;
-    __m128 hv = _mm_load1_ps(&h);
-    r = Vec4Sub(r, k[1].tan);
-    r.v = _mm_mul_ps(r.v, hv);
-    return r;
-}
-
-// FUNCTION: 0x0015f550
-float __stdcall FovFromDist(float d)
-{
-    float t = 10.0f / d;
-    float deg = AtanDeg(t) * 0.5f;
-    return ClampF(deg, g_fovMin, g_fovMax);
-}
-
-// The car as the box test sees it: pose matrix at +0x70, local box corners at +0x1D0/+0x1E0, the live
-// record (position at +0x30) at +0x204. Both g_slotCars[].car and g_flowCars[] point at it.
-struct CBoxCar
-{
-    char          pad00[0x70];
-    CMatrix       m_matrix;             // +0x070
-    char          pad0B0[0x1CC - 0xB0];
-    float         m_radius;             // +0x1CC
-    CVec4         m_boxA;               // +0x1D0 (the corner the point is tested against from above)
-    CVec4         m_boxB;               // +0x1E0
-    char          pad1F0[0x204 - 0x1F0];
-    CFollowLive  *m_live;               // +0x204
-    char          pad208[0x210 - 0x208];
-    bool          m_210;                // +0x210
-    char          pad211[0x218 - 0x211];
-    signed char   m_slot;               // +0x218
-};
-
-// A traffic car's collision body as the box test sees it: radius at +0x14, local box at +0xE80/+0xE90.
-struct CBoxBody
-{
-    char  pad00[0x14];
-    float m_radius;                     // +0x14
-    char  pad18[0xE80 - 0x18];
-    CVec4 m_boxA;                       // +0xE80
-    CVec4 m_boxB;                       // +0xE90
-};
-
-static __forceinline bool InBox(const CVec4 &lp, const CVec4 &a, const CVec4 &b)
-{
-    return lp.x >= b.x - 1.5f && lp.y >= b.y - 1.5f && lp.z >= b.z - 1.5f
-        && a.x + 1.5f >= lp.x && a.y + 1.5f >= lp.y && a.z + 1.5f >= lp.z;
-}
-static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
-
-// FUNCTION: 0x00162440
-// esc536: MATCH (83 -> 26 -> 2 -> 0): the traffic count is read in the loop condition each pass (game
-// `movzx eax, byte [edi+0x649b30]; cmp ebx, eax` at the loop end), the box corners are one `CVec4 box[2]`
-// array (two named locals got swapped slots in any declaration order), and d is computed before the body
-// pointer is read.
-// True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: the flow cars of
-// the same slot, any racer, or the traffic cars listed near racer `slot`.
-bool Func_162440(const CVec4 &pos, int slot)
-{
-    CVec4 box[2];
-    CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;
-    if (car->m_210) {
-        int id = car->m_slot;
-        for (int i = 0; i < g_hudCarCount; i++) {
-            CBoxCar *f = (CBoxCar *)g_flowCars[i];
-            if (f->m_slot == id) {
-                CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
-                float r = f->m_radius + 1.5f;
-                if (r * r >= LengthSq(d)) {
-                    box[0] = f->m_boxA;
-                    box[1] = f->m_boxB;
-                    CMatrix m;
-                    m = f->m_matrix;
-                    CVec4 lp;
-                    lp = TransformPoint(m, pos);
-                    if (InBox(lp, box[0], box[1]))
-                        return true;
-                }
-            }
-        }
-    }
-    for (int i = 0; i < g_raceState.numRacers; i++) {
-        CBoxCar *f = (CBoxCar *)g_slotCars[i].car;
-        CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
-        float r = f->m_radius + 1.5f;
-        if (r * r >= LengthSq(d)) {
-            box[0] = f->m_boxA;
-            box[1] = f->m_boxB;
-            CMatrix m;
-            m = f->m_matrix;
-            CVec4 lp = TransformPointInl(m, pos);
-            if (InBox(lp, box[0], box[1]))
-                return true;
-        }
-    }
-    for (int j = 0; j < g_trafficSystem.m_36350[slot]; j++) {
-        CB3TrafficVehicle *drv = &g_trafficDrivers[g_trafficSystem.m_racerFlag[slot][j]];
-        CVec4 d = Vec4Sub(drv->m_matrix.row[3], pos);
-        CBoxBody *body = (CBoxBody *)drv->m_body;
-        float r = body->m_radius + 1.5f;
-        if (r * r >= LengthSq(d)) {
-            box[0] = body->m_boxA;
-            box[1] = body->m_boxB;
-            CMatrix m;
-            m = drv->m_matrix;
-            NormaliseLook(&m);
-            CVec4 lp = TransformPointInl(m, pos);
-            if (InBox(lp, box[0], box[1]))
-                return true;
-        }
-    }
-    return false;
-}
-
-// FUNCTION: 0x001629a0
-bool ShotAllowed2(CShotPick2 *p, float *range)
-{
-    unsigned short flags = p->m_60->m_flags;
-    unsigned type = flags & 0xFF;
-    if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
-        return true;
-    if (*range > p->m_50) {
-        if ((flags & 0x800) && *range - p->m_50 < 0.5f)
-            *range = p->m_50;
-        else if ((flags & 0x400) && *range - p->m_50 < 10.0f) {
-            *range = p->m_50;
-            return true;
-        } else if (!(flags & 0x400) && !(flags & 0x800))
-            *range = p->m_50;
-    }
-    return true;
-}
-
-// FUNCTION: 0x001622c0
-// esc519: `extern inline` (esc514/esc516): 0x1C09E0 spills XMM values across both its calls (a COMDAT).
-extern inline __declspec(noinline) CVec4 TransformVec4(const CMatrix *m, const float *v)
-{
-    __m128 r0 = m->row[0].v, r1 = m->row[1].v, r2 = m->row[2].v, r3 = m->row[3].v;
-    float x = v[0], y = v[1], z = v[2], w = v[3];
-    r3 = _mm_mul_ps(r3, _mm_load1_ps(&w));
-    r2 = _mm_mul_ps(r2, _mm_load1_ps(&z));
-    r1 = _mm_mul_ps(r1, _mm_load1_ps(&y));
-    r0 = _mm_mul_ps(r0, _mm_load1_ps(&x));
-    CVec4 o;
-    o.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(r0, r1), r2), r3);
-    return o;
-}
-
-// ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
-// Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
-// address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-float g_fovMin = 25.0f;                                  // 0x003f7220
-// ==== end datadefs ====
-
-// FUNCTION: 0x001637c0 ?AddPoint@@YAXPAUCCamPathObj@@PBUCVec4@@@Z
-// (formerly NONMATCHING score 16, EAX/ECX swapped: fixed by storing m_960 in each arm and indexing keys + (m_964 - 1), as ddc)
-// Appends a key at p; the previous key's segment time is its distance to p, and the path length
-// grows by the previous segment time.
-void AddPoint(CCamPathObj *path, const CVec4 *p)
-{
-    CKey *keys = (CKey *)path;
-    if (0 == path->m_964) {
-        path->m_960 = 0.0f;
-    } else {
-        CVec4 d = Vec4Sub((keys + (path->m_964 - 1))->pos, *p);
-        __m128 sq = _mm_mul_ps(d.v, d.v);
-        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-        CVec4 t;
-        t.v = _mm_add_ss(_mm_add_ss(sq, yzwx), _mm_shuffle_ps(yzwx, yzwx, 0x39));
-        t.v = _mm_sqrt_ss(t.v);
-        float dist;
-        _mm_store_ss(&dist, t.v);
-        (keys + (path->m_964 - 1))->dt = dist;
-        path->m_960 = path->m_960 + keys[path->m_964 - 1].dt;
-    }
-    keys[path->m_964].pos = *p;
-    path->m_964++;
-}
-
-extern float g_hermiteK;                // 0x00414B00 (2.0)
-
-// FUNCTION: 0x00162070
-// A general 4x4 product k * g (k a row-major float[16], g a matrix); the Hermite basis is `k`, the
-// block at 0x414B00. The terms are summed (p0 + p1) + p2 + p3.
-CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
-{
-    CONV_STACK(k);
-    CMatrix r;
-    r.row[0] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[0], g->row[1] * k[1]), g->row[2] * k[2]), g->row[3] * k[3]);
-    r.row[1] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[4], g->row[1] * k[5]), g->row[2] * k[6]), g->row[3] * k[7]);
-    r.row[2] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[8], g->row[1] * k[9]), g->row[2] * k[10]), g->row[3] * k[11]);
-    r.row[3] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[12], g->row[1] * k[13]), g->row[2] * k[14]), g->row[3] * k[15]);
-    return r;
-}
-
-// esc25: the game convention (prev=ESI direct, next=ECX, m1=EAX, m0 loaded into EDX, ret slot=EDI) comes out exactly
-// when Hermite is a member of the *previous* key, declared `CVec4 CKey::Hermite(const CVec4 *m1, const CKey *next,
-// const CVec4 *m0, float t)` (R9: the call site sets up m0, next, m1 in that order; called `k->Hermite(&m1, &keys[i + 1],
-// &m0, t)`), with no CONV_STACK on m0 and m0 first used after m1 (rows filled 0, 1, 3, 2). As a member of *this* key the
-// first-declared candidate (this) is the one pushed out of EAX/ECX/EDX and lands in ESI. Still open: the row 2/3 store
-// order, HermiteBasis (0x162070) then takes the return slot on the stack (ours) instead of EAX, and PosAt 0x163C90 swaps
-// its m0/m1 stack slots (tried: local declaration orders, m1 computed first). Experiments: build/agent_esc25/c/.
-// p427_mix: enabled with that declaration (the harness stand-in is gone); see the FUNCTION line for what is left.
-// FUNCTION: 0x00163630 ?Hermite@CKey@@QAE?AUCVec4@@PBU2@PBU1@0M@Z
-// (MATCH since the ddc import; older note:) convention and body match except the 1.0 literal: ours hoists it into XMM5 before the matrix
-// copy-back, the game loads it into XMM0 just before the TransformVec4 call (so the v[] stores and the final w
-// differ in register). Tried: decl (m1,next,m0,t) -> m0/m1 registers swapped; decl (m0,next,m1,t) -> convention
-// right and PosAt 0x163C90 MATCH; basis local + g = basis; r assigned after declaration; v[] store order.
-// The cubic Hermite segment from this (the previous key) to *next with tangents m0/m1 at parameter t:
-// the geometry matrix (this, next, m0, m1) is run through the basis, then evaluated at (t^3, t^2, t, 1).
-// The result keeps w = 1.
-CVec4 CKey::Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t)
-{
-    CVec4 o;
-    CMatrix g;
-    {
-        g.row[0].x = pos.x;
-    }
-    g.row[0].y = pos.y;
-    g.row[0].z = pos.z;
-    g.row[0].w = 0.0f;
-    g.row[1].x = next->pos.x;
-    g.row[1].y = next->pos.y;
-    g.row[1].z = next->pos.z;
-    g.row[2].x = m0->x;
-    g.row[2].y = m0->y;
-    g.row[2].z = m0->z;
-    g.row[1].w = 0.0f;
-    g.row[2].w = 0.0f;
-    g.row[3].x = m1->x;
-    g.row[3].y = m1->y;
-    g.row[3].z = m1->z;
-    g.row[3].w = 0.0f;
-    CMatrix basis = HermiteBasis(&g, &g_hermiteK);
-    g = basis;
-    float v[4];
-    v[0] = t * (t * t);
-    v[1] = t * t;
-    v[2] = t;
-    v[3] = 1.0f;
-    {
-        CVec4 r;
-        r = TransformVec4(&g, v);
-        o.x = r.x;
-        o.y = r.y;
-        o.z = r.z;
-    }
-    // PORT: o.w is never assigned in C; the game returns w = v[3] = 1 because o's w slot is v[3]'s (the
-    // matching build does the same). `o.w = v[3];` is the portable form, but it loses this MATCH (2026-11-01).
-    CVec4 tmp1 = o;
-    tmp1.w = v[3];
-    return o;
-}
-
-// ---- the shots' slot-1 'stop' bodies (CPlayerFlow_Stop+0xA7 at the race -> front-end exit) ----
-// FUNCTION: 0x0015e040
-// Releases the shot's replay camera slot (the 64-bit id at +0x20).
-void C_vt_003A975C::V01()
-{
-    ReleaseSlot(*(const unsigned __int64 *)((const char *)this + 0x20));
+    unsigned ia = ((const CKeyPair *)tbl->m_idx)[i].k[base], ib = ((const CKeyPair *)tbl->m_idx)[i + 1].k[base];
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    CVec4 v[2];
+    CVec4 *p = v;       // written through a pointer: the callers read their members again after the call (0x15F5E0, k2p)
+    p[0].v = pts[ia].v;
+    p[1].v = pts[ib].v;
+    return Vec4Add(v[0], Vec4Sub(v[1], v[0]) * t);
 }
 
 struct CRoadDist { float m_cum; float m_pad; };         // cumulative length at the end of each node
@@ -1442,6 +988,91 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
             return;
         }
     }
+}
+
+// esc25: the game convention (prev=ESI direct, next=ECX, m1=EAX, m0 loaded into EDX, ret slot=EDI) comes out exactly
+// when Hermite is a member of the *previous* key, declared `CVec4 CKey::Hermite(const CVec4 *m1, const CKey *next,
+// const CVec4 *m0, float t)` (R9: the call site sets up m0, next, m1 in that order; called `k->Hermite(&m1, &keys[i + 1],
+// &m0, t)`), with no CONV_STACK on m0 and m0 first used after m1 (rows filled 0, 1, 3, 2). As a member of *this* key the
+// first-declared candidate (this) is the one pushed out of EAX/ECX/EDX and lands in ESI. Still open: the row 2/3 store
+// order, HermiteBasis (0x162070) then takes the return slot on the stack (ours) instead of EAX, and PosAt 0x163C90 swaps
+// its m0/m1 stack slots (tried: local declaration orders, m1 computed first). Experiments: build/agent_esc25/c/.
+// p427_mix: enabled with that declaration (the harness stand-in is gone); see the FUNCTION line for what is left.
+// FUNCTION: 0x00163630 ?Hermite@CKey@@QAE?AUCVec4@@PBU2@PBU1@0M@Z
+// (MATCH since the ddc import; older note:) convention and body match except the 1.0 literal: ours hoists it into XMM5 before the matrix
+// copy-back, the game loads it into XMM0 just before the TransformVec4 call (so the v[] stores and the final w
+// differ in register). Tried: decl (m1,next,m0,t) -> m0/m1 registers swapped; decl (m0,next,m1,t) -> convention
+// right and PosAt 0x163C90 MATCH; basis local + g = basis; r assigned after declaration; v[] store order.
+// The cubic Hermite segment from this (the previous key) to *next with tangents m0/m1 at parameter t:
+// the geometry matrix (this, next, m0, m1) is run through the basis, then evaluated at (t^3, t^2, t, 1).
+// The result keeps w = 1.
+CVec4 CKey::Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t)
+{
+    CVec4 o;
+    CMatrix g;
+    {
+        g.row[0].x = pos.x;
+    }
+    g.row[0].y = pos.y;
+    g.row[0].z = pos.z;
+    g.row[0].w = 0.0f;
+    g.row[1].x = next->pos.x;
+    g.row[1].y = next->pos.y;
+    g.row[1].z = next->pos.z;
+    g.row[2].x = m0->x;
+    g.row[2].y = m0->y;
+    g.row[2].z = m0->z;
+    g.row[1].w = 0.0f;
+    g.row[2].w = 0.0f;
+    g.row[3].x = m1->x;
+    g.row[3].y = m1->y;
+    g.row[3].z = m1->z;
+    g.row[3].w = 0.0f;
+    CMatrix basis = HermiteBasis(&g, &g_hermiteK);
+    g = basis;
+    float v[4];
+    v[0] = t * (t * t);
+    v[1] = t * t;
+    v[2] = t;
+    v[3] = 1.0f;
+    {
+        CVec4 r;
+        r = TransformVec4(&g, v);
+        o.x = r.x;
+        o.y = r.y;
+        o.z = r.z;
+    }
+    // PORT: o.w is never assigned in C; the game returns w = v[3] = 1 because o's w slot is v[3]'s (the
+    // matching build does the same). `o.w = v[3];` is the portable form, but it loses this MATCH (2026-11-01).
+    CVec4 tmp1 = o;
+    tmp1.w = v[3];
+    return o;
+}
+// ==== end datadefs ====
+
+// FUNCTION: 0x001637c0 ?AddPoint@@YAXPAUCCamPathObj@@PBUCVec4@@@Z
+// (formerly NONMATCHING score 16, EAX/ECX swapped: fixed by storing m_960 in each arm and indexing keys + (m_964 - 1), as ddc)
+// Appends a key at p; the previous key's segment time is its distance to p, and the path length
+// grows by the previous segment time.
+void AddPoint(CCamPathObj *path, const CVec4 *p)
+{
+    CKey *keys = (CKey *)path;
+    if (0 == path->m_964) {
+        path->m_960 = 0.0f;
+    } else {
+        CVec4 d = Vec4Sub((keys + (path->m_964 - 1))->pos, *p);
+        __m128 sq = _mm_mul_ps(d.v, d.v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        CVec4 t;
+        t.v = _mm_add_ss(_mm_add_ss(sq, yzwx), _mm_shuffle_ps(yzwx, yzwx, 0x39));
+        t.v = _mm_sqrt_ss(t.v);
+        float dist;
+        _mm_store_ss(&dist, t.v);
+        (keys + (path->m_964 - 1))->dt = dist;
+        path->m_960 = path->m_960 + keys[path->m_964 - 1].dt;
+    }
+    keys[path->m_964].pos = *p;
+    path->m_964++;
 }
 
 void SmoothTangents(CCamPathObj *path);     // not static: the final link's /ORDER needs the name, LNK4037
@@ -1568,11 +1199,24 @@ CVec4 CCamPathObj::PosAt(float t)
     return k->Hermite(&m0, &keys[i + 1], &m1, (target - acc) / k->dt);
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k3A795C = 25.0f;                    // 0x003A795C
-extern const float g_k3A7F34 = 10.0f;                    // 0x003A7F34
+// FUNCTION: 0x00163d60
+// esc337 MATCH: the 0.5 splat is its own named float + _mm_load1_ps declared right after the divide
+// (gives the game's slot reuse with 3.0 and the early tangent load); history: (the game loads k[0].pos, k[1].pos and k[1].tan up front into xmm0/xmm2/xmm3, spills the 3.0 splat to [esp+8] before the subtract, and builds the 0.5 splat before the divide (ours after the subtract); the dt copy sits at [esp+0xc] in ours and [esp+8] in the game; tried: DivSplat forceinline, copy-first m1, vectors-up-front locals, d copy then -=, dt local early/late, r = (q-tan)*0.5 split, hoisted half/three locals, 14 variants in all; best kept = r-split with half_top ordering; suspect: the game's source computes the 0.5 scale or the tangent through a shared helper that hoists its operand loads, as BuildTangents 0x163870 does; esc265 (ddc's shape): `d *= 3.0f`, a copy q = d passed to DivSplat (without the copy 55), r assigned after declaration, `return r * 0.5f`: 55 -> 35; left: k[1].tan loaded late (the game loads it up front into xmm3) and the 0.5 splat/dt slots swapped; best score 35)
+CVec4 CKey::Tangent(int i)
+{
+    CKey *k = this + i;
+    CVec4 d = Vec4Sub(k[1].pos, k[0].pos);
+    d *= 3.0f;
+    CVec4 q = d;
+    CVec4 r;
+    r = DivSplat(q, k->dt);
+    float h = 0.5f;
+    __m128 hv = _mm_load1_ps(&h);
+    r = Vec4Sub(r, k[1].tan);
+    r.v = _mm_mul_ps(r.v, hv);
+    return r;
+}
 extern const float g_k3B03EC = 1.8f;                     // 0x003B03EC
-float g_fovMax = 60.0f;                                  // 0x003F7224
 float g_camAimLimit = 0.2f;                              // 0x003F7228
 float g_camAimStep = 0.3f;                               // 0x003F722C
 float g_hermiteK = 2.0f;                                 // 0x00414B00

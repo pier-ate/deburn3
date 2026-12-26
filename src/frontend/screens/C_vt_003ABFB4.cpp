@@ -2,8 +2,34 @@
 // segment; g_screenMgr+0xFF8): a menu with a < name > selector (the C_vt_003AB568 widget at
 // g_widgetMgr+0x6EF0) that cycles through tracks or vehicles, and a list widget (+0x5B58) that is
 // rebuilt for the shown entry.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 221 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"

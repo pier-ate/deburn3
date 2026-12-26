@@ -105,7 +105,7 @@ bool C_vt_003AB4D8::Init()
 
 extern CVec2 g_fe_4A30F8;
 extern CVec2 g_fe_4A30F0;
-extern float g_fe_56F598;
+
 CFeTextBoxParams g_feTextBoxParams;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F598
 void *volatile g_enEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A30F8, &g_feFade.m_texDict, &g_graphicsManager.m_font,

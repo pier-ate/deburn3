@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/C_vt_003ABED4.cpp (the music-player stand-ins are
 // flow_013.music.cpp's).
 #define SS_GLOBALS

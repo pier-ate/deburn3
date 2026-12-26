@@ -2,37 +2,55 @@
 // One function: the custom draw callback that hud_006 installs on its icon sprite. The icon is
 // four polygons (left/right/up/down arrows) that light up with the player's steering, pulsing
 // twice a second, then drawn a second time mirrored as a glow.
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h4.h"
-#include "core/hconst/h5.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/screen.h"
+#include "core/consts/fifty.h"
+#include "core/consts/oldnames.h"
 #include "hud/hudwidget.h"
 #include "hud/racestate.h"
 
-// Texture coordinates of the icon in its 128x128 texture (seg 89 entries 1496-1501).
-static float kBoostU0   = 0.5078125f;   // 0x0054F6D4  65/128
-static float kBoostU1   = 0.9921875f;   // 0x0054F678 127/128
-static float kBoostV0   = 0.0078125f;   // 0x0054F664   1/128
-static float kBoostV1   = 0.9921875f;   // 0x0054F6E0 127/128
-static float kBoostVMid = (kBoostV1 - kBoostV0) * 0.45f + kBoostV0; // 0x0054F6BC
+// The file's own constants, in the game's order (row 102 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krBoostIconTexels      = 64.0f;
+const float krBoostIconLines       = 64.0f;
+const float krBoostMiddle          = 0.45f;
+const unsigned char kBoostPolys[4][5] = { { 4, 0, 1, 3, 2 }, { 4, 4, 5, 3, 6 }, { 3, 0, 3, 4, 7 }, { 3, 2, 3, 6, 7 } };
+const float krBoostPulsesPerSecond = 2.0f;
 
-static CVec2 s_boostUV[7] =             // 0x0054F680
-{
-    CVec2(kBoostU1, kBoostV0), CVec2(kBoostU0, kBoostV0), CVec2(kBoostU1, kBoostV0),
-    CVec2(kBoostU0, kBoostVMid),
-    CVec2(kBoostU1, kBoostV1), CVec2(kBoostU0, kBoostV1), CVec2(kBoostU1, kBoostV1),
+const CVec2 kBoostIconSize(krBoostIconTexels, krBoostIconLines);        // 0x003FCF30
+const float krIconU0 = (krBoostIconTexels + 1.0f) / (krBoostIconTexels * 2.0f); // 0x0054F6D4 0.507812
+const float krBoostIconU1 = (krBoostIconTexels * 2.0f - 1.0f) / (krBoostIconTexels * 2.0f); // 0x0054F678 0.992188
+const float krBoostIconV0 = 1.0f / (krBoostIconLines * 2.0f);           // 0x0054F664 0.0078125
+const float krBoostIconV1 = (krBoostIconLines * 2.0f - 1.0f) / (krBoostIconLines * 2.0f); // 0x0054F6E0 0.992188
+const float krIconVMid = (krBoostIconV1 - krBoostIconV0) * krBoostMiddle + krBoostIconV0; // 0x0054F6BC 0.450781
+const CVec2 kBoostUV[7] = {                                             // 0x0054F680
+    CVec2(krBoostIconU1, krBoostIconV0), CVec2(krIconU0, krBoostIconV0), CVec2(krBoostIconU1, krBoostIconV0), CVec2(krIconU0, krIconVMid),
+    CVec2(krBoostIconU1, krBoostIconV1), CVec2(krIconU0, krBoostIconV1), CVec2(krBoostIconU1, krBoostIconV1),
 };
 
-// The icon's vertices as fractions of the sprite size, and its polygons (vertex count, then up to four vertex indices).
+// Texture coordinates of the icon in its 128x128 texture (seg 89 entries 1496-1501).
+
+// The icon's vertices as fractions of the sprite size (the polygons, kBoostPolys: vertex count, then up to four vertex indices).
 static float s_boostVerts[7][2] =       // 0x003FCF38
 {
-    { 0.0f, 0.0f }, { 0.5f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 0.45f },
+    { 0.0f, 0.0f }, { 0.5f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, krBoostMiddle },
     { 0.0f, 1.0f }, { 0.5f, 1.0f }, { 1.0f, 1.0f },
-};
-static const unsigned char s_boostPolys[4][5] =     // 0x00388928
-{
-    { 4, 0, 1, 3, 2 }, { 4, 4, 5, 3, 6 }, { 3, 0, 3, 4, 7 }, { 3, 2, 3, 6, 7 },
 };
 static __m128 s_boostTint = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70
 static __m128 s_boostGlow = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
@@ -70,7 +88,7 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     CVec2 uv[4][4];
     float right = GetPlayerCar(0)->steerRight;
     float left = 0.0f - GetPlayerCar(0)->steerLeft;
-    float t = g_padTime * 2.0f;
+    float t = g_padTime * krBoostPulsesPerSecond;
     float f = t - (float)(int)t;
     float pulse = 1.0f - f * f;
     float fade[4];
@@ -93,16 +111,16 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     int k;
     for (k = 0; k < 4; k++) {
         // m50x: the order of the LAST uses of [k] in the body (rows, polygon, fade) is the order in which the three pointers step at its end
-        int n = s_boostPolys[k][0];
+        int n = kBoostPolys[k][0];
         CVec2 *corners = pos[k];
         CVec2 *p = corners;
         CVec2 *uvs = uv[k];
         CVec2 *q = uvs;
         int j = n;
         do {
-            unsigned at = s_boostPolys[k][j] * sizeof(CVec2);   // byte offset into both tables (0x50039 `shl ecx,3`)
+            unsigned at = kBoostPolys[k][j] * sizeof(CVec2);   // byte offset into both tables (0x50039 `shl ecx,3`)
             *p++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(verts) + at);
-            *q++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(s_boostUV) + at);
+            *q++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(kBoostUV) + at);
         } while (--j);
         fade[k] *= pulse;                   // in the array each time, and pos[k] in a local: the game's two spill slots
         fade[k] = fade[k] * 2.0f - fade[k] * fade[k];
@@ -115,7 +133,7 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     for (k = 0; k < 4; k++) {
         if (fade[k] > 0.01f) {
             const CVec2 *corners = pos[k];
-            int n = s_boostPolys[k][0];
+            int n = kBoostPolys[k][0];
             CVec2 *uvs = uv[k];             // m50x: as above; uv[k] in the call would be the last use
             CVec2 *q = uvs;
             int j = n;

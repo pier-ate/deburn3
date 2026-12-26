@@ -1,6 +1,12 @@
 // Car debris/effects helpers (config/tu_split.csv tu 383, 0x127080-0x127340). Placeholder names.
 // CarOwnerId, 0x1270D0 (spawns one debris piece, this=ESI, a=EAX, two stack arguments) and 0x127180
 // (five pieces).
+#include "core/consts/barrier.h"
+#include "core/consts/moremaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "vehicle/carentity.h"
@@ -8,6 +14,12 @@
 #include "traffic/carview.h"
 #include "core/matrix.h"
 #include "core/rdataconst.h"
+
+// The file's own constants, in the game's order (row 379 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krDebrisValueA = 0.1f;                                      // no reader found, the meaning is not known
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants379(float r) { return r * krDebrisValueA; }
 
 // Traffic vehicles' ids, by traffic index (CCarEntity +0x242A). TODO(merge): CCarEntity field.
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70

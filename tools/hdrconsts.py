@@ -275,9 +275,11 @@ def file(f):
     import glob
     g = Game(); d = "build/hdrconsts/" + f[4:-4].replace("/", "__"); b = os.path.basename(f); os.makedirs(os.path.join(ROOT, d, "plain"), exist_ok=True); os.chdir(ROOT); n = []
     dr = sorted(q.replace("\\", "/") for q in glob.glob("harness/" + f[4:-4] + ".*.cpp")); text = open(f, encoding="utf-8", errors="replace").read(); open(d + "/barrier.cpp", "w").write(BARRIER)
-    for sub, head in (("/plain/", ""), ("/", includes(r) + '#include "core/consts/oldnames.h"\n#line 1\n')):
+    # q6x: a source that has its include lines itself is taken as it is (its own constants may stand between them)
+    own = '#include "core/consts/allmaths.h"' in text or '#include "core/consts/mathconsts.h"' in text or '#include "core/consts/moremaths.h"' in text
+    for sub, head in (("/", ""),) if own else (("/plain/", ""), ("/", includes(r) + '#include "core/consts/oldnames.h"\n#line 1\n')):
         open(d + sub + b, "w", encoding="utf-8").write(head + text)
-        q = subprocess.run([sys.executable, "tools/harness.py", d + "/barrier.cpp", d + sub + b, *dr, "--flags", "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL", "--no-conv"], capture_output=True, text=True, timeout=230)
+        q = subprocess.run([sys.executable, "tools/harness.py", d + "/barrier.cpp", d + sub + b, *dr, "--flags", "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL /DB3_HEADER_CONSTS", "--no-conv"], capture_output=True, text=True, timeout=230)
         o = q.stdout + q.stderr; n.append(len(re.findall(r"\bMATCH\b", o))); e = re.search(r".*\berror\b.*", o)
         if e: print("  ", e.group(0)[:200])
     h = "build/harness/" + d.replace("/", "__") + "__barrier/case"; rd, secs, xc = image(h + ".dll", h + ".map"); M = inits(rd, xc); B = []
@@ -285,7 +287,7 @@ def file(f):
     M = M[next((i for i, (t, _) in enumerate(M) if B and key(t) == key(B[0][0])), len(M)):]; k = 0
     while k < min(len(M), len(B)) and key(M[k][0]) == key(B[k][0]): k += 1
     od = lambda Q: sorted(range(k), key=lambda i: (Q[i][1] or [0])[0])
-    print(f"{f}: row {r['row']}, segment {r['segment'] or '-'} | harness MATCH {n[0]} -> {n[1]}"); print(f"  start-up functions: first {k} of the game's {len(B)} equal, their .bss order {'the same' if od(M) == od(B) else 'DIFFERENT'}")
+    print(f"{f}: row {r['row']}, segment {r['segment'] or '-'} | harness MATCH {n[0]} -> {n[-1]}"); print(f"  start-up functions: first {k} of the game's {len(B)} equal, their .bss order {'the same' if od(M) == od(B) else 'DIFFERENT'}")
     if k < len(B): print("    next: game", B[k][0][:150]); print("          ours", M[k][0][:150] if k < len(M) else "-")
     ro = secs[".rdata"][2]; w = list(struct.unpack(f"<{len(ro) // 4}I", ro[:len(ro) // 4 * 4])); x0, x1 = int(r["const_va"], 16), int(r["const_end"], 16); xw = list(struct.unpack(f"<{(x1 - x0) // 4}I", g.rd(x0, x1 - x0))); best = (0, [])
     for a, e in split_runs(w):
@@ -294,7 +296,7 @@ def file(f):
         best = max(best, (j, [tok(v) for v in q[j:j + 12]]))
     print(f"  const run {r['const_va']}: first {best[0]} of the game's {len(xw)} dwords equal")
     if best[0] < len(xw): print("    next: game", " ".join(tok(v) for v in xw[best[0]:best[0] + 12])); print("          ours", " ".join(best[1]))
-    return int(n[1] < n[0])
+    return int(n[-1] < n[0])
 def subseq(a, b):
     it = iter(b); return all(any(x == y for y in it) for x in a)
 def check(want, d):

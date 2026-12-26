@@ -1,7 +1,22 @@
 // Controller assignment and device polling on CInput (config/tu_split.csv tu 29,
 // 0x21920-0x21B40). Despite the CSV's "profile" label this is input code (this = the input
 // object, 0x4AE20C, in EDI).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "game/input.h"
+
+// The file's own constants, in the game's order (row 30 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krLargeMotorScale = 0.8f;
+const float krSmallMotorScale = 0.9f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants30(float r) { return r * krSmallMotorScale; }
 
 // The pad device objects are polymorphic (vtable at +0, which CPadDevice's layout keeps as
 // opaque bytes because a harness defines plain CPadDevice globals): the slots called here.
@@ -39,7 +54,7 @@ static __forceinline void SendPlayerRumble(CInput *input, const char &player)
     if (input->m_b3b[player] && input->UpdateRumble(player)) {
         int pad = input->padOfPlayer[player];
         if (input->devices[pad].connected) {
-            input->devices[pad].SetLargeMotor(input->largeMotor[player] * 0.8f);
+            input->devices[pad].SetLargeMotor(input->largeMotor[player] * krLargeMotorScale);
             input->devices[pad].SetSmallMotor(input->smallMotor[player] * 0.8f);
         }
     }

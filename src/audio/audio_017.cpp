@@ -1,8 +1,31 @@
 // Ambience reset (provisional; config/tu_split.csv tu 412, 0x1521C0-0x152290, .CRT$XCU segment
 // 393; header blocks H1 H2).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/fifty.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/screen.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "audio/ambientaudio.h"
+
+// The file's own constants, in the game's order (row 406 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const CgsID kAmbientSoundA = 0x5950B33D534E58C0ui64;  // 0x0039D158
+const CgsID kAmbientSoundB = 0x5950B33D534A4B40ui64;  // 0x0039D160
 
 // FUNCTION: 0x001521c0
 bool CAmbientAudio::Reset()
@@ -22,6 +45,4 @@ bool CAmbientAudio::Reset()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const CgsID kAmbientSoundA = 0x5950B33D534E58C0ui64; // 0x0039D158
-extern const CgsID kAmbientSoundB = 0x5950B33D534A4B40ui64; // 0x0039D160
 // ==== end of data ====

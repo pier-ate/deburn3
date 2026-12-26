@@ -1,8 +1,6 @@
 // Harness driver for src/camera/camera_003.cpp.
 #include "camera/screenlayout.h"
 
-const CLayoutPoint g_layoutPoints[32] = { { 1, 2 } };
-const CLayoutBox   g_layoutBoxes[32] = { { 1, 2, 3 } };
 
 struct CWidget { char pad[0x254]; int layout; };
 CVec2 g_out[8];

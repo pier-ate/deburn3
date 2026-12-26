@@ -25,16 +25,16 @@ char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
-float g_feMovieFadeA, g_feMovieFadeB;  extern float g_feMovieFadeD;  extern float g_feMovieFadeC;
+float g_feMovieFadeA, g_feMovieFadeB;  
 // Text id tables shared with other modules (rdata in the game); only their loads matter here. The movie screen's own
 // tables are defined in src. (extern first: const has internal linkage.)
 extern const int kPlayText1[6], g_messageTextIds[6], g_modeTextIdsOn0[10], g_modeTextIdsOn1[6], kPlayText5b[10];
 extern const unsigned g_milestoneNeed[10];
-extern const int kPlayText1[];
+const int kPlayText1[6] = { 0x6DA, 0x6DB, 0x6DC, 0x6DD };               // camera/camera_004.cpp (q7x)
 const int g_messageTextIds[6] = { 0x697, 0x699, 0x69B, 0x69D, 0x69F, 0x6A1 };
-extern const int g_modeTextIdsOn0[];
+const int g_modeTextIdsOn0[10] = { 1727, 1728, 1729, 1730, 1731 };      // assets/assets_r417.cpp (q7x)
 const int g_modeTextIdsOn1[6] = { 0x6ED, 0x6E4, 0x6EB, 0x6E5, 0x6E8, 0x6E7 };
-extern const int kPlayText5b[];
+const int kPlayText5b[10] = { 1245, 1246, 1247, 1248, 1249 };           // assets/assets_r417.cpp (q7x)
 const unsigned g_milestoneNeed[10] = { 0xDBBA0, 0x9EB10, 0x927C0, 0xC3500, 0xDBBA0, 0xB71B0, 1, 2, 3, 4 };
 // esc312: re-escaped g_fe_4D4244, g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_78160Escape[] = { g_netSessionStorage, /* esc284: g_promptButtons unescaped (game W0 A0) */ g_onlinePlayers, &g_textBank,

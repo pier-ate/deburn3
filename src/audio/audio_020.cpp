@@ -1,10 +1,31 @@
 // Music player (CMusicPlayer at 0x004115E8; provisional; config/tu_split.csv tu 415,
 // 0x152E00-0x155720, .CRT$XCU segment 396; header blocks H1 H2 H3 H5 H4).
 // Only the small methods are decompiled so far. The layout is include/audio/musicplayerdata.h.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/fifty.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/screen.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/rdataconst.h"            // g_k3A7F34 g_k3A7ED8
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
 #include <stdio.h>
 #include <string.h>
 #include "cg1/cgsid.h"
@@ -24,6 +45,20 @@
 #include "render/eatrax.h"
 #include "core/textbank.h"
 #include "race/playerflow.h"            // g_playerFlows (0x154A70)
+
+// The file's own constants, in the game's order (row 410 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMusicSilence     = 0.0f;
+const CgsID kMusicCueSoundId = 0x7CA0F10136000000ui64;  // 0x0039D468
+const float krMusicFadeStep    = 0.01f;
+const float krMusicWaitSeconds = 60.0f;
+const float krMusicWaitRandom  = 10.0f;
+const float krMusicMixFront    = 1.0f;
+const float krMusicMixRear     = 0.0f;
+const float krMusicMixCentre   = 0.125f;
+const float krMusicMixSub      = 0.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants410(float r) { return r * krMusicSilence + r * krMusicFadeStep + r * krMusicWaitRandom + r * krPopupWidth; }
 
 // TU-local copy of a pooled constant (initialised by 0x2BE780).
 static float kSongSizeScale = 46.439910888671875f;
@@ -46,6 +81,50 @@ struct SMusicSongs
 
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (frontend/femode.h; app/racetask.h)
+
+// FUNCTION: 0x00152e00
+void CMusicPlayerImpl::Func_152E00()
+{
+    CONV_STACK_THIS();
+    m_554 = 0;
+    *(int *)m_540 = 0;
+    *(int *)m_550 = 0;
+    m_streamObj = 0;
+    *(float *)m_00 = 1.0f;
+    m_fade = 1.0f;
+    m_streamState = 6;
+    Utf8ToUnicode("EATrax", (UTF16 *)((char *)&g_musicPreset + 0xC), 0x20);
+    m_548 = 2;
+    *(CMusicPreset *)((char *)this + 0x4E4) = g_musicPreset;
+    m_548 = 2;
+    ((CMusicPlayer *)this)->Stop();
+    m_566 = true;
+    m_stream.Init();
+    *(int *)&m_558[0] = m_stream.m_numSoundtracks + 1;
+    m_54c = 1;
+    ((char *)this)[0x564] = 0;
+    *(int *)&m_558[0x55C - 0x558] = 0;
+    m_d0[0] = 0;
+    m_565 = 0;
+    m_4bc = 0;
+    m_4c0 = 0;
+}
+
+// FUNCTION: 0x00152ed0
+// esc49_setcc: the stream pointer is kept across Stop() and the state is tested through it, then the bool is
+// materialised once at the join (bool local returned).
+bool CMusicPlayerImpl::Func_152ED0()
+{
+    if (m_streamState != 6)
+        ((CMusicPlayer *)this)->Stop();
+    for (unsigned i = 0; i < 44; i++)
+        g_musicEntries[i].flags = ((unsigned char *)&g_options)[i];
+    CMusicStream *stream = &m_stream;
+    if (stream->m_state != 6)
+        stream->Stop();
+    bool stopped = stream->m_state == 6;
+    return stopped;
+}
 
 // FUNCTION: 0x00152f30
 // h4h 25 -> MATCH: the dead g_numLocalRacers load is `if (a && b) X; else X;` with X = the Allocate statement (h2l rule 1), and
@@ -159,96 +238,37 @@ void CMusicPlayerImpl::Func_1530D0()
     }
 }
 
-// FUNCTION: 0x001537c0
-void CMusicPlayerImpl::Func_1537C0(int song)
-{
-    if (song == -1) {
-        ((CMusicPlayer *)this)->Stop();
-        return;
-    }
-    SMusicSongs *s = (SMusicSongs *)this;
-    m_566 = false;
-    if (m_useStream) {
-        s->m_song = song;
-        s->m_current = s->m_entries + song * 0x18;
-        s->m_550 = 0;
-        const char *part;
-        if (song <= 0x15) {
-            part = g_eaTraxLow;
-            s->m_bankHigh = 0;
-        } else {
-            part = g_eaTraxHigh;
-            s->m_bankHigh = 1;
-        }
-        sprintf((char *)this + 0x4C4, "%s%s%s%s", g_eaTraxDir, g_eaTraxSuffix, part, g_eaTraxExt);
-        if (m_54c == 4) {
-            m_54c = 5;
-            Func_1530D0();
-        }
-        m_565 = g_audioVolumeA <= 0;
-    } else {
-        m_stream.OpenSong(song);
-        m_565 = 1;
-    }
-}
+// Kept out of the build: defining it makes LTCG pick this=ECX for it and for its tail-caller
+// Func_1532D0 (0x1532D0 would regress); the harness keeps the EAX stand-in until it matches.
 
-// FUNCTION: 0x001538d0
-bool CMusicPlayerImpl::Func_1538D0()
+// FUNCTION: 0x00153230
+// esc37: the game's not/movzx/shr/and is the compiler's form of an if/else storing 0 or 2 (the hand-written
+// `(~bits >> 4) & 2` takes AL temps and pushes this to ECX); the stream sub-object is one pointer local (lea esi).
+void CMusicPlayer::Func_153230()
 {
-    if (m_useStream)
-        return m_streamState == 2 ? true : false;
-    return true;
-}
-
-// FUNCTION: 0x00153500
-void CMusicPlayerImpl::Func_153500()
-{
-    if (m_554 == -1)
+#define P ((CMusicPlayerImpl *)this)
+    if (P->m_554 == -1)
         return;
-    m_564_0 = 1;
-    if (m_useStream) {
-        if (m_streamState == 4) {
+    if (P->m_useStream) {
+        if (P->m_streamState == 4) {
             unsigned char bits = ((unsigned char *)this)[0x564];
-            if (bits & 0x10) {
-                m_streamState = 1;
-                m_564_0 = 1;
-            } else {
-                if (bits & 0x20)
-                    m_streamState = 0;
-                else
-                    m_streamState = 2;
-                m_564_0 = 1;
-            }
-        } else
-            m_564_0 = 1;
+            if (bits & 0x10)
+                P->m_streamState = 1;
+            else if (bits & 0x20)
+                P->m_streamState = 0;
+            else
+                P->m_streamState = 2;
+        } else if (P->m_streamState == 6)
+            P->m_streamState = 0;
     } else {
-        m_stream.m_flags &= ~0x16u;
-        IDirectSoundStream_Pause(m_stream.m_stream, DSSTREAMPAUSE_RESUME);
+        CMusicStream *s = &P->m_stream;
+        if (!(s->m_flags & 2))
+            s->CreateDecoder();
+        s->m_flags |= 4;
+        IDirectSoundStream_Pause(s->m_stream, DSSTREAMPAUSE_PAUSE);
+        s->m_flags |= 0x12;
     }
-}
-
-// FUNCTION: 0x00153580
-int CMusicPlayerImpl::Func_153580()
-{
-    if (m_useStream) {
-        if (m_streamObj)
-            return m_streamObj->m_rate * m_streamObj->m_packetsDone;
-        return 0;
-    }
-    return (int)((float)m_stream.m_00 * kSongSizeScale);
-}
-
-// FUNCTION: 0x00153890
-bool CMusicPlayerImpl::Func_153890()
-{
-    if (m_useStream)
-        return m_564_0;
-    int state = m_stream.m_state;
-    if (state == MUSIC_PLAYING || state == MUSIC_DECODER)
-        return true;
-    if (state == MUSIC_OPENING && (m_stream.m_flags & MUSICF_DECODER))
-        return true;
-    return false;
+#undef P
 }
 
 // FUNCTION: 0x001532d0
@@ -265,297 +285,25 @@ void CMusicPlayerImpl::Func_1532D0()
     }
 }
 
-// FUNCTION: 0x00154350
-bool CMusicPlayerImpl::HandleActive()
+// FUNCTION: 0x00153310
+void CMusicPlayer::Stop()
 {
-    if (m_handle)
-        return m_handle->IsActive();
-    return false;
-}
-
-// FUNCTION: 0x00154370
-void CMusicPlayerImpl::ReleaseHandle()
-{
-    if (m_handle) {
-        if (m_handle->IsActive())
-            m_handle->Stop();
-    }
-    m_handle = 0;
-    m_flags618 &= ~4u;
-}
-
-// FUNCTION: 0x001552e0
-void CMusicPlayer::Func_1552E0()
-{
-    CMusicPlayerImpl *self = (CMusicPlayerImpl *)this;
-    if (self->m_streamObj2) {
-        self->m_streamObj2->Stop();
-        self->m_streamObj2->Close();
-        g_audioStreamPool.Free(self->m_streamObj2);
-        self->m_streamObj2 = 0;
-    }
-    self->m_56c = false;
-}
-
-// FUNCTION: 0x001553d0
-void CMusicPlayer::Func_1553D0()
-{
-    CMusicPlayerImpl *self = (CMusicPlayerImpl *)this;
-    self->m_615 = (unsigned char)(g_rand4A1BE0.Int() % sizeof(self->m_order));
-    ShuffleBytes(sizeof(self->m_order), self->m_order);
-}
-
-// FUNCTION: 0x00155060
-void __stdcall BuildTrackBankPath(CgsID track, char *path)
-{
-    sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language],
-            g_bankRegion[GetTrackRegion(FindTrackIndex(track))], g_bankExt);
-}
-
-// Network session objects as read by 0x1551E0 (placeholders; the real layout is in the session code).
-struct CSessionModeObj
-{
-    char pad00[0x38];
-    int  m_38;                          // +0x38
-};
-struct CSessionRec
-{
-    char             pad00[4];
-    int              m_04;              // +0x04
-    CSessionModeObj *m_08;              // +0x08
-};
-struct CSessionInfo                     // g_session as seen by the music code
-{
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
-    virtual int  GetKind();             // slot 36 (+0x90)
-    virtual int  GetSubKind();          // slot 37 (+0x94)
-};
-struct CSessionView { char pad00[0x1B8]; CSessionInfo *m_info; CSessionRec *m_rec; };   // g_session +0x1B8 / +0x1BC
-
-// FUNCTION: 0x001550b0
-// Builds the bank path "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb" of a track and returns the
-// two slot ranges (b, a) its banks occupy: kind 0 / flag 0 = {0, 0x16}, kind 0 / flag 1 = {0x1e, 0x26},
-// kind 1 / flag 1 = {0x16, 0x1e}.
-void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind, bool flag)
-{
-    char idstr[CGSID_MAX_CHARS + 1];
-    char buf[0x20];
-    strcpy(buf, "tracks\\");
-    CgsIDToString(track, idstr);
-    strncat(buf, idstr, 2);
-    strcat(buf, "\\");
-    strncat(buf, idstr + 3, 2);
-    strcat(buf, "_");
-    idstr[7] = '1';
-    strncat(buf, idstr + 6, 2);
-    strcat(buf, "\\");
-    sprintf(path, "%s%s%s%s", buf, g_bankLanguage[g_language], g_bankDjRace, g_bankExt);
-    if (kind) {
-        if (flag) {
-            *b = 0x16;
-            *a = 0x1e;
-        } else {
-            *b = 0x1e;
-            *a = 0x26;
+    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
+    m_564_0 = 0;
+    if (m_538) {
+        if (p->m_streamObj) {
+            p->m_streamObj->Stop();
+            p->m_streamObj->Close();
+            g_audioStreamPool.Free(p->m_streamObj);
+            p->m_streamObj = 0;
         }
-    } else {
-        *b = 0;
-        *a = 0x16;
-    }
-}
-
-// FUNCTION: 0x001551e0
-// Builds the bank path of the DJ cue for the current kind of event ("djmfo", "djmgp", "djmra", "djmel",
-// "djmrr", "djmbl", "djmcr"; none for the kinds that have no cue).
-void __stdcall Func_1551E0(char *path)
-{
-    CONV_STACK(path);
-    CSessionView *session = (CSessionView *)g_session;
-    CSessionInfo *info = session->m_info;
-    int kind = info->GetKind();
-    if (kind == 7) {
-        switch (info->GetSubKind()) {
-        case 0: kind = 0; break;
-        case 1: kind = 2; break;
-        case 2: kind = 3; break;
-        default: kind = 6; break;
+        if (p->m_54c == 4) {
+            p->m_54c = 5;
+            p->Func_1530D0();
         }
-    }
-    const char *name = 0;
-    switch (kind) {
-    case 0:
-        if (g_raceState.numRemote == 1) {
-            name = "djmfo";
-        } else {
-            CSessionRec *rec = ((CSessionView *)g_session)->m_rec;
-            bool multi = false;
-            if (rec->m_04 == 1)
-                multi = rec->m_08->m_38 > 1;
-            if (multi)
-                name = "djmgp";
-            else
-                name = "djmra";
-        }
-        break;
-    case 1: name = "djmel"; break;
-    case 3: name = "djmrr"; break;
-    case 4: name = "djmbl"; break;
-    case 6: name = "djmcr"; break;
-    }
-    sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language], name, g_bankExt);
-}
-
-// FUNCTION: 0x00155590
-void CMusicPlayerImpl::Func_155590(char *MATCH_VOLATILE path, int *b, int *a)  // MATCH_VOLATILE: path reloaded from its slot at every use; plain pointer differs
-{
-    CONV_STACK_THIS();
-    CgsID track = *(CgsID *)&g_raceState.f0c;
-    if (g_game.IsShowingReplay()) {
-        LoadTrackBank(b, a, track, path, 1, 0);
-        return;
-    }
-    if (g_rand4A1BE0.Int() & 1) {
-        Func_1551E0(path);
-        *b = 0;
-        *a = 0;
-        return;
-    }
-    LoadTrackBank(b, a, track, path, 0, 0);
-}
-
-// FUNCTION: 0x00155630
-void CMusicPlayerImpl::PickTrackBank(char *path, int *b, int *a)
-{
-    CONV_STACK_THIS();
-    CgsID track = g_widgetMgr.m_w0070.CurrentTrack();
-    if (!g_widgetMgr.m_w0070.m_isVehicle) {
-        if ((g_rand4A1BE0.Int() & 7) == 0) {
-            BuildTrackBankPath(track, path);
-            *b = 0;
-            *a = 0;
-            return;
-        }
-        LoadTrackBank(b, a, track, path, 0, 1);
-        return;
-    }
-    LoadTrackBank(b, a, track, path, 1, 1);
-}
-
-// FUNCTION: 0x001535c0
-bool CMusicPlayerImpl::Func_1535C0(const CMusicPreset *preset, int song, int mode)
-{
-    CMusicPreset *dest = (CMusicPreset *)((char *)this + 0x4E4);
-    *dest = *preset;
-    m_548 = mode;
-    if (song == -1) {
-        ((CMusicPlayer *)this)->Stop();
-        m_566 = true;
-        return false;
-    }
-    m_566 = false;
-    if (*(unsigned char *)&preset->m_54) {
-        Func_1537C0(song);
-        return true;
-    }
-    m_554 = song;
-    if (m_54c == 4) {
-        m_54c = 5;
-        Func_1530D0();
-    }
-    return m_stream.Play((const CMusicSongId *)dest, song, mode);
-}
-
-// FUNCTION: 0x00154460
-bool CMusicPlayerImpl::Func_154460()
-{
-    if (m_flags618 & 0x10) {
-        m_flags618 |= 0x20;
-        return false;
-    }
-    if (m_5e4) {
-        g_soundMgr.m_banks.Unload(m_5e4);
-        unsigned flags = m_flags618 & ~0x20u;
-        m_5e4 = 0;
-        m_5e8 = 0;
-        m_flags618 = flags;
-    }
-    return true;
-}
-
-// FUNCTION: 0x001556c0 ShuffleBytes
-void ShuffleBytes(unsigned count, unsigned char *bytes)
-{
-    for (unsigned i = 0; i < count; i++) {
-        unsigned j = g_rand4A1BE0.Int() % (count - i) + i;
-        unsigned char t = bytes[i];
-        unsigned char u = bytes[j];
-        bytes[j] = t;
-        bytes[i] = u;
-    }
-}
-
-// FUNCTION: 0x00153aa0
-void ShuffleShorts(unsigned count, unsigned short *items)
-{
-    for (unsigned i = 0; i < count; i++) {
-        unsigned j = g_rand4A1BE0.Int() % (count - i) + i;
-        unsigned short t = items[i];
-        unsigned short u = items[j];
-        items[j] = t;
-        items[i] = u;
-    }
-}
-
-// FUNCTION: 0x00152e00
-void CMusicPlayerImpl::Func_152E00()
-{
-    CONV_STACK_THIS();
-    m_554 = 0;
-    *(int *)m_540 = 0;
-    *(int *)m_550 = 0;
-    m_streamObj = 0;
-    *(float *)m_00 = 1.0f;
-    m_fade = 1.0f;
-    m_streamState = 6;
-    Utf8ToUnicode("EATrax", (UTF16 *)((char *)&g_musicPreset + 0xC), 0x20);
-    m_548 = 2;
-    *(CMusicPreset *)((char *)this + 0x4E4) = g_musicPreset;
-    m_548 = 2;
-    ((CMusicPlayer *)this)->Stop();
-    m_566 = true;
-    m_stream.Init();
-    *(int *)&m_558[0] = m_stream.m_numSoundtracks + 1;
-    m_54c = 1;
-    ((char *)this)[0x564] = 0;
-    *(int *)&m_558[0x55C - 0x558] = 0;
-    m_d0[0] = 0;
-    m_565 = 0;
-    m_4bc = 0;
-    m_4c0 = 0;
-}
-
-// FUNCTION: 0x00152ed0
-// esc49_setcc: the stream pointer is kept across Stop() and the state is tested through it, then the bool is
-// materialised once at the join (bool local returned).
-bool CMusicPlayerImpl::Func_152ED0()
-{
-    if (m_streamState != 6)
-        ((CMusicPlayer *)this)->Stop();
-    for (unsigned i = 0; i < 44; i++)
-        g_musicEntries[i].flags = ((unsigned char *)&g_options)[i];
-    CMusicStream *stream = &m_stream;
-    if (stream->m_state != 6)
-        stream->Stop();
-    bool stopped = stream->m_state == 6;
-    return stopped;
+        p->m_streamState = 6;
+    } else
+        p->m_stream.Stop();
 }
 
 // FUNCTION: 0x00153390 ?Func_153390@CMusicPlayerImpl@@QAEXXZ
@@ -610,6 +358,68 @@ void CMusicPlayerImpl::Func_153390()
         IDirectSoundStream_Pause(m_stream.m_stream, DSSTREAMPAUSE_PAUSE);
         m_stream.m_flags |= 0x12;
     }
+}
+
+// FUNCTION: 0x00153500
+void CMusicPlayerImpl::Func_153500()
+{
+    if (m_554 == -1)
+        return;
+    m_564_0 = 1;
+    if (m_useStream) {
+        if (m_streamState == 4) {
+            unsigned char bits = ((unsigned char *)this)[0x564];
+            if (bits & 0x10) {
+                m_streamState = 1;
+                m_564_0 = 1;
+            } else {
+                if (bits & 0x20)
+                    m_streamState = 0;
+                else
+                    m_streamState = 2;
+                m_564_0 = 1;
+            }
+        } else
+            m_564_0 = 1;
+    } else {
+        m_stream.m_flags &= ~0x16u;
+        IDirectSoundStream_Pause(m_stream.m_stream, DSSTREAMPAUSE_RESUME);
+    }
+}
+
+// FUNCTION: 0x00153580
+int CMusicPlayerImpl::Func_153580()
+{
+    if (m_useStream) {
+        if (m_streamObj)
+            return m_streamObj->m_rate * m_streamObj->m_packetsDone;
+        return 0;
+    }
+    return (int)((float)m_stream.m_00 * kSongSizeScale);
+}
+
+// FUNCTION: 0x001535c0
+bool CMusicPlayerImpl::Func_1535C0(const CMusicPreset *preset, int song, int mode)
+{
+    CMusicPreset *dest = (CMusicPreset *)((char *)this + 0x4E4);
+    *dest = *preset;
+    m_548 = mode;
+    if (song == -1) {
+        ((CMusicPlayer *)this)->Stop();
+        m_566 = true;
+        return false;
+    }
+    m_566 = false;
+    if (*(unsigned char *)&preset->m_54) {
+        Func_1537C0(song);
+        return true;
+    }
+    m_554 = song;
+    if (m_54c == 4) {
+        m_54c = 5;
+        Func_1530D0();
+    }
+    return m_stream.Play((const CMusicSongId *)dest, song, mode);
 }
 
 // FUNCTION: 0x00153660 ?NextSong@CMusicPlayer@@QAEHXZ
@@ -669,21 +479,58 @@ int CMusicPlayer::NextSong()
     return song;
 }
 
-// FUNCTION: 0x00153a40
-bool CMusicPlayer::IsReady()
+// FUNCTION: 0x001537c0
+void CMusicPlayerImpl::Func_1537C0(int song)
 {
-    if (m_554 == -1)
-        return false;
-    if (!m_538)
+    if (song == -1) {
+        ((CMusicPlayer *)this)->Stop();
+        return;
+    }
+    SMusicSongs *s = (SMusicSongs *)this;
+    m_566 = false;
+    if (m_useStream) {
+        s->m_song = song;
+        s->m_current = s->m_entries + song * 0x18;
+        s->m_550 = 0;
+        const char *part;
+        if (song <= 0x15) {
+            part = g_eaTraxLow;
+            s->m_bankHigh = 0;
+        } else {
+            part = g_eaTraxHigh;
+            s->m_bankHigh = 1;
+        }
+        sprintf((char *)this + 0x4C4, "%s%s%s%s", g_eaTraxDir, g_eaTraxSuffix, part, g_eaTraxExt);
+        if (m_54c == 4) {
+            m_54c = 5;
+            Func_1530D0();
+        }
+        m_565 = g_audioVolumeA <= 0;
+    } else {
+        m_stream.OpenSong(song);
+        m_565 = 1;
+    }
+}
+
+// FUNCTION: 0x00153890
+bool CMusicPlayerImpl::Func_153890()
+{
+    if (m_useStream)
+        return m_564_0;
+    int state = m_stream.m_state;
+    if (state == MUSIC_PLAYING || state == MUSIC_DECODER)
         return true;
-    if ((unsigned)m_554 >= m_4e8)
-        return false;
-    unsigned char mask;
-    if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc62: operand order = the game's load order (0x73A190 first)
-        mask = 4;
-    else
-        mask = (g_game.IsShowingReplay() ? 2 : 1);
-    return (*(unsigned char *)&((CMusicEntry *)m_530)[m_554].flags & mask) ? true : false;
+    if (state == MUSIC_OPENING && (m_stream.m_flags & MUSICF_DECODER))
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x001538d0
+bool CMusicPlayerImpl::Func_1538D0()
+{
+    if (m_useStream)
+        return m_streamState == 2 ? true : false;
+    return true;
 }
 
 // FUNCTION: 0x001538f0
@@ -698,6 +545,7 @@ void CSoundtrackInfo::GetSong(int index, CMusicEntry *out, WCHAR *name, UINT nam
     out->artistId = 0xF90;
     out->albumId = 0xF90;
 }
+void ShuffleShorts(unsigned count, unsigned short *items);
 
 // FUNCTION: 0x00153950
 void CMusicPlayerImpl::BuildOrder(int count)
@@ -727,49 +575,46 @@ void CMusicPlayerImpl::Func_1539B0(int song)
     }
 }
 
-// FUNCTION: 0x00153310
-void CMusicPlayer::Stop()
+// FUNCTION: 0x00153a20
+// noinline: the game calls it out of line (SetModeOol and others in other TUs).
+__declspec(noinline) bool CMusicPlayer::IsIdle()
 {
-    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
-    m_564_0 = 0;
-    if (m_538) {
-        if (p->m_streamObj) {
-            p->m_streamObj->Stop();
-            p->m_streamObj->Close();
-            g_audioStreamPool.Free(p->m_streamObj);
-            p->m_streamObj = 0;
-        }
-        if (p->m_54c == 4) {
-            p->m_54c = 5;
-            p->Func_1530D0();
-        }
-        p->m_streamState = 6;
-    } else
-        p->m_stream.Stop();
+    if (!m_538)
+        return true;
+    return m_566;
+}
+
+// FUNCTION: 0x00153a40
+bool CMusicPlayer::IsReady()
+{
+    if (m_554 == -1)
+        return false;
+    if (!m_538)
+        return true;
+    if ((unsigned)m_554 >= m_4e8)
+        return false;
+    unsigned char mask;
+    if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc62: operand order = the game's load order (0x73A190 first)
+        mask = 4;
+    else
+        mask = (g_game.IsShowingReplay() ? 2 : 1);
+    return (*(unsigned char *)&((CMusicEntry *)m_530)[m_554].flags & mask) ? true : false;
+}
+
+// FUNCTION: 0x00153aa0
+void ShuffleShorts(unsigned count, unsigned short *items)
+{
+    for (unsigned i = 0; i < count; i++) {
+        unsigned j = g_rand4A1BE0.Int() % (count - i) + i;
+        unsigned short t = items[i];
+        unsigned short u = items[j];
+        items[j] = t;
+        items[i] = u;
+    }
 }
 
 // Fields of the player past the end of what CMusicPlayerImpl names (placeholder accessors).
 static inline int &PlayerInt(void *player, int offset) { return *(int *)((char *)player + offset); }
-
-// FUNCTION: 0x00155420
-void CMusicPlayer::Restart()
-{
-    Stop();
-    int soundtrack = PlayerInt(this, 0x568);
-    CMusicPreset preset;
-    if (soundtrack < 1)
-        preset = g_musicPreset;
-    else {
-        LoadSoundtrack(soundtrack - 1, &preset);
-        preset.m_50 = soundtrack;
-    }
-    unsigned char shuffle = ((unsigned char *)&g_options)[0x3A];
-    int mode = (shuffle != 0) + 1;
-    ((CMusicPlayerImpl *)this)->m_548 = mode;
-    int song = NextSong();
-    ((CMusicPlayerImpl *)this)->Func_1535C0(&preset, song, mode);
-    ((unsigned char *)&g_options)[0x37] = (unsigned char)song;
-}
 
 // FUNCTION: 0x00153b00
 void CMusicPlayer::Init()
@@ -800,268 +645,13 @@ void CMusicPlayer::Init()
     *(float *)((char *)this + 0x628) = 0.0f;
 }
 
-// FUNCTION: 0x00153a20
-// noinline: the game calls it out of line (SetModeOol and others in other TUs).
-__declspec(noinline) bool CMusicPlayer::IsIdle()
-{
-    if (!m_538)
-        return true;
-    return m_566;
-}
+template <class T> static __forceinline T &MP(CMusicPlayer *mp, int off) { return *(T *)((char *)mp + off); }
 
-// The old mode's stop sequence of SetModeOol (the game's switch repeats it per case).
-static __forceinline void StopTrackOol(CMusicPlayer *self, int mode, bool stopA, bool stopB, bool &restarted)
-{
-    if (self->m_state == 1 && mode != 4)
-        return;
-    if (stopA)
-        self->Func_155330();
-    if (self->m_mode != 3 && stopB) {
-        if (self->IsIdle() || !self->IsReady()) {
-            self->Restart();
-            restarted = true;
-        }
-        if (self->m_d0)
-            self->m_state = 11;
-        else {
-            self->Func_153230();
-            self->m_state = 0;
-        }
-    }
-}
-
-// FUNCTION: 0x00154110
-// The out-of-line SetMode for a run-time mode (this=ECX, mode=EAX): the modes 5 (pause) and 6 set
-// the flag at 0x40FBAE, the modes 4 and 6 use the fast fade.
-void CMusicPlayer::SetModeOol(int mode)
-{
-    int old = m_mode;
-    bool restarted = false;
-    bool stopB = true;
-    bool stopA = stopB;
-    float fade;
-    if (mode == 5) {
-        m_paused = 1;
-        fade = g_sfxScaleD;         // 0x3EC934 in .data, not a literal
-    } else {
-        m_paused = 0;
-        if (mode == 4 || mode == 6)
-            fade = g_sfxScaleD;
-        else
-            fade = g_sfxScaleC;     // 0x3EC930
-    }
-    m_fade = fade;
-    g_musicFlag_40FBAE = (mode == 5 || mode == 6);
-    if (mode == m_mode)
-        return;
-
-    m_mode = mode;
-    switch (old) {
-    case 4:
-        if (mode == 5 && m_state != 13) {
-            stopB = false;
-            stopA = false;
-        }
-    case 1:
-    case 2:
-    case 3:
-    case 5:
-        StopTrackOol(this, mode, stopA, stopB, restarted);
-        break;
-    }
-    if (m_mode == 4) {
-        Func_1552E0();
-        if (!restarted && (!m_538 || m_566 || !IsReady()))
-            Restart();
-        m_state = 0;
-    }
-}
-
-// FUNCTION: 0x00155330
-void CMusicPlayer::Func_155330()
-{
-    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
-    PlayerInt(this, 0x5FC) = 0;
-    PlayerInt(this, 0x600) = -1;
-    PlayerInt(this, 0x604) = -1;
-    PlayerInt(this, 0x608) = 0;
-    PlayerInt(this, 0x60C) = 0;
-    p->m_flags618 &= 0x30;
-    ((char *)this)[0x62D] = 0;
-    m_state = 13;
-    Stop();
-    if (p->m_handle) {
-        if (p->m_handle->IsActive())
-            p->m_handle->Stop();
-    }
-    p->m_handle = 0;
-    p->m_flags618 &= ~4u;
-    Func_1552E0();
-    Func_1553D0();
-}
-
-// Kept out of the build: defining it makes LTCG pick this=ECX for it and for its tail-caller
-// Func_1532D0 (0x1532D0 would regress); the harness keeps the EAX stand-in until it matches.
-
-// FUNCTION: 0x00153230
-// esc37: the game's not/movzx/shr/and is the compiler's form of an if/else storing 0 or 2 (the hand-written
-// `(~bits >> 4) & 2` takes AL temps and pushes this to ECX); the stream sub-object is one pointer local (lea esi).
-void CMusicPlayer::Func_153230()
-{
-#define P ((CMusicPlayerImpl *)this)
-    if (P->m_554 == -1)
-        return;
-    if (P->m_useStream) {
-        if (P->m_streamState == 4) {
-            unsigned char bits = ((unsigned char *)this)[0x564];
-            if (bits & 0x10)
-                P->m_streamState = 1;
-            else if (bits & 0x20)
-                P->m_streamState = 0;
-            else
-                P->m_streamState = 2;
-        } else if (P->m_streamState == 6)
-            P->m_streamState = 0;
-    } else {
-        CMusicStream *s = &P->m_stream;
-        if (!(s->m_flags & 2))
-            s->CreateDecoder();
-        s->m_flags |= 4;
-        IDirectSoundStream_Pause(s->m_stream, DSSTREAMPAUSE_PAUSE);
-        s->m_flags |= 0x12;
-    }
-#undef P
-}
-
-// FUNCTION: 0x001543b0
-// Loads the cue sound bank (the .awd file) and picks the next cue sound. this=ESI.
-bool CMusicPlayerImpl::Func_1543B0()
-{
-    if (!(m_flags618 & 0x10)) {
-        sprintf((char *)this + 0x58C, "%s%s%d.awd", g_awdDir, g_awdName, (int)m_614);
-        m_flags618 |= 0x10;
-    }
-    m_5e4 = g_soundMgr.m_banks.Load((char *)this + 0x58C, 0, 0x800);
-    if (!m_5e4)
-        return false;
-    m_5e8 = (int)FindBankSound(m_5e4, &kMusicCueSoundId, 0);
-    m_flags618 &= ~0x10u;
-    m_614++;
-    if (m_614 == 10)
-        m_614 = 0;
-    return true;
-}
-
-// (b4x) Plain floats behind g_sfxScaleDefaults (0x154703 / 0x1549E5 read them; as array elements their loads move: 0 -> 6).
-extern float g_musicCueVolume;              // 0x003EC95C, defined at the end of the file
-extern float g_musicCueVolumeSurround;      // 0x003EC960
-
-// FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ
-// (dds1: matches with the volume scale read as extern const g_k3EC95C, as ddc does; history: was NONMATCHING only B28: the game loads m_5e0 into ECX between the movss and the mulss of the volume, ours after the mulss (the same in 0x154800); esc125 fixed: `flags618 & 0x80` byte test gives jns, PickTrackBank declared (path, b, a) gives the game's set-up order, the volume scale is g_sfxScaleDefaults[9] (0x3EC95C), not [0]; tried esc125: vol local, vol *= k, k *= vol, stream pointer local, SetVolume helper, unescaping g_sfxScaleDefaults - all 6; best score 6)
-// Mode 1/2 (menu music from the stream pool) step of CMusicPlayer::Update: modes 0-2 reset the stream,
-// 3/4 pick the bank of the current track and start a song of it, then m_5f4 steps the resume request.
-void CMusicPlayerImpl::Func_1544C0()
-{
-    CONV_STACK_THIS();
-    if (*(int *)((char *)&g_game + 0x2D0A8) < 0x1A)
-        return;
-    switch (MP_RAW(int, 0x5FC)) {
-    case 0:
-    case 1:
-    case 2:
-        ((CMusicPlayer *)this)->Func_1552E0();
-        m_flags618 &= ~2u;
-        MP_RAW(bool, 0x62D) = false;
-        break;
-    case 3:
-    case 4:
-        if (!m_56c) {
-            CgsID track = g_widgetMgr.m_w0070.CurrentTrack();
-            PickTrackBank((char *)&m_56c, &MP_RAW(int, 0x608), &MP_RAW(int, 0x60C));
-            *(CgsID *)((char *)this + 0x5D8) = track;
-        }
-        if (g_gameMode != 0)
-            break;
-        bool idle = MP_RAW(char, 0x62C) == 0;
-        if (idle) {
-            if (!MP_RAW(bool, 0x62D)) {
-                if (!m_streamObj2)
-                    m_streamObj2 = g_audioStreamPool.Allocate();
-                if (m_streamObj2) {
-                    if (!(m_flags618 & 2)) {
-                        if (m_streamObj2->LoadBank((const char *)&m_56c)) {
-                            MP_RAW(int, 0x604) = *(int *)((char *)m_streamObj2->m_format + 4);
-                            if (MP_RAW(int, 0x60C) == 0)
-                                MP_RAW(int, 0x60C) = MP_RAW(int, 0x604);
-                            int range = MP_RAW(int, 0x60C) - MP_RAW(int, 0x608);
-                            int idx = (MP_RAW(char, 0x615) + 1) % 0x26;
-                            MP_RAW(char, 0x615) = (char)idx;
-                            int old = MP_RAW(int, 0x600);
-                            MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + m_order[(char)idx] % range;
-                            if (old == MP_RAW(int, 0x600)) {
-                                idx = ((char)idx + 1) % 0x26;
-                                MP_RAW(char, 0x615) = (char)idx;
-                                MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + m_order[(char)idx] % range;
-                            }
-                        }
-                        if (MP_RAW(int, 0x604) > 0 &&
-                            m_streamObj2->Play((const char *)&m_56c, MP_RAW(int, 0x600), 0)) {
-                            m_flags618 |= 2;
-                            m_streamObj2->SetMixVolumes(1.0f, 0.0f, 0.125f, 0.0f);
-                            m_streamObj2->Resume();
-                            m_streamObj2->m_volume = g_musicCueVolume * MP_RAW(float, 0x620);
-                            m_streamObj2->m_group = 14;
-                            MP_RAW(bool, 0x62D) = true;
-                        }
-                    } else {
-                        if (m_streamObj2->IsNotPlaying()) {
-                            m_flags618 &= ~2u;
-                            ((CMusicPlayer *)this)->Func_1552E0();
-                            MP_RAW(int, 0x604) = -1;
-                        }
-                    }
-                }
-            }
-        }
-        if (idle)
-            goto step;
-        break;
-    }
-    if (!MP_RAW(bool, 0x62D)) {
-        m_flags618 &= ~2u;
-        ((CMusicPlayer *)this)->Func_1552E0();
-        MP_RAW(int, 0x604) = -1;
-    }
-step:
-    switch (MP_RAW(int, 0x5F4)) {
-    case 0:
-        if (m_useStream && m_streamState != 2)
-            return;
-        MP_RAW(int, 0x5F4) = 1;
-    case 1:
-        if (MP_RAW(unsigned char, 0x618) & 0x80) {
-            Func_153500();
-            m_flags618 &= ~0x80u;
-        } else {
-            Func_1532D0();
-            m_flags618 &= ~0x40u;
-        }
-        m_flags618 |= 1;
-        MP_RAW(int, 0x5F4) = 2;
-    case 2:
-        if (m_useStream) {
-            if (m_564_0)
-                return;
-        } else {
-            int s = MP_RAW(int, 0xC8);
-            if (s == 4 || s == 2)
-                return;
-            if (s == 1 && (MP_RAW(unsigned char, 0xCC) & 0x20))
-                return;
-        }
-        Func_1532D0();
-    }
-}
+// FUNCTION: 0x00153be0 ?Func_153BE0@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
+// The music player's start step, polled by CB3FrontEnd::Start (state 9, a=0) and 0x13EC1D (a=5). State at +0x5F0:
+// 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
+// 6/0x17 pick a random start offset and restart the stream; 7 play; then (8+) apply the mode and the volume.
+#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
 
 // FUNCTION: 0x00153e50
 // CMusicPlayer::Update (this=EAX): per-frame control: Start restarts the playlist, then the mode's step.
@@ -1183,6 +773,260 @@ bool CMusicPlayer::Func_153F80()
     return true;
 }
 
+// The old mode's stop sequence of SetModeOol (the game's switch repeats it per case).
+static __forceinline void StopTrackOol(CMusicPlayer *self, int mode, bool stopA, bool stopB, bool &restarted)
+{
+    if (self->m_state == 1 && mode != 4)
+        return;
+    if (stopA)
+        self->Func_155330();
+    if (self->m_mode != 3 && stopB) {
+        if (self->IsIdle() || !self->IsReady()) {
+            self->Restart();
+            restarted = true;
+        }
+        if (self->m_d0)
+            self->m_state = 11;
+        else {
+            self->Func_153230();
+            self->m_state = 0;
+        }
+    }
+}
+
+// FUNCTION: 0x00154110
+// The out-of-line SetMode for a run-time mode (this=ECX, mode=EAX): the modes 5 (pause) and 6 set
+// the flag at 0x40FBAE, the modes 4 and 6 use the fast fade.
+void CMusicPlayer::SetModeOol(int mode)
+{
+    int old = m_mode;
+    bool restarted = false;
+    bool stopB = true;
+    bool stopA = stopB;
+    float fade;
+    if (mode == 5) {
+        m_paused = 1;
+        fade = g_sfxScaleD;         // 0x3EC934 in .data, not a literal
+    } else {
+        m_paused = 0;
+        if (mode == 4 || mode == 6)
+            fade = g_sfxScaleD;
+        else
+            fade = g_sfxScaleC;     // 0x3EC930
+    }
+    m_fade = fade;
+    g_musicFlag_40FBAE = (mode == 5 || mode == 6);
+    if (mode == m_mode)
+        return;
+
+    m_mode = mode;
+    switch (old) {
+    case 4:
+        if (mode == 5 && m_state != 13) {
+            stopB = false;
+            stopA = false;
+        }
+    case 1:
+    case 2:
+    case 3:
+    case 5:
+        StopTrackOol(this, mode, stopA, stopB, restarted);
+        break;
+    }
+    if (m_mode == 4) {
+        Func_1552E0();
+        if (!restarted && (!m_538 || m_566 || !IsReady()))
+            Restart();
+        m_state = 0;
+    }
+}
+
+// FUNCTION: 0x00154270
+// Starts the looped cue voice once the cue's bank is loaded and no handle is held yet.
+void CMusicPlayerImpl::Func_154270()
+{
+    if (m_5e4 && !m_handle) {
+        CSoundParams params;
+        params.m_sound = (CSound *)m_5e8;
+        params.m_volume = *(float *)((char *)this + 0x628);
+        params.m_looped = false;
+        params.m_priority = 0xD;
+        params.m_46 = true;
+        CVoice *voice = g_soundMgr.m_player.PlayLooped(&params);
+        m_handle = (CSoundHandle *)voice;
+        if (voice) {
+            m_flags618 |= 4;
+            voice->flags31 |= 0x10;
+        }
+    }
+}
+
+// FUNCTION: 0x00154350
+bool CMusicPlayerImpl::HandleActive()
+{
+    if (m_handle)
+        return m_handle->IsActive();
+    return false;
+}
+
+// FUNCTION: 0x00154370
+void CMusicPlayerImpl::ReleaseHandle()
+{
+    if (m_handle) {
+        if (m_handle->IsActive())
+            m_handle->Stop();
+    }
+    m_handle = 0;
+    m_flags618 &= ~4u;
+}
+
+// FUNCTION: 0x001543b0
+// Loads the cue sound bank (the .awd file) and picks the next cue sound. this=ESI.
+bool CMusicPlayerImpl::Func_1543B0()
+{
+    if (!(m_flags618 & 0x10)) {
+        sprintf((char *)this + 0x58C, "%s%s%d.awd", g_awdDir, g_awdName, (int)m_614);
+        m_flags618 |= 0x10;
+    }
+    m_5e4 = g_soundMgr.m_banks.Load((char *)this + 0x58C, 0, 0x800);
+    if (!m_5e4)
+        return false;
+    m_5e8 = (int)FindBankSound(m_5e4, &kMusicCueSoundId, 0);
+    m_flags618 &= ~0x10u;
+    m_614++;
+    if (m_614 == 10)
+        m_614 = 0;
+    return true;
+}
+
+// FUNCTION: 0x00154460
+bool CMusicPlayerImpl::Func_154460()
+{
+    if (m_flags618 & 0x10) {
+        m_flags618 |= 0x20;
+        return false;
+    }
+    if (m_5e4) {
+        g_soundMgr.m_banks.Unload(m_5e4);
+        unsigned flags = m_flags618 & ~0x20u;
+        m_5e4 = 0;
+        m_5e8 = 0;
+        m_flags618 = flags;
+    }
+    return true;
+}
+
+// (b4x) Plain floats behind g_sfxScaleDefaults (0x154703 / 0x1549E5 read them; as array elements their loads move: 0 -> 6).
+extern float g_musicCueVolume;              // 0x003EC95C, defined at the end of the file
+extern float g_musicCueVolumeSurround;      // 0x003EC960
+
+// FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ
+// (dds1: matches with the volume scale read as extern const g_k3EC95C, as ddc does; history: was NONMATCHING only B28: the game loads m_5e0 into ECX between the movss and the mulss of the volume, ours after the mulss (the same in 0x154800); esc125 fixed: `flags618 & 0x80` byte test gives jns, PickTrackBank declared (path, b, a) gives the game's set-up order, the volume scale is g_sfxScaleDefaults[9] (0x3EC95C), not [0]; tried esc125: vol local, vol *= k, k *= vol, stream pointer local, SetVolume helper, unescaping g_sfxScaleDefaults - all 6; best score 6)
+// Mode 1/2 (menu music from the stream pool) step of CMusicPlayer::Update: modes 0-2 reset the stream,
+// 3/4 pick the bank of the current track and start a song of it, then m_5f4 steps the resume request.
+void CMusicPlayerImpl::Func_1544C0()
+{
+    CONV_STACK_THIS();
+    if (*(int *)((char *)&g_game + 0x2D0A8) < 0x1A)
+        return;
+    switch (MP_RAW(int, 0x5FC)) {
+    case 0:
+    case 1:
+    case 2:
+        ((CMusicPlayer *)this)->Func_1552E0();
+        m_flags618 &= ~2u;
+        MP_RAW(bool, 0x62D) = false;
+        break;
+    case 3:
+    case 4:
+        if (!m_56c) {
+            CgsID track = g_widgetMgr.m_w0070.CurrentTrack();
+            PickTrackBank((char *)&m_56c, &MP_RAW(int, 0x608), &MP_RAW(int, 0x60C));
+            *(CgsID *)((char *)this + 0x5D8) = track;
+        }
+        if (g_gameMode != 0)
+            break;
+        bool idle = MP_RAW(char, 0x62C) == 0;
+        if (idle) {
+            if (!MP_RAW(bool, 0x62D)) {
+                if (!m_streamObj2)
+                    m_streamObj2 = g_audioStreamPool.Allocate();
+                if (m_streamObj2) {
+                    if (!(m_flags618 & 2)) {
+                        if (m_streamObj2->LoadBank((const char *)&m_56c)) {
+                            MP_RAW(int, 0x604) = *(int *)((char *)m_streamObj2->m_format + 4);
+                            if (MP_RAW(int, 0x60C) == 0)
+                                MP_RAW(int, 0x60C) = MP_RAW(int, 0x604);
+                            int range = MP_RAW(int, 0x60C) - MP_RAW(int, 0x608);
+                            int idx = (MP_RAW(char, 0x615) + 1) % 0x26;
+                            MP_RAW(char, 0x615) = (char)idx;
+                            int old = MP_RAW(int, 0x600);
+                            MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + m_order[(char)idx] % range;
+                            if (old == MP_RAW(int, 0x600)) {
+                                idx = ((char)idx + 1) % 0x26;
+                                MP_RAW(char, 0x615) = (char)idx;
+                                MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + m_order[(char)idx] % range;
+                            }
+                        }
+                        if (MP_RAW(int, 0x604) > 0 &&
+                            m_streamObj2->Play((const char *)&m_56c, MP_RAW(int, 0x600), 0)) {
+                            m_flags618 |= 2;
+                            m_streamObj2->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
+                            m_streamObj2->Resume();
+                            m_streamObj2->m_volume = g_musicCueVolume * MP_RAW(float, 0x620);
+                            m_streamObj2->m_group = 14;
+                            MP_RAW(bool, 0x62D) = true;
+                        }
+                    } else {
+                        if (m_streamObj2->IsNotPlaying()) {
+                            m_flags618 &= ~2u;
+                            ((CMusicPlayer *)this)->Func_1552E0();
+                            MP_RAW(int, 0x604) = -1;
+                        }
+                    }
+                }
+            }
+        }
+        if (idle)
+            goto step;
+        break;
+    }
+    if (!MP_RAW(bool, 0x62D)) {
+        m_flags618 &= ~2u;
+        ((CMusicPlayer *)this)->Func_1552E0();
+        MP_RAW(int, 0x604) = -1;
+    }
+step:
+    switch (MP_RAW(int, 0x5F4)) {
+    case 0:
+        if (m_useStream && m_streamState != 2)
+            return;
+        MP_RAW(int, 0x5F4) = 1;
+    case 1:
+        if (MP_RAW(unsigned char, 0x618) & 0x80) {
+            Func_153500();
+            m_flags618 &= ~0x80u;
+        } else {
+            Func_1532D0();
+            m_flags618 &= ~0x40u;
+        }
+        m_flags618 |= 1;
+        MP_RAW(int, 0x5F4) = 2;
+    case 2:
+        if (m_useStream) {
+            if (m_564_0)
+                return;
+        } else {
+            int s = MP_RAW(int, 0xC8);
+            if (s == 4 || s == 2)
+                return;
+            if (s == 1 && (MP_RAW(unsigned char, 0xCC) & 0x20))
+                return;
+        }
+        Func_1532D0();
+    }
+}
+
 // FUNCTION: 0x00154800 ?Func_154800@CMusicPlayerImpl@@QAEXXZ
 // esc585 18 -> 7 -> 2 -> MATCH: Func_155590 declared (path, b, a) by esc561 (the game builds path's push in EDX,
 // skipping the EAX/ECX register args); then the m_state tests of cases 5 and 8 each through their own `stream` local
@@ -1241,7 +1085,7 @@ void CMusicPlayerImpl::Func_154800()
         ReleaseHandle();
         Func_154460();
         Func_1543B0();
-        m_streamObj2->SetMixVolumes(1.0f, 0.0f, 0.125f, 0.0f);
+        m_streamObj2->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
         m_streamObj2->Resume();
         m_streamObj2->m_group = 14;
         m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_musicCueVolumeSurround;
@@ -1355,7 +1199,7 @@ void CMusicPlayerImpl::Func_154A70()
         }
         if (MP_RAW(int, 0x5F4) != 0xB) {
             if (Func_153580() < 20000) {
-                MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * g_k3A7F34 + 60.0f;
+                MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * g_k3A7F34 + krMusicWaitSeconds;
                 return;
             }
             Func_153390();
@@ -1411,7 +1255,7 @@ void CMusicPlayerImpl::Func_154A70()
         ReleaseHandle();
         Func_154460();
         Func_1543B0();
-        m_streamObj2->SetMixVolumes(1.0f, 0.0f, 0.125f, 0.0f);
+        m_streamObj2->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
         m_streamObj2->Resume();
         if (g_soundMgr.m_surround)
             m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_musicCueVolumeSurround;     // 0x3EC960 (b6x: was g_sfxScaleDefaults[10], behind the table's end)
@@ -1429,7 +1273,7 @@ void CMusicPlayerImpl::Func_154A70()
         MP_RAW(int, 0x5F4) = 9;
     case 9:
         Func_154270();
-        MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * g_k3A7F34 + 60.0f;
+        MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * g_k3A7F34 + krMusicWaitSeconds;
         if (!Func_1538D0()) {
             if (!(MP_RAW(unsigned char, 0x618) & 0x80) && (((CMusicPlayer *)this)->IsIdle() || !((CMusicPlayer *)this)->IsReady()))
                 ((CMusicPlayer *)this)->Restart();
@@ -1471,24 +1315,176 @@ void CMusicPlayerImpl::Func_154A70()
     }
 }
 
-// FUNCTION: 0x00154270
-// Starts the looped cue voice once the cue's bank is loaded and no handle is held yet.
-void CMusicPlayerImpl::Func_154270()
+// FUNCTION: 0x00155060
+void __stdcall BuildTrackBankPath(CgsID track, char *path)
 {
-    if (m_5e4 && !m_handle) {
-        CSoundParams params;
-        params.m_sound = (CSound *)m_5e8;
-        params.m_volume = *(float *)((char *)this + 0x628);
-        params.m_looped = false;
-        params.m_priority = 0xD;
-        params.m_46 = true;
-        CVoice *voice = g_soundMgr.m_player.PlayLooped(&params);
-        m_handle = (CSoundHandle *)voice;
-        if (voice) {
-            m_flags618 |= 4;
-            voice->flags31 |= 0x10;
+    sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language],
+            g_bankRegion[GetTrackRegion(FindTrackIndex(track))], g_bankExt);
+}
+
+// Network session objects as read by 0x1551E0 (placeholders; the real layout is in the session code).
+struct CSessionModeObj
+{
+    char pad00[0x38];
+    int  m_38;                          // +0x38
+};
+struct CSessionRec
+{
+    char             pad00[4];
+    int              m_04;              // +0x04
+    CSessionModeObj *m_08;              // +0x08
+};
+struct CSessionInfo                     // g_session as seen by the music code
+{
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual int  GetKind();             // slot 36 (+0x90)
+    virtual int  GetSubKind();          // slot 37 (+0x94)
+};
+struct CSessionView { char pad00[0x1B8]; CSessionInfo *m_info; CSessionRec *m_rec; };   // g_session +0x1B8 / +0x1BC
+
+// FUNCTION: 0x001550b0
+// Builds the bank path "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb" of a track and returns the
+// two slot ranges (b, a) its banks occupy: kind 0 / flag 0 = {0, 0x16}, kind 0 / flag 1 = {0x1e, 0x26},
+// kind 1 / flag 1 = {0x16, 0x1e}.
+void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind, bool flag)
+{
+    char idstr[CGSID_MAX_CHARS + 1];
+    char buf[0x20];
+    strcpy(buf, "tracks\\");
+    CgsIDToString(track, idstr);
+    strncat(buf, idstr, 2);
+    strcat(buf, "\\");
+    strncat(buf, idstr + 3, 2);
+    strcat(buf, "_");
+    idstr[7] = '1';
+    strncat(buf, idstr + 6, 2);
+    strcat(buf, "\\");
+    sprintf(path, "%s%s%s%s", buf, g_bankLanguage[g_language], g_bankDjRace, g_bankExt);
+    if (kind) {
+        if (flag) {
+            *b = 0x16;
+            *a = 0x1e;
+        } else {
+            *b = 0x1e;
+            *a = 0x26;
+        }
+    } else {
+        *b = 0;
+        *a = 0x16;
+    }
+}
+
+// FUNCTION: 0x001551e0
+// Builds the bank path of the DJ cue for the current kind of event ("djmfo", "djmgp", "djmra", "djmel",
+// "djmrr", "djmbl", "djmcr"; none for the kinds that have no cue).
+void __stdcall Func_1551E0(char *path)
+{
+    CONV_STACK(path);
+    CSessionView *session = (CSessionView *)g_session;
+    CSessionInfo *info = session->m_info;
+    int kind = info->GetKind();
+    if (kind == 7) {
+        switch (info->GetSubKind()) {
+        case 0: kind = 0; break;
+        case 1: kind = 2; break;
+        case 2: kind = 3; break;
+        default: kind = 6; break;
         }
     }
+    const char *name = 0;
+    switch (kind) {
+    case 0:
+        if (g_raceState.numRemote == 1) {
+            name = "djmfo";
+        } else {
+            CSessionRec *rec = ((CSessionView *)g_session)->m_rec;
+            bool multi = false;
+            if (rec->m_04 == 1)
+                multi = rec->m_08->m_38 > 1;
+            if (multi)
+                name = "djmgp";
+            else
+                name = "djmra";
+        }
+        break;
+    case 1: name = "djmel"; break;
+    case 3: name = "djmrr"; break;
+    case 4: name = "djmbl"; break;
+    case 6: name = "djmcr"; break;
+    }
+    sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language], name, g_bankExt);
+}
+
+// FUNCTION: 0x001552e0
+void CMusicPlayer::Func_1552E0()
+{
+    CMusicPlayerImpl *self = (CMusicPlayerImpl *)this;
+    if (self->m_streamObj2) {
+        self->m_streamObj2->Stop();
+        self->m_streamObj2->Close();
+        g_audioStreamPool.Free(self->m_streamObj2);
+        self->m_streamObj2 = 0;
+    }
+    self->m_56c = false;
+}
+
+// FUNCTION: 0x00155330
+void CMusicPlayer::Func_155330()
+{
+    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
+    PlayerInt(this, 0x5FC) = 0;
+    PlayerInt(this, 0x600) = -1;
+    PlayerInt(this, 0x604) = -1;
+    PlayerInt(this, 0x608) = 0;
+    PlayerInt(this, 0x60C) = 0;
+    p->m_flags618 &= 0x30;
+    ((char *)this)[0x62D] = 0;
+    m_state = 13;
+    Stop();
+    if (p->m_handle) {
+        if (p->m_handle->IsActive())
+            p->m_handle->Stop();
+    }
+    p->m_handle = 0;
+    p->m_flags618 &= ~4u;
+    Func_1552E0();
+    Func_1553D0();
+}
+
+// FUNCTION: 0x001553d0
+void CMusicPlayer::Func_1553D0()
+{
+    CMusicPlayerImpl *self = (CMusicPlayerImpl *)this;
+    self->m_615 = (unsigned char)(g_rand4A1BE0.Int() % sizeof(self->m_order));
+    ShuffleBytes(sizeof(self->m_order), self->m_order);
+}
+
+// FUNCTION: 0x00155420
+void CMusicPlayer::Restart()
+{
+    Stop();
+    int soundtrack = PlayerInt(this, 0x568);
+    CMusicPreset preset;
+    if (soundtrack < 1)
+        preset = g_musicPreset;
+    else {
+        LoadSoundtrack(soundtrack - 1, &preset);
+        preset.m_50 = soundtrack;
+    }
+    unsigned char shuffle = ((unsigned char *)&g_options)[0x3A];
+    int mode = (shuffle != 0) + 1;
+    ((CMusicPlayerImpl *)this)->m_548 = mode;
+    int song = NextSong();
+    ((CMusicPlayerImpl *)this)->Func_1535C0(&preset, song, mode);
+    ((unsigned char *)&g_options)[0x37] = (unsigned char)song;
 }
 
 // FUNCTION: 0x001554a0
@@ -1521,13 +1517,42 @@ void CMusicPlayerImpl::Func_1554A0(char *path, int *b, int *a)
     LoadTrackBank(b, a, *(CgsID *)&g_raceState.f0c, path, 0, 0);
 }
 
-template <class T> static __forceinline T &MP(CMusicPlayer *mp, int off) { return *(T *)((char *)mp + off); }
+// FUNCTION: 0x00155590
+void CMusicPlayerImpl::Func_155590(char *MATCH_VOLATILE path, int *b, int *a)  // MATCH_VOLATILE: path reloaded from its slot at every use; plain pointer differs
+{
+    CONV_STACK_THIS();
+    CgsID track = *(CgsID *)&g_raceState.f0c;
+    if (g_game.IsShowingReplay()) {
+        LoadTrackBank(b, a, track, path, 1, 0);
+        return;
+    }
+    if (g_rand4A1BE0.Int() & 1) {
+        Func_1551E0(path);
+        *b = 0;
+        *a = 0;
+        return;
+    }
+    LoadTrackBank(b, a, track, path, 0, 0);
+}
 
-// FUNCTION: 0x00153be0 ?Func_153BE0@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
-// The music player's start step, polled by CB3FrontEnd::Start (state 9, a=0) and 0x13EC1D (a=5). State at +0x5F0:
-// 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
-// 6/0x17 pick a random start offset and restart the stream; 7 play; then (8+) apply the mode and the volume.
-#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
+// FUNCTION: 0x00155630
+void CMusicPlayerImpl::PickTrackBank(char *path, int *b, int *a)
+{
+    CONV_STACK_THIS();
+    CgsID track = g_widgetMgr.m_w0070.CurrentTrack();
+    if (!g_widgetMgr.m_w0070.m_isVehicle) {
+        if ((g_rand4A1BE0.Int() & 7) == 0) {
+            BuildTrackBankPath(track, path);
+            *b = 0;
+            *a = 0;
+            return;
+        }
+        LoadTrackBank(b, a, track, path, 0, 1);
+        return;
+    }
+    LoadTrackBank(b, a, track, path, 1, 1);
+}
+void ShuffleBytes(unsigned count, unsigned char *bytes);
 extern float g_breakerRandScale;                // 0x0054F46C
 
 bool CMusicPlayer::Func_153BE0(int a)
@@ -1554,7 +1579,7 @@ bool CMusicPlayer::Func_153BE0(int a)
     case 6: case 0x17: {
         mp->Func_155330();
         unsigned r = g_rand4A1BE0.Int();
-        MP<float>(mp, 0x610) = (float)r * g_breakerRandScale * g_k3A7F34 + 60.0f;
+        MP<float>(mp, 0x610) = (float)r * g_breakerRandScale * g_k3A7F34 + krMusicWaitSeconds;
         if (MP<char>(mp, 0x62E) && mp->m_state) {
             if (a == 5)
                 MP<unsigned char>(mp, 0x564) |= 4;
@@ -1602,7 +1627,6 @@ apply:
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const CgsID kMusicCueSoundId = 0x7CA0F10136000000ui64; // 0x0039D468
 const char *g_eaTraxDir = "tracks\\";                    // 0x003EC438
 const char *g_eaTraxSuffix = "_EATrax";                  // 0x003EC43C
 const char *g_eaTraxMatch = "EATraxD";                   // 0x003EC440

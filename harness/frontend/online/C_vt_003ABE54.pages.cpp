@@ -27,5 +27,4 @@ void CSfxPlayer::PlayKbDelete() { g_pqSink[12] = (int)this; g_pqClob(); }
 // CInput menu queries for 0x98680: the real bodies (matching callees in game_001/game_002).
 #include "game/raceobj.h"
 #include "../../../src/game/game_002.cpp"
-#include "../../../src/game/game_001.cpp"
 bool CPad::IsComboHeld() { g_pqClob(); return g_pqSink[13] != 0; }

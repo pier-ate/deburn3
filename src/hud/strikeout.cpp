@@ -1,7 +1,27 @@
 // In-race award widget (V079, vtable 0x3AB38C; config/tu_split.csv tu 105, 0x54610-0x57040).
 // Only the small members are decompiled so far; the 0x54700 refresh and the rest of the TU are not.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include <xmmintrin.h>
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/strikeout.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
@@ -22,21 +42,191 @@
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
+// The file's own constants, in the game's order (row 112 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTitleTextHeight    = 44.0f;
+const float krScoreTextHeight    = 32.0f;
+const float krPipSize            = 72.0f;
+const float krScoreTextGap       = 12.0f;
+const float krPlateGrowTime      = 1.5f;
+const float krSpinFadeTime       = 0.2f;
+const float krSpinRiseTime       = 0.25f;
+const float krSpiralTime         = 0.7f;
+const float krSpiralTurnsX       = 8.5f;                                // 17 pi / 2 pi: see kSpinAngleX
+const float krSpiralTurnsY       = 9.5f;                                // 19 pi / 2 pi: see kSpinAngleY
+const float krSpiralRadius       = 10.0f;                               // 10 / 0.7: see kSpinSpiralRate
+const float krSpinScoreStart     = 0.5f;
+const float krSpinScoreFadeTime  = 0.25f;
+const float krSpinShortHoldTime  = 0.125f;
+const float krSpinLongHoldTime   = 2.0f;
+const float krScoreShrinkStart   = 0.25f;
+const float krScoreShrinkTime    = 0.25f;
+const float krSquashFlashTime    = 0.06f;
+const float krSquashStretchTime  = 0.2f;
+const float krSquashWidthStart   = 2.4f;                                // the width factor falls from 2.4 to 0.4: (d - start) * (2.4 - 1) / 0.06, then rem * 2 / time + 0.4
+const float krSquashWidthEnd     = 0.4f;
+const float krSquashHeightEnd    = 0.1f;
+const float krSquashTime         = 0.25f;
+const float krPopOvershoot       = 1.25f;
+const float krSlideFrontFadeTime = 0.05f;                               // 1 / 20
+const float krSlideFrontGrowTime = 0.75f;
+const float krSlideBackFadeTime  = 0.33f;
+const float krSlideBackScale     = 1.5f;
+const float krSlideShortHoldTime = 1.0f;
+const float krSlideLongHoldTime  = 2.25f;
+const float krFadeOutBackStart   = 0.25f;
+const float krFadeOutBackTime    = 0.4f;                                // 0.65 - 0.25
+const float krFadeOutTime        = 1.0f;
+const float krFadeOutEnd         = 0.0f;
+
+struct StrikeAwardDef
+{
+    int          a;                     // +0x00 passed to the title text
+    int          stages;                // +0x04 0 = no stages, 1 = spin in, 2 = slide in
+    int          type;                  // +0x08 0x11 = no pip; 2 = bursts out
+    unsigned char flags;                // +0x0C (+0x0D..0x0F pad) bit0 top-left anchored, bit1/2 offset style, bit3 long
+};
+extern const StrikeAwardDef g_strikeAwardDefs[17] = {      // 0x003895E8
+    { 1, 1, 0, 0 }, { 4, 2, 1, 2 }, { 1, 1, 2, 6 }, { 1, 1, 4, 0 }, { 2, 1, 5, 0 }, { 3, 1, 6, 0 }, { 1, 1, 3, 13 },
+    { 4, 2, 1, 13 }, { 1, 1, 0, 0 }, { 1, 1, 8, 0 }, { 1, 1, 9, 0 }, { 1, 1, 10, 0 }, { 1, 1, 11, 0 }, { 1, 1, 12, 0 },
+    { 1, 1, 13, 0 }, { 4, 1, 14, 0 }, { 5, 1, 15, 0 },
+};
+
+const float krDigitRingShare = 2.0f / krScoreTextHeight;                // 0x0054FB64 0.0625
+const float krSpinAngle = krTwoPi * 0.6f;                               // 0x0054FB74 3.76991 1.2 pi
+const float krIconPipPeriod = krSpiralTime * 0.75f;                     // 0x0054FB8C 0.525
+const float krIconSpiralTime = krPlateGrowTime;                         // 0x0054FB90 1.5
+const float krScoreOutEnd = krScoreShrinkStart;                         // 0x0054FB4C 0.25
+const float krSquashFrom = krScoreShrinkStart + krScoreShrinkTime;      // 0x0054FB80 0.5
+const float krBurstTotal = krSquashFrom + krSquashTime;                 // 0x0054FB84 0.75
+const float krPopInEnd = krSlideBackFadeTime * 0.7f;                    // 0x0054FB48 0.231
+const float krPlateEnd = krSlideFrontGrowTime;                          // 0x0054FB50 0.75
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants112(float r) { return r * krSpiralTurnsX + r * krSpiralTurnsY + r * krSpiralRadius + r * krSpinScoreFadeTime + r * krScoreShrinkStart + r * krScoreShrinkTime + r * krSquashWidthStart + r * krPopOvershoot + r * krSlideFrontFadeTime + r * krSlideFrontGrowTime + r * krSlideBackScale + r * krFadeOutBackTime + r * krFadeOutTime + r * krFadeOutEnd + r * krTwoPi; }
+
 // TU-local constants (the 9 TU-local .CRT$XCU initialisers 0x267540+, after the H1-H5 blocks); the names carry the
 // last digits of the .bss address 0x54fbXX.
-static float kStrike_64 = 0.0625f;
-static float kStrike_74 = 3.769911527633667f;
-static float kStrike_8c = 0.525f;
-static float kStrike_90 = 1.5f;
-static float kStrike_4c = 0.25f;
-static float kStrike_80 = 0.5f;
-static float kStrike_84 = kStrike_80 + 0.25f;
-static float kStrike_48 = 0.231f;       // end of the pop-in
-static float kStrike_50 = 0.75f;        // end of the slide-in
 
 // The game's function-local `static float` initialised from a compile-time constant still gets a one-time
 // guard; an identity inline reproduces that (as gamemodes_007.cpp does).
 static inline float StaticInit(float v) { return v; }
+void StrikePipDrawNear(CHudSprite *spr, void *vctx);
+void StrikePipDrawFar(CHudSprite *spr, void *vctx);
+
+// FUNCTION: 0x00054cb0 ?Setup@CStrikePip@@QAEXPBUCVec2@@HH_N@Z
+void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
+{
+    CVec2 box(krPipSize, krPipSize);
+    m_20 = a;
+    m_24 = 0.0f;
+    count = n;
+    flag = b;
+    HudDrawFn fn = n > 0 ? StrikePipDrawNear : StrikePipDrawFar;
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    CVec2 half(36.0f, 36.0f);
+    CVec2 h2 = half;
+    pos = *origin - h2;
+    size = box;
+    colour = white;
+    draw = fn;
+}
+
+// m20r: named constants, not literals: they move the symbols of the pool constants and with them the order of the reloads
+// behind the trail's second draw. m31w: every literal of the function has a name (13). Whole-program link: 12 to 18 names 0,
+// 10 or 11 names 3, fewer 8; the harness agrees since its literal pool is filled as in the link (common/litpool.h).
+static const float kPipFull = 1.0f;
+static const float kPipZero = 0.0f;
+static const float kPipLife = 1.5f;
+static const float kPipTrailEnd = 0.8f;             // also the fade from one copy to the next
+static const float kPipHalf = 0.5f;
+static const float kPipTrailAlpha = 0.6f;
+static const float kPipCopies = 7.0f;
+static const float kPipBothSides = 2.0f;
+static const float kPipSideA = 3.125f;
+static const float kPipSideB = 6.25f;
+static const float kPipPopRate = 1.6f;              // m31w: how fast the shrink-back's factor falls
+static const float kPipPopScale = 3.0f;             // m31w: size factor the shrink-back starts from
+static const float kPipIconTime = 0.95f;            // m31w: from here on the finishing icon is drawn
+
+// FUNCTION: 0x00054d90 (m31w: 0 in the whole-program link too, all 13 constants named. m20r 8 -> 0, constants named. m18r 8 unchanged, 24 forms: reload order after the calls (game u, alpha, t, 0; ours 0, t, u, alpha) the same with
+// real earlier definitions, references, structs, inline arguments and the other link order; m9h 8 unchanged, 15 forms 8-110 (equal-arm float stores). m8h 8 unchanged, 12 forms: values through `* one` / `+ zero` locals 8-122, the reload order never moves. m3c 8 unchanged, 17 forms: equal arms on u / alpha 8, the two steps inside the arms 47-80, 0.8f as g_k3A5600 35. h2k 29 -> 8: the trail's fading alpha and the shrink-back's factor are ONE local (`alpha`: the game's
+// `movss xmm4,[col.w]; mulss xmm4,alpha`) and the two size factors are written in the products (permuter's merge_locals;
+// the merge with q/p named: 37). Left: only the reload order after the trail's second draw (game u, alpha, t, zero;
+// ours zero, t, u, alpha); no gain: declaration orders of t/u/alpha, both conditions swapped or nested (35), do-while,
+// the increments in the for header or as +=/*=, xa reused for xb, t exposed (95). f10b 85 -> 29: t computed after the uv/corner set-up (85 -> 67 with p declared
+// after corners[0]), the shrunk corners as `spr->size * q` / `spr->size * p` through CVec2::operator* (45), and the
+// trail block in the order u, col, w, origin.y (29). Left: `col.w * k` (the game loads col.w into XMM4, then
+// `mulss xmm4,k`; ours `mulss k,[col.w]`; `*=`, `k * col.w` and the store before m change nothing / 80) and the
+// reload order after the trail's second draw (game u, w, t, zero; ours zero, t, u, w). f16b (29, no change): an
+// `alpha = col.w` local read at the top of the `t < 1` block (same code); read after q with `alpha *= k`: 56.
+// esc384 103 -> 85: one expression `sideA * 2.0f * u * size.x` is reassociated by
+// our compiler (size.x * sideA * u * 2); three statements keep the game's left-to-right chain; tried for the rest:
+// m = k*k*2 in 2/3 statements or via kk (85/112), col.w after the corners (86), k in two statements (85);
+// 2 statements for x 126/130, 4 statements 112, `2.0f * sideA` 103, `(u * size.x)` 111. Older: all instructions and constants match in order; remaining diff is scheduling: the game evaluates `lea eax,corners` before `lea ecx,colour` (ours the reverse, as in 0x55150), loads sideA before the *2.0 chain (ours size.x first: reassociated), and stores t after the uv zeros; tried: float loop counter, component uv/corner stores, (1.5/k)*time, ka/kb locals, u/w/col declaration orders)
+// Draw callback of a marker with count == 0 (ctx = the sprite's +0x20 block): a ghost trail of seven fading
+// copies, the marker itself, a shrink-back and, once finished, the "HUD_Strikeout" icon.
+void StrikePipDrawFar(CHudSprite *spr, void *vctx)
+{
+    static float sideA = StaticInit(-kPipSideA);
+    static float sideB = StaticInit(kPipSideB);
+    CStrikePipCtx *ctx = (CStrikePipCtx *)vctx;
+    Set2DTexture(ctx->tex);
+    CVec2 uv[2];
+    uv[1].x = kPipFull;
+    uv[1].y = kPipFull;
+    CVec2 corners[2];
+    corners[0].x = kPipZero;
+    corners[0].y = kPipZero;
+    corners[1] = spr->size;
+    uv[0].x = kPipZero;
+    uv[0].y = kPipZero;
+    float t = (kPipLife / krIconPipPeriod) * ctx->time;
+    CVec4 col;
+    float alpha;
+    if (t < kPipTrailEnd) {
+        float u = kPipHalf - t;
+        col = spr->colour;
+        alpha = spr->colour.w * kPipTrailAlpha;
+        CVec2 origin;
+        origin.y = spr->pos.y;
+        for (int i = 0; i < kPipCopies; i++) {
+            if (u <= kPipHalf && u > kPipZero) {
+                col.w = alpha;
+                float xa = sideA * kPipBothSides;
+                xa = xa * u;
+                origin.x = xa * spr->size.x + spr->pos.x;
+                Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
+                float xb = sideB * kPipBothSides;
+                xb = xb * u;
+                origin.x = xb * spr->size.x + spr->pos.x;
+                Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
+            }
+            u = u + g_k3A69BC;
+            alpha = alpha * kPipTrailEnd;
+        }
+    }
+    if (t >= kPipHalf) {
+        col = spr->colour;
+        Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
+        if (t < kPipFull) {
+            alpha = kPipTrailEnd - (t - kPipHalf) * kPipPopRate;
+            float m = kPipPopScale - alpha * alpha * kPipBothSides;
+            col.w = col.w * alpha;
+            corners[0] = spr->size * ((kPipFull - m) * kPipHalf);
+            corners[1] = spr->size * ((m + kPipFull) * kPipHalf);
+            Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
+        }
+    }
+    if (ctx->flag && t >= kPipIconTime) {
+        Set2DTexture(g_hudTextures->Find("HUD_Strikeout"));
+        col = spr->colour;
+        Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
+    }
+}
 
 // FUNCTION: 0x00055150 (m13r 24 -> 0: h written out as CVec2(size.x * 0.5f, size.y * 0.5f) puts the reload of hx behind the literals; n read volatile behind the first zeros. Before: m12r unchanged, 24 forms: n read later 24-158, a block border anywhere 18-85;m9r unchanged, 22 forms on m10h's volatile n (14 where n is declared, 8 at its best place): equal arms, `* one`, a second variable or a volatile read for hx never move its reload behind 0.5 and 0; m10h 67 -> 24, 60 forms: `(h.x * one) * Cos(a)` loads h.x first, which also puts scale in XMM1.
 // With n read volatile right before `corners[0].x = 0` (not kept) it is 8, all 157 instructions right: only the reloads after the
@@ -95,209 +285,8 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     } while (--n);
 }
 
-// m20r: named constants, not literals: they move the symbols of the pool constants and with them the order of the reloads
-// behind the trail's second draw. m31w: every literal of the function has a name (13). Whole-program link: 12 to 18 names 0,
-// 10 or 11 names 3, fewer 8; the harness agrees since its literal pool is filled as in the link (common/litpool.h).
-static const float kPipFull = 1.0f;
-static const float kPipZero = 0.0f;
-static const float kPipLife = 1.5f;
-static const float kPipTrailEnd = 0.8f;             // also the fade from one copy to the next
-static const float kPipHalf = 0.5f;
-static const float kPipTrailAlpha = 0.6f;
-static const float kPipCopies = 7.0f;
-static const float kPipBothSides = 2.0f;
-static const float kPipSideA = 3.125f;
-static const float kPipSideB = 6.25f;
-static const float kPipPopRate = 1.6f;              // m31w: how fast the shrink-back's factor falls
-static const float kPipPopScale = 3.0f;             // m31w: size factor the shrink-back starts from
-static const float kPipIconTime = 0.95f;            // m31w: from here on the finishing icon is drawn
-
-// FUNCTION: 0x00054d90 (m31w: 0 in the whole-program link too, all 13 constants named. m20r 8 -> 0, constants named. m18r 8 unchanged, 24 forms: reload order after the calls (game u, alpha, t, 0; ours 0, t, u, alpha) the same with
-// real earlier definitions, references, structs, inline arguments and the other link order; m9h 8 unchanged, 15 forms 8-110 (equal-arm float stores). m8h 8 unchanged, 12 forms: values through `* one` / `+ zero` locals 8-122, the reload order never moves. m3c 8 unchanged, 17 forms: equal arms on u / alpha 8, the two steps inside the arms 47-80, 0.8f as g_k3A5600 35. h2k 29 -> 8: the trail's fading alpha and the shrink-back's factor are ONE local (`alpha`: the game's
-// `movss xmm4,[col.w]; mulss xmm4,alpha`) and the two size factors are written in the products (permuter's merge_locals;
-// the merge with q/p named: 37). Left: only the reload order after the trail's second draw (game u, alpha, t, zero;
-// ours zero, t, u, alpha); no gain: declaration orders of t/u/alpha, both conditions swapped or nested (35), do-while,
-// the increments in the for header or as +=/*=, xa reused for xb, t exposed (95). f10b 85 -> 29: t computed after the uv/corner set-up (85 -> 67 with p declared
-// after corners[0]), the shrunk corners as `spr->size * q` / `spr->size * p` through CVec2::operator* (45), and the
-// trail block in the order u, col, w, origin.y (29). Left: `col.w * k` (the game loads col.w into XMM4, then
-// `mulss xmm4,k`; ours `mulss k,[col.w]`; `*=`, `k * col.w` and the store before m change nothing / 80) and the
-// reload order after the trail's second draw (game u, w, t, zero; ours zero, t, u, w). f16b (29, no change): an
-// `alpha = col.w` local read at the top of the `t < 1` block (same code); read after q with `alpha *= k`: 56.
-// esc384 103 -> 85: one expression `sideA * 2.0f * u * size.x` is reassociated by
-// our compiler (size.x * sideA * u * 2); three statements keep the game's left-to-right chain; tried for the rest:
-// m = k*k*2 in 2/3 statements or via kk (85/112), col.w after the corners (86), k in two statements (85);
-// 2 statements for x 126/130, 4 statements 112, `2.0f * sideA` 103, `(u * size.x)` 111. Older: all instructions and constants match in order; remaining diff is scheduling: the game evaluates `lea eax,corners` before `lea ecx,colour` (ours the reverse, as in 0x55150), loads sideA before the *2.0 chain (ours size.x first: reassociated), and stores t after the uv zeros; tried: float loop counter, component uv/corner stores, (1.5/k)*time, ka/kb locals, u/w/col declaration orders)
-// Draw callback of a marker with count == 0 (ctx = the sprite's +0x20 block): a ghost trail of seven fading
-// copies, the marker itself, a shrink-back and, once finished, the "HUD_Strikeout" icon.
-void StrikePipDrawFar(CHudSprite *spr, void *vctx)
-{
-    static float sideA = StaticInit(-kPipSideA);
-    static float sideB = StaticInit(kPipSideB);
-    CStrikePipCtx *ctx = (CStrikePipCtx *)vctx;
-    Set2DTexture(ctx->tex);
-    CVec2 uv[2];
-    uv[1].x = kPipFull;
-    uv[1].y = kPipFull;
-    CVec2 corners[2];
-    corners[0].x = kPipZero;
-    corners[0].y = kPipZero;
-    corners[1] = spr->size;
-    uv[0].x = kPipZero;
-    uv[0].y = kPipZero;
-    float t = (kPipLife / kStrike_8c) * ctx->time;
-    CVec4 col;
-    float alpha;
-    if (t < kPipTrailEnd) {
-        float u = kPipHalf - t;
-        col = spr->colour;
-        alpha = spr->colour.w * kPipTrailAlpha;
-        CVec2 origin;
-        origin.y = spr->pos.y;
-        for (int i = 0; i < kPipCopies; i++) {
-            if (u <= kPipHalf && u > kPipZero) {
-                col.w = alpha;
-                float xa = sideA * kPipBothSides;
-                xa = xa * u;
-                origin.x = xa * spr->size.x + spr->pos.x;
-                Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
-                float xb = sideB * kPipBothSides;
-                xb = xb * u;
-                origin.x = xb * spr->size.x + spr->pos.x;
-                Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
-            }
-            u = u + g_k3A69BC;
-            alpha = alpha * kPipTrailEnd;
-        }
-    }
-    if (t >= kPipHalf) {
-        col = spr->colour;
-        Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
-        if (t < kPipFull) {
-            alpha = kPipTrailEnd - (t - kPipHalf) * kPipPopRate;
-            float m = kPipPopScale - alpha * alpha * kPipBothSides;
-            col.w = col.w * alpha;
-            corners[0] = spr->size * ((kPipFull - m) * kPipHalf);
-            corners[1] = spr->size * ((m + kPipFull) * kPipHalf);
-            Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
-        }
-    }
-    if (ctx->flag && t >= kPipIconTime) {
-        Set2DTexture(g_hudTextures->Find("HUD_Strikeout"));
-        col = spr->colour;
-        Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
-    }
-}
-
-// FUNCTION: 0x00056550
-bool StrikeIconRunning(CB3HUDPrimaryMessageHandler *icon)
-{
-    if (icon->duration <= icon->time)
-        return false;
-    return true;
-}
-
-// FUNCTION: 0x000561a0 ?Free@CB3HUDPrimaryMessageHandler@@QAEXXZ
-void CB3HUDPrimaryMessageHandler::Free()
-{
-    if (tex0) {
-        dict->Free(layerA, tex0);
-        tex0 = 0;
-    }
-    if (tex1) {
-        dict->Free(layerA, tex1);
-        tex1 = 0;
-    }
-    if (tex2) {
-        dict->Free(layerB, tex2);
-        tex2 = 0;
-    }
-    state = 3;
-}
-
-// FUNCTION: 0x00056120 ?Advance@CB3HUDPrimaryMessageHandler@@QAEXM@Z
-void CB3HUDPrimaryMessageHandler::Advance(float dt)
-{
-    if (state == 3)
-        return;
-    time = dt + time;
-    switch (state) {
-    case 0:
-        if (stage[0](this))
-            return;
-        state = 1;
-    case 1:
-        if (stage[1](this))
-            return;
-        state = 2;
-    case 2:
-        if (stage[2](this))
-            return;
-        state = 3;
-        Free();
-    }
-}
-
-// FUNCTION: 0x00056cf0
-bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon)
-{
-    CStrikeSprite *spr = (CStrikeSprite *)icon->tex0;
-    float t = icon->time - icon->duration;
-    if (spr->mode != 3) {
-        spr->mode = 3;
-        spr->alpha = 1.0f;
-        __m128 keep = _mm_load_ps(&spr->colour.x);      // a self-copy of the colour: only an explicit load/store
-        _mm_store_ps(&spr->colour.x, keep);             // keeps its place after the stores above
-        spr->draw = StrikeSpriteDraw;
-    }
-    spr->alpha = 1.0f - t;
-    CStrikeSprite *back = (CStrikeSprite *)icon->tex2;
-    if (back && t > 0.25f) {
-        if (t < g_k3A2D54) {
-            CVec4 c;
-            c = back->colour;
-            c.w = (g_k3A2D54 - t) * g_k3A2D50;
-            back->colour = c;
-        } else {
-            icon->dict->Free(icon->layerB, icon->tex2);
-            icon->tex2 = 0;
-        }
-    }
-    if (t >= 1.0f)
-        return false;
-    return true;
-}
-
-// FUNCTION: 0x00054cb0 ?Setup@CStrikePip@@QAEXPBUCVec2@@HH_N@Z
-void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
-{
-    CVec2 box(72.0f, 72.0f);
-    m_20 = a;
-    m_24 = 0.0f;
-    count = n;
-    flag = b;
-    HudDrawFn fn = n > 0 ? StrikePipDrawNear : StrikePipDrawFar;
-    CVec4 white;
-    white.x = 1.0f;
-    white.y = 1.0f;
-    white.z = 1.0f;
-    white.w = 1.0f;
-    CVec2 half(36.0f, 36.0f);
-    CVec2 h2 = half;
-    pos = *origin - h2;
-    size = box;
-    colour = white;
-    draw = fn;
-}
-
 // One award icon's definition (0x3895E8, 17 entries of 0x10 bytes, indexed by the animation mode).
-struct StrikeAwardDef
-{
-    int          a;                     // +0x00 passed to the title text
-    int          stages;                // +0x04 0 = no stages, 1 = spin in, 2 = slide in
-    int          type;                  // +0x08 0x11 = no pip; 2 = bursts out
-    unsigned char flags;                // +0x0C (+0x0D..0x0F pad) bit0 top-left anchored, bit1/2 offset style, bit3 long
-};
-extern StrikeAwardDef g_strikeAwardDefs[17];   // 0x003895E8
+// (StrikeAwardDef and its table stand with the file's constants above.)
 extern int            g_strikePipLayers[];     // 0x004608F0 (indexed by type)
 
 // The score text's draw context (the sprite's +0x20 block; +0x2C/+0x30 are CStrikeText's timer and scale).
@@ -332,7 +321,7 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
     col.w = spr->colour.w;
     C2DTexture *tex = ctx->font->texture;
     Set2DTexture(tex);
-    CVec2 off(spr->size.x * (kStrike_64 * ctx->invWidth), spr->size.y * kStrike_64);
+    CVec2 off(spr->size.x * (krDigitRingShare * ctx->invWidth), spr->size.y * krDigitRingShare);
     Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
     CVec2 neg;
     float nx = 0.0f - off.x;
@@ -362,6 +351,8 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
     Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
     Set2DMode(0);
 }
+bool StrikeIconRunning(CB3HUDPrimaryMessageHandler *icon);
+bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon);
 
 // FUNCTION: 0x00055c90 ?StrikeIconStart@@YGXHPAUCB3HUDPrimaryMessageHandler@@PBUCVec2@@PAUCHudSprite@@PBGHH_N44@Z
 // esc667 (35 -> MATCH): the title pivot and maxWidth live in an inner block that ends after SetPromptText, and the
@@ -424,7 +415,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     }
     CHudSprite *spr = (CHudSprite *)icon->dict->Alloc((int)root, icon->layerA);
     icon->tex0 = spr;
-    spr->SetPromptText(g_graphicsManager.m_font, pos, &p, &colour, def->a, 2, def->stages, 44.0f, title, 0, maxWidth);
+    spr->SetPromptText(g_graphicsManager.m_font, pos, &p, &colour, def->a, 2, def->stages, krTitleTextHeight, title, 0, maxWidth);
     }
     CHudSprite *t0 = (CHudSprite *)icon->tex0;
     icon->width = t0->size.x;
@@ -457,9 +448,9 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
         else
             icon->stage[2] = StrikeIconHold;
         if (def->flags & 8)
-            icon->duration = kStrike_90 + 2.0f;
+            icon->duration = krIconSpiralTime + krSpinLongHoldTime;
         else
-            icon->duration = kStrike_90 + 0.125f;
+            icon->duration = krIconSpiralTime + krSpinShortHoldTime;
         icon->state = 0;
         break;
     case 2:
@@ -467,14 +458,55 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
         icon->stage[1] = StrikeIconRunning;
         icon->stage[2] = StrikeIconFadeOut;
         if (def->flags & 8)
-            icon->duration = kStrike_50 + 2.25f;
+            icon->duration = krPlateEnd + krSlideLongHoldTime;
         else
-            icon->duration = kStrike_50 + 1.0f;
+            icon->duration = krPlateEnd + krSlideShortHoldTime;
         icon->state = 0;
         break;
     }
     icon->time = 0.0f;
     icon->score = slot;
+}
+
+// FUNCTION: 0x00056120 ?Advance@CB3HUDPrimaryMessageHandler@@QAEXM@Z
+void CB3HUDPrimaryMessageHandler::Advance(float dt)
+{
+    if (state == 3)
+        return;
+    time = dt + time;
+    switch (state) {
+    case 0:
+        if (stage[0](this))
+            return;
+        state = 1;
+    case 1:
+        if (stage[1](this))
+            return;
+        state = 2;
+    case 2:
+        if (stage[2](this))
+            return;
+        state = 3;
+        Free();
+    }
+}
+
+// FUNCTION: 0x000561a0 ?Free@CB3HUDPrimaryMessageHandler@@QAEXXZ
+void CB3HUDPrimaryMessageHandler::Free()
+{
+    if (tex0) {
+        dict->Free(layerA, tex0);
+        tex0 = 0;
+    }
+    if (tex1) {
+        dict->Free(layerA, tex1);
+        tex1 = 0;
+    }
+    if (tex2) {
+        dict->Free(layerB, tex2);
+        tex2 = 0;
+    }
+    state = 3;
 }
 
 // FUNCTION: 0x00056200 ?CreateScoreObject@CB3HUDPrimaryMessageHandler@@QAEXH@Z (esc674 MATCH 18 -> 0, harness only: the real SetupFontText 0x1C1B20 + HudFontTextWidth + Alloc 0x1C6850 bodies in harness/hud/strikeout.font.cpp instead of the driver's models (the real Alloc alone: still 18); history: esc257: &g_font in a driver escape array (ddc's context; the font is loaded elsewhere) moved the g_font load to the game's place, 32 -> 18 (= ddc); left: tex0/base.y load order and the anchor.y store. Before: scheduling only: game loads tex0 before base.y and stores anchor.y after the addss, and loads g_font after the tex1 store; parent local declared after the anchor copy took 34 -> 32; tried: parent inline in the Alloc call 45, front local before anchor 32, split anchor.x/.y copy 69, parent before anchor 34; suspect: SetupFontText stand-in/arg scheduling; esc291 (18 unchanged): `CVec2 anchor(base)`, `anchor = base` after the declaration, a tex0 pointer local, `anchor.x +=` twice, and the real CFeTexDict::Alloc body (free-list writes) in the driver instead of the pure leaf stand-in: all 18; esc667: the anchor copy split into member statements around the parent load / the += (x, parent, +=, y 60; x, parent, y, += 69; x, +=, parent, y 54; x, +=, y, parent 60; parent, x, +=, y 49; x, y, parent, += 70; `CVec2 anchor(base.x, base.y)` 70): the struct copy is right, only its y half is scheduled late; permuter 420 s 18 -> 17 (a flagged form, not applied); best score 18)
@@ -497,18 +529,27 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
     *out = 0;
     CVec2 anchor = base;
     int parent = (int)((CHudSprite *)tex0)->parent;
-    anchor.x = width * 0.5f + anchor.x + 12.0f;
+    anchor.x = width * 0.5f + anchor.x + krScoreTextGap;
     CHudSprite *spr = (CHudSprite *)dict->Alloc(parent, layerA);
     tex1 = spr;
     CVec2 pivot(0.0f, 0.5f);
     // 0x1C1B20: the 2D library's SetupFontText (the same sprite type as CHudSprite).
-    ((CFeSpriteDef *)spr)->SetupFontText(32.0f, g_graphicsManager.m_font, &anchor, &pivot, &g_hudManager.textColour, (const unsigned short *)text, (PFN_FeSpriteDraw)StrikeScoreDraw);
+    ((CFeSpriteDef *)spr)->SetupFontText(krScoreTextHeight, g_graphicsManager.m_font, &anchor, &pivot, &g_hudManager.textColour, (const unsigned short *)text, (PFN_FeSpriteDraw)StrikeScoreDraw);
     CStrikeText *t = (CStrikeText *)spr;
     t->timer = 0.0f;
     t->scale = 1.0f;
 }
 
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
+
+static const float kSpinRiseRate = 4.0f;            // 1 / 0.25
+static const float kSpinFull = 1.0f;
+static const float kSpinFadeRate = 5.0f;            // 1 / 0.2
+static const float kSpinPlateRate = 0.6666667f;     // 1 / 1.5
+static const float kSpinSpiralRate = 14.285714f;    // 10 / 0.7
+static const float kSpinAngleX = 53.4070778f;       // 17 pi (0x3B20E0; esc208)
+static const float kSpinAngleY = 59.6902618f;       // 19 pi (0x3B20E4)
+static const float kSpinScoreEnd = 0.75f;
 
 // FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z (m20r 6 -> 0: the constants are named `static const float`s, see below. Before that: m18r unchanged, 31 forms: reload order game 0.5, t, 1.0, ours t, 0.5, 1.0 in all of them; m15r unchanged, 13 forms: t read again through volatile at the arm's end, after k or in a local, with and without equal arms 16-81; m9r unchanged, 21 forms: with 0.5f in a real local (volatile read of a pool object, 22) the reloads come in the game's order half, t, 1.0f, but the local then has a slot of its own; read from an opaque const object 0.5f is reloaded last (t, 1.0f, 0.5f: 7). A local that VC knows to be 0.5f (equal arms, if / else, steps, static const array) is folded: 6; m10h 6 unchanged, 9 forms: the ramp, the test or the half through inline helpers, a second t, 0.5f named 6; the whole score block as a helper 56. m9h 6 unchanged, 14 forms: equal-arm compound floats 6-87, the reload order never moves. m8h 6 unchanged, 10 forms: t through `* one` / `+ zero` 40-66. Only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; esc223: icon->time at every use 93, named half / k folded / nested score if 6; SinCosVec2 stand-in without XmmBusy8 69, g_fp 45, asm subset clobber 108; suspect: rematerialisation order after the call; esc322 class: reload order of three values live across SinCosVec2 (the real 0x486E0 body is a leaf using XMM0 only, yet the game reloads XMM5-7: the game's caller treats it as clobbering all XMM, as XmmBusy8 does); esc563 (6 each): k before the call with `0.5f < t`, k folded into `sc * (..)`, extra parentheses on the t - 0.5 and icon->time reads; `d = t - 0.5f` shared by the test and f 51; 500 s permuter --gen mix 6; esc658: no new source form tried (read only): the three reloads are compensation code at the end of the call block for values the other path keeps (t XMM5 from entry, 1.0 XMM7 from the fade test, 0.5 XMM6 from the pos sum), wanted only at the join's `comiss xmm5,xmm6`; the game's order 0.5, t, 1.0 is neither register order, first-definition order (t, 1.0, 0.5) nor next-use order, and `0.5f < t` compiles to the same comiss, so no statement order is left to try; best score 6)
 // f3a (10 forms, none kept): the three reloads are ordinary instructions scheduled into the middle of the call
@@ -524,32 +565,18 @@ CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.
 // angles), and the score text fades in from half a second on. Runs until 1.5 s.
 // m20r: named constants, not literals: each one takes a symbol in VC's constants chunk, which moves the pool constants'
 // symbols and with them the order of the reloads behind SinCosVec2 (9 to 13 names 0, 1 name or literals 6).
-static const float kSpinRiseEnd = 0.25f;
-static const float kSpinRiseRate = 4.0f;            // 1 / 0.25
-static const float kSpinFull = 1.0f;
-static const float kSpinFadeEnd = 0.2f;
-static const float kSpinFadeRate = 5.0f;            // 1 / 0.2
-static const float kSpinPlateEnd = 1.5f;
-static const float kSpinPlateRate = 0.6666667f;     // 1 / 1.5
-static const float kSpinHalf = 0.5f;                // half the size; also when the score starts
-static const float kSpinSpiralEnd = 0.7f;
-static const float kSpinSpiralRate = 14.285714f;    // 10 / 0.7
-static const float kSpinAngleX = 53.4070778f;       // 17 pi (0x3B20E0; esc208)
-static const float kSpinAngleY = 59.6902618f;       // 19 pi (0x3B20E4)
-static const float kSpinScoreEnd = 0.75f;
-
 bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)
 {
     float t = icon->time;
     float rise = 0.0f;
-    if (t < kSpinRiseEnd) {
-        rise = kStrike_74 * kSpinRiseRate;
-        rise *= kSpinRiseEnd - t;
+    if (t < krSpinRiseTime) {
+        rise = krSpinAngle * kSpinRiseRate;
+        rise *= krSpinRiseTime - t;
     }
     CStrikeSprite *front = (CStrikeSprite *)icon->tex0;
     front->alpha = rise;
     float fade = kSpinFull;
-    if (t < kSpinFadeEnd)
+    if (t < krSpinFadeTime)
         fade = t * kSpinFadeRate;
     CVec4 c;
     front = (CStrikeSprite *)icon->tex0;
@@ -559,32 +586,40 @@ bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)
     CStrikeSprite *back = (CStrikeSprite *)icon->tex2;
     if (back) {
         float scale = kSpinFull;
-        if (t < kSpinPlateEnd)
+        if (t < krPlateGrowTime)
             scale = t * kSpinPlateRate;
         back->m_24 = scale;
     }
-    CVec2 pos = icon->base - *(CVec2 *)&icon->width * kSpinHalf;       // width, height
-    if (t < kSpinSpiralEnd) {
+    CVec2 pos = icon->base - *(CVec2 *)&icon->width * krSpinScoreStart;       // width, height
+    if (t < krSpiralTime) {
         CVec4 sc;
         sc = SinCosVec2(t * kSpinAngleX, t * kSpinAngleY);
-        float k = (kSpinSpiralEnd - t) * kSpinSpiralRate;
+        float k = (krSpiralTime - t) * kSpinSpiralRate;
         sc = sc * k;
         pos.x += sc.x;
         pos.y += sc.z;
     }
     ((CStrikeSprite *)icon->tex0)->pos = pos;
-    if (icon->score && t > kSpinHalf) {
+    if (icon->score && t > krSpinScoreStart) {
         if (!icon->tex1)
             icon->CreateScoreObject(icon->score);
         float f = kSpinFull;
         if (t < kSpinScoreEnd)
-            f = (t - kSpinHalf) * kSpinRiseRate;
+            f = (t - krSpinScoreStart) * kSpinRiseRate;
         CStrikeSprite *text = (CStrikeSprite *)icon->tex1;
         c = text->colour;
         c.w = f;
         text->colour = c;
     }
-    if (icon->time >= kStrike_90)
+    if (icon->time >= krIconSpiralTime)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x00056550
+bool StrikeIconRunning(CB3HUDPrimaryMessageHandler *icon)
+{
+    if (icon->duration <= icon->time)
         return false;
     return true;
 }
@@ -604,26 +639,26 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
     CVec4 c;
     CVec2 size;
     float d = icon->time - icon->duration;
-    if (d > kStrike_80) {
+    if (d > krSquashFrom) {
         CVec2 scale;
         float ramp;
-        float e = kStrike_80 + 0.06f;
+        float e = krSquashFrom + krSquashFlashTime;
         if (e > d) {
-            scale.x = (d - kStrike_80) * 23.3333359f + 1.0f;  // 0x41BAAAAC at 0x3B1AB8 (esc208: 23.333334f is 0x41BAAAAB)
+            scale.x = (d - krSquashFrom) * 23.3333359f + 1.0f;  // 0x41BAAAAC at 0x3B1AB8 (esc208: 23.333334f is 0x41BAAAAB)
             ramp = 0.0f;
         } else {
-            float rem = kStrike_84 - d;
-            float inv = 1.0f / (kStrike_84 - e);
-            scale.x = rem * (inv * 2.0f) + 0.4f;
+            float rem = krBurstTotal - d;
+            float inv = 1.0f / (krBurstTotal - e);
+            scale.x = rem * (inv * 2.0f) + krSquashWidthEnd;
             ramp = (d - e) * inv;
             if (ramp > 1.0f)
                 ramp = 1.0f;
         }
         ((CStrikeSprite *)icon->tex0)->m_32 = (unsigned char)(int)(ramp * 255.99f);
-        if (kStrike_80 + 0.2f > d)
-            scale.y = (kStrike_84 - d) * 4.5f + 0.1f;
+        if (krSquashFrom + krSquashStretchTime > d)
+            scale.y = (krBurstTotal - d) * 4.5f + krSquashHeightEnd;
         else
-            scale.y = 0.1f;
+            scale.y = krSquashHeightEnd;
         size = CVec2(icon->width * scale.x, icon->height * scale.y);
         CVec2 half = size * 0.5f;
         CVec2 pos = icon->base - half;
@@ -650,8 +685,8 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
         CStrikeText *text = (CStrikeText *)icon->tex1;
         text->scale = b;
         text->timer = a;
-        if (d > kStrike_4c) {
-            float end = kStrike_4c + 0.25f;
+        if (d > krScoreOutEnd) {
+            float end = krScoreOutEnd + 0.25f;
             if (end > d) {
                 CStrikeSprite *spr = (CStrikeSprite *)icon->tex1;
                 c = spr->colour;
@@ -663,7 +698,7 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
             }
         }
     }
-    if (d >= kStrike_84)
+    if (d >= krBurstTotal)
         return false;
     return true;
 }
@@ -676,8 +711,8 @@ bool StrikeIconBurstOut(CB3HUDPrimaryMessageHandler *icon)
     CVec4 c;
     CVec2 size;
     float d = icon->time - icon->duration;
-    if (d > kStrike_80) {
-        float u = (d - kStrike_80) * 4.0f;
+    if (d > krSquashFrom) {
+        float u = (d - krSquashFrom) * 4.0f;
         float u2 = u * u;
         float scale = u2 * 0.25f + 1.0f;
         float fade = 1.0f - u2;
@@ -715,8 +750,8 @@ bool StrikeIconBurstOut(CB3HUDPrimaryMessageHandler *icon)
         CStrikeText *text = (CStrikeText *)icon->tex1;
         text->scale = b;
         text->timer = a;
-        if (d > kStrike_4c) {
-            float end = kStrike_4c + 0.25f;
+        if (d > krScoreOutEnd) {
+            float end = krScoreOutEnd + 0.25f;
             if (end > d) {
                 CStrikeSprite *spr = (CStrikeSprite *)icon->tex1;
                 c = spr->colour;
@@ -728,7 +763,7 @@ bool StrikeIconBurstOut(CB3HUDPrimaryMessageHandler *icon)
             }
         }
     }
-    if (d >= kStrike_84)
+    if (d >= krBurstTotal)
         return false;
     return true;
 }
@@ -743,13 +778,13 @@ bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon)
         back->m_24 = 1.0f;
         float alpha = 1.0f;
         float scale = 1.0f;
-        if (t < g_k3895C8) {
+        if (t < krSlideBackFadeTime) {
             alpha = t * 3.0303030f;
-            if (t < kStrike_48)
-                scale = (1.5f / kStrike_48) * t;
+            if (t < krPopInEnd)
+                scale = (1.5f / krPopInEnd) * t;
             else {
-                float slope = -0.5f / (g_k3895C8 - kStrike_48);
-                scale = slope * (t - kStrike_48) + 1.5f;
+                float slope = -0.5f / (krSlideBackFadeTime - krPopInEnd);
+                scale = slope * (t - krPopInEnd) + 1.5f;
             }
         }
         back = (CStrikeSprite *)icon->tex2;
@@ -773,145 +808,43 @@ bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon)
     if (t < g_k3A55F8)
         grow = t * 1.3333334f;
     ((CStrikeSprite *)icon->tex0)->alpha = grow;
-    if (t >= kStrike_50)    // the game reads 0x3A55F8 here; g_k3A55F8 loses the 0x56B30 match
+    if (t >= krPlateEnd)    // the game reads 0x3A55F8 here; g_k3A55F8 loses the 0x56B30 match
         return false;
     return true;
 }
 
-// 0x1C1530 CGt2dFrame::AddChild inlined into the widget (as in hud_009.cpp's SetRoot).
-static __forceinline CGt2dFrame *StrikeAddChild(CGt2dFrame *parent)
+// FUNCTION: 0x00056cf0
+bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon)
 {
-    CFeBlock *block = parent->kids.heap->freeList;
-    if (!block)
-        block = 0;                              // the game's `xor eax,eax; jmp`
-    else {
-        parent->kids.heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        CFeBlock *u = parent->kids.used;
-        if (!u)
-            block->next = u;
-        else {
-            block->next = u;
-            u->prev = block;
-        }
-        parent->kids.used = block;
+    CStrikeSprite *spr = (CStrikeSprite *)icon->tex0;
+    float t = icon->time - icon->duration;
+    if (spr->mode != 3) {
+        spr->mode = 3;
+        spr->alpha = 1.0f;
+        __m128 keep = _mm_load_ps(&spr->colour.x);      // a self-copy of the colour: only an explicit load/store
+        _mm_store_ps(&spr->colour.x, keep);             // keeps its place after the stores above
+        spr->draw = StrikeSpriteDraw;
     }
-    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
-    // esc613: parent, pos and size block-relative, then the advance (esc612 form), colour off the new n
-    n->parent = parent;
-    n->pos.x = 0.0f;
-    n->pos.y = 0.0f;
-    CVec2 *sz = &n->size;
-    sz->x = 1.0f;
-    sz->y = 1.0f;
-    block++;
-    n = (CGt2dFrame *)block;
-    n->colour.x = 1.0f;
-    n->colour.y = 1.0f;
-    n->colour.z = 1.0f;
-    n->colour.w = 1.0f;
-    return n;
-}
-
-// An (id, pool) pair of the score widget (+0xC0 / +0xC4 and +0x138 / +0x13C).
-struct CBarSlotRef
-{
-    int   id;
-    short pool;
-};
-
-// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (MATCH m9h 3 -> 0, 70 forms: the cleared pair set up before the root, and an
-// equal-arm store of m_130 on `(short)(int)r == pool`. History: m6c 3 unchanged, 50 forms 3-54: `pool ? zero : 0` gives a fresh xor (5), but in EAX with the pool in AX. h17d 3 unchanged, 14 more forms of the cleared pair. h15d 3 unchanged, 24 forms (memset local elsewhere, SetRef / ClearRef helpers, whole-struct copy, store orders): the zero register stays EAX, the game's is EDX. h13d 18 -> 3: the root through a slot, the pool
-// id read before the first pair, the second pair copied from a memset pair (the game's fresh `xor edx,edx`: only a
-// memset local escapes the EBX zero). Left: that zero is in EAX, the game's in EDX. Tried h13d: ~100 forms (memset
-// straight into the members 13-16 with a `lea`, value-initialised structs 13-17, every order of the tail stores >= 3).
-// Older: esc626 36 -> 20: the tail int stores m_c0/m_c4/m_138/m_13c through slots (they had sunk below `pop edi`); left: the m_poolId load before the c0 store, the game's fresh `xor edx,edx` for m_138/m_13c; tried: `*p13c = *p138 = 0` with plain c0 (worse), an id local read first (22); f7b: m_c0/m_c4 and m_138/m_13c are two (int, short) pairs with the same shape and the game writes the second pair from one fresh zero (`xor edx,edx; mov [138],edx; mov [13c],dx`); every form folds the zero into EBX: a short / bool / int zero local, `*p13c = (short)(*p138 = 0)`, `*p13c = (short)*p138` (20), `Set(v, pool)` / `Clear(v)` helpers on pointers (36) or on a struct view (22), four AssignRef stores (20, same as the slots), without the slots 36; esc613 162 -> 36: StrikeAddChild in the
-// esc612 form (`if (!block) block = 0;`, parent/pos/size block-relative with size through CVec2*, block++, colour)
-// 148, `(mask & 1) == 1` (the game's dec/neg/sbb/inc) 132, m_progress = &m_racer->progress read back 71 (the
-// player/mask home swap below went with it), m_total/m_slot[0]/m_slot[1] in the game's store order 69, the reset's
-// size through CVec2* 48, GetLapCount() called into a local before the pointToPoint test 36. Left: m_root loaded
-// early (before the 0x110 store; root local 36), the tail m_138/m_13c from a fresh `xor edx,edx` with the ebx zero
-// stores sinking below `pop edi` (chained `m_138 = m_13c = 0` 35, int local 36); older: structure/stores match; ESI/EDI/EBX homes swapped: the game homes player=EBX (loaded first from [ebp+8]) and mask=EDI, ours player=EDI, mask=EBX, so ~137 lines differ by register; the 3rd-declared param always goes to the stack; tried: 4 declaration orders, p/m copy locals, racer local; the ps2 name is CB3HUDScore::Prepare(int player, EHUDAlign anchor, int flags, int mask))
-bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
-{
-    CB3HUDComponent::Init(2, player, 4, 2, anchor, flags);
-    if (m_owner->layoutMode == 2)
-        m_root->size = CVec2(0.75f, 0.75f);
-    AdjustScalingForSplitScreen();
-    m_playerIdx = player;
-    CRacer *racer = &g_raceState.racerPool[player];
-    m_racer = racer;
-    m_progress = &m_racer->progress;
-    m_on = (mask & 0x10) != 0x10;
-    m_13f = (mask & 1) == 1;
-    m_140 = (mask & 2) == 2;
-    m_141 = (mask & 4) == 4;
-    m_142 = (mask & 8) == 8;
-    m_bonus = false;
-    if (g_game.current && g_game.current->owner == reinterpret_cast<CTask *>(&g_game.series) && g_game.series.event)
-        m_bonus = IsBonusEvent(g_game.series.event->id);
-    int laps = g_game.current->GetLapCount();   // esc613: the game calls it before the pointToPoint test
-    if (g_raceState.pointToPoint || laps <= 1)
-        m_140 = false;
-    m_pos = -1.0f;
-    m_d4 = 0;
-    m_d8 = 0;
-    m_108 = 0;
-    m_10c = 0;
-    m_114 = 0.0f;
-    m_11c[0] = false;
-    m_11c[1] = false;
-    m_11c[2] = false;
-    m_11c[3] = false;
-    m_11c[4] = false;
-    m_124 = 5.0f;
-    m_20 = 0;
-    m_24 = 0;
-    m_28 = 0;
-    m_total = 0;
-    m_slot[0] = 0;
-    m_slot[1] = 0;
-    m_2c = 0;
-    CBarSlotRef none;                   // h13d: the second pair is copied from a cleared one (a zero of its own)
-    memset(&none, 0, sizeof(none));
-    CHudSprite **root = &m_root;        // h13d: through a slot, so it is loaded after the zero stores (18 -> 10)
-    CGt2dFrame *n = StrikeAddChild((CGt2dFrame *)*root);
-    m_node = n;
-    CGt2dFrame *r = m_node;
-    r->pos.x = 0.0f;        // the game's own reset of the new node's rectangle
-    r->pos.y = 0.0f;
-    CVec2 *rs = &r->size;   // esc613: the esc612 size pointer (pos zeros first, as the game)
-    rs->x = 1.0f;
-    rs->y = 1.0f;
-    r->colour.x = 1.0f;
-    r->colour.y = 1.0f;
-    r->colour.z = 1.0f;
-    r->colour.w = 1.0f;
-    m_b4 = 0.0f;
-    short *poolId = &m_poolId;
-    short pool = *poolId;               // read before the first pair is written
-    int *c0 = &m_c0;                    // esc626: slots on c0/c4/138/13c keep them above `pop edi` (36 -> 20)
-    *c0 = 0;
-    short *c4 = &m_c4;
-    *c4 = pool;
-    int *p138 = &m_138;
-    short *p13c = &m_13c;
-    *p138 = none.id;
-    *p13c = none.pool;
-    // Matching (m9h): both arms are the same and no instruction is left. The compare keeps `r` (EAX) and `pool` (CX) alive
-    // up to here, so the zero of the second pair gets EDX.
-    if ((short)(int)r == pool)
-        m_130 = -5.0f;
-    else
-        m_130 = -5.0f;
-    m_134 = 0;
-    m_118 = g_k3A7950;
+    spr->alpha = 1.0f - t;
+    CStrikeSprite *back = (CStrikeSprite *)icon->tex2;
+    if (back && t > krFadeOutBackStart) {
+        if (t < g_k3A2D54) {
+            CVec4 c;
+            c = back->colour;
+            c.w = (g_k3A2D54 - t) * g_k3A2D50;
+            back->colour = c;
+        } else {
+            icon->dict->Free(icon->layerB, icon->tex2);
+            icon->tex2 = 0;
+        }
+    }
+    if (t >= 1.0f)
+        return false;
     return true;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k3895C8 = 0.33f;                    // 0x003895C8
+extern const float g_k3895C8 = 0.33f;                    // 0x003895C8   // q6x: until rdataconst.h read krSlideBackFadeTime
 extern const float g_k3A2D50 = 2.5f;                     // 0x003A2D50
 extern const float g_k3A2D54 = 0.65f;                    // 0x003A2D54
 extern const float g_k3A55F8 = 0.75f;                    // 0x003A55F8

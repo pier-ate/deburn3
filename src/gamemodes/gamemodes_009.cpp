@@ -1,10 +1,32 @@
 // Group C mode 0x3A9280, part 1: its virtual overrides 0x27D40-0x28440 (config/tu_split.csv tu 41).
 // This is the online race flow (net session 0x572980): a state machine in m_state (0..0x11).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+
+const float krStartCountdown = 30.0f;
+
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4 H6 H7
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
 #include "audio/musicplayer.h"
@@ -15,6 +37,11 @@
 #include "app/feloader.h"
 #include "cg1/statemachine.h"
 #include "gamemodes/gamemode.h"
+
+// The file's own constants, in the game's order (row 46 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants46(float r) { return r * krStartCountdown; }
 
 struct CFrontEndRequest;
 extern class CMenuFlow g_menuFlow;  // 0x00567170
@@ -44,13 +71,6 @@ void C_vt_003A9280::V00()
 {
     m_state = 0;
     ResetState();
-}
-
-// FUNCTION: 0x00028240
-void C_vt_003A9280::V05()
-{
-    m_state = 0;
-    V00();                              // tail call through slot 0
 }
 
 // FUNCTION: 0x00027d50
@@ -232,6 +252,13 @@ void C_vt_003A9280::V04()
         g_raceClock.m_running = true;
     }
     V00();
+}
+
+// FUNCTION: 0x00028240
+void C_vt_003A9280::V05()
+{
+    m_state = 0;
+    V00();                              // tail call through slot 0
 }
 
 // FUNCTION: 0x00028250

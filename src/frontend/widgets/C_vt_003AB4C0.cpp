@@ -1,8 +1,32 @@
 // Front-end widget CB3HelpBarComponent (config/tu_split.csv tu 299, 0xC9870-0xCAE70, .CRT$XCU segment
 // 284: headers H1 H2 H3 H5 H4 H6). 13 functions; only Release is decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+
+const float krIconSlant = 0.6f;
+
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/C_vt_003AB4C0.h"
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
@@ -21,6 +45,28 @@
 #include "cg1/twod.h"
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 298 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krHelpBarHeight   = 32.0f;
+const float krHelpTextSize    = 28.0f;
+const float krHelpIconGap     = 15.0f;
+const float krHelpTextGap     = 20.0f;
+const float krHelpTextStretch = 1.25f;
+const float krHelpBoxMargin   = 100.0f;
+const float krHelpBoxHeight   = 28.0f;
+const float krFadeInShare     = 0.8f;
+const float krHalf            = 0.5f;
+const float krFullScale       = 1.0f;
+
+extern const float krHelpMidX = krMenuTotalWidth * 0.5f;                // 0x00570868 320
+extern const float krHelpBarBaseY = krLayoutSizeY - 80.0f;              // 0x00570848 400
+extern const float krHelpBarSizeX = krMenuTotalWidth - 32.0f;           // 0x0057087C 608
+const CVec2 kInvBarExtent(1.0f / krHelpBarSizeX, 1.0f / krHelpBoxHeight); // 0x00407300 0.00164474
+const float krIconScaleX = krIconSlant;                                 // 0x005708C4 0.6
+const float krHelpSlideDuration = krFontScaleX;                         // 0x00570814 0.4
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants298(float r) { return r * krHelpIconGap + r * krHelpTextGap + r * krHelpBoxMargin + r * krFullScale; }
 
 // FUNCTION: 0x000cad90
 // Slot 1: free the sprites and the root node.
@@ -317,9 +363,6 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
     n->colour.z = 1.0f;
     n->colour.w = 1.0f;
 }
-extern float g_fe_570848;               // 0x00570848
-extern float g_fe_570868;               // 0x00570868
-extern float g_fe_57087C;               // 0x0057087C
 
 // FUNCTION: 0x000c9f50 ?Func_C9F50@CB3HelpBarComponent@@QAE_NXZ
 // esc612 MATCH (7 -> 0): FeAddChildInlineG stores the size pair through a named CVec2 pointer (`CVec2 *sz =
@@ -338,11 +381,11 @@ bool CB3HelpBarComponent::Func_C9F50()
     m_sprites[0] = 0;
     Raw<bool>(0x6E) = false;
     m_root = (CFeSpriteDef *)FeAddChildInlineG(root);
-    float x = g_fe_570868;
+    float x = krHelpMidX;
     FeResetRect(m_root);
-    float w = g_fe_57087C;
-    m_root->pos = CVec2(x - w * 0.5f, g_fe_570848 - 14.0f);
-    m_root->size = CVec2(w, 28.0f);
+    float w = krHelpBarSizeX;
+    m_root->pos = CVec2(x - w * krHalf, krHelpBarBaseY - 14.0f);
+    m_root->size = CVec2(w, krHelpTextSize);
     g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
     return true;
 }
@@ -373,9 +416,6 @@ struct CFeHelpBox
     void Setup(const unsigned short *text, bool a, bool b, float c);    // 0x000C9870
 };
 
-extern float g_fe_570848;               // 0x00570848
-extern float g_fe_570868;               // 0x00570868
-extern float g_fe_57087C;               // 0x0057087C
 void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
 // hud/hudwidget.h declares a different `struct CFont`, so the bitmap font's texture (render/eatrax.h
 // CFont +0x04) is read through this view.
@@ -396,17 +436,17 @@ void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
     CONV_STACK(text);
     CONV_STACK(c);
     CFeHelpBox *box = this;
-    float cy = g_fe_570848 + 32.0f;
-    CVec2 size(g_fe_57087C, 28.0f);
+    float cy = krHelpBarBaseY + krHelpBarHeight;
+    CVec2 size(krHelpBarSizeX, krHelpTextSize);
     float adv = MeasureFontAdvance(g_graphicsManager.m_font, text);
     box->m_2C = c;
     box->text = text;
-    box->width = adv * 28.0f + c;
+    box->width = adv * krHelpTextSize + c;
     if (a)
-        box->m_24 = b ? (adv * 0.5f + size.x) * 0.01f : 0.0f;
+        box->m_24 = b ? (adv * krHalf + size.x) * 0.01f : 0.0f;
     CVec2 pivot(0.5f, 0.5f);
     CVec2 off = pivot * size;
-    CVec2 anchor(g_fe_570868, cy);
+    CVec2 anchor(krHelpMidX, cy);
     box->pos = anchor - off;
     box->size = size;
     box->colour = g_feFade.m_colour30;
@@ -451,9 +491,9 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineF((CGt2dFrame *)tex);
     FeResetRect(m_root);
-    float w = g_fe_57087C;
-    m_root->pos = CVec2(g_fe_570868 - w * 0.5f, g_fe_570848 - 14.0f);
-    m_root->size = CVec2(w, 28.0f);
+    float w = krHelpBarSizeX;
+    m_root->pos = CVec2(krHelpMidX - w * krHalf, krHelpBarBaseY - 14.0f);
+    m_root->size = CVec2(w, krHelpTextSize);
     g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
     Raw<CFeListPos *>(0xc) = list;
     Raw<const CFeHelpText *>(0x10) = help;
@@ -487,8 +527,8 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
     m_root = (CFeSpriteDef *)FeAddChildInlineH((CGt2dFrame *)tex);
     FeResetRect(m_root);
     // f38b: the box globals are read where they are used, with no px / w locals (see the note above)
-    m_root->pos = CVec2(g_fe_570868 - g_fe_57087C * 0.5f, g_fe_570848 - 14.0f);
-    m_root->size = CVec2(g_fe_57087C, 28.0f);
+    m_root->pos = CVec2(krHelpMidX - krHelpBarSizeX * krHalf, krHelpBarBaseY - 14.0f);
+    m_root->size = CVec2(krHelpBarSizeX, krHelpTextSize);
     g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
     Raw<int>(0xc) = 0;
     Raw<int>(0x10) = 0;
@@ -496,13 +536,12 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
     Raw<signed char>(0x6e) = 3;
     {
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 pos(g_fe_570868, g_fe_570848);
-        ((CHudSprite *)m_sprites[0])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, 28.0f, (const wchar_t *)text, 0, FLT_MAX);
+        CVec2 pos(krHelpMidX, krHelpBarBaseY);
+        ((CHudSprite *)m_sprites[0])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, krHelpTextSize, (const wchar_t *)text, 0, FLT_MAX);
     }
     return true;
 }
 
-extern float g_fe_570820;               // 0x00570820
 // FUNCTION: 0x000ca3a0 (esc624 38 -> MATCH: the heap bump as `t0 = g_feTextHeap; g_feTextHeap += 16;` (a compound
 // assignment on the global gives the game's `mov ecx,eax; add eax,0x20`; `g_feFade.m_strings.m_next = t0 + 16` gave lea and
 // moved the member stores). History: esc612 61 -> 38:FeAddChildInlineI (slot parent first, size through a CVec2
@@ -533,10 +572,10 @@ bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned 
     }
     m_root = (CFeSpriteDef *)FeAddChildInlineI((CGt2dFrame *)tex);
     FeResetRectB(m_root);
-    float px = g_fe_570868;
-    float w = g_fe_57087C;
-    m_root->pos = CVec2(px - w * 0.5f, g_fe_570848 - 14.0f);
-    m_root->size = CVec2(w, 28.0f);
+    float px = krHelpMidX;
+    float w = krHelpBarSizeX;
+    m_root->pos = CVec2(px - w * krHalf, krHelpBarBaseY - 14.0f);
+    m_root->size = CVec2(w, krHelpTextSize);
     g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
     Raw<int>(0xc) = 0;
     Raw<int>(0x10) = 0;
@@ -547,14 +586,14 @@ bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned 
     colour2 = g_hudManager.colourHi;
     {
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 pos(45.0f, g_fe_570848);
-        ((CFeSprite *)m_sprites[0])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, 1.25f, text, 1, FLT_MAX);
+        CVec2 pos(45.0f, krHelpBarBaseY);
+        ((CFeSprite *)m_sprites[0])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krHelpTextStretch, text, 1, FLT_MAX);
     }
     Func_CA700(0, false);
     if (two) {
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 pos(g_fe_570820 - 120.0f, g_fe_570848);
-        ((CFeSprite *)m_sprites[3])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, 1.25f, text2, 1, FLT_MAX);
+        CVec2 pos(krMenuPageRightEdge - 120.0f, krHelpBarBaseY);
+        ((CFeSprite *)m_sprites[3])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krHelpTextStretch, text2, 1, FLT_MAX);
         Func_CA700(0, true);            // esc382: the game pushes 1 (last) then 0 (pos); was (1, false)
     }
     for (int i = 0; i < 2; i++) {
@@ -575,7 +614,7 @@ bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned 
 void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
 {
     CFeHelpCtx *ctx = (CFeHelpCtx *)ctxp;
-    float boxW = g_fe_57087C;
+    float boxW = krHelpBarSizeX;
     CVec2 scale = spr->size * s_helpScale;
     CVec2 box = spr->pos + spr->size;
     const unsigned short *text = ctx->text;
@@ -599,7 +638,6 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
     }
 }
 
-extern float g_fe_5708C4;               // 0x005708C4 (help text slant factor)
 
 // render/eatrax.h's CFontGlyph/CFont layout (this TU sees hud/hudwidget.h's CFont).
 struct SGlyph { CVec2 uv, uvSize, offset; float advance; unsigned short code; };
@@ -642,11 +680,11 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
     const SGlyph *g = ((const SFont *)g_graphicsManager.m_font)->Find(*t);
     CVec2 *u = g_2dUVs;                 // &g_2dCorners[n] / &g_2dUVs[n], walked with n
     float baseline = spr->size.y + spr->pos.y;
-    float slant = g_fe_5708C4 * scale->x * 0.6f;
+    float slant = krIconScaleX * scale->x * krIconSlant;
     CVec2 *c = g_2dCorners;
     unsigned n = 0;
     CVec2 texSize = ((const SFont *)g_graphicsManager.m_font)->texSize;
-    CVec2 size = *scale * texSize * 28.0f;
+    CVec2 size = *scale * texSize * krHelpTextSize;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             if (n > 0x1F7)
@@ -694,7 +732,6 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
 
 static CVec2 s_pivotLeft(0.0f, 0.5f);   // 0x407308
 static CVec2 s_pivotRight(1.0f, 0.5f);  // 0x407310
-extern float g_fe_570848;               // 0x00570848
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C (g_soundMgr+0x2E1C, placeholder)
 
 // FUNCTION: 0x000ca700
@@ -716,15 +753,15 @@ void CB3HelpBarComponent::Func_CA700(int pos, bool last)
     }
     g_engineDuckTime = g_worldTime + g_k3A7F34;
     if (last) {
-        CVec2 at(m_sprites[3]->pos.x - g_k3A7950, g_fe_570848);
-        ((CFeSprite *)m_sprites[2])->SetText(&at, &s_pivotRight, &base, &colour, 30.0f, 1.25f, text, 1, FLT_MAX);
+        CVec2 at(m_sprites[3]->pos.x - g_k3A7950, krHelpBarBaseY);
+        ((CFeSprite *)m_sprites[2])->SetText(&at, &s_pivotRight, &base, &colour, krPromptMargin, krHelpTextStretch, text, 1, FLT_MAX);
         Raw<bool>(0x70) = true;
         Raw<float>(0x58) = g_audioTime;
         Raw<CVec2>(0x30) = m_sprites[2]->size;
         Raw<CVec2>(0x40) = m_sprites[2]->pos;
     } else {
-        CVec2 at(m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950, g_fe_570848);
-        ((CFeSprite *)m_sprites[1])->SetText(&at, &s_pivotLeft, &base, &colour, 30.0f, 1.25f, text, 1, FLT_MAX);
+        CVec2 at(m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950, krHelpBarBaseY);
+        ((CFeSprite *)m_sprites[1])->SetText(&at, &s_pivotLeft, &base, &colour, 30.0f, krHelpTextStretch, text, 1, FLT_MAX);
         Raw<bool>(0x6F) = true;
         Raw<float>(0x54) = g_audioTime;
         Raw<CVec2>(0x28) = m_sprites[1]->size;
@@ -732,7 +769,6 @@ void CB3HelpBarComponent::Func_CA700(int pos, bool last)
     }
 }
 
-extern float g_fe_570814;               // 0x00570814 (half of the 0.8 s pulse)
 #define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // The help bar's pulse state as this-relative member arrays (esc476: the phase-5 loop walks
@@ -759,7 +795,7 @@ static __forceinline void HelpDropY(CFeSpriteDef *const &slot, float t, CVec2 &p
     CFeSpriteDef *s = slot;
     p = slot->pos;
     const CVec2 &size = slot->size;
-    p.y = ((g_fe_570848 + 32.0f) - size.y * 0.5f) - t * 32.0f;
+    p.y = ((krHelpBarBaseY + krHelpBarHeight) - size.y * krHalf) - t * krHelpBarHeight;
     s->pos = p;
 }
 
@@ -798,22 +834,22 @@ void CB3HelpBarComponent::Slot0(int arg)
     if (g_feFade.m_phase > 4) {
         if (g_feFade.m_phase != 5)
             return;
-        float half = g_fe_570814;
+        float half = krHelpSlideDuration;
         SHelpBarView *v = (SHelpBarView *)this;
         for (int i = 0; i < 2; i++) {
             if (!v->pulsing[i] || !g_752D80)
                 continue;
             float t = g_audioTime - v->pulseStart[i];
-            if (t > 0.8f) {
+            if (t > krFadeInShare) {
                 v->pulsing[i] = false;
                 v->sprites[1 + i]->size = v->baseSize[i];
                 v->sprites[1 + i]->pos = v->basePos[i];
             } else {
                 float k;
                 if (half < t)
-                    k = (half - (t - half)) * 0.5f;
+                    k = (half - (t - half)) * krHalf;
                 else
-                    k = t * 0.5f;
+                    k = t * krHalf;
                 CVec2 g = v->baseSize[i] * k;
                 v->sprites[1 + i]->size = g + v->baseSize[i];
                 v->sprites[1 + i]->pos = v->basePos[i] + CVec2(g.x * -0.5f, g.y * -0.5f);
@@ -867,7 +903,4 @@ void CB3HelpBarComponent::Slot0(int arg)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_fe_570820 = StartValue(610.0f);                  // 0x00570820
-float g_fe_5708C4 = StartValue(0.6f);                    // 0x005708C4
-float g_fe_570814 = StartValue(0.4f);                    // 0x00570814
 // ==== end of data ====

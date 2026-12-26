@@ -1,7 +1,28 @@
 // Front-end widget CB3CarouselComponent (config/tu_split.csv tu 288, 0xBCA70-0xBEB10, .CRT$XCU segment
 // 273: headers H1 H2 H3 H5 H4 H6). 29 functions; only slot 0 is decompiled so far.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
 #include "frontend/C_vt_003AB4E0.h"
 #include "frontend/screenmgr.h"         // g_feFade.m_phase
@@ -19,12 +40,47 @@
 #include "core/textbank.h"
 #include <float.h>
 
+// The file's own constants, in the game's order (row 287 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krArrowSheetU       = 0.0390625f;
+const float krArrowSheetV       = 0.234375f;
+const float krPanelWidth        = 600.0f;
+const float krNarrowPanelX      = 32.0f;
+const float krWidePanelX        = 96.0f;
+const float krPanelY            = 72.0f;
+const float krMenuRowPitch      = 128.0f;
+const float krSlideDistance     = 96.0f;
+const float krWidePanelHeight   = 312.0f;
+const float krNarrowPanelHeight = 344.0f;
+const float krFirstRowY         = 232.0f;
+const float krHighlightY        = 224.0f;
+const float krShortListY        = 232.0f;
+const float krShortHighlightY   = 224.0f;
+const float krMedalSize         = 60.0f;
+const float krMedalRowPitch     = 105.0f;
+const float krIconRowPitch      = 90.0f;
+const float krIconRowHeight     = 120.0f;
+const float krIconWidth         = 60.0f;
+const float krFadeInTime        = 0.1f;
+const float krFadeOutTime       = 0.2f;
+const float krSlideTime         = 0.2f;
+const float krPulseTime         = 1.25f;
+const float krCaptionY          = 76.0f;
+const float krCaptionTextSize   = 26.0f;
+const float krCaptionGap        = 8.0f;
+const float krPromptY           = 380.0f;
+
+const float krSecondCaptionY = krWidePanelHeight - krNarrowPanelX;      // 0x00570064 280
+const float krRowPitch = krMenuRowPitch;                                // 0x0056FFD8 128
+const float krItemMove = krSlideDistance;                               // 0x0056FFCC 96
+const float krArrowLastX = krMenuPageRightEdge - krTilePixels;          // 0x0056FFC4 594
+const float krIconCaptionIconCentreY = krCaptionY + krCaptionTextSize * 0.5f; // 0x0057004C 89
+const float krMenuPromptRightEdgeOnScreen = krMenuPageRightEdge - krTilePixels; // 0x0057005C 594
+const float krIconHelpFontHeightPixels = krCaptionTextSize;             // 0x00570014 26
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants287(float r) { return r * krArrowSheetU + r * krArrowSheetV + r * krPanelWidth + r * krShortListY + r * krShortHighlightY + r * krMedalSize + r * krIconWidth + r * krFadeInTime + r * krFadeOutTime + r * krSlideTime + r * krPulseTime; }
+
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
-extern float g_fe_570014;               // 0x00570014 (text height)
-extern float g_fe_57005C;
-extern float g_fe_56FFC4;               // 0x0056FFC4 (arrow / caption x)
-extern float g_fe_57004C;               // 0x0057004C (arrow y)
-extern float g_fe_570064;               // 0x00570064 (caption y of the other modes)
 extern CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930;   // 0x00406900.. (arrow pivot / pos / size / uvs)
 extern CVec2 g_fe_4A3210;               // 0x004A3210 (uv0 of the arrows)
 extern CVec2 g_fe_406938;               // 0x00406938 (12, 24: arrow size)
@@ -32,8 +88,6 @@ extern CVec2 g_fe_406940;               // 0x00406940 (0.3125, 0)
 extern CVec2 g_fe_406948;               // 0x00406948 (0.5, 0)
 extern CVec2 g_fe_406950;               // 0x00406950 (0.3125, 0.65625)
 extern CVec2 g_fe_406958;               // 0x00406958 (0.5, 0.65625)
-extern float g_fe_56FFD8;               // 0x0056FFD8 (runtime-initialised: row step, mode 0)
-extern float g_fe_56FFCC;               // 0x0056FFCC (runtime-initialised: slide distance, other modes)               // 0x0057005C (text x)
 
 // FUNCTION: 0x000bca70
 // Position of a vehicle among the vehicles of its class (counting only the enabled ones when
@@ -106,17 +160,17 @@ void __stdcall Func_BCF50(CB3CarouselComponent *w)
         CTexture *tex = g_feTextures->Find("CarArrow");
         {
             CVec2 pivot(1.0f, 0.5f);
-            CVec2 pos(g_fe_56FFC4, g_fe_57004C);
+            CVec2 pos(krArrowLastX, krIconCaptionIconCentreY);
             w_0->Raw < CFeSprite * > (0x22C)->SetImage(&pos, &pivot, &g_fe_406938, &g_feFade.m_white, tex, &g_fe_406948, &g_fe_406950, 0);
         }
         {
             CVec2 pivot(1.0f, 0.0f);
-            CVec2 pos(g_fe_56FFC4 - (g_fe_406938.x + 8.0f), 76.0f);
-            w_0->Raw < CFeSprite * > (0x218)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
+            CVec2 pos(krArrowLastX - (g_fe_406938.x + krCaptionGap), krCaptionY);
+            w_0->Raw < CFeSprite * > (0x218)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, krCaptionTextSize, 1.5f, text, 0x21, FLT_MAX);
         }
         {
             CVec2 pivot(1.0f, 0.5f);
-            CVec2 pos(w->Raw < CFeSprite * > (0x218)->pos.x - 8.0f, g_fe_57004C);
+            CVec2 pos(w->Raw < CFeSprite * > (0x218)->pos.x - krCaptionGap, krIconCaptionIconCentreY);
             w_0->Raw < CFeSprite * > (0x228)->SetImage(&pos, &pivot, &g_fe_406938, &g_feFade.m_white, tex, &g_fe_406940, &g_fe_406958, 0);
         }
     }
@@ -138,8 +192,8 @@ void CB3CarouselComponent::Func_BD0D0()
         const UTF16 *text = g_textBank->strings[textId];
         {
             CVec2 pivot(1.0f, 1.0f);
-            CVec2 pos(g_fe_57005C, 380.0f);
-            Raw<CFeSprite *>(0x21C)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, g_fe_570014, 1.5f, text, 0x21, FLT_MAX);
+            CVec2 pos(krMenuPromptRightEdgeOnScreen, krPromptY);
+            Raw<CFeSprite *>(0x21C)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, krIconHelpFontHeightPixels, 1.5f, text, 0x21, FLT_MAX);
         }
     }
 }
@@ -222,15 +276,15 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     int texture = g_feFade.m_texDict.m_textureId;
     float x, w, y, h;
     if (sel == 1) {
-        x = 96.0f;
+        x = krWidePanelX;
         w = 96.0f;
-        h = 312.0f;
+        h = krWidePanelHeight;
         y = h;
     } else {
-        float t = g_fe_570064;
-        x = 32.0f;
+        float t = krSecondCaptionY;
+        x = krNarrowPanelX;
         w = 128.0f;
-        h = 344.0f;
+        h = krNarrowPanelHeight;
         y = t;
     }
     if (c) {
@@ -238,7 +292,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
         Raw<CFeSpriteDef *>(0x20C) = spr;
         CVec2 size(w, h);
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(x, 72.0f);
+        CVec2 anchor(x, krPanelY);
         spr->SetupText(&anchor, &pivot, &size, 5, 0.0f);
     }
     FillEntries(this);
@@ -267,15 +321,15 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     // The node is reset again through the member (as Func_BAB00 does).
     Raw<CFeSpriteDef *>(0x214) = spr;
     ResetSpriteDef(Raw<CFeSpriteDef *>(0x214));
-    Raw<CFeSpriteDef *>(0x214)->pos = CVec2(x, 72.0f);
+    Raw<CFeSpriteDef *>(0x214)->pos = CVec2(x, krPanelY);
     Raw<CFeSpriteDef *>(0x214)->size = CVec2(w, y);
     g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)Raw<CFeSpriteDef *>(0x214);
     if (c) {
         CFeSpriteDef *bar = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
         Raw<CFeSpriteDef *>(0x210) = bar;
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(0.0f, 224.0f);
-        ((CFeSpriteSetup *)bar)->SetupBar(&anchor, &pivot, 300.0f, x - 8.0f, w + 16.0f, &g_feFade.m_white);
+        CVec2 anchor(0.0f, krHighlightY);
+        ((CFeSpriteSetup *)bar)->SetupBar(&anchor, &pivot, 300.0f, x - krCaptionGap, w + 16.0f, &g_feFade.m_white);
     }
     Raw<int>(0x218) = 0;
     Raw<int>(0x21C) = 0;
@@ -556,14 +610,14 @@ void CB3CarouselComponent::Release()
 CVec2 CB3CarouselComponent::Func_BDD90(int index)
 {
     int mode = Raw<int>(0x230);
-    float baseY = 232.0f;
+    float baseY = krFirstRowY;
     float step, slide;
     if (mode == 0) {
-        step = 90.0f;
-        slide = g_fe_56FFD8;
+        step = krIconRowPitch;
+        slide = krRowPitch;
     } else {
-        step = 105.0f;
-        slide = g_fe_56FFCC;
+        step = krMedalRowPitch;
+        slide = krMenuPromptRightEdgeOnScreen;
     }
     if (Raw<int>(0x230) == 1 && m_234 == 2) // f42d: re-read; with `mode` the mode == 0 arm is threaded past this test
         baseY = 231.902344f;                // 0x4367E700 at 0x3B18A0 (esc208: was 231.902f)
@@ -1056,7 +1110,7 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
         int kind = w->m_234;
         if (kind == 4) {
             int id = it->idx;
-            float h = 120.0f;           // (120, 60) / the selected (150, 75): local_60, local_70 of 0xBCBA0
+            float h = krIconRowHeight;           // (120, 60) / the selected (150, 75): local_60, local_70 of 0xBCBA0
             float glyph = 60.0f;
             if (w->m_state == 0 && w->m_pos == idx && it->f6) {
                 h = 150.0f;
@@ -1110,11 +1164,4 @@ extern const unsigned short g_feLockGlyph[2] = { 63, 0 }; // 0x00395C34
 SVec4Init g_fe_406960Data = { 0.0f, 0.0f, 0.0f, 0.65f }; // 0x00406960
 SVec4Init g_fe_406970Data = { 0.65f, 0.65f, 0.65f, 1.0f }; // 0x00406970
 CVec2 g_fe_4A3210;                                       // 0x004A3210
-float g_fe_570064 = StartValue(280.0f);                  // 0x00570064
-float g_fe_56FFD8 = StartValue(128.0f);                  // 0x0056FFD8
-float g_fe_56FFCC = StartValue(96.0f);                   // 0x0056FFCC
-float g_fe_56FFC4 = StartValue(594.0f);                  // 0x0056FFC4
-float g_fe_57004C = StartValue(89.0f);                   // 0x0057004C
-float g_fe_57005C = StartValue(594.0f);                  // 0x0057005C
-float g_fe_570014 = StartValue(26.0f);                   // 0x00570014
 // ==== end of data ====

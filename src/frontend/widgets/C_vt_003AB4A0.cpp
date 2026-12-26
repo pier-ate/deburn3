@@ -1,7 +1,28 @@
 // Widget C_vt_003AB4A0 (g_widgetMgr+0xA7C) (config/tu_split.csv tu 312, 0xD3AF0-0xD3F30,
 // .CRT$XCU segment 297: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -11,16 +32,19 @@
 #include "vehicle/netsnapshot.h"
 #include "app/feloader.h"
 
-extern float g_fe_5712dc;               // 0x005712dc
-extern float g_fe_5712a0;               // 0x005712a0
-extern float g_fe_571268;               // 0x00571268
-extern float g_fe_571288;               // 0x00571288
-extern float g_fe_5712c4;               // 0x005712c4
-float g_fe_5712dc = 96.0f;              // 0x005712dc (initialiser 0x2AD120)
-float g_fe_5712a0 = 96.0f;              // 0x005712a0 (initialiser 0x2AD100)
-float g_fe_571268 = 640.0f;             // 0x00571268 (initialiser 0x2ACD80)
-float g_fe_571288 = 512.0f;             // 0x00571288 (initialiser 0x2AD0E0)
-float g_fe_5712c4 = 480.0f;             // 0x005712c4 (initialiser 0x2ACDA0)
+// The file's own constants, in the game's order (row 311 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPromptRaise     = 32.0f;
+const float krPromptBarHeight = 64.0f;
+const float krPromptWidth     = 600.0f;
+const float krSlideFromLeft   = -96.0f;
+
+const float krPromptY = krLayoutSizeY + krPromptRaise;                  // 0x00571288 512
+const float krPromptsHomeX = krPromptRaise + krPromptBarHeight;         // 0x005712A0 96
+const float krPromptBarSlideOverhang = krPromptRaise + krPromptBarHeight; // 0x005712DC 96
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants311(float r) { return r * krPromptWidth; }
+
 
 void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);
 
@@ -83,19 +107,19 @@ bool C_vt_003AB4A0::Refresh()
     m_18 = (CFeSpriteDef *)FeAddChildInline(rootFrame);
     FeResetRect(m_18);
     if (g_feFade.m_phase == 0)
-        FeSetPos(m_18, 0.0f, g_fe_5712dc);
+        FeSetPos(m_18, 0.0f, krPromptBarSlideOverhang);
     m_0c = g_feFade.m_texDict.Alloc((int)m_18, panelLayer);
     m_14 = g_feFade.m_texDict.Alloc((int)m_18, textLayer);
     {
-        CVec2 panelSize(g_fe_571268, g_fe_5712a0);
+        CVec2 panelSize(krMenuTotalWidth, krPromptsHomeX);
         CVec2 panelPivot(0.0f, 1.0f);
-        CVec2 panelAnchor(0.0f, g_fe_571288);
+        CVec2 panelAnchor(0.0f, krPromptY);
         ((CFeSpriteSetup *)m_0c)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
     }
     {
-        CVec2 textSize(g_fe_571268, 64.0f);
+        CVec2 textSize(krMenuTotalWidth, krPromptBarHeight);
         CVec2 textPivot(0.0f, 1.0f);
-        CVec2 textAnchor(0.0f, g_fe_5712c4);
+        CVec2 textAnchor(0.0f, krLayoutSizeY);
         ((CFeSpriteSetup *)m_14)->SetupPanel(&textAnchor, &textPivot, &textSize);
     }
     if ((void *)g_session != (void *)&g_frontEnd) {
@@ -133,7 +157,7 @@ void C_vt_003AB4A0::Slot0(int arg)
     case 3:
     case 4:
         if (g_widgetMgr.m_w0D08.m_active) {
-            float off = g_feFade.m_progress * 32.0f;
+            float off = g_feFade.m_progress * krPromptRaise;
             CVec2 p = m_14->pos;
             p -= CVec2(0.0f, off);
             m_0c->pos = p;
@@ -141,14 +165,14 @@ void C_vt_003AB4A0::Slot0(int arg)
         break;
     case 5:
         if (g_widgetMgr.m_w0D08.m_active)
-            FeSetPos(m_0c, m_0c->pos.x, m_14->pos.y - 32.0f);
+            FeSetPos(m_0c, m_0c->pos.x, m_14->pos.y - krPromptRaise);
         else if (m_0c->pos.y != m_14->pos.y)
             FeSetPos(m_0c, m_0c->pos.x, m_14->pos.y);
         // fall through
     case 0:
     case 1: {
-        float off = g_feFade.m_progress * -96.0f;
-        FeSetPos(m_18, 0.0f, off + g_fe_5712dc);
+        float off = g_feFade.m_progress * krSlideFromLeft;
+        FeSetPos(m_18, 0.0f, off + krPromptBarSlideOverhang);
         break;
     }
     }
@@ -172,33 +196,6 @@ void C_vt_003AB4A0::Release()
     }
     FeFreeRootSprite(m_18);
     m_18 = 0;
-}
-
-// FUNCTION: 0x000d3ea0
-// Registers the prompt-hint widget (CB3PromptsComponent) and clears its slots (this=EAX).
-void CB3PromptsComponent::Init()
-{
-    Register(1);
-    int *a = &Raw<int>(0x1C);
-    int *b = &Raw<int>(0x48);
-    for (unsigned __int64 i = 0; i < 11; i++) {
-        a[i] = 0;
-        b[i] = 0;
-    }
-    int *c = &Raw<int>(0x74);
-    int *d = &Raw<int>(0x88);
-    c[0] = 0;
-    d[0] = 0;
-    c[1] = 0;
-    d[1] = 0;
-    c[2] = 0;
-    d[2] = 0;
-    c[3] = 0;
-    d[3] = 0;
-    c[4] = 0;
-    d[4] = 0;
-    Raw<int>(0x9C) = 0;
-    Raw<int>(0xA0) = 0;
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

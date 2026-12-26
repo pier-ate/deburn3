@@ -1,11 +1,40 @@
 // C_vt_003AB3B0: the game's source file of row 110 of config/xcu/header_profiles.csv. Part of hud_010.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "hud/positionwidget.h"
 #include "audio/sfxplayer.h"
 #include <float.h>
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 110 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPositionTotalGap        = 1.0f;
+const float krPositionBarWidth        = 125.0f;
+const float krPositionCompactBarWidth = 148.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants110(float r) { return r * krHudScaleC + r * krHudGap + r * krHudTextScale; }
 
 // FUNCTION: 0x00053ed0
 // f11b 70 -> MATCH: `totalPivot.x = 0` and the `number` sprite read are written in EACH arm of the m_compact test.
@@ -60,11 +89,11 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
 
     float width;
     if (m_compact)
-        width = 148.0f;
+        width = krPositionCompactBarWidth;
     else
-        width = 125.0f;
+        width = krPositionBarWidth;
     CHudSprite *bar = m_sprites[BAR];
-    CVec2 size(width, 27.0f);
+    CVec2 size(width, krHudPanelGap);
     float texScale = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float *uv = &bar->u;
     uv[0] = 0.0f;
@@ -82,19 +111,19 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         CHudSprite *number = m_sprites[POSITION];
         totalPivot.x = 0.0f;
         totalPivot.y = 0.0f;
-        pos.x = number->size.x + number->pos.x + 1.0f;
+        pos.x = number->size.x + number->pos.x + krPositionTotalGap;
         pos.y = m_sprites[LABEL]->pos.y;
     } else {
         CHudSprite *number = m_sprites[POSITION];
         totalPivot.x = 0.0f;
         totalPivot.y = g_graphicsManager.m_font->baseline;
-        pos.x = number->size.x + number->pos.x + 1.0f;
+        pos.x = number->size.x + number->pos.x + krPositionTotalGap;
         pos.y = number->size.y * totalPivot.y + number->pos.y;
         CVec2 *lp = &m_sprites[LABEL]->pos;
         *lp = CVec2(pos.x, m_sprites[LABEL]->pos.y);
     }
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.colourHi, kHudTextHeight, 1.5f, m_totalText, 1, FLT_MAX);
+    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.colourHi, kHudTextHeight, krHudScaleA, m_totalText, 1, FLT_MAX);
     return true;
 }
 
@@ -123,7 +152,7 @@ void CB3HUDPos::Update(float dt)
     goto done;
 changed:
     if (m_progress->time > 0.0f)
-        m_pulse = 0.1f;
+        m_pulse = krHudShade;
 done:
     Refresh();
 }
@@ -181,15 +210,15 @@ void CB3HUDPos::Refresh()
         pos.y = label->pos.y;
         pivot.x = 0.0f;
         pivot.y = 0.06f;
-        height = 40.0f;
+        height = krHudIconWidth;
     } else {
         pos.x = 0.0f;
-        pos.y = 47.0f;
+        pos.y = krHudPanelHeight;
         pivot.x = 0.0f;
         pivot.y = g_graphicsManager.m_font->baseline;
-        height = 56.0f;
+        height = krHudIconHeight;
     }
-    m_sprites[POSITION]->SetText(&pos, &pivot, &colour, &colour2, height, 1.5f, m_posText, 0x41, FLT_MAX);
+    m_sprites[POSITION]->SetText(&pos, &pivot, &colour, &colour2, height, krHudScaleB, m_posText, 0x41, FLT_MAX);
 
     CVec2 *ps = &m_sprites[POSITION]->pos;
     *ps = m_sprites[POSITION]->pos -m_sprites[POSITION]->size * scale * 0.5f;

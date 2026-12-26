@@ -1,9 +1,30 @@
 // An online settings screen C_vt_003ABF9C (config/tu_split.csv tu 272, 0xB0460-0xB2520, .CRT$XCU
 // segment 257: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "frontend/online/screens_C_vt_003ABF9C.h"
 #include "net/netsession_min.h"
 #include "audio/sfxplayer.h"
@@ -26,13 +47,30 @@
 #include <string.h>
 #include "render/graphicsmgr.h"
 
-extern float g_fe_56F424;               // 0x0056F424 menu width
-extern float g_fe_56F484, g_fe_56F42C, g_fe_56F41C, g_fe_56F404, g_fe_56F474;   // 0x0056F484 ... text box / scroll list tuning
 #include "core/vec2init.h"
-extern SVec2Init g_fe_405D48Data;  // 0x00405D48
-#define g_fe_405D48 ((CVec2 &)g_fe_405D48Data)
-extern SVec2Init g_fe_405D40Data;  // 0x00405D40
-#define g_fe_405D40 ((CVec2 &)g_fe_405D40Data)
+
+// The file's own constants, in the game's order (row 270 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krFirstColumnLeft   = 0.0f;
+const float krHeadingIndent     = 0.0f;
+const float krRowTextHeight     = 32.0f;
+const float krRankColumnGap     = 18.0f;
+const float krNameColumnGap     = 2.0f;
+const float krValueColumnGap    = 8.0f;
+const float krTopMargin         = 12.0f;
+const float krRowGap            = 5.0f;
+const float krSectionGap        = 20.0f;
+const float krHeadingTextHeight = 26.0f;
+
+const float krTableLeft = krTilePixels * 3.0f;                          // 0x0056F41C 48
+const float krResultTableTopEdge = krTilePixels * 7.0f;                 // 0x0056F404 112
+const float krBoardSizeX = krTilePixels * 34.0f;                        // 0x0056F484 544
+const float krTableSizeY = krTilePixels * 17.0f;                        // 0x0056F42C 272
+const float krScrollBarHeightInPixels = krTilePixels * 14.0f;           // 0x0056F474 224
+const CVec2 kScrollBarAnchor(600.0f, 160.0f);                           // 0x00405D40
+const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00405D48
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants270(float r) { return r * krHeadingIndent + r * krPopupWidth; }
 extern int g_rankBoardIds[];            // 0x003EB0A8 (.data: leaderboard column per phase 0..8)
 
 // FUNCTION: 0x000b23f0
@@ -512,7 +550,7 @@ void COnlineScreen3ABF9C::Func_B06F0()
     }
     menuList->pos = 0;
     m_phase = 0;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, (CMenuItem *)(self + 0xF0C), false, g_fe_56F424, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, (CMenuItem *)(self + 0xF0C), false, krMenuTotalWidth, false);
 #undef MENU_ITEM
 }
 
@@ -538,12 +576,12 @@ void COnlineScreen3ABF9C::Func_B08A0()
     if (g_widgetMgr.m_w0AC4.m_active)
         g_widgetMgr.m_w0AC4.Release();
 
-    CVec2 boxAlign(g_fe_56F484, g_fe_56F42C);
+    CVec2 boxAlign(krBoardSizeX, krTableSizeY);
     CVec2 boxPos(0.0f, 0.0f);
-    CVec2 boxSize(g_fe_56F41C, g_fe_56F404);
+    CVec2 boxSize(krTableLeft, krResultTableTopEdge);
     g_widgetMgr.m_w49D0.Func_ECA20(&boxSize, &boxPos, &boxAlign, (char *)this + 0xC88);
 
-    float listHeight = g_fe_56F474;
+    float listHeight = krScrollBarHeightInPixels;
     CFeListPos *visibleRange = (CFeListPos *)((char *)this + 0xEDC);
     visibleRange->pos = 0;
     visibleRange->count = 5;
@@ -551,7 +589,7 @@ void COnlineScreen3ABF9C::Func_B08A0()
     int entryTotal = *(MATCH_VOLATILE int *)((char *)this + 0xF00);   // MATCH_VOLATILE: only form found (plain loses 0xB08A0)
     entryList->count = entryTotal;
     entryList->pos = 0;
-    g_widgetMgr.m_w6078.Init(&g_fe_405D40, &g_fe_405D48, entryList, listHeight);
+    g_widgetMgr.m_w6078.Init(&kScrollBarAnchor, &kScrollBarPivot, entryList, listHeight);
     m_phase = 1;
 
     const unsigned short *const *strings = g_textBank->strings;
@@ -953,45 +991,45 @@ void COnlineScreen3ABF9C::Func_B1660()
     *(SSettingsDraw **)(s + 0xCA0) = draws;
     *(int *)(s + 0xCA4) = *(int *)(s + 0xC80);
     *(CVec2 *)(s + 0xC88) = CVec2(-1.0f, -1.0f);
-    colsB[0].x = 12.0f;
+    colsB[0].x = krTopMargin;
     colsB[0].y = 55.0f;
     colsB[0].flag = false;
-    colsB[1].x = 5.0f;
+    colsB[1].x = krRowGap;
     colsB[1].y = 140.0f;
     colsB[1].flag = false;
-    colsB[2].x = 20.0f;
+    colsB[2].x = krSectionGap;
     colsB[2].y = 149.0f;
     colsB[2].flag = false;
-    colsB[3].x = 5.0f;
+    colsB[3].x = krRowGap;
     colsB[3].y = 80.0f;
     colsB[3].flag = false;
-    colsB[4].x = 5.0f;
+    colsB[4].x = krRowGap;
     colsB[4].y = 64.0f;
     colsB[4].flag = false;
-    colsA[0].x = 0.0f;
-    colsA[0].y = 26.0f;
+    colsA[0].x = krFirstColumnLeft;
+    colsA[0].y = krHeadingTextHeight;
     colsA[0].flag = false;
-    colsA[1].x = 18.0f;
-    colsA[1].y = 32.0f;
+    colsA[1].x = krRankColumnGap;
+    colsA[1].y = krRowTextHeight;
     colsA[1].flag = true;
-    colsA[2].x = 2.0f;
-    colsA[2].y = 32.0f;
+    colsA[2].x = krNameColumnGap;
+    colsA[2].y = krRowTextHeight;
     colsA[2].flag = false;
-    colsA[3].x = 8.0f;
-    colsA[3].y = 32.0f;
+    colsA[3].x = krValueColumnGap;
+    colsA[3].y = krRowTextHeight;
     colsA[3].flag = false;
-    colsA[4].x = 8.0f;
-    colsA[4].y = 32.0f;
+    colsA[4].x = krValueColumnGap;
+    colsA[4].y = krRowTextHeight;
     colsA[4].flag = false;
-    colsA[5].x = 8.0f;
-    colsA[5].y = 32.0f;
+    colsA[5].x = krValueColumnGap;
+    colsA[5].y = krRowTextHeight;
     colsA[5].flag = false;
-    colsA[6].x = 8.0f;
-    colsA[6].y = 32.0f;
+    colsA[6].x = krValueColumnGap;
+    colsA[6].y = krRowTextHeight;
     colsA[6].flag = false;
     int i;
     for (i = 0; i < 7; i++) {
-        rows[i].size = CVec2(64.0f, 32.0f);
+        rows[i].size = CVec2(64.0f, krRowTextHeight);
         rows[i].pivot = CVec2(0.5f, 0.5f);
         for (int j = 0; j < 5; j++) {
             if (i == 1) {
@@ -1001,7 +1039,7 @@ void COnlineScreen3ABF9C::Func_B1660()
                 cells[i * 5 + j].colour = g_feFade.colour;
                 cells[i * 5 + j].text = texts[i * 5 + j];
             }
-            cells[i * 5 + j].textSize = 26.0f;
+            cells[i * 5 + j].textSize = krHeadingTextHeight;
             cells[i * 5 + j].font = g_graphicsManager.m_fontSmall;
             cells[i * 5 + j].m_4c = 0;
             if (j == 1) {
@@ -1094,12 +1132,4 @@ void COnlineScreen3ABF9C::PollBack()
 #include "core/vec2init.h"
 int g_settingsCaptionIds[5] = { 670, 674, 671, 672, 646 }; // 0x003EB094
 int g_rankBoardIds[10] = { 0, 1, 2, 3, 4, 7, 6, 8, 9, 0 }; // 0x003EB0A8
-SVec2Init g_fe_405D40Data = { 600.0f, 160.0f };          // 0x00405D40
-SVec2Init g_fe_405D48Data = { 0.5f, 0.0f };              // 0x00405D48
-float g_fe_56F424 = StartValue(640.0f);                  // 0x0056F424
-float g_fe_56F41C = StartValue(48.0f);                   // 0x0056F41C
-float g_fe_56F404 = StartValue(112.0f);                  // 0x0056F404
-float g_fe_56F484 = StartValue(544.0f);                  // 0x0056F484
-float g_fe_56F42C = StartValue(272.0f);                  // 0x0056F42C
-float g_fe_56F474 = StartValue(224.0f);                  // 0x0056F474
 // ==== end of data ====

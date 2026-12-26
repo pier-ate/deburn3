@@ -3,4 +3,3 @@
 #include "assets/crtstr.h"
 #include "../../src/assets/vehiclelist.cpp"
 #include "../../src/cg1/valuedb/valuedb_001.cpp"
-#include "../../src/assets/assets_007.cpp"

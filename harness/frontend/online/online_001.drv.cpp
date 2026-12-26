@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/online/online_001.cpp.
 #include "frontend/online/onlinescreens.h"
 #include "frontend/widgetmgr.h"
@@ -12,8 +13,6 @@
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-
-void COnlineScreen3AC084::Slot0() { g_onlSink[20] = m_list.pos; }
 void COnlineScreen3AC084::Slot1() {}
 COnlineScreen3AC084 g_screen9500;
 CgsID g_onlVehicle[2];

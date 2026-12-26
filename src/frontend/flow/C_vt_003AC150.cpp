@@ -1,9 +1,30 @@
 // Menu-flow state C_vt_003AC150 (g_menuFlow+0x178) (config/tu_split.csv tu: 0x6A130-0x6B380,
 // .CRT$XCU segment: headers H1 H2 H3 H5 H4 H6 H7). The online results step.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "frontend/C_vt_003AC150.h"
 #include "frontend/femode.h"
 #include "frontend/online/onlinefe.h"
@@ -20,6 +41,10 @@
 #include "gamemodes/modec.h"
 #include "vehicle/netsnapshot.h"
 
+// The file's own constants, in the game's order (row 164 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPlayersReadyWaitSeconds = 60.0f;
+const float krResultsWaitSeconds      = 120.0f;
+
 // The player record's virtual interface (vtable 0x003AC6E8, CNetPlayer in net/netsession_min.h has no virtuals):
 // slot 2 returns the player's name. Never instantiated here.
 class CNetPlayerNameView
@@ -31,354 +56,6 @@ public:
     int  m_04;
     int  m_id;                              // +0x08
 };
-
-// FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@C_vt_003AC150@@
-// The online step's per-frame screen update: shows the status mask and, once everyone finished
-// in replay type 4, hands over to 0x6A130.
-void C_vt_003AC150::UpdateSessionScreen()
-{
-    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-    switch (mode->ReplayType()) {
-    case 4:
-        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskA(mode));
-        if (NetAllPlayersFinished() && ((CFlowModeView *)g_game.current->mode)->m_flag73)
-            Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
-        break;
-    case 3:
-        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskB(mode));
-        break;
-    }
-}
-
-// FUNCTION: 0x0006adb0 ?AdvanceMode@C_vt_003AC150@@
-void C_vt_003AC150::AdvanceMode()
-{
-    if (m_mode == 0) {
-        ScreenRefresh(true, &g_screenMgr.m_s0D1C);
-        m_mode = 2;
-    } else {
-        ScreenRefresh(true, &g_screenMgr.m_s0D1C);
-        m_mode = 3;
-    }
-}
-
-// FUNCTION: 0x0006ade0 ?Tick@C_vt_003AC150@@
-void C_vt_003AC150::Tick()
-{
-    m_timer = g_timeStep + m_timer;
-    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-    if (mode->ReplayType() != 3)
-        return;
-
-    switch (m_mode) {
-    case 0:
-    case 2:
-        if (m_timer > 60.0f) {
-            if (g_feFade.m_screen)
-                g_feFade.Reset();
-            mode->Slot54();
-            Enter1();
-        }
-        break;
-    case 1:
-    case 3:
-        if (m_timer > g_k3A1A00)
-            mode->Slot55();
-        break;
-    }
-}
-
-// FUNCTION: 0x0006aac0 ?Enter0@C_vt_003AC150@@
-// h10c 17 -> 0: f38l's form (the byte loop of Enter1 / OnMessage, and cases 0 and 2 with an arm each, as Enter1 has
-// them). Older history (the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop; p64: one u64 zero store, a forceinline ClearStepFlags helper (both identical to before). In the game the zero is defined before the esi load (eax still holds g_session, so ECX is picked) and the loop counter takes EAX later; ours defines it after the load; sv1_01 also tried: int i=0 hoist (17), stores before the mode load (33), m_24 first (17), memset 8 bytes and a zeroed 8-byte struct copy (both DO give the game's separate ECX zero, but then the m_20/m_24 stores no longer count toward the EBX zero register: EBX, its push and the push-ecx pad vanish, 103-115); suspect: the zero is a separate web in the game (a value the IL does not see as the literal 0 until late), likely a shared inline helper (same block in OnMessage, Enter1, Func_6AE80); esc222: m_20/m_24 are m_sent[8], and the 8-step byte loop that matched OnMessage/Enter1/Func_6AE80 gives here the game's ECX zero for the two stores but no EBX zero at all (every later 0 an immediate, the push-ecx pad gone: 92); the same with the slot loop/mode load reordered (121), `int zero` for the later zeros (92), returns per case (92); the int stores kept: 17; esc291: the game's `push ecx` has no [esp] use: it is the R7b parity pad that follows the EBX push (push ebx + push esi + ret = 12), so pad and EBX vanish together; the byte loop reproduces the game's first 0x16 bytes exactly but the zero-register heuristic then no longer fires (cmp ecx,ebx -> test ecx,ecx, every later 0 an immediate: 92); the game must count one more zero use somewhere or the 8 byte stores toward EBX; best score 17)
-// f38l (17, source unchanged): the EBX zero needs FOUR dword zero stores counted before identical arms merge. The
-// 8-step byte loop (Enter1's form, the game's ECX zero) leaves three (`m_mode = 0` in cases 0/2, 3, 4): 92. The byte
-// loop plus `case 0:` and `case 2:` as two separate arms, each `Activate(); m_mode = 0; break;` (as Enter1 has two
-// arms for the same cases), scores 0 with no other function of the TU changed (build/agent_f38l/s6aac0_b.py c1).
-// Not applied: two identical arms are a form the batch policy excludes; coordinator's call. No other fourth store
-// found: a dead `unsigned __int64 statusMask = 0` (with or without the StatusMaskA/B results assigned) 92, a `bool` /
-// `int` zero local for the later zeros 92, loop forms (while, do-while, shared counter, slot pointer) 92-100.
-// Starts the online results step: clears the per-player flags and opens the screen the mode's
-// replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
-void C_vt_003AC150::Enter0()
-{
-    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-    for (int k = 0; k < 8; k++)
-        m_sent[k] = 0;
-    for (int i = 0; i < g_netSession.m_numSlots; i++)
-        g_netSession.m_slots[i].m_4D = 0;
-    switch (mode->ReplayType()) {
-    case 0:                             // an arm each, as in Enter1; VC merges the two after counting the zero stores
-        g_screenMgr.m_s0D10.Activate();
-        m_mode = 0;
-        break;
-    case 2:
-        g_screenMgr.m_s0D10.Activate();
-        m_mode = 0;
-        break;
-    case 3:
-        m_mode = 0;
-        StatusMaskB(mode);
-        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
-        Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
-        break;
-    case 4:
-        m_mode = 0;
-        StatusMaskA(mode);
-        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
-        if (NetAllPlayersFinished() && ((CFlowModeView *)g_game.current->mode)->m_flag73)
-            Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
-        break;
-    case 5:
-        m_mode = 1;
-        mode->Slot52();
-        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
-        if (*((char *)g_game.current->mode + 0x72))
-            Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
-        break;
-    }
-}
-
-// FUNCTION: 0x0006b110
-void FlowStartStep(int kind, C_vt_003AC150 *self)
-{
-    if (kind >= 0 && kind <= 2) {
-        if (self->m_mode == 2)
-            self->Enter0();
-        else
-            self->Enter1();
-    }
-}
-
-// CNetSession::FindSlot (0x0FE590) as inlined into 0x6B130.
-static __forceinline SNetSlot *FindSlotInline(int id)
-{
-    for (int j = 0; j < g_netSession.m_numSlots; j++) {
-        if (id == g_netSession.m_slots[j].id)
-            return &g_netSession.m_slots[j];
-    }
-    return 0;
-}
-
-// FUNCTION: 0x0006b130
-// Adds a lobby slot (id, name, flags set, +0x40/+0x44 = -1) for every connected player that has none
-// (CNetSession::FindSlot inlined).
-void Func_6B130()
-{
-    int n = g_netSession.m_numPlayers;
-    for (int i = 0; i < n; i++) {
-        CNetPlayerNameView *p = (CNetPlayerNameView *)g_netSession.m_players[i];
-        if (!p)
-            continue;
-        int id = p->m_id;
-        if (!FindSlotInline(id)) {
-            SNetSlot *slot = &g_netSession.m_slots[++g_netSession.m_numSlots - 1];
-            slot->id = p->m_id;
-            strncpy((char *)&slot->m_04, p->Name(), 0x10);
-            slot->m_4C = 1;
-            slot->m_14 = 1;
-            slot->m_40 = -1;
-            slot->m_44 = -1;
-        }
-    }
-}
-
-// FUNCTION: 0x0006b200
-unsigned __int64 FlowLobbyMask()
-{
-    CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->IsConnected() || g_fe_5A3759) && g_fe_5A375A)
-        lobby->IsGameOwner();
-    return 0x220000;
-}
-
-// FUNCTION: 0x0006b240 ?StatusMaskA@C_vt_003AC150@@
-// (Matches with a result variable and break per case, case 0 first; from the ddc project.)
-// The status mask shown for the current step. The game falls off the switch for any other m_mode
-// and returns the 8-byte stack slot unset.
-unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
-{
-    unsigned __int64 result;
-    switch (m_mode) {
-    case 0:
-        if (g_4D538C && NetAllPlayersFinished())
-            result = 0x10;
-        else
-            result = 0;
-        break;
-    case 1:
-        if (mode->Slot52()) {
-            if (mode->Slot62() >= g_game.current->GetLapCount())
-                result = 0x200001;
-            else
-                result = 0x8000000001;
-        } else {
-            result = 1;
-        }
-        break;
-    }
-    return result;
-}
-
-// FUNCTION: 0x0006b2d0 ?StatusMaskB@C_vt_003AC150@@
-// (esc343: matches in StatusMaskA's form: one result variable assigned in an if/else-if chain per
-// case, break, case 0 first; the flag test is the first arm of each chain, not an early return.)
-unsigned __int64 C_vt_003AC150::StatusMaskB(CFlowModeView *mode)
-{
-    unsigned __int64 result;
-    switch (m_mode) {
-    case 0:
-        if (!g_4D538C)
-            result = 0;
-        else if (mode->Slot61())
-            result = 0x40010;
-        else
-            result = 0x40000;
-        break;
-    case 1:
-        if (!g_4D538C)
-            result = 0;
-        else if (mode->Slot52()) {
-            if (mode->Slot62() >= g_game.current->GetLapCount())
-                result = 0x280000;
-            else
-                result = 0x8000080000;
-        } else {
-            result = 0x80000;
-        }
-        break;
-    }
-    return result;
-}
-
-// Slot 38 read as the byte the 0x6A480 screen takes: the game pushes the result without a bool conversion
-// (CFlowModeView declares it returning int).
-struct CFlowModeBoolView
-{
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35(); virtual void V36(); virtual void V37();
-    virtual bool Slot38();
-};
-static __forceinline bool Slot38AsBool(CFlowModeView *mode)
-{
-    return ((CFlowModeBoolView *)mode)->Slot38();
-}
-
-static __forceinline void ShowMask(C_vt_003AC150 *self, CFlowModeView *mode, unsigned __int64 mask)
-{
-    View(&g_screenMgr.m_s0D28)->Func_87AD0(0, false);
-    ScreenSetMask(&g_screenMgr.m_s0D28, mask);
-    self->Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
-}
-
-// FUNCTION: 0x0006ac10 ?Enter1@C_vt_003AC150@@
-// Starts the online step in its second form: clears the per-player flags and opens the screen the
-// session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
-// (m_sent[8] cleared by an 8-step byte loop, which the compiler turns into two dword stores.)
-void C_vt_003AC150::Enter1()
-{
-    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-    unsigned __int64 statusMask;
-    for (int byteIdx = 0; byteIdx < 8; byteIdx++)
-        m_sent[byteIdx] = 0;
-    for (int slotIdx = 0; slotIdx < g_netSession.m_numSlots; slotIdx++)
-        g_netSession.m_slots[slotIdx].m_4D = 0;
-    switch (mode->ReplayType()) {
-    case 0:
-        m_mode = 1;
-        Func_88890(0x220000, &g_screenMgr.m_s0C18);
-        Func_6A480(&g_screenMgr.m_s0C18, Slot38AsBool(mode));
-        break;
-    case 2: {
-        m_mode = 1;
-        CLobbyClient *lobby = &g_netSession.m_lobby;
-        if ((lobby->IsConnected() || g_fe_5A3759) && g_fe_5A375A)
-            lobby->IsGameOwner();
-        Func_8B210(0x220000, &g_screenMgr.m_s0CA0);
-        Func_6A480(&g_screenMgr.m_s0CA0, (char *)mode == (char *)&g_game + 0x2df44);
-        break;
-    }
-    case 3:
-        Func_6B130();
-        m_mode = 1;
-        statusMask = StatusMaskB(mode);
-        ShowMask(this, mode, statusMask);
-        break;
-    case 4:
-        m_mode = 1;
-        statusMask = StatusMaskA(mode);
-        ShowMask(this, mode, statusMask);
-        break;
-    }
-}
-
-// FUNCTION: 0x0006af90 ?OnButton@C_vt_003AC150@@
-// Button handler of the post-race step: 0x41-0x47 drive the status screen prompts or leave to the
-// front end (0x41/0x42 set the m_82 flag first); pad codes 0..3 leave the step or advance the
-// game mode depending on its replay type.
-void C_vt_003AC150::OnButton(int button)
-{
-    switch (button) {
-    case 0x43:
-        View(&g_screenMgr.m_s0D28)->PromptConfirm();
-        break;
-    case 0x44:
-        View(&g_screenMgr.m_s0D28)->Func_87D30();
-        break;
-    case 0x45:
-    case 0x47:
-        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
-        break;
-    case 0x46:
-        View(&g_screenMgr.m_s0D28)->PromptSelect();
-        break;
-    case 0:
-    case 1:
-    case 2: {
-        CFlowModeView *flowMode = (CFlowModeView *)g_game.current->mode;
-        switch (flowMode->ReplayType()) {
-        case 0:
-        case 2:
-            g_game.Set2f0(&g_frontEnd);
-            g_menuFlow.SetState(kState_018, 0);
-            break;
-        default:
-            flowMode->Slot55();
-            break;
-        }
-        break;
-    }
-    case 3:
-        switch (((CFlowModeView *)g_game.current->mode)->ReplayType()) {
-        case 0:
-        case 2:
-            g_menuFlow.m_state630.m_82 = false;
-            g_game.Set2f0(&g_frontEnd);
-            g_menuFlow.SetState(kState_018, 0);
-            break;
-        case 4:
-            Enter0();
-            break;
-        case 3:
-            AdvanceMode();
-            break;
-        case 5:
-            g_game.Set2f0(&g_frontEnd);
-            g_menuFlow.SetState(kState_018, 0);
-            break;
-        }
-        break;
-    case 0x41:
-        g_menuFlow.m_state630.m_82 = true;
-        g_game.Set2f0(&g_frontEnd);
-        g_menuFlow.SetState(kState_018, 0);
-        break;
-    case 0x42:
-        g_menuFlow.m_state630.m_82 = false;
-        g_game.Set2f0(&g_frontEnd);
-        g_menuFlow.SetState(kState_018, 0);
-        break;
-    }
-}
 
 // The packed peer message for the session's player objects (0x102B80; msg EAX, record ECX).
 struct SPeerMsg;
@@ -616,6 +293,7 @@ __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
         }
     }
 }
+void FlowStartStep(int kind, C_vt_003AC150 *self);
 
 // FUNCTION: 0x0006a7c0 ?OnMessage@C_vt_003AC150@@
 // Lobby flow state: on enter clears the per-slot sent flags and timer, on notify dispatches the
@@ -664,6 +342,214 @@ void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
     }
 }
 
+// FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@C_vt_003AC150@@
+// The online step's per-frame screen update: shows the status mask and, once everyone finished
+// in replay type 4, hands over to 0x6A130.
+void C_vt_003AC150::UpdateSessionScreen()
+{
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
+    switch (mode->ReplayType()) {
+    case 4:
+        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskA(mode));
+        if (NetAllPlayersFinished() && ((CFlowModeView *)g_game.current->mode)->m_flag73)
+            Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        break;
+    case 3:
+        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskB(mode));
+        break;
+    }
+}
+
+// Slot 38 read as the byte the 0x6A480 screen takes: the game pushes the result without a bool conversion
+// (CFlowModeView declares it returning int).
+struct CFlowModeBoolView
+{
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35(); virtual void V36(); virtual void V37();
+    virtual bool Slot38();
+};
+static __forceinline bool Slot38AsBool(CFlowModeView *mode)
+{
+    return ((CFlowModeBoolView *)mode)->Slot38();
+}
+unsigned __int64 FlowLobbyMask();
+
+// FUNCTION: 0x0006a970 ?Func_6A970@C_vt_003AC150@@
+// The online step's first-form refresh (mode 1): shows the status mask the session's replay type
+// calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask screen, 5: the
+// status mask plus the finished flag) and hands over to 0x6A130 / 0x6A480.
+void C_vt_003AC150::Func_6A970()
+{
+    CFlowModeView *flowMode = (CFlowModeView *)g_game.current->mode;
+    switch (flowMode->ReplayType()) {
+    case 0:
+        ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0C18)->SetMask(0x220000);
+        Func_6A480(&g_screenMgr.m_s0C18, Slot38AsBool(flowMode));
+        break;
+    case 2:
+        ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0CA0)->SetMask(FlowLobbyMask());
+        Func_6A480(&g_screenMgr.m_s0CA0, (char *)flowMode == (char *)&g_game + 0x2df44);
+        break;
+    case 3:
+        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskB(flowMode));
+        Func_6A130(&g_screenMgr.m_s0D28, flowMode->Slot38());
+        break;
+    case 4:
+        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskA(flowMode));
+        Func_6A130(&g_screenMgr.m_s0D28, flowMode->Slot38());
+        break;
+    case 5: {
+        bool finished = flowMode->Slot52();
+        unsigned __int64 statusMask;
+        if (finished)
+            statusMask = 0x8000800000ui64;
+        else
+            statusMask = 0x800000;
+        if (*((char *)g_game.current->mode + 0x72))
+            Func_6A130(&g_screenMgr.m_s0D28, flowMode->Slot38());
+        ScreenSetMask(&g_screenMgr.m_s0D28, statusMask);
+        break;
+    }
+    }
+}
+
+// FUNCTION: 0x0006aac0 ?Enter0@C_vt_003AC150@@
+// h10c 17 -> 0: f38l's form (the byte loop of Enter1 / OnMessage, and cases 0 and 2 with an arm each, as Enter1 has
+// them). Older history (the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop; p64: one u64 zero store, a forceinline ClearStepFlags helper (both identical to before). In the game the zero is defined before the esi load (eax still holds g_session, so ECX is picked) and the loop counter takes EAX later; ours defines it after the load; sv1_01 also tried: int i=0 hoist (17), stores before the mode load (33), m_24 first (17), memset 8 bytes and a zeroed 8-byte struct copy (both DO give the game's separate ECX zero, but then the m_20/m_24 stores no longer count toward the EBX zero register: EBX, its push and the push-ecx pad vanish, 103-115); suspect: the zero is a separate web in the game (a value the IL does not see as the literal 0 until late), likely a shared inline helper (same block in OnMessage, Enter1, Func_6AE80); esc222: m_20/m_24 are m_sent[8], and the 8-step byte loop that matched OnMessage/Enter1/Func_6AE80 gives here the game's ECX zero for the two stores but no EBX zero at all (every later 0 an immediate, the push-ecx pad gone: 92); the same with the slot loop/mode load reordered (121), `int zero` for the later zeros (92), returns per case (92); the int stores kept: 17; esc291: the game's `push ecx` has no [esp] use: it is the R7b parity pad that follows the EBX push (push ebx + push esi + ret = 12), so pad and EBX vanish together; the byte loop reproduces the game's first 0x16 bytes exactly but the zero-register heuristic then no longer fires (cmp ecx,ebx -> test ecx,ecx, every later 0 an immediate: 92); the game must count one more zero use somewhere or the 8 byte stores toward EBX; best score 17)
+// f38l (17, source unchanged): the EBX zero needs FOUR dword zero stores counted before identical arms merge. The
+// 8-step byte loop (Enter1's form, the game's ECX zero) leaves three (`m_mode = 0` in cases 0/2, 3, 4): 92. The byte
+// loop plus `case 0:` and `case 2:` as two separate arms, each `Activate(); m_mode = 0; break;` (as Enter1 has two
+// arms for the same cases), scores 0 with no other function of the TU changed (build/agent_f38l/s6aac0_b.py c1).
+// Not applied: two identical arms are a form the batch policy excludes; coordinator's call. No other fourth store
+// found: a dead `unsigned __int64 statusMask = 0` (with or without the StatusMaskA/B results assigned) 92, a `bool` /
+// `int` zero local for the later zeros 92, loop forms (while, do-while, shared counter, slot pointer) 92-100.
+// Starts the online results step: clears the per-player flags and opens the screen the mode's
+// replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
+void C_vt_003AC150::Enter0()
+{
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
+    for (int k = 0; k < 8; k++)
+        m_sent[k] = 0;
+    for (int i = 0; i < g_netSession.m_numSlots; i++)
+        g_netSession.m_slots[i].m_4D = 0;
+    switch (mode->ReplayType()) {
+    case 0:                             // an arm each, as in Enter1; VC merges the two after counting the zero stores
+        g_screenMgr.m_s0D10.Activate();
+        m_mode = 0;
+        break;
+    case 2:
+        g_screenMgr.m_s0D10.Activate();
+        m_mode = 0;
+        break;
+    case 3:
+        m_mode = 0;
+        StatusMaskB(mode);
+        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        break;
+    case 4:
+        m_mode = 0;
+        StatusMaskA(mode);
+        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        if (NetAllPlayersFinished() && ((CFlowModeView *)g_game.current->mode)->m_flag73)
+            Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        break;
+    case 5:
+        m_mode = 1;
+        mode->Slot52();
+        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        if (*((char *)g_game.current->mode + 0x72))
+            Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        break;
+    }
+}
+
+static __forceinline void ShowMask(C_vt_003AC150 *self, CFlowModeView *mode, unsigned __int64 mask)
+{
+    View(&g_screenMgr.m_s0D28)->Func_87AD0(0, false);
+    ScreenSetMask(&g_screenMgr.m_s0D28, mask);
+    self->Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+}
+void Func_6B130();
+
+// FUNCTION: 0x0006ac10 ?Enter1@C_vt_003AC150@@
+// Starts the online step in its second form: clears the per-player flags and opens the screen the
+// session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
+// (m_sent[8] cleared by an 8-step byte loop, which the compiler turns into two dword stores.)
+void C_vt_003AC150::Enter1()
+{
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
+    unsigned __int64 statusMask;
+    for (int byteIdx = 0; byteIdx < 8; byteIdx++)
+        m_sent[byteIdx] = 0;
+    for (int slotIdx = 0; slotIdx < g_netSession.m_numSlots; slotIdx++)
+        g_netSession.m_slots[slotIdx].m_4D = 0;
+    switch (mode->ReplayType()) {
+    case 0:
+        m_mode = 1;
+        Func_88890(0x220000, &g_screenMgr.m_s0C18);
+        Func_6A480(&g_screenMgr.m_s0C18, Slot38AsBool(mode));
+        break;
+    case 2: {
+        m_mode = 1;
+        CLobbyClient *lobby = &g_netSession.m_lobby;
+        if ((lobby->IsConnected() || g_fe_5A3759) && g_fe_5A375A)
+            lobby->IsGameOwner();
+        Func_8B210(0x220000, &g_screenMgr.m_s0CA0);
+        Func_6A480(&g_screenMgr.m_s0CA0, (char *)mode == (char *)&g_game + 0x2df44);
+        break;
+    }
+    case 3:
+        Func_6B130();
+        m_mode = 1;
+        statusMask = StatusMaskB(mode);
+        ShowMask(this, mode, statusMask);
+        break;
+    case 4:
+        m_mode = 1;
+        statusMask = StatusMaskA(mode);
+        ShowMask(this, mode, statusMask);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006adb0 ?AdvanceMode@C_vt_003AC150@@
+void C_vt_003AC150::AdvanceMode()
+{
+    if (m_mode == 0) {
+        ScreenRefresh(true, &g_screenMgr.m_s0D1C);
+        m_mode = 2;
+    } else {
+        ScreenRefresh(true, &g_screenMgr.m_s0D1C);
+        m_mode = 3;
+    }
+}
+
+// FUNCTION: 0x0006ade0 ?Tick@C_vt_003AC150@@
+void C_vt_003AC150::Tick()
+{
+    m_timer = g_timeStep + m_timer;
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
+    if (mode->ReplayType() != 3)
+        return;
+
+    switch (m_mode) {
+    case 0:
+    case 2:
+        if (m_timer > krPlayersReadyWaitSeconds) {
+            if (g_feFade.m_screen)
+                g_feFade.Reset();
+            mode->Slot54();
+            Enter1();
+        }
+        break;
+    case 1:
+    case 3:
+        if (m_timer > krResultsWaitSeconds)
+            mode->Slot55();
+        break;
+    }
+}
+
 // FUNCTION: 0x0006ae80 ?Func_6AE80@C_vt_003AC150@@
 // The step's button handler while in mode 0: pad codes 0..2 restart the step in its second form,
 // 3 advances the mode, 0x41 / 0x42 leave the step (back to the loading state).
@@ -704,41 +590,183 @@ void C_vt_003AC150::Func_6AE80(int padCode)
     }
 }
 
-// FUNCTION: 0x0006a970 ?Func_6A970@C_vt_003AC150@@
-// The online step's first-form refresh (mode 1): shows the status mask the session's replay type
-// calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask screen, 5: the
-// status mask plus the finished flag) and hands over to 0x6A130 / 0x6A480.
-void C_vt_003AC150::Func_6A970()
+// FUNCTION: 0x0006af90 ?OnButton@C_vt_003AC150@@
+// Button handler of the post-race step: 0x41-0x47 drive the status screen prompts or leave to the
+// front end (0x41/0x42 set the m_82 flag first); pad codes 0..3 leave the step or advance the
+// game mode depending on its replay type.
+void C_vt_003AC150::OnButton(int button)
 {
-    CFlowModeView *flowMode = (CFlowModeView *)g_game.current->mode;
-    switch (flowMode->ReplayType()) {
+    switch (button) {
+    case 0x43:
+        View(&g_screenMgr.m_s0D28)->PromptConfirm();
+        break;
+    case 0x44:
+        View(&g_screenMgr.m_s0D28)->Func_87D30();
+        break;
+    case 0x45:
+    case 0x47:
+        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        break;
+    case 0x46:
+        View(&g_screenMgr.m_s0D28)->PromptSelect();
+        break;
     case 0:
-        ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0C18)->SetMask(0x220000);
-        Func_6A480(&g_screenMgr.m_s0C18, Slot38AsBool(flowMode));
+    case 1:
+    case 2: {
+        CFlowModeView *flowMode = (CFlowModeView *)g_game.current->mode;
+        switch (flowMode->ReplayType()) {
+        case 0:
+        case 2:
+            g_game.Set2f0(&g_frontEnd);
+            g_menuFlow.SetState(kState_018, 0);
+            break;
+        default:
+            flowMode->Slot55();
+            break;
+        }
         break;
-    case 2:
-        ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0CA0)->SetMask(FlowLobbyMask());
-        Func_6A480(&g_screenMgr.m_s0CA0, (char *)flowMode == (char *)&g_game + 0x2df44);
-        break;
+    }
     case 3:
-        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskB(flowMode));
-        Func_6A130(&g_screenMgr.m_s0D28, flowMode->Slot38());
+        switch (((CFlowModeView *)g_game.current->mode)->ReplayType()) {
+        case 0:
+        case 2:
+            g_menuFlow.m_state630.m_82 = false;
+            g_game.Set2f0(&g_frontEnd);
+            g_menuFlow.SetState(kState_018, 0);
+            break;
+        case 4:
+            Enter0();
+            break;
+        case 3:
+            AdvanceMode();
+            break;
+        case 5:
+            g_game.Set2f0(&g_frontEnd);
+            g_menuFlow.SetState(kState_018, 0);
+            break;
+        }
         break;
-    case 4:
-        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskA(flowMode));
-        Func_6A130(&g_screenMgr.m_s0D28, flowMode->Slot38());
+    case 0x41:
+        g_menuFlow.m_state630.m_82 = true;
+        g_game.Set2f0(&g_frontEnd);
+        g_menuFlow.SetState(kState_018, 0);
         break;
-    case 5: {
-        bool finished = flowMode->Slot52();
-        unsigned __int64 statusMask;
-        if (finished)
-            statusMask = 0x8000800000ui64;
+    case 0x42:
+        g_menuFlow.m_state630.m_82 = false;
+        g_game.Set2f0(&g_frontEnd);
+        g_menuFlow.SetState(kState_018, 0);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006b110
+void FlowStartStep(int kind, C_vt_003AC150 *self)
+{
+    if (kind >= 0 && kind <= 2) {
+        if (self->m_mode == 2)
+            self->Enter0();
         else
-            statusMask = 0x800000;
-        if (*((char *)g_game.current->mode + 0x72))
-            Func_6A130(&g_screenMgr.m_s0D28, flowMode->Slot38());
-        ScreenSetMask(&g_screenMgr.m_s0D28, statusMask);
+            self->Enter1();
+    }
+}
+
+// CNetSession::FindSlot (0x0FE590) as inlined into 0x6B130.
+static __forceinline SNetSlot *FindSlotInline(int id)
+{
+    for (int j = 0; j < g_netSession.m_numSlots; j++) {
+        if (id == g_netSession.m_slots[j].id)
+            return &g_netSession.m_slots[j];
+    }
+    return 0;
+}
+
+// FUNCTION: 0x0006b130
+// Adds a lobby slot (id, name, flags set, +0x40/+0x44 = -1) for every connected player that has none
+// (CNetSession::FindSlot inlined).
+void Func_6B130()
+{
+    int n = g_netSession.m_numPlayers;
+    for (int i = 0; i < n; i++) {
+        CNetPlayerNameView *p = (CNetPlayerNameView *)g_netSession.m_players[i];
+        if (!p)
+            continue;
+        int id = p->m_id;
+        if (!FindSlotInline(id)) {
+            SNetSlot *slot = &g_netSession.m_slots[++g_netSession.m_numSlots - 1];
+            slot->id = p->m_id;
+            strncpy((char *)&slot->m_04, p->Name(), 0x10);
+            slot->m_4C = 1;
+            slot->m_14 = 1;
+            slot->m_40 = -1;
+            slot->m_44 = -1;
+        }
+    }
+}
+
+// FUNCTION: 0x0006b200
+unsigned __int64 FlowLobbyMask()
+{
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    if ((lobby->IsConnected() || g_fe_5A3759) && g_fe_5A375A)
+        lobby->IsGameOwner();
+    return 0x220000;
+}
+
+// FUNCTION: 0x0006b240 ?StatusMaskA@C_vt_003AC150@@
+// (Matches with a result variable and break per case, case 0 first; from the ddc project.)
+// The status mask shown for the current step. The game falls off the switch for any other m_mode
+// and returns the 8-byte stack slot unset.
+unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
+{
+    unsigned __int64 result;
+    switch (m_mode) {
+    case 0:
+        if (g_4D538C && NetAllPlayersFinished())
+            result = 0x10;
+        else
+            result = 0;
+        break;
+    case 1:
+        if (mode->Slot52()) {
+            if (mode->Slot62() >= g_game.current->GetLapCount())
+                result = 0x200001;
+            else
+                result = 0x8000000001;
+        } else {
+            result = 1;
+        }
         break;
     }
+    return result;
+}
+
+// FUNCTION: 0x0006b2d0 ?StatusMaskB@C_vt_003AC150@@
+// (esc343: matches in StatusMaskA's form: one result variable assigned in an if/else-if chain per
+// case, break, case 0 first; the flag test is the first arm of each chain, not an early return.)
+unsigned __int64 C_vt_003AC150::StatusMaskB(CFlowModeView *mode)
+{
+    unsigned __int64 result;
+    switch (m_mode) {
+    case 0:
+        if (!g_4D538C)
+            result = 0;
+        else if (mode->Slot61())
+            result = 0x40010;
+        else
+            result = 0x40000;
+        break;
+    case 1:
+        if (!g_4D538C)
+            result = 0;
+        else if (mode->Slot52()) {
+            if (mode->Slot62() >= g_game.current->GetLapCount())
+                result = 0x280000;
+            else
+                result = 0x8000080000;
+        } else {
+            result = 0x80000;
+        }
+        break;
     }
+    return result;
 }

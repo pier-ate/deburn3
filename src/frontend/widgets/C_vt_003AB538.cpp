@@ -1,10 +1,34 @@
 // Front-end widgets / presentation (config/tu_split.csv tu 310, 0xD0860-0xD2C40: headers
 // H1 H2 H3 H5 H4 H6 H7). A text-box / list widget (g_widgetMgr+0x68F0, CB3MessageBoxComponent) and the
 // string formatters its screen uses.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+
+const float krTextLineScale = 0.6f;
+
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
-#include "core/hconst/h7.h"
 #include <stdio.h>
 #include "frontend/widgetmgr.h"
 #include "audio/sfxplayer.h"
@@ -24,20 +48,40 @@
 #include "cg1/fenode.h"                  // HudFontTextWidth
 #include "render/graphicsmgr.h"
 
+// The file's own constants, in the game's order (row 309 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krStatRowGap     = 16.0f;
+const float krStatTextInset  = 30.0f;
+const float krStatGapRows    = 2.0f;
+const float krSlideShare     = 0.6f;
+const float krStatPanelWidth = 400.0f;
+const float krHalfPivot      = 0.5f;
+const float krStatTextSize   = 24.0f;
+
+const CVec2 kUpperBoxPosition(64.0f, 112.0f);                           // 0x00407C50
+const CVec2 kUpperBoxSize(513.0f, 241.0f);                              // 0x00407C58
+const CVec2 kUpperBoxCentre(320.0f, 240.0f);                            // 0x00407C60
+const CVec2 kScreenCentre(320.0f, 240.0f);                              // 0x00407C68
+const float krMessageTotalWidth = kUpperBoxSize.x - krStatRowGap * 2.0f; // 0x00571074 481
+const float krBoxStatGap = krStatRowGap;                                // 0x005710B8 16
+extern const float krOpenWindow = 1.0f - krTextLineScale;               // 0x00571124 0.4
+extern const float krSlideRateInPixels = 1.0f / krOpenWindow;           // 0x005710F0 2.5
+const float krSaveLabelShare = krTextLineScale;                         // 0x005710C0 0.6
+CVec2 kPromptPadding(4.0f, 4.0f);                                       // 0x00407C70
+const CVec2 kPromptIconSize(42.0f, 32.0f);                              // 0x00407C78
+const float krBoxBarBoxHeightPixels = krSaveLabelShare * 40.0f + kPromptPadding.x; // 0x00571118 28
+const int kStatSize = (int)(krStatTextSize + krStatGapRows);            // 0x005710B0 26
+const CVec2 kStatLabelPivot(0.0f, 0.5f);                                // 0x00407C80
+const CVec2 kStatValuePivot(1.0f, 0.5f);                                // 0x00407C88
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants309(float r) { return r * krStatTextInset + r * krSlideShare + r * krStatPanelWidth + r * krHalfPivot + r * krMenuGapX + r * krPopupWidth; }
+
 // Per-TU constants (their own .bss copies with dynamic initialisers; 0x571098, 0x571118).
-static float kBarEdge  = 640.0f;
-static float kBarSlide = 0.6f * 40.0f + 4.0f;     // 28.0 at runtime (the original's .data at _main; mvploop8: was 6.0f * 40.0f + 4.0f = 244, the selection bar sat at the panel edges)
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 int  NewestSaveSlot();                  // 0x000D29C0
 
-extern float g_fe_407C58;               // 0x00407C58 (513.0)
-extern float g_fe_571074;               // 0x00571074 (g_fe_407C58 - 32.0, XCU init 0x2AC250)
-extern int   g_fe_5710B0;               // 0x005710B0
-extern float g_fe_5710B8;               // 0x005710B8 (XCU init 0x2AC270)
 #include "core/vec2init.h"
-extern SVec2Init g_feScreenCentreData;  // 0x00407C68 (320, 240)
-#define g_feScreenCentre ((CVec2 &)g_feScreenCentreData)
 
 // A UTF-16 argument for WStrFormat: either a caller's string or a decimal number (0xD2B90, 0xD2A90).
 struct SWStrArg
@@ -179,7 +223,7 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned shor
     if (wide)
         panelFlags = 0x11B;
     CVec2 pivot(0.5f, 0.5f);
-    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x88))->SetupPanelEx(&g_feScreenCentre, &pivot, &size, panelFlags, 0);
+    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x88))->SetupPanelEx(&kScreenCentre, &pivot, &size, panelFlags, 0);
     for (int i = 0; i < count; i++) {
         Raw<CFeSpriteDef *>(0x38 + i * 4) = MsgBoxAlloc(parent, m_layer + 1);
         MsgBoxItemLabel(this, false, i, 320.0f);
@@ -191,8 +235,8 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned shor
             CVec2 tpos;
             tpivot.x = 0.5f;
             tpos.x = 320.0f;
-            tpos.y = Raw<CFeSpriteDef *>(0x88)->pos.y + g_fe_5710B8;    // w3d (permuter): x, x, y store order
-            Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, &tpos, &tpivot, &g_feFade, text, &Raw<char>(0x70), 3, 0);
+            tpos.y = Raw<CFeSpriteDef *>(0x88)->pos.y + krBoxStatGap;    // w3d (permuter): x, x, y store order
+            Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(krMessageTotalWidth, &tpos, &tpivot, &g_feFade, text, &Raw<char>(0x70), 3, 0);
         }
     }
     if (Raw<char>(0x90) == 6)
@@ -206,14 +250,11 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned shor
 }
 
 // (p564: harness-visible; callees unresolved in the driver, /FORCE:UNRESOLVED)
-extern float g_fe_571124;              // 0x00571124 (0.4: item slide-in duration)
-extern float g_fe_5710F0;               // 0x005710F0 (2.5 = 1 / 0.4)
-extern float g_fe_57109C;               // 0x0057109C (2.5: selection pulse rate)
 
 // The selected label's pulse: `timer` counts up to 0.4 s; -1 switches it off.
 static __forceinline float MsgBoxPulse(float timer)
 {
-    return timer < 0.4f ? timer * g_fe_57109C : -1.0f;
+    return timer < 0.4f ? timer * krInvFontScaleY : -1.0f;
 }
 
 // Centres an item label on x = 320 (p: the caller's position temporary).
@@ -248,8 +289,8 @@ void CB3MessageBoxComponent::Slot0(int arg)
         float step = 0.6f / (float)n;
         float t = g_feFade.m_progress;
         for (int i = 0; i < n; i++) {
-            float slide = g_fe_571124;
-            float rate = g_fe_5710F0;
+            float slide = krOpenWindow;
+            float rate = krSlideRateInPixels;
             float start = (float)i * step;
             float v = ClampF(t, start, start + slide);
             CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
@@ -340,7 +381,7 @@ static __forceinline void MsgBoxItemLabel(CB3MessageBoxComponent *self, bool fla
     float height;
     if (flag) {
         self->Raw<float>(0x64) = 0.0f;
-        height = 40.0f;
+        height = krMenuGapY;
     } else {
         height = g_k3A7964;
     }
@@ -357,12 +398,12 @@ static __forceinline void MsgBoxItemLabel(CB3MessageBoxComponent *self, bool fla
 static __forceinline void MsgBoxSelBar(CB3MessageBoxComponent *self, float t)
 {
     CFeSpriteDef *sel = self->Raw<CFeSpriteDef *>(0x38 + self->Raw<unsigned short>(0x0C) * 4);
-    float x = ((sel->size.x + kBarSlide) - kBarEdge) * t + kBarEdge;
+    float x = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
     float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
     y += (float)self->Raw<unsigned short>(0x0C) * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)self->Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, &g_feFade.m_white);
+    ((CFeSpriteSetup *)self->Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - x) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, x, &g_feFade.m_white);
 }
 
 // FUNCTION: 0x000d1830
@@ -395,12 +436,12 @@ void CB3MessageBoxComponent::Func_D1830(bool flag, int index, float x)
 void CB3MessageBoxComponent::Func_D1930(float t)
 {
     CFeSpriteDef *sel = Raw<CFeSpriteDef *>(0x38 + Raw<unsigned short>(0x0C) * 4);
-    float x = ((sel->size.x + kBarSlide) - kBarEdge) * t + kBarEdge;
+    float x = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
     float y = Raw<CVec2 *>(0x88)->y + Raw<float>(0xF4) + 15.0f;
     y += (float)Raw<unsigned short>(0x0C) * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, &g_feFade.m_white);
+    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - x) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, x, &g_feFade.m_white);
 }
 
 // The list position pair {cursor, count}.
@@ -571,7 +612,7 @@ CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
 {
     CONV_STACK(n);
     CVec2 result;
-    result.x = g_fe_407C58;
+    result.x = kUpperBoxSize.x;
     float y;
     unsigned long boxOff;               // w2b: function scope (a block-local copy scores 13 against this form's MATCH)
     switch (Raw<char>(0x90)) {
@@ -582,13 +623,13 @@ CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
         CVec2 pos(0.0f, 0.0f);
         // w2b (permuter 13 -> 0): the box through the raw member, its size.y re-read through an offset variable
         boxOff = 0x8C;
-        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
-        y = (g_fe_5710B8 * 2.0f) + Raw<CFeSpriteDef *>(boxOff)->size.y;   // w2b: the parentheses matter (explicit grouping kept)
+        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
+        y = (krBoxStatGap * 2.0f) + Raw<CFeSpriteDef *>(boxOff)->size.y;   // w2b: the parentheses matter (explicit grouping kept)
         Raw<float>(0xF4) = y;
         break;
     }
     case 5: {
-        Raw<float>(0xF4) = y = g_fe_5710B8;     // w2b: chained assignment (the separate `y = ..; store y` is 13)
+        Raw<float>(0xF4) = y = krBoxStatGap;     // w2b: chained assignment (the separate `y = ..; store y` is 13)
         float k = (float)(n - 1);
         y += 40.0f;
         y += k * g_k3A7964;
@@ -596,10 +637,10 @@ CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
         break;
     }
     case 6: {
-        float f = (g_fe_5710B8 * 2.0f);
-        f += 5 * g_fe_5710B0;
+        float f = (krBoxStatGap * 2.0f);
+        f += 5 * kStatSize;
         float k = (float)(n - 1);
-        y = g_fe_5710B8 + 40.0f;
+        y = krBoxStatGap + 40.0f;
         y += k * g_k3A7964;
         y += k * 2.0f;
         y += f;
@@ -611,9 +652,9 @@ CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
         colour.x = 0.0f; colour.y = 0.0f; colour.z = 0.0f; colour.w = 0.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
-        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
-        float f = (g_fe_5710B8 * 2.0f) + Raw<CFeSpriteDef *>(0x8C)->size.y;
-        y = g_fe_5710B8 + 40.0f;
+        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
+        float f = (krBoxStatGap * 2.0f) + Raw<CFeSpriteDef *>(0x8C)->size.y;
+        y = krBoxStatGap + 40.0f;
         y += (n - 1) * g_k3A7964;
         y += 2.0f * (n - 1);
         y += f;
@@ -841,10 +882,6 @@ struct CFeIconXform;
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                              // 0x001C4750
-extern SVec2Init g_fe_407C80Data;  // 0x00407C80 (0, 0.5): stat label pivot
-#define g_fe_407C80 ((CVec2 &)g_fe_407C80Data)
-extern SVec2Init g_fe_407C88Data;  // 0x00407C88 (1, 0.5): stat value pivot
-#define g_fe_407C88 ((CVec2 &)g_fe_407C88Data)
 #include "profile/calculateddata.h"
 
 struct SPlainVec2 { float x, y; };      // a CVec2 without the 8-byte alignment
@@ -994,7 +1031,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     do {                                                                                                           \
         SPlainVec2 pivot = { 0.5f, 0.5f };                                                                         \
         SPlainVec2 at = { 320.0f, D2020_CENTRE_Y };                                                                \
-        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, (const CVec2 *)&at, (const CVec2 *)&pivot, (fade),   \
+        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(krMessageTotalWidth, (const CVec2 *)&at, (const CVec2 *)&pivot, (fade),   \
                                                 g_textBank->strings[(id) / 4], &Raw<char>(0x70), 3, 0);          \
     } while (0)
     if (g_feFade.m_screen == &g_screenMgr.m_s17D8) {
@@ -1038,7 +1075,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     date.FromSeconds(stamp ? stamp : stamp);
     date.ToLocalTime();
 
-    float rowHeight = (float)g_fe_5710B0;
+    float rowHeight = (float)kStatSize;
     // Rolled loops over the {offset, extent, flag} lines, walked from the extent (the game's pointer is based there,
     // 0xD23E0 / 0xD2400; h7w).
     float *line = &Raw<SStatLine>(0x118).extent;
@@ -1113,13 +1150,13 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     // scored 1437 against the unrolled for's 1321 while ED090 is still called out of line (re-try after that).
     // m23w: the records as two-dimensional arrays (cells[row][column], text[column][row]): the loop is then exact.
     for (int i = 0; i < 5; i++) {
-        v->text[0][i].pivot = g_fe_407C80;
+        v->text[0][i].pivot = kStatLabelPivot;
         v->text[0][i].colour.v = selected.v;
         v->text[0][i].text = Raw<const unsigned short *>(0x514 + i * 4);
         v->text[0][i].height = 24.0f;
         v->text[0][i].font = g_graphicsManager.m_font;
         v->text[0][i].style = 0;
-        v->text[1][i].pivot = g_fe_407C88;
+        v->text[1][i].pivot = kStatValuePivot;
         v->text[1][i].colour.v = selected.v;
         v->text[1][i].text = Raw<const unsigned short *>(0x528 + i * 4);
         v->text[1][i].height = 24.0f;
@@ -1134,7 +1171,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     }
 
     // The panel behind the table: 400 x (5 rows), centred on the box (the game expands Func_ED090 here).
-    SPlainVec2 size = { 400.0f, (float)(g_fe_5710B0 * 5) };
+    SPlainVec2 size = { 400.0f, (float)(kStatSize * 5) };
     SPlainVec2 pivot = { 0.5f, 0.5f };
     SPlainVec2 anchor = { 320.0f, D2020_CENTRE_Y };
     PanelBehindTable(g_widgetMgr.m_w49D0, false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
@@ -1146,11 +1183,4 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-float g_fe_407C58 = 513.0f;                              // 0x00407C58
-SVec2Init g_feScreenCentreData = { 320.0f, 240.0f };     // 0x00407C68
-SVec2Init g_fe_407C80Data = { 0.0f, 0.5f };              // 0x00407C80
-SVec2Init g_fe_407C88Data = { 1.0f, 0.5f };              // 0x00407C88
-float g_fe_571074 = StartValue(481.0f);                  // 0x00571074
-float g_fe_5710B8 = StartValue(16.0f);                   // 0x005710B8
-int g_fe_5710B0 = StartValue(26);                        // 0x005710B0
 // ==== end of data ====

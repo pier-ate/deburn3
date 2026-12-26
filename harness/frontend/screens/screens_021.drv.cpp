@@ -161,7 +161,7 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
     g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
-extern float g_fe_56BD78;
+
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)

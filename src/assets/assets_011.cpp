@@ -1,10 +1,102 @@
 // Career event table queries (config/tu_split.csv tu 429, 0x157C20-0x1585A0).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "assets/events.h"
 #include "assets/trackregion.h"     // GetEventTrack/FindTrackIndex/GetTrackRegion inline twins
 #include "assets/vehicledb.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
 #include "profile/calculateddata.h"
+
+struct CEventText                                       // camera/tracktables.h
+{
+    int title;
+    int subtitle;
+    int pad;
+};
+extern const CEventText g_eventTexts[kNumEvents];
+extern const CgsID g_bonusEvents[];
+
+// The file's own constants, in the game's order (row 418 of config/xcu/header_profiles.csv; q7x). Tables of the career events; the index is the
+// event's place in g_events. The long ones come from the XBE (tools/gentables.py).
+// The harness of the navigation screen brings tables of its own (C_vt_003AB4D0.d80e0.cpp: storage the compiler must not see through).
+#ifndef FRONTEND_C_VT_003AB4D0_H
+#include "assets/uipaths.h"
+extern const CgsID g_events[kNumEvents] = {             // 0x0039DF38 id, or the number of a group (a cup)
+#include "events.inc"
+};
+extern const int g_eventKinds[kNumEvents] = {           // 0x0039E180 EventKindText
+#include "eventkinds.inc"
+};
+extern const char g_eventSelectable[kNumEvents] = {     // 0x0039E2A8 profile/profile_001.cpp Profile_1C9D0
+#include "eventselectable.inc"
+};
+// 0x0039E2F8 g_eventRank, 73 signed char (eventrank.inc): still defined in profile/profile_001.cpp
+extern const CEventText g_eventTexts[kNumEvents] = {    // 0x0039E348 text ids
+#include "eventtexts.inc"
+};
+extern const CgsID g_eventGroup0[3] = {                 // 0x0039E6B8 the events of each cup
+    0x11E8F907AF5840D5ui64, 0x120E39C5EF64E654ui64, 0x12337A842F583454ui64,
+};
+extern const CgsID g_eventGroup1[3] = {                 // 0x0039E6D0
+    0x11E8FEFF78A03455ui64, 0x120E3FBDB8A040D4ui64, 0x1233807BF8A9F854ui64,
+};
+extern const CgsID g_eventGroup2[3] = {                 // 0x0039E6E8
+    0x11E904F5EC6A6715ui64, 0x120E45B42C6A5454ui64, 0x123386726C6A5A94ui64,
+};
+extern const CgsID g_eventGroup3[3] = {                 // 0x0039E700
+    0x11E90AEEA9E30655ui64, 0x120E4BACE9E01E95ui64, 0x12338C6B29E01854ui64,
+};
+extern const CgsID g_eventGroup4[4] = {                 // 0x0039E718
+    0x11E910E5664BF854ui64, 0x120E51A3BF041854ui64, 0x12339261FF041E94ui64, 0x1258D320A05DF854ui64,
+};
+extern const CgsID g_eventGroup5[4] = {                 // 0x0039E738
+    0x11E916D6FCA9F855ui64, 0x120E5794DB501855ui64, 0x123398531B501E95ui64, 0x1258D9114297F855ui64,
+};
+extern const CgsID g_eventGroup6[4] = {                 // 0x0039E758
+    0x11E916D7F0D0E654ui64, 0x120E579630D0EC94ui64, 0x123398540F770654ui64, 0x1258D9124F770C94ui64,
+};
+extern const CgsID *const g_eventGroups[kNumEventGroups] = {    // 0x003ED0F8
+    g_eventGroup0, g_eventGroup1, g_eventGroup2, g_eventGroup3, g_eventGroup4, g_eventGroup5, g_eventGroup6,
+};
+// 0x0039E778 g_eventGroupSizes, { 3, 3, 3, 3, 4, 4, 4 }: still defined in profile/profile_001.cpp
+extern const CgsID g_courses[kNumCourses] = {           // 0x0039E798 the first event course of each region's courses: US 6, EU 8, AS 4
+    0xC4BD58A3E8C00000ui64, 0xC4BD93F267800000ui64, 0xC4BD58579D800000ui64, 0xC4BDA5FA30200000ui64,
+    0xC4BDA5D40A800000ui64, 0xC4BD587DC3200000ui64, 0x67E5FE341D800000ui64, 0x67E639CEE7800000ui64,
+    0x67E5FE5A43200000ui64, 0x67E64BD6B0200000ui64, 0x67E64BB08A800000ui64, 0x67E5FE8068C00000ui64,
+    0x67E639F50D200000ui64, 0x67E5FEA68E600000ui64, 0x5053061BE8C00000ui64, 0x5053416A67800000ui64,
+    0x505305CF9D800000ui64, 0x505305F5C3200000ui64,
+};
+// The bonus events, 0-terminated. The game folds g_bonusEvents[0] to immediates in IsBonusEvent (`mov esi,0x768040D4 / mov ecx,0x135D8070`), so
+// the table needs its initialiser here (esc682, g2).
+extern const CgsID g_bonusEvents[] = {                  // 0x0039E828
+#include "bonusevents.inc"
+};
+// The marker's path to each event on the satellite navigation screen (frontend/widgets/C_vt_003AB4D0.cpp).
+extern SPickList2 g_fe_41A360[28];
+SPickList2 g_fe_41A360[28] = {                          // 0x0041A360
+#include "eventpaths.inc"
+};
+#endif
 
 // The ID of an entry (the first event of a group entry).
 static inline CgsID EventId(int event)
@@ -46,26 +138,6 @@ static inline int CourseCount(int region)
 static inline CgsID CourseOfTrack(CgsID track)
 {
     return track / CGSID_POW40_7 % CGSID_POW40_5 * CGSID_POW40_7;
-}
-
-// FUNCTION: 0x00157c20
-// Text ID for a cup number (0-99).
-int EventText(int cup)
-{
-    switch (cup) {
-    case 0: case 6: case 14: case 20: case 26: case 34: case 40: case 46: case 54: case 60:
-    case 66: case 74: case 80: case 86: case 94:
-        return 0xA79;
-    case 5: case 25: case 45: case 65: case 85:
-        return 0xA7B;
-    case 13: case 33: case 53: case 73: case 93:
-        return 0xA7C;
-    case 19: case 39: case 59: case 79: case 89:
-        return 0xA7D;
-    case 99:
-        return 0xA7E;
-    }
-    return 0xA7A;
 }
 
 // FUNCTION: 0x00157ce0
@@ -307,4 +379,22 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
         }
     }
     return status;
+}
+
+// FUNCTION: 0x001585a0
+bool IsBonusEvent(CgsID id)
+{
+    for (int i = 0; g_bonusEvents[i]; i++) {
+        if (g_bonusEvents[i] == id)
+            return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x001585f0
+int GetEventTextId(int type, bool title)
+{
+    if (title)
+        return g_eventTexts[type].title;
+    return g_eventTexts[type].subtitle;
 }

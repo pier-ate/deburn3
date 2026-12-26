@@ -1,6 +1,32 @@
 // Car-class menu screen set-up (config/tu_split.csv tu 188, 0x7B970-0x7BC60, no XCU segment).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 213 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants213(float r) { return r * krPopupWidth; }
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
@@ -8,8 +34,8 @@
 #include "frontend/online/screens_C_vt_003ABECC.h"      // g_vehicleCategory, g_calculatedData
 #include "game/input.h"
 #include "core/textbank.h"
+#include "frontend/fescreen.h"
 
-extern float g_fe_56B530;                       // 0x0056B530 list width
 
 // The screen's own state (this=EAX): a start position, the list cursor and the eight menu items.
 struct SClassMenu
@@ -88,7 +114,7 @@ bool OpenClassMenu7B970(SClassMenu *screen)
     screen->items[7].highlight = false;
     // esc366: the nine-argument Setup (the game pushes b1C=false before the width and passes flag=false in CL)
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &screen->list, items, false,
-                              g_fe_56B530, false);
+                              krMenuTotalWidth, false);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2F8C / 4]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
@@ -98,5 +124,35 @@ bool OpenClassMenu7B970(SClassMenu *screen)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_fe_56B530 = StartValue(640.0f);                  // 0x0056B530
 // ==== end of data ====
+
+// ---- C_vt_003ABEC4.cpp until q2x (tools/filemerge.py) ----
+enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
+
+// FUNCTION: 0x0007bc60
+// While idle: accept picks the highlighted entry (unless locked), back leaves, up/down move.
+void C_vt_003ABEC4::Slot0()
+{
+    if (g_feFade.m_phase != 5)
+        return;
+
+    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
+    if (pad->menu.rep[MENU_ACCEPT].pressed && !m_items[m_list.pos].locked) {
+        m_result = m_list.pos;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 0;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        PlayFeStartSound();
+    } else if (pad->menu.rep[MENU_BACK].pressed) {
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
+        PlayFeBackSound();
+    } else if (pad->menu.rep[MENU_UP].pressed && m_list.pos != 0) {
+        m_list.pos--;
+    } else if (pad->menu.rep[MENU_DOWN].pressed)
+        m_list.Next();
+}

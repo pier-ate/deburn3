@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/online/C_vt_003ABDFC.cpp.
 #include "frontend/online/onlinescreens.h"
 #include "net/netsession_min.h"

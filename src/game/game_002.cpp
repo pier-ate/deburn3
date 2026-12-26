@@ -5,6 +5,97 @@
 #include "core/rdataconst.h"
 #include "core/conv.h"
 #include "frontend/fefade.h"
+#include "core/inobject.h"
+#include "game/raceobj.h"
+#include "game/racers.h"
+
+// ---- game_001.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x00017750
+bool CInput::ActivePadsConnected()
+{
+    for (char i = 0; i < kNumPlayers; i++) {
+        if (m_b3b[i] && pads[padOfPlayer[i]].device->port == -1)
+            return false;
+    }
+    return true;
+}
+
+// FUNCTION: 0x00017790
+bool CInput::MenuAccept(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[4].pressed) {
+            m_b38 = i;
+            return true;
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x000177d0
+bool CInput::MenuSelect(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[5].pressed) {
+            m_b38 = i;
+            return true;
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x00017810
+bool CInput::MenuBack(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[6].pressed)
+            return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x00017850
+bool CInput::MenuUp(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[kMenuUp].pressed)
+            return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x00017890
+bool CInput::MenuDown(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[kMenuDown].pressed)
+            return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x000178d0
+bool CInput::MenuLeft(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[kMenuLeft].pressed)
+            return true;
+    }
+    return false;
+}
+// ---- end of it ----
 
 // FUNCTION: 0x00017910
 bool CInput::MenuRight(char player)
@@ -155,6 +246,92 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
     }
 }
 
+// ---- game_003.cpp until q2x (tools/filemerge.py) ----
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+
+// FUNCTION: 0x00017c50
+// The frame step is g_game's member (0x4AE1FC = g_game+0x705C), reloaded after the `this`
+// stores; the racer range check is open-coded (the out-of-range path stops directly).
+// Runs the two motors of one player for a frame. Returns true when an output changed (the
+// caller then sends the new speeds to the controller).
+bool CInput::UpdateRumble(char player)
+{
+    bool changed = false;
+    if (!rumbleOn[padOfPlayer[player]])
+        return false;
+
+    // Stop rumbling outside the race, or when this player is out of it.
+    if (g_game.current && g_game.current != (CLink *)&g_frontEnd) {
+        if (g_raceState.numLocal > player) {
+            CRacer *racer = &g_raceState.racerPool[player];
+            if (racer && (racer->progress.out || racer->progress.state == 3))
+                stop[player] = true;
+            if (g_752D80 || g_noFrontEndReturn || racer->progress.state == 0)
+                stop[player] = true;
+        } else
+            stop[player] = true;
+    }
+
+    if (stop[player]) {
+        smallMotor[player] = 0.0f;
+        largeMotor[player] = 0.0f;
+        smallTime[player] = 0.0f;
+        largeTime[player] = 0.0f;
+        largeHold[player] = 0.0f;
+        largeAmount[player] = 0.0f;
+        largeFade[player] = 0.0f;
+        stop[player] = false;
+        return true;
+    }
+
+    // Small motor: full speed while its timer runs.
+    if (smallTime[player] > 0.0f) {
+        smallTime[player] -= g_game.frameStep705C;
+        if (smallTime[player] <= 0.0f) {
+            smallMotor[player] = 0.0f;
+            changed = true;
+        } else if (smallMotor[player] != 1.0f) {
+            smallMotor[player] = 1.0f;
+            changed = true;
+        }
+    }
+
+    // Large motor: the jolt amount, faded out over the last part of the jolt, then the
+    // steady level.
+    if (largeTime[player] > 0.0f) {
+        largeTime[player] -= g_game.frameStep705C;
+        if (largeTime[player] <= 0.0f) {
+            if (largeHold[player] != largeMotor[player]) {
+                largeMotor[player] = largeHold[player];
+                changed = true;
+            }
+            largeAmount[player] = 0.0f;
+        } else if (largeTime[player] > largeFade[player]) {
+            if (largeMotor[player] != largeAmount[player]) {
+                largeMotor[player] = largeAmount[player];
+                changed = true;
+            }
+        } else {
+            float fade = largeAmount[player] * 0.3125f;
+            if (fade > largeHold[player]) {
+                if (largeMotor[player] != fade) {
+                    largeMotor[player] = fade;
+                    largeAmount[player] = fade;
+                    changed = true;
+                }
+            } else if (largeMotor[player] != largeHold[player]) {
+                largeMotor[player] = largeHold[player];
+                largeAmount[player] = largeHold[player];
+                changed = true;
+            }
+        }
+    } else if (largeHold[player] != largeMotor[player]) {
+        largeMotor[player] = largeHold[player];
+        changed = true;
+    }
+    return changed;
+}
+
 // ---- game_004.cpp until q2x (tools/filemerge.py) ----
 enum { kJoltSmall = 0, kJoltLarge = 1 };
 
@@ -234,4 +411,89 @@ bool CInput::Init()
     m_b38 = false;
     rumbleOff = false;
     return true;
+}
+
+// ---- game_006.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x00018110
+// Clears every pad's menu axes and auto-repeat states.
+bool CInput::ResetMenus()
+{
+    for (char i = 0; i < kNumPads; i++) {
+        CMenuInput &menu = pads[i].menu;
+        menu.x = 0.0f;
+        menu.y = 0.0f;
+        for (char r = 0; r < kMenuNumRepeats; r++) {
+            menu.rep[r].pressed = 0;
+            menu.rep[r].held = 0;
+            menu.rep[r].last = 1.0f;
+            menu.rep[r].timer = 0.0f;
+        }
+    }
+    return true;
+}
+
+// FUNCTION: 0x00018170
+void CInput::Update()
+{
+    OutputRumble();
+    for (char i = 0; i < kNumPads; i++) {
+        if (pads[i].AnyButton())
+            pads[i].lastActive = g_timeNow;
+        pads[i].menu.Update(&pads[i], g_timeStep);
+    }
+}
+
+// FUNCTION: 0x000181c0
+// Seconds since the player's pads last saw any input.
+float CInput::IdleTime(char player)
+{
+    float idle = 100000000.0f;
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    float now = g_timeNow;
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i]) {
+            float t = now - list[i]->lastActive;
+            if (t < idle)
+                idle = t;
+        }
+    }
+    return idle;
+}
+
+// FUNCTION: 0x00018210
+void CInput::MarkActive(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i])
+            list[i]->lastActive = g_timeNow;
+    }
+}
+
+// FUNCTION: 0x00018250
+void CInput::StopRumble()
+{
+    if (rumbleOff) {
+        SetRumbleEnabled(false);
+        rumbleOff = false;
+    }
+    for (char p = 0; p < kNumPlayers; p++)
+        stop[p] = true;
+    OutputRumble();
+}
+
+// FUNCTION: 0x00018280
+// Button 20 went down this frame on one of player 0's pads.
+bool CInput::StartPressed()
+{
+    bool pressed = false;
+    CPad *list[kNumPads];
+    GetPads(list, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i])
+            pressed = pressed || (list[i]->device->connected && list[i]->device->JustPressed(20));
+    }
+    return pressed;
 }

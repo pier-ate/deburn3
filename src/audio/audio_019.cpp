@@ -2,6 +2,27 @@
 // Attempted: 0x152B00, 0x152B50, 0x152BE0. Not yet attempted: 0x1526A0 and 0x152800 (effect
 // creation through the RW-side DSP calls 0x20A1B0, 0x20B450, 0x20BC40/60, 0x20BCB0, 0x1F5A10...),
 // 0x152720 (positions via 0x20BC00) and 0x152CC0 (pushes the parameters with 0x20A1B0).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/defs.h"
 #include "audio/dspfilter.h"
 #include "camera/enginedsp.h"
@@ -11,18 +32,14 @@
 #include "core/random.h"
 #include "cg1/audioengine.h"
 
-// FUNCTION: 0x001526a0
-void CEngineDsp::Init(void *effects)
-{
-    *(void **)((char *)this + 0x1A0) = effects;
-    g_soundEngineTable2[0] = 0xE;
-    g_soundEngineTable2[1] = m_filters[0].Create(1, effects, 0x11, 0x11);
-    g_soundEngineTable2[2] = 0xF;
-    g_soundEngineTable2[3] = m_filters[1].Create(2, effects, 0x12, 0x12);
-    *(int *)&m_filters[0] = 0;
-    *(int *)&m_filters[1] = 0;
-    *(char *)this = 0;
-}
+// The file's own constants, in the game's order (row 409 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krStreamFront  = 1.0f;                                      // the levels of a music stream (0x155720); no reader found in this file
+const float krStreamRear   = 0.83f;
+const float krStreamCentre = 0.0f;
+const float krStreamSub    = 0.14f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants409(float r) { return r * krStreamFront + r * krStreamRear + r * krStreamCentre + r * krStreamSub; }
 
 // RenderWare-side DSP calls with no header yet (cdecl, outside LTCG).
 extern "C" void Rw20BC60(int handle, float value);     // 0x0020BC60
@@ -145,36 +162,6 @@ void CDspFilter::SetParam(int id, float value)
     }
 }
 
-// FUNCTION: 0x00152720
-// Moves the position of both filter handles of this player to the slot car's position.
-void CEngineDsp::Func_152720()
-{
-    char *self = (char *)this;
-    struct SCarMatrix { char pad[0x30]; CVec4 trans; };
-    struct SCar { char pad[0x204]; SCarMatrix *matrix; };
-    SCar *car = (SCar *)g_slotCars[*(int *)(self + 0x1A4)].car;
-    CVec4 pos = car->matrix->trans;
-    // g17: each 3-float copy lives in its own block. RwDspSetPosition is RenderWare code, so the copies escape,
-    // and the game still gives both one slot (frame 0x20): only a scope end allows that. At function scope the
-    // whole-program link kept two slots (frame 0x30, 21); the harness stand-in keeps no pointer and hid it.
-    {
-        CVec3f p;
-        p.x = pos.x;
-        p.y = pos.y;
-        p.z = pos.z;
-        RwDspSetPosition(*(int *)(self + 0x11C), &p);
-    }
-    RwDspSetValue(*(int *)(self + 0x11C), *(int *)(self + 0xF0));
-    {
-        CVec3f p;
-        p.x = pos.x;
-        p.y = pos.y;
-        p.z = pos.z;
-        RwDspSetPosition(*(int *)(self + 0x190), &p);
-    }
-    RwDspSetValue(*(int *)(self + 0x190), *(int *)(self + 0x164));
-}
-
 static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int value)
 {
     *slot = value;
@@ -235,6 +222,5 @@ void CDspFilter::Commit()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 int g_dspJitterBase = 15;                                // 0x003EC430
-int g_soundEngineTable2[5];                              // 0x0047A064
 CRandom g_rand47A078;                                    // 0x0047A078
 // ==== end of data ====

@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (in the 0x60EA00 world object)

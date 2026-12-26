@@ -18,7 +18,7 @@ void C_vt_003AB508::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
 C_vt_003AB508 g_widget;
 
 CVec2 g_fe_406850;
-extern float g_fe_56FF78;  extern float g_fe_56FF00;
+
 extern CFeTextBoxParams g_fe_56FF58;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FF78, g_fe_56FF00
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

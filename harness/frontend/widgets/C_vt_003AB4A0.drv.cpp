@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB4A0.cpp.
 #define FE_WIDGETMGR
 #define FE_FEFREE
@@ -11,8 +12,6 @@
 
 void *volatile g_escape4A0[] = { &g_feFade.m_phase, &g_session, &g_frontEnd, &g_feFade.m_texDict.m_textureId, &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_feFade.m_progress };
 C_vt_003AB4A0 g_widget;
-void CB3PromptsComponent::Slot0(int arg) { g_feClob(); }
-void CB3PromptsComponent::Release() { g_feClob(); }
 CB3PromptsComponent g_widget5D0;
 
 // 0xFA780 SetupPanel (real body; matched in net_002).

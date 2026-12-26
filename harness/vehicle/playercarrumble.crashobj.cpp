@@ -17,7 +17,6 @@ static void (*volatile g_cifp)();
 static void __fastcall CiFSink(int x, int y) { g_ci += x ^ y; }
 static void (__fastcall *volatile g_cifsink)(int, int) = CiFSink;
 
-CHullVec g_axisNegY;                    // 0x00413110 (needed by MakeBox)
 #define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[0x10])  // 0x0064ACE8 (the random generator state a, b)
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 float g_breakerRandScale;               // 0x0054F46C

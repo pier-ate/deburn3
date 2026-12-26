@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/screens_012.cpp.
 #define SS_GLOBALS
 #define SS_R7B

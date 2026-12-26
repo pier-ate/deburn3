@@ -23,7 +23,17 @@ float g_dt;
 // 0x4D990 (q4x: the source calls it for its start-up object; the real body is in render/C_vt_003AB368.cpp)
 CUVRect MakeUVRect(const CVec2 &topLeft, const CVec2 &size, const CVec2 &texSize)
 {
-    return CUVRect(texSize, topLeft, size);
+    // q9x: the real body, so that the call takes the game's registers (0x266790)
+    CVec2 inv(1.0f / texSize.x, 1.0f / texSize.y);
+    CUVRect r;
+    r.uv0 = topLeft * inv;
+    CVec2 sz = size * inv;
+    r.uv1 = sz + r.uv0;
+    r.uv2.x = r.uv1.x;
+    r.uv2.y = r.uv0.y;
+    r.uv3.x = r.uv0.x;
+    r.uv3.y = r.uv1.y;
+    return r;
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)

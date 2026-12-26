@@ -4,9 +4,35 @@
 // 0x74940's inlined SetMode(1) jumps from the default/m_state==1 paths straight past the `m_mode == 4`
 // test: the compiler forwarded the just-stored m_mode, which it can't with the header's volatile field
 // (CMusicPlayer::SetModeForwarded).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 196 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants196(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/C_vt_003AB4C0.h"
@@ -88,7 +114,7 @@ void C_vt_003AC0D8::Func_74750(bool state, bool title)
         }
     }
     if (g_widgetMgr.m_w0D08.m_active) {
-        g_widgetMgr.m_w0D08.SetText(b, true, false, 80.0f);
+        g_widgetMgr.m_w0D08.SetText(b, true, false, krPopupTop);
     } else {
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.list.count = 1;
@@ -225,7 +251,7 @@ void C_vt_003AC0D8::Slot0()
         case 1:
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Func_F1DB0();
-            g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, 30.0f, 40.0f, (CFeListPos *)&m_14, (CMenuItem *)m_items, false, 136.0f, true);
+            g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, krMenuGapX, krMenuGapY, (CFeListPos *)&m_14, (CMenuItem *)m_items, false, 136.0f, true);
             g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0xF);
             m_11 = true;
             return;

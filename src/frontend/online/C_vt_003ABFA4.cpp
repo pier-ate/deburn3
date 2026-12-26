@@ -1,7 +1,28 @@
 // Terms-of-service text screen C_vt_003ABFA4 (g_screenMgr+0x9518) (config/tu_split.csv tu 263,
 // 0xA66A0-0xA6EE0, .CRT$XCU segment 249: headers H1 H2 H3 H5 H4 H6).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include <math.h>
 #include "frontend/online/screens_C_vt_003ABFA4.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"     // g_fe_57C1C4
@@ -10,16 +31,20 @@
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
 #include "cg1/unicode.h"
-char *SkipBlockHeader(char *text);                      // 0x00104800 (include/vehicle/vehiclesim.h clashes with assets/vehicledb.h here)
 
-// The text box (0x4057B0-0x4057C8, initialised data) and the TU's dynamically initialised values
-// derived from it (0x56EE18-0x56EE44).
-static CVec2f s_boxPos   = { 48.0f, 96.0f };            // 0x004057B0
-static CVec2f s_boxSize  = { 544.0f, 224.0f };
-static CVec2f s_boxPivot = { 0.5f, 0.0f };
-static float  s_listY    = 368.0f;
-static CVec2f s_scrollAnchor = { s_boxSize.x + s_boxPos.x + 8.0f, s_boxPos.y };
-static float  s_scrollHeight = s_boxSize.y;
+// The file's own constants, in the game's order (row 262 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const CVec2 kNewsAnchor(48.0f, 96.0f);                                  // 0x004057B0
+const CVec2 kNewsSize(544.0f, 224.0f);                                  // 0x004057B8
+const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004057C0
+const float krNewsRowTop = krTilePixels * 23.0f;                        // 0x0056EE24 368
+// One object of two compiler numbers stands here in the game (ownconsts.py: hidden objects); a zero vector leaves nothing in .data. Its name is a guess.
+const CVec2 kListPivot(0.0f, 0.0f);
+const CVec2 kListStart(kNewsAnchor.x + kNewsSize.x + 8.0f, kNewsAnchor.y); // 0x0056EE18 600 96
+const float krScrollHeight = kNewsSize.y;                               // 0x0056EE44 224
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants262(float r) { return r * krPopupWidth; }
+char *SkipBlockHeader(char *text);                      // 0x00104800 (include/vehicle/vehiclesim.h clashes with assets/vehicledb.h here)
 
 // Starts the back-out: the screen timer restarts, the phase becomes 4 and the "back" cue plays once.
 static __forceinline void StartBackOut()
@@ -59,7 +84,7 @@ static __forceinline bool CancelDownload()
 // is set up again, the scroll list restarts and the prompt shows `prompt`.
 static __forceinline void ReopenTextBox(COnlineScreen3ABFA4 *s, const unsigned short *text)
 {
-    g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, text, 0x65);
+    g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,text, 0x65);
     unsigned short rows = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
     s->m_view.pos = 0;
     s->m_view.count = rows;
@@ -97,11 +122,49 @@ static __forceinline bool PollTextDownload(COnlineScreen3ABFA4 *s, bool skipHead
     }
     s->m_state = 0;
     g_widgetMgr.m_w4A70.Release();
-    g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, text, 0x65);
+    g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,text, 0x65);
     s->m_view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
     unsigned short *pos = &s->m_view.pos;
     *pos = 0;
     g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 3);
+    return true;
+}
+void StartTextDownload();
+
+// FUNCTION: 0x000a66a0 ?Activate@COnlineScreen3ABFA4@@
+// (esc244, ddc: CONV_STACK_THIS, the line count / scroll height / view pointer locals before Init, and the driver's
+// ONL_SETUP_F0EA0_NEED + ONL_OPEN_NEED (0xD0150 and 0xB9620 hold aligned locals: W callees, so Activate realigns
+// as a provider). History while it differed: esc188 115 -> 91: the Setup 0xD0150 stand-in now gets this=EDI, pos=EBX as the game (a busier local takes ESI), which splits the EBX zero web like the game's, and the Init 0xE2880 stand-in takes C_vt_003AC0C0's matched form; left: the frame below (CONV_ALIGN_NEED in the Setup/Init stand-ins and ONL_ALIGNED_CALLEE in the driver did not bring it). Earlier: the game has an `and esp,-8` EBP frame with an unused 4-byte local, so `this` stays at [ebp+8] and ESI/EBX allocation shifts; same unexplained frame as 0x73AE0/0x7E960/0x85170; tried: dead CVec2 local (removed with the frame), double temp for ceil, named struct)
+// Called by the online flow state 0x6EC49 (this on the stack): shows the text box and the
+// "accept / decline" menu, and starts the download.
+bool COnlineScreen3ABFA4::Activate()
+{
+    CONV_STACK_THIS();
+    SetCurrentScreen(this);
+    m_wide = 0;
+    m_text = 0;
+    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x3C7]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,g_textBank->strings[0xB8], 0x65);
+    unsigned short lineCount = (unsigned short)ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f));
+    float scrollHeight = krScrollHeight;
+    CFeListPos *textView = &m_view;
+    textView->count = lineCount;
+    textView->pos = 0;
+    g_widgetMgr.m_w6078.Init(&kListStart, &kScrollBarPivot,textView, scrollHeight);
+    m_list.pos = 0;
+    m_list.count = 2;
+    CMenuItem *items = m_items;
+    items->text = g_textBank->strings[0x3C8];
+    items->enabled = false;
+    items->highlight = false;
+    m_items[1].text = g_textBank->strings[0x3C9];
+    m_items[1].enabled = false;
+    m_items[1].highlight = false;
+    g_widgetMgr.m_w0AC4.Setup(84.0f, krNewsRowTop, 30.0f, 40.0f, &m_list, m_items, false, kScreenWidth, false);
+    StartTextDownload();
+    m_state = 2;
     return true;
 }
 
@@ -250,41 +313,4 @@ void StartTextDownload()
     lobby->m_webPollsLeft = 0x708;
     ProtoHttpGet(lobby->m_webHttp, source, 3);
     lobby->m_webText = 0;
-}
-
-// FUNCTION: 0x000a66a0 ?Activate@COnlineScreen3ABFA4@@
-// (esc244, ddc: CONV_STACK_THIS, the line count / scroll height / view pointer locals before Init, and the driver's
-// ONL_SETUP_F0EA0_NEED + ONL_OPEN_NEED (0xD0150 and 0xB9620 hold aligned locals: W callees, so Activate realigns
-// as a provider). History while it differed: esc188 115 -> 91: the Setup 0xD0150 stand-in now gets this=EDI, pos=EBX as the game (a busier local takes ESI), which splits the EBX zero web like the game's, and the Init 0xE2880 stand-in takes C_vt_003AC0C0's matched form; left: the frame below (CONV_ALIGN_NEED in the Setup/Init stand-ins and ONL_ALIGNED_CALLEE in the driver did not bring it). Earlier: the game has an `and esp,-8` EBP frame with an unused 4-byte local, so `this` stays at [ebp+8] and ESI/EBX allocation shifts; same unexplained frame as 0x73AE0/0x7E960/0x85170; tried: dead CVec2 local (removed with the frame), double temp for ceil, named struct)
-// Called by the online flow state 0x6EC49 (this on the stack): shows the text box and the
-// "accept / decline" menu, and starts the download.
-bool COnlineScreen3ABFA4::Activate()
-{
-    CONV_STACK_THIS();
-    SetCurrentScreen(this);
-    m_wide = 0;
-    m_text = 0;
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x3C7]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0xB8], 0x65);
-    unsigned short lineCount = (unsigned short)ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f));
-    float scrollHeight = s_scrollHeight;
-    CFeListPos *textView = &m_view;
-    textView->count = lineCount;
-    textView->pos = 0;
-    g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, textView, scrollHeight);
-    m_list.pos = 0;
-    m_list.count = 2;
-    CMenuItem *items = m_items;
-    items->text = g_textBank->strings[0x3C8];
-    items->enabled = false;
-    items->highlight = false;
-    m_items[1].text = g_textBank->strings[0x3C9];
-    m_items[1].enabled = false;
-    m_items[1].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, s_listY, 30.0f, 40.0f, &m_list, m_items, false, kScreenWidth, false);
-    StartTextDownload();
-    m_state = 2;
-    return true;
 }

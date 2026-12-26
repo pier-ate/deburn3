@@ -1,4 +1,16 @@
 // Vehicle object C_vt_003B1108 (config/tu_split.csv tu 371, 0x106630-0x10A9D0).
+#include "core/consts/barrier.h"
+
+// The first constant of the game's file, in front of the headers'.
+const float krMetresPerSecondToMph = 2.2369363f;
+
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include <string.h>
 #include <stddef.h>
 #include "core/defs.h"
@@ -19,6 +31,15 @@
 #include "vehicle/carentity.h"
 #include "game/raceobj.h"               // g_race.crashSetup2P
 
+// The file's own constants, in the game's order (row 365 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMinSeparation = 0.005f;
+const float krFaceEpsilon   = 0.001f;
+const float krEdgeEpsilon   = 0.0001f;
+extern const signed char s_satAxisOrder[3] = { 0, 2, 1 };  // 0x0039A99C
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants365(float r) { return r * krMetresPerSecondToMph + r * krMinSeparation; }
+
 extern char g_contactLock;              // 0x00478A30
 
 extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
@@ -31,140 +52,6 @@ extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
 // .CRT$XCU entry for it; `= _mm_setr_ps(..)` would make a dynamic initialiser, esc487).
 static const __m128 kGravity4Init = { 0.0f, -20.0f, 0.0f, 0.0f };
 CVec4 g_gravity4 = kGravity4Init;       // 0x0040A8A0
-
-// FUNCTION: 0x00106d00 ?Func_106D00@CVtCar@@
-// Per-frame physics step for a car: applies quadratic drag to the force accumulator, damps or
-// zeroes the velocity when slow/sliding, applies the vehicle update, and when m_2BA == 1 shifts the
-// matrix translation by the transformed offset.
-void CVtCar::Func_106D00(float dt)
-{
-    if (Flag4D0()) {
-        Flag4D0() = false;
-        return;
-    }
-    if (m_section == -1)
-        return;
-    float speed = m_BC;
-    float drag = speed * speed * -1.0f;
-    m_F0 += m_C0 * drag;
-    if (m_2BA != 0) {
-        m_E0 *= 0.98f;
-    } else if (m_212) {
-        float sideSpeed = Abs(m_matrix->row[0].Dot(m_170));
-        if (speed < g_k3A69C4 && sideSpeed < g_k3A69C4)
-            m_E0 = g_vecZero4A3830;
-        if (m_212 && sideSpeed < g_k3A69C4) {
-            Func_106630((CPlayerCar *)this);
-            CVec4 upComponent;
-            upComponent = m_matrix->row[1] * m_matrix->row[1].Dot(m_E0);
-            m_E0 -= upComponent;
-        }
-    }
-    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109560(dt);   // the base's slot 0 (esc681)
-    if (m_2BA == 1) {
-        CVec4 offset;
-        offset = TransformDirection(*m_matrix, m_260);
-        m_matrix->row[3] -= offset;
-        m_70 = *m_matrix;
-        NormaliseLook(&m_70);
-    }
-    m_2B4 += dt;
-}
-
-// FUNCTION: 0x00106ef0
-void CVtCar::ResetTarget()
-{
-    m_2B0 = 0;
-    m_2BA = 3;
-    m_2B4 = 0.0f;
-    m_2BB = 0;
-}
-
-// FUNCTION: 0x00109ce0
-bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car)
-{
-    // The game's `movzx eax,[..+4]; and eax,0xff; cmp eax,K` (M38): a volatile byte read masked as an int.
-    unsigned int t = *(MATCH_VOLATILE unsigned char *)&item->surface->type;
-    t &= 0xFF;
-    if (t == 0x22 || t == 0x23 || t == 0x24 || t == 0x20)
-        return true;
-    return AddContactTri(item, car);
-}
-
-// Builds the probe point (matrix position, w = radius) and opens the contact lock. esc83: the matrix
-// arrives as an argument (`mov eax,[edi+0x204]` early, then `lea esi,[eax+0x30]`); written inline in the
-// caller the load is folded into `mov esi,[..]; add esi,0x30` next to its first use.
-static __forceinline void BeginSurfaceProbe(CVec4 *p, const CMatrix *mat, float w)
-{
-    const CVec4 *pos = &mat->row[3];
-    p->w = w;
-    p->x = pos->x;
-    p->y = pos->y;
-    float z = pos->z;
-    g_contactLock = 0;
-    p->z = z;
-}
-
-// FUNCTION: 0x00109d20 ?CollectSurfaces@CVtCar@@
-void CVtCar::CollectSurfaces()
-{
-    m_contacts->count = 0;
-    CMatrix *mat = m_matrix;
-    char stream = m_stream;
-    CVec4 p;
-    BeginSurfaceProbe(&p, mat, m_1CC);
-    const CVec4 *pos = &mat->row[3];
-    m_section = WorldSectionAt(&g_worldStreams[stream], pos);
-    if (m_section == -1 && m_control != 1 && (void *)g_session == (void *)&g_game.crashSetup2P) {
-        stream = 1 - stream;
-        m_stream = stream;
-        m_section = WorldSectionAt(&g_worldStreams[stream], pos);
-    }
-    // WalkB's 2nd and 3rd parameters are (position, callback) in the game (named fn, a in worldstream.h).
-    if (m_section >= 0)
-        g_worldStreams[m_stream].WalkB(m_section, &p, (void *)CollectSurfaceCallback, this);
-}
-
-// FUNCTION: 0x00107940
-void CVtCar::SetFlagAndReset()
-{
-    Flag4D0() = true;
-    Reset();
-}
-
-// FUNCTION: 0x00109e10
-void CVtCar::Arm(char value, int)
-{
-    if (!m_armed) {
-        m_armValue = value;
-        m_armed = true;
-        m_20E = false;
-    }
-}
-
-// FUNCTION: 0x00109e40
-// (ddc: matches in this harness. History, best score 28: game puts mov edi,esi right after lea and the 0xff store between the rep-stos setup and rep stos; tried: ~20 orders of the byte stores/memset/vector stores, pointer local, sub-struct inline Reset, zero loop, zero local, memset helper; suspect: scheduler/LTCG context, not source order; best score 28)
-void CVtCar::Reset()
-{
-    m_armed = false;
-    m_20E = false;
-    m_armValue = -1;
-    memset(&m_160, 0, 0x60);
-    m_160.v = _mm_setzero_ps();
-    m_170.v = _mm_setzero_ps();
-    m_190 = 0;
-    m_194 = 0.0f;
-    m_198 = 0;
-    m_150.v = _mm_setzero_ps();
-}
-
-// FUNCTION: 0x0010a440
-void SetCarMatrix(CVtCar *car, const CMatrix *m)
-{
-    *car->m_matrix = *m;
-    car->m_70 = *m;
-    NormaliseLook(&car->m_70);
-}
 
 // FUNCTION: 0x00106630
 // car=EAX. match_m25: a `const CVec4 &n = car->m_matrix->row[2]` local was materialised as a pointer that
@@ -224,453 +111,6 @@ extern inline float __stdcall Func_106720(CImpulseBody *car, const CVec4 *normal
     float magnitude = fabsf(impulse);   // the x87 intrinsic (scheduled into), not the asm Abs
     out->v = _mm_mul_ps(normalV, _mm_load1_ps(&magnitude));
     return impulse;
-}
-
-// FUNCTION: 0x0010a8e0
-bool AddContactTri(CMeshItem *item, CVtCar *car)
-{
-    if (!g_contactLock) {
-        if (car->m_contacts->count < 0x60) {
-            CMatrix *t;
-            CVtCar *tmp1 = car;
-            int n = tmp1->m_contacts->count;
-            const CVec4 *src = (const CVec4 *)item;
-            t = &(*tmp1->m_contacts).tris[n];
-            CVec4 *c0 = t->row;
-            t->row[0] = src[2];
-            t->row[1] = src[3];
-            t->row[2] = src[4];
-            t->row[3] = src[1];
-            car->m_contacts->ids[n] = *(short *)((char *)item->surface + 4);
-            car->m_contacts->count = n + 1;
-            return true;
-        }
-    }
-    g_contactLock = 1;
-    return false;
-}
-
-// FUNCTION: 0x0010a960
-void Func_10A960(CPlayerCar *car)
-{
-    car->m_D0 = CVec4(_mm_setzero_ps());
-    car->m_E0 = CVec4(_mm_setzero_ps());
-    car->m_B4 = car->m_B0 = 0.0f;
-    CPlayerCar *tmp0 = car;
-    car->m_B8 = 0.0f;
-    CPlayerCar *tmp1 = tmp0;
-    tmp1->m_BC = 0.0f;
-    car->m_C0 = car->m_matrix->row[2];
-    car->ZeroForces();
-}
-
-// FUNCTION: 0x00107fd0
-bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap)
-{
-    float a0, b1, b0, a1;
-    Func_107E90(a, axis, &a0, &a1);
-    Func_107E90(b, axis, &b0, &b1);
-    if (a0 > b1 || b0 > a1)
-        return true;
-    *overlap = MinF(a1, b1) - MaxF(a0, b0);
-    return false;
-}
-
-// FUNCTION: 0x00108f90 Mat3Transpose
-// esc280: an out-of-line copy of an inline helper (COMDAT) like Mat3Mul: the game's callers re-lea the
-// argument after the call (0x109210) although the body keeps EAX; as a plain function LTCG reused EAX.
-inline __declspec(noinline)
-void Mat3Transpose(CMat3 *m)
-{
-    CVec4 r0 = m->row[0];
-    CVec4 r1 = m->row[1];
-    CVec4 r2 = m->row[2];
-    m->row[0].y = r1.x;
-    m->row[0].z = r2.x;
-    m->row[1].x = r0.y;
-    m->row[1].z = r2.y;
-    m->row[2].x = r0.z;
-    m->row[2].y = r1.z;
-}
-
-// An oriented box as 0x108080 reads it: the three local axes at +0x20, the centre at +0x50 and
-// the half extents at +0x60.
-struct COrientedBox
-{
-    char  pad00[0x20];
-    CVec4 m_axis[3];                    // +0x20
-    CVec4 m_centre;                     // +0x50
-    float m_extent[3];                  // +0x60
-};
-
-// FUNCTION: 0x00108080
-// Returns the box corner on the far side of point_dir: the centre moved by each half extent against the
-// sign of point_dir's component along that axis (box=ECX, return slot=EAX, point_dir on the stack).
-CVec4 Func_108080(const COrientedBox *box, const CVec4 *point_dir)
-{
-    CVec4 axis0, axis1, axis2, corner;
-    axis0.v = box->m_axis[0].v;
-    axis1.v = box->m_axis[1].v;
-    axis2.v = box->m_axis[2].v;
-    corner.v = box->m_centre.v;
-    float proj0 = point_dir->Dot(axis0);
-    float proj1 = point_dir->Dot(axis1);
-    float proj2 = point_dir->Dot(axis2);
-    if (proj0 < -0.001f)
-        corner.v = _mm_add_ps(corner.v, (axis0 * box->m_extent[0]).v);
-    else if (proj0 > 0.001f)
-        corner.v = _mm_sub_ps(corner.v, (axis0 * box->m_extent[0]).v);
-    if (proj1 < -0.001f)
-        corner.v = _mm_add_ps(corner.v, (axis1 * box->m_extent[1]).v);
-    else if (proj1 > 0.001f)
-        corner.v = _mm_sub_ps(corner.v, (axis1 * box->m_extent[1]).v);
-    if (proj2 < -0.001f)
-        corner.v = _mm_add_ps(corner.v, (axis2 * box->m_extent[2]).v);
-    else if (proj2 > 0.001f)
-        corner.v = _mm_sub_ps(corner.v, (axis2 * box->m_extent[2]).v);
-    return corner;
-}
-
-// (p568: harness-visible, was B3_MVP.) An oriented box as 0x1084E0 builds it on its stack: the two corner vectors it came from, then the
-// COrientedBox / CBoxLimits view (axes +0x20, centre +0x50, half extents +0x60).
-struct CSatBox
-{
-    CVec4 corner[2];                    // +0x00 (max, min)
-    CVec4 axis[3];                      // +0x20
-    CVec4 centre;                       // +0x50
-    CVec4 extent;                       // +0x60
-};
-static const signed char s_satAxisOrder[3] = { 0, 2, 1 };  // 0x0039A99C (.rdata)
-// 0x0040A5B0 .data: the unit axes (1,0,0,0), (0,1,0,0), (0,0,1,0) box C takes (read with movaps at 0x1085F8..).
-extern "C" CVec4 g_satUnitAxes[3];
-
-static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
-
-// n4x (56 -> MATCH, 7 builds): the cause was in 0x107E90 (see there): with its copy of the box pointer every test call counted as a write of both
-// boxes. Now their fields stay values over the 15 calls, as in the game (axes 0-3 in XMM5/6/7/4, `subps xmm0,[B.centre]` at 0x108B88), and
-// the set-up and the tests are plain. The x product goes into the sum as a value: `a->row[0] * p.x` there gives rows 0 and 2 each other's register (11).
-// esc486: the 15 tests are written out (15 call sites); from the 6th axis on VC's inline budget is used up, in the game too.
-// FUNCTION: 0x001084e0 ?Func_1084E0@@
-// Separating-axis test of box B (corners b, placed by matrix a) against box C (corners c, identity axes): the
-// three face axes of each (in the order 0, 2, 1) and the nine edge cross products (0x107FD0 per axis, any gap
-// returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
-// from C to B; the contact point is C's deepest corner (a B face), B's deepest corner (a C face) or the closest
-// point of the two edges, and *depth gets the overlap.
-bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
-{
-    CVec4 p;                            // the middle of box B, then the contact point (one slot in the game)
-    CVec4 n;                            // the contact normal
-    CVec4 m;                            // the edge plane's normal in the edge arm
-    CSatBox boxC, boxB;
-    CVec4 axes[15];
-    float overlap[15];
-    const CVec4 *bb = (const CVec4 *)b;
-    const CVec4 *cc = (const CVec4 *)c;
-    p = Vec4Add(bb[1], bb[0]) * 0.5f;
-    CVec4 alongZ = a->row[2] * p.z;
-    CVec4 alongY = a->row[1] * p.y;
-    boxB.centre.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(a->row[3].v, ScaleRow(a->row[0].v, p.x)), alongY.v), alongZ.v);
-    boxB.corner[0] = bb[0];
-    boxB.corner[1] = bb[1];
-    boxB.extent = Vec4Sub(bb[0], bb[1]) * 0.5f;
-    boxB.axis[0] = a->row[0];
-    boxB.axis[1] = a->row[1];
-    boxB.axis[2] = a->row[2];
-    boxC.centre = Vec4Add(cc[1], cc[0]) * 0.5f;
-    boxC.axis[0] = g_satUnitAxes[0];
-    boxC.axis[1] = g_satUnitAxes[1];
-    boxC.axis[2] = g_satUnitAxes[2];
-    boxC.corner[0] = cc[0];
-    boxC.corner[1] = cc[1];
-    boxC.extent = Vec4Sub(cc[0], cc[1]) * 0.5f;
-#define SAT_TEST(k) \
-    if (Func_107FD0(&axes[k], (const CMatrix *)&boxB, (const CMatrix *)&boxC, &overlap[k])) return false
-#define SAT_CROSS(k, i, j) axes[k] = Vec4Cross(boxB.axis[i], boxC.axis[j]); SAT_TEST(k)
-    axes[0] = boxB.axis[0]; SAT_TEST(0);
-    axes[1] = boxB.axis[2]; SAT_TEST(1);
-    axes[2] = boxB.axis[1]; SAT_TEST(2);
-    axes[3] = boxC.axis[0]; SAT_TEST(3);
-    axes[4] = boxC.axis[2]; SAT_TEST(4);
-    axes[5] = boxC.axis[1]; SAT_TEST(5);
-    SAT_CROSS(6, 0, 0); SAT_CROSS(7, 0, 2); SAT_CROSS(8, 0, 1);
-    SAT_CROSS(9, 2, 0); SAT_CROSS(10, 2, 2); SAT_CROSS(11, 2, 1);
-    SAT_CROSS(12, 1, 0); SAT_CROSS(13, 1, 2); SAT_CROSS(14, 1, 1);
-#undef SAT_CROSS
-#undef SAT_TEST
-    if (!pt)
-        return true;
-    float best = 3.4028235e+38f;
-    int bi = -1;
-    for (int i = 0; i < 15; i++) {
-        if (IsNearZero(axes[i]))
-            continue;
-        float len = axes[i].NormaliseLength();
-        overlap[i] /= len;
-        if (best > overlap[i]) {
-            best = overlap[i];
-            bi = i;
-        }
-    }
-    if (bi == -1)
-        return false;
-    CVec4 d;
-    d.v = _mm_sub_ps(boxC.centre.v, boxB.centre.v);
-    // esc486: past this point the game calls CVec4::operator= 0x116A0 (and *=, unary -, Dot) out of line:
-    // the compiler's inline budget for this body is used up (ours runs out at the same place). Each arm
-    // has its own result stores and return (0x108C69, 0x108CFF, 0x108EEF).
-    n = axes[bi];
-    if (d.Dot(n) > 0.0f)
-        n *= -1.0f;
-    if (bi < 3) {
-        p = Func_108080((const COrientedBox *)&boxC, &(const CVec4 &)-n);
-        {
-            float deep = best;          // read once for the push and the result (0x108C13)
-            p.v = _mm_sub_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
-            *(float *)s1 = deep;
-        }
-        *pt = p;
-        *dir = n;
-        return true;
-    }
-    if (bi < 6) {
-        p = Func_108080((const COrientedBox *)&boxB, &n);
-        {
-            float deep = best;
-            p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
-            *(float *)s1 = deep;
-        }
-        *pt = p;
-        *dir = n;
-        return true;
-    }
-    int k = bi - 6;
-    int i = s_satAxisOrder[k / 3];
-    k -= k / 3 * 3;             // not `%`: the game multiplies back (0x108D19), VC's % is an idiv
-    int j = s_satAxisOrder[k];
-    float lim[6];
-    {
-        CVec4 res;                      // a temporary's slot (0x108D2A), shared with the results below
-        p = *Func_108240((const CBoxLimits *)&boxB, lim, &res, &n);
-    }
-    CVec4 q;
-    q = Func_108080((const COrientedBox *)&boxC, &(const CVec4 &)-n);
-    m = Vec4Cross(n, boxC.axis[j]);
-    float dd = boxB.axis[i].Dot(m);
-    if (Abs(dd) < 9.9999997e-05f)
-        return false;
-    float t = (m.Dot(q) - p.Dot(m)) / dd;
-    t = ClampF(t, lim[2 * i], lim[2 * i + 1]);
-    p += boxB.axis[i] * t;
-    {
-        float deep = best;
-        p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
-        *(float *)s1 = deep;
-    }
-    *pt = p;
-    *dir = n;
-    return true;
-}
-
-// esc225: the box test is called through a forceinline wrapper with no aligned object (esc44): called
-// straight from this aligned body (the prod copy) it got two register params (R11), the game has three.
-// The wrapper needs depth 1 to inline; the transforms and the matrix product stay out of line at depth 1.
-static __forceinline bool SatTest(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir)
-{
-    return Func_1084E0(b, c, a, s1, pt, dir);
-}
-#pragma inline_depth(1)
-// The returned temporary is read through the address the callee returns in EAX.
-#define AddrOf(e) (&(const CVec4 &)(e))
-// FUNCTION: 0x00108ef0
-// esc225: MATCH once 0x1084E0 got its three register params (SatTest wrapper above) and its declaration
-// order (a, b, c) (game sets up ECX=c, EDX=b, EAX=a: R9).
-bool Func_108EF0(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
-{
-    // CVec4/CMatrix assignment would be out of line under inline_depth(0): copy the rows as __m128.
-    const CMatrix &t = *m * *a;
-    CMatrix prod;
-    ((__m128 *)&prod)[0] = ((const __m128 *)&t)[0];
-    ((__m128 *)&prod)[1] = ((const __m128 *)&t)[1];
-    ((__m128 *)&prod)[2] = ((const __m128 *)&t)[2];
-    ((__m128 *)&prod)[3] = ((const __m128 *)&t)[3];
-    bool hit = SatTest(&prod, b, c, s1, pt, dir);
-    if (pt) {
-        *(__m128 *)pt = *(const __m128 *)AddrOf(TransformPoint(*p4, *pt));
-    }
-    if (dir) {
-        *(__m128 *)dir = *(const __m128 *)AddrOf(TransformDirection(*p4, *dir));
-    }
-    return hit;
-}
-#pragma inline_depth()
-
-// FUNCTION: 0x00109040 Mat3Mul
-// b stays on the stack in the game (result slot EAX, a EDX): CONV_STACK_ASM(b) pins it.
-// esc225: an out-of-line copy of an inline helper (COMDAT): the game's callers keep no XMM value across
-// the call (0x109270 reloads its 0.0f/1.0f after it) although the body leaves XMM7 free; as a plain
-// function LTCG let the callers keep XMM7 live (0x109270 73 -> 19, 0x10A490 365 -> 339; R8/esc174).
-inline __declspec(noinline)
-// Multiplies two 3x3 matrices (rows stored as SSE vectors): each result row is the sum of lhs rows
-// scaled by the components of the matching rhs row.
-CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &rhs, const CMat3 &lhs)
-{
-    CONV_STACK_ASM(rhs);
-    CMat3 result;
-    {
-        CVec4 scaledZ = lhs.row[2] * rhs.row[0].z;
-        CVec4 scaledY = lhs.row[1] * rhs.row[0].y;
-        CVec4 scaledX = lhs.row[0] * rhs.row[0].x;
-        result.row[0].v = _mm_add_ps(_mm_add_ps(scaledX.v, scaledY.v), scaledZ.v);
-    }
-    {
-        CVec4 scaledZ = lhs.row[2] * rhs.row[1].z;
-        CVec4 scaledY = lhs.row[1] * rhs.row[1].y;
-        CVec4 scaledX = lhs.row[0] * rhs.row[1].x;
-        result.row[1].v = _mm_add_ps(_mm_add_ps(scaledX.v, scaledY.v), scaledZ.v);
-    }
-    {
-        CVec4 scaledZ = lhs.row[2] * rhs.row[2].z;
-        CVec4 scaledY = lhs.row[1] * rhs.row[2].y;
-        CVec4 scaledX = lhs.row[0] * rhs.row[2].x;
-        result.row[2].v = _mm_add_ps(_mm_add_ps(scaledX.v, scaledY.v), scaledZ.v);
-    }
-    memcpy(out, &result, sizeof(CMat3));    // esc368: out-pointer form; the game copies the local out with rep movsd
-    return out;
-}
-
-// What 0x109190 touches of the vehicle: the diagonal tensor at +0x10, the world-space product at +0x40
-// and the body matrix pointer at +0x204 (same shape as CInertiaView in traffic/C_vt_003B1188.cpp).
-struct CVehicleTensor
-{
-    char   pad00[0x10];
-    CMat3  m_local;                     // +0x10
-    CMat3  m_world;                     // +0x40
-    char   pad70[0x204 - 0x70];
-    CMat3 *m_basis;                     // +0x204
-};
-
-// One row of a 3x3 matrix from its components (f2c: the diagonal set-up of 0x109190 is three of these; the
-// stores through the row reference keep the m_basis load below them and the plain `this`-relative operands).
-static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
-{
-    row.x = x;
-    row.y = y;
-    row.z = z;
-}
-
-// What 0x10A490 reads of the first car (ESI): the half-extent pairs at +0x1D0/+0x1E0 (the inertia box), the world-space
-// inverse inertia rows at +0x40, the mass at +0x1F0 and the body matrix at +0x204; of the second (EDI) a point and the mass.
-struct CHitBoxCar
-{
-    char     pad00[0x40];
-    CMat3    m_invInertia;              // +0x40
-    char     pad70[0x1D0 - 0x70];
-    float    m_1d0, m_1d4, m_1d8;       // +0x1D0 positive half extents
-    char     pad1DC[0x1E0 - 0x1DC];
-    float    m_1e0, m_1e4, m_1e8;       // +0x1E0 negative half extents
-    char     pad1EC[0x1F0 - 0x1EC];
-    float    m_mass;                    // +0x1F0
-    char     pad1F4[0x204 - 0x1F4];
-    CMatrix *m_matrix;                  // +0x204
-};
-struct CHitMassCar
-{
-    char     pad00[0xA0];
-    CVec4    m_a0;                      // +0xA0
-    char     padB0[0x168 - 0xB0];
-    float    m_mass;                    // +0x168
-};
-struct CHitCar;
-
-// v * m (v's w ignored).
-static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
-{
-    float x = v.x, y = v.y, z = v.z;
-    __m128 pz = _mm_mul_ps(m.row[2].v, _mm_load1_ps(&z));
-    __m128 py = _mm_mul_ps(m.row[1].v, _mm_load1_ps(&y));
-    __m128 px = _mm_mul_ps(m.row[0].v, _mm_load1_ps(&x));
-    CVec4 w;
-    w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
-    return w;
-}
-
-// FUNCTION: 0x0010a490
-// i8p 6 -> MATCH: one block from the box tensor to the two cross products, one `d` for both spaces, `tmp` declared in that block.
-// Older notes: (6; h8v 25 -> 6: ca / cb declared together outside w's block, the sum initialised from
-// Vec4Add(ca, cb) after it (the game's two movaps copies), force written with the intrinsic. Left: only r and tmp hold each
-// other's slots; 65 forms tried (declaration orders, names, chained copies, inline helpers, second temps). h4e 133 -> 25: d and w each in their own block (disjoint lifetimes: they share the
-// game's slot 0x30, a function-scope matrix never does) and one `rxn` for both arms (99), then the order of the two
-// crosses and of the j sum by a hill climb over the statement orders (25). Left: r and tmp hold each other's slots (game
-// r 0x90, tmp 0xC0; declaration order, `rt = r = ..`, `res` for the second product too: no change) and two movaps copies
-// at the final ca + cb (as Vec4Add or with a second copy of ca: 98-115). Earlier, 133: h2e no gain worth keeping, 45 forms: one CMat3 w for d / t / w with a single result temp, the rotation in an inline RotateInertia(CMat3 *w, m), gives the game's frame, r and tmp slots (190) but w at 0x20 under rxn (game rxn 0x20, w 0x30); computing both M (r x n) products before the two crosses with r, the game's order, on top 175; a block for d / r / rt / t 132; box tensor + rotation as one inline (253), returned by value (306), row * float operators (265-287). Next: what puts rxn below w. w14d no change (133): game slots d/t/w 0x30 (one object), rxn 0x20 (gap filler below it), rt 0x60, r 0x90, tmp 0xC0; ours with d reused (196) puts d at 0x20, rxn 0x50, tmp 0x90, r 0xC0; separate tmp1/tmp2 (191), reuse into a `t` while d stays (151), a `CMat3 &w = d` alias (196) and stmtsweep over the d zero stores (no gain), permuter 130 (not applicable); esc398: the game's d, t and w share one slot (esp+0x30; rt 0x60, r 0x90, the Mat3Mul result tmp 0xC0): reusing d for both products (`d = *Mat3Mul(&tmp, rt, d); d = *Mat3Mul(&tmp, d, r);`) gives the game's 0xEC frame but scores 196 (r/tmp slots swapped, d at 0x20, the MaxF x/y/z slots shifted; declaration order of tmp/r/rt/d and `CMat3 &t = d` references change nothing); a d-only block (142) or everything in a block (135) did not share; next: why r and tmp swap with the reused d. esc368: 135 -> 133 with the out-pointer Mat3Mul and one shared tmp result (t = *Mat3Mul(&tmp, ..)); writing straight into t/w was 199; esc225: Mat3Mul 0x109040 MATCHes with the game's convention now and is a COMDAT (365 -> 339); body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
-// The two-body impulse of 0x10F8D0 with the second body's inverse inertia built here from its box extents
-// (R * diag * R^T, mass of the first car) instead of read: returns j and writes n * -|j| to force. The game passes the
-// restitution in the `stamp` slot (a float's bits).
-float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
-{
-    CHitBoxCar *a = (CHitBoxCar *)carA;
-    CHitMassCar *b = (CHitMassCar *)carB;
-    float x = MaxF(a->m_1d0, 0.0f - a->m_1e0);
-    float y = MaxF(a->m_1d4, 0.0f - a->m_1e4);
-    float z = MaxF(a->m_1d8, 0.0f - a->m_1e8);
-    CMatrix *m = a->m_matrix;
-    CMat3 r, rt;
-    float vn;
-    CVec4 ca, cb;                       // each body's angular part of the denominator
-    {
-        CMat3 d;                        // the inverse inertia in box space, then in the world
-        CMat3 tmp;                      // in this block: at function scope it changes places with r
-        SetRow3(d.row[0], 1.0f / ((y * y + z * z) * b->m_mass * 0.5f), 0.0f, 0.0f);
-        SetRow3(d.row[1], 0.0f, 1.0f / ((x * x + z * z) * b->m_mass * 0.5f), 0.0f);
-        SetRow3(d.row[2], 0.0f, 0.0f, 1.0f / ((x * x + y * y) * b->m_mass * 0.5f));
-        r = *(CMat3 *)m;
-        rt = r;
-        Mat3Transpose(&rt);
-        d = *Mat3Mul(&tmp, rt, d);
-        d = *Mat3Mul(&tmp, d, r);
-        vn = normal->Dot(*vel);
-        CVec4 ra = Vec4Sub(*point, m->row[3]);
-        CVec4 rb = Vec4Sub(*point, b->m_a0);
-        CVec4 rxn;
-        rxn = Vec4Cross(ra, *normal);
-        CVec4 wa = HitRotate(a->m_invInertia, rxn);
-        // ca = wa x ra, interleaved with the other body's terms as in the game
-        __m128 wa1 = _mm_shuffle_ps(wa.v, wa.v, 0xC9);
-        __m128 wa2 = _mm_shuffle_ps(wa1, wa1, 0xC9);
-        __m128 ra1 = _mm_shuffle_ps(ra.v, ra.v, 0xD2);
-        __m128 ra2 = _mm_shuffle_ps(ra1, ra1, 0xD2);
-        rxn = Vec4Cross(rb, *normal);
-        CVec4 wb = HitRotate(d, rxn);
-        cb = Vec4Cross(wb, rb);
-        ca.v = _mm_sub_ps(_mm_mul_ps(wa1, ra1), _mm_mul_ps(wa2, ra2));
-    }
-    CVec4 sum = Vec4Add(ca, cb);
-    float j = (0.0f - (1.0f + *(float *)&stamp) * vn) / (sum.Dot(*normal) + (1.0f / b->m_mass + 1.0f / a->m_mass));
-    float mag = -(float)fabs(j);
-    force->v = _mm_mul_ps(normal->v, _mm_load1_ps(&mag));
-    return j;
-}
-
-// FUNCTION: 0x00109190 (f2c 2 -> MATCH: the diagonal rows written by three SetRow3(CVec4 &, x, y, z) calls
-// instead of nine member stores / the permuter's pointer copies; history of the earlier forms: w20a: already in the shape of its twin 0x121EB0 (lookalike 0.973); the one real difference is that the twin's m_local sits at +0 so it has no `lea edi,[esi+0x10]`: here the CSE'd edi base takes the row[2].x/.y zeros ([edi+0x20/0x24], game [esi+0x30/0x34]); nothing new tried in w20a beyond esc566's list; esc566 6 -> 2 (permuter): row[1].y = b written after the row[1].z zero hoists
-// `lea edi,[esi+0x10]` above the b store as in the game; left: the row[2].x/.y zeros use [edi+0x20/0x24] (game
-// [esi+0x30/0x34]); esc566 tried: those stores through v-> / a CMat3 &L / a CMat3 *L used only for Mat3Mul / one
-// through c0 (lea no longer hoisted: 15-24), an always-true `c0 && v` guard (25), an int index local (2), a
-// CVehicleTensor::SetTensor member with 0x121EB0's body (29); 2 more permuter runs (600 s each) stay at 2;
-// older: esc368 10 -> 6: Mat3Mul is an out-pointer API, one named t for both products read back through the returned pointer = the game's shared result slot and frame; left: `lea edi,[esi+0x10]` (Mat3Mul's a) scheduled before the b store (+0x24) in the game, after it here; esc368 tried: 0x121EB0's matching c0/c1/row2 copies over the CVehicleTensor pointer (8), over m_local.row (37: everything through edi), b via a CVec4* row pointer (4 but the following stores use edi), b through tmp8 (9), a CMat3 *loc for b and the Mat3Mul argument (6/8); esc280: 14 -> 10 by making Mat3Transpose a COMDAT (inline noinline: the re-lea after it now matches); left: the game shares one hidden result slot (esp+0x70) for both Mat3Mul calls (ours: a second 0x30 slot, frame 0xc8 vs 0x98) and stores b (+0x24) after `lea edi`; named t/t2 locals share the slot but are read from the stack, not [eax] (39); one reused t (33); nested call (10); static inline Mat3MulTo helper (18); plain/ref store forms (28-41); esc179:not a RandPointInRange site (the blockscan cluster is a shape match; this block is the Mat3Mul call after Mat3Transpose); tried Mat3Transpose returning CMat3* (the game's callee never touches EAX, yet both callers re-lea: no change, 31), named result temp t (54), CMat3 *w = &m_world (39), CMat3 *prt (31); the b store (+0x24) is scheduled after the c store instead of before the +0x30/+0x34 zeros, the original re-leas the rt address after the Mat3Transpose call (real callee keeps EAX) and shares one Mat3Mul result slot (0x74) for both products; same sibling as 0x121EB0; the m_basis load is hoisted above the diagonal stores (game: after); the Mat3Mul call set-up differs because our 0x109040 takes b=ECX/slot pushed where the game has slot=EAX, a=EDX, b pushed; tried: memory-order stores, zeros-first, b-first, construct order, row reference, forceinline SetDiag(CMat3&), CMat3* / float* store pointer, copy-construct r/rt, per-row basis copy; hk5_02 also tried: rt = *basis directly (55-86), Mat3Mul result temp t (49), rt/r declared rt-first (31), CMat3 *pt = &rt (31), CMat3 *pw = &m_world (39); the audit's return-slot read (game re-leas rt after Mat3Transpose) did not reproduce; suspect: Mat3Mul's declaration (maybe a CMat3 member taking b) or Mat3Transpose's clobber model fixes the call set-up; best score 31)
-void CVehicle::Func_109190(float a, float b, float c)
-{
-    CVehicleTensor *v = (CVehicleTensor *) this;
-    SetRow3(v->m_local.row[0], a, 0.0f, 0.0f);
-    SetRow3(v->m_local.row[1], 0.0f, b, 0.0f);
-    SetRow3(v->m_local.row[2], 0.0f, 0.0f, c);
-    CMat3 r;
-    CMat3 rt;
-    rt = r = *v->m_basis;
-    Mat3Transpose(&rt);
-    CMat3 t;
-    v->m_world = *Mat3Mul(&t, rt, v->m_local);
-    v->m_world = *Mat3Mul(&t, v->m_world, r);
 }
 
 // ---- 0x1068A0: resets one 0x4E0-byte slot record (the 0x40-entry array walked by 0x110280) ----
@@ -875,6 +315,54 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
     bound->m_1f0 = 260.0f;
     ((CVehicle *)bound)->Func_109BB0();
     return true;
+}
+
+// FUNCTION: 0x00106d00 ?Func_106D00@CVtCar@@
+// Per-frame physics step for a car: applies quadratic drag to the force accumulator, damps or
+// zeroes the velocity when slow/sliding, applies the vehicle update, and when m_2BA == 1 shifts the
+// matrix translation by the transformed offset.
+void CVtCar::Func_106D00(float dt)
+{
+    if (Flag4D0()) {
+        Flag4D0() = false;
+        return;
+    }
+    if (m_section == -1)
+        return;
+    float speed = m_BC;
+    float drag = speed * speed * -1.0f;
+    m_F0 += m_C0 * drag;
+    if (m_2BA != 0) {
+        m_E0 *= 0.98f;
+    } else if (m_212) {
+        float sideSpeed = Abs(m_matrix->row[0].Dot(m_170));
+        if (speed < g_k3A69C4 && sideSpeed < g_k3A69C4)
+            m_E0 = g_vecZero4A3830;
+        if (m_212 && sideSpeed < g_k3A69C4) {
+            Func_106630((CPlayerCar *)this);
+            CVec4 upComponent;
+            upComponent = m_matrix->row[1] * m_matrix->row[1].Dot(m_E0);
+            m_E0 -= upComponent;
+        }
+    }
+    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109560(dt);   // the base's slot 0 (esc681)
+    if (m_2BA == 1) {
+        CVec4 offset;
+        offset = TransformDirection(*m_matrix, m_260);
+        m_matrix->row[3] -= offset;
+        m_70 = *m_matrix;
+        NormaliseLook(&m_70);
+    }
+    m_2B4 += dt;
+}
+
+// FUNCTION: 0x00106ef0
+void CVtCar::ResetTarget()
+{
+    m_2B0 = 0;
+    m_2BA = 3;
+    m_2B4 = 0.0f;
+    m_2BB = 0;
 }
 
 // ---- p265_vehi: 0x106F20 drives a bound object's box from the car it follows ----
@@ -1181,6 +669,13 @@ void __stdcall Func_1073E0(CVtCar *carIn)
     }
 }
 
+// FUNCTION: 0x00107940
+void CVtCar::SetFlagAndReset()
+{
+    Flag4D0() = true;
+    Reset();
+}
+
 // FUNCTION: 0x00107e90
 // Projects an oriented box onto `axis` and returns the covered interval [*outMin, *outMax].
 // n4x: the box is read through the parameter itself. With a local copy of it (`const CBoxView *view = (const CBoxView *)box;`) VC takes
@@ -1198,195 +693,54 @@ void Func_107E90(const CMatrix *box, const CVec4 *axis, float *outMin, float *ou
     *outMax = centre + radius;
 }
 
-// R^T of a rotation's 3x3 part, built lane by lane (0x109560 inlines it and copies the result out).
-static __forceinline CMat3 Mat3Transposed(const CMat3 &r)
+// FUNCTION: 0x00107fd0
+bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap)
 {
-    CMat3 rt;
-    rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
-    rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
-    rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
-    return rt;
+    float a0, b1, b0, a1;
+    Func_107E90(a, axis, &a0, &a1);
+    Func_107E90(b, axis, &b0, &b1);
+    if (a0 > b1 || b0 > a1)
+        return true;
+    *overlap = MinF(a1, b1) - MaxF(a0, b0);
+    return false;
 }
 
-// What 0x109560 reads and writes of the vehicle's rigid body (the CVtCar/CCarEntity layout, one struct).
-struct CRigidBody
+// An oriented box as 0x108080 reads it: the three local axes at +0x20, the centre at +0x50 and
+// the half extents at +0x60.
+struct COrientedBox
 {
-    char     pad00[0x10];
-    CMat3    m_local;           // +0x10 body-space inverse inertia
-    CMat3    m_invInertia;      // +0x40 world-space inverse inertia (R * local * R^T)
-    CMatrix  m_70;              // +0x70 copy of the world matrix
-    CVec4    m_vel;             // +0xB0 (w lane = speed)
-    CVec4    m_up;              // +0xC0
-    CVec4    m_w;               // +0xD0 angular velocity
-    CVec4    m_L;               // +0xE0 angular momentum
-    CVec4    m_impulse;         // +0xF0
-    CVec4    m_angImpulse;      // +0x100
-    CVec4    m_force;           // +0x110
-    CVec4    m_torque;          // +0x120
-    CVec4    m_shift;           // +0x130
-    char     pad140[0x194 - 0x140];
-    float    m_194;             // +0x194
-    int      m_198;             // +0x198
-    char     pad19C[0x1F0 - 0x19C];
-    float    m_mass;            // +0x1F0
-    float    m_arm;             // +0x1F4 offset of the force point along the up row
-    char     pad1F8[0x204 - 0x1F8];
-    CMatrix *m_matrix;          // +0x204
-    char     pad208[0x20E - 0x208];
-    char     m_20E;             // +0x20E
-    char     pad20F;
-    char     m_210;             // +0x210
-    char     m_211;             // +0x211
-    char     m_212;             // +0x212
-    char     m_213;             // +0x213
-    char     pad214;
-    char     m_215;             // +0x215
+    char  pad00[0x20];
+    CVec4 m_axis[3];                    // +0x20
+    CVec4 m_centre;                     // +0x50
+    float m_extent[3];                  // +0x60
 };
-extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) in .data
-// 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; this=ESI; src/net/C_vt_003AC6E8.cpp)
 
-// FUNCTION: 0x00109560 ?Func_109560@CVehicleBaseView@@UAEXM@Z
-// i4v 6 -> MATCH: Mat3Mul's parameter order is (out, rhs, lhs): with the right-hand matrix before the left one the
-// copy's address is taken first and pushed after the lhs address (`lea ecx; lea edx; push ecx`).
-// (older notes, superseded: esc579 SKIP CLASS (scheduler latency fill, RULES.md esc579): forceinline wrappers with (out,rhs,lhs)/(lhs,out,rhs)/(rhs,lhs,out) params, comma lhs, this-based lhs, const CMat3 * lhs, rt written in place from `CMat3 c(rt)`, `true && this`, by-value result read: all 6 (71 for the read); permuter 525 variants 6; body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275); esc284: `const CMat3 &rc = CMat3(rt)` (8); the game's 13 other Mat3Mul sites all push first, only this one (copy-temp rhs) fills; esc325: the forceinline Mat3Transposed(r) return copy as the argument (8, same push), `rt = Mat3Mul(m_local, rt)` (235), a by-value CMat3 helper parameter is illegal (C2719 align 16); the game's copy source [esp+0x40] is also the result slot, so rt and t share one slot; esc335: the game reads 1.0 from 0x3B168C in all three places, so the `1.0f / Sqrt` is g_k3B168C[0] too (8 -> 6, foldaudit SPLIT row gone; only the push ecx left); f2c: the transpose is now the Mat3Transposed(r) helper's by-value result (same 6, no hand-built rt + CMat3(rt) copy); an out-pointer helper `*Mat3TransposeTo(&rt, r)` as the argument changes the whole allocation (170: this in EDI, a zero register in EBX); the game's order is `lea ecx,[tmp]; lea edx,[ebx+0x10]; push ecx`, so its lhs address is computed between taking the copy's address and pushing it)
-// One integration step of the rigid body: gravity and the accumulated impulses become force and torque,
-// the velocity (clamped to 120 m/s) and the angular velocity move the position and rotate the matrix rows,
-// the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are re-published.
-// esc681: the function is the rigid-body base's own virtual slot 0 (vehiclesim.h CVehicleBaseView); this is its
-// body, a forceinline member of the struct that has the fields.
-void CVehicleBaseView::Func_109560(float dt)
+// FUNCTION: 0x00108080
+// Returns the box corner on the far side of point_dir: the centre moved by each half extent against the
+// sign of point_dir's component along that axis (box=ECX, return slot=EAX, point_dir on the stack).
+CVec4 Func_108080(const COrientedBox *box, const CVec4 *point_dir)
 {
-    CONV_STACK(dt);
-    ((CVehicle *)this)->IntegrateStep(dt);
-}
-__forceinline void CVehicle::IntegrateStep(float dt)
-{
-    CRigidBody *b = (CRigidBody *)this;
-    CVec4 g = g_gravity4;
-    CVec4 dtv;
-    dtv.x = dt;
-    dtv.y = dt;
-    dtv.z = dt;
-    if (b->m_211)
-        b->m_20E = 0;
-    CVec4 s;
-    s.x = g_k3B168C[0];
-    s.y = b->m_mass;
-    s.z = g_k3B168C[0];
-    g *= s;
-    if (!b->m_210 && b->m_215 != 6) {
-        b->m_impulse.v = _mm_add_ps(b->m_impulse.v, g.v);
-    } else {
-        CMatrix *mat = b->m_matrix;
-        __m128 pos = mat->row[3].v;
-        __m128 up = mat->row[1].v;
-        float arm = b->m_arm;
-        CVec4 point;
-        point.v = _mm_add_ps(_mm_mul_ps(up, _mm_load1_ps(&arm)), pos);
-        ((CCarEntity *)b)->ApplyImpulse(g, point);
-    }
-    if (b->m_20E) {
-        b->m_w.v = _mm_setzero_ps();
-        b->m_L.v = _mm_setzero_ps();
-        float *vel0 = &b->m_vel.x;
-        vel0[0] = 0.0f;
-        vel0[1] = 0.0f;
-        vel0[2] = 0.0f;
-        vel0[3] = 0.0f;
-        b->m_up = b->m_matrix->row[2];
-        b->m_impulse.v = _mm_setzero_ps();
-        b->m_angImpulse.v = _mm_setzero_ps();
-        b->m_force.v = _mm_setzero_ps();
-        b->m_torque.v = _mm_setzero_ps();
-        b->m_shift.v = _mm_setzero_ps();
-        b->m_194 = 0.0f;
-        b->m_198 = 0;
-        b->m_212 = 0;
-        b->m_213 = 0;
-    }
-    b->m_force += CVec4(_mm_mul_ps(b->m_impulse.v, dtv.v));
-    CVec4 da;
-    da.v = _mm_mul_ps(b->m_angImpulse.v, dtv.v);
-    CVec4 zero(_mm_setzero_ps());
-    b->m_impulse = zero;
-    b->m_torque += da;
-    float mass = b->m_mass;
-    CVec4 sum;
-    sum.v = _mm_add_ps(b->m_vel.v, _mm_div_ps(b->m_force.v, _mm_load1_ps(&mass)));
-    b->m_angImpulse = zero;
-    b->m_vel.x = sum.x;
-    b->m_vel.y = sum.y;
-    b->m_vel.z = sum.z;
-    CVec4 v;
-    v.v = b->m_vel.v;
-    b->m_force = zero;
-    if (v.y > 120.0f) {
-        b->m_vel.x = v.x;
-        b->m_vel.y = 120.0f;
-        b->m_vel.z = v.z;
-    }
-    b->m_L += b->m_torque;
-    b->m_torque = zero;
-    float x = b->m_L.x, y = b->m_L.y, z = b->m_L.z;
-    __m128 pz = _mm_mul_ps(b->m_invInertia.row[2].v, _mm_load1_ps(&z));
-    __m128 py = _mm_mul_ps(b->m_invInertia.row[1].v, _mm_load1_ps(&y));
-    __m128 px = _mm_mul_ps(b->m_invInertia.row[0].v, _mm_load1_ps(&x));
-    b->m_w = Vec4Add(CVec4(_mm_add_ps(px, py)), CVec4(pz));
-    float len2 = b->m_w.Dot(b->m_w);
-    if (len2 > 10000.0f) {
-        b->m_w.Normalise();
-        float k = (g_k3B168C[0] / Sqrt(len2)) * 100.0f;
-        b->m_w *= k;
-        b->m_L *= 0.95f;
-    }
-    b->m_matrix->row[3] += CVec4(_mm_mul_ps(b->m_vel.v, dtv.v));
-    CMatrix *m = b->m_matrix;
-    CVec4 w;
-    w.v = _mm_mul_ps(b->m_w.v, dtv.v);
-    m->row[2].v = _mm_sub_ps(m->row[2].v, Vec4Cross(m->row[2], w).v);
-    m->row[1].v = _mm_sub_ps(m->row[1].v, Vec4Cross(m->row[1], w).v);
-    m->row[0].v = _mm_sub_ps(m->row[0].v, Vec4Cross(m->row[0], w).v);
-    m->Orthonormalise();
-    m->row[3].v = _mm_add_ps(m->row[3].v, b->m_shift.v);
-    b->m_shift = zero;
-    CMat3 r;
-    r = *(const CMat3 *)m;
-    CMat3 t;
-    // f2c tried Mat3Transposed(r) here (same score 6), but in ltcgfull it cost the MATCH of Mat3Transpose
-    // 0x108F90 (one more call site of the out-of-line helper): keep the transpose written out.
-    CMat3 rt;
-    rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
-    rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
-    rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
-    Mat3Mul(&t, CMat3(rt), b->m_local);
-    b->m_invInertia = t;
-    CMat3 t2;
-    Mat3Mul(&t2, b->m_invInertia, r);
-    b->m_invInertia = t2;
-    b->m_70 = *b->m_matrix;
-    NormaliseLook(&b->m_70);
-    CVec4 vel;
-    vel.v = b->m_vel.v;
-    SetVelocity(vel);
-}
-
-// FUNCTION: 0x00109bb0
-// esc390 (42 -> MATCH, the SetPartInertia 0x121F80 form): inv.x/inv.y in a CVec4 local, iz a float, squares
-// zz, yy, then xx after inv.x. The CVec4 member stores pin the a-first evaluation order that plain float
-// locals lose (esc332: those statements are canonicalised and LTCG computes the stack argument first).
-void CVehicle::Func_109BB0()
-{
-    CVehicleBox *v = (CVehicleBox *) this;
-    float hx = MaxF(v->m_1d0, 0.0f - v->m_1e0);
-    float hy = MaxF(v->m_1d4, 0.0f - v->m_1e4);
-    float hz = MaxF(v->m_1d8, 0.0f - v->m_1e8);
-    float zz = hz * hz, yy = hy * hy;
-    CVec4 inv;                          // esc390: as SetPartInertia 0x121F80
-    inv.x = 1.0f / ((yy + zz) * v->m_1f0 * 0.5f);
-    float xx = hx * hx;
-    inv.y = 1.0f / ((xx + zz) * v->m_1f0 * 0.5f);
-    float iz = 1.0f / ((xx + yy) * v->m_1f0 * 0.5f);
-    Func_109190(inv.x, inv.y, iz);
+    CVec4 axis0, axis1, axis2, corner;
+    axis0.v = box->m_axis[0].v;
+    axis1.v = box->m_axis[1].v;
+    axis2.v = box->m_axis[2].v;
+    corner.v = box->m_centre.v;
+    float proj0 = point_dir->Dot(axis0);
+    float proj1 = point_dir->Dot(axis1);
+    float proj2 = point_dir->Dot(axis2);
+    if (proj0 < -krFaceEpsilon)
+        corner.v = _mm_add_ps(corner.v, (axis0 * box->m_extent[0]).v);
+    else if (proj0 > krFaceEpsilon)
+        corner.v = _mm_sub_ps(corner.v, (axis0 * box->m_extent[0]).v);
+    if (proj1 < -krFaceEpsilon)
+        corner.v = _mm_add_ps(corner.v, (axis1 * box->m_extent[1]).v);
+    else if (proj1 > krFaceEpsilon)
+        corner.v = _mm_sub_ps(corner.v, (axis1 * box->m_extent[1]).v);
+    if (proj2 < -krFaceEpsilon)
+        corner.v = _mm_add_ps(corner.v, (axis2 * box->m_extent[2]).v);
+    else if (proj2 > krFaceEpsilon)
+        corner.v = _mm_sub_ps(corner.v, (axis2 * box->m_extent[2]).v);
+    return corner;
 }
 
 // The pool's -0.001f, read through an incomplete array (esc240; esc245): as a literal LTCG hoists -2 and
@@ -1414,7 +768,7 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
         out6[0] = box->m_limit[0] * minusTwo;
         out6[1] = 0.0f;
     } else {
-        if (dotX > 0.001f) {
+        if (dotX > krFaceEpsilon) {
             pos -= CVec4(axisX) * box->m_limit[0];
             out6[0] = 0.0f;
             out6[1] = box->m_limit[0] * 2.0f;
@@ -1428,7 +782,7 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
         out6[2] = box->m_limit[1] * minusTwo;
         out6[3] = 0.0f;
     } else {
-        if (dotY > 0.001f) {
+        if (dotY > krFaceEpsilon) {
             pos -= CVec4(axisY) * box->m_limit[1];
             out6[2] = 0.0f;
             out6[3] = box->m_limit[1] * 2.0f;
@@ -1442,7 +796,7 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
         out6[4] = box->m_limit[2] * minusTwo;
         out6[5] = 0.0f;
     } else {
-        if (dotZ > 0.001f) {
+        if (dotZ > krFaceEpsilon) {
             pos -= CVec4(axisZ) * box->m_limit[2];
             out6[4] = 0.0f;
             out6[5] = box->m_limit[2] * 2.0f;
@@ -1453,6 +807,271 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
     }
     memcpy(res, &pos, sizeof(CVec4));
     return res;
+}
+
+// (p568: harness-visible, was B3_MVP.) An oriented box as 0x1084E0 builds it on its stack: the two corner vectors it came from, then the
+// COrientedBox / CBoxLimits view (axes +0x20, centre +0x50, half extents +0x60).
+struct CSatBox
+{
+    CVec4 corner[2];                    // +0x00 (max, min)
+    CVec4 axis[3];                      // +0x20
+    CVec4 centre;                       // +0x50
+    CVec4 extent;                       // +0x60
+};
+// 0x0040A5B0 .data: the unit axes (1,0,0,0), (0,1,0,0), (0,0,1,0) box C takes (read with movaps at 0x1085F8..).
+extern "C" CVec4 g_satUnitAxes[3];
+
+static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
+
+// n4x (56 -> MATCH, 7 builds): the cause was in 0x107E90 (see there): with its copy of the box pointer every test call counted as a write of both
+// boxes. Now their fields stay values over the 15 calls, as in the game (axes 0-3 in XMM5/6/7/4, `subps xmm0,[B.centre]` at 0x108B88), and
+// the set-up and the tests are plain. The x product goes into the sum as a value: `a->row[0] * p.x` there gives rows 0 and 2 each other's register (11).
+// esc486: the 15 tests are written out (15 call sites); from the 6th axis on VC's inline budget is used up, in the game too.
+// FUNCTION: 0x001084e0 ?Func_1084E0@@
+// Separating-axis test of box B (corners b, placed by matrix a) against box C (corners c, identity axes): the
+// three face axes of each (in the order 0, 2, 1) and the nine edge cross products (0x107FD0 per axis, any gap
+// returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
+// from C to B; the contact point is C's deepest corner (a B face), B's deepest corner (a C face) or the closest
+// point of the two edges, and *depth gets the overlap.
+bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
+{
+    CVec4 p;                            // the middle of box B, then the contact point (one slot in the game)
+    CVec4 n;                            // the contact normal
+    CVec4 m;                            // the edge plane's normal in the edge arm
+    CSatBox boxC, boxB;
+    CVec4 axes[15];
+    float overlap[15];
+    const CVec4 *bb = (const CVec4 *)b;
+    const CVec4 *cc = (const CVec4 *)c;
+    p = Vec4Add(bb[1], bb[0]) * 0.5f;
+    CVec4 alongZ = a->row[2] * p.z;
+    CVec4 alongY = a->row[1] * p.y;
+    boxB.centre.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(a->row[3].v, ScaleRow(a->row[0].v, p.x)), alongY.v), alongZ.v);
+    boxB.corner[0] = bb[0];
+    boxB.corner[1] = bb[1];
+    boxB.extent = Vec4Sub(bb[0], bb[1]) * 0.5f;
+    boxB.axis[0] = a->row[0];
+    boxB.axis[1] = a->row[1];
+    boxB.axis[2] = a->row[2];
+    boxC.centre = Vec4Add(cc[1], cc[0]) * 0.5f;
+    boxC.axis[0] = g_satUnitAxes[0];
+    boxC.axis[1] = g_satUnitAxes[1];
+    boxC.axis[2] = g_satUnitAxes[2];
+    boxC.corner[0] = cc[0];
+    boxC.corner[1] = cc[1];
+    boxC.extent = Vec4Sub(cc[0], cc[1]) * 0.5f;
+#define SAT_TEST(k) \
+    if (Func_107FD0(&axes[k], (const CMatrix *)&boxB, (const CMatrix *)&boxC, &overlap[k])) return false
+#define SAT_CROSS(k, i, j) axes[k] = Vec4Cross(boxB.axis[i], boxC.axis[j]); SAT_TEST(k)
+    axes[0] = boxB.axis[0]; SAT_TEST(0);
+    axes[1] = boxB.axis[2]; SAT_TEST(1);
+    axes[2] = boxB.axis[1]; SAT_TEST(2);
+    axes[3] = boxC.axis[0]; SAT_TEST(3);
+    axes[4] = boxC.axis[2]; SAT_TEST(4);
+    axes[5] = boxC.axis[1]; SAT_TEST(5);
+    SAT_CROSS(6, 0, 0); SAT_CROSS(7, 0, 2); SAT_CROSS(8, 0, 1);
+    SAT_CROSS(9, 2, 0); SAT_CROSS(10, 2, 2); SAT_CROSS(11, 2, 1);
+    SAT_CROSS(12, 1, 0); SAT_CROSS(13, 1, 2); SAT_CROSS(14, 1, 1);
+#undef SAT_CROSS
+#undef SAT_TEST
+    if (!pt)
+        return true;
+    float best = 3.4028235e+38f;
+    int bi = -1;
+    for (int i = 0; i < 15; i++) {
+        if (IsNearZero(axes[i]))
+            continue;
+        float len = axes[i].NormaliseLength();
+        overlap[i] /= len;
+        if (best > overlap[i]) {
+            best = overlap[i];
+            bi = i;
+        }
+    }
+    if (bi == -1)
+        return false;
+    CVec4 d;
+    d.v = _mm_sub_ps(boxC.centre.v, boxB.centre.v);
+    // esc486: past this point the game calls CVec4::operator= 0x116A0 (and *=, unary -, Dot) out of line:
+    // the compiler's inline budget for this body is used up (ours runs out at the same place). Each arm
+    // has its own result stores and return (0x108C69, 0x108CFF, 0x108EEF).
+    n = axes[bi];
+    if (d.Dot(n) > 0.0f)
+        n *= -1.0f;
+    if (bi < 3) {
+        p = Func_108080((const COrientedBox *)&boxC, &(const CVec4 &)-n);
+        {
+            float deep = best;          // read once for the push and the result (0x108C13)
+            p.v = _mm_sub_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
+            *(float *)s1 = deep;
+        }
+        *pt = p;
+        *dir = n;
+        return true;
+    }
+    if (bi < 6) {
+        p = Func_108080((const COrientedBox *)&boxB, &n);
+        {
+            float deep = best;
+            p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
+            *(float *)s1 = deep;
+        }
+        *pt = p;
+        *dir = n;
+        return true;
+    }
+    int k = bi - 6;
+    int i = s_satAxisOrder[k / 3];
+    k -= k / 3 * 3;             // not `%`: the game multiplies back (0x108D19), VC's % is an idiv
+    int j = s_satAxisOrder[k];
+    float lim[6];
+    {
+        CVec4 res;                      // a temporary's slot (0x108D2A), shared with the results below
+        p = *Func_108240((const CBoxLimits *)&boxB, lim, &res, &n);
+    }
+    CVec4 q;
+    q = Func_108080((const COrientedBox *)&boxC, &(const CVec4 &)-n);
+    m = Vec4Cross(n, boxC.axis[j]);
+    float dd = boxB.axis[i].Dot(m);
+    if (Abs(dd) < krEdgeEpsilon)
+        return false;
+    float t = (m.Dot(q) - p.Dot(m)) / dd;
+    t = ClampF(t, lim[2 * i], lim[2 * i + 1]);
+    p += boxB.axis[i] * t;
+    {
+        float deep = best;
+        p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
+        *(float *)s1 = deep;
+    }
+    *pt = p;
+    *dir = n;
+    return true;
+}
+
+// esc225: the box test is called through a forceinline wrapper with no aligned object (esc44): called
+// straight from this aligned body (the prod copy) it got two register params (R11), the game has three.
+// The wrapper needs depth 1 to inline; the transforms and the matrix product stay out of line at depth 1.
+static __forceinline bool SatTest(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir)
+{
+    return Func_1084E0(b, c, a, s1, pt, dir);
+}
+#pragma inline_depth(1)
+// The returned temporary is read through the address the callee returns in EAX.
+#define AddrOf(e) (&(const CVec4 &)(e))
+// FUNCTION: 0x00108ef0
+// esc225: MATCH once 0x1084E0 got its three register params (SatTest wrapper above) and its declaration
+// order (a, b, c) (game sets up ECX=c, EDX=b, EAX=a: R9).
+bool Func_108EF0(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
+{
+    // CVec4/CMatrix assignment would be out of line under inline_depth(0): copy the rows as __m128.
+    const CMatrix &t = *m * *a;
+    CMatrix prod;
+    ((__m128 *)&prod)[0] = ((const __m128 *)&t)[0];
+    ((__m128 *)&prod)[1] = ((const __m128 *)&t)[1];
+    ((__m128 *)&prod)[2] = ((const __m128 *)&t)[2];
+    ((__m128 *)&prod)[3] = ((const __m128 *)&t)[3];
+    bool hit = SatTest(&prod, b, c, s1, pt, dir);
+    if (pt) {
+        *(__m128 *)pt = *(const __m128 *)AddrOf(TransformPoint(*p4, *pt));
+    }
+    if (dir) {
+        *(__m128 *)dir = *(const __m128 *)AddrOf(TransformDirection(*p4, *dir));
+    }
+    return hit;
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x00108f90 Mat3Transpose
+// esc280: an out-of-line copy of an inline helper (COMDAT) like Mat3Mul: the game's callers re-lea the
+// argument after the call (0x109210) although the body keeps EAX; as a plain function LTCG reused EAX.
+inline __declspec(noinline)
+void Mat3Transpose(CMat3 *m)
+{
+    CVec4 r0 = m->row[0];
+    CVec4 r1 = m->row[1];
+    CVec4 r2 = m->row[2];
+    m->row[0].y = r1.x;
+    m->row[0].z = r2.x;
+    m->row[1].x = r0.y;
+    m->row[1].z = r2.y;
+    m->row[2].x = r0.z;
+    m->row[2].y = r1.z;
+}
+
+// FUNCTION: 0x00109040 Mat3Mul
+// b stays on the stack in the game (result slot EAX, a EDX): CONV_STACK_ASM(b) pins it.
+// esc225: an out-of-line copy of an inline helper (COMDAT): the game's callers keep no XMM value across
+// the call (0x109270 reloads its 0.0f/1.0f after it) although the body leaves XMM7 free; as a plain
+// function LTCG let the callers keep XMM7 live (0x109270 73 -> 19, 0x10A490 365 -> 339; R8/esc174).
+inline __declspec(noinline)
+// Multiplies two 3x3 matrices (rows stored as SSE vectors): each result row is the sum of lhs rows
+// scaled by the components of the matching rhs row.
+CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &rhs, const CMat3 &lhs)
+{
+    CONV_STACK_ASM(rhs);
+    CMat3 result;
+    {
+        CVec4 scaledZ = lhs.row[2] * rhs.row[0].z;
+        CVec4 scaledY = lhs.row[1] * rhs.row[0].y;
+        CVec4 scaledX = lhs.row[0] * rhs.row[0].x;
+        result.row[0].v = _mm_add_ps(_mm_add_ps(scaledX.v, scaledY.v), scaledZ.v);
+    }
+    {
+        CVec4 scaledZ = lhs.row[2] * rhs.row[1].z;
+        CVec4 scaledY = lhs.row[1] * rhs.row[1].y;
+        CVec4 scaledX = lhs.row[0] * rhs.row[1].x;
+        result.row[1].v = _mm_add_ps(_mm_add_ps(scaledX.v, scaledY.v), scaledZ.v);
+    }
+    {
+        CVec4 scaledZ = lhs.row[2] * rhs.row[2].z;
+        CVec4 scaledY = lhs.row[1] * rhs.row[2].y;
+        CVec4 scaledX = lhs.row[0] * rhs.row[2].x;
+        result.row[2].v = _mm_add_ps(_mm_add_ps(scaledX.v, scaledY.v), scaledZ.v);
+    }
+    memcpy(out, &result, sizeof(CMat3));    // esc368: out-pointer form; the game copies the local out with rep movsd
+    return out;
+}
+
+// What 0x109190 touches of the vehicle: the diagonal tensor at +0x10, the world-space product at +0x40
+// and the body matrix pointer at +0x204 (same shape as CInertiaView in traffic/C_vt_003B1188.cpp).
+struct CVehicleTensor
+{
+    char   pad00[0x10];
+    CMat3  m_local;                     // +0x10
+    CMat3  m_world;                     // +0x40
+    char   pad70[0x204 - 0x70];
+    CMat3 *m_basis;                     // +0x204
+};
+
+// One row of a 3x3 matrix from its components (f2c: the diagonal set-up of 0x109190 is three of these; the
+// stores through the row reference keep the m_basis load below them and the plain `this`-relative operands).
+static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
+{
+    row.x = x;
+    row.y = y;
+    row.z = z;
+}
+
+// FUNCTION: 0x00109190 (f2c 2 -> MATCH: the diagonal rows written by three SetRow3(CVec4 &, x, y, z) calls
+// instead of nine member stores / the permuter's pointer copies; history of the earlier forms: w20a: already in the shape of its twin 0x121EB0 (lookalike 0.973); the one real difference is that the twin's m_local sits at +0 so it has no `lea edi,[esi+0x10]`: here the CSE'd edi base takes the row[2].x/.y zeros ([edi+0x20/0x24], game [esi+0x30/0x34]); nothing new tried in w20a beyond esc566's list; esc566 6 -> 2 (permuter): row[1].y = b written after the row[1].z zero hoists
+// `lea edi,[esi+0x10]` above the b store as in the game; left: the row[2].x/.y zeros use [edi+0x20/0x24] (game
+// [esi+0x30/0x34]); esc566 tried: those stores through v-> / a CMat3 &L / a CMat3 *L used only for Mat3Mul / one
+// through c0 (lea no longer hoisted: 15-24), an always-true `c0 && v` guard (25), an int index local (2), a
+// CVehicleTensor::SetTensor member with 0x121EB0's body (29); 2 more permuter runs (600 s each) stay at 2;
+// older: esc368 10 -> 6: Mat3Mul is an out-pointer API, one named t for both products read back through the returned pointer = the game's shared result slot and frame; left: `lea edi,[esi+0x10]` (Mat3Mul's a) scheduled before the b store (+0x24) in the game, after it here; esc368 tried: 0x121EB0's matching c0/c1/row2 copies over the CVehicleTensor pointer (8), over m_local.row (37: everything through edi), b via a CVec4* row pointer (4 but the following stores use edi), b through tmp8 (9), a CMat3 *loc for b and the Mat3Mul argument (6/8); esc280: 14 -> 10 by making Mat3Transpose a COMDAT (inline noinline: the re-lea after it now matches); left: the game shares one hidden result slot (esp+0x70) for both Mat3Mul calls (ours: a second 0x30 slot, frame 0xc8 vs 0x98) and stores b (+0x24) after `lea edi`; named t/t2 locals share the slot but are read from the stack, not [eax] (39); one reused t (33); nested call (10); static inline Mat3MulTo helper (18); plain/ref store forms (28-41); esc179:not a RandPointInRange site (the blockscan cluster is a shape match; this block is the Mat3Mul call after Mat3Transpose); tried Mat3Transpose returning CMat3* (the game's callee never touches EAX, yet both callers re-lea: no change, 31), named result temp t (54), CMat3 *w = &m_world (39), CMat3 *prt (31); the b store (+0x24) is scheduled after the c store instead of before the +0x30/+0x34 zeros, the original re-leas the rt address after the Mat3Transpose call (real callee keeps EAX) and shares one Mat3Mul result slot (0x74) for both products; same sibling as 0x121EB0; the m_basis load is hoisted above the diagonal stores (game: after); the Mat3Mul call set-up differs because our 0x109040 takes b=ECX/slot pushed where the game has slot=EAX, a=EDX, b pushed; tried: memory-order stores, zeros-first, b-first, construct order, row reference, forceinline SetDiag(CMat3&), CMat3* / float* store pointer, copy-construct r/rt, per-row basis copy; hk5_02 also tried: rt = *basis directly (55-86), Mat3Mul result temp t (49), rt/r declared rt-first (31), CMat3 *pt = &rt (31), CMat3 *pw = &m_world (39); the audit's return-slot read (game re-leas rt after Mat3Transpose) did not reproduce; suspect: Mat3Mul's declaration (maybe a CMat3 member taking b) or Mat3Transpose's clobber model fixes the call set-up; best score 31)
+void CVehicle::Func_109190(float a, float b, float c)
+{
+    CVehicleTensor *v = (CVehicleTensor *) this;
+    SetRow3(v->m_local.row[0], a, 0.0f, 0.0f);
+    SetRow3(v->m_local.row[1], 0.0f, b, 0.0f);
+    SetRow3(v->m_local.row[2], 0.0f, 0.0f, c);
+    CMat3 r;
+    CMat3 rt;
+    rt = r = *v->m_basis;
+    Mat3Transpose(&rt);
+    CMat3 t;
+    v->m_world = *Mat3Mul(&t, rt, v->m_local);
+    v->m_world = *Mat3Mul(&t, v->m_world, r);
 }
 
 // ---- 0x109270: resets the physical body part of a rumble slot / crash object (this on the stack, ret 4) ----
@@ -1571,6 +1190,197 @@ bool __stdcall Func_109270(CRumbleSlot *slot)
     g_rumbleHead.m_4 = g_rumblePoolA;
     g_rumbleHead.m_8 = g_rumblePoolB;
     return true;
+}
+
+// R^T of a rotation's 3x3 part, built lane by lane (0x109560 inlines it and copies the result out).
+static __forceinline CMat3 Mat3Transposed(const CMat3 &r)
+{
+    CMat3 rt;
+    rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
+    rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
+    rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
+    return rt;
+}
+
+// What 0x109560 reads and writes of the vehicle's rigid body (the CVtCar/CCarEntity layout, one struct).
+struct CRigidBody
+{
+    char     pad00[0x10];
+    CMat3    m_local;           // +0x10 body-space inverse inertia
+    CMat3    m_invInertia;      // +0x40 world-space inverse inertia (R * local * R^T)
+    CMatrix  m_70;              // +0x70 copy of the world matrix
+    CVec4    m_vel;             // +0xB0 (w lane = speed)
+    CVec4    m_up;              // +0xC0
+    CVec4    m_w;               // +0xD0 angular velocity
+    CVec4    m_L;               // +0xE0 angular momentum
+    CVec4    m_impulse;         // +0xF0
+    CVec4    m_angImpulse;      // +0x100
+    CVec4    m_force;           // +0x110
+    CVec4    m_torque;          // +0x120
+    CVec4    m_shift;           // +0x130
+    char     pad140[0x194 - 0x140];
+    float    m_194;             // +0x194
+    int      m_198;             // +0x198
+    char     pad19C[0x1F0 - 0x19C];
+    float    m_mass;            // +0x1F0
+    float    m_arm;             // +0x1F4 offset of the force point along the up row
+    char     pad1F8[0x204 - 0x1F8];
+    CMatrix *m_matrix;          // +0x204
+    char     pad208[0x20E - 0x208];
+    char     m_20E;             // +0x20E
+    char     pad20F;
+    char     m_210;             // +0x210
+    char     m_211;             // +0x211
+    char     m_212;             // +0x212
+    char     m_213;             // +0x213
+    char     pad214;
+    char     m_215;             // +0x215
+};
+extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) in .data
+__forceinline void CVehicle::IntegrateStep(float dt)
+{
+    CRigidBody *b = (CRigidBody *)this;
+    CVec4 g = g_gravity4;
+    CVec4 dtv;
+    dtv.x = dt;
+    dtv.y = dt;
+    dtv.z = dt;
+    if (b->m_211)
+        b->m_20E = 0;
+    CVec4 s;
+    s.x = g_k3B168C[0];
+    s.y = b->m_mass;
+    s.z = g_k3B168C[0];
+    g *= s;
+    if (!b->m_210 && b->m_215 != 6) {
+        b->m_impulse.v = _mm_add_ps(b->m_impulse.v, g.v);
+    } else {
+        CMatrix *mat = b->m_matrix;
+        __m128 pos = mat->row[3].v;
+        __m128 up = mat->row[1].v;
+        float arm = b->m_arm;
+        CVec4 point;
+        point.v = _mm_add_ps(_mm_mul_ps(up, _mm_load1_ps(&arm)), pos);
+        ((CCarEntity *)b)->ApplyImpulse(g, point);
+    }
+    if (b->m_20E) {
+        b->m_w.v = _mm_setzero_ps();
+        b->m_L.v = _mm_setzero_ps();
+        float *vel0 = &b->m_vel.x;
+        vel0[0] = 0.0f;
+        vel0[1] = 0.0f;
+        vel0[2] = 0.0f;
+        vel0[3] = 0.0f;
+        b->m_up = b->m_matrix->row[2];
+        b->m_impulse.v = _mm_setzero_ps();
+        b->m_angImpulse.v = _mm_setzero_ps();
+        b->m_force.v = _mm_setzero_ps();
+        b->m_torque.v = _mm_setzero_ps();
+        b->m_shift.v = _mm_setzero_ps();
+        b->m_194 = 0.0f;
+        b->m_198 = 0;
+        b->m_212 = 0;
+        b->m_213 = 0;
+    }
+    b->m_force += CVec4(_mm_mul_ps(b->m_impulse.v, dtv.v));
+    CVec4 da;
+    da.v = _mm_mul_ps(b->m_angImpulse.v, dtv.v);
+    CVec4 zero(_mm_setzero_ps());
+    b->m_impulse = zero;
+    b->m_torque += da;
+    float mass = b->m_mass;
+    CVec4 sum;
+    sum.v = _mm_add_ps(b->m_vel.v, _mm_div_ps(b->m_force.v, _mm_load1_ps(&mass)));
+    b->m_angImpulse = zero;
+    b->m_vel.x = sum.x;
+    b->m_vel.y = sum.y;
+    b->m_vel.z = sum.z;
+    CVec4 v;
+    v.v = b->m_vel.v;
+    b->m_force = zero;
+    if (v.y > 120.0f) {
+        b->m_vel.x = v.x;
+        b->m_vel.y = 120.0f;
+        b->m_vel.z = v.z;
+    }
+    b->m_L += b->m_torque;
+    b->m_torque = zero;
+    float x = b->m_L.x, y = b->m_L.y, z = b->m_L.z;
+    __m128 pz = _mm_mul_ps(b->m_invInertia.row[2].v, _mm_load1_ps(&z));
+    __m128 py = _mm_mul_ps(b->m_invInertia.row[1].v, _mm_load1_ps(&y));
+    __m128 px = _mm_mul_ps(b->m_invInertia.row[0].v, _mm_load1_ps(&x));
+    b->m_w = Vec4Add(CVec4(_mm_add_ps(px, py)), CVec4(pz));
+    float len2 = b->m_w.Dot(b->m_w);
+    if (len2 > 10000.0f) {
+        b->m_w.Normalise();
+        float k = (g_k3B168C[0] / Sqrt(len2)) * 100.0f;
+        b->m_w *= k;
+        b->m_L *= 0.95f;
+    }
+    b->m_matrix->row[3] += CVec4(_mm_mul_ps(b->m_vel.v, dtv.v));
+    CMatrix *m = b->m_matrix;
+    CVec4 w;
+    w.v = _mm_mul_ps(b->m_w.v, dtv.v);
+    m->row[2].v = _mm_sub_ps(m->row[2].v, Vec4Cross(m->row[2], w).v);
+    m->row[1].v = _mm_sub_ps(m->row[1].v, Vec4Cross(m->row[1], w).v);
+    m->row[0].v = _mm_sub_ps(m->row[0].v, Vec4Cross(m->row[0], w).v);
+    m->Orthonormalise();
+    m->row[3].v = _mm_add_ps(m->row[3].v, b->m_shift.v);
+    b->m_shift = zero;
+    CMat3 r;
+    r = *(const CMat3 *)m;
+    CMat3 t;
+    // f2c tried Mat3Transposed(r) here (same score 6), but in ltcgfull it cost the MATCH of Mat3Transpose
+    // 0x108F90 (one more call site of the out-of-line helper): keep the transpose written out.
+    CMat3 rt;
+    rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
+    rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
+    rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
+    Mat3Mul(&t, CMat3(rt), b->m_local);
+    b->m_invInertia = t;
+    CMat3 t2;
+    Mat3Mul(&t2, b->m_invInertia, r);
+    b->m_invInertia = t2;
+    b->m_70 = *b->m_matrix;
+    NormaliseLook(&b->m_70);
+    CVec4 vel;
+    vel.v = b->m_vel.v;
+    SetVelocity(vel);
+}
+// 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; this=ESI; src/net/C_vt_003AC6E8.cpp)
+
+// FUNCTION: 0x00109560 ?Func_109560@CVehicleBaseView@@UAEXM@Z
+// i4v 6 -> MATCH: Mat3Mul's parameter order is (out, rhs, lhs): with the right-hand matrix before the left one the
+// copy's address is taken first and pushed after the lhs address (`lea ecx; lea edx; push ecx`).
+// (older notes, superseded: esc579 SKIP CLASS (scheduler latency fill, RULES.md esc579): forceinline wrappers with (out,rhs,lhs)/(lhs,out,rhs)/(rhs,lhs,out) params, comma lhs, this-based lhs, const CMat3 * lhs, rt written in place from `CMat3 c(rt)`, `true && this`, by-value result read: all 6 (71 for the read); permuter 525 variants 6; body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275); esc284: `const CMat3 &rc = CMat3(rt)` (8); the game's 13 other Mat3Mul sites all push first, only this one (copy-temp rhs) fills; esc325: the forceinline Mat3Transposed(r) return copy as the argument (8, same push), `rt = Mat3Mul(m_local, rt)` (235), a by-value CMat3 helper parameter is illegal (C2719 align 16); the game's copy source [esp+0x40] is also the result slot, so rt and t share one slot; esc335: the game reads 1.0 from 0x3B168C in all three places, so the `1.0f / Sqrt` is g_k3B168C[0] too (8 -> 6, foldaudit SPLIT row gone; only the push ecx left); f2c: the transpose is now the Mat3Transposed(r) helper's by-value result (same 6, no hand-built rt + CMat3(rt) copy); an out-pointer helper `*Mat3TransposeTo(&rt, r)` as the argument changes the whole allocation (170: this in EDI, a zero register in EBX); the game's order is `lea ecx,[tmp]; lea edx,[ebx+0x10]; push ecx`, so its lhs address is computed between taking the copy's address and pushing it)
+// One integration step of the rigid body: gravity and the accumulated impulses become force and torque,
+// the velocity (clamped to 120 m/s) and the angular velocity move the position and rotate the matrix rows,
+// the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are re-published.
+// esc681: the function is the rigid-body base's own virtual slot 0 (vehiclesim.h CVehicleBaseView); this is its
+// body, a forceinline member of the struct that has the fields.
+void CVehicleBaseView::Func_109560(float dt)
+{
+    CONV_STACK(dt);
+    ((CVehicle *)this)->IntegrateStep(dt);
+}
+
+// FUNCTION: 0x00109bb0
+// esc390 (42 -> MATCH, the SetPartInertia 0x121F80 form): inv.x/inv.y in a CVec4 local, iz a float, squares
+// zz, yy, then xx after inv.x. The CVec4 member stores pin the a-first evaluation order that plain float
+// locals lose (esc332: those statements are canonicalised and LTCG computes the stack argument first).
+void CVehicle::Func_109BB0()
+{
+    CVehicleBox *v = (CVehicleBox *) this;
+    float hx = MaxF(v->m_1d0, 0.0f - v->m_1e0);
+    float hy = MaxF(v->m_1d4, 0.0f - v->m_1e4);
+    float hz = MaxF(v->m_1d8, 0.0f - v->m_1e8);
+    float zz = hz * hz, yy = hy * hy;
+    CVec4 inv;                          // esc390: as SetPartInertia 0x121F80
+    inv.x = 1.0f / ((yy + zz) * v->m_1f0 * 0.5f);
+    float xx = hx * hx;
+    inv.y = 1.0f / ((xx + zz) * v->m_1f0 * 0.5f);
+    float iz = 1.0f / ((xx + yy) * v->m_1f0 * 0.5f);
+    Func_109190(inv.x, inv.y, iz);
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

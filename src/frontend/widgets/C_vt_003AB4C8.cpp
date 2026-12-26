@@ -32,16 +32,6 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 extern float g_fe_572034;               // 0x00572034
 extern float g_fe_572070;               // 0x00572070
 
-// The start of CB3VSelectComponent's layout (include/frontend/widgetmgr.h; the rest is in
-// src/frontend/widgets/C_vt_003AB558.cpp).
-struct C558Init
-{
-    char  m_00[0x14];
-    void *sprites[2][9];                // +0x14
-    char  m_5C[0xC4 - 0x5C];
-    float m_C4;                         // +0xC4
-};
-
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
 static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
@@ -444,18 +434,6 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
             }
         value->colour = ((CVec4 *)& g_feFade)[shade];
     }
-}
-
-// FUNCTION: 0x000f0df0
-void CB3VSelectComponent::Init()
-{
-    Register(4);
-    C558Init *d = (C558Init *)this;
-    for (int i = 0; i < 9; i++) {
-        d->sprites[0][i] = 0;
-        d->sprites[1][i] = 0;
-    }
-    d->m_C4 = -1.0f;
 }
 
 

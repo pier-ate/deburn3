@@ -137,3 +137,64 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
 }
 extern const CgsID kCarPosCueB;
 extern const CgsID kCarPosCue;
+
+// ---- the driver of audio_005.cpp before the merge (tools/filemerge.py) ----
+extern "C" __declspec(dllexport) void HarnessEntry_audio_005()
+{
+    PlayMenuLoop();                     // 0x168483
+    g_sink++;
+}
+// ---- the driver of audio_006.cpp before the merge (tools/filemerge.py) ----
+extern void *volatile harness_escape_sfx;
+extern "C" __declspec(dllexport) void HarnessEntry_audio_006()
+{
+    g_sfx.StartSpeakerTest();           // 0x82B3F: push 0x411560
+    g_sink++;
+}
+
+// ---- the driver of audio_007.cpp before the merge (tools/filemerge.py) ----
+extern "C" __declspec(dllexport) void HarnessEntry_audio_007()
+{
+    g_sfx.StartEffectsTest();           // 0x82B00: push 0x411560
+    g_sink++;
+}
+
+// ---- the driver of audio_008.cpp before the merge (tools/filemerge.py) ----
+float g_vol, g_pitch;
+
+extern "C" __declspec(dllexport) void HarnessEntry_audio_008(int k)
+{
+    g_sfx.Func_141F90(1.0f, 1.0f);      // 0xB5DF3: mov esi,0x411560
+    g_sfx.Func_141F90(g_vol, g_pitch);
+    g_sfx.Func_141FF0();
+    g_sink++;
+}
+
+// ---- the driver of audio_009.cpp before the merge (tools/filemerge.py) ----
+extern const CgsID kStartSound;
+void *volatile harness_escape2 = &g_audioRandom;
+extern "C" __declspec(dllexport) void HarnessEntry_audio_009(CSfxVoiceOwner *o)
+{
+    o->PlayStart();                     // 0xC07CF
+    g_sink++;
+}
+
+// ---- the driver of audio_011.cpp before the merge (tools/filemerge.py) ----
+extern "C" __declspec(dllexport) void HarnessEntry_audio_011()
+{
+    g_sfx.PlayIntro();                  // 0xE48CA: push 0x411560
+    g_sfx.PlaySwoosh();                 // 0xE8EB5: mov esi,0x411560
+    g_sfx.PlayCash();                   // 0xE8F5C: mov eax,0x411560
+    g_sink++;
+}
+
+// ---- the driver of audio_012.cpp before the merge (tools/filemerge.py) ----
+extern "C" __declspec(dllexport) void HarnessEntry_audio_012(int k)
+{
+    g_sfx.Func_1423C0();
+    g_sfx.Func_1423F0();
+    g_sfx.Func_142420();
+    g_sfx.Func_142450();
+    g_sfx.Func_142480();
+    g_sink++;
+}

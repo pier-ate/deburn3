@@ -1,5 +1,29 @@
 // Starting an event from the front end's request: one race set-up per game mode
 // (config/tu_split.csv tu 114, 0x5E8C0-0x5FFD0, .CRT$XCU segment 108). Placeholder names.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <string.h>
 #include <stdio.h>
@@ -18,6 +42,10 @@
 #include "world/worldenv.h"
 #include "core/random.h"
 #include "frontend/randomunlock.h"      // g_feRandom
+
+// The file's own constants, in the game's order (row 121 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const char *const g_vehicleClassCodes[9] = { "COMP", "MSCL", "CUPE", "SPRT", "SUPR", "HSPC", "HEVY", "TRAF", "TSPC" }; // 0x00389EF4, by class: no reader found
+extern const char *const g_regionCodes[3] = { "US", "EU", "AS" }; // 0x00389F18
 
 // The online session's player table (CNetSession +0x08, one entry per player) and player count (+0x28).
 #define g_netCars IN_OBJECT(g_netSession, 0x8, int (*)[])  // 0x00572988

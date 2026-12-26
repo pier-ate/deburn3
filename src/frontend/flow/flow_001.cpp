@@ -1,8 +1,31 @@
 // Front-end text formatting helpers (config/tu_split.csv tu 121, 0x63F50-0x6422B,
 // .CRT$XCU segment 114: headers H1 H2 H3 H5 H4).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "frontend/fetext.h"
 #include "core/rdataconst.h"
+
+// The file's own constants, in the game's order (row 127 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krSecondsPerMinute = 60.0f;
 
 // Negative values get the language's minus sign in front.
 static inline UTF16 *FormatSigned(UTF16 *out, int value, int minDigits, UTF16 separator)
@@ -60,9 +83,9 @@ void FormatTime(UTF16 *out, float seconds)
     UTF16 minText[6];
     UTF16 secText[6];
     UTF16 hunText[6];
-    int minutes = (int)(seconds * (1.0f / 60.0f));
+    int minutes = (int)(seconds * (1.0f / krSecondsPerMinute));
     const UTF16 *fmt = g_textBank->strings[TEXT_TIME_FORMAT];
-    seconds -= (float)minutes * 60.0f;
+    seconds -= (float)minutes * krSecondsPerMinute;
     int secs = (int)seconds;
     seconds -= (float)secs;
     int hundredths = (int)(seconds * g_k3A2928);
@@ -80,7 +103,7 @@ void FormatDistance(UTF16 *out, float metres)
     int value;
     int unit;
     if (language == 0 || language == 1) {
-        value = (int)(metres * 3.28084f);
+        value = (int)(metres * krMetresToFeet);
         unit = TEXT_UNIT_FEET;
     } else {
         value = (int)metres;

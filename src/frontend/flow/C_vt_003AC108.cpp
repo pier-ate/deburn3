@@ -2,9 +2,35 @@
 // .CRT$XCU segment 165: headers H1 H2 H3 H5 H4 H6 H7). The online vehicle-pick flow: +0x18 is
 // the sub-state of the screen being shown, +0x19 the pick being made. These are the per-sub-state
 // result handlers called from OnMessage (0x6F900, not decompiled yet).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 184 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants184(float r) { return r * krPopupWidth; }
 #include "frontend/flow_p15.h"
 #include "net/netsession_min.h"
 
@@ -38,121 +64,6 @@ static inline COnlineScreenSelection *SelectionScreen()
 static inline COnlineScreen3AC084 *VehicleScreenA()
 {
     return reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s6E20);
-}
-
-// FUNCTION: 0x0006f760
-bool FlowState108_6F760(int result)
-{
-    if (result != 0x24) {
-        g_menuFlow.SetState(kState_5B0, 0);
-        return true;
-    }
-    g_menuFlow.SetState(kState_6F8, 1);
-    return true;
-}
-
-// FUNCTION: 0x0006f700
-bool FlowState108_6F700(int result, C_vt_003AC108 *state)
-{
-    switch (result) {
-    case 0x2c:
-        View(state)->m_pick = 4;
-        OnlineListOpenOn(&g_screenMgr.m_sBDA0, (char *)&g_screenMgr.m_s6E40 + 4);
-        View(state)->m_mode = 8;
-        return true;
-    case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
-        return true;
-    case 3:
-        View(state)->m_mode = 0;
-        reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
-        break;
-    }
-    return true;
-}
-
-// FUNCTION: 0x0006f620
-bool FlowState108_6F620(int result, C_vt_003AC108 *state)
-{
-    switch (result) {
-    case 0x2c:
-        View(state)->m_pick = 5;
-        OnlineListOpenOn(&g_screenMgr.m_sBDA0, (char *)&g_screenMgr.m_s6E40 + 4);
-        View(state)->m_mode = 8;
-        return true;
-    case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
-        return true;
-    case 3:
-        View(state)->m_mode = 2;
-        reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
-        break;
-    }
-    return true;
-}
-
-// FUNCTION: 0x0006f690
-bool FlowState108_6F690(int result, C_vt_003AC108 *state)
-{
-    switch (result) {
-    case 0x2c:
-        View(state)->m_pick = 6;
-        OnlineListOpenOn(&g_screenMgr.m_sBDA0, (char *)&g_screenMgr.m_s6E40 + 4);
-        View(state)->m_mode = 8;
-        return true;
-    case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
-        return true;
-    case 3:
-        View(state)->m_mode = 3;
-        reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(SelectionScreen()->m_10);
-        break;
-    }
-    return true;
-}
-
-// FUNCTION: 0x0006f470
-bool FlowState108_6F470(C_vt_003AC108 *state, int result)
-{
-    switch (result) {
-    case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
-        return true;
-    case 3:
-        View(state)->m_mode = 0;
-        reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
-        return true;
-    }
-    if (SelectionScreen()->m_04 == 1) {
-        View(state)->m_mode = 2;
-        reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
-        return true;
-    }
-    View(state)->m_mode = 3;
-    reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(SelectionScreen()->m_10);
-    return true;
-}
-
-// FUNCTION: 0x0006f500
-bool FlowState108_6F500(int result, C_vt_003AC108 *state)
-{
-    switch (result) {
-    case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
-        return true;
-    case 3:
-        SelectionScreen()->Func_B2520();
-        View(state)->m_mode = 1;
-        return true;
-    }
-    int p = VehicleScreenA()->m_list.pos - 1;
-    CgsID v = SelectionScreen()->m_08;
-    if (p != 0)
-        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 5, v);
-    else
-        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 6, v);
-    View(state)->m_mode = 5;
-    return true;
 }
 
 static inline COnlineScreen3AC084 *VehicleScreenB()
@@ -207,6 +118,50 @@ bool FlowState108_6F350(int result, C_vt_003AC108 *state)
     return true;
 }
 
+// FUNCTION: 0x0006f470
+bool FlowState108_6F470(C_vt_003AC108 *state, int result)
+{
+    switch (result) {
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        return true;
+    case 3:
+        View(state)->m_mode = 0;
+        reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
+        return true;
+    }
+    if (SelectionScreen()->m_04 == 1) {
+        View(state)->m_mode = 2;
+        reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
+        return true;
+    }
+    View(state)->m_mode = 3;
+    reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(SelectionScreen()->m_10);
+    return true;
+}
+
+// FUNCTION: 0x0006f500
+bool FlowState108_6F500(int result, C_vt_003AC108 *state)
+{
+    switch (result) {
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        return true;
+    case 3:
+        SelectionScreen()->Func_B2520();
+        View(state)->m_mode = 1;
+        return true;
+    }
+    int p = VehicleScreenA()->m_list.pos - 1;
+    CgsID v = SelectionScreen()->m_08;
+    if (p != 0)
+        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 5, v);
+    else
+        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 6, v);
+    View(state)->m_mode = 5;
+    return true;
+}
+
 // FUNCTION: 0x0006f590
 bool FlowState108_6F590(int result, C_vt_003AC108 *state)
 {
@@ -226,6 +181,77 @@ bool FlowState108_6F590(int result, C_vt_003AC108 *state)
     else
         OnlineSettingsOpen(&g_screenMgr.m_s6E40, 8, v);
     View(state)->m_mode = 6;
+    return true;
+}
+
+// FUNCTION: 0x0006f620
+bool FlowState108_6F620(int result, C_vt_003AC108 *state)
+{
+    switch (result) {
+    case 0x2c:
+        View(state)->m_pick = 5;
+        OnlineListOpenOn(&g_screenMgr.m_sBDA0, (char *)&g_screenMgr.m_s6E40 + 4);
+        View(state)->m_mode = 8;
+        return true;
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        return true;
+    case 3:
+        View(state)->m_mode = 2;
+        reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
+        break;
+    }
+    return true;
+}
+
+// FUNCTION: 0x0006f690
+bool FlowState108_6F690(int result, C_vt_003AC108 *state)
+{
+    switch (result) {
+    case 0x2c:
+        View(state)->m_pick = 6;
+        OnlineListOpenOn(&g_screenMgr.m_sBDA0, (char *)&g_screenMgr.m_s6E40 + 4);
+        View(state)->m_mode = 8;
+        return true;
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        return true;
+    case 3:
+        View(state)->m_mode = 3;
+        reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(SelectionScreen()->m_10);
+        break;
+    }
+    return true;
+}
+
+// FUNCTION: 0x0006f700
+bool FlowState108_6F700(int result, C_vt_003AC108 *state)
+{
+    switch (result) {
+    case 0x2c:
+        View(state)->m_pick = 4;
+        OnlineListOpenOn(&g_screenMgr.m_sBDA0, (char *)&g_screenMgr.m_s6E40 + 4);
+        View(state)->m_mode = 8;
+        return true;
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        return true;
+    case 3:
+        View(state)->m_mode = 0;
+        reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
+        break;
+    }
+    return true;
+}
+
+// FUNCTION: 0x0006f760
+bool FlowState108_6F760(int result)
+{
+    if (result != 0x24) {
+        g_menuFlow.SetState(kState_5B0, 0);
+        return true;
+    }
+    g_menuFlow.SetState(kState_6F8, 1);
     return true;
 }
 

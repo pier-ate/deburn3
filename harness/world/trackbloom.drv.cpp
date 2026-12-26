@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/world/trackbloom.cpp.
 #include "core/loadqueue.h"
 #include "frontend/screenload.h"

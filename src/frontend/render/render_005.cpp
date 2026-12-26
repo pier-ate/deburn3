@@ -1,8 +1,64 @@
 // render_005 (config/tu_split.csv tu 338, 0xF8480-0xF8F30): front-end text measuring / text sprite set-up.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "frontend/textsprite.h"
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 333 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krTitleShear            = 0.2f;                             // the letters lean by a fifth of their height
+const float krTitleShadowWidth      = 0.07f;                            // the shadow's size, a share of the letters' height
+const float krTitleFaceLeft         = -0.005f;                          // the red face's shift at the top and at the bottom
+const float krTitleFaceBottomLeft   = -0.05f;
+const float krTitleFullScale        = 1.0f;                             // no reader is known
+const float krTitleKerning          = -0.2f;                            // the italic text's letters stand closer
+const float krTitleTopRed           = 0.85f;                            // the face's colours
+const float krTitleTopGreen         = 0.14f;
+const float krTitleTopBlue          = 0.12f;
+const float krTitleBottomRed        = 0.5f;
+const float krTitleBottomGreen      = 0.02f;
+const float krTitleBottomBlue       = 0.06f;
+const float krTitleLightTopRed      = 1.0f;                             // the lighter copy's
+const float krTitleLightTopGreen    = 1.0f;
+const float krTitleLightTopBlue     = 1.0f;
+const float krTitleLightBottomRed   = 0.8f;
+const float krTitleLightBottomGreen = 0.21f;
+const float krTitleLightBottomBlue  = 0.25f;
+
+// `extern` is needed for the match of DrawTextSpriteCb: with an internal constant the product dims * (k, k) starts from the other factor.
+extern const float krTextEdgeSize = krTitleShadowWidth * 0.45f;         // 0x00572528 0.0315
+const float krTextGlowLeft = krTitleShadowWidth * 0.32f;                // 0x0057254C 0.0224
+const float krTitleGlowDown = krTitleShadowWidth * 0.16f;               // 0x00572530 0.0112
+const CVec4F kTitleTop(krTitleTopRed, krTitleTopGreen, krTitleTopBlue, 1.0f); // 0x004090C0
+const CVec4F kTitleBottom(krTitleBottomRed, krTitleBottomGreen, krTitleBottomBlue, 1.0f); // 0x004090D0
+const CVec4F kTitleLightTop(krTitleLightTopRed, krTitleLightTopGreen, krTitleLightTopBlue, 1.0f); // 0x004090E0
+const CVec4F kTitleLightBottom(krTitleLightBottomRed, krTitleLightBottomGreen, krTitleLightBottomBlue, 1.0f); // 0x004090F0
+const CVec4F kTitleGlowTop(krTitleLightTopRed - krTitleTopRed, krTitleLightTopGreen - krTitleTopGreen, krTitleLightTopBlue - krTitleTopBlue, 1.0f); // 0x00409100 added on top: what the face lacks to the lighter colours
+const CVec4F kTitleGlowBottom(krTitleLightBottomRed - krTitleBottomRed, krTitleLightBottomGreen - krTitleBottomGreen, krTitleLightBottomBlue - krTitleBottomBlue, 1.0f); // 0x00409110
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants333(float r) { return r * krTitleFullScale; }
 
 void NullFunction();
 void DrawTextSpriteCb(CTextSprite *spr, void *ctx);     // 0xF8B90
@@ -12,7 +68,7 @@ float MeasureFontText(const wchar_t *text)
 {
     CFont *font = g_graphicsManager.m_font;
     const CFontGlyph *g = font->Find(' ');
-    float kern = -0.2f * g->advance;
+    float kern = krTitleKerning * g->advance;
     g = font->Find(*text);
     bool first = g->uv.x >= 0.0f;
     float sum = 0.0f - g->offset.x;
@@ -78,12 +134,7 @@ void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *
 #include "cg1/twod.h"
 #include "frontend/feicons.h"
 
-extern float g_textShadowScale;         // 0x00572528 (0.0 in the image)
-extern float g_textGlowShiftX;          // 0x0057254C
-extern float g_textGlowShiftY;          // 0x00572530
 #include "core/vec4init.h"
-extern SVec4Init g_titleGradientData[];  // 0x004090C0: three passes of (top, bottom)
-#define g_titleGradient ((CVec4 *)g_titleGradientData)
 
 // g_2dUVs (0x4A0AB0) follows g_2dCorners (0x49FAD0) by 508 points: the game folds the distance (+0xFE0) into one lea
 // (as FeTextDrawA, render_004.cpp).
@@ -126,7 +177,7 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
     const CFontGlyph *g = FindGlyphInt(font, ch);
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
-    float shear = tail->uScale / spr->size.y * spr->size.x * 0.2f;
+    float shear = tail->uScale / spr->size.y * spr->size.x * krTitleShear;
     int count = 0;
     float baseline = spr->pos.y + font->baseline * spr->size.y;
     CVec2 ts = font->texSize;
@@ -139,7 +190,7 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
     pos.x = pos.x - g->offset.x * scale.x;
     float kern = font->Find(' ')->advance;
     kern *= scale.x;
-    kern *= -0.2f;
+    kern *= krTitleKerning;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             if ((unsigned int)count > 0x1F7)    // unsigned here (ja), signed in the join test
@@ -199,8 +250,8 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
 // init 605, chained cols[1] = cols[0] = Lerp 582, a/b/c0/c1 hoisted out of the pass loop 621, d = b - a 514; left: the
 // game keeps a/b in memory slots (scalar stores in arms 0/1), d through a CVec2 temp, the Lerp result as a separate
 // temp dword-copied into cols[0]/[2], a larger frame in ours)
-// Four black copies at small offsets (scaled by g_textShadowScale), then three gradient passes per glyph,
-// last glyph first: a vertical gradient (g_titleGradient), shifted along x by a - (b - a) * t; the third
+// Four black copies at small offsets (scaled by krTextEdgeSize), then three gradient passes per glyph,
+// last glyph first: a vertical gradient (kTitleTop ..), shifted along x by a - (b - a) * t; the third
 // pass is additive (Set2DMode(2)).
 void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
 {
@@ -211,8 +262,8 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     black.v = _mm_setzero_ps();
     CVec2 offs[4];
     int count = BuildTextSpriteStrip(spr, tail, font);
-    float k = g_textShadowScale;
-    float slant = k * -0.2f;
+    float k = krTextEdgeSize;
+    float slant = k * krTitleKerning;
     slant *= dims.x;
     C2DTexture *tex = (C2DTexture *)font->texture;
     offs[0] = dims * CVec2(k, k);
@@ -239,20 +290,20 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
         CVec2 b, a;
         CVec4 c0, c1;
         if (pass == 0) {
-            c0.v = g_titleGradient[0].v;
-            c1.v = g_titleGradient[1].v;
-            a.Set(-0.005f, 0.0f);
-            b.Set(-0.05f, 0.0f);
+            c0.v = kTitleTop.v;
+            c1.v = kTitleBottom.v;
+            a.Set(krTitleFaceLeft, 0.0f);
+            b.Set(krTitleFaceBottomLeft, 0.0f);
         } else if (pass == 1) {
-            c0.v = g_titleGradient[2].v;
-            c1.v = g_titleGradient[3].v;
+            c0.v = kTitleLightTop.v;
+            c1.v = kTitleLightBottom.v;
             a.Set(0.0f, 0.0f);
             b.Set(0.0f, 0.0f);
         } else if (pass == 2) {
-            c0.v = g_titleGradient[4].v;
-            c1.v = g_titleGradient[5].v;
+            c0.v = kTitleGlowTop.v;
+            c1.v = kTitleGlowBottom.v;
             Set2DMode(2);
-            a.Set(g_textGlowShiftX, g_textGlowShiftY);
+            a.Set(krTextGlowLeft, krTitleGlowDown);
             b = a;
         }
         a.x *= dims.x; a.y *= dims.y;
@@ -277,10 +328,3 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     Set2DMode(0);
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/vec4init.h"
-SVec4Init g_titleGradientData[6] = {                     // 0x004090C0
-    { 0.85f, 0.14f, 0.12f, 1.0f }, { 0.5f, 0.02f, 0.06f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f },
-    { 0.8f, 0.21f, 0.25f, 1.0f }, { 0.14999998f, 0.86f, 0.88f, 1.0f }, { 0.3f, 0.19f, 0.19f, 1.0f },
-};
-// ==== end of data ====

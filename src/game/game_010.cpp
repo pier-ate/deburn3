@@ -1,12 +1,62 @@
 // HUD popup text sprites (config/tu_split.csv, 0x5AA60-0x5E8C0; provisional TU). Only
 // CHudSprite::SetPromptText is decompiled so far.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/oldnames.h"
 #include "hud/hudwidget.h"
 #include "core/vec2.h"
 #include "core/byval.h"                 // Get
 #include "core/conv.h"
 #include "core/vec4.h"
 #include "core/rdataconst.h"
+
+// The file's own constants, in the game's order (row 120 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krPromptScaleSmall     = 1.0f;
+const float krPromptScaleMiddle    = 1.25f;
+const float krPromptScaleLarge     = 1.5f;
+const float krPromptShearShare     = 0.4f;
+const float krPromptHalfA          = 0.5f;
+const float krPromptSpaceShare     = -0.2f;
+const float krPromptShadowDistance = 0.036f;
+const float krPromptFarShadow      = 0.1f;
+const float krPromptHalfB          = 0.5f;
+const float krPromptGlyphScaleA    = 0.5f;
+const float krPromptGlyphScaleB    = 0.625f;
+const float krPromptGlyphScaleC    = 0.8f;
+const float krPromptGlyphScaleD    = 1.0f;
+const float krPromptGlyphRaiseA    = -0.175f;
+const float krPromptGlyphRaiseB    = -0.175f;
+const float krPromptGlyphRaiseC    = 0.0f;
+const float krPromptGlyphRaiseD    = 0.0f;
+const float krPromptHalfC          = 0.5f;
+const float krGradientBand1        = 0.48f;
+const float krGradientBand2        = 0.51f;
+const float krPromptSwellRadius    = 1.6f;
+const float krPromptSwellScale     = 1.5f;
+const float krPromptHalfD          = 0.5f;
+const float krPromptQuarter        = 0.25f;
+const float krStrikeSlideShare     = -0.5f;
+const float krStrikeSlideTotal     = 2.0f;
+
+#pragma comment(linker, "/alternatename:?g_hudPromptTable@@3PAMA=?krPromptSizeTable@@3QBMB")   // the name in the frontend's files
+extern const float krPromptSizeTable[3] = { krPromptScaleSmall, krPromptScaleMiddle, krPromptScaleLarge }; // 0x0054FE20 1 1.25 1.5
+const float krStrikeSlideGrowthPixels = krStrikeSlideShare / 0.15f;     // 0x0054FE10 -3.33333
+const CVec4F kInfoColourLeft(0.5f, 0.9f, 0.9f, 1.0f);                   // 0x003FFA60
+const CVec4F kInfoColourRight(0.0f, 0.55f, 0.9f, 1.0f);                 // 0x003FFA70
+const float krStrikeSlideStart = krStrikeSlideTotal - krStrikeSlideGrowthPixels; // 0x0054FE0C 5.33333
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants120(float r) { return r * krPromptShearShare + r * krPromptHalfA + r * krPromptSpaceShare + r * krPromptShadowDistance + r * krPromptFarShadow + r * krPromptHalfB + r * krPromptGlyphScaleA + r * krPromptGlyphScaleB + r * krPromptGlyphScaleC + r * krPromptGlyphScaleD + r * krPromptGlyphRaiseA + r * krPromptGlyphRaiseB + r * krPromptGlyphRaiseC + r * krPromptGlyphRaiseD + r * krPromptHalfC + r * krGradientBand1 + r * krPromptSwellRadius + r * krPromptSwellScale + r * krPromptHalfD + r * krPromptQuarter; }
 
 // The text part of a sprite (CHudSprite +0x20, filled by SetPromptText; CHudSprite names those
 // bytes u/v/textScale). Placeholder names.
@@ -24,7 +74,6 @@ struct CPromptTextView
 };
 
 struct CUiFadeEntry { float a, b; };
-extern float g_hudPromptTable[];        // 0x0054FE20 (placeholder)
 extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x30)
 
 // 0x5DFD0 (scale=EAX, view on the stack): measures the text; returns an index into g_uiFadeTable
@@ -50,7 +99,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     view->type = (char)c;
     view->m_12 = 0;
     view->m_13 = (unsigned char)d;
-    view->tableValue = g_hudPromptTable[b];
+    view->tableValue = krPromptSizeTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int n = MeasurePromptText(&unit, view);
@@ -124,9 +173,6 @@ struct CPromptFont
 
 #include "core/random.h"
 #include "core/maths.h"
-extern SVec4Init g_strikeColoursData[];  // 0x003FFA60 (placeholder; colour pair of prompt type 5)
-#define g_strikeColours ((CVec4 *)g_strikeColoursData)
-extern float g_strikeSlide[2];          // 0x0054FE0C (placeholder)
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 
 // One four-point strip drawn at an origin held by value (the origin is the helper's own stack local).
@@ -174,8 +220,8 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     CVec4 mid, lo;                          // two vectors, not SPromptColours: the number of locals orders the slots
     switch (view->m_10) {
     case 5:
-        mid.v = g_strikeColours[0].v;
-        lo.v = g_strikeColours[1].v;
+        mid.v = kInfoColourLeft.v;
+        lo.v = kInfoColourRight.v;
         break;
     case 4:
         mid.v = g_hudManager.colourMid.v;
@@ -235,8 +281,8 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
                 col.w *= f;
                 shadowA.w *= f;
                 shadowB.w = shadowA.w * f;
-                float slide = ff * g_strikeSlide[0];
-                slide += fade * g_strikeSlide[1];
+                float slide = ff * krStrikeSlideStart;
+                slide += fade * krStrikeSlideGrowthPixels;
                 pos.y += slide * spr->size.y;
             }
             StripAt(&shadowA, pos + e2, quad, quad + 508);
@@ -429,25 +475,25 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                     } else {
                         cols[4] = s2;
                         cols[5] = s2;
-                        float g = (g_k389DD0 - t0) / (t1 - t0);
+                        float g = (krGradientBand2 - t0) / (t1 - t0);
                         pts[4] = c[0] + (c[2] - c[0]) * g;
                         pts[5] = c[1] + (c[3] - c[1]) * g;
                         tex[4] = uv[0] + (uv[2] - uv[0]) * g;
                         tex[5] = uv[1] + (uv[3] - uv[1]) * g;
-                        cols[6] = LerpAB(s2, s3, (t1 - g_k389DD0) / (1.0f - 0.51f));
+                        cols[6] = LerpAB(s2, s3, (t1 - krGradientBand2) / (1.0f - 0.51f));
                         cols[7] = cols[6];
                         n = 8;
                     }
                 }
-            } else if (t0 < g_k389DD0) {        // 0.51f; the const object, not the literal (m3b: 133 -> 73 at all seven)
+            } else if (t0 < krGradientBand2) {        // 0.51f; the const object, not the literal (m3b: 133 -> 73 at all seven)
                 cols[0] = LerpAB(s1, s2, (t0 - 0.48f) / (0.51f - 0.48f));
                 cols[1] = cols[0];
-                if (t1 < g_k389DD0) {
+                if (t1 < krGradientBand2) {
                     cols[2] = LerpAB(s1, s2, (t1 - 0.48f) / (0.51f - 0.48f));
                     cols[3] = cols[2];
                     n = 4;
                 } else {
-                    float f = (g_k389DD0 - t0) / (t1 - t0);
+                    float f = (krGradientBand2 - t0) / (t1 - t0);
                     cols[2] = s2;
                     cols[3] = s2;
                     pts[2] = c[0] + (c[2] - c[0]) * f;
@@ -460,9 +506,9 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                     n = 6;
                 }
             } else {
-                cols[0] = LerpAB(s2, s3, (t0 - g_k389DD0) / (1.0f - 0.51f));
+                cols[0] = LerpAB(s2, s3, (t0 - krGradientBand2) / (1.0f - 0.51f));
                 cols[1] = cols[0];
-                cols[2] = LerpAB(s2, s3, (t1 - g_k389DD0) / (1.0f - 0.51f));
+                cols[2] = LerpAB(s2, s3, (t1 - krGradientBand2) / (1.0f - 0.51f));
                 cols[3] = cols[2];
                 n = 4;
             }
@@ -812,8 +858,8 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
             from.v = g_hudManager.colourMid.v;
             to.v = g_hudManager.colourLo.v;
         } else {
-            from.v = g_strikeColours[0].v;
-            to.v = g_strikeColours[1].v;
+            from.v = kInfoColourLeft.v;
+            to.v = kInfoColourRight.v;
         }
         // BEHAVIOUR FIX (0x5B63F): the game passes dir as DrawFadeQuads' span (ECX) and span as its dir (EAX)
         // (DrawGradientQuads above takes them the other way round): the fade runs along the text, not across it
@@ -924,8 +970,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         lo.v = g_hudManager.colourLo.v;
         break;
     case 5:
-        mid.v = g_strikeColours[0].v;
-        lo.v = g_strikeColours[1].v;
+        mid.v = kInfoColourLeft.v;
+        lo.v = kInfoColourRight.v;
         break;
     }
     mid.v = LerpCall(g_colourWhite, mid, view->m_0c).v;
@@ -1119,8 +1165,7 @@ bool CEventRequest::Reset()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-extern const float g_k389DD0 = 0.51f;                    // 0x00389DD0
-SVec4Init g_strikeColoursData[2] = { { 0.5f, 0.9f, 0.9f, 1.0f }, { 0.0f, 0.55f, 0.9f, 1.0f } }; // 0x003FFA60
+extern const float g_k389DD0 = 0.51f;                    // 0x00389DD0   // q6x: until rdataconst.h read krGradientBand2
 SVec4Init g_promptPaletteData[12] = {                    // 0x003FFA80
     { 0.9f, 0.85f, 0.0f, 1.0f }, { 0.9f, 0.85f, 0.8f, 1.0f }, { 0.58f, 0.48f, 0.08f, 1.0f },
     { 0.9f, 0.85f, 0.2f, 1.0f }, { 0.7f, 0.7f, 0.7f, 1.0f }, { 0.95f, 0.95f, 0.95f, 1.0f }, { 0.5f, 0.5f, 0.5f, 1.0f },
@@ -1129,5 +1174,4 @@ SVec4Init g_promptPaletteData[12] = {                    // 0x003FFA80
 };
 SVec4Init g_colourWhiteData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x003FFB40
 CUiFadeEntry g_uiFadeTable[1];                           // 0x0049FAC8
-float g_strikeSlide[2] = { StartValue(5.333333f), StartValue(-3.3333333f) }; // 0x0054FE0C
 // ==== end of data ====

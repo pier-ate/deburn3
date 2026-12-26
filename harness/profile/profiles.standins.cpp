@@ -1,5 +1,11 @@
 // Stand-ins for profiles.cpp's callees in other TUs (shared with game_006).
-#include "../game/game_006.standins.cpp"
+#include "../game/game_002.game_006_standins.cpp"
+
+// 0x17C50 CInput::UpdateRumble (src/game/game_002.cpp has the real one)
+bool CInput::UpdateRumble(char player)
+{
+    return RumbleSink(player, this) != 0;
+}
 
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 #include "game/savegame.h"

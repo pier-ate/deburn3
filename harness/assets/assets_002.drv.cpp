@@ -1,7 +1,7 @@
 // Harness driver for src/assets/assets_002.cpp: call sites shaped like the originals.
 #include "assets/hull.h"
 
-CHullVec g_axisNegY;  // g_axisNegX: defined in src/assets/assets_002.cpp (tools/datadefs.py)  // g_axisNegZ: defined in src/assets/assets_002.cpp (tools/datadefs.py)  // g_axisPosX: defined in src/assets/assets_002.cpp (tools/datadefs.py)  // g_axisPosY: defined in src/assets/assets_002.cpp (tools/datadefs.py)  // g_axisPosZ: defined in src/assets/assets_002.cpp (tools/datadefs.py)
+// The six axes are in the source.
 
 struct CBoxEntity
 {

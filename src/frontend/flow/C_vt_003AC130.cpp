@@ -20,6 +20,51 @@ struct SFlowState130 : CState
 // 0x6EF70: this=ECX, result code=EAX; handles result code in mode 0.
 void FlowState130_Mode0Result(int result, C_vt_003AC130 *state);
 
+// Same body as PromptResult, written twice in the source (the linker folds them into 0x6F0C0).
+void __stdcall FlowState130_PromptResult2(int result, C_vt_003AC130 *state)
+{
+    CONV_STACK(state);
+    switch (result) {
+    case 1:
+    case 3:
+        static_cast<SFlowState130 *>(static_cast<CState *>(state))->m_mode = 0;
+        g_screenBDF4.Open();
+        break;
+    }
+}
+void FlowState130_Mode0Result(int result, C_vt_003AC130 *state);
+void __stdcall FlowState130_PromptResult(int result, C_vt_003AC130 *state);
+
+// FUNCTION: 0x0006eee0
+void C_vt_003AC130::OnMessage(int msg, int a, int b, int c)
+{
+    SFlowState130 *self = static_cast<SFlowState130 *>(static_cast<CState *>(this));
+    switch (msg) {
+    case FLOW_MSG_ENTER:
+        if (reinterpret_cast<const char *>(g_seriesTable)[0x12F]) {
+            g_menuFlow.SetState(kState_260, 0);
+            return;
+        }
+        self->m_mode = 0;
+        g_screenBDF4.Open();
+        break;
+
+    case FLOW_MSG_RESULT:
+        switch (self->m_mode) {
+        case 0:
+            FlowState130_Mode0Result(b, this);
+            break;
+        case 1:
+            FlowState130_PromptResult(b, this);
+            break;
+        case 2:
+            FlowState130_PromptResult2(b, this);
+            break;
+        }
+        break;
+    }
+}
+
 // FUNCTION: 0x0006ef70
 // The lobby menu's result codes while the menu itself is up (mode 0): picks the next flow state
 // or opens one of the prompts (modes 1 and 2).
@@ -75,49 +120,6 @@ void __stdcall FlowState130_PromptResult(int result, C_vt_003AC130 *state)
     case 3:
         static_cast<SFlowState130 *>(static_cast<CState *>(state))->m_mode = 0;
         g_screenBDF4.Open();
-        break;
-    }
-}
-
-// Same body as PromptResult, written twice in the source (the linker folds them into 0x6F0C0).
-void __stdcall FlowState130_PromptResult2(int result, C_vt_003AC130 *state)
-{
-    CONV_STACK(state);
-    switch (result) {
-    case 1:
-    case 3:
-        static_cast<SFlowState130 *>(static_cast<CState *>(state))->m_mode = 0;
-        g_screenBDF4.Open();
-        break;
-    }
-}
-
-// FUNCTION: 0x0006eee0
-void C_vt_003AC130::OnMessage(int msg, int a, int b, int c)
-{
-    SFlowState130 *self = static_cast<SFlowState130 *>(static_cast<CState *>(this));
-    switch (msg) {
-    case FLOW_MSG_ENTER:
-        if (reinterpret_cast<const char *>(g_seriesTable)[0x12F]) {
-            g_menuFlow.SetState(kState_260, 0);
-            return;
-        }
-        self->m_mode = 0;
-        g_screenBDF4.Open();
-        break;
-
-    case FLOW_MSG_RESULT:
-        switch (self->m_mode) {
-        case 0:
-            FlowState130_Mode0Result(b, this);
-            break;
-        case 1:
-            FlowState130_PromptResult(b, this);
-            break;
-        case 2:
-            FlowState130_PromptResult2(b, this);
-            break;
-        }
         break;
     }
 }

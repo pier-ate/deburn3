@@ -21,7 +21,7 @@ static void (*volatile g_adClob2)();
 static volatile int g_adSink[32];
 static CVec4 *volatile g_adAligned;
 
-extern float g_fe_56B3D8;
+
 void *volatile g_adEscape[] = { &g_feFade.m_screen, &g_feFade.m_19fd, &g_feFade.m_startFlag, &g_feFade.m_timer,
                                 &g_feFade.m_phase, &g_textBank, &g_feFade.m_strings.m_next };
 

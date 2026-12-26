@@ -1,0 +1,82 @@
+// app_r006. Part of feloadtask.cpp until q2x (tools/filesplit.py; the evidence is in
+// config/xcu/row_functions.csv).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/oldnames.h"
+#include "core/inobject.h"
+#include "core/defs.h"
+#include "core/conv.h"
+#include <xtl.h>
+#include <stdio.h>
+#include <string.h>
+#include "input/options.h"
+#include "cg1/statemachine.h"
+#include "app/racetask.h"
+#include "app/feloadtask.h"
+#include "frontend/screenmgr.h"
+#include "frontend/felobby.h"
+#include "frontend/widgetmgr.h"         // g_widgetMgr.m_w60C0.m_slotB (the lobby cursor; esc71)
+#include "audio/musicplayer.h"
+#include "game/raceobj.h"
+#include "app/appstate.h"
+#include "render/graphicsmgr.h"
+#include "cg1/audioengine.h"
+#include "core/valuedb.h"
+#include "game/eventrequest.h"
+#include "frontend/loadscreen.h"
+#include "frontend/menuflow.h"
+#include "audio/soundmgr.h"
+#include "audio/trackaudio.h"
+#include "cg1/audiostream.h"
+#include "gamemodes/statustable_aae48.h"
+#include "game/locks.h"
+#include "world/environment.h"
+#include "world/trackbloom.h"
+#include "net/netsession_min.h"
+#include "game/statustable.h"
+#include "audio/sfxplayer.h"
+#include "core/loadqueue.h"
+#include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 6 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krStateMachineValue250 = 250.0f;                            // no reader found, the meaning is not known
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants6(float r) { return r * krStateMachineValue250 + r * krHalfFrame; }
+
+// FUNCTION: 0x000146e0 ?SetState@CStateMachine@@
+void CStateMachine::SetState(CgsID id, int arg)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(id);
+    CState *next = FindState(id);
+    if (m_current == next)
+        return;
+    OnLeave(next, arg);
+    CState *prev = m_current;
+    m_current = next;
+    if (m_clock) {
+        m_enterTime = m_clock->m_time;
+        if (next)
+            next->m_enterTime = m_clock->m_time;
+    }
+    OnEnter(prev, arg);
+}

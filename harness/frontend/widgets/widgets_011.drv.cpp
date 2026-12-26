@@ -1,6 +1,5 @@
 // Harness driver for src/frontend/widgets/widgets_011.cpp (Func_EDDC0, 0xEDDC0).
 #define FE_WIDGETMGR
-#define FE_FEFREE
 #define FE_ALLOC
 #define FE_FONTTEXT
 #define FE_FONTTEXT_GAMEBODY
@@ -13,6 +12,7 @@
 #include "track/texdict.h"
 #include "common/align.h"
 #include "common/litpool.h"             // m31w: the literal pool as the link finds it (0xEDDC0)
+#include "frontend/widgets/feheap.standins.h"
 
 extern float g_fe_571E20;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571E20
@@ -20,7 +20,6 @@ extern float g_fe_571E20;
 void *volatile g_edEscape[] = { &g_feFade.m_texDict.m_textureId, &g_hudTextures, &g_textBank };
 
 void C_vt_003AB548::Slot0(int arg) {}
-void C_vt_003AB548::Release() { g_feClob(); }
 
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[0] = (int)spr; }
 
@@ -62,4 +61,12 @@ static __declspec(noinline) bool CallAligned(C_vt_003AB548 *w, int kind, int tex
 extern "C" __declspec(dllexport) bool HarnessEntry(int kind, int textId)
 {
     return CallAligned(&g_widgetMgr.m_w4AA0, kind, textId);
+}
+
+// ---- the driver of C_vt_003AB548.cpp until q2x (tools/filemerge.py) ----
+C_vt_003AB548 g_w548;
+
+extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003AB548(CFeWidget *w)
+{
+    w->Release();
 }

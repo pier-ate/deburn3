@@ -1,10 +1,34 @@
 // C_vt_003ABEA4: the game's source file of row 237 of config/xcu/header_profiles.csv. Part of screens_026.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+
+const float krWorstLapTime = 3.402823466e+38f;
+
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"            // g_k3A7950 g_k3A1234
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screens_026.h"
@@ -31,6 +55,25 @@
 #include "frontend/fetext.h"
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
+
+// The file's own constants, in the game's order (row 237 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krRankTextHeight   = 35.0f;
+const float krHeadingGap       = 13.0f;
+const float krFirstColumnWidth = 40.0f;
+extern const int kBoardHeadingTexts[4] = { 0x246, 0x247, 0x248, 0x249 };   // 0x00392114
+extern const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // 0x00392124
+extern const char g_cpuNames[5][10] = { { "CPU 1" }, { "CPU 2" }, { "CPU 3" }, { "CPU 4" }, { "CPU 5" } };   // 0x0039213C read by C_vt_003AC150.cpp
+
+// One object of two compiler numbers stands here in the game (ownconsts.py: hidden objects); a zero vector leaves nothing in .data. Its name is a guess.
+const CVec2 kBoardPivot(0.0f, 0.0f);
+extern const float krBoardAnchorX = krMenuRightMargin;                  // 0x0056C5C4 30
+extern const float krBoardTop = krListTop + 10.0f;                      // 0x0056C59C 95
+extern const float krPanelSpan = krMenuPageRightEdge - krMenuRightMargin; // 0x0056C570 580
+extern const float krTableHeight = (krListBottom - krListTop) - 20.0f;  // 0x0056C5BC 305
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants237(float r) { return r * krWorstLapTime + r * krRankTextHeight + r * krHeadingGap + r * krFirstColumnWidth + r * krPopupWidth; }
 
 // 0x8A730 (this=EAX, player=EDI): the online screens' shared per-frame update (C_vt_003AC084.cpp).
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
@@ -117,14 +160,11 @@ static __forceinline void BoardSignedDigits(UTF16 *p, unsigned n)
 // Layout constants of the leaderboard (the cell widths/heights are game data at 0x3EAFF4, the four
 // screen-rect floats are file-statics of this TU's data).
 extern float g_boardCellSizes[9];  // 0x003EAFF4 (b6x: a table of its own, not g_fe_3EAFEC's [2]-[10])
-extern float g_fe_56C570, g_fe_56C59C, g_fe_56C5BC, g_fe_56C5C4;   // 0x0056C570, 0x0056C59C, 0x0056C5BC, 0x0056C5C4
 struct SFeCell026 { float a; float b; bool c; };                // 12 bytes
 extern SFeCell026 g_fe_467980[14];                              // 0x00467980
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3750 (callback; only its address is stored)
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                          // 0x1C4750 (callback; only its address is stored)
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                                         // 0x1C4850 (callback; only its address is stored)
-
-static const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // 0x00392124
 
 // The record copy without the dead 16-byte object of CopyCellRecord (this function's `and esp,-16`
 // comes from its callees, and the extra object costs a 0x10 frame).
@@ -149,10 +189,6 @@ static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextReco
 extern float g_boardCellSizes[9];
 extern UTF16 g_fe_467A28[9][5][35];
 SOnlineBoardRow g_onlineBoard[8];                        // 0x004686C0
-extern float g_fe_56C5C4;
-extern float g_fe_56C59C;
-extern float g_fe_56C570;
-extern float g_fe_56C5BC;
 
 // FUNCTION: 0x00088890
 // Opens a leaderboard screen with the widget mask `mask`: clears the eight board rows, shows the
@@ -422,7 +458,7 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
     }
 
     {
-        float v1 = g_fe_56C5C4, v2 = g_fe_56C59C, v3 = g_fe_56C570, v4 = g_fe_56C5BC;
+        float v1 = krBoardAnchorX, v2 = krBoardTop, v3 = krPanelSpan, v4 = krTableHeight;
         *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
         *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
         *(CVec2 *)((char *)screen + 0x18) = CVec2(v3, v4);

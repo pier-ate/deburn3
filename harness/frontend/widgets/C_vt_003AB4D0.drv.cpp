@@ -155,6 +155,7 @@ extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_sink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
+#include "frontend/randomunlock.h"
 // 0xD6D20 is the real body in the src file now. Its callees:
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[7] = (int)spr; }   // 0xF29B0 (address taken only)
 CFeFlashSprite g_flashA, g_flashB;
@@ -333,3 +334,24 @@ char g_menuFlowStorage[0x970];
 void *volatile g_drvEscape4[] = { g_menuFlowStorage };
 
 void *volatile g_drvEscapeInit[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };
+// ---- the driver of widgets_006.cpp until q2x (tools/filemerge.py) ----
+const CgsID g_ev0[2] = { 5, 6 };
+
+// 0x1582D0 GetEventTrack (cdecl, outside... in LTCG but address-taken: standard).
+static volatile CgsID g_trackSink;
+PIN_FUNC(GetEventTrack);
+
+
+extern "C" __declspec(dllexport) int HarnessEntry_widgets_006()
+{
+    CB3SatNavComponent *w = &g_widgetMgr.m_w0070;
+    CgsID a = w->CurrentTrack();
+    CgsID b = w->SelectedId();
+    g_feSink[5] = (int)(a + b);
+    CVec2 aligned(1.0f, 2.0f);
+    g_feSink[3] = (int)&aligned;
+    g_feSink[4] = (int)&g_feFade.m_texDict.m_textureId;
+    if (w->IsSelectedLocked())       // 0x7480C: test al,al
+        g_feClob();
+    return 0;
+}

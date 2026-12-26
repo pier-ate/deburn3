@@ -1,7 +1,28 @@
 // Widget C_vt_003AB508 (g_widgetMgr+0x5A80) (config/tu_split.csv tu 287, 0xBC4F0-0xBCA70,
 // .CRT$XCU segment 272: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -14,10 +35,14 @@
 #include "render/graphicsmgr.h"
 
 #include "core/vec2init.h"
+
+// The file's own constants, in the game's order (row 286 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMessageTextSize = 24.0f;
+
+const float krHintTextCentreLineX = krMenuCentreX;                      // 0x0056FF78 320
+const float krHintY = krTilePixels * 17.0f;                             // 0x0056FF00 272
 extern SVec2Init g_fe_406850Data;  // 0x00406850 (.data, 288 x 112: the root's position)
 #define g_fe_406850 ((CVec2 &)g_fe_406850Data)
-extern float g_fe_56FF78;               // 0x0056FF78
-extern float g_fe_56FF00;               // 0x0056FF00
 extern CFeTextBoxParams g_fe_56FF58;    // 0x0056FF58 (offset 0,0; size 24; scale 1; g_graphicsManager.m_fontSmall; -1, -1)
 
 // 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
@@ -63,7 +88,7 @@ bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
     m_active = true;
     m_0B = false;
     CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
-    float w = g_fe_56FF78;
+    float w = krHintTextCentreLineX;
     unsigned short *p0 = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x10;
     Raw<unsigned short *>(0xC) = p0;
@@ -75,7 +100,7 @@ bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
     Raw<unsigned short *>(0x14) = p2;
     Raw<CVec2>(0x18) = g_fe_406850;
     Raw<CVec2>(0x20) = CVec2(0.0f, 0.0f);   // the panel's pivot
-    Raw<CVec2>(0x28) = CVec2(w, g_fe_56FF00);
+    Raw<CVec2>(0x28) = CVec2(w, krHintY);
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
     m_root->pos = *(CVec2 *)&Raw<CVec2>(0x18);
     m_30 = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
@@ -84,7 +109,7 @@ bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
     m_items[2] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
     m_items[3] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
     m_items[4] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
-    float height = 24.0f;
+    float height = krMessageTextSize;
     CFeSpriteDef *s0 = m_items[0];
     {
         CVec2 pivot(0.0f, 0.0f);
@@ -126,7 +151,7 @@ bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
     g_fe_56FF58.offset = CVec2(0.0f, 0.0f);
     g_fe_56FF58.scale = 1.0f;
     g_fe_56FF58.font = g_graphicsManager.m_fontSmall;
-    g_fe_56FF58.size = 24.0f;
+    g_fe_56FF58.size = krMessageTextSize;
     g_fe_56FF58.a = -1;
     g_fe_56FF58.b = -1;
     if (*c)
@@ -137,7 +162,7 @@ bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 pos(16.0f, m_items[0]->pos.y + 25.0f);
-        s4->SetupTextBox(g_fe_56FF78 - 32.0f, &pos, &pivot, &g_feFade, Raw<unsigned short *>(0x14), &g_fe_56FF58, 0x65, 0);
+        s4->SetupTextBox(krHintTextCentreLineX - 32.0f, &pos, &pivot, &g_feFade, Raw<unsigned short *>(0x14), &g_fe_56FF58, 0x65, 0);
     }
     {
         CFeSpriteDef *box = m_items[4];
@@ -179,6 +204,4 @@ void C_vt_003AB508::Release()
 #include "core/vec2init.h"
 SVec2Init g_fe_406850Data = { 288.0f, 112.0f };          // 0x00406850
 CFeTextBoxParams g_fe_56FF58;                            // 0x0056FF58
-float g_fe_56FF78 = StartValue(320.0f);                  // 0x0056FF78
-float g_fe_56FF00 = StartValue(272.0f);                  // 0x0056FF00
 // ==== end of data ====

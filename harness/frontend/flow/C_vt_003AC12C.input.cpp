@@ -1,8 +1,7 @@
 // CInput::MarkActive (game_006) / GetPads (game_002) as stand-ins: the real bodies give the real
 // conventions (MarkActive: this=EDX, player=AL). ReleasePlayers (0x21920, this=EDI) is a stand-in.
-#include "../../../src/game/game_006.cpp"
-#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "../../../src/game/game_002.cpp"
+#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 
 // Unused by the case; defined so the included files link.
 static volatile int g_inSink;

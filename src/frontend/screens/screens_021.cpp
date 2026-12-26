@@ -1,8 +1,29 @@
 // Front-end screens TU (config/tu_split.csv tu 223, 0x817D0-0x828F0): the goal list screen
 // C_vt_003ABEB4 and its text helpers, and the goal group screen C_vt_003AC004.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "gamemodes/racestats.h"
 #include "render/graphicsmgr.h"
 extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pulls in <xtl.h>)
@@ -17,6 +38,23 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #include "game/raceobj.h"
 #include "core/conv.h"
 extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets_009)
+
+#include "game/savegame.h"
+#include "profile/calculateddata.h"
+#include "camera/cartables.h"
+#include "camera/tracktables.h"
+#include "frontend/C_vt_003ABEE4.h"
+#include "core/assign.h"
+
+// The file's own constants, in the game's order (row 225 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const wchar_t kNoGoalText[] = L"---";    // 0x003913F8 (p5x: a constant array in the game)
+const float krGoalColumnGap = 40.0f;
+
+const float krRevealSeconds = krFadeLevel;                              // 0x0056BDA0 0.35
+const float krGoalTextSize = krTilePixels * 1.5f;                       // 0x0056BD78 24
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants225(float r) { return r * krGoalColumnGap + r * krPopupWidth; }
 
 // FUNCTION: 0x000817d0
 void FormatCountText(UTF16 *dst, int value)
@@ -153,9 +191,6 @@ void C_vt_003ABEB4::Slot0()
         GoalArrowsFirst();
     }
 }
-
-#include "game/savegame.h"
-#include "profile/calculateddata.h"
 extern const int g_carTextIds[];        // 0x0039FFB8
 
 // "n of m" for one region: the entries above level 0, and all of them.
@@ -165,15 +200,9 @@ CgsID SelectedTrackA();                 // 0x0001BA90
 CgsID SelectedTrackB();                 // 0x0001BB80
 CgsID CarAOf(const SProfileRecord *r);  // 0x0001BAB0 (record=EAX)
 CgsID CarBOf(const SProfileRecord *r);  // 0x0001BBA0 (record=EAX)
-#include "camera/cartables.h"
-#include "camera/tracktables.h"
-#include "frontend/C_vt_003ABEE4.h"
-#include "core/assign.h"
 
 // A macro (historical: an inline_depth(0) region around WStrCpy would have kept a helper out of line; esc41 dropped that region).
 #define FormatSigned(out_, value_)                                                      do {                                                                                    UTF16 *o_ = (out_);                                                                 int    v_ = (value_);                                                               if (v_ < 0) {                                                                           v_ = -v_;                                                                           *o_++ = g_minusSign;                                                                    }                                                                                   IntToWStr(o_, v_, 1, g_thousandSep);                                            } while (0)
-
-extern const wchar_t kNoGoalText[] = L"---";    // 0x003913F8 (p5x: a constant array in the game)
 
 // The game calls the plain WStrCopy (0x1B2DF0, R6e) out of line here (esc41: was inline_depth(0) around WStrCpy).
 
@@ -333,44 +362,9 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     return true;
 }
 
-// The empty row of RefreshGoalTexts. The deleted CVec4 (conv.h) keeps the game's `and esp,-16` frame without being
-// an aligned object of RefreshGoalTexts' own body (esc73; an empty helper holding only the CVec4 lost the frame).
-static __forceinline void GoalRowClear(UTF16 *desc, UTF16 *name)
-{
-    CONV_ALIGN16_OBJ();
-    *desc = 0;
-    *name = 0;
-}
-
-// FUNCTION: 0x00082290
-// Fills the five visible rows: the goal's name (m_data+0x2BC + 0x58 * row) and its description.
-void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen)
-{
-    char   *base  = (char *)screen;
-    int     row   = 0;
-    UTF16  *name  = (UTF16 *)(base + 4);
-    UTF16  *desc  = (UTF16 *)(base + 0x2C0);
-    for (; row < 5; row++, name += 30, desc += 44) {
-        int goal = *(int *)(base + 0x720) + row;
-        if (goal < 0 || goal >= 30) {
-            GoalRowClear(desc, name);
-        } else {
-            const UTF16 *text = g_textBank->strings[g_goalNameIds[goal]];
-            if (text) {
-                WStrCpy(desc, text);
-            } else {
-                desc[0] = '?';
-                desc[1] = 0;
-            }
-            FormatGoalText(goal, 1, name);
-        }
-    }
-}
-
 // The goal list screen's data as Func_82010 lays it out (C_vt_003ABEB4 keeps it as padding):
 // five name cells and five description cells (0x50-byte rows whose sprite starts 0x20 in), the
 // column table and the list layout the 0xECB60 widget takes.
-extern float g_fe_56BD78;               // 0x0056BD78 (text scale)
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
@@ -465,7 +459,7 @@ bool C_vt_003ABEB4::Func_82010()
             v->columns[i].x = 0.0f;
         else
             v->columns[i].x = g_k3A35C4;
-        v->columns[i].y = g_fe_56BD78;
+        v->columns[i].y = krGoalTextSize;
         v->columns[i].flag = false;
     }
     CVec2 left(0.0f, 0.5f);
@@ -474,13 +468,13 @@ bool C_vt_003ABEB4::Func_82010()
         *(CVec2 *)v->descRows[i].cell.pivot = left;
         *(CVec4 *)v->descRows[i].cell.colour = colour;
         v->descRows[i].cell.text = v->descs[i];
-        v->descRows[i].cell.scale = g_fe_56BD78;
+        v->descRows[i].cell.scale = krGoalTextSize;
         v->descRows[i].cell.font = g_graphicsManager.m_fontSmall;
         v->descRows[i].cell.m_2C = 0;
         *(CVec2 *)v->nameRows[i].cell.pivot = right;
         *(CVec4 *)v->nameRows[i].cell.colour = colour;
         v->nameRows[i].cell.text = v->names[i];
-        v->nameRows[i].cell.scale = g_fe_56BD78;
+        v->nameRows[i].cell.scale = krGoalTextSize;
         v->nameRows[i].cell.font = g_graphicsManager.m_fontSmall;
         v->nameRows[i].cell.m_2C = 0;
         v->hooks[i][0].draw = (void (*)())DrawFeCellFitB;       // m23w: [row][column], not [2 * i + column]
@@ -496,6 +490,40 @@ bool C_vt_003ABEB4::Func_82010()
     g_widgetMgr.m_w49D0.Func_ECB60(&origin, &size, 1, &zero, true, v->m_618, &v->m_pad704[0]);
     RefreshGoalTextsW(this);
     return true;
+}
+
+// The empty row of RefreshGoalTexts. The deleted CVec4 (conv.h) keeps the game's `and esp,-16` frame without being
+// an aligned object of RefreshGoalTexts' own body (esc73; an empty helper holding only the CVec4 lost the frame).
+static __forceinline void GoalRowClear(UTF16 *desc, UTF16 *name)
+{
+    CONV_ALIGN16_OBJ();
+    *desc = 0;
+    *name = 0;
+}
+
+// FUNCTION: 0x00082290
+// Fills the five visible rows: the goal's name (m_data+0x2BC + 0x58 * row) and its description.
+void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen)
+{
+    char   *base  = (char *)screen;
+    int     row   = 0;
+    UTF16  *name  = (UTF16 *)(base + 4);
+    UTF16  *desc  = (UTF16 *)(base + 0x2C0);
+    for (; row < 5; row++, name += 30, desc += 44) {
+        int goal = *(int *)(base + 0x720) + row;
+        if (goal < 0 || goal >= 30) {
+            GoalRowClear(desc, name);
+        } else {
+            const UTF16 *text = g_textBank->strings[g_goalNameIds[goal]];
+            if (text) {
+                WStrCpy(desc, text);
+            } else {
+                desc[0] = '?';
+                desc[1] = 0;
+            }
+            FormatGoalText(goal, 1, name);
+        }
+    }
 }
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
@@ -624,5 +652,4 @@ int g_goalNameIds[30] = {                                // 0x003EAF58
     1239, 1200, 1201, 1202, 1204, 1205, 1206, 1209, 1210, 1211, 1212, 1213, 1214, 1215, 1216, 1217, 1218, 1219, 1220,
     1221, 1222, 1223, 1224, 1226, 1227, 1228, 1229, 1231, 1233, 1237,
 };
-float g_fe_56BD78 = StartValue(24.0f);                   // 0x0056BD78
 // ==== end of data ====

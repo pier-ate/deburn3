@@ -6,6 +6,11 @@
 #include "core/maths.h"
 #include "core/defs.h"
 
+// The out-of-line copy of the header inline (score.cpp's range, 19 callers). Recorded here
+// because this TU's harness builds it (ScoreEvent calls it, PostAwardC3 inlines it).
+// FUNCTION: 0x00199350 ?Post@CScoreCombo@@
+HEADER_INLINE(bool CScoreCombo::Post(int msg, int value, int mask, bool force))
+
 // FUNCTION: 0x00199d60
 // Posts award 0xC3 (PostMessage inlined). One caller (0x29E68, game-mode rules).
 void CScoreCombo::PostAwardC3()
@@ -37,7 +42,31 @@ void CScoreCombo::ScoreEvent(int event)
     }
 }
 
-// The out-of-line copy of the header inline (score.cpp's range, 19 callers). Recorded here
-// because this TU's harness builds it (ScoreEvent calls it, PostAwardC3 inlines it).
-// FUNCTION: 0x00199350 ?Post@CScoreCombo@@
-HEADER_INLINE(bool CScoreCombo::Post(int msg, int value, int mask, bool force))
+// ---- score_005.cpp before the merge (tools/filemerge.py) ----
+// FUNCTION: 0x00199eb0
+// Award 0xC5 + type (types 0..2) with a value; CScoreCombo::Post inlined three times and
+// tail-merged. One caller (0x25E4B, game-mode rules).
+void CScoreCombo::PostAward(int type, int value)
+{
+    switch (type) {
+    case 0:
+        Post(0xC5, value, 3, false);
+        break;
+    case 1:
+        Post(0xC6, value, 3, false);
+        break;
+    case 2:
+        Post(0xC7, value, 3, false);
+        break;
+    }
+}
+
+// ---- score_006.cpp before the merge (tools/filemerge.py) ----
+// FUNCTION: 0x0019a030
+// Two callers (0x18F4F9, 0x18F53F, this = racer+0x11F4).
+int CScoreCombo::CurrentEvent() const
+{
+    if (m_kind > 0)
+        return m_lastEvent;
+    return 0;
+}

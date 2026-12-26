@@ -1,13 +1,55 @@
 // Speedometer widget (provisional; config/tu_split.csv tu 108, 0x59850-0x59D20, .CRT$XCU seg 102).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "hud/speedwidget.h"
 #include "core/rdataconst.h"
 
 #include <float.h>
 #include "render/graphicsmgr.h"
+#include "hud/racestate.h"
+#include "hud/hud013widget.h"
+#include "core/textbank.h"
 
-static float kBarHeight = 27.0f;        // 0x0054FCCC
-static float kUnitHeight = 27.0f;       // 0x0054FCDC
+// The file's own constants, in the game's order (row 115 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krSpeedUnitInset    = 18.0f;
+const float krSpeedBarWidth     = 168.0f;
+const float krSpeedNumberGap    = 6.0f;
+const float krSpeedNumberHeight = 48.0f;
+const float krSpeedNumberScale  = 1.5f;
+const float krSpeedUnitScale    = 1.25f;
+
+const float krSpeedoBarSizeY = krHudPanelGap;                           // 0x0054FCCC 27
+const float krSpeedUnitHeight = krHudPanelGap;                          // 0x0054FCDC 27
+
+// ---- from hud_013.cpp (tools/filemerge.py --move) ----
+// FUNCTION: 0x00059840
+// esc519 test: `extern inline` (0x16C4B0 spills an XMM value across it).
+extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const
+{
+    return speed;
+}
+// ---- end of it ----
+
 
 // FUNCTION: 0x00059850
 // The number position is built field by field (y, then np, then x inside the colour block): np taken between
@@ -33,7 +75,7 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
         unitText = g_textBank->strings[TEXT_UNIT_KMH];
 
     CHudSprite *bar = m_sprites[BAR];
-    CVec2 size(168.0f, kBarHeight);
+    CVec2 size(krSpeedBarWidth, krSpeedoBarSizeY);
     float texel = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float u = texel * 38.0f;
     float v = texel * 19.0f;
@@ -48,24 +90,24 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
-        CVec2 pos(-18.0f, kBarHeight * -0.3f);
-        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, kUnitHeight, 1.25f, unitText, 0x11, FLT_MAX);
+        CVec2 pos(-krSpeedUnitInset, krSpeedoBarSizeY * -0.3f);
+        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krSpeedUnitHeight, krSpeedUnitScale, unitText, 0x11, FLT_MAX);
     }
 
     m_text[0] = '0';
     m_text[1] = 0;
     CHudSprite *unit = m_sprites[UNIT];
     CVec2 at;
-    at.y = g_graphicsManager.m_font->baseline * kUnitHeight + unit->pos.y;
+    at.y = g_graphicsManager.m_font->baseline * krSpeedUnitHeight + unit->pos.y;
     CVec2 *np = &m_numberPos;
-    at.x = unit->pos.x - 6.0f;
+    at.x = unit->pos.x - krSpeedNumberGap;
     np->y = at.y;
     {
         float t = g_k3A55F8;
         np->x = at.x;
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, t);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
-        m_sprites[NUMBER]->SetText(np, &pivot, &g_hudManager.colourLo, &colour, 48.0f, 1.5f, m_text, 0x31, FLT_MAX);
+        m_sprites[NUMBER]->SetText(np, &pivot, &g_hudManager.colourLo, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text, 0x31, FLT_MAX);
     }
     m_shownSpeed = 0.0f;
     return true;
@@ -78,13 +120,13 @@ void CB3HUDSpeedo::Update(float dt)
     if (m_shownSpeed != car->speed) {
         float speed;
         if (g_language == 0 || g_language == 1)
-            speed = car->speed * g_k38994C;   // m/s to mph
+            speed = car->speed * krMpsToMph;   // m/s to mph
         else
             speed = car->speed * 3.6f;          // m/s to km/h
         FormatInt(m_text, (int)speed);
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
-        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &pivot, &g_hudManager.colourLo, &colour, 48.0f, 1.5f, m_text, 0x71, FLT_MAX);
+        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &pivot, &g_hudManager.colourLo, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text, 0x71, FLT_MAX);
         m_shownSpeed = m_car->speed;
     }
 }

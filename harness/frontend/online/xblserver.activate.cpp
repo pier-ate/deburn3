@@ -71,7 +71,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 }
 
 extern CVec2 g_fe_4A2F00;
-extern float g_fe_56E574;
+
 CFeTextBoxParams g_feTextBoxParams;
 // g_fe_56E574 (the box height ShowTextPanel gets by value) is not escaped: the game loads it at its use,
 // after the first Alloc (match_m21).

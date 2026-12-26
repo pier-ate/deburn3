@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/gamemodes/gamemodes_013.cpp.
 #define NEED_GETQUERYVALUE
 #define NEED_SLOT63
@@ -80,11 +81,11 @@ void *volatile g_d13Esc[] = { &g_session, &g_73B938 };
 
 // Stand-ins
 #define g_fe_463C65 IN_OBJECT(g_eventRequest, 0x175, bool *)  // 0x00463C65
-float g_minBoostTime = 1.0f;
+extern float g_minBoostTime;
 float g_boostEarnBase = 720.0f;
-float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };
-float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };
-float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };
+extern float g_boostBarSizes[4];
+extern float g_boostEarningMult[4];
+extern float g_boostRate[4];
 // 0x1979E0 (real body shape): progress=EAX, other=ECX.
 void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
 {
@@ -309,7 +310,7 @@ void CScoreCombo::PostAwardC3()
     g_sink13 += m_lastEvent;
 }
 // 0x17A530 (real body): this=ESI, amount on the stack, ret 4.
-#include "../../src/score/score_001.cpp"
+#include "../../src/score/boostbar.cpp"
 // 0x102C70 (real body): m=EAX.
 void PostMsg0A(CNetMsgHeader *m)
 {
@@ -606,6 +607,7 @@ void *volatile harness_escape3[] = { &g_hudManager, &g_audioTime, &g_fe_463C65 }
 
 // Overrides of 0x3A9EA0 / 0x3A98A0 that belong to other TUs.
 bool C_vt_003A9EA0::V01() { return true; }
+bool C_vt_003A9EA0::Slot63() { return m_state == 9; }
 void C_vt_003A9EA0::V02() { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink13 = 2; }
 void C_vt_003A9EA0::OnQuit() { g_sink13 = 7; }
 bool C_vt_003A9EA0::V33(int) { return false; }

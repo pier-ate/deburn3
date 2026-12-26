@@ -3,41 +3,93 @@
 // artist, title and album slides in at the bottom of the screen, stays for a while and slides
 // away. Split correction: 0x2EB50 (CB3EATraxDisplay::Render, which calls Update) belongs here too; the
 // split put it at the start of radialblur.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/byval.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/maths.h"
 #include "game/input.h"              // g_timeNow
 #include "render/eatrax.h"
 #include "render/graphicsmgr.h"
 
+// The file's own constants, in the game's order (row 58 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPanelX         = 26.0f;
+const float krPanelY         = 400.0f;
+const float krPanelWidth     = 330.0f;
+const float krPanelHeight    = 64.0f;
+const float krBadgeLeftU     = 0.0078125f;                              // the logo in the panel's texture (128 x 64)
+const float krBadgeRightU    = 0.3984375f;
+const float krBadgeTopV      = 0.109375f;
+const float krBadgeBottomV   = 0.890625f;
+const float krDiscLeftU      = 0.4296875f;                              // the disc: half of it, mirrored
+const float krDiscCentreU    = 0.671875f;
+const float krDiscTopV       = 0.015625f;
+const float krDiscBottomV    = 0.984375f;
+const float krBarLeftU       = 0.6796875f;                              // the bar, its cap and the end piece
+const float krCapLeftU       = 0.78125f;
+const float krEndLeftU       = 0.83203125f;
+const float krEndRightU      = 0.93359375f;
+const float krDiscCentreY    = 0.5f;
+const float krDiscHalfHeight = 0.5f;
+const float krPanelRate      = 1.2f;
+const float krDiscTime       = 0.375f;                                  // seconds of the four steps
+const float krBarTime        = 0.375f;
+const float krTextTime       = 0.25f;
+const float krHoldTime       = 0.25f;
+const float krTextMargin     = 5.0f;                                    // pixels
+
+// Overshoot coefficients of the pop-in curves (1-a)t^2 + at: peaks of 1.25 and 1.6. The game has them as plain numbers behind guarded (dynamic) start values.
+inline float krBarOvershoot() { return 3.618f; }
+inline float krBadgeOvershoot() { return 5.1595917f; }
+const float krBarFirstEdgeV = krDiscTopV;                               // 0x004D6108 0.015625
+const float krPieceEndCoord = krDiscBottomV;                            // 0x004D612C 0.984375
+const float krDiscCentreAtX = krPanelHeight * 0.5f / krPanelWidth;      // 0x004D6154 0.0969697
+const float krEmblemHalfY = (krBadgeBottomV - krBadgeTopV) / (krDiscBottomV - krDiscTopV) * 0.5f; // 0x004D60D8 0.403226
+const float krBadgeHalfSize = krEmblemHalfY * (krPanelHeight / krPanelWidth); // 0x004D6148 0.0782014 square on the screen
+const float krDiscRadius = krPanelHeight * 0.5f / krPanelWidth;         // 0x004D6104 0.0969697
+const float krBarCapWidthShare = (krEndLeftU - krCapLeftU) * 128.0f / 62.0f * (krPanelHeight / krPanelWidth); // 0x004D6114 0.0203324
+const float krEndWidthOnPanel = (krEndRightU - krEndLeftU) * 128.0f / 62.0f * (krPanelHeight / krPanelWidth); // 0x004D60E8 0.0406647
+const float krBarWidth = 1.0f - krDiscCentreAtX - krEndWidthOnPanel;    // 0x004D60EC 0.862366
+const float krTextX = (62.0f + krTextMargin) / krPanelWidth;            // 0x004D60E4 0.20303
+const float krLabelLimit = 1.0f - krTextX - krEndWidthOnPanel - krBarCapWidthShare * 0.75f; // 0x004D6130 0.741056
+const float krLine1Y = krTextMargin / krPanelHeight;                    // 0x004D6124 0.078125
+const float krFirstLineScale = 22.0f / krPanelHeight;                   // 0x004D60F0 0.34375
+const float krLine2TopY = 24.0f / krPanelHeight;                        // 0x004D614C 0.375
+const float krLine2LetterHeight = 18.0f / krPanelHeight;                // 0x004D6144 0.28125
+const float krAlbumNameBaseY = 39.0f / krPanelHeight;                   // 0x004D60F8 0.609375
+const float krAlbumSize = 18.0f / krPanelHeight;                        // 0x004D60C4 0.28125
+const float krBarDone = krDiscTime + krBarTime;                         // 0x004D6134 0.75
+const float krTextInFull = krBarDone + krTextTime;                      // 0x004D6118 1
+const float krPanelEnd = krTextInFull + krHoldTime;                     // 0x004D60E0 1.25
+const float krSwapSlide = krDiscTime + krBarTime * 0.5f;                // 0x004D6100 0.5625 a new song waits for this point
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants58(float r) { return r * krBadgeLeftU + r * krBadgeRightU + r * krDiscLeftU + r * krDiscCentreU + r * krBarLeftU + r * krDiscCentreY + r * krDiscHalfHeight + r * krPanelRate; }
+
 // TU-local constants (dynamically initialised; .CRT$XCU 843-863). Mostly the panel's layout in
 // units of its size and UVs in the panel texture. Placeholder names.
-static float kTexV0         = 0.015625f;        // 0x004D6108
-static float kTexV1         = 0.984375f;        // 0x004D612C
-static float kBarLeft       = 0.0969696939f;    // 0x004D6154 (32/330: the disc's centre)
-static float kLogoSize      = 0.403225809f;     // 0x004D60D8
-static float kLogoSizeX     = kLogoSize * 0.193939388f;         // 0x004D6148 (64/330: square)
-static float kDiscRadius    = 0.0969696939f;    // 0x004D6104
-static float kCapWidth      = 0.0203323551f;    // 0x004D6114
-static float kEndWidth      = 0.0406647101f;    // 0x004D60E8
-static float kBarWidth      = 0.862365544f;     // 0x004D60EC 1 - kBarLeft - kEndWidth, rounded after each step at start-up (q3x: the compiler folds it one unit higher)
-static float kTextLeft      = 0.203030303f;     // 0x004D60E4
-static float kTextWidth     = 1.0f - kTextLeft - kEndWidth - kCapWidth * 0.75f;    // 0x004D6130
-static float kLine1Y        = 0.078125f;        // 0x004D6124
-static float kLine1Scale    = 0.34375f;         // 0x004D60F0
-static float kLine2Y        = 0.375f;           // 0x004D614C
-static float kLine2Scale    = 0.28125f;         // 0x004D6144
-static float kLine3Y        = 0.609375f;        // 0x004D60F8
-static float kLine3Scale    = 0.28125f;         // 0x004D60C4
-static float kSlideIn       = 0.75f;            // 0x004D6134
-static float kSlideText     = kSlideIn + 0.25f; // 0x004D6118
-static float kSlideMax      = kSlideText + 0.25f;   // 0x004D60E0
 // Overshoot coefficients of the pop-in curves (1-a)t^2 + at: peaks of 1.25 and 1.6. They are only
 // read through function-local statics, which makes those statics guarded (dynamic) initialisers.
-const float kBarOvershoot = 3.618f;
-const float kLogoOvershoot = 5.1595917f;
 
-static float kSlideSwap     = 0.5625f;          // 0x004D6100
 
 // FUNCTION: 0x0002de40
 // Called once the view has allocated the sprite (0x163B1).
@@ -48,7 +100,7 @@ void InitEATraxSprite(CEATraxSprite *spr)
     white.y = 1.0f;
     white.z = 1.0f;
     white.w = 1.0f;
-    spr->Set(CVec2(26.0f, 400.0f), CVec2(330.0f, 64.0f), white);
+    spr->Set(CVec2(krPanelX, krPanelY), CVec2(krPanelWidth, krPanelHeight), white);
     spr->draw = DrawEATrax;
     spr->info.texture = g_hudTextures->Find("EATrax");
     spr->info.lines[0] = NULL;
@@ -82,22 +134,22 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
     float discScale = 1.0f;
     float textAlpha = 1.0f;
     float barScale = 1.0f;
-    if (slide < kSlideMax) {
-        if (slide > kSlideText) {
-            textAlpha = (slide - kSlideText) * 4.0f;
+    if (slide < krPanelEnd) {
+        if (slide > krTextInFull) {
+            textAlpha = (slide - krTextInFull) * 4.0f;
         } else {
             textAlpha = 0.0f;
-            if (slide > kSlideIn) {
-                static float s_barOvershoot = kBarOvershoot;
+            if (slide > krBarDone) {
+                static float s_barOvershoot = krBarOvershoot();
                 static float s_barSquare = 1.0f - s_barOvershoot;
-                float t = (slide - kSlideIn) * 4.0f;
+                float t = (slide - krBarDone) * 4.0f;
                 float sq = s_barSquare * t * t;
                 barScale = sq + s_barOvershoot * t;
             } else {
                 barScale = 0.0f;
                 if (slide < 0.375f) {
                     if (slide < 0.3f) {
-                        static float s_logoOvershoot = kLogoOvershoot;
+                        static float s_logoOvershoot = krBadgeOvershoot();
                         static float s_logoSquare = 1.0f - s_logoOvershoot;
                         float t = slide * 3.3333333f;
                         float sq = s_logoSquare * t * t;
@@ -111,39 +163,39 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
 
     CVec2 size;                         // the logo's full size, later the text's (the game's one slot)
     CVec2 centre;
-    centre = CVec2(Get(spr->size.x) * kBarLeft, Get(spr->size.y) * 0.5f);
+    centre = CVec2(Get(spr->size.x) * krDiscCentreAtX, Get(spr->size.y) * 0.5f);
     CVec2 *corner = g_2dCorners;
     CVec2 *uv = g_2dUVs;
-    float barWidth = Get(spr->size.x) * kBarWidth * barScale;
+    float barWidth = Get(spr->size.x) * krBarWidth * barScale;
     float x = centre.x;
     if (barWidth > 0.0f) {
-        float segWidth = Get(spr->size.x) * kCapWidth;
+        float segWidth = Get(spr->size.x) * krBarCapWidthShare;
         if (barWidth > segWidth) {
             SetV(corner, x, 0.0f);
-            SetV(uv, 0.6796875f, kTexV0);
+            SetV(uv, 0.6796875f, krBarFirstEdgeV);
             x = (barWidth - segWidth) + x;
             SetV(corner, x, Get(spr->size.y));
-            SetV(uv, 0.78125f, kTexV1);
+            SetV(uv, 0.78125f, krPieceEndCoord);
         } else {
             segWidth = barWidth;
         }
         SetV(corner, x, 0.0f);
-        SetV(uv, 0.78125f, kTexV0);
+        SetV(uv, 0.78125f, krBarFirstEdgeV);
         x = segWidth + x;
         SetV(corner, x, Get(spr->size.y));
-        SetV(uv, 0.83203125f, kTexV1);
+        SetV(uv, 0.83203125f, krPieceEndCoord);
     }
     if (discScale > 0.5f) {
-        float end = MaxF(x, (discScale * discScale - 0.125f) * (kDiscRadius * 0.98f) * Get(spr->size.x) + centre.x);
-        float endWidth = Get(spr->size.x) * kEndWidth;
+        float end = MaxF(x, (discScale * discScale - 0.125f) * (krDiscRadius * 0.98f) * Get(spr->size.x) + centre.x);
+        float endWidth = Get(spr->size.x) * krEndWidthOnPanel;
         SetV(corner, end, 0.0f);
-        SetV(uv, 0.83203125f, kTexV0);
+        SetV(uv, 0.83203125f, krBarFirstEdgeV);
         SetV(corner, end + endWidth, Get(spr->size.y));
-        SetV(uv, 0.93359375f, kTexV1);
+        SetV(uv, 0.93359375f, krPieceEndCoord);
     }
     if (discScale > 0.0f) {
         CVec2 r;
-        r = CVec2(Get(spr->size.x) * kDiscRadius, Get(spr->size.y) * 0.5f);
+        r = CVec2(Get(spr->size.x) * krDiscRadius, Get(spr->size.y) * 0.5f);
         r = r * discScale;
         *corner++ = centre - r;
         SetV(uv, 0.4296875f, 0.015625f);
@@ -157,7 +209,7 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
         SetV(uv, 0.4296875f, 0.015625f);
     }
     if (logoScale > 0.0f) {
-        size = spr->size * CVec2(kLogoSizeX, kLogoSize);
+        size = spr->size * CVec2(krBadgeHalfSize, krEmblemHalfY);
         CVec2 r;
         r = size * logoScale;
         *corner++ = centre - r;
@@ -173,25 +225,25 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
         CFont *font = g_graphicsManager.m_font;
         size.x = Get(spr->size.x) * 0.23272729f;
         size.y = Get(spr->size.y);
-        float maxWidth = Get(spr->size.x) * kTextWidth;
+        float maxWidth = Get(spr->size.x) * krLabelLimit;
         CVec4 colour;
         colour.v = _mm_setzero_ps();
         colour.w = spr->colour.w * textAlpha;
         Set2DTexture(font->texture);
         CVec2 pos;
-        pos = CVec2(kTextLeft, kLine1Y) * spr->size + spr->pos;
+        pos = CVec2(krTextX, krLine1Y) * spr->size + spr->pos;
         {
-            CVec2 scale = size * kLine1Scale;
+            CVec2 scale = size * krFirstLineScale;
             DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[0], maxWidth);
         }
-        pos.y = (kLine2Y - kLine1Y) * Get(spr->size.y) + pos.y;
+        pos.y = (krLine2TopY - krLine1Y) * Get(spr->size.y) + pos.y;
         {
-            CVec2 scale = size * kLine2Scale;
+            CVec2 scale = size * krLine2LetterHeight;
             DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[1], maxWidth);
         }
-        pos.y = (kLine3Y - kLine2Y) * Get(spr->size.y) + pos.y;
+        pos.y = (krAlbumNameBaseY - krLine2TopY) * Get(spr->size.y) + pos.y;
         {
-            CVec2 scale = size * kLine3Scale;
+            CVec2 scale = size * krAlbumSize;
             DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[2], maxWidth);
         }
     }
@@ -266,12 +318,12 @@ void CB3EATraxDisplay::Update()
             }
             return;
         }
-        if (info.slide > kSlideSwap) {
+        if (info.slide > krSwapSlide) {
             info.slide -= dt;
-            if (info.slide < kSlideSwap)
-                info.slide = kSlideSwap;
+            if (info.slide < krSwapSlide)
+                info.slide = krSwapSlide;
         }
-        if (info.slide <= kSlideSwap) {
+        if (info.slide <= krSwapSlide) {
             info.lines[1] = m_title;
             info.lines[0] = m_artist;
             info.lines[2] = m_album;
@@ -280,8 +332,8 @@ void CB3EATraxDisplay::Update()
         if (info.slide < 0.0f)
             info.slide = 0.0f;
         info.slide += dt;
-        if (info.slide > kSlideMax)
-            info.slide = kSlideMax;
+        if (info.slide > krPanelEnd)
+            info.slide = krPanelEnd;
     }
 }
 

@@ -29,7 +29,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_slideSink = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 // 0x1C51A0 Draw2DTextB (callback address)
 void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE(); g_slideSink = (int)ctx; }
-extern float g_fe_571474;  extern float g_fe_571464;  extern float g_fe_571450;  extern float g_fe_571408;
+
 // esc303: g_fe_571474/571450/571408/571464 are not escaped: the game only loads/stores them directly
 // (0xD5xxx and their .CRT$XCU initialisers), never takes their addresses.
 void *volatile g_escape598[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_black,

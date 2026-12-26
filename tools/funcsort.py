@@ -51,9 +51,17 @@ def items(text):
     """the top-level items of a file as texts whose concatenation is the file"""
     raw, code = text.splitlines(True), strip(text).splitlines(True)
     out, cur, depth, cond, seen, define = [], [], 0, 0, False, False
+    levels = []
     for r, c in zip(raw, code):
         s = c.strip()
         cur.append(r)
+        d = re.match(r"#\s*(if|el|endif)", s)               # `#if .. if (a) { #else if (b) { #endif`: one brace, not two
+        if d and d.group(1) == "if":
+            levels.append(depth)
+        elif d and levels:
+            depth = levels[-1] if d.group(1) == "el" else depth
+            if d.group(1) == "endif":
+                levels.pop()
         if define or re.match(r"#\s*define\b", s):          # a macro ends with its first line without a backslash
             define, seen = r.rstrip().endswith("\\"), True
             if not define and depth == 0 and cond == 0:
@@ -94,7 +102,7 @@ def declares(item):
     code = strip(item)
     names = set(re.findall(r"#\s*define\s+(\w+)", code))
     body = re.sub(r"^\s*#.*$", "", code, flags=re.M)
-    names |= set(re.findall(r"\b(?:struct|union|enum|class)\s+(\w+)\s*\{", body))
+    names |= set(re.findall(r"\b(?:struct|union|enum|class)\s+(\w+)\s*(?::[^{;()]*)?\{", body))
     for m in re.finditer(r"\benum\b[^{;]*\{([^}]*)\}", body):
         names |= set(re.findall(r"(\w+)\s*(?:=[^,}]*)?(?:,|$)", m.group(1).strip()))
     flat, depth = [], 0
@@ -120,9 +128,15 @@ def declares(item):
 
 
 def resort(text):
-    """(new text, number of functions out of order)"""
-    its = items(text)
-    assert "".join(its) == text
+    """(new text, number of functions out of order)
+
+    (q5x) An include that stood between two functions goes in front of the first one, with the switches (`#define`) right in front of it; a plain
+    function that is now called before its definition gets a prototype."""
+    from filesplit import Refused, pieces, prototype, seated
+    v = [int(x, 16) for x in ANN.findall(text)]
+    if v == sorted(v):
+        return text, 0
+    its = seated(pieces(text))
     fn = [i for i, t in enumerate(its) if ANN.search(t)]
     if not fn:
         return text, 0
@@ -130,6 +144,20 @@ def resort(text):
     want = sorted(fn, key=lambda i: va[i])
     if want == fn:
         return text, 0
+    up = set()
+    for i in range(fn[0] + 1, fn[-1]):
+        if i not in va and re.search(r'^\s*#\s*include\s*["<][^">]*\.h[">]', its[i], re.M):
+            up.add(i)
+            j = i - 1
+            while j > fn[0] and re.match(r"(\s*//[^\n]*\n|\s*\n)*\s*#\s*define\b", its[j]) and j not in va:
+                up.add(j)
+                j -= 1
+    if up:
+        its = its[:fn[0]] + [its[i] if its[i].endswith("\n") else its[i] + "\n" for i in sorted(up)] + [t for i, t in enumerate(its) if i >= fn[0] and i not in up]
+        fn = [i for i, t in enumerate(its) if ANN.search(t)]
+        va = {i: int(ANN.search(its[i]).group(1), 16) for i in fn}
+        want = sorted(fn, key=lambda i: va[i])
+    pos, words = {f: k for k, f in enumerate(want)}, {f: set(WORD.findall(strip(its[f]))) for f in fn}
     head, tail = its[:fn[0]], its[fn[-1] + 1:]
     # the first function's own helpers stay in the head: they stand in front of everything already
     other = [i for i in range(fn[0], fn[-1] + 1) if i not in va]
@@ -152,7 +180,24 @@ def resort(text):
         r = set(mine)
         for i in sorted(mine) + [f]:
             r |= need(i)
-        out += [its[i] for i in sorted(r)] + [its[f]]
+        mine, talk = sorted(r), set(words[f]).union(*[used[i] for i in r] or [set()])
+        for g in sorted(fn):                                # stood in front of f, stands behind it now, and f uses it
+            if g < f and pos[g] > pos[f]:
+                c = re.sub(r"__declspec\s*\([^)]*\)|CONV_\w+\([^)]*\)", "", strip(its[g]))
+                m = re.search(r"([\w:~]+)\s*\(", re.sub(r"^\s*#[^\n]*", "", c, flags=re.M))
+                if m and ":" not in m.group(1) and m.group(1) in talk and "HEADER_INLINE" not in m.group(1):
+                    p = re.match(r"(?:\s*(?://[^\n]*|#[^\n]*)?\n)*", its[g]).end()
+                    try:
+                        t = prototype(its[g][p:])
+                    except Refused:
+                        continue
+                    r = {j for j in other if (j not in done or j in mine) and decl[j] & set(WORD.findall(t)) - {m.group(1)}}      # the types it names
+                    done |= r
+                    for j in list(r):
+                        r |= need(j) | {k for k in mine if k < j and decl[k] & used[j]}
+                    out += [its[i] for i in sorted(r)] + [t]
+                    mine = [i for i in mine if i not in r]
+        out += [its[i] for i in mine] + [its[f]]
     moved = sum(1 for a, b in zip(fn, want) if a != b)
     return "".join(out + tail), moved
 

@@ -1,6 +1,29 @@
 // The front-end loader task (vtable 0x3A9E7C, g_frontEnd; config/tu_split.csv tu 5,
 // 0x146E0-0x15510): the state machine's SetState, the texture-table fix-up, the lobby clear and the
 // movie shutdown. include/app/feloadtask.h describes the loader's fields.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/fifty.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/screen.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "core/conv.h"
@@ -28,24 +51,74 @@
 #include "cg1/audiostream.h"
 #include "gamemodes/statustable_aae48.h"
 
-// FUNCTION: 0x000146e0 ?SetState@CStateMachine@@
-void CStateMachine::SetState(CgsID id, int arg)
-{
-    CONV_STACK_THIS();
-    CONV_STACK(id);
-    CState *next = FindState(id);
-    if (m_current == next)
-        return;
-    OnLeave(next, arg);
-    CState *prev = m_current;
-    m_current = next;
-    if (m_clock) {
-        m_enterTime = m_clock->m_time;
-        if (next)
-            next->m_enterTime = m_clock->m_time;
-    }
-    OnEnter(prev, arg);
-}
+#include "game/locks.h"
+#include "world/environment.h"
+#include "world/trackbloom.h"
+#include "net/netsession_min.h"
+
+#include "game/statustable.h"
+#include "audio/sfxplayer.h"
+#include "core/loadqueue.h"
+#include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 7 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const char *const g_feMovieNames[130] = {         // 0x00383600
+    "D:\\ovid\\Titles%d.xmv", "D:\\ovid\\dutch%d.xmv", "D:\\ovid\\englis%d.xmv", "D:\\ovid\\french%d.xmv",
+    "D:\\ovid\\german%d.xmv", "D:\\ovid\\italia%d.xmv", "D:\\ovid\\japan%d.xmv", "D:\\ovid\\spanis%d.xmv",
+    "D:\\ovid\\swedis%d.xmv", "D:\\ovid\\cri_rw%d.xmv", "D:\\ovid\\TrC_DUT.xmv", "D:\\ovid\\TrC_ENG.xmv",
+    "D:\\ovid\\TrC_FRA.xmv", "D:\\ovid\\TrC_GER.xmv", "D:\\ovid\\TrC_ITA.xmv", "D:\\ovid\\TrC_JAP.xmv",
+    "D:\\ovid\\TrC_SPA.xmv", "D:\\ovid\\TrC_SWE.xmv", "D:\\ovid\\TrD_DUT.xmv", "D:\\ovid\\TrD_ENG.xmv",
+    "D:\\ovid\\TrD_FRA.xmv", "D:\\ovid\\TrD_GER.xmv", "D:\\ovid\\TrD_ITA.xmv", "D:\\ovid\\TrD_JAP.xmv",
+    "D:\\ovid\\TrD_SPA.xmv", "D:\\ovid\\TrD_SWE.xmv", "D:\\tracks\\_FEMain.xmv", "D:\\ovid\\complock.xmv",
+    "D:\\ovid\\muunlock.xmv", "D:\\ovid\\counlock.xmv", "D:\\ovid\\spunlock.xmv", "D:\\ovid\\suunlock.xmv",
+    "D:\\ovid\\EndRace.xmv", "D:\\ovid\\EndCrsh.xmv", "D:\\ovid\\credits.xmv", "D:\\ovid\\SpcInv01.xmv",
+    "D:\\ovid\\SpcInv02.xmv", "D:\\ovid\\SpcInv03.xmv", "D:\\ovid\\SpcPst01.xmv", "D:\\ovid\\SpcPst02.xmv",
+    "D:\\ovid\\SpcPst03.xmv", "D:\\ovid\\SpcPst04.xmv", "D:\\ovid\\SpcPst05.xmv", "D:\\ovid\\SpcPst06.xmv",
+    "D:\\ovid\\SpcPst07.xmv", "D:\\ovid\\SpcPst08.xmv", "D:\\ovid\\SpcPst09.xmv", "D:\\ovid\\SpcPst10.xmv",
+    "D:\\ovid\\SigTkd01.xmv", "D:\\ovid\\SigTkd02.xmv", "D:\\ovid\\SigTkd03.xmv", "D:\\ovid\\SigTkd04.xmv",
+    "D:\\ovid\\SigTkd05.xmv", "D:\\ovid\\SigTkd06.xmv", "D:\\ovid\\SigTkd07.xmv", "D:\\ovid\\SigTkd08.xmv",
+    "D:\\ovid\\SigTkd09.xmv", "D:\\ovid\\SigTkd10.xmv", "D:\\ovid\\SigTkd11.xmv", "D:\\ovid\\SigTkd12.xmv",
+    "D:\\ovid\\SigTkd13.xmv", "D:\\ovid\\SigTkd14.xmv", "D:\\ovid\\SigTkd15.xmv", "D:\\ovid\\SigTkd16.xmv",
+    "D:\\ovid\\SigTkd17.xmv", "D:\\ovid\\SigTkd18.xmv", "D:\\ovid\\SigTkd19.xmv", "D:\\ovid\\SigTkd20.xmv",
+    "D:\\ovid\\TkdTrp01.xmv", "D:\\ovid\\TkdTrp02.xmv", "D:\\ovid\\TkdTrp03.xmv", "D:\\ovid\\TkdTrp04.xmv",
+    "D:\\ovid\\CrshHd01.xmv", "D:\\ovid\\CrshHd02.xmv", "D:\\ovid\\CrshHd03.xmv", "D:\\ovid\\CrshHd04.xmv",
+    "D:\\ovid\\CrshHd05.xmv", "D:\\ovid\\CrshHd06.xmv", "D:\\ovid\\CrshHd07.xmv", "D:\\ovid\\CrshHd08.xmv",
+    "D:\\ovid\\CrshHd09.xmv", "D:\\ovid\\CrshHd10.xmv", "D:\\tracks\\Alpine1.xmv", "D:\\tracks\\Alpine2.xmv",
+    "D:\\tracks\\Alpine3.xmv", "D:\\tracks\\Alpine4.xmv", "D:\\tracks\\Riviera1.xmv", "D:\\tracks\\Riviera2.xmv",
+    "D:\\tracks\\Riviera3.xmv", "D:\\tracks\\Riviera4.xmv", "D:\\tracks\\Riviera5.xmv", "D:\\tracks\\Vineyar1.xmv",
+    "D:\\tracks\\Vineyar2.xmv", "D:\\tracks\\Vineyar3.xmv", "D:\\tracks\\Vineyar4.xmv", "D:\\tracks\\Vineyar5.xmv",
+    "D:\\tracks\\WinterC1.xmv", "D:\\tracks\\WinterC2.xmv", "D:\\tracks\\WinterC3.xmv", "D:\\tracks\\WinterC4.xmv",
+    "D:\\tracks\\WinterC5.xmv", "D:\\tracks\\WinterC6.xmv", "D:\\tracks\\Docksid1.xmv", "D:\\tracks\\Docksid2.xmv",
+    "D:\\tracks\\Docksid3.xmv", "D:\\tracks\\Docksid4.xmv", "D:\\tracks\\Docksid5.xmv", "D:\\tracks\\GoldenC1.xmv",
+    "D:\\tracks\\GoldenC2.xmv", "D:\\tracks\\GoldenC3.xmv", "D:\\tracks\\GoldenC4.xmv", "D:\\tracks\\GoldenC5.xmv",
+    "D:\\tracks\\GoldenC6.xmv", "D:\\tracks\\IslandP1.xmv", "D:\\tracks\\IslandP2.xmv", "D:\\tracks\\IslandP3.xmv",
+    "D:\\tracks\\IslandP4.xmv", "D:\\tracks\\Downtow1.xmv", "D:\\tracks\\Downtow2.xmv", "D:\\tracks\\Downtow3.xmv",
+    "D:\\tracks\\SilverL1.xmv", "D:\\tracks\\SilverL2.xmv", "D:\\tracks\\SilverL3.xmv", "D:\\tracks\\SilverL4.xmv",
+    "D:\\tracks\\Waterfr1.xmv", "D:\\tracks\\Waterfr2.xmv", "D:\\tracks\\Waterfr3.xmv", "D:\\tracks\\Waterfr4.xmv",
+    "D:\\tracks\\Static.xmv", 0,
+};
+extern const int g_feMovieIds[130] = {                   // 0x00383808
+    11, 23, 23, 23, 23, 23, 23, 23, 23, 36, 5, 5, 9, 13, 18, 21, 27, 5, 4, 4, 8, 12, 17, 20, 26, 4, 34, 24, 24, 2, 30,
+    31, 32, 32, 11, 7, 7, 7, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29,
+    29, 29, 29, 29, 29, 29, 29, 32, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 36, 36, 36, 36, 36, 36, 36, 36,
+    36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
+    36, 36, 36, 36, 36, 36, 36, 36, 36, 0, 0,
+};
+extern const int g_feMovieFlags[130] = {                 // 0x00383A10
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0,
+};
+extern const int g_feMovieSizes[82] = {                  // 0x00383C18
+    480, 480, 480, 480, 480, 480, 480, 480, 480, 480, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352,
+    352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352,
+    352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352,
+    352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352,
+};
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants7(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x00014730
 void FixupTextureTable(CPackedTable *table)
@@ -129,6 +202,182 @@ void CB3FrontEnd::Reset()
     d->m_1c0 = true;
 }
 
+extern int g_rsCount;                       // 0x0075DB60
+extern int g_rsList[];                      // 0x0075DE20
+extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
+extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
+#define g_trackBloom7397B0 IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
+
+#define g_loadQueue IN_OBJECT(g_game, 0x7c3c, CLoadQueue *)  // 0x004AEDDC (g_game+0x7C3C)
+#define g_raceW4AED89 IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89 (g_game+0x7BE9, two bytes set to 1)
+extern float g_sfxScaleC;                   // 0x003EC930
+extern int g_language;                      // 0x0045B9BC
+bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
+bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
+
+// CMusicPlayer::SetMode (audio/musicplayer.h) as Start inlines it: the game forwards the just-stored
+// mode here (no `m_mode == 4` test on the paths with no call after the store), so it goes through a
+// plain view of m_mode, not the header's volatile one (which Stop and StopMovie need). (ddc's form, esc245)
+static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
+{
+    int &cur = *(int *)&m.m_mode;
+    int old = cur;
+    bool restarted = false;
+    bool stopB = true;
+    bool stopA = stopB;
+    float fade;
+    if (mode == 5) {
+        m.m_paused = 1;
+        fade = g_sfxScaleD;
+    } else {
+        m.m_paused = 0;
+        if (mode == 4 || mode == 6)
+            fade = g_sfxScaleD;
+        else
+            fade = g_sfxScaleC;
+    }
+    m.m_fade = fade;
+    g_musicFlag_40FBAE = (mode == 5 || mode == 6);
+    if (old == mode)
+        return;
+
+    cur = mode;
+    switch (old) {
+    case 4:
+        if (mode == 5 && m.m_state != 13) {
+            stopB = false;
+            stopA = false;
+        }
+        // fall through
+    case 1:
+    case 2:
+    case 3:
+    case 5:
+        if (m.m_state != 1 || mode == 4) {
+            if (stopA)
+                m.Func_155330();
+            if (cur != 3 && stopB) {
+                if (m.IsIdle() || !m.IsReady()) {
+                    m.Restart();
+                    restarted = true;
+                }
+                if (m.m_d0)
+                    m.m_state = 11;
+                else {
+                    m.Func_153230();
+                    m.m_state = 0;
+                }
+            }
+        }
+        break;
+    }
+    if (cur == 4) {
+        m.Func_1552E0();
+        if (!restarted && (!m.m_538 || m.m_566 || !m.IsReady()))
+            m.Restart();
+        m.m_state = 0;
+    }
+}
+
+// FUNCTION: 0x00014860 ?Start@CB3FrontEnd@@
+// (formerly not matching: the body was already right; four callees (0x19AE10, 0x17450, 0xFD710, 0xFD720) had no
+// stand-in, so they all resolved to one address in the harness; esc272 added them to feloadtask.stop.cpp)
+// Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
+// (+0x238) 1..0xC: the buffers for Data/Frontend.txd and Data/stagehed.bin, the environment,
+// the bloom, the music player and the SFX banks; then the online lobby hookup, the menu flow's first
+// state, the race task start and the view. Returns true when the front end can run.
+bool CB3FrontEnd::Start()
+{
+    char *c = (char *)this;
+    char *mp = (char *)&g_musicPlayer;
+    if (g_feFade.m_carSlotsWait)
+        return false;
+    int &state = *(int *)(c + 0x238);
+    switch (state) {
+    case 0x18:                          // left by Stop (0x14D80): the jump table maps 0x18 to step 1 (mvp_loop55)
+    case 1:
+        if (!g_statusTable.SetMode(0))
+            return false;
+        g_raceViewReset = false;
+        g_raceViewFlag = false;
+        g_raceW4AED89 = 0x101;
+        g_soundMgr.StopAll();
+        memset(c + 8, 0, 0x6C * 4);
+        state = 2;
+    case 2:
+        *(int *)(c + 0x25C) = g_statusTable.m_rec964.TryAcquire(g_statusTable.mode);
+        if (!*(int *)(c + 0x25C))
+            return false;
+        state = 3;
+    case 3: {
+        int buf = g_statusTable.m_rec944.TryAcquire(g_statusTable.mode);
+        *(int *)(c + 0x1C8) = buf;
+        if (!buf)
+            return false;
+        g_loadQueue.Load("Data/Frontend.txd", (bool *)(c + 0x261), (void *)buf, g_statusTable.m_rec944.size);
+        state = 4;
+    }
+    case 4:
+        if (!c[0x261])
+            return false;
+        FixupTextureTable(*(CPackedTable **)(c + 0x1C8));
+        LoadFeSlotTextures((SCarSlotTextures *)&g_carSlots);
+        state = 5;
+    case 5: {
+        int buf = g_statusTable.m_rec974.TryAcquire(g_statusTable.mode);
+        *(int *)(c + 0x1CC) = buf;
+        if (!buf)
+            return false;
+        c[0x262] = 0;
+        g_loadQueue.Load("Data/stagehed.bin", (bool *)(c + 0x262), (void *)buf, g_statusTable.m_rec974.size);
+        state = 6;
+    }
+    case 6:
+        if (!c[0x262])
+            return false;
+        state = 7;
+    case 7:
+        if (!g_environment.LoadStep())
+            return false;
+        state = 8;
+    case 8:
+        if (!UpdateTrackBloom(&g_trackBloom7397B0))
+            return false;
+        state = 9;
+    case 9:
+        MusicSetModeFwd(g_musicPlayer, 1);
+        state = 0xA;
+    case 0xA:
+        if (!g_musicPlayer.Func_153BE0(1))
+            return false;
+        state = 0xB;
+    case 0xB:
+        if (!g_sfx.LoadBanks(false))
+            return false;
+        state = 0xC;
+    default:
+        break;
+    }
+    if (((char *)&g_netSession)[0x92E8])
+        g_netSession.m_lobby.Func_1B9480(0x4D2, (void (*)(void *))Func_FD710, &g_netSession,
+                                         (void (*)(void *))NotifyLobbyEvent, &g_netSession, g_language);
+    if (*(int *)&g_netSession == 0x17)
+        g_netSession.Func_1B7CC0();
+    ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)(c + 0x248), 0);
+    ((CTaskLink *)this)->CTaskLink::Start();
+    g_race2E1F0 = 1;
+    g_race2E1ED = false;
+    if (!g_rsQueuedTab[0x7F]) {
+        g_rsQueuedTab[0x7F] = 1;
+        g_rsList[g_rsCount] = 0x7F;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x7F] = 0x80000001;
+    state = 0x17;
+    g_graphicsManager.SetView(0);
+    return true;
+}
+
 // FUNCTION: 0x00014c80 ?Slot2@CB3FrontEnd@@
 // (esc123: the game's `mov eax,[..]; test eax,eax; je; mov ecx,eax` vcalls = the member read twice,
 // test and call (a reference here); a pointer local loads ECX directly.)
@@ -165,20 +414,54 @@ void FeLoaderSlot3()
         EntityMgrSetLobbyCursor(&g_world, g_widgetMgr.m_w60C0.m_slotB);
 }
 
-// FUNCTION: 0x000154a0
-void CB3FrontEnd::Func_154A0()
+// FUNCTION: 0x00014d80
+// Leaving the front end (virtual slot 4): stops the movie and its soundtrack, gives back the three buffers
+// (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the
+// lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0 (SetMode
+// inlined) and clears the menu-selection block (tail jump to 0x61BF0).
+void CB3FrontEnd::Stop()
 {
+    char *c = (char *)this;
     SFeLoaderData *d = (SFeLoaderData *)this;
-    if (d->m_state != MOVIESTATE_CLOSED) {
-        CXmvMovie *movie = &d->m_movie;
-        XMVDecoder_TerminateImmediately(movie->m_decoder);
-        movie->m_paused = true;
-        while (!d->m_movieDone)
-            movie->Update();
-        movie->Close();
-        d->m_buffer.Release();
+    Func_154A0();
+    StopMovie();
+    g_statusTable.m_rec964.busy = 2;
+    *(int *)(c + 0x25C) = 0;
+    d->m_buffer.Release();
+    if (((char *)&g_netSession)[0x92E8])
+        g_netSession.m_lobby.Vfn05();
+    g_statusTable.m_rec944.busy = 2;
+    *(int *)(c + 0x1C8) = 0;
+    c[0x261] = 0;
+    g_statusTable.m_rec974.busy = 2;
+    *(int *)(c + 0x1CC) = 0;
+    c[0x262] = 0;
+    g_environment.ResetLighting();
+    ResetTrackBloom(&g_trackBloom7397B0);
+    if (!g_rsQueuedTab[0x7F]) {     // RwXbSetRenderState's order (rw/rwcore.h)
+        g_rsQueuedTab[0x7F] = 1;
+        g_rsList[g_rsCount] = 0x7F;
+        g_rsCount++;
     }
-    d->m_state = MOVIESTATE_CLOSED;
+    g_rsValueTab[0x7F] = 0x80000001;
+    CTaskLink *task = (CTaskLink *)this;
+    task->reset = true;
+    if (task->owner)
+        task->owner->Slot2();
+    if (task->mode)
+        task->mode->Stop();
+    g_statusTable.m_modeHold = 2;
+    char *mp = (char *)&g_musicPlayer;
+    if (*(int *)(mp + 0x5FC)) {
+        mp[0x62D] = 0;
+        *(int *)(mp + 0x5FC) = 0;
+    }
+    g_musicPlayer.SetMode(0);
+    c[0x263] = 0;
+    *(int *)(c + 0x238) = 0x18;
+    *(int *)((char *)&g_game + 0x2E0C0) = 0;     // 0x4D5260
+    *(int *)((char *)&g_game + 0x2E0C4) = 0;     // 0x4D5264
+    Func_61BF0(&g_frontEndRequest);
 }
 
 // The voice's volume (CStreamVoice +0x15C; the owner's header doesn't name it).
@@ -363,16 +646,21 @@ void CB3FrontEnd::StopMovie()
     FeReleaseVoice(d->m_voice);
 }
 
-#include "game/locks.h"
-#include "world/environment.h"
-#include "world/trackbloom.h"
-#include "net/netsession_min.h"
-
-extern int g_rsCount;                       // 0x0075DB60
-extern int g_rsList[];                      // 0x0075DE20
-extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
-extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
-#define g_trackBloom7397B0 IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
+// FUNCTION: 0x000154a0
+void CB3FrontEnd::Func_154A0()
+{
+    SFeLoaderData *d = (SFeLoaderData *)this;
+    if (d->m_state != MOVIESTATE_CLOSED) {
+        CXmvMovie *movie = &d->m_movie;
+        XMVDecoder_TerminateImmediately(movie->m_decoder);
+        movie->m_paused = true;
+        while (!d->m_movieDone)
+            movie->Update();
+        movie->Close();
+        d->m_buffer.Release();
+    }
+    d->m_state = MOVIESTATE_CLOSED;
+}
 
 // FUNCTION: 0x00015500
 // Virtual slot 7 of 0x3A9E7C: stores the mode constant 0x19 at +0x238.
@@ -381,286 +669,7 @@ void CB3FrontEnd::Slot7()
     *(int *)((char *)this + 0x238) = 0x19;
 }
 
-// FUNCTION: 0x00014d80
-// Leaving the front end (virtual slot 4): stops the movie and its soundtrack, gives back the three buffers
-// (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the
-// lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0 (SetMode
-// inlined) and clears the menu-selection block (tail jump to 0x61BF0).
-void CB3FrontEnd::Stop()
-{
-    char *c = (char *)this;
-    SFeLoaderData *d = (SFeLoaderData *)this;
-    Func_154A0();
-    StopMovie();
-    g_statusTable.m_rec964.busy = 2;
-    *(int *)(c + 0x25C) = 0;
-    d->m_buffer.Release();
-    if (((char *)&g_netSession)[0x92E8])
-        g_netSession.m_lobby.Vfn05();
-    g_statusTable.m_rec944.busy = 2;
-    *(int *)(c + 0x1C8) = 0;
-    c[0x261] = 0;
-    g_statusTable.m_rec974.busy = 2;
-    *(int *)(c + 0x1CC) = 0;
-    c[0x262] = 0;
-    g_environment.ResetLighting();
-    ResetTrackBloom(&g_trackBloom7397B0);
-    if (!g_rsQueuedTab[0x7F]) {     // RwXbSetRenderState's order (rw/rwcore.h)
-        g_rsQueuedTab[0x7F] = 1;
-        g_rsList[g_rsCount] = 0x7F;
-        g_rsCount++;
-    }
-    g_rsValueTab[0x7F] = 0x80000001;
-    CTaskLink *task = (CTaskLink *)this;
-    task->reset = true;
-    if (task->owner)
-        task->owner->Slot2();
-    if (task->mode)
-        task->mode->Stop();
-    g_statusTable.m_modeHold = 2;
-    char *mp = (char *)&g_musicPlayer;
-    if (*(int *)(mp + 0x5FC)) {
-        mp[0x62D] = 0;
-        *(int *)(mp + 0x5FC) = 0;
-    }
-    g_musicPlayer.SetMode(0);
-    c[0x263] = 0;
-    *(int *)(c + 0x238) = 0x18;
-    *(int *)((char *)&g_game + 0x2E0C0) = 0;     // 0x4D5260
-    *(int *)((char *)&g_game + 0x2E0C4) = 0;     // 0x4D5264
-    Func_61BF0(&g_frontEndRequest);
-}
-
-#include "game/statustable.h"
-#include "audio/sfxplayer.h"
-#include "core/loadqueue.h"
-#include "render/graphicsmgr.h"
-
-#define g_loadQueue IN_OBJECT(g_game, 0x7c3c, CLoadQueue *)  // 0x004AEDDC (g_game+0x7C3C)
-#define g_raceW4AED89 IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89 (g_game+0x7BE9, two bytes set to 1)
-extern float g_sfxScaleC;                   // 0x003EC930
-extern int g_language;                      // 0x0045B9BC
-bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
-bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
-
-// CMusicPlayer::SetMode (audio/musicplayer.h) as Start inlines it: the game forwards the just-stored
-// mode here (no `m_mode == 4` test on the paths with no call after the store), so it goes through a
-// plain view of m_mode, not the header's volatile one (which Stop and StopMovie need). (ddc's form, esc245)
-static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
-{
-    int &cur = *(int *)&m.m_mode;
-    int old = cur;
-    bool restarted = false;
-    bool stopB = true;
-    bool stopA = stopB;
-    float fade;
-    if (mode == 5) {
-        m.m_paused = 1;
-        fade = g_sfxScaleD;
-    } else {
-        m.m_paused = 0;
-        if (mode == 4 || mode == 6)
-            fade = g_sfxScaleD;
-        else
-            fade = g_sfxScaleC;
-    }
-    m.m_fade = fade;
-    g_musicFlag_40FBAE = (mode == 5 || mode == 6);
-    if (old == mode)
-        return;
-
-    cur = mode;
-    switch (old) {
-    case 4:
-        if (mode == 5 && m.m_state != 13) {
-            stopB = false;
-            stopA = false;
-        }
-        // fall through
-    case 1:
-    case 2:
-    case 3:
-    case 5:
-        if (m.m_state != 1 || mode == 4) {
-            if (stopA)
-                m.Func_155330();
-            if (cur != 3 && stopB) {
-                if (m.IsIdle() || !m.IsReady()) {
-                    m.Restart();
-                    restarted = true;
-                }
-                if (m.m_d0)
-                    m.m_state = 11;
-                else {
-                    m.Func_153230();
-                    m.m_state = 0;
-                }
-            }
-        }
-        break;
-    }
-    if (cur == 4) {
-        m.Func_1552E0();
-        if (!restarted && (!m.m_538 || m.m_566 || !m.IsReady()))
-            m.Restart();
-        m.m_state = 0;
-    }
-}
-
-// FUNCTION: 0x00014860 ?Start@CB3FrontEnd@@
-// (formerly not matching: the body was already right; four callees (0x19AE10, 0x17450, 0xFD710, 0xFD720) had no
-// stand-in, so they all resolved to one address in the harness; esc272 added them to feloadtask.stop.cpp)
-// Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
-// (+0x238) 1..0xC: the buffers for Data/Frontend.txd and Data/stagehed.bin, the environment,
-// the bloom, the music player and the SFX banks; then the online lobby hookup, the menu flow's first
-// state, the race task start and the view. Returns true when the front end can run.
-bool CB3FrontEnd::Start()
-{
-    char *c = (char *)this;
-    char *mp = (char *)&g_musicPlayer;
-    if (g_feFade.m_carSlotsWait)
-        return false;
-    int &state = *(int *)(c + 0x238);
-    switch (state) {
-    case 0x18:                          // left by Stop (0x14D80): the jump table maps 0x18 to step 1 (mvp_loop55)
-    case 1:
-        if (!g_statusTable.SetMode(0))
-            return false;
-        g_raceViewReset = false;
-        g_raceViewFlag = false;
-        g_raceW4AED89 = 0x101;
-        g_soundMgr.StopAll();
-        memset(c + 8, 0, 0x6C * 4);
-        state = 2;
-    case 2:
-        *(int *)(c + 0x25C) = g_statusTable.m_rec964.TryAcquire(g_statusTable.mode);
-        if (!*(int *)(c + 0x25C))
-            return false;
-        state = 3;
-    case 3: {
-        int buf = g_statusTable.m_rec944.TryAcquire(g_statusTable.mode);
-        *(int *)(c + 0x1C8) = buf;
-        if (!buf)
-            return false;
-        g_loadQueue.Load("Data/Frontend.txd", (bool *)(c + 0x261), (void *)buf, g_statusTable.m_rec944.size);
-        state = 4;
-    }
-    case 4:
-        if (!c[0x261])
-            return false;
-        FixupTextureTable(*(CPackedTable **)(c + 0x1C8));
-        LoadFeSlotTextures((SCarSlotTextures *)&g_carSlots);
-        state = 5;
-    case 5: {
-        int buf = g_statusTable.m_rec974.TryAcquire(g_statusTable.mode);
-        *(int *)(c + 0x1CC) = buf;
-        if (!buf)
-            return false;
-        c[0x262] = 0;
-        g_loadQueue.Load("Data/stagehed.bin", (bool *)(c + 0x262), (void *)buf, g_statusTable.m_rec974.size);
-        state = 6;
-    }
-    case 6:
-        if (!c[0x262])
-            return false;
-        state = 7;
-    case 7:
-        if (!g_environment.LoadStep())
-            return false;
-        state = 8;
-    case 8:
-        if (!UpdateTrackBloom(&g_trackBloom7397B0))
-            return false;
-        state = 9;
-    case 9:
-        MusicSetModeFwd(g_musicPlayer, 1);
-        state = 0xA;
-    case 0xA:
-        if (!g_musicPlayer.Func_153BE0(1))
-            return false;
-        state = 0xB;
-    case 0xB:
-        if (!g_sfx.LoadBanks(false))
-            return false;
-        state = 0xC;
-    default:
-        break;
-    }
-    if (((char *)&g_netSession)[0x92E8])
-        g_netSession.m_lobby.Func_1B9480(0x4D2, (void (*)(void *))Func_FD710, &g_netSession,
-                                         (void (*)(void *))NotifyLobbyEvent, &g_netSession, g_language);
-    if (*(int *)&g_netSession == 0x17)
-        g_netSession.Func_1B7CC0();
-    ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)(c + 0x248), 0);
-    ((CTaskLink *)this)->CTaskLink::Start();
-    g_race2E1F0 = 1;
-    g_race2E1ED = false;
-    if (!g_rsQueuedTab[0x7F]) {
-        g_rsQueuedTab[0x7F] = 1;
-        g_rsList[g_rsCount] = 0x7F;
-        g_rsCount++;
-    }
-    g_rsValueTab[0x7F] = 0x80000001;
-    state = 0x17;
-    g_graphicsManager.SetView(0);
-    return true;
-}
-
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const char *const g_feMovieNames[130] = {         // 0x00383600
-    "D:\\ovid\\Titles%d.xmv", "D:\\ovid\\dutch%d.xmv", "D:\\ovid\\englis%d.xmv", "D:\\ovid\\french%d.xmv",
-    "D:\\ovid\\german%d.xmv", "D:\\ovid\\italia%d.xmv", "D:\\ovid\\japan%d.xmv", "D:\\ovid\\spanis%d.xmv",
-    "D:\\ovid\\swedis%d.xmv", "D:\\ovid\\cri_rw%d.xmv", "D:\\ovid\\TrC_DUT.xmv", "D:\\ovid\\TrC_ENG.xmv",
-    "D:\\ovid\\TrC_FRA.xmv", "D:\\ovid\\TrC_GER.xmv", "D:\\ovid\\TrC_ITA.xmv", "D:\\ovid\\TrC_JAP.xmv",
-    "D:\\ovid\\TrC_SPA.xmv", "D:\\ovid\\TrC_SWE.xmv", "D:\\ovid\\TrD_DUT.xmv", "D:\\ovid\\TrD_ENG.xmv",
-    "D:\\ovid\\TrD_FRA.xmv", "D:\\ovid\\TrD_GER.xmv", "D:\\ovid\\TrD_ITA.xmv", "D:\\ovid\\TrD_JAP.xmv",
-    "D:\\ovid\\TrD_SPA.xmv", "D:\\ovid\\TrD_SWE.xmv", "D:\\tracks\\_FEMain.xmv", "D:\\ovid\\complock.xmv",
-    "D:\\ovid\\muunlock.xmv", "D:\\ovid\\counlock.xmv", "D:\\ovid\\spunlock.xmv", "D:\\ovid\\suunlock.xmv",
-    "D:\\ovid\\EndRace.xmv", "D:\\ovid\\EndCrsh.xmv", "D:\\ovid\\credits.xmv", "D:\\ovid\\SpcInv01.xmv",
-    "D:\\ovid\\SpcInv02.xmv", "D:\\ovid\\SpcInv03.xmv", "D:\\ovid\\SpcPst01.xmv", "D:\\ovid\\SpcPst02.xmv",
-    "D:\\ovid\\SpcPst03.xmv", "D:\\ovid\\SpcPst04.xmv", "D:\\ovid\\SpcPst05.xmv", "D:\\ovid\\SpcPst06.xmv",
-    "D:\\ovid\\SpcPst07.xmv", "D:\\ovid\\SpcPst08.xmv", "D:\\ovid\\SpcPst09.xmv", "D:\\ovid\\SpcPst10.xmv",
-    "D:\\ovid\\SigTkd01.xmv", "D:\\ovid\\SigTkd02.xmv", "D:\\ovid\\SigTkd03.xmv", "D:\\ovid\\SigTkd04.xmv",
-    "D:\\ovid\\SigTkd05.xmv", "D:\\ovid\\SigTkd06.xmv", "D:\\ovid\\SigTkd07.xmv", "D:\\ovid\\SigTkd08.xmv",
-    "D:\\ovid\\SigTkd09.xmv", "D:\\ovid\\SigTkd10.xmv", "D:\\ovid\\SigTkd11.xmv", "D:\\ovid\\SigTkd12.xmv",
-    "D:\\ovid\\SigTkd13.xmv", "D:\\ovid\\SigTkd14.xmv", "D:\\ovid\\SigTkd15.xmv", "D:\\ovid\\SigTkd16.xmv",
-    "D:\\ovid\\SigTkd17.xmv", "D:\\ovid\\SigTkd18.xmv", "D:\\ovid\\SigTkd19.xmv", "D:\\ovid\\SigTkd20.xmv",
-    "D:\\ovid\\TkdTrp01.xmv", "D:\\ovid\\TkdTrp02.xmv", "D:\\ovid\\TkdTrp03.xmv", "D:\\ovid\\TkdTrp04.xmv",
-    "D:\\ovid\\CrshHd01.xmv", "D:\\ovid\\CrshHd02.xmv", "D:\\ovid\\CrshHd03.xmv", "D:\\ovid\\CrshHd04.xmv",
-    "D:\\ovid\\CrshHd05.xmv", "D:\\ovid\\CrshHd06.xmv", "D:\\ovid\\CrshHd07.xmv", "D:\\ovid\\CrshHd08.xmv",
-    "D:\\ovid\\CrshHd09.xmv", "D:\\ovid\\CrshHd10.xmv", "D:\\tracks\\Alpine1.xmv", "D:\\tracks\\Alpine2.xmv",
-    "D:\\tracks\\Alpine3.xmv", "D:\\tracks\\Alpine4.xmv", "D:\\tracks\\Riviera1.xmv", "D:\\tracks\\Riviera2.xmv",
-    "D:\\tracks\\Riviera3.xmv", "D:\\tracks\\Riviera4.xmv", "D:\\tracks\\Riviera5.xmv", "D:\\tracks\\Vineyar1.xmv",
-    "D:\\tracks\\Vineyar2.xmv", "D:\\tracks\\Vineyar3.xmv", "D:\\tracks\\Vineyar4.xmv", "D:\\tracks\\Vineyar5.xmv",
-    "D:\\tracks\\WinterC1.xmv", "D:\\tracks\\WinterC2.xmv", "D:\\tracks\\WinterC3.xmv", "D:\\tracks\\WinterC4.xmv",
-    "D:\\tracks\\WinterC5.xmv", "D:\\tracks\\WinterC6.xmv", "D:\\tracks\\Docksid1.xmv", "D:\\tracks\\Docksid2.xmv",
-    "D:\\tracks\\Docksid3.xmv", "D:\\tracks\\Docksid4.xmv", "D:\\tracks\\Docksid5.xmv", "D:\\tracks\\GoldenC1.xmv",
-    "D:\\tracks\\GoldenC2.xmv", "D:\\tracks\\GoldenC3.xmv", "D:\\tracks\\GoldenC4.xmv", "D:\\tracks\\GoldenC5.xmv",
-    "D:\\tracks\\GoldenC6.xmv", "D:\\tracks\\IslandP1.xmv", "D:\\tracks\\IslandP2.xmv", "D:\\tracks\\IslandP3.xmv",
-    "D:\\tracks\\IslandP4.xmv", "D:\\tracks\\Downtow1.xmv", "D:\\tracks\\Downtow2.xmv", "D:\\tracks\\Downtow3.xmv",
-    "D:\\tracks\\SilverL1.xmv", "D:\\tracks\\SilverL2.xmv", "D:\\tracks\\SilverL3.xmv", "D:\\tracks\\SilverL4.xmv",
-    "D:\\tracks\\Waterfr1.xmv", "D:\\tracks\\Waterfr2.xmv", "D:\\tracks\\Waterfr3.xmv", "D:\\tracks\\Waterfr4.xmv",
-    "D:\\tracks\\Static.xmv", 0,
-};
-extern const int g_feMovieIds[130] = {                   // 0x00383808
-    11, 23, 23, 23, 23, 23, 23, 23, 23, 36, 5, 5, 9, 13, 18, 21, 27, 5, 4, 4, 8, 12, 17, 20, 26, 4, 34, 24, 24, 2, 30,
-    31, 32, 32, 11, 7, 7, 7, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29,
-    29, 29, 29, 29, 29, 29, 29, 32, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 36, 36, 36, 36, 36, 36, 36, 36,
-    36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
-    36, 36, 36, 36, 36, 36, 36, 36, 36, 0, 0,
-};
-extern const int g_feMovieFlags[130] = {                 // 0x00383A10
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0,
-};
-extern const int g_feMovieSizes[82] = {                  // 0x00383C18
-    480, 480, 480, 480, 480, 480, 480, 480, 480, 480, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352,
-    352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352,
-    352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352,
-    352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352, 352,
-};
 const char *g_feMovieBank = "ovid\\movie.xwb";           // 0x003C8378
 const char *g_feVoiceFile = "tracks\\_femain.rws";       // 0x003C837C
 float g_feMovieGain = 1.0f;                              // 0x003C8380

@@ -1,48 +1,12 @@
-// The vertex shader declarations, vertex shader microcode and pixel shader definitions CGraphicsManager creates its shaders from
-// (b7x; render/graphicsmgr.cpp). Extents: a declaration ends with 0xFFFFFFFF; the first dword of a microcode table is 0x00NN2078,
-// NN instructions of four dwords each follow; a pixel shader definition is D3DPIXELSHADERDEF (60 dwords). They fill 0x387558-0x3876C4
-// and 0x3E7D58-0x3EAD54 without a gap (8-byte alignment).
+// The vertex shader microcode and pixel shader definitions CGraphicsManager creates its shaders from (b7x; render/graphicsmgr.cpp, which has
+// the vertex shader declarations itself). Extents: the first dword of a microcode table is 0x00NN2078, NN instructions of four dwords each
+// follow; a pixel shader definition is D3DPIXELSHADERDEF (60 dwords). They fill 0x3E7D58-0x3EAD54 without a gap (8-byte alignment).
 // Data only: the tag is d3d8types.h's, the members do not matter here.
 typedef unsigned long DWORD;
 struct _D3DPixelShaderDef { DWORD raw[60]; };
 typedef _D3DPixelShaderDef D3DPIXELSHADERDEF;
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const DWORD g_vsDecl387558[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x00387558
-extern const DWORD g_vsDecl38756C[8] = {                 // 0x0038756C
-    0x20000000, 0x40320000, 0x40160002, 0x40220009, 0x20000001, 0x40250004, 0x40440005, 0xFFFFFFFF,
-};
-extern const DWORD g_vsDecl38758C[6] = {                 // 0x0038758C
-    0x20000000, 0x40320000, 0x40160002, 0x40400003, 0x40220009, 0xFFFFFFFF,
-};
-extern const DWORD g_vsDecl3875A4[6] = {                 // 0x003875A4
-    0x20000000, 0x40320000, 0x50010000, 0x40400003, 0x40220009, 0xFFFFFFFF,
-};
-extern const DWORD g_vsDecl3875BC[6] = {                 // 0x003875BC
-    0x20000000, 0x40320000, 0x50010000, 0x40400003, 0x50020000, 0xFFFFFFFF,
-};
-extern const DWORD g_vsDecl3875D4[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x003875D4
-extern const DWORD g_vsDecl3875E8[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFFFFFF }; // 0x003875E8
-extern const DWORD g_vsDecl3875F8[3] = { 0x20000000, 0x40320000, 0xFFFFFFFF }; // 0x003875F8
-extern const DWORD g_vsDecl387604[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFFFFFF }; // 0x00387604
-extern const DWORD g_vsDecl387614[6] = {                 // 0x00387614
-    0x20000000, 0x40320000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,
-};
-extern const DWORD g_vsDecl38762C[5] = { 0x20000000, 0x40320000, 0x40400003, 0x40220009, 0xFFFFFFFF }; // 0x0038762C
-extern const DWORD g_vsDecl387640[6] = {                 // 0x00387640
-    0x20000000, 0x40420000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,
-};
-extern const DWORD g_vsDecl387658[7] = {                 // 0x00387658
-    0x20000000, 0x40220000, 0x40220009, 0x4022000A, 0x4022000B, 0x4022000C, 0xFFFFFFFF,
-};
-extern const DWORD g_vsDecl387674[6] = {                 // 0x00387674
-    0x20000000, 0x40220000, 0x40220009, 0x4022000A, 0x4022000B, 0xFFFFFFFF,
-};
-extern const DWORD g_vsDecl38768C[5] = { 0x20000000, 0x40220000, 0x40220009, 0x4022000A, 0xFFFFFFFF }; // 0x0038768C
-extern const DWORD g_vsDecl3876A0[3] = { 0x20000000, 0x40320000, 0xFFFFFFFF }; // 0x003876A0
-extern const DWORD g_vsDecl3876AC[6] = {                 // 0x003876AC
-    0x20000000, 0x40420000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,
-};
 extern const DWORD g_vs3E7D58[129] = {                   // 0x003E7D58
     0x00202078, 0x00000000, 0x00AE841B, 0x0836186C, 0x28200FF8, 0x00000000, 0x00AEA41B, 0x0836186C, 0x24200FF8,
     0x00000000, 0x00AEC41B, 0x0836186C, 0x22200FF8, 0x00000000, 0x002004FF, 0x0836106C, 0x21200FF8, 0x00000000,

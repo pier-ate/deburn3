@@ -129,6 +129,43 @@ void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
+// The timer's pose record at +off: the fields of a CCamOut from +0x10 up (its first 0x10 bytes are not copied).
+static __forceinline void CopyPose(CFlowTimer *t, int off, const CCamOut *src)
+{
+    CCamOut *d = (CCamOut *)((char *)t + off);
+    d->m_10 = src->m_10;
+    d->m_14 = src->m_14;
+    d->quat = src->quat;
+    d->pos = src->pos;
+    d->m_40 = src->m_40;
+    d->m_44 = src->m_44;
+    d->m_48 = src->m_48;
+    d->m_4c = src->m_4c;
+}
+
+// FUNCTION: 0x0015d170 ?Apply@CFlowTimer@@
+bool CFlowTimer::Apply(const CCamOut *out)
+{
+    CopyPose(this, 0x10, out);
+    CopyPose(this, 0x60, out);
+    OwnerOf(this)->m_states[i174]->Enter((char *)this + 0x60);
+    OwnerOf(this)->m_states[i170]->m_04 = true;
+    OwnerOf(this)->m_states[i174]->m_04 = true;
+    if (i180 == 2) {
+        if (!b188) {
+            CopyPose(this, 0xB0, out);
+            OwnerOf(this)->m_states[i178]->Enter((char *)this + 0xB0);
+            OwnerOf(this)->m_states[i178]->m_04 = true;
+        }
+        if (!b189) {
+            CopyPose(this, 0x100, out);
+            OwnerOf(this)->m_states[i17c]->Enter((char *)this + 0x100);
+            OwnerOf(this)->m_states[i17c]->m_04 = true;
+        }
+    }
+    return true;
+}
+
 // v * s as a bare __m128, so that a sum of such products stays one expression tree. VC copies a product it still
 // needs to a second register (`mulps xmm2,xmm0; movaps xmm3,xmm2`) only inside a tree; CVec4 operators break it up.
 static __forceinline __m128 ScaleV(const CVec4 &v, float s)
@@ -260,43 +297,6 @@ float CFlowTimer::Progress()
     case 2:  t = f16C; break;
     }
     return (t - f164) / f168;
-}
-
-// The timer's pose record at +off: the fields of a CCamOut from +0x10 up (its first 0x10 bytes are not copied).
-static __forceinline void CopyPose(CFlowTimer *t, int off, const CCamOut *src)
-{
-    CCamOut *d = (CCamOut *)((char *)t + off);
-    d->m_10 = src->m_10;
-    d->m_14 = src->m_14;
-    d->quat = src->quat;
-    d->pos = src->pos;
-    d->m_40 = src->m_40;
-    d->m_44 = src->m_44;
-    d->m_48 = src->m_48;
-    d->m_4c = src->m_4c;
-}
-
-// FUNCTION: 0x0015d170 ?Apply@CFlowTimer@@
-bool CFlowTimer::Apply(const CCamOut *out)
-{
-    CopyPose(this, 0x10, out);
-    CopyPose(this, 0x60, out);
-    OwnerOf(this)->m_states[i174]->Enter((char *)this + 0x60);
-    OwnerOf(this)->m_states[i170]->m_04 = true;
-    OwnerOf(this)->m_states[i174]->m_04 = true;
-    if (i180 == 2) {
-        if (!b188) {
-            CopyPose(this, 0xB0, out);
-            OwnerOf(this)->m_states[i178]->Enter((char *)this + 0xB0);
-            OwnerOf(this)->m_states[i178]->m_04 = true;
-        }
-        if (!b189) {
-            CopyPose(this, 0x100, out);
-            OwnerOf(this)->m_states[i17c]->Enter((char *)this + 0x100);
-            OwnerOf(this)->m_states[i17c]->m_04 = true;
-        }
-    }
-    return true;
 }
 
 // The follow spring's velocity (+0x150), addressed anew at each use: the game reloads it after the store.

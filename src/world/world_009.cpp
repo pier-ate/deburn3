@@ -1,12 +1,22 @@
 // Traffic lane trackers (provisional; config/tu_split.csv tu 508, 0x19DBF0-0x19DFD0). See
 // include/world/trafficaxle.h. Placeholder names.
+#include "core/consts/barrier.h"
+#include "core/consts/moremaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+
+const float krMaxScriptDistance = 1000.0f;
+
+#include "core/consts/smallranges.h"
+#include "core/consts/oldnames.h"
 #include "world/trafficaxle.h"
 #include "traffic/trafficcar.h"
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h4.h"
 #include "core/conv.h"
+
+// The file's own constants, in the game's order (row 507 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants507(float r) { return r * krMaxScriptDistance; }
 
 inline CB3TrafficVehicle *GetTrafficDriver(unsigned char index)
 {

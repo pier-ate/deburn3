@@ -1,12 +1,64 @@
 // Front-end screen C_vt_003ABE9C (g_screenMgr+0x1030, the extras list) (config/tu_split.csv tu 222,
 // 0x813B0-0x817D0: headers H1 H2 H3 H5 H4 H6).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/vec4init.h"
 #include "frontend/p23_fe.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "core/textbank.h"
 #include "core/conv.h"
+
+// The file's own constants, in the game's order (row 224 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+
+// Seven objects of two compiler numbers each stand in this block in the game that leave nothing in .data (ownconsts.py: hidden objects): zero vectors, names guessed.
+const CVec2 kIconPivot(0.0f, 0.0f);
+const float krIconTotalWidth = krTilePixels * 4.0f;                     // 0x0056BCD4 64
+const float krIconHeight = krTilePixels * 4.0f;                         // 0x0056BCB0 64
+const float krListRowExtentY = krTilePixels * 2.0f;                     // 0x0056BC6C 32
+const float krRowSpacing = krHelpBarPixels * 0.65f;                     // 0x0056BC98 20.8
+const float krButtonListX = krTilePixels * 3.0f;                        // 0x0056BD44 48
+const float krPanelPosY = krTilePixels * 3.0f;                          // 0x0056BD10 48
+const float krRightSpace = krTilePixels * 3.0f;                         // 0x0056BD38 48
+const float krLowerBorder = krTilePixels * 3.0f;                        // 0x0056BCA8 48
+const CVec2 kRowPivot(0.0f, 0.0f), kTitlePivot(0.0f, 0.0f), kListPivot(0.0f, 0.0f);
+const CVec2 kPanelPivot(0.0f, 0.0f), kTextPivot(0.0f, 0.0f), kFooterPivot(0.0f, 0.0f);
+const float krArrowWidth =krTilePixels * 6.0f;                         // 0x0056BC90 96
+const float krButtonPivotX = krArrowWidth * 0.5f;                       // 0x0056BCA4 48
+const CVec2 kPicturePosition(450.0f, 215.0f);                           // 0x00403D70
+const CVec2 kPicturePivot(0.5f, 0.5f);                                  // 0x00403D78
+const CVec2 kPictureSize(240.0f, 272.0f);                               // 0x00403D80
+const CVec4F kPictureColour(1.0f, 1.0f, 1.0f, 1.0f);                    // 0x00403D90
+extern const CVec2 kPictureScale(1.0f, 1.0f);                           // 0x00403DA0
+const float krButtonFullHeight = krTilePixels * 3.0f;                   // 0x0056BC9C 48
+const float krArrowMargin = krTilePixels * 3.0f;                        // 0x0056BCF4 48
+const float krPhotoSpan = krTilePixels * 5.0f;                          // 0x0056BCB8 80
+const float krListImageHalfWidth = krPhotoSpan * 0.5f;                  // 0x0056BD2C 40
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants224(float r) { return r * krPopupWidth; }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
@@ -56,7 +108,7 @@ bool __stdcall ExtrasListOpen(CExtrasList *list)
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = helpText;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
     Func_816D0(view->m_cursor);
     return true;
 }
@@ -106,27 +158,27 @@ void Func_816D0(int entry)
     switch (entry) {
     case 0: {
         int iconId = 0x89;
-        g_widgetMgr.m_w6ED0.Setup(g_fe_403D90, 1, &iconId, g_fe_403D70, g_fe_403D78, g_fe_403D80, g_fe_4A2D20, g_fe_403DA0);
+        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, g_fe_4A2D20, &kPictureScale.x);
         break;
     }
     case 1: {
         int iconId = 0x8A;
-        g_widgetMgr.m_w6ED0.Setup(g_fe_403D90, 1, &iconId, g_fe_403D70, g_fe_403D78, g_fe_403D80, g_fe_4A2D20, g_fe_403DA0);
+        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, g_fe_4A2D20, &kPictureScale.x);
         break;
     }
     case 2: {
         int iconId = 0x8B;
-        g_widgetMgr.m_w6ED0.Setup(g_fe_403D90, 1, &iconId, g_fe_403D70, g_fe_403D78, g_fe_403D80, g_fe_4A2D20, g_fe_403DA0);
+        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, g_fe_4A2D20, &kPictureScale.x);
         break;
     }
     case 3: {
         int iconId = 0x8C;
-        g_widgetMgr.m_w6ED0.Setup(g_fe_403D90, 1, &iconId, g_fe_403D70, g_fe_403D78, g_fe_403D80, g_fe_4A2D20, g_fe_403DA0);
+        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, g_fe_4A2D20, &kPictureScale.x);
         break;
     }
     case 4: {
         int iconId = 0x8D;
-        g_widgetMgr.m_w6ED0.Setup(g_fe_403D90, 1, &iconId, g_fe_403D70, g_fe_403D78, g_fe_403D80, g_fe_4A2D20, g_fe_403DA0);
+        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, g_fe_4A2D20, &kPictureScale.x);
         break;
     }
     }

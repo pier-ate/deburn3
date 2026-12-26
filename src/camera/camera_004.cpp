@@ -1,11 +1,36 @@
 // Region availability (provisional; config/tu_split.csv tu 433, 0x158920-0x158A60, .CRT$XCU
 // segment 414; header blocks H1 H2).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "cg1/cgsid.h"
 #include "frontend/randomunlock.h"
 #include "camera/tracktables.h"
 #include "assets/trackregion.h"         // TrackVariantRegion
+
+// The file's own constants, in the game's order (row 423 of config/xcu/header_profiles.csv; q7x): the twenty goals of the front end.
+// 0x0039FB00 g_goalCarTable, 20 ints: still defined in profile/profile_001.cpp
+extern const int kPlayText1[4] = { 1754, 1755, 1756, 1757 };    // 0x0039FB50 text ids (frontend/screens/C_vt_003ABFEC.cpp)
+// 0x0039FB60 g_modeTextIds3, 20 ints: still defined in frontend/widgets/widgets_007.cpp
+// 0x0039FBB0 g_goalTypes, 0x0039FC00 g_goalTargets, 20 ints each: still defined in profile/profile_001.cpp
 
 // FUNCTION: 0x00158920
 // FindTrackIndex and GetTrackRegion (0x158640/0x1586A0) are expanded here: they were header inlines that

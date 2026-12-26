@@ -26,7 +26,6 @@ static volatile int g_sink;
 
 CB3Game g_game;
 void *volatile harness_escape_strike[] = { &g_game, &g_raceState };
-const SAwardRow g_awardRowTab[NUM_AWARD_ROWS] = { { 1, 3, 0, 0 } };
 
 // 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
 bool CB3Game::IsShowingReplay()
@@ -55,31 +54,12 @@ CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
     CVec2 offset = pivot * size;
     return rectMin + offset;
 }
-// 0x584F0 SetBarSlot (the game's registers: idx=EDX, value=ECX, w on the stack, ret 4; callers pass idx=1).
-void __fastcall SetBarSlot(int idx, int value, CB3HUDScore *w)
-{
-    // esc359: the game's leaf shape (hud_012.cpp body, minus the slide constants) instead of an opaque call
-    CONV_STACK(w);
-    if (w->m_on && w->m_slot[idx] != value) {
-        if (w->m_pos < 0.0f)
-            w->m_pos = 1.0f;
-        w->m_slot[idx] = value;
-        int total = 0;
-        w->m_total = 0;
-        for (int i = 0; i < 2; i++) {
-            total += w->m_slot[i];
-            w->m_total = total;
-        }
-    }
-}
 // 0x55C90 StrikeIconStart's tables (0x3895E8 / 0x4608F0) and callees.
-struct StrikeAwardDef { int a; int stages; int type; unsigned char flags; };
-StrikeAwardDef g_strikeAwardDefs[17] = { { 1, 1, 0, 0 }, { 4, 2, 1, 2 } };
 int g_strikePipLayers[32];
 CB3HUDManager g_hudManager;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-void *volatile harness_escape_strike5[] = { g_strikeAwardDefs, g_strikePipLayers, &g_hudManager, &g_graphicsManager.m_hudWideBar };
+void *volatile harness_escape_strike5[] = { g_strikePipLayers, &g_hudManager, &g_graphicsManager.m_hudWideBar };
 // 0x5A920 FormatTitleText (dst=EAX, src=ECX, size and lastWord on the stack, caller-pop).
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
@@ -198,8 +178,6 @@ void CLink::V03() {}
 void CLink::V04() {}
 void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
-
-void CB3HUDScore::Update(float dt) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_sink = (int)dt; }     // keeps the vtable linkable (0x58380)
 CB3HUDScore g_bar;
 static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, int mask)
 {

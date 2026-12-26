@@ -1,9 +1,30 @@
 // Online screen C_vt_003ABF84 (config/tu_split.csv tu 251, 0x96B00-0x977D0, .CRT$XCU segment 239:
 // headers H1 H2 H3 H5 H4 H6).
 #define OWN_g_textBank            // (b6x) config/inobject_keep.txt
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include <stdlib.h>
 #include <float.h>
 #include <stdio.h>
@@ -22,6 +43,93 @@
 #include "core/textbank.h"
 #include "hud/hudwidget.h"                              // SetPromptText
 #include "frontend/textpanel.h"                         // C_vt_003AB550::BuildText
+#include "frontend/online/onlinescreens.h"
+#include "game/raceobj.h"
+#include "gamemodes/gamemode.h"
+
+// The file's own constants, in the game's order (row 252 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krStatsTextHeight   = 35.0f;
+const float krStatNameWidth     = 150.0f;
+const float krStatValueWidth    = 140.0f;
+const float krFirstColumnIndent = 40.0f;
+const float krColumnGap         = 5.0f;
+const float krRankTextHeight    = 20.0f;
+const float krFooterTextTop     = 340.0f;
+const float krCellGap           = 10.0f;
+const float krTableEndMargin    = 20.0f;
+const float krPageColumnWidth   = 140.0f;
+const float krHeadingTextHeight = 28.0f;
+
+const float krUnitWidth = krPageColumnWidth;                            // 0x0056E774 140
+const float krTotalsPanelWidthInPixels = krFirstColumnIndent + krStatNameWidth + krColumnGap + krStatValueWidth + krTableEndMargin; // 0x0056E6F0 355
+const float krStatsHeight = (krListBottom - krListTop) - 20.0f;         // 0x0056E6EC 305
+const float krRankStatsX = (krMenuTotalWidth - krTotalsPanelWidthInPixels) * 0.5f; // 0x0056E6B8 142.5
+const float krStatsTopY = krListTop + 10.0f;                            // 0x0056E750 95
+const float krRankPanelSizeXInPixels = krUnitWidth + krFooterTextTop + krTableEndMargin; // 0x0056E710 500
+const float krPlayerTableRise = (krListBottom - krListTop) - 20.0f;     // 0x0056E6E0 305
+const float krBoardX = (krMenuTotalWidth - krRankPanelSizeXInPixels) * 0.5f; // 0x0056E6BC 70
+const float krBoardStartY = krListTop + 10.0f;                          // 0x0056E6FC 95
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants252(float r) { return r * krRankTextHeight + r * krPopupHeight + r * krPopupWidth; }
+
+// ---- C_vt_003AC084.cpp before the merge (tools/filemerge.py) ----
+// The online screens' shared per-frame update (0x8A730: this=EAX, the active player's input record
+// in EDI) and the title text box.
+struct COnlinePlayerInput;
+#define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724, stride 0x188
+#define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
+extern const float g_k395D54;                   // 0x00395D54 140.0f (core/rdataconst.h; the title width here)
+void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);   // 0x8A730
+
+// The game mode's slot 17 (+0x44) returns the title text (the base declares `void V17()`).
+struct CModeTitle
+{
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16();
+    virtual int GetTitle();
+};
+
+static inline void SetTitleText(const unsigned short *title)
+{
+    CONV_ALIGN_OBJ();
+    g_widgetMgr.m_w0D08.SetText(title, 1, 0, g_k395D54);
+}
+
+// esc682 (esc568 wrapper; tools/hubscan.py depth-4 culprit of WStrFormat 0x1B2FF0's EBX, path Slot0 ->
+// UpdateOnlineScreen -> PollCountdown -> FormatTextNumber -> FormatInt). Wrappers at the three lower levels
+// (in C_vt_003ABF04) did not give EBX back; only this one at the aligned holder did.
+static __forceinline void BoardUpdate(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
+{
+    UpdateOnlineScreen(screen, player);
+}
+
+// FUNCTION: 0x00096a90
+// The `and esp,-8` provider frame needs 4 W: its own deleted CVec2, aligned-mode 0x8A730 and 0xCAD00,
+// and the inlined title helper's deleted CVec2.
+// Slot 0 of the leaderboard screen: updates the screen, then re-sets the title text when the
+// game mode's title (mode slot 17) changes.
+void COnlineScreen3ABF84::Slot0()
+{
+    CONV_ALIGN_OBJ();
+    if (g_feFade.m_phase == 5) {
+        COnlinePlayerInput *player = (COnlinePlayerInput *)((char *)g_onlinePlayers + g_onlineActivePlayer * 0x188);
+        BoardUpdate(this, player);
+        if (g_game.current && g_game.current->mode) {
+            CB3GameMode *mode = g_game.current->mode;
+            int title = ((CModeTitle *)mode)->GetTitle();
+            int *shown = (int *)((char *)this + 0x40);
+            if (*shown != title) {
+                *shown = title;
+                SetTitleText((const unsigned short *)title);
+            }
+        }
+    }
+}
+// ---- end of it ----
 
 // FUNCTION: 0x00096b00 ?Slot2@COnlineScreen3ABF84@@
 void COnlineScreen3ABF84::Slot2(int arg)
@@ -77,15 +185,6 @@ struct SFeCell { float a; float b; bool c; };                   // 12 bytes
 extern SFeCell g_fe_467980[14];                                 // 0x00467980
 // g_fe_467760 0x00467760 (SFeStep[9][5]): frontend/online/screens_C_vt_003ABF04.h
 extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
-extern float g_fe_56E774;                                       // 0x0056E774
-extern float g_fe_56E6B8;                                       // 0x0056E6B8
-extern float g_fe_56E6BC;                                       // 0x0056E6BC
-extern float g_fe_56E6E0;                                       // 0x0056E6E0
-extern float g_fe_56E6EC;                                       // 0x0056E6EC
-extern float g_fe_56E6F0;                                       // 0x0056E6F0
-extern float g_fe_56E6FC;                                       // 0x0056E6FC
-extern float g_fe_56E710;                                       // 0x0056E710
-extern float g_fe_56E750;                                       // 0x0056E750
 extern char g_fe_467738[16];                                    // 0x00467738
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
 
@@ -96,28 +195,28 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
 {
     InitBoardLayout();
     for (int i = 0; i < 7; i++)
-        g_fe_467980[i].a = 10.0f;
+        g_fe_467980[i].a = krCellGap;
     *(int *)(g_fe_56D810 + 8) = 7;
     // Both layouts are written out in full: the compiler moves the equal stores above the test, behind the
     // shared 0.0 it has already loaded there (k2o: 19 -> 0).
     CVec4 colour;
     bool flag;
     if (screen->m_49) {
-        g_fe_467980[9].b = 150.0f;
-        g_fe_467980[9].a = 40.0f;
-        g_fe_467980[10].b = 140.0f;
-        g_fe_467980[10].a = 5.0f;
+        g_fe_467980[9].b = krStatNameWidth;
+        g_fe_467980[9].a = krFirstColumnIndent;
+        g_fe_467980[10].b = krStatValueWidth;
+        g_fe_467980[10].a = krColumnGap;
         g_fe_467980[11].b = 0.0f;
         g_fe_467980[11].a = 0.0f;
-        g_fe_467980[12].b = g_fe_56E774;
-        g_fe_467980[12].a = 5.0f;
+        g_fe_467980[12].b = krUnitWidth;
+        g_fe_467980[12].a = krColumnGap;
         flag = false;
         colour = g_feFade.m_selected;
     } else {
-        g_fe_467980[9].b = 150.0f;
-        g_fe_467980[9].a = 40.0f;
-        g_fe_467980[10].b = 140.0f;
-        g_fe_467980[10].a = 5.0f;
+        g_fe_467980[9].b = krStatNameWidth;
+        g_fe_467980[9].a = krFirstColumnIndent;
+        g_fe_467980[10].b = krStatValueWidth;
+        g_fe_467980[10].a = krColumnGap;
         flag = true;
         colour = g_feFade.m_selected;
     }
@@ -181,7 +280,7 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
         }
     }
     if (screen->m_49) {
-        float v1 = g_fe_56E6BC, v2 = g_fe_56E6FC, v3 = g_fe_56E710, v4 = g_fe_56E6E0;
+        float v1 = krBoardX, v2 = krBoardStartY, v3 = krRankPanelSizeXInPixels, v4 = krPlayerTableRise;
         *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
         *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
         *(CVec2 *)((char *)screen + 0x18) = CVec2(v3, v4);
@@ -191,7 +290,7 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
         g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
     } else {
-        float v1 = g_fe_56E6B8, v2 = g_fe_56E750, v3 = g_fe_56E6F0, v4 = g_fe_56E6EC;
+        float v1 = krRankStatsX, v2 = krStatsTopY, v3 = krTotalsPanelWidthInPixels, v4 = krStatsHeight;
         *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
         *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
         *(CVec2 *)((char *)screen + 0x18) = CVec2(v3, v4);
@@ -342,7 +441,7 @@ void __stdcall Func_96FE0(int row, int column)
                 break;
             }
             if (j == 0) {
-                FillBoardStyle(column, g_fe_467A28[0][column], 28.0f);
+                FillBoardStyle(column, g_fe_467A28[0][column], krHeadingTextHeight);
                 g_fe_467760[0][column].a = (int)DrawPromptText;
                 g_fe_467760[0][column].b = (int)FeTextBoxSize;
                 g_fe_467760[0][column].c = (int)&g_fe_56D6B0[column];
@@ -363,7 +462,7 @@ void __stdcall Func_96FE0(int row, int column)
             }
         } else if (j == 0) {
             CopyBoardText(g_fe_467A28[0][column], g_textBank->strings[0x256], 0x23);
-            FillBoardStyle(column, g_fe_467A28[0][column], 35.0f);
+            FillBoardStyle(column, g_fe_467A28[0][column], krStatsTextHeight);
             g_fe_467760[0][column].a = (int)DrawPromptText;
             g_fe_467760[0][column].b = (int)FeTextBoxSize;
             g_fe_467760[0][column].c = (int)&g_fe_56D6B0[column];
@@ -469,8 +568,8 @@ void COnlineScreen3ABF84::Refresh()
             // esc275: the game's code is BuildText's prompt-text arm (mode false, a10 set), as the other
             // online screens expand it; a8/a9 are unused on that arm.
             CVec2 pivot(0.5f, 0.5f);
-            CVec2 pos(320.0f, 340.0f);
-            g_widgetMgr.m_w4A30.BuildText(false, &pos, &pivot, text, 35.0f, 0.0f, 0, 1);
+            CVec2 pos(320.0f, krFooterTextTop);
+            g_widgetMgr.m_w4A30.BuildText(false, &pos, &pivot, text, krStatsTextHeight, 0.0f, 0, 1);
         }
     }
 done:
@@ -480,13 +579,4 @@ done:
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 UTF16 g_fe_4682E8[456];                                  // 0x004682E8
-float g_fe_56E774 = StartValue(140.0f);                  // 0x0056E774
-float g_fe_56E6F0 = StartValue(355.0f);                  // 0x0056E6F0
-float g_fe_56E6EC = StartValue(305.0f);                  // 0x0056E6EC
-float g_fe_56E6B8 = StartValue(142.5f);                  // 0x0056E6B8
-float g_fe_56E750 = StartValue(95.0f);                   // 0x0056E750
-float g_fe_56E710 = g_fe_56E774 + 360.0f;                // 0x0056E710
-float g_fe_56E6E0 = StartValue(305.0f);                  // 0x0056E6E0
-float g_fe_56E6BC = StartValue(70.0f);                   // 0x0056E6BC
-float g_fe_56E6FC = StartValue(95.0f);                   // 0x0056E6FC
 // ==== end of data ====

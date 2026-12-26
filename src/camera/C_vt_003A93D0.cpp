@@ -129,81 +129,6 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
 struct CFlowEntry;
 struct CFlowShotCtl;
 
-// FUNCTION: 0x00159e80 FlowShotSetup (MATCH m2c 2 -> 0: idx read into a local (volatile read) before the matrix copy, then the stores c8, d0, c4 in the game's order. Before: w2c 16 -> 2 (permuter 300 s + one fix): `v` cast from `out` directly (`(CRigStartView *)((CCamRig *)out)`, not from rig: 21 -> 2), the m_c8 store `*(&v->m_c8) = six` in its own block, the matrix rows and the Solve/TransformPoint/ground tail in two scoped blocks (esc667 rule), `rec` declared at the top, `row[3].y = a0.y; row[3].y += r.y`, `180.0f + fov`, `m_90.w = b` without the `w` copy; left: the byte m_d0 store and the dword m_c4 store are swapped (source order d0, c4: 4); older: esc626 21 -> 16: `int *c8 = &v->m_c8` keeps m_c8 after the m_look copy; left: the b load (game before the m_c8 store) and the idx load; tried: `float w = b` before the slot 16, a bool slot on m_d0 19; esc257: ddc's body, fov stored first, m_c4 before m_d0, `CVec4 *dir = &m_90` + `float w = b` copy, `CMatrix *m` row stores, the result stored through rig->m_mat.row[3].y, 81 -> 21 (= ddc); left 3 load-schedule moves (idx load, look.row[3] store); m_d0 first 22; esc298: the game stores look.row[3] before the m_c8 store, ours after m_d0; source order of the int stores is honoured (m_c4 first 34), so tried: c8/d0/c4 (22), `float w = b` before the int stores (21), a `const CMatrix *src` local (21), an idx copy local (22), `m_look = *ctl` (69: operator= out of line at depth 0). Before: body near-identical but fov arrives in XMM1 (original XMM0) so the first loads/xmm numbers differ, and the game forms &m_90 in ECX early (z stored through it) which only appears here when a pointer local is used, and that local sends fov to the stack; tried: dir pointer local at x/z/all stores, bool one2 (original reads byte [ebp+0x38]; race_001 decl and stand-in changed to bool), store orders; this session: fov copy local (f0) and fov stored first, both score 81 or worse, no gain; the variant builds of --variants failed with C3861 'x74' in this session, so those were run as Edit + tryfn; suspect: fov gets XMM1 at entry (game XMM0, c takes XMM1 after it), an allocation tie LTCG picks differently, not store order; best score 81)
-// f1c (still 2, ~130 more variants, docs/research/batches/f1c.md): the three GPR copies six/idx/one1 take their
-// scratch registers by position, eax, ecx, eax (each avoids the one before it, EDX is pos), and the ECX load is
-// then hoisted into the matrix copy; the game has six eax, one1 al, idx ecx with the stores c8, d0, c4. Source
-// order c8, d0, c4 gives eax, cl, eax (4) in every IL-equivalent form (inline setters by value / reference /
-// member, locals, pointer locals, casts, volatile reads or stores, an int or 1-byte struct one1, no CONV_STACK
-// pins). Only a GPR user between the c8 and d0 statements gives one1 al + idx ecx (`v->m_owner = e` or
-// `m_mode = mode` moved there: right registers, but that store then sits there too; `dir` declared there
-// keeps ECX, so idx gets eax). Not found: what holds ECX at the d0 statement in the game and frees it for idx.
-// w49f: re-checked source order c8, d0, c4 in this exact form (block store, stack pins): 4 (cl for one1, eax for idx,
-// the idx load not hoisted); c8, c4, d0 stays 2 and the only diff is the d0/c4 store pair. The game hoists the idx
-// load (`mov ecx,[ebp+0x30]`) above the third movaps of the look copy and loads one1 into al right before its store:
-// the order of the three loads is idx, six, one1 in both builds; only the stores' order differs.
-// Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
-// distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
-// dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.
-// Declared with this signature in race/race_001.cpp (mangled name must agree); params there are
-// placeholders: out is the rig, e its subject owner, ctl the shot's basis.
-void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
-                              float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
-                              int x74, int idx, bool one1, bool one2)
-{
-    CONV_STACK(out); CONV_STACK(six); CONV_STACK(e); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
-    CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(x74); CONV_STACK(idx); CONV_STACK(one1); CONV_STACK(one2);
-    CCamRig *rig = (CCamRig *)out;
-    CRigStartView *v = (CRigStartView *)((CCamRig *)out);
-    CFlowRecord *rec;
-    rig->m_b0 = fov;
-    rig->m_b8 = c;
-    rig->m_mode = mode;
-    rig->m_b4 = a;
-    v->m_owner = (CRigOwner *)e;
-    ((float *)rig)[0xbc / 4] = d;
-    ((float *)rig)[0xc0 / 4] = 180.0f + fov;
-    int shot = *(MATCH_VOLATILE int *)&idx;     // matching (m2c): read here, before the matrix copy, as in the game (4 without)
-    rig->m_look = *(CMatrix *)ctl;      // esc550: operator= expands at the normal depth (was four row copies)
-    {
-        *(&v->m_c8) = six;          // w2c (permuter 16 -> 2): the store in its own block
-    }
-    v->m_d0 = one1;
-    v->m_c4 = shot;
-
-    CVec4 *dir = &rig->m_90;
-    dir->x = pos->x;
-    dir->y = pos->y;
-    dir->z = pos->z;
-    rig->m_90.w = b;
-    {
-        CMatrix *m = &rig->m_mat;
-        m->row->v = g_vecX.v;
-        m->row[1].v = g_vecY.v;
-        m->row[2].v = g_vecZ.v;
-        m->row[3].v = g_vecOrigin.v;
-    }
-    {
-        CVec4 *p = &rig->m_mat.row[3];
-        Solve(p, dir, &rig->m_look, rig->m_b0, rig->m_b4);
-        rig->m_a0.v = TransformPoint(*look, *p).v;
-        if (!one2) {
-            CVec4 r;
-            if (v->m_d0 != 0) {
-                rec = &g_flowRecords[v->m_c4];
-                CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
-                CVec4 tmp;
-                r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
-            } else {
-                r.v = SnapToGround(p, v->m_c4).v;
-            }
-            rig->m_mat.row[3].y = rig->m_a0.y;
-            rig->m_mat.row[3].y += r.y;
-        }
-    }
-    rig->Resume(*(float *)&x74);
-}
-
 struct CRefreshLive { char pad00[0x30]; CVec4 m_pos; };
 struct CRefreshCar { char pad00[0x204]; CRefreshLive *m_live; char pad208[0x13F4 - 0x208]; CKeyObj *m_key; };
 struct CRefreshSubj { char pad00[0x40]; CRefreshCar *m_40; };
@@ -227,19 +152,6 @@ static __forceinline float UnitSign(float x)
     s.u = (s.u & 0xbf800000) | 0x3f800000;
     return s.f;
 }
-
-// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z
-// h1g MATCH (80 -> 0). (1) The slope block's distance is `Vec4Sub(pos, row 3).Length()` written out each time: with a
-// named d2 VC merges d2 * d2 of the two Lengths and every XMM number after it moves (80 -> 6). (2) At least three named
-// locals fewer: the last two rows (at the join after the slope block the game reloads the pitch before it zeroes XMM3)
-// only depend on how many named locals the function has. Any three of {no `unused`, no `dist`, no `pitchNeg`, `len`
-// reused, `r` reused for the roll, no `step`} give 0, any two leave 6 (found by the permuter, then isolated).
-// Kept from before: each `m_mat = m_mat * rot` is a block-scoped `CMatrix prod` (one shared slot), d.GetZ() for the yaw
-// (d.z gets its own slot), Solve's parameter order (out, dir, basis).
-// Re-aims the rig matrix. Kinds 0 and 4 look at the subject's position, 5 at the mirrored look point,
-// 6 at the point Solve gives for the stored direction; kinds 1-3 chase the subject: the yaw is turned
-// toward it by a capped step, the pitch toward its slope, then the roll is levelled.
-#pragma inline_depth()
 void CCamRig::Resume(float dt)
 {
     CRigAimView *v = (CRigAimView *)this;
@@ -325,6 +237,94 @@ void CCamRig::Resume(float dt)
     }
     m_mat.row[3].v = saved.v;
 }
+
+// FUNCTION: 0x00159e80 FlowShotSetup (MATCH m2c 2 -> 0: idx read into a local (volatile read) before the matrix copy, then the stores c8, d0, c4 in the game's order. Before: w2c 16 -> 2 (permuter 300 s + one fix): `v` cast from `out` directly (`(CRigStartView *)((CCamRig *)out)`, not from rig: 21 -> 2), the m_c8 store `*(&v->m_c8) = six` in its own block, the matrix rows and the Solve/TransformPoint/ground tail in two scoped blocks (esc667 rule), `rec` declared at the top, `row[3].y = a0.y; row[3].y += r.y`, `180.0f + fov`, `m_90.w = b` without the `w` copy; left: the byte m_d0 store and the dword m_c4 store are swapped (source order d0, c4: 4); older: esc626 21 -> 16: `int *c8 = &v->m_c8` keeps m_c8 after the m_look copy; left: the b load (game before the m_c8 store) and the idx load; tried: `float w = b` before the slot 16, a bool slot on m_d0 19; esc257: ddc's body, fov stored first, m_c4 before m_d0, `CVec4 *dir = &m_90` + `float w = b` copy, `CMatrix *m` row stores, the result stored through rig->m_mat.row[3].y, 81 -> 21 (= ddc); left 3 load-schedule moves (idx load, look.row[3] store); m_d0 first 22; esc298: the game stores look.row[3] before the m_c8 store, ours after m_d0; source order of the int stores is honoured (m_c4 first 34), so tried: c8/d0/c4 (22), `float w = b` before the int stores (21), a `const CMatrix *src` local (21), an idx copy local (22), `m_look = *ctl` (69: operator= out of line at depth 0). Before: body near-identical but fov arrives in XMM1 (original XMM0) so the first loads/xmm numbers differ, and the game forms &m_90 in ECX early (z stored through it) which only appears here when a pointer local is used, and that local sends fov to the stack; tried: dir pointer local at x/z/all stores, bool one2 (original reads byte [ebp+0x38]; race_001 decl and stand-in changed to bool), store orders; this session: fov copy local (f0) and fov stored first, both score 81 or worse, no gain; the variant builds of --variants failed with C3861 'x74' in this session, so those were run as Edit + tryfn; suspect: fov gets XMM1 at entry (game XMM0, c takes XMM1 after it), an allocation tie LTCG picks differently, not store order; best score 81)
+// f1c (still 2, ~130 more variants, docs/research/batches/f1c.md): the three GPR copies six/idx/one1 take their
+// scratch registers by position, eax, ecx, eax (each avoids the one before it, EDX is pos), and the ECX load is
+// then hoisted into the matrix copy; the game has six eax, one1 al, idx ecx with the stores c8, d0, c4. Source
+// order c8, d0, c4 gives eax, cl, eax (4) in every IL-equivalent form (inline setters by value / reference /
+// member, locals, pointer locals, casts, volatile reads or stores, an int or 1-byte struct one1, no CONV_STACK
+// pins). Only a GPR user between the c8 and d0 statements gives one1 al + idx ecx (`v->m_owner = e` or
+// `m_mode = mode` moved there: right registers, but that store then sits there too; `dir` declared there
+// keeps ECX, so idx gets eax). Not found: what holds ECX at the d0 statement in the game and frees it for idx.
+// w49f: re-checked source order c8, d0, c4 in this exact form (block store, stack pins): 4 (cl for one1, eax for idx,
+// the idx load not hoisted); c8, c4, d0 stays 2 and the only diff is the d0/c4 store pair. The game hoists the idx
+// load (`mov ecx,[ebp+0x30]`) above the third movaps of the look copy and loads one1 into al right before its store:
+// the order of the three loads is idx, six, one1 in both builds; only the stores' order differs.
+// Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
+// distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
+// dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.
+// Declared with this signature in race/race_001.cpp (mangled name must agree); params there are
+// placeholders: out is the rig, e its subject owner, ctl the shot's basis.
+void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
+                              float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
+                              int x74, int idx, bool one1, bool one2)
+{
+    CONV_STACK(out); CONV_STACK(six); CONV_STACK(e); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
+    CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(x74); CONV_STACK(idx); CONV_STACK(one1); CONV_STACK(one2);
+    CCamRig *rig = (CCamRig *)out;
+    CRigStartView *v = (CRigStartView *)((CCamRig *)out);
+    CFlowRecord *rec;
+    rig->m_b0 = fov;
+    rig->m_b8 = c;
+    rig->m_mode = mode;
+    rig->m_b4 = a;
+    v->m_owner = (CRigOwner *)e;
+    ((float *)rig)[0xbc / 4] = d;
+    ((float *)rig)[0xc0 / 4] = 180.0f + fov;
+    int shot = *(MATCH_VOLATILE int *)&idx;     // matching (m2c): read here, before the matrix copy, as in the game (4 without)
+    rig->m_look = *(CMatrix *)ctl;      // esc550: operator= expands at the normal depth (was four row copies)
+    {
+        *(&v->m_c8) = six;          // w2c (permuter 16 -> 2): the store in its own block
+    }
+    v->m_d0 = one1;
+    v->m_c4 = shot;
+
+    CVec4 *dir = &rig->m_90;
+    dir->x = pos->x;
+    dir->y = pos->y;
+    dir->z = pos->z;
+    rig->m_90.w = b;
+    {
+        CMatrix *m = &rig->m_mat;
+        m->row->v = g_vecX.v;
+        m->row[1].v = g_vecY.v;
+        m->row[2].v = g_vecZ.v;
+        m->row[3].v = g_vecOrigin.v;
+    }
+    {
+        CVec4 *p = &rig->m_mat.row[3];
+        Solve(p, dir, &rig->m_look, rig->m_b0, rig->m_b4);
+        rig->m_a0.v = TransformPoint(*look, *p).v;
+        if (!one2) {
+            CVec4 r;
+            if (v->m_d0 != 0) {
+                rec = &g_flowRecords[v->m_c4];
+                CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
+                CVec4 tmp;
+                r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
+            } else {
+                r.v = SnapToGround(p, v->m_c4).v;
+            }
+            rig->m_mat.row[3].y = rig->m_a0.y;
+            rig->m_mat.row[3].y += r.y;
+        }
+    }
+    rig->Resume(*(float *)&x74);
+}
+
+// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z
+// h1g MATCH (80 -> 0). (1) The slope block's distance is `Vec4Sub(pos, row 3).Length()` written out each time: with a
+// named d2 VC merges d2 * d2 of the two Lengths and every XMM number after it moves (80 -> 6). (2) At least three named
+// locals fewer: the last two rows (at the join after the slope block the game reloads the pitch before it zeroes XMM3)
+// only depend on how many named locals the function has. Any three of {no `unused`, no `dist`, no `pitchNeg`, `len`
+// reused, `r` reused for the roll, no `step`} give 0, any two leave 6 (found by the permuter, then isolated).
+// Kept from before: each `m_mat = m_mat * rot` is a block-scoped `CMatrix prod` (one shared slot), d.GetZ() for the yaw
+// (d.z gets its own slot), Solve's parameter order (out, dir, basis).
+// Re-aims the rig matrix. Kinds 0 and 4 look at the subject's position, 5 at the mirrored look point,
+// 6 at the point Solve gives for the stored direction; kinds 1-3 chase the subject: the yaw is turned
+// toward it by a capped step, the pitch toward its slope, then the roll is levelled.
+#pragma inline_depth()
 #pragma inline_depth(0)
 
 // FUNCTION: 0x0015a710
@@ -564,6 +564,31 @@ bool C_vt_003A93D0::Fill(CCamOut *out)
 }
 
 #pragma inline_depth()
+
+// FUNCTION: 0x0015b160 ?V00@C_vt_003A93D0@@UAEXXZ
+// Shared by the vtables 0x3A9384, 0x3A93D0, 0x3A94FC and 0x3A975C (clears the byte at +4).
+void C_vt_003A93D0::V00()
+{
+    ((char *)this)[4] = 0;     // (the vtable-0x3A93D0 view pads the vptr to 16; the byte is at +4)
+}
+
+// FUNCTION: 0x0015b170 ?FlowSnapCopy@@YAPAXPAXPBUCFlowSnapshot@@@Z
+// Copies a 0xD1-byte flow snapshot (dst in EAX, src in ECX) and returns dst. Field view of the data.
+// h1k: a free function with the source last (was CFlowSnapshot::Apply): race_001's callers set up ECX first.
+// f40a: `extern inline` (esc514 COMDAT form, as the race_001 stand-in already was): the game's
+// caller Func_166790 0x166790 reloads its two float locals from the stack after this call though
+// the body writes only XMM0; with a plain definition the whole-program link kept them in XMM1/XMM2
+// (link score 38 -> 0, relink f40a_b2).
+struct SSnapView
+{
+    CVec4 v[8];                 // +0x00
+    int   i80, i84;             // +0x80
+    char  pad88[8];
+    struct { int a, b, c, d; } q;   // +0x90
+    CVec4 w;                    // +0xA0
+    int   t[8];                 // +0xB0
+    char  last;                 // +0xD0
+};
 // FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVC_vt_003A93D0@@M@Z
 // h1g MATCH (82 -> 0): the damped step written with the CVec4 operators (Vec4Add / Vec4Sub / operator*(float))
 // instead of __m128 locals (82 -> 29: every splat is its own inlined `float t = s`, so each takes its own lea of the
@@ -661,31 +686,6 @@ void C_vt_003A93D0::V04(CCamOut *out, float dt)
 }
 
 #pragma inline_depth()
-
-// FUNCTION: 0x0015b160 ?V00@C_vt_003A93D0@@UAEXXZ
-// Shared by the vtables 0x3A9384, 0x3A93D0, 0x3A94FC and 0x3A975C (clears the byte at +4).
-void C_vt_003A93D0::V00()
-{
-    ((char *)this)[4] = 0;     // (the vtable-0x3A93D0 view pads the vptr to 16; the byte is at +4)
-}
-
-// FUNCTION: 0x0015b170 ?FlowSnapCopy@@YAPAXPAXPBUCFlowSnapshot@@@Z
-// Copies a 0xD1-byte flow snapshot (dst in EAX, src in ECX) and returns dst. Field view of the data.
-// h1k: a free function with the source last (was CFlowSnapshot::Apply): race_001's callers set up ECX first.
-// f40a: `extern inline` (esc514 COMDAT form, as the race_001 stand-in already was): the game's
-// caller Func_166790 0x166790 reloads its two float locals from the stack after this call though
-// the body writes only XMM0; with a plain definition the whole-program link kept them in XMM1/XMM2
-// (link score 38 -> 0, relink f40a_b2).
-struct SSnapView
-{
-    CVec4 v[8];                 // +0x00
-    int   i80, i84;             // +0x80
-    char  pad88[8];
-    struct { int a, b, c, d; } q;   // +0x90
-    CVec4 w;                    // +0xA0
-    int   t[8];                 // +0xB0
-    char  last;                 // +0xD0
-};
 
 extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CFlowSnapshot *src)
 {

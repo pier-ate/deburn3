@@ -1,32 +1,39 @@
 // Front-end screen C_vt_003ABE24 (config/tu_split.csv tu 209, 0x7B730-0x7B970, .CRT$XCU segment 199:
 // headers H1 H2 H3 H5 H4 H6). A message screen: title text, a button prompt bar and the shared widget.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 212 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants212(float r) { return r * krPopupWidth; }
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
 #include "core/conv.h"
 #include "frontend/fescreen.h"
-
-// FUNCTION: 0x0007b8d0
-// Rebuilds the prompt bar (prompt 7, style 5) with the two button names and shows the panel.
-void ShowPromptBar()     // not static: the final link's /ORDER needs the name, LNK4037
-{
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    const unsigned short *const *strings = g_textBank->strings;
-    const unsigned short *text = strings[0x8C4];                // +0x2310
-    const unsigned short *button1 = 0;
-    const unsigned short *button2 = 0;
-    if (g_promptButtons[7].first <= 9)
-        button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
-    if (g_promptButtons[7].second <= 9)
-        button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-    g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, true);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-}
+void ShowPromptBar();
 
 // FUNCTION: 0x0007b730
 bool C_vt_003ABE24::Activate()
@@ -83,4 +90,24 @@ void C_vt_003ABE24::Slot0()
             break;
         }
     }
+}
+
+// FUNCTION: 0x0007b8d0
+// Rebuilds the prompt bar (prompt 7, style 5) with the two button names and shows the panel.
+void ShowPromptBar()     // not static: the final link's /ORDER needs the name, LNK4037
+{
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    const unsigned short *const *strings = g_textBank->strings;
+    const unsigned short *text = strings[0x8C4];                // +0x2310
+    const unsigned short *button1 = 0;
+    const unsigned short *button2 = 0;
+    if (g_promptButtons[7].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
+    if (g_promptButtons[7].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
+    g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, true);
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
 }

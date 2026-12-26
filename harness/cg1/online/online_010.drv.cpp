@@ -1,8 +1,11 @@
 // Harness driver for src/cg1/online/online_010.cpp.
 #include "cg1/spheretree.h"
+#include "cg1/twod.h"
+#include "common/conv.h"
+#include "common/pin.h"
 
 static int (*volatile g_pick)();
-volatile int g_sink;
+extern volatile int g_sink;
 
 // math_001 0x1B0650 (outer=EAX, inner=ECX), a leaf.
 int SphereClassify(const CVec4 &inner, const CVec4 &outer)
@@ -50,4 +53,36 @@ extern "C" __declspec(dllexport) int HarnessTree(CSphereTree *tree)
     g_pick();
     tree->Update();
     return 1;
+}
+
+// ---- the driver of from render2d_001.cpp (tools/filemerge.py --move) ----
+static void (*volatile g_hook)();
+static volatile int g_sink;
+static volatile int g_ret;
+
+// 0x1B0820 (math_001): node=EAX, query=ESI, out buffer on the stack (caller-pop).
+int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out)
+{
+
+    CONV_STACK(out);
+    g_sink = (int)node;
+    g_hook();
+    g_sink = (int)query;
+    g_hook();
+    out->a.x = query->x;
+    return g_ret + (int)query;
+}
+
+CSphereQueryTree g_tree;
+C2DTexture *g_2dBoundTexture;
+void *volatile harness_escape[] = { &g_2dBoundTexture };
+
+extern "C" __declspec(dllexport) void HarnessEntry_render2d_001_1BF590(int which, CSphereQueryTree *tree, SSphereNode *node, const CVec4 *query,
+                                                   SphereQueryFn fn, void *ctx)
+{
+    switch (which) {
+    case 0: tree->RemoveChild(node); break;
+    case 1: tree->Query(query, fn, ctx); break;
+    case 2: Reset2DRenderState(); break;
+    }
 }

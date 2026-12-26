@@ -20,7 +20,6 @@ void SetCarMatrix(CVtCar *car, const CMatrix *m);   // 0x10A440 (stand-in in sur
 #define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (surfaces.drv.cpp)
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (surfaces.p525.cpp)
 extern float g_breakerRandScale;        // 0x0054F46C (surfaces.p525.cpp)
-CHullVec g_axisNegY;                    // 0x00413110 (needed by MakeBox)
 
 static int g_co;
 static int CoSink(int x) { return g_co += x; }

@@ -3,6 +3,8 @@
 usage: python tools/filesplit.py src/ai/ai_001.cpp src/ai/C_vt_003AA0DC.cpp 0x168BF0 [0x.. ..] [--apply] [-v]
        python tools/filesplit.py --plan [high|medium] [--only TEXT] [--apply]      # every split of config/xcu/file_moves.csv into a file that does
                                                                                   # not exist yet, at that confidence or better
+       --try: --apply, then progress.py for both files and every harness that includes the old one; any miss puts everything back (q5x)
+       --undo src/ai/C_vt_003AA0DC.cpp: put back what the split into that file wrote (build/filesplit_back/)
 
 Source: the file is cut into its top-level items (tools/funcsort.py). The functions go in address order; includes are copied; a declaration, macro,
 type, static helper or constant goes to every file that needs it, with whatever it needs itself. A definition of an object or of a plain function
@@ -17,6 +19,7 @@ changed by this script (--changed-ok). Tests: tools/test_filesplit.py.
 import collections
 import csv
 import glob
+import json
 import os
 import re
 import subprocess
@@ -62,6 +65,33 @@ def pieces(text):
     return out
 
 
+def seated(its):
+    """an annotation in front of declarations goes down to its function (else the declarations travel with the annotation)"""
+    out = []
+    for t in its:                                       # one inline_depth pair around several functions: a pair for each
+        p = [m.start() for m in ANN.finditer(t)][1:]
+        m = re.search(r"^\s*#\s*pragma\s+inline_depth\((\d+)\)", t, re.M)
+        if p and m and m.start() < p[0]:
+            q = [t[a:b] for a, b in zip([0] + p, p + [len(t)])]
+            out += [("" if k == 0 else "#pragma inline_depth(%s)\n" % m.group(1)) + x + ("" if k == len(q) - 1 else "#pragma inline_depth()\n\n") for k, x in enumerate(q)]
+        else:
+            out.append(t)
+    its = out
+    for i, t in enumerate(its):
+        m = ANN.search(t)
+        if not m or kind(t) == "function" or "HEADER_INLINE" in t or not strip(t).strip():
+            continue
+        c = strip(t)
+        k = len(t[:len(c) - len(c.lstrip())].rsplit("\n", 1)[0]) + 1            # the comment lines in front of the code
+        j = next((j for j in range(i + 1, len(its)) if ANN.search(its[j]) or kind(its[j]) == "function"), None)
+        if j is None or ANN.search(its[j]) or m.start() >= k:
+            continue
+        s = t[:k].lstrip("\n")
+        its[i] = t[:len(t[:k]) - len(s)] + t[k:]
+        its[j] = "\n" + s + its[j].lstrip("\n")
+    return its
+
+
 def kind(item):
     """include / directive / copy (may stand in both files) / static (a variable) / object / function / other"""
     c = strip(item)
@@ -79,6 +109,7 @@ def kind(item):
         return "comment"
     if s in ("}",) or re.match(r'extern\s*\{', s):
         return "linkage"
+    s = re.sub(r"^((?:class|struct|union)\s+)__declspec\s*\((?:[^()]|\([^()]*\))*\)\s*", r"\1", s)      # q13x: struct __declspec(align(16)) X
     if re.match(r"(typedef|template|using)\b", s) or re.match(r"(class|struct|union|enum)\b[^{;()]*(\{.*\}\s*)?;$", s):
         return "copy"
     if re.match(r"((class|struct|union)\s+\w+\s*;\s*)+$", s):
@@ -112,7 +143,7 @@ def prototype(item):
 
 def split(text, vas, head):
     """(old text, new text, notes)"""
-    its = pieces(text)
+    its = seated(pieces(text))
     if any(len(ANN.findall(t)) > 1 for t in its):
         raise Refused("two functions between one pair of #pragma inline_depth")
     va = [int(ANN.search(t).group(1), 16) if ANN.search(t) else None for t in its]
@@ -121,7 +152,7 @@ def split(text, vas, head):
     ks = [kind(t) if v is None else "ann" for t, v in zip(its, va)]
     dec = [declares(t) if v is None else set() for t, v in zip(its, va)]
     for d, t in zip(dec, its):                      # funcsort does not know `class X : public Y {` and forward declarations
-        d |= set() if d is None or ANN.search(t) else set(re.findall(r"^\s*(?:struct|class|union)\s+(\w+)\s*(?::[^{;]*\{|;)", strip(t), re.M))
+        d |= set() if d is None or ANN.search(t) else set(re.findall(r"^\s*(?:struct|class|union)\s+(?:__declspec\s*\((?:[^()]|\([^()]*\))*\)\s*)?(\w+)\s*(?::[^{;]*\{|;|\{)", strip(t), re.M))
     use = [set(WORD.findall(strip(t))) - KEY for t in its]
     for i, (k, t) in enumerate(zip(ks, its)):
         if k == "function" and not dec[i]:
@@ -154,7 +185,8 @@ def split(text, vas, head):
                 only.add(j)
                 changed = True
     for i, t in enumerate(its):
-        if ks[i] == "pragma":
+        closed = re.findall(r"^\s*#\s*pragma\s+inline_depth\((\d*)\)", t, re.M)[-1:] == [""]
+        if ks[i] == "pragma" and not (i not in n_new and (closed or "comment(linker" in t) and not re.search(r"#\s*pragma\s+(optimize|auto_inline|pack)", t)):
             raise Refused("#pragma: " + t.strip()[:60])
     gone |= only
     for i in sorted(n_new):
@@ -174,6 +206,8 @@ def split(text, vas, head):
         elif i in n_new:
             if ks[i] in ("object", "function") and i not in only:
                 p = prototype(t)
+                if ks[i] == "function" and "::" in p.split("(")[0]:     # its class declares a member
+                    continue
                 protos.append(p)
                 notes.append("declared: " + p.strip())
                 code.append((1, i, p))
@@ -185,6 +219,16 @@ def split(text, vas, head):
                     notes.append("moved: " + " ".join(strip(t).split())[:70])
         elif ks[i] == "directive" and re.search(r"#\s*undef\s+(\w+)", t) and re.search(r"#\s*undef\s+(\w+)", t).group(1) in {n for j in n_new for n in dec[j]}:
             code.append((1, i, t))
+    # an annotated plain function one side defines and the other calls, with no other declaration in the file
+    named = set().union(*[dec[j] for j in range(len(its)) if va[j] is None] or [set()])
+    bare = {i: re.sub(r"^\s*#\s*pragma[^\n]*\n", "", its[i], flags=re.M) for i in moved | stay}
+    free = lambda i: kind(bare[i]) == "function" and "HEADER_INLINE" not in its[i] and "::" not in prototype(bare[i]).split("(")[0] and not re.match(r"static\b", prototype(bare[i]))
+    called = lambda i, js: (re.search(r"(\w+)\s*\(", re.sub(r"__declspec\s*\([^)]*\)", "", prototype(bare[i]))) or [0, ""])[1] in set().union(*[use[j] for j in js] or [set()]) - named
+    for i in sorted(stay):
+        if free(i) and called(i, n_new | moved):
+            code.append((1, min(moved | {i}) - .5, prototype(bare[i])))
+            notes.append("declared: " + prototype(bare[i]).strip())
+    back = {i: prototype(bare[i]) for i in moved if free(i) and called(i, stay | n_old)}
     # functions in address order, each with the items that stood in front of it
     order = sorted(moved, key=lambda i: va[i])
     body, done = [], set()
@@ -201,7 +245,7 @@ def split(text, vas, head):
         notes.append("functions were out of order: every helper stands in front")
     txt = head + "".join(body)
     txt = re.sub(r"\n{3,}", "\n\n", txt).rstrip("\n") + "\n"
-    old = "".join(t for i, t in enumerate(its) if i not in gone)
+    old = "".join(back.get(i, "") if i in gone else t for i, t in enumerate(its))
     left = [t for i, t in enumerate(its) if i in gone and va[i] is None]
     notes += ["with it: " + " ".join(strip(t).split())[:60] for t in left if kind(t) not in ("object", "function")]
     return re.sub(r"\n{4,}", "\n\n\n", old), txt, notes
@@ -211,8 +255,8 @@ def stem(p):
     return os.path.relpath(os.path.join(ROOT, p), os.path.join(ROOT, "src")).replace("\\", "/")[:-4]
 
 
-def harness_files(old, new):
-    """{path: text} of the harness side"""
+def harness_files(old, new, text=False):
+    """{path: text} of the harness side; text: the old driver files' text instead of an include (filemerge.py --move takes it apart afterwards)"""
     so, sn = stem(old), stem(new)
     bo, bn = os.path.basename(so), os.path.basename(sn)
     ho, hn = os.path.join(ROOT, "harness", so), os.path.join(ROOT, "harness", sn)
@@ -221,9 +265,13 @@ def harness_files(old, new):
     for p in sorted(glob.glob(ho + ".*.cpp")):
         t = rd(p)
         ext = os.path.basename(p)[len(bo) + 1:]
+        if text:
+            import harnessrepair
+            out[hn + "." + ext] = harnessrepair.inlined(os.path.normpath(p), os.path.normpath(hn))
+            continue
         lines = ["// The harness of src/%s.cpp, which this file was part of (q2x, tools/filesplit.py)." % so]
         lines += [x.strip() for x in t.split("\n") if re.match(r"\s*//\s*(HARNESS-\w+:|LINK-ORDER)", x)]
-        out[hn + "." + ext] = "\n".join(lines) + '\n#include "%s"\n' % os.path.basename(p)
+        out[hn + "." + ext] = "\n".join(lines) + '\n#include "%s"\n' % os.path.relpath(p, os.path.dirname(hn)).replace("\\", "/")
     say = "// (q2x) The other half of the file before tools/filesplit.py cut it: both harness links keep the code they had.\n"
     out[hn + ".%s_src.cpp" % bo] = say + '#include "%ssrc/%s.cpp"\n' % (up, so)
     # the old file and every harness that includes the old source
@@ -288,19 +336,52 @@ def one(old, new, vas, apply, verbose, row=""):
             print("    " + x)
     if apply:
         nl = (lambda t: t.replace("\n", "\r\n")) if crlf else (lambda t: t)
-        c = config_files(old, new, set(vas), o, n)
-        wr(os.path.join(ROOT, old), nl(o))
-        wr(os.path.join(ROOT, new), nl(n))
-        for p, t in h.items():
+        out = {os.path.join(ROOT, old): nl(o), os.path.join(ROOT, new): nl(n)}
+        out.update(h)
+        out.update(config_files(old, new, set(vas), o, n))
+        os.makedirs(BACK, exist_ok=True)
+        with open(record(new), "w", encoding="utf-8") as f:
+            json.dump({os.path.relpath(p, ROOT): rd(p) if os.path.exists(p) else None for p in out}, f)
+        for p, t in out.items():
             wr(p, t)
-        for p, t in c.items():
-            wr(p, t)
+        if apply == "try":
+            import filemerge
+            r = [filemerge.build(x) for x in dict.fromkeys([stem(old), stem(new)] + hosts)]
+            for ok, s in r:
+                print("    %s %s" % ("ok " if ok else "BAD", s))
+            if not all(ok for ok, _ in r):
+                undo(new)
+                raise Refused("a function no longer matches")
     return hosts
 
 
+BACK = os.path.join(ROOT, "build", "filesplit_back")
+
+
+def record(new):
+    return os.path.join(BACK, stem(new).replace("/", "__") + ".json")
+
+
+def undo(new):
+    """put back every file the split into `new` wrote (its own record in build/filesplit_back/)"""
+    with open(record(new), encoding="utf-8") as f:
+        d = json.load(f)
+    for p, t in d.items():
+        p = os.path.join(ROOT, p)
+        if t is not None:
+            wr(p, t)
+        elif os.path.exists(p):
+            os.remove(p)
+    os.remove(record(new))
+    print("put back: %s (%d files)" % (new, len(d)))
+
+
 def main(argv):
-    apply, verbose = "--apply" in argv, "-v" in argv
+    apply, verbose = "try" if "--try" in argv else "--apply" in argv, "-v" in argv
     a = [x for x in argv if not x.startswith("-")]
+    if "--undo" in argv:
+        undo(a[0])
+        return 0
     if "--plan" not in argv:
         try:
             one(a[0], a[1], [int(x, 16) for x in a[2:]], apply, verbose)

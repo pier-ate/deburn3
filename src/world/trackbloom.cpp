@@ -14,26 +14,6 @@
 #include <string.h>
 #include "gamemodes/statustable_aae48.h"
 
-// FUNCTION: 0x0019b110
-void __stdcall ResetTrackBloom(CTrackBloom *bloom)
-{
-    if (bloom->m_loadId > 0) {
-        g_loadQueue.Cancel(bloom->m_loadId);
-        bloom->m_loadId = 0;
-    }
-    bloom->m_00 = false;
-    bloom->m_04 = 0;
-    if (g_statusTable.mode == 0)
-        g_statusTable.m_rec934.busy = 2;
-    else if (g_statusTable.mode == 2)
-        g_statusTable.m_rec494.busy = 2;
-    else
-        g_statusTable.m_rec174.busy = 2;
-    UnregisterValue(&bloom->m_value0);
-    UnregisterValue(&bloom->m_value1);
-    bloom->m_state = 0x18;
-}
-
 // Config path prefix (char *, 0x003F762C) and the config path buffer (0x004A1E30), placeholder names.
 extern const char *g_cfgPathPrefix;
 extern char g_cfgPath[100];
@@ -118,6 +98,26 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
     }
     }
     return false;
+}
+
+// FUNCTION: 0x0019b110
+void __stdcall ResetTrackBloom(CTrackBloom *bloom)
+{
+    if (bloom->m_loadId > 0) {
+        g_loadQueue.Cancel(bloom->m_loadId);
+        bloom->m_loadId = 0;
+    }
+    bloom->m_00 = false;
+    bloom->m_04 = 0;
+    if (g_statusTable.mode == 0)
+        g_statusTable.m_rec934.busy = 2;
+    else if (g_statusTable.mode == 2)
+        g_statusTable.m_rec494.busy = 2;
+    else
+        g_statusTable.m_rec174.busy = 2;
+    UnregisterValue(&bloom->m_value0);
+    UnregisterValue(&bloom->m_value1);
+    bloom->m_state = 0x18;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/world/worldstream.cpp.
 #include "core/inobject.h"
 #include "world/staticworld.h"

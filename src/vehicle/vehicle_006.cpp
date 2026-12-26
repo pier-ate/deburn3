@@ -44,6 +44,33 @@ struct SDebugTri;
 bool StreamDebugCallbackTris(SDebugTri *tri);   // 0x00116A10 (WalkMesh callback, cdecl)
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode);    // 0x00116520 (WalkMesh callback, cdecl)
 
+// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@
+// esc560: 2 -> MATCH (permuter --gen mix, dp mutator: `(a && b && c) != 0`; the bool local is the same code). Earlier
+// sessions tried ~25 address forms of the second loop's state read, all 2: the SIB order there follows the FIRST
+// loop's condition shape (esc46_sib's branch context), not the address form.
+// Table on the stack (ret 4), slot index in EAX.
+void CEntityTable::ResetRacerSlot(int index)
+{
+    CONV_STACK_THIS();
+    CCarObject *racer = slots[index].obj;
+    int i;
+    for (i = 0; i < Count(); i++) {
+        CEntitySlot *s = &slots[i];
+        // matching (esc560): the test as a bool value (a `bool` local, or `(..) != 0`) gives the second loop's
+        // `[ecx+eax+0x4b2]` (counter as SIB base); the plain `if (a && b && c)` swaps it
+        bool hit = slots[i].IsCar() && s->type == 7 && s->obj->target == racer;
+        if (hit) {
+            s->obj->Reset();
+            s->dirty = 1;
+        }
+    }
+    for (i = 0; i < racer->model->parts->count; i++) {
+        unsigned char *p = (unsigned char *)&racer->partState->state[i];
+        if (*p == 3)
+            *p = 4;
+    }
+}
+
 
 
 // FUNCTION: 0x00116080
@@ -80,33 +107,6 @@ void ResetDebugDisplay(CDebugDisplay *d)
     d->showSkeletons = false;
     d->b05 = false;
     g_debugDisplay5A7F9C = 5.0f / 6.0f;
-}
-
-// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@
-// esc560: 2 -> MATCH (permuter --gen mix, dp mutator: `(a && b && c) != 0`; the bool local is the same code). Earlier
-// sessions tried ~25 address forms of the second loop's state read, all 2: the SIB order there follows the FIRST
-// loop's condition shape (esc46_sib's branch context), not the address form.
-// Table on the stack (ret 4), slot index in EAX.
-void CEntityTable::ResetRacerSlot(int index)
-{
-    CONV_STACK_THIS();
-    CCarObject *racer = slots[index].obj;
-    int i;
-    for (i = 0; i < Count(); i++) {
-        CEntitySlot *s = &slots[i];
-        // matching (esc560): the test as a bool value (a `bool` local, or `(..) != 0`) gives the second loop's
-        // `[ecx+eax+0x4b2]` (counter as SIB base); the plain `if (a && b && c)` swaps it
-        bool hit = slots[i].IsCar() && s->type == 7 && s->obj->target == racer;
-        if (hit) {
-            s->obj->Reset();
-            s->dirty = 1;
-        }
-    }
-    for (i = 0; i < racer->model->parts->count; i++) {
-        unsigned char *p = (unsigned char *)&racer->partState->state[i];
-        if (*p == 3)
-            *p = 4;
-    }
 }
 
 #define COUNT_BIT(mask) { if ((mask) & bit) count++; bit <<= 1; }
@@ -214,52 +214,6 @@ void DrawEntityBoxes()
     }
 }
 
-static __forceinline void DrawQueuedDebugVerts()
-{
-    if (g_debugVertCount > 0) {
-        BeginDebugDraw();
-        BindShadowTexture(0);
-        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
-        RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
-        ResetAlphaBlend();
-        g_debugVertCount = 0;
-    }
-}
-
-// FUNCTION: 0x00116cb0
-// Debug pass: runs a callback over the mesh of the streamed block under the first racer (the
-// second walk colours it from a random seed), then draws whatever the callback queued.
-void DrawStreamDebug(CDebugDisplay *d)
-{
-    const float *carPos = (const float *)((char *)&g_raceState.racerPool[0] + 0x40);   // first racer's position
-    CVec4 pos;
-    pos.x = carPos[0];
-    pos.y = carPos[1];
-    pos.z = carPos[2];
-    pos.w = 1000.0f;
-    CWorldStream *ws = &g_worldStreams[0];
-    g_debugVertCount = 0;
-    CVec4 query;
-    query = pos;
-    int slot = WorldSectionAt(ws, &query);
-    if (d->b0A) {
-        g_debugVertCountB = 0;
-        g_random478A38.b = 0x2B9D6F8;
-        g_random478A38.a = 0xFD462907;
-        SStreamBlock *blk = ws->ReadyB(slot);
-        if (!blk)
-            return;
-        WalkMesh(blk->m_A0, &pos, (void *)StreamDebugCallbackTris, 0);
-    } else {
-        void *ctx = (void *)d->i14;
-        SStreamBlock *blk = ws->ReadyB(slot);
-        if (!blk)
-            return;
-        WalkMesh(blk->m_A0, &pos, (void *)StreamDebugCallbackLines, ctx);
-    }
-    DrawQueuedDebugVerts();
-}
-
 // What the WalkMesh triangle callback reads of a mesh triangle: the three corners and the surface id.
 struct SDebugTri
 {
@@ -281,7 +235,6 @@ struct SDebugVert
     CRGBA colour;                       // +0x18
     char  pad1C[4];
 };
-typedef char CheckSize_SDebugVert[sizeof(SDebugVert) == 0x20 ? 1 : -1];
 
 // A queued vertex's position from a vector (f38r: the two callbacks' vertex stores are this setter, called
 // after the three in-place 0.0254 lifts; written out field by field in any order they scored 29 / 43).
@@ -291,11 +244,6 @@ static __forceinline void SetDebugVertPos(SDebugVert &v, const CVec4 &pos)
     v.y = pos.y;
     v.z = pos.z;
 }
-extern float g_debugColour[4];          // 0x005A7F90 (xyz random per surface id; w is g_debugDisplay5A7F9C)
-
-// CRandom::Int stepped on the global generator, written out: the game inlines it here although CRGBA::Set below
-// is out of line (inline_depth(0) would call Int too).
-#define NEXT_RANDOM(r)                                              ((r).a = ((r).a << 16) + ((r).a >> 16), (r).a += (r).b, (r).b += (r).a, (unsigned)(r).a)
 
 // The CRGBA::Set copy (0x11F10) is called out of line here: only this forwarding wrapper sits under
 // inline_depth(0), so the rest of the two callbacks expands normally.
@@ -307,65 +255,6 @@ static __forceinline void SetColourOutOfLine(CRGBA &dst, const CVec4 &col) { dst
 // (f39e: at file scope. As a local struct of each callback its constructor's symbol carried the callback's whole
 // decorated name, so ltcgfull's name lookup found two symbols for 0x116520 and scored it "ambiguous".)
 struct STri3 { CVec4 a, b, c; };
-
-// FUNCTION: 0x00116a10 (h16v 6 -> 0 with no source change: the driver no longer escapes g_debugVertCount. History: f38u (6, no change): a LiftVec(CVec4 &) inline for the three lifts, an index-taking setter, the constant as a static const float, `a.y = a.y + K` / `K + a.y`, the count through an `int &`, `float k` above the lifts, the count read between the b and c lifts; worse: unsigned n 9, the count read at the function top 12, `if ((g_debugVertCount = n + 3) > 0x3D)` 14, the lift inside the setter 68, lifts in c,b,a / b,c,a order 58; f38r 43 -> 6:the nine vertex stores are the SetDebugVertPos setter (the sibling 0x116520's fix, MATCH there); left: 2 moved rows, the game loads the 0.0254 constant before the count (`movss xmm3,[K]; mov ebx,[count]`), ours the count first; same 6 with the count read before the copies / after the first copy / after the first lift, a `lift` local, `float k` declared first, `g_debugVertCount = n += 3`; worse: a vertex pointer local 35, the count re-read from the global 26-29, `n + 3` twice / a second count local / the tail compare on the global 14; best score 6. History: w60g: the function-wide inline_depth(0) of both callbacks is replaced by the SetColourOutOfLine wrapper (CRGBA::Set stays a call), identical scores (0x116A10 43, 0x116520 29); close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34: our a copy takes [esp+0x10], the colour temp's slot, so a/b/c are not live together with col) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, col declared before/after a,b,c, col per-use blocks (90, worse), a,b,c in an inner block, a,b,c copy-assign `a = tri->v0` (148, worse), CVec4 p[3] array (worse), local vertex count, hoisted lift constant, forceinline/macro for the random step; suspect: the game's a/b/c copies are live across the colour sets, our allocator frees a's slot early; best score 84; esc373 84 -> 57: the sibling 0x116520's statement order (`y += 0.0254f` in place, stores y,z,x / x,z,y / x,z,y: 67) and the three copies as members of ONE local aggregate (`struct STri3 { CVec4 a, b, c; } p;`): MSVC packs separate CVec4 locals by liveness (col reused a's slot), an aggregate is one unit, so col gets its own slot and the frame is the game's 0x44 (57); a `CVec4 p[3]` array also gives 0x44 but calls the vector constructor iterator (126); col in an inner block: neutral (kept, as the sibling); left: the x87 fmul of the colour scale scheduled before the add/add pair (game after) and the b/c lift adds scheduled later than the game's; esc530 57 -> 43: each colour as two statements `r = (float)rand * scale; colour = r * k` (the 0.41667 fmul now sits after the next random's adds, as the game's); left: the b.y/c.y adds (game: right after V[n].z, before a.x is loaded into XMM3) and the count load after the 0.0254 load; tried esc530: count read after the adds / after a.y, b/c adds after the V[n].z store (worse), the lift as a store expression (worse), a `lift` local (same), other add orders (worse), an unsigned temp for the random (same))
-// WalkMesh callback of the streamed-mesh debug pass: queues one triangle lifted 0.0254 above the
-// surface, in a random colour per surface id, and flushes the queue past 61 vertices.
-bool StreamDebugCallbackTris(SDebugTri *tri)
-{
-    if (tri->m_68 != g_debugVertCountB) {
-        g_debugVertCountB = tri->m_68;
-        float r;
-        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
-        g_debugColour[0] = r * 0.416666657f;
-        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
-        g_debugColour[1] = r * 0.416666657f;
-        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
-        g_debugColour[2] = r * 0.416666657f;
-    }
-    STri3 p;
-    p.a.v = tri->v0.v;
-    p.b.v = tri->v1.v;
-    p.c.v = tri->v2.v;
-#define a p.a
-#define b p.b
-#define c p.c
-#define V ((SDebugVert *)g_debugVerts)
-    a.y += 0.0254f;
-    b.y += 0.0254f;
-    c.y += 0.0254f;
-    int n = g_debugVertCount;
-    SetDebugVertPos(V[n], a);
-    SetDebugVertPos(V[n + 1], b);
-    SetDebugVertPos(V[n + 2], c);
-    float k;
-    {
-        CVec4 col;
-        k = 1.2f;
-        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
-        SetColourOutOfLine(V[n].colour, col);
-        k = 1.0f;
-        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
-        SetColourOutOfLine(V[n + 1].colour, col);
-        k = 0.8f;
-        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
-        SetColourOutOfLine(V[n + 2].colour, col);
-    }
-#undef a
-#undef b
-#undef c
-    n += 3;
-    g_debugVertCount = n;
-    if (n > 0x3D) {
-        BeginDebugDraw();
-        BindShadowTexture(0);
-        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
-        RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
-        ResetAlphaBlend();
-        g_debugVertCount = 0;
-    }
-    return true;
-}
 #undef V
 #undef V
 #undef V
@@ -547,6 +436,117 @@ queue:
         }
     }
     return true;
+}
+typedef char CheckSize_SDebugVert[sizeof(SDebugVert) == 0x20 ? 1 : -1];
+extern float g_debugColour[4];          // 0x005A7F90 (xyz random per surface id; w is g_debugDisplay5A7F9C)
+
+// CRandom::Int stepped on the global generator, written out: the game inlines it here although CRGBA::Set below
+// is out of line (inline_depth(0) would call Int too).
+#define NEXT_RANDOM(r)                                              ((r).a = ((r).a << 16) + ((r).a >> 16), (r).a += (r).b, (r).b += (r).a, (unsigned)(r).a)
+
+// FUNCTION: 0x00116a10 (h16v 6 -> 0 with no source change: the driver no longer escapes g_debugVertCount. History: f38u (6, no change): a LiftVec(CVec4 &) inline for the three lifts, an index-taking setter, the constant as a static const float, `a.y = a.y + K` / `K + a.y`, the count through an `int &`, `float k` above the lifts, the count read between the b and c lifts; worse: unsigned n 9, the count read at the function top 12, `if ((g_debugVertCount = n + 3) > 0x3D)` 14, the lift inside the setter 68, lifts in c,b,a / b,c,a order 58; f38r 43 -> 6:the nine vertex stores are the SetDebugVertPos setter (the sibling 0x116520's fix, MATCH there); left: 2 moved rows, the game loads the 0.0254 constant before the count (`movss xmm3,[K]; mov ebx,[count]`), ours the count first; same 6 with the count read before the copies / after the first copy / after the first lift, a `lift` local, `float k` declared first, `g_debugVertCount = n += 3`; worse: a vertex pointer local 35, the count re-read from the global 26-29, `n + 3` twice / a second count local / the tail compare on the global 14; best score 6. History: w60g: the function-wide inline_depth(0) of both callbacks is replaced by the SetColourOutOfLine wrapper (CRGBA::Set stays a call), identical scores (0x116A10 43, 0x116520 29); close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34: our a copy takes [esp+0x10], the colour temp's slot, so a/b/c are not live together with col) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, col declared before/after a,b,c, col per-use blocks (90, worse), a,b,c in an inner block, a,b,c copy-assign `a = tri->v0` (148, worse), CVec4 p[3] array (worse), local vertex count, hoisted lift constant, forceinline/macro for the random step; suspect: the game's a/b/c copies are live across the colour sets, our allocator frees a's slot early; best score 84; esc373 84 -> 57: the sibling 0x116520's statement order (`y += 0.0254f` in place, stores y,z,x / x,z,y / x,z,y: 67) and the three copies as members of ONE local aggregate (`struct STri3 { CVec4 a, b, c; } p;`): MSVC packs separate CVec4 locals by liveness (col reused a's slot), an aggregate is one unit, so col gets its own slot and the frame is the game's 0x44 (57); a `CVec4 p[3]` array also gives 0x44 but calls the vector constructor iterator (126); col in an inner block: neutral (kept, as the sibling); left: the x87 fmul of the colour scale scheduled before the add/add pair (game after) and the b/c lift adds scheduled later than the game's; esc530 57 -> 43: each colour as two statements `r = (float)rand * scale; colour = r * k` (the 0.41667 fmul now sits after the next random's adds, as the game's); left: the b.y/c.y adds (game: right after V[n].z, before a.x is loaded into XMM3) and the count load after the 0.0254 load; tried esc530: count read after the adds / after a.y, b/c adds after the V[n].z store (worse), the lift as a store expression (worse), a `lift` local (same), other add orders (worse), an unsigned temp for the random (same))
+// WalkMesh callback of the streamed-mesh debug pass: queues one triangle lifted 0.0254 above the
+// surface, in a random colour per surface id, and flushes the queue past 61 vertices.
+bool StreamDebugCallbackTris(SDebugTri *tri)
+{
+    if (tri->m_68 != g_debugVertCountB) {
+        g_debugVertCountB = tri->m_68;
+        float r;
+        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
+        g_debugColour[0] = r * 0.416666657f;
+        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
+        g_debugColour[1] = r * 0.416666657f;
+        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
+        g_debugColour[2] = r * 0.416666657f;
+    }
+    STri3 p;
+    p.a.v = tri->v0.v;
+    p.b.v = tri->v1.v;
+    p.c.v = tri->v2.v;
+#define a p.a
+#define b p.b
+#define c p.c
+#define V ((SDebugVert *)g_debugVerts)
+    a.y += 0.0254f;
+    b.y += 0.0254f;
+    c.y += 0.0254f;
+    int n = g_debugVertCount;
+    SetDebugVertPos(V[n], a);
+    SetDebugVertPos(V[n + 1], b);
+    SetDebugVertPos(V[n + 2], c);
+    float k;
+    {
+        CVec4 col;
+        k = 1.2f;
+        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
+        SetColourOutOfLine(V[n].colour, col);
+        k = 1.0f;
+        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
+        SetColourOutOfLine(V[n + 1].colour, col);
+        k = 0.8f;
+        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
+        SetColourOutOfLine(V[n + 2].colour, col);
+    }
+#undef a
+#undef b
+#undef c
+    n += 3;
+    g_debugVertCount = n;
+    if (n > 0x3D) {
+        BeginDebugDraw();
+        BindShadowTexture(0);
+        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
+        ResetAlphaBlend();
+        g_debugVertCount = 0;
+    }
+    return true;
+}
+
+static __forceinline void DrawQueuedDebugVerts()
+{
+    if (g_debugVertCount > 0) {
+        BeginDebugDraw();
+        BindShadowTexture(0);
+        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
+        ResetAlphaBlend();
+        g_debugVertCount = 0;
+    }
+}
+
+// FUNCTION: 0x00116cb0
+// Debug pass: runs a callback over the mesh of the streamed block under the first racer (the
+// second walk colours it from a random seed), then draws whatever the callback queued.
+void DrawStreamDebug(CDebugDisplay *d)
+{
+    const float *carPos = (const float *)((char *)&g_raceState.racerPool[0] + 0x40);   // first racer's position
+    CVec4 pos;
+    pos.x = carPos[0];
+    pos.y = carPos[1];
+    pos.z = carPos[2];
+    pos.w = 1000.0f;
+    CWorldStream *ws = &g_worldStreams[0];
+    g_debugVertCount = 0;
+    CVec4 query;
+    query = pos;
+    int slot = WorldSectionAt(ws, &query);
+    if (d->b0A) {
+        g_debugVertCountB = 0;
+        g_random478A38.b = 0x2B9D6F8;
+        g_random478A38.a = 0xFD462907;
+        SStreamBlock *blk = ws->ReadyB(slot);
+        if (!blk)
+            return;
+        WalkMesh(blk->m_A0, &pos, (void *)StreamDebugCallbackTris, 0);
+    } else {
+        void *ctx = (void *)d->i14;
+        SStreamBlock *blk = ws->ReadyB(slot);
+        if (!blk)
+            return;
+        WalkMesh(blk->m_A0, &pos, (void *)StreamDebugCallbackLines, ctx);
+    }
+    DrawQueuedDebugVerts();
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

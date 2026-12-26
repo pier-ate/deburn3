@@ -2,7 +2,27 @@
 // Full-screen effect passes drawn with their own render target (0x4A1D04) and quad vertex buffer
 // (0x4A1CF8); callers at 0x3FD08.., 0x401C6.. and 0x188EB2...
 // 0x32020 builds the 33 x 8 vertex dome and its indices, 0x32580 draws it.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include <xtl.h>
 #include "rw/rwcore.h"
 #include "core/vec4.h"
@@ -11,6 +31,18 @@
 #include <string.h>
 #include "core/maths.h"
 #include "core/conv.h"
+
+// The file's own constants, in the game's order (row 64 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "world/skytexture.h"           // krSkyDomeStart 0x004D7058, krSkyTop 0x004D9154, krMirrorV0 0x004D9164, krLowerSkyV1 0x004D9168
+const float krDomeUpperSide = 1.0f;                                     // the upper half of the dome, and the lower one, which is mirrored
+const float krDomeLowerSide = -1.0f;
+
+const float krDomeRingRowSpacing = krTwoPi / 24.0f;                     // 0x004D9174 0.261799 from one point of a ring to the next one above it: six steps from the rim to the top
+const float krRingRimStep = krTwoPi / 32.0f;                            // 0x004D916C 0.19635 from one ring to the next, round the dome
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants64(float r) { return r * krDomeUpperSide + r * krDomeLowerSide; }
 
 extern D3DSurface *g_effectTarget;              // 0x004A1D04
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
@@ -29,12 +61,6 @@ struct SDomeVert
     float    u, v, u2, v2;
 };
 extern SDomeVert g_domeVerts[33 * 8];           // 0x004D7060 (33 rings of 8; the last vertex is not uploaded)
-extern float g_domeLoA;                         // 0x004D9164 (v range, pass 0)
-extern float g_domeLoB;                         // 0x004D9168
-extern float g_domeHiA;                         // 0x004D7058 (v range, pass 1)
-extern float g_domeHiB;                         // 0x004D9154
-extern float g_domeStepT;                       // 0x004D9174 (angle steps)
-extern float g_domeStepA;                       // 0x004D916C
 extern int   g_effectDrawArg2;                  // 0x004A1D00 (second index buffer pointer)
 
 // FUNCTION: 0x00032020 (MATCH n3x 40 -> 18 -> 0, 20 builds, plain C++: rim radius 1.0 as a double (one more reference to the slots of cosine and sine without code), and the dome's sizes and factors as named values (the index loops' `[a + j]` order hangs on how many values the function has in front of them). The harness links the real D3D library now. The rest of this note is history. m59x 80 -> 40, 70 builds, plain C++: the high end of v and its range are ONE variable (`vRange -= vLo` behind inv: the copy takes k's dead XMM2, and in inv * y0 * vRange the value that appears first stands last); k and vLo need no copies (set in both arms and spilled = stored in each arm, the two stores are merged behind the join); u's value stands behind the colour store, so it shares XMM1 with y0; the inner x is written before y's value. Left: the slots of cosine and sine have 3 references in the game, 2 here (`slotorder.py --what` with both + 1 gives the game's order but for y0 / v), y0 reloaded in front of v, [a + j] in the index loops. Tried on the 40: cosine / sine named, through references or a helper 65-120 (the cosine then stays in XMM7 over the inner loop), volatile 202-216; y0 written out 81; one counter per index loop no change (j is v#140 there, a#19 and b#1b lose: opsort.py); a / b written out at each use 103-166 (b folds onto a). Before: s3x 87 -> 80, 47 builds: the loops used copies of k and vLo made after the join, the game's `movss [24h],xmm2` / `[38h],xmm3`.
@@ -71,15 +97,15 @@ void BuildEffectDome(int pass)
     int vertexBytes = vertices * sizeof(SDomeVert); // 0x20E0
     if (pass == 0) {
         k = -1.0f;
-        vLo = g_domeLoA;
-        vRange = g_domeLoB;
+        vLo = krMirrorV0;
+        vRange = krLowerSkyV1;
         vbOffset = vertexBytes;
         base = vertices;
         indexDest = (unsigned short *)g_effectDrawArg2;
     } else {
         k = 1.0f;
-        vLo = g_domeHiA;
-        vRange = g_domeHiB;
+        vLo = krSkyDomeStart;
+        vRange = krSkyTop;
         vbOffset = 0;
         base = 0;
         indexDest = (unsigned short *)g_effectDrawArg;
@@ -118,9 +144,9 @@ void BuildEffectDome(int pass)
                 g_domeVerts[vert].v2 = 1.0f - yy * toV2;
             }
             vert++;
-            t = t + g_domeStepT;
+            t = t + krDomeRingRowSpacing;
         }
-        angle = g_domeStepA + angle;
+        angle = krRingRimStep + angle;
     }
 
     BYTE *data;
@@ -189,16 +215,6 @@ void EndEffectPass()
     g_rwXbStageTexture[1] = NULL;
 }
 
-// FUNCTION: 0x00032810
-// Saves the current render target and depth buffer and renders into the effect target with no
-// depth buffer (the same as CGraphicsManager::PushRenderTarget, 0x3C810, on globals).
-void PushEffectTarget()
-{
-    D3DDevice_GetRenderTarget(&g_effectSavedTarget);
-    D3DDevice_GetDepthStencilSurface(&g_effectSavedDepth);
-    D3DDevice_SetRenderTarget(g_effectTarget, NULL);
-}
-
 // FUNCTION: 0x00032580
 // (formerly not matching:  one swap at entry: the game does xorps xmm0 before loading g_sunTexA, ours loads it first; rest identical; tried: stage-texture store before/after pos and scale, if/else form, m declared first)
 // Draws the effect quad strip for one pass (mode in EBX: 1, 4 or 6 draw; 2 and the rest do nothing).
@@ -237,20 +253,24 @@ void DrawEffectStrip(int mode)
     XGMatrixMultiply((XGMATRIX *)m, &world, (XGMATRIX *)((char *)&g_graphicsManager + 0x580));
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);      // xgraphicsltcg.lib, inlined by LTCG
     D3DDevice_SetVertexShaderConstant4(0x70, m);
-    float half[4] = { 0.5f, 0.5f, 0.5f, 1.0f };
+    float half[4] = { krHalfFrame, 0.5f, 0.5f, 1.0f };
     D3DDevice_SetPixelShaderConstant(0, half, 1);
     LightDraw(5, 0x540, g_effectDrawArg);
     D3DDevice_SetStreamSource(0, NULL, 0);
+}
+
+// FUNCTION: 0x00032810
+// Saves the current render target and depth buffer and renders into the effect target with no
+// depth buffer (the same as CGraphicsManager::PushRenderTarget, 0x3C810, on globals).
+void PushEffectTarget()
+{
+    D3DDevice_GetRenderTarget(&g_effectSavedTarget);
+    D3DDevice_GetDepthStencilSurface(&g_effectSavedDepth);
+    D3DDevice_SetRenderTarget(g_effectTarget, NULL);
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 D3DSurface *g_effectSavedTarget = 0;                     // 0x004A1D08
 D3DSurface *g_effectSavedDepth = 0;                      // 0x004A1D0C
-float g_domeHiA = StartValue(0.765625f);                 // 0x004D7058
-float g_domeHiB = StartValue(0.015625f);                 // 0x004D9154
-float g_domeLoA = StartValue(0.765625f);                 // 0x004D9164
-float g_domeLoB = StartValue(1.015625f);                 // 0x004D9168
-float g_domeStepT = StartValue(0.2617994f);              // 0x004D9174
-float g_domeStepA = StartValue(0.19634955f);             // 0x004D916C
 // ==== end of data ====

@@ -66,8 +66,5 @@ void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time
         next = 0;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/vec4init.h"
-extern const float kParticleGravity = -9.8f;             // 0x00387464
-CVec4F kParticleColourScale(0.5f, 0.5f, 0.5f, 0.0f);             // 0x003FBEE0
-// ==== end of data ====
+// q8x: kParticleGravity (0x387464) and kParticleColourScale (0x3FBEE0) are defined in render_014.cpp: both files are row 76 of
+// config/xcu/link_order.csv, one file in the game.

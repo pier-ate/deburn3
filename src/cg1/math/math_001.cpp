@@ -503,6 +503,59 @@ bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere)
     return false;
 }
 
+// FUNCTION: 0x001b0500
+// p is built with open-coded intrinsics (from + dir * splat t, then - c); the Vec4Add/Vec4Sub/operator* temporaries
+// swapped the to/from XMM registers.
+// Segment against sphere (xyz = centre, w = radius): 0 = misses, 1 = crosses, 2 = both ends inside.
+// sphere=EAX, segment=ECX (declared segment first).
+int SegmentHitsSphere(const CMoveSegment *seg, const CVec4 *sphere)
+{
+    CVec4 c, from, to;
+    c.v = sphere->v;
+    float r2 = sphere->w;
+    to.v = seg->to.v;
+    from.v = seg->from.v;
+    float dTo = LengthSq(Vec4Sub(c, to));
+    CVec4 cf = Vec4Sub(c, from);
+    r2 *= r2;
+    float dFrom = LengthSq(cf);
+    if (dTo <= r2) {
+        if (dFrom <= r2)
+            return 2;
+        return 1;
+    }
+    if (dFrom <= r2)
+        return 1;
+    CVec4 dir = Vec4Sub(to, from);
+    float t = cf.Dot(dir) / LengthSq(dir);
+    if (!(t >= 0.0f) || !(t <= 1.0f))
+        return 0;
+    CVec4 p;
+    float s = t;
+    p.v = _mm_add_ps(from.v, _mm_mul_ps(dir.v, _mm_load1_ps(&s)));
+    p.v = _mm_sub_ps(p.v, c.v);
+    const CVec4 &q = p;                 // one address for both Dot operands (mov ecx,eax)
+    if (q.Dot(q) <= r2)
+        return 1;
+    return 0;
+}
+
+// FUNCTION: 0x001b0650
+// Declared (inner, outer) (the game has outer=EAX, inner=ECX); outer.w read through a copy pointer so the sum loads inner.w first (m_match35).
+int SphereClassify(const CVec4 &inner, const CVec4 &outer)
+{
+    CVec4 d = Vec4Sub(inner, outer);
+    float distSq = LengthSq(d);
+    const CVec4 *op = &outer;
+    float sum = inner.w + op->w;
+    if (distSq > sum * sum)
+        return 0;
+    float diff = outer.w - inner.w;
+    if (diff < 0.0f || !(diff * diff > distSq))
+        return 1;
+    return 2;
+}
+
 // FUNCTION: 0x001b06e0
 int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum)
 {
@@ -668,6 +721,59 @@ int ClipTriangleAabb(CVec4 *out, const CVec4 *tri, const CAabb *box)
     if (n < 3)
         return 0;
     return n;
+}
+
+// Clips the polygon src (n corners) against the plane (xyz normal, w offset); keeps dot(p) <= w.
+// One polygon edge prev -> cur: the crossing point (if the edge crosses the plane), then cur if it is inside.
+static __forceinline void ClipEdge(CVec4 *dst, int &count, const CVec4 &prev, const CVec4 &cur, float dPrev, float dCur,
+                                   float w, int inPrev, int inCur)
+{
+    if (inPrev != inCur) {
+        float t = (w - dPrev) / (dCur - dPrev);
+        dst[count++] = Lerp(prev, cur, t);
+    }
+    if (inCur == 1) {
+        dst[count++] = cur;
+    }
+}
+
+// FUNCTION: 0x001b0c80
+// (f42b 51 -> MATCH: the loop is indexed, `cur = src[i]` and `dst[count++] = ..`, not walked by explicit pointers:
+// the game's walk registers are the compiler's own strength-reduced induction variables, set up in the loop
+// preheader AFTER the `n - 1 > 0` guard (`mov edx,[ebp+0xc]` behind the jle), which an explicit `out = dst` /
+// `s = src` before the loop can never give (51 -> 6); then the carry statements in the game's order inPrev, dPrev,
+// prev (6 -> 0). History: esc394 123 -> 51: the tail reads src[i] with the loop's own i (the game falls into it with i = 0 from `xor edx,edx` when n <= 1 and reloads n-1 from [esp+0x2c] otherwise), written out with dst[count++] instead of a second ClipEdge; inside/outside as `(d > w) ? 0 : 1` (the game's fallthrough is the 0 arm); src walked by an explicit `s++` pointer (76 -> 51); left: the walk pointer and inLast swap slots ([esp+0x10]/[esp+0x14]), ours spills the walk pointer before the jle and reloads it at the loop top (the game keeps EDI in the loop and spills at the bottom), i-exit EDI vs the game's EDX; tried esc394: inLast declared before dLast (76), s declared before out (81); earlier: plain loop with dst[count++], ClipEdge returning count, pl copy of plane, cur declared outside the loop, pointer walking loop, tail with dst[count++])
+int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst)
+{
+    float w = plane->w;
+    CVec4 pl;
+    pl = *plane;
+    CVec4 prev;
+    prev = src[n - 1];
+    float dLast = pl.Dot(prev);
+    int inLast = (dLast > w) ? 0 : 1;
+    float dPrev = dLast;
+    int inPrev = inLast;
+    int count = 0;
+    CVec4 cur;
+    int i;
+    for (i = 0; i < n - 1; i++) {
+        cur = src[i];
+        float dCur = pl.Dot(cur);
+        int inCur = (dCur > w) ? 0 : 1;
+        ClipEdge(dst, count, prev, cur, dPrev, dCur, w, inPrev, inCur);
+        inPrev = inCur;
+        dPrev = dCur;
+        prev = cur;
+    }
+    cur = src[i];
+    if (inPrev != inLast) {
+        float t = (w - dPrev) / (dLast - dPrev);
+        dst[count++] = Lerp(prev, cur, t);
+    }
+    if (inLast == 1)
+        dst[count++] = cur;
+    return count;
 }
 
 // FUNCTION: 0x001b0ea0
@@ -1143,6 +1249,50 @@ int SphereBoxClass(const CVec4 *sphere, const CAabb *box)
     return 0;
 }
 
+// The game calls the out-of-line CVec4::Dot (0x13C60) for the last product only; the other three
+// dot products are expanded inline. esc548: only the forwarding wrapper of the last product sits under
+// inline_depth(0); the function uses CVec4::Dot and Vec4Cross (core/vec4.h) normally.
+#pragma inline_depth(0)
+static __forceinline float SegDotOutOfLine(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
+#pragma inline_depth()
+
+// FUNCTION: 0x001b2230
+// esc548 34 -> MATCH: the function-wide inline_depth(0) (with SEG_DOT/SEG_CROSS macros written out by hand) is
+// replaced by a forwarding wrapper of the last, out-of-line Dot; CVec4::Dot / Vec4Cross / Vec4Sub are used normally
+// (34 -> 9), and e1 is computed before e2 (9 -> 0). Earlier tries under depth 0 (best 34): e1 before the d/cross,
+// v1/a2 load order, inline v1->v/v2->v operands, lo/hi order, eps local, split compares.
+// Moller-Trumbore: the segment seg[0]..seg[1] against the triangle v0 v1 v2; *t, *u, *v are the
+// fractions along the segment and the barycentric coordinates. seg=EAX, v0=ECX, the rest on the stack.
+bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
+                              float *t, float *u, float *v)
+{
+    CVec4 e1 = Vec4Sub(*v1, *v0);
+    CVec4 e2 = Vec4Sub(*v2, *v0);
+    CVec4 d = Vec4Sub(seg[1], seg[0]);
+    CVec4 p = Vec4Cross(d, e2);
+    float det = e1.Dot(p);
+    if (1e-8f >= det)
+        return false;
+    float lo = det * -1e-5f;
+    float hi = det * 1.00001f;
+    CVec4 s = Vec4Sub(seg[0], *v0);
+    float su = s.Dot(p);
+    if (lo >= su || su > hi)
+        return false;
+    CVec4 q = Vec4Cross(s, e1);
+    float sv = d.Dot(q);
+    if (lo >= sv || sv + su > hi)
+        return false;
+    float st = SegDotOutOfLine(e2, q);
+    if (lo >= st || st > hi)
+        return false;
+    float inv = 1.0f / det;
+    *t = inv * st;
+    *u = inv * su;
+    *v = inv * sv;
+    return true;
+}
+
 #if defined(_M_IX86)
 // FUNCTION: 0x001b23f0
 // Frustum (four plane rows at +0x20..+0x50, and a 4x4 at +0x00 used to re-derive the planes for a
@@ -1261,66 +1411,6 @@ int FrustumTest(void *frustum, const void *corners)
 }
 #endif
 
-// FUNCTION: 0x001b0650
-// Declared (inner, outer) (the game has outer=EAX, inner=ECX); outer.w read through a copy pointer so the sum loads inner.w first (m_match35).
-int SphereClassify(const CVec4 &inner, const CVec4 &outer)
-{
-    CVec4 d = Vec4Sub(inner, outer);
-    float distSq = LengthSq(d);
-    const CVec4 *op = &outer;
-    float sum = inner.w + op->w;
-    if (distSq > sum * sum)
-        return 0;
-    float diff = outer.w - inner.w;
-    if (diff < 0.0f || !(diff * diff > distSq))
-        return 1;
-    return 2;
-}
-
-// The game calls the out-of-line CVec4::Dot (0x13C60) for the last product only; the other three
-// dot products are expanded inline. esc548: only the forwarding wrapper of the last product sits under
-// inline_depth(0); the function uses CVec4::Dot and Vec4Cross (core/vec4.h) normally.
-#pragma inline_depth(0)
-static __forceinline float SegDotOutOfLine(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
-#pragma inline_depth()
-
-// FUNCTION: 0x001b2230
-// esc548 34 -> MATCH: the function-wide inline_depth(0) (with SEG_DOT/SEG_CROSS macros written out by hand) is
-// replaced by a forwarding wrapper of the last, out-of-line Dot; CVec4::Dot / Vec4Cross / Vec4Sub are used normally
-// (34 -> 9), and e1 is computed before e2 (9 -> 0). Earlier tries under depth 0 (best 34): e1 before the d/cross,
-// v1/a2 load order, inline v1->v/v2->v operands, lo/hi order, eps local, split compares.
-// Moller-Trumbore: the segment seg[0]..seg[1] against the triangle v0 v1 v2; *t, *u, *v are the
-// fractions along the segment and the barycentric coordinates. seg=EAX, v0=ECX, the rest on the stack.
-bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
-                              float *t, float *u, float *v)
-{
-    CVec4 e1 = Vec4Sub(*v1, *v0);
-    CVec4 e2 = Vec4Sub(*v2, *v0);
-    CVec4 d = Vec4Sub(seg[1], seg[0]);
-    CVec4 p = Vec4Cross(d, e2);
-    float det = e1.Dot(p);
-    if (1e-8f >= det)
-        return false;
-    float lo = det * -1e-5f;
-    float hi = det * 1.00001f;
-    CVec4 s = Vec4Sub(seg[0], *v0);
-    float su = s.Dot(p);
-    if (lo >= su || su > hi)
-        return false;
-    CVec4 q = Vec4Cross(s, e1);
-    float sv = d.Dot(q);
-    if (lo >= sv || sv + su > hi)
-        return false;
-    float st = SegDotOutOfLine(e2, q);
-    if (lo >= st || st > hi)
-        return false;
-    float inv = 1.0f / det;
-    *t = inv * st;
-    *u = inv * su;
-    *v = inv * sv;
-    return true;
-}
-
 // FUNCTION: 0x001b24a0 (MATCH m6v 46 -> 0: verts, then the stride in a local, both in front of everything else (46 -> 20: loads, stores and
 // slots right), and the step to the next quad through a local used as `n ? n : n`, which takes that load out of the EAX/ECX/EDX rotation.
 // Older notes: h15a: parameters (seg, mesh, out), same code; 1080 more climbed declaration orders 46; h7a 82 -> 46: end / t / u / v / second / bestT declared after the vectors, tail stores t, indices, verts, triIndex, u, v; left: the game loads m_verts first and stores it at once (verts declared first 84) and the EAX/ECX/EDX rotation behind it, 2158 climbed forms; h1g (82 unchanged, about 155 forms): verts / count / end order, 0x1B1370's order, vectors declared first, a for loop, block-scoped tri[], CONV_EXPOSE on second / bestIndices / bestSecond / verts / bestT / bestU / bestV and pairs (82-98), AssignRef on every subset of up to 3 initial stores, extra reads of verts; left: verts in slot 0x34 (game 0x30), m_verts loaded first and out->t after the zero stores, and the EAX/ECX/EDX rotation behind it; f11c 94 -> 82: the game stores bestV last in the update block (after bestIndices / bestSecond) and out->verts before out->triIndex with out->v last in the tail; written in that order the bestV slot is the game's 0x3c and both store runs agree. Left: verts' slot (game 0x30 below bestU 0x34, ours 0x34 above bestU 0x30: by w6a the game's verts has one more reference or an earlier last use), the prologue (the game loads m_verts first and out->t after the zero stores; verts / end / count+stride declaration orders: 84) and the EAX/ECX/EDX rotation of the IntersectSegmentTriangle pushes that follows from it; `out->verts = mesh->m_verts` up front: 144; verts first in the tail: 83-87. esc537: `end` declared after bestT (the game computes end after the zero stores and the out->t load) builds the same (94); esc386: ours loads out->t (seg+0x50 slot) above the pushes, the game after the zero stores; tried (esc386): verts declared first / after bestV (96), t/u/v declared before bestU/bestV (94), bestT initialised just before the loop (94), verts first + bestT late (96). esc379 105 -> 94 with LerpDirect; memcpy for out->point no change. Older note: instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
@@ -1436,131 +1526,6 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
     return hit;
 }
 
-// Clips the polygon src (n corners) against the plane (xyz normal, w offset); keeps dot(p) <= w.
-// One polygon edge prev -> cur: the crossing point (if the edge crosses the plane), then cur if it is inside.
-static __forceinline void ClipEdge(CVec4 *dst, int &count, const CVec4 &prev, const CVec4 &cur, float dPrev, float dCur,
-                                   float w, int inPrev, int inCur)
-{
-    if (inPrev != inCur) {
-        float t = (w - dPrev) / (dCur - dPrev);
-        dst[count++] = Lerp(prev, cur, t);
-    }
-    if (inCur == 1) {
-        dst[count++] = cur;
-    }
-}
-
-// FUNCTION: 0x001b0c80
-// (f42b 51 -> MATCH: the loop is indexed, `cur = src[i]` and `dst[count++] = ..`, not walked by explicit pointers:
-// the game's walk registers are the compiler's own strength-reduced induction variables, set up in the loop
-// preheader AFTER the `n - 1 > 0` guard (`mov edx,[ebp+0xc]` behind the jle), which an explicit `out = dst` /
-// `s = src` before the loop can never give (51 -> 6); then the carry statements in the game's order inPrev, dPrev,
-// prev (6 -> 0). History: esc394 123 -> 51: the tail reads src[i] with the loop's own i (the game falls into it with i = 0 from `xor edx,edx` when n <= 1 and reloads n-1 from [esp+0x2c] otherwise), written out with dst[count++] instead of a second ClipEdge; inside/outside as `(d > w) ? 0 : 1` (the game's fallthrough is the 0 arm); src walked by an explicit `s++` pointer (76 -> 51); left: the walk pointer and inLast swap slots ([esp+0x10]/[esp+0x14]), ours spills the walk pointer before the jle and reloads it at the loop top (the game keeps EDI in the loop and spills at the bottom), i-exit EDI vs the game's EDX; tried esc394: inLast declared before dLast (76), s declared before out (81); earlier: plain loop with dst[count++], ClipEdge returning count, pl copy of plane, cur declared outside the loop, pointer walking loop, tail with dst[count++])
-int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst)
-{
-    float w = plane->w;
-    CVec4 pl;
-    pl = *plane;
-    CVec4 prev;
-    prev = src[n - 1];
-    float dLast = pl.Dot(prev);
-    int inLast = (dLast > w) ? 0 : 1;
-    float dPrev = dLast;
-    int inPrev = inLast;
-    int count = 0;
-    CVec4 cur;
-    int i;
-    for (i = 0; i < n - 1; i++) {
-        cur = src[i];
-        float dCur = pl.Dot(cur);
-        int inCur = (dCur > w) ? 0 : 1;
-        ClipEdge(dst, count, prev, cur, dPrev, dCur, w, inPrev, inCur);
-        inPrev = inCur;
-        dPrev = dCur;
-        prev = cur;
-    }
-    cur = src[i];
-    if (inPrev != inLast) {
-        float t = (w - dPrev) / (dLast - dPrev);
-        dst[count++] = Lerp(prev, cur, t);
-    }
-    if (inLast == 1)
-        dst[count++] = cur;
-    return count;
-}
-
-#pragma inline_depth(0)                 // the game calls CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x001b2a90
-int ClipPolyToPlanes(const CVec4 *src, CVec4 *dst, int n, const CPlaneList *list, CVec4 *outSum)
-{
-    __declspec(align(16)) char localStorage[32 * sizeof(CVec4)];   // no constructors run
-    CVec4 *local = (CVec4 *)localStorage;
-    CVec4 *buf[2];
-    if (list->count & 1) {
-        buf[0] = local;
-        buf[1] = dst;
-    } else {
-        buf[0] = dst;
-        buf[1] = local;
-    }
-    int cnt = ClipPolyPlane(list->planes, n, src, buf[1]);
-    if (cnt < 3)
-        return 0;
-    CVec4 acc;
-    acc.v = list->planes[0].v;
-    int cur = 1;
-    for (int i = 1; i < list->count; i++) {
-        cnt = ClipPolyPlane(&list->planes[i], cnt, buf[cur], buf[1 - cur]);
-        if (cnt < 3)
-            return 0;
-        acc.v = _mm_add_ps(acc.v, list->planes[i].v);
-        cur = 1 - cur;
-    }
-    if (outSum) {
-        acc.Normalise();
-        outSum->v = acc.v;
-    }
-    return cnt;
-}
-#pragma inline_depth()
-
-// FUNCTION: 0x001b0500
-// p is built with open-coded intrinsics (from + dir * splat t, then - c); the Vec4Add/Vec4Sub/operator* temporaries
-// swapped the to/from XMM registers.
-// Segment against sphere (xyz = centre, w = radius): 0 = misses, 1 = crosses, 2 = both ends inside.
-// sphere=EAX, segment=ECX (declared segment first).
-int SegmentHitsSphere(const CMoveSegment *seg, const CVec4 *sphere)
-{
-    CVec4 c, from, to;
-    c.v = sphere->v;
-    float r2 = sphere->w;
-    to.v = seg->to.v;
-    from.v = seg->from.v;
-    float dTo = LengthSq(Vec4Sub(c, to));
-    CVec4 cf = Vec4Sub(c, from);
-    r2 *= r2;
-    float dFrom = LengthSq(cf);
-    if (dTo <= r2) {
-        if (dFrom <= r2)
-            return 2;
-        return 1;
-    }
-    if (dFrom <= r2)
-        return 1;
-    CVec4 dir = Vec4Sub(to, from);
-    float t = cf.Dot(dir) / LengthSq(dir);
-    if (!(t >= 0.0f) || !(t <= 1.0f))
-        return 0;
-    CVec4 p;
-    float s = t;
-    p.v = _mm_add_ps(from.v, _mm_mul_ps(dir.v, _mm_load1_ps(&s)));
-    p.v = _mm_sub_ps(p.v, c.v);
-    const CVec4 &q = p;                 // one address for both Dot operands (mov ecx,eax)
-    if (q.Dot(q) <= r2)
-        return 1;
-    return 0;
-}
-
 // FUNCTION: 0x001b2940
 // Walks the leaf's index records (m_dimB records of m_dimA bytes): each is a triangle (i0 i1 i2) and, unless i3 is
 // 0xFF, a second one (i2' = previous i2 -> i0, i1, i3). Every triangle that touches the sphere is reported to cb
@@ -1604,6 +1569,41 @@ int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit
     }
     return any;
 }
+
+#pragma inline_depth(0)                 // the game calls CVec4::Normalise (0x11640) out of line here
+// FUNCTION: 0x001b2a90
+int ClipPolyToPlanes(const CVec4 *src, CVec4 *dst, int n, const CPlaneList *list, CVec4 *outSum)
+{
+    __declspec(align(16)) char localStorage[32 * sizeof(CVec4)];   // no constructors run
+    CVec4 *local = (CVec4 *)localStorage;
+    CVec4 *buf[2];
+    if (list->count & 1) {
+        buf[0] = local;
+        buf[1] = dst;
+    } else {
+        buf[0] = dst;
+        buf[1] = local;
+    }
+    int cnt = ClipPolyPlane(list->planes, n, src, buf[1]);
+    if (cnt < 3)
+        return 0;
+    CVec4 acc;
+    acc.v = list->planes[0].v;
+    int cur = 1;
+    for (int i = 1; i < list->count; i++) {
+        cnt = ClipPolyPlane(&list->planes[i], cnt, buf[cur], buf[1 - cur]);
+        if (cnt < 3)
+            return 0;
+        acc.v = _mm_add_ps(acc.v, list->planes[i].v);
+        cur = 1 - cur;
+    }
+    if (outSum) {
+        acc.Normalise();
+        outSum->v = acc.v;
+    }
+    return cnt;
+}
+#pragma inline_depth()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 CVec4 g_zeroVec4;                                        // 0x004A4240

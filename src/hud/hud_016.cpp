@@ -1,6 +1,27 @@
 // Start-timer widget and title-text formatting (provisional; config/tu_split.csv tu 111,
 // 0x5A3F0-0x5AA60, .CRT$XCU seg 105).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "hud/timerwidget.h"
 
 #include <float.h>
@@ -9,6 +30,12 @@
 #include "cg1/wstring.h"
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 118 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTimerTextHeight = krHudIconHeight;                        // 0x0054FDC8 56
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants118(float r) { return r * krHudPanelGap; }
 
 // FUNCTION: 0x0005a3f0
 // esc136: the bar's v/u are stored through a float* view of the pair (v first), which keeps both stores and
@@ -32,7 +59,7 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
     ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, 27.0f, 1.0f, g_textBank->strings[TEXT_TIMER_LABEL], 9, FLT_MAX);
 
     CHudSprite *label = m_sprites[LABEL];
-    CVec2 size(174.0f, 27.0f);
+    CVec2 size(krHudPanelWidth, 27.0f);
     CVec2 right(label->size.x + label->pos.x + 30.0f, 14.0f);
     CHudSprite *bar = m_sprites[BAR];
     float *uv = &bar->u;                // u, v
@@ -92,67 +119,11 @@ void CB3HUDTimer::Refresh()
     }
 
     CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
-    CVec2 pos(m_sprites[LABEL]->pos.x - 4.0f, 47.0f);
+    CVec2 pos(m_sprites[LABEL]->pos.x - 4.0f, krHudPanelHeight);
     m_sprites[TIME]->SetText(&pos, &pivot, &colour, &colour2, 56.0f, 1.25f, m_text, 0x61, FLT_MAX);
 
     if ((m_blink && t < 2.0f) || m_progress->startTimer < 0.0f)
         ((CHudPoolRec *)view->pools)[pool].flags = ((CHudPoolRec *)view->pools)->flags | 1;
     else
         ((CHudPoolRec *)view->pools)[pool].flags = ((CHudPoolRec *)view->pools)->flags & ~1;
-}
-
-// FUNCTION: 0x0005a920
-void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
-{
-    const wchar_t *end = src;
-    while (*end) {
-        if (*end == '\\') {
-            WStrNCpy(dst, src, size);
-            return;
-        }
-        end++;
-    }
-
-    const wchar_t *last = src;
-    if (lastWord) {
-        last = end;
-        while (last > src) {
-            last--;
-            if (*last == ' ') {
-                last++;
-                break;
-            }
-        }
-    }
-
-    bool wordStart = true;
-    wchar_t *out = dst;
-    wchar_t font = L'4';
-    do {
-        bool space = *src == ' ';
-        if (!space) {
-            wchar_t f;
-            if (wordStart || (*src >= '0' && *src <= '9') || *src == '!' || *src == '?') {
-                f = src < last ? L'2' : L'4';
-                wordStart = false;
-            } else {
-                f = src < last ? L'1' : L'3';
-            }
-            if (f != font) {
-                if (out - dst >= size - 1)
-                    break;
-                *out++ = '\\';
-                *out++ = f;
-                font = f;
-            }
-            if (*src == '-')
-                space = true;
-        }
-        if (space)
-            wordStart = true;
-        if (out - dst >= size - 1)
-            break;
-        *out++ = *src++;
-    } while (src < end);
-    *out = 0;
 }

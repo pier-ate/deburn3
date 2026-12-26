@@ -1,8 +1,29 @@
 // C_vt_003AC004: the game's source file of row 226 of config/xcu/header_profiles.csv. Part of screens_021.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "gamemodes/racestats.h"
 #include "render/graphicsmgr.h"
 #include "frontend/screenmgr.h"
@@ -21,6 +42,13 @@
 #include "camera/tracktables.h"
 #include "frontend/C_vt_003ABEE4.h"
 #include "core/assign.h"
+
+// The file's own constants, in the game's order (row 226 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPortraitWidthPixels  = 256.0f;
+const float krPortraitHeightPixels = 128.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants226(float r) { return r * krPortraitWidthPixels + r * krPortraitHeightPixels + r * krPopupTop + r * krPopupWidth; }
 
 // The group select screen's fields (the class declares only m_data[0xc] after the vtable).
 struct SGroupScreen : CScreen

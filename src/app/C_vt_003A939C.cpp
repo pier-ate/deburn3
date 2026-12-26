@@ -1,5 +1,26 @@
 // The split-screen race task (vtable 0x3A939C, g_game+0x2D5F8; config/tu_split.csv tu 23,
 // 0x20930-0x20CD0), headed by the text bank relocation. include/app/racetask.h describes the class.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/fifty.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/screen.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "core/textbank.h"
@@ -10,6 +31,12 @@
 #include "cg1/viewcamera.h"
 #include "frontend/menuflow.h"
 #include "gamemodes/statustable_aae48.h"
+
+// The file's own constants, in the game's order (row 23 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTextBankValue1 = 0.01f;                                   // 0.01; no reader found, the meaning is not known
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants23(float r) { return r * krTextBankValue1; }
 
 // The front-end state during which the split-screen HUD keeps drawing (the pause menu).
 const CgsID kStateRacePause = 0x94413EA3518C496Cui64;

@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/online/C_vt_003ABE7C.cpp.
 #include "frontend/online/screens_C_vt_003ABE7C.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
@@ -42,9 +43,9 @@ PIN_FUNC(Utf8Sink);
 #include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink + g_onlClob)
 // Layout constants UpdateList (0x9CB60) reads from .data (dynamic initialisers so LTCG cannot fold them).
 static volatile int g_ulDyn = 1;
-extern float g_fe_56EB0C;  extern float g_fe_56EAB4;  extern float g_fe_56EA80;  extern float g_fe_56EA4C;
-extern CVec2 g_fe_56EA90;
-extern float g_fe_56EACC;
+
+
+
 CVec2 g_feJoinListPivot(0.5f, g_ulDyn + 7.0f);
 // 0x1B35F0 LobbyRequestGetId: DirtySock code, built without /GL: see C_vt_003ABE7C.sprintf.nogl.cpp (i8o).
 void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
@@ -141,10 +142,9 @@ void CNetSession::Func_FDAC0()
 }
 
 // ---- 0x9E880's callees ----
-CVec2 g_feJoinTextPos, g_feJoinTextPivot, g_feJoinAnchor, g_feJoinSize;  extern CVec2 g_feJoinPivot;
-extern float g_feJoinUnused;
-void *volatile g_escapeJoinVecs[] = { &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
-                                      &g_feJoinSize, &g_feJoinPivot, &g_feJoinUnused };
+extern CVec2 g_feJoinPivot;
+float g_feJoinUnused; 
+void *volatile g_escapeJoinVecs[] = { &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), &g_feJoinPivot, &g_feJoinUnused };
 // 0x1B2B90 UnicodeToUtf8: src=EAX, dst=ECX, size on the stack.
 #include "cg1/string/utf16to8_real.h"     // esc186: the real leaf body (was g_onlClob)
 // 0x62B00 FormatWithText: text=EAX, fmt=ECX, dst on the stack (cdecl).

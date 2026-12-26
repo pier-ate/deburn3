@@ -22,10 +22,6 @@ int            g_rasterExtOffset;
 D3DGAMMARAMP   g_gammaRamp;
 
 #define DW(name, n) extern const DWORD name[1]; const DWORD name[1] = { n };
-DW(g_vsDecl387558, 1)  DW(g_vsDecl38756C, 2)  DW(g_vsDecl38758C, 3)  DW(g_vsDecl3875A4, 4)  DW(g_vsDecl3875BC, 5)
-DW(g_vsDecl3875D4, 6)  DW(g_vsDecl3875E8, 7)  DW(g_vsDecl3875F8, 8)  DW(g_vsDecl387604, 9)  DW(g_vsDecl387614, 10)
-DW(g_vsDecl38762C, 11) DW(g_vsDecl387640, 12) DW(g_vsDecl387658, 13) DW(g_vsDecl387674, 14) DW(g_vsDecl38768C, 15)
-DW(g_vsDecl3876A0, 16) DW(g_vsDecl3876AC, 17)
 DW(g_vs3E7D58, 21) DW(g_vs3E7F60, 22) DW(g_vs3E8828, 23) DW(g_vs3E88C0, 24) DW(g_vs3E89E8, 25) DW(g_vs3E8B10, 26)
 DW(g_vs3E92A8, 27) DW(g_vs3E9360, 28) DW(g_vs3E96B8, 29) DW(g_vs3E9760, 30) DW(g_vs3EA338, 31) DW(g_vs3EA4D0, 32)
 DW(g_vs3EA678, 33) DW(g_vs3E99B8, 34) DW(g_vs3E9A50, 35) DW(g_vs3E9D70, 36) DW(g_vs3E9BF8, 37) DW(g_vs3E9F98, 38)

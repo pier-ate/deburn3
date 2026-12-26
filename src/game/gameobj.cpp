@@ -1,4 +1,27 @@
 // Game object TU (provisional; config/tu_split.csv tu 6, 0x15510-0x17750, .CRT$XCU segment 0).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "frontend/toursetup.h"
 #include "game/raceobj.h"
@@ -46,6 +69,13 @@
 #include "render/water.h"
 #include "render/radialblur.h"
 #include "ai/aituning.h"
+
+// The file's own constants, in the game's order (row 8 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const char *const g_globalFileNames[9] = { "Data/GlobalEn.bin", "Data/GlobalDu.bin", "Data/GlobalSp.bin", "Data/GlobalSw.bin", "Data/GlobalUs.bin", "Data/GlobalJa.bin", "Data/GlobalFr.bin", "Data/GlobalGe.bin", "Data/GlobalIt.bin" }; // 0x00383E6C, by language: no reader found (0x7A4C0's names are its own)
+extern const char *const g_headFileNames[9] = { "Data/HeadEn.bin", "Data/HeadDu.bin", "Data/HeadSp.bin", "Data/HeadSw.bin", "Data/HeadUs.bin", "Data/HeadJa.bin", "Data/HeadFr.bin", "Data/HeadGe.bin", "Data/HeadIt.bin" }; // 0x00383E90
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants8(float r) { return r * krPopupWidth; }
 class CSaveDevice { public: int Reset(); };      // 0x1B4310 (cg1/savedevice.h needs <xtl.h>)
 struct SRecords;
 bool ResetRecords(SRecords *records);           // 0x0001EE50 (profile/profile_002.cpp)
@@ -151,6 +181,15 @@ void CViewSlot::SetName(const UTF16 *name)
     *last = 0;
 }
 
+// ---- Tiny vtable slot bodies (p138_tiny, p142_tiny; owners in gamemodes/gamemode.h, gamemodes/modes007.h
+// and race/playerflow.h; vtables and slots in the header comments) ----
+
+// FUNCTION: 0x00015560 ?Init@CPlayerFlow@@UAEXHPBUCStateEntry@@PAUCStateClock@@@Z
+void CPlayerFlow::Init(int context, const CStateEntry *table, CStateClock *clock)
+{
+    CStateMachine::Init(context, table, clock);
+}
+
 // FUNCTION: 0x00015570
 // Slot 2 of every F03 vtable (the state machine owners share it).
 void CStateMachine::Update()
@@ -158,6 +197,89 @@ void CStateMachine::Update()
     if (m_current)
         m_current->OnMessage(STATEMSG_UPDATE, m_context, 0, 0);
 }
+
+// FUNCTION: 0x00015590 ?ScoreFlags@CB3GameMode@@UAEHXZ
+int CB3GameMode::ScoreFlags() { return -1; }
+
+// FUNCTION: 0x000155a0 ?GetBoostEarnScale@CB3GameMode@@UAEMXZ
+float CB3GameMode::GetBoostEarnScale() { return 1.0f; }
+
+// FUNCTION: 0x000155b0 ?SlotActive@CModeCOnline@@UAEEH@Z
+unsigned char CModeCOnline::SlotActive(int) { return false; }
+
+// FUNCTION: 0x000155c0 ?BothKindZero@CB3GameMode@@UAE_NPBUCRacer@@0@Z
+bool CB3GameMode::BothKindZero(const CRacer *, const CRacer *) { return true; }
+
+// FUNCTION: 0x000155d0 ?V66@CModeSlots@@UAE_NXZ
+bool CModeSlots::V66() { return m_40 == 2; }
+
+// ---- p142_tiny ----
+
+// FUNCTION: 0x000155e0 ?V36@CModeCOnline@@UAEHXZ
+int CModeCOnline::V36() { return 7; }
+
+// FUNCTION: 0x000155f0 ?V66@C_vt_003A9170@@UAE_NXZ
+bool C_vt_003A9170::V66() { return m_40 == 3; }
+
+// FUNCTION: 0x00015600 ?V37@CB3GameMode@@UAEHXZ
+int CB3GameMode::V37() { return 6; }
+
+// FUNCTION: 0x00015610 ?V41@C_vt_003A9170@@UAE_NXZ
+bool C_vt_003A9170::V41() { return m_40 == 1 || m_40 == 4; }
+
+// FUNCTION: 0x00015630 ?V10@C_vt_003A9EA0@@UAEHXZ
+int C_vt_003A9EA0::V10() { return 13; }
+
+// FUNCTION: 0x00015640 ?V10@C_vt_003A9280@@UAEHXZ
+int C_vt_003A9280::V10() { return 15; }
+
+// FUNCTION: 0x00015650 ?V38@C_vt_003A93E8@@UAE_NXZ
+bool C_vt_003A93E8::V38() { return g_tourSetup.cars > 1; }
+
+// FUNCTION: 0x00015660 ?V10@C_vt_003A9B18@@UAEHXZ
+int C_vt_003A9B18::V10() { return 8; }
+
+// FUNCTION: 0x00015670 ?V54@CModeCOnline@@UAEXXZ
+void CModeCOnline::V54() { m_49 = true; }
+
+// FUNCTION: 0x00015680 ?V55@CModeCOnline@@UAEXXZ
+void CModeCOnline::V55() { m_4a = true; }
+
+// FUNCTION: 0x00015690 ?Slot13@C_vt_003A9528@@UAEHXZ
+int C_vt_003A9528::Slot13() { return 16; }
+
+// FUNCTION: 0x000156a0 ?Slot13@C_vt_003AA240@@UAEHXZ
+int C_vt_003AA240::Slot13() { return 17; }
+
+// FUNCTION: 0x000156b0 ?V15@C_vt_003A9048@@UAEHXZ
+int C_vt_003A9048::V15() { return 18; }
+
+// FUNCTION: 0x000156c0 ?V58@CModeCStates@@UAEHXZ
+int CModeCStates::V58() { return m_68; }
+
+// FUNCTION: 0x000156d0 ?Slot13@C_vt_003A9280@@UAEHXZ
+int C_vt_003A9280::Slot13() { return 19; }
+
+// FUNCTION: 0x000156e0 ?V62@C_vt_003A9280@@UAEHXZ
+int C_vt_003A9280::V62() { return m_64; }
+
+// FUNCTION: 0x000156f0 ?V59@CModeCStates@@UAEXH@Z
+void CModeCStates::V59(int value) { m_68 += value; }
+
+// FUNCTION: 0x00015700 ?Slot13@C_vt_003A98A0@@UAEHXZ
+int C_vt_003A98A0::Slot13() { return 20; }
+
+// FUNCTION: 0x00015710 ?V62@C_vt_003A98A0@@UAEHXZ
+int C_vt_003A98A0::V62() { return m_6c; }
+
+// FUNCTION: 0x00015720 ?V58@C_vt_003A98A0@@UAEHXZ
+int C_vt_003A98A0::V58() { return m_70; }
+
+// FUNCTION: 0x00015730 ?V59@C_vt_003A98A0@@UAEXH@Z
+void C_vt_003A98A0::V59(int value) { m_70 += value; }
+
+// FUNCTION: 0x00015740 ?V61@C_vt_003A98A0@@UAE_NXZ
+bool C_vt_003A98A0::V61() { return m_11e; }
 
 // FUNCTION: 0x00015750
 // Out-of-line copy of the RW Xbox driver's render-state setter (rw/rwcore.h's inline).
@@ -167,76 +289,6 @@ void CStateMachine::Update()
 extern inline __declspec(noinline) void RwXbSetRenderStateOOL(unsigned state, unsigned value)
 {
     RwXbSetRenderState(state, value);
-}
-
-// The current task seen through the typed interface of app/racetask.h (raceobj.h's CLink declares
-// its slot 1 as void).
-static inline CTaskLink *TaskOf(CB3Game *race)
-{
-    return reinterpret_cast<CTaskLink *>(race->current);
-}
-
-// FUNCTION: 0x00015900 ?Construct@CPlayerFlowStorage@@
-// (esc253, from ddc's lead: the 0x930 x4 array as an explicit pointer walk with a trailing dead `q += 0x50`; the
-// walk keeps the game's ECX pointer and stops 3A9AEC being hoisted into EDX. Was 57.)
-// Sets the vtables of the two per-player flow objects (the CPlayerFlow constructor's inlined member
-// constructors; this=ECX). Raw stores: the member classes are not typed yet (MERGE ITEM).
-CPlayerFlowStorage *CPlayerFlowStorage::Construct()
-{
-    char *p = reinterpret_cast<char *>(this);
-    VT(0x0, 3AA0E0);
-    VT(0x70, 3A9514);
-    VT(0x100, 3A9D4C);
-    VT(0x120, 3A9C3C);
-    VT(0x138, 3A94F4);
-    VT(0x158, 3A9398);
-    VT(0x190, 3AA0DC);
-    VT(0x1A8, 3AA0D8);
-    VT(0x1C8, 3AAE18);
-    VT(0x1E0, 3A964C);
-    VT(0x200, 3A9510);
-    VT(0x218, 3A94F8);
-    VT(0x238, 3A9044);
-    VT(0x250, 3A9AEC);
-    VT(0x2F0, 3A94FC);
-    {
-        char *q = p + 0x370;
-        for (int i = 0; i < 2; i++, q += 0x28)
-            *reinterpret_cast<const void *const **>(q) = vtbl_3A9C28;
-    }
-    {
-        char *q = p + 0x3C0;
-        for (int i = 0; i < 5; i++, q += 0x40)
-            *reinterpret_cast<const void *const **>(q) = vtbl_3A975C;
-    }
-    {
-        char *q = p + 0x500;
-        for (int i = 0; i < 2; i++, q += 0x20)
-            *reinterpret_cast<const void *const **>(q) = vtbl_3AA118;
-    }
-    {
-        char *q = p + 0x540;
-        for (int i = 0; i < 2; i++, q += 0x1F0)
-            *reinterpret_cast<const void *const **>(q) = vtbl_3A93D0;
-    }
-    VT(0x920, 3AA0C4);
-    {
-        char *q = p + 0x930;
-        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
-        q += 0x50;
-        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
-        q += 0x50;
-        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
-        *reinterpret_cast<const void *const **>(q + 0x50) = vtbl_3A9AEC;
-        q += 0x50;
-    }
-    VT(0xAB0, 3A9384);
-    VT(0xABC, 3A9384);
-    VT(0xAD0, 3A9514);
-    VT(0xB60, 3A9AB8);
-    VT(0xB90, 3A975C);
-    VT(0xBD0, 3A93BC);
-    return this;
 }
 
 // esc582: a polymorphic base whose constructor installs its own vtable, which every derived constructor
@@ -335,6 +387,76 @@ CB3Game *ConstructRaceObj(CB3Game *self)
     return self;
 }
 
+// The current task seen through the typed interface of app/racetask.h (raceobj.h's CLink declares
+// its slot 1 as void).
+static inline CTaskLink *TaskOf(CB3Game *race)
+{
+    return reinterpret_cast<CTaskLink *>(race->current);
+}
+
+// FUNCTION: 0x00015900 ?Construct@CPlayerFlowStorage@@
+// (esc253, from ddc's lead: the 0x930 x4 array as an explicit pointer walk with a trailing dead `q += 0x50`; the
+// walk keeps the game's ECX pointer and stops 3A9AEC being hoisted into EDX. Was 57.)
+// Sets the vtables of the two per-player flow objects (the CPlayerFlow constructor's inlined member
+// constructors; this=ECX). Raw stores: the member classes are not typed yet (MERGE ITEM).
+CPlayerFlowStorage *CPlayerFlowStorage::Construct()
+{
+    char *p = reinterpret_cast<char *>(this);
+    VT(0x0, 3AA0E0);
+    VT(0x70, 3A9514);
+    VT(0x100, 3A9D4C);
+    VT(0x120, 3A9C3C);
+    VT(0x138, 3A94F4);
+    VT(0x158, 3A9398);
+    VT(0x190, 3AA0DC);
+    VT(0x1A8, 3AA0D8);
+    VT(0x1C8, 3AAE18);
+    VT(0x1E0, 3A964C);
+    VT(0x200, 3A9510);
+    VT(0x218, 3A94F8);
+    VT(0x238, 3A9044);
+    VT(0x250, 3A9AEC);
+    VT(0x2F0, 3A94FC);
+    {
+        char *q = p + 0x370;
+        for (int i = 0; i < 2; i++, q += 0x28)
+            *reinterpret_cast<const void *const **>(q) = vtbl_3A9C28;
+    }
+    {
+        char *q = p + 0x3C0;
+        for (int i = 0; i < 5; i++, q += 0x40)
+            *reinterpret_cast<const void *const **>(q) = vtbl_3A975C;
+    }
+    {
+        char *q = p + 0x500;
+        for (int i = 0; i < 2; i++, q += 0x20)
+            *reinterpret_cast<const void *const **>(q) = vtbl_3AA118;
+    }
+    {
+        char *q = p + 0x540;
+        for (int i = 0; i < 2; i++, q += 0x1F0)
+            *reinterpret_cast<const void *const **>(q) = vtbl_3A93D0;
+    }
+    VT(0x920, 3AA0C4);
+    {
+        char *q = p + 0x930;
+        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
+        q += 0x50;
+        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
+        q += 0x50;
+        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
+        *reinterpret_cast<const void *const **>(q + 0x50) = vtbl_3A9AEC;
+        q += 0x50;
+    }
+    VT(0xAB0, 3A9384);
+    VT(0xABC, 3A9384);
+    VT(0xAD0, 3A9514);
+    VT(0xB60, 3A9AB8);
+    VT(0xB90, 3A975C);
+    VT(0xBD0, 3A93BC);
+    return this;
+}
+
 // The TU's .CRT$XCU segment 0 (0x257580): `mov esi, &g_game; call 0x15790`, then atexit(0x2CC1F0). In the game both are
 // g_game's own: its constructor, and the destructor the compiler makes from its members, of which only the loader task's
 // packet buffer (+0x2CE68 + 0x264) has one. CB3Game stays trivially constructible and destructible here (see above; 82
@@ -367,6 +489,7 @@ inline void *operator new(size_t, void *p, int) throw() { return p; }
 inline void operator delete(void *, void *, int) throw() {}
 struct CSlotZero { virtual void Reset(); };     // the embedded objects' slot 0
 #define RESET_AT(off)   reinterpret_cast<CSlotZero *>(p + (off))->Reset()
+extern CB3World   g_world;        // 0x0060EA00
 
 // FUNCTION: 0x00015a60
 // (matched esc293: InitSpriteView declared `__stdcall (nodeCount, totalSize, ...)`, unpinned. History:
@@ -529,7 +652,6 @@ void CB3Game::Init()
 extern float        g_3EAD58;           // 0x003EAD58 (a countdown, -1 = off)
 #define g_feFlag555D5A IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
-extern CB3World   g_world;        // 0x0060EA00
 // esc694: g_raceClock (gamemodes/modec.h) IS the clock at the start of g_world, 0x60EA00 for both. Update 0x165F0
 // uses both, and two extern names are two objects in the whole-program link ("orig 0x60ea00 -> two of ours"),
 // so in this TU the clock is a view of g_world.
@@ -1049,6 +1171,35 @@ void CB3Game::ShutdownRace()
     state = 3;
 }
 
+// FUNCTION: 0x00016e00
+// Starts the current task: services the sound manager, then sets the frame timer's step (a 60 Hz
+// or 50 Hz frame; the race-like modes use a 30/25 Hz step) and mirrors the task's reset flag.
+// The game-mode slots 36/37 and the task's slot 1 are not typed in the shared headers.
+bool CB3Game::StartTask()
+{
+    g_soundMgr.Service();
+    if (!TaskOf(this)->Start())
+        return false;
+
+    char *self = reinterpret_cast<char *>(this);
+    CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(reinterpret_cast<char *>(&g_game) + 0x2e198);
+    if (current == reinterpret_cast<CLink *>(self + 0x2ce68)
+        || (TaskOf(this)->mode && (TaskOf(this)->mode == reinterpret_cast<CTaskMode *>(self + 0x2de5c)
+                                   || TaskOf(this)->mode == reinterpret_cast<CTaskMode *>(self + 0x2ded0)))) {
+        if (g_pal50Hz)
+            timer->Init(40.0f, 0.0f);
+        else
+            timer->Init(33.333332f, 0.0f);
+    } else {
+        if (g_pal50Hz)
+            timer->Init(20.0f, 0.0f);
+        else
+            timer->Init(16.666666f, 0.0f);
+    }
+    g_taskFlag649B9B = *(reinterpret_cast<char *>(TaskOf(this)) + 0x1b4);
+    return true;
+}
+
 // FUNCTION: 0x00016ef0
 // Pause/resume bookkeeping: keeps the race clock's running latch in step with the race flag, mirrors
 // the screen-saver byte into the render state, and handles the front end's pending local-player
@@ -1113,6 +1264,21 @@ void CB3Game::UpdatePreSimulation()
     }
 }
 
+// CVec2 comparison as a helper: the loads come out in the game's order (an open-coded || does not).
+static inline bool Differs(const CVec2 &a, const CVec2 &b) { return a.x != b.x || a.y != b.y; }
+
+// FUNCTION: 0x00017060
+// Per-frame update of the current task: the online session around it, the ghost/entity manager
+// while paused-online, then the task's slot 2 (Update).
+void CB3Game::UpdateCurrent()
+{
+    g_netSession.Func_FC710();
+    if (g_game.flag && g_paused)
+        g_world.Update();
+    TaskOf(this)->Update();
+    g_netSession.Func_FC990();
+}
+
 // FUNCTION: 0x000170b0
 // esc91: frameSteps/frameDt are real members (a RaceField store aliased feLocalPlayer and kept its
 // cmp below the mulss); each flow is addressed from `this` (the game's lea esi,[edi+0x295d0], not
@@ -1133,50 +1299,6 @@ void CB3Game::FrameService()
         reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x28980)->Tick(dt);
         reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x295D0)->Tick(frameDt);
     }
-}
-
-// FUNCTION: 0x00016e00
-// Starts the current task: services the sound manager, then sets the frame timer's step (a 60 Hz
-// or 50 Hz frame; the race-like modes use a 30/25 Hz step) and mirrors the task's reset flag.
-// The game-mode slots 36/37 and the task's slot 1 are not typed in the shared headers.
-bool CB3Game::StartTask()
-{
-    g_soundMgr.Service();
-    if (!TaskOf(this)->Start())
-        return false;
-
-    char *self = reinterpret_cast<char *>(this);
-    CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(reinterpret_cast<char *>(&g_game) + 0x2e198);
-    if (current == reinterpret_cast<CLink *>(self + 0x2ce68)
-        || (TaskOf(this)->mode && (TaskOf(this)->mode == reinterpret_cast<CTaskMode *>(self + 0x2de5c)
-                                   || TaskOf(this)->mode == reinterpret_cast<CTaskMode *>(self + 0x2ded0)))) {
-        if (g_pal50Hz)
-            timer->Init(40.0f, 0.0f);
-        else
-            timer->Init(33.333332f, 0.0f);
-    } else {
-        if (g_pal50Hz)
-            timer->Init(20.0f, 0.0f);
-        else
-            timer->Init(16.666666f, 0.0f);
-    }
-    g_taskFlag649B9B = *(reinterpret_cast<char *>(TaskOf(this)) + 0x1b4);
-    return true;
-}
-
-// CVec2 comparison as a helper: the loads come out in the game's order (an open-coded || does not).
-static inline bool Differs(const CVec2 &a, const CVec2 &b) { return a.x != b.x || a.y != b.y; }
-
-// FUNCTION: 0x00017060
-// Per-frame update of the current task: the online session around it, the ghost/entity manager
-// while paused-online, then the task's slot 2 (Update).
-void CB3Game::UpdateCurrent()
-{
-    g_netSession.Func_FC710();
-    if (g_game.flag && g_paused)
-        g_world.Update();
-    TaskOf(this)->Update();
-    g_netSession.Func_FC990();
 }
 
 // FUNCTION: 0x000171a0
@@ -1397,100 +1519,8 @@ bool CTaskLink::Start()
     return true;
 }
 
-// ---- Tiny vtable slot bodies (p138_tiny, p142_tiny; owners in gamemodes/gamemode.h, gamemodes/modes007.h
-// and race/playerflow.h; vtables and slots in the header comments) ----
-
-// FUNCTION: 0x00015560 ?Init@CPlayerFlow@@UAEXHPBUCStateEntry@@PAUCStateClock@@@Z
-void CPlayerFlow::Init(int context, const CStateEntry *table, CStateClock *clock)
-{
-    CStateMachine::Init(context, table, clock);
-}
-
-// FUNCTION: 0x00015590 ?ScoreFlags@CB3GameMode@@UAEHXZ
-int CB3GameMode::ScoreFlags() { return -1; }
-
-// FUNCTION: 0x000155b0 ?SlotActive@CModeCOnline@@UAEEH@Z
-unsigned char CModeCOnline::SlotActive(int) { return false; }
-
-// FUNCTION: 0x000155c0 ?BothKindZero@CB3GameMode@@UAE_NPBUCRacer@@0@Z
-bool CB3GameMode::BothKindZero(const CRacer *, const CRacer *) { return true; }
-
-// FUNCTION: 0x00015670 ?V54@CModeCOnline@@UAEXXZ
-void CModeCOnline::V54() { m_49 = true; }
-
-// FUNCTION: 0x00015680 ?V55@CModeCOnline@@UAEXXZ
-void CModeCOnline::V55() { m_4a = true; }
-
-// FUNCTION: 0x000156c0 ?V58@CModeCStates@@UAEHXZ
-int CModeCStates::V58() { return m_68; }
-
-// FUNCTION: 0x000156e0 ?V62@C_vt_003A9280@@UAEHXZ
-int C_vt_003A9280::V62() { return m_64; }
-
-// FUNCTION: 0x00015710 ?V62@C_vt_003A98A0@@UAEHXZ
-int C_vt_003A98A0::V62() { return m_6c; }
-
-// FUNCTION: 0x00015720 ?V58@C_vt_003A98A0@@UAEHXZ
-int C_vt_003A98A0::V58() { return m_70; }
-
-// ---- p142_tiny ----
-
-// FUNCTION: 0x000155e0 ?V36@CModeCOnline@@UAEHXZ
-int CModeCOnline::V36() { return 7; }
-
-// FUNCTION: 0x00015600 ?V37@CB3GameMode@@UAEHXZ
-int CB3GameMode::V37() { return 6; }
-
-// FUNCTION: 0x00015630 ?V10@C_vt_003A9EA0@@UAEHXZ
-int C_vt_003A9EA0::V10() { return 13; }
-
-// FUNCTION: 0x00015640 ?V10@C_vt_003A9280@@UAEHXZ
-int C_vt_003A9280::V10() { return 15; }
-
-// FUNCTION: 0x00015660 ?V10@C_vt_003A9B18@@UAEHXZ
-int C_vt_003A9B18::V10() { return 8; }
-
-// FUNCTION: 0x00015690 ?Slot13@C_vt_003A9528@@UAEHXZ
-int C_vt_003A9528::Slot13() { return 16; }
-
-// FUNCTION: 0x000156a0 ?Slot13@C_vt_003AA240@@UAEHXZ
-int C_vt_003AA240::Slot13() { return 17; }
-
-// FUNCTION: 0x000156b0 ?V15@C_vt_003A9048@@UAEHXZ
-int C_vt_003A9048::V15() { return 18; }
-
-// FUNCTION: 0x000156d0 ?Slot13@C_vt_003A9280@@UAEHXZ
-int C_vt_003A9280::Slot13() { return 19; }
-
-// FUNCTION: 0x00015700 ?Slot13@C_vt_003A98A0@@UAEHXZ
-int C_vt_003A98A0::Slot13() { return 20; }
-
 // FUNCTION: 0x00017740 ?V15@CB3GameMode@@UAEHXZ
 int CB3GameMode::V15() { return 3; }
-
-// FUNCTION: 0x000155a0 ?GetBoostEarnScale@CB3GameMode@@UAEMXZ
-float CB3GameMode::GetBoostEarnScale() { return 1.0f; }
-
-// FUNCTION: 0x000155d0 ?V66@CModeSlots@@UAE_NXZ
-bool CModeSlots::V66() { return m_40 == 2; }
-
-// FUNCTION: 0x000155f0 ?V66@C_vt_003A9170@@UAE_NXZ
-bool C_vt_003A9170::V66() { return m_40 == 3; }
-
-// FUNCTION: 0x00015610 ?V41@C_vt_003A9170@@UAE_NXZ
-bool C_vt_003A9170::V41() { return m_40 == 1 || m_40 == 4; }
-
-// FUNCTION: 0x00015650 ?V38@C_vt_003A93E8@@UAE_NXZ
-bool C_vt_003A93E8::V38() { return g_tourSetup.cars > 1; }
-
-// FUNCTION: 0x000156f0 ?V59@CModeCStates@@UAEXH@Z
-void CModeCStates::V59(int value) { m_68 += value; }
-
-// FUNCTION: 0x00015730 ?V59@C_vt_003A98A0@@UAEXH@Z
-void C_vt_003A98A0::V59(int value) { m_70 += value; }
-
-// FUNCTION: 0x00015740 ?V61@C_vt_003A98A0@@UAE_NXZ
-bool C_vt_003A98A0::V61() { return m_11e; }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const CStateEntry g_menuStateTable[59] = {        // 0x0038A8F0

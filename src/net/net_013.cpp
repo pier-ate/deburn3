@@ -39,6 +39,8 @@ static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
     return 0;
 }
 
+#include "game/snapshotin.h"        // k2x: g_snapshotIn.data (0x004D5148), the incoming snapshot buffer
+
 // FUNCTION: 0x000fdb40
 void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session)
 {
@@ -46,95 +48,6 @@ void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session)
     if (!player->m_gotHello) {
         session->m_numHello++;
         player->m_gotHello = true;
-    }
-}
-
-// FUNCTION: 0x000fe2c0
-void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session)
-{
-    if (msg->seq != session->m_localPlayerId) {
-        for (int i = 0; i < session->m_numPlayers; i++) {
-            CNetPlayer *p = session->m_players[i];
-            if (p && p->id == msg->seq) {
-                if (session->m_players[i] == 0)
-                    return;
-                msg->Receive(session->m_players[i]->m_blockA, session->m_players[i]->m_blockB);
-                return;
-            }
-        }
-    }
-}
-
-// FUNCTION: 0x000fe230
-// Remembers the newest stamp seen from a player (16-bit clock, 0xFFFF = none yet).
-void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
-{
-    if (msg->ack != session->m_localPlayerId) {
-        int i = 0;
-        if (0 < session->m_numPlayers) {
-            CNetPlayer **pp = session->m_players;
-            while (*pp == 0 || (*pp)->id != msg->ack) {
-                i++;
-                pp++;
-                if (!(i < session->m_numPlayers))
-                    return;
-            }
-            CNetPlayer *player = session->m_players[i];
-            if (player) {
-                unsigned short last = player->m_4F6;
-                if (last == 0xFFFF
-                    || (msg->stamp < 0x5555 && last > 0xAAAA)
-                    || ((last >= 0x5555 || msg->stamp <= 0xAAAA) && msg->stamp > last))
-                    player->m_4F6 = msg->stamp;
-            }
-        }
-    }
-}
-
-// Message whose payload sits in a variable-length block (src/net/net_020.cpp).
-struct CNetMsgData : CNetMsgHeader
-{
-    int  size;                  // +0x10
-    int  offset;                // +0x14 (pad14 in net_020.cpp): where the payload goes in the snapshot buffer
-    char data[1];               // +0x18
-
-    bool Receive(void *out);
-};
-
-#include "game/snapshotin.h"        // k2x: g_snapshotIn.data (0x004D5148), the incoming snapshot buffer
-
-// FUNCTION: 0x000fe170
-// Copies a snapshot block into the shared buffer, once per newer offset from the sender.
-void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
-{
-    CNetPlayer *player = FindSender(session, msg->seq);
-    char *buf = g_snapshotIn.data;
-    if (buf && player) {
-        int off = msg->offset;
-        if (off > player->m_4FC) {
-            msg->Receive(buf + off);
-            player->m_4FC = off;
-        }
-    }
-}
-
-// FUNCTION: 0x000fe1e0
-void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session)
-{
-    if (msg->ack != session->m_localPlayerId) {
-        int i = 0;
-        if (0 < session->m_numPlayers) {
-            CNetPlayer **pp = session->m_players;
-            while (*pp == 0 || (*pp)->id != msg->ack) {
-                i++;
-                pp++;
-                if (!(i < session->m_numPlayers))
-                    return;
-            }
-            CNetPlayer *player = session->m_players[i];
-            if (player)
-                player->pad4f5 = 1;
-        }
     }
 }
 
@@ -396,4 +309,91 @@ void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
     session->m_30DE8 = list.id;
     session->m_30DE4 = list.time;
     session->m_30DEC = true;
+}
+
+// Message whose payload sits in a variable-length block (src/net/net_020.cpp).
+struct CNetMsgData : CNetMsgHeader
+{
+    int  size;                  // +0x10
+    int  offset;                // +0x14 (pad14 in net_020.cpp): where the payload goes in the snapshot buffer
+    char data[1];               // +0x18
+
+    bool Receive(void *out);
+};
+
+// FUNCTION: 0x000fe170
+// Copies a snapshot block into the shared buffer, once per newer offset from the sender.
+void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
+{
+    CNetPlayer *player = FindSender(session, msg->seq);
+    char *buf = g_snapshotIn.data;
+    if (buf && player) {
+        int off = msg->offset;
+        if (off > player->m_4FC) {
+            msg->Receive(buf + off);
+            player->m_4FC = off;
+        }
+    }
+}
+
+// FUNCTION: 0x000fe1e0
+void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session)
+{
+    if (msg->ack != session->m_localPlayerId) {
+        int i = 0;
+        if (0 < session->m_numPlayers) {
+            CNetPlayer **pp = session->m_players;
+            while (*pp == 0 || (*pp)->id != msg->ack) {
+                i++;
+                pp++;
+                if (!(i < session->m_numPlayers))
+                    return;
+            }
+            CNetPlayer *player = session->m_players[i];
+            if (player)
+                player->pad4f5 = 1;
+        }
+    }
+}
+
+// FUNCTION: 0x000fe230
+// Remembers the newest stamp seen from a player (16-bit clock, 0xFFFF = none yet).
+void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
+{
+    if (msg->ack != session->m_localPlayerId) {
+        int i = 0;
+        if (0 < session->m_numPlayers) {
+            CNetPlayer **pp = session->m_players;
+            while (*pp == 0 || (*pp)->id != msg->ack) {
+                i++;
+                pp++;
+                if (!(i < session->m_numPlayers))
+                    return;
+            }
+            CNetPlayer *player = session->m_players[i];
+            if (player) {
+                unsigned short last = player->m_4F6;
+                if (last == 0xFFFF
+                    || (msg->stamp < 0x5555 && last > 0xAAAA)
+                    || ((last >= 0x5555 || msg->stamp <= 0xAAAA) && msg->stamp > last))
+                    player->m_4F6 = msg->stamp;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x000fe2c0
+void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session)
+{
+    if (msg->seq != session->m_localPlayerId) {
+        for (int i = 0; i < session->m_numPlayers; i++) {
+            CNetPlayer *p = session->m_players[i];
+            if (p && p->id == msg->seq) {
+                if (session->m_players[i] == 0)
+                    return;
+                msg->Receive(session->m_players[i]->m_blockA, session->m_players[i]->m_blockB);
+                return;
+            }
+        }
+    }
 }

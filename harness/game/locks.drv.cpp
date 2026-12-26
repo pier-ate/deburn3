@@ -28,3 +28,32 @@ extern "C" __declspec(dllexport) void HarnessEntry(CStatusTable *t, int type, in
     g_sink = t->TryLock(type, i);
     t->Update();
 }
+
+// ---- the driver of game_007.cpp until q2x (tools/filemerge.py) ----
+struct CModeStatus : CStatusTable
+{
+    char m_pad[0x99c - sizeof(CStatusTable)];
+    int  m_99c;
+    char m_pad2[0x9ac - 0x9a0];
+    int  m_9ac;
+
+    virtual void SetDone(int type, int index)
+    {
+        switch (type) {
+        case 30:
+            if (mode == 2)
+                m_9ac = kStatusDone;
+            else
+                m_99c = kStatusDone;
+            return;
+        }
+        CStatusTable::SetDone(type, index);
+    }
+};
+
+CModeStatus g_status;
+
+extern "C" __declspec(dllexport) void HarnessEntry_game_007(CStatusTable *t, int type, int i)
+{
+    t->SetDone(type, i);
+}

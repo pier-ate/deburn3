@@ -16,7 +16,7 @@ static void (*volatile g_rsClob)();
 static volatile int g_rsSink[8];
 static const void *volatile g_rsEsc[4];
 
-extern float g_fe_56E49C;                      // 0x0056E49C
+// 0x0056E49C
 float g_fe_571968;                      // 0x00571968
 float g_fe_571920;                      // 0x00571920
 float g_fe_5718A4;                      // 0x005718A4

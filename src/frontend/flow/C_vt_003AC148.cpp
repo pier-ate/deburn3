@@ -52,35 +52,6 @@ void C_vt_003AC148::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-// FUNCTION: 0x00067670
-void C_vt_003AC148::Slot1(int msg, int a, int b, int c)
-{
-    int &subState = *(int *)((char *)this + 0x58);
-    switch (b) {
-    case 1:
-        subState = 0;
-        g_screenMgr.m_s0054.Activate(true, false);
-        break;
-
-    case 6:
-        subState = 0;
-        *((bool *)&g_raceState + 0x1A09) = true;
-        *((char *)&g_soundMgr + 0x6B4D) = 0;
-        break;
-
-    case 3:
-        subState = 0;
-        g_screenMgr.m_s0054.Activate(true, false);
-        // fall through
-    case 0x4A:
-        g_options = *(SGameOptions *)((char *)this + 0x18);
-        // fall through
-    case 0x4B:
-        ((CGameOptions *)&g_options)->ApplySound();
-        break;
-    }
-}
-
 static __forceinline void FlowAlignObj() { CONV_ALIGN_OBJ(); }
 
 // FUNCTION: 0x000674a0
@@ -141,6 +112,35 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
             if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V36() == 6)
                 ((C_vt_003A9170 *)*(CB3GameMode **)((char *)g_session + 0x1B8))->Func_26C20();
         }
+        break;
+    }
+}
+
+// FUNCTION: 0x00067670
+void C_vt_003AC148::Slot1(int msg, int a, int b, int c)
+{
+    int &subState = *(int *)((char *)this + 0x58);
+    switch (b) {
+    case 1:
+        subState = 0;
+        g_screenMgr.m_s0054.Activate(true, false);
+        break;
+
+    case 6:
+        subState = 0;
+        *((bool *)&g_raceState + 0x1A09) = true;
+        *((char *)&g_soundMgr + 0x6B4D) = 0;
+        break;
+
+    case 3:
+        subState = 0;
+        g_screenMgr.m_s0054.Activate(true, false);
+        // fall through
+    case 0x4A:
+        g_options = *(SGameOptions *)((char *)this + 0x18);
+        // fall through
+    case 0x4B:
+        ((CGameOptions *)&g_options)->ApplySound();
         break;
     }
 }

@@ -3,4 +3,3 @@
 #define OWN_g_snapshot            // (b6x) config/inobject_keep.txt
 #include "../../src/cg1/string/unicode.cpp"
 #include "../../src/cg1/string/string_001.cpp"
-#include "../../src/gamemodes/gamemodes_015.cpp"

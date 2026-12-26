@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import filemerge  # noqa: E402
-from filesplit import Refused, kind, pieces, prototype, split  # noqa: E402
+from filesplit import Refused, kind, pieces, prototype, seated, split  # noqa: E402
 
 A = '''// head
 #include "a.h"
@@ -85,6 +85,21 @@ class T(unittest.TestCase):
         self.assertEqual(filemerge.defines("void CX::Go(int a, int b) { }\n"), {"CX::Go/2"})
         self.assertEqual(filemerge.defines("float g_a, g_b;\n"), {"g_a", "g_b"})
         self.assertEqual(filemerge.defines("extern int g_a;\n"), set())
+
+    def test_q5x(self):
+        # one pair of inline_depth around two functions, an annotation in front of a declaration, a plain function of the other half
+        t = ("#pragma inline_depth(0)\n// FUNCTION: 0x00001000\nvoid One()\n{\n}\n// FUNCTION: 0x00002000\nvoid Two()\n{\n    One();\n}\n#pragma inline_depth()\n"
+             "// FUNCTION: 0x00003000\n// text\nextern int g_x;\n\nvoid Three()\n{\n    g_x = 1;\n}\n")
+        old, new, _ = split(t, {0x2000}, "// h\n")
+        self.assertIn("void One();", new)
+        self.assertEqual(new.count("inline_depth(0)"), new.count("inline_depth()"))
+        self.assertNotIn("Two", old)
+        s = seated(pieces("// FUNCTION: 0x00003000\n// text\nextern int g_x;\n\nvoid Three()\n{\n}\n"))
+        self.assertLess("".join(s).index("g_x"), "".join(s).index("FUNCTION"))
+
+    def test_else_brace(self):
+        t = "void A()\n{\n#if X\n    if (a) {\n#else\n    if (b) {\n#endif\n    }\n}\nstruct S\n{\n    int i;\n};\n"
+        self.assertEqual(len(pieces(t)), 2)
 
 
 if __name__ == "__main__":

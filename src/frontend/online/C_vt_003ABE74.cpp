@@ -1,13 +1,38 @@
 // Online game browser C_vt_003ABE74 (config/tu_split.csv tu 265, 0xA9560-0xAB320, .CRT$XCU
 // segment 251: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+
+const float krArrowIconWidth  = 11.0f;
+const float krArrowIconHeight = 14.0f;
+
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include "core/conv.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "frontend/online/screens_C_vt_003ABE74.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
@@ -29,7 +54,31 @@
 #include "frontend/felist.h"
 #include "frontend/textpanel.h"
 
+// The file's own constants, in the game's order (row 264 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krFirstColumnLeft   = 0.0f;
+const float krHeadingIndent     = 0.0f;
+const float krColumnGap         = 1.0f;
+const float krTableTextHeight   = 24.0f;
+const float krMessageTextHeight = 32.0f;
+
+const float krListPosX = krTilePixels * 3.0f;                           // 0x0056EFF8 48
+const float krGamesY = krTilePixels * 7.0f;                             // 0x0056EFBC 112
+const float krGameListExtentX = krTilePixels * 34.0f;                   // 0x0056F050 544
+const float krResultGamesExtentY = krTilePixels * 16.0f;                // 0x0056F018 256
+const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x00405930 320
+extern const float krTextExtentX = 512.0f - krTilePixels;               // 0x0056F024 496
+const CVec2 kScrollPosition(krGameListExtentX + krListPosX + 8.0f, krGamesY); // 0x0056EFD8 600 112
+const float krSessionScrollHeight = krResultGamesExtentY;               // 0x0056EFF0 256
+const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00405938
+const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00405940
+const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x00405948
+const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00405950
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants264(float r) { return r * krHeadingIndent + r * krPopupHeight + r * krPopupWidth; }
+
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
+#include "frontend/fetextures.h"                // g_feTexture46469C
 
 // FUNCTION: 0x000a9560 ?IsBelowLimit@COnlineScreen3ABE74@@
 // k3o: `extern inline` (a COMDAT): Slot0 0xAA4D0 reloads ECX after the call although the function never writes it.
@@ -54,12 +103,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void OnlineInitTable(COnlineScreen3ABE74 *screen);      // 0xAAD00 (defined below)
 extern CVec2 g_fe_4A3050;              // 0x004A3050 (0, 0)
-extern float g_fe_56F024;               // 0x0056F024 the text box height
 
-static CVec2 s_joinBoxPos    = CVec2(320.0f, 168.0f);      // 0x405930 (x: initialiser 0x29B820)
-static CVec2 s_joinBoxPivot  = CVec2(0.5f, 0.5f);          // 0x405938
-static CVec2 s_joinPanelAnchor = CVec2(64.0f, 112.0f);     // 0x405940 (g2: the two names were exchanged; SetupPanelEx takes the anchor in ESI)
-static CVec2 s_joinPanelSize = CVec2(513.0f, 113.0f);      // 0x405948
 
 // Opens the online "join game" screen: allocates row text buffers from the frontend text heap,
 // sets up widgets and help text, clears the game entry list and starts listing lobby games.
@@ -101,10 +145,10 @@ __declspec(noinline) bool COnlineScreen3ABE74::Activate(int mode, void *filter)
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = helpText;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_joinBoxPos, &s_joinBoxPivot, &s_joinPanelAnchor, &g_fe_4A3050,
-                                      &s_joinPanelSize, (int)g_textBank->strings[0x6F], 32.0f, true,
-                                      g_fe_56F024, 0x67, 0);
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3050,
+                                      &kPanelSize, (int)g_textBank->strings[0x6F], krMessageTextHeight, true,
+                                      krTextExtentX, 0x67, 0);
     m_state = 0;
     m_sel = 0;
     m_selCount = 1;
@@ -305,11 +349,6 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
     return true;
 }
 
-extern float g_fe_56EFF8, g_fe_56EFBC;  // 0x0056EFF8 / 0x0056EFBC the list's anchor
-extern float g_fe_56F050, g_fe_56F018;  // 0x0056F050 / 0x0056F018 the list's size
-extern CVec2 g_fe_56EFD8;              // 0x0056EFD8 the scroll bar's anchor
-extern float g_fe_56EFF0;               // 0x0056EFF0 the scroll bar's height
-static CVec2 s_listPivot = CVec2(0.5f, 0.0f);       // 0x405950
 
 // esc44_parked: ShowResults realigns its frame (CVec4 colour copies); called directly from it, the
 // SetRow* callees lost their register `this` (ltcg-matching.md esc43 rule 4). Reached through forceinline
@@ -367,8 +406,8 @@ bool COnlineScreen3ABE74::ShowResults()
         }
         if (g_widgetMgr.m_w6078.m_active)
             g_widgetMgr.m_w6078.Release();
-        g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_joinBoxPos, &s_joinBoxPivot, &s_joinPanelAnchor, &g_fe_4A3050,
-                                          &s_joinPanelSize, (int)g_textBank->strings[0x74], 32.0f, false, 0.0f, 0, 0);
+        g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3050,
+                                          &kPanelSize, (int)g_textBank->strings[0x74], krMessageTextHeight, false, 0.0f, 0, 0);
         CFeWidget *prompt = &g_widgetMgr.m_w0D80;
         if (prompt->m_active)
             prompt->Release();
@@ -380,9 +419,9 @@ bool COnlineScreen3ABE74::ShowResults()
     m_state = 1;
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.Release();
-        CVec2 size(g_fe_56F050, g_fe_56F018);
+        CVec2 size(krGameListExtentX, krResultGamesExtentY);
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(g_fe_56EFF8, g_fe_56EFBC);
+        CVec2 anchor(krListPosX, krGamesY);
         g_widgetMgr.m_w49D0.Func_ED090(true, &anchor, &pivot, &size, (char *)this + 0x1578, false);
         g_widgetMgr.m_w4A10.m_active = true;
         g_widgetMgr.m_w4A10.m_0B = false;
@@ -391,7 +430,7 @@ bool COnlineScreen3ABE74::ShowResults()
         g_widgetMgr.m_w4A10.Raw<int>(0x1C) = 1;
         g_widgetMgr.m_w4A10.Raw<void *>(0x10) = g_widgetMgr.m_w49D0.m_0c;
         g_widgetMgr.m_w49D0.Func_ED6C0();
-        g_widgetMgr.m_w6078.Init(&g_fe_56EFD8, &s_listPivot, (CFeListPos *)&m_sel, g_fe_56EFF0);
+        g_widgetMgr.m_w6078.Init(&kScrollPosition, &kScrollBarPivot, (CFeListPos *)&m_sel, krSessionScrollHeight);
     }
     qsort(m_entries, m_count, sizeof(SOnlineGameEntry), CompareGameEntries);
     int i;
@@ -450,6 +489,88 @@ bool COnlineScreen3ABE74::ShowResults()
 }
 #pragma inline_depth()
 
+// FUNCTION: 0x000aa1f0 ?CompareGameEntries@@YAHPBX0@Z
+// qsort order: ascending distance, then descending players and capacity, then by name.
+int __cdecl CompareGameEntries(const void *pa, const void *pb)
+{
+    const SOnlineGameEntry *a = (const SOnlineGameEntry *)pa;
+    const SOnlineGameEntry *b = (const SOnlineGameEntry *)pb;
+    if ((int)a->distance < (int)b->distance)
+        return -1;
+    if ((int)a->distance > (int)b->distance)
+        return 1;
+    if (a->players > b->players)
+        return -1;
+    if (a->players < b->players)
+        return 1;
+    if (a->maxPlayers > b->maxPlayers)
+        return -1;
+    if (a->maxPlayers < b->maxPlayers)
+        return 1;
+    return _stricmp(a->name, b->name);
+}
+
+// FUNCTION: 0x000aa240 ?SelectRow@COnlineScreen3ABE74@@
+// Copies row `row`'s session into the join request block (m_08..m_5c) and points the request at
+// the net session. False if the row is past the sessions found.
+bool COnlineScreen3ABE74::SelectRow(int row)
+{
+    if (row >= m_count)
+        return false;
+    m_18c4 = m_entries[row].m_44;
+    m_08 = m_entries[row].m_20;
+    m_0c = m_entries[row].m_24;
+    m_10 = m_entries[row].m_30;
+    m_14 = m_entries[row].m_38;
+    strncpy(m_name, m_entries[row].name, 0x20);
+    m_38 = m_entries[row].m_30;
+    g_netSession.Func_1B7AB0(m_10);
+    m_serviceId = g_lobbyServiceId;
+    m_3c = m_entries[row].name;
+    m_54 = &g_netSession;
+    m_5c = &g_netSession;
+    m_4c = 0;
+    m_40 = g_lobbyRequestData;
+    m_50 = (void (*)())Func_FD710;
+    m_58 = (void (*)())NotifyLobbyEvent;
+    return true;
+}
+
+// FUNCTION: 0x000aa2f0 ?ShowJoinProgress@COnlineScreen3ABE74@@
+// Selects the row's session, closes the front end's text widgets and shows the "joining <name>"
+// text box with its panel (state 7).
+bool COnlineScreen3ABE74::ShowJoinProgress(int row)
+{
+    if (!SelectRow(row))
+        return false;
+    m_state = 7;
+    if (g_widgetMgr.m_w49D0.m_active)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    if (g_widgetMgr.m_w4A10.m_active) {
+        g_widgetMgr.m_w4A10.m_active = false;
+        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
+        }
+    }
+    if (g_widgetMgr.m_w4A30.m_active)
+        g_widgetMgr.m_w4A30.Release();
+    if (g_widgetMgr.m_w6078.m_active)
+        g_widgetMgr.m_w6078.Release();
+    // Aggregate whose address escapes: the game keeps its member stores (frame 0x8C).
+    struct { UTF16 empty[0x1E]; UTF16 *name; UTF16 buf[0x20]; } nameStr;
+    Utf8ToUnicode(m_name, nameStr.buf, 0x20);
+    const UTF16 *format = g_textBank->strings[0x72];
+    UTF16 *text = JoinText();
+    nameStr.empty[0] = 0;
+    nameStr.name = nameStr.buf;
+    WStrFormat1(text, format, nameStr.name ? nameStr.name : nameStr.empty);
+    g_widgetMgr.m_w0D08.SetText(JoinText(), false, false, 80.0f);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3050,
+                                      &kPanelSize, (int)JoinText(), krMessageTextHeight, true, krTextExtentX, 0x67, 0);
+    return true;
+}
+
 // The room id the lobby flow shows (g_menuFlow+0x6AC = 0x56781C).
 static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)((char *)&g_menuFlow + 0x6AC); }
 
@@ -469,16 +590,16 @@ static __forceinline void JoinShowTextPanel(const unsigned short *text)
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
-    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.size = krMessageTextHeight;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
     g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot,
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krTextExtentX, &kMessagePosition, &kMessagePivot,
                                                                  &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
     g_widgetMgr.m_w4A30.Raw<CFeSpriteSetup *>(0x34) = panel;
-    panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
+    panel->SetupPanelEx(&kPanelAnchor, &g_fe_4A3050, &kPanelSize, 0x1b, 0);
 }
 
 // Slot0 aligns its frame (CVec4::operator= returns by value), so its direct calls into the sound code took EBX away
@@ -712,29 +833,7 @@ void COnlineScreen3ABE74::Slot0()
     }
 }
 
-// FUNCTION: 0x000aa1f0 ?CompareGameEntries@@YAHPBX0@Z
-// qsort order: ascending distance, then descending players and capacity, then by name.
-int __cdecl CompareGameEntries(const void *pa, const void *pb)
-{
-    const SOnlineGameEntry *a = (const SOnlineGameEntry *)pa;
-    const SOnlineGameEntry *b = (const SOnlineGameEntry *)pb;
-    if ((int)a->distance < (int)b->distance)
-        return -1;
-    if ((int)a->distance > (int)b->distance)
-        return 1;
-    if (a->players > b->players)
-        return -1;
-    if (a->players < b->players)
-        return 1;
-    if (a->maxPlayers > b->maxPlayers)
-        return -1;
-    if (a->maxPlayers < b->maxPlayers)
-        return 1;
-    return _stricmp(a->name, b->name);
-}
-
 extern int g_fe_557740[4];                      // 0x00557740 (the second cell colour of the table's rows, copied as four words)
-#include "frontend/fetextures.h"                // g_feTexture46469C
 struct SOnlineColumn { float a, b; bool flag; };   // 0xC bytes: the column geometry records at +0x1598 / +0x1610
 struct SOnlineWords2 { int w[2]; };     // 8-byte halves of g_fe_557740 (the game copies them as two integer struct copies)
 // The highlight bar of table row i (0x40 bytes each from +0x12E0; the rows' cells point at them).
@@ -758,7 +857,7 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
     OP(0x1594) = OP(0x1570);
     *(CVec2 *)(base + 0x1578) = CVec2(-1.0f, -1.0f);
     OF(0x1610) = 7.0f;
-    OF(0x1614) = 11.0f;
+    OF(0x1614) = krArrowIconWidth;
     base[0x1618] = 0;
     OF(0x161C) = 5.0f;
     OF(0x1620) = 238.0f;
@@ -773,17 +872,17 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
     OF(0x1644) = 70.0f;
     base[0x1648] = 0;
     OF(0x1598) = 5.0f;
-    OF(0x159C) = 24.0f;
+    OF(0x159C) = krTableTextHeight;
     base[0x15A0] = 0;
     OF(0x15A4) = 0.0f;
-    OF(0x15A8) = 24.0f;
+    OF(0x15A8) = krTableTextHeight;
     base[0x15AC] = 0;
     {
         char *column = base + 0x15B4;
         int remaining = 8;
         do {
-            *(float *)(column - 4) = 1.0f;
-            *(float *)column = 24.0f;
+            *(float *)(column - 4) = krColumnGap;
+            *(float *)column = krTableTextHeight;
             *(unsigned char *)(column + 4) = 0;
             column += 12;
         } while (--remaining != 0);
@@ -792,7 +891,7 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
         for (int col = 0; col < 5; col++) {
             if (col == 0) {
                 if (row > 0) {
-                    *(CVec2 *)(TableBar(screen, row - 1) + 0x10) = CVec2(11.0f, 14.0f);
+                    *(CVec2 *)(TableBar(screen, row - 1) + 0x10) = CVec2(krArrowIconWidth, krArrowIconHeight);
                     *(CVec4 *)TableBar(screen, row - 1) = *(CVec4 *)&g_feFade;
                     *(int *)(TableBar(screen, row - 1) + 0x30) = (int)g_feTexture46469C;
                     *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x20) = *(const SOnlineWords2 *)&g_fe_557740[0];
@@ -826,10 +925,10 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
                 }
             }
             if (col == 4)
-                *(CVec2 *)(screen->Label(row * 5 + col).m_10) = CVec2(0.5f, 0.0f);
+                *(CVec2 *)(screen->Label(row * 5 + col).m_10) = CVec2(0.5f, krFirstColumnLeft);
             else
                 *(CVec2 *)(screen->Label(row * 5 + col).m_10) = CVec2(0.0f, 0.0f);
-            *(float *)(&screen->Label(row * 5 + col).m_10[0x10]) = 24.0f;
+            *(float *)(&screen->Label(row * 5 + col).m_10[0x10]) = krTableTextHeight;
             *(CFont **)(&screen->Label(row * 5 + col).m_10[0x14]) = g_graphicsManager.m_fontSmall;
             *(int *)(&screen->Label(row * 5 + col).m_2c[0]) = 0;
             screen->Cell(row * 5 + col).data = (char *)&screen->Label(row * 5 + col) - 0x20;
@@ -837,61 +936,6 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
     }
 #undef OF
 #undef OP
-}
-
-// FUNCTION: 0x000ab240 ?SetRowLabel@COnlineScreen3ABE74@@
-void COnlineScreen3ABE74::SetRowLabel(int row, int textIndex)
-{
-    if (textIndex == -1) {
-        Cell(row * 5 + 8).drawText = 0;
-        Cell(row * 5 + 8).draw = 0;
-        return;
-    }
-    Label(row * 5 + 8).text = g_textBank->strings[g_onlineRowTexts[textIndex]];
-    Cell(row * 5 + 8).drawText = (void (*)())FeDrawCellText;
-    Cell(row * 5 + 8).draw = (void (*)())DrawFeCellFitB;
-}
-
-// FUNCTION: 0x000ab2a0 ?SetRowCount@COnlineScreen3ABE74@@
-// Writes "cur/max" into the row's text buffer, or clears the cell for cur = -1.
-void COnlineScreen3ABE74::SetRowCount(int cur, int max, int row)
-{
-    if (cur == -1) {
-        Cell(row * 5 + 9).draw = 0;
-        Cell(row * 5 + 9).drawText = 0;
-        return;
-    }
-    char text[8];
-    _snprintf(text, 6, "%d/%d", cur, max);
-    Utf8ToUnicode(text, m_rowText[row], 6);
-    Cell(row * 5 + 9).draw = (void (*)())DrawFeCellFitB;
-    Cell(row * 5 + 9).drawText = (void (*)())FeDrawCellText;
-}
-
-// FUNCTION: 0x000aa240 ?SelectRow@COnlineScreen3ABE74@@
-// Copies row `row`'s session into the join request block (m_08..m_5c) and points the request at
-// the net session. False if the row is past the sessions found.
-bool COnlineScreen3ABE74::SelectRow(int row)
-{
-    if (row >= m_count)
-        return false;
-    m_18c4 = m_entries[row].m_44;
-    m_08 = m_entries[row].m_20;
-    m_0c = m_entries[row].m_24;
-    m_10 = m_entries[row].m_30;
-    m_14 = m_entries[row].m_38;
-    strncpy(m_name, m_entries[row].name, 0x20);
-    m_38 = m_entries[row].m_30;
-    g_netSession.Func_1B7AB0(m_10);
-    m_serviceId = g_lobbyServiceId;
-    m_3c = m_entries[row].name;
-    m_54 = &g_netSession;
-    m_5c = &g_netSession;
-    m_4c = 0;
-    m_40 = g_lobbyRequestData;
-    m_50 = (void (*)())Func_FD710;
-    m_58 = (void (*)())NotifyLobbyEvent;
-    return true;
 }
 
 // FUNCTION: 0x000ab130 ?SetRowHeader@COnlineScreen3ABE74@@
@@ -929,39 +973,33 @@ void COnlineScreen3ABE74::SetRowHeader(int row, int headerKind)
     }
 }
 
-// FUNCTION: 0x000aa2f0 ?ShowJoinProgress@COnlineScreen3ABE74@@
-// Selects the row's session, closes the front end's text widgets and shows the "joining <name>"
-// text box with its panel (state 7).
-bool COnlineScreen3ABE74::ShowJoinProgress(int row)
+// FUNCTION: 0x000ab240 ?SetRowLabel@COnlineScreen3ABE74@@
+void COnlineScreen3ABE74::SetRowLabel(int row, int textIndex)
 {
-    if (!SelectRow(row))
-        return false;
-    m_state = 7;
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Func_ED140();
-    if (g_widgetMgr.m_w4A10.m_active) {
-        g_widgetMgr.m_w4A10.m_active = false;
-        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
-            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
-        }
+    if (textIndex == -1) {
+        Cell(row * 5 + 8).drawText = 0;
+        Cell(row * 5 + 8).draw = 0;
+        return;
     }
-    if (g_widgetMgr.m_w4A30.m_active)
-        g_widgetMgr.m_w4A30.Release();
-    if (g_widgetMgr.m_w6078.m_active)
-        g_widgetMgr.m_w6078.Release();
-    // Aggregate whose address escapes: the game keeps its member stores (frame 0x8C).
-    struct { UTF16 empty[0x1E]; UTF16 *name; UTF16 buf[0x20]; } nameStr;
-    Utf8ToUnicode(m_name, nameStr.buf, 0x20);
-    const UTF16 *format = g_textBank->strings[0x72];
-    UTF16 *text = JoinText();
-    nameStr.empty[0] = 0;
-    nameStr.name = nameStr.buf;
-    WStrFormat1(text, format, nameStr.name ? nameStr.name : nameStr.empty);
-    g_widgetMgr.m_w0D08.SetText(JoinText(), false, false, 80.0f);
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_joinBoxPos, &s_joinBoxPivot, &s_joinPanelAnchor, &g_fe_4A3050,
-                                      &s_joinPanelSize, (int)JoinText(), 32.0f, true, g_fe_56F024, 0x67, 0);
-    return true;
+    Label(row * 5 + 8).text = g_textBank->strings[g_onlineRowTexts[textIndex]];
+    Cell(row * 5 + 8).drawText = (void (*)())FeDrawCellText;
+    Cell(row * 5 + 8).draw = (void (*)())DrawFeCellFitB;
+}
+
+// FUNCTION: 0x000ab2a0 ?SetRowCount@COnlineScreen3ABE74@@
+// Writes "cur/max" into the row's text buffer, or clears the cell for cur = -1.
+void COnlineScreen3ABE74::SetRowCount(int cur, int max, int row)
+{
+    if (cur == -1) {
+        Cell(row * 5 + 9).draw = 0;
+        Cell(row * 5 + 9).drawText = 0;
+        return;
+    }
+    char text[8];
+    _snprintf(text, 6, "%d/%d", cur, max);
+    Utf8ToUnicode(text, m_rowText[row], 6);
+    Cell(row * 5 + 9).draw = (void (*)())DrawFeCellFitB;
+    Cell(row * 5 + 9).drawText = (void (*)())FeDrawCellText;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
@@ -970,11 +1008,5 @@ extern const int g_onlineRowTexts[16] = {                // 0x00394158 (q3x: 16,
     914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358, 3984, 907, 908, 910, 911,
 };
 CVec2 g_fe_4A3050;                                       // 0x004A3050
-float g_fe_56EFF8 = StartValue(48.0f);                   // 0x0056EFF8
-float g_fe_56EFBC = StartValue(112.0f);                  // 0x0056EFBC
-float g_fe_56F050 = StartValue(544.0f);                  // 0x0056F050
-float g_fe_56F018 = StartValue(256.0f);                  // 0x0056F018
-float g_fe_56F024 = StartValue(496.0f);                  // 0x0056F024
-CVec2 g_fe_56EFD8(g_fe_56F050 + g_fe_56EFF8 + 8.0f, g_fe_56EFBC); // 0x0056EFD8
-float g_fe_56EFF0 = g_fe_56F018;                         // 0x0056EFF0
+float g_fe_56F024 = StartValue(496.0f);                  // 0x0056F024   // q6x: until textpanel.h read krTextExtentX
 // ==== end of data ====

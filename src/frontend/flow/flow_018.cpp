@@ -1,11 +1,37 @@
 // Menu-flow helpers of the states C_vt_003AC1C4 (+0x240) / C_vt_003AC1D4 (+0x100) and the OnMessage
 // of C_vt_003AC1D8 (+0x228) / C_vt_003AC1C8 (+0x528) (config/tu_split.csv, 0x6B7A0-0x6C920).
 // 0x6B920 (C_vt_003AC1C4::OnMessage) and 0x6C410 (C_vt_003AC1D4::OnMessage) are not decompiled yet.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 172 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants172(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include "frontend/toursetup.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "frontend/p17_fe.h"
 #include "audio/soundmgr.h"
 #include "app/racetask.h"

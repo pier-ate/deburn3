@@ -1,10 +1,41 @@
 // Hull-vs-hull contact generation helpers (config/tu_split.csv tu 372, 0x10A9D0-0x10C3B0).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+
+const float krClipEpsilon   = 1e-07f;
+const float krMinHullLength = 0.005f;
+
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/defs.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"
 #include "vehicle/collisionhull.h"
 #include "cg1/math_001.h"
 #include "core/maths.h"
+
+// The file's own constants, in the game's order (row 367 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMinNormalSq = 0.0225f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants367(float r) { return r * krClipEpsilon; }
 
 void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count);   // 0x00038C00 (render_008)
 
@@ -50,85 +81,7 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);           // 0x
 #include "core/anglebetween.h"      // AngleBetween 0x000FF160 (a header inline, COMDAT; esc229)
 extern CVec4 g_contactScratch;                                              // 0x005A62D0
 
-// FUNCTION: 0x0010b310
-void HullPointsCentre(CVec4 *centre, const CVec4 *pts, int count)
-{
-    CVec4 mx;
-    CVec4 mn;
-    mn.v = pts[0].v;
-    mx.v = pts[0].v;
-    for (int i = 1; i < count; i++) {
-        mn = Vec4Min(mn, pts[i]);
-        mx = Vec4Max(mx, pts[i]);
-    }
-    CVec4 sum = Vec4Add(mn, mx);
-    *centre = sum;
-    *centre = sum * 0.5f;
-}
-
-// FUNCTION: 0x0010b400
-// i8p: outputs first, no pins. CONV_STACK(centre) made BuildContactManifold's vectors escape (0x10B500 112 -> 6).
-void HullPointsBounds(CVec4 *centre, CVec4 *mn, CVec4 *mx, const CVec4 *pts, int count)
-{
-    CVec4 lo;
-    CVec4 hi;
-    lo.v = pts[0].v;
-    hi.v = lo.v;
-    {
-        for (int i = 1; i < count; i++) {
-            lo = Vec4Min(lo, pts[i]);
-            hi = Vec4Max(hi, pts[i]);
-        }
-    }
-    mn->v = lo.v;
-    mx->v = hi.v;
-    CVec4 sum = Vec4Add(lo, hi);
-    *centre = sum;
-    *centre = sum * 0.5f;
-}
-
-// FUNCTION: 0x0010b210
-// depth[] is 22 floats: the game's frame is sub esp,0x68 (depth at frame+0x10..+0x68); 25 floats gave 0x78 (match_m28).
-void HullEdgesOnPositiveSide(int *count, const CVec4 *axis, CVec4 *out, const CHull *hull, const CVec4 *xv)
-{
-    float depth[22];
-    for (unsigned char i = 0; i < hull->numVerts; ++i)
-        depth[i] = axis->Dot(hull->verts[i]);
-    *count = 0;
-    {
-        unsigned char e = 0;
-        while (e < hull->numEdges) {
-            unsigned short edge = hull->edges[e];
-            unsigned char a = (0xff & edge);
-            unsigned char b = (edge >> 8);
-            if (depth[a] >= 0.0f) {
-                if (depth[b] >= 0.0f) {
-                    out[(*count)++] = xv[a];
-                    out[(*count)++] = xv[b];
-                }
-            }
-            ++e;
-        }
-    }
-}
-
-// FUNCTION: 0x0010c000
-// The plane of `planes` that `pos` lies closest to. planes in EDX, pos in ESI, count on the stack.
-// `best` is stored before `closest`: the other order gives a 12-byte frame (the game's is 8: the dot result
-// and the fabs temp share a slot); found by the permuter (match_m23).
-unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned char count)
-{
-    float best = Abs(planes[0].Dot(*pos) - planes[0].w);
-    unsigned char closest = 0;
-    for (unsigned char i = 1; i < count; i++) {
-        float d = Abs(planes[i].Dot(*pos) - planes[i].w);
-        if (d < best) {
-            best = d;
-            closest = i;
-        }
-    }
-    return closest;
-}
+#include "core/vec4init.h"
 
 // FUNCTION: 0x0010a9d0
 // The game realigns (`and esp,-16`) with no local: a deleted CVec4 temporary, reproduced by CONV_ALIGN16_OBJ
@@ -172,6 +125,9 @@ bool GenerateContacts(CCollisionPair *pair)
         return false;
     return CollideHulls(pair);
 }
+void HullPointsCentre(CVec4 *centre, const CVec4 *pts, int count);
+void HullEdgesOnPositiveSide(int *count, const CVec4 *axis, CVec4 *out, const CHull *hull, const CVec4 *xv);
+unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned char count);
 
 // h9v 257 -> 186: the previous matrices and both row 3s read through `pair` (no pointer locals), `total` counts first and
 // n1 is a copy of it, the contact centre in hull A's space goes back into `axis` (one slot, [ebp-0x40] in the game).
@@ -315,37 +271,67 @@ bool CollideHulls(CCollisionPair *pair)
     pair->f1E4 = 1;
     return true;
 }
-// FUNCTION: 0x0010c220
-// (esc244, ddc body: CONV_STACK_ASM on dst/src instead of CONV_STACK, an indexed i += 2 loop and dst[n++] stores;
-// that gives the game's plane=ECX, count=EDX. Earlier: CONV_STACK homed plane in EAX, 160 in five decl orders.)
-int ClipSegmentsByPlane(CVec4 *dst, const CVec4 *src, const CVec4 *plane, int count)
+
+// FUNCTION: 0x0010b210
+// depth[] is 22 floats: the game's frame is sub esp,0x68 (depth at frame+0x10..+0x68); 25 floats gave 0x78 (match_m28).
+void HullEdgesOnPositiveSide(int *count, const CVec4 *axis, CVec4 *out, const CHull *hull, const CVec4 *xv)
 {
-    CONV_STACK_ASM(dst);
-    CONV_STACK_ASM(src);
-    int n = 0;
-    if (count == 0)
-        return n;
-    CVec4 pl;
-    pl.v = plane->v;
-    float w = plane->w;
-    for (unsigned int i = 0; i < (unsigned int)count; i += 2) {
-        CVec4 a = src[i];
-        CVec4 b = src[i + 1];
-        float da = pl.Dot(a);
-        float db = pl.Dot(b);
-        int insideA = da > w ? 0 : 1;
-        int insideB = db > w ? 0 : 1;
-        if (insideA != insideB) {
-            CVec4 p = Lerp(a, b, (w - da) / (db - da));
-            _mm_store_ps(&dst[n].x, p.v);
-            n++;
+    float depth[22];
+    for (unsigned char i = 0; i < hull->numVerts; ++i)
+        depth[i] = axis->Dot(hull->verts[i]);
+    *count = 0;
+    {
+        unsigned char e = 0;
+        while (e < hull->numEdges) {
+            unsigned short edge = hull->edges[e];
+            unsigned char a = (0xff & edge);
+            unsigned char b = (edge >> 8);
+            if (depth[a] >= 0.0f) {
+                if (depth[b] >= 0.0f) {
+                    out[(*count)++] = xv[a];
+                    out[(*count)++] = xv[b];
+                }
+            }
+            ++e;
         }
-        if (insideA == 1)
-            dst[n++] = a;
-        if (insideB == 1)
-            dst[n++] = b;
     }
-    return n;
+}
+
+// FUNCTION: 0x0010b310
+void HullPointsCentre(CVec4 *centre, const CVec4 *pts, int count)
+{
+    CVec4 mx;
+    CVec4 mn;
+    mn.v = pts[0].v;
+    mx.v = pts[0].v;
+    for (int i = 1; i < count; i++) {
+        mn = Vec4Min(mn, pts[i]);
+        mx = Vec4Max(mx, pts[i]);
+    }
+    CVec4 sum = Vec4Add(mn, mx);
+    *centre = sum;
+    *centre = sum * 0.5f;
+}
+
+// FUNCTION: 0x0010b400
+// i8p: outputs first, no pins. CONV_STACK(centre) made BuildContactManifold's vectors escape (0x10B500 112 -> 6).
+void HullPointsBounds(CVec4 *centre, CVec4 *mn, CVec4 *mx, const CVec4 *pts, int count)
+{
+    CVec4 lo;
+    CVec4 hi;
+    lo.v = pts[0].v;
+    hi.v = lo.v;
+    {
+        for (int i = 1; i < count; i++) {
+            lo = Vec4Min(lo, pts[i]);
+            hi = Vec4Max(hi, pts[i]);
+        }
+    }
+    mn->v = lo.v;
+    mx->v = hi.v;
+    CVec4 sum = Vec4Add(lo, hi);
+    *centre = sum;
+    *centre = sum * 0.5f;
 }
 
 // The contact-generation state at g_contactScratch (0x005A62D0): the pair under test and its first hull (placeholder names).
@@ -430,8 +416,6 @@ static __forceinline void ScaleOutOfLine(CVec4 &v, float s)
     v *= s;
 }
 #pragma inline_depth()
-
-#include "core/vec4init.h"
 extern SVec4Init g_hullBoundsInitMaxData;  // 0x0040A740 (-1000 x4)
 #define g_hullBoundsInitMax ((CVec4 &)g_hullBoundsInitMaxData)
 extern SVec4Init g_hullBoundsInitMinData;  // 0x0040A750 (1000 x4)
@@ -519,7 +503,7 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     float inv = 1.0f / (float)used;
     sumPoint *= inv;
     sumNormal *= inv;
-    if (LengthSq(sumNormal) < 0.0225f) {
+    if (LengthSq(sumNormal) < krMinNormalSq) {
         // mvp_loop67: the ray starts at the mean contact point and the push is axis * depth * used
         // (0x10BA18..0x10BA4F; the push below divides by used again).
         sumNormal = pair->axis;
@@ -579,7 +563,7 @@ float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4
             *plane = i;
             float ds = start->Dot(pl);
             if (ds >= pl.w)
-                return 0.005f;
+                return krMinHullLength;
             if (Abs(d - ds) > 0.0001f) {
                 float t = (pl.w - ds) / (d - ds);
                 CVec4 delta = Vec4Sub(end, *start);
@@ -590,13 +574,72 @@ float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4
     }
     if (*plane < 0) {
         *plane = 0;
-        return 0.005f;
+        return krMinHullLength;
     }
     CVec4 span = Vec4Sub(*start, end);
     float len = span.Length();
-    if (len < 0.005f)
-        len = 0.005f;
+    if (len < krMinHullLength)
+        len = krMinHullLength;
     return len;
+}
+
+// ---- p170_veh: 0x10BE70 ----
+// FUNCTION: 0x0010be70
+// match_m27: same two forms as ClipRayToHull 0x10BCC0 (`end = dir * 100; end += start`, `delta *= t`).
+// ClipRayToHull's body over an explicit plane array: plane out in EDI, dir in ECX, start in ESI,
+// numPlanes in DL, planes on the stack (caller-pop).
+float ClipRayToPlanes(int *plane, const CVec4 *start, const CVec4 *dir, unsigned char numPlanes, const CVec4 *planes)
+{
+    CONV_STACK(planes);
+    float depth[39];
+    *plane = -1;
+    CVec4 end = *dir * g_k3A2928;
+    end += *start;
+    for (int i = 0; i < numPlanes; i++) {
+        const CVec4 &pl = planes[i];
+        float d = end.Dot(pl);
+        depth[i] = d;
+        if (d >= pl.w) {
+            *plane = i;
+            float ds = start->Dot(pl);
+            if (ds >= pl.w)
+                return krMinHullLength;
+            float diff = d - ds;
+            if (Abs(diff) > 0.0001f) {
+                float t = (pl.w - ds) / diff;
+                CVec4 delta = Vec4Sub(end, *start);
+                delta *= t;
+                end = Vec4Add(*start, delta);
+            }
+        }
+    }
+    if (*plane < 0) {
+        *plane = 0;
+        return krMinHullLength;
+    }
+    CVec4 span = Vec4Sub(*start, end);
+    float len = span.Length();
+    if (len < krMinHullLength)
+        len = krMinHullLength;
+    return len;
+}
+
+// FUNCTION: 0x0010c000
+// The plane of `planes` that `pos` lies closest to. planes in EDX, pos in ESI, count on the stack.
+// `best` is stored before `closest`: the other order gives a 12-byte frame (the game's is 8: the dot result
+// and the fabs temp share a slot); found by the permuter (match_m23).
+unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned char count)
+{
+    float best = Abs(planes[0].Dot(*pos) - planes[0].w);
+    unsigned char closest = 0;
+    for (unsigned char i = 1; i < count; i++) {
+        float d = Abs(planes[i].Dot(*pos) - planes[i].w);
+        if (d < best) {
+            best = d;
+            closest = i;
+        }
+    }
+    return closest;
 }
 
 // ---- p170_veh: 0x10C0D0 ----
@@ -624,6 +667,7 @@ static __forceinline CVec4 AbsOfV(const CVec4 &a)
     return r;
 #endif
 }
+int ClipSegmentsByPlane(CVec4 *dst, const CVec4 *src, const CVec4 *plane, int count);
 
 // FUNCTION: 0x0010c0d0
 // (esc244: matches once its callee ClipSegmentsByPlane takes plane=ECX/count=EDX; ddc's while loop and out[kept].)
@@ -660,46 +704,37 @@ int ClipSegmentsToPlanes(const CVec4 *src, int count, CVec4 *out, const CVec4 *p
     }
     return kept;
 }
-
-// ---- p170_veh: 0x10BE70 ----
-// FUNCTION: 0x0010be70
-// match_m27: same two forms as ClipRayToHull 0x10BCC0 (`end = dir * 100; end += start`, `delta *= t`).
-// ClipRayToHull's body over an explicit plane array: plane out in EDI, dir in ECX, start in ESI,
-// numPlanes in DL, planes on the stack (caller-pop).
-float ClipRayToPlanes(int *plane, const CVec4 *start, const CVec4 *dir, unsigned char numPlanes, const CVec4 *planes)
+// FUNCTION: 0x0010c220
+// (esc244, ddc body: CONV_STACK_ASM on dst/src instead of CONV_STACK, an indexed i += 2 loop and dst[n++] stores;
+// that gives the game's plane=ECX, count=EDX. Earlier: CONV_STACK homed plane in EAX, 160 in five decl orders.)
+int ClipSegmentsByPlane(CVec4 *dst, const CVec4 *src, const CVec4 *plane, int count)
 {
-    CONV_STACK(planes);
-    float depth[39];
-    *plane = -1;
-    CVec4 end = *dir * g_k3A2928;
-    end += *start;
-    for (int i = 0; i < numPlanes; i++) {
-        const CVec4 &pl = planes[i];
-        float d = end.Dot(pl);
-        depth[i] = d;
-        if (d >= pl.w) {
-            *plane = i;
-            float ds = start->Dot(pl);
-            if (ds >= pl.w)
-                return 0.005f;
-            float diff = d - ds;
-            if (Abs(diff) > 0.0001f) {
-                float t = (pl.w - ds) / diff;
-                CVec4 delta = Vec4Sub(end, *start);
-                delta *= t;
-                end = Vec4Add(*start, delta);
-            }
+    CONV_STACK_ASM(dst);
+    CONV_STACK_ASM(src);
+    int n = 0;
+    if (count == 0)
+        return n;
+    CVec4 pl;
+    pl.v = plane->v;
+    float w = plane->w;
+    for (unsigned int i = 0; i < (unsigned int)count; i += 2) {
+        CVec4 a = src[i];
+        CVec4 b = src[i + 1];
+        float da = pl.Dot(a);
+        float db = pl.Dot(b);
+        int insideA = da > w ? 0 : 1;
+        int insideB = db > w ? 0 : 1;
+        if (insideA != insideB) {
+            CVec4 p = Lerp(a, b, (w - da) / (db - da));
+            _mm_store_ps(&dst[n].x, p.v);
+            n++;
         }
+        if (insideA == 1)
+            dst[n++] = a;
+        if (insideB == 1)
+            dst[n++] = b;
     }
-    if (*plane < 0) {
-        *plane = 0;
-        return 0.005f;
-    }
-    CVec4 span = Vec4Sub(*start, end);
-    float len = span.Length();
-    if (len < 0.005f)
-        len = 0.005f;
-    return len;
+    return n;
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

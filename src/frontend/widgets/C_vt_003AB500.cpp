@@ -1,8 +1,29 @@
 // Front-end widget CB3PostEventComponent (config/tu_split.csv tu 322, 0xE3AF0-0xE9DA0, .CRT$XCU segment
 // 304: headers H1 H2 H3 H4 H5 H6). A row of up to eight items. Only part of the TU is decompiled.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "core/rdataconst.h"
 #include "frontend/fetally.h"
 #include "frontend/widgetmgr.h"
@@ -28,6 +49,111 @@
 #include "score/scoremessage.h"
 #include "profile/calculateddata.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 318 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krRowInset         = 40.0f;
+const float krWideRowWidth     = 480.0f;
+const float krMediumRowWidth   = 380.0f;
+const float krRowEndIndent     = 340.0f;
+const float krNarrowRowWidth   = 300.0f;
+const float krRowBarHeight     = 30.0f;
+const float krPromptIndent     = 30.0f;
+const float krPromptTextSize   = 30.0f;
+const float krCaptionGap       = 20.0f;
+const float krEndSpriteGap     = 50.0f;
+const float krLabelGap         = 20.0f;
+const float krSmallTextSize    = 22.0f;
+const float krCaptionTextSize  = 28.0f;
+const float krEndTextSize      = 28.0f;
+const float krLabelTextSize    = 36.0f;
+const float krEndIconSize      = 30.0f;
+const float krHiddenRowX       = -190.0f;
+const float krRaceIconX        = 410.0f;
+const float krRoadRageIconX    = 370.0f;
+const float krMedalIconX       = 270.0f;
+const float krScoreColumnX     = 294.0f;
+const float krScoreInset       = 60.0f;
+const float krUnusedColumn     = 0.0f;
+const float krRowSlideTime     = 0.4f;
+const float krRowFadeTime      = 0.25f;
+const float krRowFlashTime     = 0.2f;
+const float krIconShrinkTime   = 0.8f;
+const float krIconGrowth       = 2.0f;
+const float krIconSwapTime     = 0.25f;
+const float krPulseHeight      = 1.0f;
+const float krPulseRate        = 1.0f;
+const float krPulseIntroTime   = 2.0f;
+const float krRowTileWidth     = 38.0f;
+const float krRowsLeft         = 232.0f;
+const float krRacerNameX       = 90.0f;
+const float krRowsCentreY      = 240.0f;
+const float krRowsPitch        = 44.0f;
+const float krPlaceInset       = 60.0f;
+const float krPromptInset      = 60.0f;
+const float krIntroFadeTime    = 1.0f;
+const float krIntroRampTime    = 0.25f;
+const float krIntroFallTime    = 0.25f;
+const float krFirstRowsY       = 150.0f;
+const float krFirstRowsPitch   = 34.0f;
+const float krTotalRowY        = 50.0f;
+const float krTotalRowX        = 330.0f;
+const float krTotalRowGap      = 50.0f;
+const float krTotalLabelX      = 340.0f;
+const float krTotalLabelPitch  = 44.0f;
+const float krScoreRowsY       = 180.0f;
+const float krScoreRowsPitch   = 34.0f;
+const float krSummaryRowsY     = 180.0f;
+const float krSummaryRowsPitch = 34.0f;
+const float krUpperRowsY       = 200.0f;
+const float krLowerRowsY       = 350.0f;
+const float krLowerRowsX       = 340.0f;
+const float krResultRowsPitch  = 40.0f;
+const float krSmallIconHeight  = 28.0f;
+const float krSmallIconWidth   = 36.0f;
+const float krIconSheetWidth   = 256.0f;
+const float krIconSheetHeight  = 128.0f;
+const float krIconWidth        = 64.0f;
+const float krIconHeight       = 64.0f;
+const float krLargeIconWidth   = 128.0f;
+const float krLargeIconHeight  = 128.0f;
+const float krIconSpacing      = 40.0f;
+const float krIconFullAlpha    = 1.0f;
+const float krIconFlashTime    = 0.2f;
+const float krFlashGrowth      = 0.08f;
+const float krFlashFade        = 6.0f;
+const float krFlashEnd         = 0.05f;
+
+const CVec2 kRowTextScale(1.2f, 1.2f);                                  // 0x004083D0
+const float krBarEndX = krMenuTotalWidth - krRowInset;                  // 0x00571A14 600
+const float krRowFullWidth = krMenuTotalWidth - krRowInset * 2.0f;      // 0x005719C8 560
+extern const float krLabelPlace = -krRowBarHeight;                      // 0x00571A54 -30
+const float krRowPageDistanceDefault = krMenuTotalWidth;                // 0x00571A70 640
+extern const float krPulseRowOutAnchorX = krRowPageDistanceDefault;     // 0x0057198C 640
+extern const float krLeftRowsLeftX = -krRowPageDistanceDefault;         // 0x005719D4 -640
+const float krInvRowSpan = 1.0f / krRowSlideTime;                       // 0x005719CC 2.5
+const float krInvRowInSeconds = 1.0f / krRowFadeTime;                   // 0x005719BC 4
+const float krInvFlashLength = 1.0f / krRowFlashTime;                   // 0x00571A08 5
+const float krRowStartInPixels = krIconSwapTime;                        // 0x00571A0C 0.25
+const float krResultTurnRate = krTwoPi * 0.6f;                          // 0x00571AA4 3.76991
+const float krIconRate = 1.0f / krIconShrinkTime;                       // 0x005719DC 1.25
+const float krLargeFactorValue = krIconShrinkTime * krIconGrowth;       // 0x00571A80 1.6
+const float krSwapFactor = 1.0f / krIconSwapTime;                       // 0x005719F0 4
+const float krIconZoom = krPulseHeight;                                 // 0x00571998 1
+const float krBeatSpeed = krPulseRate;                                  // 0x00571990 1
+const CVec2 kRowEndPadding(40.0f, 0.0f);                                // 0x004083D8
+const CVec4F kRowColour(0.8f, 0.8f, 0.8f, 1.0f);                        // 0x004083E0
+const CVec4F kRowShadowColour(0.0f, 0.0f, 0.0f, 0.4f);                  // 0x004083F0
+const float krIntroSpan = krPulseIntroTime;                             // 0x00571A7C 2
+const float krIconInvIntroTime = krIntroFadeTime;                       // 0x00571A50 1
+const float krIconInversePulseRampDuration = 1.0f / krIntroRampTime;    // 0x00571A38 4
+const float krIconSymbolBreadth = krRowInset * 2.0f;                    // 0x00571A24 80
+const CFeUVRect kUpperUV = { CVec2(0.5f, 0.0f), CVec2(0.75f, 0.5f) };   // 0x005719F8 ? ? ? ?
+const CFeUVRect kPulseSmallIconTextureInPixels = { CVec2(0.25f, 0.0f), CVec2(0.5f, 0.5f) }; // 0x00571A88 ? ? ? ?
+const CVec4F kSelectedRowColour(1.0f, 1.0f, 0.3f, 1.0f);                // 0x00408400
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants318(float r) { return r * krSmallTextSize + r * krEndIconSize + r * krHiddenRowX + r * krUnusedColumn + r * krRowTileWidth + r * krRowsLeft + r * krRowsCentreY + r * krRowsPitch + r * krIntroFallTime + r * krTotalRowX + r * krTotalLabelX + r * krTotalLabelPitch + r * krLowerRowsX + r * krSmallIconHeight + r * krSmallIconWidth + r * krIconSheetWidth + r * krIconSheetHeight + r * krLargeIconWidth + r * krLargeIconHeight + r * krIconSpacing + r * krIconFullAlpha + r * krIconFlashTime + r * krFlashEnd + r * krPopupWidth; }
 
 static inline int WLen(const UTF16 *s)
 {
@@ -80,8 +206,6 @@ unsigned short *CFeFrontEnd::AddMoney(int value)
     return s;
 }
 
-extern float g_fe_5719C8;  // 0x005719C8
-extern float g_fe_571A14;  // 0x00571A14
 
 // Draw callback of the row text: an outline pass, grown by params[1] * 0.2 (draw 0x1C2210), then a
 // fading pass grown by params[0] with the alpha scaled by cos(params[0] * 90 degrees) (draw 0x1C2080).
@@ -147,23 +271,11 @@ struct CTexture;
 #define g_feTexture464650 IN_OBJECT(g_carSlots, 0x638, struct CTexture **)  // 0x00464650
 
 #include "core/vec2init.h"
-extern SVec2Init g_feRowTextScaleData;  // 0x004083D0 (1.2, 1.2)
-#define g_feRowTextScale ((CFeTextScale &)g_feRowTextScaleData)
-extern SVec2Init g_feRowEndPadData;  // 0x004083D8 (40, ?) how far the end sprites of a row stick out
-#define g_feRowEndPad ((CVec2 &)g_feRowEndPadData)
 #include "core/vec4init.h"
-extern SVec4Init g_feRowColourDimData;  // 0x004083E0 (0.8, 0.8, 0.8, 1)
-#define g_feRowColourDim ((CVec4 &)g_feRowColourDimData)
-extern SVec4Init g_feRowColourHotData;  // 0x00408400 (1, 1, 0.3, 1)
-#define g_feRowColourHot ((CVec4 &)g_feRowColourHotData)
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx);   // 0xE3B70 (row text draw callback)
 
-extern SVec4Init g_feRowColourDim2Data;  // 0x004083F0 (the item's second sprite at rest)
-#define g_feRowColourDim2 ((CVec4 &)g_feRowColourDim2Data)
 extern float g_hudGridRight;            // 0x0054F374
 extern float g_hudGridLeft;             // 0x0054F394
-extern float g_fe_571A14;               // 0x00571A14 (the default centre x of a row)
-extern float g_fe_5719C8;               // 0x005719C8
 struct CHudSprite;
 void DrawSplitBar(CHudSprite *spr, void *ctx);        // 0x48430
 void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);     // 0xD3CB0
@@ -271,7 +383,7 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
     float width;
     const float one = 1.0f;         // one load at entry (the game's xmm1); scale is its own copy (xmm6)
     float scale = one;
-    float centre = g_fe_571A14;
+    float centre = krBarEndX;
     CGt2dFrame *n = FeAddChildRowK((CGt2dFrame *)m_12c, one);
     item->m_08 = (int)n;
     CFeSpriteDef *rs = (CFeSpriteDef *)item->m_08;
@@ -289,24 +401,24 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
     item->m_00 = spr;
     switch (b) {
     case 0:
-        width = 300.0f;
+        width = krNarrowRowWidth;
         break;
     case 1:
-        width = g_k398378;
+        width = krRowEndIndent;
         break;
     case 2:
-        width = 380.0f;
+        width = krMediumRowWidth;
         break;
     case 3:
-        width = 480.0f;
+        width = krWideRowWidth;
         scale = 0.5f;
         centre = 320.0f;
         break;
     case 4:
-        width = g_fe_5719C8;
+        width = krRowFullWidth;
         break;
     }
-    CVec2 sz(width, 30.0f);
+    CVec2 sz(width, krRowBarHeight);
     float k = one / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * 38.0f;
@@ -324,8 +436,8 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
         CFeSpriteDef *second = g_feFade.m_texDict.Alloc(item->m_08, m_layer);
         item->m_04 = second;
         FeCopySprite(item->m_00, second);
-        item->m_04->colour = g_feRowColourDim2;
-        item->m_00->colour = g_feRowColourDim;
+        item->m_04->colour = kRowShadowColour;
+        item->m_00->colour = kRowColour;
     }
 }
 
@@ -343,7 +455,7 @@ void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, cons
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width * scale + x + y, 0.0f);
     spr->SetupFontText(g_k388F08, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, text, g_2dTextDraw[2]);
-    CFeTextScale ts = { g_feRowTextScale.x / spr->size.x, g_feRowTextScale.y / spr->size.y };
+    CFeTextScale ts = { kRowTextScale.x / spr->size.x, kRowTextScale.y / spr->size.y };
     spr->textScale = ts;
 }
 
@@ -362,11 +474,11 @@ void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, i
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_10[slot] = spr;
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(x + 20.0f, 0.0f);
+    CVec2 anchor(x + krCaptionGap, 0.0f);
     PFN_FeSpriteDraw draw = g_2dTextDraw[2];
     const unsigned short *text = g_textBank->strings[textId + 0x24b];
-    spr->SetupFontText(28.0f, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, text, draw);
-    CFeTextScale ts = { g_feRowTextScale.x / spr->size.x, g_feRowTextScale.y / spr->size.y };
+    spr->SetupFontText(krCaptionTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, text, draw);
+    CFeTextScale ts = { kRowTextScale.x / spr->size.x, kRowTextScale.y / spr->size.y };
     spr->textScale = ts;
 }
 
@@ -388,8 +500,8 @@ void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, CFeSpriteDef 
     item->m_10[slot] = s;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width + x + offset, 0.0f);
-    s->SetupFontText(36.0f, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, (const unsigned short *)spr, DrawFeRowText);
-    CFeTextScale ts = { g_feRowTextScale.x / s->size.x, g_feRowTextScale.y / s->size.y };
+    s->SetupFontText(krLabelTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, (const unsigned short *)spr, DrawFeRowText);
+    CFeTextScale ts = { kRowTextScale.x / s->size.x, kRowTextScale.y / s->size.y };
     s->textScale = ts;
     *(int *)&s->m_2C = 0;
 }
@@ -491,8 +603,8 @@ void CB3PostEventComponent::Func_E44D0(int index, int slot, int refSlot)
     CFeSpriteDef *sprite = g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_10[slot] = sprite;
     CVec2 pivot(1.0f, 0.5f);
-    CVec2 anchor(refX - 20.0f, 0.0f);
-    FeInlinePromptText(sprite, (CPromptTextView *)((char *) sprite + 0x20), g_graphicsManager.m_font, (const wchar_t *) text, &anchor, &pivot, &g_feFade.m_white, 1, 1, 1, 30.0f, 0, FLT_MAX);
+    CVec2 anchor(refX - krLabelGap, 0.0f);
+    FeInlinePromptText(sprite, (CPromptTextView *)((char *) sprite + 0x20), g_graphicsManager.m_font, (const wchar_t *) text, &anchor, &pivot, &g_feFade.m_white, 1, 1, 1, krPromptTextSize, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000e47b0 (uv on the stack unless E6F60 calls it through the FeRowBadge wrapper and the driver's
@@ -506,7 +618,7 @@ void CB3PostEventComponent::Func_E47B0(const CFeUVRect *uv, int index, int slot)
     float x = item->m_00->pos.x;
     CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_10[slot] = (CFeSpriteDef *)spr;
-    CVec2 size(64.0f, 64.0f);
+    CVec2 size(krIconWidth, krIconHeight);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 pos(x, 0.0f);
     spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_feTexture464634, &uv->uv0,
@@ -530,8 +642,8 @@ void __stdcall FeAddPromptSprite(bool flag, CB3PostEventComponent *w, int index,
     CHudSprite *spr = (CHudSprite *)g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_10[dst] = (CFeSpriteDef *)spr;
     CVec2 pivot(1.0f, 0.7f);
-    CVec2 pos(sw + x - 50.0f, y);
-    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 1, 28.0f, (const wchar_t *)w->m_130, 0, FLT_MAX);
+    CVec2 pos(sw + x - krEndSpriteGap, y);
+    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 1, krEndTextSize, (const wchar_t *)w->m_130, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000e4840
@@ -552,7 +664,6 @@ void CB3PostEventComponent::Func_E4840(int index)
 
 #define g_feIconSlotTextures IN_OBJECT(g_carSlots, 0x6bc, CTexture *(*)[8])  // 0x004646D4 (= g_feIconTextures[0xAF]; own name so the symbol is unambiguous)
 #define g_feIconFlags IN_OBJECT(g_carSlots, 0x6dc, int (*)[8])  // 0x004646F4
-extern float g_fe_571A24;               // 0x00571A24
 
 // FUNCTION: 0x000e48e0 ?Func_E48E0@CB3PostEventComponent@@QAEXHHHM@Z
 // esc196: MATCH from three causes together: (1) the FeRowIcon wrapper at every call (E5570 is an aligned body, and
@@ -566,7 +677,7 @@ void CB3PostEventComponent::Func_E48E0(int index, int icon, int slot, float x)
     CFeRowItem *item = &m_items[index];
     CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_10[slot] = (CFeSpriteDef *)spr;
-    CVec2 size(g_fe_571A24, 40.0f);
+    CVec2 size(krIconSymbolBreadth, krRowInset);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 pos(x, 0.0f);
     spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_feIconSlotTextures[icon],
@@ -595,7 +706,7 @@ void CB3PostEventComponent::Func_E4990(int a, int index, int textIndex, CFeSprit
 {
     SetRowType(index, 0, a);
     FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, g_k3A7964);
-    FeRowLabel(spr1, this, index, 1, 1.0f, g_fe_571A54);
+    FeRowLabel(spr1, this, index, 1, 1.0f, krLabelPlace);
     FeRowPrompt(flag1, index, this, 2, 1);
     if (spr2) {
         FeRowLabel(spr2, this, index, 3, 1.0f, -190.0f);
@@ -712,17 +823,12 @@ void CB3PostEventComponent::Func_E6200()
                 type = 1;
             SetRowType(index, 1, type);
             FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, 30.0f);
-            FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
+            FeRowLabel(spr, this, index, 1, 1.0f, krLabelPlace);
         } else
             Func_E5B10(4, m_138, textId, spr2, spr);
         m_138++;
     }
 }
-
-extern float g_fe_5719BC;               // 0x005719BC
-extern float g_fe_571A08;               // 0x00571A08
-extern float g_fe_571A0C;               // 0x00571A0C
-extern float g_fe_571AA4;               // 0x00571AA4
 
 
 // esc600: IntToWStr written in an inline candidate at every call in this TU. The direct calls (Func_E7A70,
@@ -811,18 +917,18 @@ void CB3PostEventComponent::Func_E7A70(float t, int index)
 void CB3PostEventComponent::Func_E7C40(float *slidePos, float *outFade, float *outOffset)
 {
     float remaining = *(float *)&m_13c - *slidePos;
-    float fadeIn = ClampF(remaining, 0.0f, 0.25f);
-    float fadeInDelayed = ClampF(remaining - 0.02f, 0.0f, 0.25f);
-    fadeIn = 1.0f - g_fe_5719BC * fadeIn;
-    if (fadeIn == 0.0f && 1.0f - g_fe_5719BC * fadeInDelayed > 0.0f && !g_sfx.m_busy) {
+    float fadeIn = ClampF(remaining, 0.0f, krRowFadeTime);
+    float fadeInDelayed = ClampF(remaining - 0.02f, 0.0f, krRowFadeTime);
+    fadeIn = 1.0f - krInvRowInSeconds * fadeIn;
+    if (fadeIn == 0.0f && 1.0f - krInvRowInSeconds * fadeInDelayed > 0.0f && !g_sfx.m_busy) {
         SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
         g_sfx.m_busy = 5;
     }
-    *outFade = g_fe_571AA4 * fadeIn;
+    *outFade = krResultTurnRate * fadeIn;
     float offset = ClampF(remaining, 0.0f, g_k3A69B4);
-    float offsetScale = g_fe_571A08;
+    float offsetScale = krInvFlashLength;
     *outOffset = offset * offsetScale;
-    *slidePos += g_fe_571A0C;
+    *slidePos += krRowStartInPixels;
 }
 
 // FUNCTION: 0x000e7db0
@@ -1060,7 +1166,7 @@ void CB3PostEventComponent::Func_E4CF0(int beginIndex, int endIndex, float x, fl
         {
             lastItem = (endIndex - 1) + m_items;
             CVec2 pad;
-            pad = g_feRowEndPad;
+            pad = kRowEndPadding;
             if ((endIndex - beginIndex) == 2) {
                 pad.x *= 0.5f;
                 pad.y *= 0.5f;
@@ -1107,7 +1213,7 @@ void CB3PostEventComponent::Func_E5270()
             int row = m_138;
             SetRowType(row, 0, rowType);
             FeRowSetText(this, row, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
-            FeRowLabel(primarySrc, this, row, 1, 1.0f, g_fe_571A54);
+            FeRowLabel(primarySrc, this, row, 1, 1.0f, krLabelPlace);
             FeRowPrompt(primaryFlag, row, this, 2, 1);
         } else {
             Func_E4990(4, m_138, textId, secondarySrc, primarySrc, secondaryFlag, primaryFlag);
@@ -1142,7 +1248,7 @@ bool CB3PostEventComponent::Func_E5390()
     Func_E4A30();
     m_134 = 0;
     Func_E5270();
-    Func_E4BD0(0, m_138, g_k3983BC,60.0f, g_fe_57198C);
+    Func_E4BD0(0, m_138, krScoreColumnX,krPlaceInset, krPulseRowOutAnchorX);
     return true;
 }
 
@@ -1166,10 +1272,10 @@ found:
     Raw<int>(0x1a0 + slot * 4) = ((const int *)(series + 0x14))[racer];
     Func_E7A70(0.0f, slot);
     FeRowSetCaption(this, row, 0, slot);
-    FeRowSetText(this, row, 1, (const unsigned short *)((char *)g_raceState.racers[racer] + 0x1984), 0.0f, 90.0f);
+    FeRowSetText(this, row, 1, (const unsigned short *)((char *)g_raceState.racers[racer] + 0x1984), 0.0f, krRacerNameX);
     FeRowLabel(m_140[slot], this, row, 3, 1.0f, -g_k3A7964);
     FeRowLabel(m_140[slot], this, row, 4, 1.0f, g_k3A7964);
-    FeRowIcon(this, row, racer, 2, 410.0f);
+    FeRowIcon(this, row, racer, 2, krRaceIconX);
     if (racer == 0) {
         Raw<signed char>(0x1fa) = (signed char)row;
         FeRowRefreshItem((signed char)row, this);
@@ -1194,7 +1300,7 @@ bool CB3PostEventComponent::Func_E54F0()
 
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 // Link-only escape (p572, esc229 linkctx.py kind 2): the widget harnesses escape these. /OPT:REF drops the array.
-__declspec(selectany) void *volatile g_linkEscapeFeWidgets[] = { &g_graphicsManager.m_font, &g_fe_571A54, &g_fe_5A3759 };
+__declspec(selectany) void *volatile g_linkEscapeFeWidgets[] = { &g_graphicsManager.m_font, (void *)&krLabelPlace, &g_fe_5A3759 };
 bool Func_E6780(CB3PostEventComponent *w);      // 0xE6780 (this=EAX; include/frontend/screens_026.h)
 bool Func_E59A0(CB3PostEventComponent *w);      // 0xE59A0 (this=EAX; include/frontend/screens_026.h)
 
@@ -1238,7 +1344,7 @@ static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, i
     w->m_1c8[8 + index] = (signed char)b;
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
-    CVec2 sz(g_fe_5719C8, 30.0f);
+    CVec2 sz(krRowFullWidth, krRowBarHeight);
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * 38.0f;
@@ -1246,7 +1352,7 @@ static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, i
     CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20)
     invSize->x = kx * inv * sz.y;
     invSize->y = ky * inv * sz.y;
-    spr->pos = CVec2(g_fe_571A14, 0.0f) - CVec2(scale, 0.5f) * sz;
+    spr->pos = CVec2(krBarEndX, 0.0f) - CVec2(scale, 0.5f) * sz;
     spr->size = sz;
     spr->colour = g_feFade.m_white;
     spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
@@ -1254,8 +1360,8 @@ static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, i
         CFeSpriteDef *second = g_feFade.m_texDict.Alloc(item->m_08, w->m_layer);
         item->m_04 = second;
         FeCopySprite(item->m_00, second);
-        item->m_04->colour = g_feRowColourDim2;
-        item->m_00->colour = g_feRowColourDim;
+        item->m_04->colour = kRowShadowColour;
+        item->m_00->colour = kRowColour;
     }
 }
 
@@ -1344,15 +1450,15 @@ void __stdcall CB3PostEventComponent::Func_E5570(int row, int slot, int racer)
     } else {
         text = g_textBank->strings[textIdx];
     }
-    FeRowSetText(this, row, 1, text, 0.0f, 60.0f);
+    FeRowSetText(this, row, 1, text, 0.0f, krScoreInset);
     FeRowLabel(m_140[slot], this, row, 3, 1.0f, -g_k3A7964);
     int icon = racer;
     if (g_frontEndRequest.m_teams) {
         icon = racer * 2;
-        FeRowIcon(this, row, icon, 4, 270.0f);
+        FeRowIcon(this, row, icon, 4, krMedalIconX);
         icon++;
     }
-    FeRowIcon(this, row, icon, 2, 370.0f);
+    FeRowIcon(this, row, icon, 2, krRoadRageIconX);
 }
 
 // FUNCTION: 0x000e59a0 ?Func_E59A0@@YA_NPAVCB3PostEventComponent@@@Z
@@ -1534,16 +1640,16 @@ void CFeRowItem::Func_E8A70(float value, int flag)
 {
     CONV_ALIGN_NEED();
     if (m_0C) {
-        float s = value * 0.08f + 1.0f;
+        float s = value * krFlashGrowth + 1.0f;
         m_0C->size = CVec2(s, s);
     }
     if (m_04 && m_00) {
-        float d = value * 6.0f;
+        float d = value * krFlashFade;
         m_04->pos = CVec2(m_00->pos.x + d, m_00->pos.y + d);
-        m_00->colour = LerpCall(g_feRowColourDim, g_feFade.m_white, value);
+        m_00->colour = LerpCall(kRowColour, g_feFade.m_white, value);
     }
     if (flag >= 0)
-        m_10[flag]->colour = LerpSpillA(g_feFade.m_caption, g_feRowColourHot, value);
+        m_10[flag]->colour = LerpSpillA(g_feFade.m_caption, kSelectedRowColour, value);
 }
 
 // FUNCTION: 0x000e8b70 ?SetItemsOfType@CB3PostEventComponent@@QAEXHMH@Z
@@ -1580,7 +1686,7 @@ static __forceinline void FeGoalRow(CB3PostEventComponent *w, int value, int sta
     CFeSpriteDef *spr = w->m_140[idx];
     w->SetRowType(idx, 10, 4);
     FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
-    FeRowLabel(spr, w, idx, 1, 1.0f, g_fe_571A54);
+    FeRowLabel(spr, w, idx, 1, 1.0f, krLabelPlace);
 }
 
 // FUNCTION: 0x000e7640 ?Func_E7640@CB3PostEventComponent@@QAEXH@Z
@@ -1646,16 +1752,16 @@ bool CB3PostEventComponent::Func_E78B0(int mode)
     Raw<int>(0x200) = mode;
     m_134 = (mode == 2) + 5;
     Func_E6F60(mode);
-    Func_E4BD0(n, m_138, 200.0f, 40.0f, g_fe_57198C);
+    Func_E4BD0(n, m_138, krUpperRowsY, krResultRowsPitch, krPulseRowOutAnchorX);
     n = m_138;
     Func_E7640(mode);
-    Func_E4BD0(n, m_138, 350.0f, 40.0f, g_fe_5719D4);
+    Func_E4BD0(n, m_138, krLowerRowsY, krResultRowsPitch, krLeftRowsLeftX);
     n = m_138;
     SetRowType(n, 5, 2);
     m_items[n].m_00->colour = g_fe_4A3490;
     Func_E4840(n);
     m_138++;
-    Func_E4BD0(n, m_138, g_k398378, 0.0f, g_fe_57198C);
+    Func_E4BD0(n, m_138, krRowEndIndent, 0.0f, krPulseRowOutAnchorX);
     return true;
 }
 
@@ -1667,8 +1773,6 @@ void CB3PostEventComponent::SetCameraTarget()
     m_12c->colour = c;
 }
 
-extern float g_fe_5719CC;               // 0x005719CC
-extern float g_fe_57198C;               // 0x0057198C (declared in C_vt_003AB500.h)
 
 // FUNCTION: 0x000e7ea0 ?Func_E7EA0@CB3PostEventComponent@@QAEXM@Z
 // Per-frame slide-in of the rows. Phases 2 and 5 advance the clock m_13c by dt and move each row's first
@@ -1680,7 +1784,7 @@ void CB3PostEventComponent::Func_E7EA0(float dt)
     case 2 :
     case 5 :
         if (m_1c8[0x3c] == 0) {
-            float slideScale = g_fe_5719CC;
+            float slideScale = krInvRowSpan;
             prevTime = *(float *)& m_13c;
             float rowStart = 0.0f;
             {
@@ -1696,14 +1800,14 @@ void CB3PostEventComponent::Func_E7EA0(float dt)
                                 PostEventCue141F90();
                             }
                         }
-                        if ((prevTime - rowStart) <= 0.4f) {
-                            if ((*(float *)& m_13c - rowStart) >= 0.4f) {
+                        if ((prevTime - rowStart) <= krRowSlideTime) {
+                            if ((*(float *)& m_13c - rowStart) >= krRowSlideTime) {
                                 PostEventMoveCue();
                             }
                         }
-                        pos.x = g_fe_57198C + (slideScale * ClampF(*(float *)& m_13c - rowStart, 0.0f, 0.4f)) * (0.0f - g_fe_57198C);
+                        pos.x = krPulseRowOutAnchorX + (slideScale * ClampF(*(float *)& m_13c - rowStart, 0.0f, krRowSlideTime)) * (0.0f - krPulseRowOutAnchorX);
                         ((CFeSpriteDef *)* spritePtr)->pos = pos;
-                        rowStart += 0.4f;
+                        rowStart += krRowSlideTime;
                         if (m_1c8[i] == 0)
                             anyRowPending = true;
                         i++;
@@ -1762,7 +1866,7 @@ void CB3PostEventComponent::Func_E6C40(int type, int index, CFeSpriteDef *spr, i
     }
     SetRowType(index, type, a);
     FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, g_k3A7964);
-    FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
+    FeRowLabel(spr, this, index, 1, 1.0f, krLabelPlace);
 }
 
 // FUNCTION: 0x000e5b10 ?Func_E5B10@CB3PostEventComponent@@QAEXHHHPAUCFeSpriteDef@@0@Z
@@ -1772,15 +1876,11 @@ void CB3PostEventComponent::Func_E5B10(int a, int index, int textIndex, CFeSprit
 {
     SetRowType(index, 1, a);
     FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, g_k3A7964);
-    FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
+    FeRowLabel(spr, this, index, 1, 1.0f, krLabelPlace);
     if (spr2)
         FeRowLabel(spr2, this, index, 2, 1.0f, -190.0f);
 }
 
-extern float g_fe_571990;               // 0x00571990 (cycles per second of the pulse)
-extern float g_fe_571A7C;               // 0x00571A7C (length of the pulse intro)
-extern float g_fe_571A50;               // 0x00571A50
-extern float g_fe_571A38;               // 0x00571A38
 
 // h7w 91 -> 49: Func_E8260 as a COMDAT (`inline __declspec(noinline)`: 77 -> 61), the clock read through the member at
 // each use (a `clock` pointer local: 58), prog pinned with CONV_STACK_ASM (CONV_EXPOSE: 61), the last clock store
@@ -1841,7 +1941,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
         float t = *(float *)&m_13c + dt;
         *(MATCH_VOLATILE float *)&m_13c = t;
         *(float *)&m_13c = t - (float)(int)t;
-        float ph = *(float *)&m_13c * g_fe_571990;
+        float ph = *(float *)&m_13c * krBeatSpeed;
         ph = ph * kPulseDegrees;
         ph = ph * g_k3A1248;
         c = Cos(ph);
@@ -1854,8 +1954,8 @@ void CB3PostEventComponent::Func_E84E0(float dt)
         dt = *(float *)&m_13c;
         if (!(kIntroStart > dt) && m_1c8[0x34] == 0) {
             float ph;
-            if (g_fe_571A7C > dt) {
-                ph = (dt - (float)(int)dt) * g_fe_571990;
+            if (krIntroSpan > dt) {
+                ph = (dt - (float)(int)dt) * krBeatSpeed;
             } else {
                 m_1c8[0x34] = 1;
                 ph = kIntroEndPhase;
@@ -1867,7 +1967,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
             // matching (m18w): dt read back from its slot in two equal arms, so that the zero is made again in front of it (0xE8675 / 0xE8678)
             dt = (int)this > 0 ? *(MATCH_VOLATILE float *)&dt : *(MATCH_VOLATILE float *)&dt;
         }
-        horizon = g_fe_571A7C;
+        horizon = krIntroSpan;
     } else {
         dt = *(MATCH_VOLATILE float *)&dt;      // matching: the reload at 0xE868E
     }
@@ -1894,7 +1994,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
                         if (m_140[16 + k] != m_140[24 + k])
                             PostEventCue141FF0();
                 }
-                prog = cu * g_fe_571A50;
+                prog = cu * krIconInvIntroTime;
             }
             for (int i = 0; i < m_138; i++) {
                 Func_E7A70(prog, i);
@@ -1945,7 +2045,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
             float y1 = ((CFeSpriteDef *)m_items[i1].m_08)->pos.y;
             float y0 = ((CFeSpriteDef *)m_items[i0].m_08)->pos.y;
             float cr = ClampF(dt, 0.0f, kSwapTime);
-            float s = cr * g_fe_571A38;
+            float s = cr * krIconInversePulseRampDuration;
             float d = (y1 - y0) * s;
             if (s >= 0.5f) {
                 FeRowUpdateText(i1, g_textBank->strings[i0 + 0x24b], 0.0f, this, 0);
@@ -2084,27 +2184,6 @@ void CB3PostEventComponent::Release()
     m_130 = 0;
 }
 
-// FUNCTION: 0x000e9d20
-void C_vt_003AB520::Init()
-{
-    Register(2);
-    Raw<int>(0x60) = 0;
-    Raw<int>(0xcc) = 0;
-    Raw<int>(0xd0) = 0;
-    Raw<int>(0xd4) = 0;
-    Raw<int>(0xd8) = 0;
-    Raw<int>(0xec) = 0;
-    Raw<int>(0xdc) = 0;
-    Raw<int>(0xf0) = 0;
-    Raw<int>(0xe0) = 0;
-    Raw<int>(0xf4) = 0;
-    Raw<int>(0xe4) = 0;
-    Raw<int>(0xf8) = 0;
-    Raw<int>(0xe8) = 0;
-    Raw<int>(0xfc) = 0;
-    Raw<int>(0x58) = 0;
-}
-
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 #define g_fe_74C144 IN_OBJECT(g_world, 0x13d744, unsigned short (*)[])  // 0x0074C144 (a racer-name-sized string slot after the race state)
 
@@ -2147,7 +2226,7 @@ void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
     }
     if (first)
         FeRowSetText(w, index, 0, first, 1.0f, -190.0f);
-    FeRowSetText(w, index, 1, second, 1.0f, g_fe_571A54);
+    FeRowSetText(w, index, 1, second, 1.0f, krLabelPlace);
 }
 
 static inline float FeRightEdge(const CFeSpriteDef *s) { return s->size.x + s->pos.x; }
@@ -2168,7 +2247,7 @@ bool Func_E6B70(CB3PostEventComponent *w)
     w->Func_E68F0(n, s1->size.x * 0.5f + s1->pos.x - (w->m_items[row].m_00->size.x + w->m_items[row].m_00->pos.x),
                   w->m_items[row].m_10[0]->size.x * 0.5f + w->m_items[row].m_10[0]->pos.x - FeRightEdge(w->m_items[row].m_00));
     int end = ++w->m_138;
-    w->Func_E4BD0(0, end, 180.0f, 34.0f, g_fe_57198C);
+    w->Func_E4BD0(0, end, krSummaryRowsY, krSummaryRowsPitch, krPulseRowOutAnchorX);
     return true;
 }
 
@@ -2203,9 +2282,9 @@ void CB3PostEventComponent::SwapRows(int a, int b)
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-float g_fe_571A54 = -30.0f;                              // 0x00571a54 (initialiser 0x2B0C90)
-float g_fe_57198C = 640.0f;                              // 0x0057198c (initialiser 0x2B0CD0)
-float g_fe_5719D4 = -640.0f;                             // 0x005719d4 (initialiser 0x2B0CF0)
+float g_fe_571A54 = -30.0f;                              // 0x00571a54 (initialiser 0x2B0C90)   // q6x: until C_vt_003AB500.h read krResultValueShiftValue
+float g_fe_57198C = 640.0f;                              // 0x0057198c (initialiser 0x2B0CD0)   // q6x: until C_vt_003AB500.h read krPulseRowOutAnchorX
+float g_fe_5719D4 = -640.0f;                             // 0x005719d4 (initialiser 0x2B0CF0)   // q6x: until C_vt_003AB500.h read krLeftRowsLeftX
 // ==== end datadefs ====
 
 
@@ -2228,8 +2307,8 @@ void CB3PostEventComponent::Func_E46D0(int index, float v, int a, int b)
     CHudSprite *spr = (CHudSprite *) g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_10[a] = (CFeSpriteDef *) spr;
     CVec2 pivot(v, 0.5f);
-    CVec2 pos((width - 60.0f) * v + refX + 30.0f, 0.0f);
-    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, 36.0f, (const wchar_t *) text, 0, FLT_MAX);
+    CVec2 pos((width - krPromptInset) * v + refX + 30.0f, 0.0f);
+    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, krLabelTextSize, (const wchar_t *) text, 0, FLT_MAX);
 }
 
 #include "game/teamcrashtally.h"        // the two numbers shown by the crash-breaker screen (0x004D4960; f42h: was `extern int g_fe_4D4960[2]`)
@@ -2253,7 +2332,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     m_1c8[8 + n] = 4;
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
-    CVec2 sz(g_fe_5719C8, 30.0f);      // esc202: SetRowType's bar set-up form (0xE3F20)
+    CVec2 sz(krRowFullWidth, krPromptIndent);      // esc202: SetRowType's bar set-up form (0xE3F20)
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     // esc347: the game multiplies by 38 (0x399654) and 19 (0x3A5594) here (0xE6A09/0xE6A11); esc242's
     // imported body had dropped both factors (behaviour bug)
@@ -2263,7 +2342,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20)
     invSize->x = kx * inv * sz.y;
     invSize->y = ky * inv * sz.y;
-    spr->pos = CVec2(g_fe_571A14, 0.0f) - CVec2(scale, 0.5f) * sz;     // h1j: as temporaries (75 -> 71)
+    spr->pos = CVec2(krBarEndX, 0.0f) - CVec2(scale, 0.5f) * sz;     // h1j: as temporaries (75 -> 71)
     spr->size = sz;
     spr->colour = g_feFade.m_white;
     spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
@@ -2333,7 +2412,7 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     m_1c8[8 + index] = 4;
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
-    SetSplitBar(spr, CVec2(g_fe_571A14, 0.0f), CVec2(1.0f, 0.5f), CVec2(g_fe_5719C8, 30.0f), g_feFade.m_white);
+    SetSplitBar(spr, CVec2(krBarEndX, 0.0f), CVec2(1.0f, 0.5f), CVec2(krRowFullWidth, krRowBarHeight), g_feFade.m_white);
     const UTF16 *text;
     if (count == 1) {
         text = g_textBank->strings[textA];
@@ -2347,13 +2426,13 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     item->m_10[0] = label;
     CVec2 labelPivot(0.5f, 0.5f);
     CVec2 labelPos(320.0f, 0.0f);
-    ((CHudSprite *)label)->SetPromptText(g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.m_white, 1, 1, 0, 28.0f, text, 0, FLT_MAX);
+    ((CHudSprite *)label)->SetPromptText(g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.m_white, 1, 1, 0, krEndTextSize, text, 0, FLT_MAX);
     // The bar grows to the label's width plus 30 on each side; row y and height stay. (h8w 8 -> MATCH: every access
     // through the item, no sprite / label locals.)
     CVec2 pos = item->m_00->pos;
     CVec2 size = item->m_00->size;
-    pos.x = item->m_10[0]->pos.x - 30.0f;
-    size.x = item->m_10[0]->size.x + 60.0f;
+    pos.x = item->m_10[0]->pos.x - krRowBarHeight;
+    size.x = item->m_10[0]->size.x + krPromptInset;
     SetSplitBar(item->m_00, pos, CVec2(0.0f, 0.0f), size, item->m_00->colour);
 }
 
@@ -2395,33 +2474,33 @@ void CB3PostEventComponent::Func_E66B0()
 bool Func_E6780(CB3PostEventComponent *comp)
 {
     comp->Func_E4A30();
-    float colX = g_fe_57198C;
+    float colX = krPulseRowOutAnchorX;
     int firstRow = comp->m_138;
     comp->m_134 = 3;
     bool stackLastRow;
     if (g_frontEndRequest.m_twoPlayers) {
         comp->Func_E6200();
-        comp->Func_E4BD0(firstRow, comp->m_138, 150.0f, 34.0f, colX);
+        comp->Func_E4BD0(firstRow, comp->m_138, krFirstRowsY, krFirstRowsPitch, colX);
         firstRow = comp->m_138;
         comp->Func_E5270();
-        comp->Func_E4BD0(firstRow, comp->m_138, g_k38875C,50.0f, colX);
+        comp->Func_E4BD0(firstRow, comp->m_138, g_k38875C,krTotalRowY, colX);
         stackLastRow = g_frontEndRequest.m_crashEvent;
     } else {
         comp->Func_E66B0();
-        comp->Func_E4CF0(firstRow, comp->m_138, 180.0f, 34.0f, colX);
+        comp->Func_E4CF0(firstRow, comp->m_138, krScoreRowsY, krScoreRowsPitch, colX);
         firstRow = comp->m_138;
         if (g_frontEndRequest.m_recordRows & 0x10)
             comp->Func_E5270();
         comp->Func_E6200();
-        comp->Func_E4BD0(firstRow, comp->m_138, g_k398378, g_k39697C, colX);
+        comp->Func_E4BD0(firstRow, comp->m_138, krRowEndIndent, g_k39697C, colX);
         stackLastRow = g_frontEndRequest.m_crashParty;
     }
     if (stackLastRow && comp->m_138 > 1) {
-        comp->Func_E4BD0(0, comp->m_138 - 1, 150.0f, 34.0f, colX);
+        comp->Func_E4BD0(0, comp->m_138 - 1, krFirstRowsY, krFirstRowsPitch, colX);
         int rowCount = comp->m_138;
         CFeSpriteDef *prevSprite = (CFeSpriteDef *)comp->m_items[rowCount - 2].m_08;
         CFeSpriteDef *lastSprite = (CFeSpriteDef *)comp->m_items[rowCount - 1].m_08;
-        lastSprite->pos = CVec2(colX, prevSprite->pos.y + 50.0f);
+        lastSprite->pos = CVec2(colX, prevSprite->pos.y + krTotalRowGap);
     }
     return true;
 }
@@ -2445,7 +2524,7 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(size.x * scale + spr->pos.x, 0.0f);
     spr->SetupFontText(size.y, g_graphicsManager.m_font, &anchor, &pivot, &spr->colour, text, DrawFeRowText);
-    CFeTextScale ts = { g_feRowTextScale.x / spr->size.x, g_feRowTextScale.y / spr->size.y };
+    CFeTextScale ts = { kRowTextScale.x / spr->size.x, kRowTextScale.y / spr->size.y };
     spr->textScale = ts;
     *(int *)&spr->m_2C = 0;
 }
@@ -2939,12 +3018,6 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
 #include <math.h>
 
 // Values the summary rows use (g2: from the game's initialisers 0x2B0DB0-0x2B0E10, 0x2B0ED0, 0x2B0F30).
-float g_fe_5719DC = 1.25f;              // 0x005719DC
-float g_fe_571A80 = 1.60000002f;        // 0x00571A80
-float g_fe_5719F0 = 4.0f;               // 0x005719F0
-float g_fe_571998 = 1.0f;               // 0x00571998
-CFeUVRect g_feUV_5719F8 = { CVec2(0.5f, 0.0f), CVec2(0.75f, 0.5f) };    // 0x005719F8 the "new" badge of the BURNOUT POINTS total row
-CFeUVRect g_feUV_571A88 = { CVec2(0.25f, 0.0f), CVec2(0.5f, 0.5f) };    // 0x00571A88 the "new" badge of the second TAKEDOWN row
 float g_feRowFadeA[2];                  // 0x004688A4 fade descriptor a row sprite points at (+0x2C) while it fades
 float g_feRowFadeB[2];                  // 0x004688AC
 
@@ -2959,7 +3032,7 @@ static __forceinline void FeSummaryRow(CB3PostEventComponent *w, int value, int 
     CFeSpriteDef *spr = w->m_140[idx];
     w->SetRowType(idx, type, typeArg);
     FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
-    FeRowLabel(spr, w, idx, 1, 1.0f, g_fe_571A54);
+    FeRowLabel(spr, w, idx, 1, 1.0f, krLabelPlace);
 }
 
 // esc235 (esc44 form): E6F60 is an `and esp,-16` body; called directly from it, Func_E47B0 loses its third
@@ -2990,7 +3063,7 @@ void CB3PostEventComponent::Func_E6F60(int mode)
             total = *(int *)(prof + 0x44) - g_frontEndRequest.m_prevCrashTotal;
         } else {
             if (g_frontEndRequest.m_count[5] - g_frontEndRequest.m_used[5] > 0)
-                badge = &g_feUV_5719F8;
+                badge = &kUpperUV;
             total = g_frontEndRequest.m_60 + g_frontEndRequest.m_64;
             switch (g_frontEndRequest.m_crashFactor) {
             case 4: total /= 2; break;
@@ -3005,7 +3078,7 @@ void CB3PostEventComponent::Func_E6F60(int mode)
             CFeSpriteDef *label = (CFeSpriteDef *)g_textBank->strings[FeTextIdForType(g_frontEndRequest.m_crashFactor)];
             SetRowType(idx, 8, 2);
             FeRowSetText(this, idx, 0, g_textBank->strings[0x2DC], 0.0f, g_k3A7964);
-            FeRowLabel(label, this, idx, 1, 1.0f, g_fe_571A54);
+            FeRowLabel(label, this, idx, 1, 1.0f, krLabelPlace);
             m_138++;
         }
         break;
@@ -3016,7 +3089,7 @@ void CB3PostEventComponent::Func_E6F60(int mode)
             break;
         }
         if (g_frontEndRequest.m_count[2] - g_frontEndRequest.m_used[2] > 0)
-            badge1 = &g_feUV_571A88;
+            badge1 = &kPulseSmallIconTextureInPixels;
         int i = 0;
         do {
             total += g_frontEndRequest.m_totals[4 + i];
@@ -3170,7 +3243,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
             float t = clock + dt;
             *(MATCH_VOLATILE float *)&clock = t;
             clock = t - (float)(int)t;
-            float arg2 = clock * g_fe_571998;
+            float arg2 = clock * krIconZoom;
             arg2 = arg2 * kSummaryDegrees;
             arg2 = arg2 * g_k3A1248;
             float c = Cos(arg2);
@@ -3179,7 +3252,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         return;
     }
 
-    float k = g_fe_5719CC;
+    float k = krInvRowSpan;
     char *prev = 0;
     int prevType;
     clock += dt;
@@ -3187,9 +3260,9 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
     // loops, the totals) in ONE frame slot [esp+0x18], so they are one variable (f26a: 227 -> 176)
     // (the first product reads the global again: the game loads it once into XMM4 and copies it to k's XMM7)
     float f;
-    f = FeClamp04(clock) * g_fe_5719CC;
-    float xB = (0.0f - g_fe_5719D4) * f + g_fe_5719D4;
-    float xA = (0.0f - g_fe_57198C) * f + g_fe_57198C;
+    f = FeClamp04(clock) * krInvRowSpan;
+    float xB = (0.0f - krLeftRowsLeftX) * f + krLeftRowsLeftX;
+    float xA = (0.0f - krPulseRowOutAnchorX) * f + krPulseRowOutAnchorX;
     float cursor = kSummaryFirstRow;
     for (int i = 0; i < m_138; i++) {
         if (m_1c8[i] == 5 || m_1c8[i] == 10 || m_1c8[i] == 11) {
@@ -3216,7 +3289,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                     PostEventSwooshCue();
                 Pair *pos = *(Pair **)slot;
                 p = *pos;
-                p.x = (0.0f - g_fe_57198C) * f + g_fe_57198C;
+                p.x = (0.0f - krPulseRowOutAnchorX) * f + krPulseRowOutAnchorX;
                 *pos = p;
             }
             if (prev) {
@@ -3242,7 +3315,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                     }
                 }
                 if (!body) {
-                    float pulse = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, g_fe_571A80) * g_fe_5719DC;
+                    float pulse = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, krLargeFactorValue) * krIconRate;
                     if (pulse > 0.0f && pulse < kSummaryPulseEnd) {
                         if (!fade) {
                             fade = g_feRowFadeA;
@@ -3254,7 +3327,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                         angle *= g_k3A1248;
                         fade[1] = (1.0f - Cos(angle)) * kSummaryHalf;
                     }
-                    cursor += g_fe_571A80 - kSummaryRowStep;
+                    cursor += krLargeFactorValue - kSummaryRowStep;
                 }
                 *(float **)(*(char **)(prev + 0x14) + 0x2C) = fade;
             }
@@ -3329,13 +3402,13 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
             g_feRowFadeB[0] = g;
             g_feRowFadeB[1] = kSummaryNoFade;
         }
-        float h = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, g_fe_571A80);
+        float h = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, krLargeFactorValue);
         if (h > 0.0f && h <= 0.03f &&!g_sfx.m_busy) {
             SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
             g_sfx.m_busy = 5;
         }
-        h *= g_fe_5719DC;
-        cursor += g_fe_571A80;
+        h *= krIconRate;
+        cursor += krLargeFactorValue;
         if (h > 0.0f && h < kSummaryPulseEnd) {
             fade = g_feRowFadeB;
             g_feRowFadeB[0] = kSummaryNoFade;
@@ -3351,10 +3424,10 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         cursor += kSummarySwapTime;
         float scale;
         if (cursor >= clock) {
-            float s = 1.0f - s1 * g_fe_5719F0;
+            float s = 1.0f - s1 * krSwapFactor;
             scale = MaxF(g_k3A69BC, s);
         } else {
-            float s = ClampF(clock - cursor, 0.0f, kSummarySwapTime) * g_fe_5719F0;
+            float s = ClampF(clock - cursor, 0.0f, kSummarySwapTime) * krSwapFactor;
             scale = MaxF(g_k3A69BC, s);
             *(CVec4 *)(*(char **)(item + 0x10) + 0x10) = g_fe_4A3490;
             *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = g_fe_4A3490;
@@ -3384,27 +3457,10 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
 extern const float g_k38875C = 330.0f;                   // 0x0038875C
 extern const float g_k395BF0 = 232.0f;                   // 0x00395BF0
 extern const float g_k39697C = 44.0f;                    // 0x0039697C
-extern const float g_k398378 = 340.0f;                   // 0x00398378
-extern const float g_k3983BC = 294.0f;                   // 0x003983BC
+extern const float g_k398378 = 340.0f;                   // 0x00398378   // q6x: until rdataconst.h read krRowEndIndent
+extern const float g_k3983BC = 294.0f;                   // 0x003983BC   // q6x: until rdataconst.h read krScoreColumnX
 extern const float g_k399654 = 38.0f;                    // 0x00399654
 extern const float g_k3A7964 = 30.0f;                    // 0x003A7964
 UTF16 g_plusSign = '+';                                  // 0x003F7B08
-SVec2Init g_feRowTextScaleData = { 1.2f, 1.2f };         // 0x004083D0
-SVec2Init g_feRowEndPadData = { 40.0f, 0.0f };           // 0x004083D8
-SVec4Init g_feRowColourDimData = { 0.8f, 0.8f, 0.8f, 1.0f }; // 0x004083E0
-SVec4Init g_feRowColourDim2Data = { 0.0f, 0.0f, 0.0f, 0.4f }; // 0x004083F0
-SVec4Init g_feRowColourHotData = { 1.0f, 1.0f, 0.3f, 1.0f }; // 0x00408400
 CVec4 g_fe_4A3490;                                       // 0x004A3490
-float g_fe_571A14 = StartValue(600.0f);                  // 0x00571A14
-float g_fe_5719C8 = StartValue(560.0f);                  // 0x005719C8
-float g_fe_5719CC = StartValue(2.5f);                    // 0x005719CC
-float g_fe_5719BC = StartValue(4.0f);                    // 0x005719BC
-float g_fe_571A08 = StartValue(5.0f);                    // 0x00571A08
-float g_fe_571A0C = StartValue(0.25f);                   // 0x00571A0C
-float g_fe_571AA4 = StartValue(3.7699115f);              // 0x00571AA4
-float g_fe_571990 = StartValue(1.0f);                    // 0x00571990
-float g_fe_571A7C = StartValue(2.0f);                    // 0x00571A7C
-float g_fe_571A50 = StartValue(1.0f);                    // 0x00571A50
-float g_fe_571A38 = StartValue(4.0f);                    // 0x00571A38
-float g_fe_571A24 = StartValue(80.0f);                   // 0x00571A24
 // ==== end of data ====

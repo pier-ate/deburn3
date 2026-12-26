@@ -55,6 +55,7 @@ static __forceinline void WidgetStreamPoll()
 #include "cg1/unicode.h"            // Utf8ToUnicodeChecked (Func_DF960)
 #include "score/scoremessage.h"     // FormatInt (Func_DF960)
 #include <stdio.h>                  // sprintf (Func_DF960)
+#include "cg1/cgsid.h"
 
 extern SVec4Init g_feColourFadeData;  // 0x00408100 (1, 1, 1, 0.35)
 #define g_feColourFade ((CVec4 &)g_feColourFadeData)
@@ -4571,3 +4572,194 @@ float g_fePickStart = StartValue(0.4f);                  // 0x00571724
 float g_feFadeRate = StartValue(2.5f);                   // 0x005715F0
 float g_feSlideOffsets[4] = { 10.0f, StartValue(6.0f), 10.0f, StartValue(26.0f) }; // 0x00408130
 // ==== end of data ====
+
+// ---- widgets_004.cpp until q2x (tools/filemerge.py) ----
+// Parks the picker on entry `index` of the course `course` at list position `pos`.
+static __forceinline void SelectEntry(CB3SatNavComponent *w, int region, int pos, bool isVehicle, int index, int course)
+{
+    w->m_pos = pos;
+    w->m_isVehicle = isVehicle;
+    w->m_index = index;
+    w->m_regionId[region] = course;
+    w->m_regionIsVehicle[w->m_region] = w->m_isVehicle;
+    if (w->m_pos != w->m_last) {
+        w->m_710 = 0.0f;
+        w->m_8e4 = true;
+    }
+    w->m_id = course;
+}
+
+// FUNCTION: 0x000e21d0 ?PrevEntry@CB3SatNavComponent@@QAE_NXZ
+// esc120: matched by FindTrackIndex in its return form (now TrackIndexOf in assets/trackregion.h, esc167), m_region read once inside a
+// `pos >= 0` guard (the game loads it after the js; a plain `for` hoists it above the guard, a
+// `return false` guard duplicates the exit), and the vehicle-region cases written `if (c == X) break;
+// continue;` as in NextEntry 0xE2480.
+// Walks the region's list of courses backwards from the current position; for each course it
+// looks for an event (then a vehicle) on that course that is unlocked, and parks the picker on it.
+bool CB3SatNavComponent::PrevEntry()
+{
+    CONV_STACK_THIS();
+    int pos = m_pos - 1;
+    if (pos >= 0) {
+        int region = m_region;
+        for (; pos >= 0; pos--) {
+            int *pc = &m_ids[region][pos];
+            int course = *pc;
+            int i;
+            for (i = 0; i < kNumEvents; i++) {
+                CgsID event = EventFirstId(i);
+                if (region == EventTrackRegion(event) && IsEventOnCourse(i, region, course) && !IsEventLocked(i)) {
+                    SelectEntry(this, region, pos, false, i, course);
+                    return true;
+                }
+            }
+            for (i = 0; i < kNumVehicleIds; i++) {
+                char name[13];
+                CgsIDToString(g_vehicleIds[i], name);
+                switch (region) {
+                case 0:
+                    if (name[6] == 'U')
+                        break;
+                    continue;
+                case 1:
+                    if (name[6] == 'E')
+                        break;
+                    continue;
+                case 2:
+                    if (name[6] == 'A')
+                        break;
+                    continue;
+                default:
+                    continue;
+                }
+                if (IsOnCourse(region, i, course) && !IsLocked(i)) {
+                    SelectEntry(this, region, pos, true, i, course);
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// ---- widgets_005.cpp until q2x (tools/filemerge.py) ----
+// Parks the picker on entry `index` of the course `course` at list position `pos`.
+static __forceinline void SelectEntry5(CB3SatNavComponent *w, int region, int pos, bool isVehicle, int index, int course)
+{
+    w->m_pos = pos;
+    w->m_isVehicle = isVehicle;
+    w->m_index = index;
+    w->m_regionId[region] = course;
+    w->m_regionIsVehicle[w->m_region] = w->m_isVehicle;
+    if (w->m_pos != w->m_last) {
+        w->m_710 = 0.0f;
+        w->m_8e4 = true;
+    }
+    w->m_id = course;
+}
+
+// FUNCTION: 0x000e2480 ?NextEntry@CB3SatNavComponent@@QAE_NXZ
+// esc120: matched by FindTrackIndex in its return form (now TrackIndexOf in assets/trackregion.h, esc167) and the vehicle-region cases
+// written `if (c == X) break; continue;` (`if (c != X) continue; break;` lets VC cross-jump the A/E
+// compares into the U case's jne).
+// Walks the region's list of courses forwards from the current position; for each course it
+// looks for an event (then a vehicle) on that course that is unlocked, and parks the picker on it.
+bool CB3SatNavComponent::NextEntry()
+{
+    CONV_STACK_THIS();
+    int count;
+    int region = m_region;
+    switch (region) {
+    case 0:
+        count = 9;
+        break;
+    case 1:
+        count = 12;
+        break;
+    case 2:
+        count = 7;
+        break;
+    default:
+        count = 0;
+        break;
+    }
+    for (int pos = m_pos + 1; pos < count; pos++) {
+        int *pc = &m_ids[region][pos];
+        int course = *pc;
+        for (int i = 0; i < kNumEvents; i++) {
+            CgsID event = EventFirstId(i);
+            if (region == EventTrackRegion(event) && IsEventOnCourse(i, region, course) && !IsEventLocked(i)) {
+                SelectEntry5(this, region, pos, false, i, course);
+                return true;
+            }
+        }
+        for (int i = 0; i < kNumVehicleIds; i++) {
+            char name[13];
+            CgsIDToString(g_vehicleIds[i], name);
+            switch (region) {
+            case 0:
+                if (name[6] == 'U')
+                    break;
+                continue;
+            case 1:
+                if (name[6] == 'E')
+                    break;
+                continue;
+            case 2:
+                if (name[6] == 'A')
+                    break;
+                continue;
+            default:
+                continue;
+            }
+            if (IsOnCourse(region, i, course) && !IsLocked(i)) {
+                SelectEntry5(this, region, pos, true, i, course);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// ---- widgets_006.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x000e2780
+// esc584: 19 -> MATCH with the group lookup as a ternary inside the call argument (the event id stays unchanged
+// on the non-group path instead of being reassigned: `id = groups[id][0]` merged a reassigned id, which put its
+// low half in ECX and hoisted m_index above the branch). `if (id >= 7) ev = id; else ev = group` gives 7.
+// The track of the current event (or vehicle) entry.
+CgsID CB3SatNavComponent::CurrentTrack()
+{
+    if (!m_isVehicle) {
+        CgsID id = g_events[m_index];
+        return GetEventTrack(id < kNumEventGroups ? g_eventGroups[id][0] : id);
+    }
+    return GetEventTrack(g_vehicleIds[m_index]);
+}
+
+// FUNCTION: 0x000e27e0
+CgsID CB3SatNavComponent::SelectedId()
+{
+    unsigned long index = m_entries[g_widgetMgr.m_w0070.m_sel].index;
+    return m_isVehicle ? g_vehicleIds[index] : EventFirstId(index);
+}
+
+// FUNCTION: 0x000e2840
+bool CB3SatNavComponent::IsSelectedLocked()
+{
+    int index = m_entries[g_widgetMgr.m_w0070.m_sel].index;
+    if (index == -1) {
+        return false;
+    }
+    if (!m_isVehicle) {
+        if (g_calculatedData.m_eventUnlocked[index] == 0) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+    if (g_calculatedData.m_crashUnlocked[index]) {
+        return false;
+    } else {
+        return true;
+    }
+}

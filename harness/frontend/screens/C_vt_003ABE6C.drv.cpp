@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/C_vt_003ABE6C.cpp.
 // HARNESS-ORDER: drv-first
 #define SS_R7B

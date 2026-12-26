@@ -1,7 +1,30 @@
 // physics_002 (config/tu_split.csv tu 384, 0x127340-0x1319C0): per-part car pose and effects
 // (placeholder names). See include/physics/partfx.h. Not yet attempted: most of the range.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/twentyfive.h"
+
+const float krPartHiddenAngle = 1000.0f;                                // bent past any limit: the part is gone
+
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include <string.h>
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/vec4.h"
 #include "core/rdataconst.h"            // g_k3A7950 g_k3A69BC
 #include "core/conv.h"
@@ -23,6 +46,46 @@
 #include "traffic/carview.h"
 #include "render/water.h"
 
+// The file's own constants, in the game's order (row 380 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPartSwingAngle    = 20.0f;
+const float krPartBendAngle     = 20.0f;
+const float krDebrisMaxHeight   = 5.5f;
+const float krPartHitSwing      = 0.06f;
+const float krPartStillDistance = 0.01f;
+const float krPartShortLink     = 0.8f;
+const float krPartReachScale    = 1.2f;
+const float krPartTurnAngle     = 20.0f;
+const float krPartSwingScale    = 2.0f;
+const float krPartSquash        = 0.9f;
+const float krPartValue80       = 80.0f;
+const float krPartFullOpen      = 1.0f;
+const float krDebrisSpeedScale  = 0.0125f;                              // 1 / 80
+const float krPartJitterF90     = 0.1f;
+const float krPartHalf          = 0.5f;
+const float krPartJitterFC0     = 0.17f;
+const float krPartCloseDistance = 0.5f;
+const float krPartWearHigh      = 0.25f;                                // of an undamaged part
+const float krPartWearLow       = 0.1f;
+const float krPartHitTurn       = 0.25f;
+const float krPartTimeTurn      = 0.25f;
+const float krPartWornShare     = 0.2f;                                 // a damaged part keeps a fifth of the two
+const float krPartRandomRange   = 0.3f;
+const float krPartWideShare     = 0.4f;
+const float krPartNarrowShare   = 0.5f;
+const float krPartJitterFD8     = 0.2f;
+const float krPartDoorLow1      = -0.55f;
+const float krPartDoorHigh1     = 0.45f;
+const float krPartDoorLow2      = -0.3f;
+const float krPartDoorHigh2     = 0.2f;
+const float krPartPushScale     = 0.01f;
+
+const float krPartWornHigh = krPartWearHigh * krPartWornShare;          // 0x005A8284 0.05
+const float krPartWornLow = krPartWearLow * krPartWornShare;            // 0x005A82A4 0.02
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants380(float r) { return r * krPartTurnAngle + r * krPartValue80 + r * krPartHitTurn + r * krPartNarrowShare + r * krPartDoorLow1 + r * krPartDoorLow2 + r * krPartPushScale; }
+
 // Index of the part with the given type id, or -1.
 static inline int FindPartId(const SPartModel *m, int id)
 {
@@ -38,6 +101,105 @@ static __forceinline float EdgeDistX(const CVec4 *p, const CVec4 *c0, const CVec
 {
     float t = (p->z - c0->z) / (c1->z - c0->z);
     return t * (c1->x - c0->x) + (c0->x - p->x);
+}
+
+// Per-part-type scale vectors of GetBox (.data 0x0040AEE0..0x0040AF90; placeholder names).
+#include "core/vec4init.h"
+
+#if 1   // p569: harness-visible (was B3_MVP)
+// mvp_loop64: the hit step of the car damage (the harness keeps the stand-in declaration; MVP links only).
+// p557: harness-visible (stand-in removed, /FORCE:UNRESOLVED) Func_12E4D0 costs the three matched
+// 0x12AC70/0x12ACC0/0x12AD10 their match (13/58 from 15/58): Func_14ECB0's pos stops being EBX; __declspec(noinline)
+// on Func_12BEB0 and dropping the driver's own 0x12BEB0/0x12C860 calls changed nothing.
+#include "traffic/c_vt_003b1188.h"
+#include "assets/skin.h"
+struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets_006.cpp (0x157190, this=EAX)
+void Func_12D640(SCarPartFx *fx);               // 0x12D640 (fx=EBX, 0xD40 bytes; not drafted: the hinge solve)
+void __stdcall Func_12B390(void *record);        // 0x12B390 (stdcall; not drafted)
+extern CVec4 g_partSkinPoints[22];              // 0x005A8120 skinned point buffer (0x12EB2D, 0x12EB69)
+#endif // B3_MVP (the Func_12E4D0 support; PartBoxFit below is harness-visible, p568)
+
+// PartBoxFit's vertex i, by value: the game re-reads ref->verts for every use and copies the record's
+// four dwords to a stack CVec4 (esc249, ported from decompdecomp's matching body).
+static __forceinline CVec4 BoxFitVert(const SPartVertRefEx *ref, int i)
+{
+    return ref->verts[i].pos;
+}
+
+// A floor corner of the part box (w is left as it is).
+static __forceinline void BoxFitCorner(CVec4 *v, float x, float y, float z)
+{
+    v->x = x;
+    v->y = y;
+    v->z = z;
+}
+
+// How far p lies outside the side a-b along x: the side's x at p's z, less p's x.
+static __forceinline float BoxFitSideDist(const CVec4 *p, const CVec4 *a, const CVec4 *b)
+{
+    return (p->z - a->z) / (b->z - a->z) * (b->x - a->x) + (a->x - p->x);
+}
+
+// FUNCTION: 0x00127340 PartBoxFit
+// box=EAX, ref=ECX, scale on the stack, ret 4; a leaf.
+// The lower eight points of the part box from the sixteen fitted vertex records: the four floor corners at the
+// lowest y of records 0/2/4/6/8/10 (c0 = max x / max z of 0-1, c1 = max x / min z of 8, 9, 14; c2 = min x /
+// max z of 2-3, c3 = min x / min z of 10, 11, 15), the +x side pushed out to take in record 4 and the -x side
+// to take in record 6 (x of the side line at the record's z), then the roof corners c4..c7 = the floor corners
+// at the heights of records 0, 8, 2, 10 plus scale[0..3], at least 0.05 above the floor. The w lanes are not
+// written (the game subtracts (1, 0, 0, uninitialised) * s). mvp_loop67: was a trap; PartMeshRefit 0x1314D0
+// then built the car's collision hull (car+0x220) from uninitialised stack, so after the first damage hit the
+// wreck's planes were NaN, BuildContactManifold never kept a face, +0x212 stayed 0 and no further hit came.
+void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *scale)
+{
+    float h0 = BoxFitVert(ref, 0).y + scale[0];
+    float h1 = scale[1] + BoxFitVert(ref, 8).y;
+    float h2 = scale[2] + BoxFitVert(ref, 2).y;
+    float h3 = scale[3] + BoxFitVert(ref, 10).y;
+    CVec4 push;
+    push.x = 1.0f;
+    push.y = 0.0f;
+    push.z = 0.0f;
+    float minY = MinF(BoxFitVert(ref, 0).y, BoxFitVert(ref, 2).y);
+    minY = MinF(minY, BoxFitVert(ref, 4).y);
+    minY = MinF(minY, BoxFitVert(ref, 6).y);
+    minY = MinF(minY, BoxFitVert(ref, 8).y);
+    minY = MinF(minY, BoxFitVert(ref, 10).y);
+    float x0 = MaxF(BoxFitVert(ref, 0).x, BoxFitVert(ref, 1).x);
+    float z0 = MaxF(BoxFitVert(ref, 0).z, BoxFitVert(ref, 1).z);
+    float x2 = MinF(BoxFitVert(ref, 2).x, BoxFitVert(ref, 3).x);
+    float z2 = MaxF(BoxFitVert(ref, 2).z, BoxFitVert(ref, 3).z);
+    float x1 = MaxF(BoxFitVert(ref, 8).x, BoxFitVert(ref, 9).x);
+    x1 = MaxF(x1, BoxFitVert(ref, 14).x);
+    float z1 = MinF(BoxFitVert(ref, 8).z, BoxFitVert(ref, 9).z);
+    z1 = MinF(z1, BoxFitVert(ref, 14).z);
+    float x3 = MinF(BoxFitVert(ref, 10).x, BoxFitVert(ref, 11).x);
+    x3 = MinF(x3, BoxFitVert(ref, 15).x);
+    float z3 = MinF(BoxFitVert(ref, 10).z, BoxFitVert(ref, 11).z);
+    z3 = MinF(z3, BoxFitVert(ref, 15).z);
+    CVec4 *c = box->c;
+    BoxFitCorner(&c[0], x0, minY, z0);
+    BoxFitCorner(&c[1], x1, minY, z1);
+    BoxFitCorner(&c[2], x2, minY, z2);
+    BoxFitCorner(&c[3], x3, minY, z3);
+    CVec4 p = BoxFitVert(ref, 4);
+    float s = MinF(0.0f, BoxFitSideDist(&p, &c[0], &c[1]));
+    c[0] -= push * s;
+    c[1] -= push * s;
+    p = BoxFitVert(ref, 6);
+    s = MaxF(0.0f, BoxFitSideDist(&p, &c[2], &c[3]));
+    c[2] -= push * s;
+    c[3] -= push * s;
+    c[4] = c[0];
+    c[5] = c[1];
+    c[6] = c[2];
+    c[7] = c[3];
+    c[4].y = h0;
+    c[5].y = h1;
+    c[6].y = h2;
+    c[7].y = h3;
+    for (int i = 4; i < 8; i++)
+        c[i].y = MaxF(c[i].y - c[i - 4].y, g_k3A69BC) + box->c[i - 4].y;
 }
 
 // FUNCTION: 0x00127cc0 PartBoxFromVerts
@@ -402,8 +564,35 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
         *t = 0.0f;
 }
 
-// Per-part-type scale vectors of GetBox (.data 0x0040AEE0..0x0040AF90; placeholder names).
-#include "core/vec4init.h"
+// FUNCTION: 0x00128c30
+// The anchor point of one end of the part chain (index 0 or 3, paired with part 6 or 7): the
+// pose (rows 2/3 of matrix 0x1C+idx: pose+0x720/0x730) or model row blended by the model's scale,
+// with y moved by a fraction of the pair's y gap.
+// Matching shape (esc200): no model/matrix pointer locals (every m_model / m_pose access is its own
+// expression from this, so the game's per-arm scale loads and post-join m_model reload appear), and the
+// y offset as one `+=` of a ternary (an if/else on d put v.y in a register before the copy-out).
+CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
+{
+    int idx, other;
+    if (wide) {
+        other = 7;
+        idx = 3;
+    } else {
+        other = 6;
+        idx = 0;
+    }
+    CVec4 v;
+    if (fromModel) {
+        CVec4 t = m_model->ent[idx].a * m_model->scale[idx];
+        v.v = _mm_add_ps(m_model->ent[idx].b.v, t.v);
+    } else {
+        CVec4 t = m_pose->mats[0x1C + idx].row[2] * m_model->scale[idx];
+        v.v = _mm_add_ps(m_pose->mats[0x1C + idx].row[3].v, t.v);
+    }
+    float d = m_model->ent[other].b.y - m_model->ent[idx].b.y;
+    v.y += wide ? d * krPartWideShare : d * krPartHalf;
+    return v;
+}
 extern CVec4F g_boxScaleDefault;  // 0x0040AEE0 (0.2, 2, 0.5)
 extern CVec4F g_boxScale6;  // 0x0040AEF0 (0, 0.5, 0)
 extern CVec4F g_boxScale45;  // 0x0040AF00 (0.75, 2, 0.6)
@@ -432,7 +621,7 @@ static __forceinline CVec4 ModelAnchor(CPartFxEnd *e, bool wide, unsigned char f
         v.v = _mm_add_ps(e->m_pose->mats[0x1C + idx].row[3].v, t.v);
     }
     float d = e->m_model->ent[other].b.y - e->m_model->ent[idx].b.y;
-    v.y += wide ? d * 0.4f : d * 0.5f;
+    v.y += wide ? d * krPartWideShare : d * krPartHalf;
     return v;
 }
 
@@ -492,13 +681,13 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
     {
         CVec4 a = ModelAnchor(e, false);
         ext.z = a.z;
-        ext.y = (pos.z - a.z) * 0.5f + pos.y;
+        ext.y = (pos.z - a.z) * krPartHalf + pos.y;
         break;
     }
     }
     pos.x = (pos.x - ext.x) * 1.4f + pos.x;
     if (part != 6)
-        pos.y = (pos.y - ext.y) * 0.5f + pos.y;
+        pos.y = (pos.y - ext.y) * krPartHalf + pos.y;
     out->min = pos;
     out->max = ext;
     // HAND-ASM: the game's min/max of the two corners: 0x128EDC `mov esi,[esp+0xc]; mov edi,[ebp+8]` (the
@@ -588,6 +777,226 @@ void PosePart(CPartFx *fx, int part)
     fx->m_pose->mats[part + 0x14] = m;
 }
 
+#pragma inline_depth(0)                 // the game calls CVec4::Normalise / operator*= out of line here
+// FUNCTION: 0x00129040
+// (slots: one variable b holds the m_60 copy and then the other end's PartMatrix row, esc46 "one variable, two roles")
+// Stores a part's pose matrix. The head and tail parts (2, 3) are not stored: their two translations are
+// re-centred on the pair's midpoint, the adjoining pose axes are rescaled by the pair's distance ratio
+// and the four dependent part poses rebuilt (0x128FE0).
+void CPartFx::SetPartMatrix(int part, const CMatrix *m)
+{
+    CONV_STACK_THIS();
+    switch (part) {
+    case 0:
+    case 1:
+    case 4:
+    case 5:
+        {
+            CMatrix *dst = &m_pose->mats[g_partSlotTable[part] + 0x1C];
+            dst->row[0].v = m->row[0].v;
+            dst->row[1].v = m->row[1].v;
+            dst->row[2].v = m->row[2].v;
+            dst->row[3].v = m->row[3].v;
+        }
+        return;
+    case 2:
+    case 3:
+    {
+        CVec4 a = m_50;
+        CVec4 b = m_60;
+        float d = a.x - b.x;
+        float other, num;
+        if (part == 2) {
+#if defined(_M_IX86) && _MSC_VER < 1400
+            const CVec4 *pp = &PartMatrix(3).row[3];
+#else
+            const CMatrix &ppRef = PartMatrix(3);       // g6: a reference keeps the temporary alive
+            const CVec4 *pp = &ppRef.row[3];
+#endif
+            b.v = pp->v;
+            other = b.x;
+            num = m->row[3].x - other;
+        } else {
+#if defined(_M_IX86) && _MSC_VER < 1400
+            const CVec4 *pp = &PartMatrix(2).row[3];
+#else
+            const CMatrix &ppRef = PartMatrix(2);       // g6
+            const CVec4 *pp = &ppRef.row[3];
+#endif
+            b.v = pp->v;
+            other = b.x;
+            num = other - m->row[3].x;
+        }
+        float mid = (other + m->row[3].x) * krPartHalf;
+        float r = num / d;
+        m_pose->mats[31].row[3].x = mid;
+        m_pose->mats[28].row[3].x = mid;
+        m_pose->mats[35].row[3].x = mid;
+        m_pose->mats[34].row[3].x = mid;
+        {
+            SPartPose *p = m_pose;
+            CVec4 v;
+            v.v = p->mats[31].row[0].v;
+            v.Normalise();
+            v *= r;
+            p->mats[31].row[0].v = v.v;
+        }
+        {
+            SPartPose *p = m_pose;
+            CVec4 v;
+            v.v = p->mats[28].row[0].v;
+            v.Normalise();
+            v *= r;
+            p->mats[28].row[0].v = v.v;
+        }
+        {
+            SPartPose *p = m_pose;
+            CVec4 v;
+            v.v = p->mats[35].row[0].v;
+            v.Normalise();
+            v *= r;
+            p->mats[35].row[0].v = v.v;
+        }
+        {
+            SPartPose *p = m_pose;
+            CVec4 v;
+            v.v = p->mats[34].row[0].v;
+            v.Normalise();
+            v *= r;
+            p->mats[34].row[0].v = v.v;
+        }
+        PosePart(this, 3);
+        PosePart(this, 0);
+        PosePart(this, 7);
+        PosePart(this, 6);
+        break;
+    }
+    }
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x001292b0
+// v clamped between bounds[1] (lower) and bounds[0] (upper), in SSE inline asm like the game's other
+// vector helpers (core/vec4.h Lerp): the computed pointers are spilled to a stack slot, the
+// parameters named in the asm stay in their stack homes.
+// HAND-ASM: 0x1292C1 spills the computed pointer to [esp+0xC] and reloads it into ESI at once
+// (`mov [esp+0xc],ecx; mov esi,[esp+0xc]`), then maxps/minps through [esi]/[edi].
+// (w61c: Vec4Max / Vec4Min from collisionhull.h scored 0 -> 26 here, MovePartClamped 0 -> 19: the header
+// helpers spill both operand pointers; the game's first block takes the bounds pointer from a computed value.)
+CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds)
+{
+#if defined(_M_IX86)
+    const CVec4 *pa = bounds + 1;
+    CVec4 r1;
+    __asm
+    {
+        mov     esi, pa
+        mov     edi, v
+        movaps  xmm0, [esi]
+        maxps   xmm0, [edi]
+        movaps  r1, xmm0
+    }
+    CVec4 t = r1;
+    const CVec4 *pt = &t;
+    CVec4 r2;
+    __asm
+    {
+        mov     esi, bounds
+        mov     edi, pt
+        movaps  xmm0, [esi]
+        minps   xmm0, [edi]
+        movaps  r2, xmm0
+    }
+    return r2;
+#else
+    CVec4 r;
+    r.v = _mm_min_ps(bounds[0].v, _mm_max_ps(bounds[1].v, v->v));
+    return r;
+#endif
+}
+
+// FUNCTION: 0x00129340 MovePartClamped
+// Moves a part's pose translation by dir * t, clamped to bounds, and stores the matrix back.
+// A reference to the translation row (not m.row[3] spelled out each time) gives the game's
+// schedule: t and *dir loaded before the row copies.
+void CPartFx::MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds)
+{
+    CMatrix m;
+    m = PartMatrix(part);
+    CVec4 &p = m.row[3];
+    p += *dir * t;
+    p = ClampToBounds(&p, bounds);
+    SetPartMatrix(part, &m);
+}
+
+// FUNCTION: 0x001293d0 ?Func_1293D0@@YGXHPAUCPartFx@@PBUCVec4@@@Z
+// esc294: matched once the harness's LookBasis stand-in got the real body (the old stand-in was homed
+// up=EAX, dir=ECX, the game dir=EAX), then origin read before up. esc232: LookBasis through the
+// forwarding LookBasisCall (slot in EBX, frame = game).
+// Re-aims part `part`'s pose matrix (mats[0x1C + part]) so its row 2 points from the part's origin
+// (row 3) at v, keeping the up row (row 1) and the original row lengths.
+void __stdcall Func_1293D0(int part, CPartFx *fx, const CVec4 *v)
+{
+    CONV_STACK(fx); CONV_STACK(v);
+    char *pose = (char *)fx->m_pose;
+    int o1 = part << 6;                 // mats[part] byte offset; the pose block starts at mats[0x1C] (+0x700)
+    CVec4 origin;
+    origin.v = ((CVec4 *)(pose + o1 + 0x730))->v;
+    CVec4 up;
+    up.v = ((CVec4 *)(pose + o1 + 0x710))->v;
+    CVec4 dir;
+    dir.v = _mm_sub_ps(v->v, origin.v);
+    int o0 = (part + 0x1C) << 6;
+    float len0 = ((CVec4 *)(pose + o0))->Length();
+    float len2 = ((CVec4 *)(pose + o1 + 0x720))->Length();
+    float len1 = up.NormaliseLength();
+    dir.Normalise();
+    CMatrix m = LookBasisCall(dir, up);
+    m.row[3].v = origin.v;
+    CMatrix tmp = m;
+    *(CMatrix *)(pose + o0) = tmp;
+    *(CVec4 *)((char *)fx->m_pose + o0) *= len0;
+    *(CVec4 *)((char *)fx->m_pose + o1 + 0x710) *= len1;
+    *(CVec4 *)((char *)fx->m_pose + o1 + 0x720) *= len2;
+}
+
+// FUNCTION: 0x001295b0 RotateAbout
+// b applied to m about origin: the translation row is taken relative to origin first, then put back.
+CMatrix __stdcall RotateAbout(const CMatrix *m, const CMatrix *b, const CVec4 *origin)
+{
+    CMatrix a;
+    a = *m;
+    CVec4 *c0 = a.row;
+    c0[3].v = _mm_sub_ps(c0[3].v, origin->v);
+    a = a * *b;
+    c0[3].v = _mm_add_ps(c0[3].v, origin->v);
+    return a;
+}
+
+// FUNCTION: 0x00129640 ?Func_129640@@YG?AUCMatrix@@PBU1@MPBUCVec4@@M@Z
+// (ddcb6: matched with `back = r.row[2]; back *= k;` and one sub(add()) statement)
+// m's rotation part times Rotation(axis, angle); the translation is m's, moved by k along m's row 2 and back by
+// k along the result's row 2 (a turn about the point k ahead on row 2). The src callers pass k = 0.
+CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, float k)
+{
+    CMatrix rot;
+    rot = CMatrix::Rotation(*axis, angle);
+    CVec4 off = m->row[2] * k;
+    CVec4 pos;
+    pos.v = m->row[3].v;
+    CMatrix r;
+    r.row[0] = m->row[0];
+    r.row[1] = m->row[1];
+    r.row[2] = m->row[2];
+    r.row[3].v = _mm_setzero_ps();
+    CMatrix t = r * rot;
+    r = t;
+    CVec4 back = r.row[2];
+    back *= k;
+    r.row[3].v = _mm_sub_ps(_mm_add_ps(pos.v, off.v), back.v);
+    return r;
+}
+
 extern CVec4F g_partAngleAxis;  // 0x0040AF70 (0, 1, 0, 0) (.data)
 static __forceinline float AbsInline(float x) { return Abs(x); }   // inline asm in the game even where Length is a call
 
@@ -669,6 +1078,8 @@ static __forceinline void PartBox6(CPartDyn *dyn, const CVec4 &pos, CVec4 *box)
     box[1] = lo;
     box[0] = hi;
 }
+extern CVec4F g_partAngleAxis;  // 0x0040AF70
+extern CVec4F g_partAngleAxis2;  // 0x0040AF80
 
 // FUNCTION: 0x00129770 ?Func_129770@CPartDyn@@QAE_NXZ
 // True when the part-6 pose matrix's height is not above the part-6 box's sorted lower corner (GetBox's
@@ -715,103 +1126,6 @@ static inline void SetFlapY(CPartFx *fx, float y)
 static inline void SetPartH(SPartPose *pose, int off, float h)
 {
     *(float *)((char *)pose + off + 0xC74) = h;
-}
-
-// FUNCTION: 0x001298b0 ?Func_1298B0@CPartFx@@QAEXM@Z
-// (esc560: 2 -> MATCH: permuter --gen mix found an always-true branch on the multiply result's address after the
-// first block's matrix copy (`if (j >= 0 && &r)`); `if (&r) X else X` and `if (!&r) return;` also MATCH, while
-// `(void)&r`, `if (true)`, `if (&d)`, `&r ? 1 : 1`, MarkPart(0) (called out of line: 164) or a forceinline
-// MarkPart copy stay 2. History: esc249 ddc body outside inline_depth(0) 313 -> 87;
-// esc253 87 -> 5: pass level's bits as *(void **)&level - the old union { float f; void *p; } temporary was an extra
-// frame slot that shifted the whole layout (0x94 vs 0xa4). esc321 5 -> 2: first block's 0x4B2/0x2E4/0xC74 SIB order
-// fixed by reading m_pose/m_model (CSE'd reloads) after the SetFlapY block boundary, the 0xC74 store in SetPartH.
-// Was left (fixed by esc560): the 0x7B0 lea of both blocks, game [m_model + off], ours [off + m_model];
-// tried: reference locals for either operand, MulM/MulM2 inline helpers, 0x7B0 + off, an mm local, (i << 7) and a
-// CMatrix [i * 2] index (74: different allocation))
-// Opens the flap parts by t (0..1): parts 7 and 6 drop by t down to the part-6 box's lower corner, the flap
-// parts with type ids 0 and 1 follow by the ratio of that height, parts 7 and 6 are reposed, and the creak is
-// heard when t is positive.
-void CPartFx::Func_1298B0(float t)
-{
-    CONV_STACK_THIS();
-    float amount = ClampF(t, 0.0f, 1.0f);
-    float open = ClampF(t, 0.0f, 1.0f);
-    ((unsigned char *)m_pose)[0x101B] = 1;
-    CVec4 box[2];
-    PartBox6((CPartDyn *)this, SlotPos(this, 6), box);
-    *(float *)((char *)m_pose + 0x1010) = open * 0.25f +*(float *)((char *)m_pose + 0x1010);
-    float y = MaxF(m_pose->mats[35].row[3].y - open, box[1].y);
-    SetFlapY(this, y);
-    int i, k, off;
-    float ratio;
-    {
-        SPartModel *model = m_model;
-        SPartPose *pose = m_pose;
-        ratio = pose->mats[35].row[3].y / *(const float *)((char *)model + 0x264);
-        i = -1;
-        for (k = 0; k < model->count; k++) {
-            if (model->ids[k] == 0) {
-                i = k;
-                break;
-            }
-        }
-        if (i >= 0) {
-            unsigned char state = ((unsigned char *)m_pose)[0x4B2 + i];
-            if (state == 0 || state == 1) {
-                off = i << 7;
-                SetPartH(m_pose, off, *(const float *)((char *)m_model + off + 0x2E4) * ratio);
-                CMatrix r = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
-                CMatrix &d = *(CMatrix *)((char *)m_pose + off + 0x940);
-                d.row[0] = r.row[0];
-                d.row[1] = r.row[1];
-                d.row[2] = r.row[2];
-                d.row[3] = r.row[3];
-                int j = FindPartIdN(m_model, m_model->count, 0);
-                // matching (esc560): `&r` is never null; the extra (always-true) test is folded away but its
-                // CFG edge gives both blocks' `lea ecx,[model + off + 0x7B0]` the game's base/index order
-                if (j >= 0 && &r)
-                    m_pose->flags[j] = 1;
-            }
-        }
-    }
-    {
-        SPartModel *model = m_model;
-        i = -1;
-        for (k = 0; k < model->count; k++) {
-            if (model->ids[k] == 1) {
-                i = k;
-                break;
-            }
-        }
-        if (i >= 0) {
-            SPartPose *pose = m_pose;
-            unsigned char state = ((unsigned char *)pose)[0x4B2 + i];
-            if (state == 0 || state == 1) {
-                off = i << 7;
-                *(float *)((char *)pose + off + 0xC74) = *(const float *)((char *)model + off + 0x2E4) * ratio;
-                CMatrix r = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
-                CMatrix &d = *(CMatrix *)((char *)m_pose + off + 0x940);
-                d.row[0] = r.row[0];
-                d.row[1] = r.row[1];
-                d.row[2] = r.row[2];
-                d.row[3] = r.row[3];
-                int j = FindPartIdN(m_model, m_model->count, 1);
-                if (j >= 0)
-                    m_pose->flags[j] = 1;
-            }
-        }
-    }
-    PosePart(this, 7);
-    PosePart(this, 6);
-    if (amount > 0.0f) {
-        const CVec4 *pos = &m_matrix->row[3];
-        float level = amount * 40.0f;
-        if (g_ambientBank) {
-            if (level > g_trackAudio.At<float>(0x59C))
-                g_trackAudio.Func_14DB50(pos, *(void **)&level, false);
-            g_trackAudio.Func_14EB00(pos, level);
-        }
-    }
 }
 #pragma inline_depth(0)
 
@@ -935,6 +1249,103 @@ void CPartFx::Func_1298B0(float t)
 #undef PART_FLAP
 #pragma inline_depth()
 
+// FUNCTION: 0x001298b0 ?Func_1298B0@CPartFx@@QAEXM@Z
+// (esc560: 2 -> MATCH: permuter --gen mix found an always-true branch on the multiply result's address after the
+// first block's matrix copy (`if (j >= 0 && &r)`); `if (&r) X else X` and `if (!&r) return;` also MATCH, while
+// `(void)&r`, `if (true)`, `if (&d)`, `&r ? 1 : 1`, MarkPart(0) (called out of line: 164) or a forceinline
+// MarkPart copy stay 2. History: esc249 ddc body outside inline_depth(0) 313 -> 87;
+// esc253 87 -> 5: pass level's bits as *(void **)&level - the old union { float f; void *p; } temporary was an extra
+// frame slot that shifted the whole layout (0x94 vs 0xa4). esc321 5 -> 2: first block's 0x4B2/0x2E4/0xC74 SIB order
+// fixed by reading m_pose/m_model (CSE'd reloads) after the SetFlapY block boundary, the 0xC74 store in SetPartH.
+// Was left (fixed by esc560): the 0x7B0 lea of both blocks, game [m_model + off], ours [off + m_model];
+// tried: reference locals for either operand, MulM/MulM2 inline helpers, 0x7B0 + off, an mm local, (i << 7) and a
+// CMatrix [i * 2] index (74: different allocation))
+// Opens the flap parts by t (0..1): parts 7 and 6 drop by t down to the part-6 box's lower corner, the flap
+// parts with type ids 0 and 1 follow by the ratio of that height, parts 7 and 6 are reposed, and the creak is
+// heard when t is positive.
+void CPartFx::Func_1298B0(float t)
+{
+    CONV_STACK_THIS();
+    float amount = ClampF(t, 0.0f, krPartFullOpen);
+    float open = ClampF(t, 0.0f, krPartFullOpen);
+    ((unsigned char *)m_pose)[0x101B] = 1;
+    CVec4 box[2];
+    PartBox6((CPartDyn *)this, SlotPos(this, 6), box);
+    *(float *)((char *)m_pose + 0x1010) = open * 0.25f +*(float *)((char *)m_pose + 0x1010);
+    float y = MaxF(m_pose->mats[35].row[3].y - open, box[1].y);
+    SetFlapY(this, y);
+    int i, k, off;
+    float ratio;
+    {
+        SPartModel *model = m_model;
+        SPartPose *pose = m_pose;
+        ratio = pose->mats[35].row[3].y / *(const float *)((char *)model + 0x264);
+        i = -1;
+        for (k = 0; k < model->count; k++) {
+            if (model->ids[k] == 0) {
+                i = k;
+                break;
+            }
+        }
+        if (i >= 0) {
+            unsigned char state = ((unsigned char *)m_pose)[0x4B2 + i];
+            if (state == 0 || state == 1) {
+                off = i << 7;
+                SetPartH(m_pose, off, *(const float *)((char *)m_model + off + 0x2E4) * ratio);
+                CMatrix r = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
+                CMatrix &d = *(CMatrix *)((char *)m_pose + off + 0x940);
+                d.row[0] = r.row[0];
+                d.row[1] = r.row[1];
+                d.row[2] = r.row[2];
+                d.row[3] = r.row[3];
+                int j = FindPartIdN(m_model, m_model->count, 0);
+                // matching (esc560): `&r` is never null; the extra (always-true) test is folded away but its
+                // CFG edge gives both blocks' `lea ecx,[model + off + 0x7B0]` the game's base/index order
+                if (j >= 0 && &r)
+                    m_pose->flags[j] = 1;
+            }
+        }
+    }
+    {
+        SPartModel *model = m_model;
+        i = -1;
+        for (k = 0; k < model->count; k++) {
+            if (model->ids[k] == 1) {
+                i = k;
+                break;
+            }
+        }
+        if (i >= 0) {
+            SPartPose *pose = m_pose;
+            unsigned char state = ((unsigned char *)pose)[0x4B2 + i];
+            if (state == 0 || state == 1) {
+                off = i << 7;
+                *(float *)((char *)pose + off + 0xC74) = *(const float *)((char *)model + off + 0x2E4) * ratio;
+                CMatrix r = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
+                CMatrix &d = *(CMatrix *)((char *)m_pose + off + 0x940);
+                d.row[0] = r.row[0];
+                d.row[1] = r.row[1];
+                d.row[2] = r.row[2];
+                d.row[3] = r.row[3];
+                int j = FindPartIdN(m_model, m_model->count, 1);
+                if (j >= 0)
+                    m_pose->flags[j] = 1;
+            }
+        }
+    }
+    PosePart(this, 7);
+    PosePart(this, 6);
+    if (amount > 0.0f) {
+        const CVec4 *pos = &m_matrix->row[3];
+        float level = amount * 40.0f;
+        if (g_ambientBank) {
+            if (level > g_trackAudio.At<float>(0x59C))
+                g_trackAudio.Func_14DB50(pos, *(void **)&level, false);
+            g_trackAudio.Func_14EB00(pos, level);
+        }
+    }
+}
+
 // esc548: 0x129D00 is at the normal depth, so FindPartId and ClampF expand; CMatrix::operator* (0x116E0),
 // SignedAngleAbout, Func_129640 and MarkPart (0x128830) stay calls without any pragma. Forwarding wrappers for
 // them were not neutral: wrapping SignedAngleAbout moved its argument `lea` after the push (37 -> 43).
@@ -951,6 +1362,10 @@ static __forceinline void CopyMatrixRows(CMatrix *dst, const CMatrix &src)
     dst->row[3] = src.row[3];
 }
 
+#ifndef PF_ROWS
+#define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
+#endif
+
 // FUNCTION: 0x00129d00
 // f4c 20 -> MATCH: the two rotation stores copy their rows through CVec4::operator= (CopyMatrixRows), which gives
 // the game's `[ecx+edi]`, `[ecx+edi+0x10]`, `add ecx,edi` address forms; a `const CMatrix &` or by-value local for
@@ -964,12 +1379,12 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
     CONV_STACK(duration);
     float dir;
     if (type == 0)
-        dir = -20.0f;
+        dir = -krPartSwingAngle;
     else if (type == 1)
         dir = g_k3A7950;
     else
         return;
-    float amount = dir * intensity * 2.0f;
+    float amount = dir * intensity * krPartSwingScale;
     int i = FindPartId(m_model, type);
     if (i == -1)
         return;
@@ -980,7 +1395,7 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
     if (angle > 180.0f)
         angle -= 360.0f;
     float d = amount - angle;
-    float lim = ClampF(d, -20.0f, g_k3A7950);
+    float lim = ClampF(d, -krPartSwingAngle, g_k3A7950);
 #define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
     CVec4 keep0;
     keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
@@ -1045,17 +1460,13 @@ float CPartFx::Func_129FF0(float scale, unsigned char squash, float *zOut, float
     posePt -= pivot;
     modelPt -= pivot;
     if (squash)
-        posePt.z *= 0.9f;
+        posePt.z *= krPartSquash;
     *zOut = modelPt.z - posePt.z;
     float modelLen = modelPt.Length();
     if (Abs(modelLen) <= g_k384208)
         return 0.0f;
     return posePt.Length() * (scale / modelLen);
 }
-
-#ifndef PF_ROWS
-#define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
-#endif
 // The canonical records behind CPartFx's two view pointers (physics/cardamage.h). Macros on purpose: an inline taking the
 // CPartFx * moves 0x12A8B0's register homes (0 -> 176).
 #define PF_DAMAGE ((SCarDamage *)m_pose)
@@ -1074,7 +1485,7 @@ static __forceinline bool TriangleAngles(float a, float b, float c, float *angA,
 {
     if (c <= 0.0f)
         return false;
-    float x = ((a * a - b * b) / c + c) * 0.5f;
+    float x = ((a * a - b * b) / c + c) * 0.5f;      // q13x: krPartHalf by value, the name exchanges two XMM registers in 0x12A210
     float h2 = a * a - x * x;
     if (h2 < 0.0f)
         return false;
@@ -1091,6 +1502,13 @@ static __forceinline CVec4 AddScaled(const CVec4 &a, const CVec4 &b, float s)
     CVec4 r;
     r.v = _mm_add_ps(a.v, _mm_mul_ps(b.v, _mm_load1_ps(&t)));
     return r;
+}
+static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
+{
+    d.row[0] += s.row[0] * w;
+    d.row[1] += s.row[1] * w;
+    d.row[2] += s.row[2] * w;
+    d.row[3] += s.row[3] * w;
 }
 
 // FUNCTION: 0x0012a210 (t6x 2 -> MATCH: AddScaled for the first product (57 alone: one XMM value fewer in the last block, which exchanges
@@ -1132,7 +1550,7 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
         float len = Func_129FF0(modelLen, (unsigned char)flag, &z, &angle);
         if (len <= 0.0f) {
             len = (1.0f - intensity * 0.25f) * poseLen;
-            float lo = modelLen * 0.8f;
+            float lo = modelLen * krPartShortLink;
             if (len < lo)
                 len = lo;
             angle = 0.0f;
@@ -1217,7 +1635,7 @@ void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
         return;
     if (PF_DAMAGE->partState[i] == 3)
         return;
-    PF_DAMAGE->partF90[i] += dt * 0.25f;
+    PF_DAMAGE->partF90[i] += dt * krPartTimeTurn;
 
     CVec4 d = Vec4Sub(PartMatrix(b).row[3], CopyVec(PartMatrix(a).row[3]));
     CVec4 span;
@@ -1240,7 +1658,7 @@ void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
             angle -= step;
         else
             angle = step + angle;
-        float lim = ClampF(angle, -20.0f, g_k3A7950);
+        float lim = ClampF(angle, -krPartBendAngle, g_k3A7950);
         CopyMatrixRows(&PF_DAMAGE->partPairB[i * 2 + k],
                        Func_129640(&PF_MODEL->pairRest[i * 2 + k], lim, &axis, 0));
         ((float *)PF_DAMAGE->pairFlag)[i * 2 + k] = lim;
@@ -1307,499 +1725,6 @@ void CPartFx::Func_12AD10(int part, float a, float t)
         g_trackAudio.Func_14ECB0(&m_matrix->row[3], t);
 }
 
-// FUNCTION: 0x0012e450
-// True when the car is airborne-ish: not already handled (0x129770), sinking faster than -0.5 and
-// m_148 inside the band between the 25/75 mixes of the two model heights.
-// (permuter_tier2_1104 match, tidied by tools1104b; esc89/sv54/esc154 had the e8/1a8 loads swapped, best 16.)
-bool CPartDyn::Func_12E450()
-{
-    // matching: two separate early returns; `Func_129770() || m_150[1] >= -0.5f` scores 12 (block layout)
-    if (Func_129770())
-        return false;
-    else if (m_150[1] >= -0.5f)
-        return false;
-    const SCarPartModel *model = (const SCarPartModel *)m_model;
-    // matching: the first mix's 0.25 term computed first, in its own local (written inline: 4, loads swapped)
-    float quarter = model->anchors[1].b.z * 0.25f;
-    if (m_140.z > model->anchors[4].b.z * 0.75f + quarter)
-        return false;
-    if (0.75f * model->anchors[1].b.z + model->anchors[4].b.z * 0.25f > m_140.z)
-        return false;
-    return true;
-}
-
-// FUNCTION: 0x0012c5f0
-// Latches the bit of every source point whose lookup (0x12C3F0) is above 0.3 into the pose's flags.
-void CPartDyn::Func_12C5F0()
-{
-    SPartSrc *src = m_owner->m_40;
-    unsigned char n = src->m_16b6;
-    CVec4 *p = src->m_168c;
-    unsigned char bit = 1;
-    const float thresh = 0.3f;
-    if (n) {
-        unsigned left = n;
-        do {
-            if (!(m_pose->m_1016 & bit)) {
-                CVec4 v;
-                v = *p;
-                unsigned char idx = Func_12C3F0(&v);
-                if (thresh < m_pose->m_f90[idx])
-                    m_pose->m_1016 |= bit;
-            }
-            bit <<= 1;
-        } while (--left);
-    }
-}
-
-// l1v 8 -> MATCH: the pose indexed through `const int &part = n;` makes [pose + n*64] the game's base / index order, while the model
-// and the Vec4Cross lines keep n (all through part 2; `int part = n` 11-13).
-// FUNCTION: 0x0012cef0
-// (matched; earlier notes: 8; h15a: a member array at +0x700 (`link[n]`), `(&mats[0x1C])[n]`, `(mats + n)[0x1C]`, unsigned n: 8,
-// same code; h1e 111 -> 8: (1) the `d * ratio` product as a local before the ratio test
-// (111 -> 56, also puts XMM3/XMM4 right); (2) the model's y read inside the else arm before the call (MATCH_VOLATILE
-// below) and after the call in the first arm (56 -> 8). Left: 8 [pose + n*64] operands with base and index swapped
-// (game [edx+esi+0x730], ours [esi+edx+0x730]); no change from getters, char / int / row addressing, 0x1C + n vs
-// n + 0x1C, parentheses, loop shapes, test order; bool / != 0 arm test and an `int part = n` copy swap the model
-// operands instead (11). Older notes: esc545 168 -> 111: `float ey` read once at the loop top, used by both arms,
-// cannot be sunk into one arm past the call, so n=EBX and the frame 0x74 are right; left: the game loads ey inside the
-// arm (after the arm test, before the call) where ours hoists it above `test al,al`, XMM3/XMM4 swapped, and the
-// `ratio > 0.2f` product computed before the jbe in the game. Per-arm ey locals sink again (168). The probe below is
-// selective in the game: EdgeAnchor 0x12D460 keeps m_model in EDI across PartAnchor (probe: 26 -> 40), so PartAnchor is
-// not a whole-memory clobber there. esc543 lead: the cause is that PartAnchor 0x128C30 is memory-OPAQUE to this caller
-// in the game (ey/m_model loads stay above the call) but memory-clean in ours (they sink past it, n spills): a probe
-// volatile static store at PartAnchor's end gave 168 -> 70 with the frame and n=EBX right, but costs PartAnchor's
-// MATCH; the game's opacity cause (memlab case 3?) is open, so not applied. esc412 (168 unchanged): the 0x10 frame difference is the spilled n (ours `mov ebx,ecx; mov [esp+0x28],ebx`, then EBX reused for m_model), which shifts every 16-aligned slot; PartAnchor (same TU, real body) leaves XMM2 alone in both builds (xmmclobber: no pair differs), so the game's ey-before-the-call is the allocator's choice, not a clobber set; tried esc412: gap computed before d in the else arm (186), `d.y += <expr>` without a gap local (176), n declared after pos (no change); earlier: branch layout, loop shape, vector maths and calls match; differs: the game keeps n in EBX and loads m_pose/m_model (and the model-side ent.y in XMM2) before the second PartAnchor call in the first arm where we load after it and spill n; frame 0x74 vs ours 0x84 (first PartAnchor result is copied into pos in the game, slot +0x40); tried: ?: vs &&/|| arm test (|| form matches the branches), CVec4 pos = vs pos =, merged temporaries (a/e/u), ey local before the call)
-// Re-aims the two link parts of the chain end (index 1 or 4, then its pair): the part's row 0 is
-// pointed along the vector between the old anchor and the pose anchor (scaled by the stretch against
-// the model's own anchor), rows 1 and 2 are rebuilt orthogonal to it, then the part is re-posed.
-void CPartFxEnd::Func_12CEF0(bool wide)
-{
-    int n = wide ? 4 : 1;
-    CVec4 pos;
-    pos = PartAnchor(wide, 0);
-    for (int j = 0; j < 2; j++) {
-        const int &part = n;                    // l1v: a reference, not a copy (see above)
-        CVec4 d;
-        float gap;
-        if ((wide && j == 0) || (!wide && j == 1)) {
-            d.v = _mm_sub_ps(m_pose->mats[0x1C + part].row[3].v, pos.v);
-            gap = PartAnchor(wide, 1).y - m_model->ent[n].b.y;
-        } else {
-            d.v = _mm_sub_ps(pos.v, m_pose->mats[0x1C + part].row[3].v);
-            // MATCH_VOLATILE: the game reads the model's y before the call and keeps it in XMM2 across it; a plain
-            // read (local, helper argument, read-then-subtract, CVec4 copy) sinks below the call (127-219), one
-            // shared read at the loop top is hoisted above the arm test (56)
-            float ey = *(MATCH_VOLATILE float *)&m_model->ent[n].b.y;
-            gap = ey - PartAnchor(wide, 1).y;
-        }
-        d.y += gap;
-        d.x = 0.0f;
-        float len = d.Length();
-        if (Abs(len) <= g_k384208)
-            return;
-        CVec4 e;
-        e.v = _mm_sub_ps(m_model->ent[n].b.v, PartAnchor(wide, 1).v);
-        float ratio = len / e.Length();
-        d.Normalise();
-        CVec4 axis = d * ratio;
-        if (ratio > 0.2f)
-            m_pose->mats[0x1C + part].row[0] = axis;
-        m_pose->mats[0x1C + n].row[1] = Vec4Cross(m_pose->mats[0x1C + n].row[2], m_pose->mats[0x1C + n].row[0]);
-        m_pose->mats[0x1C + part].row[1].Normalise();
-        m_pose->mats[0x1C + n].row[2] = Vec4Cross(m_pose->mats[0x1C + n].row[0], m_pose->mats[0x1C + n].row[1]);
-        m_pose->mats[0x1C + part].row[2].Normalise();
-        PosePart((CPartFx *)this, n);
-        n = g_partPairTable[n];
-    }
-}
-
-// FUNCTION: 0x0012d280
-// (formerly not matching: EdgeDots ( third register param c arrives on the stack in the harness build ([ebp+8], ret 0xc) where the game has EAX/ECX/EDX and ret 8; body otherwise as the game; tried: driver with runtime pointers, own noinline driver helper with no vector temps (m37, no change), __fastcall decl, v2-first, raw _mm_sub_ps, len-vs-0 fix)
-void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *out, float *outNeg)
-{
-    CVec4 v1 = Vec4Sub(*b, *a);
-    CVec4 v2 = Vec4Sub(*c, *a);
-    v1.x = 0.0f;
-    v2.x = 0.0f;
-    float len = v2.NormaliseLength();
-    float d = v1.Dot(v2);
-    *out = d;
-    *outNeg = len - d;
-}
-
-#pragma inline_depth(0)                 // the game calls IsNearZero and Normalise out of line here
-// FUNCTION: 0x0012d310 AxisAngleBetween
-// The CVec4 is returned by hidden pointer in ESI; the degenerate arm has its own return.
-// The axis and signed angle (-180..180 degrees, stored to *angle) that turn direction a onto b; a
-// degenerate pair gives the Y axis and no angle.
-CVec4 __stdcall AxisAngleBetween(const CVec4 *a, float *angle, const CVec4 *b)
-{
-    CVec4 axis;
-    // the first near-zero test is expanded in the game while the later ones are calls
-    __m128 sq = _mm_mul_ps(a->v, a->v);
-    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-    __m128 len = _mm_add_ss(sq, yzwx);
-    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-    len = _mm_add_ss(len, zwxy);
-    float lenSq;
-    _mm_store_ss(&lenSq, len);
-    if (lenSq < kVec4ZeroLenSq || IsNearZero(*b)) {
-        axis.x = 0.0f;
-        axis.y = 1.0f;
-        axis.z = 0.0f;
-        *angle = 0.0f;
-        return axis;
-    } else {
-        CVec4 na;
-        na.v = a->v;
-        CVec4 nb;
-        nb.v = b->v;
-        na.Normalise();
-        nb.Normalise();
-        __m128 a1 = _mm_shuffle_ps(na.v, na.v, 0xC9);
-        __m128 b1 = _mm_shuffle_ps(nb.v, nb.v, 0xD2);
-        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-        axis.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
-        if (IsNearZero(axis)) {
-            axis.x = 0.0f;
-            axis.y = 1.0f;
-            axis.z = 0.0f;
-        }
-        axis.Normalise();
-        float deg = SignedAngleAbout(&na, &nb, &axis);
-        *angle = deg;
-        if (deg >= 180.0f)
-            *angle = deg - 360.0f;
-    }
-    return axis;
-}
-#pragma inline_depth()
-
-#pragma inline_depth(0)                 // the game calls CVec4::Normalise / operator*= out of line here
-// FUNCTION: 0x00129040
-// (slots: one variable b holds the m_60 copy and then the other end's PartMatrix row, esc46 "one variable, two roles")
-// Stores a part's pose matrix. The head and tail parts (2, 3) are not stored: their two translations are
-// re-centred on the pair's midpoint, the adjoining pose axes are rescaled by the pair's distance ratio
-// and the four dependent part poses rebuilt (0x128FE0).
-void CPartFx::SetPartMatrix(int part, const CMatrix *m)
-{
-    CONV_STACK_THIS();
-    switch (part) {
-    case 0:
-    case 1:
-    case 4:
-    case 5:
-        {
-            CMatrix *dst = &m_pose->mats[g_partSlotTable[part] + 0x1C];
-            dst->row[0].v = m->row[0].v;
-            dst->row[1].v = m->row[1].v;
-            dst->row[2].v = m->row[2].v;
-            dst->row[3].v = m->row[3].v;
-        }
-        return;
-    case 2:
-    case 3:
-    {
-        CVec4 a = m_50;
-        CVec4 b = m_60;
-        float d = a.x - b.x;
-        float other, num;
-        if (part == 2) {
-#if defined(_M_IX86) && _MSC_VER < 1400
-            const CVec4 *pp = &PartMatrix(3).row[3];
-#else
-            const CMatrix &ppRef = PartMatrix(3);       // g6: a reference keeps the temporary alive
-            const CVec4 *pp = &ppRef.row[3];
-#endif
-            b.v = pp->v;
-            other = b.x;
-            num = m->row[3].x - other;
-        } else {
-#if defined(_M_IX86) && _MSC_VER < 1400
-            const CVec4 *pp = &PartMatrix(2).row[3];
-#else
-            const CMatrix &ppRef = PartMatrix(2);       // g6
-            const CVec4 *pp = &ppRef.row[3];
-#endif
-            b.v = pp->v;
-            other = b.x;
-            num = other - m->row[3].x;
-        }
-        float mid = (other + m->row[3].x) * 0.5f;
-        float r = num / d;
-        m_pose->mats[31].row[3].x = mid;
-        m_pose->mats[28].row[3].x = mid;
-        m_pose->mats[35].row[3].x = mid;
-        m_pose->mats[34].row[3].x = mid;
-        {
-            SPartPose *p = m_pose;
-            CVec4 v;
-            v.v = p->mats[31].row[0].v;
-            v.Normalise();
-            v *= r;
-            p->mats[31].row[0].v = v.v;
-        }
-        {
-            SPartPose *p = m_pose;
-            CVec4 v;
-            v.v = p->mats[28].row[0].v;
-            v.Normalise();
-            v *= r;
-            p->mats[28].row[0].v = v.v;
-        }
-        {
-            SPartPose *p = m_pose;
-            CVec4 v;
-            v.v = p->mats[35].row[0].v;
-            v.Normalise();
-            v *= r;
-            p->mats[35].row[0].v = v.v;
-        }
-        {
-            SPartPose *p = m_pose;
-            CVec4 v;
-            v.v = p->mats[34].row[0].v;
-            v.Normalise();
-            v *= r;
-            p->mats[34].row[0].v = v.v;
-        }
-        PosePart(this, 3);
-        PosePart(this, 0);
-        PosePart(this, 7);
-        PosePart(this, 6);
-        break;
-    }
-    }
-}
-#pragma inline_depth()
-
-// FUNCTION: 0x001292b0
-// v clamped between bounds[1] (lower) and bounds[0] (upper), in SSE inline asm like the game's other
-// vector helpers (core/vec4.h Lerp): the computed pointers are spilled to a stack slot, the
-// parameters named in the asm stay in their stack homes.
-// HAND-ASM: 0x1292C1 spills the computed pointer to [esp+0xC] and reloads it into ESI at once
-// (`mov [esp+0xc],ecx; mov esi,[esp+0xc]`), then maxps/minps through [esi]/[edi].
-// (w61c: Vec4Max / Vec4Min from collisionhull.h scored 0 -> 26 here, MovePartClamped 0 -> 19: the header
-// helpers spill both operand pointers; the game's first block takes the bounds pointer from a computed value.)
-CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds)
-{
-#if defined(_M_IX86)
-    const CVec4 *pa = bounds + 1;
-    CVec4 r1;
-    __asm
-    {
-        mov     esi, pa
-        mov     edi, v
-        movaps  xmm0, [esi]
-        maxps   xmm0, [edi]
-        movaps  r1, xmm0
-    }
-    CVec4 t = r1;
-    const CVec4 *pt = &t;
-    CVec4 r2;
-    __asm
-    {
-        mov     esi, bounds
-        mov     edi, pt
-        movaps  xmm0, [esi]
-        minps   xmm0, [edi]
-        movaps  r2, xmm0
-    }
-    return r2;
-#else
-    CVec4 r;
-    r.v = _mm_min_ps(bounds[0].v, _mm_max_ps(bounds[1].v, v->v));
-    return r;
-#endif
-}
-
-// FUNCTION: 0x00129340 MovePartClamped
-// Moves a part's pose translation by dir * t, clamped to bounds, and stores the matrix back.
-// A reference to the translation row (not m.row[3] spelled out each time) gives the game's
-// schedule: t and *dir loaded before the row copies.
-void CPartFx::MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds)
-{
-    CMatrix m;
-    m = PartMatrix(part);
-    CVec4 &p = m.row[3];
-    p += *dir * t;
-    p = ClampToBounds(&p, bounds);
-    SetPartMatrix(part, &m);
-}
-
-// FUNCTION: 0x001295b0 RotateAbout
-// b applied to m about origin: the translation row is taken relative to origin first, then put back.
-CMatrix __stdcall RotateAbout(const CMatrix *m, const CMatrix *b, const CVec4 *origin)
-{
-    CMatrix a;
-    a = *m;
-    CVec4 *c0 = a.row;
-    c0[3].v = _mm_sub_ps(c0[3].v, origin->v);
-    a = a * *b;
-    c0[3].v = _mm_add_ps(c0[3].v, origin->v);
-    return a;
-}
-
-// esc550: the game calls only CVec4::Normalise (0x11640) out of line here (one call, 0x130979); every other
-// vector helper is expanded. Only this forwarding wrapper sits under inline_depth(0).
-#pragma inline_depth(0)
-static __forceinline void TriNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
-#pragma inline_depth()
-
-// FUNCTION: 0x00130700 TriProject
-// esc550 78 -> MATCH: the function-wide inline_depth(0) and the TRI_DOT/TRI_CROSS/TRI_SCALE macro copies are gone;
-// only the Normalise call goes through a wrapper, the rest uses CVec4::Dot / Vec4Cross / Vec4Sub / operator*(float)
-// (78 -> 65), the three edge crosses go through one named `cr` (65 -> 25), and pc is declared before it is assigned
-// (`CVec4 pc; pc = ...`, a copy-assignment instead of a copy-construction: the p load moves above the 1/3 scale,
-// 25 -> 0). esc221: declared (v1, v2, p, v0, n, out, maxSq) so n arrives in EAX.
-// Projects p onto the plane of triangle (v0,v1,v2) with normal n (written to *out); false when p is
-// further than sqrt(maxSq) from the plane, otherwise moves *out onto the nearest point of the triangle.
-bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v0, const CVec4 *n, CVec4 *out, float maxSq)
-{
-    CONV_STACK(p);
-    CONV_STACK(v0);
-    CONV_STACK(maxSq);
-    CVec4 c = Vec4Add(Vec4Add(*v0, *v1), *v2) * 0.33333334f;
-    CVec4 pc;
-    pc = Vec4Sub(*p, c);
-    float dist = pc.Dot(*n);
-    if (dist * dist > maxSq)
-        return false;
-    CVec4 q = Vec4Sub(*p, *n * dist);
-    *out = q;
-    CVec4 qc = Vec4Sub(q, c);
-    CVec4 a, b, cr;
-    cr = Vec4Cross(Vec4Sub(*v0, c), *n);
-    if (cr.Dot(qc) > 0.0f) {
-        cr = Vec4Cross(Vec4Sub(*v1, c), *n);
-        if (0.0f >= cr.Dot(qc)) {
-            a = *v0;
-            b = *v1;
-        } else {
-            a = *v1;
-            b = *v2;
-        }
-    } else {
-        cr = Vec4Cross(Vec4Sub(*v2, c), *n);
-        if (cr.Dot(qc) > 0.0f) {
-            a = *v2;
-            b = *v0;
-        } else {
-            a = *v1;
-            b = *v2;
-        }
-    }
-    CVec4 qa = Vec4Sub(q, a);
-    CVec4 e = Vec4Sub(b, a);
-    if (0.0f >= qa.Dot(e)) {
-        *out = a;
-        return true;
-    }
-    if (Vec4Sub(q, b).Dot(e) >= 0.0f) {
-        *out = b;
-        return true;
-    }
-    CVec4 m = Vec4Cross(*n, e);
-    TriNormaliseOutOfLine(m);
-    float d = qa.Dot(m);
-    if (d > 0.0f)
-        *out -= m * d;
-    return true;
-}
-
-// FUNCTION: 0x001309f0
-// esc221: MATCH once TriProject was declared (v1, v2, p, v0, n, out, maxSq) (n now EAX: 4 -> 3) and the loop
-// steps `tri += 3;` before `normal++;` (the next-normal reload then takes ECX, 3 -> 0).
-float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out)
-{
-    float bestSq = 3.4028235e38f;
-    CVec4 bestPt;
-    const unsigned char *tri = mesh->tris;
-    const CVec4 *normal = mesh->normals;
-    for (int i = mesh->triCount; i > 0; i--) {
-        CVec4 n, v0, v1, v2;
-        n = *normal;
-        v0 = verts[tri[0]];
-        v1 = verts[tri[1]];
-        v2 = verts[tri[2]];
-        CVec4 hit;
-        if (TriProject(&v1, &v2, p, &v0, &n, &hit, bestSq)) {
-            CVec4 d = Vec4Sub(*p, hit);
-            float dSq = LengthSq(d);
-            if (bestSq > dSq) {
-                bestSq = dSq;
-                bestPt = hit;
-            }
-        }
-        tri += 3;
-        normal++;
-    }
-    if (bestSq < 3.4028235e38f) {
-        *out = bestPt;
-        return Sqrt(bestSq);
-    }
-    return 3.4028235e38f;
-}
-
-// FUNCTION: 0x00130b40
-void CPartProbe::Func_130B40(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out)
-{
-    CVec4 pt;
-    pt.v = _mm_add_ps(m_owner->m_40->b.v, _mm_mul_ps(t->v, _mm_sub_ps(m_owner->m_40->a.v, m_owner->m_40->b.v)));
-    if (type == 8) {
-        MeshClosest(mesh, verts, &pt, out);
-        return;
-    }
-    int best = -1;
-    float bestD = 3.4028235e38f;
-    for (int i = 0; i < mesh->edgeCount; i++) {
-        const unsigned char *e = mesh->edges + i * 12;
-        if (e[8] == type || e[9] == type) {
-            float d = Vec4Sub(verts[i], pt).Length();
-            if (bestD > d) {
-                bestD = d;
-                best = i;
-            }
-        }
-    }
-    if (best < 0) {
-        MeshClosest(mesh, verts, &pt, out);
-        return;
-    }
-    *out = verts[best];
-}
-
-// FUNCTION: 0x0012f9b0 AddHit
-// Records an impact in the first free hit slot (time <= 0), else the one with the least time left.
-void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t)
-{
-    CONV_STACK(pos);
-    CONV_STACK(t);
-    int i;
-    int idx = 0;
-    float best = 3.4028235e38f;
-    for (i = 0; i < 4; i++) {
-        if (obj->m_hits[i].dirTime.w <= 0.0f) {
-            idx = i;
-            break;
-        }
-        if (obj->m_hits[i].dirTime.w < best) {
-            best = obj->m_hits[i].dirTime.w;
-            idx = i;
-        }
-    }
-    SPartHitSlot *h = &obj->m_hits[idx];
-    h->pos = *pos;
-    float *d = (float *)obj + (idx * 3 + 9) * 4;
-    d[0] = dir[0];
-    d[1] = dir[1];
-    d[2] = dir[2];
-    obj->m_hits[idx].dirTime.w = t;
-    obj->m_hits[idx].kind = 3;
-}
-
 #pragma inline_depth(0)                 // the game calls CVec4::operator= (0x116A0) out of line here
 static __forceinline void PeAssignOutOfLine(CVec4 &d, const CVec4 &s) { d = s; }
 #pragma inline_depth()
@@ -1841,9 +1766,9 @@ void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float 
     *(CgsID *)&fx->m_owner = id;
     fx->m_047 = 1;
     fx->damage->m_101b = 1;
-    parts->Func_1298B0(intensity * 0.06f);
+    parts->Func_1298B0(intensity * krPartHitSwing);
     fx->m_17c = intensity;
-    PeAssignOutOfLine(fx->m_140, Vec4Add(ModelPartPos(parts, 4), ModelPartPos(parts, 5)) * 0.5f);
+    PeAssignOutOfLine(fx->m_140, Vec4Add(ModelPartPos(parts, 4), ModelPartPos(parts, 5)) * krPartHalf);
     CVec4 *dir = (CVec4 *)fx->m_150;
     dir->x = 0.0f;
     dir->y = 0.0f;
@@ -1912,1207 +1837,6 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
     }
 }
 
-// FUNCTION: 0x0012e3a0
-// esc249: matched once 0x1293D0 became an unpinned `__stdcall (part, fx, v)` (LTCG gives part EDX from that
-// body; the old pinned __fastcall with a dummy ECX made this caller emit `xor ecx,ecx`).
-void CPartFx::Func_12E3A0(int part)
-{
-    SPartPose *pose = m_pose;
-    CVec4 n;
-    n = pose->mats[part + 0x1C].row[0];
-    n.Normalise();
-    CVec4 diff;
-    diff = Vec4Sub(pose->mats[g_partPairTable[part] + 0x1C].row[3], pose->mats[part + 0x1C].row[3]);
-    float d = diff.Dot(n);
-    n = Vec4Sub(pose->mats[g_partPairTable[part] + 0x1C].row[3], n * d);
-    Func_1293D0(part, this, &n);
-}
-
-// i4p: with Func_12D640 called through a wrapper (SolveHitHinge below), Func_12E4D0's `this` stays in EAX only if its own
-// two callers use one as well (h18a).
-static __forceinline void RunHitStep(CPartDyn *dyn) { dyn->Func_12E4D0(); }
-
-// FUNCTION: 0x0012f820
-// (formerly not matching:  body and loop match; this arrives in EAX and is copied to ESI (loop pointer in EDI) where the game has this=EDI direct and the slot pointer in ESI; tried: loop forms (for n--, do-while), pointer declared first)
-// Ages the four hit slots: each live one (time > 0) is latched into the current-hit fields
-// (+0x140 pos, +0x150 direction, +0x17C time capped at the step, +0x180 cleared), its time
-// reduced by the step (20 x the frame time), 0x12E4D0 run and its kind count decremented.
-void CPartDyn::Func_12F820()
-{
-    float step = g_frameTime * g_k3A7950;
-    for (int i = 0; i < 4; i++) {
-        SPartHitSlot *h = &m_hits[i];
-        if (h->dirTime.w > 0.0f) {
-            *(float *)((char *)this + 0x17C) = MinF(step, h->dirTime.w);
-            *(CVec4 *)((char *)this + 0x150) = h->dirTime;
-            m_140 = h->pos;
-            *(float *)((char *)this + 0x180) = 0.0f;
-            h->dirTime.w -= step;
-            RunHitStep(this);
-            h->kind--;
-        }
-    }
-}
-
-// Views over the dynamics object for the p103_phys functions (offsets from the code).
-struct SPartPoseState { char pad00[0x1010]; float m_wear; unsigned char m_level; unsigned char m_flags; };
-extern float g_partWearHi;              // 0x005A8284 (.data)
-extern float g_partWearLo;              // 0x005A82A4 (.data)
-
-// FUNCTION: 0x0012c530
-// Advances the part's wear by (random + 1) * t and raises the level byte (0 -> 1 -> 2, setting a
-// change flag on 2) when it crosses the thresholds; the thresholds depend on the +0x38 field.
-void CPartDyn::Func_12C530(float t)
-{
-    CRandom *rng = (CRandom *)this;
-    float r = (float)(unsigned)rng->Int() * g_breakerRandScale;
-    SPartPoseState *pose = (SPartPoseState *)m_pose;
-    pose->m_wear += (r + 1.0f) * t;
-    // matching (esc580): two ternaries, each re-reading the +0x38 field, written with the default first (`!x ? 0.1 :
-    // g_lo`): VC merges them into one branch whose default arm sits after the first return like the game's.
-    float lo = !*(int *)((char *)this + 0x38) ? 0.1f : g_partWearLo;
-    float hi = !*(int *)((char *)this + 0x38) ? 0.25f : g_partWearHi;
-    pose = (SPartPoseState *)m_pose;
-    if (pose->m_wear > hi && pose->m_level != 2) {
-        pose->m_level = 2;
-        pose->m_flags |= 1;
-    } else if (pose->m_wear > lo && pose->m_level == 0) {
-        pose->m_level = 1;
-    }
-}
-
-// FUNCTION: 0x0012c670
-// Wears the part pose: every slot whose face (pose row dot the +0x150 direction) points against it
-// gets a clamped bump from the impact strength a, and once the strength passes the model's mean
-// threshold the second set of slots gets a randomised bump.
-void CPartDyn::Func_12C670(float a)
-{
-    // matching (permuter_near1103b, the SIB operand order of the pose reads; the plain form scored 9): loop 1 scales
-    // the index as `(i << 1) * 2 * 16`, loop 2 is a guarded do-while with `(i << 6)` and its dot in the function-scope
-    // d2, the random term keeps the `r = r` second definition and the bump add reads `0xf78 + pose` on the right.
-    // tidy1104 removed them in two groups and lost the match both times; which are needed one by one is untested.
-    float d2;
-    char *src = (char *)m_owner->m_40;     // the owner's part table (+0x0C/+0x0D slot counts, +0xE84/+0xE94 limits)
-    {
-        {
-            {
-                int i = 0;
-                while (i < *(signed char *)(src + 0xc)) {
-                    {
-                        float d = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((int)m_pose + (i << 1) * 2 * 16 + 0x1b0));
-                        if (d < 0.0f)
-                            m_pose->m_f90[i] += MinF(a * 0.002f, 0.1f);
-                    }
-                    src = (char *)m_owner->m_40;
-                    i++;
-                }
-            }
-        }
-        if ((*(float *)((char *)m_owner->m_40 + 0xe94) + *(float *)((char *)m_owner->m_40 + 0xe84)) * 0.5f > *(float *)((char *)this + 0x144)) {
-            {
-                int i = 0;
-                if (i < *(signed char *)((char *)m_owner->m_40 + 0xd)) {
-                    do {
-                        d2 = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((char *)m_pose + (i << 6) + 0x30));
-                        if (d2 < 0.0f) {
-                            CRandom *rng = (CRandom *)this;
-                            float r = g_breakerRandScale * rng->Int();
-                            r = r;  // matching: a second definition of r
-                            {
-                                ((float *)((char *)m_pose + 0xf78))[i] = ((float *)(0xf78 + (char *)m_pose))[i] + MinF(((r + 1.0f) * 0.5f) * a * 0.02f, 0.5f);
-                            }
-                        }
-                        i++;
-                    } while (i < *(signed char *)((char *)m_owner->m_40 + 0xd));
-                }
-            }
-        }
-    }
-}
-
-static __forceinline float UnitSign(float x)
-{
-    union { float f; unsigned int u; } s;
-    s.f = x;
-    s.u = (s.u & 0xbf800000) | 0x3f800000;
-    return s.f;
-}
-
-// FUNCTION: 0x0012f8e0
-// For the four part types with a pose/model slot: when the slot's pose-vs-model offset is at
-// least 0.01 and its sign differs from the sign of the current direction (+0x150), the direction
-// block is cleared. True when it was cleared.
-// MATCH_VOLATILE: the game runs both unit signs through one stack slot and compares register to
-// register; only a volatile union reused for both values gives that (esc180; esc116 tried 8 plain forms).
-bool CPartDyn::Func_12F8E0(int type)
-{
-    if (type == 0 || type == 1 || type == 4 || type == 5) {
-        int off = g_partSlotTable[type] << 6;
-        float d = *(float *)((char *)m_pose + off + 0x730) - *(float *)((char *)m_model + off + 0xA0);
-        if (0.01f > Abs(d))
-            return false;
-        MATCH_VOLATILE union { float f; unsigned int u; } s;
-        s.f = d;
-        s.u = (s.u & 0xbf800000) | 0x3f800000;
-        float sd = s.f;
-        s.f = m_150[0];
-        s.u = (s.u & 0xbf800000) | 0x3f800000;
-        if (!(sd == s.f)) {
-            ((CVec4 *)m_150)->v = _mm_setzero_ps();
-            return true;
-        }
-    }
-    return false;
-}
-
-// FUNCTION: 0x00128c30
-// The anchor point of one end of the part chain (index 0 or 3, paired with part 6 or 7): the
-// pose (rows 2/3 of matrix 0x1C+idx: pose+0x720/0x730) or model row blended by the model's scale,
-// with y moved by a fraction of the pair's y gap.
-// Matching shape (esc200): no model/matrix pointer locals (every m_model / m_pose access is its own
-// expression from this, so the game's per-arm scale loads and post-join m_model reload appear), and the
-// y offset as one `+=` of a ternary (an if/else on d put v.y in a register before the copy-out).
-CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
-{
-    int idx, other;
-    if (wide) {
-        other = 7;
-        idx = 3;
-    } else {
-        other = 6;
-        idx = 0;
-    }
-    CVec4 v;
-    if (fromModel) {
-        CVec4 t = m_model->ent[idx].a * m_model->scale[idx];
-        v.v = _mm_add_ps(m_model->ent[idx].b.v, t.v);
-    } else {
-        CVec4 t = m_pose->mats[0x1C + idx].row[2] * m_model->scale[idx];
-        v.v = _mm_add_ps(m_pose->mats[0x1C + idx].row[3].v, t.v);
-    }
-    float d = m_model->ent[other].b.y - m_model->ent[idx].b.y;
-    v.y += wide ? d * 0.4f : d * 0.5f;
-    return v;
-}
-
-struct SPartBox { CVec4 lo, hi; };      // +0x00, +0x10 corners; 0x20 bytes each, at source +0xEA0
-
-// ---- p357_phys: 0x12BEB0 ----
-struct SPartSndSrc { char pad00[0xD]; signed char count; char pad0E[0xBB0 - 0xE]; SPartSlot pts[7]; };   // owner->m_40
-struct SPartSndPose { char pad00[0x30]; SPartSlot slot[7]; char pad1F0[0x4B2 - 0x1F0]; unsigned char state[16]; char pad4C2[0xF78 - 0x4C2]; float f78[6]; float f90[12]; float fc0[8]; };
-
-// The boxes are plain 4-aligned slots and the moved-test CVec4 lives in this forceinline helper (calls nothing): with a
-// CDebugBox / CVec4 object in 0x12BEB0's own body, LTCG re-homes 0x14ECB0's EBX pos on the stack for the matched
-// 0x12AC70/0x12ACC0/0x12AD10 (esc43 rule 2, esc44).
-static __forceinline bool PartMoved(const CVec4 *a, const CVec4 *b)
-{
-    CVec4 d;
-    d.v = _mm_sub_ps(a->v, b->v);
-    return d.Length() > 0.5f;
-}
-
-static __forceinline int PartIndexOf4(CPartDyn *d)
-{
-    SPartModel *model = (SPartModel *)d->m_model;
-    for (int i = 0; i < ((SPartModel *)d->m_model)->count; i++) {
-        if (model->ids[i] == 4)
-            return i;
-    }
-    return -1;
-}
-
-// FUNCTION: 0x0012beb0 ?Func_12BEB0@CPartDyn@@QAEXMM@Z
-// Per-part effect update: starts the sound/effect pair for the parts at +0x184/+0x185 (scaled by
-// the blend at +0x178), re-arms the 0xF78 timers of parts that moved, and plays the follow-ups.
-void CPartDyn::Func_12BEB0(float a, float b)
-{
-    char st;    // matching: declared at the top (see the state read below)
-    CPartFx *fx = (CPartFx *)this;
-    struct { float f[8]; } box0, box1;  // CDebugBox layout, plain alignment (esc44)
-    ((CPhysicsDebug *)this)->GetBox(m_184, (CDebugBox *)&box0);
-    ((CPhysicsDebug *)this)->GetBox(m_185, (CDebugBox *)&box1);
-    if ((m_184 != 0) && (m_184 != 1)) {
-        if (m_185 == 0 || m_185 == 1) {
-            fx->Func_12AD10(m_185, (1.0f - m_178) * a, (1.0f - m_178) * b);
-            float tmp0 = a;
-            float tmp1 = (1.0f - m_178);
-            fx->Func_12A210(tmp1 * tmp0, (1.0f - m_178) * b, 1);
-        }
-    } else {
-        float bw = b * m_178;
-        fx->Func_12A8B0(2, m_184, 0, 1, a * m_178);
-        if (bw > 0.0f) {
-            if (g_ambientBank) {
-                g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw);
-            }
-        }
-        // matching: unsigned idx and the top-level `st` put m_pose in the SIB index of the state read
-        // (`mov al,[edi+eax+0x4b2]`, game order); int idx / a local unsigned char st swap them
-        unsigned int idx = PartIndexOf4(this);
-        st = idx[((SPartSndPose *)m_pose)->state];
-        if (st == 0 || st == 1) {
-            fx->Func_12A210(a * m_178, b * m_178, 1);
-            float r = ((CRandom *)this)->Int();
-            r *= g_breakerRandScale;
-            if (r < 0.1f)
-                ((SPartSndPose *)m_pose)->f90[idx] = ((SPartSndPose *)m_pose)->fc0[idx] + 1.0f;
-        }
-    }
-    {   // matching (tidy1104): this body is the permuter's text with only blocks/braces trimmed; renaming the locals
-        // tmp0/tmp1/bw2_0 (with a few parens and braces) made it differ by 16 instructions, restoring them matched
-        for (int i = 0; i < ((SPartSndSrc *)((SPartOwner *)m_owner)->m_40)->count; i++) {
-            SPartSndPose *pose = (SPartSndPose *)m_pose;
-            if (pose->f78[i] < 1.0f) {
-                SPartSndSrc *src = (SPartSndSrc *)((SPartOwner *)m_owner)->m_40;
-                if (PartMoved(&pose->slot[i].pos, &src->pts[i].pos))
-                    pose->f78[i] = 1.0f;
-            }
-        }
-    }
-    if (m_184 == 4 || m_184 == 5) {
-        float bw = b * m_178;
-        fx->Func_12A8B0(6, m_184, 4, 5, a * m_178);
-        if (bw > 0.0f) {
-            if (g_ambientBank)
-                g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw);
-        }
-        float bw2 = b * m_178;
-        fx->Func_12A8B0(5, m_184, 4, 5, a * m_178);
-        if (bw2 > 0.0f) {
-            const CVec4 *pos = &fx->m_matrix->row[3];
-            if (g_ambientBank) {
-                if (bw2 > *(float *)((char *)&g_trackAudio + 0x598))
-                    g_trackAudio.Func_14D5F0(pos, bw2, false);
-                g_trackAudio.Func_14EB00(pos, bw2);
-            }
-        }
-        float bw2_0 = a * m_178;
-        float bw3 = b * m_178;
-        fx->Func_12A8B0(3, m_184, 4, 5, bw2_0);
-        if (bw3 > 0.0f && g_ambientBank)
-            if (g_ambientBank)
-                g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw2_0);
-    } else {
-        if (m_185 == 4 || m_185 == 5) {
-            float b1 = (1.0f - m_178) * b;
-            fx->Func_12A8B0(6, m_185, 4, 5, a * (1.0f - m_178));
-            if (b1 > 0.0f) {
-                if (g_ambientBank)
-                    g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], b1);
-            }
-            fx->Func_12AC00(m_185, (1.0f - m_178) * a, (1.0f - m_178) * b);
-            float b2 = (1.0f - m_178) * b;
-            float a2 = (1.0f - m_178) * a;
-            fx->Func_12A8B0(3, m_185, 4, 5, a2);
-            if (b2 > 0.0f && g_ambientBank)
-                if (g_ambientBank)
-                    g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], a2);
-        }
-    }
-    if (m_184 == 2)
-        fx->Func_129D00(0, b * m_178, a * m_178);
-    else if (m_184 == 3)
-        fx->Func_129D00(1, b * m_178, a * m_178);
-}
-
-
-// FUNCTION: 0x0012c3f0
-// Index of the part whose box centre, taken through that part's pose matrix, is nearest to v
-// (-1 when the source has no parts). Matching shape (M6): the source pointer is assigned in the loop test
-// (`src = m_owner->m_40`, so the body reuses the test's load and `this` stays in EAX with -1 in EDX); the
-// box is a pointer local; one CVec4 `p` declared before the loop carries the centre into TransformPoint's
-// asm and then the difference (both stores kept: its address is in the asm's pointer home); int result.
-int CPartDyn::Func_12C3F0(const CVec4 *v)
-{
-    CONV_STACK(v);
-    int best = -1;
-    float bestD = 3.4028235e+38f;
-    char *src;
-    CVec4 p;
-    for (int i = 0; i < *(signed char *)((src = (char *)m_owner->m_40) + 0xC); i++) {
-        const SPartBox *box = (const SPartBox *)(src + 0xEA0) + i;
-        p = Vec4Add(box->hi, box->lo) * 0.5f;
-        CVec4 world = TransformPoint(*(const CMatrix *)((char *)m_pose + 0x180 + i * 0x40), p);
-        p = Vec4Sub(world, *v);
-        float d = LengthSq(p);
-        if (d < bestD) {
-            bestD = d;
-            best = i;
-        }
-    }
-    return best;
-}
-
-static __forceinline CVec4 ProbeEdgePoint(const CVec4 &o, const CVec4 &d, float s, float dy)
-{
-    CVec4 r = Vec4Add(o, d * s);
-    r.y += dy;
-    return r;
-}
-
-// z of an edge point as a fraction of the anchor segment, whose z extent is dz. Taking dz and dividing here keeps the
-// game's division after both edge points (0x130C80 175 -> 164; `inv` before the points divides at once).
-static __forceinline float ProbeUnitZ(const SPartAnchorOwner *owner, float z, float dz)
-{
-    return (z * 0.5f - owner->m_40->b.z) * (1.0f / dz);
-}
-
-// a - b built in one expression: the difference stays in the caller's expression tree and VC copies it there
-// (`subps xmm0,..; movaps xmm1,xmm0`), which Vec4Sub's named result prevents.
-static __forceinline CVec4 SubDirect(const CVec4 &a, const CVec4 &b)
-{
-    return CVec4(_mm_sub_ps(a.v, b.v));
-}
-
-// (m47x) Width of one end of the part for the test below. The equal choice leaves no code; it is there only for the match: it makes the
-// load of `b` a value with two uses (regorder.py: six values instead of five in the second length's block, so that length's square,
-// key 96, is coloured before the 0.05, key 88, which then takes XMM1 as in the game). A plain copy of `b` is not enough (22).
-static __forceinline float EndWidth(const CVec4 &a, const CVec4 &b, const void *used)
-{
-    CVec4 to;
-    to = b;
-    return Vec4Sub(a, used ? to : to).Length();
-}
-
-// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (MATCH; m47x 22 -> 0: EndWidth.
-// About 90 older forms of the width test (m4p, m10l, t8x) were 22-582. Older history: i1p
-// 80 -> 22:the corner heights through GetY() / SetY() (80 -> 32: the sums keep their written operand order), the dot arguments through
-// SubDirect (32 -> 22). Left: the 0.05 of the width tests is loaded into XMM1 before the first length ends, ours into XMM0 after it (37
-// comparison helpers and spellings: 22 or worse). Earlier notes: NONMATCHING 80; h8a no change, 154 more climbed forms;h7a no change: 356 climbed forms (sum order, compare direction, cap forms, q order, declarations); h4e no change: a hill climb over the operand / store order of the corner sums reaches only 75, MinF as a pointer / reference form 115, y sums in an array or in the fields 80-336; h2e 175 -> 80: ProbeUnitZ with 1 / dz inside (164), a box local plus m_state re-read for the front height difference (105), front / rear declared and then assigned (84), B0 before A0 (80). Not applied: the permuter reaches 32 with three meaningless aliases that only work together (a second pointer for e2 from the top, one for verts before the corner probes, and the index 3 in a local). Left: o8->y's sum goes into XMM1 (game XMM0) and shifts the pushes, the 0.05 of the width tests is loaded after the first length (game before it, XMM1), load order of *c1 / *c3; neutral: o8 sum order / parentheses / through y4, width test through inline helpers, a named width or 0.05f literal. Superseded notes: w49ai:the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
-// Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
-// fixed fractions along the part's axes (types 8, then 7 and 6), then keeps the two edge vectors apart by at
-// least 0.2 and pulls the two extra points onto their edges when they fall behind.
-void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
-                                CVec4 *o5, CVec4 *o6, CVec4 *o7, CVec4 *o8, CVec4 *c1, CVec4 *c2, CVec4 *c3, CVec4 *c4,
-                                const SPartMesh *mesh, const CVec4 *verts)
-{
-    *o1 = m_box->v830;
-    *o5 = m_box->v770;
-    *o3 = m_box->v870;
-    *o7 = m_box->v7b0;
-    *o2 = *o1;
-    *o6 = *o5;
-    *o4 = *o3;
-    *o8 = *o7;
-    CVec4 p;
-    p = Vec4Sub(*o1, m_box->v810 * 0.5f * m_s[0]);
-    float y1 = p.GetY();
-    p = Vec4Sub(*o5, m_box->v750 * 0.5f * m_s[1]);
-    float y2 = p.GetY();
-    p = Vec4Sub(*o3, m_box->v850 * 0.5f * m_s[2]);
-    float y3 = p.GetY();
-    p = Vec4Sub(*o7, m_box->v790 * 0.5f * m_s[3]);
-    float y4 = p.GetY();
-    o1->SetY(y1);
-    o5->SetY(y2);
-    o3->SetY(y3);
-    o7->SetY(y4);
-    o2->SetY(y1 + m_s[0]);
-    o6->SetY(y2 + m_s[1]);
-    o4->SetY(y3 + m_s[2]);
-    o8->SetY(y4 + m_s[3]);
-
-    CPartProbe *probe = (CPartProbe *)this;
-    probe->Func_130B40(&g_partProbeAxis[0], mesh, verts, 8, e1);
-    probe->Func_130B40(&g_partProbeAxis[1], mesh, verts, 8, e2);
-    probe->Func_130B40(&g_partProbeAxis[2], mesh, verts, 8, e3);
-    probe->Func_130B40(&g_partProbeAxis[3], mesh, verts, 8, e4);
-    float cap = m_box->v7f0.y;
-    e1->y = MinF(cap, e1->y);
-    e3->y = MinF(cap, e3->y);
-
-    float dz = m_owner->m_40->a.z - m_owner->m_40->b.z;
-    SPartBoxState *c = m_state;
-    const SPartBoxCorners *box = m_box;
-    // front's height difference goes through m_state again: the game copies the pointer to a second register for it
-    CVec4 front;
-    front = ProbeEdgePoint(box->v7f0, box->v7e0, c->fa7c, (m_state->f264 - m_state->f164) * 0.4f);
-    float z0 = ProbeUnitZ(m_owner, front.z, dz);
-    CVec4 rear;
-    rear = ProbeEdgePoint(box->v730, box->v720, c->fa70, (m_state->f224 - m_state->f0a4) * 0.5f);
-    float z1 = ProbeUnitZ(m_owner, rear.z, dz);
-    CVec4 q, q2, r, s;
-    q.x = 1.0f; q.y = 1.0f; q.z = z0;
-    q2.x = 0.0f; q2.y = 1.0f; q2.z = z0;
-    r.x = 1.0f; r.y = 1.0f; r.z = z1;
-    s.x = 0.0f; s.y = 1.0f; s.z = z1;
-    probe->Func_130B40(&q, mesh, verts, 7, c1);
-    probe->Func_130B40(&q2, mesh, verts, 7, c2);
-    probe->Func_130B40(&r, mesh, verts, 6, c3);
-    probe->Func_130B40(&s, mesh, verts, 6, c4);
-
-    if (Vec4Sub(*c1, *c2).Length() < g_k3A69BC || EndWidth(*c3, *c4, verts) < g_k3A69BC) {
-        probe->Func_130B40(&q, mesh, verts, 8, c1);
-        probe->Func_130B40(&q2, mesh, verts, 8, c2);
-        probe->Func_130B40(&r, mesh, verts, 8, c3);
-        probe->Func_130B40(&s, mesh, verts, 8, c4);
-        float y = m_owner->m_40->a.y;
-        c1->y = y;
-        c2->y = y;
-        c3->y = y;
-        c4->y = y;
-    }
-    CVec4 B0;
-    B0 = *c3;
-    CVec4 A0;
-    A0 = *c1;
-    CVec4 d1v = Vec4Sub(A0, B0);
-    CVec4 d2v = Vec4Sub(*c2, *c4);
-    if (d1v.Length() < 0.2f || d2v.Length() < 0.2f) {
-        c1->z = c1->z + 0.1f;
-        c3->z = c1->z - 0.1f;
-        c2->z = c1->z + 0.1f;
-        c4->z = c1->z - 0.1f;
-        B0 = *c3;
-        A0 = *c1;
-        d1v = Vec4Sub(A0, B0);
-        d2v = Vec4Sub(*c2, *c4);
-    }
-    d1v.Normalise();
-    if (d1v.Dot(SubDirect(*e2, A0)) < g_k3A69BC || d1v.Dot(SubDirect(*e2, B0)) < g_k3A69BC) {
-        *e2 = *e1;
-        e2->y = c1->y * 0.6f + e1->y * 0.4f;
-    }
-    d2v.Normalise();
-    if (d1v.Dot(SubDirect(*e4, *c2)) < g_k3A69BC || d2v.Dot(SubDirect(*e4, *c4)) < g_k3A69BC) {
-        *e4 = *e3;
-        e4->y = c2->y * 0.6f + e3->y * 0.4f;
-    }
-}
-
-// FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUCPartBoxProbe@@PAUSPartRefitHull@@PBUCVec4@@@Z
-// i7p: probe is the first parameter: the caller 0x12E4D0 completes the hull address before it pushes the probe.
-// esc249: the call tail matched with PartBoxFit declared (ref, box, scale) and PartBoxFromVerts (src, box): the
-// game sets box (EAX) before ref/src (ECX/EDX), i.e. the box is the later-declared argument (R9); both callees
-// keep box=EAX from their bodies. Also needed 0x130C80's this=EDX (no `b = m_box` local there).
-// Rebuilds a part's collision hull from fresh vertices: copies them in, recomputes every triangle's plane
-// (unit normal, w = -n.v0; (0,0,1) for a degenerate one), lets the probe fit sixteen corner records to
-// the mesh (0x130C80), then derives the part box and the twelve-point hull from them (the sixteen records
-// are the vertex array the shared global 0x478A48 points at while the box is fitted).
-// Xbox: `hull` arrives in ESI (LTCG), two stack dwords, callee-pop.
-void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const CVec4 *src)
-{
-    for (int i = 0; i < hull->numVerts; i++)
-        hull->verts[i] = src[i];
-    for (int i = 0; i < hull->numTris; i++) {
-        int a = hull->tris[i * 3];
-        CVec4 n = Vec4Cross(Vec4Sub(hull->verts[hull->tris[i * 3 + 2]], hull->verts[a]),
-                            Vec4Sub(hull->verts[hull->tris[i * 3 + 1]], hull->verts[a]));
-        if (LengthSq(n) < kVec4ZeroLenSq) {
-            n.x = 0.0f;
-            n.y = 0.0f;
-            n.z = 1.0f;
-        } else {
-            n.Normalise();
-        }
-        CVec4 *pl = &hull->planes[i];
-        pl->x = n.x;
-        pl->y = n.y;
-        pl->z = n.z;
-        hull->planes[i].w = 0.0f - n.Dot(hull->verts[a]);
-    }
-    SPartVert recs[16];
-    SPartBoxPts box;
-    probe->Func_130C80(&recs[0].pos, &recs[1].pos, &recs[2].pos, &recs[3].pos, &recs[4].pos, &recs[5].pos,
-                       &recs[6].pos, &recs[7].pos, &recs[8].pos, &recs[9].pos, &recs[10].pos, &recs[11].pos,
-                       &recs[12].pos, &recs[13].pos, &recs[14].pos, &recs[15].pos, (const SPartMesh *)hull, src);
-    g_partVerts.verts = recs;
-    g_partVerts.mesh = hull;
-    PartBoxFit(&g_partVerts, &box, probe->m_s);
-    SPartBoxPts *r = PartBoxFromVerts(&g_partVerts, &box);
-    BuildHull128180((CPartHull *)&g_partVerts, (const CVec4 *)r);
-}
-
-#pragma inline_depth(0)                 // the game calls Normalise, Length, IsNearZero, TransformPoint/Direction, operator*= out of line here
-// Scale vectors of the speed step below (.data 0x40AF40 / 0x40AF50; placeholder names).
-extern CVec4 g_debrisScaleA;            // 0x0040AF40
-extern CVec4 g_debrisScaleB;            // 0x0040AF50
-
-// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5M_N@Z (h1e 35 -> MATCH: the owner id is ONE 64-bit store after the car store, `*(CgsID *)fx->m_008 = owner`; two dword stores took the car's load early. History: f42j: `bool one2` in every declaration (37 -> 35); f42g: the last parameter is a bool in the game (`mov al,[ebp+0x30]; test al,al`; the 10 declarations in 5 TUs say int): testing it as `(char)one2` here scores 35 in the harness; not in, the type should change in all declarations together (the relink could not judge it: recompiling this TU into the f42 snapshot loses 0x12F9B0 with or without the change, relinks f42g_r1 / f42g_r2). The NormaliseLook stand-in is now the real 0xAB-byte body (ptrescape ESCAPES-OURS): neutral; for the car store no change or worse: an int-pointer slot 36, a block-scoped car local 35, AssignRef on m_01c 64, on m_17c 157, on both 201. Before: 58; f16a, no change:the whole diff hangs on the car copy: ours emits `mov eax,[car]; mov [esi+0x1c],eax` right after the +0xC store, while EAX is free; the game first loads the switch value (+0x38) into EAX, so the copy waits for EDX (after the +0x3C store) and every later EAX/ECX/EDX temp is one step on. Same code from: m_01c stored before m_17c, a `sizeClass = fx->m_038` local read before the stores. w9d 138 -> 58: (1) behaviour fix: `if (one != 2)` (was `c != 2`; the game's edi holds `one` there since 0x12FBBF and c is dead after the size-class test): 138 -> 125; (2) the height reads through the `def` parameter (`((const SCarDefinition *)def)->model`, the game's EBX = def until the height test), not fx->def: ours no longer parks def in ECX at entry, so c arrives in ECX and the entry convention is the game's regs[eax ecx] ret 0x2c (conv SAME): 125 -> 58; left: the car store loads `[ebp+0xc]` before the two/one stores (game after), the TransformPoint/Direction argument leas use ECX/EDX where the game uses EAX/ECX, one stack slot (+0x10 vs +0x14); a parameter reorder (esc224) leaves both register params on the stack, tried); esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK. esc433: all three game sites pass ecx = 0xc (0x12de9, 0x12ec9, 0x1110e2); a second driver call site (12 again) and CONV_STACK_ASM(def) on top of CONV_STACK: no change (c stays at [ebp+8]; ours caches `one` in EDI at entry where the game loads it at 0x12fbbf, so no callee-saved home is left for c); esc450 305 -> 138: `d.v = dir->v` (operator= was a call under depth(0)), `if (0.0f >= dist) return`, switch case 1 as its own arm (the game's dec/je chain), the matrix copied row by row through a `src` pointer (4 movaps, was rep movsd), the scale push as if/else (the game's je/push/jmp/push), `if (1.0f >= fx->m_024)`; left: the convention (c=ECX->EDI) and the stores that follow from it)
-// Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
-// definition and model, normalises the launch direction (flattened when it is mostly vertical and the
-// piece is close), picks the size class (3 for part types 6..10, else 1 for tall models, with a few
-// special car ids), scales the speed by the class, takes the part matrix and the world position and
-// direction, copies the per-part values, then fast-tracks it (airborne) or finds the nearest parts and
-// splits part of the speed off as a hit (AddHit) before updating (0x12E4D0).
-void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
-                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
-                                float dist, bool one2)
-{
-    CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
-    // g17: no pin on `dir`. A pin on a pointer parameter (CONV_STACK or CONV_STACK_ASM) makes every caller treat
-    // the pointee as escaped: Func_1270D0 0x1270D0 then gave its `d` a slot of its own (frame 0x4C for the
-    // game's 0x3C) in the whole-program link. The game's body only reads *dir; `pos` does escape there.
-    CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dist); CONV_STACK(one2);
-    SCarPartFx *fx = (SCarPartFx *)block;
-    CPartDyn *dyn = (CPartDyn *)block;
-    fx->damage = (SCarDamage *)damage;
-    if (!damage)
-        return;
-    fx->def = (SCarDefinition *)def;
-    if (!def)
-        return;
-    fx->model = fx->def->model;
-    if (!fx->model)
-        return;
-    if (0.0f >= dist)                   // esc450: the game's `comiss 0,dist; jae` (esc449)
-        return;
-    if (fx->m_046 && one == 2)
-        return;
-    CVec4 d;
-    d.v = dir->v;                       // esc450: movaps in the game; `d = *dir` called operator= under depth(0)
-    d.Normalise();
-    if (dist < 1500.0f && d.y > 0.9f) {
-        d *= dist;
-        d.y = 0.0f;
-        dist = d.Length();
-        if (IsNearZero(dist))
-            return;
-        d.Normalise();
-    }
-    const SCarDefinition *dd = (const SCarDefinition *)def;
-    float height = dd->model->anchorA.z - dd->model->anchorB.z;   // esc231: +0xE88/+0xE98 (was .y); w9d: through the `def` param (the game's EBX)
-    if (c >= 6 && c <= 10) {
-        fx->m_038 = 3;
-    } else {
-        if (height > 5.5f)
-            fx->m_038 = 1;
-        else
-            fx->m_038 = 0;
-        if (owner == 0x7704283867D5A000ULL || owner == 0x7704283867FCB000ULL || owner == 0x770428386823C000ULL ||
-            owner == 0x7704283866EE2E00ULL || owner == 0x790798FBA1422A00ULL)
-            fx->m_038 = 1;
-        else if (owner == 0x77042838671E0800ULL)
-            fx->m_038 = 2;
-    }
-    fx->m_03c = two;
-    fx->m_040 = one;
-    fx->m_17c = dist;
-    fx->m_01c = (int)car;
-    fx->m_owner = owner;                // h1e: one 64-bit store here (two dword stores: 35; elsewhere in the run: 6-38)
-    *(int *)((char *)fx + 0x188) = 0;
-    switch (fx->m_038) {
-    case 0:
-        fx->m_17c = dist * 0.0003125f;
-        break;
-    case 2:
-        fx->m_17c = dist * 0.000208333338f;   // 1/4800 (0x395A740E at 0x3B1E74; esc208: was 0.00020833333f)
-        break;
-    case 1:                             // esc450: own arm (the game's test/dec/je/dec/je chain)
-        fx->m_17c = dist * 0.00015625f;
-        break;
-    default:
-        fx->m_17c = dist * 0.00015625f;
-        break;
-    }
-    if (fx->m_046)
-        fx->m_17c = fx->m_17c * 1.5f;
-    CMatrix mat;                        // esc450: four movaps row copies (an aggregate copy is rep movsd)
-    const CMatrix *src = &fx->def->m;
-    mat.row[0].v = src->row[0].v;
-    mat.row[1].v = src->row[1].v;
-    mat.row[2].v = src->row[2].v;
-    mat.row[3].v = src->row[3].v;
-    NormaliseLook(&mat);
-    *(CVec4 *)&fx->m_140 = TransformPoint(mat, *pos);
-    *(CVec4 *)fx->m_150 = TransformDirection(mat, d);
-    for (int i = 0; i < fx->def->model->numParts; i++)
-        fx->m_160[i] = fx->damage->partF90[i];
-    if (fx->m_17c > 5.0f)
-        dyn->Func_12C670(fx->m_17c);
-    CVec4 *v = (CVec4 *)fx->m_150;
-    if (dyn->Func_12E450()) {
-        fx->m_17c = fx->m_024 * fx->m_17c;
-    } else {
-        float t = fx->m_17c;
-        v->v = _mm_mul_ps(v->v, _mm_load1_ps(&t));
-        if (fx->m_046)
-            *v *= g_debrisScaleB;
-        else
-            *v *= g_debrisScaleA;
-        if (one != 2) {                 // w9d: the game compares the `one` stack param here (edi = [ebp+0x20] since 0x12FBBF), not the type
-            fx->m_17c = v->Length() * fx->m_024;
-            fx->m_150[1] = fx->m_150[1] / fx->m_024;
-        }
-        if (fx->m_17c < 1.52587891e-05f)
-            return;
-        if (IsNearZero(*v))
-            return;
-        v->Normalise();
-        if (*(int *)((char *)fx->model + 0xAC0)) {
-            ((CPartFx *)fx)->NearestParts(&fx->m_140, (char *)&fx->pairA, (char *)&fx->pairB, &fx->m_178);
-            dyn->Func_12F8E0(fx->pairA);
-            dyn->Func_12F8E0(fx->pairB);
-        }
-    }
-    if (1.0f >= fx->m_024)
-        fx->m_024 = 3.0f;
-    fx->m_17c = fx->m_17c * 0.0125f;
-    // BEHAVIOUR FIX (agent 22, 2026-11-25): this local was named `cl`, which inline asm reads as the register CL
-    // (number 1): `movss cl, xmm0` assembled as `movss xmm1, xmm0` and the clamped value never reached the
-    // variable, so m_17c / m_180 got a stale stack slot (0 on the PC) and every hit through here did no damage.
-    float clamped;
-#if defined(_M_IX86)
-    // HAND-ASM: ClampF (core/maths.h) expanded because inline_depth(0) keeps the helper out of line
-    // (w61c: the _mm_min_ss / _mm_max_ss intrinsic form scores 58 -> 154; w62a: a __forceinline ClampF wrapper 58 -> 158).
-    {
-        float hi = 1.0f, lo = 0.0f, x = fx->m_17c;
-        __asm movss xmm0, x
-        __asm maxss xmm0, lo
-        __asm minss xmm0, hi
-        __asm movss clamped, xmm0
-    }
-#else
-    clamped = fx->m_17c < 0.0f ? 0.0f : (fx->m_17c > 1.0f ? 1.0f : fx->m_17c);
-#endif
-    fx->m_17c = clamped;
-    fx->m_180 = clamped;
-    if (!one2) {                        // f42g: the game tests the byte (`mov al,[ebp+0x30]; test al,al`): a bool parameter, see the note
-        float lim = g_frameTime * g_k3A7950;
-        if (clamped > lim) {
-            AddHit(fx->m_150, dyn, &fx->m_140, clamped - lim);
-            fx->m_17c = lim;
-        }
-    }
-    dyn->Func_12E4D0();                 // q4x: not RunHitStep, which the final link kept as a second function and called here
-}
-#pragma inline_depth()
-
-// FUNCTION: 0x00131780
-void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out)
-{
-    CVec4 a, b, c, d, e, f, g, h;
-    const SPartMeshVerts *m = (const SPartMeshVerts *)mesh;
-    probe->Func_130B40(&g_partProbeT[0], mesh, m->verts, 8, &a);
-    probe->Func_130B40(&g_partProbeT[1], mesh, m->verts, 8, &b);
-    probe->Func_130B40(&g_partProbeT[2], mesh, m->verts, 8, &c);
-    probe->Func_130B40(&g_partProbeT[3], mesh, m->verts, 8, &d);
-    probe->Func_130B40(&g_partProbeT[4], mesh, m->verts, 8, &e);
-    probe->Func_130B40(&g_partProbeT[5], mesh, m->verts, 8, &f);
-    probe->Func_130B40(&g_partProbeTZero, mesh, m->verts, 8, &g);
-    probe->Func_130B40(&g_partProbeT[6], mesh, m->verts, 8, &h);
-    out[0] = b.y - a.y;
-    out[1] = f.y - e.y;
-    out[2] = d.y - c.y;
-    out[3] = h.y - g.y;
-    for (int i = 0; i < 4; i++)
-        out[i] = MaxF(out[0], g_k3A69BC);
-}
-
-// ---- p357_phys: 0x12C860 ----
-extern CVec4F g_partAngleAxis0;  // 0x0040AF60
-extern CVec4F g_partAngleAxis;  // 0x0040AF70
-extern CVec4F g_partAngleAxis2;  // 0x0040AF80
-struct SPartCarRef { char pad00[0x215]; char kind; };   // +0x215
-struct SPartKindSrc { char pad00[0xC]; signed char count; char pad0D[0xAC4 - 0xD]; int ids[8]; };
-static __forceinline float PartSign(float v)
-{
-    union { float f; unsigned u; } c;
-    c.f = v;
-    c.u = (c.u & 0xBF800000u) | 0x3F800000u;
-    return c.f;
-}
-
-// The rate at which the wear timers advance: 0.5 for a car of kind 1-3 whose +0x13F4 record has the +0x15D6 flag,
-// 0 for the two special models (ids 0xA1192600 / 0xA11A2000, 0x790798FB), otherwise 1 (0.3 in a replay for the
-// other kinds). The game reaches the shared tail with a goto: early returns of an inlined helper.
-static __forceinline float PartTimeScale(CPartDyn *dyn)
-{
-    // f32a: the car pointer is the member re-read at each use (the game keeps its second `test eax,eax; je` after
-    // the kind test: a named local lets VC thread it away), and the model id is one 64-bit compare per value.
-#define PART_CAR (*(SPartCarRef **)((char *)dyn + 0x1C))
-    if (PART_CAR && (PART_CAR->kind == 1 || PART_CAR->kind == 2 || PART_CAR->kind == 3) &&
-        *(char *)(*(char **)((char *)PART_CAR + 0x13F4) + 0x15D6))
-        return 0.5f;
-    if (PART_CAR) {
-        unsigned __int64 id = *(unsigned __int64 *)((char *)dyn + 8);
-        if (id == 0x790798FBA1192600ui64 || id == 0x790798FBA11A2000ui64)
-            return 0.0f;
-    }
-    if (!g_game.IsShowingReplay() || !PART_CAR)
-        return 1.0f;
-    char c = PART_CAR->kind;
-#undef PART_CAR
-    if (c == 1 || c == 2 || c == 3)
-        return 1.0f;
-    return 0.3f;
-}
-
-// m4p (4): accessor helpers, index-first spellings and volatile reads, 19 forms, 4-47.
-// m12l (4): 24 forms: a hand-stepped offset 109-202, a second counter 4-5, a self store 5-9, one reference per read 4-7.
-// m10l (4): the counter through the reference in other accesses 4-9, copied out with memcpy 5-10; 13 forms.
-// FUNCTION: 0x0012c860 ?Func_12C860@CPartDyn@@QAEXXZ (MATCH, t1x 4 -> 0: the order of base and index follows the number of
-// symbols in front of the loop (core/deadlocals.h; 192 to 320 dead locals all give 0, 0 give 10), so the plain statements are right: a `for` over
-// the owner's list, no named list pointer, no `const int &n`. Superseded notes: m2p 10 -> 4: `const int &n = i` as the index of the wear store in BOTH arms that
-// write it (either arm alone: no change). Left: the four offsets read once per pass (0xFD8, 0xFA8, the model id, the kind byte) still come out [offset + pointer];
-// 57 forms: the reference on those reads (4-6) or on the first compare (9-14), typed arrays, equal-arm ternaries (4-326). Before: 10; f39f 34 -> 10: all 24 stack-slot rows gone with GetBoxFrom's Split min / max blocks each in its own scope with its own `pb = out; pa = &out->max` (pb first); the function-scope o1 / o2 + reassigned pa crossed the two pointer homes AND swapped the loop's matrix-offset / sign slots (+0x14 / +0x1C); other forms: one o and one pa assigned once = the game's slots but no re-store before the max block (38), one o assigned twice 61, `mov edi, out` directly 111-135, scoped pa-then-pb 22, min / max as inline helpers (collisionhull.h's Vec4Min / Vec4Max, or TU-local ones taking pointers, six identifier sets) 118: pointer and loop slots right but `pos = anchor` is merged away and +0x20 / +0x30 swap; the same scoped blocks outside `if (Split)` also 118. Left: the 10 `[ecx+esi-0x48]` rows below. f32a 443 -> 34,insns 405 of 405: (i) every pose access re-reads m_pose (POSE_F / POSE_STATE; no `char *pose` + float pointers): the game's reload of [this+0x14] per block, its re-read of the wear value at each compare and the +0xFD8 induction offset (443 -> 378); (ii) PartTimeScale re-reads the car member at each use (the game's second `test eax,eax; je` survives) and compares the model id as one unsigned __int64 (378 -> 307); (iii) the model search is a plain `for` with a found index, `idx = -1` before it and `idx >= 0` after (307 -> 172); (iv) PartSign(..) sits inside Func_129640's argument, no `float s` local: the game's 0xB4 frame (172 -> 34). Left, 34: 10 rows `[ecx+esi-0x48]` (game: pose pointer, offset) vs `[esi+ecx-0x48]`, NOT 0x123000's answer (r1: a source `off` inside the guard is 145-197 here, the other `K + i * 4` users get their own temps and the single-use load comes out pointer first; the game's offset is compiler-made). r1 reproduced the game's exact pattern in a toy only as the THIRD of three loops with this body in one function: the order of a compiler-made offset against a pointer follows the optimiser's history of earlier strength-reduced loops, not the statement (docs/research/batches/r1.md, build/agent_r1/lab8.cpp R5); the game also has `[edi+ecx+0xadc]` (i, load) where ours has (load, i), six spellings of the kind read: same; 24 slot rows: the matrix offset's stack home is +0x14 in the game and +0x1C in ours, the sign temporary the reverse, and the two Split pointer slots +0x14/+0x18 are crossed (PartSign as a pointer cast / copy: same 34; `unsigned u` result: 106). Earlier, w43d 1017 -> 443: (1) `this` was on the stack in ours: its caller Func_12E4D0 is an aligned body, so the call goes through a `static __forceinline MarkParts(this)` wrapper (esc105): this=EAX copied to EBX as the game; (2) the final box block is parts 0 and 1's GetBox expanded as in 0x12EBA0 (`GetBoxFrom<true>(dbg, k, anchors[g_partSlotTable[k]].b, &bk)`, the game's inlined CVec4 model-anchor maths and the Split min/max asm: the draft's hand-written loop was 117 instructions short), ratios read the pose value at each use; (3) f = PartTimeScale helper (early returns = the game's goto), the loop as `if (a > b) *f90 = 1000 else { if (v > fc0) {state 0/1 -> wear} else if (v > fa8 && state == 0) {..} }` (the game's arm order and branch directions), the axis pick as `switch (kind) {0, 1, default}`; left: (a) the game keeps a redundant `test eax,eax; je` of the car pointer after the kind test and lays the `lo == 0xA11A2000` arm inline (ours drops the test and moves the arm to the loop head: tried `car && ..` / `if (car)` forms, same); (b) the loop's induction pointer is &pose->fd8[i] (esi = 0xFD8) in the game, &f90[i] (0xF90) in ours whatever the first-read order (fd8 first, `lim = fd8 * f` first, swapped compare: no change), which moves the loop's register homes (i in EDI/ECX, pose in ECX/ESI) and 53 slot rows; earlier: re-enabled esc44 (no MATCH lost); first-draft translation of the Ghidra flow, compiles but not diffed beyond the call set-ups; real extent is 0x12c860-0x12cee6 (the start list false-cuts it at 0x12cdc0); known: the final box block uses the leaked loop index i (state[count]) as in the game; tried: one compile)
-// Per-part wear/flip update: advances each part's timer from its blend factor (by car kind), rotates
-// parts that pass their thresholds, and marks the 0xF90 slot when the tracked part leaves its box.
-void CPartDyn::Func_12C860()
-{
-    float f = PartTimeScale(this);
-    // t1x: only for the match, no code (4 x 64; 3 and 5 match too): the original had about 750 more symbols in front of the loop.
-    DEAD_LOCALS_64();
-    DEAD_LOCALS_64();
-    DEAD_LOCALS_64();
-    DEAD_LOCALS_64();
-    int i = 0;
-    {
-        {
-            for (; i < ((SPartKindSrc *)((SPartOwner *)m_owner)->m_40)->count; i++) {
-                // f32a: every access goes through m_pose again (the game reloads [this+0x14] per block and re-reads
-                // the wear value at each compare); a `char *pose` local with four float pointers kept one pointer for
-                // the whole iteration and made +0xF90 the induction offset (the game's is +0xFD8).
-#define POSE_F(k) (*(float *)((char *)m_pose + (k) + i * 4))
-#define POSE_STATE (*(unsigned char *)((char *)m_pose + 0x4B2 + i))
-                if (POSE_F(0xF90) - m_160[i] > POSE_F(0xFD8) * f) {
-                    POSE_F(0xF90) = 1000.0f;
-                } else {
-                    if (POSE_F(0xF90) > POSE_F(0xFC0)) {
-                        unsigned char st = POSE_STATE;
-                        if (st == 0 || st == 1)
-                            POSE_F(0xF90) = POSE_F(0xFC0) + 1.0f;
-                    } else if (POSE_F(0xF90) > POSE_F(0xFA8) && POSE_STATE == 0) {
-                        if (((SPartKindSrc *)((SPartOwner *)m_owner)->m_40)->ids[i] == 4 && ((CRandom *)this)->Float() < 0.5f) {
-                            POSE_F(0xF90) = POSE_F(0xFC0) + 1.0f;
-                        } else {
-                            POSE_STATE = 1;
-                            unsigned char kind = *((unsigned char *)((SPartOwner *)m_owner)->m_40 + 0xADC + i);
-                            CVec4 axis;
-                            switch (kind) {
-                            case 0: axis = g_partAngleAxis0; break;
-                            case 1: axis = g_partAngleAxis; break;
-                            default: axis = g_partAngleAxis2; break;
-                            }
-                            // f32a: the sign helper inside the argument (a named `float s` took its own slot and a
-                            // 16-byte bigger frame; the game signs the value in the union's slot and multiplies).
-                            *(CMatrix *)((char *)m_pose + 0x180 + i * 0x40) =
-                                Func_129640((const CMatrix *)((char *)m_pose + 0x180 + i * 0x40),
-                                            PartSign(*(float *)((char *)((SPartOwner *)m_owner)->m_40 + 0xAFC + i * 4)) * -5.0f,
-                                            &axis, 0);
-                        }
-                    }
-                }
-            }
-#undef POSE_STATE
-#undef POSE_F
-        }
-    }
-    SPartModel *model = (SPartModel *)m_model;
-    // f32a: a plain search with a found index (-1 = none); the game threads the not-found exit to its own epilogue
-    // and keeps `test idx; jl` on the found path. The draft's while-with-returns form lost 130 points.
-    int idx = -1;
-    for (int k = 0; k < model->count; k++) {
-        if (model->ids[k] == 4) {
-            idx = k;
-            break;
-        }
-    }
-    char *pose = (char *)m_pose;
-    if (idx >= 0 &&*(unsigned char *)(pose + 0x4B2 + i) == 0) {
-        // Parts 0 and 1's GetBox (0x128D40) expanded as in 0x12EBA0; GetBox leaves the lane minima in .max and
-        // the maxima in .min.
-        CDebugBox b0, b1;
-        CPhysicsDebug *dbg = (CPhysicsDebug *)this;
-        { CVec4 r = ((SCarPartModel *)m_model)->anchors[g_partSlotTable[0]].b; GetBoxFrom<true>(dbg, 0, r, &b0); }
-        { CVec4 r = ((SCarPartModel *)m_model)->anchors[g_partSlotTable[1]].b; GetBoxFrom<true>(dbg, 1, r, &b1); }
-        float fr1 = 0.0f, fr2 = 0.0f;
-        if (b0.min.y - b0.max.y > 0.0f)
-            fr1 = (*(float *)((char *)m_pose + 0x734 + idx * 0x40) - b0.max.y) / (b0.min.y - b0.max.y);
-        if (b1.min.y - b1.max.y > 0.0f)
-            fr2 = (*(float *)((char *)m_pose + 0x734 + idx * 0x40) - b1.max.y) / (b1.min.y - b1.max.y);
-        if (fr1 > 0.3f || fr2 > 0.3f) {
-            float *f90 = (float *)((char *)m_pose + 0xF90) + i;
-            *f90 = *((float *)((char *)m_pose + 0xFC0) + i) + 1.0f;
-        }
-    }
-}
-
-
-// FUNCTION: 0x0012d460
-// w1b MATCH (26 -> 0): a named row pointer `CVec4 *tmp0 = m_pose->mats[0x1F].row` used ONLY for the first
-// origin read (`d.x - tmp0[3].x`; the later reads stay m_pose->mats[0x1F]...) gives the game's m_pose-in-EAX
-// early and the late `mov edi,eax` copy; `unsigned int a` plus `wide = ..; b = ..` stored in that order in
-// case 0 give the case-arm moves, the result is returned through `diff` (the permuter, 12d460 best 10, found
-// the pointer and the case order; the pointer's use site was found by hand: using it for the later reads, or
-// for both, scores 10 / 34). Earlier: esc314 37 -> 26 (reference args to Vec4Sub), esc182 (PartAnchor(...) * 0.5f read
-// through EAX), esc200 (no `pose` local), tried: pose local before `s = d * t`, a CMatrix & to mats[0x1F], an origin-x local.
-// The point of the part chain's edge (a, b) nearest to the model's reference point (ent[3]),
-// with x blended by the pose's length scale, then moved by the end anchor: (p - pose origin) + anchor / 2.
-CVec4 CPartFxEnd::EdgeAnchor(int edge)
-{
-    int b;
-    unsigned int a;
-    bool wide;
-    switch (edge) {
-    case 0:
-        a = 4;
-        wide = true;
-        b = 1;
-        break;
-    case 4:
-        a = 1;
-        b = 4;
-        wide = false;
-        break;
-    case 1:
-        a = 5;
-        b = 2;
-        wide = true;
-        break;
-    case 5:
-        a = 2;
-        b = 5;
-        wide = false;
-        break;
-    }
-    CVec4 d = Vec4Sub(m_model->ent[b].b, m_model->ent[a].b);
-    d.x = 0.0f;
-    CVec4 diff;
-    d.Normalise();
-    diff.v = _mm_sub_ps(m_model->ent[3].b.v, m_model->ent[a].b.v);
-    float t = diff.Dot(d);
-    CVec4 s = d * t;
-    d.v = _mm_add_ps(m_model->ent[a].b.v, s.v);
-    CVec4 *tmp0 = m_pose->mats[0x1F].row;
-    d.x = ((d.x - tmp0[3].x) * m_pose->mats[0x1F].row[0].Length()) + m_pose->mats[0x1F].row[3].x;
-    CVec4 half = PartAnchor(wide, false) * 0.5f;
-    diff.v = _mm_add_ps(_mm_sub_ps(d.v, (*(m_pose->mats[0x1F].row + 3)).v), half.v);
-    return diff;
-}
-
-// FUNCTION: 0x001293d0 ?Func_1293D0@@YGXHPAUCPartFx@@PBUCVec4@@@Z
-// esc294: matched once the harness's LookBasis stand-in got the real body (the old stand-in was homed
-// up=EAX, dir=ECX, the game dir=EAX), then origin read before up. esc232: LookBasis through the
-// forwarding LookBasisCall (slot in EBX, frame = game).
-// Re-aims part `part`'s pose matrix (mats[0x1C + part]) so its row 2 points from the part's origin
-// (row 3) at v, keeping the up row (row 1) and the original row lengths.
-void __stdcall Func_1293D0(int part, CPartFx *fx, const CVec4 *v)
-{
-    CONV_STACK(fx); CONV_STACK(v);
-    char *pose = (char *)fx->m_pose;
-    int o1 = part << 6;                 // mats[part] byte offset; the pose block starts at mats[0x1C] (+0x700)
-    CVec4 origin;
-    origin.v = ((CVec4 *)(pose + o1 + 0x730))->v;
-    CVec4 up;
-    up.v = ((CVec4 *)(pose + o1 + 0x710))->v;
-    CVec4 dir;
-    dir.v = _mm_sub_ps(v->v, origin.v);
-    int o0 = (part + 0x1C) << 6;
-    float len0 = ((CVec4 *)(pose + o0))->Length();
-    float len2 = ((CVec4 *)(pose + o1 + 0x720))->Length();
-    float len1 = up.NormaliseLength();
-    dir.Normalise();
-    CMatrix m = LookBasisCall(dir, up);
-    m.row[3].v = origin.v;
-    CMatrix tmp = m;
-    *(CMatrix *)(pose + o0) = tmp;
-    *(CVec4 *)((char *)fx->m_pose + o0) *= len0;
-    *(CVec4 *)((char *)fx->m_pose + o1 + 0x710) *= len1;
-    *(CVec4 *)((char *)fx->m_pose + o1 + 0x720) *= len2;
-}
-
-// ---- p405_phys: 0x12FEE0, 0x1318F0 ----
-// x87 step of the effects' random generator (the state is the first two dwords of the object).
-static __forceinline float PartFxRand(SCarPartFx *fx)
-{
-    // m10l: the new seed is copied out with memcpy: VC does not know that it equals rng->a, so the sum goes into b's
-    // register (`add ecx,eax`) and the conversion reads the field (`fild [ebx]`), as in the game (0x12D7AF, 0x12D801).
-    CRandom *rng = (CRandom *)fx;
-    rng->a = (rng->a << 16) + ((rng->a >> 16) + rng->b);
-    int s;
-    memcpy(&s, &rng->a, sizeof(s));
-    rng->b += s;
-    return (float)(unsigned)rng->a * g_breakerRandScale;
-}
-static __forceinline void PartSetIdentity(CMatrix *m)
-{
-    m->row[0].v = g_vecX.v;
-    m->row[1].v = g_vecY.v;
-    m->row[2].v = g_vecZ.v;
-    m->row[3].v = g_vecOrigin.v;
-}
-
-// m4p (6): slot reference 278, equal arms 6-447, byte offsets 6-156, `const int &` index 6; 21 forms.
-// m9l (6 unchanged, 14 forms): equal arms in the partBase loop on def / fx 6, on damage 75, on i 423-440; the source named 6-89.
-// m12l (6): 8 forms: hand-stepped offsets or a walked destination 127-164, the source from a pointer difference 6.
-// m10l (6 unchanged, 11 forms): index, model or damage pointer copied out with memcpy, CopyMatrixRows: the same code.
-// FUNCTION: 0x0012fee0 (MATCH m39x 6 -> 0, computed from t1x's key: the second loop's model is a named local, the symbols behind it move by
-// about 500 numbers, so `model` sorts in front of the third loop's two temporaries. History: f5a 22 -> 6:the four hits[i].dirTime stores through AssignRef (esc631: the inline's dead result tuple is still there when the block is scheduled) put `pop edi` / `pop esi` among the last hit's stores as in the game; on dirTime.w alone 14, on all seven or on pos only 15, CVec4 operator= for m_140 / m_150 22. Left, 6 register rows in the partBase copy of the third loop: the source address is model + (0xB60 - damage) + dst; the game adds the first two into ECX (model) and indexes with dst, ours adds delta + dst into EDI and indexes with model (the second loop's inputs() copy has ours' shape in the game too). 28 forms of the copy all 6: src / dst / both through pointer or reference locals, `*(partBase + i)`, row-by-row copies, a model local declared in the loop / at the top / assigned in the condition, the shared or an unsigned loop counter, (model + i * 64) + 0xD00. f6a, 17 more forms, all 6 with the same code (VC canonicalises the address before strength reduction, so the copy statement is not the lever): partBase as bodyRest[6 + i] / body[6 + i] on either or both sides, `*(i + partBase)`, a cast base `((const CMatrix *)((char *)model + 0xD00))[i]`, the same through `unsigned` arithmetic, the source from the destination's byte offset, a `const SCarPartModel *pm` local, __forceinline / inline copy helpers taking (def, i, out), (out&, def, i), (out, model, i), (model, out, i), (def, i, damage), base and element accessors; testing `def->model->partBase` instead of the model 30, row copies through a base pointer read before the test 123. The game's sum is (model + delta) + dst where ours is (delta + dst) + model; both sides are otherwise the same instructions, so what is left is the operand order VC gives the three addends. f14, 19 access-path forms (the lever that matched 0x19D100 / 0x1CCED0 / 0x6FDA0), none better: def or damage through the raw parameters in the third loop (damage 6, def 67: the model load is no longer shared with the loop test), block-scope `dmg` / `d` copies 6, a pointer to def->model 6, one function-scope `model` / `dstm` / `srcm` local assigned in the second and third loops or in one of them 6, the second loop through the raw parameters 67 / 6. Earlier, esc571 77 -> 22:the two wheel-timer float stores through named `float *` locals (esc569's punned-store form; one alone or the m_1010 store that way: 77); left: the tail's three pops are interleaved with the CVec4-row zero stores in the game (pop edi/esi early, ebx last) where ours pops after them, and the 64-byte copy loop's base register (ecx vs edi). Before: all stores, loops and constants agree in order; register homes differ: the game keeps damage in EBX and def in ESI (reloaded after the first loop) with zero in ECX/EDI per region, ours homes def in EDI and damage in EDX/ESI and one zero in EBX; the inner pair loop is rolled only with a char counter; tried: CONV_STACK pins, char j, separate-statement constants, local declaration order, k-loop form)
-// w49f: a function-scope counter `int i` for the first three loops as well (f35a lever) scores 27: not kept. What the 6
-// rows are: in the third loop the game's model pointer is the value the loop condition loaded (ECX, live-in at the
-// head, CSE'd with the `if (def->model)` test) and the source address is ((model + delta) + dst); the second loop
-// (count 8, no condition load: model loaded fresh into EDI) is (delta + dst) + model in the game as in ours. So the
-// three-addend order may follow where the model value comes from (hypothesis: ours has the same live-in ECX model
-// and still adds delta + dst first), not the copy statement.
-// f37c (6, unchanged): values held in one-element arrays (the form that keeps a value out of the expression tree in
-// 0x3A840) do not move the sum either: the model pointer, the source base `def->model->partBase`, the source
-// element's address and the destination's address each give the same code. A by-value CMatrix local for the row
-// 231; the model held in an array assigned in the loop condition 145.
-// Resets the part-effects object and the damage state it belongs to: random per-part wobble factors,
-// identity pose matrices, the model's rest matrices copied into the damage block, all timers and flags cleared.
-void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
-{
-    CONV_STACK(def_); CONV_STACK(damage_);
-    SCarPartFx *fx = (SCarPartFx *)this;
-    SCarDamage *damage = (SCarDamage *)damage_;
-    SCarDefinition *def = (SCarDefinition *)def_;
-    CRandom *rng = (CRandom *)fx;
-    fx->m_045 = 0;
-    fx->m_046 = 0;
-    fx->m_024 = 1.0f;
-    fx->m_18c = 0;
-    for (int i = 0; i < def->model->numParts; i++) {
-        float r;
-        r = ((float)rng->Int() * g_breakerRandScale + 1.0f) * 0.5f;
-        damage->partFA8[i] = r * 0.1f;
-        r = ((float)rng->Int() * g_breakerRandScale + 1.0f) * 0.5f;
-        damage->partFC0[i] = r * 0.17f;
-        damage->partFD8[i] = ((float)rng->Int() * g_breakerRandScale * 0.3f + 0.7f) * 0.2f;
-    }
-    for (int i = 0; i < 8; i++) {
-        PartSetIdentity(&damage->partResult[i]);
-        const SCarPartModel *model = def->model;    // m39x: a name of its own (a low symbol number): added last here, first in the next loop
-        if (model)
-            damage->partInput[i] = model->inputs()[i];
-    }
-#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
-    // m39x: only for the match. About 170 dead locals (160 to 176 give 0, 144 give 3, 184 give 2) shift the symbol numbers behind
-    // this point, so the copy below adds (model + delta) + dst as at 0x130230. A fitted number: see core/deadlocals.h.
-    DEAD_LOCALS_64()
-    DEAD_LOCALS_64()
-    DEAD_LOCALS_8()
-    DEAD_LOCALS_8()
-    DEAD_LOCALS_8()
-    DEAD_LOCALS_8()
-    DEAD_LOCALS_8()
-#endif
-    for (int i = 0; i < def->model->numParts; i++) {
-        if (def->model)
-            damage->partBase[i] = def->model->partBase[i];
-        for (int j = 0; j < 2; j++) {
-            *(float *)&damage->pairFlag[i * 2 + j] = 0.0f;
-            PartSetIdentity(&damage->partPairA[i * 2 + j]);
-            if (def->model) {
-                damage->partPairB[i * 2 + j] = def->model->pairRest[i * 2 + j];
-                damage->pairData[i * 2 + j] = def->model->m_a90[i * 2 + j];
-            }
-        }
-    }
-    int i;
-    for (i = 0; i < 6; i++)
-        if (def->model)
-            damage->body[i] = def->model->bodyRest[i];
-    damage->m_101b = 0;
-    for (i = 0; i < def->model->numParts; i++)
-        damage->partFlags[i] = 0;
-    damage->level = 0;
-    *(float *)&damage->m_1010 = 0.0f;
-    damage->pending = 0;
-    damage->pointMask = 0;
-    for (i = 0; i < 6; i++) {
-        damage->wheelState[i] = 0;
-        float *timer2 = (float *)&damage->wheelTimer2[i];
-        *timer2 = 0.0f;
-        float *timer = (float *)&damage->wheelTimer[i];
-        *timer = 0.0f;
-    }
-    for (i = 0; i < def->model->numParts; i++) {
-        damage->partState[i] = 0;
-        damage->partF90[i] = 0.0f;
-    }
-    fx->m_01c = 0;
-    fx->m_owner = 0;
-    fx->def = 0;
-    fx->damage = 0;
-    fx->model = 0;
-    fx->m_038 = 0;
-    fx->m_044 = 0;
-    fx->m_070 = 0.0f;
-    fx->m_03c = 8;
-    fx->m_040 = 4;
-    fx->m_045 = 0;
-    for (i = 0; i < 6; i++)
-        fx->m_160[i] = 0.0f;
-    fx->m_178 = 0.0f;
-    fx->pairA = 4;
-    fx->pairB = 4;
-    fx->m_17c = 0.0f;
-    fx->m_180 = 0.0f;
-    fx->m_140.v = _mm_setzero_ps();
-    ((CVec4 *)fx->m_150)->v = _mm_setzero_ps();
-    for (i = 0; i < 4; i++) {
-        AssignRef(fx->hits[i].dirTime.x, 0.0f);
-        AssignRef(fx->hits[i].dirTime.y, 0.0f);
-        AssignRef(fx->hits[i].dirTime.z, 0.0f);
-        AssignRef(fx->hits[i].dirTime.w, 0.0f);
-        fx->hits[i].pos.x = 0.0f;
-        fx->hits[i].pos.y = 0.0f;
-        fx->hits[i].pos.z = 0.0f;
-    }
-}
-
-// The part matrices come back through a plain 4-byte-aligned slot (RwMatrix layout, not the forced-alignment CMatrix)
-// and the anchor row is copied in an inline helper: a forced-alignment object in this function's own body would
-// re-home the EBX `out` parameter of PartProbeExtents (0x131780) and ModelPartMatrix (0x128680) to the stack (esc43).
-struct SPartMatrixSlot { float m[4][4]; };
-// The row is passed by reference (esc249): the reference forms &row[3] in EAX, which leaves the game's dead
-// `add eax,0x30` after the movaps load (a `const CMatrix *` parameter reading m->row[3] did not).
-static inline void CopyAnchorRow(CVec4 *dst, const CVec4 &row) { *dst = row; }
-
-// FUNCTION: 0x001318f0 ?Func_1318F0@SCarPartFx@@
-// esc560: 6 -> MATCH: PartProbeExtents declared (mesh, probe, out) instead of (out, probe, mesh). Arguments are
-// evaluated right to left, so `out`'s lea now comes first and the scheduler hoists the mesh load above it (the
-// game's load / lea / add); PartProbeExtents 0x131780 keeps its registers and MATCH.
-// History (score 6 (esc323): only `lea ebx,[edi+0x28]` scheduled between the mesh load and its `add esi,0x1060` in the game; tried: mesh via inline helper, via a model local, an int* index, a 0x1060 member overlay, &m_028[0], an `ext` local, out as probe+0x28: all 6; class: esc281 load-use "ready" tie, skip; esc232 (by-value `CMatrix ModelPartMatrix(int)` tried 3 ways, all reverted): through a `return fx->ModelPartMatrix(part)` forwarder ModelPartMatrix keeps EBX and its MATCH but the rows are read from the slot ([esp+0x40]) and the two temporaries share one slot (24); `CVec4 f() { return ModelPartMatrix(part).row[3]; }` helper: EAX read + EBX, but PartProbeExtents 0x131780 loses MATCH (94); the same returning __m128: 33, PartProbeExtents lost; direct `*dst = ModelPartMatrix(part).row[3]` in a forceinline helper: slot pushed (44). The game keeps a dead `add eax,0x30` after each row[3] load from ModelPartMatrix and puts `lea ebx,[edi+0x28]` before `add esi,0x1060`; tried: a pointer-to-row copy helper (61); suspect: how ModelPartMatrix's row is addressed; best score 14)
-// older: best score 14: our body = game except the game's dead `add eax,0x30` after each ModelPartMatrix row[3] load and `lea ebx,[edi+0x28]` scheduled before `add esi,0x1060`; tried: pointer-to-row copy helper, worse 61; suspect: the row copy was a CVec4 member operator returning a pointer/ref in the original; note tryfn's --show text for this VA prints Func_129640's diff, read --dump instead. Older note esc43: enabled; PartProbeExtents 0x131780 keeps EBX `out` and its MATCH, zero now in EAX as in the game; left: ModelPartMatrix 0x128680 still takes `out` on the stack (its own open problem: probably another caller of it in this harness holds a forced-alignment object, ltcg-conventions.md R11 / esc15) and the call set-up scheduling that follows from it
-// Binds the effects object to a car definition: fits the part box extents from the model's mesh, takes the
-// two anchor rows from part matrices 2 and 3, then resets everything (0x12FEE0).
-bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
-{
-    SPartMatrixSlot m2, m3;
-    CONV_STACK(def_); CONV_STACK(damage_);
-    model = 0;
-    m_044 = 0;
-    damage = 0;
-    hits[0].dirTime.w = 0.0f;
-    hits[1].dirTime.w = 0.0f;
-    hits[2].dirTime.w = 0.0f;
-    hits[3].dirTime.w = 0.0f;
-    rngStep = 0x2b9d6f8;
-    rngSeed = 0xfd462907;
-    def = def_;
-    model = def_->model;
-    PartProbeExtents((const SPartMesh *)((char *)def_->model + 0x1060), (CPartProbe *)this, m_028);
-    CopyAnchorRow(&m_050, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m2, 2)->row[3]);
-    CopyAnchorRow(&m_060, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m3, 3)->row[3]);
-    def = 0;
-    model = 0;
-    m_047 = 0;
-    ((CPartEffects *)this)->Func_12FEE0((CCarDef *)def_, (CCarDamage *)damage_);
-    return true;
-}
-
-// FUNCTION: 0x00129640 ?Func_129640@@YG?AUCMatrix@@PBU1@MPBUCVec4@@M@Z
-// (ddcb6: matched with `back = r.row[2]; back *= k;` and one sub(add()) statement)
-// m's rotation part times Rotation(axis, angle); the translation is m's, moved by k along m's row 2 and back by
-// k along the result's row 2 (a turn about the point k ahead on row 2). The src callers pass k = 0.
-CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, float k)
-{
-    CMatrix rot;
-    rot = CMatrix::Rotation(*axis, angle);
-    CVec4 off = m->row[2] * k;
-    CVec4 pos;
-    pos.v = m->row[3].v;
-    CMatrix r;
-    r.row[0] = m->row[0];
-    r.row[1] = m->row[1];
-    r.row[2] = m->row[2];
-    r.row[3].v = _mm_setzero_ps();
-    CMatrix t = r * rot;
-    r = t;
-    CVec4 back = r.row[2];
-    back *= k;
-    r.row[3].v = _mm_sub_ps(_mm_add_ps(pos.v, off.v), back.v);
-    return r;
-}
-
-// ---- the wear level of the car damage (0x12EBA0) -------------------------------------------------------------
-// Five boxes of the part model's anchors (each: a rest anchor and a scaled copy, min/max over one lane) give how
-// far the matching deformed part has moved from the rest position as a fraction of its travel; the weighted sum is
-// the wear (fx+0x70, capped at 1) and picks the damage level; any fraction over 0.5 (or a hinge value outside the
-// slot's limits) sets the part's detach flag (damage +0xF78..+0xF8C, 1.0f), which is what shatters the glass.
-static inline float WearFrac(float a, float b, float ref)
-{
-    float d = a - b;
-    float r = 0.0f;
-    if (d > 0.0f)
-        r = Abs(a - ref) / d;
-    return r;
-}
-
-static __forceinline float DamageF(const SCarPartFx *fx, int off)
-{
-    return *(const float *)((const char *)fx->damage + off);
-}
-
-static __forceinline void DamageSetF(const SCarPartFx *fx, int off, float v)
-{
-    *(float *)((char *)fx->damage + off) = v;
-}
-
-// FUNCTION: 0x0012eba0 ?Func_12EBA0@@YGXPAUSCarPartFx@@@Z
-// h7a 208 -> 68 with GetBoxFrom's one arm per model type, 68 -> MATCH with the boxes' names (their slots follow them).
-// (formerly NONMATCHING 208; h3e no change, 21 forms: anchors via ModelPartPos / PartPos / GetBox copies, literal pool vs named 1.4f, commuted sums, stretch helpers, named sizes 208; boxes and fractions in an inner block 222; fraction order 270-465; `pos.x - (ext.x - pos.x) * 1.4f` 334. Left: the game keeps 1.4 / 0.5 in XMM2 / XMM3 with temps in XMM1, and the box slots; f39f 243 -> 208: GetBoxFrom's Split min / max blocks scoped with their own pb / pa, see 0x12C860; LEAD (f39f, not applied): the 35 stack-slot rows follow the IDENTIFIERS of the five boxes, not their declaration order (esc669: their addresses go to an inlined asm helper): `python tools/namesearch.py physics/physics_002 0x12EBA0 --locals b0,b1,b4,b5,b6 --full-tu --no-solve` reaches 145 with random names (b0=pb2 b1=b11 b4=dkh b5=p22 b6=b6Hi; 1886 builds, never lower); 67 readable sets scored one by one give 159-214 (aabb_0.. / bndA.. / dbA.. / pbA.. 159, p0..p6 and boxA..boxE 166, frontL/frontR/rearL/rearR/roof 188; build/agent_f39f/nsets1.txt, nsets2.log), declaration orders 208: a readable set that reaches 145 is wanted before renaming; earlier 243; f23a: the 89 regalloc rows are one XMM choice repeated in the five boxes: the game loads 1.4 and 0.5 into XMM2/XMM3 at the top of the first box block (0x12EC35, while XMM1 still holds the anchor product) and both size temps use XMM1 (x stored at 0x12ECC0 before y starts); ours gives 1.4 XMM1 once the product is dead, the two temps XMM2/XMM3 and 0.5 XMM2 after the first; tried in GetBoxFrom (GetBox 0x128D40 shares it): pos.x before the part switch (408), y before x or x through a named float (304), named 1.4 / 0.5 float locals and `+=` forms (243); docs/research/batches/f23a.md; w10b 299 -> 243: `SCarDamage *dm = fx->damage` for the level/pending block (a byte store to level made fx->damage reload before the pending store), `level = 2` before `pending |= 1` (tools/stmtsweep.py); left (w10b): the slot order of the f spills and boxes follows the IL order of the f computations: computing f5..f1 in that source order gives the game's frame 0x118 and f1 private above the boxes (box order b5,b1,b0,b6,b4 vs the game's b5,b0,b1,b6,b4) but moves the asm (393), so no source-order lever; tried (all no gain or worse): ternary WearFrac (257), declaring lo/hi in another order (284), f1+f2+f5*3 (243, same), f5 and f1 swapped statement orders (393, 345). w8d 957 -> 299: no m/d/an/kind locals (the game re-reads fx->model/damage/m_038), inv computed twice, weighted sum as separate statements, MinF(w,1) store, float 1.0f flag stores, per-asm-block out/&max copies in GetBoxFrom<true> (out home shares the scale temp's slot); left: frame 0x128 vs 0x118 (f1's spill slot lands below the boxes in ours, above in the game; f4 shares the 0x14 slot in the game), box order b5,b0,b1,b6,b4 in the game vs b1,b4,b5,b0,b6 (names do not move it), the game hoists 0.4/1.4/0.5 into xmm4/xmm2/xmm3 (ours xmm4/xmm1/xmm2); the earlier note: first draft from the disassembly: the five GetBox 0x128D40 boxes inline (shared GetBoxFrom), the fractions, level and flag stores follow the game; frame 0x104 vs 0x118 and every box block differs in scheduling (the game copies the part position through integer moves and a stack movaps, ours loads it into xmm directly); esc200: each anchor copied into a block-local `CVec4 r` before GetBoxFrom gives the game's integer-move copy (`lea edx,[..+0xa0]; mov esi,[edx]; mov [esp+0x4c],esi ..; movaps`), 1137 -> 957; iterated once)
-void __stdcall Func_12EBA0(SCarPartFx *fx)
-{
-    // The five part boxes of GetBox 0x128D40 (parts 0, 1, 4, 5, 6), expanded inline. GetBox leaves the lane
-    // minima in .max and the maxima in .min. The game re-reads fx->model / fx->damage / fx->m_038 at every use.
-    // The letters are load-bearing: VC orders the boxes' stack slots by identifier (esc669), and this assignment is
-    // one of two of the 120 that give the game's frame. Part 0 = A, 1 = E, 4 = B, 5 = D, 6 = C.
-    CDebugBox boxA, boxE, boxB, boxD, boxC;
-    CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
-    { CVec4 r = fx->model->anchors[g_partSlotTable[0]].b; GetBoxFrom<true>(dbg, 0, r, &boxA); }
-    { CVec4 r = fx->model->anchors[g_partSlotTable[1]].b; GetBoxFrom<true>(dbg, 1, r, &boxE); }
-    { CVec4 r = fx->model->anchors[g_partSlotTable[4]].b; GetBoxFrom<true>(dbg, 4, r, &boxB); }
-    { CVec4 r = fx->model->anchors[g_partSlotTable[5]].b; GetBoxFrom<true>(dbg, 5, r, &boxD); }
-    { CVec4 r = fx->model->anchors[g_partSlotTable[6]].b; GetBoxFrom<true>(dbg, 6, r, &boxC); }
-    // The original takes (min - max) for parts 4 and 5 (z lane), so those two fractions are always 0.
-    float f1 = WearFrac(boxA.min.z, boxA.max.z, DamageF(fx, 0x838));
-    float f2 = WearFrac(boxE.min.z, boxE.max.z, DamageF(fx, 0x878));
-    float f3 = WearFrac(boxB.max.z, boxB.min.z, DamageF(fx, 0x778));
-    float f4 = WearFrac(boxD.max.z, boxD.min.z, DamageF(fx, 0x7B8));
-    float f5 = WearFrac(boxC.min.y, boxC.max.y, DamageF(fx, 0x8F4));
-    float inv = 1.0f / Abs(fx->model->anchors[4].b.x - fx->model->anchors[5].b.x);   // +0x1A0, +0x1E0
-    float n4 = (DamageF(fx, 0x830) - fx->model->anchors[4].b.x) * inv;
-    float n5 = (DamageF(fx, 0x870) - fx->model->anchors[5].b.x) * inv;
-    float inv2 = 1.0f / Abs(fx->model->anchors[4].b.x - fx->model->anchors[5].b.x);
-    float n1 = (DamageF(fx, 0x770) - fx->model->anchors[1].b.x) * inv2;          // +0xE0
-    float n2 = (DamageF(fx, 0x7B0) - fx->model->anchors[2].b.x) * inv2;          // +0x120
-    float w = f5 * 0.5f;
-    w = w + f4 * 0.35f;
-    w = w + f3 * 0.35f;
-    w = w + f2 * 0.35f;
-    w = w + f1 * 0.35f;
-    fx->m_070 = w;
-    fx->m_070 = MinF(w, 1.0f);
-    SCarDamage *dm = fx->damage;
-    if (dm->level != 2) {
-        float v = f5 * 3.0f + f2 + f1;
-        float hi = !fx->m_038 ? 0.25f : g_partWearHi;
-        if (v > hi) {
-            dm->level = 2;
-            dm->pending |= 1;
-        } else {
-            float lo = !fx->m_038 ? 0.1f : g_partWearLo;
-            if (v > lo)
-                dm->level = 1;
-        }
-    }
-    float lo1x = -3.4028235e+38f, hi1x = 3.4028235e+38f, lo2x = -3.4028235e+38f, hi2x = 3.4028235e+38f;
-    char *car = (char *)fx->m_01c;
-    if (car) {
-        char st = car[0x215];
-        if (st == 1 || st == 2 || st == 3) {
-            lo1x = -0.55f; hi1x = 0.45f; lo2x = -0.3f; hi2x = 0.2f;
-        }
-    }
-    if (f2 > 0.5f || n5 > hi1x || lo1x > n5) {
-        if (fx->def->model->m_00d > 0) DamageSetF(fx, 0xF78, 1.0f);
-    }
-    if (f1 > 0.5f || n4 > hi1x || lo1x > n4) {
-        if (fx->def->model->m_00d > 1) DamageSetF(fx, 0xF7C, 1.0f);
-    }
-    if (f4 > 0.5f || n2 > hi2x || lo2x > n2) {
-        if (fx->def->model->m_00d > 2) DamageSetF(fx, 0xF80, 1.0f);
-        if (fx->def->model->m_00d > 4) DamageSetF(fx, 0xF88, 1.0f);
-    }
-    if (f3 > 0.5f || n1 > hi2x || lo2x > n1) {
-        if (fx->def->model->m_00d > 3) DamageSetF(fx, 0xF84, 1.0f);
-        if (fx->def->model->m_00d > 5) DamageSetF(fx, 0xF8C, 1.0f);
-    }
-}
-
 // ---- the part skin blend (0x12B390) ---------------------------------------------------------------------------
 struct SSkinModel                       // m27p: the skin tables of the part model (SCarPartModel, physics/cardamage.h)
 {
@@ -3123,13 +1847,6 @@ struct SSkinModel                       // m27p: the skin tables of the part mod
     float         weight[6][2];         // +0xB14
     float         wheelWeight[6][2];    // +0xB44
 };
-static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
-{
-    d.row[0] += s.row[0] * w;
-    d.row[1] += s.row[1] * w;
-    d.row[2] += s.row[2] * w;
-    d.row[3] += s.row[3] * w;
-}
 
 // After a hit has moved the part matrices (damage partResult[], +0x500), every part blends its rest basis through
 // up to two of them (bone indices at model +0xAE2 + 2i, weights at +0xB14 + 8i; the remainder weight keeps the
@@ -3313,6 +2030,571 @@ void __stdcall Func_12B390(void *record)
     }
 }
 
+struct SPartBox { CVec4 lo, hi; };      // +0x00, +0x10 corners; 0x20 bytes each, at source +0xEA0
+
+// ---- p357_phys: 0x12BEB0 ----
+struct SPartSndSrc { char pad00[0xD]; signed char count; char pad0E[0xBB0 - 0xE]; SPartSlot pts[7]; };   // owner->m_40
+struct SPartSndPose { char pad00[0x30]; SPartSlot slot[7]; char pad1F0[0x4B2 - 0x1F0]; unsigned char state[16]; char pad4C2[0xF78 - 0x4C2]; float f78[6]; float f90[12]; float fc0[8]; };
+
+// The boxes are plain 4-aligned slots and the moved-test CVec4 lives in this forceinline helper (calls nothing): with a
+// CDebugBox / CVec4 object in 0x12BEB0's own body, LTCG re-homes 0x14ECB0's EBX pos on the stack for the matched
+// 0x12AC70/0x12ACC0/0x12AD10 (esc43 rule 2, esc44).
+static __forceinline bool PartMoved(const CVec4 *a, const CVec4 *b)
+{
+    CVec4 d;
+    d.v = _mm_sub_ps(a->v, b->v);
+    return d.Length() > krPartCloseDistance;
+}
+
+static __forceinline int PartIndexOf4(CPartDyn *d)
+{
+    SPartModel *model = (SPartModel *)d->m_model;
+    for (int i = 0; i < ((SPartModel *)d->m_model)->count; i++) {
+        if (model->ids[i] == 4)
+            return i;
+    }
+    return -1;
+}
+
+// FUNCTION: 0x0012beb0 ?Func_12BEB0@CPartDyn@@QAEXMM@Z
+// Per-part effect update: starts the sound/effect pair for the parts at +0x184/+0x185 (scaled by
+// the blend at +0x178), re-arms the 0xF78 timers of parts that moved, and plays the follow-ups.
+void CPartDyn::Func_12BEB0(float a, float b)
+{
+    char st;    // matching: declared at the top (see the state read below)
+    CPartFx *fx = (CPartFx *)this;
+    struct { float f[8]; } box0, box1;  // CDebugBox layout, plain alignment (esc44)
+    ((CPhysicsDebug *)this)->GetBox(m_184, (CDebugBox *)&box0);
+    ((CPhysicsDebug *)this)->GetBox(m_185, (CDebugBox *)&box1);
+    if ((m_184 != 0) && (m_184 != 1)) {
+        if (m_185 == 0 || m_185 == 1) {
+            fx->Func_12AD10(m_185, (1.0f - m_178) * a, (1.0f - m_178) * b);
+            float tmp0 = a;
+            float tmp1 = (1.0f - m_178);
+            fx->Func_12A210(tmp1 * tmp0, (1.0f - m_178) * b, 1);
+        }
+    } else {
+        float bw = b * m_178;
+        fx->Func_12A8B0(2, m_184, 0, 1, a * m_178);
+        if (bw > 0.0f) {
+            if (g_ambientBank) {
+                g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw);
+            }
+        }
+        // matching: unsigned idx and the top-level `st` put m_pose in the SIB index of the state read
+        // (`mov al,[edi+eax+0x4b2]`, game order); int idx / a local unsigned char st swap them
+        unsigned int idx = PartIndexOf4(this);
+        st = idx[((SPartSndPose *)m_pose)->state];
+        if (st == 0 || st == 1) {
+            fx->Func_12A210(a * m_178, b * m_178, 1);
+            float r = ((CRandom *)this)->Int();
+            r *= g_breakerRandScale;
+            if (r < 0.1f)
+                ((SPartSndPose *)m_pose)->f90[idx] = ((SPartSndPose *)m_pose)->fc0[idx] + 1.0f;
+        }
+    }
+    {   // matching (tidy1104): this body is the permuter's text with only blocks/braces trimmed; renaming the locals
+        // tmp0/tmp1/bw2_0 (with a few parens and braces) made it differ by 16 instructions, restoring them matched
+        for (int i = 0; i < ((SPartSndSrc *)((SPartOwner *)m_owner)->m_40)->count; i++) {
+            SPartSndPose *pose = (SPartSndPose *)m_pose;
+            if (pose->f78[i] < 1.0f) {
+                SPartSndSrc *src = (SPartSndSrc *)((SPartOwner *)m_owner)->m_40;
+                if (PartMoved(&pose->slot[i].pos, &src->pts[i].pos))
+                    pose->f78[i] = 1.0f;
+            }
+        }
+    }
+    if (m_184 == 4 || m_184 == 5) {
+        float bw = b * m_178;
+        fx->Func_12A8B0(6, m_184, 4, 5, a * m_178);
+        if (bw > 0.0f) {
+            if (g_ambientBank)
+                g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw);
+        }
+        float bw2 = b * m_178;
+        fx->Func_12A8B0(5, m_184, 4, 5, a * m_178);
+        if (bw2 > 0.0f) {
+            const CVec4 *pos = &fx->m_matrix->row[3];
+            if (g_ambientBank) {
+                if (bw2 > *(float *)((char *)&g_trackAudio + 0x598))
+                    g_trackAudio.Func_14D5F0(pos, bw2, false);
+                g_trackAudio.Func_14EB00(pos, bw2);
+            }
+        }
+        float bw2_0 = a * m_178;
+        float bw3 = b * m_178;
+        fx->Func_12A8B0(3, m_184, 4, 5, bw2_0);
+        if (bw3 > 0.0f && g_ambientBank)
+            if (g_ambientBank)
+                g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw2_0);
+    } else {
+        if (m_185 == 4 || m_185 == 5) {
+            float b1 = (1.0f - m_178) * b;
+            fx->Func_12A8B0(6, m_185, 4, 5, a * (1.0f - m_178));
+            if (b1 > 0.0f) {
+                if (g_ambientBank)
+                    g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], b1);
+            }
+            fx->Func_12AC00(m_185, (1.0f - m_178) * a, (1.0f - m_178) * b);
+            float b2 = (1.0f - m_178) * b;
+            float a2 = (1.0f - m_178) * a;
+            fx->Func_12A8B0(3, m_185, 4, 5, a2);
+            if (b2 > 0.0f && g_ambientBank)
+                if (g_ambientBank)
+                    g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], a2);
+        }
+    }
+    if (m_184 == 2)
+        fx->Func_129D00(0, b * m_178, a * m_178);
+    else if (m_184 == 3)
+        fx->Func_129D00(1, b * m_178, a * m_178);
+}
+
+
+// FUNCTION: 0x0012c3f0
+// Index of the part whose box centre, taken through that part's pose matrix, is nearest to v
+// (-1 when the source has no parts). Matching shape (M6): the source pointer is assigned in the loop test
+// (`src = m_owner->m_40`, so the body reuses the test's load and `this` stays in EAX with -1 in EDX); the
+// box is a pointer local; one CVec4 `p` declared before the loop carries the centre into TransformPoint's
+// asm and then the difference (both stores kept: its address is in the asm's pointer home); int result.
+int CPartDyn::Func_12C3F0(const CVec4 *v)
+{
+    CONV_STACK(v);
+    int best = -1;
+    float bestD = 3.4028235e+38f;
+    char *src;
+    CVec4 p;
+    for (int i = 0; i < *(signed char *)((src = (char *)m_owner->m_40) + 0xC); i++) {
+        const SPartBox *box = (const SPartBox *)(src + 0xEA0) + i;
+        p = Vec4Add(box->hi, box->lo) * krPartHalf;
+        CVec4 world = TransformPoint(*(const CMatrix *)((char *)m_pose + 0x180 + i * 0x40), p);
+        p = Vec4Sub(world, *v);
+        float d = LengthSq(p);
+        if (d < bestD) {
+            bestD = d;
+            best = i;
+        }
+    }
+    return best;
+}
+
+// Views over the dynamics object for the p103_phys functions (offsets from the code).
+struct SPartPoseState { char pad00[0x1010]; float m_wear; unsigned char m_level; unsigned char m_flags; };
+
+// FUNCTION: 0x0012c530
+// Advances the part's wear by (random + 1) * t and raises the level byte (0 -> 1 -> 2, setting a
+// change flag on 2) when it crosses the thresholds; the thresholds depend on the +0x38 field.
+void CPartDyn::Func_12C530(float t)
+{
+    CRandom *rng = (CRandom *)this;
+    float r = (float)(unsigned)rng->Int() * g_breakerRandScale;
+    SPartPoseState *pose = (SPartPoseState *)m_pose;
+    pose->m_wear += (r + 1.0f) * t;
+    // matching (esc580): two ternaries, each re-reading the +0x38 field, written with the default first (`!x ? 0.1 :
+    // g_lo`): VC merges them into one branch whose default arm sits after the first return like the game's.
+    float lo = !*(int *)((char *)this + 0x38) ? krPartWearLow : krPartWornLow;
+    float hi = !*(int *)((char *)this + 0x38) ? krPartWearHigh : krPartWornHigh;
+    pose = (SPartPoseState *)m_pose;
+    if (pose->m_wear > hi && pose->m_level != 2) {
+        pose->m_level = 2;
+        pose->m_flags |= 1;
+    } else if (pose->m_wear > lo && pose->m_level == 0) {
+        pose->m_level = 1;
+    }
+}
+
+// FUNCTION: 0x0012c5f0
+// Latches the bit of every source point whose lookup (0x12C3F0) is above 0.3 into the pose's flags.
+void CPartDyn::Func_12C5F0()
+{
+    SPartSrc *src = m_owner->m_40;
+    unsigned char n = src->m_16b6;
+    CVec4 *p = src->m_168c;
+    unsigned char bit = 1;
+    const float thresh = 0.3f;
+    if (n) {
+        unsigned left = n;
+        do {
+            if (!(m_pose->m_1016 & bit)) {
+                CVec4 v;
+                v = *p;
+                unsigned char idx = Func_12C3F0(&v);
+                if (thresh < m_pose->m_f90[idx])
+                    m_pose->m_1016 |= bit;
+            }
+            bit <<= 1;
+        } while (--left);
+    }
+}
+
+// FUNCTION: 0x0012c670
+// Wears the part pose: every slot whose face (pose row dot the +0x150 direction) points against it
+// gets a clamped bump from the impact strength a, and once the strength passes the model's mean
+// threshold the second set of slots gets a randomised bump.
+void CPartDyn::Func_12C670(float a)
+{
+    // matching (permuter_near1103b, the SIB operand order of the pose reads; the plain form scored 9): loop 1 scales
+    // the index as `(i << 1) * 2 * 16`, loop 2 is a guarded do-while with `(i << 6)` and its dot in the function-scope
+    // d2, the random term keeps the `r = r` second definition and the bump add reads `0xf78 + pose` on the right.
+    // tidy1104 removed them in two groups and lost the match both times; which are needed one by one is untested.
+    float d2;
+    char *src = (char *)m_owner->m_40;     // the owner's part table (+0x0C/+0x0D slot counts, +0xE84/+0xE94 limits)
+    {
+        {
+            {
+                int i = 0;
+                while (i < *(signed char *)(src + 0xc)) {
+                    {
+                        float d = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((int)m_pose + (i << 1) * 2 * 16 + 0x1b0));
+                        if (d < 0.0f)
+                            m_pose->m_f90[i] += MinF(a * 0.002f, 0.1f);
+                    }
+                    src = (char *)m_owner->m_40;
+                    i++;
+                }
+            }
+        }
+        if ((*(float *)((char *)m_owner->m_40 + 0xe94) + *(float *)((char *)m_owner->m_40 + 0xe84)) * krPartHalf > *(float *)((char *)this + 0x144)) {
+            {
+                int i = 0;
+                if (i < *(signed char *)((char *)m_owner->m_40 + 0xd)) {
+                    do {
+                        d2 = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((char *)m_pose + (i << 6) + 0x30));
+                        if (d2 < 0.0f) {
+                            CRandom *rng = (CRandom *)this;
+                            float r = g_breakerRandScale * rng->Int();
+                            r = r;  // matching: a second definition of r
+                            {
+                                ((float *)((char *)m_pose + 0xf78))[i] = ((float *)(0xf78 + (char *)m_pose))[i] + MinF(((r + 1.0f) * krPartHalf) * a * 0.02f, 0.5f);
+                            }
+                        }
+                        i++;
+                    } while (i < *(signed char *)((char *)m_owner->m_40 + 0xd));
+                }
+            }
+        }
+    }
+}
+
+// ---- p357_phys: 0x12C860 ----
+extern CVec4F g_partAngleAxis0;  // 0x0040AF60
+struct SPartCarRef { char pad00[0x215]; char kind; };   // +0x215
+struct SPartKindSrc { char pad00[0xC]; signed char count; char pad0D[0xAC4 - 0xD]; int ids[8]; };
+static __forceinline float PartSign(float v)
+{
+    union { float f; unsigned u; } c;
+    c.f = v;
+    c.u = (c.u & 0xBF800000u) | 0x3F800000u;
+    return c.f;
+}
+
+// The rate at which the wear timers advance: 0.5 for a car of kind 1-3 whose +0x13F4 record has the +0x15D6 flag,
+// 0 for the two special models (ids 0xA1192600 / 0xA11A2000, 0x790798FB), otherwise 1 (0.3 in a replay for the
+// other kinds). The game reaches the shared tail with a goto: early returns of an inlined helper.
+static __forceinline float PartTimeScale(CPartDyn *dyn)
+{
+    // f32a: the car pointer is the member re-read at each use (the game keeps its second `test eax,eax; je` after
+    // the kind test: a named local lets VC thread it away), and the model id is one 64-bit compare per value.
+#define PART_CAR (*(SPartCarRef **)((char *)dyn + 0x1C))
+    if (PART_CAR && (PART_CAR->kind == 1 || PART_CAR->kind == 2 || PART_CAR->kind == 3) &&
+        *(char *)(*(char **)((char *)PART_CAR + 0x13F4) + 0x15D6))
+        return 0.5f;
+    if (PART_CAR) {
+        unsigned __int64 id = *(unsigned __int64 *)((char *)dyn + 8);
+        if (id == 0x790798FBA1192600ui64 || id == 0x790798FBA11A2000ui64)
+            return 0.0f;
+    }
+    if (!g_game.IsShowingReplay() || !PART_CAR)
+        return 1.0f;
+    char c = PART_CAR->kind;
+#undef PART_CAR
+    if (c == 1 || c == 2 || c == 3)
+        return 1.0f;
+    return 0.3f;
+}
+
+// m4p (4): accessor helpers, index-first spellings and volatile reads, 19 forms, 4-47.
+// m12l (4): 24 forms: a hand-stepped offset 109-202, a second counter 4-5, a self store 5-9, one reference per read 4-7.
+// m10l (4): the counter through the reference in other accesses 4-9, copied out with memcpy 5-10; 13 forms.
+// FUNCTION: 0x0012c860 ?Func_12C860@CPartDyn@@QAEXXZ (MATCH, t1x 4 -> 0: the order of base and index follows the number of
+// symbols in front of the loop (core/deadlocals.h; 192 to 320 dead locals all give 0, 0 give 10), so the plain statements are right: a `for` over
+// the owner's list, no named list pointer, no `const int &n`. Superseded notes: m2p 10 -> 4: `const int &n = i` as the index of the wear store in BOTH arms that
+// write it (either arm alone: no change). Left: the four offsets read once per pass (0xFD8, 0xFA8, the model id, the kind byte) still come out [offset + pointer];
+// 57 forms: the reference on those reads (4-6) or on the first compare (9-14), typed arrays, equal-arm ternaries (4-326). Before: 10; f39f 34 -> 10: all 24 stack-slot rows gone with GetBoxFrom's Split min / max blocks each in its own scope with its own `pb = out; pa = &out->max` (pb first); the function-scope o1 / o2 + reassigned pa crossed the two pointer homes AND swapped the loop's matrix-offset / sign slots (+0x14 / +0x1C); other forms: one o and one pa assigned once = the game's slots but no re-store before the max block (38), one o assigned twice 61, `mov edi, out` directly 111-135, scoped pa-then-pb 22, min / max as inline helpers (collisionhull.h's Vec4Min / Vec4Max, or TU-local ones taking pointers, six identifier sets) 118: pointer and loop slots right but `pos = anchor` is merged away and +0x20 / +0x30 swap; the same scoped blocks outside `if (Split)` also 118. Left: the 10 `[ecx+esi-0x48]` rows below. f32a 443 -> 34,insns 405 of 405: (i) every pose access re-reads m_pose (POSE_F / POSE_STATE; no `char *pose` + float pointers): the game's reload of [this+0x14] per block, its re-read of the wear value at each compare and the +0xFD8 induction offset (443 -> 378); (ii) PartTimeScale re-reads the car member at each use (the game's second `test eax,eax; je` survives) and compares the model id as one unsigned __int64 (378 -> 307); (iii) the model search is a plain `for` with a found index, `idx = -1` before it and `idx >= 0` after (307 -> 172); (iv) PartSign(..) sits inside Func_129640's argument, no `float s` local: the game's 0xB4 frame (172 -> 34). Left, 34: 10 rows `[ecx+esi-0x48]` (game: pose pointer, offset) vs `[esi+ecx-0x48]`, NOT 0x123000's answer (r1: a source `off` inside the guard is 145-197 here, the other `K + i * 4` users get their own temps and the single-use load comes out pointer first; the game's offset is compiler-made). r1 reproduced the game's exact pattern in a toy only as the THIRD of three loops with this body in one function: the order of a compiler-made offset against a pointer follows the optimiser's history of earlier strength-reduced loops, not the statement (docs/research/batches/r1.md, build/agent_r1/lab8.cpp R5); the game also has `[edi+ecx+0xadc]` (i, load) where ours has (load, i), six spellings of the kind read: same; 24 slot rows: the matrix offset's stack home is +0x14 in the game and +0x1C in ours, the sign temporary the reverse, and the two Split pointer slots +0x14/+0x18 are crossed (PartSign as a pointer cast / copy: same 34; `unsigned u` result: 106). Earlier, w43d 1017 -> 443: (1) `this` was on the stack in ours: its caller Func_12E4D0 is an aligned body, so the call goes through a `static __forceinline MarkParts(this)` wrapper (esc105): this=EAX copied to EBX as the game; (2) the final box block is parts 0 and 1's GetBox expanded as in 0x12EBA0 (`GetBoxFrom<true>(dbg, k, anchors[g_partSlotTable[k]].b, &bk)`, the game's inlined CVec4 model-anchor maths and the Split min/max asm: the draft's hand-written loop was 117 instructions short), ratios read the pose value at each use; (3) f = PartTimeScale helper (early returns = the game's goto), the loop as `if (a > b) *f90 = 1000 else { if (v > fc0) {state 0/1 -> wear} else if (v > fa8 && state == 0) {..} }` (the game's arm order and branch directions), the axis pick as `switch (kind) {0, 1, default}`; left: (a) the game keeps a redundant `test eax,eax; je` of the car pointer after the kind test and lays the `lo == 0xA11A2000` arm inline (ours drops the test and moves the arm to the loop head: tried `car && ..` / `if (car)` forms, same); (b) the loop's induction pointer is &pose->fd8[i] (esi = 0xFD8) in the game, &f90[i] (0xF90) in ours whatever the first-read order (fd8 first, `lim = fd8 * f` first, swapped compare: no change), which moves the loop's register homes (i in EDI/ECX, pose in ECX/ESI) and 53 slot rows; earlier: re-enabled esc44 (no MATCH lost); first-draft translation of the Ghidra flow, compiles but not diffed beyond the call set-ups; real extent is 0x12c860-0x12cee6 (the start list false-cuts it at 0x12cdc0); known: the final box block uses the leaked loop index i (state[count]) as in the game; tried: one compile)
+// Per-part wear/flip update: advances each part's timer from its blend factor (by car kind), rotates
+// parts that pass their thresholds, and marks the 0xF90 slot when the tracked part leaves its box.
+void CPartDyn::Func_12C860()
+{
+    float f = PartTimeScale(this);
+    // t1x: only for the match, no code (4 x 64; 3 and 5 match too): the original had about 750 more symbols in front of the loop.
+    DEAD_LOCALS_64();
+    DEAD_LOCALS_64();
+    DEAD_LOCALS_64();
+    DEAD_LOCALS_64();
+    int i = 0;
+    {
+        {
+            for (; i < ((SPartKindSrc *)((SPartOwner *)m_owner)->m_40)->count; i++) {
+                // f32a: every access goes through m_pose again (the game reloads [this+0x14] per block and re-reads
+                // the wear value at each compare); a `char *pose` local with four float pointers kept one pointer for
+                // the whole iteration and made +0xF90 the induction offset (the game's is +0xFD8).
+#define POSE_F(k) (*(float *)((char *)m_pose + (k) + i * 4))
+#define POSE_STATE (*(unsigned char *)((char *)m_pose + 0x4B2 + i))
+                if (POSE_F(0xF90) - m_160[i] > POSE_F(0xFD8) * f) {
+                    POSE_F(0xF90) = krPartHiddenAngle;
+                } else {
+                    if (POSE_F(0xF90) > POSE_F(0xFC0)) {
+                        unsigned char st = POSE_STATE;
+                        if (st == 0 || st == 1)
+                            POSE_F(0xF90) = POSE_F(0xFC0) + 1.0f;
+                    } else if (POSE_F(0xF90) > POSE_F(0xFA8) && POSE_STATE == 0) {
+                        if (((SPartKindSrc *)((SPartOwner *)m_owner)->m_40)->ids[i] == 4 && ((CRandom *)this)->Float() < 0.5f) {
+                            POSE_F(0xF90) = POSE_F(0xFC0) + 1.0f;
+                        } else {
+                            POSE_STATE = 1;
+                            unsigned char kind = *((unsigned char *)((SPartOwner *)m_owner)->m_40 + 0xADC + i);
+                            CVec4 axis;
+                            switch (kind) {
+                            case 0: axis = g_partAngleAxis0; break;
+                            case 1: axis = g_partAngleAxis; break;
+                            default: axis = g_partAngleAxis2; break;
+                            }
+                            // f32a: the sign helper inside the argument (a named `float s` took its own slot and a
+                            // 16-byte bigger frame; the game signs the value in the union's slot and multiplies).
+                            *(CMatrix *)((char *)m_pose + 0x180 + i * 0x40) =
+                                Func_129640((const CMatrix *)((char *)m_pose + 0x180 + i * 0x40),
+                                            PartSign(*(float *)((char *)((SPartOwner *)m_owner)->m_40 + 0xAFC + i * 4)) * -5.0f,
+                                            &axis, 0);
+                        }
+                    }
+                }
+            }
+#undef POSE_STATE
+#undef POSE_F
+        }
+    }
+    SPartModel *model = (SPartModel *)m_model;
+    // f32a: a plain search with a found index (-1 = none); the game threads the not-found exit to its own epilogue
+    // and keeps `test idx; jl` on the found path. The draft's while-with-returns form lost 130 points.
+    int idx = -1;
+    for (int k = 0; k < model->count; k++) {
+        if (model->ids[k] == 4) {
+            idx = k;
+            break;
+        }
+    }
+    char *pose = (char *)m_pose;
+    if (idx >= 0 &&*(unsigned char *)(pose + 0x4B2 + i) == 0) {
+        // Parts 0 and 1's GetBox (0x128D40) expanded as in 0x12EBA0; GetBox leaves the lane minima in .max and
+        // the maxima in .min.
+        CDebugBox b0, b1;
+        CPhysicsDebug *dbg = (CPhysicsDebug *)this;
+        { CVec4 r = ((SCarPartModel *)m_model)->anchors[g_partSlotTable[0]].b; GetBoxFrom<true>(dbg, 0, r, &b0); }
+        { CVec4 r = ((SCarPartModel *)m_model)->anchors[g_partSlotTable[1]].b; GetBoxFrom<true>(dbg, 1, r, &b1); }
+        float fr1 = 0.0f, fr2 = 0.0f;
+        if (b0.min.y - b0.max.y > 0.0f)
+            fr1 = (*(float *)((char *)m_pose + 0x734 + idx * 0x40) - b0.max.y) / (b0.min.y - b0.max.y);
+        if (b1.min.y - b1.max.y > 0.0f)
+            fr2 = (*(float *)((char *)m_pose + 0x734 + idx * 0x40) - b1.max.y) / (b1.min.y - b1.max.y);
+        if (fr1 > 0.3f || fr2 > 0.3f) {
+            float *f90 = (float *)((char *)m_pose + 0xF90) + i;
+            *f90 = *((float *)((char *)m_pose + 0xFC0) + i) + 1.0f;
+        }
+    }
+}
+
+// l1v 8 -> MATCH: the pose indexed through `const int &part = n;` makes [pose + n*64] the game's base / index order, while the model
+// and the Vec4Cross lines keep n (all through part 2; `int part = n` 11-13).
+// FUNCTION: 0x0012cef0
+// (matched; earlier notes: 8; h15a: a member array at +0x700 (`link[n]`), `(&mats[0x1C])[n]`, `(mats + n)[0x1C]`, unsigned n: 8,
+// same code; h1e 111 -> 8: (1) the `d * ratio` product as a local before the ratio test
+// (111 -> 56, also puts XMM3/XMM4 right); (2) the model's y read inside the else arm before the call (MATCH_VOLATILE
+// below) and after the call in the first arm (56 -> 8). Left: 8 [pose + n*64] operands with base and index swapped
+// (game [edx+esi+0x730], ours [esi+edx+0x730]); no change from getters, char / int / row addressing, 0x1C + n vs
+// n + 0x1C, parentheses, loop shapes, test order; bool / != 0 arm test and an `int part = n` copy swap the model
+// operands instead (11). Older notes: esc545 168 -> 111: `float ey` read once at the loop top, used by both arms,
+// cannot be sunk into one arm past the call, so n=EBX and the frame 0x74 are right; left: the game loads ey inside the
+// arm (after the arm test, before the call) where ours hoists it above `test al,al`, XMM3/XMM4 swapped, and the
+// `ratio > 0.2f` product computed before the jbe in the game. Per-arm ey locals sink again (168). The probe below is
+// selective in the game: EdgeAnchor 0x12D460 keeps m_model in EDI across PartAnchor (probe: 26 -> 40), so PartAnchor is
+// not a whole-memory clobber there. esc543 lead: the cause is that PartAnchor 0x128C30 is memory-OPAQUE to this caller
+// in the game (ey/m_model loads stay above the call) but memory-clean in ours (they sink past it, n spills): a probe
+// volatile static store at PartAnchor's end gave 168 -> 70 with the frame and n=EBX right, but costs PartAnchor's
+// MATCH; the game's opacity cause (memlab case 3?) is open, so not applied. esc412 (168 unchanged): the 0x10 frame difference is the spilled n (ours `mov ebx,ecx; mov [esp+0x28],ebx`, then EBX reused for m_model), which shifts every 16-aligned slot; PartAnchor (same TU, real body) leaves XMM2 alone in both builds (xmmclobber: no pair differs), so the game's ey-before-the-call is the allocator's choice, not a clobber set; tried esc412: gap computed before d in the else arm (186), `d.y += <expr>` without a gap local (176), n declared after pos (no change); earlier: branch layout, loop shape, vector maths and calls match; differs: the game keeps n in EBX and loads m_pose/m_model (and the model-side ent.y in XMM2) before the second PartAnchor call in the first arm where we load after it and spill n; frame 0x74 vs ours 0x84 (first PartAnchor result is copied into pos in the game, slot +0x40); tried: ?: vs &&/|| arm test (|| form matches the branches), CVec4 pos = vs pos =, merged temporaries (a/e/u), ey local before the call)
+// Re-aims the two link parts of the chain end (index 1 or 4, then its pair): the part's row 0 is
+// pointed along the vector between the old anchor and the pose anchor (scaled by the stretch against
+// the model's own anchor), rows 1 and 2 are rebuilt orthogonal to it, then the part is re-posed.
+void CPartFxEnd::Func_12CEF0(bool wide)
+{
+    int n = wide ? 4 : 1;
+    CVec4 pos;
+    pos = PartAnchor(wide, 0);
+    for (int j = 0; j < 2; j++) {
+        const int &part = n;                    // l1v: a reference, not a copy (see above)
+        CVec4 d;
+        float gap;
+        if ((wide && j == 0) || (!wide && j == 1)) {
+            d.v = _mm_sub_ps(m_pose->mats[0x1C + part].row[3].v, pos.v);
+            gap = PartAnchor(wide, 1).y - m_model->ent[n].b.y;
+        } else {
+            d.v = _mm_sub_ps(pos.v, m_pose->mats[0x1C + part].row[3].v);
+            // MATCH_VOLATILE: the game reads the model's y before the call and keeps it in XMM2 across it; a plain
+            // read (local, helper argument, read-then-subtract, CVec4 copy) sinks below the call (127-219), one
+            // shared read at the loop top is hoisted above the arm test (56)
+            float ey = *(MATCH_VOLATILE float *)&m_model->ent[n].b.y;
+            gap = ey - PartAnchor(wide, 1).y;
+        }
+        d.y += gap;
+        d.x = 0.0f;
+        float len = d.Length();
+        if (Abs(len) <= g_k384208)
+            return;
+        CVec4 e;
+        e.v = _mm_sub_ps(m_model->ent[n].b.v, PartAnchor(wide, 1).v);
+        float ratio = len / e.Length();
+        d.Normalise();
+        CVec4 axis = d * ratio;
+        if (ratio > 0.2f)
+            m_pose->mats[0x1C + part].row[0] = axis;
+        m_pose->mats[0x1C + n].row[1] = Vec4Cross(m_pose->mats[0x1C + n].row[2], m_pose->mats[0x1C + n].row[0]);
+        m_pose->mats[0x1C + part].row[1].Normalise();
+        m_pose->mats[0x1C + n].row[2] = Vec4Cross(m_pose->mats[0x1C + n].row[0], m_pose->mats[0x1C + n].row[1]);
+        m_pose->mats[0x1C + part].row[2].Normalise();
+        PosePart((CPartFx *)this, n);
+        n = g_partPairTable[n];
+    }
+}
+
+// FUNCTION: 0x0012d280
+// (formerly not matching: EdgeDots ( third register param c arrives on the stack in the harness build ([ebp+8], ret 0xc) where the game has EAX/ECX/EDX and ret 8; body otherwise as the game; tried: driver with runtime pointers, own noinline driver helper with no vector temps (m37, no change), __fastcall decl, v2-first, raw _mm_sub_ps, len-vs-0 fix)
+void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *out, float *outNeg)
+{
+    CVec4 v1 = Vec4Sub(*b, *a);
+    CVec4 v2 = Vec4Sub(*c, *a);
+    v1.x = 0.0f;
+    v2.x = 0.0f;
+    float len = v2.NormaliseLength();
+    float d = v1.Dot(v2);
+    *out = d;
+    *outNeg = len - d;
+}
+
+#pragma inline_depth(0)                 // the game calls IsNearZero and Normalise out of line here
+// FUNCTION: 0x0012d310 AxisAngleBetween
+// The CVec4 is returned by hidden pointer in ESI; the degenerate arm has its own return.
+// The axis and signed angle (-180..180 degrees, stored to *angle) that turn direction a onto b; a
+// degenerate pair gives the Y axis and no angle.
+CVec4 __stdcall AxisAngleBetween(const CVec4 *a, float *angle, const CVec4 *b)
+{
+    CVec4 axis;
+    // the first near-zero test is expanded in the game while the later ones are calls
+    __m128 sq = _mm_mul_ps(a->v, a->v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    float lenSq;
+    _mm_store_ss(&lenSq, len);
+    if (lenSq < kVec4ZeroLenSq || IsNearZero(*b)) {
+        axis.x = 0.0f;
+        axis.y = 1.0f;
+        axis.z = 0.0f;
+        *angle = 0.0f;
+        return axis;
+    } else {
+        CVec4 na;
+        na.v = a->v;
+        CVec4 nb;
+        nb.v = b->v;
+        na.Normalise();
+        nb.Normalise();
+        __m128 a1 = _mm_shuffle_ps(na.v, na.v, 0xC9);
+        __m128 b1 = _mm_shuffle_ps(nb.v, nb.v, 0xD2);
+        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+        axis.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+        if (IsNearZero(axis)) {
+            axis.x = 0.0f;
+            axis.y = 1.0f;
+            axis.z = 0.0f;
+        }
+        axis.Normalise();
+        float deg = SignedAngleAbout(&na, &nb, &axis);
+        *angle = deg;
+        if (deg >= 180.0f)
+            *angle = deg - 360.0f;
+    }
+    return axis;
+}
+#pragma inline_depth()
+
+
+// FUNCTION: 0x0012d460
+// w1b MATCH (26 -> 0): a named row pointer `CVec4 *tmp0 = m_pose->mats[0x1F].row` used ONLY for the first
+// origin read (`d.x - tmp0[3].x`; the later reads stay m_pose->mats[0x1F]...) gives the game's m_pose-in-EAX
+// early and the late `mov edi,eax` copy; `unsigned int a` plus `wide = ..; b = ..` stored in that order in
+// case 0 give the case-arm moves, the result is returned through `diff` (the permuter, 12d460 best 10, found
+// the pointer and the case order; the pointer's use site was found by hand: using it for the later reads, or
+// for both, scores 10 / 34). Earlier: esc314 37 -> 26 (reference args to Vec4Sub), esc182 (PartAnchor(...) * 0.5f read
+// through EAX), esc200 (no `pose` local), tried: pose local before `s = d * t`, a CMatrix & to mats[0x1F], an origin-x local.
+// The point of the part chain's edge (a, b) nearest to the model's reference point (ent[3]),
+// with x blended by the pose's length scale, then moved by the end anchor: (p - pose origin) + anchor / 2.
+CVec4 CPartFxEnd::EdgeAnchor(int edge)
+{
+    int b;
+    unsigned int a;
+    bool wide;
+    switch (edge) {
+    case 0:
+        a = 4;
+        wide = true;
+        b = 1;
+        break;
+    case 4:
+        a = 1;
+        b = 4;
+        wide = false;
+        break;
+    case 1:
+        a = 5;
+        b = 2;
+        wide = true;
+        break;
+    case 5:
+        a = 2;
+        b = 5;
+        wide = false;
+        break;
+    }
+    CVec4 d = Vec4Sub(m_model->ent[b].b, m_model->ent[a].b);
+    d.x = 0.0f;
+    CVec4 diff;
+    d.Normalise();
+    diff.v = _mm_sub_ps(m_model->ent[3].b.v, m_model->ent[a].b.v);
+    float t = diff.Dot(d);
+    CVec4 s = d * t;
+    d.v = _mm_add_ps(m_model->ent[a].b.v, s.v);
+    CVec4 *tmp0 = m_pose->mats[0x1F].row;
+    d.x = ((d.x - tmp0[3].x) * m_pose->mats[0x1F].row[0].Length()) + m_pose->mats[0x1F].row[3].x;
+    CVec4 half = PartAnchor(wide, false) * krPartHalf;
+    diff.v = _mm_add_ps(_mm_sub_ps(d.v, (*(m_pose->mats[0x1F].row + 3)).v), half.v);
+    return diff;
+}
+
+// ---- p405_phys: 0x12FEE0, 0x1318F0 ----
+// x87 step of the effects' random generator (the state is the first two dwords of the object).
+static __forceinline float PartFxRand(SCarPartFx *fx)
+{
+    // m10l: the new seed is copied out with memcpy: VC does not know that it equals rng->a, so the sum goes into b's
+    // register (`add ecx,eax`) and the conversion reads the field (`fild [ebx]`), as in the game (0x12D7AF, 0x12D801).
+    CRandom *rng = (CRandom *)fx;
+    rng->a = (rng->a << 16) + ((rng->a >> 16) + rng->b);
+    int s;
+    memcpy(&s, &rng->a, sizeof(s));
+    rng->b += s;
+    return (float)(unsigned)rng->a * g_breakerRandScale;
+}
+
 // ---- the hinge solve (0x12D640) ---------------------------------------------------------------------------------
 // Finds the part of a type (the part model's partType[], +0xAC4), or -1.
 static inline int FindPartType(SCarPartFx *fx, int type)
@@ -3419,7 +2701,7 @@ void Func_12D640(SCarPartFx *fx)
     CDebugBox box0;                                     // the box of pairA, here and in both swings
     CDebugBox boxLink;                                  // the box of the link part
     dbg->GetBox(fx->pairA, &box0);
-    pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->m_150, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
+    pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->m_150, fx->m_17c * fx->m_178 * krPartReachScale, &box0.min);
     float wobble = PartFxRand(fx);                      // k3p: the range scale is multiplied before m_150[1] (217 -> 211)
     fx->m_150[1] = wobble * fx->m_150[1] * 0.3f;
     CDebugBox box1;
@@ -3430,7 +2712,7 @@ void Func_12D640(SCarPartFx *fx)
     int pairB = fx->pairB;
     if (pairB == c) {
         float r = (float)(unsigned)fx->rngSeed * g_breakerRandScale;
-        pf->MovePartClamped(pairB, (const CVec4 *)fx->m_150, (1.0f - fx->m_178) * r * fx->m_17c * 1.2f, &box1.min);
+        pf->MovePartClamped(pairB, (const CVec4 *)fx->m_150, (1.0f - fx->m_178) * r * fx->m_17c * krPartReachScale, &box1.min);
     }
     // esc182: every PartMatrix/EdgeAnchor result here is read through EAX in the game (assigned, not initialised)
     CVec4 anchorA;
@@ -3458,7 +2740,7 @@ void Func_12D640(SCarPartFx *fx)
     CMatrix swung;
     CMatrix rotHalfC, rotHalf, rotFull;                 // one set for both swings (the first rotHalfC is dead but kept)
     rotFull = CMatrix::Rotation(axis, angle);
-    float half = angle * 0.5f;
+    float half = angle * krPartHalf;
     rotHalf = CMatrix::Rotation(axis, half);
     rotHalfC = CMatrix::Rotation(axis, half);
     HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung, box0, boxLink);
@@ -3490,7 +2772,7 @@ void Func_12D640(SCarPartFx *fx)
         axis = axis2;
     }
     rotFull = CMatrix::Rotation(axis, angle);
-    half = angle * 0.5f;
+    half = angle * krPartHalf;
     rotHalf = CMatrix::Rotation(axis, half);
     rotHalfC = CMatrix::Rotation(axis, half);
     HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung, box0, boxLink);
@@ -3540,101 +2822,44 @@ void Func_12D640(SCarPartFx *fx)
     }
 }
 
-#if 1   // p569: harness-visible (was B3_MVP)
-// mvp_loop64: the hit step of the car damage (the harness keeps the stand-in declaration; MVP links only).
-// p557: harness-visible (stand-in removed, /FORCE:UNRESOLVED) Func_12E4D0 costs the three matched
-// 0x12AC70/0x12ACC0/0x12AD10 their match (13/58 from 15/58): Func_14ECB0's pos stops being EBX; __declspec(noinline)
-// on Func_12BEB0 and dropping the driver's own 0x12BEB0/0x12C860 calls changed nothing.
-#include "traffic/c_vt_003b1188.h"
-#include "assets/skin.h"
-struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets_006.cpp (0x157190, this=EAX)
-void Func_12D640(SCarPartFx *fx);               // 0x12D640 (fx=EBX, 0xD40 bytes; not drafted: the hinge solve)
-void __stdcall Func_12B390(void *record);        // 0x12B390 (stdcall; not drafted)
-extern CVec4 g_partSkinPoints[22];              // 0x005A8120 skinned point buffer (0x12EB2D, 0x12EB69)
-#endif // B3_MVP (the Func_12E4D0 support; PartBoxFit below is harness-visible, p568)
-
-// PartBoxFit's vertex i, by value: the game re-reads ref->verts for every use and copies the record's
-// four dwords to a stack CVec4 (esc249, ported from decompdecomp's matching body).
-static __forceinline CVec4 BoxFitVert(const SPartVertRefEx *ref, int i)
+// FUNCTION: 0x0012e3a0
+// esc249: matched once 0x1293D0 became an unpinned `__stdcall (part, fx, v)` (LTCG gives part EDX from that
+// body; the old pinned __fastcall with a dummy ECX made this caller emit `xor ecx,ecx`).
+void CPartFx::Func_12E3A0(int part)
 {
-    return ref->verts[i].pos;
+    SPartPose *pose = m_pose;
+    CVec4 n;
+    n = pose->mats[part + 0x1C].row[0];
+    n.Normalise();
+    CVec4 diff;
+    diff = Vec4Sub(pose->mats[g_partPairTable[part] + 0x1C].row[3], pose->mats[part + 0x1C].row[3]);
+    float d = diff.Dot(n);
+    n = Vec4Sub(pose->mats[g_partPairTable[part] + 0x1C].row[3], n * d);
+    Func_1293D0(part, this, &n);
 }
 
-// A floor corner of the part box (w is left as it is).
-static __forceinline void BoxFitCorner(CVec4 *v, float x, float y, float z)
+// FUNCTION: 0x0012e450
+// True when the car is airborne-ish: not already handled (0x129770), sinking faster than -0.5 and
+// m_148 inside the band between the 25/75 mixes of the two model heights.
+// (permuter_tier2_1104 match, tidied by tools1104b; esc89/sv54/esc154 had the e8/1a8 loads swapped, best 16.)
+bool CPartDyn::Func_12E450()
 {
-    v->x = x;
-    v->y = y;
-    v->z = z;
+    // matching: two separate early returns; `Func_129770() || m_150[1] >= -0.5f` scores 12 (block layout)
+    if (Func_129770())
+        return false;
+    else if (m_150[1] >= -0.5f)
+        return false;
+    const SCarPartModel *model = (const SCarPartModel *)m_model;
+    // matching: the first mix's 0.25 term computed first, in its own local (written inline: 4, loads swapped)
+    float quarter = model->anchors[1].b.z * 0.25f;
+    if (m_140.z > model->anchors[4].b.z * 0.75f + quarter)
+        return false;
+    if (0.75f * model->anchors[1].b.z + model->anchors[4].b.z * 0.25f > m_140.z)
+        return false;
+    return true;
 }
-
-// How far p lies outside the side a-b along x: the side's x at p's z, less p's x.
-static __forceinline float BoxFitSideDist(const CVec4 *p, const CVec4 *a, const CVec4 *b)
-{
-    return (p->z - a->z) / (b->z - a->z) * (b->x - a->x) + (a->x - p->x);
-}
-
-// FUNCTION: 0x00127340 PartBoxFit
-// box=EAX, ref=ECX, scale on the stack, ret 4; a leaf.
-// The lower eight points of the part box from the sixteen fitted vertex records: the four floor corners at the
-// lowest y of records 0/2/4/6/8/10 (c0 = max x / max z of 0-1, c1 = max x / min z of 8, 9, 14; c2 = min x /
-// max z of 2-3, c3 = min x / min z of 10, 11, 15), the +x side pushed out to take in record 4 and the -x side
-// to take in record 6 (x of the side line at the record's z), then the roof corners c4..c7 = the floor corners
-// at the heights of records 0, 8, 2, 10 plus scale[0..3], at least 0.05 above the floor. The w lanes are not
-// written (the game subtracts (1, 0, 0, uninitialised) * s). mvp_loop67: was a trap; PartMeshRefit 0x1314D0
-// then built the car's collision hull (car+0x220) from uninitialised stack, so after the first damage hit the
-// wreck's planes were NaN, BuildContactManifold never kept a face, +0x212 stayed 0 and no further hit came.
-void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *scale)
-{
-    float h0 = BoxFitVert(ref, 0).y + scale[0];
-    float h1 = scale[1] + BoxFitVert(ref, 8).y;
-    float h2 = scale[2] + BoxFitVert(ref, 2).y;
-    float h3 = scale[3] + BoxFitVert(ref, 10).y;
-    CVec4 push;
-    push.x = 1.0f;
-    push.y = 0.0f;
-    push.z = 0.0f;
-    float minY = MinF(BoxFitVert(ref, 0).y, BoxFitVert(ref, 2).y);
-    minY = MinF(minY, BoxFitVert(ref, 4).y);
-    minY = MinF(minY, BoxFitVert(ref, 6).y);
-    minY = MinF(minY, BoxFitVert(ref, 8).y);
-    minY = MinF(minY, BoxFitVert(ref, 10).y);
-    float x0 = MaxF(BoxFitVert(ref, 0).x, BoxFitVert(ref, 1).x);
-    float z0 = MaxF(BoxFitVert(ref, 0).z, BoxFitVert(ref, 1).z);
-    float x2 = MinF(BoxFitVert(ref, 2).x, BoxFitVert(ref, 3).x);
-    float z2 = MaxF(BoxFitVert(ref, 2).z, BoxFitVert(ref, 3).z);
-    float x1 = MaxF(BoxFitVert(ref, 8).x, BoxFitVert(ref, 9).x);
-    x1 = MaxF(x1, BoxFitVert(ref, 14).x);
-    float z1 = MinF(BoxFitVert(ref, 8).z, BoxFitVert(ref, 9).z);
-    z1 = MinF(z1, BoxFitVert(ref, 14).z);
-    float x3 = MinF(BoxFitVert(ref, 10).x, BoxFitVert(ref, 11).x);
-    x3 = MinF(x3, BoxFitVert(ref, 15).x);
-    float z3 = MinF(BoxFitVert(ref, 10).z, BoxFitVert(ref, 11).z);
-    z3 = MinF(z3, BoxFitVert(ref, 15).z);
-    CVec4 *c = box->c;
-    BoxFitCorner(&c[0], x0, minY, z0);
-    BoxFitCorner(&c[1], x1, minY, z1);
-    BoxFitCorner(&c[2], x2, minY, z2);
-    BoxFitCorner(&c[3], x3, minY, z3);
-    CVec4 p = BoxFitVert(ref, 4);
-    float s = MinF(0.0f, BoxFitSideDist(&p, &c[0], &c[1]));
-    c[0] -= push * s;
-    c[1] -= push * s;
-    p = BoxFitVert(ref, 6);
-    s = MaxF(0.0f, BoxFitSideDist(&p, &c[2], &c[3]));
-    c[2] -= push * s;
-    c[3] -= push * s;
-    c[4] = c[0];
-    c[5] = c[1];
-    c[6] = c[2];
-    c[7] = c[3];
-    c[4].y = h0;
-    c[5].y = h1;
-    c[6].y = h2;
-    c[7].y = h3;
-    for (int i = 4; i < 8; i++)
-        c[i].y = MaxF(c[i].y - c[i - 4].y, g_k3A69BC) + box->c[i - 4].y;
-}
+void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const CVec4 *src);
+void __stdcall Func_12EBA0(SCarPartFx *fx);
 
 #if 1   // p569: harness-visible (was B3_MVP)
 // p569 (esc58 group 2): this body keeps aligned locals; Func_12BEB0 reaches Func_12AD10 -> Func_14ECB0 (pos=EBX), so it is
@@ -3714,8 +2939,8 @@ void CPartDyn::Func_12E4D0()
                 float o2, n2;
                 HitEdgeDots(&model->anchors[ka].b, &p, &model->anchors[s].b, &r1, &r2);
                 HitEdgeDots(&model->anchors[g_partPairTable[ka]].b, &p, &model->anchors[s].b, &o2, &n2);
-                r1 = (o2 + r1) * 0.5f;
-                r2 = (n2 + r2) * 0.5f;
+                r1 = (o2 + r1) * krPartHalf;
+                r2 = (n2 + r2) * krPartHalf;
             }
             SolveHitHinge(fx);
             if (fx->m_046 && s != 8) {
@@ -3723,7 +2948,7 @@ void CPartDyn::Func_12E4D0()
                 // unary - and Normalise called out of line (0x116A0, 0x13BD0, 0x11570, 0x11640).
                 CVec4 d = Vec4Sub(fx->damage->partInput[s].row[3],
                                   Vec4Add(fx->damage->partInput[ka].row[3],
-                                          fx->damage->partInput[g_partPairTable[ka]].row[3]) * 0.5f);
+                                          fx->damage->partInput[g_partPairTable[ka]].row[3]) * krPartHalf);
                 d.x = 0.0f;
                 float len = d.NormaliseLength();
                 CVec4 down;
@@ -3739,14 +2964,14 @@ void CPartDyn::Func_12E4D0()
                 if (s == 0)
                     ang = 0.0f - ang;
                 if (!(0.0f >= len)) {
-                    float x = ((r1 * r1 - r2 * r2) / len + len) * 0.5f;
+                    float x = ((r1 * r1 - r2 * r2) / len + len) * krPartHalf;
                     float h2 = r1 * r1 - x * x;
                     if (!(0.0f > h2)) {
                         float h = Sqrt(h2);
                         CVec4 perp;
                         perp.x = 0.0f; perp.y = 0.0f - d.z; perp.z = d.y;
                         CVec4 mid = Vec4Add(fx->damage->partInput[ka].row[3],
-                                            fx->damage->partInput[g_partPairTable[ka]].row[3]) * 0.5f;
+                                            fx->damage->partInput[g_partPairTable[ka]].row[3]) * krPartHalf;
                         perp = Vec4Add(d * x, perp * h);
 #pragma inline_depth(0)
                         mid += perp;
@@ -3807,6 +3032,782 @@ void CPartDyn::Func_12E4D0()
 #undef fx
 #endif // B3_MVP
 
+// ---- the wear level of the car damage (0x12EBA0) -------------------------------------------------------------
+// Five boxes of the part model's anchors (each: a rest anchor and a scaled copy, min/max over one lane) give how
+// far the matching deformed part has moved from the rest position as a fraction of its travel; the weighted sum is
+// the wear (fx+0x70, capped at 1) and picks the damage level; any fraction over 0.5 (or a hinge value outside the
+// slot's limits) sets the part's detach flag (damage +0xF78..+0xF8C, 1.0f), which is what shatters the glass.
+static inline float WearFrac(float a, float b, float ref)
+{
+    float d = a - b;
+    float r = 0.0f;
+    if (d > 0.0f)
+        r = Abs(a - ref) / d;
+    return r;
+}
+
+static __forceinline float DamageF(const SCarPartFx *fx, int off)
+{
+    return *(const float *)((const char *)fx->damage + off);
+}
+
+static __forceinline void DamageSetF(const SCarPartFx *fx, int off, float v)
+{
+    *(float *)((char *)fx->damage + off) = v;
+}
+
+// FUNCTION: 0x0012eba0 ?Func_12EBA0@@YGXPAUSCarPartFx@@@Z
+// h7a 208 -> 68 with GetBoxFrom's one arm per model type, 68 -> MATCH with the boxes' names (their slots follow them).
+// (formerly NONMATCHING 208; h3e no change, 21 forms: anchors via ModelPartPos / PartPos / GetBox copies, literal pool vs named 1.4f, commuted sums, stretch helpers, named sizes 208; boxes and fractions in an inner block 222; fraction order 270-465; `pos.x - (ext.x - pos.x) * 1.4f` 334. Left: the game keeps 1.4 / 0.5 in XMM2 / XMM3 with temps in XMM1, and the box slots; f39f 243 -> 208: GetBoxFrom's Split min / max blocks scoped with their own pb / pa, see 0x12C860; LEAD (f39f, not applied): the 35 stack-slot rows follow the IDENTIFIERS of the five boxes, not their declaration order (esc669: their addresses go to an inlined asm helper): `python tools/namesearch.py physics/physics_002 0x12EBA0 --locals b0,b1,b4,b5,b6 --full-tu --no-solve` reaches 145 with random names (b0=pb2 b1=b11 b4=dkh b5=p22 b6=b6Hi; 1886 builds, never lower); 67 readable sets scored one by one give 159-214 (aabb_0.. / bndA.. / dbA.. / pbA.. 159, p0..p6 and boxA..boxE 166, frontL/frontR/rearL/rearR/roof 188; build/agent_f39f/nsets1.txt, nsets2.log), declaration orders 208: a readable set that reaches 145 is wanted before renaming; earlier 243; f23a: the 89 regalloc rows are one XMM choice repeated in the five boxes: the game loads 1.4 and 0.5 into XMM2/XMM3 at the top of the first box block (0x12EC35, while XMM1 still holds the anchor product) and both size temps use XMM1 (x stored at 0x12ECC0 before y starts); ours gives 1.4 XMM1 once the product is dead, the two temps XMM2/XMM3 and 0.5 XMM2 after the first; tried in GetBoxFrom (GetBox 0x128D40 shares it): pos.x before the part switch (408), y before x or x through a named float (304), named 1.4 / 0.5 float locals and `+=` forms (243); docs/research/batches/f23a.md; w10b 299 -> 243: `SCarDamage *dm = fx->damage` for the level/pending block (a byte store to level made fx->damage reload before the pending store), `level = 2` before `pending |= 1` (tools/stmtsweep.py); left (w10b): the slot order of the f spills and boxes follows the IL order of the f computations: computing f5..f1 in that source order gives the game's frame 0x118 and f1 private above the boxes (box order b5,b1,b0,b6,b4 vs the game's b5,b0,b1,b6,b4) but moves the asm (393), so no source-order lever; tried (all no gain or worse): ternary WearFrac (257), declaring lo/hi in another order (284), f1+f2+f5*3 (243, same), f5 and f1 swapped statement orders (393, 345). w8d 957 -> 299: no m/d/an/kind locals (the game re-reads fx->model/damage/m_038), inv computed twice, weighted sum as separate statements, MinF(w,1) store, float 1.0f flag stores, per-asm-block out/&max copies in GetBoxFrom<true> (out home shares the scale temp's slot); left: frame 0x128 vs 0x118 (f1's spill slot lands below the boxes in ours, above in the game; f4 shares the 0x14 slot in the game), box order b5,b0,b1,b6,b4 in the game vs b1,b4,b5,b0,b6 (names do not move it), the game hoists 0.4/1.4/0.5 into xmm4/xmm2/xmm3 (ours xmm4/xmm1/xmm2); the earlier note: first draft from the disassembly: the five GetBox 0x128D40 boxes inline (shared GetBoxFrom), the fractions, level and flag stores follow the game; frame 0x104 vs 0x118 and every box block differs in scheduling (the game copies the part position through integer moves and a stack movaps, ours loads it into xmm directly); esc200: each anchor copied into a block-local `CVec4 r` before GetBoxFrom gives the game's integer-move copy (`lea edx,[..+0xa0]; mov esi,[edx]; mov [esp+0x4c],esi ..; movaps`), 1137 -> 957; iterated once)
+void __stdcall Func_12EBA0(SCarPartFx *fx)
+{
+    // The five part boxes of GetBox 0x128D40 (parts 0, 1, 4, 5, 6), expanded inline. GetBox leaves the lane
+    // minima in .max and the maxima in .min. The game re-reads fx->model / fx->damage / fx->m_038 at every use.
+    // The letters are load-bearing: VC orders the boxes' stack slots by identifier (esc669), and this assignment is
+    // one of two of the 120 that give the game's frame. Part 0 = A, 1 = E, 4 = B, 5 = D, 6 = C.
+    CDebugBox boxA, boxE, boxB, boxD, boxC;
+    CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
+    { CVec4 r = fx->model->anchors[g_partSlotTable[0]].b; GetBoxFrom<true>(dbg, 0, r, &boxA); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[1]].b; GetBoxFrom<true>(dbg, 1, r, &boxE); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[4]].b; GetBoxFrom<true>(dbg, 4, r, &boxB); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[5]].b; GetBoxFrom<true>(dbg, 5, r, &boxD); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[6]].b; GetBoxFrom<true>(dbg, 6, r, &boxC); }
+    // The original takes (min - max) for parts 4 and 5 (z lane), so those two fractions are always 0.
+    float f1 = WearFrac(boxA.min.z, boxA.max.z, DamageF(fx, 0x838));
+    float f2 = WearFrac(boxE.min.z, boxE.max.z, DamageF(fx, 0x878));
+    float f3 = WearFrac(boxB.max.z, boxB.min.z, DamageF(fx, 0x778));
+    float f4 = WearFrac(boxD.max.z, boxD.min.z, DamageF(fx, 0x7B8));
+    float f5 = WearFrac(boxC.min.y, boxC.max.y, DamageF(fx, 0x8F4));
+    float inv = 1.0f / Abs(fx->model->anchors[4].b.x - fx->model->anchors[5].b.x);   // +0x1A0, +0x1E0
+    float n4 = (DamageF(fx, 0x830) - fx->model->anchors[4].b.x) * inv;
+    float n5 = (DamageF(fx, 0x870) - fx->model->anchors[5].b.x) * inv;
+    float inv2 = 1.0f / Abs(fx->model->anchors[4].b.x - fx->model->anchors[5].b.x);
+    float n1 = (DamageF(fx, 0x770) - fx->model->anchors[1].b.x) * inv2;          // +0xE0
+    float n2 = (DamageF(fx, 0x7B0) - fx->model->anchors[2].b.x) * inv2;          // +0x120
+    float w = f5 * krPartHalf;
+    w = w + f4 * 0.35f;
+    w = w + f3 * 0.35f;
+    w = w + f2 * 0.35f;
+    w = w + f1 * 0.35f;
+    fx->m_070 = w;
+    fx->m_070 = MinF(w, 1.0f);
+    SCarDamage *dm = fx->damage;
+    if (dm->level != 2) {
+        float v = f5 * 3.0f + f2 + f1;
+        float hi = !fx->m_038 ? krPartWearHigh : krPartWornHigh;
+        if (v > hi) {
+            dm->level = 2;
+            dm->pending |= 1;
+        } else {
+            float lo = !fx->m_038 ? krPartWearLow : krPartWornLow;
+            if (v > lo)
+                dm->level = 1;
+        }
+    }
+    float lo1x = -3.4028235e+38f, hi1x = 3.4028235e+38f, lo2x = -3.4028235e+38f, hi2x = 3.4028235e+38f;
+    char *car = (char *)fx->m_01c;
+    if (car) {
+        char st = car[0x215];
+        if (st == 1 || st == 2 || st == 3) {
+            lo1x = krPartDoorLow1; hi1x = krPartDoorHigh1; lo2x = krPartDoorLow2; hi2x = krPartDoorHigh2;
+        }
+    }
+    if (f2 > 0.5f || n5 > hi1x || lo1x > n5) {
+        if (fx->def->model->m_00d > 0) DamageSetF(fx, 0xF78, 1.0f);
+    }
+    if (f1 > 0.5f || n4 > hi1x || lo1x > n4) {
+        if (fx->def->model->m_00d > 1) DamageSetF(fx, 0xF7C, 1.0f);
+    }
+    if (f4 > 0.5f || n2 > hi2x || lo2x > n2) {
+        if (fx->def->model->m_00d > 2) DamageSetF(fx, 0xF80, 1.0f);
+        if (fx->def->model->m_00d > 4) DamageSetF(fx, 0xF88, 1.0f);
+    }
+    if (f3 > 0.5f || n1 > hi2x || lo2x > n1) {
+        if (fx->def->model->m_00d > 3) DamageSetF(fx, 0xF84, 1.0f);
+        if (fx->def->model->m_00d > 5) DamageSetF(fx, 0xF8C, 1.0f);
+    }
+}
+
+// i4p: with Func_12D640 called through a wrapper (SolveHitHinge below), Func_12E4D0's `this` stays in EAX only if its own
+// two callers use one as well (h18a).
+static __forceinline void RunHitStep(CPartDyn *dyn) { dyn->Func_12E4D0(); }
+
+// FUNCTION: 0x0012f820
+// (formerly not matching:  body and loop match; this arrives in EAX and is copied to ESI (loop pointer in EDI) where the game has this=EDI direct and the slot pointer in ESI; tried: loop forms (for n--, do-while), pointer declared first)
+// Ages the four hit slots: each live one (time > 0) is latched into the current-hit fields
+// (+0x140 pos, +0x150 direction, +0x17C time capped at the step, +0x180 cleared), its time
+// reduced by the step (20 x the frame time), 0x12E4D0 run and its kind count decremented.
+void CPartDyn::Func_12F820()
+{
+    float step = g_frameTime * g_k3A7950;
+    for (int i = 0; i < 4; i++) {
+        SPartHitSlot *h = &m_hits[i];
+        if (h->dirTime.w > 0.0f) {
+            *(float *)((char *)this + 0x17C) = MinF(step, h->dirTime.w);
+            *(CVec4 *)((char *)this + 0x150) = h->dirTime;
+            m_140 = h->pos;
+            *(float *)((char *)this + 0x180) = 0.0f;
+            h->dirTime.w -= step;
+            RunHitStep(this);
+            h->kind--;
+        }
+    }
+}
+
+static __forceinline float UnitSign(float x)
+{
+    union { float f; unsigned int u; } s;
+    s.f = x;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    return s.f;
+}
+
+// FUNCTION: 0x0012f8e0
+// For the four part types with a pose/model slot: when the slot's pose-vs-model offset is at
+// least 0.01 and its sign differs from the sign of the current direction (+0x150), the direction
+// block is cleared. True when it was cleared.
+// MATCH_VOLATILE: the game runs both unit signs through one stack slot and compares register to
+// register; only a volatile union reused for both values gives that (esc180; esc116 tried 8 plain forms).
+bool CPartDyn::Func_12F8E0(int type)
+{
+    if (type == 0 || type == 1 || type == 4 || type == 5) {
+        int off = g_partSlotTable[type] << 6;
+        float d = *(float *)((char *)m_pose + off + 0x730) - *(float *)((char *)m_model + off + 0xA0);
+        if (krPartStillDistance > Abs(d))
+            return false;
+        MATCH_VOLATILE union { float f; unsigned int u; } s;
+        s.f = d;
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        float sd = s.f;
+        s.f = m_150[0];
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        if (!(sd == s.f)) {
+            ((CVec4 *)m_150)->v = _mm_setzero_ps();
+            return true;
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x0012f9b0 AddHit
+// Records an impact in the first free hit slot (time <= 0), else the one with the least time left.
+void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t)
+{
+    CONV_STACK(pos);
+    CONV_STACK(t);
+    int i;
+    int idx = 0;
+    float best = 3.4028235e38f;
+    for (i = 0; i < 4; i++) {
+        if (obj->m_hits[i].dirTime.w <= 0.0f) {
+            idx = i;
+            break;
+        }
+        if (obj->m_hits[i].dirTime.w < best) {
+            best = obj->m_hits[i].dirTime.w;
+            idx = i;
+        }
+    }
+    SPartHitSlot *h = &obj->m_hits[idx];
+    h->pos = *pos;
+    float *d = (float *)obj + (idx * 3 + 9) * 4;
+    d[0] = dir[0];
+    d[1] = dir[1];
+    d[2] = dir[2];
+    obj->m_hits[idx].dirTime.w = t;
+    obj->m_hits[idx].kind = 3;
+}
+
+#pragma inline_depth(0)                 // the game calls Normalise, Length, IsNearZero, TransformPoint/Direction, operator*= out of line here
+// Scale vectors of the speed step below (.data 0x40AF40 / 0x40AF50; placeholder names).
+extern CVec4 g_debrisScaleA;            // 0x0040AF40
+extern CVec4 g_debrisScaleB;            // 0x0040AF50
+
+// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5M_N@Z (h1e 35 -> MATCH: the owner id is ONE 64-bit store after the car store, `*(CgsID *)fx->m_008 = owner`; two dword stores took the car's load early. History: f42j: `bool one2` in every declaration (37 -> 35); f42g: the last parameter is a bool in the game (`mov al,[ebp+0x30]; test al,al`; the 10 declarations in 5 TUs say int): testing it as `(char)one2` here scores 35 in the harness; not in, the type should change in all declarations together (the relink could not judge it: recompiling this TU into the f42 snapshot loses 0x12F9B0 with or without the change, relinks f42g_r1 / f42g_r2). The NormaliseLook stand-in is now the real 0xAB-byte body (ptrescape ESCAPES-OURS): neutral; for the car store no change or worse: an int-pointer slot 36, a block-scoped car local 35, AssignRef on m_01c 64, on m_17c 157, on both 201. Before: 58; f16a, no change:the whole diff hangs on the car copy: ours emits `mov eax,[car]; mov [esi+0x1c],eax` right after the +0xC store, while EAX is free; the game first loads the switch value (+0x38) into EAX, so the copy waits for EDX (after the +0x3C store) and every later EAX/ECX/EDX temp is one step on. Same code from: m_01c stored before m_17c, a `sizeClass = fx->m_038` local read before the stores. w9d 138 -> 58: (1) behaviour fix: `if (one != 2)` (was `c != 2`; the game's edi holds `one` there since 0x12FBBF and c is dead after the size-class test): 138 -> 125; (2) the height reads through the `def` parameter (`((const SCarDefinition *)def)->model`, the game's EBX = def until the height test), not fx->def: ours no longer parks def in ECX at entry, so c arrives in ECX and the entry convention is the game's regs[eax ecx] ret 0x2c (conv SAME): 125 -> 58; left: the car store loads `[ebp+0xc]` before the two/one stores (game after), the TransformPoint/Direction argument leas use ECX/EDX where the game uses EAX/ECX, one stack slot (+0x10 vs +0x14); a parameter reorder (esc224) leaves both register params on the stack, tried); esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK. esc433: all three game sites pass ecx = 0xc (0x12de9, 0x12ec9, 0x1110e2); a second driver call site (12 again) and CONV_STACK_ASM(def) on top of CONV_STACK: no change (c stays at [ebp+8]; ours caches `one` in EDI at entry where the game loads it at 0x12fbbf, so no callee-saved home is left for c); esc450 305 -> 138: `d.v = dir->v` (operator= was a call under depth(0)), `if (0.0f >= dist) return`, switch case 1 as its own arm (the game's dec/je chain), the matrix copied row by row through a `src` pointer (4 movaps, was rep movsd), the scale push as if/else (the game's je/push/jmp/push), `if (1.0f >= fx->m_024)`; left: the convention (c=ECX->EDI) and the stores that follow from it)
+// Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
+// definition and model, normalises the launch direction (flattened when it is mostly vertical and the
+// piece is close), picks the size class (3 for part types 6..10, else 1 for tall models, with a few
+// special car ids), scales the speed by the class, takes the part matrix and the world position and
+// direction, copies the per-part values, then fast-tracks it (airborne) or finds the nearest parts and
+// splits part of the speed off as a hit (AddHit) before updating (0x12E4D0).
+void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
+                                float dist, bool one2)
+{
+    CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
+    // g17: no pin on `dir`. A pin on a pointer parameter (CONV_STACK or CONV_STACK_ASM) makes every caller treat
+    // the pointee as escaped: Func_1270D0 0x1270D0 then gave its `d` a slot of its own (frame 0x4C for the
+    // game's 0x3C) in the whole-program link. The game's body only reads *dir; `pos` does escape there.
+    CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dist); CONV_STACK(one2);
+    SCarPartFx *fx = (SCarPartFx *)block;
+    CPartDyn *dyn = (CPartDyn *)block;
+    fx->damage = (SCarDamage *)damage;
+    if (!damage)
+        return;
+    fx->def = (SCarDefinition *)def;
+    if (!def)
+        return;
+    fx->model = fx->def->model;
+    if (!fx->model)
+        return;
+    if (0.0f >= dist)                   // esc450: the game's `comiss 0,dist; jae` (esc449)
+        return;
+    if (fx->m_046 && one == 2)
+        return;
+    CVec4 d;
+    d.v = dir->v;                       // esc450: movaps in the game; `d = *dir` called operator= under depth(0)
+    d.Normalise();
+    if (dist < 1500.0f && d.y > 0.9f) {
+        d *= dist;
+        d.y = 0.0f;
+        dist = d.Length();
+        if (IsNearZero(dist))
+            return;
+        d.Normalise();
+    }
+    const SCarDefinition *dd = (const SCarDefinition *)def;
+    float height = dd->model->anchorA.z - dd->model->anchorB.z;   // esc231: +0xE88/+0xE98 (was .y); w9d: through the `def` param (the game's EBX)
+    if (c >= 6 && c <= 10) {
+        fx->m_038 = 3;
+    } else {
+        if (height > krDebrisMaxHeight)
+            fx->m_038 = 1;
+        else
+            fx->m_038 = 0;
+        if (owner == 0x7704283867D5A000ULL || owner == 0x7704283867FCB000ULL || owner == 0x770428386823C000ULL ||
+            owner == 0x7704283866EE2E00ULL || owner == 0x790798FBA1422A00ULL)
+            fx->m_038 = 1;
+        else if (owner == 0x77042838671E0800ULL)
+            fx->m_038 = 2;
+    }
+    fx->m_03c = two;
+    fx->m_040 = one;
+    fx->m_17c = dist;
+    fx->m_01c = (int)car;
+    fx->m_owner = owner;                // h1e: one 64-bit store here (two dword stores: 35; elsewhere in the run: 6-38)
+    *(int *)((char *)fx + 0x188) = 0;
+    switch (fx->m_038) {
+    case 0:
+        fx->m_17c = dist * 0.0003125f;
+        break;
+    case 2:
+        fx->m_17c = dist * 0.000208333338f;   // 1/4800 (0x395A740E at 0x3B1E74; esc208: was 0.00020833333f)
+        break;
+    case 1:                             // esc450: own arm (the game's test/dec/je/dec/je chain)
+        fx->m_17c = dist * 0.00015625f;
+        break;
+    default:
+        fx->m_17c = dist * 0.00015625f;
+        break;
+    }
+    if (fx->m_046)
+        fx->m_17c = fx->m_17c * 1.5f;
+    CMatrix mat;                        // esc450: four movaps row copies (an aggregate copy is rep movsd)
+    const CMatrix *src = &fx->def->m;
+    mat.row[0].v = src->row[0].v;
+    mat.row[1].v = src->row[1].v;
+    mat.row[2].v = src->row[2].v;
+    mat.row[3].v = src->row[3].v;
+    NormaliseLook(&mat);
+    *(CVec4 *)&fx->m_140 = TransformPoint(mat, *pos);
+    *(CVec4 *)fx->m_150 = TransformDirection(mat, d);
+    for (int i = 0; i < fx->def->model->numParts; i++)
+        fx->m_160[i] = fx->damage->partF90[i];
+    if (fx->m_17c > 5.0f)
+        dyn->Func_12C670(fx->m_17c);
+    CVec4 *v = (CVec4 *)fx->m_150;
+    if (dyn->Func_12E450()) {
+        fx->m_17c = fx->m_024 * fx->m_17c;
+    } else {
+        float t = fx->m_17c;
+        v->v = _mm_mul_ps(v->v, _mm_load1_ps(&t));
+        if (fx->m_046)
+            *v *= g_debrisScaleB;
+        else
+            *v *= g_debrisScaleA;
+        if (one != 2) {                 // w9d: the game compares the `one` stack param here (edi = [ebp+0x20] since 0x12FBBF), not the type
+            fx->m_17c = v->Length() * fx->m_024;
+            fx->m_150[1] = fx->m_150[1] / fx->m_024;
+        }
+        if (fx->m_17c < 1.52587891e-05f)
+            return;
+        if (IsNearZero(*v))
+            return;
+        v->Normalise();
+        if (*(int *)((char *)fx->model + 0xAC0)) {
+            ((CPartFx *)fx)->NearestParts(&fx->m_140, (char *)&fx->pairA, (char *)&fx->pairB, &fx->m_178);
+            dyn->Func_12F8E0(fx->pairA);
+            dyn->Func_12F8E0(fx->pairB);
+        }
+    }
+    if (1.0f >= fx->m_024)
+        fx->m_024 = 3.0f;
+    fx->m_17c = fx->m_17c * krDebrisSpeedScale;
+    // BEHAVIOUR FIX (agent 22, 2026-11-25): this local was named `cl`, which inline asm reads as the register CL
+    // (number 1): `movss cl, xmm0` assembled as `movss xmm1, xmm0` and the clamped value never reached the
+    // variable, so m_17c / m_180 got a stale stack slot (0 on the PC) and every hit through here did no damage.
+    float clamped;
+#if defined(_M_IX86)
+    // HAND-ASM: ClampF (core/maths.h) expanded because inline_depth(0) keeps the helper out of line
+    // (w61c: the _mm_min_ss / _mm_max_ss intrinsic form scores 58 -> 154; w62a: a __forceinline ClampF wrapper 58 -> 158).
+    {
+        float hi = 1.0f, lo = 0.0f, x = fx->m_17c;
+        __asm movss xmm0, x
+        __asm maxss xmm0, lo
+        __asm minss xmm0, hi
+        __asm movss clamped, xmm0
+    }
+#else
+    clamped = fx->m_17c < 0.0f ? 0.0f : (fx->m_17c > 1.0f ? 1.0f : fx->m_17c);
+#endif
+    fx->m_17c = clamped;
+    fx->m_180 = clamped;
+    if (!one2) {                        // f42g: the game tests the byte (`mov al,[ebp+0x30]; test al,al`): a bool parameter, see the note
+        float lim = g_frameTime * g_k3A7950;
+        if (clamped > lim) {
+            AddHit(fx->m_150, dyn, &fx->m_140, clamped - lim);
+            fx->m_17c = lim;
+        }
+    }
+    dyn->Func_12E4D0();                 // q4x: not RunHitStep, which the final link kept as a second function and called here
+}
+#pragma inline_depth()
+static __forceinline void PartSetIdentity(CMatrix *m)
+{
+    m->row[0].v = g_vecX.v;
+    m->row[1].v = g_vecY.v;
+    m->row[2].v = g_vecZ.v;
+    m->row[3].v = g_vecOrigin.v;
+}
+
+// m4p (6): slot reference 278, equal arms 6-447, byte offsets 6-156, `const int &` index 6; 21 forms.
+// m9l (6 unchanged, 14 forms): equal arms in the partBase loop on def / fx 6, on damage 75, on i 423-440; the source named 6-89.
+// m12l (6): 8 forms: hand-stepped offsets or a walked destination 127-164, the source from a pointer difference 6.
+// m10l (6 unchanged, 11 forms): index, model or damage pointer copied out with memcpy, CopyMatrixRows: the same code.
+// FUNCTION: 0x0012fee0 (MATCH m39x 6 -> 0, computed from t1x's key: the second loop's model is a named local, the symbols behind it move by
+// about 500 numbers, so `model` sorts in front of the third loop's two temporaries. History: f5a 22 -> 6:the four hits[i].dirTime stores through AssignRef (esc631: the inline's dead result tuple is still there when the block is scheduled) put `pop edi` / `pop esi` among the last hit's stores as in the game; on dirTime.w alone 14, on all seven or on pos only 15, CVec4 operator= for m_140 / m_150 22. Left, 6 register rows in the partBase copy of the third loop: the source address is model + (0xB60 - damage) + dst; the game adds the first two into ECX (model) and indexes with dst, ours adds delta + dst into EDI and indexes with model (the second loop's inputs() copy has ours' shape in the game too). 28 forms of the copy all 6: src / dst / both through pointer or reference locals, `*(partBase + i)`, row-by-row copies, a model local declared in the loop / at the top / assigned in the condition, the shared or an unsigned loop counter, (model + i * 64) + 0xD00. f6a, 17 more forms, all 6 with the same code (VC canonicalises the address before strength reduction, so the copy statement is not the lever): partBase as bodyRest[6 + i] / body[6 + i] on either or both sides, `*(i + partBase)`, a cast base `((const CMatrix *)((char *)model + 0xD00))[i]`, the same through `unsigned` arithmetic, the source from the destination's byte offset, a `const SCarPartModel *pm` local, __forceinline / inline copy helpers taking (def, i, out), (out&, def, i), (out, model, i), (model, out, i), (def, i, damage), base and element accessors; testing `def->model->partBase` instead of the model 30, row copies through a base pointer read before the test 123. The game's sum is (model + delta) + dst where ours is (delta + dst) + model; both sides are otherwise the same instructions, so what is left is the operand order VC gives the three addends. f14, 19 access-path forms (the lever that matched 0x19D100 / 0x1CCED0 / 0x6FDA0), none better: def or damage through the raw parameters in the third loop (damage 6, def 67: the model load is no longer shared with the loop test), block-scope `dmg` / `d` copies 6, a pointer to def->model 6, one function-scope `model` / `dstm` / `srcm` local assigned in the second and third loops or in one of them 6, the second loop through the raw parameters 67 / 6. Earlier, esc571 77 -> 22:the two wheel-timer float stores through named `float *` locals (esc569's punned-store form; one alone or the m_1010 store that way: 77); left: the tail's three pops are interleaved with the CVec4-row zero stores in the game (pop edi/esi early, ebx last) where ours pops after them, and the 64-byte copy loop's base register (ecx vs edi). Before: all stores, loops and constants agree in order; register homes differ: the game keeps damage in EBX and def in ESI (reloaded after the first loop) with zero in ECX/EDI per region, ours homes def in EDI and damage in EDX/ESI and one zero in EBX; the inner pair loop is rolled only with a char counter; tried: CONV_STACK pins, char j, separate-statement constants, local declaration order, k-loop form)
+// w49f: a function-scope counter `int i` for the first three loops as well (f35a lever) scores 27: not kept. What the 6
+// rows are: in the third loop the game's model pointer is the value the loop condition loaded (ECX, live-in at the
+// head, CSE'd with the `if (def->model)` test) and the source address is ((model + delta) + dst); the second loop
+// (count 8, no condition load: model loaded fresh into EDI) is (delta + dst) + model in the game as in ours. So the
+// three-addend order may follow where the model value comes from (hypothesis: ours has the same live-in ECX model
+// and still adds delta + dst first), not the copy statement.
+// f37c (6, unchanged): values held in one-element arrays (the form that keeps a value out of the expression tree in
+// 0x3A840) do not move the sum either: the model pointer, the source base `def->model->partBase`, the source
+// element's address and the destination's address each give the same code. A by-value CMatrix local for the row
+// 231; the model held in an array assigned in the loop condition 145.
+// Resets the part-effects object and the damage state it belongs to: random per-part wobble factors,
+// identity pose matrices, the model's rest matrices copied into the damage block, all timers and flags cleared.
+void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
+{
+    CONV_STACK(def_); CONV_STACK(damage_);
+    SCarPartFx *fx = (SCarPartFx *)this;
+    SCarDamage *damage = (SCarDamage *)damage_;
+    SCarDefinition *def = (SCarDefinition *)def_;
+    CRandom *rng = (CRandom *)fx;
+    fx->m_045 = 0;
+    fx->m_046 = 0;
+    fx->m_024 = 1.0f;
+    fx->m_18c = 0;
+    for (int i = 0; i < def->model->numParts; i++) {
+        float r;
+        r = ((float)rng->Int() * g_breakerRandScale + 1.0f) * krPartHalf;
+        damage->partFA8[i] = r * krPartJitterF90;
+        r = ((float)rng->Int() * g_breakerRandScale + 1.0f) * krPartHalf;
+        damage->partFC0[i] = r * krPartJitterFC0;
+        damage->partFD8[i] = ((float)rng->Int() * g_breakerRandScale * krPartRandomRange + 0.7f) * krPartJitterFD8;
+    }
+    for (int i = 0; i < 8; i++) {
+        PartSetIdentity(&damage->partResult[i]);
+        const SCarPartModel *model = def->model;    // m39x: a name of its own (a low symbol number): added last here, first in the next loop
+        if (model)
+            damage->partInput[i] = model->inputs()[i];
+    }
+#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
+    // m39x: only for the match. About 170 dead locals (160 to 176 give 0, 144 give 3, 184 give 2) shift the symbol numbers behind
+    // this point, so the copy below adds (model + delta) + dst as at 0x130230. A fitted number: see core/deadlocals.h.
+    DEAD_LOCALS_64()
+    DEAD_LOCALS_64()
+    DEAD_LOCALS_8()
+    DEAD_LOCALS_8()
+    DEAD_LOCALS_8()
+    DEAD_LOCALS_8()
+    DEAD_LOCALS_8()
+#endif
+    for (int i = 0; i < def->model->numParts; i++) {
+        if (def->model)
+            damage->partBase[i] = def->model->partBase[i];
+        for (int j = 0; j < 2; j++) {
+            *(float *)&damage->pairFlag[i * 2 + j] = 0.0f;
+            PartSetIdentity(&damage->partPairA[i * 2 + j]);
+            if (def->model) {
+                damage->partPairB[i * 2 + j] = def->model->pairRest[i * 2 + j];
+                damage->pairData[i * 2 + j] = def->model->m_a90[i * 2 + j];
+            }
+        }
+    }
+    int i;
+    for (i = 0; i < 6; i++)
+        if (def->model)
+            damage->body[i] = def->model->bodyRest[i];
+    damage->m_101b = 0;
+    for (i = 0; i < def->model->numParts; i++)
+        damage->partFlags[i] = 0;
+    damage->level = 0;
+    *(float *)&damage->m_1010 = 0.0f;
+    damage->pending = 0;
+    damage->pointMask = 0;
+    for (i = 0; i < 6; i++) {
+        damage->wheelState[i] = 0;
+        float *timer2 = (float *)&damage->wheelTimer2[i];
+        *timer2 = 0.0f;
+        float *timer = (float *)&damage->wheelTimer[i];
+        *timer = 0.0f;
+    }
+    for (i = 0; i < def->model->numParts; i++) {
+        damage->partState[i] = 0;
+        damage->partF90[i] = 0.0f;
+    }
+    fx->m_01c = 0;
+    fx->m_owner = 0;
+    fx->def = 0;
+    fx->damage = 0;
+    fx->model = 0;
+    fx->m_038 = 0;
+    fx->m_044 = 0;
+    fx->m_070 = 0.0f;
+    fx->m_03c = 8;
+    fx->m_040 = 4;
+    fx->m_045 = 0;
+    for (i = 0; i < 6; i++)
+        fx->m_160[i] = 0.0f;
+    fx->m_178 = 0.0f;
+    fx->pairA = 4;
+    fx->pairB = 4;
+    fx->m_17c = 0.0f;
+    fx->m_180 = 0.0f;
+    fx->m_140.v = _mm_setzero_ps();
+    ((CVec4 *)fx->m_150)->v = _mm_setzero_ps();
+    for (i = 0; i < 4; i++) {
+        AssignRef(fx->hits[i].dirTime.x, 0.0f);
+        AssignRef(fx->hits[i].dirTime.y, 0.0f);
+        AssignRef(fx->hits[i].dirTime.z, 0.0f);
+        AssignRef(fx->hits[i].dirTime.w, 0.0f);
+        fx->hits[i].pos.x = 0.0f;
+        fx->hits[i].pos.y = 0.0f;
+        fx->hits[i].pos.z = 0.0f;
+    }
+}
+
+// esc550: the game calls only CVec4::Normalise (0x11640) out of line here (one call, 0x130979); every other
+// vector helper is expanded. Only this forwarding wrapper sits under inline_depth(0).
+#pragma inline_depth(0)
+static __forceinline void TriNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
+#pragma inline_depth()
+
+// FUNCTION: 0x00130700 TriProject
+// esc550 78 -> MATCH: the function-wide inline_depth(0) and the TRI_DOT/TRI_CROSS/TRI_SCALE macro copies are gone;
+// only the Normalise call goes through a wrapper, the rest uses CVec4::Dot / Vec4Cross / Vec4Sub / operator*(float)
+// (78 -> 65), the three edge crosses go through one named `cr` (65 -> 25), and pc is declared before it is assigned
+// (`CVec4 pc; pc = ...`, a copy-assignment instead of a copy-construction: the p load moves above the 1/3 scale,
+// 25 -> 0). esc221: declared (v1, v2, p, v0, n, out, maxSq) so n arrives in EAX.
+// Projects p onto the plane of triangle (v0,v1,v2) with normal n (written to *out); false when p is
+// further than sqrt(maxSq) from the plane, otherwise moves *out onto the nearest point of the triangle.
+bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v0, const CVec4 *n, CVec4 *out, float maxSq)
+{
+    CONV_STACK(p);
+    CONV_STACK(v0);
+    CONV_STACK(maxSq);
+    CVec4 c = Vec4Add(Vec4Add(*v0, *v1), *v2) * 0.33333334f;
+    CVec4 pc;
+    pc = Vec4Sub(*p, c);
+    float dist = pc.Dot(*n);
+    if (dist * dist > maxSq)
+        return false;
+    CVec4 q = Vec4Sub(*p, *n * dist);
+    *out = q;
+    CVec4 qc = Vec4Sub(q, c);
+    CVec4 a, b, cr;
+    cr = Vec4Cross(Vec4Sub(*v0, c), *n);
+    if (cr.Dot(qc) > 0.0f) {
+        cr = Vec4Cross(Vec4Sub(*v1, c), *n);
+        if (0.0f >= cr.Dot(qc)) {
+            a = *v0;
+            b = *v1;
+        } else {
+            a = *v1;
+            b = *v2;
+        }
+    } else {
+        cr = Vec4Cross(Vec4Sub(*v2, c), *n);
+        if (cr.Dot(qc) > 0.0f) {
+            a = *v2;
+            b = *v0;
+        } else {
+            a = *v1;
+            b = *v2;
+        }
+    }
+    CVec4 qa = Vec4Sub(q, a);
+    CVec4 e = Vec4Sub(b, a);
+    if (0.0f >= qa.Dot(e)) {
+        *out = a;
+        return true;
+    }
+    if (Vec4Sub(q, b).Dot(e) >= 0.0f) {
+        *out = b;
+        return true;
+    }
+    CVec4 m = Vec4Cross(*n, e);
+    TriNormaliseOutOfLine(m);
+    float d = qa.Dot(m);
+    if (d > 0.0f)
+        *out -= m * d;
+    return true;
+}
+
+// FUNCTION: 0x001309f0
+// esc221: MATCH once TriProject was declared (v1, v2, p, v0, n, out, maxSq) (n now EAX: 4 -> 3) and the loop
+// steps `tri += 3;` before `normal++;` (the next-normal reload then takes ECX, 3 -> 0).
+float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out)
+{
+    float bestSq = 3.4028235e38f;
+    CVec4 bestPt;
+    const unsigned char *tri = mesh->tris;
+    const CVec4 *normal = mesh->normals;
+    for (int i = mesh->triCount; i > 0; i--) {
+        CVec4 n, v0, v1, v2;
+        n = *normal;
+        v0 = verts[tri[0]];
+        v1 = verts[tri[1]];
+        v2 = verts[tri[2]];
+        CVec4 hit;
+        if (TriProject(&v1, &v2, p, &v0, &n, &hit, bestSq)) {
+            CVec4 d = Vec4Sub(*p, hit);
+            float dSq = LengthSq(d);
+            if (bestSq > dSq) {
+                bestSq = dSq;
+                bestPt = hit;
+            }
+        }
+        tri += 3;
+        normal++;
+    }
+    if (bestSq < 3.4028235e38f) {
+        *out = bestPt;
+        return Sqrt(bestSq);
+    }
+    return 3.4028235e38f;
+}
+
+// FUNCTION: 0x00130b40
+void CPartProbe::Func_130B40(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out)
+{
+    CVec4 pt;
+    pt.v = _mm_add_ps(m_owner->m_40->b.v, _mm_mul_ps(t->v, _mm_sub_ps(m_owner->m_40->a.v, m_owner->m_40->b.v)));
+    if (type == 8) {
+        MeshClosest(mesh, verts, &pt, out);
+        return;
+    }
+    int best = -1;
+    float bestD = 3.4028235e38f;
+    for (int i = 0; i < mesh->edgeCount; i++) {
+        const unsigned char *e = mesh->edges + i * 12;
+        if (e[8] == type || e[9] == type) {
+            float d = Vec4Sub(verts[i], pt).Length();
+            if (bestD > d) {
+                bestD = d;
+                best = i;
+            }
+        }
+    }
+    if (best < 0) {
+        MeshClosest(mesh, verts, &pt, out);
+        return;
+    }
+    *out = verts[best];
+}
+
+static __forceinline CVec4 ProbeEdgePoint(const CVec4 &o, const CVec4 &d, float s, float dy)
+{
+    CVec4 r = Vec4Add(o, d * s);
+    r.y += dy;
+    return r;
+}
+
+// z of an edge point as a fraction of the anchor segment, whose z extent is dz. Taking dz and dividing here keeps the
+// game's division after both edge points (0x130C80 175 -> 164; `inv` before the points divides at once).
+static __forceinline float ProbeUnitZ(const SPartAnchorOwner *owner, float z, float dz)
+{
+    return (z * krPartHalf - owner->m_40->b.z) * (1.0f / dz);
+}
+
+// a - b built in one expression: the difference stays in the caller's expression tree and VC copies it there
+// (`subps xmm0,..; movaps xmm1,xmm0`), which Vec4Sub's named result prevents.
+static __forceinline CVec4 SubDirect(const CVec4 &a, const CVec4 &b)
+{
+    return CVec4(_mm_sub_ps(a.v, b.v));
+}
+
+// (m47x) Width of one end of the part for the test below. The equal choice leaves no code; it is there only for the match: it makes the
+// load of `b` a value with two uses (regorder.py: six values instead of five in the second length's block, so that length's square,
+// key 96, is coloured before the 0.05, key 88, which then takes XMM1 as in the game). A plain copy of `b` is not enough (22).
+static __forceinline float EndWidth(const CVec4 &a, const CVec4 &b, const void *used)
+{
+    CVec4 to;
+    to = b;
+    return Vec4Sub(a, used ? to : to).Length();
+}
+
+// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (MATCH; m47x 22 -> 0: EndWidth.
+// About 90 older forms of the width test (m4p, m10l, t8x) were 22-582. Older history: i1p
+// 80 -> 22:the corner heights through GetY() / SetY() (80 -> 32: the sums keep their written operand order), the dot arguments through
+// SubDirect (32 -> 22). Left: the 0.05 of the width tests is loaded into XMM1 before the first length ends, ours into XMM0 after it (37
+// comparison helpers and spellings: 22 or worse). Earlier notes: NONMATCHING 80; h8a no change, 154 more climbed forms;h7a no change: 356 climbed forms (sum order, compare direction, cap forms, q order, declarations); h4e no change: a hill climb over the operand / store order of the corner sums reaches only 75, MinF as a pointer / reference form 115, y sums in an array or in the fields 80-336; h2e 175 -> 80: ProbeUnitZ with 1 / dz inside (164), a box local plus m_state re-read for the front height difference (105), front / rear declared and then assigned (84), B0 before A0 (80). Not applied: the permuter reaches 32 with three meaningless aliases that only work together (a second pointer for e2 from the top, one for verts before the corner probes, and the index 3 in a local). Left: o8->y's sum goes into XMM1 (game XMM0) and shifts the pushes, the 0.05 of the width tests is loaded after the first length (game before it, XMM1), load order of *c1 / *c3; neutral: o8 sum order / parentheses / through y4, width test through inline helpers, a named width or 0.05f literal. Superseded notes: w49ai:the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
+// Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
+// fixed fractions along the part's axes (types 8, then 7 and 6), then keeps the two edge vectors apart by at
+// least 0.2 and pulls the two extra points onto their edges when they fall behind.
+void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
+                                CVec4 *o5, CVec4 *o6, CVec4 *o7, CVec4 *o8, CVec4 *c1, CVec4 *c2, CVec4 *c3, CVec4 *c4,
+                                const SPartMesh *mesh, const CVec4 *verts)
+{
+    *o1 = m_box->v830;
+    *o5 = m_box->v770;
+    *o3 = m_box->v870;
+    *o7 = m_box->v7b0;
+    *o2 = *o1;
+    *o6 = *o5;
+    *o4 = *o3;
+    *o8 = *o7;
+    CVec4 p;
+    p = Vec4Sub(*o1, m_box->v810 * krPartHalf * m_s[0]);
+    float y1 = p.GetY();
+    p = Vec4Sub(*o5, m_box->v750 * krPartHalf * m_s[1]);
+    float y2 = p.GetY();
+    p = Vec4Sub(*o3, m_box->v850 * krPartHalf * m_s[2]);
+    float y3 = p.GetY();
+    p = Vec4Sub(*o7, m_box->v790 * krPartHalf * m_s[3]);
+    float y4 = p.GetY();
+    o1->SetY(y1);
+    o5->SetY(y2);
+    o3->SetY(y3);
+    o7->SetY(y4);
+    o2->SetY(y1 + m_s[0]);
+    o6->SetY(y2 + m_s[1]);
+    o4->SetY(y3 + m_s[2]);
+    o8->SetY(y4 + m_s[3]);
+
+    CPartProbe *probe = (CPartProbe *)this;
+    probe->Func_130B40(&g_partProbeAxis[0], mesh, verts, 8, e1);
+    probe->Func_130B40(&g_partProbeAxis[1], mesh, verts, 8, e2);
+    probe->Func_130B40(&g_partProbeAxis[2], mesh, verts, 8, e3);
+    probe->Func_130B40(&g_partProbeAxis[3], mesh, verts, 8, e4);
+    float cap = m_box->v7f0.y;
+    e1->y = MinF(cap, e1->y);
+    e3->y = MinF(cap, e3->y);
+
+    float dz = m_owner->m_40->a.z - m_owner->m_40->b.z;
+    SPartBoxState *c = m_state;
+    const SPartBoxCorners *box = m_box;
+    // front's height difference goes through m_state again: the game copies the pointer to a second register for it
+    CVec4 front;
+    front = ProbeEdgePoint(box->v7f0, box->v7e0, c->fa7c, (m_state->f264 - m_state->f164) * 0.4f);
+    float z0 = ProbeUnitZ(m_owner, front.z, dz);
+    CVec4 rear;
+    rear = ProbeEdgePoint(box->v730, box->v720, c->fa70, (m_state->f224 - m_state->f0a4) * krPartHalf);
+    float z1 = ProbeUnitZ(m_owner, rear.z, dz);
+    CVec4 q, q2, r, s;
+    q.x = 1.0f; q.y = 1.0f; q.z = z0;
+    q2.x = 0.0f; q2.y = 1.0f; q2.z = z0;
+    r.x = 1.0f; r.y = 1.0f; r.z = z1;
+    s.x = 0.0f; s.y = 1.0f; s.z = z1;
+    probe->Func_130B40(&q, mesh, verts, 7, c1);
+    probe->Func_130B40(&q2, mesh, verts, 7, c2);
+    probe->Func_130B40(&r, mesh, verts, 6, c3);
+    probe->Func_130B40(&s, mesh, verts, 6, c4);
+
+    if (Vec4Sub(*c1, *c2).Length() < g_k3A69BC || EndWidth(*c3, *c4, verts) < g_k3A69BC) {
+        probe->Func_130B40(&q, mesh, verts, 8, c1);
+        probe->Func_130B40(&q2, mesh, verts, 8, c2);
+        probe->Func_130B40(&r, mesh, verts, 8, c3);
+        probe->Func_130B40(&s, mesh, verts, 8, c4);
+        float y = m_owner->m_40->a.y;
+        c1->y = y;
+        c2->y = y;
+        c3->y = y;
+        c4->y = y;
+    }
+    CVec4 B0;
+    B0 = *c3;
+    CVec4 A0;
+    A0 = *c1;
+    CVec4 d1v = Vec4Sub(A0, B0);
+    CVec4 d2v = Vec4Sub(*c2, *c4);
+    if (d1v.Length() < 0.2f || d2v.Length() < 0.2f) {
+        c1->z = c1->z + 0.1f;
+        c3->z = c1->z - 0.1f;
+        c2->z = c1->z + 0.1f;
+        c4->z = c1->z - 0.1f;
+        B0 = *c3;
+        A0 = *c1;
+        d1v = Vec4Sub(A0, B0);
+        d2v = Vec4Sub(*c2, *c4);
+    }
+    d1v.Normalise();
+    if (d1v.Dot(SubDirect(*e2, A0)) < g_k3A69BC || d1v.Dot(SubDirect(*e2, B0)) < g_k3A69BC) {
+        *e2 = *e1;
+        e2->y = c1->y * 0.6f + e1->y * 0.4f;
+    }
+    d2v.Normalise();
+    if (d1v.Dot(SubDirect(*e4, *c2)) < g_k3A69BC || d2v.Dot(SubDirect(*e4, *c4)) < g_k3A69BC) {
+        *e4 = *e3;
+        e4->y = c2->y * 0.6f + e3->y * 0.4f;
+    }
+}
+
+// FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUCPartBoxProbe@@PAUSPartRefitHull@@PBUCVec4@@@Z
+// i7p: probe is the first parameter: the caller 0x12E4D0 completes the hull address before it pushes the probe.
+// esc249: the call tail matched with PartBoxFit declared (ref, box, scale) and PartBoxFromVerts (src, box): the
+// game sets box (EAX) before ref/src (ECX/EDX), i.e. the box is the later-declared argument (R9); both callees
+// keep box=EAX from their bodies. Also needed 0x130C80's this=EDX (no `b = m_box` local there).
+// Rebuilds a part's collision hull from fresh vertices: copies them in, recomputes every triangle's plane
+// (unit normal, w = -n.v0; (0,0,1) for a degenerate one), lets the probe fit sixteen corner records to
+// the mesh (0x130C80), then derives the part box and the twelve-point hull from them (the sixteen records
+// are the vertex array the shared global 0x478A48 points at while the box is fitted).
+// Xbox: `hull` arrives in ESI (LTCG), two stack dwords, callee-pop.
+void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const CVec4 *src)
+{
+    for (int i = 0; i < hull->numVerts; i++)
+        hull->verts[i] = src[i];
+    for (int i = 0; i < hull->numTris; i++) {
+        int a = hull->tris[i * 3];
+        CVec4 n = Vec4Cross(Vec4Sub(hull->verts[hull->tris[i * 3 + 2]], hull->verts[a]),
+                            Vec4Sub(hull->verts[hull->tris[i * 3 + 1]], hull->verts[a]));
+        if (LengthSq(n) < kVec4ZeroLenSq) {
+            n.x = 0.0f;
+            n.y = 0.0f;
+            n.z = 1.0f;
+        } else {
+            n.Normalise();
+        }
+        CVec4 *pl = &hull->planes[i];
+        pl->x = n.x;
+        pl->y = n.y;
+        pl->z = n.z;
+        hull->planes[i].w = 0.0f - n.Dot(hull->verts[a]);
+    }
+    SPartVert recs[16];
+    SPartBoxPts box;
+    probe->Func_130C80(&recs[0].pos, &recs[1].pos, &recs[2].pos, &recs[3].pos, &recs[4].pos, &recs[5].pos,
+                       &recs[6].pos, &recs[7].pos, &recs[8].pos, &recs[9].pos, &recs[10].pos, &recs[11].pos,
+                       &recs[12].pos, &recs[13].pos, &recs[14].pos, &recs[15].pos, (const SPartMesh *)hull, src);
+    g_partVerts.verts = recs;
+    g_partVerts.mesh = hull;
+    PartBoxFit(&g_partVerts, &box, probe->m_s);
+    SPartBoxPts *r = PartBoxFromVerts(&g_partVerts, &box);
+    BuildHull128180((CPartHull *)&g_partVerts, (const CVec4 *)r);
+}
+
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
@@ -3827,8 +3828,5 @@ CVec4F g_partAngleAxis(0.0f, 1.0f, 0.0f, 0.0f);          // 0x0040AF70
 CVec4F g_partAngleAxis2(0.0f, 0.0f, 1.0f, 0.0f);         // 0x0040AF80
 CVec4F g_boxScaleOne(1.0f, 1.0f, 1.0f, 0.0f);            // 0x0040AF90
 SPartVertRefEx g_partVerts;                              // 0x00478A48
-CVec4 g_partProbeTZero;                                  // 0x004A38F0
 CVec4 g_partSkinPoints[22];                              // 0x005A8120
-float g_partWearHi = StartValue(0.05f);                  // 0x005A8284
-float g_partWearLo = StartValue(0.020000001f);           // 0x005A82A4
 // ==== end of data ====

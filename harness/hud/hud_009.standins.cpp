@@ -1,6 +1,5 @@
 // Stand-in callees for src/hud/hud_009.cpp (shared definitions in hud_standins.h).
 #define HUD_REAL_WIDGET_BASE
-#include "hud_standins.h"
 #include "hud/hud013widget.h"
 #include "hud/distancewidget.h"
 #include "hud/timerwidget.h"
@@ -26,18 +25,6 @@ static void (*volatile g_clobber)();
 static volatile int g_sink[8];
 static CVec2 *volatile g_aligned;
 #define ALIGNED_FRAME() CVec2 al_v(1.0f, 2.0f); g_aligned = &al_v
-
-// 0x53D20 CB3HUD::SetState: this=EDI, state=EAX (caller-pops).
-void CB3HUD::SetState(int newState)
-{
-    g_sink[0] = newState;
-    int t = g_sink[1] + newState;
-    g_clobber();
-    state = t;
-    prevState = t + 1;
-    pending = t + 2;
-    fade = (float)t;
-}
 
 // 0x1C67D0 CSpriteView::Render: first=EAX, this=ECX, count on the stack, ret 4.
 struct CViewTouch { int n; void Touch(CHudView *v); };
@@ -110,6 +97,12 @@ void CMessageWidget::Update(float dt) { g_sink[6] = (int)dt + 3; }
 // A leaf that only touches XMM0, like the real one (its callees are inlined stand-in calls there).
 static volatile float g_initF;
 static volatile int g_initI, g_initP;
+int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;      // (q5x) of CB3HUDComponent::Register
+// esc44: owner in EDX only when the call is written in a wrapper without an aligned object (hud_standins.h).
+static __forceinline void RegisterWidget(CB3HUDComponent *w, int player, int nPools, int nSprites, int nTexts)
+{
+    w->Register(player, w->m_owner, nPools, nSprites, nTexts);
+}
 bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
@@ -122,8 +115,9 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     m_anchor = anchor;
     m_nPools = nPools;
     m_player = player;
-    Register(player, m_owner, nPools, nSprites, nTexts + 1);
-    g_initF = 1.0f;
+    RegisterWidget(this, player, nPools, nSprites, nTexts + 1);
+    CVec2 pos = m_owner->players[m_player].GetAlignPos(m_anchor);       // (q5x) as in the game; the real body is in hud_009.cpp now
+    g_initF = pos.x;
     ALIGNED_FRAME();
     return true;
 }
@@ -259,23 +253,6 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
     return true;
 }
 void CB3HUDSpeedo::Update(float dt) { ASM_OPAQUE(); g_sink[6] = (int)dt + 13; }
-// 0x53ED0: this=EBX, flags=EAX, anchor=ECX, four ints on the stack (ret 0x10).
-bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool useSlot, bool compact)
-{
-    CONV_STACK(player);
-    CONV_STACK(flashLead);
-    CONV_STACK(useSlot);
-    CONV_STACK(compact);
-    g_sink[6] = flags;
-    g_sink[5] = anchor;
-    int a = g_sink[1], b = g_sink[2];
-    g_clobber();
-    m_shownPos = a + b + player;
-    m_shownCount = a + b + flashLead;
-    m_pulse = (float)(a - b + useSlot + compact);
-    return true;
-}
-void CB3HUDPos::Update(float dt) { g_sink[6] = (int)dt + 14; }
 // 0x4BFC0: this=EBX, flags=EAX, anchor=ECX, four values on the stack (ret 0x10).
 bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner)
 {

@@ -16,8 +16,8 @@ static volatile int g_tagSink;
 static void TagClob() { g_tagSink++; }
 static void (*volatile g_tagFp)() = TagClob;
 
-extern float g_tagRangeA;             // 0x0060E540
-extern float g_tagRangeB;             // 0x0060E560
+// 0x0060E540
+// 0x0060E560
 CB3HUDManager g_hudManager;
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_tagRangeA, g_tagRangeB

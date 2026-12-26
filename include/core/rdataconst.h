@@ -62,8 +62,6 @@ extern const float g_k3925A4;   // 0x003925A4  1.4f
 extern const float g_k3A1234;   // 0x003A1234  115.0f
 extern const float g_k389CB8;   // 0x00389CB8  47.0f
 extern const float g_k389CB4;   // 0x00389CB4  56.0f
-extern const float g_k385A00;   // 0x00385A00  4.8f
-extern const float g_k395E88;   // 0x00395E88  2.8f
 extern const float g_k3A5FF0;   // 0x003A5FF0  1800.0f
 extern const float g_k388E90;   // 0x00388E90  112.0f
 extern const float g_k3A340C;   // 0x003A340C  10000.0f

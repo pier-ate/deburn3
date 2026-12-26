@@ -1,8 +1,29 @@
 // Front-end screens (config/tu_split.csv tu 214, 0x7CF30-0x7E660, .CRT$XCU segment 200: headers
 // H1 H2 H3 H5 H4 H6). Only a few small members are decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/screens_017.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fescreen.h"
@@ -18,6 +39,19 @@
 #include "game/locks.h"
 #include "frontend/menuflow.h"
 #include <string.h>
+
+#include "game/input.h"
+#include "audio/sfxplayer.h"
+#include "frontend/loadscreen.h"                    // FeStartScreenForward (0x63A80)
+
+// The file's own constants, in the game's order (row 215 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krStateHoldSeconds = 1.0f;
+
+const CVec2 kPicturePosition(250.0f, 100.0f);                           // 0x004037A0
+const CVec2 kPictureSize(350.0f, 280.0f);                               // 0x004037A8
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants215(float r) { return r * krPopupWidth; }
 
 // ---- screens_016.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x0007cd40
@@ -73,235 +107,7 @@ bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
     g_widgetMgr.m_w0D80.Func_D4700(0x104, 0xF);
     return true;
 }
-// ---- end of it ----
-
-void ShowPrompt6Off();                  // 0x00080170 (screens_019)
 void HideHintWidget();                  // 0x00080270 (screens_019)
-
-#define PROFILE_PROMPT(IDX)     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_w0D80.m_active)         g_widgetMgr.m_w0D80.Release();     g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);     return;
-// FUNCTION: 0x0007d8b0
-// Opens the prompt for a profile/save menu state (mode=EDI, screen=ESI): the hint widget text and
-// the prompt box for each of the 16 modes.
-__declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
-{
-    int &state = *(int *)((char *)screen + 4);
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    int value;
-    switch (mode) {
-    case 1:
-        PROFILE_PROMPT(0x2310 / 4)
-    case 6:
-        PROFILE_PROMPT(0x22F0 / 4)
-    case 10:
-        PROFILE_PROMPT(0x218 / 4)
-    case 7:
-        PROFILE_PROMPT(0x22F4 / 4)
-    case 0:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x2304 / 4], 0, 0);
-        HideHintWidget();
-        return;
-    case 3:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x2300 / 4], 0, 0);
-        HideHintWidget();
-        return;
-    case 4:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x22EC / 4], 0, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
-        *((char *)&g_menuFlow + 0x4D1) = 0;
-        *((char *)&g_menuFlow + 0x4D2) = 0;
-        return;
-    case 5:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x22B8 / 4], 0, 0);
-    case 12:
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
-        return;
-    case 8:
-        PROFILE_PROMPT(0x22F8 / 4)
-    case 9:
-        g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
-        value = g_saveJob.m_clustersNeeded - g_saveJob.m_clustersFree;
-        FormatInt(&value, *(UTF16 **)((char *)screen + 0xC), g_textBank->strings[0x214 / 4]);
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(const unsigned short **)((char *)screen + 0xC), 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-        return;
-    case 14:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x220 / 4], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        if (state == 0x12)
-            g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
-        else
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-        return;
-    case 15:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x22E0 / 4], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        if (state == 0x12) {
-            g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
-            return;
-        }
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-        return;
-    default:
-        return;
-    }
-}
-
-// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVC_vt_003ABEF4@@H@Z
-// (formerly not matching: esc272 matched it by writing case 6/0x34's state=9 through the screen pointer instead of the `state` reference. Older notes: score 6 (esc261: case 6/0x34 reads the slot byte in the store expression, no local: DL like the game, 14 -> 6; left: our load is scheduled after the state=9 store, the game's before it; with the store statement first the load is first too but the g_options store then precedes the state store (6); a `char slot` local gives the right order but AL (14); `(char)SProfileScreenView::m_1c` read same 6). Before: score 14 (was 42; esc260 from ddc): only the case 6/0x34 slot byte goes through AL where the game uses DL (one byte shorter store, so later branch offsets shift by 1). The arms end in `break` rather than `return`: that, with the driver's 14 constant-key call sites, lets the compiler cross-jump state 5's copy of the 0x31 block into case 0's, the game's `jmp 0x7dc09`. Tried for DL (ddc + esc260): no local (DL, but the load moves below the state store), unsigned char/bool local, an int local narrowed at the store, statement orders, mode first. Older notes: tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant; esc106: switch(key) form for case 5, `state = key - 0x2F`, case 5 falling into case 0 / goto to the case-0 key switch (score 42: jump threaded but the check is laid out before the dispatch, not after case 0); ours DOES cross-jump case 6/0x32's partial tail into the 0x31 block, only the whole-block copy stays; fixed: slot byte loaded before the state=9/0xF stores (B33/B38); hk3_34: state 5 check before the dispatch (prefilter) 145, state 5 as its own case before case 0 or as a switch with goto state0 both 42 = best; the game's state-5 `cmp 0x31; jne; jmp 0x7dc09` sits after the state-0 switch and needs the shared 0x31 block, still unsolved; best score 42)
-// Profile/save menu key handler (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from
-// 0x68620): a two-level switch on the screen's state and the key, moving to the next state, opening
-// the prompt boxes and calling the state setup (0x7D8B0).
-void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
-{
-    int &state = *(int *)((char *)screen + 4);
-    int mode = 0x10;
-    switch (state) {
-    case 0:
-        switch (key) {
-        case 0x31:
-            state = 2;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            break;
-        case 0x2E:
-            ShowPrompt6Off();
-            state = 5;
-            break;
-        case 0x32:
-            state = 5;
-            ShowPrompt6Off();
-            break;
-        case 0x36:
-        case 0x37:
-        case 0x38:
-        case 0x39:
-            state = 5;
-            ShowPrompt6Off();
-            break;
-        case 0x2F: {
-            state = 3;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
-            int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
-            FormatInt(&missing, *(UTF16 **)((char *)screen + 0xC), g_textBank->strings[0x85]);
-            g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(UTF16 **)((char *)screen + 0xC), 1, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-            break;
-        }
-        case 0x3A:
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x88], 1, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            if (state == 0x12)
-                g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
-            else
-                g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-            state = mode;
-            break;
-        case 0x33:
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            state = mode;
-            break;
-        }
-        break;
-    case 5:
-        switch (key) {
-        case 0x31:
-            state = 2;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            break;
-        }
-        break;
-    case 2:
-        switch (key) {
-        case 0x30:
-        case 0x32:
-            mode = 0;
-            state = mode;
-            FeProfileMenuSetup(mode, screen);
-            StartLoad();
-        }
-        break;
-    case 6:
-        switch (key) {
-        case 0x35:
-            state = 7;
-            break;
-        case 0x34: {
-            // written through the screen pointer, not the `state` reference: the reference's
-            // store is scheduled before the slot-byte load, this one after it (esc272)
-            *(int *)((char *)screen + 4) = 9;
-            ((char *)&g_options)[0x3F] = *((char *)screen + 0x1C);
-            mode = 5;
-            FeProfileMenuSetup(mode, screen);
-            break;
-        }
-        case 0x32:
-            state = 0xD;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            break;
-        }
-        break;
-    case 0xE:
-        switch (key) {
-        case 0x3C:
-            state = 6;
-            mode = 3;
-            FeProfileMenuSetup(mode, screen);
-            SwitchSaveFlow();
-            break;
-        case 0x3B: {
-            char slot = *((char *)screen + 0x1C);
-            state = 0xF;
-            ((char *)&g_options)[0x3F] = slot;
-            mode = 0xC;
-            FeProfileMenuSetup(mode, screen);
-            break;
-        }
-        }
-        break;
-    case 3:
-    case 0xC:
-    case 0xD:
-    case 0x10:
-        if (key == 0x31) {
-            mode = 2;
-            state = mode;
-            FeProfileMenuSetup(mode, screen);
-        }
-        break;
-    }
-}
-
-// FUNCTION: 0x0007d880
-// Reloads the profile and the unlock tables after the saves were reset.
-void C_vt_003ABEF4::Slot1()
-{
-    ResetSaveFlows();
-    ApplyProfile(g_profile);
-    memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
-}
-
-#include "game/input.h"
-#include "audio/sfxplayer.h"
-#include "frontend/loadscreen.h"                    // FeStartScreenForward (0x63A80)
 void FeStartScreenBack(CFeFade *fade, int result, bool flag);   // 0x63B00 (fade=EAX, result=ECX, flag=DL)
 void CheckSaveFlow();                               // 0x18AC0
 
@@ -328,6 +134,7 @@ static __forceinline void FeProfileEnterState(C_vt_003ABEF4 *screen, int mode, i
     *(float *)((char *)screen + 0x20) = 0.0f;
     FeProfileMenuSetup(mode, screen);
 }
+__declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen);
 
 // FUNCTION: 0x0007cf30 ?Slot0@C_vt_003ABEF4@@ (h2l MATCH 79 -> 0: the B block of states 5 / 11 / 12 / 16 written twice (any split in two copies matches, four copies 259). `mov edx,3` before `push this` and `mov ebx,this; xor cl,cl` before the last push are what a block merged from two identical copies looks like. SUPERSEDED history: f43b 91 -> 79: states 6 / 7 add g_timeStep through the member expression `*(float *)((char *)this + 0x20)` instead of the `timer` reference local (a float local of the member, a pointer local and a dt local stay at 91); left: the state-5 / state-10 call set-up order below. Was score 91 (f10d: at the state-5 site the game also sets Func_D0890's registers before its LAST push (push c, b, text; mov ebx,this; xor cl,cl; push a) where ours and the matched 0x7DEE0 push everything first: both calls of that block have their last three / two set-up instructions reversed, so it is one property of the block, not of Func_D4700; tried f10d: the prompts widget through a reference local (150: Release turns into a virtual call), a forceinline (flags, c) helper for Release + Func_D4700 at both sites (91, no change);esc382, analysis only: the cross-jump needs `mov edx,imm` (D4700's c) BEFORE `push this` at every Func_D4700 site, as the game has here; ours always pushes this first, so the two tails differ by the mov edx and do not merge; the game itself orders them either way elsewhere (0x646A0: push this, then mov edx,esi), so it is a scheduling choice, not the stand-in's convention; tried: the driver's D4700 stand-in using this before c (91, no change); next: the real 0xD4700 body (C_vt_003AB5D0) in the driver; was 1157; esc260 ported ddc's body and its harness: the real CInput query bodies, keyboard/sfx/save stand-ins in screens_017.slot0.cpp). Left, scheduling only: the game cross-jumps state 10's prompt-bar call into state 5's (mov edx before push this in both, jmp into the shared push this; call D4700; call 141480 tail), sets the state-5 D0890's EBX/CL before the last push, and loads g_timeStep first (movss [g_timeStep]; addss [timer], as 0x6FDA0 does too); `g_timeStep + timer`, `+=` and a dt local all give ours timer first. The back-to-menu cases and the three save slots are written out one by one on purpose: those duplicate zero stores give the game's zero in EBX (ddc))
 // Per-frame update of the DRIVER DETAILS / NEW PROFILE screen (vtable 0x3ABEF4 slot 0, this=ECX),
@@ -606,8 +413,232 @@ void C_vt_003ABEF4::Slot0()
         break;
     case 7:
         *(float *)((char *)this + 0x20) = g_timeStep + *(float *)((char *)this + 0x20);
-        if (timer > 1.0f)
+        if (timer > krStateHoldSeconds)
             FeProfileEnterState(this, 4, 8);
+        break;
+    }
+}
+
+// FUNCTION: 0x0007d880
+// Reloads the profile and the unlock tables after the saves were reset.
+void C_vt_003ABEF4::Slot1()
+{
+    ResetSaveFlows();
+    ApplyProfile(g_profile);
+    memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
+}
+// ---- end of it ----
+
+void ShowPrompt6Off();                  // 0x00080170 (screens_019)
+
+#define PROFILE_PROMPT(IDX)     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_w0D80.m_active)         g_widgetMgr.m_w0D80.Release();     g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);     return;
+// FUNCTION: 0x0007d8b0
+// Opens the prompt for a profile/save menu state (mode=EDI, screen=ESI): the hint widget text and
+// the prompt box for each of the 16 modes.
+__declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
+{
+    int &state = *(int *)((char *)screen + 4);
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    int value;
+    switch (mode) {
+    case 1:
+        PROFILE_PROMPT(0x2310 / 4)
+    case 6:
+        PROFILE_PROMPT(0x22F0 / 4)
+    case 10:
+        PROFILE_PROMPT(0x218 / 4)
+    case 7:
+        PROFILE_PROMPT(0x22F4 / 4)
+    case 0:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x2304 / 4], 0, 0);
+        HideHintWidget();
+        return;
+    case 3:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x2300 / 4], 0, 0);
+        HideHintWidget();
+        return;
+    case 4:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x22EC / 4], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        *((char *)&g_menuFlow + 0x4D1) = 0;
+        *((char *)&g_menuFlow + 0x4D2) = 0;
+        return;
+    case 5:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x22B8 / 4], 0, 0);
+    case 12:
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        return;
+    case 8:
+        PROFILE_PROMPT(0x22F8 / 4)
+    case 9:
+        g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
+        value = g_saveJob.m_clustersNeeded - g_saveJob.m_clustersFree;
+        FormatInt(&value, *(UTF16 **)((char *)screen + 0xC), g_textBank->strings[0x214 / 4]);
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(const unsigned short **)((char *)screen + 0xC), 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        return;
+    case 14:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x220 / 4], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        if (state == 0x12)
+            g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+        else
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        return;
+    case 15:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x22E0 / 4], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        if (state == 0x12) {
+            g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+            return;
+        }
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        return;
+    default:
+        return;
+    }
+}
+
+// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVC_vt_003ABEF4@@H@Z
+// (formerly not matching: esc272 matched it by writing case 6/0x34's state=9 through the screen pointer instead of the `state` reference. Older notes: score 6 (esc261: case 6/0x34 reads the slot byte in the store expression, no local: DL like the game, 14 -> 6; left: our load is scheduled after the state=9 store, the game's before it; with the store statement first the load is first too but the g_options store then precedes the state store (6); a `char slot` local gives the right order but AL (14); `(char)SProfileScreenView::m_1c` read same 6). Before: score 14 (was 42; esc260 from ddc): only the case 6/0x34 slot byte goes through AL where the game uses DL (one byte shorter store, so later branch offsets shift by 1). The arms end in `break` rather than `return`: that, with the driver's 14 constant-key call sites, lets the compiler cross-jump state 5's copy of the 0x31 block into case 0's, the game's `jmp 0x7dc09`. Tried for DL (ddc + esc260): no local (DL, but the load moves below the state store), unsigned char/bool local, an int local narrowed at the store, statement orders, mode first. Older notes: tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant; esc106: switch(key) form for case 5, `state = key - 0x2F`, case 5 falling into case 0 / goto to the case-0 key switch (score 42: jump threaded but the check is laid out before the dispatch, not after case 0); ours DOES cross-jump case 6/0x32's partial tail into the 0x31 block, only the whole-block copy stays; fixed: slot byte loaded before the state=9/0xF stores (B33/B38); hk3_34: state 5 check before the dispatch (prefilter) 145, state 5 as its own case before case 0 or as a switch with goto state0 both 42 = best; the game's state-5 `cmp 0x31; jne; jmp 0x7dc09` sits after the state-0 switch and needs the shared 0x31 block, still unsolved; best score 42)
+// Profile/save menu key handler (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from
+// 0x68620): a two-level switch on the screen's state and the key, moving to the next state, opening
+// the prompt boxes and calling the state setup (0x7D8B0).
+void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
+{
+    int &state = *(int *)((char *)screen + 4);
+    int mode = 0x10;
+    switch (state) {
+    case 0:
+        switch (key) {
+        case 0x31:
+            state = 2;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            break;
+        case 0x2E:
+            ShowPrompt6Off();
+            state = 5;
+            break;
+        case 0x32:
+            state = 5;
+            ShowPrompt6Off();
+            break;
+        case 0x36:
+        case 0x37:
+        case 0x38:
+        case 0x39:
+            state = 5;
+            ShowPrompt6Off();
+            break;
+        case 0x2F: {
+            state = 3;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
+            int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
+            FormatInt(&missing, *(UTF16 **)((char *)screen + 0xC), g_textBank->strings[0x85]);
+            g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(UTF16 **)((char *)screen + 0xC), 1, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+            break;
+        }
+        case 0x3A:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x88], 1, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            if (state == 0x12)
+                g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+            else
+                g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+            state = mode;
+            break;
+        case 0x33:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            state = mode;
+            break;
+        }
+        break;
+    case 5:
+        switch (key) {
+        case 0x31:
+            state = 2;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            break;
+        }
+        break;
+    case 2:
+        switch (key) {
+        case 0x30:
+        case 0x32:
+            mode = 0;
+            state = mode;
+            FeProfileMenuSetup(mode, screen);
+            StartLoad();
+        }
+        break;
+    case 6:
+        switch (key) {
+        case 0x35:
+            state = 7;
+            break;
+        case 0x34: {
+            // written through the screen pointer, not the `state` reference: the reference's
+            // store is scheduled before the slot-byte load, this one after it (esc272)
+            *(int *)((char *)screen + 4) = 9;
+            ((char *)&g_options)[0x3F] = *((char *)screen + 0x1C);
+            mode = 5;
+            FeProfileMenuSetup(mode, screen);
+            break;
+        }
+        case 0x32:
+            state = 0xD;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            break;
+        }
+        break;
+    case 0xE:
+        switch (key) {
+        case 0x3C:
+            state = 6;
+            mode = 3;
+            FeProfileMenuSetup(mode, screen);
+            SwitchSaveFlow();
+            break;
+        case 0x3B: {
+            char slot = *((char *)screen + 0x1C);
+            state = 0xF;
+            ((char *)&g_options)[0x3F] = slot;
+            mode = 0xC;
+            FeProfileMenuSetup(mode, screen);
+            break;
+        }
+        }
+        break;
+    case 3:
+    case 0xC:
+    case 0xD:
+    case 0x10:
+        if (key == 0x31) {
+            mode = 2;
+            state = mode;
+            FeProfileMenuSetup(mode, screen);
+        }
         break;
     }
 }

@@ -3,8 +3,15 @@
 // decompiled so far.
 // Split note: the config extent of 0x41480 is 0x7F bytes; the function really runs to 0x41856
 // (0x3D6 bytes; the `je 0x41856` at 0x415DD ends it), so 0x41480 is not decompiled here.
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
 #include <xgmath.h>
 #include <xgraphics.h>
@@ -25,6 +32,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+// The file's own constants, in the game's order (row 79 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krCubeProbeNear = 0.2f;                                     // the clip planes of the cube map's six views
+const float krCubeProbeFar  = 10000.0f;
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 
 // From include/frontend/feview.h, which can't be included next to <xtl.h> (cg1/twod.h clash).
@@ -70,6 +81,466 @@ struct SRtDesc
     float cam[4][4];                    // +0x50 camera matrix: right, up, at, position
 };
 
+#include "cg1/frustum.h"
+#include "world/environment.h"
+
+#include "game/racers.h"
+#include "vehicle/vehiclesim.h"
+
+// Copies the render target's +0x78/+0x7C pair to the manager and refreshes its view block. esc82: an
+// inlined helper (every game caller, 0x135C7 / 0x3DA87 / 0x1AE7AB, stores +0x99C between `push gm` and
+// the call, the +0x7C value in the target's register).
+static __forceinline void RefreshViewBlock(CGraphicsManager *gm, char *target)
+{
+    *(int *)((char *)gm + 0x998) = *(int *)(target + 0x78);
+    *(int *)((char *)gm + 0x99C) = *(int *)(target + 0x7C);
+    UpdateViewBlock(gm, (char *)gm + 0x500);
+}
+
+// FUNCTION: 0x0003d9e0
+// esc82: the RefreshViewBlock helper gives the +0x998/+0x99C stores; esc86: EDX = gm+0x500 before
+// `push gm` is R9 (UpdateViewBlock declared (gm, block), not __fastcall(unused, block, gm)).
+// Starts view `pass` (0 = full screen); for the full-screen pass the viewport is the screen minus
+// the letterbox bars. Then records the active render target's size, resets the view origin and
+// refreshes the shader constants.
+void CGraphicsManager::RenderWater(int pass)
+{
+    char *self = (char *)this;
+    BeginView(pass);
+    if (pass == 0) {
+        D3DVIEWPORT8 vp;
+        vp.X = *(DWORD *)(self + 0x9B0);
+        vp.Y = *(DWORD *)(self + 0x9B8);
+        vp.Width = *(DWORD *)(self + 0x9A8);
+        vp.Height = *(DWORD *)(self + 0x3C0) - *(DWORD *)(self + 0x9B8) * 2;
+        vp.MinZ = 0.0f;
+        vp.MaxZ = 1.0f;
+        D3DDevice_SetViewport(&vp);
+    }
+    char *target = *(char **)(self + 0x3B0);
+    int w = *(int *)(*(char **)(target + 0x58) + 0x68);
+    *(int *)(self + 0x9A0) = w;
+    int h = *(int *)(*(char **)(target + 0x58) + 0x6C);
+    *(int *)(self + 0x9A4) = h;
+    *(int *)(self + 0x990) = 0;
+    *(int *)(self + 0x994) = 0;
+    RefreshViewBlock(this, target);
+}
+
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (gamemodes/modec.h)
+int g_compositeParity;                                           // 0x007547A0 (frame counter: which half the 2P crash split draws)
+
+// The stage-state cache as this function's expansion has it: the list slot is written, then the count is
+// re-read and bumped (the header's `list[n[stage]++][stage]` keeps the count in a register).
+static __forceinline void CvStageState(RwUInt32 stage, RwUInt32 type, RwUInt32 value)
+{
+    if (!g_rwXbStageStateDirty[type][stage]) {
+        g_rwXbStageStateList[g_rwXbStageStateNumDirty[stage]][stage] = type;
+        g_rwXbStageStateDirty[type][stage] = 1;
+        g_rwXbStageStateNumDirty[stage]++;
+    }
+    g_rwXbStageState[type][stage] = value;
+}
+
+// The game calls D3DDevice_End 0x350320 out of line from CompositeView and RenderBloom only (its other users expand
+// it). i8t: inline_depth(0) in a forceinline helper keeps the library's inline body a call here in the whole-program link.
+#pragma inline_depth(0)
+static __forceinline void EndOutOfLine() { D3DDevice_End(); }
+#pragma inline_depth()
+void __stdcall RestoreBackBuffer(CGraphicsManager *gm);
+
+// FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z
+// Notes: written from the disassembly incl. the 2P crash split (top half on even g_compositeParity, bottom half on odd).
+// w12d 990 -> 0 (harness MATCH), in the order found: (1) the game's `if (split)` arm comes FIRST (the `!split` form put
+// the full quad first and moved 429 rows: 990 -> 141); (2) the pixel constant is `cw` computed first, then c.x/y/z = 0 and
+// c.w = cw (the zero stores sink to the call: 141 -> 109); (3) the first group of stage states uses CvStageState (list
+// slot, then re-read count) but the second group, after End, the header's RwXbSetStageState (dirty flag, `list[n++]`)
+// (109 -> 69), and the very first call (0, 0, 3) the header form too (69 -> 6); (4) `ih` before `texQ` in each arm moves the
+// texQ store after the merge (6 -> 0). esc488: End 0x350320 is called out of line (harness D3D_END_OUTOFLINE); esc492: the
+// SetVertexData2f mix (20 expanded: the whole non-split quad and every all-constant call of the split halves; 15 calls) is
+// the LTCG inliner's per-site decision (plain `inline` stand-in plus -inlT55 in the water harness).
+// Composites the view's off-screen scene (+0x890, stage 0) and its quarter-size copy (+0x8D8, stage 1)
+// into the back buffer through the manager's shaders (+0x494 / +0x4A4), pixel constant 0 =
+// (0, 0, 0, min(view[1] / 2, 1)). The two-player crash split draws one half of the screen per call
+// (top half on even g_compositeParity, bottom half on odd); every other case draws one full quad.
+// The stage/render states go through RenderWare's caches (RwXbSet*State) like the original.
+void CGraphicsManager::CompositeView(const float *view)
+{
+    char *self = (char *)this;
+    RestoreBackBuffer(this);
+    bool split = (void *)g_session == (void *)&g_game.crashSetup2P && !g_752D80;
+    g_rwXbStageTexture[0] = self + 0x890;
+    RwXbSetStageState(0, 0, 3);
+    CvStageState(0, 1, 3);
+    CvStageState(1, 0, 3);
+    CvStageState(1, 1, 3);
+    RwXbSetRenderState(0x8F, 0);
+    RwXbSetRenderState(0x93, 0);
+    RwXbSetRenderState(0x3B, 0);
+    RwXbSetRenderState(0x3C, 0);
+    RwXbSetVertexShader(*(RwUInt32 *)(self + 0x494));
+    RwXbSetPixelShader(*(RwUInt32 *)(self + 0x4A4));
+    CVec4 c;                                // the aligned local behind the game's `and esp,-16` frame
+    float cw = view[1] > 2.0f ? 1.0f : view[1] * 0.5f;
+    c.x = 0.0f;
+    c.y = 0.0f;
+    c.z = 0.0f;
+    c.w = cw;
+    D3DDevice_SetPixelShaderConstant(0, &c, 1);
+    g_rwXbStageTexture[0] = self + 0x890;
+    g_rwXbStageTexture[1] = self + 0x8D8;
+    int ih;
+    float texH, texQ;
+    if (split) {
+        texH = 240.0f;
+        ih = *(int *)(self + 0x3C0) / 2;
+        texQ = 60.0f;
+    } else {
+        texH = 480.0f;
+        ih = *(int *)(self + 0x3C0) - *(int *)(self + 0x9B8);
+        texQ = 120.0f;
+    }
+    RwXbFlushRenderStates();
+    D3DDevice_Begin(D3DPT_QUADLIST);
+    if (split) {
+        if (g_compositeParity % 2 == 0) {
+            D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
+            D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
+            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)*(int *)(self + 0x9B8));
+            D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
+            D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
+            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)*(int *)(self + 0x9B8));
+            D3DDevice_SetVertexData2f(9, 640.0f, texH);
+            D3DDevice_SetVertexData2f(10, 160.0f, texQ);
+            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
+            D3DDevice_SetVertexData2f(9, 0.0f, texH);
+            D3DDevice_SetVertexData2f(10, 0.0f, texQ);
+            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
+        } else {
+            D3DDevice_SetVertexData2f(9, 0.0f, texH);
+            D3DDevice_SetVertexData2f(10, 0.0f, texQ);
+            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
+            D3DDevice_SetVertexData2f(9, 640.0f, texH);
+            D3DDevice_SetVertexData2f(10, 160.0f, texQ);
+            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
+            D3DDevice_SetVertexData2f(9, 640.0f, 480.0f);
+            D3DDevice_SetVertexData2f(10, 160.0f, 120.0f);
+            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)),
+                                      (float)(*(int *)(self + 0x3C0) - *(int *)(self + 0x9B8)));
+            D3DDevice_SetVertexData2f(9, 0.0f, 480.0f);
+            D3DDevice_SetVertexData2f(10, 0.0f, 120.0f);
+            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)(*(int *)(self + 0x3C0) - *(int *)(self + 0x9B8)));
+        }
+        g_compositeParity++;
+    } else {
+        D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
+        D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
+        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)*(int *)(self + 0x9B8));
+        D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
+        D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
+        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)*(int *)(self + 0x9B8));
+        D3DDevice_SetVertexData2f(9, 640.0f, texH);
+        D3DDevice_SetVertexData2f(10, 160.0f, texQ);
+        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
+        D3DDevice_SetVertexData2f(9, 0.0f, texH);
+        D3DDevice_SetVertexData2f(10, 0.0f, texQ);
+        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
+    }
+    EndOutOfLine();
+    RwXbSetStageState(0, 0, 1);
+    RwXbSetStageState(0, 1, 1);
+    RwXbSetStageState(1, 0, 1);
+    RwXbSetStageState(1, 1, 1);
+    g_rwXbStageTexture[1] = 0;
+    RwXbSetRenderState(0x8F, 1);
+    RwXbSetRenderState(0x93, 0x900);
+}
+
+// One vertex of the bloom passes' screen-covering triangles: four (or three) texture-coordinate sets
+// (attributes 9..12) then the position (attribute 0), written by the original as inline
+// D3DDevice_SetVertexData2f calls, all unrolled.
+static __forceinline void BloomVert4(float u0, float v0, float u1, float v1, float u2, float v2, float u3, float v3,
+                                     float x, float y)
+{
+    D3DDevice_SetVertexData2f(9, u0, v0);
+    D3DDevice_SetVertexData2f(10, u1, v1);
+    D3DDevice_SetVertexData2f(11, u2, v2);
+    D3DDevice_SetVertexData2f(12, u3, v3);
+    D3DDevice_SetVertexData2f(0, x, y);
+}
+
+static __forceinline void BloomVert3(float u0, float v0, float u1, float v1, float u2, float v2, float x, float y)
+{
+    D3DDevice_SetVertexData2f(9, u0, v0);
+    D3DDevice_SetVertexData2f(10, u1, v1);
+    D3DDevice_SetVertexData2f(11, u2, v2);
+    D3DDevice_SetVertexData2f(0, x, y);
+}
+
+// The view rectangle scaled by `s` as the scissor of the pass.
+// esc466: the game's `fstp [slot]; cvttss2si eax,[slot]` is an inline-asm truncation on a memory float
+// (core/ftoi.h FloatToInt, esc83), not a cast (a cast calls _ftol2 on the x87 value).
+
+// The game's frame is 16-aligned (`and esp,-16`) although RenderBloom's own locals are plain floats: a deleted 16-byte
+// object in an inlined, call-free helper gives the frame without making it a 16-class caller of D3DDevice_SetRenderTargetFast
+// (z in EBX).
+static __forceinline void BloomAlignFrame() { CONV_ALIGN16_OBJ(); }
+
+// x, y and z of a pixel-shader constant (w is left as it was: the game never writes it).
+static __forceinline void BloomFill3(float *v, float s)
+{
+    v[0] = s;
+    v[1] = s;
+    v[2] = s;
+}
+
+static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT *r)
+{
+    int x1 = FloatToInt((float)gm->m_viewport[0] * s);
+    r->x1 = x1;
+    r->x2 = FloatToInt((float)gm->m_viewport[2] * s + x1);
+    int y1 = FloatToInt((float)gm->m_viewport[1] * s);
+    r->y1 = y1;
+    r->y2 = FloatToInt((float)gm->m_viewport[3] * s + y1);
+}
+
+// FUNCTION: 0x0003e520 RenderBloom
+// w4a: 623 -> 0. What decided it: (1) the harness stand-in for D3DDevice_SetRenderTargetFast 0x34CEF0 had the wrong
+// convention (3 stack args; the game passes the surface on the stack and the depth surface, NULL, in EBX, ret 4);
+// (2) RenderBloom's own locals are plain floats, not CVec4 (a 16-class local in the body moves that EBX parameter
+// to the stack, R11), the aligned frame (`and esp,-16`) comes from BloomAlignFrame (a deleted 16-byte object in a
+// call-free helper); (3) the three locals sit in ONE struct so the frame order is threshold 0x20, rect 0x30,
+// constants 0x40 (declaration order of separate locals did not move them); (4) the constants are written as
+// x, y, z only (w stays unwritten, as in the game) in ascending order; (5) BloomRect keeps x1/y1 in int locals
+// (the game's fiadd reads the temp slot, not the rect); (6) the harness D3DDevice_Begin stores the push pointer
+// before the state flags. Earlier (esc466/esc488): D3DDevice_End 0x350320 is called out of line (D3D_END_OUTOFLINE),
+// and the four scissor float->int conversions are `fstp [slot]; cvttss2si eax,[slot]` (FloatToInt, inline asm).
+// h8b: in the whole-program link (879) the first cause was D3DDevice_End, expanded at all three sites there and
+// called in the game (i8t: EndOutOfLine fixes that). Relinks that left it expanded: the vertex and fill helpers
+// as plain inlines (3319: the helpers become calls), the vertices as macros in this body (879), End behind an
+// `if (gm)`, in a do-while(0) (879) or in a forceinline helper with a bool (1320).
+// The view's bloom texture, in three screen passes of one big triangle each:
+//   1. scene m_blurSurfaces[0] (+0x890) -> +0x8A8 (320x240): pixel shader +0x498 sums four taps each minus the
+//      threshold c1 = 0.75 (a bright pass), vertex shader +0x48C, half-size scissor;
+//   2. +0x8A8 -> +0x8C0: pixel shader +0x49C, vertical taps -2.83/-0.93/+0.93/+2.83 weighted c2..c5 =
+//      0.18/0.42/0.42/0.18, quarter-size scissor;
+//   3. +0x8C0 -> +0x8D8: vertex shader +0x490, pixel shader +0x4A0, horizontal taps -1.33/0/+1.33 weighted 0.4.
+//      Unless `noTrail` it blends over the previous frame's bloom: ONE + CONSTANTALPHA, alpha = view[2] * 244.
+// Composite 0x3DA90 adds +0x8D8 to the scene. Restores the scene render target.
+void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
+{
+    struct {
+        float threshold[4];
+        D3DRECT r;
+        float c[16];
+    } k;
+    BloomAlignFrame();
+    BloomFill3(k.threshold, 0.75f);        // w is never set (the game passes it uninitialised)
+
+    // pass 1: bright pass into +0x8A8
+    BloomRect(&g_graphicsManager, 0.5f, &k.r);
+    D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[1], NULL);
+    D3DDevice_SetScissors(1, FALSE, &k.r);
+    RwXbSetRenderState(0x3B, 0);
+    RwXbSetRenderState(0x3C, 0);
+    RwXbSetRenderState(0x93, 0);
+    for (int s = 0; s < 4; s++)
+        RwXbSetStageState(s, 4, 1);
+    for (int s = 0; s < 4; s++) {
+        RwXbSetStageState(s, 0, 4);
+        RwXbSetStageState(s, 1, 4);
+    }
+    for (int s = 0; s < 4; s++)
+        RwXbSetStageState(s, 29, 0);
+    for (int s = 0; s < 4; s++)
+        g_rwXbStageTexture[s] = gm->m_blurSurfaces[0];
+    RwXbSetVertexShader(gm->m_bloomVS_A);
+    RwXbSetPixelShader(gm->m_bloomBrightPS);
+    RwXbFlushRenderStates();
+    D3DDevice_SetPixelShaderConstant(1, k.threshold, 1);
+    D3DDevice_Begin(D3DPT_TRIANGLELIST);
+    BloomVert4(-0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, 0.0f, 0.0f);
+    BloomVert4(2559.5f, -0.5f, 2560.5f, -0.5f, 2559.5f, 0.5f, 2560.5f, 0.5f, 1280.0f, 0.0f);
+    BloomVert4(-0.5f, 1919.5f, 0.5f, 1919.5f, -0.5f, 1920.5f, 0.5f, 1920.5f, 0.0f, 960.0f);
+    EndOutOfLine();
+
+    // pass 2: vertical blur into +0x8C0
+    D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[2], NULL);
+    for (int s = 0; s < 4; s++)
+        RwXbSetStageState(s, 4, 2);
+    for (int s = 0; s < 4; s++)
+        g_rwXbStageTexture[s] = gm->m_blurSurfaces[1];
+    RwXbSetPixelShader(gm->m_bloomBlurVPS);
+    RwXbFlushRenderStates();
+    BloomFill3(&k.c[0], 0.18f);
+    BloomFill3(&k.c[4], 0.42000002f);
+    BloomFill3(&k.c[8], 0.42000002f);
+    BloomFill3(&k.c[12], 0.18f);
+    BloomRect(&g_graphicsManager, 0.25f, &k.r);
+    D3DDevice_SetScissors(1, FALSE, &k.r);
+    D3DDevice_SetPixelShaderConstant(2, k.c, 4);
+    D3DDevice_Begin(D3DPT_TRIANGLELIST);
+    BloomVert4(0.0f, -2.8333333f, 0.0f, -0.9285714f, 0.0f, 0.9285714f, 0.0f, 2.8333333f, 0.0f, 0.0f);
+    BloomVert4(1280.0f, -2.8333333f, 1280.0f, -0.9285714f, 1280.0f, 0.9285714f, 1280.0f, 2.8333333f, 640.0f, 0.0f);
+    BloomVert4(0.0f, 957.16669f, 0.0f, 959.07141f, 0.0f, 960.92859f, 0.0f, 962.83331f, 0.0f, 480.0f);
+    EndOutOfLine();
+
+    // pass 3: horizontal blur into +0x8D8, blended over the previous frame's bloom
+    RwXbSetVertexShader(gm->m_bloomVS_B);
+    RwXbSetPixelShader(gm->m_bloomBlurHPS);
+    D3DDevice_SetRenderTargetFast((D3DSurface *)gm->m_blurSurfaces[3], NULL, 0);
+    D3DDevice_SetTexture(0, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
+    D3DDevice_SetTexture(1, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
+    D3DDevice_SetTexture(2, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
+    // matching (h1f): a named NULL: with the literal the library's SetTexture is expanded at this site
+    D3DBaseTexture *noTexture = NULL;
+    D3DDevice_SetTexture(3, noTexture);
+    if (noTrail) {
+        RwXbSetRenderState(0x3B, 0);
+    } else {
+        RwXbSetRenderState(0x3B, 1);
+        RwXbSetRenderState(0x3E, 1);                    // SRCBLEND ONE
+        RwXbSetRenderState(0x3F, 0x8003);               // DESTBLEND CONSTANTALPHA
+        RwXbSetRenderState(0x4B, (RwUInt32)(int)(view[2] * 244.0f) << 24);
+    }
+    RwXbFlushRenderStates();
+    BloomFill3(&k.c[0], 0.399996f);
+    BloomFill3(&k.c[4], 0.399996f);
+    BloomFill3(&k.c[8], 0.399996f);
+    D3DDevice_SetPixelShaderConstant(2, k.c, 4);
+    D3DDevice_Begin(D3DPT_TRIANGLELIST);
+    BloomVert3(-1.3333334f, 0.0f, 0.0f, 0.0f, 1.3333334f, 0.0f, 0.0f, 0.0f);
+    BloomVert3(638.66669f, 0.0f, 640.0f, 0.0f, 641.33331f, 0.0f, 640.0f, 0.0f);
+    BloomVert3(-1.3333334f, 480.0f, 0.0f, 480.0f, 1.3333334f, 480.0f, 0.0f, 480.0f);
+    EndOutOfLine();
+
+    g_rwXbStageTexture[1] = 0;
+    g_rwXbStageTexture[2] = 0;
+    g_rwXbStageTexture[3] = 0;
+    if (!noTrail) {
+        RwXbSetRenderState(0x3E, 0x302);                // SRCALPHA
+        RwXbSetRenderState(0x3F, 0x303);                // INVSRCALPHA
+    }
+    for (int s = 0; s < 4; s++) {
+        RwXbSetStageState(s, 0, 1);
+        RwXbSetStageState(s, 1, 1);
+    }
+    D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[0], gm->m_bootDepthStencil);
+}
+
+static __forceinline void CopyViewBlock(const void *src, void *dst)
+{
+    *(SViewBlock *)dst = *(const SViewBlock *)src;
+}
+void BeginEffectPass();                                                 // 0x323D0 (render_004.cpp)
+void EndEffectPass();                                                   // 0x324A0
+void DrawEffectStrip(int mode);                                         // 0x32580
+// esc65: the cube renderers below are aligned (and esp); called directly from them DrawEffectStrip lost its
+// mode=EBX in the final link (esc57). A wrapper that holds no aligned object.
+static __forceinline void CubeDrawEffectStrip(int mode) { DrawEffectStrip(mode); }
+
+// The part of CGraphicsManager the cube renderers use (the view block, its saved copy and the cube probe).
+struct SCubeView
+{
+    char            pad000[0x500];
+    SViewConstBlock view;               // +0x500 the active view block
+    CFrustumPlanes  planes;             // +0x680
+    SViewConstBlock saved;              // +0x6E0 copy of the view block while the faces are drawn
+    char            pad860[8];
+    D3DSurface     *depth;              // +0x868 the back buffer's depth surface
+    char            pad86C[0x890 - 0x86C];
+    char            backBuffer[0x100];  // +0x890 D3DSurface header
+    int             x, y, width, height;    // +0x990 the target rectangle
+    float           scaleX, scaleY;     // +0x9A0
+    char            pad9A8[0x9C4 - 0x9A8];
+    int             dirty;              // +0x9C4 0x901 while a temporary view is set, 0x900 = restored
+    char            pad9C8[8];
+    D3DMATRIX       cubeProj;           // +0x9D0 the probe (SCubeProbe): its projection,
+    D3DMATRIX       cubeView;           // +0xA10 the view of the current face
+    CMatrix         cubeCamera;         // +0xA50 and its camera matrix
+};
+class CWorldStream;
+void __stdcall RenderStreamCube(CWorldStream *stream);                  // 0x1ADA40 (debug/entitymgr.cpp; the harness stands it in)
+void __stdcall SetScreenSpaceOffsetCall(float x, float y);              // 0x34E4E0 (D3DDevice_SetScreenSpaceOffset, called out of line here)
+
+// p5x: an inline step: called directly from RenderEnvCube's aligned frame, RenderStreamCube pads its own frame in the whole-program link (0x18, the
+// game 0x14) and 0x1ADD60 and CLightVolume::Setup 0x3A740 change with it (ltcg-matching.md "esc575").
+static __forceinline void DrawViewStream(int view)
+{
+    RenderStreamCube((CWorldStream *)((char *)g_worldStreams + view * 0x1CC));
+}
+void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMatrix *out);
+void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
+
+// FUNCTION: 0x0003fa20 ?RenderEnvCube@@YGXPAVCGraphicsManager@@PBUCVec4@@H@Z
+// matching (h1f, was 103): typed members, as RenderLobbyCube.
+// The race version of RenderLobbyCube (0x3FEE0), called per view by EntityMgr_Prepare 0x1AE340 with
+// pos = racer + 0x12B810. When g_raceState+0x0C/+0x10 (0x73A190/94) are both zero only the back-buffer
+// target is restored. Otherwise it renders the six faces of the probe at gm+0x9D0 from `pos` raised by
+// 0.5 (see RenderLobbyCube for the block layout); each face draws the view's world stream with the
+// stream cube pass 0x1ADA40 (g_worldStreams[view], stride 0x1CC) instead of the three mesh lists.
+// Here the screen-space offset is zeroed by an out-of-line call to 0x34E4E0 (the lobby inlines it).
+void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view)
+{
+    SCubeView *gm = (SCubeView *)gmObj;
+    const int *cubeFlags = (const int *)((char *)&g_raceState + 0x0C);   // 0x73A190 / 0x73A194
+    if (!(cubeFlags[0] | cubeFlags[1])) {
+        D3DDevice_SetRenderTarget((D3DSurface *)gm->backBuffer, gm->depth);
+        return;
+    }
+    float offX, offY;
+    D3DDevice_GetScreenSpaceOffset(&offX, &offY);
+    SetScreenSpaceOffsetCall(0.0f, 0.0f);
+    CopyViewBlock(&gm->view, &gm->saved);
+    *(CVec4 *)gm->view.pos = *pos;
+    ((CVec4 *)gm->view.pos)->y += 0.5f;
+    D3DDevice_SetTransform(D3DTS_PROJECTION, &gm->cubeProj);
+    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->view.proj);
+    gm->x = 0;
+    gm->y = 0;
+    gm->width = 0x80;
+    gm->height = 0x80;
+    gm->scaleX = 1.0f;
+    gm->scaleY = 1.0f;
+    gm->dirty = 0x901;
+    CVec2 window, offset;        // as RenderLobbyCube: window (stack) = 1, offset (EDX) = 0
+    window.x = 1.0f;
+    window.y = 1.0f;
+    offset.x = 0.0f;
+    offset.y = 0.0f;
+    for (int face = 0; face < 6; face++) {
+        SetCubeFaceView((SCubeProbe *)&gm->cubeProj, (CVec4 *)gm->view.pos, face);
+        *(D3DMATRIX *)gm->view.view = gm->cubeView;
+        D3DDevice_SetTransform(D3DTS_VIEW, (D3DMATRIX *)gm->view.view);
+        BuildFrustumPlanes(&gm->planes, gm->cubeCamera, window, offset, 0.1f, 200.0f);
+        XGMatrixMultiply((XGMATRIX *)gm->view.viewProj, (XGMATRIX *)gm->view.view, (XGMATRIX *)gm->view.proj);
+        XGMatrixTranspose((XGMATRIX *)gm->view.viewProjT, (XGMATRIX *)gm->view.viewProj);
+        BuildTexProjMatrix(&gm->cubeCamera, gmObj, &gm->view.texMatrix);
+        D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
+        DrawViewStream(view);
+        if (g_environment.m_14C) {
+            float c[4];
+            c[0] = 0.5f;
+            c[1] = 1.0f;
+            c[2] = 1.0f;
+            c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
+            D3DDevice_SetVertexShaderConstant1(0x60, c);
+            BeginEffectPass();
+            CubeDrawEffectStrip(4);
+            CubeDrawEffectStrip(5);
+            EndEffectPass();
+        }
+        g_environment.SpawnFlareB();
+    }
+    gm->dirty = 0x900;
+    D3DMATRIX *m = (D3DMATRIX *)gm->view.view;
+    CopyViewBlock(&gm->saved, m);
+    D3DDevice_SetTransform(D3DTS_VIEW, m);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
+    D3DDevice_SetScreenSpaceOffset(offX, offY);
+    D3DDevice_SetRenderTarget((D3DSurface *)gm->backBuffer, gm->depth);
+}
+
 // FUNCTION: 0x0003fe10 ??4SViewBlock@@QAEAAU0@ABU0@@Z
 // The block's assignment operator: an out-of-line inline (COMDAT) copy in the game.
 inline SViewBlock &SViewBlock::operator=(const SViewBlock &s)
@@ -87,10 +558,87 @@ inline SViewBlock &SViewBlock::operator=(const SViewBlock &s)
     last = s.last;
     return *this;
 }
+struct CMeshRenderer;
+#define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (debug/entitymgr.cpp)
+void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
+typedef char CheckOff_SCubeView[offsetof(SCubeView, saved) == 0x6E0 && offsetof(SCubeView, x) == 0x990 &&
+                                offsetof(SCubeView, cubeCamera) == 0xA50 ? 1 : -1];
+void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMatrix *out);
+void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 
-static __forceinline void CopyViewBlock(const void *src, void *dst)
+// FUNCTION: 0x0003fee0 ?RenderLobbyCube@@YGXPAVCGraphicsManager@@PBUCVec4@@@Z
+// matching (h1f, was 91): the addresses are member expressions of a typed view, not one char* local each: the
+// compiler's own hoisted temporaries give the game's stack slots, gm+0x580 twice included; only the restore at the
+// end goes through a matrix pointer `m` (`add edx,0x40` for the projection). `dirty` is set right after the target
+// rectangle. The harness links the real d3d8ltcg.lib (water.d3d.cpp) for the inlined Get/SetTransform.
+// The lobby scene's environment cube map (called by 0x1AE6F0, the car-select/lobby 3D pass): renders
+// the six faces of the cube probe at gm+0x9D0 from `pos` (a 16-byte aligned CVec4: the lobby car's
+// position, or zero) raised by 0.5. The screen-space offset is zeroed for the faces; the view block
+// gm+0x500..0x674 is saved to gm+0x6E0, each face gets SetCubeFaceView, the device view (gm+0x500 =
+// probe+0x40), the probe projection (gm+0x540 read back from the device), the frustum planes
+// (gm+0x680), view*proj (gm+0x580, transposed to gm+0x5C0) and the texture-projection matrix
+// (gm+0x620); Clear(0x83, black), the three mesh lists of g_meshRenderer, the sky strips 4/5 when
+// g_environment.m_14C, and the flare. Then the view block, the device view/projection, the
+// screen-space offset and the back-buffer target (gm+0x890/+0x868) are restored.
+void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
 {
-    *(SViewBlock *)dst = *(const SViewBlock *)src;
+    SCubeView *gm = (SCubeView *)gmObj;
+    float offX, offY;
+    D3DDevice_GetScreenSpaceOffset(&offX, &offY);
+    D3DDevice_SetScreenSpaceOffset(0.0f, 0.0f);
+    CopyViewBlock(&gm->view, &gm->saved);
+    *(CVec4 *)gm->view.pos = *pos;
+    ((CVec4 *)gm->view.pos)->y += 0.5f;
+    D3DDevice_SetTransform(D3DTS_PROJECTION, &gm->cubeProj);
+    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->view.proj);
+    gm->x = 0;
+    gm->y = 0;
+    gm->width = 0x80;
+    gm->height = 0x80;
+    gm->scaleX = 1.0f;
+    gm->scaleY = 1.0f;
+    gm->dirty = 0x901;
+    // BuildFrustumPlanes takes the stack vector (one here) as `window` and the register one (EDX, zero
+    // here) as `offset`: the 90 degree cube-face frustum is the unit square at unit distance (esc677:
+    // the names follow geometry.cpp's roles now; the values each register carries are unchanged).
+    CVec2 window, offset;
+    window.x = 1.0f;
+    window.y = 1.0f;
+    offset.x = 0.0f;
+    offset.y = 0.0f;
+    for (int face = 0; face < 6; face++) {
+        SetCubeFaceView((SCubeProbe *)&gm->cubeProj, (CVec4 *)gm->view.pos, face);
+        *(D3DMATRIX *)gm->view.view = gm->cubeView;
+        D3DDevice_SetTransform(D3DTS_VIEW, (D3DMATRIX *)gm->view.view);
+        BuildFrustumPlanes(&gm->planes, gm->cubeCamera, window, offset, 0.1f, 200.0f);
+        XGMatrixMultiply((XGMATRIX *)gm->view.viewProj, (XGMATRIX *)gm->view.view, (XGMATRIX *)gm->view.proj);
+        XGMatrixTranspose((XGMATRIX *)gm->view.viewProjT, (XGMATRIX *)gm->view.viewProj);
+        BuildTexProjMatrix(&gm->cubeCamera, gmObj, &gm->view.texMatrix);
+        D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
+        EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
+        EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
+        EntityMgr_DrawMeshLists(&g_meshRenderer, 2);
+        if (g_environment.m_14C) {
+            float c[4];
+            c[0] = 0.5f;
+            c[1] = 1.0f;
+            c[2] = 1.0f;
+            c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
+            D3DDevice_SetVertexShaderConstant1(0x60, c);
+            BeginEffectPass();
+            CubeDrawEffectStrip(4);
+            CubeDrawEffectStrip(5);
+            EndEffectPass();
+        }
+        g_environment.SpawnFlareB();
+    }
+    gm->dirty = 0x900;
+    D3DMATRIX *m = (D3DMATRIX *)gm->view.view;      // view, then projection (as SetViewTransforms 0x405F0)
+    CopyViewBlock(&gm->saved, m);
+    D3DDevice_SetTransform(D3DTS_VIEW, m);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
+    D3DDevice_SetScreenSpaceOffset(offX, offY);
+    D3DDevice_SetRenderTarget((D3DSurface *)gm->backBuffer, gm->depth);
 }
 
 // FUNCTION: 0x000402c0
@@ -143,22 +691,6 @@ void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMat
     *out = m;
 }
 
-// FUNCTION: 0x000405f0
-// (0x3FE10 is SViewBlock's inline operator=, an out-of-line COMDAT copy: callers treat it as
-// clobbering every scratch register, so the view pointer lives in EBP across the call.)
-// Copies the saved camera block over the live one and pushes its view and projection transforms
-// and shader constants to the device.
-void __stdcall SetViewTransforms(SWaterView *view)
-{
-    CONV_STACK(view);
-    D3DMATRIX *m = (D3DMATRIX *)view->view;
-    CopyViewBlock(view->saved, m);
-    D3DDevice_SetTransform(D3DTS_VIEW, m);
-    D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
-    D3DDevice_SetVertexShaderConstant4(0x70, view->vsConst);
-    view->dirty = 0x900;
-}
-
 // FUNCTION: 0x00040500 ?ReflectView@CGraphicsManager@@QAEXM@Z
 // Mirrors the view about the horizontal plane y = height (XGMatrixReflect, plane (0,1,0,-height))
 // and pushes the new view-projection, transposed, as the vertex-shader constants.
@@ -175,6 +707,22 @@ void CGraphicsManager::ReflectView(float height)
     XGMatrixTranspose((XGMATRIX *)view->vsConst, (XGMATRIX *)((char *)view + 0x580));       // xgraphicsltcg.lib, inlined by LTCG
     D3DDevice_SetVertexShaderConstant4(0x70, view->vsConst);
     view->dirty = 0x901;
+}
+
+// FUNCTION: 0x000405f0
+// (0x3FE10 is SViewBlock's inline operator=, an out-of-line COMDAT copy: callers treat it as
+// clobbering every scratch register, so the view pointer lives in EBP across the call.)
+// Copies the saved camera block over the live one and pushes its view and projection transforms
+// and shader constants to the device.
+void __stdcall SetViewTransforms(SWaterView *view)
+{
+    CONV_STACK(view);
+    D3DMATRIX *m = (D3DMATRIX *)view->view;
+    CopyViewBlock(view->saved, m);
+    D3DDevice_SetTransform(D3DTS_VIEW, m);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
+    D3DDevice_SetVertexShaderConstant4(0x70, view->vsConst);
+    view->dirty = 0x900;
 }
 
 // FUNCTION: 0x00040660 ?UpdateViewBlock@@YGXPAVCGraphicsManager@@PAX@Z
@@ -209,68 +757,6 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *blockArg)
     }
     BuildTexProjMatrix(&cam, gm, &b->texMatrix);
     ((CLightRig *)rt)->GetShaderLighting((CShaderLighting *)((char *)gm + 0x680));
-}
-
-// Points the cube-map probe at one of its six faces: renders into that face's surface, then builds
-// the face's camera matrix (right/up/look rows for +X,-X,+Y,-Y,+Z,-Z, translation = `pos`),
-// stores it at +0x80 and its inverse (NormaliseLook) at +0x40.
-// FUNCTION: 0x00040cf0 (NONMATCHING f4c: `.v =` (__m128) stores instead of CVec4::operator= for p / m.row[3] / the world rows, on the literal order and on this one: 14 (all `.v`, literal order), 19 or 9, none lower; esc658: the join block after the switch (the `ja` default lands on `mov edx,[pos]` in the game, on our hoisted `movaps xmm1,[m.row0]` in ours) holds the same instructions in another order, game `pos, p, m0, w0, m1, w1, m2, lea, w2, push, m3, w3`; the literal source order w0 w1 w2 m3 w3 gives `m0, pos, p, w0 .. lea, w2, m3, push, w3` (19): the m.row[0] load always goes to the top of the block and the m3 store never passes the push. Tried on the literal order and on the best one: w0-w2 (and w3) as `_mm_store_ps` (19; not a barrier here, esc445 does not apply; m3 first + four intrinsic stores 9), `p = *pos` after the three row copies (19+), `m.row[3] = *pos; world->row[3] = m.row[3]` (21), `world->row[3] = *pos; m.row[3] = world->row[3]` (26), two *pos reads (43), chained `w3 = m3 = *pos` (21) / `m3 = w3 = *pos` (53), `CVec4 p = *pos` copy-init (67), an `__m128 pv` (19), w3 before m3 (17), a `CMatrix *look = &m` used for the copies and the call (19), a `default: break;` / no break on case 5 (no change: 19 / 9). esc589 25 -> 9: 17 -> 9 from the permuter (--gen mix): the w stores through a `char *base = (char *)probe` copy taken after the memcpy (pop edi right after rep movsd, as in the game); 25 -> 17: m.row[3] = p stored BEFORE the world copy reads m.row[0..2]: a store into the local matrix orders the later loads of m below it, so *pos is loaded first as in the game (one aggregate = one memory object for the scheduler); left: our m.row[3] store stays right after the pos load (game: after push eax, just before world->row[3]) and pop edi after the w stores; orders m3 w3 w0 w1 w2 (26), w0 m3 .. (23), m3 w2 w1 w0 w3 (20), a whole `*world = m` copy (24); esc552 159 -> 25: rows stored straight into m in each case (the game's per-case movaps [m.row2]/[m.row1] + tail-merged case suffixes; with today's context r0/r1/r2 locals score 159, the direct form 54), the four w stores and the memcpy written through probe instead of a `view` pointer local (54 -> 27: gives probe=EBX, face=ESI, edi pushed late for rep movsd as in the game), world->row[3] stored before m.row[3] (27 -> 25); left: ours loads m.row[0] for the world copy before the pos load (the game loads *pos first) and pops edi after the w stores; older note: structure/ret 8 right, probe stays in ESI and face in EDI where the game has probe=EBX, face=ESI (+EDI for rep movsd), and our constants 0/1 are hoisted into xmm3/xmm4 where the game reloads xorps/movss per case path; tried: face/probe/pos param order, CONV_STACK on probe+pos, memcpy for the +0x40 copy, pos copied first via a CVec4 local, Axis3 by-value helper (worse: integer moves); esc425 218 -> 216: rows built into r0/r1/r2 and stored to m after the switch (the game keeps the first two rows in XMM2/XMM1 while v is rebuilt, as here); dropping the p local: no better (75 vs 71 diff lines); left: ours hoists 0/1 into XMM3/XMM4 for the whole function (game: xorps/movss per case and again after NormaliseLook, xmmclobber shows no clobber-set difference) and the game stores rows 2/1 inside each case before the jump to the shared tail)
-void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
-{
-    CONV_STACK_ASM(probe);              // t3: not CONV_STACK (address-taken in the link: 0x40CF0 matches there with ASM)
-    CONV_STACK_ASM(pos);
-    D3DDevice_SetRenderTarget(probe->faces[face], probe->depth);
-    CMatrix m;
-    CVec4 v;
-    switch (face) {
-    case 0:
-        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
-        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[0] = v;
-        break;
-    case 1:
-        v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
-        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[0] = v;
-        break;
-    case 2:
-        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[1] = v;
-        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
-        break;
-    case 3:
-        v.x = 0.0f; v.y = -1.0f; v.z = 0.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[1] = v;
-        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
-        break;
-    case 4:
-        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
-        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
-        break;
-    case 5:
-        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
-        v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
-        break;
-    }
-    CVec4 p;
-    p = *pos;
-    m.row[3] = p;                       // matching: before the world copy (esc589, 25 -> 17)
-    CMatrix *world = (CMatrix *)((char *)probe + 0x80);
-    world->row[0] = m.row[0];
-    world->row[1] = m.row[1];
-    world->row[2] = m.row[2];
-    world->row[3] = p;
-    NormaliseLook(&m);
-    // the w stores go through probe, not a `view` pointer local (that one costs a register: eax + edi);
-    // matching: a byte-pointer copy of probe taken after the memcpy pops edi right after rep movsd (esc589)
-    memcpy((char *)probe + 0x40, &m, sizeof(CMatrix));
-    char *base = (char *)probe;
-    ((CMatrix *)(base + 0x40))->row[0].w = 0.0f;
-    ((CMatrix *)(base + 0x40))->row[1].w = 0.0f;
-    ((CMatrix *)(base + 0x40))->row[2].w = 0.0f;
-    ((CMatrix *)(base + 0x40))->row[3].w = 1.0f;
 }
 
 // The per-level swizzle: always on, but for tools/ltcgfull.py with B3_LTCGFULL_LIBCMT=0 (the link recipe up to
@@ -390,6 +876,86 @@ extern inline void __stdcall NormaliseLook(CMatrix *m)
                              _mm_mul_ps(_mm_set1_ps(p.z), m->row[2].v));
     m->row[3] = -m->row[3];
 #endif
+}
+
+// FUNCTION: 0x00040b90
+// h9b (20 -> 0): the 0xF0000000 of the locked pointer is the library's own work for D3DLOCK_TILED.
+// Creates the 128x128 cube-map probe: its projection, the cube texture, a depth surface and the
+// six face surfaces, each locked once and cleared (d3d8ltcg.lib's inlined CreateTexture2,
+// GetCubeMapSurface2 and LockRect).
+void __stdcall InitCubeProbe(SCubeProbe *probe)
+{
+    XGMatrixPerspectiveFovLH((XGMATRIX *)probe->proj, XG_PI / 2, 1.0f, krCubeProbeNear, krCubeProbeFar);
+    D3DDevice_CreateCubeTexture(128, 1, 0, D3DFMT_A8R8G8B8, 0, &probe->cube);
+    probe->depth = D3DDevice_CreateSurface2(128, 128, D3DUSAGE_DEPTHSTENCIL, D3DFMT_LIN_D24S8);
+    for (int i = 0; i < 6; i++) {
+        D3DLOCKED_RECT locked;
+        D3DCubeTexture_GetCubeMapSurface(probe->cube, (D3DCUBEMAP_FACES)i, 0, &probe->faces[i]);
+        D3DSurface_LockRect(probe->faces[i], &locked, NULL, D3DLOCK_TILED);
+        memset(locked.pBits, 0, 0x8000);
+    }
+}
+
+// Points the cube-map probe at one of its six faces: renders into that face's surface, then builds
+// the face's camera matrix (right/up/look rows for +X,-X,+Y,-Y,+Z,-Z, translation = `pos`),
+// stores it at +0x80 and its inverse (NormaliseLook) at +0x40.
+// FUNCTION: 0x00040cf0 (NONMATCHING f4c: `.v =` (__m128) stores instead of CVec4::operator= for p / m.row[3] / the world rows, on the literal order and on this one: 14 (all `.v`, literal order), 19 or 9, none lower; esc658: the join block after the switch (the `ja` default lands on `mov edx,[pos]` in the game, on our hoisted `movaps xmm1,[m.row0]` in ours) holds the same instructions in another order, game `pos, p, m0, w0, m1, w1, m2, lea, w2, push, m3, w3`; the literal source order w0 w1 w2 m3 w3 gives `m0, pos, p, w0 .. lea, w2, m3, push, w3` (19): the m.row[0] load always goes to the top of the block and the m3 store never passes the push. Tried on the literal order and on the best one: w0-w2 (and w3) as `_mm_store_ps` (19; not a barrier here, esc445 does not apply; m3 first + four intrinsic stores 9), `p = *pos` after the three row copies (19+), `m.row[3] = *pos; world->row[3] = m.row[3]` (21), `world->row[3] = *pos; m.row[3] = world->row[3]` (26), two *pos reads (43), chained `w3 = m3 = *pos` (21) / `m3 = w3 = *pos` (53), `CVec4 p = *pos` copy-init (67), an `__m128 pv` (19), w3 before m3 (17), a `CMatrix *look = &m` used for the copies and the call (19), a `default: break;` / no break on case 5 (no change: 19 / 9). esc589 25 -> 9: 17 -> 9 from the permuter (--gen mix): the w stores through a `char *base = (char *)probe` copy taken after the memcpy (pop edi right after rep movsd, as in the game); 25 -> 17: m.row[3] = p stored BEFORE the world copy reads m.row[0..2]: a store into the local matrix orders the later loads of m below it, so *pos is loaded first as in the game (one aggregate = one memory object for the scheduler); left: our m.row[3] store stays right after the pos load (game: after push eax, just before world->row[3]) and pop edi after the w stores; orders m3 w3 w0 w1 w2 (26), w0 m3 .. (23), m3 w2 w1 w0 w3 (20), a whole `*world = m` copy (24); esc552 159 -> 25: rows stored straight into m in each case (the game's per-case movaps [m.row2]/[m.row1] + tail-merged case suffixes; with today's context r0/r1/r2 locals score 159, the direct form 54), the four w stores and the memcpy written through probe instead of a `view` pointer local (54 -> 27: gives probe=EBX, face=ESI, edi pushed late for rep movsd as in the game), world->row[3] stored before m.row[3] (27 -> 25); left: ours loads m.row[0] for the world copy before the pos load (the game loads *pos first) and pops edi after the w stores; older note: structure/ret 8 right, probe stays in ESI and face in EDI where the game has probe=EBX, face=ESI (+EDI for rep movsd), and our constants 0/1 are hoisted into xmm3/xmm4 where the game reloads xorps/movss per case path; tried: face/probe/pos param order, CONV_STACK on probe+pos, memcpy for the +0x40 copy, pos copied first via a CVec4 local, Axis3 by-value helper (worse: integer moves); esc425 218 -> 216: rows built into r0/r1/r2 and stored to m after the switch (the game keeps the first two rows in XMM2/XMM1 while v is rebuilt, as here); dropping the p local: no better (75 vs 71 diff lines); left: ours hoists 0/1 into XMM3/XMM4 for the whole function (game: xorps/movss per case and again after NormaliseLook, xmmclobber shows no clobber-set difference) and the game stores rows 2/1 inside each case before the jump to the shared tail)
+void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
+{
+    CONV_STACK_ASM(probe);              // t3: not CONV_STACK (address-taken in the link: 0x40CF0 matches there with ASM)
+    CONV_STACK_ASM(pos);
+    D3DDevice_SetRenderTarget(probe->faces[face], probe->depth);
+    CMatrix m;
+    CVec4 v;
+    switch (face) {
+    case 0:
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[0] = v;
+        break;
+    case 1:
+        v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[0] = v;
+        break;
+    case 2:
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[1] = v;
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        break;
+    case 3:
+        v.x = 0.0f; v.y = -1.0f; v.z = 0.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[1] = v;
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        break;
+    case 4:
+        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        break;
+    case 5:
+        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
+        v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        break;
+    }
+    CVec4 p;
+    p = *pos;
+    m.row[3] = p;                       // matching: before the world copy (esc589, 25 -> 17)
+    CMatrix *world = (CMatrix *)((char *)probe + 0x80);
+    world->row[0] = m.row[0];
+    world->row[1] = m.row[1];
+    world->row[2] = m.row[2];
+    world->row[3] = p;
+    NormaliseLook(&m);
+    // the w stores go through probe, not a `view` pointer local (that one costs a register: eax + edi);
+    // matching: a byte-pointer copy of probe taken after the memcpy pops edi right after rep movsd (esc589)
+    memcpy((char *)probe + 0x40, &m, sizeof(CMatrix));
+    char *base = (char *)probe;
+    ((CMatrix *)(base + 0x40))->row[0].w = 0.0f;
+    ((CMatrix *)(base + 0x40))->row[1].w = 0.0f;
+    ((CMatrix *)(base + 0x40))->row[2].w = 0.0f;
+    ((CMatrix *)(base + 0x40))->row[3].w = 1.0f;
 }
 
 // FUNCTION: 0x00040F90
@@ -797,556 +1363,6 @@ void FeViewDrawPasses(CFeViewRecord *rec)
         FeViewPassA(rec);
         FeViewPassB(rec);
     }
-}
-
-// Copies the render target's +0x78/+0x7C pair to the manager and refreshes its view block. esc82: an
-// inlined helper (every game caller, 0x135C7 / 0x3DA87 / 0x1AE7AB, stores +0x99C between `push gm` and
-// the call, the +0x7C value in the target's register).
-static __forceinline void RefreshViewBlock(CGraphicsManager *gm, char *target)
-{
-    *(int *)((char *)gm + 0x998) = *(int *)(target + 0x78);
-    *(int *)((char *)gm + 0x99C) = *(int *)(target + 0x7C);
-    UpdateViewBlock(gm, (char *)gm + 0x500);
-}
-
-// FUNCTION: 0x0003d9e0
-// esc82: the RefreshViewBlock helper gives the +0x998/+0x99C stores; esc86: EDX = gm+0x500 before
-// `push gm` is R9 (UpdateViewBlock declared (gm, block), not __fastcall(unused, block, gm)).
-// Starts view `pass` (0 = full screen); for the full-screen pass the viewport is the screen minus
-// the letterbox bars. Then records the active render target's size, resets the view origin and
-// refreshes the shader constants.
-void CGraphicsManager::RenderWater(int pass)
-{
-    char *self = (char *)this;
-    BeginView(pass);
-    if (pass == 0) {
-        D3DVIEWPORT8 vp;
-        vp.X = *(DWORD *)(self + 0x9B0);
-        vp.Y = *(DWORD *)(self + 0x9B8);
-        vp.Width = *(DWORD *)(self + 0x9A8);
-        vp.Height = *(DWORD *)(self + 0x3C0) - *(DWORD *)(self + 0x9B8) * 2;
-        vp.MinZ = 0.0f;
-        vp.MaxZ = 1.0f;
-        D3DDevice_SetViewport(&vp);
-    }
-    char *target = *(char **)(self + 0x3B0);
-    int w = *(int *)(*(char **)(target + 0x58) + 0x68);
-    *(int *)(self + 0x9A0) = w;
-    int h = *(int *)(*(char **)(target + 0x58) + 0x6C);
-    *(int *)(self + 0x9A4) = h;
-    *(int *)(self + 0x990) = 0;
-    *(int *)(self + 0x994) = 0;
-    RefreshViewBlock(this, target);
-}
-
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (gamemodes/modec.h)
-int g_compositeParity;                                           // 0x007547A0 (frame counter: which half the 2P crash split draws)
-
-// The stage-state cache as this function's expansion has it: the list slot is written, then the count is
-// re-read and bumped (the header's `list[n[stage]++][stage]` keeps the count in a register).
-static __forceinline void CvStageState(RwUInt32 stage, RwUInt32 type, RwUInt32 value)
-{
-    if (!g_rwXbStageStateDirty[type][stage]) {
-        g_rwXbStageStateList[g_rwXbStageStateNumDirty[stage]][stage] = type;
-        g_rwXbStageStateDirty[type][stage] = 1;
-        g_rwXbStageStateNumDirty[stage]++;
-    }
-    g_rwXbStageState[type][stage] = value;
-}
-
-// The game calls D3DDevice_End 0x350320 out of line from CompositeView and RenderBloom only (its other users expand
-// it). i8t: inline_depth(0) in a forceinline helper keeps the library's inline body a call here in the whole-program link.
-#pragma inline_depth(0)
-static __forceinline void EndOutOfLine() { D3DDevice_End(); }
-#pragma inline_depth()
-
-// FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z
-// Notes: written from the disassembly incl. the 2P crash split (top half on even g_compositeParity, bottom half on odd).
-// w12d 990 -> 0 (harness MATCH), in the order found: (1) the game's `if (split)` arm comes FIRST (the `!split` form put
-// the full quad first and moved 429 rows: 990 -> 141); (2) the pixel constant is `cw` computed first, then c.x/y/z = 0 and
-// c.w = cw (the zero stores sink to the call: 141 -> 109); (3) the first group of stage states uses CvStageState (list
-// slot, then re-read count) but the second group, after End, the header's RwXbSetStageState (dirty flag, `list[n++]`)
-// (109 -> 69), and the very first call (0, 0, 3) the header form too (69 -> 6); (4) `ih` before `texQ` in each arm moves the
-// texQ store after the merge (6 -> 0). esc488: End 0x350320 is called out of line (harness D3D_END_OUTOFLINE); esc492: the
-// SetVertexData2f mix (20 expanded: the whole non-split quad and every all-constant call of the split halves; 15 calls) is
-// the LTCG inliner's per-site decision (plain `inline` stand-in plus -inlT55 in the water harness).
-// Composites the view's off-screen scene (+0x890, stage 0) and its quarter-size copy (+0x8D8, stage 1)
-// into the back buffer through the manager's shaders (+0x494 / +0x4A4), pixel constant 0 =
-// (0, 0, 0, min(view[1] / 2, 1)). The two-player crash split draws one half of the screen per call
-// (top half on even g_compositeParity, bottom half on odd); every other case draws one full quad.
-// The stage/render states go through RenderWare's caches (RwXbSet*State) like the original.
-void CGraphicsManager::CompositeView(const float *view)
-{
-    char *self = (char *)this;
-    RestoreBackBuffer(this);
-    bool split = (void *)g_session == (void *)&g_game.crashSetup2P && !g_752D80;
-    g_rwXbStageTexture[0] = self + 0x890;
-    RwXbSetStageState(0, 0, 3);
-    CvStageState(0, 1, 3);
-    CvStageState(1, 0, 3);
-    CvStageState(1, 1, 3);
-    RwXbSetRenderState(0x8F, 0);
-    RwXbSetRenderState(0x93, 0);
-    RwXbSetRenderState(0x3B, 0);
-    RwXbSetRenderState(0x3C, 0);
-    RwXbSetVertexShader(*(RwUInt32 *)(self + 0x494));
-    RwXbSetPixelShader(*(RwUInt32 *)(self + 0x4A4));
-    CVec4 c;                                // the aligned local behind the game's `and esp,-16` frame
-    float cw = view[1] > 2.0f ? 1.0f : view[1] * 0.5f;
-    c.x = 0.0f;
-    c.y = 0.0f;
-    c.z = 0.0f;
-    c.w = cw;
-    D3DDevice_SetPixelShaderConstant(0, &c, 1);
-    g_rwXbStageTexture[0] = self + 0x890;
-    g_rwXbStageTexture[1] = self + 0x8D8;
-    int ih;
-    float texH, texQ;
-    if (split) {
-        texH = 240.0f;
-        ih = *(int *)(self + 0x3C0) / 2;
-        texQ = 60.0f;
-    } else {
-        texH = 480.0f;
-        ih = *(int *)(self + 0x3C0) - *(int *)(self + 0x9B8);
-        texQ = 120.0f;
-    }
-    RwXbFlushRenderStates();
-    D3DDevice_Begin(D3DPT_QUADLIST);
-    if (split) {
-        if (g_compositeParity % 2 == 0) {
-            D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
-            D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
-            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)*(int *)(self + 0x9B8));
-            D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
-            D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
-            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)*(int *)(self + 0x9B8));
-            D3DDevice_SetVertexData2f(9, 640.0f, texH);
-            D3DDevice_SetVertexData2f(10, 160.0f, texQ);
-            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
-            D3DDevice_SetVertexData2f(9, 0.0f, texH);
-            D3DDevice_SetVertexData2f(10, 0.0f, texQ);
-            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
-        } else {
-            D3DDevice_SetVertexData2f(9, 0.0f, texH);
-            D3DDevice_SetVertexData2f(10, 0.0f, texQ);
-            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
-            D3DDevice_SetVertexData2f(9, 640.0f, texH);
-            D3DDevice_SetVertexData2f(10, 160.0f, texQ);
-            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
-            D3DDevice_SetVertexData2f(9, 640.0f, 480.0f);
-            D3DDevice_SetVertexData2f(10, 160.0f, 120.0f);
-            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)),
-                                      (float)(*(int *)(self + 0x3C0) - *(int *)(self + 0x9B8)));
-            D3DDevice_SetVertexData2f(9, 0.0f, 480.0f);
-            D3DDevice_SetVertexData2f(10, 0.0f, 120.0f);
-            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)(*(int *)(self + 0x3C0) - *(int *)(self + 0x9B8)));
-        }
-        g_compositeParity++;
-    } else {
-        D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
-        D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
-        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)*(int *)(self + 0x9B8));
-        D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
-        D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
-        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)*(int *)(self + 0x9B8));
-        D3DDevice_SetVertexData2f(9, 640.0f, texH);
-        D3DDevice_SetVertexData2f(10, 160.0f, texQ);
-        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
-        D3DDevice_SetVertexData2f(9, 0.0f, texH);
-        D3DDevice_SetVertexData2f(10, 0.0f, texQ);
-        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
-    }
-    EndOutOfLine();
-    RwXbSetStageState(0, 0, 1);
-    RwXbSetStageState(0, 1, 1);
-    RwXbSetStageState(1, 0, 1);
-    RwXbSetStageState(1, 1, 1);
-    g_rwXbStageTexture[1] = 0;
-    RwXbSetRenderState(0x8F, 1);
-    RwXbSetRenderState(0x93, 0x900);
-}
-
-// One vertex of the bloom passes' screen-covering triangles: four (or three) texture-coordinate sets
-// (attributes 9..12) then the position (attribute 0), written by the original as inline
-// D3DDevice_SetVertexData2f calls, all unrolled.
-static __forceinline void BloomVert4(float u0, float v0, float u1, float v1, float u2, float v2, float u3, float v3,
-                                     float x, float y)
-{
-    D3DDevice_SetVertexData2f(9, u0, v0);
-    D3DDevice_SetVertexData2f(10, u1, v1);
-    D3DDevice_SetVertexData2f(11, u2, v2);
-    D3DDevice_SetVertexData2f(12, u3, v3);
-    D3DDevice_SetVertexData2f(0, x, y);
-}
-
-static __forceinline void BloomVert3(float u0, float v0, float u1, float v1, float u2, float v2, float x, float y)
-{
-    D3DDevice_SetVertexData2f(9, u0, v0);
-    D3DDevice_SetVertexData2f(10, u1, v1);
-    D3DDevice_SetVertexData2f(11, u2, v2);
-    D3DDevice_SetVertexData2f(0, x, y);
-}
-
-// The view rectangle scaled by `s` as the scissor of the pass.
-// esc466: the game's `fstp [slot]; cvttss2si eax,[slot]` is an inline-asm truncation on a memory float
-// (core/ftoi.h FloatToInt, esc83), not a cast (a cast calls _ftol2 on the x87 value).
-
-// The game's frame is 16-aligned (`and esp,-16`) although RenderBloom's own locals are plain floats: a deleted 16-byte
-// object in an inlined, call-free helper gives the frame without making it a 16-class caller of D3DDevice_SetRenderTargetFast
-// (z in EBX).
-static __forceinline void BloomAlignFrame() { CONV_ALIGN16_OBJ(); }
-
-// x, y and z of a pixel-shader constant (w is left as it was: the game never writes it).
-static __forceinline void BloomFill3(float *v, float s)
-{
-    v[0] = s;
-    v[1] = s;
-    v[2] = s;
-}
-
-static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT *r)
-{
-    int x1 = FloatToInt((float)gm->m_viewport[0] * s);
-    r->x1 = x1;
-    r->x2 = FloatToInt((float)gm->m_viewport[2] * s + x1);
-    int y1 = FloatToInt((float)gm->m_viewport[1] * s);
-    r->y1 = y1;
-    r->y2 = FloatToInt((float)gm->m_viewport[3] * s + y1);
-}
-
-// FUNCTION: 0x0003e520 RenderBloom
-// w4a: 623 -> 0. What decided it: (1) the harness stand-in for D3DDevice_SetRenderTargetFast 0x34CEF0 had the wrong
-// convention (3 stack args; the game passes the surface on the stack and the depth surface, NULL, in EBX, ret 4);
-// (2) RenderBloom's own locals are plain floats, not CVec4 (a 16-class local in the body moves that EBX parameter
-// to the stack, R11), the aligned frame (`and esp,-16`) comes from BloomAlignFrame (a deleted 16-byte object in a
-// call-free helper); (3) the three locals sit in ONE struct so the frame order is threshold 0x20, rect 0x30,
-// constants 0x40 (declaration order of separate locals did not move them); (4) the constants are written as
-// x, y, z only (w stays unwritten, as in the game) in ascending order; (5) BloomRect keeps x1/y1 in int locals
-// (the game's fiadd reads the temp slot, not the rect); (6) the harness D3DDevice_Begin stores the push pointer
-// before the state flags. Earlier (esc466/esc488): D3DDevice_End 0x350320 is called out of line (D3D_END_OUTOFLINE),
-// and the four scissor float->int conversions are `fstp [slot]; cvttss2si eax,[slot]` (FloatToInt, inline asm).
-// h8b: in the whole-program link (879) the first cause was D3DDevice_End, expanded at all three sites there and
-// called in the game (i8t: EndOutOfLine fixes that). Relinks that left it expanded: the vertex and fill helpers
-// as plain inlines (3319: the helpers become calls), the vertices as macros in this body (879), End behind an
-// `if (gm)`, in a do-while(0) (879) or in a forceinline helper with a bool (1320).
-// The view's bloom texture, in three screen passes of one big triangle each:
-//   1. scene m_blurSurfaces[0] (+0x890) -> +0x8A8 (320x240): pixel shader +0x498 sums four taps each minus the
-//      threshold c1 = 0.75 (a bright pass), vertex shader +0x48C, half-size scissor;
-//   2. +0x8A8 -> +0x8C0: pixel shader +0x49C, vertical taps -2.83/-0.93/+0.93/+2.83 weighted c2..c5 =
-//      0.18/0.42/0.42/0.18, quarter-size scissor;
-//   3. +0x8C0 -> +0x8D8: vertex shader +0x490, pixel shader +0x4A0, horizontal taps -1.33/0/+1.33 weighted 0.4.
-//      Unless `noTrail` it blends over the previous frame's bloom: ONE + CONSTANTALPHA, alpha = view[2] * 244.
-// Composite 0x3DA90 adds +0x8D8 to the scene. Restores the scene render target.
-void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
-{
-    struct {
-        float threshold[4];
-        D3DRECT r;
-        float c[16];
-    } k;
-    BloomAlignFrame();
-    BloomFill3(k.threshold, 0.75f);        // w is never set (the game passes it uninitialised)
-
-    // pass 1: bright pass into +0x8A8
-    BloomRect(&g_graphicsManager, 0.5f, &k.r);
-    D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[1], NULL);
-    D3DDevice_SetScissors(1, FALSE, &k.r);
-    RwXbSetRenderState(0x3B, 0);
-    RwXbSetRenderState(0x3C, 0);
-    RwXbSetRenderState(0x93, 0);
-    for (int s = 0; s < 4; s++)
-        RwXbSetStageState(s, 4, 1);
-    for (int s = 0; s < 4; s++) {
-        RwXbSetStageState(s, 0, 4);
-        RwXbSetStageState(s, 1, 4);
-    }
-    for (int s = 0; s < 4; s++)
-        RwXbSetStageState(s, 29, 0);
-    for (int s = 0; s < 4; s++)
-        g_rwXbStageTexture[s] = gm->m_blurSurfaces[0];
-    RwXbSetVertexShader(gm->m_bloomVS_A);
-    RwXbSetPixelShader(gm->m_bloomBrightPS);
-    RwXbFlushRenderStates();
-    D3DDevice_SetPixelShaderConstant(1, k.threshold, 1);
-    D3DDevice_Begin(D3DPT_TRIANGLELIST);
-    BloomVert4(-0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, 0.0f, 0.0f);
-    BloomVert4(2559.5f, -0.5f, 2560.5f, -0.5f, 2559.5f, 0.5f, 2560.5f, 0.5f, 1280.0f, 0.0f);
-    BloomVert4(-0.5f, 1919.5f, 0.5f, 1919.5f, -0.5f, 1920.5f, 0.5f, 1920.5f, 0.0f, 960.0f);
-    EndOutOfLine();
-
-    // pass 2: vertical blur into +0x8C0
-    D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[2], NULL);
-    for (int s = 0; s < 4; s++)
-        RwXbSetStageState(s, 4, 2);
-    for (int s = 0; s < 4; s++)
-        g_rwXbStageTexture[s] = gm->m_blurSurfaces[1];
-    RwXbSetPixelShader(gm->m_bloomBlurVPS);
-    RwXbFlushRenderStates();
-    BloomFill3(&k.c[0], 0.18f);
-    BloomFill3(&k.c[4], 0.42000002f);
-    BloomFill3(&k.c[8], 0.42000002f);
-    BloomFill3(&k.c[12], 0.18f);
-    BloomRect(&g_graphicsManager, 0.25f, &k.r);
-    D3DDevice_SetScissors(1, FALSE, &k.r);
-    D3DDevice_SetPixelShaderConstant(2, k.c, 4);
-    D3DDevice_Begin(D3DPT_TRIANGLELIST);
-    BloomVert4(0.0f, -2.8333333f, 0.0f, -0.9285714f, 0.0f, 0.9285714f, 0.0f, 2.8333333f, 0.0f, 0.0f);
-    BloomVert4(1280.0f, -2.8333333f, 1280.0f, -0.9285714f, 1280.0f, 0.9285714f, 1280.0f, 2.8333333f, 640.0f, 0.0f);
-    BloomVert4(0.0f, 957.16669f, 0.0f, 959.07141f, 0.0f, 960.92859f, 0.0f, 962.83331f, 0.0f, 480.0f);
-    EndOutOfLine();
-
-    // pass 3: horizontal blur into +0x8D8, blended over the previous frame's bloom
-    RwXbSetVertexShader(gm->m_bloomVS_B);
-    RwXbSetPixelShader(gm->m_bloomBlurHPS);
-    D3DDevice_SetRenderTargetFast((D3DSurface *)gm->m_blurSurfaces[3], NULL, 0);
-    D3DDevice_SetTexture(0, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
-    D3DDevice_SetTexture(1, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
-    D3DDevice_SetTexture(2, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
-    // matching (h1f): a named NULL: with the literal the library's SetTexture is expanded at this site
-    D3DBaseTexture *noTexture = NULL;
-    D3DDevice_SetTexture(3, noTexture);
-    if (noTrail) {
-        RwXbSetRenderState(0x3B, 0);
-    } else {
-        RwXbSetRenderState(0x3B, 1);
-        RwXbSetRenderState(0x3E, 1);                    // SRCBLEND ONE
-        RwXbSetRenderState(0x3F, 0x8003);               // DESTBLEND CONSTANTALPHA
-        RwXbSetRenderState(0x4B, (RwUInt32)(int)(view[2] * 244.0f) << 24);
-    }
-    RwXbFlushRenderStates();
-    BloomFill3(&k.c[0], 0.399996f);
-    BloomFill3(&k.c[4], 0.399996f);
-    BloomFill3(&k.c[8], 0.399996f);
-    D3DDevice_SetPixelShaderConstant(2, k.c, 4);
-    D3DDevice_Begin(D3DPT_TRIANGLELIST);
-    BloomVert3(-1.3333334f, 0.0f, 0.0f, 0.0f, 1.3333334f, 0.0f, 0.0f, 0.0f);
-    BloomVert3(638.66669f, 0.0f, 640.0f, 0.0f, 641.33331f, 0.0f, 640.0f, 0.0f);
-    BloomVert3(-1.3333334f, 480.0f, 0.0f, 480.0f, 1.3333334f, 480.0f, 0.0f, 480.0f);
-    EndOutOfLine();
-
-    g_rwXbStageTexture[1] = 0;
-    g_rwXbStageTexture[2] = 0;
-    g_rwXbStageTexture[3] = 0;
-    if (!noTrail) {
-        RwXbSetRenderState(0x3E, 0x302);                // SRCALPHA
-        RwXbSetRenderState(0x3F, 0x303);                // INVSRCALPHA
-    }
-    for (int s = 0; s < 4; s++) {
-        RwXbSetStageState(s, 0, 1);
-        RwXbSetStageState(s, 1, 1);
-    }
-    D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[0], gm->m_bootDepthStencil);
-}
-
-// FUNCTION: 0x00040b90
-// h9b (20 -> 0): the 0xF0000000 of the locked pointer is the library's own work for D3DLOCK_TILED.
-// Creates the 128x128 cube-map probe: its projection, the cube texture, a depth surface and the
-// six face surfaces, each locked once and cleared (d3d8ltcg.lib's inlined CreateTexture2,
-// GetCubeMapSurface2 and LockRect).
-void __stdcall InitCubeProbe(SCubeProbe *probe)
-{
-    XGMatrixPerspectiveFovLH((XGMATRIX *)probe->proj, XG_PI / 2, 1.0f, 0.2f, 10000.0f);
-    D3DDevice_CreateCubeTexture(128, 1, 0, D3DFMT_A8R8G8B8, 0, &probe->cube);
-    probe->depth = D3DDevice_CreateSurface2(128, 128, D3DUSAGE_DEPTHSTENCIL, D3DFMT_LIN_D24S8);
-    for (int i = 0; i < 6; i++) {
-        D3DLOCKED_RECT locked;
-        D3DCubeTexture_GetCubeMapSurface(probe->cube, (D3DCUBEMAP_FACES)i, 0, &probe->faces[i]);
-        D3DSurface_LockRect(probe->faces[i], &locked, NULL, D3DLOCK_TILED);
-        memset(locked.pBits, 0, 0x8000);
-    }
-}
-
-#include "cg1/frustum.h"
-#include "world/environment.h"
-void BeginEffectPass();                                                 // 0x323D0 (render_004.cpp)
-void EndEffectPass();                                                   // 0x324A0
-void DrawEffectStrip(int mode);                                         // 0x32580
-// esc65: the cube renderers below are aligned (and esp); called directly from them DrawEffectStrip lost its
-// mode=EBX in the final link (esc57). A wrapper that holds no aligned object.
-static __forceinline void CubeDrawEffectStrip(int mode) { DrawEffectStrip(mode); }
-struct CMeshRenderer;
-#define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (debug/entitymgr.cpp)
-void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
-
-// The part of CGraphicsManager the cube renderers use (the view block, its saved copy and the cube probe).
-struct SCubeView
-{
-    char            pad000[0x500];
-    SViewConstBlock view;               // +0x500 the active view block
-    CFrustumPlanes  planes;             // +0x680
-    SViewConstBlock saved;              // +0x6E0 copy of the view block while the faces are drawn
-    char            pad860[8];
-    D3DSurface     *depth;              // +0x868 the back buffer's depth surface
-    char            pad86C[0x890 - 0x86C];
-    char            backBuffer[0x100];  // +0x890 D3DSurface header
-    int             x, y, width, height;    // +0x990 the target rectangle
-    float           scaleX, scaleY;     // +0x9A0
-    char            pad9A8[0x9C4 - 0x9A8];
-    int             dirty;              // +0x9C4 0x901 while a temporary view is set, 0x900 = restored
-    char            pad9C8[8];
-    D3DMATRIX       cubeProj;           // +0x9D0 the probe (SCubeProbe): its projection,
-    D3DMATRIX       cubeView;           // +0xA10 the view of the current face
-    CMatrix         cubeCamera;         // +0xA50 and its camera matrix
-};
-typedef char CheckOff_SCubeView[offsetof(SCubeView, saved) == 0x6E0 && offsetof(SCubeView, x) == 0x990 &&
-                                offsetof(SCubeView, cubeCamera) == 0xA50 ? 1 : -1];
-
-// FUNCTION: 0x0003fee0 ?RenderLobbyCube@@YGXPAVCGraphicsManager@@PBUCVec4@@@Z
-// matching (h1f, was 91): the addresses are member expressions of a typed view, not one char* local each: the
-// compiler's own hoisted temporaries give the game's stack slots, gm+0x580 twice included; only the restore at the
-// end goes through a matrix pointer `m` (`add edx,0x40` for the projection). `dirty` is set right after the target
-// rectangle. The harness links the real d3d8ltcg.lib (water.d3d.cpp) for the inlined Get/SetTransform.
-// The lobby scene's environment cube map (called by 0x1AE6F0, the car-select/lobby 3D pass): renders
-// the six faces of the cube probe at gm+0x9D0 from `pos` (a 16-byte aligned CVec4: the lobby car's
-// position, or zero) raised by 0.5. The screen-space offset is zeroed for the faces; the view block
-// gm+0x500..0x674 is saved to gm+0x6E0, each face gets SetCubeFaceView, the device view (gm+0x500 =
-// probe+0x40), the probe projection (gm+0x540 read back from the device), the frustum planes
-// (gm+0x680), view*proj (gm+0x580, transposed to gm+0x5C0) and the texture-projection matrix
-// (gm+0x620); Clear(0x83, black), the three mesh lists of g_meshRenderer, the sky strips 4/5 when
-// g_environment.m_14C, and the flare. Then the view block, the device view/projection, the
-// screen-space offset and the back-buffer target (gm+0x890/+0x868) are restored.
-void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
-{
-    SCubeView *gm = (SCubeView *)gmObj;
-    float offX, offY;
-    D3DDevice_GetScreenSpaceOffset(&offX, &offY);
-    D3DDevice_SetScreenSpaceOffset(0.0f, 0.0f);
-    CopyViewBlock(&gm->view, &gm->saved);
-    *(CVec4 *)gm->view.pos = *pos;
-    ((CVec4 *)gm->view.pos)->y += 0.5f;
-    D3DDevice_SetTransform(D3DTS_PROJECTION, &gm->cubeProj);
-    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->view.proj);
-    gm->x = 0;
-    gm->y = 0;
-    gm->width = 0x80;
-    gm->height = 0x80;
-    gm->scaleX = 1.0f;
-    gm->scaleY = 1.0f;
-    gm->dirty = 0x901;
-    // BuildFrustumPlanes takes the stack vector (one here) as `window` and the register one (EDX, zero
-    // here) as `offset`: the 90 degree cube-face frustum is the unit square at unit distance (esc677:
-    // the names follow geometry.cpp's roles now; the values each register carries are unchanged).
-    CVec2 window, offset;
-    window.x = 1.0f;
-    window.y = 1.0f;
-    offset.x = 0.0f;
-    offset.y = 0.0f;
-    for (int face = 0; face < 6; face++) {
-        SetCubeFaceView((SCubeProbe *)&gm->cubeProj, (CVec4 *)gm->view.pos, face);
-        *(D3DMATRIX *)gm->view.view = gm->cubeView;
-        D3DDevice_SetTransform(D3DTS_VIEW, (D3DMATRIX *)gm->view.view);
-        BuildFrustumPlanes(&gm->planes, gm->cubeCamera, window, offset, 0.1f, 200.0f);
-        XGMatrixMultiply((XGMATRIX *)gm->view.viewProj, (XGMATRIX *)gm->view.view, (XGMATRIX *)gm->view.proj);
-        XGMatrixTranspose((XGMATRIX *)gm->view.viewProjT, (XGMATRIX *)gm->view.viewProj);
-        BuildTexProjMatrix(&gm->cubeCamera, gmObj, &gm->view.texMatrix);
-        D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
-        EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
-        EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
-        EntityMgr_DrawMeshLists(&g_meshRenderer, 2);
-        if (g_environment.m_14C) {
-            float c[4];
-            c[0] = 0.5f;
-            c[1] = 1.0f;
-            c[2] = 1.0f;
-            c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
-            D3DDevice_SetVertexShaderConstant1(0x60, c);
-            BeginEffectPass();
-            CubeDrawEffectStrip(4);
-            CubeDrawEffectStrip(5);
-            EndEffectPass();
-        }
-        g_environment.SpawnFlareB();
-    }
-    gm->dirty = 0x900;
-    D3DMATRIX *m = (D3DMATRIX *)gm->view.view;      // view, then projection (as SetViewTransforms 0x405F0)
-    CopyViewBlock(&gm->saved, m);
-    D3DDevice_SetTransform(D3DTS_VIEW, m);
-    D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
-    D3DDevice_SetScreenSpaceOffset(offX, offY);
-    D3DDevice_SetRenderTarget((D3DSurface *)gm->backBuffer, gm->depth);
-}
-
-#include "game/racers.h"
-#include "vehicle/vehiclesim.h"
-class CWorldStream;
-void __stdcall RenderStreamCube(CWorldStream *stream);                  // 0x1ADA40 (debug/entitymgr.cpp; the harness stands it in)
-void __stdcall SetScreenSpaceOffsetCall(float x, float y);              // 0x34E4E0 (D3DDevice_SetScreenSpaceOffset, called out of line here)
-
-// p5x: an inline step: called directly from RenderEnvCube's aligned frame, RenderStreamCube pads its own frame in the whole-program link (0x18, the
-// game 0x14) and 0x1ADD60 and CLightVolume::Setup 0x3A740 change with it (ltcg-matching.md "esc575").
-static __forceinline void DrawViewStream(int view)
-{
-    RenderStreamCube((CWorldStream *)((char *)g_worldStreams + view * 0x1CC));
-}
-
-// FUNCTION: 0x0003fa20 ?RenderEnvCube@@YGXPAVCGraphicsManager@@PBUCVec4@@H@Z
-// matching (h1f, was 103): typed members, as RenderLobbyCube.
-// The race version of RenderLobbyCube (0x3FEE0), called per view by EntityMgr_Prepare 0x1AE340 with
-// pos = racer + 0x12B810. When g_raceState+0x0C/+0x10 (0x73A190/94) are both zero only the back-buffer
-// target is restored. Otherwise it renders the six faces of the probe at gm+0x9D0 from `pos` raised by
-// 0.5 (see RenderLobbyCube for the block layout); each face draws the view's world stream with the
-// stream cube pass 0x1ADA40 (g_worldStreams[view], stride 0x1CC) instead of the three mesh lists.
-// Here the screen-space offset is zeroed by an out-of-line call to 0x34E4E0 (the lobby inlines it).
-void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view)
-{
-    SCubeView *gm = (SCubeView *)gmObj;
-    const int *cubeFlags = (const int *)((char *)&g_raceState + 0x0C);   // 0x73A190 / 0x73A194
-    if (!(cubeFlags[0] | cubeFlags[1])) {
-        D3DDevice_SetRenderTarget((D3DSurface *)gm->backBuffer, gm->depth);
-        return;
-    }
-    float offX, offY;
-    D3DDevice_GetScreenSpaceOffset(&offX, &offY);
-    SetScreenSpaceOffsetCall(0.0f, 0.0f);
-    CopyViewBlock(&gm->view, &gm->saved);
-    *(CVec4 *)gm->view.pos = *pos;
-    ((CVec4 *)gm->view.pos)->y += 0.5f;
-    D3DDevice_SetTransform(D3DTS_PROJECTION, &gm->cubeProj);
-    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->view.proj);
-    gm->x = 0;
-    gm->y = 0;
-    gm->width = 0x80;
-    gm->height = 0x80;
-    gm->scaleX = 1.0f;
-    gm->scaleY = 1.0f;
-    gm->dirty = 0x901;
-    CVec2 window, offset;        // as RenderLobbyCube: window (stack) = 1, offset (EDX) = 0
-    window.x = 1.0f;
-    window.y = 1.0f;
-    offset.x = 0.0f;
-    offset.y = 0.0f;
-    for (int face = 0; face < 6; face++) {
-        SetCubeFaceView((SCubeProbe *)&gm->cubeProj, (CVec4 *)gm->view.pos, face);
-        *(D3DMATRIX *)gm->view.view = gm->cubeView;
-        D3DDevice_SetTransform(D3DTS_VIEW, (D3DMATRIX *)gm->view.view);
-        BuildFrustumPlanes(&gm->planes, gm->cubeCamera, window, offset, 0.1f, 200.0f);
-        XGMatrixMultiply((XGMATRIX *)gm->view.viewProj, (XGMATRIX *)gm->view.view, (XGMATRIX *)gm->view.proj);
-        XGMatrixTranspose((XGMATRIX *)gm->view.viewProjT, (XGMATRIX *)gm->view.viewProj);
-        BuildTexProjMatrix(&gm->cubeCamera, gmObj, &gm->view.texMatrix);
-        D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
-        DrawViewStream(view);
-        if (g_environment.m_14C) {
-            float c[4];
-            c[0] = 0.5f;
-            c[1] = 1.0f;
-            c[2] = 1.0f;
-            c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
-            D3DDevice_SetVertexShaderConstant1(0x60, c);
-            BeginEffectPass();
-            CubeDrawEffectStrip(4);
-            CubeDrawEffectStrip(5);
-            EndEffectPass();
-        }
-        g_environment.SpawnFlareB();
-    }
-    gm->dirty = 0x900;
-    D3DMATRIX *m = (D3DMATRIX *)gm->view.view;
-    CopyViewBlock(&gm->saved, m);
-    D3DDevice_SetTransform(D3DTS_VIEW, m);
-    D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
-    D3DDevice_SetScreenSpaceOffset(offX, offY);
-    D3DDevice_SetRenderTarget((D3DSurface *)gm->backBuffer, gm->depth);
 }
 
 #if 0  // superseded by RenderEnvCube above (kept for the record of the MVP draft's notes)

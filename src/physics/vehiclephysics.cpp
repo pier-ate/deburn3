@@ -1,6 +1,14 @@
 // Vehicle physics tuning registration (config/tu_split.csv tu 387, 0x132D10-0x134DA0).
 // RegisterTuning 0x132D10 (64 RegisterFloat calls with sprintf'd keys), Unregister 0x133EC0, the copy into the
 // car 0x134710 and CVehicleStats::Register 0x134AC0.
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "physics/vehicletuning.h"
 #include "core/valuedb.h"
 #include "core/maths.h"

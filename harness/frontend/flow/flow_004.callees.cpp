@@ -12,7 +12,7 @@
 #include "game/savegame.h"
 #include "cg1/statemachine.h"
 #include "common/conv.h"
-#include "../../assets/assets_006.cgsid.cpp"   // the real CgsIDToString (buf=EDI) / CgsIDFromString (name=EAX)
+#include "../../assets/vehiclelist.cgsid.cpp"   // the real CgsIDToString (buf=EDI) / CgsIDFromString (name=EAX)
 
 static void (*volatile g_c004)();
 static volatile int g_s004[8];

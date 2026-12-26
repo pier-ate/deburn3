@@ -1,6 +1,27 @@
 // The program entry point (config/tu_split.csv tu 418, 0x156400-0x156510). Not asset code: 0x156400
 // is main(), called by the XAPI start-up code at 0x1D27EF with three zero arguments.
 // TODO(split): the file is probably main.cpp.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <float.h>
 #include <xtl.h>                        // Direct3D_SetPushBufferSize

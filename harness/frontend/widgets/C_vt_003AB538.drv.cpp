@@ -54,10 +54,10 @@ void CFeTexDict::Free(int layer, void *mem)
     block->next = list->heap->freeList;
     list->heap->freeList = block;
 }
-extern float g_fe_407C58;
-extern float g_fe_571074;
+
+
 extern int g_fe_5710B0;
-extern float g_fe_5710B8;
+
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5710B8, g_fe_5710B0, g_fe_571074
 void *volatile g_esc538c[] = { &g_feFade.m_texDict.m_layers, &g_widgetMgr.m_w49D0.m_active };
 extern "C" char g_widgetMgrStorage[0x7640];

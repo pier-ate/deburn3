@@ -1,5 +1,26 @@
 // The per-player camera object (config/tu_split.csv tu 444, 0x15BD10-0x15CDF0, vtable 0x3A9514).
 // Not decompiled: 0x15BD10 (Setup), 0x15C130 and the rest. Placeholder names.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include <string.h>
 #include "camera/players.h"
 #include "game/raceobj.h"
@@ -12,6 +33,20 @@
 #include "core/rdataconst.h"
 #include "camera/C_vt_003A93BC.h"
 #include "render/water.h"
+
+// The file's own constants, in the game's order (row 435 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krDebugCamMoveScale   = 0.3f;
+const float krDebugCamStrafeScale = 0.6f;
+const float krDebugCamAxisY       = 1.0f;
+const float krDebugCamAxisZ       = 1.0f;
+const float krDebugCamLiftScale   = 20.0f;
+const float krDebugCamFovStep     = 1.0f;
+const float krDebugCamFovScale    = 1.0f;
+const float krDebugCamFovMax      = 120.0f;
+const float krDebugCamFovMin      = 2.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants435(float r) { return r * krDebugCamFovStep + r * krDebugCamFovScale; }
 
 // The game calls the matrix product and GetQuat out of line, and copies matrices row by row.
 #pragma inline_depth(0)
@@ -341,7 +376,7 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
             CopyMatrix(cur, cur * rot);
             cur.row[3] += car->row[3];      // written in both arms: `car` then outranks `out` (EDI / EBX as in the game)
         } else {
-            m_50 = m_50 - fwd * 0.3f;
+            m_50 = m_50 - fwd * krDebugCamMoveScale;
             m_54 = yawIn + m_54;
             m_5c = m_5c + pitchIn;
             back = cur.row[2] * (0.0f - m_50);
@@ -357,30 +392,30 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
         float strafe = 0.0f - side;
         float turn = 0.0f - yawIn;
         if (fwd != 0.0f)
-            cur.row[3] += cur.row[2] * (fwd * dt * 50.0f) * 0.3f;
+            cur.row[3] += cur.row[2] * (fwd * dt * 50.0f) * krDebugCamMoveScale;
         if (strafe != 0.0f)
-            cur.row[3] += cur.row[0] * (strafe * dt * 50.0f) * 0.6f;
+            cur.row[3] += cur.row[0] * (strafe * dt * 50.0f) * krDebugCamStrafeScale;
         if (turn != 0.0f) {
             CVec4 axis;
-            axis.x = 0.0f; axis.y = 1.0f; axis.z = 0.0f;
+            axis.x = 0.0f; axis.y = krDebugCamAxisY; axis.z = 0.0f;
             Turn(cur, axis, turn, dt, car);
         }
         if (pitchIn != 0.0f)
             Turn(cur, cur.row[0], pitchIn, dt, car);
         if (rollIn != 0.0f) {
             CVec4 axis;
-            axis.x = 0.0f; axis.y = 0.0f; axis.z = 1.0f;
+            axis.x = 0.0f; axis.y = 0.0f; axis.z = krDebugCamAxisZ;
             Turn(cur, axis, rollIn, dt, car);
         } else if (zoomA != 0.0f) {
-            cur.row[3] += cur.row[1] * zoomA * dt * 20.0f;
+            cur.row[3] += cur.row[1] * zoomA * dt * krDebugCamLiftScale;
         }
     }
     if (zoomB != 0.0f) {
         out->m_10 = out->m_10 - zoomB;
-        if (out->m_10 < 2.0f)
-            out->m_10 = 2.0f;
-        else if (out->m_10 > 120.0f)
-            out->m_10 = 120.0f;
+        if (out->m_10 < krDebugCamFovMin)
+            out->m_10 = krDebugCamFovMin;
+        else if (out->m_10 > krDebugCamFovMax)
+            out->m_10 = krDebugCamFovMax;
     }
     cur.Orthonormalise();
     out->Pose().FromMatrix(cur);

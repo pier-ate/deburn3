@@ -19,7 +19,7 @@
 #include "../../src/app/app_003.cpp"        // CPad::Accelerate/Brake/SteerX (matching)
 #include "../../src/app/app_005.cpp"        // CPad::Button14/17/18
 #include "../../src/app/app_006.cpp"        // CPad::Button16 (out-of-line copy)
-#include "../../src/score/score_002.cpp"    // CBoostBar::TryStart
+#include "../../src/score/boostbar.cpp"    // CBoostBar::TryStart
 
 static void (*volatile g_fp301)();
 static volatile int g_s301, g_s301b;
@@ -73,9 +73,9 @@ void CSlotCar::Func_125100(int a, float b, void *c)
     g_fp301();
     g_s301b = (int)this;
 }
-float g_minBoostTime = 1.0f;                // 0x003F72DC
-float g_minBoostRecoveryTime = 0.5f;        // 0x003F72E0
-float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };  // 0x003F72E4
+extern float g_minBoostTime;
+extern float g_minBoostRecoveryTime;
+extern float g_boostBarSizes[4];
 typedef void (CPlayerCar::*PFN_pcv)();
 // 0x11ECF0 needs no pin: CCarSlot9Base's own virtual Slot9 (esc680).
 PIN_METHOD(CPlayerCar, Func_104D30, PFN_pcv);

@@ -1,5 +1,26 @@
 // The boost bar: tuning registration and the per-racer reset/update (config/tu_split.csv tu 475,
 // 0x17A0F0-0x17A530; ../Export/ValueDB/Score.cfg). Add/TryStart follow in score_001/score_002.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "score/boostbar.h"
 #include "core/valuedb.h"
 #include "core/rdataconst.h"
@@ -7,6 +28,17 @@
 #include "game/racers.h"
 #include "debug/entitymgr.h"           // g_frameTime
 #include "core/conv.h"                 // MATCH_VOLATILE
+#include "race/playerflow.h"
+#include "vehicle/carentity.h"
+#include "core/maths.h"
+#include "gamemodes/gamemode.h"
+
+// The file's own constants, in the game's order (row 475 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krBoostBarStart = 0.0f;
+extern const char kBoostBarCfg[64] = "../Export/ValueDB/Score.cfg"; // 0x003A2E48 (p5x: a constant array in the game, 64 bytes; score.cpp has its own)
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants475(float r) { return r * krBoostBarStart; }
 
 float g_minBoostTime = 1.0f;                                        // 0x003F72DC
 float g_minBoostRecoveryTime = 0.5f;                                // 0x003F72E0
@@ -39,7 +71,6 @@ static __forceinline void RegisterFloats(float *var, const char *name, const cha
     }
 }
 
-extern const char kBoostBarCfg[64] = "../Export/ValueDB/Score.cfg"; // 0x003A2E48 (p5x: a constant array in the game, 64 bytes; score.cpp has its own)
 
 // FUNCTION: 0x0017a0f0
 // Caller 0x16542 (start-up).
@@ -134,4 +165,46 @@ void CBoostBar::Update(CRacer *racer)
         m_fill = m_size;
     }
     UpdateEffects(racer);
+}
+
+// ---- score_001.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x0017a530
+// Adds earned boost, scaled by the bar's multiplier and the game mode's earning scale. Not while a
+// replay is showing. 13 callers (score handlers 0x1946D9.., game modes 0x29E7E, AI 0x171DEA).
+void CBoostBar::Add(float amount)
+{
+    if (g_game.IsShowingReplay())
+        return;
+    amount = (m_bonus + m_multiplier) * amount;
+    CB3GameMode *mode;
+    if (g_game.current && (mode = g_game.current->mode) != 0)
+        amount = mode->GetBoostEarnScale() * amount;
+    m_earned += amount;
+    m_fill += amount;
+    if (m_fill > m_size)
+        m_fill = m_size;
+}
+
+// ---- score_002.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x0017a5b0
+// Starts a boost if the bar holds at least the minimum and the recovery time since the last boost
+// has passed. Part of the boost already earned towards the next bar carries over. Callers: the
+// player car update (0x117F90) and the AI car update (0x105340).
+bool CBoostBar::TryStart(CCarEntity *car)
+{
+    float now = car->m_racer->progress.time;
+    if (!m_boosting && m_fill >= m_minFill &&
+        (m_endTime < 0.0f || now >= m_endTime + g_minBoostRecoveryTime)) {
+        m_flame = 2.0f;
+        m_boosting = true;
+        m_53 = false;
+        m_carried = MinF(m_pending * 0.4f, m_self->m_fill / g_boostBarSizes[3]);
+        m_pending = 0.0f;
+        // Through a base reference, so the call stays virtual (the game doesn't devirtualise it).
+        if (car->m_control == 1)
+            static_cast<CStateMachine &>(g_playerFlows[car->m_racer->progress.playerIndex]).Notify(0, 0);
+        m_startTime = now;
+        return true;
+    }
+    return false;
 }

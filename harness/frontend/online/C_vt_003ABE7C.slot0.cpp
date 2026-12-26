@@ -16,7 +16,6 @@ static volatile int g_s0Sink[32];
 
 // CInput menu queries (matching callees in game_001 / game_002): the real bodies.
 #include "../../../src/game/game_002.cpp"
-#include "../../../src/game/game_001.cpp"
 bool CPad::IsComboHeld() { g_s0Clob(); return g_s0Sink[13] != 0; }
 
 // 0xCBDA0 CFeListPos::Prev (this=ECX) and 0xCBDC0 Next (this=EAX): the real bodies.

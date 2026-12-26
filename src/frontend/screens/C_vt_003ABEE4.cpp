@@ -1,8 +1,29 @@
 // Front-end screen C_vt_003ABEE4 (g_screenMgr+0x2F0) and its text helpers (config/tu_split.csv tu 212,
 // 0x7BDD0-0x7CD40). Only the formatting wrapper is decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/C_vt_003ABEE4.h"
 #include "core/textbank.h"
 #include "cg1/wstring.h"
@@ -21,6 +42,15 @@
 #include <stdio.h>
 #include <string.h>
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 214 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krStatTextHeight       = 20.0f;
+const float krPortraitWidthPixels  = 256.0f;
+const float krPortraitHeightPixels = 128.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants214(float r) { return r * krStatTextHeight + r * krPortraitWidthPixels + r * krPortraitHeightPixels + r * krPopupWidth; }
 
 // FUNCTION: 0x0007bdd0
 void FormatBankText(unsigned short *out, ...)
@@ -95,7 +125,7 @@ bool C_vt_003ABEE4::Activate()
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
     Func_7CB90(m_selection);
     return true;
 }

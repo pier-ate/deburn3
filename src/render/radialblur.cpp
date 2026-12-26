@@ -2,8 +2,28 @@
 // and view set-up of the speed/crash blur passes. Only the small helpers are decompiled so far.
 // Not decompiled: 0x318E0 is not a function start (the config/ctxpack extent is a false start: the
 // bytes are the tail of the code before 0x31914 that begins mid-instruction at 0x318DF).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/halves.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include <xtl.h>
 #include "core/conv.h"
@@ -21,6 +41,18 @@
 #include "audio/soundmgr.h"          // g_audioTime
 #include <xgmath.h>
 #include <xmmintrin.h>
+
+// The file's own constants, in the game's order (row 63 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// Refractive indices, by their values (air is 1.000293, water 1.333, glass 1.5; 2.5 is near diamond's 2.42). No code of the game is known to read them.
+const float krRefractionVacuum  = 1.0f;
+const float krRefractionAir     = 1.000293f;
+const float krRefractionDiamond = 2.5f;
+const float krRefractionGlass   = 1.5f;
+const float krRefractionWater   = 1.333f;
+const float krRefractionNone    = 1.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants63(float r) { return r * krRefractionVacuum + r * krRefractionAir + r * krRefractionDiamond + r * krRefractionGlass + r * krRefractionWater + r * krRefractionNone; }
 
 void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, unsigned short arg);   // 0x31AB0
 float g_blurConst;                                                              // 0x004A1CF4
@@ -50,6 +82,39 @@ static inline void InitBlurViewTail(SBlurView *view)
     view->f94 = 0.0f;
     view->f98 = 1.0f;
 }
+
+// ---- 0x303D0 DrawModelAtLod (draft from the disassembly, mvp_loop25; harness-visible since p523) ----
+// Draws a car model: picks the nearest present LOD object (model+0x4C, five slots), binds its geometry and
+// palette, draws the body (tilted by the two BuildDirectionMatrix rotations at placement+0x44..0x50), then
+// for damage-skinned cars (block+0x101B) the body panels far-to-near, the shell, then the wheels (blur
+// set chosen by wheel spin) and the attached/detached parts. lod in EAX in the original; ret 0xC.
+// placement = car+0x10 (matrix, +0x40 model, +0x44..0x50 tilt, +0x58 pass byte, +0x59 palette index,
+// +0x5B in-frustum), block = car+0x90 (+0x000 wheel matrices, +0x180 panel matrices, +0x4AC/+0x4B2 wheel/
+// panel states, +0x4E8 wheel spin, +0x500 skin matrices, +0x1014 part mode, +0x101B skinned, +0x1022/+0x1023
+// detached flags, +0x1024 attached part list).
+// Not drafted: the detached-part pool walk at 0x71E690 (64 x 0x4E0, g_maskB bits; the block+0x1023 == 1 or
+// block+0x1022 branch); those parts are not drawn.
+// B3_MVP_CAR_CULL_WORKAROUND: the body draw's CULLMODE 0x900/0x901 becomes 0, like render_009's
+// B3_MVP_CULL_WORKAROUND (winding flip under investigation). Round 26: OFF (test whether the original
+// 0x900/0x901 culling is right for cars too, as round 24 found for the road).
+// #define B3_MVP_CAR_CULL_WORKAROUND 1
+#include <math.h>                           // fabsf
+#include "app/racetask.h"                    // g_graphicsManager.m_currentView
+
+// ---- 0x2F650 RenderLoadingFrame (stand-ins in harness/b3_render_radialblur.loading.cpp) ----
+// The boot/load screen: main() calls it with -1 in its LoadStep loop, C_vt_003AC014 (0x77B96) with a progress
+// value. It clears the frame, polls the pad (when g_game+0x2CE62 and not g_fe_5A3749), opens the view
+// (RenderWater(0)), draws "LOADING" and a 160x15 progress bar at (240,420) of the 640x480 layout with two
+// gradient rules at y 205 and 260, then closes the view. The bar fill (0x75479C) creeps by 0.01 per frame up to
+// 0.75 when no progress is passed. Before this draft it was a trap: the load loop presented never-drawn frames,
+// and xemu ran the whole guest ~40x slower until the first movie frame (mvp_loop33: 30-60 s of black boot).
+#include "app/racetask.h"
+#include "cg1/fenode.h"
+#include "game/raceobj.h"
+#include "render/graphicsmgr.h"
+
+// ---- p425_net: 0x314F0 sits in this TU's range (config/tu_split.csv) but belongs to the traffic renderer ----
+#include "cg1/math_001.h"                   // SphereInFrustum, CFrustumPlanes
 
 // FUNCTION: 0x0002ebe0
 // esc631 6 -> MATCH: f1c stored through AssignRef (core/assign.h; the dead reference result moves `push esi` below the store).
@@ -172,32 +237,6 @@ void CGraphicsManager::Func_2EE70()
     FreeViewSlot(base + 0xE8);
     FreeViewSlot(base + 0x188);
     FreeViewSlot(base + 0x368);
-}
-
-// FUNCTION: 0x0002ffe0
-// Fills the current camera's whole screen with `colour`, halved in RGB (scale 0.5, 0.5, 0.5, 1) in
-// the 2D blend mode kScreenQuadModes[mode], then restores mode 0.
-void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
-{
-    CVec4 scale;
-    scale.x = 0.5f;
-    scale.y = 0.5f;
-    scale.z = 0.5f;
-    scale.w = 1.0f;
-    const int *cam = *(const int **)((char *)this + 0x3B0);
-    CVec2 rect[2];
-    rect[0].x = 0.0f;
-    rect[0].y = 0.0f;
-    rect[1].x = (float)cam[0x78 / 4];
-    rect[1].y = (float)cam[0x7C / 4];
-    HudBeginBatch();
-    Set2DMode(kScreenQuadModes[mode]);
-    CVec4 tint = *colour * scale;
-    Draw2DFlatRects(&tint, rect, rect, 1);
-    Set2DMode(0);
-    if (g_2dBatchCount > 0)
-        Flush2D();
-    HudEndBatch();
 }
 
 struct CFont;
@@ -563,152 +602,218 @@ void CGraphicsManager::SetSplitViews()
     *(int *)(self + 0x50) = 2;
 }
 
-// FUNCTION: 0x00030120
-// Turns the file offsets of a freshly loaded set into pointers.
-void SBlurSet::Relocate()
+#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours); // 0x001C7EC0
+void Flush2D();                         // 0x001C69C0
+
+static float s_loadingProgress;         // 0x0075479C (bar fill, 0..1 of the 160-unit bar)
+static float s_loadingRuleY[2] = { 205.0f, 260.0f };   // 0x003C84D0 (y of the two gradient rules)
+
+// One 2-unit gradient rule of the loading screen, from x0 to x1 at layout height y (scaled to the screen).
+static __forceinline void DrawLoadingRule(CVec2 *q, CVec2 *origin, const CVec4 *cols, const CVec2 &scale,
+                                          float x0, float x1, float y)
 {
-    partsOff += (int)this;
-    for (int i = 0; i < count; i++) {
-        SBlurPart *e = (SBlurPart *)((char *)parts + i * 0x1c);
-        e->off_c += (int)e;
+    q[0].x = x0;
+    q[0].y = y;
+    q[1].x = x0;
+    q[1].y = y + 2.0f;
+    q[2].x = x1;
+    q[2].y = y;
+    q[3].x = x1;
+    q[3].y = y + 2.0f;
+    for (int i = 0; i < 4; i++) {
+        q[i].x = scale.x * q[i].x;
+        q[i].y = scale.y * q[i].y;
     }
+    origin->Set(0.0f, 0.0f);
+    DrawFeColouredQuad(origin, q, 4, cols);
 }
 
-// SBlurSet::Relocate's body for one table entry, inlined three times by RelocateBlurFile.
-static __forceinline void RelocateEntry(SBlurFile *file, SBlurSet **slot)
+// FUNCTION: 0x0002f650 ?RenderLoadingFrame@@YGXM@Z (m13r 74 -> 0: the two rule heights named in unused locals at the top. Before: m12r unchanged, 8 forms: a block border around the rules on top of the 34 form 40-65;m11r unchanged, 59 forms: `if (y > scale.y) origin->y = 0.0f; else origin->y = 0.0f;` in DrawLoadingRule 34, all 479 instructions, only the copied factor of scale.y * y left; m8r unchanged, ~32 forms of the rule helper: the game copies scale.y before the product with y; zero variable, operand orders, locals, references 74, others 162-413; m4b unchanged, 18 forms of the rule helper: CVec2 operators in the loop 624, corners as CVec2 temporaries 881;m2b unchanged, 29 forms: volatile scaling 139-413, own products 123-257, a ternary in the helper 902; 96.4%: frame, statics (guard bits of 0x754C30),
+// colours and the bar quads match. Left: the two Draw2DFlatRects calls set ECX (colour) before EAX (rects), the game
+// EAX first; in the rule quads the game keeps y in XMM7 and computes sy*y in a copy of sy, ours multiplies y in place.
+// h9b (74 holds): 150 climber builds and 12 single forms of the rule helper (y by reference, by pointer, by index into
+// s_loadingRuleY, both rules in one loop, six scaling loops, constructors), none lower.
+// f42k (78 holds): the rule helper with its loop operands swapped, `*=`, y by reference, q[1] / q[3] first, the y
+// components first, the scale in locals, Set(): same code; scaled on assignment without a loop 219, interleaved
+// per element 273, a named y + 2 179, y scaled first in the loop 166, a do-while walk 482; stmtsweep (374 moves)
+// best 76. l1b (74 holds): the bottom edge from the corner above it, a height variable, `+ zero` on any of the corners:
+// 74 or 149-273. Draw2DFlatRects' set-up order is mixed over the game's 8 sites (argorder.py): not a declaration order)
+void __stdcall RenderLoadingFrame(float progress)
 {
-    if (*slot) {
-        SBlurSet *set = (SBlurSet *)((char *)*slot + (int)file);
-        *slot = set;
-        set->partsOff += (int)set;
-        for (int i = 0; i < set->count; i++) {
-            SBlurPart *e = (SBlurPart *)((char *)set->parts + i * 0x1c);
-            e->off_c += (int)e;
-        }
+    CVec4 tint;
+    tint.x = 1.0f;
+    tint.y = 1.0f;
+    tint.z = 1.0f;
+    tint.w = 1.0f;
+    CVec2 origin(0.0f, 0.0f);
+    static CVec2 s_scale(1.0f, 0.9f);
+    static CVec2 s_titlePos(320.0f, 160.0f);
+    static CVec2 s_textPos(320.0f, 210.0f);
+    static CVec2 s_linePos0(320.0f, 260.0f);
+    static CVec2 s_linePos1(320.0f, 310.0f);
+    const float kBarW = 160.0f;
+    static float s_barX = 320.0f - kBarW * 0.5f;
+    CVec2 q[4];
+    CVec4 cols[4];
+    CVec4 light, dark;
+    float px;
+    int i;
+    // Not used below, and no instruction comes from them. The compiler numbers a value where the source first names
+    // it, and a product copies the factor with the later number: with the rule heights named before s_scale.y,
+    // DrawLoadingRule's `scale.y * y` copies scale.y and keeps y, as the game does (m13r, 74 -> 0).
+    float ruleY0 = s_loadingRuleY[0], ruleY1 = s_loadingRuleY[1];
+
+    if (progress > 0.0f)
+        s_loadingProgress = progress;
+    if (g_game.b2CE62 && !g_fe_5A3749)
+        g_game.input.Poll();
+    D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
+    g_graphicsManager.m_feClearedFlag = true;
+    g_graphicsManager.RenderWater(0);
+    HudBeginBatch();
+
+    // "LOADING", centred at the top of the bar.
+    dark.x = 0.36f;
+    dark.y = 0.6f;
+    dark.z = 0.75f;
+    dark.w = 1.0f;
+    dark *= tint;
+    float size = s_scale.y * 40.0f;
+    DrawFontString(g_graphicsManager.m_font, kLoadingText,
+                   (320.0f - HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)kLoadingText) * size * 0.5f) * s_scale.x,
+                   s_textPos.y * s_scale.y, size, &dark.x);
+
+    // The bar's frame, and its black inside one pixel in.
+    light.x = 0.62f;
+    light.y = 0.769f;
+    light.z = 0.969f;
+    light.w = 1.0f;
+    light *= tint;
+    q[0].x = s_barX;
+    q[0].y = 420.0f;
+    q[1].x = s_barX + kBarW;
+    q[1].y = 435.0f;
+    for (i = 0; i < 2; i++) {
+        q[i].x = s_scale.x * q[i].x;
+        q[i].y = s_scale.y * q[i].y;
     }
+    Draw2DFlatRects(&light, &origin, q, 1);
+
+    light.x = 0.0f;
+    light.y = 0.0f;
+    light.z = 0.0f;
+    light.w = 1.0f;
+    q[0].x = s_barX + 1.0f / s_scale.x;
+    q[0].y = 1.0f / s_scale.y + 420.0f;
+    q[1].x = s_barX + kBarW - 1.0f / s_scale.x;
+    q[1].y = 435.0f - 1.0f / s_scale.y;
+    for (i = 0; i < 2; i++) {
+        q[i].x = s_scale.x * q[i].x;
+        q[i].y = s_scale.y * q[i].y;
+    }
+    Draw2DFlatRects(&light, &origin, q, 1);
+
+    // The fill, two pixels in, as two vertical gradients meeting at 423.75.
+    light.x = 0.36f;
+    light.y = 0.6f;
+    light.z = 0.75f;
+    light.w = 1.0f;
+    light *= tint;
+    dark.x = 0.0f;
+    dark.y = 0.0f;
+    dark.z = 0.1f;
+    dark.w = 1.0f;
+    dark *= tint;
+
+    cols[0] = dark;
+    cols[1] = light;
+    cols[2] = dark;
+    cols[3] = light;
+    px = 1.0f / s_scale.x;
+    q[0].x = px * 2.0f + s_barX;
+    q[0].y = 2.0f / s_scale.y + 420.0f;
+    q[1].x = px * 2.0f + s_barX;
+    q[1].y = 423.75f;
+    q[2].x = (kBarW - px * 4.0f) * s_loadingProgress + px * 2.0f + s_barX;
+    q[2].y = 2.0f / s_scale.y + 420.0f;
+    q[3].x = (kBarW - px * 4.0f) * s_loadingProgress + px * 2.0f + s_barX;
+    q[3].y = 423.75f;
+    for (i = 0; i < 4; i++) {
+        q[i].x = s_scale.x * q[i].x;
+        q[i].y = s_scale.y * q[i].y;
+    }
+    origin.Set(0.0f, 0.0f);
+    DrawFeColouredQuad(&origin, q, 4, cols);
+
+    cols[0] = light;
+    cols[1] = dark;
+    cols[2] = light;
+    cols[3] = dark;
+    px = 1.0f / s_scale.x;
+    q[0].x = px * 2.0f + s_barX;
+    q[0].y = 423.75f;
+    q[1].x = px * 2.0f + s_barX;
+    q[1].y = 435.0f - 2.0f / s_scale.y;
+    q[2].x = (kBarW - px * 4.0f) * s_loadingProgress + px * 2.0f + s_barX;
+    q[2].y = 423.75f;
+    q[3].x = (kBarW - px * 4.0f) * s_loadingProgress + px * 2.0f + s_barX;
+    q[3].y = 435.0f - 2.0f / s_scale.y;
+    for (i = 0; i < 4; i++) {
+        q[i].x = s_scale.x * q[i].x;
+        q[i].y = s_scale.y * q[i].y;
+    }
+    origin.Set(0.0f, 0.0f);
+    DrawFeColouredQuad(&origin, q, 4, cols);
+
+    // The two rules, each fading out from the middle of the screen.
+    cols[0] = dark;
+    cols[1] = dark;
+    cols[2] = light;
+    cols[3] = light;
+    DrawLoadingRule(q, &origin, cols, s_scale, 0.0f, 320.0f, s_loadingRuleY[0]);
+    DrawLoadingRule(q, &origin, cols, s_scale, 0.0f, 320.0f, s_loadingRuleY[1]);
+    cols[0] = light;
+    cols[1] = light;
+    cols[2] = dark;
+    cols[3] = dark;
+    DrawLoadingRule(q, &origin, cols, s_scale, 320.0f, 640.0f, s_loadingRuleY[0]);
+    DrawLoadingRule(q, &origin, cols, s_scale, 320.0f, 640.0f, s_loadingRuleY[1]);
+
+    if (g_2dBatchCount > 0)
+        Flush2D();
+    HudEndBatch();
+    RwCameraEndUpdate(*(RwCamera **)((char *)g_graphicsManager.m_currentView + 0x58));
+    g_graphicsManager.m_currentView = 0;
+    g_graphicsManager.m_currentView2 = 0;
+    if (s_loadingProgress < 0.75f)
+        s_loadingProgress += 0.01f;
 }
 
-// FUNCTION: 0x00031010
-// Turns the file offsets of a freshly loaded blur file into pointers (file = EBX).
-void RelocateBlurFile(SBlurFile *file)
+// FUNCTION: 0x0002ffe0
+// Fills the current camera's whole screen with `colour`, halved in RGB (scale 0.5, 0.5, 0.5, 1) in
+// the 2D blend mode kScreenQuadModes[mode], then restores mode 0.
+void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
 {
-    if (file->mainOff) {
-        file->mainSet = (SBlurSet *)((char *)file->mainOff + (int)file);
-        file->mainSet->Relocate();
-    }
-    for (int n = 6; n; n--)
-        RelocateEntry(file, &file->setsA[6 - n]);
-    for (int n = 3; n; n--)
-        RelocateEntry(file, &file->setsB[3 - n]);
-    for (int n = 8; n; n--)
-        RelocateEntry(file, &file->setsC[8 - n]);
-}
-
-// SBlurSet::Relocate expanded in place (FixupLoadedModel inlines it three times).
-static __forceinline void RelocateSetInline(SBlurSet *set)
-{
-    set->partsOff += (int)set;
-    for (int i = 0; i < set->count; i++) {
-        SBlurPart *e = (SBlurPart *)((char *)set->parts + i * 0x1c);
-        e->off_c += (int)e;
-    }
-}
-
-// A blur file as the model loader sees it: SBlurFile plus the tail that FixupLoadedModel relocates.
-struct SModelBlurFile : SBlurFile
-{
-    struct SData
-    {
-        unsigned int flags;             // +0x48 / +0x54 (bits 16-18: memory type)
-        unsigned int data;              // +0x4C / +0x58 offset from the file, then an address
-        char         pad[4];
-    } blob[2];
-    SBlurSet     set60;                 // +0x60 embedded set
-};
-
-// A loaded model block: offsets become pointers (placeholder name; 0x1C8E20 / 0x31010 / 0x159470 are
-// the per-block fix-ups).
-struct SLoadedModel
-{
-    char          pad00[0x4C];
-    SModelBlurFile *blur[5];            // +0x4C
-    CPackedTexture *tex;                // +0x60
-    SBlurSet       *setA;               // +0x64
-    SBlurSet       *setB;               // +0x68
-    char          pad6c[0x1060 - 0x6C];
-    int           tab1060[5];           // +0x1060 offsets from +0x1060
-    char          pad1074[0x1664 - 0x1074];
-    int           tab1664[3][6];        // +0x1664
-    char          pad16ac[0x16c0 - 0x16AC];
-    char         *list16c0;             // +0x16C0
-    char         *p16c4;                // +0x16C4
-    signed char   count16c8;            // +0x16C8
-    char          pad16c9[0x16dc - 0x16C9];
-    CEngineSoundCfg *cfg[2];            // +0x16DC
-};
-
-static __forceinline void RelocBlob(SModelBlurFile::SData *b, void *f)
-{
-    unsigned int d = b->data + (unsigned int)f;
-    if ((b->flags & 0x70000) != 0x20000)
-        d &= 0x0FFFFFFF;
-    b->data = d;
-}
-
-// FUNCTION: 0x000310f0
-// Turns the offsets of a freshly loaded model block into pointers (buffer = ESI).
-// The blur-file fix-up goes through a pointer to the entry (RelocBlob): indexed `f->blob[k]` fields are
-// disjoint to the scheduler, which hoisted blob[1]'s flags load above blob[0]'s store; through a pointer
-// it keeps the game's store-then-load order. (The list16c0 SIB pair follows the same edit.)
-bool FixupLoadedModel(void *buffer)
-{
-    SLoadedModel *model = (SLoadedModel *)buffer;
-    if (model->tex) {
-        model->tex = (CPackedTexture *)((char *)model->tex + (int)model);
-        model->tex->Fixup();
-    }
-    for (int n = 0; n < 5; n++) {
-        if (model->blur[n]) {
-            SModelBlurFile *blurFile = (SModelBlurFile *)((char *)model->blur[n] + (int)model);
-            model->blur[n] = blurFile;
-            RelocateBlurFile(blurFile);
-            RelocBlob(&blurFile->blob[0], blurFile);
-            RelocBlob(&blurFile->blob[1], blurFile);
-            RelocateSetInline(&blurFile->set60);
-        }
-    }
-    if (model->setA) {
-        model->setA = (SBlurSet *)((char *)model->setA + (int)model);
-        RelocateSetInline(model->setA);
-    }
-    if (model->setB) {
-        model->setB = (SBlurSet *)((char *)model->setB + (int)model);
-        RelocateSetInline(model->setB);
-    }
-    for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 6; j++)
-            if (model->tab1664[i][j])
-                model->tab1664[i][j] += (int)model;
-    if (model->p16c4)
-        model->p16c4 += (int)model;
-    if (model->list16c0) {
-        model->list16c0 += (int)model;
-        for (int i = 0; i < model->count16c8; i++)
-            *(int *)(model->list16c0 + i * 12 + 8) += (int)model;
-    }
-    int *table = model->tab1060;
-    table[0] += (int)table;
-    table[1] += (int)table;
-    table[2] += (int)table;
-    table[3] += (int)table;
-    table[4] += (int)table;
-    for (int i = 0; i < 2; i++) {
-        if (model->cfg[i]) {
-            model->cfg[i] = (CEngineSoundCfg *)((char *)model->cfg[i] + (int)model);
-            model->cfg[i]->Relocate();
-        }
-    }
-    return true;
+    CVec4 scale;
+    scale.x = 0.5f;
+    scale.y = 0.5f;
+    scale.z = 0.5f;
+    scale.w = 1.0f;
+    const int *cam = *(const int **)((char *)this + 0x3B0);
+    CVec2 rect[2];
+    rect[0].x = 0.0f;
+    rect[0].y = 0.0f;
+    rect[1].x = (float)cam[0x78 / 4];
+    rect[1].y = (float)cam[0x7C / 4];
+    HudBeginBatch();
+    Set2DMode(kScreenQuadModes[mode]);
+    CVec4 tint = *colour * scale;
+    Draw2DFlatRects(&tint, rect, rect, 1);
+    Set2DMode(0);
+    if (g_2dBatchCount > 0)
+        Flush2D();
+    HudEndBatch();
 }
 
 // FUNCTION: 0x000300a0
@@ -731,6 +836,17 @@ void SetPartMode(SBlurSet *s, int mode)
         s->parts[c].mode = 2;
         s->parts[s->cur].f4 = s->parts[s->cur].f8;
         break;
+    }
+}
+
+// FUNCTION: 0x00030120
+// Turns the file offsets of a freshly loaded set into pointers.
+void SBlurSet::Relocate()
+{
+    partsOff += (int)this;
+    for (int i = 0; i < count; i++) {
+        SBlurPart *e = (SBlurPart *)((char *)parts + i * 0x1c);
+        e->off_c += (int)e;
     }
 }
 
@@ -794,86 +910,6 @@ CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b)
     return m;
 }
 
-// FUNCTION: 0x00031330
-HEADER_INLINE(CVec4 TransformDirection(const CMatrix &m, const CVec4 &p))
-
-// FUNCTION: 0x000313e0
-// Builds the symmetric 4x4 matrix of an order-2 spherical-harmonic irradiance fit (Ramamoorthi and
-// Hanrahan's constants) from nine coefficients; returns `out`.
-CMatrix *BuildBlurMatrix(CMatrix *out, const void *shCoefficients)
-{
-    const float *L = (const float *) shCoefficients;
-    CVec4 unused;
-    struct SMat16 { float f[16]; } irradiance;
-    unused.v = _mm_setzero_ps();
-    irradiance.f[0] = 0.429043f * L[8];
-    irradiance.f[1] = 0.429043f * L[4];
-    irradiance.f[2] = 0.429043f * L[7];
-    irradiance.f[3] = 0.511664f * L[3];
-    irradiance.f[4] = 0.429043f * L[4];
-    irradiance.f[5] = -0.429043f * L[8];
-    irradiance.f[6] = 0.429043f * L[5];
-    irradiance.f[7] = 0.511664f * L[1];
-    irradiance.f[8] = 0.429043f * L[7];
-    irradiance.f[9] = 0.429043f * L[5];
-    irradiance.f[10] = 0.743125f * L[6];
-    irradiance.f[11] = 0.511664f * L[2];
-    irradiance.f[12] = 0.511664f * L[3];
-    irradiance.f[13] = 0.511664f * L[1];
-    irradiance.f[14] = 0.511664f * L[2];
-    irradiance.f[15] = 0.886227f * L[0] - 0.247708f * L[6];
-    *(SMat16 *) out = irradiance;
-    return out;
-}
-
-// FUNCTION: 0x000313a0
-// Queues `id` once on the list of slot `slot` and records its value.
-// h1f: `extern inline`: a COMDAT in the game (its callers in render_006 reload ECX = 0).
-extern inline void BlurSlotSet(int slot, int id, int value)
-{
-    if (!g_blurSlotQueued[slot + id * 4]) {
-        int n = g_blurSlotCount[slot];
-        g_blurSlotList[slot + n * 4] = id;
-        g_blurSlotQueued[slot + id * 4] = 1;
-        g_blurSlotCount[slot] = n + 1;
-    }
-    g_blurSlotValue[slot + id * 4] = value;
-}
-
-// 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource in EDI under LTCG), declared by
-// its library name so that the whole-program link binds it (f41b / f41c: a plain `D3D_DestroyResource` stays
-// unresolved there, an opaque cdecl call).
-namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
-
-// FUNCTION: 0x00031800
-// Unbinds the index buffer and both vertex streams and puts the RenderWare stage-0/1 texture
-// states back to the plain (untextured) defaults after the radial blur pass.
-void ResetBlurDeviceState()
-{
-    char *device = (char *)D3D__pDevice;    // 0x0035FB48 (b4x: the library's own name, one object)
-    // Release the bound index buffer (D3D refcount lives in the top bits of the resource flags;
-    // the decrement is tested in place to match the game's code).
-    unsigned int *indexBuffer = *(unsigned int **)(device + 0xf98);
-    if (indexBuffer) {
-        indexBuffer[2] = *(unsigned int *)(device + 0x2c);
-        unsigned int *boundBuffer = *(unsigned int **)(device + 0xf98);
-        if (((*boundBuffer -= 0x80000) & 0x78ffff) == 0)
-            D3D::DestroyResource((D3DResource *)boundBuffer);
-    }
-    *(unsigned int *)(device + 0xf98) = 0;
-    D3DDevice_SetStreamSource(0, NULL, 0);
-    D3DDevice_SetStreamSource(1, NULL, 0);
-    g_rwXbStageTexture[0] = NULL;
-    g_rwXbStageTexture[1] = NULL;
-    RwXbSetStageState(0, 0xB, 0);
-    RwXbSetStageState(1, 0, 1);
-    RwXbSetStageState(1, 1, 1);
-    RwXbSetRenderState(0x93, 0x900);
-}
-
-extern "C" void LightDraw(int a, int b, int c);                                 // 0x1D7D10 (RW draw, cdecl)
-void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     // 0x15750 (state=EAX, value=EDX; game/gameobj.cpp)
-
 // RwXbSetRenderState (rw/rwcore.h) expanded where the game expands it: that body is over the compiler's inline
 // budget, which left the later sites of DrawPart and 0x303D0 as calls (in the whole-program link at least).
 static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
@@ -885,248 +921,6 @@ static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
     }
     g_rwXbRenderState[state] = value;
 }
-
-// The tuning block the graphics manager points to at +0x370 (placeholder names).
-struct SBlurTuneTab
-{
-    char  pad0[8];
-    float c[8];                         // +0x08
-    float a[8];                         // +0x28
-    float b[8];                         // +0x48
-    float f68, f6c;                     // +0x68, +0x6C
-};
-
-// (esc107: 42 -> 32: the pass-mask test is `(part->mask & (unsigned)arg) & 0xFC` with no byte casts, so the mask
-// stays in AX from the `& 2` test (game `mov cl,al`); ours still does the AND in ECX/dword (game CL/byte; byte casts
-// on either side re-read the byte: 77-78). f.x/f.y = 1.0f before the if (58) fixes the XMM ties below but moves
-// the stores to the top; `float one`, one-expression f.w (56), f.z = d in the arms (73) are worse; best score 32)
-// FUNCTION: 0x00031ab0 (MATCH, l3b 21 -> 0: `r = part ? one / d : one / d` in both arms, a ternary with equal arms. h2f: 219 climber builds over statement order and expression forms, none under 21. regalloc; stack slots now = game (f.w stored inside each arm, g/env block-scoped, LightDraw arg is the low word of f10: movzx); round 30: the arm-1 store at 0x31C48 is e.w (PS c14.a); left: XMM ties in 1/(1-a)*0.25*b (game 1.0=XMM2, d=XMM1, result XMM0; ours 1.0=XMM1, d=XMM0, result XMM2), mask copy `mov cl,al` (ours re-reads [ebx+0x18]), arm-1 tune pointer reuses ESI; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse, before slot fix), local declaration orders, g at function scope, split 1/d*0.25*b (before slot fix); suspect: one-expression `f.w = 1.0f/d*0.25f*b` or a mask local now that slots match; best score 42; esc298: f stored x, y, z in source order (the game's store order; the stack-slot row goes, 21 = 16 regalloc + 5 operand, all the 1.0/d/result XMM rotation: game one=XMM2, d=XMM1, result XMM0); tried: one-expression f.w (44), `one` declared before d (21), literal 1.0f instead of `one` (21); f5c: 35 more forms, the XMM rotation is insensitive to names and scopes: all 21: f.x/f.y/f.z stored at the end of each arm (shared or block-local one/d, literals, z first), one float shared by x and the f.w chain (function scope, declared first or last, e.w through it too), `r = one; r /= d; r *= 0.25f`, `d = one; d -= a`, a/b read into locals, w as a variable, d before one, join order z,x,y / y,x,z, literal 1.0f at the join; f.z alone stored in each arm 19 (not the game's store place, not kept); worse: `0.25f * (one / d) * b` 29, d computed after r 58, `d = a` with `f.z = one - d` at the join 38, f.x/f.y right after `one` 49, members only (`f.z = 1 - a; f.w = 1 / f.z * ..`) 68. Note: the game's env copy uses f's slot ([esp+0x10]), which the block scope reproduces)
-// f38m (21 holds, 14 more forms): the XMM picks read as source order one XMM1 (XMM0 holds x / the v copy), d XMM0,
-// r XMM2 in ours against r XMM0, d XMM1, one XMM2 in the game. Moving the v copy behind `one` / d / r / q / f.w
-// in both arms 32-65 (the copy takes XMM2 and its store moves; d still XMM0), `e.w = x` at six later places 21-46,
-// `one` before i 21, d before the v copy 37. What keeps XMM0 busy at d's definition in the game is open.
-// Draws one part of a blur set: binds its texture, picks the pixel shader and constants by the part's pass mask
-// (gm and part on the stack, arg = the pass mask being drawn; ret 0xC).
-void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short arg)
-{
-    char *gm = (char *)gmObj;
-    CTexture *tex = ((CTexture **)(gm + 0x334))[part->mode];
-    if (tex)
-        g_2dBoundTexture = tex;
-    RwXbSetStageState(0, 0xB, 0);
-    if (part->mask & 2) {
-        RwXbSetRenderState(0x3B, part->f14);
-        RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E8));
-    } else if (part->mask & arg & 0xFC) {
-        RwXbSetRenderState(0x3B, 0);
-        RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3EC));
-    } else {
-        CVec4 e, g, h, v;
-        {
-            CVec4 env = *(const CVec4 *)((char *)&g_environment + 0x60);
-            e.x = env.x;
-            e.y = env.y;
-            e.z = env.z;
-        }
-        CVec4 f;
-        float one;
-        float d;
-        if ((part->mask & 0x300) == 0) {
-            RwXbSetRenderStateOOL(0x3B, part->f14);
-            float x;
-            if (part->f14) {
-                RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E4));
-                x = 0.5f;
-            } else {
-                RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E0));
-                x = (*(SBlurTuneTab **)(gm + 0x370))->c[*(signed char *)(gm + 0x374)];
-            }
-            e.w = x;
-            int i = *(signed char *)(gm + 0x374);
-            v = *(const CVec4 *)(gm + 0x360);
-            SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
-            one = 1.0f;
-            d = one - tune->a[i];
-            float r = part ? one / d : one / d;     // matching: equal arms, only the XMM registers of one / d / r change
-            float q = r * 0.25f;
-            f.w = q * tune->b[i];
-        } else {
-            g.x = 0.0f;
-            g.y = 0.0f;
-            g.z = 0.0f;
-            g.w = part->f4;
-            SetRenderStateInline(0x3B, 1);
-            BlurSlotSet(0, 0xB, 4);
-            RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3D8));
-            D3DDevice_SetPixelShaderConstant(0xD, &g, 1);
-            LightDraw(6, (unsigned short)part->f10, part->off_c);
-            RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3DC));
-            v = *(const CVec4 *)(gm + 0x350);
-            SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
-            one = 1.0f;
-            d = one - tune->f68;
-            float r = part ? one / d : one / d;     // matching: as above
-            float q = r * 0.25f;
-            f.w = q * tune->f6c;
-            e.w = g_k3A5600;
-        }
-        f.x = one;
-        f.y = one;
-        f.z = d;
-        D3DDevice_SetVertexShaderConstant1(0x6F, &v);
-        D3DDevice_SetPixelShaderConstant(0xE, &e, 1);
-        D3DDevice_SetPixelShaderConstant(0xF, &f, 1);
-        h.x = 0.0f;
-        h.y = 0.0f;
-        h.z = 0.0f;
-        h.w = g_blurConst;
-        D3DDevice_SetPixelShaderConstant(3, &h, 1);
-    }
-    LightDraw(6, (unsigned short)part->f10, part->off_c);
-}
-
-// FUNCTION: 0x00031e10
-// Draws every part of the set whose pass mask intersects `mask`.
-void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *view, SBlurSet *set,
-                             float unused2, unsigned short mask, unsigned short arg)
-{
-    CONV_STACK(unused1);
-    CONV_STACK(unused2);
-    SetBlurConstants(view);
-    RwXbSetVertexShader(*(unsigned long *)((char *)&g_graphicsManager + 0x3D0));
-    for (int i = 0; i < set->count; i++) {
-        if ((set->parts[i].mask & mask) != 0)
-            DrawPart(gm, &set->parts[i], arg);
-    }
-}
-
-// FUNCTION: 0x000315c0
-// (f42b 54 -> MATCH: the result is first copied into a second CMatrix `t = *p` (four loads whose stores to t die
-// later, which pins the loads ascending and ahead of every multiply), the rows are scaled 3..0 into CVec4 values
-// with the by-value `operator*(float)` (not `*=` in place: 34) and written to m row by row at the end. History:
-// the game loads all four rows of the 0x313E0 result into XMM0-3 before any scale and stores them back ascending; ours copies and scales row by row (store after each load); scale is re-stored per use to a temp in both; tried: CMatrix-returning stand-in (slot pushed), pointer stand-in with m=*p / in-place p->row, descending row order (77), copy into temp t then m=t (98), CVec4 row locals (223), ascending row order after m=*p (57, best); suspect: copy-assign scheduling of the CMatrix operator=; best score 57; now 54 (drift); esc341 tried: CMatrix by value into a scaling inline (C2719: aligned parameter), inline with a CMatrix copy and row *= (148, rep movsd), __m128 r[4] loops (87, array stays in memory); class: our single-use row loads are forward-substituted to their multiplies, the game's are not)
-// Sets up the blur geometry: the shader constant block at c0x60 is the source's matrix scaled by
-// `scale`, and the object's two vertex buffers are bound to streams 0 and 1.
-void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale)
-{
-    CMatrix m;
-    g_blurConst = constant;
-    const CMatrix *p = BuildBlurMatrix(&m, 0x5C + (const char *) src);
-    CMatrix t;
-    t = *p;
-    CVec4 r3 = t.row[3] * scale;
-    CVec4 r2 = t.row[2] * scale;
-    CVec4 r1 = t.row[1] * scale;
-    CVec4 r0 = t.row[0] * scale;
-    m.row[0].v = r0.v;
-    m.row[1].v = r1.v;
-    m.row[2].v = r2.v;
-    m.row[3].v = r3.v;
-    D3DDevice_SetVertexShaderConstant4(0x60, &m);
-    D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)((char *) geo + 0x48), 0x18);
-    D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)((char *) geo + 0x54), 8);
-}
-
-// The lighting block 0x31690 fills: four of the graphics manager's words copied to +0x338 (the
-// game's g_modelBlurState, 0x004D6C90; the vehicle model TU sees its own view of it).
-struct SModelBlurLights
-{
-    char  pad0[0x338];
-    DWORD lights[4];                                    // +0x338
-};
-extern void *g_blurStageTex;                            // 0x004D6C00
-
-// FUNCTION: 0x00031690
-// Sets the render and texture-stage states of the model-blur pass, loads the manager's colour
-// block into vertex shader constant 0x6C and copies four of its words into the lights block.
-void SetupModelBlur(SModelBlurLights *blurLights)
-{
-    CVec4 blurColour = *(const CVec4 *)((char *)&g_graphicsManager + 0x660);
-    RwXbSetRenderState(0x3B, 0);
-    RwXbSetRenderState(0x3C, 0);
-    RwXbSetRenderState(0x40, 1);
-    g_rwXbStageTexture[1] = g_blurStageTex;
-    D3DDevice_SetVertexShaderConstant1(0x6C, &blurColour);
-    RwXbSetStageState(1, 0, 3);
-    RwXbSetStageState(1, 1, 3);
-    const DWORD *manager = (const DWORD *)&g_graphicsManager;
-    blurLights->lights[0] = manager[0x44 / 4];
-    blurLights->lights[1] = manager[0x38 / 4];
-    blurLights->lights[2] = manager[0x3C / 4];
-    blurLights->lights[3] = manager[0x40 / 4];
-}
-
-// FUNCTION: 0x00031920
-// Pushes the view's rotation/translation (w column forced to 0,0,0,1) and its product with the
-// graphics manager's matrix at +0x580 to vertex constants 0x70 and 0x74, both transposed.
-// (The two transposes are XGMatrixTranspose inlined from xgraphicsltcg.lib.)
-void SetBlurConstants(const CMatrix *view)
-{
-    float viewMatrix[16];
-    viewMatrix[0] = view->row[0].x;  viewMatrix[1] = view->row[0].y;  viewMatrix[2] = view->row[0].z;  viewMatrix[3] = 0.0f;
-    viewMatrix[4] = view->row[1].x;  viewMatrix[5] = view->row[1].y;  viewMatrix[6] = view->row[1].z;  viewMatrix[7] = 0.0f;
-    viewMatrix[8] = view->row[2].x;  viewMatrix[9] = view->row[2].y;  viewMatrix[10] = view->row[2].z; viewMatrix[11] = 0.0f;
-    viewMatrix[12] = view->row[3].x; viewMatrix[13] = view->row[3].y; viewMatrix[14] = view->row[3].z; viewMatrix[15] = 1.0f;
-    XGMATRIX viewProduct;
-    XGMatrixMultiply(&viewProduct, (XGMATRIX *)viewMatrix, (XGMATRIX *)((char *)&g_graphicsManager + 0x580));
-    XGMatrixTranspose((XGMATRIX *)viewMatrix, (const XGMATRIX *)viewMatrix);
-    XGMatrixTranspose(&viewProduct, &viewProduct);
-    D3DDevice_SetVertexShaderConstant4(0x70, &viewProduct);
-    D3DDevice_SetVertexShaderConstant4(0x74, viewMatrix);
-}
-
-// FUNCTION: 0x00031e70
-// Draws the parts of a set that intersect `partMask` with a palette of `matrixCount` matrices: each matrix is transposed and its
-// first three rows go to vertex constants 0xA7.. (D3DDevice_SetVertexShaderConstant inlined from d3d8ltcg), then
-// constants 0xA4..0xA6 get an identity 3x4. view in EAX, matrixCount in ECX; the rest on the stack (ret 0x1C).
-void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *view, int matrixCount, SBlurSet *set,
-                                    float unused2, unsigned short partMask, unsigned short partArg, const CMatrix *matrices)
-{
-    CONV_STACK(unused1);
-    CONV_STACK(unused2);
-    CONV_STACK(set);
-    SetBlurConstants(view);
-    RwXbSetVertexShader(*(unsigned long *)((char *)&g_graphicsManager + 0x3D4));
-    CVec4 palette[8 * 3];
-    CVec4 transposed[4];
-    for (int i = 0; i < matrixCount; i++) {
-        XGMatrixTranspose((XGMATRIX *)transposed, (const XGMATRIX *)&matrices[i]);       // xgraphicsltcg.lib, inlined by LTCG
-        palette[i * 3 + 0].v = transposed[0].v;
-        palette[i * 3 + 1].v = transposed[1].v;
-        palette[i * 3 + 2].v = transposed[2].v;
-    }
-    D3DDevice_SetVertexShaderConstant(0x47, palette, matrixCount * 3);
-    CVec4 identity[3];
-    identity[0].v = _mm_setzero_ps();
-    identity[1].v = _mm_setzero_ps();
-    identity[2].v = _mm_setzero_ps();
-    identity[0].x = 1.0f;
-    identity[1].y = 1.0f;
-    identity[2].z = 1.0f;
-    D3DDevice_SetVertexShaderConstant(0x44, identity, 3);
-    for (int i = 0; i < set->count; i++) {
-        if ((set->parts[i].mask & partMask) != 0)
-            DrawPart(gm, &set->parts[i], partArg);
-    }
-}
-
-// ---- 0x303D0 DrawModelAtLod (draft from the disassembly, mvp_loop25; harness-visible since p523) ----
-// Draws a car model: picks the nearest present LOD object (model+0x4C, five slots), binds its geometry and
-// palette, draws the body (tilted by the two BuildDirectionMatrix rotations at placement+0x44..0x50), then
-// for damage-skinned cars (block+0x101B) the body panels far-to-near, the shell, then the wheels (blur
-// set chosen by wheel spin) and the attached/detached parts. lod in EAX in the original; ret 0xC.
-// placement = car+0x10 (matrix, +0x40 model, +0x44..0x50 tilt, +0x58 pass byte, +0x59 palette index,
-// +0x5B in-frustum), block = car+0x90 (+0x000 wheel matrices, +0x180 panel matrices, +0x4AC/+0x4B2 wheel/
-// panel states, +0x4E8 wheel spin, +0x500 skin matrices, +0x1014 part mode, +0x101B skinned, +0x1022/+0x1023
-// detached flags, +0x1024 attached part list).
-// Not drafted: the detached-part pool walk at 0x71E690 (64 x 0x4E0, g_maskB bits; the block+0x1023 == 1 or
-// block+0x1022 branch); those parts are not drawn.
-// B3_MVP_CAR_CULL_WORKAROUND: the body draw's CULLMODE 0x900/0x901 becomes 0, like render_009's
-// B3_MVP_CULL_WORKAROUND (winding flip under investigation). Round 26: OFF (test whether the original
-// 0x900/0x901 culling is right for cars too, as round 24 found for the road).
-// #define B3_MVP_CAR_CULL_WORKAROUND 1
-#include <math.h>                           // fabsf
-#include "app/racetask.h"                    // g_graphicsManager.m_currentView
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 struct CModelBlurState;
 template <class T> static inline T &MvpF(const void *p, int off) { return *(T *)((char *)p + off); }
@@ -1179,6 +973,7 @@ struct SDrawLod { SBlurSet *body; SBlurSet *panels[6]; SBlurSet *wheels[3]; SBlu
 struct SAttach { char pad00[0xC]; signed char kind; char pad0D[3]; CMatrix m; };
 struct SAttachList { signed char count; char pad01[7]; SAttach *items; };
 struct SMatrixPair { CMatrix m[2]; };
+void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
 
 // h11b 917 -> 28: (1) the parameter order of the draw callees: DrawBlurParts / DrawBlurPartsSkinned take the graphics
 // manager and the cull mode BEFORE the matrix (`lea eax,[matrix]` is evaluated before `push gm`: 284 -> 92), SetBlurGeometry
@@ -1394,208 +1189,188 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
 #undef pl
 }
 
-// ---- 0x2F650 RenderLoadingFrame (stand-ins in harness/b3_render_radialblur.loading.cpp) ----
-// The boot/load screen: main() calls it with -1 in its LoadStep loop, C_vt_003AC014 (0x77B96) with a progress
-// value. It clears the frame, polls the pad (when g_game+0x2CE62 and not g_fe_5A3749), opens the view
-// (RenderWater(0)), draws "LOADING" and a 160x15 progress bar at (240,420) of the 640x480 layout with two
-// gradient rules at y 205 and 260, then closes the view. The bar fill (0x75479C) creeps by 0.01 per frame up to
-// 0.75 when no progress is passed. Before this draft it was a trap: the load loop presented never-drawn frames,
-// and xemu ran the whole guest ~40x slower until the first movie frame (mvp_loop33: 30-60 s of black boot).
-#include "app/racetask.h"
-#include "cg1/fenode.h"
-#include "game/raceobj.h"
-#include "render/graphicsmgr.h"
-
-#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
-void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours); // 0x001C7EC0
-void Flush2D();                         // 0x001C69C0
-
-static float s_loadingProgress;         // 0x0075479C (bar fill, 0..1 of the 160-unit bar)
-static float s_loadingRuleY[2] = { 205.0f, 260.0f };   // 0x003C84D0 (y of the two gradient rules)
-
-// One 2-unit gradient rule of the loading screen, from x0 to x1 at layout height y (scaled to the screen).
-static __forceinline void DrawLoadingRule(CVec2 *q, CVec2 *origin, const CVec4 *cols, const CVec2 &scale,
-                                          float x0, float x1, float y)
+// SBlurSet::Relocate's body for one table entry, inlined three times by RelocateBlurFile.
+static __forceinline void RelocateEntry(SBlurFile *file, SBlurSet **slot)
 {
-    q[0].x = x0;
-    q[0].y = y;
-    q[1].x = x0;
-    q[1].y = y + 2.0f;
-    q[2].x = x1;
-    q[2].y = y;
-    q[3].x = x1;
-    q[3].y = y + 2.0f;
-    for (int i = 0; i < 4; i++) {
-        q[i].x = scale.x * q[i].x;
-        q[i].y = scale.y * q[i].y;
+    if (*slot) {
+        SBlurSet *set = (SBlurSet *)((char *)*slot + (int)file);
+        *slot = set;
+        set->partsOff += (int)set;
+        for (int i = 0; i < set->count; i++) {
+            SBlurPart *e = (SBlurPart *)((char *)set->parts + i * 0x1c);
+            e->off_c += (int)e;
+        }
     }
-    origin->Set(0.0f, 0.0f);
-    DrawFeColouredQuad(origin, q, 4, cols);
 }
 
-// FUNCTION: 0x0002f650 ?RenderLoadingFrame@@YGXM@Z (m13r 74 -> 0: the two rule heights named in unused locals at the top. Before: m12r unchanged, 8 forms: a block border around the rules on top of the 34 form 40-65;m11r unchanged, 59 forms: `if (y > scale.y) origin->y = 0.0f; else origin->y = 0.0f;` in DrawLoadingRule 34, all 479 instructions, only the copied factor of scale.y * y left; m8r unchanged, ~32 forms of the rule helper: the game copies scale.y before the product with y; zero variable, operand orders, locals, references 74, others 162-413; m4b unchanged, 18 forms of the rule helper: CVec2 operators in the loop 624, corners as CVec2 temporaries 881;m2b unchanged, 29 forms: volatile scaling 139-413, own products 123-257, a ternary in the helper 902; 96.4%: frame, statics (guard bits of 0x754C30),
-// colours and the bar quads match. Left: the two Draw2DFlatRects calls set ECX (colour) before EAX (rects), the game
-// EAX first; in the rule quads the game keeps y in XMM7 and computes sy*y in a copy of sy, ours multiplies y in place.
-// h9b (74 holds): 150 climber builds and 12 single forms of the rule helper (y by reference, by pointer, by index into
-// s_loadingRuleY, both rules in one loop, six scaling loops, constructors), none lower.
-// f42k (78 holds): the rule helper with its loop operands swapped, `*=`, y by reference, q[1] / q[3] first, the y
-// components first, the scale in locals, Set(): same code; scaled on assignment without a loop 219, interleaved
-// per element 273, a named y + 2 179, y scaled first in the loop 166, a do-while walk 482; stmtsweep (374 moves)
-// best 76. l1b (74 holds): the bottom edge from the corner above it, a height variable, `+ zero` on any of the corners:
-// 74 or 149-273. Draw2DFlatRects' set-up order is mixed over the game's 8 sites (argorder.py): not a declaration order)
-void __stdcall RenderLoadingFrame(float progress)
+// FUNCTION: 0x00031010
+// Turns the file offsets of a freshly loaded blur file into pointers (file = EBX).
+void RelocateBlurFile(SBlurFile *file)
 {
-    CVec4 tint;
-    tint.x = 1.0f;
-    tint.y = 1.0f;
-    tint.z = 1.0f;
-    tint.w = 1.0f;
-    CVec2 origin(0.0f, 0.0f);
-    static CVec2 s_scale(1.0f, 0.9f);
-    static CVec2 s_titlePos(320.0f, 160.0f);
-    static CVec2 s_textPos(320.0f, 210.0f);
-    static CVec2 s_linePos0(320.0f, 260.0f);
-    static CVec2 s_linePos1(320.0f, 310.0f);
-    const float kBarW = 160.0f;
-    static float s_barX = 320.0f - kBarW * 0.5f;
-    CVec2 q[4];
-    CVec4 cols[4];
-    CVec4 light, dark;
-    float px;
-    int i;
-    // Not used below, and no instruction comes from them. The compiler numbers a value where the source first names
-    // it, and a product copies the factor with the later number: with the rule heights named before s_scale.y,
-    // DrawLoadingRule's `scale.y * y` copies scale.y and keeps y, as the game does (m13r, 74 -> 0).
-    float ruleY0 = s_loadingRuleY[0], ruleY1 = s_loadingRuleY[1];
-
-    if (progress > 0.0f)
-        s_loadingProgress = progress;
-    if (g_game.b2CE62 && !g_fe_5A3749)
-        g_game.input.Poll();
-    D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
-    g_graphicsManager.m_feClearedFlag = true;
-    g_graphicsManager.RenderWater(0);
-    HudBeginBatch();
-
-    // "LOADING", centred at the top of the bar.
-    dark.x = 0.36f;
-    dark.y = 0.6f;
-    dark.z = 0.75f;
-    dark.w = 1.0f;
-    dark *= tint;
-    float size = s_scale.y * 40.0f;
-    DrawFontString(g_graphicsManager.m_font, kLoadingText,
-                   (320.0f - HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)kLoadingText) * size * 0.5f) * s_scale.x,
-                   s_textPos.y * s_scale.y, size, &dark.x);
-
-    // The bar's frame, and its black inside one pixel in.
-    light.x = 0.62f;
-    light.y = 0.769f;
-    light.z = 0.969f;
-    light.w = 1.0f;
-    light *= tint;
-    q[0].x = s_barX;
-    q[0].y = 420.0f;
-    q[1].x = s_barX + kBarW;
-    q[1].y = 435.0f;
-    for (i = 0; i < 2; i++) {
-        q[i].x = s_scale.x * q[i].x;
-        q[i].y = s_scale.y * q[i].y;
+    if (file->mainOff) {
+        file->mainSet = (SBlurSet *)((char *)file->mainOff + (int)file);
+        file->mainSet->Relocate();
     }
-    Draw2DFlatRects(&light, &origin, q, 1);
-
-    light.x = 0.0f;
-    light.y = 0.0f;
-    light.z = 0.0f;
-    light.w = 1.0f;
-    q[0].x = s_barX + 1.0f / s_scale.x;
-    q[0].y = 1.0f / s_scale.y + 420.0f;
-    q[1].x = s_barX + kBarW - 1.0f / s_scale.x;
-    q[1].y = 435.0f - 1.0f / s_scale.y;
-    for (i = 0; i < 2; i++) {
-        q[i].x = s_scale.x * q[i].x;
-        q[i].y = s_scale.y * q[i].y;
-    }
-    Draw2DFlatRects(&light, &origin, q, 1);
-
-    // The fill, two pixels in, as two vertical gradients meeting at 423.75.
-    light.x = 0.36f;
-    light.y = 0.6f;
-    light.z = 0.75f;
-    light.w = 1.0f;
-    light *= tint;
-    dark.x = 0.0f;
-    dark.y = 0.0f;
-    dark.z = 0.1f;
-    dark.w = 1.0f;
-    dark *= tint;
-
-    cols[0] = dark;
-    cols[1] = light;
-    cols[2] = dark;
-    cols[3] = light;
-    px = 1.0f / s_scale.x;
-    q[0].x = px * 2.0f + s_barX;
-    q[0].y = 2.0f / s_scale.y + 420.0f;
-    q[1].x = px * 2.0f + s_barX;
-    q[1].y = 423.75f;
-    q[2].x = (kBarW - px * 4.0f) * s_loadingProgress + px * 2.0f + s_barX;
-    q[2].y = 2.0f / s_scale.y + 420.0f;
-    q[3].x = (kBarW - px * 4.0f) * s_loadingProgress + px * 2.0f + s_barX;
-    q[3].y = 423.75f;
-    for (i = 0; i < 4; i++) {
-        q[i].x = s_scale.x * q[i].x;
-        q[i].y = s_scale.y * q[i].y;
-    }
-    origin.Set(0.0f, 0.0f);
-    DrawFeColouredQuad(&origin, q, 4, cols);
-
-    cols[0] = light;
-    cols[1] = dark;
-    cols[2] = light;
-    cols[3] = dark;
-    px = 1.0f / s_scale.x;
-    q[0].x = px * 2.0f + s_barX;
-    q[0].y = 423.75f;
-    q[1].x = px * 2.0f + s_barX;
-    q[1].y = 435.0f - 2.0f / s_scale.y;
-    q[2].x = (kBarW - px * 4.0f) * s_loadingProgress + px * 2.0f + s_barX;
-    q[2].y = 423.75f;
-    q[3].x = (kBarW - px * 4.0f) * s_loadingProgress + px * 2.0f + s_barX;
-    q[3].y = 435.0f - 2.0f / s_scale.y;
-    for (i = 0; i < 4; i++) {
-        q[i].x = s_scale.x * q[i].x;
-        q[i].y = s_scale.y * q[i].y;
-    }
-    origin.Set(0.0f, 0.0f);
-    DrawFeColouredQuad(&origin, q, 4, cols);
-
-    // The two rules, each fading out from the middle of the screen.
-    cols[0] = dark;
-    cols[1] = dark;
-    cols[2] = light;
-    cols[3] = light;
-    DrawLoadingRule(q, &origin, cols, s_scale, 0.0f, 320.0f, s_loadingRuleY[0]);
-    DrawLoadingRule(q, &origin, cols, s_scale, 0.0f, 320.0f, s_loadingRuleY[1]);
-    cols[0] = light;
-    cols[1] = light;
-    cols[2] = dark;
-    cols[3] = dark;
-    DrawLoadingRule(q, &origin, cols, s_scale, 320.0f, 640.0f, s_loadingRuleY[0]);
-    DrawLoadingRule(q, &origin, cols, s_scale, 320.0f, 640.0f, s_loadingRuleY[1]);
-
-    if (g_2dBatchCount > 0)
-        Flush2D();
-    HudEndBatch();
-    RwCameraEndUpdate(*(RwCamera **)((char *)g_graphicsManager.m_currentView + 0x58));
-    g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
-    if (s_loadingProgress < 0.75f)
-        s_loadingProgress += 0.01f;
+    for (int n = 6; n; n--)
+        RelocateEntry(file, &file->setsA[6 - n]);
+    for (int n = 3; n; n--)
+        RelocateEntry(file, &file->setsB[3 - n]);
+    for (int n = 8; n; n--)
+        RelocateEntry(file, &file->setsC[8 - n]);
 }
 
-// ---- p425_net: 0x314F0 sits in this TU's range (config/tu_split.csv) but belongs to the traffic renderer ----
-#include "cg1/math_001.h"                   // SphereInFrustum, CFrustumPlanes
+// SBlurSet::Relocate expanded in place (FixupLoadedModel inlines it three times).
+static __forceinline void RelocateSetInline(SBlurSet *set)
+{
+    set->partsOff += (int)set;
+    for (int i = 0; i < set->count; i++) {
+        SBlurPart *e = (SBlurPart *)((char *)set->parts + i * 0x1c);
+        e->off_c += (int)e;
+    }
+}
+
+// A blur file as the model loader sees it: SBlurFile plus the tail that FixupLoadedModel relocates.
+struct SModelBlurFile : SBlurFile
+{
+    struct SData
+    {
+        unsigned int flags;             // +0x48 / +0x54 (bits 16-18: memory type)
+        unsigned int data;              // +0x4C / +0x58 offset from the file, then an address
+        char         pad[4];
+    } blob[2];
+    SBlurSet     set60;                 // +0x60 embedded set
+};
+
+// A loaded model block: offsets become pointers (placeholder name; 0x1C8E20 / 0x31010 / 0x159470 are
+// the per-block fix-ups).
+struct SLoadedModel
+{
+    char          pad00[0x4C];
+    SModelBlurFile *blur[5];            // +0x4C
+    CPackedTexture *tex;                // +0x60
+    SBlurSet       *setA;               // +0x64
+    SBlurSet       *setB;               // +0x68
+    char          pad6c[0x1060 - 0x6C];
+    int           tab1060[5];           // +0x1060 offsets from +0x1060
+    char          pad1074[0x1664 - 0x1074];
+    int           tab1664[3][6];        // +0x1664
+    char          pad16ac[0x16c0 - 0x16AC];
+    char         *list16c0;             // +0x16C0
+    char         *p16c4;                // +0x16C4
+    signed char   count16c8;            // +0x16C8
+    char          pad16c9[0x16dc - 0x16C9];
+    CEngineSoundCfg *cfg[2];            // +0x16DC
+};
+
+static __forceinline void RelocBlob(SModelBlurFile::SData *b, void *f)
+{
+    unsigned int d = b->data + (unsigned int)f;
+    if ((b->flags & 0x70000) != 0x20000)
+        d &= 0x0FFFFFFF;
+    b->data = d;
+}
+
+// FUNCTION: 0x000310f0
+// Turns the offsets of a freshly loaded model block into pointers (buffer = ESI).
+// The blur-file fix-up goes through a pointer to the entry (RelocBlob): indexed `f->blob[k]` fields are
+// disjoint to the scheduler, which hoisted blob[1]'s flags load above blob[0]'s store; through a pointer
+// it keeps the game's store-then-load order. (The list16c0 SIB pair follows the same edit.)
+bool FixupLoadedModel(void *buffer)
+{
+    SLoadedModel *model = (SLoadedModel *)buffer;
+    if (model->tex) {
+        model->tex = (CPackedTexture *)((char *)model->tex + (int)model);
+        model->tex->Fixup();
+    }
+    for (int n = 0; n < 5; n++) {
+        if (model->blur[n]) {
+            SModelBlurFile *blurFile = (SModelBlurFile *)((char *)model->blur[n] + (int)model);
+            model->blur[n] = blurFile;
+            RelocateBlurFile(blurFile);
+            RelocBlob(&blurFile->blob[0], blurFile);
+            RelocBlob(&blurFile->blob[1], blurFile);
+            RelocateSetInline(&blurFile->set60);
+        }
+    }
+    if (model->setA) {
+        model->setA = (SBlurSet *)((char *)model->setA + (int)model);
+        RelocateSetInline(model->setA);
+    }
+    if (model->setB) {
+        model->setB = (SBlurSet *)((char *)model->setB + (int)model);
+        RelocateSetInline(model->setB);
+    }
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 6; j++)
+            if (model->tab1664[i][j])
+                model->tab1664[i][j] += (int)model;
+    if (model->p16c4)
+        model->p16c4 += (int)model;
+    if (model->list16c0) {
+        model->list16c0 += (int)model;
+        for (int i = 0; i < model->count16c8; i++)
+            *(int *)(model->list16c0 + i * 12 + 8) += (int)model;
+    }
+    int *table = model->tab1060;
+    table[0] += (int)table;
+    table[1] += (int)table;
+    table[2] += (int)table;
+    table[3] += (int)table;
+    table[4] += (int)table;
+    for (int i = 0; i < 2; i++) {
+        if (model->cfg[i]) {
+            model->cfg[i] = (CEngineSoundCfg *)((char *)model->cfg[i] + (int)model);
+            model->cfg[i]->Relocate();
+        }
+    }
+    return true;
+}
+
+// FUNCTION: 0x00031330
+HEADER_INLINE(CVec4 TransformDirection(const CMatrix &m, const CVec4 &p))
+
+
+// FUNCTION: 0x000313a0
+// Queues `id` once on the list of slot `slot` and records its value.
+// h1f: `extern inline`: a COMDAT in the game (its callers in render_006 reload ECX = 0).
+extern inline void BlurSlotSet(int slot, int id, int value)
+{
+    if (!g_blurSlotQueued[slot + id * 4]) {
+        int n = g_blurSlotCount[slot];
+        g_blurSlotList[slot + n * 4] = id;
+        g_blurSlotQueued[slot + id * 4] = 1;
+        g_blurSlotCount[slot] = n + 1;
+    }
+    g_blurSlotValue[slot + id * 4] = value;
+}
+// FUNCTION: 0x000313e0
+// Builds the symmetric 4x4 matrix of an order-2 spherical-harmonic irradiance fit (Ramamoorthi and
+// Hanrahan's constants) from nine coefficients; returns `out`.
+CMatrix *BuildBlurMatrix(CMatrix *out, const void *shCoefficients)
+{
+    const float *L = (const float *) shCoefficients;
+    CVec4 unused;
+    struct SMat16 { float f[16]; } irradiance;
+    unused.v = _mm_setzero_ps();
+    irradiance.f[0] = 0.429043f * L[8];
+    irradiance.f[1] = 0.429043f * L[4];
+    irradiance.f[2] = 0.429043f * L[7];
+    irradiance.f[3] = 0.511664f * L[3];
+    irradiance.f[4] = 0.429043f * L[4];
+    irradiance.f[5] = -0.429043f * L[8];
+    irradiance.f[6] = 0.429043f * L[5];
+    irradiance.f[7] = 0.511664f * L[1];
+    irradiance.f[8] = 0.429043f * L[7];
+    irradiance.f[9] = 0.429043f * L[5];
+    irradiance.f[10] = 0.743125f * L[6];
+    irradiance.f[11] = 0.511664f * L[2];
+    irradiance.f[12] = 0.511664f * L[3];
+    irradiance.f[13] = 0.511664f * L[1];
+    irradiance.f[14] = 0.511664f * L[2];
+    irradiance.f[15] = 0.886227f * L[0] - 0.247708f * L[6];
+    *(SMat16 *) out = irradiance;
+    return out;
+}
 
 // FUNCTION: 0x000314f0
 // Traffic car draw prep (view = the car's draw view at car+0x1360 in EDI, flag block = car+0x13E0 pushed): the
@@ -1626,6 +1401,264 @@ void __stdcall PrepareTrafficView(char *view, char *flags)
     }
     view[0x5B] = vis;
     flags[0x1022] = any;
+}
+
+// FUNCTION: 0x000315c0
+// (f42b 54 -> MATCH: the result is first copied into a second CMatrix `t = *p` (four loads whose stores to t die
+// later, which pins the loads ascending and ahead of every multiply), the rows are scaled 3..0 into CVec4 values
+// with the by-value `operator*(float)` (not `*=` in place: 34) and written to m row by row at the end. History:
+// the game loads all four rows of the 0x313E0 result into XMM0-3 before any scale and stores them back ascending; ours copies and scales row by row (store after each load); scale is re-stored per use to a temp in both; tried: CMatrix-returning stand-in (slot pushed), pointer stand-in with m=*p / in-place p->row, descending row order (77), copy into temp t then m=t (98), CVec4 row locals (223), ascending row order after m=*p (57, best); suspect: copy-assign scheduling of the CMatrix operator=; best score 57; now 54 (drift); esc341 tried: CMatrix by value into a scaling inline (C2719: aligned parameter), inline with a CMatrix copy and row *= (148, rep movsd), __m128 r[4] loops (87, array stays in memory); class: our single-use row loads are forward-substituted to their multiplies, the game's are not)
+// Sets up the blur geometry: the shader constant block at c0x60 is the source's matrix scaled by
+// `scale`, and the object's two vertex buffers are bound to streams 0 and 1.
+void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale)
+{
+    CMatrix m;
+    g_blurConst = constant;
+    const CMatrix *p = BuildBlurMatrix(&m, 0x5C + (const char *) src);
+    CMatrix t;
+    t = *p;
+    CVec4 r3 = t.row[3] * scale;
+    CVec4 r2 = t.row[2] * scale;
+    CVec4 r1 = t.row[1] * scale;
+    CVec4 r0 = t.row[0] * scale;
+    m.row[0].v = r0.v;
+    m.row[1].v = r1.v;
+    m.row[2].v = r2.v;
+    m.row[3].v = r3.v;
+    D3DDevice_SetVertexShaderConstant4(0x60, &m);
+    D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)((char *) geo + 0x48), 0x18);
+    D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)((char *) geo + 0x54), 8);
+}
+
+// The lighting block 0x31690 fills: four of the graphics manager's words copied to +0x338 (the
+// game's g_modelBlurState, 0x004D6C90; the vehicle model TU sees its own view of it).
+struct SModelBlurLights
+{
+    char  pad0[0x338];
+    DWORD lights[4];                                    // +0x338
+};
+extern void *g_blurStageTex;                            // 0x004D6C00
+
+// FUNCTION: 0x00031690
+// Sets the render and texture-stage states of the model-blur pass, loads the manager's colour
+// block into vertex shader constant 0x6C and copies four of its words into the lights block.
+void SetupModelBlur(SModelBlurLights *blurLights)
+{
+    CVec4 blurColour = *(const CVec4 *)((char *)&g_graphicsManager + 0x660);
+    RwXbSetRenderState(0x3B, 0);
+    RwXbSetRenderState(0x3C, 0);
+    RwXbSetRenderState(0x40, 1);
+    g_rwXbStageTexture[1] = g_blurStageTex;
+    D3DDevice_SetVertexShaderConstant1(0x6C, &blurColour);
+    RwXbSetStageState(1, 0, 3);
+    RwXbSetStageState(1, 1, 3);
+    const DWORD *manager = (const DWORD *)&g_graphicsManager;
+    blurLights->lights[0] = manager[0x44 / 4];
+    blurLights->lights[1] = manager[0x38 / 4];
+    blurLights->lights[2] = manager[0x3C / 4];
+    blurLights->lights[3] = manager[0x40 / 4];
+}
+
+// 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource in EDI under LTCG), declared by
+// its library name so that the whole-program link binds it (f41b / f41c: a plain `D3D_DestroyResource` stays
+// unresolved there, an opaque cdecl call).
+namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
+
+// FUNCTION: 0x00031800
+// Unbinds the index buffer and both vertex streams and puts the RenderWare stage-0/1 texture
+// states back to the plain (untextured) defaults after the radial blur pass.
+void ResetBlurDeviceState()
+{
+    char *device = (char *)D3D__pDevice;    // 0x0035FB48 (b4x: the library's own name, one object)
+    // Release the bound index buffer (D3D refcount lives in the top bits of the resource flags;
+    // the decrement is tested in place to match the game's code).
+    unsigned int *indexBuffer = *(unsigned int **)(device + 0xf98);
+    if (indexBuffer) {
+        indexBuffer[2] = *(unsigned int *)(device + 0x2c);
+        unsigned int *boundBuffer = *(unsigned int **)(device + 0xf98);
+        if (((*boundBuffer -= 0x80000) & 0x78ffff) == 0)
+            D3D::DestroyResource((D3DResource *)boundBuffer);
+    }
+    *(unsigned int *)(device + 0xf98) = 0;
+    D3DDevice_SetStreamSource(0, NULL, 0);
+    D3DDevice_SetStreamSource(1, NULL, 0);
+    g_rwXbStageTexture[0] = NULL;
+    g_rwXbStageTexture[1] = NULL;
+    RwXbSetStageState(0, 0xB, 0);
+    RwXbSetStageState(1, 0, 1);
+    RwXbSetStageState(1, 1, 1);
+    RwXbSetRenderState(0x93, 0x900);
+}
+
+// FUNCTION: 0x00031920
+// Pushes the view's rotation/translation (w column forced to 0,0,0,1) and its product with the
+// graphics manager's matrix at +0x580 to vertex constants 0x70 and 0x74, both transposed.
+// (The two transposes are XGMatrixTranspose inlined from xgraphicsltcg.lib.)
+void SetBlurConstants(const CMatrix *view)
+{
+    float viewMatrix[16];
+    viewMatrix[0] = view->row[0].x;  viewMatrix[1] = view->row[0].y;  viewMatrix[2] = view->row[0].z;  viewMatrix[3] = 0.0f;
+    viewMatrix[4] = view->row[1].x;  viewMatrix[5] = view->row[1].y;  viewMatrix[6] = view->row[1].z;  viewMatrix[7] = 0.0f;
+    viewMatrix[8] = view->row[2].x;  viewMatrix[9] = view->row[2].y;  viewMatrix[10] = view->row[2].z; viewMatrix[11] = 0.0f;
+    viewMatrix[12] = view->row[3].x; viewMatrix[13] = view->row[3].y; viewMatrix[14] = view->row[3].z; viewMatrix[15] = 1.0f;
+    XGMATRIX viewProduct;
+    XGMatrixMultiply(&viewProduct, (XGMATRIX *)viewMatrix, (XGMATRIX *)((char *)&g_graphicsManager + 0x580));
+    XGMatrixTranspose((XGMATRIX *)viewMatrix, (const XGMATRIX *)viewMatrix);
+    XGMatrixTranspose(&viewProduct, &viewProduct);
+    D3DDevice_SetVertexShaderConstant4(0x70, &viewProduct);
+    D3DDevice_SetVertexShaderConstant4(0x74, viewMatrix);
+}
+
+extern "C" void LightDraw(int a, int b, int c);                                 // 0x1D7D10 (RW draw, cdecl)
+void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     // 0x15750 (state=EAX, value=EDX; game/gameobj.cpp)
+
+// The tuning block the graphics manager points to at +0x370 (placeholder names).
+struct SBlurTuneTab
+{
+    char  pad0[8];
+    float c[8];                         // +0x08
+    float a[8];                         // +0x28
+    float b[8];                         // +0x48
+    float f68, f6c;                     // +0x68, +0x6C
+};
+
+// (esc107: 42 -> 32: the pass-mask test is `(part->mask & (unsigned)arg) & 0xFC` with no byte casts, so the mask
+// stays in AX from the `& 2` test (game `mov cl,al`); ours still does the AND in ECX/dword (game CL/byte; byte casts
+// on either side re-read the byte: 77-78). f.x/f.y = 1.0f before the if (58) fixes the XMM ties below but moves
+// the stores to the top; `float one`, one-expression f.w (56), f.z = d in the arms (73) are worse; best score 32)
+// FUNCTION: 0x00031ab0 (MATCH, l3b 21 -> 0: `r = part ? one / d : one / d` in both arms, a ternary with equal arms. h2f: 219 climber builds over statement order and expression forms, none under 21. regalloc; stack slots now = game (f.w stored inside each arm, g/env block-scoped, LightDraw arg is the low word of f10: movzx); round 30: the arm-1 store at 0x31C48 is e.w (PS c14.a); left: XMM ties in 1/(1-a)*0.25*b (game 1.0=XMM2, d=XMM1, result XMM0; ours 1.0=XMM1, d=XMM0, result XMM2), mask copy `mov cl,al` (ours re-reads [ebx+0x18]), arm-1 tune pointer reuses ESI; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse, before slot fix), local declaration orders, g at function scope, split 1/d*0.25*b (before slot fix); suspect: one-expression `f.w = 1.0f/d*0.25f*b` or a mask local now that slots match; best score 42; esc298: f stored x, y, z in source order (the game's store order; the stack-slot row goes, 21 = 16 regalloc + 5 operand, all the 1.0/d/result XMM rotation: game one=XMM2, d=XMM1, result XMM0); tried: one-expression f.w (44), `one` declared before d (21), literal 1.0f instead of `one` (21); f5c: 35 more forms, the XMM rotation is insensitive to names and scopes: all 21: f.x/f.y/f.z stored at the end of each arm (shared or block-local one/d, literals, z first), one float shared by x and the f.w chain (function scope, declared first or last, e.w through it too), `r = one; r /= d; r *= 0.25f`, `d = one; d -= a`, a/b read into locals, w as a variable, d before one, join order z,x,y / y,x,z, literal 1.0f at the join; f.z alone stored in each arm 19 (not the game's store place, not kept); worse: `0.25f * (one / d) * b` 29, d computed after r 58, `d = a` with `f.z = one - d` at the join 38, f.x/f.y right after `one` 49, members only (`f.z = 1 - a; f.w = 1 / f.z * ..`) 68. Note: the game's env copy uses f's slot ([esp+0x10]), which the block scope reproduces)
+// f38m (21 holds, 14 more forms): the XMM picks read as source order one XMM1 (XMM0 holds x / the v copy), d XMM0,
+// r XMM2 in ours against r XMM0, d XMM1, one XMM2 in the game. Moving the v copy behind `one` / d / r / q / f.w
+// in both arms 32-65 (the copy takes XMM2 and its store moves; d still XMM0), `e.w = x` at six later places 21-46,
+// `one` before i 21, d before the v copy 37. What keeps XMM0 busy at d's definition in the game is open.
+// Draws one part of a blur set: binds its texture, picks the pixel shader and constants by the part's pass mask
+// (gm and part on the stack, arg = the pass mask being drawn; ret 0xC).
+void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short arg)
+{
+    char *gm = (char *)gmObj;
+    CTexture *tex = ((CTexture **)(gm + 0x334))[part->mode];
+    if (tex)
+        g_2dBoundTexture = tex;
+    RwXbSetStageState(0, 0xB, 0);
+    if (part->mask & 2) {
+        RwXbSetRenderState(0x3B, part->f14);
+        RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E8));
+    } else if (part->mask & arg & 0xFC) {
+        RwXbSetRenderState(0x3B, 0);
+        RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3EC));
+    } else {
+        CVec4 e, g, h, v;
+        {
+            CVec4 env = *(const CVec4 *)((char *)&g_environment + 0x60);
+            e.x = env.x;
+            e.y = env.y;
+            e.z = env.z;
+        }
+        CVec4 f;
+        float one;
+        float d;
+        if ((part->mask & 0x300) == 0) {
+            RwXbSetRenderStateOOL(0x3B, part->f14);
+            float x;
+            if (part->f14) {
+                RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E4));
+                x = 0.5f;
+            } else {
+                RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E0));
+                x = (*(SBlurTuneTab **)(gm + 0x370))->c[*(signed char *)(gm + 0x374)];
+            }
+            e.w = x;
+            int i = *(signed char *)(gm + 0x374);
+            v = *(const CVec4 *)(gm + 0x360);
+            SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
+            one = 1.0f;
+            d = one - tune->a[i];
+            float r = part ? one / d : one / d;     // matching: equal arms, only the XMM registers of one / d / r change
+            float q = r * 0.25f;
+            f.w = q * tune->b[i];
+        } else {
+            g.x = 0.0f;
+            g.y = 0.0f;
+            g.z = 0.0f;
+            g.w = part->f4;
+            SetRenderStateInline(0x3B, 1);
+            BlurSlotSet(0, 0xB, 4);
+            RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3D8));
+            D3DDevice_SetPixelShaderConstant(0xD, &g, 1);
+            LightDraw(6, (unsigned short)part->f10, part->off_c);
+            RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3DC));
+            v = *(const CVec4 *)(gm + 0x350);
+            SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
+            one = 1.0f;
+            d = one - tune->f68;
+            float r = part ? one / d : one / d;     // matching: as above
+            float q = r * 0.25f;
+            f.w = q * tune->f6c;
+            e.w = g_k3A5600;
+        }
+        f.x = one;
+        f.y = one;
+        f.z = d;
+        D3DDevice_SetVertexShaderConstant1(0x6F, &v);
+        D3DDevice_SetPixelShaderConstant(0xE, &e, 1);
+        D3DDevice_SetPixelShaderConstant(0xF, &f, 1);
+        h.x = 0.0f;
+        h.y = 0.0f;
+        h.z = 0.0f;
+        h.w = g_blurConst;
+        D3DDevice_SetPixelShaderConstant(3, &h, 1);
+    }
+    LightDraw(6, (unsigned short)part->f10, part->off_c);
+}
+
+// FUNCTION: 0x00031e10
+// Draws every part of the set whose pass mask intersects `mask`.
+void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *view, SBlurSet *set,
+                             float unused2, unsigned short mask, unsigned short arg)
+{
+    CONV_STACK(unused1);
+    CONV_STACK(unused2);
+    SetBlurConstants(view);
+    RwXbSetVertexShader(*(unsigned long *)((char *)&g_graphicsManager + 0x3D0));
+    for (int i = 0; i < set->count; i++) {
+        if ((set->parts[i].mask & mask) != 0)
+            DrawPart(gm, &set->parts[i], arg);
+    }
+}
+
+// FUNCTION: 0x00031e70
+// Draws the parts of a set that intersect `partMask` with a palette of `matrixCount` matrices: each matrix is transposed and its
+// first three rows go to vertex constants 0xA7.. (D3DDevice_SetVertexShaderConstant inlined from d3d8ltcg), then
+// constants 0xA4..0xA6 get an identity 3x4. view in EAX, matrixCount in ECX; the rest on the stack (ret 0x1C).
+void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *view, int matrixCount, SBlurSet *set,
+                                    float unused2, unsigned short partMask, unsigned short partArg, const CMatrix *matrices)
+{
+    CONV_STACK(unused1);
+    CONV_STACK(unused2);
+    CONV_STACK(set);
+    SetBlurConstants(view);
+    RwXbSetVertexShader(*(unsigned long *)((char *)&g_graphicsManager + 0x3D4));
+    CVec4 palette[8 * 3];
+    CVec4 transposed[4];
+    for (int i = 0; i < matrixCount; i++) {
+        XGMatrixTranspose((XGMATRIX *)transposed, (const XGMATRIX *)&matrices[i]);       // xgraphicsltcg.lib, inlined by LTCG
+        palette[i * 3 + 0].v = transposed[0].v;
+        palette[i * 3 + 1].v = transposed[1].v;
+        palette[i * 3 + 2].v = transposed[2].v;
+    }
+    D3DDevice_SetVertexShaderConstant(0x47, palette, matrixCount * 3);
+    CVec4 identity[3];
+    identity[0].v = _mm_setzero_ps();
+    identity[1].v = _mm_setzero_ps();
+    identity[2].v = _mm_setzero_ps();
+    identity[0].x = 1.0f;
+    identity[1].y = 1.0f;
+    identity[2].z = 1.0f;
+    D3DDevice_SetVertexShaderConstant(0x44, identity, 3);
+    for (int i = 0; i < set->count; i++) {
+        if ((set->parts[i].mask & partMask) != 0)
+            DrawPart(gm, &set->parts[i], partArg);
+    }
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

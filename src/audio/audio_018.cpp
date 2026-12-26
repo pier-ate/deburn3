@@ -1,10 +1,35 @@
 // Two-layer positional loops (provisional; config/tu_split.csv tu 413, 0x152290-0x1526A0,
 // .CRT$XCU segment 394; header blocks H1 H2 H3 H5 H4).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/frametime.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/oldnames.h"
 #include "core/maths.h"
 #include "core/rdataconst.h"
 #include "audio/layeredloop.h"
 #include "audio/soundmgr.h"
+
+// The file's own constants, in the game's order (row 407 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krLayerFadeHigh = 0.75f;                                    // no reader found
+
+const float krLayerLow = 1.0f - krLayerFadeHigh;                        // 0x005A8890 0.25
 
 // Per-layer tuning (0x0040F798-0x0040F7E4, zero in the XBE; nothing in the game writes them).
 static float s_fadeInEnd[2];            // 0x0040F798

@@ -43,10 +43,9 @@ void *volatile harness_escape[] = { &g_flareVerts, &g_flareSunTex, &g_flareQuery
 #include "world/environment.h"
 #include "core/maths.h"
 void FlushFlareA();
-extern float g_flareSkyVScale;
 CEnvironment g_environment;
 extern "C" void VctorPin();             // render_006.vctor.nogl.cpp (keeps ??_H stdcall)
-void *volatile harness_escape_a[] = { &g_environment, &g_flareSkyVScale, (void *)&VctorPin };
+void *volatile harness_escape_a[] = { &g_environment,(void *)&VctorPin };
 // 0x1A9C40: the folded empty constructor FlushFlareA's vector constructor iterator calls run (the real body).
 #include "debug/entitymgr.h"
 SVehicleFlags *SVehicleFlags::Func_1A9C40() { return this; }

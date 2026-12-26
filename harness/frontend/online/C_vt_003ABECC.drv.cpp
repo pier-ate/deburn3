@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/online/C_vt_003ABECC.cpp.
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #define FE_DEFINE_SCREEN_GLOBALS
@@ -11,7 +12,7 @@
 #include "game/savegame.h"
 #include "render/graphicsmgr.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
-#include "../../../src/assets/assets_007.cpp"
+#include "../../../src/assets/vehiclelist.cpp"
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
 void *volatile g_escapeECC[] = { &g_game.trackList, &g_feRandom };
 bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag);
@@ -78,7 +79,6 @@ CFeTextBoxParams g_feTextBoxParams;
 float g_fe_572104[16];
 extern const int g_fe_393758[4];
 extern const int g_fe_393758[];
-const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };
 void *volatile g_eccEsc2[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F90, &g_graphicsManager.m_font, &g_feFade.m_texDict,
                                &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId, &g_sfx, &g_textBank };
 CgsID PickRandomUnlocked() { CgsID id = g_eccSh; return id; }

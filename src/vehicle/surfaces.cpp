@@ -1,4 +1,28 @@
 // Entity-table queries and crashed-car slots (config/tu_split.csv tu 375, 0x10F8D0-0x115FC0).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+
+const float krNearContactSq = 256.0f;
+
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <string.h>
 #include <stddef.h>
@@ -26,6 +50,14 @@
 #include "gamemodes/modec.h"
 #include "physics/carphyscallees.h"
 #include "game/raceobj.h"
+
+// The file's own constants, in the game's order (row 371 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const bool g_collideTable[7][7] = { { true, true, true, true, true, true, false }, { false, false, false, false, false, false, false }, { true, false, false, true, false, false, false } };   // 0x0039AE50 who can crash with whom, by slot category
+extern const int g_collideKind[7][7] = { { 0, 1, 0, 0, 1, 1, 0 }, { 2, 0, 2, 2, 0, 2, 0 }, { 3, 3, 3, 3, 3, 3, 3 }, { 0, 1, 0, 0, 1, 1, 0 }, { 2, 0, 2, 2, 0, 2, 2 }, { 2, 2, 2, 2, 2, 2, 0 } };   // 0x0039AE88
+const float krContactSlack = -0.1f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants371(float r) { return r * krContactSlack; }
 
 // What 0x10F8D0 reads of a body: the world-space inverse inertia rows at +0x40, the mass at +0x1F0 and the
 // body matrix pointer at +0x204 (the same layout as CImpulseBody in C_vt_003B1108.cpp).
@@ -2549,7 +2581,7 @@ void BuildNearLists(CProximityTable *table)
         for (int j = 0; j < table->objectCount; j++) {
             CVec4 diff = Vec4Sub(table->slots[i].model->row[3], table->objects[j]->model->row[3]);
             float d = LengthSq(diff);
-            if (d < 256.0f && table->count[i] < 16) {
+            if (d < krNearContactSq && table->count[i] < 16) {
                 ((unsigned char *)table->list)[i * 16 + table->count[i]] = (unsigned char)j;
                 table->count[i]++;
             }

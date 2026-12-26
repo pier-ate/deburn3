@@ -22,8 +22,6 @@
 #include "vehicle/crashprops.h"
 #include "world/trafficlight.h"
 
-bool g_collideTable[7][7];                  // 0x0039AE50 (.rdata in the game)
-int g_collideKind[7][7];                    // 0x0039AE88 (.rdata in the game)
 CEntityTable g_entityTable;                      // 0x0064B310
 CDebugShape *volatile g_shapeOut;
 volatile int g_sink;

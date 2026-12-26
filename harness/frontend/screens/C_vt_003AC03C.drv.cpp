@@ -1,3 +1,4 @@
+// HARNESS-ORDER: drv-first
 // Harness driver for src/frontend/screens/C_vt_003AC03C.cpp.
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -115,7 +116,6 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     g_sink[17] = (int)this + x;
     return true;
 }
-extern float g_fe_570064;
 CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930;  extern CVec2 g_fe_4A3210;
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); calls out.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
@@ -125,7 +125,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     g_clob();
     return (CFeSpriteDef *)g_sink[21];
 }
-void *volatile g_escapeBD180[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, &g_fe_570064, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
+void *volatile g_escapeBD180[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, (void *)&krSecondCaptionY,&g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
 bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
 {
@@ -260,7 +260,6 @@ CgsID CIdList::GetNthOfClass(int cls, int n) { g_ac03cSink = cls * n; g_ac03cFp(
 // p127_fe: externals of CB3CarouselComponent::Func_BD0D0 / Func_BD9C0 (compiled in above); never called by this TU.
 #include "frontend/C_vt_003AB5D8.h"
 extern const int g_carTextIds[NUM_CARS] = { 0x611, 0x612 };   // sized as camera/cartables.h declares it
-extern float g_fe_57005C;  extern float g_fe_570014;
 void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
 {
     CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
@@ -269,7 +268,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     g_ac03cFp();
     this->pos = *pos;
 }
-void *volatile g_ac03cEscape2[] = { &g_fe_570014, &g_fe_57005C, &g_feFade.m_texDict };
+void *volatile g_ac03cEscape2[] = { (void *)&krIconHelpFontHeightPixels, (void *)&krMenuPromptRightEdgeOnScreen, &g_feFade.m_texDict };
 // Callees of 0xBDA90 CB3CarouselComponent::Release (p382), compiled in via C_vt_003AB4E0.cpp.
 void CGt2dFrame::FreeChildren() { g_sink[20] = (int)this; g_clob(); }
 void CFeTexDict::Free(int layer, void *mem) { g_sink[21] = (int)mem + layer; g_clob(); }

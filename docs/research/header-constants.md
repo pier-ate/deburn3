@@ -202,7 +202,7 @@ Batch 3, own constants / start-up functions left (files with a row; 266 of the 5
 | folder | files | constants | start-up functions |
 |---|---|---|---|
 | assets (11 files; one table of 869), cg1/audio (2; one table of 2,015) | 13 | 4,910 | 4 |
-| frontend/widgets | 49 | 763 | 395 |
+| frontend/widgets (q6x: 22 files written, 20 complete; section "q6x") | 49 | 763 before q6x | 395 before q6x |
 | physics (one table of 587), score (372) | 17 | 1,223 | 11 |
 | audio (349), app, game, race, fx | 55 | 869 | 20 |
 | render, frontend/render | 45 | 551 | 136 |
@@ -215,6 +215,41 @@ Batch 3, own constants / start-up functions left (files with a row; 266 of the 5
 The tables are not single constants but arrays (tools/gentables.py makes such initialisers from the XBE). A constant that stands *between* two headers' constants comes from a header:
 the file's own (then the file gets its include lines now, with the constants between them), or one that several files share (then a small new header, or an optional literal in the
 neighbour: it leaves no trace in the other files, rule 1).
+
+## q6x: a file's own constants, the recipe (2026-12-26)
+
+Done in frontend/widgets: 22 files, 1,120 of 1,124 start-up functions equal, the .bss order the game's in all 22, 229 of 229 harness matches kept. State per file and what is left:
+docs/research/batches/q6x.md (until it is filed: build/reports/q6x.txt). These numbers are per file (harness + `hdrconsts.py file`); the whole-program link with them is not made yet.
+
+**Recipe** (ROW = the file's row in config/xcu/header_profiles.csv):
+
+1. `python tools/progress.py --no-map FILE.cpp`, `python tools/tuscore.py SRC --save base.json`.
+2. `python tools/ownconsts.py ROW`: every constant `cN` of the file's part of the run, every own start-up function `iN` with its code, who reads the result, the interval its
+   name's bucket must lie in, and how many *hidden objects* stand in front of it (rule 4). `python tools/ownwrite.py --lits ROW`: the source lines where each value stands.
+3. Write a spec (format: head of tools/ownwrite.py): `cN krName`, `iN krName = expression`; several name candidates (`kr{Row,Line}{Pitch,Step}`), the tool takes the first set that gives the order.
+4. `python tools/ownwrite.py SPEC` (dry run, read it), then `--apply`; it can be applied again after a change of the spec. Edit by hand what it cannot replace (indexed arrays, vectors).
+5. progress.py, `tuscore.py SRC --cmp base.json`, `python tools/hdrconsts.py file SRC` until it says "all" twice and nothing is lost. A lost match: rule 7.
+6. At the end `python tools/xcuvals.py --check FOLDER` (it found a vector (4, 0) that is (4, 4)), and the files whose harness includes the source.
+
+**Rules**
+
+1. The compiler puts the *value* of a named literal constant into the code; the constant stays in the run if anything read it. So the names of equal values are chosen by meaning and by the place in the run.
+2. A start-up function that loads a value which is not in the file's own run is a product or sum of literals that are there, folded by the compiler: `krTilePixels * 7.0f`. `= 0.4f` gives no
+   start-up function. The last digits tell the expression: `1.0f - 0.9f` = 0.100000024, `1.0f - krTextLineScale` = 0.39999998 (0xAB538's i47; `krHalfPivot * 0.8f` is 0.4), `360.0f / (krArrowSize * krPi)` = 0x3F92AD5C.
+3. Vectors in .data behind the header vectors are `const CVec2` / `const CVec4F` objects of the file; their address order is their order in the source.
+4. Every derived constant takes two compiler numbers (`$S<n>`), and so does every vector object that LTCG turns into data: the hidden objects. A vector of which only a part is computed counts too.
+5. In a harness a derived constant folds into its readers unless a start-up function in front of it cannot be run at link time: `core/consts/barrier.h`, first include (empty in the whole-program link).
+6. A derived constant that another file or a template argument uses needs `extern const float`.
+7. A name instead of a number can change the order of instructions or the registers of hoisted constants (0xE33B0, 0xC7FF0, 0xCE2B0, 0xD1E10, 0xD2020, 0xE9DA0): leave the number at that place (`literal cN`), one constant after the other.
+   This does not always help: 0xEB5E0 and 0xEAC60 (widgets_007) keep a swapped base and index with all 19 suspects back as numbers; that file has the include lines only.
+8. Tables and texts between the constants are objects of the file too (`extern const UTF16 kNoTimeText[] = {..}`, `const float krNumberColumns[2] = {..}`): put them into the block at their place.
+9. A constant without a known reader leaves no trace: the tool reads it in an inline function `UnplacedConstants<ROW>` that nobody calls. Each one is an open question, not a finding.
+10. Own names must differ from the headers' (krListTop, krRowPitch are taken; the tool stops).
+11. Drivers that use an old `g_fe_..` float as a sink need an object of their own.
+12. `float x[3]` with a start-up function: the order of the operands of the first element differs from the others' (row 310: `{ a[0] + b - c, b + a[1] - c, b + a[2] - c }`).
+13. A `const CVec2` that a start-up function reads by `.x` only can fold to its number (row 319's i49, open); one whose address is used elsewhere is read from memory (rows 309, 317).
+
+**The header name krScrollSpanY is wrong:** row 319 narrows its bucket to 126..145 (p7x had 125..147), it has 146. Proposal: `krTileGridSizeY` (138); not renamed yet, every file with layout.h has to be checked after it.
 
 ## Rows and files (q2x, 2026-12-26)
 
@@ -250,6 +285,37 @@ files are cut: it orders them by their lowest function.
 `tools/filemerge.py --try` puts one file into another, joins the two drivers and takes everything back unless every function of the file and of all
 harnesses that include it still matches. A name both drivers define goes from the second one; what stops a merge is mostly two stand-ins of one
 function with different bodies, or a function two harness files bring in as source. Those need the hand.
+
+### More files cut and joined (q5x, 2026-12-26)
+
+**The game modes have files now** (rows 36-51, rules in row_rules.csv). Three facts agree there:
+
+- the classes stand in the order of the code, one block each: 0x3A9B18, 0x3A9048, 0x3A9D50, 0x3A99A8, 0x3A9170, 0x3A9770, CModeSlots, 0x3A93E8, 0x3A9280,
+  0x3A9EA0, 0x3AA240, 0x3A9528, CModeCOnline, 0x3A98A0 (config/vtable_slots.csv);
+- **a method that several vtables hold stands in the file of their common base class** (0x27700), or, when the linker folded equal copies, in the first
+  file that has one: 0x25930 and 0x25970 are in both 0x3A99A8's and 0x3A9B18's tables. A class label taken from any one of the vtables cuts such a
+  file in pieces, which is what the first plan did;
+- the rows' own constants: of the whole game only 0x27AD0 reads row 44's 4.8, and 0x25050 / 0x25500 / 0x25AB0 read 4.5 / 140 / 180, the three of row 41.
+
+**A row's own constant is evidence only when few functions of the game read the value.** Constants with at most three readers and at most two owning rows
+agree with the present cut 142 times and disagree 120 times; most of the 120 are far away and accidental. Useful is a rare value read NEAR the row:
+that moved 0x38200 (1/96, one reader) to row 71. Rows 59-97, 121-125 and 344-588 have no more evidence of this kind; their cuts stay low.
+
+**Tools:**
+
+- `filesplit.py --try` writes, builds both files and every harness that includes the old one, and puts everything back on a miss; `--undo NEW.cpp` later. An
+  annotation in front of declarations moves down to its function, one `#pragma inline_depth` pair around several functions becomes one pair each, a
+  plain function the other half calls gets a prototype.
+- `filemerge.py` tries three ways (one joined driver; both drivers, double stand-ins taken from A's; or from B's) with `harnessrepair.py`, which takes the
+  double definitions out by the compiler's own messages. `filemerge.py --move OLD NEW 0x..` puts single functions into a file that exists.
+- `sortfiles.py` puts files into address order (file_sort.csv), one at a time, and keeps only what still matches.
+- `tusplit.py` makes config/tu_split.csv from row_functions.csv and the annotations in src/ (`filerows.py --write` runs it; `--check`). The row's start-up
+  segment stands on one line only, that of the file with most of the row's functions, which is how datadefs.py finds the owner of a start-up constant.
+- **A failed merge finished by hand is checked with a whole `progress.py --no-map`**, not with the file alone: 24 other harnesses hold game_002.cpp as
+  source and lost their link when it grew. `harnessrepair.py TU --write` gives such a harness `/FORCE:UNRESOLVED`.
+- Two files that define the same stand-in headers' globals in one link: `#define HARNESS_SECOND` in front of the second one's includes
+  (fe_standins.h, screen_standins.h, online_standins.h then only declare).
+
 ## q1x: the switch, measured (2026-12-26)
 
 **How to use it.** `B3_HEADER_CONSTS=1 python tools/ltcgfull.py` (off by default: another baseline; ltcgfull.json records `header_consts`). relink.py follows the
@@ -312,6 +378,122 @@ XBE; -v lists what is left per file (start-up functions, constants, values read 
   derived constants folded, pads 53 and 54 do. So the numbers inside the file still differ from the game's, which the file's own constants may settle.
 - **Where the hybrid link stops.** The linker puts native contributions of .text$yc in front of LTCG's, so as long as one start-up function is carried over, ours cannot lie at
   the game's addresses. The table in the data blob keeps the game's pointers for those that are ours.
+
+## q7x: the big tables (2026-12-26)
+
+Rows 379, 382-384, 414-424, 497, 498 and 588. The long tables come from the XBE (`tools/gentables.py`, `--check`), the short ones are written out. Per file numbers: report q7x.
+
+**What the counts were.** "One table of 869 / 712 / 578 dwords" is a run of 5 to 11 tables by event, track, vehicle or place, one behind the other in the file of the functions that search
+them. Two of the big ones are no game data:
+
+- Row 588 ("2,015"): 0x3A8088-0x3A8304 are `D3D8.h`'s `D3DCONST` arrays (`extern const __declspec(selectany)`: D3DDIRTYFROMRENDERSTATE, D3DSIMPLERENDERSTATEENCODE, ..). The same bytes are in
+  d3d8.lib and, as every XDK library was built with that header, even in libc.lib. The D3D section reads them (0x35539D, 0x355684). Behind them stand text literals and vtables. The row's own
+  run ends at 0x3A8084; the dword there is 0, a constant or padding.
+- Row 542 ("891"): mostly UPnP request texts (`M-SEARCH * HTTP/1.1`, `POST ..`), also in xonline.lib. No reader was found in the game. Not done.
+
+**Rules**
+
+1. An aggregate with initialisers is static data only up to its first element that is not a constant expression. Everything behind that is stored by the start-up function, constants too. The path tables
+   0x419A20, 0x419B90, 0x41A360 have their first store at +4, +0x10, +4, the first `count`: the count came from a function (`PathLength(array)` in include/assets/uipaths.h), not from `sizeof`.
+2. A table of objects whose constructor gets literals becomes static data. To stay in .bss with start-up code its elements must be computed from named constants (0x5A8D18: `WRECK_WAVE(step)`), and
+   the constants stand in the run where they are declared, between the tables.
+3. LTCG drops a start-up function when nothing reads the table: the harness driver has to read it.
+4. A reader that declares a table without `const`, or with another type, keeps its declaration: define the table const and add `#pragma comment(linker, "/alternatename:?old@@3PAHA=?new@@3QBHB")`.
+5. `hdrconsts.py file` stops counting at the first gap and compares path addresses as numbers. A table still missing in the middle hides everything behind it.
+6. header_profiles.csv names files by their position at the time it was made. After splits and merges use the `src` column of link_order.csv (rows 416-425 and 495-499 were off).
+7. A constant in front of allmaths.h's (0x39D750 = 2.2369363) has to stand in front of the include lines; ownwrite.py puts it behind the first one.
+
+`tools/dropdef.py SRC names.. --apply` takes the old definitions out of core/gamedata.cpp, vecdata.cpp and the like.
+
+## q8x: render and frontend/render (2026-12-26)
+
+17 files of the two folders have their include lines and, where the row has some, their own constants. Rules, each with the case that shows it:
+
+1. **The row of a file comes from `link_order.csv`**, never from the `src` column of header_profiles.csv until that is made again (row 75 is render_012, not skids).
+2. **Named constants can change code that has numbers.** In 0x2DF00 (eatrax) names for the texture coordinates gave 103 differing rows, the numbers 0: `literal cN` in the spec leaves
+   the number in the code. In 0xF9CE0 (frontend/render/render_010) one name (c1) cost 135 rows.
+3. **A guarded function static with a plain number in its initialiser needs an inline function around it**: a named `const float` for the number adds a dword to the file's run (eatrax: 3.618, 5.1595917).
+4. **A vector of which one component is a number and the other is computed is static data** (0x4A3560 / 0x4A3568: (0, 0.625), (0.625, 0)). Its start-up function stores one float, and the
+   object is no part of the .bss order. Its address is the store's, rounded down to 8 (CVec2) or 16 (CVec4).
+5. **Read the compiler's own numbers instead of guessing hidden objects.** Compiled without /GL the start-up functions of the .CRT$XCU sections carry the same numbers (`_$E58` for
+   `$S58`), so the real .bss bucket of each is known. In render_r329 every one takes two; ownconsts.py counted a third for functions with a stack frame and asked for 18 + 10 hidden numbers
+   that do not exist. Without the extra ones the order is the game's (`hidden iN -1` in the spec takes the third one back).
+6. **A start-up function that builds a vector on the stack and copies it** (`and esp, -8`, `movss [esp]`, `mov eax, [esp]`) has a named local in the inline function or constructor:
+   `CVec2 r; r.x = ..; r.y = ..; return r;`. `return CVec2(..)`, a constructor's initialiser list and a plain `CVec2[2]` store in place (0x2B5180, 0x2B4EA0; include/render/texrect.h).
+7. **`a / c` and `b / c` with vectors give one reciprocal per component** and `movaps; mulss [mem]` with the reciprocal in the register (0x2647B0); a product with an `inv` vector loads the memory
+   operand first. The rectangle there comes from a function that returns the struct, not from a constructor (38 differing rows against 5).
+8. **Plain (non-const) floats** show as loads from .data and from its zero tail in the start-up code (0x3EBDA4 on: 12, 15, 18, then 0x4A1D74 on: 0, 0, 0): the numbers of the arrows in the pad picture.
+9. A run that is a table (render_012: 121 dwords = the four particle shapes) is written as the table. Its gaps of one dword in front of arrays are the 8-byte alignment, not constants;
+   `hdrconsts.py file` stops counting at the first of them, so compare the addresses in the map.
+
+## q9x: hud (2026-12-26)
+
+All 22 files of src/hud (rows 98-119) have their include lines and own constants. Rules, each with the case that shows it:
+
+1. **A start-up function that stores one plain number is an expression over the file's own constants**, folded by the linker, never `= 0.0625f` (that gets no start-up function). The game's order of the
+   constants gives the factors: in strikeout (row 112) 0.0625 = 2 / 32, 3.76991 = krTwoPi * 0.6, 0.525 = 0.7 * 0.75, 0.231 = 0.33 * 0.7, and 1.5, 0.25, 0.75 are copies (`= krPlateGrowTime`). The products are
+   guesses with the right bits. For a whole number `(float)knX` also does it (hudsigns: 80).
+2. **Two places with one value need one form in a function.** One of them named and the other a number, or two names for one value, moves loads and keeps constants in registers: 0x51C70 (60 rows), 0x58AD0
+   (56), 0x5A3F0 (2). `literal cN` and, for the optional constants of the headers, `number krName` in the spec leave the numbers in the code.
+3. **String pointers `const char *const kX = ".."` stand in the constant run too, in order** (hudsigns). Used as arguments they turned the operands of one address round (0x4DD00: `[esi+edx+8]`); the
+   literals in the code give 0. Eleven names together did it; changing them one group at a time did not help.
+4. **`static const float` names that only one function uses are in the image as well.** A table of the file that comes last in the game's run must stand in front of them (g_strikeAwardDefs in strikeout). Turning
+   them into numbers loses 0x54D90 and 0x56300, so the 21 dwords stay behind the run.
+5. **Names are chosen by `min(bucket(name), bucket($S<n>))`**, so one narrow `$S` in the middle leaves little room for all names behind it. Where nothing fits, the number of hidden objects is the thing to change
+   first (hud_012: 24 + 12 leaves three buckets per name, ownconsts.py's first proposal 24 + 10 hardly one). `build/agent_q9x/hid.py ROW` listed the room of every pair.
+6. **The driver needs the real body of a function that a start-up function calls**, or the call takes other registers (hud_006, MakeUVRect 0x4D990). `hdrconsts.py file` then still says 18 of 19: the two addresses
+   it compares are the call's target and the pushed object, both of our build.
+7. **A comment with the address of a partly computed vector names the vector, not the first store** (kBottomBarPosition 0x4A2580, kBoostUV 0x54F680), else `xcuvals.py --check` reports wrong values.
+
+## q11x: vehicle, gamemodes, traffic, world, ai (2026-12-26)
+
+Per row: build/reports/q11x.txt. The row of a file comes from config/xcu/link_order.csv; the `src` column of header_profiles.csv is older than the splits. New rules:
+
+1. **An array filled at start-up is one array with `StartValue(x)` elements.** On every element: krBoostDrain (row 35). Static up to number n and stored by code from n on: one `StartValue` at element n is enough
+   (krHornTimes 0x41A440, row 517: 25 floats, the four in front in .data, 21 stores from 0x41A450).
+2. **A square needs the named constant twice**: `c6 * c6` keeps its start-up function, `1.2f * 1.2f` folds (row 376). 75625 = 275 * 275 (row 515), 0.09 = 0.3 * 0.3 and 1440000 = 1200 * 1200 (row 366).
+3. **An expression over another derived constant does not fold** behind the barrier (`0.75f + krOther` gives an addss); write the number times `krUnitScale` (row 483: 0.765625 = `49.0f / 64.0f * krUnitScale`).
+4. **id, bool and int tables stand in the constant run too**, as `extern const` in the block, with or without a reader in the file (surfaces 0x110000 region, row 371; seven CgsIDs, row 491; the rank table 0x3A29EC
+   of ai_015, whose only reader 0x1734C0 is in ai_016).
+5. **A constant can stand in front of the first header**: 2.23694 is the first of row 365, so its line is above `allmaths.h`.
+6. **A second `ownwrite.py --apply` maps names by index**: after a wrong first spec start again from the text before it. Own constants that equal optional HUD constants (40, 1.5, 0.1) can shift the count (row 517).
+7. **Split before naming.** A row without a file of its own takes its constants out of the neighbour's run. filesplit.py leaves helpers and `#undef` lines where they cannot work for the other half (0x1A4710: `TF`);
+   the harness of the new file copies the old one's, and `filemerge.py --move` between two big harnesses fails on the drivers. 0x109EA0 moved into vehicle_r366 with a small driver scored 114: LengthSq 0x38BC0
+   goes in line there, at every -inlT from 56 to 64.
+
+## q14x: the last render files (2026-12-26)
+
+Rows 63, 64, 66, 72, 77, 79, 82, 97, 328, 331, 333. Per row: report q14x. New rules:
+
+1. **`extern const` can be needed for a match.** krTextEdgeSize 0x572528 (row 333): as an internal `const float` DrawTextSpriteCb 0xF8B90 scores 18 in 15 of 17 spellings (`dims * (k, k)` starts from the other
+   factor; two were worse), with `extern const` on the definition it matches unchanged. Try this before any code form when a constant replaces an `extern float`.
+2. **The .bss order of a file gives the hidden numbers without a search.** Row 97: a part's numbers come first, then its colour vector. A start-up function with a stack frame takes no third number (i65-i70).
+3. **Which constants are names in the code**: 0x4B4D0 loads two from the file's own run (they must be names) and six from elsewhere (they must be numbers). 0x4D310 needs at least 12 different named constants
+   among its uses (10 or 11 names: score 11).
+4. **`x - 3.0f` over a member of a vector constant is not folded**, a sum with a named literal is (61.0, row 97).
+5. **Differences between colours**: 0.14999998 and 0.3 / 0.19 / 0.19 at 0x409100 are `1.0f - 0.85f` and the difference of two other colours of the row. The last digits show such a value.
+6. **Three files share four start-up values** (49/64, 1/64, 49/64, 65/64; rows 64, 66, 483): include/world/skytexture.h. In row 66 a constant of the file itself stands between the third and the fourth in .bss, so
+   the fourth name needs a lower bucket; the names of environment.cpp (74 and 74) cannot be the game's.
+7. **Shader declarations are part of the run** (row 77: 17 `const DWORD` arrays between 0.75 and the texture sizes), so they belong in the file, not in a data file.
+
+## q13x: audio, app, game, race, fx, profile, physics, score, debug, camera (2026-12-26)
+
+57 files; per file: report q13x. New rules:
+
+1. **A run holds more than floats.** A pair of dwords that no function reads as a float is often a CgsID (8 bytes, on an 8-byte boundary: `ownwrite.py` spec line `cN id kName`), a longer stretch a table
+   (`cN move NAME`; from a data file `cN move kNew=g_old < src/core/gamedata.cpp`, then `dropdef.py`). Rows 395 (11 CgsIDs), 388, 401 (sounds), 481 (g_fxSteamKinds, g_fxSurfaceKinds: 524 of 587 dwords), 495.
+2. **A data table some code must not see through** stays a non-const `extern` for its readers: the file defines `extern const T kNew[]` and names the old symbol with
+   `#pragma comment(linker, "/alternatename:?old@@3PA..A=?kNew@@3QB..B")`; the harness driver's own copy of the old name still wins (0x1824C0, 0x1935F0 keep matching). Not yet tested in a whole-program link.
+3. **A lost match is often in an inline helper of the function, not in its own body.** 0x12A210 (0 -> 25, two XMM registers exchanged) came from `* krPartHalf` in TriangleAngles; none of the six names in the
+   function itself mattered. 0x164830 (0 -> 9): krFlowEntryTime for 1.5f. The constant stays in the file, the place keeps the number.
+4. **Two vectors give the hidden numbers**: 0x5C380's file (row 120) needs 4 compiler numbers between its second and third start-up value; they are the two colours at 0x3FFA60 as `const CVec4F` objects, declared at
+   that place. As an SVec4Init array the order is wrong.
+5. **A zero-initialised "data" table can be start-up code**: 0x60DFE0 {pool, spread, rise}[4] is `SFxGlassKind t[4] = {{0, k8, k8}, ..}` without a constructor: one named float constant
+   among the members is enough for VC 7.1 to fill the whole table at start-up. It stood in zerodata.cpp.
+6. **`hdrconsts.py file`: "first N of M equal" stops at an alignment pad** (one zero dword in front of a CgsID or a vector); read the "in order, with gaps" line. It also calls string-pointer tables wrong (rows 7, 8,
+   121, 481): it compares the addresses.
+7. **An `#define OWN_x` must stand above every include** after a merge (0x17A720: 164 -> 0; the other file's headers had already chosen the macro form of g_textBank).
+8. `filesplit.py` did not know `struct __declspec(align(16)) X {`: it left the type in the old file. Fixed; race_r447 split at once.
 
 ## Repeat it
 

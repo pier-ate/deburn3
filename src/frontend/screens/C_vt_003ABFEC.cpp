@@ -1,7 +1,28 @@
 // Prompt screen C_vt_003ABFEC (config/tu_split.csv tu 201, 0x780D0-0x787C0).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
@@ -16,6 +37,15 @@
 #include "core/conv.h"
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
+
+// The file's own constants, in the game's order (row 206 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const float krHeadlineMoviePlayTime = 254.0f * krSecondsPerFrame; // 0x0056B0A8 8.47514
+extern const float krEventMovieSeconds = 300.0f * krSecondsPerFrame;    // 0x0056B0E8 10.01
+extern const float krClassTakedownMovieTimeInSeconds = 360.0f * krSecondsPerFrame; // 0x0056B0E0 12.012
+extern const float krIntroMovieSeconds = 510.0f * krSecondsPerFrame;    // 0x0056B0F4 17.017
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants206(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x000780d0
 // Waits for the button prompt (g_widgetMgr+0xE70) to be dismissed, then leaves the screen.
@@ -128,10 +158,6 @@ extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
 extern const int kPlayText5b[];         // 0x0039DE18 mode 5: the second text
 extern const unsigned g_milestoneNeed[10];  // 0x0039DE4C
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
-extern float g_feMovieFadeA;           // 0x0056B0E8
-extern float g_feMovieFadeB;            // 0x0056B0F4
-extern float g_feMovieFadeC;            // 0x0056B0E0
-extern float g_feMovieFadeD;            // 0x0056B0A8
 
 // Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style`; the same block as C_vt_003AC06C.cpp's
 // FeFaderBegin (it realigns the caller's frame `and esp,-16` through a 16-byte object the optimiser deletes).
@@ -179,13 +205,13 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         g_frontEnd.Func_154A0();
         g_frontEnd.StopMovie();
     }
-    m_fade = g_feMovieFadeA;
+    m_fade = krEventMovieSeconds;
     int arg = movie;                    // w25d: the game stores it here (0x78392), after the m_fade store
     switch (a) {
     case 6:
         textId = kPlayTextB[movie];
         v = kPlayMovieB[movie];
-        m_fade = g_feMovieFadeB;
+        m_fade = krIntroMovieSeconds;
         show = false;
         break;
     case 1:
@@ -198,7 +224,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         textId = 0x6D9;
         style = 9;
         g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_messageTextIds[movie]]);
-        m_fade = g_feMovieFadeC;
+        m_fade = krClassTakedownMovieTimeInSeconds;
         v = kPlayMovie2[movie];
         break;
     case 3:
@@ -206,7 +232,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         textId = 0x9A8;
         style = 6;
         arg = kPlayArg3[movie];
-        m_fade = g_feMovieFadeD;
+        m_fade = krHeadlineMoviePlayTime;
         break;
     case 4:
         textId = 0x6D8;
@@ -226,7 +252,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         FormatInt(&need, dst, format);
         WStrCat(dst, kPlayTextSep);
         WStrCat(dst, name);
-        g_widgetMgr.m_w0D08.SetHelpOne(dst, 0, 80.0f);
+        g_widgetMgr.m_w0D08.SetHelpOne(dst, 0, krPopupTop);
         v = kPlayMovie5[movie];
         break;
     }
@@ -293,9 +319,4 @@ bool CMovieScreen::Play(int movie, int a, bool b)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-extern const int g_modeTextIdsOn0[10] = { 1727, 1728, 1729, 1730, 1731, 1732, 1733, 1734, 1736, 1735 }; // 0x0039DDF0
-extern const int kPlayText5b[10] = { 1245, 1246, 1247, 1248, 1249, 1250, 1251, 1252, 1254, 1253 }; // 0x0039DE18
-extern const int kPlayText1[4] = { 1754, 1755, 1756, 1757 }; // 0x0039FB50
-float g_feMovieFadeD = StartValue(8.4751425f);           // 0x0056B0A8
-float g_feMovieFadeC = StartValue(12.0120125f);          // 0x0056B0E0
 // ==== end of data ====

@@ -1,8 +1,39 @@
 // Front-end text sprite (config/tu_split.csv tu 343, 0xF9C00-0xFA4E0, .CRT$XCU segment 324:
 // headers H1 H2 H3 H5 H4). 0xF9CE0 is the draw callback.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "frontend/feicons.h"
 #include "frontend/fefade.h"
+
+// The file's own constants, in the game's order (row 338 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krBoxBevelPixels = 2.0f;
+const float krBoxBevelBlend  = 0.2f;
+
+const float krBoxBevelThickness = krBoxBevelPixels * 0.5f;              // 0x005726C8 1
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants338(float r) { return r * krBoxBevelBlend; }
 
 // FUNCTION: 0x000f9c00
 // 11 callers (0xBC480, 0xBD27B, 0xCB7FB, ...), all with lea'd CVec2 locals in ECX/EDX/ESI.
@@ -24,7 +55,6 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
 
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);   // 0x1C7EC0
 
-extern float g_feBevelSize;             // 0x005726C8 (0.0 in the image)
 #include "core/vec4init.h"
 extern SVec4Init g_feBoxShadesData[];  // 0x004094A0 (per-corner alpha of the fill: .5 .96 .57 1)
 #define g_feBoxShades ((CVec4 *)g_feBoxShadesData)
@@ -79,7 +109,7 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
     CVec2 ext;
     const CVec2 &size = spr->size;      // matching (m4b): this and `br` are operands through references
     ext = size * t->invSize;
-    CVec2 b = ext * g_feBevelSize;
+    CVec2 b = ext * krBoxBevelThickness;
     const CVec2 &br = b;
     CVec2 nb = br * CVec2(1.0f, -1.0f);
     {   // matching (m14r): the drawing part in its own scope gives the operator temporaries the game's stack slots

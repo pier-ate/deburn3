@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/track/gamedata.cpp. The series task's slots are virtual; the vtable
 // (0x3A962C) references them, so a CSeries object is enough to keep them.
 #include "track/series.h"

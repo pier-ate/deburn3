@@ -1,8 +1,29 @@
 // Front-end widget C_vt_003AB498, the scrolling text box (config/tu_split.csv tu 308,
 // 0xD0150-0xD06B0, .CRT$XCU segment 293: headers H1 H2 H3 H5 H4 H6). The set-up function
 // 0xD0150 (this=EDI, position=EBX, 3 stack arguments) is not decompiled yet.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/C_vt_003AB498.h"
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
@@ -11,10 +32,14 @@
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 
-const float kTextLineHeight = 27.0f;
+// The file's own constants, in the game's order (row 307 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTextSize = 26.0f;
+const float krLineGap  = 1.0f;
+
+const float krWindowRowTotalHeight = krTextSize + krLineGap;            // 0x00570FA0 27
+
 
 CVec2f s_border = { 16.0f, 16.0f };             // 0x407B00 (esc399: external linkage)
-static float  s_lineHeight = kTextLineHeight;   // 0x570FA0 (dynamic initialiser)
 
 // 0x570F10: the text layout the box passes to the 2D library; +0x14 is the first visible line.
 struct CFeTextWindow
@@ -106,14 +131,14 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     }
     g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_clip;
     s_window.scale = 1.0f;
-    s_window.height = 26.0f;
+    s_window.height = krTextSize;
     {
         CVec2 o(0.0f, 0.0f);
         s_window.origin = o;
     }
     s_window.font = g_graphicsManager.m_fontSmall;
     s_window.firstLine = 0;
-    s_window.numLines = (short)(int)(size->y / s_lineHeight + 2.0f);
+    s_window.numLines = (short)(int)(size->y / krWindowRowTotalHeight + 2.0f);
     m_text = g_feFade.m_texDict.Alloc((int)root, m_layer + 1);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(pos->x + s_border.x, pos->y + s_border.y);
@@ -152,7 +177,7 @@ bool C_vt_003AB498::ScrollDown()
     CFeSpriteDef *text = m_text;
     CFeSpriteDef *frame = m_frame;
     if (frame->size.y - s_border.y > text->size.y) {
-        float y = m_cursorY + s_lineHeight;
+        float y = m_cursorY + krWindowRowTotalHeight;
         if (text->pos.y + text->size.y > y) {
             m_cursorY = y;
             CVec2 p(m_cursor->pos.x, y);
@@ -162,8 +187,8 @@ bool C_vt_003AB498::ScrollDown()
         goto fail;
     } else {
         CFeSpriteDef *cursor = m_cursor;
-        if (cursor->size.y + m_cursorY + s_lineHeight < frame->pos.y + frame->size.y) {
-            m_cursorY = m_cursorY + s_lineHeight;
+        if (cursor->size.y + m_cursorY + krWindowRowTotalHeight < frame->pos.y + frame->size.y) {
+            m_cursorY = m_cursorY + krWindowRowTotalHeight;
             CVec2 p(cursor->pos.x, m_cursorY);
             cursor->pos = p;
             return true;
@@ -173,9 +198,9 @@ bool C_vt_003AB498::ScrollDown()
         fail:
             return false;
         }
-        p.y = p.y - s_lineHeight;
+        p.y = p.y - krWindowRowTotalHeight;
         text->pos = p;
-        s_window.firstLine = (short)((int)((m_origin.y - p.y) / s_lineHeight) - 1);
+        s_window.firstLine = (short)((int)((m_origin.y - p.y) / krWindowRowTotalHeight) - 1);
         return true;
     }
 }
@@ -184,7 +209,7 @@ bool C_vt_003AB498::ScrollDown()
 // Moves the highlight up a line, scrolling the text back once it reaches the top.
 bool C_vt_003AB498::ScrollUp()
 {
-    float step = s_lineHeight;
+    float step = krWindowRowTotalHeight;
     float y = m_cursorY - step;
     if (y >= m_origin.y) {
         m_cursorY = y;
@@ -215,7 +240,7 @@ void C_vt_003AB498::PlaceCursor()
     if (!m_cursor)
         m_cursor = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     CFeSpriteDef *frame = m_frame;
-    CVec2 size(frame->size.x - s_border.x, kTextLineHeight);
+    CVec2 size(frame->size.x - s_border.x, krWindowRowTotalHeight);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(frame->pos.x + s_border.x * 0.5f, m_cursorY);
     m_cursor->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);

@@ -1,6 +1,30 @@
 // Group C mode 0x3A9EA0: its overrides 0x28450-0x28900 (config/tu_split.csv tu 43). The sibling
 // of 0x3A9280 (gamemodes_009) with another set of flags; slots 0, 4, 5 are shared with it.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+
+const float krStartCountdown = 30.0f;
+
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
@@ -9,6 +33,9 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "game/racers.h"
 #include "game/eventrequest.h"
+#include "gamemodes/gamemode.h"
+#include "core/rdataconst.h"
+#include "gamemodes/racestats.h"
 
 // Online lobby/race bookkeeping shared by the three state machines (0x27DE0, 0x284E0, 0x2B690).
 // The online pad record's short at +0x42 (g_onlinePlayers[active], stride 0x188) is cleared on entry to state 7.
@@ -213,5 +240,23 @@ bool C_vt_003A9EA0::V52()
         if (IsSessionHost(&LobbyIface()) && m_state >= 10 && m_state <= 12)
             return true;
     }
+    return false;
+}
+
+// ---- gamemodes_012.cpp before the merge (tools/filemerge.py) ----
+// FUNCTION: 0x00028900
+// Slot 27 of 0x3A9280, 0x3A98A0 and 0x3A9EA0; tail-calls the base (0x241E0).
+void CGameModeC::ResetForRace()
+{
+    for (int i = 0; i < g_raceState.numRacers; i++)
+        g_raceState.racers[i]->progress.startTimer = krStartCountdown;
+    CB3GameMode::ResetForRace();
+}
+
+// FUNCTION: 0x00028940
+bool C_vt_003A9EA0::Slot63()
+{
+    if (m_state == 9)
+        return true;
     return false;
 }

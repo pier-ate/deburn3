@@ -6,34 +6,20 @@
 #include "rw/rwcore.h"
 #include <string.h>
 
-// FUNCTION: 0x001bf590
-// Detaches `node` from its parent. A parent left without children is unlinked, taken off the
-// dirty list and moved to the free list; otherwise it is queued on the dirty list.
-void CSphereTree::RemoveChild(SSphereNode *node)
+// FUNCTION: 0x001bf640
+void CSphereQueryTree::Query(const CVec4 *query, SphereQueryFn fn, void *ctx)
 {
-    SSphereNode *parent = node->m_parent;
-    node->m_link.Unlink();
-    parent->m_numChildren--;
-    node->m_parent = 0;
-    if (parent->m_numChildren == 0) {
-        if (parent->m_parent)
-            RemoveChild(parent);
-        else
-            parent->m_link.Unlink();
-        if (parent->m_dirtyLink.m_next) {
-            parent->m_dirtyLink.m_prev->m_next = parent->m_dirtyLink.m_next;
-            parent->m_dirtyLink.m_next->m_prev = parent->m_dirtyLink.m_prev;
-        }
-        parent->m_link.m_next = m_free.m_next;
-        parent->m_link.m_prev = &m_free;
-        m_free.m_next->m_prev = &parent->m_link;
-        m_free.m_next = &parent->m_link;
-        m_numFree++;
-    } else if (!parent->m_dirtyLink.m_next) {
-        parent->m_dirtyLink.m_next = m_dirty.m_next;
-        parent->m_dirtyLink.m_prev = &m_dirty;
-        m_dirty.m_next->m_prev = &parent->m_dirtyLink;
-        m_dirty.m_next = &parent->m_dirtyLink;
+    SSphereHit box;
+    m_query = query;
+    m_callback = fn;
+    m_ctx = ctx;
+    for (SListLink *l = m_roots.m_next; l != &m_roots; l = l->m_next)
+        Visit((SSphereNode *)((char *)l - 0x14), 1);
+    for (SListLink *l = m_pending.m_next; l != &m_pending; l = l->m_next) {
+        SSphereNode *leaf = (SSphereNode *)((char *)l - 0x14);
+        int result = SphereTest(leaf, m_query, &box);
+        if (result)
+            m_callback(leaf, result, &box, m_ctx);
     }
 }
 
@@ -55,23 +41,6 @@ void CSphereQueryTree::Visit(SSphereNode *node, int mode)
         SSphereNode *child = (SSphereNode *)((char *)l - 0x14);
         l = l->m_next;
         Visit(child, result);
-    }
-}
-
-// FUNCTION: 0x001bf640
-void CSphereQueryTree::Query(const CVec4 *query, SphereQueryFn fn, void *ctx)
-{
-    SSphereHit box;
-    m_query = query;
-    m_callback = fn;
-    m_ctx = ctx;
-    for (SListLink *l = m_roots.m_next; l != &m_roots; l = l->m_next)
-        Visit((SSphereNode *)((char *)l - 0x14), 1);
-    for (SListLink *l = m_pending.m_next; l != &m_pending; l = l->m_next) {
-        SSphereNode *leaf = (SSphereNode *)((char *)l - 0x14);
-        int result = SphereTest(leaf, m_query, &box);
-        if (result)
-            m_callback(leaf, result, &box, m_ctx);
     }
 }
 

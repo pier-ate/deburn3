@@ -1,4 +1,10 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
+#define FE_STANDIN_FADE
+#define ONL_ALIGNED_CALLEE
+#define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
+#define ONL_ESCAPE_SCREEN_GLOBALS
 // Harness driver for src/frontend/online/C_vt_003AC094.cpp.
+#define HARNESS_SECOND                  // (q5x) the stand-in headers only declare what the other driver file defines
 #include "frontend/online/screens_C_vt_003AC094.h"
 #include "frontend/widgetmgr.h"
 #define FE_STANDIN_PLAY
@@ -7,15 +13,19 @@
 #include "common/conv.h"
 #include "common/align.h"
 #include "render/graphicsmgr.h"
+#include "frontend/flow_p15.h"
+#include "common/pin.h"
+#include "online_standins.h"
+#include "C_vt_003ABE7C.enter.cpp"
 // g_fe_56F230: defined in src/frontend/online/C_vt_003AC094.cpp (tools/datadefs.py)
 static void (*volatile g_acClob)();
 static volatile int g_acSink[8];
 int *volatile g_acAnyPtr;                // esc418: a pointer the compiler cannot see through
-extern float g_fe_56F228;                      // 0x56F228
+// 0x56F228
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 extern "C" char g_widgetMgrStorage[0x7640];
-char g_widgetMgrStorage[0x7640];
+extern char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern float g_fe_56F208, g_fe_56F1F4;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F208, g_fe_56F1F4
@@ -74,4 +84,47 @@ extern "C" __declspec(dllexport) void HarnessEntry(int k)
         g_screenList.Func_AF090();
     else
         g_screenList.UpdateList();
+}
+
+// ---- the driver of online_005.cpp until q2x (tools/filemerge.py) ----
+void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_highlight };
+static void *volatile g_crtEsc[8];
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
+static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
+PIN_FUNC(Utf8Sink);
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_crtEsc[5] = dst;
+    Utf8Sink(1, src);
+    g_onlClob();
+    g_onlSink[24] += size;
+}
+void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active };
+// 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
+bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+                          CMenuItem *items, bool b1C, float width, bool flag)
+{
+    CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
+    CONV_STACK(list); CONV_STACK(items); CONV_STACK(b1C); CONV_STACK(width);
+    g_onlSink[26] = 1 << flag;
+    g_onlClob();
+    char *p = (char *)this;
+    g_onlSink[27] = p[8] + p[9];
+    g_onlSink[29] = p[10];
+    g_onlSink[28] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
+    return true;
+}
+// Lobby tracker (non-LTCG): pointer arguments escape.
+int LobbyTrackerGetRows(void *tracker) { g_crtEsc[2] = tracker; g_onlClob(); return g_onlSink[30]; }
+int LobbyTrackerSetColumn(void *tracker, int kind, const char *name)
+{ g_crtEsc[3] = tracker; g_crtEsc[4] = (void *)name; g_onlClob(); return g_onlSink[31] + kind; }
+
+PIN_FUNC(LobbyTrackerGetRows);
+PIN_FUNC(LobbyTrackerSetColumn);
+char g_screenStorage[0x1000];
+extern "C" __declspec(dllexport) int HarnessEntry_online_005(const char *name)
+{
+    ALIGN_PROVIDER();
+    return OnlineListOpenOn(g_screenStorage, name);   // 0x6CB4E: push name; push screen; call
 }

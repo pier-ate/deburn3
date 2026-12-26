@@ -94,7 +94,6 @@ struct CIconCell                        // 0x30: the car icon drawn by 0x1C4320
 typedef char CheckSize_CIconCell[sizeof(CIconCell) == 0x30 ? 1 : -1];
 struct CTexture;
 
-extern float g_fe_56F228;               // 0x0056F228 cell text height
 
 class COnlineScreen3AC094 : public CScreen
 {
@@ -141,8 +140,4 @@ public:
     char    m_pad0c1d[0xc20 - 0xc1d];
 };
 
-extern float g_fe_56F230;               // 0x0056F230 colour fall-off per row
-extern float g_fe_56F208;               // 0x0056F208 (p491_fe: the icon cell's pivot x)
-extern float g_fe_56F1F4;               // 0x0056F1F4 (p491_fe: the icon cell's pivot y)
-extern float g_fe_56F20C;              // 0x0056F20C (p472_fe: the list box width 0xAE320 passes to SetupDefault)
 #endif

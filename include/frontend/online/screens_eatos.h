@@ -23,7 +23,6 @@ struct SEaDate
 
 
 // Days per month.
-extern const unsigned g_eaMonthDays[13];        // 0x00392CF4 (entry 0 is not a month)
 
 // An entry of the screen's input list (0x14 bytes).
 struct SEaEntry

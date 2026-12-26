@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/screens_024.cpp.
 #define SS_GLOBALS
 #define SS_FADE
@@ -27,9 +28,8 @@ bool CFeListPos::Next()
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits/separator on the stack (cdecl); a leaf.
 #include "common/inttowstr_comdat.h"
 
-int g_fe_391C8C[16] = { 0, 1, 0x2b8, 0x2b7, 0, 1, 0x1a0, 0x1a1, 0x1a0, 0x1a1 };
 float g_fe_572104[9];
-void *volatile g_escape024[] = { g_fe_391C8C, g_fe_572104 };
+void *volatile g_escape024[] = { g_fe_572104 };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
 bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
@@ -71,7 +71,6 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 // 0xF0910 Release (slot 1, called directly): this=ECX.
 void CB3VOptionsSelectComponent::Release() { ((CSsPinned *)this)->Touch(); }
 bool CPad::IsComboHeld() { return g_ssSink[20] != 0; }
-#include "../../../src/game/game_001.cpp"
 #include "../../../src/game/game_002.cpp"
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).

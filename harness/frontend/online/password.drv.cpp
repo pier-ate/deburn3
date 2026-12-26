@@ -41,11 +41,10 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 void *volatile g_escapeText[] = { &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active };
 CGraphicsManager g_graphicsManager;
 bool g_titleKeySet;
-extern CVec2 g_feOpenTextPos, g_feOpenTextPivot, g_feOpenAnchor, g_feOpenSize;  extern CVec2 g_feOpenPivot;
-extern float g_feOpenUnused;
+extern CVec2 g_feOpenPivot;        // q10x: the four constant vectors are the source's own (kMessagePosition ..)
+float g_feOpenUnused; 
 // esc312: re-escaped g_tourTrack, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape2[] = { &g_graphicsManager, &g_titleKeySet, &g_feOpenTextPos,
-                               &g_feOpenTextPivot, &g_feOpenAnchor, &g_feOpenSize, &g_feOpenPivot, &g_feOpenUnused, &g_tourTrack, &g_tourEvent };
+void *volatile g_escape2[] = { &g_graphicsManager, &g_titleKeySet, &g_feOpenPivot, &g_feOpenUnused, &g_tourTrack, &g_tourEvent };
 static void *volatile g_crtEsc[8];
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }

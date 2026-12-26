@@ -14,8 +14,8 @@ static void (*volatile g_p170fp)() = P170Sink;
 
 extern float g_hudTagHeight;                   // 0x00494E70
 extern unsigned short g_hudTagName[];        // 0x00494E78
-int g_hudCarText[NUM_CARS] = { 1 };     // 0x003A00C8
-int g_hudTrafficText[NUM_TRAFFIC_IDS] = { 1 };  // 0x003A0970
+extern const int g_hudCarText[NUM_CARS] = { 1 };     // 0x003A00C8
+extern const int g_hudTrafficText[NUM_TRAFFIC_IDS] = { 1 };  // 0x003A0970
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[8])  // 0x00647B70
 const CgsID g_carIds[NUM_CARS] = { 1 };         // 0x0039FC90
 const CgsID g_trafficIds[NUM_TRAFFIC_IDS] = { 1 };      // 0x003A06F0
@@ -23,7 +23,7 @@ const CgsID g_trafficIds[NUM_TRAFFIC_IDS] = { 1 };      // 0x003A06F0
 // esc565: un-escaped again: since esc524 fixed DrawTagSprite's pos register, the escape is what keeps DrawTag's
 // car+0x204 load below the g_hudTagHeight store (an address-taken global may alias it): 6 -> MATCH; the other
 // two functions keep their scores (0x18EA50 203, 0x18F060 1203).
-void *volatile harness_escape_p170[] = { g_hudTagName, g_hudCarText, g_trafficCarIds, &g_textBank };
+void *volatile harness_escape_p170[] = { g_hudTagName, (void *)g_hudCarText, g_trafficCarIds, &g_textBank };
 
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 void __fastcall FmSink170(int a, int b) { g_p170 += a + b; }

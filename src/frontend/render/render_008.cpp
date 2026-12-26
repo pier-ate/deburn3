@@ -1,10 +1,65 @@
 // Front-end quad draw callbacks (config/tu_split.csv tu 341, 0xF9650-0xF9C00, .CRT$XCU segment
 // 322: headers H1 H2 H3 H5 H4).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+
+const float krTabHeight     = 32.0f;
+const float krTabLeftWidth  = 38.0f;                                    // the two sizes of the bar: left cap, right cap
+const float krTabRightWidth = 17.0f;
+
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/screen.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
 #include "cg1/twod.h"
 #include "frontend/fefade.h"
+
+// The file's own constants, in the game's order (row 336 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTabBorder           = 2.0f;
+const float krTabTextureWidth     = 64.0f;
+const float krWideTabTextureWidth = 128.0f;
+const float krWideTabRightWidth   = 22.0f;
+const float krWideTabLeftWidth    = 49.0f;
+const float krWideTabStart        = 22.0f;
+const float krWideTabMargin       = 22.0f;
+
+const CVec2 kTabOrigin(0.0f, 0.0f);                                     // 0x004A35E0
+const CVec2 kTabTexture(64.0f, 32.0f);                                  // 0x00409300
+const CVec2 kTabCapTop(0.0f, 0.0f);                                     // 0x004A35E8
+const float krTabHeightX = krTabBorder * 2.0f;                          // 0x00572618 4
+const CVec2 kTabCapBottom(krTabLeftWidth / kTabTexture.x, 1.0f);        // 0x00409308 0.59375
+const CVec2 kTabMiddleTop(krTabLeftWidth / kTabTexture.x, 0.0f);        // 0x004A35F0 0.59375
+const CVec2 kTabMiddleBottom((krTabTextureWidth - krTabRightWidth - 1.0f) / kTabTexture.x, 1.0f); // 0x00409310 0.71875
+const CVec2 kTabEndTop((krTabTextureWidth - krTabRightWidth) / kTabTexture.x, 0.0f); // 0x004A35F8 0.734375
+const CVec2 kTabEndBottom(1.0f, 1.0f);                                  // 0x00409318
+const CVec2 kWideTabTexture(128.0f, 64.0f);                             // 0x00409320
+const CVec2 kWideTabCapTop(krWideTabStart / krWideTabTextureWidth, 0.0f); // 0x00409328
+const CVec2 kWideTabCapBottom((krWideTabRightWidth + krWideTabLeftWidth) / kWideTabTexture.x, 1.0f); // 0x00409330 0.554688
+const CVec2 kWideTabMiddleTop((krWideTabRightWidth + krWideTabLeftWidth) / kWideTabTexture.x, 0.0f); // 0x004A3600 0.554688
+const CVec2 kWideTabMiddleBottom((krWideTabTextureWidth - krWideTabStart - krWideTabMargin) / kWideTabTexture.x, 1.0f); // 0x00409338 0.65625
+const CVec2 kWideTabEndTop((krWideTabTextureWidth - krWideTabStart - krWideTabMargin) / kWideTabTexture.x, 0.0f); // 0x004A3608 0.65625
+const CVec2 kWideTabEndBottom((krWideTabTextureWidth - krWideTabMargin) / krWideTabTextureWidth, 1.0f); // 0x00409340
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants336(float r) { return r * krTabHeight; }
 
 // FUNCTION: 0x000f9650
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx)
@@ -73,20 +128,7 @@ void DrawFeQuad(CFeQuad *quad, void *ctx)
 // (bottom, top: only .x of the bottom one is used as u) and the right cap (bottom, top).
 #define g_feTabTexLarge IN_OBJECT(g_carSlots, 0x5b4, C2DTexture **)  // 0x004645CC (g_carSlots+0x5B4)
 #define g_feTabTexSmall IN_OBJECT(g_carSlots, 0x6ac, C2DTexture **)  // 0x004646C4 (g_carSlots+0x6AC)
-extern CVec2 g_feTabOrigin;             // 0x004A35E0 (0, 0)
-extern CVec2 g_feTabCapTL;              // 0x004A35E8 (0, 0)
 #include "core/vec2init.h"
-extern CVec2 g_feTabCapBR;  // 0x00409308 (0, 1)
-extern CVec2 g_feTabMidB;  // 0x00409310 (0, 1)
-extern CVec2 g_feTabMidT;               // 0x004A35F0 (0, 0)
-extern CVec2 g_feTabEndB;  // 0x00409318 (1, 1)
-extern CVec2 g_feTabEndT;               // 0x004A35F8 (0, 0)
-extern CVec2 g_feTabCapTLL;  // 0x00409328 (22/128, 0)
-extern CVec2 g_feTabCapBRL;  // 0x00409330 (0, 1)
-extern CVec2 g_feTabMidBL;  // 0x00409338 (0, 1)
-extern CVec2 g_feTabMidTL;              // 0x004A3600 (0, 0)
-extern CVec2 g_feTabEndBL;  // 0x00409340 (106/128, 1)
-extern CVec2 g_feTabEndTL;              // 0x004A3608 (0, 0)
 
 // The uvs of the ten strip vertices (bottom, top per column): left cap, the two middle columns with one
 // u, the right cap (or the middle's u again when the panel has no end cap).
@@ -142,11 +184,11 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
     }
     float left, right;
     if (flags & 4) {
-        left = 49.0f;
-        right = 22.0f;
+        left = krWideTabLeftWidth;
+        right = krWideTabRightWidth;
     } else {
-        left = 38.0f;
-        right = 17.0f;
+        left = krTabLeftWidth;
+        right = krTabRightWidth;
     }
     CVec2 pts[10];
     pts[1] = q->pos;
@@ -171,10 +213,10 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
     pts[9].y = pts[1].y;
     CVec2 uvs[10];
     if (flags & 4)
-        SetFeTabUVs(uvs, g_feTabCapTLL, g_feTabCapBRL, g_feTabMidBL, g_feTabMidTL, g_feTabEndBL, g_feTabEndTL,
+        SetFeTabUVs(uvs, kWideTabCapTop, kWideTabCapBottom, kWideTabMiddleBottom, kWideTabMiddleTop, kWideTabEndBottom, kWideTabEndTop,
                     flags);
     else
-        SetFeTabUVs(uvs, g_feTabCapTL, g_feTabCapBR, g_feTabMidB, g_feTabMidT, g_feTabEndB, g_feTabEndT,
+        SetFeTabUVs(uvs, kTabCapTop, kTabCapBottom, kTabMiddleBottom, kTabMiddleTop, kTabEndBottom, kTabEndTop,
                     flags);
     CVec4 colours[10];
     colours[0] = edge;
@@ -191,24 +233,11 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
         Set2DTexture(g_feTabTexLarge);
     else
         Set2DTexture(g_feTabTexSmall);
-    Draw2DColouredVerts(&g_feTabOrigin, pts, 10, uvs, colours);
+    Draw2DColouredVerts(&kTabOrigin, pts, 10, uvs, colours);
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 // (p9x) one start-up part each; the order fits both blocks, 0x409308.. (a part that is not 0) and 0x4A35E0.. (the constant part is 0)
-CVec2 g_feTabOrigin(0.0f, 0.0f);                         // 0x004A35E0
-CVec2 g_feTabCapTL(0.0f, 0.0f);                          // 0x004A35E8
-CVec2 g_feTabCapBR(StartValue(0.59375f), 1.0f);          // 0x00409308
-CVec2 g_feTabMidT(StartValue(0.59375f), 0.0f);           // 0x004A35F0
-CVec2 g_feTabMidB(StartValue(0.71875f), 1.0f);           // 0x00409310
-CVec2 g_feTabEndT(StartValue(0.734375f), 0.0f);          // 0x004A35F8
-CVec2 g_feTabEndB(1.0f, 1.0f);                           // 0x00409318
-CVec2 g_feTabCapTLL(0.171875f, 0.0f);                    // 0x00409328
-CVec2 g_feTabCapBRL(StartValue(0.5546875f), 1.0f);       // 0x00409330
-CVec2 g_feTabMidTL(StartValue(0.5546875f), 0.0f);        // 0x004A3600
-CVec2 g_feTabMidBL(StartValue(0.65625f), 1.0f);          // 0x00409338
-CVec2 g_feTabEndTL(StartValue(0.65625f), 0.0f);          // 0x004A3608
-CVec2 g_feTabEndBL(0.828125f, 1.0f);                     // 0x00409340
 // ==== end of data ====

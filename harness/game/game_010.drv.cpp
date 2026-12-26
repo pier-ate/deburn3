@@ -69,7 +69,6 @@ extern "C" __declspec(dllexport) void HarnessEntryFade() { CallFade(); }
 // ---- StrikeSpriteDraw (0x5C380) / MeasurePromptText (0x5DFD0): globals and stand-ins of the 2D library.
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508] (first of this block: see the note at the top)
 CVec4 g_strikeColours[2];
-extern float g_strikeSlide[];
 float g_breakerRandScale;
 CB3HUDManager g_hudManager;
 C2DTexture *g_2dTexture;
@@ -86,7 +85,7 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
     (void)stage;
 }
 void *g_keep2dSetPalette = (void *)&D3DDevice_SetPalette;
-void *volatile harness_escape_g010b[] = { g_2dCorners, g_2dUVs, g_strikeSlide};
+void *volatile harness_escape_g010b[] = { g_2dCorners, g_2dUVs };
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx);
 void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;
 

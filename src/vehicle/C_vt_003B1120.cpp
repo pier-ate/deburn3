@@ -1,11 +1,27 @@
 // C_vt_003B1120: the game's source file of row 374 of config/xcu/header_profiles.csv. Part of playercarrumble.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
-#include "core/hconst/h1.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h5.h"
-#include "core/hconst/h4.h"
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
 #include "cg1/math_001.h"
@@ -28,6 +44,16 @@
 #include "vehicle/surfaces.h"
 #include "vehicle/entitytable.h"
 #include "traffic/c_vt_003b1188.h"
+
+// The file's own constants, in the game's order (row 374 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPropMinY        = -2.0f;
+const float krPropMinSlope    = -1.0f;
+const float krPropLifeTime    = 10.0f;
+const float krPropMassPerArea = 200.0f;
+const float krPropMaxSpin     = 5.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants374(float r) { return r * krPropMinY + r * krPropMinSlope; }
 #define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
 #include "hud/racestate.h"
 #undef CPlayerCar
@@ -612,9 +638,9 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     b->m_10 = (char *)b + 0x1A4;
     o->pad20c = 1;
     CrashMakeBox((CHull *)b, v);
-    o->m_1f0 = MaxF((o->m_1d0.x - o->m_1e0.x) * (o->m_1d0.z - o->m_1e0.z) * 200.0f, 100.0f);
+    o->m_1f0 = MaxF((o->m_1d0.x - o->m_1e0.x) * (o->m_1d0.z - o->m_1e0.z) * krPropMassPerArea, 100.0f);
     ((CVehicle *)this)->Func_109BB0();
-    o->m_224 = g_worldTime + 10.0f;
+    o->m_224 = g_worldTime + krPropLifeTime;
     CRumbleBufA *a = &o->m_230;
     a->m_head = -1;
     o->m_200 = a;
@@ -630,7 +656,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     vel.y *= 0.5f;
     vel.z = (float)(unsigned)rng.Int() * g_breakerRandScale;
     vel.z -= 0.5f;
-    float t = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * 5.0f;
+    float t = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * krPropMaxSpin;
     vel *= t;
     ((CVehicle *)this)->SetVelocity(vel);
     float top = o->m_1d0.y;

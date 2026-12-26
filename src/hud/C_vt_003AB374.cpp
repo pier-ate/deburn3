@@ -1,26 +1,47 @@
 // Letterbox widget (provisional; config/tu_split.csv tu 98, 0x509B0-0x511C0, .CRT$XCU seg 92,
 // vtable 0x3AB374). 0x50BB0 in the start list is not a function: it is the middle of Rebuild.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "hud/letterboxwidget.h"
 #include "core/conv.h"
 
 #include <float.h>
 #include "render/graphicsmgr.h"
 
+// The file's own constants, in the game's order (row 105 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPromptTextHeight = 36.0f;
+
+const CVec2 kTopBarPosition(0.0f, 0.0f);                                // 0x004A2570
+const CVec2 kTopPanelSize(krScreenWidth, krGameScreenHeightInLines * krTopBarShare); // 0x0054F7C8 640 60
+const CVec2 kBarLineSize(krScreenWidth, 2.0f);                          // 0x003FD170 640
+const CVec2 kBottomBarPosition(0.0f, krGameScreenHeightInLines * krBottomBarShare); // 0x004A2580 (0, 420): only y is computed
+const CVec2 kBottomBarWidthAndHeight(krScreenWidth, krGameScreenHeightInLines * krTopBarShare); // 0x0054F7B0 640 60
+const CVec2 kInverseBarSize(1.0f / krScreenWidth, 1.0f / (krGameScreenHeightInLines * krTopBarShare)); // 0x0054F798 0.0015625 0.0166667
+const CVec2 kTextLeftEdge(krScreenRight, krGameScreenHeightInLines * krBottomBarShare - 16.0f); // 0x0054F7A0 610 404
+
 // TU-local data (seg 92: entries 1554-1559).
-static CVec2 s_topPos(0.0f, 0.0f);                                  // 0x004A2570 (statically zero)
-static CVec2 s_bottomPos(0.0f, kScreenHeight * 0.875f);             // 0x004A2580
-static CVec2 s_topSize(kScreenWidth, kScreenHeight * 0.125f);       // 0x0054F7C8
-static CVec2 s_bottomSize(kScreenWidth, kScreenHeight * 0.125f);    // 0x0054F7B0
-static CVec2 s_promptPos(kScreenWidth - 30.0f, kScreenHeight * 0.875f - 16.0f);   // 0x0054F7A0
-static CVec2 s_lineSize(kScreenWidth, 2.0f);                        // 0x003FD170
 
 // Text id of each racer message (CRaceProgress +0x250), 0x0039E978..0x0039E9C8 (g_modeTextIdsOff2 follows).
-extern const int g_messageTextIds[20] =
-{
-    0x697, 0x699, 0x69B, 0x69D, 0x69F, 0x6A1, 0x6A3, 0x6A5, 0x6A7, 0x6A9,
-    0x6AB, 0x6AD, 0x6AF, 0x6B1, 0x6B3, 0x6B5, 0x6B7, 0x6B9, 0x6BB, 0x6BD,
-};
 
 // Draw2DSprite 0x001C1930: frontend/fespritecore.h (via hud/hudwidget.h), stored through HudDrawFn.
 
@@ -95,7 +116,7 @@ void CLetterboxWidget::Rebuild(int mode)
             white.z = 1.0f;
             white.w = 1.0f;
             CVec2 pivot(0.0f, 0.0f);
-            m_topBar->SetImage(&s_topPos, &pivot, &s_topSize, &white, g_feTexture464658, &g_uvTopLeft,
+            m_topBar->SetImage(&kTopBarPosition, &pivot, &kTopPanelSize, &white, g_feTexture464658, &g_uvTopLeft,
                                &g_uvBottomRight, 0);
         }
         {
@@ -104,7 +125,7 @@ void CLetterboxWidget::Rebuild(int mode)
             white.z = 1.0f;
             white.w = 1.0f;
             CVec2 pivot(0.0f, 0.0f);
-            m_bottomBar->SetImage(&s_bottomPos, &pivot, &s_bottomSize, &white, g_feTexture464658,
+            m_bottomBar->SetImage(&kBottomBarPosition, &pivot, &kBottomBarWidthAndHeight, &white, g_feTexture464658,
                                   &g_uvTopLeft, &g_uvBottomRight, 0);
         }
         int id = RaceMessageId(m_progress);
@@ -113,9 +134,9 @@ void CLetterboxWidget::Rebuild(int mode)
     } else {
         CVec4 black;                        // one variable for both bars
         CHudSprite *top = m_topBar;
-        SetPlainSprite(top, s_topPos, s_topSize, SetColour(black, 0.0f, 0.0f, 0.0f, 1.0f));
+        SetPlainSprite(top, kTopBarPosition, kTopPanelSize, SetColour(black, 0.0f, 0.0f, 0.0f, 1.0f));
         CHudSprite *bottom = m_bottomBar;
-        SetPlainSprite(bottom, s_bottomPos, s_bottomSize, SetColour(black, 0.0f, 0.0f, 0.0f, 1.0f));
+        SetPlainSprite(bottom, kBottomBarPosition, kBottomBarWidthAndHeight, SetColour(black, 0.0f, 0.0f, 0.0f, 1.0f));
     }
 
     {   // matching: `edge` is in scope for the prompt too, so the prompt's colour gets another stack slot
@@ -124,7 +145,7 @@ void CLetterboxWidget::Rebuild(int mode)
     {
         CVec4 outer;
         CVec2 anchor;
-        anchor = CVec2(s_topPos.x, s_topSize.y + s_topPos.y);
+        anchor = CVec2(kTopBarPosition.x, kTopPanelSize.y + kTopBarPosition.y);
         outer.x = 0.0f;
         outer.y = 0.0f;
         outer.z = 0.0f;
@@ -134,12 +155,12 @@ void CLetterboxWidget::Rebuild(int mode)
         edge.z = 1.0f;
         edge.w = 1.0f;
         CVec2 pivot(0.0f, 0.0f);
-        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &s_lineSize, &edge, 0.0f, &outer);
+        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &kBarLineSize, &edge, 0.0f, &outer);
     }
     {
         CVec4 centre;
         CVec2 anchor;
-        anchor = CVec2(s_bottomPos.x, s_bottomSize.y + s_bottomPos.y);
+        anchor = CVec2(kBottomBarPosition.x, kBottomBarWidthAndHeight.y + kBottomBarPosition.y);
         edge.x = 0.0f;
         edge.y = 0.0f;
         edge.z = 0.0f;
@@ -149,7 +170,7 @@ void CLetterboxWidget::Rebuild(int mode)
         centre.z = 1.0f;
         centre.w = 1.0f;
         CVec2 pivot(0.0f, 1.0f);
-        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &s_lineSize, &centre, 0.0f, &edge);
+        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &kBarLineSize, &centre, 0.0f, &edge);
     }
 
     // The prompt starts transparent: laid out when there is a message, an empty sprite otherwise.
@@ -158,11 +179,11 @@ void CLetterboxWidget::Rebuild(int mode)
         clear.x = clear.y = clear.z = clear.w = 0.0f;
         if (text) {
             CVec2 one(1.0f, 1.0f);
-            m_prompt->SetPromptText(g_graphicsManager.m_font, &s_promptPos, &one, &clear, 1, 1, 0, 36.0f, text, 1, FLT_MAX);
+            m_prompt->SetPromptText(g_graphicsManager.m_font, &kTextLeftEdge, &one, &clear, 1, 1, 0, krPromptTextHeight, text, 1, FLT_MAX);
             view->pools[pool].flags = 0;
             return;
         }
-        SetPlainSprite(m_prompt, s_promptPos, CVec2(1.0f, 1.0f), clear);
+        SetPlainSprite(m_prompt, kTextLeftEdge, CVec2(1.0f, 1.0f), clear);
         view->pools[pool].flags = 1;
     }
     }
@@ -199,25 +220,25 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
         t = 1.0f - t;
     float k = t * one;      // matching: a new value for the compiler's register order; no instruction comes out (m8h)
 
-    CVec2 topMove(k * 0.0f, s_topSize.y * k);
-    CVec2 at = s_topPos;
+    CVec2 topMove(k * 0.0f, kTopPanelSize.y * k);
+    CVec2 at = kTopBarPosition;
     at -= topMove;
     m_topBar->pos = at;
-    m_topLine->pos = LineAt(s_topPos, at, s_topSize.y);
+    m_topLine->pos = LineAt(kTopBarPosition, at, kTopPanelSize.y);
 
     CVec2 bottomMove;
-    bottomMove.y = s_bottomSize.y;
+    bottomMove.y = kBottomBarWidthAndHeight.y;
     bottomMove.x = k * 0.0f;
     bottomMove.y *= k;
-    at = s_bottomPos;
+    at = kBottomBarPosition;
     at += bottomMove;
     m_bottomBar->pos = at;
-    m_bottomLine->pos = LineAt(s_bottomPos, at, -2.0f);
+    m_bottomLine->pos = LineAt(kBottomBarPosition, at, -2.0f);
     m_bottomBar->pos = at + bottomMove;
 
     if (!(view->pools[pool].flags & 1)) {
-        CVec2 pos = s_promptPos;
-        pos += CVec2(k * 0.0f, (kScreenHeight - s_promptPos.y) * k);
+        CVec2 pos = kTextLeftEdge;
+        pos += CVec2(k * 0.0f, (kScreenHeight - kTextLeftEdge.y) * k);
         pos -= m_prompt->size;
         CHudSprite *prompt = m_prompt;
         prompt->pos = pos;

@@ -1,5 +1,26 @@
 // Score light/shadow view (config/tu_split.csv score_007, 0x19A3E0-0x19A9E0; partial: only
 // 0x19A3E0 so far). See include/score/scoreshadow.h.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "score/scoreshadow.h"
 #include "game/racers.h"
@@ -10,6 +31,28 @@
 #include "game/raceobj.h"
 #include "race/playerflow.h"
 #include "world/trafficnet.h"
+
+// The file's own constants, in the game's order (row 497 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krShadowPlaneOffset = 0.06f;                                // shadow caster: the third argument of DrawShadow
+const float krShadowValueA      = 1.25f;                                // A to D: no reader found, the meaning is not known
+const float krShadowValueB      = 5.0f;
+const float krShadowGrowth      = 0.4f;                                 // the shadow grows with the height above the ground
+const float krShadowValueC      = 0.7f;
+const float krShadowValueD      = 0.4f;
+const float krShadowRange200    = 200.0f;                               // five distances, of which the squares are taken below; no reader found
+const float krShadowRange40     = 40.0f;
+const float krShadowRange15     = 15.0f;
+const float krShadowRange30     = 30.0f;
+const float krShadowRange50     = 50.0f;
+
+const float krFar200Sq = krShadowRange200 * krShadowRange200;           // 0x0060E670 40000
+const float krFar40Sq = krShadowRange40 * krShadowRange40;              // 0x0060E6C4 1600
+const float krFar15Sq = krShadowRange15 * krShadowRange15;              // 0x0060E678 225
+const float krLimit30Sq = krShadowRange30 * krShadowRange30;            // 0x0060E65C 900
+const float krShadowFar50SquaredDistance = krShadowRange50 * krShadowRange50; // 0x0060E660 2500
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants497(float r) { return r * krShadowValueA + r * krShadowValueB + r * krShadowValueC + r * krShadowValueD; }
 
 class CWorldStream;
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (world/worldstream.h; stride 0x1CC)
@@ -109,10 +152,10 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
             continue;
         if (RawAt<int>(r, 0x1920) == 0) {
             if (((CPlayerFlow *)((char *)&g_game + 0x28980 + view * 0xC50))->CanContinue()) {
-                ((CScoreShadowCaster *)(r + 0x10))->DrawShadow(&CVec4(RawAt<CVec4>(r, 0x520).v), RawAt<float>(r, 0x52C), 0.06f);
+                ((CScoreShadowCaster *)(r + 0x10))->DrawShadow(&CVec4(RawAt<CVec4>(r, 0x520).v), RawAt<float>(r, 0x52C), krShadowPlaneOffset);
             }
         } else {
-            ((CScoreShadowCaster *)(r + 0x10))->DrawShadow(&CVec4(RawAt<CVec4>(r, 0x520).v), RawAt<float>(r, 0x52C), 0.06f);
+            ((CScoreShadowCaster *)(r + 0x10))->DrawShadow(&CVec4(RawAt<CVec4>(r, 0x520).v), RawAt<float>(r, 0x52C), krShadowPlaneOffset);
         }
     }
     char *tw = (char *)&g_trafficSystem;
@@ -127,13 +170,13 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
         char *model = RawAt<char *>(tw, 0x343F0 + (unsigned char)d[0x176] * 4);
         if (!model)
             continue;
-        ((CScoreShadowCaster *)(d + 0x70))->DrawShadow((const CVec4 *)(d + 0x80), RawAt<float>(model, 0x18), 0.06f);
+        ((CScoreShadowCaster *)(d + 0x70))->DrawShadow((const CVec4 *)(d + 0x80), RawAt<float>(model, 0x18), krShadowPlaneOffset);
     }
     for (int i = 0; i < g_hudCarCount; i++) {
         char *c = (char *)g_hudCars[i];
         if (!c[0x13BB])
             continue;
-        ((CScoreShadowCaster *)(c + 0x1360))->DrawShadow(&CVec4(RawAt<CVec4>(c, 0x1870).v), RawAt<float>(c, 0x187C), 0.06f);
+        ((CScoreShadowCaster *)(c + 0x1360))->DrawShadow(&CVec4(RawAt<CVec4>(c, 0x1870).v), RawAt<float>(c, 0x187C), krShadowPlaneOffset);
     }
     SetAlphaBlendStages();
 }
@@ -176,7 +219,7 @@ void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
         b.from = a.from;
         b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
         b.from.z = RawAt<float>(c, 0xBF8);
-        age = age * 0.4f + 1.0f;        // the shadow grows with the height above the ground...
+        age = age * krShadowGrowth + 1.0f;        // the shadow grows with the height above the ground...
         a.to = a.to * age;
         a.from = a.from * age;
         b.to = b.to * age;

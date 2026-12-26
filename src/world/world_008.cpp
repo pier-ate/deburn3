@@ -1,9 +1,33 @@
 // Traffic junction lanes (config/tu_split.csv, 0x19B890-0x19C640, .CRT$XCU segment; header blocks
 // H1 H2 H3 H5 H4). Only the small helpers at the end of the TU are decompiled so far.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/conv.h"
 #include "world/trafficjunction.h"
 #include "world/trafficnode.h"
+
+// The file's own constants, in the game's order (row 505 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krStoppedSpeed  = 0.1f;
+const float krWreckStayTime = 19.0f;
+const float krOffTrackTime  = 12.0f;
+const float krUnseenTime    = 3.0f;
 
 // Full view of the lane set (CJunctionLaneSet only declares the first four lanes' arrays).
 struct CJunctionLaneSetFull
@@ -81,13 +105,13 @@ void CTrafficJunction::Update(bool flag, float now)
         unsigned char c = m_15;
         if (c != TRAFFICCAR_NONE) {
             car = GetTrafficCar(c);
-            if (car->m_2C < 0.1f) {
+            if (car->m_2C < krStoppedSpeed) {
                 if (!m_19) {
                     m_04 = now;
                     m_19 = 1;
                 // m3s: equal arms, matching only (no code): `car` is dereferenced above, so it is never null here; the
                 // extra use gives the difference XMM0 and moves now / 0.1f to XMM1 / XMM2
-                } else if ((car ? now - m_04 : now - m_04) > 19.0f) {
+                } else if ((car ? now - m_04 : now - m_04) > krWreckStayTime) {
                     m_17 = c;
                     m_15 = TRAFFICCAR_NONE;
                     m_19 = 0;
@@ -110,12 +134,12 @@ void CTrafficJunction::Update(bool flag, float now)
         if (m_16 == TRAFFICCAR_NONE)
             return;
         car = GetTrafficCar(m_16);
-        if (!(car->m_2C < 0.1f))
+        if (!(car->m_2C < krStoppedSpeed))
             return;
         if (!m_1A) {
             m_08 = now;
             m_1A = 1;
-        } else if (now - m_08 > 12.0f)
+        } else if (now - m_08 > krOffTrackTime)
             goto lane3go;
         if (!JunctionAllClear(this, 0))
             return;
@@ -144,7 +168,7 @@ void CTrafficJunction::Update(bool flag, float now)
         bool a = FrontBlocked(this, l);
         CTrafficCar *fc = FirstCar(2);
         bool b = (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK)) && LaneIsClear(l, 2) && LanesBeyondClear(this, l);
-        if (((dt > 3.0f && a) || b)) {
+        if (((dt > krUnseenTime && a) || b)) {
             if (JunctionAllClear(this, -1)) {
                 m_17 = TRAFFICCAR_NONE;
                 m_1B = 0;
@@ -189,7 +213,7 @@ void CTrafficJunction::Update(bool flag, float now)
         bool a = FrontBlocked(this, l);
         CTrafficCar *fc = FirstCar(3);
         bool b = (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK)) && LaneIsClear(l, 3) && LanesBeyondClear(this, l);
-        if (((dt > 3.0f && a) || b)) {
+        if (((dt > krUnseenTime && a) || b)) {
             if (JunctionAllClear(this, -1)) {
                 m_18 = TRAFFICCAR_NONE;
                 m_17 = TRAFFICCAR_NONE;

@@ -2,6 +2,34 @@
 // share (config/tu_split.csv tu 203, 0x78D50-0x7A02F; no .CRT$XCU segment). The screen's Slot0
 // is at 0x79320. Not yet decompiled here: 0x78DD0 (1360 bytes), 0x79360, 0x79590, 0x79720,
 // 0x79880, 0x79A00, 0x79B20, 0x79BF0, 0x79DB0, 0x79FF0.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 207 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants207(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"
@@ -44,6 +72,209 @@ void COption::InitRange(const COptionRange *range, int textId, char b, int c)
     m_0e = b;
     m_10 = c;
     m_04 = 0;
+}
+
+CgsID PickRandomTrackA();
+CgsID __stdcall PickRandomTrackAInRegion(int region);
+extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+
+// ---- 0x78DD0 (placed here: it uses the helpers above). The screen g_screenMgr.m_s2A08 (the "view"
+// CScreenView2A08 in p17_fe.h is the game's own name for this object; callers are in flow_018).
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C a front-end screen object
+
+// CIdList::IsEnabled (0x1575A0) on the track list, as an inline copy.
+static __forceinline bool TrackListEnabled(CgsID id)
+{
+    for (int i = 0; i < g_game.trackList.count; i++) {
+        if (g_game.trackList.ids[i] == id)
+            return g_game.trackList.enabled[i] != 0;
+    }
+    return true;
+}
+
+// TrackAvailable with CIdList::IsEnabled / Find and FindTrackIndex written out, as 0x78DD0 has them inlined
+// (esc251: decompdecomp's form).
+static __forceinline bool TrackAvailableInl(CgsID id)
+{
+    char name[13];                      // 12 characters and the terminator
+    CgsIDToString(id, name);
+    if (name[3] == 'M')
+        return false;
+    if (TrackListEnabled(id))
+        return false;
+    if (IdListIndexOf(&g_game.trackList, id) < 0)
+        return false;
+    int variant = TrackIndexOf(id);
+    return variant == -1 || g_calculatedData.m_trackOpen[variant];
+}
+
+// TrackIdRegion (assets/trackregion.h) with the 13-byte name buffer: the header's name[16] makes 0x78DD0's frame 8 bigger.
+static __forceinline int TrackIdRegion13(CgsID id)
+{
+    char name[13];
+    CgsIDToString(id, name);
+    switch (name[0]) {
+    case 'A':
+        return REGION_AS;
+    case 'E':
+        return REGION_EU;
+    }
+    return name[0] == 'U' ? REGION_US : REGION_NONE;
+}
+
+// The track filter both loops of 0x78DD0 share: skip names with an 'M' in the fourth character, tracks
+// that are enabled already or not in the list, and variants that are not open.
+static __forceinline bool TrackAvailable(CgsID id)
+{
+    char name[16];
+    CgsIDToString(id, name);
+    if (name[3] == 'M')
+        return false;
+    if (g_game.trackList.IsEnabled(id))
+        return false;
+    if (g_game.trackList.Find(id) < 0)
+        return false;
+    int t = FindTrackIndex(id);
+    return t == -1 || g_calculatedData.m_trackOpen[t];
+}
+CgsID PickRandomTrackA();
+CgsID __stdcall PickRandomTrackAInRegion(int region);
+
+// FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z
+// h15d 17 -> 0: both inlined name buffers are 13 bytes (15; one alone changes nothing), and each track loop has its own
+// counter (0). The older notes' "8 bytes that follow the convention" were the buffers' rounding.
+// (Older history: esc629: the unused frame dword comes from the
+// first (vehicle) do-while: without the loop the frame is the game's 0x28, and dropping only the `text` store (one register
+// less in the loop) also gives 0x28, while every text form (ternary, if/else, inline Txt helper, no i<0 arm) and a
+// two-dword CgsID copy keep 0x30: a spill home reserved under register pressure and never used, so the source differs in
+// what the loop keeps live (0 in ESI, 1 in EDX, 0x2CB in EDI across it), not in the loop body; esc582: 17, the unused dword is at
+// [esp+0xc] (frame +0); the CgsIDToString/PickRandomTrackA DIFF conv lines are probe noise (same bodies); no change
+// from a `mode` copy, an outer CgsID id, no screen local; text as a ternary / if-else 26, switch stores 100, v as an
+// if 78; replacing TrackListEnabled / IdListIndexOf / TrackIndexOf by calls keeps the 17 slot rows; permuter 600 s; esc251: 610 -> 17 with decompdecomp's body (TrackAvailableInl: CIdList::IsEnabled/Find and the variant search written out; FindTrackIndex as an inline j loop; region/t declared once for both loops; the text id as an if) and the driver escaping g_feFade.m_screen/55927F/timer/phase (41 without it). esc291: only the frame is left: the game's 0x28 frame (3 pushes) holds region at +0x0, t at +0x4 and the two 16-byte name buffers at +0x8/+0x18 (four inlined CgsIDToString buffers share them); ours is 0x30 with an unused dword at +0x0 (region +0x8, buffers +0xC/+0x1C, then 4 bytes of rounding): some 4-byte local keeps a slot it never uses; no change from region/t declaration order or placement (top, after i, for-scoped region), a `CgsID *pid` copy, `const CgsID &id` (187), no id local (142), for-scoped t (25). Older note: logic follows the disassembly; this arrives on the stack (the game has this=EBX direct, value=EAX, no `and esp`) so the whole frame and every home differ; tried: unrolled for vs do-while (rolled, 651 -> 615 diff lines), TrackAvailable forceinline helper)
+// esc669: 17, no change: the vehicle loop's counter shared with `region` or with `t` (one variable for both
+// loops), and `text` as one function-scope variable for both loops (alone or with either sharing): identical code.
+// f4d: 17 kept (58 variants). Two separate facts about the frame. (1) Slot ORDER: the game has region at +0 and t at
+// +4; ours has t at +4 and region at +8. With one block-scoped counter per track loop (`for (int t1 ..)` in the
+// region loop, `for (int t2 ..)` in the else arm, either or both) the two counters share one slot BEHIND region
+// (region +4, t +8), the game's relative order; scored 25 only because all rows then sit 4 higher, so the function-
+// scope `t` stays until (2) is solved. (2) The extra 8 bytes (dword at +0, 4 at the top): esc629's "0x28" variants (no
+// vehicle loop, no text store, no id copy) are NOT the game's frame: each also changes the convention to `this` on the
+// stack (`push ebx; mov ebx,[esp+0x30]`, ret 4), 4 pushes + 0x28. Every variant that keeps this=EBX has 0x30: text
+// before the copy, IsLocked written out, continue form, list-Add member helper (68), SId2 struct / memcpy / local
+// CgsID copy, `this` instead of `p`, no `screen` local, a `mode` copy, other constants at each store after the loop
+// (the 0 / 1 / 0x2CB register constants are not it), no region loop, no else arm, no switch, no variant search, the
+// driver passing a global like the game's caller 0x6C8B0. So the 8 bytes follow the register-`this` convention
+// itself, not a local of this body. Untested (needs p17_fe.h + flow_018): the function as a non-member / static
+// member taking the view pointer.
+// Sets the screen up (this=EBX, value=EAX = the mode): lists the unlocked cars, one random track per
+// region (US, EU, AS) and the tracks of the chosen region, then builds the menu for the mode.
+bool CScreenView2A08::Func_78DD0(int value)
+{
+    char *p = (char *)this;
+#define F(T, off) (*(T *)(p + (off)))
+    F(int, 0x20) = value;
+    if (g_feFade.m_screen == g_fe_559F8C) {
+        g_feFade.Reset();
+        g_feFade.m_19fd = false;
+    }
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
+    F(short, 0xC8) = 0;
+    F(short, 0xCA) = 4;
+    if (F(int, 0x6C0) > 4)
+        F(int, 0x6C0) = 4;
+    F(int, 0x518) = 0x2CB;
+    F(CgsID, 0x1E8) = PickRandomUnlocked();
+    F(int, 0x6B0) = 1;
+    int i = 0;
+    do {        // rolled in the game (a do-while keeps the loop from unrolling)
+        if (!IsLocked(i)) {
+            F(CgsID, 0x1E8 + F(int, 0x6B0) * 8) = g_vehicleIds[i];
+            int text = i + 0x5AD;
+            if (i < 0)
+                text = 0x47B;
+            F(int, 0x518 + F(int, 0x6B0) * 4) = text;
+            F(int, 0x6B0)++;
+        }
+        i++;
+    } while (i < 100);
+    if (F(int, 0x6BC) >= F(int, 0x6B0))
+        F(int, 0x6BC) = 0;
+    F(int, 0xCC) = 3;
+    F(int, 0xDC) = 0x2CB;
+    F(int, 0xEC) = 1;
+    int region;
+    for (region = 0; region < 3; region++) {
+        for (int t = 0; t < g_game.trackList.count; t++) {
+            CgsID id = g_game.trackList.ids[t];
+            if (!TrackAvailableInl(id))
+                continue;
+            if (TrackIdRegion13(id) == region) {
+                F(int, 0xCC + F(int, 0xEC) * 4) = region;
+                int text;
+                switch (region) {
+                case 0:  text = 0x2CC; break;
+                case 1:  text = 0x2CD; break;
+                case 2:  text = 0x2CE; break;
+                default: text = 0;     break;
+                }
+                F(int, 0xDC + F(int, 0xEC) * 4) = text;
+                F(int, 0xEC)++;
+                break;
+            }
+        }
+    }
+    if (F(int, 0x6B4) >= F(int, 0xEC))
+        F(int, 0x6B4) = 0;
+    F(int, 0x190) = 0x2CB;
+    if (F(int, 0x6B4) == 0) {
+        F(CgsID, 0xF0) = PickRandomTrackA();
+        F(int, 0x1E0) = 1;
+    } else {
+        region = F(int, 0xCC + F(int, 0x6B4) * 4);
+        F(CgsID, 0xF0) = PickRandomTrackAInRegion(region);
+        F(int, 0x1E0) = 1;
+        for (int t = 0; t < g_game.trackList.count; t++) {
+            CgsID id = g_game.trackList.ids[t];
+            if (!TrackAvailableInl(id))
+                continue;
+            if (TrackIdRegion13(id) == region) {
+                F(CgsID, 0xF0 + F(int, 0x1E0) * 8) = id;
+                int v = -1;
+                for (int j = 0; j < kNumTrackVariants; j++) {
+                    if (g_trackVariants[j] == id) {
+                        v = j;
+                        break;
+                    }
+                }
+                F(int, 0x190 + F(int, 0x1E0) * 4) = v > -1 ? g_optionTextIds[v] : 0x4E9;
+                F(int, 0x1E0)++;
+            }
+        }
+    }
+    if (F(int, 0x6B8) >= F(int, 0x1E0))
+        F(int, 0x6B8) = 0;
+    C_vt_003AC0F8 *screen = (C_vt_003AC0F8 *)this;
+    switch (F(int, 0x20)) {
+    case 2:
+    case 3:
+        screen->ShowMenuOneCol(0);
+        break;
+    default:
+        screen->ShowMenuThreeCols(0);
+        break;
+    case 1:
+        screen->ShowMenuTwoCols(0);
+        break;
+    }
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    F(int, 0x6C4) = 0;
+    return true;
+#undef F
 }
 
 // FUNCTION: 0x00079320
@@ -127,21 +358,6 @@ void C_vt_003AC0F8::Func_79360()
         Func_79590();
 }
 
-// FUNCTION: 0x00079ff0
-// Empties a menu screen's item list (every id set to the placeholder text 0x128).
-void CMenuScreen::Reset()
-{
-    m_cursor = 0;
-    m_count = 0;
-    m_titleId = 0x128;
-    for (int i = 0; i < 10; i++) {
-        m_textIds[i] = 0x128;
-        m_alwaysEnabled[i] = true;
-        m_multiOnly[i] = false;
-    }
-    m_singlePad = false;
-}
-
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
 // COption::InitChoice / InitRange as the game inlines them into the menu builders below.
@@ -166,10 +382,6 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
     o->m_10 = c;
     o->m_04 = 0;
 }
-
-CgsID PickRandomTrackA();
-CgsID __stdcall PickRandomTrackAInRegion(int region);
-extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 static const int kVariantMode0[3]  = { 0, 1, 3 };       // 0x3900E0
 static const int kVariantMode1[2]  = { 0, 1 };          // 0x3900EC
@@ -509,201 +721,19 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
     return id;
 }
 
-// ---- 0x78DD0 (placed here: it uses the helpers above). The screen g_screenMgr.m_s2A08 (the "view"
-// CScreenView2A08 in p17_fe.h is the game's own name for this object; callers are in flow_018).
-#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C a front-end screen object
-
-// CIdList::IsEnabled (0x1575A0) on the track list, as an inline copy.
-static __forceinline bool TrackListEnabled(CgsID id)
+// FUNCTION: 0x00079ff0
+// Empties a menu screen's item list (every id set to the placeholder text 0x128).
+void CMenuScreen::Reset()
 {
-    for (int i = 0; i < g_game.trackList.count; i++) {
-        if (g_game.trackList.ids[i] == id)
-            return g_game.trackList.enabled[i] != 0;
+    m_cursor = 0;
+    m_count = 0;
+    m_titleId = 0x128;
+    for (int i = 0; i < 10; i++) {
+        m_textIds[i] = 0x128;
+        m_alwaysEnabled[i] = true;
+        m_multiOnly[i] = false;
     }
-    return true;
-}
-
-// TrackAvailable with CIdList::IsEnabled / Find and FindTrackIndex written out, as 0x78DD0 has them inlined
-// (esc251: decompdecomp's form).
-static __forceinline bool TrackAvailableInl(CgsID id)
-{
-    char name[13];                      // 12 characters and the terminator
-    CgsIDToString(id, name);
-    if (name[3] == 'M')
-        return false;
-    if (TrackListEnabled(id))
-        return false;
-    if (IdListIndexOf(&g_game.trackList, id) < 0)
-        return false;
-    int variant = TrackIndexOf(id);
-    return variant == -1 || g_calculatedData.m_trackOpen[variant];
-}
-
-// TrackIdRegion (assets/trackregion.h) with the 13-byte name buffer: the header's name[16] makes 0x78DD0's frame 8 bigger.
-static __forceinline int TrackIdRegion13(CgsID id)
-{
-    char name[13];
-    CgsIDToString(id, name);
-    switch (name[0]) {
-    case 'A':
-        return REGION_AS;
-    case 'E':
-        return REGION_EU;
-    }
-    return name[0] == 'U' ? REGION_US : REGION_NONE;
-}
-
-// The track filter both loops of 0x78DD0 share: skip names with an 'M' in the fourth character, tracks
-// that are enabled already or not in the list, and variants that are not open.
-static __forceinline bool TrackAvailable(CgsID id)
-{
-    char name[16];
-    CgsIDToString(id, name);
-    if (name[3] == 'M')
-        return false;
-    if (g_game.trackList.IsEnabled(id))
-        return false;
-    if (g_game.trackList.Find(id) < 0)
-        return false;
-    int t = FindTrackIndex(id);
-    return t == -1 || g_calculatedData.m_trackOpen[t];
-}
-
-// FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z
-// h15d 17 -> 0: both inlined name buffers are 13 bytes (15; one alone changes nothing), and each track loop has its own
-// counter (0). The older notes' "8 bytes that follow the convention" were the buffers' rounding.
-// (Older history: esc629: the unused frame dword comes from the
-// first (vehicle) do-while: without the loop the frame is the game's 0x28, and dropping only the `text` store (one register
-// less in the loop) also gives 0x28, while every text form (ternary, if/else, inline Txt helper, no i<0 arm) and a
-// two-dword CgsID copy keep 0x30: a spill home reserved under register pressure and never used, so the source differs in
-// what the loop keeps live (0 in ESI, 1 in EDX, 0x2CB in EDI across it), not in the loop body; esc582: 17, the unused dword is at
-// [esp+0xc] (frame +0); the CgsIDToString/PickRandomTrackA DIFF conv lines are probe noise (same bodies); no change
-// from a `mode` copy, an outer CgsID id, no screen local; text as a ternary / if-else 26, switch stores 100, v as an
-// if 78; replacing TrackListEnabled / IdListIndexOf / TrackIndexOf by calls keeps the 17 slot rows; permuter 600 s; esc251: 610 -> 17 with decompdecomp's body (TrackAvailableInl: CIdList::IsEnabled/Find and the variant search written out; FindTrackIndex as an inline j loop; region/t declared once for both loops; the text id as an if) and the driver escaping g_feFade.m_screen/55927F/timer/phase (41 without it). esc291: only the frame is left: the game's 0x28 frame (3 pushes) holds region at +0x0, t at +0x4 and the two 16-byte name buffers at +0x8/+0x18 (four inlined CgsIDToString buffers share them); ours is 0x30 with an unused dword at +0x0 (region +0x8, buffers +0xC/+0x1C, then 4 bytes of rounding): some 4-byte local keeps a slot it never uses; no change from region/t declaration order or placement (top, after i, for-scoped region), a `CgsID *pid` copy, `const CgsID &id` (187), no id local (142), for-scoped t (25). Older note: logic follows the disassembly; this arrives on the stack (the game has this=EBX direct, value=EAX, no `and esp`) so the whole frame and every home differ; tried: unrolled for vs do-while (rolled, 651 -> 615 diff lines), TrackAvailable forceinline helper)
-// esc669: 17, no change: the vehicle loop's counter shared with `region` or with `t` (one variable for both
-// loops), and `text` as one function-scope variable for both loops (alone or with either sharing): identical code.
-// f4d: 17 kept (58 variants). Two separate facts about the frame. (1) Slot ORDER: the game has region at +0 and t at
-// +4; ours has t at +4 and region at +8. With one block-scoped counter per track loop (`for (int t1 ..)` in the
-// region loop, `for (int t2 ..)` in the else arm, either or both) the two counters share one slot BEHIND region
-// (region +4, t +8), the game's relative order; scored 25 only because all rows then sit 4 higher, so the function-
-// scope `t` stays until (2) is solved. (2) The extra 8 bytes (dword at +0, 4 at the top): esc629's "0x28" variants (no
-// vehicle loop, no text store, no id copy) are NOT the game's frame: each also changes the convention to `this` on the
-// stack (`push ebx; mov ebx,[esp+0x30]`, ret 4), 4 pushes + 0x28. Every variant that keeps this=EBX has 0x30: text
-// before the copy, IsLocked written out, continue form, list-Add member helper (68), SId2 struct / memcpy / local
-// CgsID copy, `this` instead of `p`, no `screen` local, a `mode` copy, other constants at each store after the loop
-// (the 0 / 1 / 0x2CB register constants are not it), no region loop, no else arm, no switch, no variant search, the
-// driver passing a global like the game's caller 0x6C8B0. So the 8 bytes follow the register-`this` convention
-// itself, not a local of this body. Untested (needs p17_fe.h + flow_018): the function as a non-member / static
-// member taking the view pointer.
-// Sets the screen up (this=EBX, value=EAX = the mode): lists the unlocked cars, one random track per
-// region (US, EU, AS) and the tracks of the chosen region, then builds the menu for the mode.
-bool CScreenView2A08::Func_78DD0(int value)
-{
-    char *p = (char *)this;
-#define F(T, off) (*(T *)(p + (off)))
-    F(int, 0x20) = value;
-    if (g_feFade.m_screen == g_fe_559F8C) {
-        g_feFade.Reset();
-        g_feFade.m_19fd = false;
-    }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
-    F(short, 0xC8) = 0;
-    F(short, 0xCA) = 4;
-    if (F(int, 0x6C0) > 4)
-        F(int, 0x6C0) = 4;
-    F(int, 0x518) = 0x2CB;
-    F(CgsID, 0x1E8) = PickRandomUnlocked();
-    F(int, 0x6B0) = 1;
-    int i = 0;
-    do {        // rolled in the game (a do-while keeps the loop from unrolling)
-        if (!IsLocked(i)) {
-            F(CgsID, 0x1E8 + F(int, 0x6B0) * 8) = g_vehicleIds[i];
-            int text = i + 0x5AD;
-            if (i < 0)
-                text = 0x47B;
-            F(int, 0x518 + F(int, 0x6B0) * 4) = text;
-            F(int, 0x6B0)++;
-        }
-        i++;
-    } while (i < 100);
-    if (F(int, 0x6BC) >= F(int, 0x6B0))
-        F(int, 0x6BC) = 0;
-    F(int, 0xCC) = 3;
-    F(int, 0xDC) = 0x2CB;
-    F(int, 0xEC) = 1;
-    int region;
-    for (region = 0; region < 3; region++) {
-        for (int t = 0; t < g_game.trackList.count; t++) {
-            CgsID id = g_game.trackList.ids[t];
-            if (!TrackAvailableInl(id))
-                continue;
-            if (TrackIdRegion13(id) == region) {
-                F(int, 0xCC + F(int, 0xEC) * 4) = region;
-                int text;
-                switch (region) {
-                case 0:  text = 0x2CC; break;
-                case 1:  text = 0x2CD; break;
-                case 2:  text = 0x2CE; break;
-                default: text = 0;     break;
-                }
-                F(int, 0xDC + F(int, 0xEC) * 4) = text;
-                F(int, 0xEC)++;
-                break;
-            }
-        }
-    }
-    if (F(int, 0x6B4) >= F(int, 0xEC))
-        F(int, 0x6B4) = 0;
-    F(int, 0x190) = 0x2CB;
-    if (F(int, 0x6B4) == 0) {
-        F(CgsID, 0xF0) = PickRandomTrackA();
-        F(int, 0x1E0) = 1;
-    } else {
-        region = F(int, 0xCC + F(int, 0x6B4) * 4);
-        F(CgsID, 0xF0) = PickRandomTrackAInRegion(region);
-        F(int, 0x1E0) = 1;
-        for (int t = 0; t < g_game.trackList.count; t++) {
-            CgsID id = g_game.trackList.ids[t];
-            if (!TrackAvailableInl(id))
-                continue;
-            if (TrackIdRegion13(id) == region) {
-                F(CgsID, 0xF0 + F(int, 0x1E0) * 8) = id;
-                int v = -1;
-                for (int j = 0; j < kNumTrackVariants; j++) {
-                    if (g_trackVariants[j] == id) {
-                        v = j;
-                        break;
-                    }
-                }
-                F(int, 0x190 + F(int, 0x1E0) * 4) = v > -1 ? g_optionTextIds[v] : 0x4E9;
-                F(int, 0x1E0)++;
-            }
-        }
-    }
-    if (F(int, 0x6B8) >= F(int, 0x1E0))
-        F(int, 0x6B8) = 0;
-    C_vt_003AC0F8 *screen = (C_vt_003AC0F8 *)this;
-    switch (F(int, 0x20)) {
-    case 2:
-    case 3:
-        screen->ShowMenuOneCol(0);
-        break;
-    default:
-        screen->ShowMenuThreeCols(0);
-        break;
-    case 1:
-        screen->ShowMenuTwoCols(0);
-        break;
-    }
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    F(int, 0x6C4) = 0;
-    return true;
-#undef F
+    m_singlePad = false;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

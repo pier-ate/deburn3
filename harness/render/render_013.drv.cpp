@@ -5,8 +5,9 @@
 #include "render/shapeparticles.h"
 #include "common/pin.h"
 
-extern const float kParticleGravity;
-extern const CVec4 kParticleColourScale = CVec4(_mm_setr_ps(0.5f, 0.5f, 0.5f, 0.0f));
+#include "core/vec4init.h"
+extern const float kParticleGravity = -9.8f;                     // 0x00387464 (q8x: defined in src/render/render_014.cpp)
+CVec4F kParticleColourScale(0.5f, 0.5f, 0.5f, 0.0f);             // 0x003FBEE0 (the same)
 
 struct CDebrisSet { char pad[0x64578]; float time; CShapeParticlePool *pool[4]; };
 CDebrisSet g_set;

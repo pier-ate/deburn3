@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/frontend/online/online_004.cpp.
 #include "frontend/online/screens_online_004.h"

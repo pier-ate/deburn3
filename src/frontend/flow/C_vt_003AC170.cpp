@@ -56,31 +56,8 @@ static inline COnlineScreen3ABE44 *ServerScreen()
 {
     return reinterpret_cast<COnlineScreen3ABE44 *>(&g_screenMgr.m_s6840);
 }
-
-// FUNCTION: 0x0006e6d0
-// Sub-state 6: shows the lobby event prompt (a retry prompt for the link-state events 3..6).
-void FlowState170_ShowEventPrompt(C_vt_003AC170 *state)
-{
-    View(state)->m_88 = 6;
-    int kind = g_xnetLink.m_18;
-    if (kind != 4 && kind != 6 && kind != 3 && kind != 5) {
-        g_screenMgr.m_s0F0C.Show(0x65, LobbyEventTextId(kind), 2);
-        return;
-    }
-    g_screenMgr.m_s0F0C.Show(0x65, LobbyEventTextId(kind), 7);
-}
-
-// FUNCTION: 0x0006e680
-// Sub-state 7: clears the lobby request flags and shows the lobby error text.
-void FlowState170_ShowLobbyError(C_vt_003AC170 *state)
-{
-    View(state)->m_88 = 7;
-    g_netSession.m_lobby.m_failed = false;
-    g_netSession.m_lobby.m_busy = false;
-    g_netSession.m_lobby.m_aborted = true;
-    int text = g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount);
-    g_screenMgr.m_s0F0C.Show(0x62, text, 2);
-}
+void FlowState170_ShowEventPrompt(C_vt_003AC170 *state);
+void FlowState170_ShowLobbyError(C_vt_003AC170 *state);
 
 // FUNCTION: 0x0006e0c0
 // Sub-state 0.
@@ -352,4 +329,29 @@ void C_vt_003AC170::OnMessage(int msg, int context, int a, int b)
         }
         break;
     }
+}
+
+// FUNCTION: 0x0006e680
+// Sub-state 7: clears the lobby request flags and shows the lobby error text.
+void FlowState170_ShowLobbyError(C_vt_003AC170 *state)
+{
+    View(state)->m_88 = 7;
+    g_netSession.m_lobby.m_failed = false;
+    g_netSession.m_lobby.m_busy = false;
+    g_netSession.m_lobby.m_aborted = true;
+    int text = g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount);
+    g_screenMgr.m_s0F0C.Show(0x62, text, 2);
+}
+
+// FUNCTION: 0x0006e6d0
+// Sub-state 6: shows the lobby event prompt (a retry prompt for the link-state events 3..6).
+void FlowState170_ShowEventPrompt(C_vt_003AC170 *state)
+{
+    View(state)->m_88 = 6;
+    int kind = g_xnetLink.m_18;
+    if (kind != 4 && kind != 6 && kind != 3 && kind != 5) {
+        g_screenMgr.m_s0F0C.Show(0x65, LobbyEventTextId(kind), 2);
+        return;
+    }
+    g_screenMgr.m_s0F0C.Show(0x65, LobbyEventTextId(kind), 7);
 }

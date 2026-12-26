@@ -1,10 +1,31 @@
 // Menu-flow helpers (config/tu_split.csv, 0x6D100-0x6E0C0: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "frontend/toursetup.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "frontend/online/lobbyflow.h"
 #include "core/conv.h"
 #include <string.h>
@@ -48,6 +69,7 @@ struct SLobbyRaceBlock
 
 #define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
 
+extern const int g_fe_38DF64[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64 vehicle class -> list class
 // 0x003A69E8 (.rdata; its strings, 0x3AC204..0x3AC22C, follow this file's vtable 0x3AC1E4): locale codes by g_language.
 extern const char *const g_onlineLocales[12] = {
     "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
@@ -411,7 +433,6 @@ void LobbyFlowStartGame(int result)
     }
 }
 
-extern const int g_fe_38DF64[];         // 0x0038DF64 vehicle class -> list class
 
 // FUNCTION: 0x0006de50 ?ShowLobbyCar@CLobbyFlowState@@
 // h11c 217 -> 0. Driver: the GetGameInfo stand-in kept its `out` pointer (CONV_STACK(out)), which the real body does not, so
@@ -501,7 +522,3 @@ void CLobbyFlowState::JoinResult(int result)
     }
     }
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const int g_fe_38DF64[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64
-// ==== end of data ====

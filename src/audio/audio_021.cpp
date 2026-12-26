@@ -1,12 +1,27 @@
 // Music stream (provisional; config/tu_split.csv tu 416, 0x155720-0x155FD0, .CRT$XCU segment 397;
 // header blocks H1 H2).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include <math.h>
 #include "audio/musicstream.h"
 #include "audio/musicplayer.h"          // CMusicPlayer::LoadSoundtrack
 #include "core/rdataconst.h"
 #include "gamemodes/statustable_aae48.h"
+
+// The file's own constants, in the game's order (row 412 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMusicValueA = 1.5f;                                       // A to C and the products below: no reader found, the meaning is not known
+const float krMusicValueB = 1.5f;
+const float krMusicValueC = 0.5f;
+
+const float krMusicHalf1 = krMusicValueA * krMusicValueC;               // 0x005A8A20 0.75
+const float krMusicHalfB = krMusicValueB * krMusicValueC;               // 0x005A8A0C 0.75
+const float krMusicLevelC = krMusicValueC * krMusicValueC;              // 0x005A8A18 0.25
 
 
 // Linear gain to DirectSound millibels; silence below 1e-5.

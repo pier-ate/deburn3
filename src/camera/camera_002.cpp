@@ -1,9 +1,68 @@
 // Event and track tables, part 2 (provisional; config/tu_split.csv tu 431, 0x1586F0-0x1587E0,
 // .CRT$XCU segment 412; header blocks H1 H2).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "camera/tracktables.h"
 #include "camera/trackpointslot.h"
+
+// The file's own constants, in the game's order (row 421 of config/xcu/header_profiles.csv; q7x): tables by track variant, 36 of each. The
+// functions of camera_001.cpp read them too.
+extern const CgsID g_trackVariants[NUM_TRACKS] = {      // 0x0039EBC0
+#include "trackvariants.inc"
+};
+extern const int g_trackVariantNameIds[NUM_TRACKS] = {  // 0x0039ECE0 text ids
+#include "trackvariantnameids.inc"
+};
+// 0x0039ED70 g_optionTextIds, 36 ints: still defined in frontend/screens/C_vt_003AC0F8.cpp
+extern const int g_trackNameIds[NUM_TRACKS] = {         // 0x0039EE00 text ids, GetTrackNameId
+#include "tracknameids.inc"
+};
+extern const unsigned char g_trackVariantLanes[NUM_TRACKS][3] = {       // 0x0039EE90
+    { 0, 2, 6 }, { 0, 2, 6 }, { 0, 1, 6 }, { 0, 1, 6 }, { 2, 3, 7 }, { 2, 3, 7 }, { 0, 1, 6 }, { 0, 1, 6 }, { 0, 1, 6 },
+    { 0, 1, 6 }, { 0, 1, 6 }, { 0, 1, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 0, 4, 6 }, { 0, 4, 6 }, { 1, 2, 4 }, { 1, 2, 4 },
+    { 3, 5, 7 }, { 3, 5, 7 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 },
+    { 1, 4, 6 }, { 0, 4, 6 }, { 0, 4, 6 }, { 0, 1, 4 }, { 0, 1, 4 }, { 0, 1, 2 }, { 0, 1, 2 }, { 0, 4, 6 }, { 0, 4, 6 },
+};
+extern const CTrackInfo g_trackInfo[NUM_TRACKS] = {     // 0x0039EF00 up to five map points (float x, y; -1 = none), GetTrackInfo
+#include "trackinfo.inc"
+};
+extern const float g_trackValues[NUM_TRACKS] = {        // 0x0039F4A0 degrees, GetTrackValue
+    0.0f, 0.0f, 75.0f, 75.0f, 65.0f, 65.0f, 15.0f, 15.0f, -20.0f, 85.0f, 15.0f, -15.0f, 10.0f, 10.0f, -30.0f, -30.0f,
+    45.0f, 45.0f, 0.0f, 105.0f, -15.0f, 15.0f, 80.0f, 80.0f, 45.0f, 45.0f, -45.0f, -60.0f, -60.0f, -60.0f, 80.0f, 80.0f,
+    -50.0f, 35.0f, -55.0f, 45.0f,
+};
+extern const float g_trackSideTable[NUM_TRACKS] = {     // 0x0039F530 1 or -1, the picker's Func_DB4E0
+    1.0f, -1.0f, -1.0f, 1.0f, -1.0f, 1.0f, -1.0f, 1.0f, -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, -1.0f,
+    1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, -1.0f, 1.0f,
+};
+struct STrackPoint { float x, y; };                     // a CVec2 without constructors: the table is constant data in the game
+extern const STrackPoint g_trackPointTable[NUM_TRACKS] = {      // 0x0039F5C0 map point, GetTrackPoint
+#include "trackpoints.inc"
+};
+// The names the readers declare them by: `extern float g_fe_39F530[]` (frontend/C_vt_003AB4D0.h), `extern const CVec2 g_trackPoints[]`
+#pragma comment(linker, "/alternatename:?g_fe_39F530@@3PAMA=?g_trackSideTable@@3QBMB")
+#pragma comment(linker, "/alternatename:?g_trackPoints@@3QBUCVec2@@B=?g_trackPointTable@@3QBUSTrackPoint@@B")
 
 // FUNCTION: 0x001586f0
 void GetTrackInfo(CgsID id, CTrackInfo *out)

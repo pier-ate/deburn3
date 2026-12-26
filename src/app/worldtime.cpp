@@ -3,6 +3,31 @@
 // base class's shared slots. include/app/racetask.h describes the classes.
 //
 // The module starts with the out-of-line copy of core/maths.h's IsNearZero (0x19FB0).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+
+const float krWorldTimeValue40 = 0.4f;                                  // no reader found, the meaning is not known
+
+#include "core/consts/smallranges.h"
+#include "core/consts/screen.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"
@@ -28,6 +53,16 @@
 #include "frontend/menuflow.h"
 #include "gamemodes/modec.h"
 #include "gamemodes/statustable_aae48.h"
+
+// The start countdown and the GO message (MVP draft from mvploop44, now harness-visible)
+#include "cg1/wstring.h"
+#include "core/textbank.h"
+#include <math.h>
+
+// The file's own constants, in the game's order (row 13 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants13(float r) { return r * krWorldTimeValue40; }
 
 // FUNCTION: 0x00019fb0 ?IsNearZero@@YA_NM@Z
 HEADER_INLINE(bool IsNearZero(float x))
@@ -100,127 +135,6 @@ void CB3OnePlayerStage::Update()
     if (g_app.showA)
         mode->Render();
 }
-
-// esc593: the game's `and esp,-16` frame of 0x1A590 from a call-free forceinline helper, not a dead CVec4 in
-// the body (an __m128 holder in the whole program, esc591's 0x828F0 rule).
-static __forceinline void WorldTimeAlign16()
-{
-    CVec4 aligned16;        // deleted: gives the game's `and esp,-16` frame
-    (void)aligned16;
-}
-
-// FUNCTION: 0x0001a590
-// Debug overlay: "World Time %.5f" centred near the top of the screen (640x480 reference layout).
-void DrawWorldTime()
-{
-    WorldTimeAlign16();
-    float colour[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    float sx = (float)((int *)&g_graphicsManager)[0] * 0.0015625f;
-    float sy = (float)((int *)&g_graphicsManager)[1] * 0.00208333344f;
-    float size = sy * g_k3A7964;
-    char text[256];
-    wchar_t wtext[256];
-    sprintf(text, "World Time %.5f", (double)g_worldTime);
-    Utf8ToUnicode(text, (UTF16 *)wtext, 256);
-    float y = sy * 50.0f;
-    float x = sx * g_k396EB0 - HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)wtext) * size * 0.5f;
-    DrawFontString(g_graphicsManager.m_font, wtext, x, y, size, colour);
-}
-
-// FUNCTION: 0x0001a6a0  (matched with a `CViewCamera *camera = &g_viewCamera` local (EDI reused for UpdateBoostEffects' camera) and a `CTaskMode *currentMode = mode` local; CONV_ALIGN_NEED gives the `and esp,-8` frame)
-void CB3OnePlayerStage::Render()
-{
-    CONV_ALIGN_NEED();
-    CViewCamera *camera = &g_viewCamera;
-    camera->Update();
-    g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
-    UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
-    g_world.BeginFrame();
-    CTaskMode *currentMode = mode;
-    bool paused;
-    if (currentMode && currentMode->IsPaused(0))
-        paused = true;
-    else
-        paused = false;
-    g_graphicsManager.RenderWater(0);
-    if (g_hudHidden || paused) {
-        if (!g_feFade.m_screen && !g_noFrontEndReturn) {
-            HudBeginBatch();
-            HudFlush(0);
-            if (g_app.pauseLatched)
-                DrawWorldTime();
-            if (g_2dBatchCount > 0)
-                Flush2D();
-            HudEndBatch();
-            g_hudManager.Render();
-        }
-    } else if (!g_feFade.m_screen) {
-        if (g_noFrontEndReturn) {
-            HudBeginBatch();
-            HudFlush(0);
-            DrawRaceMessages(g_raceState.racerPool);
-            if (g_2dBatchCount > 0)
-                Flush2D();
-            HudEndBatch();
-        } else {
-            g_hudManager.Render();
-            HudBeginBatch();
-            HudFlush(0);
-            DrawRaceMessages(g_raceState.racerPool);
-            if (g_app.pauseLatched)
-                DrawWorldTime();
-            if (g_2dBatchCount > 0)
-                Flush2D();
-            HudEndBatch();
-        }
-    }
-    RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
-    g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
-}
-
-// FUNCTION: 0x0001a830
-void CB3OnePlayerStage::Stop()
-{
-    reset = true;
-    if (owner)
-        owner->Slot2();
-    if (mode)
-        mode->Stop();
-    float now = g_timeNow;
-    g_raceViewReset = true;
-    g_raceViewFlag = true;
-    g_race2E1F0 = 1;
-    g_raceOver = false;
-    g_raceStartTime = now;
-    g_raceStartTime2 = now;
-    g_race2E1ED = false;
-    g_statusTable.m_modeHold = 2;
-}
-
-// FUNCTION: 0x0001a8b0
-bool CTaskLink::IsFinished()
-{
-    if (mode->IsFinished()) {
-        g_raceOver = true;
-        return true;
-    }
-    return false;
-}
-
-// FUNCTION: 0x0001a8d0
-int CTaskLink::GetLapCount()
-{
-    int laps = 0;
-    if (g_735520)
-        laps = g_735524->laps;
-    return laps;
-}
-
-// The start countdown and the GO message (MVP draft from mvploop44, now harness-visible)
-#include "cg1/wstring.h"
-#include "core/textbank.h"
-#include <math.h>
 
 // The 640x480 -> screen scale as a named-result CVec2 (built at [esp+0x20] and copied out through
 // EAX/EDX before SetPromptText, 0x1A46D..0x1A497; esc523).
@@ -361,4 +275,120 @@ void DrawRaceMessages(CRacer *racer)
     tmp.size.x = tmp.size.x * scale.x;
     tmp.size.y = tmp.size.y * scale.y;
     spr.draw((CHudSprite *)&tmp, &spr.u);
+}
+
+// esc593: the game's `and esp,-16` frame of 0x1A590 from a call-free forceinline helper, not a dead CVec4 in
+// the body (an __m128 holder in the whole program, esc591's 0x828F0 rule).
+static __forceinline void WorldTimeAlign16()
+{
+    CVec4 aligned16;        // deleted: gives the game's `and esp,-16` frame
+    (void)aligned16;
+}
+
+// FUNCTION: 0x0001a590
+// Debug overlay: "World Time %.5f" centred near the top of the screen (640x480 reference layout).
+void DrawWorldTime()
+{
+    WorldTimeAlign16();
+    float colour[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    float sx = (float)((int *)&g_graphicsManager)[0] * 0.0015625f;
+    float sy = (float)((int *)&g_graphicsManager)[1] * 0.00208333344f;
+    float size = sy * g_k3A7964;
+    char text[256];
+    wchar_t wtext[256];
+    sprintf(text, "World Time %.5f", (double)g_worldTime);
+    Utf8ToUnicode(text, (UTF16 *)wtext, 256);
+    float y = sy * 50.0f;
+    float x = sx * g_k396EB0 - HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)wtext) * size * 0.5f;
+    DrawFontString(g_graphicsManager.m_font, wtext, x, y, size, colour);
+}
+
+// FUNCTION: 0x0001a6a0  (matched with a `CViewCamera *camera = &g_viewCamera` local (EDI reused for UpdateBoostEffects' camera) and a `CTaskMode *currentMode = mode` local; CONV_ALIGN_NEED gives the `and esp,-8` frame)
+void CB3OnePlayerStage::Render()
+{
+    CONV_ALIGN_NEED();
+    CViewCamera *camera = &g_viewCamera;
+    camera->Update();
+    g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
+    UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
+    g_world.BeginFrame();
+    CTaskMode *currentMode = mode;
+    bool paused;
+    if (currentMode && currentMode->IsPaused(0))
+        paused = true;
+    else
+        paused = false;
+    g_graphicsManager.RenderWater(0);
+    if (g_hudHidden || paused) {
+        if (!g_feFade.m_screen && !g_noFrontEndReturn) {
+            HudBeginBatch();
+            HudFlush(0);
+            if (g_app.pauseLatched)
+                DrawWorldTime();
+            if (g_2dBatchCount > 0)
+                Flush2D();
+            HudEndBatch();
+            g_hudManager.Render();
+        }
+    } else if (!g_feFade.m_screen) {
+        if (g_noFrontEndReturn) {
+            HudBeginBatch();
+            HudFlush(0);
+            DrawRaceMessages(g_raceState.racerPool);
+            if (g_2dBatchCount > 0)
+                Flush2D();
+            HudEndBatch();
+        } else {
+            g_hudManager.Render();
+            HudBeginBatch();
+            HudFlush(0);
+            DrawRaceMessages(g_raceState.racerPool);
+            if (g_app.pauseLatched)
+                DrawWorldTime();
+            if (g_2dBatchCount > 0)
+                Flush2D();
+            HudEndBatch();
+        }
+    }
+    RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
+    g_graphicsManager.m_currentView = 0;
+    g_graphicsManager.m_currentView2 = 0;
+}
+
+// FUNCTION: 0x0001a830
+void CB3OnePlayerStage::Stop()
+{
+    reset = true;
+    if (owner)
+        owner->Slot2();
+    if (mode)
+        mode->Stop();
+    float now = g_timeNow;
+    g_raceViewReset = true;
+    g_raceViewFlag = true;
+    g_race2E1F0 = 1;
+    g_raceOver = false;
+    g_raceStartTime = now;
+    g_raceStartTime2 = now;
+    g_race2E1ED = false;
+    g_statusTable.m_modeHold = 2;
+}
+
+// FUNCTION: 0x0001a8b0
+bool CTaskLink::IsFinished()
+{
+    if (mode->IsFinished()) {
+        g_raceOver = true;
+        return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x0001a8d0
+int CTaskLink::GetLapCount()
+{
+    int laps = 0;
+    if (g_735520)
+        laps = g_735524->laps;
+    return laps;
 }

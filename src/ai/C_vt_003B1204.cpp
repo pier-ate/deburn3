@@ -1,5 +1,26 @@
 // AI driver (vtable 0x3B1204, config/tu_split.csv tu 470, 0x1706A0-0x1717B0). Only the small
 // functions are decompiled so far. Names are placeholders.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "ai/aidriver.h"
 #include "game/racers.h"
 #include "vehicle/vehiclemodel.h"
@@ -21,6 +42,19 @@
 #include "core/matrix.h"
 #include "vehicle/vtcar.h"
 #include "fx/fxtypes.h"
+
+// The file's own constants, in the game's order (row 469 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krFarGap      = 100.0f;
+const float krFarthestGap = 200.0f;
+const float krFullPace    = 1.0f;
+const float krFastGap     = 75.0f;
+const float krMediumGap   = 70.0f;
+const float krStartGap    = 50.0f;
+const float krGapAhead    = 1.0f;
+const float krGapBehind   = 5.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants469(float r) { return r * krFarGap + r * krFarthestGap + r * krFullPace + r * krFastGap + r * krMediumGap; }
 
 // TODO(merge): CRaceState +0x16 (0x0073A19A) is inside pad15 in game/racers.h.
 static inline bool RaceState16() { return *((bool *)&g_raceState + 0x16); }
@@ -71,6 +105,104 @@ struct CAIDriverSlotView
     virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
 };
 
+// What Slot0 (0x1706A0) reads off the session: the object at +0x1B8 whose vtable slot 14 returns a car.
+// Never instantiated, so no vtable is emitted.
+struct CSessionSlotObj
+{
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+    virtual void S10(); virtual void S11(); virtual void S12(); virtual void S13();
+    virtual CRacer *Slot14();
+};
+struct CSnapSessionView
+{
+    char             pad00[0x1B8];
+    CSessionSlotObj *m_obj;             // +0x1B8
+};
+
+// The driver fields Slot0 (0x1706A0) sets up.
+struct CAIDriverStartView
+{
+    char           pad00[0x50];
+    char          *m_car;               // +0x50 (floats at +0xE80..+0xE98)
+    char           pad54[0x19E0 - 0x54];
+    float          m_19e0[8];           // +0x19E0
+    char           pad1A00[0x1BE4 - 0x1A00];
+    float          m_1be4;              // +0x1BE4
+    float          m_1be8;              // +0x1BE8
+    float          m_1bec;              // +0x1BEC
+    unsigned char  m_1bf0;              // +0x1BF0
+    char           pad1BF1;
+    unsigned char  m_1bf2;              // +0x1BF2
+    char           pad1BF3[0x213C - 0x1BF3];
+    float          m_213c;              // +0x213C
+    char           pad2140[0x2444 - 0x2140];
+    float          m_2444;              // +0x2444
+    float          m_2448;              // +0x2448
+    float          m_244c;              // +0x244C
+    CRacer        *m_2450;              // +0x2450
+    float          m_2454;              // +0x2454
+    unsigned short m_2458;              // +0x2458
+    unsigned short m_245a;              // +0x245A
+    signed char    m_245c;              // +0x245C
+    bool           m_245d;              // +0x245D
+    bool           m_245e;              // +0x245E
+    char           pad245F;
+    int            m_2460;              // +0x2460
+    int            m_2464;              // +0x2464
+};
+
+// FUNCTION: 0x001706a0 ?Slot0@CB3AICar@@UAE_NXZ
+// Loads the model, then (once a race is set up) resets the driver's steering state and the
+// lane/boost tuning. Returns false if the model failed or the planner could not start.
+bool CB3AICar::Slot0()
+{
+    if (!((CModelBase *)this)->CModelBase::Slot0())
+        return false;
+    if ((g_raceState.f10 | g_raceState.f0c) == 0)
+        goto done;
+    CAIDriverStartView *v = (CAIDriverStartView *)this;
+    switch (m_2464) {
+    case 1:
+    case 0x18:
+        m_2464 = 0x17;
+    case 0x17:
+        break;
+    default:
+        goto done;
+    }
+    m_19c0.v = _mm_setzero_ps();
+    m_19d0.v = _mm_setzero_ps();
+    v->m_245e = false;
+    v->m_245d = false;
+    v->m_2448 = *(float *)(v->m_car + 0xE88) - *(float *)(v->m_car + 0xE98);
+    v->m_2444 = *(float *)(v->m_car + 0xE80) - *(float *)(v->m_car + 0xE90);
+    v->m_244c = 0.0f;
+    v->m_245c = -1;
+    v->m_2460 = 0;
+    v->m_2454 = 0.0f;
+    v->m_2458 = 0xFFFF;
+    v->m_245a = 0xFFFF;
+    // Cleared byte by byte (the compiler widens it to eight dword stores of a fresh zero: esc110/esc116).
+    for (int i = 0; i < 0x20; i++)
+        ((unsigned char *)v->m_19e0)[i] = 0;
+    CSessionSlotObj *obj = ((CSnapSessionView *)g_session)->m_obj;
+    if (obj)
+        v->m_2450 = obj->Slot14();
+    else
+        v->m_2450 = 0;
+    if (!((CB3AIDriver *)&m_planner)->Prepare())
+        return false;
+    v->m_213c = 20.0f;
+    v->m_1be4 = krStartGap;
+    v->m_1be8 = 0.0f;
+    v->m_1bf2 = 1;
+    v->m_1bf0 = 0;
+    v->m_1bec = 170.0f;
+done:
+    return true;
+}
+
 // FUNCTION: 0x00170820
 // Per-frame driver update: runs the two-phase (down, then up) timer pair at +0x1BE4/+0x1BE8, steps the shared model,
 // then, once the car is on the road and the driver is active, keeps the spline position (rebasing the car when the
@@ -82,13 +214,13 @@ void CB3AICar::Slot1()
         v->m_1be8 -= g_frameTime;
         if (v->m_1be8 < 0.0f) {
             v->m_1bf0 = false;
-            v->m_1be4 = 50.0f;
+            v->m_1be4 = krStartGap;
         }
     } else {
         v->m_1be4 -= g_frameTime;
         if (v->m_1be4 < 0.0f) {
             v->m_1bf0 = true;
-            v->m_1be8 = 50.0f;
+            v->m_1be8 = krStartGap;
         }
     }
     ((CModelSlot1 *)this)->CModelSlot1::Func_18D790();
@@ -120,6 +252,25 @@ void CB3AICar::Slot1()
     v->m_245a = (unsigned short)v->m_18d0;
     v->m_244c = 0.0f;
     v->m_2460 = 0;
+}
+
+// FUNCTION: 0x00170990
+void CB3AICar::Slot2()
+{
+    m_2410 = 0xFF;
+    Func_18DD20();
+    m_2464 = 0x18;
+}
+
+// FUNCTION: 0x001709b0
+void CB3AICar::Slot4()
+{
+    Func_1709F0(this, RaceState16());
+    m_18fa = false;
+    m_18fb = true;
+    m_19c0.v = _mm_setzero_ps();
+    m_19d0.v = _mm_setzero_ps();
+    m_planner.Reset();
 }
 
 // FUNCTION: 0x001709f0 ?Func_1709F0@CB3AICar@@SGXPAV1@_N@Z
@@ -173,25 +324,6 @@ void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint)
         Func_18E3E0((CB3PlayerCar *)d);
     else
         Func_18E3E0((CB3PlayerCar *)d);
-}
-
-// FUNCTION: 0x00170990
-void CB3AICar::Slot2()
-{
-    m_2410 = 0xFF;
-    Func_18DD20();
-    m_2464 = 0x18;
-}
-
-// FUNCTION: 0x001709b0
-void CB3AICar::Slot4()
-{
-    Func_1709F0(this, RaceState16());
-    m_18fa = false;
-    m_18fb = true;
-    m_19c0.v = _mm_setzero_ps();
-    m_19d0.v = _mm_setzero_ps();
-    m_planner.Reset();
 }
 
 // The spline table g_pickupState[0] points at (as 0x1711B0 reads it): a length at +0x8, the entry count at +0x10
@@ -382,6 +514,48 @@ placed:
     }
 }
 
+// The in-use flag at +0xC5 of an AI engine voice (as in vehiclemodel.cpp).
+struct CAIVoiceFlag
+{
+    char pad00[0xC5];
+    bool m_c5;
+    char pad_c6[0x168 - 0xC6];
+};
+
+// FUNCTION: 0x00171100 ?Slot7@CB3AICar@@UAE_NXZ
+// (esc244, ddc body: an unsigned i<5 index loop over a CVehicleAudioSet pointer with a goto to the shared
+// `found = 0` exit, and the voice / id read into locals before Init.)
+// Claims an AI engine voice (as the shared C_vt_003B11C8::Slot7 does) and starts it; nothing to do
+// until the race counters are set.
+bool CB3AICar::Slot7()
+{
+    C_vt_003B11C8 *car = (C_vt_003B11C8 *)this;
+    if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc62: operand order = the game's load order reversed
+        return true;
+    if (car->m_voice == 0) {
+        CVehicleAudioAI *found = 0;
+        if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
+            CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
+            for (unsigned i = 0; i < 5; i++) {
+                if (!((CAIVoiceFlag *)&set->m_ai[i])->m_c5) {
+                    ((CAIVoiceFlag *)&set->m_ai[i])->m_c5 = true;
+                    found = &set->m_ai[i];
+                    goto have;
+                }
+            }
+        }
+        found = 0;
+    have:
+        car->m_voice = found;
+    }
+    CVehicleAudioAI *v = car->m_voice;
+    if (v) {
+        CgsID id = *(CgsID *)&car->m_1970;
+        return v->Init(id, car->m_slot);
+    }
+    return true;
+}
+
 // FUNCTION: 0x001711b0
 // Tracks which spline entry the car is at: if the car's position (+0x18D0) has not moved on from the remembered
 // entry (+0x245C) by more than one, keep it, else search for the last entry before the position; when the entry is
@@ -469,10 +643,10 @@ void CB3AICar::Func_1712E0()
         float y = (ac - bd) * t2 + bd;
         v->m_244c = v->m_44 - y;
         float diff = v->m_244c - *(float *)(v->m_car + 0x870);
-        if (diff > -1.0f) {
+        if (diff > -krGapAhead) {
             v->m_245a = v->m_18d0;
             v->m_2460 = 0;
-        } else if (-5.0f > diff) {
+        } else if (-krGapBehind > diff) {
             if (++v->m_2460 > 60) {
                 Func_1714F0(v->m_245a - 8, 0, (CRacer *)this);
                 v->m_2460 = 0;
@@ -593,48 +767,6 @@ void CB3AICar::Slot8(bool restart)
     SetMasterMatrix(*(SMatHolder **)((char *)this + 0x2440), m);
 }
 
-// The in-use flag at +0xC5 of an AI engine voice (as in vehiclemodel.cpp).
-struct CAIVoiceFlag
-{
-    char pad00[0xC5];
-    bool m_c5;
-    char pad_c6[0x168 - 0xC6];
-};
-
-// FUNCTION: 0x00171100 ?Slot7@CB3AICar@@UAE_NXZ
-// (esc244, ddc body: an unsigned i<5 index loop over a CVehicleAudioSet pointer with a goto to the shared
-// `found = 0` exit, and the voice / id read into locals before Init.)
-// Claims an AI engine voice (as the shared C_vt_003B11C8::Slot7 does) and starts it; nothing to do
-// until the race counters are set.
-bool CB3AICar::Slot7()
-{
-    C_vt_003B11C8 *car = (C_vt_003B11C8 *)this;
-    if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc62: operand order = the game's load order reversed
-        return true;
-    if (car->m_voice == 0) {
-        CVehicleAudioAI *found = 0;
-        if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
-            CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
-            for (unsigned i = 0; i < 5; i++) {
-                if (!((CAIVoiceFlag *)&set->m_ai[i])->m_c5) {
-                    ((CAIVoiceFlag *)&set->m_ai[i])->m_c5 = true;
-                    found = &set->m_ai[i];
-                    goto have;
-                }
-            }
-        }
-        found = 0;
-    have:
-        car->m_voice = found;
-    }
-    CVehicleAudioAI *v = car->m_voice;
-    if (v) {
-        CgsID id = *(CgsID *)&car->m_1970;
-        return v->Init(id, car->m_slot);
-    }
-    return true;
-}
-
 // FUNCTION: 0x001716d0
 // How far apart a and b are sideways: |(a - b) . right|, both flattened (a's right vector,
 // used as-is when it has no horizontal length). a=EAX, b=ECX.
@@ -651,102 +783,4 @@ float CarGapOther(const CCarEntity *a, const CCarEntity *b)
     } else
         u = a->m_world.row[0];
     return Abs(diff.Dot(u));
-}
-
-// What Slot0 (0x1706A0) reads off the session: the object at +0x1B8 whose vtable slot 14 returns a car.
-// Never instantiated, so no vtable is emitted.
-struct CSessionSlotObj
-{
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
-    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
-    virtual void S10(); virtual void S11(); virtual void S12(); virtual void S13();
-    virtual CRacer *Slot14();
-};
-struct CSnapSessionView
-{
-    char             pad00[0x1B8];
-    CSessionSlotObj *m_obj;             // +0x1B8
-};
-
-// The driver fields Slot0 (0x1706A0) sets up.
-struct CAIDriverStartView
-{
-    char           pad00[0x50];
-    char          *m_car;               // +0x50 (floats at +0xE80..+0xE98)
-    char           pad54[0x19E0 - 0x54];
-    float          m_19e0[8];           // +0x19E0
-    char           pad1A00[0x1BE4 - 0x1A00];
-    float          m_1be4;              // +0x1BE4
-    float          m_1be8;              // +0x1BE8
-    float          m_1bec;              // +0x1BEC
-    unsigned char  m_1bf0;              // +0x1BF0
-    char           pad1BF1;
-    unsigned char  m_1bf2;              // +0x1BF2
-    char           pad1BF3[0x213C - 0x1BF3];
-    float          m_213c;              // +0x213C
-    char           pad2140[0x2444 - 0x2140];
-    float          m_2444;              // +0x2444
-    float          m_2448;              // +0x2448
-    float          m_244c;              // +0x244C
-    CRacer        *m_2450;              // +0x2450
-    float          m_2454;              // +0x2454
-    unsigned short m_2458;              // +0x2458
-    unsigned short m_245a;              // +0x245A
-    signed char    m_245c;              // +0x245C
-    bool           m_245d;              // +0x245D
-    bool           m_245e;              // +0x245E
-    char           pad245F;
-    int            m_2460;              // +0x2460
-    int            m_2464;              // +0x2464
-};
-
-// FUNCTION: 0x001706a0 ?Slot0@CB3AICar@@UAE_NXZ
-// Loads the model, then (once a race is set up) resets the driver's steering state and the
-// lane/boost tuning. Returns false if the model failed or the planner could not start.
-bool CB3AICar::Slot0()
-{
-    if (!((CModelBase *)this)->CModelBase::Slot0())
-        return false;
-    if ((g_raceState.f10 | g_raceState.f0c) == 0)
-        goto done;
-    CAIDriverStartView *v = (CAIDriverStartView *)this;
-    switch (m_2464) {
-    case 1:
-    case 0x18:
-        m_2464 = 0x17;
-    case 0x17:
-        break;
-    default:
-        goto done;
-    }
-    m_19c0.v = _mm_setzero_ps();
-    m_19d0.v = _mm_setzero_ps();
-    v->m_245e = false;
-    v->m_245d = false;
-    v->m_2448 = *(float *)(v->m_car + 0xE88) - *(float *)(v->m_car + 0xE98);
-    v->m_2444 = *(float *)(v->m_car + 0xE80) - *(float *)(v->m_car + 0xE90);
-    v->m_244c = 0.0f;
-    v->m_245c = -1;
-    v->m_2460 = 0;
-    v->m_2454 = 0.0f;
-    v->m_2458 = 0xFFFF;
-    v->m_245a = 0xFFFF;
-    // Cleared byte by byte (the compiler widens it to eight dword stores of a fresh zero: esc110/esc116).
-    for (int i = 0; i < 0x20; i++)
-        ((unsigned char *)v->m_19e0)[i] = 0;
-    CSessionSlotObj *obj = ((CSnapSessionView *)g_session)->m_obj;
-    if (obj)
-        v->m_2450 = obj->Slot14();
-    else
-        v->m_2450 = 0;
-    if (!((CB3AIDriver *)&m_planner)->Prepare())
-        return false;
-    v->m_213c = 20.0f;
-    v->m_1be4 = 50.0f;
-    v->m_1be8 = 0.0f;
-    v->m_1bf2 = 1;
-    v->m_1bf0 = 0;
-    v->m_1bec = 170.0f;
-done:
-    return true;
 }

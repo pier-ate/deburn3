@@ -1,9 +1,39 @@
 // Front-end widget CB3ScrollVSelectComponent (config/tu_split.csv tu 321, 0xE2D30-0xE3AF0, .CRT$XCU segment 303:
 // headers H1 H2 H3 H5 H4 H6). A list of menu entries (up to m_count rows); Init heads the TU
 // (called with this=EAX from 0x60779 on g_widgetMgr+0xC8C).
+//
+// q6x: the header constants stand here in the file's own order (python tools/hdrconsts.py include), because three of the
+// file's constants stand between them. The names of the derived constants decide their places in .bss: change one only with
+// python tools/ownconsts.py fit (docs/research/header-constants.md "q6x").
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+
+const float krArrowScale  = 0.6f;
+const float krArrowWidth  = 17.0f;
+const float krArrowHeight = 9.0f;
+
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include <stdlib.h>
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "core/maths.h"                 // ClampF
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
@@ -18,24 +48,48 @@
 #include "frontend/fesprite.h"          // Draw2DImage (esc449: SetupSetImage)
 #include "render/graphicsmgr.h"
 
-extern float g_fe_571890;               // 0x00571890
-extern float g_fe_5718E0;               // 0x005718E0
-extern float g_fe_57191C;               // 0x0057191C
-extern float g_fe_571970;               // 0x00571970
-extern float g_fe_57190C;               // 0x0057190C
-extern float g_fe_571950;               // 0x00571950
-extern float g_fe_5718C8;               // 0x005718C8
-extern float g_fe_571940;               // 0x00571940 stagger window of the slide-in
-extern float g_fe_5718B4;               // 0x005718B4
-extern float g_fe_5718C0;               // 0x005718C0 flash length
-extern float g_fe_571888;               // 0x00571888 flash scale
-extern float g_fe_5718AC;              // 0x005718AC the row pitch
-extern float g_fe_5718C4;               // 0x005718C4 the default label height
 #include "core/vec4init.h"
-extern SVec4Init g_fe_408310Data;  // 0x00408310 colour scale of rows two away
-#define g_fe_408310 ((CVec4 &)g_fe_408310Data)
-extern SVec4Init g_fe_408320Data;  // 0x00408320 colour scale of rows three away
-#define g_fe_408320 ((CVec4 &)g_fe_408320Data)
+
+// The file's own constants, in the game's order (row 317 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krSelectedLabelHeight = 40.0f;
+const float krSlideInShare        = 0.9f;                               // of the fade, spread over the rows
+const float krSlideDistance       = 320.0f;
+const float krHalf                = 0.5f;
+const float krBarExtraWidth       = 640.0f;
+const float krBarPivotX           = 0.0f;
+const float krBarPivotY           = 0.5f;
+const float krArrowPivotX         = 0.5f;
+const float krArrowPivotY         = 0.5f;
+
+// "extern": also read by the pages into which the game expanded Setup and SlideBar (0x73CE0, 0x90FC0, 0x95510).
+const float krLabelsIndentX = krMenuIndent;                             // 0x00571948 84
+const CVec2 kBarBorder(4.0f, 4.0f);                                     // 0x00408300
+const float krLabelPulseTime = krFontScaleX;                            // 0x005718C0 0.4 the flash of the selected label
+const float krInvLabelPulsePeriod = krInvFontScaleY;                    // 0x00571888 2.5
+const float krIconFraction = krArrowScale;                              // 0x005718EC 0.6
+const float krRowSize = krMenuGapX;                                     // 0x005718C4 30 the label height
+extern const float krScrollBarClearance = krIconFraction * (krArrowHeight * 2.0f) + kBarBorder.x; // 0x00571950 14.8
+const float krSlideDuration = 1.0f - krSlideInShare;                    // 0x00571940 0.1 one row's slide
+const float krInvSlideSpan = 1.0f / krSlideDuration;                    // 0x005718B4 10
+const float krLabelOutsideX = krLabelsIndentX - krSlideDistance;        // 0x005718FC -236
+extern const float krLeftMenuArrowPositionX = krTilePixels * 7.0f;      // 0x005718E0 112
+extern const float krLeftRowX = krTilePixels * 4.0f;                    // 0x0057191C 64
+extern const float krMenuLeftBarMidY = krLayoutSizeY * krHalf;          // 0x00571970 240
+extern const float krOnlineDownArrowAnchorX = krMenuTotalWidth * krHalf; // 0x00571968 320
+extern const float krLobbyLabelPivotX = krMenuTotalWidth * krHalf;      // 0x00571920 320
+extern const float krScrollLobbyAnchorY = krTilePixels * 18.0f;         // 0x005718A4 288
+const CVec4F kFarRowColour(1.0f, 1.0f, 1.0f, 2.0f / 3.0f);              // 0x00408310 colour scale of rows two away
+const CVec4F kEdgeRowColour(1.0f, 1.0f, 1.0f, 1.0f / 3.0f);             // 0x00408320 .. three away
+const float krLowListArrowCentre = krMenuTotalWidth * krHalf;           // 0x0057193C 320
+const float krLowerRowPositionX = krMenuTotalWidth * krHalf;            // 0x00571964 320
+const float krScrollLowerLabelY = krTilePixels * 19.0f;                 // 0x0057197C 304
+const float krBottomArrowCentrePosX = krMenuTotalWidth * krHalf;        // 0x00571914 320
+const float krBottomListTextAxisX = krMenuTotalWidth * krHalf;          // 0x00571980 320
+const float krBottomBarMidY = krTilePixels * 21.0f;                     // 0x00571900 336
+extern const float krRowPitch = krTilePixels * 2.0f;                    // 0x005718AC 32
+extern const float krVSelectScrollArrowOffset = krTilePixels * 2.0f;    // 0x0057190C 32 the arrows above and below the rows
+
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 
 // FUNCTION: 0x000e2d30 ?Init@CB3ScrollVSelectComponent@@QAEXXZ
@@ -105,13 +159,13 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 &pos, const 
 bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {
     int layer = m_layer;
-    float width = g_fe_571890 - 30.0f - 64.0f;
+    float width = krMenuPageRightEdge - 30.0f - 64.0f;
     m_active = true;
     m_0B = false;
     int tex = g_feFade.m_texDict.m_textureId;
     Raw<float>(0x50) = width;
-    Raw<float>(0x48) = g_fe_5718E0;
-    Raw<float>(0x44) = g_fe_57191C;
+    Raw<float>(0x48) = krLeftMenuArrowPositionX;
+    Raw<float>(0x44) = krLeftRowX;
     float slide = 0.0f;
     Raw<float>(0x4C) = slide;
     Raw<char>(0x58) = 7;
@@ -120,7 +174,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     Raw<bool>(0x5A) = false;
     Raw<char>(0x59) = 3;
     Raw<int>(0x3C) = -1;
-    Raw<float>(0x40) = g_fe_571970 - g_fe_5718AC * 3.0f;
+    Raw<float>(0x40) = krMenuLeftBarMidY - krRowPitch * 3.0f;
     Raw<float>(0x54) = -1.0f;
     for (int i = 0; i < Raw<char>(0x58); i++) {
         Raw<CFeSpriteDef *>(0x14 + i * 4) = g_feFade.m_texDict.Alloc(tex, layer + 1);
@@ -128,25 +182,25 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     }
     Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(tex, layer);
     Raw<CFeSpriteDef *>(0x34) = g_feFade.m_texDict.Alloc(tex, layer);
-    float y = (float)(Raw<char>(0x58) - 1) * g_fe_5718AC * slide + Raw<float>(0x40) - g_fe_57190C;
+    float y = (float)(Raw<char>(0x58) - 1) * krRowPitch * slide + Raw<float>(0x40) - krVSelectScrollArrowOffset;
     CVec4 colour;
     colour = g_feFade.colour;
     if (Raw<CFeListPos *>(0xC)->pos == 0)
         colour = g_feFade.m_highlight;
-    SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x30), CVec2(Raw<float>(0x48), y), CVec2(0.5f, 0.5f),
-                  CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0],
+    SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x30), CVec2(Raw<float>(0x48), y), CVec2(krArrowPivotX, krArrowPivotY),
+                  CVec2(krArrowWidth, krArrowHeight), &colour, g_feArrowTexture[0],
                   &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
-    float y2 = (float)(Raw<char>(0x58) - 1) * g_fe_5718AC + Raw<float>(0x40);
-    y2 += g_fe_57190C;
+    float y2 = (float)(Raw<char>(0x58) - 1) * krRowPitch + Raw<float>(0x40);
+    y2 += krVSelectScrollArrowOffset;
     if (Raw<CFeListPos *>(0xC)->pos == Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feFade.m_highlight;
     // esc473 behaviour fix: the down arrow sits below the LAST row, (count - 1) * pitch with no +0x4C factor
     // (game 0xE2F9C: cvtsi2ss; mulss pitch; addss [+0x40]; addss [0x57190C]); the draft multiplied by +0x4C
     // (0.0 here) as for the up arrow, which put the down arrow over the top row.
     SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x34),
-                  CVec2(Raw<float>(0x48), y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0],
+                  CVec2(Raw<float>(0x48), y2), CVec2(krArrowPivotX, krArrowPivotY), CVec2(krArrowWidth, krArrowHeight), &colour2, g_feArrowTexture[0],
                   &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     Raw<CFeSpriteDef *>(0x38) = g_feFade.m_texDict.Alloc(tex, layer);
     SlideBar(this, 0.0f);               // esc298: the game inlines MoveBar(0) here (547 -> 428)
@@ -160,30 +214,30 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 // re-read +0x5A/+0xC after the switch); y is computed before delta.
 void CB3ScrollVSelectComponent::Func_E3140(int row)
 {
-    float y = (float)row * g_fe_5718AC + Raw<float>(0x40);
+    float y = (float)row * krRowPitch + Raw<float>(0x40);
     int delta = row - Raw<signed char>(0x59);
     int index = Raw<CFeListPos *>(0xC)->pos + delta;
-    float height = g_fe_5718C4;
+    float height = krRowSize;
     CVec4 colour;
     if (!Raw<bool>(0x5A)) {
         switch (AbsInt(delta)) {
         case 0:
             colour = g_feFade.m_selected;
-            height = 40.0f;
+            height = krSelectedLabelHeight;
             break;
         case 1:
             colour = g_feFade.colour;
             break;
         case 2:
-            colour = g_feFade.colour * g_fe_408310;
+            colour = g_feFade.colour * kFarRowColour;
             break;
         case 3:
-            colour = g_feFade.colour * g_fe_408320;
+            colour = g_feFade.colour * kEdgeRowColour;
             break;
         }
     } else if (delta == 0) {
         colour = g_feFade.m_selected;
-        height = 40.0f;
+        height = krSelectedLabelHeight;
     } else {
         colour = g_feFade.colour;
     }
@@ -200,7 +254,7 @@ void CB3ScrollVSelectComponent::Func_E3140(int row)
     float w = HudFontTextWidth(font, text);
     if (w * height > Raw<float>(0x50))
         height = Raw<float>(0x50) / w;
-    CVec2 pivot(Raw<float>(0x4C), 0.5f);
+    CVec2 pivot(Raw<float>(0x4C), krArrowPivotY);
     CVec2 anchor(Raw<float>(0x44), y);
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x14 + row * 4);
     spr->SetupFontText(height, font, &anchor, &pivot, &colour, text, DrawFeMenuText);
@@ -216,15 +270,15 @@ void CB3ScrollVSelectComponent::MoveBar(float t)
     int idx = Raw<signed char>(0x59);
     CFeSpriteDef *row = Raw<CFeSpriteDef *>(0x14 + idx * 4);
     float rowTop = row->size.x;
-    float top = g_fe_571950 + rowTop;
+    float top = krScrollBarClearance + rowTop;
     CFeSpriteSetup *bar = (CFeSpriteSetup *)Raw<void *>(0x38);
-    float base = g_fe_5718C8;
+    float base = krMenuTotalWidth;
     t = (top - base) * t + base;
     float diff = t - top;
-    CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + Raw<float>(0x40));
+    CVec2 pivot(krBarPivotX, krBarPivotY);
+    CVec2 anchor(diff * -krHalf, (float)idx * krRowPitch + Raw<float>(0x40));
     float a = Raw<float>(0x44) - Raw<float>(0x4C) * rowTop;
-    bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, &g_feFade.m_white);
+    bar->SetupBar(&anchor, &pivot, diff + krBarExtraWidth, a, t, &g_feFade.m_white);
 }
 
 // The bar slide of MoveBar, expanded in Slot0's phases 2-4 (the phase 5 site calls the out-of-line copy).
@@ -233,16 +287,16 @@ static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t)
     int idx = w->Raw<signed char>(0x59);
     CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
     float rowTop = row->size.x;
-    float top = g_fe_571950 + rowTop;
-    float base = g_fe_5718C8;
+    float top = krScrollBarClearance + rowTop;
+    float base = krMenuTotalWidth;
     t = (top - base) * t + base;
     float diff = t - top;
-    CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
+    CVec2 pivot(krBarPivotX, krBarPivotY);
+    CVec2 anchor(diff * -krHalf, (float)idx * krRowPitch + w->Raw<float>(0x40));
     // h10w: the placement floats (+0x40 top, +0x44 x, +0x4C align) read through one pointer (Setup 39 -> 16)
     const float *place = &w->Raw<float>(0x40);
     float a = place[1] - place[3] * rowTop;
-    ((CFeSpriteSetup *)w->Raw<void *>(0x38))->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, &g_feFade.m_white);
+    ((CFeSpriteSetup *)w->Raw<void *>(0x38))->SetupBar(&anchor, &pivot, diff + krBarExtraWidth, a, t, &g_feFade.m_white);
 }
 
 // The two arrows fade with the slide time (the first and last row show them highlighted). The game re-reads
@@ -298,7 +352,7 @@ static __forceinline void SetColourAlpha(CVec4 &colour, float alpha)
 // The flash value of the selected label: the scaled time while the flash runs, then -1 (off).
 static __forceinline float FlashValue(float timer)
 {
-    return timer < g_fe_5718C0 ? timer * g_fe_571888 : -1.0f;
+    return timer < krLabelPulseTime ? timer * krInvLabelPulsePeriod : -1.0f;
 }
 
 // esc683: the move cue through an inline candidate. Slot0 is an aligned frame; its direct call took FindSound
@@ -346,14 +400,16 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
     switch (g_feFade.m_phase) {
     case 2: {
         int n = Raw<char>(0x58);
-        float step = 0.9f / (float)n;
+        float step = krSlideInShare / (float)n;
         float t = g_feFade.m_progress;
         for (int i = 0; i < Raw<char>(0x58); i++) {
             float off = (float)i * step;
-            float v = ClampF(t, off, g_fe_571940 + off);
+            float v = ClampF(t, off, krSlideDuration + off);
             CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x14 + i * 4);
             CVec2 p = spr->pos;
-            p.x = Raw<float>(0x44) - (1.0f - (v - off) * g_fe_5718B4) * 320.0f - spr->size.x * Raw<float>(0x4C);
+            // q6x: krSlideDistance (320) stands as a number here and in case 3 / 4: by name it takes the other register of the two
+            // the loop keeps, 1.0 and 320 (score 10)
+            p.x = Raw<float>(0x44) - (1.0f - (v - off) * krInvSlideSpan) * 320.0f - spr->size.x * Raw<float>(0x4C);
             spr->pos = p;
         }
         FadeArrowsIn(this);
@@ -397,7 +453,7 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
             }
         }
         float a, b;
-        if (t < 0.5f) {
+        if (t < krHalf) {
             b = t * 2.0f;
             a = keep >= 0 ? 1.0f - b : 1.0f - b;    // m1x: equal arms, no instruction; turns XMM1 / XMM2 (25 -> 2)
         } else {
@@ -462,22 +518,14 @@ void CB3ScrollVSelectComponent::Func_E3980()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-SVec4Init g_fe_408310Data = { 1.0f, 1.0f, 1.0f, 0.6666667f }; // 0x00408310
-SVec4Init g_fe_408320Data = { 1.0f, 1.0f, 1.0f, 0.33333334f }; // 0x00408320
-float g_fe_5718C8 = StartValue(640.0f);                  // 0x005718C8
-float g_fe_571890 = StartValue(610.0f);                  // 0x00571890
-float g_fe_5718C0 = StartValue(0.4f);                    // 0x005718C0
-float g_fe_571888 = StartValue(2.5f);                    // 0x00571888
-float g_fe_5718C4 = StartValue(30.0f);                   // 0x005718C4
-float g_fe_571950 = StartValue(14.8f);                   // 0x00571950
-float g_fe_571940 = StartValue(0.100000024f);            // 0x00571940
-float g_fe_5718B4 = 1.0f / g_fe_571940;                  // 0x005718B4
-float g_fe_5718E0 = StartValue(112.0f);                  // 0x005718E0
-float g_fe_57191C = StartValue(64.0f);                   // 0x0057191C
-float g_fe_571970 = StartValue(240.0f);                  // 0x00571970
-float g_fe_571968 = g_fe_5718C8 * 0.5f;                  // 0x00571968
-float g_fe_571920 = g_fe_5718C8 * 0.5f;                  // 0x00571920
-float g_fe_5718A4 = StartValue(288.0f);                  // 0x005718A4
-float g_fe_5718AC = StartValue(32.0f);                   // 0x005718AC
-float g_fe_57190C = StartValue(32.0f);                   // 0x0057190C
+float g_fe_5718C8 = StartValue(640.0f);                  // 0x005718C8   // q6x: until C_vt_003ABEBC.cpp, C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read their inlined copy of the code that reads this file's krMenuTotalWidth
+float g_fe_571950 = StartValue(14.8f);                   // 0x00571950   // q6x: until C_vt_003ABEBC.cpp, C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krScrollBarClearance
+float g_fe_5718E0 = StartValue(112.0f);                  // 0x005718E0   // q6x: until C_vt_003ABEBC.cpp read krLeftMenuArrowPositionX
+float g_fe_57191C = StartValue(64.0f);                   // 0x0057191C   // q6x: until C_vt_003ABEBC.cpp read krLeftRowX
+float g_fe_571970 = StartValue(240.0f);                  // 0x00571970   // q6x: until C_vt_003ABEBC.cpp read krMenuLeftBarMidY
+float g_fe_571968 = g_fe_5718C8 * 0.5f;                  // 0x00571968   // q6x: until C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krOnlineDownArrowAnchorX
+float g_fe_571920 = g_fe_5718C8 * 0.5f;                  // 0x00571920   // q6x: until C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krLobbyLabelPivotX
+float g_fe_5718A4 = StartValue(288.0f);                  // 0x005718A4   // q6x: until C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krScrollLobbyAnchorY
+float g_fe_5718AC = StartValue(32.0f);                   // 0x005718AC   // q6x: until C_vt_003ABEBC.cpp, C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krRowPitch
+float g_fe_57190C = StartValue(32.0f);                   // 0x0057190C   // q6x: until C_vt_003ABEBC.cpp, C_vt_003ABF94.cpp, C_vt_003ABFAC.cpp read krVSelectScrollArrowOffset
 // ==== end of data ====

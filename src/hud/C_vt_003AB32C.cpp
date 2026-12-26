@@ -1,11 +1,51 @@
 // In-game HUD widget of vtable 0x3AB32C (provisional; config/tu_split.csv tu 92, 0x4E3B0-0x4F020).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+
+const float krPopupTime = 0.6f;
+
+#include "core/consts/screen.h"
+#include "core/consts/oldnames.h"
 #include "hud/hud3ab32cwidget.h"
 #include "score/scoremessage.h"
 #include "core/conv.h"
 #include "net/fesprites.h"
 #include "cg1/twod.h"
 #include "render/graphicsmgr.h"
+
+// ---- Round 70: the pop-up bar's draw (the "Into The Wall + ..." reason line of the CRASHED! screen). ----
+#include "fx/fxtypes.h"
+#include "core/rdataconst.h"                    // g_k3B1684
+
+// The file's own constants, in the game's order (row 99 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPopupPanelHeight = 32.0f;
+const float krPopupTextHeight  = 25.0f;
+const float krPopupSlantShare  = 0.6f;
+const float krPopupSlideTime   = 0.1f;
+const float krPopupStartScale  = 1.5f;
+
+const float krReasonLineWidth = krScreenWidth;                          // 0x0054F5B0 640
+const CVec2 kPopupTexelScale(1.0f / krReasonLineWidth, 1.0f / krPopupTextHeight); // 0x003FCD30 0.0015625
+const float krComboSlantShare = krPopupSlantShare;                      // 0x0054F5AC 0.6
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants99(float r) { return r * krPopupSlideTime; }
 
 // FUNCTION: 0x0004e3b0
 // extent=ECX, scale=EDX, origin=ESI, ctx=EDI, `this` on the stack (ret 4). Declared (origin, extent, scale, ctx):
@@ -24,211 +64,10 @@ void CHudSprite::SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVe
     colour = g_hudManager.barColour;
     draw = HudDrawPopupBar;
 }
-
-// The bitmap font as this TU sees it (the full CFont/CFontGlyph are in render/eatrax.h, which clashes with the
-// placeholder CFont of hud/hudwidget.h).
-struct SPopGlyph
-{
-    CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw)
-    CVec2          uvSize;              // 0x08
-    CVec2          offset;              // 0x10
-    float          advance;             // 0x18
-    unsigned short code;                // 0x1C
-};
-struct SPopFont
-{
-    int            m_00;
-    void          *texture;             // 0x04
-    CVec2          texSize;             // 0x08
-    char           pad10[0x1C - 0x10];
-    SPopGlyph     *last;                // 0x1C
-    SPopGlyph     *buckets[128];        // 0x20
-    const SPopGlyph *Find(unsigned short c) const
-    {
-        const SPopGlyph *g = buckets[c & 0x7F];
-        while (g->code != c && g != last)
-            g++;
-        return g;
-    }
-};
-
-// TU-local constant (the .CRT$XCU initialiser 0x2655C0 copies 0.6f from .rdata).
-static float kPop_5ac = 0.6f;
-
-static __forceinline void SetXY(CVec2 &p, float x, float y)
-{
-    p.x = x;
-    p.y = y;
-}
-
-// Slants one text corner: the further above `bottom`, the further right.
-static __forceinline void SkewX(float &x, float y, float bottom, float slant)
-{
-    x += (bottom - y) * slant;
-}
-
-// FUNCTION: 0x0004e960 (MATCH, m10r 8 -> 0: the reference to c[3].x is taken before c[0] = c[1], as in the twin 0x1C1CB0 (m10v). Older:
-// h9d 140 -> 8 once g_2dCorners / g_2dUVs are one object (cg1/twod.h, build/agent_h9d/
-// verts_apply.py; with two arrays this body scores 173, VC then moves the UV copies over the corner stores): the write
-// pointers right after the first Find, the skew helper with x by reference and y by value, c[0] = c[1] after the second skew,
-// uv[0] = uv[1] after the fourth. Left: one tie, the game spills and advances c[3]'s pointer before c[1]'s, ours after (the
-// twin 0x1C1CB0 has the same two rows); about 3,000 forms: none below 8. h8d 331 -> 140: the skews through an inlined helper on `CVec2 &` (-> 279), slant in three
-// statements, `off +` first (-> 210: 0.0 is now hoisted into a register, as in the game), the mixed corners through SetXY,
-// which loads x and y before either store (-> 140; 198 with c[0] copied after the second skew). Left: the game reads the
-// skews' y through the base pointer and copies c[0] after two of them; the first Find's registers. 1060 more forms: none lower. w51r 331 unchanged (re-read: conv SAME; `unsigned short ch = *text; font->Find(ch)` identical build; the diff is the first Find's homes, game char=ECX font=EDI spr=EBX vs ours char=EDI font=ECX spr=ESI, then XMM numbering: the game keeps its constants in XMM2/4/5/6/7 with XMM3 as the only temporary, ours uses XMM0); w49i 331 unchanged: read first, conv SAME; `0.0f <= g->uv.x` is the same code (the game keeps 0.0 in XMM7 hoisted out of the loop and compares `comiss xmm3,xmm7`, ours `comiss xmm0,[pool 0.0]`); the c[1]/uv[1]/c[4]/uv[4] y copies are movss through XMM3 in the game (value reloaded from the c[2].y / uv[2].y memory, not forwarded), dword copies in ours; w27c 441 -> 331, block by block against the game: (1) the size is ONE stack
-// CVec2 updated in place, `size = font->texSize; size = size * *scale; size = size * 25.0f` (the game copies texSize
-// to [ebp-0x30] as two dwords, multiplies with scale->x loaded first, and assigns each product back to that slot);
-// (2) bottom and slant come before it (with (1) the convention stays scale=EAX/offset=ECX, unlike esc444's form);
-// (3) uv[2] = g->uv + g->uvSize, re-read from the glyph, not uv[3] + ..; (4) c[1]/uv[1]/c[4]/uv[4] component-wise
-// (the 0x68 frame, no c[4]/uv[4] induction pointers); (5) the loop's Find re-reads g_graphicsManager.m_font; (6) n unsigned (ja).
-// Left: the game keeps 0.0 in XMM7 for the uv.x test and uses XMM3 as its one temporary (ours compares with the
-// pool 0.0 and has a register spare); in the component-wise copies the game moves x as a dword through the
-// induction pointer and y as a float through XMM3 from [base+ofs], and re-reads c[n].y for each slant line, where
-// ours forwards c[2].y into c[1]'s and c[2]'s slant (one shared product); the first Find's registers (game: char
-// ECX, font EDI, spr EBX). Tried: `c[1] = c[3]; c[1].y = c[2].y` (struct copy then y: 418, the sums are forwarded
-// from their stack temporaries). Earlier notes: semantics and frame style reproduced (ebp frame, memory round-trips of the CVec2 temporaries) but the pointer homes differ: the game keeps induction pointers for c[-1],c[0..3] and uv[-1..3] (c[4]/uv[4] via c[0]/uv[0]+0x20), ours keeps ~12 and a 0x94 frame vs 0x68; the game compares n unsigned (ja); tried: texSize local, unsigned n, += vs a=b+a stores, off declared late; esc224: game scale/offset=EAX/ECX, ours ECX/EDX under every declaration order (register params last, swapped: 435-439), so EAX is taken by the body, not the declaration; esc444: `size` computed BEFORE bottom/slant gives the game's convention (scale=EAX, offset=ECX; convverdict SAME, 441 vs 439: a param read early is registerised, spr read first took EAX); the driver's register text/spr were not the cause (stack buffer + global spr: identical). Writing c[1]/uv[1]/c[4]/uv[4] component-wise gives the game's 0x68 frame and drops the c[4]/uv[4] IVs (276 insns vs 279) but flips offset back to EDX (467-473); c[4]/uv[4] alone 453)
-int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr)
-{
-    CVec2 off = *offset;
-    const SPopFont *font = (const SPopFont *)g_graphicsManager.m_font;
-    const SPopGlyph *g = font->Find(*text);
-    CVec2 *c = g_2dCorners;
-    CVec2 *uv = g_2dUVs;
-    float bottom = spr->size.y + spr->pos.y;
-    float slant = scale->x;
-    slant *= kPop_5ac;
-    slant *= 0.6f;
-    CVec2 size = font->texSize;
-    size = size * *scale;
-    size = size * 25.0f;
-    unsigned int n = 0;
-    for (;;) {
-        if (g->uv.x >= 0.0f) {
-            if (n > 0x1f7)
-                return n;
-            c[3] = off + g->offset * size;
-            uv[3] = g->uv;
-            c[2] = g->uvSize * size + c[3];
-            uv[2] = g->uv + g->uvSize;
-            SetXY(c[1], c[3].x, c[2].y);
-            SetXY(uv[1], uv[3].x, uv[2].y);
-            SetXY(c[4], c[2].x, c[3].y);
-            SetXY(uv[4], uv[2].x, uv[3].y);
-            SkewX(c[1].x, c[1].y, bottom, slant);
-            SkewX(c[2].x, c[2].y, bottom, slant);
-            float &x3 = c[3].x;             // named before the copy: orders the walk pointers of c[1] / c[3] (m10r)
-            c[0] = c[1];
-            SkewX(x3, c[3].y, bottom, slant);
-            SkewX(c[4].x, c[4].y, bottom, slant);
-            uv[0] = uv[1];
-            c += 5;
-            uv += 5;
-            n += 5;
-        }
-        text++;
-        if (!*text)
-            return n;
-        c[0] = c[-1];
-        uv[0] = uv[-1];
-        c++;
-        uv++;
-        n++;
-        off.x += g->advance * size.x;
-        g = ((const SPopFont *)g_graphicsManager.m_font)->Find(*text);
-    }
-}
-
-// FUNCTION: 0x0004edc0 ?Init@CB3HUDCrashCombo@@QAE_NHHH@Z
-bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
-{
-    CONV_STACK_THIS();
-    CB3HUDComponent::Init(1, player, 2, 0, anchor, flags);
-    CHudView *view = &m_owner->players[m_player].view;
-    int pool = m_poolId;
-    m_progress = (CRaceProgress *)&g_raceState.racerPool[player].progress;
-    m_spriteA = view->AllocSprite(pool, m_root);
-    m_spriteB = view->AllocSprite(pool, m_root);
-    // Both widths are the full 640-unit screen (the game's xmm4 = this TU's H5 copy at 0x54F5C0, 640 after the
-    // .CRT$XCU initialisers). The draft had kH4_Epsilon (0.001): the reason line was laid out 0.001 units wide,
-    // so nothing showed under CRASHED! (mvploop76 r7 vs o4: sprite size.x 0.001 vs 640).
-    CVec2 panelSize(kScreenWidth, 32.0f);
-    CVec2 panelPivot(0.0f, 0.0f);
-    CVec2 panelAnchor(0.0f, kLetterboxBottom - 32.0f);
-    ((CFeSpriteSetup *)m_spriteB)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
-    m_bar = m_spriteA;
-    CVec2 scale(0.0f, 0.5f);
-    CVec2 extent(kScreenWidth, 25.0f);
-    CVec2 origin(0.0f, kLetterboxBottom - 16.0f);
-    m_bar->SetPopupBar(&origin, &extent, &scale, *(void **)((char *)m_progress + 0x278));
-    return true;
-}
-
-// FUNCTION: 0x0004ed40
-void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg)
-{
-    CONV_STACK(size);
-    if (index)
-        buf = WStrCpy(buf, (const UTF16 *)L"+ ");
-    GetScoreMessageText(msg, buf);
-    const UTF16 *s = (const UTF16 *)L" ";
-    UTF16 *p = buf;
-    while (*p)
-        p++;
-    *p = *s;
-    while (*s) {
-        s++;
-        p++;
-        *p = *s;
-    }
-}
-
-// FUNCTION: 0x0004eee0
-void CB3HUDCrashCombo::Update(float dt)
-{
-    if (*(char *)(*(char **)((char *)m_progress + 0xC8) + 0x18FA)) {
-        CPopupBarCtx *c = (CPopupBarCtx *)&m_bar->u;
-        if (c->last != *(int *)(c->owner + 0x100)) {
-            c->timer = 0.6f;
-            c->last = *(int *)(c->owner + 0x100);
-            return;
-        }
-        c->timer -= dt;
-        if (c->timer < 0.0f)
-            c->timer = 0.0f;
-    } else {
-        ((CPopupBarCtx *)&m_bar->u)->last = -1;
-    }
-}
-
-// FUNCTION: 0x0004ef50
-// j1p (16 -> MATCH): the position is one whole vector sum, CVec2(t * 0, h * t) + base. base.x is 0 and VC folds the `+ 0`, but it
-// counts as a use of the zero first, which then takes XMM1 before t. Older notes: (w21a: twin 0x4E1B0 (hudsigns.cpp, the same UpdateTransition slot of CB3HUDComponent) is not the same shape: it compares t against a memory constant (`ucomiss xmm2,[0x3b16e0]`), has no shared zero register and no t*0 product, so only its t-in-XMM2 start agrees; its source offers nothing to port, score stays 16 (13 regalloc: t XMM1/zero XMM3 vs the game's XMM2/XMM1); only the XMM allocation: the original keeps t in XMM2 and the shared zero in XMM1 with the constants loaded k5b4-32, t*0, k58c; mine swaps t/zero (XMM1/XMM2) and loads in another order; tried: local rest/slide, u copy (t then XMM2 but the branch layout changes), temp CVec2, mul order, p.y first, literal-first compares (30), named zero local (26); esc154: a `CVec2 base(0, bottom - 32)` local declared after the fadeIn flip gives the game's order (base.y sub first, then t*0, then height*t): 26 -> 16, left: t/zero/base in XMM1/XMM3/XMM2 vs the game's XMM2/XMM1/XMM3 (pure regalloc; base declared at the top or before the flip 31-35, x as base.x*t, a dir vector, ctor form all 16); esc580: `float u` copies of t (if 22, ternary 20), `colour.w -= t` (16), zero-compare first (61), permuter 600 s (16); esc667: `p = base + offs * t` with a CVec2 offs(0, height) (also direct into pos, and offs * t + base) 60, a named `one`, p.Set(..), a CVec2 temporary into pos, `w = 1 - t` before p, `t * 0.0f + base.x` (the + 0 folds): all 16; __forceinline helpers for the done test 16, the flip 22, the slide tail (template over the two sprite types) 50; best score 16; f38j: the zero takes the LAST XMM home in every form (ours one/t/temp/zero = XMM0/1/2/3, the game one/zero/t/temp), also with a separate post-flip variable (if/else 20: t XMM2 as the game, u XMM1, zero XMM3; `u = t` copies 22-24); named zero / one locals in both orders, `0.0f * t`, p declared before base, height-first sums, a CVec2 offs(0, height) also as the compare's zero: all 16; literal-first compares 21, a (0, 1) direction times the distance 29, p.y first 36, the whole body as a static inline 62)
-// Slides the bar sprite in from below and fades the root sprite's alpha.
-void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int prevState)
-{
-    if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn))
-        SetVisible(fadeIn);
-    if (fadeIn)
-        t = 1.0f - t;
-    CVec2 base(0.0f, kLetterboxBottom - 32.0f);
-    CVec2 p = CVec2(t * 0.0f, kLetterboxHeight * t) + base;     // a whole vector sum: base.x (0) gives the zero one more use
-    m_spriteB->pos = p;
-    CVec4 colour;
-    colour.x = 1.0f;
-    colour.y = 1.0f;
-    colour.z = 1.0f;
-    colour.w = 1.0f - t;
-    m_root->colour = colour;
-}
-
-// ---- Round 70: the pop-up bar's draw (the "Into The Wall + ..." reason line of the CRASHED! screen). ----
-#include "fx/fxtypes.h"
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);   // 0x001C0FE0 (font=EDI, text=EDX)
 void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count,
                 const CVec2 *uvs);   // 0x001C7710 (the game's order, esc99/esc100)
 // .data 0x3FCD30 is 0 in the image; its .CRT$XCU initialiser sets 0.0015625 (1/640; xcu_snapshot.bin).
-static CVec2 kPopScale(0.0015625f, 0.04f);     // 0x003FCD30 (x), 0x003FCD34 (y)
-#include "core/rdataconst.h"                    // g_k3B1684
 
 // esc44 wrapper (esc72): HudDrawPopupBar realigns; its direct call into FormatScoreLine -> WStrFormat took EBX
 // (WStrFormat's arg4) away in the whole program.
@@ -236,6 +75,7 @@ static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, cons
 {
     FormatScoreLine(buf, size, index, msg);
 }
+int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr);
 
 // FUNCTION: 0x0004e450 HudDrawPopupBar
 // m6c 35 -> MATCH: FormatScoreLine's `add esp,8` stands before the measuring because a block ends there: the font read (volatile,
@@ -273,7 +113,7 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
     // esc453: written in CVec2/CVec4 operator form like the game (operator* result copied out through
     // integer registers, offsets as differences from the zero vector, the colour as an inlined Lerp)
     CVec2 scale;
-    scale = spr->size * kPopScale;
+    scale = spr->size * kPopupTexelScale;
     CVec2 zero(0.0f, 0.0f);
     float grow = 1.0f;
     float slide = 1.0f;
@@ -320,14 +160,14 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
         const CFont *font = *(const CFont *MATCH_VOLATILE *)&g_graphicsManager.m_font;
         BLOCK_BORDER(measure)
         float w = MeasureFontAdvance(font, (const unsigned short *)buf);
-        w = w * scale.x * 25.0f;
+        w = w * scale.x * krPopupTextHeight;
         at.x -= w * slide + lead;
         slide = 1.0f;
         lead = 0.0f;
         int n = LayoutSlantedText(&scale, &at, buf, spr);
         if (n > 0) {
             if (1.0f > grow) {
-                float f = LerpF(1.5f, 1.0f, grow);
+                float f = LerpF(krPopupStartScale, 1.0f, grow);
                 float k = 1.0f - f;
                 float midX = (g_2dCorners[n - 1].x + g_2dCorners[0].x) * g_k3B1684;
                 float midY = spr->size.y * g_k3B1684 + spr->pos.y;
@@ -350,4 +190,199 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
         idx--;
         msg = ((CFxSlot *)ctx->owner)->NextEntry();
     }
+}
+
+// The bitmap font as this TU sees it (the full CFont/CFontGlyph are in render/eatrax.h, which clashes with the
+// placeholder CFont of hud/hudwidget.h).
+struct SPopGlyph
+{
+    CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw)
+    CVec2          uvSize;              // 0x08
+    CVec2          offset;              // 0x10
+    float          advance;             // 0x18
+    unsigned short code;                // 0x1C
+};
+struct SPopFont
+{
+    int            m_00;
+    void          *texture;             // 0x04
+    CVec2          texSize;             // 0x08
+    char           pad10[0x1C - 0x10];
+    SPopGlyph     *last;                // 0x1C
+    SPopGlyph     *buckets[128];        // 0x20
+    const SPopGlyph *Find(unsigned short c) const
+    {
+        const SPopGlyph *g = buckets[c & 0x7F];
+        while (g->code != c && g != last)
+            g++;
+        return g;
+    }
+};
+
+// TU-local constant (the .CRT$XCU initialiser 0x2655C0 copies 0.6f from .rdata).
+
+static __forceinline void SetXY(CVec2 &p, float x, float y)
+{
+    p.x = x;
+    p.y = y;
+}
+
+// Slants one text corner: the further above `bottom`, the further right.
+static __forceinline void SkewX(float &x, float y, float bottom, float slant)
+{
+    x += (bottom - y) * slant;
+}
+
+// FUNCTION: 0x0004e960 (MATCH, m10r 8 -> 0: the reference to c[3].x is taken before c[0] = c[1], as in the twin 0x1C1CB0 (m10v). Older:
+// h9d 140 -> 8 once g_2dCorners / g_2dUVs are one object (cg1/twod.h, build/agent_h9d/
+// verts_apply.py; with two arrays this body scores 173, VC then moves the UV copies over the corner stores): the write
+// pointers right after the first Find, the skew helper with x by reference and y by value, c[0] = c[1] after the second skew,
+// uv[0] = uv[1] after the fourth. Left: one tie, the game spills and advances c[3]'s pointer before c[1]'s, ours after (the
+// twin 0x1C1CB0 has the same two rows); about 3,000 forms: none below 8. h8d 331 -> 140: the skews through an inlined helper on `CVec2 &` (-> 279), slant in three
+// statements, `off +` first (-> 210: 0.0 is now hoisted into a register, as in the game), the mixed corners through SetXY,
+// which loads x and y before either store (-> 140; 198 with c[0] copied after the second skew). Left: the game reads the
+// skews' y through the base pointer and copies c[0] after two of them; the first Find's registers. 1060 more forms: none lower. w51r 331 unchanged (re-read: conv SAME; `unsigned short ch = *text; font->Find(ch)` identical build; the diff is the first Find's homes, game char=ECX font=EDI spr=EBX vs ours char=EDI font=ECX spr=ESI, then XMM numbering: the game keeps its constants in XMM2/4/5/6/7 with XMM3 as the only temporary, ours uses XMM0); w49i 331 unchanged: read first, conv SAME; `0.0f <= g->uv.x` is the same code (the game keeps 0.0 in XMM7 hoisted out of the loop and compares `comiss xmm3,xmm7`, ours `comiss xmm0,[pool 0.0]`); the c[1]/uv[1]/c[4]/uv[4] y copies are movss through XMM3 in the game (value reloaded from the c[2].y / uv[2].y memory, not forwarded), dword copies in ours; w27c 441 -> 331, block by block against the game: (1) the size is ONE stack
+// CVec2 updated in place, `size = font->texSize; size = size * *scale; size = size * 25.0f` (the game copies texSize
+// to [ebp-0x30] as two dwords, multiplies with scale->x loaded first, and assigns each product back to that slot);
+// (2) bottom and slant come before it (with (1) the convention stays scale=EAX/offset=ECX, unlike esc444's form);
+// (3) uv[2] = g->uv + g->uvSize, re-read from the glyph, not uv[3] + ..; (4) c[1]/uv[1]/c[4]/uv[4] component-wise
+// (the 0x68 frame, no c[4]/uv[4] induction pointers); (5) the loop's Find re-reads g_graphicsManager.m_font; (6) n unsigned (ja).
+// Left: the game keeps 0.0 in XMM7 for the uv.x test and uses XMM3 as its one temporary (ours compares with the
+// pool 0.0 and has a register spare); in the component-wise copies the game moves x as a dword through the
+// induction pointer and y as a float through XMM3 from [base+ofs], and re-reads c[n].y for each slant line, where
+// ours forwards c[2].y into c[1]'s and c[2]'s slant (one shared product); the first Find's registers (game: char
+// ECX, font EDI, spr EBX). Tried: `c[1] = c[3]; c[1].y = c[2].y` (struct copy then y: 418, the sums are forwarded
+// from their stack temporaries). Earlier notes: semantics and frame style reproduced (ebp frame, memory round-trips of the CVec2 temporaries) but the pointer homes differ: the game keeps induction pointers for c[-1],c[0..3] and uv[-1..3] (c[4]/uv[4] via c[0]/uv[0]+0x20), ours keeps ~12 and a 0x94 frame vs 0x68; the game compares n unsigned (ja); tried: texSize local, unsigned n, += vs a=b+a stores, off declared late; esc224: game scale/offset=EAX/ECX, ours ECX/EDX under every declaration order (register params last, swapped: 435-439), so EAX is taken by the body, not the declaration; esc444: `size` computed BEFORE bottom/slant gives the game's convention (scale=EAX, offset=ECX; convverdict SAME, 441 vs 439: a param read early is registerised, spr read first took EAX); the driver's register text/spr were not the cause (stack buffer + global spr: identical). Writing c[1]/uv[1]/c[4]/uv[4] component-wise gives the game's 0x68 frame and drops the c[4]/uv[4] IVs (276 insns vs 279) but flips offset back to EDX (467-473); c[4]/uv[4] alone 453)
+int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr)
+{
+    CVec2 off = *offset;
+    const SPopFont *font = (const SPopFont *)g_graphicsManager.m_font;
+    const SPopGlyph *g = font->Find(*text);
+    CVec2 *c = g_2dCorners;
+    CVec2 *uv = g_2dUVs;
+    float bottom = spr->size.y + spr->pos.y;
+    float slant = scale->x;
+    slant *= krComboSlantShare;
+    slant *= 0.6f;
+    CVec2 size = font->texSize;
+    size = size * *scale;
+    size = size * krPopupTextHeight;
+    unsigned int n = 0;
+    for (;;) {
+        if (g->uv.x >= 0.0f) {
+            if (n > 0x1f7)
+                return n;
+            c[3] = off + g->offset * size;
+            uv[3] = g->uv;
+            c[2] = g->uvSize * size + c[3];
+            uv[2] = g->uv + g->uvSize;
+            SetXY(c[1], c[3].x, c[2].y);
+            SetXY(uv[1], uv[3].x, uv[2].y);
+            SetXY(c[4], c[2].x, c[3].y);
+            SetXY(uv[4], uv[2].x, uv[3].y);
+            SkewX(c[1].x, c[1].y, bottom, slant);
+            SkewX(c[2].x, c[2].y, bottom, slant);
+            float &x3 = c[3].x;             // named before the copy: orders the walk pointers of c[1] / c[3] (m10r)
+            c[0] = c[1];
+            SkewX(x3, c[3].y, bottom, slant);
+            SkewX(c[4].x, c[4].y, bottom, slant);
+            uv[0] = uv[1];
+            c += 5;
+            uv += 5;
+            n += 5;
+        }
+        text++;
+        if (!*text)
+            return n;
+        c[0] = c[-1];
+        uv[0] = uv[-1];
+        c++;
+        uv++;
+        n++;
+        off.x += g->advance * size.x;
+        g = ((const SPopFont *)g_graphicsManager.m_font)->Find(*text);
+    }
+}
+
+// FUNCTION: 0x0004ed40
+void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg)
+{
+    CONV_STACK(size);
+    if (index)
+        buf = WStrCpy(buf, (const UTF16 *)L"+ ");
+    GetScoreMessageText(msg, buf);
+    const UTF16 *s = (const UTF16 *)L" ";
+    UTF16 *p = buf;
+    while (*p)
+        p++;
+    *p = *s;
+    while (*s) {
+        s++;
+        p++;
+        *p = *s;
+    }
+}
+
+// FUNCTION: 0x0004edc0 ?Init@CB3HUDCrashCombo@@QAE_NHHH@Z
+bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    CB3HUDComponent::Init(1, player, 2, 0, anchor, flags);
+    CHudView *view = &m_owner->players[m_player].view;
+    int pool = m_poolId;
+    m_progress = (CRaceProgress *)&g_raceState.racerPool[player].progress;
+    m_spriteA = view->AllocSprite(pool, m_root);
+    m_spriteB = view->AllocSprite(pool, m_root);
+    // Both widths are the full 640-unit screen (the game's xmm4 = this TU's H5 copy at 0x54F5C0, 640 after the
+    // .CRT$XCU initialisers). The draft had kH4_Epsilon (0.001): the reason line was laid out 0.001 units wide,
+    // so nothing showed under CRASHED! (mvploop76 r7 vs o4: sprite size.x 0.001 vs 640).
+    CVec2 panelSize(kScreenWidth, krPopupPanelHeight);
+    CVec2 panelPivot(0.0f, 0.0f);
+    CVec2 panelAnchor(0.0f, kLetterboxBottom - krPopupPanelHeight);
+    ((CFeSpriteSetup *)m_spriteB)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
+    m_bar = m_spriteA;
+    CVec2 scale(0.0f, 0.5f);
+    CVec2 extent(kScreenWidth, krPopupTextHeight);
+    CVec2 origin(0.0f, kLetterboxBottom - 16.0f);
+    m_bar->SetPopupBar(&origin, &extent, &scale, *(void **)((char *)m_progress + 0x278));
+    return true;
+}
+
+// FUNCTION: 0x0004eee0
+void CB3HUDCrashCombo::Update(float dt)
+{
+    if (*(char *)(*(char **)((char *)m_progress + 0xC8) + 0x18FA)) {
+        CPopupBarCtx *c = (CPopupBarCtx *)&m_bar->u;
+        if (c->last != *(int *)(c->owner + 0x100)) {
+            c->timer = krPopupTime;
+            c->last = *(int *)(c->owner + 0x100);
+            return;
+        }
+        c->timer -= dt;
+        if (c->timer < 0.0f)
+            c->timer = 0.0f;
+    } else {
+        ((CPopupBarCtx *)&m_bar->u)->last = -1;
+    }
+}
+
+// FUNCTION: 0x0004ef50
+// j1p (16 -> MATCH): the position is one whole vector sum, CVec2(t * 0, h * t) + base. base.x is 0 and VC folds the `+ 0`, but it
+// counts as a use of the zero first, which then takes XMM1 before t. Older notes: (w21a: twin 0x4E1B0 (hudsigns.cpp, the same UpdateTransition slot of CB3HUDComponent) is not the same shape: it compares t against a memory constant (`ucomiss xmm2,[0x3b16e0]`), has no shared zero register and no t*0 product, so only its t-in-XMM2 start agrees; its source offers nothing to port, score stays 16 (13 regalloc: t XMM1/zero XMM3 vs the game's XMM2/XMM1); only the XMM allocation: the original keeps t in XMM2 and the shared zero in XMM1 with the constants loaded k5b4-32, t*0, k58c; mine swaps t/zero (XMM1/XMM2) and loads in another order; tried: local rest/slide, u copy (t then XMM2 but the branch layout changes), temp CVec2, mul order, p.y first, literal-first compares (30), named zero local (26); esc154: a `CVec2 base(0, bottom - 32)` local declared after the fadeIn flip gives the game's order (base.y sub first, then t*0, then height*t): 26 -> 16, left: t/zero/base in XMM1/XMM3/XMM2 vs the game's XMM2/XMM1/XMM3 (pure regalloc; base declared at the top or before the flip 31-35, x as base.x*t, a dir vector, ctor form all 16); esc580: `float u` copies of t (if 22, ternary 20), `colour.w -= t` (16), zero-compare first (61), permuter 600 s (16); esc667: `p = base + offs * t` with a CVec2 offs(0, height) (also direct into pos, and offs * t + base) 60, a named `one`, p.Set(..), a CVec2 temporary into pos, `w = 1 - t` before p, `t * 0.0f + base.x` (the + 0 folds): all 16; __forceinline helpers for the done test 16, the flip 22, the slide tail (template over the two sprite types) 50; best score 16; f38j: the zero takes the LAST XMM home in every form (ours one/t/temp/zero = XMM0/1/2/3, the game one/zero/t/temp), also with a separate post-flip variable (if/else 20: t XMM2 as the game, u XMM1, zero XMM3; `u = t` copies 22-24); named zero / one locals in both orders, `0.0f * t`, p declared before base, height-first sums, a CVec2 offs(0, height) also as the compare's zero: all 16; literal-first compares 21, a (0, 1) direction times the distance 29, p.y first 36, the whole body as a static inline 62)
+// Slides the bar sprite in from below and fades the root sprite's alpha.
+void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int prevState)
+{
+    if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn))
+        SetVisible(fadeIn);
+    if (fadeIn)
+        t = 1.0f - t;
+    CVec2 base(0.0f, kLetterboxBottom - krPopupPanelHeight);
+    CVec2 p = CVec2(t * 0.0f, kLetterboxHeight * t) + base;     // a whole vector sum: base.x (0) gives the zero one more use
+    m_spriteB->pos = p;
+    CVec4 colour;
+    colour.x = 1.0f;
+    colour.y = 1.0f;
+    colour.z = 1.0f;
+    colour.w = 1.0f - t;
+    m_root->colour = colour;
 }

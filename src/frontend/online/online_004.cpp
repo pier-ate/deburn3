@@ -1,8 +1,29 @@
 // The online lobby menu object at 0x564490 (config/tu_split.csv tu 264, 0xA6EE0-0xA9560,
 // .CRT$XCU segment 250: headers H1 H2 H3 H5 H4 H6 H7).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "frontend/online/screens_online_004.h"
 #include <string.h>
 #include "audio/sfxplayer.h"
@@ -24,7 +45,19 @@
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 
-static float kMenuWidth = 192.0f;       // 0x0056EEFC (initialiser 0x29B1C0): width of the lobby's menu
+// The file's own constants, in the game's order (row 263 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krListIndent = 8.0f;
+
+const CVec2 kListAnchor(32.0f, 128.0f);                                 // 0x00405870
+const CVec2 kListSize(241.0f, 240.0f);                                  // 0x00405878
+const CVec2 kListPivot(0.5f, 0.0f);                                     // 0x00405880
+const CVec2 kScrollBarAnchorValue(kListAnchor.x + kListSize.x + 8.0f, kListAnchor.y); // 0x0056EEF0 281 128
+const float krScrollBoxHeight = kListSize.y;                            // 0x0056EF10 240
+const float krItemExtentX = krTilePixels * 12.0f;                       // 0x0056EEFC 192
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants263(float r) { return r * krPopupWidth; }
+
 
 // The lobby's name callback, in a helper of its own as in C_vt_003ABF34.cpp: Open has an aligned entry, and with the address
 // taken in Open itself OnPlayerName 0x9F790 pads its frame by 4 in the whole-program link.
@@ -33,6 +66,7 @@ static __forceinline void SetNameCallback(void *screen)
     g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
     g_netSession.m_lobby.m_buddyCb[1] = (int)screen;
 }
+#include "core/vec2init.h"
 
 // FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ
 // (esc126: HarnessOpen calls Open after ALIGN_PROVIDER(), the game's caller 0x6EEE0 being realign8; `wide` is [100];
@@ -137,113 +171,6 @@ void COnlineScreen3ABDF4::Slot0()
         PollLobbyRequest();
         break;
     }
-}
-
-static __forceinline void SetMenuItem(CMenuItem *item, const unsigned short *text, bool enabled)
-{
-    item->text = text;
-    item->enabled = enabled;
-    item->highlight = false;
-}
-
-// FUNCTION: 0x000a8b80 ?CloseMenuWidget@@YAXXZ
-// Closes the menu widget (g_widgetMgr+0xAC4) if it is open. Inlined in most callers; this is the
-// out-of-line copy (a tail jump to the widget's Release).
-inline void CloseMenuWidget()
-{
-    if (g_widgetMgr.m_w0AC4.m_active)
-        g_widgetMgr.m_w0AC4.Release();
-}
-
-// FUNCTION: 0x000a7ff0 ?ResetMenu@COnlineScreen3ABDF4@@ (MATCH with the SetMenuItem __forceinline helper, ddcb4)
-// Back to the four-entry main menu (this EDI); leaves any lobby game still open.
-void COnlineScreen3ABDF4::ResetMenu()
-{
-    CONV_ALIGN_NEED();      // W in the game: PollLeavePrompt 0xA8E60 pads for it (esc97)
-    m_state = STATE_MENU;
-    SetMenuItem(&m_items[0], g_textBank->strings[0x417], false);
-    SetMenuItem(&m_items[1], g_textBank->strings[0x416], false);
-    SetMenuItem(&m_items[2], g_textBank->strings[0x399], false);
-    SetMenuItem(&m_items[3], g_textBank->strings[0x418], false);
-    CFeListPos *menuList = &m_list;
-    menuList->pos = 0;
-    menuList->count = 4;
-    CloseMenuWidget();
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, kMenuWidth, false);
-    g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
-    if (g_fe_57BD1C) {
-        m_state = STATE_WAITING;
-        g_netSession.Func_1B7CC0();
-        g_netSession.m_lobby.LeaveGame();
-    }
-}
-
-// Layout data of the game list (pairs of floats in .data 0x405870..0x405880).
-static CVec2 s_listAnchor(32.0f, 128.0f);       // 0x405870
-static CVec2 s_listSize(241.0f, 240.0f);        // 0x405878
-static CVec2 s_listPivot(0.5f, 0.0f);           // 0x405880
-extern CVec2 g_feScrollAnchor;          // 0x0056EEF0 (placeholder name)
-extern float g_feScrollHeight;          // 0x0056EF10 (placeholder name)
-
-// FUNCTION: 0x000a8330 ?Func_A8330@COnlineScreen3ABDF4@@QAEXXZ
-// (esc139: the old residual, mov eax,size before lea ecx,pivot, was SetupAnchoredRect's declaration
-// order; it matches with the (pivot, size) declaration, R9.)
-// Opens the game list (state 2): a framed text box with a background panel, the scroll bar and
-// the page hint, and clears the nine row styles to the fade colour (this EDI).
-void COnlineScreen3ABDF4::Func_A8330()
-{
-    CVec2 zero(0.0f, 0.0f);
-    m_state = STATE_GAMELIST;
-    m_scroll = 0;
-    CB3TableComponent &box = g_widgetMgr.m_w49D0;
-    int root = g_feFade.m_texDict.m_textureId;
-    box.m_active = true;
-    box.m_0B = false;
-    box.m_flags = 1;
-    box.Raw<int>(0x1C) = 0;
-    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, box.m_layer + 1);
-    box.m_0c = text;
-    text->SetupAnchoredRect(m_pad58, &s_listAnchor, &g_feFade.m_black, &zero, &s_listSize);
-    if (box.m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, box.m_layer);
-        box.m_10 = (int)back;
-        if (box.m_flags & 2)
-            back->SetupPanelEx(&s_listAnchor, &zero, &((CFeSpriteDef *)box.m_0c)->size, 0x1F, 0);
-        else
-            back->SetupPanelEx(&s_listAnchor, &zero, &s_listSize, 0x1F, 0);
-    }
-    m_gameList.pos = 0;
-    CFeListPos *gameList = &m_gameList;
-    gameList->count = 9;
-    C_vt_003AB590 &bar = g_widgetMgr.m_w4A10;
-    bar.Raw<CFeListPos *>(0x0C) = gameList;
-    bar.m_active = true;
-    bar.m_0B = false;
-    bar.Raw<int>(0x18) = -1;
-    bar.Raw<int>(0x1C) = 0;
-    bar.Raw<void *>(0x10) = box.m_0c;
-    CFeListPos *scrollList = (CFeListPos *)&m_24;
-    scrollList->pos = 0;
-    scrollList->count = 9;
-    g_widgetMgr.m_w6078.Init(&g_feScrollAnchor, &s_listPivot, scrollList, g_feScrollHeight);
-    g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
-    CVec4 *style = &Style(0);
-    int n = 9;
-    do {
-        *style = *(CVec4 *)&g_feFade;
-        style = (CVec4 *)((char *)style + 0x50);
-    } while (--n);
-}
-
-// FUNCTION: 0x000a8e40
-// Enumeration callback (0x1BB4B0, user = the menu): keeps the name of the entry.
-bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6,
-                            int a7, COnlineScreen3ABDF4 *menu)
-{
-    strncpy(menu->m_name, name, sizeof(menu->m_name));
-    return true;
 }
 
 // FUNCTION: 0x000a71e0 ?UpdateMenu@COnlineScreen3ABDF4@@
@@ -395,6 +322,7 @@ void COnlineScreen3ABDF4::Func_A7410()
         }
     }
 }
+bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6, int a7, COnlineScreen3ABDF4 *menu);
 
 // CFeListPos::Next 0xCBDC0 as LTCG expanded it here.
 static inline bool ListNextInline(CFeListPos *l)
@@ -685,6 +613,253 @@ done:
     Func_A80F0();
 }
 
+static __forceinline void SetMenuItem(CMenuItem *item, const unsigned short *text, bool enabled)
+{
+    item->text = text;
+    item->enabled = enabled;
+    item->highlight = false;
+}
+
+// FUNCTION: 0x000a7ff0 ?ResetMenu@COnlineScreen3ABDF4@@ (MATCH with the SetMenuItem __forceinline helper, ddcb4)
+// Back to the four-entry main menu (this EDI); leaves any lobby game still open.
+void COnlineScreen3ABDF4::ResetMenu()
+{
+    CONV_ALIGN_NEED();      // W in the game: PollLeavePrompt 0xA8E60 pads for it (esc97)
+    m_state = STATE_MENU;
+    SetMenuItem(&m_items[0], g_textBank->strings[0x417], false);
+    SetMenuItem(&m_items[1], g_textBank->strings[0x416], false);
+    SetMenuItem(&m_items[2], g_textBank->strings[0x399], false);
+    SetMenuItem(&m_items[3], g_textBank->strings[0x418], false);
+    CFeListPos *menuList = &m_list;
+    menuList->pos = 0;
+    menuList->count = 4;
+    CloseMenuWidget();
+    g_widgetMgr.m_w0AC4.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, menuList, m_items, false, krItemExtentX, false);
+    g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
+    if (g_fe_57BD1C) {
+        m_state = STATE_WAITING;
+        g_netSession.Func_1B7CC0();
+        g_netSession.m_lobby.LeaveGame();
+    }
+}
+
+extern CVec2 g_fe_406C60;               // 0x00406C60 (placeholder names: the help box layout, 0xA80F0)
+extern SVec2Init g_fe_406C68Data;  // 0x00406C68
+#define g_fe_406C68 ((CVec2 &)g_fe_406C68Data)
+extern SVec2Init g_fe_406C70Data;  // 0x00406C70
+#define g_fe_406C70 ((CVec2 &)g_fe_406C70Data)
+extern SVec2Init g_fe_406C78Data;  // 0x00406C78
+#define g_fe_406C78 ((CVec2 &)g_fe_406C78Data)
+
+// FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ
+// Enters state 1 (remembering the old state in m_45c): closes the arrows widget and builds the
+// framed help text box with the prompt hint (this EAX). The box is laid out like Func_A8BA0's.
+void COnlineScreen3ABDF4::Func_A80F0()
+{
+    m_45c = m_state;
+    m_state = STATE_1;
+    CloseMenuWidget();
+    g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+    g_widgetMgr.m_w0F40.m_3208 = 0x27E;
+    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,    // b3x: m_19 first (0xA812B)
+                                    g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
+    g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x40000144, 0xF);
+    CB3ChatDisplayComponent &w = g_widgetMgr.m_w4160;
+    w.Raw<CVec2>(0x840) = g_fe_406C60;
+    w.Raw<CVec2>(0x848) = g_fe_406C68;
+    w.Raw<CVec2>(0x850) = g_fe_406C70;
+    w.Raw<CVec2>(0x858) = g_fe_406C78;
+    w.Raw<CVec2>(0x10) = g_fe_406C78;
+    w.Raw<float>(0xA8) = 16.0f;
+    {
+        CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
+        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
+    }
+    CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x850) * w.Raw<CVec2>(0x848);
+    off.y += 2.0f;
+    w.m_root->pos = off;
+    w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
+    ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848),
+                                              &w.Raw<CVec2>(0x850), 0x1D, 0);
+    w.Func_C21F0(9);
+}
+
+// Layout data of the game list (pairs of floats in .data 0x405870..0x405880).
+
+// FUNCTION: 0x000a8330 ?Func_A8330@COnlineScreen3ABDF4@@QAEXXZ
+// (esc139: the old residual, mov eax,size before lea ecx,pivot, was SetupAnchoredRect's declaration
+// order; it matches with the (pivot, size) declaration, R9.)
+// Opens the game list (state 2): a framed text box with a background panel, the scroll bar and
+// the page hint, and clears the nine row styles to the fade colour (this EDI).
+void COnlineScreen3ABDF4::Func_A8330()
+{
+    CVec2 zero(0.0f, 0.0f);
+    m_state = STATE_GAMELIST;
+    m_scroll = 0;
+    CB3TableComponent &box = g_widgetMgr.m_w49D0;
+    int root = g_feFade.m_texDict.m_textureId;
+    box.m_active = true;
+    box.m_0B = false;
+    box.m_flags = 1;
+    box.Raw<int>(0x1C) = 0;
+    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, box.m_layer + 1);
+    box.m_0c = text;
+    text->SetupAnchoredRect(m_pad58, &kListAnchor, &g_feFade.m_black, &zero, &kListSize);
+    if (box.m_flags & 1) {
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, box.m_layer);
+        box.m_10 = (int)back;
+        if (box.m_flags & 2)
+            back->SetupPanelEx(&kListAnchor, &zero, &((CFeSpriteDef *)box.m_0c)->size, 0x1F, 0);
+        else
+            back->SetupPanelEx(&kListAnchor, &zero, &kListSize, 0x1F, 0);
+    }
+    m_gameList.pos = 0;
+    CFeListPos *gameList = &m_gameList;
+    gameList->count = 9;
+    C_vt_003AB590 &bar = g_widgetMgr.m_w4A10;
+    bar.Raw<CFeListPos *>(0x0C) = gameList;
+    bar.m_active = true;
+    bar.m_0B = false;
+    bar.Raw<int>(0x18) = -1;
+    bar.Raw<int>(0x1C) = 0;
+    bar.Raw<void *>(0x10) = box.m_0c;
+    CFeListPos *scrollList = (CFeListPos *)&m_24;
+    scrollList->pos = 0;
+    scrollList->count = 9;
+    g_widgetMgr.m_w6078.Init(&kScrollBarAnchorValue, &kListPivot, scrollList, krScrollBoxHeight);
+    g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
+    CVec4 *style = &Style(0);
+    int n = 9;
+    do {
+        *style = *(CVec4 *)&g_feFade;
+        style = (CVec4 *)((char *)style + 0x50);
+    } while (--n);
+}
+
+// FUNCTION: 0x000a84a0 ?Func_A84A0@COnlineScreen3ABDF4@@QAEXXZ
+// State 3: rebuilds the buddy-name menu for the picked name. The roster entry's pending / online /
+// invited / blocked flags choose which of the five rows are greyed out (this EDI).
+void COnlineScreen3ABDF4::Func_A84A0()
+{
+    CONV_ALIGN_NEED();
+    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    bool pending;
+    if (!entry)
+        pending = false;
+    else
+        pending = BuddyRosterIsFriend(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    bool online;
+    if (!entry)
+        online = false;
+    else
+        online = BuddyRosterIsMuted(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    bool invited;
+    if (!entry)
+        invited = false;
+    else
+        invited = BuddyRosterAskedUs(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    bool blocked;
+    if (!entry)
+        blocked = false;
+    else
+        blocked = BuddyRosterIsAsked(entry) == 1;
+    bool plain = !pending && !invited && !blocked;
+    CFeListPos *menuList;
+    if (m_464 == m_gameList.pos) {
+        menuList = &m_list;
+        SetMenuItem(&m_items[0], g_textBank->strings[0x4f], false);
+        menuList->count = 1;
+    } else {
+        SetMenuItem(&m_items[0], g_textBank->strings[0x4e], !(plain && g_buddyClient.m_connected));
+        SetMenuItem(&m_items[1], g_textBank->strings[0x1c], !(pending && g_buddyClient.m_connected));
+        SetMenuItem(&m_items[2], g_textBank->strings[0x4f], false);
+        SetMenuItem(&m_items[3], g_textBank->strings[0x1f], online || !g_buddyClient.m_connected);
+        SetMenuItem(&m_items[4], g_textBank->strings[0x42b], false);
+        menuList = &m_list;
+        menuList->count = 5;
+    }
+    menuList->pos = 0;
+    CloseMenuWidget();
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, krItemExtentX, false);
+    m_state = STATE_3;
+    g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
+}
+
+// The menu's row table: 9 cell styles of 0x50 bytes from +0x160 (colour at +0x20), a table of 9
+// {fit, text, style} callbacks at +0xF0 and two column tables ({a, b, flag}) at +0x78 and +0xE4.
+struct CFeStyledCell;
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const struct CFeIconXform *xf, CFeStyledCell *cell);  // 0x001C3750 (render2d_005.cpp)
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                                      // 0x001C4750
+struct SMenuCol { float a, b; bool flag; };                 // 0xC
+struct SMenuCellFns { void *fit; void *text; void *style; };   // 0xC
+struct SMenuStyle                                           // 0x50
+{
+    char            m_00[0x20];
+    CVec4           colour;                                 // +0x20
+    CVec2           pos;                                    // +0x30
+    char            m_38[8];
+    float           size;                                   // +0x40
+    CFont          *font;                                   // +0x44
+    unsigned short *text;                                   // +0x48
+    int             m_4c;
+};
+
+// FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ
+// i4o 75 -> MATCH: the nine records are one `for` loop that VC unrolls (written out by a macro, rows 3-8 stored `style`
+// first), m_4c before text, and the header stores in an order found by an order search.
+// (older notes; w56b (not changed, 75): rows 0-2 of the unrolled records already agree with the game; rows 3-8 emit the cell-fn `style` store (+0x11c, +0x14c ..) first where the game stores m_4c, fit, text, style, and the head loads m_454 into ECX with the two CVec2 temp words in EDX/ECX where the game pushes ESI first and uses it for all three; frame 0x14 vs 8, the 9 unrolled style/callback records are interleaved differently (game: colour copy, floats via [esp+8]/[esp+0xc] temps, table words in between) and the column tables are written in another order; behaviour is the same; esc128: every table addressed from `this` (no cols/extra/fns/styles pointer locals) gives this=EAX as in the game (was EDX, which cost the caller 0xA6EE0 its MATCH) and 483 -> 407; pointer locals for cols/extra/fns only: 480)
+// Fills the menu's row styles: every row gets the normal colour, the small font and its text slot; the
+// column tables start at 8 / 26 (and 216 for the extra column).
+void COnlineScreen3ABDF4::Func_A86D0()
+{
+    RawAt<SMenuCol *>(this, 0x68) = &RawAt<SMenuCol>(this, 0x78);
+    RawAt<int>(this, 0x60) = 9;
+    RawAt<SMenuCol *>(this, 0x6C) = &RawAt<SMenuCol>(this, 0xE4);
+    RawAt<unsigned short *>(this, 0x74) = m_454;
+    RawAt<CVec2>(this, 0x58) = CVec2(-1.0f, -1.0f);
+    RawAt<int>(this, 0x64) = 1;
+    RawAt<SMenuCellFns *>(this, 0x70) = &RawAt<SMenuCellFns>(this, 0xF0);
+    RawAt<SMenuCol>(this, 0xE4).a = krListIndent;
+    RawAt<SMenuCol>(this, 0xE4).b = 216.0f;
+    RawAt<SMenuCol>(this, 0xE4).flag = false;
+    RawAt<SMenuCol>(this, 0x78).a = krListIndent;
+    RawAt<SMenuCol>(this, 0x78).b = 26.0f;
+    RawAt<SMenuCol>(this, 0x78).flag = false;
+    int i;
+    for (i = 1; i < 9; i++) {
+        (&RawAt<SMenuCol>(this, 0x78))[i].a = 0.0f;
+        (&RawAt<SMenuCol>(this, 0x78))[i].b = 26.0f;
+        (&RawAt<SMenuCol>(this, 0x78))[i].flag = false;
+    }
+    for (i = 0; i < 9; i++) {
+        (&RawAt<SMenuStyle>(this, 0x160))[i].colour = g_feFade.colour;
+        (&RawAt<SMenuStyle>(this, 0x160))[i].size = 26.0f;
+        (&RawAt<SMenuStyle>(this, 0x160))[i].font = g_graphicsManager.m_fontSmall;
+        (&RawAt<SMenuStyle>(this, 0x160))[i].m_4c = 0;
+        (&RawAt<SMenuStyle>(this, 0x160))[i].text = m_rows[i];
+        (&RawAt<SMenuStyle>(this, 0x160))[i].pos = CVec2(0.0f, 0.5f);
+        (&RawAt<SMenuCellFns>(this, 0xF0))[i].fit = (void *)DrawFeCellFitB;
+        (&RawAt<SMenuCellFns>(this, 0xF0))[i].text = (void *)(void (*)(CVec2 *, int, CFeStyledCell *))FeDrawCellText;
+        (&RawAt<SMenuCellFns>(this, 0xF0))[i].style = &(&RawAt<SMenuStyle>(this, 0x160))[i];
+    }
+}
+
+// FUNCTION: 0x000a8b80 ?CloseMenuWidget@@YAXXZ
+// Closes the menu widget (g_widgetMgr+0xAC4) if it is open. Inlined in most callers; this is the
+// out-of-line copy (a tail jump to the widget's Release).
+inline void CloseMenuWidget()
+{
+    if (g_widgetMgr.m_w0AC4.m_active)
+        g_widgetMgr.m_w0AC4.Release();
+}
+
 // Layout of the prompt help box (placeholder names; .data 0x406C80, 0x406C88, 0x4A3270).
 extern CVec2 g_fe_406C80;
 extern CVec2 g_fe_406C88;
@@ -743,6 +918,25 @@ bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4,
     return true;
 }
 
+// FUNCTION: 0x000a8e40
+// Enumeration callback (0x1BB4B0, user = the menu): keeps the name of the entry.
+bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6,
+                            int a7, COnlineScreen3ABDF4 *menu)
+{
+    strncpy(menu->m_name, name, sizeof(menu->m_name));
+    return true;
+}
+
+// FUNCTION: 0x000a8e60 ?PollLeavePrompt@COnlineScreen3ABDF4@@
+void COnlineScreen3ABDF4::PollLeavePrompt()
+{
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        CloseMenuWidget();
+        ResetMenu();
+    }
+}
+
 // FUNCTION: 0x000a8ea0 ?PollLobbyRequest@COnlineScreen3ABDF4@@ (MATCH with the Play tail written in each case, ddcb4)
 // State 8 (waiting for the lobby while leaving): any answer backs out of the screen.
 void COnlineScreen3ABDF4::PollLobbyRequest()
@@ -782,11 +976,52 @@ void COnlineScreen3ABDF4::PollLobbyRequest()
         return;
     }
 }
+void OnlinePromptCallbackB(char flag, void *user);
 
-// FUNCTION: 0x000a8e60 ?PollLeavePrompt@COnlineScreen3ABDF4@@
-void COnlineScreen3ABDF4::PollLeavePrompt()
+// FUNCTION: 0x000a8f80 ?Func_A8F80@COnlineScreen3ABDF4@@QAEXXZ
+// State 7: the "add buddy" prompt was answered. Accept (4) sends the request for the picked name
+// and shows the matching result prompt; 5 goes back to state 3; 0 (cancel) leaves for the main menu.
+void COnlineScreen3ABDF4::Func_A8F80()
 {
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+    int answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (answer == 4) {
+        g_buddyClient.m_F0Done = (BuddyDoneT)OnlinePromptCallbackB;
+        g_buddyClient.m_F0User = this;
+        int error = BuddyTranslateError(
+            BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient));
+        if (error == 0) {
+            BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+            if (entry)
+                BuddyRosterSetMark(entry, error);
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[0x48];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[0].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+            if (g_promptButtons[0].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+            g_widgetMgr.m_w0D80.Release();
+        } else {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[0x4A];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+            g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(4, 3);
+        }
+    } else if (answer == 5) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        m_state = STATE_3;
+    } else if (answer == 0) {
         g_widgetMgr.m_w0E70.Func_CCC90();
         CloseMenuWidget();
         ResetMenu();
@@ -899,217 +1134,10 @@ void OnlinePromptCallbackB(char flag, void *user)
     g_widgetMgr.m_w0D80.Func_D4700(4, 3);
 }
 
-// FUNCTION: 0x000a8f80 ?Func_A8F80@COnlineScreen3ABDF4@@QAEXXZ
-// State 7: the "add buddy" prompt was answered. Accept (4) sends the request for the picked name
-// and shows the matching result prompt; 5 goes back to state 3; 0 (cancel) leaves for the main menu.
-void COnlineScreen3ABDF4::Func_A8F80()
-{
-    int answer = g_widgetMgr.m_w0E70.Poll(0, true);
-    if (answer == 4) {
-        g_buddyClient.m_F0Done = (BuddyDoneT)OnlinePromptCallbackB;
-        g_buddyClient.m_F0User = this;
-        int error = BuddyTranslateError(
-            BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient));
-        if (error == 0) {
-            BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-            if (entry)
-                BuddyRosterSetMark(entry, error);
-            g_widgetMgr.m_w0E70.Func_CCC90();
-            const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *text = strings[0x48];
-            const unsigned short *button1 = 0;
-            const unsigned short *button2 = 0;
-            if (g_promptButtons[0].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-            if (g_promptButtons[0].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
-            g_widgetMgr.m_w0D80.Release();
-        } else {
-            g_widgetMgr.m_w0E70.Func_CCC90();
-            const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *text = strings[0x4A];
-            const unsigned short *button1 = 0;
-            const unsigned short *button2 = 0;
-            if (g_promptButtons[2].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-            if (g_promptButtons[2].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
-            g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(4, 3);
-        }
-    } else if (answer == 5) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        m_state = STATE_3;
-    } else if (answer == 0) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        CloseMenuWidget();
-        ResetMenu();
-    }
-}
-
-// FUNCTION: 0x000a84a0 ?Func_A84A0@COnlineScreen3ABDF4@@QAEXXZ
-// State 3: rebuilds the buddy-name menu for the picked name. The roster entry's pending / online /
-// invited / blocked flags choose which of the five rows are greyed out (this EDI).
-void COnlineScreen3ABDF4::Func_A84A0()
-{
-    CONV_ALIGN_NEED();
-    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool pending;
-    if (!entry)
-        pending = false;
-    else
-        pending = BuddyRosterIsFriend(entry) == 1;
-    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool online;
-    if (!entry)
-        online = false;
-    else
-        online = BuddyRosterIsMuted(entry) == 1;
-    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool invited;
-    if (!entry)
-        invited = false;
-    else
-        invited = BuddyRosterAskedUs(entry) == 1;
-    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool blocked;
-    if (!entry)
-        blocked = false;
-    else
-        blocked = BuddyRosterIsAsked(entry) == 1;
-    bool plain = !pending && !invited && !blocked;
-    CFeListPos *menuList;
-    if (m_464 == m_gameList.pos) {
-        menuList = &m_list;
-        SetMenuItem(&m_items[0], g_textBank->strings[0x4f], false);
-        menuList->count = 1;
-    } else {
-        SetMenuItem(&m_items[0], g_textBank->strings[0x4e], !(plain && g_buddyClient.m_connected));
-        SetMenuItem(&m_items[1], g_textBank->strings[0x1c], !(pending && g_buddyClient.m_connected));
-        SetMenuItem(&m_items[2], g_textBank->strings[0x4f], false);
-        SetMenuItem(&m_items[3], g_textBank->strings[0x1f], online || !g_buddyClient.m_connected);
-        SetMenuItem(&m_items[4], g_textBank->strings[0x42b], false);
-        menuList = &m_list;
-        menuList->count = 5;
-    }
-    menuList->pos = 0;
-    CloseMenuWidget();
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, kMenuWidth, false);
-    m_state = STATE_3;
-    g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
-}
-
-extern CVec2 g_fe_406C60;               // 0x00406C60 (placeholder names: the help box layout, 0xA80F0)
-#include "core/vec2init.h"
-extern SVec2Init g_fe_406C68Data;  // 0x00406C68
-#define g_fe_406C68 ((CVec2 &)g_fe_406C68Data)
-extern SVec2Init g_fe_406C70Data;  // 0x00406C70
-#define g_fe_406C70 ((CVec2 &)g_fe_406C70Data)
-extern SVec2Init g_fe_406C78Data;  // 0x00406C78
-#define g_fe_406C78 ((CVec2 &)g_fe_406C78Data)
-
-// The menu's row table: 9 cell styles of 0x50 bytes from +0x160 (colour at +0x20), a table of 9
-// {fit, text, style} callbacks at +0xF0 and two column tables ({a, b, flag}) at +0x78 and +0xE4.
-struct CFeStyledCell;
-void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const struct CFeIconXform *xf, CFeStyledCell *cell);  // 0x001C3750 (render2d_005.cpp)
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                                      // 0x001C4750
-struct SMenuCol { float a, b; bool flag; };                 // 0xC
-struct SMenuCellFns { void *fit; void *text; void *style; };   // 0xC
-struct SMenuStyle                                           // 0x50
-{
-    char            m_00[0x20];
-    CVec4           colour;                                 // +0x20
-    CVec2           pos;                                    // +0x30
-    char            m_38[8];
-    float           size;                                   // +0x40
-    CFont          *font;                                   // +0x44
-    unsigned short *text;                                   // +0x48
-    int             m_4c;
-};
-
-// FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ
-// i4o 75 -> MATCH: the nine records are one `for` loop that VC unrolls (written out by a macro, rows 3-8 stored `style`
-// first), m_4c before text, and the header stores in an order found by an order search.
-// (older notes; w56b (not changed, 75): rows 0-2 of the unrolled records already agree with the game; rows 3-8 emit the cell-fn `style` store (+0x11c, +0x14c ..) first where the game stores m_4c, fit, text, style, and the head loads m_454 into ECX with the two CVec2 temp words in EDX/ECX where the game pushes ESI first and uses it for all three; frame 0x14 vs 8, the 9 unrolled style/callback records are interleaved differently (game: colour copy, floats via [esp+8]/[esp+0xc] temps, table words in between) and the column tables are written in another order; behaviour is the same; esc128: every table addressed from `this` (no cols/extra/fns/styles pointer locals) gives this=EAX as in the game (was EDX, which cost the caller 0xA6EE0 its MATCH) and 483 -> 407; pointer locals for cols/extra/fns only: 480)
-// Fills the menu's row styles: every row gets the normal colour, the small font and its text slot; the
-// column tables start at 8 / 26 (and 216 for the extra column).
-void COnlineScreen3ABDF4::Func_A86D0()
-{
-    RawAt<SMenuCol *>(this, 0x68) = &RawAt<SMenuCol>(this, 0x78);
-    RawAt<int>(this, 0x60) = 9;
-    RawAt<SMenuCol *>(this, 0x6C) = &RawAt<SMenuCol>(this, 0xE4);
-    RawAt<unsigned short *>(this, 0x74) = m_454;
-    RawAt<CVec2>(this, 0x58) = CVec2(-1.0f, -1.0f);
-    RawAt<int>(this, 0x64) = 1;
-    RawAt<SMenuCellFns *>(this, 0x70) = &RawAt<SMenuCellFns>(this, 0xF0);
-    RawAt<SMenuCol>(this, 0xE4).a = 8.0f;
-    RawAt<SMenuCol>(this, 0xE4).b = 216.0f;
-    RawAt<SMenuCol>(this, 0xE4).flag = false;
-    RawAt<SMenuCol>(this, 0x78).a = 8.0f;
-    RawAt<SMenuCol>(this, 0x78).b = 26.0f;
-    RawAt<SMenuCol>(this, 0x78).flag = false;
-    int i;
-    for (i = 1; i < 9; i++) {
-        (&RawAt<SMenuCol>(this, 0x78))[i].a = 0.0f;
-        (&RawAt<SMenuCol>(this, 0x78))[i].b = 26.0f;
-        (&RawAt<SMenuCol>(this, 0x78))[i].flag = false;
-    }
-    for (i = 0; i < 9; i++) {
-        (&RawAt<SMenuStyle>(this, 0x160))[i].colour = g_feFade.colour;
-        (&RawAt<SMenuStyle>(this, 0x160))[i].size = 26.0f;
-        (&RawAt<SMenuStyle>(this, 0x160))[i].font = g_graphicsManager.m_fontSmall;
-        (&RawAt<SMenuStyle>(this, 0x160))[i].m_4c = 0;
-        (&RawAt<SMenuStyle>(this, 0x160))[i].text = m_rows[i];
-        (&RawAt<SMenuStyle>(this, 0x160))[i].pos = CVec2(0.0f, 0.5f);
-        (&RawAt<SMenuCellFns>(this, 0xF0))[i].fit = (void *)DrawFeCellFitB;
-        (&RawAt<SMenuCellFns>(this, 0xF0))[i].text = (void *)(void (*)(CVec2 *, int, CFeStyledCell *))FeDrawCellText;
-        (&RawAt<SMenuCellFns>(this, 0xF0))[i].style = &(&RawAt<SMenuStyle>(this, 0x160))[i];
-    }
-}
-
-// FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ
-// Enters state 1 (remembering the old state in m_45c): closes the arrows widget and builds the
-// framed help text box with the prompt hint (this EAX). The box is laid out like Func_A8BA0's.
-void COnlineScreen3ABDF4::Func_A80F0()
-{
-    m_45c = m_state;
-    m_state = STATE_1;
-    CloseMenuWidget();
-    g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
-    g_widgetMgr.m_w0F40.m_3208 = 0x27E;
-    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,    // b3x: m_19 first (0xA812B)
-                                    g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
-    g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x40000144, 0xF);
-    CB3ChatDisplayComponent &w = g_widgetMgr.m_w4160;
-    w.Raw<CVec2>(0x840) = g_fe_406C60;
-    w.Raw<CVec2>(0x848) = g_fe_406C68;
-    w.Raw<CVec2>(0x850) = g_fe_406C70;
-    w.Raw<CVec2>(0x858) = g_fe_406C78;
-    w.Raw<CVec2>(0x10) = g_fe_406C78;
-    w.Raw<float>(0xA8) = 16.0f;
-    {
-        CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
-        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
-    }
-    CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x850) * w.Raw<CVec2>(0x848);
-    off.y += 2.0f;
-    w.m_root->pos = off;
-    w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
-    ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848),
-                                              &w.Raw<CVec2>(0x850), 0x1D, 0);
-    w.Func_C21F0(9);
-}
-
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 SVec2Init g_fe_406C68Data = { 0.0f, 1.0f };              // 0x00406C68
 SVec2Init g_fe_406C70Data = { 560.0f, 96.0f };           // 0x00406C70
 SVec2Init g_fe_406C78Data = { 560.0f, 240.0f };          // 0x00406C78
-CVec2 g_feScrollAnchor(281.0f, 128.0f);                  // 0x0056EEF0
-float g_feScrollHeight = StartValue(240.0f);             // 0x0056EF10
 // ==== end of data ====

@@ -32,7 +32,7 @@ void *volatile g_escapeCF0D0[] = { &g_feFade, &g_feFade.m_selected };   // esc28
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
 #include "net/netsession_min.h"
-extern float g_feTextRightEdge;
+
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow: m_current 0x567174, m_context 0x567178 (0xCFA90)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")

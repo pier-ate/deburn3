@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/assets/assets_009.cpp: call sites shaped like the originals.
 #include "assets/vehicledb.h"
 

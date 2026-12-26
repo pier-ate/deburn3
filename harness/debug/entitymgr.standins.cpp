@@ -45,7 +45,7 @@ void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink = (int)this; g_sink
 bool CB3Game::IsShowingReplay() { g_sink = (int)this; g_fp(); return g_sink != 0; }
 // CgsIDToString, CIdList::IsEnabled/Find: the real bodies
 #include "../../src/cg1/valuedb/valuedb_001.cpp"
-#include "../../src/assets/assets_007.cpp"
+#include "../../src/assets/vehiclelist.cpp"
 
 // ---- light-volume / debug-draw callees ----
 CLightVolume g_lightVolume;             // 0x00549E50

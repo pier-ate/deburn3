@@ -18,7 +18,7 @@
 // ---- 0x67EB0 C_vt_003AC11C::OnMessage: the movie / intro-screen step state ----
 struct SClassMenu;
 bool OpenClassMenu7B970(SClassMenu *screen);            // 0x7B970 (screens_015.cpp)
-extern float g_feMovieFadeB;                            // 0x0056B0F4 (runtime-set 510/29.97)
+extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frames; screens/C_vt_003ABFEC.cpp)
 
 struct SFlowState11C : CState
 {
@@ -68,7 +68,7 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
         g_frontEnd.Func_154A0();
         g_frontEnd.StopMovie();
     }
-    FieldAt<float>(MOVIESCREEN, 8) = g_feMovieFadeB;
+    FieldAt<float>(MOVIESCREEN, 8) = krIntroMovieSeconds;
     CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
     FeFaderBegin(w, 4);
     w->Start(0);

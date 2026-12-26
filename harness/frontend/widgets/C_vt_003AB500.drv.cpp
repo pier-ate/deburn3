@@ -41,7 +41,7 @@ CVec4 g_feRowColourDim, g_feRowColourHot, g_feRowColourDim2;
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
 // f42h: the two tally numbers (0x4D4960) are read through game/teamcrashtally.h's view of g_game.crashSetup2P.
 SProfileRecord *g_profile;
-float g_hudGridRight, g_hudGridLeft;  extern float g_fe_571A14;  extern float g_fe_5719C8;
+float g_hudGridRight, g_hudGridLeft;  
 struct CHudSprite;
 void DrawSplitBar(CHudSprite *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }
 #include "frontend/fesprite.h"
@@ -53,7 +53,7 @@ void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /* esc35:
 void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(spr); CONV_STACK(ctx); CVec4 a; a.x = spr->pos.x; g_rowSink[0] = &a; g_rowSink[1] = spr; g_rowSink[3] = ctx; g_rowFp(); }
 #define g_feIconSlotTextures IN_OBJECT(g_carSlots, 0x6bc, CTexture *(*)[])  // 0x004646D4
 #define g_feIconFlags IN_OBJECT(g_carSlots, 0x6dc, int (*)[])  // 0x004646F4
-extern float g_fe_571A24;
+
 CB3Game g_game;
 extern CVec4 g_fe_4A3490;
 #define g_feTexture464650 IN_OBJECT(g_carSlots, 0x638, CTexture **)  // 0x00464650
@@ -169,8 +169,8 @@ static __declspec(noinline) void ProviderE59A0()
     ALIGN_PROVIDER();
     Func_E59A0(&g_w500);
 }
-extern float g_fe_571AA4;  extern float g_fe_571A0C;  extern float g_fe_571A08;  extern float g_fe_5719CC;  extern float g_fe_5719BC;
-extern float g_fe_571A7C;  extern float g_fe_571A50;  extern float g_fe_571A38;  extern float g_fe_571990;
+
+
 // The game calls 0xE84E0 from Slot0 (this in EDI); one noinline call site here.
 static __declspec(noinline) void CallE84E0(float f)
 {
@@ -202,7 +202,6 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     g_w500.SetCameraTarget();
     g_w500.Func_E7DB0(f, f * 2.0f);
     g_w500.CentreItemY(type, f);
-    g_w520.Init();
     g_w500.Init();
     ProviderE54F0();
     ProviderE4CF0(type, f, f * 3.0f);

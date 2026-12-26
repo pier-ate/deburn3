@@ -1,8 +1,20 @@
 // Race management helpers (config/tu_split.csv tu 449, 0x166EB0-0x166F80).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "race/playerflow.h"
 #include "race/placement.h"
 #include "core/matrix.h"         // CQuat (was race/quat.h)
 #include "game/raceobj.h"
+
+// The file's own constants, in the game's order (row 449 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPlacementAngle = 120.0f;                                  // no reader found in this file
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants449(float r) { return r * krPlacementAngle; }
 
 // FUNCTION: 0x00166eb0
 void CPlayerFlowPart::Reset()

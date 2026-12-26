@@ -1,8 +1,29 @@
 // Front-end screens, TU 0x8BD20-0x8C920 (config/tu_split.csv tu 240, .CRT$XCU segment 229:
 // headers H1 H2 H3 H5 H4 H6). The online results board: BoardShow (0x8BD20); the BoardApply
 // (0x8BFF0) and the sprite layout (0x8C670) follow.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/conv.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
@@ -18,18 +39,238 @@
 #include "vehicle/collisionhull.h"      // Vec4Min (inline-asm componentwise min)
 #include <stddef.h>
 
-// The board's tables (defined in C_vt_003ABF04.cpp / the data of 0x8A0E0).
+// The file's own constants, in the game's order (row 242 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krBoardTopMargin   = 8.0f;
+const float krBoardRowPitch    = 13.0f;
+const float krRankColumnWidth  = 40.0f;
+const float krNameColumnWidth  = 120.0f;
+const float krTimeColumnWidth  = 140.0f;
+const float krScoreColumnWidth = 80.0f;
+const float krColumnGap        = 5.0f;
+extern const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // 0x003926E4 text ids of the ranks (screens_026.cpp has its own copy)
+
+// One object of two compiler numbers stands here in the game (ownconsts.py: hidden objects); a zero vector leaves nothing in .data. Its name is a guess.
+const CVec2 kBoardPivot(0.0f, 0.0f);
+const float krBoardAnchorX = krRankColumnWidth + krTimeColumnWidth;     // 0x0056E008 180
+const float krBoardTop = krListTop + 10.0f;                             // 0x0056DFA0 95
+const float krPanelSpan = krMenuPageRightEdge - krBoardAnchorX;         // 0x0056DDE4 430
+const float krTableHeight = (krListBottom - krListTop) - 20.0f;         // 0x0056E000 305
+const float krGroupHeadingHeightInPixels = krColumnGap * 6.5f;          // 0x0056DF94 32.5
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants242(float r) { return r * krBoardRowPitch + r * krPopupWidth; }
+
+// ---- from C_vt_003ABF04.cpp (tools/filemerge.py --move) ----
+// The two text-layout tables of the board (0x56D810 and 0x56D660 / 0x56D870), laid out by 0x8A0E0.
 struct SFeCell { float a; float b; bool c; };           // 12 bytes
 extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, then the extra row of 5)
-// SFeStep / g_fe_467760 0x00467760: frontend/online/screens_C_vt_003ABF04.h
-extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the record template
-extern CFeTextRecord g_fe_56C850[9];                    // 0x0056C850 the results board records
-extern float g_fe_56E008, g_fe_56DFA0, g_fe_56DDE4, g_fe_56E000;    // 0x0056E008, 0x0056DFA0, 0x0056DDE4, 0x0056E000
-void BoardRowText();                                 // 0x8B440 (no arguments)
-// 0x1C3A80 / 0x1C4850: the row cell callbacks.
+extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
+extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record template
+extern char g_fe_56D810[0x20];
+
+// FUNCTION: 0x0008b210
+// Opens the board screen with the widget mask `mask`: empties the first six rows, sets the caption
+// and starts the fade-in.
+bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
+{
+    CVec4 aligned16;                    // dead: the game's frame is 16-aligned (and esp,-16)
+    ((COnlineScreen3ABF84 *)screen)->Open(mask);
+    for (int i = 0; i < 6; i++) {
+        g_onlineBoard[i].m_used = 0;
+        *(int *)&g_onlineBoard[i].m_pad30[4] = 0;
+    }
+    g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x241]);
+    g_widgetMgr.m_w0A7C.Refresh();
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
+    // esc112: the two layer numbers are separate member reads, +1 first (the game's `lea eax,[ecx+1]; add ecx,2`).
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
+    fader.m_64 = g_feFade.m_19fd;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = 8;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
+    g_feFade.m_texDict.m_layers[hi].mode = 16;
+    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    if (fader.m_64) {
+        fader.Start(0);
+        fader.Update();
+    }
+    BoardShow(screen);
+    return true;
+}
+int __cdecl CompareBoardRows(const void *pa, const void *pb);
+
+// FUNCTION: 0x0008b300
+// Slot 2: adds the row, sorts the board and refreshes the screen.
+void C_vt_003ABF04::Slot2(int arg)
+{
+    CONV_ALIGN_OBJ();
+    ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
+    qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
+    bool flag;
+    if (g_widgetMgr.m_w49D0.m_active) {
+        g_widgetMgr.m_w49D0.Func_ED140();
+        BoardShow(this);
+        flag = true;
+    } else {
+        flag = false;
+    }
+    BoardApply(flag);
+}
+
+// FUNCTION: 0x0008b370 ?CompareBoardRows@@YAHPBX0@Z
+// qsort callback of the board: empty rows last, then the flagged rows (descending +0x10, descending
+// score, ascending +0x14), the second-flag rows by float key, the rest by score.
+int __cdecl CompareBoardRows(const void *pa, const void *pb)
+{
+    const char *a = (const char *)pa;
+    const char *b = (const char *)pb;
+    if (!b[0])
+        return -1;
+    if (!a[0])
+        return 1;
+    if (a[1] && !b[1])
+        return 1;
+    if (b[1] && !a[1])
+        return -1;
+    if (a[1]) {
+        if (*(int *)(a + 0x10) < *(int *)(b + 0x10))
+            return 1;
+        if (*(int *)(a + 0x10) > *(int *)(b + 0x10))
+            return -1;
+        if (*(int *)(a + 0x2C) < *(int *)(b + 0x2C))
+            return 1;
+        if (*(int *)(a + 0x2C) > *(int *)(b + 0x2C))
+            return -1;
+        if (*(int *)(a + 0x14) < *(int *)(b + 0x14))
+            return -1;
+        if (*(int *)(a + 0x14) > *(int *)(b + 0x14))
+            return 1;
+    } else {
+        if (a[3]) {
+            if (b[3]) {
+                if (*(float *)(b + 8) > *(float *)(a + 8))
+                    return -1;
+                return 1;
+            }
+        }
+        if (a[3])
+            return -1;
+        if (b[3])
+            return 1;
+        if (!a[2] && b[2])
+            return -1;
+        if (a[2] && !b[2])
+            return 1;
+        if (*(int *)(a + 0x2C) < *(int *)(b + 0x2C))
+            return 1;
+        if (*(int *)(a + 0x2C) > *(int *)(b + 0x2C))
+            return -1;
+    }
+    return 0;
+}
+
+extern CFeTextRecord g_fe_56C850[9][5];         // 0x0056C850 the results board records
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
-void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3A80
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850
+
+// Copies the record template (0x50 bytes): the CVec2 pairs as dwords, only +0x40 through an XMM register.
+static __forceinline void CopyRowRecord(CFeTextRecord &rec, const CFeTextRecord &t)
+{
+    rec.m_00 = t.m_00;
+    *(CVec2 *)&rec.m_10 = *(const CVec2 *)&t.m_10;
+    *(CVec2 *)&rec.m_18 = *(const CVec2 *)&t.m_18;
+    rec.m_20 = t.m_20;
+    *(CVec2 *)&rec.m_30 = *(const CVec2 *)&t.m_30;
+    *(CVec2 *)&rec.m_38 = *(const CVec2 *)&t.m_38;
+    *(float *)&rec.m_40 = *(const float *)&t.m_40;
+    rec.m_44 = t.m_44;
+    rec.m_text = t.m_text;
+    rec.m_4c = t.m_4c;
+}
+
+// One board cell: the template record with its text, left aligned half-height size and the caption colour,
+// registered with the row's cell callbacks.
+static __forceinline void FillBoardCell(int row, int col, int textId, const CVec4 &caption)
+{
+    CopyRowRecord(g_fe_56C850[row][col], g_fe_56D850);
+    g_fe_56C850[row][col].m_text = (const char *)g_textBank->strings[textId];
+    *(CVec2 *)&g_fe_56C850[row][col].m_30 = CVec2(0.0f, 0.5f);
+    g_fe_56C850[row][col].m_20.v = caption.v;
+    g_fe_467760[row][col].a = (int)DrawFeCellFitA;
+    g_fe_467760[row][col].c = (int)&g_fe_56C850[row][col];
+    g_fe_467760[row][col].b = (int)FeDrawCellTextA;
+}
+
+// FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ (h16d MATCH 194 -> 0: the id table starts at its first id, 0x3926E4, indexed [i - 1] and [i - (nA + 1)]; nA + 1 written out at every use; nA declared before nB. SUPERSEDED history: h14d 200 -> 194: nA + 1 as one local, both row loops on one `i` from 1 (the game's loop tests and unroll count). Left: the remainder of the first row loop counts down and walks &g_fe_3926E0[i] in the game (66 forms: `i - nA` 199, own counters 402+, a pointer 305, text id by reference no change), nA in EDI and nA + 1 in EBX (ours ECX / EDI), the vector slot. h11d 453 -> 200:CopyRowRecord in CVec2 pairs, every later field through the full global path (no rec / step pointers), the first row loop counts from 0. Left: the game keeps nA + 1 in EBX across the function. Older: w61a 453 kept: the m10..m1c copy as `int m10[4]` in a for / do-while loop 1154 (VC keeps the loop); the jmp + lea esp,[esp]; nop before the unrolled loop is loop-head padding; w52j 477 -> 453: FillBoardCell writes the step a, b, c (the step pointer's base moves to &step->c: the game's `[ecx-8]/[ecx-4]/[ecx]`; the old a, c, b order based it at +4); tried w52j: step store orders (6: 453 / 463 / 465 / 475 / 477 / 479), the m10/m14/m18/m1c copy order x the three best step orders (72; best stays m10, m18, m14, m1c), CVec2 pairs for the dword copies (530+), an inlined CFeTextRecord operator= copy (float members copy through XMM: 817), 50 random orders of the copy block (best 532), the racer counting loop as bool / char / int local, ptr local, while / do-while, `nB += f; nA += !f` (429 but setcc, not the game's branches: not kept), declaration orders of nA/nB/n (no change); the game's BL flag load and the m14-before-m18 store order remain; w51c 477 unchanged: the racer flag read straight in the `if` (no `char finished` local) is the same code; the game's BL load + `test bl,bl` takes EBX, which is why its counts are EDI/ECX; the base of the REMAINDER copies (m10 at [eax+0x188] = game) is rec+0x18 in the game but rec+0x14 in ours even with m18 copied second, and the scheduler loads m1c before m18 there; copy order m10, m14, m1c, m18: 575; structure, frame (0x24), loop shape, callbacks and table indices agree; differs in register allocation: the game keeps the racer counts in EDI/ECX (ours EBX/EDX) and loads the racer flag into BL before the test, the template/caption hoists are in a different order (game: caption XMM0, m3c ESI, m40 XMM1; ours m40 first) and the unrolled loop's pointer base is rec+0x14 (game rec+0x18), which shifts every store offset; tried: CFeTextRecord fields (float copies), SBoardRec with CVec2 pairs, all-int fields, m3c/m40 last in the copy, caption local const / assigned, m18-first copy order (base follows the first copied dword: next try m14 first); esc478 586 -> 477: the base is the offset of the SECOND dword
+// copied (m10,m14 -> rec+0x14; m14,m10 -> +0x10; m18,m10 -> +0x10; m10,m18 -> +0x18 = game), so m18 is copied second;
+// m10..m1c before v00 moves the movaps (607). Left: the m14/m18 store order, the remainder loop (game: a count-down `dec edi`
+// walking &g_fe_3926E0[i]), BL racer flag, nA+1 kept in EBX)
+// Lays out the board's text rows: the grid column widths from the finished / unfinished racer counts, a
+// record per row copied from the template (one text id per row), and the two group header rows.
+void BoardRowText()
+{
+    int nA = 0;                         // racers still driving: the first group
+    int nB = 0;                         // racers that have finished: the second group
+    for (int n = 0; n < g_raceState.numRacers; n++) {
+        if (g_raceState.racers[n]->progress.finished)
+            nB++;
+        else
+            nA++;
+    }
+    g_fe_467980[1].a = krBoardTopMargin;
+    g_fe_467980[0].a = 0.0f;
+    // Row nA + 1, after the first group, is the second group's header.
+    for (int c = 2; c < nA + 1; c++)
+        g_fe_467980[c].a = 6.5f;
+    g_fe_467980[nA + 1].a = krGroupHeadingHeightInPixels;
+    for (int c = nA + 2; c < nA + 1 + nB; c++)
+        g_fe_467980[c].a = 6.5f;
+
+    CVec4 caption;
+    caption = g_feFade.m_caption;
+    int i;
+    for (i = 1; i < nA + 1; i++)
+        FillBoardCell(i, 1, kBoardRankIds[i - 1], caption);
+    for (; i < RawAt<int>(g_fe_56D810, 8); i++)
+        FillBoardCell(i, 1, kBoardRankIds[i - (nA + 1)], caption);
+
+    switch (nA) {
+    case 1:
+    case 2:
+        i = 0;
+        break;
+    case 3:
+    case 4:
+        i = 1;
+        break;
+    case 5:
+        i = 2;
+    }
+    i++;
+    FillBoardCell(i, 0, 0xBA0 / 4, caption);
+    switch (nB) {
+    case 1:
+    case 2:
+        i = 0;
+        break;
+    case 3:
+    case 4:
+        i = 1;
+        break;
+    case 5:
+        i = 2;
+    }
+    FillBoardCell(nA + 1 + i, 0, 0xBA4 / 4, caption);
+}
+SFeStep g_fe_467760[9][5];                               // 0x00467760
+extern CFeTextRecord g_fe_56D850;
+// ---- end of it ----
+void BoardRowText();                                 // 0x8B440 (no arguments)
 
 // The record copy as BoardShow has it: the vectors by operator=, the 8-byte pairs as CVec2, +0x40 as a float. The pair
 // at +0x38 decides what the game keeps in registers across the row loop (m_38 / m_3c, not m_30 / m_34).
@@ -47,7 +288,7 @@ static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecor
     rec.m_4c = tmpl.m_4c;
 }
 
-// FUNCTION: 0x0008bd20 BoardShow (h2l MATCH 17 -> 0: Func_ECB60's parameter order (6) and BoardApply taking a bool, so the
+// FUNCTION: 0x0008bd20 ?BoardShow@@YGXPAVC_vt_003ABF04@@@Z (h2l MATCH 17 -> 0: Func_ECB60's parameter order (6) and BoardApply taking a bool, so the
 // call is `push 1` (11). h1l 82 -> 17: full member paths instead of the rec / dst / src locals, the record copy as CVec2
 // pairs, b before a in every cell constant pair, the corner block with its own locals. SUPERSEDED history: f43b: eight orders of the last six member copies (m_44 m_48 m_38 m_3c m_40 m_4c) give 82-89, none makes the loop hoist m_38 / m_3c and reload m_4c as the game does; f10d: the game hoists only m_38/m_3c (EDI/ESI) and m_40 (XMM1) and reloads m_4c per row through EBX, ours hoists m_4c too (ESI) and takes EBX for m_38; the cell constants: the game loads 110/120/140 up front and 5.0/80 when XMM1/XMM2 are free again, ours loads 110, 5.0, 80 first (same store order). Tried f10d: the record as sub-structs (quad +0x10, pair +0x30, triple +0x44) with `*dst = *src` (134) or per-member struct copies (139: block copies through lea, m_38/m_3c no longer hoisted), 110/120/140 as float locals (86), the 9.b/11.b/12.b stores first (86, the other loads still lead). Older draft note:frame (and esp,-16; sub esp,0x24) matches; the game hoists the template loads (esi/edi/xmm1-3) and copies the record in a different order, the cell constants are stored in a different order, and the three CVec2 temporaries behind Func_ECB60's pointers are guessed; tried: split names for the row fields (g_fe_56C880/84/98) to stop store forwarding, flat SFeStep stride.
 // esc472: 241 -> 86: the record copy through SBoardRecordBits (dword fields, float +0x40, CVec4 operator= for the vectors,
@@ -65,33 +306,33 @@ void __stdcall BoardShow(C_vt_003ABF04 *screen)
     BoardRowText();
     g_fe_467980[9].b = 110.0f;
     g_fe_467980[9].a = -110.0f;
-    g_fe_467980[10].b = 40.0f;
+    g_fe_467980[10].b = krRankColumnWidth;
     g_fe_467980[10].a = 0.0f;
-    g_fe_467980[11].b = 120.0f;
-    g_fe_467980[11].a = 5.0f;
-    g_fe_467980[12].b = 140.0f;
-    g_fe_467980[12].a = 5.0f;
-    g_fe_467980[13].b = 80.0f;
-    g_fe_467980[13].a = 5.0f;
+    g_fe_467980[11].b = krNameColumnWidth;
+    g_fe_467980[11].a = krColumnGap;
+    g_fe_467980[12].b = krTimeColumnWidth;
+    g_fe_467980[12].a = krColumnGap;
+    g_fe_467980[13].b = krScoreColumnWidth;
+    g_fe_467980[13].a = krColumnGap;
     for (int row = 2; row < RawAt<int>(g_fe_56D810, 12); row++) {
-        CopyBoardRecord(g_fe_56C850[row], g_fe_56D850);
+        CopyBoardRecord(g_fe_56C850[0][row], g_fe_56D850);
         if (row == 3)
-            g_fe_56C850[row].m_text = (const char *)g_textBank->strings[0xB9C / 4];
+            g_fe_56C850[0][row].m_text = (const char *)g_textBank->strings[0xB9C / 4];
         else if (row == 4)
-            g_fe_56C850[row].m_text = (const char *)g_textBank->strings[0xBAC / 4];
+            g_fe_56C850[0][row].m_text = (const char *)g_textBank->strings[0xBAC / 4];
         else
-            g_fe_56C850[row].m_text = 0;
-        *(CVec2 *)&g_fe_56C850[row].m_30 = CVec2(0.0f, 0.0f);
-        if (g_fe_56C850[row].m_text) {
+            g_fe_56C850[0][row].m_text = 0;
+        *(CVec2 *)&g_fe_56C850[0][row].m_30 = CVec2(0.0f, 0.0f);
+        if (g_fe_56C850[0][row].m_text) {
             g_fe_467760[0][row].a = (int)DrawFeCellFitA;
-            g_fe_467760[0][row].c = (int)&g_fe_56C850[row];
+            g_fe_467760[0][row].c = (int)&g_fe_56C850[0][row];
             g_fe_467760[0][row].b = (int)FeDrawCellTextA;
         }
     }
     // The game builds each screen point as a CVec2 temporary (int copy-out) and the three Func_ECB60 points again
     // from the same four values (XMM1-4 loaded once).
     {
-        float x0 = g_fe_56E008, y0 = g_fe_56DFA0, x2 = g_fe_56DDE4, y2 = g_fe_56E000;
+        float x0 = krBoardAnchorX, y0 = krBoardTop, x2 = krPanelSpan, y2 = krTableHeight;
         RawAt<CVec2>(screen, 8) = CVec2(x0, y0);
         RawAt<CVec2>(screen, 0x10) = CVec2(0.0f, 0.0f);
         RawAt<CVec2>(screen, 0x18) = CVec2(x2, y2);
@@ -158,7 +399,7 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
 
 // The board's rows and its text cells (5 per row), indexed at every use: a pointer local moves the base registers.
 #define BOARD_ROWS  ((SBoardEntry *)g_onlineBoard)
-#define BOARD_CELLS ((CFeTextRecord (*)[5])g_fe_56C850)
+#define BOARD_CELLS g_fe_56C850
 
 // Bounded copy of a UTF-16 string (the body of WStrNCpy 0x1B2E20).
 static __forceinline UTF16 *CopyCellText(UTF16 *dst, const UTF16 *src, int size)
@@ -348,12 +589,3 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
         spr.draw((CFeSprite *)&out, (char *)&spr + 0x20);
     }
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/startvalue.h"
-float g_fe_56E008 = StartValue(180.0f);                  // 0x0056E008
-float g_fe_56DFA0 = StartValue(95.0f);                   // 0x0056DFA0
-float g_fe_56DDE4 = StartValue(430.0f);                  // 0x0056DDE4
-float g_fe_56E000 = StartValue(305.0f);                  // 0x0056E000
-float g_fe_56DF94 = StartValue(32.5f);                   // 0x0056DF94
-// ==== end of data ====

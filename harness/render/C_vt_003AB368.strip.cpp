@@ -7,7 +7,7 @@
 #include "common/align.h"
 #include "common/pin.h"
 
-extern float g_bf4CC;  extern float g_bf4C0;  extern float g_bf488;  extern float g_bf478;  extern float g_bf468;  extern float g_bf43C;  extern float g_bf40C;  extern float g_bf3E0;  extern float g_bf3DC;
+
 C2DTexture *g_boostFlameTexTable[41];
 unsigned char g_d3dDirtyFlags;
 unsigned g_d3dVSConstShadow[8];

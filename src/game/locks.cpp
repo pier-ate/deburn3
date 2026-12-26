@@ -1,9 +1,37 @@
 // Status locks and the status table's per-frame update (config/tu_split.csv tu 14,
 // 0x18B30-0x19460). The table's virtual SetDone/GetValue follow in game_007/game_008.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "game/locks.h"
 #include "game/statustable.h"
 #include "gamemodes/savestate.h"
 #include "frontend/menuflow.h"
+
+// The file's own constants, in the game's order (row 11 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krLockSecondsPerFrame = 0.033366702f;                       // 1 / 29.97; no reader found
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants11(float r) { return r * krLockSecondsPerFrame; }
 
 extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
 
@@ -217,4 +245,183 @@ int CStatusTable::TryLock(int type, int index)
         return m_rec074[8].TryAcquire(mode);
     }
     return 0;
+}
+
+// ---- game_007.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x00019460
+void CStatusTable::SetDone(int type, int index)
+{
+    switch (type) {
+    case 0:
+        m_rec054.busy = kStatusDone;
+        break;
+    case 1:
+        if (mode == 0)
+            m_rec8e4[index].busy = kStatusDone;
+        else if (mode == 2)
+            m_rec424[index].busy = kStatusDone;
+        else
+            m_rec104[index].busy = kStatusDone;
+        break;
+    case 2:
+        if (mode == 2)
+            m_rec824[index].busy = kStatusDone;
+        else
+            m_rec364[index].busy = kStatusDone;
+        break;
+    case 3:
+        if (mode == 0)
+            m_rec914.busy = kStatusDone;
+        else if (mode == 2)
+            m_rec484.busy = kStatusDone;
+        else
+            m_rec164.busy = kStatusDone;
+        break;
+    case 5:
+        if (mode == 0)
+            m_rec934.busy = kStatusDone;
+        else if (mode == 2)
+            m_rec494.busy = kStatusDone;
+        else
+            m_rec174.busy = kStatusDone;
+        break;
+    case 6:
+        if (mode == 2)
+            m_rec4a4[index].busy = kStatusDone;
+        else
+            m_rec184[index].busy = kStatusDone;
+        break;
+    case 7:
+        if (mode == 2)
+            m_rec5d4[index].busy = kStatusDone;
+        else
+            m_rec224[index].busy = kStatusDone;
+        break;
+    case 8:
+        m_rec064.busy = kStatusDone;
+        break;
+    case 9:
+        if (mode == 2)
+            m_rec804.busy = kStatusDone;
+        else
+            m_rec344.busy = kStatusDone;
+        break;
+    case 10:
+        m_rec014.busy = kStatusDone;
+        break;
+    case 11:
+        m_rec024.busy = kStatusDone;
+        break;
+    case 13:
+        if (mode == 2)
+            m_rec814.busy = kStatusDone;
+        else
+            m_rec354.busy = kStatusDone;
+        break;
+    case 12:
+        m_rec034.busy = kStatusDone;
+        break;
+    case 14:
+        m_rec004.busy = kStatusDone;
+        break;
+    case 15:
+        m_rec044.busy = kStatusDone;
+        break;
+    case 16:
+        m_rec944.busy = kStatusDone;
+        break;
+    case 17:
+        m_rec964.busy = kStatusDone;
+        break;
+    case 20:
+        m_rec954.busy = kStatusDone;
+        break;
+    case 18:
+        m_rec974.busy = kStatusDone;
+        break;
+    case 19:
+        m_rec904.busy = kStatusDone;
+        break;
+    case 21:
+        m_rec074[index].busy = kStatusDone;
+        break;
+    case 22:
+        m_rec074[8].busy = kStatusDone;
+        break;
+    }
+}
+
+// ---- game_008.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x000196f0
+int CStatusTable::GetValue(int type)
+{
+    switch (type) {
+    case 0:
+        return m_rec054.size;
+    case 1:
+        if (mode == 0)
+            return m_rec8e4[0].size;
+        if (mode == 2)
+            return m_rec424[0].size;
+        return m_rec104[0].size;
+    case 2:
+        if (mode == 2)
+            return m_rec824[0].size;
+        return m_rec364[0].size;
+    case 3:
+        if (mode == 0)
+            return m_rec914.size;
+        if (mode == 2)
+            return m_rec484.size;
+        return m_rec164.size;
+    case 5:
+        if (mode == 0)
+            return m_rec934.size;
+        if (mode == 2)
+            return m_rec494.size;
+        return m_rec174.size;
+    case 6:
+        if (mode == 2)
+            return m_rec4a4[0].size;
+        return m_rec184[0].size;
+    case 7:
+        if (mode == 2)
+            return m_rec5d4[0].size;
+        return m_rec224[0].size;
+    case 8:
+        return m_rec064.size;
+    case 9:
+        if (mode == 2)
+            return m_rec804.size;
+        return m_rec344.size;
+    case 10:
+        return m_rec014.size;
+    case 11:
+        return m_rec024.size;
+    case 13:
+        if (mode == 2)
+            return m_rec814.size;
+        return m_rec354.size;
+    case 12:
+        return m_rec034.size;
+    case 14:
+        return m_rec004.size;
+    case 15:
+        return m_rec044.size;
+    case 16:
+        return m_rec944.size;
+    case 17:
+        return m_rec964.size;
+    case 20:
+        return m_rec954.size;
+    case 18:
+        return m_rec974.size;
+    case 19:
+        return m_rec904.size;
+    case 21:
+        return m_rec074[0].size;
+    case 22:
+        return m_rec074[8].size;
+    }
+    return -1;
 }

@@ -29,46 +29,9 @@ struct CPoolRec
     int          pad;
 };
 
-CFeSpriteDef *CFeTexDict::Alloc(int parentId, int pool)
-{
-    CHudSprite *parent = (CHudSprite *)parentId;
-    CPoolRec *rec = &((CPoolRec *)((CHudView *)this)->pools)[pool];
-    CPoolNode *n = rec->hdr->freeList;
-    if (n) {
-        rec->hdr->freeList = n->next;
-        if (n->next)
-            n->next->prev = 0;
-        n->next = rec->used;
-        if (rec->used)
-            rec->used->prev = n;
-        rec->used = n;
-    }
-    n->spr.parent = parent;
-    return (CFeSpriteDef *)&n->spr;
-}
-
 // The pool index is used as a shift count so that it arrives in ECX like the game's (the stand-in's
 // arithmetic is not the game's; only the interface and the clobbers matter).
 int g_poolShiftBase = 1;
-void CFeTexDict::Free(int pool, void *mem)
-{
-    CHudSprite *spr = (CHudSprite *)mem;
-    CONV_STACK_THIS();
-    CPoolNode *n = (CPoolNode *)((char *)spr - 8);
-    CPoolRec *rec = (CPoolRec *)((char *)((CHudView *)this)->pools + (g_poolShiftBase << pool));
-    if (n->next)
-        n->next->prev = n->prev;
-    if (n->prev) {
-        n->prev->next = n->next;
-        n->prev = 0;
-    } else {
-        rec->used = n->next;
-    }
-    n->next = rec->hdr->freeList;
-    if (n->next)
-        n->next->prev = n;
-    rec->hdr->freeList = n;
-}
 
 // ---- 0xF67B0 text measure (text=EAX, flags on the stack, caller pops, ret XMM0) and 0xF68E0
 //      text layout (sprite + 7 more on the stack, ret 0x20, pivot=ECX, text=EAX)

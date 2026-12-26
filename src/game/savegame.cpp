@@ -1,5 +1,27 @@
 // Save game image and the save-flow entry points (config/tu_split.csv tu 13, 0x182E0-0x18B30,
 // .CRT$XCU segment 7). Placeholder names; see include/game/savegame.h.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <xtl.h>
 #include "game/savegame.h"
@@ -10,11 +32,18 @@
 #include "profile/records.h"             // MergeRecords
 #include "render/graphicsmgr.h"
 
+// The file's own constants, in the game's order (row 10 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krSaveAlmostOne = 0.999999f;
+const float krSaveValue2    = 2.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants10(float r) { return r * krSaveAlmostOne + r * krSaveValue2; }
+
 extern CSaveFlowMaster g_saveFlowMaster;        // 0x003F9A30 (vtable 0x3AAE00)
 
 // The state tables of the two owners and the shared clock.
 extern const CStateEntry g_saveFlowStates[];    // 0x003850A8
-extern const CStateEntry g_saveMasterStates[];  // 0x00384F68
+extern const CStateEntry g_saveMasterStates[];  // 0x00384F68 (profile/profiles.cpp)
 #define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
 
 // The copy of the unlocked tables the loader refreshes (profile_001).
@@ -287,11 +316,6 @@ int g_saveLoadResult = 0;                                // 0x003f9bec
 // ==== end datadefs ====
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const CStateEntry g_saveMasterStates[7] = {       // 0x00384F68
-    { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 },
-    { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 },
-    { 0x0000000000000000ui64, 0 },
-};
 extern const CStateEntry g_saveFlowStates[6] = {         // 0x003850A8
     { 0x93CB4D00AA95607Fui64, 24 }, { 0x93CB4D00D778FCEFui64, 48 }, { 0x93CB4D00E7330B63ui64, 80 },
     { 0x93CB4D00BE87CA23ui64, 104 }, { 0x93CB4D008244256Fui64, 136 }, { 0x0000000000000000ui64, 0 },

@@ -91,6 +91,16 @@ struct CFlowCtx2D { char pad00[0x2D]; bool m_2d; int m_2dPad; int m_2dPad2; };
 void FlowPickNext();
 void FlowRequestState(CFlowCtx2D *ctx);
 
+// (q10x) The movie screen's tables and lengths (screens/C_vt_003ABFEC.cpp); the lengths are filled at start-up, as in the game.
+extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };
+extern const int kPlayTextB[5] = { 0xCA5, 0xCA6, 0xCA7, 0xCA8, 0xCA9 };
+extern const int kPlayMovieA[3] = { 0x20, 0x21, 0x22 };
+extern const int kPlayTextA[3] = { 0xF90, 0xF90, 0xD3E };
+extern const int kPlayHelpA[3] = { 0xC38, 0xC39, 0xF90 };
+static volatile float s_movieSeconds[2];
+extern const float krEventMovieSeconds = s_movieSeconds[0];
+extern const float krIntroMovieSeconds = s_movieSeconds[1];
+
 extern "C" __declspec(dllexport) void HarnessEntry(CFlowCtx2D *ctx)
 {
     FlowPickNext();

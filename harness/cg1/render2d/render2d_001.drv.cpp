@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/cg1/render2d/render2d_001.cpp.
 #include "cg1/spheretree.h"
 #include "cg1/twod.h"

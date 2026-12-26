@@ -1,8 +1,29 @@
 // Online list screen C_vt_003AC08C (config/tu_split.csv tu 259, 0xA4900-0xA52F0, .CRT$XCU segment
 // 246: headers H1 H2 H3 H5 H4 H6).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/online/screens_C_vt_003AC08C.h"
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
@@ -19,6 +40,15 @@
 #include "frontend/felist.h"
 #include "game/raceobj.h"
 #include <string.h>
+
+// The file's own constants, in the game's order (row 259 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krBoxMidX = krMenuPageCentreX;                              // 0x0056EC3C 320
+const float krWaitBoxOriginY = krLayoutCentreY;                         // 0x0056EC18 240
+const float krInviteBoxWidth = 610.0f - krBoxMidX;                      // 0x0056EC1C 290
+const float krRoomTextOffsetY = 275.0f - krWaitBoxOriginY;              // 0x0056EC94 35
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants259(float r) { return r * krPopupWidth; }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
@@ -60,7 +90,7 @@ bool COnlineScreen3AC08C::Activate(int a, bool c)
         help->list.pos = 0;
         help->text = helpText;
         help->list.count = 1;
-        g_widgetMgr.m_w0D08.SetHelp(help, 80.0f, &help->list, 1);
+        g_widgetMgr.m_w0D08.SetHelp(help, krPopupTop, &help->list, 1);
         g_widgetMgr.m_w0A7C.Refresh();
         g_widgetMgr.m_w5D60.Show();
         g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);

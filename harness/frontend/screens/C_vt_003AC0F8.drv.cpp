@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/C_vt_003AC0F8.cpp: the option-menu builder 0x8F580's
 // call sites of the two initialisers.
 #include "frontend/menuoption.h"
@@ -22,7 +23,7 @@ extern const float g_k398CC0;
 
 // Real callees: CgsIDToString 0x1AECC0 (valuedb_001), CIdList::IsEnabled/Find 0x1575A0/0x1575F0 (assets_007).
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
-#include "../../../src/assets/assets_007.cpp"
+#include "../../../src/assets/vehiclelist.cpp"
 float   g_fe_572104[9];                 // 0x00572104
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
 // The real FindTrackIndex (0x158640, camera_001): cdecl with the id on the stack.
@@ -158,7 +159,6 @@ CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 
 CgsID g_pickOut;
-const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };   // 0x0039D870
 void *volatile g_escape78DD0[] = { (void *)g_vehicleIds };
 // Front-end screen state every screen's Open writes (0x557A70 current screen, 0x55927F, 0x557A5C timer, 0x557A64
 // phase): escaped so 0x78DD0 keeps its stores (esc251, as decompdecomp's driver).

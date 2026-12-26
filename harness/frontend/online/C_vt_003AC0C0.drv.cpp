@@ -72,11 +72,11 @@ void AlignedCaller2()
 }
 // esc45: a second Init (0xE2880) call site with another pivot, so LTCG cannot fold ShowTermsText's
 // constant this / &s_scrollPivot into the stand-in (that dropped an argument and moved height to the stack).
-extern float g_fe_56ECCC;
+extern const float krBoxPixelWidth;      // 0x0056ECCC (defined by the source)
 static CVec2 g_tcPivot2;
 __declspec(noinline) void InitSecondSite()
 {
-    ((C_vt_003AB5D8 *)g_onlEsc3[2])->Init((const CVec2 *)g_onlEsc3[1], &g_tcPivot2, (const CFeListPos *)g_onlEsc3[0], g_fe_56ECCC);
+    ((C_vt_003AB5D8 *)g_onlEsc3[2])->Init((const CVec2 *)g_onlEsc3[1], &g_tcPivot2, (const CFeListPos *)g_onlEsc3[0], krBoxPixelWidth);
 }
 // esc188: OnlineTermsShow 0xA52F0 is called from its own helper with a dead double (CONV_ALIGN_NEED), not
 // under ONL_ALIGNED_FRAME's CVec2: a CVec2 anywhere above it re-homes SetHelp's help=EBX onto the stack (esc57)
@@ -108,10 +108,11 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     TermsShowCaller();
 }
 CFeTextBoxParams g_feTextBoxParams;
-extern float g_fe_56ED58, g_fe_56ECCC;      // (p5x: defined by the source)
-extern CVec2 g_fe_56ECD8;  extern CVec2 g_fe_4A3000;
-// g_fe_56ECCC (the box height ShowTextPanel gets by value) is not escaped (match_m21/m24).
-void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, &g_fe_56ED58, &g_fe_56ECD8, &g_fe_4A3000, &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font };
+extern const float krPageScrollHeightInPixels;      // 0x0056ED58 (defined by the source)
+extern const CVec2 kScrollStart;                    // 0x0056ECD8 (defined by the source)
+extern CVec2 g_fe_4A3000;
+// krBoxPixelWidth (the box height ShowTextPanel gets by value) is not escaped (match_m21/m24).
+void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, (void *)&krPageScrollHeightInPixels, (void *)&kScrollStart,&g_fe_4A3000, &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font };
 extern const char g_lobbyRequestData[];
 const char g_lobbyRequestData[] = "";
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)

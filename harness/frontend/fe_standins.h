@@ -48,6 +48,13 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 
 
 #ifdef FE_DEFINE_SCREEN_GLOBALS
+#ifdef HARNESS_SECOND                   // (q5x) defined in a second driver file of one link: declarations only
+extern "C" char g_screenMgrStorage[0xDD70];
+extern "C" char g_specialStorage[0x1C0];
+extern float g_fe_557838;
+#define FE_HAS_FEFADE
+#define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560
+#else
 // Globals owned by other TUs. g_screenMgr is aliased to raw storage (no constructor/vtables).
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
@@ -65,6 +72,7 @@ float      g_fe_557838;
 // In the game these globals sit inside objects whose addresses escape, so LTCG may not reorder
 // accesses to them (wave1-world-modes-fe.md rule 6).
 void *volatile g_feEscape[] = { &g_sfx, &g_feFade.m_pad, &g_feFade.m_result };
+#endif
 #endif
 
 #endif

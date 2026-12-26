@@ -1,8 +1,29 @@
 // Online screen C_vt_003ABFAC (config/tu_split.csv tu 246, 0x90FC0-0x92160, .CRT$XCU segment 235:
 // headers H1 H2 H3 H5 H4 H6 H7).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "frontend/online/screens_C_vt_003ABFAC.h"
 #include <stdio.h>
 #include <string.h>
@@ -22,7 +43,17 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next
 #include "render/graphicsmgr.h"
 
-extern float g_fe_56E3E8;               // 0x0056E3E8
+// The file's own constants, in the game's order (row 248 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMessageTextHeight = 26.0f;
+
+const CVec2 kCaptionPosition(krMenuTotalWidth * 0.5f, 120.0f);          // 0x00404D30 320
+const CVec2 kCaptionPivot(0.5f, 0.0f);                                  // 0x00404D38
+const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00404D40
+const CVec2 kPanelSize(512.0f, 64.0f);                                  // 0x00404D48
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants248(float r) { return r * krPopupWidth; }
+
 extern float g_fe_571968;               // 0x00571968
 extern float g_fe_571920;               // 0x00571920
 extern float g_fe_5718A4;               // 0x005718A4
@@ -33,10 +64,6 @@ extern float g_fe_5718C8;               // 0x005718C8
 extern CVec2 g_fe_4A2ED0;               // 0x004A2ED0 (0, 0)
 
 // The text box and the panel behind it (.data constants at 0x404D30..0x404D4C).
-static CVec2 s_boxPos   = CVec2(320.0f, 120.0f);        // 0x404D30 (x: initialiser 0x295780)
-static CVec2 s_boxPivot = CVec2(0.5f, 0.0f);            // 0x404D38
-static CVec2 s_anchor   = CVec2(64.0f, 112.0f);         // 0x404D40
-static CVec2 s_size     = CVec2(512.0f, 64.0f);         // 0x404D48
 
 // A field of widget `w` by offset. A macro, not CFeWidget::Raw<T>: in a function this large VC stops expanding the
 // template member and calls it out of line, the game has none of those calls (i6o).
@@ -269,7 +296,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     CFeListPos *list = (CFeListPos *)&m_pos;
     int tex = g_feFade.m_texDict.m_textureId;
     WIDGET_AT(bool, 0xA) = true;
-    float width = g_fe_56E3E8 - 30.0f - 64.0f;
+    float width = krMenuPageRightEdge - 30.0f - 64.0f;
     WIDGET_AT(bool, 0xB) = false;
     int layer = WIDGET_AT(short, 8);
     int rowLayer = layer + 1;
@@ -313,25 +340,15 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     SlideBarHere(w, 0.0f);
 
     if (b)
-        ShowPromptBox(&g_widgetMgr.m_w4A30, 3, &s_boxPos, &s_boxPivot, &s_anchor, &g_fe_4A2ED0, &s_size,
-                      g_textBank->strings[0x415], 26.0f);
+        ShowPromptBox(&g_widgetMgr.m_w4A30, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_fe_4A2ED0, &kPanelSize,
+                      g_textBank->strings[0x415], krMessageTextHeight);
     else
-        ShowPromptBox(&g_widgetMgr.m_w4A30, 3, &s_boxPos, &s_boxPivot, &s_anchor, &g_fe_4A2ED0, &s_size,
-                      g_textBank->strings[0x3FB], 26.0f);
+        ShowPromptBox(&g_widgetMgr.m_w4A30, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_fe_4A2ED0, &kPanelSize,
+                      g_textBank->strings[0x3FB], krMessageTextHeight);
     m_state = 0;
     m_flag = a;
     g_widgetMgr.m_w0F40.Func_CD7F0();
     return true;
-}
-
-// FUNCTION: 0x00092140 ?CloseCursor@COnlineScreen3ABFAC@@
-// Called by Slot0 (this in EBP) and the flow state 0x6CC60 (this = g_screenMgr+0x...).
-void COnlineScreen3ABFAC::CloseCursor()
-{
-    if (m_state == 1) {
-        m_state = 0;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-    }
 }
 
 // FUNCTION: 0x000919f0 ?Slot0@COnlineScreen3ABFAC@@UAEXXZ
@@ -526,8 +543,17 @@ void COnlineScreen3ABFAC::ConfirmName()
     FeSetPrompt(0, g_textBank->strings[0xA2], 0xF, false);
 }
 
+// FUNCTION: 0x00092140 ?CloseCursor@COnlineScreen3ABFAC@@
+// Called by Slot0 (this in EBP) and the flow state 0x6CC60 (this = g_screenMgr+0x...).
+void COnlineScreen3ABFAC::CloseCursor()
+{
+    if (m_state == 1) {
+        m_state = 0;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    }
+}
+
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 CVec2 g_fe_4A2ED0;                                       // 0x004A2ED0
-float g_fe_56E3E8 = StartValue(610.0f);                  // 0x0056E3E8
 // ==== end of data ====

@@ -57,7 +57,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_feSink[3] = (int)spr; }
 #include "cg1/buddyclient.h"
 void *volatile g_feEscapeB[] = { &g_feFade.m_phase, &g_feFade.m_progress, &g_buddyClient };
 static volatile float g_feFsA, g_feFsB;
-float g_fe_571318, g_fe_571394, g_fe_571348, g_fe_571368;  extern float g_fe_57134c;  extern float g_fe_57131c;
+extern float g_fe_571318, g_fe_571394, g_fe_571348, g_fe_571368; extern float g_fe_57134c; extern float g_fe_57131c;
 float g_hintScale[11];
 // 0xF24A0 CFeSpriteDef::SetupFlagBox: the real body comes with render_001.cpp (match_m1), and so does its draw
 // callback DrawFeFlagBox 0xF2570 since p560 promoted it out of B3_MVP; its data is defined here.
@@ -65,7 +65,7 @@ float g_feFlagBoxSize = 32.0f;          // 0x00572428
 // DrawFeFlagBox's data (render_001.cpp declares them; their own harness leaves them unresolved)
 CVec2 g_feFlagUv0[2], g_feFlagUv1[2], g_feFlagUv2[2], g_feFlagUv3[2];
 CVec2 g_feFlagCellK0, g_feFlagCellK1, g_feFlagCellK2, g_feFlagCellK3;
-float g_fe_57132c;
+extern float g_fe_57132c;
 // 0x1BE4E0 / 0x1BE530 / 0x1BE580: this=EDI, caller-pop, return a bool.
 // Shaped like the real bodies (online_008.cpp): m_ref re-read after every roster call keeps this in EDI.
 static void *(*volatile g_buddyRoster)(void *ref, int i);

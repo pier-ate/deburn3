@@ -208,7 +208,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }
 #include "../../../src/net/net_005.cpp"
 
 void *volatile g_actEscape3[] = { &g_feArrowTexture };      // re-read for the second arrow (0x9146D)
-extern float g_fe_56E3E8;
+
 float g_fe_571968;
 float g_fe_571920;
 float g_fe_5718A4;

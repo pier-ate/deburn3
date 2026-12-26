@@ -1,14 +1,43 @@
 // Race results (provisional; config/tu_split.csv tu 491, 0x18E820-0x18EA50, .CRT$XCU segment
 // 472; header blocks H1 H2 H3 H5 H4 H6 H7).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "game/raceobj.h"
 #include "gamemodes/gamemode.h"
 #include "vehicle/raceresults.h"
 #include "vehicle/netsnapshot.h"
 #include <string.h>
 #include <stdlib.h>
+
+// The file's own constants, in the game's order (row 491 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krResultRow   = 200.0f;
+const float krResultScale = 1.2f;
+extern const CgsID kResultCarIds[7] = { 0x961647D181EB4000ui64, 0x961647D182AE9000ui64, 0x5B55839B95EE2E00ui64, 0x961647D181EE2E00ui64, 0x5C3791C1E2EE2E00ui64, 0xB8A15FE921EE2E00ui64, 0xB959BADE4FEE2E00ui64 };  // 0x003A4610 no reader known
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants491(float r) { return r * krResultRow + r * krResultScale; }
 
 // FUNCTION: 0x0018e820
 bool CRaceResults::Init()

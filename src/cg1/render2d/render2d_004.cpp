@@ -8,32 +8,6 @@
 #include "camera/cameratuning.h"
 #include <math.h>
 
-// FUNCTION: 0x001c0790
-// f7c 12 -> MATCH with no source change: the driver is linked before this TU (`// HARNESS-ORDER: drv-first` in
-// harness/cg1/render2d/render2d_004.drv.cpp). The entry `push ecx` is the alignment pad for the recursive
-// DrawUiItem, and LTCG's alignment decisions follow object order (esc674, esc696: this function already matched
-// in the whole-program link in address order). The view->m_list re-read each iteration is the game's.
-void UpdateUiList(SUiState *state, SUiView *view)
-{
-    g_uiClock.Update();
-    for (int i = 0; i < view->m_list->m_count; i++)
-        DrawUiItem(state, view, &view->m_list->m_items[i], view->m_08, state->m_10, view->m_list->m_0c, view->m_list->m_08);
-}
-
-// FUNCTION: 0x001c07f0
-// Draws one item; a non-leaf item is split into two halves that are drawn recursively.
-void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void *sub, float c, float d)
-{
-    if (UiItemIsLeaf(item, c)) {
-        UiItemDrawLeaf(item, view, a, state, state->m_10, d);
-        return;
-    }
-    SUiItem second, first;
-    UiItemSplit(&first, item, &second);
-    DrawUiItem(state, view, &first, a, state->m_10, c, d);
-    DrawUiItem(state, view, &second, a, state->m_10, c, d);
-}
-
 // FUNCTION: 0x001c0430 ?BuildUiStrip@@YAXPBUSUiSegment@@PAUCVec2@@H1M@Z
 // f39b 3 -> MATCH: the segment through a reference local (`const SUiSegment &s = segs[i];`; a pointer local is the
 // same code): the segs induction variable is then created first and the advances run segs, corners, uvs. f39a
@@ -74,43 +48,8 @@ void BuildUiStrip(const SUiSegment *segs, CVec2 *corners, int count, CVec2 *uvs,
         uvs[j].y = 1.0f;
     }
 }
-
-// FUNCTION: 0x001c0680
-void UiListExtent(const SUiItemList *list, CVec2 *out)
-{
-    float maxX = 0.0f, minX = 3.402823466e+38f, maxY = 0.0f, minY = 3.402823466e+38f;
-    for (int i = 0; i < list->m_count; i++) {
-        const CVec2 *p = (const CVec2 *)((const char *)list->m_items + i * 0x28);
-        for (int j = 0; j < 4; j++) {
-            CVec2 pt = p[j];
-            maxX = MaxF(maxX, pt.x);
-            maxY = MaxF(maxY, pt.y);
-            minX = MinF(minX, pt.x);
-            minY = MinF(minY, pt.y);
-        }
-    }
-    *out = CVec2(maxX - minX, maxY - minY);
-}
-
-// FUNCTION: 0x001c0890
-// (esc245, ddc's form: dir scaled in place y then x, 1.0f read through the incomplete array g_k3B168C[].)
-// True when both side edges of the quad lie within `tolerance` of the p0-p3 edge line (the item is
-// flat enough to draw as one piece).
-bool UiItemIsLeaf(SUiItem *item, float tolerance)
-{
-    const CVec2 *p = (const CVec2 *)item;
-    CVec2 dir = p[3] - p[0];
-    float invLen = g_k3B168C[0] / Sqrt(dir.x * dir.x + dir.y * dir.y);
-    dir.y *= invLen;
-    dir.x *= invLen;
-    float normalX = 0.0f - dir.y;
-    float normalY = dir.x;
-    CVec2 edge1 = p[1] - p[0];
-    CVec2 edge2 = p[2] - p[3];
-    float offset1 = Abs(edge1.x * normalX + edge1.y * normalY);
-    float offset2 = Abs(edge2.x * normalX + edge2.y * normalY);
-    return tolerance > MaxF(offset1, offset2);
-}
+void UpdateUiList(SUiState *state, SUiView *view);
+void UiListExtent(const SUiItemList *list, CVec2 *out);
 
 // FUNCTION: 0x001c0520 (esc601 MATCH: `*listSlot = list` through a named `SUiItemList **` after the count store
 // (the esc569/esc590 slot lever); history, formerly not matching: esc384: still 7; the game stores running, count, list before the divides; with
@@ -153,6 +92,69 @@ void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color,
     const CVec4 *const &c = color;
     m_color = *c;
     m_update = UpdateUiList;
+}
+
+// FUNCTION: 0x001c0680
+void UiListExtent(const SUiItemList *list, CVec2 *out)
+{
+    float maxX = 0.0f, minX = 3.402823466e+38f, maxY = 0.0f, minY = 3.402823466e+38f;
+    for (int i = 0; i < list->m_count; i++) {
+        const CVec2 *p = (const CVec2 *)((const char *)list->m_items + i * 0x28);
+        for (int j = 0; j < 4; j++) {
+            CVec2 pt = p[j];
+            maxX = MaxF(maxX, pt.x);
+            maxY = MaxF(maxY, pt.y);
+            minX = MinF(minX, pt.x);
+            minY = MinF(minY, pt.y);
+        }
+    }
+    *out = CVec2(maxX - minX, maxY - minY);
+}
+
+// FUNCTION: 0x001c0790
+// f7c 12 -> MATCH with no source change: the driver is linked before this TU (`// HARNESS-ORDER: drv-first` in
+// harness/cg1/render2d/render2d_004.drv.cpp). The entry `push ecx` is the alignment pad for the recursive
+// DrawUiItem, and LTCG's alignment decisions follow object order (esc674, esc696: this function already matched
+// in the whole-program link in address order). The view->m_list re-read each iteration is the game's.
+void UpdateUiList(SUiState *state, SUiView *view)
+{
+    g_uiClock.Update();
+    for (int i = 0; i < view->m_list->m_count; i++)
+        DrawUiItem(state, view, &view->m_list->m_items[i], view->m_08, state->m_10, view->m_list->m_0c, view->m_list->m_08);
+}
+
+// FUNCTION: 0x001c07f0
+// Draws one item; a non-leaf item is split into two halves that are drawn recursively.
+void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void *sub, float c, float d)
+{
+    if (UiItemIsLeaf(item, c)) {
+        UiItemDrawLeaf(item, view, a, state, state->m_10, d);
+        return;
+    }
+    SUiItem second, first;
+    UiItemSplit(&first, item, &second);
+    DrawUiItem(state, view, &first, a, state->m_10, c, d);
+    DrawUiItem(state, view, &second, a, state->m_10, c, d);
+}
+
+// FUNCTION: 0x001c0890
+// (esc245, ddc's form: dir scaled in place y then x, 1.0f read through the incomplete array g_k3B168C[].)
+// True when both side edges of the quad lie within `tolerance` of the p0-p3 edge line (the item is
+// flat enough to draw as one piece).
+bool UiItemIsLeaf(SUiItem *item, float tolerance)
+{
+    const CVec2 *p = (const CVec2 *)item;
+    CVec2 dir = p[3] - p[0];
+    float invLen = g_k3B168C[0] / Sqrt(dir.x * dir.x + dir.y * dir.y);
+    dir.y *= invLen;
+    dir.x *= invLen;
+    float normalX = 0.0f - dir.y;
+    float normalY = dir.x;
+    CVec2 edge1 = p[1] - p[0];
+    CVec2 edge2 = p[2] - p[3];
+    float offset1 = Abs(edge1.x * normalX + edge1.y * normalY);
+    float offset2 = Abs(edge2.x * normalX + edge2.y * normalY);
+    return tolerance > MaxF(offset1, offset2);
 }
 
 // ---- 0x001C09E0 curve split ----------------------------------------------------------------------

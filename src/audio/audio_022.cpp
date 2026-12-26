@@ -1,11 +1,27 @@
 // Audio TU (config/tu_split.csv tu 417, 0x155FD0-0x156400, .CRT$XCU segment 398).
 // Not yet attempted: 0x155FD0 CProximityAudio::Update (0x321 bytes, this on the stack, ret 4);
 // it needs stand-ins for 0x1AD4A0, 0x19D360 (ray cast), 0x13BD0 and 0x116A0 first.
-#include "core/hconst/h2.h"
-#include "core/hconst/h1.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h4.h"
-#include "core/hconst/h5.h"
+#include "core/consts/barrier.h"
+#include "core/consts/frametime.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/oldnames.h"
 #include "audio/soundmgr.h"
 #include "audio/proximityaudio.h"
 #include "audio/vehicleaudiomgr.h"
@@ -16,31 +32,16 @@
 #include "debug/entitymgr.h"
 #include "core/conv.h"
 
-static const CgsID kProximitySound = 0xB9268EAB393CD7C0ui64;   // 0x0039D670 (const data)
-static float s_pitchRange = 0.400000036f;                      // 0x005A8A40 (seg 398, TU-local; initialiser 0x2BEA80)
+// The file's own constants, in the game's order (row 413 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const CgsID kProximitySound = 0xB9268EAB393CD7C0ui64;
+const float krWhooshPitchLow   = 0.8f;
+const float krWhooshPitchHigh  = 1.2f;
+const float krWhooshInterval   = 0.5f;                                  // seconds
+const float krWhooshRepeatTime = 0.5f;
+const float krWhooshMinSpeed   = 25.0f;
 
-// FUNCTION: 0x00156300
-// esc504: MATCH with an explicit `params.m_looped = false` after the position (the constructor's m_looped store is
-// then dead, so m_46 is stored first, as the game); reordering the shared constructor instead lost 30 MATCHes in 10
-// audio TUs. History: esc502 39 -> 2: PlaySound is an inline candidate (`inline`, still emitted out of line for Update's two call sites, as in the game), so the aligned Update 0x155FD0 no longer re-homes FindSound's EBX id (esc500): FindSound conv SAME (16), then the game's store order volume, x, y, z, priority, maxDistance (2); left: the CSoundParams constructor's m_46/m_looped byte stores in the other order ([esp+0x56] first in the game; shared header, ~110 users, not changed). Earlier: the harness FindSound stand-in re-homed its EBX id param on the stack, so PlaySound pushed the id and saved no EBX; tried: soundcore-shaped FindSound/Play stand-ins 52->48, no CVec4 locals in the driver, dropping the Update call; suspect: alignment class of PlaySound or the Play stand-in re-homes EBX, try including the real FindSound 0x1C9E50 body; best score 48; esc264: ddc's statement order (priority, volume, maxDistance, y, z, x; pitch * range) 48 -> 39; the harness FindSound takes id in EDI (game EBX); no change from: the real 0x1C9E50 body as the stand-in, a second FindSound caller, a use of id after the loop (ddc); ddc's own 37 stores m_priority to a dead copy, not portable)
-// (older note: the game passes the sound id to FindSound in EBX (flags pushed) and Play gets this=ESI,
-// params=EDI.)
-// Position in EAX; volume and pitch on the stack. `this` is unused, so LTCG drops it, but the
-// method keeps thiscall's callee-pop (ret 8).
-inline void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pitch)
-{
-    CSoundParams params;
-    params.m_volume = volume;
-    params.m_x = pos.x;
-    params.m_y = pos.y;
-    params.m_z = pos.z;
-    params.m_looped = false;
-    params.m_priority = 10;
-    params.m_maxDistance = 64.0f;
-    params.m_sound = g_soundMgr.m_banks.FindSound(&kProximitySound, 1);
-    params.m_frequency = (pitch * s_pitchRange + 0.8f) * params.m_sound->m_data->m_sampleRate;
-    g_soundMgr.m_player.Play(&params);
-}
+const float krWhooshPitchSpread = krWhooshPitchHigh - krWhooshPitchLow; // 0x005A8A40 0.4
+
 
 // FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ (MATCH k2a 6 -> 0: the racer pointer is walked (racer++ in the for clause) and only
 // the stream is indexed; with both indexed VC sets the spilled stream pointer before EDI. h9a 34 -> 6: `reach` is a
@@ -90,7 +91,7 @@ void CProximityAudio::Update()
         if (!rv->car || !rv->active)
             continue;
         float speed = ((const CVec4 *)(rv->car + 0xB0))->Length();
-        if (25.0f > speed)
+        if (krWhooshMinSpeed > speed)
             continue;
         int section = WorldSectionAt(ws, pos);
         CVec4 seg[2];
@@ -113,11 +114,11 @@ void CProximityAudio::Update()
                 p = *pos;
                 p += rv->dirA * 10.0f;
                 PlaySound(p, 1.0f, ((const float *)((char *)&g_vehicleAudioMgr + 0x1F0))[i] + 1.0f);
-                m_nextTime = g_worldTime + 0.5f;
+                m_nextTime = g_worldTime + krWhooshInterval;
                 m_lastTime = g_worldTime;
             }
         } else {
-            if (m_lastTime != 0.0f && g_worldTime - m_lastTime > 0.5f) {
+            if (m_lastTime != 0.0f && g_worldTime - m_lastTime > krWhooshRepeatTime) {
                 CVec4 p;
                 p = *pos;
                 p += rv->dirA * 10.0f;
@@ -126,4 +127,27 @@ void CProximityAudio::Update()
             m_lastTime = 0.0f;
         }
     }
+}
+
+// FUNCTION: 0x00156300
+// esc504: MATCH with an explicit `params.m_looped = false` after the position (the constructor's m_looped store is
+// then dead, so m_46 is stored first, as the game); reordering the shared constructor instead lost 30 MATCHes in 10
+// audio TUs. History: esc502 39 -> 2: PlaySound is an inline candidate (`inline`, still emitted out of line for Update's two call sites, as in the game), so the aligned Update 0x155FD0 no longer re-homes FindSound's EBX id (esc500): FindSound conv SAME (16), then the game's store order volume, x, y, z, priority, maxDistance (2); left: the CSoundParams constructor's m_46/m_looped byte stores in the other order ([esp+0x56] first in the game; shared header, ~110 users, not changed). Earlier: the harness FindSound stand-in re-homed its EBX id param on the stack, so PlaySound pushed the id and saved no EBX; tried: soundcore-shaped FindSound/Play stand-ins 52->48, no CVec4 locals in the driver, dropping the Update call; suspect: alignment class of PlaySound or the Play stand-in re-homes EBX, try including the real FindSound 0x1C9E50 body; best score 48; esc264: ddc's statement order (priority, volume, maxDistance, y, z, x; pitch * range) 48 -> 39; the harness FindSound takes id in EDI (game EBX); no change from: the real 0x1C9E50 body as the stand-in, a second FindSound caller, a use of id after the loop (ddc); ddc's own 37 stores m_priority to a dead copy, not portable)
+// (older note: the game passes the sound id to FindSound in EBX (flags pushed) and Play gets this=ESI,
+// params=EDI.)
+// Position in EAX; volume and pitch on the stack. `this` is unused, so LTCG drops it, but the
+// method keeps thiscall's callee-pop (ret 8).
+inline void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pitch)
+{
+    CSoundParams params;
+    params.m_volume = volume;
+    params.m_x = pos.x;
+    params.m_y = pos.y;
+    params.m_z = pos.z;
+    params.m_looped = false;
+    params.m_priority = 10;
+    params.m_maxDistance = 64.0f;
+    params.m_sound = g_soundMgr.m_banks.FindSound(&kProximitySound, 1);
+    params.m_frequency = (pitch * krWhooshPitchSpread + 0.8f) * params.m_sound->m_data->m_sampleRate;
+    g_soundMgr.m_player.Play(&params);
 }

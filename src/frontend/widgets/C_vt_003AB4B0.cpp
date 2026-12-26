@@ -2,8 +2,29 @@
 // H2 H3 H5 H4 H6). Split correction: the TU ends at 0xC4620; 0xC4620 is CB3EventSummaryComponent::Init
 // (called from the widget manager at 0x60A6B; it writes fields up to +0x60) and heads
 // C_vt_003AB480.cpp. Not decompiled yet: 0xC4170 (set-up) and 0xC4450 (Animate).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/C_vt_003AB4B0.h"
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
@@ -15,6 +36,32 @@
 #include "hud/timerwidget.h"            // FormatTitleText
 #include <float.h>
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 294 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krBannerY          = 120.0f;
+const float krSubtitleDrop     = 22.0f;
+const float krTitleTextSize    = 42.0f;
+const float krSubtitleTextSize = 28.0f;
+const float krFadeInTime       = 0.2f;
+const float krShrinkTime       = 0.5f;
+const float krSubtitleDelay    = 0.2f;
+const float krSubtitleFadeTime = 0.2f;
+const float krNormalScale      = 1.0f;
+const float krStartScale       = 1.2f;
+
+const float krTitleBannerPivotX = krMenuTotalWidth * 0.5f;              // 0x00570510 320
+const float krFadeRate = 1.0f / krFadeInTime;                           // 0x005704D8 5
+const float krMessageShrinkSpeed = 1.0f / krShrinkTime;                 // 0x005704E4 2
+const float krDelayRatePixels = 1.0f / krSubtitleDelay;                 // 0x00570498 5
+const float krTextFadeSpeed = 1.0f / krSubtitleFadeTime;                // 0x005704B8 5
+const float krTextFadeInFinish = krFadeInTime;                          // 0x0057049C 0.2
+const float krMessageShrinkEndInPixels = krTextFadeInFinish + krShrinkTime; // 0x00570540 0.7
+const float krTitleSecondFadeStart = krMessageShrinkEndInPixels + krSubtitleDelay; // 0x00570524 0.9
+const float krTextFadeDone = krTitleSecondFadeStart + krSubtitleFadeTime; // 0x005704C0 1.1
+const float krBannerTime = krTextFadeDone;                              // 0x005704D4 1.1
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants294(float r) { return r * krNormalScale + r * krPopupWidth; }
 
 // 0x1C1530 CGt2dFrame::AddChild inlined (as in C_vt_003AB4A0.cpp): parent, position, size, colour.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
@@ -64,7 +111,6 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
     n->pos = p;
 }
 
-extern float g_fe_570510;               // 0x00570510 x of the root
 extern CVec4 g_fe_4A32C0;               // 0x004A32C0 colour of the root
 
 // FUNCTION: 0x000c4170 ?Func_C4170@C_vt_003AB4B0@@QAE_NXZ
@@ -81,7 +127,7 @@ bool C_vt_003AB4B0::Func_C4170()
     int layer = m_layer;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
     FeResetRect(m_root);
-    FeSetPos(m_root, g_fe_570510, 120.0f);
+    FeSetPos(m_root, krTitleBannerPivotX, krBannerY);
     m_root->colour = g_fe_4A32C0;
     const unsigned short *text = g_frontEndRequest.m_heading;
     if (text) {
@@ -95,7 +141,7 @@ bool C_vt_003AB4B0::Func_C4170()
         m_spriteA = g_feFade.m_texDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
-        ((CHudSprite *)m_spriteA)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, g_frontEndRequest.m_headingStyle, 1, 0, 42.0f, (const wchar_t *)dst, 0, FLT_MAX);
+        ((CHudSprite *)m_spriteA)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, g_frontEndRequest.m_headingStyle, 1, 0, krTitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
     }
     text = g_frontEndRequest.m_caption;
     if (text) {
@@ -108,8 +154,8 @@ bool C_vt_003AB4B0::Func_C4170()
         FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
         m_spriteB = g_feFade.m_texDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.0f);
-        CVec2 pos(0.0f, 22.0f);
-        ((CHudSprite *)m_spriteB)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&g_fe_4A32C0, g_frontEndRequest.m_headingStyle, 1, 0, 28.0f, (const wchar_t *)dst, 0, FLT_MAX);
+        CVec2 pos(0.0f, krSubtitleDrop);
+        ((CHudSprite *)m_spriteB)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&g_fe_4A32C0, g_frontEndRequest.m_headingStyle, 1, 0, krSubtitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
     }
     return true;
 }
@@ -133,40 +179,32 @@ void C_vt_003AB4B0::Slot0(int arg)
     }
 }
 
-extern float g_fe_5704D4;               // 0x005704D4 end of the animation
-extern float g_fe_57049C;               // 0x0057049C end of the fade-in
-extern float g_fe_5704D8;               // 0x005704D8 fade-in rate
-extern float g_fe_570540;               // 0x00570540 end of the shrink
-extern float g_fe_5704E4;               // 0x005704E4 shrink rate
-extern float g_fe_570524;               // 0x00570524 start of the second sprite's fade
-extern float g_fe_5704C0;               // 0x005704C0 end of the second sprite's fade
-extern float g_fe_5704B8;               // 0x005704B8 its rate
 
 // FUNCTION: 0x000c4450 ?Animate@C_vt_003AB4B0@@QAEXH@Z (esc38: the XMM homes followed from two lerps: `k * 0.2f + scale` / `* -0.2f + 1.2f` gave VC the `1.2 - x*0.2` fold and an extra live register; LerpF (core/maths.h) with colour.w stored after it and g_fe_5704D4 read directly)
 // Per-frame animation (`dt` is a float passed as its bits): the root fades in and pops (scale 1.2 ->
 // 1), then the second sprite fades in; jumps to the end while the row widget is skipping.
 void C_vt_003AB4B0::Animate(int dt)
 {
-    if (m_time >= g_fe_5704D4)
+    if (m_time >= krBannerTime)
         return;
     {
         CVec4 colour = g_feFade.m_white;
         float scale = 1.0f;
         if (g_widgetMgr.m_w6620.m_active && g_widgetMgr.m_w6620.m_1c8[0x3c])
-            m_time = g_fe_5704D4;
+            m_time = krBannerTime;
         else
             m_time = *(float *)&dt + m_time;
-        if (m_time < g_fe_57049C) {
-            float k = g_fe_5704D8 * m_time;
-            scale = LerpF(scale, 1.2f, k);
+        if (m_time < krTextFadeInFinish) {
+            float k = krFadeRate * m_time;
+            scale = LerpF(scale, krStartScale, k);
             colour.w = k;
-        } else if (m_time < g_fe_570540) {
-            scale = LerpF(1.2f, 1.0f, (m_time - g_fe_57049C) * g_fe_5704E4);
-        } else if (!(g_fe_570524 > m_time)) {
-            if (m_time < g_fe_5704C0) {
+        } else if (m_time < krMessageShrinkEndInPixels) {
+            scale = LerpF(krStartScale, 1.0f, (m_time - krTextFadeInFinish) * krMessageShrinkSpeed);
+        } else if (!(krTitleSecondFadeStart > m_time)) {
+            if (m_time < krTextFadeDone) {
                 if (m_spriteB) {
                     CVec4 v = g_feFade.m_white;
-                    v.w = (m_time - g_fe_570524) * g_fe_5704B8;
+                    v.w = (m_time - krTitleSecondFadeStart) * krTextFadeSpeed;
                     m_spriteB->colour.v = v.v;
                 }
             } else if (m_spriteB) {
@@ -199,13 +237,4 @@ void C_vt_003AB4B0::Release()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 CVec4 g_fe_4A32C0;                                       // 0x004A32C0
-float g_fe_570510 = StartValue(320.0f);                  // 0x00570510
-float g_fe_5704D8 = StartValue(5.0f);                    // 0x005704D8
-float g_fe_5704E4 = StartValue(2.0f);                    // 0x005704E4
-float g_fe_5704B8 = StartValue(5.0f);                    // 0x005704B8
-float g_fe_57049C = StartValue(0.2f);                    // 0x0057049C
-float g_fe_570540 = g_fe_57049C + 0.5f;                  // 0x00570540
-float g_fe_570524 = StartValue(0.9f);                    // 0x00570524
-float g_fe_5704C0 = StartValue(1.1f);                    // 0x005704C0
-float g_fe_5704D4 = g_fe_5704C0;                         // 0x005704D4
 // ==== end of data ====

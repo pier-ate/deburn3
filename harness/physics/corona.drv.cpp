@@ -402,7 +402,6 @@ extern float g_fxSparkAcc;                         // 0x0041A530
 extern float g_fxImpactAcc;                        // 0x0041A534
 extern float g_fxScrapeSparkScale;         // 0x0041A520
 extern float g_fxGlassAcc;                         // 0x0041A52C
-SFxGlassKind g_fxGlassKinds[4];             // 0x0060DFE0
 volatile float g_sparkF;
 // 0x43FC0 CSparkPool::Add: the real body, corona.sparkadd.cpp (i7b).
 static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big)

@@ -29,7 +29,6 @@ struct CFeUVRect { CVec2 uv0, uv1; };                           // frontend/C_vt
 struct CFeUvRect { float u0, v0, u1, v1; };                     // frontend/feicons.h
 struct SFxFireSys { };                                          // physics/corona.h
 struct SFxGlassKind { int pool; float spread, rise; };
-struct SBlastTune { float force, range; };                      // vehicle/surfaces.cpp
 struct C2DVertex { float raw[6]; };                             // cg1/render2d/render2d_006.cpp
 struct SBlurTune { float f00, f04, f08, f0c, f10, f14, f18, f1c; char pad20[5]; unsigned char b25; };  // render/radialblur.cpp
 
@@ -71,42 +70,9 @@ char g_rumblePoolB[0xC0];                                // 0x005A52B0
 char g_debugVerts[0x800];                                // 0x005A7770
 SFxFireSys g_fxFireSys;                                  // 0x0060E200
 C2DVertex g_2dVerts[256];                                // 0x00752F78
-CVec4 g_blurDir = {                                      // 0x0054F230
-    StartValue(25.76106f), StartValue(62.203533f), StartValue(33.300884f), StartValue(49.008846f),
-};
-float g_bf4A0 = StartValue(0.625f);                      // 0x0054F4A0
-float g_bf480 = StartValue(0.090277776f);                // 0x0054F480
-float g_bf3F4 = StartValue(0.20833333f);                 // 0x0054F3F4
-float g_bf420 = StartValue(0.0f);                        // 0x0054F420
-float g_bf440 = StartValue(-0.64285713f);                // 0x0054F440
-float g_bf3EC = StartValue(0.41666666f);                 // 0x0054F3EC
-float g_bf438 = StartValue(0.17777778f);                 // 0x0054F438
-float g_hudPromptTable[3] = { StartValue(1.0f), StartValue(1.25f), StartValue(1.5f) }; // 0x0054FE20
-// 21 rectangles to 0x557800 (src/ reads [0]-[8], [13], [14], [19], [20]). g_fe_557740 and g_feTitleLogoUV below are its [9] and [11] under
-// their users' names: constants nobody writes, so the copies agree, but the byte-exact link needs them as places in this table.
-CFeUVRect g_feIconUVs[21] = {                            // 0x005576B0
-    { StartValue(0.0f), StartValue(0.0f), StartValue(1.0f), StartValue(1.0f) },
-    { StartValue(0.015625f), StartValue(0.59375f), StartValue(0.34375f), StartValue(0.9375f) },
-    { StartValue(0.390625f), StartValue(0.59375f), StartValue(0.53125f), StartValue(0.9375f) },
-    { StartValue(0.53125f), StartValue(0.59375f), StartValue(0.390625f), StartValue(0.9375f) },
-    { StartValue(0.15625f), StartValue(0.03125f), StartValue(0.484375f), StartValue(0.46875f) },
-    { StartValue(0.578125f), StartValue(0.5625f), StartValue(0.78125f), StartValue(0.96875f) },
-    { StartValue(0.8125f), StartValue(0.53125f), StartValue(0.96875f), StartValue(0.96875f) },
-    { StartValue(0.03125f), StartValue(0.0625f), StartValue(0.078125f), StartValue(0.4375f) },
-    { StartValue(0.515625f), StartValue(0.03125f), StartValue(0.734375f), StartValue(0.46875f) },
-    { StartValue(0.78125f), StartValue(0.03125f), StartValue(0.953125f), StartValue(0.46875f) },
-    { StartValue(0.03125f), StartValue(0.03125f), StartValue(0.96875f), StartValue(0.96875f) },
-    { StartValue(0.017578125f), StartValue(0.22265625f), StartValue(1.0f), StartValue(0.79296875f) },
-    { StartValue(0.04296875f), StartValue(0.18359375f), StartValue(0.826171875f), StartValue(0.95703125f) },
-    { StartValue(0.0625f), StartValue(0.6875f), StartValue(0.59375f), StartValue(0.96875f) },
-    { StartValue(0.0625f), StartValue(0.96875f), StartValue(0.59375f), StartValue(0.6875f) },
-    { StartValue(0.65625f), StartValue(0.65625f), StartValue(0.96875f), StartValue(0.96875f) },
-    { StartValue(0.65625f), StartValue(0.96875f), StartValue(0.96875f), StartValue(0.65625f) },
-    { StartValue(0.0f), StartValue(0.0f), StartValue(0.375f), StartValue(0.375f) },
-    { StartValue(0.0f), StartValue(0.375f), StartValue(0.375f), StartValue(0.0f) },
-    { StartValue(0.3125f), StartValue(0.0f), StartValue(0.5f), StartValue(0.65625f) },
-    { StartValue(0.5f), StartValue(0.0f), StartValue(0.3125f), StartValue(0.65625f) },
-};
+// g_feIconUVs (0x5576B0, 21 rectangles to 0x557800) is in frontend/carslots.cpp. g_fe_557740 and g_feTitleLogoUV below are its
+// [9] and [11] under their users' names: constants nobody writes, so the copies agree, but the byte-exact link needs them as
+// places in this table.
 int g_fe_557740[4] = {                                   // 0x00557740
     StartValue((int)0x3F480000), StartValue((int)0x3D000000), StartValue((int)0x3F740000), StartValue((int)0x3EF00000),
 };
@@ -125,74 +91,11 @@ float g_fe_572104[9] = {                                 // 0x00572104
     StartValue(321.0f), StartValue(321.0f), StartValue(321.0f), StartValue(321.0f), StartValue(321.0f),
     StartValue(321.0f), StartValue(529.0f), StartValue(321.0f), StartValue(321.0f),
 };
-CVec2 g_feFlagUv3[2] = {                                 // 0x005723F8
-    { StartValue(0.5625f), StartValue(0.0f) }, { StartValue(0.9375f), StartValue(0.9375f) },
-};
-CVec2 g_feFlagUv2[2] = {                                 // 0x005723C0
-    { StartValue(0.9375f), StartValue(0.0f) }, { StartValue(0.5625f), StartValue(0.9375f) },
-};
-CVec2 g_feFlagUv0[2] = {                                 // 0x005723A8
-    { StartValue(0.0f), StartValue(0.75f) }, { StartValue(0.46875f), StartValue(0.0f) },
-};
-CVec2 g_feFlagUv1[2] = {                                 // 0x00572410
-    { StartValue(0.0f), StartValue(0.0f) }, { StartValue(0.46875f), StartValue(0.75f) },
-};
-float g_feFlagBoxSize = StartValue(32.0f);               // 0x00572428
-CVec2 g_feFlagCellK2 = { StartValue(0.375f), StartValue(0.46875f) }; // 0x00572438
-CVec2 g_feFlagCellK0 = { StartValue(0.46875f), StartValue(0.375f) }; // 0x005723D0
-CVec2 g_feFlagCellK3 = { StartValue(0.625f), StartValue(0.265625f) }; // 0x00572440
-CVec2 g_feFlagCellK1 = { StartValue(0.265625f), StartValue(0.625f) }; // 0x005723E8
-CVec4 g_feMenuPulseColour = { StartValue(0.2f), StartValue(0.2f), StartValue(0.2f), StartValue(0.16f) }; // 0x00572470
-float g_textShadowScale = StartValue(0.0315f);           // 0x00572528
-float g_textGlowShiftX = StartValue(0.0224f);            // 0x0057254C
-float g_textGlowShiftY = StartValue(0.0112f);            // 0x00572530
-float g_feBevelSize = StartValue(1.0f);                  // 0x005726C8
 float g_feBarUV[12] = {                                  // 0x0057284C
     StartValue(0.03125f), StartValue(0.453125f), StartValue(0.46875f), StartValue(123.72373f),
     StartValue(2.3283064e-10f), StartValue(98.498505f), StartValue(0.0f), StartValue(0.03125f), StartValue(0.03125f),
     StartValue(0.421875f), StartValue(0.46875f), StartValue(22.352f),
 };
 float g_5A8070 = StartValue(24.5872f);                   // 0x005A8070
-SBlastTune g_blastTable[66] = {                          // 0x005A8D18
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.5f), StartValue(25.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.5f), StartValue(25.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.5f), StartValue(25.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.5f), StartValue(25.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.5f), StartValue(25.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(4.5f), StartValue(65.0f) }, { StartValue(2.0f), StartValue(15.0f) },
-    { StartValue(2.0f), StartValue(15.0f) }, { StartValue(2.5f), StartValue(25.0f) },
-    { StartValue(2.5f), StartValue(25.0f) }, { StartValue(2.5f), StartValue(25.0f) },
-    { StartValue(3.0f), StartValue(35.0f) }, { StartValue(3.0f), StartValue(35.0f) },
-    { StartValue(3.0f), StartValue(35.0f) }, { StartValue(3.5f), StartValue(45.0f) },
-    { StartValue(3.5f), StartValue(45.0f) }, { StartValue(3.5f), StartValue(45.0f) },
-};
-SFxGlassKind g_fxGlassKinds[4] = {                       // 0x0060DFE0
-    { StartValue((int)0x00000000), StartValue(8.0f), StartValue(8.0f) },
-    { StartValue((int)0x00000001), StartValue(16.0f), StartValue(18.0f) },
-    { StartValue((int)0x00000002), StartValue(3.0f), StartValue(20.0f) },
-    { StartValue((int)0x00000003), StartValue(8.0f), StartValue(20.0f) },
-};
 float g_scoreStartArg60E5CC = StartValue(22.352f);       // 0x0060E5CC
 // ==== end of data ====

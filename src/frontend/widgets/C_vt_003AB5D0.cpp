@@ -29,6 +29,62 @@ extern float g_fe_571368;               // 0x00571368
 extern float g_fe_57132c;               // 0x0057132C (.data: width limit when no neighbour hint is visible)
 extern float g_hintScale[];             // 0x00397AF8 (.rdata: default scale per hint slot)           // 0x00557950 (g_feFade+0xD0)
 #include "frontend/fesprite.h"          // Draw2DTextB 0x001C51A0 (2D library text draw callback)
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+#include "cg1/fenode.h"
+#include "net/fesprites.h"
+#include "vehicle/netsnapshot.h"
+#include "app/feloader.h"
+
+// ---- from C_vt_003AB4A0.cpp (tools/filemerge.py --move) ----
+// FUNCTION: 0x000d3ea0
+// Registers the prompt-hint widget (CB3PromptsComponent) and clears its slots (this=EAX).
+void CB3PromptsComponent::Init()
+{
+    Register(1);
+    int *a = &Raw<int>(0x1C);
+    int *b = &Raw<int>(0x48);
+    for (unsigned __int64 i = 0; i < 11; i++) {
+        a[i] = 0;
+        b[i] = 0;
+    }
+    int *c = &Raw<int>(0x74);
+    int *d = &Raw<int>(0x88);
+    c[0] = 0;
+    d[0] = 0;
+    c[1] = 0;
+    d[1] = 0;
+    c[2] = 0;
+    d[2] = 0;
+    c[3] = 0;
+    d[3] = 0;
+    c[4] = 0;
+    d[4] = 0;
+    Raw<int>(0x9C) = 0;
+    Raw<int>(0xA0) = 0;
+}
+// ---- end of it ----
 
 typedef CFeSpriteDef *CFeSpritePtr;
 

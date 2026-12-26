@@ -1,7 +1,29 @@
 // The password screen C_vt_003ABE8C (g_screenMgr+0x4CEC) (config/tu_split.csv tu 255,
 // 0x99130-0x99510, .CRT$XCU segment 243: headers H1 H2 H3 H5 H4 H6).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "frontend/online/onlinescreens.h"
 #include "net/netsession_min.h"
 #include "cg1/unicode.h"
@@ -30,16 +52,23 @@
 #include "core/vec2init.h"
 #include "core/startvalue.h"
 
+// The file's own constants, in the game's order (row 255 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMessageTextHeight = 32.0f;
+
+const float krBoxPixelWidth = 512.0f - krTilePixels;                    // 0x0056E914 496
+const CVec2 kMessagePosition(72.0f, 168.0f);                            // 0x00405230
+const CVec2 kMessagePivot(0.0f, 0.5f);                                  // 0x00405238
+const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00405240
+const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x00405248
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants255(float r) { return r * krPopupWidth; }
+
 // ---- online_002.cpp until q2x (tools/filemerge.py) ----
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
-extern CVec2 g_feOpenTextPos;  // 0x00405230 {0, 168}
-extern CVec2 g_feOpenTextPivot;  // 0x00405238 {0.5, 0.5}
-extern CVec2 g_feOpenAnchor;  // 0x00405240 {64, 112}
-extern CVec2 g_feOpenSize;  // 0x00405248
 extern CVec2 g_feOpenPivot;                     // 0x004A2F70
-extern float g_feOpenUnused;                    // 0x0056E914
 
 // A 64-bit id as the two dword parameters the lobby request carries it in. The id is taken BY VALUE: that
 // copy is what leaves the game's dead store of the low dword on the stack (f38u).
@@ -93,15 +122,15 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *MATCH_VOLATILE request)
 
     // esc121: the header-inline ShowTextPanel (frontend/textpanel.h); its CVec2 offset temporary sits in
     // the inline helper, so it doesn't take EBX from WStrFormat (R11).
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &g_feOpenTextPos, &g_feOpenTextPivot, &g_feOpenAnchor, &g_feOpenPivot,
-                                      &g_feOpenSize, (int)RawAt<unsigned short *>(screen, 4), 32.0f, true,
-                                      g_feOpenUnused, 0x67, 0);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_feOpenPivot,
+                                      &kPanelSize, (int)RawAt<unsigned short *>(screen, 4), krMessageTextHeight, true,
+                                      krBoxPixelWidth, 0x67, 0);
 
     const unsigned short *help = RawAt<unsigned short *>(screen, 4);
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
 
     RawAt<char>(screen, 0x2C) = 0;
     g_netSession.Func_1B81B0();
@@ -130,12 +159,7 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *MATCH_VOLATILE request)
     return true;
 #undef params
 }
-CVec2 g_feOpenTextPos(72.0f, 168.0f);                    // 0x00405230
-CVec2 g_feOpenTextPivot(0.0f, 0.5f);                     // 0x00405238
-CVec2 g_feOpenAnchor(64.0f, 112.0f);                     // 0x00405240
-CVec2 g_feOpenSize(513.0f, 113.0f);                      // 0x00405248
 CVec2 g_feOpenPivot(0.0f, 0.0f);                         // 0x004A2F70
-float g_feOpenUnused = StartValue(496.0f);               // 0x0056E914
 // ==== end of data ====
 // ---- end of it ----
 

@@ -1,8 +1,28 @@
 // Disc error screen and its game state (provisional; config/tu_split.csv tu 28,
 // 0x214B0-0x21920 . 0x218A0 is not part of the screen itself: it resets the input object when
 // the state is entered.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "game/input.h"
 #include "core/rdataconst.h"
 
@@ -21,9 +41,7 @@
 #include "core/loadqueue.h"
 #include "core/vec4.h"
 
-extern "C" int __cdecl wsprintfW(wchar_t *buffer, const wchar_t *format, ...);   // 0x001CF979 (XAPI)
-void RwCameraSetup(int gm, int a, int b);       // 0x001D9420 (cdecl)
-
+// The file's own constants, in the game's order (row 29 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 // The two lines per language (p5x: constant arrays; the game keeps them in the block of file-level constants, 0x384B48-0x384D8C).
 extern const char kDiscErrorEnglish1[] = "There is a problem with the disc you are using.";                  // 0x00384B48
 extern const char kDiscErrorEnglish2[] = "It may be dirty or damaged.";                                      // 0x00384B78
@@ -40,6 +58,10 @@ extern const char kDiscErrorSpanish2[] = "Puede estar sucio o da\xf1" "ado.";   
 extern const char kDiscErrorDutch1[]   = "Er is een probleem met de disc die jij gebruikt.";                 // 0x00384D30
 extern const char kDiscErrorDutch2[]   = "De disc is mogelijk vuil of beschadigd.";                          // 0x00384D64
 
+extern "C" int __cdecl wsprintfW(wchar_t *buffer, const wchar_t *format, ...);   // 0x001CF979 (XAPI)
+void RwCameraSetup(int gm, int a, int b);       // 0x001D9420 (cdecl)
+
+
 // x that centres a line of text of 30-pixel glyphs on the safe area.
 static __forceinline float DiscErrorCentreX(const wchar_t *text)
 {
@@ -47,6 +69,11 @@ static __forceinline float DiscErrorCentreX(const wchar_t *text)
     float width = HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)text) * g_k3A7964;
     return half - width * 0.5f;
 }
+
+// ---- the start-up step that brings up input, the file devices and sound (0x21790) ----------------------------
+#include "game/raceobj.h"
+#include "cg1/filedevice.h"
+#include "audio/soundmgr.h"
 
 // FUNCTION: 0x000214b0
 // Draws two lines of text (the game's language: DVD problem / dirty or damaged) over a cleared screen, forever.
@@ -111,32 +138,6 @@ void ShowDiscError(int drive, int arg)
     }
 }
 
-// FUNCTION: 0x000218a0
-void CInput::InitDevices()
-{
-    numActive = 0;
-    rumbleEnabled = false;
-    active[0] = 0;
-    active[1] = 0;
-    active[2] = 0;
-    active[3] = 0;
-    for (int i = 0; i < kNumPads; i++) {
-        ports[i].state = 0;
-        *(int *)ports[i].pad04 = 0;
-    }
-    XInitDevices(0, 0);
-    devices[0].Reset();
-    devices[1].Reset();
-    devices[2].Reset();
-    devices[3].Reset();
-    Init();
-}
-
-// ---- the start-up step that brings up input, the file devices and sound (0x21790) ----------------------------
-#include "game/raceobj.h"
-#include "cg1/filedevice.h"
-#include "audio/soundmgr.h"
-
 extern CDvdDevice g_dvdDevice;                  // 0x003F9040
 extern CDvdFile   g_dvdFiles[5];                // 0x003F9070
 extern CHddDevice g_rwDevice;                   // 0x003F9750 the "rw:" device (RenderWare's file system)
@@ -197,4 +198,25 @@ bool WaitDiscReady(CB3Game *race)
     }
     *(int *)(p + 0x2E1E8) = 0x17;
     return true;
+}
+
+// FUNCTION: 0x000218a0
+void CInput::InitDevices()
+{
+    numActive = 0;
+    rumbleEnabled = false;
+    active[0] = 0;
+    active[1] = 0;
+    active[2] = 0;
+    active[3] = 0;
+    for (int i = 0; i < kNumPads; i++) {
+        ports[i].state = 0;
+        *(int *)ports[i].pad04 = 0;
+    }
+    XInitDevices(0, 0);
+    devices[0].Reset();
+    devices[1].Reset();
+    devices[2].Reset();
+    devices[3].Reset();
+    Init();
 }

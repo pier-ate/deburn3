@@ -1,22 +1,48 @@
 // HUD TU 107 (provisional; config/tu_split.csv, 0x58AD0-0x59850, .CRT$XCU seg 101). Only the
 // speed accessor at its end is decompiled; the widget at 0x58AD0-0x59837 (Init, Update, a 2.2 KB
 // Refresh) is not attempted yet.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "hud/racestate.h"
 #include "hud/hud013widget.h"
 #include "core/textbank.h"
 #include <float.h>
 
-// TU-local constants (.CRT$XCU 0x267EA0 / 0x267EC0; the names carry the .bss address 0x54fcXX).
-static float kHud013_8c = 168.0f;
-static float kHud013_90 = 27.0f;
+// The file's own constants, in the game's order (row 114 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krScoreListBarWidth    = 210.0f;
+const float krScoreListTitleHeight = 40.0f;
+const float krScoreListTextHeight  = 24.0f;
+const float krScoreListNameGap     = 10.0f;
+const float krScoreListTop         = 120.0f;
 
-// FUNCTION: 0x00059840
-// esc519 test: `extern inline` (0x16C4B0 spills an XMM value across it).
-extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const
-{
-    return speed;
-}
+const float krValueColumnRight = krScoreListTextHeight * 7.0f;          // 0x0054FC8C 168
+const float krScoreListRowPitch = krHudPanelGap;                        // 0x0054FC90 27
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants114(float r) { return r * krScoreListBarWidth; }
+
+// TU-local constants (.CRT$XCU 0x267EA0 / 0x267EC0; the names carry the .bss address 0x54fcXX).
 
 // 0x00058F80 (defined below): ret 4, the widget on the stack.
 void __stdcall Func_58F80(CB3HUDScoreList *w);
@@ -102,8 +128,8 @@ void CB3HUDScoreList::Init()
         if (g_raceState.racers[k]->progress.finished)
             continue;
         m_bars[j] = InitAllocSprite(view, m_poolBase, m_root);
-        float y = (float)j * kHud013_90 + 120.0f;
-        SetSplitBar(m_bars[j], CVec2(-30.0f, y), CVec2(0.0f, 0.0f), CVec2(210.0f, 24.0f));
+        float y = (float)j * krScoreListRowPitch + krScoreListTop;
+        SetSplitBar(m_bars[j], CVec2(-30.0f, y), CVec2(0.0f, 0.0f), CVec2(210.0f, krScoreListTextHeight));
         j++;
     }
     m_bars[k] = InitAllocSprite(view, m_poolBase, m_root);
@@ -126,7 +152,7 @@ void CB3HUDScoreList::Init()
     }
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    m_sprites[n - 1]->SetText(&pos, &pivot, &colA, &colB, 40.0f, 1.0f, g_textBank->strings[id], 0x21, FLT_MAX);
+    m_sprites[n - 1]->SetText(&pos, &pivot, &colA, &colB, krScoreListTitleHeight, 1.0f, g_textBank->strings[id], 0x21, FLT_MAX);
     Func_58F80(this);
 }
 
@@ -283,7 +309,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
             colB = g_hudManager.white;
             flags = 9;
         }
-        float y = (float)slot * kHud013_90 + 120.0f;
+        float y = (float)slot * krScoreListRowPitch + krScoreListTop;
 
         bool showIcon = r->progress.retired || (r->progress.kind == 2 && r->progress.ai->disabled);
         if (showIcon) {
@@ -300,9 +326,9 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
             ctx->uv1 = CVec2(1.0f, 1.0f);
             ctx->palette = 0;
             {
-                CVec2 anchor(kHud013_8c, y);
+                CVec2 anchor(krValueColumnRight, y);
                 CVec2 pivot(1.0f, 0.0f);
-                CVec2 size(24.0f, 24.0f);
+                CVec2 size(krScoreListTextHeight, krScoreListTextHeight);
                 icon->Place(anchor, pivot, size, g_hudManager.barColour, (HudDrawFn)Draw2DImage);
             }
         } else {
@@ -346,29 +372,29 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
                 colA = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
                 colB = g_hudManager.colourHi;
             }
-            w->m_sprites[slot * 2 + 1]->SetText(&CVec2(kHud013_8c, y), &CVec2(1.0f, 0.0f), &colA, &colB, 24.0f, 1.0f, w->m_distances[slot], 0x41, FLT_MAX);
+            w->m_sprites[slot * 2 + 1]->SetText(&CVec2(krValueColumnRight, y), &CVec2(1.0f, 0.0f), &colA, &colB, krScoreListTextHeight, 1.0f, w->m_distances[slot], 0x41, FLT_MAX);
         }
 
         // The racer's name, shortened with an ellipsis to fit left of the distance.
         float avail;
         if (w->m_sprites[slot * 2 + 1])
-            avail = w->m_sprites[slot * 2 + 1]->pos.x - w->m_sprites[slot * 2]->pos.x - 10.0f;
+            avail = w->m_sprites[slot * 2 + 1]->pos.x - w->m_sprites[slot * 2]->pos.x - krScoreListNameGap;
         else
-            avail = w->m_icons[slot]->pos.x - w->m_sprites[slot * 2]->pos.x - 10.0f;
+            avail = w->m_icons[slot]->pos.x - w->m_sprites[slot * 2]->pos.x - krScoreListNameGap;
         UTF16 *name = w->m_names[slot];
         HudNCpy((const UTF16 *)((char *)r + 0x1984), name, 16);
-        float width = MeasureFeText(name, flags | 0x40) * 24.0f;
+        float width = MeasureFeText(name, flags | 0x40) * krScoreListTextHeight;
         if (width > avail) {
             float ellipsis = MeasureFeText(L"\x2026", flags | 0x40);
             int len = WStrLen(name);
             while (len > 1 && width + ellipsis > avail) {
                 len--;
                 name[len] = 0;
-                width = MeasureFeText(name, flags | 0x40) * 24.0f;
+                width = MeasureFeText(name, flags | 0x40) * krScoreListTextHeight;
             }
             HudCat(name, L"\x2026");
         }
-        w->m_sprites[slot * 2]->SetText(&CVec2(0.0f, y), &CVec2(0.0f, 0.0f), &colA, &colB, 24.0f, 1.0f, name, flags, FLT_MAX);
+        w->m_sprites[slot * 2]->SetText(&CVec2(0.0f, y), &CVec2(0.0f, 0.0f), &colA, &colB, krScoreListTextHeight, 1.0f, name, flags, FLT_MAX);
         slot++;
     }
 }

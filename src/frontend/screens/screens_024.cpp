@@ -1,7 +1,33 @@
 // Front-end screens C_vt_003ABFE4 (g_screenMgr+0x2324) and C_vt_003AC0E0 (g_screenMgr+0xB40)
 // (config/tu_split.csv tu 231, 0x85590-0x85F70, .CRT$XCU segment 220: headers H1 H2 H3 H5 H4 H6).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 233 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants233(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/felist.h"
@@ -11,47 +37,15 @@
 #include "frontend/C_vt_003AB4C8.h"
 #include "core/conv.h"
 
-enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
-
 template <class T> static inline T &At(void *base, int offset) { return *(T *)((char *)base + offset); }
 
+// The page's choice tables (q10x: one array of ten in core/gamedata.cpp until now).
+static const int kModeValues[2] = { 0, 1 };             // 0x391C8C cursor 0
+static const int kModeTextIds[2] = { 0x2B8, 0x2B7 };    // 0x391C94
+static const int kSecondValues[2] = { 0, 1 };           // 0x391C9C cursor 1
+static const int kThirdTextIds[2] = { 0x1A0, 0x1A1 };   // 0x391CA4 row 3
+static const int kFourthTextIds[2] = { 0x1A0, 0x1A1 };  // 0x391CAC row 4
 static const int kValues[3] = { 4, 6, 8 };       // 0x391CB4
-
-// FUNCTION: 0x00085590
-// Idle input of the pick list: accept stores the highlighted entry, back leaves, up/down move.
-void C_vt_003ABFE4::Slot0()
-{
-    if (g_feFade.m_phase != 5)
-        return;
-    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
-    if (pad->menu.rep[MENU_ACCEPT].pressed) {
-        m_selection = At<CFeListPos>(this, 8).pos;
-        g_feFade.m_pad = g_game.input.m_b38;
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 3;
-        PlayFeStartSound();
-        return;
-    }
-    if (pad->menu.rep[MENU_BACK].pressed) {
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 4;
-        PlayFeBackSound();
-        return;
-    }
-    if (pad->menu.rep[MENU_UP].pressed) {
-        unsigned short p = At<CFeListPos>(this, 8).pos;
-        if (p) {
-            At<CFeListPos>(this, 8).pos = p - 1;
-            return;
-        }
-    }
-    if (pad->menu.rep[MENU_DOWN].pressed)
-        At<CFeListPos>(this, 8).Next();
-}
 
 // FUNCTION: 0x00085700 ?Activate@C_vt_003AC0E0@@
 // esc160: the entry pushes need an aligned entry (SS_R7B NEED stand-ins + a provider caller in the driver, as
@@ -114,7 +108,6 @@ void C_vt_003AC0E0::Slot0()
     }
 }
 
-extern int   g_fe_391C8C[];             // 0x00391C8C per-cursor mode table (+8/+0x18/+0x20: the row item records)
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
 // This screen's members: the five-row option menu description and its three value choices.
@@ -157,7 +150,7 @@ void C_vt_003AC0E0::Func_85880(int a)
     header->columns = 5;
     SMenuBody *body = &v->m_body[0];
     body->title = g_textBank->strings[0x2B6];
-    body->items = &g_fe_391C8C[2];
+    body->items = (void *)kModeTextIds;
     body->style = 2;
     body->kind = 4;
     body->m_0e = 0;
@@ -176,7 +169,7 @@ void C_vt_003AC0E0::Func_85880(int a)
 
     body = &v->m_body[3];
     body->title = g_textBank->strings[0x9A7];
-    body->items = &g_fe_391C8C[6];
+    body->items = (void *)kThirdTextIds;
     body->style = 2;
     body->kind = 4;
     body->m_0e = 0;
@@ -185,7 +178,7 @@ void C_vt_003AC0E0::Func_85880(int a)
 
     body = &v->m_body[4];
     body->title = g_textBank->strings[0xB25];
-    body->items = &g_fe_391C8C[8];
+    body->items = (void *)kFourthTextIds;
     body->style = 2;
     body->kind = 4;
     body->m_0e = 0;
@@ -193,7 +186,7 @@ void C_vt_003AC0E0::Func_85880(int a)
     body->m_04 = 0;
 
     body = &v->m_body[1];
-    if (g_fe_391C8C[v->m_cursor[0]] == 1) {
+    if (kModeValues[v->m_cursor[0]] == 1) {
         body->title = g_textBank->strings[0x2AF];
         body->items = v->m_ptrs;
         body->style = 3;
@@ -249,11 +242,11 @@ void C_vt_003AC0E0::Func_85AC0()
     }
 
     if (g_game.input.MenuAccept(0)) {
-        v->m_mode = g_fe_391C8C[v->m_cursor[0]];
-        v->m_04b = g_fe_391C8C[v->m_cursor[1] + 4];
+        v->m_mode = kModeValues[v->m_cursor[0]];
+        v->m_04b = kSecondValues[v->m_cursor[1]];
         v->m_0d = (char)v->m_cursor[3];
         v->m_0e = !v->m_cursor[4];
-        if (g_fe_391C8C[v->m_cursor[0]] == 1)
+        if (kModeValues[v->m_cursor[0]] == 1)
             v->m_0c = (char)kValues[v->m_cursor[2]];    // q3x: 0x85B95 reads 0x391CB4; `g_fe_391C8C[.. + 10]` is behind that table
         else
             v->m_0c = (char)v->m_cursor[2];
@@ -323,7 +316,7 @@ void C_vt_003AC0E0::Func_85DB0()
         break;
     case 1:
         cursor = &v->m_cursor[2];
-        if (g_fe_391C8C[v->m_cursor[0]] == 1) {
+        if (kModeValues[v->m_cursor[0]] == 1) {
             lo = 0;
             hi = 3;
         } else {
@@ -367,7 +360,7 @@ void C_vt_003AC0E0::Func_85DB0()
 
     SetRowItem(v, v->m_header.count, *cursor);
     if (state == 0) {
-        if (g_fe_391C8C[v->m_cursor[0]] == 1)
+        if (kModeValues[v->m_cursor[0]] == 1)
             v->m_cursor[2] = 0;
         else
             v->m_cursor[2] = v->m_range[0];

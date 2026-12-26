@@ -102,8 +102,9 @@ struct SFxSpeedRamp
     float minSpeed, maxSpeed, minRate, maxRate;
     SFxSpeedRamp(float lo, float hi, float rlo, float rhi) : minSpeed(lo), maxSpeed(hi), minRate(rlo), maxRate(rhi) {}
 };
-extern SFxSpeedRamp g_fxTable60DFD0;    // 0x0060DFD0 {2 mph, 20 mph, 30, 150}  (XCU 0x2C75B0); HitSound, 0x188600
-extern SFxSpeedRamp g_fxBodySparkSpeeds;  // 0x0060E010 {15 mph, 100 mph, 90, 420} (XCU 0x2C7510); 0x185C6E -> 0x187E40
+// (q13x: the names of the three and of g_fxGlassCone decide their .bss order, docs/research/bss-order.md)
+extern SFxSpeedRamp g_fxLowSparkSpeeds; // 0x0060DFD0 {2 mph, 20 mph, 30, 150}  (XCU 0x2C75B0); HitSound, 0x188600
+extern SFxSpeedRamp g_fxBodySpeeds;     // 0x0060E010{15 mph, 100 mph, 90, 420} (XCU 0x2C7510); 0x185C6E -> 0x187E40
 
 // ---- added by p72_phys ----
 #include "render/glowpool.h"
@@ -354,9 +355,8 @@ void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxGlassCar *car, const S
 struct SFxSteamKind
 {
     int   stream;                       // +0x00
-    char  pad04[0x0C - 0x04];
-    float m0c, m10, m14, m18;           // +0x0C
-    char  pad1c[0x20 - 0x1C];
+    float m04, m08, m0c, m10, m14, m18; // +0x04
+    float m1c;                          // +0x1C (no known reader)
     float m20, m24, m28, m2c, m30, m34; // +0x20
 };
 typedef char CheckSize_SFxSteamKind[sizeof(SFxSteamKind) == 0x38 ? 1 : -1];
@@ -422,7 +422,7 @@ struct SFxHitSrc { CVec4 pos; char pad10[0x10]; float dist; };    // +0x00 conta
 // 0x184590 (src=EAX, car=ECX, fx and e on the stack, ret 8; caller 0x183CC1). Declared car first (esc248,
 // from decompdecomp): with its one call site (no driver call), (src, car) gave src=ECX/car=EAX.
 void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsManager *fx, SFxHitEnt *e);
-extern SFxSpeedRamp g_fxTable60DFC0;    // 0x0060DFC0 {15 mph, 100 mph, 90, 360} (XCU 0x2C7560); 0x184188, 0x184790
+extern SFxSpeedRamp g_fxHitSparkRange;  // 0x0060DFC0 {15 mph, 100 mph, 90, 360} (XCU 0x2C7560); 0x184188, 0x184790
 extern int g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large;  // 0x004A1CB8
 #define g_fxJoltModeA IN_OBJECT(g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large, 0, int *)  // 0x004A1CB8 (0 small motor, 1 large)
 extern float g_rumbleCarVTrafficCarVTrafficFadeTimeS;  // 0x004A1CBC
@@ -475,7 +475,7 @@ extern float g_fxEmitFracA;             // 0x007547D0 (.data, fractional emit co
 extern float g_fxEmitFracB;             // 0x007547D4
 
 struct SFxGlassKind { int pool; float spread; float rise; };    // 12 bytes: spark pool index and the cone of the spray
-extern SFxGlassKind g_fxGlassKinds[];   // 0x0060DFE0 (.data; 0x60DFD0 + 0x10)
+extern SFxGlassKind g_fxGlassCone[];    // 0x0060DFE0 one per kind of glass spray
 
 
 // ---- added by p407_phys ----

@@ -1,8 +1,29 @@
 // The Xbox Live server screen C_vt_003ABE44 (config/tu_split.csv tu 248, 0x95F10-0x967D0, .CRT$XCU
 // segment 237: headers H1 H2 H3 H5 H4 H6).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/online/screens_xblserver.h"
 #include "net/netsession_min.h"
 #include "net/netmsg.h"
@@ -19,13 +40,22 @@
 #include "frontend/C_vt_003AB4C0.h"
 #include "frontend/textpanel.h"
 
+// The file's own constants, in the game's order (row 250 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const char kLobbyServer[] = "xblburnout05.ea.com";   // 0x00393090 (p5x: a constant array in the game)
+const float krMessageTextHeight = 32.0f;
+
+const float krConnectListExtent = krListWidth;                          // 0x0056E5F4 384
+const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x00404EA0 320
+const float krBoxPixelWidth = 512.0f - krTilePixels;                    // 0x0056E574 496
+const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00404EA8
+const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00404EB0
+const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x00404EB8
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants250(float r) { return r * krPopupWidth; }
+
 // The layout of the connect screen's panel and text box (.data constants at 0x404EA0).
-extern float g_fe_56E574;               // 0x0056E574 text box height
 extern CVec2 g_fe_4A2F00;               // 0x004A2F00 (0, 0)
-static CVec2 s_boxPos    = CVec2(320.0f, 168.0f);       // 0x404EA0 (x: initialiser 0x296320)
-static CVec2 s_boxPivot  = CVec2(0.5f, 0.5f);           // 0x404EA8
-static CVec2 s_panelPos  = CVec2(64.0f, 112.0f);        // 0x404EB0
-static CVec2 s_panelSize = CVec2(513.0f, 113.0f);       // 0x404EB8
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
@@ -36,7 +66,7 @@ static __forceinline void ShowHelpOne(const unsigned short *text)
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
     g_fe_46889C.text = text;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
 }
 
 // FUNCTION: 0x00095F10 ?Activate@COnlineScreen3ABE44@@
@@ -62,8 +92,8 @@ bool COnlineScreen3ABE44::Activate()
     m_state = 0;
     m_phase = 1;
     *(const unsigned short **)((char *)this + 8) = g_textBank->strings[0x69];
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelPos, &g_fe_4A2F00, &s_panelSize,
-                                      (int)g_textBank->strings[0x69], 32.0f, true, g_fe_56E574, 0x67, 0);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
+                                      (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     if (g_widgetMgr.m_w0D08.m_active) {
         g_widgetMgr.m_w0D08.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
     } else {
@@ -92,14 +122,12 @@ bool COnlineScreen3ABE44::Activate2()
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x65]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelPos, &g_fe_4A2F00, &s_panelSize,
-                                      (int)g_textBank->strings[0x66], 32.0f, true, g_fe_56E574, 0x67, 0);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
+                                      (int)g_textBank->strings[0x66], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     m_state = 1;
     StartConnect();
     return true;
 }
-
-extern const char kLobbyServer[] = "xblburnout05.ea.com";   // 0x00393090 (p5x: a constant array in the game)
 
 // FUNCTION: 0x000962C0 ?StartConnect@COnlineScreen3ABE44@@
 // (esc151: MATCH from BuildText calling SetupTextBox through the member (frontend/textpanel.h: no hoisted EBX
@@ -116,8 +144,8 @@ bool COnlineScreen3ABE44::StartConnect()
         }
         g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     }
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelPos, &g_fe_4A2F00, &s_panelSize,
-                                      (int)g_textBank->strings[0x69], 32.0f, true, g_fe_56E574, 0x67, 0);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
+                                      (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     g_netSession.m_lobby.OpenSession(kLobbyServer, 0x5532);
     char user[100];
     char password[100];
@@ -266,5 +294,4 @@ void COnlineScreen3ABE44::PollConnected()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 CVec2 g_fe_4A2F00;                                       // 0x004A2F00
-float g_fe_56E574 = StartValue(496.0f);                  // 0x0056E574
 // ==== end of data ====

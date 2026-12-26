@@ -1,9 +1,35 @@
 // Front-end car-select screen TU (config/tu_split.csv tu 189, 0x73CE0-0x74750; headers
 // H1 H2 H3 H5 H4 H6). Placeholder names.
 #define OWN_g_textBank            // (b6x) config/inobject_keep.txt
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 195 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants195(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/vehiclepick.h"
 #include "frontend/randomunlock.h"
 #include "cg1/wstring.h"
@@ -41,7 +67,6 @@ UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);   // 0x00074680 
 // inline; the only call left is Func_E3140 per row. The copies below follow src/frontend/widgets/
 // C_vt_003AB588.cpp (Setup, SetupSetImage, SlideBar) and SetupBar; the inlined width reads 0x56A8CC where
 // the out-of-line Setup reads 0x571890.
-extern float g_fe_56A8CC;               // 0x0056A8CC
 extern float g_fe_5718E0;               // 0x005718E0
 extern float g_fe_57191C;               // 0x0057191C
 extern float g_fe_571970;               // 0x00571970
@@ -139,7 +164,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
 {
     int layer = w->Raw<short>(8);
     w->Raw<bool>(0xA) = true;
-    float width = g_fe_56A8CC - 30.0f - 64.0f;
+    float width = krMenuPageRightEdge - 30.0f - 64.0f;
     w->Raw<bool>(0xB) = false;
     int layer1 = layer + 1;
     w->Raw<float>(0x50) = width;
@@ -278,6 +303,55 @@ bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     return true;
 }
 
+// FUNCTION: 0x00074450
+// (esc67: matches once Func_D5DA0 takes the mask as one unsigned __int64: the lo-then-hi loads follow from the u64 local)
+// Car-select screen update (virtual slot 0): while idle, Accept picks the entry (when it isn't locked),
+// Back leaves, Up/Down move the cursor; the prompt overlay then shows the entry's lock state.
+void C_vt_003ABEBC::Slot0()
+{
+    if (g_feFade.m_phase != 5)
+        return;
+    if (g_game.input.MenuAccept(0)) {
+        int pos = m_list.pos;
+        if (!m_items[pos].locked) {
+            m_04 = pos;
+            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_result = 0;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 3;
+            PlayFeStartSound();
+            return;
+        }
+    }
+    if (g_game.input.MenuBack(0)) {
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
+        PlayFeBackSound();
+        return;
+    }
+    if (g_game.input.MenuUp(0) && m_list.pos != 0) {
+        m_list.pos--;
+    } else {
+        if (!g_game.input.MenuDown(0))
+            return;
+        if (!m_list.Next())
+            return;
+    }
+    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
+    if (m_items[m_list.pos].locked) {
+        unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;
+        w.Func_D5DA0(mask, 3);
+        g_sfx.Func_141400();
+    } else {
+        unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) | 0x10;
+        w.Func_D5DA0(mask, 3);
+        g_sfx.Func_141400();
+    }
+}
+
 // FUNCTION: 0x00074640
 // The vehicle the screen has picked; entry 0 of the random list is "any unlocked vehicle".
 CgsID GetPickedVehicle(const SVehiclePick *picker)
@@ -333,56 +407,6 @@ UTF16 *__fastcall FormatVehicleSlotText(int unused, int index)
     return buf;
 }
 
-// FUNCTION: 0x00074450
-// (esc67: matches once Func_D5DA0 takes the mask as one unsigned __int64: the lo-then-hi loads follow from the u64 local)
-// Car-select screen update (virtual slot 0): while idle, Accept picks the entry (when it isn't locked),
-// Back leaves, Up/Down move the cursor; the prompt overlay then shows the entry's lock state.
-void C_vt_003ABEBC::Slot0()
-{
-    if (g_feFade.m_phase != 5)
-        return;
-    if (g_game.input.MenuAccept(0)) {
-        int pos = m_list.pos;
-        if (!m_items[pos].locked) {
-            m_04 = pos;
-            g_feFade.m_pad = g_game.input.m_b38;
-            g_feFade.m_result = 0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
-            g_feFade.m_phase = 3;
-            PlayFeStartSound();
-            return;
-        }
-    }
-    if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 4;
-        PlayFeBackSound();
-        return;
-    }
-    if (g_game.input.MenuUp(0) && m_list.pos != 0) {
-        m_list.pos--;
-    } else {
-        if (!g_game.input.MenuDown(0))
-            return;
-        if (!m_list.Next())
-            return;
-    }
-    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
-    if (m_items[m_list.pos].locked) {
-        unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;
-        w.Func_D5DA0(mask, 3);
-        g_sfx.Func_141400();
-    } else {
-        unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) | 0x10;
-        w.Func_D5DA0(mask, 3);
-        g_sfx.Func_141400();
-    }
-}
-
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_fe_56A8CC = StartValue(610.0f);                  // 0x0056A8CC
 // ==== end of data ====

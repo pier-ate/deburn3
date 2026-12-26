@@ -1,6 +1,30 @@
 // AI road/planner helpers (config/tu_split.csv tu 472, 0x1718A0-0x179760). Only the small
 // functions are decompiled so far. Names are placeholders.
 #define OWN_g_pickupState            // (b6x) config/inobject_keep.txt
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/movetime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+
+const float krLookAheadScale = 80.0f;
+const float krFullShare      = 1.0f;
+const float krBrakeMargin    = 1.02f;
+
+#include "core/consts/fadelevel.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "ai/airoad.h"
 #include "ai/aiplanner.h"
 #include "core/rdataconst.h"
@@ -23,6 +47,12 @@
 #include "ai/aicar.h"
 #include "audio/sound3d.h"
 #include <math.h>
+
+// The file's own constants, in the game's order (row 473 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPlanDistance = 150.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants473(float r) { return r * krFullShare + r * krPlanDistance; }
 
 // Link-only (RULES p572): the game reloads g_worldTime after stores through pointers (AIBehaviour_End, CAIPlanner::Reset)
 // and never takes its address; the harness escapes it, in the final link LTCG would hoist its loads. /OPT:REF drops it.
@@ -2601,7 +2631,7 @@ void CAIPlanner::UpdateBrakeDistance()
         // esc210: each arm re-reads +0x298 (the game stores f in each arm)
         float f;
         if (*(bool *)(self + 0x213))
-            f = *(float *)(self + 0x298) * 1.02f;
+            f = *(float *)(self + 0x298) * krBrakeMargin;
         else
             f = *(float *)(self + 0x298);
         if (m_1f8 == 0) {
@@ -3245,12 +3275,13 @@ void CB3AIDriver::Update()
         }
 }
 
+extern const int kiRankSlack[7];                        // 0x003A29EC (src/ai/ai_015.cpp: it lies among that file's constants)
+
 // A human player (kind 0) holds one of the few places ahead of `prog`; the slack depends on the game mode.
 static __forceinline bool HumanJustAhead(const CRaceProgress *prog)
 {
-    static const int kRankSlack[7] = { 1, 1, 2, 2, 3, 3, 1 };      // 0x3A29EC
     int mode = *(int *)((char *)&g_raceState.racerPool[0] + 0x1980);
-    int slack = (mode != 8) ? kRankSlack[mode] : 2;
+    int slack = (mode != 8) ? kiRankSlack[mode] : 2;
     short rank = prog->rank;
     int lo = rank - slack;
     for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -3377,7 +3408,7 @@ float CAIPlannerPath::Direction(CVec4 *out)
         len = d.Length() / speed;
     else
         len = d.Length();
-    *out = *out * 80.0f;
+    *out = *out * krLookAheadScale;
     out->v = _mm_add_ps(out->v, d.v);
     out->Normalise();
     return len;

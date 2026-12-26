@@ -3,7 +3,7 @@
 #include "core/vec4.h"
 #include "core/vec2.h"
 
-CVec2 g_feScreenCentre;
-float g_fe_57109C;                      // 0x0057109C
-float g_fe_5710F0;                      // 0x005710F0
-float g_fe_571124;                      // 0x00571124
+
+// 0x0057109C
+// 0x005710F0
+// 0x00571124

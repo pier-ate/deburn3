@@ -1,8 +1,29 @@
 // Widget C_vt_003AB510 (g_widgetMgr+0x4AD0) (config/tu_split.csv tu 329, 0xEE710-0xEEFD0,
 // .CRT$XCU segment 310: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "core/rdataconst.h"            // g_k39BF24
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -12,6 +33,24 @@
 #include "core/vec4.h"
 #include "audio/soundmgr.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 324 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTitleY             = 26.0f;
+const float krSubtitleTextSize   = 21.0f;
+const float krTitleTextSize      = 26.0f;
+const float krSubtitleY          = 46.0f;
+const float krCameraNameY        = 414.0f;
+const float krCameraNameTextSize = 27.0f;
+const float krPromptTextSize     = 23.0f;
+const float krLogoWidth          = 455.0f;
+const float krLogoHeight         = 146.0f;
+
+const float krTitleX = krMenuPageCentreX;                               // 0x00571F14 320
+const float krNamePositionX = krMenuPageCentreX;                        // 0x00571F40 320
+const float krSubtitlePivotX = krMenuPageCentreX;                       // 0x00571F3C 320
+const float krPromptsY = krLayoutBottomEdge - 11.5f;                    // 0x00571EC4 446.5
+const float krGameLogoAnchorX = krMenuPageCentreX;                      // 0x00571F24 320
+const float krCreditsGameLogoCentrePosY = krLayoutCentreY;              // 0x00571F38 240
 
 // FUNCTION: 0x000eeea0
 void C_vt_003AB510::Release()
@@ -40,7 +79,6 @@ void C_vt_003AB510::Release()
 }
 
 extern float g_fe_4088DC;               // 0x004088DC (32.0f)
-extern float g_fe_571F40;               // 0x00571F40
 
 // FUNCTION: 0x000eef50
 // Places the centre sprite: x from g_fe_571F40, y from t.
@@ -48,10 +86,10 @@ void C_vt_003AB510::Func_EEF50(float t)
 {
     CFeSpriteDef *s = m_1c;
     CVec2 a;
-    a.y = g_fe_4088DC * t + 414.0f;
+    a.y = g_fe_4088DC * t + krCameraNameY;
     CVec2 half(s->size.x * 0.5f, s->size.y);
     CVec2 h2 = half;
-    a.x = g_fe_571F40;
+    a.x = krNamePositionX;
     s->pos = a - h2;
 }
 
@@ -101,12 +139,6 @@ void C_vt_003AB510::Slot0(int arg)
 #include "core/textbank.h"
 #include "frontend/feicons.h"
 
-extern float     g_fe_571F34;           // 0x00571F34 (title text centre x; XCU-initialised)
-extern float     g_fe_571F3C;           // 0x00571F3C (centre x of the two-part line)
-extern float     g_fe_571EC4;           // 0x00571EC4 (y of the two-part line)
-extern float     g_fe_571F2C;           // 0x00571F2C (width the two-part line is centred in)
-extern float     g_fe_571F24;           // 0x00571F24 (logo centre x)
-extern float     g_fe_571F38;           // 0x00571F38 (logo centre y)
 #include "core/vec4init.h"
 extern SVec4Init g_fe_4088D0Data;  // 0x004088D0 (the inner node's pos and size)
 #define g_fe_4088D0 ((CVec4 &)g_fe_4088D0Data)
@@ -212,7 +244,7 @@ bool C_vt_003AB510::Func_EE710()
     m_20 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
     m_24 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
     m_28 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
-    float titleX = g_fe_571F34;
+    float titleX = krMenuPageCentreX;
     if (m_14) {
         CVec4 grey;
         grey.x = 0.9f;
@@ -220,20 +252,20 @@ bool C_vt_003AB510::Func_EE710()
         grey.z = 0.9f;
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.0f);
-        CVec2 anchor(titleX, 26.0f);
-        m_14->SetupFontText(26.0f, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        CVec2 anchor(titleX, krTitleY);
+        m_14->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     if (m_18) {
         CVec2 pivot(0.5f, 0.0f);
-        CVec2 anchor(titleX, 46.0f);
-        m_18->SetupFontText(21.0f, g_graphicsManager.m_font, &anchor, &pivot, &fadeColour, g_textBank->strings[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        CVec2 anchor(titleX, krSubtitleY);
+        m_18->SetupFontText(krSubtitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &fadeColour, g_textBank->strings[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 pivot(0.5f, 1.0f);
-        CVec2 anchor(g_fe_571F40, 414.0f);
-        m_1c->SetupFontText(27.0f, g_graphicsManager.m_font, &anchor, &pivot, &camColour, g_textBank->strings[0], (PFN_FeSpriteDraw)Draw2DTextB);
+        CVec2 anchor(krNamePositionX, krCameraNameY);
+        m_1c->SetupFontText(krCameraNameTextSize, g_graphicsManager.m_font, &anchor, &pivot, &camColour, g_textBank->strings[0], (PFN_FeSpriteDraw)Draw2DTextB);
     }
-    float labelX = g_fe_571F3C;
+    float labelX = krSubtitlePivotX;
     {
         CVec4 grey;
         grey.x = 0.75f;
@@ -241,8 +273,8 @@ bool C_vt_003AB510::Func_EE710()
         grey.z = 0.75f;
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 anchor(labelX, g_fe_571EC4);
-        m_20->SetupFontText(23.0f, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        CVec2 anchor(labelX, krPromptsY);
+        m_20->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -251,12 +283,12 @@ bool C_vt_003AB510::Func_EE710()
         grey.z = 0.75f;
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 anchor(labelX, g_fe_571EC4);
-        m_24->SetupFontText(23.0f, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        CVec2 anchor(labelX, krPromptsY);
+        m_24->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     CVec2 size20 = m_20->size;
     CVec2 size24 = m_24->size;
-    float leftX = (g_fe_571F2C - (size24.x + size20.x)) * 0.5f + 30.0f;
+    float leftX = (krMenuInnerMaxX - (size24.x + size20.x)) * 0.5f + 30.0f;
     {
         CVec4 grey;
         grey.x = 0.75f;
@@ -264,8 +296,8 @@ bool C_vt_003AB510::Func_EE710()
         grey.z = 0.75f;
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 anchor(leftX, g_fe_571EC4);
-        m_20->SetupFontText(23.0f, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        CVec2 anchor(leftX, krPromptsY);
+        m_20->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -274,20 +306,20 @@ bool C_vt_003AB510::Func_EE710()
         grey.z = 0.75f;
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 anchor(size20.x + leftX, g_fe_571EC4);
-        m_24->SetupFontText(23.0f, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        CVec2 anchor(size20.x + leftX, krPromptsY);
+        m_24->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
-        CVec2 logoSize(455.0f, 146.0f);
+        CVec2 logoSize(krLogoWidth, krLogoHeight);
         CVec2 logoPos;
-        logoPos.x = g_fe_571F24;
+        logoPos.x = krGameLogoAnchorX;
         CVec4 white;
         white.x = 1.0f;
         white.y = 1.0f;
         white.z = 1.0f;
         white.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
-        logoPos.y = g_fe_571F38;
+        logoPos.y = krCreditsGameLogoCentrePosY;
         ((CFeSprite *)m_28)->SetImage(&logoPos, &pivot, &logoSize, &white, g_feTitleLogo4645D0, &g_feTitleLogoUV[0],
                                       &g_feTitleLogoUV[1], 0);
     }
@@ -300,11 +332,4 @@ bool C_vt_003AB510::Func_EE710()
 #include "core/vec4init.h"
 SVec4Init g_fe_4088D0Data = { 0.0f, 384.0f, 640.0f, 32.0f }; // 0x004088D0
 float g_fe_4088DC = 32.0f;                               // 0x004088DC
-float g_fe_571F34 = StartValue(320.0f);                  // 0x00571F34
-float g_fe_571F2C = StartValue(580.0f);                  // 0x00571F2C
-float g_fe_571F40 = g_fe_571F34;                         // 0x00571F40
-float g_fe_571F3C = g_fe_571F34;                         // 0x00571F3C
-float g_fe_571EC4 = StartValue(446.5f);                  // 0x00571EC4
-float g_fe_571F24 = g_fe_571F34;                         // 0x00571F24
-float g_fe_571F38 = StartValue(240.0f);                  // 0x00571F38
 // ==== end of data ====

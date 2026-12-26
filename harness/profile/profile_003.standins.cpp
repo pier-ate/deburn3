@@ -1,6 +1,6 @@
 // Stand-ins: game_006's set (UpdateRumble, motors, menu update) plus the device vtable,
 // PollDevices and CInput::Update (game_006, matched) and its callees.
-#include "../game/game_006.standins.cpp"
+#include "../game/game_002.game_006_standins.cpp"
 #include "cg1/xinputpad.h"
 
 class CInput;

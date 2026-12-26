@@ -1,6 +1,8 @@
 // render_019 (config/tu_split.csv tu 81, 0x43FC0-0x44170, .CRT$XCU segment 75).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include "render/sparkpool.h"
 #include "core/maths.h"
 #include "core/conv.h"

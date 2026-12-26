@@ -77,7 +77,7 @@ void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 // Stand-ins for the callees of 0x8D020 (p383_fron).
 #include "assets/idlist.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
-#include "../../../src/assets/assets_007.cpp"
+#include "../../../src/assets/vehiclelist.cpp"
 #include "frontend/randomunlock.h"
 extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
 void *volatile g_escape8D020[] = { &g_game.trackList };

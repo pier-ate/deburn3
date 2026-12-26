@@ -1,4 +1,20 @@
 // Traffic-TU car helpers (config/tu_split.csv tu 380, 0x120800-0x121BC0). Placeholder names.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/oldnames.h"
 #include <string.h>
 #include "core/conv.h"
 #include "core/random.h"
@@ -6,6 +22,22 @@
 #include "vehicle/vehiclesim.h"
 #include "vehicle/playercar.h"
 #include "traffic/c_vt_003b1188.h"
+
+// The file's own constants, in the game's order (row 376 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTowRestLength     = 0.3f;
+const float krFlippedCos        = -0.1736f;                             // cos 100 degrees
+const float krAlignedCos        = 0.9848f;
+const float krTowSpring         = 80000.0f;
+const float krTowDamping        = 1000.0f;
+const float krTowSlack          = 0.3f;
+const float krTowBreakDistance  = 1.2f;
+const float krTowMaxLift        = 1.0f;
+const float krTowRollResistance = 0.25f;
+
+const float krTowBreakSq = krTowBreakDistance * krTowBreakDistance;     // 0x005A8094 1.44
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants376(float r) { return r * krTowRestLength + r * krFlippedCos + r * krTowSpring + r * krTowDamping; }
 
 
 // 0x1270D0 (this=ESI, a=EAX, dir and dist on the stack, ret 8; physics_001.cpp)
@@ -27,7 +59,6 @@ struct STowHitch
 struct CImpactBody;
 float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel,
                             const CVec4 *n, float e, CVec4 *out);   // 0x0010F8D0 (surfaces.cpp; a=ECX, b=EAX)
-extern float g_towBreakDistSq;          // 0x005A8094 (.data, squared hitch distance that breaks the tow)
 
 // The probe vectors are 16-byte aligned 3-vectors (Func_1270D0 reads them as CVec4s), as in physics_001.cpp.
 struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };
@@ -42,6 +73,63 @@ void CCarView::Func_120800(int arg)
     Func_1270D0(a, &dir, 100000.0f);
     Func_1253C0(0);
     CarMgrCall(&g_carMgr, this, 0, *(bool *)&arg);
+}
+
+// FUNCTION: 0x00120880
+void DampRowVelocity1(CCarView *a, CCarView *b)
+{
+    float d = a->m_matrix->row[1].Dot(a->m_E0);
+    CVec4 t = a->m_matrix->row[1] * d;
+    t = t * 2.0f;
+    a->m_E0 -= t;
+    float e = b->m_matrix->row[1].Dot(b->m_E0);
+    CVec4 u = b->m_matrix->row[1] * e;
+    u = u * 2.0f;
+    b->m_E0 -= u;
+}
+
+// FUNCTION: 0x00120990
+void DampRowVelocity2(CCarView *a, CCarView *b)
+{
+    float d = a->m_matrix->row[2].Dot(a->m_E0);
+    CVec4 t = a->m_matrix->row[2] * d;
+    t = t * 1.5f;
+    a->m_E0 -= t;
+    float e = b->m_matrix->row[2].Dot(b->m_E0);
+    CVec4 u = b->m_matrix->row[2] * e;
+    u = u * 1.5f;
+    b->m_E0 -= u;
+}
+
+// FUNCTION: 0x00120aa0
+void FixSideVelocity(CCarView *a, CCarView *b)
+{
+    float d = a->m_matrix->row[0].Dot(a->m_E0);
+    CVec4 t = a->m_matrix->row[0] * d;
+    t = t * 1.5f;
+    a->m_E0 -= t;
+    float e = b->m_matrix->row[0].Dot(b->m_E0);
+    CVec4 u = b->m_matrix->row[0] * e;
+    u = u * 1.5f;
+    b->m_E0 -= u;
+}
+
+// FUNCTION: 0x00120ec0
+void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
+{
+    CCarSnapshot &r = *dst;
+    const CCarSnapshot *p = src;
+    r.m_vec[0] = p->m_vec[0];
+    r.m_vec[1] = p->m_vec[1];
+    r.m_vec[2] = p->m_vec[2];
+    r.m_vec[3] = p->m_vec[3];
+    for (int i = 0; i < 6; i++)
+        r.m_40[i] = p->m_40[i];
+    r.m_58 = p->m_58;
+    r.m_59 = p->m_59;
+    r.m_5A = p->m_5A;
+    r.m_5B = p->m_5B;
+    memcpy(r.m_5C, p->m_5C, sizeof(r.m_5C));
 }
 
 // h3d 83 -> MATCH: (1) the harness VelocityAt is the real body: the stand-in's CONV_STACK(p) made pa / pb escape (90 -> 47
@@ -134,7 +222,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
         if (!towing) {
             d = pa.y - (pb.y + 0.5f);
             float damp = va.y / dt * -1000.0f;
-            float spring = (d - 0.3f) * -80000.0f;
+            float spring = (d - krTowSlack) * -80000.0f;
             imp.y = damp + spring;
             ((CCarEntity *)self)->ApplyImpulse(imp, pa);
         } else {
@@ -168,18 +256,18 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
             DampRowVelocity1(self, other);
         if (!towing && -0.5f > up)
             self->ReleaseTowed();
-        if (0.9848f > self->m_matrix->row[1].Dot(other->m_matrix->row[1])) {
+        if (krAlignedCos > self->m_matrix->row[1].Dot(other->m_matrix->row[1])) {
             FixSideVelocity(self, other);
             DampRowVelocity2(self, other);
         }
-        if (LengthSq(diff) > g_towBreakDistSq)
+        if (LengthSq(diff) > krTowBreakSq)
             self->ReleaseTowed();
         else {
             float ad = d;                   // maths.h Abs written out (a call under depth 0); fabsf / (float)fabs: 89 -> 126 (w61c)
             __asm fld ad
             __asm fabs
             __asm fstp ad
-            if (ad > 1.0f)
+            if (ad > krTowMaxLift)
                 self->ReleaseTowed();
         }
     }
@@ -220,7 +308,7 @@ void CCarView::ReleaseTowed()
 {
     m_2428 = 0;
     if (m_towed) {
-        float f = m_towed->m_speed * 0.25f;
+        float f = m_towed->m_speed * krTowRollResistance;
         if (f > m_speed) {
             CVec4 v = m_vel;
             v *= f;
@@ -229,74 +317,6 @@ void CCarView::ReleaseTowed()
         m_towed->m_towed = 0;
         m_towed = 0;
     }
-}
-
-// h5v (27 holds, 21 forms): plain `for` over the wheels 35, a volatile read of y with the for 46-50, the last arm as an
-// else 28.
-// FUNCTION: 0x00121b50
-// j1v 27 -> MATCH: y volatile but read once through a plain pointer (divss [esp+4], and still a slot load on the else path), a
-// plain `for` over m_ratio[i - 1] inside the count guard, and k as the outer factor (the loop loads m_ratio first). The
-// notes below are the history.
-// Convention here: this=ECX, x=XMM2, y on stack, ret 4. Ours: this=EDX (loop pointer takes ECX), y loaded to a register before the divss instead of used as a memory operand.
-// Game body: count read first (cmp edx,eax before push esi), count RELOADED in each loop iteration (esi), pointer walks in EDX, loop entered by jmp.
-// tried: stack y via CONV_STACK/volatile, a,b dummy float params to put x in XMM2 (works), y reused as the loop variable, while vs do-while, for(;i<m_count;) with indexed m_ratio (this->EAX, worse)
-// esc230: returns the gear index it stopped at (EAX; the callers 0x105AA0 and 0x1204C0 store it). The B3_MVP-only
-// second name SelectGear (a trap in the final link) is gone.
-// esc680 45 -> 27: the loop bound re-read through MATCH_VOLATILE gives the game's reload (`mov esi,[ecx+0x84]` per
-// iteration) and with it the game's registers: the entry count dies in EDX, the pointer walks in EDX and `this`
-// arrives in ECX (it was ESI here and in the whole program, where the callers 0x1204C0 / 0x105AA0 then homed their
-// own `this` in EDI: `lea esi,[edi+0x1448]` for the game's `lea ecx,[esi+0x1448]`). Left: `divss xmm2,[esp+4]`
-// (ours loads y first; plain y arrives in XMM0 = 38, CONV_STACK(y) shares one load = 45) and the game's
-// `movss xmm0,[edx]; mulss xmm0,[ecx+0x20]` operand order (ours loads m_final first in every spelling tried).
-// f11a (tried, not kept): y as a one-member POD by value (`struct { float v; }`, esc688) gives the game's
-// `divss xmm2,[esp+4]` and, with the else-path read through a MATCH_VOLATILE float, 27 -> 6 (only the multiply's
-// operand order left). Not kept: the callers (0x105AA0, 0x1204C0) must pass `*(PodType *)&m_9F0` to keep their
-// MATCH (a local `{ m_9F0 }` copy loads the float and stores it back and loses both), which is not plausible
-// source, and the second MATCH_VOLATILE is not the one form that matches.
-// f38r (66 forms, docs/research/batches/f38r.md): a plain `for (i = 1; i < m_count; i++)` over `m_ratio[i - 1]`
-// with no guard `if` gives the count reload, the `jmp` into the loop and the game's `movss xmm0,[edx]; mulss
-// xmm0,[ecx+0x20]` order by itself (35 with y in XMM0), so the volatile count is not the original's. y stays on
-// the stack by itself only when its two uses sit in different arms (`if (m_count > 1) { for (..) v = m_ratio[i -
-// 1] * m_final * (x / y); } else v = y;`: 18, no volatile, but the division lands after the `jle` and x arrives
-// in XMM1, a convention difference the callers would pay for: not kept). Open: what keeps y off XMM0 with the
-// division in the entry block. Neutral for it: a one-float struct, reference / pointer locals, `x /= y`, k
-// before limit, (y, x) order, a memory argument or a second call in the driver. The dummy a / b parameters are
-// not needed for x = XMM2 (`Select(float x, float y)` scores the same in every form; carview.h merge item).
-int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: y stays in its stack slot and is re-read on the else path, as the game
-{
-    float limit = m_limit * 0.10471976f;
-    float k = x / *(const float *)&y;       // a plain read of the slot: the division takes it as its memory operand
-    int i = 1;
-    float v;
-    if (m_count > 1) {
-        for (; i < m_count; i++) {
-            v = k * (m_ratio[i - 1] * m_final);
-            if (!(limit < v))
-                break;
-        }
-    } else {
-        v = y;
-    }
-    m_result = v;
-    return i;
-}
-
-// FUNCTION: 0x00120ec0
-void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
-{
-    CCarSnapshot &r = *dst;
-    const CCarSnapshot *p = src;
-    r.m_vec[0] = p->m_vec[0];
-    r.m_vec[1] = p->m_vec[1];
-    r.m_vec[2] = p->m_vec[2];
-    r.m_vec[3] = p->m_vec[3];
-    for (int i = 0; i < 6; i++)
-        r.m_40[i] = p->m_40[i];
-    r.m_58 = p->m_58;
-    r.m_59 = p->m_59;
-    r.m_5A = p->m_5A;
-    r.m_5B = p->m_5B;
-    memcpy(r.m_5C, p->m_5C, sizeof(r.m_5C));
 }
 
 // FUNCTION: 0x001214a0
@@ -520,47 +540,57 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)     // m1
 #undef rng
 }
 
-// FUNCTION: 0x00120880
-void DampRowVelocity1(CCarView *a, CCarView *b)
+// h5v (27 holds, 21 forms): plain `for` over the wheels 35, a volatile read of y with the for 46-50, the last arm as an
+// else 28.
+// FUNCTION: 0x00121b50
+// j1v 27 -> MATCH: y volatile but read once through a plain pointer (divss [esp+4], and still a slot load on the else path), a
+// plain `for` over m_ratio[i - 1] inside the count guard, and k as the outer factor (the loop loads m_ratio first). The
+// notes below are the history.
+// Convention here: this=ECX, x=XMM2, y on stack, ret 4. Ours: this=EDX (loop pointer takes ECX), y loaded to a register before the divss instead of used as a memory operand.
+// Game body: count read first (cmp edx,eax before push esi), count RELOADED in each loop iteration (esi), pointer walks in EDX, loop entered by jmp.
+// tried: stack y via CONV_STACK/volatile, a,b dummy float params to put x in XMM2 (works), y reused as the loop variable, while vs do-while, for(;i<m_count;) with indexed m_ratio (this->EAX, worse)
+// esc230: returns the gear index it stopped at (EAX; the callers 0x105AA0 and 0x1204C0 store it). The B3_MVP-only
+// second name SelectGear (a trap in the final link) is gone.
+// esc680 45 -> 27: the loop bound re-read through MATCH_VOLATILE gives the game's reload (`mov esi,[ecx+0x84]` per
+// iteration) and with it the game's registers: the entry count dies in EDX, the pointer walks in EDX and `this`
+// arrives in ECX (it was ESI here and in the whole program, where the callers 0x1204C0 / 0x105AA0 then homed their
+// own `this` in EDI: `lea esi,[edi+0x1448]` for the game's `lea ecx,[esi+0x1448]`). Left: `divss xmm2,[esp+4]`
+// (ours loads y first; plain y arrives in XMM0 = 38, CONV_STACK(y) shares one load = 45) and the game's
+// `movss xmm0,[edx]; mulss xmm0,[ecx+0x20]` operand order (ours loads m_final first in every spelling tried).
+// f11a (tried, not kept): y as a one-member POD by value (`struct { float v; }`, esc688) gives the game's
+// `divss xmm2,[esp+4]` and, with the else-path read through a MATCH_VOLATILE float, 27 -> 6 (only the multiply's
+// operand order left). Not kept: the callers (0x105AA0, 0x1204C0) must pass `*(PodType *)&m_9F0` to keep their
+// MATCH (a local `{ m_9F0 }` copy loads the float and stores it back and loses both), which is not plausible
+// source, and the second MATCH_VOLATILE is not the one form that matches.
+// f38r (66 forms, docs/research/batches/f38r.md): a plain `for (i = 1; i < m_count; i++)` over `m_ratio[i - 1]`
+// with no guard `if` gives the count reload, the `jmp` into the loop and the game's `movss xmm0,[edx]; mulss
+// xmm0,[ecx+0x20]` order by itself (35 with y in XMM0), so the volatile count is not the original's. y stays on
+// the stack by itself only when its two uses sit in different arms (`if (m_count > 1) { for (..) v = m_ratio[i -
+// 1] * m_final * (x / y); } else v = y;`: 18, no volatile, but the division lands after the `jle` and x arrives
+// in XMM1, a convention difference the callers would pay for: not kept). Open: what keeps y off XMM0 with the
+// division in the entry block. Neutral for it: a one-float struct, reference / pointer locals, `x /= y`, k
+// before limit, (y, x) order, a memory argument or a second call in the driver. The dummy a / b parameters are
+// not needed for x = XMM2 (`Select(float x, float y)` scores the same in every form; carview.h merge item).
+int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: y stays in its stack slot and is re-read on the else path, as the game
 {
-    float d = a->m_matrix->row[1].Dot(a->m_E0);
-    CVec4 t = a->m_matrix->row[1] * d;
-    t = t * 2.0f;
-    a->m_E0 -= t;
-    float e = b->m_matrix->row[1].Dot(b->m_E0);
-    CVec4 u = b->m_matrix->row[1] * e;
-    u = u * 2.0f;
-    b->m_E0 -= u;
-}
-
-// FUNCTION: 0x00120990
-void DampRowVelocity2(CCarView *a, CCarView *b)
-{
-    float d = a->m_matrix->row[2].Dot(a->m_E0);
-    CVec4 t = a->m_matrix->row[2] * d;
-    t = t * 1.5f;
-    a->m_E0 -= t;
-    float e = b->m_matrix->row[2].Dot(b->m_E0);
-    CVec4 u = b->m_matrix->row[2] * e;
-    u = u * 1.5f;
-    b->m_E0 -= u;
-}
-
-// FUNCTION: 0x00120aa0
-void FixSideVelocity(CCarView *a, CCarView *b)
-{
-    float d = a->m_matrix->row[0].Dot(a->m_E0);
-    CVec4 t = a->m_matrix->row[0] * d;
-    t = t * 1.5f;
-    a->m_E0 -= t;
-    float e = b->m_matrix->row[0].Dot(b->m_E0);
-    CVec4 u = b->m_matrix->row[0] * e;
-    u = u * 1.5f;
-    b->m_E0 -= u;
+    float limit = m_limit * 0.10471976f;
+    float k = x / *(const float *)&y;       // a plain read of the slot: the division takes it as its memory operand
+    int i = 1;
+    float v;
+    if (m_count > 1) {
+        for (; i < m_count; i++) {
+            v = k * (m_ratio[i - 1] * m_final);
+            if (!(limit < v))
+                break;
+        }
+    } else {
+        v = y;
+    }
+    m_result = v;
+    return i;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 float g_engineIdleTune[2] = { 16.0f, 0.1f };             // 0x0041A4F8
-float g_towBreakDistSq = StartValue(1.44f);              // 0x005A8094
 // ==== end of data ====

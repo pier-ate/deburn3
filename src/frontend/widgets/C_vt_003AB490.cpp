@@ -1,9 +1,35 @@
 // Widget CB3HeadingComponent (g_widgetMgr+0xA98), the title text (config/tu_split.csv tu 298,
 // 0xC7C60-0xC9870, .CRT$XCU segment 283: headers H1 H2 H3 H5 H4 H6 H7). Release and SetText so far.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+
+const float krArrowPixelInset  = 2.0f;
+const float krTitleSlant       = 0.2f;
+const float krTitleShadowAlpha = 0.6f;
+
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -32,30 +58,65 @@
 #include "frontend/feicons.h"
 #include "render/graphicsmgr.h"
 
-extern float g_fe_570710;               // 0x00570710
-extern float g_fe_5707f4;               // 0x005707f4
-extern float g_fe_570774;               // 0x00570774
-float g_fe_570710 = 610.0f;             // 0x00570710 (initialiser 0x2A7900)
-float g_fe_5707f4 = 640.0f;             // 0x005707F4 (initialiser 0x2A78C0)
-float g_fe_570774 = 480.0f;             // 0x00570774 (initialiser 0x2A78E0)
-float g_fe_570704 = 128.0f;             // 0x00570704 (initialiser 0x2A77B0)
-float g_fe_57072C = 597.400024f;        // 0x0057072C (initialiser 0x2A77D0)
-float g_fe_570730 = 640.0f;             // 0x00570730 (initialiser 0x2A7790)
-float g_fe_570744 = 176.0f;             // 0x00570744 (initialiser 0x2A7A20)
-float g_fe_570750 = 640.0f;             // 0x00570750 (initialiser 0x2A73F0)
-float g_fe_570754 = 12.0f;              // 0x00570754 (initialiser 0x2A7A40)
-float g_fe_570758 = 48.0f;              // 0x00570758 (initialiser 0x2A77F0)
-float g_fe_570760 = 450.0f;             // 0x00570760 (initialiser 0x2A7920)
-float g_fe_5707C0 = 22.0f;              // 0x005707C0 (initialiser 0x2A79C0)
+// The file's own constants, in the game's order (row 297 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krBannerHeight      = 128.0f;
+const float krHeadingTextSize   = 42.0f;
+const float krBandOffsetY       = 25.0f;
+const float krBandHeight        = 46.0f;
+const float krTitlePanelWidth   = 176.0f;
+const float krUnderlineWidth    = 320.0f;
+const float krUnderlineHeight   = 80.0f;
+const float krScreenLeft        = 0.0f;
+const float krTitleTextSize     = 60.0f;
+const float krTitleTextMaxWidth = 384.0f;
+const float krBandLeftEnd       = 161.0f;
+const float krBandRightEnd      = 76.0f;
+const float krArrowSize         = 100.0f;
+const float krHiddenAlpha       = 0.0f;
+const float krTitleTextGap      = 160.0f;
+const float krArrowGap          = 100.0f;
+const float krRowIconWidth      = 44.0f;
+
+extern const float krTitleBandTotalWidth = krMenuTotalWidth;            // 0x00570730 640
+extern const float krBandBoxHeight = krBannerHeight;                    // 0x00570704 128
+extern const float krPanelTextRightA = krMenuPageRightEdge - krHeadingTextSize * 0.3f; // 0x0057072C 597.4
+extern const float krHeadingTextInsetY = krBandHeight + krArrowPixelInset; // 0x00570758 48
+extern const float krBarTitleOutY = -krTitlePanelWidth;                 // 0x005707EC -176
+extern const float krBarTitleSlidePixels = krTitlePanelWidth;           // 0x005707B0 176
+const float krTitleTop = krScreenLeft;                                  // 0x00570748 0
+const float krOutNameTopY = krHeadingTextInsetY + krBarTitleOutY - krTitleTextSize * 0.4f; // 0x00570798 -152
+const CVec2 kTitlePanelSize(136.0f, 176.0f);                            // 0x00407240
+const CVec4F kTitlePanelColour(1.0f, 1.0f, 1.0f, 0.5f);                 // 0x00407250
+const float krHiddenArrowTop = krHeadingTextInsetY + krBarTitleOutY - krTitleTextSize * 0.5f; // 0x005707A8 -158
+const float krTitleBackExtent = krMenuTotalWidth;                       // 0x005707F4 640
+const float krPageSizeY = krLayoutSizeY;                                // 0x00570774 480
+const float krPanelX = krMenuPageRightEdge;                             // 0x00570710 610
+extern const float krNameInnerFarX = krPanelX - krTitleTextGap;         // 0x00570760 450
+const float krArrowRollFactorInPixels = 360.0f / (krArrowSize * krPi);  // 0x005707F0 1.14592 degrees the arrow rolls per pixel it slides
+const float krArrowX = krMenuPageRightEdge - krArrowGap;                // 0x005707CC 510
+const float krLeftArrowX = krTitleTextSize * 0.5f;                      // 0x005707A4 30
+const float krArrowSlideDistanceB = krLeftArrowX - krArrowX;            // 0x00570808 -480
+extern const float krArrowsRowY = krRowIconWidth * 0.5f;                // 0x005707C0 22
+const float krSecondArrowOriginYA = krRowIconWidth * 0.5f;              // 0x005707FC 22
+const float krHeadingSmallArrowSpanX = krTitleTextSize * 0.5f;          // 0x005707BC 30
+extern const float krPanelHeight = krTitlePanelWidth;                   // 0x00570744 176
+extern const float krTextHeadingIndent = krTitleTextSize * krTitleSlant; // 0x00570754 12
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants297(float r) { return r * krTitleShadowAlpha + r * krBandOffsetY + r * krBandLeftEnd + r * krBandRightEnd + r * krHiddenAlpha; }
+
+float g_fe_570704 = 128.0f;             // 0x00570704 (initialiser 0x2A77B0)   // q6x: until fetitle.h read krBandBoxHeight
+float g_fe_57072C = 597.400024f;        // 0x0057072C (initialiser 0x2A77D0)   // q6x: until fetitle.h read krPanelTextRightA
+float g_fe_570730 = 640.0f;             // 0x00570730 (initialiser 0x2A7790)   // q6x: until fetitle.h read krTitleBandTotalWidth
+float g_fe_570744 = 176.0f;             // 0x00570744 (initialiser 0x2A7A20)   // q6x: until fetitle.h read krPanelHeight
+float g_fe_570750 = 640.0f;             // 0x00570750 (initialiser 0x2A73F0)   // q6x: until fetitle.h read their inlined copy of the code that reads this file's krMenuTotalWidth
+float g_fe_570754 = 12.0f;              // 0x00570754 (initialiser 0x2A7A40)   // q6x: until fetitle.h read krTextHeadingIndent
+float g_fe_570758 = 48.0f;              // 0x00570758 (initialiser 0x2A77F0)   // q6x: until fetitle.h read krHeadingTextInsetY
+float g_fe_570760 = 450.0f;             // 0x00570760 (initialiser 0x2A7920)   // q6x: until fetitle.h read krNameInnerFarX
+float g_fe_5707C0 = 22.0f;              // 0x005707C0 (initialiser 0x2A79C0)   // q6x: until fetitle.h read krArrowsRowY
 
 // 0xC8F10 FeTitleSetStyle: declared in frontend/widgetmgr.h (an 8-aligned frame).
-extern float g_fe_5707B0;               // 0x005707B0
-extern float g_fe_5707EC;               // 0x005707EC
-extern float g_fe_570748;               // 0x00570748
-extern float g_fe_570798;               // 0x00570798
-extern float g_fe_5707A8;               // 0x005707A8
-extern float g_fe_5707BC;               // 0x005707BC
-extern float g_fe_5707FC;               // 0x005707FC
 extern signed char g_feTitleIconIdx[];  // 0x003EBC52 (icon index per title type)
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330 (the text bank after g_textBank)
 // 0xC8710: the text id of the current event's caption (10 = none); no arguments.
@@ -196,7 +257,7 @@ void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
 // matched in the ddc project.)
 void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 {
-    CVec2 size(g_fe_570730, g_fe_570704);
+    CVec2 size(krTitleBandTotalWidth, krBandBoxHeight);
     invSize = CVec2(1.0f / size.x, 1.0f / size.y);
     pos = *anchor - *pivot * size;
     this->size = size;
@@ -207,11 +268,7 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);   // 0x1C7C90 (game order, esc100)
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);   // 0x1C7EC0
 #include "core/vec4init.h"
-extern SVec4Init g_fe_407250Data;  // 0x00407250 (banner tint, times the sprite colour)
-#define g_fe_407250 ((CVec4 &)g_fe_407250Data)
 #include "core/vec2init.h"
-extern SVec2Init g_fe_407240Data;  // 0x00407240 (size of one half of the arc texture, in pixels)
-#define g_fe_407240 ((CVec2 &)g_fe_407240Data)
 
 // The dark banner strip and the two lines along its top and bottom edges.
 static __forceinline void DrawTitleBanner(CFeSpriteDef *spr, const CVec2 &s, const CVec4 &tint)
@@ -220,7 +277,7 @@ static __forceinline void DrawTitleBanner(CFeSpriteDef *spr, const CVec2 &s, con
     CVec2 off;
     off = s * CVec2(0.0f, 25.0f);
     CVec2 ext;
-    ext = CVec2(g_fe_570750, 46.0f) * s;
+    ext = CVec2(krMenuTotalWidth, 46.0f) * s;
     CVec2 origin(0.0f, 0.0f);
     CVec2 *band = &g_2dCorners[22];
     band[0] = off + spr->pos;
@@ -229,7 +286,7 @@ static __forceinline void DrawTitleBanner(CFeSpriteDef *spr, const CVec2 &s, con
     band[1].y = band[0].y;
     band[2].y = band[3].y;
     float x0 = band[0].x;
-    band[0].x = s.x * 161.0f + x0;
+    band[0].x = s.x * 161.0f + x0;      // krBandLeftEnd, krBandRightEnd: by name they change the instruction order
     band[2].x = s.x * 76.0f + x0;
     Draw2DStrip(&tint, &origin, band, 4);
 
@@ -274,7 +331,7 @@ static __forceinline void DrawTitleArc(CFeSpriteDef *spr, const CVec2 &s)
     g_2dCorners[21].x = 0.0f;
     g_2dCorners[21].y = 1.0f;
     for (int i = 0; i < 4; i++)         // i3w: a loop over the uvs just set, which VC unrolls (113 -> 15)
-        q[i] = g_fe_407240 * g_2dCorners[18 + i] * s;
+        q[i] = kTitlePanelSize * g_2dCorners[18 + i] * s;
     Set2DTexture(g_feTitleArcTexture);
     Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 4, &g_2dCorners[18]);
     g_2dCorners[18].x = 1.0f;
@@ -283,7 +340,7 @@ static __forceinline void DrawTitleArc(CFeSpriteDef *spr, const CVec2 &s)
     g_2dCorners[19].y = 1.0f;
     g_2dCorners[20].x = 1.0f;
     g_2dCorners[20].y = 0.5f;
-    q[1].Set(s.x * g_fe_407240.x + q[0].x, q[0].y);
+    q[1].Set(s.x * kTitlePanelSize.x + q[0].x, q[0].y);
     Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 3, &g_2dCorners[18]);
 }
 
@@ -297,7 +354,7 @@ static __forceinline void DrawTitleArc(CFeSpriteDef *spr, const CVec2 &s)
 // (colours at +0, line corners at [12], uvs at [18], banner at [22]).
 void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
 {
-    CVec4 tint = spr->colour * g_fe_407250;
+    CVec4 tint = spr->colour * kTitlePanelColour;
     tint = g_feFade.m_black * tint;
     CVec2 s = spr->size * *(const CVec2 *)ctx;
     DrawTitleBanner(spr, s, tint);
@@ -492,7 +549,7 @@ void Func_C8A60(int newState, CB3HeadingComponent *heading)
     heading->Raw < signed char > (0x26) = newState;
     if (backdrop) {
         CVec2 size = backdrop->size;
-        float maxWidth = g_fe_57072C - (heading->m_14->size.x + heading->m_14->pos.x) - g_fe_570754;
+        float maxWidth = krPanelTextRightA - (heading->m_14->size.x + heading->m_14->pos.x) - krTextHeadingIndent;
         if (size.x > maxWidth) {
             CFeSpriteDef *tmp0 = backdrop;
             CVec2 half, mid, scaled, newSize, newHalf;
@@ -530,9 +587,9 @@ void CB3HeadingComponent::SetArrow(int dir, int value)
         } else {
             Raw<unsigned char>(0x28) = 1;
             m_14 = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, m_layer + 2);
-            CVec2 size(100.0f, 100.0f);
+            CVec2 size(krArrowSize, krArrowSize);
             CVec2 pivot(0.0f, 0.0f);
-            CVec2 anchor(g_fe_570750, g_fe_5707C0);
+            CVec2 anchor(krMenuTotalWidth, krArrowsRowY);
             ((CFeTitleSprite *)m_14)->SetupArrow(&anchor, &pivot, &size, &g_feFade.m_white,
                                                  g_feTexture46468C[dir], 0.0f);
             HeadingMedalCue(dir);
@@ -661,27 +718,13 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
     pivot.x = 0.0f;
     pivot.y = 0.5f;
     w->m_14 = spr;
-    ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, &CVec2(30.0f, g_fe_570758), &pivot, &g_feFade.m_white, 1, 1, 0, 44.0f, heapText, 0, FLT_MAX);
+    ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, &CVec2(30.0f, krHeadingTextInsetY), &pivot, &g_feFade.m_white, 1, 1, 0, 44.0f, heapText, 0, FLT_MAX);
 }
 
-extern float g_fe_57070C;               // 0x0057070C
-extern float g_fe_570808;               // 0x00570808
-extern float g_fe_5707F0;               // 0x005707F0
-extern float g_fe_5707CC;               // 0x005707CC
-extern float g_fe_5707A4;               // 0x005707A4
 
 // Per-frame update of the title widget: slides the title text / arrow sprite in and out by the screen
 // phase and fades the caption text over (dt = the frame time, passed as the 4-byte argument).
 extern const float g_k3A2928;  // 0x003A2928
-extern float g_fe_57070C;  // 0x0057070C
-extern float g_fe_570808;  // 0x00570808
-extern float g_fe_5707F0;  // 0x005707F0
-extern float g_fe_5707CC;  // 0x005707CC
-extern float g_fe_5707A4;  // 0x005707A4
-extern float g_fe_570710;  // 0x00570710
-extern float g_fe_5707B0;  // 0x005707B0
-extern float g_fe_5707EC;  // 0x005707EC
-extern float g_fe_570798;  // 0x00570798
 
 // Steps the timer and hands the flag back: the game reads the flag byte before the step (m12w; as a parameter of an
 // inlined helper it is read first without a local of Slot0's own, which turned the operands of the slide-out sums).
@@ -715,9 +758,9 @@ void CB3HeadingComponent::Slot0(int arg)
         goto place;
     case 5 :
         if (Raw < char > (0x27)) {
-            CVec2 size(100.0f, 100.0f);
+            CVec2 size(krArrowSize, krArrowSize);
             CVec2 pv(0.0f, 0.0f);
-            CVec2 at(g_fe_5707A4, g_fe_5707C0);
+            CVec2 at(krLeftArrowX, krArrowsRowY);
             const CFeUVRect *uv = &g_feIconUVs[0];
             CTexture *tex = g_feTexture46468C[Raw < signed char > (0x26)];
             ((CFeSprite *) m_14)->SetImage(&at, &pv, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
@@ -739,7 +782,7 @@ void CB3HeadingComponent::Slot0(int arg)
             if (Raw < short > (0x24) >= 0xF90 && Raw < int > (0x20) == 0) {
                 float &timer = Raw < float > (0x1c);    // h18w: stepped through a reference (34 -> 19)
                 if (StepTitleTimer(Raw < char > (0x28), timer, dt)) {
-                    slide = Raw < float > (0x1c) * g_fe_57070C;
+                    slide = Raw < float > (0x1c) * krInvFontScaleX;
                 }
                 if (timer > 0.4f) {
                     Raw < float > (0x1c) = -1.0f;
@@ -762,7 +805,7 @@ void CB3HeadingComponent::Slot0(int arg)
                 }
             }
         }
-        k = g_fe_57070C * Raw < float > (0x1c);
+        k = krInvFontScaleX * Raw < float > (0x1c);
         goto apply;
     case 0 :
     case 1 :
@@ -772,9 +815,9 @@ void CB3HeadingComponent::Slot0(int arg)
     }
 apply :
     if (slide >= 0.0f) {
-        float f = g_fe_570808 * slide;
-        *(float *)((char *) m_14 + 0x24) = (g_fe_570808 - f) * g_fe_5707F0;
-        *(CVec2 *) m_14 = CVec2(g_fe_5707CC + f, g_fe_5707C0);
+        float f = krArrowSlideDistanceB * slide;
+        *(float *)((char *) m_14 + 0x24) = (krArrowSlideDistanceB - f) * krArrowRollFactorInPixels;
+        *(CVec2 *) m_14 = CVec2(krArrowX + f, krArrowsRowY);
         CVec4 c = m_14->colour;
         c.w = slide;
         m_14->colour = c;
@@ -783,19 +826,19 @@ place :
     if (m_18) {
         float x;
         if (m_14 && !Raw < char > (0x28)) {
-            x = (g_fe_570710 - (g_fe_570710 - (m_14->size.x + m_14->pos.x)) * k);
+            x = (krPanelX - (krPanelX - (m_14->size.x + m_14->pos.x)) * k);
         } else {
-            x = (g_fe_570710 - g_fe_570760 * k);
+            x = (krPanelX - krNameInnerFarX * k);
         }
         *(CVec2 *) m_18 = CVec2(x, 0.0f);
     }
     return;
 slideOut :
     {
-        float f = *(MATCH_VOLATILE float *) &g_feFade.m_progress * g_fe_5707B0;     // m12w: the game loads g_feFade.m_progress first
-        *(CVec2 *) m_10 = CVec2(0.0f, g_fe_5707EC + f);
+        float f = *(MATCH_VOLATILE float *) &g_feFade.m_progress * krBarTitleSlidePixels;     // m12w: the game loads g_feFade.m_progress first
+        *(CVec2 *) m_10 = CVec2(0.0f, krBarTitleOutY + f);
         if (Raw < signed char > (0x26) == 4) {
-            *(CVec2 *) m_14 = CVec2(30.0f, g_fe_570798 + f);
+            *(CVec2 *) m_14 = CVec2(30.0f, krOutNameTopY + f);
         }
     }
 }
@@ -850,9 +893,9 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     w->m_10 = g_feFade.m_texDict.Alloc(tex, layer);
     float extra = 0.0f;
     if (g_feFade.m_phase != 0)
-        extra = g_fe_5707B0;
+        extra = krBarTitleSlidePixels;
     CVec2 pivot(0.0f, 0.0f);
-    CVec2 anchor(0.0f, g_fe_5707EC + extra);
+    CVec2 anchor(0.0f, krBarTitleOutY + extra);
     FeTitleSetupFullW(w->m_10, &anchor, &pivot);
     switch (style) {
     case 10:
@@ -866,10 +909,10 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         break;
     case 4: {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
-        CVec2 size(320.0f, 80.0f);
+        CVec2 size(krUnderlineWidth, krUnderlineHeight);
         CVec2 pv(0.0f, 0.0f);
         w->m_14 = spr;
-        CVec2 at(g_fe_570748, g_fe_570798 + extra);
+        CVec2 at(krTitleTop, krOutNameTopY + extra);
         ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white, g_feArrowTexture[2],
                                      &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
         break;
@@ -879,9 +922,9 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     case 2: {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
         w->m_14 = spr;
-        CVec2 size(100.0f, 100.0f);
+        CVec2 size(krArrowSize, krArrowSize);
         CVec2 pv(0.0f, 0.0f);
-        CVec2 at(g_fe_570750, g_fe_5707C0);
+        CVec2 at(krMenuTotalWidth, krArrowsRowY);
         ((CFeTitleSprite *)spr)->SetupArrow(&at, &pv, &size, &g_feFade.m_white,
                                             g_feTexture46468C[w->Raw<signed char>(0x26)], 0.0f);
         int medal = w->Raw<signed char>(0x26);
@@ -896,8 +939,8 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
             w->m_14 = spr;
             const unsigned short *text = g_textBank2->strings[id];
             CVec2 pv(0.0f, 0.0f);
-            CVec2 at(30.0f, g_fe_5707A8 + extra);
-            FeTitleSetupTextW((CTextSprite *)spr, &at, &pv, 60.0f, text, 384.0f);
+            CVec2 at(30.0f, krHiddenArrowTop + extra);
+            FeTitleSetupTextW((CTextSprite *)spr, &at, &pv, krTitleTextSize, text, krTitleTextMaxWidth);
         }
         break;
     }
@@ -908,9 +951,9 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         int icon = g_feTitleIconIdx[style];
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
         w->m_14 = spr;
-        CVec2 size(100.0f, 100.0f);
+        CVec2 size(krArrowSize, krArrowSize);
         CVec2 pv(0.0f, 0.0f);
-        CVec2 at(g_fe_5707BC, g_fe_5707FC);
+        CVec2 at(krHeadingSmallArrowSpanX, krSecondArrowOriginYA);
         // m33x: the texture as a plain argument, like case 4 (21 -> 0; no icons / img locals)
         ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white,
                                      g_feArrowTexture[icon], &g_feIconUVs[0].uv0,
@@ -932,8 +975,8 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
     CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     m_18 = (CFeSpriteDef *)FeAddChildParentFirst(root);
     FeResetRect(m_18);
-    FeSetPos(m_18, g_fe_570710, 0.0f);
-    FeSetSize(m_18, g_fe_5707f4, g_fe_570774);
+    FeSetPos(m_18, krPanelX, 0.0f);
+    FeSetSize(m_18, krTitleBackExtent, krPageSizeY);
     g_feFade.m_texDict.m_layers[textLayer].m_0C = (int)m_18;
     m_0c = g_feFade.m_texDict.Alloc((int)root, textLayer);
     FeTitleLayoutText(this, text);
@@ -945,21 +988,21 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *text)
 {
     CONV_STACK(text);
-    float scale = 42.0f;
+    float scale = krHeadingTextSize;
     float width = HudFontTextWidth(g_graphicsManager.m_font, text);
-    float right = g_fe_57072C;
+    float right = krPanelTextRightA;
     float room = right;
     if (w->Raw<signed char>(0x26) < 3) {
-        room = right - g_fe_570744;
+        room = right - krPanelHeight;
     } else if (w->m_14) {
-        room = right - (w->m_14->size.x + w->m_14->pos.x) - g_fe_570754;
+        room = right - (w->m_14->size.x + w->m_14->pos.x) - krTextHeadingIndent;
     } else {
-        room = right - (g_fe_570710 - g_fe_570760);
+        room = right - (krPanelX - krNameInnerFarX);
     }
-    if (width * 42.0f > room)
+    if (width * krHeadingTextSize > room)
         scale = room / width;
     CVec2 pivot(1.0f, 0.5f);
-    CVec2 pos(right, g_fe_570758);
+    CVec2 pos(right, krHeadingTextInsetY);
     ((CFeSprite *)w->m_0c)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, scale, 1.0f, text, 0x12, FLT_MAX);
 }
 
@@ -979,18 +1022,6 @@ float g_fe_570868 = 320.0f;                              // 0x00570868 (initiali
 #include "core/vec2init.h"
 #include "core/vec4init.h"
 signed char g_feTitleIconIdx[10] = { 0, 0, 47, 14, 11, 2, 14, 22, 20, 21 }; // 0x003EBC52
-SVec2Init g_fe_407240Data = { 136.0f, 176.0f };          // 0x00407240
-SVec4Init g_fe_407250Data = { 1.0f, 1.0f, 1.0f, 0.5f };  // 0x00407250
-float g_fe_57070C = StartValue(2.5f);                    // 0x0057070C
-float g_fe_5707EC = StartValue(-176.0f);                 // 0x005707EC
-float g_fe_5707B0 = StartValue(176.0f);                  // 0x005707B0
-float g_fe_570748 = StartValue(0.0f);                    // 0x00570748
-float g_fe_570798 = StartValue(-152.0f);                 // 0x00570798
-float g_fe_5707A8 = StartValue(-158.0f);                 // 0x005707A8
-float g_fe_5707F0 = StartValue(1.1459155f);              // 0x005707F0
-float g_fe_5707CC = StartValue(510.0f);                  // 0x005707CC
-float g_fe_5707A4 = StartValue(30.0f);                   // 0x005707A4
-float g_fe_570808 = g_fe_5707A4 - g_fe_5707CC;           // 0x00570808
-float g_fe_5707FC = StartValue(22.0f);                   // 0x005707FC
-float g_fe_5707BC = StartValue(30.0f);                   // 0x005707BC
+float g_fe_5707EC = StartValue(-176.0f);                 // 0x005707EC   // q6x: until C_vt_003ABF14.cpp, screens_004.cpp read krBarTitleOutY
+float g_fe_5707B0 = StartValue(176.0f);                  // 0x005707B0   // q6x: until C_vt_003ABF14.cpp, screens_004.cpp read krBarTitleSlidePixels
 // ==== end of data ====

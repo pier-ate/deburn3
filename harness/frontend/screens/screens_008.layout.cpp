@@ -91,7 +91,7 @@ char g_netSessionStorage[sizeof(CNetSession)];
 
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 char g_fe_467738[16];
-extern float g_fe_56AA74;  extern float g_fe_56AA6C;  extern float g_fe_56AA44;  extern float g_fe_56AA20;
+float g_fe_56AA74; float g_fe_56AA6C; float g_fe_56AA44; float g_fe_56AA20; 
 extern UTF16 g_fe_467A28[9][5][35];    // f40b: defined in screens_008.drv.cpp; the score cell's text is [0][2] (was g_fe_467AB4)
 struct SResultStyle { CVec4 colour; CVec2 m_10; CVec2 m_18; float m_20; int m_24; const UTF16 *text; int m_2c, m_30; };
 extern struct SBoardStyle g_fe_56D6B0[];  // 0x0056D6B0

@@ -50,7 +50,12 @@ static volatile int g_ssSink[64];   // esc359: 64 (C_vt_003AC044 / moviegains / 
 static volatile float g_ssF[16];
 static float *volatile g_ssPtr;
 
-#ifdef SS_GLOBALS
+#if defined(SS_GLOBALS) && defined(HARNESS_SECOND)      // (q5x) a second driver file of one link: declarations only
+extern "C" char g_screenMgrStorage[0xDD70];
+extern "C" char g_widgetMgrStorage[];
+extern float g_fe_557838;
+#endif
+#if defined(SS_GLOBALS) && !defined(HARNESS_SECOND)
 extern "C" char g_screenMgrStorage[0xDD70];
 #ifndef SS_OWN_WIDGETMGR_STORAGE        // esc527: a driver that lays g_feLobby at +0x61C0 defines its own
 extern "C" char g_widgetMgrStorage[0x7640];
@@ -81,6 +86,8 @@ static CVec2 *volatile g_ssAlignedPtr;
 // A pinned member so a stand-in can take its `this` in ECX and clobber the scratch registers
 // (online_standins.h COnlPinned).
 struct CSsPinned { void Touch(); };
+typedef void (CSsPinned::*PFN_SsTouch)();
+#ifndef HARNESS_SECOND
 void CSsPinned::Touch()
 {
 #ifdef SS_ALIGNED_CALLEE
@@ -90,8 +97,10 @@ void CSsPinned::Touch()
     g_ssSink[31] = (int)this;
     g_ssClob();
 }
-typedef void (CSsPinned::*PFN_SsTouch)();
 PFN_SsTouch volatile g_ssPinTouch = &CSsPinned::Touch;
+#else
+extern PFN_SsTouch volatile g_ssPinTouch;
+#endif
 
 #ifdef SS_CDDD0
 // 0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4; calls out.

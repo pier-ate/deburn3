@@ -92,8 +92,8 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     return true;
 }
 
-extern float g_fe_56F050;  extern float g_fe_56F018;  extern float g_fe_56EFF8;  extern float g_fe_56EFF0;  extern float g_fe_56EFBC;
-extern CVec2 g_fe_56EFD8;
+float g_fe_56F018; float g_fe_56EFF8; 
+float g_fe_56EFD8; 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56EFF0, g_fe_56F050, g_fe_56EFBC
 void *volatile g_rsEscape[] = { &g_fe_56F018, &g_fe_56EFF8, &g_fe_56EFD8, &g_feFade.m_selected, &g_widgetMgr.m_w4A10.Raw<CFeListPos *>(0x0C), &g_widgetMgr.m_w4A10.m_0B, &g_widgetMgr.m_w4A10.Raw<void *>(0x10),
                                 &g_widgetMgr.m_w4A10.Raw<int>(0x18), &g_widgetMgr.m_w4A10.Raw<int>(0x1C) };

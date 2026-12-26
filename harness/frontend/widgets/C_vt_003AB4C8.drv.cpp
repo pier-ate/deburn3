@@ -82,8 +82,6 @@ typedef void (CGt2dFrame::*PFN_FreeKids4C8)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids4C8);
 // esc409: address-taken in the game (LTCG keeps 0xF0910's load after the m_active store), as in C_vt_003AB480.drv.cpp.
 void *volatile g_escape4C8[] = { &g_feFade.m_phase };
-void CB3VSelectComponent::Slot0(int arg) { g_sink[7] = arg; }
-void CB3VSelectComponent::Release() { g_sink[8] = 1; }
 
 CB3VOptionsSelectComponent g_w4C8;
 struct CMgrStub { char m_pad[0xB9C]; CB3VOptionsSelectComponent m_w4C8; } g_mgr4C8;

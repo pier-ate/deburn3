@@ -74,7 +74,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_actSink[13] = b;
 }
 
-extern float g_fe_56E78C;  extern float g_fe_56E788;
+
 CFeTextBoxParams g_feTextBoxParams;
 // g_fe_56E788/8C (loaded by value into Setup / ShowTextPanel) are not escaped.
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

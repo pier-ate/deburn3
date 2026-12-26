@@ -1,8 +1,35 @@
 // A camera that follows a path (config/tu_split.csv, 0x159750-0x159C00, vtable 0x3A93BC). Only slot 4
 // is decompiled so far. Placeholder names.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "camera/C_vt_003A93BC.h"
 #include <xmmintrin.h>
 #include "core/conv.h"
+
+// The file's own constants, in the game's order (row 432 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPathLookBack  = 40.0f;
+const float krPathLookAhead = 40.0f;
+const float krPathSmooth    = 0.1f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants432(float r) { return r * krPathSmooth; }
 
 extern int g_replayCameraBase;          // 0x0047A134
 #include "core/maths.h"
@@ -84,7 +111,7 @@ bool C_vt_003A93BC::V02(CCamOut *out)
     } else {
         FlowProjectCars(0, (CFlowPathV *)m_path, (CFlowRecordV *)m_scan, (float *)&m_pad3C[0], (float *)&m_pad3C[4]);
         float *hi = (float *)&m_pad3C[4];
-        float start = *(float *)&m_pad3C[0] - 40.0f;
+        float start = *(float *)&m_pad3C[0] - krPathLookBack;
         *(float *)&m_pad3C[0] = start;
         m_speed = g_camScanSpeedMid;
         m_t = start / m_path->m_960;
@@ -99,7 +126,7 @@ bool C_vt_003A93BC::V02(CCamOut *out)
     CMatrix q;
     q.row[3].v = m_path->PosAt(m_t).v;
     float len = m_path->m_960;
-    Target() = m_path->PosAt(m_t + 40.0f / len);
+    Target() = m_path->PosAt(m_t + krPathLookAhead / len);
     Target().y -= 4.0f;
     CVec4 dir = Vec4Sub(Target(), q.row[3]);
     dir.Normalise();
@@ -130,7 +157,7 @@ void C_vt_003A93BC::Update(CCamOut *out, float dt)
     float pathPos = pathObj->m_960 * m_t;
     if (!m_fixed) {
         float targetSpeed;
-        int entryCount = FlowScanEntries(m_scan, pathPos, 40.0f);
+        int entryCount = FlowScanEntries(m_scan, pathPos, krPathLookAhead);
         if (entryCount == 0) {
             targetSpeed = g_camScanSpeed0;
         } else {

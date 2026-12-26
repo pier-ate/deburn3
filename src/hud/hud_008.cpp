@@ -1,6 +1,27 @@
 // HUD TU 98+ (config/tu_split.csv, 0x51c70-0x52ab0): the race-time widget. Only the small pieces are decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include <stdio.h>
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "cg1/unicode.h"
 #include "hud/timewidget.h"
 #include "cg1/twod.h"
@@ -13,59 +34,33 @@
 #include "core/textbank.h"
 #include "core/rdataconst.h"
 
+// The file's own constants, in the game's order (row 108 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTimeBarWidth    = 200.0f;
+const float krTimeRowGap      = 4.0f;
+const float krTimeTextInset   = 112.0f;
+const float krTimeTextScale   = 1.25f;
+const float krTimeMedalSize   = 40.0f;
+const int kTimeIcons[3] = { 6, 5, 4 };
+const float krTimeHoldSeconds = 5.0f;
+
+const float krTimeWidgetLetterHeight = krOverscanMarginY - 2.0f;        // 0x0054F8D0 25
+const float krFirstTimeY = krSafeMarginHeight + krTimeRowGap * 4.0f;    // 0x0054F8CC 43
+const float krTimeRowTop = krFirstTimeY + 15.0f;                        // 0x0054F8B4 58
+const float krTimePanelBottom = krFirstTimeY + 47.0f;                   // 0x0054F8A8 90
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+inline float UnplacedConstants108(float r) { return r * krTimeBarWidth + r * krHudPanelGap; }
+
 void HudResetSigns();                   // 0x0004DA90 (hudsigns.cpp)
 
 #define NO_TIME 3.40282347e+38f
 
 struct SRaceTimeView;
 void __stdcall UpdateRaceTimeView(SRaceTimeView *w);    // 0x521F0 (below)
-extern float g_hudSmall;                // 0x0054F898
-
-// FUNCTION: 0x000520d0 ?ShowRaceTime@@YGXPAVCTimeWidget@@M@Z
-// M33: the "schedule" difference was the harness SetText stand-in: it left text/pivot on the stack (pushed early, before the
-// colour copy). With text=EAX and pivot=ECX (first statement `(int)text << (int)pivot`) the function MATCHes.
-// Shows a time (the widget on the stack, the time in XMM0): formats it into the widget's text at +0x40, lays
-// that text out in the first sprite beside the bar and, with a bar, refreshes the countdown cues.
-// (A real function with its own prologue; tools/falsestarts.py had folded it into CTimeWidget::Update 0x51FE0.)
-void __stdcall ShowRaceTime(CTimeWidget *w, float time)
-{
-    w->m_shown = time;
-    FormatRaceTime(time, (UTF16 *)((char *)w + 0x40));
-    CHudSprite *bar = w->m_24;
-    float bx = bar->pos.x, bw = bar->size.x, by = bar->pos.y;
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-    {
-        CVec2 pivot(0.0f, 0.5f);
-        {
-            CVec2 pos(bw + bx - g_k388E90, g_hudSmall + by - g_k388F08);
-            w->m_20->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 30.0f, 1.25f, (const wchar_t *)((char *)w + 0x40), 0x61, FLT_MAX);
-        }
-    }
-    if (w->m_cc)
-        UpdateRaceTimeView((SRaceTimeView *)w);
-}
-
-// FUNCTION: 0x00052620 ?FormatRaceTime@@YGXMPAG@Z
-void __stdcall FormatRaceTime(float time, UTF16 *dst)
-{
-    char buf[32];
-    int mins, secs, cs;
-    if (time == NO_TIME) {
-        secs = mins = 0;
-        cs = 0;
-    } else {
-        mins = (1.0f / 60.0f) * time;
-        float tmp2 = time;
-        float rest = time - ((int)(tmp2 * (1.0f / 60.0f)) * 60.0f);
-        secs = (int) rest;
-        cs = (int)((rest - (float) secs) * g_k3A2928) % 100;
-    }
-    _snprintf(buf, 31, "%02d:%02d:%02d", mins, secs, cs);
-    Utf8ToUnicode(buf, dst, 32);
-}
 
 extern int g_strikePipLayers[];         // 0x004608F0 (the HUD's icon textures, filled at run time)
-static const int kTimeIcons[3] = { 6, 5, 4 };   // 0x00388E9C
+void __stdcall ShowRaceTime(CTimeWidget *w, float time);
 
 // FUNCTION: 0x00051c70 ?Init@CTimeWidget@@QAE_NHHH_N0@Z
 // esc373 (204 -> MATCH): each bar is placed with the header CHudSprite::Place in hud_004/hud_007's form
@@ -94,7 +89,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
         CHudSprite *bar = view->AllocSprite(pool2, m_root);
         m_30 = bar;
         CVec2 size(200.0f, 27.0f);
-        CVec2 pos(-30.0f, m_d0);
+        CVec2 pos(-krPromptMargin, m_d0);
         CVec2 pivot(0.0f, 0.5f);
         float *uv = &bar->u;
         uv[0] = 0.0f;
@@ -134,6 +129,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     ShowRaceTime(this, t);
     return true;
 }
+void __stdcall ShowRaceTime(CTimeWidget *w, float time);
 
 // FUNCTION: 0x00051fe0 ?Update@CTimeWidget@@UAEXM@Z (esc674 MATCH 26 -> 0, harness only: the driver called this vtable-only function directly; reached through a volatile object pointer (virtual dispatch) EDI is saved around the idiv as in the game; history: esc599: the tight EDI push/pop around the idiv did not follow a forceinline Round/Centi helper (local struct), a block around the % 100 or FormatRaceTime's mins-first form (all 26); same un-CSE'd t/60 conversion as 0x52620 (game recomputes it; constants held in XMM3/XMM4); field layout and tail jmp match; tried: the 0x52620 variants only; esc371: 82 -> 49 with FormatRaceTime's `float tmp2 = t` copy for the second (int)(t/60) (un-CSEs it, 1/60 and 60 hoisted into XMM3/XMM4), 49 -> 26 with a separate result `t` (raw stays in XMM1, `else t = raw;` = the game's jmp over movaps xmm0,xmm1); left: EDI saved at entry for the whole function where the game pushes/pops it around the idiv only (as FormatRaceTime does); `||` test with the arms swapped: no change)
 void CTimeWidget::Update(float dt)
@@ -150,7 +146,7 @@ void CTimeWidget::Update(float dt)
         int   cs = (int)((rest - (float)secs) * g_k3A2928) % 100;
         t = (float)cs * 0.01f + ((float)((int)(tmp2 * (1.0f / 60.0f))) * 60.0f + (float)secs);
     }
-    if (t < 5.0f && m_shown > t)
+    if (t < krTimeHoldSeconds && m_shown > t)
         t = m_shown;
     if (m_shown != t || (m_cc && m_d4 != r->m_7c))
         ShowRaceTime(this, t);
@@ -181,8 +177,30 @@ struct SRaceTimeView
     int             m_d4;               // +0xD4
 };
 
-extern float g_hudSmall;                // 0x0054F898
-extern float g_hudHeight;               // 0x0054F8D8
+
+// FUNCTION: 0x000520d0 ?ShowRaceTime@@YGXPAVCTimeWidget@@M@Z
+// M33: the "schedule" difference was the harness SetText stand-in: it left text/pivot on the stack (pushed early, before the
+// colour copy). With text=EAX and pivot=ECX (first statement `(int)text << (int)pivot`) the function MATCHes.
+// Shows a time (the widget on the stack, the time in XMM0): formats it into the widget's text at +0x40, lays
+// that text out in the first sprite beside the bar and, with a bar, refreshes the countdown cues.
+// (A real function with its own prologue; tools/falsestarts.py had folded it into CTimeWidget::Update 0x51FE0.)
+void __stdcall ShowRaceTime(CTimeWidget *w, float time)
+{
+    w->m_shown = time;
+    FormatRaceTime(time, (UTF16 *)((char *)w + 0x40));
+    CHudSprite *bar = w->m_24;
+    float bx = bar->pos.x, bw = bar->size.x, by = bar->pos.y;
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+    {
+        CVec2 pivot(0.0f, 0.5f);
+        {
+            CVec2 pos(bw + bx - krTimeTextInset, krHudTextTop + by - krBottomMargin);
+            w->m_20->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 30.0f, krTimeTextScale, (const wchar_t *)((char *)w + 0x40), 0x61, FLT_MAX);
+        }
+    }
+    if (w->m_cc)
+        UpdateRaceTimeView((SRaceTimeView *)w);
+}
 
 // esc683: the two cues through inline candidates. UpdateRaceTimeView is an aligned frame; its direct calls took
 // FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2). esc568's rule.
@@ -194,6 +212,7 @@ static __forceinline void RaceTimeMarkCue()
 {
     g_sfx.Play(g_sfx.m_channelA, 0x5370d087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
 }
+void __stdcall FormatRaceTime(float time, UTF16 *dst);
 
 // FUNCTION: 0x000521f0 (NONMATCHING h5h 144 -> 14: `mins` is an int local and the time is rebuilt in steps (`lap = mins; lap *= 60; lap += secs;
 // lap += cs * 0.01`), which also ends a scratch-register rotation through three later calls; `uv0` declared right after `uv1`
@@ -254,7 +273,7 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         showText = true;
     }
     FormatRaceTime(time, w->text);
-    float x = w->m_30->size.x + w->m_30->pos.x - g_k388E90;
+    float x = w->m_30->size.x + w->m_30->pos.x - krTimeTextInset;
     float y;
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
@@ -262,16 +281,16 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         {
             CVec2 pos;
             pos.x = x;
-            y = g_hudSmall - g_k388F08;
+            y = krHudTextTop - krBottomMargin;
             pos.y = y;
-            w->m_2c->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, 1.25f, w->text, 0x61, FLT_MAX);
+            w->m_2c->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, krTimeTextScale, w->text, 0x61, FLT_MAX);
         }
     }
     if (showText) {
         // The label: left edge, the time's line, clipped 2 short of the time text.
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, y);
-        w->m_28->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, g_hudHeight, 1.0f, g_textBank->strings[0x7E7], 0x49, x - 2.0f);
+        w->m_28->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krOverscanMarginY, 1.0f, g_textBank->strings[0x7E7], 0x49, x - 2.0f);
     } else {
         // The countdown icon: 40 x 40, left edge, centred on y = 13.5.
         CVec2 uv1(1.0f, 1.0f);
@@ -281,11 +300,30 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         white.y = 1.0f;
         white.z = 1.0f;
         white.w = 1.0f;
-        CVec2 size(40.0f, 40.0f);
+        CVec2 size(krTimeMedalSize, krTimeMedalSize);
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, 13.5f);
         w->m_28->SetImage(&pos, &pivot, &size, &white, (CTexture *)w->icons[state], &uv0, &uv1, 0);
     }
+}
+
+// FUNCTION: 0x00052620 ?FormatRaceTime@@YGXMPAG@Z
+void __stdcall FormatRaceTime(float time, UTF16 *dst)
+{
+    char buf[32];
+    int mins, secs, cs;
+    if (time == NO_TIME) {
+        secs = mins = 0;
+        cs = 0;
+    } else {
+        mins = (1.0f / 60.0f) * time;
+        float tmp2 = time;
+        float rest = time - ((int)(tmp2 * (1.0f / 60.0f)) * 60.0f);
+        secs = (int) rest;
+        cs = (int)((rest - (float) secs) * g_k3A2928) % 100;
+    }
+    _snprintf(buf, 31, "%02d:%02d:%02d", mins, secs, cs);
+    Utf8ToUnicode(buf, dst, 32);
 }
 
 extern class CB3HUDPos g_positionWidget0;  // 0x003FD4A0
@@ -463,12 +501,10 @@ void CB3HUDManager::Construct()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-extern const float g_k388E90 = 112.0f;                   // 0x00388E90
-extern const float g_k388F08 = 22.0f;                    // 0x00388F08
+extern const float g_k388E90 = 112.0f;                   // 0x00388E90   // q6x: until rdataconst.h read krTimeTextInset
+extern const float g_k388F08 = 22.0f;                    // 0x00388F08 krBottomMargin of row 109 (q9x: kept for C_vt_003AB500.cpp only)
 extern const float g_k3A2928 = 100.0f;                   // 0x003A2928
 void *g_hudViewMem[2] = { g_hudViewBlock0, g_hudViewBlock1 }; // 0x003EAF28
 char g_hudViewBlock1[0x1880];                            // 0x00460950
 char g_hudViewBlock0[0x1880];                            // 0x004621D0
-float g_hudHeight = StartValue(27.0f);                   // 0x0054F8D8
-float g_hudSmall = StartValue(36.0f);                    // 0x0054F898
 // ==== end of data ====

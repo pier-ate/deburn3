@@ -1,8 +1,42 @@
 // Front-end widget CB3BuddyDisplayComponent (config/tu_split.csv tu 286, 0xBAB00-0xBC4F0, .CRT$XCU segment
 // 271: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+
+const float krVoiceIconWidth   = 21.0f;
+const float krVoiceIconHeight  = 14.0f;
+const float krBuddyIconWidth   = 24.0f;
+const float krBuddyIconHeight  = 24.0f;
+const float krIconColumnMargin = 24.0f;
+const float krNameColumnMargin = 24.0f;
+const float krHeaderRowMargin  = 24.0f;
+const float krBuddyRowMargin   = 24.0f;
+const float krNameHeaderSize   = 24.0f;
+const float krNameTextSize     = 24.0f;
+const float krStateTextSize    = 24.0f;
+
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/C_vt_003AB560.h"
 #include "frontend/fesprite.h"
 #include <string.h>
@@ -22,6 +56,20 @@
 #include "frontend/C_vt_003AB5D8.h"     // g_feIconUVs
 #include "game/eventrequest.h"          // g_carSlots
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 285 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krListAnchorY        = 1.0f;
+const float krStateHeaderSize    = 24.0f;
+const float krIconColumnWidth    = 9.0f;
+const float krHeaderRowShare     = 1.0f;
+const float krBuddyRowShare      = 1.0f;
+const float krColumnGap          = 10.0f;
+const float krStateColumnWidth   = 155.0f;
+const float krTwoColumns         = 2.0f;
+const float krSelectedBrightness = 1.2f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants285(float r) { return r * krTwoColumns; }
 
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60 (sprite=ESI)
@@ -59,7 +107,7 @@ static inline int CarSlotIcon(int offset) { return *(int *)((char *)&g_carSlots 
 // into the widget may alias m_scroll, so the game reloads it every time).
 static __forceinline void SetBuddyIconAt(CB3BuddyDisplayComponent *w, int i, int icon)
 {
-    w->m_icons[i - w->m_scroll].size = CVec2(24.0f, 24.0f);
+    w->m_icons[i - w->m_scroll].size = CVec2(krBuddyIconWidth, krBuddyIconHeight);
     w->m_icons[i - w->m_scroll].uv0 = g_feIconUVs[0].uv0;
     w->m_icons[i - w->m_scroll].uv1 = g_feIconUVs[0].uv1;
     if (icon == 0x5FC)
@@ -216,7 +264,7 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     m_E6C = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 2);
     {
         CVec2 listPivot(0.0f, 0.0f);
-        CVec2 listAnchor(0.0f, 1.0f);
+        CVec2 listAnchor(0.0f, krListAnchorY);
         m_E6C->SetupAnchoredRect(&m_table, &listAnchor, &g_feFade.m_black, &listPivot, &g_fe_406788);
     }
 
@@ -229,36 +277,36 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     m_table.size = g_fe_406788;
     // esc347: literals, not ddc03's g_k3A7F34 reads (219 -> 178): the game's movss loads of 9.0/10.0/155.0
     // from .rdata are ordinary literal-pool loads, and an opaque global changes the scheduling
-    m_colDims[0].a = 9.0f;
-    m_colDims[0].b = 24.0f;
+    m_colDims[0].a = krIconColumnWidth;
+    m_colDims[0].b = krIconColumnMargin;
     m_colDims[0].c = true;
-    m_colDims[1].a = 10.0f;
-    m_colDims[1].b = 24.0f;
+    m_colDims[1].a = krColumnGap;
+    m_colDims[1].b = krNameColumnMargin;
     m_colDims[1].c = true;
-    m_colDims[2].a = 10.0f;
-    m_colDims[2].b = 155.0f;
+    m_colDims[2].a = krColumnGap;
+    m_colDims[2].b = krStateColumnWidth;
     m_colDims[2].c = false;
-    m_colDims[3].a = 10.0f;
+    m_colDims[3].a = krColumnGap;
     m_colDims[3].b = 0.0f;
     m_colDims[3].c = true;
-    m_rowDims[0].a = 1.0f;
-    m_rowDims[0].b = 24.0f;
+    m_rowDims[0].a = krHeaderRowShare;
+    m_rowDims[0].b = krHeaderRowMargin;
     m_rowDims[0].c = false;
     int i;
     for (i = 1; i < 10; i++) {
-        m_rowDims[i].a = 1.0f;
-        m_rowDims[i].b = 24.0f;
+        m_rowDims[i].a = krBuddyRowShare;
+        m_rowDims[i].b = krBuddyRowMargin;
         m_rowDims[i].c = false;
     }
 
     HeaderText(this, 0).colour = g_feFade.m_highlight;
-    HeaderText(this, 0).height = 24.0f;
+    HeaderText(this, 0).height = krNameHeaderSize;
     HeaderText(this, 0).font = g_graphicsManager.m_fontSmall;
     HeaderText(this, 0).m_2C = 0;
     HeaderText(this, 0).text = g_textBank->strings[0x26];
     HeaderText(this, 0).pivot = CVec2(0.0f, 0.5f);
     HeaderText(this, 1).colour = g_feFade.m_highlight;
-    HeaderText(this, 1).height = 24.0f;
+    HeaderText(this, 1).height = krStateHeaderSize;
     HeaderText(this, 1).font = g_graphicsManager.m_fontSmall;
     HeaderText(this, 1).m_2C = 0;
     HeaderText(this, 1).text = g_textBank->strings[0x27];
@@ -275,27 +323,27 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
 
     for (i = 0; i < 9; i++) {
         // i1x: every row member by its full path, no reference locals (122 -> 61 with the two whites as results)
-        m_icons[i].size = CVec2(24.0f, 24.0f);
+        m_icons[i].size = CVec2(krBuddyIconWidth, krBuddyIconHeight);
         m_icons[i].colour = White();
         m_icons[i].texture = CarSlotIcon(0x5FC);
         m_icons[i].uv0 = g_feIconUVs[0].uv0;
         m_icons[i].uv1 = g_feIconUVs[0].uv1;
         m_icons[i].pivot = CVec2(0.5f, 0.5f);
-        m_icons2[i].size = CVec2(21.0f, 14.0f);
+        m_icons2[i].size = CVec2(krVoiceIconWidth, krVoiceIconHeight);
         m_icons2[i].colour = White();
         m_icons2[i].texture = (int)g_feTexture46469C;
         m_icons2[i].uv0 = g_feIconUVs[4].uv0;
         m_icons2[i].uv1 = g_feIconUVs[4].uv1;
         m_icons2[i].pivot = CVec2(0.0f, 0.5f);
         m_names[i].colour = g_feFade.colour;
-        m_names[i].height = 24.0f;
+        m_names[i].height = krNameTextSize;
         m_names[i].font = g_graphicsManager.m_fontSmall;
         m_names[i].text = m_nameA[i];
         m_names[i].pivot = CVec2(0.0f, 0.5f);
         m_names[i].m_2C = 0;
         m_states[i].colour = g_feFade.colour;
         unsigned short *state = m_nameB[i];
-        m_states[i].height = 24.0f;
+        m_states[i].height = krStateTextSize;
         m_states[i].font = g_graphicsManager.m_fontSmall;
         m_states[i].m_2C = 0;
         m_states[i].pivot = CVec2(0.0f, 0.5f);
@@ -643,8 +691,8 @@ void CB3BuddyDisplayComponent::Func_BBB90(bool keepCursor)
                 m_states[i - m_scroll].colour = g_feFade.m_highlight;
                 m_names[i - m_scroll].colour = g_feFade.m_highlight;
                 if (selected) {
-                    m_states[i - m_scroll].colour *= 1.2f;
-                    m_names[i - m_scroll].colour *= 1.2f;
+                    m_states[i - m_scroll].colour *= krSelectedBrightness;
+                    m_names[i - m_scroll].colour *= krSelectedBrightness;
                 }
             } else if (selected) {
                 m_names[i - m_scroll].colour = g_feFade.m_selected;

@@ -24,10 +24,3 @@ bool __stdcall Func_125D70(CCarView *car, bool flag, float limit)
     g_m5fp();
     return g_m5i != 0;
 }
-
-// 0x17BBC0 (fx=ECX)
-void Func_17BBC0(char *fx)
-{
-    g_m5i <<= (int)fx;
-    g_m5fp();
-}

@@ -38,31 +38,6 @@ static __forceinline void CallModeStamp(void *mode, int slot, unsigned short a, 
 // Crt function at 0x2425D0 (non-LTCG library code in .text): releases the block at session+0x91B8.
 void __cdecl Crt_2425D0(void *p);
 
-// Receive handler (cdecl: unused, msg, session) for a message carrying a stamp: relays it to the
-// mode object (slot 49) for the sending player.
-// FUNCTION: 0x000fe3a0
-void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
-{
-    if (msg->ack != session->m_localPlayerId) {
-        int i = 0;
-        if (0 < session->m_numPlayers) {
-            CNetPlayer **pp = session->m_players;
-            while (*pp == 0 || (*pp)->id != msg->ack) {
-                i++;
-                pp++;
-                if (!(i < session->m_numPlayers))
-                    return;
-            }
-            CNetPlayer *player = session->m_players[i];
-            if (player) {
-                void *mode = SessionMode();
-                if (mode)
-                    CallModeStamp(mode, 49, msg->stamp, msg->ack);
-            }
-        }
-    }
-}
-
 // Receive handler (cdecl: msg, unused, session): relays a one-byte value to the mode object
 // (slot 50) for the sending player and clears the message's flag bit 0.
 // FUNCTION: 0x000fe320
@@ -93,6 +68,194 @@ void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session)
     }
 }
 
+// Receive handler (cdecl: unused, msg, session) for a message carrying a stamp: relays it to the
+// mode object (slot 49) for the sending player.
+// FUNCTION: 0x000fe3a0
+void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
+{
+    if (msg->ack != session->m_localPlayerId) {
+        int i = 0;
+        if (0 < session->m_numPlayers) {
+            CNetPlayer **pp = session->m_players;
+            while (*pp == 0 || (*pp)->id != msg->ack) {
+                i++;
+                pp++;
+                if (!(i < session->m_numPlayers))
+                    return;
+            }
+            CNetPlayer *player = session->m_players[i];
+            if (player) {
+                void *mode = SessionMode();
+                if (mode)
+                    CallModeStamp(mode, 49, msg->stamp, msg->ack);
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x000fe410
+// Clears the clock/lobby state for a new session (this=EAX).
+void CNetSession::Func_FE410()
+{
+    char *raw = (char *)this;
+    *(int *)(raw + 0x30DE8) = -1;
+    *(int *)(raw + 0x30DE0) = -1;
+    *(float *)(raw + 0x30D98) = 0.0f;
+    m_30DC4 = 0;
+    m_30DC6 = 0;
+    m_30DC8 = true;
+    m_numHello = 0;
+    *(float *)(raw + 0x30DE4) = -1.0f;
+    raw[0x30DEC] = 0;
+    raw[0x9A54] = 0;
+    for (int i = 0; i < m_numPlayers; i++) {
+        if (m_players[i])
+            m_players[i]->m_gotHello = 0;
+    }
+    m_30DD8 = false;
+    m_30DD4 = 0;
+    ((CNetTransport *)(raw + 0x92A8))->Vfn13();
+    CNetPlayer **ring = (CNetPlayer **)(raw + 0x307E0);
+    int n = 8;
+    do {
+        (*ring)->Func_100440();
+        ring++;
+    } while (--n);
+    ResetSlots();
+}
+
+// FUNCTION: 0x000fe4d0
+void CNetSession::Func_FE4D0(bool full)
+{
+    for (int i = 0; i < m_numPlayers; i++) {
+        if (m_players[i])
+            m_players[i]->Func_1002F0();
+    }
+    if (full)
+        Func_1B8750();
+    ResetSlots();
+}
+
+// FUNCTION: 0x000fe520
+void CNetSession::ResetSlots()
+{
+    for (int i = 0; i < NET_MAX_PLAYERS; i++) {
+        SNetSlot *slot = &m_slots[i];
+        slot->id = -1;
+        slot->m_04 = 0;
+        // esc204: the four bytes at +0x14 are cleared through one byte pointer (an array in the
+        // original, probably): that makes +0x16 the loop's anchor as in the game (member stores: 26).
+        unsigned char *b = &slot->m_14;
+        b[0] = 0;
+        b[1] = 0;
+        b[2] = 0;
+        b[3] = 0;
+        slot->m_18 = 0;
+        slot->m_1C = 0.0f;
+        slot->m_20 = 0.0f;
+        slot->m_24 = 0;
+        slot->m_30 = 0;
+        slot->m_2C = 0;
+        slot->m_34 = 0;
+        slot->m_38 = 0;
+        slot->m_3C = 0;
+        slot->m_3D = 0;
+        slot->m_40 = 0;
+        slot->m_44 = 0;
+        slot->m_48 = 0;
+        slot->m_4C = 0;
+        slot->m_4D = 0;
+    }
+    m_numSlots = 0;
+}
+
+// FUNCTION: 0x000fe590
+SNetSlot *CNetSession::FindSlot(int id)
+{
+    for (int i = 0; i < m_numSlots; i++) {
+        if (id == m_slots[i].id)
+            return &m_slots[i];
+    }
+    return 0;
+}
+
+// FUNCTION: 0x000fe5c0
+void CNetSession::Func_FE5C0()
+{
+    for (int n = m_numPlayers, i = 0; i < n; i++) {
+        if (m_players[i])
+            *((unsigned char *)m_players[i] + 0x4d79) = 3;   // player state byte (placeholder)
+    }
+}
+
+static __forceinline void AbortLobbyRequest(CNetSession *session)
+{
+    CLobbyClient *lobby = &session->m_lobby;
+    lobby->AbortRequest();
+}
+
+// FUNCTION: 0x000fe5f0
+// Leaves the online session screens (cdecl: unused, session); always succeeds.
+bool LeaveOnlineSession(int unused, CNetSession *session)
+{
+    CBuddyClient *buddy = (CBuddyClient *)((char *)session + 0x984C);
+    if (session->m_isHost) {
+        buddy->Destroy();
+        AbortLobbyRequest(session);
+        g_raceMusicId = 0x94413E70BF8E74AFui64;
+        return true;
+    }
+    if (session->m_30DDA) {
+        g_menuFlow.m_state630.m_80 = false;
+        g_menuFlow.m_state630.m_82 = false;
+        buddy->Destroy();
+        session->Func_1B7CC0();
+        if (g_feFade.m_screen)
+            g_feFade.Reset();
+        g_menuFlow.SetState(0x6D6123044330FCCFui64, 0);
+        g_menuFlow.SetState(0x94413E70BF8E74AFui64, 0);
+        AbortLobbyRequest(session);
+        return true;
+    }
+    buddy->Destroy();
+    Crt_2425D0(*(void **)((char *)session + 0x91B8));
+    *(void **)((char *)session + 0x91B8) = 0;
+    *((char *)session + 0x30DCC) = 0;
+    CLobbyClient *lobby = &session->m_lobby;
+    g_menuFlow.m_state630.m_80 = false;
+    g_menuFlow.m_state630.m_82 = false;
+    lobby->AbortRequest();
+    return true;
+}
+
+// True when the mean of the clock offset samples is within 0.05 s (at least 8 samples needed).
+static __forceinline bool ClockOffsetsSmall(const CNetSession *s)
+{
+    float sum = 0.0f;
+    if (s->m_30D80 < 8)
+        return false;
+    unsigned char n = s->m_30D85;
+    for (unsigned char i = 0; i < n; i++)
+        sum = s->m_30D70[i] + sum;
+    float avg = sum / n;
+    if (avg > 0.05f)
+        return false;
+    if (avg < -0.05f)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x000fe6f0
+// An `unsigned char` index stops the 4x unroll. i1n (36 -> 0): the sample test is an inline with three separate
+// `return false` exits, called as `return Helper(this)` after the owner's early return: its false block then stays
+// behind the first test. The same body in the function itself, or behind `IsGameOwner() ||`, sinks it to the end.
+bool CNetSession::IsClockStable()
+{
+    if (IsGameOwner())
+        return true;
+    return ClockOffsetsSmall(this);
+}
+
 // FUNCTION: 0x000fe760
 // Text id for a lobby event kind (this is a plain function, kind in EAX).
 int LobbyEventTextId(int kind)
@@ -117,6 +280,120 @@ int LobbyEventTextId(int kind)
         return 0x7D;
     default:
         return 0x43D;
+    }
+}
+int LobbyErrorTextIdLow(int code);
+
+// FUNCTION: 0x000fe7d0
+// Text id for a lobby error code (code in EAX, this on the stack, ret 4).
+int CNetSession::ErrorTextId(int code)
+{
+    CONV_STACK_THIS();
+    if (code <= -1000)
+        return LobbyErrorTextIdLow(code);
+    switch (code) {
+    case -2:
+        return 0x10;
+    case -3:
+        return 0x73;
+    case -5:
+        return 0x7e;
+    case -6:
+        return 0x45b;
+    case -7:
+        return 0x442;
+    case -19:
+    case -8:
+        return 0x493;
+    case -9:
+        return 0x40e;
+    case -37:
+    case -11:
+    case -10:
+        return 0x45c;
+    case -12:
+        return 0x46b;
+    case -25:
+    case -13:
+        return 0x63;
+    case -50:
+    case -14:
+        return 0x486;
+    case -28:
+    case -15:
+        return 0x451;
+    case -33:
+    case -16:
+        return 0x454;
+    case -17:
+        return 0x464;
+    case -20:
+    case -18:
+        return 0x43e;
+    case -21:
+        return 0x440;
+    case -22:
+        return 0x441;
+    case -23:
+        return 0x448;
+    case -24:
+        return 0x44a;
+    case -26:
+        return 0x44c;
+    case -27:
+        return 0x450;
+    case -29:
+        return 0x452;
+    case -30:
+        return 0x449;
+    case -31:
+        return 0x44b;
+    case -32:
+        return 0x453;
+    case -34:
+        return 0x455;
+    case -35:
+        return 0x456;
+    case -36:
+        return 0x45a;
+    case -38:
+        return 0x45d;
+    case -39:
+        return 0x45e;
+    case -40:
+        return 0x463;
+    case -41:
+        return 0x477;
+    case -42:
+        return 0x478;
+    case -43:
+        return 0x47a;
+    case -44:
+        return 0x47b;
+    case -45:
+        return 0x47c;
+    case -46:
+        return 0x47d;
+    case -47:
+        return 0x481;
+    case -48:
+        return 0x482;
+    case -49:
+        return 0x483;
+    case -51:
+        return 0x487;
+    case -52:
+        return 0x488;
+    case -53:
+        return 0x489;
+    case -54:
+        return 0x490;
+    case -55:
+        return 0x496;
+    case 0:
+        return 0x7d;
+    default:
+        return 0x7d;
     }
 }
 
@@ -253,119 +530,6 @@ int LobbyErrorTextIdLow(int code)
     }
 }
 
-// FUNCTION: 0x000fe7d0
-// Text id for a lobby error code (code in EAX, this on the stack, ret 4).
-int CNetSession::ErrorTextId(int code)
-{
-    CONV_STACK_THIS();
-    if (code <= -1000)
-        return LobbyErrorTextIdLow(code);
-    switch (code) {
-    case -2:
-        return 0x10;
-    case -3:
-        return 0x73;
-    case -5:
-        return 0x7e;
-    case -6:
-        return 0x45b;
-    case -7:
-        return 0x442;
-    case -19:
-    case -8:
-        return 0x493;
-    case -9:
-        return 0x40e;
-    case -37:
-    case -11:
-    case -10:
-        return 0x45c;
-    case -12:
-        return 0x46b;
-    case -25:
-    case -13:
-        return 0x63;
-    case -50:
-    case -14:
-        return 0x486;
-    case -28:
-    case -15:
-        return 0x451;
-    case -33:
-    case -16:
-        return 0x454;
-    case -17:
-        return 0x464;
-    case -20:
-    case -18:
-        return 0x43e;
-    case -21:
-        return 0x440;
-    case -22:
-        return 0x441;
-    case -23:
-        return 0x448;
-    case -24:
-        return 0x44a;
-    case -26:
-        return 0x44c;
-    case -27:
-        return 0x450;
-    case -29:
-        return 0x452;
-    case -30:
-        return 0x449;
-    case -31:
-        return 0x44b;
-    case -32:
-        return 0x453;
-    case -34:
-        return 0x455;
-    case -35:
-        return 0x456;
-    case -36:
-        return 0x45a;
-    case -38:
-        return 0x45d;
-    case -39:
-        return 0x45e;
-    case -40:
-        return 0x463;
-    case -41:
-        return 0x477;
-    case -42:
-        return 0x478;
-    case -43:
-        return 0x47a;
-    case -44:
-        return 0x47b;
-    case -45:
-        return 0x47c;
-    case -46:
-        return 0x47d;
-    case -47:
-        return 0x481;
-    case -48:
-        return 0x482;
-    case -49:
-        return 0x483;
-    case -51:
-        return 0x487;
-    case -52:
-        return 0x488;
-    case -53:
-        return 0x489;
-    case -54:
-        return 0x490;
-    case -55:
-        return 0x496;
-    case 0:
-        return 0x7d;
-    default:
-        return 0x7d;
-    }
-}
-
 // FUNCTION: 0x000fece0
 int LobbyErrorTextId(int code)
 {
@@ -418,167 +582,4 @@ bool IsReliableMsgType(int type)
         return true;
     }
     return false;
-}
-
-// FUNCTION: 0x000fe520
-void CNetSession::ResetSlots()
-{
-    for (int i = 0; i < NET_MAX_PLAYERS; i++) {
-        SNetSlot *slot = &m_slots[i];
-        slot->id = -1;
-        slot->m_04 = 0;
-        // esc204: the four bytes at +0x14 are cleared through one byte pointer (an array in the
-        // original, probably): that makes +0x16 the loop's anchor as in the game (member stores: 26).
-        unsigned char *b = &slot->m_14;
-        b[0] = 0;
-        b[1] = 0;
-        b[2] = 0;
-        b[3] = 0;
-        slot->m_18 = 0;
-        slot->m_1C = 0.0f;
-        slot->m_20 = 0.0f;
-        slot->m_24 = 0;
-        slot->m_30 = 0;
-        slot->m_2C = 0;
-        slot->m_34 = 0;
-        slot->m_38 = 0;
-        slot->m_3C = 0;
-        slot->m_3D = 0;
-        slot->m_40 = 0;
-        slot->m_44 = 0;
-        slot->m_48 = 0;
-        slot->m_4C = 0;
-        slot->m_4D = 0;
-    }
-    m_numSlots = 0;
-}
-
-// FUNCTION: 0x000fe590
-SNetSlot *CNetSession::FindSlot(int id)
-{
-    for (int i = 0; i < m_numSlots; i++) {
-        if (id == m_slots[i].id)
-            return &m_slots[i];
-    }
-    return 0;
-}
-
-// True when the mean of the clock offset samples is within 0.05 s (at least 8 samples needed).
-static __forceinline bool ClockOffsetsSmall(const CNetSession *s)
-{
-    float sum = 0.0f;
-    if (s->m_30D80 < 8)
-        return false;
-    unsigned char n = s->m_30D85;
-    for (unsigned char i = 0; i < n; i++)
-        sum = s->m_30D70[i] + sum;
-    float avg = sum / n;
-    if (avg > 0.05f)
-        return false;
-    if (avg < -0.05f)
-        return false;
-    return true;
-}
-
-// FUNCTION: 0x000fe6f0
-// An `unsigned char` index stops the 4x unroll. i1n (36 -> 0): the sample test is an inline with three separate
-// `return false` exits, called as `return Helper(this)` after the owner's early return: its false block then stays
-// behind the first test. The same body in the function itself, or behind `IsGameOwner() ||`, sinks it to the end.
-bool CNetSession::IsClockStable()
-{
-    if (IsGameOwner())
-        return true;
-    return ClockOffsetsSmall(this);
-}
-
-// FUNCTION: 0x000fe5c0
-void CNetSession::Func_FE5C0()
-{
-    for (int n = m_numPlayers, i = 0; i < n; i++) {
-        if (m_players[i])
-            *((unsigned char *)m_players[i] + 0x4d79) = 3;   // player state byte (placeholder)
-    }
-}
-
-// FUNCTION: 0x000fe4d0
-void CNetSession::Func_FE4D0(bool full)
-{
-    for (int i = 0; i < m_numPlayers; i++) {
-        if (m_players[i])
-            m_players[i]->Func_1002F0();
-    }
-    if (full)
-        Func_1B8750();
-    ResetSlots();
-}
-
-// FUNCTION: 0x000fe410
-// Clears the clock/lobby state for a new session (this=EAX).
-void CNetSession::Func_FE410()
-{
-    char *raw = (char *)this;
-    *(int *)(raw + 0x30DE8) = -1;
-    *(int *)(raw + 0x30DE0) = -1;
-    *(float *)(raw + 0x30D98) = 0.0f;
-    m_30DC4 = 0;
-    m_30DC6 = 0;
-    m_30DC8 = true;
-    m_numHello = 0;
-    *(float *)(raw + 0x30DE4) = -1.0f;
-    raw[0x30DEC] = 0;
-    raw[0x9A54] = 0;
-    for (int i = 0; i < m_numPlayers; i++) {
-        if (m_players[i])
-            m_players[i]->m_gotHello = 0;
-    }
-    m_30DD8 = false;
-    m_30DD4 = 0;
-    ((CNetTransport *)(raw + 0x92A8))->Vfn13();
-    CNetPlayer **ring = (CNetPlayer **)(raw + 0x307E0);
-    int n = 8;
-    do {
-        (*ring)->Func_100440();
-        ring++;
-    } while (--n);
-    ResetSlots();
-}
-
-static __forceinline void AbortLobbyRequest(CNetSession *session)
-{
-    CLobbyClient *lobby = &session->m_lobby;
-    lobby->AbortRequest();
-}
-
-// FUNCTION: 0x000fe5f0
-// Leaves the online session screens (cdecl: unused, session); always succeeds.
-bool LeaveOnlineSession(int unused, CNetSession *session)
-{
-    CBuddyClient *buddy = (CBuddyClient *)((char *)session + 0x984C);
-    if (session->m_isHost) {
-        buddy->Destroy();
-        AbortLobbyRequest(session);
-        g_raceMusicId = 0x94413E70BF8E74AFui64;
-        return true;
-    }
-    if (session->m_30DDA) {
-        g_menuFlow.m_state630.m_80 = false;
-        g_menuFlow.m_state630.m_82 = false;
-        buddy->Destroy();
-        session->Func_1B7CC0();
-        if (g_feFade.m_screen)
-            g_feFade.Reset();
-        g_menuFlow.SetState(0x6D6123044330FCCFui64, 0);
-        g_menuFlow.SetState(0x94413E70BF8E74AFui64, 0);
-        AbortLobbyRequest(session);
-        return true;
-    }
-    buddy->Destroy();
-    Crt_2425D0(*(void **)((char *)session + 0x91B8));
-    *(void **)((char *)session + 0x91B8) = 0;
-    *((char *)session + 0x30DCC) = 0;
-    CLobbyClient *lobby = &session->m_lobby;
-    g_menuFlow.m_state630.m_80 = false;
-    g_menuFlow.m_state630.m_82 = false;
-    lobby->AbortRequest();
-    return true;
 }

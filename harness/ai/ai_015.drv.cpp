@@ -21,6 +21,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CAITarget *t)
 
 volatile int g_sink;
 
+// 0x1734C0 (ai_016.cpp) reads the table; without a reader the linker drops it.
+extern const int kiRankSlack[7];
+extern "C" __declspec(dllexport) int HarnessEntrySlack(int mode) { return kiRankSlack[mode]; }
+
 // 0x170951: mov eax,esi; call; test al,al; jne
 extern "C" __declspec(dllexport) void HarnessEntry2(CAIDriver *d)
 {

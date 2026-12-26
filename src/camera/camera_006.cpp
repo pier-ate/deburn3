@@ -1,21 +1,33 @@
 // Track data relocation and engine-sound curve evaluation (provisional; config/tu_split.csv
 // tu 435, 0x158DE0-0x159060).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "camera/trackdata.h"
 #include "audio/enginesoundcfg.h"
 
-// FUNCTION: 0x00158de0
-// this in ECX. Every offset is relative to the structure that holds it.
-void CTrackData::Relocate()
+// The file's own constants, in the game's order (row 426 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const int g_trackNumbers3A0B5C[18] = { 39, 26, 33, 92, 54, 56, 44, 29, 32, 29, 64, 80, 75, 49, 32, 45, 35, 96 }; // 0x003A0B5C: no reader found
+void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out);
+
+// FUNCTION: 0x00158e30
+// Each group's outputs start at 1 (the chained assignments keep 1.0f in XMM3 for the stores;
+// separate statements store it as an integer immediate).
+void CEngineSoundEval::EvaluateCurves(const CEngineSoundCfg *cfg, const float *inputs,
+                                      float (*out)[CURVE_OUTPUTS])
 {
-    entries = (CTrackEntry *)((char *)this + (int)entries);
-    table18 += (int)this;
-    table1C += (int)this;
-    table20 += (int)this;
-    for (int i = 0; i < numEntries; i++) {
-        CTrackEntry *e = &entries[i];
-        e->a = (char *)e + (int)e->a;
-        e->b += (int)e;
-        e->c += (int)e;
+    float *o = out[0];
+    for (unsigned i = 0; i < cfg->numGroups; i++, o += CURVE_OUTPUTS) {
+        o[9] = o[8] = o[7] = o[6] = o[5] = o[4] = o[3] = o[2] = o[1] = o[0] = 1.0f;
+        o[19] = o[18] = o[17] = o[16] = o[15] = o[14] = o[13] = o[12] = o[11] = o[10] = 1.0f;
+        const CCurveGroup *g = &cfg->groups[i];
+        for (unsigned j = 0; j < g->numCurves; j++)
+            EvaluateCurve(&g->curves[j], inputs, o);
     }
 }
 
@@ -58,20 +70,4 @@ void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out)   
         out[curve->output] *= y;
     else
         out[curve->output] = y;
-}
-
-// FUNCTION: 0x00158e30
-// Each group's outputs start at 1 (the chained assignments keep 1.0f in XMM3 for the stores;
-// separate statements store it as an integer immediate).
-void CEngineSoundEval::EvaluateCurves(const CEngineSoundCfg *cfg, const float *inputs,
-                                      float (*out)[CURVE_OUTPUTS])
-{
-    float *o = out[0];
-    for (unsigned i = 0; i < cfg->numGroups; i++, o += CURVE_OUTPUTS) {
-        o[9] = o[8] = o[7] = o[6] = o[5] = o[4] = o[3] = o[2] = o[1] = o[0] = 1.0f;
-        o[19] = o[18] = o[17] = o[16] = o[15] = o[14] = o[13] = o[12] = o[11] = o[10] = 1.0f;
-        const CCurveGroup *g = &cfg->groups[i];
-        for (unsigned j = 0; j < g->numCurves; j++)
-            EvaluateCurve(&g->curves[j], inputs, o);
-    }
 }

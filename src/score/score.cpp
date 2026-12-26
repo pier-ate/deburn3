@@ -1,5 +1,35 @@
 // Score / award helpers (config/tu_split.csv tu 495, 0x190220-0x199D60; partial: n2_score).
 // The CRaceProgress sub-object (racer+0x10D0) keeps a back pointer to its CRacer at +0xC8.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+
+const float krLapTimeUnset = 3.402823466e+38f;
+
+#include "core/consts/fifty.h"
+
+const float krScoreThree = 3.0f;
+
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+
+const float krScoreValue04 = 0.4f;
+
+#include "core/consts/screen.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "game/racers.h"
 #include "core/rdataconst.h"            // g_k38994C (2.2369363f)
@@ -12,6 +42,28 @@
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"
 #include "gamemodes/statustable_aae48.h"
+
+// The file's own constants, in the game's order (row 495 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krScoreZero             = 0.0f;
+// ---- 0x190430: registers the score tuning block (3F73A0..3F75D0) with the ValueDB ----
+// Mirror of UnregisterScoreTuning (0x192320), below; the externs it uses are declared further down.
+// CValueRegistry::Register is the out-of-line call (0x1AEDB0); the rest of RegisterFloat (0x1AEE20) and its
+// integer twin is expanded here for every entry. Entry types: VALUE_FLOAT (2) and VALUE_INT (1).
+extern const char kScoreCfg[64] = "../Export/ValueDB/Score.cfg";    // 0x003A4990 (p5x: a constant array in the game, 64 bytes)
+const float krScoreOneA             = 1.0f;
+const float krScoreOneB             = 1.0f;
+const float krScoreOneC             = 1.0f;
+const float krScoreSecondsPerMinute = 60.0f;
+const float krScoreSlowestSpeed     = 40.0f;                            // mph
+extern const int g_seriesPointTab[6] = { 6, 4, 3, 2, 1, 0 };   // 0x003A49E4
+const float krScoreValue160         = 160.0f;
+extern const int kScoreAirPoints[3] = { 20, 50, 150 };   // 0x003A4A00
+#pragma comment(linker, "/alternatename:?g_scoreAirPoints3A4A00@@3PAHA=?kScoreAirPoints@@3QBHB")
+extern const float kScoreEventLevels[4] = { 8.0f, 15.0f, 30.0f, 120.0f };   // 0x003A4A0C
+#pragma comment(linker, "/alternatename:?g_scoreEvtVt3A4A0C_@@3PAMA=?kScoreEventLevels@@3QBMB")
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants495(float r) { return r * krScoreThree + r * krScoreValue04 + r * krScoreZero + r * krScoreOneA + r * krScoreOneB + r * krScoreOneC + r * krScoreValue160; }
 
 // Link-only escape (p572, esc229 linkctx.py kind 2): score's, gamemodes_007's, crashprops' and vehicleaudio's
 // harnesses escape g_slotCars. /OPT:REF drops the array.
@@ -77,11 +129,6 @@ void NetFlag01_B(CNetSession *session, int slot)
             RawAt<unsigned char>(session->m_players[i], 0x4D93 + slot) |= 0x01;
 }
 
-// ---- 0x190430: registers the score tuning block (3F73A0..3F75D0) with the ValueDB ----
-// Mirror of UnregisterScoreTuning (0x192320), below; the externs it uses are declared further down.
-// CValueRegistry::Register is the out-of-line call (0x1AEDB0); the rest of RegisterFloat (0x1AEE20) and its
-// integer twin is expanded here for every entry. Entry types: VALUE_FLOAT (2) and VALUE_INT (1).
-extern const char kScoreCfg[64] = "../Export/ValueDB/Score.cfg";    // 0x003A4990 (p5x: a constant array in the game, 64 bytes)
 
 static __forceinline void RegisterScoreFloat(void *var, const char *name, const char *group,
                                              float min, float max, unsigned char count, int flags)
@@ -647,9 +694,9 @@ float CRaceProgress::LapFraction()
 // t / 60 and t * (1/60) both compile to a multiply but are not CSE'd: the game recomputes the minutes.
 float TruncateTimeToHundredths(float t)
 {
-    if (t == 3.402823466e+38f || t == 0.0f)
+    if (t == krLapTimeUnset || t == 0.0f)
         return t;
-    float rest = t - (float)(int)(t / 60.0f) * 60.0f;
+    float rest = t - (float)(int)(t / krScoreSecondsPerMinute) * 60.0f;
     int secs = (int)rest;
     int cs = (int)((rest - (float)secs) * 100.0f) % 100;
     return (float)cs / 100.0f + ((float)(int)(t * (1.0f / 60.0f)) * 60.0f + (float)secs);
@@ -1028,9 +1075,9 @@ bool Func_197EA0(CRacer *a, CRacer *b)
 {
     if (RawAt<int>(a, 0x134C) == 3 || RawAt<int>(b, 0x134C) == 3)
         return false;
-    if (RawAt<float>(g_slotCars[RawAt<signed char>(a, 0x19BC)].car, 0xBC) * g_k38994C < 40.0f)
+    if (RawAt<float>(g_slotCars[RawAt<signed char>(a, 0x19BC)].car, 0xBC) * g_k38994C < krScoreSlowestSpeed)
         return false;
-    if (RawAt<float>(g_slotCars[RawAt<signed char>(b, 0x19BC)].car, 0xBC) * g_k38994C < 40.0f)
+    if (RawAt<float>(g_slotCars[RawAt<signed char>(b, 0x19BC)].car, 0xBC) * g_k38994C < krScoreSlowestSpeed)
         return false;
     RawAt<bool>(a, 0x16B4) = true;
     RawAt<CRacer *>(a, 0x16B0) = b;
@@ -2471,7 +2518,6 @@ bool CB3Score::Prepare(int slot)
 struct CB3HUDManager;
 extern CB3HUDManager  g_hudManager;                                     // 0x0054F900
 void __stdcall HudSetAllStates(CB3HUDManager *hud);              // 0x00053620 (hud_009.cpp)
-extern float g_scoreStartArg60E5CC;                     // 0x0060E5CC (the float 0x1204C0 gets at the start)
 #define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 #define g_racerSlots73A1A8 IN_OBJECT(g_world, 0x12b7a8, char (*)[])  // 0x0073A1A8 racer pointers
 #define g_scoreRacerCount73A19C IN_OBJECT(g_world, 0x12b79c, int *)  // 0x0073A19C (g_raceState+0x18)
@@ -3344,7 +3390,7 @@ void ScoreUpdate(CRaceProgress *progress)
             || ((!kind || !p[0xA0]) && P_(float, 0x280) >= 0.0f)) {
             if (*(int *)(P_(char *, 0xC8) + 0x179C) == 0) {
                 char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
-                ((CVehicle *)obj)->Func_1204C0(g_scoreStartArg60E5CC);
+                ((CVehicle *)obj)->Func_1204C0(kr50MilesPerHour);
                 char *racer = P_(char *, 0xC8);
                 if (*(int *)(racer + 0x1920) == 0 && racer[0x27D8] != 1) {
                     racer[0x27D8] = 1;

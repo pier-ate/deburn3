@@ -16,6 +16,38 @@
 #include "core/conv.h"
 #include "core/maths.h"                 // ClampF (the staggered slide clamp)
 #include "render/graphicsmgr.h"
+#include "core/inobject.h"
+#include "core/rdataconst.h"
+#include "frontend/C_vt_003AB5D8.h"       // CFeSprite, g_feIconUVs
+#include "frontend/menudesc.h"
+#include "core/vec2init.h"
+#include "cg1/wstring.h"
+#include "track/texdict.h"
+#include "frontend/fesprite.h"
+
+// ---- from C_vt_003AB4C8.cpp (tools/filemerge.py --move) ----
+// The start of CB3VSelectComponent's layout (include/frontend/widgetmgr.h; the rest is in
+// src/frontend/widgets/C_vt_003AB558.cpp).
+struct C558Init
+{
+    char  m_00[0x14];
+    void *sprites[2][9];                // +0x14
+    char  m_5C[0xC4 - 0x5C];
+    float m_C4;                         // +0xC4
+};
+
+// FUNCTION: 0x000f0df0
+void CB3VSelectComponent::Init()
+{
+    Register(4);
+    C558Init *d = (C558Init *)this;
+    for (int i = 0; i < 9; i++) {
+        d->sprites[0][i] = 0;
+        d->sprites[1][i] = 0;
+    }
+    d->m_C4 = -1.0f;
+}
+// ---- end of it ----
 
 // The layout of m_data (the object starts at +0x0C).
 struct C558Data

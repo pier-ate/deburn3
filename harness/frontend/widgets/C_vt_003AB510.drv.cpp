@@ -52,7 +52,7 @@ CGt2dFrame *CGt2dFrame::AddChild()
 }
 
 // Func_EE710's data (the game's other writers make their addresses escape).
-extern float g_fe_571F3C;  extern float g_fe_571F38;  extern float g_fe_571F34;  extern float g_fe_571F2C;  extern float g_fe_571F24;  extern float g_fe_571EC4;
+float g_fe_571F38; float g_fe_571F2C; float g_fe_571F24; float g_fe_571EC4; 
 CVec4      g_fe_4088D0;                 // 0x004088D0
 #define g_feTitleLogo4645D0 IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0
 CVec2      g_feTitleLogoUV[2];          // 0x00557760
@@ -61,7 +61,7 @@ void *volatile g_escapeEE710[] = { &g_textBank, &g_feFade, &g_fe_571EC4, &g_fe_5
                                    &g_graphicsManager.m_font };
 
 C_vt_003AB510 g_widget;
-extern float g_fe_571F40;  extern float g_fe_4088DC;
+float g_fe_571F40; extern float g_fe_4088DC;
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 void *volatile g_escape510[] = { &g_fe_571F40, &g_feFade.m_white, &g_feFade.m_phase, &g_feFade.m_progress, &g_audioTime };
 

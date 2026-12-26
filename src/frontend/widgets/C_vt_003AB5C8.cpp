@@ -1,8 +1,29 @@
 // Front-end widget C_vt_003AB5C8 (config/tu_split.csv tu 311, 0xD2C40-0xD3AF0, .CRT$XCU segment
 // 296: headers H1 H2 H3 H5 H4 H6): a 3 x 3 grid of labelled settings. (W4D)
+#include "core/consts/barrier.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -18,12 +39,44 @@
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
+// The file's own constants, in the game's order (row 310 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+#include "core/vec2.h"
+const float krMeterInset      = 11.0f;
+const float krSettingsWidth   = 600.0f;
+const UTF16 kSlashText[] = L"/"; // between a meter's count and its goal
+const float krMeterWidth      = 95.0f;
+const float krMeterLineHeight = 2.0f;
+const float krMeterDrop       = 8.0f;
+const float krSettingsMargin  = 24.0f;
+const float krTitleTextSize   = 26.0f;
+
+const float krPanelX = krSettingsMargin * 10.0f;                        // 0x0057119C 240
+const float krBoxY = krSettingsMargin * 4.0f;                           // 0x00571170 96
+const float krSettingsExtentX = krMeterDrop * 46.0f;                    // 0x00571154 368
+const float krPanelRise = krSettingsMargin * 10.0f;                     // 0x00571130 240
+const float krValueMidX = krMeterWidth * 0.5f;                          // 0x00571174 47.5
+const float krPanelPositionX = krSettingsExtentX * 0.5f + krPanelX;     // 0x00571194 424
+const float krMeterBoxLastY = krPanelRise + krBoxY;                     // 0x00571160 336
+const CVec4F kMeterCentreColour(0.25882354f, 0.37254903f, 0.5568628f, 1.0f); // 0x00407D30 66, 95, 142
+const CVec4F kMeterEdgeColour(0.36862746f, 0.53333336f, 0.7921569f, 1.0f); // 0x00407D40 94, 136, 202
+const CVec4F kMeterShadowColour(0.0f, 0.0f, 0.0f, 0.6f);                // 0x00407D50
+const float krBarStartX[3] = { krPanelX + 40.0f, krPanelX + 144.0f, krPanelX + 256.0f }; // 0x00571214 280 384 496
+const float krMeterAnchorY[3] = { krBoxY + 64.0f, krBoxY + 48.0f, krBoxY + 59.2f }; // 0x00571220 160 144 155.2
+const float krTextTopEdge[3] = { krMeterAnchorY[0] + 80.0f, krMeterAnchorY[1] + 80.0f, krMeterAnchorY[2] + 80.0f }; // 0x0057122C 240 224 235.2
+const float krDeltaLeft[3] = { krBarStartX[0] + krValueMidX -krMeterInset * 3.0f, krValueMidX + krBarStartX[1] - krMeterInset * 3.0f, krValueMidX + krBarStartX[2] -krMeterInset * 3.0f }; // 0x00571208 294.5 398.5 510.5
+const float krNumberLineY[3] = { krMeterAnchorY[0] + krMeterDrop, krMeterAnchorY[1] + krMeterDrop, krMeterAnchorY[2] + krMeterDrop }; // 0x005711FC 168 152 163.2
+const float krRowLabelCharSize = krMeterDrop * 4.5f;                    // 0x00571164 36
+const CVec2 kTitleOrigin(krMenuPageRightEdge, 76.0f);                   // 0x00407D60 610
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants310(float r) { return r * krMeterInset + r * krSettingsWidth; }
+
 // This TU's own layout statics (0x571130-0x571174; .CRT$XCU initialisers).
 static float kPanelWidth  = 368.0f;     // 0x571154
 static float kPanelHeight = 240.0f;     // 0x571130
 static float kPanelX      = 240.0f;     // 0x57119C
 static float kPanelY      = 96.0f;      // 0x571170
-static CVec2 s_titlePos(610.0f, 76.0f); // 0x407D60 (x: initialiser 0x2ACB40)
 
 struct CTexture;
 #define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, struct CTexture **)  // 0x00464600
@@ -69,9 +122,6 @@ DEFINE_CELL_GETTER_ROW(CellCm, SEL_C)
 DEFINE_CELL_GETTER_ROW(CellDm, SEL_D)
 DEFINE_CELL_GETTER_ROW(CellRestm, SEL_REST)
 
-
-extern float g_meterPosY[3];                    // 0x005711FC
-extern float g_meterPosX[3];                    // 0x00571208
 
 // Appends src to dst (WStrCat expanded inline) and returns the new terminator.
 static __forceinline UTF16 *CatEnd(UTF16 *dst, const UTF16 *src)
@@ -133,7 +183,7 @@ void C_vt_003AB5C8::BuildPanel()
     m_title = title;
     {
     CVec2 titlePivot(1.0f, 0.0f);
-    title->SetText(&s_titlePos, &titlePivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, g_textBank->strings[0x9AB], 0x21, 3.4028235e38f);
+    title->SetText(&kTitleOrigin, &titlePivot, &g_feFade.m_text, &g_feFade.m_text2, krTitleTextSize, 1.5f, g_textBank->strings[0x9AB], 0x21, 3.4028235e38f);
     }
 }
 
@@ -192,17 +242,8 @@ void C_vt_003AB5C8::SetValue(int v)
     Layout();
 }
 
-extern float g_fe_571174, g_fe_571164;          // 0x571174, 0x571164
 #include "core/vec4init.h"
 extern CVec4 g_feBarCentreB;  // 0x004A33F0 (all zero)
-extern SVec4Init g_feBarOuterBData;  // 0x00407D50
-#define g_feBarOuterB ((CVec4 &)g_feBarOuterBData)
-extern SVec4Init g_feBarOuterAData;  // 0x00407D40
-#define g_feBarOuterA ((CVec4 &)g_feBarOuterAData)
-extern SVec4Init g_feBarCentreAData;  // 0x00407D30
-#define g_feBarCentreA ((CVec4 &)g_feBarCentreAData)
-extern float g_settingsRowX[3];                 // 0x00571214
-extern float g_settingsRowY[3];                 // 0x00571220
 
 // FUNCTION: 0x000d3060 (m26w MATCH 6 -> 0: the columns through their own member arrays, `value` named before `label`: the order of the references picks the array VC bases the loop pointer on. History: m15w 6 unchanged, 32 builds: `cell = &m_b[row]` inside the loop puts the lea in the game's place but bases it on m_f (31-33). m8w 6 unchanged, 10 forms: BLOCK_BORDERs and equal arms 11-127. h18w 15 -> 6: the value text's end point named. Left: `lea ebx,[esi+0x1c]` (cell)
 // stands one row early, in front of the store of row * 3's zero; 40 loop / declaration-order forms, an explicit
@@ -213,12 +254,12 @@ void C_vt_003AB5C8::Layout()
 {
     int root = g_feFade.m_texDict.m_textureId;
     LayoutMeters();
-    CVec2 size1(95.0f, 2.0f);
+    CVec2 size1(krMeterWidth, krMeterLineHeight);
     CVec2 zero1(0.0f, 0.0f);
-    CVec2 size2(95.0f, 2.0f);
+    CVec2 size2(krMeterWidth, krMeterLineHeight);
     CVec2 zero2(0.0f, 0.0f);
     CVec2 size3;
-    size3.x = 95.0f;
+    size3.x = krMeterWidth;
     CVec2 zero3(0.0f, 0.0f);
     CVec2 pivot1(0.5f, 0.0f);
     CVec2 pivot2(0.5f, 0.0f);
@@ -236,17 +277,17 @@ void C_vt_003AB5C8::Layout()
         float y2 = top + 12.0f;
         y2 += g_k3A7964;
         {
-            CVec2 pos(g_settingsRowX[row], g_settingsRowY[row]);
-            ((CFeBarSprite *)m_b[row])->Setup(&pos, &zero1, &size1, &g_feBarOuterA, 0.0f, &g_feBarCentreA);
+            CVec2 pos(krBarStartX[row], krMeterAnchorY[row]);
+            ((CFeBarSprite *)m_b[row])->Setup(&pos, &zero1, &size1, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
         }
         {
-            CVec2 pos(g_settingsRowX[row], g_settingsRowY[row] + y2 + 2.0f);
-            ((CFeBarSprite *)m_c[row])->Setup(&pos, &zero2, &size2, &g_feBarOuterA, 0.0f, &g_feBarCentreA);
+            CVec2 pos(krBarStartX[row], krMeterAnchorY[row] + y2 + krMeterLineHeight);
+            ((CFeBarSprite *)m_c[row])->Setup(&pos, &zero2, &size2, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
         }
         {
             size3.y = y2;
-            CVec2 pos(g_settingsRowX[row], g_settingsRowY[row] + 2.0f);
-            ((CFeBarSprite *)m_a[row])->Setup(&pos, &zero3, &size3, &g_feBarOuterB, 0.0f, &g_feBarCentreB);
+            CVec2 pos(krBarStartX[row], krMeterAnchorY[row] + krMeterLineHeight);
+            ((CFeBarSprite *)m_a[row])->Setup(&pos, &zero3, &size3, &kMeterShadowColour, 0.0f, &g_feBarCentreB);
         }
         // m26w: matching: `value` before `label` puts the loop's pointer on m_b's row, as in the game (label first: m_f)
         CFeSpriteDef *&value = (CFeSpriteDef *&)m_g[row];
@@ -254,8 +295,8 @@ void C_vt_003AB5C8::Layout()
         CFeSprite *&bar = m_c[row];
         {
             CFeSpriteDef *s = label;
-            CVec2 pos(g_fe_571174 + g_settingsRowX[row], g_settingsRowY[row] + top + 14.0f);
-            s->SetupFontText(g_fe_571164, g_graphicsManager.m_font, &pos, &pivot1, &g_feFade.m_selected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            CVec2 pos(krValueMidX + krBarStartX[row], krMeterAnchorY[row] + top + 14.0f);
+            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot1, &g_feFade.m_selected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -265,9 +306,9 @@ void C_vt_003AB5C8::Layout()
             // h18w: a named end point, its x before the indent and its y after it (15 -> 6)
             CFeSpriteDef *l = label;
             CVec2 end;
-            end.x = l->size.x + g_fe_571174 + g_settingsRowX[row];
+            end.x = l->size.x + krValueMidX + krBarStartX[row];
             float indent = l->size.y * 0.4f;
-            end.y = g_settingsRowY[row] + top + 14.0f;
+            end.y = krMeterAnchorY[row] + top + 14.0f;
             CVec2 pos;
             pos = CVec2(indent + end.x, end.y + indent);
             CFeSpriteDef *s = value;
@@ -279,9 +320,9 @@ void C_vt_003AB5C8::Layout()
         float centred;
         {
             CFeSpriteDef *s = label;
-            centred = g_fe_571174 + g_settingsRowX[row] - (value->size.x + s->size.x + 6.0f) * 0.5f;
+            centred = krValueMidX + krBarStartX[row] - (value->size.x + s->size.x + 6.0f) * 0.5f;
             CVec2 pos(centred, bar->size.y + bar->pos.y - 4.0f);
-            s->SetupFontText(g_fe_571164, g_graphicsManager.m_font, &pos, &pivot3, &g_feFade.m_selected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot3, &g_feFade.m_selected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -316,7 +357,7 @@ bool C_vt_003AB5C8::Open(int currentEntry)
             WriteSignedN(text, am + bm + cm);
             m_label[row * 3 + col] = text;
             text += WStrLen(text) + 1;
-            WriteSignedN(CatEnd(text, L"/"), CellDm(row, col));
+            WriteSignedN(CatEnd(text, kSlashText), CellDm(row, col));
             m_value[row * 3 + col] = text;
             text += WStrLen(text) + 1;
         }
@@ -351,7 +392,7 @@ void C_vt_003AB5C8::LayoutMeters()
         int d = CellRestm(i, m_current);
         CFeSpriteSetup *s = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
         m_d[i] = (CFeSprite *)s;
-        CVec2 anchor(g_meterPosX[i], g_meterPosY[i]);
+        CVec2 anchor(krDeltaLeft[i], krNumberLineY[i]);
         MeterSetup(s, &anchor, &pivot, c, b, a, d);
     }
 }
@@ -359,14 +400,5 @@ void C_vt_003AB5C8::LayoutMeters()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-SVec4Init g_feBarCentreAData = { 0.25882354f, 0.37254903f, 0.5568628f, 1.0f }; // 0x00407D30
-SVec4Init g_feBarOuterAData = { 0.36862746f, 0.53333336f, 0.7921569f, 1.0f }; // 0x00407D40
-SVec4Init g_feBarOuterBData = { 0.0f, 0.0f, 0.0f, 0.6f }; // 0x00407D50
 CVec4 g_feBarCentreB;                                    // 0x004A33F0
-float g_fe_571174 = StartValue(47.5f);                   // 0x00571174
-float g_settingsRowX[3] = { StartValue(280.0f), StartValue(384.0f), StartValue(496.0f) }; // 0x00571214
-float g_settingsRowY[3] = { StartValue(160.0f), StartValue(144.0f), StartValue(155.2f) }; // 0x00571220
-float g_meterPosX[3] = { StartValue(294.5f), StartValue(398.5f), StartValue(510.5f) }; // 0x00571208
-float g_meterPosY[3] = { StartValue(168.0f), StartValue(152.0f), StartValue(163.2f) }; // 0x005711FC
-float g_fe_571164 = StartValue(36.0f);                   // 0x00571164
 // ==== end of data ====

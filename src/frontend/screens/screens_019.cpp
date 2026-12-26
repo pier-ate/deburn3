@@ -1,9 +1,30 @@
 // Front-end screens C_vt_003ABE5C, C_vt_003ABF54 and C_vt_003AC09C (config/tu_split.csv tu 216,
 // 0x7E660-0x80290, .CRT$XCU segment 200..207: headers H1 H2 H3 H5 H4 H6). The TU also holds the
 // folded Slot1 of C_vt_003AC0E8 (0x7F9C0), whose own methods are at 0x70BF0.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
 #include "game/savegame.h"
 #include "frontend/widgetmgr.h"
@@ -22,6 +43,15 @@
 #include "frontend/loadscreen.h"                // FeStartScreenForward (0x63A80)
 #include "frontend/online/screens_C_vt_003ABE34.h"      // FeStartScreenBack (0x63B00)
 #include "audio/soundmgr.h"
+
+// The file's own constants, in the game's order (row 219 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMessageHoldSeconds = 1.0f;
+
+const CVec2 kPicturePosition(250.0f, 100.0f);                           // 0x00403A40
+const CVec2 kPictureSize(350.0f, 280.0f);                               // 0x00403A48
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants219(float r) { return r * krPopupWidth; }
 
 // The screen objects touched below (two state words after the vtable).
 struct SScreenState
@@ -57,79 +87,49 @@ void ConfirmNameEntry(SNameEntryFlow *s);
 // 0x80270: hides the hint widget again (tail jump to its Release).
 void HideHintWidget();
 
-// FUNCTION: 0x0007f9c0
-// Slot 1 of C_vt_003AC0E8 (vtable 0x3AC0E8): just resets the save flows (a tail jump).
-void C_vt_003AC0E8::Slot1()
+// FUNCTION: 0x0007f040
+bool OpenNameEntry(SNameEntryFlow *s)
 {
-    ResetSaveFlows();
-}
-
-// FUNCTION: 0x0007f9d0
-// (matched in esc88 once the harness Release 0xD5AD0 stand-in became a leaf that never writes ECX:
-// case 5 pushes the hint widget address from ECX kept across the call.)
-// Shows the message box (and hint) for save-flow `kind` (0..15): the text from the text bank, the
-// space shortfall formatted in for kind 2; most kinds end with the hint at 0x109.
-void ShowSaveMessage(SNameEntryFlow *s, int kind)
-{
+    SetCurrentScreen(s);
+    g_widgetMgr.m_w0000.Open(1);
+    g_widgetMgr.m_w0A7C.Refresh();
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x100;
+    s->text = text;
+    unsigned short **row = s->rows;
+    int n = 3;
+    do {
+        unsigned short *r = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x12;
+        *row++ = r;
+    } while (--n);
+    if (s->m_04)
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x195]);
+    else
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x193]);
+    s->m_24 = 0.0f;
+    if (s->m_04) {
+        s->sub = 0xF;
+        if (g_widgetMgr.m_w68F0.m_active)
+            g_widgetMgr.m_w68F0.Release();
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0xC00], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        g_widgetMgr.m_w0F40.Func_CD7F0();
+        return true;
+    }
+    s->sub = 0;
     if (g_widgetMgr.m_w68F0.m_active)
         g_widgetMgr.m_w68F0.Release();
-    switch (kind) {
-    case 3:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x86], 1, 0);
-        break;
-    case 0:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
-        HideHintWidget();
-        return;
-    case 4:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C0], 0, 0);
-        HideHintWidget();
-        return;
-    case 5:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8BB], 0, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
-        return;
-    case 6:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8AE], 0, 0);
-    case 9:
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
-        return;
-    case 10:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BE], 1, 0);
-        break;
-    case 2: {
-        g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
-        int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
-        FormatInt(&missing, s->text, g_textBank->strings[0x85]);
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, s->text, 1, 0);
-        break;
-    }
-    case 11:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x88], 1, 0);
-        break;
-    case 14:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
-        return;
-    case 15:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BD], 1, 0);
-        break;
-    case 13:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0xC00], 1, 0);
-        break;
-    default:
-        return;
-    }
+    g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+    StartLoad();
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    return true;
 }
+void ShowSaveMessage(SNameEntryFlow *s, int kind);
 
 // 0x80170: replaces the message box with prompt 6 (style off).
 void ShowPrompt6Off();
@@ -413,7 +413,7 @@ void C_vt_003ABF54::Slot0()
         break;
     case 6:
         s->m_24 = *(MATCH_VOLATILE float *)&g_timeStep + s->m_24;
-        if (s->m_24 > 1.0f) {
+        if (s->m_24 > krMessageHoldSeconds) {
             s->sub = 7;
             s->m_24 = 0.0f;
             if (s->m_04)
@@ -422,6 +422,80 @@ void C_vt_003ABF54::Slot0()
         }
         break;
     }
+}
+
+// FUNCTION: 0x0007f9c0
+// Slot 1 of C_vt_003AC0E8 (vtable 0x3AC0E8): just resets the save flows (a tail jump).
+void C_vt_003AC0E8::Slot1()
+{
+    ResetSaveFlows();
+}
+
+// FUNCTION: 0x0007f9d0
+// (matched in esc88 once the harness Release 0xD5AD0 stand-in became a leaf that never writes ECX:
+// case 5 pushes the hint widget address from ECX kept across the call.)
+// Shows the message box (and hint) for save-flow `kind` (0..15): the text from the text bank, the
+// space shortfall formatted in for kind 2; most kinds end with the hint at 0x109.
+void ShowSaveMessage(SNameEntryFlow *s, int kind)
+{
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    switch (kind) {
+    case 3:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x86], 1, 0);
+        break;
+    case 0:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
+        HideHintWidget();
+        return;
+    case 4:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C0], 0, 0);
+        HideHintWidget();
+        return;
+    case 5:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8BB], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        return;
+    case 6:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8AE], 0, 0);
+    case 9:
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        return;
+    case 10:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BE], 1, 0);
+        break;
+    case 2: {
+        g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
+        int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
+        FormatInt(&missing, s->text, g_textBank->strings[0x85]);
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, s->text, 1, 0);
+        break;
+    }
+    case 11:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x88], 1, 0);
+        break;
+    case 14:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        return;
+    case 15:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BD], 1, 0);
+        break;
+    case 13:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0xC00], 1, 0);
+        break;
+    default:
+        return;
+    }
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
 }
 
 // FUNCTION: 0x0007fc60
@@ -686,47 +760,4 @@ void HideHintWidget()
 {
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-}
-
-// FUNCTION: 0x0007f040
-bool OpenNameEntry(SNameEntryFlow *s)
-{
-    SetCurrentScreen(s);
-    g_widgetMgr.m_w0000.Open(1);
-    g_widgetMgr.m_w0A7C.Refresh();
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x100;
-    s->text = text;
-    unsigned short **row = s->rows;
-    int n = 3;
-    do {
-        unsigned short *r = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x12;
-        *row++ = r;
-    } while (--n);
-    if (s->m_04)
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x195]);
-    else
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x193]);
-    s->m_24 = 0.0f;
-    if (s->m_04) {
-        s->sub = 0xF;
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0xC00], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-        g_widgetMgr.m_w0F40.Func_CD7F0();
-        return true;
-    }
-    s->sub = 0;
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    StartLoad();
-    g_widgetMgr.m_w0F40.Func_CD7F0();
-    return true;
 }

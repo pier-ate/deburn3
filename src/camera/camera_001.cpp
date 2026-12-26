@@ -1,48 +1,31 @@
 // Event and track tables, part 1 (provisional; config/tu_split.csv tu 430, 0x1585A0-0x1586F0,
 // .CRT$XCU segment 411; header blocks H1 H2).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "cg1/cgsid.h"
 #include "camera/tracktables.h"
 
-// 0x0039E828: the bonus events, 0-terminated. The game folds g_bonusEvents[0] to immediates in IsBonusEvent
-// (`mov esi,0x768040D4 / mov ecx,0x135D8070`), so the table needs its initialiser here (esc682, g2).
-extern const CgsID g_bonusEvents[] = {
-#include "bonusevents.inc"
+// The file's own constants, in the game's order (row 420 of config/xcu/header_profiles.csv; q7x): twenty of each, for the crash events (two
+// per place) and what they give. No function of this file reads them; the readers are in the front end.
+extern const signed char g_unread39E960[20] = {         // 0x0039E960 track of each event, as g_milestoneTrack; no reader found
+    4, 4, 2, 2, 0, 0, 12, 12, 14, 14, 16, 16, 18, 18, 28, 28, 30, 30, 32, 32,
 };
-
-// FUNCTION: 0x001585a0
-bool IsBonusEvent(CgsID id)
-{
-    for (int i = 0; g_bonusEvents[i]; i++) {
-        if (g_bonusEvents[i] == id)
-            return true;
-    }
-    return false;
-}
-
-// FUNCTION: 0x001585f0
-int GetEventTextId(int type, bool title)
-{
-    if (title)
-        return g_eventTexts[type].title;
-    return g_eventTexts[type].subtitle;
-}
-
-// FUNCTION: 0x00158610
-// The index is stepped through a reference: LTCG then does not treat the call as pure, and the caller 0xDF960 keeps no
-// register over it, as in the game (i2w: 0xDF960 99 -> 8 with this body).
-bool IsSpecialEvent(CgsID id)
-{
-    int i;
-    int &n = i;
-    n = 0;
-    for (; i < NUM_SPECIAL_EVENTS; i++) {
-        if (id == g_specialEvents[i])
-            return true;
-    }
-    return false;
-}
+extern const int g_messageTextIds[20] = {               // 0x0039E978 text id of a racer's message (hud/C_vt_003AB374.cpp, C_vt_003ABFEC.cpp)
+    1687, 1689, 1691, 1693, 1695, 1697, 1699, 1701, 1703, 1705, 1707, 1709, 1711, 1713, 1715, 1717, 1719, 1721, 1723, 1725,
+};
+// 0x0039E9C8 g_modeTextIdsOff2, 20 ints: still defined in frontend/widgets/C_vt_003AB570.cpp
+// 0x0039EA18 g_goalTextIds, 20 ints: still defined in frontend/screens/awarddebug.cpp
+extern const int g_feIconRemapTable[20] = {             // 0x0039EA68 icon of a kind 2 entry (GetFeIcon 0xF91D0)
+    12, 13, 4, 5, 16, 17, 18, 19, 0, 1, 10, 11, 14, 15, 6, 7, 2, 3, 8, 9,
+};
+// frontend/feicons.h declares it `extern int g_feIconRemap[]`
+#pragma comment(linker, "/alternatename:?g_feIconRemap@@3PAHA=?g_feIconRemapTable@@3QBHB")
 
 // FUNCTION: 0x00158640
 int FindTrackIndex(CgsID id)
@@ -83,23 +66,4 @@ int GetTrackRegion(int index)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const CEventText g_eventTexts[73] = {             // 0x0039E348
-    { -1, 2751, 247 }, { 3084, 3073, 3109 }, { -1, 2752, 249 }, { -1, 2753, 278 }, { 2694, 2755, 270 }, { 3085, 2754, 2473 },
-    { 2695, 2756, 251 }, { 3086, 3074, 2473 }, { 2696, 2757, 251 }, { 2697, 2758, 2857 }, { 2698, 2759, 272 },
-    { 2699, 2760, 271 }, { 2700, 2761, 252 }, { 2701, 3075, 2473 }, { 2702, 2763, 279 }, { 3087, 3076, 3112 },
-    { 2703, 2765, 247 }, { 3088, 2764, 2473 }, { 2704, 2766, 247 }, { 2705, 2767, 272 }, { 2706, 2768, 250 }, { 2707, 2769, 273 },
-    { 2708, 2770, 2858 }, { 2709, 2771, 273 }, { 2710, 2772, 247 }, { 2711, 2773, 278 }, { 2713, 2775, 250 }, { 2712, 2774, 247 },
-    { 3089, 3077, 2473 }, { 2714, 2777, 247 }, { 3090, 2776, 2473 }, { 2715, 2778, 278 }, { 3091, 3078, 2473 },
-    { 2716, 2780, 251 }, { 2717, 2781, 272 }, { 2718, 2783, 252 }, { 2719, 2784, 2859 }, { 2720, 2785, 272 }, { 2721, 2786, 249 },
-    { 2722, 2787, 279 }, { 2723, 2788, 247 }, { 2724, 2789, 252 }, { 3092, 3079, 3112 }, { 2725, 2790, 252 }, { 2726, 2791, 270 },
-    { 2727, 2792, 279 }, { 2729, 2795, 251 }, { 2730, 2796, 278 }, { 2728, 2793, 279 }, { 3093, 2794, 2473 }, { 2731, 2797, 271 },
-    { 3094, 3080, 2473 }, { 2732, 2799, 273 }, { 2733, 2800, 2860 }, { 2734, 2801, 273 }, { 2735, 2802, 250 },
-    { 3095, 3081, 3110 }, { 2736, 2803, 252 }, { 2737, 2804, 247 }, { 2738, 2805, 247 }, { 2739, 2806, 278 }, { 2740, 2807, 251 },
-    { 2741, 2808, 251 }, { 2742, 2809, 252 }, { 2743, 2810, 270 }, { 2744, 2811, 271 }, { 2745, 2812, 250 }, { 2746, 2813, 251 },
-    { 2747, 2814, 279 }, { 3096, 2815, 3112 }, { 2748, 2816, 2861 }, { 2749, 3082, 2473 }, { 2750, 2818, 2862 },
-};
-extern const int g_trackNameIds[NUM_TRACKS] = {          // 0x0039EE00
-    1259, 1259, 1260, 1260, 1261, 1261, 1263, 1263, 1264, 1264, 1265, 1265, 1266, 1266, 1267, 1267, 1268, 1268, 1269,
-    1269, 1270, 1270, 1271, 1271, 1272, 1272, 1273, 1273, 1274, 1274, 1275, 1275, 1276, 1276, 1277, 1277,
-};
 // ==== end of data ====

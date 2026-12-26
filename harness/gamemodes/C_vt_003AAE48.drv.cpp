@@ -1,3 +1,9 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
+#define NEED_SLOT63
+#define NEED_BOTHKINDZERO
+#define NEED_GETQUERYVALUE
+#define HAVE_RESETFORRACE
+#define HAVE_SLOT60
 // Harness driver for src/gamemodes/C_vt_003AAE48.cpp. The targets are virtual (thiscall); the
 // objects are constructed here so the vtables exist. Stand-ins for the base status table.
 #include "common/conv.h"
@@ -9,13 +15,14 @@
 
 // The real state-machine base (0x1B4170-0x1B42E0).
 #include "../../src/cg1/fs/statemachine.cpp"
+#include "core/conv.h"
+#include "game/racers.h"
+#include "gamemodes/gamemode.h"
+#include "gamemodes/carparts.h"
 
 static void (*volatile g_fp)();
 static void (*volatile g_lib)(void *);
 volatile int g_sink;
-
-void CStateMachine::Update() { g_fp(); }
-void CStateMachine::SetState(CgsID, int) { CONV_STACK_THIS(); g_fp(); }
 extern "C" void __stdcall XPhysicalFree(void *address) { g_lib(address); }
 void *volatile harness_pin_free = (void *)&XPhysicalFree;
 
@@ -34,11 +41,12 @@ int  CStatusTable::TryLock(int type, int index) { g_fp(); return m_rec014.size +
 void CStatusTable::SetDone(int type, int index) { g_fp(); m_rec014.busy = type + index; }
 int  CStatusTable::GetValue(int type) { g_fp(); return m_rec014.size + type; }
 
-class C_vt_003AAE28 : public CStateMachine
-{
-public:
-    virtual void Init(int context, const CStateEntry *table, CStateClock *clock);
-};
+#include "gamemodes/saveflow.h"         // C_vt_003AAE28
+#include "core/inobject.h"
+#include "game/raceobj.h"
+#include "gamemodes/racestats.h"
+#include "game/savegame.h"
+#include "common/pin.h"
 struct C_vt_003AAE48 : CStatusTable
 {
     virtual void V00();
@@ -73,4 +81,186 @@ extern "C" __declspec(dllexport) int HarnessEntry(CStatusTable *t, int type, int
     t->Update();
     t->SetDone(type, index);
     return t->TryLock(type, index) + t->GetValue(type) + g_status.GetOwnerValue(type, index);
+}
+
+// ---- the driver of gamemodes_003.cpp before the merge (tools/filemerge.py) ----
+static int  g_det1, g_det2;
+float       g_sink3;
+
+// 0x12B280: this=ESI, car=EAX, three stack arguments, ret 0xC.
+void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float duration)
+{
+    CONV_STACK(part); CONV_STACK(intensity); CONV_STACK(duration);
+    m_car = car;
+    g_fp();
+    m_a = m_b;
+    m_c = m_a;
+    g_sink3 = intensity + duration;
+}
+
+// 0x12AD60: this=EBX, car=EAX, four stack arguments, ret 0x10.
+// (NOT yet reproduced: this lands in EDI/ESI here; see docs/research/wave4-gameplay.md.)
+void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration)
+{
+    CONV_STACK(id); CONV_STACK(intensity); CONV_STACK(duration);
+    m_b = car;
+    g_fp();
+    __asm { xor esi, esi }              // uses ESI and EDI itself, so `this` is homed in EBX
+    __asm { xor edi, edi }
+    m_a = m_b;
+    m_c = m_a;
+    g_sink3 = intensity + duration;
+}
+
+// 0x125A50: car on the stack, part in ESI, ret 4.
+void __stdcall DetachPart(CCarEntity *car, int part)
+{
+    CONV_STACK(car);
+    g_fp();
+    g_det1 = part;
+    g_det2 = part + 1;
+    g_fp();
+    g_det1 += part;
+}
+
+void DetachNextPart(CRacer *racer);
+void UpdateCarParts();
+
+// The game's sites (OnV25+0x89, V25+0x89) load the racer from a mode block: mov eax,[edi+0x13f4].
+struct SDetachOwner { char pad[0x13F4]; CRacer *racer; };
+static __declspec(noinline) void DetachFromOwner(SDetachOwner *owner)
+{
+    DetachNextPart(owner->racer);
+    g_fp();
+}
+// The game has two such sites (OnV25 in gamemodes_007, V25 in gamemodes_013).
+static __declspec(noinline) void DetachFromOwner2(SDetachOwner *owner)
+{
+    DetachNextPart(owner->racer);
+    g_fp();
+    g_det2 = 0;
+}
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_003(SDetachOwner *owner)
+{
+    DetachFromOwner(owner);
+    DetachFromOwner2(owner);
+    UpdateCarParts();
+}
+
+// ---- the driver of gamemodes_004.cpp before the merge (tools/filemerge.py) ----
+void CRacerSlotObject::Slot0() {}
+void CRacerSlotObject::Slot1() {}
+void CRacerSlotObject::Slot2() {}
+void CRacerSlotObject::OnBoostRefilled() { g_sink++; }
+CRacerSlotObject g_slotObject;
+
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3GameMode *mode, CRacer *racer, CModeQuery *q)
+{
+    int v;
+    mode->GetQueryValue(0, q, &v);
+    g_sink += v;
+    // 0x25623 / 0x256DD: racer in EDX.
+    RefillBoost(racer);
+    RefillBoost(racer + 1);
+}
+
+// ---- the driver of gamemodes_005.cpp before the merge (tools/filemerge.py) ----
+extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
+void CLink::V00() {}
+void CLink::V01() {}
+void CLink::V02() {}
+void CLink::V03() {}
+void CLink::V04() {}
+void CLink::V05() {}
+int  CLink::GetLapCount() { return 0; }
+#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3GameMode *)  // 0x004D4D4C
+#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3GameMode *)  // 0x004D4DFC
+SProfileRecord *g_profile;              // 0x44CFBC
+extern CRaceStats g_raceStats;
+void *volatile harness_escape[] = { &g_profile, &g_raceStats, &g_raceState };
+
+// 0x1B4A0 stand-in, shaped like the original: this=EAX, event=EDX, flag in BL (the remaining byte
+// register; ECX is the body's temporary), no calls.
+unsigned char g_statFlagA, g_statFlagB;
+int g_statShift, g_statBits;
+void CRaceStats::Record(const CRaceEvent *event, bool flag)
+{
+    g_statBits <<= g_statShift;         // ECX busy at entry (shift count): event=EDX, flag=BL
+    if (event->racer != g_raceState.racerPool)
+        return;
+    if (flag)
+        counts[10]++;
+    else
+        counts[9]++;
+    if (((const char *)event)[0x13D9] && *(int *)((const char *)event + 0x13E0)) {
+        counts[8]++;
+        if (!flag)
+            counts[1]++;
+    }
+    if (((const char *)event)[0x13D8] && !flag)
+        counts[5]++;
+    if (g_statFlagA)
+        counts[7]++;
+    if (g_statFlagB && !flag)
+        counts[6]++;
+}
+
+// 0x1D2C0 stand-in, shaped like the original: set=EDX, goal=EDI (read at the start and the end),
+// ESI and ECX as temporaries, result in AL.
+int      g_goalTypes[kNumGoals];        // 0x0039FBB0
+unsigned g_goalTargets[kNumGoals];      // 0x0039FC00
+bool IsGoalMet(const CGoalSet *set, int goal)
+{
+    bool met = false;
+    unsigned v = 0;
+    switch (g_goalTypes[goal]) {
+    case 0:
+        v = set->values[5];
+        if (g_raceStats.counts[13] > v)
+            v = g_raceStats.counts[13];
+        break;
+    case 1:
+        v = set->values[0];
+        if (g_raceStats.counts[0] > v)
+            v = g_raceStats.counts[0];
+        break;
+    case 2:
+        v = set->values[3];
+        if (g_raceStats.counts[3] > v)
+            v = g_raceStats.counts[3];
+        break;
+    case 3:
+        v = set->values[1];
+        if (g_raceStats.counts[1] > v)
+            v = g_raceStats.counts[1];
+        break;
+    case 4:
+        v = set->values[2] + g_raceStats.counts[4] + g_raceStats.counts[6];
+        break;
+    }
+    if ((int)v >= (int)g_goalTargets[goal])
+        met = true;
+    return met;
+}
+
+// 0x278BF / 0x29DFB: overrides that pass their own two stack arguments through.
+class CModeCaller : public CB3GameMode
+{
+public:
+    virtual bool V45();
+    void Caller(const CRaceEvent *event, CRacer *racer)
+    {
+        RecordGoals(event, racer);
+    }
+};
+bool CModeCaller::V45() { return false; }
+CModeCaller g_modeCaller;
+typedef void (CB3GameMode::*PFN_RecordGoals)(const CRaceEvent *, CRacer *);
+PIN_METHOD(CB3GameMode, RecordGoals, PFN_RecordGoals);
+
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_005(CModeCaller *mode, const CRaceEvent *e, CRacer *r)
+{
+    mode->Caller(e, r);
+    mode->ResetForRace();
+    g_sink += mode->Slot60(g_sink);
 }

@@ -4,14 +4,9 @@
 #include "common/conv.h"
 #include "common/pin.h"
 
-extern const CgsID  g_events[kNumEvents] = { 1 };
-static const CgsID  s_group[4] = { 2 };
-extern const CgsID *const g_eventGroups[kNumEventGroups] = { s_group };
 extern const int    g_eventGroupSizes[kNumEventGroups] = { 3 };
-extern const int    g_eventKinds[kNumEvents] = { 4 };
 extern const signed char g_eventRank[kNumEvents] = { 5 };
 extern const CgsID  g_trackVariants[kNumTrackVariants] = { 6 };
-extern const CgsID  g_courses[kNumCourses + 2] = { 7 };
 int  g_courseEventCount[kNumCourses];
 
 static void (*volatile g_fp)();

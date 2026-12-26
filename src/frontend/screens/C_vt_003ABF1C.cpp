@@ -1,9 +1,35 @@
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 243 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants243(float r) { return r * krPopupWidth; }
 #include "core/vec2.h"
 #include "core/rdataconst.h"
 // Front-end screen C_vt_003ABF1C (config/tu_split.csv tu 241, 0x8C920-0x8D630, g_screenMgr+0x2340;
 // .CRT$XCU segment 230: headers H1 H2 H3 H5 H4 H6). Start (0x8C920) is not decompiled yet. (p13_fe)
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menudesc.h"
@@ -20,50 +46,9 @@
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
-// FUNCTION: 0x0008cdb0
-// The `and esp,-8; push ecx` frame: a deleted CVec2 (CONV_ALIGN_OBJ) in a virtual (never aligned entry) that calls
-// aligned-mode callees (esc34); the `sub eax,0; dec eax` dispatch is a switch.
-// Per-frame update: while the screen is in phase 5, runs the step for its sub-state.
-void C_vt_003ABF1C::Slot0()
-{
-    CONV_ALIGN_OBJ();
-    if (g_feFade.m_phase == 5) {
-        switch (*(int *)((char *)this + 0x6c4)) {
-        case 0:
-            Func_8CDF0();
-            break;
-        case 1:
-            Func_8D020();
-            break;
-        }
-    }
-}
+#include "profile/calculateddata.h"
 
-// FUNCTION: 0x0008d590 (matches with SetItem's int-`on` overload; the driver's stand-in was the bool one)
-// Sets the options menu up with this screen's items and switches the first item off.
-void C_vt_003ABF1C::ShowMenu(unsigned short count)
-{
-    CONV_STACK(count);
-    char *p = (char *)this;
-    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
-    header->count = count;
-    header->columns = 1;
-    unsigned char style = (unsigned char)p[0x6b0];
-    SMenuBody *body = (SMenuBody *)(p + 0x28);
-    body->title = g_textBank->strings[699];
-    body->items = p + 0x518;
-    body->style = style;
-    body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = 0;
-    body->m_04 = 0;
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6bc);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
-    }
-}
+#include "frontend/randomunlock.h"      // PickRandomUnlocked, g_vehicleIds
 
 // COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. C_vt_003AC0F8).
 static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char m_0e, int m_10)
@@ -75,86 +60,6 @@ static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *tit
     b->m_0e = m_0e;
     b->m_10 = m_10;
     b->m_04 = 0;
-}
-
-// COption::InitRange (0x78D90) inlined: a range entry over min..max.
-static __forceinline void InitBodyRange(SMenuBody *b, const COptionRange *range, const unsigned short *title, unsigned char m_0e, int m_10)
-{
-    b->title = title;
-    b->items = (void *)range;
-    b->style = (unsigned char)(range->max - range->min);
-    b->kind = 5;
-    b->m_0e = m_0e;
-    b->m_10 = m_10;
-    b->m_04 = 0;
-}
-
-// FUNCTION: 0x0008d330 ?ShowMenuThree@C_vt_003ABF1C@@QAEXG@Z
-// The bodies are the inlined InitChoice/InitRange; body2 gets a whole InitChoice per arm (m_0e 0 or 1), which
-// keeps the game's jle diamond (one conditional m_0e store becomes setle: esc49_setcc).
-// The three-column variant of ShowMenuTwo: a third body (+0x50, kind 5) over the items at +0xc8.
-void C_vt_003ABF1C::ShowMenuThree(unsigned short count)
-{
-    CONV_STACK(count);
-    char *p = (char *)this;
-    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
-    header->count = count;
-    header->columns = 3;
-    SMenuBody *body = (SMenuBody *)(p + 0x28);
-    InitBodyChoice(body, g_textBank->strings[685], p + 0xdc, (unsigned char)p[0xec], 0, 0);
-    SMenuBody *body2 = (SMenuBody *)(p + 0x3c);
-    int style2 = *(int *)(p + 0x1e0);
-    if (style2 > 1)
-        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
-    else
-        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
-    InitBodyRange((SMenuBody *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[691], 0, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
-    }
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
-    }
-    type = g_widgetMgr.m_w0B9C.Items()[2].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6c0);
-        g_widgetMgr.m_w0B9C.SetItem(2, on, g_fe_572104[type]);
-    }
-}
-
-// FUNCTION: 0x0008d490 ?ShowMenuTwo@C_vt_003ABF1C@@
-// The two-column variant of ShowMenu: a second body (+0x3C) with its own items (+0x190) and style (+0x1E0).
-void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
-{
-    CONV_STACK(count);
-    char *p = (char *)this;
-    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
-    header->count = count;
-    header->columns = 2;
-    SMenuBody *body = (SMenuBody *)(p + 0x28);
-    InitBodyChoice(body, g_textBank->strings[685], p + 0xdc, (unsigned char)p[0xec], 0, 0);
-    SMenuBody *body2 = (SMenuBody *)(p + 0x3c);
-    int style2 = *(int *)(p + 0x1e0);
-    if (style2 > 1)
-        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
-    else
-        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
-    }
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
-    }
 }
 
 // The menu for mode 2: the same body. Start keeps two separate arms that both call 0x8D490, as it has two equal mode
@@ -186,208 +91,9 @@ void C_vt_003ABF1C::ShowMenuMode2(unsigned short count)
         g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
     }
 }
-
-#include "profile/calculateddata.h"
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 CgsID PickRandomTrackB();               // 0x9AC40 (C_vt_003ABECC)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
-
-static const int kStateMode0[3]  = { 0, 1, 3 };         // 0x392808
-static const int kStateMode1[2]  = { 0, 1 };            // 0x392814
-static const int kStateMode2[2]  = { 0, 1 };            // 0x39281C
-static const int kStateMode3[1]  = { 2 };               // 0x392824
-
-// FUNCTION: 0x0008d020 ?Func_8D020@C_vt_003ABF1C@@
-// Left/right on the selected row of the event-setup screen (this on the stack, ret 4): changes the
-// row's value (wrapping), refreshes its item and, for the track row, rebuilds the track list
-// (0x79590 is the same step on the other event screen).
-void C_vt_003ABF1C::Func_8D020()
-{
-    CONV_STACK_THIS();
-    char *p = (char *)this;
-    int mode = *(int *)(p + 0x20);
-    int *cur;
-    int hi;
-    int lo;
-    int variant;
-    switch (mode) {
-    default:
-        variant = kStateMode0[*(unsigned short *)(p + 0x24)];
-        break;
-    case 3:
-        variant = kStateMode3[*(unsigned short *)(p + 0x24)];
-        break;
-    case 2:
-        variant = kStateMode2[*(unsigned short *)(p + 0x24)];
-        break;
-    case 1:
-        variant = kStateMode1[*(unsigned short *)(p + 0x24)];
-        break;
-    }
-
-    switch (variant) {
-    default:
-        hi = *(int *)(p + 0xEC);
-        cur = (int *)(p + 0x6B4);
-        lo = 0;
-        break;
-    case 3:
-        cur = (int *)(p + 0x6C0);
-        lo = *(unsigned short *)(p + 0xC8);
-        hi = *(unsigned short *)(p + 0xCA) + 1;
-        break;
-    case 2:
-        hi = *(int *)(p + 0x6B0);
-        cur = (int *)(p + 0x6BC);
-        lo = 0;
-        break;
-    case 1:
-        hi = *(int *)(p + 0x1E0);
-        cur = (int *)(p + 0x6B8);
-        lo = 0;
-        break;
-    }
-
-    int old = *cur;
-    CPad *pads[kNumPads];
-    g_game.input.GetPads(pads, 0);
-    bool left = false;
-    for (char i = 0; i < kNumPads; i++) {
-        if (pads[i] && pads[i]->menu.rep[kMenuLeft].pressed) {
-            left = true;
-            break;
-        }
-    }
-    if (left) {
-        if (--*cur < lo)
-            *cur = hi - 1;
-    } else if (g_game.input.MenuRight(0)) {
-        if (++*cur >= hi)
-            *cur = lo;
-    }
-    if (*cur == old)
-        return;
-
-    int row = *(unsigned short *)(p + 0x24);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[row].type;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(row, *cur, g_fe_572104[type]);
-    if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::Func_141400 inlined
-        g_sfx.m_verticalStarted = true;
-        if (g_sfx.m_enabled)
-            SfxPlayInline(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
-        else
-            SfxPlayInline(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
-    }
-    if (variant != 0)
-        return;
-
-    if (*(int *)(p + 0x6B4) == 0) {
-        *(CgsID *)(p + 0xF0) = PickRandomTrackB();
-        *(int *)(p + 0x1E0) = 1;
-    } else {
-        int region = *(int *)(p + 0xCC + *(int *)(p + 0x6B4) * 4);
-        *(CgsID *)(p + 0xF0) = PickRandomTrackInRegion(region);
-        *(int *)(p + 0x1E0) = 1;
-        for (int i = 0; i < g_game.trackList.count; i++) {
-            CgsID id = g_game.trackList.ids[i];
-            if (g_game.trackList.Find(id) < 0)
-                continue;
-            int t = FindTrackIndex(id);
-            if (t != -1 && !g_calculatedData.m_trackOpen[t])
-                continue;
-            if (g_game.trackList.GetRegion(id) != region)
-                continue;
-            *(CgsID *)(p + 0xF0 + *(int *)(p + 0x1E0) * 8) = id;
-            int index = FindTrackIndex(id);
-            *(int *)(p + 0x190 + *(int *)(p + 0x1E0) * 4) = index > -1 ? g_optionTextIds[index] : 0x4E9;
-            (*(int *)(p + 0x1E0))++;
-        }
-    }
-    *(int *)(p + 0x6B8) = 0;
-    mode = *(int *)(p + 0x20);
-    if (mode >= 0 && mode <= 2) {
-        g_widgetMgr.m_w0B9C.SetItemEnabled(1, *(int *)(p + 0x1E0) > 1);
-        type = g_widgetMgr.m_w0B9C.Items()[1].type;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x6B8), g_fe_572104[type]);
-    }
-}
-
-// esc683: the move cue through an inline candidate, like this file's Play calls (sfxplayer.h's SfxPlayInline):
-// Func_8CDF0 runs under Slot0's realigned frame, and its direct sound calls took FindSound 0x1C9E50's id out
-// of EBX for the whole program (hubscan depth 2; stubbing named Slot0 and this function). esc568's rule, one
-// level below the holder: wrapping Slot0's own calls loses its provider frame (esc577).
-static __forceinline void EventMoveCue()
-{
-    g_sfx.Func_141400();
-}
-
-// FUNCTION: 0x0008cdf0 ?Func_8CDF0@C_vt_003ABF1C@@
-// Phase-5 step in state 0: accept starts the selected event (mode 3 looks its track up from the
-// event table at +0x1E8, otherwise the entry at +0xF0), back leaves with the back cue, up/down
-// move the selection (+0x24 of the +0x26 entries) with the move cue, left/right enter state 1.
-void C_vt_003ABF1C::Func_8CDF0()
-{
-    char *p = (char *)this;
-    unsigned short *selected = (unsigned short *)(p + 0x24);
-    unsigned short *count = (unsigned short *)(p + 0x26);
-    if (g_game.input.MenuAccept(0)) {
-        if (*(int *)(p + 0x20) == 3) {
-            int index = *(int *)(p + 0x6bc);
-            *(CgsID *)(p + 0x10) = *(CgsID *)(p + 0x1e8 + index * 8);
-            *(CgsID *)(p + 0x8) = GetEventTrack(*(CgsID *)(p + 0x10));
-            *(int *)(p + 0x18) = 0;
-        } else {
-            int index = *(int *)(p + 0x6b8);
-            *(CgsID *)(p + 0x8) = *(CgsID *)(p + 0xf0 + index * 8);
-            *(int *)(p + 0x10) = 0;
-            *(int *)(p + 0x14) = 0;
-            *(int *)(p + 0x18) = *(int *)(p + 0x6c0);
-        }
-        g_feFade.m_pad = g_game.input.m_b38;
-        g_feFade.m_result = 0;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 3;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
-            else
-                SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
-        }
-        return;
-    }
-    if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 4;
-        if (!g_sfx.m_backStarted) {
-            g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                SfxPlayInline(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-            else
-                SfxPlayInline(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
-        }
-        return;
-    }
-    if (g_game.input.MenuUp(0) && *selected != 0) {
-        (*selected)--;
-        EventMoveCue();
-        return;
-    }
-    if (g_game.input.MenuDown(0) && (int)*selected + 1 < (int)*count) {
-        (*selected)++;
-        EventMoveCue();
-        return;
-    }
-    if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
-        Func_8D020();
-}
-
-#include "frontend/randomunlock.h"      // PickRandomUnlocked, g_vehicleIds
 
 // CIdList::GetRegion as Start expands it. The name buffer must hold CgsIDToString's 13 bytes (12 characters + NUL):
 // the game's is 16 (frame 0x18; `lea edi,[esp+0x1c]` at 0x8CAA1 after 3 pushes and the 8-byte id argument is
@@ -537,6 +243,326 @@ bool C_vt_003ABF1C::Start(int mode)
     g_widgetMgr.m_w0A7C.Refresh();
     *(int *)(p + 0x6C4) = 0;
     return true;
+}
+
+// FUNCTION: 0x0008cdb0
+// The `and esp,-8; push ecx` frame: a deleted CVec2 (CONV_ALIGN_OBJ) in a virtual (never aligned entry) that calls
+// aligned-mode callees (esc34); the `sub eax,0; dec eax` dispatch is a switch.
+// Per-frame update: while the screen is in phase 5, runs the step for its sub-state.
+void C_vt_003ABF1C::Slot0()
+{
+    CONV_ALIGN_OBJ();
+    if (g_feFade.m_phase == 5) {
+        switch (*(int *)((char *)this + 0x6c4)) {
+        case 0:
+            Func_8CDF0();
+            break;
+        case 1:
+            Func_8D020();
+            break;
+        }
+    }
+}
+
+// esc683: the move cue through an inline candidate, like this file's Play calls (sfxplayer.h's SfxPlayInline):
+// Func_8CDF0 runs under Slot0's realigned frame, and its direct sound calls took FindSound 0x1C9E50's id out
+// of EBX for the whole program (hubscan depth 2; stubbing named Slot0 and this function). esc568's rule, one
+// level below the holder: wrapping Slot0's own calls loses its provider frame (esc577).
+static __forceinline void EventMoveCue()
+{
+    g_sfx.Func_141400();
+}
+
+// FUNCTION: 0x0008cdf0 ?Func_8CDF0@C_vt_003ABF1C@@
+// Phase-5 step in state 0: accept starts the selected event (mode 3 looks its track up from the
+// event table at +0x1E8, otherwise the entry at +0xF0), back leaves with the back cue, up/down
+// move the selection (+0x24 of the +0x26 entries) with the move cue, left/right enter state 1.
+void C_vt_003ABF1C::Func_8CDF0()
+{
+    char *p = (char *)this;
+    unsigned short *selected = (unsigned short *)(p + 0x24);
+    unsigned short *count = (unsigned short *)(p + 0x26);
+    if (g_game.input.MenuAccept(0)) {
+        if (*(int *)(p + 0x20) == 3) {
+            int index = *(int *)(p + 0x6bc);
+            *(CgsID *)(p + 0x10) = *(CgsID *)(p + 0x1e8 + index * 8);
+            *(CgsID *)(p + 0x8) = GetEventTrack(*(CgsID *)(p + 0x10));
+            *(int *)(p + 0x18) = 0;
+        } else {
+            int index = *(int *)(p + 0x6b8);
+            *(CgsID *)(p + 0x8) = *(CgsID *)(p + 0xf0 + index * 8);
+            *(int *)(p + 0x10) = 0;
+            *(int *)(p + 0x14) = 0;
+            *(int *)(p + 0x18) = *(int *)(p + 0x6c0);
+        }
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_result = 0;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_game.input.MenuBack(0)) {
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                SfxPlayInline(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                SfxPlayInline(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_game.input.MenuUp(0) && *selected != 0) {
+        (*selected)--;
+        EventMoveCue();
+        return;
+    }
+    if (g_game.input.MenuDown(0) && (int)*selected + 1 < (int)*count) {
+        (*selected)++;
+        EventMoveCue();
+        return;
+    }
+    if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
+        Func_8D020();
+}
+
+static const int kStateMode0[3]  = { 0, 1, 3 };         // 0x392808
+static const int kStateMode1[2]  = { 0, 1 };            // 0x392814
+static const int kStateMode2[2]  = { 0, 1 };            // 0x39281C
+static const int kStateMode3[1]  = { 2 };               // 0x392824
+
+// FUNCTION: 0x0008d020 ?Func_8D020@C_vt_003ABF1C@@
+// Left/right on the selected row of the event-setup screen (this on the stack, ret 4): changes the
+// row's value (wrapping), refreshes its item and, for the track row, rebuilds the track list
+// (0x79590 is the same step on the other event screen).
+void C_vt_003ABF1C::Func_8D020()
+{
+    CONV_STACK_THIS();
+    char *p = (char *)this;
+    int mode = *(int *)(p + 0x20);
+    int *cur;
+    int hi;
+    int lo;
+    int variant;
+    switch (mode) {
+    default:
+        variant = kStateMode0[*(unsigned short *)(p + 0x24)];
+        break;
+    case 3:
+        variant = kStateMode3[*(unsigned short *)(p + 0x24)];
+        break;
+    case 2:
+        variant = kStateMode2[*(unsigned short *)(p + 0x24)];
+        break;
+    case 1:
+        variant = kStateMode1[*(unsigned short *)(p + 0x24)];
+        break;
+    }
+
+    switch (variant) {
+    default:
+        hi = *(int *)(p + 0xEC);
+        cur = (int *)(p + 0x6B4);
+        lo = 0;
+        break;
+    case 3:
+        cur = (int *)(p + 0x6C0);
+        lo = *(unsigned short *)(p + 0xC8);
+        hi = *(unsigned short *)(p + 0xCA) + 1;
+        break;
+    case 2:
+        hi = *(int *)(p + 0x6B0);
+        cur = (int *)(p + 0x6BC);
+        lo = 0;
+        break;
+    case 1:
+        hi = *(int *)(p + 0x1E0);
+        cur = (int *)(p + 0x6B8);
+        lo = 0;
+        break;
+    }
+
+    int old = *cur;
+    CPad *pads[kNumPads];
+    g_game.input.GetPads(pads, 0);
+    bool left = false;
+    for (char i = 0; i < kNumPads; i++) {
+        if (pads[i] && pads[i]->menu.rep[kMenuLeft].pressed) {
+            left = true;
+            break;
+        }
+    }
+    if (left) {
+        if (--*cur < lo)
+            *cur = hi - 1;
+    } else if (g_game.input.MenuRight(0)) {
+        if (++*cur >= hi)
+            *cur = lo;
+    }
+    if (*cur == old)
+        return;
+
+    int row = *(unsigned short *)(p + 0x24);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[row].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(row, *cur, g_fe_572104[type]);
+    if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::Func_141400 inlined
+        g_sfx.m_verticalStarted = true;
+        if (g_sfx.m_enabled)
+            SfxPlayInline(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+        else
+            SfxPlayInline(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+    }
+    if (variant != 0)
+        return;
+
+    if (*(int *)(p + 0x6B4) == 0) {
+        *(CgsID *)(p + 0xF0) = PickRandomTrackB();
+        *(int *)(p + 0x1E0) = 1;
+    } else {
+        int region = *(int *)(p + 0xCC + *(int *)(p + 0x6B4) * 4);
+        *(CgsID *)(p + 0xF0) = PickRandomTrackInRegion(region);
+        *(int *)(p + 0x1E0) = 1;
+        for (int i = 0; i < g_game.trackList.count; i++) {
+            CgsID id = g_game.trackList.ids[i];
+            if (g_game.trackList.Find(id) < 0)
+                continue;
+            int t = FindTrackIndex(id);
+            if (t != -1 && !g_calculatedData.m_trackOpen[t])
+                continue;
+            if (g_game.trackList.GetRegion(id) != region)
+                continue;
+            *(CgsID *)(p + 0xF0 + *(int *)(p + 0x1E0) * 8) = id;
+            int index = FindTrackIndex(id);
+            *(int *)(p + 0x190 + *(int *)(p + 0x1E0) * 4) = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            (*(int *)(p + 0x1E0))++;
+        }
+    }
+    *(int *)(p + 0x6B8) = 0;
+    mode = *(int *)(p + 0x20);
+    if (mode >= 0 && mode <= 2) {
+        g_widgetMgr.m_w0B9C.SetItemEnabled(1, *(int *)(p + 0x1E0) > 1);
+        type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x6B8), g_fe_572104[type]);
+    }
+}
+
+// COption::InitRange (0x78D90) inlined: a range entry over min..max.
+static __forceinline void InitBodyRange(SMenuBody *b, const COptionRange *range, const unsigned short *title, unsigned char m_0e, int m_10)
+{
+    b->title = title;
+    b->items = (void *)range;
+    b->style = (unsigned char)(range->max - range->min);
+    b->kind = 5;
+    b->m_0e = m_0e;
+    b->m_10 = m_10;
+    b->m_04 = 0;
+}
+
+// FUNCTION: 0x0008d330 ?ShowMenuThree@C_vt_003ABF1C@@QAEXG@Z
+// The bodies are the inlined InitChoice/InitRange; body2 gets a whole InitChoice per arm (m_0e 0 or 1), which
+// keeps the game's jle diamond (one conditional m_0e store becomes setle: esc49_setcc).
+// The three-column variant of ShowMenuTwo: a third body (+0x50, kind 5) over the items at +0xc8.
+void C_vt_003ABF1C::ShowMenuThree(unsigned short count)
+{
+    CONV_STACK(count);
+    char *p = (char *)this;
+    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
+    header->count = count;
+    header->columns = 3;
+    SMenuBody *body = (SMenuBody *)(p + 0x28);
+    InitBodyChoice(body, g_textBank->strings[685], p + 0xdc, (unsigned char)p[0xec], 0, 0);
+    SMenuBody *body2 = (SMenuBody *)(p + 0x3c);
+    int style2 = *(int *)(p + 0x1e0);
+    if (style2 > 1)
+        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
+    else
+        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
+    InitBodyRange((SMenuBody *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[691], 0, 0);
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6b4);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+    }
+    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6b8);
+        g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
+    }
+    type = g_widgetMgr.m_w0B9C.Items()[2].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6c0);
+        g_widgetMgr.m_w0B9C.SetItem(2, on, g_fe_572104[type]);
+    }
+}
+
+// FUNCTION: 0x0008d490 ?ShowMenuTwo@C_vt_003ABF1C@@
+// The two-column variant of ShowMenu: a second body (+0x3C) with its own items (+0x190) and style (+0x1E0).
+void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
+{
+    CONV_STACK(count);
+    char *p = (char *)this;
+    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
+    header->count = count;
+    header->columns = 2;
+    SMenuBody *body = (SMenuBody *)(p + 0x28);
+    InitBodyChoice(body, g_textBank->strings[685], p + 0xdc, (unsigned char)p[0xec], 0, 0);
+    SMenuBody *body2 = (SMenuBody *)(p + 0x3c);
+    int style2 = *(int *)(p + 0x1e0);
+    if (style2 > 1)
+        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
+    else
+        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6b4);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+    }
+    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6b8);
+        g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
+    }
+}
+
+// FUNCTION: 0x0008d590 (matches with SetItem's int-`on` overload; the driver's stand-in was the bool one)
+// Sets the options menu up with this screen's items and switches the first item off.
+void C_vt_003ABF1C::ShowMenu(unsigned short count)
+{
+    CONV_STACK(count);
+    char *p = (char *)this;
+    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
+    header->count = count;
+    header->columns = 1;
+    unsigned char style = (unsigned char)p[0x6b0];
+    SMenuBody *body = (SMenuBody *)(p + 0x28);
+    body->title = g_textBank->strings[699];
+    body->items = p + 0x518;
+    body->style = style;
+    body->kind = 4;
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6bc);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+    }
 }
 
 // ---- screens_031.cpp until q2x (tools/filemerge.py) ----

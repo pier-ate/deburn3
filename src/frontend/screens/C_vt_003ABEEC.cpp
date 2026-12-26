@@ -1,8 +1,34 @@
 // Front-end screen C_vt_003ABEEC (config/tu_split.csv, 0x85F70-0x86F6F).
 // Not yet decompiled: everything but Slot1 (0x86D80).
 #define OWN_g_netComms            // (b6x) config/inobject_keep.txt
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 234 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
@@ -248,277 +274,6 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
     return true;
 }
 
-// FUNCTION: 0x00086c60
-// Per-frame update: once the screen is idle (phase 5) the pad's answer is dispatched on the screen state;
-// without a local player (-1) the back cue plays and the screen leaves (phase 4).
-void C_vt_003ABEEC::Slot0()
-{
-    const CActivateView *view = (const CActivateView *)this;
-    if (g_feFade.m_phase != 5)
-        return;
-    int player;
-    if (view->m_local) {
-        player = 0;
-    } else {
-        player = g_game.feLocalPlayer;
-        if (player < 0) {
-            g_feFade.m_result = 6;
-            g_feFade.m_startFlag = true;
-            g_feFade.m_timer = g_fe_557838;
-            g_feFade.m_phase = 4;
-            PlayFeBackSound();
-            return;
-        }
-    }
-    switch (view->m_state) {
-    case 6:
-        Func_863F0(this, &g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]]);
-        break;
-    case 1:
-        Func_86800(player);
-        break;
-    case 0:
-        Func_86910(player);
-        break;
-    case 2:
-    case 3:
-        Func_86A20(player);
-        break;
-    case 4:
-        Func_86B50(player);
-        break;
-    case 5:
-        break;
-    }
-}
-
-// FUNCTION: 0x00086d80
-void C_vt_003ABEEC::Slot1()
-{
-    if (!m_62)
-        g_feFade.m_19fe = false;
-}
-
-// FUNCTION: 0x00086b50
-// Result handler for the exit prompt: result 4 (accept) retires the first racer and returns to phase 3,
-// result 5 (back) closes the prompt and plays the "back" cue.
-void C_vt_003ABEEC::Func_86B50(int player)
-{
-    CONV_STACK_THIS();
-    const int kResultAccept = 4;
-    const int kResultBack = 5;
-    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
-    case kResultBack:
-        *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        if (!g_sfx.m_backStarted) {
-            g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
-        }
-        break;
-    case kResultAccept:
-        g_raceState.racerPool[0].Retire(1);
-        g_feFade.m_result = 6;
-        g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 3;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
-        }
-        break;
-    }
-}
-
-// FUNCTION: 0x00086800
-// Handles the menu widget's result for a player: a "back" result (5) starts the exit state and plays the
-// back sound once; an "accept" result (4) switches the frontend screen and plays the select sound once.
-void C_vt_003ABEEC::Func_86800(int player)
-{
-    CONV_STACK_THIS();
-    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
-    case 5:
-        *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        if (!g_sfx.m_backStarted) {
-            g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
-        }
-        break;
-    case 4:
-        g_feFade.m_result = 9;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 3;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
-        }
-        break;
-    }
-}
-
-// FUNCTION: 0x00086910
-// Same as Func_86800 but "accept" targets frontend screen 0xB: a "back" result (5) starts the exit state and
-// plays the back sound once; an "accept" result (4) switches the screen and plays the select sound once.
-void C_vt_003ABEEC::Func_86910(int player)
-{
-    CONV_STACK_THIS();
-    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
-    case 5:
-        *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        if (!g_sfx.m_backStarted) {
-            g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
-        }
-        break;
-    case 4:
-        g_feFade.m_result = 0xb;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 3;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
-        }
-        break;
-    }
-}
-
-// FUNCTION: 0x00086a20
-void C_vt_003ABEEC::Func_86A20(int player)
-{
-    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
-    case 5:
-        *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        if (!g_sfx.m_backStarted) {
-            g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
-        }
-        break;
-    case 4:
-        if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series && g_game.series.stage > 0
-            && *(int *)((char *)this + 0x40) == 2)
-            g_feFade.m_result = 8;
-        else
-            g_feFade.m_result = 7;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 3;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
-        }
-        break;
-    }
-}
-
-// The menu part of the screen: the list position (+0x04) and the row array (+0x08, stride 8).
-struct CVoiceMenuView
-{
-    void       *vptr;                   // +0x00
-    CFeListPos  m_list;                 // +0x04
-    CMenuItem   m_items[7];             // +0x08
-};
-
-// FUNCTION: 0x00086d90
-// esc150: the final `pos` store goes through view->m_list, not the `list` pointer, so the dead `list->pos = 0`
-// store stays as in the game. esc187: the game's 12-byte local area (sub esp,0xc, vs our 8) is the stack-alignment
-// pad: Setup 0xF0EA0 is NEED and both callers (0x85F70, 0x863F0) align for this function; the driver's Setup
-// stand-in has ALIGN_NEED and calls this from an ALIGN_PROVIDER helper (esc160's two halves).
-// Rebuilds the sixth row of the menu with the next voice mode's caption (headset / speakers / off;
-// headset is skipped without a headset) and lays the list out again, keeping the cursor.
-void Func_86D90(C_vt_003ABEEC *screen)
-{
-    CVoiceMenuView *view = (CVoiceMenuView *)screen;
-    int pos = view->m_list.pos;
-    g_widgetMgr.m_w0AC4.Release();
-    CFeListPos *list = &view->m_list;
-    int mode = g_netComms.m_voiceMode + 1;
-    if (mode >= 3)
-        mode = VOICE_HEADSET;
-    if (mode == VOICE_HEADSET && !g_netComms.HasHeadset())
-        mode = VOICE_SPEAKERS;
-    const unsigned short *text;
-    switch (mode) {
-    case VOICE_HEADSET:
-        text = g_textBank->strings[0x2C0 / 4];
-        break;
-    case VOICE_SPEAKERS:
-        text = g_textBank->strings[0x2BC / 4];
-        break;
-    case VOICE_OFF:
-        text = g_textBank->strings[0x2C4 / 4];
-        break;
-    }
-    view->m_items[5].text = text;
-    view->m_items[5].enabled = false;
-    view->m_items[5].highlight = false;
-    list->pos = 0;
-    list->count = 7;
-    view->m_list.pos = pos;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
-}
-
-// FUNCTION: 0x00086e70
-// (esc276: the row's enabled/highlight both cleared in the item, as the game stores them, and the
-// cursor restored through view->m_list (the sibling's form), which keeps the dead `pos = 0` store.
-// The earlier dead `CMenuItem tmp0` copy scored 11 but dropped the highlight store.)
-// Toggles the buddy client between online and offline presence, captions the sixth row with the
-// state it just switched to and lays the list out again, keeping the cursor.
-void Func_86E70(C_vt_003ABEEC *screen)
-{
-    CVoiceMenuView *view = (CVoiceMenuView *) screen;
-    CFeListPos *list = &view->m_list;
-    int pos = list->pos;
-    g_widgetMgr.m_w0AC4.Release();
-    int text;
-    if (BUDDYSTATE_6 == g_buddyClient.m_state) {
-        g_buddyClient.m_state = BUDDYSTATE_ONLINE;
-        BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
-        BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
-        text = 0xD5E;
-    } else {
-        g_buddyClient.m_state = BUDDYSTATE_6;
-        BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
-        BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_presence, &g_buddyClient, 0);
-        text = 0xD5F;
-    }
-    view->m_items[6].text = g_textBank->strings[text];
-    view->m_items[6].enabled = false;
-    view->m_items[6].highlight = false;
-    list->pos = 0;
-    list->count = 7;
-    view->m_list.pos = pos;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
-}
-
 // The screen as 0x863F0 reads it: the menu (list position and count at +0x04, rows at +0x08), the
 // current prompt state (+0x40), the per-row action table of the non-local mode (+0x44), three flags
 // (+0x60 local, +0x61, +0x62 left) and the voice-mode bookkeeping (+0x64 / +0x68).
@@ -575,6 +330,8 @@ static __forceinline void ExitMenuPrompt(const unsigned short **strings, const u
     g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
     g_sfx.Func_141440();
 }
+void Func_86D90(C_vt_003ABEEC *screen);
+void Func_86E70(C_vt_003ABEEC *screen);
 
 // FUNCTION: 0x000863f0
 // Slot 0's handler for the exit-to-menu screen (state 6), player in EAX, screen in ECX. On accept it
@@ -738,4 +495,275 @@ padCheck:
         g_feFade.m_phase = 4;
         PlayFeBackSound();
     }
+}
+
+// FUNCTION: 0x00086800
+// Handles the menu widget's result for a player: a "back" result (5) starts the exit state and plays the
+// back sound once; an "accept" result (4) switches the frontend screen and plays the select sound once.
+void C_vt_003ABEEC::Func_86800(int player)
+{
+    CONV_STACK_THIS();
+    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    case 5:
+        *(int *)((char *)this + 0x40) = 6;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        break;
+    case 4:
+        g_feFade.m_result = 9;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        break;
+    }
+}
+
+// FUNCTION: 0x00086910
+// Same as Func_86800 but "accept" targets frontend screen 0xB: a "back" result (5) starts the exit state and
+// plays the back sound once; an "accept" result (4) switches the screen and plays the select sound once.
+void C_vt_003ABEEC::Func_86910(int player)
+{
+    CONV_STACK_THIS();
+    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    case 5:
+        *(int *)((char *)this + 0x40) = 6;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        break;
+    case 4:
+        g_feFade.m_result = 0xb;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        break;
+    }
+}
+
+// FUNCTION: 0x00086a20
+void C_vt_003ABEEC::Func_86A20(int player)
+{
+    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    case 5:
+        *(int *)((char *)this + 0x40) = 6;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        break;
+    case 4:
+        if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series && g_game.series.stage > 0
+            && *(int *)((char *)this + 0x40) == 2)
+            g_feFade.m_result = 8;
+        else
+            g_feFade.m_result = 7;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        break;
+    }
+}
+
+// FUNCTION: 0x00086b50
+// Result handler for the exit prompt: result 4 (accept) retires the first racer and returns to phase 3,
+// result 5 (back) closes the prompt and plays the "back" cue.
+void C_vt_003ABEEC::Func_86B50(int player)
+{
+    CONV_STACK_THIS();
+    const int kResultAccept = 4;
+    const int kResultBack = 5;
+    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    case kResultBack:
+        *(int *)((char *)this + 0x40) = 6;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        break;
+    case kResultAccept:
+        g_raceState.racerPool[0].Retire(1);
+        g_feFade.m_result = 6;
+        g_feFade.m_startFlag = true;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        break;
+    }
+}
+
+// FUNCTION: 0x00086c60
+// Per-frame update: once the screen is idle (phase 5) the pad's answer is dispatched on the screen state;
+// without a local player (-1) the back cue plays and the screen leaves (phase 4).
+void C_vt_003ABEEC::Slot0()
+{
+    const CActivateView *view = (const CActivateView *)this;
+    if (g_feFade.m_phase != 5)
+        return;
+    int player;
+    if (view->m_local) {
+        player = 0;
+    } else {
+        player = g_game.feLocalPlayer;
+        if (player < 0) {
+            g_feFade.m_result = 6;
+            g_feFade.m_startFlag = true;
+            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_phase = 4;
+            PlayFeBackSound();
+            return;
+        }
+    }
+    switch (view->m_state) {
+    case 6:
+        Func_863F0(this, &g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]]);
+        break;
+    case 1:
+        Func_86800(player);
+        break;
+    case 0:
+        Func_86910(player);
+        break;
+    case 2:
+    case 3:
+        Func_86A20(player);
+        break;
+    case 4:
+        Func_86B50(player);
+        break;
+    case 5:
+        break;
+    }
+}
+
+// FUNCTION: 0x00086d80
+void C_vt_003ABEEC::Slot1()
+{
+    if (!m_62)
+        g_feFade.m_19fe = false;
+}
+
+// The menu part of the screen: the list position (+0x04) and the row array (+0x08, stride 8).
+struct CVoiceMenuView
+{
+    void       *vptr;                   // +0x00
+    CFeListPos  m_list;                 // +0x04
+    CMenuItem   m_items[7];             // +0x08
+};
+
+// FUNCTION: 0x00086d90
+// esc150: the final `pos` store goes through view->m_list, not the `list` pointer, so the dead `list->pos = 0`
+// store stays as in the game. esc187: the game's 12-byte local area (sub esp,0xc, vs our 8) is the stack-alignment
+// pad: Setup 0xF0EA0 is NEED and both callers (0x85F70, 0x863F0) align for this function; the driver's Setup
+// stand-in has ALIGN_NEED and calls this from an ALIGN_PROVIDER helper (esc160's two halves).
+// Rebuilds the sixth row of the menu with the next voice mode's caption (headset / speakers / off;
+// headset is skipped without a headset) and lays the list out again, keeping the cursor.
+void Func_86D90(C_vt_003ABEEC *screen)
+{
+    CVoiceMenuView *view = (CVoiceMenuView *)screen;
+    int pos = view->m_list.pos;
+    g_widgetMgr.m_w0AC4.Release();
+    CFeListPos *list = &view->m_list;
+    int mode = g_netComms.m_voiceMode + 1;
+    if (mode >= 3)
+        mode = VOICE_HEADSET;
+    if (mode == VOICE_HEADSET && !g_netComms.HasHeadset())
+        mode = VOICE_SPEAKERS;
+    const unsigned short *text;
+    switch (mode) {
+    case VOICE_HEADSET:
+        text = g_textBank->strings[0x2C0 / 4];
+        break;
+    case VOICE_SPEAKERS:
+        text = g_textBank->strings[0x2BC / 4];
+        break;
+    case VOICE_OFF:
+        text = g_textBank->strings[0x2C4 / 4];
+        break;
+    }
+    view->m_items[5].text = text;
+    view->m_items[5].enabled = false;
+    view->m_items[5].highlight = false;
+    list->pos = 0;
+    list->count = 7;
+    view->m_list.pos = pos;
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
+}
+
+// FUNCTION: 0x00086e70
+// (esc276: the row's enabled/highlight both cleared in the item, as the game stores them, and the
+// cursor restored through view->m_list (the sibling's form), which keeps the dead `pos = 0` store.
+// The earlier dead `CMenuItem tmp0` copy scored 11 but dropped the highlight store.)
+// Toggles the buddy client between online and offline presence, captions the sixth row with the
+// state it just switched to and lays the list out again, keeping the cursor.
+void Func_86E70(C_vt_003ABEEC *screen)
+{
+    CVoiceMenuView *view = (CVoiceMenuView *) screen;
+    CFeListPos *list = &view->m_list;
+    int pos = list->pos;
+    g_widgetMgr.m_w0AC4.Release();
+    int text;
+    if (BUDDYSTATE_6 == g_buddyClient.m_state) {
+        g_buddyClient.m_state = BUDDYSTATE_ONLINE;
+        BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+        BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
+        text = 0xD5E;
+    } else {
+        g_buddyClient.m_state = BUDDYSTATE_6;
+        BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+        BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_presence, &g_buddyClient, 0);
+        text = 0xD5F;
+    }
+    view->m_items[6].text = g_textBank->strings[text];
+    view->m_items[6].enabled = false;
+    view->m_items[6].highlight = false;
+    list->pos = 0;
+    list->count = 7;
+    view->m_list.pos = pos;
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
 }

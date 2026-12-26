@@ -4,8 +4,34 @@
 // (0x84260..0x8456F, 784 bytes), whose tail has the sound cues. Slot0's vtable entry is 0x84260,
 // Slot1's 0x848A0. Not yet decompiled: Activate (0x83500), the layout (0x837F0, 2663 bytes),
 // Slot0 and 0x84570.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 229 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants229(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 #include "audio/musicplayer.h"
 #include "audio/musicpreset.h"
@@ -49,6 +75,7 @@ static __forceinline void ResetSoundtrackFader()
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
 }
+#include "frontend/fetextures.h"        // g_feSelectArrowTexture
 
 // FUNCTION: 0x00083500
 // (history: was NONMATCHING; dds1: m_538 branch, ActivateCaller through a volatile pointer, front-end globals in the driver escape (ddc's context); only the store order differs: the game stores g_feFade.m_screen/flag/timer/phase before this->m_9B8/m_9BC, ours hoists the m_9B8/m_9BC stores above them (7 operand, 3 moved); ResetSoundtrackFader helper (CONV_ALIGN16_OBJ) + g_musicPlayer.m_538 branch ported from ddc took 132 -> 27; tried earlier: direct call from HarnessEntry, noinline caller helper, CVec4 locals in stand-ins, SS_R7B stand-ins; best score 27)
@@ -161,7 +188,6 @@ struct SSongTable                       // +0x7F8
     SSongCell *cells;                   // +0x18
     int       m_1c;                     // +0x1C copy of screen +0x7F0
 };
-#include "frontend/fetextures.h"        // g_feSelectArrowTexture
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                      // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
@@ -210,6 +236,9 @@ static __forceinline CVec4 SongZero()
     zero.w = 0.0f;
     return zero;
 }
+void __stdcall Func_84570(C_vt_003ABED4 *screen);
+
+void __stdcall Func_84570(C_vt_003ABED4 *screen);      // 0x84570 (ret 4; not yet decompiled)
 
 // FUNCTION: 0x000837f0
 // m23w 48 -> MATCH: the cells are a two-dimensional array, cells[group][column], not cells[group * 5 + column].
@@ -321,7 +350,6 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
 void ApplySongOptions();                                     // 0x84DD0
 void __stdcall NextSoundtrack(C_vt_003ABED4 *screen);       // 0x84BA0
 void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen); // 0x84CF0
-void __stdcall Func_84570(C_vt_003ABED4 *screen);
 
 // True when any connected pad has just pressed menu button `button` (the inlined pad loop).
 // `any` is cleared by the caller before the pads are fetched (the game zeroes BL ahead of GetPads).
@@ -418,121 +446,6 @@ void C_vt_003ABED4::Slot0()
     g_feFade.m_timer = g_fe_557838;
     PlayFeStartSound();
 }
-
-// FUNCTION: 0x000848a0
-// (matched in m18 by the general SetMode body in audio/musicplayer.h; the old 5-copy SetMode kept a zero in EDI)
-// Leaving the screen: stop the soundtrack preview and restore the normal music mode.
-void C_vt_003ABED4::Slot1()
-{
-    m_9B8 = 0;
-    g_musicPlayer.SetMode(1);
-}
-
-enum { SONG_FLAG_MASK = 0xF, CHOICE_ALL = 0, CHOICE_MENUS = 1, CHOICE_RACE = 2, CHOICE_NONE = 3 };
-
-// FUNCTION: 0x000849d0 SongFlagsToChoice
-// Which of the four settings a song's flags (bits 1, 2, 4) correspond to.
-int SongFlagsToChoice(unsigned flags)
-{
-    switch (flags & 7) {
-    case 1:
-        return CHOICE_MENUS;
-    case 4:
-        return CHOICE_RACE;
-    case 7:
-        return CHOICE_ALL;
-    }
-    return CHOICE_NONE;
-}
-
-// FUNCTION: 0x00084a00 SetSongChoice
-// Applies a setting to a song: the flags go to the song's entry and to the selection. A song
-// whose bit 3 is set can't be turned off.
-bool C_vt_003ABED4::SetSongChoice(int song, int choice)
-{
-    unsigned char flags = (unsigned char)m_95C;
-    CMusicPreset preset = g_musicPreset;
-    flags &= 0xF8;
-    switch (choice) {
-    case 0:
-        flags |= 7;
-        break;
-    case 1:
-        flags |= 1;
-        break;
-    case 2:
-        flags |= 4;
-        break;
-    case 3:
-        if (flags & 8)
-            return false;
-        break;
-    }
-    unsigned *entryFlags = &preset.entries[song].flags;
-    *entryFlags = (*entryFlags & ~SONG_FLAG_MASK) | flags;
-    m_95C = flags;
-    return true;
-}
-
-// FUNCTION: 0x00084dd0 ApplySongOptions
-// Copies the saved per-song flags (the first bytes of the options block) into the table.
-void ApplySongOptions()
-{
-    CMusicPreset preset = g_musicPreset;
-    unsigned char b;
-    for (unsigned i = 0; i < preset.count; i++) {
-        b = ((const unsigned char *)&g_options)[i];
-        preset.entries[i].flags &= ~SONG_FLAG_MASK;
-        preset.entries[i].flags |= b;
-    }
-}
-
-// FUNCTION: 0x00084a80
-// Restarts the soundtrack preview on `song` and queues the resume of the stream.
-void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song)
-{
-    CONV_STACK(song);
-    CONV_STACK(screen);
-    ((CMusicPlayer *)screen->m_9B8)->Stop();
-    ((CMusicPlayerImpl *)screen->m_9B8)->Func_1537C0(song);
-    ((CSoundtrackInfo *)screen->m_9BC)->GetSong(song, (CMusicEntry *)&screen->m_944[4], 0, 0);
-    CMusicPlayer *player = (CMusicPlayer *)screen->m_9B8;
-    if (player->m_554 != -1) {
-        player->m_566 = true;
-        player->m_564_0 = true;
-        if (player->m_538) {
-            if (*(int *)((char *)player + 0x544) == 6)
-                player->Func_153230();
-        } else {
-            ((CMusicPlayerImpl *)player)->m_stream.Resume();
-        }
-    }
-}
-
-// FUNCTION: 0x00084b10
-// h2l/h4h: the dead spill of the player is the unused `this` of CMusicPlayer::LoadSoundtrack; the player is read into a
-// local before the call and m_9B8 is read again for the last store.
-// Selects soundtrack `index` (0 = the built-in one) into the screen's preset copy and starts it.
-void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
-{
-    ((CMusicPlayer *)screen->m_9B8)->Stop();
-    CMusicPreset *preset = (CMusicPreset *)&screen->m_960;
-    CMusicPlayer *player = (CMusicPlayer *)screen->m_9B8;
-    if (index < 1) {
-        *preset = g_musicPreset;
-    } else {
-        player->LoadSoundtrack(index - 1, preset);
-        preset->m_50 = index;
-    }
-    if (*(int *)&screen->m_960[4]) {
-        ((CMusicPlayerImpl *)screen->m_9B8)->Func_1535C0(preset, 0, screen->m_9C0);
-        screen->m_9BC = screen->m_9B8 + 0x4E4;
-    } else {
-        screen->m_9BC = (int)preset;
-    }
-}
-
-void __stdcall Func_84570(C_vt_003ABED4 *screen);      // 0x84570 (ret 4; not yet decompiled)
 
 // The game expands SongFlagsToChoice (0x849D0) into 0x84570.
 static __forceinline int SongChoiceInline(unsigned flags)
@@ -637,6 +550,106 @@ __declspec(noinline) void __stdcall Func_84570(C_vt_003ABED4 *screen)
     }
 }
 
+// FUNCTION: 0x000848a0
+// (matched in m18 by the general SetMode body in audio/musicplayer.h; the old 5-copy SetMode kept a zero in EDI)
+// Leaving the screen: stop the soundtrack preview and restore the normal music mode.
+void C_vt_003ABED4::Slot1()
+{
+    m_9B8 = 0;
+    g_musicPlayer.SetMode(1);
+}
+
+enum { SONG_FLAG_MASK = 0xF, CHOICE_ALL = 0, CHOICE_MENUS = 1, CHOICE_RACE = 2, CHOICE_NONE = 3 };
+
+// FUNCTION: 0x000849d0 SongFlagsToChoice
+// Which of the four settings a song's flags (bits 1, 2, 4) correspond to.
+int SongFlagsToChoice(unsigned flags)
+{
+    switch (flags & 7) {
+    case 1:
+        return CHOICE_MENUS;
+    case 4:
+        return CHOICE_RACE;
+    case 7:
+        return CHOICE_ALL;
+    }
+    return CHOICE_NONE;
+}
+
+// FUNCTION: 0x00084a00 SetSongChoice
+// Applies a setting to a song: the flags go to the song's entry and to the selection. A song
+// whose bit 3 is set can't be turned off.
+bool C_vt_003ABED4::SetSongChoice(int song, int choice)
+{
+    unsigned char flags = (unsigned char)m_95C;
+    CMusicPreset preset = g_musicPreset;
+    flags &= 0xF8;
+    switch (choice) {
+    case 0:
+        flags |= 7;
+        break;
+    case 1:
+        flags |= 1;
+        break;
+    case 2:
+        flags |= 4;
+        break;
+    case 3:
+        if (flags & 8)
+            return false;
+        break;
+    }
+    unsigned *entryFlags = &preset.entries[song].flags;
+    *entryFlags = (*entryFlags & ~SONG_FLAG_MASK) | flags;
+    m_95C = flags;
+    return true;
+}
+
+// FUNCTION: 0x00084a80
+// Restarts the soundtrack preview on `song` and queues the resume of the stream.
+void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song)
+{
+    CONV_STACK(song);
+    CONV_STACK(screen);
+    ((CMusicPlayer *)screen->m_9B8)->Stop();
+    ((CMusicPlayerImpl *)screen->m_9B8)->Func_1537C0(song);
+    ((CSoundtrackInfo *)screen->m_9BC)->GetSong(song, (CMusicEntry *)&screen->m_944[4], 0, 0);
+    CMusicPlayer *player = (CMusicPlayer *)screen->m_9B8;
+    if (player->m_554 != -1) {
+        player->m_566 = true;
+        player->m_564_0 = true;
+        if (player->m_538) {
+            if (*(int *)((char *)player + 0x544) == 6)
+                player->Func_153230();
+        } else {
+            ((CMusicPlayerImpl *)player)->m_stream.Resume();
+        }
+    }
+}
+
+// FUNCTION: 0x00084b10
+// h2l/h4h: the dead spill of the player is the unused `this` of CMusicPlayer::LoadSoundtrack; the player is read into a
+// local before the call and m_9B8 is read again for the last store.
+// Selects soundtrack `index` (0 = the built-in one) into the screen's preset copy and starts it.
+void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
+{
+    ((CMusicPlayer *)screen->m_9B8)->Stop();
+    CMusicPreset *preset = (CMusicPreset *)&screen->m_960;
+    CMusicPlayer *player = (CMusicPlayer *)screen->m_9B8;
+    if (index < 1) {
+        *preset = g_musicPreset;
+    } else {
+        player->LoadSoundtrack(index - 1, preset);
+        preset->m_50 = index;
+    }
+    if (*(int *)&screen->m_960[4]) {
+        ((CMusicPlayerImpl *)screen->m_9B8)->Func_1535C0(preset, 0, screen->m_9C0);
+        screen->m_9BC = screen->m_9B8 + 0x4E4;
+    } else {
+        screen->m_9BC = (int)preset;
+    }
+}
+
 // FUNCTION: 0x00084ba0
 // esc154: the widgets stand-in file builds an instance to emit the vtable, so Release has this=ECX as in the game.
 // h2l/h4h: the scratch-register rotation came from CMusicPlayer::LoadSoundtrack's unused `this` (see 0x84B10).
@@ -713,6 +726,19 @@ void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen)
         mode = 1;
     ((CMusicPlayerImpl *)screen->m_9B8)->m_548 = mode;
     ((CMusicPlayerImpl *)screen->m_9B8)->Func_1539B0(*(int *)((char *)screen + 0x938));
+}
+
+// FUNCTION: 0x00084dd0 ApplySongOptions
+// Copies the saved per-song flags (the first bytes of the options block) into the table.
+void ApplySongOptions()
+{
+    CMusicPreset preset = g_musicPreset;
+    unsigned char b;
+    for (unsigned i = 0; i < preset.count; i++) {
+        b = ((const unsigned char *)&g_options)[i];
+        preset.entries[i].flags &= ~SONG_FLAG_MASK;
+        preset.entries[i].flags |= b;
+    }
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

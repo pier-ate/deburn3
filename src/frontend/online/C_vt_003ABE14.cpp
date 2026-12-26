@@ -1,7 +1,33 @@
 // The online prompt screen C_vt_003ABE14 (g_screenMgr+0x6DF4) (config/tu_split.csv tu 271,
 // 0xAF7B0-0xB0460, .CRT$XCU segment 256: headers H1 H2 H3 H5 H4 H6).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 269 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants269(float r) { return r * krPopupWidth; }
 #include "frontend/online/screens_C_vt_003ABE14.h"
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
@@ -16,34 +42,6 @@
 #include "audio/sfxplayer.h"
 #include "cg1/buddyclient.h"
 #include "frontend/screenmgr.h"
-
-// FUNCTION: 0x000af960 ?Slot0@COnlineScreen3ABE14@@
-void COnlineScreen3ABE14::Slot0()
-{
-    if (g_feFade.m_phase != 5)
-        return;
-
-    switch (m_state) {
-    case 0:
-        State0();
-        break;
-    case 1:
-        State1();
-        break;
-    case 2:
-        PollAccept();
-        break;
-    case 4:
-        State4();
-        break;
-    case 3:
-        State3();
-        break;
-    case 5:
-        PollPrompt();
-        break;
-    }
-}
 
 // FUNCTION: 0x000af7b0 ?Activate@COnlineScreen3ABE14@@
 // Makes the screen current and builds the prompt: the title, the widgets, and a one- or
@@ -101,11 +99,120 @@ bool COnlineScreen3ABE14::Activate()
         m_items[3].enabled = false;
         m_items[3].highlight = false;
     }
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 172.0f, false);
+    g_widgetMgr.m_w0AC4.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, &m_list, m_items, false, 172.0f, false);
     g_widgetMgr.m_w5A80.Func_BC4F0((char *)&g_menuFlow + 0x71E, (char *)&g_menuFlow + 0x7F6,
                                    (char *)&g_menuFlow + 0x72E);
     m_state = 0;
     return true;
+}
+
+// FUNCTION: 0x000af960 ?Slot0@COnlineScreen3ABE14@@
+void COnlineScreen3ABE14::Slot0()
+{
+    if (g_feFade.m_phase != 5)
+        return;
+
+    switch (m_state) {
+    case 0:
+        State0();
+        break;
+    case 1:
+        State1();
+        break;
+    case 2:
+        PollAccept();
+        break;
+    case 4:
+        State4();
+        break;
+    case 3:
+        State3();
+        break;
+    case 5:
+        PollPrompt();
+        break;
+    }
+}
+void OnlineShowPrompt(bool online, int index, int mode, void *user);
+
+// FUNCTION: 0x000af9e0
+// Name entered (this=EBX, called by the flow with g_screenMgr+0x6DF4): in state 1 sends the text
+// to the selected buddy, then waits on the prompt (state 5); an empty text goes back to state 0.
+void COnlineScreen3ABE14::SendEnteredText()
+{
+    switch (m_state) {
+    case 1:
+        break;
+    default:
+        return;
+    }
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+    if (WStrLen(name) > 0) {
+        char buddyName[16];
+        char text[200];
+        UnicodeToUtf8(name, text, 200);
+        g_widgetMgr.m_w4BF0.Func_BC490(buddyName);
+        g_buddyClient.m_110Done = OnlineShowPrompt;
+        g_buddyClient.m_110User = this;
+        int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, buddyName, text,
+                                                         BuddyErrorCallback, &g_buddyClient));
+        if (error != 0) {
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
+        } else {
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+        }
+        m_state = 5;
+    } else {
+        m_state = 0;
+    }
+}
+
+// FUNCTION: 0x000afb60 ?PollPrompt@COnlineScreen3ABE14@@
+void COnlineScreen3ABE14::PollPrompt()
+{
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+        m_state = 0;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        PlayFeStartSound();
+    }
+}
+
+// FUNCTION: 0x000afbe0 ?CancelWait@COnlineScreen3ABE14@@
+void COnlineScreen3ABE14::CancelWait()
+{
+    switch (m_state) {
+    case 1:
+        m_state = 0;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        break;
+    }
+}
+
+// FUNCTION: 0x000afc00
+// Shows prompt 2 with one of three titles and clears the row flag of `index` in the buddy list if it is
+// on screen. esc296: one FeSetPrompt call per branch arm: the compiler merges the three calls and hoists
+// their common head (the first button id load and button2's zero) above the branches, which no single
+// call after a text variable reproduces (score 20); the merged call keeps the entry pad.
+void OnlineShowPrompt(bool online, int index, int mode, void *user)
+{
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    if (!online) {
+        if (mode == 6)
+            FeSetPrompt(2, g_textBank->strings[0xBB], 0, false);
+        else
+            FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+    } else {
+        FeSetPrompt(2, g_textBank->strings[0x2D], 0, false);
+    }
+    if (index >= g_widgetMgr.m_w4BF0.m_scroll && index < g_widgetMgr.m_w4BF0.m_scroll + 9)
+        RawAt<int>(&g_widgetMgr.m_w4BF0, 0x11C + (index - g_widgetMgr.m_w4BF0.m_scroll) * 0x30) = 0;
 }
 
 // FUNCTION: 0x000afcd0 ?State0@COnlineScreen3ABE14@@
@@ -239,49 +346,6 @@ void COnlineScreen3ABE14::State1()
     }
 }
 
-// FUNCTION: 0x000afb60 ?PollPrompt@COnlineScreen3ABE14@@
-void COnlineScreen3ABE14::PollPrompt()
-{
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        m_state = 0;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        PlayFeStartSound();
-    }
-}
-
-// FUNCTION: 0x000afbe0 ?CancelWait@COnlineScreen3ABE14@@
-void COnlineScreen3ABE14::CancelWait()
-{
-    switch (m_state) {
-    case 1:
-        m_state = 0;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        break;
-    }
-}
-
-// FUNCTION: 0x000afc00
-// Shows prompt 2 with one of three titles and clears the row flag of `index` in the buddy list if it is
-// on screen. esc296: one FeSetPrompt call per branch arm: the compiler merges the three calls and hoists
-// their common head (the first button id load and button2's zero) above the branches, which no single
-// call after a text variable reproduces (score 20); the merged call keeps the entry pad.
-void OnlineShowPrompt(bool online, int index, int mode, void *user)
-{
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
-    if (!online) {
-        if (mode == 6)
-            FeSetPrompt(2, g_textBank->strings[0xBB], 0, false);
-        else
-            FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
-    } else {
-        FeSetPrompt(2, g_textBank->strings[0x2D], 0, false);
-    }
-    if (index >= g_widgetMgr.m_w4BF0.m_scroll && index < g_widgetMgr.m_w4BF0.m_scroll + 9)
-        RawAt<int>(&g_widgetMgr.m_w4BF0, 0x11C + (index - g_widgetMgr.m_w4BF0.m_scroll) * 0x30) = 0;
-}
-
 // FUNCTION: 0x000b0160 ?PollAccept@COnlineScreen3ABE14@@
 void COnlineScreen3ABE14::PollAccept()
 {
@@ -305,27 +369,6 @@ void OnlineSetLeavePrompt(bool variant, void *user)
         FeSetPrompt(2, g_textBank->strings[0x49], 0, false);
     else
         FeSetPrompt(2, g_textBank->strings[0x4a], 0, false);
-}
-
-// FUNCTION: 0x000b03b0 ?State3@COnlineScreen3ABE14@@
-// Not NEED (Poll, CCC90 and Play hold no aligned object), so Slot0 does not align for it: EDI is saved around the
-// Poll call only and case 1 reloads the widget address for CCC90 (esc96).
-void COnlineScreen3ABE14::State3()
-{
-    switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
-    case 0:
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 3;
-        g_feFade.m_pad = g_game.input.m_b38;
-        PlayFeStartSound();
-        break;
-    case 1:
-        m_state = 0;
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        return;
-    }
 }
 
 // FUNCTION: 0x000b0270
@@ -359,39 +402,23 @@ void COnlineScreen3ABE14::State4()
     }
 }
 
-// FUNCTION: 0x000af9e0
-// Name entered (this=EBX, called by the flow with g_screenMgr+0x6DF4): in state 1 sends the text
-// to the selected buddy, then waits on the prompt (state 5); an empty text goes back to state 0.
-void COnlineScreen3ABE14::SendEnteredText()
+// FUNCTION: 0x000b03b0 ?State3@COnlineScreen3ABE14@@
+// Not NEED (Poll, CCC90 and Play hold no aligned object), so Slot0 does not align for it: EDI is saved around the
+// Poll call only and case 1 reloads the widget address for CCC90 (esc96).
+void COnlineScreen3ABE14::State3()
 {
-    switch (m_state) {
-    case 1:
+    switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+    case 0:
+        g_feFade.m_result = 1;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        g_feFade.m_pad = g_game.input.m_b38;
+        PlayFeStartSound();
         break;
-    default:
-        return;
-    }
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-    const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
-    if (WStrLen(name) > 0) {
-        char buddyName[16];
-        char text[200];
-        UnicodeToUtf8(name, text, 200);
-        g_widgetMgr.m_w4BF0.Func_BC490(buddyName);
-        g_buddyClient.m_110Done = OnlineShowPrompt;
-        g_buddyClient.m_110User = this;
-        int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, buddyName, text,
-                                                         BuddyErrorCallback, &g_buddyClient));
-        if (error != 0) {
-            if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.Func_CCC90();
-            FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
-        } else {
-            if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.Func_CCC90();
-            FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
-        }
-        m_state = 5;
-    } else {
+    case 1:
         m_state = 0;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        return;
     }
 }

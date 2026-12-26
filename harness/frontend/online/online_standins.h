@@ -47,6 +47,8 @@ static volatile int g_onlSink[32];
 // A pinned thiscall / fastcall pair: passing a value as `this` / second argument makes LTCG
 // home it in ECX / EDX at entry (ltcg-conventions.md R3).
 struct COnlPinned { void Touch(); };
+typedef void (COnlPinned::*PFN_OnlTouch)();
+#ifndef HARNESS_SECOND                  // (q5x) defined in a second driver file of one link: declarations only
 void COnlPinned::Touch()
 {
 #ifdef ONL_ALIGNED_CALLEE
@@ -56,10 +58,13 @@ void COnlPinned::Touch()
     g_onlSink[31] = (int)this;
     g_onlClob();
 }
-typedef void (COnlPinned::*PFN_OnlTouch)();
 PFN_OnlTouch volatile g_onlPinTouch = &COnlPinned::Touch;
 void __fastcall OnlFast(int a, int b) { g_onlSink[30] = a + b; g_onlClob(); }
 PIN_FUNC(OnlFast);
+#else
+extern PFN_OnlTouch volatile g_onlPinTouch;
+void __fastcall OnlFast(int a, int b);
+#endif
 
 #ifdef ONL_WIDGETS
 // 0xC9240 CB3HeadingComponent::SetText: this=ECX, style=EAX, text on the stack, ret 4.

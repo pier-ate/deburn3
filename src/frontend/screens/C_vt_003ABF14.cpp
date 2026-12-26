@@ -1,7 +1,28 @@
 // Front-end screens (config/tu_split.csv tu 244, 0x8D740-0x8DC60: headers H1 H2 H3 H5 H4 H6).
 // Func_8D790's SetMode(0) skips the m_mode == 4 test (esc421): CMusicPlayer::SetModeForwarded (g1).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "cg1/xnetlink.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -14,6 +35,13 @@
 #include "frontend/fetitle.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"      // g_onlinePlayers
+
+// The file's own constants, in the game's order (row 245 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krAttractIdleSeconds = 90.0f;
+const float krAcceptDelaySeconds = 2.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants245(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x0008d760
 // Reads and clears the link's pending flag at +0xC6; true when both +0xC5 and the pending flag
@@ -107,7 +135,7 @@ void C_vt_003ABF14::Slot0()
         return;
     int *state = (int *)((char *)this + 0x14);
     float *startTime = (float *)((char *)this + 0x18);
-    if (g_game.input.IdleTime(-1) > 90.0f) {
+    if (g_game.input.IdleTime(-1) > krAttractIdleSeconds) {
         g_feFade.m_result = 5;
         g_feFade.m_startFlag = true;
         g_feFade.m_timer = g_fe_557838;
@@ -125,14 +153,14 @@ void C_vt_003ABF14::Slot0()
     case 1:
         if (!g_game.input.MenuAccept(1))
             return;
-        if (!(g_audioTime > *startTime + 2.0f))
+        if (!(g_audioTime > *startTime + krAcceptDelaySeconds))
             return;
         g_feFade.m_pad = g_game.input.m_b38;
         break;
     case 0:
         if (!g_game.input.ButtonAPressed(true, -1))
             return;
-        if (!(g_audioTime > *startTime + 2.0f))
+        if (!(g_audioTime > *startTime + krAcceptDelaySeconds))
             return;
         if ((char)XNetLinkTakePending(&g_xnetLink)) {
             const unsigned short *const *strings = g_textBank->strings;

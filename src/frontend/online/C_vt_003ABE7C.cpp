@@ -1,9 +1,34 @@
 // Online friends list C_vt_003ABE7C (config/tu_split.csv tu 257, 0x9C330-0x9EA20, .CRT$XCU segment
 // 244: headers H1 H2 H3 H5 H4 H6).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+
+const float krArrowIconWidth  = 11.0f;
+const float krArrowIconHeight = 14.0f;
+
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/conv.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include <stdio.h>
 #include "frontend/online/screens_C_vt_003ABE7C.h"
 #include "cg1/wstring.h"
@@ -26,6 +51,29 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/textpanel.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 257 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krFirstColumnLeft   = 0.0f;
+const float krHeadingIndent     = 0.0f;
+const float krColumnGap         = 1.0f;
+const float krTableTextHeight   = 24.0f;
+const float krMessageTextHeight = 32.0f;
+
+const float krListX = krTilePixels * 3.0f;                              // 0x0056EAB4 48
+const float krGameListAnchorYInPixels = krTilePixels * 7.0f;            // 0x0056EB0C 112
+const float krTablePixelWidth = krTilePixels * 34.0f;                   // 0x0056EA80 544
+const float krTableFullHeight = krTilePixels * 16.0f;                   // 0x0056EA4C 256
+const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x004053B0 320
+const float krTextSpan = 512.0f - krTilePixels;                         // 0x0056EA84 496
+const CVec2 kScrollBarOriginPixels(krTablePixelWidth + krListX + 8.0f, krGameListAnchorYInPixels); // 0x0056EA90 600 112
+const float krSessionScrollTrackFullHeight = krTableFullHeight;         // 0x0056EACC 256
+const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x004053B8
+extern const CVec2 kPanelAnchor(64.0f, 112.0f);                         // 0x004053C0
+const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x004053C8
+const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004053D0
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants257(float r) { return r * krHeadingIndent + r * krPopupHeight + r * krPopupWidth; }
 extern const char g_lobbyRequestData[];        // 0x003830E0 ""
 #include "frontend/fesprite.h"                          // g_feFade.m_text
 
@@ -33,16 +81,7 @@ extern const char g_lobbyRequestData[];        // 0x003830E0 ""
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 #include "core/vec2init.h"
-extern SVec2Init g_feJoinTextPosData;  // 0x004053B0 {0, 168}
-#define g_feJoinTextPos ((CVec2 &)g_feJoinTextPosData)
-extern SVec2Init g_feJoinTextPivotData;  // 0x004053B8 {0.5, 0.5}
-#define g_feJoinTextPivot ((CVec2 &)g_feJoinTextPivotData)
-extern SVec2Init g_feJoinAnchorData;  // 0x004053C0 {64, 112}
-#define g_feJoinAnchor ((CVec2 &)g_feJoinAnchorData)
-extern SVec2Init g_feJoinSizeData;  // 0x004053C8
-#define g_feJoinSize ((CVec2 &)g_feJoinSizeData)
 extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
-extern float g_feJoinUnused;                    // 0x0056EA84
 
 // Requests the next page of the game list. Func_9C360 and UpdateList hold aligned CVec2/CVec4 objects of their own;
 // a call written in an inline helper carries no aligned context (esc500), so ListGamesRange's LobbyParseInts
@@ -51,6 +90,7 @@ static __forceinline void BrowseListGames(int first, void *screen)
 {
     g_netSession.m_lobby.ListGamesRange(first, 9, 0x3C, (LobbyGameListCb)OnlineListGameCb, screen);
 }
+#include "frontend/fetextures.h"        // g_feTexture46469C
 
 // m4p (10): AssignRef on the clears 10-26, hand-written copy loops 21-103; 17 forms.
 // m14l (10): the second entry or its name in a local at five places 10; destinations in locals 41, the clear path first 311.
@@ -111,12 +151,12 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
 
     // esc121: the header-inline ShowTextPanel (frontend/textpanel.h).
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor, &g_feJoinPivot,
-                                      &g_feJoinSize, (int)g_textBank->strings[0x1BC / 4], 32.0f, true,
-                                      g_feJoinUnused, 0x67, 0);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_feJoinPivot,
+                                      &kPanelSize, (int)g_textBank->strings[0x1BC / 4], krMessageTextHeight, true,
+                                      krTextSpan, 0x67, 0);
 
     RawAt<char>(&g_netSession, 0x9A56) = 0;
     if (hostName) {
@@ -339,11 +379,6 @@ int COnlineScreen3ABE7C::IsEntryJoinable(int index)
 }
 
 // Owners unknown (placeholders): the join screen's layout constants (floats and vectors in .data).
-extern float g_fe_56EA80, g_fe_56EA4C, g_fe_56EAB4, g_fe_56EB0C;    // 0x56EA80, 0x56EA4C, 0x56EAB4, 0x56EB0C
-extern CVec2 g_fe_56EA90;                       // 0x0056EA90
-extern float g_fe_56EACC;                       // 0x0056EACC
-extern SVec2Init g_feJoinListPivotData;  // 0x004053D0 {0.5, ...}
-#define g_feJoinListPivot ((CVec2 &)g_feJoinListPivotData)
 
 // The pair the scroll markers read (+0x1AFC): the selection's place in the whole result list, and the list's length.
 struct SJoinScroll
@@ -470,8 +505,8 @@ bool COnlineScreen3ABE7C::UpdateList()
             }
             if (g_widgetMgr.m_w6078.m_active)
                 g_widgetMgr.m_w6078.Release();
-            ListCaptionPanel(&g_widgetMgr.m_w4A30, 3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor, &g_feJoinPivot,
-                             &g_feJoinSize, g_textBank->strings[0x1D0 / 4], 32.0f);
+            ListCaptionPanel(&g_widgetMgr.m_w4A30, 3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_feJoinPivot,
+                             &kPanelSize, g_textBank->strings[0x1D0 / 4], krMessageTextHeight);
             if (g_widgetMgr.m_w0D80.m_active) {
                 CFeWidget *w = &g_widgetMgr.m_w0D80;
                 w->Release();
@@ -506,9 +541,9 @@ bool COnlineScreen3ABE7C::UpdateList()
     RawAt<char>(this, 0x1B14) = 0;
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.Release();
-        CVec2 size(g_fe_56EA80, g_fe_56EA4C);
+        CVec2 size(krTablePixelWidth, krTableFullHeight);
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(g_fe_56EAB4, g_fe_56EB0C);
+        CVec2 anchor(krListX, krGameListAnchorYInPixels);
         g_widgetMgr.m_w49D0.Func_ED090(true, &anchor, &pivot, &size, (char *)this + 0x1278, false);
         g_widgetMgr.m_w4A10.m_active = true;
         *((char *)&g_widgetMgr.m_w4A10 + 0xB) = 0;
@@ -517,7 +552,7 @@ bool COnlineScreen3ABE7C::UpdateList()
         *(int *)((char *)&g_widgetMgr.m_w4A10 + 0x1C) = 1;
         *(void **)((char *)&g_widgetMgr.m_w4A10 + 0x10) = *(void **)((char *)&g_widgetMgr.m_w49D0 + 0xC);
         g_widgetMgr.m_w49D0.Func_ED6C0();
-        g_widgetMgr.m_w6078.Init(&g_fe_56EA90, &g_feJoinListPivot, (CFeListPos *)((char *)this + 0x1AFC), g_fe_56EACC);
+        g_widgetMgr.m_w6078.Init(&kScrollBarOriginPixels, &kScrollBarPivot, (CFeListPos *)((char *)this + 0x1AFC), krSessionScrollTrackFullHeight);
     }
     RawAt<int>(this, 0x1B0C) = m_count;
     int i = 0;
@@ -610,271 +645,6 @@ bool COnlineScreen3ABE7C::UpdateList()
     return true;
 }
 
-// The list's layout block at +0x1270 (0xDC bytes), set up by 0x9E160: ten column and five row
-// descriptors and the pointer to the cell table (Cell(0) at +0x134C).
-struct SOnlineGridCol { float x, w; bool flag; };           // 0xC bytes
-struct SOnlineGridRow { float x, w; bool flag; };           // 0xC bytes
-struct SOnlineGrid
-{
-    unsigned short *text;               // +0x00
-    unsigned short *title;              // +0x04
-    float           origin[2];          // +0x08 (a CVec2 written as a unit)
-    int             cols;               // +0x10
-    int             rows;               // +0x14
-    SOnlineGridCol *colTable;           // +0x18
-    SOnlineGridRow *rowTable;           // +0x1C
-    void           *cells;              // +0x20
-    unsigned short *text2;              // +0x24
-    SOnlineGridCol  colData[10];        // +0x28
-    SOnlineGridRow  rowData[5];         // +0xA0
-};
-typedef char CheckSize_SOnlineGrid[sizeof(SOnlineGrid) == 0x134C - 0x1270 ? 1 : -1];
-extern int g_fe_557740[4];              // 0x00557740 four words copied into every bar
-struct SBarWords2 { int w[2]; };
-#include "frontend/fetextures.h"        // g_feTexture46469C
-
-// FUNCTION: 0x0009e160
-// esc273: matched by writing the j==2/3 arm's Label.text = 0 first (moves the zero's xor ahead of the
-// cell index lea); the header row reads g_onlineColCaptions (0x3938F0), not g_onlineRowTexts2.
-// Earlier fixes: entry block in ddc's sequential store order, cell index `i * 5 + j` at every use,
-// Bar(i - 1) per statement, g_fe_557740 as two 8-byte integer struct copies, rowData[2].x/.w = 10/105.
-// Lays the five-column table out: the column and row tables, then for each of the ten rows the
-// cells, labels and bars (row 0 is the caption row; column 0 holds the row's highlight bar).
-void COnlineScreen3ABE7C::Func_9E160()
-{
-    SOnlineGrid *grid = (SOnlineGrid *)((char *)this + 0x1270);
-    grid->cols = 10;
-    grid->rows = 5;
-    grid->colTable = grid->colData;
-    grid->rowTable = grid->rowData;
-    grid->cells = (char *)this + 0x134C;
-    grid->text2 = grid->text;
-    *(CVec2 *)grid->origin = CVec2(-1.0f, -1.0f);
-    grid->rowData[0].x = 7.0f;
-    grid->rowData[0].w = 11.0f;
-    grid->rowData[0].flag = false;
-    grid->rowData[1].x = 5.0f;
-    grid->rowData[1].w = 238.0f;
-    grid->rowData[1].flag = false;
-    grid->rowData[2].x = 10.0f;
-    grid->rowData[2].w = 105.0f;
-    grid->rowData[2].flag = false;
-    grid->rowData[3].x = 5.0f;
-    grid->rowData[3].w = 78.0f;
-    grid->rowData[3].flag = false;
-    grid->rowData[4].x = 5.0f;
-    grid->rowData[4].w = 70.0f;
-    grid->rowData[4].flag = false;
-    grid->colData[0].x = 5.0f;
-    grid->colData[0].w = 24.0f;
-    grid->colData[0].flag = false;
-    grid->colData[1].x = 0.0f;
-    grid->colData[1].w = 24.0f;
-    grid->colData[1].flag = false;
-    for (int k = 2; k < 10; k++) {
-        grid->colData[k].x = 1.0f;
-        grid->colData[k].w = 24.0f;
-        grid->colData[k].flag = false;
-    }
-    for (int i = 0; i < 10; i++) {
-        for (int j = 0; j < 5; j++) {
-            if (j == 0) {
-                if (i > 0) {
-                    RawAt<CVec2>(&Bar(i - 1), 0x10) = CVec2(11.0f, 14.0f);
-                    Bar(i - 1).colour = g_feFade.colour;
-                    RawAt<int>(&Bar(i - 1), 0x30) = (int)g_feTexture46469C;
-                    RawAt<SBarWords2>(&Bar(i - 1), 0x20) = *(const SBarWords2 *)&g_fe_557740[0];
-                    RawAt<SBarWords2>(&Bar(i - 1), 0x28) = *(const SBarWords2 *)&g_fe_557740[2];
-                    RawAt<CVec2>(&Bar(i - 1), 0x18) = CVec2(0.5f, 0.5f);
-                    Cell(i * 5 + j).data = &Bar(i - 1);
-                }
-                Cell(i * 5 + j).draw = 0;
-                Cell(i * 5 + j).drawText = 0;
-                continue;
-            }
-            if (i == 0) {
-                Label(i * 5 + j).colour = g_feFade.m_text;
-                Label(i * 5 + j).text = g_textBank->strings[g_onlineColCaptions[j]];
-                Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
-                Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
-            } else {
-                Label(i * 5 + j).colour = g_feFade.colour;
-                if (j == 1) {
-                    Label(i * 5 + j).text = RawAt<unsigned short *>(this, 0x1248 + i * 4);
-                    Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
-                    Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
-                } else if (j == 4) {
-                    Label(i * 5 + j).text = m_rowText[i - 1];
-                    Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
-                    Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
-                } else {
-                    Label(i * 5 + j).text = 0;      // esc273: first in source (the game still stores Cell.draw first)
-                    Cell(i * 5 + j).draw = 0;
-                    Cell(i * 5 + j).drawText = 0;
-                }
-            }
-            if (j == 4)
-                RawAt<CVec2>(&Label(i * 5 + j), 0x10) = CVec2(0.5f, 0.0f);
-            else
-                RawAt<CVec2>(&Label(i * 5 + j), 0x10) = CVec2(0.0f, 0.0f);
-            RawAt<float>(&Label(i * 5 + j), 0x20) = 24.0f;
-            RawAt<CFont *>(&Label(i * 5 + j), 0x24) = g_graphicsManager.m_fontSmall;
-            RawAt<int>(&Label(i * 5 + j), 0x2C) = 0;
-            Cell(i * 5 + j).data = (char *)&Label(i * 5 + j) - 0x20;
-        }
-    }
-}
-
-// FUNCTION: 0x0009e590 ?SetRowIcon@COnlineScreen3ABE7C@@
-// Shows or hides the icon of column 0 of a table row and tints the row's bar by whether the entry
-// can be joined.
-void COnlineScreen3ABE7C::SetRowIcon(bool on, int row)
-{
-    if (on) {
-        Cell(row * 5 + 5).drawText = (void (*)())FeDrawIconTextAt;
-        Cell(row * 5 + 5).draw = (void (*)())DrawFeIcon;
-    } else {
-        Cell(row * 5 + 5).draw = 0;
-        Cell(row * 5 + 5).drawText = 0;
-    }
-    char ok = IsEntryJoinable(row);     // the callee returns a full int, the callers test AL
-    if (ok)
-        Bar(row).colour = g_feFade.colour;
-    else
-        Bar(row).colour = g_feFade.m_highlight;
-}
-
-// FUNCTION: 0x0009e600 ?SetRowHeader@COnlineScreen3ABE7C@@
-// Sets the caption of column 2 of a table row (one of five texts, or nothing) and tints it by
-// whether the entry can be joined.
-void COnlineScreen3ABE7C::SetRowHeader(int row, int kind)
-{
-    Cell(row * 5 + 7).drawText = (void (*)())FeDrawCellText;
-    Cell(row * 5 + 7).draw = (void (*)())DrawFeCellFitB;
-    switch (kind) {
-    case 0:
-        Label(row * 5 + 7).text = g_textBank->strings[0x2c5];
-        break;
-    case 1:
-        Label(row * 5 + 7).text = g_textBank->strings[0x2c8];
-        break;
-    case 4:
-        Label(row * 5 + 7).text = g_textBank->strings[0x2c9];
-        break;
-    case 3:
-        Label(row * 5 + 7).text = g_textBank->strings[0x2c6];
-        break;
-    case 2:
-        Label(row * 5 + 7).text = g_textBank->strings[0x2ca];
-        break;
-    case 5:
-        Label(row * 5 + 7).text = 0;
-        Cell(row * 5 + 7).draw = 0;
-        Cell(row * 5 + 7).drawText = 0;
-        break;
-    default:
-        Cell(row * 5 + 7).draw = 0;
-        Cell(row * 5 + 7).drawText = 0;
-        break;
-    }
-    char ok = IsEntryJoinable(row);
-    if (ok)
-        Label(row * 5 + 7).colour = g_feFade.colour;
-    else
-        Label(row * 5 + 7).colour = g_feFade.m_highlight;
-}
-
-// FUNCTION: 0x0009e740 ?SetRowLabel@COnlineScreen3ABE7C@@
-void COnlineScreen3ABE7C::SetRowLabel(int row, int textIndex)
-{
-    if (textIndex == -1) {
-        Cell(row * 5 + 8).drawText = 0;
-        Cell(row * 5 + 8).draw = 0;
-        return;
-    }
-    Label(row * 5 + 8).text = g_textBank->strings[g_onlineRowTexts2[textIndex]];
-    Cell(row * 5 + 8).drawText = (void (*)())FeDrawCellText;
-    Cell(row * 5 + 8).draw = (void (*)())DrawFeCellFitB;
-    char ok = IsEntryJoinable(row);
-    if (ok)
-        Label(row * 5 + 8).colour = g_feFade.colour;
-    else
-        Label(row * 5 + 8).colour = g_feFade.m_highlight;
-}
-
-// Expands the "joining" text (string 0x72) with the game's name (0x9E880, 0x9D580).
-static __forceinline void JoinFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *text)
-{
-    FormatWithText(dst, fmt, text);
-}
-
-// FUNCTION: 0x0009e7d0 ?SetRowCount@COnlineScreen3ABE7C@@
-// Writes "cur/max" into the row's text buffer (or clears the cell for cur = -1) and tints it.
-void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
-{
-    if (cur == -1) {
-        Cell(row * 5 + 9).drawText = 0;
-        Cell(row * 5 + 9).draw = 0;
-        return;
-    }
-    char text[8];
-    _snprintf(text, 6, "%d/%d", cur, max);
-    Utf8ToUnicode(text, m_rowText[row], 6);
-    Cell(row * 5 + 9).drawText = (void (*)())FeDrawCellText;
-    Cell(row * 5 + 9).draw = (void (*)())DrawFeCellFitB;
-    char ok = IsEntryJoinable(row);
-    if (ok)
-        Label(row * 5 + 9).colour = g_feFade.colour;
-    else
-        Label(row * 5 + 9).colour = g_feFade.m_highlight;
-}
-
-
-// FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@ (MATCH k2o, also in the link: 0x62B00 takes (dst, fmt, text), called through JoinFormat. History: w54b: the text array and name as one local struct (text first 14, name first 18), fmt before the store and dst inline in the call 27; the load of this+0x1274 is still hoisted above the text[0] store (the game keeps it after: an address-taken stack slot store the game's load cannot pass); only the FormatWithText arg load order: the game loads the text bank/fmt chain, stores text[0], then loads this+0x1274 and pushes it after the add esp; ours loads this+0x1274 first; tried: fmt local, dst local, array assigned vs initialised, inline fmt; esc84: fmt local before an assigned array (worse, 18 rows), __forceinline FormatJoinText(screen, fmt, name) helper (same 6 rows); sv51_09: `const UTF16 *t = name; F(&t,..)` and forceinline (name,fmt,dst)/(dst,text,fmt) wrappers all 14; wrapper (dst,text,name,fmt) storing text[0] inside loads the chain first but the store goes after the push (27); suspect: scheduler tie, maybe an accessor/inline on the dst member; best score 14)
-// Confirms the typed password (state 5): joins the entry, then swaps the dialog for the "joining"
-// message (the typed name formatted into the text, plus a panel behind it).
-void COnlineScreen3ABE7C::Func_9E880()
-{
-    if (m_state == 5) {
-        int length = 0;
-        while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
-            length++;
-        if (length > 0) {
-            UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), (char *)this + 0x15A4, 0x20);
-            if (JoinEntry(*(unsigned short *)((char *)this + 0x1AF8))) {
-                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-                m_state = 1;
-                if (g_widgetMgr.m_w49D0.m_active)
-                    g_widgetMgr.m_w49D0.Func_ED140();
-                if (g_widgetMgr.m_w4A10.m_active)
-                    g_widgetMgr.m_w4A10.Release();
-                if (g_widgetMgr.m_w4A30.m_active)
-                    g_widgetMgr.m_w4A30.Release();
-                if (g_widgetMgr.m_w6078.m_active)
-                    g_widgetMgr.m_w6078.Release();
-                UTF16 name[0x20];
-                Utf8ToUnicode((char *)this + 0x10, name, 0x20);
-                JoinFormat(RawAt<UTF16 *>(this, 0x1274), g_textBank->strings[0x72], name);
-                g_widgetMgr.m_w0D08.SetText(*(UTF16 **)((char *)this + 0x1274), false, false, 80.0f);
-                g_widgetMgr.m_w4A30.Func_EDA80(3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
-                                               &g_feJoinPivot, &g_feJoinSize,
-                                               *(int *)((char *)this + 0x1274), 32.0f, true,
-                                               g_feJoinUnused, 0x67, 0);
-                return;
-            }
-            if (m_state == 5)
-                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        }
-    }
-}
-
-// FUNCTION: 0x0009ea00 ?HideDialog@COnlineScreen3ABE7C@@
-void COnlineScreen3ABE7C::HideDialog()
-{
-    if (m_state == 5)
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-}
-
 // FUNCTION: 0x0009d490
 // Joins the lobby game shown in list entry `index` (the table at +0x1870, 0x48-byte entries; m_listB is
 // the same table from +0x1880): copies the entry's ids and name into the screen, resets the session
@@ -918,6 +688,12 @@ bool COnlineScreen3ABE7C::JoinEntry(int index)
     return true;
 }
 
+// Expands the "joining" text (string 0x72) with the game's name (0x9E880, 0x9D580).
+static __forceinline void JoinFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *text)
+{
+    FormatWithText(dst, fmt, text);
+}
+
 // esc66 (esc44 wrapper): called straight from Slot0's aligned body, FormatWithText 0x62B00's callee WStrFormat
 // 0x1B2FF0 lost EBX in the final link (tools/ebxhunt.py).
 // esc575: Slot0 is an aligned holder (the by-value CVec4 copy temporaries of its colour stores, esc570), so every
@@ -942,7 +718,7 @@ static __forceinline void BrowseTextBoxParams()
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
-    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.size = krMessageTextHeight;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
 }
@@ -1013,10 +789,10 @@ void COnlineScreen3ABE7C::Slot0()
                         Utf8ToUnicode((char *)this + 0x10, name, 0x20);
                         JoinFormat(RawAt<UTF16 *>(this, 0x1274), g_textBank->strings[0x72], name);
                         g_widgetMgr.m_w0D08.SetText(RawAt<UTF16 *>(this, 0x1274), false, false, 80.0f);
-                        g_widgetMgr.m_w4A30.Func_EDA80(3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
-                                                       &g_feJoinPivot, &g_feJoinSize,
-                                                       RawAt<int>(this, 0x1274), 32.0f, true,
-                                                       g_feJoinUnused, 0x67, 0);
+                        g_widgetMgr.m_w4A30.Func_EDA80(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor,
+                                                       &g_feJoinPivot, &kPanelSize,
+                                                       RawAt<int>(this, 0x1274), krMessageTextHeight, true,
+                                                       krTextSpan, 0x67, 0);
                     }
                 }
             }
@@ -1248,13 +1024,13 @@ void COnlineScreen3ABE7C::Slot0()
             BrowseTextBoxParams();
             // esc151: through the member, as in BuildText.
             g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
-            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos,
-                                                                         &g_feJoinTextPivot, &g_feFade, boxText,
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krTextSpan, &kMessagePosition,
+                                                                         &kMessagePivot, &g_feFade, boxText,
                                                                          &g_feTextBoxParams, 0x67, 0);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
             CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
-            panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
+            panel->SetupPanelEx(&kPanelAnchor, &g_feJoinPivot, &kPanelSize, 0x1B, 0);
             BrowseSfx141440();
         }
         return;
@@ -1330,22 +1106,269 @@ void COnlineScreen3ABE7C::Slot0()
     }
 }
 
+// The list's layout block at +0x1270 (0xDC bytes), set up by 0x9E160: ten column and five row
+// descriptors and the pointer to the cell table (Cell(0) at +0x134C).
+struct SOnlineGridCol { float x, w; bool flag; };           // 0xC bytes
+struct SOnlineGridRow { float x, w; bool flag; };           // 0xC bytes
+struct SOnlineGrid
+{
+    unsigned short *text;               // +0x00
+    unsigned short *title;              // +0x04
+    float           origin[2];          // +0x08 (a CVec2 written as a unit)
+    int             cols;               // +0x10
+    int             rows;               // +0x14
+    SOnlineGridCol *colTable;           // +0x18
+    SOnlineGridRow *rowTable;           // +0x1C
+    void           *cells;              // +0x20
+    unsigned short *text2;              // +0x24
+    SOnlineGridCol  colData[10];        // +0x28
+    SOnlineGridRow  rowData[5];         // +0xA0
+};
+typedef char CheckSize_SOnlineGrid[sizeof(SOnlineGrid) == 0x134C - 0x1270 ? 1 : -1];
+extern int g_fe_557740[4];              // 0x00557740 four words copied into every bar
+struct SBarWords2 { int w[2]; };
+
+// FUNCTION: 0x0009e160
+// esc273: matched by writing the j==2/3 arm's Label.text = 0 first (moves the zero's xor ahead of the
+// cell index lea); the header row reads g_onlineColCaptions (0x3938F0), not g_onlineRowTexts2.
+// Earlier fixes: entry block in ddc's sequential store order, cell index `i * 5 + j` at every use,
+// Bar(i - 1) per statement, g_fe_557740 as two 8-byte integer struct copies, rowData[2].x/.w = 10/105.
+// Lays the five-column table out: the column and row tables, then for each of the ten rows the
+// cells, labels and bars (row 0 is the caption row; column 0 holds the row's highlight bar).
+void COnlineScreen3ABE7C::Func_9E160()
+{
+    SOnlineGrid *grid = (SOnlineGrid *)((char *)this + 0x1270);
+    grid->cols = 10;
+    grid->rows = 5;
+    grid->colTable = grid->colData;
+    grid->rowTable = grid->rowData;
+    grid->cells = (char *)this + 0x134C;
+    grid->text2 = grid->text;
+    *(CVec2 *)grid->origin = CVec2(-1.0f, -1.0f);
+    grid->rowData[0].x = 7.0f;
+    grid->rowData[0].w = krArrowIconWidth;
+    grid->rowData[0].flag = false;
+    grid->rowData[1].x = 5.0f;
+    grid->rowData[1].w = 238.0f;
+    grid->rowData[1].flag = false;
+    grid->rowData[2].x = 10.0f;
+    grid->rowData[2].w = 105.0f;
+    grid->rowData[2].flag = false;
+    grid->rowData[3].x = 5.0f;
+    grid->rowData[3].w = 78.0f;
+    grid->rowData[3].flag = false;
+    grid->rowData[4].x = 5.0f;
+    grid->rowData[4].w = 70.0f;
+    grid->rowData[4].flag = false;
+    grid->colData[0].x = 5.0f;
+    grid->colData[0].w = krTableTextHeight;
+    grid->colData[0].flag = false;
+    grid->colData[1].x = krFirstColumnLeft;
+    grid->colData[1].w = krTableTextHeight;
+    grid->colData[1].flag = false;
+    for (int k = 2; k < 10; k++) {
+        grid->colData[k].x = krColumnGap;
+        grid->colData[k].w = krTableTextHeight;
+        grid->colData[k].flag = false;
+    }
+    for (int i = 0; i < 10; i++) {
+        for (int j = 0; j < 5; j++) {
+            if (j == 0) {
+                if (i > 0) {
+                    RawAt<CVec2>(&Bar(i - 1), 0x10) = CVec2(krArrowIconWidth, krArrowIconHeight);
+                    Bar(i - 1).colour = g_feFade.colour;
+                    RawAt<int>(&Bar(i - 1), 0x30) = (int)g_feTexture46469C;
+                    RawAt<SBarWords2>(&Bar(i - 1), 0x20) = *(const SBarWords2 *)&g_fe_557740[0];
+                    RawAt<SBarWords2>(&Bar(i - 1), 0x28) = *(const SBarWords2 *)&g_fe_557740[2];
+                    RawAt<CVec2>(&Bar(i - 1), 0x18) = CVec2(0.5f, 0.5f);
+                    Cell(i * 5 + j).data = &Bar(i - 1);
+                }
+                Cell(i * 5 + j).draw = 0;
+                Cell(i * 5 + j).drawText = 0;
+                continue;
+            }
+            if (i == 0) {
+                Label(i * 5 + j).colour = g_feFade.m_text;
+                Label(i * 5 + j).text = g_textBank->strings[g_onlineColCaptions[j]];
+                Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
+                Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
+            } else {
+                Label(i * 5 + j).colour = g_feFade.colour;
+                if (j == 1) {
+                    Label(i * 5 + j).text = RawAt<unsigned short *>(this, 0x1248 + i * 4);
+                    Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
+                    Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
+                } else if (j == 4) {
+                    Label(i * 5 + j).text = m_rowText[i - 1];
+                    Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
+                    Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
+                } else {
+                    Label(i * 5 + j).text = 0;      // esc273: first in source (the game still stores Cell.draw first)
+                    Cell(i * 5 + j).draw = 0;
+                    Cell(i * 5 + j).drawText = 0;
+                }
+            }
+            if (j == 4)
+                RawAt<CVec2>(&Label(i * 5 + j), 0x10) = CVec2(0.5f, 0.0f);
+            else
+                RawAt<CVec2>(&Label(i * 5 + j), 0x10) = CVec2(0.0f, 0.0f);
+            RawAt<float>(&Label(i * 5 + j), 0x20) = krTableTextHeight;
+            RawAt<CFont *>(&Label(i * 5 + j), 0x24) = g_graphicsManager.m_fontSmall;
+            RawAt<int>(&Label(i * 5 + j), 0x2C) = 0;
+            Cell(i * 5 + j).data = (char *)&Label(i * 5 + j) - 0x20;
+        }
+    }
+}
+
+// FUNCTION: 0x0009e590 ?SetRowIcon@COnlineScreen3ABE7C@@
+// Shows or hides the icon of column 0 of a table row and tints the row's bar by whether the entry
+// can be joined.
+void COnlineScreen3ABE7C::SetRowIcon(bool on, int row)
+{
+    if (on) {
+        Cell(row * 5 + 5).drawText = (void (*)())FeDrawIconTextAt;
+        Cell(row * 5 + 5).draw = (void (*)())DrawFeIcon;
+    } else {
+        Cell(row * 5 + 5).draw = 0;
+        Cell(row * 5 + 5).drawText = 0;
+    }
+    char ok = IsEntryJoinable(row);     // the callee returns a full int, the callers test AL
+    if (ok)
+        Bar(row).colour = g_feFade.colour;
+    else
+        Bar(row).colour = g_feFade.m_highlight;
+}
+
+// FUNCTION: 0x0009e600 ?SetRowHeader@COnlineScreen3ABE7C@@
+// Sets the caption of column 2 of a table row (one of five texts, or nothing) and tints it by
+// whether the entry can be joined.
+void COnlineScreen3ABE7C::SetRowHeader(int row, int kind)
+{
+    Cell(row * 5 + 7).drawText = (void (*)())FeDrawCellText;
+    Cell(row * 5 + 7).draw = (void (*)())DrawFeCellFitB;
+    switch (kind) {
+    case 0:
+        Label(row * 5 + 7).text = g_textBank->strings[0x2c5];
+        break;
+    case 1:
+        Label(row * 5 + 7).text = g_textBank->strings[0x2c8];
+        break;
+    case 4:
+        Label(row * 5 + 7).text = g_textBank->strings[0x2c9];
+        break;
+    case 3:
+        Label(row * 5 + 7).text = g_textBank->strings[0x2c6];
+        break;
+    case 2:
+        Label(row * 5 + 7).text = g_textBank->strings[0x2ca];
+        break;
+    case 5:
+        Label(row * 5 + 7).text = 0;
+        Cell(row * 5 + 7).draw = 0;
+        Cell(row * 5 + 7).drawText = 0;
+        break;
+    default:
+        Cell(row * 5 + 7).draw = 0;
+        Cell(row * 5 + 7).drawText = 0;
+        break;
+    }
+    char ok = IsEntryJoinable(row);
+    if (ok)
+        Label(row * 5 + 7).colour = g_feFade.colour;
+    else
+        Label(row * 5 + 7).colour = g_feFade.m_highlight;
+}
+
+// FUNCTION: 0x0009e740 ?SetRowLabel@COnlineScreen3ABE7C@@
+void COnlineScreen3ABE7C::SetRowLabel(int row, int textIndex)
+{
+    if (textIndex == -1) {
+        Cell(row * 5 + 8).drawText = 0;
+        Cell(row * 5 + 8).draw = 0;
+        return;
+    }
+    Label(row * 5 + 8).text = g_textBank->strings[g_onlineRowTexts2[textIndex]];
+    Cell(row * 5 + 8).drawText = (void (*)())FeDrawCellText;
+    Cell(row * 5 + 8).draw = (void (*)())DrawFeCellFitB;
+    char ok = IsEntryJoinable(row);
+    if (ok)
+        Label(row * 5 + 8).colour = g_feFade.colour;
+    else
+        Label(row * 5 + 8).colour = g_feFade.m_highlight;
+}
+
+// FUNCTION: 0x0009e7d0 ?SetRowCount@COnlineScreen3ABE7C@@
+// Writes "cur/max" into the row's text buffer (or clears the cell for cur = -1) and tints it.
+void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
+{
+    if (cur == -1) {
+        Cell(row * 5 + 9).drawText = 0;
+        Cell(row * 5 + 9).draw = 0;
+        return;
+    }
+    char text[8];
+    _snprintf(text, 6, "%d/%d", cur, max);
+    Utf8ToUnicode(text, m_rowText[row], 6);
+    Cell(row * 5 + 9).drawText = (void (*)())FeDrawCellText;
+    Cell(row * 5 + 9).draw = (void (*)())DrawFeCellFitB;
+    char ok = IsEntryJoinable(row);
+    if (ok)
+        Label(row * 5 + 9).colour = g_feFade.colour;
+    else
+        Label(row * 5 + 9).colour = g_feFade.m_highlight;
+}
+
+
+// FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@ (MATCH k2o, also in the link: 0x62B00 takes (dst, fmt, text), called through JoinFormat. History: w54b: the text array and name as one local struct (text first 14, name first 18), fmt before the store and dst inline in the call 27; the load of this+0x1274 is still hoisted above the text[0] store (the game keeps it after: an address-taken stack slot store the game's load cannot pass); only the FormatWithText arg load order: the game loads the text bank/fmt chain, stores text[0], then loads this+0x1274 and pushes it after the add esp; ours loads this+0x1274 first; tried: fmt local, dst local, array assigned vs initialised, inline fmt; esc84: fmt local before an assigned array (worse, 18 rows), __forceinline FormatJoinText(screen, fmt, name) helper (same 6 rows); sv51_09: `const UTF16 *t = name; F(&t,..)` and forceinline (name,fmt,dst)/(dst,text,fmt) wrappers all 14; wrapper (dst,text,name,fmt) storing text[0] inside loads the chain first but the store goes after the push (27); suspect: scheduler tie, maybe an accessor/inline on the dst member; best score 14)
+// Confirms the typed password (state 5): joins the entry, then swaps the dialog for the "joining"
+// message (the typed name formatted into the text, plus a panel behind it).
+void COnlineScreen3ABE7C::Func_9E880()
+{
+    if (m_state == 5) {
+        int length = 0;
+        while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
+            length++;
+        if (length > 0) {
+            UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), (char *)this + 0x15A4, 0x20);
+            if (JoinEntry(*(unsigned short *)((char *)this + 0x1AF8))) {
+                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                m_state = 1;
+                if (g_widgetMgr.m_w49D0.m_active)
+                    g_widgetMgr.m_w49D0.Func_ED140();
+                if (g_widgetMgr.m_w4A10.m_active)
+                    g_widgetMgr.m_w4A10.Release();
+                if (g_widgetMgr.m_w4A30.m_active)
+                    g_widgetMgr.m_w4A30.Release();
+                if (g_widgetMgr.m_w6078.m_active)
+                    g_widgetMgr.m_w6078.Release();
+                UTF16 name[0x20];
+                Utf8ToUnicode((char *)this + 0x10, name, 0x20);
+                JoinFormat(RawAt<UTF16 *>(this, 0x1274), g_textBank->strings[0x72], name);
+                g_widgetMgr.m_w0D08.SetText(*(UTF16 **)((char *)this + 0x1274), false, false, 80.0f);
+                g_widgetMgr.m_w4A30.Func_EDA80(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor,
+                                               &g_feJoinPivot, &kPanelSize,
+                                               *(int *)((char *)this + 0x1274), krMessageTextHeight, true,
+                                               krTextSpan, 0x67, 0);
+                return;
+            }
+            if (m_state == 5)
+                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        }
+    }
+}
+
+// FUNCTION: 0x0009ea00 ?HideDialog@COnlineScreen3ABE7C@@
+void COnlineScreen3ABE7C::HideDialog()
+{
+    if (m_state == 5)
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+}
+
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 extern const int g_onlineRowTexts2[11] = { 914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x003938C4
 extern const int g_onlineColCaptions[5] = { 3984, 907, 908, 910, 911 }; // 0x003938F0
-SVec2Init g_feJoinTextPivotData = { 0.5f, 0.5f };        // 0x004053B8
-SVec2Init g_feJoinAnchorData = { 64.0f, 112.0f };        // 0x004053C0
-SVec2Init g_feJoinSizeData = { 513.0f, 113.0f };         // 0x004053C8
-SVec2Init g_feJoinListPivotData = { 0.5f, 0.0f };        // 0x004053D0
+SVec2Init g_feJoinAnchorData = { 64.0f, 112.0f };        // 0x004053C0   // q6x: until vec2init.h read kPanelAnchor
 CVec2 g_feJoinPivot;                                     // 0x004A2FB0
-float g_fe_56EAB4 = StartValue(48.0f);                   // 0x0056EAB4
-float g_fe_56EB0C = StartValue(112.0f);                  // 0x0056EB0C
-float g_fe_56EA80 = StartValue(544.0f);                  // 0x0056EA80
-float g_fe_56EA4C = StartValue(256.0f);                  // 0x0056EA4C
-SVec2Init g_feJoinTextPosData = { StartValue(320.0f), 168.0f }; // 0x004053B0
-float g_feJoinUnused = StartValue(496.0f);               // 0x0056EA84
-CVec2 g_fe_56EA90(g_fe_56EA80 + g_fe_56EAB4 + 8.0f, g_fe_56EB0C); // 0x0056EA90
-float g_fe_56EACC = g_fe_56EA4C;                         // 0x0056EACC
 // ==== end of data ====

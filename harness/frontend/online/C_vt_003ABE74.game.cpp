@@ -4,5 +4,5 @@
 #include "render/graphicsmgr.h"
 #include "cg1/cgsid.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
-#include "../../../src/assets/assets_007.cpp"
+#include "../../../src/assets/vehiclelist.cpp"
 CGraphicsManager g_graphicsManager;     // 0x004D6170

@@ -1,8 +1,29 @@
 // Front-end widget CB3OnScreenKeyboardComponent (config/tu_split.csv tu 307, 0xCD780-0xD0150, .CRT$XCU segment
 // 292: headers H1 H2 H3 H5 H4 H6 H7). 28 functions; only Release is decompiled so far.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "frontend/C_vt_003AB5A8.h"
 #include "frontend/femisc.h"
 #include "core/conv.h"
@@ -21,6 +42,29 @@
 #include "audio/musicplayerdata.h"       // g_language
 #include "frontend/online/screens_C_vt_003ABF04.h" // g_feFade.m_strings.m_next
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 306 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krCaretBlinkTime   = 0.5f;
+const float krKeySize          = 29.0f;
+const float krSmallKeyTextSize = 25.0f;
+const float krKeyGap           = 4.0f;
+const float krKeyGroupGap      = 9.0f;
+const float krEntryMargin      = 5.0f;
+
+const float krKeysAnchorX = krTilePixels * 3.0f;                        // 0x00570E28 48
+const float krPanelStartY = krSmallKeyTextSize * 8.0f;                  // 0x00570E6C 200
+const float krRaisedPanelY = krTilePixels * 12.0f;                      // 0x00570DE4 192
+const float krInputKeysExtentX = krKeySize * 19.0f + 10.0f;             // 0x00570DF8 561
+const float krKeysSizeY = krKeySize * 6.0f + 10.0f;                     // 0x00570E5C 184
+const float krBarInsetX = krKeysAnchorX + krKeyGap;                     // 0x00570E08 52
+const float krInputBarTopY = krPanelStartY + 7.0f;                      // 0x00570DFC 207
+const float krRaisedBarBaseY = krRaisedPanelY + 7.0f;                   // 0x00570E14 199
+const float krBarWidth = krTilePixels * 32.0f;                          // 0x00570DEC 512
+const float krBarRise = krKeySize * 5.0f + krEntryMargin;               // 0x00570E58 150
+const float krTextEndX = krBarWidth - 10.0f;                            // 0x00570E18 502
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants306(float r) { return r * krKeyGroupGap + r * krPopupWidth; }
 
 // 0x1C4A60 (sprite=ESI, caller-pop, an 8-aligned frame): render2d_005, not declared yet.
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);
@@ -51,9 +95,9 @@ void CB3OnScreenKeyboardComponent::Slot0(int arg)
         float dt = *(float *)&arg;
         float t = Raw<float>(0x20) + dt;
         Raw<float>(0x20) = t;
-        if (t > 0.5f) {
+        if (t > krCaretBlinkTime) {
             Raw<bool>(0x1E) = !Raw<bool>(0x1E);
-            t -= 0.5f;
+            t -= krCaretBlinkTime;
             Raw<float>(0x20) = t;
         }
         int n = (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1;
@@ -447,7 +491,6 @@ void CB3OnScreenKeyboardComponent::Func_D0120(int value)
 
 // The font the widget's text is measured with (g_graphicsManager+0x18) and the right edge the
 // text must stay inside (.data float at 0x570E18). Placeholder names.
-extern float g_feTextRightEdge;         // 0x00570E18 (NOT g_feTextLimit 0x571BC8: same name before dataaudit1 linked both to 0x571BC8)
 
 // FUNCTION: 0x000cf640 ?FeDrawScaledText@@ (esc224 declaration: (pos, style, scale, text), register params after the stack ones with the EAX one last; ddc's rect schedule)
 // Lays the text out at pos + scale * pivot (SetupText), then calls the sprite's draw callback with a rectangle
@@ -620,7 +663,7 @@ void CB3OnScreenKeyboardComponent::Func_CFDE0()
     if (*Raw<UTF16 *>(0x30CC) == 0)
         return;
     WStrNCpy(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
-    float limit = g_feTextRightEdge - 5.0f;
+    float limit = krTextEndX - krEntryMargin;
     float width = HudFontTextWidth(g_graphicsManager.m_fontSmall, buf) * 29.0f;
     SKeyboardTextWindow *w = (SKeyboardTextWindow *)this;
     while (width > limit) {
@@ -654,7 +697,7 @@ void CB3OnScreenKeyboardComponent::Func_CFCC0()
     if (*Raw<UTF16 *>(0x30CC) == 0)
         return;
     WStrNCpy(visibleText, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
-    float maxWidth = g_feTextRightEdge - 5.0f;
+    float maxWidth = krTextEndX - krEntryMargin;
     float textWidth = HudFontTextWidth(g_graphicsManager.m_fontSmall, visibleText) * 29.0f;
     while (textWidth > maxWidth) {
         Raw<UTF16 *>(0x30D0)--;
@@ -1273,5 +1316,4 @@ SVec4Init g_feKeyHighlightData = { 0.39215687f, 0.07058824f, 0.101960786f, 1.0f 
 SVec4Init g_feKbIconColourData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x00407950
 SVec2Init g_feKbIconSizeData[4] = { { 21.0f, 23.8f }, { 21.0f, 23.8f }, { 21.0f, 21.0f }, { 21.0f, 21.0f } }; // 0x00407A40
 CVec4 g_fe_4A33A0;                                       // 0x004A33A0
-float g_feTextRightEdge = StartValue(502.0f);            // 0x00570E18
 // ==== end of data ====

@@ -13,9 +13,9 @@
 
 #ifdef P23_TABLES
 float g_fe_404670[8], g_fe_404678[8], g_fe_404680[8], g_fe_4A2E10[8], g_fe_4046A0[8], g_fe_404690[8];
-float g_fe_403D70[8], g_fe_403D78[8], g_fe_403D80[8], g_fe_4A2D20[8], g_fe_403DA0[8], g_fe_403D90[8];
+float g_fe_4A2D20[8];
 void *volatile g_p23TableEsc[] = { g_fe_404670, g_fe_404678, g_fe_404680, g_fe_4A2E10, g_fe_4046A0, g_fe_404690,
-                                   g_fe_403D70, g_fe_403D78, g_fe_403D80, g_fe_4A2D20, g_fe_403DA0, g_fe_403D90 };
+                                   g_fe_4A2D20 };
 #endif
 
 #ifdef P23_ICONSETUP

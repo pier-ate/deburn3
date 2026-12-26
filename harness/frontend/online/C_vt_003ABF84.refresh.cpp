@@ -108,9 +108,9 @@ CFeTextRecord g_fe_56C850[9][5];
 char g_fe_56D810[0x20];
 char g_fe_467738[16];
 static volatile float g_rfSeed = 3.0f;
-extern float g_fe_56E774;  extern float g_fe_56E6E0;  extern float g_fe_56E6BC;  extern float g_fe_56E6B8;
-extern float g_fe_56E710;  extern float g_fe_56E6FC;  extern float g_fe_56E6F0;  extern float g_fe_56E6EC;
-extern float g_fe_56E750;
+
+
+
 void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_fe_56D810, &g_feFade.m_selected };
 // 0x96FE0 is real source now; its data and callees (p474_mix):
 UTF16 g_fe_467A28[9][5][35];

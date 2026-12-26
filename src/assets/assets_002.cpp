@@ -1,5 +1,25 @@
 // Box hull builder (config/tu_split.csv tu 419, 0x156510-0x156AB0).
+#include "core/consts/barrier.h"
+
+const float krMetresPerSecToMph = 2.2369363f;                           // the four have no reader in this file
+
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/oldnames.h"
 #include "assets/hull.h"
+
+// The file's own constants, in the game's order (row 415 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krHullValueA     = 50.0f;                                   // the meaning is not known
+const float krHullValueB     = 0.01f;                                   // the meaning is not known
+const float krVideoFrameTime = 0.033366702f;                            // 1.001 / 30, one frame of a 29.97 Hz picture
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants415(float r) { return r * krMetresPerSecToMph + r * krHullValueA + r * krHullValueB + r * krVideoFrameTime; }
 
 // FUNCTION: 0x00156510
 // Eight corners, two triangles per face with their planes, twelve edges.
@@ -84,4 +104,5 @@ CHullVec g_axisPosX = { 1.0f, 0.0f, 0.0f, 0.0f };        // 0x004130d0
 CHullVec g_axisNegX = { -1.0f, 0.0f, 0.0f, 0.0f };       // 0x004130e0
 CHullVec g_axisPosZ = { 0.0f, 0.0f, 1.0f, 0.0f };        // 0x004130f0
 CHullVec g_axisPosY = { 0.0f, 1.0f, 0.0f, 0.0f };        // 0x00413100
+CHullVec g_axisNegY = { 0.0f, -1.0f, 0.0f, 0.0f };       // 0x00413110
 // ==== end datadefs ====

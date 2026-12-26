@@ -2,11 +2,8 @@
 #include "cg1/cgsid.h"
 #include "camera/tracktables.h"
 
-// g_bonusEvents: the real table, defined in camera_001.cpp (g2).
-extern const CEventText g_eventTexts[];
-const CgsID      g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };
 const CgsID      g_trackVariants[NUM_TRACKS] = { 3, 4 };
-extern const int g_trackNameIds[];
+const int        g_trackNameIds[NUM_TRACKS] = { 0x4EB, 0x4EB, 0x4EC };
 const CTrackInfo g_trackInfo[NUM_TRACKS] = { { 1 } };
 const float      g_trackValues[NUM_TRACKS] = { 0.0f, 0.0f, 75.0f };
 const CVec2      g_trackPoints[NUM_TRACKS] = { CVec2(1.0f, 2.0f) };
@@ -29,9 +26,6 @@ int g_sink;
 CgsID g_id;
 extern "C" __declspec(dllexport) void HarnessEntry(int k, char flag)
 {
-    if (IsBonusEvent(g_id))             // 0x5121D: push hi; push lo
-        g_sink++;
-    g_sink += GetEventTextId(k, flag != 0);     // 0x74865: mov cl,al; mov eax,...
     if (IsSpecialEvent(g_id))
         g_sink++;
     g_sink += FindTrackIndex(g_id);

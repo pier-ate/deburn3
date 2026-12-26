@@ -14,36 +14,7 @@ static inline float &FlowFloat(CPlayerFlow *f, int off)         { return *(float
 
 // TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
-
-// FUNCTION: 0x00169390
-// Enters the crash state: seeds a random generator from the performance counter, picks a random
-// camera variant (0-11) for the flow, and starts the partner flow's sub-state 10 (the one at flow+0xA80).
-void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self)
-{
-    __declspec(align(8)) LARGE_INTEGER now;
-    QueryPerformanceCounter(&now);
-    CRandom rnd;
-    rnd.a = ~now.LowPart;
-    rnd.b = now.LowPart;
-    self->m_racer = g_raceState.racers[flow->m_racer];
-    unsigned char cameraVariant = (unsigned char)(rnd.Int() % 12);
-    FlowByte(flow, 0x408) = cameraVariant;
-    FlowByte(flow, 0x448) = cameraVariant;
-    FlowByte(flow, 0x488) = cameraVariant;
-    flow->Func_167CE0(0x11);
-    CPlayerFlow *partner = *(CPlayerFlow **)((char *)flow + 0xA80);
-    FlowInt(flow, 0xA90) = 0x11;
-    FlowInt(flow, 0xA94) = 0x12;
-    FlowInt(flow, 0xAA0) = 3;
-    FlowInt(flow, 0xAA4) = 1;
-    FlowFloat(flow, 0xA88) = g_k3925A4;
-    FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
-    partner->m_flags &= ~(unsigned __int64)0x20000;
-    partner = *(CPlayerFlow **)((char *)flow + 0xA80);
-    if (partner->m_c44)
-        partner->m_states[10]->Enter(partner->m_context);
-    partner->m_flags |= PLAYERFLOW_FLAG_400;
-}
+void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self);
 
 // FUNCTION: 0x00168FC0
 // Crash-recovery state handler: on notifications it switches the player flow to the matching state; on
@@ -153,4 +124,34 @@ void C_vt_003A94F4::OnMessage(int msg, int context, int notification, int param)
             m_1c -= g_raceFrameTime;
         return;
     }
+}
+
+// FUNCTION: 0x00169390
+// Enters the crash state: seeds a random generator from the performance counter, picks a random
+// camera variant (0-11) for the flow, and starts the partner flow's sub-state 10 (the one at flow+0xA80).
+void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self)
+{
+    __declspec(align(8)) LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    CRandom rnd;
+    rnd.a = ~now.LowPart;
+    rnd.b = now.LowPart;
+    self->m_racer = g_raceState.racers[flow->m_racer];
+    unsigned char cameraVariant = (unsigned char)(rnd.Int() % 12);
+    FlowByte(flow, 0x408) = cameraVariant;
+    FlowByte(flow, 0x448) = cameraVariant;
+    FlowByte(flow, 0x488) = cameraVariant;
+    flow->Func_167CE0(0x11);
+    CPlayerFlow *partner = *(CPlayerFlow **)((char *)flow + 0xA80);
+    FlowInt(flow, 0xA90) = 0x11;
+    FlowInt(flow, 0xA94) = 0x12;
+    FlowInt(flow, 0xAA0) = 3;
+    FlowInt(flow, 0xAA4) = 1;
+    FlowFloat(flow, 0xA88) = g_k3925A4;
+    FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
+    partner->m_flags &= ~(unsigned __int64)0x20000;
+    partner = *(CPlayerFlow **)((char *)flow + 0xA80);
+    if (partner->m_c44)
+        partner->m_states[10]->Enter(partner->m_context);
+    partner->m_flags |= PLAYERFLOW_FLAG_400;
 }

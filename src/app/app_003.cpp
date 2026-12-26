@@ -3,13 +3,6 @@
 // come from one pad source file. All of them inline CPad::Value (include/game/input.h).
 #include "game/input.h"
 
-// FUNCTION: 0x00020cd0
-// The single ICF-folded copy of every empty function in the game (11 direct callers, from game
-// code and RenderWare). The first empty function in link order lands here.
-void NullFunction()
-{
-}
-
 // FUNCTION: 0x00020ce0
 bool CPad::AnyButton()
 {

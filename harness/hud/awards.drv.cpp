@@ -14,7 +14,6 @@ CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-int            g_awardNames[5] = { 0x883, 0x884, 0x885 };
 
 // The static widget objects (owned by the HUD manager TU).
 CB3HUDTakedowns g_awardsWidget0;          // 0x003FDE70

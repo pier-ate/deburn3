@@ -1,6 +1,27 @@
 // Award counter widget and the empty widget's set-up (provisional; config/tu_split.csv tu 109,
 // 0x59D20-0x5A3F0, .CRT$XCU seg 103).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "hud/awardswidget.h"
 
 #include <float.h>
@@ -12,7 +33,24 @@
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 #include "render/graphicsmgr.h"
 
-static float kCountHeight = 56.0f;      // 0x0054FD08 (initialiser 0x268360): height of the takedown count's text
+// The file's own constants, in the game's order (row 116 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krTakedownCountGap       = 8.0f;
+const float krTakedownNextRowGap     = 20.0f;
+const float krTakedownNextInset      = 10.0f;
+const float krTakedownBarWidth       = 188.0f;
+const float krTakedownNarrowBarWidth = 64.0f;
+extern const int g_awardNames[3] = { 0x883, 0x884, 0x885 };
+
+const float krTakedownCountHeight = krHudIconHeight;                    // 0x0054FD08 56
+const CVec4F kBronzeColour(0.85f, 0.52f, 0.27f, 1.0f);                  // 0x003FF7D0
+const CVec4F kSilverColour(0.6f, 0.6f, 0.6f, 1.0f);                     // 0x003FF7E0
+const CVec4F kGoldColour(1.0f, 0.8f, 0.14f, 1.0f);                      // 0x003FF7F0
+const CVec4F kMedalTints[3] = { kBronzeColour, kSilverColour, kGoldColour }; // 0x0054FD10 0.85 0.52 0.27 1 0.6 0.6 0.6 1 1 0.8 0.14 1
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants116(float r) { return r * krTakedownNextRowGap + r * krTakedownNextInset + r * krHudShade; }
+
 
 // FUNCTION: 0x00059d20  (k1p 18 -> MATCH: `pool + 1` in a local of its own, set next to `pool` (0x4F020); in the link too once g_hudWideBar escapes, config/data_cppescape.csv, else 8. Older: esc616 87 -> 49: bar u/v through `float *uv = &bar->u` (hud_007's esc107 form);
 // left: player EDI/view EBX swapped (17 regalloc rows), the label pivot/pos stores (the game stores pivot.y before the
@@ -49,15 +87,15 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
     float width;
     int text;
     if (g_graphicsManager.m_hudWideBar) {
-        width = 64.0f;
+        width = krTakedownNarrowBarWidth;
         text = 0x7E6;
     } else {
-        width = 188.0f;
+        width = krTakedownBarWidth;
         text = 0x7E5;
     }
     {
         CHudSprite *bar = m_bar;
-        CVec2 size(width, 27.0f);
+        CVec2 size(width, krHudPanelGap);
         float texScale = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
         float *uv = &bar->u;
         uv[0] = 0.0f;
@@ -120,8 +158,8 @@ void CB3HUDTakedowns::Refresh()
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
         CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
-        CVec2 pos(lw + lx + 8.0f, 47.0f);
-        m_count->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, kCountHeight, 1.5f, m_countText, 1, FLT_MAX);
+        CVec2 pos(lw + lx + krTakedownCountGap, krHudPanelHeight);
+        m_count->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, krTakedownCountHeight, krHudScaleA, m_countText, 1, FLT_MAX);
     }
     if (!m_icons)
         return;
@@ -171,15 +209,4 @@ void CB3HUDTakedowns::Refresh()
     }
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     ((CHudPoolRec *)view->pools)[pool].flags &= ~1;
-}
-
-// FUNCTION: 0x0005a390
-bool CBlankWidget::Init(int anchor, int flags, int player)
-{
-    CB3HUDComponent::Init(1, player, 2, 1, anchor, flags);
-    if (m_owner->layoutMode == 2)
-        m_root->size = CVec2(0.75f, 0.75f);
-    m_50 = 0;
-    m_54 = (int)g_feTexture46469C;
-    return true;
 }

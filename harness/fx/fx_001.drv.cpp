@@ -1,3 +1,4 @@
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 // Harness driver for src/fx/fx_001.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "fx/fxtypes.h"
@@ -11,6 +12,10 @@ extern const float g_k395D54 = 140.0f;  // 0x00395D54 (rdataconst.h)
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "race/flowrecord.h"
+#include "score/combo.h"
+#include "core/defs.h"
+#include "vehicle/carentity.h"
+#include "camera/cartables.h"
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
@@ -68,4 +73,55 @@ extern "C" __declspec(dllexport) void HarnessEntryM8(const CRaceResult *result, 
     Func_17A8B0((CModelFx *)(racer + 0x2480));
     g_opaque();
     g_sink = (int)racer;
+}
+
+// ---- the driver of fxcrashend.cpp before the merge (tools/filemerge.py) ----
+// 0x199E10 stand-in: this=ECX, event=EAX (the game tail-jumps to it with both set).
+__declspec(noinline) void CScoreCombo::ScoreEvent(int event)
+{
+    g_sink = event;
+    g_sink <<= (int)this;
+    g_opaque();
+}
+
+void Func_17BBC0(char *fx);
+
+char g_effectsManager[0x400];
+
+// 0x17AFFD: mov ecx, edi; movss [edi+0x124], xmm0; call 0x17BBC0 (fx kept in EDI across it).
+extern "C" __declspec(dllexport) void HarnessEntry_fxcrashend(char *fx)
+{
+    fx[0x11A] = 0;
+    Func_17BBC0(fx);
+    g_sink = fx[0x140];
+}
+
+// ---- the driver of score_003.cpp before the merge (tools/filemerge.py) ----
+extern const int g_trafficNameText[NUM_TRAFFIC_IDS] = { 1943, 1944, 1945 };     // q7x: the table is camera_005.cpp's
+static void (*volatile g_lib)();
+extern volatile int g_sink;
+
+// 0x158AD0 (camera_005): cdecl.
+// The real body: a pure search of the 40 traffic ids at 0x3A06F0 (LTCG sees it writes nothing).
+extern const CgsID g_trafficModelIds[40] = { 1 };
+int FindTrafficIndex(CgsID id)
+{
+    for (int i = 0; i < 40; i++)
+        if (g_trafficModelIds[i] == id)
+            return i;
+    return -1;
+}
+// Not pinned: the CgsID (__int64) argument is on the stack anyway, and LTCG must see the body is pure.
+
+// 0x17a738: mov ecx,[esi]; call
+extern "C" __declspec(dllexport) void HarnessEntry_score_003(CCarEntity **car)
+{
+    g_sink = CarNameText(*car);
+}
+
+// 0x4ED79: `mov esi, [esp+0x10]; push edi; call` (dst = the end of a prefix).
+extern "C" __declspec(dllexport) void HarnessText(const CScoreMessage *msg, UTF16 *dst)
+{
+    GetScoreMessageText(msg, dst);
+    g_sink = *dst;
 }

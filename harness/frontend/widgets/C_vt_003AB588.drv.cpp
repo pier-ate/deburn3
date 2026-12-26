@@ -16,7 +16,7 @@ void CB3ScrollVSelectComponent::Release() {}
 CB3ScrollVSelectComponent g_w588;
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
-extern float g_fe_571940;  extern float g_fe_5718C0;  extern float g_fe_5718B4;  extern float g_fe_571888;
+
 static int g_sfxSink588[2];
 static void (*volatile g_sfxClob588)();
 // 0x141400 CSfxPlayer::Func_141400: this=EAX, calls out.
@@ -29,9 +29,9 @@ extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
-extern float g_fe_5718C4;
-CVec4 g_fe_408310;
-CVec4 g_fe_408320;
+
+
+
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static void (*volatile g_clob588)();

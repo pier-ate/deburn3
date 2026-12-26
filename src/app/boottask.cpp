@@ -1,6 +1,27 @@
 // The boot / front-end loader task (vtable 0x3A9154; config/tu_split.csv tu 4, 0x114E0-0x13B20).
 // Out-of-line header inlines head the TU (0x114E0-0x11FB0, tracked in src/core/vec4.cpp); own code
 // starts at 0x11FB0. include/app/boottask.h describes the class.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/defs.h"
 #include "core/maths.h"
 #include "game/input.h"
@@ -20,6 +41,24 @@
 #include "traffic/carview.h"
 #include "gamemodes/statustable_aae48.h"
 
+// The file's own constants, in the game's order (row 2 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krBootStartHeight = 5.0f;
+const float krBootStartSpin   = 40.0f;
+const float krBootStartTurn   = 0.0f;
+const float krBootTurnRate    = 2.5f;
+const float krBootZoomRate    = 0.05f;
+const float krBootMinHeight   = 0.5f;
+const float krBootMaxHeight   = 200.0f;
+const float krBootDeadZone    = 0.3f;
+const float krBootSpinRate    = 10.0f;
+const float krBootWheelRate   = 6.0f;
+const float krBootAxisLimit   = 0.5f;
+const float krBootValue30     = 0.3f;
+const float krBootLengthScale = 1.6f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants2(float r) { return r * krBootValue30; }
+
 // The active online player's pad.
 static __forceinline CPad *ActiveOnlinePad()
 {
@@ -32,7 +71,7 @@ bool OnlinePadAxis14Latch(char *obj)
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x24C;
     float v = pad->Value(14);
-    if (Abs(v) < 0.3f) {
+    if (Abs(v) < krBootDeadZone) {
         if (latch)
             *latch = 0;
         return false;
@@ -51,7 +90,7 @@ bool OnlinePadAxis1Latch(char *obj)
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x230;
     float v = pad->Value(1);
-    if (Abs(v) < 0.3f) {
+    if (Abs(v) < krBootDeadZone) {
         if (latch)
             *latch = 0;
         return false;
@@ -70,7 +109,7 @@ bool OnlinePadAxis15Latch(char *obj)
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x231;
     float v = pad->Value(15);
-    if (Abs(v) < 0.3f) {
+    if (Abs(v) < krBootDeadZone) {
         if (latch)
             *latch = 0;
         return false;
@@ -89,7 +128,7 @@ bool OnlinePadAxis12Latch(char *obj)
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x232;
     float v = pad->Value(12);
-    if (Abs(v) < 0.3f) {
+    if (Abs(v) < krBootDeadZone) {
         if (latch)
             *latch = 0;
         return false;
@@ -107,7 +146,7 @@ bool OnlinePadAxis0Active()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(0);
-    if (Abs(v) < 0.3f)
+    if (Abs(v) < krBootDeadZone)
         return false;
     return true;
 }
@@ -117,7 +156,7 @@ bool OnlinePadAxis21Active()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(21);
-    if (Abs(v) < 0.3f)
+    if (Abs(v) < krBootDeadZone)
         return false;
     return true;
 }
@@ -127,7 +166,7 @@ bool OnlinePadAxis20Active()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(20);
-    if (Abs(v) < 0.3f)
+    if (Abs(v) < krBootDeadZone)
         return false;
     return true;
 }
@@ -137,7 +176,7 @@ bool OnlinePadAxis19Active()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(19);
-    if (Abs(v) < 0.3f)
+    if (Abs(v) < krBootDeadZone)
         return false;
     return true;
 }
@@ -147,7 +186,7 @@ bool OnlinePadAxis16Active()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(16);
-    if (Abs(v) < 0.3f)
+    if (Abs(v) < krBootDeadZone)
         return false;
     return true;
 }
@@ -157,7 +196,7 @@ bool OnlinePadAxis18Active()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(18);
-    if (Abs(v) < 0.3f)
+    if (Abs(v) < krBootDeadZone)
         return false;
     return true;
 }
@@ -167,7 +206,7 @@ bool OnlinePadAxis17Active()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(17);
-    if (Abs(v) < 0.3f)
+    if (Abs(v) < krBootDeadZone)
         return false;
     return true;
 }
@@ -184,7 +223,7 @@ float OnlinePadClamped24()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(24);
-    if (Abs(v) < 0.3f)
+    if (Abs(v) < krBootDeadZone)
         return 0.0f;
     return ClampF(v, -1.0f, 1.0f);
 }
@@ -194,7 +233,7 @@ float OnlinePadClamped25()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(25);
-    if (Abs(v) < 0.3f)
+    if (Abs(v) < krBootDeadZone)
         return 0.0f;
     return ClampF(v, -1.0f, 1.0f);
 }
@@ -257,8 +296,8 @@ bool CBootTask::Start()
             d->m_220 = g_k3A7950;
             d->m_224 = -135.0f;
         }
-        d->m_228 = 0.0f;
-        d->m_22c = 5.0f;
+        d->m_228 = krBootStartTurn;
+        d->m_22c = krBootStartHeight;
         d->m_238 = 0;
         d->m_23c = 1;
         d->m_240 = 1.0f;
@@ -432,10 +471,10 @@ void CBootTask::Update()
         *(char **)(body + 0x1024) = list + d->m_238 * 12;
     char *model = *(char **)(matrix + 0x40);
     if (d->m_23c) {
-        d->m_22c = (BtFloatAt(model, 0xe88) - BtFloatAt(model, 0xe98)) * 1.6f;
+        d->m_22c = (BtFloatAt(model, 0xe88) - BtFloatAt(model, 0xe98)) * krBootLengthScale;
         CBootSub *sub = &m_sub;
         if (m_sub.Slot2()) {
-            BtFloatAt(this, 0x1e0) = 40.0f;
+            BtFloatAt(this, 0x1e0) = krBootStartSpin;
             BtFloatAt(this, 0x1e4) = 0.0f;
             g_viewCamera.m_target = (CViewTarget *)sub;
             sub->m_camera = &g_viewCamera;
@@ -443,12 +482,12 @@ void CBootTask::Update()
         d->m_23c = 0;
     }
     ((CPartDyn *)(body + 0x300))->Func_12F820();
-    d->m_224 += OnlinePadClamped24() * 2.5f;
-    d->m_220 += OnlinePadClamped25() * 2.5f;
+    d->m_224 += OnlinePadClamped24() * krBootTurnRate;
+    d->m_220 += OnlinePadClamped25() * krBootTurnRate;
     float v = ActiveOnlinePad()->Value(27);
-    d->m_22c -= v * 0.05f;
-    d->m_22c = ClampF(d->m_22c, 0.5f, 200.0f);
-    d->m_228 = ActiveOnlinePad()->Value(23) * 10.0f;
+    d->m_22c -= v * krBootZoomRate;
+    d->m_22c = ClampF(d->m_22c, krBootMinHeight, krBootMaxHeight);
+    d->m_228 = ActiveOnlinePad()->Value(23) * krBootSpinRate;
     if (OnlinePadAxis14Latch((char *)this))
         d->m_24d = !d->m_24d;
     if (OnlinePadAxis1Latch((char *)this)) {
@@ -481,7 +520,7 @@ void CBootTask::Update()
     }
     if (*(char **)(*(char **)(matrix + 0x40) + 0x16c0)) {
         float sel = ActiveOnlinePad()->Value(26);
-        if (sel > 0.5f) {
+        if (sel > krBootAxisLimit) {
             if (!d->m_233) {
                 d->m_238 = Min(d->m_238 + 1, *(signed char *)(*(char **)(matrix + 0x40) + 0x16c8) - 1);
                 d->m_233 = true;
@@ -531,7 +570,7 @@ void CBootTask::Update()
             CMatrix turned = wheel[i] * rot;
             wheel[i] = turned;
             wheel[i].row[3] = keep;
-            *(float *)(body + 0x4e8 + i * 4) = d->m_228 * 6.0f;
+            *(float *)(body + 0x4e8 + i * 4) = d->m_228 * krBootWheelRate;
         }
     }
     {

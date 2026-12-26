@@ -1,7 +1,10 @@
 // render_018 (config/tu_split.csv tu 79, 0x43020-0x43350, .CRT$XCU segment 73).
 // Render-state set-up and restore around the mesh-particle draw (0x17F991 calls Begin, then three
 // pool draws through 0x42BC0, then End at 0x17F9BC). render_016/017 hold the draw itself.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include <xtl.h>
 #include <d3dx8math.h>
 #include "rw/rwcore.h"

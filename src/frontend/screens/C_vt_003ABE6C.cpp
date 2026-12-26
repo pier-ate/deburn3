@@ -1,7 +1,29 @@
 // Front-end screen C_vt_003ABE6C (g_screenMgr+0x0D10, the intro/results hand-over; config/tu_split.csv
 // tu 193, 0x76010-0x76430: headers H1 H2 H3 H5 H4 H6 H7).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/consts/oldnames.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/loadscreen.h"
@@ -16,6 +38,11 @@
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
 #include "core/conv.h"
+
+// The file's own constants, in the game's order (row 199 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTwoPlayerWaitSeconds = 5.0f;
+const float krOnlineWaitSeconds    = 3.0f;
+const float krShowDelaySeconds     = 1.0f;
 
 // The screen's layout: two timestamps (0 / negative = unarmed).
 struct CTimedScreenView
@@ -59,7 +86,7 @@ bool C_vt_003ABE6C::Activate()
 
     CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
     if (mode->Slot37() == 0) {
-        view->m_08 = g_audioTime + 1.0f;
+        view->m_08 = g_audioTime + krShowDelaySeconds;
         return true;
     }
     view->m_08 = -1.0f;
@@ -76,11 +103,11 @@ void C_vt_003ABE6C::Func_76110()
 {
     CTimedScreenView *view = (CTimedScreenView *)this;
     if (g_frontEndRequest.m_twoPlayers || g_frontEndRequest.m_teams) {
-        view->m_04 = g_audioTime + 5.0f;
+        view->m_04 = g_audioTime + krTwoPlayerWaitSeconds;
         return;
     }
     if (g_fe_5A3759)
-        view->m_04 = g_audioTime + 3.0f;
+        view->m_04 = g_audioTime + krOnlineWaitSeconds;
     else
         view->m_04 = -1.0f;
 
@@ -163,7 +190,7 @@ void C_vt_003ABE6C::Slot0()
                 g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
             }
         } else if (g_game.input.MenuAccept(0)) {
-            g_widgetMgr.m_w6620.Raw<float>(0x13C) = 600.0f;
+            g_widgetMgr.m_w6620.Raw<float>(0x13C) = krPopupWidth;
         }
         break;
     }

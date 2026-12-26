@@ -12,9 +12,7 @@
 // A sprite allocated from a widget's heap layer: CFeSprite (frontend/fespritecore.h).
 #include "frontend/fespritecore.h"         // also Draw2DSprite 0x1C1930 (plain coloured quad)
 
-// Front-end icon UV rectangles (0x5576B0, 16 bytes each; 15/16 = the scroll arrows).
-struct CFeUVRect { CVec2 uv0, uv1; };
-extern CFeUVRect       g_feIconUVs[];           // 0x005576B0
+#include "frontend/feiconuvs.h"            // CFeUVRect, g_feIconUVs[] 0x005576B0
 #include "frontend/fetextures.h"           // g_feArrowTexture[] 0x00464654
 
 

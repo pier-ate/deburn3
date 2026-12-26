@@ -22,7 +22,7 @@ PIN_FUNC(Func_12EBA0);
 void __stdcall Func_12B390(void *record);       // 0x12B390 (record = fx on the stack, ret 4)
 PIN_FUNC(Func_12B390);
 float g_breakerRandScale;                   // 0x0054F46C
-extern float g_partWearLo;  extern float g_partWearHi;           // 0x005A8284, 0x005A82A4
+// 0x005A8284, 0x005A82A4
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130

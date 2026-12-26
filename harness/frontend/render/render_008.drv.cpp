@@ -30,8 +30,6 @@ PIN_FUNC(D3DDevice_SetPalette);
 #define g_feTabTexLarge IN_OBJECT(g_carSlots, 0x5b4, C2DTexture **)  // 0x004645CC
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
-extern CVec2 g_feTabCapBR, g_feTabMidB, g_feTabEndB;  extern CVec2 g_feTabOrigin;  extern CVec2 g_feTabMidT;  extern CVec2 g_feTabEndT;  extern CVec2 g_feTabCapTL;
-extern CVec2 g_feTabCapTLL, g_feTabCapBRL, g_feTabMidBL, g_feTabEndBL;  extern CVec2 g_feTabMidTL;  extern CVec2 g_feTabEndTL;
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0xF9850, a CFeSpriteDef draw callback (+0x3C)
 
 typedef void (*PFN_Draw)(CFeQuad *, void *);

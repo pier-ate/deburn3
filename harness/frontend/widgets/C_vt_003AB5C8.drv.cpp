@@ -53,7 +53,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 }
 
 // 0xD3060 is the real body in the source now (p472_fe). Its callees:
-extern float g_fe_571174;  extern float g_fe_571164;                 // 0x571174, 0x571164
+// 0x571174, 0x571164
 CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarOuterB;  extern CVec4 g_feBarCentreB;     // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };

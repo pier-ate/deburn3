@@ -1,8 +1,33 @@
 // Menu input from a pad (config/tu_split.csv tu 17, 0x198E0-0x19FB0). MaxF is an out-of-line copy of a
 // header inline; CPadRepeat::Update is a plain function whose inline twin is CPadRepeat::UpdateBody
 // (include/game/input.h; RULES R6e, esc40).
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "core/defs.h"
 #include "game/input.h"
+
+// The file's own constants, in the game's order (row 12 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krStickFullTilt = 0.75f;
+extern const float g_k384148 = 0.03f; // 0x00384148: press threshold (include/game/input.h)
+const float krRepeatRelease = 0.01f;
+extern const float g_k384150 = 0.67f; // 0x00384150: seconds before the first repeat
+const float krRepeatSlow    = 0.2f;
+const float krRepeatFast    = 0.4f;
+const float krRepeatPressed = 0.9f;
+const float krRepeatSpeedUp = 3.0f;
+const float krRepeatIdle    = 0.0f;
+extern const int g_menuButtons[31] = {                   // 0x00384168
+    2, 3, 0, 1, 16, 16, 13, 18, 21, 12, 19, 19, 22, 23, 20, 21, 22, 23, 18, 18, 18, 19, 18, 0, 1, 2, 3, 22, 23, 18, 19,
+};
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants12(float r) { return r * krRepeatRelease + r * krRepeatSlow + r * krRepeatFast + r * krRepeatPressed + r * krRepeatSpeedUp + r * krRepeatIdle; }
 
 // FUNCTION: 0x000198e0 ?MaxF@@
 HEADER_INLINE(float MaxF(float a, float b))
@@ -18,11 +43,11 @@ void CPadRepeat::Update(float value, float dt, int repeat)
 // by-value helper returning the result costs a fresh XMM for the clamp after it (esc407, 154 -> 28).
 static inline void StickBoost(float &digital, float stick)
 {
-    if (stick < -0.75f) {
-        float t = (stick + 0.75f) * 4.0f;
+    if (stick < -krStickFullTilt) {
+        float t = (stick + krStickFullTilt) * 4.0f;
         digital -= t * t;
-    } else if (stick > 0.75f) {
-        float t = (stick - 0.75f) * 4.0f;
+    } else if (stick > krStickFullTilt) {
+        float t = (stick - krStickFullTilt) * 4.0f;
         digital = t * t + digital;
     }
 }
@@ -101,7 +126,4 @@ void CMenuInput::Update(CPad *pad, float dt)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const int g_menuButtons[31] = {                   // 0x00384168
-    2, 3, 0, 1, 16, 16, 13, 18, 21, 12, 19, 19, 22, 23, 20, 21, 22, 23, 18, 18, 18, 19, 18, 0, 1, 2, 3, 22, 23, 18, 19,
-};
 // ==== end of data ====

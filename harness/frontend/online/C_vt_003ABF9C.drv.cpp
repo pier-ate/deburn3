@@ -32,8 +32,7 @@ char g_buddyClientStorage[0x124];
 // Globals of Func_B08A0 (0xB08A0).
 static volatile float g_onlF;
 static __declspec(noinline) void OnlIntBusy() { g_onlSink[7]++; }
-extern float g_fe_56F484;  extern float g_fe_56F474;  extern float g_fe_56F42C;  extern float g_fe_56F41C;  extern float g_fe_56F404;
-CVec2 g_fe_405D40, g_fe_405D48;
+float g_fe_56F484; float g_fe_56F474; float g_fe_56F42C; float g_fe_56F41C; float g_fe_56F404; 
 void *volatile g_escapeB08A0[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14), &g_fe_56F484,
                                    &g_fe_56F42C, &g_fe_56F41C, &g_fe_56F404, &g_fe_56F474 };
 // 0xED140 CB3TableComponent::Func_ED140: this=ECX; calls out.
@@ -62,7 +61,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
 // 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out; realigns the frame.
 void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[9] = 1; g_onlClob(); }
 // Globals of Func_B1EA0 (0xB1EA0): the list widget at 0x554940.
-extern float g_fe_56F424;
+
 void *volatile g_escapeB06F0[] = { &g_buddyClient };
 COnlineScreen3ABF9C g_screen;
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.

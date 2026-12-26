@@ -1,5 +1,26 @@
 // render_004 (config/tu_split.csv 0xF67B0-0xF8480): front-end text measuring.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "cg1/twodtext.h"
 #include "render/eatrax.h"
 #include "frontend/feicons.h"
@@ -8,6 +29,10 @@
 #include "core/conv.h"
 #include "vehicle/collisionhull.h"          // Vec4Min
 #include "render/graphicsmgr.h"
+
+// FeTextDrawA (0xF7C20) and its strip builder (0xF7710): the italic front-end text. The glyphs go into the 2D
+// library's scratch strip (g_2dCorners / g_2dUVs): 4 points per glyph, joined by 2 degenerate points.
+#include "core/vec2init.h"
 
 // FUNCTION: 0x000f67b0 (MATCH h15b 15 -> 0: both arms add into `sum`, the product is returned inside the arm with `return 0.0f`
 // after it, and the flag is `visible = visible || ..`; any one of the three alone leaves 14-16. Older notes: esc455: had drifted to 52 (lost `and esp,-8`: the driver's HarnessEntry became an alignment provider after esc440/esc453), back to 15 with SetText/MeasureFeText called through pointer-reached driver helpers; esc302 29 -> 15: the first glyph's flag in its own `first` local copied into `visible` (the game's CL -> BL); left: only the tail, ext in XMM0 where the game uses XMM2 and loads ts.x into XMM0 (`mulss xmm0, xmm2`); no better on the new base: result = ts.x; result *= w, (ext + sum) * ts.x, early return 0, ext = 0 init, float w local, a const float & to ts.x, sx local (all 15), CVec2 ts * w (27); earlier: the first visible flag is built in CL and copied to BL (ours BL directly), and the tail loads ts.x into xmm0 then mulss xmm0,(ext+sum in xmm2) where ours adds into xmm0 and mulss with memory; tried: sum before Find in the loop (62->30), if(!visible&&..) visible=true (29), result var vs early return, float r=ts.x; r*=w, CVec2 operator* (93, worse); esc144: tail forms `w = ext + sum; result = ts.x; result = result * w`, `ext += sum`, `size.x = ts.x; size.x *= ..` and an if/else visible all 29 (unchanged), `visible = false` + if 73, a `noOffset` bool local 96, the multiply per arm 68; the game keeps the 0.0f zero in XMM0 as the not-visible result, so ext goes to XMM2; suspect: an inline bool helper `IsVisible(g)` with return true/false for the first flag, tail shape; best score 29)
@@ -148,12 +173,6 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     t->zero = 0;
 }
 
-// FeTextDrawA (0xF7C20) and its strip builder (0xF7710): the italic front-end text. The glyphs go into the 2D
-// library's scratch strip (g_2dCorners / g_2dUVs): 4 points per glyph, joined by 2 degenerate points.
-#include "core/vec2init.h"
-extern SVec2Init g_feGlowOffsetsData[];  // 0x00408FE0 (unit offsets of the glow passes)
-#define g_feGlowOffsets ((CVec2 *)g_feGlowOffsetsData)
-
 // w33c: CFont::Find with the character as an int (the game's first lookup zero-extends it with movzx; esc546, render2d_005).
 static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
 {
@@ -161,207 +180,6 @@ static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
     while (g->code != (unsigned short)c && g != font->last)
         g++;
     return g;
-}
-
-// h13b 118 -> MATCH: g_graphicsManager.m_font in a local read before the first lookup (CFont::Find for all three lookups), the tail's flags in a
-// byte local, the size as a reference, the space's advance scaled in three statements (as BuildTextSpriteStrip), the baseline
-// after the scale.
-// FUNCTION: 0x000f7710 BuildFeTextStrip (MATCH since h13b; earlier history: h10d 365 -> 118: walking pts / uvs pointers set right after the first
-// lookup, as in BuildTextSpriteStrip 0xF86A0 (MATCH); the loop agrees but for the slots. Left: the first lookup (the game keeps
-// tail in EDX and g_graphicsManager.m_font in ECX up to the ' ' lookup, ours tail in ECX), uvs - 1 in [ebp+8] and count in [ebp-0xc]. h9p 473 -> 375: the character is one int for both lookups, pos is a stack
-// object, scale.x is scaled in place, the join arm copies uvs before pts; 1,463 climbed forms. Left: as below, the homes of
-// count and the uvs - 1 pointer and the per-pointer adds. Older notes: w51b no change (473; game 333 insns, ours 320: the game updates its ten IVs one by one next to their last use, ours at the end of the arm with `mov eax,0x10`): tried pts/uvs/count declaration permutations, `CVec2 *p = pts + count` locals (481), `count++` between stores (592), pts stores then uvs stores (504), uv before pts store (477), pos as two floats (557), scale.y local; w33c 474 -> 473: the first lookup through FeFindGlyphInt (int char: the game's movzx + `cmp word [ebx+0x1c],cx`, esc546); the remaining gap is allocation and the induction-variable set: the game keeps font NOT live across the first lookup (the sentinel `mov esi,[esi+0x1c]` clobbers it and g_graphicsManager.m_font is re-read into ECX after the shear divide), g in [ebp-8], tail in EDX and text in ECX; both sides have the same ten IVs (pts/uvs at count-1 .. count+3) but the game keeps count in [ebp-0xc] and the uvs-8 pointer in the dead arg slot [ebp+8] (ours the reverse) and adds each IV separately at the loop bottom (ours `mov eax,0x10; add ..,eax`); tried: CONV_EXPOSE(g) (543: g stored to [ebp-0x5c], no g_graphicsManager.m_font reload); esc453 843 -> 474: 843 -> 474: CVec2-operator form as its twin BuildFeTextRects
-// (every corner/uv pair a named CVec2 the game copies out with integer moves; tl = off + CVec2(pos.x, pos.y)
-// 488 -> 474); left: scheduling of the copy-outs, IV registers, the first glyph lookup (xor/mov di vs movzx), the
-// game re-reads g_graphicsManager.m_font after it and keeps g in [ebp-8]; was a p560 harness build of an MVP draft, mvploop8)
-// w59d (473 unchanged): tools/stmtsweep.py runs 0-2 (the tl/br shear adds, the count>0 arm's five statements, the main arm's nine
-// stores): every valid move 478-485, none better. The game's IV adds sit next to each spilled IV's last use inside the count>0 arm
-// (`mov ebx,[ebp-0x14]; add ebx,0x10; mov [ebp-0x14],ebx`), ours `mov eax,0x10; add [mem],eax` at the arm's end.
-// spr=EAX, tail on the stack. Returns the number of strip points (at most 0x1F7 + 6).
-int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
-{
-    CONV_STACK(tail);
-    const unsigned short *text = tail->text;
-    CONV_EXPOSE(text);
-    const CFont *font = g_graphicsManager.m_font;
-    int ch = *text;
-    const CFontGlyph *g;
-    g = font->Find(ch);
-    CVec2 *pts = g_2dCorners;
-    CVec2 *uvs = g_2dUVs;
-    int count = 0;
-    const CVec2 &size = spr->size;
-    float shear = (tail->invX / tail->invY) * (spr->size.x / spr->size.y);
-    shear *= 0.3f;
-    CVec2 ts = font->texSize;
-    CVec2 scale;
-    scale = ts * size;
-    float baseline = spr->size.y * font->baseline + spr->pos.y;
-    scale.x *= tail->invWidth;
-    CVec2 pos;
-    pos = spr->pos;
-    unsigned char flags = tail->flags;
-    if (!(flags & 0x40))
-        pos.x -= g->offset.x * scale.x;
-    float kern = 0.0f;
-    if (flags & 0x20) {
-        kern = font->Find(' ')->advance;
-        kern *= scale.x;
-        kern *= -0.2f;
-    }
-    for (;;) {
-        if (g->uv.x >= 0.0f) {
-            if ((unsigned int)count > 0x1F7)   // unsigned here (ja), signed in the join test (jle)
-                return count;
-            CVec2 off = g->offset * scale;
-            CVec2 tl = pos + off;
-            CVec2 br = scale * g->uvSize + tl;
-            float sTop = (baseline - tl.y) * shear;
-            float sBot = (baseline - br.y) * shear;
-            CVec2 c1 = CVec2(br.x + sTop, tl.y);
-            CVec2 c2 = CVec2(tl.x + sBot, br.y);
-            tl.x += sTop;
-            br.x += sBot;
-            CVec2 uv0 = g->uv;
-            CVec2 uv1 = g->uvSize + uv0;
-            CVec2 u1 = CVec2(uv1.x, uv0.y);
-            CVec2 u2 = CVec2(uv0.x, uv1.y);
-            if (count > 0) {
-                pts[0] = pts[-1];
-                uvs[0] = uvs[-1];
-                pts[1] = tl;
-                uvs[1] = uv0;
-                pts += 2;
-                uvs += 2;
-                count += 2;
-            }
-            pts[0] = tl;
-            uvs[0] = uv0;
-            pts[1] = c1;
-            uvs[1] = u1;
-            pts[2] = c2;
-            uvs[2] = u2;
-            pts[3] = br;
-            uvs[3] = uv1;
-            pts += 4;
-            uvs += 4;
-            count += 4;
-        }
-        text++;
-        ch = *text;
-        if (!(unsigned short)ch)
-            return count;
-        pos.x = g->advance * scale.x + pos.x;
-        pos.x += kern;
-        g = font->Find(ch);
-    }
-}
-
-
-// FUNCTION: 0x000f7c20 FeTextDrawA (MATCH since h9c, 4 -> 0: the invariant `0.990099f / h` written at both uses instead of
-// a local before the loop. h9p 337 -> 4: q set before the direction test and colours by statements
-// (155), c0 / c1 at function level (144 -> 13), one off for both shadow passes (11 -> 4). Left: the stack slots of y0 and inv
-// in the vertical arm are crossed (0x18 / 0x38); declaration order and names do not move them.
-// Older notes, for the form before h9p: w48l 586 -> 382 (insns 468 -> 457 = the game's): the gradient loops are do-while with the decrement first (`q = g_2dCorners + count + 2; do { q -= 6; ..; } while (q > g_2dCorners);`: the game's `sub ebx,0x30` at the top and `cmp ebx, corners; ja`, the old `for (;; q -= 6) { ..; if (q <= corners) break; }` gave `jbe exit` + `jmp back`) 586 -> 523 -> 490; the uv pointer `q + kFeStripPoints` (508 points: the game folds the 0xFE0 distance into one lea, `q + (g_2dUVs - g_2dCorners)` computed it at run time) 490 -> 404; `float h = spr->size.y` read once for y0 and inv (the game keeps it in a register) -> 382; the vertical arm's cols by statements (cols[0] = Lerp; cols[3] = Lerp; cols[1] = cols[0]; cols[2] = cols[3]) 586 -> 524; left: homes (game spr=EDI tail=ESI, ours spr=ESI tail=EDI; count=EBX now agrees), frame 0x104 vs 0x114, slots) | w45b 631 -> 586: the glow step in FeTextDrawB's w45b form (`glow.v = spr->colour.v`, `glowK = (float)zero * K; glow.w = glowK * colour.w`, `scale = scale * spr->size`, `off = scale * g_feGlowOffsets[i]`: the game's movaps colour copy, constant-first product and size-first operand loads); earlier esc455 1001 -> 688: the gradient in operator form (k = colour * (1/255), byte colours into CVec4s then `c0 = c0 * k`, each corner colour the inline Lerp asm copied into a cols[] initialiser: 1001 -> 721) and the glow step as `scale = size * scale; scale = scale * 0.06f; scale.x *= invWidth`, off = g_feGlowOffsets[i] * scale (721 -> 688); left: slots/scheduling, 17 more insns; untested: the flat arm laid out first; earlier: p567 harness build (was an MVP draft, mvploop8); esc181: 1075 -> 1030, the head in the render2d_005 form: g_graphicsManager.m_font read into a local before BuildFeTextStrip (the game loads it first and keeps it in a slot), scale through Vec2 (product copied out of a temp), shadow zeroed with one movaps, the shadow/outline offsets as DrawStripRef reference temporaries (`scale * 2.5f`, `off = scale * 1.2f`, Vec2(nx, ny) with ny hoisted and nx stored back after the call); the head blocks now differ only in slots. Left: the flat-colour (flags & 8) draw is laid out after the gradient in ours, and the gradient/glow tail)
-// g_2dUVs (0x4A0AB0) follows g_2dCorners (0x49FAD0) by 508 points: the game folds the distance (+0xFE0) into one lea.
-static const int kFeStripPoints = 508;
-
-// Draw callback of the front-end text sprites (ctx = the text tail at +0x20). Flag bits (+0x13):
-// 2 = drop shadow, 1 = outline (four diagonal copies), 8 = flat colour, else a two-colour gradient
-// (bytes +0x10 / +0x14), vertical or, with 4, horizontal; +0x17 = additive glow (8 copies).
-void FeTextDrawA(CFeSprite *spr, void *ctx)
-{
-    // h9p: c0 / c1 are declared at function level (they do not share shadow's slot in the game), off serves both
-    // shadow passes, the strip pointer q is set before the direction test.
-    CVec4 c0, c1;
-    const CFont *font = g_graphicsManager.m_font;
-    CVec2 zero(0.0f, 0.0f);
-    const CVec2 &size = spr->size;
-    float alpha2 = spr->colour.w * spr->colour.w;
-    const SFeTextTail *tail = (const SFeTextTail *)ctx;
-    CVec2 scale = Vec2(tail->invX * size.x, size.y * tail->invY);
-    CVec4 shadow;
-    shadow.v = _mm_setzero_ps();
-    int count;
-    count = BuildFeTextStrip(spr, (SFeTextTail *)tail);
-    CVec2 off;
-    Set2DTexture((C2DTexture *)font->texture);
-    if (tail->flags & 2) {
-        shadow.w = alpha2 * 0.75f;
-        off = scale * 2.5f;
-        DrawStripRef(&shadow, off, count);
-    }
-    if (tail->flags & 1) {
-        shadow.w = alpha2;
-        off = scale * 1.2f;
-        float ny = 0.0f - off.y;
-        for (int i = 2; i != 0; i--) {
-            DrawStripRef(&shadow, off, count);
-            float nx = 0.0f - off.x;
-            DrawStripRef(&shadow, Vec2(nx, ny), count);
-            off.x = nx;
-        }
-    }
-    if (tail->flags & 8) {
-        Draw2DTexturedStrip(&spr->colour, &zero, g_2dCorners, count, g_2dUVs);
-    } else {
-        // esc455: operator form (k = colour * (1/255) through operator*(float), the byte colours built in
-        // CVec4s then `c0 = c0 * k`, each vertex colour the inline Lerp asm stored into cols[]).
-        CVec4 k = spr->colour * (1.0f / 255.0f);
-        c0.x = (float)tail->colour[0];
-        c0.y = (float)tail->colour[1];
-        c0.z = (float)tail->colour[2];
-        c0.w = 255.0f;
-        c1.x = (float)tail->colour2[0];
-        c1.y = (float)tail->colour2[1];
-        c1.z = (float)tail->colour2[2];
-        c1.w = 255.0f;
-        c0 = c0 * k;
-        c1 = c1 * k;
-        CVec2 *q = g_2dCorners + count + 2;
-        if (tail->flags & 4) {
-            float x0 = g_2dCorners[2].x;
-            float span = g_2dCorners[count - 3].x - x0;
-            x0 -= span * 0.005f;
-            float inv = 0.990099f / span;
-            do {
-                q -= 6;
-                CVec4 cols[4];
-                cols[0] = Lerp(c0, c1, (q[0].x - x0) * inv);
-                cols[1] = Lerp(c0, c1, (q[1].x - x0) * inv);
-                cols[2] = Lerp(c0, c1, (q[2].x - x0) * inv);
-                cols[3] = Lerp(c0, c1, (q[3].x - x0) * inv);
-                Draw2DColouredVerts(&zero, q, 4, q + kFeStripPoints, cols);
-            } while (q > g_2dCorners);
-        } else {
-            float h = spr->size.y;
-            float y0 = spr->pos.y - h * 0.005f;
-            do {
-                q -= 6;
-                CVec4 cols[4];
-                cols[0] = Lerp(c0, c1, (q[0].y - y0) * (0.990099f / h));    // h9c: written at each use, not as a local (4 -> 0)
-                cols[2] = Lerp(c0, c1, (q[2].y - y0) * (0.990099f / h));
-                cols[1].v = cols[0].v;
-                cols[3].v = cols[2].v;
-                Draw2DColouredVerts(&zero, q, 4, q + kFeStripPoints, cols);
-            } while (q > g_2dCorners);
-        }
-    }
-    if (tail->zero) {
-        CVec4 glow;
-        glow.v = spr->colour.v;                  // the game copies the colour with one movaps
-        glow.w = (float)tail->zero * (0.2f / 255.0f);
-        glow.w *= spr->colour.w;
-        // esc455: operator form, the glow step reusing scale (the game writes it back into scale's slot).
-        // w45b: scale * size and scale * offset load the size / offset operand first, as the game does.
-        scale = scale * spr->size;
-        scale = scale * 0.06f;
-        scale.x *= tail->invWidth;
-        Set2DMode(1);
-        for (int i = 0; i < 8; i++)
-            DrawStripRef(&glow, scale * g_feGlowOffsets[i], count);
-        Set2DMode(0);
-    }
 }
 
 // FUNCTION: 0x000f6b40 BuildFeTextRects (MATCH since h10d, 130 -> 0: the write pointers and n are set right after the first
@@ -410,6 +228,8 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
         g = FeFindGlyphInt(g_graphicsManager.m_font, ch);
     }
 }
+extern SVec2Init g_feGlowOffsetsData[];  // 0x00408FE0 (unit offsets of the glow passes)
+#define g_feGlowOffsets ((CVec2 *)g_feGlowOffsetsData)
 
 // CVec2's component product with the x factor read through MATCH_VOLATILE (matching only: the glow loop below loads a.x
 // first, and the plain operator* puts the other factor first there).
@@ -549,6 +369,207 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
             CVec2 off = MulLeftFirst(scale, g_feGlowOffsets[i]);
             Draw2DRects((const C2DColour *)&glow, &off, g_2dCorners, count, g_2dUVs);
         }
+        Set2DMode(0);
+    }
+}
+
+// h13b 118 -> MATCH: g_graphicsManager.m_font in a local read before the first lookup (CFont::Find for all three lookups), the tail's flags in a
+// byte local, the size as a reference, the space's advance scaled in three statements (as BuildTextSpriteStrip), the baseline
+// after the scale.
+// FUNCTION: 0x000f7710 BuildFeTextStrip (MATCH since h13b; earlier history: h10d 365 -> 118: walking pts / uvs pointers set right after the first
+// lookup, as in BuildTextSpriteStrip 0xF86A0 (MATCH); the loop agrees but for the slots. Left: the first lookup (the game keeps
+// tail in EDX and g_graphicsManager.m_font in ECX up to the ' ' lookup, ours tail in ECX), uvs - 1 in [ebp+8] and count in [ebp-0xc]. h9p 473 -> 375: the character is one int for both lookups, pos is a stack
+// object, scale.x is scaled in place, the join arm copies uvs before pts; 1,463 climbed forms. Left: as below, the homes of
+// count and the uvs - 1 pointer and the per-pointer adds. Older notes: w51b no change (473; game 333 insns, ours 320: the game updates its ten IVs one by one next to their last use, ours at the end of the arm with `mov eax,0x10`): tried pts/uvs/count declaration permutations, `CVec2 *p = pts + count` locals (481), `count++` between stores (592), pts stores then uvs stores (504), uv before pts store (477), pos as two floats (557), scale.y local; w33c 474 -> 473: the first lookup through FeFindGlyphInt (int char: the game's movzx + `cmp word [ebx+0x1c],cx`, esc546); the remaining gap is allocation and the induction-variable set: the game keeps font NOT live across the first lookup (the sentinel `mov esi,[esi+0x1c]` clobbers it and g_graphicsManager.m_font is re-read into ECX after the shear divide), g in [ebp-8], tail in EDX and text in ECX; both sides have the same ten IVs (pts/uvs at count-1 .. count+3) but the game keeps count in [ebp-0xc] and the uvs-8 pointer in the dead arg slot [ebp+8] (ours the reverse) and adds each IV separately at the loop bottom (ours `mov eax,0x10; add ..,eax`); tried: CONV_EXPOSE(g) (543: g stored to [ebp-0x5c], no g_graphicsManager.m_font reload); esc453 843 -> 474: 843 -> 474: CVec2-operator form as its twin BuildFeTextRects
+// (every corner/uv pair a named CVec2 the game copies out with integer moves; tl = off + CVec2(pos.x, pos.y)
+// 488 -> 474); left: scheduling of the copy-outs, IV registers, the first glyph lookup (xor/mov di vs movzx), the
+// game re-reads g_graphicsManager.m_font after it and keeps g in [ebp-8]; was a p560 harness build of an MVP draft, mvploop8)
+// w59d (473 unchanged): tools/stmtsweep.py runs 0-2 (the tl/br shear adds, the count>0 arm's five statements, the main arm's nine
+// stores): every valid move 478-485, none better. The game's IV adds sit next to each spilled IV's last use inside the count>0 arm
+// (`mov ebx,[ebp-0x14]; add ebx,0x10; mov [ebp-0x14],ebx`), ours `mov eax,0x10; add [mem],eax` at the arm's end.
+// spr=EAX, tail on the stack. Returns the number of strip points (at most 0x1F7 + 6).
+int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
+{
+    CONV_STACK(tail);
+    const unsigned short *text = tail->text;
+    CONV_EXPOSE(text);
+    const CFont *font = g_graphicsManager.m_font;
+    int ch = *text;
+    const CFontGlyph *g;
+    g = font->Find(ch);
+    CVec2 *pts = g_2dCorners;
+    CVec2 *uvs = g_2dUVs;
+    int count = 0;
+    const CVec2 &size = spr->size;
+    float shear = (tail->invX / tail->invY) * (spr->size.x / spr->size.y);
+    shear *= 0.3f;
+    CVec2 ts = font->texSize;
+    CVec2 scale;
+    scale = ts * size;
+    float baseline = spr->size.y * font->baseline + spr->pos.y;
+    scale.x *= tail->invWidth;
+    CVec2 pos;
+    pos = spr->pos;
+    unsigned char flags = tail->flags;
+    if (!(flags & 0x40))
+        pos.x -= g->offset.x * scale.x;
+    float kern = 0.0f;
+    if (flags & 0x20) {
+        kern = font->Find(' ')->advance;
+        kern *= scale.x;
+        kern *= -0.2f;
+    }
+    for (;;) {
+        if (g->uv.x >= 0.0f) {
+            if ((unsigned int)count > 0x1F7)   // unsigned here (ja), signed in the join test (jle)
+                return count;
+            CVec2 off = g->offset * scale;
+            CVec2 tl = pos + off;
+            CVec2 br = scale * g->uvSize + tl;
+            float sTop = (baseline - tl.y) * shear;
+            float sBot = (baseline - br.y) * shear;
+            CVec2 c1 = CVec2(br.x + sTop, tl.y);
+            CVec2 c2 = CVec2(tl.x + sBot, br.y);
+            tl.x += sTop;
+            br.x += sBot;
+            CVec2 uv0 = g->uv;
+            CVec2 uv1 = g->uvSize + uv0;
+            CVec2 u1 = CVec2(uv1.x, uv0.y);
+            CVec2 u2 = CVec2(uv0.x, uv1.y);
+            if (count > 0) {
+                pts[0] = pts[-1];
+                uvs[0] = uvs[-1];
+                pts[1] = tl;
+                uvs[1] = uv0;
+                pts += 2;
+                uvs += 2;
+                count += 2;
+            }
+            pts[0] = tl;
+            uvs[0] = uv0;
+            pts[1] = c1;
+            uvs[1] = u1;
+            pts[2] = c2;
+            uvs[2] = u2;
+            pts[3] = br;
+            uvs[3] = uv1;
+            pts += 4;
+            uvs += 4;
+            count += 4;
+        }
+        text++;
+        ch = *text;
+        if (!(unsigned short)ch)
+            return count;
+        pos.x = g->advance * scale.x + pos.x;
+        pos.x += kern;
+        g = font->Find(ch);
+    }
+}
+
+
+static const int kFeStripPoints = 508;
+
+// FUNCTION: 0x000f7c20 FeTextDrawA (MATCH since h9c, 4 -> 0: the invariant `0.990099f / h` written at both uses instead of
+// a local before the loop. h9p 337 -> 4: q set before the direction test and colours by statements
+// (155), c0 / c1 at function level (144 -> 13), one off for both shadow passes (11 -> 4). Left: the stack slots of y0 and inv
+// in the vertical arm are crossed (0x18 / 0x38); declaration order and names do not move them.
+// Older notes, for the form before h9p: w48l 586 -> 382 (insns 468 -> 457 = the game's): the gradient loops are do-while with the decrement first (`q = g_2dCorners + count + 2; do { q -= 6; ..; } while (q > g_2dCorners);`: the game's `sub ebx,0x30` at the top and `cmp ebx, corners; ja`, the old `for (;; q -= 6) { ..; if (q <= corners) break; }` gave `jbe exit` + `jmp back`) 586 -> 523 -> 490; the uv pointer `q + kFeStripPoints` (508 points: the game folds the 0xFE0 distance into one lea, `q + (g_2dUVs - g_2dCorners)` computed it at run time) 490 -> 404; `float h = spr->size.y` read once for y0 and inv (the game keeps it in a register) -> 382; the vertical arm's cols by statements (cols[0] = Lerp; cols[3] = Lerp; cols[1] = cols[0]; cols[2] = cols[3]) 586 -> 524; left: homes (game spr=EDI tail=ESI, ours spr=ESI tail=EDI; count=EBX now agrees), frame 0x104 vs 0x114, slots) | w45b 631 -> 586: the glow step in FeTextDrawB's w45b form (`glow.v = spr->colour.v`, `glowK = (float)zero * K; glow.w = glowK * colour.w`, `scale = scale * spr->size`, `off = scale * g_feGlowOffsets[i]`: the game's movaps colour copy, constant-first product and size-first operand loads); earlier esc455 1001 -> 688: the gradient in operator form (k = colour * (1/255), byte colours into CVec4s then `c0 = c0 * k`, each corner colour the inline Lerp asm copied into a cols[] initialiser: 1001 -> 721) and the glow step as `scale = size * scale; scale = scale * 0.06f; scale.x *= invWidth`, off = g_feGlowOffsets[i] * scale (721 -> 688); left: slots/scheduling, 17 more insns; untested: the flat arm laid out first; earlier: p567 harness build (was an MVP draft, mvploop8); esc181: 1075 -> 1030, the head in the render2d_005 form: g_graphicsManager.m_font read into a local before BuildFeTextStrip (the game loads it first and keeps it in a slot), scale through Vec2 (product copied out of a temp), shadow zeroed with one movaps, the shadow/outline offsets as DrawStripRef reference temporaries (`scale * 2.5f`, `off = scale * 1.2f`, Vec2(nx, ny) with ny hoisted and nx stored back after the call); the head blocks now differ only in slots. Left: the flat-colour (flags & 8) draw is laid out after the gradient in ours, and the gradient/glow tail)
+// g_2dUVs (0x4A0AB0) follows g_2dCorners (0x49FAD0) by 508 points: the game folds the distance (+0xFE0) into one lea.
+// Draw callback of the front-end text sprites (ctx = the text tail at +0x20). Flag bits (+0x13):
+// 2 = drop shadow, 1 = outline (four diagonal copies), 8 = flat colour, else a two-colour gradient
+// (bytes +0x10 / +0x14), vertical or, with 4, horizontal; +0x17 = additive glow (8 copies).
+void FeTextDrawA(CFeSprite *spr, void *ctx)
+{
+    // h9p: c0 / c1 are declared at function level (they do not share shadow's slot in the game), off serves both
+    // shadow passes, the strip pointer q is set before the direction test.
+    CVec4 c0, c1;
+    const CFont *font = g_graphicsManager.m_font;
+    CVec2 zero(0.0f, 0.0f);
+    const CVec2 &size = spr->size;
+    float alpha2 = spr->colour.w * spr->colour.w;
+    const SFeTextTail *tail = (const SFeTextTail *)ctx;
+    CVec2 scale = Vec2(tail->invX * size.x, size.y * tail->invY);
+    CVec4 shadow;
+    shadow.v = _mm_setzero_ps();
+    int count;
+    count = BuildFeTextStrip(spr, (SFeTextTail *)tail);
+    CVec2 off;
+    Set2DTexture((C2DTexture *)font->texture);
+    if (tail->flags & 2) {
+        shadow.w = alpha2 * 0.75f;
+        off = scale * 2.5f;
+        DrawStripRef(&shadow, off, count);
+    }
+    if (tail->flags & 1) {
+        shadow.w = alpha2;
+        off = scale * 1.2f;
+        float ny = 0.0f - off.y;
+        for (int i = 2; i != 0; i--) {
+            DrawStripRef(&shadow, off, count);
+            float nx = 0.0f - off.x;
+            DrawStripRef(&shadow, Vec2(nx, ny), count);
+            off.x = nx;
+        }
+    }
+    if (tail->flags & 8) {
+        Draw2DTexturedStrip(&spr->colour, &zero, g_2dCorners, count, g_2dUVs);
+    } else {
+        // esc455: operator form (k = colour * (1/255) through operator*(float), the byte colours built in
+        // CVec4s then `c0 = c0 * k`, each vertex colour the inline Lerp asm stored into cols[]).
+        CVec4 k = spr->colour * (1.0f / 255.0f);
+        c0.x = (float)tail->colour[0];
+        c0.y = (float)tail->colour[1];
+        c0.z = (float)tail->colour[2];
+        c0.w = 255.0f;
+        c1.x = (float)tail->colour2[0];
+        c1.y = (float)tail->colour2[1];
+        c1.z = (float)tail->colour2[2];
+        c1.w = 255.0f;
+        c0 = c0 * k;
+        c1 = c1 * k;
+        CVec2 *q = g_2dCorners + count + 2;
+        if (tail->flags & 4) {
+            float x0 = g_2dCorners[2].x;
+            float span = g_2dCorners[count - 3].x - x0;
+            x0 -= span * 0.005f;
+            float inv = 0.990099f / span;
+            do {
+                q -= 6;
+                CVec4 cols[4];
+                cols[0] = Lerp(c0, c1, (q[0].x - x0) * inv);
+                cols[1] = Lerp(c0, c1, (q[1].x - x0) * inv);
+                cols[2] = Lerp(c0, c1, (q[2].x - x0) * inv);
+                cols[3] = Lerp(c0, c1, (q[3].x - x0) * inv);
+                Draw2DColouredVerts(&zero, q, 4, q + kFeStripPoints, cols);
+            } while (q > g_2dCorners);
+        } else {
+            float h = spr->size.y;
+            float y0 = spr->pos.y - h * 0.005f;
+            do {
+                q -= 6;
+                CVec4 cols[4];
+                cols[0] = Lerp(c0, c1, (q[0].y - y0) * (0.990099f / h));    // h9c: written at each use, not as a local (4 -> 0)
+                cols[2] = Lerp(c0, c1, (q[2].y - y0) * (0.990099f / h));
+                cols[1].v = cols[0].v;
+                cols[3].v = cols[2].v;
+                Draw2DColouredVerts(&zero, q, 4, q + kFeStripPoints, cols);
+            } while (q > g_2dCorners);
+        }
+    }
+    if (tail->zero) {
+        CVec4 glow;
+        glow.v = spr->colour.v;                  // the game copies the colour with one movaps
+        glow.w = (float)tail->zero * (0.2f / 255.0f);
+        glow.w *= spr->colour.w;
+        // esc455: operator form, the glow step reusing scale (the game writes it back into scale's slot).
+        // w45b: scale * size and scale * offset load the size / offset operand first, as the game does.
+        scale = scale * spr->size;
+        scale = scale * 0.06f;
+        scale.x *= tail->invWidth;
+        Set2DMode(1);
+        for (int i = 0; i < 8; i++)
+            DrawStripRef(&glow, scale * g_feGlowOffsets[i], count);
         Set2DMode(0);
     }
 }

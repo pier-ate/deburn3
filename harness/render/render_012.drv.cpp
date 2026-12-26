@@ -3,7 +3,6 @@
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED /d2:"-inlT56 -inlfcsw20"
 #include "render/shapeparticles.h"
 
-extern const CShapeDef g_shapeDefs[4] = { { 9, 16, 0, 0 }, { 6, 6, 0, 0 }, { 14, 36, 0, 0 }, { 6, 6, 0, 0 } };
 CShapeParticlePool g_pools[4];
 CShapeParticle     g_particleBuf[0x100];
 const int          g_poolSizes[4] = { 0x28, 0x3C, 0x28, 0x3C };

@@ -1,8 +1,31 @@
 // Front-end widget C_vt_003AB520 (g_widgetMgr+0x5B58, a selectable list) and CB3TableComponent
 // (g_widgetMgr+0x49D0, a text box) (config/tu_split.csv, 0xE9DA0-0xED530). Only the small
 // helpers so far.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+
+
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/febar.h"
@@ -36,6 +59,28 @@
 #include "render/graphicsmgr.h"
 
 
+// ---- from C_vt_003AB500.cpp (tools/filemerge.py --move) ----
+// FUNCTION: 0x000e9d20
+void C_vt_003AB520::Init()
+{
+    Register(2);
+    Raw<int>(0x60) = 0;
+    Raw<int>(0xcc) = 0;
+    Raw<int>(0xd0) = 0;
+    Raw<int>(0xd4) = 0;
+    Raw<int>(0xd8) = 0;
+    Raw<int>(0xec) = 0;
+    Raw<int>(0xdc) = 0;
+    Raw<int>(0xf0) = 0;
+    Raw<int>(0xe0) = 0;
+    Raw<int>(0xf4) = 0;
+    Raw<int>(0xe4) = 0;
+    Raw<int>(0xf8) = 0;
+    Raw<int>(0xe8) = 0;
+    Raw<int>(0xfc) = 0;
+    Raw<int>(0x58) = 0;
+}
+// ---- end of it ----
 
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
 // FreeChildren's own body is written out, as in the game (i5x: the whole-program link calls the real one

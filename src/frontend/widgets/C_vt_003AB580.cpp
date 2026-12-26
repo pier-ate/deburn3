@@ -2,9 +2,30 @@
 // H1 H2 H3 H5 H4 H6). Split correction: the TU starts at 0xCD350 (the set-up, this=ESI, called
 // from 0x7A1A9); 0xCD2A0 is C_vt_003AB5A0's prompt poll (this = g_widgetMgr+0xE70) and belongs
 // to C_vt_003AB5A0.cpp. 0xCD350 and 0xCD5E0 (the layout it calls) are not decompiled yet.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/C_vt_003AB580.h"
 #include "cg1/wstring.h"
 #include "frontend/fecommon.h"
@@ -15,6 +36,19 @@
 #include "game/teamcrashtally.h"
 #include "frontend/feheaploop.h"        // FreeInLoop
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 305 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krPromptIndent  = 24.0f;
+const float krNameRaise     = 2.0f;
+const float krBarDrop       = 1.0f;
+const float krPromptStretch = 1.1f;
+const float krNumberHeight  = 1.2f;
+const float krNameHeight    = 0.7f;
+const float krNumberColumns[2] = { 0.55f, 0.83f }; // shares of the bar's width
+
+const CVec2 kTextStretch(1.2f, 1.2f);                                   // 0x00407880
+extern const CVec2 kBarPos(krMenuTotalWidth * 0.25f * 0.5f, krLayoutSizeY * 0.24f); // 0x00570D40 80 115.2
+extern const CVec2 kBarBox(krMenuTotalWidth * 0.75f, 32.0f);            // 0x00407888 480
 
 // The widget's layout block past the sprites (m_24): the column rectangle and the text buffers.
 struct CTallyTextView
@@ -80,12 +114,12 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     v->numbers[1] = text;
 
     CHudSprite *bar = (CHudSprite *)m_sprites[5];
-    SetSplitBar(bar, CVec2(v->left, v->top + 1.0f), CVec2(0.0f, 0.0f), *(const CVec2 *)&v->extent,
+    SetSplitBar(bar, CVec2(v->left, v->top + krBarDrop), CVec2(0.0f, 0.0f), *(const CVec2 *)&v->extent,
                 g_feFade.m_white);
 
     {   // esc535: the title read first, pos/pivot as argument-list temporaries (80 -> 74)
     const wchar_t *title = (const wchar_t *)g_textBank->strings[0x9CD];
-    ((CHudSprite *)sprites[0])->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(v->left + 24.0f, midY)), TempVec2(CVec2(0.0f, 0.5f)), &g_feFade.m_white, 1, 1, 0, v->height * 1.1f, title, 0, FLT_MAX);
+    ((CHudSprite *)sprites[0])->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(v->left + krPromptIndent, midY)), TempVec2(CVec2(0.0f, 0.5f)), &g_feFade.m_white, 1, 1, 0, v->height * krPromptStretch, title, 0, FLT_MAX);
     }
     LayoutTexts();
     return true;
@@ -131,9 +165,6 @@ void C_vt_003AB580::Release()
 // CTallyTextView::numbers, so both reads share the `0x38 + 4i` induction value (one member at +0x1C8: 23, the
 // walker starts at m_sprites instead).
 #include "core/vec2init.h"
-extern SVec2Init g_fe_407880Data;  // 0x00407880 (1.2, 1.2)
-#define g_fe_407880 ((CVec2 &)g_fe_407880Data)
-static const float s_columns[2] = { 0.55f, 0.83f };     // 0x397278
 
 // esc510 (esc501): the call goes through a forwarding forceinline helper so IntToWStr keeps dst=EAX, value=ECX.
 static __forceinline UTF16 *IntToWStrFwd(UTF16 *dst, unsigned value)
@@ -151,23 +182,22 @@ void C_vt_003AB580::LayoutTexts()
     CVec2 pivotA(0.5f, 1.0f);
     CVec2 pivotB(0.5f, 0.5f);
     for (int i = 0; i < 2; i++) {
-        float c = s_columns[i];
+        float c = krNumberColumns[i];
         float x = c * v->width + v->left;
         IntToWStrFwd(v->numbers[i], TeamCrashTally().m_numbers[i]);
-        CVec2 posA(x, v->top - 2.0f);
+        CVec2 posA(x, v->top - krNameRaise);
         CFeSpriteDef *name = m_sprites[1 + i];
-        name->SetupFontText(v->height * 0.7f, g_graphicsManager.m_font, &posA, &pivotA, &g_feFade.m_selected, g_playerNames[i], g_2dTextDraw[2]);
-        CVec2 tsA = g_fe_407880 / name->size;
+        name->SetupFontText(v->height * krNameHeight, g_graphicsManager.m_font, &posA, &pivotA, &g_feFade.m_selected, g_playerNames[i], g_2dTextDraw[2]);
+        CVec2 tsA = kTextStretch / name->size;
         name->textScale = *(CFeTextScale *)&tsA;
         CVec2 posB(x, yB);
         CFeSpriteDef *num = m_sprites[3 + i];
-        num->SetupFontText(v->height * 1.2f, g_graphicsManager.m_font, &posB, &pivotB, &g_feFade.m_caption, v->numbers[i], g_2dTextDraw[2]);
-        CVec2 tsB = g_fe_407880 / num->size;
+        num->SetupFontText(v->height * krNumberHeight, g_graphicsManager.m_font, &posB, &pivotB, &g_feFade.m_caption, v->numbers[i], g_2dTextDraw[2]);
+        CVec2 tsB = kTextStretch / num->size;
         num->textScale = *(CFeTextScale *)&tsB;
     }
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec2init.h"
-SVec2Init g_fe_407880Data = { 1.2f, 1.2f };              // 0x00407880
 // ==== end of data ====

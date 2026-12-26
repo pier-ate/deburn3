@@ -22,7 +22,6 @@ static CVec4 *volatile g_s1Aligned;
 CB3Game *volatile g_s1RaceEsc = &g_game;
 #include "../../../src/game/game_002.cpp"       // GetPads, MenuRight, MenuPressed12/13 (matching)
 
-#include "../../../src/game/game_001.cpp"       // MenuAccept/Back/Up/Down (matching)
 
 // The 0xF40 widget's page selectors (this=EAX, call out) and CF2E0 (type/index on the stack, ret 8).
 void CB3OnScreenKeyboardComponent::SelectPage2() { g_s1Sink[0] = (int)this; g_s1Clob(); }

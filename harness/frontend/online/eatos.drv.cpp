@@ -17,8 +17,6 @@
 #define ONL_REL_AB558
 #include "online_standins.h"
 
-extern const unsigned g_eaMonthDays[13];
-extern const unsigned g_eaMonthDays[];
 void *(*g_onlineAlloc)(int size, int flags);
 void (*g_onlineFree)(void *mem);
 static void *volatile g_crtEsc[8];

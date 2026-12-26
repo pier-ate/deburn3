@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/gamemodes/gamemodes_007.cpp.
 #define HAVE_RESETFORRACE
 #define HAVE_GM007_SLOTS
@@ -14,6 +15,8 @@ extern const float g_k385A00;    // 0x00385A00
 extern const float g_k395E88;    // 0x00395E88
 extern const float g_k3A2D50 = 2.5f;    // 0x003A2D50
 extern const float g_k3A5FF0 = 1800.0f; // 0x003A5FF0
+#include "score/combo.h"
+const SScoreEventInfo g_scoreEvents[SCOREEVENT_NONE] = { { 1, 25, 0, 0 } };     // 0x003A4B40 (src/core/gamedata.cpp); q11x: const now, the links without /FORCE need it
 #include "audio/sfxplayer.standins.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -249,7 +252,7 @@ void ProgressReplayHook(CRaceProgress *p)
 typedef void (C_vt_003A9D50::*PFN_F26D30)();
 PIN_METHOD(C_vt_003A9D50, Func_26D30, PFN_F26D30);
 
-#include "../../src/score/score_005.cpp"
+#include "../../src/score/score_004.cpp"
 
 // ---- p5_gm stand-ins and globals ----
 float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };

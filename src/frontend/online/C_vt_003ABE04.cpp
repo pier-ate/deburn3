@@ -1,8 +1,29 @@
 // The "report player" screen C_vt_003ABE04 (g_screenMgr+0x6BE0) (config/tu_split.csv tu 252,
 // 0x977D0-0x98050, .CRT$XCU segment 240: headers H1 H2 H3 H5 H4 H6).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/online/screens_C_vt_003ABE04.h"
 #include "cg1/wstring.h"
 #include "cg1/lobbyclient.h"
@@ -14,21 +35,28 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next
 #include "cg1/unicode.h"
 
+// The file's own constants, in the game's order (row 253 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMessageTextHeight = 24.0f;
+
+const CVec2 kMessagePosition(496.0f, 224.0f);                           // 0x004050A0
+const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x004050A8
+const CVec2 kPanelAnchor(496.0f, 224.0f);                               // 0x004050B0
+const CVec2 kPanelPivot(0.5f, 0.5f);                                    // 0x004050B8
+const CVec2 kPanelSize(225.0f, 257.0f);                                 // 0x004050C0
+const float krMessageSizeX = krTitleBarPixels * 2.8f;                   // 0x0056E78C 179.2
+const float krMenuSpan = krTitleBarPixels * krTitleBarRows;             // 0x0056E788 256
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants253(float r) { return r * krPopupWidth; }
+
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-extern float g_fe_56E788;               // 0x0056E788 (the menu width)
-extern float g_fe_56E78C;               // 0x0056E78C (the text box height)
 
 // The text id of each report reason ({list text id, help text id} pairs, 0x3EB018).
 static int s_reasonIds[8][2] = { { 0x42e, 0x435 }, { 0x42f, 0x436 }, { 0x430, 0x437 }, { 0x431, 0x438 },
                                  { 0x432, 0x439 }, { 0x433, 0x43a }, { 0x434, 0x43b }, { 0xbfd, 0xbfe } };
 
 // The panel and text box of the screen (.data constants at 0x4050A0..0x4050C8).
-static CVec2 s_boxPos      = CVec2(496.0f, 224.0f);     // 0x4050A0
-static CVec2 s_boxPivot    = CVec2(0.5f, 0.5f);         // 0x4050A8
-static CVec2 s_panelPos    = CVec2(496.0f, 224.0f);     // 0x4050B0
-static CVec2 s_panelPivot  = CVec2(0.5f, 0.5f);         // 0x4050B8
-static CVec2 s_panelSize   = CVec2(225.0f, 257.0f);     // 0x4050C0
 
 static __forceinline void SetListPosCount(CFeListPos *list, int pos, int count)
 {
@@ -41,7 +69,7 @@ static __forceinline void ShowHelp(const unsigned short *text)
     CFeHelpText *h = &g_fe_46889C;
     h->text = text;
     SetListPosCount(&h->list, 0, 1);
-    g_widgetMgr.m_w0D08.SetHelp(h, 80.0f, &h->list, 0);
+    g_widgetMgr.m_w0D08.SetHelp(h, krPopupTop, &h->list, 0);
 }
 static __forceinline void SetMenuItem(CMenuItem &item, const unsigned short *text, bool enabled, bool highlight)
 {
@@ -93,9 +121,9 @@ bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
         for (int i = 0; i < 8; i++)
             SetMenuItem(m_items[i], g_textBank->strings[s_reasonIds[i][0]], false, false);
     }
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, g_fe_56E788, false);
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelPos, &s_panelPivot, &s_panelSize,
-                                      (int)g_textBank->strings[0x3B8], 24.0f, true, g_fe_56E78C, 3, 0);
+    g_widgetMgr.m_w0AC4.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, &m_list, m_items, false, krMenuSpan, false);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &kPanelPivot, &kPanelSize,
+                                      (int)g_textBank->strings[0x3B8], krMessageTextHeight, true, krMessageSizeX, 3, 0);
     m_state = 0;
     return true;
 }
@@ -236,6 +264,4 @@ void OnlineFormatPair(const unsigned short *const *a, unsigned short *dst, const
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_fe_56E78C = StartValue(179.2f);                  // 0x0056E78C
-float g_fe_56E788 = StartValue(256.0f);                  // 0x0056E788
 // ==== end of data ====

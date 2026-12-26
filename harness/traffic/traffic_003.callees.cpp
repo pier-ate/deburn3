@@ -11,6 +11,3 @@ static volatile int g_ceSink;
 extern const float g_trafficHornTimes[];
 const float g_trafficHornTimes[5 * 5] = { 0.5f, 1.0f, 1.5f };   // 0x0041A440
 void *volatile harness_escape_callees[] = { &g_frameTime, g_trafficPaths };
-
-// 0x1A8EE0: this in EAX.
-void CB3TrafficVehicle::UpdateLink() { g_ceSink = m_index; g_ceFp(); }

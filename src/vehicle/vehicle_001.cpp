@@ -1,6 +1,30 @@
 // Vehicle TU 368 (config/tu_split.csv, 0x104770-0x1064B0). The first two functions are not vehicle
 // code (see the split-correction notes in the n1_veh report): a net voice setter and a text-block
 // helper.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/movetime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+
+const float krFullLevel = 1.0f;
+
+#include "core/consts/fadelevel.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include <string.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
@@ -23,12 +47,41 @@
 #include "core/conv.h"
 #include "fx/fxtypes.h"
 
+// The file's own constants, in the game's order (row 363 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krFullTimer        = 1.0f;
+const float krEaseSlope        = 2.0f;
+const float krLowThrottle      = 0.5f;
+const float krFullThrottle     = 1.0f;
+const float krBrakeRampTime    = 2.0f;
+const float krNearRangeLongSq  = 19600.0f;
+const float krNearRangeShortSq = 15625.0f;
+const float krNearRangeInnerSq = 1600.0f;
+
+const float krSlideSpeed = 30.0f * krMphToMps;                          // 0x005A39EC 13.4112 30 mph
+const float krBrakeSlowing = 5.0f * krMphToMps;                         // 0x005A3A20 2.2352 5 mph
+const float krBigMinSpeed = 30.0f * krMphToMps;                         // 0x005A3A10 13.4112 30 mph
+const float krBehindLongSq = krNearRangeLongSq;                         // 0x005A39E0 19600
+const float krFollowCloseSq = krNearRangeShortSq;                       // 0x005A39FC 15625
+const float krRearInnerSq = krNearRangeInnerSq;                         // 0x005A3A04 1600
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants363(float r) { return r * krFullLevel + r * krFullTimer; }
+
 // What 0x104CA0 reads of the car beyond CCarFields: a timestamp at +0x1570 (-1 = unset).
 struct CCarTimer
 {
     char  pad00[0x1570];
     float m_1570;
 };
+
+// ---- p168_veh: 0x105AA0 and 0x106370 ----
+#include "core/maths.h"
+#include "traffic/carview.h"
+#include "vehicle/raceresults.h"
+
+// ---- p170_veh: 0x106150 (car reset) ----
+#include "vehicle/entitytable.h"
+#include "vehicle/netsnapshot.h"
 
 // FUNCTION: 0x00104770
 void CNetComms::SetVoicePort(int port)
@@ -50,6 +103,19 @@ void CNetComms::ForEachTalker(TalkerCb cb, void *user)
                 return;
         }
     }
+}
+
+// Skips the "%}" header marker of a text block and cuts the block at the next "%{".
+// FUNCTION: 0x00104800
+char *SkipBlockHeader(char *text)
+{
+    char *start = strstr(text, "%}") + 2;
+    if (*start == '\n')
+        start++;
+    char *end = strstr(start, "%{");
+    if (end)
+        *end = '\0';
+    return start;
 }
 
 // FUNCTION: 0x00104840
@@ -88,7 +154,7 @@ __declspec(noinline) void Func_104890(CSlotEase *s)
                 k = 1.0f;
             else
                 // matching: the first t is recomputed from the fields (t * (3 - 2t) * t: 45)
-                k = (1.0f - s->m_cur / s->m_dur) * (3.0f - t * 2.0f) * t;
+                k = (1.0f - s->m_cur / s->m_dur) * (3.0f - t * krEaseSlope) * t;
             s->m_out = k * s->m_a;
             s->m_cur -= g_frameTime;
         } else {
@@ -101,43 +167,6 @@ __declspec(noinline) void Func_104890(CSlotEase *s)
         s->m_out = (1.0f - s->m_cur / s->m_b) * (0.0f - b) + b;
         s->m_cur -= g_frameTime;
     }
-}
-
-// FUNCTION: 0x00104ca0
-void CPlayerCar::Func_104CA0(float v)
-{
-    CCarTimer *t = (CCarTimer *)this;
-    if (t->m_1570 != -1.0f && t->m_1570 <= g_worldTime)
-        t->m_1570 = -1.0f;
-    if (m_gear == -1) {
-        m_1404 = 0.0f;
-        m_1400 = v;
-        m_1414 = 0.0f;
-    } else if (m_gear != 0) {
-        m_1404 = v;
-        m_1400 = 0.0f;
-        m_1414 = 0.0f;
-    }
-}
-
-// Skips the "%}" header marker of a text block and cuts the block at the next "%{".
-// FUNCTION: 0x00104800
-char *SkipBlockHeader(char *text)
-{
-    char *start = strstr(text, "%}") + 2;
-    if (*start == '\n')
-        start++;
-    char *end = strstr(start, "%{");
-    if (end)
-        *end = '\0';
-    return start;
-}
-
-// FUNCTION: 0x00104c70
-void CVehicle::ReleaseTuning()
-{
-    g_tuningBank.Release(m_tuning);
-    m_tuning = 0;
 }
 
 // The car's racer-slot state at +0x1550 (flags, timers and the racer it follows).
@@ -245,7 +274,6 @@ struct CDriverBlendView
     float m_23DC;                       // +0x23DC
 };
 struct CRacerSlotView { char pad0000[0x19BC]; signed char m_19BC; };   // +0x19BC local slot
-extern float g_5A39D8;                  // 0x005A39D8 (.data, 0.0)
 
 #pragma inline_depth(0)                 // the game calls IsNearZero (0x19FB0, 0x3B060) and the CVec4 operators (0x115C0, 0x116A0, 0x11640) out of line here
 // FUNCTION: 0x00104a90 (g_worldTime escapes in the driver (esc274): the game loads it right after the 0x1204C0 call)
@@ -265,7 +293,7 @@ void CPlayerCar::Func_104A90(int arg)
     if (((CRacerLink *)m_racer)->m_134C == 0) {
         // esc679: the CVehicle members directly here and at SetVelocityRatios below: under inline_depth(0)
         // playercar.h's forwarders are not expanded, and the whole-program link called out-of-line copies.
-        ((CVehicle *)g_slotCars[((CRacerSlotView *)m_racer)->m_19BC].car)->Func_1204C0(g_5A39D8);
+        ((CVehicle *)g_slotCars[((CRacerSlotView *)m_racer)->m_19BC].car)->Func_1204C0(kr50MilesPerHour);
         float pulse = g_worldTime * 0.16666667f + 0.75f;
         float blend = (b->m_148C * 1.25f + b->m_1490) * 0.35f;
         b->m_149C = blend * pulse;
@@ -297,6 +325,167 @@ void CPlayerCar::Func_104A90(int arg)
 }
 #pragma inline_depth()
 
+// FUNCTION: 0x00104c70
+void CVehicle::ReleaseTuning()
+{
+    g_tuningBank.Release(m_tuning);
+    m_tuning = 0;
+}
+
+// FUNCTION: 0x00104ca0
+void CPlayerCar::Func_104CA0(float v)
+{
+    CCarTimer *t = (CCarTimer *)this;
+    if (t->m_1570 != -1.0f && t->m_1570 <= g_worldTime)
+        t->m_1570 = -1.0f;
+    if (m_gear == -1) {
+        m_1404 = 0.0f;
+        m_1400 = v;
+        m_1414 = 0.0f;
+    } else if (m_gear != 0) {
+        m_1404 = v;
+        m_1400 = 0.0f;
+        m_1414 = 0.0f;
+    }
+}
+
+// FUNCTION: 0x00104d30
+void CPlayerCar::Func_104D30()
+{
+    CCarSlotState *s = (CCarSlotState *)this;
+    s->m_1552 = false;
+    bool replay = ((CRacerLink *)m_racer)->m_16D8 == 2 && g_game.IsShowingReplay();
+    if (((CRacerLink *)m_racer)->m_19A8 && !replay) {
+        if (((CRacerLink *)m_racer)->m_134C == 0)
+            Func_105150();
+        else if (((CRacerLink *)m_racer)->m_179C == 1)
+            Func_105340();
+        else
+            Func_104E20(this);
+        if (g_k3A69C4 > m_BC)
+            m_1408 = 0.0f;
+        ((CCarExtra *)this)->m_1438 = 0.0f;
+    } else {
+        m_1414 = 0.0f;
+        m_1400 = 0.0f;
+        m_1408 = 0.0f;
+    }
+    if (((CRacerLink *)m_racer)->m_134C != 0) {
+        m_1400 = m_1414 * m_13BC;
+        if (m_1400 > krFullThrottle)
+            m_1400 = krFullThrottle;
+    }
+    ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9();     // 0x11ECF0: the base's slot 9, a tail jmp in the game
+}
+
+// The racer's timing/slot fields 0x104E20 reads.
+struct CRacerCheckView
+{
+    char  pad0000[0x1350];
+    float m_1350;                       // +0x1350 end time of the current window (negative = unset)
+    char  pad1354[0x19BC - 0x1354];
+    signed char m_19BC;                 // +0x19BC local slot
+    char  pad19BD[0x2412 - 0x19BD];
+    char  m_2412;                       // +0x2412
+};
+
+static __forceinline bool SlotIsIdle(const CSlotEase *ease)
+{
+    return 0.0f >= ease->m_cur && !ease->m_on;
+}
+
+// Starts a slot ease: in to `target` over `in` seconds, held, then back out over `out`.
+// The hold timer goes through a named pointer: without it the m_on store moves behind the float stores (0x104E20: 23).
+static __forceinline void StartSlotEase(CSlotEase *ease, float target, float in, float out, float hold)
+{
+    ease->m_a = target;
+    ease->m_dur = in;
+    ease->m_b = out;
+    float *timer = &ease->m_timer;
+    ease->m_on = 1;
+    *timer = hold;
+    ease->m_cur = in;
+}
+// The same, with the "on" flag raised before the durations are stored (the fourth case of 0x104E20 only).
+static __forceinline void StartSlotEaseOnFirst(CSlotEase *ease, float target, float in, float out, float hold)
+{
+    ease->m_a = target;
+    ease->m_b = out;
+    float *timer = &ease->m_timer;
+    ease->m_on = 1;
+    ease->m_dur = in;
+    *timer = hold;
+    ease->m_cur = in;
+}
+
+static __forceinline void SetSlotLevel(CPlayerCar *car, float level)
+{
+    car->m_1404 = 0.0f;
+    car->m_1400 = level;
+    car->m_1414 = level;
+}
+
+// l1v 6 -> MATCH: case 3 has its own store order (m_on before m_dur); the other four keep StartSlotEase's.
+// FUNCTION: 0x00104e20
+// (matched; earlier notes: 6; h3e no change, 14 forms of StartSlotEase: m_dur through a pointer puts case 3 in the
+// game's order but moves the reload in the other four (38), m_on before m_dur 44-48, m_cur from m_dur 58-81; h2e 167 -> 6: SetSlotLevel for both store triples (value read before the first store, 163), SlotIsIdle on &rec[slot] (156), the five cases through StartSlotEase instead of ca / cc locals and a shared tail (61: car lands in ESI, the slot in EBX, the early return keeps its own stores), m_dur before m_b in it (36), `1.5f *` in front (23), m_timer through a named pointer (6). Left: case 3 stores m_dur before m_on. The notes below are superseded: f42k:stmtsweep scores 150 with the tail's `car->m_1404 = 0.0f` after the m_1400 store, NOT kept: the game's tail stores are in this source order (0x1404, 0x1400, 0x1414, the value through XMM0; ours copies it through EDX / EAX) and the moved form emits them in another, so the gain is a side effect elsewhere; a float local for cur->m_out (first, or between the stores), a chained assignment, cur->m_out read twice: 154-167. w57b 242 -> 167: ROOT CAUSE of the key reloads was the single CSlotTables struct: a store to value[slot] (variable index) may alias keyLo/keyHi of the same object, so every CRandom step stored b and reloaded; the game has SEPARATE globals (value[7] 0x478934, rec[6] 0x478950, flagA 0x4789F8, the generator 0x478A10, flagB 0x478A18), now g_slotValue/g_slotRec/g_slotFlagA/g_slotRand/g_slotFlagB: b stays in ESI across the three steps. Left: car is EBX in ours / ESI in the game and the slot EDX in ours / EBX in the game (the game puts the slot in a callee-saved register because eax/ecx/edx are busy with the key chain, rec pointer and a temp; ours puts the hi-word temp in a callee-saved one), so the m_2412 early return still merges its stores into the tail (ours pushes EBX at entry); tried w57b: rec tested through g_slotRec[slot].m_04/.m_18 (198), CONV_STACK removed + the function address in the driver's escape array (same code). Earlier: structure and constants match, schedule does not: the game keeps `this` in ESI, the slot in EBX, the key halves live in registers across the three steps (lo stored each step and re-read for the high half, hi stored only after the last: the key is not aliased by the float tables, ours stores hi every step and reloads), and the rec pointer is formed after the m_04/m_18 tests; a separate key object (g_slotRand) removed some reloads but not the rest; tried: five full case bodies, shared tail via ca/cc locals, CRandom through the table, separate CRandom object; esc432 287 -> 280: `int slot` (game movsx ebx + `test bl,1`), `0.0f >= rec->m_cur` (comiss 0,[m_cur]; jb), m_1404 stored after the cur reload. Left, the main cause: the game returns from the m_2412 block BEFORE `push ebx` (shrink-wrapped; its 1404/1400/1414 stores are an identical copy of the tail's, not merged), ours pushes EBX at entry, keeps the byte constant 1 in BL (`mov bl,1` for the 1446/1528 stores and `test bl,dl` for slot & 1) and tail-merges the early stores into the end; reading m_cur into a local first 306; esc635 280 -> 242: behaviour fix, the flagB switch's default skips the ease-record stores (goto past them), as the game's ja 0x105071 does)
+void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
+{
+    CCarSlotState *s = (CCarSlotState *)car;
+    CRacerCheckView *r = (CRacerCheckView *)s->m_racer;
+    car->m_1408 = 0.0f;
+    float t = r->m_1350;
+    if (t >= 0.0f) {
+        t -= g_worldTime;
+        if (t >= 0.0f && r->m_1350 * 0.25f > t) {
+            if (r->m_2412) {
+                car->m_1446 = true;
+                car->m_1528 = 1;
+                SetSlotLevel(car, 1.0f);
+            }
+            return;
+        }
+    }
+    int slot = r->m_19BC;
+    if (!(slot & 1))
+        return;
+    // the table is cast at each use: one CSlotEase * local for it scores 165
+    if (SlotIsIdle(&((CSlotEase *)g_slotRec)[slot])) {
+        CSlotEase *rec = &((CSlotEase *)g_slotRec)[slot];
+        if (g_slotValue[slot] > 0.0f)
+            g_slotValue[slot] -= g_frameTime;
+        CRandom *rnd = &g_slotRand;
+        g_slotValue[slot] = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
+        float hold = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
+        // esc635: the game's out-of-range flagB (ja 0x105071) starts no ease and goes straight to the flagA update
+        switch (g_slotFlagB[slot]) {
+        case 0:
+            StartSlotEase(rec, 0.4f, 0.2f, 0.01f, hold);
+            break;
+        case 1:
+            StartSlotEase(rec, 0.4f, 0.24f, 0.025f, hold);
+            break;
+        case 2:
+            StartSlotEase(rec, 0.2f, 0.4f, 0.255f, hold);
+            break;
+        case 3:
+            StartSlotEaseOnFirst(rec, 0.2f, 0.25f, 0.185f, hold);
+            break;
+        case 4:
+            StartSlotEase(rec, 0.4f, 0.75f, 0.175f, hold);
+            break;
+        }
+        if (g_slotFlagA[slot] == 0) {
+            g_slotFlagA[slot] = rnd->Int() % 3;
+            g_slotFlagB[slot] = rnd->Int() % 5;
+        } else {
+            g_slotFlagA[slot]--;
+        }
+    }
+    Func_104890(&((CSlotEase *)g_slotRec)[((CRacerSlotView *)s->m_racer)->m_19BC]);
+    SetSlotLevel(car, ((CSlotEase *)g_slotRec)[((CRacerSlotView *)s->m_racer)->m_19BC].m_out);
+}
+
 // What 0x105150 reads of the driver object at +0x1568: the steering angle and the speed difference to the target.
 struct CDriverSteerView
 {
@@ -304,7 +493,6 @@ struct CDriverSteerView
     float m_23C0;                       // +0x23C0 steering angle (degrees)
     float m_23C4;                       // +0x23C4 target speed minus own speed (m/s)
 };
-extern float g_5A3A20;                  // 0x005A3A20 (.data, 0.0)
 
 // FUNCTION: 0x00105150
 // Steering and throttle/brake for a car that follows its racer's target speed (this=ECX): the steering is the
@@ -323,7 +511,7 @@ void CPlayerCar::Func_105150()
         m_1414 = 1.0f;
         m_1400 = 1.0f;
         m_1404 = 0.0f;
-    } else if (0.0f - g_5A3A20 > diff) {
+    } else if (0.0f - krBrakeSlowing > diff) {
         Func_104CA0(1.0f);
         if (8.9408f > ((CDriverSteerView *)s->m_racer)->m_23C4)
             s->m_1552 = true;
@@ -344,7 +532,7 @@ void CPlayerCar::Func_105150()
         if (m_1400 == 1.0f && 13.4112f > m_BC)
             s->m_1574 = -1.0f;
         else
-            s->m_1574 = ramp * 2.0f + g_worldTime;
+            s->m_1574 = ramp * krBrakeRampTime + g_worldTime;
         ramp = 1.0f - ramp;
     }
     s->m_156C = m_1400;
@@ -469,8 +657,6 @@ struct CAiCar
     float     m_157C;                   // +0x157C
 };
 extern float g_41A4AC;                  // 0x0041A4AC (.data, 0.5)
-extern float g_5A39EC;                  // 0x005A39EC (.data, 0.0)
-extern float g_5A3A10;                  // 0x005A3A10 (.data, 0.0)
 
 static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
 {
@@ -525,7 +711,7 @@ void CPlayerCar::Func_105340()
         Countdown105340(this, c);
         return;
     }
-    if (!(0.5f > drv->m_190C) || !(drv->m_23C4 > 0.0f) || !((c->m_BC * 2.2369363f) < 5.0f)) {
+    if (!(krLowThrottle > drv->m_190C) || !(drv->m_23C4 > 0.0f) || !((c->m_BC * 2.2369363f) < 5.0f)) {
         c->m_1578 = -1.0f;
     } else if (c->m_1578 == -1.0f) {
         c->m_1578 = 1.0f;
@@ -599,7 +785,7 @@ void CPlayerCar::Func_105340()
             c->m_1400 = 1.0f;
             goto ramp;
         }
-        if ((0.0f - g_5A3A10) > diff)
+        if ((0.0f - krBigMinSpeed) > diff)
             goto reverse;
         c->m_1404 = 0.0f;
         if (!revving) {
@@ -623,7 +809,7 @@ void CPlayerCar::Func_105340()
             c->m_1400 = 1.0f;
             goto ramp;
         }
-        if (!drifting && 0.0f - g_5A39EC > diff)
+        if (!drifting && 0.0f - krSlideSpeed > diff)
             goto reverse;
         if (!revving) {
             c->m_1414 = 0.0f;
@@ -664,7 +850,7 @@ ramp:
             if ((c->m_1400 == 1.0f) && (13.4112f > c->m_BC))
                 c->m_1574 = -1.0f;
             else
-                c->m_1574 = ramp * 2.0f + g_worldTime;
+                c->m_1574 = ramp * krBrakeRampTime + g_worldTime;
             ramp = 1.0f - ramp;
         }
         c->m_156C = c->m_1400;
@@ -683,173 +869,6 @@ ramp:
     }
     goto tail;
 }
-
-// FUNCTION: 0x00104d30
-void CPlayerCar::Func_104D30()
-{
-    CCarSlotState *s = (CCarSlotState *)this;
-    s->m_1552 = false;
-    bool replay = ((CRacerLink *)m_racer)->m_16D8 == 2 && g_game.IsShowingReplay();
-    if (((CRacerLink *)m_racer)->m_19A8 && !replay) {
-        if (((CRacerLink *)m_racer)->m_134C == 0)
-            Func_105150();
-        else if (((CRacerLink *)m_racer)->m_179C == 1)
-            Func_105340();
-        else
-            Func_104E20(this);
-        if (g_k3A69C4 > m_BC)
-            m_1408 = 0.0f;
-        ((CCarExtra *)this)->m_1438 = 0.0f;
-    } else {
-        m_1414 = 0.0f;
-        m_1400 = 0.0f;
-        m_1408 = 0.0f;
-    }
-    if (((CRacerLink *)m_racer)->m_134C != 0) {
-        m_1400 = m_1414 * m_13BC;
-        if (m_1400 > 1.0f)
-            m_1400 = 1.0f;
-    }
-    ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9();     // 0x11ECF0: the base's slot 9, a tail jmp in the game
-}
-
-// The racer's timing/slot fields 0x104E20 reads.
-struct CRacerCheckView
-{
-    char  pad0000[0x1350];
-    float m_1350;                       // +0x1350 end time of the current window (negative = unset)
-    char  pad1354[0x19BC - 0x1354];
-    signed char m_19BC;                 // +0x19BC local slot
-    char  pad19BD[0x2412 - 0x19BD];
-    char  m_2412;                       // +0x2412
-};
-
-static __forceinline bool SlotIsIdle(const CSlotEase *ease)
-{
-    return 0.0f >= ease->m_cur && !ease->m_on;
-}
-
-// Starts a slot ease: in to `target` over `in` seconds, held, then back out over `out`.
-// The hold timer goes through a named pointer: without it the m_on store moves behind the float stores (0x104E20: 23).
-static __forceinline void StartSlotEase(CSlotEase *ease, float target, float in, float out, float hold)
-{
-    ease->m_a = target;
-    ease->m_dur = in;
-    ease->m_b = out;
-    float *timer = &ease->m_timer;
-    ease->m_on = 1;
-    *timer = hold;
-    ease->m_cur = in;
-}
-// The same, with the "on" flag raised before the durations are stored (the fourth case of 0x104E20 only).
-static __forceinline void StartSlotEaseOnFirst(CSlotEase *ease, float target, float in, float out, float hold)
-{
-    ease->m_a = target;
-    ease->m_b = out;
-    float *timer = &ease->m_timer;
-    ease->m_on = 1;
-    ease->m_dur = in;
-    *timer = hold;
-    ease->m_cur = in;
-}
-
-static __forceinline void SetSlotLevel(CPlayerCar *car, float level)
-{
-    car->m_1404 = 0.0f;
-    car->m_1400 = level;
-    car->m_1414 = level;
-}
-
-// l1v 6 -> MATCH: case 3 has its own store order (m_on before m_dur); the other four keep StartSlotEase's.
-// FUNCTION: 0x00104e20
-// (matched; earlier notes: 6; h3e no change, 14 forms of StartSlotEase: m_dur through a pointer puts case 3 in the
-// game's order but moves the reload in the other four (38), m_on before m_dur 44-48, m_cur from m_dur 58-81; h2e 167 -> 6: SetSlotLevel for both store triples (value read before the first store, 163), SlotIsIdle on &rec[slot] (156), the five cases through StartSlotEase instead of ca / cc locals and a shared tail (61: car lands in ESI, the slot in EBX, the early return keeps its own stores), m_dur before m_b in it (36), `1.5f *` in front (23), m_timer through a named pointer (6). Left: case 3 stores m_dur before m_on. The notes below are superseded: f42k:stmtsweep scores 150 with the tail's `car->m_1404 = 0.0f` after the m_1400 store, NOT kept: the game's tail stores are in this source order (0x1404, 0x1400, 0x1414, the value through XMM0; ours copies it through EDX / EAX) and the moved form emits them in another, so the gain is a side effect elsewhere; a float local for cur->m_out (first, or between the stores), a chained assignment, cur->m_out read twice: 154-167. w57b 242 -> 167: ROOT CAUSE of the key reloads was the single CSlotTables struct: a store to value[slot] (variable index) may alias keyLo/keyHi of the same object, so every CRandom step stored b and reloaded; the game has SEPARATE globals (value[7] 0x478934, rec[6] 0x478950, flagA 0x4789F8, the generator 0x478A10, flagB 0x478A18), now g_slotValue/g_slotRec/g_slotFlagA/g_slotRand/g_slotFlagB: b stays in ESI across the three steps. Left: car is EBX in ours / ESI in the game and the slot EDX in ours / EBX in the game (the game puts the slot in a callee-saved register because eax/ecx/edx are busy with the key chain, rec pointer and a temp; ours puts the hi-word temp in a callee-saved one), so the m_2412 early return still merges its stores into the tail (ours pushes EBX at entry); tried w57b: rec tested through g_slotRec[slot].m_04/.m_18 (198), CONV_STACK removed + the function address in the driver's escape array (same code). Earlier: structure and constants match, schedule does not: the game keeps `this` in ESI, the slot in EBX, the key halves live in registers across the three steps (lo stored each step and re-read for the high half, hi stored only after the last: the key is not aliased by the float tables, ours stores hi every step and reloads), and the rec pointer is formed after the m_04/m_18 tests; a separate key object (g_slotRand) removed some reloads but not the rest; tried: five full case bodies, shared tail via ca/cc locals, CRandom through the table, separate CRandom object; esc432 287 -> 280: `int slot` (game movsx ebx + `test bl,1`), `0.0f >= rec->m_cur` (comiss 0,[m_cur]; jb), m_1404 stored after the cur reload. Left, the main cause: the game returns from the m_2412 block BEFORE `push ebx` (shrink-wrapped; its 1404/1400/1414 stores are an identical copy of the tail's, not merged), ours pushes EBX at entry, keeps the byte constant 1 in BL (`mov bl,1` for the 1446/1528 stores and `test bl,dl` for slot & 1) and tail-merges the early stores into the end; reading m_cur into a local first 306; esc635 280 -> 242: behaviour fix, the flagB switch's default skips the ease-record stores (goto past them), as the game's ja 0x105071 does)
-void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
-{
-    CCarSlotState *s = (CCarSlotState *)car;
-    CRacerCheckView *r = (CRacerCheckView *)s->m_racer;
-    car->m_1408 = 0.0f;
-    float t = r->m_1350;
-    if (t >= 0.0f) {
-        t -= g_worldTime;
-        if (t >= 0.0f && r->m_1350 * 0.25f > t) {
-            if (r->m_2412) {
-                car->m_1446 = true;
-                car->m_1528 = 1;
-                SetSlotLevel(car, 1.0f);
-            }
-            return;
-        }
-    }
-    int slot = r->m_19BC;
-    if (!(slot & 1))
-        return;
-    // the table is cast at each use: one CSlotEase * local for it scores 165
-    if (SlotIsIdle(&((CSlotEase *)g_slotRec)[slot])) {
-        CSlotEase *rec = &((CSlotEase *)g_slotRec)[slot];
-        if (g_slotValue[slot] > 0.0f)
-            g_slotValue[slot] -= g_frameTime;
-        CRandom *rnd = &g_slotRand;
-        g_slotValue[slot] = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
-        float hold = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
-        // esc635: the game's out-of-range flagB (ja 0x105071) starts no ease and goes straight to the flagA update
-        switch (g_slotFlagB[slot]) {
-        case 0:
-            StartSlotEase(rec, 0.4f, 0.2f, 0.01f, hold);
-            break;
-        case 1:
-            StartSlotEase(rec, 0.4f, 0.24f, 0.025f, hold);
-            break;
-        case 2:
-            StartSlotEase(rec, 0.2f, 0.4f, 0.255f, hold);
-            break;
-        case 3:
-            StartSlotEaseOnFirst(rec, 0.2f, 0.25f, 0.185f, hold);
-            break;
-        case 4:
-            StartSlotEase(rec, 0.4f, 0.75f, 0.175f, hold);
-            break;
-        }
-        if (g_slotFlagA[slot] == 0) {
-            g_slotFlagA[slot] = rnd->Int() % 3;
-            g_slotFlagB[slot] = rnd->Int() % 5;
-        } else {
-            g_slotFlagA[slot]--;
-        }
-    }
-    Func_104890(&((CSlotEase *)g_slotRec)[((CRacerSlotView *)s->m_racer)->m_19BC]);
-    SetSlotLevel(car, ((CSlotEase *)g_slotRec)[((CRacerSlotView *)s->m_racer)->m_19BC].m_out);
-}
-
-// FUNCTION: 0x00106290
-// esc136: the forces are zeroed through CPlayerCar::ZeroForcesV (stores through the derived `this`); with
-// the base-class CCarFields::ZeroForces the 0x11F890 pushes were interleaved with the movaps (14).
-void CPlayerCar::Func_106290()
-{
-    CCarSlotState *s = (CCarSlotState *)this;
-    CRacerLink *racer = (CRacerLink *)m_racer;
-    if (racer->m_route && (racer->m_route->table->entries[racer->m_routeIndex * 10 + 3] & 7) == 5) {
-        CB3AICar::Func_1709F0((CB3AICar *)s->m_racer, *((bool *)&g_raceState + 0x16));   // esc199: byte at 0x73A19A (CRaceState +0x16)
-        return;
-    }
-    CDriverView *d = (CDriverView *)s->m_racer;
-    float t;
-    if (d->m_1BFC == 0 && d->m_1BF8 == 1)
-        t = d->m_23D0;
-    else
-        t = m_BC;
-    SetCarMatrix((CVtCar *)this, m_matrix);
-    ZeroForcesV();
-    if (Func_11F890(0, 0)) {
-        Func_1204C0(t);
-        s->m_1550 = true;
-    }
-}
-
-// ---- p168_veh: 0x105AA0 and 0x106370 ----
-#include "core/maths.h"
-#include "traffic/carview.h"
-#include "vehicle/raceresults.h"
 
 // What 0x105AA0 reads of the car beyond CCarFields.
 struct CCarAimView
@@ -900,29 +919,9 @@ void CPlayerCar::Func_105AA0()
     a->m_14A0 = -1.0f;
     a->m_14A4 = 0;
 }
-
-// What 0x106370 reads of the racer record the car follows.
-struct CFollowRacerView
-{
-    char         pad0000[0x1920];
-    int          m_1920;                // +0x1920
-    char         pad1924[0x19BC - 0x1924];
-    signed char  m_19BC;                // +0x19BC local slot
-    char         pad19BD[0x27D0 - 0x19BD];
-    signed char  m_27D0;                // +0x27D0
-};
-struct CFollowState
-{
-    char         pad0000[0x153E];
-    bool         m_153E;                // +0x153E
-    char         pad153F[0x1554 - 0x153F];
-    signed char  m_1554;                // +0x1554 slot of the racer being followed
-    char         pad1555[3];
-    int          m_1558;                // +0x1558 2 = ahead of it, 3 = behind (1 = no racer)
-    float        m_155C;                // +0x155C
-    float        m_1560[2];             // +0x1560
-    CRacer      *m_1568;                // +0x1568
-};
+// 0x105FC0's result record (the stack block it fills).
+struct CNearResult { float a; float b; bool x; bool y; bool z; };
+void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
 
 // What 0x105BD0 reads and writes of the car (this) and of the driver object at +0x1568.
 struct CNearCarView
@@ -961,52 +960,6 @@ struct CNearDriverView
     bool         m_27D9;                // +0x27D9
 };
 struct CNearSlotCarView { char pad0000[0x4ACC]; int m_4ACC; };      // +0x4ACC section of the slot car
-// 0x105FC0's result record (the stack block it fills).
-struct CNearResult { float a; float b; bool x; bool y; bool z; };
-
-// 0x1942F0 CRaceProgress::RacerAhead (game/racers.h; score.cpp; this=EDI, y=ESI)
-// The near-racer ranges when this car's racer is behind: .data floats that are 0 in the image and hold 140^2 / 125^2
-// at run time (round 46 dump); the ahead case uses the same values as .rdata literals (0x39A850/0x39A854).
-extern float g_nearRangeBehindA;                        // 0x005A39E0 (19600 at run time)
-extern float g_nearRangeBehindB;                        // 0x005A39FC (15625 at run time)
-static const float kNearBands[5] = { 0.0f, 0.1f, 0.4f, 0.5f, 1.0f };    // 0x0039A85C
-
-// FUNCTION: 0x00105fc0
-// Grades the squared distance to the nearest local racer against a range (140^2 or 125^2 by +0x1550): out->x when
-// inside it, out->a the ramp across the outer band (0.5-1.0 of the range), out->y inside 0.4, out->b/out->z the ramp
-// across 0.1-0.4. Stack: car, result; racer in EAX, distance in XMM1, ret 8.
-void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best)
-{
-    CONV_STACK(car);
-    CNearCarView *s = (CNearCarView *)car;
-    if (!nearest || s->m_216 == (signed char)0xFF)
-        return;
-    float range;
-    if (((CRaceProgress *)((char *)s->m_1568 + 0x10D0))->RacerAhead((CRaceProgress *)((char *)nearest + 0x10D0)))
-        range = s->m_1550 ? 19600.0f : 15625.0f;
-    else
-        range = s->m_1550 ? g_nearRangeBehindA : g_nearRangeBehindB;
-    if (best > range)
-        return;
-    out->x = true;
-    float d[6];
-    int i = 5;
-    int band = i;
-    do {                                // the first compare reads d[5], never written: any band >= 4 is the same
-        i--;
-        d[i] = kNearBands[i] * range;
-        if (d[i + 1] >= best)
-            band = i;
-    } while (i != 0);
-    if (band <= 3)
-        out->a = 1.0f - ClampF((best - d[3]) / (d[4] - d[3]), 0.0f, 1.0f);
-    if (band <= 2)
-        out->y = true;
-    if (band <= 1) {
-        out->b = 1.0f - ClampF((best - d[1]) / (d[2] - d[1]), 0.0f, 1.0f);
-        out->z = out->b > 0.0f;
-    }
-}
 
 // Picks the local racer nearest to the followed car (and its section), then derives the follow/blend flags and the
 // 0x1534 ramp from 0x105FC0's result.
@@ -1104,37 +1057,70 @@ void CPlayerCar::Func_105BD0()
     }
 }
 
-// FUNCTION: 0x00106370
-// IsAhead 0x194200 is called as the member form (this=EDX = our progress, b=ECX): the
-// __fastcall RaceProgressAhead(b, a) view schedules the argument set-up differently.
-void CPlayerCar::Func_106370()
+// What 0x106370 reads of the racer record the car follows.
+struct CFollowRacerView
 {
-    CFollowState *f = (CFollowState *)this;
-    CFollowRacerView *r = (CFollowRacerView *)m_racer;
-    if (r->m_1920 == 0) {
-        f->m_1558 = 1;
-        f->m_155C = 0.0f;
-        f->m_1554 = r->m_27D0;
-        f->m_153E = false;
-        return;
-    }
-    if (g_raceState.numLocal == 1)
-        f->m_1554 = 0;
-    else
-        f->m_1554 = r->m_19BC % 2;
-    CRacer *other = g_raceState.numLocal ? &g_raceState.racerPool[f->m_1554] : 0;
-    if (f->m_1568->progress.IsAheadOf(&other->progress))
-        f->m_1558 = 2;
-    else
-        f->m_1558 = 3;
-    f->m_155C = (f->m_1560[f->m_1554] - 1600.0f) * 5.5555556e-5f;
-    f->m_155C = ClampF(f->m_155C, 0.0f, 1.0f);
-    f->m_153E = f->m_1558 == 3;
-}
+    char         pad0000[0x1920];
+    int          m_1920;                // +0x1920
+    char         pad1924[0x19BC - 0x1924];
+    signed char  m_19BC;                // +0x19BC local slot
+    char         pad19BD[0x27D0 - 0x19BD];
+    signed char  m_27D0;                // +0x27D0
+};
+struct CFollowState
+{
+    char         pad0000[0x153E];
+    bool         m_153E;                // +0x153E
+    char         pad153F[0x1554 - 0x153F];
+    signed char  m_1554;                // +0x1554 slot of the racer being followed
+    char         pad1555[3];
+    int          m_1558;                // +0x1558 2 = ahead of it, 3 = behind (1 = no racer)
+    float        m_155C;                // +0x155C
+    float        m_1560[2];             // +0x1560
+    CRacer      *m_1568;                // +0x1568
+};
 
-// ---- p170_veh: 0x106150 (car reset) ----
-#include "vehicle/entitytable.h"
-#include "vehicle/netsnapshot.h"
+// 0x1942F0 CRaceProgress::RacerAhead (game/racers.h; score.cpp; this=EDI, y=ESI)
+// The near-racer ranges when this car's racer is behind: .data floats that are 0 in the image and hold 140^2 / 125^2
+// at run time (round 46 dump); the ahead case uses the same values as .rdata literals (0x39A850/0x39A854).
+static const float kNearBands[5] = { 0.0f, 0.1f, 0.4f, 0.5f, 1.0f };    // 0x0039A85C
+
+// FUNCTION: 0x00105fc0
+// Grades the squared distance to the nearest local racer against a range (140^2 or 125^2 by +0x1550): out->x when
+// inside it, out->a the ramp across the outer band (0.5-1.0 of the range), out->y inside 0.4, out->b/out->z the ramp
+// across 0.1-0.4. Stack: car, result; racer in EAX, distance in XMM1, ret 8.
+void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best)
+{
+    CONV_STACK(car);
+    CNearCarView *s = (CNearCarView *)car;
+    if (!nearest || s->m_216 == (signed char)0xFF)
+        return;
+    float range;
+    if (((CRaceProgress *)((char *)s->m_1568 + 0x10D0))->RacerAhead((CRaceProgress *)((char *)nearest + 0x10D0)))
+        range = s->m_1550 ? krNearRangeLongSq : krNearRangeShortSq;
+    else
+        range = s->m_1550 ? krBehindLongSq : krFollowCloseSq;
+    if (best > range)
+        return;
+    out->x = true;
+    float d[6];
+    int i = 5;
+    int band = i;
+    do {                                // the first compare reads d[5], never written: any band >= 4 is the same
+        i--;
+        d[i] = kNearBands[i] * range;
+        if (d[i + 1] >= best)
+            band = i;
+    } while (i != 0);
+    if (band <= 3)
+        out->a = 1.0f - ClampF((best - d[3]) / (d[4] - d[3]), 0.0f, 1.0f);
+    if (band <= 2)
+        out->y = true;
+    if (band <= 1) {
+        out->b = 1.0f - ClampF((best - d[1]) / (d[2] - d[1]), 0.0f, 1.0f);
+        out->z = out->b > 0.0f;
+    }
+}
 
 // 0x0064AE18, stride 0x3C: per racer slot timers (hud/countdownwidget.h has the full view).
 struct CRacerTimerRec { float timeLeft; char pad04[0x3C - 4]; };
@@ -1222,6 +1208,59 @@ void CPlayerCar::Func_106150()
     r->m_19D0.v = z;
 }
 
+// FUNCTION: 0x00106290
+// esc136: the forces are zeroed through CPlayerCar::ZeroForcesV (stores through the derived `this`); with
+// the base-class CCarFields::ZeroForces the 0x11F890 pushes were interleaved with the movaps (14).
+void CPlayerCar::Func_106290()
+{
+    CCarSlotState *s = (CCarSlotState *)this;
+    CRacerLink *racer = (CRacerLink *)m_racer;
+    if (racer->m_route && (racer->m_route->table->entries[racer->m_routeIndex * 10 + 3] & 7) == 5) {
+        CB3AICar::Func_1709F0((CB3AICar *)s->m_racer, *((bool *)&g_raceState + 0x16));   // esc199: byte at 0x73A19A (CRaceState +0x16)
+        return;
+    }
+    CDriverView *d = (CDriverView *)s->m_racer;
+    float t;
+    if (d->m_1BFC == 0 && d->m_1BF8 == 1)
+        t = d->m_23D0;
+    else
+        t = m_BC;
+    SetCarMatrix((CVtCar *)this, m_matrix);
+    ZeroForcesV();
+    if (Func_11F890(0, 0)) {
+        Func_1204C0(t);
+        s->m_1550 = true;
+    }
+}
+
+// FUNCTION: 0x00106370
+// IsAhead 0x194200 is called as the member form (this=EDX = our progress, b=ECX): the
+// __fastcall RaceProgressAhead(b, a) view schedules the argument set-up differently.
+void CPlayerCar::Func_106370()
+{
+    CFollowState *f = (CFollowState *)this;
+    CFollowRacerView *r = (CFollowRacerView *)m_racer;
+    if (r->m_1920 == 0) {
+        f->m_1558 = 1;
+        f->m_155C = 0.0f;
+        f->m_1554 = r->m_27D0;
+        f->m_153E = false;
+        return;
+    }
+    if (g_raceState.numLocal == 1)
+        f->m_1554 = 0;
+    else
+        f->m_1554 = r->m_19BC % 2;
+    CRacer *other = g_raceState.numLocal ? &g_raceState.racerPool[f->m_1554] : 0;
+    if (f->m_1568->progress.IsAheadOf(&other->progress))
+        f->m_1558 = 2;
+    else
+        f->m_1558 = 3;
+    f->m_155C = (f->m_1560[f->m_1554] - krNearRangeInnerSq) * 5.5555556e-5f;
+    f->m_155C = ClampF(f->m_155C, 0.0f, 1.0f);
+    f->m_153E = f->m_1558 == 3;
+}
+
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 float g_41A4AC = 0.5f;                                   // 0x0041A4AC
@@ -1230,10 +1269,4 @@ CSlotRecord g_slotRec[6];                                // 0x00478950
 int g_slotFlagA[6];                                      // 0x004789F8
 CRandom g_slotRand;                                      // 0x00478A10
 int g_slotFlagB[6];                                      // 0x00478A18
-float g_5A39D8 = StartValue(22.352f);                    // 0x005A39D8
-float g_5A39EC = StartValue(13.4112f);                   // 0x005A39EC
-float g_5A3A20 = StartValue(2.2352f);                    // 0x005A3A20
-float g_5A3A10 = StartValue(13.4112f);                   // 0x005A3A10
-float g_nearRangeBehindA = StartValue(19600.0f);         // 0x005A39E0
-float g_nearRangeBehindB = StartValue(15625.0f);         // 0x005A39FC
 // ==== end of data ====

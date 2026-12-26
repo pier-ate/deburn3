@@ -1,4 +1,30 @@
 // Vehicle models / entity classes, HUD car tags (provisional; config/tu_split.csv tu 492, 0x18EA50-0x18FE20).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+
+const float krTagFadeOutScale = 1.75f;
+const float krTagFadeInScale  = 0.5f;
+const float krTagFullScale    = 1.25f;
+
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "rw/rwcore.h"
 #include "cg1/twod.h"
@@ -18,6 +44,33 @@
 #include "app/racetask.h"
 #include "gamemodes/gamemode.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 492 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTagHalf       = 0.5f;
+const float krTagGrowth     = 1.5f;
+const float krFlagScale     = 0.5f;
+const float krTagMaxWidth   = 320.0f;
+const float krTagFullAlpha  = 1.0f;
+const float krTagNearestZ   = 1.0f;
+const float krTagShrinkZ    = 75.0f;
+const float krTagHideZ      = 2.0f;
+const float krTagTextWidth  = 0.9f;
+const float krTagLines      = 2.0f;
+const float krTagSolidZ     = 2.7f;
+const float krTagFadeRange  = 25.0f;
+const float krTagFadeZ      = 175.0f;
+const float krTagFadeZCrash = 100.0f;
+const float krTagFullHeight = 1.0f;
+const float krTagMinWidth   = 20.0f;
+const float krTagMinHeight  = 7.0f;
+const float krTagBarZ       = 35.0f;
+
+const float krNameFadeDepthValue = krTagFadeZCrash - krTagShrinkZ;      // 0x0060E570 25
+const float krTagMaxZ = krTagFadeZ + krTagFadeRange;                    // 0x0060E560 200
+const float krTagMaxZCrash = krTagFadeZCrash + krTagFadeRange;          // 0x0060E540 125
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants492(float r) { return r * krTagFadeInScale + r * krTagGrowth + r * krTagFullHeight; }
 
 void HudBeginBatch();               // 0x001C72F0 (2D library)
 void HudEndBatch();                     // 0x001C6F30
@@ -149,7 +202,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                     Set2DState8F(true);
                 }
                 DrawTagSprite(&pos, results, (unsigned short *)g_textBank->strings[1993 + place], s, (int)other,
-                              (int)self, 0.0f, 0, 0, 0.5f);
+                              (int)self, 0.0f, 0, 0, krHalfFrame);
             }
             if (begun) {
                 if (g_2dBatchCount > 0)
@@ -207,8 +260,8 @@ struct CHudCarView
     unsigned char     m_traffic;        // +0x242A traffic model index
 };
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70 (physics_001.cpp)
-extern int   g_hudCarText[];            // 0x003A00C8 text ids of the player cars' tag names (per car)
-extern int   g_hudTrafficText[];        // 0x003A0970 text ids of the traffic models' tag names
+extern const int g_hudCarText[];        // 0x003A00C8 text ids of the player cars' tag names (per car)
+extern const int g_hudTrafficText[];    // 0x003A0970 text ids of the traffic models' tag names
 extern float g_hudTagHeight;            // 0x00494E70
 extern unsigned short g_hudTagName[64]; // 0x00494E78 (the last character is forced to 0)
 
@@ -258,7 +311,7 @@ void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
         break;
     }
 copied:
-    float flagScale = flag ? 0.5f : 0.0f;
+    float flagScale = flag ? krFlagScale : 0.0f;
     DrawTagSprite(&pos, tags, text, -1, 0, 0, scale, money, 1, flagScale);
 }
 
@@ -270,8 +323,6 @@ copied:
 #include "score/combo.h"
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);     // 0x1C7C90 (game order, esc100)
 
-extern float g_tagRangeA;               // 0x0060E540 (fe 5A3759 set: far limit of the tags)
-extern float g_tagRangeB;               // 0x0060E560 (far limit otherwise)
 // Tag colours (.data of this TU: 0x416830, 0x416840, 0x416850, 0x416860, 0x416870).
 static __forceinline CVec4 TagV4(float x, float y, float z, float w)
 {
@@ -444,13 +495,13 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     else {
         if (((int *)tags)[a] == 0) {
             box = true;
-            if (z < 35.0f && ((int *)tags)[6] == 1) {
+            if (z < krTagBarZ && ((int *)tags)[6] == 1) {
                 box = false;
                 ((int *)tags)[a] = 1;
             }
         } else {
             box = false;
-            if (35.0f < z && ((int *)tags)[6] == 1) {
+            if (krTagBarZ < z && ((int *)tags)[6] == 1) {
                 box = true;
                 ((int *)tags)[a] = 0;
             }
@@ -459,9 +510,9 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     inv = 1.0f / z;
     vp.x = vp.x * inv * w;
     vp.y = vp.y * inv * h;
-    float cw = (1.0f + (z - 1.0f) * 0.013513514f) * invWindow.x * inv * w * 0.75f;    // marker width
-    if (320.0f < cw)
-        cw = 320.0f;
+    float cw = (1.0f + (z - krTagNearestZ) * 0.013513514f) * invWindow.x * inv * w * 0.75f;    // marker width
+    if (krTagMaxWidth < cw)
+        cw = krTagMaxWidth;
     vp.y -= cw * aspect * 0.33333334f;                // m46x: the bar's height written out here and again below, not
     float bar = cw * aspect * 0.33333334f;            // through `bar`: this places bar's store and its register
     const float &sx = vp.x, &sy = vp.y;
@@ -469,13 +520,13 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     tagH *= h;
     tagH *= g_hudTagHeight;
     tagH *= 0.5f;
-    if (cw * -0.5f > sx)
+    if (cw * -krTagHalf > sx)
         return;
-    if (bar * -0.5f > sy)
+    if (bar * -krTagHalf > sy)
         return;
-    if (cw * 0.5f + w < sx)
+    if (cw * krTagHalf + w < sx)
         return;
-    halfBar = bar * 0.5f;
+    halfBar = bar * krTagHalf;
     if (halfBar + h < sy)
         return;
     Set2DTexelBias(clip.z, clip.w);
@@ -483,7 +534,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     CVec4 col1, col2;
     CFeSpriteDef spr;           // every text and rectangle sprite of the tag
     SFeIconRect out;            // the transformed rectangle handed to its draw callback
-    float alpha = 1.0f;
+    float alpha = krTagFullAlpha;
     if (moneyTag) {
         // Money tag: the colour follows the amount, the fade follows the tag's scale.
         if (money <= 2500)
@@ -493,11 +544,11 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         else
             col1 = g_hudManager.colourLo * kTagDim;
         col2 = kTagGrey;
-        if (scale < 1.75f) {
+        if (scale < krTagFadeOutScale) {
             if (scale < 0.5f)
                 alpha = scale * 2.0f;
-            if (1.25f < scale)
-                alpha = (1.75f - scale) * 2.0f;
+            if (krTagFullScale < scale)
+                alpha = (krTagFadeOutScale - scale) * 2.0f;
             if (alpha < 0.1f)
                 alpha = 0.0f;
         } else
@@ -565,23 +616,23 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         }
         // Fade out with the distance (the far limit is shorter in the 0x5A3759 mode) and very close up.
         if (g_fe_5A3759) {
-            if (g_tagRangeA < z)
+            if (krTagMaxZCrash < z)
                 return;
-            if (100.0f < z)
-                alpha = 1.0f - (z - 100.0f) * 0.04f;
+            if (krTagFadeZCrash < z)
+                alpha = 1.0f - (z - krTagFadeZCrash) * 0.04f;
         } else {
-            if (g_tagRangeB < z)
+            if (krTagMaxZ < z)
                 return;
-            if (175.0f < z)
-                alpha = 1.0f - (z - 175.0f) * 0.04f;
+            if (krTagFadeZ < z)
+                alpha = 1.0f - (z - krTagFadeZ) * 0.04f;
         }
-        if (z < 2.7f) {
-            if (z < 2.0f)
+        if (z < krTagSolidZ) {
+            if (z < krTagHideZ)
                 return;
-            alpha = (z - 2.0f) * alpha * 1.4285713f;
+            alpha = (z - krTagHideZ) * alpha * 1.4285713f;
         }
         if (alpha > 1.0f)
-            alpha = 1.0f;
+            alpha = krTagFullAlpha;
     }
     col1.w = alpha;
 
@@ -597,16 +648,16 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         Draw2DStrip(&col1, &zero, tri, 3);
     } else {
         // The tag text (the money amount for a money tag).
-        if (cw < 20.0f)
-            cw = 20.0f;
-        if (bar < 7.0f)
-            bar = 7.0f;
+        if (cw < krTagMinWidth)
+            cw = krTagMinWidth;
+        if (bar < krTagMinHeight)
+            bar = krTagMinHeight;
         float lineH = bar * 2.0f;
         anchor.x = sx;
         anchor.y = sy - bar;
         if (moneyTag) {
-            textScale.x = 0.9f;
-            textScale.y = 0.9f;
+            textScale.x = krTagTextWidth;
+            textScale.y = krTagTextWidth;
         } else {
             textScale.x = 0.03f;
             textScale.y = 0.03f;
@@ -618,12 +669,12 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 
     if (moneyTag) {
         // The car's name under the amount, and the bar beside both.
-        float line = bar * 2.0f;        // the height of a text line; the call's own `bar * 2.0f` keeps the product in SSE (m46x)
+        float line = bar * krTagLines;        // the height of a text line; the call's own `bar * 2.0f` keeps the product in SSE (m46x)
         anchor.x = sx;
         anchor.y = sy - bar;
-        textScale.x = 0.9f;
-        textScale.y = 0.9f;
-        CVec2 pivot(0.0f, 1.0f);
+        textScale.x = krTagTextWidth;
+        textScale.y = krTagTextWidth;
+        CVec2 pivot(0.0f, krTagFullAlpha);
         spr.SetupStyledText(0.0f, 0.0f, bar * 2.0f, g_hudTagName, &anchor, &pivot, &textScale, 2, &col2, g_graphicsManager.m_font);
         TagDrawSprite(spr, out);
 
@@ -669,8 +720,8 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 
     if (name) {
         // The racer's name above the tag.
-        if (bar < 7.0f)
-            bar = 7.0f;
+        if (bar < krTagMinHeight)
+            bar = krTagMinHeight;
         float lineH = bar * 2.0f;
         anchor.x = sx;
         if (box)
@@ -690,6 +741,4 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 #include "core/startvalue.h"
 float g_hudTagHeight;                                    // 0x00494E70
 unsigned short g_hudTagName[64];                         // 0x00494E78
-float g_tagRangeB = StartValue(200.0f);                  // 0x0060E560
-float g_tagRangeA = StartValue(125.0f);                  // 0x0060E540
 // ==== end of data ====

@@ -1,5 +1,26 @@
 // AI behaviour: ending a task and the gap/overtake checks (config/tu_split.csv tu 457,
 // 0x169540-0x16A830). Names are placeholders.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "ai/aigaps.h"
 #include "ai/aituning.h"
 #include "core/rdataconst.h"
@@ -8,6 +29,17 @@
 #include "ai/airoad.h"                // g_vecUp
 #include "debug/entitymgr.h"           // g_worldTime
 #include "ai/aicar.h"
+#include "ai/aibehaviour.h"
+#include "game/racers.h"
+
+// The file's own constants, in the game's order (row 465 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTargetGapShare = 0.5f;
+const float krLapGapLead     = 3.0f;
+const float krFlashFirstTime = 0.05f;
+const float krFlashRange     = 25.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants465(float r) { return r * krFlashFirstTime + r * krFlashRange; }
 
 // The owner/target racer fields CAIBehaviour::Update reads (see ai/aigaps.h's CAIRacerView; these are the ones
 // it does not have). The owner's matrix rows are right (+0x10), up (+0x20), at (+0x30), position (+0x40).
@@ -406,7 +438,7 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
     if (!(gap < 0.0f))
         close = g_aiTuning.m_maxDistanceBetweenCarsAheadMeters > gap;
     else {
-        close = 0.0f - gap < ((CAIRacerView *)b->m_owner)->m_2448 * 0.5f;
+        close = 0.0f - gap < ((CAIRacerView *)b->m_owner)->m_2448 * krTargetGapShare;
     }
     if (!close)
         return false;
@@ -693,12 +725,12 @@ bool AIBehaviour_Check16A620(CAIBehaviour *behaviour)
         return false;
     CRaceProgress *ownerProgress = &((CRacer *)owner)->progress;
     CAIRacerBack *back = owner->m_1198;
-    if (!(back->m_1598 < 0.0f || back->m_1598 + 3.0f < back->m_time))
+    if (!(back->m_1598 < 0.0f || back->m_1598 + krLapGapLead < back->m_time))
         return false;
     float maxLapGap = 40.0f;
     if (owner->m_2450 != 1)
         maxLapGap = g_aiTuning.m_maximumDistanceFromPlayerStickySpeed;
-    maxLapGap = (maxLapGap - 3.0f) * owner->m_23e0 + 3.0f;
+    maxLapGap = (maxLapGap - krLapGapLead) * owner->m_23e0 + krLapGapLead;
     float ownerLap = ownerProgress->LapDistance();
     float targetLap = ((CRacer *)behaviour->m_target)->progress.LapDistance();
     if (Abs(ownerLap - targetLap) > maxLapGap)
@@ -740,3 +772,95 @@ void CAIBehaviour::UpdateGaps()
         m_42 = false;
     }
 }
+
+// ---- ai_004.cpp before the merge (tools/filemerge.py) ----
+// Flash patterns (one bit per 0.05 s), handed out in turn.
+extern const unsigned g_flashPatterns[16];     // 0x003A2638
+extern int g_nextFlashPattern;                  // 0x004A1E24
+
+// FUNCTION: 0x0016a830
+// Two callers (0x198959, 0x198988, mode 1). Mode 1 flashes half the time, mode 0 one time in ten,
+// any other mode always.
+void CAIBehaviour::StartFlash(int mode)
+{
+    if (m_flashing)
+        return;
+    if (m_flashTime > 0.0f)
+        return;
+    if (mode == 1) {
+        if (g_aiRandom.Float() < 0.5f)
+            return;
+    } else if (mode == 0) {
+        if (g_aiRandom.Float() < g_k3A69C4)
+            return;
+    }
+    unsigned pattern = g_flashPatterns[g_nextFlashPattern];
+    g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
+    float time = 0.5f + (g_aiRandom.Float() * g_k3A2D50);
+    m_flashPattern = pattern;
+    m_flashStep = g_k3A69BC;
+    m_flashing = true;
+    m_flashTime = time;
+}
+
+// FUNCTION: 0x0016a8c0
+// esc144: the rotate is three statements (bit local, `>>= 1`, `|= bit << 31`); one expression folds the `and 1`.
+// Caller 0x169582. Steps the pattern; when the flashing ends, waits 25 s before the next.
+void CAIBehaviour::UpdateFlash()
+{
+    m_owner->m_flash = false;
+    m_flashTime -= g_frameTime;
+    if (m_flashTime <= 0.0f) {
+        if (!m_flashing) {
+            m_flashTime = 0.0f;
+        } else {
+            m_flashTime = 25.0f;
+            m_flashing = false;
+        }
+    } else if (m_flashing) {
+        m_flashStep -= g_frameTime;
+        if (m_flashStep <= 0.0f) {
+            m_flashStep += g_k3A69BC;
+            unsigned bit = m_flashPattern & 1;
+            m_flashPattern >>= 1;
+            m_flashPattern |= bit << 31;
+        }
+        if (m_flashPattern & 1)
+            m_owner->m_flash = true;
+    }
+}
+
+// FUNCTION: 0x0016a950
+// Three callers in 0x169540. Starts an attack on the owner's target racer if it is AI-driven:
+// steer out (state 3) or, when already alongside, slam (state 4).
+bool CAIBehaviour::TryAttack()
+{
+    CAIOwner *owner = m_owner;
+    if (owner->m_2450 == 0 && owner->m_target != -1) {
+        CRacer *target = g_raceState.racers[owner->m_target];
+        if (target && target->progress.kind == 1) {
+            m_target = target;
+            UpdateGaps();
+            m_40 = true;
+            float duration;
+            if (m_38 > 1.0f) {
+                duration = g_aiTuning.m_slamTimeSeconds;
+                m_state = 4;
+            } else {
+                duration = g_aiTuning.m_steerOutTimeSeconds;
+                m_state = 3;
+            }
+            m_startTime = g_worldTime;
+            if (duration != -1.0f)
+                m_endTime = m_startTime + duration;
+            else
+                m_endTime = -1.0f;
+            return true;
+        }
+    }
+    return false;
+}
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_nextFlashPattern = 0;                              // 0x004A1E24
+// ==== end of data ====

@@ -1,7 +1,33 @@
 // HUD sign textures and the widget base class CB3HUDComponent (provisional; config/tu_split.csv tu 91,
 // 0x4DA90-0x4E3B0, .CRT$XCU seg 85). The base methods (Init, UpdateTransition, Slot2, SetVisible,
 // AdjustScalingForSplitScreen) are shared by every widget in vtables 0x3AB2FC-0x3AB3C8.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+
+const float krSignShadowAlpha = 0.25f;
+
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+
+const float krSignShadowOffset = 1.2f;
+
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "hud/hudwidget.h"
 #include "hud/signstyle.h"
 
@@ -9,7 +35,25 @@
 #include <string.h>
 #include <stdio.h>
 
-static float kSlideDistance = 80.0f;    // 0x0054F4E4 (seg 85's TU-local initialiser)
+// The file's own constants, in the game's order (row 98 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const char *const kHudTextureName = "hud";
+const char *const kBoostFlareTextureName = "boostflare";
+const char *const kHealthBarTextureName = "health_bar";
+const char *const kHudElementTextureName = "hud_element01";
+const char *const kAftertouchTextureName = "Aftertouch";
+const char *const kBoostStarsTextureName = "hud_boost_stars";
+const char *const kFireCoreTextureName = "boostfirecore%02d";
+const char *const kFireEdgeTextureName = "boostfireedge%02d";
+const char *const kFireOverTextureName = "boostfireover%02d";
+const char *const kBoostBitsTextureName = "boostbits";
+const char *const kBoostEarnTextureName = "boostearnflame";
+extern const char *const g_signNames[17] = { "hud_sign_flame", "hud_sign_skull", "hud_award_star", "hud_signs_td", "MedalGold", "MedalSilver", "MedalBronze", "HUD_crash_boost", "HUD_crash_score01", "HUD_crash_score02", "HUD_crash_score03", "HUD_crash_x2", "HUD_crash_x4", "HUD_crash_breaker", "HUD_crash_skull", "HUD_crash_stealer", "Bad" };
+
+// The names above, read once so that they stay in the file (HudLoadSignTextures has them as literals, see there).
+inline const char *SignTextureName(int i) { const char *const names[] = { kHudTextureName, kBoostFlareTextureName, kHealthBarTextureName, kHudElementTextureName, kAftertouchTextureName, kBoostStarsTextureName, kFireCoreTextureName, kFireEdgeTextureName, kFireOverTextureName, kBoostBitsTextureName, kBoostEarnTextureName }; return names[i]; }
+const int knSlideDistance = 80;
+const float krSlideRange = (float)knSlideDistance;                      // 0x0054F4E4 80
+
 
 // The sign style table (TU-local bss at 0x0054F510, three 0x20-byte entries) and the sign
 // state arrays the reset below clears (.data 0x00460770-0x00460938, owned elsewhere in this TU;
@@ -39,8 +83,8 @@ void HudResetSigns()
     colour.x = 0.0f;
     colour.y = 0.0f;
     colour.z = 0.0f;
-    colour.w = 0.25f;
-    CVec2 pad(1.2f, 1.2f);
+    colour.w = krSignShadowAlpha;
+    CVec2 pad(krSignShadowOffset, krSignShadowOffset);
     for (int i = 0; i < 3; i++) {
         g_signStyle[i].colour = colour;
         g_signStyle[i].pad = pad;
@@ -107,7 +151,7 @@ bool HudLoadSignTextures()
     char name[16];
     int *tex = g_signTex;                       // 0x004607C8: 30 core frames, then the tail array
     for (int i = 0; i < 30; i++) {
-        sprintf(name, "boostfirecore%02d", i + 1);
+        sprintf(name, "boostfirecore%02d", i + 1);      // q9x: the texture names stand here as literals: through the constants above, one address operand of the Finds turns round
         tex[i] = (int)g_hudTextures->Find(name);
     }
     int *edge = g_signMem;                      // 0x00460848 ...
@@ -171,7 +215,7 @@ void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
         t = t * t;
     if (!(m_flags & 0x10)) {
         CVec2 anchorPos = m_owner->players[m_player].GetAlignPos(m_anchor);
-        float slideDist = kSlideDistance * t;
+        float slideDist = krSlideRange * t;
         CVec2 slideOffset = g_hudSlideDirs[m_anchor] * slideDist;
         anchorPos.x = anchorPos.x + slideOffset.x;
         anchorPos.y = anchorPos.y + slideOffset.y;
@@ -224,11 +268,6 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 #endif
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const char *const g_signNames[17] = {             // 0x00388560
-    "hud_sign_flame", "hud_sign_skull", "hud_award_star", "hud_signs_td", "MedalGold", "MedalSilver", "MedalBronze",
-    "HUD_crash_boost", "HUD_crash_score01", "HUD_crash_score02", "HUD_crash_score03", "HUD_crash_x2", "HUD_crash_x4",
-    "HUD_crash_breaker", "HUD_crash_skull", "HUD_crash_stealer", "Bad",
-};
 C2DTexture *g_boostGlowTex[20];                          // 0x00460770
 CTexture *g_boostTexture;                                // 0x004607C0
 C2DTexture *g_boostSpriteTex;                            // 0x004607C4

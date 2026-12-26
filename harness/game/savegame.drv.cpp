@@ -38,7 +38,11 @@ SProfileRecord *g_profile;             // 0x44CFBC
 CSaveFlowMaster g_saveFlowMaster;
 CStateMachine  g_saveFlow;
 extern const CStateEntry g_saveFlowStates[];
-extern const CStateEntry g_saveMasterStates[];
+extern const CStateEntry g_saveMasterStates[7] = {       // q13x: src/profile/profiles.cpp defines it (0x384F68)
+    { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 },
+    { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 },
+    { 0x0000000000000000ui64, 0 },
+};
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 extern int g_saveDeleteResult;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)

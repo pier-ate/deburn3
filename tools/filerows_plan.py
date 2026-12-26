@@ -4,6 +4,7 @@ config/xcu/row_functions.csv   one line per row: range of code, confidence of it
 config/xcu/link_order.csv      the target files in the game's link order; then our files that hold no function of the game
 config/xcu/file_moves.csv      one line per function whose file changes: va, name, from, to, row, confidence (the lower of the two ends of its group)
 config/xcu/file_sort.csv       our files whose functions are not in address order (tools/funcsort.py puts them in order)
+config/tu_split.csv            the present file of every range of code, one line per row and file (tools/tusplit.py)
 """
 import collections
 import csv
@@ -157,6 +158,8 @@ def write(m):
         w = csv.writer(f, lineterminator="\n")
         w.writerow("file,functions,to_move,first_wrong".split(","))
         w.writerows(bad)
+    import tusplit
+    tusplit.write()
     k = collections.Counter(x[6] for x in moves)
     print("targets %d (new names %d) | moves %d: %s, by confidence %s | our files that end empty %d | PS2 names %s | not in address order: %d files, %d functions" % (
         len(target), len(set(target.values()) - set(n_in)), len(moves), dict(k), dict(collections.Counter(x[5] for x in moves)), len(set(n_in) - set(target.values())),

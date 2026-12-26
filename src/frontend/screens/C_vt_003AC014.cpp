@@ -1,7 +1,33 @@
 // Front-end screen C_vt_003AC014 (config/tu_split.csv tu 199, 0x778D0-0x77DC0, .CRT$XCU segment 191:
 // headers H1 H2 H3 H5 H4 H6). Not yet decompiled here: Activate (0x778D0).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 204 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
 #include "core/rdataconst.h"            // g_k3A69B4 g_k3A5600
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -126,8 +152,10 @@ void C_vt_003AC014::Slot0()
 // 0xEDDC0 (widgets_011 range, not decompiled): sets the car-select row widget's detail from (kind, textId).
 bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId);
 
-// Text ids by the number after "CARS" / the other prefixes in the loaded car's name (.rdata 0x38FBFC, 0x38FC1C).
-static const int kTextIdsA[8] = { 0x44160000, 0x8CE, 0x8CF, 0x8CD, 0x8D0, 0x8D1, 0x8D3, 0x8D2 };
+// Text ids by the number after "CARS" / the other prefixes in the loaded car's name. q10x: the other prefixes count from 1 (the
+// game's base address is one entry in front of the table, where krPopupWidth, 600.0f, stands: not an id).
+// 0x0038FC00 kTextIdsA, 0x0038FC1C kTextIdsCars
+static const int kTextIdsA[7] = { 0x8CE,0x8CF, 0x8CD, 0x8D0, 0x8D1, 0x8D3, 0x8D2 };
 static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 0x946, 0x940, 0x92E,
                                       0x931, 0x943, 0x925, 0x928 };
 
@@ -182,7 +210,7 @@ void Func_77BC0()
             kind = 3;
         } else {
             textId = 0x8CC;
-            arg = kTextIdsA[atoi(name + 4)];
+            arg = kTextIdsA[atoi(name + 4) - 1];
             kind = 2;
         }
     }

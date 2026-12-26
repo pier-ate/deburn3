@@ -6,6 +6,7 @@
 #define NEED_MODEC
 #define HAVE_MODEC_Func_29BF0
 #define HAVE_MODEC_ResetState
+#define HAVE_RESETFORRACE_C
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"
 #include "gamemodes/modec.v02.standins.h"
@@ -38,9 +39,6 @@ int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 
 #include "gamemodes/moderules.standins.h"
-// the override this TU doesn't test
-bool C_vt_003A9EA0::Slot63() { return false; }
-
 C_vt_003A9EA0 g_mode;
 
 extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int b)
@@ -57,3 +55,20 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int 
     return r;
 }
 void *volatile harness_escape[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
+
+// ---- the driver of gamemodes_012.cpp before the merge (tools/filemerge.py) ----
+extern const float g_k3A7964 = 30.0f;   // 0x003A7964 (rdataconst.h)
+
+// The base reset (0x241E0) is a real function with stores, so the tail call stays a call.
+int g_resetSink;
+bool C_vt_003A9280::Slot63() { return false; }
+bool C_vt_003A98A0::Slot63() { return false; }
+
+C_vt_003A9280 g_modeC;
+int g_sink;
+
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_012(CB3GameMode *mode)
+{
+    mode->ResetForRace();
+    g_sink++;
+}

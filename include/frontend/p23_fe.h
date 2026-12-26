@@ -75,7 +75,7 @@ struct ISessionText
 
 // Static .data tables the icon-row widget (C_vt_003AB5B0::Setup) reads: per icon 8 bytes.
 extern float g_fe_404670[], g_fe_404678[], g_fe_404680[], g_fe_4A2E10[], g_fe_4046A0[], g_fe_404690[];
-extern float g_fe_403D70[], g_fe_403D78[], g_fe_403D80[], g_fe_4A2D20[], g_fe_403DA0[], g_fe_403D90[];
+extern float g_fe_4A2D20[];
 
 // ---- C_vt_003ABE9C (0x813B0-0x817AF) --------------------------------------------------------------
 // The extras list screen (g_screenMgr+0x1030).

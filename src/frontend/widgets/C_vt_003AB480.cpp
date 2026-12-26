@@ -2,8 +2,29 @@
 // H2 H3 H5 H4 H6). Split correction: the TU starts at 0xC4620 (Init, which the split puts at the
 // end of C_vt_003AB4B0.cpp). Not decompiled yet: 0xC4690, 0xC4AC0, 0xC5670 (Release), 0xC5A20,
 // 0xC5AC0.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/C_vt_003AB480.h"
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_feFade.m_phase
@@ -29,6 +50,44 @@
 #include "app/racetask.h"                 // g_735524, g_fe_5A3759
 #include "render/graphicsmgr.h"
 
+// The file's own constants, in the game's order (row 295 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krTitleTextSize  = 40.0f;
+const float krFirstLineY     = 140.0f;
+const float krLowerPromptY   = 400.0f;
+const float krUpperPromptY   = 360.0f;
+const float krSummaryLeft    = 170.0f;
+const float krLabelGap       = 5.0f;
+const float krFirstRowY      = 210.0f;
+const float krPromptWidth    = 330.0f;
+const float krRowBlockHeight = 120.0f;
+const float krBarOverhang    = 60.0f;
+const float krIconGap        = 5.0f;
+const float krPromptTextSize = 36.0f;
+const float krIconSize       = 32.0f;
+const float krIconRowHeight  = 40.0f;
+const float krRowTextSize    = 28.0f;
+const float krBarHeight      = 30.0f;
+const float krMedalSize      = 50.0f;
+
+const float krTitleX = krMenuTotalWidth * 0.5f;                         // 0x005705D8 320
+const float krPromptX = krMenuTotalWidth * 0.5f;                        // 0x005705AC 320
+const float krRowTrackNameCentreX = krTitleX;                           // 0x00570640 320
+const float krLineAnchorY = krFirstLineY;                               // 0x00570568 140
+const float krCarX = krTitleX;                                          // 0x00570598 320
+const float krRowCarRowY = krLineAnchorY + krTitleTextSize * 2.0f;      // 0x005705E8 220
+const float krTitleTargetX = krTitleX;                                  // 0x00570574 320
+const float krGoalPosY = krRowCarRowY + krTitleTextSize;                // 0x00570570 260
+const float krRowX = krMenuTotalWidth * 0.5f;                           // 0x005705A0 320
+const float krRowGroupHeight = krRowBlockHeight;                        // 0x00570600 120
+const float krTitleEntryStepYPixels = krRowGroupHeight * 0.5f;          // 0x005705F8 60
+const float krRowsX = krSummaryLeft + krMedalSize;                      // 0x00570604 220
+const float krNameX = krRowsX;                                          // 0x005705B8 220
+const float krLinePosX = krNameX;                                       // 0x00570638 220
+const float krTextX = krLinePosX + krTitleTextSize * 2.0f;              // 0x005705CC 300
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants295(float r) { return r * krPromptWidth + r * krIconGap + r * krIconSize + r * krIconRowHeight + r * krPopupWidth; }
+
 
 // FUNCTION: 0x000c4620
 void CB3EventSummaryComponent::Init()
@@ -53,12 +112,6 @@ void CB3EventSummaryComponent::Init()
 }
 
 // TU-local layout constants (dynamic initialisers: 0x570600 / 0x5705f8 / 0x570604 / 0x5705b8 / 0x570638 / 0x5705cc).
-static float kRowBase = 120.0f;
-static float kRowStep = kRowBase * 0.5f;
-static float kRowX0 = 220.0f;
-static float kRowX1 = kRowX0;
-static float kRowX2 = kRowX1;
-static float kTextX = kRowX2 + 80.0f;
 
 #include "core/vec2init.h"
 extern SVec2Init g_fe_407010Data;  // 0x00407010 (.data (1.2, 1.2): the row texts' scale numerator)
@@ -100,7 +153,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     int layer1 = m_layer + 1;
     int layer2 = m_layer + 2;
     CFeItem480 *item = &m_items[index];
-    float y = (float)index * kRowStep + 210.0f;
+    float y = (float)index * krTitleEntryStepYPixels + krFirstRowY;
     item->m_10 = g_feFade.m_texDict.Alloc((int)m_60, layer);
     item->m_0C = g_feFade.m_texDict.Alloc((int)m_60, layer1);
     int *pair = &item->pair.a;
@@ -110,9 +163,9 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
 
     {
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 anchor(kTextX, y);
+        CVec2 anchor(krTextX, y);
         CFeSpriteDef *s = (CFeSpriteDef *)item->pair.a;
-        s->SetupFontText(40.0f, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, caption, g_2dTextDraw[2]);
+        s->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, caption, g_2dTextDraw[2]);
         *(CVec2 *)&s->textScale = g_fe_407010 / s->size;
     }
     float gap = 8.0f;
@@ -123,15 +176,15 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
         const CFeSpriteDef *s = (const CFeSpriteDef *)item->pair.a;
         CFeSpriteDef *t = (CFeSpriteDef *)item->pair.b;
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 anchor(s->size.x + s->pos.x + gap + 5.0f, y);
-        t->SetupFontText(28.0f, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, value, g_2dTextDraw[2]);
+        CVec2 anchor(s->size.x + s->pos.x + gap + krLabelGap, y);
+        t->SetupFontText(krRowTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, value, g_2dTextDraw[2]);
         *(CVec2 *)&t->textScale = g_fe_407010 / t->size;
     }
 
     // the value bar
     CFeSpriteDef *r = (CFeSpriteDef *)item->pair.b;
-    float w = r->size.x + r->pos.x - kRowX2 + 60.0f;
-    SetSplitBar((CFeSpriteDef *)item->m_10, CVec2(kRowX2, y), CVec2(0.0f, 0.5f), CVec2(w, 30.0f),
+    float w = r->size.x + r->pos.x - krLinePosX + krBarOverhang;
+    SetSplitBar((CFeSpriteDef *)item->m_10, CVec2(krLinePosX, y), CVec2(0.0f, 0.5f), CVec2(w, krBarHeight),
                 g_feFade.m_white);
 
     // the arrow icon
@@ -141,9 +194,9 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     icon->invSize = g_feIconUVs[0].uv0;
     *(CVec2 *)&icon->m_28 = g_feIconUVs[0].uv1;
     {
-        CVec2 iconSize(50.0f, 50.0f);
+        CVec2 iconSize(krMedalSize, krMedalSize);
         CVec2 iconPivot(0.5f, 0.5f);
-        CVec2 iconAnchor(kRowX1, y);
+        CVec2 iconAnchor(krNameX, y);
         CVec2 *size = (CVec2 *)&icon->size;     // h18w: size[-1] is icon->pos (8 -> MATCH; `pos` by name: 8)
         size[-1] = iconAnchor - iconPivot * iconSize;
         size[0] = iconSize;
@@ -154,7 +207,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     // the prompt text (right-aligned: pivot x 1.0, esc474 behaviour fix; the draft had 0.5)
     {
         const wchar_t **label = (const wchar_t **)&g_textBank->strings[kRowString[index]];
-        ((CHudSprite *)item->sprite)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(kRowX0, y)), TempVec2(CVec2(1.0f, 0.5f)), &g_feFade.m_white, kRowPrompt[index], 2, 0, 32.0f, *label, 0, 3.4028235e38f);
+        ((CHudSprite *)item->sprite)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krRowsX, y)), TempVec2(CVec2(1.0f, 0.5f)), &g_feFade.m_white, kRowPrompt[index], 2, 0, 32.0f, *label, 0, 3.4028235e38f);
     }
 }
 
@@ -276,9 +329,6 @@ static __forceinline CFeSpriteDef *FeAllocInline(int parent, int layer)
     return spr;
 }
 
-static float kScreenW = 640.0f;                     // 0x5705B0
-static float kCentreA = kScreenW * 0.5f;            // 0x5705D8 (title lines)
-static float kCentreB = kScreenW * 0.5f;            // 0x5705AC (footer line)
 static const signed char kRacerOrder[4] = { 2, 1, 0, 0 };   // 0x39666C
 
 #define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
@@ -301,10 +351,10 @@ static __forceinline void FeTitleLine(CFeSpriteDef **slot, const unsigned short 
     // SetPromptText and keeps y in a stack slot; one pair of locals for both reuses the call's copies).
     {
         CVec2 pivot(0.5f, 1.0f);
-        CVec2 pos(kCentreA, y);
-        ((CHudSprite *)*slot)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, 36.0f, (const wchar_t *)text, 0, FLT_MAX);
+        CVec2 pos(krTitleX, y);
+        ((CHudSprite *)*slot)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, krPromptTextSize, (const wchar_t *)text, 0, FLT_MAX);
     }
-    static float limit = kScreenW - 60.0f;
+    static float limit = krMenuTotalWidth - krBarOverhang;
     CVec2 size = (*slot)->size;
     if (size.x > limit) {
         float ratio = limit / size.x;
@@ -313,7 +363,7 @@ static __forceinline void FeTitleLine(CFeSpriteDef **slot, const unsigned short 
         (*slot)->size = size;
         CVec2 pivot(0.5f, 1.0f);
         CVec2 offset = pivot * size;
-        CVec2 pos(kCentreA, y);
+        CVec2 pos(krTitleX, y);
         (*slot)->pos = pos - offset;
     }
 }
@@ -323,13 +373,13 @@ static __forceinline void FeFooterLine(CFeSpriteDef *spr, const unsigned short *
 {
     CVec2 pivot(0.5f, 1.0f);
     CVec2 pos;
-    pos.x = kCentreB;
+    pos.x = krPromptX;
     if (big)
-        pos.y = 360.0f;
+        pos.y = krUpperPromptY;
     else
-        pos.y = 400.0f;
+        pos.y = krLowerPromptY;
     FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_graphicsManager.m_font, (const wchar_t *)text, &pos, &pivot,
-                       &g_feFade.m_white, 1, 1, 0, 36.0f, 0, FLT_MAX);
+                       &g_feFade.m_white, 1, 1, 0, krPromptTextSize, 0, FLT_MAX);
 }
 
 // esc43/esc44: Show holds CVec2 locals; calling FeFormatByteText through a wrapper without any keeps the
@@ -557,9 +607,9 @@ bool CB3EventSummaryComponent::Show(int mode)
                     *slot = spr;
                     float y;            // esc184: assigned whole in each arm (the game stores y at both defs)
                     if (m_rows > 0)
-                        y = (float)i * 36.0f + 140.0f;
+                        y = (float)i * krPromptTextSize + krFirstLineY;
                     else
-                        y = (float)i * 36.0f + 220.0f;
+                        y = (float)i * krPromptTextSize + 220.0f;
                     const int k = i ? i : i;
                     FeTitleLine(slot, text[k], y);
                 }

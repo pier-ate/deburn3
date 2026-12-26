@@ -1,7 +1,19 @@
 // render_023 (config/tu_split.csv tu 86, 0x45EE0-0x48090, .CRT$XCU segment 80).
 // Full-screen blur passes drawn from the frame-end path (0x1AE68E calls 0x461C0 with the blur
 // parameters in EAX, then 0x474D0): four screen-aligned quads sampling the back buffer.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/screen.h"
+#include "core/consts/oldnames.h"
 #include <xtl.h>
 #include "rw/rwcore.h"
 #include "render/graphicsmgr.h"

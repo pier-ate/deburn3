@@ -26,10 +26,9 @@ void PushEffectTarget();
 void (*g_drawHook)(int);
 struct SDomeVert { float x, y, z; unsigned diffuse; float u, v, u2, v2; };
 SDomeVert g_domeVerts[33 * 8];
-extern float g_domeStepT;  extern float g_domeStepA;  extern float g_domeLoB;  extern float g_domeLoA;  extern float g_domeHiB;  extern float g_domeHiA;
 int g_effectDrawArg2;
 void BuildEffectDome(int pass);
-void *volatile g_domeEscape[] = { g_domeVerts,&g_domeLoA, &g_domeLoB, &g_domeHiA, &g_domeHiB, &g_domeStepT, &g_domeStepA, &g_effectDrawArg2 };
+void *volatile g_domeEscape[] = { g_domeVerts, &g_effectDrawArg2 };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int pass)
 {

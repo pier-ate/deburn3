@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/C_vt_003ABF04.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #define SS_GLOBALS
@@ -50,7 +51,7 @@ SFeStyle g_fe_56D660;
 // 0x8B440 BoardRowText: the board records, the template, the row text ids and the two callbacks.
 CFeTextRecord g_fe_56C850[9][5];
 extern CFeTextRecord g_fe_56D850;
-float g_fe_56DF94;
+extern float g_fe_56DF94;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssSink[20] = 1; g_ssClob(); }
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[21] = 1; g_ssClob(); }
@@ -113,8 +114,6 @@ void CB3BackgroundComponent::Update()
     m_fade += m_fadeTime;
     m_fadeTime = 2.0f;
 }
-void __stdcall BoardShow(C_vt_003ABF04 *screen) { CONV_STACK(screen); CVec4 v16; g_bsAlign16 = &v16; g_ssSink[3] = (int)screen; g_ssClob(); }
-void __stdcall BoardApply(bool flag) { CONV_STACK(flag); SS_ALIGNED_FRAME(); g_ssSink[4] = flag; g_ssClob(); }
 void MarkPlayersPending2() { g_ssClob(); }
 // 0x2B100 / 0x2B220 (no arguments, call out), 0xCD190 (this=EAX, text=EDX).
 void MarkPlayersPending() { g_ssClob(); g_ssSink[24] = 1; }

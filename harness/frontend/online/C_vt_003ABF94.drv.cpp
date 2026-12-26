@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/online/C_vt_003ABF94.cpp.
 #include "frontend/online/screens_C_vt_003ABF94.h"
 #define FE_STANDIN_PLAY
@@ -16,8 +17,6 @@
 #include "online_standins.h"
 #include "common/align.h"
 
-const CVec2 g_feListPivot = CVec2(0.5f, 0.0f);
-const CVec2 g_feListAnchor = CVec2(600.0f, 112.0f);
 // These sit inside widgets whose addresses escape (recipe 7).
 void *volatile g_lstEscape[] = { &g_widgetMgr.m_w4BF0.Raw<int>(0xE74), &g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C), &g_widgetMgr.m_w4BF0.Raw<bool>(0xE84), &g_buddyClient };
 

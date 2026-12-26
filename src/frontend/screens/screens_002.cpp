@@ -1,13 +1,40 @@
 // Front-end screen C_vt_003AC054 (g_screenMgr+0xC0C): opening the pause menu (config/tu_split.csv
 // tu 178, 0x722C0-0x72447 plus its jump table, .CRT$XCU segment 171: headers H1 H2 H3 H5 H4 H6).
 // The screen's update (0x72500) is in C_vt_003AC054.cpp.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 191 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants191(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/femode.h"
 #include "assets/vehicledb.h"
+#include "frontend/menuflow.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
@@ -78,7 +105,7 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.text = help;
         g_fe_46889C.list.count = 1;
-        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
     }
     return true;
 }
@@ -90,4 +117,19 @@ void FeExitScreenWhenIdle()
 {
     if (g_feFade.m_phase == 5)
         BeginScreenExit(true);
+}
+
+// ---- C_vt_003AC054.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x00072500
+// While idle: after three seconds in the menu state, a restartable menu resets the front end;
+// a closable one leaves on pad 0's confirm, or pad 1's while the special mode is running.
+void C_vt_003AC054::Slot0()
+{
+    if (g_feFade.m_phase == 5) {
+        if (m_05 && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_feFade.m_screen)
+            g_feFade.Reset();
+        if (m_04 && (g_game.input.MenuAccept(0) ||
+                     (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_special)))
+            BeginScreenExit(true);
+    }
 }

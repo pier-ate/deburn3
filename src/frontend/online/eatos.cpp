@@ -1,7 +1,28 @@
 // EA account terms and date-of-birth screens (config/tu_split.csv tu 245, 0x8DC60-0x90FC0,
 // .CRT$XCU segment 234: headers H1 H2 H3 H5 H4 H6).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include <string.h>
 #include <stdio.h>
 #include <stddef.h>
@@ -24,6 +45,22 @@
 #include "audio/sfxplayer.h"
 #include "frontend/C_vt_003AB5A8.h"
 
+// The file's own constants, in the game's order (row 247 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 184.0f);   // 0x00404C50 320
+const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00404C58
+const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00404C60
+const CVec2 kPanelSize(513.0f, 145.0f);                                 // 0x00404C68
+const CVec2 kTermsAnchor(48.0f, 96.0f);                                 // 0x00404C70
+const CVec2 kTermsSize(544.0f, 304.0f);                                 // 0x00404C78
+const float krTextWidth = 512.0f - krTilePixels;                        // 0x0056E318 496
+const float krMenuSizeY = krTilePixels * 21.0f;                         // 0x0056E340 336
+const CVec2 kTermsListStart(kTermsAnchor.x + kTermsSize.x + 8.0f, kTermsAnchor.y); // 0x0056E370 600 96
+const float krScrollTrackExtentY = kTermsSize.y;                        // 0x0056E398 304
+const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00404C80
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants247(float r) { return r * krPopupWidth; }
+
 extern float g_fe_572104[];                     // 0x00572104 the scale per item type
 
 static __forceinline void FillBody(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char kind, unsigned char m0e)
@@ -37,98 +74,14 @@ static __forceinline void FillBody(SMenuBody *b, const unsigned short *title, vo
     b->m_04 = 0;
 }
 
-// FUNCTION: 0x00090a80 ?Slot1@COnlineScreen3ABF3C@@
-void COnlineScreen3ABF3C::Slot1()
-{
-    if (g_fe_57C1C4) {
-        g_onlineFree(g_fe_57C1C4);
-        g_fe_57C1C4 = 0;
-    }
-    if (g_fe_57C1B8) {
-        ProtoHttpDestroy(g_fe_57C1B8);
-        g_fe_57C1B8 = 0;
-    }
-    if (m_text)
-        g_onlineFree(m_text);
-}
-
-// FUNCTION: 0x00090ad0 ?ClampDay@COnlineScreen3ABF3C@@
-// Wraps the entered day into the shown month (a leap February has one day more).
-void COnlineScreen3ABF3C::ClampDay()
-{
-    SEaDate *date = m_date;
-    int year = date->year;
-    if (year % 400 == 0 || (year % 100 != 0 && year % 4 == 0)) {
-        if (date->month - 1 == 1) {
-            if (date->day < m_minDay) {
-                date->day = m_maxDay + 1;
-                return;
-            }
-            if (date->day > (unsigned)(m_maxDay + 1))
-                date->day = m_minDay;
-            return;
-        }
-    }
-    if (date->day < m_minDay) {
-        date->day = m_maxDay;
-        return;
-    }
-    if (m_date->day > g_eaMonthDays[m_date->month])
-        date->day = m_minDay;
-}
-
-// FUNCTION: 0x00090b80 ?ClampMonth@COnlineScreen3ABF3C@@
-// Wraps the entered month into 1-12 and loads the month's length.
-void COnlineScreen3ABF3C::ClampMonth()
-{
-    if (m_date->month < 1)
-        m_date->month = 12;
-    if (m_date->month > 12)
-        m_date->month = 1;
-    m_maxDay = g_eaMonthDays[m_date->month];
-}
-
-// FUNCTION: 0x00090f20 ?IsEmailValid@COnlineScreen3ABF3C@@
-// At least six characters, containing a '.' and an '@', and ending in neither.
-bool COnlineScreen3ABF3C::IsEmailValid()
-{
-    if (strlen(m_date->email) >= 6) {
-        if (strchr(m_date->email, '.')) {
-            if (strchr(m_date->email, '@')) {
-                if (m_date->email[strlen(m_date->email) - 1] != '.') {
-                    if (m_date->email[strlen(m_date->email) - 1] != '@')
-                        return true;
-                }
-            }
-        }
-    }
-    return false;
-}
-
-// FUNCTION: 0x00090f00 ?CheckEmail@COnlineScreen3ABF3C@@
-void COnlineScreen3ABF3C::CheckEmail()
-{
-    g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
-}
-
-// FUNCTION: 0x00090eb0 ?FinishEmail@COnlineScreen3ABF3C@@
-void COnlineScreen3ABF3C::FinishEmail()
-{
-    if (m_state == 1) {
-        m_state = 6;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
-        g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
-    }
-}
-
 // Text ids and option codes of the date-of-birth screen's lists (.rdata 0x392C60-0x392D5C).
-static const int s_monthIds[12] = { 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40a };
-static const int s_dayIds[2] = { 0x3df, 0x3e0 };
-static const int s_countryIds[11] = { 0x3e2, 0x3e3, 0x3e4, 0x3e5, 0x3e6, 0x3e7, 0x3e8, 0x3e9, 0x3ea, 0x3eb, 0x3ec };
+static const int s_countryIds[11]= { 0x3e2, 0x3e3, 0x3e4, 0x3e5, 0x3e6, 0x3e7, 0x3e8, 0x3e9, 0x3ea, 0x3eb, 0x3ec };
 static const char s_countryCodes[11][3] = { "us", "uk", "nl", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
 static const int s_languageIds[10] = { 0x3ee, 0x3ef, 0x3f0, 0x3f1, 0x3f2, 0x3f3, 0x3f4, 0x3f5, 0x3f6, 0x3f7 };
 static const char s_languageCodes[10][3] = { "nl", "en", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
+static const unsigned s_daysOfMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };    // 0x00392CF8 (q10x: twelve, by month - 1)
+static const int s_monthIds[12] = { 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40a };
+static const int s_dayIds[2] = { 0x3df, 0x3e0 };
 
 // Layout of the date-of-birth screen (COnlineScreen3ABF3C) as 0x8F080 fills it.
 struct SEaDobView
@@ -168,6 +121,8 @@ static __forceinline void FillRangeBody(SMenuBody *b, const unsigned short *titl
     b->m_04 = 0;
 }
 
+extern float g_fe_572104[];                     // 0x00572104 the scale per item type
+
 // FUNCTION: 0x0008f080
 // The day/year bodies go through the FillRangeBody helper; open-coded they schedule the leas differently.
 // Makes the date-of-birth screen current and fills its menu: month, day, year, country, language
@@ -201,7 +156,7 @@ bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
     s->columns = 9;
     FillBody(&s->body[0], g_textBank->strings[0x3DB], (void *)s_monthIds, 0xc, 4, 0);
     s->minDay = 1;
-    s->maxDay = (unsigned short)g_eaMonthDays[s->date->month];
+    s->maxDay = (unsigned short)s_daysOfMonth[s->date->month - 1];
     s->minYear = 1900;
     s->maxYear = 2004;
     FillRangeBody(&s->body[1], g_textBank->strings[0x3DC], &s->minDay);
@@ -295,14 +250,6 @@ struct SEaDobScreen
 };
 typedef char CheckEaDobState[offsetof(SEaDobScreen, state) == 0xDC ? 1 : -1];
 typedef char CheckEaDobM_e6[offsetof(SEaDobScreen, m_e6) == 0xE6 ? 1 : -1];
-
-// The terms text box (0x404C70-0x404C84, initialised data) and the TU's dynamically initialised values
-// derived from it (0x56E370, 0x56E398).
-static CVec2f s_boxPos   = { 48.0f, 96.0f };            // 0x00404C70
-static CVec2f s_boxSize  = { 544.0f, 304.0f };
-static CVec2f s_boxPivot = { 0.5f, 0.0f };
-static CVec2f s_scrollAnchor = { s_boxSize.x + s_boxPos.x + 8.0f, s_boxPos.y };
-static float  s_scrollHeight = s_boxSize.y;
 
 char *SkipBlockHeader(char *text);                      // 0x00104800
 
@@ -440,19 +387,19 @@ void COnlineScreen3ABF3C::Slot0()
                 if (s->m_e6 != 0) {
                     s->state = 5;
                     if (s->m_cc != 0 && *s->m_cc != 0)
-                        g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, s->wide, 0x65);
+                        g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,s->wide, 0x65);
                     else
-                        g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0x3CB], 0x65);
+                        g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,g_textBank->strings[0x3CB], 0x65);
                     SetViewRows(&s->view, 0, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
-                    g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &s->view, s_scrollHeight);
+                    g_widgetMgr.m_w6078.Init(&kTermsListStart, &kScrollBarPivot,&s->view, krScrollTrackExtentY);
                     g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
                     g_widgetMgr.m_w4A70.PlaceCursor();
                     return;
                 }
                 s->state = 4;
-                g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0xBF7], 0x65);
+                g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,g_textBank->strings[0xBF7], 0x65);
                 SetViewRows(&s->view, 0, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
-                g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &s->view, s_scrollHeight);
+                g_widgetMgr.m_w6078.Init(&kTermsListStart, &kScrollBarPivot,&s->view, krScrollTrackExtentY);
                 g_widgetMgr.m_w0D80.Func_D5DA0(1, 3);
                 return;
             }
@@ -614,13 +561,13 @@ void COnlineScreen3ABF3C::Slot0()
             s->state = 5;
             g_widgetMgr.m_w4A70.Release();
             if (*s->m_cc == 0)
-                g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0x3CB], 0x65);
+                g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,g_textBank->strings[0x3CB], 0x65);
             else
-                g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, s->wide, 0x65);
+                g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,s->wide, 0x65);
             g_widgetMgr.m_w4A70.PlaceCursor();
             SetViewRows(&s->view, 0, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
             g_widgetMgr.m_w6078.Release();
-            g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &s->view, s_scrollHeight);
+            g_widgetMgr.m_w6078.Init(&kTermsListStart, &kScrollBarPivot,&s->view, krScrollTrackExtentY);
             g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
         }
         return;
@@ -766,6 +713,57 @@ void COnlineScreen3ABF3C::Slot0()
     }
 }
 
+// FUNCTION: 0x00090a80 ?Slot1@COnlineScreen3ABF3C@@
+void COnlineScreen3ABF3C::Slot1()
+{
+    if (g_fe_57C1C4) {
+        g_onlineFree(g_fe_57C1C4);
+        g_fe_57C1C4 = 0;
+    }
+    if (g_fe_57C1B8) {
+        ProtoHttpDestroy(g_fe_57C1B8);
+        g_fe_57C1B8 = 0;
+    }
+    if (m_text)
+        g_onlineFree(m_text);
+}
+
+// FUNCTION: 0x00090ad0 ?ClampDay@COnlineScreen3ABF3C@@
+// Wraps the entered day into the shown month (a leap February has one day more).
+void COnlineScreen3ABF3C::ClampDay()
+{
+    SEaDate *date = m_date;
+    int year = date->year;
+    if (year % 400 == 0 || (year % 100 != 0 && year % 4 == 0)) {
+        if (date->month - 1 == 1) {
+            if (date->day < m_minDay) {
+                date->day = m_maxDay + 1;
+                return;
+            }
+            if (date->day > (unsigned)(m_maxDay + 1))
+                date->day = m_minDay;
+            return;
+        }
+    }
+    if (date->day < m_minDay) {
+        date->day = m_maxDay;
+        return;
+    }
+    if (m_date->day > s_daysOfMonth[m_date->month - 1])
+        date->day = m_minDay;
+}
+
+// FUNCTION: 0x00090b80 ?ClampMonth@COnlineScreen3ABF3C@@
+// Wraps the entered month into 1-12 and loads the month's length.
+void COnlineScreen3ABF3C::ClampMonth()
+{
+    if (m_date->month < 1)
+        m_date->month = 12;
+    if (m_date->month > 12)
+        m_date->month = 1;
+    m_maxDay = s_daysOfMonth[m_date->month - 1];
+}
+
 // FUNCTION: 0x00090bc0
 // Starts downloading the terms text: from the URL in the lobby configuration, or the default.
 void StartEaTosDownload()
@@ -783,8 +781,6 @@ void StartEaTosDownload()
     ProtoHttpGet(g_fe_57C1B8, source, 3);
     g_fe_57C1C4 = 0;
 }
-
-extern float g_fe_572104[];                     // 0x00572104 the scale per item type
 
 // The e-mail check's message box (text with the prompt's two buttons); 0x90C50 expands it in three arms,
 // one of them reading the text by id inside (esc253, from ddc).
@@ -873,6 +869,36 @@ void COnlineScreen3ABF3C::Func_90C50()
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const unsigned g_eaMonthDays[13] = { 118, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }; // 0x00392CF4
-// ==== end of data ====
+// FUNCTION: 0x00090eb0 ?FinishEmail@COnlineScreen3ABF3C@@
+void COnlineScreen3ABF3C::FinishEmail()
+{
+    if (m_state == 1) {
+        m_state = 6;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
+        g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
+    }
+}
+
+// FUNCTION: 0x00090f00 ?CheckEmail@COnlineScreen3ABF3C@@
+void COnlineScreen3ABF3C::CheckEmail()
+{
+    g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
+}
+
+// FUNCTION: 0x00090f20 ?IsEmailValid@COnlineScreen3ABF3C@@
+// At least six characters, containing a '.' and an '@', and ending in neither.
+bool COnlineScreen3ABF3C::IsEmailValid()
+{
+    if (strlen(m_date->email) >= 6) {
+        if (strchr(m_date->email, '.')) {
+            if (strchr(m_date->email, '@')) {
+                if (m_date->email[strlen(m_date->email) - 1] != '.') {
+                    if (m_date->email[strlen(m_date->email) - 1] != '@')
+                        return true;
+                }
+            }
+        }
+    }
+    return false;
+}

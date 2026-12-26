@@ -22,9 +22,6 @@ struct CFeTextBoxParams
     short  b;                           // +0x16 -1
 };
 extern CFeTextBoxParams g_feTextBoxParams;      // 0x00571DA0
-extern float g_fe_56ED58;               // 0x0056ED58 scroll bar height
-extern CVec2 g_fe_56ECD8;               // 0x0056ECD8 scroll bar anchor
-extern float g_fe_56ECCC;               // 0x0056ECCC text box height
 extern CVec2 g_fe_4A3000;               // 0x004A3000 (0, 0)
 
 class COnlineScreen3AC0C0 : public CScreen

@@ -82,124 +82,6 @@ static __forceinline void CopyName(UTF16 *dst, const UTF16 *src)
 
 extern UTF16 g_defaultRecordName[];     // 0x003C83D4 L"#@|^" (the placeholder name of an empty row)
 
-// h17c: which of cases 1-3 store an int 0 and which a 0.0f, all 8 ways, for / while: 51 is the best (int, float, float).
-// m5s (34 forms, 51 holds): what is left is case 2's loop counter (in memory in the game, EBP in ours), a register choice that flips
-// after the second loop, not a merge of the case bodies.
-// m8v (51 unchanged, 13 forms): case 2 with `while (++i < 5)`, a const int & index, a second countdown: 51; equal arms 108 / 249; a volatile
-// countdown with a row pointer 110: case 2 is then right, but cases 0 and 1 put their counters in EBP.
-// m13v (51 unchanged, 60 builds; 18 in scratch, volatile, not kept): in cases 0, 1 AND 2 `int i = 0; volatile int left = 5; int n;
-// do { row = &tab->rows[i]; ..; i++; n = left - 1; left = n; } while (n);`, case 3 as it is: 162 of 162 instructions and all registers right.
-// Left: `left = 5` comes before `sub eax, name` (game after). `d = (int)tab->rows - (int)name; if (d) left = 5; else left = 5;` turns
-// that order but keeps tab in a register of its own (134).
-// m14v (51 unchanged, 40 builds): which loops spill their counter depends on the NUMBER of equal loops, not on their code: with 4 loops two
-// spill, 5 two, 6 three, 8 four (the game: three of 4). Six loops (two more in front) give the last four the game's pattern. Loops behind a
-// constant false condition, borders and extra cases vanish too early to count; equal arms in one loop's CopyName change all of them (93-212).
-// FUNCTION: 0x0001f450 (MATCH m32x 51 -> 0: SRecordRow::date is unsigned, so its 0xFF is another constant than the player's -1. Older, solved by that: h12c: 51 holds, 376 climbed forms of cases 2 and 3; cases 0 and 1 match; the game's cases 2 and 3 are two separate loops (2: counter on the stack with the bp copy temp, 3: counter in EBP with the bx copy temp and a re-made bx zero) while the compiler merges our identical bodies into one; tried: row-pointer walk, indexed rows, do-while countdown in all cases (218), do-while case 2/3 (186), shared counter local (159), countdown index case 2 and/or 3 (57-101), while-loop case 2 (51 tie); esc340: case 2 for + case 3 while (51, the loop form is canonicalised), an extra `row->value = 0` before case 3's float store (55); class: register-allocation tie between the four case loops' counters (game: cases 0-2 spill the counter and use BP for the copy temp, case 3 counter EBP + BX temp; ours splits after case 1); suspect: the case 2/3 register split comes from the copy temp (bp vs bx) and needs a different CopyName/zero-live shape; best score 51; m9v 51 unchanged, 45 forms: CopyName with equal arms, named zeros or a second tail 51-241, equal arms on case 2 / 3's zero stores 51-62, case 3 as `default` 101, a duplicate fifth case 154, the case bodies in another order 51-73)
-// Reset every track leaderboard: rows get the placeholder name, no car/colour/player, and the table's
-// worst value (the first table counts down from FLT_MAX, the others up from zero).
-void __stdcall ResetTrackRecords(SRecords *records)
-{
-    for (int t = 0; t < kNumRecordTracks; t++) {
-        for (int k = 0; k < 4; k++) {
-            SRecordTable *tab = &records->tracks[t].tables[k];
-            switch (k) {
-            case 0:
-                for (int i = 0; i < 5; i++) {
-                    SRecordRow *row = &tab->rows[i];
-                    CopyName(row->name, g_defaultRecordName);
-                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
-                    *(float *)&row->value = 3.402823466e+38f;
-                }
-                break;
-            case 1:
-                for (int i = 0; i < 5; i++) {
-                    SRecordRow *row = &tab->rows[i];
-                    CopyName(row->name, g_defaultRecordName);
-                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
-                    row->value = 0;
-                }
-                break;
-            case 2: {
-                int i = 0;
-                while (i < 5) {
-                    SRecordRow *row = &tab->rows[i];
-                    CopyName(row->name, g_defaultRecordName);
-                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
-                    *(float *)&row->value = 0.0f;
-                    i++;
-                }
-                break;
-            }
-            case 3:
-                for (int i = 0; i < 5; i++) {
-                    SRecordRow *row = &tab->rows[i];
-                    CopyName(row->name, g_defaultRecordName);
-                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
-                    *(float *)&row->value = 0.0f;
-                }
-                break;
-            }
-        }
-    }
-}
-
-// An event result row (0x30 bytes): the best row's name/car/colour/player, a value, and a second name.
-struct SResultRowR
-{
-    unsigned short name[9];             // +0x00
-    char           car;                 // +0x12
-    char           colour;              // +0x13
-    char           player;              // +0x14 -1 = empty
-    unsigned char  date;                // +0x15 0xFF = empty (m32x: unsigned, see ResetTimeRow)
-    char           pad16[2];
-    int            value;               // +0x18
-    unsigned short name2[9];            // +0x1C
-    char           car2;                // +0x2E
-    char           colour2;             // +0x2F
-};
-
-static __forceinline void ResetTimeRow(SRecordRow *row)
-{
-    CopyName(row->name, g_defaultRecordName);
-    row->car = 0; row->colour = 0; row->player = -1;
-    // m32x: the date is an unsigned char (FillRecordRow stores up to 236, the savegame merge compares it with 0xFF), so its 0xFF is another
-    // constant than the player's -1: two constant webs of 10 stores, not one of 20 (0x1EFE0 10 -> 0).
-    row->date = 0xFF;
-    row->value = 0;
-}
-static __forceinline void ResetResultRow(SResultRowR *row)
-{
-    CopyName(row->name, g_defaultRecordName);
-    row->car = 0; row->colour = 0; row->player = -1; row->date = 0xFF;
-    row->value = 0;
-    CopyName(row->name2, g_defaultRecordName);
-    row->car2 = 0; row->colour2 = 0;
-}
-
-// m8v (10 unchanged, 61 forms): the name copy as an explicit dst - src loop for rows 4 and 5 gives the same 10; equal arms are worse.
-// m17s (11 forms, 10 holds): copy helper variants for rows 4 / 5 10 or 102-271; real 5-row loops 719-1142.
-// m21s (25 forms with m20s, 10 holds): table helpers 283-501, two loops 803, a float zero 295.
-// m32x: 10 -> 0 with the unsigned date (tools/regorder.py --costs: EBX was avoided because the one web of -1, saving 100 * 9, could only take it).
-// FUNCTION: 0x0001efe0
-// Reset every event leaderboard: five time rows and five result rows per event get the placeholder
-// name, no car/colour/player and a zero value (the five-row loops are unrolled in the game).
-void __stdcall ResetEventRecords(SRecords *records)
-{
-    for (int e = 0; e < kNumRecordEvents; e++) {
-        // integer base: the game recomputes each row from it
-        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EC0));
-        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EDC));
-        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EF8));
-        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F14));
-        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F30));
-        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4F4C));
-        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4F7C));
-        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4FAC));
-        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4FDC));
-        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x500C));
-    }
-}
-
 // FUNCTION: 0x0001e5f0
 // Fill a row with the player's name, car, colour, slot and a date stamp (EBX = player, ESI = row).
 void FillRecordRow(int player, SRecordRow *row)
@@ -435,6 +317,31 @@ void __stdcall MergeResults(SResultTable *dstTable, int mode, const SResultTable
     }
 }
 
+// FUNCTION: 0x0001ece0
+// Submit a player's results to a track's four tables (flags: 1 = time, 2 = score, 4 and 8 = the other two times);
+// true if the player ended up listed in any of them (tracks=EAX).
+bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned char flags)
+{
+    CONV_STACK(player);
+    CONV_STACK(flags);
+    const char *racer = (const char *)&g_raceState.racerPool[player];
+    if (flags & 1)
+        InsertTime(&tracks->tables[0], 0, *(float *)(racer + 0x170C), player);
+    if (flags & 2)
+        InsertRecord(&tracks->tables[1], *(int *)(racer + 0x1738), player, 3);
+    if (flags & 4)
+        InsertTime(&tracks->tables[2], 3, *(float *)(racer + 0x1734), player);
+    if (flags & 8)
+        InsertTime(&tracks->tables[3], 3, *(float *)(racer + 0x172C), player);
+    for (int t = 0; t < 4; t++) {
+        for (int i = 0; i < 5; i++) {
+            if (tracks->tables[t].rows[i].player == player)
+                return true;
+        }
+    }
+    return false;
+}
+
 // Points of the player plus the other racer's (team events).
 static inline int TeamScore(int player)
 {
@@ -480,6 +387,8 @@ bool SubmitEventResult(int mode, int player, SEventRecords *ev)
             return true;
     return false;
 }
+void __stdcall ResetTrackRecords(SRecords *records);
+void __stdcall ResetEventRecords(SRecords *records);
 
 // FUNCTION: 0x0001ee50
 bool ResetRecords(SRecords *records)
@@ -543,6 +452,124 @@ SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event)
     return &records->events[FindVehicleIndex(event)];
 }
 
+// An event result row (0x30 bytes): the best row's name/car/colour/player, a value, and a second name.
+struct SResultRowR
+{
+    unsigned short name[9];             // +0x00
+    char           car;                 // +0x12
+    char           colour;              // +0x13
+    char           player;              // +0x14 -1 = empty
+    unsigned char  date;                // +0x15 0xFF = empty (m32x: unsigned, see ResetTimeRow)
+    char           pad16[2];
+    int            value;               // +0x18
+    unsigned short name2[9];            // +0x1C
+    char           car2;                // +0x2E
+    char           colour2;             // +0x2F
+};
+
+static __forceinline void ResetTimeRow(SRecordRow *row)
+{
+    CopyName(row->name, g_defaultRecordName);
+    row->car = 0; row->colour = 0; row->player = -1;
+    // m32x: the date is an unsigned char (FillRecordRow stores up to 236, the savegame merge compares it with 0xFF), so its 0xFF is another
+    // constant than the player's -1: two constant webs of 10 stores, not one of 20 (0x1EFE0 10 -> 0).
+    row->date = 0xFF;
+    row->value = 0;
+}
+static __forceinline void ResetResultRow(SResultRowR *row)
+{
+    CopyName(row->name, g_defaultRecordName);
+    row->car = 0; row->colour = 0; row->player = -1; row->date = 0xFF;
+    row->value = 0;
+    CopyName(row->name2, g_defaultRecordName);
+    row->car2 = 0; row->colour2 = 0;
+}
+
+// m8v (10 unchanged, 61 forms): the name copy as an explicit dst - src loop for rows 4 and 5 gives the same 10; equal arms are worse.
+// m17s (11 forms, 10 holds): copy helper variants for rows 4 / 5 10 or 102-271; real 5-row loops 719-1142.
+// m21s (25 forms with m20s, 10 holds): table helpers 283-501, two loops 803, a float zero 295.
+// m32x: 10 -> 0 with the unsigned date (tools/regorder.py --costs: EBX was avoided because the one web of -1, saving 100 * 9, could only take it).
+// FUNCTION: 0x0001efe0
+// Reset every event leaderboard: five time rows and five result rows per event get the placeholder
+// name, no car/colour/player and a zero value (the five-row loops are unrolled in the game).
+void __stdcall ResetEventRecords(SRecords *records)
+{
+    for (int e = 0; e < kNumRecordEvents; e++) {
+        // integer base: the game recomputes each row from it
+        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EC0));
+        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EDC));
+        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EF8));
+        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F14));
+        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F30));
+        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4F4C));
+        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4F7C));
+        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4FAC));
+        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4FDC));
+        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x500C));
+    }
+}
+
+// h17c: which of cases 1-3 store an int 0 and which a 0.0f, all 8 ways, for / while: 51 is the best (int, float, float).
+// m5s (34 forms, 51 holds): what is left is case 2's loop counter (in memory in the game, EBP in ours), a register choice that flips
+// after the second loop, not a merge of the case bodies.
+// m8v (51 unchanged, 13 forms): case 2 with `while (++i < 5)`, a const int & index, a second countdown: 51; equal arms 108 / 249; a volatile
+// countdown with a row pointer 110: case 2 is then right, but cases 0 and 1 put their counters in EBP.
+// m13v (51 unchanged, 60 builds; 18 in scratch, volatile, not kept): in cases 0, 1 AND 2 `int i = 0; volatile int left = 5; int n;
+// do { row = &tab->rows[i]; ..; i++; n = left - 1; left = n; } while (n);`, case 3 as it is: 162 of 162 instructions and all registers right.
+// Left: `left = 5` comes before `sub eax, name` (game after). `d = (int)tab->rows - (int)name; if (d) left = 5; else left = 5;` turns
+// that order but keeps tab in a register of its own (134).
+// m14v (51 unchanged, 40 builds): which loops spill their counter depends on the NUMBER of equal loops, not on their code: with 4 loops two
+// spill, 5 two, 6 three, 8 four (the game: three of 4). Six loops (two more in front) give the last four the game's pattern. Loops behind a
+// constant false condition, borders and extra cases vanish too early to count; equal arms in one loop's CopyName change all of them (93-212).
+// FUNCTION: 0x0001f450 (MATCH m32x 51 -> 0: SRecordRow::date is unsigned, so its 0xFF is another constant than the player's -1. Older, solved by that: h12c: 51 holds, 376 climbed forms of cases 2 and 3; cases 0 and 1 match; the game's cases 2 and 3 are two separate loops (2: counter on the stack with the bp copy temp, 3: counter in EBP with the bx copy temp and a re-made bx zero) while the compiler merges our identical bodies into one; tried: row-pointer walk, indexed rows, do-while countdown in all cases (218), do-while case 2/3 (186), shared counter local (159), countdown index case 2 and/or 3 (57-101), while-loop case 2 (51 tie); esc340: case 2 for + case 3 while (51, the loop form is canonicalised), an extra `row->value = 0` before case 3's float store (55); class: register-allocation tie between the four case loops' counters (game: cases 0-2 spill the counter and use BP for the copy temp, case 3 counter EBP + BX temp; ours splits after case 1); suspect: the case 2/3 register split comes from the copy temp (bp vs bx) and needs a different CopyName/zero-live shape; best score 51; m9v 51 unchanged, 45 forms: CopyName with equal arms, named zeros or a second tail 51-241, equal arms on case 2 / 3's zero stores 51-62, case 3 as `default` 101, a duplicate fifth case 154, the case bodies in another order 51-73)
+// Reset every track leaderboard: rows get the placeholder name, no car/colour/player, and the table's
+// worst value (the first table counts down from FLT_MAX, the others up from zero).
+void __stdcall ResetTrackRecords(SRecords *records)
+{
+    for (int t = 0; t < kNumRecordTracks; t++) {
+        for (int k = 0; k < 4; k++) {
+            SRecordTable *tab = &records->tracks[t].tables[k];
+            switch (k) {
+            case 0:
+                for (int i = 0; i < 5; i++) {
+                    SRecordRow *row = &tab->rows[i];
+                    CopyName(row->name, g_defaultRecordName);
+                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+                    *(float *)&row->value = 3.402823466e+38f;
+                }
+                break;
+            case 1:
+                for (int i = 0; i < 5; i++) {
+                    SRecordRow *row = &tab->rows[i];
+                    CopyName(row->name, g_defaultRecordName);
+                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+                    row->value = 0;
+                }
+                break;
+            case 2: {
+                int i = 0;
+                while (i < 5) {
+                    SRecordRow *row = &tab->rows[i];
+                    CopyName(row->name, g_defaultRecordName);
+                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+                    *(float *)&row->value = 0.0f;
+                    i++;
+                }
+                break;
+            }
+            case 3:
+                for (int i = 0; i < 5; i++) {
+                    SRecordRow *row = &tab->rows[i];
+                    CopyName(row->name, g_defaultRecordName);
+                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+                    *(float *)&row->value = 0.0f;
+                }
+                break;
+            }
+        }
+    }
+}
+
 // FUNCTION: 0x0001f680
 // Mark every row of every table empty.
 void ClearRecordPlayers(SRecords *records)
@@ -574,31 +601,6 @@ void __stdcall MergeRecords(SRecords *saved, const SRecords *live)
         MergeScores(&s->times, 3, &l->times);
         MergeResults(&s->results, 3, &l->results);
     }
-}
-
-// FUNCTION: 0x0001ece0
-// Submit a player's results to a track's four tables (flags: 1 = time, 2 = score, 4 and 8 = the other two times);
-// true if the player ended up listed in any of them (tracks=EAX).
-bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned char flags)
-{
-    CONV_STACK(player);
-    CONV_STACK(flags);
-    const char *racer = (const char *)&g_raceState.racerPool[player];
-    if (flags & 1)
-        InsertTime(&tracks->tables[0], 0, *(float *)(racer + 0x170C), player);
-    if (flags & 2)
-        InsertRecord(&tracks->tables[1], *(int *)(racer + 0x1738), player, 3);
-    if (flags & 4)
-        InsertTime(&tracks->tables[2], 3, *(float *)(racer + 0x1734), player);
-    if (flags & 8)
-        InsertTime(&tracks->tables[3], 3, *(float *)(racer + 0x172C), player);
-    for (int t = 0; t < 4; t++) {
-        for (int i = 0; i < 5; i++) {
-            if (tracks->tables[t].rows[i].player == player)
-                return true;
-        }
-    }
-    return false;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

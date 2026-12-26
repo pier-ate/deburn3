@@ -1,7 +1,27 @@
 // Radial-blur parameter TU (config/tu_split.csv tu 85, 0x458C0-0x45EE0, .CRT$XCU segment 79).
 // 0x459C0 (the blur set-up, called from 0x1AE620) calls nine helpers with LTCG conventions (0x13E50, 0x40AE0,
 // 0x13CA0, 0x13C10, 0x11570, 0x116A0, 0x115C0, 0x36220, 0x328B0).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "render/radialblur.h"
 #include "core/matrix.h"
 #include "core/vec2.h"
@@ -12,6 +32,27 @@
 #include "game/racers.h"
 #include "hud/racestate.h"
 #include "render/water.h"
+
+// The file's own constants, in the game's order (row 92 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/vec4init.h"
+const float krBoostBlurTime   = 0.3f;
+const float krSwingWidth      = 2.5f;
+const float krSwingHeight     = 2.5f;
+const float krBlurMinSpeed    = 1.0f;
+const float krBlurMaxSpeed    = 50.0f;
+const float krBlurAimDistance = 10.0f;                                  // in front of the camera
+const float krBlurFarDistance = 5000.0f;
+const float krBlurZoom        = 0.012f;
+
+const float krSwingARate = krTwoPi * 4.1f;                              // 0x0054F254 25.7611 the blur centre's four waves
+const float krSwingBRate = krTwoPi * 9.9f;                              // 0x0054F278 62.2035
+const float krSwingCRate = krTwoPi * 5.3f;                              // 0x0054F25C 33.3009
+const float krSwingDRate = krTwoPi * 7.8f;                              // 0x0054F244 49.0088
+const CVec4F kCentreWaves(krSwingARate, krSwingBRate, krSwingCRate, krSwingDRate); // 0x0054F230 25.7611 62.2035 33.3009 49.0088
+const CVec4F kBoostBlurAmplitude(2.5f, 2.5f, 2.5f, 2.5f);               // 0x003FC750
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants92(float r) { return r * krSwingWidth + r * krSwingHeight + r * krBlurMaxSpeed + r * krBlurFarDistance; }
 
 // FUNCTION: 0x000458c0 ??_0CVec4@@QAE?AU0@M@Z
 // Divides in place and returns a copy (the caller goes on with the vector itself: 0x45CD4, then 0x13C10).
@@ -58,10 +99,7 @@ struct CBlurRacerView
 };
 typedef char CheckSize_CBlurRacerView[sizeof(CBlurRacerView) == 0x27E0 ? 1 : -1];
 
-extern CVec4 g_blurDir;                 // 0x0054F230
 #include "core/vec4init.h"
-extern SVec4Init g_blurOneData;  // 0x003FC750
-#define g_blurOne ((CVec4 &)g_blurOneData)
 
 static __forceinline float Radius(const CVec2 &v) { return Sqrt(v.x * v.x + v.y * v.y); }
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
@@ -88,7 +126,7 @@ bool BlurSetup(int player, SBlurParams *p)
     float now = g_audioTime;
     char *cam = (char *)*(void **)((char *)g_graphicsManager.m_currentView + 0x68);
     SMatrixRows view(((CQuatPos *)(cam + 0x20))->ToMatrix());
-    p->pos.v = _mm_add_ps(view.r3, ScaleRow(view.r2, 10.0f));
+    p->pos.v = _mm_add_ps(view.r3, ScaleRow(view.r2, krBlurAimDistance));
     p->f24 = now;
     p->f20 = 0.0f;
     if (!racer.car)
@@ -99,12 +137,12 @@ bool BlurSetup(int player, SBlurParams *p)
         if (last > 0.0f && !(g_playerFlows[player].m_flags & 0x2000))
         {
             float t = g_worldTime - racer.car->lastBoostTime;   // read again, not `last` (i6b)
-            if (t < 0.3f)
+            if (t < krBoostBlurTime)
             {
                 float tt = t;
-                q.v = _mm_mul_ps(g_blurDir.v, _mm_load1_ps(&tt));
+                q.v = _mm_mul_ps(kCentreWaves.v, _mm_load1_ps(&tt));
                 q.v = CosV(q).v;
-                q *= g_blurOne;
+                q *= kBoostBlurAmplitude;
                 p->centre.Set(q.x + q.y, q.z + q.w);
                 float len = Sqrt(p->centre.x * p->centre.x + p->centre.y * p->centre.y);
                 float reach = len + 0.5f;
@@ -113,7 +151,7 @@ bool BlurSetup(int player, SBlurParams *p)
                 float u = p ? t * 3.3333333f : t * 3.3333333f;
                 float s = 1.0f - u * u;
                 p->f20 = s;
-                p->f1c = p->f18 = 1.0f - ((p->f20 * 0.9f + 0.1f) / reach) * 0.012f;
+                p->f1c = p->f18 = 1.0f - ((p->f20 * 0.9f + 0.1f) / reach) * krBlurZoom;
                 return true;
             }
         }
@@ -133,9 +171,9 @@ bool BlurSetup(int player, SBlurParams *p)
         q.v = TransformPoint(look, oldPos).v;
         if (!(0.0f >= dt))
         {
-            q.z -= 10.0f;
+            q.z -= krBlurAimDistance;
             q /= dt;                        // 0x45CD4: q itself is divided (the returned copy is dropped)
-            float amount = (q.Length() - 1.0f) * 0.020408163f;
+            float amount = (q.Length() - krBlurMinSpeed) * 0.020408163f;
             if (!(0.007843138f > amount))
             {
                 if (amount > 1.0f)
@@ -158,7 +196,7 @@ bool BlurSetup(int player, SBlurParams *p)
                 // Equal arms on purpose (matching only): stops VC folding this into (amount + 1) * half.
                 float w = p ? amount * half : amount * half;
                 w += half;
-                float v = 1.0f - w / len * 0.012f;
+                float v = 1.0f - w / len * krBlurZoom;
                 p->f18 = v;
                 p->f1c = v;
                 p->f20 = amount;
@@ -179,5 +217,4 @@ bool BlurSetup(int player, SBlurParams *p)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec4init.h"
-SVec4Init g_blurOneData = { 2.5f, 2.5f, 2.5f, 2.5f };    // 0x003FC750
 // ==== end of data ====

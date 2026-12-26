@@ -1,7 +1,27 @@
 // C_vt_003AB38C: the game's source file of row 111 of config/xcu/header_profiles.csv. Part of strikeout.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/screen.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include <xmmintrin.h>
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/strikeout.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
@@ -21,6 +41,49 @@
 #include "hud/awardswidget.h"
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 111 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMessageCentreX = 0.5f;
+
+// The awards: award number, kind and the two bytes of its text id (FindAward).
+extern const SAwardRow g_awardRowTab[206] = {            // 0x00389160
+    { 118, 1, 240, 7 }, { 119, 1, 239, 7 }, { 120, 1, 238, 7 }, { 121, 1, 66, 8 }, { 122, 1, 236, 7 },
+    { 123, 1, 235, 7 }, { 124, 1, 234, 7 }, { 125, 1, 233, 7 }, { 126, 1, 232, 7 }, { 1, 6, 69, 8 }, { 2, 6, 70, 8 },
+    { 3, 6, 71, 8 }, { 4, 6, 72, 8 }, { 5, 6, 73, 8 }, { 6, 6, 74, 8 }, { 7, 6, 75, 8 }, { 8, 6, 76, 8 },
+    { 9, 6, 77, 8 }, { 10, 6, 78, 8 }, { 11, 6, 79, 8 }, { 12, 6, 80, 8 }, { 13, 6, 81, 8 }, { 14, 6, 82, 8 },
+    { 15, 6, 83, 8 }, { 16, 6, 84, 8 }, { 17, 6, 85, 8 }, { 18, 6, 86, 8 }, { 19, 6, 87, 8 }, { 20, 6, 88, 8 },
+    { 21, 6, 89, 8 }, { 22, 6, 90, 8 }, { 23, 6, 91, 8 }, { 24, 6, 92, 8 }, { 25, 6, 93, 8 }, { 26, 6, 94, 8 },
+    { 27, 6, 95, 8 }, { 28, 6, 96, 8 }, { 29, 6, 97, 8 }, { 30, 6, 98, 8 }, { 31, 6, 99, 8 }, { 32, 6, 100, 8 },
+    { 33, 6, 101, 8 }, { 34, 6, 102, 8 }, { 35, 6, 103, 8 }, { 36, 6, 104, 8 }, { 37, 6, 105, 8 }, { 38, 6, 106, 8 },
+    { 127, 3, 55, 8 }, { 128, 3, 56, 8 }, { 129, 3, 57, 8 }, { 39, 5, 107, 8 }, { 40, 5, 108, 8 }, { 41, 5, 109, 8 },
+    { 42, 5, 110, 8 }, { 43, 5, 111, 8 }, { 44, 5, 112, 8 }, { 45, 5, 113, 8 }, { 46, 5, 114, 8 }, { 47, 5, 115, 8 },
+    { 48, 5, 116, 8 }, { 49, 5, 118, 8 }, { 50, 5, 117, 8 }, { 51, 5, 119, 8 }, { 52, 5, 120, 8 }, { 53, 1, 52, 8 },
+    { 54, 1, 53, 8 }, { 55, 8, 10, 8 }, { 56, 8, 11, 8 }, { 57, 8, 12, 8 }, { 58, 8, 13, 8 }, { 59, 8, 14, 8 },
+    { 60, 8, 15, 8 }, { 61, 8, 16, 8 }, { 62, 8, 17, 8 }, { 63, 8, 18, 8 }, { 68, 8, 19, 8 }, { 64, 8, 20, 8 },
+    { 65, 8, 21, 8 }, { 66, 9, 20, 8 }, { 67, 9, 21, 8 }, { 69, 7, 242, 7 }, { 70, 7, 243, 7 }, { 71, 7, 244, 7 },
+    { 72, 7, 245, 7 }, { 73, 9, 242, 7 }, { 74, 9, 243, 7 }, { 75, 9, 244, 7 }, { 76, 9, 245, 7 }, { 77, 7, 246, 7 },
+    { 78, 7, 247, 7 }, { 79, 7, 248, 7 }, { 80, 7, 249, 7 }, { 81, 9, 246, 7 }, { 82, 9, 247, 7 }, { 83, 9, 248, 7 },
+    { 84, 9, 249, 7 }, { 85, 7, 250, 7 }, { 86, 7, 251, 7 }, { 87, 7, 252, 7 }, { 88, 7, 253, 7 }, { 89, 9, 250, 7 },
+    { 90, 9, 251, 7 }, { 91, 9, 252, 7 }, { 92, 9, 253, 7 }, { 93, 7, 254, 7 }, { 94, 7, 255, 7 }, { 95, 7, 0, 8 },
+    { 96, 7, 1, 8 }, { 97, 9, 254, 7 }, { 98, 9, 255, 7 }, { 99, 9, 0, 8 }, { 100, 9, 1, 8 }, { 101, 7, 22, 8 },
+    { 102, 7, 23, 8 }, { 103, 7, 24, 8 }, { 104, 7, 25, 8 }, { 105, 7, 2, 8 }, { 106, 9, 8, 8 }, { 107, 7, 3, 8 },
+    { 108, 9, 9, 8 }, { 109, 7, 4, 8 }, { 110, 7, 5, 8 }, { 111, 7, 6, 8 }, { 112, 7, 7, 8 }, { 147, 4, 26, 8 },
+    { 163, 4, 27, 8 }, { 164, 4, 28, 8 }, { 165, 4, 29, 8 }, { 166, 4, 30, 8 }, { 148, 4, 31, 8 }, { 149, 4, 32, 8 },
+    { 150, 4, 33, 8 }, { 151, 4, 34, 8 }, { 152, 4, 35, 8 }, { 153, 4, 36, 8 }, { 154, 4, 38, 8 }, { 155, 4, 37, 8 },
+    { 156, 4, 39, 8 }, { 157, 4, 41, 8 }, { 158, 4, 40, 8 }, { 167, 4, 46, 8 }, { 168, 4, 47, 8 }, { 159, 4, 48, 8 },
+    { 160, 4, 49, 8 }, { 161, 4, 50, 8 }, { 162, 4, 51, 8 }, { 169, 4, 45, 8 }, { 170, 4, 54, 8 }, { 171, 4, 27, 8 },
+    { 172, 4, 28, 8 }, { 173, 4, 29, 8 }, { 174, 4, 30, 8 }, { 195, 4, 67, 8 }, { 196, 4, 141, 8 }, { 175, 4, 42, 8 },
+    { 176, 4, 42, 8 }, { 177, 4, 42, 8 }, { 178, 4, 42, 8 }, { 179, 4, 42, 8 }, { 180, 4, 42, 8 }, { 181, 4, 42, 8 },
+    { 182, 4, 42, 8 }, { 183, 4, 42, 8 }, { 184, 4, 42, 8 }, { 185, 4, 42, 8 }, { 186, 4, 42, 8 }, { 187, 4, 42, 8 },
+    { 188, 4, 42, 8 }, { 189, 4, 42, 8 }, { 190, 4, 42, 8 }, { 191, 4, 42, 8 }, { 192, 4, 42, 8 }, { 193, 4, 42, 8 },
+    { 194, 4, 42, 8 }, { 145, 14, 212, 6 }, { 146, 14, 213, 6 }, { 197, 10, 127, 8 }, { 198, 11, 128, 8 },
+    { 199, 12, 129, 8 }, { 132, 1, 144, 8 }, { 133, 4, 144, 8 }, { 131, 9, 142, 8 }, { 135, 4, 146, 8 },
+    { 134, 9, 58, 8 }, { 137, 4, 170, 12 }, { 138, 4, 171, 12 }, { 139, 4, 172, 12 }, { 140, 4, 173, 12 },
+    { 141, 9, 174, 12 }, { 142, 1, 175, 12 }, { 143, 9, 176, 12 }, { 144, 9, 177, 12 }, { 113, 13, 61, 8 },
+    { 114, 13, 59, 8 }, { 115, 13, 60, 8 }, { 116, 13, 62, 8 }, { 117, 13, 172, 9 }, { 200, 20, 166, 8 },
+    { 201, 15, 167, 8 }, { 202, 16, 167, 8 }, { 203, 17, 167, 8 }, { 204, 22, 169, 8 }, { 205, 18, 168, 8 },
+    { 206, 19, 168, 8 }, { 207, 21, 171, 8 }, { 208, 23, 135, 9 },
+};
 
 // The progress record's first two fields as the widget reads them (the CRaceProgress is not fully typed).
 static inline float ProgressTimer(CStrikeProgress *p) { return *(float *)((char *)p + 0xC); }
@@ -132,12 +195,12 @@ void CB3HUDPrimaryMessage::Refresh()
                 pos.y -= 4.0f;
                 flagB = false;
             } else {
-                pos.x = 0.5f;
+                pos.x = krMessageCentreX;
                 pos.y = 0.15f;
                 pos = m_owner->players[m_player].PivotPos(pos);
             }
         } else {
-            pos.x = 0.5f;
+            pos.x = krMessageCentreX;
             pos.y = 0.23f;
             pos = m_owner->players[m_player].PivotPos(pos);
         }

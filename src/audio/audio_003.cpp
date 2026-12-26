@@ -1,10 +1,81 @@
 // Engine deceleration sound (provisional; config/tu_split.csv tu 396, 0x13E640-0x13E980,
 // .CRT$XCU segment 377; header blocks H1 H2 H3 H5 H4).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/fifty.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/screen.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"
 #include "core/maths.h"
 #include "audio/enginedecel.h"
 #include "audio/soundmgr.h"
+#include "core/inobject.h"
+#include <string.h>
+#include "core/conv.h"
+#include "audio/vehicleaudiomgr.h"
+#include "audio/vehiclesoundpool.h"
+#include "audio/sound3d.h"
+#include "debug/entitymgr.h"
+#include "audio/sfxplayer.h"
+#include "audio/trackaudio.h"
+#include "cg1/audioengine.h"
+#include <stdio.h>
+#include "core/valuedb.h"
+#include "cg1/cgsid.h"
+#include "game/input.h"
+#include "score/boostbar.h"
+#include "game/racers.h"
+
+// The file's own constants, in the game's order (row 392 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krDecelStart = 0.0f;
+const CgsID kEngineDecelId = 0x62072381C4000000ui64;  // looked up in the decel bank, 0x0039C0A0
+
+// ---- from vehicleaudio.cpp (tools/filemerge.py --move) ----
+
+// FUNCTION: 0x0013e5b0
+// Loads the deceleration bank (name=EAX, this=EDI) and forgets the sound that was playing.
+bool CEngineDecel::Init(const char *name)
+{
+    if (!m_bank && name) {
+        m_bank = g_soundMgr.m_banks.Load(name, 0, 0x2000);
+        if (!m_bank)
+            return false;
+        m_sound = FindBankSound(m_bank, &kEngineDecelId, 0);
+    }
+    m_rpm = 0.0f;
+    m_level = krDecelStart;
+    CVoice *voice = m_voice;
+    if (voice && voice->m_id == m_voiceId) {
+        CSfxVoice *v = (CSfxVoice *)voice;
+        RwSoundStop(v->sound, 0);
+        RwSoundSetCallback(v->sound, 0);
+        v->active = false;
+        v->level = 0.0f;
+        v->flags &= 1;
+        m_voice = 0;
+    }
+    return true;
+}
+extern bool g_surroundTuned;
+extern bool g_boostVolumesRegistered;
+extern bool g_skidTuned;
+// ---- end of it ----
 
 // Clamps through references (the game keeps the clamped value in a stack slot).
 static inline void ClampRef(float &value, const float &lo, const float &hi)

@@ -89,7 +89,7 @@ C2DTexture *g_2dBoundTexture;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 // FeTitleBackDraw's colours, arc size and arc texture (written by the game's front-end set-up elsewhere).
 CVec4 g_fe_407250;  
-CVec2 g_fe_407240;
+
 void *volatile g_escBackDraw[] = { &g_feFade.m_black, &g_feFade.m_panelA, &g_feFade.m_panelB,
                                    /* esc284: g_fe_407250/407240 unescaped (game W0 A0) */ &g_feTitleArcTexture, g_2dCorners };
 // esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).

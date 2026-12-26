@@ -1,20 +1,18 @@
 // Static-world relocation (config/tu_split.csv tu 505, 0x19B440-0x19B890, .CRT$XCU segment 486;
 // header blocks H1 H2 H3 H5 H4). Turns the offsets of a freshly loaded block into pointers.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/moremaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/oldnames.h"
 #include "world/staticworld.h"
 
-// FUNCTION: 0x0019b440
-void CMeshBatch::Relocate()
-{
-    if (numParts > 0) {
-        ref.Relocate();
-        parts = (CMeshPart *)((char *)parts + (int)this);
-        for (int i = 0; i < numParts; i++) {
-            CMeshPart *part = &parts[i];
-            part->data += (int)part;
-        }
-    }
-}
+// The file's own constants, in the game's order (row 504 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMaxBloomDistance = 1000.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants504(float r) { return r * krMaxBloomDistance; }
 
 // FUNCTION: 0x0019b4a0
 void CMeshGroupList::Relocate()

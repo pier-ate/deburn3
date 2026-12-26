@@ -8,6 +8,8 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "debug/entitymgr.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "ai/aibehaviour.h"
+#include "game/racers.h"
 
 
 CAITuning      g_aiTuning;              // 0x0047A140
@@ -91,3 +93,32 @@ extern "C" __declspec(dllexport) void HarnessEntry3(CAIBehaviour *b, int op)
 extern "C" __declspec(dllexport) void HarnessEntry5(CAIBehaviour *b) { b->Update(); }
 // g_worldTime sits in the entity manager object (0x60EA20): the game reloads it after every call.
 void *volatile harness_escape_wt[] = { &g_worldTime, &g_aiTuning };
+
+// ---- the driver of ai_004.cpp before the merge (tools/filemerge.py) ----
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
+extern const float g_k3A2D50 = 2.5f;    // 0x003A2D50
+extern const float g_k3A69BC = 0.05f;   // 0x003A69BC
+CRandom    g_aiRandom;                  // 0x0047A138
+extern const unsigned g_flashPatterns[16] = { 0x1D4E8E27 };
+extern int g_nextFlashPattern;          // 0x004A1E24
+void *volatile g_pins[] = { &g_worldTime, &g_frameTime, &g_raceState };
+
+// 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
+extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real leaf body
+{
+    return (float)Int() * kRandScale;
+}
+
+// 0x198959: lea esi,[edx+0x1b70]; mov eax,1; call   0x169582: mov eax,esi; call
+// 0x16966d: call (this in ESI)
+extern "C" __declspec(dllexport) void HarnessEntry_ai_004(char *ai, CAIBehaviour *b, int op)
+{
+    if (op == 0) {
+        ((CAIBehaviour *)(ai + 0x1b70))->StartFlash(1);
+        return;
+    }
+    b->UpdateFlash();
+    if (b->m_state == 2 && b->TryAttack())
+        g_sink = 1;
+    g_sink = b->m_state;
+}

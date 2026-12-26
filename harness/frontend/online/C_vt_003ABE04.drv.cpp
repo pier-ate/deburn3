@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/online/C_vt_003ABE04.cpp.
 #include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003ABE04.h"

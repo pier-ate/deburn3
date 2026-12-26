@@ -1,10 +1,31 @@
 // Front-end screen g_screenMgr.m_s0D28 (C_vt_003ABE3C) and neighbours (config/tu_split.csv tu 235,
 // 0x87600-0x89950). Only the small helpers are decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"            // g_k3A7950 g_k3A1234
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screens_026.h"
@@ -32,6 +53,10 @@
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
 
+// The file's own constants, in the game's order (row 236 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krHintTextTop        = 340.0f;
+const float krSessionWaitSeconds = 115.0f;
+
 
 // The button-prompt bar of the screen: SetPrompt (0xCBDE0) open-coded.
 static __forceinline void SetPromptBar(int textId, int style)
@@ -55,6 +80,10 @@ static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
     it->enabled = false;
     it->highlight = false;
 }
+
+#include "frontend/C_vt_003ABEE4.h"     // FormatTextArgs
+#include "frontend/feheap.h"            // g_feHeapLayers
+#include "game/racers.h"                // g_raceState
 
 // FUNCTION: 0x00087600
 // Rebuilds the prompt list from the rows the front end shows (g_frontEndRequest+0x24 bits 1, 2,
@@ -109,7 +138,7 @@ void CMaskScreenView::Func_87600(bool flag)
     list->pos = 0;
     list->count = (unsigned short)count;
     if (flag)
-        g_widgetMgr.m_w0AC4.Setup(84.0f, 340.0f, 30.0f, 40.0f, list, (CMenuItem *)&m_pad08[0], false, 150.0f, false);
+        g_widgetMgr.m_w0AC4.Setup(84.0f, krHintTextTop, 30.0f, 40.0f, list, (CMenuItem *)&m_pad08[0], false, 150.0f, false);
     else
         g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, (CMenuItem *)&m_pad08[0], false, 400.0f, false);
     RefreshButtons();
@@ -168,10 +197,6 @@ void CMaskScreenView::RefreshButtons()
         side->Release();
     g_widgetMgr.m_w0D80.Func_D4700(mask, 3);
 }
-
-#include "frontend/C_vt_003ABEE4.h"     // FormatTextArgs
-#include "frontend/feheap.h"            // g_feHeapLayers
-#include "game/racers.h"                // g_raceState
 
 // esc682 (esc568 wrapper; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): Init called
 // FormatTextArgs 0x7CC90 directly.
@@ -355,21 +380,6 @@ bool CMaskScreenView::Func_87D30()
     return true;
 }
 
-// FUNCTION: 0x00088720
-// Leaves the screen: the session mode (slot 37 = 5) or the game owner flags the players, then the
-// fade-out phase starts and the confirm jingle plays once (PlayFeStartSound inlined).
-void Func_88720()
-{
-    CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
-    if (mode->Slot37() == 5 || g_netSession.IsGameOwner())
-        MarkPlayersPending2();
-    g_feFade.m_result = 0x41;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
-    g_feFade.m_phase = 3;
-    PlayFeStartSound();
-}
-
 // The pick-list help text of the screen (0x46889C, one entry).
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
@@ -398,7 +408,7 @@ void C_vt_003ABE3C::Slot0()
             g_fe_46889C.list.pos = 0;
             g_fe_46889C.text = help;
             g_fe_46889C.list.count = 1;
-            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
         } else {
             RawAt<int>(&g_widgetMgr.m_w0A98, 0x20) = view->m_28;
             g_widgetMgr.m_w0D08.Release();
@@ -409,7 +419,7 @@ void C_vt_003ABE3C::Slot0()
         return;
     if (ready) {
         if (g_game.input.MenuAccept(0))
-            RawAt<float>(&g_widgetMgr.m_w6620, 0x13C) = 600.0f;
+            RawAt<float>(&g_widgetMgr.m_w6620, 0x13C) = krPopupWidth;
         return;
     }
     if (view->m_4d) {
@@ -492,6 +502,85 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
         PlayFeStartSound();
     }
 }
+void Func_88720();
+
+// FUNCTION: 0x00088170
+void __stdcall Func_88170(CMaskScreenView *view)
+{
+    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+        Func_88720();
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 5) {
+        view->m_38 = 0;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    }
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
+        g_feFade.m_result = 0x42;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        PlayFeStartSound();
+    }
+}
+void Func_88720();
+
+// FUNCTION: 0x00088230
+// The mask screen's prompt poll (stdcall, the view argument is unused): leaves (Func_88720) when
+// the session flag is set or everyone finished; answer 5 goes to phase 4 (back sound), answer 4
+// to phase 3 (start sound).
+void __stdcall Func_88230(SMaskViewArg view)
+{
+    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+        Func_88720();
+    if (NetAllPlayersFinished())
+        Func_88720();
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 5) {
+        g_feFade.m_result = 0x45;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
+        PlayFeBackSound();
+    } else if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
+        g_feFade.m_result = 0x44;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        PlayFeStartSound();
+    }
+}
+void Func_88720();
+
+// FUNCTION: 0x00088380 (CONV_ALIGN_NEED(): the alignment pad of its caller 0x87F40 needs this callee to hold an 8-aligned object; MATCH with it)
+// The countdown prompt: answer 1 leaves for phase 3 (state 0x45); otherwise the timer runs down
+// and the screen is left (Func_88720) when it expires or every player finished, else the
+// remaining time is formatted into the prompt text.
+void CMaskScreenView::PromptCountdown()
+{
+    CONV_ALIGN_NEED();
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
+        MarkPlayersPending4();
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_feFade.m_result = 0x45;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 3;
+        PlayFeStartSound();
+        return;
+    }
+    float *timer = (float *)((char *)this + 0x40);
+    float left = *timer - g_timeStep;
+    *timer = left;
+    if (left < 0.0f || NetAllPlayersFinished()) {
+        Func_88720();
+        return;
+    }
+    FormatTextNumber((UTF16 *)m_44, 0x126, left);
+    C_vt_003AB5A0 *prompt = &g_widgetMgr.m_w0E70;
+    if (!((char *)prompt)[0xA])
+        prompt->SetPrompt(3, (const unsigned short *)m_44, 1, false);
+    else
+        prompt->Func_CD190((const unsigned short *)m_44);
+}
+void Func_88720();
 
 // FUNCTION: 0x00088490 ?Func_88490@CMaskScreenView@@
 // The results prompt of the mask screen: the status mask says which button was pressed. Bit
@@ -552,79 +641,19 @@ void CMaskScreenView::Func_88490(COnlinePlayerInput *player)
     }
 }
 
-// FUNCTION: 0x00088230
-// The mask screen's prompt poll (stdcall, the view argument is unused): leaves (Func_88720) when
-// the session flag is set or everyone finished; answer 5 goes to phase 4 (back sound), answer 4
-// to phase 3 (start sound).
-void __stdcall Func_88230(SMaskViewArg view)
+// FUNCTION: 0x00088720
+// Leaves the screen: the session mode (slot 37 = 5) or the game owner flags the players, then the
+// fade-out phase starts and the confirm jingle plays once (PlayFeStartSound inlined).
+void Func_88720()
 {
-    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
-        Func_88720();
-    if (NetAllPlayersFinished())
-        Func_88720();
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 5) {
-        g_feFade.m_result = 0x45;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 4;
-        PlayFeBackSound();
-    } else if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
-        g_feFade.m_result = 0x44;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 3;
-        PlayFeStartSound();
-    }
-}
-
-// FUNCTION: 0x00088380 (CONV_ALIGN_NEED(): the alignment pad of its caller 0x87F40 needs this callee to hold an 8-aligned object; MATCH with it)
-// The countdown prompt: answer 1 leaves for phase 3 (state 0x45); otherwise the timer runs down
-// and the screen is left (Func_88720) when it expires or every player finished, else the
-// remaining time is formatted into the prompt text.
-void CMaskScreenView::PromptCountdown()
-{
-    CONV_ALIGN_NEED();
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
-        MarkPlayersPending4();
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        g_feFade.m_result = 0x45;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 3;
-        PlayFeStartSound();
-        return;
-    }
-    float *timer = (float *)((char *)this + 0x40);
-    float left = *timer - g_timeStep;
-    *timer = left;
-    if (left < 0.0f || NetAllPlayersFinished()) {
-        Func_88720();
-        return;
-    }
-    FormatTextNumber((UTF16 *)m_44, 0x126, left);
-    C_vt_003AB5A0 *prompt = &g_widgetMgr.m_w0E70;
-    if (!((char *)prompt)[0xA])
-        prompt->SetPrompt(3, (const unsigned short *)m_44, 1, false);
-    else
-        prompt->Func_CD190((const unsigned short *)m_44);
-}
-
-// FUNCTION: 0x00088170
-void __stdcall Func_88170(CMaskScreenView *view)
-{
-    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
-        Func_88720();
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 5) {
-        view->m_38 = 0;
-        g_widgetMgr.m_w0E70.Func_CCC90();
-    }
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
-        g_feFade.m_result = 0x42;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 3;
-        PlayFeStartSound();
-    }
+    CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
+    if (mode->Slot37() == 5 || g_netSession.IsGameOwner())
+        MarkPlayersPending2();
+    g_feFade.m_result = 0x41;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_phase = 3;
+    PlayFeStartSound();
 }
 
 // FUNCTION: 0x000887c0
@@ -670,7 +699,7 @@ extern float g_fe_56C570, g_fe_56C59C, g_fe_56C5BC, g_fe_56C5C4;   // 0x0056C570
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_boardCellSizes[9] = { 15.0f, 170.0f, 100.0f, 110.0f, 115.0f, 5.0f, 5.0f, 5.0f, 5.0f }; // 0x003EAFF4
+float g_boardCellSizes[9] = { 15.0f, 170.0f, 100.0f, 110.0f, krSessionWaitSeconds, 5.0f, 5.0f, 5.0f, 5.0f }; // 0x003EAFF4
 CPromptButtons g_promptButtons[10] = {                   // 0x003EBC98
     { 15, 15 }, { 15, 15 }, { 0, 15 }, { 1, 15 }, { 0, 1 }, { 2, 1 }, { 2, 3 }, { 4, 5 }, { 15, 15 }, { 13, 14 },
 };

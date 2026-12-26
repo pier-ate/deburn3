@@ -1,8 +1,33 @@
 // Front-end button-glyph sprites (config/tu_split.csv tu 333, 0xF2010-0xF29B0, .CRT$XCU segment
 // 314: headers H1 H2 H3 H5 H4). All five functions match.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "frontend/feicons.h"
 #include "frontend/fefade.h"
+
+// The file's own constants, in the game's order (row 328 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krButton2dObjectL2ImageSizeX = 128.0f;                      // the glyph texture (the PS2 map's names)
+const float krButton2dObjectL2ImageSizeY = 64.0f;
 
 // matching (o3x): a call that VC drops (every caller passes false). LTCG gives the UV set-up 0xF2010 the frame of a function whose caller
 // keeps the stack 8-aligned, but its only call left in the game (0x63050) does not align. So I take it that the original program had
@@ -10,37 +35,9 @@
 // R7b any function with an aligned frame can hold it; SetupButton (CB3Button2dObject::Prepare in the PS2 map) is the one tested.
 static __forceinline void RebuildGlyphUvs(bool rebuild) { if (rebuild) InitFeGlyphUvs(); }
 
-// FUNCTION: 0x000f2140 ?SetupButton@CFeSpriteDef@@QAEXPBUCVec2@@0H@Z
-// History (f38c MATCH: the inverse size and the glyph index are the two members of the callback context at +0x20,
-// written through one `CFeButtonCtx *`, scale first; a context local copied whole 67, glyph first 44). Earlier notes: w21c (twins 0xFB810 SetupBar / 0xC7F10: SetupBar stores `*(float *)&m_28 = a` after invSize exactly like ours, so the twin does not show the early store; 8 unchanged); esc601: an EXTRA early `m_28` store through an `int *` slot right after the glyph
-// copy (or `int *idSlot = &m_28` before it), with the late plain store kept, puts that early store exactly where the
-// game's single store is (4, one extra instruction: not a form to keep); with only the early store in any spelling
-// (slot pointer, char* offset, `spr` copy, const-ref glyph) the glyph/temp slots move (44); permuter 540 s mix: 7 only
-// via a dead duplicate draw store (rejected); esc573 16 -> 8: invSize stored through a `CVec2 *inv` local; left: the m_28 store,
-// game right after the glyph loads, ours after the invSize stores; tried esc573: an int pointer for m_28 (16, 8 with
-// inv too), m_28 before the inv store / at the top / between glyph and inv (44-51: slots), after pos (14), a named
-// r copied through inv (8); before: esc528 46 -> 16: `m_28 = id` written after the invSize store gives the game's glyph slots ([esp+8]) and temp slots; left: the game schedules the m_28 store right after the two glyph loads, ours between the invSize.x/.y stores; tried esc528: m_28 between glyph and invSize (51), at the end (worse), after pos/colour, invSize per component, inv temp, CVec2(1,1)/glyph (same), glyph decl+assign; esc334 tried glyph copy before the m_28 store (51), copy-construct, a pointer to the table entry, named inv/pos temporaries (46); stack-slot layout only. The game puts the glyph copy at esp+8 and the 1/size temporary at esp+0x10 (the harness swaps them) and computes 1/size.x before loading size.y; convention and stores match; esc46 tried: glyph declared before the m_28 store, glyph = assignment, invSize per component, named inv temp)
-// 7 callers (0xD406E ... 0xD45CD).
-void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
-{
-    CVec2 glyph = g_feButtonSizes[id];
-    // The bytes at +0x20 are the draw callback's context (DrawFeButtonSprite reads them as a CFeButtonCtx).
-    // matching (f38c): both members written through one context pointer, scale first; the game then schedules
-    // the glyph store right after the glyph loads and keeps the copy at [esp+8] (8 -> MATCH)
-    CFeButtonCtx *c = (CFeButtonCtx *)&invSize;
-    c->scale = CVec2(1.0f / glyph.x, 1.0f / glyph.y);
-    c->glyph = id;
-    pos = *anchor - *pivot * glyph;
-    size = glyph;
-    colour = g_feFade.m_white;
-    draw = DrawFeButtonSprite;
-    RebuildGlyphUvs(false);         // matching (o3x): see the helper
-}
-
 // o3x: written after the PS2 map's CB3MenuImageUVs::_CalculateUV(float x 6, unsigned int); the map does not say what the parameters are
 // or that 0xF2010 calls it. The flag tests fold away only after VC has decided about unrolling, so the plain `for` loop of 0xF2010
 // stays rolled (without them: 449 instructions). The two constants have the PS2 map's names, the values are the game's.
-static const float krButton2dObjectL2ImageSizeX = 128.0f, krButton2dObjectL2ImageSizeY = 64.0f;
 struct CMenuImageUVs : CFeUvRect
 {
     __forceinline void CalculateUV(float x, float y, float w, float h, float imageW, float imageH, unsigned int mirror)
@@ -74,6 +71,33 @@ void InitFeGlyphUvs()
         b.CalculateUV(g_feGlyphPosB[i].x, g_feGlyphPosB[i].y, g_feGlyphSizeB[i].x, g_feGlyphSizeB[i].y, imageSize.x, imageSize.y, 0);
         g_feGlyphUvB[i] = b;
     }
+}
+
+// FUNCTION: 0x000f2140 ?SetupButton@CFeSpriteDef@@QAEXPBUCVec2@@0H@Z
+// History (f38c MATCH: the inverse size and the glyph index are the two members of the callback context at +0x20,
+// written through one `CFeButtonCtx *`, scale first; a context local copied whole 67, glyph first 44). Earlier notes: w21c (twins 0xFB810 SetupBar / 0xC7F10: SetupBar stores `*(float *)&m_28 = a` after invSize exactly like ours, so the twin does not show the early store; 8 unchanged); esc601: an EXTRA early `m_28` store through an `int *` slot right after the glyph
+// copy (or `int *idSlot = &m_28` before it), with the late plain store kept, puts that early store exactly where the
+// game's single store is (4, one extra instruction: not a form to keep); with only the early store in any spelling
+// (slot pointer, char* offset, `spr` copy, const-ref glyph) the glyph/temp slots move (44); permuter 540 s mix: 7 only
+// via a dead duplicate draw store (rejected); esc573 16 -> 8: invSize stored through a `CVec2 *inv` local; left: the m_28 store,
+// game right after the glyph loads, ours after the invSize stores; tried esc573: an int pointer for m_28 (16, 8 with
+// inv too), m_28 before the inv store / at the top / between glyph and inv (44-51: slots), after pos (14), a named
+// r copied through inv (8); before: esc528 46 -> 16: `m_28 = id` written after the invSize store gives the game's glyph slots ([esp+8]) and temp slots; left: the game schedules the m_28 store right after the two glyph loads, ours between the invSize.x/.y stores; tried esc528: m_28 between glyph and invSize (51), at the end (worse), after pos/colour, invSize per component, inv temp, CVec2(1,1)/glyph (same), glyph decl+assign; esc334 tried glyph copy before the m_28 store (51), copy-construct, a pointer to the table entry, named inv/pos temporaries (46); stack-slot layout only. The game puts the glyph copy at esp+8 and the 1/size temporary at esp+0x10 (the harness swaps them) and computes 1/size.x before loading size.y; convention and stores match; esc46 tried: glyph declared before the m_28 store, glyph = assignment, invSize per component, named inv temp)
+// 7 callers (0xD406E ... 0xD45CD).
+void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
+{
+    CVec2 glyph = g_feButtonSizes[id];
+    // The bytes at +0x20 are the draw callback's context (DrawFeButtonSprite reads them as a CFeButtonCtx).
+    // matching (f38c): both members written through one context pointer, scale first; the game then schedules
+    // the glyph store right after the glyph loads and keeps the copy at [esp+8] (8 -> MATCH)
+    CFeButtonCtx *c = (CFeButtonCtx *)&invSize;
+    c->scale = CVec2(1.0f / glyph.x, 1.0f / glyph.y);
+    c->glyph = id;
+    pos = *anchor - *pivot * glyph;
+    size = glyph;
+    colour = g_feFade.m_white;
+    draw = DrawFeButtonSprite;
+    RebuildGlyphUvs(false);         // matching (o3x): see the helper
 }
 
 // FUNCTION: 0x000f2220 DrawFeButtonSprite

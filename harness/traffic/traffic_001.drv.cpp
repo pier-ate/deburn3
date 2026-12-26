@@ -15,7 +15,7 @@ extern float g_engineIdleTune[];         // 0x0041A4F8
 volatile float g_fsink;
 
 // esc459: g_frameTime escapes (written by the main loop): Step 0x121560 reloads it after each member store.
-extern float g_towBreakDistSq;                 // 0x005A8094 (esc464: PoolCarUpdate's tow link; tuning, .data)
+float g_towBreakDistSq; // 0x005A8094 (esc464: PoolCarUpdate's tow link; tuning, .data)
 void *volatile harness_escape[] = { &g_carMgr, &g_frameTime, &g_towBreakDistSq };
 
 typedef void (CCarView::*PFN_120800)(int);

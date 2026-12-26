@@ -1,8 +1,27 @@
 // render_006 (config/tu_split.csv, 0x32930-0x340E0): lens flare quad set-up and drawing.
 // 0x32930, 0x32DC0 and 0x33270 are not decompiled yet.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
 #include "core/matrix.h"
 #include <xtl.h>
 #include "core/conv.h"
@@ -12,12 +31,47 @@
 #include "game/gameobj.h"
 #include "render/radialblur.h"
 
+// The file's own constants, in the game's order (row 66 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "world/skytexture.h"           // krSkyDomeStart 0x004D920C, krSkyTop 0x004D93E4, krMirrorV0 0x004D93F4, krLowerSkyV1 0x004D93FC
+const float krFlarePixelCentre = 0.53125f;                              // half a pixel and a 32nd
+
+const float krLensDim = 50.0f / 255.0f * krUnitScale;                   // 0x004D93F8 0.196078 our reading of 0.196078; nothing reads it
+
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (declared in hud/hudwidget.h)
 
 struct CFlareUV { float u, v; };
 
 extern const float g_k395BE0;  // 0x00395BE0
 #include "core/rdataconst.h"            // g_k3B168C (1.0f, opaque pool read)
+
+// ---- 0x33130 FlushFlareA: the sun's occlusion test (MVP draft mvp_loop45, matched in match_m13) ----
+#include "world/environment.h"
+#include "debug/entitymgr.h"                // SVehicleFlags::Func_1A9C40, the folded empty constructor
+
+// Round 45 drafts (sun flare occlusion, effects pass, blob shadows). Gated behind B3_MVP_FLARE until
+// mvp_loop48 fixed the shadow (DrawShadow 0x19A7C0 scale/alpha/segment), the test quad's UV set and
+// FlushFlareC's colour conversion, and ran them 150+ s of race without a fault.
+// (esc230) The B3_MVP SpawnFlare forwarder that was here is gone: environment.cpp calls SetupFlareA 0x32DC0
+// itself (SpawnFlare was a trap in the final link). The includes, the history type and 0x38200 below are
+// harness-visible (p565).
+
+// ---- 0x17F7E0: the effects' draw pass after CB3EffectsManager::Render (MVP draft, mvp_loop45) ----
+#include "physics/corona.h"
+#include "render/trails.h"
+#include "render/sparkpool.h"
+#include "render/glowpool.h"
+#include "game/racers.h"
+#include "game/raceobj.h"
+#include "core/ftoi.h"                      // FloatToInt (DrawLightTrails' colour packing)
+#include "vehicle/collisionhull.h"          // Vec4Min (DrawLightTrails' 255 clamp)
+#define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (gamemodes/modes007.h; a blue screen tint when set)
+
+// ---- 0x38200 / 0x367C0: the particle trails (CTrail, fx+0x39DD0 x6; trail 0 takes the wall-scrape points
+// of FxBurst182CB0 through CTrail::AddPoint 0x365D0). MVP drafts from the disassembly (mvp_loop57).
+// Per view a history of 18 camera matrices (g_graphicsManager+0x500) with the time each was taken; 0x38200
+// shifts it every 1/96 s, 0x367C0 draws each trail point as a quad between its positions at two history
+// times, each seen through that time's camera (motion-blurred streaks), in immediate mode.
+#include "render/trailcamhist.h"        // g_trailCamHist (k1t: shared with corona.cpp's 0x17EE00)
 
 // FUNCTION: 0x00032930
 // i6b 196 -> MATCH: the elements are read through the by-value accessors GetX() .. GetZ() and written in their natural order (196 -> 30: VC
@@ -119,6 +173,11 @@ static __forceinline CFlareUV FlareUV(float u, float v)
     r.u = u;
     r.v = v;
     return r;
+}
+
+static __forceinline void FlareUV(CFlareVertex &v, float u, float w)
+{
+    *(CVec2 *)&v.u = CVec2(u, w);
 }
 
 // FUNCTION: 0x00032ca0
@@ -258,49 +317,130 @@ void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)
     }
 }
 
-#define QUEUE_RS(id)     if (!g_rsQueuedTab[id]) { g_rsList[g_rsCount] = (id); g_rsQueuedTab[id] = 1; g_rsCount++; }
-
-void FlushFlareB();                     // 0x00033F20 (include/world/envlight.h)
-
-// FUNCTION: 0x00033f20
-// Draws the sun flare quad with the sun texture: additive-style render states, then restores blend states.
-void FlushFlareB()
-{
-    g_2dBoundTexture = (C2DTexture *)g_flareSunTex;
-    g_flareQuad[0].colour = -1;
-    g_flareQuad[1].colour = -1;
-    g_flareQuad[2].colour = -1;
-    g_flareQuad[3].colour = -1;
-    QUEUE_RS(0x8f);
-    g_rsValueTab[0x8f] = 1;
-    QUEUE_RS(0x3b);
-    g_rsValueTab[0x3b] = 1;
-    QUEUE_RS(0x3c);
-    g_rsValueTab[0x3c] = 0;
-    QUEUE_RS(0x3e);
-    g_rsValueTab[0x3e] = 1;
-    QUEUE_RS(0x3f);
-    g_rsValueTab[0x3f] = 1;
-    RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x450));
-    RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x454));
-    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
-    RwXbDrawWithState(8, 4, (int)g_flareQuad, 0x18);
-    QUEUE_RS(0x4a);
-    g_rsValueTab[0x4a] = 0x8006;
-    QUEUE_RS(0x3e);
-    g_rsValueTab[0x3e] = 0x302;
-    QUEUE_RS(0x3f);
-    g_rsValueTab[0x3f] = 0x303;
-}
-
 // ---- 0x33740: draws the sun flare quad and its ghost sprites (called from EntityMgr_Prepare 0x1AE5F7) ----
 // Globals read/written (placeholder names; defined by the harness driver / datadefs).
 extern float g_flareFade;               // 0x0045D180 (fade, scaled by the visible fraction)
-extern int   g_flareAlpha;              // 0x0045D170 (alpha byte of the ghost colours)
 extern bool  g_flareNoZ;                // 0x0045D188
+extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
+void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
+class __single_inheritance Unk;
+void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callback)());  // `vector constructor iterator'
+
+// FUNCTION: 0x00033130
+// t5x 19 -> MATCH: natural statement order, only blue's load in equal arms: that gives green one use more than blue, so green is
+// coloured first (ECX) and blue second (EDX), and both masks stay in the last block, behind the first vertex's x.
+// Superseded notes: (19; m18r 60 forms, unchanged, 6 in scratch (build/agent_m18r/l33.py z1), all registers right, only `and edx,0xff` stands in front of `addss xmm0,xmm4`: `tex` = g_flareTex volatile, `tex2` = g_flareTex2 plain, blue plain, store tex, red plain, store tex2, green volatile, `int hi; if (green > red) hi = (red << 8) | green; else hi = (red << 8) | green;`, vertex 0's x, `colour = hi << 8 | blue`. The equal arms give green ECX and blue EDX; blue's mask in the last expression 108, the vertex's x further up 71-145; m16r unchanged, 54 forms: both textures volatile into locals, blue plain, red and green volatile between the two binds gives every register at 23, only blue's conversion sinks behind green; m15r unchanged, 23 forms: the second bind right after g_2dBoundTexture and the vertex's x after the colour gives every register and the bind's place, left there only blue joined to the colour before green (33; equal arms on blue / green 34); m8r unchanged, ~59 forms: volatile second bind + red + green with a plain blue 29 (only blue's conversion sinks), blue volatile too 46 (only ECX / EDX exchanged between blue and the bind); m4b unchanged, 58 forms: the second bind loaded first 42 in every order of the colour parts, volatile red + green + bind 29, volatile blue 27;m2b: 10 forms, 42 at best; h2f: 101 climber builds over statement order and operand forms, none under 19. h1f 99 -> 19: skyU as a reference (-37), MatrixInverse and BlurSlotSet as
+// COMDATs (-7, -17: the game reloads EAX = &m and ECX = 0 after them), the first vertex x before the colour and the
+// second texture bind after it (-14). Left (5 moved rows): the game loads and stores the second bind through ECX
+// before the green conversion takes ECX, ours the reverse. Tried: 9 colour forms (nested ARGB, by-reference / by-value
+// helpers, steps: identical code), 24 positions of the binds and vertex statements (19-118). The notes below on the
+// colour, the reloads and the u2 sums are solved. esc521 217 -> 134: the game's second `vector constructor iterator` call
+// (0x33305, CVec2-sized elements x4) is an unused CVec2[4] local: declared, frame 0xb8 -> the game's 0xd8;
+// tried: SKY_U + angle[i] operand order (same). Older: score 208, structure and calls as the game; left: the colour-pack schedule, TransformVec3Array reuses EAX=&m after MatrixInverse and the last BlurSlotSet pair reuses ECX=0 (the game reloads both: its callees act as COMDAT/clobber-all, R6b), the u2 sums load angle[i] first (game: skyU register copy + memory), and the hr==0 branch hoists the g_flareQueryIdx/g_flareNoZ stores above the unsigned-convert branch (game: after the fidiv); tried: iw/ih/skyU locals vs CSE'd expressions (the dir part now matches), operand order, fade local)
+// The sun's occlusion test: draws the sun's screen rectangle (set up by SetupFlareA 0x32DC0) at the far
+// depth inside a visibility test, textured with the sky texture at the sun's direction, and turns the
+// visible-pixel count of an earlier frame's test into g_flareFade (0x45D180), which FlushFlareC 0x33740
+// then uses for the flare's strength. Query indices cycle mod 10.
+void FlushFlareA()
+{
+    if (g_flareBehind)
+        return;
+    float hw = g_flareSizeY;
+    float cx = g_flareProjX * g_flareScreenW;       // b4x: the operands in the order the game loads them (the harness masks it)
+    float hh = g_flareAspect * hw;
+    float cy = g_flareProjY * g_flareScreenH;
+    float left = cx - hw;
+    float right = cx + hw;
+    float top = cy - hh;
+    float bottom = cy + hh;
+    if (right <= 0.0f || left >= (float)g_flareWidth || bottom <= 0.0f || top >= (float)g_flareHeight)
+        return;
+    const float o = krFlarePixelCentre;
+    const float z = 16775537.0f;
+    g_2dBoundTexture = g_flareTex;
+    g_rwXbStageTexture1 = (CTexture *)g_flareTex2;
+    int red = (int)g_flareSunA.x;
+    int green = (int)g_flareSunA.y;
+    int blue;
+    if (green > red)                        // t5x: equal arms, needed for the MATCH (register choice)
+        blue = (int)g_flareSunA.z;
+    else
+        blue = (int)g_flareSunA.z;
+    g_flareVerts[0].x = left + o;
+    int colour = (((red | -256) << 8) | (green & 0xFF)) << 8 | (blue & 0xFF);
+    g_flareVerts[0].y = top + o;    g_flareVerts[0].z = z; g_flareVerts[0].rhw = 1.0f;
+    g_flareVerts[1].x = left + o;   g_flareVerts[1].y = bottom + o;  g_flareVerts[1].z = z; g_flareVerts[1].rhw = 1.0f;
+    g_flareVerts[2].x = right + o;  g_flareVerts[2].y = bottom + o;  g_flareVerts[2].z = z; g_flareVerts[2].rhw = 1.0f;
+    g_flareVerts[3].x = right + o;  g_flareVerts[3].y = top + o;     g_flareVerts[3].z = z; g_flareVerts[3].rhw = 1.0f;
+    g_flareVerts[0].colour = colour;
+    g_flareVerts[1].colour = colour;
+    g_flareVerts[2].colour = colour;
+    g_flareVerts[3].colour = colour;
+    CVec4 dir[4];
+    // esc521: an unused CVec2[4] local; the game still builds it with the vector constructor iterator
+    // (0x33305: ctor 0x1A9C40, count 4, size 8), which is all that is left of it.
+    CVec2 unusedUV[4];
+    float angle[4], radial[4];
+    dir[0].x = 1.0f / (float)g_flareWidth * g_flareVerts[0].x;  dir[0].y = 1.0f / (float)g_flareHeight * g_flareVerts[0].y;  dir[0].z = 1.0f;
+    dir[1].x = 1.0f / (float)g_flareWidth * g_flareVerts[1].x;  dir[1].y = 1.0f / (float)g_flareHeight * g_flareVerts[1].y;  dir[1].z = 1.0f;
+    dir[2].x = 1.0f / (float)g_flareWidth * g_flareVerts[2].x;  dir[2].y = 1.0f / (float)g_flareHeight * g_flareVerts[2].y;  dir[2].z = 1.0f;
+    dir[3].x = 1.0f / (float)g_flareWidth * g_flareVerts[3].x;  dir[3].y = 1.0f / (float)g_flareHeight * g_flareVerts[3].y;  dir[3].z = 1.0f;
+    CMatrix m;
+    m = *(const CMatrix *)((char *)&g_graphicsManager + 0x620);
+    MatrixInverse(&m);
+    TransformVec3Array(m.row, dir, dir, 4);
+    dir[0].Normalise();
+    dir[1].Normalise();
+    dir[2].Normalise();
+    dir[3].Normalise();
+    EnvDirToAngle(&angle[0], &dir[0].x, &radial[0]);
+    EnvDirToAngle(&angle[1], &dir[1].x, &radial[1]);
+    EnvDirToAngle(&angle[2], &dir[2].x, &radial[2]);
+    EnvDirToAngle(&angle[3], &dir[3].x, &radial[3]);
+    // matching: a reference, so the sum starts from the sky value (`movaps xmm0,xmm1; addss xmm0,[angle]`)
+    const float &skyU = *(const float *)((char *)&g_environment + 0x134);
+    g_flareVerts[0].u2 = (angle[0] + skyU) * 2.0f;  g_flareVerts[0].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[0].y;
+    g_flareVerts[1].u2 = (angle[1] + skyU) * 2.0f;  g_flareVerts[1].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[1].y;
+    g_flareVerts[2].u2 = (angle[2] + skyU) * 2.0f;  g_flareVerts[2].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[2].y;
+    g_flareVerts[3].u2 = (angle[3] + skyU) * 2.0f;  g_flareVerts[3].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[3].y;
+    RwXbSetRenderStateOOL(0x3b, 1);
+    RwXbSetRenderStateOOL(0x3c, 1);
+    RwXbSetRenderStateOOL(0x3a, 0x204);
+    RwXbSetRenderStateOOL(0x3d, 0x35);
+    RwXbSetRenderStateOOL(0x40, 0);
+    RwXbSetRenderStateOOL(0x8f, 1);
+    RwXbSetRenderStateOOL(0x42, 0x1d01);
+    RwXbSetRenderStateOOL(0x93, 0);
+    BlurSlotSet(0, 0xb, 0);
+    BlurSlotSet(0, 1, 3);
+    BlurSlotSet(1, 1, 3);
+    RwXbSetVertexShader(GmInt(0x458));
+    RwXbSetPixelShader(GmInt(0x45C));
+    D3DDevice_BeginVisibilityTest();
+    RwXbDrawWithState(8, 4, (int)g_flareVerts, 0x30);
+    g_flareFrame = g_flareFrame % 10;
+    D3DDevice_EndVisibilityTest(g_flareFrame);
+    g_flareQueryIdx = g_flareQueryIdx % 10;
+    UINT visible;
+    HRESULT hr = D3DDevice_GetVisibilityTestResult(g_flareQueryIdx, &visible, 0);
+    if (hr == 0) {
+        g_flareFade = (float)visible / (float)(((int)bottom - (int)top) * ((int)right - (int)left));
+        g_flareQueryIdx++;
+        g_flareNoZ = true;
+    } else if (hr == (HRESULT)0x88760828) {
+        g_flareFade = 1.0f;
+        g_flareNoZ = false;
+    }
+    g_flareFrame++;
+    BlurSlotSet(0, 0xb, 0);
+    BlurSlotSet(0, 1, 1);
+    BlurSlotSet(1, 1, 1);
+    g_2dBoundTexture = 0;
+    g_rwXbStageTexture1 = 0;
+}
+extern int   g_flareAlpha;              // 0x0045D170 (alpha byte of the ghost colours)
 extern bool  g_flareGhosts;             // 0x0041A4A4
 extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
-extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (debug/entitymgr.h)
 // 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource in EDI under LTCG), declared by
 // its library name so that the whole-program link binds it (f41b / f41c).
@@ -311,11 +451,6 @@ struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
 extern const SFlareGhost g_flareGhostTab[12];       // 0x00386A70
 struct SFlareUVSet { CVec2 uv[4]; };                // the four corners' uv pairs (0x20 bytes)
 extern const SFlareUVSet g_flareGhostUV[8];         // 0x003FB9E0
-
-static __forceinline void FlareUV(CFlareVertex &v, float u, float w)
-{
-    *(CVec2 *)&v.u = CVec2(u, w);
-}
 
 // The rectangle's corners except v[0].x, which each caller stores first (matching: m9r).
 static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, float x1, float y1, float z, float w)
@@ -463,160 +598,40 @@ void FlushFlareC()
     *(unsigned int *)(dev + 0xf98) = 0;
 }
 
-// ---- 0x33130 FlushFlareA: the sun's occlusion test (MVP draft mvp_loop45, matched in match_m13) ----
-#include "world/environment.h"
-void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
-#include "debug/entitymgr.h"                // SVehicleFlags::Func_1A9C40, the folded empty constructor
-class __single_inheritance Unk;
-void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callback)());  // `vector constructor iterator'
+#define QUEUE_RS(id)     if (!g_rsQueuedTab[id]) { g_rsList[g_rsCount] = (id); g_rsQueuedTab[id] = 1; g_rsCount++; }
 
-// 0x004D920C: the sky texture's v scale for the sun's elevation. The original is .bss set to 0.765625
-// (0x3B2140) by its .CRT$XCU initialiser 0x25ED80; a constant initialiser here (the MVP link runs no
-// game XCU initialisers). FlushFlareA reads it from memory.
-float g_flareSkyVScale = 0.765625f;
+void FlushFlareB();                     // 0x00033F20 (include/world/envlight.h)
 
-// FUNCTION: 0x00033130
-// t5x 19 -> MATCH: natural statement order, only blue's load in equal arms: that gives green one use more than blue, so green is
-// coloured first (ECX) and blue second (EDX), and both masks stay in the last block, behind the first vertex's x.
-// Superseded notes: (19; m18r 60 forms, unchanged, 6 in scratch (build/agent_m18r/l33.py z1), all registers right, only `and edx,0xff` stands in front of `addss xmm0,xmm4`: `tex` = g_flareTex volatile, `tex2` = g_flareTex2 plain, blue plain, store tex, red plain, store tex2, green volatile, `int hi; if (green > red) hi = (red << 8) | green; else hi = (red << 8) | green;`, vertex 0's x, `colour = hi << 8 | blue`. The equal arms give green ECX and blue EDX; blue's mask in the last expression 108, the vertex's x further up 71-145; m16r unchanged, 54 forms: both textures volatile into locals, blue plain, red and green volatile between the two binds gives every register at 23, only blue's conversion sinks behind green; m15r unchanged, 23 forms: the second bind right after g_2dBoundTexture and the vertex's x after the colour gives every register and the bind's place, left there only blue joined to the colour before green (33; equal arms on blue / green 34); m8r unchanged, ~59 forms: volatile second bind + red + green with a plain blue 29 (only blue's conversion sinks), blue volatile too 46 (only ECX / EDX exchanged between blue and the bind); m4b unchanged, 58 forms: the second bind loaded first 42 in every order of the colour parts, volatile red + green + bind 29, volatile blue 27;m2b: 10 forms, 42 at best; h2f: 101 climber builds over statement order and operand forms, none under 19. h1f 99 -> 19: skyU as a reference (-37), MatrixInverse and BlurSlotSet as
-// COMDATs (-7, -17: the game reloads EAX = &m and ECX = 0 after them), the first vertex x before the colour and the
-// second texture bind after it (-14). Left (5 moved rows): the game loads and stores the second bind through ECX
-// before the green conversion takes ECX, ours the reverse. Tried: 9 colour forms (nested ARGB, by-reference / by-value
-// helpers, steps: identical code), 24 positions of the binds and vertex statements (19-118). The notes below on the
-// colour, the reloads and the u2 sums are solved. esc521 217 -> 134: the game's second `vector constructor iterator` call
-// (0x33305, CVec2-sized elements x4) is an unused CVec2[4] local: declared, frame 0xb8 -> the game's 0xd8;
-// tried: SKY_U + angle[i] operand order (same). Older: score 208, structure and calls as the game; left: the colour-pack schedule, TransformVec3Array reuses EAX=&m after MatrixInverse and the last BlurSlotSet pair reuses ECX=0 (the game reloads both: its callees act as COMDAT/clobber-all, R6b), the u2 sums load angle[i] first (game: skyU register copy + memory), and the hr==0 branch hoists the g_flareQueryIdx/g_flareNoZ stores above the unsigned-convert branch (game: after the fidiv); tried: iw/ih/skyU locals vs CSE'd expressions (the dir part now matches), operand order, fade local)
-// The sun's occlusion test: draws the sun's screen rectangle (set up by SetupFlareA 0x32DC0) at the far
-// depth inside a visibility test, textured with the sky texture at the sun's direction, and turns the
-// visible-pixel count of an earlier frame's test into g_flareFade (0x45D180), which FlushFlareC 0x33740
-// then uses for the flare's strength. Query indices cycle mod 10.
-void FlushFlareA()
+// FUNCTION: 0x00033f20
+// Draws the sun flare quad with the sun texture: additive-style render states, then restores blend states.
+void FlushFlareB()
 {
-    if (g_flareBehind)
-        return;
-    float hw = g_flareSizeY;
-    float cx = g_flareProjX * g_flareScreenW;       // b4x: the operands in the order the game loads them (the harness masks it)
-    float hh = g_flareAspect * hw;
-    float cy = g_flareProjY * g_flareScreenH;
-    float left = cx - hw;
-    float right = cx + hw;
-    float top = cy - hh;
-    float bottom = cy + hh;
-    if (right <= 0.0f || left >= (float)g_flareWidth || bottom <= 0.0f || top >= (float)g_flareHeight)
-        return;
-    const float o = 0.53125f;
-    const float z = 16775537.0f;
-    g_2dBoundTexture = g_flareTex;
-    g_rwXbStageTexture1 = (CTexture *)g_flareTex2;
-    int red = (int)g_flareSunA.x;
-    int green = (int)g_flareSunA.y;
-    int blue;
-    if (green > red)                        // t5x: equal arms, needed for the MATCH (register choice)
-        blue = (int)g_flareSunA.z;
-    else
-        blue = (int)g_flareSunA.z;
-    g_flareVerts[0].x = left + o;
-    int colour = (((red | -256) << 8) | (green & 0xFF)) << 8 | (blue & 0xFF);
-    g_flareVerts[0].y = top + o;    g_flareVerts[0].z = z; g_flareVerts[0].rhw = 1.0f;
-    g_flareVerts[1].x = left + o;   g_flareVerts[1].y = bottom + o;  g_flareVerts[1].z = z; g_flareVerts[1].rhw = 1.0f;
-    g_flareVerts[2].x = right + o;  g_flareVerts[2].y = bottom + o;  g_flareVerts[2].z = z; g_flareVerts[2].rhw = 1.0f;
-    g_flareVerts[3].x = right + o;  g_flareVerts[3].y = top + o;     g_flareVerts[3].z = z; g_flareVerts[3].rhw = 1.0f;
-    g_flareVerts[0].colour = colour;
-    g_flareVerts[1].colour = colour;
-    g_flareVerts[2].colour = colour;
-    g_flareVerts[3].colour = colour;
-    CVec4 dir[4];
-    // esc521: an unused CVec2[4] local; the game still builds it with the vector constructor iterator
-    // (0x33305: ctor 0x1A9C40, count 4, size 8), which is all that is left of it.
-    CVec2 unusedUV[4];
-    float angle[4], radial[4];
-    dir[0].x = 1.0f / (float)g_flareWidth * g_flareVerts[0].x;  dir[0].y = 1.0f / (float)g_flareHeight * g_flareVerts[0].y;  dir[0].z = 1.0f;
-    dir[1].x = 1.0f / (float)g_flareWidth * g_flareVerts[1].x;  dir[1].y = 1.0f / (float)g_flareHeight * g_flareVerts[1].y;  dir[1].z = 1.0f;
-    dir[2].x = 1.0f / (float)g_flareWidth * g_flareVerts[2].x;  dir[2].y = 1.0f / (float)g_flareHeight * g_flareVerts[2].y;  dir[2].z = 1.0f;
-    dir[3].x = 1.0f / (float)g_flareWidth * g_flareVerts[3].x;  dir[3].y = 1.0f / (float)g_flareHeight * g_flareVerts[3].y;  dir[3].z = 1.0f;
-    CMatrix m;
-    m = *(const CMatrix *)((char *)&g_graphicsManager + 0x620);
-    MatrixInverse(&m);
-    TransformVec3Array(m.row, dir, dir, 4);
-    dir[0].Normalise();
-    dir[1].Normalise();
-    dir[2].Normalise();
-    dir[3].Normalise();
-    EnvDirToAngle(&angle[0], &dir[0].x, &radial[0]);
-    EnvDirToAngle(&angle[1], &dir[1].x, &radial[1]);
-    EnvDirToAngle(&angle[2], &dir[2].x, &radial[2]);
-    EnvDirToAngle(&angle[3], &dir[3].x, &radial[3]);
-    // matching: a reference, so the sum starts from the sky value (`movaps xmm0,xmm1; addss xmm0,[angle]`)
-    const float &skyU = *(const float *)((char *)&g_environment + 0x134);
-    g_flareVerts[0].u2 = (angle[0] + skyU) * 2.0f;  g_flareVerts[0].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[0].y;
-    g_flareVerts[1].u2 = (angle[1] + skyU) * 2.0f;  g_flareVerts[1].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[1].y;
-    g_flareVerts[2].u2 = (angle[2] + skyU) * 2.0f;  g_flareVerts[2].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[2].y;
-    g_flareVerts[3].u2 = (angle[3] + skyU) * 2.0f;  g_flareVerts[3].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[3].y;
-    RwXbSetRenderStateOOL(0x3b, 1);
-    RwXbSetRenderStateOOL(0x3c, 1);
-    RwXbSetRenderStateOOL(0x3a, 0x204);
-    RwXbSetRenderStateOOL(0x3d, 0x35);
-    RwXbSetRenderStateOOL(0x40, 0);
-    RwXbSetRenderStateOOL(0x8f, 1);
-    RwXbSetRenderStateOOL(0x42, 0x1d01);
-    RwXbSetRenderStateOOL(0x93, 0);
-    BlurSlotSet(0, 0xb, 0);
-    BlurSlotSet(0, 1, 3);
-    BlurSlotSet(1, 1, 3);
-    RwXbSetVertexShader(GmInt(0x458));
-    RwXbSetPixelShader(GmInt(0x45C));
-    D3DDevice_BeginVisibilityTest();
-    RwXbDrawWithState(8, 4, (int)g_flareVerts, 0x30);
-    g_flareFrame = g_flareFrame % 10;
-    D3DDevice_EndVisibilityTest(g_flareFrame);
-    g_flareQueryIdx = g_flareQueryIdx % 10;
-    UINT visible;
-    HRESULT hr = D3DDevice_GetVisibilityTestResult(g_flareQueryIdx, &visible, 0);
-    if (hr == 0) {
-        g_flareFade = (float)visible / (float)(((int)bottom - (int)top) * ((int)right - (int)left));
-        g_flareQueryIdx++;
-        g_flareNoZ = true;
-    } else if (hr == (HRESULT)0x88760828) {
-        g_flareFade = 1.0f;
-        g_flareNoZ = false;
-    }
-    g_flareFrame++;
-    BlurSlotSet(0, 0xb, 0);
-    BlurSlotSet(0, 1, 1);
-    BlurSlotSet(1, 1, 1);
-    g_2dBoundTexture = 0;
-    g_rwXbStageTexture1 = 0;
+    g_2dBoundTexture = (C2DTexture *)g_flareSunTex;
+    g_flareQuad[0].colour = -1;
+    g_flareQuad[1].colour = -1;
+    g_flareQuad[2].colour = -1;
+    g_flareQuad[3].colour = -1;
+    QUEUE_RS(0x8f);
+    g_rsValueTab[0x8f] = 1;
+    QUEUE_RS(0x3b);
+    g_rsValueTab[0x3b] = 1;
+    QUEUE_RS(0x3c);
+    g_rsValueTab[0x3c] = 0;
+    QUEUE_RS(0x3e);
+    g_rsValueTab[0x3e] = 1;
+    QUEUE_RS(0x3f);
+    g_rsValueTab[0x3f] = 1;
+    RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x450));
+    RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x454));
+    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+    RwXbDrawWithState(8, 4, (int)g_flareQuad, 0x18);
+    QUEUE_RS(0x4a);
+    g_rsValueTab[0x4a] = 0x8006;
+    QUEUE_RS(0x3e);
+    g_rsValueTab[0x3e] = 0x302;
+    QUEUE_RS(0x3f);
+    g_rsValueTab[0x3f] = 0x303;
 }
-
-// Round 45 drafts (sun flare occlusion, effects pass, blob shadows). Gated behind B3_MVP_FLARE until
-// mvp_loop48 fixed the shadow (DrawShadow 0x19A7C0 scale/alpha/segment), the test quad's UV set and
-// FlushFlareC's colour conversion, and ran them 150+ s of race without a fault.
-// (esc230) The B3_MVP SpawnFlare forwarder that was here is gone: environment.cpp calls SetupFlareA 0x32DC0
-// itself (SpawnFlare was a trap in the final link). The includes, the history type and 0x38200 below are
-// harness-visible (p565).
-
-// ---- 0x17F7E0: the effects' draw pass after CB3EffectsManager::Render (MVP draft, mvp_loop45) ----
-#include "physics/corona.h"
-#include "render/trails.h"
-#include "render/sparkpool.h"
-#include "render/glowpool.h"
-void BeginSparks();                     // 0x00044470 (render_020.cpp)
-void EndSparks();                       // 0x00044A20 (render_020.cpp)
-void BeginShapeParticles();             // 0x00043020 (render_018.cpp)
-void EndShapeParticles();               // 0x00043280 (render_018.cpp)
-void ResetEffectStates();               // 0x000389E0 (render_008.cpp)
-#include "game/racers.h"
-#include "game/raceobj.h"
-#include "core/ftoi.h"                      // FloatToInt (DrawLightTrails' colour packing)
-#include "vehicle/collisionhull.h"          // Vec4Min (DrawLightTrails' 255 clamp)
-#define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (gamemodes/modes007.h; a blue screen tint when set)
-
-// ---- 0x38200 / 0x367C0: the particle trails (CTrail, fx+0x39DD0 x6; trail 0 takes the wall-scrape points
-// of FxBurst182CB0 through CTrail::AddPoint 0x365D0). MVP drafts from the disassembly (mvp_loop57).
-// Per view a history of 18 camera matrices (g_graphicsManager+0x500) with the time each was taken; 0x38200
-// shifts it every 1/96 s, 0x367C0 draws each trail point as a quad between its positions at two history
-// times, each seen through that time's camera (motion-blurred streaks), in immediate mode.
-#include "render/trailcamhist.h"        // g_trailCamHist (k1t: shared with corona.cpp's 0x17EE00)
 static bool s_trailSparksOn;            // 0x0045D192
 static int  s_trailView;                // 0x0045D198
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0 (g_game+0x2E210)
@@ -624,11 +639,6 @@ static int  s_trailView;                // 0x0045D198
 #define g_4D53BC IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC (g_game+0x2E21C)
 #define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 (g_game+0x295A0 = g_playerFlows[n]+0xC20): per view 0xC50 bytes
 extern const CVec4 g_549280;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
-// FUNCTION: 0x00038200 ?Mvp_TrailHistory_38200@@
-// view=ECX, sparksOn on the stack (ret 4). Updates the camera history, then the trail pass's states:
-// texture * diffuse with alpha kill, clamped uv, additive, z test without z write, identity world/view,
-// FVF xyz|diffuse|tex1, no pixel shader.
-void __fastcall Mvp_TrailHistory_38200(int view, int, bool sparksOn);
 void Mvp_TrailHistory_38200(int view, bool sparksOn)
 {
     CONV_STACK(sparksOn);
@@ -917,6 +927,16 @@ void __stdcall DrawLightTrails(CTrail *trail)
         D3DDevice_End();
     }
 }
+void BeginSparks();                     // 0x00044470 (render_020.cpp)
+void EndSparks();                       // 0x00044A20 (render_020.cpp)
+void BeginShapeParticles();             // 0x00043020 (render_018.cpp)
+void EndShapeParticles();               // 0x00043280 (render_018.cpp)
+void ResetEffectStates();               // 0x000389E0 (render_008.cpp)
+// FUNCTION: 0x00038200 ?Mvp_TrailHistory_38200@@
+// view=ECX, sparksOn on the stack (ret 4). Updates the camera history, then the trail pass's states:
+// texture * diffuse with alpha kill, clamped uv, additive, z test without z write, identity world/view,
+// FVF xyz|diffuse|tex1, no pixel shader.
+void __fastcall Mvp_TrailHistory_38200(int view, int, bool sparksOn);
 
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 struct CCarEntity;

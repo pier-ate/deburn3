@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/online/C_vt_003AC0B8.cpp.
 #define SS_R7B
 #define SS_GLOBALS

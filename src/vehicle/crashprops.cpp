@@ -1,4 +1,26 @@
 // Crash-physics object accessors (config/tu_split.csv: 0x10C3B0-0x10EDF0).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "vehicle/crashprops.h"
@@ -18,6 +40,42 @@
 #include "fx/fxtypes.h"
 #include "audio/trackaudio.h"
 #include "core/maths.h"
+
+// The file's own constants, in the game's order (row 368 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krBombTime          = 15.0f;
+const float krBombTime50Hz      = 17.0f;
+const float krShortBombTime     = 3.0f;
+const float krBombShare         = 0.25f;
+const float krCornerShare       = 0.3f;
+const float krBreakUpMph        = 130.0f;
+const float krMaxBreakUpScale   = 2.0f;
+const float krHitEnergyMin      = 10000.0f;
+const float krHitEnergyMax      = 60000.0f;
+const float krHitFlatMin        = 0.4f;
+const float krHitFull           = 1.0f;
+const float krFastHitSpeed      = 31.286112f;
+const float krFastestHitSpeed   = 62.572224f;
+const float krFastHitEnergyMin  = 2400.0f;
+const float krFastHitEnergyMax  = 20000.0f;
+const float krPartFlatMin       = 0.5f;
+const float krSteerDamping      = 0.95f;
+const float krHitScoreScale     = 8.0f;
+const float krPartEnergyMin     = 20000.0f;
+const float krPartEnergyMax     = 60000.0f;
+const float krPartShareMin      = 0.5f;
+const float krPartShareMax      = 1.0f;
+const float krDropHeight        = 30.0f;
+const float krLooseEnergyMin    = 8000.0f;
+const float krLooseEnergyMax    = 25000.0f;
+const float krSmallHitEnergyMin = 5000.0f;
+const float krSmallHitEnergyMax = 30000.0f;
+const float krSmallHitShare     = 0.5f;
+const float krHitSizeScale      = 1.5f;
+const float krSideHitShare      = 0.3f;
+const float krHitCentre         = 0.5f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants368(float r) { return r * krHitEnergyMax + r * krHitFull + r * krFastestHitSpeed + r * krFastHitEnergyMax + r * krPartFlatMin + r * krPartEnergyMax + r * krPartShareMin + r * krPartShareMax + r * krLooseEnergyMax + r * krSmallHitEnergyMax + r * krSmallHitShare + r * krHitSizeScale + r * krHitCentre; }
 // traffic/carview.h declares g_carMgr as a CCarMgr; this file sees it as a CEntityTable (below).
 #define g_carMgr g_carMgr_carview
 #include "traffic/carview.h"
@@ -46,6 +104,11 @@ static __forceinline __m128 NormFastV(__m128 a)
     _mm_store_ss(&r, len);
     return _mm_mul_ps(a, len);
 }
+
+// ---- The crash start (round 51 draft; esc685: built everywhere, stand-ins in harness/vehicle/crashprops.esc685.cpp). ----
+#include "race/playerflow.h"
+#include "game/gameobj.h"
+#include "render/water.h"
 
 // FUNCTION: 0x0010c3b0
 // Signed angle in degrees from a to b about axis (0..360). The cross product is open-coded with
@@ -196,521 +259,6 @@ bool __stdcall Func_10C5F0(SCrashTableInit *table)
     table->m_seedB = 0x2B9D6F8;
     table->m_seedA = (int)0xFD462907;
     return true;
-}
-
-// The game calls CVec4::Dot (0x13C60) out of line for 0x10D490's `dist` only: under inline_depth(1) the header
-// inlines expand, the Dot inside this wrapper sits at depth 2 and stays a call (playercarrumble's WheelDot, esc265).
-#pragma inline_depth(0)
-static inline float FlowDot(const CVec4 *a, const CVec4 &b)
-{
-    return a->Dot(b);
-}
-
-#pragma inline_depth(1)
-// A car's position t seconds ahead at its present velocity (0x10D490 asks for 1.0f: the `* 1.0f` in the game's
-// code is this parameter). One expression, so the position row is loaded after the product.
-static __forceinline CVec4 FlowPredict(const CFlowCarView *c, float t)
-{
-    float s = t;
-    CVec4 r;
-    r.v = _mm_add_ps(c->m_matrix->row[3].v, _mm_mul_ps(c->m_vel.v, _mm_load1_ps(&s)));
-    return r;
-}
-// FUNCTION: 0x0010d490 (f4a 15 -> MATCH: `d = FlowPredict(target, 1.0f); d -= m->row[3]` (15 -> 8: the target's row is loaded after the product and m's row before it; 9 forms with the header operators and Vec4Add/Vec4Sub stayed 15-29, the helper with a `CVec4 r(row3)` copy first 172), and the last arm's `f = rng->Float(); f = f * 0.25f;` as two statements (8 -> 0: the fmul then follows the m_steer compare; `Float() / 4.0f`, `*=`, a steer local 8, if/else arms 45-59). Earlier: w23a 202 -> 15: CRandom::Float stand-in is the real leaf body (harness/vehicle/crashprops.p301.cpp; the opaque g_fp301 call let ours keep r1 on the x87 stack across the 2nd Float call, the game spills it: 202 -> 133), `lim = min(lim, k*0.5)` written as `if (k * 0.5f < lim) lim = k * 0.5f` (k*0.5 used twice keeps `half`/`k` before the speed test: 158), the wheel scan a plain `for (w < car->m_numWheels)` and `if (allOn == true)` (-> 133 .. 84 .. 19), the last two Func_125100 calls use `car->m_matrix->row[1]` (re-read after the calls, not `m`), the 75/15 exit as `!(Abs(a) > 75) && !(dist < 15)`, `CVec4 d(row3); d += vel*1.0f; d -= m->row[3]`; left (15): the game loads m->row[3] before the 1.0f temp (xmm1/xmm2 swap in the first block) and delays the x87 `fmul 0.25` of the last arm after the m_steer compare (ours multiplies at once); earlier note: first draft: structure/callees/constants written from the disassembly; differs: the game calls CVec4::Dot (0x13C60) out of line for `dist` and keeps m in a stack slot, ours inlines it; rng is loaded at entry (game: just before the Float call); g_flowTune[3] is hoisted into XMM1 in the game; tried: CONV_STACK(rng), /d2 inliner thresholds (made it worse for the TU, removed); esc180: one Abs(a) test guarding both turn arms with m_steer re-read per use (462 -> 408), an x87-returning CRandom::Float stand-in (408 -> 350); esc438: 350 -> 202: the first Dot through FlowDot (defined under inline_depth(0), so its own body keeps the call; the function under inline_depth(1)): 269; g_flowTune[3] in one `maxSteer` local: 265; CONV_EXPOSE(a) (the game re-reads a from its slot): 223; `half` named before `+ 0.5f` (else (x+1)*0.5): 211; speed = m_vel.w local and `r1 = Float() - 0.5f`: 205; `!(dist < 15)`: 202. Left: the game computes k before the `speed < g_flowTune[0]` test (ours sinks it into the if), 0.5 held in XMM3; the towed arm's r1 kept in a slot; best score 202)
-void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt)
-{
-    CONV_STACK(rng);
-    if (car->m_2428)
-        return;
-    CMatrix *m = car->m_matrix;
-    CFlowCarView *target = (CFlowCarView *)mark->i4;
-    if (target && car->m_follow == 1) {
-        CVec4 d = FlowPredict(target, 1.0f);
-        d -= m->row[3];
-        float dist = FlowDot(&m->row[2], d);
-        float angle = SignedAngleAbout(&d, &m->row[2], &m->row[1]);
-        if (angle > 180.0f)
-            angle -= 360.0f;
-        float a = (rng->Float() - 0.5f) * 10.0f + angle;
-        float nv;
-        float maxSteer = g_flowTune[3];         // esc438: one load (the game keeps it in XMM1), 269 -> 265
-        CONV_EXPOSE(a);                         // esc438: the game keeps `a` in its stack slot (re-read per test): 265 -> 223
-        if (dist < 15.0f) {
-            if (a > 0.0f && car->m_steer < maxSteer)
-                nv = car->m_steer + g_flowTune[1];
-            else if (a < 0.0f && 0.0f - maxSteer < car->m_steer)
-                nv = car->m_steer - g_flowTune[1];
-            else
-                nv = car->m_steer * 0.95f;
-        } else if (Abs(a) > 10.0f) {
-            if (a > 0.0f && 0.0f - maxSteer < car->m_steer)
-                nv = car->m_steer - g_flowTune[2];
-            else if (a < 0.0f && car->m_steer < maxSteer)
-                nv = car->m_steer + g_flowTune[2];
-            else
-                nv = car->m_steer * 0.95f;
-        } else
-            nv = car->m_steer * 0.95f;
-        car->m_steer = nv;
-        float half = (maxSteer - Abs(nv)) / maxSteer * 0.5f;   // esc435: named, else VC folds to (x + 1) * 0.5
-        float k = half + 0.5f;
-        float speed = car->m_vel.w;
-        if (speed < g_flowTune[0]) {
-            float lim = g_flowTune[0] - speed;
-            if (k * 0.5f < lim)
-                lim = k * 0.5f;
-            CVec4 v = car->m_up;
-            v = v * (lim + speed);
-            ((CVehicle *)car)->SetVelocity(v);
-        }
-        if (mark->b9)
-            return;
-        if (car->m_towed) {
-            if (!(dist < 15.0f))                // the game's `comiss 15,dist; jbe` (202; `dist >= 15` 205)
-                return;
-            car->m_follow = 0;
-            mark->i4 = 0;
-            float r1 = rng->Float() - 0.5f;
-            float r2 = rng->Float();
-            float f = r2 * 0.4f;
-            if (r1 < 0.0f)
-                f = f * -1.0f;
-            ((CSlotCar *)car->m_towed)->Func_125100(0x40, f, ((CFlowCarView *)car->m_towed)->m_matrix);
-            mark->b9 = true;
-            mark->b8 = true;
-            return;
-        }
-        if (!(Abs(a) > 75.0f) && !(dist < 15.0f))
-            return;
-        car->m_follow = 0;
-        mark->i4 = 0;
-        float f = rng->Float();
-        f = f * 0.25f;                          // f4a: its own statement (the game multiplies after the m_steer compare)
-        if (car->m_steer > 0.0f)
-            f = f * -1.0f;
-        ((CSlotCar *)car)->Func_125100(0x40, f, car->m_matrix);
-        mark->b9 = true;
-        return;
-    }
-    float timer;
-    bool allOn = true;
-    for (int w = 0; w < car->m_numWheels; w++)
-        if (car->m_wheels[w].m_flag == 0)
-            allOn = false;
-    if (allOn == true)
-        timer = mark->f0 + dt;
-    else
-        timer = 0.0f;
-    mark->f0 = timer;
-    if (!mark->b8 && timer > 0.5f) {
-        CVec4 v(car->m_vel.v);
-        float s = Abs(m->row[0].Dot(v));
-        if (s > 5.0f) {
-            float angle = SignedAngleAbout(&v, &m->row[2], &m->row[1]);
-            if (angle > 180.0f)
-                angle -= 360.0f;
-            float amp = ClampF(s * 0.05f, 0.4f, 1.0f);
-            if (angle > 60.0f && angle < 120.0f) {
-                ((CSlotCar *)car)->Func_125100(4, amp, &car->m_matrix->row[1]);
-                mark->b8 = true;
-                return;
-            }
-            if (angle < -60.0f && angle > -120.0f) {
-                ((CSlotCar *)car)->Func_125100(8, amp, &car->m_matrix->row[1]);
-                mark->b8 = true;
-            }
-        }
-    }
-}
-#pragma inline_depth()
-
-// FUNCTION: 0x0010d9e0
-void __stdcall Func_10D9E0(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge)
-{
-    CVec4 dead;
-    float u = (pt->x - box[1].x) / (box->x - box[1].x);
-    float v = (pt->z - box[1].z) / (box->z - box[1].z);
-    float ru = 1.0f - u;
-    if (v > u) {
-        if (v > ru) *quadrant = 0; else *quadrant = 2;
-    } else {
-        if (v > ru) *quadrant = 3; else *quadrant = 1;
-    }
-    *edge = 0;
-    if (0.3f > u) {
-        if (0.3f > v)
-            *edge = 2;
-        else if (v > 0.7f)
-            *edge = 1;
-    } else if (u > 0.7f) {
-        if (0.3f > v)
-            *edge = 4;
-        else if (v > 0.7f)
-            *edge = 3;
-    }
-}
-
-#pragma inline_depth(0)
-// FUNCTION: 0x0010dac0
-// Applies the mode's float of a crash object to a car view (modes 1-5), or places a point (mode 6);
-// returns false for any other mode. flags = ECX, pts = EDX, obj/car/m on the stack.
-bool __stdcall Func_10DAC0(int flags, const CVec4 *pts, SCrashModeObj *obj, CCarView *car, CMatrix *m)
-{
-    CONV_STACK(obj);
-    switch (obj->m_mode) {
-    case 1: {
-        float v = obj->m_f57C;
-        car->Func_125380(flags | 1, v, 0);
-        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
-        return true;
-    }
-    case 2: {
-        float v = obj->m_f580;
-        car->Func_125380(flags | 2, v, 0);
-        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
-        return true;
-    }
-    case 3: {
-        float v = obj->m_f584;
-        car->Func_125380(flags, v, 0);
-        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
-        return true;
-    }
-    case 4: {
-        float v = obj->m_f588;
-        car->Func_125380(1, v, 0);
-        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
-        return true;
-    }
-    case 5: {
-        float v = obj->m_f58C;
-        car->Func_125380(2, v, 0);
-        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
-        return true;
-    }
-    case 6: {
-        CVec4 q, p;
-        float dx = pts[0].x - pts[1].x;
-        float dy = pts[0].y - pts[1].y;
-        q.y = dy;
-        q.x = dx;
-        q.z = dx;
-        p.x = 0.0f;
-        p.y = 0.0f;
-        p.z = pts[0].x;
-        p.v = TransformPoint(*m, p).v;
-        car->Func_125490(&q, &p, &m->row[2]);
-        return true;
-    }
-    }
-    return false;
-}
-#pragma inline_depth()
-
-// FUNCTION: 0x0010dca0
-void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
-{
-    CONV_STACK(car);    // the game loads car from the stack (memory-homed; no code)
-    CSessionMode *mode = *(CSessionMode **)((char *)g_session + 0x1B8);
-    if (!mode->IsReplayLike()) {
-        if (g_session) {
-            void *m = *(void **)((char *)g_session + 0x1B8);
-            if (m == (char *)&g_game + 0x2DB54 || m == (char *)&g_game + 0x2DC04 || m == g_modeA)
-                goto usePlayerSlot;
-        }
-        car->Func_10DD20(table, zeroB, slot, zeroA);
-        return;
-    }
-usePlayerSlot:
-    car->Func_10DD20(table, zeroB, *(signed char *)(*(char **)((char *)car + 0x13F4) + 0x19BC), zeroA);
-}
-
-// FUNCTION: 0x0010e510
-void CCrashState::CopyTo(CCrashState *out) const
-{
-    out->a.v = a.v;
-    out->b.v = b.v;
-    out->c.v = c.v;
-    out->s30 = s30;
-    out->i34 = i34;
-    out->i38 = i38;
-    out->d.v = d.v;
-    out->e.v = e.v;
-}
-
-// FUNCTION: 0x0010e550
-void ClearRecordSpeed(int index, CCrashRecords *records)
-{
-    records->rec[index].f[0] = -1.0f;
-    Func_114D10(&g_carMgr, index);
-}
-
-// FUNCTION: 0x0010e610
-// (history: was NONMATCHING: ours does `or byte ptr [eax+0x1015],0x18` where the game loads the flag byte into BL, loads the time into XMM0, then ors and stores; tried: struct copy, int fields, float/flags locals, second pointer copy, time store before flags, raw unsigned char* flags, raw int* target at +0x1000 (16 -> 12), bitfield view of +0x1015/+0x1016 (35, worse); suspect: the flag RMW is a separate load/or/store through a local or an inline helper; best score 12)
-void SetPartTarget(const CPartVec3 *target, CVehicle *car)
-{
-    CPartState *s = (CPartState *)car->m_partState;
-    int *t = (int *)((char *)s + 0x1000);
-    t[0] = ((const int *)target)[0];
-    t[1] = ((const int *)target)[1];
-    t[2] = ((const int *)target)[2];
-    float time = g_worldTime;
-    s->m_flags |= 0x18;
-    s->m_targetTime = time;
-    ((CPartState *)car->m_partState)->m_dirty |= 0xF0;
-    s->m_flags &= 0xF9;
-    if (2 != s->m_mode) {
-        s->m_mode = 2;
-        s->m_flags |= 1;
-    }
-}
-
-// FUNCTION: 0x0010e580
-void Func_10E580(CRecordTable *table, ICrashSlotOwner *owner, int index)
-{
-    owner->ResetSlot(index, 0);
-    table->rec[index].f[2] = 1.0f;
-    CFlowMark *m = &table->marks[g_hudCarCount];
-    m->i4 = 0;
-    m->f0 = 0.0f;
-    m->b9 = false;
-    m->bA = true;
-    table->m_rng.Int();
-    float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
-    if (r > 0.5f)
-        m->b8 = true;
-    else
-        m->b8 = false;
-}
-
-// The car fields 0x10ED30 reads.
-struct SBreakCar
-{
-    char       pad000[0x160];
-    CVec4      m_160;               // +0x160 position
-    char       pad170[0x194 - 0x170];
-    float      m_194;               // +0x194
-    char       pad198[0xCC4 - 0x198];
-    CPartState *m_partState;        // +0xCC4
-    char       padCC8[0x116C - 0xCC8];
-    float      m_116C;              // +0x116C
-};
-
-// FUNCTION: 0x0010ed30
-void Func_10ED30(CRecordTable *table, CVehicle *car)
-{
-    SBreakCar *c = (SBreakCar *)car;
-    if (c->m_partState->m_flags & 0x10)
-        return;
-    float v = c->m_194;
-    CVec4 pos = c->m_160;
-    if (c->m_116C - pos.y > g_k3A7964) {
-        table->m_rng.Int();
-        float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
-        if ((v - 8000.0f) * (1.0f / 17000.0f) > r)
-            SetPartTarget((const CPartVec3 *)&pos, car);
-    }
-}
-
-// ---- 0x10EC10: point the part target at the car, then start the crash-sound/rumble slots ----
-// The car as 0x10E690 sees it (placeholder view; offsets from the disassembly).
-struct SCrashPartView { char pad000[0x370]; float m_370; char pad374[0x1015 - 0x374]; unsigned char m_flags; unsigned char m_dirty; };
-struct SCrashCarView
-{
-    char            pad000[0x70];
-    CMatrix         m_70;               // +0x70
-    CVec4           m_vel;              // +0xB0 (speed in w)
-    char            padC0[0x1D0 - 0xC0];
-    CVec4           m_hi;               // +0x1D0
-    CVec4           m_lo;               // +0x1E0
-    char            pad1F0[0x204 - 0x1F0];
-    CMatrix        *m_matrix;           // +0x204
-    char            pad208[0xCC4 - 0x208];
-    SCrashPartView *m_part;             // +0xCC4
-    char            padCC8[0x2420 - 0xCC8];
-    int             m_slot;             // +0x2420
-    char            pad2424[0x242A - 0x2424];
-    unsigned char   m_idx;              // +0x242A
-    char            pad242B[0x3A74 - 0x242B];
-    float           m_boostTime;        // +0x3A74
-};
-#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70 (one per traffic index)
-
-static __forceinline bool CrashRand(CRandom *rng, float below)
-{
-    rng->Int();
-    return (float)(unsigned)rng->a * g_breakerRandScale < below;
-}
-
-// The tail draw of 0x10E690: the threshold is the mean of two terms, computed on the x87 stack before the generator step.
-// `p += b * 0.5f` as its own statement keeps the game's two multiplies (one expression folds to `(a + b) * 0.5f`).
-static __forceinline bool CrashRandMix(CRandom *rng, float a, float b)
-{
-    float p = a * 0.5f;
-    p += b * 0.5f;
-    rng->Int();
-    return p >= (float)(unsigned)rng->a * g_breakerRandScale;
-}
-
-// The game's 0x10E690 holds CVec4 temporaries and still passes 0x10EC10's `this` in EBX. A direct call from a body
-// with any 16-aligned value (even an __m128 expression) re-homes that EBX on the stack under LTCG; a call made from a
-// forceinline wrapper with no aligned object of its own does not (esc44: the pre-inlining direct caller decides).
-static __forceinline void CrashStartPart(SCrashCarView *dyn, const CVec4 *vel, CRandom *rng, float limit)
-{
-    ((SCrashCar *)dyn)->Func_10EC10((const CPartVec3 *)vel, (int)rng, limit, false);
-}
-
-// A vector over a scalar (the divisor by value: the game keeps the tested speed in XMM1 and stores a copy for the splat).
-static __forceinline CVec4 Vec4Div(const CVec4 &a, float s)
-{
-    CVec4 r;
-    r.v = _mm_div_ps(a.v, _mm_load1_ps(&s));
-    return r;
-}
-
-// A box's two corners: one 32-byte local, which VC places above the 16-byte ones.
-struct SHitBox { CVec4 hi, lo; };
-
-// `at` by pointer (a reference costs the match); the temporary it points at lives until the end of the caller's statement.
-static __forceinline void SubBoxCentre(CVec4 &out, const CVec4 *at, const SHitBox &box)
-{
-    float half = 0.5f;
-    out.v = _mm_sub_ps(at->v, _mm_mul_ps(_mm_add_ps(box.hi.v, box.lo.v), _mm_load1_ps(&half)));
-}
-
-// h9v 2 -> MATCH: the box copies are one {hi, lo} struct, and direction, TransformPoint result and offset are separate
-// locals that share the slot below it. The copies go through `.v`: in the whole-program link operator= was called.
-// FUNCTION: 0x0010e690 (history: h8v 57 -> 2: the tail draw's mean summed in two statements (57 -> 17), oth->m_matrix read
-// into a local before the TransformPoint call (17 -> 2: ends the register rotation). h3c 134 -> 67: `oth` set in each arm of the both-dynamic test (carA is no longer spilled: 44 points), a
-// `spd` local read inside the id test and tested before it is divided by, the 0.5f splat written out; left: dyn->m_matrix is loaded above the
-// speed division (that starts an EAX/ECX rotation), TransformPoint's result temp has its own slot (frame 0x68 for 0x58; `CVec4 rel =
-// TransformPoint(..)` with a separate direction vector gives 0x58 but puts that vector in lo's slot: 97), and the two halves of the last
-// threshold are folded to one fmul (LerpF, weights as arguments, / 2.0f, doubles, casts: no gain).
-// w50a 163 -> 134:one CVec4 `rel` for the velocity direction, the transformed point and the offset
-// (`rel = TransformPoint(..); rel = Vec4Sub(rel, ..)`): the frame's vector slots now follow the game's (rel at [esp+0x38], hi 0x44, lo 0x58;
-// stack-slot rows 9 -> 3, insns 349 = game); `CVec4 rel = TransformPoint(..)` + separate v 156 (v shares lo's slot), v in a block 156, hi/lo copies
-// first 214-217, dyn/oth initialised at the declaration 461, `mb` local for the second shift 206; left: the TransformPoint result goes through a
-// temporary at [esp+0x68] (game: straight into rel's slot), carA spilled to [esp+0x18] because the first shift temp takes EDX (game: EBX, carA stays in EDX),
-// carA/carB loaded before the first comiss (game: between the comiss and the jbe). esc458 623 -> 163:the selection as `if (aStatic) {..} else if (!bStatic) { both dynamic; goto tail; } else {..}`
-// (the old `else { dyn=..; if (!bStatic) {..goto tail;} }` put the both-dynamic block at the function end: 508 -> 194),
-// hi/lo copied with `.v` (movaps, not the copy-construct's four dword moves), MinF clamps, the speed divide through
-// _mm_load1_ps(&spd), the CrashRand thresholds as argument expressions (623 -> 607), `CVec4 tp = TransformPoint(..)`
-// before Vec4Sub (the game calls TransformPoint before it sums hi + lo: 194 -> 163; a const reference is the same);
-// left: ours spills carA ([esp+0x18], frame 0x68 vs 0x58) because the both-dynamic `1 << carB->m_slot` temp takes EDX
-// where the game uses EBX, and the tail folds `fval * 0.5f + local58 * 0.5f` into one multiply (game: two fmuls; two
-// named halves 203, worse); no better: the state tests through a `return s==2||s==0||s==1` helper (same), `spd` hoisted above the
-// id test (178))
-void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
-{
-    char sa = hit->m_a->m_state;
-    bool aStatic = sa == 2 || sa == 0 || sa == 1;
-    char sb = hit->m_b->m_state;
-    bool bStatic = sb == 2 || sb == 0 || sb == 1;
-    SCrashCarView *carA = hit->m_a->m_car;
-    SCrashCarView *carB = hit->m_b->m_car;
-    SCrashCarView *dyn, *oth;
-    float local58, fval;
-    if (hit->m_energy > 5000.0f) {
-        float e = (hit->m_energy - 5000.0f) * 4e-05f;
-        if (aStatic || ((1 << carA->m_slot) & 2)) {
-            if (CrashRand(rng, carA->m_part->m_370 - 0.5f) && CrashRand(rng, e))
-                carA->m_part->m_dirty |= 0xF0;
-        }
-        if (bStatic || ((1 << carB->m_slot) & 2)) {
-            if (CrashRand(rng, carB->m_part->m_370 - 0.5f) && CrashRand(rng, e))
-                carB->m_part->m_dirty |= 0xF0;
-        }
-    }
-    if (aStatic) {
-        if (bStatic)
-            return;
-        dyn = carB;
-        oth = carA;
-    } else if (!bStatic) {
-        unsigned ma = 1u << carA->m_slot;
-        if ((ma & 0x930) == 0 || ((1 << carB->m_slot) & 2) == 0) {
-            if (((1 << carB->m_slot) & 0x930) == 0)
-                return;
-            if ((ma & 2) == 0)
-                return;
-            oth = carA;
-        } else {
-            oth = carB;
-        }
-        local58 = (hit->m_energy - 20000.0f) * 2.5e-05f;
-        fval = (oth->m_part->m_370 - 0.5f) * 2.0f;
-        goto tail;
-    } else {
-        dyn = carA;
-        oth = carB;
-    }
-    if (((1 << dyn->m_slot) & 0x930) == 0)
-        return;
-    if (g_trafficCarIds[dyn->m_idx] == 0x77042838671E0800ULL) {
-        float spd = oth->m_vel.w;
-        if (spd > 31.2861118f && hit->m_energy > 2400.0f) {
-            float f = (hit->m_energy - 2400.0f) * 5.6818182e-05f;
-            float c = Abs(Vec4Div(oth->m_vel, spd).Dot(dyn->m_matrix->row[2]));
-            SHitBox box;
-            box.hi.v = dyn->m_hi.v;
-            box.lo.v = dyn->m_lo.v;
-            CMatrix *om = oth->m_matrix;
-            CVec4 rel;              // the other car's offset from the box centre
-            SubBoxCentre(rel, &TransformPoint(dyn->m_70, om->row[3]), box);
-            float fa = Abs(rel.z);
-            float f1 = MinF(f, 1.0f);
-            float f2 = MinF(f, 1.0f);
-            float score = ((1.0f - (1.0f / ((box.hi.z - box.lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
-            if (g_game.IsShowingReplay())
-                score *= 8.0f;
-            if (rng->Float() < score) {
-                CrashStartPart(dyn, &box.hi, rng, rel.z);
-                if (!g_game.IsShowingReplay())
-                    return;
-                if (g_fe_5A3759)
-                    return;
-                oth->m_boostTime = g_worldTime;
-                return;
-            }
-        }
-    }
-    local58 = (hit->m_energy - 10000.0f) * 2e-05f;
-    fval = (oth->m_part->m_370 - 0.4f) * 1.6666666f;
-tail:
-    if ((oth->m_part->m_flags & 0x10) == 0 && CrashRandMix(rng, fval, local58))
-        SetPartTarget(&hit->m_pos, (CVehicle *)oth);
-}
-
-// FUNCTION: 0x0010ec10
-void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool noNet)
-{
-    CONV_STACK(unused);
-    SetPartTarget((const CPartVec3 *)&m_matrix->row[3], (CVehicle *)this);
-    if (g_game.IsShowingReplay()) {
-        CVec4 buf;
-        CarMgrCall((CCarMgr *)&g_carMgr, (CCarView *)this, 1, 0);
-        if (!noNet)
-            g_netSession.Func_10C5B0(m_2429);
-        if (g_fe_5A3759) {
-            buf = g_40ADF0;
-            ((CSlotCar *)this)->Func_125100(0x10, 0.5f, &buf);
-        } else if (limit > ((const float *)vel)[2] * 0.3f) {
-            buf = g_40ADF0;
-            ((CSlotCar *)this)->Func_125100(1, 0.5f, &buf);
-            if (m_2428) {
-                buf = g_40ADF0;
-                m_towed->Func_125100(2, 0.5f, &buf);
-            }
-        } else if (limit > ((const float *)vel)[2] * -0.3f) {
-            buf = g_40ADF0;
-            ((CSlotCar *)this)->Func_125100(0x10, 0.5f, &buf);
-        } else {
-            buf = g_40ADF0;
-            ((CSlotCar *)this)->Func_125100(2, 0.5f, &buf);
-        }
-        if (m_2428)
-            ((CCarView *)this)->ReleaseTowed();
-    }
 }
 
 // ---- p301_vehi: 0x10CD10 ----
@@ -891,10 +439,232 @@ void __stdcall Func_10D1C0(CRecordTable *table, float dt)
 }
 #pragma inline_depth()
 
-// ---- The crash start (round 51 draft; esc685: built everywhere, stand-ins in harness/vehicle/crashprops.esc685.cpp). ----
-#include "race/playerflow.h"
-#include "game/gameobj.h"
-#include "render/water.h"
+// The game calls CVec4::Dot (0x13C60) out of line for 0x10D490's `dist` only: under inline_depth(1) the header
+// inlines expand, the Dot inside this wrapper sits at depth 2 and stays a call (playercarrumble's WheelDot, esc265).
+#pragma inline_depth(0)
+static inline float FlowDot(const CVec4 *a, const CVec4 &b)
+{
+    return a->Dot(b);
+}
+
+#pragma inline_depth(1)
+// A car's position t seconds ahead at its present velocity (0x10D490 asks for 1.0f: the `* 1.0f` in the game's
+// code is this parameter). One expression, so the position row is loaded after the product.
+static __forceinline CVec4 FlowPredict(const CFlowCarView *c, float t)
+{
+    float s = t;
+    CVec4 r;
+    r.v = _mm_add_ps(c->m_matrix->row[3].v, _mm_mul_ps(c->m_vel.v, _mm_load1_ps(&s)));
+    return r;
+}
+// FUNCTION: 0x0010d490 (f4a 15 -> MATCH: `d = FlowPredict(target, 1.0f); d -= m->row[3]` (15 -> 8: the target's row is loaded after the product and m's row before it; 9 forms with the header operators and Vec4Add/Vec4Sub stayed 15-29, the helper with a `CVec4 r(row3)` copy first 172), and the last arm's `f = rng->Float(); f = f * 0.25f;` as two statements (8 -> 0: the fmul then follows the m_steer compare; `Float() / 4.0f`, `*=`, a steer local 8, if/else arms 45-59). Earlier: w23a 202 -> 15: CRandom::Float stand-in is the real leaf body (harness/vehicle/crashprops.p301.cpp; the opaque g_fp301 call let ours keep r1 on the x87 stack across the 2nd Float call, the game spills it: 202 -> 133), `lim = min(lim, k*0.5)` written as `if (k * 0.5f < lim) lim = k * 0.5f` (k*0.5 used twice keeps `half`/`k` before the speed test: 158), the wheel scan a plain `for (w < car->m_numWheels)` and `if (allOn == true)` (-> 133 .. 84 .. 19), the last two Func_125100 calls use `car->m_matrix->row[1]` (re-read after the calls, not `m`), the 75/15 exit as `!(Abs(a) > 75) && !(dist < 15)`, `CVec4 d(row3); d += vel*1.0f; d -= m->row[3]`; left (15): the game loads m->row[3] before the 1.0f temp (xmm1/xmm2 swap in the first block) and delays the x87 `fmul 0.25` of the last arm after the m_steer compare (ours multiplies at once); earlier note: first draft: structure/callees/constants written from the disassembly; differs: the game calls CVec4::Dot (0x13C60) out of line for `dist` and keeps m in a stack slot, ours inlines it; rng is loaded at entry (game: just before the Float call); g_flowTune[3] is hoisted into XMM1 in the game; tried: CONV_STACK(rng), /d2 inliner thresholds (made it worse for the TU, removed); esc180: one Abs(a) test guarding both turn arms with m_steer re-read per use (462 -> 408), an x87-returning CRandom::Float stand-in (408 -> 350); esc438: 350 -> 202: the first Dot through FlowDot (defined under inline_depth(0), so its own body keeps the call; the function under inline_depth(1)): 269; g_flowTune[3] in one `maxSteer` local: 265; CONV_EXPOSE(a) (the game re-reads a from its slot): 223; `half` named before `+ 0.5f` (else (x+1)*0.5): 211; speed = m_vel.w local and `r1 = Float() - 0.5f`: 205; `!(dist < 15)`: 202. Left: the game computes k before the `speed < g_flowTune[0]` test (ours sinks it into the if), 0.5 held in XMM3; the towed arm's r1 kept in a slot; best score 202)
+void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt)
+{
+    CONV_STACK(rng);
+    if (car->m_2428)
+        return;
+    CMatrix *m = car->m_matrix;
+    CFlowCarView *target = (CFlowCarView *)mark->i4;
+    if (target && car->m_follow == 1) {
+        CVec4 d = FlowPredict(target, 1.0f);
+        d -= m->row[3];
+        float dist = FlowDot(&m->row[2], d);
+        float angle = SignedAngleAbout(&d, &m->row[2], &m->row[1]);
+        if (angle > 180.0f)
+            angle -= 360.0f;
+        float a = (rng->Float() - 0.5f) * 10.0f + angle;
+        float nv;
+        float maxSteer = g_flowTune[3];         // esc438: one load (the game keeps it in XMM1), 269 -> 265
+        CONV_EXPOSE(a);                         // esc438: the game keeps `a` in its stack slot (re-read per test): 265 -> 223
+        if (dist < 15.0f) {
+            if (a > 0.0f && car->m_steer < maxSteer)
+                nv = car->m_steer + g_flowTune[1];
+            else if (a < 0.0f && 0.0f - maxSteer < car->m_steer)
+                nv = car->m_steer - g_flowTune[1];
+            else
+                nv = car->m_steer * krSteerDamping;
+        } else if (Abs(a) > 10.0f) {
+            if (a > 0.0f && 0.0f - maxSteer < car->m_steer)
+                nv = car->m_steer - g_flowTune[2];
+            else if (a < 0.0f && car->m_steer < maxSteer)
+                nv = car->m_steer + g_flowTune[2];
+            else
+                nv = car->m_steer * krSteerDamping;
+        } else
+            nv = car->m_steer * krSteerDamping;
+        car->m_steer = nv;
+        float half = (maxSteer - Abs(nv)) / maxSteer * 0.5f;   // esc435: named, else VC folds to (x + 1) * 0.5
+        float k = half + 0.5f;
+        float speed = car->m_vel.w;
+        if (speed < g_flowTune[0]) {
+            float lim = g_flowTune[0] - speed;
+            if (k * 0.5f < lim)
+                lim = k * 0.5f;
+            CVec4 v = car->m_up;
+            v = v * (lim + speed);
+            ((CVehicle *)car)->SetVelocity(v);
+        }
+        if (mark->b9)
+            return;
+        if (car->m_towed) {
+            if (!(dist < 15.0f))                // the game's `comiss 15,dist; jbe` (202; `dist >= 15` 205)
+                return;
+            car->m_follow = 0;
+            mark->i4 = 0;
+            float r1 = rng->Float() - 0.5f;
+            float r2 = rng->Float();
+            float f = r2 * 0.4f;
+            if (r1 < 0.0f)
+                f = f * -1.0f;
+            ((CSlotCar *)car->m_towed)->Func_125100(0x40, f, ((CFlowCarView *)car->m_towed)->m_matrix);
+            mark->b9 = true;
+            mark->b8 = true;
+            return;
+        }
+        if (!(Abs(a) > 75.0f) && !(dist < 15.0f))
+            return;
+        car->m_follow = 0;
+        mark->i4 = 0;
+        float f = rng->Float();
+        f = f * 0.25f;                          // f4a: its own statement (the game multiplies after the m_steer compare)
+        if (car->m_steer > 0.0f)
+            f = f * -1.0f;
+        ((CSlotCar *)car)->Func_125100(0x40, f, car->m_matrix);
+        mark->b9 = true;
+        return;
+    }
+    float timer;
+    bool allOn = true;
+    for (int w = 0; w < car->m_numWheels; w++)
+        if (car->m_wheels[w].m_flag == 0)
+            allOn = false;
+    if (allOn == true)
+        timer = mark->f0 + dt;
+    else
+        timer = 0.0f;
+    mark->f0 = timer;
+    if (!mark->b8 && timer > 0.5f) {
+        CVec4 v(car->m_vel.v);
+        float s = Abs(m->row[0].Dot(v));
+        if (s > 5.0f) {
+            float angle = SignedAngleAbout(&v, &m->row[2], &m->row[1]);
+            if (angle > 180.0f)
+                angle -= 360.0f;
+            float amp = ClampF(s * 0.05f, 0.4f, 1.0f);
+            if (angle > 60.0f && angle < 120.0f) {
+                ((CSlotCar *)car)->Func_125100(4, amp, &car->m_matrix->row[1]);
+                mark->b8 = true;
+                return;
+            }
+            if (angle < -60.0f && angle > -120.0f) {
+                ((CSlotCar *)car)->Func_125100(8, amp, &car->m_matrix->row[1]);
+                mark->b8 = true;
+            }
+        }
+    }
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x0010d9e0
+void __stdcall Func_10D9E0(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge)
+{
+    CVec4 dead;
+    float u = (pt->x - box[1].x) / (box->x - box[1].x);
+    float v = (pt->z - box[1].z) / (box->z - box[1].z);
+    float ru = 1.0f - u;
+    if (v > u) {
+        if (v > ru) *quadrant = 0; else *quadrant = 2;
+    } else {
+        if (v > ru) *quadrant = 3; else *quadrant = 1;
+    }
+    *edge = 0;
+    if (krCornerShare > u) {
+        if (krCornerShare > v)
+            *edge = 2;
+        else if (v > 0.7f)
+            *edge = 1;
+    } else if (u > 0.7f) {
+        if (krCornerShare > v)
+            *edge = 4;
+        else if (v > 0.7f)
+            *edge = 3;
+    }
+}
+
+#pragma inline_depth(0)
+// FUNCTION: 0x0010dac0
+// Applies the mode's float of a crash object to a car view (modes 1-5), or places a point (mode 6);
+// returns false for any other mode. flags = ECX, pts = EDX, obj/car/m on the stack.
+bool __stdcall Func_10DAC0(int flags, const CVec4 *pts, SCrashModeObj *obj, CCarView *car, CMatrix *m)
+{
+    CONV_STACK(obj);
+    switch (obj->m_mode) {
+    case 1: {
+        float v = obj->m_f57C;
+        car->Func_125380(flags | 1, v, 0);
+        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
+        return true;
+    }
+    case 2: {
+        float v = obj->m_f580;
+        car->Func_125380(flags | 2, v, 0);
+        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
+        return true;
+    }
+    case 3: {
+        float v = obj->m_f584;
+        car->Func_125380(flags, v, 0);
+        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
+        return true;
+    }
+    case 4: {
+        float v = obj->m_f588;
+        car->Func_125380(1, v, 0);
+        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
+        return true;
+    }
+    case 5: {
+        float v = obj->m_f58C;
+        car->Func_125380(2, v, 0);
+        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
+        return true;
+    }
+    case 6: {
+        CVec4 q, p;
+        float dx = pts[0].x - pts[1].x;
+        float dy = pts[0].y - pts[1].y;
+        q.y = dy;
+        q.x = dx;
+        q.z = dx;
+        p.x = 0.0f;
+        p.y = 0.0f;
+        p.z = pts[0].x;
+        p.v = TransformPoint(*m, p).v;
+        car->Func_125490(&q, &p, &m->row[2]);
+        return true;
+    }
+    }
+    return false;
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x0010dca0
+void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+{
+    CONV_STACK(car);    // the game loads car from the stack (memory-homed; no code)
+    CSessionMode *mode = *(CSessionMode **)((char *)g_session + 0x1B8);
+    if (!mode->IsReplayLike()) {
+        if (g_session) {
+            void *m = *(void **)((char *)g_session + 0x1B8);
+            if (m == (char *)&g_game + 0x2DB54 || m == (char *)&g_game + 0x2DC04 || m == g_modeA)
+                goto usePlayerSlot;
+        }
+        car->Func_10DD20(table, zeroB, slot, zeroA);
+        return;
+    }
+usePlayerSlot:
+    car->Func_10DD20(table, zeroB, *(signed char *)(*(char **)((char *)car + 0x13F4) + 0x19BC), zeroA);
+}
 template <class T> static inline T &CrashAt(const void *p, int off) { return *(T *)((char *)p + off); }
 
 // The game mode's virtual slot 18 (+0x48) and the car's slot 2 (+8: CVehicle::Func_11FC60, or 0x118E30 for the
@@ -1019,7 +789,7 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
                 if (ang > 45.0f && 135.0f > ang)
                     rec->side = 1;
             }
-            if (CrashAt<float>(c, 0xBC) * 2.2369363f > 130.0f)
+            if (CrashAt<float>(c, 0xBC) * 2.2369363f > krBreakUpMph)
                 rec->fast = 1;
             else
                 rec->fast = 0;
@@ -1069,7 +839,7 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
             if (50.0f > CrashAt<float>(c, 0xBC) && (unsigned)rng->Next() % 5 == 0 && fwd->Dot(v) > 0.9f) {
                 flags = 0.0f > fwd->Dot(v) ? 1 : 2;
                 float s = ((CRandom *)t)->Float();
-                b = ClampF(s + s, 1.0f, 2.0f);
+                b = ClampF(s + s, 1.0f, krMaxBreakUpScale);
                 ((CCarView *)c)->Func_125380(flags, b, 0);
                 goto tail;
             }
@@ -1155,7 +925,7 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
 tail:
     if (CrashAt<int>(racer, 0x1920) == 2) {
         rec->time = replay ? 15.0f : 7.0f;
-        rec->f2C = 0.25f;
+        rec->f2C = krBombShare;
         rec->f38 = 0.0f;
         rec->i30 = 0;
         rec->i34 = 0;
@@ -1163,11 +933,11 @@ tail:
     } else {
         float tm;
         if (replay)
-            tm = g_game.Is390() ? 17.0f : 15.0f;
+            tm = g_game.Is390() ? krBombTime50Hz : krBombTime;
         else
-            tm = 3.0f;
+            tm = krShortBombTime;
         rec->time = tm;
-        rec->f2C = 0.25f;
+        rec->f2C = krBombShare;
         rec->f38 = 0.0f;
         rec->i30 = 0;
         rec->i34 = 0;
@@ -1175,6 +945,294 @@ tail:
     }
     if (CrashAt<int>(racer, 0x1920) == 0)
         ((IMvpCrashFlow *)&g_playerFlows[CrashAt<int>(racer, 0x27D0)])->Slot3(0x13, rec);
+}
+
+// FUNCTION: 0x0010e510
+void CCrashState::CopyTo(CCrashState *out) const
+{
+    out->a.v = a.v;
+    out->b.v = b.v;
+    out->c.v = c.v;
+    out->s30 = s30;
+    out->i34 = i34;
+    out->i38 = i38;
+    out->d.v = d.v;
+    out->e.v = e.v;
+}
+
+// FUNCTION: 0x0010e550
+void ClearRecordSpeed(int index, CCrashRecords *records)
+{
+    records->rec[index].f[0] = -1.0f;
+    Func_114D10(&g_carMgr, index);
+}
+
+// FUNCTION: 0x0010e580
+void Func_10E580(CRecordTable *table, ICrashSlotOwner *owner, int index)
+{
+    owner->ResetSlot(index, 0);
+    table->rec[index].f[2] = 1.0f;
+    CFlowMark *m = &table->marks[g_hudCarCount];
+    m->i4 = 0;
+    m->f0 = 0.0f;
+    m->b9 = false;
+    m->bA = true;
+    table->m_rng.Int();
+    float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
+    if (r > 0.5f)
+        m->b8 = true;
+    else
+        m->b8 = false;
+}
+
+// FUNCTION: 0x0010e610
+// (history: was NONMATCHING: ours does `or byte ptr [eax+0x1015],0x18` where the game loads the flag byte into BL, loads the time into XMM0, then ors and stores; tried: struct copy, int fields, float/flags locals, second pointer copy, time store before flags, raw unsigned char* flags, raw int* target at +0x1000 (16 -> 12), bitfield view of +0x1015/+0x1016 (35, worse); suspect: the flag RMW is a separate load/or/store through a local or an inline helper; best score 12)
+void SetPartTarget(const CPartVec3 *target, CVehicle *car)
+{
+    CPartState *s = (CPartState *)car->m_partState;
+    int *t = (int *)((char *)s + 0x1000);
+    t[0] = ((const int *)target)[0];
+    t[1] = ((const int *)target)[1];
+    t[2] = ((const int *)target)[2];
+    float time = g_worldTime;
+    s->m_flags |= 0x18;
+    s->m_targetTime = time;
+    ((CPartState *)car->m_partState)->m_dirty |= 0xF0;
+    s->m_flags &= 0xF9;
+    if (2 != s->m_mode) {
+        s->m_mode = 2;
+        s->m_flags |= 1;
+    }
+}
+
+// ---- 0x10EC10: point the part target at the car, then start the crash-sound/rumble slots ----
+// The car as 0x10E690 sees it (placeholder view; offsets from the disassembly).
+struct SCrashPartView { char pad000[0x370]; float m_370; char pad374[0x1015 - 0x374]; unsigned char m_flags; unsigned char m_dirty; };
+struct SCrashCarView
+{
+    char            pad000[0x70];
+    CMatrix         m_70;               // +0x70
+    CVec4           m_vel;              // +0xB0 (speed in w)
+    char            padC0[0x1D0 - 0xC0];
+    CVec4           m_hi;               // +0x1D0
+    CVec4           m_lo;               // +0x1E0
+    char            pad1F0[0x204 - 0x1F0];
+    CMatrix        *m_matrix;           // +0x204
+    char            pad208[0xCC4 - 0x208];
+    SCrashPartView *m_part;             // +0xCC4
+    char            padCC8[0x2420 - 0xCC8];
+    int             m_slot;             // +0x2420
+    char            pad2424[0x242A - 0x2424];
+    unsigned char   m_idx;              // +0x242A
+    char            pad242B[0x3A74 - 0x242B];
+    float           m_boostTime;        // +0x3A74
+};
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70 (one per traffic index)
+
+static __forceinline bool CrashRand(CRandom *rng, float below)
+{
+    rng->Int();
+    return (float)(unsigned)rng->a * g_breakerRandScale < below;
+}
+
+// The tail draw of 0x10E690: the threshold is the mean of two terms, computed on the x87 stack before the generator step.
+// `p += b * 0.5f` as its own statement keeps the game's two multiplies (one expression folds to `(a + b) * 0.5f`).
+static __forceinline bool CrashRandMix(CRandom *rng, float a, float b)
+{
+    float p = a * 0.5f;
+    p += b * 0.5f;
+    rng->Int();
+    return p >= (float)(unsigned)rng->a * g_breakerRandScale;
+}
+
+// The game's 0x10E690 holds CVec4 temporaries and still passes 0x10EC10's `this` in EBX. A direct call from a body
+// with any 16-aligned value (even an __m128 expression) re-homes that EBX on the stack under LTCG; a call made from a
+// forceinline wrapper with no aligned object of its own does not (esc44: the pre-inlining direct caller decides).
+static __forceinline void CrashStartPart(SCrashCarView *dyn, const CVec4 *vel, CRandom *rng, float limit)
+{
+    ((SCrashCar *)dyn)->Func_10EC10((const CPartVec3 *)vel, (int)rng, limit, false);
+}
+
+// A vector over a scalar (the divisor by value: the game keeps the tested speed in XMM1 and stores a copy for the splat).
+static __forceinline CVec4 Vec4Div(const CVec4 &a, float s)
+{
+    CVec4 r;
+    r.v = _mm_div_ps(a.v, _mm_load1_ps(&s));
+    return r;
+}
+
+// A box's two corners: one 32-byte local, which VC places above the 16-byte ones.
+struct SHitBox { CVec4 hi, lo; };
+
+// `at` by pointer (a reference costs the match); the temporary it points at lives until the end of the caller's statement.
+static __forceinline void SubBoxCentre(CVec4 &out, const CVec4 *at, const SHitBox &box)
+{
+    float half = 0.5f;
+    out.v = _mm_sub_ps(at->v, _mm_mul_ps(_mm_add_ps(box.hi.v, box.lo.v), _mm_load1_ps(&half)));
+}
+
+// h9v 2 -> MATCH: the box copies are one {hi, lo} struct, and direction, TransformPoint result and offset are separate
+// locals that share the slot below it. The copies go through `.v`: in the whole-program link operator= was called.
+// FUNCTION: 0x0010e690 (history: h8v 57 -> 2: the tail draw's mean summed in two statements (57 -> 17), oth->m_matrix read
+// into a local before the TransformPoint call (17 -> 2: ends the register rotation). h3c 134 -> 67: `oth` set in each arm of the both-dynamic test (carA is no longer spilled: 44 points), a
+// `spd` local read inside the id test and tested before it is divided by, the 0.5f splat written out; left: dyn->m_matrix is loaded above the
+// speed division (that starts an EAX/ECX rotation), TransformPoint's result temp has its own slot (frame 0x68 for 0x58; `CVec4 rel =
+// TransformPoint(..)` with a separate direction vector gives 0x58 but puts that vector in lo's slot: 97), and the two halves of the last
+// threshold are folded to one fmul (LerpF, weights as arguments, / 2.0f, doubles, casts: no gain).
+// w50a 163 -> 134:one CVec4 `rel` for the velocity direction, the transformed point and the offset
+// (`rel = TransformPoint(..); rel = Vec4Sub(rel, ..)`): the frame's vector slots now follow the game's (rel at [esp+0x38], hi 0x44, lo 0x58;
+// stack-slot rows 9 -> 3, insns 349 = game); `CVec4 rel = TransformPoint(..)` + separate v 156 (v shares lo's slot), v in a block 156, hi/lo copies
+// first 214-217, dyn/oth initialised at the declaration 461, `mb` local for the second shift 206; left: the TransformPoint result goes through a
+// temporary at [esp+0x68] (game: straight into rel's slot), carA spilled to [esp+0x18] because the first shift temp takes EDX (game: EBX, carA stays in EDX),
+// carA/carB loaded before the first comiss (game: between the comiss and the jbe). esc458 623 -> 163:the selection as `if (aStatic) {..} else if (!bStatic) { both dynamic; goto tail; } else {..}`
+// (the old `else { dyn=..; if (!bStatic) {..goto tail;} }` put the both-dynamic block at the function end: 508 -> 194),
+// hi/lo copied with `.v` (movaps, not the copy-construct's four dword moves), MinF clamps, the speed divide through
+// _mm_load1_ps(&spd), the CrashRand thresholds as argument expressions (623 -> 607), `CVec4 tp = TransformPoint(..)`
+// before Vec4Sub (the game calls TransformPoint before it sums hi + lo: 194 -> 163; a const reference is the same);
+// left: ours spills carA ([esp+0x18], frame 0x68 vs 0x58) because the both-dynamic `1 << carB->m_slot` temp takes EDX
+// where the game uses EBX, and the tail folds `fval * 0.5f + local58 * 0.5f` into one multiply (game: two fmuls; two
+// named halves 203, worse); no better: the state tests through a `return s==2||s==0||s==1` helper (same), `spd` hoisted above the
+// id test (178))
+void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
+{
+    char sa = hit->m_a->m_state;
+    bool aStatic = sa == 2 || sa == 0 || sa == 1;
+    char sb = hit->m_b->m_state;
+    bool bStatic = sb == 2 || sb == 0 || sb == 1;
+    SCrashCarView *carA = hit->m_a->m_car;
+    SCrashCarView *carB = hit->m_b->m_car;
+    SCrashCarView *dyn, *oth;
+    float local58, fval;
+    if (hit->m_energy > krSmallHitEnergyMin) {
+        float e = (hit->m_energy - krSmallHitEnergyMin) * 4e-05f;
+        if (aStatic || ((1 << carA->m_slot) & 2)) {
+            if (CrashRand(rng, carA->m_part->m_370 - 0.5f) && CrashRand(rng, e))
+                carA->m_part->m_dirty |= 0xF0;
+        }
+        if (bStatic || ((1 << carB->m_slot) & 2)) {
+            if (CrashRand(rng, carB->m_part->m_370 - 0.5f) && CrashRand(rng, e))
+                carB->m_part->m_dirty |= 0xF0;
+        }
+    }
+    if (aStatic) {
+        if (bStatic)
+            return;
+        dyn = carB;
+        oth = carA;
+    } else if (!bStatic) {
+        unsigned ma = 1u << carA->m_slot;
+        if ((ma & 0x930) == 0 || ((1 << carB->m_slot) & 2) == 0) {
+            if (((1 << carB->m_slot) & 0x930) == 0)
+                return;
+            if ((ma & 2) == 0)
+                return;
+            oth = carA;
+        } else {
+            oth = carB;
+        }
+        local58 = (hit->m_energy - krPartEnergyMin) * 2.5e-05f;
+        fval = (oth->m_part->m_370 - 0.5f) * 2.0f;
+        goto tail;
+    } else {
+        dyn = carA;
+        oth = carB;
+    }
+    if (((1 << dyn->m_slot) & 0x930) == 0)
+        return;
+    if (g_trafficCarIds[dyn->m_idx] == 0x77042838671E0800ULL) {
+        float spd = oth->m_vel.w;
+        if (spd > krFastHitSpeed && hit->m_energy > krFastHitEnergyMin) {
+            float f = (hit->m_energy - krFastHitEnergyMin) * 5.6818182e-05f;
+            float c = Abs(Vec4Div(oth->m_vel, spd).Dot(dyn->m_matrix->row[2]));
+            SHitBox box;
+            box.hi.v = dyn->m_hi.v;
+            box.lo.v = dyn->m_lo.v;
+            CMatrix *om = oth->m_matrix;
+            CVec4 rel;              // the other car's offset from the box centre
+            SubBoxCentre(rel, &TransformPoint(dyn->m_70, om->row[3]), box);
+            float fa = Abs(rel.z);
+            float f1 = MinF(f, 1.0f);
+            float f2 = MinF(f, 1.0f);
+            float score = ((1.0f - (1.0f / ((box.hi.z - box.lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
+            if (g_game.IsShowingReplay())
+                score *= krHitScoreScale;
+            if (rng->Float() < score) {
+                CrashStartPart(dyn, &box.hi, rng, rel.z);
+                if (!g_game.IsShowingReplay())
+                    return;
+                if (g_fe_5A3759)
+                    return;
+                oth->m_boostTime = g_worldTime;
+                return;
+            }
+        }
+    }
+    local58 = (hit->m_energy - krHitEnergyMin) * 2e-05f;
+    fval = (oth->m_part->m_370 - krHitFlatMin) * 1.6666666f;
+tail:
+    if ((oth->m_part->m_flags & 0x10) == 0 && CrashRandMix(rng, fval, local58))
+        SetPartTarget(&hit->m_pos, (CVehicle *)oth);
+}
+
+// FUNCTION: 0x0010ec10
+void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool noNet)
+{
+    CONV_STACK(unused);
+    SetPartTarget((const CPartVec3 *)&m_matrix->row[3], (CVehicle *)this);
+    if (g_game.IsShowingReplay()) {
+        CVec4 buf;
+        CarMgrCall((CCarMgr *)&g_carMgr, (CCarView *)this, 1, 0);
+        if (!noNet)
+            g_netSession.Func_10C5B0(m_2429);
+        if (g_fe_5A3759) {
+            buf = g_40ADF0;
+            ((CSlotCar *)this)->Func_125100(0x10, 0.5f, &buf);
+        } else if (limit > ((const float *)vel)[2] * krSideHitShare) {
+            buf = g_40ADF0;
+            ((CSlotCar *)this)->Func_125100(1, 0.5f, &buf);
+            if (m_2428) {
+                buf = g_40ADF0;
+                m_towed->Func_125100(2, 0.5f, &buf);
+            }
+        } else if (limit > ((const float *)vel)[2] * -krSideHitShare) {
+            buf = g_40ADF0;
+            ((CSlotCar *)this)->Func_125100(0x10, 0.5f, &buf);
+        } else {
+            buf = g_40ADF0;
+            ((CSlotCar *)this)->Func_125100(2, 0.5f, &buf);
+        }
+        if (m_2428)
+            ((CCarView *)this)->ReleaseTowed();
+    }
+}
+
+// The car fields 0x10ED30 reads.
+struct SBreakCar
+{
+    char       pad000[0x160];
+    CVec4      m_160;               // +0x160 position
+    char       pad170[0x194 - 0x170];
+    float      m_194;               // +0x194
+    char       pad198[0xCC4 - 0x198];
+    CPartState *m_partState;        // +0xCC4
+    char       padCC8[0x116C - 0xCC8];
+    float      m_116C;              // +0x116C
+};
+
+// FUNCTION: 0x0010ed30
+void Func_10ED30(CRecordTable *table, CVehicle *car)
+{
+    SBreakCar *c = (SBreakCar *)car;
+    if (c->m_partState->m_flags & 0x10)
+        return;
+    float v = c->m_194;
+    CVec4 pos = c->m_160;
+    if (c->m_116C - pos.y > krDropHeight) {
+        table->m_rng.Int();
+        float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
+        if ((v - krLooseEnergyMin) * (1.0f / 17000.0f) > r)
+            SetPartTarget((const CPartVec3 *)&pos, car);
+    }
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

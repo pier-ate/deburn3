@@ -12,7 +12,7 @@ static void (*volatile g_promptClob)();
 static volatile int g_promptSink;
 static volatile float g_promptSinkF;
 CFrontEndRequest g_frontEndRequest;
-extern float g_fe_570510;
+float g_fe_570510; 
 extern CVec4 g_fe_4A32C0;
 void *volatile g_prompt4B0Esc[] = { &g_feFade.m_strings.m_next, &g_frontEndRequest, &g_fe_570510, &g_fe_4A32C0, &g_graphicsManager.m_font };
 

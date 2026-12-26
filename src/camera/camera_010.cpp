@@ -1,8 +1,37 @@
 // Engine-sound config relocation and engine-sound parameters (provisional; config/tu_split.csv tu 439,
 // 0x159470-0x1595A0). The CSV calls this camera; 0x1594E0 is really vehicle-audio support.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "audio/engineaudio.h"
 #include "core/rdataconst.h"            // g_k38994C
 #include "vehicle/carentity.h"
+
+// The file's own constants, in the game's order (row 430 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krThrottleHigh   = 0.8f;
+const float krThrottleFull   = 1.0f;
+extern const char kStageDataFile[] = "Stagedat.bgd"; // 0x003A0CB8: no reader found
+const float krThrottleClosed = 0.0f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants430(float r) { return r * krThrottleHigh + r * krThrottleClosed; }
 
 // FUNCTION: 0x00159470
 // this in EDI. Turns the self-relative offsets of the loaded block into pointers.
@@ -38,8 +67,8 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
         if (car->m_boosting) {
             if (throttle < g_k3A5600)
                 throttle = g_k3A5600;
-            else if (throttle > 1.0f)
-                throttle = 1.0f;
+            else if (throttle > krThrottleFull)
+                throttle = krThrottleFull;
         }
     } else {
         throttle = 0.0f;

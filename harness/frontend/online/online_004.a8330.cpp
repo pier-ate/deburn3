@@ -8,8 +8,8 @@
 #include "common/align.h"
 #include "audio/sfxplayer.h"
 
-extern CVec2 g_feScrollAnchor;
-extern float g_feScrollHeight;
+float g_feScrollAnchor; 
+
 void *volatile g_onl8330Escape[] = { &g_feFade.m_black, &g_feScrollAnchor, &g_feFade.m_texDict.m_textureId };
 static void (*volatile g_onl8330Clob)();
 static volatile int g_onl8330Sink[8];

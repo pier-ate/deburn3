@@ -1,7 +1,28 @@
 // Online option-list screen C_vt_003AC094 (config/tu_split.csv tu 269, 0xAE320-0xAF4D0,
 // .CRT$XCU segment 254: headers H1 H2 H3 H5 H4 H6).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/maths.h"
 #include "frontend/online/screens_C_vt_003AC094.h"
 #include "core/textbank.h"
@@ -25,6 +46,156 @@
 #include <string.h>
 #include <stdlib.h>
 #include "render/graphicsmgr.h"
+#include "core/inobject.h"
+#include "core/conv.h"
+#include "frontend/flow_p15.h"
+#include "frontend/felobby.h"
+#include "frontend/C_vt_003AB4C0.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next, RawAt
+#include "cg1/unicode.h"
+#include "cg1/lobbyclient.h"
+
+// The file's own constants, in the game's order (row 267 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krCellTextHeight  = 20.0f;
+const float krTitleTextHeight = 20.0f;
+extern const wchar_t kNoOptionText[] = L"---";  // 0x00394570 (p5x: a constant array in the game)
+
+const float krRowFade = krFadeLevel * (2.0f / 3.0f);                    // 0x0056F230 0.233333
+const float krIconSpan = krTilePixels * 7.0f;                           // 0x0056F208 112
+const float krPictureMiddleYB = krIconSpan * 0.5f;                      // 0x0056F1F4 56
+const float krValueRise = krTilePixels * 1.5f;                          // 0x0056F228 24
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants267(float r) { return r * krPopupWidth; }
+
+// ---- online_005.cpp until q2x (tools/filemerge.py) ----
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
+
+// The part of the lobby list screen that the menu uses.
+struct SListMenuView
+{
+    char       pad[0xC04];
+    CFeListPos list;                    // +0xC04
+    CMenuItem  items[2];                // +0xC08
+};
+typedef char CheckSize_SListMenuView[sizeof(SListMenuView) == 0xC18 ? 1 : -1];
+
+// FUNCTION: 0x000adfe0 ?OnlineListOpenOn@@YG_NPAXPBD@Z
+// esc141: the help text read into a local before the pos store (84 -> 52). esc143: the tracker tail tests
+// the request status itself (`int status = 1; ... status = GetRequestStatus(); if (status == 1)`): one
+// shared epilogue after the state=3 block as the game; a bool `started` gave a second epilogue (52) or a
+// setcc (30).
+// Opens the menu of the lobby list screen `screen` ("Searching" panel, one menu item, help bar and
+// prompt buttons) for the lobby name `name`, then asks the lobby tracker to start; the prompt
+// changes once the request is accepted.
+bool __stdcall OnlineListOpenOn(void *screen, const char *name)
+{
+    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
+        g_feFade.Reset();
+        g_feFade.m_19fd = false;
+    }
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
+    unsigned short **slots = &RawAt<unsigned short *>(screen, 0x5C);
+    int left = 6;
+    do {
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x10;
+        *slots = text;
+        slots++;
+    } while (--left);
+    slots = &RawAt<unsigned short *>(screen, 0x860);
+    left = 7;
+    do {
+        unsigned short *text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x18;
+        slots[-0x95] = text;
+        text = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x2C;
+        *slots = text;
+        slots++;
+    } while (--left);
+    unsigned short *nameText = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x20;
+    RawAt<unsigned short *>(screen, 0xC18) = nameText;
+    Utf8ToUnicode(name, nameText, 0x20);
+
+    SListMenuView *view = (SListMenuView *)screen;
+    CFeListPos *list = &view->list;
+    CMenuItem *items = view->items;
+    list->pos = 0;
+    list->count = 2;
+    items[0].text = g_textBank->strings[0x6D4 / 4];
+    items[0].enabled = false;
+    items[0].highlight = false;
+    view->items[1].text = g_textBank->strings[0x140 / 4];
+    view->items[1].enabled = false;
+    view->items[1].highlight = false;
+    g_widgetMgr.m_w0AC4.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, list, items, false, 156.0f, false);
+
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x338 / 4]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+
+    const unsigned short *help = g_textBank->strings[0x360 / 4];
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.text = help;
+    g_fe_46889C.list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+
+    const unsigned short *const *strings = g_textBank->strings;
+    const unsigned short *prompt = g_textBank->strings[0x2624 / 4];
+    const unsigned short *button1 = 0;
+    const unsigned short *button2 = 0;
+    if (g_promptButtons[0].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+    if (g_promptButtons[0].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+    g_widgetMgr.m_w0E70.SetPromptTexts(0, prompt, button1, button2, 0xF, false);
+
+    RawAt<char>(screen, 0xC1C) = 0;
+    int status = 1;                         // started unless the request is pending
+    if (LobbyTrackerGetRows(g_netSession.m_lobby.m_4b0) > 0) {
+        if (LobbyTrackerSetColumn(g_netSession.m_lobby.m_4b0, 0, name) == 0) {
+            CLobbyClient *lobby = &g_netSession.m_lobby;
+            lobby->m_busy = true;
+            lobby->m_aborted = false;
+            lobby->m_failed = false;
+            lobby->m_resultReady = false;
+            lobby->m_resultCount = 0;
+            lobby->m_4b4 = true;
+            status = lobby->GetRequestStatus();
+        } else {
+            g_netSession.m_lobby.m_4b4 = false;
+        }
+    }
+    if (status == 1) {
+        RawAt<char>(screen, 0xC1C) = 3;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        if (g_widgetMgr.m_w0AC4.m_active)
+            g_widgetMgr.m_w0AC4.Release();
+        if (g_widgetMgr.m_w49D0.m_active)
+            g_widgetMgr.m_w49D0.Func_ED140();
+        const unsigned short *const *strings2 = g_textBank->strings;
+        prompt = strings2[0x2748 / 4];
+        button1 = 0;
+        button2 = 0;
+        if (g_promptButtons[2].first <= 9)
+            button1 = strings2[g_buttonTextIds[g_promptButtons[2].first]];
+        if (g_promptButtons[2].second <= 9)
+            button2 = strings2[g_buttonTextIds[g_promptButtons[2].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(2, prompt, button1, button2, 0, false);
+    }
+    return true;
+}
+// ---- end of it ----
 
 // The caption text ids (0x3EB058, initialised data).
 static int s_captionIds[15] = { 0x4b0, 0x4b1, 0x4b4, 0x4ba, 0x4bc, 0x4be, 0x4bf, 0x4c5,
@@ -32,7 +203,6 @@ static int s_captionIds[15] = { 0x4b0, 0x4b1, 0x4b4, 0x4ba, 0x4bc, 0x4be, 0x4bf,
 
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
-extern const wchar_t kNoOptionText[] = L"---";  // 0x00394570 (p5x: a constant array in the game)
 
 // esc600: IntToWStr written in an inline candidate. The aligned Func_AE800 called it directly through
 // FORMAT_SIGNED, which took IntToWStr's dst out of EAX for the whole program (sublink string_001 + this TU; the
@@ -152,7 +322,7 @@ void COnlineScreen3AC094::Slot0()
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Release();
             g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 3);
-            g_widgetMgr.m_w0AC4.SetupDefault(&m_pos, (CMenuItem *)m_c08, g_fe_56F20C);
+            g_widgetMgr.m_w0AC4.SetupDefault(&m_pos, (CMenuItem *)m_c08, krMenuTotalWidth);
             Func_AE800();
             return;
         }
@@ -256,7 +426,7 @@ void COnlineScreen3AC094::Func_AE800()
             }
             m_cells[i * 2 + j].colour = g_feFade.colour;
             m_cells[i * 2 + j].text = text;
-            m_cells[i * 2 + j].height = 20.0f;
+            m_cells[i * 2 + j].height = krCellTextHeight;
             m_cells[i * 2 + j].font = g_graphicsManager.m_fontSmall;
             m_cells[i * 2 + j].style = 0;
         }
@@ -274,7 +444,7 @@ void COnlineScreen3AC094::Func_AE800()
         m_titleMark.pos = CVec2(0.0f, 0.0f);
         m_titleMark.font = g_graphicsManager.m_font;
         m_titleMark.scale = 1.0f;
-        m_titleMark.height = 20.0f;
+        m_titleMark.height = krTitleTextHeight;
         m_titleMark.a = -1;
         m_titleMark.b = -1;
         m_title.colour = g_feFade.colour;
@@ -297,7 +467,7 @@ void COnlineScreen3AC094::Func_AE800()
         for (char *p = name + 11; *p == ' ' && p >= name; p--)
             *p = 0;
         m_icon.colour = g_feFade.m_white;
-        m_icon.pivot = CVec2(g_fe_56F208, g_fe_56F1F4);
+        m_icon.pivot = CVec2(krIconSpan, krPictureMiddleYB);
         m_icon.m_18 = CVec2(1.0f, 0.5f);
         m_icon.m_20 = CVec2(0.0f, 0.0f);
         m_icon.m_28 = CVec2(1.0f, 1.0f);
@@ -492,18 +662,18 @@ bool COnlineScreen3AC094::Func_AF090()
             colour = g_feFade.m_selected;
         } else {
             colour = g_feFade.colour;
-            colour.w = 1.0f - AbsInt(i - 3) * g_fe_56F230;
+            colour.w = 1.0f - AbsInt(i - 3) * krRowFade;
         }
         m_cellA[i].pivot = CVec2(0.0f, 0.5f);
         m_cellA[i].colour = colour;
         m_cellA[i].text = m_text[i];
-        m_cellA[i].height = g_fe_56F228;
+        m_cellA[i].height = krValueRise;
         m_cellA[i].font = g_graphicsManager.m_fontSmall;
         m_cellA[i].style = 0;
         m_cellB[i].pivot = CVec2(1.0f, 0.5f);
         m_cellB[i].colour = colour;
         m_cellB[i].text = m_other[i];
-        m_cellB[i].height = g_fe_56F228;
+        m_cellB[i].height = krValueRise;
         m_cellB[i].font = g_graphicsManager.m_fontSmall;
         m_cellB[i].style = 0;
         m_list.rowArr[i].draw0 = (void *)DrawFeCellFitB;
@@ -562,7 +732,7 @@ void COnlineScreen3AC094::UpdateList()
             colour.x = 1.0f;
             colour.y = 1.0f;
             colour.z = 1.0f;
-            colour.w = 1.0f - AbsInt(i - 3) * g_fe_56F230;
+            colour.w = 1.0f - AbsInt(i - 3) * krRowFade;
             if (*sp)
                 (*sp)->colour = colour;
         } else {
@@ -580,16 +750,7 @@ void COnlineScreen3AC094::UpdateList()
     }
 }
 
-// ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
-// Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
-// address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-float g_fe_56F230 = 0.233333334f;                        // 0x0056f230 (initialiser 0x29C9C0)
-// ==== end datadefs ====
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_fe_56F20C = StartValue(640.0f);                  // 0x0056F20C
-float g_fe_56F208 = StartValue(112.0f);                  // 0x0056F208
-float g_fe_56F1F4 = g_fe_56F208 * 0.5f;                  // 0x0056F1F4
-float g_fe_56F228 = StartValue(24.0f);                   // 0x0056F228
 // ==== end of data ====

@@ -4,7 +4,27 @@
 // 0x3C390 (DrawShapePool: pool in EDI, time on the stack): per live particle, position =
 // p + v*t + g*t^2 (g = 0x3FBED0), rotation from XG 0x1CF251, two XG matrix multiplies (0x1CF153),
 // an inlined XGMatrixTranspose, vertex shader constants and an RW draw (0x1D7D30).
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "render/shapeparticles.h"
 #include "render/graphicsmgr.h"
 #include <xgmath.h>
@@ -12,7 +32,19 @@
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180)
 
 #include "core/vec4init.h"
-extern SVec4Init g_shapeGravity4Data;  // 0x003FBED0 (0, -9.8, 0, 0 style gravity vector)
+
+// The file's own constants, in the game's order (row 76 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krShapeFour      = 4.0f;
+const float kParticleGravity = -9.8f;
+const float krShapePointSix  = 0.6f;
+const float krShapeTintLimit = 0.2f;                                    // the most a tint component may be
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// (q8x: kParticleGravity is read by AddParticle 0x3C0D0, in render_013.cpp until the two are one file.)
+inline float UnplacedConstants76(float r) { return r * krShapeFour + r * kParticleGravity + r * krShapePointSix + r * krHalfFrame; }
+
+SVec4Init g_shapeGravity4Data = { 0.0f, -4.9f, 0.0f, -4.9f };    // 0x003FBED0 half the gravity, for the g * t^2 term
+CVec4F kParticleColourScale(0.5f, 0.5f, 0.5f, 0.0f);             // 0x003FBEE0 read by AddParticle (render_013.cpp)
 #define g_shapeGravity4 ((CVec4 &)g_shapeGravity4Data)
 extern "C" void RwXbDrawPrim(int type, int start, int count);   // 0x001D7D30 (RW draw, cdecl)
 
@@ -78,9 +110,9 @@ void DrawShapePool(CShapeParticlePool *pool, float time)
         XGMATRIX wvp;
         XGMatrixMultiply(&wvp, &world, (const XGMATRIX *)((char *)&g_graphicsManager + 0x580));
         XGMatrixTranspose(&wvp, &wvp);
-        float tz = MinF(tint.z, 0.2f);
-        float ty = MinF(tint.y, 0.2f);
-        float tx = MinF(tint.x, 0.2f);
+        float tz = MinF(tint.z, krShapeTintLimit);
+        float ty = MinF(tint.y, krShapeTintLimit);
+        float tx = MinF(tint.x, krShapeTintLimit);
         tint.x = tx;
         tint.y = ty;
         tint.z = tz;
@@ -100,7 +132,3 @@ void EndShapeParticleDraw()
     RwXbSetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/vec4init.h"
-SVec4Init g_shapeGravity4Data = { 0.0f, -4.9f, 0.0f, -4.9f }; // 0x003FBED0
-// ==== end of data ====

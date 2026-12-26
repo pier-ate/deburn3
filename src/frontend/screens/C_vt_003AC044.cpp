@@ -1,9 +1,34 @@
 // Front-end screens (config/tu_split.csv tu 178, 0x717B0-0x722C0: headers H1 H2 H3 H5 H4 H6 H7).
 // Only small pieces are decompiled so far.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 190 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants190(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
-#include "core/hconst/h7.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "frontend/widgetmgr.h"
@@ -55,280 +80,13 @@ static __forceinline void CarShowFillList(int cls, int mode, int sel, int n, boo
 static __forceinline void CarShowPageForward() { g_widgetMgr.m_w61C0.BeginPageForward(); }
 static __forceinline void CarShowPageBack() { g_widgetMgr.m_w61C0.BeginPageBack(); }
 
-// FUNCTION: 0x00071f30 ?FeSetScreenHeader@@YIXH_K@Z
-// f40b: matched by FormatOneString's parameter DECLARATION order (dst, fmt, arg). The callee's registers are the
-// same for every order (arg EAX, fmt ECX, dst EDX), but the caller's set-up follows the declaration order: with
-// (dst, arg, fmt) / (arg, dst, fmt) the fmt load took EAX and was copied to ECX after the heap store (30-36);
-// (fmt, dst, arg) matches too, (fmt, arg, dst) scores 6, (arg, fmt, dst) 36.
-// Sets the page header text (widget g_widgetMgr+0xA98, style 0xE) for the screen opened with `mode`
-// and `id` (Show 0x717B0 stores both): a lobby page title when an id is given, else a per-mode text.
-void __fastcall FeSetScreenHeader(int mode, CgsID id)
-{
-    switch (g_gameMode) {
-    case 0:
-    {
-        int textId = 0x16A;
-        if (id != 0)
-            textId = FeLobbyPageTextId(mode);
-        else if (mode != 9) {
-            switch (mode) {
-            case 0: textId = 0xA7F; break;
-            case 1: textId = 0xA80; break;
-            case 2: textId = 0xA81; break;
-            case 3: textId = 0xA82; break;
-            case 4: textId = 0xA83; break;
-            case 5: textId = 0xA84; break;
-            case 6: textId = 0xA85; break;
-            }
-        }
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[textId]);
-        break;
-    }
-    case 2:
-        if (g_fe_463AFC == 4) {
-            if (g_fe_463C63) {
-                g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x16A]);    // [bank+0x5A8] at 0x71F4D (was 0x1EA, "From The Ashes")
-            } else {
-                const UTF16 *arg = g_textBank->strings[0x2F4 + g_eventRequest.m_30];
-                const UTF16 *fmt = g_textBank->strings[0x9CE];
-                UTF16 *dst = g_feFade.m_strings.m_next;
-                g_feFade.m_strings.m_next += 0x29;
-                FormatOneString(dst, fmt, &arg);
-                g_widgetMgr.m_w0A98.SetText(0xE, dst);
-            }
-        } else {
-            const UTF16 *fmt = g_textBank->strings[0x9CE];
-            UTF16 *dst = g_feFade.m_strings.m_next;
-            g_feFade.m_strings.m_next += 0x29;
-            SWStrArg a;
-            a.buf[0] = 0;
-            a.text = g_playerNames[g_eventRequest.m_30 % 2];
-            WStrFormat(dst, fmt, a.text ? a.text : a.buf, 0, 0, 0);
-            g_widgetMgr.m_w0A98.SetText(0xE, dst);
-        }
-        break;
-    default:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x16A]);    // "SELECT CAR": mov edx,[ecx+0x5A8] (0x71F50); was 0x1EA
-        break;
-    }
-}
-
-// FUNCTION: 0x00072290
-// Formats `fmt` with one string argument (*arg, or an empty string when it is null) into dst.
-void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg)
-{
-    SWStrArg a;
-    a.buf[0] = 0;
-    a.text = *arg;
-    WStrFormat(dst, fmt, a.text ? a.text : a.buf, 0, 0, 0);
-}
-
-// Layout of the lobby screen (C_vt_003AC044) as 0x71AF0 uses it.
-struct SLobbyScreenView
-{
-    char             m_00[8];
-    unsigned __int64 slotCar;           // +0x08 the car at the cursor
-    unsigned __int64 id;                // +0x10
-    int              player;            // +0x18 (0 or -1: any pad; the low byte is the pad index)
-    char             m_1c[4];
-    int              page;              // +0x20
-    int              vehicleIndex;      // +0x24
-    int              slotIndex;         // +0x28
-    char             m_2c[4];
-    int              count;             // +0x30
-    bool             canBack;           // +0x34
-};
-
-// FUNCTION: 0x00071af0 ?Slot0@C_vt_003AC044@@UAEXXZ (matched esc527: the pad index is an int passed as (char); the SlotCar call inside the FeVehicleIndexInClass wrapper (its `push 0` before the SlotCar call) with the real body in the harness; the A68/flag/timer/phase stores in the game's order; `count <= 0` returns; the harness lays g_feLobby at g_widgetMgr+0x61C0 as in the game)
-// The lobby screen's per-frame step: back leaves (remembering the page and vehicle), accept picks the
-// car under the cursor, the d-pad moves the cursor, steps or pages the list.
-void C_vt_003AC044::Slot0()
-{
-    CONV_ALIGN_NEED();
-    SLobbyScreenView *s = (SLobbyScreenView *)this;
-    int player = 0;
-    if (g_feFade.m_phase != 5)
-        return;
-    if (!g_game.input.ActivePadsConnected())
-        return;
-    if (s->player != 0)
-        player = -1;
-    if (s->canBack && g_game.input.MenuBack((char)player)) {
-        if (g_widgetMgr.m_w61C0.EntryFlag(g_feLobby.m_selected)) {
-            s->page = g_widgetMgr.m_w61C0.m_page;
-            s->vehicleIndex = CarShowSlotIndexInClass(g_feLobby.m_selected);
-        }
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        g_feFade.m_phase = 4;
-        if (!g_sfx.m_backStarted) {
-            bool enabled = g_sfx.m_enabled;
-            g_sfx.m_backStarted = true;
-            if (enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
-        }
-        return;
-    }
-    if (s->count <= 0)                  // esc527 behaviour fix: no entries = no cursor input (0x71C20 jle to the epilogue)
-        return;
-    {
-        Func_720B0();
-        if (g_game.input.MenuAccept((char)s->player)) {
-            s->slotCar = g_feLobby.SlotCar(g_feLobby.m_selected);
-            s->slotIndex = g_feLobby.SlotIndex(g_feLobby.m_selected);
-            if (s->slotCar != 0) {
-                int sel = g_feLobby.m_selected;
-                if (s->id != 0 || g_widgetMgr.m_w61C0.EntryFlag(sel)) {
-                    if (g_widgetMgr.m_w61C0.EntryFlag(sel)) {
-                        s->page = g_widgetMgr.m_w61C0.m_page;
-                        s->vehicleIndex = CarShowSlotIndexInClass(g_feLobby.m_selected);
-                    }
-                    g_feFade.m_result = 0;
-                    g_feFade.m_startFlag = false;
-                    g_feFade.m_timer = g_fe_557838;
-                    g_feFade.m_phase = 3;
-                    g_feFade.m_pad = g_game.input.m_b38;
-                    if (!g_sfx.m_started) {
-                        bool enabled = g_sfx.m_enabled;
-                        g_sfx.m_started = true;
-                        if (enabled)
-                            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
-                        else
-                            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
-                    }
-                    return;
-                }
-            }
-        }
-    }
-    int moved = -1;
-    if (g_game.input.MenuUp((char)s->player) && g_widgetMgr.m_w61C0.CanStepBack()) {
-        g_widgetMgr.m_w61C0.BeginStepBack();
-        moved = g_feLobby.m_selected;
-        g_sfx.Func_141400();
-    }
-    if (g_game.input.MenuDown((char)s->player) && g_widgetMgr.m_w61C0.CanStepForward()) {
-        g_widgetMgr.m_w61C0.BeginStepForward();
-        moved = g_feLobby.m_selected;
-        g_sfx.Func_141400();
-    }
-    if (g_game.input.MenuLeft((char)s->player) && g_widgetMgr.m_w61C0.CanPageBack()) {
-        CarShowPageBack();
-        moved = g_feLobby.m_selected;
-        g_sfx.Func_141400();
-    }
-    if (g_game.input.MenuRight((char)s->player) && g_widgetMgr.m_w61C0.CanPageForward()) {
-        CarShowPageForward();
-        moved = g_feLobby.m_selected;
-        g_sfx.Func_141400();
-    }
-    if (g_game.input.MenuPressed19((char)s->player) && FeLobbyCursorHasVariants()) {
-        int sel = g_feLobby.m_selected;
-        g_feLobby.NextVariant();
-        g_widgetMgr.m_w60C0.SetSlotFlag(g_feLobby.SlotIndex(sel));
-        g_sfx.Func_142450();
-    }
-    if (moved >= 0) {
-        unsigned __int64 car = g_feLobby.SlotCar(moved);
-        if (car != 0 && g_widgetMgr.m_w61C0.EntryFlag(moved))
-            g_widgetMgr.m_w60C0.SetSelection(car, g_feLobby.SlotIndex(moved));
-        else
-            g_widgetMgr.m_w60C0.SetSelection(0, 0);
-    }
-}
-
-// FUNCTION: 0x000720b0
-// f42i 106 -> MATCH: the cursor entry's flag is read as `m_entriesX[m_w61C0.m_pos]` in EACH arm (the game loads
-// m_pos inside both arms, `mov edx,[0x556334]` twice: EntryFlag 0xBEAE0 expanded with the member as its argument),
-// not through a `sel` local loaded once above the test. The one hoisted load held ECX across the arms, which moved
-// the m_id pair to EDX:EBX and cost `flags` its register (it sat on the stack, frame 0x14 for the game's 0xc);
-// esc506's "flags spilled" was this. Earlier: the 0x100 bit test as `flags == 0` first, the compare `mask == next`.
-// Refreshes the prompt-button overlay (g_widgetMgr+0xD80) for the lobby list cursor: the arrow, page and
-// accept bits of its flag mask and the help text under the cursor; nothing while the lobby is busy.
-void C_vt_003AC044::Func_720B0()
-{
-    if (g_widgetMgr.m_w61C0.m_state != 0) {
-        m_35 = true;
-        return;
-    }
-    if (m_35) {
-        if (m_id == 0) {
-            g_widgetMgr.m_w0D08.Release();
-            int sel = g_widgetMgr.m_w61C0.m_pos;
-            if (!g_widgetMgr.m_w61C0.EntryFlag(sel)) {
-                int car = FindCarIndex(((CFeLobby *)&g_widgetMgr.m_w61C0)->SlotCar(sel));
-                int textId = car > -1 ? g_carNameIds[car] : 0x4EA;
-                g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[textId], 0, 80.0f);
-            } else {
-                g_widgetMgr.m_w0D08.Func_C9F50();
-            }
-        }
-        m_35 = false;
-    }
-    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
-    unsigned __int64 mask = w.Raw<unsigned __int64>(0x10);
-    int old = w.Raw<int>(0x18);
-    int flags = 0;
-    if (g_widgetMgr.m_w61C0.m_state == 0) {
-        if (g_widgetMgr.m_w61C0.m_pos < g_widgetMgr.m_w61C0.m_count - 1)
-            flags = 2;
-        if (g_widgetMgr.m_w61C0.m_pos > 0)
-            flags |= 1;
-    }
-    if (g_widgetMgr.m_w61C0.CanPageForward())
-        flags |= 8;
-    if (g_widgetMgr.m_w61C0.m_mode == 9 && g_widgetMgr.m_w61C0.m_state == 0 && g_widgetMgr.m_w61C0.m_page > 0)
-        flags |= 4;
-    unsigned __int64 next = mask;
-    if (FeLobbyCursorHasVariants())
-        next |= 0x4000000;
-    else
-        next &= ~0x4000000ui64;
-    if (m_id == 0) {
-        // EntryFlag(m_pos) expanded: m_pos is read in each arm (no `sel` local: see the note above)
-        unsigned char flag;
-        if (g_widgetMgr.m_w61C0.m_234 == 4 && (g_widgetMgr.m_w61C0.m_state == 3 || g_widgetMgr.m_w61C0.m_state == 4))
-            flag = g_widgetMgr.m_w61C0.m_entriesB[g_widgetMgr.m_w61C0.m_pos].flag;
-        else
-            flag = g_widgetMgr.m_w61C0.m_entriesA[g_widgetMgr.m_w61C0.m_pos].flag;
-        if (!flag) {
-            next &= ~0x14ui64;
-            goto flagsDone;
-        }
-    }
-    if (m_id != 0)
-        next |= 0x10;
-    else
-        next |= 4;
-flagsDone:
-    if (flags == 0)
-        next &= ~0x100ui64;
-    else
-        next |= 0x100;
-    if (mask == next && old == flags)
-        return;
-    if (w.m_active)
-        w.Release();
-    w.Func_D4700(next, flags);
-}
-
 #include "frontend/C_vt_003AB578.h"
-
-// FUNCTION: 0x00071f10
-// Closing the car-show screen (vtable slot 1): releases the car stats widget and the lobby target.
-void C_vt_003AC044::Slot1()
-{
-    g_widgetMgr.m_w60C0.Release();
-    g_widgetMgr.m_w6428.Release();
-}
 
 #include "frontend/flowscreens.h"
 #include "assets/idlist.h"
 #include "frontend/feheap.h"
 #include "audio/soundmgr.h"             // g_soundMgr.m_musicMode 0x00411BE4 (set to 4 when a car screen opens; f42o)
+void __fastcall FeSetScreenHeader(int mode, CgsID id);
 
 // esc59 (esc44 wrapper): OpenCarShow holds an aligned object, and a direct call from it into
 // FeSetScreenHeader 0x71F30 took EBX away as a parameter register below it (R11/esc57), moving WStrFormat
@@ -499,4 +257,272 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     if (g_soundMgr.m_musicMode != 4)
         g_soundMgr.m_musicMode = 4;
     return true;
+}
+
+// Layout of the lobby screen (C_vt_003AC044) as 0x71AF0 uses it.
+struct SLobbyScreenView
+{
+    char             m_00[8];
+    unsigned __int64 slotCar;           // +0x08 the car at the cursor
+    unsigned __int64 id;                // +0x10
+    int              player;            // +0x18 (0 or -1: any pad; the low byte is the pad index)
+    char             m_1c[4];
+    int              page;              // +0x20
+    int              vehicleIndex;      // +0x24
+    int              slotIndex;         // +0x28
+    char             m_2c[4];
+    int              count;             // +0x30
+    bool             canBack;           // +0x34
+};
+
+// FUNCTION: 0x00071af0 ?Slot0@C_vt_003AC044@@UAEXXZ (matched esc527: the pad index is an int passed as (char); the SlotCar call inside the FeVehicleIndexInClass wrapper (its `push 0` before the SlotCar call) with the real body in the harness; the A68/flag/timer/phase stores in the game's order; `count <= 0` returns; the harness lays g_feLobby at g_widgetMgr+0x61C0 as in the game)
+// The lobby screen's per-frame step: back leaves (remembering the page and vehicle), accept picks the
+// car under the cursor, the d-pad moves the cursor, steps or pages the list.
+void C_vt_003AC044::Slot0()
+{
+    CONV_ALIGN_NEED();
+    SLobbyScreenView *s = (SLobbyScreenView *)this;
+    int player = 0;
+    if (g_feFade.m_phase != 5)
+        return;
+    if (!g_game.input.ActivePadsConnected())
+        return;
+    if (s->player != 0)
+        player = -1;
+    if (s->canBack && g_game.input.MenuBack((char)player)) {
+        if (g_widgetMgr.m_w61C0.EntryFlag(g_feLobby.m_selected)) {
+            s->page = g_widgetMgr.m_w61C0.m_page;
+            s->vehicleIndex = CarShowSlotIndexInClass(g_feLobby.m_selected);
+        }
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_phase = 4;
+        if (!g_sfx.m_backStarted) {
+            bool enabled = g_sfx.m_enabled;
+            g_sfx.m_backStarted = true;
+            if (enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (s->count <= 0)                  // esc527 behaviour fix: no entries = no cursor input (0x71C20 jle to the epilogue)
+        return;
+    {
+        Func_720B0();
+        if (g_game.input.MenuAccept((char)s->player)) {
+            s->slotCar = g_feLobby.SlotCar(g_feLobby.m_selected);
+            s->slotIndex = g_feLobby.SlotIndex(g_feLobby.m_selected);
+            if (s->slotCar != 0) {
+                int sel = g_feLobby.m_selected;
+                if (s->id != 0 || g_widgetMgr.m_w61C0.EntryFlag(sel)) {
+                    if (g_widgetMgr.m_w61C0.EntryFlag(sel)) {
+                        s->page = g_widgetMgr.m_w61C0.m_page;
+                        s->vehicleIndex = CarShowSlotIndexInClass(g_feLobby.m_selected);
+                    }
+                    g_feFade.m_result = 0;
+                    g_feFade.m_startFlag = false;
+                    g_feFade.m_timer = g_fe_557838;
+                    g_feFade.m_phase = 3;
+                    g_feFade.m_pad = g_game.input.m_b38;
+                    if (!g_sfx.m_started) {
+                        bool enabled = g_sfx.m_enabled;
+                        g_sfx.m_started = true;
+                        if (enabled)
+                            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                        else
+                            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                    }
+                    return;
+                }
+            }
+        }
+    }
+    int moved = -1;
+    if (g_game.input.MenuUp((char)s->player) && g_widgetMgr.m_w61C0.CanStepBack()) {
+        g_widgetMgr.m_w61C0.BeginStepBack();
+        moved = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_game.input.MenuDown((char)s->player) && g_widgetMgr.m_w61C0.CanStepForward()) {
+        g_widgetMgr.m_w61C0.BeginStepForward();
+        moved = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_game.input.MenuLeft((char)s->player) && g_widgetMgr.m_w61C0.CanPageBack()) {
+        CarShowPageBack();
+        moved = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_game.input.MenuRight((char)s->player) && g_widgetMgr.m_w61C0.CanPageForward()) {
+        CarShowPageForward();
+        moved = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_game.input.MenuPressed19((char)s->player) && FeLobbyCursorHasVariants()) {
+        int sel = g_feLobby.m_selected;
+        g_feLobby.NextVariant();
+        g_widgetMgr.m_w60C0.SetSlotFlag(g_feLobby.SlotIndex(sel));
+        g_sfx.Func_142450();
+    }
+    if (moved >= 0) {
+        unsigned __int64 car = g_feLobby.SlotCar(moved);
+        if (car != 0 && g_widgetMgr.m_w61C0.EntryFlag(moved))
+            g_widgetMgr.m_w60C0.SetSelection(car, g_feLobby.SlotIndex(moved));
+        else
+            g_widgetMgr.m_w60C0.SetSelection(0, 0);
+    }
+}
+
+// FUNCTION: 0x00071f10
+// Closing the car-show screen (vtable slot 1): releases the car stats widget and the lobby target.
+void C_vt_003AC044::Slot1()
+{
+    g_widgetMgr.m_w60C0.Release();
+    g_widgetMgr.m_w6428.Release();
+}
+
+// FUNCTION: 0x00071f30 ?FeSetScreenHeader@@YIXH_K@Z
+// f40b: matched by FormatOneString's parameter DECLARATION order (dst, fmt, arg). The callee's registers are the
+// same for every order (arg EAX, fmt ECX, dst EDX), but the caller's set-up follows the declaration order: with
+// (dst, arg, fmt) / (arg, dst, fmt) the fmt load took EAX and was copied to ECX after the heap store (30-36);
+// (fmt, dst, arg) matches too, (fmt, arg, dst) scores 6, (arg, fmt, dst) 36.
+// Sets the page header text (widget g_widgetMgr+0xA98, style 0xE) for the screen opened with `mode`
+// and `id` (Show 0x717B0 stores both): a lobby page title when an id is given, else a per-mode text.
+void __fastcall FeSetScreenHeader(int mode, CgsID id)
+{
+    switch (g_gameMode) {
+    case 0:
+    {
+        int textId = 0x16A;
+        if (id != 0)
+            textId = FeLobbyPageTextId(mode);
+        else if (mode != 9) {
+            switch (mode) {
+            case 0: textId = 0xA7F; break;
+            case 1: textId = 0xA80; break;
+            case 2: textId = 0xA81; break;
+            case 3: textId = 0xA82; break;
+            case 4: textId = 0xA83; break;
+            case 5: textId = 0xA84; break;
+            case 6: textId = 0xA85; break;
+            }
+        }
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[textId]);
+        break;
+    }
+    case 2:
+        if (g_fe_463AFC == 4) {
+            if (g_fe_463C63) {
+                g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x16A]);    // [bank+0x5A8] at 0x71F4D (was 0x1EA, "From The Ashes")
+            } else {
+                const UTF16 *arg = g_textBank->strings[0x2F4 + g_eventRequest.m_30];
+                const UTF16 *fmt = g_textBank->strings[0x9CE];
+                UTF16 *dst = g_feFade.m_strings.m_next;
+                g_feFade.m_strings.m_next += 0x29;
+                FormatOneString(dst, fmt, &arg);
+                g_widgetMgr.m_w0A98.SetText(0xE, dst);
+            }
+        } else {
+            const UTF16 *fmt = g_textBank->strings[0x9CE];
+            UTF16 *dst = g_feFade.m_strings.m_next;
+            g_feFade.m_strings.m_next += 0x29;
+            SWStrArg a;
+            a.buf[0] = 0;
+            a.text = g_playerNames[g_eventRequest.m_30 % 2];
+            WStrFormat(dst, fmt, a.text ? a.text : a.buf, 0, 0, 0);
+            g_widgetMgr.m_w0A98.SetText(0xE, dst);
+        }
+        break;
+    default:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x16A]);    // "SELECT CAR": mov edx,[ecx+0x5A8] (0x71F50); was 0x1EA
+        break;
+    }
+}
+
+// FUNCTION: 0x000720b0
+// f42i 106 -> MATCH: the cursor entry's flag is read as `m_entriesX[m_w61C0.m_pos]` in EACH arm (the game loads
+// m_pos inside both arms, `mov edx,[0x556334]` twice: EntryFlag 0xBEAE0 expanded with the member as its argument),
+// not through a `sel` local loaded once above the test. The one hoisted load held ECX across the arms, which moved
+// the m_id pair to EDX:EBX and cost `flags` its register (it sat on the stack, frame 0x14 for the game's 0xc);
+// esc506's "flags spilled" was this. Earlier: the 0x100 bit test as `flags == 0` first, the compare `mask == next`.
+// Refreshes the prompt-button overlay (g_widgetMgr+0xD80) for the lobby list cursor: the arrow, page and
+// accept bits of its flag mask and the help text under the cursor; nothing while the lobby is busy.
+void C_vt_003AC044::Func_720B0()
+{
+    if (g_widgetMgr.m_w61C0.m_state != 0) {
+        m_35 = true;
+        return;
+    }
+    if (m_35) {
+        if (m_id == 0) {
+            g_widgetMgr.m_w0D08.Release();
+            int sel = g_widgetMgr.m_w61C0.m_pos;
+            if (!g_widgetMgr.m_w61C0.EntryFlag(sel)) {
+                int car = FindCarIndex(((CFeLobby *)&g_widgetMgr.m_w61C0)->SlotCar(sel));
+                int textId = car > -1 ? g_carNameIds[car] : 0x4EA;
+                g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[textId], 0, krPopupTop);
+            } else {
+                g_widgetMgr.m_w0D08.Func_C9F50();
+            }
+        }
+        m_35 = false;
+    }
+    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
+    unsigned __int64 mask = w.Raw<unsigned __int64>(0x10);
+    int old = w.Raw<int>(0x18);
+    int flags = 0;
+    if (g_widgetMgr.m_w61C0.m_state == 0) {
+        if (g_widgetMgr.m_w61C0.m_pos < g_widgetMgr.m_w61C0.m_count - 1)
+            flags = 2;
+        if (g_widgetMgr.m_w61C0.m_pos > 0)
+            flags |= 1;
+    }
+    if (g_widgetMgr.m_w61C0.CanPageForward())
+        flags |= 8;
+    if (g_widgetMgr.m_w61C0.m_mode == 9 && g_widgetMgr.m_w61C0.m_state == 0 && g_widgetMgr.m_w61C0.m_page > 0)
+        flags |= 4;
+    unsigned __int64 next = mask;
+    if (FeLobbyCursorHasVariants())
+        next |= 0x4000000;
+    else
+        next &= ~0x4000000ui64;
+    if (m_id == 0) {
+        // EntryFlag(m_pos) expanded: m_pos is read in each arm (no `sel` local: see the note above)
+        unsigned char flag;
+        if (g_widgetMgr.m_w61C0.m_234 == 4 && (g_widgetMgr.m_w61C0.m_state == 3 || g_widgetMgr.m_w61C0.m_state == 4))
+            flag = g_widgetMgr.m_w61C0.m_entriesB[g_widgetMgr.m_w61C0.m_pos].flag;
+        else
+            flag = g_widgetMgr.m_w61C0.m_entriesA[g_widgetMgr.m_w61C0.m_pos].flag;
+        if (!flag) {
+            next &= ~0x14ui64;
+            goto flagsDone;
+        }
+    }
+    if (m_id != 0)
+        next |= 0x10;
+    else
+        next |= 4;
+flagsDone:
+    if (flags == 0)
+        next &= ~0x100ui64;
+    else
+        next |= 0x100;
+    if (mask == next && old == flags)
+        return;
+    if (w.m_active)
+        w.Release();
+    w.Func_D4700(next, flags);
+}
+
+// FUNCTION: 0x00072290
+// Formats `fmt` with one string argument (*arg, or an empty string when it is null) into dst.
+void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg)
+{
+    SWStrArg a;
+    a.buf[0] = 0;
+    a.text = *arg;
+    WStrFormat(dst, fmt, a.text ? a.text : a.buf, 0, 0, 0);
 }

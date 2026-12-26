@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/frontend_001.cpp.
 #include "frontend/eventcars.h"
 #include "assets/idlist.h"

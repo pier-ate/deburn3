@@ -1,21 +1,44 @@
 // skids (config/tu_split.csv tu 70, 0x3B0B0-0x3BFB0, .CRT$XCU segment 64).
 // Skid marks: allocation, point laying, expiry and drawing (see include/render/skids.h).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "core/vec4init.h"
 #include "core/ftoi.h"
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
 #include <xtl.h>
 #include <d3dx8math.h>
 #include "rw/rwcore.h"
 #include "render/skids.h"
 #include "track/texdict.h"
 
+// The file's own constants, in the game's order (row 73 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krSkidLift = 0.0854f;                                       // metres above the point of contact
+
+
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (declared in hud/hudwidget.h)
 
 // Skid points sit 8.5 cm above the contact point. (b4x) Static bytes in the game, no start-up code: core/vec4init.h.
-CVec4F g_skidLift(0.0f, 0.0854f, 0.0f, 0.0f);                // 0x003FBD10
+CVec4F g_skidLift(0.0f, krSkidLift, 0.0f, 0.0f);             // 0x003FBD10
 
 // FUNCTION: 0x0003b0b0
 inline void CSkidMgr::CopyPoint(CSkidPoint *dst, int to, const CSkidPoint *src, int from)

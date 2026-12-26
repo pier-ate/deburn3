@@ -26,11 +26,11 @@ extern const float g_k3A2928 = 100.0f;
 extern const float g_k3A55F8 = 0.75f;
 extern const float g_k3A7F34 = 10.0f;
 CB3HelpBarComponent g_w4C0;
-extern float g_fe_570814;  
+
 #define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-float g_fe_570848, g_fe_570868, g_fe_57087C;  extern float g_fe_570820;
+float g_fe_570848, g_fe_570868, g_fe_57087C;  
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h6w: &g_752D80 (tools/escadd.py: 0xCA8F0 57 -> 30, its score in the whole-program link).
 void *volatile g_escape4C0[] = { &g_feFade.m_texDict.m_textureId, &g_fe_46889C, /* not g_fe_570868: esc245, 0xC9870 */ &g_feFade.m_colour30, &g_graphicsManager.m_font, &g_feFade.m_strings.m_next, &g_752D80, &g_feFade.m_progress /* m45x: 0xCA8F0 */ };

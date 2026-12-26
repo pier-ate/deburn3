@@ -3,7 +3,32 @@
 // 0x43920 (16 callers), 0x43BF0 (texture-bind helper, texture in EAX, 18 callers), 0x43D40,
 // 0x43DF0, 0x43EC0 (needs a SetVertexShaderConstant4 stand-in: register in ECX, data in EDX) and
 // 0x43EF0.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
+
+// The file's own constants, in the game's order: the tables and texts further down, or none (row 82 of config/xcu/header_profiles.csv).
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants82(float r) { return r * krHalfFrame; }
 #include <xtl.h>
 #include <xgmath.h>
 #include <xmmintrin.h>
@@ -64,39 +89,6 @@ void SetupBlobShadow()
     g_shadowQuad[7].u = 1.0f;  g_shadowQuad[7].v = 1.0f;
 }
 
-// FUNCTION: 0x00043920
-// Debug-draw state (16 callers): untextured, additive-ish blend states.
-void BeginDebugDraw()
-{
-    float one;
-    RwXbSetVertexShader(g_debugVertexShader);
-    RwXbSetPixelShader(0);
-    RwXbSetRenderState(0x3B, 1);
-    RwXbSetRenderState(0x3C, 1);
-    RwXbSetRenderState(0x3D, 0);
-    RwXbSetRenderState(0x3A, 0x206);
-    RwXbSetRenderState(0x40, 1);
-    RwXbSetRenderState(0x3E, 0x302);
-    RwXbSetRenderState(0x3F, 0x303);
-    RwXbSetRenderState(0x93, 0);
-    RwXbSetStageState(0, 0xE, 0);
-    RwXbSetStageState(0, 0xF, 2);
-    RwXbSetStageState(0, 0x12, 0);
-    RwXbSetStageState(0, 0x13, 2);
-    one = 1.0f;
-    RwXbSetRenderState(0x9D, *(RwUInt32 *)&one);
-    g_shadowFlag = 1;
-}
-
-// FUNCTION: 0x00043b80
-// Back to normal alpha blending (16 callers across the game).
-void ResetAlphaBlend()
-{
-    g_shadowFlag = 0;
-    RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-    RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-}
-
 // FUNCTION: 0x00043570
 // Draws the quad strip between two movement segments (x from the second segment's two ends, z from the
 // first and second segments' ends, y = c) with the shadow matrix * m in shader constant 0x70.
@@ -137,14 +129,35 @@ void SetAlphaBlendStages()
     RwXbSetStageState(0, 1, 1);
 }
 
-// FUNCTION: 0x00043d40
-void SetBlendMode(int mode)
+// FUNCTION: 0x00043920
+// Debug-draw state (16 callers): untextured, additive-ish blend states.
+void BeginDebugDraw()
 {
-    g_blendMode = mode;
-    if (--mode == 0) {
-        RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-        RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    }
+    float one;
+    RwXbSetVertexShader(g_debugVertexShader);
+    RwXbSetPixelShader(0);
+    RwXbSetRenderState(0x3B, 1);
+    RwXbSetRenderState(0x3C, 1);
+    RwXbSetRenderState(0x3D, 0);
+    RwXbSetRenderState(0x3A, 0x206);
+    RwXbSetRenderState(0x40, 1);
+    RwXbSetRenderState(0x3E, 0x302);
+    RwXbSetRenderState(0x3F, 0x303);
+    RwXbSetRenderState(0x93, 0);
+    RwXbSetStageState(0, 0xE, 0);
+    RwXbSetStageState(0, 0xF, 2);
+    RwXbSetStageState(0, 0x12, 0);
+    RwXbSetStageState(0, 0x13, 2);
+    one = 1.0f;
+    RwXbSetRenderState(0x9D, *(RwUInt32 *)&one);
+    g_shadowFlag = 1;
+}
+
+// FUNCTION: 0x00043b80
+// Back to normal alpha blending (16 callers across the game).
+void ResetAlphaBlend()
+{
+    g_shadowFlag = 0;
     RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
     RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 }
@@ -168,6 +181,18 @@ void BindShadowTexture(void *texture)
     RwXbSetStageState(0, 0xC, 2);
     RwXbSetStageState(0, 0x10, 2);
     g_texturedFlag = 0;
+}
+
+// FUNCTION: 0x00043d40
+void SetBlendMode(int mode)
+{
+    g_blendMode = mode;
+    if (--mode == 0) {
+        RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    }
+    RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 }
 
 

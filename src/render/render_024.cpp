@@ -1,9 +1,24 @@
 // render_024 (config/tu_split.csv tu 87, 0x48090-0x48430, .CRT$XCU segment 81).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h5.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/screen.h"
+#include "core/consts/oldnames.h"
 #include "render/matrix2d.h"
+
+// The file's own constants, in the game's order (row 95 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMatrixQuarter = 0.25f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants95(float r) { return r * krMatrixQuarter; }
 
 // FUNCTION: 0x00048090
 // The compiler unrolls the loop by four. Each CVec2 product is a named local copied out through an

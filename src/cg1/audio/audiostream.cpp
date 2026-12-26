@@ -1,5 +1,11 @@
 // Streamed audio: WMA music from the DVD through a ring buffer onto a DirectSound stream.
 // config/tu_split.csv tu 560 (0x1CE050-0x1CF05E). See include/cg1/audiostream.h.
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/randomconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include <math.h>
 #include <string.h>
 #include "cg1/audiostream.h"

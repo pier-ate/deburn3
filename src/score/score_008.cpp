@@ -1,4 +1,12 @@
 // Score gates (config/tu_split.csv tu 500, 0x19A9E0-0x19AAC0). See include/score/scoregate.h.
+#include "core/consts/barrier.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/oldnames.h"
 #include "score/scoregate.h"
 
 // FUNCTION: 0x0019a9e0

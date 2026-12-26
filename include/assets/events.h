@@ -21,7 +21,7 @@ extern const int    g_eventGroupSizes[kNumEventGroups]; // 0x0039E778
 extern const int    g_eventKinds[kNumEvents];           // 0x0039E180
 extern const signed char g_eventRank[kNumEvents];       // 0x0039E2F8
 extern const CgsID  g_trackVariants[kNumTrackVariants]; // 0x0039EBC0 "US_C1_V1" ...
-extern const CgsID  g_courses[kNumCourses + 2];         // 0x0039E798 US (6), EU (8), AS (4)
+extern const CgsID  g_courses[];                        // 0x0039E798 [kNumCourses] US (6), EU (8), AS (4)
 extern int          g_courseEventCount[kNumCourses];    // 0x0047A088
 // Which entries are open: g_calculatedData.m_eventUnlocked (profile/calculateddata.h).
 

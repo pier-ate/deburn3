@@ -1,8 +1,34 @@
 // Online screen C_vt_003AC0F0 (config/tu_split.csv tu 267, 0xAB850-0xADFE0, .CRT$XCU segment 253:
 // headers H1 H2 H3 H5 H4 H6).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+
+const float krArrowIconWidth  = 21.0f;
+const float krArrowIconHeight = 14.0f;
+const float krTableTextHeight = 24.0f;
+
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "audio/sfxplayer.h"
 #include "frontend/online/screens_C_vt_003AC0F0.h"
 #include "frontend/online/screens_online_004.h"     // CloseEntryWidgets
@@ -24,6 +50,22 @@
 #include "game/input.h"
 #include "render/graphicsmgr.h"
 
+// The file's own constants, in the game's order (row 266 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krMenuTextHeight    = 26.0f;
+const float krMenuRowHeight     = 34.0f;
+const float krColumnGap         = 1.0f;
+const float krHeadingTextHeight = 24.0f;
+
+extern const CVec2 kClosePanelAnchor(48.0f, 112.0f);                    // 0x00405AA0
+extern const CVec2 kClosePanelSize(544.0f, 288.0f);                     // 0x00405AA8
+const float krActionsXInPixels = krMenuPageCentreX;                     // 0x0056F1AC 320
+const float krRoomActionMenuMiddleY = krTilePixels * 16.0f;             // 0x0056F140 256
+const CVec2 kPanelAnchor(48.0f, 112.0f);                                // 0x00405AB0
+const CVec2 kPanelSize(544.0f, 288.0f);                                 // 0x00405AB8
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants266(float r) { return r * krColumnGap + r * krHeadingTextHeight + r * krPopupWidth; }
+
 // The fields OnlineFriendsActivate fills (COnlineScreen3AC0F0 keeps them as padding).
 struct CFriendsScreenView
 {
@@ -39,6 +81,12 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->pos = pos;
     list->count = count;
 }
+#include "core/vec2init.h"
+#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
+#include "frontend/fetextures.h"        // g_feTexture46469C
+
+// (Func_ACB90's notes while it differed: 711 (w34a, was 1463; skeleton 564 -> 131: the table's records as named fields of a view struct SOnlineTable3AC0F0 over the screen instead of RawAt offsets and a rows/cols pointer (the game stores [esi+disp], never a base register); the four UV dwords copied per CVec2 member (a CFeUVRect assignment made a `lea ecx` copy); the cell grid indexed [row][col] per use with the col 0/1 Find+test inside their arms and drawText stored first for rows >= 1 (the game's grid loop now agrees structurally); the driver escapes &g_graphicsManager.m_fontSmall (the game reloads [0x4D6188] for every label: 1203 -> 711). Left: store order of the prologue (game: cell/ext pointers interleaved with the column extents 7/10/10/464 first), stack slots (game frame 0x38, five CVec2 temp pairs; ours 0x28), the bool the game stores to [esp+0x17] after `BuddyRosterIsAsked(e) == 1` (dec/neg/sbb/inc, then jne), xmm register homes). Earlier: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run; tried: rolled vs unrolled row extents, title position written twice)
+#include <stddef.h>
 
 // FUNCTION: 0x000ab850?OnlineFriendsActivate@@YA_NPAX@Z (MATCH i9o, 8 -> 0: SetListPos, position first, the count an int
 // parameter. Older: f38u (all 8 or worse): the count read through a bit-field view (signed 8, unsigned 18), an enum cast, a bool view, a wchar_t cast, `& 0xFFFF`, pos + count as one dword store 11; w54b:`list` at the top / first local 8, count direct on self + list for pos 8 (the 16-bit `movzx cx` stays), pos and count both direct 16 (`mov eax,esi` moves above the count store, so the count takes ECX), pos direct + list late 14; the g_textBank load rotation (game ECX/EDX/EAX, ours EDX/EAX/ECX) follows the count's register; only the count load/store register (game movzx eax,byte + mov [..+0xca6],ax; ours movzx cx,byte + cx) and the g_textBank load registers after CloseWidgets (game ecx/edx/eax, ours edx/eax/ecx); tried: a CFeListPos* local (fixed the mov eax,esi placement, 16->8), int/unsigned int/unsigned short count locals, pos-first order (worse), an int-param forceinline ResetListPos helper (same), a non-constant return in the Func_CD7F0 stand-in (same); esc274: an int-returning count getter (same), &g_textBank escaped (same), g_fe_57C390 unescaped (62); in both spots ours avoids the register the next call pins (EAX for CloseWidgets' this, EAX/ECX for SetText) and the game does not; suspect: register preference, maybe a SetText stand-in convention detail; esc324: a second driver call site like the game's tail jump 0x6EA28 (callsiteaudit: game 2 sites, ours 1) = same 8; the game's own SetText call sites rotate the textbank load registers (edx/eax/ecx, ecx/edx/eax, eax/ecx/edx) by context, so class: regalloc tie; esc576: `& 0xFF`, `(unsigned int)` / `(short)` casts, an int local (all 8: every form gives a 16-bit `movzx cx` where the game has a 32-bit `movzx eax`), a ternary (23), permuter 500 s mix (8); best score 8)
@@ -240,7 +288,7 @@ void COnlineScreen3AC0F0::CloseWidgets()
     }
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    g_widgetMgr.m_w49D0.Func_ECA20(g_feTextBoxPos, g_feTextBoxSize, g_feTextBoxAlign, m_18);
+    g_widgetMgr.m_w49D0.Func_ECA20(&kClosePanelAnchor, g_feTextBoxSize, &kClosePanelSize, m_18);
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 
@@ -260,14 +308,6 @@ struct COnlineNavView
     short m_home;                       // +0x88
 };
 
-extern float g_fe_56F140;               // 0x0056F140 menu y
-extern float g_fe_56F154;               // 0x0056F154 menu width
-extern float g_fe_56F1AC;               // 0x0056F1AC menu x
-#include "core/vec2init.h"
-extern SVec2Init g_fe_405AB0Data;  // 0x00405AB0 panel anchor (48, 112)
-#define g_fe_405AB0 ((CVec2 &)g_fe_405AB0Data)
-extern SVec2Init g_fe_405AB8Data;  // 0x00405AB8 panel size (544, 288)
-#define g_fe_405AB8 ((CVec2 &)g_fe_405AB8Data)
 extern CVec2 g_fe_4A3088;               // 0x004A3088 panel pivot
 
 // One buddy-roster flag of the persona (the game inlines the lookup + test at every use).
@@ -351,9 +391,9 @@ void COnlineScreen3AC0F0::BuildMenu()
     CFeListPos *list = &m_menuList;
     list->count = m_numItems;
     list->pos = 0;
-    g_widgetMgr.m_w0AC4.Setup(g_fe_56F1AC, g_fe_56F140, 26.0f, 34.0f, &m_menuList, m_items, true,
-                              g_fe_56F154, false);
-    MenuBackPanel(g_widgetMgr.m_w0AC4.m_layer)->SetupPanelEx(&g_fe_405AB0, &g_fe_4A3088, &g_fe_405AB8, 0x1f, 0);
+    g_widgetMgr.m_w0AC4.Setup(krActionsXInPixels, krRoomActionMenuMiddleY, krMenuTextHeight, krMenuRowHeight, &m_menuList, m_items, true,
+                              krMenuTotalWidth, false);
+    MenuBackPanel(g_widgetMgr.m_w0AC4.m_layer)->SetupPanelEx(&kPanelAnchor, &g_fe_4A3088, &kPanelSize, 0x1f, 0);
 }
 
 // FUNCTION: 0x000ac170 ?Func_AC170@COnlineScreen3AC0F0@@
@@ -485,85 +525,7 @@ void COnlineScreen3AC0F0::PollTab2()
         }
     }
 }
-
-// FUNCTION: 0x000adf90 ?AddItem@COnlineScreen3AC0F0@@
-// Appends an entry (this EAX, textId ESI, value and enabled flag on the stack).
-void COnlineScreen3AC0F0::AddItem(int value, bool enabled, int textId)
-{
-    CMenuItem *item = &m_items[m_numItems];
-    item->text = g_textBank->strings[textId];
-    item->enabled = enabled;
-    item->highlight = false;
-    m_values[m_numItems] = value;
-    m_numItems++;
-}
-
-// FUNCTION: 0x000adf10 ?PromptCallbackA@@YAXDPAX@Z
-// Completion callback of a lobby request (cdecl, passed by address): shows its result as a prompt.
-// One FeSetPrompt per branch: the inlined copies are tail-merged (esc8).
-void PromptCallbackA(char flag, void *user)
-{
-    if (flag) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        FeSetPrompt(2, g_textBank->strings[0x52], 0, false);
-    } else {
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
-    }
-}
-
-// FUNCTION: 0x000ac920 ?PromptCallbackB@@YAXDPAX@Z
-void PromptCallbackB(char flag, void *user)
-{
-    if (flag) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        FeSetPrompt(2, g_textBank->strings[0x45], 0, false);
-    } else {
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
-    }
-}
-
-// FUNCTION: 0x000add60 ?Func_ADD60@COnlineScreen3AC0F0@@
-// State 3 resume with the entered text: sends it to the buddy being looked at and waits on the
-// result prompt (state 4); an empty text rebuilds the menu.
-void COnlineScreen3AC0F0::Func_ADD60()
-{
-    if (m_state == STATE_3) {
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
-        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
-        if (WStrLen(name) > 0) {
-            char text[200];
-            UnicodeToUtf8(name, text, 200);
-            m_state = STATE_4;
-            g_buddyClient.m_110Done = OnlineShowPrompt;
-            g_buddyClient.m_110User = this;
-            int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, m_name, text,
-                                                             BuddyErrorCallback, &g_buddyClient));
-            if (error == 0) {
-                if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.Func_CCC90();
-                FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
-            } else {
-                if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.Func_CCC90();
-                FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
-            }
-        } else {
-            BuildMenu();
-        }
-    }
-}
-
-// FUNCTION: 0x000adee0 ?ResumeFromState3@COnlineScreen3AC0F0@@
-// State 3 goes back to the menu and shows the g_widgetMgr+0xF40 widget.
-void COnlineScreen3AC0F0::ResumeFromState3()
-{
-    if (m_state == STATE_3) {
-        m_state = STATE_MENU;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
-    }
-}
+void PromptCallbackB(char flag, void *user);
 
 // FUNCTION: 0x000ac760 ?Func_AC760@COnlineScreen3AC0F0@@
 // Both prompts are written again inside the blocked arm with their own return (as 0x94860); the
@@ -639,6 +601,18 @@ void COnlineScreen3AC0F0::Func_AC760()
     }
 }
 
+// FUNCTION: 0x000ac920 ?PromptCallbackB@@YAXDPAX@Z
+void PromptCallbackB(char flag, void *user)
+{
+    if (flag) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x45], 0, false);
+    } else {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
+    }
+}
+
 // FUNCTION: 0x000ac9a0 ?Func_AC9A0@COnlineScreen3AC0F0@@
 // State 5 (a request prompt is up): accepting it sends the request for the persona (the result
 // prompt is shown by the buddy callback), back/other keys return to the menu. The start-cue helper
@@ -695,8 +669,6 @@ void COnlineScreen3AC0F0::Func_AC9A0()
 
 // The cell callbacks DrawFeCellFitB (0x001C3750) and FeDrawCellText (0x001C4750): cg1/fenode.h.
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (placeholder name; non-LTCG, caller-pop)
-#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
-#include "frontend/fetextures.h"        // g_feTexture46469C
 struct CFont;
 #define g_fe_57C2F0 IN_OBJECT(g_netSession, 0x9970, char (*)[])  // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
 
@@ -713,9 +685,6 @@ struct SOnlineCell3AC0F0
     void (*drawText)();
     void *data;
 };
-
-// (Func_ACB90's notes while it differed: 711 (w34a, was 1463; skeleton 564 -> 131: the table's records as named fields of a view struct SOnlineTable3AC0F0 over the screen instead of RawAt offsets and a rows/cols pointer (the game stores [esi+disp], never a base register); the four UV dwords copied per CVec2 member (a CFeUVRect assignment made a `lea ecx` copy); the cell grid indexed [row][col] per use with the col 0/1 Find+test inside their arms and drawText stored first for rows >= 1 (the game's grid loop now agrees structurally); the driver escapes &g_graphicsManager.m_fontSmall (the game reloads [0x4D6188] for every label: 1203 -> 711). Left: store order of the prologue (game: cell/ext pointers interleaved with the column extents 7/10/10/464 first), stack slots (game frame 0x38, five CVec2 temp pairs; ours 0x28), the bool the game stores to [esp+0x17] after `BuddyRosterIsAsked(e) == 1` (dec/neg/sbb/inc, then jne), xmm register homes). Earlier: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run; tried: rolled vs unrolled row extents, title position written twice)
-#include <stddef.h>
 // The table's records, laid over the screen (COnlineScreen3AC0F0 keeps them as padding in m_18).
 struct SOnlineCellRow3AC0F0             // a row of the grid: four cells (0x30 bytes)
 {
@@ -800,10 +769,10 @@ void COnlineScreen3AC0F0::Func_ACB90()
     t->m_rowCount = 11;
     t->m_colCount = 4;
     t->m_extent = CVec2(-1.0f, -1.0f);
-    t->m_cols[0].b = 24.0f;
+    t->m_cols[0].b = krTableTextHeight;
     t->m_cols[0].a = 7.0f;
     t->m_cols[0].flag = false;
-    t->m_cols[1].b = 21.0f;
+    t->m_cols[1].b = krArrowIconWidth;
     t->m_cols[1].a = 10.0f;
     t->m_cols[1].flag = false;
     t->m_cols[2].flag = false;
@@ -812,51 +781,51 @@ void COnlineScreen3AC0F0::Func_ACB90()
     t->m_cols[3].a = 0.0f;
     t->m_cols[3].b = 0.0f;
     t->m_cols[3].flag = false;
-    t->m_rows[0].b = 24.0f;
+    t->m_rows[0].b = krTableTextHeight;
     t->m_rows[0].a = 0.0f;
     t->m_rows[0].flag = false;
     // written out: through a setter (SetAxis) VC fills the rows in another order (194 against 96)
     t->m_rows[1].a = 1.0f;
-    t->m_rows[1].b = 24.0f;
+    t->m_rows[1].b = krTableTextHeight;
     t->m_rows[1].flag = false;
     t->m_rows[2].a = 1.0f;
-    t->m_rows[2].b = 24.0f;
+    t->m_rows[2].b = krTableTextHeight;
     t->m_rows[2].flag = false;
     t->m_rows[3].a = 1.0f;
-    t->m_rows[3].b = 24.0f;
+    t->m_rows[3].b = krTableTextHeight;
     t->m_rows[3].flag = false;
     t->m_rows[4].a = 1.0f;
-    t->m_rows[4].b = 24.0f;
+    t->m_rows[4].b = krTableTextHeight;
     t->m_rows[4].flag = false;
     t->m_rows[5].a = 1.0f;
-    t->m_rows[5].b = 24.0f;
+    t->m_rows[5].b = krTableTextHeight;
     t->m_rows[5].flag = false;
     t->m_rows[6].a = 1.0f;
-    t->m_rows[6].b = 24.0f;
+    t->m_rows[6].b = krTableTextHeight;
     t->m_rows[6].flag = false;
     t->m_rows[7].a = 1.0f;
-    t->m_rows[7].b = 24.0f;
+    t->m_rows[7].b = krTableTextHeight;
     t->m_rows[7].flag = false;
     t->m_rows[8].a = 1.0f;
-    t->m_rows[8].b = 24.0f;
+    t->m_rows[8].b = krTableTextHeight;
     t->m_rows[8].flag = false;
     t->m_rows[9].a = 1.0f;
-    t->m_rows[9].b = 24.0f;
+    t->m_rows[9].b = krTableTextHeight;
     t->m_rows[9].flag = false;
     t->m_rows[10].a = 1.0f;
-    t->m_rows[10].b = 24.0f;
+    t->m_rows[10].b = krTableTextHeight;
     t->m_rows[10].flag = false;
 
     // The title and the caption.
     t->m_title.colour = g_feFade.colour;
     t->m_title.pivot = CVec2(0.0f, 0.0f);
-    t->m_title.height = 24.0f;
+    t->m_title.height = krTableTextHeight;
     t->m_title.font = g_graphicsManager.m_fontSmall;
     t->m_title.m_4c = 0;
     t->m_title.text = g_textBank->strings[0x394];
     t->m_title.pivot = CVec2(0.0f, 0.0f);
     t->m_caption.colour = g_feFade.colour;
-    t->m_caption.height = 24.0f;
+    t->m_caption.height = krTableTextHeight;
     t->m_caption.pivot = CVec2(0.0f, 0.0f);
     t->m_caption.font = g_graphicsManager.m_fontSmall;
     t->m_caption.m_4c = 0;
@@ -866,13 +835,13 @@ void COnlineScreen3AC0F0::Func_ACB90()
     // Ten rows: two labels and an icon each.
     for (int i = 0; i < 10; i++) {
         t->m_labelA[i].colour = g_feFade.colour;
-        t->m_labelA[i].height = 24.0f;
+        t->m_labelA[i].height = krTableTextHeight;
         t->m_labelA[i].font = g_graphicsManager.m_fontSmall;
         t->m_labelA[i].m_4c = 0;
         t->m_labelA[i].text = t->m_names[i];
         t->m_labelA[i].pivot = CVec2(0.0f, 0.0f);
         t->m_labelB[i].colour = g_feFade.colour;
-        t->m_labelB[i].height = 24.0f;
+        t->m_labelB[i].height = krTableTextHeight;
         t->m_labelB[i].font = g_graphicsManager.m_fontSmall;
         t->m_labelB[i].m_4c = 0;
         t->m_labelB[i].text = t->m_extra[i];
@@ -885,7 +854,7 @@ void COnlineScreen3AC0F0::Func_ACB90()
         t->m_icons[i].pivot = CVec2(0.5f, 0.5f);
     }
     // The arrow icon (white, pivot on its left edge: 0xADA59..0xADA76 and 0xADAB1..0xADAD1; found by i3n).
-    t->m_arrow.size = CVec2(21.0f, 14.0f);
+    t->m_arrow.size = CVec2(krArrowIconWidth, krArrowIconHeight);
     {
         CVec4 white;
         white.x = 1.0f;
@@ -956,13 +925,75 @@ void COnlineScreen3AC0F0::Func_ACB90()
     }
 }
 
+// FUNCTION: 0x000add60 ?Func_ADD60@COnlineScreen3AC0F0@@
+// State 3 resume with the entered text: sends it to the buddy being looked at and waits on the
+// result prompt (state 4); an empty text rebuilds the menu.
+void COnlineScreen3AC0F0::Func_ADD60()
+{
+    if (m_state == STATE_3) {
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        if (WStrLen(name) > 0) {
+            char text[200];
+            UnicodeToUtf8(name, text, 200);
+            m_state = STATE_4;
+            g_buddyClient.m_110Done = OnlineShowPrompt;
+            g_buddyClient.m_110User = this;
+            int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, m_name, text,
+                                                             BuddyErrorCallback, &g_buddyClient));
+            if (error == 0) {
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
+            } else {
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+            }
+        } else {
+            BuildMenu();
+        }
+    }
+}
+
+// FUNCTION: 0x000adee0 ?ResumeFromState3@COnlineScreen3AC0F0@@
+// State 3 goes back to the menu and shows the g_widgetMgr+0xF40 widget.
+void COnlineScreen3AC0F0::ResumeFromState3()
+{
+    if (m_state == STATE_3) {
+        m_state = STATE_MENU;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+    }
+}
+
+// FUNCTION: 0x000adf10 ?PromptCallbackA@@YAXDPAX@Z
+// Completion callback of a lobby request (cdecl, passed by address): shows its result as a prompt.
+// One FeSetPrompt per branch: the inlined copies are tail-merged (esc8).
+void PromptCallbackA(char flag, void *user)
+{
+    if (flag) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x52], 0, false);
+    } else {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
+    }
+}
+
+// FUNCTION: 0x000adf90 ?AddItem@COnlineScreen3AC0F0@@
+// Appends an entry (this EAX, textId ESI, value and enabled flag on the stack).
+void COnlineScreen3AC0F0::AddItem(int value, bool enabled, int textId)
+{
+    CMenuItem *item = &m_items[m_numItems];
+    item->text = g_textBank->strings[textId];
+    item->enabled = enabled;
+    item->highlight = false;
+    m_values[m_numItems] = value;
+    m_numItems++;
+}
+
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-SVec2Init g_fe_405AB0Data = { 48.0f, 112.0f };           // 0x00405AB0
-SVec2Init g_fe_405AB8Data = { 544.0f, 288.0f };          // 0x00405AB8
 CVec2 g_fe_4A3088;                                       // 0x004A3088
-float g_fe_56F154 = StartValue(640.0f);                  // 0x0056F154
-float g_fe_56F1AC = StartValue(320.0f);                  // 0x0056F1AC
-float g_fe_56F140 = StartValue(256.0f);                  // 0x0056F140
 // ==== end of data ====

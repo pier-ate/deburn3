@@ -1,9 +1,65 @@
 // Traffic vehicle update (config/tu_split.csv tu 514, 0x1A6B40-0x1A8C90). Placeholder names.
 // Decompiled so far: Remove (0x1A75A0) and ReleaseRoute (0x1A8C30).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "traffic/trafficcar.h"
 #include "world/trafficnet.h"           // CTrafficWorld (g_trafficWorld), CTrafficCar
 #include "debug/entitymgr.h"
+#include <string.h>
+
+// The file's own constants, in the game's order (row 517 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+#include "core/startvalue.h"
+const float krUpdateRangeSq    = 62500.0f;
+const float krOncomingRange    = 60.0f;
+const float krDodgeKeepRange   = 20.0f;
+const float krRacerPassedRange = 25.0f;
+const float krDodgeRange       = 40.0f;
+const float krDodgeSide        = 10.0f;
+const float krFullLateral      = 1.0f;
+const float krMinWheelRadius   = 0.1f;
+const float krLateralFineStep  = 0.01f;
+const float krLateralStep      = 0.03f;
+const float krDodgePush        = 10.0f;
+const float krBrakeSlope       = 0.1f;
+const float krLeanLimit        = -0.05f;
+const float krLeanStep         = 0.1f;
+const float krRemoveRangeSq    = 75625.0f;
+const float krCarSoundRange    = 100.0f;
+const float krCarNearRange     = 16.0f;
+const float krBlinkPeriod      = 0.6f;
+const float krHornLength       = 3.0f;
+const float krScanInterval     = 0.4f;
+const float krSlowScanInterval = 0.8f;
+const float krDodgeLateral     = 1.5f;
+const float krFullBrake        = 1.0f;
+const float krDodgeTimeNear    = 3.0f;
+const float krDodgeTimeFar     = 2.0f;
+const float krAxleSpeed        = 0.2f;
+
+const float krHornTimes[25] = { 0.0f, 0.5f, 1.5f, 2.25f, StartValue(3.0f), 0.0f, 0.75f, 1.25f, 2.0f, 3.0f, 0.5f, 1.25f, 1.75f, 2.25f, 3.0f, 0.75f, 1.5f, 2.0f, 2.75f, 3.0f, 0.0f, 1.0f, 2.0f, 2.75f, 3.0f }; // 0x0041A440 the times of the horn's five patterns; the start-up function fills it from number 4 (0x0041A450) on
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants517(float r) { return r * krDodgeRange + r * krFullLateral + r * krMinWheelRadius + r * krBrakeSlope + r * krLeanLimit + r * krLeanStep + r * krFullBrake; }
 
 // esc575: both ReleaseCar calls go through this forceinline helper (esc500: a call written in an inline candidate
 // carries no aligned context). Written directly, under aligned callers (Update 0x1A6B40), they gave ReleaseCar
@@ -12,45 +68,235 @@
 // trafficmodels + traffic_003).
 static __forceinline void VehicleReleaseCar(CB3TrafficVehicle *v) { g_trafficSystem.ReleaseCar(v, true); }
 
-// FUNCTION: 0x001a75a0
-// Takes the vehicle (and its trailer) out of the traffic. Seven callers.
-void CB3TrafficVehicle::Remove()
-{
-    m_17a |= 1;
-    ReleaseRoute();
-    if (g_trafficFrozen) {
-        if (m_trailer)
-            m_trailer->Remove();
-    } else if (m_trailer && !(m_174 & 2)) {
-        m_trailer->Remove();
-    }
-    VehicleReleaseCar(this);
-    m_174 = 0;
-}
-
-// FUNCTION: 0x001a8c30
-void CB3TrafficVehicle::ReleaseRoute()
-{
-    if (m_route) {
-        ((CTrafficCar *)m_route)->Unlink();
-        m_route->Clear();
-        g_trafficSystem.FreeRoute((CTrafficCar *)m_route);
-        m_route = 0;
-    }
-    if (m_link) {
-        m_link = 0;
-        m_linkDist = -1.0f;
-    }
-}
-
 #include "world/trafficaxle.h"
 #include "core/conv.h"
 #include <math.h>
 #include "game/racers.h"                // g_raceState.numRacers / racers (0x73A19C / 0x73A1A8)
+
+#include "core/maths.h"
+
+#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
+
+// The body of CTrafficCar::Reset (src/world/trafficmodels.cpp), expanded inline by Update's removal path.
+// esc510: the matched ResetCarFields body verbatim (the flags read into a local first, stored after m_0C), as
+// esc508 did in surfaces.cpp.
+static __forceinline void ResetRouteFields(CTrafficCar *c)
+{
+    unsigned char flags = c->m_flags & 0xE2;
+    c->mode = 0;
+    c->m_38 = 0;
+    c->m_47 = 0xFF;
+    c->path = 0xFF;
+    c->behind = 0xFF;
+    c->ahead = 0xFF;
+    c->m_2C = 0.0f;
+    c->m_00 = 0.0f;
+    c->m_04 = 0.0f;
+    c->pathParam = 0.0f;
+    c->m_34 = 0.0f;
+    c->m_20 = 0.0f;
+    c->m_1C = 0.0f;
+    c->m_08 = 5.0f;
+    c->m_0C = -5.0f;
+    c->m_flags = flags;
+    c->m_4A = 0xFF;
+    c->m_lateral = 0.0f;
+    c->stopDistance = -1.0f;
+    c->m_14 = 5.0f;
+    c->m_4D = 0;
+    c->m_18 = 0.0f;
+    c->m_owner = 0xFF;
+    c->m_24 = 0.0f;
+    c->m_4C = 0;
+    c->m_48 = 0;
+    c->m_42 = 0xFF;
+    c->m_43 = 0xFF;
+    c->m_3C = 0xFFFF;
+    c->m_3E = 0xFFFF;
+}
+
+// esc687 (esc568 wrapper): Update 0x1A6B40 is an aligned frame (CVec4 d); called straight from it, UpdateLink
+// 0x1A8EE0 -> EnterLink 0x1A9040 handed the aligned context on to CTrafficRoute::Attach 0x1A09F0, which lost
+// `this` = EBX in the whole-program link (hubscan: this object, depth 3).
+static __forceinline void TrafficUpdateLink(CB3TrafficVehicle *v)
+{
+    v->UpdateLink();
+}
+
+// h3d 0x1A6B40, 15 -> MATCH: the trailer removal and the -0.06 / -0.03 brake test each written as two arms with their
+// own call / store (VC merges the identical tails; the extra 0.0 store is the zero use that gives zero XMM2 and 0.5
+// XMM3: 15 -> 11 -> 2), and m_blinkTime stepped through a float & (2 -> 0; `+=` on the member loads the global first).
+// FUNCTION: 0x001a6b40 ?Update@CB3TrafficVehicle@@QAEXPAUCTrafficRacer@@H@Z (history: f15b, still 15: the trailer test through a `static __forceinline bool TrailerGoesToo(v)` helper with a return per arm 53 (setne + cmp al); `float brake = m_brakeTime; if (brake >= 0.0f) { brake += g_frameTime; ..` 48 with the two-arm tail (the add loads g_frameTime first); `!(m_racerAhead[..] <= 0.0f)` 35 with the two-arm tail (comiss with a memory operand); the XMM2/XMM3 tie is as f5a left it. f5a 35 -> 15: the trailer test as `(frozen && trailer) || (!frozen && trailer && !flag)` (15); two arms each calling Remove gave 11 (VC merges the calls into the game's `je end; jmp remove`) but is a duplicated call, not kept; a `?:` condition 55. Left, 10 register rows + the 0.5 load: after Drive() the game keeps zero in XMM2 and 0.5 in XMM3, ours the reverse (-1.0 is XMM4 in both). It is an allocation tie between the zero web (6 uses) and the 0.5 web (3 uses): diagnostics that change behaviour flip it (0.5 with two uses: zero XMM2, -1.0 XMM3, 0.5 XMM4; the `0.0f >= m_18` test written twice, or route->m_18 in a local: zero XMM2 / 0.5 XMM3 as the game but 1-2 extra instructions, 40-45), so the game's IL had one more zero use or one fewer 0.5 use that leaves no code. No change (11): `m_18 <= 0.0f`, `brake < 0.5f`, `m_speed < 0.5f`, a `half` / `zero` const local, m_brakeTime += and re-read, a `lim` local for the -0.06/-0.03 choice, the horn block nested instead of the early return, `float t = m_hornTime + g_frameTime`, `m_blinkTime +=`; worse: `!(0.0f > m_brakeTime)` 50, the brake else-arm first 20. Earlier, w3c 76 -> 35: permuter lead (not applied wholesale: it moved `m_blinkTime += g_frameTime` after the arms and added a `m_blink = 0` store = behaviour change; the game adds before the arms, 0x1A6EFC): no `blink` local, phase as `float t6 = m_blinkTime * k; phase = (m_blinkTime - (((int)t6) * 0.6f)) * k` (the named product makes the game's `movaps xmm5,xmm0` copy; 76 -> 50 without it, 35 with; `float blink` local 68), explicit parentheses, `0 != (...)` test and unbraced-cast-free m_17b ops (76 -> 50), while-loop for the second racer loop (neutral); left: zero/0.5 constants in xmm2/xmm3 swapped (game zero = xmm2), the trailer test order (game: `cmp [g_trafficFrozen]` first, then `cmp ecx` duplicated per arm; `(frozen || !(m_174&2)) && m_trailer` gives another layout, 40); older: esc510 93 -> 76: ResetRouteFields = the matched Reset 0x1A0940 body verbatim (flags local); esc414 184 -> 93: the driver now has the real call-free bodies of Unlink 0x1A06F0 / Clear 0x1A0600 (xmmclobber MORE!: the game keeps the loops' zero in XMM2 across them into the inlined FreeRoute; 128), `int param = (int)route->pathParam` converted before the mode test (the game's cvttss2si sits above the je, 97), the brake step as `float brake = m_brakeTime + g_frameTime` inside the test (93); no change: `m_blinkTime += g_frameTime`, `g_frameTime + brake` (97). Left: the brake add loads g_frameTime first (the game adds it as the memory operand to the compare's XMM0), and ours stores m_blinkTime + g_frameTime before the phase maths where the game re-reads m_blinkTime and adds after the 0.5 > phase compare; earlier esc45 note: `this` now arrives in EAX and is copied to EDI like the game, since Drive 0x1A7910 (this=EDI direct) is real source: a function that passes its own used `this` to a callee taking it directly in a callee-saved register receives it in EAX and copies it; first difference now the float constants/xmm homes of the near-racer test (game xmm3/xmm4, ours xmm2/xmm3) and the jle displacement; block layout (nearAny arm, removal as the else-arm last), loops, timers and the inlined Remove now follow the game; tried: if/else restructure of the route test, local copies for the brake/blink/horn timers, driver loop with a live index in the harness (no effect on the convention: a single call gives the same EAX copy))
+// Per frame, per traffic vehicle (this=EAX; racers and count on the stack, ret 8): works out which racers are
+// close (m_17b bit per racer, the g_trafficSystem near lists), removes a vehicle that ran off the end of its
+// lane, then updates its link, places/reacts/drives it and runs the brake, indicator and horn timers.
+void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
+{
+    bool nearAny = false;
+    m_c8 = 0xD;
+    for (int i = 0; i < count; i++) {
+        if (!racers[i].active)
+            continue;
+        CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].m_50);
+        d.y = 0.0f;
+        float d2 = LengthSq(d);
+        if (0 != (((d2 < krRemoveRangeSq) || (m_174 & 4)) && (!(m_174 & 2)))) {
+            nearAny = true;
+            if ((d2 < krUpdateRangeSq) || (m_174 & 4)) {
+                m_17b |= (1 << i);
+            } else {
+                m_17b &= (~(1 << i));
+            }
+            g_trafficSystem.m_racerFlag[i][g_trafficSystem.m_36350[i]++] = m_index;
+        } else {
+            m_17b &= (~(1 << i));
+        }
+    }
+    {
+        int i = 0;
+        while (i < count) {
+            CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].pos);
+            d.y = 0.0f;
+            float dist = d.Length();
+            g_trafficSystem.m_racerDist[i][m_index] = dist;
+            if (nearAny) {
+                if ((dist < krCarSoundRange) || (m_174 & 4)) {
+                    if (!(m_174 & 2)) {
+                        if (dist < krCarNearRange) {
+                            if (g_trafficSystem.m_3635C[i] < 8) {
+                                g_trafficSystem.m_362AE[i][g_trafficSystem.m_3635C[i]++] = m_index;
+                            }
+                        }
+                        if (0x19 > g_trafficSystem.m_36356[i]) {
+                            g_trafficSystem.m_36218[i][g_trafficSystem.m_36356[i]++] = m_index;
+                        }
+                    }
+                }
+            }
+            i++;
+        }
+    }
+    CTrafficCar *route = (CTrafficCar *)m_route;
+    if (!route)
+        return;
+    int param = (int)route->pathParam;  // esc414: converted before the mode test, as the game (cvttss2si above the je)
+    if (route->mode) {
+        CTrafficPath *path = GetTrafficPath(route->path);
+        if (param >= path->curve.m_table->count - 1 && !m_link) {
+            Remove();
+            return;
+        }
+        m_speed = route->m_2C;
+        TrafficUpdateLink(this);
+        if (nearAny) {
+            if (m_17a & 1) {
+                m_17a &= 0xFE;
+                InitalisePosition();
+            }
+            if (!(m_174 & 4) && !g_trafficFrozen)
+                DoTrafficBehaviour(racers, count);
+            Drive();
+            route = (CTrafficCar *)m_route;
+            if (0.0f >= route->m_18) {
+                if (0.5f > m_speed)
+                    m_brakeTime = 0.0f;
+                if (route->mode == 1) {
+                    if (-0.06f > route->m_18)
+                        m_brakeTime = 0.0f;
+                } else {
+                    if (-0.03f > route->m_18)
+                        m_brakeTime = 0.0f;
+                }
+            }
+            if (m_brakeTime >= 0.0f) {
+                float brake = m_brakeTime + g_frameTime;
+                m_brakeTime = brake;
+                if (0.5f > brake)
+                    m_c8 |= 0x10;
+                else
+                    m_brakeTime = -1.0f;
+            }
+            if (m_blinkTime >= 0.0f) {
+                float t6 = m_blinkTime * 1.6666666f;
+                float phase = (m_blinkTime - (((int)t6) * krBlinkPeriod)) * 1.6666666f;
+                float &blinkTime = m_blinkTime;     // the member is loaded first, then the frame time added
+                blinkTime += g_frameTime;
+                if (0.5f > phase) {
+                    if (m_blink & 1)
+                        m_c8 |= 0x20;
+                    if (m_blink & 4)
+                        m_c8 |= 0x40;
+                } else if (m_trailer) {
+                    if (!route->m_48 && ((CTrafficAxle *)m_trailer)[1].m_path == route->path) {
+                        m_blink = 0;
+                        m_blinkTime = -1.0f;
+                    }
+                } else {
+                    if (!route->m_48 && ((CTrafficAxle *)this)[1].m_path == route->path) {
+                        m_blink = 0;
+                        m_blinkTime = -1.0f;
+                    }
+                }
+            }
+            if (m_hornState != 2)
+                return;
+            if (krHornLength > m_hornTime) {
+                float t = m_hornTime;
+                t += g_frameTime;
+                m_hornTime = t;
+                if (m_racerAhead[m_hornRacer] > 0.0f) {
+                    if (t > krHornTimes[m_hornCycle * 5 + m_hornStep])
+                        m_hornStep++;
+                    if (m_hornStep % 2 == 0)
+                        m_c8 |= 2;
+                }
+            } else {
+                m_hornState = 1;
+                m_hornTime = -1.0f;
+            }
+        } else {
+            m_17a |= 1;
+            m_matrix = g_trafficFrames[m_route->m_49].m;
+            m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_120);
+        }
+    } else {
+        m_17a |= 1;
+        route->Unlink();
+        m_route->Clear();
+        CTrafficCar *r = (CTrafficCar *)m_route;                // CB3TrafficSystem::FreeRoute, expanded
+        ResetRouteFields(r);
+        r->behind = g_trafficSystem.m_routeCursor->m_49;
+        g_trafficSystem.m_routeCursor = r;
+        ClearSlotBit(g_trafficSystem.m_freeRoutes, r->m_49);
+        r->m_flags &= ~CARFLAG_FREE;
+        m_route = 0;
+        if (m_link) {
+            m_link = 0;
+            m_linkDist = -1.0f;
+        }
+        if (g_trafficFrozen) {
+            if (m_trailer)
+                m_trailer->Remove();
+        } else if (m_trailer && !(m_174 & 2)) {
+            m_trailer->Remove();
+        }
+        VehicleReleaseCar(this);
+        m_174 = 0;
+    }
+}
 extern const float g_trafficTypeLean[];                 // 0x003A5E74 (by CB3TrafficVehicle::m_type; -> +0x15C)
 extern const int   g_trafficModelTab[];                 // 0x004795E8 (stride 0xB0 by +0x176; dword 0 -> +0x168)
 #define g_trafficScriptLock IN_OBJECT(g_world, 0x3b199, unsigned char *)  // 0x00649B99
 #define g_trafficScriptDriver IN_OBJECT(g_world, 0x12b268, CB3TrafficVehicle **)  // 0x00739C68
+
+// (The MVP-only block that ended this file, p593: the Drive 0x1A7910 draft's helpers, the `#if 0` Setup 0x1A7210
+// draft and some includes, all superseded by the real CB3TrafficVehicle::Setup/Drive above; 0x1A4710 RenderTraffic and
+// 0x1A6070 RunLink live in src/world/trafficmodels.cpp.)
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_trafficTypeLean[12] = {             // 0x003A5E74
+    0.2f, 0.03f, 0.01f, 0.01f, 0.01f, 0.005f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f,
+};
 
 // FUNCTION: 0x001a7210 ?Setup@CB3TrafficVehicle@@QAE_NHE@Z
 // (esc244, ddc body.) The axles are reset by the inline member CTrafficAxle::Reset (a member, not a free helper:
@@ -91,8 +337,8 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_bc = 0.0f;
     m_c0 = 1.0f;
     if (body) {
-        m_158 = 0.2f / *(float *)(body + 0xE80);
-        m_154 = 0.2f / *(float *)(body + 0xE88);
+        m_158 = krAxleSpeed / *(float *)(body + 0xE80);
+        m_154 = krAxleSpeed / *(float *)(body + 0xE88);
     } else {
         m_158 = 0.2f;
         m_154 = 0.2f;
@@ -123,6 +369,22 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
         g_trafficScriptDriver = this;
     }
     return true;
+}
+
+// FUNCTION: 0x001a75a0
+// Takes the vehicle (and its trailer) out of the traffic. Seven callers.
+void CB3TrafficVehicle::Remove()
+{
+    m_17a |= 1;
+    ReleaseRoute();
+    if (g_trafficFrozen) {
+        if (m_trailer)
+            m_trailer->Remove();
+    } else if (m_trailer && !(m_174 & 2)) {
+        m_trailer->Remove();
+    }
+    VehicleReleaseCar(this);
+    m_174 = 0;
 }
 
 // FUNCTION: 0x001a7600 ?InitalisePosition@CB3TrafficVehicle@@QAEXXZ
@@ -166,6 +428,165 @@ void CB3TrafficVehicle::InitalisePosition()
         m_matrix.row[1].y = 1.0f;
     if (m_trailer)
         m_trailer->InitaliseTrailerPosition();
+}
+
+// at = axle0 - axle1 normalised (fallback z = 1); pos = axle0 - at * m_150 (inlined twice in Drive).
+static __forceinline void DriveAxleDir(CB3TrafficVehicle *d)
+{
+    CTrafficAxle *ax = (CTrafficAxle *)d;
+    d->m_matrix.row[2] = Vec4Sub(ax[0].m_pos, ax[1].m_pos);
+    if (IsNearZero(d->m_matrix.row[2]) || d->m_matrix.row[2].NormaliseLength() == 0.0f)
+        d->m_matrix.row[2].z = 1.0f;
+}
+static __forceinline void DriveAxleAt(CB3TrafficVehicle *d)
+{
+    CTrafficAxle *ax = (CTrafficAxle *)d;
+    DriveAxleDir(d);
+    d->m_matrix.row[3] = Vec4Sub(ax[0].m_pos, d->m_matrix.row[2] * d->m_150);
+}
+
+// h3d (90 holds; 548 toggle combinations and 9 forms): step / dt stepped through a `float &`, step built in two or
+// three statements, g_frameTime at each use, k as if/else, other clamp spellings: none under 90 (123-164 by reference).
+// h8v 90 -> 76: the axle position copied through a named reference (`from`).
+// i1v 76 -> 43 (about 1100 builds): the first `delta * step` through the operator (60), then g_frameTime read into dt before
+// the target is built (43). Left, besides jump distances: the 2250 arm multiplies by g_frameTime from memory in the game,
+// ours reloads it into XMM2 first; and `movaps xmm1,[row 2]` stands one row later than in the game.
+// m7s 43 -> 39 (36 builds): row 2 read into a local in front of the axle's stores, the splat as the first factor. The 2250 arm:
+// g_frameTime or a volatile dt read there 121-183, `dt *= 225` 189.
+// m11s (35 forms, 39 holds): dt read volatile / `* one` with g_frameTime in the arm 125-184, `m = _mm_mul_ps(fwd, splat)` in any form 53 (the
+// product is then right but fwd takes XMM0 for XMM1), the operator on row 2 66, equal arms on the 2250 product 39.
+// m21s (23 forms, 39 holds): g_frameTime instead of dt in step 84, in the 2250 arm 157, in the 225 test 129; the axle product split or accumulated 39 / 53.
+// t8x (39 forms, 39 holds): no dt local, `step = speed + g; step *= g_frameTime;` and a volatile g_frameTime in the 2250 arm: 41, 518 instructions, all right
+// but the arm's operand order (game: k times [g_frameTime]) and fwd / splat in XMM0 / XMM1 (keys tie at 72, fwd is defined first; arms 57-185).
+// m47x (19 builds, 39 holds): the splat in two / three / nested equal arms or as an intrinsic inside the sum 53, in a helper 95; g_frameTime through a pointer in
+// equal arms 113-184; k inside the block, or multiplied by the constant first 41-55.
+// m58x 39 -> MATCH (47 builds, plain C++): (1) g_frameTime at each use, no local. The 2250 arm then multiplies g_frameTime by k, the game k by g_frameTime:
+// VC puts the operand with the larger symbol number first, and k's number was 16h against 21h of the global. With ten or more named values in front of k (any ten:
+// 10 to 24 dead locals also give 0) k is numbered in the next chunk (C0h). The names route .. dodge below are those ten; `lateral` + `right` and `slow` + `push` go
+// together (each pair moves the later pointers' numbers by two, one pair alone gives 43). (2) Axle 0's stores through `this`, not `ax`: then row 2 can be read behind them
+// in the source and the scheduler lifts the load over them, as in the game (0x1A7D6D).
+// FUNCTION: 0x001a7910 ?Drive@CB3TrafficVehicle@@QAEXXZ (m58x MATCH; history: h2d 171 -> 90: `const float &speed = m_speed` (VC then loads the member first in each product), one `dt` local, the whole `delta = Vec4Add(..)` written in both arms (the game stores the splat scale separately in each), and the two DriveAxle offsets splatted from named floats. Left: the game multiplies step by dt in place and frees XMM2, then re-reads g_frameTime in the 2250 arm; ours loads dt first, keeps `old` in XMM7 and step in XMM6. Tried about 450 forms and combinations of parenthesised terms (Sqrt(1 - (s * s)) helps only with the global written in the arm: 106; `dt` in the arm: 90); w49aa 237 -> 171: the second DriveAxleAt is split: `DriveAxleDir(this); float rd = row[2].Dot(row[0]); row[3] = ax[0].pos - row[2] * m_150;` (the game computes rd BETWEEN the new row 2 and the row-3 store of the second axle step; the one-helper form put the Dot after both: 237 -> 171, 29 `moved` rows gone). Left (all one cascade): the game's step lives in XMM7 (`movss xmm7,[m_speed]; addss xmm7,xmm2; movss xmm2,[g_frameTime]; mulss xmm7,xmm2`, g_frameTime then destroyed in place by `* 225` and re-read for the 2250 arm), ours puts g_frameTime in XMM7 and step in XMM2 (spilled to [esp+0xc], so every later step use reads the slot). Tried this round, all worse: `float spd = m_speed` local (194), `g_frameTime * (m_speed + g)` (189), `step = m_speed + g; step *= g_frameTime` (189), `ft` local for step and the 225 test (178). w3c 255 -> 237: `step = ((m_speed + g) * g_frameTime)` (parenthesised, m_speed first as the game's movss xmm7,[m_speed]; addss xmm7,xmm2); parenthesising the 225/2250/10 expressions lost it again (255), `ft` local 244/260; left: ours keeps g_frameTime in XMM7 (game XMM7 = step, ft in XMM2 then reloaded from memory for the 2250 arm); esc435: the m_bc sway `x*-0.05f + m_bc` compiled to subss of +0.05; a named product `sway` keeps the game's mulss [-0.05] + addss (0x1A80DB): 289 -> 255; esc429 BEHAVIOUR FIX: the k test is `g_frameTime * 225 > m_speed * step` (the game multiplies XMM2 = g_frameTime by 225.0 at 0x1A7AE7), not `g * 225`; score 276 -> 289 with the fix (the game re-reads g_frameTime for the k arm, ours keeps it in XMM7; tried a `ft` local for step and the test, 297; `(m_speed + g) * g_frameTime`, 289). Older note: frame 0x38 and the first 88 lines agree; then the game loads m_speed into XMM7 and g_frameTime into XMM2 for step = (speed + g) * ft and keeps the g_frameTime operand in memory for k, where ours folds m_speed/g_frameTime as memory operands (and loads ft into a register for the k arm); the rest differs by that register cascade; tried: delta kept as one function-scope CVec4 (frame 0x48), dt/speed local copies, g_frameTime * (m_speed + g), m_route reloaded for the frame and lateral)
+// One driving step along the lane frame (this=EDI): moves axle 0 toward the lane's target, then rebuilds
+// the vehicle basis from the two axles and eases the steering/lean values.
+void CB3TrafficVehicle::Drive()
+{
+    CTrafficAxle *ax = (CTrafficAxle *)this;
+    CVec4 old;
+    const CVec4 &from = ax[0].m_pos;
+    old = from;
+    // m58x: the named values from here to `dodge` are counted, see the note above
+    CTrafficRoute *route = m_route;
+    int frame = route->m_49;
+    CTrafficFrame *fr = &g_trafficFrames[frame];
+    m_60 = fr->m_40;
+    float height = m_120;
+    m_60 = Vec4Add(m_60, m_matrix.row[1] * height);
+    CVec4 d0 = Vec4Sub(m_60, old);
+    float dist = d0.Length();
+    float lateral = m_route->m_lateral;
+    float right = d0.Dot(fr->m.row[0]);
+    float side = lateral * right;
+    float f = d0.Dot(fr->m.row[2]);
+    float g;
+    if (0.0f > f) {
+        d0 = fr->m.row[2] * (0.0f - f);
+        float over = f - 1.0f;
+        float slow = over * 0.1f;
+        float push = f * 2.0f;
+        g = slow + push;
+    } else {
+        float over = f - 1.0f;
+        g = over * 0.1f;
+    }
+    const float &speed = m_speed;       // loaded first in each product, as the game does
+    float pace = speed + g;
+    float step = pace * g_frameTime;
+    if (step > dist)
+        step = dist;
+    if (0.0f > step)
+        step = 0.0f;
+    float dodge = m_dodgeTime * 2.0f;
+    float k = side > 0.0f ? 2.0f : 1.0f / dodge;
+    {
+    CVec4 delta;
+    if (g_frameTime * 225.0f > speed * step)
+        delta = Vec4Add(d0, fr->m.row[2] * (k * g_frameTime * 2250.0f));
+    else
+        delta = Vec4Add(d0, fr->m.row[2] * (speed * k * step * krDodgePush));
+    if (IsNearZero(delta) || delta.NormaliseLength() == 0.0f)
+        delta.z = 1.0f;
+    CVec4 cr = Vec4Cross(delta, m_matrix.row[2]);
+    float s;
+    if (cr.y > 0.0f)
+        s = cr.Length();
+    else
+        s = 0.0f - cr.Length();
+    float diff = s - m_130;
+    if (m_130 > 0.0f) {
+        if (diff > krLateralFineStep)
+            s = m_130 + krLateralFineStep;
+        if (-krLateralStep > diff)
+            s = m_130 - krLateralStep;
+    } else {
+        if (diff > krLateralStep)
+            s = m_130 + krLateralStep;
+        if (-krLateralFineStep > diff)
+            s = m_130 - krLateralFineStep;
+    }
+    m_130 = s;
+    float c = Sqrt(1.0f - s * s);
+    delta.x = m_matrix.row[2].x * c - s * m_matrix.row[2].z;
+    delta.z = m_matrix.row[2].x * s + c * m_matrix.row[2].z;
+    float back = m_14c;
+    delta = Vec4Add(old, delta * step);
+    // m58x: axle 0 through `this`, not `ax`: the compiler then knows that these stores leave row 2 alone
+    ((CTrafficAxle *)this)->m_pos.x = delta.x;
+    ((CTrafficAxle *)this)->m_pos.y = delta.y;
+    ((CTrafficAxle *)this)->m_pos.z = delta.z;
+    delta = Vec4Add(m_matrix.row[3], CVec4(_mm_mul_ps(m_matrix.row[2].v, _mm_load1_ps(&back))));
+    ax[1].m_pos.x = delta.x; ax[1].m_pos.y = delta.y; ax[1].m_pos.z = delta.z;
+    }
+    if (m_type == 8 || m_type == 9) {
+        ax[0].Follow(&m_60);
+        CVec4 tmp;
+        tmp = ax[0].m_pos;
+        ax[1].Follow(&tmp);
+    }
+    DriveAxleAt(this);
+    if (!ax[0].Advance())
+        ax[0].m_dir = fr->m.row[1];
+    if (!ax[1].Advance())
+        ax[1].m_dir = ax[0].m_dir;
+    DriveAxleDir(this);
+    float rd = m_matrix.row[2].Dot(m_matrix.row[0]);
+    m_matrix.row[3] = Vec4Sub(ax[0].m_pos, m_matrix.row[2] * m_150);
+    m_matrix.row[1] = Vec4Add(ax[0].m_dir, ax[1].m_dir);
+    if (m_matrix.row[1].NormaliseLength() == 0.0f)
+        m_matrix.row[1].y = 1.0f;
+    m_matrix.row[0] = Vec4Cross(m_matrix.row[1], m_matrix.row[2]);
+    if (m_matrix.row[0].NormaliseLength() == 0.0f)
+        m_matrix.row[0].x = 1.0f;
+    m_matrix.row[1] = Vec4Cross(m_matrix.row[2], m_matrix.row[0]);
+    if (m_matrix.row[1].NormaliseLength() == 0.0f)
+        m_matrix.row[1].y = 1.0f;
+    if (*((signed char *)m_body + 0xD) > 0) {
+        m_128 = step / m_120 + m_128;
+        if (m_128 > 628.31854f)
+            m_128 -= 628.31854f;
+        else if (-628.31854f > m_128)
+            m_128 += 628.31854f;
+    }
+    if (!(m_174 & 4)) {
+        m_bc *= 0.95f;
+        float sway = ((CTrafficCar *)m_route)->m_18 * m_158 * -0.05f;
+        m_bc = sway + m_bc;
+        m_bc = ClampF(m_bc, 0.0f - m_15c, m_15c);
+        m_c0 = Sqrt(1.0f - m_bc * m_bc);
+        m_b4 *= 0.9f;
+        m_b4 = m_154 * rd * m_speed * m_speed * 0.1f + m_b4;
+        m_b4 = ClampF(m_b4, 0.0f - m_15c, m_15c);
+        m_b8 = Sqrt(1.0f - m_b4 * m_b4);
+    }
 }
 
 // FUNCTION: 0x001a8220 ?InitaliseTrailerPosition@CB3TrafficVehicle@@QAEXXZ
@@ -341,386 +762,175 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
     }
 }
 
-#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
-extern const float g_trafficHornTimes[];                // 0x0041A440 (5 per horn cycle)
-
-// The body of CTrafficCar::Reset (src/world/trafficmodels.cpp), expanded inline by Update's removal path.
-// esc510: the matched ResetCarFields body verbatim (the flags read into a local first, stored after m_0C), as
-// esc508 did in surfaces.cpp.
-static __forceinline void ResetRouteFields(CTrafficCar *c)
+// FUNCTION: 0x001a8c30
+void CB3TrafficVehicle::ReleaseRoute()
 {
-    unsigned char flags = c->m_flags & 0xE2;
-    c->mode = 0;
-    c->m_38 = 0;
-    c->m_47 = 0xFF;
-    c->path = 0xFF;
-    c->behind = 0xFF;
-    c->ahead = 0xFF;
-    c->m_2C = 0.0f;
-    c->m_00 = 0.0f;
-    c->m_04 = 0.0f;
-    c->pathParam = 0.0f;
-    c->m_34 = 0.0f;
-    c->m_20 = 0.0f;
-    c->m_1C = 0.0f;
-    c->m_08 = 5.0f;
-    c->m_0C = -5.0f;
-    c->m_flags = flags;
-    c->m_4A = 0xFF;
-    c->m_lateral = 0.0f;
-    c->stopDistance = -1.0f;
-    c->m_14 = 5.0f;
-    c->m_4D = 0;
-    c->m_18 = 0.0f;
-    c->m_owner = 0xFF;
-    c->m_24 = 0.0f;
-    c->m_4C = 0;
-    c->m_48 = 0;
-    c->m_42 = 0xFF;
-    c->m_43 = 0xFF;
-    c->m_3C = 0xFFFF;
-    c->m_3E = 0xFFFF;
-}
-
-// esc687 (esc568 wrapper): Update 0x1A6B40 is an aligned frame (CVec4 d); called straight from it, UpdateLink
-// 0x1A8EE0 -> EnterLink 0x1A9040 handed the aligned context on to CTrafficRoute::Attach 0x1A09F0, which lost
-// `this` = EBX in the whole-program link (hubscan: this object, depth 3).
-static __forceinline void TrafficUpdateLink(CB3TrafficVehicle *v)
-{
-    v->UpdateLink();
-}
-
-// h3d 0x1A6B40, 15 -> MATCH: the trailer removal and the -0.06 / -0.03 brake test each written as two arms with their
-// own call / store (VC merges the identical tails; the extra 0.0 store is the zero use that gives zero XMM2 and 0.5
-// XMM3: 15 -> 11 -> 2), and m_blinkTime stepped through a float & (2 -> 0; `+=` on the member loads the global first).
-// FUNCTION: 0x001a6b40 ?Update@CB3TrafficVehicle@@QAEXPAUCTrafficRacer@@H@Z (history: f15b, still 15: the trailer test through a `static __forceinline bool TrailerGoesToo(v)` helper with a return per arm 53 (setne + cmp al); `float brake = m_brakeTime; if (brake >= 0.0f) { brake += g_frameTime; ..` 48 with the two-arm tail (the add loads g_frameTime first); `!(m_racerAhead[..] <= 0.0f)` 35 with the two-arm tail (comiss with a memory operand); the XMM2/XMM3 tie is as f5a left it. f5a 35 -> 15: the trailer test as `(frozen && trailer) || (!frozen && trailer && !flag)` (15); two arms each calling Remove gave 11 (VC merges the calls into the game's `je end; jmp remove`) but is a duplicated call, not kept; a `?:` condition 55. Left, 10 register rows + the 0.5 load: after Drive() the game keeps zero in XMM2 and 0.5 in XMM3, ours the reverse (-1.0 is XMM4 in both). It is an allocation tie between the zero web (6 uses) and the 0.5 web (3 uses): diagnostics that change behaviour flip it (0.5 with two uses: zero XMM2, -1.0 XMM3, 0.5 XMM4; the `0.0f >= m_18` test written twice, or route->m_18 in a local: zero XMM2 / 0.5 XMM3 as the game but 1-2 extra instructions, 40-45), so the game's IL had one more zero use or one fewer 0.5 use that leaves no code. No change (11): `m_18 <= 0.0f`, `brake < 0.5f`, `m_speed < 0.5f`, a `half` / `zero` const local, m_brakeTime += and re-read, a `lim` local for the -0.06/-0.03 choice, the horn block nested instead of the early return, `float t = m_hornTime + g_frameTime`, `m_blinkTime +=`; worse: `!(0.0f > m_brakeTime)` 50, the brake else-arm first 20. Earlier, w3c 76 -> 35: permuter lead (not applied wholesale: it moved `m_blinkTime += g_frameTime` after the arms and added a `m_blink = 0` store = behaviour change; the game adds before the arms, 0x1A6EFC): no `blink` local, phase as `float t6 = m_blinkTime * k; phase = (m_blinkTime - (((int)t6) * 0.6f)) * k` (the named product makes the game's `movaps xmm5,xmm0` copy; 76 -> 50 without it, 35 with; `float blink` local 68), explicit parentheses, `0 != (...)` test and unbraced-cast-free m_17b ops (76 -> 50), while-loop for the second racer loop (neutral); left: zero/0.5 constants in xmm2/xmm3 swapped (game zero = xmm2), the trailer test order (game: `cmp [g_trafficFrozen]` first, then `cmp ecx` duplicated per arm; `(frozen || !(m_174&2)) && m_trailer` gives another layout, 40); older: esc510 93 -> 76: ResetRouteFields = the matched Reset 0x1A0940 body verbatim (flags local); esc414 184 -> 93: the driver now has the real call-free bodies of Unlink 0x1A06F0 / Clear 0x1A0600 (xmmclobber MORE!: the game keeps the loops' zero in XMM2 across them into the inlined FreeRoute; 128), `int param = (int)route->pathParam` converted before the mode test (the game's cvttss2si sits above the je, 97), the brake step as `float brake = m_brakeTime + g_frameTime` inside the test (93); no change: `m_blinkTime += g_frameTime`, `g_frameTime + brake` (97). Left: the brake add loads g_frameTime first (the game adds it as the memory operand to the compare's XMM0), and ours stores m_blinkTime + g_frameTime before the phase maths where the game re-reads m_blinkTime and adds after the 0.5 > phase compare; earlier esc45 note: `this` now arrives in EAX and is copied to EDI like the game, since Drive 0x1A7910 (this=EDI direct) is real source: a function that passes its own used `this` to a callee taking it directly in a callee-saved register receives it in EAX and copies it; first difference now the float constants/xmm homes of the near-racer test (game xmm3/xmm4, ours xmm2/xmm3) and the jle displacement; block layout (nearAny arm, removal as the else-arm last), loops, timers and the inlined Remove now follow the game; tried: if/else restructure of the route test, local copies for the brake/blink/horn timers, driver loop with a live index in the harness (no effect on the convention: a single call gives the same EAX copy))
-// Per frame, per traffic vehicle (this=EAX; racers and count on the stack, ret 8): works out which racers are
-// close (m_17b bit per racer, the g_trafficSystem near lists), removes a vehicle that ran off the end of its
-// lane, then updates its link, places/reacts/drives it and runs the brake, indicator and horn timers.
-void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
-{
-    bool nearAny = false;
-    m_c8 = 0xD;
-    for (int i = 0; i < count; i++) {
-        if (!racers[i].active)
-            continue;
-        CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].m_50);
-        d.y = 0.0f;
-        float d2 = LengthSq(d);
-        if (0 != (((d2 < 75625.0f) || (m_174 & 4)) && (!(m_174 & 2)))) {
-            nearAny = true;
-            if ((d2 < 62500.0f) || (m_174 & 4)) {
-                m_17b |= (1 << i);
-            } else {
-                m_17b &= (~(1 << i));
-            }
-            g_trafficSystem.m_racerFlag[i][g_trafficSystem.m_36350[i]++] = m_index;
-        } else {
-            m_17b &= (~(1 << i));
-        }
-    }
-    {
-        int i = 0;
-        while (i < count) {
-            CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].pos);
-            d.y = 0.0f;
-            float dist = d.Length();
-            g_trafficSystem.m_racerDist[i][m_index] = dist;
-            if (nearAny) {
-                if ((dist < 100.0f) || (m_174 & 4)) {
-                    if (!(m_174 & 2)) {
-                        if (dist < 16.0f) {
-                            if (g_trafficSystem.m_3635C[i] < 8) {
-                                g_trafficSystem.m_362AE[i][g_trafficSystem.m_3635C[i]++] = m_index;
-                            }
-                        }
-                        if (0x19 > g_trafficSystem.m_36356[i]) {
-                            g_trafficSystem.m_36218[i][g_trafficSystem.m_36356[i]++] = m_index;
-                        }
-                    }
-                }
-            }
-            i++;
-        }
-    }
-    CTrafficCar *route = (CTrafficCar *)m_route;
-    if (!route)
-        return;
-    int param = (int)route->pathParam;  // esc414: converted before the mode test, as the game (cvttss2si above the je)
-    if (route->mode) {
-        CTrafficPath *path = GetTrafficPath(route->path);
-        if (param >= path->curve.m_table->count - 1 && !m_link) {
-            Remove();
-            return;
-        }
-        m_speed = route->m_2C;
-        TrafficUpdateLink(this);
-        if (nearAny) {
-            if (m_17a & 1) {
-                m_17a &= 0xFE;
-                InitalisePosition();
-            }
-            if (!(m_174 & 4) && !g_trafficFrozen)
-                DoTrafficBehaviour(racers, count);
-            Drive();
-            route = (CTrafficCar *)m_route;
-            if (0.0f >= route->m_18) {
-                if (0.5f > m_speed)
-                    m_brakeTime = 0.0f;
-                if (route->mode == 1) {
-                    if (-0.06f > route->m_18)
-                        m_brakeTime = 0.0f;
-                } else {
-                    if (-0.03f > route->m_18)
-                        m_brakeTime = 0.0f;
-                }
-            }
-            if (m_brakeTime >= 0.0f) {
-                float brake = m_brakeTime + g_frameTime;
-                m_brakeTime = brake;
-                if (0.5f > brake)
-                    m_c8 |= 0x10;
-                else
-                    m_brakeTime = -1.0f;
-            }
-            if (m_blinkTime >= 0.0f) {
-                float t6 = m_blinkTime * 1.6666666f;
-                float phase = (m_blinkTime - (((int)t6) * 0.6f)) * 1.6666666f;
-                float &blinkTime = m_blinkTime;     // the member is loaded first, then the frame time added
-                blinkTime += g_frameTime;
-                if (0.5f > phase) {
-                    if (m_blink & 1)
-                        m_c8 |= 0x20;
-                    if (m_blink & 4)
-                        m_c8 |= 0x40;
-                } else if (m_trailer) {
-                    if (!route->m_48 && ((CTrafficAxle *)m_trailer)[1].m_path == route->path) {
-                        m_blink = 0;
-                        m_blinkTime = -1.0f;
-                    }
-                } else {
-                    if (!route->m_48 && ((CTrafficAxle *)this)[1].m_path == route->path) {
-                        m_blink = 0;
-                        m_blinkTime = -1.0f;
-                    }
-                }
-            }
-            if (m_hornState != 2)
-                return;
-            if (3.0f > m_hornTime) {
-                float t = m_hornTime;
-                t += g_frameTime;
-                m_hornTime = t;
-                if (m_racerAhead[m_hornRacer] > 0.0f) {
-                    if (t > g_trafficHornTimes[m_hornCycle * 5 + m_hornStep])
-                        m_hornStep++;
-                    if (m_hornStep % 2 == 0)
-                        m_c8 |= 2;
-                }
-            } else {
-                m_hornState = 1;
-                m_hornTime = -1.0f;
-            }
-        } else {
-            m_17a |= 1;
-            m_matrix = g_trafficFrames[m_route->m_49].m;
-            m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_120);
-        }
-    } else {
-        m_17a |= 1;
-        route->Unlink();
+    if (m_route) {
+        ((CTrafficCar *)m_route)->Unlink();
         m_route->Clear();
-        CTrafficCar *r = (CTrafficCar *)m_route;                // CB3TrafficSystem::FreeRoute, expanded
-        ResetRouteFields(r);
-        r->behind = g_trafficSystem.m_routeCursor->m_49;
-        g_trafficSystem.m_routeCursor = r;
-        ClearSlotBit(g_trafficSystem.m_freeRoutes, r->m_49);
-        r->m_flags &= ~CARFLAG_FREE;
+        g_trafficSystem.FreeRoute((CTrafficCar *)m_route);
         m_route = 0;
-        if (m_link) {
-            m_link = 0;
-            m_linkDist = -1.0f;
-        }
-        if (g_trafficFrozen) {
-            if (m_trailer)
-                m_trailer->Remove();
-        } else if (m_trailer && !(m_174 & 2)) {
-            m_trailer->Remove();
-        }
-        VehicleReleaseCar(this);
-        m_174 = 0;
+    }
+    if (m_link) {
+        m_link = 0;
+        m_linkDist = -1.0f;
     }
 }
-
-#include "core/maths.h"
-
-// at = axle0 - axle1 normalised (fallback z = 1); pos = axle0 - at * m_150 (inlined twice in Drive).
-static __forceinline void DriveAxleDir(CB3TrafficVehicle *d)
-{
-    CTrafficAxle *ax = (CTrafficAxle *)d;
-    d->m_matrix.row[2] = Vec4Sub(ax[0].m_pos, ax[1].m_pos);
-    if (IsNearZero(d->m_matrix.row[2]) || d->m_matrix.row[2].NormaliseLength() == 0.0f)
-        d->m_matrix.row[2].z = 1.0f;
-}
-static __forceinline void DriveAxleAt(CB3TrafficVehicle *d)
-{
-    CTrafficAxle *ax = (CTrafficAxle *)d;
-    DriveAxleDir(d);
-    d->m_matrix.row[3] = Vec4Sub(ax[0].m_pos, d->m_matrix.row[2] * d->m_150);
-}
-
-// h3d (90 holds; 548 toggle combinations and 9 forms): step / dt stepped through a `float &`, step built in two or
-// three statements, g_frameTime at each use, k as if/else, other clamp spellings: none under 90 (123-164 by reference).
-// h8v 90 -> 76: the axle position copied through a named reference (`from`).
-// i1v 76 -> 43 (about 1100 builds): the first `delta * step` through the operator (60), then g_frameTime read into dt before
-// the target is built (43). Left, besides jump distances: the 2250 arm multiplies by g_frameTime from memory in the game,
-// ours reloads it into XMM2 first; and `movaps xmm1,[row 2]` stands one row later than in the game.
-// m7s 43 -> 39 (36 builds): row 2 read into a local in front of the axle's stores, the splat as the first factor. The 2250 arm:
-// g_frameTime or a volatile dt read there 121-183, `dt *= 225` 189.
-// m11s (35 forms, 39 holds): dt read volatile / `* one` with g_frameTime in the arm 125-184, `m = _mm_mul_ps(fwd, splat)` in any form 53 (the
-// product is then right but fwd takes XMM0 for XMM1), the operator on row 2 66, equal arms on the 2250 product 39.
-// m21s (23 forms, 39 holds): g_frameTime instead of dt in step 84, in the 2250 arm 157, in the 225 test 129; the axle product split or accumulated 39 / 53.
-// t8x (39 forms, 39 holds): no dt local, `step = speed + g; step *= g_frameTime;` and a volatile g_frameTime in the 2250 arm: 41, 518 instructions, all right
-// but the arm's operand order (game: k times [g_frameTime]) and fwd / splat in XMM0 / XMM1 (keys tie at 72, fwd is defined first; arms 57-185).
-// m47x (19 builds, 39 holds): the splat in two / three / nested equal arms or as an intrinsic inside the sum 53, in a helper 95; g_frameTime through a pointer in
-// equal arms 113-184; k inside the block, or multiplied by the constant first 41-55.
-// m58x 39 -> MATCH (47 builds, plain C++): (1) g_frameTime at each use, no local. The 2250 arm then multiplies g_frameTime by k, the game k by g_frameTime:
-// VC puts the operand with the larger symbol number first, and k's number was 16h against 21h of the global. With ten or more named values in front of k (any ten:
-// 10 to 24 dead locals also give 0) k is numbered in the next chunk (C0h). The names route .. dodge below are those ten; `lateral` + `right` and `slow` + `push` go
-// together (each pair moves the later pointers' numbers by two, one pair alone gives 43). (2) Axle 0's stores through `this`, not `ax`: then row 2 can be read behind them
-// in the source and the scheduler lifts the load over them, as in the game (0x1A7D6D).
-// FUNCTION: 0x001a7910 ?Drive@CB3TrafficVehicle@@QAEXXZ (m58x MATCH; history: h2d 171 -> 90: `const float &speed = m_speed` (VC then loads the member first in each product), one `dt` local, the whole `delta = Vec4Add(..)` written in both arms (the game stores the splat scale separately in each), and the two DriveAxle offsets splatted from named floats. Left: the game multiplies step by dt in place and frees XMM2, then re-reads g_frameTime in the 2250 arm; ours loads dt first, keeps `old` in XMM7 and step in XMM6. Tried about 450 forms and combinations of parenthesised terms (Sqrt(1 - (s * s)) helps only with the global written in the arm: 106; `dt` in the arm: 90); w49aa 237 -> 171: the second DriveAxleAt is split: `DriveAxleDir(this); float rd = row[2].Dot(row[0]); row[3] = ax[0].pos - row[2] * m_150;` (the game computes rd BETWEEN the new row 2 and the row-3 store of the second axle step; the one-helper form put the Dot after both: 237 -> 171, 29 `moved` rows gone). Left (all one cascade): the game's step lives in XMM7 (`movss xmm7,[m_speed]; addss xmm7,xmm2; movss xmm2,[g_frameTime]; mulss xmm7,xmm2`, g_frameTime then destroyed in place by `* 225` and re-read for the 2250 arm), ours puts g_frameTime in XMM7 and step in XMM2 (spilled to [esp+0xc], so every later step use reads the slot). Tried this round, all worse: `float spd = m_speed` local (194), `g_frameTime * (m_speed + g)` (189), `step = m_speed + g; step *= g_frameTime` (189), `ft` local for step and the 225 test (178). w3c 255 -> 237: `step = ((m_speed + g) * g_frameTime)` (parenthesised, m_speed first as the game's movss xmm7,[m_speed]; addss xmm7,xmm2); parenthesising the 225/2250/10 expressions lost it again (255), `ft` local 244/260; left: ours keeps g_frameTime in XMM7 (game XMM7 = step, ft in XMM2 then reloaded from memory for the 2250 arm); esc435: the m_bc sway `x*-0.05f + m_bc` compiled to subss of +0.05; a named product `sway` keeps the game's mulss [-0.05] + addss (0x1A80DB): 289 -> 255; esc429 BEHAVIOUR FIX: the k test is `g_frameTime * 225 > m_speed * step` (the game multiplies XMM2 = g_frameTime by 225.0 at 0x1A7AE7), not `g * 225`; score 276 -> 289 with the fix (the game re-reads g_frameTime for the k arm, ours keeps it in XMM7; tried a `ft` local for step and the test, 297; `(m_speed + g) * g_frameTime`, 289). Older note: frame 0x38 and the first 88 lines agree; then the game loads m_speed into XMM7 and g_frameTime into XMM2 for step = (speed + g) * ft and keeps the g_frameTime operand in memory for k, where ours folds m_speed/g_frameTime as memory operands (and loads ft into a register for the k arm); the rest differs by that register cascade; tried: delta kept as one function-scope CVec4 (frame 0x48), dt/speed local copies, g_frameTime * (m_speed + g), m_route reloaded for the frame and lateral)
-// One driving step along the lane frame (this=EDI): moves axle 0 toward the lane's target, then rebuilds
-// the vehicle basis from the two axles and eases the steering/lean values.
-void CB3TrafficVehicle::Drive()
-{
-    CTrafficAxle *ax = (CTrafficAxle *)this;
-    CVec4 old;
-    const CVec4 &from = ax[0].m_pos;
-    old = from;
-    // m58x: the named values from here to `dodge` are counted, see the note above
-    CTrafficRoute *route = m_route;
-    int frame = route->m_49;
-    CTrafficFrame *fr = &g_trafficFrames[frame];
-    m_60 = fr->m_40;
-    float height = m_120;
-    m_60 = Vec4Add(m_60, m_matrix.row[1] * height);
-    CVec4 d0 = Vec4Sub(m_60, old);
-    float dist = d0.Length();
-    float lateral = m_route->m_lateral;
-    float right = d0.Dot(fr->m.row[0]);
-    float side = lateral * right;
-    float f = d0.Dot(fr->m.row[2]);
-    float g;
-    if (0.0f > f) {
-        d0 = fr->m.row[2] * (0.0f - f);
-        float over = f - 1.0f;
-        float slow = over * 0.1f;
-        float push = f * 2.0f;
-        g = slow + push;
-    } else {
-        float over = f - 1.0f;
-        g = over * 0.1f;
-    }
-    const float &speed = m_speed;       // loaded first in each product, as the game does
-    float pace = speed + g;
-    float step = pace * g_frameTime;
-    if (step > dist)
-        step = dist;
-    if (0.0f > step)
-        step = 0.0f;
-    float dodge = m_dodgeTime * 2.0f;
-    float k = side > 0.0f ? 2.0f : 1.0f / dodge;
-    {
-    CVec4 delta;
-    if (g_frameTime * 225.0f > speed * step)
-        delta = Vec4Add(d0, fr->m.row[2] * (k * g_frameTime * 2250.0f));
-    else
-        delta = Vec4Add(d0, fr->m.row[2] * (speed * k * step * 10.0f));
-    if (IsNearZero(delta) || delta.NormaliseLength() == 0.0f)
-        delta.z = 1.0f;
-    CVec4 cr = Vec4Cross(delta, m_matrix.row[2]);
-    float s;
-    if (cr.y > 0.0f)
-        s = cr.Length();
-    else
-        s = 0.0f - cr.Length();
-    float diff = s - m_130;
-    if (m_130 > 0.0f) {
-        if (diff > 0.01f)
-            s = m_130 + 0.01f;
-        if (-0.03f > diff)
-            s = m_130 - 0.03f;
-    } else {
-        if (diff > 0.03f)
-            s = m_130 + 0.03f;
-        if (-0.01f > diff)
-            s = m_130 - 0.01f;
-    }
-    m_130 = s;
-    float c = Sqrt(1.0f - s * s);
-    delta.x = m_matrix.row[2].x * c - s * m_matrix.row[2].z;
-    delta.z = m_matrix.row[2].x * s + c * m_matrix.row[2].z;
-    float back = m_14c;
-    delta = Vec4Add(old, delta * step);
-    // m58x: axle 0 through `this`, not `ax`: the compiler then knows that these stores leave row 2 alone
-    ((CTrafficAxle *)this)->m_pos.x = delta.x;
-    ((CTrafficAxle *)this)->m_pos.y = delta.y;
-    ((CTrafficAxle *)this)->m_pos.z = delta.z;
-    delta = Vec4Add(m_matrix.row[3], CVec4(_mm_mul_ps(m_matrix.row[2].v, _mm_load1_ps(&back))));
-    ax[1].m_pos.x = delta.x; ax[1].m_pos.y = delta.y; ax[1].m_pos.z = delta.z;
-    }
-    if (m_type == 8 || m_type == 9) {
-        ax[0].Follow(&m_60);
-        CVec4 tmp;
-        tmp = ax[0].m_pos;
-        ax[1].Follow(&tmp);
-    }
-    DriveAxleAt(this);
-    if (!ax[0].Advance())
-        ax[0].m_dir = fr->m.row[1];
-    if (!ax[1].Advance())
-        ax[1].m_dir = ax[0].m_dir;
-    DriveAxleDir(this);
-    float rd = m_matrix.row[2].Dot(m_matrix.row[0]);
-    m_matrix.row[3] = Vec4Sub(ax[0].m_pos, m_matrix.row[2] * m_150);
-    m_matrix.row[1] = Vec4Add(ax[0].m_dir, ax[1].m_dir);
-    if (m_matrix.row[1].NormaliseLength() == 0.0f)
-        m_matrix.row[1].y = 1.0f;
-    m_matrix.row[0] = Vec4Cross(m_matrix.row[1], m_matrix.row[2]);
-    if (m_matrix.row[0].NormaliseLength() == 0.0f)
-        m_matrix.row[0].x = 1.0f;
-    m_matrix.row[1] = Vec4Cross(m_matrix.row[2], m_matrix.row[0]);
-    if (m_matrix.row[1].NormaliseLength() == 0.0f)
-        m_matrix.row[1].y = 1.0f;
-    if (*((signed char *)m_body + 0xD) > 0) {
-        m_128 = step / m_120 + m_128;
-        if (m_128 > 628.31854f)
-            m_128 -= 628.31854f;
-        else if (-628.31854f > m_128)
-            m_128 += 628.31854f;
-    }
-    if (!(m_174 & 4)) {
-        m_bc *= 0.95f;
-        float sway = ((CTrafficCar *)m_route)->m_18 * m_158 * -0.05f;
-        m_bc = sway + m_bc;
-        m_bc = ClampF(m_bc, 0.0f - m_15c, m_15c);
-        m_c0 = Sqrt(1.0f - m_bc * m_bc);
-        m_b4 *= 0.9f;
-        m_b4 = m_154 * rd * m_speed * m_speed * 0.1f + m_b4;
-        m_b4 = ClampF(m_b4, 0.0f - m_15c, m_15c);
-        m_b8 = Sqrt(1.0f - m_b4 * m_b4);
-    }
-}
-
-// (The MVP-only block that ended this file, p593: the Drive 0x1A7910 draft's helpers, the `#if 0` Setup 0x1A7210
-// draft and some includes, all superseded by the real CB3TrafficVehicle::Setup/Drive above; 0x1A4710 RenderTraffic and
-// 0x1A6070 RunLink live in src/world/trafficmodels.cpp.)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_trafficTypeLean[12] = {             // 0x003A5E74
-    0.2f, 0.03f, 0.01f, 0.01f, 0.01f, 0.005f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f,
+extern const float g_trafficDodgeTime[14] = {            // 0x003A5EA4
+    1.0f, 4.0f, 3.0f, 1.5f, 1.5f, 1.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.5f, 3.0f, 0.5f,
 };
+unsigned char g_trafficHornCycle;                        // 0x00499D20
+// ==== end of data ====
+
+// ---- traffic_004.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x001a8c90
+// Three callers (the traffic set-up loops at 0x1A1100, 0x1A1813, 0x1A1E73).
+// Matching notes: m_17a is read into a local right after the memset (esc297); the zero vector for m_60
+// is formed at the top and stored late, so its XMM3 is live across the 0/-1/1 constants (esc303: also
+// fixes the +0xC4/+0x11C store order); the driver must not escape g_trafficHornCycle (the pop edi
+// placement before the tail stores).
+void CB3TrafficVehicle::Reset()
+{
+    __m128 zero = _mm_setzero_ps();
+    m_matrix.row[0] = g_vecX;
+    m_matrix.row[1] = g_vecY;
+    m_matrix.row[2] = g_vecZ;
+    m_matrix.row[3] = g_vecOrigin;
+    m_route = 0;
+    m_link = 0;
+    m_speed = 0.0f;
+    m_linkDist = -1.0f;
+    memset(&m_matrix, 0, 0x80);
+    unsigned char f = m_17a;
+    m_c8 = 0;
+    m_blink = 0;
+    m_17b = 0;
+    m_index = 0;
+    m_hornState = 0;
+    m_16c = 0;
+    m_type = 0;
+    m_c9 = 0;
+    m_10c = 0;
+    m_trailer = 0;
+    m_body = 0;
+    m_108 = 0;
+    m_174 = 0;
+    m_bc = 0.0f;
+    m_c0 = 1.0f;
+    m_b4 = 0.0f;
+    m_b8 = 1.0f;
+    m_128 = 0.0f;
+    m_12c = 0.0f;
+    m_130 = 0.0f;
+    m_120 = 0.0f;
+    m_dodgeTime = 1.0f;
+    m_13c = 0.0f;
+    m_hornRacer = -1;
+    for (int t = 0; t < 3; t++)
+        (&m_blinkTime)[t] = -1.0f;
+    m_14c = 0.0f;
+    m_150 = 0.0f;
+    m_154 = 0.0f;
+    m_158 = 0.0f;
+    m_15c = 0.0f;
+    m_168 = 0.0f;
+    m_pos = 0.0f;
+    m_nextScan = 0.0f;
+    m_134 = 0.0f;
+    m_138 = 0.0f;
+    m_17a = f | 1;
+    m_60.v = zero;
+    for (int i = 0; i < TRAFFIC_MAX_RACERS; i++)
+        m_racerAhead[i] = 0.0f;
+    m_176 = 0;
+    m_171 = 0;
+    m_hornStep = 0;
+    m_hornCycle = 0;
+    g_trafficHornCycle = 0;
+}
+
+// FUNCTION: 0x001a8e80
+// Caller 0x1A8FCE (0x1A8EE0). Looks for the next link; when it finds one and the route asked for
+// it, clears the request.
+void CB3TrafficVehicle::TryLink()
+{
+    bool pending = (m_route->m_flags >> 2) & 1;
+    if (m_route->FindLink(&m_link, &m_linkDist, &m_pos, m_route->m_4c, pending) && pending) {
+        m_route->m_48 = 0;
+        m_route->m_flags &= ~ROUTEFLAG_PENDING;
+    }
+}
+
+// FUNCTION: 0x001a8ee0
+// Caller 0x1A6DDD (0x1A6B40). While joining a path: slow down behind the car already on it, or
+// switch over once past the join point. Otherwise looks for the next link and sets the indicators.
+void CB3TrafficVehicle::UpdateLink()
+{
+    CTrafficPath *link = m_link;
+    if (link) {
+        CTrafficRoute *route = m_route;
+        if (route->m_30 >= m_pos) {
+            EnterLink(link, m_linkDist);
+            if (m_route->m_state == 6 || m_route->m_state == 7)
+                m_route->m_state = 1;
+        } else {
+            unsigned char laneCarId = g_laneCars[link->laneBase + (unsigned short)m_linkDist];
+            CTrafficCar *carAhead;
+            if (laneCarId != TRAFFICCAR_NONE)
+                carAhead = GetTrafficCar(GetTrafficCar(laneCarId)->ahead);
+            else
+                carAhead = GetTrafficCar(link->firstCar);
+            if (!carAhead)
+                return;
+            float gap = m_linkDist - carAhead->pathParam;
+            if (gap < 3.0f) {
+                if (m_pos - route->m_30 > gap)
+                    route->m_state = 6;
+                else
+                    route->m_state = 7;
+            }
+        }
+    } else if (m_route->m_48 > 0) {
+        TryLink();
+        if (m_link && m_route->m_48 > 0)
+            m_route->m_48--;
+        if (!g_trafficNoBlink) {
+            if (m_route->m_4c)
+                m_blink |= 1;
+            else
+                m_blink |= 4;
+            if (m_blinkTime < 0.0f)
+                m_blinkTime = 0.0f;
+        }
+    }
+}
+
+// FUNCTION: 0x001a9040
+// Moves the vehicle onto `link` at parameter `dist`, with a random lateral offset.
+void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float dist)
+{
+    float offset = (float)((int)(g_trafficRandom.Int() % 1000) - 500) * 0.0002f + 0.5f;
+    unsigned char ahead = m_route->m_45;
+    if (ahead != TRAFFICCAR_NONE) {
+        CTrafficRoute *car = TrafficRoute(ahead);
+        if (car->m_owner == TRAFFICCAR_NONE) {
+            if (m_trailer && !g_trafficFrozen)
+                car->m_owner = m_trailer->m_index;
+            else
+                car->m_owner = m_index;
+        }
+    }
+    m_route->Clear();
+    m_route->Place(link, dist, offset, 1);
+    m_route->GetFrame(m_route->m_30, &g_trafficFrames[m_route->m_49]);
+    bool scripted = (m_174 >> 2) & 1;
+    m_route->Attach(link, scripted, false);
+    m_link = 0;
+    m_linkDist = 0.0f;
+    m_route->m_flags &= ~ROUTEFLAG_PENDING;
+}
 // ==== end of data ====
 
 // ---- traffic_005.cpp until q2x (tools/filemerge.py) ----
@@ -765,15 +975,15 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
         if (m_speed > 2.0f) {
             for (int i = 0; i < count; i++) {
                 float dist = g_trafficRacerDist[i][m_index];
-                if (dist >= 0.0f && dist < 60.0f) {
+                if (dist >= 0.0f && dist < krOncomingRange) {
                     float dot = m_matrix.row[2].Dot(racers[i].dir);
                     if (dot > 0.0f) {
                         if (ApplyNiceSameWayBehaviour(racers, i, dist)) {
-                            m_nextScan = now + 0.4f;
+                            m_nextScan = now + krScanInterval;
                             reacted = true;
                         }
                     } else if (ApplyNiceOncomingBehaviour(racers, i, dist)) {
-                        m_nextScan = now + 0.8f;
+                        m_nextScan = now + krSlowScanInterval;
                         reacted = true;
                     }
                 }
@@ -799,23 +1009,23 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
     CTrafficFrame *frame = &g_trafficFrames[m_route->m_49];
 
     if (racers[i].m_69) {
-        if (dist < 40.0f && !(m_racerAhead[i] > 0.0f && dist >= 25.0f)) {
+        if (dist < 40.0f && !(m_racerAhead[i] > 0.0f && dist >= krRacerPassedRange)) {
             CVec4 rel;
             rel = Vec4Sub(racers[i].pos, frame->m.row[3]);
             float side = rel.Dot(frame->m.row[0]);
-            if (side > -10.0f && side < 10.0f) {
-                m_dodgeTime = MaxF(3.0f, m_dodgeTime);
+            if (side > -krDodgeSide && side < krDodgeSide) {
+                m_dodgeTime = MaxF(krDodgeTimeNear, m_dodgeTime);
                 if (side > 0.0f)
-                    m_route->m_lateral += 1.5f;
+                    m_route->m_lateral += krDodgeLateral;
                 else
-                    m_route->m_lateral -= 1.5f;
+                    m_route->m_lateral -= krDodgeLateral;
                 return true;
             }
         }
         return false;
     }
 
-    if (dist < 25.0f && m_racerAhead[i] < 0.0f) {
+    if (dist < krRacerPassedRange && m_racerAhead[i] < 0.0f) {
         if (dist >= 10.0f)
             return false;
     }
@@ -823,7 +1033,7 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
     rel = Vec4Sub(racers[i].pos, frame->m.row[3]);
     float side = rel.Dot(frame->m.row[0]);
     if ((side > -6.0f && side < -1.0f) || (side > 1.0f && side < 6.0f)) {
-        m_dodgeTime = MaxF(2.0f, m_dodgeTime);
+        m_dodgeTime = MaxF(krDodgeTimeFar, m_dodgeTime);
         if (side > 0.0f)
             m_route->m_lateral += 1.0f;
         else
@@ -848,7 +1058,7 @@ bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i,
     bool behind = true;
 
     if (m_racerAhead[i] < 0.0f) {
-        if (dist >= 20.0f)
+        if (dist >= krDodgeKeepRange)
             return false;
         behind = false;
     }
@@ -886,10 +1096,3 @@ bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i,
 done:
     return dodged;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_trafficDodgeTime[14] = {            // 0x003A5EA4
-    1.0f, 4.0f, 3.0f, 1.5f, 1.5f, 1.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.5f, 3.0f, 0.5f,
-};
-unsigned char g_trafficHornCycle;                        // 0x00499D20
-// ==== end of data ====

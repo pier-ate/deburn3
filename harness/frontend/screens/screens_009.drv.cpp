@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/screens_009.cpp.
 #define SS_GLOBALS
 #define SS_R7B
@@ -12,7 +13,6 @@
 #include "frontend/screens/screen_standins.h"
 #include "frontend/fecommon.h"
 #include "screen_standins.h"
-#include "../../../src/game/game_001.cpp"
 #include "../../../src/game/game_002.cpp"
 #include "../../../src/app/app_006.cpp"
 

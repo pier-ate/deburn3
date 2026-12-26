@@ -2,7 +2,27 @@
 // Glow sprites (include/render/glowpool.h). Not attempted: 0x42BC0 (DrawGlowPool, 0x460 bytes,
 // builds camera-facing quads and draws them through RW's 0x1D7D50); render_017 (0x42EC0) is a
 // loop inside it, not a TU.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/consts/barrier.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/rdataconst.h"            // g_k384208
 #include "render/glowpool.h"
 #include "core/matrix.h"
@@ -11,6 +31,12 @@
 #include "app/racetask.h"
 #include "render/water.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 80 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krGlowShare = 0.53125f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants80(float r) { return r * krGlowShare; }
 
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl, outside LTCG)
 

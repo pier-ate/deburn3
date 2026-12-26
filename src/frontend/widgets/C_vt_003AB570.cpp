@@ -1,7 +1,28 @@
 // Widget C_vt_003AB570 (g_widgetMgr+0x5D20) (config/tu_split.csv tu 315, 0xD6160-0xD6600,
 // .CRT$XCU segment 300: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
+#include "core/consts/barrier.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -16,6 +37,23 @@
 #include "hud/hudwidget.h"
 #include "frontend/feicons.h"
 #include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order (row 314 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krFrameCornerU   = 0.0390625f;
+const float krFrameCornerV   = 0.0390625f;
+const float krFrameEdgeU     = 0.0390625f;
+const float krFrameEdgeV     = 0.234375f;
+const float krPromptTextSize = 38.0f;
+
+const float krTextX = krMenuPageCentreX;                                // 0x005714DC 320
+const float krTitleY = krLayoutCentreY - 15.0f;                         // 0x005714B4 225
+const float krPromptMarginX = krMenuPageCentreX + 96.0f;                // 0x00571538 416
+const float krFrameAxisYB = krLayoutCentreY - 5.0f;                     // 0x00571518 235
+const float krPromptLabelHomeXValue = krMenuPageCentreX + 110.0f;       // 0x005714A0 430
+const float krPromptTextOriginY = krLayoutCentreY + 138.0f;             // 0x005714C0 378
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants314(float r) { return r * krFrameCornerU + r * krFrameCornerV + r * krFrameEdgeU + r * krFrameEdgeV; }
 extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C total needed per milestone
 extern const int g_messageTextIds[];      // 0x0039E978 (hud/letterboxwidget.h)
 
@@ -113,8 +151,6 @@ extern float g_feBlendScale;
 float g_feBlendScale = 3.33333325f;                      // 0x00571718 (initialiser 0x2AF590)
 // ==== end datadefs ====
 
-extern float g_fe_571538, g_fe_571518, g_fe_5714dc, g_fe_5714b4;    // 0x00571538.. (layout anchors)
-extern float g_fe_5714a0, g_fe_5714c0;                              // 0x005714A0, 0x005714C0 (text position)
 
 // esc44 wrapper (esc72): Func_D6320 realigns; its direct call into BuildMilestoneTexts -> WStrFormat took EBX
 // (WStrFormat's arg4) away in the whole program.
@@ -137,11 +173,11 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
     int tex = g_feFade.m_texDict.m_textureId;
     CVec2 pos;
     if (a == 0) {
-        pos.x = g_fe_571538;
-        pos.y = g_fe_571518;
+        pos.x = krPromptMarginX;
+        pos.y = krFrameAxisYB;
     } else {
-        pos.x = g_fe_5714dc;
-        pos.y = g_fe_5714b4;
+        pos.x = krTextX;
+        pos.y = krTitleY;
     }
     CONV_EXPOSE(index);                 // the game reads the id from its argument slot each time (0xD638C, 0xD64F4)
     int *icon = (int *)GetFeIcon(index, mode);
@@ -154,8 +190,8 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
         colour.z = 0.9f;
         colour.w = 1.0f;
         CVec2 textPivot(0.5f, 0.5f);
-        CVec2 textPos(g_fe_5714a0, g_fe_5714c0);
-        ((CHudSprite *)m_0c)->SetPromptText(g_graphicsManager.m_font, &textPos, &textPivot, &colour, 1, 0, 0, 38.0f, 0, 0, FLT_MAX);
+        CVec2 textPos(krPromptLabelHomeXValue, krPromptTextOriginY);
+        ((CHudSprite *)m_0c)->SetPromptText(g_graphicsManager.m_font, &textPos, &textPivot, &colour, 1, 0, 0, krPromptTextSize, 0, 0, FLT_MAX);
     }
     // The game lays mode 1 out falling into the `ext = size` copy shared with the default and jumps
     // from mode 2 straight to the halving (0xD6533 -> 0xD64A7): a goto, not an if/else chain (esc522).
@@ -200,10 +236,4 @@ extern const int g_modeTextIdsOff2[20] = {               // 0x0039E9C8
 };
 CVec2 g_fe57173C_4;                                      // 0x00571740
 CVec2 g_fe57173C_14;                                     // 0x00571750
-float g_fe_5714dc = StartValue(320.0f);                  // 0x005714DC
-float g_fe_5714b4 = StartValue(225.0f);                  // 0x005714B4
-float g_fe_571538 = StartValue(416.0f);                  // 0x00571538
-float g_fe_571518 = StartValue(235.0f);                  // 0x00571518
-float g_fe_5714a0 = StartValue(430.0f);                  // 0x005714A0
-float g_fe_5714c0 = StartValue(378.0f);                  // 0x005714C0
 // ==== end of data ====

@@ -2,8 +2,11 @@
 // Light-trail ribbons drawn from the effects pass (0x17F871 begin, 0x17F90F/0x17F949/0x17F972
 // per trail, 0x17F98C end), plus a few neighbours whose ownership is not settled (see the notes on
 // each). The range probably holds more than one source file.
+#include "core/consts/barrier.h"
+#include "core/consts/mathconsts.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/oldnames.h"
 #include <stddef.h>
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/defs.h"
 #include "core/rdataconst.h"            // g_k395BE0
 #include <xtl.h>

@@ -1,5 +1,27 @@
 // Rumble output, profiles and lock-record classes (config/tu_split.csv tu 30, 0x21B40-0x22520).
 // The split notes this range may hold several TUs; 0x21B40 is an input function.
+#include "core/consts/barrier.h"
+#include "core/consts/frametime.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/oldnames.h"
 #include "game/input.h"
 #include "game/savegame.h"
 #include "net/netsession_min.h"
@@ -7,61 +29,15 @@
 #include "cg1/statemachine.h"
 #include <xtl.h>
 
+// The file's own constants, in the game's order (row 32 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+extern const CStateEntry g_saveMasterStates[7] = { { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 }, { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 }, { 0x0000000000000000ui64, 0 } }; // 0x00384F68, read by CSaveJob::Init 0x18650
+
 extern const char *g_slotDefaultName;   // 0x004A1C7C
 extern char g_slotNameBuf[];            // 0x004A1C80
 extern const char *g_slotNames[];       // 0x003C849C (.data) // 0x003C849C
 extern char *g_slotData;                // 0x003C838C
 
-// FUNCTION: 0x00021d50 ?OnMessage@C_vt_003AAE18@@UAEXHHHH@Z
-void C_vt_003AAE18::OnMessage(int, int, int, int)
-{
-}
-
-// FUNCTION: 0x00021d60 ?OnMessage@C_vt_003AADFC@@UAEXHHHH@Z
-// The two m_current->OnMessage arms are tail calls that patch the four incoming argument slots
-// (`jmp [edx]`): only legal because LTCG sees that Poll does not capture &msg (esc109: the Poll
-// stand-in's CONV_STACK(outSize) made it look captured).
-// Save-flow state that polls the device (the poll's out-size reuses the message argument): the
-// flow is told how a failed poll ended.
-void C_vt_003AADFC::OnMessage(int msg, int context, int a, int b)
-{
-    int result;
-    switch (msg) {
-    case STATEMSG_ENTER:
-        if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
-            g_saveDevice.Poll(1, 0);
-        g_saveDevice.Poll(0, (DWORD *)&msg);
-        break;
-    case STATEMSG_UPDATE:
-        result = g_saveDevice.Poll(0, (DWORD *)&msg);
-        if (result != SAVESTATE_IDLE) {
-            if (result == SAVESTATE_ERROR) {
-                switch (g_saveDevice.m_error) {
-                case 1:
-                    g_saveFlow.Notify(1, 0);
-                    break;
-                case 2:
-                    g_saveFlow.Notify(3, 0);
-                    break;
-                case 3:
-                    g_saveFlow.Notify(2, 0);
-                    break;
-                case 9:
-                    g_saveFlow.Notify(0, 0);
-                    break;
-                default:
-                    if (g_saveFlow.m_current)
-                        g_saveFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_saveFlow.m_context, 4, 0);
-                    break;
-                }
-            }
-        } else {
-            if (g_saveFlow.m_current)
-                g_saveFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_saveFlow.m_context, 0, 0);
-        }
-        break;
-    }
-}
+#include <string.h>
 
 // FUNCTION: 0x00021be0
 // Copies a name (or the default when empty) into the shared name buffer (placeholder name).
@@ -139,6 +115,57 @@ void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
     Start(name, resetProfile, slot);
 }
 
+// FUNCTION: 0x00021d50 ?OnMessage@C_vt_003AAE18@@UAEXHHHH@Z
+void C_vt_003AAE18::OnMessage(int, int, int, int)
+{
+}
+
+// FUNCTION: 0x00021d60 ?OnMessage@C_vt_003AADFC@@UAEXHHHH@Z
+// The two m_current->OnMessage arms are tail calls that patch the four incoming argument slots
+// (`jmp [edx]`): only legal because LTCG sees that Poll does not capture &msg (esc109: the Poll
+// stand-in's CONV_STACK(outSize) made it look captured).
+// Save-flow state that polls the device (the poll's out-size reuses the message argument): the
+// flow is told how a failed poll ended.
+void C_vt_003AADFC::OnMessage(int msg, int context, int a, int b)
+{
+    int result;
+    switch (msg) {
+    case STATEMSG_ENTER:
+        if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
+            g_saveDevice.Poll(1, 0);
+        g_saveDevice.Poll(0, (DWORD *)&msg);
+        break;
+    case STATEMSG_UPDATE:
+        result = g_saveDevice.Poll(0, (DWORD *)&msg);
+        if (result != SAVESTATE_IDLE) {
+            if (result == SAVESTATE_ERROR) {
+                switch (g_saveDevice.m_error) {
+                case 1:
+                    g_saveFlow.Notify(1, 0);
+                    break;
+                case 2:
+                    g_saveFlow.Notify(3, 0);
+                    break;
+                case 3:
+                    g_saveFlow.Notify(2, 0);
+                    break;
+                case 9:
+                    g_saveFlow.Notify(0, 0);
+                    break;
+                default:
+                    if (g_saveFlow.m_current)
+                        g_saveFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_saveFlow.m_context, 4, 0);
+                    break;
+                }
+            }
+        } else {
+            if (g_saveFlow.m_current)
+                g_saveFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_saveFlow.m_context, 0, 0);
+        }
+        break;
+    }
+}
+
 // FUNCTION: 0x00021eb0 ?OnMessage@C_vt_003AADF8@@UAEXHHHH@Z
 // Save-flow state that walks the profile slots looking for each one's file: ENTER sets the job up over the current unit,
 // UPDATE advances m_step (the poll's out-size reuses the message argument).
@@ -197,112 +224,6 @@ void C_vt_003AADF8::OnMessage(int msg, int context, int a, int b)
         }
         }
         break;
-    }
-}
-
-#include <string.h>
-
-static __forceinline void ClearSaveBlock(SSaveBlock *blk)
-{
-    memset(blk->data, 0, blk->size);
-}
-
-// FUNCTION: 0x000222c0 ?OnMessage@C_vt_003AADF0@@UAEXHHHH@Z
-// ENTER cancels any device I/O and points the job at the three slot blocks; UPDATE opens each slot's
-// file (m_10: 0 = unknown, 1 = no file, 2 = invalid), reads it into the block, closes it and validates
-// it (CSaveGame::Validate 2 = invalid: the block is cleared). Notify 0x10 when all are read, 0xF on a
-// device error.
-void C_vt_003AADF0::OnMessage(int msg, int context, int a, int b)
-{
-    int result;
-    switch (msg) {
-    case STATEMSG_UPDATE:
-        switch (m_step) {
-        case 0:
-            g_saveJob.m_60 = (SSaveBlock *)g_saveJob.m_60 + 1;
-            if ((SSaveBlock *)g_saveJob.m_60 < (SSaveBlock *)g_saveJob.m_5C) {
-                m_step = 1;
-        case 1:
-                g_saveDevice.m_current->m_error = 0;
-                if (((SSaveBlock *)g_saveJob.m_60)->m_10 == 0) {
-                    if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_60), 1))
-                        ((SSaveBlock *)g_saveJob.m_60)->m_10 = 1;
-                    else
-                        m_step = 2;
-                }
-                if (((SSaveBlock *)g_saveJob.m_60)->m_10 == 2)
-                    ClearSaveBlock((SSaveBlock *)g_saveJob.m_60);
-                if (((SSaveBlock *)g_saveJob.m_60)->m_10 != 0)
-                    m_step = 0;
-                return;
-            }
-            m_step = 6;
-            g_saveFlow.Notify(0x10, 0);
-            return;
-        case 2:
-            result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == 4)
-                return;
-            if (result == SAVESTATE_ERROR) {
-                g_saveFlow.Notify(0xF, 0);
-                m_step = 5;
-                return;
-            }
-            if (result != SAVESTATE_IDLE)
-                return;
-            if (!g_saveDevice.Read(((SSaveBlock *)g_saveJob.m_60)->data, ((SSaveBlock *)g_saveJob.m_60)->size, 0)) {
-                g_saveFlow.Notify(0xF, 0);
-                m_step = 5;
-                return;
-            }
-            m_step = 3;
-            return;
-        case 3:
-            result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == 7)
-                return;
-            if (result == SAVESTATE_ERROR) {
-                g_saveFlow.Notify(0xF, 0);
-                m_step = 5;
-                return;
-            }
-            if (result != SAVESTATE_IDLE)
-                return;
-            if (!g_saveDevice.Close()) {
-                g_saveFlow.Notify(0xF, 0);
-                m_step = 5;
-                return;
-            }
-            m_step = 4;
-            return;
-        case 4:
-            result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == 5)
-                return;
-            if (result == SAVESTATE_ERROR) {
-                g_saveFlow.Notify(0xF, 0);
-                m_step = 5;
-                return;
-            }
-            if (result != SAVESTATE_IDLE)
-                return;
-            switch (g_saveGame.Validate(((SSaveBlock *)g_saveJob.m_60)->index)) {
-            case 2:                     // invalid: forget the block
-                ((SSaveBlock *)g_saveJob.m_60)->m_10 = 2;
-                ClearSaveBlock((SSaveBlock *)g_saveJob.m_60);
-                break;
-            }
-            m_step = 0;
-            return;
-        }
-        return;
-    case STATEMSG_ENTER:
-        if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
-            g_saveDevice.Poll(1, 0);
-        g_saveJob.m_5C = &g_saveJob.m_current;
-        g_saveJob.m_60 = &g_saveJob.m_blocks[0];
-        m_step = 1;
-        return;
     }
 }
 // FUNCTION: 0x00022040 ?OnMessage@C_vt_003AADF4@@UAEXHHHH@Z
@@ -409,6 +330,110 @@ void C_vt_003AADF4::OnMessage(int msg, int context, int a, int b)
             m_step = 5;
             return;
         }
+        m_step = 1;
+        return;
+    }
+}
+
+static __forceinline void ClearSaveBlock(SSaveBlock *blk)
+{
+    memset(blk->data, 0, blk->size);
+}
+
+// FUNCTION: 0x000222c0 ?OnMessage@C_vt_003AADF0@@UAEXHHHH@Z
+// ENTER cancels any device I/O and points the job at the three slot blocks; UPDATE opens each slot's
+// file (m_10: 0 = unknown, 1 = no file, 2 = invalid), reads it into the block, closes it and validates
+// it (CSaveGame::Validate 2 = invalid: the block is cleared). Notify 0x10 when all are read, 0xF on a
+// device error.
+void C_vt_003AADF0::OnMessage(int msg, int context, int a, int b)
+{
+    int result;
+    switch (msg) {
+    case STATEMSG_UPDATE:
+        switch (m_step) {
+        case 0:
+            g_saveJob.m_60 = (SSaveBlock *)g_saveJob.m_60 + 1;
+            if ((SSaveBlock *)g_saveJob.m_60 < (SSaveBlock *)g_saveJob.m_5C) {
+                m_step = 1;
+        case 1:
+                g_saveDevice.m_current->m_error = 0;
+                if (((SSaveBlock *)g_saveJob.m_60)->m_10 == 0) {
+                    if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_60), 1))
+                        ((SSaveBlock *)g_saveJob.m_60)->m_10 = 1;
+                    else
+                        m_step = 2;
+                }
+                if (((SSaveBlock *)g_saveJob.m_60)->m_10 == 2)
+                    ClearSaveBlock((SSaveBlock *)g_saveJob.m_60);
+                if (((SSaveBlock *)g_saveJob.m_60)->m_10 != 0)
+                    m_step = 0;
+                return;
+            }
+            m_step = 6;
+            g_saveFlow.Notify(0x10, 0);
+            return;
+        case 2:
+            result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            if (result == 4)
+                return;
+            if (result == SAVESTATE_ERROR) {
+                g_saveFlow.Notify(0xF, 0);
+                m_step = 5;
+                return;
+            }
+            if (result != SAVESTATE_IDLE)
+                return;
+            if (!g_saveDevice.Read(((SSaveBlock *)g_saveJob.m_60)->data, ((SSaveBlock *)g_saveJob.m_60)->size, 0)) {
+                g_saveFlow.Notify(0xF, 0);
+                m_step = 5;
+                return;
+            }
+            m_step = 3;
+            return;
+        case 3:
+            result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            if (result == 7)
+                return;
+            if (result == SAVESTATE_ERROR) {
+                g_saveFlow.Notify(0xF, 0);
+                m_step = 5;
+                return;
+            }
+            if (result != SAVESTATE_IDLE)
+                return;
+            if (!g_saveDevice.Close()) {
+                g_saveFlow.Notify(0xF, 0);
+                m_step = 5;
+                return;
+            }
+            m_step = 4;
+            return;
+        case 4:
+            result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            if (result == 5)
+                return;
+            if (result == SAVESTATE_ERROR) {
+                g_saveFlow.Notify(0xF, 0);
+                m_step = 5;
+                return;
+            }
+            if (result != SAVESTATE_IDLE)
+                return;
+            switch (g_saveGame.Validate(((SSaveBlock *)g_saveJob.m_60)->index)) {
+            case 2:                     // invalid: forget the block
+                ((SSaveBlock *)g_saveJob.m_60)->m_10 = 2;
+                ClearSaveBlock((SSaveBlock *)g_saveJob.m_60);
+                break;
+            }
+            m_step = 0;
+            return;
+        }
+        return;
+    case STATEMSG_ENTER:
+        if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
+            g_saveDevice.Poll(1, 0);
+        g_saveJob.m_5C = &g_saveJob.m_current;
+        g_saveJob.m_60 = &g_saveJob.m_blocks[0];
         m_step = 1;
         return;
     }

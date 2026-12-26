@@ -1,9 +1,30 @@
 // Widget C_vt_003AB568 (g_widgetMgr+0x6EF0): the "< name >" track / vehicle selector
 // (config/tu_split.csv tu 300, 0xCAE70-0xCB37F, .CRT$XCU segment 285: headers H1 H2 H3 H5 H4 H6,
 // then this file's two floats).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/oldnames.h"
 #include <float.h>
-#include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
@@ -13,8 +34,13 @@
 #include "assets/trackregion.h"         // TrackIndexOf (FindTrackIndex 0x158640 expanded)
 #include "track/texdict.h"
 
-static float s_arrowX = kLayoutRight;   // 0x00570980 (610)
-static float s_arrowY = 96.0f;          // 0x00570938
+// The file's own constants, in the game's order (row 299 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krNameGap      = 8.0f;
+const float krNameTextSize = 26.0f;
+
+const float krArrowsLastX = krMenuPageRightEdge;                        // 0x00570980 610
+const float krRightArrowMiddleY = krTilePixels * 6.0f;                  // 0x00570938 96
+
 
 // The "CarArrow" texture's two halves and the arrow size (.data).
 extern CVec2 g_carArrowSize;            // 0x004073C0 (12, 24)
@@ -79,7 +105,7 @@ CgsID C_vt_003AB568::Refresh()
     CTexture *tex = g_feTextures->Find("CarArrow");
     {
         CVec2 pivot(1.0f, 0.5f);
-        CVec2 pos(s_arrowX, s_arrowY);
+        CVec2 pos(krArrowsLastX, krRightArrowMiddleY);
         m_right->SetImage(&pos, &pivot, &g_carArrowSize, &g_feFade.m_white, tex, &g_carArrowRightUV0,
                           &g_carArrowRightUV1, 0);
     }
@@ -97,13 +123,13 @@ CgsID C_vt_003AB568::Refresh()
     }
     {
         CVec2 namePivot(1.0f, 0.5f);
-        CVec2 namePos(s_arrowX - (g_carArrowSize.x + 8.0f), s_arrowY);
-        m_name->SetText(&namePos, &namePivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
+        CVec2 namePos(krArrowsLastX - (g_carArrowSize.x + krNameGap), krRightArrowMiddleY);
+        m_name->SetText(&namePos, &namePivot, &g_feFade.m_text, &g_feFade.m_text2, krNameTextSize, 1.5f, text, 0x21, FLT_MAX);
     }
 
     {
         CVec2 leftPivot(1.0f, 0.5f);
-        CVec2 leftPos(m_name->pos.x - 8.0f, s_arrowY);
+        CVec2 leftPos(m_name->pos.x - krNameGap, krRightArrowMiddleY);
         m_left->SetImage(&leftPos, &leftPivot, &g_carArrowSize, &g_feFade.m_white, tex, &g_carArrowLeftUV0,
                          &g_carArrowLeftUV1, 0);
     }
