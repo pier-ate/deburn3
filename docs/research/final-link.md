@@ -2638,8 +2638,9 @@ start-up function registers a destructor, as g_game's constructor does in the ga
 |---|---|---|---|
 | K | 0x383000-0x3AA000 | `extern const T x = ..` | as defined |
 | A | 0x3C7F70-0x3F7C9F | `T x = constant;` without a constructor: number, pointer, plain struct | as defined |
-| B | 0x3F7CA0-0x41A7AB | an inline constructor and at least one constant part that is not 0: `CVec2 x(64.0f, 112.0f)`, `CVec2 x(StartValue(64.0f), 1.0f)`, locks, the header's unit vectors (header-constants.md) | as defined |
-| C | none in the game | a plain struct with a start-up part: `SVec2Init x = { StartValue(1.5f), 1.0f }`; it follows B | hash |
+| B | 0x3F7CA0-0x41A4A3 | an inline constructor and at least one constant part that is not 0: `CVec2 x(64.0f, 112.0f)`, `CVec2 x(StartValue(64.0f), 1.0f)`, locks, the header's unit vectors (header-constants.md) | as defined |
+| L | 0x41A4A4-0x41A7AB | (q29x) `static T x = constant;` INSIDE a function: 43 objects, each read by one function only | the last written first |
+| C | none in the game | a plain struct with a start-up part: `SVec2Init x = { StartValue(1.5f), 1.0f }` (q29x: the second half of each file's part of G) | hash |
 | D | 0x41A7AC-0x4A1C6F | `T x;` | hash of the name (bss-order.md 2) |
 | E | 0x4A1C70-0x4A1F6F | `T x = 0;`, `T x[8] = { 0 };` | as defined |
 | F | 0x4A1F70-0x4A438F | an inline constructor whose constant parts are all 0: `CVec2 x(0.0f, 0.0f)` | as defined |
@@ -2654,7 +2655,7 @@ What follows from it:
    `SVec4Init` form of b4x and b5x has the right bytes but lands in block A. Our CVec4 has only an `__m128` constructor, which LTCG leaves to
    start-up code; `CVec4F` (core/vec4init.h) has the missing one. It is a class of its own because one more member in vec4.h renumbers every file.
    So the game's CVec4 itself has a constructor from four floats.
-3. **Two floats side by side in block B are one CVec2.** Example: g_lightGlowSide / g_lightGlowUp 0x41A79C.
+3. **Two floats side by side in block B are one CVec2.** (q29x: its example, g_lightGlowSide / g_lightGlowUp 0x41A79C, lies in block L: two statics of one function.)
 4. A float at a block G address written as a plain constant in our source (149 of them, block A) needs `StartValue` or its real formula.
 5. In our whole-program link LTCG still folds many StartValue floats into .data: no start-up function in front of them calls `atexit` or native
    code. That ends when g_game's constructor is the first start-up function of our link too (header-constants.md says the same of the header's constants).
@@ -3184,5 +3185,68 @@ call `[eax + 8]` at 0xFC914, so CNetSession's frame function matched, while in a
 **3. A named constant in the first reader is not always right.** pad.cpp's CXInputPad::Init is the first reader of 0.2, 0.05, 0.9 and 0.1, and the game reads all four at pad.cpp's 0x3A69B4 to 0x3A69C4. With the names in it, about 20 functions
 of other files lose in the relink (0x132950, 0x13FE10, 0x14A710, 0x14B3D0, 0x16AFD0, 0x1B5000 itself), probably because a named value is ordered among the loads by its symbol's number and not as a literal (not traced). So
 our Init keeps numbers, and how the game's readers get that address is open. Test such a change with a relink; the harness shows nothing.
+
+## q30x: every virtual slot of our linked game against the original's (2026-12-27)
+
+**1. tools/slotcmp.py** compares the tables of a finished final link with the game's slot by slot, by function address (`python -X utf8 tools/slotcmp.py LINKDIR [--va 0x..] [--all]` -> build/reports/slotcmp.tsv, below a second). A slot
+that holds an undefined name, an empty placeholder or another function is a hit. On finallink_i42own: 1,712 slots right, and all real hits in eleven tables, 0x3B1108-0x3B1240: the cars of the entity manager.
+- include/debug/entitymgr.h had placeholder types (CEntTypeA, CEntTypeC) with one empty virtual, so that the constructors 0x1A9930 and 0x1A99F0 match: the harness masks the table address. In a linked game no car (local, AI, network, wrecked
+  traffic, props, car model objects) had a working virtual function, and the Crash Breaker's Init 0x17D790 never ran. The PC port repairs the same tables by hand (port/platform/xcu.cpp), which confirms the reading.
+- One false hit is left: 0x3F76B8 (g_2dVSProgram, not a class).
+
+**2. How a table gets the real functions without costing the constructor's match.**
+- Real classes with virtuals where the bodies exist: 0x1A9930 (4 tables, include/debug/entitylayout.h), camera, CBootTask, CB3FrontEnd, CValueRegistry.
+- Two single members of one class make the constructor load the table's address into a register for both stores; an ARRAY member of two gives two immediate stores, as the game has (CSE runs before the unrolling).
+- A class whose bodies are plain members of other classes: a table written out as a `const` array of `reinterpret_cast<Slot>(&C::F)` (include/vehicle/cartables.h, 0x1A99F0). VC 7.1 makes that a constant in .rdata as long as C has single
+  inheritance and no virtual functions, where a member pointer is 4 bytes. A class that adds a vptr over a base without one has 8-byte member pointers (C2440), and `&C::VirtualF` is a vcall thunk, not the function.
+- Deriving from a base that holds only the vptr moves the paddings: they start at +4.
+- An object held by value that needs a virtual face: a class of its own with the slots, each `return ((X *)this)->F(..)` with F `__forceinline` in the same file (CFlowTimerCamera 0x15D170 / 0x15D340 over CFlowTimer).
+- Three undefined tables in one harness function are one address (the image base) and the function differs; give the harness distinct stand-ins.
+
+**3. The sixteen mode tables** (0x3A9048 .. 0x3AA240, 67 slots each) are still only named by game/gameobj.cpp. All 174 different game functions in them have a body in src/, and `CB3GameMode` (gamemodes/gamemode.h) declares all 67 slots with the
+right signatures, so the tables can be made real classes: give the base's slots their default bodies, make each override virtual in its class, and declare the four missing classes (0x3A9650, 0x3A9C40, 0x3A9FB8, 0x3AA130). `return 1` and
+`return 4` slots (20 of them) are the library functions 0x1E8760 / 0x1F30D0 in the game, folded with ours; the final link has to place ours there. A table written out as in 2 does not work here: the functions are virtual.
+
+**4. One object under two names can be needed.** g_flow47A134 is g_replayCameraBase 0x47A134. Read as that name, EntityMgr_ResetPlayerFlow 0x1674B0 loads it in front of its byte stores (0 -> 112 rows). It keeps the second name.
+
+## q29x: what decides the place of our data, and the last library bytes (2026-12-27)
+
+**1. The order is LTCG's, and names decide only .bss.** The linker gets one finished .rdata, .data and .bss from LTCG. Every block of "p9x" runs through all `/GL` files in link order; what differs is the order inside a file:
+
+| block | order inside a file | how sure |
+|---|---|---|
+| K const, A values, B constructors, E `= 0`, F constructors with zeros | the order of the DEFINITIONS. Name, type, size, `static` and an earlier `extern` do not matter | proven |
+| L `static T x = constant` inside a function (0x41A4A4-0x41A7AB) | the last written first | proven |
+| S vtables, then strings and `static const` inside a function | strings: the last written first; a literal belongs to the first file in link order that has it, also in code the linker drops. Vtables: 5 below | proven but for the vtables |
+| D plain globals | bucket(name) rising, 10 bits of a hash of the plain identifier (bss-order.md); equal ones: the last declared first | proven |
+| G values from start-up code | min(bucket(name), bucket(`$S<n>`)) falling; aggregates with a computed initialiser list behind all others of the file; ties as in bss-order.md 3 | proven |
+| P float literals, H function statics without a value | order of code generation | ltcg-data-layout.md 5; H's order fits the game's readers (4 of 4 neighbours) |
+
+Alignment: 1 for objects of one byte, 4 from two bytes on, 8 from 64 bytes on and for double / `__int64`, 16 if declared. So the "hash of names" that q26x's list of next steps gives for .rdata and .data is refuted.
+- Evidence 1: build/agent_q29x/ordexp.py, 100 random programs of three files with 277 objects each: no object off its predicted place.
+- Evidence 2: `tools/dataplan.py --check` on finallink_i42own with its own sources: 314 constants (0 off), 641 of A (4), 48 of E (0), 3 of F (0), 301 of D (2), 113 of B (3), 1,327 strings (35: literals that a header or macro writes first, as far as looked at).
+- Evidence 3, block L: in locexp.py the statics stand behind B, files in link order, the last written first; in the game each of the 43 objects there is read by one function (two extents run into the next object), and the readers' addresses fall in
+  all 25 pairs of neighbours of one file. Ours are globals. The same for the floats between the strings at 0x3B03E4-0x3B0438 (corona, environment): `static const float` inside a function.
+
+**2. `python tools/dataplan.py LINKDIR`** turns that into the work list, object by object (build/reports/dataplan.tsv): what stays, what needs another form, another place or another name, between which two neighbours, in which file, and for block D
+the buckets that fit. On i42own (objects with a name in the linker's map; file statics have none):
+
+| block | objects | stay | other form | other place | other name |
+|---|---|---|---|---|---|
+| K | 406 | 298 | 85 (81: the game reads a named constant, ours a literal) | 23 | |
+| S | 1,760 | 1,358 | 27 | 375 | |
+| P | 784 | 495 | 4 | 285, follows from the code | |
+| A | 609 | 417 | 71 (60: ours is const) | 121 | |
+| B | 206 | 84 | 68 (59: a plain struct for a constructor) | 54 | |
+| L | 43 | 0 | 43 | | |
+| D | 184 | 86 | 2 | 42 | 54 |
+| E | 100 | 46 | 53 (`= 0` missing) | 1 | |
+| F | 30 | 3 | 27 | | |
+| G | 171 | 113 | 57 | 1 | not judged: tools/hdrconsts.py, ownconsts.py |
+| H | 13 | 1 | 12 | | |
+
+**3. What the order says about the original's names: almost nothing.** The order of the 184 names in D holds 270 bits (1.5 per name; 33 names are alone in their file), a name has 10 bits. A candidate that fits proves nothing: it fits by chance in
+(room / 1024) of all cases. Our names are at chance level: 64 of 121 neighbours in one file rise (chance: 60 +- 6). So no name of ours is confirmed, and none can be found from the order alone; only the header constants, whose 524 files bind one
+set of names, narrow a bucket enough to refute a name (header-constants.md). Names chosen to fit are workarounds.
 
 

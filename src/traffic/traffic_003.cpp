@@ -284,7 +284,8 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
     }
 }
 extern const float g_trafficTypeLean[];                 // 0x003A5E74 (by CB3TrafficVehicle::m_type; -> +0x15C)
-extern const int   g_trafficModelTab[];                 // 0x004795E8 (stride 0xB0 by +0x176; dword 0 -> +0x168)
+#include "physics/vehiclestats.h"       // g_vehicleStats 0x00479560
+#define g_trafficModelTab IN_OBJECT(g_vehicleStats, 0x88, const int (*)[])  // 0x004795E8, q30x: was a name of its own, defined nowhere (stride 0xB0 by +0x176; dword 0 -> +0x168)
 #define g_trafficScriptLock IN_OBJECT(g_world, 0x3b199, unsigned char *)  // 0x00649B99
 #define g_trafficScriptDriver IN_OBJECT(g_world, 0x12b268, CB3TrafficVehicle **)  // 0x00739C68
 

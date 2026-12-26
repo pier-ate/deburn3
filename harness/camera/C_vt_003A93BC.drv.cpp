@@ -15,8 +15,6 @@ extern float g_camScanSpeedHigh;
 CVec4 g_camUp;
 int g_replayCameraBase;
 
-void C_vt_003A93BC::V00() { g_sink = 0; }
-void C_vt_003A93BC::V01() { g_sink = 1; }
 void C_vt_003A93BC::V03(int) { g_sink = 3; }
 
 // 0x1637C0 AddPoint: the real body is in C_vt_003A93BC.addpoint.cpp (esc518).

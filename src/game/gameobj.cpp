@@ -50,6 +50,16 @@
 #include "cg1/childgroup.h"
 #include "cg1/xinputpad.h"
 #include "track/series.h"
+#include "camera/C_vt_003A9384.h"
+#include "camera/C_vt_003A93BC.h"
+#include "camera/C_vt_003A94FC.h"
+#include "camera/C_vt_003A9AB8.h"
+#include "camera/C_vt_003A9C28.h"
+#include "camera/cameratuning.h"        // C_vt_003A975C
+#include "camera/flowblend.h"           // C_vt_003AA118
+#include "camera/flowtimercamera.h"
+#include "camera/players.h"             // C_vt_003A9514
+#include "app/boottask.h"
 #include "track/racetasks.h"
 #include "render/graphicsmgr.h"
 #include "gamemodes/modes007.h"
@@ -100,35 +110,23 @@ extern CB3Game g_game;                 // 0x004A71A0
 
 // The embedded objects' constructors run on their raw storage (q28x: they were stores of table addresses, so this file did not hold the
 // tables). VT remains for the classes whose table cannot stand here yet: the sixteen modes (their `return 1` / `return 4` slots are the
-// library functions 0x1E8760 / 0x1F30D0, which our link has as code of the original) and the ones that lack a slot's function.
+// library functions 0x1E8760 / 0x1F30D0, which our link has as code of the original, and most of their base's slots have no body yet).
+// q30x: the cameras, the boot task, the front-end loader and the value registry are the classes themselves now.
 #define CONSTRUCT(off, T)   (reinterpret_cast<T *>(p + (off))->T::T())
 extern "C" const void *const vtbl_3A9048[];
-extern "C" const void *const vtbl_3A9154[];
 extern "C" const void *const vtbl_3A9170[];
 extern "C" const void *const vtbl_3A9280[];
-extern "C" const void *const vtbl_3A9384[];
-extern "C" const void *const vtbl_3A93BC[];
-extern "C" const void *const vtbl_3A93D0[];
 extern "C" const void *const vtbl_3A93E8[];
-extern "C" const void *const vtbl_3A94FC[];
-extern "C" const void *const vtbl_3A9514[];
 extern "C" const void *const vtbl_3A9528[];
 extern "C" const void *const vtbl_3A9650[];
-extern "C" const void *const vtbl_3A975C[];
 extern "C" const void *const vtbl_3A9770[];
 extern "C" const void *const vtbl_3A98A0[];
 extern "C" const void *const vtbl_3A99A8[];
-extern "C" const void *const vtbl_3A9AB8[];
 extern "C" const void *const vtbl_3A9B18[];
-extern "C" const void *const vtbl_3A9C28[];
 extern "C" const void *const vtbl_3A9C40[];
 extern "C" const void *const vtbl_3A9D50[];
-extern "C" const void *const vtbl_3A9E7C[];
 extern "C" const void *const vtbl_3A9EA0[];
-extern "C" const void *const vtbl_3A9FA4[];
 extern "C" const void *const vtbl_3A9FB8[];
-extern "C" const void *const vtbl_3AA0C4[];
-extern "C" const void *const vtbl_3AA118[];
 extern "C" const void *const vtbl_3AA130[];
 extern "C" const void *const vtbl_3AA240[];
 #define VT(off, id)     (*reinterpret_cast<const void *const **>(p + (off)) = vtbl_##id)
@@ -308,8 +306,7 @@ struct STail2E070 : SVtBase
 // The task object at +0x2CE68 (vtable 0x3A9E7C).
 struct STask2CE68
 {
-    const void *const *vt;
-    char pad04[0x260];
+    char pad00[0x264];
     char m_264;                         // +0x264
     char pad265[3];
     int  m_268;                         // +0x268
@@ -317,7 +314,7 @@ struct STask2CE68
     int  m_278;                         // +0x278
     STask2CE68()
     {
-        vt = vtbl_3A9E7C;
+        reinterpret_cast<CB3FrontEnd *>(this)->CB3FrontEnd::CB3FrontEnd();
         m_278 = 4;
         m_268 = 0;
         m_264 = 0;
@@ -342,15 +339,14 @@ CB3Game *ConstructRaceObj(CB3Game *self)
     {
         reinterpret_cast<SPadVtBlock *>(p + 0x7104)->SPadVtBlock::SPadVtBlock();
     }
-    VT(0x83F0, 3A9FA4);
+    CONSTRUCT(0x83F0, CValueRegistry);
     {
         CPlayerFlowStorage *(CPlayerFlowStorage::*ctor)() = &CPlayerFlowStorage::Construct;
         for (int i = 0; i < 2; i++)
             (reinterpret_cast<CPlayerFlowStorage *>(p + 0x28980 + i * 0xC50)->*ctor)();
     }
     reinterpret_cast<STask2CE68 *>(p + 0x2CE68)->STask2CE68::STask2CE68();
-    VT(0x2D0F0, 3A9154);
-    CONSTRUCT(0x2D2C0, CChildGroup);
+    CONSTRUCT(0x2D0F0, CBootTask);              // with its CChildGroup at +0x1D0 (0x2D2C0)
     CONSTRUCT(0x2D430, CB3OnePlayerStage);
     CONSTRUCT(0x2D5F8, CB3TwoPlayerSplitScreenStage);
     CONSTRUCT(0x2D7C8, CB3OnlineStage);
@@ -392,7 +388,7 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
 {
     char *p = reinterpret_cast<char *>(this);
     CONSTRUCT(0x0, CPlayerFlow);
-    VT(0x70, 3A9514);
+    CONSTRUCT(0x70, C_vt_003A9514);
     CONSTRUCT(0x100, C_vt_003A9D4C);
     CONSTRUCT(0x120, C_vt_003A9C3C);
     CONSTRUCT(0x138, C_vt_003A94F4);
@@ -405,28 +401,28 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
     CONSTRUCT(0x218, C_vt_003A94F8);
     CONSTRUCT(0x238, C_vt_003A9044);
     CONSTRUCT(0x250, CChildGroup);
-    VT(0x2F0, 3A94FC);
+    CONSTRUCT(0x2F0, C_vt_003A94FC);
     {
         char *q = p + 0x370;
         for (int i = 0; i < 2; i++, q += 0x28)
-            *reinterpret_cast<const void *const **>(q) = vtbl_3A9C28;
+            reinterpret_cast<C_vt_003A9C28 *>(q)->C_vt_003A9C28::C_vt_003A9C28();
     }
     {
         char *q = p + 0x3C0;
         for (int i = 0; i < 5; i++, q += 0x40)
-            *reinterpret_cast<const void *const **>(q) = vtbl_3A975C;
+            reinterpret_cast<C_vt_003A975C *>(q)->C_vt_003A975C::C_vt_003A975C();
     }
     {
         char *q = p + 0x500;
         for (int i = 0; i < 2; i++, q += 0x20)
-            *reinterpret_cast<const void *const **>(q) = vtbl_3AA118;
+            reinterpret_cast<C_vt_003AA118 *>(q)->C_vt_003AA118::C_vt_003AA118();
     }
     {
         char *q = p + 0x540;
         for (int i = 0; i < 2; i++, q += 0x1F0)
-            *reinterpret_cast<const void *const **>(q) = vtbl_3A93D0;
+            reinterpret_cast<C_vt_003A93D0 *>(q)->C_vt_003A93D0::C_vt_003A93D0();
     }
-    VT(0x920, 3AA0C4);
+    CONSTRUCT(0x920, CFlowTimerCamera);
     {
         char *q = p + 0x930;
         reinterpret_cast<CChildGroup *>(q)->CChildGroup::CChildGroup();
@@ -437,12 +433,12 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
         reinterpret_cast<CChildGroup *>(q + 0x50)->CChildGroup::CChildGroup();
         q += 0x50;
     }
-    VT(0xAB0, 3A9384);
-    VT(0xABC, 3A9384);
-    VT(0xAD0, 3A9514);
-    VT(0xB60, 3A9AB8);
-    VT(0xB90, 3A975C);
-    VT(0xBD0, 3A93BC);
+    CONSTRUCT(0xAB0, C_vt_003A9384);
+    CONSTRUCT(0xABC, C_vt_003A9384);
+    CONSTRUCT(0xAD0, C_vt_003A9514);
+    CONSTRUCT(0xB60, C_vt_003A9AB8);
+    CONSTRUCT(0xB90, C_vt_003A975C);
+    CONSTRUCT(0xBD0, C_vt_003A93BC);
     return this;
 }
 

@@ -80,6 +80,7 @@ struct CCarTimer
 
 // ---- p170_veh: 0x106150 (car reset) ----
 #include "vehicle/entitytable.h"
+#include "vehicle/cartables.h"          // CAICarSlots, g_vtAICar
 #include "vehicle/netsnapshot.h"
 
 // FUNCTION: 0x00104770
@@ -278,38 +279,39 @@ struct CRacerSlotView { char pad0000[0x19BC]; signed char m_19BC; };   // +0x19B
 // FUNCTION: 0x00104a90 (g_worldTime escapes in the driver (esc274): the game loads it right after the 0x1204C0 call)
 // Virtual slot 0 of the shared car interface (this=ECX, one stack argument): per-frame update of the slot-bound car:
 // follow-racer state, the reset flags, then either the idle blend or the velocity nudge along the car.
-void CPlayerCar::Func_104A90(int arg)
+void CAICarSlots::Update(int arg)
 {
+    CPlayerCar *car = (CPlayerCar *)this;
     CCarSlotState *s = (CCarSlotState *)this;
     CCarBlendView *b = (CCarBlendView *)this;
-    Func_105BD0();
-    Func_106370();
+    car->Func_105BD0();
+    car->Func_106370();
     if (!s->m_1550) {
-        m_flags1353 |= 0x1b;
+        car->m_flags1353 |= 0x1b;
         int unused;
-        Func_104840(unused, this);
+        Func_104840(unused, car);
     }
-    if (((CRacerLink *)m_racer)->m_134C == 0) {
+    if (((CRacerLink *)car->m_racer)->m_134C == 0) {
         // esc679: the CVehicle members directly here and at SetVelocityRatios below: under inline_depth(0)
         // playercar.h's forwarders are not expanded, and the whole-program link called out-of-line copies.
-        ((CVehicle *)g_slotCars[((CRacerSlotView *)m_racer)->m_19BC].car)->Func_1204C0(kr50MilesPerHour);
+        ((CVehicle *)g_slotCars[((CRacerSlotView *)car->m_racer)->m_19BC].car)->Func_1204C0(kr50MilesPerHour);
         float pulse = g_worldTime * 0.16666667f + 0.75f;
         float blend = (b->m_148C * 1.25f + b->m_1490) * 0.35f;
         b->m_149C = blend * pulse;
-        m_1400 = 1.0f;
-        m_1414 = 1.0f;
+        car->m_1400 = 1.0f;
+        car->m_1414 = 1.0f;
     } else if (s->m_1550) {
         if (!b->m_210) {
             CDriverBlendView *d = (CDriverBlendView *)s->m_racer;
             if (d->m_2190 == 5) {
-                Func_105AA0();
+                car->Func_105AA0();
             } else if (d->m_2188 && !IsNearZero(d->m_23DC)) {
                 CVec4 v;
-                v.v = ((CVec4 *)&m_B0)->v;
+                v.v = ((CVec4 *)&car->m_B0)->v;
                 CVec4 dir;
                 dir.v = v.v;
                 if (IsNearZero(dir))
-                    dir = m_matrix->row[2];
+                    dir = car->m_matrix->row[2];
                 else
                     dir.Normalise();
                 dir *= ((CDriverBlendView *)s->m_racer)->m_23DC * g_frameTime;
@@ -349,33 +351,40 @@ void CPlayerCar::Func_104CA0(float v)
 }
 
 // FUNCTION: 0x00104d30
-void CPlayerCar::Func_104D30()
+void CAICarSlots::Controls()
 {
+    CPlayerCar *car = (CPlayerCar *)this;
     CCarSlotState *s = (CCarSlotState *)this;
     s->m_1552 = false;
-    bool replay = ((CRacerLink *)m_racer)->m_16D8 == 2 && g_game.IsShowingReplay();
-    if (((CRacerLink *)m_racer)->m_19A8 && !replay) {
-        if (((CRacerLink *)m_racer)->m_134C == 0)
-            Func_105150();
-        else if (((CRacerLink *)m_racer)->m_179C == 1)
-            Func_105340();
+    bool replay = ((CRacerLink *)car->m_racer)->m_16D8 == 2 && g_game.IsShowingReplay();
+    if (((CRacerLink *)car->m_racer)->m_19A8 && !replay) {
+        if (((CRacerLink *)car->m_racer)->m_134C == 0)
+            car->Func_105150();
+        else if (((CRacerLink *)car->m_racer)->m_179C == 1)
+            car->Func_105340();
         else
-            Func_104E20(this);
-        if (g_k3A69C4 > m_BC)
-            m_1408 = 0.0f;
+            CPlayerCar::Func_104E20(car);
+        if (g_k3A69C4 > car->m_BC)
+            car->m_1408 = 0.0f;
         ((CCarExtra *)this)->m_1438 = 0.0f;
     } else {
-        m_1414 = 0.0f;
-        m_1400 = 0.0f;
-        m_1408 = 0.0f;
+        car->m_1414 = 0.0f;
+        car->m_1400 = 0.0f;
+        car->m_1408 = 0.0f;
     }
-    if (((CRacerLink *)m_racer)->m_134C != 0) {
-        m_1400 = m_1414 * m_13BC;
-        if (m_1400 > krFullThrottle)
-            m_1400 = krFullThrottle;
+    if (((CRacerLink *)car->m_racer)->m_134C != 0) {
+        car->m_1400 = car->m_1414 * car->m_13BC;
+        if (car->m_1400 > krFullThrottle)
+            car->m_1400 = krFullThrottle;
     }
     ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9();     // 0x11ECF0: the base's slot 9, a tail jmp in the game
 }
+
+// q30x: the AI car's virtual functions, written out (vehicle/cartables.h).
+extern const SRaceCarTable g_vtAICar = {                                            // 0x003B1240
+    CAR_SLOT(CAICarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::Func_11FC60), CAR_SLOT(CVehicle::Func_11FE90),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0), CAR_SLOT(CVehicle::Func_1049A0),
+    CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CCarView::Func_120800), CAR_SLOT(CAICarSlots::Controls) };
 
 // The racer's timing/slot fields 0x104E20 reads.
 struct CRacerCheckView

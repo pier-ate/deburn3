@@ -77,9 +77,9 @@ void CB3TrafficSystem::FreeRoute(CTrafficCar *route) { g_sink = ((CTrafficRoute 
 
 // Data read by Setup (0x1A7210) and InitalisePosition (0x1A7600).
 extern const float g_trafficTypeLean[16];
-extern const int g_trafficModelTab[0x2C * 4];
+#include "physics/vehiclestats.h"
 extern const float g_trafficTypeLean[];           // 0x003A5E74
-const int g_trafficModelTab[0x2C * 4] = { 0 };          // 0x004795E8
+CVehicleStats g_vehicleStats[4];                        // 0x00479560 (+0x88 = the model table's dword 0)
 #define g_trafficScriptLock IN_OBJECT(g_world, 0x3b199, unsigned char *)  // 0x00649B99
 #define g_trafficScriptDriver IN_OBJECT(g_world, 0x12b268, CB3TrafficVehicle **)  // 0x00739C68
 void *volatile harness_escape[] = { g_trafficFrames, &g_trafficScriptLock, &g_trafficScriptDriver };

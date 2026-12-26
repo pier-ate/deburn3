@@ -4,7 +4,6 @@
 #include "common/conv.h"
 
 static void (*volatile g_regFp)(int);
-void CValueRegistry::Notify(CValueEntry *) {}
 CFile *g_regOpenResult;
 // 0x1B33A0: this=ESI, path/flags on the stack (ret 8).
 CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)

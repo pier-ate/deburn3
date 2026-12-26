@@ -80,7 +80,7 @@ void CB3HUDLap::Update(float dt)
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     bool recent = false;
-    CPlayerInput *pad = *g_playerInputs;
+    CPad *pad = *g_playerInputs;
 
     if (g_game.IsShowingReplay()) {
         CPlayerCar *car = GetPlayerCar(0);

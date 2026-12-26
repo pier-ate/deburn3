@@ -183,9 +183,9 @@ void CB3FrontEnd::Func_154A0()
 {
     char *p = (char *)g_bfSink[3];
     g_feClob();
-    p[0x60] = pad[0x230];
+    p[0x60] = ((char *)this)[0x234];
     g_feClob();
-    p[0x61] = pad[0x231];
+    p[0x61] = ((char *)this)[0x235];
 }
 // 0x152E0: this on the stack, ret 4.
 void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_bfSink[4] = 1; }

@@ -104,13 +104,9 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
     g_sink2 = a; g_sink3 = b; g_sink = c;
     return r;
 }
-void C_vt_003A93D0::V01() { g_sink = 1; }
-void C_vt_003A93D0::V03() { g_sink = 3; }
 extern float g_camDampTime;
 C_vt_003A93D0 g_vt;
 // The vtable 0x3A93BC is kept alive by an instance (a pointer to a virtual is a thunk); the other slots are stubs.
-void C_vt_003A93BC::V00() { g_sink = 10; }
-void C_vt_003A93BC::V01() { g_sink = 11; }
 bool C_vt_003A93BC::V02(CCamOut *) { g_sink = 12; return true; }
 void C_vt_003A93BC::Update(CCamOut *, float) { g_sink = 14; }
 C_vt_003A93BC g_vt93BC;

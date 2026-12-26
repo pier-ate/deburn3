@@ -27,7 +27,8 @@ CGraphicsManager g_graphicsManager;         // 0x004D6170
 void *volatile harness_escape_p301[] = { &g_graphicsManager, &g_snapshot };
 
 // 0x104D30: this=ECX, tail-called. (0x11ECF0 is real source since p517.)
-void CPlayerCar::Func_104D30()
+#include "vehicle/cartables.h"          // q30x: CAICarSlots
+void CAICarSlots::Controls()
 {
     g_s301b = (int)this;
     g_fp301();
@@ -76,6 +77,6 @@ void CSlotCar::Func_125100(int a, float b, void *c)
 extern float g_minBoostTime;
 extern float g_minBoostRecoveryTime;
 extern float g_boostBarSizes[4];
-typedef void (CPlayerCar::*PFN_pcv)();
+typedef void (CAICarSlots::*PFN_pcv)();
 // 0x11ECF0 needs no pin: CCarSlot9Base's own virtual Slot9 (esc680).
-PIN_METHOD(CPlayerCar, Func_104D30, PFN_pcv);
+PIN_METHOD(CAICarSlots, Controls, PFN_pcv);

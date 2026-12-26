@@ -81,9 +81,10 @@ bool CCarView::Func_125CF0(bool flag)
 
 // 0x00104A90 CPlayerCar::Func_104A90 (this=ECX, arg on the stack, ret 4: declared thiscall, virtual slot 0,
 // pinned). Caller 0x1178BD in 0x117870 (`push ecx; mov ecx,esi; call`). Calls out.
-typedef void (CPlayerCar::*PFN_104A90)(int);
-PIN_METHOD(CPlayerCar, Func_104A90, PFN_104A90);
-void CPlayerCar::Func_104A90(int arg)
+#include "vehicle/cartables.h"          // q30x: CAICarSlots
+typedef void (CAICarSlots::*PFN_104A90)(int);
+PIN_METHOD(CAICarSlots, Update, PFN_104A90);
+void CAICarSlots::Update(int arg)
 {
     CONV_STACK(arg);
     g_pcrCalleeSink[0] = this;

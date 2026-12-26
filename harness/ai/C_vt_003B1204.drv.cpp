@@ -34,9 +34,9 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 
 // Virtual slots (placeholders; the vtable must stay alive).
-void CB3AICar::Slot3(int a) { g_fp(); g_sink = a; }
-CVec4 CB3AICar::Slot5() { g_fp(); g_sink = 5; return m_19c0; }
-int CB3AICar::Slot6() { g_fp(); g_sink = 2; return g_sink; }
+void CModelBase::Slot3(int a) { g_fp(); g_sink = a; }
+CVec4 CModelBase::Slot5() { g_fp(); g_sink = 5; return ((CB3AICar *)this)->m_19c0; }
+int CModelBase::Slot6() { g_fp(); g_sink = 2; return g_sink; }
 // 0x18E6B0: this=ECX, one stack arg, ret 4 (called non-virtually from Slot8).
 void C_vt_003B11C8::Slot8(bool restart) { CONV_STACK(restart); g_fp(); g_sink = restart; }
 // 0xFFBF0: src=ECX, h=EDX.
@@ -96,8 +96,7 @@ void CAIPlanner::ResetLanes()
 CAITuning g_aiTuning;                   // 0x0047A140
 void *volatile harness_escape8[] = { &g_frameTime };
 // esc680: 0x18D790 is the family base's own slot 1 (virtual, so thiscall without a pin).
-class CModelSlot1 { public: virtual void S0(); virtual void Func_18D790(); };
-void CModelSlot1::Func_18D790() { g_sink = (int)this; g_fp(); }
+void CModelBase::Slot1() { g_sink = (int)this; g_fp(); }
 volatile int g_sinkUpd;
 void CB3AIDriver::Update() { g_sinkUpd = (int)this; g_fp(); }
 static CVec4 *volatile g_fwdEsc;
@@ -184,6 +183,4 @@ void SetCarMatrix(CVtCar *car, const CMatrix *m)
     car->m_70 = *m;
     NormaliseLook(&car->m_70);
 }
-extern "C" __declspec(dllexport) void HarnessEntry41(CB3AICar *d) { d->Func_170B30(); }
-typedef void (CB3AICar::*PFN_170B30)();
-PIN_METHOD(CB3AICar, Func_170B30, PFN_170B30);
+extern "C" __declspec(dllexport) void HarnessEntry41(CB3AICar *d) { d->CPlannedCar::Slot9(); }        // q30x: virtual, no pin

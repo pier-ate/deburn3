@@ -27,7 +27,7 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_c6Sink[0] = (int)spr +
 bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_c6Sink[1] = (int)this; g_c6Op(); return g_c6Sink[2] != 0; }
 // 0x151D0: this=ESI, calls out.
 // esc357: this used after the call (was before it: EAX).
-bool CB3FrontEnd::StreamReady() { g_c6Op(); g_c6Sink[3] = (int)this; return pad[2] != 0; }
+bool CB3FrontEnd::StreamReady() { g_c6Op(); g_c6Sink[3] = (int)this; return ((char *)this)[6] != 0; }
 // 0x17790 / 0x179D0: this kept in ESI, call out (GetPads). esc357: player=EAX first (passed on to 0x17BB0),
 // this=ESI after the call, caller-pop (C_vt_003ABEFC's esc355 form); ButtonAPressed edge=EBX.
 bool CInput::MenuAccept(char player) { g_c6Sink[5] = player; g_c6Op(); g_c6Sink[13] = (int)this; return pads[0].index != 0; }

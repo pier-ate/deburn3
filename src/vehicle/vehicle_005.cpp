@@ -30,6 +30,9 @@
 // WorldSectionAt (0x001AD4A0) and g_worldStreams: vehicle/vehiclesim.h (via playercar.h).
 #include "game/racers.h"
 #include "audio/sound3d.h"
+#include "vehicle/cartables.h"
+#include "vehicle/vehiclesim.h"
+#include "traffic/carview.h"
 #include <stddef.h>
 
 // The file's own constants, in the game's order (row 369 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
@@ -53,13 +56,14 @@ typedef char CheckOff_PlayerRacer[offsetof(CPlayerRacer, m_19BC) == 0x19BC ? 1 :
 #define g_racerFirst ((CRacerPosSource *)&g_raceState.racerPool[0])
 
 // FUNCTION: 0x0010edf0
-bool CPlayerCar::SetInput(CPlayerInput *in)
+bool CNetworkCarSlots::SetInput(CPlayerInput *in)
 {
-    m_input = in;
+    CPlayerCar *car = (CPlayerCar *)this;
+    car->m_input = in;
     ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11A8F0(in);     // 0x11A8F0: the base's slot 6 (esc681)
-    m_217 = 0;
-    m_13FC = 0;
-    m_1554 = false;
+    car->m_217 = 0;
+    car->m_13FC = 0;
+    car->m_1554 = false;
     return true;
 }
 
@@ -213,8 +217,7 @@ static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
     ((CSlotCar *)car)->Func_10DD20(g_64ACE8, 0, slot, 0);
 }
 
-// FUNCTION: 0x0010f370 (the CSlotCar::Func_10DD20 call goes through CallSlotCarStep: this=EBX kept)
-void CPlayerCar::Func_10F370(int arg)
+__forceinline void CPlayerCar::Func_10F370(int arg)
 {
     Slot7();
     if (!m_racer->m_19A8) {
@@ -296,8 +299,14 @@ void CPlayerCar::Func_10F370(int arg)
     }
 }
 
-// FUNCTION: 0x0010f670
-void CPlayerCar::Slot9()
+// q30x: the network car's virtual functions are members of a class without data (vehicle/cartables.h says why); each has its body as a CPlayerCar member.
+// FUNCTION: 0x0010f370 (the CSlotCar::Func_10DD20 call goes through CallSlotCarStep: this=EBX kept)
+void CNetworkCarSlots::Update(int arg)
+{
+    ((CPlayerCar *)this)->Func_10F370(arg);
+}
+
+__forceinline void CPlayerCar::Func_10F670()
 {
     CPlayerInput *in = m_input;
     m_1414 = (float)(in->m_1A20 & 0x1F) * 0.032258064f;
@@ -317,19 +326,26 @@ void CPlayerCar::Slot9()
     ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9();     // 0x11ECF0: the base's slot 9, a tail jmp in the game
 }
 
-// FUNCTION: 0x0010f770
-void CPlayerCar::Slot7()
+// FUNCTION: 0x0010f670
+void CNetworkCarSlots::Controls()
 {
-    if (!m_racer->m_19A8) {
-        m_flags1353 |= 3;
-        Func_104840(0, this);
+    ((CPlayerCar *)this)->Func_10F670();
+}
+
+// FUNCTION: 0x0010f770
+void CNetworkCarSlots::ApplyInput()
+{
+    CPlayerCar *car = (CPlayerCar *)this;
+    if (!car->m_racer->m_19A8) {
+        car->m_flags1353 |= 3;
+        Func_104840(0, car);
     }
-    if (!m_input->m_1AA0) {
-        m_flags1353 |= 3;
-        Func_104840(0, this);
+    if (!car->m_input->m_1AA0) {
+        car->m_flags1353 |= 3;
+        Func_104840(0, car);
     }
-    if (m_racer->m_1171)
-        m_flags1353 |= 2;
+    if (car->m_racer->m_1171)
+        car->m_flags1353 |= 2;
 }
 
 // FUNCTION: 0x0010f7e0
@@ -366,3 +382,9 @@ void CPlayerCar::FUN_10F8A0()
     ZeroForcesV();
     Slot7();
 }
+
+// q30x: the network car's virtual functions, written out (vehicle/cartables.h).
+extern const SRaceCarTable g_vtNetworkCar = {                                       // 0x003B1138
+    CAR_SLOT(CNetworkCarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::Func_11FC60), CAR_SLOT(CVehicle::Func_11FE90),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0), CAR_SLOT(CNetworkCarSlots::SetInput),
+    CAR_SLOT(CNetworkCarSlots::ApplyInput), CAR_SLOT(CCarView::Func_120800), CAR_SLOT(CNetworkCarSlots::Controls) };

@@ -12,7 +12,6 @@ extern "C" int sprintf(char *buf, const char *fmt, ...) { g_vdbEscape = buf; g_v
 PIN_FUNC(sprintf);
 
 // 0x249B0: the GtComm notify hook, `ret 4`.
-void CValueRegistry::Notify(CValueEntry *) {}
 
 // filedevice.cpp 0x1B33A0: this=ESI, path/flags on the stack (ret 8).
 CFile *g_vdbOpenResult;

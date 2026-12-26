@@ -30,13 +30,11 @@ struct CFollowDrv
 };
 
 // Slots: 0 0x15B160, 1 0x20CD0, 2 0x15F0A0 (ret 4), 3 0x249B0 (ret 4), 4 0x15F270 (ret 8).
-class C_vt_003A94FC
+class C_vt_003A94FC : public CCameraBase
 {
 public:
-    virtual void V00();
-    virtual void V01();
     virtual bool V02(CCamOut *out);                     // 0x15F0A0 Enter: initial pose behind the car on its lane
-    virtual void V03(int a);                            // 0x249B0
+    virtual void V03(int) {}                            // 0x249B0
     virtual void Update(CCamOut *out, float dt);        // slot 4, 0x15F270
 
     char    m_pad04[0x10 - 0x04];

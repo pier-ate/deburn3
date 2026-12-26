@@ -239,6 +239,8 @@ void CPlayerFlow::Setup(int index)
     ((CFlowCameraTrack *)&m_camera)->flow = this;
     ChangeState(this, 0xBA38E6DC828A38A1ui64, 0);
 }
+// q30x: the same object as g_replayCameraBase (below). As an expression of that name EntityMgr_ResetPlayerFlow 0x1674B0 loads it before the byte
+// stores (0 -> 112, also escaped), so the second name stays and is defined nowhere.
 extern char *g_flow47A134;      // 0x0047A134 (record table: per key +0x990 time, +0x9A4 flags, stride 0x20)
 extern bool  g_flow47A105;      // 0x0047A105
 

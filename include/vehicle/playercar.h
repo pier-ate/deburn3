@@ -160,16 +160,19 @@ struct CCarFields
 class CPlayerCar : public CCarFields
 {
 public:
+    // q30x: the slots as an interface without bodies. A car's table is one of those in vehicle/cartables.h (local 0x3B1160, AI 0x3B1240, network
+    // 0x3B1138); the functions of the AI's and the network players' cars are CAICarSlots and CNetworkCarSlots there.
     virtual void V0();
     virtual void V1();
     virtual void V2();
     virtual void V3();
     virtual void V4();
     virtual void V5();
-    virtual bool SetInput(CPlayerInput *in);        // slot 6, 0x10EDF0
-    virtual void Slot7();                           // slot 7, 0x10F770
+    virtual bool SetInput(CPlayerInput *in);        // slot 6
+    virtual void Slot7();                           // slot 7
     virtual void V8();
-    virtual void Slot9();                           // slot 9, 0x10F670
+    virtual void Slot9();                           // slot 9
+    void Func_10F670();                             // the body of CNetworkCarSlots::Controls (vehicle_005.cpp, inline)
 
     CVec4 VelocityAt(const CVec4 *p) const;     // 0x1066A0 (this=ECX, return slot=EAX, p on the stack, ret 4): m_B0 + m_D0 x (p - position)
 
@@ -185,12 +188,10 @@ public:
         m_130.v = _mm_setzero_ps();
     }
 
-    void Func_10F370(int arg);          // 0x10F370 (p255_veh; this=ECX, arg on the stack, ret 4; slot 0 of C_vt_003B1138): per-frame input/replay step
-    void Func_104A90(int arg);          // 0x104A90 (this=ECX, arg on the stack, ret 4; virtual slot 0 of the shared car interface)
+    void Func_10F370(int arg);          // the body of CNetworkCarSlots::Update (vehicle_005.cpp, inline)
     void Func_105BD0();                 // 0x105BD0 (this=ESI; not decompiled; holds an aligned frame)
     // 0x11BE50 is CCarSlot9Base::Func_11BE50 (below, esc680): the car base's own slot 0.
     void Func_104CA0(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
-    void Func_104D30();                 // 0x104D30 (this=ECX; virtual slot 9 of the shared car interface): per-frame throttle/brake update, then Func_11ECF0
     void Func_105150();                 // 0x105150 (this=ECX; not decompiled)
     void Func_105340();                 // 0x105340 (this=EDI; not decompiled)
     static void __stdcall Func_104E20(CPlayerCar *car);     // 0x104E20 (ret 4; not decompiled)

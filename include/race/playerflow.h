@@ -76,10 +76,9 @@ struct CFlowTimer
 
     float Elapsed();                    // 0x0015D6C0
     float Progress();                   // 0x0015D730 (this=ECX): Elapsed() / f168
-    // Slot 2 of vtable 0x3AA0C4 (reached only through the vtable, so a plain thiscall member: this=ECX,
-    // out on the stack, ret 4). Copies the camera pose into the timer's four pose records (+0x10, +0x60,
+    // Expands in CFlowTimerCamera::V02 (slot 2 of vtable 0x3AA0C4): copies the camera pose into the timer's four pose records (+0x10, +0x60,
     // +0xB0, +0x100) and hands them to the flow's camera states.
-    bool Apply(const struct CCamOut *out);                  // 0x0015D170
+    __forceinline bool Apply(const struct CCamOut *out);    // 0x0015D170
     // 0x0015D090: this, 0xC and a flag on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
     // esc663: declared stack parameters first and mode last: arguments are evaluated right to left, and the
     // game's one caller (0x167150) computes mode first, then loads f168, then builds the i180 flag.
@@ -87,9 +86,9 @@ struct CFlowTimer
     // 0x0015D7C0 (p259_cam): this in EAX, pos and dt on the stack (ret 8). Advances the timer's two pose
     // records and damps the follow point pos towards the pose along the velocity at +0x150.
     void TrackPose(CVec4 *pos, float dt);
-    // 0x0015D340 (p272_cam; slot 4 of vtable 0x3AA0C4, reached only through the vtable: this=ECX, out and dt on
-    // the stack, ret 8). Advances the timer and blends the pose records at +0x10 and +0x60 into `out`.
-    void Update(struct CCamOut *out, float dt);
+    // 0x0015D340 (p272_cam; expands in CFlowTimerCamera::V04, slot 4 of vtable 0x3AA0C4). Advances the timer and blends the pose
+    // records at +0x10 and +0x60 into `out`.
+    __forceinline void Update(struct CCamOut *out, float dt);
 };
 
 // 0x0015CDF0 (p259_cam): spherical interpolation of two unit quaternions (a, b on the stack, t on the

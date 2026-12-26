@@ -1,5 +1,6 @@
 // Harness driver for src/vehicle/vehicle_001.cpp (link with vehicle_001.pcr.cpp, which brings in
 // CTuningBank::Release from playercarrumble.cpp, and vehicle_001.standins.cpp).
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "common/pin.h"
 #include "core/random.h"
 #include "net/netvoice.h"
@@ -26,11 +27,12 @@ typedef void (CVehicle::*PFN_ReleaseTuning)();
 PIN_METHOD(CVehicle, ReleaseTuning, PFN_ReleaseTuning);
 
 // 0x104D30 is virtual (slot 9): keeps its declared thiscall.
-typedef void (CPlayerCar::*PFN_104D30)();
-PIN_METHOD(CPlayerCar, Func_104D30, PFN_104D30);
+#include "vehicle/cartables.h"          // q30x: CAICarSlots, g_vtAICar
+typedef void (CAICarSlots::*PFN_104D30)();
+PIN_METHOD(CAICarSlots, Controls, PFN_104D30);
 // 0x104A90 is virtual (slot 0): keeps its declared thiscall.
-typedef void (CPlayerCar::*PFN_104A90)(int);
-PIN_METHOD(CPlayerCar, Func_104A90, PFN_104A90);
+typedef void (CAICarSlots::*PFN_104A90)(int);
+PIN_METHOD(CAICarSlots, Update, PFN_104A90);
 // 0x1049A0 is virtual (slot 6): keeps its declared thiscall.
 typedef bool (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
@@ -59,7 +61,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     car->Func_105AA0();
     car->Func_106370();
     car->Func_106150();
-    car->Func_104A90((int)user);
+    ((CAICarSlots *)car)->Update((int)user);
     Func_104890((CSlotEase *)&g_slotRec[(int)v]);
     CPlayerCar::Func_104E20(car);
 }

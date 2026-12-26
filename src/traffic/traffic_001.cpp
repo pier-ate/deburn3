@@ -274,14 +274,14 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001213a0 ?V01@C_vt_003B11EC@@UAEXXZ
-void C_vt_003B11EC::V01()
+// FUNCTION: 0x001213a0 ?Func_1213A0@C_vt_003B11EC@@QAEXXZ
+void C_vt_003B11EC::Func_1213A0()
 {
     V03();
 }
 
-// FUNCTION: 0x001213b0 ?V03@C_vt_003B11EC@@UAEXXZ
-void C_vt_003B11EC::V03()
+// FUNCTION: 0x001213b0 ?Func_1213B0@C_vt_003B11EC@@QAEXXZ
+void C_vt_003B11EC::Func_1213B0()
 {
     if (m_armed)
         ((C_vt_003B1188 *)this)->Reset();

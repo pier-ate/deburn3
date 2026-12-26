@@ -18,9 +18,6 @@ volatile int g_sink;
 
 CB3Game g_game;
 
-void C_vt_003A9514::V00() {}
-void C_vt_003A9514::V01() {}
-void C_vt_003A9514::V03() {}
 // esc690 (tools/escadd.py --each): escapes as in the whole-program link (V04 0x15C130 889 -> 838, nothing else moves).
 void *volatile g_escPlayers690[] = { &g_audioTime };
 // 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here

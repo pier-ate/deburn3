@@ -84,13 +84,13 @@ void CB3HUD::SetState(int s)
 }
 
 // Virtual slots that are not under test (vtables must stay alive).
-void CB3PlayerCar::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 bool CB3AICar::Slot0() { g_fp(); return g_sink != 0; }
 void CB3AICar::Slot1() { g_fp(); g_sink = 1; }   // esc357 tried `g_sink = (int)this` first (game ECX): neutral (0x18C510 15)
 void CB3AICar::Slot2() { g_fp(); g_sink = 2; }
 void CB3AICar::Slot4() { g_fp(); g_sink = 4; }
 bool CB3AICar::Slot7() { g_fp(); g_sink = 7; return true; }
-void CB3AICar::Slot8(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
+void CPlannedCar::Slot8(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
+void CPlannedCar::Slot9() { g_fp(); g_sink = 9; }
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
@@ -196,12 +196,7 @@ bool CVehicle::Func_11F890(bool a, int b)
     g_sink = t;             // (the old `a + b + t` store, read through the bool, moved this from EDI to EAX)
     return t != 0;
 }
-struct CModelSlot1 { virtual void S0(); virtual void Func_18D790(); };   // esc680: the base's slot 1 (virtual)
 void CB3AICar::Func_1711B0() { g_sink = g_sink >> (int)this; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
-// C_vt_003B11C8's other slots (the vtable must stay alive).
-void C_vt_003B11C8::Slot3(int a) { CONV_STACK(a); g_fp(); g_sink = a + 3; }
-CVec4 C_vt_003B11C8::Slot5() { g_fp(); return CVec4(_mm_setzero_ps()); }
-void C_vt_003B11C8::Slot6() { g_fp(); g_sink = 6; }
 C_vt_003B11C8 g_c;
 void *volatile harness_escape2[] = { &g_c, &g_slotCars, &g_streamPool, &g_worldStreams, g_trackerStorage, g_feLoaderStorage, g_vehicleAudioMgrStorage };
 

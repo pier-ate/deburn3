@@ -174,15 +174,9 @@ void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
     g_fadeSink(g_shift, flag);
     g_fp();
 }
-typedef void (CB3FrontEnd::*PFN_Reset)();
-PIN_METHOD(CB3FrontEnd, Reset, PFN_Reset);
-typedef void (CB3FrontEnd::*PFN_Slot2)();
-PIN_METHOD(CB3FrontEnd, Slot2, PFN_Slot2);
-typedef void (CB3FrontEnd::*PFN_Slot7)();
-PIN_METHOD(CB3FrontEnd, Slot7, PFN_Slot7);
-// 0x14860 CB3FrontEnd::Start: reached only through the loader's vtable (this=ECX, plain ret; ddc, esc245).
-typedef bool (CB3FrontEnd::*PFN_Start)();
-PIN_METHOD(CB3FrontEnd, Start, PFN_Start);
+// (q30x) The slots are virtual: an object keeps the table alive, and thiscall needs no pin.
+CB3FrontEnd g_feLoaderVt;
+void *volatile harness_escape_feLoaderVt[] = { &g_feLoaderVt };
 
 
 // CB3FrontEnd::Reset (0x14760) callees and globals.
@@ -234,10 +228,11 @@ CStateMachine g_menuFlowSM;             // stand-in owner (0x567170 g_menuFlow)
 extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
 {
     FixupTextureTable(table);           // 0x14959: mov esi,[ebp+0x1c8]; call
-    FeLoaderSlot3();                    // through the loader's vtable
-    g_frontEnd.Reset();
+    CB3FrontEnd *fe = &g_frontEnd;      // the slots through the loader's vtable
+    fe->Render();
+    fe->Reset();
     g_sink = g_frontEnd.StreamReady();
-    g_frontEnd.Slot2();
+    fe->Update();
     {
         CTaskLink *task = (CTaskLink *)&g_frontEnd;
         g_sink = task->Start();         // virtual slot 1 (called through the base: this in ecx)
@@ -251,6 +246,3 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
     ((CB3FrontEnd *)g_feLoader_voice)->StopMovie();
 }
 
-// 0x14D80 CB3FrontEnd::Stop: virtual slot 4 of 0x3A9E7C (this=ECX).
-typedef void (CB3FrontEnd::*PFN_Stop)();
-PIN_METHOD(CB3FrontEnd, Stop, PFN_Stop);

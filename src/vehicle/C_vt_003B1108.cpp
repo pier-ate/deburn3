@@ -818,7 +818,8 @@ struct CSatBox
     CVec4 extent;                       // +0x60
 };
 // 0x0040A5B0 .data: the unit axes (1,0,0,0), (0,1,0,0), (0,0,1,0) box C takes (read with movaps at 0x1085F8..).
-extern "C" CVec4 g_satUnitAxes[3];
+// q30x: defined here, their only reader (was in a harness file only). Floats: a CVec4 array would be filled by a start-up function.
+__declspec(align(16)) float g_satUnitAxes[3][4] = { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f } };
 
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
 
@@ -853,9 +854,9 @@ bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *
     boxB.axis[1] = a->row[1];
     boxB.axis[2] = a->row[2];
     boxC.centre = Vec4Add(cc[1], cc[0]) * 0.5f;
-    boxC.axis[0] = g_satUnitAxes[0];
-    boxC.axis[1] = g_satUnitAxes[1];
-    boxC.axis[2] = g_satUnitAxes[2];
+    boxC.axis[0] = *(const CVec4 *)g_satUnitAxes[0];
+    boxC.axis[1] = *(const CVec4 *)g_satUnitAxes[1];
+    boxC.axis[2] = *(const CVec4 *)g_satUnitAxes[2];
     boxC.corner[0] = cc[0];
     boxC.corner[1] = cc[1];
     boxC.extent = Vec4Sub(cc[0], cc[1]) * 0.5f;

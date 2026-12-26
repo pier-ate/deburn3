@@ -18,15 +18,15 @@ volatile int g_sink;
 volatile float g_fsink;
 
 CBootTask g_bootTask;
-CTaskLink *volatile g_task = &g_bootTask;
+CStageBase *volatile g_task = &g_bootTask;
 
 // Stand-ins for the other slots (their bodies are elsewhere in the original).
-void CBootSub::Slot0() { g_sink = 0; }
-void CBootSub::Slot1() { g_sink = 1; }
-bool CBootSub::Slot2() { g_sink = 2; return g_sink != 0; }
-void CBootSub::Slot3() { g_sink = 3; }
-void CBootSub::Slot4(float dt) { g_sink = (int)dt; }
-void CBootTask::Slot7() {}
+void CChildGroup::Init() { g_sink = 0; }
+void CChildGroup::Deactivate() { g_sink = 1; }
+bool CChildGroup::Activate() { g_sink = 2; return g_sink != 0; }
+void CChildGroup::Stop() { g_sink = 3; }
+void CChildGroup::Notify(float dt) { g_sink = (int)dt; }
+void CChildGroup::SetChildren(SGroupChild *, int count) { g_sink = count; }
 bool CTaskLink::IsFinished() { return false; }
 int CTaskLink::GetLapCount() { return 0; }
 // 0x17450: this=ECX.
@@ -48,7 +48,7 @@ void *volatile harness_escape[] = { &g_bootTask, &g_statusTable.mode, &g_raceVie
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
-    CTaskLink *t = g_task;
+    CStageBase *t = g_task;
     t->Reset();
     g_sink = t->Start();
     t->Stop();

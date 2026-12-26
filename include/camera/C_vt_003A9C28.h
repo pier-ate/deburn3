@@ -13,13 +13,12 @@ extern float g_camMountFovHigh;         // 0x003F7210 (110.0) V04: fov when the 
 extern float g_camMountPull;            // 0x003F7218 (2.3) V04: pull-back scale
 extern float g_camMountSpeedMax;        // 0x003F721C (50.0) V04: speed (mph) below which the shot is placed
 
-class C_vt_003A9C28
+class C_vt_003A9C28 : public CCameraBase
 {
 public:
-    virtual void V00();                         // 0x15B160
-    virtual void V01();                         // 0x15EF00 (not decompiled)
+    virtual void V01();                         // 0x15EF00
     virtual bool Fill(CCamOut *out);            // slot 2, 0x15E060 (callee-pop 4)
-    virtual void V03(int unused);               // 0x249B0
+    virtual void V03(int) {}                    // 0x249B0
     virtual void V04(CCamOut *out, float dt);   // 0x15E550 (callee-pop 8)
 
     char           m_pad04[4];

@@ -14,13 +14,11 @@ struct CCamCar
 };
 
 // C_vt_003A9384 (vtable 0x3A9384; slot 0 0x15B160, slot 1 NullFunction, slot 3 0x249B0).
-class C_vt_003A9384
+class C_vt_003A9384 : public CCameraBase
 {
 public:
-    virtual void V00();                                 // 0x15B160
-    virtual void V01();                                 // 0x20CD0 (NullFunction)
     virtual bool Fill(CCamOut *out);                    // slot 2, 0x15DA10
-    virtual void V03();                                 // 0x249B0
+    virtual void V03(int) {}                            // 0x249B0
     virtual void FillPose(CCamOut *out, int unused);    // slot 4, 0x15DB50 (callee-pop 8)
 
     char        m_pad04[4];

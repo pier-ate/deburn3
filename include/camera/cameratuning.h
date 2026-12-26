@@ -22,13 +22,12 @@ struct CShotCar
 };
 
 // C_vt_003A975C (vtable 0x3A975C, interface I04; slot 2 = 0x15DC60).
-class C_vt_003A975C
+class C_vt_003A975C : public CCameraBase
 {
 public:
-    virtual void V00();                         // 0x15B160
     virtual void V01();                         // 0x15E040
     virtual bool Prepare(CShotParams *p);       // slot 2, 0x15DC60
-    virtual void V03();                         // 0x249B0
+    virtual void V03(int) {}                    // 0x249B0
     virtual void V04(CCamOut *out, float dt);   // 0x15DCB0 (callee-pop 8; dt unused)
 
     char m_pad04[4];

@@ -586,11 +586,11 @@ bool C_vt_003A93D0::Fill(CCamOut *out)
 
 #pragma inline_depth()
 
-// FUNCTION: 0x0015b160 ?V00@C_vt_003A93D0@@UAEXXZ
-// Shared by the vtables 0x3A9384, 0x3A93D0, 0x3A94FC and 0x3A975C (clears the byte at +4).
-void C_vt_003A93D0::V00()
+// FUNCTION: 0x0015b160 ?V00@CCameraBase@@UAEXXZ
+// Shared by the vtables 0x3A9384, 0x3A93D0, 0x3A94FC, 0x3A975C, 0x3A9C28 and 0x3AA0C4 (clears the byte at +4).
+void CCameraBase::V00()
 {
-    ((char *)this)[4] = 0;     // (the vtable-0x3A93D0 view pads the vptr to 16; the byte is at +4)
+    ((char *)this)[4] = 0;
 }
 
 // FUNCTION: 0x0015b170 ?FlowSnapCopy@@YAPAXPAXPBUCFlowSnapshot@@@Z

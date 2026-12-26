@@ -7,9 +7,7 @@
 static void (*volatile g_fp)();
 volatile int g_sink;
 
-void C_vt_003A9384::V00() { g_sink = 0; }
-void C_vt_003A9384::V01() { g_sink = 1; }
-void C_vt_003A9384::V03() { g_sink = 3; }
+void CCameraBase::V00() { g_sink = 0; }
 
 // 0x166EE0: this in EAX, the return slot pushed (ret 4), an 8-aligned frame.
 CMatrix CPlacement::GetMatrix() const

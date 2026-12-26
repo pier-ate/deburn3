@@ -377,10 +377,10 @@ bool CB3FrontEnd::Start()
     return true;
 }
 
-// FUNCTION: 0x00014c80 ?Slot2@CB3FrontEnd@@
+// FUNCTION: 0x00014c80 ?Update@CB3FrontEnd@@
 // (esc123: the game's `mov eax,[..]; test eax,eax; je; mov ecx,eax` vcalls = the member read twice,
 // test and call (a reference here); a pointer local loads ECX directly.)
-void CB3FrontEnd::Slot2()
+void CB3FrontEnd::Update()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
     if (g_game.flag && g_app.paused) {
@@ -402,8 +402,8 @@ void CB3FrontEnd::Slot2()
     }
 }
 
-// FUNCTION: 0x00014d20
-void FeLoaderSlot3()
+// FUNCTION: 0x00014d20 ?Render@CB3FrontEnd@@
+void CB3FrontEnd::Render()
 {
     D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;

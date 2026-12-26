@@ -1,8 +1,10 @@
 // Harness driver for src/vehicle/vehicle_005.cpp. Call sites shaped like the originals (0x10F370).
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "common/pin.h"
 #include "game/racers.h"
 #include "render/graphicsmgr.h"
 #include "vehicle/playercar.h"
+#include "vehicle/cartables.h"
 #include "world/worldstream.h"
 
 CGraphicsManager g_graphicsManager;         // 0x004D6170
@@ -14,9 +16,9 @@ void *volatile harness_escape[] = { &g_raceState, &g_worldStreams, &g_graphicsMa
 extern "C" __declspec(dllexport) void HarnessEntry(CPlayerCar *car, const CMatrix *m, CMatrix *out, int n)
 {
     if (n > 5) {
-        car->CPlayerCar::SetInput(0);
-        car->CPlayerCar::Slot7();
-        car->CPlayerCar::Slot9();
+        ((CNetworkCarSlots *)car)->SetInput(0);
+        ((CNetworkCarSlots *)car)->ApplyInput();
+        ((CNetworkCarSlots *)car)->Controls();
     }
     car->FUN_10EF80();
     car->FUN_10EE20();
@@ -30,6 +32,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPlayerCar *car, const CMatri
     car->FUN_10F8A0();
 }
 
-// 0x10F370 is slot 0 of C_vt_003B1138 (no direct callers): keep its declared thiscall.
-typedef void (CPlayerCar::*PFN_10F370)(int);
-PIN_METHOD(CPlayerCar, Func_10F370, PFN_10F370);
+// q30x: slots 0, 6, 7 and 9 of the network car's table g_vtNetworkCar (0x3B1138): no direct callers, their addresses are taken.
+#include "vehicle/cartables.h"
+typedef void (CNetworkCarSlots::*PFN_10F370)(int);
+typedef bool (CNetworkCarSlots::*PFN_10EDF0)(CPlayerInput *);
+typedef void (CNetworkCarSlots::*PFN_10F770)();
+PIN_METHOD(CNetworkCarSlots, Update, PFN_10F370);
+PIN_METHOD(CNetworkCarSlots, SetInput, PFN_10EDF0);
+PIN_METHOD(CNetworkCarSlots, ApplyInput, PFN_10F770);
+PIN_METHOD(CNetworkCarSlots, Controls, PFN_10F770);

@@ -37,9 +37,9 @@ void CB3FrontEnd::Func_154A0()
     // A local live across the calls takes ESI, leaving EDI to `this`.
     char *p = (char *)g_ssSink[27];
     g_ssClob();
-    p[0x60] = pad[0x230];
+    p[0x60] = ((char *)this)[0x234];
     g_ssClob();
-    p[0x61] = pad[0x231];
+    p[0x61] = ((char *)this)[0x235];
 }
 
 // 0xD5AD0 CB3PromptsComponent::Release (this=ECX, the game's `mov ecx,0x550CB0; call`): esc341 own

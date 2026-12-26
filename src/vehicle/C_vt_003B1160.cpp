@@ -48,6 +48,7 @@ const float krLargeMotorShare = 0.9f;
 #include "vehicle/surfaces.h"
 #include "vehicle/entitytable.h"
 #include "traffic/c_vt_003b1188.h"
+#include "vehicle/cartables.h"          // CAICarSlots, g_vtLocalCar
 
 // The file's own constants, in the game's order (row 373 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 const float krFullShare      = 1.0f;
@@ -1029,7 +1030,7 @@ void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
     else
         CarAt<int>(c, 0x3A50) = 0;
     if (CarAt<char>(CarAt<char *>(c, 0x1580), 0x27D8))
-        car->Func_104A90(arg);
+        ((CAICarSlots *)car)->Update(arg);
     else
         ((CCarSlot9Base *)car)->CCarSlot9Base::Func_11BE50(arg);
     ((CMvpCarSlots *)car)->S7();
@@ -1105,7 +1106,7 @@ void CVehicle::Func_117F90()
         return;
     }
     if (r->m_out) {
-        ((CPlayerCar *)this)->CPlayerCar::Func_104D30();
+        ((CAICarSlots *)this)->Controls();
         return;
     }
     CPad *pad = r->m_pads->pad;
@@ -1604,6 +1605,12 @@ void CVehicle::Func_119C90()
     g_sfx.Play(g_sfx.m_channelA, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
 }
 #pragma inline_depth()
+
+// q30x: the local player's car: its virtual functions, written out (vehicle/cartables.h).
+extern const SLocalCarTable g_vtLocalCar = {                                        // 0x003B1160
+    CAR_FREE(Mvp_PlayerCarUpdate_117870), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::Func_118E30), CAR_SLOT(CVehicle::Func_119C00),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0), CAR_SLOT(CVehicle::InitRacerSlot),
+    CAR_SLOT(CVehicle::MarkRacerFlag), CAR_SLOT(CVehicle::Func_119D60), CAR_SLOT(CVehicle::Func_117F90) };
 
 // FUNCTION: 0x00119d60 ?Func_119D60@CVehicle@@QAEXH@Z
 // Slot 8 of C_vt_003B1160 (this=ECX, one stack argument, ret 4): the car's crash jolt. Hits the car with a 'bump'

@@ -243,7 +243,7 @@ void CBootTask::Reset()
     mode = 0;
     owner = 0;
     reset = true;
-    m_sub.Slot0();
+    m_sub.Init();
     m_step = 1;
 }
 
@@ -319,7 +319,7 @@ bool CBootTask::Start()
         d->m_234 = false;
         } else return false;
     case 2:
-        CTaskLink::Start();
+        ((CTaskLink *)this)->CTaskLink::Start();
         d->m_230 = false;
         d->m_231 = false;
         d->m_232 = false;
@@ -471,12 +471,12 @@ void CBootTask::Update()
     char *model = *(char **)(matrix + 0x40);
     if (d->m_23c) {
         d->m_22c = (BtFloatAt(model, 0xe88) - BtFloatAt(model, 0xe98)) * krBootLengthScale;
-        CBootSub *sub = &m_sub;
-        if (m_sub.Slot2()) {
+        CChildGroup *sub = &m_sub;
+        if (m_sub.Activate()) {
             BtFloatAt(this, 0x1e0) = krBootStartSpin;
             BtFloatAt(this, 0x1e4) = 0.0f;
             g_viewCamera.m_target = (CViewTarget *)sub;
-            sub->m_camera = &g_viewCamera;
+            sub->m_40 = (int)&g_viewCamera;
         }
         d->m_23c = 0;
     }
@@ -583,7 +583,7 @@ void CBootTask::Update()
         orient.GetQuat(BtVecAt(this, 0x1f0));
         BtVecAt(this, 0x200) = both.row[2] * -d->m_22c;
     }
-    m_sub.Slot4(g_frameTime);
+    m_sub.Notify(g_frameTime);
     {
         CMatrix *part = (CMatrix *)(body + 0x180);
         for (int j = 0; j < *(signed char *)(*(char **)(matrix + 0x40) + 0xc); j++) {
@@ -743,7 +743,7 @@ void CBootTask::Stop()
         owner->Slot2();
     if (mode)
         mode->Stop();
-    m_sub.Slot3();
+    m_sub.Stop();
     int *delay = &g_statusTable.m_modeHold;
     *delay = 2;
     m_step = 0x18;

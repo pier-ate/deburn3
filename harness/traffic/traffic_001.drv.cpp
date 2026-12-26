@@ -21,10 +21,10 @@ void *volatile harness_escape[] = { &g_carMgr, &g_frameTime, &g_towBreakDistSq }
 typedef void (CCarView::*PFN_120800)(int);
 PIN_METHOD(CCarView, Func_120800, PFN_120800);
 
-// The vtable 0x3B11EC is kept alive by an instance; slots 0 and 2 are stubs.
-void C_vt_003B11EC::V00() { g_sink = 100; }
-void C_vt_003B11EC::V02() { g_sink = 102; }
-C_vt_003B11EC g_vt11EC;
+// q30x: slots 1 and 3 of the table 0x3B11EC (debug/entitymgr_types.h g_vtPoolCar): their addresses are taken.
+typedef void (C_vt_003B11EC::*PFN_1213A0)();
+PIN_METHOD(C_vt_003B11EC, Func_1213A0, PFN_1213A0);
+PIN_METHOD(C_vt_003B11EC, Func_1213B0, PFN_1213A0);
 
 // The engine step is reached from unaligned callers (0x11BE50, 0x11ECF0): no aligned frame in HarnessEntry (R7d).
 static __declspec(noinline) void CallStep(CCarView *car, CCarView *other, int arg, float rpm)

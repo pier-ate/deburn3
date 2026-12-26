@@ -5,6 +5,7 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "core/inobject.h"
 #include "debug/entitymgr.h"
+#include "debug/entitylayout.h"
 #include "app/racetask.h"
 #include "assets/idlist.h"
 #include "game/racers.h"

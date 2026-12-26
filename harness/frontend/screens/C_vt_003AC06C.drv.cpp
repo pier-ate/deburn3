@@ -42,9 +42,9 @@ void CB3FrontEnd::Func_154A0()
     // A local live across the calls takes ESI, leaving EDI to `this` (headdu.drv.cpp).
     char *p = (char *)g_ssSink[27];
     g_ssClob();
-    p[0x60] = pad[0x230];
+    p[0x60] = ((char *)this)[0x234];
     g_ssClob();
-    p[0x61] = pad[0x231];
+    p[0x61] = ((char *)this)[0x235];
 }
 // 0x152E0 CB3FrontEnd::StopMovie: this on the stack.
 void CB3FrontEnd::StopMovie()

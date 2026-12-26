@@ -9,11 +9,6 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 extern float g_blendFrom0;  // g_blendFrom1: defined in src/camera/C_vt_003AA118.cpp (tools/datadefs.py)  // g_blendFrom3: defined in src/camera/C_vt_003AA118.cpp (tools/datadefs.py)
 
-void CFlowBlend::Reset() {}
-void CFlowBlend::V01() {}
-bool CFlowBlend::Begin(float t) { return t > 0; }
-void CFlowBlend::V03(float t) { g_sink = (int)t; }
-void CFlowBlend::Update(CFlowPoseObj *obj, float dt) { g_sink = (int)dt + (int)obj; }
 void CFlowSink::V00() {}
 void CFlowSink::V01() {}
 void CFlowSink::Notify(void *what) { g_sink = (int)what; g_fp(); }

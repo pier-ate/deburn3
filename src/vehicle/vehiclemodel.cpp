@@ -319,20 +319,14 @@ struct CModelStateView
     float         m_27d4;               // +0x27D4
     bool          m_27d8;               // +0x27D8
 };
-// The model object as 0x18D790 sees it (vtable 0x3B11C8 family): the road-key tracking fields and the slots it calls.
-class CModelSlot1
+// The model object as CModelBase::Slot1 0x18D790 sees it (vtable 0x3B11C8 family): the road-key tracking fields.
+// esc680: 0x18D790 IS the family base's own slot 1 (esc56's dead base-class virtual: its three callers are the slot-1 overrides 0x18C3B0 /
+// 0x18C510 / 0x170820, which call it qualified). Virtual, it keeps thiscall (this=ECX) in the whole program and the 0x18C3B0 override is the
+// game's bare `jmp`; as a plain member the whole-program link gave it this=EDI. Always call it qualified.
+struct CModelSlot1
 {
-public:
-    // esc680: 0x18D790 IS the family base's own slot 1 (esc56's dead base-class virtual: its three callers are the
-    // slot-1 overrides 0x18C3B0 / 0x18C510 / 0x170820, which call it qualified; the base vtable is discarded).
-    // Virtual, it keeps thiscall (this=ECX) in the whole program and the 0x18C3B0 override is the game's bare
-    // `jmp`; as a plain member the whole-program link gave it this=EDI. Always call it qualified.
-    virtual void S0(); virtual void Func_18D790(); virtual void S2(); virtual void S3(int a);
-    virtual void Slot4();
-    virtual void S5(); virtual void S6(); virtual void S7();
-    virtual void Slot8(bool restart);
-
-    char            pad10[0x30 - 0x10];
+    void           *vtable;
+    char            pad04[0x30 - 4];
     CVec4           m_30;               // +0x30
     CVec4           m_40;               // +0x40 (the position the key is acquired for)
     char            pad50[0x10D8 - 0x50];
@@ -424,7 +418,7 @@ void CB3PlayerCar::Slot1()
             s->m_27d4 = -1.0f;
         }
     } else {
-        ((CModelSlot1 *)this)->CModelSlot1::Func_18D790();
+        CModelBase::Slot1();
         ((CB3AICar *)this)->Func_1711B0();
         if (s->m_134c == 3) {
             if (s->m_27d8 != true) {
@@ -1273,68 +1267,69 @@ void __stdcall UpdateRacerGaps(CRacer *me);
 // m9v 27 -> 10 -> MATCH: an equal-arm condition on the ctx argument, `idx && flag && key`, in that order: each variable in
 // it takes the first free scratch register, one after the other (idx EAX, flag ECX, key EDX), which leaves EDI to mode;
 // `key && idx` 15, `idx && key && flag` 14. Then the four stores behind the call as key, node, flag, out (10 -> 0).
-void CModelSlot1::Func_18D790()
+void CModelBase::Slot1()
 {
-    if (*m_1798 == 0)
+    CModelSlot1 *m = (CModelSlot1 *)this;
+    if (*m->m_1798 == 0)
         return;
-    if (!m_19a8) {
-        CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;
+    if (!m->m_19a8) {
+        CPlayerCar *car = (CPlayerCar *)g_slotCars[m->m_slot].car;
         car->m_flags1353 |= 0x18;
         Func_104840(0, car);
     }
     if (g_pickupState[5] > 0) {
-        CKeyHandle *key = m_key;
-        int mode = m_1920;
-        unsigned char flag = m_keyFlag;
-        float out = m_keyOut;
-        unsigned short idx = m_node;
+        CKeyHandle *key = m->m_key;
+        int mode = m->m_1920;
+        unsigned char flag = m->m_keyFlag;
+        float out = m->m_keyOut;
+        unsigned short idx = m->m_node;
         // m9v: both arms are the same address; the condition only sets the order in which idx, flag and key get registers
-        if (!KeyAcquire(&key, &flag, &out, mode != 0, &idx, (CKeyCtx *)(idx && flag && key ? &m_40 : &m_40)))
-            m_1904++;
+        if (!KeyAcquire(&key, &flag, &out, mode != 0, &idx, (CKeyCtx *)(idx && flag && key ? &m->m_40 : &m->m_40)))
+            m->m_1904++;
         if (key) {
-            m_key = key;
-            m_node = idx;
-            m_keyFlag = flag;
-            m_keyOut = out;
+            m->m_key = key;
+            m->m_node = idx;
+            m->m_keyFlag = flag;
+            m->m_keyOut = out;
             CRoadSeg *seg = (CRoadSeg *)key;
-            m_18fc = (seg->m_track->m_nodes[idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[idx].m_flags & 7) == 3;
-            m_18d0 = *(const short *)&seg->m_track->m_nodes[idx];
-            seg->Point(idx, &m_18e0);
-            VmNormaliseOutOfLine(m_18e0);
+            m->m_18fc = (seg->m_track->m_nodes[idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[idx].m_flags & 7) == 3;
+            m->m_18d0 = *(const short *)&seg->m_track->m_nodes[idx];
+            seg->Point(idx, &m->m_18e0);
+            VmNormaliseOutOfLine(m->m_18e0);
         } else {
-            CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;
-            if (m_1920 != 2) {
-                if (m_18fa) {
+            CPlayerCar *car = (CPlayerCar *)g_slotCars[m->m_slot].car;
+            if (m->m_1920 != 2) {
+                if (m->m_18fa) {
                     ClearRecordSpeed(*((signed char *)car + 0x218), (CCrashRecords *)g_64ACE8);
                 } else {
                     bool b = true;          // f10a: the game's `mov byte [slot],1; jne; mov byte [slot],0`
-                    if (!m_19bd)
+                    if (!m->m_19bd)
                         b = false;
                     Slot4();
                     ((CVehicle *)car)->Func_11F890(b, 0);
                 }
                 CVec4 keep;
-                keep.v = m_30.v;
-                m_18e0.v = keep.v;
-                m_18fb = true;
+                keep.v = m->m_30.v;
+                m->m_18e0.v = keep.v;
+                m->m_18fb = true;
             }
         }
-        if (m_10d8 != 0 && g_raceState.pointToPoint && m_18d0 >= g_raceState.numSplits - 16 && m_19a8) {
-            m_19a8 = false;
+        if (m->m_10d8 != 0 && g_raceState.pointToPoint && m->m_18d0 >= g_raceState.numSplits - 16 && m->m_19a8) {
+            m->m_19a8 = false;
             Slot8(false);
         }
         UpdateRacerGaps((CRacer *)this);
-        m_18ff = false;
-        if (m_18fa && m_1920 == 0)
-            g_game.input.SetLargeHold((char)m_27d0, 0.0f, 0xFFFF);
-        if (!m_19a8)
-            m_18f8 = false;
+        m->m_18ff = false;
+        if (m->m_18fa && m->m_1920 == 0)
+            g_game.input.SetLargeHold((char)m->m_27d0, 0.0f, 0xFFFF);
+        if (!m->m_19a8)
+            m->m_18f8 = false;
         UpdateSpeedSpread((CModelSpeedView *)this);
-        m_18fb = false;
-        m_19ab = false;
+        m->m_18fb = false;
+        m->m_19ab = false;
     } else {
-        m_18fc = false;
-        m_18d0 = -1;
+        m->m_18fc = false;
+        m->m_18d0 = -1;
     }
 }
 
@@ -1606,22 +1601,22 @@ void DrawModel(CModelDrawView *m)
         m->m_10 = saved;
 }
 
-// FUNCTION: 0x0018dfd0 ?Slot5@CB3AICar@@
+// FUNCTION: 0x0018dfd0 ?Slot5@CModelBase@@
 // The position (+0x40), returned through the hidden result pointer.
-CVec4 CB3AICar::Slot5()
+CVec4 CModelBase::Slot5()
 {
     return *(const CVec4 *)((const char *)this + 0x40);
 }
 
-// FUNCTION: 0x0018e000 ?Slot6@CB3AICar@@
+// FUNCTION: 0x0018e000 ?Slot6@CModelBase@@
 // Returns the int at +0x18D0.
-int CB3AICar::Slot6()
+int CModelBase::Slot6()
 {
     return *(int *)((char *)this + 0x18D0);
 }
 
 // FUNCTION: 0x0018e010
-void CB3AICar::Slot3(int a)
+void CModelBase::Slot3(int a)
 {
     ((CAIDriverView2 *)this)->m_19ab = false;
     CAIDriverView *v = (CAIDriverView *)this;
@@ -1629,7 +1624,7 @@ void CB3AICar::Slot3(int a)
     v->m_58 = 1.0f;
     v->m_5c = 0.0f;
     v->m_60 = 1.0f;
-    m_18fa = true;
+    ((CB3AICar *)this)->m_18fa = true;
 }
 
 // FUNCTION: 0x0018e040 ?Slot4@C_vt_003B11C8@@

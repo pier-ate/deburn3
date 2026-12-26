@@ -35,13 +35,13 @@ void CFlowState::v1() {}
 void CFlowState::Enter(void *context) { g_sink = (int)context; g_fp(); }
 void CFlowState::Leave(int arg) { g_sink = arg; }
 // 0x15D170 is slot 2 of vtable 0x3AA0C4: only reached through the vtable, so it keeps this=ECX.
-typedef bool (CFlowTimer::*PFN_CFlowTimer_Apply)(const CCamOut *);
-PIN_METHOD(CFlowTimer, Apply, PFN_CFlowTimer_Apply);
-typedef void (CFlowTimer::*PFN_CFlowTimer_Update)(CCamOut *, float);   // 0x15D340 is slot 4 of the same vtable
-PIN_METHOD(CFlowTimer, Update, PFN_CFlowTimer_Update);
+#include "camera/flowtimercamera.h"     // (q30x) both are virtual: no pins
+void CCameraBase::V00() { g_sink = (int)this; }
+CFlowTimerCamera g_timerCam;
+void *volatile harness_escape_timerCam[] = { &g_timerCam };
 extern "C" __declspec(dllexport) void HarnessEntry(CFlowTimer *t, int active, float len)
 {
-    t->Update((CCamOut *)&g_poseOut, len);      // slot 4 (vtable 0x3AA0C4)
+    ((CFlowTimerCamera *)t)->V04((CCamOut *)&g_poseOut, len);    // slot 4 (vtable 0x3AA0C4)
     // 0x16720c: Start(active ? 0 : 2, 0xB, len, 0xC, flag) on the flow's timer.
     t->Start(0xC, active != 3, 0xB, len, active ? 0 : 2);
     // 0x167c44: CanContinue.

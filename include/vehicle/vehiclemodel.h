@@ -7,8 +7,9 @@
 
 #include "core/defs.h"
 #include "core/vec4.h"
+#include "vehicle/modelbase.h"
 
-class CB3PlayerCar
+class CB3PlayerCar : public CPlannedCar         // slots 8 and 9: vehicle/modelbase.h
 {
 public:
     virtual bool Slot0();
@@ -19,12 +20,11 @@ public:
     virtual CVec4 Slot5();                      // 0x18CA70 (hidden result pointer on the stack, ret 4)
     virtual int  Slot6();                       // 0x18CAC0
     virtual bool Slot7();                       // 0x18C6F0: claims a player or AI voice, returns its Init result (esc204: was void)
-    virtual void Slot8(int a);
 
     // 0x18E670 (this=ESI, id on the stack, ret 8): remembers the car id and its category.
     void SetCar(CgsID id);
 
-    char    m_pad10[0x40 - 0x10];                // the vptr takes 0x10 (aligned members)
+    char    m_pad04[0x40 - 4];
     CVec4   m_40;                               // +0x40
     char    m_pad50[0x54 - 0x50];
     float   m_54, m_58, m_5c, m_60;             // +0x54 (reset to 0, 1, 0, 1)
@@ -50,21 +50,19 @@ public:
     char    m_pad27D4[0x27D9 - 0x27D4];
     bool    m_27d9;                             // +0x27D9
 };
+typedef char CheckSize_CB3PlayerCar[sizeof(CB3PlayerCar) == 0x27E0 ? 1 : -1];
 
 // The frontend/AI model object with vtable 0x3B11C8 (same family; only slots 7 and 8 are defined in
 // vehiclemodel.cpp). Placeholder names.
 class CVehicleAudioAI;
-class C_vt_003B11C8
+class C_vt_003B11C8 : public CModelBase         // slots 3, 5 and 6: vehicle/modelbase.h
 {
 public:
-    virtual void Slot0();                       // 0x18C2C0 (this=ECX): resets the input record, then tail-calls Func_18D0E0
+    virtual bool Slot0();                       // 0x18C2C0 (this=ECX): resets the input record, then tail-calls CModelBase::Slot0
     virtual void Slot1();
     virtual void Slot2();
-    virtual void Slot3(int a);
     virtual void Slot4();
-    virtual CVec4 Slot5();
-    virtual void Slot6();
-    virtual bool Slot7();                       // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
+    virtual bool Slot7();                      // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
     virtual void Slot8(bool restart);           // 0x18E6B0 (ret 4)
 
     // 0x18D0E0 (the .bgv loader) is CModelBase::Slot0 (vehicle/modelbase.h, esc680): call it qualified through a cast.

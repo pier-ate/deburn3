@@ -49,8 +49,7 @@ CVec4 g_camUp;                          // 0x00414AE0
 int g_replayCameraBase;                 // 0x0047A134
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 
-void C_vt_003A975C::V00() { g_sink = m_racer; }
-void C_vt_003A975C::V03() { g_sink = m_carId; }
+void CCameraBase::V00() { g_sink = (int)this; }
 CVec4 g_camEyePts[3][3];                // 0x00413D00
 CVec4 g_camAimPts[3][3];                // 0x00413F40
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
@@ -98,12 +97,7 @@ extern float g_camMountSpeedMax;  extern float g_camMountPull;  extern float g_c
 static void *volatile g_normEscape;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
 void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_hudCarCount, &g_trafficSystem, g_trafficDrivers };
-void C_vt_003A9C28::V00() { g_sink = m_slot; }
-void C_vt_003A9C28::V03(int a) { g_sink = a + 2; }
 C_vt_003A9C28 g_mountCam;
-void C_vt_003A94FC::V00() { g_sink = m_slot; }
-void C_vt_003A94FC::V01() { g_sink = m_stream; }
-void C_vt_003A94FC::V03(int a) { g_sink = a + 1; }
 C_vt_003A94FC g_chase;
 
 
@@ -520,7 +514,4 @@ void CMatrix::Orthonormalise()
     g_fp();
     row[1].y = 1.0f;
 }
-void C_vt_003A9AB8::V00() { g_sink = 20; }
-void C_vt_003A9AB8::V01() { g_sink = 21; }
-void C_vt_003A9AB8::V03(int a) { g_sink = a + 23; }
 C_vt_003A9AB8 g_aimCam;                 // keeps the vtable (and slot 4) alive

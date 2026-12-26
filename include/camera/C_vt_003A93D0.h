@@ -60,18 +60,25 @@ struct __declspec(align(16)) CCamRig
 // The camera object of vtable 0x3A93D0 (slots: 0 0x15B160, 1 NullFunction 0x20CD0, 2 0x15B270, 3 0x249B0,
 // 4 0x15B540). Placeholder names; only the fields 0x15B270 touches are named. The CCamRig above is a
 // separate view of the same family with a different layout (no vptr).
-class C_vt_003A93D0
+// q30x: slots 0 and 1 are the family's base, shared by 0x3A9384, 0x3A93D0, 0x3A94FC, 0x3A975C, 0x3A9C28 and 0x3AA0C4. Slot 3 takes one stack
+// argument and does nothing in every class but 0x3A93BC (0x249B0, `ret 4`).
+class CCameraBase
 {
 public:
-    virtual void V00();                         // 0x15B160
-    virtual void V01();                         // 0x20CD0 (NullFunction)
+    virtual void V00();                         // 0x15B160 (C_vt_003A93D0.cpp): clears the byte at +4
+    virtual void V01() {}                       // 0x20CD0 (NullFunction)
+};
+
+class C_vt_003A93D0 : public CCameraBase
+{
+public:
     virtual bool Fill(CCamOut *out);            // slot 2, 0x15B270 (callee-pop 4)
-    virtual void V03();                         // 0x249B0
+    virtual void V03(int) {}                    // 0x249B0
     virtual void V04(CCamOut *out, float dt);   // 0x15B540 (callee-pop 8)
 
-    char    m_pad10[0x40 - 0x10];       // (the 16-aligned members pad the vptr to 16)
+    char    m_pad04[0x40 - 4];
     CVec4   m_target;           // +0x40
-    CMatrix m_mat;              // +0x50 (rows: right, up, at, pos)
+    CMatrix m_mat;             // +0x50 (rows: right, up, at, pos)
     char    m_pad90[0xAC - 0x90];
     float   m_ac;               // +0xAC (x of the smoothed pose CamReseed damps; y/z/w are m_c0/m_c4/m_c8)
     char    m_padB0[0xC0 - 0xB0];

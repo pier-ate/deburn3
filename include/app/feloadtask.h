@@ -82,10 +82,6 @@ extern float g_feMovieGain;             // 0x003C8380 (1.0)
 // relocates each entry's texture.
 void FixupTextureTable(CPackedTable *table);    // 0x00014730
 
-// Slot 3 of the loader (0x14D20; this unused): clears the screen and, on the lobby screens, hands
-// the lobby cursor to the entity manager.
-void FeLoaderSlot3();                   // 0x00014D20
-
 class CB3World;
 void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor);   // 0x001AE6F0 (both on the stack, ret 8)
 

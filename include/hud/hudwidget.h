@@ -277,8 +277,7 @@ CUVRect MakeUVRect(const CVec2 &topLeft, const CVec2 &size, const CVec2 &texSize
 bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 
 // The player's input device: the CPad (include/game/input.h) of each local player.
-typedef CPad CPlayerInput;
-#define g_playerInputs IN_OBJECT(g_world, 0x12dc40, CPlayerInput ***)  // 0x0073C640
+#define g_playerInputs IN_OBJECT(g_world, 0x12dc40, CPad ***)  // 0x0073C640
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200 (= g_timeNow, the pad activity clock)
 // g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 #ifndef OWN_g_hudShowIcon

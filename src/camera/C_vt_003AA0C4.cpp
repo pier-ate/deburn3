@@ -24,6 +24,7 @@
 #include "core/conv.h"
 #include "core/rdataconst.h"            // g_k39A25C
 #include "camera/C_vt_003A93D0.h"       // CCamOut
+#include "camera/flowtimercamera.h"
 #include "core/vec4.h"
 #include "core/maths.h"
 
@@ -163,8 +164,7 @@ static __forceinline void CopyPose(CFlowTimer *t, int off, const CCamOut *src)
     d->m_4c = src->m_4c;
 }
 
-// FUNCTION: 0x0015d170 ?Apply@CFlowTimer@@
-bool CFlowTimer::Apply(const CCamOut *out)
+__forceinline bool CFlowTimer::Apply(const CCamOut *out)
 {
     CopyPose(this, 0x10, out);
     CopyPose(this, 0x60, out);
@@ -186,6 +186,12 @@ bool CFlowTimer::Apply(const CCamOut *out)
     return true;
 }
 
+// FUNCTION: 0x0015d170 ?V02@CFlowTimerCamera@@
+bool CFlowTimerCamera::V02(const CCamOut *out)
+{
+    return ((CFlowTimer *)this)->Apply(out);
+}
+
 // v * s as a bare __m128, so that a sum of such products stays one expression tree. VC copies a product it still
 // needs to a second register (`mulps xmm2,xmm0; movaps xmm3,xmm2`) only inside a tree; CVec4 operators break it up.
 static __forceinline __m128 ScaleV(const CVec4 &v, float s)
@@ -205,7 +211,7 @@ static __forceinline __m128 ScaleByRef(const CVec4 &v, const float &s)
 static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
 #pragma inline_depth()
 
-// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (i1p 29 -> MATCH: the force sum as one __m128 tree (ScaleV / ScaleByRef), Length's
+// (i1p 29 -> MATCH: the force sum as one __m128 tree (ScaleV / ScaleByRef), Length's
 // result bound to a reference and used from its own slot, operator-'s result read through a pointer to the temporary.
 // Earlier notes: h15a 29 in the harness AND in the link (was 26 / 68): the real CVec4::Length and
 // operator- instead of the Vec4LengthPlain / Vec4NegPlain stand-ins, of which the second had no definition in the link. Left: the negated
@@ -215,7 +221,7 @@ static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
 // end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (mode-2 shots keep damping the
 // position towards it) and the states are released; before that p is eased by i180 and the pose is blended from
 // the start record (+0x10) towards the end record (+0x60).
-void CFlowTimer::Update(CCamOut *out, float dt)
+__forceinline void CFlowTimer::Update(CCamOut *out, float dt)
 {
 #define rec10 ((CCamOut *)((char *)this + 0x10))   // R3b: no named copy (the game addresses them at use)
 #define rec60 ((CCamOut *)((char *)this + 0x60))
@@ -294,6 +300,12 @@ void CFlowTimer::Update(CCamOut *out, float dt)
 }
 #undef rec10
 #undef rec60
+
+// FUNCTION: 0x0015d340 ?V04@CFlowTimerCamera@@
+void CFlowTimerCamera::V04(CCamOut *out, float dt)
+{
+    ((CFlowTimer *)this)->Update(out, dt);
+}
 
 // FUNCTION: 0x0015d6c0 ?Elapsed@CFlowTimer@@
 float CFlowTimer::Elapsed()

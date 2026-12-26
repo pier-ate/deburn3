@@ -61,9 +61,9 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 void ResetDebugDisplay(CDebugDisplay *d) { g_sink = (int)d; g_opaque(); }
 
 struct CGlyph3D { unsigned char seg[6][4]; };
-extern const CGlyph3D g_glyphPunct[100];
-extern const CGlyph3D g_glyphDigits[100];
-extern const CGlyph3D g_glyphLetters[100];
+extern CGlyph3D g_glyphPunct[];
+extern CGlyph3D g_glyphDigits[];
+extern CGlyph3D g_glyphLetters[];
 CColourF g_textColour;
 CMatrix g_textView;
 // esc330: 0x141D0's identity rows; undefined, all four sat at the /FORCE:UNRESOLVED address (tools/foldaudit.py).

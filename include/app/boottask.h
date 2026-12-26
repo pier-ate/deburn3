@@ -12,22 +12,10 @@
 struct SBootFadeA;
 struct SBootFadeB;
 
-// The nested member at +0x1D0: five virtual slots (placeholder names); size 0x74.
-class CBootSub
-{
-public:
-    virtual void Slot0();               // slot 0: called by Reset
-    virtual void Slot1();
-    virtual bool Slot2();               // slot 2: called by Update (0x12AC0), true = take over the view camera
-    virtual void Slot3();               // slot 3: called by Stop
-    virtual void Slot4(float dt);       // slot 4: per-frame step, called by Update with g_frameTime
-    char m_pad04[0x40 - 4];
-    class CViewCamera *m_camera;        // +0x40 set by Update (0x12AC0) when Slot2 takes over the view camera
-    char m_pad44[0x74 - 0x44];
-};
+#include "cg1/childgroup.h"
 
 // 0x3A9154
-class CBootTask : public CTaskLink
+class CBootTask : public CStageBase
 {
 public:
     virtual void Reset();               // 0x00012760
@@ -35,12 +23,12 @@ public:
     virtual void Update();
     virtual void Render();
     virtual void Stop();                // 0x00013AD0
-    virtual void Slot7();
 
     void UpdateFade(SBootFadeA *a, SBootFadeB *b);   // 0x00012930 (this=ESI, a=EAX, b on the stack, ret 4)
 
     char     pad1c4[0x1D0 - 0x1C4];
-    CBootSub m_sub;                     // +0x1D0
+    CChildGroup m_sub;                  // +0x1D0 (g_game+0x2D2C0; q30x: was a class of its own with five undefined slots); m_40 = the view camera
+    char     pad_sub[0x74 - sizeof(CChildGroup)];
     int      m_step;                    // +0x244 start-up step (1 after Reset, 0x18 after Stop)
 };
 

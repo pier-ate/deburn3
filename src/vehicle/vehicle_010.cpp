@@ -87,58 +87,6 @@ struct CAIVoiceView
     bool m_c5;
     char pad_c6[0x168 - 0xC6];
 };
-// The model object as 0x18D790 sees it (vtable 0x3B11C8 family): the road-key tracking fields and the slots it calls.
-class CModelSlot1
-{
-public:
-    // esc680: 0x18D790 IS the family base's own slot 1 (esc56's dead base-class virtual: its three callers are the
-    // slot-1 overrides 0x18C3B0 / 0x18C510 / 0x170820, which call it qualified; the base vtable is discarded).
-    // Virtual, it keeps thiscall (this=ECX) in the whole program and the 0x18C3B0 override is the game's bare
-    // `jmp`; as a plain member the whole-program link gave it this=EDI. Always call it qualified.
-    virtual void S0(); virtual void Func_18D790(); virtual void S2(); virtual void S3(int a);
-    virtual void Slot4();
-    virtual void S5(); virtual void S6(); virtual void S7();
-    virtual void Slot8(bool restart);
-
-    char            pad10[0x30 - 0x10];
-    CVec4           m_30;               // +0x30
-    CVec4           m_40;               // +0x40 (the position the key is acquired for)
-    char            pad50[0x10D8 - 0x50];
-    int             m_10d8;             // +0x10D8
-    char            pad10DC[0x1798 - 0x10DC];
-    int            *m_1798;             // +0x1798
-    char            pad179C[0x18C4 - 0x179C];
-    CKeyHandle     *m_key;              // +0x18C4
-    unsigned short  m_node;             // +0x18C8
-    unsigned char   m_keyFlag;          // +0x18CA
-    char            pad18CB;
-    float           m_keyOut;           // +0x18CC
-    int             m_18d0;             // +0x18D0
-    char            pad18D4[0x18E0 - 0x18D4];
-    CVec4           m_18e0;             // +0x18E0
-    char            pad18F0[0x18F8 - 0x18F0];
-    bool            m_18f8;             // +0x18F8
-    char            pad18F9;
-    bool            m_18fa;             // +0x18FA
-    bool            m_18fb;             // +0x18FB
-    bool            m_18fc;             // +0x18FC
-    char            pad18FD[2];
-    bool            m_18ff;             // +0x18FF
-    char            pad1900[4];
-    int             m_1904;             // +0x1904
-    char            pad1908[0x1920 - 0x1908];
-    int             m_1920;             // +0x1920
-    char            pad1924[0x19A8 - 0x1924];
-    bool            m_19a8;             // +0x19A8
-    char            pad19A9[2];
-    bool            m_19ab;             // +0x19AB
-    char            pad19AC[0x19BC - 0x19AC];
-    signed char     m_slot;             // +0x19BC
-    bool            m_19bd;             // +0x19BD
-    char            pad19BE[0x27D0 - 0x19BE];
-    int             m_27d0;             // +0x27D0
-};
-
 // What 0x18C2C0 resets of the model object: the input record at +0x19C0 (CPlayerInput's layout).
 struct CModelInputView
 {
@@ -164,7 +112,7 @@ struct CModelInputView
 // FUNCTION: 0x0018c2c0
 // (esc244: matches with ddc's body, the chained `m_1a94 = m_1a23 = false` and the +0x1A22 byte masked through a
 // byte pointer. Earlier history, when it differed: the game stores the masked +0x1A22 byte right after +0x1A21 (before +0x1A24..0x1A28), ours after +0x1A28; tried: |= mask in place, local keep byte; esc85: five 1-bit bitfields cleared (same code), the clear before the +0x1A20/21 stores, the three stores in a forceinline helper (no change); sv47_10: char bitfields for +0x1A20/+0x1A22 in either order, the &= after +0x1A28 (all score 10), one unsigned-int bitfield word for +0x1A20..23 (15, dword and/or); sv82_10: the +0x1A20..22 group before the vector stores (47: the whole RMW moves up with it); suspect: scheduler priority from something outside this body, e.g. the original reset was an inline CPlayerInput helper; best score 10)
-void C_vt_003B11C8::Slot0()
+bool C_vt_003B11C8::Slot0()
 {
     CModelInputView *v = (CModelInputView *)this;
     v->m_1a94 = v->m_1a23 = false;
@@ -195,11 +143,11 @@ void C_vt_003B11C8::Slot0()
     v->m_1a80 = g_vecOrigin;
     v->m_1a90 = 0;
     v->m_1aa0 = true;
-    ((CModelBase *)this)->CModelBase::Slot0();
+    return CModelBase::Slot0();
 }
 
 // FUNCTION: 0x0018c3b0 ?Slot1@C_vt_003B11C8@@UAEXXZ
-void C_vt_003B11C8::Slot1() { ((CModelSlot1 *)this)->CModelSlot1::Func_18D790(); }
+void C_vt_003B11C8::Slot1() { CModelBase::Slot1(); }
 
 // FUNCTION: 0x0018c3c0 ?Slot2@C_vt_003B11C8@@UAEXXZ
 void C_vt_003B11C8::Slot2() { ((CB3AICar *)this)->Func_18DD20(); }

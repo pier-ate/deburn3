@@ -95,8 +95,6 @@ struct CAIDriverUpdateView
     int            m_2460;              // +0x2460
 };
 extern void Func_1714F0(int value, void *carField, CRacer *driver);    // 0x1714F0 (below)
-// 0x18D790 (vehiclemodel.cpp): the family base's own slot 1, virtual and called qualified (esc680).
-class CModelSlot1 { public: virtual void S0(); virtual void Func_18D790(); };
 // Only slot 9 is called (jmp [vtable+0x24]); never instantiated, so no vtable is emitted.
 struct CAIDriverSlotView
 {
@@ -222,7 +220,7 @@ void CB3AICar::Slot1()
             v->m_1be8 = krStartGap;
         }
     }
-    ((CModelSlot1 *)this)->CModelSlot1::Func_18D790();
+    CModelBase::Slot1();
     if (!v->m_seg || !v->m_car || !m_19a8)
         return;
     if (v->m_245e) {
@@ -410,7 +408,7 @@ static __forceinline bool AiIsZero(const CVec4 &d)
 // Slot 9 of the driver/model vtables (called through the vtable only): re-aims the model matrix along the road
 // (the previous direction turned towards the wanted one by at most the tuning angle), re-bases the position on
 // the road lane edges and writes the matrix to the car.
-void CB3AICar::Func_170B30()
+void CPlannedCar::Slot9()
 {
     CAIDriverMoveView *v = (CAIDriverMoveView *)this;
     CMatrix &m = v->m_mat;
@@ -750,14 +748,15 @@ void Func_1714F0(int value, void *carField, CRacer *driver)
 // FUNCTION: 0x00171650
 // Slot 8: restart the (shared) vehicle model; on a restart the AI also clears its steering state,
 // otherwise the car's matrix is reset (+0x10) and the car's master matrix is re-applied.
-void CB3AICar::Slot8(bool restart)
+void CPlannedCar::Slot8(bool restart)
 {
+    CB3AICar *car = (CB3AICar *)this;
     ((C_vt_003B11C8 *)this)->C_vt_003B11C8::Slot8(restart);
     if (restart) {
-        m_19c0.v = _mm_setzero_ps();
-        m_19d0.v = _mm_setzero_ps();
-        m_planner.Reset();
-        Func_1709F0(this, RaceState16());
+        car->m_19c0.v = _mm_setzero_ps();
+        car->m_19d0.v = _mm_setzero_ps();
+        car->m_planner.Reset();
+        CB3AICar::Func_1709F0(car, RaceState16());
         *((bool *)this + 0x245E) = true;
         return;
     }

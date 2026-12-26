@@ -17,6 +17,7 @@
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "gamemodes/task.h"
+#include "app/stagebase.h"
 
 // The game-mode rules object as the tasks see it (the F01 CB3GameMode of gamemodes/gamemode.h).
 // MERGE ITEM: gamemode.h declares these slots as void placeholders (V02, V03, V04, V08, V09, V10,
@@ -50,25 +51,16 @@ public:
     virtual bool IsPaused(int player);                  // slot 56 (+0xE0)
 };
 
-class CTaskLink
+class CTaskLink : public CStageBase                     // slots 0, 2, 3 and 4 and the data: app/stagebase.h
 {
 public:
-    virtual void Reset() = 0;                           // slot 0
     // slot 1, 0x00017450 (base, game/gameobj.cpp): starts the race the task was set up for. In no
     // vtable of the image (esc56 dead base-class virtual): the five overrides call it qualified
     // (`CTaskLink::Start()`), which is what keeps its `this` in ECX in the whole-program link (esc681).
     virtual bool Start();
-    virtual void Update() = 0;                          // slot 2
-    virtual void Render() = 0;                          // slot 3
-    virtual void Stop() = 0;                            // slot 4
     virtual bool IsFinished();                          // slot 5, 0x0001A8B0 (base)
     virtual int  GetLapCount();                         // slot 6, 0x0001A8D0 (base)
     virtual void Slot7() = 0;                           // slot 7 (NullFunction 0x20CD0 in most)
-
-    char       pad004[0x1B8 - 4];
-    CTaskMode *mode;                                    // +0x1B8
-    CTask     *owner;                                   // +0x1BC
-    bool       reset;                                   // +0x1C0
 };
 
 // 0x3A9ACC: the single-player race.

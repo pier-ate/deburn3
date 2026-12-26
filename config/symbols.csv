@@ -1798,7 +1798,7 @@ address,name,kind,convention,confidence,source,notes
 0x00012760,CBootTask::Reset,method,thiscall,high,n2_app,vtable 0x3A9154 slot 0
 0x00013AD0,CBootTask::Stop,method,thiscall,high,n2_app,vtable 0x3A9154 slot 4
 0x00014730,FixupTextureTable,func,custom,high,n2_app,table in ESI; fixes up the packed table then each CPackedTexture
-0x00014D20,FeLoaderSlot3,method,thiscall,medium,n2_app,vtable 0x3A9E7C slot 3; clears screen and sets lobby cursor on entity mgr
+0x00014D20,CB3FrontEnd::Render,method,thiscall,medium,n2_app,vtable 0x3A9E7C slot 3; clears screen and sets lobby cursor on entity mgr
 0x00014FB0,CB3FrontEnd::LoadMovie,method,thiscall,high,n2_app,this on stack ret 4; function spans 0x14FB0-0x151D0
 0x000154A0,CB3FrontEnd::Func_154A0,method,custom,high,n2_app,this in EDI; terminates the movie and closes it
 0x00188720,ArmTimer,func,t=eax,likely,src/physics/corona.cpp,matched
@@ -2162,15 +2162,15 @@ address,name,kind,convention,confidence,source,notes
 0x00570418,g_fe_570418,data,float,low,p7_fe,screen half-width base used by 0xC40C0
 0x00572148,g_fe_572148,data,float,low,p7_fe,
 0x00572168,g_fe_572168,data,float,low,p7_fe,
-0x0010EDF0,CPlayerCar::SetInput,func,thiscall this=ecx in=stack ret 4 (vtable C_vt_003B1138 slot 6),matched,vehicle/vehicle_005,
+0x0010EDF0,CNetworkCarSlots::SetInput,func,thiscall this=ecx in=stack ret 4 (vtable C_vt_003B1138 slot 6),matched,vehicle/vehicle_005,
 0x0010EE20,CPlayerCar::ApplyInputGear,func,this=esi (custom),matched,vehicle/vehicle_005,placeholder name
 0x0010EEF0,CPlayerCar::ResetFromMatrix,func,m=eax this=esi,nonmatching,vehicle/vehicle_005,placeholder name; SetMasterMatrix + wheel copy + zero forces
 0x0010EF80,CPlayerCar::ApplyInputFlags,func,this=ecx,matched,vehicle/vehicle_005,placeholder name
 0x0010EFB0,CPlayerCar::IsNearPlayerAndActive,func,this=esi ret al,nonmatching,vehicle/vehicle_005,placeholder name; distance^2 to g_racers[0] < 19600 / 15625
 0x0010F080,CPlayerCar::ApplyReplayMatrix,func,this=eax,matched,vehicle/vehicle_005,placeholder name; CMatrix::operator* with input+0x1A50
 0x0010F100,CPlayerCar::StepReplayMatrix,func,"stdcall car,out stack ret 8",matched,vehicle/vehicle_005,placeholder name; calls 0xFFDD0
-0x0010F670,CPlayerCar::DecodeInput,func,thiscall this=ecx tail-jmp 0x11ECF0 (vtable slot 9),matched,vehicle/vehicle_005,placeholder name; throttle/steer/flags from input bytes 0x1A20-0x1A22
-0x0010F770,CPlayerCar::Slot7,func,thiscall this=ecx (vtable slot 7),nonmatching,vehicle/vehicle_005,placeholder name; calls 0x104840 (edx=car) up to twice
+0x0010F670,CNetworkCarSlots::Controls,func,thiscall this=ecx tail-jmp 0x11ECF0 (vtable slot 9),matched,vehicle/vehicle_005,placeholder name; throttle/steer/flags from input bytes 0x1A20-0x1A22
+0x0010F770,CNetworkCarSlots::ApplyInput,func,thiscall this=ecx (vtable slot 7),nonmatching,vehicle/vehicle_005,placeholder name; calls 0x104840 (edx=car) up to twice
 0x0010F7E0,CPlayerCar::Reset,func,this=ecx tail-jmp slot 7,nonmatching,vehicle/vehicle_005,placeholder name
 0x0010F8A0,CPlayerCar::ResetForces,func,this=ecx tail-jmp slot 7,nonmatching,vehicle/vehicle_005,placeholder name; zero m_impulse..m_130
 0x0018EE10,DrawHudCarTags,func,stdcall arg stack ret 4,nonmatching,vehicle/vehicle_012,"placeholder name; loops 0x731E90[0x731F9C], BreakerId + 0x18EF10"
@@ -2343,7 +2343,7 @@ address,name,kind,convention,confidence,source,notes
 0x00085880,C_vt_003AC0E0::Func_85880,func,custom(this=eax;ret 4),guess,p14_fe,not decompiled
 0x00085AC0,C_vt_003AC0E0::Func_85AC0,func,custom(this=edi),guess,p14_fe,not decompiled
 0x00085DB0,C_vt_003AC0E0::Func_85DB0,func,custom(this=esi),guess,p14_fe,"not decompiled; sub esp,0x20 + jump table"
-0x0018DFD0,CB3AICar::Slot5,func,this=ecx hidden CVec4 result on stack ret 4,matched,src/vehicle/vehiclemodel.cpp,returns the position at +0x40 (esc4)
+0x0018DFD0,CModelBase::Slot5,func,this=ecx hidden CVec4 result on stack ret 4,matched,src/vehicle/vehiclemodel.cpp,returns the position at +0x40 (esc4)
 0x001C4320,DrawFeIcon,func,cdecl 5 stack args,likely,include/frontend/fedraw.h,icon draw callback; pairs with FeDrawIconTextAt 0x1C4A00
 0x000ED280,DrawFeIconBox,func,cdecl 5 stack args,guess,include/frontend/fedraw.h,inline box draw callback (widgets_007); pairs with SizeFeIconBox 0xED6A0
 0x000ED6A0,SizeFeIconBox,func,cdecl hidden CVec2 result,matched,src/frontend/widgets/widgets_009.cpp,size callback paired with 0xED280
@@ -3301,7 +3301,7 @@ address,name,kind,convention,confidence,source,notes
 0x0041A4E4,g_rumble41A4E4,data,float,medium,w43b,"1.0: time (and small-jolt time) of the first set"
 0x0041A4E8,g_rumble41A4E8,data,int,medium,w43b,"jolt type (0=small,1=large) of the first +0x1015&8 set read by 0x117870; 1 in the image"
 0x0041A4EC,g_hevyTuning,data,float[3],medium,p86_veh,heavy-car tuning triple (c,b,a) read by 0x1203A0
-0x00171650,CB3AICar::Slot8,function,thiscall,high,p88_ai,virtual slot 8; ret 4 bool restart
+0x00171650,CPlannedCar::Slot8,function,thiscall,high,p88_ai,virtual slot 8; ret 4 bool restart
 0x001744F0,AILaneRight2,function,custom(eax=i;esi=view;edi=out),medium,p88_ai,right vector of lane link; returns true if link ends distinct
 0x00174580,AILaneRight3,function,custom(eax=i;esi=view;edi=out),medium,p88_ai,negated AILaneRight2
 0x001748D0,CAILaneView::SegLength,function,custom(ecx=this;eax=i),high,p88_ai,flat (y=0) length of lane link i
@@ -3636,7 +3636,7 @@ address,name,kind,convention,confidence,source,notes
 0x00012170,OnlinePadAxis12Latch,function,thiscall-ecx,medium,p133_app,Value(12) edge latch obj+0x232
 0x000125E0,OnlinePadClamped24,function,cdecl,medium,p133_app,Value(24) dead zone 0.3 clamp +-1
 0x000126A0,OnlinePadClamped25,function,cdecl,medium,p133_app,Value(25) dead zone 0.3 clamp +-1
-0x00014C80,CB3FrontEnd::Slot2,function,thiscall,medium,p133_app,vslot2 of 0x3A9E7C
+0x00014C80,CB3FrontEnd::Update,function,thiscall,medium,p133_app,vslot2 of 0x3A9E7C
 0x00197260,Func_197260,func,eax,guess,src/score/score.cpp,CB3Score near-miss streak step (progress=EAX; ThresholdUpdate+boost bar add, pays streak via 0x19A050); NONMATCHING only a float product order
 0x00197F90,Func_197F90,func,eax ecx,matched,src/score/score.cpp,car pair meeting classifier from orientation matrices (+0x204): 1 head-on cue / 2-3 side on / 0 none; declared (b=ECX a=EAX)
 0x00198250,CRacerEndBlock::Func_198250,func,this=edi + 2 stack ret 8,guess,src/score/score.cpp,swaps the racer+0x16D0 end block of the two local racers when the session links replays (g_session->mode slots 37/40); NONMATCHING one movzx
@@ -3680,12 +3680,12 @@ address,name,kind,convention,confidence,source,notes
 0x003F7B84,g_audio3F7B84,data,-,low,p137_aud,-1 = unset (InitEngine resets to 0); also 3F7B88 and 3F7B8C
 0x00021D50,C_vt_003AAE18::OnMessage,function,thiscall,medium,p139_tiny,empty CState::OnMessage override (ret 0x10); consolidation4
 0x00159C00,C_vt_003A93BC::V03,function,thiscall,medium,p139_tiny,clears m_fixed ret 4
-0x001213A0,C_vt_003B11EC::V01,function,thiscall,medium,p139_tiny,tail vcall slot 3
-0x001213B0,C_vt_003B11EC::V03,function,thiscall,medium,p139_tiny,if armed jmp C_vt_003B1188::Reset
+0x001213A0,C_vt_003B11EC::Func_1213A0,function,thiscall,medium,p139_tiny,tail vcall slot 3
+0x001213B0,C_vt_003B11EC::Func_1213B0,function,thiscall,medium,p139_tiny,if armed jmp C_vt_003B1188::Reset
 0x0010D9E0,Func_10D9E0,function,stdcall(eax=box;edx=edge;esi=quadrant;stack=pt) ret4,medium,p140_veh,locates a point in a two-corner box: quadrant 0-3 and edge zone 0-4 (thresholds 0.3/0.7)
 0x00111140,ReleasePools,function,custom(eax=table),medium,p140_veh,calls vtable slot 1 of every object in the entity table's six pools
 0x001049A0,CVehicle::Func_1049A0,function,thiscall ret4 (virtual slot 6),medium,p140_veh,resets racer-slot state at +0x1550..0x157C and the per-slot tables at 0x478934
-0x00104D30,CPlayerCar::Func_104D30,function,thiscall (virtual slot 9; tail jmp 0x11ECF0),medium,p140_veh,per-frame throttle/brake update
+0x00104D30,CAICarSlots::Controls,function,thiscall (virtual slot 9; tail jmp 0x11ECF0),medium,p140_veh,per-frame throttle/brake update
 0x00106290,CPlayerCar::Func_106290,function,custom(this=eax),medium,p140_veh,racer-driver reset then matrix/force clear (caller 0x105FAA)
 0x00478934,g_slotValue,data,float[7],medium,w57b,per-slot value table (was one g_slotTables struct: separate globals in the game)
 0x00478950,g_slotRec,data,CSlotRecord[6],medium,w57b,per-slot ease records 0x1C each
@@ -3693,7 +3693,7 @@ address,name,kind,convention,confidence,source,notes
 0x00478A10,g_slotRand,data,CRandom,medium,w57b,slot generator key (a=lo 0x21520FF2 b=hi 0xDEADF00D seed)
 0x00478A18,g_slotFlagB,data,int[6],medium,w57b,per-slot flag B (switch selector)
 0x00102600,CB3NetworkPlayer::Vfn02,func,this=ecx,matched,src/net/C_vt_003AC6E8.cpp,returns this+0x4B8
-0x0018E000,CB3AICar::Slot6,func,this=ecx,matched,src/vehicle/vehiclemodel.cpp,returns int at +0x18D0
+0x0018E000,CModelBase::Slot6,func,this=ecx,matched,src/vehicle/vehiclemodel.cpp,returns int at +0x18D0
 0x0018E040,C_vt_003B11C8::Slot4,func,this=ecx,matched,src/vehicle/vehiclemodel.cpp,
 0x00058F70,CB3HUDScoreList::Update,func,this=ecx ret 4,matched,src/hud/hud_013.cpp,tail-calls 0x58F80(this)
 0x00058F80,Func_58F80,func,stdcall ret 4,unknown,src/hud/hud_013.cpp,takes the widget on the stack; not decompiled
@@ -4064,7 +4064,7 @@ address,name,kind,convention,confidence,source,notes
 0x002129F0,BuddyApiMute,func,"cdecl (ref,name,cb,user)",guess,p195_fe,sets BUDDY_MUTED on a user by name; -2 when the record has BUDDY_NO_REPLY
 0x002120C0,BuddyApiSendText,func,"cdecl (ref,name,text,cb,user)",likely,ea11e,sends text to a buddy
 0x00211500,BuddyRosterSetMark,func,"cdecl (entry,mark)",guess,p195_fe,roster entry mark setter
-0x00104A90,CPlayerCar::Func_104A90,function,thiscall this=ecx stack[arg] ret 4 (virtual slot 0),low,p196_veh,per-frame slot-car update; NONMATCHING near-miss
+0x00104A90,CAICarSlots::Update,function,thiscall this=ecx stack[arg] ret 4 (virtual slot 0),low,p196_veh,per-frame slot-car update; NONMATCHING near-miss
 0x00105150,CPlayerCar::Func_105150,function,this=ecx,low,p196_veh,steering/pedal follow of target speed; NONMATCHING XMM numbering
 0x00105BD0,CPlayerCar::Func_105BD0,function,this=esi aligned frame,low,p196_veh,not decompiled
 0x00119A10,CCarStateBlock::operator=,function,this=eax o=ecx,matched,p196_veh,member-wise copy of the 0x190-byte block at car+0x300
@@ -4193,7 +4193,7 @@ address,name,kind,convention,confidence,source,notes
 0x001516C0,CTrackAudio::Func_1516C0,function,thiscall,likely,p212_aud,this and pos on stack ret 8; replay count cue
 0x003EC240,g_streamNearDist,data,,likely,p212_aud,.data float 10.0
 0x0060EA18,g_clockState,data,,likely,p212_aud,entity manager +0x18 (1 = running)
-0x0015D170,CFlowTimer::Apply,func,this=ecx stack=out ret4,matched,p214_cam,vtable 0x3AA0C4 slot 2; copies pose to 4 records + Enter on owner states
+0x0015D170,CFlowTimerCamera::V02,func,this=ecx stack=out ret4,matched,p214_cam,vtable 0x3AA0C4 slot 2; copies pose to 4 records + Enter on owner states
 0x00163870,CCamPathObj::BuildTangents,func,this=eax,low,p214_cam,NONMATCHING end-key tangents; interior keys normalised neighbour dirs; calls 0x163A90 x3
 0x00163A90,SmoothTangents,func,this=esi,low,p214_cam,NONMATCHING one smoothing pass over key tangents
 0x000B2E50,COnlineScreen3ABE84::ShowMenu,func,thiscall-edi-ret4,medium,p216_fe,builds the 3-column options menu header/bodies then SetItem x3
@@ -4203,7 +4203,7 @@ address,name,kind,convention,confidence,source,notes
 0x001309F0,MeshClosest,function,custom (mesh=EAX; 3 stack; caller-pop),medium,p215_phys,distance from p to nearest triangle whose plane projection lands inside it (FLT_MAX none); *out=projected point
 0x00130B40,CPartProbe::Func_130B40,function,member this=EDX 5 stack ret 0x14,medium,p215_phys,nearest vertex of verts to a point on probe segment among edge records with type id; falls back to MeshClosest
 0x00130700,TriProject,function,custom (n=EAX; v2=EDX; v1=ESI; out=EDI; p v0 maxSq stack; caller-pop; bool),low,p215_phys,projects p onto triangle plane within maxSq and inside; not decompiled
-0x0018D790,CModelSlot1::Func_18D790,function,thiscall,medium,p217_veh,per-frame road-key tracking of the frontend model (slot 1 of vtable 0x3B11C8)
+0x0018D790,CModelBase::Slot1,function,thiscall,medium,p217_veh,per-frame road-key tracking of the frontend model (slot 1 of vtable 0x3B11C8)
 0x005A7F90,g_debugColour,data,,low,p217_veh,random per-surface debug colour xyz (w=0x5A7F9C)
 0x00189660,EnvDirToAngle,function,stdcall-ltcg(eax=dir;ecx=angle),medium,p219_world,direction to radial value + diamond angle 0..1 (callers 0x3346E 0x33480 0x33492 0x334A4 0x189386)
 0x001A3EA0,CB3TrafficSystem::Init,function,thiscall-ltcg(eax),medium,p219_world,resets queues/bitmaps/lane mask/edge bits (caller 0x1A1A1A)
@@ -4451,7 +4451,7 @@ address,name,kind,convention,confidence,source,notes
 0x00391C8C,g_fe_391C8C,data,,low,p253_fe,.rdata int table: mode per cursor (index 0 -> 0, 1 -> 1) followed by the option-row item records at +8/+0x18/+0x20
 0x00108240,Func_108240,func,custom(ecx=box;edx=out6;stack res,in;cdecl),medium,p255_veh,box-vs-point push-out; fills 3 (lo;hi) pairs and returns the pushed centre
 0x00109270,Func_109270,func,stdcall(ret 4),medium,p255_veh,resets the physical body part of a rumble/crash slot; returns true
-0x0010F370,CPlayerCar::Func_10F370,func,thiscall(ret 4),medium,p255_veh,slot 0 of C_vt_003B1138: per-frame input/replay step
+0x0010F370,CNetworkCarSlots::Update,func,thiscall(ret 4),medium,p255_veh,slot 0 of C_vt_003B1138: per-frame input/replay step
 0x003EC308,g_slotStepScale,data,,medium,src/audio/audio_014.cpp,float 2.0 VehicleSlotEngineStep level cap and divisor
 0x003EC310,g_slotStepGain,data,,medium,src/audio/audio_014.cpp,float 250 VehicleSlotEngineStep rpm wobble gain
 0x003EC314,g_slotStepLoFrac,data,,medium,src/audio/audio_014.cpp,float 0.3 fraction of car limit (clamp low)
@@ -4538,7 +4538,7 @@ address,name,kind,convention,confidence,source,notes
 0x00388560,g_signNames,data,,medium,p271_hud,17 sign texture names (.rdata pointer table)
 0x00161990,UnregisterCamTuning,function,custom(eax=block),medium,p272_came,52 UnregisterValue calls; caller CB3World::Release 0x1AA990
 0x0015DCB0,C_vt_003A975C::V04,function,thiscall ret 8,medium,p272_came,in-car/chase shot placement by m_slot (0..7)
-0x0015D340,CFlowTimer::Update,function,thiscall ret 8,medium,p272_came,flow timer step: progress/ease/blend of pose records +0x10/+0x60
+0x0015D340,CFlowTimerCamera::V04,function,thiscall ret 8,medium,p272_came,flow timer step: progress/ease/blend of pose records +0x10/+0x60
 0x00413D00,g_camEyePts,data,CVec4[][3],medium,p272_came,eye points per mode idx stride 0x30
 0x00413F40,g_camAimPts,data,CVec4[][3],medium,p272_came,aim points per mode idx stride 0x30
 0x004A1DDC,g_blendWavesB,data,none,medium,p273_came,CBlendWave[3] stride 0x18; read by C_vt_003AA118::Update case 0
@@ -4781,7 +4781,7 @@ address,name,kind,convention,confidence,source,notes
 0x0016F000,AIFindBestChannel,function,stdcall,medium,p321_ai,"map on stack ret 4; best channel by triangle-weighted free-space score; caller GenerateTarget 0x16CDAF"
 0x00173E40,CAILaneView::SideFlags,function,custom(this=EAX; pos,node,thr stack; ret 0xC),medium,p320_ai,which lane-edge sides pos is beyond thr; aligned frame; caller 0x170B30
 0x005A9770,g_aiNoRaceSpeed,data,float,low,p320_ai,speed cap used by CalculateDesiredSpeed when racer state==0; 0.0 at boot
-0x00170B30,CB3AICar::Func_170B30,func,thiscall,medium,p322_ai,slot 9 of driver/model vtables; re-aims model matrix along road and writes it to the car
+0x00170B30,CPlannedCar::Slot9,func,thiscall,medium,p322_ai,slot 9 of driver/model vtables; re-aims model matrix along road and writes it to the car
 0x00169540,CAIBehaviour::Update,func,custom(eax=this),medium,p322_ai,per-frame attack/block state machine; caller 0x17607E
 0x00129640,Func_129640,function,stdcall-custom(m=EAX;angle=XMM0),medium,p323_phys,matrix rotated by angle about axis; ret 0xC; not decompiled
 0x0040AF80,g_partAngleAxis2,data,,low,p323_phys,second axis vector after g_partAngleAxis (0x40AF70)

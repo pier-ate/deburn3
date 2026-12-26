@@ -38,6 +38,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "core/conv.h"
 #include "debug/entitymgr.h"
 #include "debug/entitymgr_types.h"
+#include "debug/entitylayout.h"
 #include <new>
 #include "app/racetask.h"
 #include "assets/idlist.h"
@@ -152,6 +153,20 @@ inline void EntityMgr_InitBuffers(void *p)
 SEntityLayout::SEntityLayout()
 {
 }
+
+// q30x: the cars' virtual functions, written out (vehicle/cartables.h says why).
+extern const SPropCarTable g_vtPropCar40 = {                                        // 0x003B1108
+    CAR_SLOT(CVtCar::Func_106D00), CAR_SLOT(CVtCar::ResetTarget), CAR_SLOT(CVtCar::Arm), CAR_SLOT(CVtCar::SetFlagAndReset),
+    CAR_SLOT(CVtCar::Func_1072A0), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
+extern const SPropCarTable g_vtPropCar20 = {                                        // 0x003B1120
+    CAR_SLOT(CVehicle::Func_11A330), CAR_SLOT(CVehicle::ClearTarget), CAR_SLOT(CVtCar::Arm), CAR_SLOT(CVtCar::Reset),
+    CAR_SLOT(CVehicle::Func_11A490), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
+extern const SCarTable g_vtCarBase = {                                              // 0x003B1188
+    CAR_SLOT(CVehicle::CrashStep), CAR_SLOT(SCarNoSlot::None), CAR_SLOT(C_vt_003B1188::Arm), CAR_SLOT(C_vt_003B1188::Reset),
+    CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
+extern const SPoolCarTable g_vtPoolCar = {                                          // 0x003B11EC
+    CAR_FREE(PoolCarUpdate), CAR_SLOT(C_vt_003B11EC::Func_1213A0), CAR_SLOT(C_vt_003B1188::Arm), CAR_SLOT(C_vt_003B11EC::Func_1213B0),
+    CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
 
 // ---- 0x1A99F0: the constructor of the manager's CEntTypeE block (this=EBX; 0xEE950 bytes at +0x3C910) ----
 // Only the embedded vehicle-record classes are constructed: 2 + 5 + 5 + 0x40 objects of one wheel-bearing

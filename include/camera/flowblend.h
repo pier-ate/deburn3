@@ -27,11 +27,11 @@ struct SFlowView
 class CFlowBlend
 {
 public:
-    virtual void Reset();               // slot 0
-    virtual void V01();                 // slot 1 (NullFunction)
-    virtual bool Begin(float t);        // slot 2
-    virtual void V03(float t);          // slot 3 (0x249B0)
-    virtual void Update(struct CFlowPoseObj *obj, float dt);// slot 4
+    virtual void Reset() = 0;           // slot 0
+    virtual void V01() {}               // slot 1 (NullFunction 0x20CD0)
+    virtual bool Begin(float t) = 0;    // slot 2
+    virtual void V03(float) {}          // slot 3 (0x249B0)
+    virtual void Update(struct CFlowPoseObj *obj, float dt) = 0;    // slot 4
 
     bool       m_04;                    // +0x04
     SFlowView *m_owner;                 // +0x08

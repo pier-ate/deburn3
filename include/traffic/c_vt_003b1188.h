@@ -56,9 +56,12 @@ class C_vt_003B11EC
 {
 public:
     virtual void V00();
-    virtual void V01();                 // 0x1213A0: calls slot 3 (jmp [eax+0xC])
+    virtual void V01();
     virtual void V02();
-    virtual void V03();                 // 0x1213B0: when armed, runs C_vt_003B1188::Reset
+    virtual void V03();
+    // q30x: the slots above are the interface only; the table (debug/entitymgr_types.h g_vtPoolCar) holds these two as slots 1 and 3.
+    void Func_1213A0();                 // 0x1213A0 (this=ECX): calls slot 3 (jmp [eax+0xC])
+    void Func_1213B0();                 // 0x1213B0 (this=ECX): when armed, runs C_vt_003B1188::Reset
 
     char m_pad04[0x210 - 4];
     bool m_armed;                       // +0x210 (CVtCar::m_armed)

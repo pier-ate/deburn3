@@ -60,7 +60,7 @@ struct CValueImageHeader
 class CValueRegistry
 {
 public:
-    virtual void Notify(CValueEntry *e);                // 0x249B0 (no-op in retail)
+    virtual void Notify(CValueEntry *) {}               // 0x249B0 (no-op in retail)
     virtual void Remove(CValueEntry *e);                // 0x1AEFD0
     virtual void Apply(CValueEntry *e);                 // 0x1AF040
     virtual bool IsFileEnabled(const char *cfg);        // 0x1AF180
@@ -103,7 +103,7 @@ extern CValueDB *g_valueDB;             // 0x004A1E94 (a standalone global: belo
 unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg);  // 0x1AEEB0 (name=EAX)
 int      ValueDBCrc(const char *buf, int len);                                // 0x1AF250 (buf=ECX, len=EDX)
 
-extern const int g_valueDBCrcTable[256];    // 0x003F7700
+extern int g_valueDBCrcTable[256];          // 0x003F7700
 
 // Drops the registration of a variable (the unregister functions are runs of this).
 // esc678: __forceinline. The game has no out-of-line copy; as plain `inline` the whole-program link called one

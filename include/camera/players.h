@@ -9,10 +9,10 @@
 class C_vt_003A9514
 {
 public:
-    virtual void V00();                 // +0x00 NullFunction
-    virtual void V01();                 // +0x04 NullFunction
+    virtual void V00() {}               // +0x00 NullFunction 0x20CD0
+    virtual void V01() {}               // +0x04 NullFunction
     virtual bool Begin(CCamOut *out);   // +0x08 0x15C070
-    virtual void V03();                 // 0x249B0
+    virtual void V03(int) {}            // 0x249B0
     virtual void V04(CCamOut *out, float dt);   // 0x15C130 (callee-pop 8)
 
     bool   m_04;                        // +0x04

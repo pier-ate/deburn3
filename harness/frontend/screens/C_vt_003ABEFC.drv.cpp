@@ -34,13 +34,13 @@ bool CInput::ButtonAPressed(bool edge, char player)
     m_b38 = (char)edge;
     return g_btnSink[1] != 0;
 }
-bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_efOp(); pad[0] = 1; return pad[1] != 0; }
-bool CB3FrontEnd::StreamReady() { g_efOp(); g_sink[2] = (int)this; return pad[2] != 0; }
+bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_efOp(); ((char *)this)[4] = 1; return ((char *)this)[5] != 0; }
+bool CB3FrontEnd::StreamReady() { g_efOp(); g_sink[2] = (int)this; return ((char *)this)[6] != 0; }
 // esc355: game this=EDI; this form gives ESI (was EAX; a pointer+counter loop form also ESI, same score).
 // esc431: flow_003.stepb's esc77 form (SAME there): a callee-saved local loaded first takes ESI, `this` keeps EDI.
 static volatile int g_154Sink[4];
 #ifdef ABEFC_OLD_154A0
-void CB3FrontEnd::Func_154A0() { g_efOp(); for (int i = g_sink[6]; i; i--) g_efOp(); pad[3] = 0; g_sink[7] = (int)this; }
+void CB3FrontEnd::Func_154A0() { g_efOp(); for (int i = g_sink[6]; i; i--) g_efOp(); ((char *)this)[7] = 0; g_sink[7] = (int)this; }
 #else
 void CB3FrontEnd::Func_154A0()
 {
@@ -54,7 +54,7 @@ void CB3FrontEnd::Func_154A0()
 }
 #endif
 // esc366: 0x152E0 takes this on the stack (ret 4) and calls out (0x1A1 bytes): LoadMovie's form (was this=EAX, leaf)
-void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_efOp(); pad[4] = 0; }
+void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_efOp(); ((char *)this)[8] = 0; }
 void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_sink[1] = (int)spr + (int)ctx; }
 // 0x1C57C0: the real body (render2d_006, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI, anchor/colour on the
 // stack, ret 8). A sink body gave regs[eax ecx] + 3 stack args (esc209 standinaudit).
