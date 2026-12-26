@@ -1,48 +1,49 @@
 {
  "at_address": 4257,
- "date": "2026-12-26",
+ "date": "2026-12-27",
  "final": {
-  "identical": 3744,
-  "masked_equal": 513,
+  "identical": 4019,
+  "masked_equal": 238,
   "total": 4257
  },
  "full_matched": 4257,
  "full_total": 4257,
- "link": "finallink_i40on",
+ "link": "finallink_i41on",
  "parts": {
   "C runtime": {
-   "todo": 41421
+   "libdone": 31769,
+   "todo": 9652
   },
   "EA online SDK": {
    "todo": 94170
   },
   "Game code": {
-   "done": 1423694,
-   "todo": 403216
+   "done": 1687358,
+   "todo": 139552
   },
   "Game data": {
-   "copied": 110695,
+   "copied": 106539,
    "other": 2299,
-   "todo": 332082,
-   "wrong": 12431
+   "todo": 340266,
+   "wrong": 8435
   },
   "Graphics libraries": {
-   "libdone": 77494,
-   "todo": 90
+   "libdone": 77498,
+   "todo": 86
   },
   "Library data": {
-   "copied": 257012,
+   "copied": 256980,
    "libdone": 592,
    "other": 1657
   },
   "Network libraries": {
    "copied": 104848,
-   "libdone": 95906,
-   "todo": 7482
+   "libdone": 96006,
+   "todo": 7382
   },
   "Other Xbox libraries": {
-   "libdone": 58022,
-   "todo": 17397
+   "libdone": 61545,
+   "todo": 13874
   },
   "Padding and headers": {
    "other": 39945
@@ -51,31 +52,31 @@
    "copied": 233120
   },
   "Start-up functions": {
-   "copied": 19168,
+   "done": 441840,
    "other": 752,
-   "todo": 458416
+   "todo": 35744
   },
   "Title pictures": {
    "copied": 14336
   },
   "Video and sound libraries": {
-   "libdone": 349602,
-   "todo": 422
+   "libdone": 349631,
+   "todo": 393
   },
   "Voice library": {
    "copied": 6884,
-   "libdone": 5964,
-   "todo": 139875
+   "libdone": 136995,
+   "todo": 8844
   }
  },
  "sha1_equal": false,
  "size": 4308992,
  "states": {
-  "copied": 746063,
-  "done": 1423694,
-  "libdone": 587580,
+  "copied": 722707,
+  "done": 2129198,
+  "libdone": 754036,
   "other": 44653,
-  "todo": 1494571,
-  "wrong": 12431
+  "todo": 649963,
+  "wrong": 8435
  }
 }
