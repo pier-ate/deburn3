@@ -610,8 +610,9 @@ def set_qfe(path, name, old, new):
 
 # (q32x, steers only) The four names of the two byte-order functions stand in the map in the order of the linker's table of names, sorted by address with
 # an unstable sort: which of two names of one address comes first depends on all names of the program (build/agent_q32x/mapexp.py), and imagebld takes
-# the map's order for the rows of .XTLID. The original's rows 237 / 238 say _ntohs, _htons. [(first, second)]
-MAP_TIES = [("_ntohs@4", "_htons@4")]
+# the map's order for the rows of .XTLID. The original's rows 237 / 238 say _ntohs, _htons, and _htonl stands in front of _ntohl (seen in
+# finallink_q32, whose table of names had both pairs the other way round); DSOUND's two names of 0x300274 likewise, stereo first. [(first, second)]
+MAP_TIES = [("_ntohs@4", "_htons@4"), ("_htonl@4", "_ntohl@4"), ("_DirectSoundDefaultMixBins_Stereo", "_DirectSoundDefaultMixBins_Mono")]
 PE_NAME = "Burnout3_External"       # (q32x) the original's PE file (the header's debug path, 0x108DF)
 
 
