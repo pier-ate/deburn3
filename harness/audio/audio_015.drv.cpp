@@ -49,10 +49,8 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k39CC00;
-extern const float g_k3A2D50 = 2.5f;
 extern const float g_k3A69C4 = 0.1f;
 extern const float g_k3A69B4 = 0.2f;
-extern const float g_k3A55F8 = 0.75f;
 extern const float g_k3A2928 = 100.0f;
 float g_breakerRandScale;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale

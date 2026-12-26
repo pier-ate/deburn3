@@ -1,6 +1,6 @@
 // EA online SDK: the buddy protocol client (.text 0x21C930-0x221320, config/tu_split_eaonline.csv ea14), the layer
 // under BuddyApi (include/eaonline/buddyapi.h). Non-/GL C (tools/srcsets.py). Named BuddyClient* in C style: the game's
-// own C++ CBuddyClient (src/cg1/online/online_007.cpp) is a different thing.
+// own C++ CBuddyClient (src/cg1/online/C_vt_003AC6F8.cpp) is a different thing.
 // Struct layout is from the field offsets the functions use; unknown gaps are named a<Name><offset>.
 #ifndef EAONLINE_BUDDYCLIENT_H
 #define EAONLINE_BUDDYCLIENT_H

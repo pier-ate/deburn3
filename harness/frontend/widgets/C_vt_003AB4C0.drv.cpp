@@ -23,7 +23,6 @@ void *volatile g_feEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLa
 #include "core/rdataconst.h"
 extern const float g_k3A7950 = 20.0f;
 extern const float g_k3A2928 = 100.0f;
-extern const float g_k3A55F8 = 0.75f;
 extern const float g_k3A7F34 = 10.0f;
 CB3HelpBarComponent g_w4C0;
 

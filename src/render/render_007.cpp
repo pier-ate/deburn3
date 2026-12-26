@@ -48,18 +48,18 @@ struct CStreakView
     CVec4            one;               // +0x70
     CVec4            zero;              // +0x80
     float            dir[3];            // +0x90
-    int              f9C;               // +0x9C
+    float            f9C;               // +0x9C
     float            fA0;               // +0xA0
     float            fA4;               // +0xA4
     float            fA8;               // +0xA8
-    int              fAC;               // +0xAC
+    float            fAC;               // +0xAC
     int              mode;              // +0xB0
     float            fB4;               // +0xB4
-    int              fB8;               // +0xB8
+    float            fB8;               // +0xB8
     float            time;              // +0xBC
-    int              fC0, fC4, fC8, fCC, fD0, fD4, fD8, fDC;   // +0xC0..+0xDC
+    float            fC0, fC4, fC8, fCC, fD0, fD4, fD8, fDC;   // +0xC0..+0xDC
     float            fE0, fE4;          // +0xE0, +0xE4
-    int              fE8;               // +0xE8
+    float            fE8;               // +0xE8
     char             _padEC[0xF0 - 0xEC];
     float            fF0;               // +0xF0
     float            fF4;               // +0xF4

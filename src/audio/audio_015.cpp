@@ -1560,7 +1560,7 @@ void CTrackAudio::Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t)
         signed char otherType = cue->m_b->m_type;
         float level = car->m_bc;
         if (otherType == 0 || otherType == 1 || otherType == 2)
-            scale *= g_k3A2D50;
+            scale *= 2.5f;
         CLayeredLoop *loop = &m_loops[slot];
         loop->m_value = level;
         *(int *)loop->pad34 = 0;
@@ -1580,9 +1580,9 @@ void CTrackAudio::Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t)
         signed char otherType = cue->m_a->m_type;
         float level = car->m_bc;
         if (otherType == 0 || otherType == 1 || otherType == 2)
-            scale *= g_k3A2D50;
+            scale *= 2.5f;
         else if (otherType == 1 || otherType == 2) {
-            scale *= g_k3A2D50;
+            scale *= 2.5f;
         }
         CLayeredLoop *loop = &m_loops[slot];
         loop->m_value = level;
@@ -2752,7 +2752,7 @@ void CTrackAudio::Func_1516C0(const CVec4 *pos)
     CSound *sound;
     float volume;
     if (hudHidden) {
-        g_engineDuckTime = g_worldTime + g_k3A55F8;
+        g_engineDuckTime = g_worldTime + 0.75f;
         sound = FindBankSound(At<void *>(0x880), &kLoudSoundId, 1);
         volume = 1.0f;
     } else {

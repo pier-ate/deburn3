@@ -4,7 +4,7 @@
 #   LIB 0x<game address> <decorated name>     a call of ours to that library symbol must be a call to this address
 # Leave a row that is wrong for the final link (SPLIT, LITERAL, UNRESOLVED) out of this file: it is work, not noise.
 
-WRONG-CASE 0x1bde00#0           # cases 1 and 2 share the default's exit, same calls (note in online_007.cpp)
+WRONG-CASE 0x1bde00#0           # cases 1 and 2 share the default's exit, same calls (note in cg1/online/C_vt_003AC6F8.cpp)
 WRONG-VALUE 0x17f055            # loop end of a name table; the string behind it is another one
 NAME 0x3b1108[0] 0x3b1120[0] 0x3b1138[0] 0x3b1160[0] 0x3b1188[0] 0x3b11a0[0] 0x3b11c8[0] 0x3b11ec[0] 0x3b1204[0] 0x3b1240[0]   # entitymgr.h placement classes (V0)
 NAME game:0x11b10               # GetQuatOf = CMatrix::GetQuat

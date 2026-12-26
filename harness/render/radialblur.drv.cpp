@@ -39,7 +39,7 @@ extern float g_blurTabD;  extern float g_blurTabC;
 void *volatile g_pinTab[] = { &g_blurTabA, &g_blurTabB, g_blurLevelLo, g_blurLevelMid, g_blurLevelHi, &g_blurTabC, &g_blurTabD };
 extern "C" {
 float D_003B18E8; float D_003B18E4; float D_003B18E0; float D_003B18DC; float D_003B18D8;
-float g_k3A55F8; float D_00386EF4; float D_0039CC08;
+float D_00386EF4; float D_0039CC08;
 }
 static float g_blurArg0, g_blurArg1;
 static SBlurGeometry *g_geo;

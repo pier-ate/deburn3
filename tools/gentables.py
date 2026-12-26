@@ -75,7 +75,9 @@ KINDS = {"u64": ("<Q", 8, "0x%016Xui64"), "u32": ("<I", 4, "0x%08X"), "i32": ("<
 # (tools/xcuvals.py). Fields: i int, f float, h short, B unsigned char, ? bool, x hex dword, s text, p a path array of PATHS;
 # 3{x} = three in braces, a number in front repeats.
 RECORDS = [
-    ("g_streakDefs", 0x4182A0, 24, "s?2i2f3{x}?13{f}2?3i5{f}", "src/core/streakdefs.inc"),
+    # q22x: u = float * krUnitScale (core/consts/unitscale.h), which the compiler does not fold: the start-up function 0x25EE20 fills
+    # everything behind the first one
+    ("g_streakDefs", 0x4182A0, 24, "s?2i2f3{4{B}}?13f2?3i3f2u", "src/render/streakdefs.inc"),
     ("g_trailDefs", 0x418EA0, 6, "4{4{f}}4{f}4f2is2i2f", "src/render/traildefs.inc"),
     # q7x: P = pointer and count of a path, `UI_PATH(array)` (include/assets/uipaths.h)
     ("g_fe_419B90", 0x419B90, 100, "2h2iP", "src/assets/vehiclepaths.inc"),
@@ -91,7 +93,7 @@ PATHS = ((0x3ECA68, 0x3ED0F8), (0x3ED118, 0x3F70F0))
 PATHS_BY_HAND = (0x3ECA68, 0x3ECAE0)                       # the two in core/gamedata.cpp itself
 PATHS_INC = "src/core/uipaths.inc"
 PATHS_DECL = "src/core/uipathdecls.inc"
-SIZE = {"i": 4, "f": 4, "h": 2, "B": 1, "?": 1, "x": 4, "s": 4, "p": 4}
+SIZE = {"i": 4, "f": 4, "u": 4,"h": 2, "B": 1, "?": 1, "x": 4, "s": 4, "p": 4}
 
 
 def fields(fmt):
@@ -150,6 +152,8 @@ def record(img, at, fl):
             at += z
             if k == "f":
                 parts.append(ftext(struct.unpack("<f", b)[0]))
+            elif k == "u":
+                parts.append(ftext(struct.unpack("<f", b)[0]) + " * krUnitScale")
             elif k == "x":
                 parts.append("0x%08X" % struct.unpack("<I", b)[0])
             elif k in "B?":

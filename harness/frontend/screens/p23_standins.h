@@ -1,6 +1,5 @@
 // Shared stand-ins for the p23_fe screen harnesses (include after screen_standins.h and the p23_fe.h
 // header). Select the pieces with P23_* before including.
-//   P23_TABLES    the static .data tables 0xCB470's callers pass by address
 //   P23_ICONSETUP 0xCB470 C_vt_003AB5B0::Setup (this and 7 stack args, count=EAX, colours=EDX, ret 0x1C)
 //   P23_FADERUPD  0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI)
 //   P23_HELPTEXT  0xCAD00 CB3HelpBarComponent::SetText (this=EDI, three stack args, width=XMM0, ret 0xC)
@@ -10,13 +9,6 @@
 #define HARNESS_P23_STANDINS_H
 
 #include "frontend/p23_fe.h"
-
-#ifdef P23_TABLES
-float g_fe_404670[8], g_fe_404678[8], g_fe_404680[8], g_fe_4A2E10[8], g_fe_4046A0[8], g_fe_404690[8];
-float g_fe_4A2D20[8];
-void *volatile g_p23TableEsc[] = { g_fe_404670, g_fe_404678, g_fe_404680, g_fe_4A2E10, g_fe_4046A0, g_fe_404690,
-                                   g_fe_4A2D20 };
-#endif
 
 #ifdef P23_ICONSETUP
 static void __fastcall P23SinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }

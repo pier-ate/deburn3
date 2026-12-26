@@ -41,8 +41,6 @@ void (__cdecl *g_appCallback)(const char *, float, float, float, bool); // 0x004
 S2dScratch g_2dScratch;                                  // 0x0049FAD0 (render2d_006.cpp's: some 40 harness drivers define it beside that file)
 CTexture *g_2dTexture;                                   // 0x004A1B78 (the same)
 SStreamGroupLevel g_streamGroupLevels[13];               // 0x004A1BE8
-float g_fe_4A2D20[60];                                   // 0x004A2D20
-float g_fe_4A2E10[48];                                   // 0x004A2E10
 float g_feTextBoxSize[2];                                // 0x004A3080
 SDomeVert g_domeVerts[263];                              // 0x004D7060
 CFlareVertex g_flareSunVerts[4];                         // 0x004D9320

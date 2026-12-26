@@ -1,5 +1,5 @@
 file,functions,to_move,first_wrong
-src/ai/ai_016.cpp,83,63,0x172780
+src/ai/ai_016.cpp,56,40,0x174A50
 src/camera/C_vt_003A93D0.cpp,15,1,0x15B270
 src/frontend/online/C_vt_003ABF9C.cpp,15,6,0x0B23F0
 src/frontend/widgets/C_vt_003AB4E0.cpp,29,4,0x0BCEF0
@@ -10,5 +10,5 @@ src/score/score.cpp,67,45,0x190270
 src/track/track_002.cpp,2,1,0x043EC0
 src/traffic/C_vt_003B1188.cpp,15,5,0x121BC0
 src/vehicle/playercarrumble.cpp,35,17,0x11A8B0
-src/vehicle/surfaces.cpp,37,12,0x10FC30
-src/world/trafficmodels.cpp,40,26,0x19FF80
+src/vehicle/surfaces.cpp,36,12,0x10FC30
+src/world/trafficmodels.cpp,22,14,0x1A3EA0

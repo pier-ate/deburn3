@@ -36,6 +36,13 @@ const float krFlarePixelCentre = 0.53125f;                              // half 
 
 const float krLensDim = 50.0f / 255.0f * krUnitScale;                   // 0x004D93F8 0.196078 our reading of 0.196078; nothing reads it
 
+// The styles of the car light trails (read by CStreak::Init, render_007.cpp). The compiler does not fold a product with
+// krUnitScale, so everything behind the first one is filled at start-up (0x25EE20).
+#include "render/trails.h"
+CStreakDef g_streakDefs[24] = {                                         // 0x004182A0
+#include "streakdefs.inc"
+};
+
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (declared in hud/hudwidget.h)
 
 struct CFlareUV { float u, v; };

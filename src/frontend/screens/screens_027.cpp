@@ -22,7 +22,15 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 238 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order (row 238 of config/xcu/header_profiles.csv): the one picture of the choice screen (q22x).
+#include "core/vec2.h"
+#include "core/vec4init.h"
+const CVec2 kPicturePosition(450.0f, 215.0f);                           // 0x00404670
+const CVec2 kPicturePivot(0.5f, 0.5f);                                  // 0x00404678
+const CVec2 kPictureSize(240.0f, 272.0f);                               // 0x00404680
+const CVec4F kPictureColour(1.0f, 1.0f, 1.0f, 1.0f);                    // 0x00404690
+const CVec2 kPictureOffset(0.0f, 0.0f);                                 // 0x004A2E10
+const CVec2 kPictureScale(1.0f, 1.0f);                                  // 0x004046A0
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants238(float r) { return r * krPopupWidth; }
@@ -50,7 +58,7 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     int id = 0x88;
-    g_widgetMgr.m_w6ED0.Setup(g_fe_404690, 1, &id, g_fe_404670, g_fe_404678, g_fe_404680, g_fe_4A2E10, g_fe_4046A0);
+    g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &id, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();

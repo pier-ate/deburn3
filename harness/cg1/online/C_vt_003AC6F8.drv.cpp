@@ -229,6 +229,7 @@ static void NewsHook(int, const char *, int) {}
 static void PlayerCb(const char *, int, bool, int, int, int, const char *, bool, void *) { g_lib(61); }
 
 #include "frontend/online/onlinefe.h"
+#include "cg1/buddyclient.h"
 typedef int (CLobbyClient::*PFN_JoinX)(const SLobbyRequest *);
 PIN_METHOD(CLobbyClient, Join, PFN_JoinX);
 static __declspec(noinline) int JoinCaller(CLobbyClient *c, int *size, int a, int b)
@@ -331,4 +332,82 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     r += g_lobbyClient.ListGames((void *)NewsHook, c);
     r += JoinCaller(c, size, a, b);
     return r;
+}
+// ---- the driver of online_007.cpp before the merge (tools/filemerge.py) ----
+extern const void *volatile g_escape;
+BuddyApiRefT *BuddyApiCreate(const char *p, const char *v) { ESC(p); ESC(v); g_lib(1); return (BuddyApiRefT *)g_escape; }
+void BuddyApiSetDebug(BuddyApiRefT *r, int l, void (*cb)()) { g_lib((int)r + l + (int)cb); }
+int  BuddyApiSetStateCallback(BuddyApiRefT *r, BuddyStateCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 2); return 0; }
+int  BuddyApiSetMsgCallback(BuddyApiRefT *r, BuddyMsgCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 3); return 0; }
+int  BuddyApiSetEventCallback(BuddyApiRefT *r, BuddyEventCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 4); return 0; }
+int  BuddyApiSetRosterCallback(BuddyApiRefT *r, void (*cb)(), void *u) { ESC(u); g_lib((int)r + (int)cb + 5); return 0; }
+void BuddyApiSetSort(BuddyApiRefT *r, BuddySortT cmp) { g_lib((int)r + (int)cmp + 6); }
+void BuddyApiDisconnect(BuddyApiRefT *r) { g_lib((int)r + 7); }
+void BuddyApiFlush(BuddyApiRefT *r) { g_lib((int)r + 8); }
+void BuddyApiDestroy(BuddyApiRefT *r) { g_lib((int)r + 9); }
+void BuddyApiSetProduct(BuddyApiRefT *r, const char *t, int sku, const char *l) { ESC(t); ESC(l); g_lib((int)r + sku); }
+int  BuddyApiConnect(BuddyApiRefT *r, int a, int p, const char *u, const char *path) { ESC(u); ESC(path); g_lib((int)r + a + p); return a; }
+BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *r, int n) { ESC(n); g_lib((int)r + 10); return (BuddyRosterT *)g_escape; }
+BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *name) { g_lib((int)r + (int)name); return (BuddyRosterT *)g_escape; }
+const char *BuddyRosterName(BuddyRosterT *e) { g_lib((int)e + 11); return (const char *)g_escape; }
+int  BuddyRosterState(BuddyRosterT *e) { g_lib((int)e + 12); return (int)g_escape; }
+int  BuddyRosterIsMuted(BuddyRosterT *e) { g_lib((int)e + 13); return (int)g_escape + 1; }
+void BuddyApiLogin(BuddyApiRefT *r, const char *pw, const char *l) { ESC(pw); ESC(l); g_lib((int)r + 14); }
+void BuddyApiPresence(BuddyApiRefT *r, int s, int i, void *u, int f) { ESC(u); g_lib((int)r + s + i + f); }
+PIN_FUNC(BuddyApiCreate);
+PIN_FUNC(BuddyApiSetDebug);
+PIN_FUNC(BuddyApiSetStateCallback);
+PIN_FUNC(BuddyApiSetMsgCallback);
+PIN_FUNC(BuddyApiSetEventCallback);
+PIN_FUNC(BuddyApiSetRosterCallback);
+PIN_FUNC(BuddyApiSetSort);
+PIN_FUNC(BuddyApiDisconnect);
+PIN_FUNC(BuddyApiFlush);
+PIN_FUNC(BuddyApiDestroy);
+PIN_FUNC(BuddyApiSetProduct);
+PIN_FUNC(BuddyApiConnect);
+PIN_FUNC(BuddyApiGetRoster);
+PIN_FUNC(BuddyApiFind);
+PIN_FUNC(BuddyRosterName);
+PIN_FUNC(BuddyRosterState);
+PIN_FUNC(BuddyRosterIsMuted);
+PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresence);
+int BuddyCompareEntries(BuddyApiRefT *, void *, const char *a, const char *b) { ASM_OPAQUE(); return (int)a - (int)b; }
+
+// online_008 0x1BE3A0: EA error code (EAX) -> game error; a leaf that only touches EAX.
+int BuddyTranslateError(int code)
+{
+    switch (code) {
+    case 0:   return 0;
+    case -1:  return 1;
+    case -2:  return 2;
+    case -3:  return 3;
+    case -4:  return 4;
+    case -5:  return 5;
+    case -10: return 6;
+    case -11: return 7;
+    default:  return 0x12;
+    }
+}
+
+CBuddyClient g_buddy;           // 0x57C1CC
+char  g_persona[0x20];
+char  g_account[0x40];
+char  g_out[0x20];
+int   g_result;
+int   g_state;
+bool  g_flag;
+
+extern "C" __declspec(dllexport) void HarnessEntry_online_007(int which, const char *a, const char *b, char c)
+{
+    switch (which) {
+    case 0: g_buddy.SetLogin(a, b, g_buddyLocales[c]); break;          // 0x6D93A
+    case 1: g_buddy.Create(a, b, g_buddyLocales[c], c); break;          // 0x96477
+    case 2: g_buddy.Destroy(); break;                                   // 0xFE609
+    case 3: g_result = g_buddy.Connect(g_account, "", (int)a, c); break; // 0x923AA
+    case 4: g_result = g_buddy.GetBuddyName((int)a, g_out); break;           // 0xB0BC5
+    case 5: if (g_buddy.GetBuddyState((const char *)c, &g_state) == 0) g_result = g_state; break;   // 0x95640
+    case 6: if (g_buddy.IsMuted((const char *)c, &g_flag) == 0) g_result = g_flag; break;      // 0x93FA4
+    }
 }

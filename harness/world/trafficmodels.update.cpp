@@ -81,16 +81,6 @@ void CTrafficJunction::Update(bool flag, float now)
     g_upFSink = now;
 }
 
-// 0x19E6D0: this=ESI, now on the stack (ret 4).
-void CTrafficLight::Update(float now)
-{
-    CONV_STACK(now);
-    g_upSink = *(int *)this;
-    g_upFp();
-    g_upSink = ((int *)this)[1];
-    g_upFSink = now;
-}
-
 // 0x13E50 (src/app/app_001.cpp): this=EAX, return slot pushed (ret 4).
 CMatrix CQuatPos::ToMatrix() const
 {

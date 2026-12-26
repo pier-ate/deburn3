@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/world/trafficmodels.cpp.
 #include "core/inobject.h"
 #include "world/trafficnet.h"

@@ -57,7 +57,7 @@ struct STowHitch
 };
 struct CImpactBody;
 float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel,
-                            const CVec4 *n, float e, CVec4 *out);   // 0x0010F8D0 (surfaces.cpp; a=ECX, b=EAX)
+                            const CVec4 *n, float e, CVec4 *out);   // 0x0010F8D0 (vehicle_r370.cpp; a=ECX, b=EAX)
 
 // The probe vectors are 16-byte aligned 3-vectors (Func_1270D0 reads them as CVec4s), as in physics_001.cpp.
 struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };

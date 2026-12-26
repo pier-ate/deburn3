@@ -49,29 +49,25 @@ struct CStreakStyle
 // A streak type (g_streakDefs, 0x004182A0, stride 0x80; read by CStreak::Init 0x35740). Placeholder fields.
 struct CStreakDef
 {
-    char          _pad00[4];
+    const char   *name;                 // +0x00 the texture
     unsigned char hasList1;             // +0x04 (selects the mode in CStreak::Init)
-    char          _pad05[3];
     int           mode;                 // +0x08 0..3
     int           blend;                // +0x0C
     float         f10;                  // +0x10
-    int           f14;                  // +0x14
+    float         f14;                  // +0x14
     unsigned char colour[3][4];         // +0x18 three RGBA byte colours
     unsigned char dim;                  // +0x24 (0 = quarter brightness, else half)
-    char          _pad25[3];
-    int           f28, f2C, f30, f34, f38, f3C, f40;
-    float         f44;
-    char          _pad48[4];
+    float         f28, f2C, f30, f34, f38, f3C, f40;
+    float         f44, f48;
     float         f4C;                  // +0x4C
-    char          _pad50[8];
-    int           f58;                  // +0x58
-    char          _pad5C[4];
+    float         f50, f54;
+    float         f58;                  // +0x58
+    unsigned char f5C, f5D;             // +0x5C
     int           count0;               // +0x60 segments of the first ring
     int           count1;               // +0x64 segments of the second ring
-    char          _pad68[4];
-    int           f6C, f70, f74;        // +0x6C, +0x70, +0x74
-    float         f78;                  // +0x78
-    char          _pad7C[4];
+    int           f68;
+    float         f6C, f70, f74;        // +0x6C, +0x70, +0x74
+    float         f78, f7C;             // +0x78
 };
 typedef char CheckSize_CStreakDef[sizeof(CStreakDef) == 0x80 ? 1 : -1];
 extern CStreakDef g_streakDefs[];       // 0x004182A0

@@ -799,7 +799,7 @@ void CAIBehaviour::StartFlash(int mode)
     }
     unsigned pattern = g_flashPatterns[g_nextFlashPattern];
     g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
-    float time = 0.5f + (g_aiRandom.Float() * g_k3A2D50);
+    float time = 0.5f + (g_aiRandom.Float() * 2.5f);
     m_flashPattern = pattern;
     m_flashStep = g_k3A69BC;
     m_flashing = true;

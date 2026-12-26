@@ -270,7 +270,7 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
             h = CVec2(spr->size.x * 0.5f, spr->size.y * 0.5f);
             if (f < 0.25f) {
                 col.w = f * 4.0f;
-                float scale = g_k3A2D50 - f * 6.0f;
+                float scale = 2.5f - f * 6.0f;
                 h.x = h.x * scale;
                 h.y = h.y * scale;
                 float a = 0.25f - f;
@@ -804,10 +804,10 @@ bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon)
     c.w = fade;
     front->colour = c;
     float grow = 1.0f;
-    if (t < g_k3A55F8)
+    if (t < 0.75f)
         grow = t * 1.3333334f;
     ((CStrikeSprite *)icon->tex0)->alpha = grow;
-    if (t >= krPlateEnd)    // the game reads 0x3A55F8 here; g_k3A55F8 loses the 0x56B30 match
+    if (t >= krPlateEnd)
         return false;
     return true;
 }
@@ -827,10 +827,10 @@ bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon)
     spr->alpha = 1.0f - t;
     CStrikeSprite *back = (CStrikeSprite *)icon->tex2;
     if (back && t > krFadeOutBackStart) {
-        if (t < g_k3A2D54) {
+        if (t < 0.65f) {
             CVec4 c;
             c = back->colour;
-            c.w = (g_k3A2D54 - t) * g_k3A2D50;
+            c.w = (0.65f - t) * 2.5f;
             back->colour = c;
         } else {
             icon->dict->Free(icon->layerB, icon->tex2);
@@ -841,9 +841,3 @@ bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon)
         return false;
     return true;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k3A2D50 = 2.5f;                     // 0x003A2D50
-extern const float g_k3A2D54 = 0.65f;                    // 0x003A2D54
-extern const float g_k3A55F8 = 0.75f;                    // 0x003A55F8
-// ==== end of data ====

@@ -97,7 +97,6 @@ void *volatile harness_escape_wt[] = { &g_worldTime, &g_aiTuning };
 
 // ---- the driver of ai_004.cpp before the merge (tools/filemerge.py) ----
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
-extern const float g_k3A2D50 = 2.5f;    // 0x003A2D50
 extern const float g_k3A69BC = 0.05f;   // 0x003A69BC
 CRandom    g_aiRandom;                  // 0x0047A138
 extern const unsigned g_flashPatterns[16];

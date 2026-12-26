@@ -14,7 +14,6 @@
 extern const float g_k395D54;
 #define FE_STANDIN_MENUACCEPT
 #include "../fe_standins.h"
-#define P23_TABLES
 #define P23_ICONSETUP
 #define P23_FADERUPD
 #define P23_HELPTEXT

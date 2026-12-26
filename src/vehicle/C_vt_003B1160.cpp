@@ -1332,7 +1332,7 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
             } else {
                 g_60EA24 = 5;
             }
-            g_audio3EBFD0 = g_k3A55F8;
+            g_audio3EBFD0 = 0.75f;
             car->m_4AC7 = 1;
         } else if (car->m_4AC7) {
             g_60EA24 = 1;
@@ -1387,7 +1387,7 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
             ang = ang * -1.0f;
         if (Abs(ang) > krSteerDeadAngle) {
             float div = car->m_boost + 1.0f;
-            float cap = (twoPlayerCrash ? g_k3A55F8 : krMaxAftertouch) / div;
+            float cap = (twoPlayerCrash ? 0.75f : krMaxAftertouch) / div;
             ang = ClampF(ang, 0.0f - cap, cap);     // maxss/minss through stack slots (core/maths.h)
             rot = CMatrix::Rotation(up, ang);
             CVec4 vel;

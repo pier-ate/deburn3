@@ -32,13 +32,14 @@ struct CTexRect
         uv1 = b;
     }
 
-    // A picture of `size` pixels at `pos` of a texture of `texture` pixels (0x2647B0 for 0x54F358; 5 instructions of the sums still differ:
-    // the game loads the size first in both of them).
+    // A picture of `size` pixels at `pos` of a texture of `texture` pixels (0x2647B0 for 0x54F358). The sums are written per component:
+    // CVec2's operator+ loads the operands of the second one in the other order (q22x).
     static CTexRect OfPicture(const CVec2 &pos, const CVec2 &size, const CVec2 &texture)
     {
         CTexRect r;
         r.uv0 = pos / texture;
-        r.uv1 = r.uv0 + size / texture;
+        CVec2 extent = size / texture;
+        r.uv1 = CVec2(r.uv0.x + extent.x, r.uv0.y + extent.y);
         return r;
     }
 

@@ -684,7 +684,7 @@ void CB3HelpBarComponent::Func_CA700(int pos, bool last)
     UTF16 *text = last ? Raw<UTF16 *>(0x4C) : Raw<UTF16 *>(0x48);
     CVec4 base;
     base = g_hudManager.colourLo;
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
     FormatMoney(text, pos);
     if (!g_sfx.m_countBusy) {
         SfxPlayInline(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);

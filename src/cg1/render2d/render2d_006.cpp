@@ -511,10 +511,11 @@ void HudEndBatch()
 
 // The 2D library's vertex shader (declaration at 0x3A7C14, microcode at 0x3F7B18) and its handle (0x4A1B94).
 extern const unsigned long g_2dVSDecl[];        // 0x003A7C14
-extern const unsigned long g_2dVSProgram[26] = {         // 0x003F7B18
+// The microcode is a plain array in .data: its header word 0x2078 | 6 << 16 says six instructions, so 25 words (q22x).
+unsigned long g_2dVSProgram[1 + 6 * 4] = {               // 0x003F7B18
     0x00062078, 0x00000000, 0x0077E01A, 0x08361068, 0x3070E800, 0x00000000, 0x0637E01B, 0x0C3613FC, 0x30181800,
     0x00000000, 0x004740AA, 0xC554186C, 0x20702800, 0x00000000, 0x008760AA, 0xC400286C, 0x30702800, 0x00000000,
-    0x0020021B, 0x0836106C, 0x2070F848, 0x00000000, 0x0020041B, 0x0836106C, 0x2070F819, 0xFFFFFFFF,
+    0x0020021B, 0x0836106C, 0x2070F848, 0x00000000, 0x0020041B, 0x0836106C, 0x2070F819,
 };
 
 // FUNCTION: 0x001c7150

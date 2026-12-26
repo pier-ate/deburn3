@@ -1,7 +1,7 @@
 // The vehicle database built from pveh/vlist.bin (loaded by 0x15F10; class table 0x157300).
 // Vehicles are named by 64-bit base-40 IDs (CgsID, see subsystems.md 5.7). Groups hold classes
 // (TSPC, TRAF, HEVY, ... ), classes hold vehicles. Placeholder names; only the fields used by the
-// lookups in assets_008/assets_009 are known.
+// lookups in vehiclelist.cpp are known.
 #ifndef ASSETS_VEHICLEDB_H
 #define ASSETS_VEHICLEDB_H
 

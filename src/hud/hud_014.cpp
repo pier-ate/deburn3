@@ -102,7 +102,7 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
     at.x = unit->pos.x - krSpeedNumberGap;
     np->y = at.y;
     {
-        float t = g_k3A55F8;
+        float t = 0.75f;
         np->x = at.x;
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, t);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
@@ -123,7 +123,7 @@ void CB3HUDSpeedo::Update(float dt)
         else
             speed = car->speed * 3.6f;          // m/s to km/h
         FormatInt(m_text, (int)speed);
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
         ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &pivot, &g_hudManager.colourLo, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text, 0x71, FLT_MAX);
         m_shownSpeed = m_car->speed;

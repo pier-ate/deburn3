@@ -471,13 +471,13 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
             sml = t * g_k3A5A58 + g_k39D074;
             mid = t * 0.5f;
             big = 0.0f;
-        } else if (level < g_k3A55F8) {
+        } else if (level < 0.75f) {
             float t = (level - 0.5f) * 4.0;
             sml = 0.7f - t * 0.7f;
             mid = 0.5f;
             big = 0.0f;
         } else {
-            float t = (level - g_k3A55F8) * 4.0;
+            float t = (level - 0.75f) * 4.0;
             sml = 0.0f;
             mid = t * -0.25f;
             mid += 0.5f;
@@ -597,13 +597,13 @@ void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
     if (!(boost < 0.125f)) {
         if (boost < 0.5f) {
             float t = (boost - 0.125f) * 2.666f;
-            v = t * g_k3A55F8;
-        } else if (boost < g_k3A55F8) {
+            v = t * 0.75f;
+        } else if (boost < 0.75f) {
             float t = (boost - 0.25f) * 2.0f;
-            v = t * g_k3A55F8;
+            v = t * 0.75f;
         } else {
-            float t = (boost - g_k3A55F8) * 4.0f;
-            v = t * 0.25f + g_k3A55F8;
+            float t = (boost - 0.75f) * 4.0f;
+            v = t * 0.25f + 0.75f;
         }
     }
     params.volume = v * va->m_fade;
@@ -613,12 +613,12 @@ void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
         v = t * g_k39CC00;
         if (v < 0.3f)
             v = 0.3f;
-    } else if (boost < g_k3A55F8) {
+    } else if (boost < 0.75f) {
         float t = (boost - g_k3A7F38) * 2.666f;
         t = t * g_k39CC00;
         v = g_k39CC00 - t;
     } else {
-        float t = (boost - g_k3A55F8) * 4.0f;
+        float t = (boost - 0.75f) * 4.0f;
         v = t * g_k39CC00;
     }
     params.volume = v * va->m_fade;

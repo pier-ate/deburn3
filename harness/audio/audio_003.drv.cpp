@@ -32,7 +32,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudioView *va, CRacer
 // ---- the driver of from vehicleaudio.cpp (tools/filemerge.py --move) ----
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A69BC = 0.05f;
-extern const float g_k3A55F8 = 0.75f;
 extern const float g_k3A7F38;
 extern const float g_k39CC00 = 0.85f;
 extern const float g_k3A69B4 = 0.2f;

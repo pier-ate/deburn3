@@ -541,7 +541,7 @@ void CB3HUD::Update(float dt)
         fade -= dt;
         if (fade < 0.0f)
             fade = 0.0f;
-        SetWidgetsFade(1.0f - fade * g_k3A2D50);
+        SetWidgetsFade(1.0f - fade * 2.5f);
         if (fade == 0.0f) {
             if (pending != 6)
                 SetState(pending);

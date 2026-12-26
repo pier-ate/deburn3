@@ -596,12 +596,31 @@ tools/hdrlink.py forces nothing in front of a file any more; it only passes `-DB
 7. `filemerge.py --try` tries only the harness files as they are. Two `*.r2d6.cpp` that include the same real source stop all three ways; with `--keep --mode 1` and one of them deleted render_005.cpp
    went into render_004.cpp at once, and the row was equal (20 of 20, 70 of 70).
 
+## q22x: the last rows (66, 96, 370, 471, 472, 513, 519, 567)
+
+1. **A split needs the game's link order in the harness.** The file cut off stands in front of the rest in the game, and LTCG's ties (which of two equal blocks comes first, which register) follow
+   the object order. `// HARNESS-ORDER: link-first` in a harness file (`<old>.<new>_src.cpp`) links its object in front of the source under test (tools/harness.py `link_order`). Rows 370 and 519 were
+   refused by `filesplit.py --try` (0x112E70, 0x1A9930) and hold with it.
+2. **A tie can also hang on the headers of the other object**: 0x112E70 (surfaces.cpp) matches when vehicle_r370.cpp includes game/raceobj.h or gamemodes/modec.h and differs without them,
+   though vehicle_r370.cpp uses nothing of either.
+3. **filesplit.py can leave an annotation behind its function** ("symbol not found" for 0x1ACE00) and a helper in the wrong half (EntityMgr_InitBuffers, called only through a header, 0x1A9930).
+   Look at both before blaming the compiler.
+4. **`x * krUnitScale` in an aggregate makes everything behind it start-up code.** g_streakDefs (0x4182A0, 24 records) stands in .data up to record 0 +0x78 and is filled by 0x25EE20 from there on. A
+   CVec2(1.0f, 1.0f) at that place does not do it: the compiler folds such a constructor. The byte stores of the colours say they are `unsigned char [4]`, not one dword.
+5. **An unused 8 bytes at the top of a start-up function's frame is the rest of a result struct**: in 0x2647B0 the game reads the first corner back from the rectangle (`r.uv0`), so the whole rectangle
+   has a place on the stack. About 70 forms with separate corners gave the right code with 0x1C instead of 0x24. The sums had to be written per component: CVec2::operator+ gives one of the two
+   the other operand order, whatever is swapped.
+6. **An address behind which many files read the same float is no object of theirs**: equal literals get the address of the one named constant with that value (2.5 at 0x3A2D50, 0.65 at 0x3A2D54,
+   0.75 at 0x3A55F8). The readers have a literal; the constant belongs to the row whose run holds the address.
+7. **Vertex shader microcode says its own length**: the first word holds 0x2078 and the number of instructions above it (0x3F7B18: 0x00062078 = 6, so 1 + 6 * 4 words). The table is not const in the game (.data).
+8. **Row 315 is not "about 18 numbers missing"** (q21x): no single shift of the compiler numbers fits the .bss order from i54 on; at least 17 places with missing numbers would be needed
+   (142 numbers by the end). The missing-number model does not explain this file, so do not look for one hidden block there.
+
 ## Repeat it
 
 ```sh
 python tools/initnums.py 378                          # the compiler numbers of a row's start-up functions against the game's .bss order (q21x)
 python tools/crossname.py LIST.txt                    # one const name for an object that other files read under an old one (--apply)
-python tools/subst.py LIST.txt                        # exact replacements in many files, all or nothing (--apply)
 python tools/filerows.py                              # functions -> rows, summary (9 s); --rows 126 200, --funcs 0x64230 0x6FC90 for the evidence
 python tools/filerows.py --write                      # row_functions.csv, link_order.csv, file_moves.csv, file_sort.csv
 python tools/filesplit.py --plan high                 # splits of the plan (dry run; --apply)

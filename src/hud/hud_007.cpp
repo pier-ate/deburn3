@@ -143,11 +143,11 @@ void CB3HUDLapTimer::Refresh()
     m_shownLap = MinInt(MaxInt(0, m_progress->lap), last);
     m_currentText[0] = (wchar_t)(m_shownLap + '1');
     {
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
         ((CFeSprite *)m_sprites[CURRENT])->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, height, krHudScaleB, m_currentText, align, FLT_MAX);
     }
 
-    float s = m_pulse * g_k3A2D50;
+    float s = m_pulse * 2.5f;
     m_sprites[CURRENT]->pos = m_sprites[CURRENT]->pos - m_sprites[CURRENT]->size * s;
     m_sprites[CURRENT]->size = m_sprites[CURRENT]->size * (s + 1.0f);
 }

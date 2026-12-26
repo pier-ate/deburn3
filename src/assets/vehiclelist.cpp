@@ -257,6 +257,24 @@ CVehicle *FindVehicle(int index)
     return 0;
 }
 
+// (q22x) assets_009.cpp before the merge: it reads g_vehicleIds, which this file owns (row 416).
+// FUNCTION: 0x00157850
+CVehicleClass *FindVehicleClass(int index)
+{
+    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
+        CVehicleGroup *group = &g_vehicleDb->groups[g];
+        for (int c = 0; c < group->numClasses; c++) {
+            CVehicleClass *cls = &group->classes[c];
+            for (int v = 0; v < cls->numVehicles; v++) {
+                CgsID id = cls->vehicles[v].info->id;
+                if (VehicleIdIndex(id) == index)
+                    return cls;
+            }
+        }
+    }
+    return 0;
+}
+
 // ---- assets_010.cpp before the merge (tools/filemerge.py) ----
 // 0x0039D870: the vehicle ids by save/unlock slot. Defined nowhere before esc682, so every reader was
 // unresolved in the whole-program link. The values come from the XBE through tools/gentables.py.

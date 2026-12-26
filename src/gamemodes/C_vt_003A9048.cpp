@@ -188,7 +188,7 @@ void C_vt_003A9048::V26(CRacer *)
 {
     if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series)
         return;
-    if (krEventTimeLimit > g_k3A5FF0 - g_worldTime) {
+    if (krEventTimeLimit > 1800.0f - g_worldTime) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CRacer *racer = &g_raceState.racerPool[i];
             if (RawField<int>(racer, 0x10D8) == 0)

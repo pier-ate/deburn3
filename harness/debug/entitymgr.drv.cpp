@@ -3,8 +3,6 @@
 // The game's own inliner thresholds; T56 and T60 score the same in every function (tsweep.py).
 // HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
-extern const float g_k3A5FF0;     // 0x003A5FF0 (rdataconst.h)
-extern const float g_k3A5FF4;     // 0x003A5FF4 (rdataconst.h)
 #include "core/inobject.h"
 #include "debug/entitymgr.h"
 #include "app/racetask.h"

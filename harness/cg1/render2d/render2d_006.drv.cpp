@@ -44,7 +44,7 @@ extern "C" long __stdcall D3DDevice_CreateVertexShader(const unsigned long *decl
 }
 PIN_FUNC(D3DDevice_CreateVertexShader);
 extern const unsigned long g_2dVSDecl[];
-extern const unsigned long g_2dVSProgram[4];
+extern unsigned long g_2dVSProgram[];
 extern unsigned long g_2dVSHandle;
 
 unsigned char g_d3dDirtyFlags;

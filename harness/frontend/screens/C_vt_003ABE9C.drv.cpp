@@ -9,7 +9,6 @@
 #define SS_F0EA0
 #include "core/inobject.h"
 #include "screen_standins.h"
-#define P23_TABLES
 #define P23_ICONSETUP
 #include "p23_standins.h"
 #include "frontend/felobby.h"

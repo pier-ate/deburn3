@@ -73,10 +73,6 @@ struct ISessionText
     virtual const unsigned short *Text();   // slot 17 (+0x44)
 };
 
-// Static .data tables the icon-row widget (C_vt_003AB5B0::Setup) reads: per icon 8 bytes.
-extern float g_fe_404670[], g_fe_404678[], g_fe_404680[], g_fe_4A2E10[], g_fe_4046A0[], g_fe_404690[];
-extern float g_fe_4A2D20[];
-
 // ---- C_vt_003ABE9C (0x813B0-0x817AF) --------------------------------------------------------------
 // The extras list screen (g_screenMgr+0x1030).
 struct CExtrasListView

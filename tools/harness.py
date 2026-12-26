@@ -212,6 +212,17 @@ def link_flags(cases):
     return out + env
 
 
+LINK_FIRST = re.compile(r"^// HARNESS-ORDER: link-first\b", re.M)
+
+
+def link_order(cases, objs):
+    """(q22x) The objects in link order: those of case files with a `// HARNESS-ORDER: link-first` line in front of the
+    rest (in front of the TU). For the source file that stands before the TU in the game's link order: LTCG's tie
+    breaks follow the object order (surfaces.cpp 0x112E70 matches only with vehicle_r370.cpp in front of it)."""
+    first = [bool(LINK_FIRST.search(open(c, encoding="utf-8", errors="replace").read())) for c in cases]
+    return [o for o, f in zip(objs, first) if f] + [o for o, f in zip(objs, first) if not f]
+
+
 def link_dll(objs, support_obj, flags, outdir, extra=()):
     """Link the objects into outdir/case.dll with a map (raises BuildError)."""
     dll = os.path.join(outdir, "case.dll")
@@ -236,7 +247,7 @@ def build(cases, flags, outdir, nogl_tu=False):
                             or srcsets.is_nogl_src(case) or (nogl_tu and i == 0) else flags,
                             os.path.join(outdir, f"case{i}.obj" if i else "case.obj"))
                 for i, case in enumerate(cases)]
-        return link_dll(objs, build_support(outdir), flags, outdir, link_flags(cases))
+        return link_dll(link_order(cases, objs), build_support(outdir), flags, outdir, link_flags(cases))
     except BuildError as e:
         sys.exit(str(e))
 

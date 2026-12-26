@@ -15,7 +15,6 @@ extern const float g_k3A7950;   // 0x003A7950  20.0f
 extern const float g_k3A7964;   // 0x003A7964  30.0f
 extern const float g_k3A2808;   // 0x003A2808  500.0f
 extern const float g_k3A7ED8;   // 0x003A7ED8  0.01f
-extern const float g_k3A55F8;   // 0x003A55F8  0.75f
 extern const float g_k3A5600;   // 0x003A5600  0.8f
 extern const float g_k38994C;   // 0x0038994C  2.2369363f (m/s to mph)
 extern const float g_k3A69BC;   // 0x003A69BC  0.05f
@@ -40,7 +39,6 @@ extern const float g_k38875C;   // 0x0038875C  330.0f
 extern const float g_k39697C;   // 0x0039697C  44.0f
 extern const float g_k399654;   // 0x00399654  38.0f
 extern const float g_k39CC00;   // 0x0039CC00  0.85f
-extern const float g_k3A2D50;   // 0x003A2D50  2.5f
 extern const float g_k384208;   // 0x00384208  1.5258789e-05f (2^-16)
 extern const float g_k3A795C;   // 0x003A795C  25.0f
 extern const float g_k3A69C0;   // 0x003A69C0  0.9f
@@ -53,10 +51,8 @@ extern const float g_k384A80;   // 0x00384A80  0.15f
 extern const float g_k397EE0;   // 0x00397EE0  144.0f
 extern const float g_k396EB0;   // 0x00396EB0  320.0f
 extern const float g_k395D54;   // 0x00395D54  140.0f
-extern const float g_k3A2D54;   // 0x003A2D54  0.65f
 extern const float g_k3925A4;   // 0x003925A4  1.4f
 extern const float g_k3A1234;   // 0x003A1234  115.0f
-extern const float g_k3A5FF0;   // 0x003A5FF0  1800.0f
 extern const float g_k3A340C;   // 0x003A340C  10000.0f
 extern const float g_k3A3408;   // 0x003A3408  5000.0f
 extern const float g_k3A35E4;   // 0x003A35E4  20000.0f
@@ -69,9 +65,7 @@ extern const float g_k3A3364;   // 0x003A3364  2.55f
 extern const float g_k39A34C;   // 0x0039A34C  10240.0f
 extern const float g_k39BF24;   // 0x0039BF24  3.1415927f (pi)
 extern const float g_k3A1A00;   // 0x003A1A00  120.0f
-extern const float g_k3A2AB4;   // 0x003A2AB4  1.45f
 extern const float g_k395D58;   // 0x00395D58  2500.0f
-extern const float g_k3A5FF4;   // 0x003A5FF4  2400.0f
 extern const float g_k3A1248;   // 0x003A1248  0.017453292f (pi/180)
 extern const float g_k3879E4;   // 0x003879E4  -3.0f
 extern const float g_k3B1B54;   // 0x003B1B54  0.099999994f (LTCG pool; FxSub17FFF0 0x17FFF0, esc248)

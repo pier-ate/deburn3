@@ -43,7 +43,7 @@ const float krPanelPosY = krTilePixels * 3.0f;                          // 0x005
 const float krRightSpace = krTilePixels * 3.0f;                         // 0x0056BD38 48
 const float krLowerBorder = krTilePixels * 3.0f;                        // 0x0056BCA8 48
 const CVec2 kRowPivot(0.0f, 0.0f), kTitlePivot(0.0f, 0.0f), kListPivot(0.0f, 0.0f);
-const CVec2 kPanelPivot(0.0f, 0.0f), kTextPivot(0.0f, 0.0f), kFooterPivot(0.0f, 0.0f);
+const CVec2 kPanelPivot(0.0f, 0.0f), kTextPivot(0.0f, 0.0f), kPictureOffset(0.0f, 0.0f);   // the last one: 0x004A2D20
 const float krArrowWidth =krTilePixels * 6.0f;                         // 0x0056BC90 96
 const float krButtonPivotX = krArrowWidth * 0.5f;                       // 0x0056BCA4 48
 const CVec2 kPicturePosition(450.0f, 215.0f);                           // 0x00403D70
@@ -157,27 +157,27 @@ void Func_816D0(int entry)
     switch (entry) {
     case 0: {
         int iconId = 0x89;
-        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, g_fe_4A2D20, &kPictureScale.x);
+        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
     case 1: {
         int iconId = 0x8A;
-        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, g_fe_4A2D20, &kPictureScale.x);
+        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
     case 2: {
         int iconId = 0x8B;
-        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, g_fe_4A2D20, &kPictureScale.x);
+        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
     case 3: {
         int iconId = 0x8C;
-        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, g_fe_4A2D20, &kPictureScale.x);
+        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
     case 4: {
         int iconId = 0x8D;
-        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, g_fe_4A2D20, &kPictureScale.x);
+        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
     }

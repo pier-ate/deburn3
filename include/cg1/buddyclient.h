@@ -1,4 +1,4 @@
-// EA buddy (messenger/presence) client, src/cg1/online/online_007.cpp (config/tu_split.csv tu 539,
+// EA buddy (messenger/presence) client, src/cg1/online/C_vt_003AC6F8.cpp (config/tu_split.csv tu 539,
 // 0x1BD9D0-0x1BDF00) and online_008.cpp. The game's instance is at 0x57C1CC, right after the lobby
 // client (0x57BCFC, 0x4D0 bytes) in the net session. It wraps EA's non-LTCG buddy API
 // (src/eaonline/buddyapi.cpp, 0x210DE0-0x213000, plain cdecl; include/eaonline/buddyapi.h has the library's own view

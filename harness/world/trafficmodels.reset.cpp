@@ -7,7 +7,8 @@ static void (*volatile g_fpReset)();
 static volatile float g_rf0, g_rf1, g_rf2, g_rf3;
 static volatile int g_resetSink;
 static void __fastcall ResetSink(int a, int b) { g_resetSink = a + b; }
-void (__fastcall *volatile g_resetPin)(int, int) = ResetSink;
+struct SResetPin { void (__fastcall *fn)(int, int); };      // a struct: tools/filesplit.py cannot declare a plain function pointer
+volatile SResetPin g_resetPin = { ResetSink };
 
 void CB3TrafficVehicle::Reset()
 {

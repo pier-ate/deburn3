@@ -17,19 +17,6 @@ struct CMusicEntry { int m_00, m_04, titleId, artistId, albumId; unsigned flags;
 struct CMusicPreset { int m_00; unsigned count; int m_08[17]; CMusicEntry *entries; int m_50, m_54; };
 struct SUiItem { float x0, y0, x1, y1, x2, y2, x3, y3, t0, t1; };           // a Bezier segment of a path and its part of the path's time
 struct SFlareUVSet { float uv[8]; };                                        // render/flare.h
-struct CStreakDef                                                           // render/trails.h
-{
-    const char *name;
-    unsigned char hasList1;
-    int mode, blend;
-    float f10, f14;
-    unsigned colour[3];
-    unsigned char dim;
-    float f28[13];
-    unsigned char f5C, f5D;
-    int count0, count1, f68;                                                // segments of the two rings, .. (q3x: ints, bytes at +0x5C)
-    float f6C[5];
-};
 struct CHudSprite;
 typedef void (*HudDrawFn)(CHudSprite *spr, void *ctx);
 void HudDrawFontText(CHudSprite *spr, void *ctx);                           // 0x1C5330 cg1/render2d/render2d_005.cpp
@@ -207,14 +194,6 @@ extern const SFlareUVSet g_flareGhostUV[8] = {           // 0x003FB9E0
     { 0.0f, 0.75f, 0.5f, 0.75f, 0.5f, 1.0f, 0.0f, 1.0f }, { 0.5f, 0.75f, 1.0f, 0.75f, 1.0f, 1.0f, 0.5f, 1.0f },
     { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f },
     { 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f },
-};
-float g_fe_404670[2] = { 450.0f, 215.0f };               // 0x00404670
-float g_fe_404678[2] = { 0.5f, 0.5f };                   // 0x00404678
-float g_fe_404680[2] = { 240.0f, 272.0f };               // 0x00404680
-float g_fe_404690[4] = { 1.0f, 1.0f, 1.0f, 1.0f };       // 0x00404690
-float g_fe_4046A0[2] = { 1.0f, 1.0f };                   // 0x004046A0 (q3x: as g_fe_403DA0; was 420 floats, among them another file's 0x00404C50 .. set at start-up)
-CStreakDef g_streakDefs[24] = {                          // 0x004182A0 (q3x: all 24; only the first was here)
-#include "streakdefs.inc"
 };
 int g_courseEventCount[18];                              // 0x0047A088
 void (__cdecl *g_netTypeHook)(int);                      // 0x004A1EC0

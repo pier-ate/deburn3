@@ -662,7 +662,7 @@ noted:
     CFlowSnapshot snap;
     if (m_18 == 0.0f) {
         FlowStartShot(this, (CMatrix *)&snap, &rec->m_entries[rec->m_cur]);
-        m_1C = g_k3A2D50;
+        m_1C = 2.5f;
         m_2C = 1;
         f = 0.5f;
     } else if (!(*(bool *)(car + 0x4AC6) || *(float *)(car + 0x3A74) > 0.0f)) {
@@ -673,7 +673,7 @@ noted:
         best = FlowFastestEntry(rec);
         if (best) {
             Func_1655A0((CCamRig *)&snap, (CRigOwner *)best);
-            float c = ClampF(*(float *)((char *)best + 0x54) * 1.5f, g_k3A55F8, 1.5f);
+            float c = ClampF(*(float *)((char *)best + 0x54) * 1.5f, 0.75f, 1.5f);
             m_1C = c;
             m_2C = 3;
             float k = flag ? 1.0f : 0.3f;
@@ -1022,7 +1022,7 @@ int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, i
         if (state < 3 && (g_game.IsShowingReplay() || !FLOWREC_BYTE(m_record, 0x1048)))
             wide = false;
         if (wide) {
-            f1 = g_k3A2D50;             // .rdata object 0x3A2D50 (datacheck LIT)
+            f1 = 2.5f;
             f2 = 8.0f;
             f3 = 60.0f;
         } else {

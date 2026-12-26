@@ -9,7 +9,6 @@
 #include "frontend/feheap.h"
 #include "common/inttowstr_comdat.h"
 extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
-extern const float g_k3A55F8 = 0.75f;   // 0x003A55F8 (rdataconst.h)
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;                  // 0x004A71A0 (current, sub)

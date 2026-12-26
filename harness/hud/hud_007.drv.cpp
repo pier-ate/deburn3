@@ -4,11 +4,9 @@
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;                  // 0x004A71A0 (current, sub)
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
-extern const float g_k3A55F8 = 0.75f;
 extern const float g_k389CB8;
 extern const float g_k389CB4;
 extern const float g_k387C04 = 0.06f;
-extern const float g_k3A2D50 = 2.5f;   // 0x003A55F8
 float          g_hudGridBottom, g_hudGridTop;
 CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
