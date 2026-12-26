@@ -28,7 +28,7 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
-float g_fe_557838;  
+float g_feFadeDuration;  
 CB3Game     g_game;
 // esc567 (tools/escprune.py): &g_feFade.m_phase no longer escaped: 0x8C920 579 -> 571, no MATCH lost
 // (&g_textBank must stay: 0x8D330, 0x8D490, 0x8D590 lose their MATCH without it).

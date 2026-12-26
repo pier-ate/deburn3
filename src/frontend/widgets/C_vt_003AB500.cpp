@@ -148,8 +148,8 @@ const float krIntroSpan = krPulseIntroTime;                             // 0x005
 const float krIconInvIntroTime = krIntroFadeTime;                       // 0x00571A50 1
 const float krIconInversePulseRampDuration = 1.0f / krIntroRampTime;    // 0x00571A38 4
 const float krIconSymbolBreadth = krRowInset * 2.0f;                    // 0x00571A24 80
-const CFeUVRect kUpperUV = { CVec2(0.5f, 0.0f), CVec2(0.75f, 0.5f) };   // 0x005719F8 ? ? ? ?
-const CFeUVRect kPulseSmallIconTextureInPixels = { CVec2(0.25f, 0.0f), CVec2(0.5f, 0.5f) }; // 0x00571A88 ? ? ? ?
+const CFeUVRect kUpperUV(0.5f, 0.0f, 0.75f, 0.5f);  // 0x005719F8 ? ? ? ?
+const CFeUVRect kPulseSmallIconTextureInPixels(0.25f, 0.0f, 0.5f, 0.5f); // 0x00571A88 ? ? ? ?
 const CVec4F kSelectedRowColour(1.0f, 1.0f, 0.3f, 1.0f);                // 0x00408400
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -284,8 +284,8 @@ struct CTexture;
 #define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, struct CTexture **)  // 0x00464634
 struct CTexture;
 
-extern float g_hudGridRight;            // 0x0054F374
-extern float g_hudGridLeft;             // 0x0054F394
+extern float g_hudGridBottom;            // 0x0054F374
+extern float g_hudGridTop;             // 0x0054F394
 struct CHudSprite;
 void DrawSplitBar(CHudSprite *spr, void *ctx);        // 0x48430
 void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);     // 0xD3CB0
@@ -432,7 +432,7 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
         break;
     }
     CVec2 sz(width, krRowBarHeight);
-    float k = one / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k = one / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * 38.0f;
     float inv = one / sz.x;
@@ -702,7 +702,7 @@ void CB3PostEventComponent::Func_E4840(int index)
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(g_k3A7964, 0.0f);
     spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_feTexture464650,
-                  &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
+                  &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
     PostEventIntroCue();
 }
 
@@ -725,7 +725,7 @@ void CB3PostEventComponent::Func_E48E0(int index, int icon, int slot, float x)
     CVec2 pivot(0.5f, 0.5f);
     CVec2 pos(x, 0.0f);
     spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_feIconSlotTextures[icon],
-                  &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, g_feIconFlags[icon]);
+                  &g_iconRects[0].uv0, &g_iconRects[0].uv1, g_feIconFlags[icon]);
 }
 
 // esc196: the same wrapper for Func_E48E0 (icon=EAX in the game; E5570 is an aligned body).
@@ -1269,7 +1269,7 @@ static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, i
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
     CVec2 sz(krRowFullWidth, krRowBarHeight);
-    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * 38.0f;
     float inv = 1.0f / sz.x;
@@ -1307,7 +1307,7 @@ static __forceinline int RacerPlace(int racer)
 // the player pointer; the score stores written in both arms. Left: in the score arms the game copies score to EAX and
 // keeps &g_playerScore[racer] in ECX (a store after the if gives that, but swaps the homes of row / parent: 30).
 // FUNCTION: 0x000e5570 ?Func_E5570@CB3PostEventComponent@@QAGXHHH@Z (m15w 16 -> MATCH, 15 builds: one score store behind the if (30), then an equal-arm store on `(int)parent > 0` in the head. Older: m8w 16 unchanged, 21 forms: chained or copied score stores in the arm 16, the score cell by reference 53 / 57; on the 30 form (`shown = score` in the arm, one cell store after the if) 12 forms of the inlined head (parent local, item / type store order, equal arms) 30-115. w57d 209 (no change, only read): the 53 regalloc rows are one choice: the game loads row into EDX first (`mov edx,[ebp+0xc]`, lea ecx,[edx+edx*8]) and homes parent in EDI, ours homes row in EDI and parent in EDX, so every later `[ebx+edx]` / reload row differs; the head float registers (denominator xmm5 / sz.x xmm3 vs ours xmm3 / xmm5) follow; w49ad 214 -> 209: isRacer declared before `online` (the game stores [esp+0x16]=1 before [esp+0x17]=al), `lobbySlot` NOT initialised (the game never writes its slot on the p == NULL path: no `mov [esp+0x18],0`; it is only read when `online` and the player exists), textIdx as `int textIdx = racer; if (g_frontEndRequest.m_teams) textIdx += 0x242; else textIdx += 0x2f4;` (the game branches: add eax,0x242 / jmp / add eax,0x2f4; the ternary `racer + (f ? 0x242 : 0x2f4)` is the branch-free neg/sbb/and form); tried and worse: the anchor as an inline `CVec2(g_fe_571A14, 0.0f) - pivot * sz` (223) or declared after the invSize stores (230) (the game loads anchor.x only after the pivot*sz temp stores, but those forms move the other loads), item / layer / parent declaration orders (215 / 209, no gain), `CVec2 corner = pivot * sz` temp (209, no change); left: the game's callee-saved homes (parent EDI, row reloaded into EDX; ours row in EDI, parent in EDX), the head float schedule (denominator / sz.x / 30.0 registers xmm5/xmm3/xmm4 vs ours xmm3/xmm5/xmm4 plus an early anchor.x load) and the zero-register reuse (the game re-zeroes xmm0 / xmm2 before the two calls; ours keeps one xmm2). Before: esc613 235 -> 214: the
-// invSize pointer stores after the pivot/anchor locals (the game stores invSize right before pos); esc607 370 -> 235: FindSlot 0xFE590 called out of line through LobbyFindSlot (inline_depth(0) wrapper) with the harness copy emitted by `extern inline` instead of a member-pointer pin: this=ESI/id=EDI as the game (the pin made it thiscall ECX + stack); esc567 378 -> 370: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
+// invSize pointer stores after the pivot/anchor locals (the game stores invSize right before pos); esc607 370 -> 235: FindSlot 0xFE590 called out of line through LobbyFindSlot (inline_depth(0) wrapper) with the harness copy emitted by `extern inline` instead of a member-pointer pin: this=ESI/id=EDI as the game (the pin made it thiscall ECX + stack); esc567 378 -> 370: the driver no longer escapes &g_hudGridBottom/&g_hudGridTop (tools/escprune.py); esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
 // default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
 // race (offline), then the caption, the name text, the label and the place/score figures.
@@ -1796,7 +1796,7 @@ static __forceinline void TallyCountText(const int *count, UTF16 *buf, const UTF
 static __forceinline void SetSplitBar(CFeSpriteDef *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
                                       const CVec4 &colour)
 {
-    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * 38.0f;
     float inv = 1.0f / size.x;
@@ -1809,7 +1809,7 @@ static __forceinline void SetSplitBar(CFeSpriteDef *spr, const CVec2 &anchor, co
     spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
 }
 
-// FUNCTION: 0x000e6320 ?Func_E6320@CB3PostEventComponent@@QAEXHHHH@Z (h8w MATCH: 52 -> 8 with the real SetPromptText in the driver, 8 -> 0 with the last block's accesses through the item; h6w 81 -> 52 with 0xE68F0's driver change. Before: h1j 160 -> 81: both bar blocks are one inlined SetSplitBar(spr, anchor, pivot, size, colour); the second block matches but for one load; left: the first block's 1.0 is XMM1 in the game (ours XMM0, FeAddChildRowK / literal / `one` forms the same), it loads the centre g_fe_571A14 late and stores invSize.y before the position temporaries. Before: w50e 160 (no change, insns 218 game / 220 ours): the first block is SetRowType's body with type 3, kind 4 (m_1c8 = 3 / 4, width g_fe_5719C8) but is NOT an inlined SetRowType: a forceinline SetRowType body expanded here (SetRowType itself stayed MATCH) hoists the centre `g_fe_571A14` to entry (`movss xmm4,[..]` before the pushes) where the game loads it after the sprite maths, 178; `float scale = one` as in SetRowType and `one` declared before item/layer: no change; left: `one` is XMM0 here and XMM1 in the game (zero XMM2, width XMM3, 30.0 XMM4, the grid divisor XMM5; ours width XMM4 / 30.0 XMM3), the game computes inv = one/width AFTER k and loads 0.5 between (ours inv first, 169 -> 160 w49al), the wrap block's sums (xmm numbering and the sz2/anchor2 stack slots); esc567 182 -> 169: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 221 -> 182: `one` is the literal 1.0f again, not the opaque g_k3B168C[0] that esc240/esc242's ddc body brought in (scorebisect: 182 -> 262 at e92ec5c5); the 38.0f literal is neutral; was 262 after esc240's g_k3B168C[] change: esc255 `one` local for the first bar block; esc202: 251 -> 182 with SetRowType's bar set-up form in both bar blocks (the wrap block: sz2/anchor2 CVec2s first, label->pos.x - 30.0f literal); left: the 1.0 hoist lands in XMM0 (game XMM1) from the AddChild stores on, which renumbers the rest; prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
+// FUNCTION: 0x000e6320 ?Func_E6320@CB3PostEventComponent@@QAEXHHHH@Z (h8w MATCH: 52 -> 8 with the real SetPromptText in the driver, 8 -> 0 with the last block's accesses through the item; h6w 81 -> 52 with 0xE68F0's driver change. Before: h1j 160 -> 81: both bar blocks are one inlined SetSplitBar(spr, anchor, pivot, size, colour); the second block matches but for one load; left: the first block's 1.0 is XMM1 in the game (ours XMM0, FeAddChildRowK / literal / `one` forms the same), it loads the centre g_fe_571A14 late and stores invSize.y before the position temporaries. Before: w50e 160 (no change, insns 218 game / 220 ours): the first block is SetRowType's body with type 3, kind 4 (m_1c8 = 3 / 4, width g_fe_5719C8) but is NOT an inlined SetRowType: a forceinline SetRowType body expanded here (SetRowType itself stayed MATCH) hoists the centre `g_fe_571A14` to entry (`movss xmm4,[..]` before the pushes) where the game loads it after the sprite maths, 178; `float scale = one` as in SetRowType and `one` declared before item/layer: no change; left: `one` is XMM0 here and XMM1 in the game (zero XMM2, width XMM3, 30.0 XMM4, the grid divisor XMM5; ours width XMM4 / 30.0 XMM3), the game computes inv = one/width AFTER k and loads 0.5 between (ours inv first, 169 -> 160 w49al), the wrap block's sums (xmm numbering and the sz2/anchor2 stack slots); esc567 182 -> 169: the driver no longer escapes &g_hudGridBottom/&g_hudGridTop (tools/escprune.py); esc367 221 -> 182: `one` is the literal 1.0f again, not the opaque g_k3B168C[0] that esc240/esc242's ddc body brought in (scorebisect: 182 -> 262 at e92ec5c5); the 38.0f literal is neutral; was 262 after esc240's g_k3B168C[] change: esc255 `one` local for the first bar block; esc202: 251 -> 182 with SetRowType's bar set-up form in both bar blocks (the wrap block: sz2/anchor2 CVec2s first, label->pos.x - 30.0f literal); left: the 1.0 hoist lands in XMM0 (game XMM1) from the AddChild stores on, which renumbers the rest; prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
 // Adds a tally row (this=EAX, index=EDX): a centre node and a bar sprite of the default row width,
 // then the text (a plain string for a count of 1, else textB with the count formatted in) centred
 // at x=320 in a text sprite, and the bar resized to wrap that text (60 wider, 30 left of it).
@@ -1924,7 +1924,7 @@ static __forceinline void FeRowPromptText(CB3PostEventComponent *w, int index, f
 
 // FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (h8w MATCH: the driver links the real SetPromptText and MeasurePromptText; h6w 45 -> 6, 0 in the whole-program link (h4 snapshot): the driver escaped g_fe_571A14 / g_fe_5719C8, which the game reads once. Left in the harness only: one load of g_fe_571A14 two instructions early; ~50 driver forms tried. Before: h1j 75 -> 45: the bar position is one CVec2 expression after the invSize stores, and the text cursor is set after the count is read; left: the width / 30.0 loads, the item->m_00 store and the invSize stores come later in the game; tried: statement-order grids 45-96, the SetSplitBar helper 48-49. esc613 82 -> 75: the invSize
 // pointer stores after the pivot/anchor locals; kx before ky, plain invSize stores 82; a pos temp before invSize 98;
-// item->m_00 later 82 (slot 75); esc567 90 -> 82: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc507 120 -> 103: g_fe_571A14 read at the
+// item->m_00 later 82 (slot 75); esc567 90 -> 82: the driver no longer escapes &g_hudGridBottom/&g_hudGridTop (tools/escprune.py); esc507 120 -> 103: g_fe_571A14 read at the
 // anchor, not into a `centre` local at the top (ours hoisted it into XMM3 across the calls; the game loads it at 0xE6A33);
 // left: item->m_00 store and the invSize stores scheduled later in the game (moving them in source: 112, 136); esc367 145 -> 120: FeAddChildRow's six stores are literal 1.0f, not the opaque g_k3B168C[0]; esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded; esc347: esc242's imported body dropped the 38/19 factors of invSize (behaviour bug, fixed); 130 was measured with the old pushed-dst IntToWStr stand-in, the faithful dst=EAX one (esc242) gives 145 with this form (ddc's head + factors 152))
 // Adds the two-figure row at `n`: SetRowType(n, 4, 4) inlined (a centre node and a bar of the kind-4
@@ -1942,7 +1942,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
     CVec2 sz(krRowFullWidth, krPromptIndent);      // esc202: SetRowType's bar set-up form (0xE3F20)
-    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     // esc347: the game multiplies by 38 (0x399654) and 19 (0x3A5594) here (0xE6A09/0xE6A11); esc242's
     // imported body had dropped both factors (behaviour bug)
     float ky = k * 19.0f;
@@ -3462,7 +3462,6 @@ extern const float g_k39697C = 44.0f;                    // 0x0039697C
 extern const float g_k398378 = 340.0f;                   // 0x00398378   // q6x: until rdataconst.h read krRowEndIndent
 extern const float g_k3983BC = 294.0f;                   // 0x003983BC   // q6x: until rdataconst.h read krScoreColumnX
 extern const float g_k399654 = 38.0f;                    // 0x00399654
-extern const float g_k3A7964 = 30.0f;                    // 0x003A7964
 UTF16 g_plusSign = '+';                                  // 0x003F7B08
 CVec4 g_fe_4A3490;                                       // 0x004A3490
 // ==== end of data ====

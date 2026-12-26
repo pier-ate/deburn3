@@ -87,12 +87,14 @@ struct CRacerVtView
 
 #define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_taskFlag649B9B's block; set when a human finishes)
 
-static __forceinline void ArmRacerTimers()
+// The time is an argument (q19x): a helper that reads krStartCountdown itself is compiled before every other reader
+// of 4.5 and makes this file's constant the program's address of the value; the game's is a literal's (0x3B1AB4).
+static __forceinline void ArmRacerTimers(float rCountdown)
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *r = g_raceState.racers[i];
         if (RawField<float>(r, 0x1350) < 0.0f)
-            RawField<float>(r, 0x1350) = krStartCountdown;
+            RawField<float>(r, 0x1350) = rCountdown;
     }
 }
 
@@ -178,7 +180,7 @@ void C_vt_003A99A8::V02()
         }
         m_48 = -1.0f;
         if (!CanRestart())
-            ArmRacerTimers();
+            ArmRacerTimers(krStartCountdown);
         bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CStateMachine *flow = &g_playerFlows[i];
@@ -226,7 +228,7 @@ void C_vt_003A99A8::V02()
                 m_05 = false;
                 if (CanRestart()) {
                     OnQuit();
-                    ArmRacerTimers();
+                    ArmRacerTimers(krStartCountdown);
                 }
             } else if (CanRestart()) {
                 if (g_worldTime > RawField<float>(&g_raceState.racerPool[0], 0x1350))

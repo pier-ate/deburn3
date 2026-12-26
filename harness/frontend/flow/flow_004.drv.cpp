@@ -25,8 +25,6 @@ char g_eventRequestStorage[0x400];
 CB3Game g_game;
 struct SProfileRecord;
 SProfileRecord *g_profile;
-// h10c: storage for the globals of 0x66C40 (undefined, they all shared one address: 34 -> 24).
-char g_eventDb4D1FE8_[4], g_fe44CFC0_[4], g_fe550886_[4], g_fe5501F4_[4], g_sfx411BE4_[4], g_sfx411C15_[4];
 
 static void (*volatile g_clob)();
 // 0x73AE0 stand-in: this on the stack, ret 4.

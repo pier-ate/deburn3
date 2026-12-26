@@ -37,7 +37,7 @@ void CSfxPlayer::StartEffectsTest() { CONV_STACK_THIS(); g_ssClob2(); }
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-void *volatile g_FD4Escape2[] = { g_menuFlowStorage,&g_fe_557838, &g_feFade.m_result, &g_feFade.m_pad };
+void *volatile g_FD4Escape2[] = { g_menuFlowStorage,&g_feFadeDuration, &g_feFade.m_result, &g_feFade.m_pad };
 // 0x20D40 CPad::Button12: the real body (this=ECX, edge on the stack; keeps ECX).
 #include "../../../src/app/app_003.cpp"
 // 0x141400 (this=EAX).

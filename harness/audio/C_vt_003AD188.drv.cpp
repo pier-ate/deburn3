@@ -34,11 +34,11 @@ const char *volatile g_bankOut;
 extern float g_boostLossVolume, g_boostGainVolume;
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 float g_audio3EBFD0 = 1.0f;
-extern float g_audio5A8558;  extern float g_audio3EC22C;
-void *volatile harness_escape_take[] = {&g_audio5A8558, &g_audio3EC22C};
+extern float g_audio3EC22C;
+void *volatile harness_escape_take[] = {&g_audio3EC22C};
 void *volatile harness_escape_ad188[] = {&g_sfx, &g_engineDuckTime, &g_worldTime, &g_boostLossVolume, &g_boostGainVolume};
 
-SStreamGroupDef g_streamGroupDefs[22 * 15];
+extern SStreamGroupDef g_streamGroupDefs[];     // q18x: src/audio/audio_r393.cpp has it
 SStreamGroupLevel g_streamGroupLevels[15];
 SStreamGroupSet *volatile g_streamSet;
 void *volatile harness_escape_sg[] = {&g_streamGroupDefs, &g_streamGroupLevels};

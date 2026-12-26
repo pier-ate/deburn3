@@ -37,20 +37,19 @@ void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)
 // 0x1A9930: the constructor of the whole manager object (this=ESI). Only the members it sets up
 // are laid out; the classes are placeholders for C_vt_003B122C / 003B11A0 / 003B1204 / 003B11C8.
 // i8t: only 3B122C's slot 0 is empty in the game (NullFunction 0x20CD0); the others are 0x18C470, 0x1706A0 and 0x18C2C0.
-// Their placeholder bodies differ from each other, else /OPT:ICF folds the bodies and then the vtables. The stores are
-// invented, so only the matching compiler gets them; anything else keeps the empty bodies.
-#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
-#define ENT_PLACEHOLDER(stmt) stmt
-#else
-#define ENT_PLACEHOLDER(stmt)
-#endif
+// q17x: every placeholder slot is empty, so all of them fold into 0x20CD0 and the link gets no function the game does not
+// have. The number of slots is invented and another one per class: tables of one length with equal slots would fold too.
+#define ENT_SLOTS2 virtual void V0() {} virtual void V1() {}
+#define ENT_SLOTS3 ENT_SLOTS2 virtual void V2() {}
+#define ENT_SLOTS4 ENT_SLOTS3 virtual void V3() {}
+#define ENT_SLOTS5 ENT_SLOTS4 virtual void V4() {}
 struct CEntTypeE { char data[0x12B260 - 0x3C910]; CEntTypeE() { EntityMgr_InitBuffers(this); } };
 struct CEntTypeA { virtual void V0() {} char pad[0x12B7D0 - 0x12B260 - 4]; };
-struct CEntTypeB { virtual void V0() { ENT_PLACEHOLDER(pad[0] = 1;) } char pad[0x27E0 - 4]; };
-struct CEntTypeB1 { virtual void V0() { ENT_PLACEHOLDER(pad[0] = 1;) } char pad[0x27E0 - 4]; };
+struct CEntTypeB { ENT_SLOTS2 char pad[0x27E0 - 4]; };
+struct CEntTypeB1 { ENT_SLOTS2 char pad[0x27E0 - 4]; };
 struct CEntBase { virtual void V0() {} };
-struct CEntTypeC : CEntBase { virtual void V0() { ENT_PLACEHOLDER(pad[0] = 2;) } char pad[0x2470 - 4]; };
-struct CEntTypeD : CEntBase { virtual void V0() { ENT_PLACEHOLDER(pad[0] = 3;) } char pad[0x1AB0 - 4]; };
+struct CEntTypeC : CEntBase { ENT_SLOTS3 char pad[0x2470 - 4]; };
+struct CEntTypeD : CEntBase { ENT_SLOTS4 char pad[0x1AB0 - 4]; };
 struct SEntityLayout
 {
     char      pad0000[0x3C910];

@@ -325,7 +325,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     if (WIDGET_AT(CFeListPos *, 0xC)->pos == 0)
         colour = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)WIDGET_AT(CFeSpriteDef *, 0x30), CVec2(WIDGET_AT(float, 0x48), y), CVec2(0.5f, 0.5f),
-                 CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
+                 CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     // i6o behaviour fix: the down arrow sits below the LAST row, no `* 0.0f` as for the up arrow (0x91447: mulss pitch;
@@ -335,7 +335,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     if (WIDGET_AT(CFeListPos *, 0xC)->pos == WIDGET_AT(CFeListPos *, 0xC)->count - 1)
         colour2 = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)WIDGET_AT(CFeSpriteDef *, 0x34), CVec2(WIDGET_AT(float, 0x48), y2), CVec2(0.5f, 0.5f),
-                 CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
+                 CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     WIDGET_AT(CFeSpriteDef *, 0x38) = NewSprite(tex, layer);
     SlideBarHere(w, 0.0f);
 
@@ -485,7 +485,7 @@ void COnlineScreen3ABFAC::Slot0()
             }
             g_feFade.m_result = 0x22;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;

@@ -56,8 +56,7 @@ struct SStreamGroupDef                       // 12 bytes, g_streamGroupDefs[trac
 {
     float         level;                     // +0x00
     float         volume;                    // +0x04
-    unsigned char exclusive;                 // +0x08
-    char          pad09[3];
+    unsigned char exclusive;                 // +0x08 (q18x: no named padding: the start-up function 0x2BC0F0 leaves the three bytes alone)
 };
 struct SStreamGroupOut { float level, volume; };
 struct SStreamGroupSet

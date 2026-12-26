@@ -473,7 +473,7 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
         return;
     }
     if (m_49 && g_game.input.MenuBack(0)) {
-        float timer = g_fe_557838;
+        float timer = g_feFadeDuration;
         bool flag = m_4c;
         g_feFade.m_result = 3;
         g_feFade.m_timer = timer;
@@ -496,7 +496,7 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
     } else if (g_game.input.MenuAccept(0)) {
         g_feFade.m_result = 2;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         g_feFade.m_pad = g_game.input.m_b38;
         PlayFeStartSound();
@@ -516,7 +516,7 @@ void __stdcall Func_88170(CMaskScreenView *view)
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
         g_feFade.m_result = 0x42;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
@@ -536,13 +536,13 @@ void __stdcall Func_88230(SMaskViewArg view)
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 5) {
         g_feFade.m_result = 0x45;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         PlayFeBackSound();
     } else if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
         g_feFade.m_result = 0x44;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
@@ -561,7 +561,7 @@ void CMaskScreenView::PromptCountdown()
         g_widgetMgr.m_w0E70.Func_CCC90();
         g_feFade.m_result = 0x45;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
         return;
@@ -596,7 +596,7 @@ void CMaskScreenView::Func_88490(COnlinePlayerInput *player)
         if (a) {
             g_feFade.m_result = 0x46;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
         } else if (b) {
@@ -605,14 +605,14 @@ void CMaskScreenView::Func_88490(COnlinePlayerInput *player)
             } else {
                 g_feFade.m_result = 0x43;
                 g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = 3;
                 PlayFeStartSound();
             }
         } else {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             PlayFeBackSound();
         }
@@ -627,13 +627,13 @@ void CMaskScreenView::Func_88490(COnlinePlayerInput *player)
             }
             g_feFade.m_result = 0x43;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
         } else {
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
@@ -651,7 +651,7 @@ void Func_88720()
         MarkPlayersPending2();
     g_feFade.m_result = 0x41;
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 3;
     PlayFeStartSound();
 }
@@ -671,7 +671,7 @@ void CMaskScreenView::Func_887C0()
             g_feFade.m_pad = g_game.input.m_b38;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
         }

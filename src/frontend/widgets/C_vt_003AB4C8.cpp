@@ -40,7 +40,7 @@ const float krArrowHeight = 21.0f;
 #include "core/conv.h"
 #include "frontend/feicons.h"
 #include "cg1/fenode.h"
-#include "frontend/C_vt_003AB5D8.h"       // CFeSprite, g_feIconUVs
+#include "frontend/C_vt_003AB5D8.h"       // CFeSprite, g_iconRects
 #include "frontend/menudesc.h"
 #include "render/graphicsmgr.h"
 
@@ -559,14 +559,14 @@ void CB3VOptionsSelectComponent::Func_EFC60(int item, float x)
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(x - krArrowGap, y);
             ((CFeSprite *)m_A4)->SetImage(&pos, &pivot, &size, &g_feFade.m_selected, g_feSelectArrowTexture,
-                                          &g_feIconUVs[19].uv0, &g_feIconUVs[19].uv1, 0);
+                                          &g_iconRects[19].uv0, &g_iconRects[19].uv1, 0);
         }
         {
             CVec2 size(krArrowWidth, krArrowHeight);
             CVec2 pivot(0.0f, 0.5f);
             CVec2 pos(((CFeSprite *)m_lists[1][item])->size.x + x + krArrowGap, y);
             ((CFeSprite *)m_A8)->SetImage(&pos, &pivot, &size, &g_feFade.m_selected, g_feSelectArrowTexture,
-                                          &g_feIconUVs[20].uv0, &g_feIconUVs[20].uv1, 0);
+                                          &g_iconRects[20].uv0, &g_iconRects[20].uv1, 0);
         }
         if (g_widgetMgr.m_w0D80.m_active) {
             CFeWidget *w = &g_widgetMgr.m_w0D80;

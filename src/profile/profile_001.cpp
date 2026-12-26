@@ -243,7 +243,7 @@ CVehicleClass *FindVehicleClass(int index);     // 0x157850 (cdecl)
 
 // FUNCTION: 0x0001b4a0
 // Counts a race event for the local player into the stats counters (flag selects the alternate
-// counter set); counts[14] is the field at +0x4C that racestats.h does not declare.
+// counter set).
 void CRaceStats::Record(const CRaceEvent *event, bool flag)
 {
     if (event->racer != g_raceState.racerPool)
@@ -289,7 +289,7 @@ void CRaceStats::Record(const CRaceEvent *event, bool flag)
     if (*(const int *)(raceBytes + 0x135C) == 5)
         counts[13]++;
     if (raceBytes[0x1246])
-        (&counts[0])[14]++;
+        counts[14]++;
 }
 
 // FUNCTION: 0x0001b5c0
@@ -1969,19 +1969,6 @@ bool Func_1E5C0(SProfileRecord *record, int skip)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const signed char g_rankTable[20] = {             // 0x0039DD20
-    0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 9, 10, 10, 11, 11, 12,
-};
-extern const signed char g_milestoneTrack[10] = { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }; // 0x0039DE40
-extern const signed char g_eventRank[kNumEvents] = {     // 0x0039E2F8
-    0, 1, 1, 1, 2, 3, 2, 3, 2, 3, 5, 5, 6, 7, 6, 7, 7, 8, 8, 8, 7, 8, 9, 11, 11, 12, 13, 13, 14, 12, 13, 14, 15, 14, 15,
-    15, 16, 18, 18, 20, 21, 21, 22, 19, 19, 20, 22, 21, 22, 23, 22, 23, 23, 24, 26, 26, 27, 27, 28, 28, 29, 29, 31, 30,
-    30, 30, 30, 31, 31, 32, 32, 33, 33,
-};
-extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778
-extern const int g_goalCarTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
-extern const int g_goalTypes[20] = { 0, 1, 10, 6, 11, 12, 13, 2, 3, 6, 8, 4, 5, 10, 7, 9, 14, 6, 7, 14 }; // 0x0039FBB0
-extern const int g_goalTargets[20] = { 2, 1, 1, 5, 1, 1, 1, 1, 2, 10, 1, 2, 2, 3, 20, 1, 1500, 15, 40, 2000 }; // 0x0039FC00
 CB3ProfileCalculatedData g_profileCopyA;                 // 0x0044D240
 SProfileUnlocks g_profileCopyB;                          // 0x0044D4B8
 // ==== end of data ====

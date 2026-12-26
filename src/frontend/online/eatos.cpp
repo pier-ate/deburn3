@@ -409,7 +409,7 @@ void COnlineScreen3ABF3C::Slot0()
         if (g_game.input.MenuBack(0)) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             PlayFeBackSound();
             return;
@@ -492,7 +492,7 @@ void COnlineScreen3ABF3C::Slot0()
         case 2:
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             g_feFade.m_pad = g_game.input.m_b38;
             if (!g_sfx.m_started) {
@@ -524,7 +524,7 @@ void COnlineScreen3ABF3C::Slot0()
             }
             g_feFade.m_result = 0x22;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;

@@ -298,7 +298,7 @@ void C_vt_003ABF1C::Func_8CDF0()
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
@@ -312,7 +312,7 @@ void C_vt_003ABF1C::Func_8CDF0()
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;

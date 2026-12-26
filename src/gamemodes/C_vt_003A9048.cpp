@@ -1,7 +1,6 @@
 // C_vt_003A9048: the game's source file of row 38 of config/xcu/header_profiles.csv. Part of gamemodes_007.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
 // Game-mode rules: small per-mode overrides (config/tu_split.csv tu 39, 0x243D0-0x27CC0).
-#define OWN_g_slotCars            // (b6x) config/inobject_keep.txt
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -80,6 +80,13 @@ static __forceinline float UnitSignF(float x)
     return s.f;
 }
 
+// Pitch or roll in degrees of a unit vector's y (q19x). The product is a value of its own: written out as
+// `0.0f - ATan2(..) * krRadToDeg` VC folds the sign into the constant, the game subtracts from zero.
+static __forceinline float ASinDeg(float s)
+{
+    return ATan2(s, Sqrt(1.0f - s * s)) * krRadToDeg;
+}
+
 extern float g_camAimLimit;             // 0x003F7228 (0.2)
 extern float g_camAimStep;              // 0x003F722C (0.3)
 struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
@@ -233,9 +240,9 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         CVec4 d;
         d.v = TransformPoint(look, racer->m_pos).v;
         float len = d.Length();
-        float yaw = ATan2(d.x, d.GetZ()) * g_k395D78;
+        float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
         float s = d.y / len;
-        float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
+        float pn = 0.0f - ASinDeg(s);
         float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
         // m16r: MATCH_VOLATILE: the game loads the limit first, every plain form loads m_10 first (6)
         float lim = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_10;
@@ -260,7 +267,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
             a = t;
         }
         float r0 = a.row[0].y;
-        float roll = 0.0f - ATan2(r0, Sqrt(1.0f - r0 * r0)) * g_k395D78;    // named: its Rotation result gets a slot of its own (i5p)
+        float roll = 0.0f - ASinDeg(r0);    // named: its Rotation result gets a slot of its own (i5p)
         rot = CMatrix::Rotation(a.row[2], roll);
         {
             CMatrix t = a * rot;
@@ -299,10 +306,11 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
     CVec4 d;
     d.v = TransformPoint(look, racer->m_pos).v;
     float s = d.Length();
-    float yaw = ATan2(d.x, d.GetZ()) * g_k395D78;
+    float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
     s = d.y / s;
-    float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
-    float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
+    float pn = 0.0f - ASinDeg(s);
+    float step = out->m_10 / out->m_40->m_74;
+    step *= g_camAimStep;       // q19x: a statement of its own keeps the game's operand order with the visible krRadToDeg
     float lim = out->m_10 * g_camAimLimit;
     if (Abs(yaw) > lim)
         yaw = yaw - UnitSignF(yaw) * lim;
@@ -312,7 +320,7 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
         pn = pn - UnitSignF(pn) * step;
     } else {
         float r = a.row[2].y;
-        float p2 = ATan2(r, Sqrt(1.0f - r * r)) * g_k395D78;
+        float p2 = ASinDeg(r);
         float x2 = UnitSignF(p2) * step + pn;
         pn = (Abs(p2) > Abs(x2)) ? x2 : p2;
     }
@@ -343,7 +351,7 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
         roll = (a.row[1].Dot(g_camUp) < 0.0f) ? 180.0f : 0.0f;
     } else {
         float r = a.row[0].y;
-        roll = 0.0f - ATan2(r, Sqrt(1.0f - r * r)) * g_k395D78;
+        roll = 0.0f - ASinDeg(r);
     }
     rot = CMatrix::Rotation(a.row[2], roll);
     {

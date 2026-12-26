@@ -16,7 +16,7 @@
 
 // The file's own constants, in the game's order (row 343 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 #include "render/texrect.h"
-float g_barTipWidth = 12.5f;            // 0x00409880, the size of the bar's arrow in pixels; only the start-up code reads the width here
+float g_barTipWidth = 12.5f;            // 0x00409880, the size of the bar's arrow in pixels
 float g_barHeight   = 14.0f;            // 0x00409884
 const float krBarTextureWidth = 32.0f;
 const float krBarTextureHeight = 32.0f;
@@ -46,14 +46,12 @@ void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, co
 // Eight frontend harnesses include this file next to their own DrawFeBar stand-in and define
 // B3_NET005_DRAWFEBAR_STANDIN before the include (p554: harness-visible in net/net_005 only).
 #ifndef B3_NET005_DRAWFEBAR_STANDIN
-// The arrow tip's size: the scaled bar size times (12.5, g_barHeight).
+// The arrow tip's size: the scaled bar size times (g_barTipWidth, g_barHeight).
 static __forceinline CVec2 ArrowSize(const CVec2 &s)
 {
     CVec2 r;
-    // 0xFB94A reads the object 0x409880 (never written). b4x, 9 builds: a float, a const extern, a static or a pair defined here,
-    // unescaped, either operand order: 14 (the load goes first); s.x in a local or `x *=` 144. So a literal, and an open point of
-    // the final image.
-    r.x = s.x * 12.5f;
+    r.x = s.x * g_barTipWidth;              // q17x: 0xFB94A reads the variable 0x409880; it was the literal 12.5f until the caller named its size by reference
+
     r.y = s.y * g_barHeight;
     return r;
 }
@@ -64,7 +62,8 @@ static __forceinline CVec2 ArrowSize(const CVec2 &s)
 void DrawFeBar(CFeSpriteDef *spr, void *ctx)
 {
     const float *c = (const float *)ctx;
-    CVec2 scaled = spr->size * *(const CVec2 *)c;
+    CVec2 barSize = spr->size * *(const CVec2 *)c;
+    const CVec2 &scaled = barSize;          // q17x: read through a reference its x is loaded before g_barTipWidth, as at 0xFB941 (by the object's own name: 14)
     CVec2 arrow = ArrowSize(scaled);
     CVec2 head(c[2] * scaled.x, spr->size.y);
     CVec2 tail(c[3] * scaled.x, 0.0f);

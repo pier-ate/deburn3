@@ -70,7 +70,6 @@ void FxBeginResult(const CRaceResult *result, void *effect)
 }
 
 extern int g_tailgatePoints[];
-unsigned char g_tailgateMessage[8] = { 0x3D, 0x3E, 0x3F, 0x44, 0x44, 0x44, 0x40, 0x40 };
 void ScoreComboAttach(CScoreCombo *combo, CRacer *racer);
 bool ScoreAwardIsPlain(int msg);
 void ScoreTailgateAward(CScoreCombo *combo, void *tracker);

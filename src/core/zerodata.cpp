@@ -13,7 +13,7 @@ struct _D3DGAMMARAMP { unsigned char rgb[3][256]; };            // d3d8types.h
 struct _D3DVIEWPORT8 { unsigned long x, y, w, h; float minZ, maxZ; };
 typedef _D3DGAMMARAMP D3DGAMMARAMP;
 typedef _D3DVIEWPORT8 D3DVIEWPORT8;
-struct SFeCell { float a, b; bool c; };                         // frontend/screens
+struct SFeCell { float a, b; bool c; };                         // frontend/online/screens_C_vt_003ABF04.h
 struct S2dScratch { float raw[0x1FC0 / 4]; };                   // cg1/twod.h
 struct SStreamGroupLevel { float master, volume; };             // cg1/audioengine.h
 struct CVehicleStats { int raw[0xB0 / 4]; };                    // physics/vehiclestats.h
@@ -23,7 +23,7 @@ struct CFlareVertex { float raw[12]; };                         // render/flare.
 struct STrailCamHist { float raw[20]; };                        // render/trailcamhist.h
 struct SShadowPosVert { float x, y, z, u, v; };                 // render/shadow.cpp
 struct CFeTextRecord { int raw[20]; };                          // frontend/fetextrecord.h
-struct SBoardStyle { int raw[16]; };                            // frontend/online/screens_C_vt_003ABF84.h
+struct SFeStyle { int raw[16]; };                               // frontend/online/screens_C_vt_003ABF04.h
 struct SBoardIconCtx { int raw[20]; };                          // frontend/screens
 struct CFeUVRect { CVec2 uv0, uv1; };                           // frontend/C_vt_003AB5D8.h
 struct CFeUvRect { float u0, v0, u1, v1; };                     // frontend/feicons.h
@@ -50,13 +50,13 @@ extern const CVec4 g_549280 = { 0.0f, 0.0f, 0.0f, 0.0f }; // 0x00549280
 STrailCamHist g_trailCamHist[2][18];                     // 0x005492B0
 SShadowPosVert g_shadowVerts[8];                         // 0x0054F058
 CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
-SBoardStyle g_fe_56D660;                                 // 0x0056D660
+SFeStyle g_fe_56D660;                                    // 0x0056D660
 SBoardIconCtx g_fe_56DB60[8];                            // 0x0056DB60
 CVec2 g_carCursorPos[2];                                 // 0x00570088
 CFeUvRect g_feGlyphUvB[11];                              // 0x00572218
 CFeUvRect g_feGlyphUvA[11];                              // 0x005722D8
 C2DVertex g_2dVerts[256];                                // 0x00752F78
-// g_feIconUVs (0x5576B0, 21 rectangles to 0x557800) is in frontend/carslots.cpp. g_fe_557740 and g_feTitleLogoUV below are its
+// g_iconRects (0x5576B0, 21 rectangles to 0x557800) is in frontend/carslots.cpp. g_fe_557740 and g_feTitleLogoUV below are its
 // [9] and [11] under their users' names: constants nobody writes, so the copies agree, but the byte-exact link needs them as
 // places in this table.
 int g_fe_557740[4] = {                                   // 0x00557740

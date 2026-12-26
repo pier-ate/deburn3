@@ -8,6 +8,7 @@ const int   knScreenHeight = 480;
 const float krRightMargin      = 30.0f;
 const float krBottomMargin     = 22.0f;
 const float krPromptMargin     = 30.0f;     // optional: segments 95, 100, 284
+const float krHudShadowOffset  = 1.2f;      // optional: segment 85 (hudsigns.cpp)
 const float krSafeMarginHeight = 27.0f;
 const float krSafeMarginWidth  = 36.0f;
 const float krHudIconHeight    = 56.0f;     // the next nine are optional: 7 HUD files, segments 87-105

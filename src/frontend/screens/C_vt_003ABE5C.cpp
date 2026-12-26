@@ -242,14 +242,14 @@ void C_vt_003ABE5C::Slot0()
             g_feFade.m_pad = g_game.input.m_b38;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
             break;
         case 0xC:
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             PlayFeBackSound();
             break;

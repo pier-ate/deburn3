@@ -66,7 +66,8 @@ CgsID CarAOf(const SProfileRecord *record);
 CgsID SelectedTrackB();
 CgsID CarBOf(const SProfileRecord *record);
 void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b);
-extern const signed char g_milestoneTrack[];
+// q18x: the tables' own files are assets/vehiclelist.cpp, assets_r417.cpp, assets_011.cpp and camera/camera_004.cpp; copies for this harness
+extern const signed char g_milestoneTrack[10] = { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }; // 0x0039DE40
 extern const unsigned g_milestoneNeed[10] = { 2 };
 void MarkGoals(SProfileRecord *record, const unsigned *mask);
 CgsID ProfileCar();
@@ -140,9 +141,9 @@ extern "C" __declspec(naked) void _CIpow()
 }
 int  g_profileResets;
 CRaceStats g_raceStats;
-extern const int g_goalCarTable[];
+extern const int g_goalCarTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
 extern const char g_eventSelectable[kNumEvents] = { 1 };
-extern const int g_eventGroupSizes[];
+extern const int g_eventGroupSizes[7] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778
 extern const CgsID g_events[kNumEvents] = { 5 };
 static const CgsID g_grp0[] = { 9 };
 extern const CgsID *const g_eventGroups[kNumEventGroups] = { g_grp0 };
@@ -154,7 +155,7 @@ SProfileRecord *g_goalSetRec;
 volatile CgsID g_out;
 
 #include "frontend/randomunlock.h"
-extern const signed char g_rankTable[];
+extern const signed char g_rankTable[20] = { 0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 9, 10, 10, 11, 11, 12 }; // 0x0039DD20
 CVehicle *FindVehicle(int index) { g_s4 = index; g_fp(); return (CVehicle *)g_s5; }
 PIN_FUNC(FindVehicle);
 CVehicleClass *FindVehicleClass(int index) { g_s6 = index; g_fp(); return (CVehicleClass *)g_s4; }
@@ -169,10 +170,14 @@ char IsInRegion(int entry, int region)
 CgsID GetEventTrack(CgsID event) { g_fp(); return event + 1; }
 int GetTrackRegion(int index) { g_s4 = index; g_fp(); return g_s5; }
 extern const CgsID g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };   // 0x0039E880
-extern const int g_goalTypes[];
-extern const int g_goalTargets[];
+extern const int g_goalTypes[20] = { 0, 1, 10, 6, 11, 12, 13, 2, 3, 6, 8, 4, 5, 10, 7, 9, 14, 6, 7, 14 }; // 0x0039FBB0
+extern const int g_goalTargets[20] = { 2, 1, 1, 5, 1, 1, 1, 1, 2, 10, 1, 2, 2, 3, 20, 1, 1500, 15, 40, 2000 }; // 0x0039FC00
 extern const CgsID g_vehicleIds[kNumVehicleIds] = { 3 };
-extern const signed char g_eventRank[];
+extern const signed char g_eventRank[73] = {     // 0x0039E2F8
+    0, 1, 1, 1, 2, 3, 2, 3, 2, 3, 5, 5, 6, 7, 6, 7, 7, 8, 8, 8, 7, 8, 9, 11, 11, 12, 13, 13, 14, 12, 13, 14, 15, 14, 15,
+    15, 16, 18, 18, 20, 21, 21, 22, 19, 19, 20, 22, 21, 22, 23, 22, 23, 23, 24, 26, 26, 27, 27, 28, 28, 29, 29, 31, 30,
+    30, 30, 30, 31, 31, 32, 32, 33, 33,
+};
 void WINAPI GetSystemTime(SYSTEMTIME *t)
 {
     const void *volatile esc = t;

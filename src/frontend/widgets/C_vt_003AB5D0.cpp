@@ -755,7 +755,7 @@ void CB3PromptsComponent::Slot0(int arg)
                 CVec2 pivot(0.0f, 0.5f);
                 CVec2 pos((Raw<CFeSpriteDef *>(0x58)->pos.x - krIconSize) - krIconGap, krShownOffsetY);
                 spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[icon],
-                              &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);    // q3x: 0x5576B0 had a second name here, defined nowhere
+                              &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);    // q3x: 0x5576B0 had a second name here, defined nowhere
                 Func_D4C80();
             } else {
                 *(C2DTexture **)((char *)spr + 0x30) = g_feIconTextures[icon];

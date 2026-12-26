@@ -76,7 +76,7 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
 
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(krSpeedBarWidth, krSpeedoBarSizeY);
-    float texel = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float texel = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float u = texel * 38.0f;
     float v = texel * 19.0f;
     float *uv = &bar->u;

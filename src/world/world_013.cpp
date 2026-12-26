@@ -1,12 +1,59 @@
 // World streaming / traffic TU (config/tu_split.csv tu 512, 0x19E2A0-0x19EBA0, .CRT$XCU
 // segment 493; header blocks H1 H2 H3 H4 H5).
-#include "core/hconst/h1.h"
-#include "core/hconst/h2.h"
-#include "core/hconst/h3.h"
-#include "core/hconst/h4.h"
-#include "core/hconst/h5.h"
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+
+const float krQueueReach = 0.8f;                                        // a car stops for the light when its speed is above this share of the way left
+
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "world/roadnet.h"
 #include "world/trafficlight.h"
+
+// The file's own constants, in the game's order (row 512 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krLaneStepUp     = 0.08f;                                   // the names from here on are guesses: no reader is known in this file
+const float krLaneStepDown   = -0.1f;
+const float krLaneSpreadUp   = 0.12f;
+const float krLaneSpreadDown = -0.15f;
+const float krLaneShare      = 0.8f;
+const float krLaneHalf       = 0.5f;
+const float krLaneGap        = 2.5f;
+const float krLaneShareLow   = 0.45f;
+const float krRoadWide       = 6.5f;
+const float krRoadNarrow     = 3.5f;
+const float krRoadSpeedLow   = 10.0f;
+const float krRoadSpeedHigh  = 35.0f;
+const float krRoadNear       = 10.0f;
+const float krRoadFar        = 30.0f;
+const float krRoadLanes      = 4.0f;
+const float krRoadLanePair   = 2.0f;
+const float krRoadEdgeA      = 0.15f;
+const float krRoadEdgeB      = 0.12f;
+const float krRoadEdgeC      = 0.12f;
+const float krRoadWidth      = 3.5f;
+const float krRoadWidthScale = 1.5f;
+const float krRoadLength     = 15.0f;
+const float krRoadWidthB     = 3.5f;
+const float krRoadSlope      = 0.28f;
+const float krRoadEdgeD      = 0.15f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants512(float r) { return r * krLaneStepUp + r * krLaneStepDown + r * krLaneSpreadUp + r * krLaneSpreadDown + r * krLaneShare + r * krLaneHalf + r * krLaneGap + r * krLaneShareLow + r * krRoadWide + r * krRoadNarrow + r * krRoadSpeedLow + r * krRoadSpeedHigh + r * krRoadNear + r * krRoadFar + r * krRoadLanes + r * krRoadLanePair + r * krRoadEdgeA + r * krRoadEdgeB + r * krRoadEdgeC + r * krRoadWidth + r * krRoadWidthScale + r * krRoadLength + r * krRoadWidthB + r * krRoadSlope + r * krRoadEdgeD; }
 
 // FUNCTION: 0x0019e6d0
 // Phase timer: 0 -> 1 -> 2 -> 0, skipping phases with no time set.
@@ -140,7 +187,7 @@ void CTrafficLights::QueueCars(CTrafficLight *light)
             float to = (float)light->m_lanes->stopParam[i];
             float past = path->curve.DistanceAt(car->pathParam) - path->curve.DistanceAt(to);
             if (d > 0.0f && past > 0.0f) {
-                if (car->m_2C > d * 0.8f) {
+                if (car->m_2C > d * krQueueReach) {
                     if (car->mode != TRAFFICCAR_DRIVING) {
                         if (d < car->stopDistance) {
                             car->mode = TRAFFICCAR_STOPPING;

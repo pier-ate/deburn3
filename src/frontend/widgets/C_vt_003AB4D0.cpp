@@ -615,8 +615,8 @@ end:
             CVec2 size(26.0f, 26.0f);
             CVec2 pos(kBarPad + alpha, y);
             ((CFeSprite *)e[1])->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
-                                          (CTexture *)g_feIconTextures[icon], &g_feIconUVs[0].uv0,
-                                          &g_feIconUVs[0].uv1, 0);   // esc309: game 0x5576B0 / 0x5576B8
+                                          (CTexture *)g_feIconTextures[icon], &g_iconRects[0].uv0,
+                                          &g_iconRects[0].uv1, 0);   // esc309: game 0x5576B0 / 0x5576B8
         }
         if (!e[0])
             e[0] = (int)g_feFade.m_texDict.Alloc(w.Active(), layerA);
@@ -638,7 +638,7 @@ end:
             CVec2 size(kEntryIconH, kEntryIconW);
             CVec2 pos(kEntryIconX + alpha, y);
             ((CFeSprite *)e[2])->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[0x3D],
-                                          &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
+                                          &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
             return;
         }
         if (e[2]) {
@@ -858,8 +858,6 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
 }
 static float kIntroT3     = g_k3A69B4;       // 0x571690
 static float kIntroT2     = g_k3A69B4;       // 0x571564
-extern const float g_k3A69B4 = 0.2f;                     // 0x003A69B4
-
 // FUNCTION: 0x000d7e00 ?FeSetPulseRect@@YAXPAUCFeFlashSprite@@PBUCVec2@@1M@Z
 // A pulsing rectangle: scaled by 0.2 + 0.8 * t about its centre at `anchor`, coloured like the
 // camera target with alpha t. esc198 MATCH: the colour copy is the first statement (game ESI copy before the
@@ -1455,8 +1453,8 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             CVec2 *uv = &img->uv0;                  // m1x: +0x20 .. +0x34 all through one pointer (169 -> 155)
             ((int *)uv)[4] = (int)g_feIconTextures[g_pickBgIcons[m_region * 6 + t]];    // tex
             ((int *)uv)[5] = 0;                     // m_34
-            uv[0] = g_feIconUVs[0].uv0;             // esc309: the game reads 0x5576B0..0x5576BC (rect 0),
-            uv[1] = g_feIconUVs[0].uv1;             // not the first float of rects 0..3
+            uv[0] = g_iconRects[0].uv0;             // esc309: the game reads 0x5576B0..0x5576BC (rect 0),
+            uv[1] = g_iconRects[0].uv1;             // not the first float of rects 0..3
             ((CFeSprite *)img)->Place(CVec2((float)k * 512.0f, (float)i * 512.0f), CVec2(0.0f, 0.0f), CVec2(512.0f, 512.0f),
                                       g_feFade.m_white, (PFN_FeSpriteFn)Draw2DImage);
         }
@@ -2628,7 +2626,7 @@ static float kPickRootX    = 656.0f;            // 0x571610
 static float kPickStripH0  = 416.0f;            // 0x57162C
 static float kPickStripH1  = 416.0f;            // 0x5715A0
 static float kPickPanelH   = 416.0f;            // 0x5715D8
-static float kPickUvInset  = 0.0625f;           // 0x57157C
+#define kPickUvInset g_fe_57157C                // 0x57157C (q17x: one object with 0xD8530's)
 static float kPickUvEndX   = 15.0f;             // 0x5716D0
 static float kPickUvEndY   = 26.0f;             // 0x571684
 static float kPickUvLeft   = 0.390625f;         // 0x571654
@@ -3178,10 +3176,10 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
 {
     ((struct CTexture **)spr)[0x30 / 4] = (struct CTexture *)g_feIconTextures[tex];
     ((int *)spr)[0x34 / 4] = 0;
-    ((int *)spr)[0x20 / 4] = ((int *)g_feIconUVs)[0];
-    ((int *)spr)[0x24 / 4] = ((int *)g_feIconUVs)[1];
-    ((int *)spr)[0x28 / 4] = ((int *)g_feIconUVs)[2];
-    ((int *)spr)[0x2C / 4] = ((int *)g_feIconUVs)[3];
+    ((int *)spr)[0x20 / 4] = ((int *)g_iconRects)[0];
+    ((int *)spr)[0x24 / 4] = ((int *)g_iconRects)[1];
+    ((int *)spr)[0x28 / 4] = ((int *)g_iconRects)[2];
+    ((int *)spr)[0x2C / 4] = ((int *)g_iconRects)[3];
     CVec2 size(w, h);
     CVec2 anchor(0.0f, 0.0f);
     CVec2 off0(0.0f, 0.0f);
@@ -3209,9 +3207,6 @@ struct CTexDictNodes : CFeTexDict
 {
     CFeSpriteDef *AllocNode(int layer, int parent);
 };
-extern const int kPickerBackTex[6] = { 69, 70, 81, 82, 93, 94 }; // 0x0039F830
-extern const int kPickerFrontTex[6] = { 66, 67, 78, 79, 90, 91 }; // 0x0039F848
-
 // FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (MATCH m42x 2 -> 0, 1 build: the first loop calls CTexDictNodes::AllocNode(layer, parent):
 // arguments are set up right to left, so the parent is loaded and pushed before the layer sum takes EAX. History: m35x 2 unchanged, 6 builds: the layer sum or the parent under a name in the loop, a layer counter, a dead read of the parent. m13w 2 unchanged, 11 forms: equal arms on parent, layer, slot and result, in and before the loop, 2-205. m10w 2 unchanged, 8 forms (parent volatile, equal arms); the quad is filled by FeEndViewQuad. m9w 2 unchanged, 10 forms. i3w 48 -> 2: each pair of sprites is a loop of two that
 // VC unrolls: all slots and SIB orders follow. Left: `parent` goes through ECX in the Alloc loop, the game's through EAX (20
@@ -3344,7 +3339,7 @@ void CB3SatNavComponent::Func_DE220(float t)
 
     CVec2 uv0;
     CVec2 uv1;
-    CVec2 centre = g_feIconUVs[0].uv1 * 0.5f;
+    CVec2 centre = g_iconRects[0].uv1 * 0.5f;
     int texA = kPickerFrontTex[m_region * 2];
     int texB = kPickerFrontTex[m_region * 2 + 1];
 

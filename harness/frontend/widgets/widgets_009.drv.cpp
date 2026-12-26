@@ -13,7 +13,7 @@ void CB3TableComponent::Slot0(int arg) {}
 void CB3TableComponent::Release() {}
 CB3TableComponent g_w4A8;
 extern int g_feArrowsEnabled;
-extern float g_hudGridRight, g_hudGridLeft;
+extern float g_hudGridBottom, g_hudGridTop;
 
 // The size callbacks are only called through pointers.
 typedef CVec2 (*PFN_RowSize)(void *, CFeIconRow *);
@@ -43,7 +43,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink9[5] = (i
 // 0x48430: the bar draw callback (only its address is used).
 struct CHudSprite;
 
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridBottom, g_hudGridTop
 void *volatile g_w9Escape[] = { &g_w4A8 };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which)

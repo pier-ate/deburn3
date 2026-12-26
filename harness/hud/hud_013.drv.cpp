@@ -39,7 +39,7 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_fmtSink = (int)spr + (int
 void *volatile g_pinDraw2D = (void *)&Draw2DImage;
 
 // ---- stand-ins for Init (0x58AD0) ----
-float g_hudGridRight, g_hudGridLeft;
+float g_hudGridBottom, g_hudGridTop;
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape13[] = { &g_hudManager.barColour, &g_hudManager.colourHi,
                                       &g_hudManager.white, &g_hudManager.colourMid, &g_textBank, &g_raceState };

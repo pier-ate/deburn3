@@ -147,7 +147,7 @@ void COnlineScreen3ABDFC::Slot0()
         return;
     }
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 3;
     PlayFeStartSound();
 }

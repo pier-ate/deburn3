@@ -79,8 +79,8 @@ const float krScreenRestartTime = 0.4f;
 const float krByteToUnit        = 0.003921569f;
 
 extern const CVec4F kColourScale(1.0f / 255.0f, 1.0f / 255.0f, 1.0f / 255.0f, 1.0f); // 0x003FFE70
-float g_fe_557838 = krScreenRestartTime;                                // 0x00557838 0.4
-extern const float krFadeInSpeed = 1.0f / g_fe_557838;                  // 0x00557868 2.5
+float g_feFadeDuration = krScreenRestartTime;                                // 0x00557838 0.4
+extern const float krFadeInSpeed = 1.0f / g_feFadeDuration;                  // 0x00557868 2.5
 extern const float krScreenExitSlope = 1.0f / krScreenRestartTime;      // 0x00557854 2.5
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -297,10 +297,10 @@ void CFeFade::Func_636D0()
             }
             break;
         case 2: {
-            if (timer >= g_fe_557838) {
+            if (timer >= g_feFadeDuration) {
                 state = 5;
             } else {
-                float hold = g_fe_557838;
+                float hold = g_feFadeDuration;
                 timer = dt + timer;
                 if (timer >= hold)
                     alpha = 1.0f;
@@ -396,7 +396,7 @@ void CFeFade::Func_636D0()
 void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 {
     char *self = (char *)fade;
-    float restart = g_fe_557838;
+    float restart = g_feFadeDuration;
     *(int *)(self + 0x1E8) = result;
     self[0x19FF] = flag;
     *(float *)(self + 0x1DC) = restart;
@@ -417,7 +417,7 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 {
     char *self = (char *)fade;
-    float restart = g_fe_557838;
+    float restart = g_feFadeDuration;
     *(int *)(self + 0x1E8) = result;
     self[0x19FF] = flag;
     *(float *)(self + 0x1DC) = restart;

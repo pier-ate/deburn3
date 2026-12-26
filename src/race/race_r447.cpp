@@ -258,8 +258,10 @@ float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
     FlowAlign16();
     float score = e->m_car->m_speed * g_k38994C;     // m/s to mph (.rdata object: loaded once)
     char k = e->m_car->m_kind;
-    if ((k == 1 || k == 2 || k == 3 || k == 4) && e->m_50 > 0.0f && 1.0f > e->m_54)
-        score = e->m_car->m_speed * g_k38994C * 2.0f + score;
+    if ((k == 1 || k == 2 || k == 3 || k == 4) && e->m_50 > 0.0f && 1.0f > e->m_54) {
+        float mph = e->m_car->m_speed * g_k38994C;      // a value of its own: `speed * k * 2` folds k * 2 (q19x)
+        score = mph * 2.0f + score;
+    }
     if (e->m_car == rec->m_curCar) {
         score += 100.0f;
     } else {

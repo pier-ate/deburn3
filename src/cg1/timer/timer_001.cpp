@@ -1,5 +1,8 @@
 // Race clock, date conversion and language, config/tu_split.csv tu 530.
 #include "core/consts/barrier.h"
+
+const float krTickRange = 4294967300.0f;                                // 2^32 (q18x: in front of the maths constants, as in rows 542-545)
+
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/oldnames.h"
@@ -12,7 +15,7 @@ const float krTickRangeB = 4294967300.0f;
 const float krTickRangeC = 4294967300.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants541(float r) { return r * krTickRangeA + r * krTickRangeB + r * krTickRangeC; }
+inline float UnplacedConstants541(float r) { return r * krTickRange + r * krTickRangeA+ r * krTickRangeB + r * krTickRangeC; }
 
 // FUNCTION: 0x001b5a80
 // Returns true (ignored by the only caller): LTCG keeps the return value, and its EAX preference is what

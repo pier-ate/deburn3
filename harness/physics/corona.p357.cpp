@@ -13,14 +13,14 @@ static volatile int g_p1, g_p2, g_p3;
 extern int g_trailMemoryUsed;                 // 0x003F7318
 extern CRandom g_trailRng;                         // 0x0045D1A0
 extern SFxSparkDef g_fxSparkDefs[4];
-int g_fxPoolSizes[4] = { 0x28, 0x3C, 0x28, 0x3C };   // 0x00387470 (.rdata, never written: not escaped, esc35)
-int g_fxPoolStarts[4];                      // 0x00387480
+extern const int g_fxPoolSizes[4] = { 0x28, 0x3C, 0x28, 0x3C };   // 0x00387470 (.rdata, never written: not escaped, esc35)
+extern const int g_fxPoolStarts[4] = { 0, 40, 100, 140 };         // 0x00387480
 char g_fxShapeParticles[0x1000];            // 0x00549FE0
 extern SFxParticle g_fxListParticles[];       // 0x0045D4C0
 extern int g_fxListNext;                           // 0x004A1D14
 // esc567 (tools/escprune.py): &g_fxListNext no longer escaped: 0x17E8A0 102 -> 99, no MATCH lost.
 // m22p: nor &g_trailMemoryUsed (its address is never taken in the image; row in config/data_noescape.csv): 0x17E8A0 8 -> 0.
-void *volatile g_p357_escape[] = { &g_trailRng, g_fxSparkDefs, g_fxPoolStarts, g_fxShapeParticles, g_fxListParticles };
+void *volatile g_p357_escape[] = { &g_trailRng, g_fxSparkDefs, (void *)g_fxPoolStarts, g_fxShapeParticles, g_fxListParticles };
 
 // 0x380D0 (cdecl, no arguments).
 void AllocTrailMemory() { g_p1 = 1; g_fp357(); g_p2 = g_trailMemoryUsed; }

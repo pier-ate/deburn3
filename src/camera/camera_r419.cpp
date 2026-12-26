@@ -17,7 +17,8 @@ extern const CgsID g_specialEvents[NUM_SPECIAL_EVENTS] = {      // 0x0039E880
     0x13F2A136616E40D4ui64, 0x13F2A1393DDA3454ui64, 0x13F2A13BA040EC95ui64, 0x13F2A13C330B0C95ui64,
     0x13F2A143415440D4ui64, 0x11E916D6FCA9F855ui64,
 };
-// 0x0039E8D0 g_modeTextIdsOff1, 0x0039E8F8 g_modeTextIdsOn1, 10 ints each: still defined in frontend/widgets/C_vt_003AB570.cpp
+extern const int g_modeTextIdsOff1[10] = { 1818, 1820, 1821, 1822, 2460, 2461, 1824, 1825, 1819, 1827 }; // 0x0039E8D0
+extern const int g_modeTextIdsOn1[10] = { 1773, 1764, 1771, 1765, 1768, 1767, 2464, 2465, 1770, 2467 }; // 0x0039E8F8
 
 // FUNCTION: 0x00158610
 // The index is stepped through a reference: LTCG then does not treat the call as pure, and the caller 0xDF960 keeps no

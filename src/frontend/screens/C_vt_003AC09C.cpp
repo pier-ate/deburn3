@@ -148,7 +148,7 @@ void C_vt_003AC09C::Func_7EE90()
     g_feFade.m_result = 3;
     g_feFade.m_phase = 3;
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     PlayFeStartSound();
 }
 
@@ -161,6 +161,6 @@ void C_vt_003AC09C::Func_7EF80()
     g_feFade.m_result = 3;
     g_feFade.m_phase = 3;
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     PlayFeStartSound();
 }

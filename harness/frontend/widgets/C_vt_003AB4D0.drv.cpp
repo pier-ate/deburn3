@@ -3,7 +3,7 @@
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k39B2B0 = 0.35f;
 extern const float g_k384A80 = 0.15f;
-extern const float g_k3A69B4;
+extern const float g_k3A69B4 = 0.2f;        // q18x: cg1/input/pad.cpp has it
 extern const float g_k397EE0;
 extern const float g_k3A69C0 = 0.9f;
 extern const float g_k396EB0;

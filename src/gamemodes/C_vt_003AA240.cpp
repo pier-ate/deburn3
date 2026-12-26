@@ -3,7 +3,6 @@
 // Group C mode helpers and overrides, 0x28940-0x2C070 (config/tu_split.csv tu 45): the shared
 // online base (CModeCOnline), 0x3A9528 / 0x3AA240 (CModeCStated) and 0x3A98A0. Sibling TUs:
 // gamemodes_009 (0x3A9280), gamemodes_011 (0x3A9EA0).
-#define OWN_g_snapshot            // (b6x) config/inobject_keep.txt
 #include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "net/sessionhost.h"         // IsSessionHost (esc41)

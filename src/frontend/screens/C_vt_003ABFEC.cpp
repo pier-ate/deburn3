@@ -55,7 +55,7 @@ bool C_vt_003ABFEC::PollPrompt()
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_pad = g_game.input.m_b38;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
@@ -92,7 +92,7 @@ bool C_vt_003ABFEC::Func_78160()
         int player = g_game.input.m_b38;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         g_feFade.m_pad = player;
         PlayFeStartSound();

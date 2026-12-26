@@ -6,7 +6,7 @@ static CVec4 *volatile g_aligned4;
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;
-float          g_hudGridRight, g_hudGridLeft;
+float          g_hudGridBottom, g_hudGridTop;
 CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
 int            g_language;
@@ -15,9 +15,7 @@ void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhe
 CTexture *g_2dTexture, *g_2dBoundTexture;  extern CTexture *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-int g_signA[20], g_signTex[30], g_signMem[41];
 extern int g_strikePipLayers[];
-CTexture *g_signCore, *g_signBits, *g_signElement, *g_signStars;
 extern CTexture *g_signHud;
 extern CTexture *g_signHealth;
 extern CTexture *g_signFlare;

@@ -54,7 +54,6 @@ inline float UnplacedConstants198(float r) { return r * krPopupWidth; }
 // .CRT$XCU segment 184: headers H1 H2 H3 H5 H4 H6). 0x755E0 builds the results table (not yet
 // decompiled); 0x75950 is the operator= of a 0x50-byte text record
 // (frontend/fetextrecord.h; callers in three TUs), 0x759F0 the table's layout (not yet decompiled).
-#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 
 enum
 {
@@ -97,7 +96,7 @@ void C_vt_003ABDE4::Slot0()
             g_sfx.Func_141440();
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
@@ -110,7 +109,7 @@ void C_vt_003ABDE4::Slot0()
             g_sfx.Func_141480();
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             PlayFeBackSound();
             break;

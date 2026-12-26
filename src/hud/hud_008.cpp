@@ -93,7 +93,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
         CVec2 pivot(0.0f, 0.5f);
         float *uv = &bar->u;
         uv[0] = 0.0f;
-        uv[1] = k19 / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / 200.0f);
+        uv[1] = k19 / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / 200.0f);
         bar->Place(pos, pivot, size, g_hudManager.barColour, DrawSplitBar);
         m_d0 += 31.0f;
     } else {
@@ -112,7 +112,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     CVec2 pivot2(0.0f, 0.5f);
     float *uv2 = &bar2->u;
     uv2[0] = 0.0f;
-    uv2[1] = k19 / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / 200.0f);
+    uv2[1] = k19 / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / 200.0f);
     bar2->Place(pos2, pivot2, size2, g_hudManager.barColour, DrawSplitBar);
 
     float raw = m_racer->time;

@@ -99,8 +99,7 @@ struct SFxHitCar
 // three tables from .CRT$XCU initialisers (movss stores of constants: a constructor), so they live in .bss.
 struct SFxSpeedRamp
 {
-    float minSpeed, maxSpeed, minRate, maxRate;
-    SFxSpeedRamp(float lo, float hi, float rlo, float rhi) : minSpeed(lo), maxSpeed(hi), minRate(rlo), maxRate(rhi) {}
+    float minSpeed, maxSpeed, minRate, maxRate;     // (q18x) no constructor: only a list with named constants is filled at start-up
 };
 // (q13x: the names of the three and of g_fxGlassCone decide their .bss order, docs/research/bss-order.md)
 extern SFxSpeedRamp g_fxLowSparkSpeeds; // 0x0060DFD0 {2 mph, 20 mph, 30, 150}  (XCU 0x2C75B0); HitSound, 0x188600
@@ -396,8 +395,8 @@ struct SFxSparkDef
     float       m_48[2];                // +0x48
 };
 extern SFxSparkDef g_fxSparkDefs[4];    // 0x003EADE8
-extern int g_fxPoolSizes[4];            // 0x00387470
-extern int g_fxPoolStarts[4];           // 0x00387480
+extern const int g_fxPoolSizes[4];      // 0x00387470
+extern const int g_fxPoolStarts[4];     // 0x00387480
 extern char g_fxShapeParticles[];       // 0x00549FE0 (0x60 bytes each)
 extern SFxParticle g_fxListParticles[]; // 0x0045D4C0 (0x30 bytes each)
 extern int g_fxListNext;                // 0x004A1D14

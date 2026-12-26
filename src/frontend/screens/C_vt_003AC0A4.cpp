@@ -255,7 +255,7 @@ void C_vt_003AC0A4::Slot0()
         if (!rows->started) {
             g_feFade.m_result = 0x40;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
             g_widgetMgr.m_w6468.ResetTally();

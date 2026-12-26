@@ -3,10 +3,10 @@
 // virtual slots and the callbacks; the request/response machinery (0x1B8DE0-0x1B9050,
 // 0x1B9230-0x1BA9xx, 0x1BC090-0x1BC710) is not attempted yet. The error switch 0x1BCA20 is at the end (esc95).
 #include "core/consts/barrier.h"
-#include "core/consts/moremaths.h"
 
 const float krTickRange = 4294967300.0f;                                // 2^32: the high half of a 64-bit number as a float
 
+#include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/oldnames.h"
 #include <stdlib.h>

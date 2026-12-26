@@ -63,8 +63,6 @@ inline float UnplacedConstants242(float r) { return r * krBoardRowPitch + r * kr
 
 // ---- from C_vt_003ABF04.cpp (tools/filemerge.py --move) ----
 // The two text-layout tables of the board (0x56D810 and 0x56D660 / 0x56D870), laid out by 0x8A0E0.
-struct SFeCell { float a; float b; bool c; };           // 12 bytes
-extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, then the extra row of 5)
 extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record template
 extern char g_fe_56D810[0x20];

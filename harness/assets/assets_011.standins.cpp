@@ -3,9 +3,8 @@
 #include "assets/vehicledb.h"
 #include "common/conv.h"
 #include "common/pin.h"
-
-extern const int    g_eventGroupSizes[kNumEventGroups] = { 3 };
-extern const signed char g_eventRank[kNumEvents] = { 5 };
+extern const int g_eventGroupSizes[kNumEventGroups];
+extern const signed char g_eventRank[kNumEvents];
 extern const CgsID  g_trackVariants[kNumTrackVariants] = { 6 };
 int  g_courseEventCount[kNumCourses];
 

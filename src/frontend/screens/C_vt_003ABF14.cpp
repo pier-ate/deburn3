@@ -138,7 +138,7 @@ void C_vt_003ABF14::Slot0()
     if (g_game.input.IdleTime(-1) > krAttractIdleSeconds) {
         g_feFade.m_result = 5;
         g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -182,7 +182,7 @@ void C_vt_003ABF14::Slot0()
     }
     g_feFade.m_result = 1;
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 3;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;

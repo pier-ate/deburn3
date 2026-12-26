@@ -81,7 +81,7 @@ void C_vt_003AC03C::Slot0()
         g_feFade.m_result = 3;
         g_feFade.m_phase = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)

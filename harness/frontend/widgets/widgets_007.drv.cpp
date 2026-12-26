@@ -118,7 +118,7 @@ __declspec(noinline) void EcaCaller()
 }
 
 // 0xECE60: the original caller (0xAE800) holds CVec2 locals (aligned frame), list in EAX.
-// DrawSplitBar 0x48430 (address only) and g_hudGridLeft / Right: widgets_007.splitbar.cpp (the real render_026.cpp)
+// DrawSplitBar 0x48430 (address only) and g_hudGridTop / Right: widgets_007.splitbar.cpp (the real render_026.cpp)
 static CFeSpriteDef *g_eceSprites[8];
 static const void *volatile g_eceList = g_table;
 __declspec(noinline) void EceCaller(int a, int b)

@@ -539,10 +539,10 @@ row,const_va,const_end,segment,data_va,headers,own_reads,own_consts,own_inits,sr
 537,0x3A67DC,0x3A6808,,,moremaths unitscale,,0,0,,no start-up code
 538,0x3A6808,0x3A6834,,,moremaths unitscale,,0,0,,no start-up code
 539,0x3A6834,0x3A69D4,,,moremaths unitscale,,93,0,,no start-up code
-540,0x3A69D4,0x3A6A1C,,,mathconsts,,13,0,,no start-up code
-541,0x3A6A1C,0x3A6A54,,,moremaths unitscale,,3,0,,no start-up code
-542,0x3A6A54,0x3A7854,,,mathconsts,,891,0,,no start-up code
-543,0x3A7854,0x3A7874,,,mathconsts,,3,0,,no start-up code
+540,0x3A69D4,0x3A6A18,,,mathconsts,,12,0,,no start-up code
+541,0x3A6A18,0x3A6A54,,,moremaths unitscale,,4,0,,no start-up code
+542,0x3A6A54,0x3A7850,,,mathconsts,,890,0,,no start-up code
+543,0x3A7850,0x3A7874,,,mathconsts,,4,0,,no start-up code
 544,0x3A7874,0x3A7920,,,moremaths unitscale,,32,0,,no start-up code
 545,0x3A7920,0x3A7968,,,moremaths unitscale twentyfive,,6,0,,no start-up code
 546,0x3A7968,0x3A7994,,,moremaths unitscale,,0,0,,no start-up code

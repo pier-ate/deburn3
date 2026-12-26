@@ -10,11 +10,10 @@ struct SEntRec { SEntRec *Init() { return this; } SEntRec() {} };
 struct SEntRecC0 : SEntRec { char d[0xC0]; };
 struct SEntRec20 : SEntRec { char d[0x20]; };
 struct SEntRec40 : SEntRec { char d[0x40]; };
-// i8t: every V0 below is a placeholder for another real function; the bodies differ so that /OPT:ICF does not fold them
-// and then the vtables. The stores are invented: matching compiler only (ENT_PLACEHOLDER, debug/entitymgr.h).
+// q17x: the slots are placeholders for real functions: empty, and another number per class (debug/entitymgr.h).
 struct SEntCarBase                      // vtable 0x3B1188
 {
-    virtual void V0() { ENT_PLACEHOLDER(pad004[0] = 8;) }       // b4x: 8, not CEntTypeB's 1: the two tables were folded into one
+    ENT_SLOTS5
     char      pad004[0x820 - 4];
     SEntRecC0 wheels[6];                // +0x820
     char      padA[0x40];
@@ -24,12 +23,17 @@ struct SEntCarBase                      // vtable 0x3B1188
     char      padC[0x20];
     SEntRec40 parts[6];                 // +0x11D0
 };
-struct SEntCarA : SEntCarBase { virtual void V0() { ENT_PLACEHOLDER(x[0] = 2;) } char x[0x4AD0 - 0x1350]; };   // 0x3B1160, stride 0x4AD0
-struct SEntCarB : SEntCarBase { virtual void V0() { ENT_PLACEHOLDER(x[0] = 3;) } char x[0x1580 - 0x1350]; };   // 0x3B1240
-struct SEntCarC : SEntCarBase { virtual void V0() { ENT_PLACEHOLDER(x[0] = 4;) } char x[0x1560 - 0x1350]; };   // 0x3B1138
-struct SEntCarD : SEntCarBase { virtual void V0() { ENT_PLACEHOLDER(x[0] = 5;) } char x[0x2430 - 0x1350]; };   // 0x3B11EC
-struct SEntSimple20 { virtual void V0() { ENT_PLACEHOLDER(d[0] = 6;) } char d[0x780 - 4]; };                   // 0x3B1120
-struct SEntSimple40 { virtual void V0() { ENT_PLACEHOLDER(d[0] = 7;) } char d[0x4E0 - 4]; };                   // 0x3B1108
+#define ENT_MORE1 virtual void W0() {}
+#define ENT_MORE2 ENT_MORE1 virtual void W1() {}
+#define ENT_MORE3 ENT_MORE2 virtual void W2() {}
+#define ENT_MORE4 ENT_MORE3 virtual void W3() {}
+#define ENT_MORE5 ENT_MORE4 virtual void W4() {}
+struct SEntCarA : SEntCarBase { ENT_MORE1 char x[0x4AD0 - 0x1350]; };                   // 0x3B1160, stride 0x4AD0
+struct SEntCarB : SEntCarBase { ENT_MORE2 char x[0x1580 - 0x1350]; };                   // 0x3B1240
+struct SEntCarC : SEntCarBase { ENT_MORE3 char x[0x1560 - 0x1350]; };                   // 0x3B1138
+struct SEntCarD : SEntCarBase { ENT_MORE4 char x[0x2430 - 0x1350]; };                   // 0x3B11EC
+struct SEntSimple20 { ENT_SLOTS5 ENT_MORE5 char d[0x780 - 4]; };                        // 0x3B1120
+struct SEntSimple40 { ENT_SLOTS5 ENT_MORE5 virtual void W5() {} char d[0x4E0 - 4]; };   // 0x3B1108
 struct SEntTypeEBody
 {
     char          pad0000[0x1CB80];

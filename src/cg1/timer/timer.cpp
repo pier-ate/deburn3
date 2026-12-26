@@ -7,10 +7,10 @@
 #include "cg1/frametimer.h"
 
 // The file's own constants, in the game's order (row 540 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-const float krTickRange = 4294967300.0f;                                // 2^32: the high half of a 64-bit number as a float
-
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants540(float r) { return r * krTickRange; }
+// 0x003A69E8 (.rdata; its strings, 0x3AC204..0x3AC22C, follow this file's vtable 0x3AC1E4): locale codes by g_language.
+extern const char *const g_onlineLocales[12] = {
+    "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
+};
 
 // FUNCTION: 0x001b5880
 void CFrameTimer::Init(float stepMs, float maxBehindMs)

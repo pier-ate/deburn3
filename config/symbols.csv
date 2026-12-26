@@ -869,7 +869,7 @@ address,name,kind,convention,confidence,source,notes
 0x003A7B80,g_2dTextDrawB,data,,likely,,draw callbacks
 0x005709D4,s_captionX,data,,likely,src/frontend/widgets/C_vt_003AB4F8.cpp,kScreenWidth*0.5
 0x00557A00,g_feFade.m_caption,data,,guess,,was g_feCaptionColour; g_feFade+0x180
-0x005576B0,g_feIconUVs,data,,guess,,16-byte UV rects
+0x005576B0,g_iconRects,data,,guess,,16-byte UV rects
 0x00464654,g_feArrowTexture,data,CTexture*[32],likely,h9w,"the front end's icon textures by icon number, inside g_carSlots (+0x63C), filled by LoadFeSlotTextures; inner names in include/frontend/fetextures.h"
 0x00463AF0,g_eventRequest,data,,likely,,"CEventRequest, one object of 0x178 bytes (Reset 0x5E6C0 clears it through one pointer; include/game/eventrequest.h); first int: 3 = race result to show"
 0x004D5220,g_seriesStage,data,,likely,,CSeries::m_stage of g_game.sub
@@ -3248,7 +3248,7 @@ address,name,kind,convention,confidence,source,notes
 0x0002EE70,CGraphicsManager::Func_2EE70,function,custom(esi=this),low,p79_game,not decompiled
 0x000FCB30,CNetSession::Func_FCB30,function,stdcall-this-on-stack,low,p79_game,not decompiled
 0x0013EF40,CVehicleAudioMgr::Func_13EF40,function,custom(eax=this),low,p79_game,not decompiled
-0x001CFF7A,MmFreeContiguousMemory,import-thunk,stdcall,high,p79_game,xboxkrnl ordinal 171
+0x001CFF7A,XPhysicalFree,func,stdcall,high,q17x,"XAPILIB: one jump through [0x36B820] (xboxkrnl ordinal 171, MmFreeContiguousMemory); callers 0x16DC0 0x237DA"
 0x0060EA28,g_raceClock.m_running,data,bool,likely,p79_game,= g_raceClock.m_running (CRaceClock +0x28; Update 0x1B5AC0 reads [ecx+0x28]); alias g_entityClockFlag retired (esc310/esc315)
 0x00197A20,ScoreTakedownEvent,function,custom progress=EDI,likely,p81_score,counters + boost + points
 0x00199BE0,ScoreComboPostB,function,custom this=ESI,likely,p81_score,Post(0x35)
@@ -3573,7 +3573,6 @@ address,name,kind,convention,confidence,source,notes
 0x000E46D0,CB3PostEventComponent::Func_E46D0,function,thiscall(ecx; index=eax; xmm2),low,p122_fe,not decompiled
 0x000EEF50,C_vt_003AB510::Func_EEF50,function,thiscall(eax),medium,p122_fe,positions m_1c sprite
 0x00082F30,C_vt_003ABFD4::Func_82F30,function,thiscall(eax; i=ecx),medium,p122_fe,shows a volume/option value on the sound menu
-0x004088DC,g_fe_4088DC,data,float,low,p122_fe,32.0f
 0x00571F40,g_fe_571F40,data,float,low,p122_fe,x anchor of C_vt_003AB510 sprite
 0x00464634,g_feTexture464634,data,CTexture*,low,p122_fe,image texture of CB3PostEventComponent items
 0x00464650,g_feTexture464650,data,CTexture*,low,p122_fe,icon texture of CB3PostEventComponent items
@@ -4122,7 +4121,7 @@ address,name,kind,convention,confidence,source,notes
 0x00151490,CTrackAudio::Func_151490,function,custom-pos-eax-flag-cl-stack-this-t,high,p201_aud,starts the car-alarm style one-shot (bank sound 0x4ED677740EA40000)
 0x00149DB0,EngineListenerResponse,function,stdcall-eax-ebx-edi,medium,p201_aud,doppler/distance pitch+gain of a vehicle sound slot via curve at slot+0x9C
 0x001432A0,CSoundCurve::EvalPitch,function,custom-edx-xmm0-stack,low,p201_aud,not decompiled; called by 0x149DB0
-0x005A8558,g_audio5A8558,data,,low,p201_aud,.data float 0.0 take-loop fade point
+0x005A8558,krTakeFade,data,,medium,p201_aud,q18x: const float worked out at start-up (3.0 - g_audio3EC22C); second at which the take loop's fade starts (was g_audio5A8558)
 0x003EC22C,g_audio3EC22C,data,,low,p201_aud,.data float 2.0 take-loop fade length
 0x00417FE0,g_uiSplitLeft,data,,medium,p198_cg1,CMatrix 4x4 de Casteljau t=0.5 left-half matrix used by UiItemSplit 0x1C09E0
 0x00418020,g_uiSplitRight,data,,medium,p198_cg1,CMatrix 4x4 de Casteljau t=0.5 right-half matrix used by UiItemSplit 0x1C09E0
@@ -5655,7 +5654,7 @@ address,name,kind,convention,confidence,source,notes
 0x00078DD0,CScreenView2A08::Func_78DD0,function,custom(this=EBX;value=EAX),medium,p475_mix,screen setup: unlocked cars + per-region tracks + menu build
 0x0056D6B0,g_fe_56D6B0,data,none,medium,p474_mix,per-column SBoardStyle[5] 0x40 apart
 0x0044D0CC,g_trackOpen,data,none,medium,p474_mix,per track variant open flag (already declared in C_vt_003ABECC.cpp)
-0x000A4220,OnlineArrowsDraw,function,cdecl,medium,p480_mix,row arrow-pair draw callback (two 9x11 icons; UV rects 2 and 3 of g_feIconUVs)
+0x000A4220,OnlineArrowsDraw,function,cdecl,medium,p480_mix,row arrow-pair draw callback (two 9x11 icons; UV rects 2 and 3 of g_iconRects)
 0x004D4234,g_c518Clock,data,,low,p480_mix,millisecond counter read by C_vt_003AB518::Func_C36F0 (inside g_game input block)
 0x0041A4F8,g_engineIdleTune,data,float[2],medium,p483_mix,"16.0 idle rpm jitter, 0.1 idle margin (CGearbox::Step 0x121560)"
 0x00463B78,g_fe_463B78,data,,low,p482_fe,CgsID second pair next to g_fe_463B70 (DRIFT/DCDP2VEH car id)
@@ -6499,3 +6498,5 @@ address,name,kind,convention,confidence,source,notes
 0x0041D110,g_aSslUnused,data,int[16],guess,p4x,EA online SDK .bss: 64 bytes without a reference between cryptarc4's and protossl's zero data
 0x0031AB43,XOnlineFriendsStartup,func,stdcall,high,p4x,XDK xonlines.lib xonline.obj (203 fixed bytes equal; tools/libmatch.py)
 0x003392ED,XNetDnsRelease,func,stdcall,high,p4x,XDK xonlines.lib xnet.obj (203 fixed bytes equal; tools/libmatch.py)
+0x00409880,g_barTipWidth,data,float,high,q17x,"12.5f, x of the bar tip's size (read at 0xFB94A; never written)"
+0x00409884,g_barHeight,data,float,high,q17x,"14.0f, y of the bar tip's size; probably one CVec2 with 0x409880"

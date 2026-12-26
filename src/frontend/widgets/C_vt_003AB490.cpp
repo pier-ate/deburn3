@@ -772,7 +772,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         w->m_14 = spr;
         CVec2 at(krTitleTop, krOutNameTopY + extra);
         ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white, g_feArrowTexture[2],
-                                     &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
+                                     &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
         break;
     }
     case 0:
@@ -814,8 +814,8 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CVec2 at(krHeadingSmallArrowSpanX, krSecondArrowOriginYA);
         // m33x: the texture as a plain argument, like case 4 (21 -> 0; no icons / img locals)
         ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white,
-                                     g_feArrowTexture[icon], &g_feIconUVs[0].uv0,
-                                     &g_feIconUVs[0].uv1, 0);
+                                     g_feArrowTexture[icon], &g_iconRects[0].uv0,
+                                     &g_iconRects[0].uv1, 0);
         break;
     }
     }
@@ -904,7 +904,7 @@ void CB3HeadingComponent::Slot0(int arg)
             CVec2 size(krArrowSize, krArrowSize);
             CVec2 pv(0.0f, 0.0f);
             CVec2 at(krLeftArrowX, krArrowsRowY);
-            const CFeUVRect *uv = &g_feIconUVs[0];
+            const CFeUVRect *uv = &g_iconRects[0];
             CTexture *tex = g_feTexture46468C[Raw < signed char > (0x26)];
             ((CFeSprite *) m_14)->SetImage(&at, &pv, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
             Raw < char > (0x27) = 0;

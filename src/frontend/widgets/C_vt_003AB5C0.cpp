@@ -155,12 +155,12 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
             CVec2 imgSize(krIconWidth, krIconHeight);
             CVec2 imgPos(iconX, textY);
             ((CFeSprite *)m_10)->SetImage(&imgPos, &kHalfPivot, &imgSize, &c1,
-                                          *(CTexture **)((char *)&g_carSlots + 0x6A4), &g_feIconUVs[0].uv0,
-                                          &g_feIconUVs[0].uv1, 0);
+                                          *(CTexture **)((char *)&g_carSlots + 0x6A4), &g_iconRects[0].uv0,
+                                          &g_iconRects[0].uv1, 0);
         }
         {
-            CVec2 uvA(g_feIconUVs[0].uv0.x, g_feIconUVs[0].uv1.y);
-            CVec2 uvB(g_feIconUVs[0].uv1.x, g_feIconUVs[0].uv0.y);
+            CVec2 uvA(g_iconRects[0].uv0.x, g_iconRects[0].uv1.y);
+            CVec2 uvB(g_iconRects[0].uv1.x, g_iconRects[0].uv0.y);
             CVec2 imgSize(krIconWidth, krIconHeight);
             CVec2 imgPos(krMenuTotalWidth - iconX, textY);
             ((CFeSprite *)m_14)->SetImage(&imgPos, &kHalfPivot, &imgSize, &c1,

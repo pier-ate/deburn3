@@ -665,7 +665,7 @@ void COnlineScreen3ABE74::Slot0()
         if (g_game.input.MenuBack(0)) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             JoinPlayBack();
             return;
@@ -673,7 +673,7 @@ void COnlineScreen3ABE74::Slot0()
         if (g_game.input.MenuPressed10(0)) {
             g_feFade.m_result = 0x24;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
@@ -717,7 +717,7 @@ void COnlineScreen3ABE74::Slot0()
         if (g_game.input.MenuPressed10(0)) {
             g_feFade.m_result = 0x24;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
@@ -775,7 +775,7 @@ void COnlineScreen3ABE74::Slot0()
                 return;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
@@ -801,7 +801,7 @@ void COnlineScreen3ABE74::Slot0()
                 g_feFade.m_result = 0x2D;
             startTail:
                 g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = 3;
                 PlayFeStartSound();
                 return;

@@ -102,7 +102,7 @@ extern const char g_lobbyRequestData[];         // 0x003830E0
 #include <math.h>
 #include <stdio.h>
 #include "vehicle/collisionhull.h"      // Vec4Min (inline-asm componentwise min)
-#include "frontend/C_vt_003AB5D8.h"     // CFeSprite, g_feIconUVs
+#include "frontend/C_vt_003AB5D8.h"     // CFeSprite, g_iconRects
 #include "frontend/screenmgr.h"         // g_feFade
 #include "hud/awardswidget.h"
 #include "frontend/fetextures.h"        // g_feTexture46469C
@@ -259,7 +259,7 @@ bool FewerThanHalfFlagged(void *ctx, int id);           // 0xFEEA0 (src/net/net_
 // fade phase and timer restart, and the start cue played once.
 static __forceinline void LobbyStartForward(int result, bool flag)
 {
-    float restart = g_fe_557838;
+    float restart = g_feFadeDuration;
     g_feFade.m_result = result;
     g_feFade.m_startFlag = flag;
     g_feFade.m_timer = restart;
@@ -1558,7 +1558,7 @@ void OnlineCheckLobbyReady()
         g_widgetMgr.m_w0E70.Func_CCC90();
         g_feFade.m_result = 0x1E;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
         g_sfx.Func_141440();
@@ -1708,13 +1708,13 @@ void CB3OnlineLobbyPage::Func_A1AC0()
         }
         if (i == 3) {
             RawAt<CVec2>(this, 0x960) = CVec2(krVoiceIconWidth, krVoiceIconHeight);
-            CopyUV(RawAt<CFeUVRect>(this, 0x970), g_feIconUVs[4]);
+            CopyUV(RawAt<CFeUVRect>(this, 0x970), g_iconRects[4]);
         } else if (i == 4) {
             RawAt<CVec2>(this, 0x9A0) = CVec2(krReadyIconWidth, krReadyIconHeight);
-            CopyUV(RawAt<CFeUVRect>(this, 0x9B0), g_feIconUVs[1]);
+            CopyUV(RawAt<CFeUVRect>(this, 0x9B0), g_iconRects[1]);
         } else if (i == 5) {
             RawAt<CVec2>(this, 0x9E0) = CVec2(krHostPixelWidthPixels, krHintArrowHeight);
-            CopyUV(RawAt<CFeUVRect>(this, 0x9F0), g_feIconUVs[2]);
+            CopyUV(RawAt<CFeUVRect>(this, 0x9F0), g_iconRects[2]);
         }
         RawAt<CVec4>(this, 0x890 + 0x40 * i) = g_feFade.colour;
         RawAt<int>(this, 0x8C0 + 0x40 * i) = (int)g_feTexture46469C;
@@ -1731,7 +1731,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
     RawAt<CVec2>(this, 0xEF0) = CVec2(krTitleIconWidth, krTitleIconHeight);
     RawAt<CVec4>(this, 0xEE0) = g_feFade.colour;
     RawAt<int>(this, 0xF10) = (int)g_feTexture46469C;
-    CopyUV(RawAt<CFeUVRect>(this, 0xF00), g_feIconUVs[8]);
+    CopyUV(RawAt<CFeUVRect>(this, 0xF00), g_iconRects[8]);
     RawAt<CVec2>(this, 0xEF8) = CVec2(0.5f, 0.5f);
     RawAt<CVec4>(this, 0xEB0) = g_feFade.colour;
     RawAt<float>(this, 0xED0) = 24.0f;
@@ -1759,27 +1759,27 @@ void CB3OnlineLobbyPage::Func_A1AC0()
         VIEW->icons[r].i[0].size = CVec2(13.0f, 15.0f);
         VIEW->icons[r].i[0].colour = g_feFade.colour;
         VIEW->icons[r].i[0].tex = (void *)g_feTexture46469C;
-        CopyUV(VIEW->icons[r].i[0].uv, g_feIconUVs[5]);
+        CopyUV(VIEW->icons[r].i[0].uv, g_iconRects[5]);
         VIEW->icons[r].i[0].pivot = CVec2(0.5f, 0.5f);
         VIEW->icons[r].i[1].size = CVec2(10.0f, 16.0f);
         VIEW->icons[r].i[1].colour = g_feFade.colour;
         VIEW->icons[r].i[1].tex = (void *)g_feTexture46469C;
-        CopyUV(VIEW->icons[r].i[1].uv, g_feIconUVs[6]);
+        CopyUV(VIEW->icons[r].i[1].uv, g_iconRects[6]);
         VIEW->icons[r].i[1].pivot = CVec2(0.5f, 0.5f);
         VIEW->icons[r].i[2].size = CVec2(21.0f, 16.0f);
         VIEW->icons[r].i[2].colour = g_feFade.colour;
         VIEW->icons[r].i[2].tex = (void *)g_feTexture46469C;
-        CopyUV(VIEW->icons[r].i[2].uv, g_feIconUVs[4]);
+        CopyUV(VIEW->icons[r].i[2].uv, g_iconRects[4]);
         VIEW->icons[r].i[2].pivot = CVec2(0.5f, 0.5f);
         VIEW->arrow[r].size = CVec2(20.0f, 22.0f);
         VIEW->arrow[r].colour = g_feFade.m_white;
         VIEW->arrow[r].tex = *(void **)&g_fe_464618;
-        CopyUV(VIEW->arrow[r].uv, g_feIconUVs[0]);
+        CopyUV(VIEW->arrow[r].uv, g_iconRects[0]);
         VIEW->arrow[r].pivot = CVec2(0.5f, 0.5f);
         VIEW->bar[r].icon.size = CVec2(krBarIconWidth, krBarIconHeight);
         VIEW->bar[r].icon.colour = g_feFade.colour;
         VIEW->bar[r].icon.tex = (void *)g_feTexture46469C;
-        CopyUV(VIEW->bar[r].icon.uv, g_feIconUVs[7]);
+        CopyUV(VIEW->bar[r].icon.uv, g_iconRects[7]);
         VIEW->bar[r].icon.pivot = CVec2(0.0f, 0.0f);
         VIEW->bar[r].pivot40 = CVec2(0.5f, 0.5f);
         VIEW->bar[r].m_48 = 0;
@@ -2817,9 +2817,9 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
         {
             SOnlineIconCtx ic;
             ic.size = CVec2(krHintArrowWidth, krHintArrowHeight);
-            ic.uv0 = g_feIconUVs[2].uv0;
+            ic.uv0 = g_iconRects[2].uv0;
             ic.colour.v = g_feFade.colour.v;
-            ic.uv1 = g_feIconUVs[2].uv1;
+            ic.uv1 = g_iconRects[2].uv1;
             ic.texture = g_feTexture46469C;
             ic.pivot = CVec2(0.0f, 0.5f);
             spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
@@ -2839,9 +2839,9 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
             at.x += 10.0f;
             SOnlineIconCtx ic;
             ic.size = CVec2(krHintArrowWidth, krHintArrowHeight);
-            ic.uv0 = g_feIconUVs[3].uv0;
+            ic.uv0 = g_iconRects[3].uv0;
             ic.colour.v = g_feFade.colour.v;
-            ic.uv1 = g_feIconUVs[3].uv1;
+            ic.uv1 = g_iconRects[3].uv1;
             ic.texture = g_feTexture46469C;
             ic.pivot = CVec2(1.0f, 0.5f);
             spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);

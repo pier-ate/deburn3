@@ -1,6 +1,5 @@
 // Front-end car-select screen TU (config/tu_split.csv tu 189, 0x73CE0-0x74750; headers
 // H1 H2 H3 H5 H4 H6). Placeholder names.
-#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -46,7 +45,7 @@ inline float UnplacedConstants195(float r) { return r * krPopupWidth; }
 #include "frontend/felist.h"
 #include "frontend/feicons.h"
 #include "net/fesprites.h"
-#include "frontend/C_vt_003AB5D8.h"       // g_feIconUVs, g_feArrowTexture
+#include "frontend/C_vt_003AB5D8.h"       // g_iconRects, g_feArrowTexture
 #include "frontend/fesprite.h"          // Draw2DImage
 
 // ---- screens_007.cpp until q2x (tools/filemerge.py) ----
@@ -195,7 +194,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     if (w->Raw<CFeListPos *>(0xC)->pos == 0)
         colour = g_feFade.m_highlight;
     StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), CVec2(w->Raw<float>(0x48), y), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour,
-                  g_feArrowTexture[0], &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
+                  g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     float y2 = (float)(w->Raw<char>(0x58) - 1) * g_fe_5718AC + w->Raw<float>(0x40);
@@ -203,7 +202,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feFade.m_highlight;
     StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), CVec2(w->Raw<float>(0x48), y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2,
-                  g_feArrowTexture[0], &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
+                  g_feArrowTexture[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     w->Raw<CFeSpriteDef *>(0x38) = StartNewSprite(tex, layer);
     StartSlideBar(w, 0.0f);
 }
@@ -318,7 +317,7 @@ void C_vt_003ABEBC::Slot0()
             g_feFade.m_pad = g_game.input.m_b38;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
@@ -327,7 +326,7 @@ void C_vt_003ABEBC::Slot0()
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         PlayFeBackSound();
         return;

@@ -43,12 +43,14 @@ inline float UnplacedConstants135(float r) { return r * krPopupWidth; }
 #include "cg1/statemachine.h"
 
 bool Func_1E5C0(SProfileRecord *record, int skip);     // 0x1E5C0 (profile_001.cpp)
-extern char  g_eventDb4D1FE8_[];        // 0x004D1FE8 (pointer to the event database)
-extern char  g_fe550886_[];             // 0x00550886 (bool: online / link play)
-extern char  g_fe5501F4_[];             // 0x005501F4 (int)
-extern char  g_fe44CFC0_[];             // 0x0044CFC0 (int: profile serial the list was built for)
-extern char  g_sfx411BE4_[];            // 0x00411BE4 (int)
-extern char  g_sfx411C15_[];            // 0x00411C15 (bool)
+// q17x: places in the big objects (they were objects of their own, which nothing else wrote or read).
+extern int   g_profileResets;           // 0x0044CFC0 (game/gameobj.cpp)
+#define g_eventDb4D1FE8_ ((char *)&g_game + 0x2AE48)        // 0x004D1FE8 (pointer to the event database)
+#define g_fe550886_      ((char *)&g_widgetMgr + 0x956)     // 0x00550886 (bool: online / link play)
+#define g_fe5501F4_      ((char *)&g_widgetMgr + 0x2C4)     // 0x005501F4 (int)
+#define g_fe44CFC0_      (&g_profileResets)                 // the profile serial the list was built for
+#define g_sfx411BE4_     ((char *)&g_soundMgr + 0x68D4)     // 0x00411BE4 (int)
+#define g_sfx411C15_     ((char *)&g_soundMgr + 0x6905)     // 0x00411C15 (bool)
 #define g_viewSlot4CFAD0_ IN_OBJECT(g_game, 0x28930, CViewSlot *)  // 0x004CFAD0 (view slot 0)
 
 #define ER_(T, off) (*(T *)((char *)&g_eventRequest + (off)))

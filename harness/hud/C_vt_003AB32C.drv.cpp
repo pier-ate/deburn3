@@ -5,7 +5,7 @@
 #include "core/conv.h"
 
 CB3Game       g_game;
-float          g_hudGridRight, g_hudGridLeft;
+float          g_hudGridBottom, g_hudGridTop;
 CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;

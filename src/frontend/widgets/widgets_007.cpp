@@ -1391,10 +1391,6 @@ extern int  g_feArrowsEnabled;                // 0x004A1D70 (the `a` of the last
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-extern const int g_modeTextIds3[20] = {                  // 0x0039FB60
-    2877, 2878, 2879, 2880, 2881, 2882, 2883, 2884, 2885, 2886, 2887, 2888, 2889, 2890, 2891, 2892, 2893, 2894, 2895,
-    2896,
-};
 extern const float g_k3A1A00 = 120.0f;                   // 0x003A1A00
 UTF16 g_feRowNames[5][9];                                // 0x004688B8
 int g_feArrowsEnabled;                                   // 0x004A1D70

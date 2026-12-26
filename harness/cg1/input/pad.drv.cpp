@@ -4,7 +4,7 @@
 #include "cg1/xinputpad.h"
 #include "game/input.h"
 extern const float g_k3A69C4;
-extern const float g_k3A69B4 = 0.2f;    // 0x003A69B4
+extern const float g_k3A69B4;
 #include "common/pin.h"
 
 // xapilib.lib is ordinary machine code: standard conventions; escape the pointers it is given.

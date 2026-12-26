@@ -317,7 +317,7 @@ void C_vt_003AC0F8::Func_79360()
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
@@ -331,7 +331,7 @@ void C_vt_003AC0F8::Func_79360()
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -738,8 +738,4 @@ void CMenuScreen::Reset()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const float g_k398CC0 = 240.0f;                   // 0x00398CC0
-extern const int g_optionTextIds[36] = {                 // 0x0039ED70
-    1316, 1317, 1318, 1319, 1314, 1315, 1324, 1325, 1320, 1321, 1322, 1323, 1326, 1327, 1328, 1329, 1332, 1333, 1330,
-    1331, 1338, 1339, 1340, 1341, 1334, 1335, 1336, 1337, 1346, 1347, 1344, 1345, 1342, 1343, 1348, 1349,
-};
 // ==== end of data ====

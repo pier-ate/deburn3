@@ -21,6 +21,9 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 extern "C" int __cdecl _purecall() { return 0; }
+extern const char *const g_onlineLocales[12] = {    // q18x: cg1/timer/timer.cpp has it
+    "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
+};
 
 static void (*volatile g_clob)();
 static volatile int g_sink[8];

@@ -39,9 +39,7 @@ SOnlineBoardRow g_onlineBoard[8];
 // g_fe_56D810: defined in src/frontend/screens/C_vt_003ABF04.cpp (tools/datadefs.py)
 extern char g_fe_467738[];
 // 0x8A0E0's tables (defined here: the layouts are in src/frontend/screens/C_vt_003ABF04.cpp).
-struct SFeCell { float a; float b; bool c; };
-// SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
-struct SFeStyle { CVec4 colour; CVec2 a; CVec2 b; float size; CFont *f; int m28, m2c, m30; };
+// SFeCell, SFeStyle, SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
 extern char g_fe_468678[];
 char g_gapB[64] = { 1 };
 SFeCell g_fe_467980[14];

@@ -4,7 +4,7 @@
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;                  // 0x004A71A0 (current, sub)
-float          g_hudGridRight, g_hudGridLeft;
+float          g_hudGridBottom, g_hudGridTop;
 CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;

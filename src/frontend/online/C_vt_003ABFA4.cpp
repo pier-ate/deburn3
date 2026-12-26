@@ -50,7 +50,7 @@ char *SkipBlockHeader(char *text);                      // 0x00104800 (include/v
 static __forceinline void StartBackOut()
 {
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 4;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
@@ -66,7 +66,7 @@ static __forceinline void StartBackOut()
 static __forceinline bool CancelDownload()
 {
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 4;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;

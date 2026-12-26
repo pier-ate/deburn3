@@ -53,7 +53,7 @@ static float *volatile g_ssPtr;
 #if defined(SS_GLOBALS) && defined(HARNESS_SECOND)      // (q5x) a second driver file of one link: declarations only
 extern "C" char g_screenMgrStorage[0xDD70];
 extern "C" char g_widgetMgrStorage[];
-extern float g_fe_557838;
+extern float g_feFadeDuration;
 #endif
 #if defined(SS_GLOBALS) && !defined(HARNESS_SECOND)
 extern "C" char g_screenMgrStorage[0xDD70];
@@ -73,7 +73,7 @@ CB3Game   g_game;
 #ifdef OWN_g_textBank
 CTextBank *g_textBank;
 #endif
-float      g_fe_557838;
+float      g_feFadeDuration;
 // These globals sit inside objects whose addresses escape in the game, so LTCG may not reorder
 // accesses to them (wave1-world-modes-fe.md rule 6).
 void *volatile g_ssEscape[] = { &g_sfx, &g_feFade.m_pad, &g_feFade.m_result, &g_game, &g_feFade.m_texDict.m_layers };

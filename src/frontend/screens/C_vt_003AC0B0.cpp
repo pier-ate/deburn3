@@ -77,7 +77,7 @@ void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
         g_feFade.m_result = 3;
         g_feFade.m_phase = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         PlayFeStartSound();
     } else {
         state = 1;
@@ -155,7 +155,7 @@ static __forceinline void FeLoadProfileExit(int r)
     g_feFade.m_result = r;
     g_feFade.m_phase = 3;
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     PlayFeStartSound();
 }
 
@@ -196,7 +196,7 @@ void C_vt_003AC0B0::Slot0()
         case 8:
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             PlayFeBackSound();
             break;

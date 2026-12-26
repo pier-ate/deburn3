@@ -10,7 +10,7 @@
 #include "core/rdataconst.h"
 
 // The file's own constants, in the game's order (row 539 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-const float krPressThreshold = 0.2f;                                    // 0x003A69B4, read all over the program as g_k3A69B4 (defined in frontend/widgets/C_vt_003AB4D0.cpp)
+extern const float g_k3A69B4 = 0.2f;                     // 0x003A69B4
 extern const float g_k3A69B8 = 0.95f;                    // 0x003A69B8
 extern const float g_k3A69BC = 0.05f;                    // 0x003A69BC
 extern const float g_k3A69C0 = 0.9f;                     // 0x003A69C0
@@ -20,7 +20,7 @@ const float krStickDeadZone  = 0.2f;
 extern const float g_k3A69D0 = 65535.0f;                 // 0x003A69D0
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants539(float r) { return r * krPressThreshold + r * krStickMaximum + r * krStickDeadZone; }
+inline float UnplacedConstants539(float r) { return r * krStickMaximum + r * krStickDeadZone; }
 
 
 // FUNCTION: 0x001b5000

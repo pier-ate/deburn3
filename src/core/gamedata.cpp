@@ -5,7 +5,6 @@
 // below are the ones of the headers named beside them. In the game each object lies in the .rdata / .data of the file that uses it.
 typedef unsigned __int64 CgsID;
 struct StrikeAwardDef { int a, stages, type; unsigned char flags; };    // hud/strikeout.cpp
-struct SScoreEventInfo { unsigned char message, points, variants, pad; };   // score/combo.h
 struct RwV3d { float x, y, z; };
 struct SAwardRow { unsigned char award, kind, m_02, m_03; };                // hud/strikeout.h
 struct SFxSteamKind { int stream; float m[13]; };                           // physics/corona.h
@@ -31,7 +30,6 @@ struct CStreakDef                                                           // r
     int count0, count1, f68;                                                // segments of the two rings, .. (q3x: ints, bytes at +0x5C)
     float f6C[5];
 };
-struct SStreamGroupDef { float level, volume; unsigned char exclusive, pad09[3]; };     // cg1/audioengine.h
 struct CHudSprite;
 typedef void (*HudDrawFn)(CHudSprite *spr, void *ctx);
 void HudDrawFontText(CHudSprite *spr, void *ctx);                           // 0x1C5330 cg1/render2d/render2d_005.cpp
@@ -52,14 +50,6 @@ float g_c518Heights[12] = {                              // 0x00396384
 };
 int g_c518Colours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4
 float g_hintScale[11] = { 0.0f, 1.0f, 0.84f, 0.75f, 0.25f, 0.0f, 0.24f, 0.24f, 0.0f, 0.17f, 0.8f }; // 0x00397AF8
-unsigned char g_tailgateMessage[10] = { 61, 62, 63, 68, 68, 68, 64, 64, 64, 0 }; // 0x003A4B0A
-extern const SScoreEventInfo g_scoreEvents[30] = {       // 0x003A4B40
-    { 1, 25, 0, 0 }, { 2, 25, 0, 0 }, { 3, 25, 0, 0 }, { 4, 40, 0, 0 }, { 5, 50, 2, 0 }, { 7, 50, 0, 0 },
-    { 8, 50, 4, 0 }, { 12, 50, 0, 0 }, { 13, 50, 0, 0 }, { 14, 50, 0, 0 }, { 15, 50, 0, 0 }, { 16, 50, 0, 0 },
-    { 17, 50, 0, 0 }, { 18, 50, 2, 0 }, { 20, 50, 0, 0 }, { 21, 50, 0, 0 }, { 22, 50, 0, 0 }, { 23, 50, 3, 0 },
-    { 26, 40, 2, 0 }, { 28, 40, 0, 0 }, { 29, 40, 0, 0 }, { 30, 25, 0, 0 }, { 31, 25, 0, 0 }, { 32, 25, 0, 0 },
-    { 33, 25, 0, 0 }, { 34, 25, 0, 0 }, { 35, 50, 0, 0 }, { 36, 50, 0, 0 }, { 37, 50, 2, 0 }, { 128, 0, 0, 0 },
-};
 HudDrawFn g_hudFontTextDraw = HudDrawFontText;           // 0x003A7B88
 int g_2dPrimTable[10][3] = {                             // 0x003A7C28
     { 8, 7424, 4 }, { 8, 7424, 2 }, { 6, 7424, 4 }, { 6, 7425, 4 }, { 6, 7424, 2 }, { 6, 7425, 2 }, { 5, 7424, 4 },
@@ -237,33 +227,6 @@ CStreakDef g_streakDefs[24] = {                          // 0x004182A0 (q3x: all
 };
 float g_fe_419188[2][5] = {                              // 0x00419188 (q3x: C_vt_003AB478::Setup; it was read past the end of g_trailDefs)
     { 1.0f, 1.5f, 1.5f, 8.8f, 8.0f }, { 0.5f, 1.0f, 1.0f, 8.8f, 8.0f },
-};
-SStreamGroupDef g_streamGroupDefs[150] = {               // 0x004191B0
-    { 1.0f, 0.4f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.25f, 0 }, { 1.0f, 0.5f, 0 },
-    { 1.0f, 0.45f, 0 }, { 1.0f, 0.1f, 0 }, { 1.0f, 0.9f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.5f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 1.0f, 0 }, { 1.0f, 1.2f, 0 }, { 1.0f, 0.6f, 0 }, { 1.0f, 0.35f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 0.9f, 0 },
-    { 1.0f, 0.0f, 0 }, { 1.0f, 2.0f, 1 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 0.5f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 0.45f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 1 }, { 1.0f, 3.0f, 1 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.1f, 1 },
-    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.45f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 },
-    { 1.0f, 1.0f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 0.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.4f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 1.0f, 0 }, { 1.0f, 0.95f, 0 }, { 1.0f, 0.9f, 1 }, { 1.0f, 0.45f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 0.7f, 0 },
-    { 1.0f, 0.0f, 0 }, { 1.0f, 0.5f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.5f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 0.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 0.25f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.45f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 },
-    { 1.0f, 0.0f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
-    { 1.0f, 0.25f, 0 }, { 1.0f, 0.6f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.6f, 0 }, { 1.0f, 0.15f, 0 },
-    { 1.0f, 0.25f, 0 }, { 1.0f, 0.25f, 0 }, { 1.0f, 2.0f, 1 }, { 1.0f, 0.0f, 0 }, { 1.0f, 1.0f, 1 }, { 1.0f, 0.25f, 0 },
-    { 1.0f, 0.25f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.8f, 0 }, { 1.0f, 1.0f, 1 },
-    { 1.0f, 0.3f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 },
-    { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
 };
 int g_courseEventCount[18];                              // 0x0047A088
 void (__cdecl *g_netTypeHook)(int);                      // 0x004A1EC0

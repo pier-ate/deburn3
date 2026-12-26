@@ -10,9 +10,9 @@ static void (*volatile g_stClob)();
 static volatile int g_stSink[8];
 static volatile float g_stSinkF;
 
-float            g_hudGridRight;
-float            g_hudGridLeft;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
+float            g_hudGridBottom;
+float            g_hudGridTop;
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridBottom, g_hudGridTop
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h6w: &g_textBank escaped again, as in the whole-program link (0xCD350 8 -> MATCH; esc567 had dropped it for 74 -> 68
 // while the source was still wrong).

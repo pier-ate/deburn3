@@ -36,6 +36,23 @@ extern char g_fe_467738[16];                            // 0x00467738
 struct SFeStep { int a; int b; int c; };                // 12 bytes: a = draw, b = size, c = record
 extern SFeStep g_fe_467760[9][5];                       // 0x00467760
 
+// q17x: the board's rows and columns, and the style template of its texts: one type each for every user, as SFeStep (each
+// type is part of the object's decorated name, so three types were three objects in the link).
+struct SFeCell { float a; float b; bool c; };           // 12 bytes: a = gap in front, b = size
+extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, then the extra row of 5)
+struct SFeStyle                                         // also the style part of g_fe_56D850 (0x56D870)
+{
+    CVec4    colour;                                    // +0x00
+    CVec2    a;                                         // +0x10
+    CVec2    b;                                         // +0x18
+    float    size;                                      // +0x20
+    class CFont *font;                                  // +0x24
+    int      m_28;                                      // +0x28
+    int      m_2c;                                      // +0x2C
+    int      m_30;                                      // +0x30
+};
+extern SFeStyle g_fe_56D660;                            // 0x0056D660 (its users read it as SBoardStyle / SResultStyle too)
+
 // 0x8A700 (ret 0xC): formats the number `value + 1` into dst using text `textId` as the format.
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value);
 

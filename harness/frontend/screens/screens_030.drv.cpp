@@ -19,8 +19,7 @@
 #include "game/racers.h"
 extern char g_fe_56D810[0x20];
 extern char g_fe_467738[16];
-struct SFeCell { float a; float b; bool c; };
-// SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
+// SFeCell, SFeStyle, SFeStep:frontend/online/screens_C_vt_003ABF04.h (esc491)
 SFeCell g_fe_467980[14];
 extern CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56C850[9][5];
@@ -163,7 +162,6 @@ bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssS
 // g_fe_56D810: defined in src/frontend/screens/C_vt_003ABF04.cpp (tools/datadefs.py)
 extern char g_fe_467738[];
 // SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
-struct SFeStyle { CVec4 colour; CVec2 a; CVec2 b; float size; CFont *f; int m28, m2c, m30; };
 extern char g_fe_468678[];
 char g_gapB[64] = { 1 };
 char g_gapA[64] = { 1 };

@@ -1,6 +1,5 @@
 // Front-end screen C_vt_003ABEEC (config/tu_split.csv, 0x85F70-0x86F6F).
 // Not yet decompiled: everything but Slot1 (0x86D80).
-#define OWN_g_netComms            // (b6x) config/inobject_keep.txt
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -353,7 +352,7 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
             case 0:
                 g_feFade.m_result = 6;
                 g_feFade.m_startFlag = true;
-                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = 3;
                 PlayFeStartSound();
                 return;
@@ -376,7 +375,7 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
                 s->m_left = true;
                 g_feFade.m_result = 0x4C;
                 g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = 3;
                 PlayFeStartSound();
                 return;
@@ -390,7 +389,7 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
                 s->m_left = true;
                 g_feFade.m_result = 0x4D;
                 g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_fe_557838;
+                g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = 3;
                 PlayFeStartSound();
                 return;
@@ -402,7 +401,7 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
         case 0:
             g_feFade.m_result = 6;
             g_feFade.m_startFlag = true;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
@@ -420,7 +419,7 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
             s->m_left = true;
             g_feFade.m_result = 0x4C;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
@@ -428,7 +427,7 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
             s->m_left = true;
             g_feFade.m_result = 0x4D;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
@@ -491,7 +490,7 @@ padCheck:
     if (v > 0.0f) {
         g_feFade.m_result = 6;
         g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         PlayFeBackSound();
     }
@@ -518,7 +517,7 @@ void C_vt_003ABEEC::Func_86800(int player)
     case 4:
         g_feFade.m_result = 9;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
@@ -552,7 +551,7 @@ void C_vt_003ABEEC::Func_86910(int player)
     case 4:
         g_feFade.m_result = 0xb;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
@@ -587,7 +586,7 @@ void C_vt_003ABEEC::Func_86A20(int player)
         else
             g_feFade.m_result = 7;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
@@ -624,7 +623,7 @@ void C_vt_003ABEEC::Func_86B50(int player)
         g_raceState.racerPool[0].Retire(1);
         g_feFade.m_result = 6;
         g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
@@ -653,7 +652,7 @@ void C_vt_003ABEEC::Slot0()
         if (player < 0) {
             g_feFade.m_result = 6;
             g_feFade.m_startFlag = true;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             PlayFeBackSound();
             return;

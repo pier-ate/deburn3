@@ -69,7 +69,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink521 = (int)spr + (int)ctx; 
 // ---- stand-ins for CTimeWidget::Init (0x51C70)
 #include "common/conv.h"
 
-float g_hudGridRight, g_hudGridLeft;
+float g_hudGridBottom, g_hudGridTop;
 int g_strikePipLayers[17];
 void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 

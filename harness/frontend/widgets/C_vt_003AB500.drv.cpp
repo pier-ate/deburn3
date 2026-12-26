@@ -25,7 +25,7 @@ extern const float g_k398378;
 extern const float g_k38875C;
 extern const float g_k39697C;
 extern const float g_k399654;
-extern const float g_k3A7964;
+extern const float g_k3A7964 = 30.0f;       // q18x: cg1/online/online_r545.cpp has it
 extern const float g_k3A69B4 = 0.2f;
 extern const float g_k3A69BC = 0.05f;       // m28w: as in the whole-program link (undefined it shifts 0xE8BC0's constant window by one)
 
@@ -41,7 +41,7 @@ CVec4 g_feRowColourDim, g_feRowColourHot, g_feRowColourDim2;
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
 // f42h: the two tally numbers (0x4D4960) are read through game/teamcrashtally.h's view of g_game.crashSetup2P.
 SProfileRecord *g_profile;
-float g_hudGridRight, g_hudGridLeft;  
+float g_hudGridBottom, g_hudGridTop;  
 struct CHudSprite;
 void DrawSplitBar(CHudSprite *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }
 #include "frontend/fesprite.h"
@@ -58,12 +58,12 @@ CB3Game g_game;
 extern CVec4 g_fe_4A3490;
 #define g_feTexture464650 IN_OBJECT(g_carSlots, 0x638, CTexture **)  // 0x00464650
 #define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
-CFeUVRect g_feIconUVs[16];
-// esc567 (tools/escprune.py): &g_hudGridRight and &g_hudGridLeft dropped from the escape array: 0xE5570 378 -> 370,
+CFeUVRect g_iconRects[16];
+// esc567 (tools/escprune.py): &g_hudGridBottom and &g_hudGridTop dropped from the escape array: 0xE5570 378 -> 370,
 // 0xE6320 182 -> 169, 0xE68F0 90 -> 82, no MATCH lost.
 // h6w: &g_fe_571A14 and &g_fe_5719C8 dropped together (nothing takes their address in the whole program):
 // 0xE68F0 45 -> 6, 0xE6320 81 -> 52, 0xE5570 209 -> 202, no MATCH lost.
-void *volatile g_escape500[] = { &g_feFade.m_texDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feFade.m_widgets, &g_feFade.m_strings.m_next, &g_feFade.m_nextLayer, &g_feFade.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_fe_5A3759, g_fe_74C144, &g_frontEndRequest,&g_feFade.m_selected, &g_feFade.m_caption, &g_feFade.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_feFade.m_texDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feFade.m_widgets, &g_feFade.m_strings.m_next, &g_feFade.m_nextLayer, &g_feFade.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_fe_5A3759, g_fe_74C144, &g_frontEndRequest,&g_feFade.m_selected, &g_feFade.m_caption, &g_feFade.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_iconRects };
 
 
 static void CallerA(int type, float f, int flag)

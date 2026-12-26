@@ -222,7 +222,7 @@ void C_vt_003ABEF4::Slot0()
         case 1:
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             PlayFeBackSound();
             break;
@@ -272,7 +272,7 @@ void C_vt_003ABEF4::Slot0()
         case 11:                        // "autosave will be disabled" YES: leave without saving
             g_options.autosave = false;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             if (*(bool *)((char *)&g_game + 0x2D09C)) {
                 g_feFade.m_result = 4;
                 g_feFade.m_phase = 3;

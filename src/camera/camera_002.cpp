@@ -34,7 +34,10 @@ extern const CgsID g_trackVariants[NUM_TRACKS] = {      // 0x0039EBC0
 extern const int g_trackVariantNameIds[NUM_TRACKS] = {  // 0x0039ECE0 text ids
 #include "trackvariantnameids.inc"
 };
-// 0x0039ED70 g_optionTextIds, 36 ints: still defined in frontend/screens/C_vt_003AC0F8.cpp
+extern const int g_optionTextIds[36] = {                 // 0x0039ED70
+    1316, 1317, 1318, 1319, 1314, 1315, 1324, 1325, 1320, 1321, 1322, 1323, 1326, 1327, 1328, 1329, 1332, 1333, 1330,
+    1331, 1338, 1339, 1340, 1341, 1334, 1335, 1336, 1337, 1346, 1347, 1344, 1345, 1342, 1343, 1348, 1349,
+};
 extern const int g_trackNameIds[NUM_TRACKS] = {         // 0x0039EE00 text ids, GetTrackNameId
 #include "tracknameids.inc"
 };

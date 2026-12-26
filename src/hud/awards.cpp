@@ -96,7 +96,7 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
     {
         CHudSprite *bar = m_bar;
         CVec2 size(width, krHudPanelGap);
-        float texScale = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+        float texScale = 19.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
         float *uv = &bar->u;
         uv[0] = 0.0f;
         uv[1] = texScale / size.x * size.y;
@@ -182,7 +182,8 @@ void CB3HUDTakedowns::Refresh()
 
     const wchar_t *name = g_textBank->strings[g_awardNames[next]];
     int threshold = m_progress->thresholds[next];
-    float height = m_pulse * g_k3A7F34 * g_k3A7F34 + g_k3A7950;
+    float height = m_pulse * g_k3A7F34;                 // two statements: in one, VC folds 10 * 10 (q19x)
+    height = height * g_k3A7F34 + g_k3A7950;
     char at[13] = " AWARDED AT ";
     wchar_t wideAt[16];
     Utf8ToUnicode(at, wideAt, 15);

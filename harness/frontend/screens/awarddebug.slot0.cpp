@@ -11,11 +11,11 @@
 
 static void (*volatile g_s0Clob)();
 static volatile int g_s0Sink[8];
-float g_fe_557838;
+float g_feFadeDuration;
 bool g_fe_4A1D44;
 CB3Game g_game;                 // 0x004A71A0 (Slot0 reads g_game.input.m_b38)
 void *volatile g_s0Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_pad, &g_feFade.m_result,
-                                &g_fe_557838, &g_fe_4A1D44, &g_sfx, &g_game };
+                                &g_feFadeDuration, &g_fe_4A1D44, &g_sfx, &g_game };
 
 // 0x1BFD0: record=EAX (kept), calls out.
 void Profile_1BFD0(SProfileRecord *record)

@@ -208,7 +208,7 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
     if (RawAt<bool>(screen, 0x20) && RawAt<short>(player, 0x58) != 0) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         PlayFeBackSound();
     }
@@ -216,7 +216,7 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
@@ -226,7 +226,7 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
         int player0 = g_game.input.m_b38;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         g_feFade.m_pad = player0;
         PlayFeStartSound();
@@ -260,7 +260,7 @@ void COnlineScreen3ABF84::PollPrompts()
     if (answer == 4) {
         g_feFade.m_result = 0x42;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
@@ -415,7 +415,7 @@ void COnlineScreen3ABF84::Func_8AC70(const COnlinePlayerInput *player)
         int pad = g_game.input.m_b38;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         g_feFade.m_pad = pad;
         PlayFeStartSound();
@@ -432,7 +432,7 @@ void BoardShow2()
         MarkPlayersPending2();
     g_feFade.m_result = 0x41;
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 3;
     PlayFeStartSound();
 }
@@ -453,7 +453,7 @@ void COnlineScreen3ABF84::Func_8B0B0()
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
     }

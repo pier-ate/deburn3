@@ -64,7 +64,7 @@ void CB3ScrollVSelectComponent::Func_E3140(int row)
 }
 float g_fe_5718E0, g_fe_57191C, g_fe_571970, g_fe_57190C, g_fe_571950, g_fe_5718C8, g_fe_5718AC;  
 float     g_barHeight;                  // 0x00409884
-CFeUVRect g_feIconUVs[16];              // 0x00557700
+CFeUVRect g_iconRects[16];              // 0x00557700
 // 0xFB900 DrawFeBar / 0x1C1A60 Draw2DImage: only their addresses are stored.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_fe_5718E0 = (float)(int)ctx; }

@@ -43,7 +43,7 @@ const float krBarScale = 0.6f;
 #include "render/graphicsmgr.h"
 #include "core/inobject.h"
 #include "core/rdataconst.h"
-#include "frontend/C_vt_003AB5D8.h"       // CFeSprite, g_feIconUVs
+#include "frontend/C_vt_003AB5D8.h"       // CFeSprite, g_iconRects
 #include "frontend/menudesc.h"
 #include "core/vec2init.h"
 #include "cg1/wstring.h"

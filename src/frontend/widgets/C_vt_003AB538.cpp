@@ -1065,7 +1065,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
 
     // Events unlocked and gold medals come from the live tables of the applied profile.
     ApplyProfile(rec);
-    int events = g_calculatedData.m_numCrashesUnlocked + g_calculatedData.m_numEventsUnlocked;
+    int events = g_calculatedData.m_numEventsUnlocked + g_calculatedData.m_numCrashesUnlocked;     // q17x: in the game's order (0xD25A2 0x44D15C, 0xD25A7 0x44D160)
     UTF16 *out = &Raw<UTF16>(0x58C);
     if (events < 0) {
         events = -events;

@@ -177,7 +177,7 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 
 // being hoisted into EBX: 290 -> 224; `!c ? -1 : pad` is the game's arm order: 83); (2) PlayFeBackSound() inside each of the
 // three arms (select, Button12, back) instead of once after the chain: the game's arms each load the sound flag, VC merges
 // the identical tails itself and the arms then share the stores like the game (224 -> 91); statement order inside an arm
-// changes nothing (VC reorders the stores); left: the game hoists `movss xmm0,[g_fe_557838]` and `mov al,[g_sfx.m_backStarted]`
+// changes nothing (VC reorders the stores); left: the game hoists `movss xmm0,[g_feFadeDuration]` and `mov al,[g_sfx.m_backStarted]`
 // above the arm's stores (select: before `mov [esi+5c],1`), ours loads them after (and puts g_feFade.m_result = 1 first);
 // esc523 389 -> 321: the pad index is a named char local reused by the toggle's
 // `m_b3b[player] ? padIndex : -1` (char result, `or al,0xff; movsx`), the toggle and SetItem flag re-read padSwitch[slot]
@@ -220,7 +220,7 @@ void C_vt_003AC0D0::Slot0()
     if (pad->menu.rep[MENU_SELECT].pressed) {
         m_accepted = true;
         g_feFade.m_pad = g_game.input.m_b38;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
@@ -229,14 +229,14 @@ void C_vt_003AC0D0::Slot0()
         // the sound in each mode arm (see the note: the arms join the select arm's tail at different points)
         if (m_mode == 0) {
             g_feFade.m_phase = 4;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_pad = g_game.input.m_b38;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             PlayFeBackSound();
         } else {
             g_feFade.m_phase = 4;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_result = 6;
             g_feFade.m_startFlag = true;
             PlayFeBackSound();
@@ -245,7 +245,7 @@ void C_vt_003AC0D0::Slot0()
         m_accepted = true;
         g_menuFlow.Notify(0x4A, 0);
         g_feFade.m_result = 3;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         g_feFade.m_startFlag = false;
         PlayFeBackSound();

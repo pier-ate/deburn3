@@ -1150,6 +1150,10 @@ static const CFeIdPair kKbShiftIcon = { 1, 0 };
 static const CFeIdPair kKbCapsLockIcon = { 2, 0 };
 static const CFeIdPair kKbSymbolsIcon = { 3, 0 };
 static const CFeIdPair kKbAccentsIcon = { 4, 0 };
+// (q18x) both tables behind the pairs, in the game's order
+extern const SFeKeyIds g_fePageIds = {                   // 0x003973C4
+    { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 }, { 3, 9 }, { 4, 2 }, { 4, 8 }, { 4, 12 }, { 4, 14 }, { 2, 11 },
+};
 extern const char kKbIconTexture[4][9] = { "TButton", "TButton", "Buttons", "Buttons" };     // 0x00397414
 
 static __forceinline int KeyIndex(const CFeIdPair &key) { return key.type * 15 + key.index; }
@@ -1308,9 +1312,6 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-extern const SFeKeyIds g_fePageIds = {                   // 0x003973C4
-    { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 }, { 3, 9 }, { 4, 2 }, { 4, 8 }, { 4, 12 }, { 4, 14 }, { 2, 11 },
-};
 extern const char g_feKbCursor[2] = { 124, 0 };          // 0x003AC6C8
 SVec4Init g_feKeyHighlightData = { 0.39215687f, 0.07058824f, 0.101960786f, 1.0f }; // 0x00407930
 SVec4Init g_feKbIconColourData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x00407950

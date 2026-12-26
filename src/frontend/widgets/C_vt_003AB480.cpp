@@ -35,8 +35,8 @@
 #include "cg1/fenode.h"
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"                // Draw2DImage
-#include "frontend/C_vt_003AB5D8.h"       // g_feIconUVs, g_feArrowTexture
-#include "hud/hudwidget.h"                // CHudSprite::SetPromptText, g_hudGridRight/Left
+#include "frontend/C_vt_003AB5D8.h"       // g_iconRects, g_feArrowTexture
+#include "hud/hudwidget.h"                // CHudSprite::SetPromptText, g_hudGridBottom/Left
 #include "core/textbank.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"      // g_feFade.m_selected
 #include <float.h>
@@ -117,6 +117,7 @@ void CB3EventSummaryComponent::Init()
 extern SVec2Init g_fe_407010Data;  // 0x00407010 (.data (1.2, 1.2): the row texts' scale numerator)
 #define g_fe_407010 ((CVec2 &)g_fe_407010Data)
 static const signed char kRowIcon[4] = { 14, 15, 16, 0 };          // 0x396668
+static const signed char kRacerOrder[4] = { 2, 1, 0, 0 };          // 0x39666C
 static const signed char kRowPrompt[4] = { 1, 2, 3, 0 };           // 0x396670
 static const int kRowString[6] = { 0x2e4, 0x2e5, 0x2e6, 0xc1c, 0xc1d, 0xc1e };   // 0x396674 (the last three: Show's row values, 0x396680)
 // p5x: Show's two blank row captions are constant arrays in the game, behind the tables.
@@ -128,7 +129,7 @@ extern const wchar_t kRowBlank[] = L" ";                            // 0x003966A
 static __forceinline void SetSplitBar(CFeSpriteDef *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
                                       const CVec4 &colour)
 {
-    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float inv = 1.0f / size.x;
     float kx = k * 38.0f;
     float ky = k * 19.0f;
@@ -191,8 +192,8 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     CFeSpriteDef *icon = (CFeSpriteDef *)item->m_0C;
     ((struct CTexture **)icon)[0x30 / 4] = g_feArrowTexture[kRowIcon[index]];
     ((int *)icon)[0x34 / 4] = 0;
-    icon->invSize = g_feIconUVs[0].uv0;
-    *(CVec2 *)&icon->m_28 = g_feIconUVs[0].uv1;
+    icon->invSize = g_iconRects[0].uv0;
+    *(CVec2 *)&icon->m_28 = g_iconRects[0].uv1;
     {
         CVec2 iconSize(krMedalSize, krMedalSize);
         CVec2 iconPivot(0.5f, 0.5f);
@@ -328,8 +329,6 @@ static __forceinline CFeSpriteDef *FeAllocInline(int parent, int layer)
     *(int *)spr->m_38 = parent;
     return spr;
 }
-
-static const signed char kRacerOrder[4] = { 2, 1, 0, 0 };   // 0x39666C
 
 #define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 

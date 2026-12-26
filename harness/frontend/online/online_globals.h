@@ -11,7 +11,7 @@ CB3Game   g_game;
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
 #pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
-float      g_fe_557838;
+float      g_feFadeDuration;
 #include "core/inobject.h"
 #include "frontend/fefade.h"
 #define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560

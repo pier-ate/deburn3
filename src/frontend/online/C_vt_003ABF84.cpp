@@ -181,9 +181,7 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850 (callback; only its address is stored)
 
 // The board's cell and step tables (same layouts as src/frontend/screens/C_vt_003ABF04.cpp).
-struct SFeCell { float a; float b; bool c; };                   // 12 bytes
-extern SFeCell g_fe_467980[14];                                 // 0x00467980
-// g_fe_467760 0x00467760 (SFeStep[9][5]): frontend/online/screens_C_vt_003ABF04.h
+// g_fe_467760 0x00467760 (SFeStep[9][5]), g_fe_467980 0x00467980: frontend/online/screens_C_vt_003ABF04.h
 extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
 extern char g_fe_467738[16];                                    // 0x00467738
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
@@ -305,7 +303,6 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
 // The board's cell text (row, column), the per-column prompt styles, and the first style they copy.
 extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
 extern SBoardStyle g_fe_56D6B0[5];                              // 0x0056D6B0 (0x40 bytes apart)
-extern SBoardStyle g_fe_56D660;                                 // 0x0056D660
 struct SPromptOwner;
 struct SPromptText;
 void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf, const SPromptOwner *owner,
@@ -329,7 +326,7 @@ static __forceinline void CopyBoardStyle(SBoardStyle &s, const SBoardStyle &t)
 // reference for both let VC drop the template's m_10 / m_20 / text stores, which the game keeps.
 static __forceinline void FillBoardStyle(int column, const UTF16 *text, float size)
 {
-    CopyBoardStyle(g_fe_56D6B0[column], g_fe_56D660);
+    CopyBoardStyle(g_fe_56D6B0[column], *(const SBoardStyle *)&g_fe_56D660);
     CVec2 centre(1.0f, 0.5f);
     *(int *)&g_fe_56D6B0[column].m_10 = *(const int *)&centre.x;
     *(int *)&g_fe_56D6B0[column].m_14 = *(const int *)&centre.y;

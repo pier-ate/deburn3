@@ -191,7 +191,7 @@ void Func_77BC0()
     w->m_handle = (int)spr;
     CVec2 pos(0.0f, 64.0f);
     spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, (CTexture *)g_carSlots.m_image,
-                  &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
+                  &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
     w->FadeTo(-1.0f);
     w->Func_BA1C0(-1.0f);
     const char *name = (const char *)g_carSlots.m_image + 0x48;

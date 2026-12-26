@@ -239,8 +239,6 @@ int CompareResultEntries(const void *pa, const void *pb)
 // The results board's layout (0x759F0): the cell columns of the first row, the text style of the
 // score cell and the board's text box. The session's mode object (g_session+0x1B8) is reached through
 // its vtable (slots 6, 38, 40 and 62 are not named yet).
-struct SFeCellRaw { float x, y, z; };
-extern SFeCellRaw g_fe_467980[14];      // 0x00467980 (ABF04: 9 cells, then the extra row of 5)
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 struct SResultStyle                     // 0x56D660 (read) / 0x56D730 (written): the ABF04 SFeStyle
 {
@@ -254,7 +252,7 @@ struct SResultStyle                     // 0x56D660 (read) / 0x56D730 (written):
 };
 extern struct SBoardStyle g_fe_56D6B0[];  // 0x0056D6B0
 #define g_fe_56D730 IN_OBJECT(g_fe_56D6B0, 0x80, SResultStyle *)  // 0x0056D730
-extern SResultStyle g_fe_56D660;
+#define g_resultStyle (*(const SResultStyle *)&g_fe_56D660)     // 0x0056D660, the template (frontend/online/screens_C_vt_003ABF04.h)
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 struct SPromptOwner;
 struct SPromptText;
@@ -335,15 +333,15 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
                 n++;
         *(int *)&g_fe_56D810[8] = g_numLocalRacers + n + 1;
     }
-    g_fe_467980[0].x = 0.0f;
-    g_fe_467980[1].x = krCellGap; g_fe_467980[2].x = krCellGap; g_fe_467980[3].x = krCellGap; g_fe_467980[4].x = krCellGap;
-    g_fe_467980[5].x = krCellGap; g_fe_467980[6].x = krCellGap; g_fe_467980[7].x = krCellGap; g_fe_467980[8].x = krCellGap;
-    g_fe_467980[9].y = krNameColumnWidth;
-    g_fe_467980[9].x = krFirstColumnIndent;
-    g_fe_467980[10].y = krPlaceColumnWidth;
-    g_fe_467980[10].x = krColumnGap;
-    g_fe_467980[11].y = krScoreColumnWidth;
-    g_fe_467980[11].x = krColumnGap;
+    g_fe_467980[0].a = 0.0f;
+    g_fe_467980[1].a = krCellGap; g_fe_467980[2].a = krCellGap; g_fe_467980[3].a = krCellGap; g_fe_467980[4].a = krCellGap;
+    g_fe_467980[5].a = krCellGap; g_fe_467980[6].a = krCellGap; g_fe_467980[7].a = krCellGap; g_fe_467980[8].a = krCellGap;
+    g_fe_467980[9].b = krNameColumnWidth;
+    g_fe_467980[9].a = krFirstColumnIndent;
+    g_fe_467980[10].b = krPlaceColumnWidth;
+    g_fe_467980[10].a = krColumnGap;
+    g_fe_467980[11].b = krScoreColumnWidth;
+    g_fe_467980[11].a = krColumnGap;
     *(float *)&g_fe_56D850.m_40 = 22.0f;        // m15w: 0x56D890 is the text record template's +0x40 (its height)
     // esc473: the score is read again only when it is below the session's (game 0x75B4A); with the board
     // slot unused the game goes straight to the format (0x75CC1 `je 0x75B58`) with the first read.
@@ -383,12 +381,12 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
         CUtf8Text name;
         name.text = (const char *)g_onlineBoard[0].m_player;
         ResultNameText(name, g_fe_467A28[0][2], g_textBank->strings[0x2F0]);
-        g_fe_56D730.colour = g_fe_56D660.colour;
-        g_fe_56D730.m_18 = g_fe_56D660.m_18;
-        g_fe_56D730.m_20 = g_fe_56D660.m_20;
-        g_fe_56D730.m_24 = g_fe_56D660.m_24;
-        g_fe_56D730.m_2c = g_fe_56D660.m_2c;
-        g_fe_56D730.m_30 = g_fe_56D660.m_30;
+        g_fe_56D730.colour = g_resultStyle.colour;
+        g_fe_56D730.m_18 = g_resultStyle.m_18;
+        g_fe_56D730.m_20 = g_resultStyle.m_20;
+        g_fe_56D730.m_24 = g_resultStyle.m_24;
+        g_fe_56D730.m_2c = g_resultStyle.m_2c;
+        g_fe_56D730.m_30 = g_resultStyle.m_30;
         g_fe_56D730.text = g_fe_467A28[0][2];
         g_fe_56D730.m_10 = CVec2(1.0f, 0.5f);
         g_fe_467760[0][2].a = (int)DrawPromptText;

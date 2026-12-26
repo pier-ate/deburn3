@@ -4,6 +4,7 @@
 #include "game/raceobj.h"
 
 CB3Game g_game;
+extern const CgsID kCarAlarm = 0x5950493B04D7AF00ui64;     // q18x: audio/audio_015.cpp has it
 void *volatile harness_escape_ta[] = {&g_trackAudio, &g_game};
 
 // 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL), as in harness/hud/hud_standins.h.

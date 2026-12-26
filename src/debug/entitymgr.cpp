@@ -618,6 +618,13 @@ static struct SEntityMgrInit
         SetVtables(m + 0x13BDC0, 5, 0x1AB0, vtbl_3B11C8);
     }
 } s_entityMgrInit;
+#elif defined(_M_IX86) && _MSC_VER < 1400
+// q17x: the file's start-up entry 0x2CB2E0: `mov esi, &g_world; call 0x1A9930`. g_world's class has no constructor here, so
+// it is run in place. (The PC port runs it in port/platform/xcu.cpp.)
+static struct SEntityMgrInit
+{
+    SEntityMgrInit() { new (&g_world) SEntityLayout; }
+} s_entityMgrInit;
 #endif  // B3_MVP
 struct SCrashTableInit;
 struct SStreamCopy;

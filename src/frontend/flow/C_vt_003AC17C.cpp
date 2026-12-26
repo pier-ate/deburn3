@@ -2,7 +2,6 @@
 // .CRT$XCU segment 162: headers H1 H2 H3 H5 H4 H6 H7). The Xbox Live lobby-link flow: +0x18 is the
 // sub-state. OnMessage (0x6EE00, not decompiled yet) dispatches the result code to the
 // per-sub-state handlers below.
-#define OWN_g_xnetLink            // (b6x) config/inobject_keep.txt
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -56,7 +55,7 @@ void FlowState17C_6ECC0(int result, C_vt_003AC17C *state)
         g_menuFlow.SetState(kState_630, 0);
         break;
     case 3:
-        g_xnetLink.Disconnect();
+        g_xnetLink.CXNetLink::Disconnect();     // q17x: qualified (here and below): g_xnetLink is a place in g_netSession, so VC does not know its class for sure and would call by vtable
         g_menuFlow.SetState(kState_0C0, 0);
         break;
     case 0x14:
@@ -67,7 +66,7 @@ void FlowState17C_6ECC0(int result, C_vt_003AC17C *state)
         reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;                // 0x5A374B
         break;
     case 0x29:
-        g_xnetLink.Disconnect();
+        g_xnetLink.CXNetLink::Disconnect();
         View(state)->m_mode = 0;
         break;
     }
@@ -80,7 +79,7 @@ void FlowState17C_6ED80(int result)
     switch (result) {
     case 3:
         g_menuFlow.SetState(kState_0C0, 0);
-        g_xnetLink.Disconnect();
+        g_xnetLink.CXNetLink::Disconnect();
         break;
     case 1:
         g_menuFlow.SetState(kState_0C0, 0);
@@ -89,7 +88,7 @@ void FlowState17C_6ED80(int result)
             reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
             reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
         }
-        g_xnetLink.Disconnect();
+        g_xnetLink.CXNetLink::Disconnect();
         break;
     }
 }

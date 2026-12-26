@@ -75,7 +75,6 @@ const CgsID kIntroR = 0xA8BC4BF8DD143C00ui64;  // "P_INTRO_R", 0x0039C350
 const CgsID kCarPosCue = 0xB77A0416DB9FF9C0ui64;  // read by 0x140480, 0x0039C358
 const CgsID kCarPosCueB = 0xB7FC61C5E1FFF9C0ui64;  // read by 0x140610, 0x0039C360
 const float krQuietCueVolume = 0.5f;
-float g_streamNearDist = 10.0f;                       // 0x003EC240
 int g_reverbRoomApplied = -10001;                     // 0x003EC254: the room level last sent to the DSP
 const char *g_hudCfg           = "../export/ValueDB/Sound/HUD.cfg";   // 0x003EC258
 const char *g_hudGroupAggr     = "Sound/Hud/Aggressive Driving";      // 0x003EC25C

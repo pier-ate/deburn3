@@ -68,7 +68,6 @@ struct CAudioGame
 // Reset to 0 by CAudioGame::Init when still -1 (0x003EC970, 0x003EC24C; not identified).
 extern int g_audio3EC970;               // 0x003EC970
 extern int g_audio3EC24C;               // 0x003EC24C
-extern float g_audio5A8558;             // 0x005A8558 (.data float, 0.0; take-loop fade point; placeholder name)
 extern float g_audio3EC22C;             // 0x003EC22C (.data float, 2.0; take-loop fade length; placeholder name)
 
 #endif

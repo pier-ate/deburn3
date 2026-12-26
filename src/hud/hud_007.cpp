@@ -80,7 +80,7 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(width, krHudPanelGap);
-    float texScale = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float texScale = 38.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float *uv = &bar->u;
     uv[1] = 0.0f;
     uv[0] = texScale / size.x * size.y;

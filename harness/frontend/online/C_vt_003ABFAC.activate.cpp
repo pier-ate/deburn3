@@ -216,7 +216,7 @@ float g_fe_5718AC;
 float g_fe_57190C;
 float g_fe_571950;
 float g_fe_5718C8;
-CFeUVRect g_feIconUVs[32];              // 0x005576B0
+CFeUVRect g_iconRects[32];              // 0x005576B0
 
 // 0xCD7F0: this=ECX (kept), calls out.
 struct CActPinned { __declspec(noinline) void Touch() { g_actSink[13] = (int)this; g_actLib(0); } };

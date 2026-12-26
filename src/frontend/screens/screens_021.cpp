@@ -162,7 +162,7 @@ void C_vt_003ABEB4::Slot0()
         g_feFade.m_result = 3;
         g_feFade.m_phase = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         PlayFeStartSound();
         return;
     }

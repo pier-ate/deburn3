@@ -53,7 +53,7 @@ const float krStateTextSize    = 24.0f;
 #include "cg1/fenode.h"                 // FeDrawIconTextAt
 #include "net/fesprites.h"              // DrawFePanelEx
 #include "frontend/fecommon.h"          // g_feTextureId, g_feFade.m_white
-#include "frontend/C_vt_003AB5D8.h"     // g_feIconUVs
+#include "frontend/C_vt_003AB5D8.h"     // g_iconRects
 #include "game/eventrequest.h"          // g_carSlots
 #include "render/graphicsmgr.h"
 
@@ -108,8 +108,8 @@ static inline int CarSlotIcon(int offset) { return *(int *)((char *)&g_carSlots 
 static __forceinline void SetBuddyIconAt(CB3BuddyDisplayComponent *w, int i, int icon)
 {
     w->m_icons[i - w->m_scroll].size = CVec2(krBuddyIconWidth, krBuddyIconHeight);
-    w->m_icons[i - w->m_scroll].uv0 = g_feIconUVs[0].uv0;
-    w->m_icons[i - w->m_scroll].uv1 = g_feIconUVs[0].uv1;
+    w->m_icons[i - w->m_scroll].uv0 = g_iconRects[0].uv0;
+    w->m_icons[i - w->m_scroll].uv1 = g_iconRects[0].uv1;
     if (icon == 0x5FC)
         w->m_icons[i - w->m_scroll].pivot = CVec2(0.0f, 0.5f);
     w->m_icons[i - w->m_scroll].texture = CarSlotIcon(icon);
@@ -326,14 +326,14 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         m_icons[i].size = CVec2(krBuddyIconWidth, krBuddyIconHeight);
         m_icons[i].colour = White();
         m_icons[i].texture = CarSlotIcon(0x5FC);
-        m_icons[i].uv0 = g_feIconUVs[0].uv0;
-        m_icons[i].uv1 = g_feIconUVs[0].uv1;
+        m_icons[i].uv0 = g_iconRects[0].uv0;
+        m_icons[i].uv1 = g_iconRects[0].uv1;
         m_icons[i].pivot = CVec2(0.5f, 0.5f);
         m_icons2[i].size = CVec2(krVoiceIconWidth, krVoiceIconHeight);
         m_icons2[i].colour = White();
         m_icons2[i].texture = (int)g_feTexture46469C;
-        m_icons2[i].uv0 = g_feIconUVs[4].uv0;
-        m_icons2[i].uv1 = g_feIconUVs[4].uv1;
+        m_icons2[i].uv0 = g_iconRects[4].uv0;
+        m_icons2[i].uv1 = g_iconRects[4].uv1;
         m_icons2[i].pivot = CVec2(0.0f, 0.5f);
         m_names[i].colour = g_feFade.colour;
         m_names[i].height = krNameTextSize;

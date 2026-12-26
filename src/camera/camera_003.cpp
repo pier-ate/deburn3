@@ -33,7 +33,8 @@
 extern const int g_pickBgIcons[18] = {                  // 0x0039F7E8 textures of the map's background, six per region
     72, 73, 74, 75, 76, 77, 84, 85, 86, 87, 88, 89, 96, 97, 98, 99, 100, 101,
 };
-// 0x0039F830 kPickerBackTex, 0x0039F848 kPickerFrontTex, 6 ints each: still defined in frontend/widgets/C_vt_003AB4D0.cpp
+extern const int kPickerBackTex[6] = { 69, 70, 81, 82, 93, 94 }; // 0x0039F830
+extern const int kPickerFrontTex[6] = { 66, 67, 78, 79, 90, 91 }; // 0x0039F848
 extern const CLayoutPoint g_layoutPoints[28] = {        // 0x0039F860
     { 140, 493 }, { 225, 256 }, { 461, 445 }, { 539, 687 }, { 742, 530 }, { 910, 676 }, { 1035, 465 }, { 1320, 465 },
     { 1400, 600 }, { 140, 411 }, { 210, 645 }, { 318, 303 }, { 500, 610 }, { 675, 390 }, { 886, 503 }, { 935, 375 },

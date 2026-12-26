@@ -81,9 +81,9 @@ const float krFxNone              = 0.0f;
 
 // The file's own constants, in the game's order (row 481 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 SFxGlassKind g_fxGlassCone[4] = { { 0, krGlassConeSpread, krGlassConeRise }, { 1, 16.0f, 18.0f }, { 2, 3.0f, 20.0f }, { 3, 8.0f, 20.0f } };  // 0x0060DFE0
-SFxSpeedRamp g_fxBodySpeeds(krBodySparkMinSpeed, krBodySparkMaxSpeed, krBodySparkMinRate, krBodySparkMaxRate);  // 0x0060E010
-SFxSpeedRamp g_fxHitSparkRange(krHitSparkMinSpeed, krHitSparkMaxSpeed, krHitSparkMinRate, krHitSparkMaxRate);  // 0x0060DFC0
-SFxSpeedRamp g_fxLowSparkSpeeds(krLowSparkMinSpeed, krLowSparkMaxSpeed, krLowSparkMinRate, krLowSparkMaxRate);  // 0x0060DFD0
+SFxSpeedRamp g_fxBodySpeeds = { krBodySparkMinSpeed, krBodySparkMaxSpeed, krBodySparkMinRate, krBodySparkMaxRate };  // 0x0060E010
+SFxSpeedRamp g_fxHitSparkRange = { krHitSparkMinSpeed, krHitSparkMaxSpeed, krHitSparkMinRate, krHitSparkMaxRate };  // 0x0060DFC0
+SFxSpeedRamp g_fxLowSparkSpeeds = { krLowSparkMinSpeed, krLowSparkMaxSpeed, krLowSparkMinRate, krLowSparkMaxRate };  // 0x0060DFD0
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants481(float r) { return r * krFxHalf + r * krFxMinusOne + r * krFxValue95 + r * krFxValue24 + r * krFxHalfB + r * krFxValue8 + r * krFxValue20000 + r * krFxValue133 + r * krFxValue171 + r * krFxHalfC + r * krFxThreeQuarters + r * krFxValue08A + r * krFxValue08B + r * krFxHalfD + r * krFxHalfE + r * krFxHalfF + r * krFxValue08C + r * krFxFull + r * krFxNone; }
@@ -134,6 +134,10 @@ extern const SFxSurfaceKind kFxSurfaceKinds[40] = {                  // 0x003A3B
 };   // 0x003A3BF8
 #pragma comment(linker, "/alternatename:?g_fxSurfaceKinds@@3PAUSFxSurfaceKind@@A=?kFxSurfaceKinds@@3QBUSFxSurfaceKind@@B")
 inline const char *FxTilde() { return "~"; }
+
+// (q18x) The three glow lists: how many particles each may hold, and its texture.
+struct SFxListInfo { int count; const char *texture; };
+extern const SFxListInfo g_fxListInfo[3] = { { 126, "coronaglow" }, { 72, "coronaboost" }, { 72, "coronaboostred" } };   // 0x003A3E78
 
 #include "core/consts/smallranges.h"
 #include "core/consts/oldnames.h"
@@ -353,7 +357,6 @@ struct SFxInitView
     char                pad6457C[8];
     unsigned            m_64584;        // +0x64584
 };
-struct SFxListName { const char *name; int arg; };
 extern int g_fxMemOff[10];              // 0x003F731C..0x003F7340 (-1 until first use)
 extern CRandom g_fxRng;                 // 0x0060E2F0
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (hud/hudwidget.h)
@@ -442,7 +445,7 @@ void CB3EffectsManager::Construct()
     f->m_00 = 0.0f;
     f->m_04 = 0.0f;
     for (int k = 0; k < 3; k++)
-        FxAllocList(f->lists[k], n, k == 0 ? 0x7E : 0x48);
+        FxAllocList(f->lists[k], n, g_fxListInfo[k].count);
     g_fxListNext = n;
     for (int i = 0; i < 4; i++) {
         f->pools[i].particles = (CShapeParticle *)(g_fxShapeParticles + g_fxPoolStarts[i] * 0x60);
@@ -516,7 +519,6 @@ static __forceinline float FxMaxF3(float a, float b, float c)
 // textures, and seeds the generators.
 bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
 {
-    static const SFxListName names[3] = { { "coronaglow", 0x48 }, { "coronaboost", 0x48 }, { "coronaboostred", 0 } };
     CB3EffectsManager *mgr = fx;        // esc628 (permuter param_to_local, 8 -> 7): the a_items loop's [items+offset] SIB order
     SFxInitView *f = (SFxInitView *)mgr;
     if (g_fxMemOff[0] == -1) g_fxMemOff[0] = 0;
@@ -559,7 +561,7 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
         for (int i = 0; i < list.end; i++)
             list.items[i].m_0c = 0.0f;
         list.start = 0;
-        f->listTex[l] = g_hudTextures->Find(names[l].name);
+        f->listTex[l] = g_hudTextures->Find(g_fxListInfo[l].texture);
     }
     for (int p = 0; p < 4; p++) {
         CShapeParticlePool &pool = f->pools[p];

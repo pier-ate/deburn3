@@ -149,7 +149,7 @@ template <typename T> static inline T &RaceField(CB3Game *race, unsigned off)
 {
     return *reinterpret_cast<T *>(reinterpret_cast<char *>(race) + off);
 }
-extern "C" void __stdcall MmFreeContiguousMemory(void *p);      // 0x001CFF7A import thunk (xboxkrnl #171)
+extern "C" void __stdcall XPhysicalFree(void *address);         // 0x001CFF7A (XAPILIB: one jump to MmFreeContiguousMemory)
 
 // The music stream inside the sound manager (g_musicPlayer + 8).
 static inline CMusicStream *MusicStream() { return reinterpret_cast<CMusicStream *>(reinterpret_cast<char *>(&g_soundMgr) + 0x62D8 + 8); }
@@ -481,7 +481,6 @@ extern int          g_499E48;           // 0x00499E48
 extern int          g_profileResets;    // 0x0044CFC0 (g_profile+4)
 extern char         g_profileBuf44CB20[];       // 0x0044CB20 (esc287: was misnamed g_saveJob.m_clustersFree = 0x44CB18)
 extern char         g_eaTraxMem[];      // 0x0045B9E0
-extern const CStateEntry g_menuStateTable[];    // 0x0038A8F0
 #define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
 void FillInvalidIds(int *p);            // 0x13B20 (src/app/app_001.cpp)
 // Placement construction without the null check (the game constructs the queue in place).
@@ -583,7 +582,7 @@ void CB3Game::Init()
     g_eaTraxDisplay.m_artist = 0;
     g_eaTraxDisplay.m_album = 0;
     *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_menuFlow) + 0x968) = 0;
-    g_menuFlow.CStateMachine::Init((int)this, g_menuStateTable, &g_stateClock);
+    g_menuFlow.CStateMachine::Init((int)this, CMenuFlow::ms_states, &g_stateClock);
     g_profileResets = 0;
     g_profile = reinterpret_cast<SProfileRecord *>(g_profileBuf44CB20);
     g_saveJob.Setup();
@@ -1164,9 +1163,9 @@ void CB3Game::ShutdownRace()
     reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x295D0)->Shutdown();
     RaceField<int>(this, 0x2E18C) = 0;
     RaceField<int>(this, 0x2E190) = 0;
-    MmFreeContiguousMemory(g_statusTable.m_buffers[0]);
-    MmFreeContiguousMemory(g_statusTable.m_buffers[1]);
-    MmFreeContiguousMemory(g_statusTable.m_buffers[2]);
+    XPhysicalFree(g_statusTable.m_buffers[0]);
+    XPhysicalFree(g_statusTable.m_buffers[1]);
+    XPhysicalFree(g_statusTable.m_buffers[2]);
     mode = 3;
     state = 3;
 }
@@ -1523,28 +1522,6 @@ bool CTaskLink::Start()
 int CB3GameMode::V15() { return 3; }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const CStateEntry g_menuStateTable[59] = {        // 0x0038A8F0
-    { 0x94413FA737AAA797ui64, 24 }, { 0x94413EDB6B01A028ui64, 48 }, { 0x94413EE6EE66CE78ui64, 144 },
-    { 0x94413F33F6D41B00ui64, 168 }, { 0x94413FC035B0F871ui64, 192 }, { 0x94413CAD86353F29ui64, 224 },
-    { 0x94413CD3ABD53F29ui64, 256 }, { 0x9441407ECBC88C0Fui64, 288 }, { 0x94413FD6EF6E02D9ui64, 312 },
-    { 0x94414032DE75847Dui64, 344 }, { 0x943D84EEB02101E9ui64, 376 }, { 0x94413E52C3BF9CAAui64, 424 },
-    { 0x94413E497BA7576Bui64, 456 }, { 0x94413E532FEFE99Eui64, 480 }, { 0x94413EA2F74259FFui64, 504 },
-    { 0x94413EA3518C496Cui64, 528 }, { 0x94414082ECC11C0Aui64, 552 }, { 0x944140403E74F2B0ui64, 576 },
-    { 0x94413E0BA2B41647ui64, 608 }, { 0x94413FC112F8BDA7ui64, 656 }, { 0x94413FEB5B627369ui64, 688 },
-    { 0x94413FC15F5A6380ui64, 712 }, { 0x94413FC1552CB98Fui64, 744 }, { 0x94413FC15558865Fui64, 768 },
-    { 0x94413FC15F6D9400ui64, 792 }, { 0x94413FC1552CB1E0ui64, 824 }, { 0x94413FC155240E48ui64, 848 },
-    { 0x94413FC1552437EAui64, 872 }, { 0x94413FC155243242ui64, 896 }, { 0x94413FC15523D68Aui64, 920 },
-    { 0x94413FC109F9B21Bui64, 944 }, { 0x94413FC165859B62ui64, 968 }, { 0x94413FC165853C68ui64, 992 },
-    { 0x94413FC165857D40ui64, 1024 }, { 0x94413E09C8DC7ACAui64, 1120 }, { 0x94413FC16D891965ui64, 1144 },
-    { 0x94413FC178615E97ui64, 1168 }, { 0x94414036C5AD5E97ui64, 1208 }, { 0x94413E09C8514CA1ui64, 1240 },
-    { 0x94413E2ECD875C80ui64, 1264 }, { 0x94413FA75E03E9D1ui64, 1288 }, { 0x60D6B07214065F27ui64, 1320 },
-    { 0x94413E2EC6D1AFF5ui64, 1352 }, { 0x944140D320FEDE85ui64, 1384 }, { 0x94414018F8506AFEui64, 1424 },
-    { 0x94414018F8512871ui64, 1456 }, { 0x94414018F847A2EAui64, 1552 }, { 0x94414018F84B7CB7ui64, 1488 },
-    { 0x94414018F84E7822ui64, 1520 }, { 0x94414018F847A2EAui64, 1552 }, { 0x94414018F8506BD2ui64, 1584 },
-    { 0x94413FEA821D8028ui64, 1728 }, { 0x9441407F0FDC9797ui64, 1752 }, { 0x94413E2F8A91F137ui64, 1784 },
-    { 0x9441401B116D104Fui64, 2056 }, { 0x94413E52D9756028ui64, 2096 }, { 0x94414018F8535FC2ui64, 2344 },
-    { 0x94413E70BF8E74AFui64, 2376 }, { 0x0000000000000000ui64, 0 },
-};
 UTF16 g_thousandSep = ',';                               // 0x003F7B00
 UTF16 g_decimalPoint = '.';                              // 0x003F7B04
 bool g_flag3F7B14 = true;                                // 0x003F7B14

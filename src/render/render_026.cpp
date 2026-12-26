@@ -26,8 +26,8 @@ const float krBarBorder        = 1.0f;
 CVec2 kFrameOffset(1.0f, 1.5f);                                         // 0x003FC9E0 pixels of the same texture; nothing is known to read the rectangle made of these
 CVec2 kFrameTextureSize(64.0f, 32.0f);                                  // 0x003FC9E8
 CVec2 kFrameSize(62.0f, 28.0f);                                         // 0x003FC9F0
-float g_hudGridLeft = krBarBorder / krBarTextureHeight;                 // 0x0054F394 0.03125 the bar's top; the HUD files read it too
-float g_hudGridRight = (krBarTextureHeight - krBarBorder * 2.0f) / krBarTextureHeight; // 0x0054F374 0.9375 the bar's bottom; the HUD files read it too
+float g_hudGridTop = krBarBorder / krBarTextureHeight;                 // 0x0054F394 0.03125 the bar's top; the HUD files read it too
+float g_hudGridBottom = (krBarTextureHeight - krBarBorder * 2.0f) / krBarTextureHeight; // 0x0054F374 0.9375 the bar's bottom; the HUD files read it too
 const float krPieceFirstPieceEdgeU = krBarCapWidth / krBarTextureWidth; // 0x0054F39C 0.59375
 const float krRightEdgeU = (krBarTextureWidth - krBarCapHeight) / krBarTextureWidth; // 0x0054F36C 0.703125
 const float krMiddleLeft = krPieceFirstPieceEdgeU;                      // 0x0054F380 0.59375
@@ -40,8 +40,8 @@ inline float UnplacedConstants96(float r) { return r * krBarFirstPixel; }
 // Texture-atlas coordinates of the bar pieces. Dynamically initialised (seg 83, 0x2646F0-0x264790),
 // so the two copies are initialised from the first two.
 // b3x: the first two are the globals the other HUD files read as well (0x48443 / 0x4844B read 0x54F394 / 0x54F374).
-#define kBarTop    g_hudGridLeft
-#define kBarBottom g_hudGridRight
+#define kBarTop    g_hudGridTop
+#define kBarBottom g_hudGridBottom
 
 // FUNCTION: 0x00048430
 // Draws a bar as up to three textured rectangles: a left part filled to fill[0], the middle,

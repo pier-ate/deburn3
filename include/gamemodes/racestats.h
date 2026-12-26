@@ -28,7 +28,8 @@ struct SGoalFlags { bool f[kNumGoals]; };
 struct CRaceStats
 {
     bool     goalMet[kNumGoals];        // +0x00
-    unsigned counts[14];                // +0x14
+    unsigned counts[15];                // +0x14 (q17x: 15, not 14: the game counts, compares and saves +0x4C too, 0x1B58E 0x1D40A 0x1B96D;
+                                        // with 14 the last one lay in the next object of our link, the radial blur's g_blurTabA)
 
     // 0x0001B4A0 (this=EAX, event=EDX, flag=BL): count the event.
     void Record(const CRaceEvent *event, bool flag);
@@ -49,9 +50,10 @@ struct CRaceStats
         counts[10] = 0;
         counts[11] = 0;
         counts[12] = 0;
-        counts[13] = 0;
+        counts[13] = 0;                 // the game leaves counts[14] as it is (0x2426C-0x242C4 end with [0x44D668])
     }
 };
+typedef char CheckSize_CRaceStats[sizeof(CRaceStats) == 0x50 ? 1 : -1];
 
 // 0x0044CFBC (once g_goalSet here) is g_profile in game/savegame.h: the game stores the record address
 // 0x44CB20 into it (0x15CC9, 0x161D5). CGoalSet is only the goal view of that SProfileRecord (esc315).

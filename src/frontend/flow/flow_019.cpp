@@ -70,11 +70,6 @@ struct SLobbyRaceBlock
 #define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
 
 extern const int g_fe_38DF64[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64 vehicle class -> list class
-// 0x003A69E8 (.rdata; its strings, 0x3AC204..0x3AC22C, follow this file's vtable 0x3AC1E4): locale codes by g_language.
-extern const char *const g_onlineLocales[12] = {
-    "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
-};
-
 // A 64-bit id from its two halves (stored apart in the lobby records). The union form matters: a shift / or composes
 // the value in registers, dword stores into the target schedule differently (0x6D100 22 -> 0).
 static __forceinline CgsID JoinId(unsigned lo, unsigned hi)

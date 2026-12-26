@@ -253,7 +253,7 @@ void C_vt_003AC0E0::Func_85AC0()
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
         return;
@@ -261,7 +261,7 @@ void C_vt_003AC0E0::Func_85AC0()
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         PlayFeBackSound();
         return;

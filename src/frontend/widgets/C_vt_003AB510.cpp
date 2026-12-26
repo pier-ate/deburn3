@@ -312,15 +312,13 @@ void C_vt_003AB510::Release()
     m_root0 = 0;
 }
 
-extern float g_fe_4088DC;               // 0x004088DC (32.0f)
-
 // FUNCTION: 0x000eef50
 // Places the centre sprite: x from g_fe_571F40, y from t.
 void C_vt_003AB510::Func_EEF50(float t)
 {
     CFeSpriteDef *s = m_1c;
     CVec2 a;
-    a.y = g_fe_4088DC * t + krCameraNameY;
+    a.y = g_fe_4088D0.w * t + krCameraNameY;        // q17x: 0x4088DC, the inner node's height, not a float of its own
     CVec2 half(s->size.x * 0.5f, s->size.y);
     CVec2 h2 = half;
     a.x = krNamePositionX;
@@ -331,5 +329,4 @@ void C_vt_003AB510::Func_EEF50(float t)
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 SVec4Init g_fe_4088D0Data = { 0.0f, 384.0f, 640.0f, 32.0f }; // 0x004088D0
-float g_fe_4088DC = 32.0f;                               // 0x004088DC
 // ==== end of data ====

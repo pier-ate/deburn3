@@ -1007,7 +1007,9 @@ struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70 (this=EAX, i
 bool FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
 // esc65: 0x18D0E0 below is aligned (and esp); called directly from it, FixupLoadedModel's callee
 // RelocateBlurFile 0x31010 lost its EBX parameter in the final link (esc57). A wrapper with no aligned object.
-static __forceinline bool CallFixupLoadedModel(void *buffer) { return FixupLoadedModel(buffer); }
+// q17x: the helper takes the car and reads the buffer itself; with the buffer as its parameter the temporary flips a register
+// pair 100 rows later in 0x18D0E0 (esc681's rule).
+static __forceinline void FixupModelData(CBgvModelView *v) { FixupLoadedModel(v->m_50); }
 // esc575: 0x18D0E0 is aligned; called directly from it, Func_1318F0's callees ModelPartMatrix 0x128680 and
 // PartProbeExtents 0x131780 lost their EBX parameter in the whole-program link. Called through this forceinline
 // wrapper (esc500) they keep it. The body below is under inline_depth(0), where a forceinline helper is not
@@ -1098,7 +1100,9 @@ bool CModelBase::Slot0()
         if (!v->m_19aa)
             return false;
         if (v->m_19a4)
-            CallFixupLoadedModel(v->m_50);  // q4x: a direct call costs 0x18D0E0 and 0x1A4260 in the whole program (stack parameter)
+#pragma inline_depth(1)                 // q17x: so that the helper expands and is not emitted as a function (0x18D2B6 calls 0x310F0)
+            FixupModelData(v);          // q4x: a direct call costs 0x18D0E0 and 0x1A4260 in the whole program (stack parameter)
+#pragma inline_depth(0)
         v->m_19a4 = 0;
         v->m_1978 = 23;
     // fall through

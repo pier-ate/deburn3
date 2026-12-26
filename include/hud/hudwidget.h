@@ -322,8 +322,8 @@ extern const int g_hudStateMasks[];     // 0x00388F78 widget flag mask shown in 
 extern int g_hudMaxTexts;               // 0x004A1D38 largest per-view counts (CB3HUDComponent::Register)
 extern int g_hudMaxSprites;             // 0x004A1D3C
 extern int g_hudMaxPools;               // 0x004A1D40
-extern float g_hudGridRight;            // 0x0054F374
-extern float g_hudGridLeft;             // 0x0054F394
+extern float g_hudGridBottom;            // 0x0054F374
+extern float g_hudGridTop;             // 0x0054F394
 // The HUD palette (0x54FA00..0x54FA5F) is CB3HUDManager's colour members (g_hudManager.barColour ...), not separate globals:
 // it lies inside g_hudManager (0x54F900, 0x180 bytes), mvploop35, esc130.
 

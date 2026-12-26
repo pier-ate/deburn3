@@ -43,7 +43,7 @@ SCarSlotTextures g_slots;               // 0x00464018
 
 SGameProgress g_progress;               // 0x0044D680
 CFrontEndRequest g_lsBlock;
-extern float g_fe_557838;                      // 0x00557838
+extern float g_feFadeDuration;                      // 0x00557838
 CB3Game g_game;                        // 0x004A71A0 (the game takes its address)
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
@@ -122,7 +122,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_ldSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }
 
-void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_game, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_special, &g_carSlots, &g_feFade, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_fe_5A3759, &g_feTextures, &g_hudTextures, &g_breakerState };
+void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_game, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_feFadeDuration, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_special, &g_carSlots, &g_feFade, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_fe_5A3759, &g_feTextures, &g_hudTextures, &g_breakerState };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;

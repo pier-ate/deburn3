@@ -47,7 +47,8 @@ const float krNameHeight    = 0.7f;
 const float krNumberColumns[2] = { 0.55f, 0.83f }; // shares of the bar's width
 
 const CVec2 kTextStretch(1.2f, 1.2f);                                   // 0x00407880
-extern const CVec2 kBarPos(krMenuTotalWidth * 0.25f * 0.5f, krLayoutSizeY * 0.24f); // 0x00570D40 80 115.2
+// (q18x) the game multiplies twice: `x * 0.25f * 0.5f` is folded to 0.125, a product in brackets is not
+extern const CVec2 kBarPos(0.5f * (krMenuTotalWidth * 0.25f), krLayoutSizeY * 0.24f); // 0x00570D40 80 115.2
 extern const CVec2 kBarBox(krMenuTotalWidth * 0.75f, 32.0f);            // 0x00407888 480
 
 // The widget's layout block past the sprites (m_24): the column rectangle and the text buffers.
@@ -75,7 +76,7 @@ static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, cons
 {
     spr->u = 0.0f;
     spr->v = 0.0f;
-    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float kx = k * 38.0f;
     float ky = k * 19.0f;
     spr->u = kx / size.x * size.y;

@@ -1,6 +1,9 @@
 // Online session helpers: player table and peer slot handling, config/tu_split.csv tu 532
 // (0x1B6640-0x1B8960). Only the small functions are decompiled so far.
 #include "core/consts/barrier.h"
+
+const float krTimeRange = 4294967300.0f;                                // 2^32 (q18x: in front of the maths constants, as in rows 541-545)
+
 #include "core/consts/mathconsts.h"
 #include "core/consts/oldnames.h"
 #include <string.h>
@@ -19,7 +22,7 @@ const float krTimeRangeB = 4294967300.0f;
 const float krTimeRangeC = 4294967300.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants543(float r) { return r * krTimeRangeA + r * krTimeRangeB + r * krTimeRangeC; }
+inline float UnplacedConstants543(float r) { return r * krTimeRange + r * krTimeRangeA+ r * krTimeRangeB + r * krTimeRangeC; }
 
 typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
 void NetSendHook(const void *buf);             // 0x1B7450 (not decompiled)

@@ -1026,7 +1026,7 @@ void CB3HUDScore::Refresh(float dt)
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
         CVec2 size(krRankBarSizeX, 27.0f);
         CVec2 anchor(0.0f, krSafeBorderX - 22.0f);
-        float inv = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+        float inv = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
         m_28 = (int)bar;
         float aspect = size.y / size.x;
         float texU = inv * 38.0f;

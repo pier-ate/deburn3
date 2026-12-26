@@ -22,9 +22,6 @@ const float krSignShadowAlpha = 0.25f;
 #include "core/consts/fadelevel.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
-
-const float krSignShadowOffset = 1.2f;
-
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/oldnames.h"
@@ -56,19 +53,21 @@ const float krSlideRange = (float)knSlideDistance;                      // 0x005
 
 
 // The sign style table (TU-local bss at 0x0054F510, three 0x20-byte entries) and the sign
-// state arrays the reset below clears (.data 0x00460770-0x00460938, owned elsewhere in this TU;
-// their members are not identified yet, so they are plain dword arrays).
+// textures the reset below clears (.data 0x00460770-0x00460944, defined at the end of this file).
+// q17x: they are the boost bar's textures (render/C_vt_003AB368.cpp draws with them). They had names of their own here
+// (g_signA, g_signTex, g_signMem, ..), so in our link the loader filled other objects than the ones the bar reads.
 SHudSignStyle g_signStyle[3];                   // 0x0054F510 (b4x: hud/signstyle.h, the countdown points into it too)
-extern int g_signA[20];                         // 0x00460770
-extern int g_signTex[30];                       // 0x004607C8..0x00460840 (the sign textures, 0x4DD00: 30 slots; the last, [29], is at 0x46083C; g_signHealth / g_signFlare follow it at their own addresses)
-extern int g_signMem[41];                     // 0x00460848
-extern int g_strikePipLayers[17];               // 0x004608F0 (hud_008, strikeout: the HUD icon textures)
-// Also zeroed by HudResetSigns (esc309: the game stores 0 to all of them; declared again below).
-extern CTexture *g_signCore;                    // 0x004607C4
-extern CTexture *g_signHealth;                  // 0x00460840 (right after g_signTex[29])
-extern CTexture *g_signFlare;                   // 0x00460844
-extern CTexture *g_signHud;                     // 0x00460934
-extern CTexture *g_signBits;                    // 0x00460938
+extern C2DTexture *g_boostGlowTex[20];          // 0x00460770 "boostfireover%02d"
+extern C2DTexture *g_boostSpriteTex;            // 0x004607C4 "boostearnflame"
+extern C2DTexture *g_boostTileTex[30];          // 0x004607C8 "boostfirecore%02d"
+extern CTexture   *g_signHealth;                // 0x00460840 "health_bar"
+extern CTexture   *g_signFlare;                 // 0x00460844 "boostflare"
+extern C2DTexture *g_boostFlameTexTable[41];    // 0x00460848 "boostfireedge%02d"
+extern int         g_strikePipLayers[17];       // 0x004608F0 (hud_008, strikeout: the HUD icon textures)
+extern CTexture   *g_signHud;                   // 0x00460934 "hud"
+extern C2DTexture *g_boostFlameTex;             // 0x00460938 "boostbits"
+extern C2DTexture *g_hudBarTexture;             // 0x0046093C "hud_element01"
+extern C2DTexture *g_boostPipTex;               // 0x00460940 "hud_boost_stars"
 
 // FUNCTION: 0x0004da90
 // f11b 69 -> MATCH: the sign textures are ONE array of 30 (0x4607C8-0x46083C) cleared by one loop: the game's
@@ -84,7 +83,7 @@ void HudResetSigns()
     colour.y = 0.0f;
     colour.z = 0.0f;
     colour.w = krSignShadowAlpha;
-    CVec2 pad(krSignShadowOffset, krSignShadowOffset);
+    CVec2 pad(krHudShadowOffset, krHudShadowOffset);
     for (int i = 0; i < 3; i++) {
         g_signStyle[i].colour = colour;
         g_signStyle[i].pad = pad;
@@ -96,12 +95,12 @@ void HudResetSigns()
     g_signStyle[2].size.x = 4.0f;
     g_signStyle[2].size.y = 4.0f;
     for (int i = 0; i < 30; i++)
-        g_signTex[i] = 0;
-    memset(g_signMem, 0, sizeof(g_signMem));
+        g_boostTileTex[i] = 0;
+    memset(g_boostFlameTexTable, 0, sizeof(g_boostFlameTexTable));
     for (int i = 0; i < 20; i++)
-        g_signA[i] = 0;
-    g_signBits = 0;
-    g_signCore = 0;
+        g_boostGlowTex[i] = 0;
+    g_boostFlameTex = 0;
+    g_boostSpriteTex = 0;
     for (int i = 0; i < 17; i++)
         g_strikePipLayers[i] = 0;
     g_signHud = 0;
@@ -109,14 +108,6 @@ void HudResetSigns()
     g_signHealth = 0;
 }
 
-// The sign textures, one global per lookup (.data 0x00460770-0x00460940, also owned by this TU).
-extern CTexture *g_signFlare;                   // 0x00460844 "boostflare"
-extern CTexture *g_signHealth;                  // 0x00460840 "health_bar"
-extern CTexture *g_signCore;                    // 0x004607C4 "boostearnflame"
-extern CTexture *g_signHud;                     // 0x00460934 "hud"
-extern CTexture *g_signBits;                    // 0x00460938 "boostbits"
-extern CTexture *g_signElement;                 // 0x0046093C "hud_element01" (g_hudBarTexture)
-extern CTexture *g_signStars;                   // 0x00460940 "hud_boost_stars"
 extern const char *const g_signNames[17];       // 0x00388560 the 17 sign texture names (.rdata)
 
 // The dictionary lookup CTexDict::Find (0x2DDF0) expanded in place (the game inlines it at most sites).
@@ -149,30 +140,30 @@ static __forceinline CTexture *FindInline2(CTexDict *dict, const char *name)
 bool HudLoadSignTextures()
 {
     char name[16];
-    int *tex = g_signTex;                       // 0x004607C8: 30 core frames, then the tail array
+    C2DTexture **tex = g_boostTileTex;          // 0x004607C8: 30 core frames
     for (int i = 0; i < 30; i++) {
         sprintf(name, "boostfirecore%02d", i + 1);      // q9x: the texture names stand here as literals: through the constants above, one address operand of the Finds turns round
-        tex[i] = (int)g_hudTextures->Find(name);
+        tex[i] = (C2DTexture *)g_hudTextures->Find(name);
     }
-    int *edge = g_signMem;                      // 0x00460848 ...
+    C2DTexture **edge = g_boostFlameTexTable;   // 0x00460848
     for (int i = 0; i < 41; i++) {
         sprintf(name, "boostfireedge%02d", i + 1);
-        edge[i] = (int)g_hudTextures->Find(name);
+        edge[i] = (C2DTexture *)g_hudTextures->Find(name);
     }
     for (int i = 0; i < 20; i++) {
         sprintf(name, "boostfireover%02d", i + 1);
-        g_signA[i] = (int)FindInline2(g_hudTextures, name);
+        g_boostGlowTex[i] = (C2DTexture *)FindInline2(g_hudTextures, name);
     }
-    g_signBits = FindInline(g_hudTextures, "boostbits");
-    g_signCore = FindInline(g_hudTextures, "boostearnflame");
+    g_boostFlameTex = (C2DTexture *)FindInline(g_hudTextures, "boostbits");
+    g_boostSpriteTex = (C2DTexture *)FindInline(g_hudTextures, "boostearnflame");
     for (int i = 0; i < 17; i++)
         g_strikePipLayers[i] = (int)g_hudTextures->Find(g_signNames[i]);
     g_signHud = FindInline(g_hudTextures, "hud");
     g_signFlare = FindInline(g_hudTextures, "boostflare");
     g_signHealth = FindInline(g_hudTextures, "health_bar");
     g_boostTexture = FindInline(g_hudTextures, "Aftertouch");
-    g_signElement = FindInline(g_hudTextures, "hud_element01");
-    g_signStars = FindInline(g_hudTextures, "hud_boost_stars");
+    g_hudBarTexture = (C2DTexture *)FindInline(g_hudTextures, "hud_element01");
+    g_boostPipTex = (C2DTexture *)FindInline(g_hudTextures, "hud_boost_stars");
     return true;
 }
 

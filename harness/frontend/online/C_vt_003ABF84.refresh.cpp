@@ -100,8 +100,7 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[15] = 3; }
 // The board tables 0x96BA0 fills (owned by other TUs).
-struct SFeCell { float a; float b; bool c; };
-// SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
+// SFeCell, SFeStyle, SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
 SFeCell g_fe_467980[14];
 SFeStep g_fe_467760[9][5];
 CFeTextRecord g_fe_56C850[9][5];
@@ -115,7 +114,7 @@ void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_fe_56D
 // 0x96FE0 is real source now; its data and callees (p474_mix):
 UTF16 g_fe_467A28[9][5][35];
 SBoardStyle g_fe_56D6B0[5];
-SBoardStyle g_fe_56D660;
+SFeStyle g_fe_56D660;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56D660
 void *volatile g_rfEscape4[] = { g_fe_467A28, g_fe_56D6B0 };
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.

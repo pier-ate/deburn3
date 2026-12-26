@@ -124,7 +124,7 @@ void C_vt_003ABE2C::Slot0()
                 if (pads[i]->menu.rep[PAD_BUTTON_MENU20].pressed) {
                     g_feFade.m_result = 0x3E;
                     g_feFade.m_startFlag = false;
-                    g_feFade.m_timer = g_fe_557838;
+                    g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = 3;
                     PlayFeStartSound();
                     return;
@@ -139,7 +139,7 @@ void C_vt_003ABE2C::Slot0()
                     g_feFade.m_pad = g_game.input.m_b38;
                     g_feFade.m_result = 0;
                     g_feFade.m_startFlag = false;
-                    g_feFade.m_timer = g_fe_557838;
+                    g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = 3;
                     PlayFeStartSound();
                 }
@@ -149,7 +149,7 @@ void C_vt_003ABE2C::Slot0()
         if (g_game.input.MenuBack(0)) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             PlayFeBackSound();
             return;

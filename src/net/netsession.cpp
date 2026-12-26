@@ -182,7 +182,15 @@ CNetSession *CNetSession::Func_FC3D0()
     return this;
 }
 
-extern char g_netBufA468928[0x8000];                // 0x00468928 (the 8 player records' buffer; 0x1B7460)
+#if !defined(B3_MVP) && defined(_M_IX86) && _MSC_VER < 1400
+// q17x: the file's start-up entry 0x2B7CD0: `mov ebx, &g_netSession; call 0xFC3D0`.
+static struct SNetSessionInit
+{
+    SNetSessionInit() { g_netSession.Func_FC3D0(); }
+} s_netSessionInit;
+#endif
+
+extern char g_netBufA468928[0x8000];               // 0x00468928 (the 8 player records' buffer; 0x1B7460)
 extern char g_netBufB470928[0x8000];                // 0x00470928 (the Xbox Live link's buffer)
 extern void (*g_netTypeHook)(int);                  // 0x004A1EC0
 bool IsReliableMsgType(int type);                   // 0x000FED70

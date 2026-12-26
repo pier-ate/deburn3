@@ -1,7 +1,6 @@
 // gamemodes_r043: the game's source file of row 43 of config/xcu/header_profiles.csv. Part of gamemodes_007.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
 // Game-mode rules: small per-mode overrides (config/tu_split.csv tu 39, 0x243D0-0x27CC0).
-#define OWN_g_slotCars            // (b6x) config/inobject_keep.txt
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -107,12 +106,13 @@ static __forceinline void StepBoostLevel(CBoostBar &bar)
     }
 }
 
-static __forceinline void ArmRacerTimers()
+// The time is an argument, as in C_vt_003A99A8.cpp (q19x: the helper must not be the first reader of 4.5).
+static __forceinline void ArmRacerTimers(float rCountdown)
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *r = g_raceState.racers[i];
         if (RawField<float>(r, 0x1350) < 0.0f)
-            RawField<float>(r, 0x1350) = krStartCountdown;
+            RawField<float>(r, 0x1350) = rCountdown;
     }
 }
 
@@ -209,7 +209,7 @@ void C_vt_003A9D50::Func_26D30()
         }
         self->m_48 = -1.0f;
         if (!self->CanRestart())
-            ArmRacerTimers();
+            ArmRacerTimers(krStartCountdown);
         bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CStateMachine *flow = &g_playerFlows[i];
@@ -253,7 +253,7 @@ void C_vt_003A9D50::Func_26D30()
                 self->m_05 = false;
                 if (self->CanRestart()) {
                     self->OnQuit();
-                    ArmRacerTimers();
+                    ArmRacerTimers(krStartCountdown);
                 }
             } else if (self->CanRestart()) {
                 if (g_worldTime > RawField<float>(&g_raceState.racerPool[0], 0x1350))

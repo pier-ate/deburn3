@@ -167,7 +167,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 // at 0x557880 whose address escapes (CFeFade::Reset), and g_textBank's address is taken too, so
 // LTCG must assume pointer stores may change them (DECOMP_WORKFLOW recipe 7).
 void *volatile g_onlEscape[] = { &g_feFade.m_screen, &g_feFade.m_timer, &g_feFade.m_phase,
-                                 &g_feFade.m_19fd, &g_feFade.m_startFlag, &g_textBank, &g_fe_557838 };
+                                 &g_feFade.m_19fd, &g_feFade.m_startFlag, &g_textBank, &g_feFadeDuration };
 #endif
 
 

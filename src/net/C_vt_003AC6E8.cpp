@@ -62,7 +62,7 @@ extern const unsigned char kPositionBits[4] = { 16, 16, 16, 0 };  // 0x0039A5D0 
 extern const unsigned char kVelocityBits[4] = { 8, 8, 8, 0 };     // 0x0039A5D4
 extern const unsigned char kSpinBits[4]     = { 8, 8, 8, 0 };     // 0x0039A5D8
 
-const float krNetSteps = 255.0f / krTwoPi;                              // 0x005A3900 40.5845 angle to the byte of a packed pose
+const float krNetSteps = 255.0f / (2.0f * krPi);                        // (q18x: krTwoPi is not in this file's run) 0x005A3900 40.5845 angle to the byte of a packed pose
 const float krByteStep = 1.0f / krNetSteps;                             // 0x005A3964 0.0246399 and back
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).

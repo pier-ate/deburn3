@@ -1,6 +1,27 @@
 // Boost visual effects (config/tu_split.csv tu 474, 0x1797F0-0x17A0F0). Despite the tu_split
 // subsystem ("AI drivers") these work on the racer's boost bar (include/score/boostbar.h) and
 // sit directly before the Boost Bar module (boostbar.cpp, 0x17A0F0).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/oldnames.h"
 #include "core/inobject.h"
 #include "score/boostbar.h"
 #include "score/boostfx.h"
@@ -11,6 +32,37 @@
 #include "core/conv.h"
 
 // Flame colours, normal and strong (.data 0x00415CC0).
+
+// The file's own constants, in the game's order (row 474 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+const float krBlurIdleScale     = 1.0f;                                 // the radial blur without and with a full boost bar
+const float krBlurFullScale     = 0.45f;
+const float krBlurIdleAmount    = 0.0f;
+const float krBlurFullAmount    = 1.0f;
+const float krBlurIdleFade      = 0.995f;
+const float krBlurFullFade      = 0.985f;
+const float krBlurCentreX       = 0.5f;
+const float krBlurCentreY       = 0.5f;
+const float krBlurShare         = 0.9f;                                 // no reader is known
+const float krFlameSpeedLow     = 100.0f;                               // mph from which the flame grows and where it is full
+const float krFlameSpeedHigh    = 165.0f;
+const float krFlameGrowth       = 1.75f;                                // no reader is known
+const float krFlameHeldLevel    = 1.0f;
+const float krFlameStartLevel   = 2.0f;
+const float krFlameHeldDrop     = 2.5f;
+const float krFlameLevel        = 0.65f;
+const float krFlameHalf         = 0.5f;
+const float krFlameTenth        = 0.1f;
+const float krFlameUnit         = 1.0f;
+const float krBlurLeanGain      = 2.5f;
+const float krBlurBackSign      = -1.0f;
+const float krBlurBackGain      = 4.0f;
+const float krFlameCarriedShare = 0.4f;
+const float krFlameMiddle       = 0.5f;
+const float krNormalFlameScale  = 0.6f;
+const float krStrongFlameScale  = 0.72f;
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants474(float r) { return r * krBlurFullScale + r * krBlurFullAmount + r * krBlurFullFade + r * krBlurShare + r * krFlameGrowth + r * krFlameHeldLevel + r * krFlameHeldDrop + r * krFlameLevel + r * krFlameHalf + r * krFlameTenth + r * krFlameUnit + r * krBlurBackSign + r * krFlameMiddle; }
 static __m128 s_flameColour[2] = {
     { 0.7f, 0.72f, 0.75f, 0.0f },
     { 0.8f, 0.8f, 0.8f, 0.0f },
@@ -53,8 +105,8 @@ void CBoostBar::UpdateEffects(CRacer *racer)
     // f20a: the flag is tested twice (VC threads the second test away); as a char local it lives in AL.
     char boostHeld = *(char *)(*(char **)((char *)car + 0xCC4) + 0x1033);
     if (boostHeld && m_flame == 0.0f) {
-        m_flame = 2.0f;
-        m_carried = MinF(m_pending * 0.4f, m_self->m_fill / g_boostBarSizes[3]);
+        m_flame = krFlameStartLevel;
+        m_carried = MinF(m_pending * krFlameCarriedShare, m_self->m_fill / g_boostBarSizes[3]);
         m_pending = 0.0f;
     }
     if (boostHeld || m_self->m_boosting)
@@ -95,11 +147,11 @@ void CBoostBar::UpdateEffects(CRacer *racer)
         { m_04 = m_04 - dt * 2.0f; m_04 = MaxF(m_04, t); }
 
     float u;
-    if (mph > 100.0f) {
-        if (mph >= 165.0f)
+    if (mph > krFlameSpeedLow) {
+        if (mph >= krFlameSpeedHigh)
             u = 1.0f;
         else
-            u = (mph - 100.0f) * 0.015384615f;
+            u = (mph - krFlameSpeedLow) * 0.015384615f;
     } else {
         u = 0.0f;
     }
@@ -117,15 +169,15 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
                               CPlayerFlow *flow)
 {
     CONV_ALIGN_NEED();
-    float a = LerpF(1.0f, 0.45f, bar->m_04);
-    float b = LerpF(0.995f, 0.985f, bar->m_04);
-    float v = LerpF(0.0f, 1.0f, bar->m_04);
+    float a = LerpF(krBlurIdleScale, 0.45f, bar->m_04);
+    float b = LerpF(krBlurIdleFade, 0.985f, bar->m_04);
+    float v = LerpF(krBlurIdleAmount, 1.0f, bar->m_04);
     // MATCH_VOLATILE (documented exception): the game treats the CQuat::ToMatrix calls below as writing
     // *fx and re-reads the blur scales after them (`fadd [esi+8]`, the tail's [esi+0xc]); every
     // plain form tried carries `a` across the call instead.
     MATCH_VOLATILE float *scale = &fx->m_08;
-    fx->m_00 = 0.5f;
-    fx->m_04 = 0.5f;
+    fx->m_00 = krBlurCentreX;
+    fx->m_04 = krBlurCentreY;
     scale[0] = a;
     scale[1] = a;
     fx->m_10 = b;
@@ -146,7 +198,7 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
         else if (d < -0.49f)
             d = -0.49f;
         fx->m_00 = d + 0.5f;
-        fx->m_08 += fabs(d) * 2.5f;
+        fx->m_08 += fabs(d) * krBlurLeanGain;
         fx->m_dir = dir;
     } else {
         CQuat q = *(const CQuat *)((char *)flow + 0x270);
@@ -161,7 +213,7 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
         else if (d < -0.49f)
             d = -0.49f;
         fx->m_00 = d + 0.5f;
-        fx->m_08 += fabs(d) * 4.0f;
+        fx->m_08 += fabs(d) * krBlurBackGain;
         fx->m_dir = dir;
     }
 
@@ -180,11 +232,11 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
         float scale;
         if (strong) {
             colour.v = s_flameColour[1];
-            scale = 0.72f;
+            scale = krStrongFlameScale;
             out->type = 2;
         } else {
             colour.v = s_flameColour[0];
-            scale = 0.6f;
+            scale = krNormalFlameScale;
             out->type = 1;
         }
         if (m_flame >= 1.0f) {
@@ -219,13 +271,13 @@ void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
         ComputeBoostFx(&racer->progress.boostBar, view, racer, fx, flow);
     } else {
         fx->m_58 = 0.5f;
-        fx->m_00 = 0.5f;
-        fx->m_04 = 0.5f;
+        fx->m_00 = krBlurCentreX;
+        fx->m_04 = krBlurCentreY;
         float *scale = &fx->m_08;
-        scale[0] = 1.0f;
-        scale[1] = 1.0f;
+        scale[0] = krBlurIdleScale;
+        scale[1] = krBlurIdleScale;
         float *fade = &fx->m_10;
-        fade[0] = 0.995f;
+        fade[0] = krBlurIdleFade;
         fade[1] = fade[0];
         fx->m_18 = 1.0f;
         fx->m_1c = 0.0f;

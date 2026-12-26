@@ -52,7 +52,7 @@ inline float UnplacedConstants110(float r) { return r * krHudScaleC + r * krHudG
 // in the label block 78; only pivot in the block 79. Before: esc616 98 -> 71: bar u/v through `float *uv = &bar->u` (hud_007's esc107 form,
 // 76) and the label's pos through a named CVec2 pointer (71); left: the 0x10-larger frame (58 stack-slot rows); no
 // effect: totalPivot as a reference to pivot (the game's slots suggest one variable), the HUD Place inline for the bar.
-// Older: esc228declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX); esc422: the cause was the driver (R7d): HarnessEntry's CVec2 PivotPos result aligned its frame; with that call in a noinline helper this=EBX as in the game (206 -> 185), and pos written per member in both compact arms (no CVec2 temporary) 185 -> 106; left: the frame is 0x10 larger (pool/view spilled to [esp+0x10]/[esp+0x18], game [esp+8]/[esp+0xc], every slot above shifted 0x10), g_textBank loaded before the text stores, bar->u/v stored after pos/size (game between); best score 106. esc506: the driver escapes g_textBank (the game loads it after the m_totalText stores) 106 -> 98; escaping g_hudGridRight/Left too 131; left: the frame (0x58 vs 0x48: ours bins view/pool/Lerp's pb,t,pa into 8-byte slots shared with CVec2 temporaries, the game packs them as consecutive dwords at 8/c/0x10) and the bar u/v store order; tried esc506: no width local (117), texScale inlined (131), no pool local (169), pivot/pos declared first (198), pool before view (122), view/pool assigned after declaration (98))
+// Older: esc228declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX); esc422: the cause was the driver (R7d): HarnessEntry's CVec2 PivotPos result aligned its frame; with that call in a noinline helper this=EBX as in the game (206 -> 185), and pos written per member in both compact arms (no CVec2 temporary) 185 -> 106; left: the frame is 0x10 larger (pool/view spilled to [esp+0x10]/[esp+0x18], game [esp+8]/[esp+0xc], every slot above shifted 0x10), g_textBank loaded before the text stores, bar->u/v stored after pos/size (game between); best score 106. esc506: the driver escapes g_textBank (the game loads it after the m_totalText stores) 106 -> 98; escaping g_hudGridBottom/Left too 131; left: the frame (0x58 vs 0x48: ours bins view/pool/Lerp's pb,t,pa into 8-byte slots shared with CVec2 temporaries, the game packs them as consecutive dwords at 8/c/0x10) and the bar u/v store order; tried esc506: no width local (117), texScale inlined (131), no pool local (169), pivot/pos declared first (198), pool before view (122), view/pool assigned after declaration (98))
 bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
                            bool compact)
 {
@@ -94,7 +94,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         width = krPositionBarWidth;
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(width, krHudPanelGap);
-    float texScale = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float texScale = 19.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float *uv = &bar->u;
     uv[0] = 0.0f;
     uv[1] = texScale / size.x * size.y;

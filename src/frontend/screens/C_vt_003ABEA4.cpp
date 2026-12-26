@@ -160,8 +160,6 @@ static __forceinline void BoardSignedDigits(UTF16 *p, unsigned n)
 // Layout constants of the leaderboard (the cell widths/heights are game data at 0x3EAFF4, the four
 // screen-rect floats are file-statics of this TU's data).
 extern float g_boardCellSizes[9];  // 0x003EAFF4 (b6x: a table of its own, not g_fe_3EAFEC's [2]-[10])
-struct SFeCell026 { float a; float b; bool c; };                // 12 bytes
-extern SFeCell026 g_fe_467980[14];                              // 0x00467980
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3750 (callback; only its address is stored)
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                          // 0x1C4750 (callback; only its address is stored)
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                                         // 0x1C4850 (callback; only its address is stored)

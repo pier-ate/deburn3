@@ -798,7 +798,7 @@ void COnlineScreen3ABF9C::Func_B1080()
         g_feFade.m_result = 0x24;
     }
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 4;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
@@ -838,7 +838,7 @@ void COnlineScreen3ABF9C::Func_B1190()
             RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 1, entry, m_name, 0x10);
         g_feFade.m_result = 0x2C;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
@@ -856,7 +856,7 @@ void COnlineScreen3ABF9C::Func_B1190()
     if (g_game.input.MenuPressed10(0)) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -1118,7 +1118,7 @@ void COnlineScreen3ABF9C::PollBack()
         if (m_phase == 0) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             PlayFeBackSound();
         } else {

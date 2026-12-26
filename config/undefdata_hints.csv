@@ -43,5 +43,5 @@ address,name,count,owner,reason
 0x004046A0,g_fe_4046A0,2,,"q3x: as g_fe_403DA0"
 0x00409800,g_fePanelCorner,2,,"b7x: (32, 32) and (16, 16); 0x409808 is its [1]"
 0x00467980,g_fe_467980,14,,"b7x: 9 cells and the extra row of 5; 0x4679C8 is a field of [6]"
-0x005576B0,g_feIconUVs,21,,"b7x: 21 rectangles with start-up values; 0x557740 is [9], 0x557760 is [11], 0x5577E0 is [19]"
+0x005576B0,g_iconRects,21,,"b7x: 21 rectangles with start-up values; 0x557740 is [9], 0x557760 is [11], 0x5577E0 is [19]"
 0x0057284C,g_feBarUV,12,,"b7x: src/ reads [1]-[10]; 0x572868 is its [7]"

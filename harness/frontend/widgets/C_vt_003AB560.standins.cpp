@@ -76,9 +76,9 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->m
 #include "frontend/C_vt_003AB5D8.h"
 #include "game/eventrequest.h"
 CVec2 g_fe_406780(544.0f, 272.0f), g_fe_406790(48.0f, 112.0f);
-CFeUVRect g_feIconUVs[8];                                   // 0x5576B0
+CFeUVRect g_iconRects[8];                                   // 0x5576B0
 CCarSlots g_carSlots;                                       // 0x464018
-void *volatile g_s560Esc3[] = { &g_feFade.m_white, &g_feFade.m_black, g_feIconUVs, g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_carSlots,
+void *volatile g_s560Esc3[] = { &g_feFade.m_white, &g_feFade.m_black, g_iconRects, g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_carSlots,
                                 /* esc284: g_fe_406780 unescaped (game W0 A0) */ &g_fe_406790 };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)

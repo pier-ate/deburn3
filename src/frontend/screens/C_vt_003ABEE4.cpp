@@ -151,13 +151,13 @@ void C_vt_003ABEE4::Slot0()
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
     } else if (P23Raw<short>(player, 0x58)) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         PlayFeBackSound();
     } else {

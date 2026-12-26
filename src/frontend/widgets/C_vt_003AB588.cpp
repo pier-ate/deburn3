@@ -44,7 +44,7 @@ const float krArrowHeight = 9.0f;
 #include "frontend/felist.h"
 #include "frontend/feicons.h"
 #include "cg1/fenode.h"
-#include "frontend/C_vt_003AB5D8.h"       // CFeSprite::SetImage, g_feIconUVs, g_feArrowTexture
+#include "frontend/C_vt_003AB5D8.h"       // CFeSprite::SetImage, g_iconRects, g_feArrowTexture
 #include "frontend/fesprite.h"          // Draw2DImage (esc449: SetupSetImage)
 #include "render/graphicsmgr.h"
 
@@ -189,7 +189,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
         colour = g_feFade.m_highlight;
     SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x30), CVec2(Raw<float>(0x48), y), CVec2(krArrowPivotX, krArrowPivotY),
                   CVec2(krArrowWidth, krArrowHeight), &colour, g_feArrowTexture[0],
-                  &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
+                  &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     float y2 = (float)(Raw<char>(0x58) - 1) * krRowPitch + Raw<float>(0x40);
@@ -201,7 +201,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     // (0.0 here) as for the up arrow, which put the down arrow over the top row.
     SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x34),
                   CVec2(Raw<float>(0x48), y2), CVec2(krArrowPivotX, krArrowPivotY), CVec2(krArrowWidth, krArrowHeight), &colour2, g_feArrowTexture[0],
-                  &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
+                  &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     Raw<CFeSpriteDef *>(0x38) = g_feFade.m_texDict.Alloc(tex, layer);
     SlideBar(this, 0.0f);               // esc298: the game inlines MoveBar(0) here (547 -> 428)
     return true;                        // w52g: `mov al, 1` at 0xE312A

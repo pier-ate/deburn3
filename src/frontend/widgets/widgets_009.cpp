@@ -132,8 +132,8 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
     return true;
 }
 
-extern float g_hudGridRight;            // 0x0054F374
-extern float g_hudGridLeft;             // 0x0054F394
+extern float g_hudGridBottom;            // 0x0054F374
+extern float g_hudGridTop;             // 0x0054F394
 struct CHudSprite;
 void DrawSplitBar(CHudSprite *spr, void *ctx);        // 0x48430
 
@@ -186,7 +186,7 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
         white.y = 1.0f;
         white.z = 1.0f;
         white.w = 1.0f;
-        float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+        float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
         float kx = k * 38.0f;
         do {
             CVec2 head;
@@ -288,7 +288,7 @@ bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const 
             CFeSpriteDef *s = g_feFade.m_texDict.Alloc(root, m_layer);
             m_18[i - 1] = s;
             s = m_18[i - 1];
-            float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+            float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
             float inv = 1.0f / sz.x;
             float ky = k * 19.0f;
             float kx = k * 38.0f;
@@ -571,7 +571,7 @@ void CB3TableComponent::Func_ED6C0()
                 white.y = 1.0f;
                 white.z = 1.0f;
                 white.w = 1.0f;
-                float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+                float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
                 float kx = k * 38.0f;
                 do {
                     float one = 1.0f;

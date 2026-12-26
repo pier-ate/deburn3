@@ -33,7 +33,7 @@
 // 0xC3E90's callees
 #include <float.h>
 #include "frontend/feicons.h"
-#include "frontend/C_vt_003AB5D8.h"       // CFeSprite::SetImage, g_feIconUVs
+#include "frontend/C_vt_003AB5D8.h"       // CFeSprite::SetImage, g_iconRects
 #include "frontend/screenmgr.h"           // g_feFade
 #include "hud/hudwidget.h"                // CHudSprite::SetPromptText
 #include "core/textbank.h"
@@ -449,7 +449,7 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(krMenuTotalWidth * 0.5f, kViewEnd.y);
         ((CFeSprite *)d.current)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
-                                           g_fe_46465C, &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
+                                           g_fe_46465C, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
         ret = (CGt2dFrame *)d.current;
     }
     if (++d.m_94 >= 0x2C2) {

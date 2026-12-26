@@ -86,7 +86,7 @@ static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudS
 static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size)
 {
     float *uv = &spr->u;
-    float k = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k = 19.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     uv[0] = 0.0f;
     uv[1] = k * (size.y / size.x);
     spr->pos = anchor - size * pivot;

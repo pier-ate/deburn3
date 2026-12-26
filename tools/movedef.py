@@ -102,7 +102,8 @@ def move(frm, to, names, do, before=None):
                     f.write(t)
     put({f0: ft, t0: tt})
     try:
-        for tu in [to[4:-4]] + hosts(to):
+        # q18x: FROM too, when it has functions of its own: its harness has lost the definition (give the driver a copy with the values)
+        for tu in [to[4:-4]] + hosts(to) + ([rel(f0)[4:-4]] if "// FUNCTION:" in ft else []):
             for _ in range(25):
                 ok, s = build(tu)
                 if ok or not re.search(r" 0/0 |\?", s):

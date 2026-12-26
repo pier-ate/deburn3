@@ -3,7 +3,6 @@
 // Network player record (vtable 0x003AC6E8, 8 live instances at g_netSession+0x9A60, 0x4DB0 bytes)
 // and the message helpers around it (config/tu_split.csv tu 364, 0xFF090-0x104410). Only the
 // small functions are decompiled here so far. Names are placeholders.
-#define OWN_g_localSlotA            // (b6x) config/inobject_keep.txt
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

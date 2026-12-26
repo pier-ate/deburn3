@@ -19,8 +19,14 @@ extern const signed char g_unread39E960[20] = {         // 0x0039E960 track of e
 extern const int g_messageTextIds[20] = {               // 0x0039E978 text id of a racer's message (hud/C_vt_003AB374.cpp, C_vt_003ABFEC.cpp)
     1687, 1689, 1691, 1693, 1695, 1697, 1699, 1701, 1703, 1705, 1707, 1709, 1711, 1713, 1715, 1717, 1719, 1721, 1723, 1725,
 };
-// 0x0039E9C8 g_modeTextIdsOff2, 20 ints: still defined in frontend/widgets/C_vt_003AB570.cpp
-// 0x0039EA18 g_goalTextIds, 20 ints: still defined in frontend/screens/awarddebug.cpp
+extern const int g_modeTextIdsOff2[20] = {               // 0x0039E9C8
+    1778, 1779, 1780, 1781, 1782, 1783, 1784, 1785, 1786, 1787, 1788, 1789, 1790, 1791, 1792, 1793, 1794, 1795, 1796,
+    1797,
+};
+extern const int g_goalTextIds[20] = {                   // 0x0039EA18
+    1688, 1690, 1692, 1694, 1696, 1698, 1700, 1702, 1704, 1706, 1708, 1710, 1712, 1714, 1716, 1718, 1720, 1722, 1724,
+    1726,
+};
 extern const int g_feIconRemapTable[20] = {             // 0x0039EA68 icon of a kind 2 entry (GetFeIcon 0xF91D0)
     12, 13, 4, 5, 16, 17, 18, 19, 0, 1, 10, 11, 14, 15, 6, 7, 2, 3, 8, 9,
 };

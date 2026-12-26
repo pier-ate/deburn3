@@ -51,7 +51,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 #ifdef HARNESS_SECOND                   // (q5x) defined in a second driver file of one link: declarations only
 extern "C" char g_screenMgrStorage[0xDD70];
 extern "C" char g_specialStorage[0x1C0];
-extern float g_fe_557838;
+extern float g_feFadeDuration;
 #define FE_HAS_FEFADE
 #define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560
 #else
@@ -67,7 +67,7 @@ CB3Game   g_game;
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
 #pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
-float      g_fe_557838;
+float      g_feFadeDuration;
 #define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560
 // In the game these globals sit inside objects whose addresses escape, so LTCG may not reorder
 // accesses to them (wave1-world-modes-fe.md rule 6).

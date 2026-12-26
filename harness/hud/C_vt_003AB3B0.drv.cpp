@@ -5,7 +5,7 @@
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;
-float          g_hudGridRight, g_hudGridLeft;
+float          g_hudGridBottom, g_hudGridTop;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;

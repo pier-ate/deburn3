@@ -2,27 +2,14 @@
 # object (b6x). Written as a place they cost the match named behind them: the compiler then knows that both share one base. A
 # header that declares the name has the macro under `#ifndef OWN_<name>`; the file defines OWN_<name> above its includes.
 # In the whole-program link the name of such a file is still a second object: it must be tied to the big one some other way.
-g_textBank          frontend/online/C_vt_003ABF84 frontend/screens/C_vt_003ABEBC frontend/screens/screens_008 frontend/screens/C_vt_003ABDE4 fx/fx_001 # 0x97520 0x73CE0 0x759F0 0x17A720
-g_netComms          frontend/screens/C_vt_003ABEEC      # 0x85F70
-g_xnetLink          frontend/flow/C_vt_003AC17C         # 0x6ED80 0x6ECC0: through the macro its method is called by vtable
-g_pickupState       ai/ai_016                           # 0x1772A0
+# q17x tested every row again (a scratch copy without the OWN_ line): the ones below still cost their function, 21 others are
+# gone. If a method of the place is then called by vtable, call it qualified (g_xnetLink.CXNetLink::Disconnect(), 0x6ECC0).
+g_textBank          frontend/online/C_vt_003ABF84 frontend/screens/screens_008 fx/fx_001 # 0x97520 (8) 0x759F0 (6) 0x17A720 (164)
+g_pickupState      ai/ai_016                           # 0x1772A0
 g_feFlagBoxTexture  frontend/render/render_r329          # 0xF2570
 g_feArrowTexture    net/net_004_panelex                 # 0xFAE00
-g_slotCars          gamemodes/C_vt_003A9D50 gamemodes/gamemodes_r044 gamemodes/C_vt_003A99A8 gamemodes/C_vt_003A9B18             # 0x25500
-g_snapshot          gamemodes/gamemodes_013 gamemodes/C_vt_003A98A0             # 0x2AEA0
+g_slotCars          gamemodes/C_vt_003A99A8             # 0x25500
+g_snapshot          gamemodes/gamemodes_013             # 0x2AEA0
 g_localSlotA        net/C_vt_003AC6E8                   # 0x102810
 g_flow47A134        race/race_003                       # 0x1674B0
 g_fxContactCount    vehicle/vehicle_006                 # 0x116310
-g_eventDb4D1FE8_    frontend/flow/C_vt_003AC13C              # 0x66C40, with the next five
-g_fe44CFC0_         frontend/flow/C_vt_003AC13C
-g_fe5501F4_         frontend/flow/C_vt_003AC13C
-g_fe550886_         frontend/flow/C_vt_003AC13C
-g_sfx411BE4_        frontend/flow/C_vt_003AC13C
-g_sfx411C15_        frontend/flow/C_vt_003AC13C
-g_signA             hud/hudsigns                        # 0x4DD00, with the next six
-g_signBits          hud/hudsigns
-g_signCore          hud/hudsigns
-g_signElement       hud/hudsigns
-g_signMem           hud/hudsigns
-g_signStars         hud/hudsigns
-g_signTex           hud/hudsigns

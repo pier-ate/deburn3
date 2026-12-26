@@ -65,7 +65,7 @@ inline float UnplacedConstants272(float r) { return r * krPopupWidth; }
 
 // Link-only escape (p572, esc229 linkctx.py kind 2): the online/front-end harnesses escape these (fe_standins.h,
 // online_globals.h drivers); the game reloads them after pointer stores. /OPT:REF drops the array.
-// Not g_fe_557838: escaping it cost 8 front-end functions (its load scheduled later: finallink_esc229).
+// Not g_feFadeDuration: escaping it cost 8 front-end functions (its load scheduled later: finallink_esc229).
 __declspec(selectany) void *volatile g_linkEscapeOnlineFe[] = { &g_feFade.m_startFlag, &g_feFade.m_result };
 #include "frontend/feicons.h"
 #include "frontend/online/onlinefe.h"
@@ -211,7 +211,7 @@ void COnlineScreen3ABE34::Slot0()
         if (m_390 > 720) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
@@ -390,7 +390,7 @@ void COnlineScreen3ABE34::Func_B34F0()
         if (p && p->menu.rep[6].pressed) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
@@ -542,7 +542,7 @@ void COnlineScreen3ABE34::Func_B3C40()
         } else if (r == 1 || r == 5 || r == 14) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
@@ -589,7 +589,7 @@ void COnlineScreen3ABE34::Func_B3C40()
     backSound:
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -762,7 +762,7 @@ back:
         } else {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;

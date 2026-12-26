@@ -13,7 +13,7 @@ extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 
 UTF16 g_minusSign;
 CB3HUDManager g_hudManager;
-float g_hudGridRight, g_hudGridLeft;
+float g_hudGridBottom, g_hudGridTop;
 static void (*volatile g_hudFp)();
 volatile int g_hudSink;
 const void *volatile g_hudEsc[8];

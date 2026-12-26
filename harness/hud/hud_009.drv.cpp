@@ -26,7 +26,7 @@ extern const float g_k3A2D50 = 2.5f;
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;
-float          g_hudGridRight, g_hudGridLeft;
+float          g_hudGridBottom, g_hudGridTop;
 // g_hudManager.white: defined in src/hud/hud_009.cpp (tools/datadefs.py)
 CVec2          g_hudAnchors[9];
 extern const int g_hudStateMasks[];

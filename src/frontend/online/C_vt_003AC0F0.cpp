@@ -144,7 +144,7 @@ void COnlineScreen3AC0F0::Slot0()
         if (g_widgetMgr.m_w0E70.Poll(0, g_netSession.IsGameOwner() ? false : true) == 0) {
             g_feFade.m_startFlag = false;
             g_feFade.m_result = 3;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             PlayFeBackSound();
         }
@@ -444,7 +444,7 @@ void COnlineScreen3AC0F0::Func_AC170()
     else if (nav->m_home) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
@@ -501,7 +501,7 @@ void COnlineScreen3AC0F0::Func_AC440()
             return;
         }
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
     } else if (nav->m_back) {
@@ -509,7 +509,7 @@ void COnlineScreen3AC0F0::Func_AC440()
     } else if (nav->m_home) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
     }
@@ -849,8 +849,8 @@ void COnlineScreen3AC0F0::Func_ACB90()
         t->m_icons[i].size = CVec2(20.0f, 22.0f);
         t->m_icons[i].colour = g_feFade.colour;
         t->m_icons[i].texture = g_fe_464618;
-        t->m_icons[i].uv.uv0 = g_feIconUVs[0].uv0;
-        t->m_icons[i].uv.uv1 = g_feIconUVs[0].uv1;
+        t->m_icons[i].uv.uv0 = g_iconRects[0].uv0;
+        t->m_icons[i].uv.uv1 = g_iconRects[0].uv1;
         t->m_icons[i].pivot = CVec2(0.5f, 0.5f);
     }
     // The arrow icon (white, pivot on its left edge: 0xADA59..0xADA76 and 0xADAB1..0xADAD1; found by i3n).
@@ -864,8 +864,8 @@ void COnlineScreen3AC0F0::Func_ACB90()
         t->m_arrow.colour = white;
     }
     t->m_arrow.texture = (int)g_feTexture46469C;
-    t->m_arrow.uv.uv0 = g_feIconUVs[4].uv0;
-    t->m_arrow.uv.uv1 = g_feIconUVs[4].uv1;
+    t->m_arrow.uv.uv0 = g_iconRects[4].uv0;
+    t->m_arrow.uv.uv1 = g_iconRects[4].uv1;
     t->m_arrow.pivot = CVec2(0.0f, 0.5f);
 
     // The grid of cell callbacks.

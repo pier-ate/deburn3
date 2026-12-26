@@ -24,7 +24,7 @@ float g_fe_5718AC;                      // 0x005718AC
 float g_fe_57190C;                      // 0x0057190C
 float g_fe_571950;                      // 0x00571950
 float g_fe_5718C8;                      // 0x005718C8
-CFeUVRect g_feIconUVs[32];              // 0x005576B0
+CFeUVRect g_iconRects[32];              // 0x005576B0
 
 // 0x1BCA00 (this=EAX).
 int CLobbyClient::GetFreeSlots() { g_rsSink[0] = (int)this; g_rsClob(); return g_rsSink[1]; }

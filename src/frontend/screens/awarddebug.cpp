@@ -91,7 +91,7 @@ static __forceinline short PadWord(COnlinePlayerInput *in, int offset) { return 
 // the fade phase and timer restart, and the start/back cue played once.
 static __forceinline void StartForward(int result, bool flag)
 {
-    float restart = g_fe_557838;
+    float restart = g_feFadeDuration;
     g_feFade.m_result = result;
     g_feFade.m_startFlag = flag;
     g_feFade.m_timer = restart;
@@ -109,7 +109,7 @@ static __forceinline void StartForward(int result, bool flag)
 
 static __forceinline void StartBack(int result, bool flag)
 {
-    float restart = g_fe_557838;
+    float restart = g_feFadeDuration;
     g_feFade.m_result = result;
     g_feFade.m_startFlag = flag;
     g_feFade.m_timer = restart;
@@ -321,9 +321,5 @@ void CAwardCounter::Adjust(int delta)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-extern const int g_goalTextIds[20] = {                   // 0x0039EA18
-    1688, 1690, 1692, 1694, 1696, 1698, 1700, 1702, 1704, 1706, 1708, 1710, 1712, 1714, 1716, 1718, 1720, 1722, 1724,
-    1726,
-};
 unsigned g_dnasError;                                    // 0x004A1D88
 // ==== end of data ====

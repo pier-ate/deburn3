@@ -195,7 +195,7 @@ void COnlineScreen3ABE04::PollList()
         if (m_mode == 1) {
             g_feFade.m_result = 0x25;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
         } else {
@@ -213,7 +213,7 @@ void COnlineScreen3ABE04::PollDone()
         if (m_mode == 1) {
             g_feFade.m_result = 0x25;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
         } else {

@@ -61,7 +61,7 @@ void CB3HUDEscapeDistance::Init()
     CHudSprite *bar = m_sprites[BAR];
     float *uv = &bar->u;
     uv[1] = 0.0f;
-    uv[0] = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / krDistanceBarWidth);
+    uv[0] = 38.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / krDistanceBarWidth);
     bar->Place(barPos, pivot, barSize, g_hudManager.barColour, DrawSplitBar);
     Refresh();
 }

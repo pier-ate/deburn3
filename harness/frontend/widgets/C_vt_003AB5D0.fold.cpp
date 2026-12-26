@@ -25,7 +25,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 }
 
 #include "frontend/C_vt_003AB5D8.h"
-CFeUVRect g_feIconUVs[1];               // 0x005576B0 (q3x)
+CFeUVRect g_iconRects[1];               // 0x005576B0 (q3x)
 
 // 0x1C1930 Draw2DSprite (address only) and 0x1C19A0 CFeSprite::SetImage (the real body).
 static volatile int g_d5Sink;

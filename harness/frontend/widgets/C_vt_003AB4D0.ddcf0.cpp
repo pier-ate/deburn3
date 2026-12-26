@@ -11,7 +11,7 @@ extern const int kPickerBackTex[6];
 extern const int kPickerFrontTex[6];
 extern const int kPickerBackTex[];
 extern const int kPickerFrontTex[];
-CFeUVRect g_feIconUVs[16];
+CFeUVRect g_iconRects[16];
 
 static volatile int g_ddcf0Sink;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { ASM_OPAQUE(); g_ddcf0Sink = (int)spr; }

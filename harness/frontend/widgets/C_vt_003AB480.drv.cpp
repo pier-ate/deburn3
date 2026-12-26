@@ -21,10 +21,10 @@ extern CMgrStub g_mgr480;
 CMgrStub g_mgr480;
 
 CVec2 g_fe_407010(1.2f, 1.2f);
-float g_hudGridRight, g_hudGridLeft;
-CFeUVRect g_feIconUVs[16];
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
-void *volatile g_escape480c[] = { &g_feFade.m_caption, &g_feFade.m_selected, &g_feFade.m_white, g_feArrowTexture, g_feIconUVs, &g_textBank };
+float g_hudGridBottom, g_hudGridTop;
+CFeUVRect g_iconRects[16];
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridBottom, g_hudGridTop
+void *volatile g_escape480c[] = { &g_feFade.m_caption, &g_feFade.m_selected, &g_feFade.m_white, g_feArrowTexture, g_iconRects, &g_textBank };
 
 unsigned short g_txt480[64];
 unsigned char g_byte480;

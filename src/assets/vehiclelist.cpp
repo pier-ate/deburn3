@@ -268,7 +268,9 @@ extern const CgsID g_vehicleIds[kNumVehicleIds] = {
 extern const int g_vehicleRegion[kNumVehicleIds] = {     // 0x0039DB90 region of each vehicle, 1 US, 2 EU, 3 AS; no reader found
 #include "vehicleregion.inc"
 };
-// 0x0039DD20 g_rankTable, 20 signed char: still defined in profile/profile_001.cpp
+extern const signed char g_rankTable[20] = {             // 0x0039DD20
+    0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 9, 10, 10, 11, 11, 12,
+};
 extern const CgsID g_courseIds[10] = {                   // 0x0039DD38 the crash courses, grouped by region
     0xC4BD58A3E8C00000ui64, 0xC4BD58579D800000ui64, 0xC4BD587DC3200000ui64, 0x67E5FE341D800000ui64,
     0x67E5FE5A43200000ui64, 0x67E5FE8068C00000ui64, 0x67E5FEA68E600000ui64, 0x5053061BE8C00000ui64,

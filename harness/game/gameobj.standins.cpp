@@ -123,9 +123,9 @@ void CInput::SetRumbleEnabled(bool on)
             fb[i]->Enable(rumbleEnabled);
     }
 }
-// 0x1CFF7A: import thunk (xboxkrnl #171), stdcall.
-extern "C" void __stdcall MmFreeContiguousMemory(void *p) { g_sinkA = (int)p; g_fp(); }
-PIN_FUNC(MmFreeContiguousMemory);
+// 0x1CFF7A: XAPILIB, stdcall.
+extern "C" void __stdcall XPhysicalFree(void *p) { g_sinkA = (int)p; g_fp(); }
+PIN_FUNC(XPhysicalFree);
 // XDK DSOUND (non-LTCG).
 extern "C" HRESULT WINAPI IDirectSoundStream_Pause(LPDIRECTSOUNDSTREAM s, DWORD p)
 { g_sinkA = p + 1; g_fp(); return (HRESULT)s + 4; }

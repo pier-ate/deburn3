@@ -5,7 +5,7 @@
 
 #include "game/racers.h"
 
-// One entry of the scoring-event table (0x003A4B40, 31 entries indexed by event; 0x1F = none).
+// One entry of the scoring-event table (0x003A4B40, 30 entries indexed by event; 0x1F = none).
 struct SScoreEventInfo
 {
     unsigned char message;              // +0 text id of the message
@@ -14,7 +14,7 @@ struct SScoreEventInfo
     unsigned char pad;
 };
 enum { SCOREEVENT_NONE = 0x1F };
-extern const SScoreEventInfo g_scoreEvents[SCOREEVENT_NONE];  // 0x003A4B40
+extern const SScoreEventInfo g_scoreEvents[30];     // 0x003A4B40 (score_004.cpp)
 
 struct CScoreCombo
 {

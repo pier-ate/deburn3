@@ -9,7 +9,7 @@ extern const float g_k389CB8;
 extern const float g_k389CB4;
 extern const float g_k387C04 = 0.06f;
 extern const float g_k3A2D50 = 2.5f;   // 0x003A55F8
-float          g_hudGridRight, g_hudGridLeft;
+float          g_hudGridBottom, g_hudGridTop;
 CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;

@@ -61,7 +61,47 @@
 const float krTakeDuckLevel   = 0.08f;
 const float krTakeLoopSeconds = 3.0f;
 
-extern const float krTakeFade = krTakeLoopSeconds - 2.0f;               // 0x005A8558 1 (q13x: the game loads 3 and subtracts 2 at start-up; ours is folded)
+// (q18x) The length of the take loop's fade is a plain variable, so the point where it starts is worked out at start-up.
+float g_audio3EC22C = 2.0f;                                             // 0x003EC22C
+extern const float krTakeFade = krTakeLoopSeconds - g_audio3EC22C;      // 0x005A8558 1
+
+// (q18x) [track * 15 + group] for the twelve tracks. The last two tracks' rows, from 0x004198B8, take a volume from a variable: they are filled at
+// start-up (0x2BC0F0; zeros in the image but for the first level).
+extern float g_duckedGroupVolumeA, g_duckedGroupVolumeB;
+SStreamGroupDef g_streamGroupDefs[180] = {               // 0x004191B0
+    { 1.0f, 0.4f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.25f, 0 }, { 1.0f, 0.5f, 0 },
+    { 1.0f, 0.45f, 0 }, { 1.0f, 0.1f, 0 }, { 1.0f, 0.9f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.5f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 1.0f, 0 }, { 1.0f, 1.2f, 0 }, { 1.0f, 0.6f, 0 }, { 1.0f, 0.35f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 0.9f, 0 },
+    { 1.0f, 0.0f, 0 }, { 1.0f, 2.0f, 1 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 0.5f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 0.45f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 1 }, { 1.0f, 3.0f, 1 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.1f, 1 },
+    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.45f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 },
+    { 1.0f, 1.0f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 0.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.4f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 1.0f, 0 }, { 1.0f, 0.95f, 0 }, { 1.0f, 0.9f, 1 }, { 1.0f, 0.45f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 0.7f, 0 },
+    { 1.0f, 0.0f, 0 }, { 1.0f, 0.5f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.5f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 0.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 0.25f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.45f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.9f, 0 },
+    { 1.0f, 0.0f, 0 }, { 1.0f, 0.7f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, 0.25f, 0 }, { 1.0f, 0.6f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.6f, 0 }, { 1.0f, 0.15f, 0 },
+    { 1.0f, 0.25f, 0 }, { 1.0f, 0.25f, 0 }, { 1.0f, 2.0f, 1 }, { 1.0f, 0.0f, 0 }, { 1.0f, 1.0f, 1 }, { 1.0f, 0.25f, 0 },
+    { 1.0f, 0.25f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.8f, 0 }, { 1.0f, 1.0f, 1 },
+    { 1.0f, 0.3f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 },
+    { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 },
+    { 1.0f, g_duckedGroupVolumeA, 0 }, { 1.0f, g_duckedGroupVolumeA, 0 }, { 1.0f, g_duckedGroupVolumeA, 0 }, { 1.0f, g_duckedGroupVolumeA, 0 },
+    { 1.0f, g_duckedGroupVolumeA, 0 }, { 1.0f, g_duckedGroupVolumeA, 0 }, { 1.0f, g_duckedGroupVolumeA, 0 }, { 1.0f, g_duckedGroupVolumeA, 0 },
+    { 1.0f, g_duckedGroupVolumeA, 0 }, { 1.0f, g_duckedGroupVolumeA, 0 }, { 1.0f, g_duckedGroupVolumeA, 0 }, { 1.0f, g_duckedGroupVolumeA, 0 },
+    { 1.0f, g_duckedGroupVolumeA, 0 }, { 1.0f, g_duckedGroupVolumeB, 0 }, { 1.0f, 1.0f, 1 },
+    { 1.0f, 0.0f, 0 }, { 1.0f, 1.0f, 1 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 },
+    { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 },
+    { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 },
+};
 
 // The game-mode rules object's type queries, slots 36 and 37 (+0x90/+0x94).
 // TODO(header): gamemodes/gamemode.h declares them as `void V36()`/`void V37()`; they return ints
@@ -83,13 +123,14 @@ public:
 };
 
 // (p9x) The file's initialised globals 0x3EC22C-0x3EC26C in the game's order: the compiler lays them out as defined.
-float g_audio3EC22C = 2.0f;                           // 0x003EC22C
 // The in-game sound banks, one per kind of event (0x003EC230-0x003EC23C).
 const char *g_bankSingle   = "sound\\single.awd";     // 0x003EC230
 const char *g_bankRoadRage = "sound\\roadrage.awd";   // 0x003EC234
 const char *g_bankCrash    = "sound\\crash.awd";      // 0x003EC238
 const char *g_bankElim     = "sound\\elim.awd";       // 0x003EC23C
-extern float g_streamNearDist;
+float g_streamNearDist = 10.0f;                       // 0x003EC240
+float g_duckedGroupVolumeA = 0.4f;                    // 0x003EC244 (q18x: read only by g_streamGroupDefs' start-up function; the names are guesses)
+float g_duckedGroupVolumeB = 0.4f;                    // 0x003EC248
 int g_audio3EC24C = -1;                               // 0x003EC24C
 int g_reverbRoom = -5000;                             // 0x003EC250: the room level the reverb is easing towards
 extern int g_reverbRoomApplied;
@@ -717,4 +758,3 @@ const char *GetGameBankName()
 }
 #include "core/startvalue.h"
 int g_audio3EC970 = -1;                                  // 0x003EC970
-float g_audio5A8558 = StartValue(1.0f);                  // 0x005A8558   // q6x: until audiogame.h read krTakeFade

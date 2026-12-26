@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 111 sections, 316 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 112 sections, 318 KB
 
 | # | Section | File |
 |---|---|---|
@@ -672,6 +672,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 653 | p7x: what a `const float` in a header becomes, and what keeps LTCG from folding it (2026-12-26) | this file |
 | 654 | p8x: split objects made one typed object, and what that does to the functions (2026-12-26) | this file |
 | 655 | q1x: one address per float value: the first function compiled decides which (2026-12-26) | this file |
+| 656 | q17x: wrong objects behind masked MATCHes, and forms that keep a function when an object is corrected (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3763,4 +3764,18 @@ Thirteen small vc71 /GL + /LTCG links (build/agent_q1x/pool.py, pool2.py) and th
 3. So a masked MATCH says nothing about it, and the address in the game says a lot: 0x384A80 (0.15, in app_006's constants) has to be read by name in the first function that
    needs a 0.15, 0x3B168C (1.0) must be a literal there. `python tools/hdrlink.py measure DIR -v` lists the values our link reads from another place.
 4. The pool's copy can stand in a library's section when the library's object has the same literal: 64, 0.53125 and -8 are at 0x35BF1C, 0x35BEE0 and 0x35BF14, inside D3D.
+
+## q17x: wrong objects behind masked MATCHes, and forms that keep a function when an object is corrected (2026-12-26)
+
+1. **"One object of ours, two addresses of the game's" is mostly not an error.** 13 of q12x's 16 rows are the end of a table (`cmp reg, table_end`), the table minus one element (one-based ids) or a biased pointer:
+   the address belongs to the next object in memory, which is another one in our link. Test: the operand's distance to the start of the table it walks is the same in both (0x157680 g_vehicleIds + its size = 0x39DB90).
+   Real were an array one element short (g_raceStats.counts[15], 0x1B58E), a literal for a variable (0x409880 in 0xFB900) and two crossed terms (0xD2020).
+2. **"Two names of ours for one object" is an error whenever one of them is written and the other read.** The HUD's loader 0x4DD00 filled g_signTex and its neighbours, the boost bar drew g_boostTileTex: both MATCH.
+   An exception in config/inobject_keep.txt grows old: 21 of 32 (a name in a file) cost nothing any more. Test them again after a round of header work: a scratch copy without the `#define OWN_x` line.
+   A place in a bigger object whose method is then called by vtable: qualify the call, `g_xnetLink.CXNetLink::Disconnect()` (0x6ECC0 15 -> 0, 0x6ED80 19 -> 0).
+3. **A struct in memory times a global:** by the object's own name VC loads the global first; through `const CVec2 &scaled = barSize;` it loads the field first
+   (`movss xmm1,[x]; movaps xmm0,xmm1; mulss xmm0,[global]`), 0xFB900 14 -> 0. About 27 other forms did not do it.
+4. **A helper that must not be emitted** (`#pragma inline_depth(1)` around a call in a function under `inline_depth(0)`): give it the caller's own pointer and read the field inside. With the field as the argument the
+   temporary turns a register pair 100 rows later (0x18D0E0: 2 rows, in the harness too; `FixupModelData(v)` 0). The same rule as esc681's, here for a plain pointer.
+5. **After a function has gone back to an old text,** progress.py answers from its cache and leaves the DLL of the last experiment on disk; tuscore.py then reports the experiment. Build with `--force` first.
 

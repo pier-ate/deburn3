@@ -243,7 +243,7 @@ void COnlineScreen3ABE44::PollAuth()
             g_fe_5A3749 = false;
             g_feFade.m_result = 0x14;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
@@ -276,7 +276,7 @@ void COnlineScreen3ABE44::PollConnected()
     case LOBBYREQ_FAILED:
         g_feFade.m_result = 0x15;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
         return;
@@ -284,7 +284,7 @@ void COnlineScreen3ABE44::PollConnected()
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
         return;

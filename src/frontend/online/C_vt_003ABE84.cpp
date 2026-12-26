@@ -193,7 +193,7 @@ void COnlineScreen3ABE84::Func_B2860()
         switch (*(unsigned short *)(p + 0x18)) {
         case 1: {
             int sel = *(int *)(p + 0x648);
-            float timer = g_fe_557838;
+            float timer = g_feFadeDuration;
             *(int *)(p + 4) = 1;
             *(CgsID *)(p + 8) = *(CgsID *)(p + 0x80 + sel * 8);
             *(int *)(p + 0x10) = 0;
@@ -212,7 +212,7 @@ void COnlineScreen3ABE84::Func_B2860()
             *(int *)(p + 4) = 2;
             *(CgsID *)(p + 0x10) = *(CgsID *)(p + 0x178 + sel * 8);
             CgsID track = GetEventTrack(*(CgsID *)(p + 0x10));
-            float timer = g_fe_557838;
+            float timer = g_feFadeDuration;
             *(CgsID *)(p + 8) = track;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
@@ -229,7 +229,7 @@ void COnlineScreen3ABE84::Func_B2860()
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         // PlayFeBackSound with the channel test inverted: keeps this copy apart from the 0x24 one below.
         if (!g_sfx.m_backStarted) {

@@ -5,8 +5,8 @@
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/flow.h"
+#include "frontend/frontendrequest.h"
 #include "frontend/online/screens_online_004.h"
-#include "track/series.h"
 #include "core/conv.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/screens_C_vt_003ABE04.h"
@@ -41,7 +41,8 @@ void C_vt_003AC130::OnMessage(int msg, int a, int b, int c)
     SFlowState130 *self = static_cast<SFlowState130 *>(static_cast<CState *>(this));
     switch (msg) {
     case FLOW_MSG_ENTER:
-        if (reinterpret_cast<const char *>(g_seriesTable)[0x12F]) {
+        // q17x: 0x6EF32 reads 0x463D4B. It was written as byte 0x12F of g_seriesTable, which lies in another object of ours.
+        if (g_frontEndRequest.m_onlinePending) {
             g_menuFlow.SetState(kState_260, 0);
             return;
         }

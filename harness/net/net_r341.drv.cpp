@@ -92,7 +92,7 @@ extern "C" __declspec(dllexport) void HarnessEndView(int a, const CFeBounds *b)
 static void *volatile g_esc2;
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
-CFeUVRect g_feIconUVs[16];
+CFeUVRect g_iconRects[16];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 int g_rectsColourShift;

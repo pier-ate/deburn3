@@ -6,39 +6,6 @@
 #include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/matrixaxes.h"
-// ---- the front-end icon sheet. In the game its start-up function comes before randomfloat.h's, and the table of the
-// sizes behind frametime.h's constant (row 124 of config/xcu/header_profiles.csv).
-#include "frontend/feiconuvs.h"
-static __forceinline CFeUVRect IconRect(float u0, float v0, float u1, float v1)
-{
-    CFeUVRect r;
-    r.uv0 = CVec2(u0, v0);
-    r.uv1 = CVec2(u1, v1);
-    return r;
-}
-CFeUVRect g_feIconUVs[21] = {                          // 0x005576B0 (from core/zerodata.cpp, q10x)
-    IconRect(0.0f,         0.0f,        1.0f,         1.0f),
-    IconRect(0.015625f,    0.59375f,    0.34375f,     0.9375f),
-    IconRect(0.390625f,    0.59375f,    0.53125f,     0.9375f),
-    IconRect(0.53125f,     0.59375f,    0.390625f,    0.9375f),
-    IconRect(0.15625f,     0.03125f,    0.484375f,    0.46875f),
-    IconRect(0.578125f,    0.5625f,     0.78125f,     0.96875f),
-    IconRect(0.8125f,      0.53125f,    0.96875f,     0.96875f),
-    IconRect(0.03125f,     0.0625f,     0.078125f,    0.4375f),
-    IconRect(0.515625f,    0.03125f,    0.734375f,    0.46875f),
-    IconRect(0.78125f,     0.03125f,    0.953125f,    0.46875f),
-    IconRect(0.03125f,     0.03125f,    0.96875f,     0.96875f),
-    IconRect(0.017578125f, 0.22265625f, 1.0f,         0.79296875f),
-    IconRect(0.04296875f,  0.18359375f, 0.826171875f, 0.95703125f),
-    IconRect(0.0625f,      0.6875f,     0.59375f,     0.96875f),
-    IconRect(0.0625f,      0.96875f,    0.59375f,     0.6875f),
-    IconRect(0.65625f,     0.65625f,    0.96875f,     0.96875f),
-    IconRect(0.65625f,     0.96875f,    0.96875f,     0.65625f),
-    IconRect(0.0f,         0.0f,        0.375f,       0.375f),
-    IconRect(0.0f,         0.375f,      0.375f,       0.0f),
-    IconRect(0.3125f,      0.0f,        0.5f,         0.65625f),
-    IconRect(0.5f,         0.0f,        0.3125f,      0.65625f),
-};
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 // 0x0038A180: width and height of 14 icons in pixels; nothing reads the table (its name is a guess).
@@ -46,7 +13,6 @@ extern const float krIconSizes[14][2] = {
     { 32.0f, 32.0f }, { 17.0f,  9.0f }, { 10.0f, 10.0f }, { 24.0f, 12.0f }, { 12.0f, 21.0f }, { 64.0f, 32.0f }, { 21.0f, 11.0f },
     {  9.0f, 11.0f }, { 21.0f, 14.0f }, { 10.0f, 14.0f }, { 13.0f, 13.0f }, {  3.0f, 12.0f }, { 14.0f, 14.0f }, { 11.0f, 14.0f },
 };
-// ---- end of the icon sheet ----
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
 #include "core/consts/smallranges.h"
@@ -60,6 +26,32 @@ extern const float krIconSizes[14][2] = {
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/oldnames.h"
+
+// The front-end icon sheet, filled by the file's last start-up function (0x269CC0).
+#include "frontend/feiconuvs.h"
+CFeUVRect g_iconRects[21] = {                          // 0x005576B0 (from core/zerodata.cpp, q10x)
+    CFeUVRect(0.0f,         0.0f,        1.0f,         1.0f),
+    CFeUVRect(0.015625f,    0.59375f,    0.34375f,     0.9375f),
+    CFeUVRect(0.390625f,    0.59375f,    0.53125f,     0.9375f),
+    CFeUVRect(0.53125f,     0.59375f,    0.390625f,    0.9375f),
+    CFeUVRect(0.15625f,     0.03125f,    0.484375f,    0.46875f),
+    CFeUVRect(0.578125f,    0.5625f,     0.78125f,     0.96875f),
+    CFeUVRect(0.8125f,      0.53125f,    0.96875f,     0.96875f),
+    CFeUVRect(0.03125f,     0.0625f,     0.078125f,    0.4375f),
+    CFeUVRect(0.515625f,    0.03125f,    0.734375f,    0.46875f),
+    CFeUVRect(0.78125f,     0.03125f,    0.953125f,    0.46875f),
+    CFeUVRect(0.03125f,     0.03125f,    0.96875f,     0.96875f),
+    CFeUVRect(0.017578125f, 0.22265625f, 1.0f,         0.79296875f),
+    CFeUVRect(0.04296875f,  0.18359375f, 0.826171875f, 0.95703125f),
+    CFeUVRect(0.0625f,      0.6875f,     0.59375f,     0.96875f),
+    CFeUVRect(0.0625f,      0.96875f,    0.59375f,     0.6875f),
+    CFeUVRect(0.65625f,     0.65625f,    0.96875f,     0.96875f),
+    CFeUVRect(0.65625f,     0.96875f,    0.96875f,     0.65625f),
+    CFeUVRect(0.0f,         0.0f,        0.375f,       0.375f),
+    CFeUVRect(0.0f,         0.375f,      0.375f,       0.0f),
+    CFeUVRect(0.3125f,      0.0f,        0.5f,         0.65625f),
+    CFeUVRect(0.5f,         0.0f,        0.3125f,      0.65625f),
+};
 #include "core/inobject.h"
 #include "frontend/loadscreen.h"
 #include "frontend/fesprite.h"

@@ -50,7 +50,11 @@ extern const int g_eventKinds[kNumEvents] = {           // 0x0039E180 EventKindT
 extern const char g_eventSelectable[kNumEvents] = {     // 0x0039E2A8 profile/profile_001.cpp Profile_1C9D0
 #include "eventselectable.inc"
 };
-// 0x0039E2F8 g_eventRank, 73 signed char (eventrank.inc): still defined in profile/profile_001.cpp
+extern const signed char g_eventRank[kNumEvents] = {     // 0x0039E2F8
+    0, 1, 1, 1, 2, 3, 2, 3, 2, 3, 5, 5, 6, 7, 6, 7, 7, 8, 8, 8, 7, 8, 9, 11, 11, 12, 13, 13, 14, 12, 13, 14, 15, 14, 15,
+    15, 16, 18, 18, 20, 21, 21, 22, 19, 19, 20, 22, 21, 22, 23, 22, 23, 23, 24, 26, 26, 27, 27, 28, 28, 29, 29, 31, 30,
+    30, 30, 30, 31, 31, 32, 32, 33, 33,
+};
 extern const CEventText g_eventTexts[kNumEvents] = {    // 0x0039E348 text ids
 #include "eventtexts.inc"
 };
@@ -78,7 +82,7 @@ extern const CgsID g_eventGroup6[4] = {                 // 0x0039E758
 extern const CgsID *const g_eventGroups[kNumEventGroups] = {    // 0x003ED0F8
     g_eventGroup0, g_eventGroup1, g_eventGroup2, g_eventGroup3, g_eventGroup4, g_eventGroup5, g_eventGroup6,
 };
-// 0x0039E778 g_eventGroupSizes, { 3, 3, 3, 3, 4, 4, 4 }: still defined in profile/profile_001.cpp
+extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778
 extern const CgsID g_courses[kNumCourses] = {           // 0x0039E798 the first event course of each region's courses: US 6, EU 8, AS 4
     0xC4BD58A3E8C00000ui64, 0xC4BD93F267800000ui64, 0xC4BD58579D800000ui64, 0xC4BDA5FA30200000ui64,
     0xC4BDA5D40A800000ui64, 0xC4BD587DC3200000ui64, 0x67E5FE341D800000ui64, 0x67E639CEE7800000ui64,

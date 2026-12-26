@@ -74,7 +74,6 @@ HEADER_INLINE(bool CScoreCombo::Post(int msg, int value, int mask, bool force))
 
 // ---- from score.cpp (tools/filemerge.py --move) ----
 extern int g_tailgatePoints[];                              // 0x3F74C0
-extern unsigned char g_tailgateMessage[];                   // 0x3A4B0A
 
 template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
 extern float g_tradeBoost, g_shuntBoost, g_boostEarnBase, g_takedownWindow, g_scoreWindow, g_score3F7408;
@@ -190,6 +189,16 @@ extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns 
 extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for the long chain
 extern int   g_takedownChainPoints[8];  // 0x003F7508 quick chain [0..], long chain [3..] (the game indexes up to 4)
 extern const unsigned char g_slamMessages[5] = { 170, 171, 172, 173, 174 }; // 0x003A4B38
+// (q18x) from core/gamedata.cpp; include/score/combo.h has the declaration.
+extern const SScoreEventInfo g_scoreEvents[30] = {       // 0x003A4B40
+    { 1, 25, 0, 0 }, { 2, 25, 0, 0 }, { 3, 25, 0, 0 }, { 4, 40, 0, 0 }, { 5, 50, 2, 0 }, { 7, 50, 0, 0 },
+    { 8, 50, 4, 0 }, { 12, 50, 0, 0 }, { 13, 50, 0, 0 }, { 14, 50, 0, 0 }, { 15, 50, 0, 0 }, { 16, 50, 0, 0 },
+    { 17, 50, 0, 0 }, { 18, 50, 2, 0 }, { 20, 50, 0, 0 }, { 21, 50, 0, 0 }, { 22, 50, 0, 0 }, { 23, 50, 3, 0 },
+    { 26, 40, 2, 0 }, { 28, 40, 0, 0 }, { 29, 40, 0, 0 }, { 30, 25, 0, 0 }, { 31, 25, 0, 0 }, { 32, 25, 0, 0 },
+    { 33, 25, 0, 0 }, { 34, 25, 0, 0 }, { 35, 50, 0, 0 }, { 36, 50, 0, 0 }, { 37, 50, 2, 0 }, { 128, 0, 0, 0 },
+};
+const float krZoneWhole = 1.0f;                          // 0x003A4BB8, reader not known
+inline float UnplacedConstants496b(float r) { return r * krZoneWhole; }
 
 // A signature-takedown zone: a track section range where a racer takedown gets its own message (67 entries).
 struct STakedownZone
@@ -316,7 +325,7 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
     if (step == -1)
         return;
     int points = g_tailgatePoints[step];
-    combo->Post(g_tailgateMessage[step], points, 1, false);
+    combo->Post(g_comboEventMsg[2 * 3 + step], points, 1, false);       // (q18x) 0x003A4B0A = the entries of kind 2
     CRaceProgress *progress = &combo->m_racer->progress;
     if (g_game.current->mode->ScoreFlags() & 1) {
         int n = (int)(float)points;

@@ -100,5 +100,5 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     q[0].x = q[5].x;
     q[0].y = q[1].y - v1.y;
     q[1] = q[0] + v1;
-    Draw2DRects((const C2DColour *)&c2, &origin, q, 1, &g_feIconUVs[0].uv0);
+    Draw2DRects((const C2DColour *)&c2, &origin, q, 1, &g_iconRects[0].uv0);
 }

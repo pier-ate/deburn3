@@ -12,7 +12,7 @@
 // A sprite allocated from a widget's heap layer: CFeSprite (frontend/fespritecore.h).
 #include "frontend/fespritecore.h"         // also Draw2DSprite 0x1C1930 (plain coloured quad)
 
-#include "frontend/feiconuvs.h"            // CFeUVRect, g_feIconUVs[] 0x005576B0
+#include "frontend/feiconuvs.h"            // CFeUVRect, g_iconRects[] 0x005576B0
 #include "frontend/fetextures.h"           // g_feArrowTexture[] 0x00464654
 
 

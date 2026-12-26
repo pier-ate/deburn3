@@ -13,11 +13,11 @@ static volatile int g_c8f10Sink[8];
 extern float g_fe_5707EC;  extern float g_fe_5707B0;  
 extern signed char g_feTitleIconIdx[];
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
-CFeUVRect g_feIconUVs[2];
+CFeUVRect g_iconRects[2];
 float g_fe_570808; float g_fe_5707CC; float g_fe_5707A4; float g_fe_57070C; 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5707A8, g_fe_5707BC, g_fe_5707EC, g_fe_5707F0, g_fe_570748, g_fe_57070C, g_fe_5707CC, g_fe_5707FC, g_fe_570808, g_fe_570798, g_fe_5707B0, g_fe_5707A4
 // esc312: re-escaped g_feFade.m_progress (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_c8f10Esc[] = { &g_textBank2, g_feArrowTexture, g_feIconUVs,
+void *volatile g_c8f10Esc[] = { &g_textBank2, g_feArrowTexture, g_iconRects,
                                 // esc336: 0xC9460's globals escaped again (63; 76 without them). Not g_fe_570798:
                                 // escaping it costs 0xC8F10 17 -> 25.
                                 &g_feFade.m_phase, &g_feFade.m_progress, &g_fe_57070C, &g_fe_570808, &g_fe_5707CC, &g_fe_5707A4, &g_fe_5707B0, &g_fe_5707EC };

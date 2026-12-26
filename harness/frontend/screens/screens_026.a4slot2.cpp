@@ -51,8 +51,7 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
     g_a4Sink[10] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
-struct SFeCell026 { float a; float b; bool c; };
-SFeCell026 g_fe_467980[14];
+SFeCell g_fe_467980[14];
 char g_fe_467738[16];
 extern float g_fe_56C5C4;  extern float g_fe_56C5BC;  extern float g_fe_56C59C;  extern float g_fe_56C570;
 

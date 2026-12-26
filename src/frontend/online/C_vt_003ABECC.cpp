@@ -316,7 +316,7 @@ void COnlineScreen3ABECC::Func_99B90()
             m_sink->OrLang(g_language);
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();
@@ -366,12 +366,12 @@ void COnlineScreen3ABECC::Func_99E20()
             m_sink->OrMid(m_optionIds[m_6f4]);
             m_sink->OrLang(g_language);
             // OnlineScreenAccept written out, the timer stored through a pointer local: that keeps
-            // the g_fe_557838 load below OrMid's byte store (esc138).
+            // the g_feFadeDuration load below OrMid's byte store (esc138).
             float *timer = &g_feFade.m_timer;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_pad = g_game.input.m_b38;
-            *timer = g_fe_557838;
+            *timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
             return;
@@ -421,7 +421,7 @@ void COnlineScreen3ABECC::Func_9A0D0()
             }
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             g_feFade.m_pad = g_game.input.m_b38;
             PlayFeStartSound();

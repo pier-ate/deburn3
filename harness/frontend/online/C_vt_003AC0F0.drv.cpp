@@ -32,11 +32,11 @@ void *volatile g_onlEscapeFr[] = { &g_fe_57C390, &g_feFade.m_strings.m_next };
 // 0xACB90 (Func_ACB90) is the real body in src/frontend/online/C_vt_003AC0F0.cpp; the globals and
 // callbacks it uses:
 #define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
-CFeUVRect g_feIconUVs[9];               // 0x005576B0
+CFeUVRect g_iconRects[9];               // 0x005576B0
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #define g_fe_57C2F0 IN_OBJECT(g_netSession, 0x9970, char (*)[0x100])  // 0x0057C2F0 the friends' names
-void *volatile g_onlEscapeIcon[] = { &g_fe_464618, g_feIconUVs, g_fe_57C2F0, &g_graphicsManager.m_fontSmall };   // esc576: &g_46469C dropped (escprune: 0xACB90 1472 -> 1463)
+void *volatile g_onlEscapeIcon[] = { &g_fe_464618, g_iconRects, g_fe_57C2F0, &g_graphicsManager.m_fontSmall };   // esc576: &g_46469C dropped (escprune: 0xACB90 1472 -> 1463)
 static volatile int g_onlSinkCell[4];
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSinkCell[0] = 1; g_onlClob(); }   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSinkCell[1] = 1; g_onlClob(); }       // 0x1C4750

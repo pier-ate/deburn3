@@ -37,10 +37,10 @@ static volatile float g_sinkF;
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game g_game;
-float g_fe_557838;
+float g_feFadeDuration;
 void *volatile g_escape[] = { &g_feFade.m_screen, &g_feFade.m_19fd, &g_feFade.m_startFlag, &g_feFade.m_timer,
                               &g_feFade.m_phase, &g_feLobby, &g_textBank,
-                              &g_game, &g_sfx, &g_feFade.m_result, &g_fe_557838 };
+                              &g_game, &g_sfx, &g_feFade.m_result, &g_feFadeDuration };
 
 // 0x63670: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }

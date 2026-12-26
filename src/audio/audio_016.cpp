@@ -10,7 +10,7 @@
 #include "game/raceobj.h"
 #include "core/conv.h"
 
-static const CgsID kCarAlarm = 0x5950493B04D7AF00ui64;     // "CARALARMLP" (0x0039CBE8)
+extern const CgsID kCarAlarm;           // 0x0039CBE8 "CARALARMLP" (audio_015.cpp)
 
 // FUNCTION: 0x00151ec0
 // In replays, every eighth hit sets off an alarm on the car (up to four cars).

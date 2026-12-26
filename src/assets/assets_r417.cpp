@@ -23,7 +23,7 @@ extern const int g_modeTextIdsOn0[10] = {               // 0x0039DDF0 text id of
 extern const int kPlayText5b[10] = {                    // 0x0039DE18 the second text of the movie screen
     1245, 1246, 1247, 1248, 1249, 1250, 1251, 1252, 1254, 1253,
 };
-// 0x0039DE40 g_milestoneTrack[10], signed char { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }: still defined in profile/profile_001.cpp
+extern const signed char g_milestoneTrack[10] = { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }; // 0x0039DE40
 extern const unsigned int g_milestoneNeed[10] = {       // 0x0039DE4C the total that is needed
     900000, 650000, 600000, 800000, 900000, 750000, 850000, 750000, 1000000, 750000,
 };

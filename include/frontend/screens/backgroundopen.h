@@ -16,7 +16,7 @@
 
 extern float     g_fe_56FDE8;           // 0x0056FDE8
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
-#include "frontend/C_vt_003AB5D8.h"     // g_feIconUVs 0x005576B0: [0] is the unit rectangle (q3x: it had a second name here, defined nowhere)
+#include "frontend/C_vt_003AB5D8.h"     // g_iconRects 0x005576B0: [0] is the unit rectangle (q3x: it had a second name here, defined nowhere)
 #define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 
 static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
@@ -125,8 +125,8 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 size(10.0f, 10.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
-            mark->SetImage(&anchor, &pivot, &size, &colour, g_feTexture464658, &g_feIconUVs[0].uv0,
-                           &g_feIconUVs[0].uv1, 0);
+            mark->SetImage(&anchor, &pivot, &size, &colour, g_feTexture464658, &g_iconRects[0].uv0,
+                           &g_iconRects[0].uv1, 0);
         }
         return true;
     }
@@ -136,8 +136,8 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         CVec2 size(g_fe_56FD58, 384.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_feTexture464718, &g_feIconUVs[0].uv0,
-                      &g_feIconUVs[0].uv1, 0);
+        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_feTexture464718, &g_iconRects[0].uv0,
+                      &g_iconRects[0].uv1, 0);
         break;
     }
     case 8:

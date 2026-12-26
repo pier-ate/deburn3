@@ -73,7 +73,7 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
 
     float width = m_counter->size.x + m_counter->pos.x + 30.0f;
     CVec2 size(width, krHudPanelGap);
-    float texScale = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float texScale = 19.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     CHudSprite *bar = m_bar;
     bar->u = 0.0f;
     bar->v = texScale / width * 27.0f;

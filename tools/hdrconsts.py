@@ -30,8 +30,8 @@ PIECES = [("layout", "320 240 30 22 0.4 @ 0.4 @ 16 1 64 32 4 2 0 0"), ("irradian
 PIECES = [(k, p.split()) for k, p in PIECES]
 MATHS = {"deg", "pi", "hpi", "tpi", "sq2", "itp", "fix", "m2", "lim"}
 OPT = {"ft": "krMetresToFeet", "mi": "krMetresToMiles", "tpi": "krTwoPi", "itp": "krOneOverTwoPi"}
-OPT_IN = {"screen": [["30"], "56 40 1.5 1.5 1.5 5 47 1.25 0.1".split()], "layout": [["84"], "30 40 85 410 384".split()]}   # per @
-OPT_NAME = {"screen": [["krPromptMargin"], "krHudIconHeight krHudIconWidth krHudScaleA krHudScaleB krHudScaleC krHudGap krHudPanelHeight krHudTextScale krHudShade".split()],
+OPT_IN = {"screen": [["30", "1.2"],"56 40 1.5 1.5 1.5 5 47 1.25 0.1".split()], "layout": [["84"], "30 40 85 410 384".split()]}   # per @
+OPT_NAME = {"screen": [["krPromptMargin", "krHudShadowOffset"],"krHudIconHeight krHudIconWidth krHudScaleA krHudScaleB krHudScaleC krHudGap krHudPanelHeight krHudTextScale krHudShade".split()],
             "layout": [["krMenuIndent"], "krMenuGapX krMenuGapY krListTop krListBottom krListWidth".split()]}
 AFTER = {"screen": [("174", "krHudPanelWidth"), ("27", "krHudPanelGap")], "layout": [("80", "krPopupTop"), ("400", "krPopupHeight"), ("600", "krPopupWidth")]}
 fl = lambda u: struct.unpack("<f", struct.pack("<I", u))[0]
@@ -50,7 +50,7 @@ def split_runs(w, heads=None):
     out = [[a, b] for a, b in zip(st, st[1:] + [len(w)])]
     for k, r in reversed(list(enumerate(out))):       # 2^32 or the frame time in front of a file that lacks it
         for v, hd in ((0x4F800000, "randomfloat"), (0x3D08AB86, "frametime")):
-            if r[0] and w[r[0] - 1] == v and (heads[k] == hd if heads else v not in w[r[0]:min(r[1], r[0] + 60)]):
+            if r[0] and w[r[0] - 1] == v and (heads[k] == hd if heads else k == 0 or v not in w[r[0]:min(r[1], r[0] + 60)]):
                 r[0] -= 1
                 if k: out[k - 1][1] -= 1
     return out
@@ -278,8 +278,11 @@ def file(f):
     """one source file with its headers in front, in the harness and against the XBE"""
     f = f.replace("\\", "/"); r = next((r for r in load() if f in r["src"].split()), None)
     if r is None: print(f"{f}: no row in config/xcu/header_profiles.csv"); return 1
-    import glob
+    import glob, shutil
     g = Game(); d = "build/hdrconsts/" + f[4:-4].replace("/", "__"); b = os.path.basename(f); os.makedirs(os.path.join(ROOT, d, "plain"), exist_ok=True); os.chdir(ROOT); n = []
+    os.makedirs("build/hdrconsts/core", exist_ok=True)          # q18x: the scratch copy must find the tables' .inc files
+    for q in glob.glob(os.path.dirname(f) + "/*.inc"): shutil.copy(q, d); shutil.copy(q, d + "/plain")
+    for q in glob.glob("src/core/*.inc"): shutil.copy(q, "build/hdrconsts/core")
     dr = sorted(q.replace("\\", "/") for q in glob.glob("harness/" + f[4:-4] + ".*.cpp")); text = open(f, encoding="utf-8", errors="replace").read(); open(d + "/barrier.cpp", "w").write(BARRIER)
     # q6x: a source that has its include lines itself is taken as it is (its own constants may stand between them)
     own = '#include "core/consts/allmaths.h"' in text or '#include "core/consts/mathconsts.h"' in text or '#include "core/consts/moremaths.h"' in text
@@ -290,6 +293,9 @@ def file(f):
         if e: print("  ", e.group(0)[:200])
     h = "build/harness/" + d.replace("/", "__") + "__barrier/case"; rd, secs, xc = image(h + ".dll", h + ".map"); M = inits(rd, xc); B = []
     if r["segment"]: s0, s1 = g.seg[int(r["segment"])]; B = inits(g.rd, g.tab[s0:s1 + 1])
+    lo, hi = min(a for a, _, _ in secs.values()), max(a + n for a, n, _ in secs.values())          # q18x: calls and pushed objects compared without their addresses
+    bare = lambda Q, a, b: [([re.sub(r"\b0x[0-9a-f]+\b", lambda m: "ADDR" if a <= int(m.group(0), 16) < b else m.group(0), x) for x in t], st) for t, st in Q]
+    B, M = bare(B, 0x11000, 0x770000), bare(M, lo, hi)
     M = M[next((i for i, (t, _) in enumerate(M) if B and key(t) == key(B[0][0])), len(M)):]; k = 0
     while k < min(len(M), len(B)) and key(M[k][0]) == key(B[k][0]): k += 1
     od = lambda Q: sorted(range(k), key=lambda i: (Q[i][1] or [0])[0])
@@ -301,8 +307,34 @@ def file(f):
         while j < len(q) and j < len(xw) and q[j] == xw[j]: j += 1
         best = max(best, (j, [tok(v) for v in q[j:j + 12]]))
     print(f"  const run {r['const_va']}: first {best[0]} of the game's {len(xw)} dwords equal")
-    if best[0] < len(xw): print("    next: game", " ".join(tok(v) for v in xw[best[0]:best[0] + 12])); print("          ours", " ".join(best[1]))
+    if best[0] < len(xw):
+        print("    next: game", " ".join(tok(v) for v in xw[best[0]:best[0] + 12])); print("          ours", " ".join(best[1])); gaps(g.rd, x0, xw, rd, secs, w)
     return int(n[-1] < n[0])
+def target(rd, v):
+    """what an address stands for, comparable between two images: the text it points to, else the first 16 bytes; None for code and zero data"""
+    b = rd(v, 256); m = re.match(rb"(?:[\x20-\x7e\t\r\n]\0)*\0\0", b); q = re.match(rb"[\x20-\x7e\t\r\n]*\0", b)
+    return "L" + m.group(0)[:-2:2].decode() if m and (len(m.group(0)) > 2 or b[:4] == bytes(4)) else "T" + q.group(0)[:-1].decode() if q and len(q.group(0)) > 1 else None
+def gaps(grd, x0, xw, rd, secs, w):
+    """(q18x) the const run past the first difference: equal dwords in order, addresses compared by the text they point to, zero dwords that only align"""
+    import difflib
+    lo, hi = min(a for a, _, _ in secs.values()), max(a + n for a, n, _ in secs.values())
+    def norm(v, r, a, b):
+        if not a <= v < b: return v
+        return target(r, v) or "address"
+    have = set(w); A = [v if v in have else norm(v, grd, 0x11000, 0x770000) for v in xw]; best = (-1, [])     # bytes of a table can look like an address (row 496)
+    for s, e in split_runs(w):         # the run with most of the game's dwords: another source of the harness can have a longer equal beginning (row 359)
+        q = [norm(v, rd, lo, hi) for v in w[s:min(e, s + len(xw) + 40)]]; best = max(best, (sum(b.size for b in difflib.SequenceMatcher(None, A, q, autojunk=False).get_matching_blocks()), [norm(v, rd, lo, hi) for v in w[s:s + len(xw) + 40]]), key=lambda t: t[0])
+    q = best[1]; m = difflib.SequenceMatcher(None, A, q, autojunk=False).get_matching_blocks(); out = []; more = []; p = o = pad = 0; last = max((b.a + b.size for b in m if b.size), default=0)
+    for b in m:
+        if not b.size: break
+        ga, gb = A[p:b.a], q[o:b.b]
+        if ga == [0] and not gb or gb == [0] and not ga: pad += 1
+        else:
+            if ga: out.append(f"{x0 + 4 * p:06X}+{b.a - p}")
+            if gb: more.append(f"{x0 + 4 * b.a:06X}+{b.b - o}")
+        p, o = b.a + b.size, b.b + b.size
+    if last < len(A): out.append(f"{x0 + 4 * last:06X}+{len(A) - last}")
+    print(f"  in order, with gaps: {sum(b.size for b in m)} of {len(xw)} dwords (texts compared); alignment zeros: {pad}; not there: {' '.join(out)[:300] or '-'}; ours only: {' '.join(more)[:200] or '-'}")
 def subseq(a, b):
     it = iter(b); return all(any(x == y for y in it) for x in a)
 def check(want, d):

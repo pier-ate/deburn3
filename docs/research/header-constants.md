@@ -558,6 +558,26 @@ Rows 281-284 288-291 293 296 303 304 312 316 319 320 323 326 327 are complete (s
 11. **After a split of a shared source, look at its include headers** (`render2d006_real.h` brings in render2d_006.cpp, whose 0x1C58A0 and 0x1C5F40 are in render2d_r565.cpp now): two functions of C_vt_003AB4D0 and
     one of widgets_007 differed until the harness had the second file.
 
+## q18x: the files that were left (2026-12-26)
+
+`hdrconsts.py file` over all 519 files (build/agent_q18x/aud.py; table in docs/research/batches/q18x.md), then the ones that were not equal.
+
+1. **A list, not a constructor, for a struct that is filled at start-up.** `SFxSpeedRamp g = { krA, krB, krC, krD }` with named constants is start-up code (0x2C7510, 0x2C7560, 0x2C75B0);
+   the same struct with an inline constructor becomes plain data. One named constant among the members is enough (q13x, rule 5).
+2. **A variable in the sum keeps it.** `const float kLoop = 3.0f; .. = kLoop - 2.0f` is folded in 18 forms; the game loads 3 and subtracts the plain `float` 0x3EC22C: `kLoop - g_fade` (0x2BC0D0). If the
+   operand's address is in .data, it is a variable of the file. The same for a table: g_streamGroupDefs has 180 entries, and the last 30 are made at start-up because their volumes are the variables 0x3EC244 and 0x3EC248.
+3. **`x * 0.25f * 0.5f` is folded to `x * 0.125f`; `0.5f * (x * 0.25f)`, `(x * 0.25f) / 2.0f` and a cast in between are not** (0x570D40).
+4. **Named padding is code**: `unsigned char flag, pad[3]` in a struct filled at start-up writes the three bytes too. Leave the padding to the compiler.
+5. **Two corners as a local array**: `CVec2 c[2] = { CVec2(..), CVec2(..) }` in an inline constructor gives every element of a table the same two stack slots; two named locals change places after the
+   first element (0x269CC0, 187 of 187 instructions).
+6. **A header constant named only in a folded initialiser still enters the run**: `255.0f / krTwoPi` brought krTwoPi into row 359, whose run does not have it; `255.0f / (2.0f * krPi)` does not.
+7. **The size of a table can hide the next constant**: 0x3A4BB8 behind the 30 events of g_scoreEvents is 1.0f, not event 31. And a second name can be the inside of a table (g_tailgateMessage = g_comboEventMsg + 6).
+8. **2^32 stands in front of the maths constants** in the files of rows 541 to 545 (cg1/timer, cg1/online), not behind them; 0x3A6A18 and 0x3A7850 were counted to the file before.
+9. **movedef.py must also build FROM.** It tested the new owner and its hosts only; six files lost their own copy of a table that way (14 MATCHes in three of them, three no longer linked; found by the next runs). It builds FROM now when that file has functions.
+   The remedy is a copy with the real values in FROM's driver.
+10. Tool: `hdrconsts.py file` masks addresses in start-up code, compares strings by text, picks the run with the most equal dwords and prints an "in order, with gaps" line. A zero that is only there for alignment
+    in front of an 8-aligned table (CgsID) is not a difference: the linker makes it from the file's position.
+
 ## Repeat it
 
 ```sh

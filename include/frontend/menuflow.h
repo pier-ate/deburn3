@@ -477,9 +477,9 @@ public:
     // 0x64490 (this in ESI): picks the first menu state when the game returns to the front end.
     void EnterFromGame();
 
-private:
-    static const CStateEntry ms_states[];
+    static const CStateEntry ms_states[];       // 0x0038A8F0 (public: CB3Game's start-up passes it to Init, 0x15A60)
 
+private:
     C_vt_003AC160  m_state018;
     C_vt_003AC148  m_state030;
     C_vt_003AC118  m_state090;

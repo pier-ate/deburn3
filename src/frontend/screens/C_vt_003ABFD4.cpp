@@ -56,7 +56,7 @@ __forceinline void LeaveSoundScreen(int next, bool flag)
 {
     g_feFade.m_result = next;
     g_feFade.m_startFlag = flag;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 4;
 }
 
@@ -284,7 +284,7 @@ void C_vt_003ABFD4::Slot0()
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
     } else if (pad->menu.rep[5].pressed) {
-        float t = g_fe_557838;
+        float t = g_feFadeDuration;
         v->m_54 = true;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
@@ -294,14 +294,14 @@ void C_vt_003ABFD4::Slot0()
         PlayFeBackSound();
     } else if ((char)pad->Button12(true)) {
         if (v->m_mode == 3) {
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_pad = g_game.input.m_b38;
             PlayFeBackSound();
         } else {
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;
             g_feFade.m_result = 6;
             g_feFade.m_startFlag = true;

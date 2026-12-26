@@ -143,7 +143,7 @@ static __forceinline void LeaveWithBackCue()
 {
     g_feFade.m_result = 3;
     g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
+    g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 4;
     PlayFeBackSound();
 }
@@ -238,7 +238,7 @@ void COnlineScreen3ABF94::Slot0()
                 return;
             g_feFade.m_result = 0x20;
             g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
+            g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
         }
@@ -497,7 +497,7 @@ void COnlineScreen3ABF94::PollRosterList()
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -673,7 +673,7 @@ void COnlineScreen3ABF94::Func_932B0()
         g_feFade.m_result = 0x2C;
     startSound:
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
+        g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         if (g_sfx.m_started)
             return;
@@ -1511,7 +1511,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
     session:
         if (sessionId > 0) {
             strncpy(screen->m_hostName, g_lobbyRequestData, 0x20);
-            float timer = g_fe_557838;
+            float timer = g_feFadeDuration;
             screen->m_sessionId = sessionId;
             screen->m_34 = false;
             g_feFade.m_result = 0x1F;
@@ -1765,7 +1765,7 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     if (w->Raw<CFeListPos *>(0xC)->pos == 0)
         colour = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), CVec2(w->Raw<float>(0x48), y), CVec2(0.5f, 0.5f),
-                 CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
+                 CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     // The down arrow sits below the last row: no `* 0.0f` here (0x95C99: mulss pitch; addss [+0x40]; addss [0x57190C]).
@@ -1774,7 +1774,7 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), CVec2(w->Raw<float>(0x48), y2), CVec2(0.5f, 0.5f),
-                 CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
+                 CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     w->Raw<CFeSpriteDef *>(0x38) = g_feFade.m_texDict.Alloc(tex, layer);
     SlideBarHere(w, 0.0f);
 }
