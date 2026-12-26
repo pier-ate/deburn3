@@ -2554,12 +2554,17 @@ XPP -0x554, XON_RD +0x58, .XTLID -0x20. DOLBY and .data1 equal. XNET comes befor
 The relink with /OPT:REF alone (tools/relink.py; 4,242 of 4,257 match) no longer emits nine functions: 0xA66A0, the six above that no call
 reaches, and 0x1ADA40, which water.cpp calls under the name Mvp_RenderStreamCube_1ADA40, with 0x1AD5E0, which only 0x1ADA40 calls.
 
+**p5x (2026-12-26), items 1 (second names), 8 and 9:** 0xA66A0, 0x43EC0, 0x16C370, 0x16C390, 0x1ADA40 and 0x1AD5E0 are emitted in a relink with
+/OPT:REF; only 0xFC3D0, 0x1A9930 and 0x1A99F0 (start-up code calls them) are still missing there. All 342 slots of the screen, widget, camera and
+child-group vtables that build/agent_p5x/vtcheck.py can pair have a function with the game's code. 32 texts are const arrays. 0xA59A0: its two objects
+are defined as in the game now; whether the final link keeps them apart is not measured. No final link was made. Details: batches/p5x.md.
+
 ### Work list, by yield
 
 | # | item | evidence | blocks | first step | one agent, in parallel? |
 |---|---|---|---|---|---|
 | 1 | Close the 31 functions above | table above; 17 drift steps | their 34,384 B, and the drift of the 1,972 functions that differ only in code addresses | the second names (0xA66A0, 0x43EC0, 0x16C370, 0x16C390); then bisect 0x3D620 (112 B) between relink.py and finallink.py, one input at a time | yes: names, and bisecting, are two jobs |
-| 2 | The shared header: constants, inline readers, derived constants | 108,560 B of the const block; 13,151 initialisers, about 420 KB of .text$yc; 52.6 KB table; 52.6 KB .bss | no function's instructions; the largest part of the blobs | write the run of ONE include profile as a header, include it in two files, compare with config/xcu/xcu_segments.csv and xcu_blocks.csv | one agent designs it (names decide .bss order: bss-order.md); then batches |
+| 2 | The shared header: constants, inline readers, derived constants | 108,560 B of the const block; 13,151 initialisers, about 420 KB of .text$yc; 52.6 KB table; 52.6 KB .bss | no function's instructions; the largest part of the blobs | **designed and written by p7x** (include/core/consts, config/xcu/header_profiles.csv): next the switch in the link tools and g_game's destructor, without which LTCG folds all of it | [header-constants.md](header-constants.md) "Batches": one agent first, then one per folder |
 | 3 | Library placement | the first XAPI function (0x1CF537) lies 0x498 late in p2f; 634 functions use moved addresses in the library part of .text, 208 in the library sections | part of the 1,972 | /ORDER the library members of XMV (3 runs) and D3D (9 runs) as a trial; then why XPP lacks 0x554 B and D3D 0x338 B | yes |
 | 4 | Data without an original address | 129 globals (about 14 of them the D3D library's C names) could not be tied to an address, 35 strings are ambiguous; .bss moves in 167 functions, .data in 61 | up to 228 functions | many names carry the address (g_ps3E8288, g_vsDecl38756C): teach tools/finaldata.py to read it; then symbols.csv rows | yes |
 | 5 | File-local initialisers | 807 bodies of the game, 16 of our 76 right | the start-up blob; 0xFC3D0, 0x1A9930, 0x1A99F0 | split the table fills into one variable per element, one file at a time | yes, per file |

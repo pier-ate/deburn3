@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 108 sections, 310 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 109 sections, 312 KB
 
 | # | Section | File |
 |---|---|---|
@@ -669,6 +669,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 650 | o5x: what the profile works out (0x44CFC8, 0x278 bytes) is one object; what changes when 30 globals become members (2026-12-26) | this file |
 | 651 | p3x: the front end's request 0x463C78 and the two profile copies are one object each; census of the parts that still stand alone (2026-12-26) | this file |
 | 652 | o1x: a vector that only inlined functions touch has late numbers; force the orders before hunting for numbers; give a global its own place in the address chains (2026-12-26) | this file |
+| 653 | p7x: what a `const float` in a header becomes, and what keeps LTCG from folding it (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3714,4 +3715,18 @@ About 650 traced spellings, none of them linked.
 7. In a harness the same: `// HARNESS-ORDER: drv-first` and the global defined in the driver. Its number then hangs on the driver alone, and names can be added to the TU. A class named before it takes the numbers of all its members
    (CB3HUDManager 97), a static inline function takes two, a constant or global one; symbols are read from the end of the text to its start. The function's own text did not help (0x5C380: order of the first uses, references, a count
    declared first: 6 each).
+
+## p7x: what a `const float` in a header becomes, and what keeps LTCG from folding it (2026-12-26)
+
+Measured in small vc71 /GL + /LTCG links and against 13,156 start-up functions of the game; tables and evidence in [header-constants.md](header-constants.md).
+
+1. **Literal**: one copy per file in .rdata if a header's start value, an inline function (called or not) or the file's own code reads it, else nothing.
+   **Derived** (`= a - b`, `= a`, `= 1.0f / a`, `= (float)kn`): a start-up function and a .bss float in every file, read or not. An integer constant needs the cast: `= kn` and
+   `1.0f / (float)0xffffffff` are folded by the front end, `= (float)kn` and `1.0f / (float)kuMax` are not (0x28D300, 0x28D0E0).
+2. **Brackets keep divisions by constants apart**: `(w / t) / h` and `(1.0f / h) * (w / t)` give two `mulss`, `w / t / h` one with the product of the reciprocals. The game's W/16/64
+   and H/16/32 have two.
+3. **The barrier.** LTCG runs the start-up functions of the link in order and turns their results into data until one calls native code or `atexit`; every later one stays code. A visible
+   constructor that only writes memory is no barrier, a destructor (= `atexit`) is one. So a harness or a link in which nothing stands in front folds all derived constants. Put an
+   object with a constructor and a destructor first (`hdrconsts.py file` does) when a function has to read them from .bss.
+4. **A const object with a constructor and literal arguments becomes data, barrier or not**, but takes two symbol numbers (three with a destructor), which moves the .bss order of what follows.
 

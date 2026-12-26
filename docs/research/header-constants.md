@@ -1,0 +1,225 @@
+# Header constants: the part of the image that repeats once per source file (p7x, 2026-12-26)
+
+The game's source files include a common set of headers with `const float` constants, constants derived from them, constant vectors and
+inline functions. Every file keeps its own copy: in .rdata (0x3830E8-0x3AA000), in the start-up code (.text$yc and its table, .CRT$XCU
+at 0x3B2390), in .bss and in .data. This is item 2 of the work list in [final-link.md](final-link.md) "p2x".
+
+**State.** The headers are written: `include/core/consts/` (28 files; nothing in src/ includes them yet). `config/xcu/header_profiles.csv` says
+which file includes which of them, in which order. Compiled in scratch modules, one per file of the game, they give the game's constants,
+start-up functions and order for all 580 files behind g_game's own (table below). That is a comparison piece by piece, not a proof; the
+switch in the final link is designed and tried on five files, not built. A scratch module holds the headers only: what a file adds itself is
+the work that is left.
+
+| compared with the XBE (`python tools/hdrconsts.py check`, 3 minutes) | same | of |
+|---|---|---|
+| start-up functions of header constants: code and order | 13,156 | 13,156 |
+| files whose header constants have the game's order in .bss | 524 | 524 |
+| files without start-up code of their own: every .bss offset | 379 | 393 (the other 14 have objects of their own between the constants) |
+| const runs: header constants in the game's order, the rest counted as the file's own | 580 | 580 |
+| const runs of files without constants of their own: every dword | 273 | 273 |
+| groups of constant vectors at the file's place in .data | 528 | 531 (segment 351 has one group less in the game, 400 and 506 one more; no constant behind them shows it) |
+
+The 13,958 entries of the start-up table are all accounted for: g_game's constructor, 13,160 of headers (13,156 above, and two each in segments 4
+and 401, which have the frame time and nothing else), 797 of single files. Of the 39,878 dwords of the const block, 27,679 (110,716 bytes) come from
+headers and 12,199 (48,796 bytes) from single files. In .data the vectors take 80,656 bytes between 0x3F7CA0 and 0x4182A0, in .bss the
+zero vectors 8,640 bytes between 0x4A1FC0 and 0x4A4390.
+
+## The headers
+
+22 pieces can be told apart: each of them is missing in some file, or stands elsewhere, or has a gap in front of it in which another file has
+something. Pieces that always come together in this order may have been one header in the game (irradiance, halves, heightrange, twentyfive). File
+names, constant names and what a constant is for are ours, unless the arithmetic says it: the PS2 map has no float constants of headers,
+only the style (`kr`, `kn`). "Old" is the block name in config/xcu/xcu_blocks.csv and core/hconst.
+
+| code | header | files | constants kept in .rdata, in order (optional ones in brackets) | derived constants (start-up code, .bss) | old |
+|---|---|---|---|---|---|
+| U | units.h | 459 | 2.2369363 0.44704 [3.28084 0.00062137119] | | |
+| b m M | mathconsts.h, moremaths.h, allmaths.h | 47 / 23 / 519 | pi/180 180/pi [pi] pi/2 [2 pi, sqrt 2, 1/(2 pi)] 1/65536 [2 .01 .01 .01 .999 .1] 1 [0.25] | | |
+| A | worldaxes.h | 540 | | vectors 0, X, Y, Z | |
+| 1 | unitscale.h | 568 | 1 | | |
+| B | matrixaxes.h | 511 | | vectors X, Y, Z, W | |
+| R | randomconsts.h, randomfloat.h | 11 / 521 | [2^32] | 2^-32 | H1 |
+| T | frametime.h | 512 | [0.5] 1/29.97 | 2952 and 3708 frames in seconds | H2 |
+| C | objectaxes.h | 459 | | vectors X, Y, Z | |
+| S | speeds.h | 459 | 1 | 50 mph in m/s | H3 |
+| 3 | smallranges.h | 483 | -3 3 | | |
+| I | irradiance.h | 456 | 2 .75 .5 .8, the five spherical-harmonics factors (0.429043 ..), sqrt 3 | | |
+| h | halves.h | 456 | .5 .6 | | |
+| H | heightrange.h | 456 | -500 500 | | |
+| 2 | twentyfive.h | 456 | 25 | | |
+| F | fadelevel.h | 451 | .35 | | |
+| 5 | fifty.h | 422 | 50 10 | | |
+| W | screen.h | 417 | 30 22 [30] 27 36 [nine of the HUD] .125 .875 [174 27] | 11: 640, 480, 610, 458, 36, 27, 27, 36, 60, 420, 60 | H5 |
+| V | movetime.h | 438 | .2 8 500 | 1/.2 | H4.0 |
+| K | fardistance.h | 437 | 1000 | 1/1000 | H4.1 |
+| D | distances.h | 274 | .001 | | |
+| L | layout.h | 218 | 320 240 30 22 .4 [84] .4 [30 40 85 410 384] 16 1 64 32 4 2 0 0 [80 400 600] | 26, the 16-pixel grid of the menus | H6 |
+| Z | highlightfade.h | 87 | (.35 of fadelevel.h) | .35, .35 * 2/3 | H7 |
+
+- **mathconsts, moremaths and allmaths are one header read by more or fewer inline functions.** 47 files keep the short form, 23 also pi, 2 and three times
+  .01, 519 also sqrt 2, .999 and .1. So two more headers with inline functions stand on the first.
+- **distances.h.** 274 files have .001 behind fardistance.h, and exactly those 274 also keep the feet and miles of units.h: one header's
+  inline functions read all three. (Two more files read the feet themselves, segments 114 and 458; two have a .001 of their own, 351 and 363.)
+- **units, objectaxes and speeds come together** in the same 459 files. objectaxes stands directly in front of speeds.h, except in segments 392 and 465
+  (in front of frametime.h).
+- **The random scale comes from an integer**: 11 files have 2^-32 without the 2^32 in .rdata, so it is `1.0f / (float)kuRandomMax`.
+
+## Which file includes what
+
+`config/xcu/header_profiles.csv`, 589 rows in link order, one per const run: `const_va..const_end`, the segment of the start-up table (empty: the
+file has no start-up code), `data_va` of its vectors, `headers`, `own_reads` (optional header constants it keeps), `own_consts` and
+`own_inits` (how many constants and start-up functions are its own), `src` (from config/tu_split.csv). `python tools/hdrconsts.py table` writes it
+from the XBE.
+
+91 different lists, 54 of them in one file only. The most common, with the codes above:
+
+| files | list | files | list |
+|---|---|---|---|
+| 84 | UMA1BRTCS3IhH2F5WVKDL | 16 | b1 |
+| 80 | UMA1BRTCS3IhH2F5WVKDLZ | 16 | UMA1BRTCS3IhH2FVK |
+| 68 | UMA1BRTCS3IhH2F5WVK | 15 | UMA1BRT**3CS**IhH2F5WVKD |
+| 44 | MA1BRT | 13 | UMA1BRTCS3IhH2F |
+| 34 | UMA1BRTCS3IhH2F5WVKD | 10 | UMA1BRT**3CS**IhH2F5WVK |
+| 33 | UMA1BRT**3CS**IhH2F5WVKDL | 9 | UMA1BRT**5CS**3IhH2WFVK |
+| 22 | UMA1BRTCS3IhH2F**VK5W** | 8 | **R**UMA1BTCS3IhH2F5WVK |
+
+- One order fits nearly everything: U M A 1 B R T C S 3 I h H 2 F 5 W V K D L Z. A file that includes one header early moves that one forward (3 before
+  CS; 5 before CS; VK before 5W; R in front, segments 67, 69, 70, 80, 114, 273-275, 288, 296, 300, 375, 385, 432; T in front, segments 25, 26, 155, 228, 398).
+- **In every file the constants in .rdata, the start-up functions and the vectors follow the same order**, that of the definitions. 13,156 start-up functions
+  and 580 runs show no exception.
+- **The const runs show files the start-up table cannot**: 56 rows have constants but no start-up code. The table of 527 segments
+  ([xcu-segmentation.md](xcu-segmentation.md)) is therefore not the whole list of files, and tu_split.csv has no name for them.
+- Rows 0-7 stand in front of g_game's file and row 8 is that file (segment 0). Their derived constants are plain .data, in definition order: that is the
+  evidence for the order of A, B, C among the floats.
+- **Our files.** 486 of the 530 files in src/ (without EA) have a row; 39 rows name a file src/ does not have (ai_006..ai_013, flow_008..: merged into
+  others), 64 rows have no name, and 44 files of ours have no row (boottask, fs_001, savedevice, math_001 ..: merged or split otherwise than the game).
+
+## What the compiler does (VC7.1, /GL + /LTCG)
+
+1. **A literal `const float` leaves one copy per file in .rdata if something in the file reads it**: the start value of another header variable, an inline function
+   in a header, even one nobody calls, or the file's own code. Nobody reads it: nothing is left. It takes no number and has no start-up code, so an unread
+   constant can stand in a header without any trace.
+2. **A derived constant gets a start-up function and a float in .bss**, in every file, read or not:
+
+   | form | start-up function |
+   |---|---|
+   | `= krA` (a copy), `= krA - krB`, `= 2952.0f * krA`, `= 1.0f / krA`, `= (float)knA`, `= 1.0f / (float)kuA` | yes |
+   | `= 640.0f`, `= knA` (converted without a cast), `= knA / 29.97f`, `= 1.0f / (float)0xffffffff` | no, folded by the front end |
+
+   Hence the grid's `(float)knMenuWidth` and the random scale's `(float)kuRandomMax`: the cast is in the source.
+3. **Divisions by constants are joined unless brackets keep them apart.** `(w / t) / h` and `(1.0f / h) * (w / t)` give two `mulss`, as in the game (W/16/64,
+   H/16/32); `w / t / h` gives one with the product.
+4. **A const object with a constructor** (`const CConstVector kXAxis(1.0f, 0.0f, 0.0f);`) is run at link time and becomes data, but it takes two compiler numbers like
+   a derived constant (three with a destructor).
+5. **The barrier.** LTCG runs start-up functions itself, in link order, until one it cannot run; everything behind that one stays code. A constructor that only writes memory
+   is no barrier; a call of native code is, and so is `atexit`, that is, any destructor:
+
+   | first start-up function of the link | derived constants of the files behind it |
+   |---|---|
+   | constructor visible to LTCG, no destructor (src/game/gameobj.cpp today: `SRaceObjInit`) | folded, no start-up code |
+   | the same, and the constructor calls native code | start-up functions |
+   | the same, with a destructor, or `atexit` written out | start-up functions |
+
+   In the game it is g_game's: `mov esi, &g_game; call 0x15790`, then `atexit(0x2CC1F0)` (segment 0, 0x257580); 0x2CC1F0 calls CFeStreamBuffer::Release 0x1C9600 for the member at
+   +0x2D0CC, so that class has a destructor and CB3Game the implicit one. **Our link has no barrier**: the headers alone would leave their constants in .rdata and nothing else. g_game needs its destructor.
+
+## The names decide the order in .bss
+
+[bss-order.md](bss-order.md) has the model: a derived constant is number k of its file, and its place follows from min(hash of its name, hash of
+`$S<2k>`), highest first. With the vectors counted (rule 4) the open questions there are answered:
+
+- **The "11 start-up functions in front of H1" are 8 in front of the random scale** (worldaxes and matrixaxes, four vectors each) **and 3 in front of the 50 mph**
+  (objectaxes). Both have the same effect on the later constants, which is why 22 numbers fitted most files.
+- The files that did not fit (25, 465, 89, 304, 155, 471 ..) have another order of the pieces, or no matrixaxes (segment 431).
+
+One name per constant has to be right for all 524 files at once. The names in core/consts are: checked by the model and by the linker. The intervals of hash values
+left for a name, where they are narrow (0..1023; the name must hash into it, research/phase1/bsshash/predict.py `bucket`):
+
+| constant | interval | constant | interval | constant | interval |
+|---|---|---|---|---|---|
+| krRandomIntToUnit | 300-306 | krHudTextTop | 700-915 | krScrollSpanY | 125-147 |
+| krShortMovieSeconds | 213-299 | krLetterboxTopBarHeight | 389-572 | krTileMapCellsY | 94-124 |
+| krLongMovieLength | 309-385 | krMenuTotalWidth | 389-507 | krTiledWidthU | 166-206 |
+| krInvMoveTime | 286-299 | krMenuPageCentreX | 211-262 | krGridHeightV, krLayoutColumns | 390-573 |
+| krScreenRight | 698-738 | krMenuInnerMaxX | 212-263 | krHelpBarRowHeight | 388-400 |
+| krScreenBottomY | 167-207 | krInvFontScaleX | 701-916 | krBodyTop | 18-93 |
+| krSafeBorderX | 16-91 | krScrollPixelsX | 387-399 | krContentOuterHeight | 212-263 |
+| krOverscanMarginY | 94-124 | krHighlightFadeTime | 301-307 | krContentTextRows | 167-207 |
+| krSubtitleRowHeight | 17-92 | | | | |
+
+(krInvMoveTime: 214-299 by itself, 286 upwards with the names chosen for krShortMovieSeconds and krContentHeight.) The others only have to be high enough (from about 390
+or 700). The intervals replace the list in bss-order.md, which had the wrong numbers in front. **Never rename, add or remove a derived constant or a CConstVector**
+without `hdrconsts.py check`; literals can be renamed, corrected and added freely.
+
+## Turning it on
+
+**What it does to our functions.** Five files, each as a scratch copy with its headers in front (`hdrconsts.py file`), the harness with a barrier object in front:
+
+| file | segment | harness, before -> after | header start-up functions | .bss order | const run equal up to |
+|---|---|---|---|---|---|
+| hud/hud_004 | 90 | 3 -> 3 | 17 of 17 | same | dword 47 of 57 (a 27 of its own) |
+| hud/hud_006 | 93 | 2 -> 2 | 17 of 17 | same | 47 of 59 (.9) |
+| hud/hud_007 | 94 | 3 -> 3 | 17 of 17 | same | 45 of 64 (56 40 ..: optional constants of screen.h; our source has literals) |
+| hud/hud_009 | 96 | 16 -> 16 | 17 of 17 | same | 19 of 58 (.4) |
+| frontend/widgets/C_vt_003AB568 | 285 | 5 -> 5 | 43 of 43 | same | 66 of 68 (8 26) |
+
+The same five in the place of their objects in ltcgfull_i30 (`relink.py`): 29 of their 29 functions match. In the rest of the program 0x5F4A0 was lost and 0xF31E0
+gained against a relink without any change; both are known ties of LTCG's symbol numbers. That link had no barrier (rule 5), so it measured the new
+symbols, not the start-up code. **Not measured:** a link with the barrier, and one with all files. Ties are to be expected there; `relink.py --pad` is the remedy.
+
+**The switch.** Nothing in src/ changes at first. For each file with a row the link tool writes a small header, the lines of `hdrconsts.py include` plus
+`#include "core/consts/oldnames.h"`, and compiles the file with `/FI<that header>` and `/DB3_HEADER_CONSTS`. oldnames.h shuts core/hconst/h1.h..h7.h
+and maps their placeholder names (kH5_610 ..; 318 files use them) to the new ones. The harness keeps core/hconst until the files carry the includes
+themselves. A file that has them already (batch 3, the 63 files under "Still open") guards them with B3_HEADER_CONSTS and gets no forced include. g_game's destructor goes into src/game/gameobj.cpp under the same define, or for good if the file's functions keep matching.
+
+## Still open
+
+- **12,199 constants and 797 start-up functions of single files.** Their values and order are in the XBE, `hdrconsts.py file` shows the first one that differs. Many of the
+  constants stand in our sources as literals (they then come from the literal pool) or as `g_k<address>` references.
+- **773 of these constants, in 63 files, stand between two headers' constants** (most of them in segment 463): the file's own class header was included
+  in the middle of the common ones. The forced include cannot give that order; those files need the include lines in the source, their own constants between them.
+- Some of these places are the same in several files, so they are small headers not split off yet: .6 in front of layout.h (segments 283, 290, 295, 301, 313), 30 in front of
+  smallranges.h (35, 39, 40, 44), 4.5 there (31, 34, 36), .0254 in front of speeds.h (77, 78), 1 in front of fadelevel.h (349, 453, 455).
+- 14 files have .bss objects of their own without start-up code between the constants; only the order of the header constants can be compared there.
+- The 64 rows without a name, the 39 names without a file and our 44 files without a row.
+- What the constants are for: .2, 8, 500, 1000, 25, .35, 50, 10, -3, 3, .5, .6, the 2952 and 3708 frames.
+- Which constant of equal value a function reads: each file must read its own copy (final-link.md "p2x" counts 186 values in
+  the block with exactly one address each).
+
+## Batches
+
+| # | batch | size | agents | needs |
+|---|---|---|---|---|
+| 1 | The switch: forced include in ltcgfull.py, relink.py and finallink.py; g_game's destructor (0x2CC1F0); one whole-program link with it on for the 486 files, against the same with it off; the ties | 3 tools, 1 source file | one, first | |
+| 2 | Rows and files: a file of ours or a new name for every row, in config/tu_split.csv; which of our 44 files belong to which row | 147 names | one | |
+| 3 | The files' own constants and start-up functions, by folder: turn the literals into file-level `const float`s in the game's order, `file` command until both lines say "all", harness MATCHes kept | see below | one per line below, in parallel | nobody else in the folder; batch 1 only for the final measurement |
+| 4 | Old names out: core/hconst names in 318 source and 5 harness files replaced by the new ones, include lines written into the files, core/hconst and oldnames.h deleted | mechanical, a script in tools/ | one | 1 |
+| 5 | `g_k<address>` references that lie in a file's own run read the file's constant | after 3, per folder | with 3 | |
+
+Batch 3, own constants / start-up functions left (files with a row; 266 of the 589 rows need nothing):
+
+| folder | files | constants | start-up functions |
+|---|---|---|---|
+| assets (11 files; one table of 869), cg1/audio (2; one table of 2,015) | 13 | 4,910 | 4 |
+| frontend/widgets | 49 | 763 | 395 |
+| physics (one table of 587), score (372) | 17 | 1,223 | 11 |
+| audio (349), app, game, race, fx | 55 | 869 | 20 |
+| render, frontend/render | 45 | 551 | 136 |
+| hud | 22 | 466 | 71 |
+| frontend/flow, frontend/online, frontend/screens, frontend | 151 | 945 | 116 |
+| vehicle, camera, gamemodes, traffic, world, ai | 103 | 685 | 25 |
+| cg1/online, net, online, track, cg1/movie and the rest | 70 | 155 | 19 |
+| rows without a name (batch 2 first; one table of 891) | 64 | 1,632 | 0 |
+
+The tables are not single constants but arrays (tools/gentables.py makes such initialisers from the XBE). A constant that stands *between* two headers' constants comes from a header:
+the file's own (then the file gets its include lines now, with the constants between them), or one that several files share (then a small new header, or an optional literal in the
+neighbour: it leaves no trace in the other files, rule 1).
+
+## Repeat it
+
+```sh
+python tools/hdrconsts.py table                       # XBE -> config/xcu/header_profiles.csv (3 s)
+python tools/hdrconsts.py check                       # all files (3 minutes); `check 94 285` two segments (1 s)
+python tools/hdrconsts.py include src/hud/hud_007.cpp # the include lines of a file
+python tools/hdrconsts.py file src/hud/hud_007.cpp    # the file with its headers: harness and XBE (15 s; src/ untouched)
+```

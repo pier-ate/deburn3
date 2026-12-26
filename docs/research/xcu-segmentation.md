@@ -96,9 +96,9 @@ header constant's initialiser in every including TU, used or not.
 | Block | Len | TUs | Values (pool address) | Likely meaning |
 |---|---|---|---|---|
 | **H1** | 1 | 523 | `2.3283064e-10` = 1/2³² (`0x3B191C`) | uint32 → [0,1) random scale; lowest-level maths/random header |
-| **H2** | 2 | 505 | `98.4985`, `123.7237` (`0x3B2108`, `0x3B210C`) | two physical constants, probably speeds in m/s (220.3 / 276.8 mph); unidentified |
+| **H2** | 2 | 505 | `98.4985`, `123.7237` (`0x3B2108`, `0x3B210C`) | 2952 and 3708 frames at 29.97 per second, in seconds (p7x; first taken for speeds) |
 | **H3** | 1 | 453 | `22.352` (`0x3B2110`) = **50 mph in m/s** | vehicle/units header |
-| **H4** | 2 | 427 (+ ~10 split variants) | `5.0`, `0.001` (`0x3B1694`, `0x3B16D0`) | generic tolerance/epsilon |
+| **H4** | 2 | 427 (+ ~10 split variants) | `5.0`, `0.001` (`0x3B1694`, `0x3B16D0`) | two headers: 1/0.2 and 1/1000 (p7x) |
 | **H5** | 11 | 411 | `640`, `480`, `W−30`=610, `H−22`=458, `36`, `27`, copy(27), `36`, `H·0.125`=60, `H·0.875`=420, `H−H·0.875`=60 | **screen layout**: 640×480, title-safe margins 36/27 (5.625%), 1/8 letterbox bands |
 | **H6** | 26 | 216 | own 640/480 copy, 320/240, `W−30`, `H−22`, `(W−30)−30`, 2.5, 2.5, `W+16`, `H+16`, `/16`, 1/16, `W/16/64`, `H/16/32`, `W/16`=40, `H/16`=30, 64, 32, `H−64`, `H−64−32`, `H/16−4`, 4, … | **HUD/front-end layout on a 16-px grid** (40×30 cells, 64×32 elements) |
 | **H7** | 2 | 87 | `0.35`, `0.2333` (7/30) (`0x39B2B0`, `0x3B2114`) | always together with H6; a front-end/HUD sub-header |
@@ -126,6 +126,10 @@ H1, H2, H3, H4 and H5 are **separate headers**, because their relative order var
 (`H2 H1`, `H4 H5` vs `H5 H4`, and `5,6,7,10,8,11`). H6 is always after H4. These look like a common
 "types/maths/units" header chain that almost every game `.cpp` includes, plus a screen-layout header and
 a HUD-layout header.
+
+**(p7x, 2026-12-26)** The start-up table shows only headers with derived constants. With the constants in .rdata and the vectors in .data there
+are 22 pieces, and 56 more files without start-up code: [header-constants.md](header-constants.md), `config/xcu/header_profiles.csv` (which replaces
+the profiles above), and the headers themselves in `include/core/consts/`.
 
 TU-local initialisers (cids unique to one TU, or recurring values in an unusual position): **808 entries
 in 138 TUs**. The largest are:

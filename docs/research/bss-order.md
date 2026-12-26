@@ -108,15 +108,20 @@ Evidence:
   works. At the single offset 22, **498 of 526** TUs fit together, with one set of shared buckets for
   the 45 header constants.
 - So a typical game TU has about **11 dynamic initialisers (22 numbers) before H1** that don't appear
-  in `.CRT$XCU`. They could be initialisers that were promoted or dropped, in a header included before
-  the maths header. What they are is still unidentified.
+  in `.CRT$XCU`. **Solved by p7x (2026-12-26, [header-constants.md](header-constants.md)):** they are constant vectors
+  with constructors, which LTCG turns into data; each still takes two numbers. 8 stand before H1 (0 X Y Z and X Y Z W)
+  and 3 between H2 and H3 (X Y Z), so H1 and H2 have offset 16 and only the later constants 22. With that, one set of
+  names gives the order in all 524 files (`python tools/hdrconsts.py check`), the misfits of the next point included:
+  they have another order of the headers.
 - The 28 TUs that don't fit include the `H2 H1` profiles. **Segs 25 and 465 fit with offset 16**
   (three fewer hidden initialisers). Segs 89, 304, 155, 471 and others don't fit pairwise with seg 2
   or 7 at any offset ≤ 80.
   - Those TUs have TU-local or multi-store entries, so my accounting of their slots (or of locals
     defined between headers) may be wrong.
   - Treat the original-binary side as **strong support, not proof**.
-- With offset 22, the fit gives these intervals for `bucket(name)` (`orig_all.py`). The upper bound
+- (Superseded: the intervals below count 22 numbers in front of H1 and H2 too; the right ones are in header-constants.md
+  "The names decide the order in .bss".)
+  With offset 22, the fit gives these intervals for `bucket(name)` (`orig_all.py`). The upper bound
   1023 means the name is above its `$S` bucket, so it isn't constrained from above. Any candidate name
   for a constant must hash into its interval:
 
