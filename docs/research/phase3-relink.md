@@ -58,9 +58,10 @@ The header holds data our build can't produce:
 - `pe_base` and `pe_size_image`, which depend on discarded PE sections.
 
 The header also records a **SHA-1 of each section**, computed as `SHA1(le32(raw_size) || raw_bytes)`.
-`xbe_finalize.py` refuses unless every section matches the reference's name, address, sizes, file
-offset and digest. Then the reference header is provably correct for our body, and it applies that
-header. The check is the one that matters: the final SHA-1 must equal the target.
+(q32x) Until 2026-12-27 `xbe_finalize.py` checked those and then put the original's whole header on. Now it keeps the
+built header and copies only the fields of its list `COPIED` and the folder of the debug path, 644 bytes at most, printing
+each with its reason. Any other byte that differs, in the header or in the body, makes it refuse. An equal SHA-1 of a
+blob relink says nothing about our sources: every byte of its body is the original's, and the tool prints that too.
 
 ## Delinked relink (`tools/delink.py`)
 

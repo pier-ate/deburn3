@@ -20,7 +20,7 @@ everything at its place and nothing the real build wouldn't have:
  4. Unresolved names close as in mvplink (mvplink.resolve: alias to blob/lib/src symbols); what is left becomes a
     trap stub or zero-filled data (counted: the real build can have none).
  5. /LTCG /OPT:REF link, imagebld (the original certificate fields), retail XOR keys (default.retail.xbe), and an
-    attempt at tools/xbe_finalize.py (refuses unless every section digest equals the original's).
+    attempt at tools/xbe_finalize.py (q32x: copies a short list of header fields and refuses when any other byte of the file differs).
 Blob code calls src functions with the original's custom conventions; LTCG chooses our functions' conventions from
 the src callers it sees. That boundary is measured (tools/finaldiff.py), not solved.
 
@@ -526,8 +526,6 @@ def blob_libraries(objs, libs_=None):
         libs.insert([os.path.basename(l) for l in libs].index(before), p)
     if libs_ and qfe:
         libs = libs_.swap(libs, qfe)
-    if libs_:                                               # (q29x)
-        libs.insert([os.path.basename(l) for l in libs].index("libcpmt.lib"), cxx_library(OUT))
     return left, libs
 
 
@@ -560,6 +558,10 @@ LIBRARY_REFS = ["_D3DDevice_SetTextureState_TexCoordIndex@8", "_D3DDevice_SetTex
 # (p6x) The library sections in the order of the original image: the linker creates sections in the order it meets them,
 # so empty ones in the first object fix it (ours had XNET in front of XONLINE).
 LIBRARY_SECTIONS = [".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D", "XGRPH", "XPP"]
+# (q32x) Link.Exe fills the bytes in front of a contribution with int3, but for the ones behind an EMPTY contribution of small alignment, which stay 0
+# (build/agent_q32x/padexp.py). In a section whose code is LTCG's the empty one of the first object ends up behind the code: four bytes 0x35BD74 in
+# front of D3D_RD were 0 where the game has int3. With D3D_RD's own alignment the int3 bytes belong to the code (d3dexp.py: 1, 2, 4 -> 0; 8 -> int3)
+SECTION_ALIGN = {"D3D": 8}
 
 # (q12x) xapilib.lib has two files xmem.obj, one with XMemAllocDefault / XMemFreeDefault, one with XMemAlloc / XMemFree. Their code is equal and
 # folds into 0x1D2879; the second was loaded in the second round only and kept the code there, 0x4478 bytes late
@@ -575,26 +577,63 @@ SAME_FILE_NAME = {("xapilib.lib", "xmem.obj"): ["_XMemAlloc@8"], ("libcmt.lib", 
                   # 87cdisp.obj, fpexcept.obj and 87except.obj too: with the first of them loaded the name is satisfied and brings no file, and
                   # matherr.obj came for __matherr behind validate.obj: 0x24B2C3-0x24D2D7 was 3 bytes low
                   ("libcmt.lib", "crt0msg.obj"): ["__matherr"],
-                  ("libcmt.lib", "setmode.obj"): ["_b3_cxx_runtime"]}
+                  # (q32x) psdpca.obj needs psdp32fa6w7as.obj, psdppxm6ca.obj and psdp16sa6as.obj, in that order. Nothing of the second is used, but
+                  # its empty .text (alignment 4) stands at 0x23E1E8: the linker does not fill the 8 bytes behind an empty contribution with int3
+                  ("xvoice.lib", "psdp32fa6w7as.obj"): ["_DotProd_64f"],
+                  ("libcmt.lib", "setmode.obj"): ["?_Xlen@_String_base@std@@QBEXXZ"]}
 # (q29x) Behind setmode.obj the game has five files of the SINGLE-threaded library: hooks.obj's terminate() is libc.lib's 0x34 bytes (0x24D1CF), not
 # libcmt.lib's 0x3C. The order ehprolog, hooks, lowhelpr, unhandld, validate is the one in which the linker meets them from the C++ frame handler
 # (trnsctrl.obj, frame.obj: dropped again) once __CxxFrameHandler and __EH_prolog are asked for by a file behind libcmt.lib, as the files of
-# libcpmt.lib do. Named in library_order.obj they came from libcmt.lib. So their rows are left out, and a library of one file stands in for the
-# unknown one of libcpmt.lib (steers only: which file it was does not show, its code is not in the image).
+# libcpmt.lib do. Named in library_order.obj they came from libcmt.lib. So their rows are left out.
+# (q32x) That file of libcpmt.lib is string.obj (std::string's errors): of the 76 it is the only one behind which the five come in this order without
+# iostream / locale objects, which have start-up functions (build/agent_q32x/cpsim.py). And it leaves a trace: it throws, so throw.obj comes too, whose
+# only variable, a pointer to __CxxUnhandledExceptionFilter, stands at 0x3C6F3C in front of frame.obj's own one at 0x3C6F40. A std::string in a function
+# the linker dropped is enough. With it the header's list of libraries has LIBCPMT between LIBCMT and LIBC, as the game's (0x1082C).
 CXX_RUNTIME = {("libcmt.lib", "ehprolog.obj"), ("libc.lib", "hooks.obj"), ("libc.lib", "lowhelpr.obj"), ("libc.lib", "unhandld.obj"), ("libc.lib", "validate.obj")}
 
 
-def cxx_library(out):
-    c, obj, lib = Coff(), os.path.join(out, "b3cxx.obj"), os.path.join(out, "b3cxx.lib")
-    i = c.section(".b3order", bytes(8), 0x40 | 0x40000000 | 0x02000000, comdat=2)
-    c.symbol("_b3_cxx_runtime", i, 0)
-    c.reloc(i, 0, "___CxxFrameHandler")
-    c.reloc(i, 4, "__EH_prolog")
-    c.write(obj)
-    r = xdk.run("lib", ["/nologo", f"/OUT:{lib}", obj], capture_output=True, text=True)
-    if r.returncode:
-        sys.exit("b3cxx.lib: " + (r.stdout + r.stderr)[-800:])
-    return lib
+# (q32x) Every library file has a record (name, 1.0.5849, QFE number and approval) in .XBLD$V, from which imagebld makes the header's list. The game was
+# linked with XONLINES QFE 7 (approval 1) and XVOICE QFE 4 (approval 2), our XDK has QFE 1 of both: the copies of the two libraries that hold the
+# other version's files (Libraries.swap) get its number too. The numbers are read off the original's header (0x1080A, 0x1081A).
+LIBRARY_QFE = {"xonlines.lib": (b"XONLINES", 0x2001, 0x2007), "xvoice.lib": (b"XVOICE\0\0", 0x4001, 0x4004)}
+
+
+def set_qfe(path, name, old, new):
+    """the build record of every file of a library with another QFE number; -> how many"""
+    d = open(path, "rb").read()
+    a, b = (name + struct.pack("<4H", 1, 0, 5849, v) for v in (old, new))
+    n = d.count(a)
+    with open(path, "wb") as f:
+        f.write(d.replace(a, b))
+    return n
+
+
+# (q32x, steers only) The four names of the two byte-order functions stand in the map in the order of the linker's table of names, sorted by address with
+# an unstable sort: which of two names of one address comes first depends on all names of the program (build/agent_q32x/mapexp.py), and imagebld takes
+# the map's order for the rows of .XTLID. The original's rows 237 / 238 say _ntohs, _htons. [(first, second)]
+MAP_TIES = [("_ntohs@4", "_htons@4")]
+PE_NAME = "Burnout3_External"       # (q32x) the original's PE file (the header's debug path, 0x108DF)
+
+
+def imagebld_map(path):
+    """A copy of a linker's map for imagebld, called like the PE file and with its name in the first line (imagebld makes no .XTLID when that is another
+    name), with the names of MAP_TIES in the original's order. -> (path, whether two lines were exchanged)"""
+    with open(path, errors="replace") as f:
+        lines = f.readlines()
+    at = {}
+    for i, l in enumerate(lines):
+        w = l.split()
+        if len(w) > 3 and re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{8}", w[0]) and any(w[1] in t for t in MAP_TIES):
+            at[w[1]] = i
+    swapped = False
+    for a, b in MAP_TIES:
+        if a in at and b in at and at[a] > at[b] and lines[at[a]].split()[0] == lines[at[b]].split()[0]:
+            lines[at[a]], lines[at[b]], swapped = lines[at[b]], lines[at[a]], True
+    lines[0] = f" {PE_NAME}\n"
+    p = os.path.join(os.path.dirname(path), PE_NAME + ".map")
+    with open(p, "w") as f:
+        f.writelines(lines)
+    return p, swapped
 
 
 # (q29x) The byte-order functions 0x33A271 and 0x33A280 have four names each in sock.obj: the public htons / ntohs, htonl / ntohl and HTONS, NTOHS, ..
@@ -864,6 +903,8 @@ class Libraries:
                 if r.returncode:
                     sys.exit(f"lib {lib} failed: {(r.stdout + r.stderr)[-1500:]}")
             os.remove(tmp)
+            if lib in LIBRARY_QFE and not set_qfe(p, *LIBRARY_QFE[lib]):          # (q32x)
+                sys.exit(f"{lib}: no build record {LIBRARY_QFE[lib]}")
             out.append(p)
         return out
 
@@ -910,8 +951,16 @@ def read_snapshot(snap):
 def build_xbe(x, out):
     """default.exe -> default.xbe and default.retail.xbe in out; -> imagebld's result"""
     xbe_out = os.path.join(out, "default.xbe")
-    args = [s for s in imagebld_args(x, os.path.join(out, "default.exe"), xbe_out, out) if not s.startswith("/INSERTFILE")]
-    r = xdk.run("imagebld", args, capture_output=True, text=True)
+    # (q32x) under the original's file name, which the header holds twice
+    exe = os.path.join(out, PE_NAME + ".exe")
+    shutil.copyfile(os.path.join(out, "default.exe"), exe)
+    args = [s for s in imagebld_args(x, exe, xbe_out, out) if not s.startswith("/INSERTFILE")]
+    mapf, swapped = imagebld_map(os.path.join(out, "default.map"))
+    if swapped:
+        print("  the map for imagebld: " + ", ".join(f"{a} in front of {b}" for a, b in MAP_TIES) + " (steers only)", flush=True)
+    r = xdk.run("imagebld", args + [f"/MAP:{mapf}"], capture_output=True, text=True)
+    os.remove(exe)
+    os.remove(mapf)
     open(os.path.join(out, "imagebld.log"), "w").write(r.stdout + r.stderr)
     if not r.returncode:
         mvplink.retail_keys(xbe_out, os.path.join(out, "default.retail.xbe"))
@@ -1205,7 +1254,7 @@ def main():
         if r.returncode:
             sys.exit(f"lib b3krnl2.lib failed: {(r.stdout + r.stderr)[-1500:]}")
     for n in LIBRARY_SECTIONS:
-        imp.section(n, b"", Coff.CODE & ~0x00F00000 | Coff.align_flag(1))
+        imp.section(n, b"", Coff.CODE & ~0x00F00000 | Coff.align_flag(SECTION_ALIGN.get(n, 1)))
     if a.own_data:              # (q26x) likewise the data sections, so that the discardable copy stands behind all of them
         for n, flags in DATA_SECTIONS:
             imp.section(n, b"", flags | Coff.align_flag(1))
@@ -1517,7 +1566,8 @@ def main():
         sys.exit("imagebld failed: " + (r.stdout + r.stderr)[-2000:])
     r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "xbe_finalize.py"), xbe_out,
                         os.path.join(OUT, "default.final.xbe")], cwd=ROOT, capture_output=True, text=True)
-    summary["finalize"] = dict(rc=r.returncode, out=(r.stdout + r.stderr).strip().splitlines()[:12])
+    print(r.stdout + r.stderr, flush=True)          # (q32x) what the header takes from the original, and why it was refused
+    summary["finalize"] = dict(rc=r.returncode, out=(r.stdout + r.stderr).strip().splitlines()[:80])
     json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
     print(f"{xbe_out}: {os.path.getsize(xbe_out)} bytes; traps {len(traps)}, zero-data {len(zeros)}, "
           f"LNK4037 (order entries not found) {warn4037}; xbe_finalize rc={r.returncode}")

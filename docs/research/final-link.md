@@ -3343,4 +3343,44 @@ word")` gives the array its place without a second object. The words must then s
 **7. In a harness, a constant can lie exactly at `table[-4]`.** 0xF8B90 reads `g_2dCorners[count - 4]`; when the object in front of the table ends 0x14 bytes later, the comparison says "addresses map inconsistently" although the instructions agree. Put
 an unused object of the same size in front (the .bss order is large ones last, then the hash of the name).
 
+## q32x: the last bytes behind the header, and a header of our own (2026-12-27)
+
+**1. The 307 bytes of finallink_q29z** and what each came from:
+
+| bytes | where | cause | fix |
+|---|---|---|---|
+| 281 | .XTLID | XOnlineCleanup and XNetCleanup declared without `__stdcall`: two undecorated names more in the map | include/eaonline/netconnxbox.h, two stand-in files |
+| (2 of them) | rows 237 / 238, _ntohs and _htons of 0x33A271 | imagebld takes the map's order; the linker sorts its table of names by address with an unstable sort, so the order of two names of one address depends on all names of the program | finallink.py `imagebld_map()` exchanges the two lines in imagebld's copy of the map (**steers only**) |
+| 10 | D3D 0x357156 0x357439 0x357522 0x35C744 | `"\n"` at 0x3B12BC. It stands right in front of `"GtCommVa%04d"` of CValueRegistry::Register, and strings of a file stand last written first: a function of valuedb.cpp behind Register had it (or an early one of valuedb_001.cpp), and the linker dropped that function | src/cg1/valuedb/valuedb.cpp `ValueDBEndLine`, which **stands in** for it; what it did is not known |
+| 2 | 0x1BDEC8 | cases 1 and 2 of BuddyStateCallback have an error code of their own (0); the compiler then leads the table's two entries past the tests behind the switch | src/cg1/online/C_vt_003AC6F8.cpp |
+| 8 | 0x23E1E8 | 3 below: psdppxm6ca.obj, of which nothing is used, was loaded between psdp32fa6w7as.obj and psdp16sa6as.obj, in the order psdpca.obj names them | finallink.py `SAME_FILE_NAME` |
+| 4 | 0x35BD74 | 3 below: our own empty D3D section in the first object | finallink.py `SECTION_ALIGN` |
+| 2 | 0xD25A3 | q31x's | source |
+
+**2. libcpmt.lib's file is string.obj**, the errors of std::string. (q29x) knew only that a file of that library asked for `__CxxFrameHandler` and `__EH_prolog`. Following the linker's search for each of its 76 files (cpsim.py), string.obj is
+the only one that brings the five runtime files in the game's order without iostream or locale objects, which have start-up functions. It also throws, so throw.obj comes with it, and its one variable is in the image: a pointer to
+`__CxxUnhandledExceptionFilter` (0x24D25C) at 0x3C6F3C, in front of frame.obj's own one at 0x3C6F40. So some function the linker dropped used a std::string. b3cxx.lib is gone.
+
+**3. When Link.Exe leaves padding at 0.** Code padding is int3, but the bytes behind an EMPTY contribution of small alignment stay 0 (padexp.py: an empty .text of alignment 1 or 4 between two functions gives 00, of alignment 16 int3). So 00 between
+two library files in code says that a third file stands there whose functions were all dropped; the undefined names of the file that asked for the neighbours tell which. In a section with code from LTCG an empty native contribution stands behind that
+code, whatever object it is in.
+
+**4. The header.** What a build gives, once it is made the same way, and what only the original has:
+
+| field | from |
+|---|---|
+| list of libraries: LIBCPMT between LIBCMT and LIBC | string.obj (2) |
+| XONLINES flags 0x2007, XVOICE 0x4004 | the build record (.XBLD$V) in the files of the copies of the two libraries, `LIBRARY_QFE`: the low 13 bits are the QFE number. The two numbers are read off the original's header, as the files of the other version are |
+| certificate: online service 0 | imagebld `/TESTSERVICE:PROD`; the default is PART |
+| file name in the debug path, twice | the PE file is called Burnout3_External.exe for imagebld |
+| number of libraries, the addresses behind the list, image size, section headers and digests | follow |
+| entry point and import table with the retail keys | worked out (Microsoft's signing tool changes them) |
+| **copied**: signature (256), 16 other signature keys (256), security flags, code encryption key, certificate's time | Microsoft's, made when the title was signed |
+| **copied**: time stamps of image and PE file | the two seconds at Criterion, one apart |
+| **copied**: PE base address, PE image size | 0x11000 less the PE headers' size (0x4E0; ours, without the tool's own sections, would be 0x4C0: one to four compiler versions fewer in the "Rich" list, which RenderWare's extracted objects do not carry), and the size with everything imagebld drops |
+| **copied**: folder of the debug path (70) | Criterion's disk |
+
+tools/xbe_finalize.py keeps the built header, puts in these fields (`COPIED`, 552 bytes, and the folder), prints them with their reasons, and writes nothing if one other byte of the file differs, in the header, a section or between two sections.
+Until then it had put the original's whole header on any body with the right digests.
+
 

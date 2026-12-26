@@ -43,6 +43,12 @@ Discs often carry `dashupdate.xbe` and `update.xbe`. These are Microsoft dashboa
     LAN key, signature key.
   - `/TITLEIMAGE` and `/DEFAULTSAVEIMAGE` take XPR0 files and become the `$$XTIMAGE` and `$$XSIMAGE`
     sections.
+  - (q32x) `/TESTSERVICE:PROD` writes 0 as the certificate's online service (`+0x1D4`), as the retail file has; the default is `PART`, `GSRV` is the third.
+- **The debug path** (q32x) is the full path of the `/IN` file, also when a relative one is given; its file name stands a second time in UTF-16. Behind the
+  library list come the UTF-16 name, the path and the logo, each at a multiple of 4, so six header fields follow from the path's length.
+- **`.XTLID` needs the map** (q32x): `/MAP:` or `<name>.map` beside the `/IN` file. Its first line must hold the PE file's name, else the section is missing
+  without a warning. Rows of one address stand in the map's order.
+- **`pe_base`** (q32x) is 0x11000 less the size of the PE file's headers (`SizeOfHeaders`), `pe_size_image` its `SizeOfImage`, with the parts imagebld drops.
 
 ## Toolchain (XDK 5849, December 2003)
 

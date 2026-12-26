@@ -52,5 +52,42 @@ class Folded(unittest.TestCase):
         self.assertIn(b"?Slot1@CFoo@@UAEHXZ", b)
 
 
+class Header(unittest.TestCase):
+    """(q32x) what makes the header's list of libraries and .XTLID come out as the original's"""
+
+    def test_set_qfe(self):
+        rec = lambda name, v: name + struct.pack("<4H", 1, 0, 5849, v)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "x.lib")
+            with open(p, "wb") as f:
+                f.write(b"abc" + rec(b"XONLINES", 0x2001) + b"-" + rec(b"XONLINES", 0x2001) + rec(b"XVOICE\0\0", 0x4001))
+            self.assertEqual(finallink.set_qfe(p, *finallink.LIBRARY_QFE["xonlines.lib"]), 2)
+            with open(p, "rb") as f:
+                self.assertEqual(f.read(), b"abc" + rec(b"XONLINES", 0x2007) + b"-" + rec(b"XONLINES", 0x2007) + rec(b"XVOICE\0\0", 0x4001))
+
+    def test_qfe_numbers(self):
+        """the numbers are the original header's"""
+        p = repo_paths.orig("default.xbe")
+        if not os.path.exists(p):
+            self.skipTest("no original")
+        flags = {n: f for n, _a, _b, _c, f in finallink.Xbe(p).libs}
+        for name, _old, new in finallink.LIBRARY_QFE.values():
+            self.assertEqual(flags[name.rstrip(b"\0").decode()], new)
+
+    def test_map(self):
+        head = [" default\n", "\n"]
+        a, b = " 0006:00001091       _htons@4   007297b1 f   xonlines:sock.obj\n", " 0006:00001091       _ntohs@4   007297b1 f   xonlines:sock.obj\n"
+        for lines, want, moved in (([a, b], [b, a], True), ([b, a], [b, a], False), ([a], [a], False)):
+            with tempfile.TemporaryDirectory() as d:
+                p = os.path.join(d, "default.map")
+                with open(p, "w") as f:
+                    f.writelines(head + lines)
+                q, swapped = finallink.imagebld_map(p)
+                self.assertEqual(swapped, moved)
+                self.assertEqual(os.path.basename(q), finallink.PE_NAME + ".map")
+                with open(q) as f:
+                    self.assertEqual(f.readlines(), [f" {finallink.PE_NAME}\n", "\n"] + want)
+
+
 if __name__ == "__main__":
     unittest.main()

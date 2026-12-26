@@ -23,8 +23,8 @@ int SocketNtohl(int iHost) { return iHost + 3; }               // 0x214C20
 int NetConnPlugStatus(void) { return g_eaSink + 4; }                 // 0x20F9AE
 int __stdcall XOnlineTaskClose(int hSock) { return hSock + 5; }       // 0x31AA8B
 void __stdcall XNetQosRelease(void *pMem) { g_eaSink = (int)pMem + 6; }   // 0x339323
-void XOnlineCleanup(void) { g_eaSink = 7; }                             // 0x31B080
-void XNetCleanup(void) { g_eaSink = 8; }                         // 0x339827
+void __stdcall XOnlineCleanup(void) { g_eaSink = 7; }                   // 0x31B080
+void __stdcall XNetCleanup(void) { g_eaSink = 8; }                        // 0x339827
 char *strstr(const char *pStr, const char *pFind) { return (char *)(pStr + (int)pFind); }   // 0x243BD0
 void SocketCreate(int iMode) { g_eaSink = iMode + 10; }              // 0x2208D0
 int __stdcall XNetStartup(void *pParams) { return (int)pParams + 11; }                    // 0x339722

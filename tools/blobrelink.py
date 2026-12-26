@@ -60,7 +60,7 @@ def imagebld_args(x, exe, out_xbe, workdir):
     return ["/NOLOGO", f"/IN:{exe}", f"/OUT:{out_xbe}", f"/STACK:{x.hdr['pe_stack_commit']:#x}", "/LIMITMEM",
             f"/TESTID:{cert['title_id']:#x}", f"/TESTNAME:{cert['title_name']}", f"/TESTREGION:{cert['region']:#x}",
             f"/TESTRATINGS:{cert['ratings']:#x}", f"/TESTMEDIATYPES:{cert['media_types']:#x}",
-            f"/TESTVERSION:{cert['version']:#x}", f"/TESTLANKEY:{cert['lan_key']}", f"/TESTSIGNKEY:{cert['sign_key']}",
+            f"/TESTVERSION:{cert['version']:#x}", "/TESTSERVICE:PROD", f"/TESTLANKEY:{cert['lan_key']}", f"/TESTSIGNKEY:{cert['sign_key']}",
             f"/TITLEIMAGE:{os.path.join(workdir, 'XTIMAGE.xpr')}",
             f"/DEFAULTSAVEIMAGE:{os.path.join(workdir, 'XSIMAGE.xpr')}",
             f"/INSERTFILE:{os.path.join(workdir, 'XTLID.bin')},.XTLID,RN", "/NOLIBWARN"]

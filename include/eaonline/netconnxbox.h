@@ -33,8 +33,8 @@ void SocketCreate(int iMode);                                              // 0x
 int  __stdcall XNetStartup(void *pParams);                                 // 0x339722 (XDK, XNetStartupParams)
 int  __stdcall WSAStartup(unsigned short wVersion, void *pData);           // 0x339739 (XDK, WSADATA)
 int  __stdcall XOnlineStartup(int iParams);                                 // 0x31AF83
-void XOnlineCleanup(void);                                                   // 0x31B080
-void XNetCleanup(void);                                                // 0x339827
+void __stdcall XOnlineCleanup(void);                                         // 0x31B080 (XDK, WINAPI)
+void __stdcall XNetCleanup(void);                                      // 0x339827 (XDK, WSAAPI)
 void SocketDestroy(void);                                               // 0x221250
 
 // not part of this module

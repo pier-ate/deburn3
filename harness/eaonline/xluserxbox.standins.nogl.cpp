@@ -22,7 +22,7 @@ int NetConnConnect(const void *pConfig, const char *pParams) { return (int)pConf
 int NetConnIdleAdd(NetConnIdleProcT *pProc, void *pData) { return (int)pProc + (int)pData + 4; }          // 0x215910
 int NetConnIdleDel(NetConnIdleProcT *pProc, void *pData) { return (int)pProc + (int)pData + 5; }          // 0x215960
 int __stdcall XLaunchNewImageA(const char *pPath, void *pData) { g_eaSinkX = (int)pPath + (int)pData; return 10; }   // 0x1CFF88
-void XOnlineCleanup(void) { g_eaSinkX = 7; }                                                                  // 0x31B080
+void __stdcall XOnlineCleanup(void) { g_eaSinkX = 7; }                                                                 // 0x31B080
 int __stdcall XOnlineTitleUpdate(int iFlags) { g_eaSinkX = iFlags; return 8; }                               // 0x31AAD1
 int __stdcall XOnlineFriendsGetAcceptedGameInvite(void *pInfo) { g_eaSinkX = (int)pInfo; return 9; }                          // 0x31ABF3
 char *strncpy(char *pDst, const char *pSrc, unsigned int uSize) { g_eaSinkX = (int)pSrc + uSize; return pDst; }   // 0x243880

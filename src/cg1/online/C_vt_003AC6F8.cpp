@@ -2386,30 +2386,27 @@ void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
 
     switch (event) {
     case 0: error = 0x10; break;
+    case 1: error = 0;    break;    // (q32x) 1 and 2 have codes of their own: the table leads past the default's two tests (0x1BDE2D, 0x1BDE60)
+    case 2: error = 0;    break;
     case 3: error = 0x0C; break;
     case 4: error = 0x02; break;
     case 5: error = 0x0B; break;
     case 6: error = 0x09; break;
     case 7: error = 0x0D; break;
-    default:
-        // switchcheck.py CASES 1, 2 (same behaviour): the game's table sends 1 and 2 straight to the return /
-        // login arms (0x1BDE2D, 0x1BDE60) while ours sends them here; tried `case 1: case 2:` labels on this
-        // arm (no change) and a second switch(event) for 1/2 (score 56)
-        error = 0x11;
-        if (event == 1)
-            return;
-        if (event == 2) {
-            if (client->m_state != BUDDYSTATE_6) {
-                client->m_state = BUDDYSTATE_ONLINE;
-                BuddyApiLogin(client->m_ref, client->m_password, client->m_locale);
-                BuddyApiPresence(client->m_ref, 1, client->m_presence, client, 0);
-            }
-            client->m_connected = true;
-            client->m_busy      = false;
-            client->m_error     = 0;
-            return;
+    default: error = 0x11; break;
+    }
+    if (event == 1)
+        return;
+    if (event == 2) {
+        if (client->m_state != BUDDYSTATE_6) {
+            client->m_state = BUDDYSTATE_ONLINE;
+            BuddyApiLogin(client->m_ref, client->m_password, client->m_locale);
+            BuddyApiPresence(client->m_ref, 1, client->m_presence, client, 0);
         }
-        break;
+        client->m_connected = true;
+        client->m_busy      = false;
+        client->m_error     = 0;
+        return;
     }
     client->m_connected = false;
     client->m_busy      = false;
