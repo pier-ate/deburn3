@@ -24,3 +24,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3TrafficVehicle *driver, CT
     if (!axle->Advance())
         g_axleSink = 1;
 }
+
+// ---- the driver of world_010.cpp until q2x (tools/filemerge.py) ----
+volatile int g_followSink;
+
+extern "C" __declspec(dllexport) void HarnessEntry_world_010(CTrafficAxle *axle, CVec4 *target)
+{
+    // 0x1A7DE8: lea eax,[edi+0x60]; push eax; mov esi,edi; call
+    axle->Follow(target);
+    axle[1].Follow(target);
+}

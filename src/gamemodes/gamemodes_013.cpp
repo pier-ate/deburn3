@@ -55,6 +55,7 @@ static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 static const CgsID kFrontEndReturnState4 = 0x94413E497BA7576Bui64;
 static const CgsID kFrontEndReturnState3 = 0x943D84EEB02101E9ui64;
 #include "game/snapshotin.h"                    // k2x: g_snapshotIn (0x004D5144, was two globals)
+#include "gamemodes/gamemode.h"
 
 // The player's last-heard-from time (CNetPlayer +0x4D7C, in the padding of netsession_min.h).
 inline float PlayerLastSeen(const CNetPlayer *p) { return *(const float *)((const char *)p + 0x4D7C); }
@@ -2310,3 +2311,13 @@ waiting :
 unsigned char g_playerOrder[8] = { 0, 1, 2, 3, 4, 5, 6, 7 }; // 0x003C84C0
 int g_playerScore[8] = { 0 };                            // 0x004A1CD4
 // ==== end of data ====
+
+// ---- gamemodes_014.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x0002c070
+// Slot 63.
+bool C_vt_003A98A0::Slot63()
+{
+    if (m_state == 8)
+        return true;
+    return false;
+}

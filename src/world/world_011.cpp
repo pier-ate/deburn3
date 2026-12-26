@@ -53,3 +53,12 @@ float CDistancePath::ParamAt(float distance) const
     }
     return 0.0f;
 }
+
+// ---- world_012.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x0019e210
+// Callers 0x19BFB1, 0x19C437, 0x1A0BDF, 0x1A0E1B. LTCG gives this=EAX, a=XMM2, b on the stack
+// (ret 4).
+float CDistancePath::DistanceBetween(float a, float b) const
+{
+    return DistanceAt(a) - DistanceAt(b);
+}

@@ -1,6 +1,7 @@
 // Harness driver for src/game/game_002.cpp (menu queries + GetPads). Call sites load the input
 // object (0x4AE20C) into EDX or ESI and the player into AL, then test AL.
 #include "game/raceobj.h"
+#include "frontend/fefade.h"
 
 CB3Game g_game;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 char g_player;
@@ -29,4 +30,23 @@ extern "C" __declspec(dllexport) void HarnessEntry(int edge)
         g_sink = 8;
     if (in.AnyComboHeld())              // 0x7babf
         g_sink = 9;
+}
+
+// ---- the driver of game_004.cpp until q2x (tools/filemerge.py) ----
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
+
+int   g_joltType;                       // 0x004A1CA8 "Big Air jolt type"
+float g_joltAmount = 1.0f;              // 0x003C8454
+float g_joltTime = 0.05f;               // 0x003C8458
+float g_joltFade;                       // 0x004A1CAC
+
+struct CCar { char pad[0x27d0]; char player; };
+
+extern "C" __declspec(dllexport) void HarnessEntry_game_004(CCar *car, char air)
+{
+    // 0x196b47: push fade; push 0; push (float)air*time; push player; push type;
+    //           movss xmm0,amount; mov edx,0xffff; mov eax,0x4ae20c; call
+    g_game.input.Jolt(g_joltType, car->player, g_joltAmount, (float)air * g_joltTime, 0.0f,
+                 g_joltFade, 0xffff);
 }

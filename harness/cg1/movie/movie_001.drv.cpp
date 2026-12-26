@@ -20,3 +20,21 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTargetSize *size, CTargetSet
     set->m_c.Create(0, 0, 0);
     set->m_c.m_90 = 1.0f;
 }
+
+// ---- the driver of movie_002.cpp until q2x (tools/filemerge.py) ----
+struct CBlurSetup
+{
+    char          m_pad[0x8F0];
+    CRenderTarget m_target;             // +0x8F0
+};
+int *g_rasterSlots;                     // 0x759288
+
+// 0x3D39C: two 640x480x32 rasters, the second's flags kept in EBP, then a target on them.
+extern "C" __declspec(dllexport) void HarnessEntry_movie_002(CBlurSetup *s, int flags, int slot)
+{
+    RwRaster *raster  = RwRasterCreate(640, 480, 32, 0x85);
+    RwRaster *zRaster = RwRasterCreate(640, 480, 32, flags);
+    *(int *)((char *)g_rasterSlots + slot) = (int)s + 0x890;
+    s->m_target.CreateFromRasters(raster, zRaster);
+    s->m_target.m_90 = 1.0f;
+}

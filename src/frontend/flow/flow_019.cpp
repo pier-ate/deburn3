@@ -31,15 +31,6 @@ static inline CB3OnlineLobbyPage *LobbyScreen() { return (CB3OnlineLobbyPage *)&
 
 template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((char *)p + off); }
 
-struct SFlowState144 : CState
-{
-    int m_mode;                         // +0x18
-};
-static inline SFlowState144 *View144(C_vt_003AC144 *s)
-{
-    return static_cast<SFlowState144 *>(static_cast<CState *>(s));
-}
-
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
 
 // The online race block 0x463B0C-0x463BCF as the game addresses it: the player count, then one CgsID
@@ -54,15 +45,6 @@ struct SLobbyRaceBlock
     int m_raceArgs[8];                  // +0xA4 0x463BB0
 };
 #define g_lobbyRace (*(SLobbyRaceBlock *)&g_fe_463B0C)
-
-struct SFlowState1A8 : CState
-{
-    int m_mode;                         // +0x18
-};
-static inline SFlowState1A8 *View1A8(C_vt_003AC1A8 *s)
-{
-    return static_cast<SFlowState1A8 *>(static_cast<CState *>(s));
-}
 
 #define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
 
@@ -79,132 +61,6 @@ static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
     r.half[0] = lo;
     r.half[1] = hi;
     return r.id;
-}
-
-// FUNCTION: 0x0006d100 ?OnMessage@C_vt_003AC1A8@@ (h15c 22 -> 0: both ids through JoinId, m_mode stored first. Tried before: esc301, with m_mode = 2 right after the g_fe_463B00 store: track as two dword stores into g_tourTrack 26, all four as dword stores 26, track+event as two CgsID locals 29 (no extra insns, the event copy takes EDX/ESI), 64-bit compose 52/54, patched-hi copy 39; m_mode late + dword stores 25; frame, dispatch, jump table and every call match; only the state-1 arm's four tour stores schedule differently: game loads 9C/B0, stores track.lo, loads B4, stores track.hi, loads B8, pushes the two screen constants, then stores event.lo/hi; ours interleaves with three registers and sinks the m_mode store to the call; tried: CgsID 64-bit compose (track: worse), lo/hi locals per pair, direct dword stores, event as one CgsID copy (same), m_mode=2 after the tour stores (26->25), escaping g_tourTrack/g_tourEvent/g_fe_463B00; suspect: scheduling/aliasing of the request block view; best score 25. esc110: the game's eax/ecx-only sequence is two back-to-back 64-bit copies (lo/hi load, store, next pair); the track built in a CgsID local and copied whole gives 22; with m_mode=2 right after the g_fe_463B00 store (where the game has it) the m_mode store lands right but the copies spread to EDX (26), and the local + early m_mode moves the msg-0 arm's registers (35))
-// Message handler of the keyboard-result state: msg 0 clears the request block (g_screenMgr.m_s4BFC+4),
-// msg 3 resets the lobby session and reopens the keyboard, msg 5 acts on a screen result (a) by the
-// sub-state (m_mode): 0..2 go through the lobby list set-up, 3 returns to the previous screen.
-void C_vt_003AC1A8::OnMessage(int msg, int context, int a, int b)
-{
-    CONV_ALIGN_NEED();      // the original holds an 8-aligned temporary here (deleted)
-    COnlineScreen3ABE54 *kbd = (COnlineScreen3ABE54 *)&g_screenMgr.m_s4BFC;
-    char *req = (char *)&g_screenMgr.m_s4BFC + 4;
-    switch (msg) {
-    case 5:
-        switch (a) {
-        case 0:
-        case 1:
-        case 2:
-            switch (View1A8(this)->m_mode) {
-            case 2:
-                g_netSession.Func_1B7AB0(g_netSession.m_lobby.m_userId);
-                g_netSession.Func_1B81B0();
-                {
-                    const char *info = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self');
-                    SetTitleKey(info == 0 ? 0 : info + 0x198);
-                }
-                g_menuFlow.SetState(kState_590, 0);
-                break;
-            case 1:
-                g_fe_463B00 = FieldAt<int>(req, 0x14);
-                View1A8(this)->m_mode = 2;
-                g_tourTrack = JoinId(FieldAt<unsigned>(req, 0xC), FieldAt<unsigned>(req, 0x20));
-                g_tourEvent = JoinId(FieldAt<unsigned>(req, 0x24), FieldAt<unsigned>(req, 0x28));
-                OpenOnlineScreen98E80(&g_screenMgr.m_s4CEC, req);
-                break;
-            case 0:
-                View1A8(this)->m_mode = 1;
-                g_fe_564900[0x701] = 0;
-                g_fe_564900[0x702] = 0;
-                OpenOnlineScreen995F0(req, g_fe_564900, true);
-                break;
-            }
-            break;
-        case 3:
-            switch (View1A8(this)->m_mode) {
-            case 0:
-            case 2:
-                g_menuFlow.SetState(kState_928, 0);
-                break;
-            case 1:
-                View1A8(this)->m_mode = 0;
-                kbd->Activate();
-                break;
-            }
-            break;
-        case 0x1B:
-            if (View1A8(this)->m_mode == 0)
-                kbd->Func_989F0();
-            break;
-        case 0x1A:
-            if (View1A8(this)->m_mode == 0)
-                kbd->ClearResult();
-            break;
-        case 0x19:
-            return;
-        }
-        break;
-    case 3:
-        View1A8(this)->m_mode = 0;
-        g_netSession.Func_1B7CC0();
-        g_netSession.Func_FDAC0();
-        kbd->Activate();
-        break;
-    case 0:
-        memset(req, 0, 0x3C);
-        FieldAt<int>(req, 8) = 6;
-        FieldAt<unsigned char>(req, 0x1F) = 3;
-        FieldAt<unsigned>(req, 0x18) = (FieldAt<unsigned>(req, 0x18) & 0xFF01FFFF) | 0x10000;
-        break;
-    }
-}
-
-// FUNCTION: 0x0006d360 ?OnMessage@C_vt_003AC144@@
-// Message handler of the lobby-result state: msg 3 resets the sub-state and the lobby screen's dialog,
-// msg 5 maps a result code (a) to the next state or a dialog action.
-void C_vt_003AC144::OnMessage(int msg, int context, int a, int b)
-{
-    CONV_ALIGN_NEED();      // the original holds an 8-aligned temporary here (deleted)
-    COnlineScreen3ABE7C *scr = (COnlineScreen3ABE7C *)&g_screenMgr.m_s4D20;
-    switch (msg) {
-    case 3:
-        View144(this)->m_mode = 0;
-        g_fe_463B70 = 0;
-        g_fe_463B74 = 0;
-        ((COnlineScreen3ABE7C *)&g_screenMgr.m_s4D20)->Func_9C360(0, 0, 0, -1);
-        break;
-    case 5:
-        switch (a) {
-        case 1:
-            if (View144(this)->m_mode == 0) {
-                ((unsigned *)&g_tourTrack)[0] = FieldAt<unsigned>(scr, 8);
-                ((unsigned *)&g_tourTrack)[1] = FieldAt<unsigned>(scr, 0xC);
-                g_fe_463B00 = FieldAt<int>(scr, 0x34);
-                g_menuFlow.SetState(kState_590, 0);
-            }
-            break;
-        case 3:
-            if (View144(this)->m_mode != 0)
-                break;
-            // fall through
-        case 0x18:
-            g_menuFlow.SetState(kState_928, 0);
-            break;
-        case 0x1B:
-            scr->Func_9E880();
-            break;
-        case 0x1A:
-            scr->HideDialog();
-            break;
-        case 0x24:
-            g_menuFlow.SetState(kState_6F8, 1);
-            break;
-        case 0x19:
-            return;
-        }
-        break;
-    }
 }
 
 // A second function with JoinResult's body: OnMessage's case 5 calls it (the game keeps the case 4 and

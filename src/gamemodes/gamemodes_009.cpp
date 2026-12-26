@@ -14,6 +14,7 @@
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "cg1/statemachine.h"
+#include "gamemodes/gamemode.h"
 
 struct CFrontEndRequest;
 extern class CMenuFlow g_menuFlow;  // 0x00567170
@@ -324,4 +325,14 @@ void C_vt_003A9280::V32(int, int selected)
     m_51 = false;
     if (selected != m_selected)
         m_5c = false;
+}
+
+// ---- gamemodes_010.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x00028440
+// Slot 63.
+bool C_vt_003A9280::Slot63()
+{
+    if (m_state == 8)
+        return true;
+    return false;
 }

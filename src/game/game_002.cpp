@@ -3,6 +3,8 @@
 #include <string.h>
 #include "game/input.h"
 #include "core/rdataconst.h"
+#include "core/conv.h"
+#include "frontend/fefade.h"
 
 // FUNCTION: 0x00017910
 bool CInput::MenuRight(char player)
@@ -151,4 +153,85 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
         if (m_b3b[p])
             out[padOfPlayer[p]] = 0;
     }
+}
+
+// ---- game_004.cpp until q2x (tools/filemerge.py) ----
+enum { kJoltSmall = 0, kJoltLarge = 1 };
+
+// FUNCTION: 0x00017ec0
+// Called with the rumble.cfg values ("Big Air jolt type", "... Jolt Amount", "... Jolt time",
+// "... Fade time"), e.g. from 0x196B47.
+void CInput::Jolt(int type, int player, float amount, float time, float delay, float fade,
+                  unsigned mask)
+{
+    CONV_STACK(type);       // M38: the game keeps type and player on the stack (ret 0x14)
+    CONV_STACK(player);
+    CONV_STACK(delay);
+    switch (type) {
+    case kJoltSmall:
+        JoltSmall(player, time, mask);
+        break;
+    case kJoltLarge:
+        JoltLarge(player, amount, time, fade, mask);
+        break;
+    }
+}
+
+// FUNCTION: 0x00017f00
+void CInput::JoltSmall(char player, float time, unsigned mask)
+{
+    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+        return;
+    if (CanRumble(player, mask) && time > smallTime[player])
+        smallTime[player] = time;
+}
+
+// FUNCTION: 0x00017f60
+void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
+{
+    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+        return;
+    if (CanRumble(player, mask) && amount > largeAmount[player]) {
+        largeTime[player] = time;
+        largeFade[player] = fade;
+        largeAmount[player] = amount;
+        if (amount > 0.999999f)
+            largeAmount[player] = 0.999999f;
+    }
+}
+
+// ---- game_005.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x00017ff0
+void CInput::SetLargeHold(char player, float level, unsigned mask)
+{
+    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+        return;
+    if (CanRumble(player, mask) && level != largeHold[player])
+        largeHold[player] = level * 0.9f;
+}
+
+// FUNCTION: 0x00018050
+bool CInput::Init()
+{
+    for (char i = 0; i < kNumPads; i++) {
+        pads[i].Init(i, &g_padDevices[i]);
+        rumbleOn[i] = false;
+    }
+    for (char p = 0; p < kNumPlayers; p++) {
+        padOfPlayer[p] = p;
+        m_b3b[p] = 0;
+        smallMotor[p] = 0.0f;
+        largeMotor[p] = 0.0f;
+        largeHold[p] = 0.0f;
+        smallTime[p] = 0.0f;
+        largeTime[p] = 0.0f;
+        largeAmount[p] = 0.0f;
+        largeFade[p] = 0.0f;
+        stop[p] = false;
+        m_b80[p] = -1.0f;
+        m_b88[p] = -1.0f;
+    }
+    m_b38 = false;
+    rumbleOff = false;
+    return true;
 }

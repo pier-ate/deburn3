@@ -7,6 +7,8 @@
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_PLAY
+#define SS_D4700
+#define SS_D5AD0
 #include "core/inobject.h"
 #include "screen_standins.h"
 
@@ -15,17 +17,6 @@
 // __fastcall's second argument (ddc's stand-in, esc260).
 static void __fastcall S017SinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(S017SinkFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
-{
-    int a = (int)ab, b = (int)(ab >> 32);
-    CONV_STACK_THIS();
-    CONV_STACK(ab);
-    SS_NEED();
-    g_ssSink[10] = c;
-    S017SinkFast(0, c);
-    g_ssSink[9] = a + b + (int)this;
-    return true;
-}
 #include "frontend/screens_017.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "game/savegame.h"
@@ -80,13 +71,6 @@ void CB3MessageBoxComponent::Release()
 }
 void CB3MessageBoxComponent::Slot0(int arg) {}
 void CB3PromptsComponent::Slot0(int arg) {}
-// 0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX).
-void CB3PromptsComponent::Release()
-{
-    g_ssSink[4] = (int)this;
-    g_ssClob();
-    m_active = false;
-}
 // 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
 bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
 {
@@ -160,6 +144,7 @@ void __stdcall LoadGame(int slot, int *loaded)
 }
 
 #include "common/pin.h"
+#include "frontend/screens_016.h"
 typedef void (C_vt_003AC0B0::*TSlot0_0B0)();
 PIN_METHOD(C_vt_003AC0B0, Slot0, TSlot0_0B0);
 
@@ -196,4 +181,34 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     case 0x3A: FeProfileMenuKey(screen, 0x3A); return;
     case 0x33: FeProfileMenuKey(screen, 0x33); return;
     }
+}
+
+// ---- the driver of screens_016.cpp until q2x (tools/filemerge.py) ----
+void *volatile g_s016Escape[] = { &g_profile, &g_feFade.m_strings.m_next };
+// 0x1B5C0 ResetProfile: record=EBX, calls out.
+static SProfileRecord *volatile g_s016Rec;
+// 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.
+void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_ssSink[13] = flag;
+    g_ssClob();
+    g_ssSink[14] = a + b;
+}
+// 0xD0060: this on the stack, text=ECX, flag on the stack, ret 8.
+struct CPinText016 { void Touch(); };
+void CPinText016::Touch() { g_ssSink[15] = (int)this; g_ssClob(); }
+typedef void (CPinText016::*PFN_Touch016)();
+PFN_Touch016 volatile g_pinTouch016 = &CPinText016::Touch;
+// 0xCD7F0: this=ECX, kept; calls out.
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[18] = 1; return true; }
+
+extern "C" __declspec(dllexport) bool HarnessEntry_screens_016()
+{
+    ALIGN_PROVIDER();
+    CScreen *s = &g_screenMgr.m_s1810;
+    s->Slot1();
+    return FeProfileScreenStart(&g_screenMgr.m_s1810);      // mov esi,0x55ABA0
 }

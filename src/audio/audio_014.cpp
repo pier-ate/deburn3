@@ -1008,139 +1008,6 @@ void CVehicleSoundBank::Set(CEngineAudioSource *src, float volume, float load, f
     r->prev = params;
 }
 
-// FUNCTION: 0x0014a0d0
-// esc211: voiceB sits at +0x98 (a missing pad had it at +0x78), Update3D is the real body (voice=EBX), and the
-// gain row is indexed out[i] in the loop (a walking gain pointer took EDI from the voiceB walker).
-// Per-frame engine sound of the slot: while the source car is audible, gathers its engine
-// parameters, limits their change, evaluates the layer curves and drives every layer's voices.
-// src = the engine audio source (the racer); `layer` is unused here.
-void CVehicleSoundSlot::Set(CEngineAudioSource *src, float volume, float load, float layer)
-{
-    struct Raw
-    {
-        char                pad00[0x08];
-        CEngineAudioParams  prev;               // +0x08
-        char                pad24[0x34 - 0x24];
-        CEngineSoundCfg    *cfg;                // +0x34
-        char                pad38[0x5F - 0x38];
-        bool                started;            // +0x5F
-        bool                m_60;               // +0x60
-        char                pad61[0x68 - 0x61];
-        CSound3D           *voiceA[4];          // +0x68
-        char                pad78[0x98 - 0x78];
-        CSound3D           *voiceB[4];          // +0x98 (the second set, when m_c8)
-        char                padA8[0xC8 - 0xA8];
-        bool                voiceBOn;           // +0xC8
-    };
-    Raw *r = (Raw *)this;
-    if (!*((char *)src + 0x19A8)) {
-        if (r->started)
-            Release();
-        return;
-    }
-    if (!r->started)
-        Stop();
-    if (r->m_60)
-        return;
-    CEngineAudioParams params;
-    GetEngineParamsOf(&params, *src, load);
-    LimitParamChange(&r->prev, &params, r->cfg->limits);
-    AccumulateVoiceJitter((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
-    VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
-    float out[12][CURVE_OUTPUTS];
-    ((CEngineSoundEval *)0)->EvaluateCurves(r->cfg, &params.rpm, out);
-    for (unsigned i = 0; i < r->cfg->numGroups; i++) {
-        ((CEngineVoice *)src)->Update3D(out[i], r->voiceA[i], volume);
-        if (r->voiceBOn)
-            ((CEngineVoice *)src)->Update3D(out[i], r->voiceB[i], volume);
-    }
-    r->prev = params;
-}
-
-// FUNCTION: 0x0014a200
-void CVehicleSoundSlot::Update()
-{
-    struct Set { char pad00[0x40]; unsigned char count; };
-    struct Raw { char pad00[0x30]; void *bank; Set *set; void *m_38; char pad3c[0x68 - 0x3C]; CSfxVoice *voiceA[4]; char pad78[0x98 - 0x78]; CSfxVoice *voiceB[4]; char pad_a8[0xC8 - 0xA8]; bool voiceBOn; };
-    Raw *r = (Raw *)this;
-    Release();
-    for (unsigned i = 0; i < r->set->count; i++) {
-        CSfxVoice *v = r->voiceA[i];
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
-        v->active = false;
-        v->level = 0.0f;
-        v->flags = 0;
-        r->voiceA[i] = 0;
-        if (r->voiceBOn) {
-            v = r->voiceB[i];
-            RwSoundStop(v->sound, 0);
-            RwSoundSetCallback(v->sound, 0);
-            v->active = false;
-            v->level = 0.0f;
-            v->flags = 0;
-            r->voiceB[i] = 0;
-        }
-    }
-    r->voiceBOn = false;
-    if (r->bank) {
-        g_soundMgr.m_banks.Unload(r->bank);
-        r->bank = 0;
-    }
-    r->set = 0;
-    r->m_38 = 0;
-}
-
-// FUNCTION: 0x0014a2d0
-// Restarts every voice of the slot's set (the sounds named by the set's id table) at a long range
-// and priority 6, looped, then marks the slot started (+0x5F).
-void CVehicleSoundSlot::Stop()
-{
-    struct Entry { CgsID id; char pad08[8]; };
-    struct Set { char pad00[0x3C]; Entry *ids; unsigned char count; };
-    struct Raw { char pad00[0x30]; void *bank; Set *set; char pad38[0x68 - 0x38]; CVoice *voiceA[4]; char pad78[0x98 - 0x78]; CVoice *voiceB[4]; char pad_a8[0xC8 - 0xA8]; bool voiceBOn; };
-    struct Flag5F { char pad[0x5F]; bool v; };
-    Raw *r = (Raw *)this;
-    CSoundParams params;
-    params.m_looped = true;
-    params.m_priority = 6;
-    params.m_maxDistance = 150.0f;
-    for (unsigned i = 0; i < r->set->count; i++) {
-        const CgsID *id = &r->set->ids[i].id;
-        params.m_sound = FindBankSound(r->bank, id, 0);
-        StartVoice(r->voiceA[i], &params);
-        if (r->voiceBOn)
-            StartVoice(r->voiceB[i], &params);
-    }
-    ((Flag5F *)this)->v = true;
-}
-
-// FUNCTION: 0x0014a3e0
-void CVehicleSoundSlot::Release()
-{
-    struct Set { char pad00[0x40]; unsigned char count; };
-    struct Raw { char pad00[0x34]; Set *set; char pad38[0x68 - 0x38]; CSfxVoice *voiceA[4]; char pad78[0x98 - 0x78]; CSfxVoice *voiceB[4]; char pad_a8[0xC8 - 0xA8]; bool voiceBOn; };
-    struct Flag5F { char pad[0x5F]; bool v; };
-    Raw *r = (Raw *)this;
-    for (unsigned i = 0; i < r->set->count; i++) {
-        CSfxVoice *v = r->voiceA[i];
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
-        v->active = false;
-        v->level = 0.0f;
-        v->flags &= 1;
-        if (r->voiceBOn) {
-            v = r->voiceB[i];
-            RwSoundStop(v->sound, 0);
-            RwSoundSetCallback(v->sound, 0);
-            v->active = false;
-            v->level = 0.0f;
-            v->flags &= 1;
-        }
-    }
-    ((Flag5F *)this)->v = false;
-}
-
 // esc214 (R11, esc44 form): UpdateVoice holds the CVec4s a/b, so a direct call from it would make AmbientSlotUpdate
 // (and FindSound 0x1C9E50 below it) an aligned holder's callee; this wrapper holds none and is the direct caller.
 static __forceinline void AmbSlotUpdateCall(void *voice, float param, const CVec4 *matCol30, const CVec4 *vel, void *pos,
@@ -1173,22 +1040,6 @@ void CAmbientSlot::UpdateVoice(float param)
                 AmbSlotUpdateCall((char *)this + 0x10, speed, &a, &b, (char *)this + 0xB0, r->owner + 0x90, r->arg);
             }
         }
-    }
-}
-
-// FUNCTION: 0x0014a490
-void CVehicleSoundBanks::Init()
-{
-    CWaveBank *bank = (CWaveBank *)(m_pad + 8);
-    bank->Init();
-    bank->m_5e = true;
-    bank->m_98 = 0;
-    CVehicleSoundSlot *slots = (CVehicleSoundSlot *)(m_pad + 0xD0);
-    for (int i = 0; i < 5; i++) {
-        CWaveBank *slotBank = (CWaveBank *)&slots[i];
-        slotBank->Init();
-        slotBank->m_5e = false;
-        slots[i].m_c8 = false;
     }
 }
 
@@ -1334,20 +1185,6 @@ bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
     return true;
 }
 
-
-// Takes a voice record from the free list (inlined at 0x149FE0).
-static inline CSfxVoice *AllocVoiceRec()
-{
-    CVoiceSlotPool *pool = (CVoiceSlotPool *)&g_soundMgr.m_player;
-    if (pool->m_freeCount > 0) {
-        pool->m_freeCount--;
-        CPoolVoice *v = &pool->m_voices[pool->m_free[pool->m_freeCount]];
-        v->m_flags |= 1;
-        return (CSfxVoice *)&pool->m_voices[pool->m_free[pool->m_freeCount]];
-    }
-    return 0;
-}
-
 // FUNCTION: 0x00149150
 // Jitters the engine voice while the car is in the air: re-rolls the level when the car's counter
 // moves past the stored one, then adds a sine wobble scaled by the level to *acc and decays it.
@@ -1462,34 +1299,6 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
     }
     float gw = g_slotStepGain * w;
     params->rpm = gw * wob + params->rpm;
-}
-
-// FUNCTION: 0x00149fe0
-bool CVehicleSoundSlot::Play(char kind, CgsID id, int c)
-{
-    struct Set { char pad00[0x40]; unsigned char count; };
-    struct Raw { char pad00[8]; float f08, f0c, f10, f14, f18, f1c, f20; char pad24[0x34 - 0x24]; Set *set; int state; char pad3c[0x68 - 0x3C]; CSfxVoice *voiceA[4]; char pad78[0x98 - 0x78]; CSfxVoice *voiceB[4]; char pad_a8[0xC8 - 0xA8]; char voiceBOn; };
-    Raw *r = (Raw *)this;
-    if (!Load(kind, id, c))
-        return false;
-    if (r->state != 5) {
-        for (unsigned i = 0; i < r->set->count; i++) {
-            r->voiceA[i] = AllocVoiceRec();
-            r->voiceBOn = kind;
-            if (kind)
-                r->voiceB[i] = (CSfxVoice *)((CVoiceSlotPool *)&g_soundMgr.m_player)->Alloc();
-        }
-        r->state = 5;
-    }
-    Release();
-    r->f08 = 0.0f;
-    r->f0c = 0.0f;
-    r->f10 = 0.0f;
-    r->f14 = 0.0f;
-    r->f18 = 0.0f;
-    r->f1c = 0.0f;
-    r->f20 = 0.0f;
-    return true;
 }
 
 // Stops a stream-type voice (the body of 0x1CB1C0, inlined).

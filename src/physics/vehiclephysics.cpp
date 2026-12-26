@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
+#include "physics/vehiclestats.h"
 
 // Registers one float: the "<id>/<group>" key is formatted (and unused) before each call, as in the game.
 // A macro, not an inline function: with 32 or more inline expansions in one function VC gives the record
@@ -303,4 +304,19 @@ void CVehicleStats::Register(CgsID id)
     g_valueDB->m_registry.RegisterFloat("Spring Force", "Physics/Suspension/Rear", &m_springs.rearSpringForce, m_cfg, 0.0f, 0.0f, 0, 0);
     sprintf(key, "%s/%s", name, "Physics/Suspension/Rear");
     g_valueDB->m_registry.RegisterFloat("Spring Damping", "Physics/Suspension/Rear", &m_springs.rearSpringDamping, m_cfg, 0.0f, 0.0f, 0, 0);
+}
+
+// ---- physics_005.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x00134da0
+void CVehicleStats::Unregister()
+{
+    UnregisterValue(&m_springs.mass);
+    UnregisterValue(&m_springs.frontAttachHeight);
+    UnregisterValue(&m_springs.frontSpringLength);
+    UnregisterValue(&m_springs.frontSpringForce);
+    UnregisterValue(&m_springs.frontSpringDamping);
+    UnregisterValue(&m_springs.rearAttachHeight);
+    UnregisterValue(&m_springs.rearSpringLength);
+    UnregisterValue(&m_springs.rearSpringForce);
+    UnregisterValue(&m_springs.rearSpringDamping);
 }

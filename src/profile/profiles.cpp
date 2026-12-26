@@ -63,16 +63,6 @@ void C_vt_003AADFC::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// FUNCTION: 0x00021b40
-// Sends each active player's motor levels to their pad.
-void CInput::OutputRumble()
-{
-    if (rumbleOff)
-        return;
-    for (unsigned p = 0; p < kNumPlayers; p++)
-        SendRumble(p);
-}
-
 // FUNCTION: 0x00021be0
 // Copies a name (or the default when empty) into the shared name buffer (placeholder name).
 char *CopySlotName(const char **name)

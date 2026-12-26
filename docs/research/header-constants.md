@@ -191,7 +191,7 @@ themselves. A file that has them already (batch 3, the 63 files under "Still ope
 | # | batch | size | agents | needs |
 |---|---|---|---|---|
 | 1 | The switch: forced include in ltcgfull.py, relink.py and finallink.py; g_game's destructor (0x2CC1F0); one whole-program link with it on for the 486 files, against the same with it off; the ties | 3 tools, 1 source file | one, first | |
-| 2 | Rows and files: a file of ours or a new name for every row, in config/tu_split.csv; which of our 44 files belong to which row | 147 names | one | |
+| 2 | Rows and files: a file of ours or a new name for every row, in config/tu_split.csv; which of our 44 files belong to which row | table done (q2x, "Rows and files" below); the low-confidence boundaries and the rest of the moves are open | one | |
 | 3 | The files' own constants and start-up functions, by folder: turn the literals into file-level `const float`s in the game's order, `file` command until both lines say "all", harness MATCHes kept | see below | one per line below, in parallel | nobody else in the folder; batch 1 only for the final measurement |
 | 4 | Old names out: core/hconst names in 318 source and 5 harness files replaced by the new ones, include lines written into the files, core/hconst and oldnames.h deleted | mechanical, a script in tools/ | one | 1 |
 | 5 | `g_k<address>` references that lie in a file's own run read the file's constant | after 3, per folder | with 3 | |
@@ -215,9 +215,48 @@ The tables are not single constants but arrays (tools/gentables.py makes such in
 the file's own (then the file gets its include lines now, with the constants between them), or one that several files share (then a small new header, or an optional literal in the
 neighbour: it leaves no trace in the other files, rule 1).
 
+## Rows and files (q2x, 2026-12-26)
+
+Batch 2. Every row of the profile table is one source file of the game, in link order, and so is the code: the 4,257 functions in address order, cut
+into 586 groups, one per row (3 rows have no code of their own). `tools/filerows.py` finds the cut, `config/xcu/row_functions.csv` holds it.
+
+**What ties a function to a row exactly:** it indexes a table in the row's constants, reads a float the row's start-up code writes, reads the row's
+header vectors (0x3F7CA0) or its zero vector (the i-th 16 bytes from 0x4A1FC0 belong to the i-th row with worldaxes.h), or the row's start-up code
+calls it. A scalar constant is only a hint (equal values share an address), and so is the place of a global in .bss.
+
+**Rules that place the boundaries:**
+
+1. **One class = one file.** The 56 menu states with an `OnMessage` in 0x64500-0x6FC8F stand against exactly the 56 rows 129-184 that have
+   highlightfade.h, and the four states that read data of their own (0x698E0, 0x6B920, 0x6BC40, 0x6D4C0) fall on the rows that own it. The ten pages
+   0x6FCF0-0x74680 stand against rows 186-195 the same way. Another vtable class therefore means another file, unless a rule says why not.
+2. **Header-inline copies stand at the head of the first file that needs them** (0x114E0-0x11F10, 0x13B80, 0x1A8F0): they mark a file's start and do not
+   belong to the class they are members of.
+3. **A small inline virtual stands where the vtable is made**, not in the file of its class: 0x15570-0x157xx, the game modes' one-liners, are in the
+   file of g_game's constructor.
+4. The constructor and the drawing function of one 2D object are one file (rows 328-343).
+
+**Confidence.** `start` in row_functions.csv is the probability of the cut over all cuts, with the evidence as weights: 262 high (>= 0.9), 124 medium, 199
+low. These are weights, not a measured error rate. Solid: rows 126-327 (menus, pages, screens, online screens, widgets). Weak: rows 35-57 (game modes),
+59-97 (render), 121-125, and most of 344-588, where many neighbouring rows have the same headers and no constants. Corrections go into
+`config/xcu/row_rules.csv` with their reason, then `python tools/filerows.py --write`.
+
+**The plan** (written by the same command): `link_order.csv` (all files in the game's order; a row's target file and what it consists of now),
+`file_moves.csv` (function, from, to, row, confidence), `file_sort.csv` (files whose functions are not in address order, for tools/funcsort.py).
+A PS2 file name is given for 64 rows (`ps2_file`); the target keeps our present name. `ltcgfull.py --order addr` follows the plan by itself as soon as the
+files are cut: it orders them by their lowest function.
+
+**Doing it:** `tools/filesplit.py` moves functions into a new file: each harness then holds the other half as source, so both links have the code they had.
+`tools/filemerge.py --try` puts one file into another, joins the two drivers and takes everything back unless every function of the file and of all
+harnesses that include it still matches. A name both drivers define goes from the second one; what stops a merge is mostly two stand-ins of one
+function with different bodies, or a function two harness files bring in as source. Those need the hand.
+
 ## Repeat it
 
 ```sh
+python tools/filerows.py                              # functions -> rows, summary (9 s); --rows 126 200, --funcs 0x64230 0x6FC90 for the evidence
+python tools/filerows.py --write                      # row_functions.csv, link_order.csv, file_moves.csv, file_sort.csv
+python tools/filesplit.py --plan high                 # splits of the plan (dry run; --apply)
+python tools/filemerge.py --plan high --try           # merges of the plan, each kept only with 0 lost
 python tools/hdrconsts.py table                       # XBE -> config/xcu/header_profiles.csv (3 s)
 python tools/hdrconsts.py check                       # all files (3 minutes); `check 94 285` two segments (1 s)
 python tools/hdrconsts.py include src/hud/hud_007.cpp # the include lines of a file

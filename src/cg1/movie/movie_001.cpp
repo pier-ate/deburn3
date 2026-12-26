@@ -28,3 +28,26 @@ void CRenderTarget::Create(int width, int height, int depth)
     m_height = height;
     m_depth  = depth;
 }
+
+// ---- movie_002.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x001c8cf0
+void CRenderTarget::CreateFromRasters(RwRaster *raster, RwRaster *zRaster)
+{
+    m_camera = RwCameraCreate();
+    m_frame  = RwFrameCreate();
+    RwCameraSetFrame(m_camera, m_frame);
+    m_68 = 0;
+    m_camera->frameBuffer = raster;
+    m_camera->zBuffer     = zRaster;
+    m_raster  = raster;
+    m_zRaster = zRaster;
+    SetNearClip(0.25f);
+    SetFarClip(2000.0f);
+    m_aspect    = 4.0f / 3.0f;
+    m_viewScale = 1.0f;
+    m_offsetX = 0.0f;
+    m_offsetY = 0.0f;
+    m_width  = raster->width;
+    m_height = raster->height;
+    m_depth  = raster->depth;
+}

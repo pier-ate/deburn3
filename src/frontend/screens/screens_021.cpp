@@ -498,14 +498,6 @@ bool C_vt_003ABEB4::Func_82010()
     return true;
 }
 
-// The group select screen's fields (the class declares only m_data[0xc] after the vtable).
-struct SGroupScreen : CScreen
-{
-    int  m_group;                       // +0x04 selected goal group 0..3
-    int  m_phase;                       // +0x08 0 = choosing, 1 = viewing
-    bool m_allMet;                      // +0x0C every goal of the selected group is done
-};
-
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
@@ -624,79 +616,6 @@ bool CExtrasSlide::Show()
     g_widgetMgr.m_w6ED0.Setup(&colours[0].x, 4, ids, positions, pivots, sizes, zeros, uvs);
     ExtrasSetHelp(&g_fe_46889C, g_textBank->strings[0xC29], 80.0f);
     return true;
-}
-
-// FUNCTION: 0x000826f0 ?Slot0@C_vt_003AC004@@UAEXXZ
-// (esc242: matches with decompdecomp's body.)
-// Goal group chooser's per-frame input (only while the front end is in phase 5): up/down
-// changes the group, accept/back leaves the screen, back in phase 1 returns to phase 0.
-void C_vt_003AC004::Slot0()
-{
-    CONV_ALIGN_NEED();
-    SGroupScreen *screen = static_cast<SGroupScreen *>(static_cast<CScreen *>(this));
-    if (g_feFade.m_phase != 5)
-        return;
-    int zero = 0;
-    switch (screen->m_phase) {
-    case 1:
-        if (g_game.input.MenuBack(0)) {
-            if (screen->m_allMet) {
-                screen->m_phase = zero;
-                g_widgetMgr.m_w5D20.Release();
-            } else {
-                screen->m_phase = zero;
-            }
-        }
-        break;
-    case 0:
-        if (g_game.input.MenuAccept(0)) {
-            if (!screen->m_allMet)
-                return;
-            int acceptedValue = g_game.input.m_b38;
-            g_feFade.m_result = 2;
-            g_feFade.m_phase = 3;
-            g_feFade.m_pad = acceptedValue;
-        } else if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = 3;
-            g_feFade.m_phase = 3;
-        } else {
-            if (g_game.input.MenuUp(0)) {
-                g_widgetMgr.m_w5B58.SelectPrev();
-                if (--screen->m_group < 0)
-                    screen->m_group = zero;
-                else
-                    g_sfx.Func_141400();
-            } else if (g_game.input.MenuDown(0)) {
-                g_widgetMgr.m_w5B58.SelectNext();
-                if (++screen->m_group > 3)
-                    screen->m_group = 3;
-                else
-                    g_sfx.Func_141400();
-            }
-            screen->m_allMet = AllGoalsMet();
-            int promptIcon = 0x101;
-            if (AllGoalsMet())
-                promptIcon = 0x111;
-            g_widgetMgr.m_w0D80.Func_D5DA0(PromptMask(promptIcon, 0), 3);
-            return;
-        }
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
-        }
-        break;
-    }
-}
-
-// FUNCTION: 0x000828c0
-bool C_vt_003AC004::AllGoalsMet()
-{
-    return GroupGoalsMet(*(int *)&m_data[0]);
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

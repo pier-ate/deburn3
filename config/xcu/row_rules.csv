@@ -1,0 +1,31 @@
+first_va,last_va,row_lo,row_hi,why
+0x015510,0x017740,8,8,g_game's file: its constructor makes every game-mode vtable so the inline virtuals stand here
+0x017750,0x018280,9,9,one class (CInput); rows 9-12 = CInput / save job / locks and status table / menu input; row 12 fixed by its table
+0x0182E0,0x018AC0,10,10,save job; between CInput and the locks
+0x018B30,0x0196F0,11,11,locks and CStatusTable (g_statusTable); row 12 is fixed by its table
+0x0198E0,0x019A10,12,12,reads the row's table 0x3843xx
+0x019FB0,0x01A8D0,13,13,CB3OnePlayerStage (PS2 B3OnePlayerStage.cpp)
+0x01A8F0,0x01AF30,14,14,CB3OnlineStage (PS2 B3OnlineStage.cpp); a header inline copy starts it
+0x01AF40,0x01E5C0,15,16,the profile; one file of the PS2 build (B3Profile.cpp)
+0x020970,0x020C70,23,23,CB3TwoPlayerSplitScreenStage: the only full header list between rows 20 and 26
+0x020CD0,0x021210,24,28,pad readers
+0x021920,0x021A50,30,30,behind the disc error screen (row 29 by its table); maths headers only
+0x021B40,0x021B40,31,31,between rows 30 and 32
+0x021BE0,0x022520,32,33,memory card states; rows 32 and 33 are twins (frame time in front)
+0x022660,0x022EF0,33,34,memory card states of the second kind
+0x023C10,0x0242E0,35,35,CB3GameMode (PS2 B3GameMode.cpp); 0x23C20 / 0x23CF0 / 0x23DE0 read the row's own constants
+0x064500,0x06F900,129,184,one class per row: 56 menu states and the 56 consecutive rows with highlightfade.h; the 33rd reads row 161's vectors and floats and the 39th indexes row 167's table and the 40th has row 168's list and the 49th uses row 177's table
+0x06FCF0,0x074680,186,195,one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table
+0x0B2FB0,0x0B4590,272,272,one class (vtable 0x3ABE34)
+0x0B4930,0x0B4930,276,276,class 0x3ABE64 first part; rows 275 and 279 fixed
+0x0B4A90,0x0B4B10,277,278,stat keys; rows 275 and 279 fixed
+0x0B50C0,0x0B50C0,279,279,vtable 0x3AC1B0 belongs to the menu states: the row with highlightfade.h
+0x0B52A0,0x0B53F0,280,280,2D object with the maths header only
+0x0F2010,0x0F2220,328,328,2D objects: constructor and drawing function in one file
+0x0F24A0,0x0F2570,329,329,same
+0x0F9C00,0x0F9CE0,338,338,same
+0x0FA4E0,0x0FA5F0,339,339,same
+0x0FA780,0x0FA840,340,340,same
+0x0FAC70,0x0FAC70,341,341,CB3RadialBlur2dObject by its own
+0x0FAD30,0x0FAE00,342,342,same
+0x0FB810,0x0FB900,343,343,same

@@ -1,3 +1,8 @@
+#define SS_GLOBALS
+#define SS_FADE
+#define SS_R7B
+#define SS_REFRESH
+#define SS_D4700
 // Harness driver for src/frontend/screens/C_vt_003AC0A4.cpp.
 #include "core/inobject.h"
 #include "frontend/screenmgr.h"
@@ -16,11 +21,14 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "app/racetask.h"
 #include "race/playerflow.h"
+#include "screen_standins.h"
+#include "game/eventrequest.h"
+#include "frontend/C_vt_003AB4C0.h"
+#include "core/textbank.h"
 
 extern "C" char g_widgetMgrStorage[0x7640];
-char g_widgetMgrStorage[0x7640];
+extern char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-extern "C" int __cdecl _purecall() { return 0; }
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
@@ -79,9 +87,9 @@ char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
 struct CB3EffectsManager { char pad[0x20]; };
 CB3EffectsManager g_effectsManager;
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
-float g_fe_557838;  
+extern CFeFade g_feFade;
+extern void *volatile harness_escape_g_feFade[];
+extern float g_fe_557838;
 static void (*volatile g_clobS)();
 // 0x167DC0: a leaf returning a flag.
 bool FlowsPaused() { return g_sink[13] != 0; }
@@ -109,7 +117,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_fe_5A3759, g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_phase, &g_feFade.m_result, &g_feFade.m_timer, &g_fe_557838, &g_feFade.m_startFlag, g_playerFlowsStorage };
-CB3Game g_game;
+extern CB3Game g_game;
 // 0x72CC0 is the target (src/frontend/screens/C_vt_003AC0A4.cpp).
 void C_vt_003AC0A4::Slot1() {}
 C_vt_003AC0A4 g_screen;
@@ -140,4 +148,49 @@ extern "C" __declspec(dllexport) bool HarnessEntry(C_vt_003AC0A4 *s, bool flag, 
     else
         s->Func_739F0(flag);            // 0x7321D
     return r;
+}
+
+// ---- the driver of screens_005.cpp until q2x (tools/filemerge.py) ----
+bool __stdcall Func_72A30(void *screen);
+
+void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_feFade.m_19fd };   // the flag is written by other screens too
+
+static CVec4 *volatile g_s005Align16;
+// 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned local.
+void CB3BackgroundComponent::Start(int mode)
+{
+    CONV_STACK(mode);
+    CVec4 v16; g_s005Align16 = &v16;
+    g_ssClob();
+    m_style = (char)mode;
+    m_fade = 1.0f;
+}
+void CB3BackgroundComponent::Update()
+{
+    SS_NEED();
+    g_ssClob();
+    m_fade += m_fadeTime;
+    m_fadeTime = 2.0f;
+}
+// 0xCA3A0 CB3HelpBarComponent::Func_CA3A0: this=EBX, two stack arguments (ret 8), holds a 16-aligned local.
+bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
+{
+    CONV_STACK(text);
+    CONV_STACK(text2);
+    CVec4 v16; g_s005Align16 = &v16;
+    int x = g_ssSink[5] + 1;            // esc188: two locals across the clobbers take ESI/EDI, this=EBX
+    int y = g_ssSink[5] + 2;
+    g_ssClob();
+    g_ssSink[3] = x + (int)this;
+    g_ssClob();
+    g_ssSink[4] = (int)text + (int)text2 + x + y + (int)this;
+    return true;
+}
+
+char g_screenObj[0x180];
+
+extern "C" __declspec(dllexport) bool HarnessEntry_screens_005()
+{
+    // 0x26050+0x71C (C_vt_003A9170::V02): push 0x55A120 (g_screenMgr.m_s0D90) -> call
+    return Func_72A30(&g_screenMgr.m_s0D90);
 }

@@ -17,7 +17,6 @@ extern const float g_k3A7964 = 30.0f;
 #include "frontend/widgets/widget_standins.h"
 
 CPromptButtons g_promptButtons[16];
-int            g_buttonTextIds[10];
 CB3Game   g_game;
 #define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, CTexture *(*)[])  // 0x004645EC
 static volatile float g_fsink[8];
@@ -177,4 +176,26 @@ extern "C" __declspec(dllexport) int HarnessEntry(int i, float x, char player, b
     g_w5A0.Func_CCC90();        // m10w: direct, from an unaligned frame, as the game's callers (0x86800 ..): keeps `mov ecx` ahead of the pops
     PromptCaller(g_pText);
     return g_w5A0.Poll(player, accept);
+}
+
+// ---- the driver of widgets_003.cpp until q2x (tools/filemerge.py) ----
+extern "C" char g_widgetMgrStorage[0x7640];
+extern char g_widgetMgrStorage[0x7640];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+extern int g_buttonTextIds[];
+
+// 0xCBE40 stand-in: this=ECX, flag=AL, five stack arguments, ret 0x14.
+static void (*volatile g_clobCBE40)();
+static volatile int g_sinkCBE40[4];
+struct CPinnedCBE40 { void Touch(); };
+void CPinnedCBE40::Touch() { g_sinkCBE40[3] = (int)this; g_clobCBE40(); }
+typedef void (CPinnedCBE40::*PFN_TouchCBE40)();
+PFN_TouchCBE40 volatile g_pinTouchCBE40 = &CPinnedCBE40::Touch;
+
+extern "C" __declspec(dllexport) void HarnessEntry_widgets_003(int id, const unsigned short *t)
+{
+    // 0x75E8D: text from the text bank, style 0xF, flag 0
+    g_widgetMgr.m_w0E70.SetPrompt(3, g_textBank->strings[id], 0xF, false);
+    // 0x88466
+    g_widgetMgr.m_w0E70.SetPrompt(8, t, 1, false);
 }

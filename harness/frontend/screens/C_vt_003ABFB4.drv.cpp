@@ -6,12 +6,19 @@
 #define SS_SETTEXT
 #define SS_D4700
 #define SS_OWN_WIDGETMGR_STORAGE        // g_feLobby 0x5560F0 IS g_widgetMgr 0x54FF30 + 0x61C0 (below)
+#define SS_FADE
+#define SS_OPEN
+#define SS_REFRESH
+
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[8])  // 0x00559F8C
 #include "screen_standins.h"
 #include "frontend/felobby.h"
 #include "frontend/flowscreens.h"
 #include "frontend/C_vt_003AB4C0.h"
 #include "frontend/C_vt_003AB4E0.h"
 #include "frontend/C_vt_003AB4E8.h"
+#include "core/inobject.h"
+#include "frontend/C_vt_003AB568.h"
 
 // ---- CExtrasCredits::Show 0x80BD0 (i1d) ----
 // The lobby is the carousel widget of g_widgetMgr: one storage, as in C_vt_003AC044.drv.cpp (esc527).
@@ -34,16 +41,6 @@ int CFeLobby::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[36] = slot; g_ssSink[
 void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[39] = arg; }
 void CB3HelpBarComponent::Release() { g_ssSink[40] = 1; }
 bool CB3HelpBarComponent::Func_C9F50() { ALIGN_NEED(); g_ssSink[41] <<= (int)this; g_ssClob(); return true; }
-// 0xD3AF0: this=EDI (a second value live across the call takes ESI).
-bool C_vt_003AB4A0::Refresh()
-{
-    int keep = g_ssSink[42];
-    g_ssSink[43] = (int)this;
-    g_ssClob();
-    g_ssSink[44] = (int)m_0c + keep;
-    g_ssSink[42] = keep;
-    return true;
-}
 // 0xBFCB0: this=EBX, a=AL, b=CL: two locals live across the calls take ESI / EDI.
 bool CB3CarViewComponent::Func_BFCB0(bool a, char b)
 {
@@ -76,8 +73,6 @@ void CB3CarouselComponent::Func_BD5E0(int cls, int b, int c, int d, bool e, bool
 // 0xB9D10 / 0xBA1C0: this=ESI, the float on the stack, ret 4.
 void CB3BackgroundComponent::FadeTo(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fade = f; m_fadeTime = f; }
 void CB3BackgroundComponent::Func_BA1C0(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fadeTime = f; g_ssSink[55] = (int)this; }
-// 0x63670: this=EAX.
-void CFeFade::Reset() { g_ssSink[56] = (int)this; g_ssClob(); }
 
 CB3Game *volatile g_raceEsc = &g_game;
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
@@ -132,4 +127,28 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 extern "C" __declspec(dllexport) bool HarnessEntryShow()
 {
     return ExtrasCredits().Show();
+}
+
+// ---- the driver of screens_020.cpp until q2x (tools/filemerge.py) ----
+// 0xCAE70 C_vt_003AB568::Init: this=EDX, mode=EAX, region=ECX, index on the stack, ret 4.
+static void __fastcall InitSink(int a, int b) { g_ssSink[7] = a + b; g_ssClob2(); }
+PIN_FUNC(InitSink);
+bool C_vt_003AB568::Init(int mode, int region, int index)
+{
+    CONV_STACK(index);
+    SS_NEED();
+    g_ssSink[6] = mode;
+    InitSink(region, (int)this);
+    g_ssSink[8] = index;
+    return true;
+}
+
+static CDetailView g_detail;
+static volatile int g_inA, g_inB;
+void *volatile g_p20Escape[] = { g_fe_559F8C, &g_detail };
+
+extern "C" __declspec(dllexport) void HarnessEntry_screens_020()
+{
+    ALIGN_PROVIDER();               // the caller (0x69210) has an `and esp,-8` frame
+    OpenDetail(&g_detail, g_inA, g_inB);
 }

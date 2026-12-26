@@ -8,6 +8,7 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "track/series.h"
+#include "track/lapcounter.h"
 
 enum { kTourRounds = 5, kTourRaces = 8 };
 
@@ -212,4 +213,17 @@ void CTournament::LoadRace()
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = 8;
     g_raceOver = false;
+}
+
+// ---- track_003.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x0002dd30
+// In the g_special mode (0x4D4798, see raceobj.h) the race lasts half the laps.
+bool CLapCounter::IsOnLastLap()
+{
+    unsigned char laps;
+    if (g_game.current && g_game.current == &g_special)
+        laps = numLaps[1] / 2;
+    else
+        laps = numLaps[1];
+    return lap[1] + 1 >= laps;
 }

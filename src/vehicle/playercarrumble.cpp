@@ -557,23 +557,6 @@ CCarSimState &CCarSimState::operator=(const CCarSimState &o)
     return *this;
 }
 
-// What 0x11A330 reads of the car: speed, the velocity direction (+0xC0), the spin (+0xD0) and the
-// impulse accumulators.
-struct CDragView
-{
-    char    pad000[0xBC];
-    float   m_BC;                       // +0xBC speed
-    CVec4   m_C0;                       // +0xC0 velocity direction
-    CVec4   m_D0;                       // +0xD0 spin
-    char    padE0[0xF0 - 0xE0];
-    CVec4   m_impulse;                  // +0xF0
-    CVec4   m_angImpulse;               // +0x100
-    char    pad110[0x204 - 0x110];
-    CMatrix *m_matrix;                  // +0x204
-    char    pad208[0x216 - 0x208];
-    char    m_216;                      // +0x216 section, -1 = none
-};
-
 // FUNCTION: 0x00119a10 ??4CCarStateBlock@@QAEAAU0@ABU0@@Z
 CCarStateBlock &CCarStateBlock::operator=(const CCarStateBlock &o)
 {
@@ -629,33 +612,6 @@ CCarStateBlock &CCarStateBlock::operator=(const CCarStateBlock &o)
     i188 = o.i188;
     i18C = o.i18C;
     return *this;
-}
-
-// FUNCTION: 0x0011a330
-void CVehicle::Func_11A330(int a)
-{
-    CDragView *c = (CDragView *)this;
-    if (c->m_216 == -1)
-        return;
-    CMatrix *m = c->m_matrix;
-    CMatrix saved;
-    saved = *m;
-    float drag = c->m_BC * c->m_BC * -1.0f;
-    c->m_impulse += c->m_C0 * drag;
-    float spin = c->m_D0.Length() * -2.0f;
-    c->m_angImpulse += c->m_D0 * spin;
-    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109560(*(float *)&a);     // the base's slot 0 (esc681)
-    m->row[0].w = saved.row[0].w;
-    m->row[1].w = saved.row[1].w;
-    m->row[2].w = saved.row[2].w;
-    m->row[3].w = saved.row[3].w;
-}
-
-// FUNCTION: 0x0011a470
-void CVehicle::ClearTarget()
-{
-    m_220 = 0;
-    m_224 = -1.0f;
 }
 
 // FUNCTION: 0x0011a7b0
@@ -1051,24 +1007,6 @@ void CVehicle::Func_11C720()
     CarAt<char>(CarAt<void *>(this, 0xCC4), 0x1033) = CarAt<char>(this, 0x1446);
 }
 
-// The cross products are open-coded: inline_depth(0) keeps the out-of-line CVec4::Normalise (0x11640)
-// call but would also stop the header inlines.
-#define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
-
-#pragma inline_depth(0)
-// FUNCTION: 0x0011a720
-CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
-{
-    CMatrix m;
-    m.row[1].v = fwd.v;
-    m.row[2].v = up.v;
-    CROSS(m.row[0].v, m.row[1].v, m.row[2].v);
-    m.row[0].Normalise();
-    CROSS(m.row[2].v, m.row[0].v, m.row[1].v);
-    return m;
-}
-#pragma inline_depth()
-
 // Racer record fields read by AcquireTuning: the id at +0x1970.
 struct SRacerId { char pad000[0x1970]; CgsID m_id; };
 
@@ -1458,40 +1396,6 @@ void CVehicle::Func_1203A0()
     else if (!strncmp(name, "HEVY", 4))
         Func_109190(g_hevyTuning[2], g_hevyTuning[1], g_hevyTuning[0]);
 }
-
-// ---- 0x119F40: resets one 0x780-byte slot record (the 0x20-entry array walked by 0x110280) ----
-// The two work areas inside the record: a counted buffer (+0x230) and a table of five pointers (+0x570).
-struct CRumbleBufA
-{
-    int   m_head;                       // +0x00 (-1 = empty)
-    char *m_lo;                         // +0x04 start of the data (+0x10)
-    char *m_hi;                         // +0x08 end of the data (+0x310)
-    char  m_data[0x330 - 12];
-};
-struct CRumbleBufB
-{
-    char *m_0;                          // +0x00 (+0x1C)
-    char *m_4;                          // +0x04 (+0x40)
-    char *m_8;                          // +0x08 (+0x100)
-    char *m_c;                          // +0x0C (+0x180)
-    char *m_10;                         // +0x10 (+0x1A4)
-    char  m_data[0x210 - 20];
-};
-struct CRumbleSlot
-{
-    char         pad000[0x200];
-    void        *m_200;                 // +0x200
-    void        *m_204;                 // +0x204
-    char         pad208[0x215 - 0x208];
-    char         m_215;                 // +0x215
-    char         pad216[0x220 - 0x216];
-    int          m_220;                 // +0x220
-    float        m_224;                 // +0x224
-    char         pad228[0x230 - 0x228];
-    CRumbleBufA  m_230;                 // +0x230
-    int          m_560[4];              // +0x560
-    CRumbleBufB  m_570;                 // +0x570
-};
 struct CRumbleHead
 {
     int   m_0;
@@ -1501,129 +1405,8 @@ struct CRumbleHead
 extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (the pools sit right behind it)
 extern char g_rumblePoolA[];            // 0x005A3AB0
 extern char g_rumblePoolB[];            // 0x005A52B0
-bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (C_vt_003B1108.cpp)
 
 struct CZero4 { int a, b, c, d; void Clear() { a = 0; b = 0; c = 0; d = 0; } };
-
-// FUNCTION: 0x00119f40
-void ResetRumbleSlot(CRumbleSlot *s)
-{
-    s->m_215 = 0;
-    s->m_204 = 0;
-    s->m_200 = &g_rumbleHead;
-    g_rumbleHead.m_0 = 0;
-    g_rumbleHead.m_4 = g_rumblePoolA;
-    g_rumbleHead.m_8 = g_rumblePoolB;
-    Func_109270(s);
-    s->m_220 = 0;
-    s->m_215 = 6;
-    s->m_224 = -1.0f;
-    CRumbleBufA *a = &s->m_230;
-    memset(a, 0, sizeof(CRumbleBufA));
-    memset(s->m_560, 0, sizeof(s->m_560));
-    CRumbleBufB *b = &s->m_570;
-    memset(b, 0, sizeof(CRumbleBufB));
-    b->m_4 = (char *)b + 0x40;
-    b->m_0 = (char *)b + 0x1C;
-    b->m_8 = (char *)b + 0x100;
-    b->m_c = (char *)b + 0x180;
-    b->m_10 = (char *)b + 0x1A4;
-    a->m_head = 0;
-    a->m_lo = (char *)a + 0x10;
-    a->m_hi = (char *)a + 0x310;
-    s->m_230.m_head = -1;
-    s->m_200 = a;
-}
-
-// ---- 0x11A020: CCrashObj::Init (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4) ----
-// What Init touches of the object (the class itself has a vtable; surfaces.h).
-struct CCrashObjView
-{
-    char         pad000[0x1CC];
-    float        m_1cc;                 // +0x1CC |vec[0]|
-    CVec4        m_1d0;                 // +0x1D0 vec[0]
-    CVec4        m_1e0;                 // +0x1E0 vec[1]
-    float        m_1f0;                 // +0x1F0
-    float        m_1f4;                 // +0x1F4
-    char         pad1f8[0x200 - 0x1F8];
-    CRumbleBufA *m_200;                 // +0x200
-    CMatrix     *m_204;                 // +0x204 the model matrix
-    CRumbleBufB *m_208;                 // +0x208
-    char         pad20c;                // +0x20C (1)
-    char         pad20d[0x220 - 0x20D];
-    unsigned    *m_220;                 // +0x220
-    float        m_224;                 // +0x224
-    char         pad228[0x230 - 0x228];
-    CRumbleBufA  m_230;                 // +0x230
-    char         pad560[0x570 - 0x230 - sizeof(CRumbleBufA)];
-    CRumbleBufB  m_570;                 // +0x570
-};
-
-// The box set-up of Init without an aligned object in the direct caller (esc44: keeps MakeBox's
-// this in EAX; Init's own CVec4/CMatrix locals would push it to the stack, R11).
-static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
-{
-    h->MakeBox(*(const CHullVec *)&v[1], *(const CHullVec *)&v[0]);
-}
-
-// FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z
-// esc125: each random velocity component is assigned scaled and then offset in its own statement
-// (`vel.x = r * scale; vel.x -= 0.5f;`): the one-expression form scheduled the x87 fsub/fmul 0.5 one
-// integer op too early (21 -> MATCH). Also esc44's MakeBox wrapper and the reloaded m_200 buffer init.
-bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
-{
-    CCrashObjView *o = (CCrashObjView *)this;
-    Func_109270((CRumbleSlot *)this);
-    CMatrix m;
-    m.row[0] = model->row[0];
-    m.row[1] = model->row[1];
-    m.row[2] = model->row[2];
-    m.row[3] = model->row[3];
-    o->m_220 = cue;
-    o->m_204 = (CMatrix *)model;
-    SetCarMatrix((CVtCar *)this, model);
-    ((CMatrix *)model)->row[0].w = m.row[0].w;
-    ((CMatrix *)model)->row[1].w = m.row[1].w;
-    ((CMatrix *)model)->row[2].w = m.row[2].w;
-    ((CMatrix *)model)->row[3].w = m.row[3].w;
-    CRumbleBufB *b = &o->m_570;
-    o->m_208 = b;
-    const CVec4 *v = (const CVec4 *)vec;
-    o->m_1d0 = v[0];
-    o->m_1e0 = v[1];
-    o->m_1cc = v[0].Length();
-    b->m_4 = (char *)b + 0x40;
-    b->m_0 = (char *)b + 0x1C;
-    b->m_8 = (char *)b + 0x100;
-    b->m_c = (char *)b + 0x180;
-    b->m_10 = (char *)b + 0x1A4;
-    o->pad20c = 1;
-    CrashMakeBox((CHull *)b, v);
-    o->m_1f0 = MaxF((o->m_1d0.x - o->m_1e0.x) * (o->m_1d0.z - o->m_1e0.z) * 200.0f, 100.0f);
-    ((CVehicle *)this)->Func_109BB0();
-    o->m_224 = g_worldTime + 10.0f;
-    CRumbleBufA *a = &o->m_230;
-    a->m_head = -1;
-    o->m_200 = a;
-    CRumbleBufA *p = o->m_200;
-    p->m_head = 0;
-    p->m_lo = (char *)p + 0x10;
-    p->m_hi = (char *)p + 0x310;
-    CRandom &rng = *(CRandom *)g_64ACE8;
-    CVec4 vel;
-    vel.x = (float)(unsigned)rng.Int() * g_breakerRandScale;
-    vel.x -= 0.5f;
-    vel.y = (float)(unsigned)rng.Int() * g_breakerRandScale;
-    vel.y *= 0.5f;
-    vel.z = (float)(unsigned)rng.Int() * g_breakerRandScale;
-    vel.z -= 0.5f;
-    float t = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * 5.0f;
-    vel *= t;
-    ((CVehicle *)this)->SetVelocity(vel);
-    float top = o->m_1d0.y;
-    o->m_1f4 = top - (top - o->m_1e0.y) * 0.5f;
-    return true;
-}
 
 // ---- 0x1205E0: impulse with the angular part dropped while the spin and the induced torque agree ----
 // What it reads of the car beyond CCarEntity.
@@ -1754,70 +1537,6 @@ void ApplyForceCapped(CCarForceView *car, const CVec4 &point, const CVec4 &force
         car->m_force = Vec4Add(car->m_force, force);
     else
         ((CCarEntity *)car)->ApplyForce(force, point);
-}
-
-// ---- p227_veh: 0x11A490 (slot 4), 0x11A8F0 (SetInput helper) and 0x11C490 (multi-step update) ----
-
-// FUNCTION: 0x0011a490 ?Func_11A490@CVehicle@@
-// esc657: MATCH with the matrix pointer as the local of the section-lookup arm and `&m->row[3]` written at both
-// calls (a pointer local with two uses stays a temp in EAX and the CSE'd `lea edi,[eax+0x30]` is computed first;
-// a `p = &m_matrix->row[3]` local coalesced the load with p: `mov edi,[..]; add edi,0x30` after the m_217 load).
-// History (esc259: 184 -> 10: ddc's branch order (`head == -1` gather arm first, section lookup in the else), the new radius computed before `old` is read (the game loads +0x1CC twice), and the driver pins CVtCar::Func_109EA0 so its call keeps this=ECX; left: `p = &m_matrix->row[3]` is computed after the m_217 load (game: lea edi,[eax+0x30] first), tried p uninitialised/row + 3/stream local/inner q local: all 10; esc280: CMatrix *m local, char idx after p, stream pointer local after p, char sec result, byte-offset p: all 10; p initialised at the top (68); earlier: ESI/EDI roles swapped: the game keeps the saved list in ESI and the section-lookup position in EDI (lea edi,[eax+0x30]), ours the reverse, and it hoists the row-3 add into a callee-saved register instead of reloading m_204 per block; tried: int section, saved at top vs lazy, p declared early, p=0 init, inline &row[3] x2)
-// Keeps the contact triangles around the car: while the car stays inside the anchor radius they are kept,
-// otherwise the anchor moves to the car and the triangles are gathered again (into the scratch list at
-// 0x5A3AA0, the saved list receives a copy when it fits).
-void CVehicle::Func_11A490()
-{
-    int section = m_216;
-    CContactList *saved = CarAt<CContactList *>(this, 0x200);
-    int &head = CarAt<int>(this, 0x230);
-    CVec4 &anchor = CarAt<CVec4>(this, 0x560);
-    float &radius = CarAt<float>(this, 0x1CC);
-    if (head != -1) {
-        CVec4 pos = m_matrix->row[3];
-        float dist = Vec4Sub(anchor, pos).Length();
-        if (radius + dist > anchor.w)
-            CarAt<int>(this, 0x230) = -1;
-    }
-    if (CarAt<int>(this, 0x230) == -1) {
-        CVec4 pos = m_matrix->row[3];
-        anchor.x = pos.x;
-        anchor.y = pos.y;
-        anchor.z = pos.z;
-        float nw = radius + g_rumbleAnchorPad;
-        float old = CarAt<float>(this, 0x1CC);
-        radius = anchor.w = nw;
-        CarAt<CContactList *>(this, 0x200) = (CContactList *)&g_rumbleHead;
-        g_rumbleHead.m_0 = 0;
-        g_rumbleHead.m_4 = g_rumblePoolA;
-        g_rumbleHead.m_8 = g_rumblePoolB;
-        ((CVtCar *)this)->CollectSurfaces();
-        int n = CarAt<CContactList *>(this, 0x200)->count;
-        if (n <= 12) {
-            saved->count = n;
-            memcpy(saved->tris, CarAt<CContactList *>(this, 0x200)->tris, n * 64);
-            memcpy(saved->ids, CarAt<CContactList *>(this, 0x200)->ids, saved->count * 2);
-        }
-        radius = old;
-    } else {
-        const CMatrix *m = m_matrix;    // esc657: the matrix pointer is the local, `&m->row[3]` written twice
-        m_216 = WorldSectionAt(&g_worldStreams[m_217], &m->row[3]);
-        if ((void *)g_session == (void *)&g_game.crashSetup2P && m_216 == -1) {
-            m_217 = 1 - m_217;
-            m_216 = WorldSectionAt(&g_worldStreams[m_217], &m->row[3]);
-        }
-    }
-    if (section == -1) {
-        if (m_216 == -1)
-            return;
-        CarAt<CVec4>(this, 0xF0) = CVec4(_mm_setzero_ps());
-        CarAt<CVec4>(this, 0x100) = CVec4(_mm_setzero_ps());
-        CarAt<CVec4>(this, 0x110) = CVec4(_mm_setzero_ps());
-        CarAt<CVec4>(this, 0x120) = CVec4(_mm_setzero_ps());
-        CarAt<CVec4>(this, 0x130) = CVec4(_mm_setzero_ps());
-    }
-    if (m_216 != -1)
-        ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109EA0();     // the base's slot 4 (esc681)
 }
 
 // The identity basis as the game writes it: through a CVec4 temporary inside an inline helper (the

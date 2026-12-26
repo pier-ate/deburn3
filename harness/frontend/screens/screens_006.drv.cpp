@@ -1,3 +1,5 @@
+#define FE_STANDIN_MENUACCEPT
+#define FE_STANDIN_PLAY
 // Harness driver for src/frontend/screens/screens_006.cpp.
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -8,6 +10,7 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 #include "common/align.h"
+#include "frontend/fescreen.h"
 
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
@@ -60,3 +63,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_screenMgr.m_s0C14.Activate();
 }
+
+// ---- the driver of C_vt_003AC00C.cpp until q2x (tools/filemerge.py) ----
+void C_vt_003AC00C::Slot1() {}
+C_vt_003AC00C g_screen;

@@ -82,3 +82,12 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
     }
     return true;
 }
+
+// ---- screens_003.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x00072480
+// Called from the game-mode code at 0x2A5C2: leave once the current screen is idle (phase 5).
+void FeExitScreenWhenIdle()
+{
+    if (g_feFade.m_phase == 5)
+        BeginScreenExit(true);
+}

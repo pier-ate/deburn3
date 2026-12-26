@@ -234,59 +234,14 @@ float CPlayerFlow::ProgressPercent()
     return RaceDistance(p) * 0.01f;   // game loads 0x3A7ED8; referencing it made the final link differ (p576)
 }
 
-// Placeholder names for the split-screen mode switch.
-struct CModeObject { char pad[4]; };
-#define g_activeMode IN_OBJECT(g_game, 0x2e1d0, CModeObject **)  // 0x004D5370
-#define g_splitMode IN_OBJECT(g_game, 0x2d5f8, CModeObject *)  // 0x004D4798
-#define g_score0 IN_OBJECT(g_world, 0x129d48, int *)  // 0x00738748
-#define g_score1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
-
-// FUNCTION: 0x00167ec0
-// Tells the two flows which player leads in split-screen (flow 0 gets message 0xC alone otherwise).
-void NotifyLeader()
-{
-    if (g_activeMode && g_activeMode == &g_splitMode) {
-        int lead = g_score0 <= g_score1;
-        ((CStateMachine *)&g_playerFlows[lead])->Notify(0xC, 0);
-        ((CStateMachine *)&g_playerFlows[lead != 1])->Notify(0xE, 0);
-        g_graphicsManager.SetView(lead);    // 0x2F380 (this=EDI, lead on the stack, ret 4)
-        return;
-    }
-    ((CStateMachine *)&g_playerFlows[0])->Notify(0xC, 0);
-}
-
 extern int g_47A100;                    // 0x0047A100 camera mode (2/3 = the flow camera runs)
 extern int g_replayCameraBase;  // 0x0047A134
 #define g_47A134 IN_OBJECT(g_replayCameraBase, 0, int *)  // 0x0047A134 g_replayCameraBase
 extern int g_47A10C, g_47A110, g_47A0D4;
 extern int g_raceCamStep;               // 0x0047A12C 0 intro clip, 1 after clip, 2 done, 3 idle
 
-// I01 state installed by 0x15900 at owner+0x218 (vtable 0x3A94F8).
-class C_vt_003A94F8 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-    CgsID m_prevId;                     // +0x18
-};
-
 extern const CStateEntry g_flowStateTable[];    // 0x003A1C68
 extern CB3World g_world;                  // 0x0060EA00
-
-// FUNCTION: 0x00168260
-void C_vt_003A94F8::OnMessage(int msg, int context, int a, int b)
-{
-    switch (msg) {
-    case STATEMSG_LEAVE:
-        return;
-    case STATEMSG_UPDATE:
-        if (g_47A100 == 2 || g_47A100 == 3)
-            ((CPlayerFlow *)context)->m_camera.Update();
-        return;
-    case STATEMSG_ENTER:
-        m_prevId = ((CState *)a)->m_id;
-        return;
-    }
-}
 
 // FUNCTION: 0x001673e0
 // Sets up a player flow for record `index` and enters its default state (this=ECX, index=EAX).
@@ -474,133 +429,11 @@ bool EntityMgr_LoadRaceFlow()
 int g_47A0D4;                                            // 0x0047a0d4
 int g_47A10C;                                            // 0x0047a10c
 int g_47A100;                                            // 0x0047a100
-// ==== end datadefs ====
-
-// A flow state (vtable 0x003AA0D8): remembers the state to return to and answers a few notifications.
-class C_vt_003AA0D8 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-    CgsID m_prevId;                     // +0x18
-};
-
-// FUNCTION: 0x00168170
-void C_vt_003AA0D8::OnMessage(int msg, int context, int a, int b)
-{
-    switch (msg) {
-    case STATEMSG_ENTER:
-        m_prevId = ((CState *)a)->m_id;
-        ((CPlayerFlow *)context)->Func_167CE0(0);
-        return;
-    case STATEMSG_NOTIFY:
-        switch (a) {
-        case 7:
-            ((CStateMachine *)context)->Notify(13, 0);
-            return;
-        case 13:
-            ((CStateMachine *)context)->SetState(m_prevId, 0);
-            return;
-        case 15:
-            m_prevId = 0xBA38E6DCF8C737FFui64;
-            return;
-        case 17:
-            m_prevId = 0xBA38E6DCA6D42A7Fui64;
-            return;
-        case 24:
-            ((CPlayerFlow *)context)->m_f9 = true;
-            ((CPlayerFlow *)context)->m_c8 = 0.0f;
-            return;
-        }
-        return;
-    }
-}
 
 // (Round 72 held this behind B3_MVP_R72 for a CB3HUD::Update widget-walk fault, m_next == 1. Round 76: the
 // fault does not reproduce on the current tree with this body linked in (mvploop76 r1-r6: 6 crashes, write
 // watchpoints on every registered widget's m_next stayed silent), so the gate is gone.)
 #include "camera/flowblend.h"           // C_vt_003AA118::Start 0x15B690
-
-// The racing state of a player flow (vtable 0x003A9510, installed by 0x15900 at owner+0x200). Its
-// notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState
-// with the state ids below); as a trap the flow stayed in the race state at a crash and the crash HUD's
-// reason bar never faded in (mvploop72).
-class C_vt_003A9510 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-};
-
-template <class T> static inline T &FlowAt(int base, int off) { return *(T *)((char *)base + off); }
-
-// Re-arms the flow's part state (CPlayerFlow+0x18): clears its counters and clocks and marks it live (+0x33).
-static inline void FlowPartArm(CPlayerFlowPart *part)
-{
-    int p = (int)part;
-    FlowAt<int>(p, 0x20) = 0;
-    FlowAt<int>(p, 0x2C) = 0;
-    FlowAt<char>(p, 0x30) = 0;
-    FlowAt<char>(p, 0x31) = 0;
-    FlowAt<float>(p, 0x18) = 0.0f;
-    FlowAt<float>(p, 0x1C) = 0.0f;
-    part->m_33 = true;
-}
-
-// FUNCTION: 0x00167f50
-void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
-{
-    CPlayerFlow *flow = (CPlayerFlow *)context;
-    CStateMachine *sm = (CStateMachine *)context;
-    switch (msg) {
-    case STATEMSG_ENTER:
-        FlowPartArm(&flow->m_part);
-        g_flowRecords[flow->m_index].Begin((CFlowCar *)b);
-        return;
-    case STATEMSG_UPDATE:
-        if (FlowAt<char>(context, 0x4B))
-            ((CFlowPartState *)&flow->m_part)->Update(g_raceFrameTime);
-        return;
-    case STATEMSG_NOTIFY:
-        switch (a) {
-        case 0xE:
-            sm->SetState(0xBA38E6DC828A38A1ui64, 0);
-            return;
-        case 0x11:
-            sm->SetState(0xBA38E6DCA6D42A7Fui64, 0);
-            return;
-        case 0x12:
-            sm->SetState(0xBA38E7C8878337FFui64, 0);
-            return;
-        case 0x14:
-            sm->SetState(0xBA38E82B9CC11F7Fui64, 0);
-            return;
-        case 0x16:
-            sm->SetState(0xBA38E63A96099FBFui64, b);
-            return;
-        case 0xC:
-            if (g_raceAfterClip) {
-                flow->Func_167CE0(0xD);
-                flow->m_part.Reset();
-            }
-            return;
-        case 0xF:
-            sm->SetState(0xBA38E6DCF8C737FFui64, b);
-            return;
-        case 0x19:
-            ((CFlowPartState *)&flow->m_part)->Start(true);
-            return;
-        case 6:
-            ((C_vt_003AA118 *)((char *)context + 0x500))->Start(0, 1);
-            return;
-        }
-        return;
-    case STATEMSG_LEAVE:
-        FlowAt<int>(context, 0xC20) = 0;
-        FlowAt<int>(context, 0xC24) = 0;
-        flow->m_part.Reset();
-        g_flowRecords[flow->m_index].Clear();
-        return;
-    }
-}
 
 #include "game/raceobj.h"       // g_paused (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)

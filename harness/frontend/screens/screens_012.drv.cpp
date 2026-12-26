@@ -9,6 +9,8 @@
 #define SS_F0EA0
 #define SS_CD350
 #define SS_CD350_SCRATCH
+#define SS_PLAY
+#define SS_F1160
 #include "screen_standins.h"
 
 // g_fe_56B1D4: defined in src/frontend/screens/screens_012.cpp (tools/datadefs.py)
@@ -33,4 +35,23 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     // Callers 0x6C720 (jmp): this = &g_screenMgr.m_s30D0 in EAX after setting m_cursor.
     g_screenMgr.m_s30D0.m_cursor = n;
     g_drvSink = g_screenMgr.m_s30D0.Activate();
+}
+
+// ---- the driver of C_vt_003ABE2C.cpp until q2x (tools/filemerge.py) ----
+// 0xCBDC0 CFeListPos::Next (this=EAX, leaf): the real body.
+bool CFeListPos::Next()
+{
+    if (pos + 1 >= count)
+        return false;
+    pos++;
+    return true;
+}
+
+void C_vt_003ABE2C::Slot1() { g_ssClob(); }
+C_vt_003ABE2C g_screen;
+extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003ABE2C()
+{
+    CScreen *s = &g_screen;
+    s->Slot0();
+    s->Slot1();
 }

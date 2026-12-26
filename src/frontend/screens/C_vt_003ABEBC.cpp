@@ -23,6 +23,15 @@
 #include "frontend/C_vt_003AB5D8.h"       // g_feIconUVs, g_feArrowTexture
 #include "frontend/fesprite.h"          // Draw2DImage
 
+// ---- screens_007.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x00073c60
+// Called from the game-mode code at 0x2628C.
+void FeExitScreen()
+{
+    BeginScreenExit(true);
+}
+// ---- end of it ----
+
 
 UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);   // 0x00074680 (index=EDX)
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C

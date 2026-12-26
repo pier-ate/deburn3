@@ -613,7 +613,6 @@ void C_vt_003A9EA0::V49(int, int) { g_sink13 = 49; }
 void C_vt_003A9EA0::V50(int, unsigned char) { g_sink13 = 50; }
 void C_vt_003A9EA0::V51() { g_sink13 = 51; }
 bool C_vt_003A9EA0::V52() { return false; }
-bool C_vt_003A98A0::Slot63() { return false; }
 C_vt_003A9EA0 g_mode9ea0;
 C_vt_003AA240 g_modeAA240;
 C_vt_003A9528 g_mode9528;
@@ -687,4 +686,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int 
     r += Func_2A720();
           r += (int)((C_vt_003A98A0 *)&g_mode98a0)->C_vt_003A98A0::V17();
       return r;
+}
+
+// ---- the driver of gamemodes_014.cpp until q2x (tools/filemerge.py) ----
+C_vt_003A98A0 g_mode;
+int g_sink;
+
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_014(CB3GameMode *mode)
+{
+    if (mode->Slot63())
+        g_sink++;
 }

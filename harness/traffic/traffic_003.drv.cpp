@@ -1,3 +1,6 @@
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (in the 0x60EA00 world object)
 // Harness driver for src/traffic/traffic_003.cpp: call sites shaped like the originals.
 #include "core/inobject.h"
 #include "traffic/trafficcar.h"
@@ -115,4 +118,29 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3TrafficVehicle *d)
 {
     if (d->m_route->m_state)
         d->Remove();
+}
+
+// ---- the driver of traffic_005.cpp until q2x (tools/filemerge.py) ----
+extern unsigned char g_trafficHornCycle;                  // 0x00499D20
+extern const float g_trafficDodgeTime[];
+void *volatile g_pins[] = { &g_worldTime };
+
+// 0x19FFA0 stand-in: this in ECX, t and out on the stack, ret 8.
+void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
+{
+    CONV_STACK(t); CONV_STACK(out);
+    // esc405: read this before the opaque call so it stays in ECX (the game's entry register)
+    g_sink = 1 << (int)this;   // a shift count takes ECX (R3)
+    float m30 = ((CTrafficRoute *)this)->m_30;
+    g_sink = ((CTrafficRoute *)this)->m_49;
+    g_fp();
+    out->m.row[0].x = t + m30;
+}
+
+// 0x1a6e20: mov eax,[ebp+0xc]; mov ecx,[ebp+8]; push eax; push ecx; mov eax,edi; call
+extern "C" __declspec(dllexport) void HarnessEntry_traffic_005(CB3TrafficVehicle *d, CTrafficRacer *racers, int count)
+{
+    if (!(d->m_type & 4))
+        d->DoTrafficBehaviour(racers, count);
+    g_sink = d->m_hornState;
 }

@@ -6,19 +6,19 @@ g_textBank          frontend/online/C_vt_003ABF84 frontend/screens/C_vt_003ABEBC
 g_netComms          frontend/screens/C_vt_003ABEEC      # 0x85F70
 g_xnetLink          frontend/flow/C_vt_003AC17C         # 0x6ED80 0x6ECC0: through the macro its method is called by vtable
 g_pickupState       ai/ai_016                           # 0x1772A0
-g_feFlagBoxTexture  frontend/render/render_001          # 0xF2570
+g_feFlagBoxTexture  frontend/render/render_r329          # 0xF2570
 g_feArrowTexture    net/net_004_panelex                 # 0xFAE00
 g_slotCars          gamemodes/gamemodes_007             # 0x25500
 g_snapshot          gamemodes/gamemodes_013             # 0x2AEA0
 g_localSlotA        net/C_vt_003AC6E8                   # 0x102810
 g_flow47A134        race/race_003                       # 0x1674B0
 g_fxContactCount    vehicle/vehicle_006                 # 0x116310
-g_eventDb4D1FE8_    frontend/flow/flow_004              # 0x66C40, with the next five
-g_fe44CFC0_         frontend/flow/flow_004
-g_fe5501F4_         frontend/flow/flow_004
-g_fe550886_         frontend/flow/flow_004
-g_sfx411BE4_        frontend/flow/flow_004
-g_sfx411C15_        frontend/flow/flow_004
+g_eventDb4D1FE8_    frontend/flow/C_vt_003AC13C              # 0x66C40, with the next five
+g_fe44CFC0_         frontend/flow/C_vt_003AC13C
+g_fe5501F4_         frontend/flow/C_vt_003AC13C
+g_fe550886_         frontend/flow/C_vt_003AC13C
+g_sfx411BE4_        frontend/flow/C_vt_003AC13C
+g_sfx411C15_        frontend/flow/C_vt_003AC13C
 g_signA             hud/hudsigns                        # 0x4DD00, with the next six
 g_signBits          hud/hudsigns
 g_signCore          hud/hudsigns

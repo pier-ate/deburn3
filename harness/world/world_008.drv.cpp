@@ -3,7 +3,7 @@
 #include "core/conv.h"
 #include "world/trafficjunction.h"
 #include "world/trafficnode.h"
-#include "../../src/world/world_012.cpp"        // CDistancePath::DistanceBetween (matching)
+#include "../../src/world/world_011.cpp"        // CDistancePath::DistanceBetween (matching)
 
 
 static void (*volatile g_fp)();

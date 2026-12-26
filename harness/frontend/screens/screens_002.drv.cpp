@@ -8,9 +8,11 @@
 #define SS_C4AC0
 #define SS_CA090
 #define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
+#define SS_PLAY
 #include "screen_standins.h"
 #include "frontend/femode.h"
 #include "assets/vehicledb.h"
+#include "frontend/fescreen.h"
 // 0x157720 FindVehicleIndex: the real body (src/assets/assets_008.cpp, where it is `inline`; other files call the
 // out-of-line copy). esc674: screen_standins.h's SS_FINDVEHICLE model (xor of the id halves + LEAF_CLOBBER) kept
 // 0x722C0 at 13 (EAX/ECX/EDX roles around the call) while it matched in the whole-program link.
@@ -36,4 +38,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
         g_drvSink = g_screenMgr.m_s0C0C.Open(false, true);
     else
         g_drvSink = g_screenMgr.m_s0C0C.Open(g_game.current->mode->CanRestart(), false);
+}
+
+// ---- the driver of screens_003.cpp until q2x (tools/filemerge.py) ----
+void FeExitScreenWhenIdle();
+extern "C" __declspec(dllexport) void HarnessEntry_screens_003(char *mode)
+{
+    if (!mode[0x54]) {
+        FeExitScreenWhenIdle();
+        mode[0x54] = 1;
+    }
 }

@@ -14,12 +14,3 @@ void *volatile harness_escape_callees[] = { &g_frameTime, g_trafficPaths };
 
 // 0x1A8EE0: this in EAX.
 void CB3TrafficVehicle::UpdateLink() { g_ceSink = m_index; g_ceFp(); }
-// 0x1A9170: this in EAX, racers and count on the stack, ret 8.
-void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
-{
-    CONV_STACK(racers);
-    CONV_STACK(count);
-    g_ceSink = m_index;
-    g_ceFp();
-    g_ceSink = (int)racers + count;
-}

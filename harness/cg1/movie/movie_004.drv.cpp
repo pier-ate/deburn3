@@ -44,3 +44,6 @@ extern "C" __declspec(dllexport) void HarnessFixDict(CTexDict *d)
     for (int i = 0; i < d->m_count; i++)
         d->m_entries[i].tex->Fixup();
 }
+
+// ---- the driver of movie_003.cpp until q2x (tools/filemerge.py) ----
+

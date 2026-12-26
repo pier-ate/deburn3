@@ -78,6 +78,7 @@ void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 #include "assets/idlist.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
+#include "frontend/randomunlock.h"
 extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
 void *volatile g_escape8D020[] = { &g_game.trackList };
 const CgsID g_trackVariantsB[2] = { 3, 4 };
@@ -176,3 +177,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
     g_screen.ShowMenu(count);
     g_screen.Start(count);              // 0x8C920 (p560): this=ESI, mode=EAX
 }
+// ---- the driver of screens_031.cpp until q2x (tools/filemerge.py) ----
+
+struct CScreenStub
+{
+    char  m_pad[0x1E8];
+    CgsID m_id;                         // +0x1E8
+};
+CgsID g_picks[8];
+int   g_numPicks;

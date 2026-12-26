@@ -1,7 +1,6 @@
-// Per-player flow states (config/tu_split.csv tu 453, 0x168A40-0x168D60): three I01 states of
-// the per-player owners (race/playerflow.h), installed by 0x15900 at owner+0x120 (0x3A9C3C),
-// +0x190 (0x3AA0DC) and +0x238 (0x3A9044), plus the replay-camera start they share.
-// Names are placeholders.
+// Per-player flow state 0x3A9C3C (0x168A40-0x168B80), one of three I01 states of the per-player owners
+// (race/playerflow.h), installed by 0x15900 at owner+0x120; the two others, +0x190 (0x3AA0DC) and +0x238
+// (0x3A9044), have their own files (q2x). Names are placeholders.
 #include "core/inobject.h"
 #include "cg1/statemachine.h"
 #include "race/playerflow.h"
@@ -12,7 +11,6 @@ extern bool g_replayCamera;             // 0x0047A132
 extern int  g_replayCameraBase;         // 0x0047A134
 
 static const CgsID kStateDefault = 0xBA38E6DC828A38A1ui64;
-static const CgsID kState0F      = 0xBA38E6DCF8C737FFui64;
 static const CgsID kState10      = 0xBA38E8350DC6A797ui64;
 static const CgsID kState11      = 0xBA38E6DCA6D42A7Fui64;
 static const CgsID kState14      = 0xBA38E82B9CC11F7Fui64;
@@ -24,18 +22,6 @@ public:
     virtual void OnMessage(int msg, int context, int a, int b);
 
     static void Begin(CPlayerFlow *flow);   // 0x168B80 (flow=EAX)
-};
-
-class C_vt_003AA0DC : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-};
-
-class C_vt_003A9044 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
 };
 
 // FUNCTION: 0x00168a40
@@ -94,61 +80,4 @@ void C_vt_003A9C3C::Begin(CPlayerFlow *flow)
         flow->Func_167CE0(2);
     }
     flow->m_c47 = true;
-}
-
-// FUNCTION: 0x00168bf0
-// Watches the flow's own racer on ENTER (state 8 with m_b80 set), and maps the NOTIFY codes to camera states
-// (the inner switch arms are in the game's jump-table order, 0x168CC0).
-void C_vt_003AA0DC::OnMessage(int msg, int context, int a, int b)
-{
-    unsigned code = msg;    // switched on as unsigned (permuter form, kept)
-    CPlayerFlow *flow = (CPlayerFlow *)context;
-    switch (code) {
-    case STATEMSG_ENTER: {
-        flow->m_b80 = 1;
-        int racer = flow->m_racer;
-        flow->m_b70 = flow->m_b70 = racer;     // matching: the chained store (a single store scores 2: EDX for EAX)
-        flow->Func_167CE0(8);
-        break;
-    }
-    case STATEMSG_NOTIFY:
-        switch (a) {
-        case 0x0F:
-            flow->SetState(kState0F, 0);
-            break;
-        case 0x0E:
-            flow->SetState(kStateDefault, 0);
-            break;
-        case 0x14:
-            flow->SetState(kState14, 0);
-            break;
-        case 0x11:
-            flow->SetState(kState11, 0);
-            break;
-        case 0x16:
-            flow->SetState(kState16, b);
-            break;
-        }
-        break;
-    }
-}
-
-// FUNCTION: 0x00168cf0
-// Plays the camera request passed in b, then returns to the default state on 0x0E.
-void C_vt_003A9044::OnMessage(int msg, int context, int a, int b)
-{
-    CPlayerFlow *flow = (CPlayerFlow *)context;
-    switch (msg) {
-    case STATEMSG_ENTER:
-        flow->m_camera = *(const CFlowCamera *)b;
-        flow->m_camera.Start();
-        break;
-    case STATEMSG_UPDATE:
-        flow->m_camera.Update();
-        // fall through
-    case STATEMSG_NOTIFY:
-        if (a == 0x0E)
-            flow->SetState(kStateDefault, b);
-        break;
-    }
 }

@@ -9,6 +9,7 @@
 #include "frontend/femode.h"
 #include "assets/vehicledb.h"
 #include "core/conv.h"
+#include "frontend/fescreen.h"
 
 // FUNCTION: 0x00073ae0
 // (esc5) The `and esp,-8` frame is the R7b provider frame: this function and three of its callees (SetText,
@@ -32,4 +33,15 @@ bool C_vt_003AC00C::Activate()
     g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
+}
+
+// ---- C_vt_003AC00C.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x00073ba0
+// Waits for player 0 to confirm, or player 1 while the special event link is the current one.
+void C_vt_003AC00C::Slot0()
+{
+    if (g_feFade.m_phase == 5 &&
+        (g_game.input.MenuAccept(0) ||
+         (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_special)))
+        BeginScreenExit(true);
 }

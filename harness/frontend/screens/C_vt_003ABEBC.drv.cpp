@@ -74,6 +74,7 @@ UTF16        *g_texts[2];
 
 // 0x1B2EF0 IntToWStr stand-in: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf.
 #include "common/inttowstr_comdat.h"
+#include "frontend/fescreen.h"
 
 UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);
 
@@ -150,4 +151,16 @@ extern "C" __declspec(dllexport) void HarnessEntry2()
 extern "C" __declspec(dllexport) void HarnessEntry3(int a)
 {
     g_screen.Start(false, a, g_ssSink[5], g_ssSink[6]);
+}
+
+// ---- the driver of screens_007.cpp until q2x (tools/filemerge.py) ----
+void FeExitScreen();
+void FeExitScreenWhenIdle();
+extern "C" __declspec(dllexport) void HarnessEntry_screens_007(char *mode)
+{
+    // 0x2628C / 0x2A5C2: called from game-mode code, then a flag is set on the mode.
+    if (!mode[0x54]) {
+        FeExitScreen();
+        mode[0x54] = 1;
+    }
 }

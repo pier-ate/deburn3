@@ -545,3 +545,37 @@ void C_vt_003ABF1C::Slot1()
 {
 }
 #endif // B3_MVP
+
+// ---- screens_031.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x0008d630
+// Callers 0x6B4E6, 0x6D7E4, 0x7464E, 0x78E48, 0x8C984, 0x99904, 0x9AA5B, 0x9BBC7.
+// The loops are do-while: VC 7.1 unrolls the equivalent for loops x5.
+CgsID PickRandomUnlocked()
+{
+    int count = 0;
+    int i = 0;
+    do {
+        if (!IsLocked(i))
+            count++;
+        i++;
+    } while (i < kNumUnlockables);
+
+    if (count > 0) {
+        int pick = g_feRandom.Int() % count;
+
+        int n = 0;
+        CgsID id;
+        i = 0;
+        do {
+            id = g_vehicleIds[i];
+            if (!IsLocked(i)) {
+                if (pick == n)
+                    return id;
+                n++;
+            }
+            i++;
+        } while (i < kNumUnlockables);
+        return id;
+    }
+    return 0;
+}

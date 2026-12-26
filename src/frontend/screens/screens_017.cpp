@@ -19,6 +19,62 @@
 #include "frontend/menuflow.h"
 #include <string.h>
 
+// ---- screens_016.cpp until q2x (tools/filemerge.py) ----
+// FUNCTION: 0x0007cd40
+bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
+{
+    SProfileScreenView *view = (SProfileScreenView *)screen;
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFade.m_19fd = false;
+    }
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
+    g_widgetMgr.m_w0000.Open(1);
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x197]);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    unsigned short *text = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x100;
+    view->text = text;
+    unsigned short **row = view->rows;
+    char n = 3;
+    do {
+        unsigned short *r = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += 0x12;
+        *row++ = r;
+    } while (--n);
+    view->m_08 = -1;
+    view->m_20 = 0.0f;
+    if (!*(bool *)((char *)&g_game + 0x2D09C)) {
+        view->state = 1;
+        if (g_widgetMgr.m_w68F0.m_active)
+            g_widgetMgr.m_w68F0.Release();
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        return true;
+    }
+    ResetProfile(g_profile);
+    view->state = 0x11;
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+    g_widgetMgr.m_w0F40.m_3208 = 0x27E;
+    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,    // b3x: m_19 first (0x7CEAE)
+                                    g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
+    g_widgetMgr.m_w0F40.SetText(g_profile->name, true);
+    g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 9;
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x104, 0xF);
+    return true;
+}
+// ---- end of it ----
+
 void ShowPrompt6Off();                  // 0x00080170 (screens_019)
 void HideHintWidget();                  // 0x00080270 (screens_019)
 
@@ -241,93 +297,6 @@ void C_vt_003ABEF4::Slot1()
     ResetSaveFlows();
     ApplyProfile(g_profile);
     memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
-}
-
-// FUNCTION: 0x0007dee0 (harness MATCH since p386; old note: the original pushes ebx right after the first compare (before the jne); ours pushes it only around the Func_D0890 call; everything else matches; tried: nested ifs, early returns, box reference local, ebx stand-in shapes)
-void FeProfileNameEntered(C_vt_003ABEF4 *screen)
-{
-    int &state = *(int *)((char *)screen + 4);
-    if (state != 0x11)
-        return;
-    const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
-    if (WStrLen(name) == 0)
-        return;
-    WStrNCpy(g_profile->name, name, 9);
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-    state = 0xA;
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-}
-
-// FUNCTION: 0x0007dfa0
-// Confirm on the profile-name screen (screen=EAX, called with g_screenMgr.m_s1810 from 0x68620):
-// in state 0x11 it either leaves the screen (profile reset) or goes back to the normal state 1.
-void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
-{
-    int &state = *(int *)((char *)screen + 4);
-    if (state != 0x11)
-        return;
-    if (*(bool *)((char *)&g_game + 0x2D09C)) {
-        g_feFade.m_result = 3;
-        g_feFade.m_phase = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_fe_557838;
-        PlayFeStartSound();
-    } else {
-        state = 1;
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-    }
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-}
-
-// FUNCTION: 0x0007e0d0
-// Starts the save-delete screen (screen=ESI; called with g_screenMgr.m_s17D8 from 0x68980): makes
-// it current, opens its widgets, in state 0 (normal) or 1 (g_game+0x2D09C set: starts the delete).
-bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
-{
-    SSimpleScreenView *view = (SSimpleScreenView *)screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
-        g_feFade.Reset();
-        g_feFade.m_19fd = false;
-    }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
-    g_widgetMgr.m_w0000.Open(1);
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x192]);
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x100;
-    view->text = text;
-    if (!*(bool *)((char *)&g_game + 0x2D09C)) {
-        view->state = 0;
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-        g_widgetMgr.m_w0A7C.Refresh();
-        return true;
-    }
-    view->state = 1;
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    StartDelete();
-    g_widgetMgr.m_w0A7C.Refresh();
-    return true;
 }
 
 #include "game/input.h"
@@ -644,117 +613,3 @@ void C_vt_003ABEF4::Slot0()
 }
 
 #include "audio/sfxplayer.h"
-void __stdcall LoadGame(int slot, int *loaded);     // 0x18910 (savegame.cpp; slot=ESI under LTCG)
-
-// Shows the "loading" message box and starts the slave delete/load flow (states 0, 8, 9 below).
-static __forceinline void FeLoadProfileBusy(int &state)
-{
-    state = 1;
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    StartDelete();
-}
-
-// Leaves the LOAD PROFILE screen forward (result r) with the start sound.
-static __forceinline void FeLoadProfileExit(int r)
-{
-    g_feFade.m_result = r;
-    g_feFade.m_phase = 3;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_fe_557838;
-    PlayFeStartSound();
-}
-
-// Loads profile slot `slot` and shows the "profile loaded" box (state 4 -> 6).
-static __forceinline void FeLoadProfileSlot(int &state, int slot)
-{
-    if (state == 4) {
-        LoadGame(slot, (int *)&g_saveJob);
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
-        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0xB9], 0, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
-        state = 6;
-        g_sfx.Func_141440();
-    }
-}
-
-// FUNCTION: 0x0007e230 ?Slot0@C_vt_003AC0B0@@
-// Per-frame update of the LOAD PROFILE screen (vtable 0x3AC0B0 slot 0, this=ECX; menu-flow state
-// C_vt_003AC200), only in front-end phase 5: polls the message box and acts on the choice.
-// 9..11 = profile slot 0..2 (in state 4: LoadGame, "profile loaded" box, state 6); 0/3/4 in states
-// 0/8/9 restart the load flow; 1/2 leave forward (2 in state 6: result 4 after a profile reset);
-// 12 = B leaves back.
-void C_vt_003AC0B0::Slot0()
-{
-    if (g_feFade.m_phase != 5)
-        return;
-    int &state = *(int *)((char *)this + 4);
-    int choice = g_widgetMgr.m_w68F0.Func_D1660(0, true);
-    switch (choice) {
-    case 12:
-        switch (state) {
-        case 0:
-        case 2:
-        case 4:
-        case 8:
-            g_feFade.m_result = 3;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_fe_557838;
-            g_feFade.m_phase = 4;
-            PlayFeBackSound();
-            break;
-        }
-        break;
-    case 9:
-        FeLoadProfileSlot(state, 0);
-        break;
-    case 10:
-        FeLoadProfileSlot(state, 1);
-        break;
-    case 11:
-        FeLoadProfileSlot(state, 2);
-        break;
-    case 0:
-        if (state == 0) {
-            FeLoadProfileBusy(state);
-            g_sfx.Func_141440();
-        }
-        break;
-    case 1:
-        if (state == 0)
-            FeLoadProfileExit(3);
-        break;
-    case 2:
-        switch (state) {
-        case 2:
-            FeLoadProfileExit(3);
-            break;
-        case 6:
-            if (*(bool *)((char *)&g_game + 0x2D09C))
-                FeLoadProfileExit(4);
-            else
-                FeLoadProfileExit(3);
-            break;
-        case 8:
-            FeLoadProfileExit(3);
-            break;
-        }
-        break;
-    case 3:
-        if (state == 8) {
-            FeLoadProfileBusy(state);
-            g_sfx.Func_141440();
-        }
-        break;
-    case 4:
-        if (state == 9)
-            FeLoadProfileBusy(state);
-        break;
-    }
-}

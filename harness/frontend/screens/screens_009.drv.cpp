@@ -7,8 +7,14 @@
 #define SS_REFRESH
 #define SS_D4700
 #define SS_F0EA0
+#define SS_PLAY
+#define SS_F1160
 #include "frontend/screens/screen_standins.h"
 #include "frontend/fecommon.h"
+#include "screen_standins.h"
+#include "../../../src/game/game_001.cpp"
+#include "../../../src/game/game_002.cpp"
+#include "../../../src/app/app_006.cpp"
 
 volatile int g_drvSink;
 // The game takes the addresses of the SetCurrentScreen globals elsewhere (screens_001's driver).
@@ -20,4 +26,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     ALIGN_PROVIDER();
     g_screenMgr.m_s0214.m_cursor = n;
     g_drvSink = g_screenMgr.m_s0214.Activate();
+}
+
+// ---- the driver of cheats.cpp until q2x (tools/filemerge.py) ----
+C_vt_003ABE1C g_screen;
+extern "C" __declspec(dllexport) void HarnessEntry_cheats()
+{
+    CScreen *s = &g_screen;
+    s->Slot0();
 }
