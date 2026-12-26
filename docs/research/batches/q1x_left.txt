@@ -1,0 +1,446 @@
+q1x: what is left per file with B3_HEADER_CONSTS=1 (python tools/hdrlink.py measure build/ltcgfull_on -v)
+
+== start-up functions
+   start-up gamemodes/gamemodes_002 segment 28: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0ad7233d]; movss dword ptr [D], xmm0; movss dword ptr [D], xmm0; xorps xmm0, xmm0; movss dword ptr [D], xmm0; movss dword ptr [
+   start-up render/eatrax segment 51: 20 of the game's 38 missing, 4 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000803c]; movss dword ptr [D], xmm0; ret 
+   start-up render/render_006 segment 58: 6 of the game's 23 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000443f]; movss dword ptr [D], xmm0; ret 
+   start-up render/render_007 segment 59: 3 of the game's 20 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00feff43]; movss dword ptr [D], xmm0; ret 
+   start-up render/render_009 segment 61: 0 of the game's 17 missing, 1 of ours without a counterpart; first missing: -
+   start-up render/render_022 segment 79: 5 of the game's 22 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [a716ce41]; movss dword ptr [D], xmm0; ret 
+   start-up render/render_026 segment 83: 5 of the game's 22 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000003d]; movss dword ptr [D], xmm0; ret 
+   start-up render/C_vt_003AB368 segment 84: 15 of the game's 71 missing, 2 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000203f]; movss dword ptr [D], xmm0; ret 
+   start-up hud/hudsigns segment 85: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000a042]; movss dword ptr [D], xmm0; ret 
+   start-up hud/C_vt_003AB32C segment 86: 3 of the game's 20 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-11]; movss dword ptr [D], xmm0; ret 
+   start-up hud/hud_001 segment 87: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [3333333e]; movss dword ptr [D], xmm0; ret 
+   start-up hud/hud_003 segment 89: 6 of the game's 23 missing, 2 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000023f]; movss dword ptr [D], xmm0; ret 
+   start-up hud/hud_004 segment 90: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000c841]; movss dword ptr [D], xmm0; ret 
+   start-up hud/C_vt_003AB374 segment 92: 4 of the game's 23 missing, 3 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-13]; movss dword ptr [D], xmm0; movss xmm0, dword ptr [own-12]; mulss xmm0, dword ptr [0000003e]; movss dword ptr [D], xmm0
+   start-up hud/hud_006 segment 93: 2 of the game's 19 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000d841]; movss dword ptr [D], xmm0; ret 
+   start-up hud/hud_008 segment 95: 4 of the game's 21 missing, 2 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-8]; subss xmm0, dword ptr [00000040]; movss dword ptr [D], xmm0; ret 
+   start-up hud/strikeout segment 99: 9 of the game's 26 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000803d]; movss dword ptr [D], xmm0; ret 
+   start-up hud/hud_012 segment 100: 10 of the game's 48 missing, 5 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000a841]; movss dword ptr [D], xmm0; ret 
+   start-up hud/hud_013 segment 101: 2 of the game's 19 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00002843]; movss dword ptr [D], xmm0; ret 
+   start-up hud/hud_014 segment 102: 2 of the game's 19 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000d841]; movss dword ptr [D], xmm0; ret 
+   start-up hud/awards segment 103: 2 of the game's 19 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00006042]; movss dword ptr [D], xmm0; ret 
+   start-up hud/hud_016 segment 105: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00006042]; movss dword ptr [D], xmm0; ret 
+   start-up game/game_010 segment 107: 3 of the game's 7 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000803f]; movss dword ptr [D], xmm0; movss xmm0, dword ptr [0000a03f]; movss dword ptr [D], xmm0; movss xmm0, dword ptr [0000c
+   start-up frontend/loadscreen segment 112: 0 of the game's 48 missing, 2 of ours without a counterpart; first missing: -
+   start-up frontend/screens/C_vt_003ABEBC segment 182: 0 of the game's 43 missing, 1 of ours without a counterpart; first missing: -
+   start-up frontend/screens/screens_008 segment 184: 1 of the game's 47 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-28]; subss xmm0, dword ptr [own-2]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/screens/screens_009 segment 188: 0 of the game's 43 missing, 22 of ours without a counterpart; first missing: -
+   start-up frontend/screens/C_vt_003ABFEC segment 193: 2 of the game's 47 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [01292041]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/screens/awarddebug segment 198: 0 of the game's 43 missing, 1 of ours without a counterpart; first missing: -
+   start-up frontend/screens/screens_015 segment 200: 0 of the game's 43 missing, 1 of ours without a counterpart; first missing: -
+   start-up frontend/screens/screens_020 segment 208: 0 of the game's 43 missing, 22 of ours without a counterpart; first missing: -
+   start-up frontend/screens/C_vt_003ABE9C segment 211: 14 of the game's 57 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00008042]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/screens/screens_021 segment 212: 1 of the game's 45 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [3333b33e]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/screens/screens_023 segment 219: 2 of the game's 45 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000e042]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/screens/screens_026 segment 224: 1 of the game's 47 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-24]; subss xmm0, dword ptr [0000f041]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/screens/screens_030 segment 229: 1 of the game's 48 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-24]; subss xmm0, dword ptr [own-2]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/eatos segment 234: 4 of the game's 48 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/C_vt_003ABFAC segment 235: 1 of the game's 46 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-28]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/C_vt_003ABF94 segment 236: 1 of the game's 46 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [00008843]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/xblserver segment 237: 2 of the game's 46 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000c043]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/online_001 segment 238: 0 of the game's 45 missing, 22 of ours without a counterpart; first missing: -
+   start-up frontend/online/C_vt_003ABF84 segment 239: 2 of the game's 52 missing, 2 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-29]; subss xmm0, dword ptr [own-2]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/password segment 243: 0 of the game's 43 missing, 22 of ours without a counterpart; first missing: -
+   start-up frontend/online/C_vt_003ABE7C segment 244: 1 of the game's 51 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-30]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/C_vt_003ABF34 segment 245: 4 of the game's 50 missing, 3 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-24]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/C_vt_003AC08C segment 246: 4 of the game's 47 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-24]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/C_vt_003AC0C0 segment 247: 5 of the game's 48 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000c043]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/online_003 segment 248: 0 of the game's 43 missing, 22 of ours without a counterpart; first missing: -
+   start-up frontend/online/C_vt_003ABFA4 segment 249: 2 of the game's 46 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000b843]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/online_004 segment 250: 2 of the game's 48 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00007143]; addss xmm0, dword ptr [00000042]; addss xmm0, dword ptr [00000041]; movss dword ptr [D], xmm0; movss xmm0, dword ptr
+   start-up frontend/online/C_vt_003ABE74 segment 251: 1 of the game's 53 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-32]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/C_vt_003AC0F0 segment 253: 1 of the game's 45 missing, 24 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-24]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/C_vt_003AC094 segment 254: 1 of the game's 47 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [efee6e3e]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/online/C_vt_003ABF9C segment 257: 0 of the game's 50 missing, 1 of ours without a counterpart; first missing: -
+   start-up frontend/online/C_vt_003ABE34 segment 259: 2 of the game's 48 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-28]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up online/online_003 segment 262: 1 of the game's 44 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB488 segment 267: 1 of the game's 44 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [cdcccc3e]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/widgets_002 segment 268: 6 of the game's 49 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00004843]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB478 segment 269: 6 of the game's 50 missing, 2 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-22]; subss xmm0, dword ptr [00008041]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB4F0 segment 270: 10 of the game's 56 missing, 15 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000c040]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB4E0 segment 273: 2 of the game's 50 missing, 2 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-25]; subss xmm0, dword ptr [00008041]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB540 segment 276: 4 of the game's 49 missing, 2 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB5B8 segment 277: 1 of the game's 44 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00008841]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB4B8 segment 278: 0 of the game's 43 missing, 1 of ours without a counterpart; first missing: -
+   start-up frontend/widgets/C_vt_003AB518 segment 279: 1 of the game's 44 missing, 3 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; movss dword ptr [D], xmm0; movss xmm0, dword ptr [own-25]; subss xmm0, dword ptr [00008042]; movss dword ptr [D], xmm0
+   start-up frontend/widgets/C_vt_003AB4B0 segment 280: 4 of the game's 53 missing, 3 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB480 segment 281: 12 of the game's 58 missing, 3 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB530 segment 282: 2 of the game's 45 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB490 segment 283: 14 of the game's 67 missing, 4 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-28]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB4C0 segment 284: 4 of the game's 49 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB568 segment 285: 1 of the game's 45 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000c042]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB5C0 segment 288: 6 of the game's 49 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00002040]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/widgets_003 segment 289: 3 of the game's 46 missing, 0 of ours without a counterpart; first missing: mov eax, dword ptr [00000000]; mov ecx, dword ptr [00000000]; mov edx, dword ptr [00000000]; mov dword ptr [D], eax; mov eax, dword ptr [0000803e]; mo
+   start-up frontend/widgets/C_vt_003AB5A0 segment 290: 5 of the game's 48 missing, 2 of ours without a counterpart; first missing: movss xmm0, dword ptr [00400044]; subss xmm0, dword ptr [00000042]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB580 segment 291: 2 of the game's 45 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; mulss xmm0, dword ptr [0000803e]; mulss xmm0, dword ptr [0000003f]; movss dword ptr [D], xmm0; movss xmm0, dword ptr [
+   start-up frontend/widgets/C_vt_003AB5A8 segment 292: 11 of the game's 56 missing, 4 of ours without a counterpart; first missing: movss xmm0, dword ptr [00004042]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB538 segment 295: 5 of the game's 52 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [00400044]; subss xmm0, dword ptr [00000042]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB5C8 segment 296: 12 of the game's 57 missing, 4 of ours without a counterpart; first missing: movss xmm0, dword ptr [00007043]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB4A0 segment 297: 3 of the game's 46 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-25]; addss xmm0, dword ptr [00000042]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB5D0 segment 298: 12 of the game's 56 missing, 4 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000f041]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB598 segment 299: 5 of the game's 48 missing, 4 of ours without a counterpart; first missing: movss xmm0, dword ptr [6766663f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB570 segment 300: 6 of the game's 49 missing, 6 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-24]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB4D0 segment 301: 82 of the game's 151 missing, 69 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-1]; addss xmm0, dword ptr [cdcc4c3d]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB588 segment 303: 12 of the game's 66 missing, 5 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000a842]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB500 segment 304: 12 of the game's 65 missing, 2 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; subss xmm0, dword ptr [00002042]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/widgets_007 segment 305: 30 of the game's 82 missing, 11 of ours without a counterpart; first missing: movss xmm0, dword ptr [00004042]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/widgets_011 segment 309: 4 of the game's 47 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-26]; subss xmm0, dword ptr [0000fa43]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB510 segment 310: 3 of the game's 49 missing, 4 of ours without a counterpart; first missing: movss xmm0, dword ptr [own-24]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB528 segment 311: 1 of the game's 44 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00000042]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB4C8 segment 312: 6 of the game's 54 missing, 2 of ours without a counterpart; first missing: movss xmm0, dword ptr [9a99193f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/widgets/C_vt_003AB558 segment 313: 2 of the game's 50 missing, 4 of ours without a counterpart; first missing: movss xmm0, dword ptr [9a99193f]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/render/render_003 segment 316: 1 of the game's 4 missing, 0 of ours without a counterpart; first missing: push ebp; mov ebp, esp; and esp, 0xfffffff0; sub esp, 0x20; movss xmm0, dword ptr [0000803f]; movss dword ptr [esp + 0x10], xmm0; movss dword ptr [esp
+   start-up frontend/render/render_005 segment 319: 3 of the game's 20 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [2506013d]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/render/render_008 segment 322: 9 of the game's 26 missing, 4 of ours without a counterpart; first missing: movss xmm0, dword ptr [00008040]; movss dword ptr [D], xmm0; ret 
+   start-up frontend/render/render_010 segment 324: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000803f]; movss dword ptr [D], xmm0; ret 
+   start-up net/net_002 segment 326: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: push ebp; mov ebp, esp; and esp, 0xfffffff8; sub esp, 0x10; movss xmm0, dword ptr [0000783f]; movss dword ptr [esp], xmm0; mov eax, dword ptr [esp]; m
+   start-up net/net_004 segment 328: 3 of the game's 22 missing, 0 of ours without a counterpart; first missing: push ebp; mov ebp, esp; and esp, 0xfffffff8; sub esp, 0x10; movss xmm1, dword ptr [0000803f]; movss xmm2, dword ptr [0000f841]; movaps xmm0, xmm1; div
+   start-up net/net_005 segment 329: 2 of the game's 5 missing, 0 of ours without a counterpart; first missing: push ebp; mov ebp, esp; and esp, 0xfffffff8; sub esp, 0x10; movss xmm1, dword ptr [0000e83e]; movss xmm0, dword ptr [0000d83e]; movss dword ptr [esp +
+   start-up net/netsession segment 337: 1 of the game's 46 missing, 0 of ours without a counterpart; first missing: push ebx; mov ebx, 0x572980; call 0xfc3d0; pop ebx; ret 
+   start-up vehicle/vehicle_001 segment 349: 1 of the game's 23 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000c844]; movss dword ptr [D], xmm0; ret 
+   start-up vehicle/C_vt_003B1108 segment 352: 2 of the game's 19 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [ec51b83d]; movss dword ptr [D], xmm0; ret 
+   start-up traffic/C_vt_003B1188 segment 363: 2 of the game's 19 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00c07944]; movss dword ptr [D], xmm0; ret 
+   start-up vehicle/playercarrumble segment 360: 2 of the game's 19 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [fd87be41]; movss dword ptr [D], xmm0; ret 
+   start-up audio/C_vt_003AD188 segment 378: 2 of the game's 19 missing, 1 of ours without a counterpart; first missing: movss xmm0, dword ptr [00004040]; subss xmm0, dword ptr [00000040]; movss dword ptr [D], xmm0; ret 
+   start-up audio/b3xboxfx segment 390: 6 of the game's 23 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000803f]; movss dword ptr [D], xmm0; ret 
+   start-up audio/audio_016 segment 392: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000803e]; movss dword ptr [D], xmm0; ret 
+   start-up audio/audio_020 segment 396: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [78c23942]; movss dword ptr [D], xmm0; ret 
+   start-up audio/audio_021 segment 397: 3 of the game's 6 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000403f]; movss dword ptr [D], xmm0; ret 
+   start-up audio/audio_022 segment 398: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [cecccc3e]; movss dword ptr [D], xmm0; ret 
+   start-up assets/assets_004 segment 402: 2 of the game's 19 missing, 0 of ours without a counterpart; first missing: mov eax, 3; mov ecx, 4; mov edx, 2; mov dword ptr [D], eax; mov dword ptr [D], 0x3ed230; mov dword ptr [D], 5; mov dword ptr [D], 0x3ed118; mov dword 
+   start-up assets/assets_006 segment 404: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: push esi; push edi; mov edi, 0x27; mov dword ptr [D], edi; mov esi, 0x3eece8; mov dword ptr [D], edi; mov edx, 0x21; mov eax, 0x1a; mov edi, 0x2c; mov
+   start-up assets/assets_011 segment 410: 1 of the game's 4 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00000040]; movss xmm1, dword ptr [00007041]; movss xmm2, dword ptr [00002040]; movss xmm3, dword ptr [0000c841]; movss dword pt
+   start-up ai/ai_016 segment 453: 0 of the game's 17 missing, 1 of ours without a counterpart; first missing: -
+   start-up physics/corona segment 463: 4 of the game's 21 missing, 0 of ours without a counterpart; first missing: movss xmm1, dword ptr [00008041]; movss xmm0, dword ptr [00000041]; movss dword ptr [D], xmm1; movss xmm1, dword ptr [00009041]; movss dword ptr [D], 
+   start-up world/environment segment 464: 2 of the game's 21 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000803c]; movss dword ptr [D], xmm0; ret 
+   start-up vehicle/vehicle_012 segment 473: 1 of the game's 20 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [0000c841]; movss dword ptr [D], xmm0; ret 
+   start-up score/score_005 segment 478: 5 of the game's 22 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [00401c47]; movss dword ptr [D], xmm0; ret 
+   start-up world/world_005 segment 484: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [6f12833a]; movss dword ptr [D], xmm0; ret 
+   start-up world/world_007 segment 486: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [6f12833a]; movss dword ptr [D], xmm0; ret 
+   start-up traffic/traffic_004 segment 496: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: movss xmm3, dword ptr [0000403f]; movss xmm4, dword ptr [0000a03f]; movss xmm0, dword ptr [00004040]; xorps xmm2, xmm2; movss xmm1, dword ptr [0000004
+   start-up debug/entitymgr segment 498: 1 of the game's 18 missing, 0 of ours without a counterpart; first missing: push esi; mov esi, 0x60ea00; call 0x1a9930; pop esi; ret 
+   start-up cg1/online/online_001 segment 506: 1 of the game's 4 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [80008037]; movss dword ptr [D], xmm0; ret 
+   start-up cg1/render2d/movieplayer segment 517: 1 of the game's 3 missing, 0 of ours without a counterpart; first missing: movss xmm0, dword ptr [8180803b]; movss dword ptr [D], xmm0; ret 
+   start-up cg1/audio/audiostream segment 526: 0 of the game's 1 missing, 38 of ours without a counterpart; first missing: -
+   start-up render/render_017 segment 72: 0 of the game's 4 missing, 213 of ours without a counterpart; first missing: -
+
+== constants in our const runs that the game's run does not have
+   run game/gameobj row 8 not in the game's: 2.03436e-05 x94413fa7 x18 0 x6b01a028 x94413edb x30 0 xee66ce78 x94413ee6 x90 0 xf6d41b00 x94413f33 xa8 0 1.31853e-06 x94413fc0 xc0 0
+   run game/game_003 row 11 not in the game's: 0.15
+   run game/savegame row 14 not in the game's: x889d607f x93d12267 x18 0 x661960f7 x93d12267 x30 0 x73392a6f x93d12267 x50 0 -2992.71 x93d12267 x70 0 x9c8fca23 x93d12267 x90 0
+   run game/game_009 row 18 not in the game's: 0 x2 x3 0 x1 x10 x10 xd x12 x15 xc x13 x13 x16 x17 x14 x15 x16 x17 x12
+   run profile/profile_001 row 20 not in the game's: x2010100 x5040302 x7060605 xa090807 xc0b0b0a xc040200 x1c12100e x201e 0 x1010100 x3020302 x5050302 x7060706 x8080807 xb090807 xd0d0c0b xe0d0c0e xf0f0e0f x14121210 x13161515
+   run gamemodes/gamemodes_003 row 36 not in the game's: x3 x6 0 x1 x5 x4 x2
+   run gamemodes/gamemodes_007 row 40 not in the game's: 4.8 2.8
+   run render/eatrax row 58 not in the game's: 3.618 5.15959
+   run render/radialblur row 59 not in the game's: x20000000 2.78125 8.65704e+09 2.53125 3.0625 8.65704e+09 xffffffff
+   run render/render_006 row 66 not in the game's: 0 1.48 0.12 0.25 0.2 0.25 x2 1.4 0.09 0.18 0.27 0.38 x2 0.5 0.2 0.18 0.15 0.13 0 0.3
+   run render/render_007 row 69 not in the game's: 128
+   run render/render_009 row 72 not in the game's: 57.2958
+   run render/render_013 row 77 not in the game's: -9.8
+   run render/graphicsmgr row 80 not in the game's: x100 x80 x40 x20
+   run render/render_026 row 96 not in the game's: 0.59375 0.703125
+   run render/C_vt_003AB368 row 97 not in the game's: 100 1 1 26 0.25 4 6.66667 0.15
+   run hud/hudsigns row 98 not in the game's: 0 x1029bd24 x1029bd14 x1029bd04 x1029bcf4 x1029bce8 x1029bcdc x1029bcd0 x1029bcc0 x1029bcac x1029bc98 x1029bc84 x1029bc74 x1029bc64 x1029bc50 x1029bc40 x1029bc2c x1029bc28
+   run hud/C_vt_003AB374 row 105 not in the game's: x697 x699 x69b x69d x69f x6a1 x6a3 x6a5 x6a7 x6a9 x6ab x6ad x6af x6b1 x6b3 x6b5 x6b7 x6b9 x6bb x6bd
+   run hud/hud_007 row 107 not in the game's: 56 47
+   run hud/hud_008 row 108 not in the game's: 112 22 100
+   run hud/strikeout row 112 not in the game's: 1 0 0.8 0.6 7 3.125 6.25 1.6 3 0.95 4 1 5 1.5 0.666667 0.5 0.7 14.2857 53.4071 59.6903
+   run game/game_010 row 120 not in the game's: 1.5 0.4 0.2 1 0 1
+   run game/eventrecords row 121 not in the game's: 1 2.32831e-10
+   run frontend/loadscreen row 125 not in the game's: x61746144 x616f4c5c x72635364 x69622e6e x6e x1029c8c4 x1029c8b8 x1029c8a8 x1029c898 x1029c888 x1029c878 x1029c868 x1029c858 x1029c844 x1029c830 x1029c824 x1029c818 x1029c808 x1029c7f8 x1029c7e8
+   run frontend/flow/menuflow row 128 not in the game's: 0
+   run frontend/flow/flow_003 row 130 not in the game's: x20 x21 x22 xf90 xf90 xd3e xc38 xc39 xf90 x1b x1c x1d x1e x1f xca5 xca6 xca7 xca8 xca9
+   run frontend/flow/flow_018 row 168 not in the game's: x300 x3020100 x30100 x300 x30200 x30201 x30001 x300
+   run frontend/flow/flow_019 row 171 not in the game's: x1029cd5c x1029cd5c x1029cd58 x1029cd54 x1029cd50 x1029cd4c x1029cd48 x1029cd44 x1029cd5c x1029cd40 x1029cd3c x1029cd38 0 x1 x2 x3 x4 x5 x6 x9
+   run frontend/screens/screens_001 row 181 not in the game's: xcb2 xcb3 xcb4 xcb5
+   run frontend/screens/screens_009 row 201 not in the game's: 1 2.32831e-10 0.15
+   run frontend/screens/C_vt_003ABFEC row 206 not in the game's: x6bf x6c0 x6c1 x6c2 x6c3 x6c4 x6c5 x6c6 x6c8 x6c7 x4dd x4de x4df x4e0 x4e1 x4e2 x4e3 x4e4 x4e6 x4e5
+   run frontend/screens/C_vt_003ABEFC row 207 not in the game's: 1 2.32831e-10 0.15 240 0 x524 x525 x526 x527 x522 x523 x52c x52d x528 x529 x52a x52b x52e x52f x530
+   run frontend/screens/C_vt_003ABE2C row 209 not in the game's: 1 2.32831e-10 0.15
+   run frontend/screens/awarddebug row 211 not in the game's: 0 x698 x69a x69c x69e x6a0 x6a2 x6a4 x6a6 x6a8 x6aa x6ac x6ae x6b0 x6b2 x6b4 x6b6 x6b8 x6ba x6bc
+   run frontend/screens/screens_020 row 221 not in the game's: 1 2.32831e-10 0.15
+   run frontend/screens/screens_027 row 238 not in the game's: 140
+   run frontend/screens/C_vt_003ABF04 row 241 not in the game's: x24b x24c x24d x24e x24f x250
+   run frontend/online/eatos row 247 not in the game's: x3ff x400 x401 x402 x403 x404 x405 x406 x407 x408 x409 x40a x3df x3e0 x76
+   run frontend/online/online_001 row 251 not in the game's: 1 2.32831e-10 0.15
+   run frontend/online/password row 256 not in the game's: 1 2.32831e-10 0.15
+   run frontend/online/online_003 row 261 not in the game's: 1 2.32831e-10 0.15
+   run frontend/online/C_vt_003AC0F0 row 266 not in the game's: 0.15 2.32831e-10
+   run frontend/widgets/widgets_002 row 282 not in the game's: 0.9 0.4 0.7 0.6 0.6 0.6 0.9 0.7 0.7 0.9 1 1.5 2 2 1.2 1.2
+   run frontend/widgets/C_vt_003AB480 row 295 not in the game's: x102
+   run frontend/widgets/C_vt_003AB5A8 row 306 not in the game's: x74754254 x6e6f74 x75425400 x6e6f7474 x75420000 x6e6f7474 32.0004 x6f747475 x736e x7c
+   run frontend/widgets/C_vt_003AB498 row 307 not in the game's: 27
+   run frontend/widgets/C_vt_003AB5D0 row 312 not in the game's: 24
+   run frontend/widgets/C_vt_003AB570 row 314 not in the game's: x71a x71c x71d x71e x99c x99d x720 x721 x71b x723 x6ed x6e4 x6eb x6e5 x6e8 x6e7 x9a0 x9a1 x6ea x9a3
+   run frontend/widgets/C_vt_003AB4D0 row 315 not in the game's: 320 x45 x46 x51 x52 x5d x5e x42 x43 x4e x4f x5a x5b 2.32831e-10 2.32831e-10
+   run frontend/widgets/widgets_006 row 316 not in the game's: 1 2.32831e-10 0.15
+   run frontend/widgets/C_vt_003AB500 row 318 not in the game's: 360 0.5 0 0 0 360 0.5 0.4 0.5 360 0.5 0.4 2 0.6 0.03 1.5 -1 232 294 38
+   run frontend/widgets/widgets_007 row 319 not in the game's: xb3d xb3e xb3f xb40 xb41 xb42 xb43 xb44 xb45 xb46 xb47 xb48 xb49 xb4a xb4b xb4c xb4d xb4e xb4f xb50
+   run frontend/widgets/widgets_011 row 323 not in the game's: 1.5 27 110 28
+   run frontend/widgets/C_vt_003AB4C8 row 326 not in the game's: 32 0.9375 0.046875 16 0.890625 9 10 26 21
+   run frontend/render/fe3d row 331 not in the game's: 65535
+   run net/net_004 row 342 not in the game's: 1 2.32831e-10
+   run net/netsession row 351 not in the game's: 50
+   run net/C_vt_003AC6E8 row 359 not in the game's: 10240 3.14159
+   run vehicle/C_vt_003B1108 row 366 not in the game's: 0 0 -20 0 0 x10200
+   run traffic/C_vt_003B1188 row 378 not in the game's: 1000 100
+   run vehicle/playercarrumble row 375 not in the game's: 2.23741 0.44704 9.5493 0.8 0.389418 60 12 150000 500000 0.025 2.3 2.5 6 7 4200 6400 0.666667
+   run physics/physics_002 row 380 not in the game's: 1.52588e-05 1.4 0.05
+   run audio/vehicleaudio row 391 not in the game's: -512 x62072381 xf680000 xa3a38930 x86fff9c0 x711e55a7 0 0 xf0000000 -0.0119594 xf0000000 -0.0119594 xf0000000 -0.0119594 2 x73a1281e 2 x73a1281e x8000000 -6.48979e+09
+   run audio/C_vt_003AD188 row 393 not in the game's: 0.06 xdb9ff9c0 -1.49021e-05 xe1fff9c0 -3.00863e-05
+   run audio/audio_006 row 396 not in the game's: 0 x16f58000 -1.06356e-05 x17dfe000 -1.06356e-05
+   run audio/audio_007 row 397 not in the game's: 0 x77658800 x5585572c xe1000000 x6bf0bc91
+   run audio/audio_009 row 399 not in the game's: x22fdc000 -0.000158841
+   run audio/audio_011 row 401 not in the game's: xdd0e6000 xa8bc4bf8 xdd143c00 xa8bc4bf8
+   run audio/audio_014 row 404 not in the game's: -3.22123e+09 -0.339676 3.20142e-09 -9.58782e-05 1360 0 x3080206 x1e2b0208 x3080206 x1e2b0208 x2100206 x100011c x2100206 x100011c x2080206 x142e0314 x2080206 x142e0314 x20b0509 x1c2d1008
+   run audio/audio_015 row 406 not in the game's: 0 xda1b4380 x5950a10f x60000000 x684b27d3 x60000000 x684b27d3 1.36257e+10 x557852a3 1.36257e+10 x557852a3 1.36257e+10 x557852a3 0 0 0 0 1.36257e+10 x557852a3 0
+   run audio/audio_016 row 407 not in the game's: x4d7af00 x5950493b
+   run audio/audio_017 row 408 not in the game's: 8.86252e+11 x5950b33d 8.68846e+11 x5950b33d
+   run audio/audio_020 row 411 not in the game's: 1.90735e-06 x7ca0f101
+   run audio/audio_022 row 413 not in the game's: 0
+   run assets/assets_002 row 415 not in the game's: 1 2.32831e-10
+   run assets/assets_010 row 423 not in the game's: xf68040d4 x1a0f229f xeaa43a94 x1a0f22a0 xdec83455 x1a0f22a1 -5.07245e+11 x1a0f22a2 -36922.6 x1a0f22a3 -0.00275045 x1a0f22a4 5.33367e+08 x1a0f22a5 40.5946 x1a0f22a6 2.9557e-06 x1a0f22a7 x2a6a6714 x1a0f22a8
+   run camera/camera_001 row 425 not in the game's: x768040d4 x135d8070 5.07298e+11 x135d8073 0 0 xffffffff xabf xf7 xc0c xc01 xc25 xffffffff xac0 xf9 xffffffff xac1 x116 xa86 xac3
+   run camera/camera_005 row 432 not in the game's: x95eb4000 x5b55839b x96125000 x5b55839b x96396000 x5b55839b x96607000 x5b55839b x96878000 x5b55839b x96ae9000 x5b55839b x96d5a000 x5b55839b x96fcb000 x5b55839b x9723c000 x5b55839b x95ee2e00 x5b55839b
+   run camera/cameratuning row 446 not in the game's: 15 50 4.25 60 2.5 25 10 1.8
+   run race/race_003 row 449 not in the game's: x828a38a1 -0.000705344 x100 0 xf8c737ff -0.000705344 x120 0 xdc6a797 -0.000705364 x138 0 xa6d42a7f -0.000705344 x158 0 x878337ff -0.000705358 x190 0
+   run ai/aituning row 459 not in the game's: 200
+   run ai/ai_016 row 471 not in the game's: 2.4 8.1 1.45 0.01
+   run score/score_003 row 477 not in the game's: x797 x798 x799 x79a x79b x79c x79d x79e x79f x7a0 x7a1 x7a2 x7a3 x7a4 x7a5 x7a6 x7a7 x7a8 x7a9 x7aa
+   run fx/fx_001 row 478 not in the game's: x1f x17 x13 x15 x14 x16 x16 1 2.32831e-10 0.15
+   run fx/C_vt_003B122C row 479 not in the game's: 5000 10000 20000
+   run physics/corona row 481 not in the game's: -3 0.95
+   run score/score row 495 not in the game's: 2.23694 x1d4e8e27 xf680bd1d xa0e08104 xfe78fe7d x8d275659 xaa48e76f x968cd67 xa2a80144 xf079ceff xa6024301 xd3b84fbb xa35973df -6.43055e-12 x12094208 xff387e00 xa5434220 x66666665 x6867 x6e6d6b69
+   run world/trafficmodels row 515 not in the game's: 45
+   run traffic/traffic_003 row 516 not in the game's: 0.2 0.03 0.01 0.01 0.01 0.005 0.1 0.1 0.1 0.1 0.1 0.1
+   run traffic/traffic_005 row 518 not in the game's: 1 4 3 1.5 1.5 1.5 1 1 1 1 1 1.5 3 0.5
+   run cg1/valuedb/valuedb_001 row 520 not in the game's: 1 2.32831e-10
+   run cg1/math/geometry row 521 not in the game's: 1 2.32831e-10
+   run cg1/string/unicode row 522 not in the game's: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   run cg1/online/online_001 row 527 not in the game's: 0.0333667
+   run cg1/online/C_vt_003AC6F8 row 569 not in the game's: 0.0333667
+   run cg1/online/online_006 row 571 not in the game's: 5.09462e+07 2.28985e+11 x54554f4e 8.69322e+08 3268.96 6.40997e-10 x35
+   run cg1/online/online_010 row 573 not in the game's: 1 2.32831e-10
+   run cg1/render2d/render2d_004 row 575 not in the game's: 1 2.32831e-10
+   run cg1/render2d/render2d_006 row 576 not in the game's: 1 x20000000 2.53125 2.53125 3 xffffffff
+   run cg1/movie/movie_003 row 582 not in the game's: 4.29497e+09
+   run cg1/audio/audioengine row 587 not in the game's: 2500
+   run cg1/audio/audiostream row 588 not in the game's: 1 2.32831e-10 x101d6330 x101d6810 x101d86d0 x101d8b80 x101d8d50 x101d8fe0 x101d63c0 x101d6450 x101d8500 0.03 0.67 -3 0.130859 0.244141 0.492188 0.984375 1.5708 -1.5
+
+== float values the code reads from another place than the game's
+   value 64: the game reads the pool (0x35bf1c), ours constant of frontend/render/render_001
+   value 250: the game reads constant of row 6 (0x3834f0), ours the pool
+   value 0.999999: the game reads constant of game/game_002 (0x384028), ours the pool
+   value 0.03: the game reads constant of game/game_005 (0x384148), ours constant of cg1/audio/audiostream
+   value 0.67: the game reads constant of game/game_005 (0x384150), ours constant of cg1/audio/audiostream
+   value 1.52588e-05: the game reads constant of game/game_006 (0x384208), ours constant of physics/physics_002
+   value 0.15: the game reads constant of app/app_006 (0x384a80), ours the pool
+   value 4.8: the game reads constant of gamemodes/gamemodes_011 (0x385a00), ours constant of gamemodes/gamemodes_007
+   value 0.398438: the game reads constant of render/eatrax (0x3865e0), ours the pool
+   value 0.109375: the game reads constant of render/eatrax (0x3865e4), ours the pool
+   value 0.429688: the game reads constant of render/eatrax (0x3865ec), ours the pool
+   value 0.671875: the game reads constant of render/eatrax (0x3865f0), ours the pool
+   value 0.679688: the game reads constant of render/eatrax (0x3865fc), ours the pool
+   value 0.78125: the game reads constant of render/eatrax (0x386600), ours the pool
+   value 0.832031: the game reads constant of render/eatrax (0x386604), ours the pool
+   value 0.933594: the game reads constant of render/eatrax (0x386608), ours the pool
+   value 0.429043: the game reads constant of render/render_003 (0x3868f0), ours the pool
+   value 0.511664: the game reads constant of render/render_003 (0x3868f4), ours the pool
+   value 0.743125: the game reads constant of render/render_003 (0x3868f8), ours the pool
+   value 0.886227: the game reads constant of render/render_003 (0x3868fc), ours the pool
+   value 0.247708: the game reads constant of render/render_003 (0x386900), ours the pool
+   value 0.666667: the game reads constant of render/render_008 (0x386ef4), ours the pool
+   value 0.0104167: the game reads constant of render/render_008 (0x386ef8), ours the pool
+   value 1.67772e+07: the game reads constant of render/render_009 (0x386fd8), ours the pool
+   value -9.8: the game reads constant of render/render_012 (0x387464), ours constant of render/render_013
+   value -3: the game reads constant of render/render_016 (0x3879e4), ours the pool
+   value 0.06: the game reads constant of render/shadow (0x387c04), ours constant of audio/C_vt_003AD188
+   value 0.0254: the game reads constant of render/render_021 (0x387ef8), ours the pool
+   value 0.012: the game reads constant of render/render_022 (0x388054), ours the pool
+   value 0.130859: the game reads constant of render/C_vt_003AB368 (0x388380), ours the pool
+   value 0.244141: the game reads constant of render/C_vt_003AB368 (0x388384), ours the pool
+   value 0.22: the game reads constant of render/C_vt_003AB368 (0x3883c4), ours the pool
+   value 0.123047: the game reads constant of render/C_vt_003AB368 (0x3883f8), ours the pool
+   value 0.492188: the game reads constant of render/C_vt_003AB368 (0x388458), ours the pool
+   value 0.984375: the game reads constant of render/C_vt_003AB368 (0x38845c), ours the pool
+   value 330: the game reads constant of hud/hud_001 (0x38875c), ours the pool
+   value 112: the game reads constant of hud/hud_008 (0x388e90), ours the pool
+   value 22: the game reads constant of hud/hud_009 (0x388f08), ours the pool
+   value 148: the game reads constant of hud/hud_010 (0x389094), ours the pool
+   value 72: the game reads constant of hud/strikeout (0x389568), ours the pool
+   value 2.4: the game reads constant of hud/strikeout (0x3895ac), ours constant of ai/ai_016
+   value 1.25: the game reads constant of hud/strikeout (0x3895bc), ours the pool
+   value 27: the game reads constant of hud/hud_012 (0x3897a8), ours the pool
+   value 190: the game reads constant of hud/hud_012 (0x389828), ours the pool
+   value -300: the game reads constant of hud/hud_012 (0x389854), ours the pool
+   value 0.000621371: the game reads constant of hud/hud_013 (0x38986c), ours the pool
+   value 2.23694: the game reads constant of hud/hud_014 (0x38994c), ours constant of score/score
+   value 168: the game reads constant of hud/hud_014 (0x389a24), ours the pool
+   value 188: the game reads constant of hud/awards (0x389b28), ours the pool
+   value 56: the game reads constant of hud/hud_016 (0x389cb4), ours constant of hud/hud_007
+   value 47: the game reads constant of hud/hud_016 (0x389cb8), ours the pool
+   value 174: the game reads constant of hud/hud_016 (0x389cc4), ours the pool
+   value 0.036: the game reads constant of game/game_010 (0x389d9c), ours the pool
+   value 3.28084: the game reads constant of frontend/flow/flow_001 (0x38a760), ours the pool
+   value 600: the game reads constant of frontend/screens/C_vt_003ABE6C (0x38f6a4), ours the pool
+   value 1.4: the game reads constant of frontend/screens/C_vt_003ABF04 (0x3925a4), ours constant of physics/physics_002
+   value 344: the game reads constant of frontend/widgets/C_vt_003AB488 (0x3953ac), ours the pool
+   value 565: the game reads constant of frontend/widgets/C_vt_003AB488 (0x3953b4), ours the pool
+   value 352: the game reads constant of frontend/widgets/C_vt_003AB4F0 (0x395840), ours the pool
+   value 155: the game reads constant of frontend/widgets/C_vt_003AB560 (0x3959a8), ours the pool
+   value 128: the game reads constant of frontend/widgets/C_vt_003AB4E0 (0x395be0), ours constant of frontend/render/render_001
+   value 96: the game reads constant of frontend/widgets/C_vt_003AB4E0 (0x395be4), ours the pool
+   value 312: the game reads constant of frontend/widgets/C_vt_003AB4E0 (0x395be8), ours the pool
+   value 232: the game reads constant of frontend/widgets/C_vt_003AB4E0 (0x395bf0), ours the pool
+   value 224: the game reads constant of frontend/widgets/C_vt_003AB4E0 (0x395bfc), ours the pool
+   value 105: the game reads constant of frontend/widgets/C_vt_003AB4E0 (0x395c04), ours the pool
+   value 380: the game reads constant of frontend/widgets/C_vt_003AB4E0 (0x395c30), ours the pool
+   value 140: the game reads constant of frontend/widgets/C_vt_003AB578 (0x395d54), ours constant of frontend/screens/screens_027
+   value 2500: the game reads constant of frontend/widgets/C_vt_003AB578 (0x395d58), ours constant of cg1/audio/audioengine
+   value 57.2958: the game reads constant of frontend/widgets/carstats (0x395d78), ours the pool
+   value 2.8: the game reads constant of frontend/widgets/carstats (0x395e88), ours the pool
+   value 270: the game reads constant of frontend/widgets/carstats (0x395ea8), ours the pool
+   value 0.1333: the game reads constant of frontend/widgets/carstats (0x395ed8), ours the pool
+   value 0.298039: the game reads constant of frontend/widgets/C_vt_003AB5B8 (0x39610c), ours the pool
+   value 345: the game reads constant of frontend/widgets/C_vt_003AB530 (0x396814), ours the pool
+   value 161: the game reads constant of frontend/widgets/C_vt_003AB490 (0x396964), ours the pool
+   value 44: the game reads constant of frontend/widgets/C_vt_003AB490 (0x39697c), ours constant of frontend/widgets/C_vt_003AB500
+   value 28: the game reads constant of frontend/widgets/C_vt_003AB4C0 (0x396a94), ours the pool
+   value 320: the game reads constant of frontend/widgets/C_vt_003AB5C0 (0x396eb0), ours the pool
+   value 26: the game reads constant of frontend/widgets/C_vt_003AB498 (0x397540), ours the pool
+   value 95: the game reads constant of frontend/widgets/C_vt_003AB5C8 (0x397898), ours the pool
+   value -96: the game reads constant of frontend/widgets/C_vt_003AB4A0 (0x3979c0), ours the pool
+   value 144: the game reads constant of frontend/widgets/C_vt_003AB4D0 (0x397ee0), ours the pool
+   value 16: the game reads constant of frontend/widgets/widgets_006 (0x3980f8), ours the pool
+   value 350: the game reads constant of frontend/widgets/C_vt_003AB500 (0x398444), ours the pool
+   value 21: the game reads constant of frontend/widgets/C_vt_003AB510 (0x398b94), ours the pool
+   value 46: the game reads constant of frontend/widgets/C_vt_003AB510 (0x398b9c), ours the pool
+   value 414: the game reads constant of frontend/widgets/C_vt_003AB510 (0x398ba0), ours the pool
+   value 455: the game reads constant of frontend/widgets/C_vt_003AB510 (0x398bac), ours the pool
+   value 146: the game reads constant of frontend/widgets/C_vt_003AB510 (0x398bb0), ours the pool
+   value 240: the game reads constant of frontend/widgets/C_vt_003AB528 (0x398cc0), ours the pool
+   value 0.875: the game reads constant of frontend/render/fe3d (0x39922c), ours the pool
+   value -0.2: the game reads constant of frontend/render/render_005 (0x39940c), ours the pool
+   value 0.046875: the game reads constant of frontend/render/render_006 (0x399524), ours constant of frontend/widgets/C_vt_003AB4C8
+   value 38: the game reads constant of frontend/render/render_008 (0x399654), ours the pool
+   value 49: the game reads constant of frontend/render/render_008 (0x3996e4), ours the pool
+   value 1.5708: the game reads constant of net/net_016 (0x39a25c), ours the pool
+   value 19600: the game reads constant of vehicle/vehicle_001 (0x39a850), ours the pool
+   value 15625: the game reads constant of vehicle/vehicle_001 (0x39a854), ours the pool
+   value 1600: the game reads constant of vehicle/vehicle_001 (0x39a858), ours the pool
+   value 1e-07: the game reads constant of vehicle/vehicle_004 (0x39aacc), ours the pool
+   value 0.0225: the game reads constant of vehicle/vehicle_004 (0x39ab50), ours the pool
+   value 31.2861: the game reads constant of vehicle/crashprops (0x39ac50), ours the pool
+   value -1.5: the game reads constant of vehicle/playercarrumble (0x39b258), ours constant of cg1/audio/audiostream
+   value -0.9: the game reads constant of vehicle/playercarrumble (0x39b260), ours constant of cg1/audio/audiostream
+   value -0.7: the game reads constant of vehicle/playercarrumble (0x39b264), ours constant of cg1/audio/audiostream
+   value 0.35: the game reads constant of vehicle/playercarrumble (0x39b2b0), ours the pool
+   value 27.5: the game reads constant of vehicle/playercarrumble (0x39b2fc), ours the pool
+   value 0.303: the game reads constant of vehicle/playercarrumble (0x39b308), ours the pool
+   value -0.1736: the game reads constant of traffic/traffic_001 (0x39b3e8), ours the pool
+   value 0.9848: the game reads constant of traffic/traffic_001 (0x39b3ec), ours the pool
+   value 0.0125: the game reads constant of physics/physics_002 (0x39b6ec), ours the pool
+   value 0.889: the game reads constant of audio/vehicleaudiomgr (0x39ba2c), ours the pool
+   value 3.14159: the game reads constant of audio/vehicleaudio (0x39bf24), ours constant of net/C_vt_003AC6E8
+   value 0.08: the game reads constant of audio/C_vt_003AD188 (0x39c16c), ours the pool
+   value 1360: the game reads constant of audio/audio_008 (0x39c514), ours constant of audio/audio_014
+   value 0.85: the game reads constant of audio/b3xboxfx (0x39cc00), ours the pool
+   value 0.55: the game reads constant of audio/b3xboxfx (0x39cc08), ours the pool
+   value 0.63: the game reads constant of audio/b3xboxfx (0x39d064), ours the pool
+   value 115: the game reads constant of camera/camera_011 (0x3a1234), ours constant of frontend/screens/C_vt_003ABF04
+   value 0.0174533: the game reads constant of camera/C_vt_003A93BC (0x3a1248), ours the pool
+   value 4.25: the game reads constant of camera/players (0x3a1514), ours constant of camera/cameratuning
+   value 120: the game reads constant of race/race_003 (0x3a1a00), ours the pool
+   value 500: the game reads constant of ai/ai_014 (0x3a2808), ours constant of audio/audio_014
+   value 100: the game reads constant of ai/C_vt_003B1204 (0x3a2928), ours the pool
+   value 200: the game reads constant of ai/C_vt_003B1204 (0x3a292c), ours constant of ai/aituning
+   value 70: the game reads constant of ai/C_vt_003B1204 (0x3a2938), ours the pool
+   value 1.02: the game reads constant of ai/ai_018 (0x3a2c44), ours the pool
+   value 0.45: the game reads constant of score/boostbar (0x3a2d1c), ours the pool
+   value 0.995: the game reads constant of score/boostbar (0x3a2d28), ours the pool
+   value 165: the game reads constant of score/boostbar (0x3a2d40), ours the pool
+   value 2.5: the game reads constant of score/boostbar (0x3a2d50), ours the pool
+   value 0.65: the game reads constant of score/boostbar (0x3a2d54), ours the pool
+   value 0.72: the game reads constant of score/boostbar (0x3a2d7c), ours the pool
+   value 2.7: the game reads constant of score/score_003 (0x3a3224), ours the pool
+   value 0.078125: the game reads constant of score/score_003 (0x3a3230), ours the pool
+   value 5000: the game reads constant of fx/fx_002 (0x3a3408), ours constant of fx/C_vt_003B122C
+   value 10000: the game reads constant of fx/fx_002 (0x3a340c), ours constant of fx/C_vt_003B122C
+   value 1.69: the game reads constant of fx/fx_002 (0x3a3494), ours the pool
+   value 1.41421: the game reads constant of physics/corona (0x3a34b8), ours the pool
+   value 700: the game reads constant of physics/corona (0x3a35b8), ours the pool
+   value 24: the game reads constant of physics/corona (0x3a35c4), ours the pool
+   value 1500: the game reads constant of physics/corona (0x3a35e0), ours the pool
+   value 20000: the game reads constant of physics/corona (0x3a35e4), ours constant of fx/C_vt_003B122C
+   value 0.866: the game reads constant of physics/corona (0x3a360c), ours the pool
+   value 3500: the game reads constant of physics/corona (0x3a3614), ours the pool
+   value 2.1: the game reads constant of world/world_002 (0x3a4198), ours the pool
+   value 160: the game reads constant of score/score (0x3a49fc), ours the pool
+   value 19: the game reads constant of world/world_006 (0x3a5594), ours the pool
+   value 0.75: the game reads constant of world/world_007 (0x3a55f8), ours the pool
+   value 0.8: the game reads constant of world/world_007 (0x3a5600), ours the pool
+   value 0.44704: the game reads constant of world/world_011 (0x3a5958), ours the pool
+   value -0.15: the game reads constant of world/world_011 (0x3a5a08), ours the pool
+   value 0.12: the game reads constant of world/world_011 (0x3a5a44), ours the pool
+   value 3.5: the game reads constant of world/world_011 (0x3a5a48), ours the pool
+   value 0.28: the game reads constant of world/world_011 (0x3a5a58), ours constant of audio/vehicleaudio
+   value 62500: the game reads constant of traffic/traffic_004 (0x3a5e0c), ours the pool
+   value 75625: the game reads constant of traffic/traffic_004 (0x3a5e44), ours the pool
+   value 2020: the game reads constant of cg1/valuedb/valuedb_001 (0x3a60a8), ours the pool
+   value -30: the game reads constant of cg1/valuedb/valuedb_001 (0x3a60ac), ours the pool
+   value 0.577: the game reads constant of row 536 (0x3a67d4), ours the pool
+   value 1e-08: the game reads constant of row 539 (0x3a6860), ours the pool
+   value 0.2: the game reads constant of row 539 (0x3a69b4), ours the pool
+   value 0.95: the game reads constant of row 539 (0x3a69b8), ours the pool
+   value 0.05: the game reads constant of row 539 (0x3a69bc), ours the pool
+   value 0.9: the game reads constant of row 539 (0x3a69c0), ours the pool
+   value 0.1: the game reads constant of row 539 (0x3a69c4), ours the pool
+   value 20: the game reads constant of row 545 (0x3a7950), ours constant of physics/physics_002
+   value 25: the game reads constant of row 545 (0x3a795c), ours the pool
+   value 30: the game reads constant of row 545 (0x3a7964), ours the pool
+   value 0.01: the game reads constant of cg1/render2d/refcounted_3a9aec (0x3a7ed8), ours the pool
+   value 10: the game reads constant of cg1/movie/movie_001 (0x3a7f34), ours constant of camera/cameratuning
+   value 0.375: the game reads constant of cg1/movie/movie_001 (0x3a7f38), ours the pool
+   value 1.8: the game reads the pool (0x3b03ec), ours constant of camera/cameratuning
+   value 500000: the game reads the pool (0x3b1bf0), ours constant of vehicle/playercarrumble
+   value 150000: the game reads the pool (0x3b1bf4), ours constant of vehicle/playercarrumble
+   value 2.3: the game reads the pool (0x3b1bf8), ours constant of vehicle/playercarrumble
+   value 6400: the game reads the pool (0x3b1d88), ours constant of vehicle/playercarrumble
+   value 0.890625: the game reads the pool (0x3b1f84), ours constant of frontend/widgets/C_vt_003AB4C8
+   value 0.9375: the game reads the pool (0x3b1f88), ours constant of frontend/widgets/C_vt_003AB4C8
+   value 6.25: the game reads the pool (0x3b1fd8), ours constant of hud/strikeout
+   value 6.66667: the game reads the pool (0x3b1fe4), ours constant of render/C_vt_003AB368
+   value 5.15959: the game reads the pool (0x3b202c), ours constant of render/eatrax
+   value 3.618: the game reads the pool (0x3b2030), ours constant of render/eatrax
+   value 14.2857: the game reads the pool (0x3b20dc), ours constant of hud/strikeout
+   value 53.4071: the game reads the pool (0x3b20e0), ours constant of hud/strikeout
+   value 59.6903: the game reads the pool (0x3b20e4), ours constant of hud/strikeout
+
+== final link, functions with moved data addresses (hdrlink.py final)
+   e.g. 0x002581E0 ours 0x258a40: f30f10051cbf3500f30f1105cc544d00c3 | f30f100528903900f30f1105cc544d00c3
+   e.g. 0x0025AFF0 ours 0x25b7e0: f30f10051cbf3500f30f1105a05a4d00c3 | f30f100528903900f30f1105a05a4d00c3
+   e.g. 0x0025C050 ours 0x25c840: f30f10051cbf3500f30f1105a85c4d00c3 | f30f100528903900f30f1105a85c4d00c3
+   e.g. 0x0025C610 ours 0x25ce00: f30f10051cbf3500f30f11055c5d4d00c3 | f30f100528903900f30f11055c5d4d00c3
+   e.g. 0x0025CBD0 ours 0x25d3c0: f30f10051cbf3500f30f1105105e4d00c3 | f30f100528903900f30f1105105e4d00c3
+   e.g. 0x0025DC90 ours 0x25e480: f30f10051cbf3500f30f110524604d00c3 | f30f100528903900f30f110524604d00c3
+start-up functions paired with the game's: header: bytes differ 202, header: bytes equal 12026, own: bytes differ 33, own: bytes equal 223, own: calls something 2
+game functions with a moved data address: 368; addresses by kind: {'.data / .bss': 1152, "same value, other copy, the game's in the const block": 394, '.rdata': 165, 'derived constant': 31, 'const block, other': 24}
+    155  .data / .bss
+    108  same value, other copy, the game's in the const block
+     45  .rdata
+     17  derived constant
+     10  const block, other
+      9  .data / .bss + same value, other copy, the game's in the const block
+      8  .data / .bss + derived constant
+      4  .data / .bss + .rdata
+      3  const block, other + same value, other copy, the game's in the const block
+      3  .data / .bss + const block, other
+      2  .rdata + same value, other copy, the game's in the const block
+      1  derived constant + same value, other copy, the game's in the const block
+      1  .data / .bss + derived constant + same value, other copy, the game's in the const block
+      1  .data / .bss + .rdata + same value, other copy, the game's in the const block
+      1  const block, other + derived constant + same value, other copy, the game's in the const block
