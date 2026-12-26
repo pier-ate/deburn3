@@ -6,7 +6,8 @@
 
 static float   kLabelHeight = 27.0f;    // 0x0054F838
 // The button graphic: texels (1,1)-(31,31) of a 32x32 texture (seg 93's constructor, 0x266790).
-static CUVRect s_buttonUV(CVec2(32.0f, 32.0f), CVec2(1.0f, 1.0f), CVec2(31.0f, 31.0f)); // 0x0054F800
+// q4x: the call itself, as in seg 93 (0x4D990 gets this object's address); a constructor around it was a function of its own.
+static CUVRect s_buttonUV = MakeUVRect(CVec2(1.0f, 1.0f), CVec2(31.0f, 31.0f), CVec2(32.0f, 32.0f)); // 0x0054F800
 
 static CVec2 s_iconSize(54.0f, 36.0f);  // 0x003FD220
 static CVec2 s_buttonSize(30.0f, 30.0f); // 0x003FD228

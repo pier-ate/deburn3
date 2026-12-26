@@ -25,6 +25,12 @@ Blob code calls src functions with the original's custom conventions; LTCG choos
 the src callers it sees. That boundary is measured (tools/finaldiff.py), not solved.
 
   --relink    reuse build/finallink/obj        --no-order   no /ORDER file (the linker's natural order)
+  (q4x) With --blob-libs the EA SDK comes from src/eaonline (its 26 objects as b3ea.lib, in the blob's place), a first
+              object names one symbol of every XDK library file in the game's load order (config/library_order.txt,
+              written by tools/libplace.py --write), and ten library files whose version we do not have (QFE 7 of
+              xonlines, QFE 4 of xvoice) are blobs named qfe_*. --no-libraries / --no-ea / --no-lib-order / --no-qfe
+              switch these off; --blob-game links the libraries without any src/ object (about 1 min);
+              tools/libplace.py --link DIR compares the libraries of the result with the XBE.
   --snapshot DIR   (p2x) link the objects of a FINISHED tools/ltcgfull.py run instead of compiling: its link.rsp's own
               object order (root-order object, data stand-ins, native data definitions), its explicit CIL-library
               members, and its /EXPORT list and native references as address references from a discardable native
@@ -144,8 +150,27 @@ def tu_of():
 class FinalBlobs(mvplink.Blobs):
     """mvplink's blobs plus one COMDAT region per undecompiled game function and the initialiser bodies."""
 
-    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False, init_cut=0):
+    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False, init_cut=0, libs=None, qfe=False):
         super().__init__(x, hits)
+        if libs:
+            # (q4x) the EA SDK's code comes from src/eaonline; data pointers inside data the libraries and the EA objects
+            # bring themselves stay raw (the blob's copy of that data is read by nobody, and as references they would load
+            # library files before their turn)
+            skip = libs.own_data
+            if libs.ea_objs:
+                self.regions = [r for r in self.regions if not EA_RANGES[0][0] <= r["start"] < EA_RANGES[0][1]]
+                skip = sorted(skip + EA_RANGES[1:])
+            starts = [a for a, _b in skip]
+            inside = lambda s: any(skip[i][0] <= s < skip[i][1] for i in
+                                   range(max(0, bisect.bisect_right(starts, s) - 3), bisect.bisect_right(starts, s)))
+            self.relocs = [r for r in self.relocs if not (r[0] >= 0x36B7C0 and inside(r[0]))]
+            for q in libs.qfe if qfe else ():
+                q["regions"], q["blob_names"] = [], []
+                for s, lo, hi, flags in q["parts"]:
+                    r = dict(name=f"qfe_{os.path.splitext(q['member'])[0]}_{lo:06x}", sec=s, start=lo, end=hi, align=1,
+                             chars=flags, code=bool(flags & 0x20))
+                    self.regions.append(r)
+                    q["regions"].append(r["name"])
         self.regions += [dict(name=f"g_{a:06x}", sec=".text", start=a, end=b, chars=Coff.CODE, align=16, comdat=2)
                          for a, b in game_ranges]
         if init_blob:
@@ -185,6 +210,8 @@ class FinalBlobs(mvplink.Blobs):
         self._starts = [r["start"] for r in self._sorted]
         self._ends = {r["end"]: r for r in self._sorted}
         self._game_starts = {va for va, _ in game_functions()}
+        for q in libs.qfe if libs and qfe else ():
+            q["blob_names"] = [self.sym(lo) for _s, lo, _hi, _f in q["parts"]]
         self.drop_false_references(init_blob)
 
     def drop_false_references(self, init_blob):
@@ -366,12 +393,17 @@ def annotation_hints(src):
     return out
 
 
-def blob_libraries(objs):
+def blob_libraries(objs, libs_=None):
     """--blob-libs: pack the RenderWare/EA/XHV code blob objects (code_<va>.obj) into BLOB_LIBS archives.
-    Returns (objects left on the command line, the library list with the archives inserted)."""
+    Returns (objects left on the command line, the library list with the archives inserted).
+    libs_ (q4x, a Libraries): the EA SDK's compiled objects are b3ea.lib, the qfe_* objects go into the patched copies."""
     left, members = [], {name: [] for name, _r, _b in BLOB_LIBS}
+    if libs_:
+        members["b3ea.lib"] = list(libs_.ea_objs)
+        qfe = {os.path.basename(o)[:-4]: o for o in objs if os.path.basename(o).startswith("qfe_")}
+        objs = [o for o in objs if o not in qfe.values()]
     for o in objs:
-        m = re.match(r"code_([0-9a-f]{6})\.obj$", os.path.basename(o))
+        m = re.match(r"code_([0-9a-f]{6})\.obj$", os.path.basename(o))      # (members keep the order of the regions)
         lib = m and next((name for name, rs, _b in BLOB_LIBS if any(a <= int(m.group(1), 16) < b for a, b in rs)),
                          None)
         (members[lib].append(o) if lib else left.append(o))
@@ -382,10 +414,12 @@ def blob_libraries(objs):
         p = os.path.join(OUT, name)
         if os.path.exists(p):
             os.remove(p)
-        r = xdk.run("lib", ["/nologo", f"/OUT:{p}", *sorted(members[name])], capture_output=True, text=True)
+        r = xdk.run("lib", ["/nologo", f"/OUT:{p}", *members[name]], capture_output=True, text=True)
         if r.returncode:
             sys.exit(f"lib {name} failed: {(r.stdout + r.stderr)[-1500:]}")
         libs.insert([os.path.basename(l) for l in libs].index(before), p)
+    if libs_ and qfe:
+        libs = libs_.swap(libs, qfe)
     return left, libs
 
 
@@ -418,6 +452,101 @@ LIBRARY_REFS = ["_D3DDevice_SetTextureState_TexCoordIndex@8", "_D3DDevice_SetTex
 # (p6x) The library sections in the order of the original image: the linker creates sections in the order it meets them,
 # so empty ones in the first object fix it (ours had XNET in front of XONLINE).
 LIBRARY_SECTIONS = [".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D", "XGRPH", "XPP"]
+
+EA_RANGES = [(0x210710, 0x2276E9), (0x36F7E8, 0x3710D4), (0x3C5DA0, 0x3C5ED0), (0x41CD30, 0x41D160)]     # ealink.RANGES
+
+
+class Libraries:
+    """(q4x) What tools/libplace.py knows about the library part of the original image, made into link inputs:
+    names    address -> public library symbol, for the references of the blobs and of src/;
+    order    one object that names a symbol of every library object file in the order the game's linker loaded them
+             (config/library_order.txt). The linker keeps undefined names in the order it meets them and searches each
+             library for them in that order, so this first object decides the layout. The names stand in a COMDAT section
+             nobody refers to: /OPT:REF drops it, it keeps nothing alive;
+    swap     copies of xonlines.lib and xvoice.lib in which the object files of another version (QFE 7 and 4 in the XBE, QFE 1
+             in our XDK) are the game's own bytes: blobs, listed in summary.json as `qfe_blobs`;
+    ea       (names, objects) of the EA online SDK compiled from src/eaonline, as b3ea.lib in place of its blob."""
+
+    def __init__(self, x, qfe=True):
+        import libplace
+        self.pl, self.rows = libplace.placement(x)
+        self.names = libplace.public_names(self.pl)
+        self.own_data = libplace.data_owned(self.rows)
+        self.qfe = libplace.qfe_parts(self.pl, self.rows) if qfe else []
+        self.ea_home, self.ea_objs, self.ea_alias = {}, [], {}
+
+    def compile_ea(self, out):
+        import ealink
+        import earaw
+        d = os.path.join(out, "ea")
+        os.makedirs(d, exist_ok=True)
+        objs = ealink.compile_all(d)
+        c, bad = earaw.run(objs=objs, emit=lambda s: None)
+        if bad:
+            print(f"  earaw: {bad} rows (python tools/earaw.py)")
+        files = sorted(earaw.sources(), key=lambda f: min(earaw.annotations(f))[0])
+        self.ea_objs = [objs[os.path.basename(f)[:-4]] for f in files]
+        parsed = {p: earaw.Obj(p) for p in self.ea_objs}
+        public = {n: p for p, o in parsed.items() for n, _v, sn, _t, cl in o.sym.values() if sn > 0 and cl == 2}
+        undefined = {n for o in parsed.values() for n, _v, sn, _t, cl in o.sym.values() if sn == 0 and cl == 2} - set(public)
+        home = {}
+        for f in files:                     # an annotation may name `Fn` where the object has `_Fn`
+            o = parsed[objs[os.path.basename(f)[:-4]]]
+            for va, n in earaw.annotations(f):
+                h = o.find(n)
+                home[next((k for k, v in o.by.items() if v is h), n)] = va
+        home.update({n: a for u in c.used.values() for n, a in u.items() if not n.startswith("$")})
+        self.ea_home = {a: n for n, a in home.items() if n in public and any(p <= a < q for p, q in EA_RANGES)}
+        self.ea_order = [min((a, n) for a, n in self.ea_home.items() if public[n] == p)[1] for p in self.ea_objs]
+        # the game addresses of what these objects take from elsewhere, by the relocation fields of the game's code
+        self.ea_uses = {n: next(iter(c.where[n])) for n in undefined if n in c.where and not n.startswith("__imp_")}
+        return d
+
+    def order_object(self, path, skip=()):
+        names = []
+        import libplace
+        for line in open(libplace.ORDER, encoding="utf-8"):
+            f = line.split()
+            if not f or f[0].startswith("#"):
+                continue
+            lib, member, sym, rnd = f[:4]
+            if lib == "xvoice.lib" and self.ea_objs:
+                names += [n for n in self.ea_order if n not in names]       # b3ea.lib stands in front of xvoice.lib
+            q = next((q for q in self.qfe if (q["lib"], q["member"]) == (lib, member)), None)
+            if q and rnd == "1":
+                names += [n for n in q["blob_names"]]
+            elif sym != "-" and rnd == "1":
+                names.append(sym)
+        c = Coff()
+        i = c.section(".b3order", bytes(4 * len(names)), 0x40 | 0x40000000 | 0x02000000, comdat=2)
+        c.symbol("_b3_library_order", i, 0)
+        for k, n in enumerate(names):
+            c.reloc(i, 4 * k, n)
+        c.write(path)
+        return len(names)
+
+    def swap(self, libs, blob_objs):
+        """the library list with the patched copies; blob_objs: the paths of the QFE regions' objects by region name"""
+        out = []
+        for lib in libs:
+            mine = [q for q in self.qfe if q["lib"] == os.path.basename(lib)]
+            if not mine:
+                out.append(lib)
+                continue
+            src, p = repo_paths.sdk("xdk5849", "XDK", "xbox", "lib", lib), os.path.join(OUT, "b3_" + lib)
+            r = xdk.run("lib", ["/nologo", "/LIST", src], capture_output=True, text=True)
+            gone = [m for m in r.stdout.split() if any(m.replace("\\", "/").split("/")[-1].lower() == q["member"].lower()
+                                                       for q in mine)]
+            tmp = p + ".tmp.lib"
+            for args in (["/nologo", f"/OUT:{tmp}", src, *[f"/REMOVE:{m}" for m in gone]],
+                         ["/nologo", f"/OUT:{p}", tmp, *[blob_objs[n] for q in mine for n in q["regions"]]]):
+                r = xdk.run("lib", args, capture_output=True, text=True)
+                if r.returncode:
+                    sys.exit(f"lib {lib} failed: {(r.stdout + r.stderr)[-1500:]}")
+            os.remove(tmp)
+            out.append(p)
+        return out
+
 
 EXPORT_DIRECTIVE = re.compile(rb'[-/]EXPORT:"?([?\w@$]+)"?,DATA', re.I)
 
@@ -494,6 +623,16 @@ def main():
     ap.add_argument("--fill-missing", action="store_true",
                     help="(p6x) measuring aid: int3 bytes stand in for each game function the link does not emit, so "
                          "that the functions behind it are compared at their own addresses")
+    ap.add_argument("--no-libraries", dest="libraries", action="store_false",
+                    help="(q4x) without tools/libplace.py's knowledge: no EA objects, no library order, no QFE blobs")
+    ap.add_argument("--no-lib-order", dest="lib_order", action="store_false",
+                    help="(q4x) let the linker load the library files in its own order (config/library_order.txt not used)")
+    ap.add_argument("--no-qfe", dest="qfe", action="store_false",
+                    help="(q4x) our XDK's files also where the XBE has another version (QFE 7 of xonlines, 4 of xvoice)")
+    ap.add_argument("--no-ea", dest="ea", action="store_false", help="(q4x) the EA SDK as its blob, not from src/eaonline")
+    ap.add_argument("--blob-game", action="store_true",
+                    help="(q4x) test bed for the libraries: no src/ object, every game function is a blob (about 1 min)")
+    ap.add_argument("--verbose-lib", action="store_true", help="(q4x) /VERBOSE: link_*.log says what loads each file")
     ap.add_argument("--snapshot", default=None, metavar="DIR",
                     help="(p2x) link a finished ltcgfull run's objects, in its order and with its library members and "
                          "native references (see the docstring); implies --relink")
@@ -527,6 +666,10 @@ def main():
                   if not os.path.basename(s).startswith("_"))
     # ea1: src/eaonline/ (non-/GL EA online SDK, tools/srcsets.py) stays out: 0x210710-0x2276E9 is the b3ea blob
     srcs = srcsets.whole_program(srcs)
+    if a.blob_game:
+        if a.snapshot or not a.out:
+            ap.error("--blob-game needs --out and has no --snapshot")
+        srcs = []
     objs, failed = [], []
     if a.relink:
         objs = [(s, ltcgfull._obj_path(s)) for s in srcs if os.path.exists(ltcgfull._obj_path(s))]
@@ -554,6 +697,14 @@ def main():
 
     x = Xbe(repo_paths.orig("default.xbe"))
     hits = mvplink.libhits()
+    libs = None
+    if a.libraries and a.blob_libs:
+        libs = Libraries(x, a.qfe)
+        hits.update({va: n for va, n in libs.names.items() if va not in mvplink.MANUAL_LIB_NAMES})
+        if a.ea:
+            libs.compile_ea(OUT)
+        print(f"libraries: {len(libs.names)} names placed, {len(libs.qfe)} object files of another version (blobs), "
+              f"{len(libs.ea_objs)} EA objects", flush=True)
     fnames, dnames = mvplink.load_name_maps()
     gfuncs = game_functions()
     annotated = {int(v, 16) for s, _ in objs for v, _n in harness.find_targets([s])}
@@ -590,8 +741,8 @@ def main():
 
     # pass 1: blobs for every function src doesn't annotate; learn which annotated ones our link really defines
     blobs = FinalBlobs(x, hits, [(va, end) for va, end in gfuncs if va not in annotated], a.init_blob,
-                       a.data_at_orig, a.init_cut)
-    blob_objs = blobs.build({va for va, _ in gfuncs if va not in annotated})
+                       a.data_at_orig, a.init_cut, libs)
+    blob_objs = blobs.build({va for va, _ in gfuncs if va not in annotated}) + (libs.ea_objs if libs else [])
     # ltcgfull links with /FORCE:MULTIPLE (one stand-in object defines g_fe_56C850 twice for LTCG); LNK4006 counts them
     multi = ["/FORCE:MULTIPLE"] if a.snapshot else []
     rc, log, unres, dups, ok = mvplink.link(src_objs + natrefs + blob_objs, {}, True, "pass1", multi)
@@ -601,8 +752,10 @@ def main():
     src_va = src_va_map(objs, os.path.join(OUT, "default.map"))
     p1syms = harness.map_symbols(os.path.join(OUT, "default.map"))
     for va, sym in COMPILER_GENERATED.items():
-        if sym in p1syms:
-            src_va[va] = sym        # (p2x) also over a source copy written for the harness (VectorConstructorIterator)
+        if sym in p1syms and not a.blob_game:
+            src_va[va] = sym       # (p2x) also over a source copy written for the harness (VectorConstructorIterator)
+    if libs:
+        src_va.update({va: n for va, n in libs.ea_home.items() if EA_RANGES[0][0] <= va < EA_RANGES[0][1]})
     blob_ranges = [(va, end) for va, end in gfuncs if va not in src_va]
     blob_vas = {va for va, _ in blob_ranges}
     print(f"src defines {sum(1 for va, _ in gfuncs if va in src_va)} game functions; blobs carry {len(blob_ranges)} "
@@ -642,9 +795,10 @@ def main():
         f.write("\n".join(order_name(s) for s in order) + "\n")
     # (p6x) /OPT:ICF as a switch of its own: it also folds equal read-only data COMDATs, the one /OPT:REF implies only
     # functions. The game has one copy of the inverse DCT's constants (0x2D46E0), XMV was 0x88 bytes too long without it
-    extra_args = multi + ["/OPT:ICF"] + ([] if a.no_order else [f"/ORDER:@{orderf}"])
+    extra_args = multi + ["/OPT:ICF"] + ([] if a.no_order else [f"/ORDER:@{orderf}"]) + \
+        (["/VERBOSE"] if a.verbose_lib else [])
 
-    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut)
+    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut, libs, True)
     # the kernel thunk table keeps first-reference order: one discardable object referencing every __imp_ in the
     # original order, linked first, reproduces it (tools/delink.py, phase3-relink.md)
     imp = Coff()
@@ -655,6 +809,17 @@ def main():
         imp.section(n, b"", Coff.CODE & ~0x00F00000 | Coff.align_flag(1))
     imports = os.path.join(OUT, "imports.obj")
     imp.write(imports)
+    first, qfe_names, qfe_starts = [imports], {}, set()
+    if libs:
+        if a.lib_order:
+            first.append(os.path.join(OUT, "library_order.obj"))
+            print(f"library order: {libs.order_object(first[-1])} names", flush=True)
+        seen = {}
+        for q in libs.qfe:
+            qfe_starts |= {lo for _s, lo, _h, _f in q["parts"]}
+            for n, va in q["names"].items():
+                if not n.startswith(("??_C@", "__real@")) and len(libs.pl.defs[n]) == 1 and blobs.region_of(va):
+                    qfe_names[n] = seen[va] = va
     aliases, traps, zeros, why, bad = {}, {}, {}, {}, set()
     rc = None
     for p in range(2, a.passes + 2):
@@ -674,7 +839,14 @@ def main():
                 del aliases[s]
             # (p2x) `g_kXXXXXX__opaque` (ltcgfull.opaque_consts) is the game's constant at XXXXXX
             plain = s.replace(ltcgfull.OPAQUE_SUFFIX, "")
-            target, va, how = mvplink.resolve(plain, blobs, fnames, dnames, hits, src_va, False, bad)
+            use = libs.ea_uses.get(s) if libs and s not in bad else None
+            if use is not None:             # (q4x) what the EA objects take from elsewhere: the address says it, not the name
+                target, va = hits.get(use) or src_va.get(use) or (blobs.region_of(use) and blobs.sym(use)), use
+                how = "ea" if target else "trap"
+                if target == s:
+                    target, how = None, "trap"
+            else:
+                target, va, how = mvplink.resolve(plain, blobs, fnames, dnames, hits, src_va, False, bad)
             if target:
                 aliases[s], why[s] = target, how
                 if target.startswith(("_f_", "_d_")):
@@ -695,9 +867,10 @@ def main():
         # object defines: final-link.md "b5x"). Measured neutral on c60933818: the same functions differ either way.
         blobs.extra_names = {s: int(t[3:], 16) for s, t in aliases.items() if why.get(s) in ("blob-func", "blob-data")
                              and re.match(r"_[fd]_[0-9a-f]{8}$", t) and blobs.region_of(int(t[3:], 16))}
+        blobs.extra_names.update(qfe_names)
         link_aliases = {s: t for s, t in aliases.items() if s not in blobs.extra_names}
-        blob_objs = blobs.build(extra | blob_vas | {int(t[3:], 16) for t in aliases.values()
-                                                    if t.startswith(("_f_", "_d_"))})
+        blob_objs = blobs.build(extra | blob_vas | qfe_starts | {int(t[3:], 16) for t in aliases.values()
+                                                                 if t.startswith(("_f_", "_d_"))})
         # (p2x) one int3 run for all traps, a byte each (finaldata.py tells vtables apart by their slots' addresses): the
         # image never runs, and 275 bodies of 16 bytes moved all that follows
         stub = mvplink.stubs_obj([], [(n, mvplink.zero_size(n)) for n in sorted(zeros)])
@@ -715,7 +888,7 @@ def main():
         gblob = [o for o in blob_objs if os.path.basename(o).startswith("g_")]
         rest = [o for o in blob_objs if o not in init and o not in gblob]
         if a.blob_libs:
-            rest, mvplink.LIBS = blob_libraries(rest)
+            rest, mvplink.LIBS = blob_libraries(rest, libs)
         key = dict(src_key)
         key.update({o: int(os.path.basename(o)[2:8], 16) for o in gblob})
         game_objs = sorted(src_objs + gblob, key=lambda o: key[o])
@@ -726,7 +899,7 @@ def main():
             run = [o for b in ("rdata", "data", "bss") for o in rest if os.path.basename(o) == b + ".obj"]
             game_objs = run + game_objs
             rest = [o for o in rest if o not in run]
-        rc, log, unres, dups, ok = mvplink.link([imports] + game_objs + rest + init + sup + [stub], link_aliases, False,
+        rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub], link_aliases, False,
                                                 f"pass{p}",
                                                 extra_args)
         print(f"pass {p}: rc={rc} unresolved={len(unres)} duplicates={len(dups)} aliases={len(aliases)} "
@@ -765,7 +938,7 @@ def main():
         if folded or a.fill_missing:
             with open(orderf, "w") as f:
                 f.write("\n".join(order_name(s) for s in names) + "\n")
-            rc, log, unres, dups, ok = mvplink.link([imports] + game_objs + rest + init + sup + [stub], link_aliases,
+            rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub], link_aliases,
                                                     False, "folded", extra_args)
             print(f"order: {len(folded)} second names of folded functions added; rc={rc}", flush=True)
     pad = 0
@@ -795,14 +968,15 @@ def main():
                 link_aliases.update({f"_f_{r[2]:08x}": sorted(traps)[0] for r in blobs.relocs
                                      if region["end"] <= r[2] < region["end"] + cut})
                 blobs.relocs = [r for r in blobs.relocs if not region["end"] - 4 < r[0] < region["end"] + cut]
-                blobs.build(extra | blob_vas | {int(t[3:], 16) for t in aliases.values() if t.startswith(("_f_", "_d_"))})
+                blobs.build(extra | blob_vas | qfe_starts |
+                            {int(t[3:], 16) for t in aliases.values() if t.startswith(("_f_", "_d_"))})
                 print(f"  .rdata is past the original's address: init-cut is now {a.init_cut:#x}", flush=True)
             pad += rd_orig - rd_ours + cut
             pc = Coff()
             pc.section(".text$ya", b"\xcc" * pad, Coff.CODE & ~0x00F00000 | Coff.align_flag(16))
             padobj = os.path.join(OUT, "textpad.obj")
             pc.write(padobj)
-            rc, log, unres, dups, ok = mvplink.link([imports] + game_objs + rest + init + sup + [stub, padobj],
+            rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub, padobj],
                                                     link_aliases, False, f"pad{k}", extra_args)
             if not (ok and rc == 0):
                 break
@@ -825,6 +999,8 @@ def main():
                    multiply_defined_lnk4006=sum(1 for l in log.splitlines() if "LNK4006" in l),
                    data_at_orig=a.data_at_orig, data_redirect=redir, text_pad=pad, init_cut=a.init_cut, blob_libs=a.blob_libs,
                    libs=[os.path.basename(l) for l in mvplink.LIBS],
+                   qfe_blobs={f"{q['lib']}:{q['member']}": [f"{s} {lo:#x}-{hi:#x}" for s, lo, hi, _f in q["parts"]]
+                              for q in (libs.qfe if libs else [])}, ea_objects=len(libs.ea_objs) if libs else 0,
                    alias_kinds={k: sum(1 for v in why.values() if v == k) for k in set(why.values())})
     json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
     if not (ok and rc == 0):

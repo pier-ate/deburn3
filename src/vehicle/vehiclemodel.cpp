@@ -1318,7 +1318,7 @@ bool CModelBase::Slot0()
         if (!v->m_19aa)
             return false;
         if (v->m_19a4)
-            CallFixupLoadedModel(v->m_50);
+            CallFixupLoadedModel(v->m_50);  // q4x: a direct call costs 0x18D0E0 and 0x1A4260 in the whole program (stack parameter)
         v->m_19a4 = 0;
         v->m_1978 = 23;
     // fall through

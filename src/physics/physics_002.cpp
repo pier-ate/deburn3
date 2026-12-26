@@ -2574,7 +2574,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
             fx->m_17c = lim;
         }
     }
-    RunHitStep(dyn);
+    dyn->Func_12E4D0();                 // q4x: not RunHitStep, which the final link kept as a second function and called here
 }
 #pragma inline_depth()
 

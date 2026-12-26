@@ -1273,7 +1273,9 @@ static inline void WheelNormalise(CVec4 *v)
     v->Normalise();
 }
 
-static inline float WheelDot(const CVec4 *a, const CVec4 &b)
+// q4x: not static. The linker folds the emitted body with CVec4::Dot (0x13C60) and keeps this one; a static function has no
+// name /ORDER can give a place, so 0x13C60 stood behind everything else.
+inline float WheelDot(const CVec4 *a, const CVec4 &b)
 {
     return a->Dot(b);
 }

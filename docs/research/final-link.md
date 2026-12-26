@@ -2566,14 +2566,14 @@ are defined as in the game now; whether the final link keeps them apart is not m
 |---|---|---|---|---|---|
 | 1 | Close the 31 functions above | table above; 17 drift steps | their 34,384 B, and the drift of the 1,972 functions that differ only in code addresses | the second names (0xA66A0, 0x43EC0, 0x16C370, 0x16C390); then bisect 0x3D620 (112 B) between relink.py and finallink.py, one input at a time | yes: names, and bisecting, are two jobs |
 | 2 | The shared header: constants, inline readers, derived constants | 108,560 B of the const block; 13,151 initialisers, about 420 KB of .text$yc; 52.6 KB table; 52.6 KB .bss | no function's instructions; the largest part of the blobs | **designed and written by p7x** (include/core/consts, config/xcu/header_profiles.csv): next the switch in the link tools and g_game's destructor, without which LTCG folds all of it | [header-constants.md](header-constants.md) "Batches": one agent first, then one per folder |
-| 3 | Library placement | the first XAPI function (0x1CF537) lies 0x498 late in p2f; 634 functions use moved addresses in the library part of .text, 208 in the library sections | part of the 1,972 | /ORDER the library members of XMV (3 runs) and D3D (9 runs) as a trial; then why XPP lacks 0x554 B and D3D 0x338 B | yes |
+| 3 (mostly done: q4x) | Library placement | the first XAPI function (0x1CF537) lies 0x498 late in p2f; 634 functions use moved addresses in the library part of .text, 208 in the library sections | part of the 1,972 | /ORDER the library members of XMV (3 runs) and D3D (9 runs) as a trial; then why XPP lacks 0x554 B and D3D 0x338 B | yes |
 | 4 | Data without an original address | 129 globals (about 14 of them the D3D library's C names) could not be tied to an address, 35 strings are ambiguous; .bss moves in 167 functions, .data in 61 | up to 228 functions | many names carry the address (g_ps3E8288, g_vsDecl38756C): teach tools/finaldata.py to read it; then symbols.csv rows | yes |
 | 5 | File-local initialisers | 807 bodies of the game, 16 of our 76 right | the start-up blob; 0xFC3D0, 0x1A9930, 0x1A99F0 | split the table fills into one variable per element, one file at a time | yes, per file |
 | 6 | Definition order | 1,367 functions in 151 files (ai_016 63, gamemodes_007 59, audioengine 58, score 50) | string order (1,050 of 1,334 in order), float pool (346 of 812 in order) | move functions in one file, check with ltcgfull (order can turn register ties) | yes, per file; not while others edit the file |
 | 7 | Tables src/ does not define | our objects cover 30 KB of the 160 KB const block and 82 KB of the 371 KB .data; the largest gap in .data is about 82 KB of fonts (0x3C9BB8, 0x3DA2B8, 0x3E3A98) | no function; blob bytes | tools/gentables.py for the fonts | yes |
 | 8 | Second names and vtable placeholders | 27 aliases to another src name, 194 traps without an address, 44 vtables with unmapped slots | vtable order (47 of 184 in order), vtable bytes | the list below | yes |
 | 9 | Texts the game keeps as `const char x[]` | 36 texts, 31 functions, 178 moved reads; 156 of them the Score.cfg path in 0x190430 (0x3A4990), 7 in 0x17A0F0 (0x3A2E48) | 14 functions | turn the literal into a file-level const array at the game's place in the block | yes, small |
-| 10 | EA objects instead of the b3ea blob | 449 of 450 equal | 90 KB of blob | add the plain objects as a library behind xonlines in tools/finallink.py; `_EaDnsPoll` must be the function at 0x2268C0 (calls at 0x2225FA, 0x2226F6) | yes |
+| 10 (done: q4x) | EA objects instead of the b3ea blob | 449 of 450 equal | 90 KB of blob | add the plain objects as a library behind xonlines in tools/finallink.py; `_EaDnsPoll` must be the function at 0x2268C0 (calls at 0x2225FA, 0x2226F6) | yes |
 
 Items 1, 3 and 4 raise the count of equal functions; 2, 5, 7 and 10 replace blobs. *Guess*: with 1 and 3 done, the 1,972 functions follow without
 further work, since nothing else in them moves.
@@ -2796,5 +2796,81 @@ an initialiser that is shorter than its array. Struct tables now come from the X
 
 Open: the constructors of g_world (0x1A9930, start-up 0x2CB2E0) and g_netSession (0xFC3D0, 0x2B7CD0) are not called by our start-up code, so the vtable
 pointers of their members are zero. The byte-exact link takes them from the initialiser blob; a build from source alone needs the calls.
+
+## q4x: the XDK libraries and the EA SDK at their places (2026-12-26)
+
+The final link now takes the EA SDK from `src/eaonline` and loads the XDK library files in the game's order. On the i31 snapshot
+(`--data-at-orig --data-redirect --blob-libs`):
+
+| | i30, p6f / p6h (with fillers) | i31, q4b (with fillers) |
+|---|---|---|
+| code bytes equal | 1,786 / 3,006 | 2,253 |
+| equal but for addresses | 2,461 / 1,241 | 1,996 |
+| differ / not emitted | 3 / 7 | 5 / 3 |
+| game functions at the original address | 666 / 4,149 | 937; the other 3,317 in one run at -0x10 |
+| XONLINE / XNET size against the game's | +0xFC / -0x118 | 0 / -8 |
+| DSOUND / XPP | -0x44 / 0 | -0xE8 / -4 |
+| runs of library names in .text (1 = all in the game's order without a gap) | 176 | 48 |
+
+The two "equal" columns are not comparable between p6h and q4b: from 0x68980 on every function of q4b is 0x10 early, which changes every call into the
+libraries' fixed places. The cause is repaired since (below), after this link.
+
+**How the order was found.** `python tools/libplace.py` (6 s, no link) places every section of every native library object in the XBE: by its bytes, then by the
+relocation targets of the sections already placed. All library parts are unbroken runs of single object files in *one* order, the same in every output
+section. `--sections XPP,.text -v` lists files and addresses, `--link DIR -v` compares a finished link (gaps, missing names), `--write` writes
+`config/library_order.txt` (458 files: library, member, one symbol, round, first address).
+
+| Part | Addresses | Files | Contents in order |
+|---|---|---|---|
+| .text | 0x1CF537-0x1D6AD0 | 70 with XPP | xapilib |
+| .text | 0x1D6AD1- | 32 with DSOUND, WMADEC | dsound (dsapi, mcpapu, float helpers), then RenderWare (extracted code) |
+| .text | 0x20F9AE-0x21070F | 48 with XONLINE, XNET | xonlines (xnet, xcontent) |
+| .text | 0x210710-0x2276E9 | 26 | EA SDK, from source |
+| .text | 0x2276F0-0x241FDD | 135 | xvoice codec, then the XHV wrapper 0x241FE0-0x243214 (blob) |
+| .text | 0x243215-0x24D1CE | 157 | libcmt |
+| .text | 0x24D1CF-0x24D2D6 | 4 | libc: hooks, lowhelpr, unhandld, validate |
+| .text | 0x24D2D7-0x25757B | (second round) | xapilib cancelio, muldiv, process; RenderWare; xvoice XHV engine and WMA voice; libcmt llshr, acos |
+| XMV / DSOUND / WMADEC | whole sections | 11 / - / - | xmv; dsound |
+
+**What the linker does by itself, and what a list has to say.** The linker searches the libraries in command line order and loads a member when an undefined
+name asks for it, in the order those names were first met; after the last library it starts again at the first ("round 2" above: three xapilib files that only
+xvoice and libcmt need). So the list does not name a place, only the order of the first references. The real build got it from its own objects, which we do not
+have in the same shape (one LTCG module, blobs), so a first object `library_order.obj` names one symbol of each member in the game's order. The names stand in a COMDAT
+section nobody refers to: /OPT:REF drops it, the image does not grow. Functions stay in or go by reference as before, which is why the sizes are the game's.
+
+**Other versions.** Ten object files are not the ones of XDK 5849, QFE 7 of xonlines and QFE 4 of xvoice; `libplace.py --qfe` lists them. They explain
+all of XONLINE +0xFC and most of XNET -0x118. finallink.py takes them out of a copy of the library and puts the game's bytes in as objects `qfe_<member>_<address>`:
+
+| Library | Object files (address range) |
+|---|---|
+| xonlines | logon (0x31BB1D-0x3201E1), presence (0x320D21-0x32501F), kerberos (0x32D0A7-0x32FAA7, version string only), messaging (0x32FAA7-0x331CF8), storul (0x333E81-0x335CD1), msasn1 (0x3362E4-0x33834B), ip (0x33BF9E-0x3410ED, 0x34BFF8), ipqos (0x3430F4-0x3453C6), sockudp (0x34B15E-0x34B8DC) |
+| xvoice | localtalker (0x24F200-0x24FAAF) |
+
+**EA SDK.** The 26 objects stand in the blob's place as `b3ea.lib`, compiled without /GL. No game function changed its convention. 0x1B35F0 (`DvdFTell`) and
+`_LobbyListTotal` are the same code; the linker keeps the game's copy and gives both names its address, as in the XBE.
+
+**p6x's merge items.** The four `SetTextureState` names are in `config/ltcgfull_native_refs.txt` (`UNSEEN` in tools/nativerefs.py), mphal.obj stands behind shadersnapshot.obj in
+`config/ltcgfull_lib_members.txt`. One relink of i31 with both: 0 gained, 0 lost.
+
+**Functions the game does not have.** `python tools/extrafuncs.py --dir LINKDIR` lists them with their callers and what the game calls at the same place, and reports a
+callee that is another function than the game's (0 rows over 3,852 functions). Of the last ones:
+
+- `GetQuatOf` (0x280 bytes, 20 call sites; the game calls `CMatrix::GetQuat` 0x11B10): the second body read array elements, so its sums came out in another order.
+  Written with the accessors, as 0x11B10 is, the two should fold (the harness has 0 lost; the next whole-program link has to show the fold).
+- `RunHitStep`: the wrapper was needed at one of its two calls only; the other one calls `Func_12E4D0` directly (relink: gone, 0 lost).
+- `CUVRect::CUVRect`: start-up segment 93 calls `MakeUVRect` 0x4D990 with the object's address, so the source does now too.
+- `CallFixupLoadedModel` stays: a direct call costs 0x18D0E0, 0x1A4260, 0x31010 and 0x310F0 (`FixupLoadedModel` 0x310F0 loses its register parameter).
+- `CXNetLink::Vfn09` comes from a generated stand-in object and goes with it.
+- A folded function whose kept copy is `static` cannot be placed by /ORDER: `WheelDot` (playercarrumble.cpp) held the place of `CVec4::Dot` 0x13C60, which stood at the
+  end of .text and moved all functions behind it by 0x40. It is `inline` without `static` now.
+
+**Why 0x68980 began 0x10 early.** 0x68620 is a MATCH, but its two switches had one jump table entry less each than the game's: `case 0x19` of the outer one and
+`case 2 / 6 / 14` of the inner one do nothing, and the game's source names them. The code is the same either way (the entry points at the default's target), so neither the harness
+nor `switchcheck.py` (it compares targets) sees it; only the slot size does: `slot` columns of finaldiff_funcs.csv, 864 against 848. The cases are in the source now
+and both index tables stand in the harness build byte for byte; the final link with them has not been made yet.
+
+Open: the D3D section is 8 bytes longer; `CVoiceChatMode` and all that hangs on it (0x24E30D-0x24EE87, 0x24FC79-0x2573B7) is dropped, because no
+symbol leads to `_xhv_voicechat_mode`: find the game's reference and give it the name. `SetMixBinHeadroom` (0x2F55C8, called at 0x24E7E8) goes with it. In XPP the order of
+17 runs differs by a few functions.
 
 

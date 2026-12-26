@@ -31,9 +31,9 @@ d3d8ltcg.lib obj\i386\mpcore.obj
 d3d8ltcg.lib obj\i386\mpintr.obj
 d3d8ltcg.lib obj\i386\mpdac.obj
 d3d8ltcg.lib obj\i386\mpmode.obj
-d3d8ltcg.lib obj\i386\mphal.obj
 d3d8ltcg.lib obj\i386\lazy.obj
 d3d8ltcg.lib obj\i386\shadersnapshot.obj
+d3d8ltcg.lib obj\i386\mphal.obj
 d3d8ltcg.lib obj\i386\pushres.obj
 d3d8ltcg.lib obj\i386\debug.obj
 d3d8ltcg.lib obj\i386\combiner.obj

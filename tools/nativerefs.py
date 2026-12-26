@@ -152,6 +152,15 @@ def unnamed_targets(xb, funcs):
     return out
 
 
+# (p6x, q4x) Functions a native object names although no call or pointer is left in the image: RenderWare was compiled with
+# D3D8.h, whose inline D3DDevice_SetTextureStageState (line 1948 on) names these four. They keep stdcall in the game, and only
+# D3D's own CIL code calls them. Relink of ltcgfull_i31 with them (and mphal.obj moved): 0 functions lost.
+UNSEEN = [(0x3553F0, "_D3DDevice_SetTextureState_TexCoordIndex@8", "named by D3D8.h's inlines in RenderWare"),
+          (0x355500, "_D3DDevice_SetTextureState_BumpEnv@12", "named by D3D8.h's inlines in RenderWare"),
+          (0x355570, "_D3DDevice_SetTextureState_BorderColor@8", "named by D3D8.h's inlines in RenderWare"),
+          (0x3555C0, "_D3DDevice_SetTextureState_ColorKeyColor@8", "named by D3D8.h's inlines in RenderWare")]
+
+
 def doubtful(calls, ptrs):
     return calls == 0 and ptrs <= 1
 
@@ -167,6 +176,7 @@ def render(funcs, refs, data_syms=None, data_refs=None):
         # (m9l) one dword and no call can be a coincidence: listed as a comment, so nothing pins the function.
         # Un-comment by hand only if its callers use the declared convention.
         lines.append(f"# doubtful: {row}" if doubtful(calls, ptrs) else row)
+    lines += [f"{n}  # {va:#x} {why}" for va, n, why in UNSEEN]
     for va in sorted(data_refs or {}):
         lines.append(f"{data_syms[va][0]}  # data {va:#x} ptrs={data_refs[va]}")
     return "\n".join(lines) + "\n"

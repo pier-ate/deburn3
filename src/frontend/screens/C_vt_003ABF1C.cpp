@@ -539,13 +539,6 @@ bool C_vt_003ABF1C::Start(int mode)
     return true;
 }
 
-#ifdef B3_MVP   // the harness driver has its own Slot1 stand-in
-// Slot 1 is NullFunction (0x20CD0) in the vtable.
-void C_vt_003ABF1C::Slot1()
-{
-}
-#endif // B3_MVP
-
 // ---- screens_031.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x0008d630
 // Callers 0x6B4E6, 0x6D7E4, 0x7464E, 0x78E48, 0x8C984, 0x99904, 0x9AA5B, 0x9BBC7.

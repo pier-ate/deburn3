@@ -20,6 +20,12 @@ CB3HUDLap g_buttonWidget;           // 0x003FF304 (owned by the HUD manager TU)
 CB3HUDComponent *g_widget = &g_buttonWidget;
 float g_dt;
 
+// 0x4D990 (q4x: the source calls it for its start-up object; the real body is in render/C_vt_003AB368.cpp)
+CUVRect MakeUVRect(const CVec2 &topLeft, const CVec2 &size, const CVec2 &texSize)
+{
+    return CUVRect(texSize, topLeft, size);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     // Two call sites in the HUD manager (0x5335B, 0x533A2): push 0; mov eax,2; mov ecx,7;

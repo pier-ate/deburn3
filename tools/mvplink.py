@@ -188,7 +188,7 @@ class Blobs:
             r = self.region_of(site)
             # a jump-table entry is data inside .text: the linear sweep decodes the table itself (0x2080D0
             # `2E 80 20 00` = `and byte ptr cs:[eax], 0`) and took its first entry for a bit mask (mvp_loop 6)
-            if r is None or r["sec"] != ".text" or kind == "jumptable":
+            if r is None or r["sec"] != ".text" and not r.get("code") or kind == "jumptable":    # code: finallink's (q4x)
                 continue
             i = bisect.bisect_right(funcs, site) - 1
             f = funcs[i] if i >= 0 else site
@@ -443,7 +443,8 @@ class Blobs:
                 self.stats[key] = self.stats.get(key, 0) + 1
                 kept_raw.append((site, tgt, conf, nonptr[site]))
                 continue
-            if rs["sec"] != ".text" and tgt not in self.funcs and self.stringish(site):
+            isdata = rs["sec"] != ".text" and not rs.get("code")       # (q4x) code of a library section (finallink.py)
+            if isdata and tgt not in self.funcs and self.stringish(site):
                 self.stats["kept_string"] = self.stats.get("kept_string", 0) + 1
                 continue
             libd = next(((v, n) for v, sz, n in LIB_DATA if v <= tgt < v + sz), None)
@@ -472,7 +473,7 @@ class Blobs:
             # known library function, it is the next function: the original's 0x214F01 `call 0x20F9AE`
             # (XNetGetEthernetLinkStatus, right after the RW region) landed in the RW blob's int3 padding.
             rt = self.region_of(tgt, end_ok=typ != "REL32" and tgt not in self.hits)
-            if rt is None and rs["sec"] != ".text" and not name.startswith("__imp_") and tgt not in self.hits                     and self.section_of(tgt) not in (".text", ".rdata", ".data"):
+            if rt is None and isdata and not name.startswith("__imp_") and tgt not in self.hits                     and self.section_of(tgt) not in (".text", ".rdata", ".data"):
                 # a data dword pointing into an XDK library section that isn't a known symbol start: mostly text or
                 # integers that look like addresses (0x2D2D2D "---"), else stale copies of library data; keep raw
                 self.stats["kept_lib_section"] += 1

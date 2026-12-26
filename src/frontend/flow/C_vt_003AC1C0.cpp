@@ -46,6 +46,10 @@ void C_vt_003AC1C0::OnMessage(int msg, int a, int b, int c)
                 view->state = 2;
                 FeProfileMenuSetup(2, screen);
                 return;
+            // q4x: cases that do nothing, here and 0x19 below: the game's jump tables have an entry of their own for them
+            // (0x68958, 0x688CC), which makes the function 16 bytes longer
+            case 2: case 6: case 0xE:
+                return;
             }
             return;
         case 0x30: FeProfileMenuKey(screen, 0x30); return;
@@ -67,6 +71,8 @@ void C_vt_003AC1C0::OnMessage(int msg, int a, int b, int c)
             return;
         case 0x1A:
             FeProfileNameConfirm(screen);
+            return;
+        case 0x19:
             return;
         }
         break;
