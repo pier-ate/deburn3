@@ -59,8 +59,7 @@ const float krMusicMixSub      = 0.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants410(float r) { return r * krMusicSilence + r * krMusicFadeStep + r * krMusicWaitRandom + r * krPopupWidth; }
 
-// TU-local copy of a pooled constant (initialised by 0x2BE780).
-static float kSongSizeScale = 46.439910888671875f;
+extern const float krStreamBlockTime;       // 0x5A8A08 (audio_r411.cpp): milliseconds of a block of 2048 samples; 0x153580 reads it there (q28x)
 
 // CMusicPlayerImpl past +0x530 (names are placeholders).
 struct SMusicSongs
@@ -413,7 +412,7 @@ int CMusicPlayerImpl::Func_153580()
             return m_streamObj->m_rate * m_streamObj->m_packetsDone;
         return 0;
     }
-    return (int)((float)m_stream.m_00 * kSongSizeScale);
+    return (int)((float)m_stream.m_00 * krStreamBlockTime);
 }
 
 // FUNCTION: 0x001535c0

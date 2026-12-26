@@ -2,12 +2,7 @@
 // call shape doesn't matter; the vtable needs the class constructed somewhere.
 #include "cg1/statemachine.h"
 
-class C_vt_003A9D4C : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-    CgsID m_next;
-};
+#include "race/flowstates.h"
 
 C_vt_003A9D4C g_state;
 

@@ -1,4 +1,5 @@
 // Harness driver for src/cg1/online/online_006.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include <string.h>
 #include "cg1/online/lobbystubs.h"
 

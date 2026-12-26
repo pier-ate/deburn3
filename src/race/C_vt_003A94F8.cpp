@@ -21,12 +21,7 @@
 extern int g_47A100;                    // 0x0047A100 camera mode (2/3 = the flow camera runs)
 
 // I01 state installed by 0x15900 at owner+0x218 (vtable 0x3A94F8).
-class C_vt_003A94F8 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-    CgsID m_prevId;                     // +0x18
-};
+#include "race/flowstates.h"
 
 // FUNCTION: 0x00168260
 void C_vt_003A94F8::OnMessage(int msg, int context, int a, int b)

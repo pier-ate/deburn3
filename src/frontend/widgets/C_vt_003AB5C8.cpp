@@ -56,7 +56,7 @@ const float krSettingsExtentX = krMeterDrop * 46.0f;                    // 0x005
 const float krPanelRise = krSettingsMargin * 10.0f;                     // 0x00571130 240
 const float krValueMidX = krMeterWidth * 0.5f;                          // 0x00571174 47.5
 const float krPanelPositionX = krSettingsExtentX * 0.5f + krPanelX;     // 0x00571194 424
-const float krMeterBoxLastY = krPanelRise + krBoxY;                     // 0x00571160 336
+const float krMeterBoxLastY = krBoxY + krPanelRise;                     // 0x00571160 336 (q28x: the second term is loaded first, 0x2AC980)
 const CVec4F kMeterCentreColour(0.25882354f, 0.37254903f, 0.5568628f, 1.0f); // 0x00407D30 66, 95, 142
 const CVec4F kMeterEdgeColour(0.36862746f, 0.53333336f, 0.7921569f, 1.0f); // 0x00407D40 94, 136, 202
 const CVec4F kMeterShadowColour(0.0f, 0.0f, 0.0f, 0.6f);                // 0x00407D50

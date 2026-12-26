@@ -31,45 +31,7 @@
 #include "track/series.h"
 #include "track/lapcounter.h"
 
-enum { kTourRounds = 5, kTourRaces = 8 };
-
-// The tournament derives from the I05 task interface (game: CTask, gamemodes/task.h, whose
-// slot 1 here returns a value). Deriving matters for the layout: the members start at +4
-// right after the base's vtable pointer, though the class holds __int64s.
-class CTaskBase
-{
-public:
-    virtual void Slot0() = 0;
-};
-
-class CTournament : public CTaskBase
-{
-public:
-    virtual void Slot0();               // 0x0002D7B0 reset (also slot 2)
-    virtual bool Slot1();               // 0x0002D880 start
-    virtual void Slot2();
-    virtual void Slot3();               // NullFunction
-    virtual void Slot4();               // NullFunction
-    virtual void Slot5();               // 0x0002D9F0 next race
-    virtual void Slot6();               // 0x0002DAB0 restart
-    virtual void Slot7();               // 0x0002D8F0 race finished
-
-    void LoadRace();                    // 0x0002DB60 (this on the stack, ret 4)
-
-    int   m_04;                         // +0x04
-    CgsID m_events[kTourRounds];        // +0x08
-    CgsID m_tracks[kTourRounds];        // +0x30
-    int   m_score[kTourRaces];          // +0x58 this race's score, by race
-    int   m_total[kTourRaces];          // +0x78
-    char  m_count[kTourRaces];          // +0x98
-    char  m_order[kTourRaces];          // +0xA0
-    char  m_lastOrder[kTourRaces];      // +0xA8
-    unsigned char m_round;              // +0xB0
-    unsigned char m_race;               // +0xB1
-    unsigned char m_numRounds;          // +0xB2
-    unsigned char m_numRaces;           // +0xB3
-    bool  m_started;                    // +0xB4
-};
+#include "track/racetasks.h"            // CTournament
 
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
@@ -87,8 +49,8 @@ __declspec(selectany) void *volatile g_linkEscapeTour[] = { &g_tourPairs };
 static inline int &RacerScore(CRacer *r) { return *(int *)((char *)r + 0x1768); }
 static inline char &RacerCount(CRacer *r) { return *((char *)r + 0x1758); }
 
-// FUNCTION: 0x0002d7b0
-void CTournament::Slot0()
+// q28x: slots 0 and 2 are both this and nothing else, so the linker keeps one body (the table has 0x2D7B0 twice).
+__forceinline void CTournament::Clear()
 {
     m_04 = 2;
     m_started = false;
@@ -109,6 +71,18 @@ void CTournament::Slot0()
     m_numRaces = 0;
 }
 
+// Stands in front of slot 0: behind slot 1 the linker kept this copy, at the wrong place.
+void CTournament::Slot2()
+{
+    Clear();
+}
+
+// FUNCTION: 0x0002d7b0
+void CTournament::Slot0()
+{
+    Clear();
+}
+
 // FUNCTION: 0x0002d880
 bool CTournament::Slot1()
 {
@@ -125,11 +99,6 @@ bool CTournament::Slot1()
     m_race = 0;
     m_started = true;
     return true;
-}
-
-void CTournament::Slot2()
-{
-    Slot0();
 }
 
 void CTournament::Slot3()

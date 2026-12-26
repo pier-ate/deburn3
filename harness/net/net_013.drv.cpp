@@ -1,4 +1,5 @@
 // Harness driver for src/net/net_013.cpp (with the real src/net/net_006.cpp as Receive).
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "net/netsession_min.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "lobby_vstubs.h"

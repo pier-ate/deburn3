@@ -195,7 +195,7 @@ void COnlineScreen3AC08C::Slot0()
             return;
         case 2:
             m_state = 2;
-            lobby->SelectRoom(m_04);
+            lobby->CLobbyClient::SelectRoom(m_04);
             return;
         case 1:
             OnlineListLobbyFailed(this);
@@ -224,7 +224,7 @@ void COnlineScreen3AC08C::Slot0()
         }
         if (m_count > 0 && g_game.input.MenuAccept(0)) {
             m_04 = m_entries[m_pos].id;
-            lobby->SelectRoom(m_04);
+            lobby->CLobbyClient::SelectRoom(m_04);
             m_state = 2;
             g_widgetMgr.m_w0D80.Release();
         } else {
@@ -257,7 +257,7 @@ void COnlineScreen3AC08C::Slot0()
             if (m_timer == 0) {
                 m_filled = 0;
                 m_timer = 0;
-                lobby->ListBuddies(OnlineListEntryCb, this);
+                lobby->CLobbyClient::ListBuddies(OnlineListEntryCb, this);
             }
         }
         break;

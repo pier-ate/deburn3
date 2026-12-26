@@ -46,11 +46,7 @@ bool EntityMgr_LoadRaceFlow();
 
 // C_vt_003A9510::OnMessage 0x167F50: callees owned by other TUs.
 #include "camera/flowblend.h"
-class C_vt_003A9510 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-};
+#include "race/flowstates.h"
 C_vt_003A9510 g_raceStateDummy;
 CState *volatile g_raceStatePtr = &g_raceStateDummy;
 extern "C" char g_flowRecordsStorage[0x1050 * 2];
@@ -219,23 +215,11 @@ void CStateMachine::Notify(int a, int b) { g_sink = a + b; g_fp(); }
 void CStateMachine::OnLeave(CState *, int b) { g_sink = b; g_fp(); g_fp(); }
 void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
 
-class C_vt_003A94F8 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-    CgsID m_prevId;
-};
 C_vt_003A94F8 g_stateDummy;
 extern int g_47A110;  // 0x47A12C is g_raceCamStep (above)  // g_47A100: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A10C: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A0D4: defined in src/race/race_003.cpp (tools/datadefs.py)
 extern const CStateEntry g_flowStateTable[1];
 extern const CStateEntry g_flowStateTable[];
 CB3World g_world;
-class C_vt_003AA0D8 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-    CgsID m_prevId;
-};
 C_vt_003AA0D8 g_stateDummy3;
 CState *volatile g_stateDummy3Ptr = &g_stateDummy3;
 // 0x146E0 CStateMachine::SetState (this and the id on the stack, arg in EDI, ret 0xC).

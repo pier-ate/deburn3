@@ -39,16 +39,7 @@ inline float RacerSpeed(const CRacer *r)
     return *(const float *)((const char *)r + 0x64);
 }
 
-class C_vt_003A964C : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-
-    void PickNext(CPlayerFlow *flow);   // 0x168D60 (this=ECX, flow=EAX)
-
-    float m_time;                       // +0x18 time since the last pick
-    float m_wait;                       // +0x1C time until the next pick
-};
+#include "race/flowstates.h"     // C_vt_003A964C
 
 // FUNCTION: 0x00168d60
 // Re-arms the pick timer from the watched racer's speed (2*speed clamped to 15..50, divided by the speed,

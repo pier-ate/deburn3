@@ -74,7 +74,7 @@ const CVec2 kFlagAnchor(64.0f, 368.0f);                                 // 0x004
 const CVec2 kBackAnchor(64.0f, 336.0f);                                 // 0x00407EC0
 const CVec2 kUpperRightAnchor(krRightLeft - 7.0f, 91.0f);               // 0x00407EC8 588
 const CVec2 kLowerRightAnchor(krRightLeft - 7.0f, 119.0f);              // 0x00407ED0 588
-const CVec2 kSlideAnchor(280.5f, krHelpShift + krHiddenRowInsetY);      // 0x00407ED8 442.5
+const CVec2 kSlideAnchor(280.5f, krHiddenRowInsetY + krHelpShift);      // 0x00407ED8 442.5 (q28x: the second term is loaded first, 0x2AD860)
 const CVec2 kAltAnchor(krRightLeft, 104.0f);                            // 0x00407EE0 595
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.

@@ -122,11 +122,10 @@ void CLobbyClient::ListBuddies(BuddyListCb cb, void *ctx)
     g_a8Esc[0] = (void *)cb;
     g_a8Esc[1] = ctx;
     g_a8Clob();
-    // esc363: storing this here gives the game's this=ECX (SAME) but 0xA4CB0 stays 198 (neutral): not kept.
 }
-// Virtual in the game (slot 37): address-taken, so it keeps the declared thiscall and callers load ECX.
-typedef void (CLobbyClient::*ListBuddiesFn)(CLobbyClient::BuddyListCb, void *);
-PIN_METHOD(CLobbyClient, ListBuddies, ListBuddiesFn);
+// Slot 37 of the lobby's table, which this harness does not build: exported, so it keeps the declared thiscall (q28x; PIN_METHOD would
+// take the address of a virtual function's thunk).
+#pragma comment(linker, "/EXPORT:?ListBuddies@CLobbyClient@@UAEXP6A_NHPBDHH_NPAX@Z2@Z")
 // 0x1BC150 CLobbyClient::SelectRoom: this=ECX, id on the stack, ret 4.
 int CLobbyClient::SelectRoom(int id)
 {

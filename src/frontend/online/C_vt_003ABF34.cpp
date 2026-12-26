@@ -313,9 +313,9 @@ void CB3OnlineLobbyPage::Slot0()
     switch (lobby->GetRequestStatus()) {
     case 2:
         if (m_state == 0xC) {
-            lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
+            lobby->CLobbyClient::GetGameParams(&At<SLobbyGameParams>(0x131C));
             At<int>(0x1330) |= 1;
-            lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+            lobby->CLobbyClient::SetGameParams(&At<SLobbyGameParams>(0x131C));
             if (g_widgetMgr.m_w0E70.m_active)
                 g_widgetMgr.m_w0E70.Func_CCC90();
             m_state = 0xD;
@@ -336,7 +336,7 @@ void CB3OnlineLobbyPage::Slot0()
                 g_widgetMgr.m_w0E70.Func_CCC90();
             if (At<char>(0x13A8)) {
                 At<char>(0x13A8) = 0;
-                lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+                lobby->CLobbyClient::SetGameParams(&At<SLobbyGameParams>(0x131C));
                 m_state = 0xD;
                 if (g_widgetMgr.m_w0E70.m_active)
                     g_widgetMgr.m_w0E70.Func_CCC90();
@@ -369,7 +369,7 @@ void CB3OnlineLobbyPage::Slot0()
         } else if (*((char *)&g_netSession + 0x9A56)) {
             *((char *)&g_netSession + 0x9A56) = 0;
             if (g_netSession.IsGameOwner()) {
-                lobby->GetGameInfo(&At<SLobbyGameInfo>(0x12E0));
+                lobby->CLobbyClient::GetGameInfo(&At<SLobbyGameInfo>(0x12E0));
                 int ping = OnlineAveragePing();
                 if (ping != At<int>(0x12F0)) {
                     At<int>(0x12F0) = ping;
@@ -388,7 +388,7 @@ void CB3OnlineLobbyPage::Slot0()
                     At<int>(0x1330) |= 2;
             }
             At<char>(0x13A8) = 0;
-            lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+            lobby->CLobbyClient::SetGameParams(&At<SLobbyGameParams>(0x131C));
             m_state = 0xD;
             if (g_widgetMgr.m_w0E70.m_active)
                 g_widgetMgr.m_w0E70.Func_CCC90();
@@ -425,9 +425,9 @@ void CB3OnlineLobbyPage::Slot0()
             if (g_widgetMgr.m_w0E70.m_active)
                 g_widgetMgr.m_w0E70.Func_CCC90();
             FeSetPrompt(2, g_textBank->strings[0x3A0], 0, false);
-            lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
+            lobby->CLobbyClient::GetGameParams(&At<SLobbyGameParams>(0x131C));
             At<int>(0x1330) &= ~1;
-            lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+            lobby->CLobbyClient::SetGameParams(&At<SLobbyGameParams>(0x131C));
         }
         BuildGameOptionsText();
         RebuildList();
@@ -1073,7 +1073,7 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     {
         SLobbyGameInfo info;
-        lobby->GetGameInfo(&info);
+        lobby->CLobbyClient::GetGameInfo(&info);
     }
     CFeListPos &list = At<CFeListPos>(0x1284);
     if (input->m_28 != 0) {
@@ -1100,31 +1100,31 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
                 m_state = 0x11;
                 return;
             case 1:
-                lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
+                lobby->CLobbyClient::GetGameParams(&At<SLobbyGameParams>(0x131C));
                 At<int>(0x1330) &= ~1;
-                lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+                lobby->CLobbyClient::SetGameParams(&At<SLobbyGameParams>(0x131C));
                 m_state = 0xD;
                 FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
                 At<int>(0x13A0) = 0x1E;
                 return;
             case 2:
-                lobby->GetGameInfo(&At<SLobbyGameInfo>(0x12E0));
-                lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
+                lobby->CLobbyClient::GetGameInfo(&At<SLobbyGameInfo>(0x12E0));
+                lobby->CLobbyClient::GetGameParams(&At<SLobbyGameParams>(0x131C));
                 At<int>(0x1330) &= ~1;
-                lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+                lobby->CLobbyClient::SetGameParams(&At<SLobbyGameParams>(0x131C));
                 m_state = 0xD;
                 FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
                 At<int>(0x13A0) = 0x23;
                 return;
             case 3: {
-                lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
+                lobby->CLobbyClient::GetGameParams(&At<SLobbyGameParams>(0x131C));
                 unsigned flags;
                 if (g_localPlayerKey.m_32)
                     flags = At<unsigned>(0x1330) & ~2u;
                 else
                     flags = At<unsigned>(0x1330) | 2u;
                 At<unsigned>(0x1330) = flags;
-                lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+                lobby->CLobbyClient::SetGameParams(&At<SLobbyGameParams>(0x131C));
                 m_state = 0xD;
                 FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
                 At<int>(0x13A0) = 0x4E;
@@ -1137,9 +1137,9 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
             case 5:
             {
                 SLobbyGameParams params;
-                lobby->GetGameParams(&params);
+                lobby->CLobbyClient::GetGameParams(&params);
                 params.m_params[2] &= ~1;
-                lobby->SetGameParams(&params);
+                lobby->CLobbyClient::SetGameParams(&params);
             }
                 m_state = 0xD;
                 FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
@@ -2199,7 +2199,7 @@ void CB3OnlineLobbyPage::UpdateHints()
 {
     SLobbyGameInfo info;
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    lobby->GetGameInfo(&info);
+    lobby->CLobbyClient::GetGameInfo(&info);
     if (g_widgetMgr.m_w0E70.m_active)
         return;
     if (m_state == 0xB)

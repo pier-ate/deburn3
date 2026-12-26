@@ -1,4 +1,5 @@
 // Harness driver for src/net/net_015.cpp. SortPlayerIds: `mov esi,0x572980; call` (0x1AA38).
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include <stdlib.h>
 #include "common/pin.h"
 #include "net/netsession_min.h"

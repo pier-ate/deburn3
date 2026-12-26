@@ -227,7 +227,7 @@ void COnlineScreen3ABE8C::Slot0()
             request.userA = &g_netSession;
             request.callbackB = NetSessionLobbyCallbackB;
             request.userB = &g_netSession;
-            lobby->Join(&request);
+            lobby->CLobbyClient::Join(&request);
             m_state = 1;
             return;
         }

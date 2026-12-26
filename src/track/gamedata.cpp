@@ -244,22 +244,7 @@ void CSeries::Score()
     } while (!sorted);
 }
 
-// The single-race task (vtable 0x003A987C, the I05 task at g_game+0x2E068): no stages, so
-// "next" and "restart" just leave. Slot 1 (0x29800) lives elsewhere; 2-4 and 7 are empty.
-class CSingleRace
-{
-public:
-    virtual void Slot0();
-    virtual void Slot1();               // 0x00029800
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual void Slot6();
-    virtual void Slot7();
-
-    int m_04;
-};
+#include "track/racetasks.h"            // CSingleRace
 
 // FUNCTION: 0x0002d780
 void CSingleRace::Slot0()

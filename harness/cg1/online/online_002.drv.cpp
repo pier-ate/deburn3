@@ -1,4 +1,5 @@
 // Harness driver for src/cg1/online/online_002.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "cg1/netclock.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "net/lobby_vstubs.h"

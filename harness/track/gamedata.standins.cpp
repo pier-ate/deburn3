@@ -33,21 +33,8 @@ void CRacer::Retire(int reason)
     g_s = reason;
 }
 
-// The single-race task's slot 1 (0x29800) and an instance for its vtable.
-class CSingleRace
-{
-public:
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual void Slot6();
-    virtual void Slot7();
-    int m_04;
-};
-void CSingleRace::Slot1() { g_fp(); }
+// An instance of the single-race task for its vtable.
+#include "track/racetasks.h"
 CSingleRace g_singleRace;
 
 // Address-taken in the game (see wave2-game-assets.md): stores through unknown pointers may change them.

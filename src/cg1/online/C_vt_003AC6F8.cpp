@@ -293,7 +293,7 @@ void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
 }
 
 
-// FUNCTION: 0x001b9480 ?Func_1B9480@CLobbyClient@@QAE_NHP6AXPAX@Z010H@Z
+// FUNCTION: 0x001b9480 ?Func_1B9480@CLobbyClient@@UAE_NHP6AXPAX@Z010H@Z
 // (Matches since escapesweep dropped &g_lobbyMsgCount from the driver's escape array: escaping it moved the first
 // SetHandler call's `0,lobby` pushes after the m_lobby/g_lobbyMsgCount stores.)
 // Opens the lobby connection: builds the tagged startup record, creates the library handle, registers

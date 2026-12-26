@@ -43,13 +43,7 @@ static const CgsID kState11      = 0xBA38E6DCA6D42A7Fui64;
 static const CgsID kState14      = 0xBA38E82B9CC11F7Fui64;
 static const CgsID kState16      = 0xBA38E63A96099FBFui64;
 
-class C_vt_003A9C3C : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-
-    static void Begin(CPlayerFlow *flow);   // 0x168B80 (flow=EAX)
-};
+#include "race/flowstates.h"     // C_vt_003A9C3C
 
 // FUNCTION: 0x00168a40
 void C_vt_003A9C3C::OnMessage(int msg, int context, int a, int b)

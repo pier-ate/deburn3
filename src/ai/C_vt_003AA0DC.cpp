@@ -31,11 +31,7 @@ static const CgsID kState11      = 0xBA38E6DCA6D42A7Fui64;
 static const CgsID kState14      = 0xBA38E82B9CC11F7Fui64;
 static const CgsID kState16      = 0xBA38E63A96099FBFui64;
 
-class C_vt_003AA0DC : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-};
+#include "race/flowstates.h"     // C_vt_003AA0DC
 
 // FUNCTION: 0x00168bf0
 // Watches the flow's own racer on ENTER (state 8 with m_b80 set), and maps the NOTIFY codes to camera states

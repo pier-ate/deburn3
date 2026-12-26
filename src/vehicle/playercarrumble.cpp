@@ -124,10 +124,9 @@ extern CVec4F g_gravity4;                                   // 0x0040A8A0 (0, -2
 bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
                          CVec4 *a, CVec4 *b, CVec4 *push);
 // p8x: that byte is g_app.debug.b12 (ResetDebugDisplay 0x116080 sets it at boot); as a global of its own it stayed 0 in our link.
-// .data read by 0x109EA0, 0 in the image, dumped from the running original (mvploop51 o3).
-// g1: not const, as above (dynamic initialisers 0x2B92A0, 0x2B9280).
-static float g_contactSlideImpulse = 1440000.0f;           // 0x005A538C
-static float g_contactRestSpin = 0.09f;                    // 0x005A3A94
+// (q28x) The two limits 0x109EA0 reads are vehicle_r366.cpp's constants (start-up functions 0x2B92A0, 0x2B9280), not copies of this file's own.
+extern const float krSkidMinSq;                          // 1200 squared
+extern const float krRestSpin2;                          // 0.3 squared
 int g_3EBF60 = -1;                                       // 0x003EBF60
 float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };   // 0x0041A4EC
 extern const float g_k39B2B0 = 0.35f;                    // 0x0039B2B0
@@ -227,7 +226,7 @@ __forceinline void CVtCar::BodyContactStep()
             vel.x = v.x; vel.y = v.y; vel.z = v.z;
             CarAt<float>(c, 0xBC) *= k;
         }
-    } else if (LengthSq(v) > g_contactSlideImpulse) {
+    } else if (LengthSq(v) > krSkidMinSq) {
         ((CCarEntity *)c)->ApplyImpulse(v, point);
     } else {
         float k;
@@ -255,7 +254,7 @@ __forceinline void CVtCar::BodyContactStep()
             || Abs(n.Dot(CarAt<CMatrix *>(c, 0x204)->row[0])) > 0.99f) {
             w *= 0.5f;
             if (0.3f > vel.w) {
-                if (g_contactRestSpin > LengthSq(CarAt<CVec4>(c, 0xD0)))
+                if (krRestSpin2 > LengthSq(CarAt<CVec4>(c, 0xD0)))
                     CarAt<char>(c, 0x20E) = 1;
             }
         }

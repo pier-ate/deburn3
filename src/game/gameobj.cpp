@@ -44,6 +44,13 @@
 #include "debug/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "race/playerflow.h"
+#include "race/flowstates.h"
+#include "ai/C_vt_003A9398.h"
+#include "ai/C_vt_003A94F4.h"
+#include "cg1/childgroup.h"
+#include "cg1/xinputpad.h"
+#include "track/series.h"
+#include "track/racetasks.h"
 #include "render/graphicsmgr.h"
 #include "gamemodes/modes007.h"
 #include <string.h>
@@ -91,56 +98,39 @@ CB3Game g_game;                        // 0x004A71A0, constructed by this TU's .
 extern CB3Game g_game;                 // 0x004A71A0
 #endif
 
-// Vtable addresses of the embedded objects (Xbox image addresses, defined by the classes' TUs).
-extern "C" const void *const vtbl_3A9044[];
+// The embedded objects' constructors run on their raw storage (q28x: they were stores of table addresses, so this file did not hold the
+// tables). VT remains for the classes whose table cannot stand here yet: the sixteen modes (their `return 1` / `return 4` slots are the
+// library functions 0x1E8760 / 0x1F30D0, which our link has as code of the original) and the ones that lack a slot's function.
+#define CONSTRUCT(off, T)   (reinterpret_cast<T *>(p + (off))->T::T())
 extern "C" const void *const vtbl_3A9048[];
 extern "C" const void *const vtbl_3A9154[];
 extern "C" const void *const vtbl_3A9170[];
 extern "C" const void *const vtbl_3A9280[];
 extern "C" const void *const vtbl_3A9384[];
-extern "C" const void *const vtbl_3A9398[];
-extern "C" const void *const vtbl_3A939C[];
 extern "C" const void *const vtbl_3A93BC[];
 extern "C" const void *const vtbl_3A93D0[];
 extern "C" const void *const vtbl_3A93E8[];
-extern "C" const void *const vtbl_3A94F4[];
-extern "C" const void *const vtbl_3A94F8[];
 extern "C" const void *const vtbl_3A94FC[];
-extern "C" const void *const vtbl_3A9510[];
 extern "C" const void *const vtbl_3A9514[];
 extern "C" const void *const vtbl_3A9528[];
-extern "C" const void *const vtbl_3A962C[];
-extern "C" const void *const vtbl_3A964C[];
 extern "C" const void *const vtbl_3A9650[];
 extern "C" const void *const vtbl_3A975C[];
 extern "C" const void *const vtbl_3A9770[];
-extern "C" const void *const vtbl_3A987C[];
 extern "C" const void *const vtbl_3A98A0[];
 extern "C" const void *const vtbl_3A99A8[];
 extern "C" const void *const vtbl_3A9AB8[];
-extern "C" const void *const vtbl_3A9ACC[];
-extern "C" const void *const vtbl_3A9AEC[];
-extern "C" const void *const vtbl_3A9B04[];
 extern "C" const void *const vtbl_3A9B18[];
 extern "C" const void *const vtbl_3A9C28[];
-extern "C" const void *const vtbl_3A9C3C[];
 extern "C" const void *const vtbl_3A9C40[];
-extern "C" const void *const vtbl_3A9D4C[];
 extern "C" const void *const vtbl_3A9D50[];
-extern "C" const void *const vtbl_3A9E5C[];
 extern "C" const void *const vtbl_3A9E7C[];
 extern "C" const void *const vtbl_3A9EA0[];
 extern "C" const void *const vtbl_3A9FA4[];
 extern "C" const void *const vtbl_3A9FB8[];
 extern "C" const void *const vtbl_3AA0C4[];
-extern "C" const void *const vtbl_3AA0D8[];
-extern "C" const void *const vtbl_3AA0DC[];
-extern "C" const void *const vtbl_3AA0E0[];
-extern "C" const void *const vtbl_3AA0F8[];
 extern "C" const void *const vtbl_3AA118[];
 extern "C" const void *const vtbl_3AA130[];
 extern "C" const void *const vtbl_3AA240[];
-extern "C" const void *const vtbl_3AAE18[];
 #define VT(off, id)     (*reinterpret_cast<const void *const **>(p + (off)) = vtbl_##id)
 
 // Raw field access for CB3Game members that are still padding in game/raceobj.h.
@@ -303,17 +293,17 @@ struct SVtBase
 struct SPadVtSlot : SVtBase
 {
     char pad[0x11C];
-    SPadVtSlot() { vt = vtbl_3A9B04; }
+    SPadVtSlot() { reinterpret_cast<CXInputPad *>(this)->CXInputPad::CXInputPad(); }
 };
 struct SPadVtBlock
 {
     SPadVtSlot pads[4];
     SPadVtBlock() : pads() {}
 };
-// The object at +0x2E070 (vtable 0x3A962C).
+// The race series at +0x2E070 (vtable 0x3A962C).
 struct STail2E070 : SVtBase
 {
-    STail2E070() { vt = vtbl_3A962C; }
+    STail2E070() { reinterpret_cast<CSeries *>(this)->CSeries::CSeries(); }
 };
 // The task object at +0x2CE68 (vtable 0x3A9E7C).
 struct STask2CE68
@@ -360,10 +350,10 @@ CB3Game *ConstructRaceObj(CB3Game *self)
     }
     reinterpret_cast<STask2CE68 *>(p + 0x2CE68)->STask2CE68::STask2CE68();
     VT(0x2D0F0, 3A9154);
-    VT(0x2D2C0, 3A9AEC);
-    VT(0x2D430, 3A9ACC);
-    VT(0x2D5F8, 3A939C);
-    VT(0x2D7C8, 3A9E5C);
+    CONSTRUCT(0x2D2C0, CChildGroup);
+    CONSTRUCT(0x2D430, CB3OnePlayerStage);
+    CONSTRUCT(0x2D5F8, CB3TwoPlayerSplitScreenStage);
+    CONSTRUCT(0x2D7C8, CB3OnlineStage);
     VT(0x2D9A0, 3A9770);
     VT(0x2D9EC, 3A9048);
     VT(0x2DA38, 3A9D50);
@@ -380,9 +370,9 @@ CB3Game *ConstructRaceObj(CB3Game *self)
     VT(0x2DE5C, 3A9EA0);
     VT(0x2DED0, 3A9280);
     VT(0x2DF44, 3A98A0);
-    VT(0x2E068, 3A987C);
+    CONSTRUCT(0x2E068, CSingleRace);
     reinterpret_cast<STail2E070 *>(p + 0x2E070)->STail2E070::STail2E070();
-    VT(0x2E0D0, 3AA0F8);
+    CONSTRUCT(0x2E0D0, CTournament);
     return self;
 }
 
@@ -401,20 +391,20 @@ static inline CTaskLink *TaskOf(CB3Game *race)
 CPlayerFlowStorage *CPlayerFlowStorage::Construct()
 {
     char *p = reinterpret_cast<char *>(this);
-    VT(0x0, 3AA0E0);
+    CONSTRUCT(0x0, CPlayerFlow);
     VT(0x70, 3A9514);
-    VT(0x100, 3A9D4C);
-    VT(0x120, 3A9C3C);
-    VT(0x138, 3A94F4);
-    VT(0x158, 3A9398);
-    VT(0x190, 3AA0DC);
-    VT(0x1A8, 3AA0D8);
-    VT(0x1C8, 3AAE18);
-    VT(0x1E0, 3A964C);
-    VT(0x200, 3A9510);
-    VT(0x218, 3A94F8);
-    VT(0x238, 3A9044);
-    VT(0x250, 3A9AEC);
+    CONSTRUCT(0x100, C_vt_003A9D4C);
+    CONSTRUCT(0x120, C_vt_003A9C3C);
+    CONSTRUCT(0x138, C_vt_003A94F4);
+    CONSTRUCT(0x158, C_vt_003A9398);
+    CONSTRUCT(0x190, C_vt_003AA0DC);
+    CONSTRUCT(0x1A8, C_vt_003AA0D8);
+    CONSTRUCT(0x1C8, C_vt_003AAE18);
+    CONSTRUCT(0x1E0, C_vt_003A964C);
+    CONSTRUCT(0x200, C_vt_003A9510);
+    CONSTRUCT(0x218, C_vt_003A94F8);
+    CONSTRUCT(0x238, C_vt_003A9044);
+    CONSTRUCT(0x250, CChildGroup);
     VT(0x2F0, 3A94FC);
     {
         char *q = p + 0x370;
@@ -439,12 +429,12 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
     VT(0x920, 3AA0C4);
     {
         char *q = p + 0x930;
-        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
+        reinterpret_cast<CChildGroup *>(q)->CChildGroup::CChildGroup();
         q += 0x50;
-        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
+        reinterpret_cast<CChildGroup *>(q)->CChildGroup::CChildGroup();
         q += 0x50;
-        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
-        *reinterpret_cast<const void *const **>(q + 0x50) = vtbl_3A9AEC;
+        reinterpret_cast<CChildGroup *>(q)->CChildGroup::CChildGroup();
+        reinterpret_cast<CChildGroup *>(q + 0x50)->CChildGroup::CChildGroup();
         q += 0x50;
     }
     VT(0xAB0, 3A9384);

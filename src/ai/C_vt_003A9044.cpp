@@ -27,11 +27,7 @@
 
 static const CgsID kStateDefault = 0xBA38E6DC828A38A1ui64;
 
-class C_vt_003A9044 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-};
+#include "race/flowstates.h"     // C_vt_003A9044
 
 // FUNCTION: 0x00168cf0
 // Plays the camera request passed in b, then returns to the default state on 0x0E.

@@ -119,7 +119,7 @@ const float krBarInnerTop = 94.0f - (krBarBoxRim + 15.0f);              // 0x005
 const float krRankDelay = krMessageFinish + 2.0f;                       // 0x0054FC44 3.77
 const float krSlotSwapSeconds = krSlotFadeInTime;                       // 0x0054FC0C 0.1
 const CVec2 kSlotPosA(0.0f, 0.0f), kSlotPosB(0.0f, 0.0f), kSlotPosC(0.0f, 0.0f), kSlotPosD(0.0f, 0.0f), kSlotPosE(0.0f, 0.0f), kSlotPosF(0.0f, 0.0f);
-const float krSlotInSeconds = krRankDelay + krSlotSwapSeconds;          // 0x0054FC30 3.87
+const float krSlotInSeconds = krSlotSwapSeconds + krRankDelay;          // 0x0054FC30 3.87 (q28x: the compiler loads the second term first, 0x267C00)
 const float krRankEmptyAt = krSlotInSeconds + krSlotFadeOutTime;        // 0x0054FC04 3.97
 const float krRankLastDone = krRankEmptyAt;                             // 0x0054FC14 3.97
 const float krBarFitWidth = krScreenRight - 30.0f;                      // 0x0054FBB8 580

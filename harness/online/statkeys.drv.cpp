@@ -1,4 +1,5 @@
 // Harness driver for src/online/statkeys.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/widgetmgr.h"
 #include "frontend/online/onlinefe.h"
 #include "net/netsession_min.h"

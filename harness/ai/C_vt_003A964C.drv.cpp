@@ -9,12 +9,7 @@
 
 extern const float g_k384208 = 1.5258789e-05f;   // 0x00384208 (core/rdataconst.h)
 
-class C_vt_003A964C : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-    float m_time, m_wait;
-};
+#include "race/flowstates.h"
 
 C_vt_003A964C g_state;
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0 (inside g_game)

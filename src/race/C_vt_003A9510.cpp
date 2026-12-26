@@ -67,11 +67,7 @@ extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 // notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState
 // with the state ids below); as a trap the flow stayed in the race state at a crash and the crash HUD's
 // reason bar never faded in (mvploop72).
-class C_vt_003A9510 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-};
+#include "race/flowstates.h"
 
 template <class T> static inline T &FlowAt(int base, int off) { return *(T *)((char *)base + off); }
 

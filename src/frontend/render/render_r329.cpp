@@ -39,8 +39,8 @@ float g_upArrowTextureX = 0.0f;                                         // 0x004
 float g_upArrowTextureY = 0.0f;                                         // 0x004A1D7C
 // A vector over a length: one reciprocal, two products, the result in a named local (the game's start-up code of the arrows' shares copies it).
 inline CVec2 OverLength(const CVec2 &v, float length) { float inv = 1.0f / length; CVec2 r; r.x = v.x * inv; r.y = v.y * inv; return r; }
-const float krArrowWidth = krArrowTextureWidth * 0.5f - 1.0f;           // 0x005723DC 15 the up and the down arrow
-const float krArrowSizeY = krArrowTextureHeight - 4.0f;                 // 0x0057244C 12
+const float krArrowWidth = g_sideArrowHeight;                           // 0x005723DC 15 the up and the down arrow: the side arrow turned (q28x: 0x2B4E60)
+const float krArrowSizeY = g_sideArrowWidth;                            // 0x0057244C 12 (0x2B4E80)
 const CTexRect kRightUV(g_sideArrowTextureX, g_sideArrowTextureY, g_sideArrowWidth, g_sideArrowHeight, 1.0f / krArrowTextureWidth, 1.0f / krArrowTextureHeight, TEX_NORMAL); // 0x005723F8 ? ? ? ?
 const CTexRect kPadArrowLeftUV(g_sideArrowTextureX, g_sideArrowTextureY, g_sideArrowWidth, g_sideArrowHeight, 1.0f / krArrowTextureWidth, 1.0f / krArrowTextureHeight, TEX_MIRROR_U); // 0x005723C0 ? ? ? ?
 const CTexRect kUpImageArea(g_upArrowTextureX, g_upArrowTextureY, krArrowWidth, krArrowSizeY, 1.0f / krArrowTextureWidth, 1.0f / krArrowTextureHeight, TEX_MIRROR_V); // 0x005723A8 ? ? ? ?

@@ -87,17 +87,7 @@ struct CNetRecQueue
 // ExtractRotationBytes (0x102CA0) is now defined in src (p437_mix).
 // 0x5A3900
 
-class CB3NetworkPlayer
-{
-public:
-    virtual bool Vfn00(const char *addr, int a28, int a4, int playerId, struct CNetRaceState *race);
-    virtual void Reset();
-    virtual char *Vfn02();
-    int  m_04, m_id;
-    char pad0c[8];
-    char m_addr[16];
-    int  m_24, m_28;
-};
+#include "net/networkplayer.h"
 CB3NetworkPlayer g_vtKeep;      // keeps the vtable (and Reset) alive
 
 // 0xFF090.. new targets

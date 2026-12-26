@@ -49,7 +49,7 @@ const float krMusicCentre = 0.0f;
 const float krMusicSub    = 0.14f;
 
 const int knMusicBlockSamples = 2048;
-const float krStreamBlockTime = (float)knMusicBlockSamples / 44.1f;     // 0x005A8A08 46.4399 milliseconds of 2048 samples
+extern const float krStreamBlockTime = (float)knMusicBlockSamples / 44.1f; // 0x005A8A08 46.4399 milliseconds of 2048 samples (read in audio_020.cpp)
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants411(float r) { return r * krMusicFront + r * krMusicRear + r * krMusicCentre + r * krMusicSub; }

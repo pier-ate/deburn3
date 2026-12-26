@@ -3166,4 +3166,23 @@ the section names .rdata$z / .data$z of core/pooldata.cpp; the reads sent to an 
 **7. Left**, by yield: the merge lists of docs/research/batches/q26x.md (named constants, vtables of the flow states at 0x3A9044-0x3AA344 that game/gameobj.cpp only names, data nobody reads, fourteen start-up sums whose operands stand the other way round although the source has the game's order: cause not known). When the source has them,
 the next question is the linker's own order: the hash blocks D and G need every name, K and S one file order.
 
+## q28x: start-up sums, tables that only stood as addresses, and a constant that must stay a number (2026-12-27)
+
+**1. The start-up sums are no tie, and "q26x" 7 read their order the wrong way round.** VC loads the SECOND term of a sum of two constants first in a start-up function: `krA = krB + krC` gives
+`movss xmm0, [krC]; addss xmm0, [krB]`, also in `a + b - c` and `(a + b) * k`. Evidence: the seven functions of widgets_007 come out crossed with its object alone behind 0 to 63 pad symbols, and exchanging
+the operands put all 15 right in one relink (0x267C00 0x298D00 0x29B860 0x2A2960 0x2A7860 0x2A7890 0x2AC980 0x2AD860 0x2B15F0 0x2B1740 0x2B1780 0x2B1800 0x2B1840 0x2B19C0 0x2B1A00). 0x267C00 was listed as a wrong
+variable; it is a crossed sum too.
+
+**2. A vtable we only name hides what its slots are.** The table 0x3AC6F8 of CLobbyClient stood in our netsession.obj with 21 `VfnNN` slots nobody defined, next to plain members with the real bodies. The harness masks the
+call `[eax + 8]` at 0xFC914, so CNetSession's frame function matched, while in a linked game the lobby's per-frame poll went to a stub. Check a table of ours slot by slot against the game's (names from the map).
+- The constructors run in place: `((T *)(self + off))->T::T()` compiles to the one store the game has (the base's store is dead). ConstructRaceObj 0x15790, CPlayerFlowStorage::Construct 0x15900 and CNetSession's 0xFC3D0 match with it.
+- A member that becomes virtual keeps its direct calls on an object (`g_netSession.m_lobby.F()`); through a pointer write `lobby->CLobbyClient::F()`.
+- The new empty, `return true` and forwarding slots are equal to functions elsewhere. Look in the link which copy the linker kept: defined in C_vt_003AC6F8.cpp and gamedata.cpp, the lobby's slots 7 and 14 and CSingleRace's slot 1 displaced the
+  game's copies 0x24BA0, 0x1213A0 and 0x29800; two equal slots of one class (CTournament 0 and 2) must stand next to each other.
+- In the harness a virtual callee no longer counts towards the four aligned callees of a provider (0xA4CB0: 0 -> 187, back to 0 with two other stand-ins aligned). Seen once.
+
+**3. A named constant in the first reader is not always right.** pad.cpp's CXInputPad::Init is the first reader of 0.2, 0.05, 0.9 and 0.1, and the game reads all four at pad.cpp's 0x3A69B4 to 0x3A69C4. With the names in it, about 20 functions
+of other files lose in the relink (0x132950, 0x13FE10, 0x14A710, 0x14B3D0, 0x16AFD0, 0x1B5000 itself), probably because a named value is ordered among the loads by its symbol's number and not as a literal (not traced). So
+our Init keeps numbers, and how the game's readers get that address is open. Test such a change with a relink; the harness shows nothing.
+
 

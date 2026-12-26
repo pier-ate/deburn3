@@ -239,7 +239,7 @@ void C_vt_003AB498::PlaceCursor()
     if (!m_cursor)
         m_cursor = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     CFeSpriteDef *frame = m_frame;
-    CVec2 size(frame->size.x - s_border.x, krWindowRowTotalHeight);
+    CVec2 size(frame->size.x - s_border.x, krTextSize + krLineGap);     // q28x: the number (0x3897A8), not the start-up constant 0x570FA0 (0xD0667)
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(frame->pos.x + s_border.x * 0.5f, m_cursorY);
     m_cursor->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);

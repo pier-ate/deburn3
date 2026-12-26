@@ -106,7 +106,8 @@ const float krHeadingY = krTableIndent * 3.0f;                          // 0x005
 const float krRowTableHeight = krScrollBarWidth * 3.0f;                 // 0x00571AD0 48
 const float krLapGoalSizeY = krRowHeight;                               // 0x00571BA4 32
 const float krRowFarX = krRowMarginX + kSelectedRowSize.x;              // 0x00571AE8 286
-const float krRowX = (krRowFarX + krRowMarginX) * 0.5f;                 // 0x00571AFC 158
+// (q28x) The sums below stand in this order because the compiler loads the second term of `a + b` first in a start-up function.
+const float krRowX = (krRowMarginX + krRowFarX) * 0.5f;                 // 0x00571AFC 158
 const float krTableBoxPosX = krRowMarginX + kSelectedRowSize.x + krScrollBarWidth; // 0x00571AD4 302
 const float krBoxWidth = krMenuPageRightEdge - krTableBoxPosX;          // 0x00571B74 308
 const float krBoxRise = krRowWidth - krIconGap * 3.0f;                  // 0x00571B10 232
@@ -116,9 +117,9 @@ const float krTextAreaExtentX = krBoxWidth - krTableIndent * 2.0f;      // 0x005
 extern const float krFirstX = krTableBoxPosX + krTableIndent;           // 0x00571AA8 317
 const CVec2 kTableIconSize(64.0f, 32.0f);                               // 0x004084C0
 const float krTrackBoxWidth = krTextAreaExtentX * krTrackNameShare;     // 0x00571BC8 111.2
-extern const float krSecondX = krTrackBoxWidth + krFirstX;              // 0x00571B94 428.2
+extern const float krSecondX = krFirstX + krTrackBoxWidth;            // 0x00571B94 428.2
 const float krVehicleNameExtentPixels = krTextAreaExtentX * krVehicleNameShare; // 0x00571B6C 111.2
-const float krThirdColumnLeftXInPixels = krVehicleNameExtentPixels + krSecondX; // 0x00571B64 539.4
+const float krThirdColumnLeftXInPixels = krSecondX + krVehicleNameExtentPixels; // 0x00571B64 539.4
 const float krTableThirdExtent = krTextAreaExtentX * (1.0f - krTrackNameShare - krVehicleNameShare); // 0x00571B9C 55.6
 const float krListIconMarginXPixels = krTableBoxPosX + krTableIndent;   // 0x00571B24 317
 const float krMedalPixelWidth = krTextAreaExtentX * krGoalIconShare;    // 0x00571AF4 27.8
@@ -126,9 +127,9 @@ const CVec2 kGoalIconSize(18.0f, 18.0f);                                // 0x004
 const CVec4F kGoalIconColour(1.0f, 1.0f, 1.0f, 1.0f);                   // 0x004084D0
 const CVec4F kGoalShadowColour(0.0f, 0.0f, 0.0f, 1.0f);                 // 0x004084E0
 const CVec4F kTableIconColour(1.0f, 1.0f, 1.0f, 0.0f);                  // 0x004084F0
-const float krGoalNameEdgeX = krMedalPixelWidth + krListIconMarginXPixels; // 0x00571BEC 344.8
+const float krGoalNameEdgeX = krListIconMarginXPixels + krMedalPixelWidth; // 0x00571BEC 344.8
 const float krTableDescriptionBreadth = krTextAreaExtentX * krGoalTextShare; // 0x00571BB0 222.4
-const float krTickEdgeX = krTableDescriptionBreadth + krGoalNameEdgeX;  // 0x00571B34 567.2
+const float krTickEdgeX = krGoalNameEdgeX + krTableDescriptionBreadth;  // 0x00571B34 567.2
 const float krGoalTickFullWidth = krTextAreaExtentX * (1.0f - krGoalIconShare - krGoalTextShare); // 0x00571BD8 27.8
 const float krUnderlineExtent = krTextAreaExtentX + krTableMargin;      // 0x00571BE4 288
 const float krOutWindow = krGoalIconShare * 3.0f;                       // 0x00571B3C 0.3
@@ -140,9 +141,9 @@ const float krInvWaitLength = 1.0f / krHoldTime;                        // 0x005
 const float krInvInSpan = 1.0f / krLapInDuration;                       // 0x00571B20 3.33333
 const float krInversePulseLength = 1.0f / krGlowTime;                   // 0x00571BAC 0.833333
 const float krTrackFadeDone = krOutWindow;                              // 0x00571B78 0.3
-const float krHoldFinish = krHoldTime + krTrackFadeDone;                // 0x00571B7C 1.5
+const float krHoldFinish = krTrackFadeDone + krHoldTime;               // 0x00571B7C 1.5
 const float krInEnd = krLapInDuration;                                  // 0x00571ADC 0.3
-const float krPulseEnd = krGlowTime + krInEnd;                          // 0x00571B48 1.5
+const float krPulseEnd = krInEnd + krGlowTime;                         // 0x00571B48 1.5
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 // (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.

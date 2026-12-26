@@ -64,7 +64,7 @@ const float krTablePixelWidth = krTilePixels * 34.0f;                   // 0x005
 const float krTableFullHeight = krTilePixels * 16.0f;                   // 0x0056EA4C 256
 const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x004053B0 320
 const float krTextSpan = 512.0f - krTilePixels;                         // 0x0056EA84 496
-const CVec2 kScrollBarOriginPixels(krTablePixelWidth + krListX + 8.0f, krGameListAnchorYInPixels); // 0x0056EA90 600 112
+const CVec2 kScrollBarOriginPixels(krListX + krTablePixelWidth + 8.0f, krGameListAnchorYInPixels); // 0x0056EA90 600 112 (q28x: the second term is loaded first, 0x298D00)
 const float krSessionScrollTrackFullHeight = krTableFullHeight;         // 0x0056EACC 256
 const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x004053B8
 extern const CVec2 kPanelAnchor(64.0f, 112.0f);                         // 0x004053C0

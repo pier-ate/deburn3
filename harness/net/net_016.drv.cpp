@@ -1,4 +1,6 @@
 // Harness driver for src/net/net_016.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
+// (q28x: the lobby's other slots are never called here)
 #include "common/pin.h"
 #include "net/netsession_min.h"
 

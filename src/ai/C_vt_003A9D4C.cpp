@@ -24,13 +24,7 @@
 #include "core/consts/fardistance.h"
 #include "cg1/statemachine.h"
 
-class C_vt_003A9D4C : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-
-    CgsID m_next;                       // +0x18
-};
+#include "race/flowstates.h"     // C_vt_003A9D4C
 
 static const CgsID kNextDefault = 0xBA38E6DC828A38A1ui64;
 static const CgsID kNext0F      = 0xBA38E6DCF8C737FFui64;

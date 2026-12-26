@@ -3,27 +3,7 @@
 #include "game/raceobj.h"
 #include "track/lapcounter.h"
 
-// The tournament derives from the I05 task interface (game: CTask, gamemodes/task.h, whose
-// slot 1 here returns a value). Deriving matters for the layout: the members start at +4
-// right after the base's vtable pointer, though the class holds __int64s.
-class CTaskBase
-{
-public:
-    virtual void Slot0() = 0;
-};
-
-class CTournament : public CTaskBase
-{
-public:
-    virtual void Slot0();
-    virtual bool Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual void Slot6();
-    virtual void Slot7();
-};
+#include "track/racetasks.h"
 
 CTournament g_tournament;
 volatile int g_sink;

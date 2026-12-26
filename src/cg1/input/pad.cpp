@@ -22,7 +22,6 @@ extern const float g_k3A69D0 = 65535.0f;                 // 0x003A69D0
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants539(float r) { return r * krStickMaximum + r * krStickDeadZone; }
 
-
 // FUNCTION: 0x001b5000
 void CXInputPad::Init()
 {
@@ -33,11 +32,13 @@ void CXInputPad::Init()
         m_value[i] = 0.0f;
     }
     memset(&m_feedback, 0, sizeof(m_feedback));
+    // The game loads 0x3A69B4 .. C4 here. Names instead of the numbers made 20 functions of other files that read 0.9, 0.2, 0.1 or 0.05
+    // (0x132950, 0x13FE10, 0x14A710, ..) and this one differ in the whole-program link (p576; measured again in q28x).
     m_pressThreshold = 0.2f;
     m_buttonMax = 0.95f;
     m_buttonMin = 0.05f;
     m_triggerMax = 0.9f;
-    m_triggerMin = 0.1f;   // game loads 0x3A69C4/0x3A69B4; referencing them made the final link differ (p576)
+    m_triggerMin = 0.1f;
     m_stickMax = 0.9f;
     m_stickDeadZone = 0.2f;
     m_ports = NULL;

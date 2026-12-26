@@ -38,12 +38,7 @@
 // ==== end datadefs ====
 
 // A flow state (vtable 0x003AA0D8): remembers the state to return to and answers a few notifications.
-class C_vt_003AA0D8 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-    CgsID m_prevId;                     // +0x18
-};
+#include "race/flowstates.h"
 
 // FUNCTION: 0x00168170
 void C_vt_003AA0D8::OnMessage(int msg, int context, int a, int b)

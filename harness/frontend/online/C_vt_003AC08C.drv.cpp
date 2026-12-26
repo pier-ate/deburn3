@@ -40,8 +40,10 @@ bool CInput::MenuAccept(char player)
 static void __fastcall ScInMenuSink(int a, int b) { g_scInSink[20] = a + b; g_scInClob2(); }
 PIN_FUNC(ScInMenuSink);
 bool CInput::MenuBack(char player) { g_scInSink[16] = player; ScInMenuSink(1, (int)this); return g_scInSink[17] != 0; }
-bool CInput::MenuUp(char player) { g_scInSink[16] = player; ScInMenuSink(2, (int)this); return g_scInSink[18] != 0; }
-bool CInput::MenuDown(char player) { g_scInSink[16] = player; ScInMenuSink(3, (int)this); return g_scInSink[19] != 0; }
+// ALIGN_NEED here and in MenuDown (q28x): 0xA4CB0 is a provider (aligned frame) and needs four callees with an aligned object; the two lobby
+// slots no longer count since they are virtual.
+bool CInput::MenuUp(char player) { ALIGN_NEED(); g_scInSink[16] = player; ScInMenuSink(2, (int)this); return g_scInSink[18] != 0; }
+bool CInput::MenuDown(char player) { ALIGN_NEED(); g_scInSink[16] = player; ScInMenuSink(3, (int)this); return g_scInSink[19] != 0; }
 bool CInput::MenuPressed10(char player) { g_scInSink[16] = player; ScInMenuSink(4, (int)this); return g_scInSink[21] != 0; }
 
 void COnlineScreen3AC08C::Slot1() {}

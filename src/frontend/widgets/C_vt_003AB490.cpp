@@ -84,10 +84,11 @@ extern const float krHeadingTextInsetY = krBandHeight + krArrowPixelInset; // 0x
 extern const float krBarTitleOutY = -krTitlePanelWidth;                 // 0x005707EC -176
 extern const float krBarTitleSlidePixels = krTitlePanelWidth;           // 0x005707B0 176
 const float krTitleTop = krScreenLeft;                                  // 0x00570748 0
-const float krOutNameTopY = krHeadingTextInsetY + krBarTitleOutY - krTitleTextSize * 0.4f; // 0x00570798 -152
+// (q28x) The compiler loads the second term of a sum first in a start-up function (0x2A7860, 0x2A7890).
+const float krOutNameTopY = krBarTitleOutY + krHeadingTextInsetY - krTitleTextSize * 0.4f; // 0x00570798 -152
 const CVec2 kTitlePanelSize(136.0f, 176.0f);                            // 0x00407240
 const CVec4F kTitlePanelColour(1.0f, 1.0f, 1.0f, 0.5f);                 // 0x00407250
-const float krHiddenArrowTop = krHeadingTextInsetY + krBarTitleOutY - krTitleTextSize * 0.5f; // 0x005707A8 -158
+const float krHiddenArrowTop = krBarTitleOutY + krHeadingTextInsetY - krTitleTextSize * 0.5f; // 0x005707A8 -158
 const float krTitleBackExtent = krMenuTotalWidth;                       // 0x005707F4 640
 const float krPageSizeY = krLayoutSizeY;                                // 0x00570774 480
 const float krPanelX = krMenuPageRightEdge;                             // 0x00570710 610

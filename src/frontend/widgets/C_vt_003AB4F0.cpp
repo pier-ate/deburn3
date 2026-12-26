@@ -65,7 +65,7 @@ extern const CTexRect kHelpRowArea(0.0f, krBodyRows / 32.0f, krLayoutColumns / 6
 extern const CTexRect kFadeUpperShadeRegion(0.0f, krBodyTopRow / 32.0f, krLayoutColumns / 64.0f, (krBodyTopRow + 2.0f) / 32.0f); // 0x0056FD30 ? ? ? ?
 extern const CTexRect kBottomFadeArea(0.0f, krContentTextRows / 32.0f, krLayoutColumns / 64.0f, (krContentTextRows + 2.0f) / 32.0f); // 0x0056FE08 ? ? ? ?
 const CTexRect kBackdropMiddleRect(0.0f, krFadeRow / 32.0f, krLayoutColumns / 64.0f, (krBoxLines + krFadeRow) / 32.0f); // 0x0056FD68 ? ? ? ?
-const float krBoxY = krHelpBarRowHeight + krTitleBarHeight;             // 0x0056FD0C 96
+const float krBoxY = krTitleBarHeight + krHelpBarRowHeight;             // 0x0056FD0C 96 (q28x: the second term is loaded first, 0x2A2960)
 const float krBoxSizeY = krLayoutSizeY - krBoxY * 2.0f;                 // 0x0056FD54 288
 const float krBoxFullHeightOnScreen = krLayoutSizeY - krTitleBarHeight * 2.0f; // 0x0056FE04 352
 const float krInvFadeWindow = 1.0f / krFlashTime;                       // 0x0056FDCC 2.5

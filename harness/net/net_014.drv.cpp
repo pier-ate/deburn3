@@ -1,4 +1,5 @@
 // Harness driver for src/net/net_014.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "common/pin.h"
 #include "net/netsession_min.h"
 #include "lobby_vstubs.h"

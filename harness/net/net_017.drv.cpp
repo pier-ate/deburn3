@@ -1,4 +1,5 @@
 // Harness driver for src/net/net_017.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // - NetAllPlayersFinished: `call; test al,al` (0x6A921 and nine more).
 // - CRecentPlayers::Add: this=ESI (session+0x9970), name=EDI (0xFD5F4), no result.
 #include <string.h>

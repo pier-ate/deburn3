@@ -56,6 +56,7 @@ __declspec(selectany) void *volatile g_linkEscapeNetScreen[] = { &g_activeScreen
 #include "cg1/xnetlink.h"
 #include "cg1/netconn.h"
 #include "net/netmsg.h"
+#include "net/networkplayer.h"
 
 #include "cg1/netclock.h"
 
@@ -145,11 +146,6 @@ struct SListenerSlot32View
     virtual void HostChanged(int oldHost, int newHost);
 };
 
-// The original vtable addresses (0x3AC7CC link, 0x3AC6F8 lobby, 0x3AC6E8 player record).
-extern "C" const void *const vtbl_3AC7CC[];
-extern "C" const void *const vtbl_3AC6F8[];
-extern "C" const void *const vtbl_3AC6E8[];
-
 class __single_inheritance Unk;
 struct SVehicleFlags { SVehicleFlags *Func_1A9C40(); };
 void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callback)());
@@ -167,14 +163,15 @@ __declspec(noinline) SNetMsgEntry::SNetMsgEntry() { }
 // The session constructor body, from the static initialiser 0x2B7CD0 (this=EBX): the vtables of the Xbox
 // Live link (+0x92A8) and the lobby client (+0x937C), then each of the 8 player records (+0x9A60, 0x4DB0
 // bytes): its vtable and the constructor loop over its 24 message entries (+0x3B70).
+// (q28x: the three classes' constructors run in place, so this file holds the tables 0x3AC7CC, 0x3AC6F8 and 0x3AC6E8.)
 CNetSession *CNetSession::Func_FC3D0()
 {
     char *self = (char *)this;
-    *(const void *const **)(self + 0x92A8) = vtbl_3AC7CC;
-    *(const void *const **)(self + 0x937C) = vtbl_3AC6F8;
+    ((CXNetLink *)(self + 0x92A8))->CXNetLink::CXNetLink();
+    ((CLobbyClient *)(self + 0x937C))->CLobbyClient::CLobbyClient();
     char *rec = self + 0x9A60;
     for (int n = 8; n != 0; n--) {
-        *(const void *const **)rec = vtbl_3AC6E8;
+        ((CB3NetworkPlayer *)rec)->CB3NetworkPlayer::CB3NetworkPlayer();
         func_00011000((Unk *)(rec + 0x3B70), 0xC0, 0x18, (void (Unk::*)())&SVehicleFlags::Func_1A9C40);
         rec += 0x4DB0;
     }
@@ -396,7 +393,7 @@ void CNetSession::Func_FC710()
     for (int i = 0; i < m_numPlayers; i++)
         if (m_players[i])
             m_players[i]->Func_101C90();
-    m_lobby.Vfn02();
+    m_lobby.UpdateState();
     CBuddyClient *buddy = (CBuddyClient *)((char *)this + 0x984C);
     if (buddy->m_created && buddy->m_ref) {
         BuddyApiFlush(buddy->m_ref);
@@ -452,13 +449,6 @@ struct SD3DWaitView
 void __cdecl Crt_2425D0(void *p);                       // 0x002425D0
 void __cdecl Crt_214820(void *p);                       // 0x00214820
 
-// The slots called on CNetPlayer (slot 1: release) and the session's transport (slot 0: Disconnect).
-struct CB3NetworkPlayer
-{
-    virtual void Slot0() = 0;
-    virtual void Release() = 0;
-};
-
 // FUNCTION: 0x000fc9f0
 // Tears the session down: frees the lobby and player buffers, releases players, closes the peer
 // link (retrying until it closes), destroys the buddy client, disconnects the transport and
@@ -477,7 +467,7 @@ void CNetSession::Func_FC9F0()
     for (int i = 0; i < m_numPlayers; i++) {
         CB3NetworkPlayer *player = (CB3NetworkPlayer *)m_players[i];
         if (player)
-            player->Release();
+            player->Reset();
     }
     bool linkClosed;
     do {
