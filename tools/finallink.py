@@ -407,9 +407,32 @@ def coff_externs(path):
     return out
 
 
+# (p6x) Library functions some native object references although the image shows no such call. The four SetTextureState_*
+# keep their stdcall form in the game (0x3553F0, 0x355500, 0x355570, 0x3555C0) and are called only by D3D's own CIL code:
+# RenderWare was compiled with D3D8.h, whose inline D3DDevice_SetTextureStageState (line 1948 on) names them.
+# XVoiceCreateMediaObjectEx (0x369C87) is called at 0x24F931 / 0x24F958 by localtalker.obj of the XVOICE QFE 4 the game was
+# linked with; the QFE 1 in our XDK does not call it, and 0x551 bytes of XPP were missing.
+LIBRARY_REFS = ["_D3DDevice_SetTextureState_TexCoordIndex@8", "_D3DDevice_SetTextureState_BumpEnv@12",
+                "_D3DDevice_SetTextureState_BorderColor@8", "_D3DDevice_SetTextureState_ColorKeyColor@8",
+                "_XVoiceCreateMediaObjectEx@28"]
+# (p6x) The library sections in the order of the original image: the linker creates sections in the order it meets them,
+# so empty ones in the first object fix it (ours had XNET in front of XONLINE).
+LIBRARY_SECTIONS = [".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D", "XGRPH", "XPP"]
+
+EXPORT_DIRECTIVE = re.compile(rb'[-/]EXPORT:"?([?\w@$]+)"?,DATA', re.I)
+
+
+def exported_by(path):
+    """(p6x) Data an object exports through its own linker directives (`#pragma comment(linker, "/EXPORT:..,DATA")` of the
+    data stand-ins). /SUBSYSTEM:XBOX ignores exports, so the snapshot's link sees these names escape and ours did not."""
+    out = [n.decode("latin-1") for n in EXPORT_DIRECTIVE.findall(open(path, "rb").read())]
+    return [n if n.startswith("?") else "_" + n for n in out]
+
+
 def read_snapshot(snap):
     """(p2x) A finished ltcgfull run's link.rsp -> (object paths in link order, CIL-library member objects, names the
-    link must treat as referenced by native code: the /EXPORT list plus nativerefs.obj / nativepins.obj)."""
+    link must treat as referenced by native code: the /EXPORT list, the objects' own export directives (p6x), and
+    nativerefs.obj / nativepins.obj)."""
     objs, members, refs, seen_support = [], [], [], False
     for line in open(os.path.join(snap, "link.rsp")):
         u = line.strip().strip('"')
@@ -430,6 +453,8 @@ def read_snapshot(snap):
     missing = [o for o in objs + members if not os.path.exists(o)]
     if missing:
         sys.exit(f"snapshot {snap}: {len(missing)} objects are gone, e.g. {missing[0]}")
+    for o in objs:
+        refs += exported_by(o)
     return objs, members, list(dict.fromkeys(refs))
 
 
@@ -442,7 +467,7 @@ def main():
     ap.add_argument("--init-cut", type=lambda s: int(s, 0), default=0, metavar="BYTES",
                     help="(p2x) leave out the last BYTES of the initialiser blob: src's own initialisers stand in front "
                          "of it a second time, and with --data-at-orig .rdata must not start behind the original's "
-                         "address (the pad step prints the number to give)")
+                         "address. (p6x) only a first value: the pad step takes off more by itself when needed")
     ap.add_argument("--no-init-blob", dest="init_blob", action="store_false",
                     help="don't carry the original .CRT$XCU initialiser bodies over (only src's initialisers remain; "
                          "pointers into the original bodies are zeroed, as in mvplink)")
@@ -466,6 +491,9 @@ def main():
                     help="esc64 measurement: compile the src files whose path contains one of these substrings with "
                          "-DB3_MVP, so their MVP-only drafts replace the blobs (also turns on those files' other "
                          "MVP-only code); use with a private --obj-root")
+    ap.add_argument("--fill-missing", action="store_true",
+                    help="(p6x) measuring aid: int3 bytes stand in for each game function the link does not emit, so "
+                         "that the functions behind it are compared at their own addresses")
     ap.add_argument("--snapshot", default=None, metavar="DIR",
                     help="(p2x) link a finished ltcgfull run's objects, in its order and with its library members and "
                          "native references (see the docstring); implies --relink")
@@ -488,6 +516,7 @@ def main():
     # back in here (and failed with --init-blob: INIT is (0, 0) below). The final link's data is the file's own.
     mvplink.xcu_snapshot_path = lambda: os.path.join(OUT, "no_xcu_snapshot.bin")
     mvplink.LIBS = LIBS
+    mvplink.ENTRY = []          # (p6x) the subsystem's default entry, not /ENTRY: see mvplink.ENTRY
     if a.init_blob:
         mvplink.INIT = (0, 0)   # keep pointers to the initialiser bodies: they are carried over as a blob here
     # esc64: B3_FINAL_DRAFTS builds the NONMATCHING drafts that are kept out of the harness (B3_MVP / #if 0
@@ -536,6 +565,12 @@ def main():
     if a.snapshot:
         # ltcgfull's object order is part of its result (alignment walk, symbol-number ties): take it as it stands
         snap_objs, cil, refs = read_snapshot(ltcgfull.OUT)
+        refs = list(dict.fromkeys(refs + LIBRARY_REFS))
+        # (p6x) in the game D3D's lazy.obj and shadersnapshot.obj (0x357930) lie in front of mphal.obj (0x359D93)
+        hal = [o for o in cil if o.endswith("__mphal.obj")]
+        at = next((i for i, o in enumerate(cil) if o.endswith("__shadersnapshot.obj")), None)
+        if hal and at is not None and cil.index(hal[0]) < at:
+            cil.insert(at, cil.pop(cil.index(hal[0])))
         norm = lambda p: os.path.normcase(os.path.abspath(p))
         ours = {norm(o): o for o in src_objs}
         src_objs = [ours.get(norm(o), o) for o in snap_objs]
@@ -605,7 +640,9 @@ def main():
     orderf = os.path.join(OUT, "order.txt")
     with open(orderf, "w") as f:
         f.write("\n".join(order_name(s) for s in order) + "\n")
-    extra_args = multi + ([] if a.no_order else [f"/ORDER:@{orderf}"])
+    # (p6x) /OPT:ICF as a switch of its own: it also folds equal read-only data COMDATs, the one /OPT:REF implies only
+    # functions. The game has one copy of the inverse DCT's constants (0x2D46E0), XMV was 0x88 bytes too long without it
+    extra_args = multi + ["/OPT:ICF"] + ([] if a.no_order else [f"/ORDER:@{orderf}"])
 
     blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut)
     # the kernel thunk table keeps first-reference order: one discardable object referencing every __imp_ in the
@@ -614,6 +651,8 @@ def main():
     si = imp.section(".idref", bytes(4 * len(blobs.thunks)), 0x40 | 0x40000000 | 0x02000000)
     for i, t in enumerate(blobs.thunks):
         imp.reloc(si, 4 * i, "__imp_" + blobs.ords[t & 0xFFFF])
+    for n in LIBRARY_SECTIONS:
+        imp.section(n, b"", Coff.CODE & ~0x00F00000 | Coff.align_flag(1))
     imports = os.path.join(OUT, "imports.obj")
     imp.write(imports)
     aliases, traps, zeros, why, bad = {}, {}, {}, {}, set()
@@ -665,7 +704,8 @@ def main():
         sup = []
         if traps:
             tc = Coff()
-            ti = tc.section(".text", b"\xcc" * (len(traps) + 15 & ~15), Coff.CODE)
+            # (p6x) in .text$yb, behind every other .text: in .text it stood between the game and XAPILIB
+            ti = tc.section(".text$yb", b"\xcc" * (len(traps) + 15 & ~15), Coff.CODE)
             for i, n in enumerate(sorted(traps)):
                 tc.symbol(n, ti, i)
             sup = [os.path.join(OUT, "mvp_traps.obj")]
@@ -707,7 +747,22 @@ def main():
             names += [s] + twins
             inorder |= set(twins)
             folded += [(s, t) for t in twins]
-        if folded:
+        if a.fill_missing:
+            # (p6x) int3 bytes in the place of each game function the link did not emit, so that what follows keeps its
+            # address. Plain bytes and not the original's code: a blob's calls would pin its callees' conventions
+            ends, fc = dict(gfuncs), Coff()
+            gone = [va for va in sorted(src_va) if va in ends and src_va[va] not in syms]
+            for va in gone:
+                body = b"\xcc" * (ends[va] - va - 4) + struct.pack("<I", va)        # unique, or ICF folds two of a size
+                fc.symbol(f"_fill_{va:08x}", fc.section(".text", body, Coff.CODE, comdat=2), 0)
+                names.insert(names.index(src_va[va]), f"_fill_{va:08x}")
+            fi = fc.section(".idref", bytes(4 * len(gone)), 0x40 | 0x40000000 | 0x02000000)
+            for i, va in enumerate(gone):
+                fc.reloc(fi, 4 * i, f"_fill_{va:08x}")
+            sup.append(os.path.join(OUT, "fillers.obj"))
+            fc.write(sup[-1])
+            print(f"fillers: {len(gone)} functions the link did not emit: {' '.join(hex(v) for v in gone)}", flush=True)
+        if folded or a.fill_missing:
             with open(orderf, "w") as f:
                 f.write("\n".join(order_name(s) for s in names) + "\n")
             rc, log, unres, dups, ok = mvplink.link([imports] + game_objs + rest + init + sup + [stub], link_aliases,
@@ -726,12 +781,23 @@ def main():
             print(f"pad {k}: .rdata at {rd_ours:#x} (original {rd_orig:#x}), .text$ya pad {pad:#x}", flush=True)
             if rd_ours == rd_orig:
                 break
+            cut = 0
             if pad + rd_orig - rd_ours < 0:
-                print("  .rdata is already past the original's address: no pad can fix it"
-                      + (f"; run again with --init-cut {a.init_cut - (pad + rd_orig - rd_ours):#x}" if a.init_blob
-                         else ""), flush=True)
-                break
-            pad += rd_orig - rd_ours
+                region = next((r for r in blobs.regions if r["name"] == "xcu_init"), None)
+                if region is None or not traps:
+                    print("  .rdata is already past the original's address: no pad can fix it", flush=True)
+                    break
+                # (p6x) shorten the initialiser blob by the missing bytes instead of asking for another run; the pad takes
+                # up the rounding, and the initialiser table's entries for the bodies cut off go to a trap byte
+                cut = (rd_ours - rd_orig - pad + 0xFF) & ~0xFF
+                a.init_cut += cut
+                region["end"] -= cut
+                link_aliases.update({f"_f_{r[2]:08x}": sorted(traps)[0] for r in blobs.relocs
+                                     if region["end"] <= r[2] < region["end"] + cut})
+                blobs.relocs = [r for r in blobs.relocs if not region["end"] - 4 < r[0] < region["end"] + cut]
+                blobs.build(extra | blob_vas | {int(t[3:], 16) for t in aliases.values() if t.startswith(("_f_", "_d_"))})
+                print(f"  .rdata is past the original's address: init-cut is now {a.init_cut:#x}", flush=True)
+            pad += rd_orig - rd_ours + cut
             pc = Coff()
             pc.section(".text$ya", b"\xcc" * pad, Coff.CODE & ~0x00F00000 | Coff.align_flag(16))
             padobj = os.path.join(OUT, "textpad.obj")

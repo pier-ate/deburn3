@@ -2548,8 +2548,8 @@ XPP -0x554, XON_RD +0x58, .XTLID -0x20. DOLBY and .data1 equal. XNET comes befor
 | 0xA66A0 | not emitted | its caller names it `Activate@C_vt_003ABFA4`, the body is `Activate@COnlineScreen3ABFA4` |
 | 0x43EC0 0x16C370 0x16C390 | not emitted | the only callers, 0x2C640 and 0x16C4B0, use a second body (DrawRoadStrip in track_002.cpp, GetFreeSpace / GetCoverValue in ai_014.cpp) |
 | 0xFC3D0 0x1A9930 0x1A99F0 | not emitted | constructors; the start-up blob calls the first two, 0x1A9930 the third; they come with item 5 |
-| 0x10FC30 0x11A7B0 0x11A7E0 | not emitted | expanded in their callers 0x113960, 0x11ECF0, 0x11FFA0, which therefore differ; cause open |
-| 0x33130 0x33740 0x3C390 0x3D500 0x3D620 0x3D890 0x42BC0 0x1891F0 0x151D0 0x1C9200 0x1C92C0 | differ | cause open: right in ltcgfull, and still right in a relink of it with /OPT:REF. Defining the RenderWare globals in the blob object instead of through a linker alias changed nothing |
+| 0x10FC30 0x11A7B0 0x11A7E0 | not emitted | expanded in their callers 0x113960, 0x11ECF0, 0x11FFA0, which therefore differ; found: /ENTRY on our command line, see "p6x" |
+| 0x33130 0x33740 0x3C390 0x3D500 0x3D620 0x3D890 0x42BC0 0x1891F0 0x151D0 0x1C9200 0x1C92C0 | differ | found: two unfaithful options of the link, see "p6x". Right in ltcgfull, and still right in a relink of it with /OPT:REF. Defining the RenderWare globals in the blob object instead of through a linker alias changed nothing |
 | 0xA59A0 | differs | two addresses of the game (0x56ED58, 0x405660) are one object in ours |
 
 The relink with /OPT:REF alone (tools/relink.py; 4,242 of 4,257 match) no longer emits nine functions: 0xA66A0, the six above that no call
@@ -2704,5 +2704,76 @@ p9x_1 and p9x_2 on i30: 4,255 -> 4,256 each, 0x5CA10 and 0xF31E0 gained.
 3. The 618 objects in the wrong file. The owner column names the file or the two files it lies between.
 4. Order in block D (57 objects): the hash of the real name decides, so each wrong place is a wrong name (bss-order.md).
 5. Block G last: its order needs the header constants of every file right first (header-constants.md) and g_game's constructor in front.
+
+## p6x: why 14 functions matched in ltcgfull and not in the final link (2026-12-26)
+
+This closes the two "cause open" rows of p2x's table: 0x33130 0x33740 0x3C390 0x3D500 0x3D620 0x3D890 0x42BC0 0x1891F0 0x151D0 0x1C9200 0x1C92C0,
+the not emitted 0x10FC30 0x11A7B0 0x11A7E0 and their callers 0x113960 0x11ECF0 0x11FFA0. Both causes were in tools/finallink.py, none in src/.
+Method: relink.py's response file, with finallink.py's inputs put in one at a time (libraries, aliases, order file, initialiser blob, native references, output kind).
+
+### Cause 1: `/ENTRY:mainCRTStartup` on the command line (all but three)
+
+| link of the same objects | result |
+|---|---|
+| DLL, relink's options | right |
+| DLL + `/ENTRY:mainCRTStartup` or `/ENTRY:main` | wrong |
+| DLL + `/INCLUDE:_mainCRTStartup` + /NOENTRY | right |
+| DLL + `/ENTRY` + `/OPT:NOREF` | right |
+| EXE, `/SUBSYSTEM:XBOX`, no /ENTRY (the default is the same symbol) | right |
+
+With an explicit entry and /OPT:REF, a function nobody reaches no longer counts as a caller when LTCG decides about inlining and conventions; with the
+default entry it does. (That the linker removes them before code generation is inferred from this table, not observed.) In the game 0x10FC30, 0x11A7B0 and
+0x11A7E0 have one call site each and still stand out of line, which agrees with the default entry. **Never give /ENTRY to the final link.**
+`mvplink.ENTRY` holds the option for the MVP link; finallink.py empties it.
+
+### Cause 2: exports are ignored under `/SUBSYSTEM:XBOX` (0x33740 0x42BC0 0x1891F0)
+
+17 data stand-ins export themselves with `#pragma comment(linker, "/EXPORT:..,DATA")`. In a DLL that makes them escape; under /SUBSYSTEM:XBOX it does
+nothing, and LTCG moved a load above the store to 0x75DB70. `read_snapshot` now puts the objects' own data exports into the native reference object.
+ltcgfull.py and relink.py must stay DLL links without that subsystem: relinking i30 as a DLL with it lost 605 functions.
+
+**Which scalar globals escape** (sublinks of the real objects): one that CIL defines does when CIL takes its address or a native object references it. One
+that only native code defines, that is undefined or that is reached through /ALTERNATENAME does NOT, even if native code takes its address. An element
+of an extern array keeps the store in front of later loads.
+
+### Measured on ltcgfull_i30 (4,257 functions)
+
+| run | equal bytes | equal but for addresses | differ | not emitted | at the original address |
+|---|---|---|---|---|---|
+| p6a: before | 1,725 | 2,505 | 17 | 10 | not noted |
+| p6f: after | 1,786 | 2,461 | 3 | 7 | 666 |
+| p6h: after, `--fill-missing` (measuring aid) | 3,006 | 1,241 | 3 | 7 | 4,149 |
+
+- p6h is not a better link. It puts int3 bytes in the place of the 7 functions that are not emitted, so the functions behind them are compared at their own
+  addresses. It says what is left once those 7 exist: 4,149 of 4,257 in place, and one stretch of 101 functions at +0x10 (0x5DD40-0x68980, behind 0x5CA10).
+- p6a used an older tools/finaldata.py than the others, so its equal-byte count is not exactly comparable.
+- Differ: 0x5CA10 (matched since by o1x, after this snapshot), 0xF31E0 (the known tie), 0xA59A0 (0x56ED58 and 0x405660 are one object for us).
+- Not emitted: 0x43EC0 0xA66A0 0x16C370 0x16C390 (second names, p5x), 0xFC3D0 0x1A9930 0x1A99F0 (constructors that start-up code calls).
+- Behind the last game function (FillRing 0x1CEFC0) our link has functions /ORDER does not name. DrawRoadStrip, GetFreeSpace and GetCoverValue are the known
+  second bodies; four are not explained: CUVRect's constructor (C_vt_003AB368, 0x40), GetQuatOf (carstats, 0x280), RunHitStep (physics_002, 0x10) and
+  CallFixupLoadedModel (vehiclemodel, 0x10). `build/agent_p6x/extras.py LINKDIR` lists them.
+
+### Libraries
+
+- `/OPT:ICF` has to be written out. /OPT:REF alone folded functions but not equal read-only data: XMV had two copies of the inverse DCT constants (0x2D46E0)
+  and was 0x88 too long. Now XMV's size is exact. The switch folded four more groups in this link; one is ours, the vtables of C_vt_003AC084 and _2.
+- D3D: shadersnapshot.obj comes before mphal.obj. Four `_D3DDevice_SetTextureState_*` functions (0x3553F0 0x355500 0x355570 0x3555C0) keep stdcall because
+  D3D8.h's inline SetTextureStageState, compiled into RenderWare, names them (`LIBRARY_REFS`). All 89 located functions now have one shift; the section
+  is still 0x28 short, in data (around 0x35BE90).
+- XPP's missing 0x554 bytes: `_XVoiceCreateMediaObjectEx@28` (0x369C87) and its callees, called by localtalker.obj of XVOICE **QFE 4**. The XBE names XVOICE QFE 4
+  and XONLINES QFE 7, our XDK has QFE 1 of both. **Those parts cannot come from our .lib files and stay blobs.** With the reference added XPP's size is exact;
+  its order is not (xapilib members, 29 runs).
+- Section order: XONLINE before XNET. Empty sections in the first object fix it, `.text` first in the list.
+- Not looked into: DSOUND (75 runs), XONLINE +0xFC, XNET -0x118, .text's library part (194 runs).
+
+### Other changes in finallink.py
+
+The initialiser blob is shortened by itself when .rdata would start too late (`--init-cut` is only a first value). The trap bytes stand in `.text$yb`, behind the code.
+
+    python tools/finallink.py --snapshot build/ltcgfull_i30 --out build/finallink_x --data-at-orig --data-redirect --blob-libs --init-cut 0xA00 [--fill-missing]
+    python tools/finaldiff.py --dir build/finallink_x
+
+Tried and not kept: 0x75DB70 as one object (`g_rwXbStageTexture[0]` for `g_2dBoundTexture`). A full run gained 0xF31E0 and lost 0x303D0 0x33740 0x5C380
+0x5F4A0 0xF2570. The final link needs one object there in the end, so those five have to be repaired together with it.
 
 

@@ -1011,6 +1011,13 @@ def stubs_obj(traps, zeros):
     return p
 
 
+# (p6x) The entry point option. With /ENTRY on the command line and /OPT:REF, the linker drops every function the entry
+# does not reach BEFORE it hands the program to c2; with the default entry of /SUBSYSTEM:XBOX (the same mainCRTStartup)
+# it drops them afterwards, and their calls still count for inlining and register conventions, as in the game.
+# tools/finallink.py therefore clears this list; the MVP link keeps the option it was tuned with.
+ENTRY = ["/ENTRY:mainCRTStartup"]
+
+
 def link(objs, aliases, force, tag, extra_args=()):
     """extra_args: more linker options (tools/finallink.py adds /ORDER); the MVP link passes none."""
     exe, mapf = os.path.join(OUT, "default.exe"), os.path.join(OUT, "default.map")
@@ -1021,7 +1028,7 @@ def link(objs, aliases, force, tag, extra_args=()):
         f.write("\n".join(f'"{o}"' for o in objs) + "\n" + "\n".join(LIBS) + "\n")
         for a, b in sorted(aliases.items()):
             f.write(f"/ALTERNATENAME:{a}={b}\n")
-    args = ["/nologo", "/MACHINE:I386", "/SUBSYSTEM:XBOX", "/NODEFAULTLIB", "/ENTRY:mainCRTStartup", "/LTCG",
+    args = ["/nologo", "/MACHINE:I386", "/SUBSYSTEM:XBOX", "/NODEFAULTLIB", *ENTRY, "/LTCG",
             "/OPT:REF", "/FIXED:NO", *extra_args, f"/MAP:{mapf}", f"/OUT:{exe}", f"@{rsp}"]
     if force:
         # diagnostic pass: /OPT:NOREF keeps the decompiled functions nothing references yet in the map, so that
