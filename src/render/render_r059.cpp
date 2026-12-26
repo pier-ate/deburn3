@@ -224,8 +224,9 @@ struct SBlurTune                                                                
     float f00, f04, f08, f0c, f10, f14, f18, f1c;
     char pad20[5];
     unsigned char b25;
+    SBlurTune() {}                      // (q34x) puts the object into LTCG's block of start-up objects
 };
-SBlurTune g_blurTune;                                    // 0x004D6FE0
+SBlurTune g_blurTune;                                   // 0x004D6FE0
 #define g_modelBlurResetState IN_OBJECT(g_blurSlotTable, 0, int (*)[6])  // 0x004D6C90
 void Init2DState();                                                             // 0x1C7150
 void FontEqualiseDigits(CFont *font);                                           // 0x1C1480 (font in EDI)

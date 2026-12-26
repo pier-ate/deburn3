@@ -75,3 +75,7 @@ void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
     }
 }
 #include "core/startvalue.h"
+#include "camera/C_vt_003A9C28.h"
+#include "camera/C_vt_003A93BC.h"
+CVec4F g_camRight(1.0f, 0.0f, 0.0f, 0.0f);               // 0x00414AD0 (q33x: from core/vecdata.cpp; only camera files read them, but the
+CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);                  // 0x00414AE0  address is among this file's data, row 446)

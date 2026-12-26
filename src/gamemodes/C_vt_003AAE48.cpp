@@ -621,5 +621,10 @@ void LinkOnly_RecordGoalsPin(void (CB3GameMode::**record)(const CRaceEvent *, CR
 #endif
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CRaceStats g_raceStats;                                  // 0x0044D620
+C_vt_003AAE48 g_statusTable;                             // 0x003F9CC0 (q33x: from core/objdata.cpp, the data of row 34)
+// p5x: its vtable 0x3AAE48. Slot 5 is GetOwnerValue 0x23AB0 (declared outside the vtable, gamemodes/statustable_aae48.h); the base's slots 0
+// and 1 stand only in the base's own vtable, which nothing uses.
+#pragma comment(linker, "/alternatename:?V05@CStatusTable@@UAEXXZ=?GetOwnerValue@C_vt_003AAE48@@QAEHHH@Z")
+#pragma comment(linker, "/alternatename:?V00@CStatusTable@@UAEXXZ=?V00@C_vt_003AAE48@@UAEXXZ")
+#pragma comment(linker, "/alternatename:?V01@CStatusTable@@UAEXXZ=?V01@C_vt_003AAE48@@UAEXXZ")
 // ==== end of data ====

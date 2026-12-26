@@ -162,4 +162,6 @@ CVec2 g_feGlyphPosB[11] = {                              // 0x00408D00
     CVec2(1.0f, 1.0f), CVec2(31.0f, 1.0f), CVec2(83.0f, 31.0f), CVec2(61.0f, 1.0f), CVec2(91.0f, 1.0f), CVec2(1.0f, 33.0f),
     CVec2(61.0f, 1.0f), CVec2(61.0f, 1.0f), CVec2(91.0f, 1.0f), CVec2(91.0f, 1.0f), CVec2(61.0f, 1.0f),
 };
+CFeUvRect g_feGlyphUvB[11];                              // 0x00572218 (q33x: these two from core/zerodata.cpp)
+CFeUvRect g_feGlyphUvA[11];                              // 0x005722D8
 // ==== end of data ====

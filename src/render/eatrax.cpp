@@ -351,3 +351,8 @@ void CB3EATraxDisplay::Render()
 }
 // (esc230) hud/hudwidget.h's CHudView::Render is a __forceinline view of CSpriteView::Render now; the MVP
 // forwarder that was here is gone.
+
+// (q33x: from game/gameobj.cpp.) The display and the memory it is built in.
+extern char g_eaTraxMem[];
+char g_eaTraxMem[240];                                   // 0x0045B9E0
+CB3EATraxDisplay g_eaTraxDisplay;                        // 0x0045BAD0

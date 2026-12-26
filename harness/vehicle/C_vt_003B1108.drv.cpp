@@ -21,7 +21,8 @@ typedef void (CVtCar::*PFN_v)();
 typedef void (CVtCar::*PFN_ci)(char, int);
 typedef void (CVtCar::*PFN_f)(float);
 PIN_METHOD(CVtCar, Func_106D00, PFN_f);   // virtual slot 0
-CVec4 g_vecZero4A3830;                   // 0x004A3830
+#include "core/vec4init.h"
+CVec4F g_vecZero4A3830(0.0f, 0.0f, 0.0f, 0.0f);      // 0x004A3830
 PIN_METHOD(CVtCar, ResetTarget, PFN_v);
 PIN_METHOD(CVtCar, Arm, PFN_ci);
 PIN_METHOD(CVtCar, Reset, PFN_v);
@@ -71,10 +72,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m
 // 0x1068A0: this=ESI (callers 0x110390 / 0x110780: lea esi,[ebp+0xd3380]; loop over 0x40 slots of 0x4E0).
 struct CRumbleSlotB;
 void Func_1068A0(CRumbleSlotB *s);
-struct CRumbleHead { int m_0; char *m_4; char *m_8; };
-extern CRumbleHead g_rumbleHead;               // 0x005A3AA0
-extern char g_rumblePoolA[];             // 0x005A3AB0
-extern char g_rumblePoolB[0x10];
+#include "vehicle/contactstore.h"
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130

@@ -3343,6 +3343,53 @@ word")` gives the array its place without a second object. The words must then s
 **7. In a harness, a constant can lie exactly at `table[-4]`.** 0xF8B90 reads `g_2dCorners[count - 4]`; when the object in front of the table ends 0x14 bytes later, the comparison says "addresses map inconsistently" although the instructions agree. Put
 an unused object of the same size in front (the .bss order is large ones last, then the hash of the name).
 
+## q33x: the form of a definition decides its block, and objects that are parts of a bigger one
+
+**1. Which form lands in which block** (one small program with every form, linked with /LTCG, and the relinks of q33x):
+
+| definition | block |
+|---|---|
+| `CVec4F x(1, 2, 3, 4);`, `CVec4F a[] = { CVec4F(..), .. };`, `CVec2 x(7, 0);`, a struct with a constructor of floats | B, constant vectors (0x3F7CA0) |
+| `CVec4F x(0, 0, 0, 0);`, `CVec2 x(0, 0);` | F, zero constructors (0x4A1F70) |
+| `int x = 0;`, `T *p = 0;` | E (0x4A1C70) |
+| `CVec4 x = CVec4F(..);`, `T x = StartValue(..);`, and any object whose class has an EMPTY default constructor (`CMatrix m;`, `CVec4 v;`, an array of vertices) | G, start-up (0x4A4390) |
+| `static T s = value;` inside a function | L, function statics (0x41A4A4) |
+| no initialiser, no constructor | D, plain .bss (0x420AD8) |
+
+So an array that lies in G needs `T() {}` in its struct, even when nothing constructs one: SDomeVert, CFeUvRect, CHullVec (B: with the four-float form too). CVec4F has a decorated name of its own, so every extern of the object in headers, files and
+drivers changes with the definition. A matrix with numbers is `CVec4F xRows[4]` and a macro.
+
+**2. Several "globals" are parts of one object.** The save flow (0x44BD5C.., `g_saveFlow`, 0xA8 bytes) and the profile's save flow (`g_saveFlowMaster`, 0xD0) are whole objects with their five and six states inside; the states, the pending flag and the
+two results had been objects of their own. Two texts were cells of tables (`g_fe_4682E8` = `g_fe_467A28[6][2]`, `g_fe_56D250` = `g_fe_56C850[6][2]`). The harness cannot tell; the plan shows two objects that want one address, or a gap of the missing size.
+
+**3. A number that a file's own `kr` constant has at that address.** Each float value has one place among the constants; the file whose row holds the address usually has it under its own name (0x38875C hud_001's krBreakerWidth, 0x395BF0 C_vt_003AB4E0's
+krFirstRowY, 0x395D54 / 58 C_vt_003AB578's, 0x39697C C_vt_003AB490's krRowIconWidth, 0x399654 render_008's krTabLeftWidth, 0x3A1234 C_vt_003A975C's krShotFovWidest). Another file's `extern const float g_k..` with the same value is then a second
+object: the reader has a plain number.
+
+**4. core/objdata.cpp and core/vecdata.cpp are empty** (comments only); core/zerodata.cpp keeps the four objects that some 40 harness drivers define beside render2d_006.cpp, and g_appCallback, whose file is not known.
+
+## q34x: objects that were too small or members of another one, and the constants' files (2026-12-27)
+
+**1. Nine objects of ours were wrong in the running game while every function that uses them "matched"**, because both comparisons mask addresses. Two static checks of a relink's map against the plan found them: an object whose game address lies inside
+another object of ours, and an object with less room up to the next one than the game's.
+
+| object | was | is |
+|---|---|---|
+| g_vehicleAudioMgr 0x40E120 | an object of 4,424 bytes | `g_soundMgr.m_vehicleAudio` (+0x2E10); its Func_13EF40 looks for the music player at this + 0x34C8, outside itself |
+| g_5B93A4 .. g_5E3D6C | ten ints | fields of g_effectsManager's four spark pools and six trails, cleared when the world is released |
+| g_fxEpoch 0x60DF78 | a float that stayed 0 | a field of g_effectsManager |
+| g_fxFireSys 0x60E200 | an empty struct, 1 byte | five sparks and the generator g_fxRng, 0xF8 bytes |
+| g_fxShapeParticles 0x549FE0 | 170 particles | 200 (four pools of 40, 60, 40, 60) |
+| g_trailMemory 0x47A270 | 16,384 bytes | 0x1AC00 bytes (g_trailMemorySize) |
+| g_streakVerts 0x4D9430 | 256 vertices | the room up to 0x5492B0: a list of up to 540 segments, four vertices each, no limit in DrawList |
+| g_contactScratch 0x5A62D0 | one vector | a CManifoldWork, 0x1390 bytes: every contact of two hulls wrote behind the vector |
+| g_raceKfsLoad 0x47A0D0 | six of its fields globals of their own | CPlayerFlow::Setup resets the loader's file and state |
+
+**2. Function statics have no line in the linker's map** (block L 36 of 41, H 10 of 11): their order shows only in tools/dataplan.py --check or at the operands in the linked code.
+
+**3. A constant's one copy** stands in the first file of the link order that defines it, and often no reader is known there (0x384208 in front of app_005.cpp's own 0.15, 0x3A2808 in aituning.cpp, 0x39D074 in audio_017.cpp). The definition moved there with a
+comment; the readers keep the extern. 0x3925A4 had two names (g_k3925A4, krBoardTextScale) and was in the program twice.
+
 ## q32x: the last bytes behind the header, and a header of our own (2026-12-27)
 
 **1. The 307 bytes of finallink_q29z** and what each came from:

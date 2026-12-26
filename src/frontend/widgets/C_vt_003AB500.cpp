@@ -1219,7 +1219,7 @@ bool CB3PostEventComponent::Func_E54F0()
         Func_E53E0(m_138, *((signed char *)&g_game + 0x2e0ba + i), i);
         m_138++;
     }
-    Func_E4BD0(0, m_138, g_k398CC0, g_k39697C,0.0f);
+    Func_E4BD0(0, m_138, g_k398CC0, 44.0f, 0.0f);       // q33x: a plain number: 0x39697C is C_vt_003AB490.cpp's krRowIconWidth
     return true;
 }
 // Link-only escape (p572, esc229 linkctx.py kind 2): the widget harnesses escape these. /OPT:REF drops the array.
@@ -1433,7 +1433,7 @@ bool Func_E59A0(CB3PostEventComponent *component)
             g_playerOrder[Func_2B3B0(sortKey, playerId)] = (unsigned char)i;
         }
     }
-    component->Func_E4BD0(0, component->m_138, g_k395BF0, g_k399654,0.0f);
+    component->Func_E4BD0(0, component->m_138, 232.0f, 38.0f, 0.0f);    // q33x: 0x395BF0 is C_vt_003AB4E0.cpp's krFirstRowY, 0x399654 render_008.cpp's krTabLeftWidth
     return true;
 }
 
@@ -1893,7 +1893,7 @@ bool Func_E6780(CB3PostEventComponent *comp)
         comp->Func_E4BD0(firstRow, comp->m_138, krFirstRowsY, krFirstRowsPitch, colX);
         firstRow = comp->m_138;
         comp->Func_E5270();
-        comp->Func_E4BD0(firstRow, comp->m_138, g_k38875C,krTotalRowY, colX);
+        comp->Func_E4BD0(firstRow, comp->m_138, 330.0f, krTotalRowY, colX);     // q33x: 0x38875C is hud_001.cpp's krBreakerWidth
         stackLastRow = g_frontEndRequest.m_crashEvent;
     } else {
         comp->Func_E66B0();
@@ -1902,7 +1902,7 @@ bool Func_E6780(CB3PostEventComponent *comp)
         if (g_frontEndRequest.m_recordRows & 0x10)
             comp->Func_E5270();
         comp->Func_E6200();
-        comp->Func_E4BD0(firstRow, comp->m_138, krRowEndIndent, g_k39697C, colX);
+        comp->Func_E4BD0(firstRow, comp->m_138, krRowEndIndent, 44.0f, colX);
         stackLastRow = g_frontEndRequest.m_crashParty;
     }
     if (stackLastRow && comp->m_138 > 1) {
@@ -2026,7 +2026,7 @@ void CB3PostEventComponent::Func_E6C40(int type, int index, CFeSpriteDef *spr, i
     FeRowLabel(spr, this, index, 1, 1.0f, krLabelPlace);
 }
 
-extern CVec4 g_fe_4A3490;               // 0x004A3490
+extern CVec4F g_fe_4A3490;              // 0x004A3490
 
 // esc195 (esc44 form): Func_E6CB0's body holds CVec4 copies (`and esp,-16`), and a direct call from it into
 // Func_E6C40 re-homes the EBX string param of E6C40 and FeRowSetLabel 0xE4340 on the stack (the pre-inlining
@@ -3455,11 +3455,7 @@ void __stdcall Func_E9C50(CB3PostEventComponent *w)
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-extern const float g_k38875C = 330.0f;                   // 0x0038875C
-extern const float g_k395BF0 = 232.0f;                   // 0x00395BF0
-extern const float g_k39697C = 44.0f;                    // 0x0039697C
 extern const float g_k398378 = 340.0f;                   // 0x00398378   // q6x: until rdataconst.h read krRowEndIndent
 extern const float g_k3983BC = 294.0f;                   // 0x003983BC   // q6x: until rdataconst.h read krScoreColumnX
-extern const float g_k399654 = 38.0f;                    // 0x00399654
-CVec4 g_fe_4A3490;                                       // 0x004A3490
+CVec4F g_fe_4A3490(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A3490
 // ==== end of data ====

@@ -22,7 +22,6 @@ static void (*volatile g_fp)();
 int NINE_NAMES(a), NINE_NAMES(b), NINE_NAMES(c), NINE_NAMES(d), NINE_NAMES(e), NINE_NAMES(f);
 volatile int g_sink;
 
-CEventRequest g_eventRequest;
 CCarSlots     g_carSlots;
 #define g_735540 IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
 #define g_73553C IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
@@ -30,7 +29,6 @@ CCarSlots     g_carSlots;
 // The game takes these globals' addresses elsewhere (store order in Start).
 void *volatile g_addrs[] = { &g_735540, &g_73553C, &g_73554B };
 struct CFrontEndRequest { int m_data[0x34]; };
-CFrontEndRequest g_frontEndRequest;
 
 // 0x62DE0: this and everything on the stack, ret 0x14.
 bool CCarSlots::Set(int index, SCarId car, int colour)

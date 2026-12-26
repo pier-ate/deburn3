@@ -405,12 +405,12 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
         } else {
             m_smooth[w] = 0.0f;
         }
-        int row = g_vehicleAudioMgr.m_set.m_row[sel];
+        int row = g_soundMgr.m_vehicleAudio.m_set.m_row[sel];
         float vol, pitch;
         if (i <= 1)
-            EvalEngineCurves(&g_vehicleAudioMgr.m_set.m_curves[0], row, speed, vol, pitch);
+            EvalEngineCurves(&g_soundMgr.m_vehicleAudio.m_set.m_curves[0], row, speed, vol, pitch);
         else
-            EvalEngineCurves(&g_vehicleAudioMgr.m_set.m_curves[1], row, speed, vol, pitch);
+            EvalEngineCurves(&g_soundMgr.m_vehicleAudio.m_set.m_curves[1], row, speed, vol, pitch);
         if (i == 0 || i == 3)           // esc389: the game compares the name pointer with 0x479DB0 / 0x479E70
             pitch += 0.24f;
         if (row != *(int *)&m_voices[i + 4] || sel == 0) {

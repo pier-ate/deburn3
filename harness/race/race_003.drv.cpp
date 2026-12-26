@@ -23,7 +23,7 @@ int NoFlowActive();
 void CPlayerFlow_Stop(CPlayerFlow *f);
 // Tick 0x167940 globals (owned by other TUs).
 #define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
-extern bool g_flow47A105;                     // 0x0047A105
+#include "camera/cameratuning.h"              // g_flow47A105
 float g_tickDt;
 // esc329: re-escaped g_flow47A105 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_tick[] = { &g_audio4D53AC, &g_flow47A105 };
@@ -216,7 +216,6 @@ void CStateMachine::OnLeave(CState *, int b) { g_sink = b; g_fp(); g_fp(); }
 void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
 
 C_vt_003A94F8 g_stateDummy;
-extern int g_47A110;  // 0x47A12C is g_raceCamStep (above)  // g_47A100: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A10C: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A0D4: defined in src/race/race_003.cpp (tools/datadefs.py)
 extern const CStateEntry g_flowStateTable[1];
 extern const CStateEntry g_flowStateTable[];
 CB3World g_world;

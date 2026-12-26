@@ -118,9 +118,6 @@ static inline int &FlowCounter(CFlowRecord &r) { return *(int *)((char *)&r + 0x
 template <class T> static inline T &CarField(void *p, int off) { return *(T *)((char *)p + off); }
 #include "vehicle/carentity.h"
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 world clock
-// .data, not .rdata: tunables (1.2 / 10 in the image and at run time); loaded before the scale they multiply.
-float g_crashKickLong = 1.2f;           // 0x0041A500
-float g_crashKickScale = 10.0f;         // 0x0041A504
 #include "core/maths.h"
 #include "vehicle/playercar.h"
 extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
@@ -217,6 +214,9 @@ extern float g_crashWheelLever;
 // +0xFFC time, +0x1015 |= 6 for flags without 0xE0) and plays the crash sound.
 void CSlotCar::Func_125100(int flags, float scale, void *dirp)
 {
+    // .data, not .rdata: tunables (q34x: statics of this function); loaded before the scale they multiply.
+    static float g_crashKickScale = 10.0f;      // 0x0041A504
+    static float g_crashKickLong = 1.2f;        // 0x0041A500
     char *c = (char *)this;
     const CVec4 *m = CarField<CVec4 *>(c, 0x204);
     const CVec4 &dir = *(const CVec4 *)dirp;

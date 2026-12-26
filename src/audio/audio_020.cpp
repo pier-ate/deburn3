@@ -1671,4 +1671,5 @@ float g_musicCueVolumeSurround = 0.75f;                  // 0x003EC960
 const char *g_musicRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC964 (q27x: nothing reads these three)
 const char *g_musicRadioGroup = "Sound/Radio";           // 0x003EC968
 float g_audio3EC96C = 2.0f;                              // 0x003EC96C
+int g_audio3EC970 = -1;                                  // 0x003EC970 (q34x: from audio_r393.cpp, its only reader; the address stands behind this file's values)
 // ==== end of data ====

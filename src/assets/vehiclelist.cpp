@@ -307,6 +307,12 @@ SPickList5 g_fe_419B90[kNumVehicleIds] = {               // 0x00419B90 the marke
 #include "vehiclepaths.inc"
 };
 #endif
+// (q33x) Two objects of the vehicle picker (read in C_vt_003AB4D0.cpp only) that the game has among this file's constants.
+#include "core/vec2.h"
+CVec2 g_fe4131C0(144.0f, 108.0f);                        // 0x004131C0 the unit an entry is scaled with
+CVec2 g_fe4131C8[4] = {                                  // 0x004131C8 the panel's place per picker kind
+    CVec2(120.0f, 180.0f), CVec2(290.0f, 180.0f), CVec2(120.0f, 310.0f), CVec2(290.0f, 310.0f),
+};
 
 // m56x: the three helpers below name the buffer through a pointer, as IsRegionAvailable 0x158920 does (h5f). It makes no code, but for the callers
 // LTCG then counts these functions as possible writers of any memory: 0xD8530 reads its region again after IsOnCourse, and 0x1E5C0's

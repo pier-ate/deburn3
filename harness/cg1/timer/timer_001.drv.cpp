@@ -3,8 +3,6 @@
 #include "cg1/raceclock.h"
 #include "common/pin.h"
 
-int   g_frameCount;
-float g_frameStep;
 int   g_sink;
 
 // XAPI (non-LTCG library code): plain WINAPI, pinned, clobbering the scratch registers.

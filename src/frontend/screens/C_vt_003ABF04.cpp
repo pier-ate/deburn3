@@ -221,7 +221,7 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
     }
     float t = RawAt<float>(screen, 0x28) + g_timeStep;
     RawAt<float>(screen, 0x28) = t;
-    if (t > g_k3A1234) {
+    if (t > 115.0f) {                   // q33x: a plain number: 0x3A1234 is C_vt_003A975C.cpp's krShotFovWidest
         int player0 = g_game.input.m_b38;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
@@ -444,7 +444,7 @@ void COnlineScreen3ABF84::Func_8B0B0()
     if (!AllPlayersReady())
         return;
     RawAt<float>(this, 0x28) += g_timeStep;
-    if (RawAt<float>(this, 0x28) > g_k3A1234) {
+    if (RawAt<float>(this, 0x28) > 115.0f) {
         if ((RawAt<unsigned __int64>(this, 0x38) & 0x200000ui64) == 0x200000ui64) {
             BoardShow2();
             return;
@@ -480,10 +480,9 @@ void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k3A1234 = 115.0f;                   // 0x003A1234
 char g_fe_467738[16];                                    // 0x00467738
-char g_fe_468678[72];                                    // 0x00468678
-CFeTextRecord g_fe_56D250;                               // 0x0056D250
+CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850 (q33x: this and g_fe_56D660 from core/zerodata.cpp)
+SFeStyle g_fe_56D660;                                    // 0x0056D660
 SBoardStyle g_fe_56D6B0[5];                              // 0x0056D6B0
 CFeTextRecord g_fe_56D850;                               // 0x0056D850
 // ==== end of data ====

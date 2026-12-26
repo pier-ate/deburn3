@@ -565,7 +565,6 @@ void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, fl
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-extern const float g_k395D78 = 57.29578f;                // 0x00395D78
-D3DResource *g_4A1D10;                                   // 0x004A1D10
+D3DResource *g_4A1D10 = 0;                               // 0x004A1D10
 CLightVolume g_lightVolume;                              // 0x00549E50
 // ==== end of data ====

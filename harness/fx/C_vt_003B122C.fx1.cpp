@@ -12,7 +12,6 @@ static void (*volatile g_p3Fp)();
 static void *volatile g_p3Sink;
 
 // 0x43920 BeginDebugDraw and 0x43350 SetupBlobShadow: the real ones, from shadow.cpp above (p267).
-SShadowPosVert g_shadowVerts[8];        // 0x0054F058 (the same strip as {x,y,z,u,v}; ShadowDrawSegments 0x43570)
 DWORD         g_debugVertexShader;      // 0x00460764 (DWORD as shadow.cpp/radialblur.cpp declare it: esc350; esc355)
 CTexture *CTexDict::Find(const char *name) { g_p3Sink = (void *)name; g_p3Fp(); return 0; }
 
@@ -86,6 +85,4 @@ CVec4 g_fxModelExtent;                  // 0x00415EC0
 CVec4 g_fxModelColour;                  // 0x00415EF0
 CVec4 g_fxModel2Colour;                 // 0x00416010
 struct SModelFxUV { float u, v; };     // as in src/fx/C_vt_003B122C.cpp
-extern SModelFxUV g_fxModelUV[];              // 0x00415ED0
-extern SModelFxUV g_fxModelUV2;                // 0x004A3ED0
-extern float g_debugQuadAlpha;                 // 0x004A1D34
+// g_fxModelUV, g_fxModelUV2: the source's own; g_debugQuadAlpha: render/shadow.cpp

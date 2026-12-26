@@ -127,7 +127,7 @@ void CGraphicsManager::RenderWater(int pass)
 }
 
 #define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (gamemodes/modec.h)
-int g_compositeParity;                                           // 0x007547A0 (frame counter: which half the 2P crash split draws)
+bool g_blurEffectsOn = false;           // 0x004A1D28 (q34x: its place in the block of explicit zeros is behind render_009.cpp's and in front of shadow.cpp's)
 
 // The stage-state cache as this function's expansion has it: the list slot is written, then the count is
 // re-read and bumped (the header's `list[n[stage]++][stage]` keeps the count in a register).
@@ -201,6 +201,7 @@ void CGraphicsManager::CompositeView(const float *view)
     }
     RwXbFlushRenderStates();
     D3DDevice_Begin(D3DPT_QUADLIST);
+    static int g_compositeParity;           // 0x007547A0 (frame counter: which half the 2P crash split draws)
     if (split) {
         if (g_compositeParity % 2 == 0) {
             D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);

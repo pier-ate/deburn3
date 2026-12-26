@@ -52,12 +52,12 @@ void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVe
 CGraphicsManager g_graphicsManager;
 extern CRandom g_random478A38;
 extern int g_debugVertCountB;  extern int g_debugVertCount;
-extern char g_debugVerts[0x400];
-extern float g_debugColour[];                 // 0x5A7F90
+struct SDebugVert;
+extern SDebugVert g_debugVerts[];
 float g_breakerRandScale = 1.0f;        // 0x54F46C
 // esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x116520 went 88 -> 123 without them).
 void *volatile g_streamDbgEscape[] = { &g_raceState, g_worldStreams, &g_graphicsManager, &g_random478A38,
-                                       &g_debugVertCountB, g_debugVerts, g_debugColour };
+                                       &g_debugVertCountB, g_debugVerts, &g_debugColour };
 // h16v: g_debugVertCount is not escaped: with its address stored here 0x116A10 loaded the count before the 0.0254
 // constant (6); without it 0 as in the whole-program link, nothing else in the TU changes.
 static volatile int g_wsSink;

@@ -134,9 +134,9 @@ static __forceinline void HudSetRootRect(CB3HUD *p, float x, float y, float w, f
 void HudInitLayoutWidgetsA(CB3HUDManager *hud);
 void HudInitLayoutWidgetsB(CB3HUDManager *hud);
 void HudInitMessageWidgets(CB3HUDManager *hud);
-int g_hudMaxTexts;                                       // 0x004A1D38
-int g_hudMaxSprites;                                     // 0x004A1D3C
-int g_hudMaxPools;                                       // 0x004A1D40
+int g_hudMaxTexts = 0;                                   // 0x004A1D38
+int g_hudMaxSprites = 0;                                 // 0x004A1D3C
+int g_hudMaxPools = 0;                                   // 0x004A1D40
 
 
 
@@ -186,9 +186,34 @@ bool CB3HUDManager::Setup()
     m_178 = 0x17;
     return true;
 }
+// The widgets of both players, in the game's order (q34x): LTCG runs their constructors itself, and such objects lie in the order of their definitions.
+CB3HUDPos g_positionWidget0;                             // 0x003FD4A0
+CB3HUDLapTimer g_lapWidget0;                             // 0x003FD4F8
+CB3HUDBoostBar g_boostWidget0;                           // 0x003FD550
+CB3HUDScore g_barWidget0;                                // 0x003FDC00
+CB3HUDSpeedo g_speedWidget0;                             // 0x003FDD48
+CTimeWidget g_timeWidget;                                // 0x003FDD98
+CB3HUDTakedowns g_awardsWidget0;                         // 0x003FDE70
+CB3HUDCrashStyle g_crashBreaker0;                        // 0x003FDF10
+CB3HUDCrashTimer g_countdownWidget;                      // 0x003FDF70
 CB3HUDTimer g_timerWidget;                               // 0x003FDFA8
 CB3HUDScoreList g_hudWidget3AB3C8;                       // 0x003FDFF0
+CB3HUDPrimaryMessage g_strikeWidget0;                    // 0x003FE268
 CB3HUDEscapeDistance g_distanceWidget;                   // 0x003FE410
+CBlankWidget g_blankWidget;                              // 0x003FE460
+CMessageWidget g_messageWidget0;                         // 0x003FE4B8
+CB3HUDPos g_positionWidget1;                             // 0x003FE5F0
+CB3HUDLapTimer g_lapWidget1;                             // 0x003FE648
+CB3HUDBoostBar g_boostWidget1;                           // 0x003FE6A0
+CB3HUDScore g_barWidget1;                                // 0x003FED50
+CB3HUDSpeedo g_speedWidget1;                             // 0x003FEE98
+CB3HUDTakedowns g_awardsWidget1;                         // 0x003FEEE8
+CB3HUDCrashStyle g_crashBreaker1;                        // 0x003FEF88
+CB3HUDPrimaryMessage g_strikeWidget1;                    // 0x003FEFE8
+CMessageWidget g_messageWidget1;                         // 0x003FF190
+CLetterboxWidget g_letterbox;                            // 0x003FF2C8
+CB3HUDLap g_buttonWidget;                                // 0x003FF304
+CB3HUDCrashCombo g_popupBarWidget;                       // 0x003FF338
 
 // FUNCTION: 0x00052ce0
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
@@ -205,21 +230,6 @@ void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
         }
     }
 }
-CB3HUDPos g_positionWidget0;                             // 0x003FD4A0
-CB3HUDLapTimer g_lapWidget0;                             // 0x003FD4F8
-CB3HUDBoostBar g_boostWidget0;                           // 0x003FD550
-CB3HUDScore g_barWidget0;                                // 0x003FDC00
-CB3HUDSpeedo g_speedWidget0;                             // 0x003FDD48
-CTimeWidget g_timeWidget;                                // 0x003FDD98
-CB3HUDTakedowns g_awardsWidget0;                         // 0x003FDE70
-CBlankWidget g_blankWidget;                              // 0x003FE460
-CB3HUDPos g_positionWidget1;                             // 0x003FE5F0
-CB3HUDLapTimer g_lapWidget1;                             // 0x003FE648
-CB3HUDBoostBar g_boostWidget1;                           // 0x003FE6A0
-CB3HUDScore g_barWidget1;                                // 0x003FED50
-CB3HUDSpeedo g_speedWidget1;                             // 0x003FEE98
-CB3HUDTakedowns g_awardsWidget1;                         // 0x003FEEE8
-CLetterboxWidget g_letterbox;                            // 0x003FF2C8
 
 // FUNCTION: 0x00052d50
 // Sets up the components every HUD layout shows (score bar, boost bar, speedometer, position, lap
@@ -316,10 +326,6 @@ void CB3HUDManager::PrepareNormalComponents()
         break;
     }
 }
-CB3HUDCrashStyle g_crashBreaker0;                        // 0x003FDF10
-CB3HUDCrashStyle g_crashBreaker1;                        // 0x003FEF88
-CB3HUDLap g_buttonWidget;                                // 0x003FF304
-CB3HUDCrashCombo g_popupBarWidget;                       // 0x003FF338
 
 // FUNCTION: 0x00053300
 // Creates the widgets of the single-player HUD layouts (CB3HUDManager::m_174 1..15; the layout id selects a
@@ -357,9 +363,6 @@ void HudInitLayoutWidgetsA(CB3HUDManager *hud)
         break;
     }
 }
-CB3HUDCrashTimer g_countdownWidget;                      // 0x003FDF70
-CB3HUDPrimaryMessage g_strikeWidget0;                    // 0x003FE268
-CB3HUDPrimaryMessage g_strikeWidget1;                    // 0x003FEFE8
 
 // FUNCTION: 0x00053420
 // The strike-out / countdown widgets of the same layouts.
@@ -395,8 +398,6 @@ void HudInitLayoutWidgetsB(CB3HUDManager *hud)
         break;
     }
 }
-CMessageWidget g_messageWidget0;                         // 0x003FE4B8
-CMessageWidget g_messageWidget1;                         // 0x003FF190
 
 // FUNCTION: 0x00053540
 void HudInitMessageWidgets(CB3HUDManager *hud)

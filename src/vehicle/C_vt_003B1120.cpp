@@ -128,15 +128,7 @@ struct CRumbleSlot
     int          m_560[4];              // +0x560
     CRumbleBufB  m_570;                 // +0x570
 };
-struct CRumbleHead
-{
-    int   m_0;
-    char *m_4;
-    char *m_8;
-};
-extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (the pools sit right behind it)
-extern char g_rumblePoolA[];            // 0x005A3AB0
-extern char g_rumblePoolB[];            // 0x005A52B0
+#include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
 bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (C_vt_003B1108.cpp)
 
 // ---- 0x11A020: CCrashObj::Init (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4) ----
@@ -209,8 +201,9 @@ static inline float SteerSin(float angle)
     v.z = angle;
     return SinSeries(v.GetZ() * v.GetZ(), angle);
 }
-extern CVec4 g_debrisScaleA;            // 0x0040AF40 (also declared in src/physics/physics_002.cpp)
-extern CVec4 g_debrisScaleB;            // 0x0040AF50
+#include "core/vec4init.h"
+extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/physics_002.cpp)
+extern CVec4F g_debrisScaleB;           // 0x0040AF50
 struct CWheelBlock { char b[0xC0]; };       // one wheel record (this + 0x820 + w * 0xC0)
 // m43x: SpawnDebrisPiece 0x12FA40 (src/physics/physics_002.cpp) as the game expands it in SuspensionStep: the same statements. The constants of the
 // call fold the piece class test (`c`, 6..10) and the parts for `one` != 2.

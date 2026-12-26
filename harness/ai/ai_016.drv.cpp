@@ -21,7 +21,7 @@ extern const float g_k3A7ED8;   // 0x003A7ED8 (rdataconst.h)
 #include <stdlib.h>
 
 extern CAITuning g_aiTuning;
-CVec4 g_vecUp;                          // 0x0040A8C0
+CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { g_roadSegs, &g_vecUp, &g_worldTime, &g_raceState };
 static void (*volatile g_fp)();
@@ -548,7 +548,7 @@ extern "C" __declspec(dllexport) float HarnessEntryScore(CKeyHandle *h, unsigned
 
 // 0x1792f0: eight stack args, ret 0x20 (callers 0x178ea4, 0x179185, 0x1792a4 in CalculateSplineVectors).
 // The basis matrices live in .data at 0x415BA0; set at run time so LTCG does not fold them.
-CVec4 g_splineBasis[8];
+// (q33x: ai_016.cpp defines them)
 static float g_splineInit[32] = { -1.0f / 6.0f, 0.5f, -0.5f, 1.0f / 6.0f, 0.5f, -1.0f, 0.5f, 0.0f,
                                   -0.5f, 0.0f, 0.5f, 0.0f, 1.0f / 6.0f, 2.0f / 3.0f, 1.0f / 6.0f, 0.0f,
                                   0.0f, 0.0f, 0.0f, 0.0f, -0.5f, 1.5f, -1.5f, 0.5f,

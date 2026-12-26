@@ -79,3 +79,14 @@ void CStateMachine::SetState(CgsID id, int arg)
     }
     OnEnter(prev, arg);
 }
+
+// (q33x) The unit axes of core/vec4.h, from core/vecdata.cpp: the first constant vectors of the program lie among this file's data (row 6).
+// A CVec4 with four numbers is start-up code for our compiler, a CVec4F is not (core/vec4init.h); the header's names are aliases.
+#include "core/vec4init.h"
+extern const CVec4F g_vecXData, g_vecYData, g_vecZData;
+const CVec4F g_vecXData(1.0f, 0.0f, 0.0f, 0.0f);         // 0x003F8110
+const CVec4F g_vecYData(0.0f, 1.0f, 0.0f, 0.0f);         // 0x003F8120
+const CVec4F g_vecZData(0.0f, 0.0f, 1.0f, 0.0f);         // 0x003F8130
+#pragma comment(linker, "/alternatename:?g_vecX@@3VCVec4@@B=?g_vecXData@@3UCVec4F@@B")
+#pragma comment(linker, "/alternatename:?g_vecY@@3VCVec4@@B=?g_vecYData@@3UCVec4F@@B")
+#pragma comment(linker, "/alternatename:?g_vecZ@@3VCVec4@@B=?g_vecZData@@3UCVec4F@@B")

@@ -38,7 +38,7 @@ const float krLineGap  = 1.0f;
 const float krWindowRowTotalHeight = krTextSize + krLineGap;            // 0x00570FA0 27
 
 
-CVec2f s_border = { 16.0f, 16.0f };             // 0x407B00 (esc399: external linkage)
+CVec2 s_border(16.0f, 16.0f);                   // 0x407B00 (esc399: external linkage; q33x: constructed, as its place in .data says)
 
 // 0x570F10: the text layout the box passes to the 2D library; +0x14 is the first visible line.
 struct CFeTextWindow

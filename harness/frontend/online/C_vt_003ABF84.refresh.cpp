@@ -49,12 +49,12 @@ CTextBank *g_textBank;
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 CFeTextRecord g_fe_56D850;
-CFeTextRecord g_fe_56D250;
-extern UTF16 g_fe_4682E8[];
+extern CFeTextRecord g_fe_56C850[9][5];
+extern UTF16 g_fe_467A28[9][5][35];
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678E0;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4678E0
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56D250, g_fe_4682E8, &g_localPlayerKey, &g_feFade.m_caption,
+void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56C850[6][2], g_fe_467A28[6][2],&g_localPlayerKey, &g_feFade.m_caption,
                                  &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_feFade.m_strings.m_next };
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -101,7 +101,6 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[15] = 3; }
 // The board tables 0x96BA0 fills (owned by other TUs).
 // SFeCell, SFeStyle, SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
-SFeCell g_fe_467980[14];
 SFeStep g_fe_467760[9][5];
 CFeTextRecord g_fe_56C850[9][5];
 char g_fe_56D810[0x20];
@@ -112,7 +111,6 @@ static volatile float g_rfSeed = 3.0f;
 
 void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_fe_56D810, &g_feFade.m_selected };
 // 0x96FE0 is real source now; its data and callees (p474_mix):
-UTF16 g_fe_467A28[9][5][35];
 SBoardStyle g_fe_56D6B0[5];
 SFeStyle g_fe_56D660;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56D660

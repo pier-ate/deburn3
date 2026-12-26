@@ -587,3 +587,4 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
         spr.draw((CFeSprite *)&out, (char *)&spr + 0x20);
     }
 }
+SBoardIconSlot g_fe_56DB60[8];                           // 0x0056DB60 (q33x: from core/zerodata.cpp)

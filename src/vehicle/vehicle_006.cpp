@@ -34,7 +34,16 @@ void UpdateDebugMaxima();               // 0x00116110
 extern int g_debugVertCount;            // 0x004A1DA4 vertices queued by the streamed-mesh debug callbacks
 extern int g_debugVertCountB;           // 0x004A1DA8 (placeholder name)
 extern CRandom g_random478A38;          // 0x00478A38
-char g_debugVerts[0x800];                                // 0x005A7770
+// A queued debug vertex (0x20 bytes).
+struct SDebugVert
+{
+    float x, y, z;                      // +0x00
+    char  pad0C[0x18 - 0x0C];
+    CRGBA colour;                       // +0x18
+    char  pad1C[4];
+    SDebugVert() {}                     // (q34x) puts the array into LTCG's block of start-up objects
+};
+SDebugVert g_debugVerts[64];                             // 0x005A7770
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);          // 0x001AFF70 (ret 0x10)
 // 0x0034F8F0 d3d8ltcg (reg=ECX, data=EDX; d3d8.h). esc230: was declared as SetVSConstant4, a name with no body
 // outside B3_MVP (a trap in the final link).
@@ -226,14 +235,6 @@ struct SDebugTri
     const struct SDebugSurf *surf;      // +0x60 (surface record; flags at +4)
     int   pad64;
     int   m_68;                        // +0x68 (colour changes when it does)
-};
-// A queued debug vertex (0x20 bytes at g_debugVerts).
-struct SDebugVert
-{
-    float x, y, z;                      // +0x00
-    char  pad0C[0x18 - 0x0C];
-    CRGBA colour;                       // +0x18
-    char  pad1C[4];
 };
 
 // A queued vertex's position from a vector (f38r: the two callbacks' vertex stores are this setter, called
@@ -438,7 +439,6 @@ queue:
     return true;
 }
 typedef char CheckSize_SDebugVert[sizeof(SDebugVert) == 0x20 ? 1 : -1];
-extern float g_debugColour[4];          // 0x005A7F90 (xyz random per surface id; w is g_debugDisplay5A7F9C)
 
 // CRandom::Int stepped on the global generator, written out: the game inlines it here although CRGBA::Set below
 // is out of line (inline_depth(0) would call Int too).
@@ -453,11 +453,11 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
         g_debugVertCountB = tri->m_68;
         float r;
         r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
-        g_debugColour[0] = r * 0.416666657f;
+        g_debugColour.x = r * 0.416666657f;
         r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
-        g_debugColour[1] = r * 0.416666657f;
+        g_debugColour.y = r * 0.416666657f;
         r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
-        g_debugColour[2] = r * 0.416666657f;
+        g_debugColour.z = r * 0.416666657f;
     }
     STri3 p;
     p.a.v = tri->v0.v;
@@ -478,13 +478,13 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     {
         CVec4 col;
         k = 1.2f;
-        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
+        col.v = _mm_mul_ps(g_debugColour.v, _mm_load1_ps(&k));
         SetColourOutOfLine(V[n].colour, col);
         k = 1.0f;
-        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
+        col.v = _mm_mul_ps(g_debugColour.v, _mm_load1_ps(&k));
         SetColourOutOfLine(V[n + 1].colour, col);
         k = 0.8f;
-        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
+        col.v = _mm_mul_ps(g_debugColour.v, _mm_load1_ps(&k));
         SetColourOutOfLine(V[n + 2].colour, col);
     }
 #undef a
@@ -563,5 +563,5 @@ int g_maxContacts = 0;                                   // 0x004A1DB0
 int g_maxSlotsC = 0;                                     // 0x004A1DB4
 int g_maxMaskA = 0;                                      // 0x004A1DB8
 int g_maxMaskB = 0;                                      // 0x004A1DBC
-float g_debugColour[4];                                  // 0x005A7F90
+CVec4 g_debugColour;                                     // 0x005A7F90
 // ==== end of data ====

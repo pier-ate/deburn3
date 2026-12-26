@@ -39,9 +39,11 @@ inline float UnplacedConstants82(float r) { return r * krHalfFrame; }
 #include "score/scoreshadow.h"
 #include "physics/physicsdebug.h"       // DrawDebugTriStrip, DrawDebugLines, CDebugVertex
 
-unsigned char g_shadowFlag;                              // 0x004A1D29
-unsigned char g_texturedFlag;                            // 0x004A1D2A
-int g_blendMode;                                         // 0x004A1D30
+unsigned char g_shadowFlag = 0;                          // 0x004A1D29
+unsigned char g_texturedFlag = 0;                        // 0x004A1D2A
+// (q34x) g_fe_4A1D2B and g_fe_4A1D2C (now frontend/render/fe3d.cpp) stand here in the game
+int g_blendMode = 0;                                     // 0x004A1D30
+float g_debugQuadAlpha = 0.0f;                           // 0x004A1D34 (q34x: from fx/C_vt_003B122C.cpp)
 extern void         *g_rwBoundTexture;  // 0x0075DB70 (the cache RW keeps of the stage-0 texture)
 
 struct RwMatrixTag;
@@ -230,3 +232,4 @@ void DrawDebugLines(const CMatrix *matrix, CDebugVertex *v, int n)
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     RwXbDrawWithState(2, n, (int)v, 0x20);
 }
+SShadowPosVert g_shadowVerts[8];                         // 0x0054F058 (q33x: from core/zerodata.cpp)

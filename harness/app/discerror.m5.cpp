@@ -18,17 +18,10 @@ int CFileDevice::Slot0(int) { return 1; }
 int CFileDevice::GetStatus() { return m_04; }
 CFile *CFileDevice::GetFile(int index) { g_m5int = index; return 0; }
 CFile *CDvdDevice::GetFile(int index) { return (CFile *)((char *)m_files + index * sizeof(CDvdFile)); }
-CDvdDevice g_dvdDevice;                 // 0x003F9040
 
 extern "C" {
-__declspec(align(16)) char g_dvdFilesStorage[5 * sizeof(CDvdFile)];
-__declspec(align(16)) char g_rwDeviceStorage[sizeof(CHddDevice)];
-__declspec(align(16)) char g_rwFilesStorage[5 * sizeof(CHddFile)];
 __declspec(align(16)) char g_soundMgrStorage[sizeof(CSoundMgr)];
 }
-#pragma comment(linker, "/alternatename:?g_dvdFiles@@3PAVCDvdFile@@A=_g_dvdFilesStorage")
-#pragma comment(linker, "/alternatename:?g_rwDevice@@3VCHddDevice@@A=_g_rwDeviceStorage")
-#pragma comment(linker, "/alternatename:?g_rwFiles@@3PAVCHddFile@@A=_g_rwFilesStorage")
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 
 CFileDevice *g_defaultDevice;           // 0x004A1EAC

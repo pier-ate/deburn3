@@ -369,11 +369,6 @@ extern float g_rumbleBoostBoostJoltTimeS;                               // 0x003
 extern float g_rumbleBoostBoostFadeTimeS;                               // 0x003C8420
 extern float g_rumbleBoostStartBoostStartAcceleratorRumble00To10;       // 0x003C8424
 extern float g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10;    // 0x003C8428
-// .data in the image (initial values as dumped from it); the harness driver escapes them (harness/vehicle/playercarrumble.rumble.cpp).
-int   g_rumble41A4E8 = 1;                                               // 0x0041A4E8 jolt type
-float g_rumble41A4E0 = 1.0f, g_rumble41A4E4 = 1.0f, g_rumble41A4DC = 0.3f;     // 0x0041A4E0 / E4 / DC: amount, time, fade
-int   g_rumble7547C8 = 0;                                               // 0x007547C8 jolt type
-float g_rumble41A4D4 = 3.0f, g_rumble41A4D8 = 0.3f, g_rumble7547C4 = 0.0f;     // 0x0041A4D4 / D8 / 0x007547C4: amount, time, fade
 struct SDebugWallBuffer { void GatherWalls(int player); };              // 0x001AB820 (this=ECX, player pushed, ret 4)
 
 // CInput::JoltLarge with the fade as an argument and SetLargeHold (0x17F60 / 0x17FF0, src/game/game_004.cpp, game_005.cpp)
@@ -482,8 +477,9 @@ static inline float SteerSin(float angle)
     v.z = angle;
     return SinSeries(v.GetZ() * v.GetZ(), angle);
 }
-extern CVec4 g_debrisScaleA;            // 0x0040AF40 (also declared in src/physics/physics_002.cpp)
-extern CVec4 g_debrisScaleB;            // 0x0040AF50
+#include "core/vec4init.h"
+extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/physics_002.cpp)
+extern CVec4F g_debrisScaleB;           // 0x0040AF50
 struct CWheelBlock { char b[0xC0]; };       // one wheel record (this + 0x820 + w * 0xC0)
 // m43x: SpawnDebrisPiece 0x12FA40 (src/physics/physics_002.cpp) as the game expands it in SuspensionStep: the same statements. The constants of the
 // call fold the piece class test (`c`, 6..10) and the parts for `one` != 2.
@@ -1073,6 +1069,15 @@ void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
             }
         }
     }
+    // Two more jolt sets, statics of this function (q34x); LTCG lays out those with a value last one first, the zero ones in .bss.
+    static int   g_rumble41A4E8 = 1;            // 0x0041A4E8 jolt type
+    static float g_rumble41A4E4 = 1.0f;         // 0x0041A4E4 time
+    static float g_rumble41A4E0 = 1.0f;         // 0x0041A4E0 amount
+    static float g_rumble41A4DC = 0.3f;         // 0x0041A4DC fade
+    static int   g_rumble7547C8 = 0;            // 0x007547C8 jolt type
+    static float g_rumble41A4D8 = 0.3f;         // 0x0041A4D8 time
+    static float g_rumble41A4D4 = 3.0f;         // 0x0041A4D4 amount
+    static float g_rumble7547C4 = 0.0f;         // 0x007547C4 fade
     if (CarAt<unsigned char>(CarAt<char *>(c, 0xCC4), 0x1015) & 8) {
         switch (g_rumble41A4E8) {
         case 0:

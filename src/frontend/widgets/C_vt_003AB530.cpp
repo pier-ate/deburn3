@@ -854,7 +854,3 @@ void __fastcall CB3GlobeComponent::Func_C7C20(int target)
         m_54 = (cur - target == 1) ? 4 : 3;
     m_5c = target;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CGlobeMesh *g_globeMesh;                                 // 0x004A1D80
-// ==== end of data ====

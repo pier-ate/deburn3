@@ -14,7 +14,6 @@ static volatile int g_s131, g_s131b;
 
 extern float g_takedownWindow;          // 0x3F7400
 extern int g_comboValues[];   // 0x3F74D8
-extern float g_parallelAngle;          // 0x41A798
 void *volatile harness_escape_p131[] = { &g_takedownWindow, g_comboValues, g_64ACE8 };
 
 // 0x19A050: five stack arguments, ret 0x14.

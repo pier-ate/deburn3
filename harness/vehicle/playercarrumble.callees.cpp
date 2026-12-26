@@ -25,8 +25,9 @@ void *volatile harness_escape_pcrCallees[] = { &g_trackAudio };
 
 // esc490: 0x0040AF40 / 0x0040AF50, pushed by Func_123FD0 (0x124776/0x12477D) for CVec4::operator*=(const CVec4 &)
 // (values from the XBE: (1, 4, 1, 0) and (1, 0, 1, 0)).
-CVec4 g_debrisScaleA = CVec4(_mm_setr_ps(1.0f, 4.0f, 1.0f, 0.0f));
-CVec4 g_debrisScaleB = CVec4(_mm_setr_ps(1.0f, 0.0f, 1.0f, 0.0f));
+#include "core/vec4init.h"
+CVec4F g_debrisScaleA(1.0f, 4.0f, 1.0f, 0.0f);
+CVec4F g_debrisScaleB(1.0f, 0.0f, 1.0f, 0.0f);
 
 // esc493: a second caller of CVec4::operator*=(const CVec4 &) 0x328B0, shaped as SpawnDebrisPiece's site
 // (0x12FD6D: push 0x40AF40, result unused). With Func_123FD0 as the only caller in this harness the COMDAT

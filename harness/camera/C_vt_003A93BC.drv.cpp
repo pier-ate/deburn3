@@ -12,7 +12,7 @@ void *volatile g_escape;
 extern float g_camScanSpeed0;
 extern float g_camScanSpeedMid;
 extern float g_camScanSpeedHigh;
-CVec4 g_camUp;
+CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);
 int g_replayCameraBase;
 
 void C_vt_003A93BC::V03(int) { g_sink = 3; }

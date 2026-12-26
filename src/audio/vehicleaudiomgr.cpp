@@ -1,5 +1,5 @@
 // Vehicle audio manager TU (config/tu_split.csv tu 389, 0x134ED0-0x135040, .CRT$XCU segment 370).
-// Owns g_vehicleAudioMgr and constructs every vehicle sound object (vtables 0x3AD130-0x3AD190).
+// Owns g_soundMgr (with g_vehicleAudioMgr, its m_vehicleAudio) and constructs every vehicle sound object (vtables 0x3AD130-0x3AD190).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -40,36 +40,6 @@
 
 // The file's own constants, in the game's order (row 385 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 const float krSoundOptionScale = 0.889f;
-
-#ifndef B3_MVP
-CVehicleAudioMgr g_vehicleAudioMgr;     // 0x0040E120, constructed by this TU's .CRT$XCU segment 370
-#else
-// MVP boot build (tools/mvplink.py): the object stays in the original .data blob. It is a hull: the music
-// player g_musicPlayer (0x4115E8 = +0x34C8, which Func_13EF40 reaches as this+0x34C8), g_audioGame40E120 and
-// the 0x40FAA4.. globals live inside it, so they must be the same storage. The XCU entry 0x2BB180 runs the
-// constructor 0x134F80 / 0x134FE0, which only store the original vtables; this initialiser stores the same ones.
-extern CVehicleAudioMgr g_vehicleAudioMgr;          // 0x0040E120
-extern "C" const void *const vtbl_3AD130[];
-extern "C" const void *const vtbl_3AD148[];
-extern "C" const void *const vtbl_3AD15C[];
-extern "C" const void *const vtbl_3AD190[];
-static struct SVehicleAudioMgrInit
-{
-    static void Set(char *p, int n, int stride, const void *const *vt)
-    {
-        for (int i = 0; i < n; i++)
-            *(const void *const **)(p + i * stride) = vt;
-    }
-    SVehicleAudioMgrInit()
-    {
-        char *m = (char *)&g_vehicleAudioMgr;
-        Set(m + 0x10 + 0x210, 2, 0x1A0, vtbl_3AD130);
-        Set(m + 0x10 + 0x550, 5, 0x168, vtbl_3AD15C);
-        Set(m + 0xC70, 1, 0, vtbl_3AD148);
-        Set(m + 0xD38, 5, 0xD0, vtbl_3AD190);
-    }
-} s_vehicleAudioMgrInit;
-#endif
 
 // FUNCTION: 0x00134ed0
 // Car in EAX, record in ECX. The first two wheels take the front value, the rest the rear one.
@@ -272,6 +242,8 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CSoundMgr g_soundMgr;                                    // 0x0040B310 (q33x: with the next one from core/objdata.cpp, the data of row 385)
+C_vt_003AD188 g_listenerCtl[2];                          // 0x00411E80
 const char *g_sfxBankPath = "sound\\generic.awd";        // 0x003EBFC8
 float g_sfxVolumeScale = 1.0f;                           // 0x003EBFCC
 extern float g_audio3EBFD0;

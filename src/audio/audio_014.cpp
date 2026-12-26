@@ -1848,7 +1848,6 @@ extern float g_slotStepScale, g_slotStepGain, g_slotStepLoFrac, g_slotStepHiFrac
 
 // The racer-pool player car pointer (0x0073C610) and the CRT rand it feeds the front-end rev display with.
 struct CCarEntity;
-extern const float g_k3A2808 = 500.0f;                   // 0x003A2808
 const char *g_menuBankPath = "sound\\generic.awd";       // 0x003EC270
 const char *g_trafficCfgPath = "../export/ValueDB/Sound/Traffic.cfg"; // 0x003EC274
 const char *g_trafficGroup = "Sound/Traffic";            // 0x003EC278

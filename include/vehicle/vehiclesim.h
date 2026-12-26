@@ -203,7 +203,6 @@ bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *
 // the optional point and direction results by the matrix p4.
 bool Func_108EF0(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
 
-extern float g_hevyTuning[3];                  // 0x0041A4EC (c, b, a of the heavy-car tuning triple)
 
 // p227_veh additions (callees of 0x11C490 / 0x11A490 / 0x11A8F0).
 // 0x0011D460 (car and dt on the stack, ret 8; not decompiled).

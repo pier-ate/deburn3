@@ -801,4 +801,7 @@ CRaceSetup *SetupTracker(CEventRequest *request)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 const char *g_gameDataFile = "Gamedata.bgd";             // 0x003EAF30
+#include "frontend/frontendrequest.h"
+CEventRequest g_eventRequest;                            // 0x00463AF0 (q33x: from app/feloadtask.cpp)
+CFrontEndRequest g_frontEndRequest;                      // 0x00463C78 (q33x: from frontend/screens/screens_026.cpp)
 // ==== end of data ====

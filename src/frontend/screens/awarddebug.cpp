@@ -317,8 +317,3 @@ void CAwardCounter::Adjust(int delta)
     }
     m_value += inc;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/startvalue.h"
-unsigned g_dnasError;                                    // 0x004A1D88
-// ==== end of data ====

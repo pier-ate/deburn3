@@ -435,7 +435,8 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
     return KfsRunState(ld, buf, mode);
 }
 
-extern float g_hermiteK[16];            // 0x00414B00 the Hermite basis
+#include "core/vec4init.h"
+extern CVec4F g_hermiteK[4];            // 0x00414B00 the Hermite basis
 
 // FUNCTION: 0x00162070
 // A general 4x4 product k * g (k a row-major float[16], g a matrix); the Hermite basis is `k`, the
@@ -1027,7 +1028,7 @@ CVec4 CKey::Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t)
     g.row[3].y = m1->y;
     g.row[3].z = m1->z;
     g.row[3].w = 0.0f;
-    CMatrix basis = HermiteBasis(&g, g_hermiteK);
+    CMatrix basis = HermiteBasis(&g, &g_hermiteK[0].x);
     g = basis;
     float v[4];
     v[0] = t * (t * t);
@@ -1226,7 +1227,7 @@ const char *g_camRecordNames[3] = { "Normal", "Recording Start", "Recording End"
 const char *g_camSequenceNames[4] = { "Replay", "Intro", "Video", "Aftermath" }; // 0x003F7264
 const char *g_camKeyFrameFile = "KeyFrames.dat";         // 0x003F7274
 // (q27x) All 16 numbers: only the first was here, so HermiteBasis read 15 numbers of the neighbours and a camera between two key frames stood anywhere.
-float g_hermiteK[16] = {                                 // 0x00414B00
-    2.0f, -2.0f, 1.0f, 1.0f, -3.0f, 3.0f, -2.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
+CVec4F g_hermiteK[4] = {                                 // 0x00414B00 (q34x: vectors with a constructor, as its block says)
+    CVec4F(2.0f, -2.0f, 1.0f, 1.0f), CVec4F(-3.0f, 3.0f, -2.0f, -1.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(1.0f, 0.0f, 0.0f, 0.0f),
 };
 // ==== end of data ====

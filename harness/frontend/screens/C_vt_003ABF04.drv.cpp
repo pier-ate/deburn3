@@ -20,7 +20,6 @@
 #include "game/racers.h"
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
-extern const float g_k3925A4 = 1.4f;
 extern const float g_k3A795C = 25.0f;
 extern const float g_k3A1234;
 extern const float g_k3A7950 = 20.0f;
@@ -41,13 +40,13 @@ extern char g_fe_467738[];
 // 0x8A0E0's tables (defined here: the layouts are in src/frontend/screens/C_vt_003ABF04.cpp).
 // SFeCell, SFeStyle, SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
 extern char g_fe_468678[];
+char g_fe_468678[72];                   // q33x: C_vt_003ABF84.cpp's
 char g_gapB[64] = { 1 };
 SFeCell g_fe_467980[14];
 char g_gapA[64] = { 1 };
 extern SFeStep g_fe_467760[][5];
-SFeStyle g_fe_56D660;
 // 0x8B440 BoardRowText: the board records, the template, the row text ids and the two callbacks.
-CFeTextRecord g_fe_56C850[9][5];
+extern CFeTextRecord g_fe_56C850[9][5];
 extern CFeTextRecord g_fe_56D850;
 extern float g_fe_56DF94;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)

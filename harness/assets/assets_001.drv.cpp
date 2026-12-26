@@ -14,7 +14,7 @@ static void (*volatile g_entryFp)();
 volatile int g_entrySink;
 
 CB3Game g_game;
-CSoundMgr g_soundMgr;
+#include "common/soundmgrstorage.h"
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #define g_rwCamera IN_OBJECT(g_graphicsManager.m_rwCamera, 0, void **)  // 0x004D64D8

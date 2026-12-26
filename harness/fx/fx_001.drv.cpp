@@ -28,7 +28,8 @@ extern const int g_fxMsgTable[];
 // AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
 
-CVec4 g_vecUp;
+#include "core/vec4init.h"
+CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f);
 
 char g_obj[0x400];
 CFxSlot g_slot;

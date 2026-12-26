@@ -554,5 +554,5 @@ void COnlineScreen3ABFAC::CloseCursor()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-CVec2 g_fe_4A2ED0;                                       // 0x004A2ED0
+CVec2 g_fe_4A2ED0(0.0f, 0.0f);                           // 0x004A2ED0
 // ==== end of data ====

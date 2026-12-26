@@ -438,4 +438,5 @@ void C_vt_003AB578::Release()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec2init.h"
 #include "core/vec4init.h"
+CVec2 g_carCursorPos[2];                                 // 0x00570088 (q33x: from core/zerodata.cpp)
 // ==== end of data ====

@@ -40,7 +40,6 @@ extern char g_eaTraxMem[];
 extern float g_frameStep;
 extern CCarSlots g_carSlots;
 extern CB3EATraxDisplay g_eaTraxDisplay;
-CSaveJob g_saveJob;
 extern SProfileRecord *g_profile;
 extern CValueDB *g_valueDB;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flag3F7B14, g_frameStep, g_frameCountNext

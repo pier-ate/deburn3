@@ -99,7 +99,10 @@ int g_stripColourShift;
 int g_plainStripColourShift;
 // esc676: Draw2DStrip = the real render2d_006.cpp body (r2d6 case file).
 // 0x1622C0 TransformVec4: v=ECX, m=EDX, hidden result slot on the stack (caller-pop).
-CMatrix g_uiSplitLeft, g_uiSplitRight;
+// (q33x: the real matrices)
+#define ROW4(a, b, c, d) CVec4F(a, b, c, d)
+CVec4F g_uiSplitLeftRows[4] = { ROW4(1.0f, 0.5f, 0.25f, 0.125f), ROW4(0.0f, 0.5f, 0.5f, 0.375f), ROW4(0.0f, 0.0f, 0.25f, 0.375f), ROW4(0.0f, 0.0f, 0.0f, 0.125f) };
+CVec4F g_uiSplitRightRows[4] = { ROW4(0.125f, 0.0f, 0.0f, 0.0f), ROW4(0.375f, 0.25f, 0.0f, 0.0f), ROW4(0.375f, 0.5f, 0.5f, 0.0f), ROW4(0.125f, 0.25f, 0.5f, 1.0f) };
 static __forceinline CVec4 ScaleRow(const CVec4 &r, const float &s)
 {
     CVec4 o;

@@ -113,7 +113,8 @@ C_vt_003A93BC g_vt93BC;
 
 CCamRig g_rig;
 
-CVec4 g_camUp;                          // 0x00414AE0
+#include "core/vec4init.h"
+CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x00414AE0
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
 static void *volatile g_lookEscape;
 CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)

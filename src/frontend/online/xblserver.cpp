@@ -292,5 +292,5 @@ void COnlineScreen3ABE44::PollConnected()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-CVec2 g_fe_4A2F00;                                       // 0x004A2F00
+CVec2 g_fe_4A2F00(0.0f, 0.0f);                           // 0x004A2F00
 // ==== end of data ====

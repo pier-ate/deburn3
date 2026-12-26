@@ -5,6 +5,7 @@
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABF34_H
 
 #include "core/inobject.h"
+#include "core/vec4init.h"
 #include "frontend/online/onlinescreens.h"
 #include "cg1/unicode.h"
 #include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
@@ -259,7 +260,7 @@ struct COnlinePlayerInput
 
 // Colours of the list rows (0x4054B0: normal, highlighted, own; placeholders). The front end's item
 // colours are g_feFade.colour (0x557880), g_feFade.m_selected (+0x10) and g_feFade.m_highlight (+0x20).
-extern CVec4 g_feRowColours[3];                 // 0x004054B0
+extern CVec4F g_feRowColours[3];                // 0x004054B0
 
 // Text-size callback of an icon (stored at +0x15C of the screen's rows by Slot0): the icon's
 // size in pixels, doubled in x plus two (0xA4790).

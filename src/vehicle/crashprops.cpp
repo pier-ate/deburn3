@@ -460,6 +460,8 @@ static __forceinline CVec4 FlowPredict(const CFlowCarView *c, float t)
 void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt)
 {
     CONV_STACK(rng);
+    // 0x0041A4B0 (.data, a function static): speed cap, the two steer steps, steer limit
+    static float g_flowTune[4] = { 40.0f, 1.0f, 0.5f, 10.0f };
     if (car->m_2428)
         return;
     CMatrix *m = car->m_matrix;
@@ -1235,5 +1237,4 @@ void Func_10ED30(CRecordTable *table, CVehicle *car)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-float g_flowTune[4] = { 40.0f, 1.0f, 0.5f, 10.0f };      // 0x0041A4B0
 // ==== end of data ====

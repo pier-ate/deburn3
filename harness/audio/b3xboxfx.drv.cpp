@@ -4,7 +4,8 @@
 #include "audio/dspimage.h"
 #include "common/pin.h"
 
-CSoundMgr g_soundMgr;
+#include "common/soundmgrstorage.h"
+#pragma comment(linker, "/include:?LoadEffects@CSoundMgr@@UAEXXZ")      // reached through the table only, which the storage does not name
 // g_audioDevice: defined in src/audio/b3xboxfx.cpp (tools/datadefs.py)
 float g_sfxVolumeScale, g_audio3EBFD0;
 

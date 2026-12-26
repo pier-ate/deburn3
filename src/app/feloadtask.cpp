@@ -675,5 +675,4 @@ float g_feMovieGain = 1.0f;                              // 0x003C8380
 const char *g_feMovieCfg = "../export/ValueDB/Sound/Movie.cfg"; // 0x003C8384
 const char *g_feMovieGroup = "Sound/Front End";          // 0x003C8388
 char g_feMovieName[36];                                  // 0x00420C64
-CEventRequest g_eventRequest;                            // 0x00463AF0
 // ==== end of data ====

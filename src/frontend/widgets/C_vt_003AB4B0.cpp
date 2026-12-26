@@ -110,7 +110,8 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
     n->pos = p;
 }
 
-extern CVec4 g_fe_4A32C0;               // 0x004A32C0 colour of the root
+#include "core/vec4init.h"
+extern CVec4F g_fe_4A32C0;              // 0x004A32C0 colour of the root
 
 // FUNCTION: 0x000c4170 ?Func_C4170@C_vt_003AB4B0@@QAE_NXZ
 // esc613 MATCH (24 -> 0): the size pair through `CVec2 *sz = &n->size` in both FeAddChildInline and FeResetRect
@@ -235,5 +236,5 @@ void C_vt_003AB4B0::Release()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-CVec4 g_fe_4A32C0;                                       // 0x004A32C0
+CVec4F g_fe_4A32C0(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A32C0 (q33x: a constructor with zeros: LTCG's block 0x4A1F70)
 // ==== end of data ====

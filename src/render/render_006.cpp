@@ -231,7 +231,7 @@ extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 
 // The 4 vertices drawn by FlushFlareB (0x4D9198, stride 0x18); g_flareCorners is a view of their u, v.
-struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; };
+struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };  // (q34x) the constructor: LTCG's block of start-up objects
 CFlareQuadVertex g_flareQuad[4];                         // 0x004D9198
 
 // Flare globals written by 0x32DC0 (placeholder names; defined by the harness driver / datadefs).
@@ -242,12 +242,10 @@ extern int   g_flareHeight;             // 0x0045D130
 extern float g_flareSizeY;              // 0x0045D134
 extern float g_flareAspect;             // 0x0045D178
 extern float g_flareInvFov;             // 0x0045D17C
-extern float g_flareScreenW;            // 0x004D9200
-extern float g_flareScreenH;            // 0x004D9204
+extern CVec2 g_flareScreen;             // 0x004D9200 the screen's size
 extern CVec4 g_flareSunA;               // 0x004D9220
 extern CVec4 g_flareSunB;               // 0x004D9300
-extern float g_flareProjX;              // 0x004D9408
-extern float g_flareProjY;              // 0x004D940C
+extern CVec2 g_flareProj;               // 0x004D9408 the sun's place on it (0..1)
 
 static inline int   GmInt(int off)   { return *(int *)((char *)&g_graphicsManager + off); }
 static inline float GmFloat(int off) { return *(float *)((char *)&g_graphicsManager + off); }
@@ -297,19 +295,19 @@ void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)
         g_flareSunB = *a * 128.0f;
         int w = GmInt(0x998);
         int h = GmInt(0x99C);
-        SetFlareValue(g_flareScreenW, (float) w);
-        SetFlareValue(g_flareScreenH, (float) h);
-        float aspect = g_flareScreenH / g_flareScreenW;
+        SetFlareValue(g_flareScreen.x, (float) w);
+        SetFlareValue(g_flareScreen.y, (float) h);
+        float aspect = g_flareScreen.y / g_flareScreen.x;
         aspect *= (1.0f / GmFloat(0x9A4));
         SetFlareValue(g_flareAspect, aspect * GmFloat(0x9A0));
         SetFlareValue(g_flareInvFov, 1.0f / GmFloat(0x9A0));
         SetFlareValue(g_flareSizeY, g_flareInvFov * height);
-        SetFlareValue(g_flareProjX, (1.0f / r.z) * r.x);
+        SetFlareValue(g_flareProj.x, (1.0f / r.z) * r.x);
         g_flareBehind = false;
         SetFlareValue(g_flareWidth, w);
         SetFlareValue(g_flareHeight, h);
         r.z = 1.0f / r.z;
-        SetFlareValue(g_flareProjY, r.y * r.z);
+        SetFlareValue(g_flareProj.y, r.y * r.z);
     }
     {
         CVec4 right = FlareRight(*p);
@@ -355,9 +353,9 @@ void FlushFlareA()
     if (g_flareBehind)
         return;
     float hw = g_flareSizeY;
-    float cx = g_flareProjX * g_flareScreenW;       // b4x: the operands in the order the game loads them (the harness masks it)
+    float cx = g_flareProj.x * g_flareScreen.x;     // b4x: the operands in the order the game loads them (the harness masks it)
     float hh = g_flareAspect * hw;
-    float cy = g_flareProjY * g_flareScreenH;
+    float cy = g_flareProj.y * g_flareScreen.y;
     float left = cx - hw;
     float right = cx + hw;
     float top = cy - hh;
@@ -448,7 +446,6 @@ void FlushFlareA()
     g_rwXbStageTexture1 = 0;
 }
 extern int   g_flareAlpha;              // 0x0045D170 (alpha byte of the ghost colours)
-extern bool  g_flareGhosts;             // 0x0041A4A4
 extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (debug/entitymgr.h)
 // 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource in EDI under LTCG), declared by
@@ -459,7 +456,7 @@ namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
 extern const SFlareGhost g_flareGhostTab[12];       // 0x00386A70
 struct SFlareUVSet { CVec2 uv[4]; };                // the four corners' uv pairs (0x20 bytes)
-extern const SFlareUVSet g_flareGhostUV[8];         // 0x003FB9E0
+extern SFlareUVSet g_flareGhostUV[8];               // 0x003FB9E0
 
 // The rectangle's corners except v[0].x, which each caller stores first (matching: m9r).
 static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, float x1, float y1, float z, float w)
@@ -495,7 +492,7 @@ void FlushFlareC()
 {
     if (g_flareBehind)
         return;
-    CVec2 c(g_flareProjX * g_flareScreenW, g_flareProjY * g_flareScreenH);
+    CVec2 c(g_flareProj.x * g_flareScreen.x, g_flareProj.y * g_flareScreen.y);
     float halfW = g_flareSizeX * g_flareInvFov;
     float halfH = g_flareAspect * halfW;
     float left = c.x - halfW;
@@ -554,6 +551,7 @@ void FlushFlareC()
     RwXbSetVertexShader(0x144);
     RwXbSetPixelShader(0);
     RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
+    static bool g_flareGhosts = true;   // 0x0041A4A4 (q34x: in the game's block of function statics; nothing writes it)
     if (g_flareGhosts) {
         float seed = g_worldTime * g_worldTime * 0.93456787f;
         seed = seed - (float)(int)seed;
@@ -1054,7 +1052,20 @@ extern const SFlareGhost g_flareGhostTab[12] = {         // 0x00386A70
     { -0.16f, 0.12f, 0.18f, 0.15f, 0.13f, 0 }, { -0.3f, 0.1f, 0.18f, 0.15f, 0.13f, 2 }, { -0.4f, 0.2f, 0.18f, 0.15f, 0.13f, 0 },
     { -0.55f, 0.12f, 0.15f, 0.18f, 0.19f, 2 }, { -0.7f, 0.4f, 0.09f, 0.15f, 0.19f, 1 }, { -1.0f, 0.8f, 0.16f, 0.1f, 0.07f, 0 },
 };
-bool g_flareGhosts = true;                               // 0x0041A4A4
+// (q33x: from core/gamedata.cpp; vectors with their constructor, not const: they lie among the constant vectors of .data)
+SFlareUVSet g_flareGhostUV[8] = {                        // 0x003FB9E0
+    { CVec2(0.0f, 0.5f), CVec2(0.5f, 0.5f), CVec2(0.5f, 0.75f), CVec2(0.0f, 0.75f) },
+    { CVec2(0.5f, 0.5f), CVec2(1.0f, 0.5f), CVec2(1.0f, 0.75f), CVec2(0.5f, 0.75f) },
+    { CVec2(0.0f, 0.75f), CVec2(0.5f, 0.75f), CVec2(0.5f, 1.0f), CVec2(0.0f, 1.0f) },
+    { CVec2(0.5f, 0.75f), CVec2(1.0f, 0.75f), CVec2(1.0f, 1.0f), CVec2(0.5f, 1.0f) },
+    { CVec2(1.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(0.0f, 1.0f), CVec2(0.0f, 0.0f) },
+    { CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(0.0f, 0.0f) },
+    { CVec2(0.0f, 1.0f), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f) },
+    { CVec2(0.0f, 0.0f), CVec2(0.0f, 1.0f), CVec2(1.0f, 0.0f), CVec2(0.0f, 0.0f) },
+};
+CFlareVertex g_flareSunVerts[4];                         // 0x004D9320 (q33x: with the next two from core/zerodata.cpp)
+const CVec4 g_549280;                                    // 0x00549280
+STrailCamHist g_trailCamHist[2][18];                     // 0x005492B0
 C2DTexture *g_flareTex;                                  // 0x0045D128
 int g_flareWidth;                                        // 0x0045D12C
 int g_flareHeight;                                       // 0x0045D130

@@ -139,7 +139,8 @@ void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const C
 // esc100: the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
 int g_flatColourShift;
 // esc676: Draw2DStrip = the real render2d_006.cpp body (r2d6 case file).
-extern CVec4 g_fe_4A33A0;
+#include "core/vec4init.h"
+extern CVec4F g_fe_4A33A0;
 void *volatile g_escape4A33 = &g_fe_4A33A0;
 #include "frontend/fetextrecord.h"
 struct CFeStyledCell;

@@ -26,7 +26,6 @@
 #include "frontend/flow_p15.h"
 #include "render/graphicsmgr.h"
 
-float g_feTextBoxSize[2];
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_onlEscapeFr[] = { &g_fe_57C390, &g_feFade.m_strings.m_next };
 // 0xACB90 (Func_ACB90) is the real body in src/frontend/online/C_vt_003AC0F0.cpp; the globals and

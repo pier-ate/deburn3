@@ -220,8 +220,10 @@ struct CPartProbe
     void Func_130B40(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out);
 };
 // Probe fractions passed to Func_130B40 by 0x131780 (.data): seven CVec4 from 0x40B050, and one at 0x4A38F0.
-extern CVec4 g_partProbeT[7];           // 0x0040B050
-extern CVec4 g_partProbeTZero;          // 0x004A38F0
+#include "core/vec4init.h"
+extern CVec4F g_partProbeT[7];          // 0x0040B050
+#include "core/vec4init.h"
+extern CVec4F g_partProbeTZero;         // 0x004A38F0
 struct SPartMeshVerts { char pad00[8]; const CVec4 *verts; };   // SPartMesh +0x08 is the vertex array
 // 0x131780 (probe=EDI, out=EBX, mesh=ESI, caller-pop): four extents of the mesh along the probe axes, at least 0.05.
 // Parameter order (mesh, probe, out) from the one game caller's set-up order (esc560: 0x1318F0 MATCH).
@@ -304,7 +306,7 @@ struct CPartBoxProbe
                      CVec4 *o5, CVec4 *o6, CVec4 *o7, CVec4 *o8, CVec4 *c1, CVec4 *c2, CVec4 *c3, CVec4 *c4,
                      const SPartMesh *mesh, const CVec4 *verts);
 };
-extern CVec4 g_partProbeAxis[4];        // 0x0040AFA0
+extern CVec4F g_partProbeAxis[4];       // 0x0040AFA0
 
 // ---- added by p408_phys ----
 // 0x478A48 as 0x1314D0 writes it: the vertex array of the box fit, then the mesh the fit belongs to.

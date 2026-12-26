@@ -114,5 +114,5 @@ bool __stdcall FeStatsScreenStart(void *screen)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CVec2 g_fe_4A3140;                                       // 0x004A3140
+CVec2 g_fe_4A3140(0.0f, 0.0f);                           // 0x004A3140
 // ==== end of data ====

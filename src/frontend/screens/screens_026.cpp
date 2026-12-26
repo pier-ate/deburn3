@@ -661,7 +661,7 @@ void CMaskScreenView::Func_887C0()
     if (!NetAllPlayersFinished())
         return;
     m_3c += g_timeStep;
-    if (m_3c > g_k3A1234) {
+    if (m_3c > 115.0f) {                // q33x: a plain number: 0x3A1234 is C_vt_003A975C.cpp's krShotFovWidest
         if ((m_mask & 0x200000ui64) == 0x200000ui64) {
             Func_88720();
             return;
@@ -699,6 +699,4 @@ extern const float krBoardAnchorX; extern const float krTableHeight; extern cons
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 float g_boardCellSizes[9] = { 15.0f, 170.0f, 100.0f, 110.0f, 115.0f, 5.0f, 5.0f, 5.0f, 5.0f }; // 0x003EAFF4 (q25x: with krSessionWaitSeconds the rest becomes start-up code)
-CFrontEndRequest g_frontEndRequest;                      // 0x00463C78
-UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
 // ==== end of data ====

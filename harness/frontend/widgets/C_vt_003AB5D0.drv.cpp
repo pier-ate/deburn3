@@ -38,7 +38,6 @@ PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
 
 // p194: render_001.cpp now also holds DrawFeButtonSprite and the glyph UV set-up: stand-ins for what they use.
-CFeUvRect  g_feGlyphUvA[16], g_feGlyphUvB[16];
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;

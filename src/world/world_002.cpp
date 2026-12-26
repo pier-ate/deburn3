@@ -23,9 +23,6 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
                                     float width, char *flag, bool a, bool b);
 
-int  g_sparkKinds[3] = { 0x17, 0x18, 0x19 };    // 0x0041A560
-char g_sparkFlags[3];                           // 0x007547E0
-
 struct SGravity
 {
     CVec4 v;
@@ -45,6 +42,8 @@ void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
 {
     CONV_STACK(dt);
     static SGravity gravity;
+    static int  g_sparkKinds[3] = { 0x17, 0x18, 0x19 };     // 0x0041A560 (.data)
+    static char g_sparkFlags[3];                            // 0x007547E0: the fraction each kind carries to the next step
     CVec2 uv(0.0f, 1.0f);
     SSparkParticle *p = sparks;
     int n = 5;

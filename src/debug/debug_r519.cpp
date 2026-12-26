@@ -665,8 +665,6 @@ void __stdcall TrafficReset_1A1E10(void *traffic);              // 0x001A1E10 (t
 extern int g_replayCameraBase;  // 0x0047A134
 #define g_raceCamData47A134 IN_OBJECT(g_replayCameraBase, 0, char **)  // 0x0047A134 (src/race/race_003.cpp)
 extern int   g_raceCamStep;                                     // 0x0047A12C
-extern int   g_5B93A4, g_5C74F4, g_5D5644, g_5E3794, g_5E38BC;  // 0x005B93A4.. (placeholders)
-extern int   g_5E39AC, g_5E3A9C, g_5E3B8C, g_5E3C7C, g_5E3D6C;  // ..0x005E3D6C
 struct IEntRelease { virtual void v0(); virtual void v1(); virtual void Release(); };   // the entities at +0x12B7A8, slot 2
 
 // FUNCTION: 0x001aa990 EntityMgr_Release (CB3World::Release; mgr=EAX)
@@ -731,8 +729,11 @@ void EntityMgr_Release(CB3World *mgr)
         Field<short>(m, 0x230 + i * 0x4C) = 0;
     }
     g_environment.ResetLighting();
-    g_5B93A4 = 0; g_5C74F4 = 0; g_5D5644 = 0; g_5E3794 = 0; g_5E38BC = 0;
-    g_5E39AC = 0; g_5E3A9C = 0; g_5E3B8C = 0; g_5E3C7C = 0; g_5E3D6C = 0;
+    // The effects let go of the track's textures: 0x5B93A4.. are fields of g_effectsManager, not ten numbers of their own (q34x).
+    for (int i = 0; i < 4; i++)
+        g_effectsManager.sparks[i].texture = 0;
+    for (int i = 0; i < 6; i++)
+        g_effectsManager.trails[i].m_ec = 0;
     g_hudManager.Shutdown();
     g_audioGame40E120.Release();
 }

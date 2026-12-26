@@ -8,7 +8,6 @@
 
 static volatile int g_sink;
 
-CFeUvRect g_feGlyphUvA[16], g_feGlyphUvB[16];
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 C2DTexture *g_2dTexture;

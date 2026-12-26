@@ -165,7 +165,6 @@ extern "C" __declspec(dllexport) bool HarnessReleasePeers(CNetSession *s)
 
 // ---- p97_cg1 additions ----
 // 0x4A1EC0: function pointer called by the outgoing-message dispatcher (0x1B7040).
-void (*g_netTypeHook)(int);
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_netTypeHook
 void *volatile harness_escape_p97[] = { 0  };
 // 0xFD562: `push 0; push 0x3e8; push esi; mov eax,ebp; call` with the id in EBX.

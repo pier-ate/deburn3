@@ -34,8 +34,6 @@ extern CStateMachine g_menuFlowSM;      // 0x567170
 
 STORAGE(CMenuFlow, g_menuFlow, 0x100)
 STORAGE(CGraphicsManager, g_graphicsManager, 0x1000)
-__declspec(align(16)) char g_vehicleAudioMgrStorage[0x2000];
-#pragma comment(linker, "/ALTERNATENAME:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=?g_vehicleAudioMgrStorage@@3PADA")
 extern CAppState g_app;
 extern "C" const void *const vtbl_3A9044[] = { (void *)0x3A9044 };
 extern "C" const void *const vtbl_3A9048[] = { (void *)0x3A9048 };

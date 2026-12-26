@@ -16,7 +16,6 @@ extern const float g_k3A69B4 = 0.2f;
 extern const float g_k39B264 = -0.7f;
 extern const float g_k39B260 = -0.9f;
 extern const float g_k39B258 = -1.5f;
-extern const float g_k384208 = 1.5258789e-05f;
 extern const float g_k3A69C4 = 0.1f;
 extern const float g_k3A69C0 = 0.9f;
 #define CPlayerCar CPlayerCarRaceView
@@ -122,10 +121,8 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CVehicle *car)
 // 0x119F40: this=ESI (callers 0x110370 / 0x110764: lea esi,[ebp+0xc4380]; loop over 0x20 slots of 0x780).
 struct CRumbleSlot;
 void ResetRumbleSlot(CRumbleSlot *s);
-struct CRumbleHead { int m_0; char *m_4; char *m_8; };
+#include "vehicle/contactstore.h"
 CRumbleHead g_rumbleHead;                   // 0x005A3AA0
-char g_rumblePoolA[0x1800];                 // 0x005A3AB0
-char g_rumblePoolB[0x10];                   // 0x005A52B0
 void *volatile harness_escape_rumble[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB };
 extern "C" __declspec(dllexport) void HarnessEntry3(char *base)
 {

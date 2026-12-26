@@ -664,7 +664,6 @@ struct CAiCar
     float     m_1578;                   // +0x1578
     float     m_157C;                   // +0x157C
 };
-extern float g_41A4AC;                  // 0x0041A4AC (.data, 0.5)
 
 static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
 {
@@ -710,6 +709,7 @@ static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
 // (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp timer at +0x1574.
 void CPlayerCar::Func_105340()
 {
+    static float g_41A4AC = 0.5f;       // 0x0041A4AC (.data; q34x: a function static)
     CPlayerCar *self = this;
     CAiCar *c = (CAiCar *)this;
     CAiRacer *drv = c->m_1568;
@@ -1271,7 +1271,6 @@ void CPlayerCar::Func_106370()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_41A4AC = 0.5f;                                   // 0x0041A4AC
 float g_slotValue[7];                                    // 0x00478934
 CSlotRecord g_slotRec[6];                                // 0x00478950
 int g_slotFlagA[6];                                      // 0x004789F8

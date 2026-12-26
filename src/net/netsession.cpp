@@ -1109,6 +1109,9 @@ void __stdcall NetPollLobbyPeer(CNetSession *sess)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 char g_netBufA468928[0x8000];                            // 0x00468928
 char g_netBufB470928[0x8000];                            // 0x00470928
+int g_netClock = 0;                                      // 0x004A1D84 (q33x: from game/gameobj.cpp, which counts it)
+extern unsigned g_dnasError;
+unsigned g_dnasError = 0;                                // 0x004A1D88 (q33x: from frontend/screens/awarddebug.cpp, which shows it)
 CNetSession g_netSession;                                // 0x00572980
 #define g_5A3180 IN_OBJECT(g_netSession, 0x30800, char (*)[640])  // 0x005A3180
 #define g_5A3400 IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400

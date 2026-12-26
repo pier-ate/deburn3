@@ -1375,3 +1375,5 @@ void SNetMsgPair::Func_1B88F0()
         }
     }
 }
+
+void (*g_netTypeHook)(int) = 0;                          // 0x004A1EC0 (q33x: from core/gamedata.cpp)

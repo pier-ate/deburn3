@@ -5,7 +5,6 @@
 // below are the ones of the headers named beside them. In the game each object lies in the .rdata / .data of the file that uses it.
 // (q31x) The menu texts, the UI paths, the music preset, the score tables, the volume scales and two texts went to the files between whose data
 // the game has them: C_vt_003AB518, assets_011, audio_020, score, vehicleaudiomgr, audio_015, playercarrumble, profile_002, C_vt_003AB5A0.
-struct SFlareUVSet { float uv[8]; };                                        // render/flare.h
 struct CHudSprite;
 typedef void (*HudDrawFn)(CHudSprite *spr, void *ctx);
 void HudDrawFontText(CHudSprite *spr, void *ctx);                           // 0x1C5330 cg1/render2d/render2d_005.cpp
@@ -24,12 +23,4 @@ extern const float g_boostSideRows[10][6] = {            // 0x003AB038
     { 0.04f, 0.45f, 0.98f, 1.0f, 0.0f, 0.8f }, { 0.0f, 0.5f, 1.0f, 0.1f, 0.3f, 1.0f },
 };
 char g_name3B1268[10] = { "Ghost car" };                 // 0x003B1268
-extern const SFlareUVSet g_flareGhostUV[8] = {           // 0x003FB9E0
-    { 0.0f, 0.5f, 0.5f, 0.5f, 0.5f, 0.75f, 0.0f, 0.75f }, { 0.5f, 0.5f, 1.0f, 0.5f, 1.0f, 0.75f, 0.5f, 0.75f },
-    { 0.0f, 0.75f, 0.5f, 0.75f, 0.5f, 1.0f, 0.0f, 1.0f }, { 0.5f, 0.75f, 1.0f, 0.75f, 1.0f, 1.0f, 0.5f, 1.0f },
-    { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f },
-    { 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f },
-};
-int g_courseEventCount[18];                              // 0x0047A088
-void (__cdecl *g_netTypeHook)(int);                      // 0x004A1EC0
 // ==== end of data ====

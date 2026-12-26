@@ -16,6 +16,7 @@ struct CFlareVertex
     float          u, v;                // 0x14 (the game copies a CVec2 temporary in: two integer moves)
     float          u2, v2;              // 0x1C
     char           pad24[0x30 - 0x24];
+    CFlareVertex() {}                   // (q34x) puts the arrays of them into LTCG's block of start-up objects, as in the game
 };
 typedef char CheckSize_CFlareVertex[sizeof(CFlareVertex) == 0x30 ? 1 : -1];
 

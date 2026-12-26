@@ -28,7 +28,6 @@ CFile *CFileDevice::GetFile(int) { return 0; }
 
 struct CGameStub { char m_pad[0x7BFC]; CFileDevice *m_device; char m_pad2[0x83E0 - 0x7C00]; CValueDB m_vdb; };
 CValueDB  g_valueDBObj;         // instantiates the vtable
-CValueDB *g_valueDB = &g_valueDBObj;
 float g_tune[4];
 float g_min, g_max;
 CValueEntry *g_entry;
@@ -36,6 +35,7 @@ bool g_ok;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, CGameStub *game, const char *s)
 {
+    g_valueDB = &g_valueDBObj;      // q33x: valuedb.cpp defines the pointer
     CValueRegistry *r = &g_valueDB->m_registry;
     switch (which) {
     case 0:

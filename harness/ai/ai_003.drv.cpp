@@ -14,7 +14,8 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 
 
 CAITuning      g_aiTuning;              // 0x0047A140
-CVec4          g_vecUp;                 // 0x0040A8C0
+#include "core/vec4init.h"
+CVec4F         g_vecUp(0.0f, 1.0f, 0.0f, 0.0f);               // 0x0040A8C0
 
 // 0x194380 LapDistance: the real body (src/score/score.cpp), so callers see its clobbers (EAX, EDX, XMM0-3).
 float CRaceProgress::LapDistance()

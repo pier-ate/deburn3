@@ -342,12 +342,8 @@ void C_vt_003ABE0C::Slot0()
             const unsigned short *text = obj->Text();
             if (view->m_04 != text) {
                 view->m_04 = text;
-                g_widgetMgr.m_w0D08.SetText(text, 1, 0, g_k395D54);
+                g_widgetMgr.m_w0D08.SetText(text, 1, 0, 140.0f);        // q33x: a plain number: 0x395D54 is C_vt_003AB578.cpp's constant
             }
         }
     }
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k395D54 = 140.0f;                   // 0x00395D54
-// ==== end of data ====

@@ -173,6 +173,7 @@ inline void UpdateBoostEffects(CRacer *racers, CViewCamera *camera, CBoostEffect
 class CB3World
 {
 public:
+    CB3World() {}                       // (q34x) puts g_world into LTCG's block of start-up objects, as in the game
     char m_members[0x144388];           // (b6x) the whole object: names for its places are IN_OBJECT macros (core/inobject.h)
 
     void BeginFrame();                 // 0x001AE2A0 (this=ESI)

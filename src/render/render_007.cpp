@@ -152,9 +152,12 @@ struct CStreakVertex
     unsigned int colour;                // +0x10
     float        u, v;                  // +0x14
     float        _pad1C;
+    CStreakVertex() {}                  // (q34x) puts g_streakVerts into LTCG's block of start-up objects
 };
 struct CStreakUV { float u, v; };       // the vertex's texture coordinates as a pair (CVec2 is 8-aligned, +0x14 is not)
-CStreakVertex g_streakVerts[256];       // 0x004D9430
+// (q34x) All the room up to the next object, 0x5492B0; nothing else in it is named by the game. DrawList puts four vertices per segment here without
+// a limit and a list of g_streakDefs holds up to 540 segments; with the 256 of until now more than 64 wrote over what follows.
+CStreakVertex g_streakVerts[14324];     // 0x004D9430
 extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);   // 0x001D7D50 (cdecl)
 
 // g_graphicsManager fields without a name yet.
@@ -969,7 +972,6 @@ void AllocTrailMemory()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k395BE0 = 128.0f;                   // 0x00395BE0
 void *g_trailBuffer;                                    // 0x0045D194
-char g_trailMemory[16384];                               // 0x0047A270
+char g_trailMemory[0x1AC00];                             // 0x0047A270 (q34x: g_trailMemorySize, and the room up to the next object; until now 16 KB, so the trails wrote over what follows)
 // ==== end of data ====

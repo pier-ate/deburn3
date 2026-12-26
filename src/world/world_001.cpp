@@ -30,13 +30,6 @@ struct SFxFireSpawnKind
     float wZ1;                          // +0x34 high end of the third
     float wW0, wW1;                     // +0x38, +0x3C low and high end of the fourth
 };
-SFxFireSpawnKind g_fxFireSpawnKinds[3] =    // 0x0041A6D8
-{
-    { 0xF,  19.5f, 1.0f, 0.0f, 0.0f, -0.8f, 0.1f,  0.5f, 2.0f, 0.5f, 1.0f, 1.0f, 0.5f, 1.0f, 0.0f, 0.0f },
-    { 0x10, 60.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.05f, 0.0f, 0.5f, 0.8f, 0.4f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f },
-    { 0x11, 15.5f, 1.0f, 0.0f, 0.0f, -0.6f, 0.4f,  0.3f, 2.0f, 0.5f, 1.0f, 1.0f, 0.0f, 0.0f, 0.2f, 1.0f },
-};
-float g_fxFireAcc[3];                   // 0x007547E4 (fractional segment counts)
 
 static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int() * g_breakerRandScale; }
 
@@ -62,6 +55,13 @@ static __forceinline void SetPair(CVec4 &a, CVec4 &b, __m128 av, const CVec4 &bv
 // point scaled per axis plus a random push, with a random alpha and a random (u, v, width, time) vector.
 void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
 {
+    static SFxFireSpawnKind g_fxFireSpawnKinds[3] =     // 0x0041A6D8 (.data)
+    {
+        { 0xF,  19.5f, 1.0f, 0.0f, 0.0f, -0.8f, 0.1f,  0.5f, 2.0f, 0.5f, 1.0f, 1.0f, 0.5f, 1.0f, 0.0f, 0.0f },
+        { 0x10, 60.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.05f, 0.0f, 0.5f, 0.8f, 0.4f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f },
+        { 0x11, 15.5f, 1.0f, 0.0f, 0.0f, -0.6f, 0.4f,  0.3f, 2.0f, 0.5f, 1.0f, 1.0f, 0.0f, 0.0f, 0.2f, 1.0f },
+    };
+    static float g_fxFireAcc[3];                // 0x007547E4: fractional segment counts carried between calls
     float epoch = g_fxEpoch;
     CRandom *rng = (CRandom *)((char *)this + 0xF0);
     CVec4 dirScale;
@@ -156,14 +156,6 @@ struct SFxCarFireRec
     float maxZ;                         // +0x28 upper end of the third angle range
     float b2C, b30;                     // +0x2C, +0x30 the second range: lo.x, hi.x
     float pad34;
-};
-SFxCarFireRec g_fxCarFireRecs[5] =      // 0x0041A5C0
-{
-    { 0x15, 0x78, 0.0f,   0.125f, 0.3f, 3.0f,  0.5f,  0.4f,  0.5f,  0.2f, 0.25f, 0.1f, 1.0f, 0.0f },
-    { 0x15, 0x2D, 0.0825f, 0.8f,  2.7f, 0.4f,  0.75f, 0.6f,  0.5f,  0.2f, 0.25f, 0.1f, 0.8f, 0.0f },
-    { 0x16, 0xA0, 0.0f,   0.12f, 0.5f, 5.0f,  0.75f, 0.5f,  0.3f,  1.0f, 0.25f, 0.0f, 1.0f, 0.0f },
-    { 0x17, 0x10, 0.0f,   0.02f, 0.1f, 4.0f,  1.0f,  1.0f,  0.0f,  1.0f, 0.25f, 1.0f, 1.0f, 0.0f },
-    { 0x0E, 0x64, 0.0f,   0.12f, 0.5f, 3.5f,  0.75f, 0.5f,  0.3f,  1.0f, 0.25f, 1.0f, 1.0f, 0.0f },
 };
 typedef char CheckSize_SFxCarFireRec[sizeof(SFxCarFireRec) == 0x38 ? 1 : -1];
 
@@ -265,6 +257,15 @@ static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVe
 void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
 {
     CONV_STACK(vecs);           // esc461: the game reads vecs from [ebp+0xc] (ours took it in EAX): 875 -> 858
+    static SFxCarFireRec g_fxCarFireRecs[5] =   // 0x0041A5C0 (.data)
+    {
+        { 0x15, 0x78, 0.0f,   0.125f, 0.3f, 3.0f,  0.5f,  0.4f,  0.5f,  0.2f, 0.25f, 0.1f, 1.0f, 0.0f },
+        { 0x15, 0x2D, 0.0825f, 0.8f,  2.7f, 0.4f,  0.75f, 0.6f,  0.5f,  0.2f, 0.25f, 0.1f, 0.8f, 0.0f },
+        { 0x16, 0xA0, 0.0f,   0.12f, 0.5f, 5.0f,  0.75f, 0.5f,  0.3f,  1.0f, 0.25f, 0.0f, 1.0f, 0.0f },
+        { 0x17, 0x10, 0.0f,   0.02f, 0.1f, 4.0f,  1.0f,  1.0f,  0.0f,  1.0f, 0.25f, 1.0f, 1.0f, 0.0f },
+        { 0x0E, 0x64, 0.0f,   0.12f, 0.5f, 3.5f,  0.75f, 0.5f,  0.3f,  1.0f, 0.25f, 1.0f, 1.0f, 0.0f },
+    };
+    static bool s_evenInside = true;            // 0x0041A5B8: a segment starts even inside the list's interval (read as a byte at 0x18A762)
     const SFxCarBasis *m = (const SFxCarBasis *)vecs;
 
     // box centre and half extents in car space
@@ -347,7 +348,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             out = Vec4Add(dir, *v * q1.z);
             CStreakList *list = &streak->lists[1];
             CStreakSegment *seg = &list->segs[list->next];
-            if (!g_fxFlameTune.m48) {
+            if (!s_evenInside) {
                 if (list->interval > streak->time - seg->time)
                     break;
             }
@@ -412,6 +413,4 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-SFxFlameTune g_fxFlameTune = { 22, 16, 0.5f, 2.5f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, -1.5f, 0.0f, 0.0f, 0.4f, 0.06f, 0.0f, 1.0f, true, { 0 }, true, { 0 } }; // 0x0041A570
-CRandom g_fxRng;                                         // 0x0060E2F0
 // ==== end of data ====

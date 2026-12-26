@@ -79,7 +79,6 @@ inline float UnplacedConstants252(float r) { return r * krRankTextHeight + r * k
 struct COnlinePlayerInput;
 #define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724, stride 0x188
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
-extern const float g_k395D54;                   // 0x00395D54 140.0f (core/rdataconst.h; the title width here)
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);   // 0x8A730
 
 // The game mode's slot 17 (+0x44) returns the title text (the base declares `void V17()`).
@@ -95,7 +94,7 @@ struct CModeTitle
 static inline void SetTitleText(const unsigned short *title)
 {
     CONV_ALIGN_OBJ();
-    g_widgetMgr.m_w0D08.SetText(title, 1, 0, g_k395D54);
+    g_widgetMgr.m_w0D08.SetText(title, 1, 0, 140.0f);   // the title's width (0x395D54, C_vt_003AB578.cpp's constant)
 }
 
 // esc682 (esc568 wrapper; tools/hubscan.py depth-4 culprit of WStrFormat 0x1B2FF0's EBX, path Slot0 ->
@@ -170,8 +169,11 @@ int __cdecl CompareOnlineRows(const void *a, const void *b)
 void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen);        // 0x96BA0
 
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 (template)
-extern CFeTextRecord g_fe_56D250;               // 0x0056D250 (the caption's record)
-extern UTF16 g_fe_4682E8[];                     // 0x004682E8 (the caption's text buffer)
+extern UTF16 g_fe_467A28[9][5][35];             // 0x00467A28
+extern CFeTextRecord g_fe_56C850[9][5];         // 0x0056C850
+// The caption uses a cell of the board (q33x: until now two objects of their own, inside the two tables).
+#define g_fe_56D250 (g_fe_56C850[6][2])         // 0x0056D250 (the caption's record)
+#define g_fe_4682E8 (g_fe_467A28[6][2])         // 0x004682E8 (the caption's text buffer)
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; };
 extern struct SFeStep g_fe_467760[][5];  // 0x00467760
 #define g_fe_4678E0 IN_OBJECT(g_fe_467760, 0x180, SFeCellDraw *)  // 0x004678E0
@@ -574,5 +576,11 @@ done:
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-UTF16 g_fe_4682E8[456];                                  // 0x004682E8
+// (q33x: the leaderboard's cells and rows, from core/zerodata.cpp, screens_026.cpp, C_vt_003ABF04.cpp and C_vt_003ABEA4.cpp. g_fe_4682E8 was a
+// second name for the inside of g_fe_467A28.)
+SFeCell g_fe_467980[14];                                 // 0x00467980
+UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
+extern char g_fe_468678[];
+char g_fe_468678[72];                                    // 0x00468678
+SOnlineBoardRow g_onlineBoard[8];                        // 0x004686C0
 // ==== end of data ====

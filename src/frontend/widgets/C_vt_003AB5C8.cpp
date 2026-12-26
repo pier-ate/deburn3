@@ -217,7 +217,7 @@ void C_vt_003AB5C8::LayoutMeters()
         MeterSetup(s, &anchor, &pivot, c, b, a, d);
     }
 }
-extern CVec4 g_feBarCentreB;  // 0x004A33F0 (all zero)
+extern CVec4F g_feBarCentreB;  // 0x004A33F0 (all zero)
 
 // FUNCTION: 0x000d3060 (m26w MATCH 6 -> 0: the columns through their own member arrays, `value` named before `label`: the order of the references picks the array VC bases the loop pointer on. History: m15w 6 unchanged, 32 builds: `cell = &m_b[row]` inside the loop puts the lea in the game's place but bases it on m_f (31-33). m8w 6 unchanged, 10 forms: BLOCK_BORDERs and equal arms 11-127. h18w 15 -> 6: the value text's end point named. Left: `lea ebx,[esi+0x1c]` (cell)
 // stands one row early, in front of the store of row * 3's zero; 40 loop / declaration-order forms, an explicit
@@ -399,5 +399,5 @@ void C_vt_003AB5C8::SetValue(int v)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-CVec4 g_feBarCentreB;                                    // 0x004A33F0
+CVec4F g_feBarCentreB(0.0f, 0.0f, 0.0f, 0.0f);           // 0x004A33F0
 // ==== end of data ====

@@ -62,7 +62,11 @@ struct CB3EffectsManager
     char                pad00[0x0C];
     SFxList             lists[3];       // +0x0C
     CShapeParticlePool  pools[4];       // +0x30 (stride 0x18)
-    char                pad90[0x3A370 - 0x90];
+    char                pad90[0x1890 - 0x90];
+    struct SSparks { char pad0000[0xE114]; void *texture; char padE118[0xE150 - 0xE118]; };  // CSparkPool (render/sparkpool.h)
+    SSparks             sparks[4];      // +0x1890
+    struct STrail { char pad00[0xEC]; int m_ec; };                                          // CTrail (render/trails.h)
+    STrail              trails[6];      // +0x39DD0
     char                skidMgr[1];     // +0x3A370 (CSkidMgr)
     char                pad3A371[0x5B9B0 - 0x3A371];
     char                scrapeMgr[1];   // +0x5B9B0 (CScrapeMgr)
@@ -131,13 +135,6 @@ struct SFxCrashCar                                                     // the ca
 };
 // 0x180650 (src=EAX, out=ECX; not yet decompiled).
 void FxPoints180650(const float *src, SFxPoints *out);
-// Spark tuning floats (.data, written at run time): 0x7547DC, 0x41A548..0x41A558.
-extern float g_fxPtsOffA;               // 0x007547DC
-extern float g_fxPtsScaleB;             // 0x0041A548
-extern float g_fxPtsScaleC;             // 0x0041A54C
-extern float g_fxPtsScaleD;             // 0x0041A550
-extern float g_fxPtsOffB;               // 0x0041A554
-extern float g_fxPtsScaleA;             // 0x0041A558
 // 0x1807C0 (all on the stack, ret 0x1C; not yet decompiled).
 void __stdcall FxWheelEffect(CB3EffectsManager *fx, SFxCrashCar *car, int wheel, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel);
 // 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints; not yet decompiled).
@@ -231,8 +228,6 @@ struct SFxFlashCar                                          // CPlayerCar seen b
     SFxFlashDef *def;                                       // +0xCC0
     SFxFlashDmg *dmg;                                       // +0xCC4
 };
-extern int  g_fxSparkKinds[3];          // 0x0041A514
-extern char g_fxSparkFlags[3];          // 0x007547CC
 // 0x181A80 SpawnSparksAlongLine is declared in src/world/world_002.cpp (kind=EAX, eleven stack dwords, ret 0x2C).
 void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
@@ -309,11 +304,11 @@ void __stdcall FxSub17FFF0(CB3EffectsManager *fx, SFxCrashCarEx *car);
 struct SFxSteamPts { char pad00[0x168C]; SFxGlowPoint *pts; char pad1690[0x16B6 - 0x1690]; unsigned char count; };   // +0x168C / +0x16B6
 struct SFxSteamDef { CMatrix m; SFxSteamPts *steam; };   // the car def: matrix at +0, points block at +0x40
 struct SFxSteamDmg { char pad00[0x1016]; unsigned char mask; };   // +0x1016: one bit per point
-extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
-extern float g_fx7547D8;                // 0x007547D8 (.data, passed by address)
+#include "core/vec4init.h"
+extern CVec4F g_vecZero4A3830;          // 0x004A3830 (zero vector)
 // 0x1820D0 (kind=EAX, ten stack dwords, ret 0x28; not yet decompiled): spawns one steam puff.
 void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
-                            const SFxPoints *lighting, float intensity, const float *tbl, bool zero, bool one);
+                            const SFxPoints *lighting, float intensity, unsigned char *tbl, bool zero, bool one);
 
 
 // ---- added by p275_phys: 0x181780 (vehicle fire, per-point effect) ----
@@ -321,8 +316,17 @@ struct SFxFirePts { char pad00[0x1690]; SFxGlowPoint *pts; char pad1694[0x16B7 -
 struct SFxFireDef { CMatrix m; SFxFirePts *fire; char pad44[0x54 - 0x44]; float m_54; };   // the car def: matrix at +0, point block at +0x40, +0x54 age
 struct SFxFireDmg { char pad00[0x49C]; float heat; char pad4A0[0x1015 - 0x4A0]; unsigned char flags; unsigned char mask; };   // +0x49C burn amount, +0x1015 pending effects, +0x1016 point bits
 // 0x189D50 (this=EAX = g_fxFireSys, three stack dwords, ret 0xC; not yet decompiled): spawns one flame at pos.
-struct SFxFireSys { void Spawn(CVec4 *pos, float intensity, float dt); void Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel); /* 0x18AB50 (this=EAX, three stack dwords, ret 0xC) */ };
+// (q34x) Until now without members: one byte in the link, so UpdateSparks' five sparks and the generator lay over the neighbours.
+struct __declspec(align(16)) SFxFireSys
+{
+    char    m_sparks[5][0x30];          // +0x00 the car fires' sparks (SFxFireSlot, src/world/world_001.cpp; UpdateSparks 0x18AF90)
+    CRandom m_rng;                      // +0xF0 (0x0060E2F0)
+
+    void Spawn(CVec4 *pos, float intensity, float dt);
+    void Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel);     // 0x18AB50 (this=EAX, three stack dwords, ret 0xC)
+};
 extern SFxFireSys g_fxFireSys;          // 0x0060E200
+#define g_fxRng (g_fxFireSys.m_rng)
 
 // ---- added by p275_phys: 0x181900 (per-car crash effect points) ----
 struct CCarEntity;
@@ -397,7 +401,7 @@ struct SFxSparkDef
 extern SFxSparkDef g_fxSparkDefs[4];    // 0x003EADE8
 extern const int g_fxPoolSizes[4];      // 0x00387470
 extern const int g_fxPoolStarts[4];     // 0x00387480
-extern char g_fxShapeParticles[];       // 0x00549FE0 (0x60 bytes each)
+extern CShapeParticle g_fxShapeParticles[200];    // 0x00549FE0
 extern SFxParticle g_fxListParticles[]; // 0x0045D4C0 (0x30 bytes each)
 extern int g_fxListNext;                // 0x004A1D14
 extern CRandom g_trailRng;              // 0x0045D1A0
@@ -460,7 +464,7 @@ extern float g_rumbleCarVCarCarVCarJoltAmount00To10;  // 0x003C846C
 #define g_fxJoltScale0 IN_OBJECT(g_rumbleCarVCarCarVCarJoltAmount00To10, 0, float *)  // 0x003C846C
 extern float g_rumbleCarVCarCarVCarJoltTimeS;  // 0x003C8470
 #define g_fxJoltTime0 IN_OBJECT(g_rumbleCarVCarCarVCarJoltTimeS, 0, float *)  // 0x003C8470
-extern CVec4 g_fxHitShift;              // 0x00416190
+extern CVec4F g_fxHitShift;             // 0x00416190
 
 // 0x183EF0 (src=EAX, carA=EBX, fx and carB on the stack, ret 8; caller 0x183CAE): hit effects between two cars.
 void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx, SFxRumbleCar *carB);
@@ -470,20 +474,14 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3Effects
 struct SFxSurfaceKind { float t0, t1, t2; signed char sel; unsigned char m_0d; char pad0e[2]; };
 extern SFxSurfaceKind g_fxSurfaceKinds[];       // 0x003A3BF8
 
-extern float g_fxEmitFracA;             // 0x007547D0 (.data, fractional emit count carried between frames)
-extern float g_fxEmitFracB;             // 0x007547D4
-
 struct SFxGlassKind { int pool; float spread; float rise; };    // 12 bytes: spark pool index and the cone of the spray
 extern SFxGlassKind g_fxGlassCone[];    // 0x0060DFE0 one per kind of glass spray
 
 
 // ---- added by p407_phys ----
 struct CTrackCue;
-extern float g_fxImpactAcc;             // 0x0041A534 (fractional impact-spark count)
-extern float g_fxGlassAcc;              // 0x0041A52C (fractional glass-spark count)
-extern float g_fxScrapeSparkScale;      // 0x0041A520 (0.15)
 
-// The tuning block at 0x41A570 (.data, 0x4C bytes) as SFxFireSys::Func18AB50 (0x18AB50) reads it.
+// The tuning block of SFxFireSys::Func18AB50 (0x18AB50), a static of that function at 0x41A570.
 struct SFxFlameTune
 {
     int   streak;                       // +0x00 0x16: which streak of the effects object (fx + 0x90 + (n << 8))
@@ -499,12 +497,11 @@ struct SFxFlameTune
     float segInner;                     // +0x3C 0
     float segWidth;                     // +0x40 1.0
     bool  second;                       // +0x44 true: insert in the streak's second list
-    char  pad45[3];
-    bool  m48;                          // +0x48 true: a segment starts even inside the list's interval (read as a byte at 0x18A762, its only reader; never written)
-    char  pad49[3];
 };
-extern SFxFlameTune g_fxFlameTune;      // 0x0041A570
-extern float g_fxEpoch;                 // 0x0060DF78 (0.0, never written: the base of the segment times)
+// (q34x) 0x0060DF78, the base of the fire segments' times: the effects manager's own clock (EndUpdate's m_time). As a float of its
+// own, which it was until now, it stayed 0 and every flame was as old as the race.
+extern CB3EffectsManager g_effectsManager;
+#define g_fxEpoch (g_effectsManager.m_poolArg)
 // 0x1868A0 (fx=EBX, car on the stack, ret 4; caller 0x183B4C in 0x1839E0): scrape sparks under an upright car, hit spray.
 void __stdcall FxHitSparks1868A0(CB3EffectsManager *fx, SCarBody *car);
 struct CCueCar;

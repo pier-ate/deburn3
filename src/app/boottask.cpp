@@ -753,7 +753,7 @@ void CBootTask::Stop()
 #include "core/vec4init.h"
 SVec4Init g_bootAxisXData(1.0f, 0.0f, 0.0f, 0.0f);       // 0x003F7F70
 SVec4Init g_bootAxisYData(0.0f, 1.0f, 0.0f, 0.0f);       // 0x003F7F80
-int g_bootKeepView;                                      // 0x004A1C70
+int g_bootKeepView = 0;                                  // 0x004A1C70 (q33x: `= 0` has a block of its own in .bss)
 // ==== end of data ====
 
 // (q27x) This file is the first to use CVec4::Normalise, so its 1.0 is everybody's; the same for the function of the files with a body of their own.

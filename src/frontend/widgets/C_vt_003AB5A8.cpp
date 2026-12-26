@@ -226,15 +226,16 @@ bool CFeIdPair::Is(CFeIdPair o) const
 // atlas sizes (all .data at 0x407960-0x407A3C, never written). The UV rects land at 0x570E80.
 struct SFeGlyphUv { CVec2 min, max; };
 // 5 rows (0x407960..0x4079FF): g_feGlyphSize follows at 0x407A00 (mvploop42; a 6th zero row overlapped it).
-float g_feGlyphOrigins[5][8] = {
-    { 0, 0, 0, 16, 31, 33, 1, 33 },
-    { 15, 0, 15, 16, 31, 33, 1, 33 },
-    { 30, 0, 30, 16, 31, 33, 1, 33 },
-    { 45, 0, 45, 16, 31, 33, 1, 33 },
-    { 60, 0, 60, 16, 31, 33, 1, 33 },
+// (q33x) CVec2 with its constructor: the three tables lie in the block of the constant vectors.
+CVec2 g_feGlyphOrigins[5][4] = {
+    { CVec2(0.0f, 0.0f), CVec2(0.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
+    { CVec2(15.0f, 0.0f), CVec2(15.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
+    { CVec2(30.0f, 0.0f), CVec2(30.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
+    { CVec2(45.0f, 0.0f), CVec2(45.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
+    { CVec2(60.0f, 0.0f), CVec2(60.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },
 };
-float g_feGlyphSize[8] = { 13, 15, 13, 15, 28, 28, 28, 28 };
-float g_feAtlasSize[8] = { 128, 32, 128, 32, 128, 64, 128, 64 };
+CVec2 g_feGlyphSize[4] = { CVec2(13.0f, 15.0f), CVec2(13.0f, 15.0f), CVec2(28.0f, 28.0f), CVec2(28.0f, 28.0f) };
+CVec2 g_feAtlasSize[4] = { CVec2(128.0f, 32.0f), CVec2(128.0f, 32.0f), CVec2(128.0f, 64.0f), CVec2(128.0f, 64.0f) };
 SFeGlyphUv g_feGlyphUv[4];
 
 // One glyph's UV rect: its pixel rect (x, y) + (w, h) over the atlas size. The corners are copied as two pairs.
@@ -260,7 +261,7 @@ static __forceinline void GlyphUv(SFeGlyphUv &dst, float x, float y, float w, fl
 // buffers (two 64-char strings and 5 x 15 short key labels) out of the front-end text heap.
 bool CB3OnScreenKeyboardComponent::Func_CD7F0()
 {
-    const float *o;
+    const CVec2 *o;
     switch (g_language) {
     case 5 :
         o = g_feGlyphOrigins[2];
@@ -279,8 +280,8 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0()
         break;
     }
     for (int i = 0; i < 3; i++)
-        GlyphUv(g_feGlyphUv[i], o[2 * i], o[2 * i + 1], g_feGlyphSize[2 * i], g_feGlyphSize[2 * i + 1], g_feAtlasSize[2 * i], g_feAtlasSize[2 * i + 1]);
-    GlyphUv(g_feGlyphUv[3], o[6], o[7], g_feGlyphSize[6], g_feGlyphSize[7], g_feAtlasSize[6], g_feAtlasSize[7]);
+        GlyphUv(g_feGlyphUv[i], o[i].x, o[i].y, g_feGlyphSize[i].x, g_feGlyphSize[i].y, g_feAtlasSize[i].x, g_feAtlasSize[i].y);
+    GlyphUv(g_feGlyphUv[3], o[3].x, o[3].y, g_feGlyphSize[3].x, g_feGlyphSize[3].y, g_feAtlasSize[3].x, g_feAtlasSize[3].y);
     UTF16 *p = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x40;
     Raw < UTF16 * > (0x30D4) = p;
@@ -516,8 +517,8 @@ void FeDrawScaledText(const CVec2 *pos, const SFeTextStyle *style, const CVec2 *
     ((void (*)(SFeIconRect *, void *))sprite.draw)(&rect, (char *)&sprite + 0x20);
 }
 
-extern CVec4 g_fe_4A33A0;               // 0x004A33A0 (the "text cell" marker colour)
-extern CVec4 g_fe_4A33A0;  // 0x004A33A0
+#include "core/vec4init.h"
+extern CVec4F g_fe_4A33A0;              // 0x004A33A0 (the "text cell" marker colour)
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);  // 0x1C7C90 (game order, esc100)
 
 // FUNCTION: 0x000cf820 (MATCH i6x 33 -> 0: the three points are set at the head of BOTH arms, so VC hoists the copies
@@ -1306,5 +1307,5 @@ SVec4Init g_feKbIconColourData(1.0f, 1.0f, 1.0f, 1.0f);  // 0x00407950
 SVec2Init g_feKbIconSizeData[4] = {                      // 0x00407A40
     SVec2Init(21.0f, 23.8f), SVec2Init(21.0f, 23.8f), SVec2Init(21.0f, 21.0f), SVec2Init(21.0f, 21.0f),
 };
-CVec4 g_fe_4A33A0;                                       // 0x004A33A0
+CVec4F g_fe_4A33A0(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A33A0
 // ==== end of data ====

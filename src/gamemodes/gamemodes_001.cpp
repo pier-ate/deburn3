@@ -359,3 +359,19 @@ void C_vt_003AAE1C::OnMessage(int msg, int context, int a, int b)
         break;
     }
 }
+
+// The save flow with its five states (q33x: from core/objdata.cpp, where it had none of them; g_saveFlowStates above holds their offsets).
+// The other files declare it with a base class, so the names they use are aliases of this object.
+class CSaveFlowObject : public CSaveFlow
+{
+public:
+    C_vt_003AAE44 m_reset;              // +0x18
+    C_vt_003AAE40 m_load;               // +0x30 (+0x48, +0x4C: read by savegame.cpp)
+    C_vt_003AAE24 m_saving;             // +0x50
+    C_vt_003AAE20 m_delete;             // +0x68 (+0x80: read by savegame.cpp)
+    C_vt_003AAE1C m_idle;               // +0x88
+};
+typedef char CheckSize_CSaveFlowObject[sizeof(CSaveFlowObject) == 0xA8 ? 1 : -1];
+CSaveFlowObject g_saveFlowObject;                        // 0x003F9BA0
+#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=?g_saveFlowObject@@3VCSaveFlowObject@@A")
+#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCSaveFlow@@A=?g_saveFlowObject@@3VCSaveFlowObject@@A")

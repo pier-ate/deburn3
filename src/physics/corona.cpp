@@ -347,7 +347,6 @@ struct SFxInitView
     unsigned            m_64584;        // +0x64584
 };
 extern int g_fxMemOff[10];              // 0x003F731C..0x003F7340 (-1 until first use)
-extern CRandom g_fxRng;                 // 0x0060E2F0
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (hud/hudwidget.h)
 
 static __forceinline CVec4 FxEnvColour() { return *(const CVec4 *)&g_environment.m_pad00[0x60]; }
@@ -437,7 +436,7 @@ void CB3EffectsManager::Construct()
         FxAllocList(f->lists[k], n, g_fxListInfo[k].count);
     g_fxListNext = n;
     for (int i = 0; i < 4; i++) {
-        f->pools[i].particles = (CShapeParticle *)(g_fxShapeParticles + g_fxPoolStarts[i] * 0x60);
+        f->pools[i].particles = &g_fxShapeParticles[g_fxPoolStarts[i]];
         f->pools[i].maxParticles = g_fxPoolSizes[i];
         f->pools[i].CreateShape(i);
     }
@@ -1073,10 +1072,17 @@ void FxFadeByte(unsigned char *p, float target, float step)
     *p = (unsigned char)(unsigned int)(v + 0.5f);
 }
 
-// FUNCTION: 0x00180650 FxPoints180650
+// FUNCTION: 0x00180650 ?FxPoints180650@@YAXPBMPAUSFxPoints@@@Z
 // Two blend factors from the pair at src (src=EAX, out=ECX).
 inline void FxPoints180650(const float *src, SFxPoints *out)
 {
+    // Tuning values, .data (q34x: statics of this function; LTCG lays them out last one first, the zero one in .bss)
+    static float g_fxPtsOffA = 0.0f;            // 0x007547DC
+    static float g_fxPtsScaleA = 1.0f;          // 0x0041A558
+    static float g_fxPtsOffB = 0.1f;            // 0x0041A554
+    static float g_fxPtsScaleD = 1.0f;          // 0x0041A550
+    static float g_fxPtsScaleC = 1.0f;          // 0x0041A54C
+    static float g_fxPtsScaleB = 1.0f;          // 0x0041A548
     float a2 = src[0] * 2.0f;
     float b2 = src[1] * 2.0f;
     float lo = MinF(b2, a2);
@@ -1339,10 +1345,11 @@ void __stdcall FxSub180EE0(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoint
     const SFxGlowPoint *pt = b->pts;
     float k = (d * 11.0f + 14.1f) * dt;
     unsigned char count = b->count;
+    static unsigned char s_phase;               // 0x007547D9: how far the last segment got, carried to the next one
     for (; count; count--, pt++) {
         CVec4 pos = FxTransformPointExpand(m, CVec4(pt->pos.v));
         CVec4 vel = FxTransformDirectionExpand(m, CVec4(pt->dir.v)) * scale;
-        FxSpawnSteam(10, fx, &pos, &vel, &vel, k, pts, intensity, (const float *)((const char *)&g_fx7547D8 + 1), 0, 0);
+        FxSpawnSteam(10, fx, &pos, &vel, &vel, k, pts, intensity, &s_phase, 0, 0);
     }
 }
 
@@ -1456,12 +1463,13 @@ void SFxCrashCarEx::DoVehicleSteam(CB3EffectsManager *fx, float intensity, const
     unsigned char count = s->count;
     unsigned char mask = ((const SFxSteamDmg *)damage)->mask;
     unsigned char bit = 1;
+    static unsigned char s_phase;               // 0x007547D8, as in 0x180EE0
     for (; count; count--, pt++, bit <<= 1) {
         if (mask & bit) {
             CVec4 p;
             p = pt->pos;
             CVec4 pos = TransformPoint(m, p);
-            FxSpawnSteam(11, fx, &pos, &g_vecZero4A3830, &g_vecZero4A3830, k, lighting, intensity, &g_fx7547D8, 0, 1);
+            FxSpawnSteam(11, fx, &pos, &g_vecZero4A3830, &g_vecZero4A3830, k, lighting, intensity, &s_phase, 0, 1);
         }
     }
 }
@@ -1560,7 +1568,6 @@ struct SFxSparkKind
     float m0c, m10, m14, m18, m1c;      // +0x0C
     float m20, m24, m28, m2c, m30, m34; // +0x20
 };
-extern float g_fxSparkRange[4];         // 0x0041A538 (0.5, 0.75, 0.1, 0.9)
 // FUNCTION: 0x00181a80 SpawnSparksAlongLine
 // i1p MATCH (27 -> 0): the clamp reads the random pair through GetY() / GetX(). History: (h15b 29 -> 27, BEHAVIOUR: AddSegment's point and velocity were crossed (the game passes the point `at` in EDX, 0x18206A, and pushes &q last, 0x182058; ours passed q as the point), which was the `q / col in each other's slot` below. Left: the clamp only; 25 forms of it 27-155 (clamped in place in r2.y 62), 3,200 climber builds. h9b 36 -> 29: the start point is newPos + a named product, with r2 declared before j (one without the other 130). Left: the clamp of wd / inner as below, and q / col in each other's slot. h5b 301 -> 36: BEHAVIOUR: with `b` set the byte stored to *flag is the fraction left after n1 as well (+0xfb jumps into the shared cvtsi2ss/subss; ours kept the whole part); the counts clamped in place (`n0 = Min(n0, 8)`), the four ranges declared together and one block per range so hi/lo, c/d, e/f, g0/g1 share slots, g1.x/g1.y before g0's stores, step/p/q/col declared then assigned. Left: the game loads the 1.0 of the wd clamp after r2.y and sums in XMM4, ours before it and in place (eight forms of the clamp tried), and `*newPos + step * r` is added in the other operand order (eleven forms); h1b 484 -> 301: BEHAVIOUR: the inner loop stops when AddSegment refuses a segment (`test al,al; je` past the loop at +0x5F7; ours ignored the result); vh's and q's factors copied to locals before the products (_mm_load1_ps), up zeroed whole then y stored, `f = -e`, CRandom::Int for both generator steps, the wd clamp tested `>= 1` first with r2.x read in its else arm, `b = false`. Left: frame 0x1a4 vs 0x194 (e has a slot of its own at 0x70, the game shares 0x20 with g0/v1), the n0/n1 store after the if, the rcol set-up order (g_fxSparkRange[1] in a local first and g1.x before g0.y: 341), the generator step (game stores the shifted sum without the reload, `fild [edi]`; a word-local form 323). w52e 521 -> 484: `vh = *vel * m0c * 0.5f * 0.5f` is declared right before `rpos` (after the c/d stores), as the game's mulps chain sits there (the earlier "vh first" below was the older, worse placement); left: the game stores the three operator scalars (m0c and both 0.5s) to their slots ahead of the dt/up set-up while the loads and mulps stay late, ours emits scalar copies and chain together; dt is loaded first in ours (the game: after the scalar stores); w22d 585 -> 521:the loop's vector maths and the range set-up use the CVec4 header forms like FxSpawnSteam (`Vec4Sub(*oldPos, *newPos) * inv`, `Vec4Add(*newPos, step * r)`, `q = Vec4Sub(Vec4Add(Vec4Add(o, vh * r2.z), up * r2.w), j * 0.5f)`, `rpos.base = Vec4Add(c, vh)`: the game's per-scalar slot + `lea ecx,[slot]; movss xmm,[ecx]; shufps` pattern, 572 -> 521 with the rpos pair alone 544 -> 521), and vh / up are computed first (the game stores m0c and 0.5 to slots, then `up` at [esp+0x90], before the hi/lo stores; 585 -> 565); left: the game defers vh's `mulps` chain past the hi/lo and c/d scalar stores (ours multiplies at the statement), the temporaries' slots (game: three distinct slots 0x44/0x2c/0x28, ours one), frame 0x194 vs 0x184, AddSegment's raw a/b dwords; esc179: Rand*InRange called directly, v1/r2/j assigned (game reads EAX), o initialised (game reads the slot), 656->637;convention (kind=EAX, eleven stack dwords, ret 0x2c) and the first third (table lookup, x87 k, count split, frac byte, both Min calls) match; differs: the generator step stores a to the stack before the fild (game: fild straight from [edi], then the b store), the three range vectors are built in a different order/frame (0x154 vs 0x194), the CVec4 loop body is in intrinsics, and AddSegment gets a/b as bools where the game pushes the raw dwords; tried: CONV_STACK on all params, inline_depth(0) (kills Int inlining), scaled-first x87 order, SparkRngStep single-expression with/without local copies)
 // Spawns streak segments for a spark moving from oldPos to newPos: the number of segments comes from
@@ -1637,6 +1644,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
         rjit.scale = Vec4Sub(e, f);
     }
     {
+        static float g_fxSparkRange[4] = { 0.5f, 0.75f, 0.1f, 0.9f };   // 0x0041A538 (.data)
         CVec4 g0, g1;
         float u = uv->x * g_fxSparkRange[3];
         g1.x = u + g_fxSparkRange[2];
@@ -1714,11 +1722,11 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
 // is a streak segment whose velocity is zeroA + (zeroB - zeroA) * random, size and alpha drawn from
 // three ranges derived from the kind table and the lighting pair.
 void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
-                            const SFxPoints *lighting, float intensity, const float *tbl, bool zero, bool one)
+                            const SFxPoints *lighting, float intensity, unsigned char *tbl, bool zero, bool one)
 {
     const SFxSteamKind *def = &g_fxSteamKinds[kind];
     CStreak *streak = (CStreak *)((char *)fx + 0x90 + (def->stream << 8));
-    float base = tbl ? (float)*(const unsigned char *)tbl * 0.00390625f : 0.5f;
+    float base = tbl ? (float)*tbl * 0.00390625f : 0.5f;
     SFxTrailFx *tf = (SFxTrailFx *)fx;
     CRandom *rng = &tf->rng;
     k = k * ((float)(unsigned)rng->Int() * g_breakerRandScale * 0.25f + 0.875f);
@@ -1737,7 +1745,7 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
         frac = sum - (float)n0;
     }
     if (tbl)
-        *(unsigned char *)tbl = (unsigned char)(frac * 255.99f);
+        *tbl = (unsigned char)(frac * 255.99f);
     CVec4 hi, lo;
     hi.x = def->m2c * intensity;
     hi.y = def->m18;
@@ -1902,6 +1910,7 @@ void __stdcall FxSpawnImpact(bool flag, void *fxArg, const CVec4 *p, const CVec4
 {
     // h3b: no CONV_STACK pins: the vector pointers' pins made every caller's vectors escape (0x183EF0 33 -> 0)
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
+    static float g_fxImpactAcc = 0.9999f;   // 0x0041A534 (.data): fractional spark count carried between calls
     float total = g_fxImpactAcc + scale;
     int n = (int)total;
     g_fxImpactAcc = total - (float)n;
@@ -1972,13 +1981,13 @@ static __forceinline void FxAddSpark(CSparkPool *pool, const RwV3d &pos, const R
 {
     pool->Add(pos, vel, height, time);
 }
-extern float g_fxSparkAcc;              // 0x0041A530 (.data: fractional spark count carried between calls)
 // FUNCTION: 0x00182cb0 FxBurst182CB0 (h13b MATCH, 12 -> 0: `lo2 = c; lo2 *= k;` instead of `lo2 = c * k`. h4b 183 -> 12: one velocity vector `v` for the trail point and the spark (144, frame 0x144 = game), the A and C ranges filled after B (62), half before q (12); the CONV pins were not needed. Left: `c.y` store and the load of c come two rows early (c's store order, declaration order, separate assignments: 12-16; other product orders 63-242). Older: h1b 193 -> 183: the drift q..dir*0.5 is a {base, scale} range (its dead base is the extra slot); left: slots of the constant vectors (game a 0x70, b 0x60, c 0x50, d 0x20, quarter 0x30; own blocks per box 185-237), `half` as a named copy 185. w57a no change 193: the five constant vectors as ctor-built expression temporaries (`struct : CVec4 { ctor(x,y,z) }`, `SFxV3(-3, .5, -3) * k`) put all four in ONE packed temp slot (0x20) and quarter at 0x30 as the game, but the game's a/b/c sit in three distinct slots (0x70/0x60/0x50) with all constants stored before the products: 204; with only d a temporary 203; so a/b/c are named locals and d / nq share a lower slot than quarter for a reason not found; w49ab 228 -> 193 (insns 277 -> 269 = game, frame 0x144 = game): (1) `CVec4 nq = -quarter; rangeB.base.v = nq.v; rangeB.scale.v = sub(quarter, nq)`: the asm operator- copies r out through four integer moves into whatever it is assigned to (`rangeB.base = -quarter`, `.v = (-quarter).v`, `nq` read back through rangeB.base: 8 extra instructions, rangeB.base at 0x90 as dwords); a named nq read for both the base and the scale gives the game's `movaps [esp+0x20],xmm0 / movaps xmm0,[esp+0x20]` (228 -> 200); (2) a/b/c/d/quarter/lo/hi/nq in one inner block with the three ranges declared before it (200 -> 193, frame 0x154 -> 0x144: q/dq reuse the constants' slots as in the game). Left: quarter sits at 0x20 and d/nq at 0x30 (game d/r 0x20, quarter 0x30), step/p/inv slots 0x80/0x40/0x3c (game 0x30/0x50/0x4c), k in XMM1 (game XMM0); no change: declaration order of d/quarter, nq in its own block, `k` as a ternary; worse: d in its own block with hi2 assigned (248). Older: esc440 357 -> 297: the rate add per arm (`if (big) total = rate*7 + acc; else total = acc + rate;`: the game loads rate inside each arm, acc first in the plain one) and `p.v = pos->v` (movaps copy), 357 -> 322; `vec = Vec4Add(q, dq * r); CONV_EXPOSE(vec);` (the game builds vec BEFORE the first RandPointInRange call and adds it from its slot), 306, the same for vec2, 297; tried: the a..d constants and the lo/hi products in their own block (373); left: the range set-up slots (game a 0x70, b 0x60, c 0x50, d 0x20, -quarter's temp in d's slot) and frame 0x144 vs 0x134; esc179: RandPointInRange called directly inside the expressions, 371->356;convention (dir=EAX, fx on the stack via CONV_STACK, ret 0x18) and flow/constants/callee set-up are as the game, but the setup of the three random ranges differs: the game interleaves the four constant-vector products (k in xmm0, constants -3/13/0.5/0.25 held in xmm1/2/6/3) and spills to [esp+0xa0..0xf0] while ours keeps k in xmm1 and orders the movaps/mulps differently (frame 0x134 vs 0x144), which shifts the loop's stack slots; tried: ranges built directly, four named products then ranges, quarter vector before/after, CONV_STACK on fx)
 // Emits int(rate + carry) trail points (and, on every other random draw, a spark) spread along the segment
 // pos .. pos + vel, with random offsets scaled by the length of dir; run twice (the second time at
 // seven times the rate) when `big` is set.
 void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *vel, float rate, float h, bool big)
 {
+    static float g_fxSparkAcc = 0.999f;     // 0x0041A530 (.data): fractional spark count carried between calls
     SFxInitView *f = (SFxInitView *)fx;
     float lenSq = LengthSq(*dir);
     float k;
@@ -2071,6 +2080,7 @@ void __stdcall FxGlassSpray183140(const CVec4 *tbl, int kind, CB3EffectsManager 
 {
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
     const SFxGlassKind *gk = &g_fxGlassCone[kind];
+    static float g_fxGlassAcc = 0.9999f;    // 0x0041A52C (.data): fractional spark count carried between calls
     float total = g_fxGlassAcc + size;
     CSparkPool *pool = (CSparkPool *)(gk->pool * 0xE150 + (int)fx + 0x1890);
     int n = (int)total;
@@ -2868,6 +2878,8 @@ void SFxCrashCarEx::DoVehicleSub184BE0(CB3EffectsManager *fxArg, SFxPoints pts)
     float one = 1.0f;                           // m11l: in both products, no instruction; the sum then lands in n's register
     float n = fx->step * speed * life * (10.0f * one);
     FxPoints180650((const float *)(car->def + 0x5C), &pts);
+    static float g_fxEmitFracA;                 // 0x007547D0: fractional emit counts carried between frames
+    static float g_fxEmitFracB;                 // 0x007547D4
     float nb = n * 0.0f + g_fxEmitFracB;
     float na = (n * one) + g_fxEmitFracA;
     int ib = (int)nb;
@@ -2959,8 +2971,6 @@ struct SFxCarSurfaceByte
 #define FX_RAND(fx) ((float)(fx)->rng.Int() * g_breakerRandScale)
 
 // (SFxSurface / FxSurface / FxDot3: above, with FxCar186030.)
-extern float g_fxSkidStep;              // 0x0041A528 (1.0: max distance between skid points)
-extern float g_fxRumbleRoll;            // 0x0041A524 (20.0)
 // Pad rumble state inside g_game.input (indexed by the racer's pad, gated by the pad table).
 #define g_fxPadIndex IN_OBJECT(g_game, 0x7ba5, signed char (*)[])  // 0x004AED45
 #define g_fxPadEnabled IN_OBJECT(g_game, 0x7ba9, bool (*)[])  // 0x004AED49
@@ -3003,6 +3013,8 @@ static __forceinline void FxCarWorldRumble(float amount, int player)
 // scrape-spark burst by car+0x194, the car audio step and (player) the side-jolt pad rumble.
 void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool player)
 {
+    static float g_fxSkidStep = 1.0f;           // 0x0041A528 (.data): max distance between skid points
+    static float g_fxRumbleRoll = 20.0f;        // 0x0041A524
     SCarBody *car = (SCarBody *)carArg;
     char *f = (char *)fx;
     SFxTrailFx *tf = (SFxTrailFx *)fx;
@@ -3266,6 +3278,7 @@ void __stdcall FxHitSparks1868A0(CB3EffectsManager *fxArg, SCarBody *car)
     vertical.x = 0.0f; vertical.y = 1.0f; vertical.z = 0.0f;
     if (vertical.Dot(pose.up) > krSparkUpright) {
         float r = (float)fx->rng.Int() * g_breakerRandScale;
+        static float g_fxScrapeSparkScale = 0.15f;      // 0x0041A520 (.data)
         float v = r * g_fxScrapeSparkScale;
         float halfScale = g_fxScrapeSparkScale * 0.5f;
         v += halfScale;
@@ -3381,6 +3394,8 @@ void __stdcall FxCrashSparks(SFxFlashCar *car, CB3EffectsManager *fx, const CVec
     CVec4 scaled = vel * dt;
     CVec4 newPos = Vec4Sub(oldPos, scaled);
     float length = car->vel.w * *(float *)((char *)fx + 0x6457C);
+    static int g_fxSparkKinds[3] = { 20, 21, 22 };      // 0x0041A514 (.data)
+    static char g_fxSparkFlags[3];                      // 0x007547CC: the fraction each kind carries to the next frame
     for (int i = 0; i < 3; i++)
         SpawnSparksAlongLine(g_fxSparkKinds[i], fx, &newPos, &oldPos, &vel, length, fade, uv, fade,
                              &g_fxSparkFlags[i], 1, 1);
@@ -3941,7 +3956,9 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 {
     float epoch = g_fxEpoch;            // read first: the game loads it at +0x48, before any range store
-    const SFxFlameTune &t = g_fxFlameTune;
+    static SFxFlameTune s_tune =        // 0x0041A570 (.data)
+        { 22, 16, 0.5f, 2.5f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, -1.5f, 0.0f, 0.0f, 0.4f, 0.06f, 0.0f, 1.0f, true };
+    const SFxFlameTune &t = s_tune;
     CVec4 hiA, loA;                     // w left unset: the game never writes it
     hiA.x = 0.5f; hiA.y = 0.5f; hiA.z = 0.5f;
     loA.x = -0.5f; loA.y = 0.005f; loA.z = -0.5f;
@@ -4020,37 +4037,8 @@ extern const float g_k3A5600 = 0.8f;                     // 0x003A5600
 int g_trailMemorySize = 0x1AC00;                         // 0x003F7314 (q27x: nothing reads it)
 int g_trailMemoryUsed = -1;                              // 0x003F7318
 int g_fxMemOff[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; // 0x003F731C
-int g_fxSparkKinds[3] = { 20, 21, 22 };                  // 0x0041A514
-float g_fxScrapeSparkScale = 0.15f;                      // 0x0041A520
-float g_fxRumbleRoll = 20.0f;                            // 0x0041A524
-float g_fxSkidStep = 1.0f;                               // 0x0041A528
-float g_fxGlassAcc = 0.9999f;                            // 0x0041A52C
-float g_fxSparkAcc = 0.999f;                             // 0x0041A530
-float g_fxImpactAcc = 0.9999f;                           // 0x0041A534
-float g_fxSparkRange[4] = { 0.5f, 0.75f, 0.1f, 0.9f };   // 0x0041A538
-float g_fxPtsScaleB = 1.0f;                              // 0x0041A548
-float g_fxPtsScaleC = 1.0f;                              // 0x0041A54C
-float g_fxPtsScaleD = 1.0f;                              // 0x0041A550
-float g_fxPtsOffB = 0.1f;                                // 0x0041A554
-float g_fxPtsScaleA = 1.0f;                              // 0x0041A558
+CVec4F g_fxHitShift(0.0f, 0.5f, 0.0f, 0.0f);             // 0x00416190 (q33x: from core/vecdata.cpp)
 CRandom g_trailRng;                                      // 0x0045D1A0
 SFxParticle g_fxListParticles[270];                      // 0x0045D4C0
-int g_fxListNext;                                        // 0x004A1D14
 CB3EffectsManager g_effectsManager;                      // 0x005A9A00
-int g_5B93A4;                                            // 0x005B93A4
-int g_5C74F4;                                            // 0x005C74F4
-int g_5D5644;                                            // 0x005D5644
-int g_5E3794;                                            // 0x005E3794
-int g_5E38BC;                                            // 0x005E38BC
-int g_5E39AC;                                            // 0x005E39AC
-int g_5E3A9C;                                            // 0x005E3A9C
-int g_5E3B8C;                                            // 0x005E3B8C
-int g_5E3C7C;                                            // 0x005E3C7C
-int g_5E3D6C;                                            // 0x005E3D6C
-float g_fxEpoch;                                         // 0x0060DF78
-char g_fxSparkFlags[3];                                  // 0x007547CC
-float g_fxEmitFracA;                                     // 0x007547D0
-float g_fxEmitFracB;                                     // 0x007547D4
-float g_fx7547D8;                                        // 0x007547D8
-float g_fxPtsOffA;                                       // 0x007547DC
 // ==== end of data ====

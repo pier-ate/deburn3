@@ -77,8 +77,10 @@ extern SVec4Init g_fxModelExtentData;  // 0x00415EC0 (half extents of the box)
 extern SVec4Init g_fxModelColourData;  // 0x00415EF0 (vertex colour, set through CRGBA::Set)
 // A texture coordinate pair; the game copies whole pairs (two integer moves), not the floats.
 struct SModelFxUV { float u, v; };
-extern SModelFxUV g_fxModelUV[3];       // 0x00415ED0 (u, v of the lo and left/right corners)
-extern SModelFxUV g_fxModelUV2;         // 0x004A3ED0
+// (q34x) The same pair made from two numbers: LTCG runs the constructor itself and leaves the bytes in the game's block of such objects.
+struct SModelFxUVInit : SModelFxUV { SModelFxUVInit(float au, float av) { u = au; v = av; } };
+extern SModelFxUVInit g_fxModelUV[3];   // 0x00415ED0 (u, v of the lo and left/right corners)
+extern SModelFxUVInit g_fxModelUV2;     // 0x004A3ED0
 
 // Raw byte/field access to the parts of CBreakerState fxtypes.h leaves as padding.
 static inline char *BreakerFlags(CBreakerState *s) { return (char *)s + 0x4f4; }   // per-slot flag bytes
@@ -442,11 +444,10 @@ extern const float g_k3A3408 = 5000.0f;                  // 0x003A3408   // q6x:
 extern const float g_k3A340C = 10000.0f;                 // 0x003A340C   // q6x: until profile_001.cpp, race_001.cpp, radialblur.cpp, rdataconst.h read krBonusStep2
 extern const float g_k3A35E4 = 20000.0f;                 // 0x003A35E4
 SVec4Init g_fxModelExtentData(0.0f, 1.4f, 0.0f, 0.0f);   // 0x00415EC0
-SModelFxUV g_fxModelUV[3] = {                            // 0x00415ED0
-    { 1.0f, 1.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
+SModelFxUVInit g_fxModelUV[3] = {                        // 0x00415ED0
+    SModelFxUVInit(1.0f, 1.0f), SModelFxUVInit(0.0f, 1.0f), SModelFxUVInit(1.0f, 0.0f),
 };
 SVec4Init g_fxModelColourData(0.6f, 0.6f, 0.6f, 1.0f);   // 0x00415EF0
 SVec4Init g_fxModel2ColourData(0.5f, 0.5f, 0.5f, 1.0f);  // 0x00416010
-float g_debugQuadAlpha;                                  // 0x004A1D34
-SModelFxUV g_fxModelUV2;                                 // 0x004A3ED0
+SModelFxUVInit g_fxModelUV2(0.0f, 0.0f);                 // 0x004A3ED0
 // ==== end of data ====

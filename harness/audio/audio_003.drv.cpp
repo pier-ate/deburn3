@@ -36,8 +36,8 @@ extern const float g_k3A7F38;
 extern const float g_k39CC00 = 0.85f;
 extern const float g_k3A69B4 = 0.2f;
 extern const float g_k3A7ED8 = 0.01f;
-extern const float g_k3A5A58;
-extern const float g_k39D074;
+extern const float g_k3A5A58 = 0.28f;
+extern const float g_k39D074 = 0.42f;
 extern const float g_k3A69C0 = 0.9f;
 extern const float g_k3A2928 = 100.0f;
 
@@ -83,9 +83,6 @@ void CVehicleSoundBank::Update() { g_coreSink = 17; g_coreFp(); }
 void CVehicleSoundBank::Stop() { g_coreSink = 18; g_coreFp(); }
 void CVehicleSoundBank::Release() { g_coreSink = 19; g_coreFp(); }
 // The manager (0x0040E120) as raw storage: constructing it would need every vehicle sound's virtuals.
-char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
-#pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=?g_vehicleAudioMgrStorage@@3PADA")
-void *volatile harness_escape_mgr = g_vehicleAudioMgrStorage;
 void CVehicleSoundSlot::Set(CEngineAudioSource *a, float b, float c, float d) { g_coreSink = (int)a + *(int *)&b + *(int *)&c + *(int *)&d; g_coreFp(); }
 void CVehicleSoundSlot::Update() { g_coreSink = 7; g_coreFp(); }
 void CVehicleSoundSlot::Stop() { g_coreSink = 8; g_coreFp(); }

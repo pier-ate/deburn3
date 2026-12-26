@@ -14,7 +14,6 @@ void         *g_rwBoundTexture;         // 0x0075DB70
 CGraphicsManager g_graphicsManager;
 struct SShadowVec3 { float x, y, z; SShadowVec3() {} SShadowVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct SShadowPosVert { SShadowVec3 pos; float u, v; };
-SShadowPosVert g_shadowVerts[8];       // 0x0054F058
 struct SShadowVert { float u, v, pad[3]; };
 extern struct SShadowPosVert g_shadowVerts[];  // 0x0054F058
 #define g_shadowQuad IN_OBJECT(g_shadowVerts, 0xc, SShadowVert (*)[8])  // 0x0054F064

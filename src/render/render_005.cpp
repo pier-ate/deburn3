@@ -11,10 +11,9 @@ HEADER_INLINE(CVec4 CVec4::operator*=(const CVec4 &o))
 HEADER_INLINE(CVec4 Vec4Cross(const CVec4 &a, const CVec4 &b))
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-float g_flareScreenW;                                    // 0x004D9200
+#include "core/vec2.h"
+CVec2 g_flareScreen;                                     // 0x004D9200 (q34x: two pairs, not four floats: their constructor puts them between the vectors)
 CVec4 g_flareSunA;                                       // 0x004D9220
 CVec4 g_flareSunB;                                       // 0x004D9300
-float g_flareProjX;                                      // 0x004D9408
-float g_flareProjY;                                      // 0x004D940C
-float g_flareScreenH;                                    // 0x004D9204
+CVec2 g_flareProj;                                       // 0x004D9408
 // ==== end of data ====

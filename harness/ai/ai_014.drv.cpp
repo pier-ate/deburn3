@@ -27,7 +27,7 @@ int g_x, g_sh;
 
 extern CAITuning g_aiTuning;             // 0x0047A140
 // g_aiRiskScale: defined in src/ai/ai_014.cpp (tools/datadefs.py)
-CVec4           g_vecUp;                // 0x0040A8C0
+CVec4F          g_vecUp(0.0f, 1.0f, 0.0f, 0.0f);              // 0x0040A8C0
 void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
 // esc690 (tools/escadd.py --each): g_aiTuning escapes as in the whole-program link (AddBox 0x16E5E0 96 -> 80,
 // nothing else moves); g_k3A2808 and g_ai3F72D4 must stay unescaped (each loses a MATCH: 0x16D200, 0x1705F0).

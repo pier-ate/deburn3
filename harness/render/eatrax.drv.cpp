@@ -8,7 +8,6 @@
 #include "common/align.h"
 #include "render/graphicsmgr.h"
 
-CB3EATraxDisplay g_eaTraxDisplay;
 // The game takes the HUD dictionary pointer's address somewhere, so stores may alias it.
 CTexDict **volatile g_pinHudTextures = &g_hudTextures;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)

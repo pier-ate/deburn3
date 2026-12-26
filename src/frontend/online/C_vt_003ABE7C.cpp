@@ -1368,5 +1368,5 @@ void COnlineScreen3ABE7C::HideDialog()
 extern const int g_onlineRowTexts2[11] = { 914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x003938C4
 extern const int g_onlineColCaptions[5] = { 3984, 907, 908, 910, 911 }; // 0x003938F0
 SVec2Init g_feJoinAnchorData(64.0f, 112.0f);     // 0x004053C0   // q6x: until vec2init.h read kPanelAnchor
-CVec2 g_feJoinPivot;                                     // 0x004A2FB0
+CVec2 g_feJoinPivot(0.0f, 0.0f);                         // 0x004A2FB0
 // ==== end of data ====

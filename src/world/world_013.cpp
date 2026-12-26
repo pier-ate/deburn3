@@ -63,7 +63,8 @@ const float krQueueReach = 0.8f;                                        // a car
 #include "core/startvalue.h"
 
 // The file's own constants, in the game's order (row 512 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-const float krLaneStepUp     = 0.08f;                                   // the names from here on are guesses: no reader is known in this file
+extern const float g_k3A5A58 = 0.28f;                                   // 0x003A5A58 (q34x) the largest lane offset as a share of the segment's width
+const float krLaneStepUp     = 0.08f;                                  // the names from here on are guesses: no reader is known in this file
 const float krLaneStepDown   = -0.1f;
 const float krLaneSpreadUp   = 0.12f;
 const float krLaneSpreadDown = -0.15f;
@@ -253,16 +254,16 @@ void CTrafficLights::QueueCars(CTrafficLight *light)
 // esc62: NOT the same object as include/ai/aispline.h's g_splineBasis (0x00415BA0, read by AISplineEval 0x1792F0):
 // the game has two identical copies, and SplineBasis reads this one (it was named g_splineBasis here, so the
 // harness, which masks addresses, matched while all 32 operands addressed 0x415BA0's name).
-typedef __declspec(align(16)) float SplineWeights[4];
-SplineWeights g_splineBasisFrame[8] = {
-    { -1.0f / 6.0f, 0.5f, -0.5f, 1.0f / 6.0f },
-    { 0.5f, -1.0f, 0.5f, 0.0f },
-    { -0.5f, 0.0f, 0.5f, 0.0f },
-    { 1.0f / 6.0f, 2.0f / 3.0f, 1.0f / 6.0f, 0.0f },
-    { 0.0f, 0.0f, 0.0f, 0.0f },
-    { -0.5f, 1.5f, -1.5f, 0.5f },
-    { 1.0f, -2.0f, 1.0f, 0.0f },
-    { -0.5f, 0.0f, 0.5f, 0.0f },
+// (q34x) Vectors made by a constructor: LTCG puts them into the game's block of such objects, a brace list of floats among the plain values.
+CVec4F g_splineBasisFrame[8] = {
+    CVec4F(-1.0f / 6.0f, 0.5f, -0.5f, 1.0f / 6.0f),
+    CVec4F(0.5f, -1.0f, 0.5f, 0.0f),
+    CVec4F(-0.5f, 0.0f, 0.5f, 0.0f),
+    CVec4F(1.0f / 6.0f, 2.0f / 3.0f, 1.0f / 6.0f, 0.0f),
+    CVec4F(0.0f, 0.0f, 0.0f, 0.0f),
+    CVec4F(-0.5f, 1.5f, -1.5f, 0.5f),
+    CVec4F(1.0f, -2.0f, 1.0f, 0.0f),
+    CVec4F(-0.5f, 0.0f, 0.5f, 0.0f),
 };
 
 // The body of CTrafficCar::Reset, also expanded inline by CB3TrafficSystem::ResetAll (0x1A10E0).
@@ -390,7 +391,7 @@ void SplineBasis(const CVec4 *ctrl0, const CVec4 *ctrl1, const CVec4 *ctrl2, con
 {
     CONV_STACK(ctrl3);
     CONV_STACK(posOut);
-#define SPLINE_ROW(dst, r) {     CVec4 w3 = *ctrl3 * g_splineBasisFrame[r][3];     CVec4 w2 = *ctrl2 * g_splineBasisFrame[r][2];     CVec4 w1 = *ctrl1 * g_splineBasisFrame[r][1];     CVec4 w0 = *ctrl0 * g_splineBasisFrame[r][0];    (dst).v = _mm_add_ps(_mm_add_ps(_mm_add_ps(w0.v, w1.v), w2.v), w3.v); }
+#define SPLINE_ROW(dst, r) {     CVec4 w3 = *ctrl3 * g_splineBasisFrame[r].w;     CVec4 w2 = *ctrl2 * g_splineBasisFrame[r].z;     CVec4 w1 = *ctrl1 * g_splineBasisFrame[r].y;     CVec4 w0 = *ctrl0 * g_splineBasisFrame[r].x;    (dst).v = _mm_add_ps(_mm_add_ps(_mm_add_ps(w0.v, w1.v), w2.v), w3.v); }
     SPLINE_ROW(posOut->row[0], 0);
     SPLINE_ROW(posOut->row[1], 1);
     SPLINE_ROW(posOut->row[2], 2);

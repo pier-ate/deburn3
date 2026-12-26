@@ -2,6 +2,7 @@
 // Harness driver for src/audio/vehicleaudiomgr.cpp.
 #include "audio/vehicleaudiomgr.h"
 #define SC_REAL_MGR_DATA
+#define SOUNDCORE_OWN_MANAGER       // (q33x) g_soundMgr is defined by the file itself
 #include "soundcore.standins.h"
 #include "audio/audiogame.h"
 #include "audio/listener.h"
@@ -70,7 +71,6 @@ extern const char *g_sfxVolumeCfg;
 extern const char *g_sfxVolumeGroup;
 extern int g_soundEngineTable[];
 int g_soundEngineTable2[6];
-C_vt_003AD188 g_listenerCtl[2];
 void C_vt_003AD188::Update() { g_smSink = m_slot; }
 bool C_vt_003AD188::Reset(int player) { return player != 0; }
 void CAudioListener::Slot0() { g_smSink = 1; }

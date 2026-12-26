@@ -835,6 +835,6 @@ void COnlineScreen3ABE34::PollExitPrompt()
 SOnlineMessage g_onlineMessages[10] = {                  // 0x003EB0D0
     { 138, 9 }, { 4, 4 }, { 5, 2 }, { 6, 4 }, { 7, 7 }, { 8, 4 }, { 9, 2 }, { 142, 2 }, { 10, 2 }, { 11, 2 },
 };
-CVec2 g_fe_4A30F0;                                       // 0x004A30F0
-CVec2 g_fe_4A30F8;                                       // 0x004A30F8
+CVec2 g_fe_4A30F0(0.0f, 0.0f);                           // 0x004A30F0
+CVec2 g_fe_4A30F8(0.0f, 0.0f);                           // 0x004A30F8
 // ==== end of data ====

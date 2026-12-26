@@ -155,7 +155,6 @@ struct CFlowCarView
 };
 typedef char CheckSize_CFlowCarViewSteer[offsetof(CFlowCarView, m_steer) == 0x1164 ? 1 : -1];
 typedef char CheckSize_CFlowCarViewTowed[offsetof(CFlowCarView, m_towed) == 0x2424 ? 1 : -1];
-extern float g_flowTune[4];             // 0x0041A4B0: 40, 1, 0.5, 10 (speed cap, steer steps, steer limit)
 // 0x0010D490 (car=EAX, mark=EDI, rng and dt on the stack, ret 8; caller 0x10D1C0 loops over the flow cars):
 // steers a flow car toward its target car, or starts a wave/horn event when it is close.
 void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt);

@@ -1393,5 +1393,5 @@ extern int  g_feArrowsEnabled;                // 0x004A1D70 (the `a` of the last
 #include "core/vec4init.h"
 extern const float g_k3A1A00 = 120.0f;                   // 0x003A1A00
 UTF16 g_feRowNames[5][9];                                // 0x004688B8
-int g_feArrowsEnabled;                                   // 0x004A1D70
+int g_feArrowsEnabled = 0;                               // 0x004A1D70
 // ==== end of data ====

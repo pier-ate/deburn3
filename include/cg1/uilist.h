@@ -39,8 +39,13 @@ void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, struct CTexture *
 bool UiItemIsLeaf(SUiItem *item, float tolerance);                                  // 0x1C0890 (item=EAX, tolerance on the stack; render2d_004)
 void UiItemDrawLeaf(SUiItem *item, SUiView *view, struct CTexture *a, SUiState *state, void *sub, float d);   // 0x1C0BD0 (item=EAX, view=ECX, a=EDI)
 struct CMatrix;
-extern CMatrix g_uiSplitLeft;                                                       // 0x417FE0
-extern CMatrix g_uiSplitRight;                                                      // 0x418020
+#include "core/vec4init.h"
+// (q33x) Matrices with numbers: the game has them among the constant vectors, so they are made from their rows (audio/audio_r577.cpp by their
+// address, row 577).
+extern CVec4F g_uiSplitLeftRows[4];                                                 // 0x417FE0
+extern CVec4F g_uiSplitRightRows[4];                                                // 0x418020
+#define g_uiSplitLeft ((CMatrix &)g_uiSplitLeftRows)
+#define g_uiSplitRight ((CMatrix &)g_uiSplitRightRows)
 void UiItemSplit(SUiItem *out1, SUiItem *item, SUiItem *out2);                      // 0x1C09E0 (out1=EDI, item=ESI, out2 on the stack; the declaration order makes LTCG home them so)
 // 0x1C0790 (cdecl, reached through a pointer)
 void UpdateUiList(SUiState *state, SUiView *view);

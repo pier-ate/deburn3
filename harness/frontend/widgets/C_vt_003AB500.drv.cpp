@@ -55,7 +55,8 @@ void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /*
 #define g_feIconFlags IN_OBJECT(g_carSlots, 0x6dc, int (*)[])  // 0x004646F4
 
 CB3Game g_game;
-extern CVec4 g_fe_4A3490;
+#include "core/vec4init.h"
+extern CVec4F g_fe_4A3490;
 #define g_feTexture464650 IN_OBJECT(g_carSlots, 0x638, CTexture **)  // 0x00464650
 #define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
 CFeUVRect g_iconRects[16];

@@ -11,7 +11,8 @@ volatile int g_axleSink2;
 
 // 0x1B2230 IntersectSegmentTriangle: the real body (world_009.math001.cpp). The stand-in that was here stored seg and v0,
 // so 0x19DDF0's segment escaped; its score then was 9 here and 19 in the whole-program link (i5v). What math_001.cpp needs:
-extern CVec4 g_zeroVec4;                       // 0x4A4240
+#include "core/vec4init.h"
+extern CVec4F g_zeroVec4;                      // 0x4A4240
 CVec4 CMoveSegment::RecipExtent() const { CVec4 r; r = to; g_fp(); return r; }     // 0x162350
 
 extern "C" __declspec(dllexport) void HarnessEntry(CB3TrafficVehicle *driver, CTrafficAxle *axle)

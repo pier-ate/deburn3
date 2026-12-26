@@ -1,8 +1,8 @@
 // Harness driver for src/physics/physics_002.cpp: call sites shaped like the originals.
-extern const float g_k384208; // 0x00384208 (rdataconst.h)
+extern const float g_k384208 = 0.000015258789f; // 0x00384208 (rdataconst.h)
 extern const float g_k3A7950;      // 0x003A7950 (rdataconst.h)
 extern const float g_k3A69BC;       // 0x003A69BC (rdataconst.h)
-extern const float g_k3925A4;        // 0x003925A4 (rdataconst.h)
+extern const float krBoardTextScale = 1.4f;        // 0x003925A4 (rdataconst.h)
 #include "core/inobject.h"
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
@@ -117,9 +117,8 @@ static __declspec(noinline) void CallProbe(CPartProbe *pr, int type)
     g_sinkV = loc;
 }
 
-CVec4 g_partProbeAxis[4];                   // 0x0040AFA0
-CVec4 g_partProbeT[7];                      // 0x0040B050
-extern CVec4 g_partProbeTZero;                     // 0x004A38F0
+#include "core/vec4init.h"
+extern CVec4F g_partProbeTZero;                    // 0x004A38F0
 void *volatile harness_escape3[] = {g_partProbeT, &g_partProbeTZero, g_partProbeAxis};
 float g_probeOut[4];
 CVec4 g_bp[16];
@@ -196,8 +195,6 @@ static __declspec(noinline) void CallIK(CPartFx *fx, float a, float t, int sel)
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2);
-CVec4 g_debrisScaleA = CVec4(_mm_set_ps(1, 1, 1, 1));       // 0x0040AF40
-CVec4 g_debrisScaleB = CVec4(_mm_set_ps(1, 1, 1, 1));       // 0x0040AF50
 // 0x12de9 (in 0x12ac0): ecx = 0xc (type), eax = damage, then the stack tail
 static __declspec(noinline) void CallSpawn(CPartFx *fx, CVec4 *pa, CVec4 *pb, float t, int n)
 {

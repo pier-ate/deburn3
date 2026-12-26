@@ -1566,10 +1566,6 @@ extern float g_carCarRearMphBase;       // 0x003EBE60 20
 extern float g_carCarSwipeMphRange;     // 0x003EBE64 20
 extern float g_carCarRearMphRange;      // 0x003EBE68 50
 extern float g_carCarLightFraction;     // 0x003EBE80 0.3: strengths up to this are the light kinds (3/4)
-extern float g_carCarSwipeMph;          // 0x0041A4C4 35: any side contact faster than this counts
-extern float g_carCarSwipeMphLow;       // 0x0041A4C8 20
-extern float g_carCarSwipeAngle;        // 0x0041A4CC 40: heading difference (degrees) for the low threshold
-extern float g_carCarPushScale;         // 0x0041A4D0 20
 extern const float g_k3B1B68;           // 0x003B1B68 17.8816f (LTCG pool: the initialiser of Func_1121F0's function static)
 
 // Where `p` lies along each car's length, 0 (rear, +0x1E8) to 1 (front, +0x1D8).
@@ -1657,6 +1653,11 @@ void __stdcall Func_1121F0(CSlotContact *pair)
 {
     char *carA = (char *)pair->a->obj;
     char *carB = (char *)pair->b->obj;
+    // Tuning values of this function alone (q34x: statics, LTCG lays them out last one first).
+    static float g_carCarPushScale = 20.0f;     // 0x0041A4D0
+    static float g_carCarSwipeAngle = 40.0f;    // 0x0041A4CC heading difference (degrees) for the low threshold
+    static float g_carCarSwipeMphLow = 20.0f;   // 0x0041A4C8
+    static float g_carCarSwipeMph = 35.0f;      // 0x0041A4C4 any side contact faster than this counts
     CTrafficHitRules *rules = *(CTrafficHitRules **)((char *)g_session + 0x1B8);
     CCollisionPair work;
     bool hit = SetupPair(&work, false, (CCollisionBody *)carA, (CCollisionBody *)carB);
@@ -1799,7 +1800,6 @@ void __stdcall Func_1121F0(CSlotContact *pair)
 #include "app/appstate.h"                // g_app.debug.b13 (0x4A52B3, set at boot by 0x116080): the box-box test for two type-1 cars
 #include "vehicle/debugdisplay.h"
 extern float g_crashPairRestitution;    // 0x004A1D98 (.data, 0.0): e of the crashed-pair impulse
-extern float g_crashPairNormalBlend;    // 0x0041A4C0 (.data, -0.9): the normal is bent towards the closing velocity by this
 extern float g_crashPairCrashDepth;     // 0x003EBE50 5000: impulse above which a racer hitting a wreck crashes too
 extern float g_crashPairCrashDepthRacer; // 0x003EBE54 2500: the same against a racer's wreck
 extern float g_crashPairTakedownGap;    // 0x003EBE7C 1.5 s since the last takedown/slam of that pair
@@ -1861,6 +1861,7 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
 // takedown gap forbid it. Type-6 objects are told when a wreck hits them.
 void __stdcall Func_113960(SContactWorld world, CSlotContact *pair)
 {
+    static float g_crashPairNormalBlend = -0.9f;    // 0x0041A4C0: the normal is bent towards the closing velocity by this
     CVec4 imp;
     CCollisionPair work;
     char *carA = (char *)pair->a->obj;
@@ -3282,13 +3283,9 @@ const char *g_crashKindNames[4] = { "Head-On", "T-Bone", "Rear-Ender", "Crane-Dr
 const char *g_collisionFilterNames[4] = {                // 0x003EBF4C
     "All Collision", "Driving Collision Only", "Crashing Collision Only", "Camera Collision Only",
 };
-float g_crashPairNormalBlend = -0.9f;                    // 0x0041A4C0
-float g_carCarSwipeMph = 35.0f;                          // 0x0041A4C4
-float g_carCarSwipeMphLow = 20.0f;                       // 0x0041A4C8
-float g_carCarSwipeAngle = 40.0f;                        // 0x0041A4CC
-float g_carCarPushScale = 20.0f;                         // 0x0041A4D0
 CTuningBank g_tuningBank;                                // 0x00478A50 (p8x: with the slots, once g_cullTotals)
-bool g_netClockFlag;                                     // 0x004A1D8C
-float g_crashPairRestitution;                            // 0x004A1D98
-int g_netClockTick;                                      // 0x004A1D9C
+// `= 0` written out (q34x): the game has the three in LTCG's block of such globals, not with the plain ones.
+bool g_netClockFlag = false;                             // 0x004A1D8C
+float g_crashPairRestitution = 0.0f;                     // 0x004A1D98
+int g_netClockTick = 0;                                  // 0x004A1D9C
 // ==== end of data ====

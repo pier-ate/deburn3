@@ -69,7 +69,6 @@ void ApplyProfile(SProfileRecord *record)
 }
 extern float g_fe_557870;                      // 0x00557870
 extern float g_fe_5592C8;                      // 0x005592C8
-CCarSlots g_carSlots;
 SCarId g_carId;
 bool HudLoadSignTextures() { g_ldClob(); return false; }
 void CSpriteView::Reset() { g_ldSink = this; g_ldClob(); }

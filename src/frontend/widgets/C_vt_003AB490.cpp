@@ -106,16 +106,6 @@ extern const float krTextHeadingIndent = krTitleTextSize * krTitleSlant; // 0x00
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants297(float r) { return r * krTitleShadowAlpha + r * krBandOffsetY + r * krBandLeftEnd + r * krBandRightEnd + r * krHiddenAlpha; }
 
-float g_fe_570704 = 128.0f;             // 0x00570704 (initialiser 0x2A77B0)   // q6x: until fetitle.h read krBandBoxHeight
-float g_fe_57072C = 597.400024f;        // 0x0057072C (initialiser 0x2A77D0)   // q6x: until fetitle.h read krPanelTextRightA
-float g_fe_570730 = 640.0f;             // 0x00570730 (initialiser 0x2A7790)   // q6x: until fetitle.h read krTitleBandTotalWidth
-float g_fe_570744 = 176.0f;             // 0x00570744 (initialiser 0x2A7A20)   // q6x: until fetitle.h read krPanelHeight
-float g_fe_570750 = 640.0f;             // 0x00570750 (initialiser 0x2A73F0)   // q6x: until fetitle.h read their inlined copy of the code that reads this file's krMenuTotalWidth
-float g_fe_570754 = 12.0f;              // 0x00570754 (initialiser 0x2A7A40)   // q6x: until fetitle.h read krTextHeadingIndent
-float g_fe_570758 = 48.0f;              // 0x00570758 (initialiser 0x2A77F0)   // q6x: until fetitle.h read krHeadingTextInsetY
-float g_fe_570760 = 450.0f;             // 0x00570760 (initialiser 0x2A7920)   // q6x: until fetitle.h read krNameInnerFarX
-float g_fe_5707C0 = 22.0f;              // 0x005707C0 (initialiser 0x2A79C0)   // q6x: until fetitle.h read krArrowsRowY
-
 // 0xC8F10 FeTitleSetStyle: declared in frontend/widgetmgr.h (an 8-aligned frame).
 extern signed char g_feTitleIconIdx[];  // 0x003EBC52 (icon index per title type)
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330 (the text bank after g_textBank)

@@ -340,8 +340,10 @@ struct CVehicleAudioSet
 
 struct CVehicleAudioMgr
 {
-    char              m_pad0[0x10];
-    CVehicleAudioSet  m_set;                        // +0x10
+    char              m_pad0[8];
+    int               m_08;                         // +0x08 (app/racetask.h's g_40E128)
+    float             m_engineDuckTime;             // +0x0C the count cue may retrigger after this time (g_engineDuckTime)
+    CVehicleAudioSet  m_set;                      // +0x10
     CVehicleSoundBank m_bank;                       // +0xC70
     CVehicleSoundSlot m_slots[5];                   // +0xD38, stride 0xD0
 
@@ -349,7 +351,8 @@ struct CVehicleAudioMgr
     void Func_13EF40();                             // 0x13EF40 (this=EAX; p79)
 };
 
-extern CVehicleAudioMgr g_vehicleAudioMgr;          // 0x0040E120
+typedef char CheckSize_CVehicleAudioMgr[sizeof(CVehicleAudioMgr) == 0x1148 ? 1 : -1];
+// The one instance is g_soundMgr.m_vehicleAudio (audio/soundmgr.h); g_vehicleAudioMgr names it (core/inobject.h).
 // 0x0013B270 (set=stack, ret 4): updates every racer's engine voice and drives its sound slot (set = &g_vehicleAudioMgr.m_set).
 void __stdcall UpdateRacerSounds(CVehicleAudioSet *set);
 extern float g_vehicleSoundTwoPlayerSelf;       // 0x003EC0C0

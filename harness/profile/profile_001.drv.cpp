@@ -140,7 +140,6 @@ extern "C" __declspec(naked) void _CIpow()
     __asm ret
 }
 int  g_profileResets;
-CRaceStats g_raceStats;
 extern const int g_goalCarTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
 extern const char g_eventSelectable[kNumEvents] = { 1 };
 extern const int g_eventGroupSizes[7] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778

@@ -335,8 +335,9 @@ extern SVec4Init g_fxModelColourData;  // 0x00415EF0 (vertex colour, set through
 #define g_fxModelColour ((CVec4 &)g_fxModelColourData)
 // A texture coordinate pair; the game copies whole pairs (two integer moves), not the floats.
 struct SModelFxUV { float u, v; };
-extern SModelFxUV g_fxModelUV[3];       // 0x00415ED0 (u, v of the lo and left/right corners)
-extern SModelFxUV g_fxModelUV2;         // 0x004A3ED0
+struct SModelFxUVInit : SModelFxUV { SModelFxUVInit(float au, float av) { u = au; v = av; } };     // as in C_vt_003B122C.cpp, which defines the two
+extern SModelFxUVInit g_fxModelUV[3];   // 0x00415ED0 (u, v of the lo and left/right corners)
+extern SModelFxUVInit g_fxModelUV2;     // 0x004A3ED0
 
 struct SModelFxVert                     // 0x20 bytes
 {
@@ -402,7 +403,7 @@ void CModelFx1::Update(int player)
 }
 #include "core/vec4init.h"
 extern SVec4Init g_fxModelExtentData;
-extern SModelFxUV g_fxModelUV[3];
+extern SModelFxUVInit g_fxModelUV[3];
 extern SVec4Init g_fxModelColourData;
 extern float g_debugQuadAlpha;
-extern SModelFxUV g_fxModelUV2;
+extern SModelFxUVInit g_fxModelUV2;

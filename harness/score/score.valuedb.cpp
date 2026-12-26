@@ -31,4 +31,4 @@ CFile *CFileDevice::GetFile(int) { return 0; }
 CValueDB g_valueDBObj;          // instantiates the vtable
 void *volatile g_valueDBPin[] = { &g_valueDBObj };
 
-#include "../../src/cg1/valuedb/valuedb.cpp"
+#include "common/valuedb_src.h"

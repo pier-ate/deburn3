@@ -3220,8 +3220,9 @@ void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t
 
 #pragma inline_depth(0)                 // the game calls Normalise, Length, IsNearZero, TransformPoint/Direction, operator*= out of line here
 // Scale vectors of the speed step below (.data 0x40AF40 / 0x40AF50; placeholder names).
-extern CVec4 g_debrisScaleA;            // 0x0040AF40
-extern CVec4 g_debrisScaleB;            // 0x0040AF50
+#include "core/vec4init.h"
+extern CVec4F g_debrisScaleA;           // 0x0040AF40
+extern CVec4F g_debrisScaleB;           // 0x0040AF50
 
 // FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5M_N@Z (h1e 35 -> MATCH: the owner id is ONE 64-bit store after the car store, `*(CgsID *)fx->m_008 = owner`; two dword stores took the car's load early. History: f42j: `bool one2` in every declaration (37 -> 35); f42g: the last parameter is a bool in the game (`mov al,[ebp+0x30]; test al,al`; the 10 declarations in 5 TUs say int): testing it as `(char)one2` here scores 35 in the harness; not in, the type should change in all declarations together (the relink could not judge it: recompiling this TU into the f42 snapshot loses 0x12F9B0 with or without the change, relinks f42g_r1 / f42g_r2). The NormaliseLook stand-in is now the real 0xAB-byte body (ptrescape ESCAPES-OURS): neutral; for the car store no change or worse: an int-pointer slot 36, a block-scoped car local 35, AssignRef on m_01c 64, on m_17c 157, on both 201. Before: 58; f16a, no change:the whole diff hangs on the car copy: ours emits `mov eax,[car]; mov [esi+0x1c],eax` right after the +0xC store, while EAX is free; the game first loads the switch value (+0x38) into EAX, so the copy waits for EDX (after the +0x3C store) and every later EAX/ECX/EDX temp is one step on. Same code from: m_01c stored before m_17c, a `sizeClass = fx->m_038` local read before the stores. w9d 138 -> 58: (1) behaviour fix: `if (one != 2)` (was `c != 2`; the game's edi holds `one` there since 0x12FBBF and c is dead after the size-class test): 138 -> 125; (2) the height reads through the `def` parameter (`((const SCarDefinition *)def)->model`, the game's EBX = def until the height test), not fx->def: ours no longer parks def in ECX at entry, so c arrives in ECX and the entry convention is the game's regs[eax ecx] ret 0x2c (conv SAME): 125 -> 58; left: the car store loads `[ebp+0xc]` before the two/one stores (game after), the TransformPoint/Direction argument leas use ECX/EDX where the game uses EAX/ECX, one stack slot (+0x10 vs +0x14); a parameter reorder (esc224) leaves both register params on the stack, tried); esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK. esc433: all three game sites pass ecx = 0xc (0x12de9, 0x12ec9, 0x1110e2); a second driver call site (12 again) and CONV_STACK_ASM(def) on top of CONV_STACK: no change (c stays at [ebp+8]; ours caches `one` in EDI at entry where the game loads it at 0x12fbbf, so no callee-saved home is left for c); esc450 305 -> 138: `d.v = dir->v` (operator= was a call under depth(0)), `if (0.0f >= dist) return`, switch case 1 as its own arm (the game's dec/je chain), the matrix copied row by row through a `src` pointer (4 movaps, was rep movsd), the scale push as if/else (the game's je/push/jmp/push), `if (1.0f >= fx->m_024)`; left: the convention (c=ECX->EDI) and the stores that follow from it)
 // Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
@@ -3811,8 +3812,6 @@ void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const C
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-extern const float g_k384208 = 0.000015258789f;          // 0x00384208
-extern const float g_k3925A4 = 1.4f;                     // 0x003925A4
 int g_partPairTable[8] = { 3, 2, 1, 0, 5, 4, 7, 6 };     // 0x003EBF8C
 int g_partSlotTable[7] = { 4, 5, 3, 3, 1, 2, 7 };        // 0x003EBFAC
 CVec4F g_boxScaleDefault(0.2f, 2.0f, 0.5f, 0.0f);        // 0x0040AEE0
@@ -3821,10 +3820,15 @@ CVec4F g_boxScale45(0.75f, 2.0f, 0.6f, 0.0f);            // 0x0040AF00
 CVec4F g_boxScale23(0.75f, 1.0f, 1.0f, 0.0f);            // 0x0040AF10
 CVec4F g_boxScaleB(0.9f, 0.9f, 0.9f, 0.0f);              // 0x0040AF20
 CVec4F g_boxScaleB6(0.0f, 0.7f, 0.0f, 0.0f);             // 0x0040AF30
+CVec4F g_debrisScaleA(1.0f, 4.0f, 1.0f, 0.0f);           // 0x0040AF40 (q33x: with g_partProbeAxis below from core/vecdata.cpp)
+CVec4F g_debrisScaleB(1.0f, 0.0f, 1.0f, 0.0f);           // 0x0040AF50
 CVec4F g_partAngleAxis0(1.0f, 0.0f, 0.0f, 0.0f);         // 0x0040AF60
 CVec4F g_partAngleAxis(0.0f, 1.0f, 0.0f, 0.0f);          // 0x0040AF70
 CVec4F g_partAngleAxis2(0.0f, 0.0f, 1.0f, 0.0f);         // 0x0040AF80
 CVec4F g_boxScaleOne(1.0f, 1.0f, 1.0f, 0.0f);            // 0x0040AF90
+CVec4F g_partProbeAxis[4] = {                            // 0x0040AFA0
+    CVec4F(1.0f, 0.0f, 0.5f, 0.0f), CVec4F(1.0f, 1.0f, 0.5f, 0.0f), CVec4F(0.0f, 0.0f, 0.5f, 0.0f), CVec4F(0.0f, 1.0f, 0.5f, 0.0f),
+};
 SPartVertRefEx g_partVerts;                              // 0x00478A48
 CVec4 g_partSkinPoints[22];                              // 0x005A8120
 // ==== end of data ====

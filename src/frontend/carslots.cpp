@@ -480,3 +480,4 @@ extern const char *const g_hudSlotTexNames[kNumHudSlotTextures] = { // 0x0038A4C
     "hud_sign_exclam", "HUD_Sign_Flame", "HUD_Signs_TD", "HUD_Sign_Crash", "sign_tip", "cross", "cup", "LOADCAR2",
     "LOADCAR1", "FE_Element01", "Arrow",
 };
+CCarSlots g_carSlots;                                    // 0x00464018 (q33x: from game/gameobj.cpp)

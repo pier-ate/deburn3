@@ -55,7 +55,8 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 }
 // 0x40AE0 (ret 4).
 #include "render/normaliselook_real.h"     // esc186: the real leaf body (was g_fp); esc265, from ddc
-CVec4 g_camUp;
+#include "core/vec4init.h"
+CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);
 // 0x11B10 GetQuat: esc517, Retarget calls the header's GetQuatOf, emitted as a COMDAT copy as in the game (the
 // GetQuatPlain leaf stand-in that was here gave the quat-before-matrix set-up order).
 

@@ -1838,10 +1838,6 @@ char g_45BC18[2688];                                     // 0x0045BC18
 char g_45C698[2688];                                     // 0x0045C698
 int g_45D120;                                            // 0x0045D120
 int g_45D124;                                            // 0x0045D124
-D3DVertexBuffer *g_effectVB;                             // 0x004A1CF8
-int g_effectDrawArg;                                     // 0x004A1CFC
-int g_effectDrawArg2;                                    // 0x004A1D00
-D3DSurface *g_effectTarget;                              // 0x004A1D04
 extern CB3World g_world;                                 // 0x0060EA00 (debug_r519.cpp)
 #define g_netWorldMin IN_OBJECT(g_world, 0x144360, CVec4 *)  // 0x00752D60
 #define g_netWorldMax IN_OBJECT(g_world, 0x144370, CVec4 *)  // 0x00752D70

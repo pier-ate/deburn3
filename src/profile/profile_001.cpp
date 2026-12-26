@@ -1990,6 +1990,8 @@ bool Func_1E5C0(SProfileRecord *record, int skip)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CB3ProfileCalculatedData g_calculatedData;               // 0x0044CFC8 (q33x: from core/zerodata.cpp)
 CB3ProfileCalculatedData g_profileCopyA;                 // 0x0044D240
 SProfileUnlocks g_profileCopyB;                          // 0x0044D4B8
+CRaceStats g_raceStats;                                  // 0x0044D620 (q33x: from gamemodes/C_vt_003AAE48.cpp)
 // ==== end of data ====

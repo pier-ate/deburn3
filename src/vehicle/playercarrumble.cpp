@@ -129,7 +129,6 @@ extern const float krSkidMinSq;                          // 1200 squared
 extern const float krRestSpin2;                          // 0.3 squared
 float g_rumbleAnchorPad = 0.5f;                          // 0x003EBF5C (q31x: from core/gamedata.cpp)
 int g_3EBF60 = -1;                                       // 0x003EBF60
-float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };   // 0x0041A4EC
 extern const float g_k39B2B0 = 0.35f;                    // 0x0039B2B0
 
 
@@ -975,20 +974,13 @@ void CVehicle::Func_1203A0()
         return;
     char name[13];
     CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
+    static float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };   // 0x0041A4EC (.data)
     if (strcmp(name, "HEVYCAR5") == 0 || strcmp(name, "HEVYCAR6") == 0)
         Func_109190(0.00075f, 0.0008f, 0.0011f);
     else if (!strncmp(name, "HEVY", 4))
         Func_109190(g_hevyTuning[2], g_hevyTuning[1], g_hevyTuning[0]);
 }
-struct CRumbleHead
-{
-    int   m_0;
-    char *m_4;
-    char *m_8;
-};
-extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (the pools sit right behind it)
-extern char g_rumblePoolA[];            // 0x005A3AB0
-extern char g_rumblePoolB[];            // 0x005A52B0
+#include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
 
 struct CZero4 { int a, b, c, d; void Clear() { a = 0; b = 0; c = 0; d = 0; } };
 
@@ -1690,8 +1682,9 @@ static inline float SteerSin(float angle)
     v.z = angle;
     return SinSeries(v.GetZ() * v.GetZ(), angle);
 }
-extern CVec4 g_debrisScaleA;            // 0x0040AF40 (also declared in src/physics/physics_002.cpp)
-extern CVec4 g_debrisScaleB;            // 0x0040AF50
+#include "core/vec4init.h"
+extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/physics_002.cpp)
+extern CVec4F g_debrisScaleB;           // 0x0040AF50
 struct CWheelBlock { char b[0xC0]; };       // one wheel record (this + 0x820 + w * 0xC0)
 // m43x: SpawnDebrisPiece 0x12FA40 (src/physics/physics_002.cpp) as the game expands it in SuspensionStep: the same statements. The constants of the
 // call fold the piece class test (`c`, 6..10) and the parts for `one` != 2.
@@ -3490,7 +3483,7 @@ extern const float krPartRipOffLimit;                     // 0x005A80C8 (traffic
 extern signed char g_crashSettleFrames;                 // 0x003EBF88 (traffic/C_vt_003B1188.cpp)
 // 0x00125E20 is Func_125E20 (vehicle/vehiclesim.h, traffic/C_vt_003B1188.cpp).
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500 (vehicle_004.cpp)
-extern CVec4 g_contactScratch;                                      // 0x005A62D0
+extern CVec4 g_contactScratch[];                                    // 0x005A62D0
 
 #include "vehicle/crashprops.h"
 

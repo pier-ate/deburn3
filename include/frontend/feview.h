@@ -32,7 +32,7 @@ struct CFeView
 
 #define g_feView IN_OBJECT(g_graphicsManager.m_currentView, 0, CFeView **)  // 0x004D6520
 #define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentView2, 0, CFeViewRecord **)  // 0x004D6524
-extern unsigned int   g_feViewHeader[2];        // 0x00409710
+extern CVec2 g_feViewHeader;                    // 0x00409710 (0.5, 0.5)
 
 // 0x1C6F30 HudEndBatch (render2d_006, app/racetask.h): closes the 2D batch. esc230: it was declared here as
 // Finish2D, a name with no body (a trap in the final link).

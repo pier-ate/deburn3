@@ -16,11 +16,11 @@ extern C2DTexture *g_flareTex;
 extern CTexture *g_flareSunTex;
 extern int g_flareQueryIdx;
 extern int g_flareFrame;
-struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; };
+struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };
 extern CFlareQuadVertex g_flareQuad[4];
 CGraphicsManager g_graphicsManager;
 extern bool g_flareBehind;
-float g_flareScreenW, g_flareScreenH, g_flareProjX, g_flareProjY;  extern float g_flareSizeY;  extern float g_flareSizeX;  extern float g_flareInvFov;  extern float g_flareAspect;
+CVec2 g_flareScreen, g_flareProj;  extern float g_flareSizeY;  extern float g_flareSizeX;  extern float g_flareInvFov;  extern float g_flareAspect;
 extern int g_flareWidth;  extern int g_flareHeight;
 CVec4 g_flareSunA, g_flareSunB;
 CVec4 g_flareA, g_flareP;
@@ -139,12 +139,10 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CB3EffectsManager *fx, int v
 #include "render/radialblur.h"
 #include "game/gameobj.h"
 extern float g_flareFade; extern int g_flareAlpha; extern bool g_flareNoZ;  extern bool g_flareGhosts;
-CFlareVertex g_flareSunVerts[4];
+extern CFlareVertex g_flareSunVerts[4];
 CTexture *g_rwXbStageTexture1;
 float g_flareSizeY_unused;
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
-struct SFlareUVSet { int w[8]; };       // defined in front of the ghost table (m9r): behind it, the table's loop end is an address in here
-extern const SFlareUVSet g_flareGhostUV[8] = { { { 0, 0, 0x3f800000, 0, 0x3f800000, 0x3f800000, 0, 0x3f800000 } } };
 extern const SFlareGhost g_flareGhostTab[];
 struct CFlareUV { float u, v; };
 static volatile unsigned g_oolSink;
@@ -176,6 +174,3 @@ void *volatile harness_escape_c[] = { &g_flareFade, &g_flareAlpha, &g_flareNoZ, 
 // ---- 0x38200 (Mvp_TrailHistory) data: the game's globals it reads, with their real types ----
 #include "game/raceobj.h"
 CB3Game g_game;
-struct STrailCamHist { CVec4 row[4]; float time; };    // as src/auto/b3_render_render_006.cpp
-STrailCamHist g_trailCamHist[2][18];
-extern const CVec4 g_549280 = CVec4(_mm_set1_ps(0.0f)); // 0x00549280 (just before g_trailCamHist)

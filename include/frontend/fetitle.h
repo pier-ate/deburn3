@@ -6,16 +6,6 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "core/vec2.h"
 
-// Runtime-initialised front-end layout floats (.data, written at start-up).
-extern float g_fe_570704;               // 0x00570704 screen height
-extern float g_fe_57072C;               // 0x0057072C
-extern float g_fe_570730;               // 0x00570730 screen width
-extern float g_fe_570744;               // 0x00570744
-extern float g_fe_570750;               // 0x00570750
-extern float g_fe_570754;               // 0x00570754
-extern float g_fe_570758;               // 0x00570758
-extern float g_fe_570760;               // 0x00570760
-extern float g_fe_5707C0;               // 0x005707C0
 #include "frontend/fetextures.h"        // g_feTexture46468C: one texture per arrow direction
 
 // The two sprite draw callbacks of this TU (not decompiled).

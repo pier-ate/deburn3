@@ -105,4 +105,8 @@ bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 extern const float g_k3A69BC;
-CVec4 g_partProbeTZero;                                  // 0x004A38F0
+CVec4F g_partProbeT[7] = {                               // 0x0040B050 (q33x: from core/vecdata.cpp)
+    CVec4F(1.0f, 0.0f, 1.0f, 0.0f), CVec4F(1.0f, 1.0f, 1.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(0.0f, 1.0f, 1.0f, 0.0f),
+    CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(1.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f),
+};
+CVec4F g_partProbeTZero(0.0f, 0.0f, 0.0f, 0.0f);        // 0x004A38F0 (q34x: a constructor with zeros, LTCG's block 0x4A1F70-0x4A4390)

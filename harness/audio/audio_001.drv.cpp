@@ -2,7 +2,7 @@
 #include "audio/soundmgr.h"
 #include "common/pin.h"
 
-CSoundMgr g_soundMgr;
+#include "common/soundmgrstorage.h"
 float g_sfxVolumeScale, g_audio3EBFD0;
 volatile int g_sink;
 

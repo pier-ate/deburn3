@@ -185,7 +185,6 @@ static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextReco
 #include "core/startvalue.h"
 extern float g_boardCellSizes[9];
 extern UTF16 g_fe_467A28[9][5][35];
-SOnlineBoardRow g_onlineBoard[8];                        // 0x004686C0
 
 // FUNCTION: 0x00088890
 // Opens a leaderboard screen with the widget mask `mask`: clears the eight board rows, shows the

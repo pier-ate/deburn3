@@ -16,17 +16,17 @@ struct CCarMgr { char pad[0xE7000]; };
 volatile int g_sink;
 static CVec4 *volatile g_aligned;
 
-CVec4 g_vecUp;                          // 0x0040A8C0
+#include "core/vec4init.h"
+CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (standins.cpp)
 void *volatile harness_escape[] = { &g_carMgr, &g_trackAudio, g_flowRecords, &g_vecUp, &g_worldTime };
 
 // Round M8: the physics set-up helpers.
 struct CVehicle;
-struct CRumbleHead { int m_0; char *m_4; char *m_8; };
+#include "vehicle/contactstore.h"
 CRumbleHead g_rumbleHead;               // 0x005A3AA0
-char g_rumblePoolA[0x1800];             // 0x005A3AB0
-char g_rumblePoolB[0x10];               // 0x005A52B0
-extern CVec4 g_vecZero4A3830;                  // 0x004A3830
+#include "core/vec4init.h"
+extern CVec4F g_vecZero4A3830;                 // 0x004A3830
 void *volatile harness_escape_m8[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB, &g_vecZero4A3830 };
 int __stdcall ResetPartRecord(CInertiaView *rec);
 void SetPartInertia(CInertiaView *rec, const float *box);

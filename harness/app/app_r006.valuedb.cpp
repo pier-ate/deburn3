@@ -2,7 +2,7 @@
 // The real ValueDB registry as the RegisterFloat callee of CB3FrontEnd::Reset.
 // The real ValueDB registry (src/cg1/valuedb/valuedb.cpp, matched) as the callee of the
 // vehicle-audio registration code, with the stand-ins its own harness uses for the file side.
-#include "../../src/cg1/valuedb/valuedb.cpp"
+#include "common/valuedb_src.h"
 #include "../../src/cg1/valuedb/valuedb_001.cpp"
 #include "common/pin.h"
 #include "common/conv.h"

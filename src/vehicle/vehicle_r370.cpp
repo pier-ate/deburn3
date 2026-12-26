@@ -78,3 +78,8 @@ float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, con
     out->v = _mm_mul_ps(n->v, _mm_load1_ps(&mag));
     return j;
 }
+
+// (q33x: from core/vecdata.cpp. The ai files and corona.cpp read it, this file does not; its address is among this file's data, row 370)
+#include "core/vec4init.h"
+extern CVec4F g_vecUp;
+CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f);                  // 0x0040A8C0

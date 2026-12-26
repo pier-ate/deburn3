@@ -756,4 +756,3 @@ const char *GetGameBankName()
     return 0;
 }
 #include "core/startvalue.h"
-int g_audio3EC970 = -1;                                  // 0x003EC970

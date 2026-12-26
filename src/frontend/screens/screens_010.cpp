@@ -454,7 +454,7 @@ void C_vt_003ABF24::Slot3(int arg)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-bool g_debugSwitch_4A1D47;                               // 0x004A1D47
-bool g_debugSwitch_4A1D48;                               // 0x004A1D48
-bool g_debugSwitch_4A1D49;                               // 0x004A1D49
+bool g_debugSwitch_4A1D47 = false;                       // 0x004A1D47
+bool g_debugSwitch_4A1D48 = false;                       // 0x004A1D48
+bool g_debugSwitch_4A1D49 = false;                       // 0x004A1D49
 // ==== end of data ====

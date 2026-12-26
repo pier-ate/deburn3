@@ -10,7 +10,6 @@
 #define IN_OBJECT(object, offset, pointerType) (*(pointerType)((char *)&(object) + (offset)))
 
 struct CVehicleAudioMgr;
-extern CVehicleAudioMgr g_vehicleAudioMgr;      // 0x0040E120 (inside g_soundMgr's range; constructed on its own, 0x2BB180)
 class CEventRequest;
 extern CEventRequest g_eventRequest;    // 0x00463AF0 (to 0x00463C68; game/eventrequest.h)
 class CCarSlots;
@@ -22,6 +21,9 @@ class CScreenMgr;
 struct CNetSession;
 class CB3World;
 extern CSoundMgr   g_soundMgr;          // 0x0040B310
+// 0x0040E120, the sound manager's m_vehicleAudio (q34x). It was an object of its own, so its Func_13EF40 found the music player
+// (this + 0x34C8) in the memory behind it.
+#define g_vehicleAudioMgr IN_OBJECT(g_soundMgr, 0x2E10, CVehicleAudioMgr *)
 extern CB3Game     g_game;              // 0x004A71A0
 extern CWidgetMgr  g_widgetMgr;         // 0x0054FF30
 extern CScreenMgr  g_screenMgr;         // 0x00559390

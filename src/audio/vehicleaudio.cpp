@@ -58,6 +58,9 @@ const float krTunedVolumeScale  = 0.625f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants389(float r) { return r * krSpeedVolumeLow + r * krSpeedVolumeHigh + r * krSpeedPitchLow + r * krSpeedPitchHigh; }
+// Explicit zeros in the game's order. g_numVehicleCfgs is defined here, not in another file: with the definition elsewhere the
+// whole-program link schedules the entry of Clear 0x13B480 differently (9 -> 0).
+int g_numVehicleCfgs = 0;                                       // 0x004A1DC0
 bool g_surroundTuned = false;                                   // 0x004A1DC4
 bool g_boostVolumesRegistered = false;                          // 0x004A1DC5
 bool g_skidTuned = false;                                       // 0x004A1DC6
@@ -73,10 +76,6 @@ extern const char *g_skidGroup[7];                              // 0x003EC0E4
 #define SKID_OUT(name, gi, var) \
     g_valueDB->m_registry.RegisterFloat(name, g_skidGroup[gi], var, g_skidCfg, 0.0f, 0.0f, 0, 0)
 
-// Defined here, not in another file: with the definition elsewhere the whole-program link schedules the entry of
-// Clear 0x13B480 differently (9 -> 0).
-// (p9x) The other explicit zeros of the file stand in front of it, in the game's order.
-int g_numVehicleCfgs = 0;                                       // 0x004A1DC0
 
 // The racer and car fields read by CEngineLayers::Update (TODO(merge): game/racers.h's CRacer).
 struct CRacerLayers
@@ -1364,8 +1363,6 @@ void CEngineLayers::Stop()
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_vehicleTuned479EC0;                              // 0x00479ec0
-extern const float g_k39D074 = 0.42f;                    // 0x0039D074
-extern const float g_k3A5A58 = 0.28f;                    // 0x003A5A58
 const char *g_genericBankPath = "sound\\generic.awd";    // 0x003EC100
 CEngineLayerCfg g_engineLayerCfg[3] = {                  // 0x003EC108
     { 0x5B568666B7D60000ui64, 0.0f, 0.0f, 5.0f, 0.75f, 2.0f, 100.0f, 7.0f, -2000.0f, 2.0f, 0.0f, 10.0f, 0.5f, 2.0f,

@@ -236,7 +236,6 @@ void AlignedCaller2(int n)
 // 0xED530 / 0xED680 (widgets_008/009): the bar callbacks; addresses are stored.
 void DrawFeIconRow(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSink[8] = (int)pos + (int)size + a + b + (int)row; g_onlClob(); }
 CVec2 SizeFeIconRow(void *text, CFeIconRow *row) { g_onlSink[9] = (int)text + (int)row; g_onlClob(); return CVec2(18.0f, 12.0f); }
-CVec4 g_feRowColours[3];
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
 UTF16 g_minusSign = '-';
 #include "common/inttowstr_comdat.h"

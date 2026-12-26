@@ -34,24 +34,8 @@ struct SBlurTune { float f00, f04, f08, f0c, f10, f14, f18, f1c; char pad20[5]; 
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-#include "profile/calculateddata.h"
-CB3ProfileCalculatedData g_calculatedData;               // 0x0044CFC8
-SFeCell g_fe_467980[14];                                 // 0x00467980
 void (__cdecl *g_appCallback)(const char *, float, float, float, bool); // 0x00499E4C
 S2dScratch g_2dScratch;                                  // 0x0049FAD0 (render2d_006.cpp's: some 40 harness drivers define it beside that file)
 CTexture *g_2dTexture;                                   // 0x004A1B78 (the same)
-SStreamGroupLevel g_streamGroupLevels[13];               // 0x004A1BE8
-float g_feTextBoxSize[2];                                // 0x004A3080
-SDomeVert g_domeVerts[263];                              // 0x004D7060
-CFlareVertex g_flareSunVerts[4];                         // 0x004D9320
-extern const CVec4 g_549280 = { 0.0f, 0.0f, 0.0f, 0.0f }; // 0x00549280
-STrailCamHist g_trailCamHist[2][18];                     // 0x005492B0
-SShadowPosVert g_shadowVerts[8];                         // 0x0054F058
-CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
-SFeStyle g_fe_56D660;                                    // 0x0056D660
-SBoardIconCtx g_fe_56DB60[8];                            // 0x0056DB60
-CVec2 g_carCursorPos[2];                                 // 0x00570088
-CFeUvRect g_feGlyphUvB[11];                              // 0x00572218
-CFeUvRect g_feGlyphUvA[11];                              // 0x005722D8
 C2DVertex g_2dVerts[256];                                // 0x00752F78
 // ==== end of data ====

@@ -33,6 +33,8 @@ class C_vt_003AADFC : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x21D60
+
+    int m_18;                           // +0x18 (q33x: the next state stands 0x20 bytes behind this one; not read)
 };
 
 // Save-flow state that looks for the profile files one slot at a time (vtable 0x3AADF8; 0x21EB0; profiles.cpp).

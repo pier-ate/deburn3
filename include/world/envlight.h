@@ -30,8 +30,6 @@ extern const float g_envSunKeys[9][3];
 
 // Per-owner "light changed" words, set to 2 by the lighting reset (0x003FA5E4 owner 0,
 // 0x003FA66C owner 2, 0x003FA65C anything else).
-// 0x0041A55C: lift added to the flare colour's green channel (0.3).
-extern float g_flareGreenLift;
 
 // 0x00189C40 (not decompiled): from=ECX, to=EAX, entry=ESI, t=XMM3; blends two sun keys into the
 // entry (t <= 0 gives `from`, t >= 1 gives `to`). Callers set EAX before ECX: `from` is declared first.

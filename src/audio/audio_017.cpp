@@ -23,7 +23,8 @@
 #include "audio/ambientaudio.h"
 
 // The file's own constants, in the game's order (row 406 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-const CgsID kAmbientSoundA = 0x5950B33D534E58C0ui64;  // 0x0039D158
+extern const float g_k39D074 = 0.42f;                 // 0x0039D074 (q34x: LTCG keeps this one copy for the program; vehicleaudio.cpp reads it)
+const CgsID kAmbientSoundA =0x5950B33D534E58C0ui64;  // 0x0039D158
 const CgsID kAmbientSoundB = 0x5950B33D534A4B40ui64;  // 0x0039D160
 
 // FUNCTION: 0x001521c0

@@ -81,8 +81,7 @@ extern const CTexRect kHelpRowArea(0.1f, 0.2f, 0.3f, 0.4f), kBottomFadeArea(0.5f
 extern float g_fe4A1D60;
 
  
-CVec2 g_fe4131C0(144.0f, 108.0f);
-extern float g_fe41A4A8;
+CVec2 g_fe4131C0(144.0f, 108.0f);           // assets/vehiclelist.cpp's
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_57174C, g_fe_571688, g_fe_5716A0, g_fe_5715D0, g_fe_5715A4, g_fe_5715DC, g_fe_5715F4, g_fe_5716FC, g_fe_57157C, g_fe_57160C, g_fe_571774, g_fe_571580, g_fe_5715C0, g_fe4A1D60, g_fe_5715EC, g_fe_5716C4, g_fe_5716C0, g_fe_571628, g_fe_571634
 void *volatile g_dbEscData[] = {
     (void *)&kHelpRowArea, (void *)&kBottomFadeArea,

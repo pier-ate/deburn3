@@ -41,7 +41,8 @@ inline float UnplacedConstants365(float r) { return r * krMetresPerSecondToMph +
 
 extern char g_contactLock;              // 0x00478A30
 
-extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
+#include "core/vec4init.h"
+extern CVec4F g_vecZero4A3830;          // 0x004A3830 (zero vector)
 
 #include "core/rdataconst.h"            // g_k3B168C[] (0x003B168C, 1.0f, pool)
 
@@ -116,10 +117,7 @@ extern inline float __stdcall Func_106720(CImpulseBody *car, const CVec4 *normal
 // Sibling of ResetRumbleSlot (0x119F40, playercarrumble.cpp) with the +0x220 block set to the unit axes.
 struct CRumbleSlot;
 bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270
-struct CRumbleHead { int m_0; char *m_4; char *m_8; };
-extern CRumbleHead g_rumbleHead;        // 0x005A3AA0
-extern char g_rumblePoolA[];            // 0x005A3AB0
-char g_rumblePoolB[0xC0];                                // 0x005A52B0
+#include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
 struct CZero8 { int v[8]; void Clear() { v[0] = 0; v[1] = 0; v[2] = 0; v[3] = 0; v[4] = 0; v[5] = 0; v[6] = 0; v[7] = 0; } };
 struct CRumbleTable
 {
@@ -1384,6 +1382,4 @@ void CVehicle::Func_109BB0()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 char g_contactLock;                                      // 0x00478A30
-CRumbleHead g_rumbleHead;                                // 0x005A3AA0
-char g_rumblePoolA[6144];                                // 0x005A3AB0
 // ==== end of data ====

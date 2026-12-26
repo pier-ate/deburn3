@@ -6,7 +6,8 @@
 
 #include "camera/C_vt_003A93D0.h"       // CCamOut, CMatrix
 
-extern CVec4 g_camRight;                // 0x00414AD0 (1, 0, 0, 0)
+#include "core/vec4init.h"
+extern CVec4F g_camRight;               // 0x00414AD0 (1, 0, 0, 0)
 extern float g_camMountFov;             // 0x003F7214 (90.0)
 extern float g_camFramesPerSec;         // 0x003F720C (60.0) V04: damping steps per second
 extern float g_camMountFovHigh;         // 0x003F7210 (110.0) V04: fov when the car's +0x11AC reads 0

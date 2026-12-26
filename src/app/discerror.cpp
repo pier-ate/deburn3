@@ -219,3 +219,11 @@ void CInput::InitDevices()
     devices[3].Reset();
     Init();
 }
+
+// The file devices and the drive's file slots. (q33x: from core/objdata.cpp, the constant data of row 29; the next two from game/gameobj.cpp.)
+CDvdDevice g_dvdDevice;                                  // 0x003F9040
+CDvdFile   g_dvdFiles[5];                                // 0x003F9070
+CHddDevice g_rwDevice;                                   // 0x003F9750
+CHddFile   g_rwFiles[5];                                 // 0x003F9768
+int g_language;                                          // 0x0045B9BC
+bool g_pal50Hz;                                          // 0x0045B9C0

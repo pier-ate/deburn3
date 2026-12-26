@@ -57,7 +57,6 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
-extern const float g_k3A5A58 = 0.28f;   // 0x003A5A58 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 extern const float g_k3A3408 = 5000.0f; // 0x003A3408 (rdataconst.h; CVehicleSprings::SetDefaults, f39d)
 // Streak's (0x1A55D0) glow owner, escaped so LTCG keeps the loads.

@@ -480,17 +480,17 @@ int SFxObj::ClassifyAxes()
     float a = AngleBetween(&g_vecUp, &m_axes[1]);
     if (a < krCrashFxNearAngle)
         return 1;
-    if (a > g_k395D54)
+    if (a > 140.0f)
         return 2;
     a = AngleBetween(&g_vecUp, &m_axes[2]);
     if (a < krCrashFxNearAngle)
         return 3;
-    if (a > g_k395D54)
+    if (a > 140.0f)
         return 4;
     a = AngleBetween(&g_vecUp, &m_axes[0]);
     if (a < krCrashFxNearAngle)
         return 6;
-    if (a > g_k395D54)
+    if (a > 140.0f)
         return 5;
     return 0;
 }

@@ -615,4 +615,12 @@ UTF16 g_defaultRecordName[5] = { '#', '@', '|', '^', 0 }; // 0x003C83D4 (q31x: .
 extern UTF16 g_3C83E0[];
 UTF16 g_3C83E0[2] = { '-', 0 };                          // 0x003C83E0 (nothing reads it)
 int g_44D670;                                            // 0x0044D670
+#include "game/savegame.h"
+SGameProgress g_progress;                            // 0x0044D680 (q33x: from game/savegame.cpp)
+// (q33x) Read by profiles.cpp only; the zeros written out stand between app_002's and rumbletuning's, so in front of its file. Which file of rows
+// 6 to 20 is not known; this one has the other profile data there.
+extern const char *g_slotDefaultName;
+const char *g_slotDefaultName = 0;                       // 0x004A1C7C
+extern char g_slotNameBuf[32];
+char g_slotNameBuf[32] = { 0 };                          // 0x004A1C80
 // ==== end of data ====

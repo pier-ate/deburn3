@@ -9,7 +9,9 @@
 static void (*volatile g_coreFp)();
 volatile int g_coreSink;
 
-CSoundMgr g_soundMgr;
+#ifndef SOUNDCORE_OWN_MANAGER
+#include "common/soundmgrstorage.h"
+#endif
 void *volatile harness_escape_soundmgr = &g_soundMgr;
 #ifndef SOUNDCORE_OWN_VSLOTS
 void CSoundMgr::Slot0() { g_coreSink = 1; }

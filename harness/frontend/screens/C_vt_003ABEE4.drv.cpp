@@ -79,10 +79,11 @@ bool CFeListPos::Next()
     return true;
 }
 // p174_fe: the screen's Slot0 (0x7C060) and its icon refresh (0x7CB90).
-extern float g_fe_4A2C60[];  extern float g_fe_403690[];  extern float g_fe_403680[];  extern float g_fe_403670[];  extern float g_fe_403668[];  extern float g_fe_403660[];
+#include "core/vec4init.h"
+extern CVec2 g_fe_4A2C60, g_fe_403690, g_fe_403670, g_fe_403668, g_fe_403660;  extern CVec4F g_fe_403680;
 void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_widgetMgr, &g_feFade.m_phase,
-                                 &g_feFade.m_startFlag, &g_feFade.m_timer, g_fe_403680, g_fe_403660, g_fe_403668,
-                                 g_fe_403670, g_fe_4A2C60, g_fe_403690 };
+                                 &g_feFade.m_startFlag, &g_feFade.m_timer, &g_fe_403680, &g_fe_403660, &g_fe_403668,
+                                 &g_fe_403670, &g_fe_4A2C60, &g_fe_403690 };
 // 0xCB560 (virtual slot 1, called directly) and 0xED140: this=ECX.
 void C_vt_003AB5B0::Release() { ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB5B0::Slot0(int arg) { g_ssSink[1] = arg; }
@@ -104,7 +105,7 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
     return true;
 }
 // 0x7C210 is now real source (src/frontend/screens/C_vt_003ABEE4.cpp); its callees and data follow.
-extern CVec4 g_fe_4A2C70;
+extern CVec4F g_fe_4A2C70;
 CVec2 g_fe_403698, g_fe_4036A0;
 CVec2 g_fe_4036A8[5], g_fe_4036D0[5];
 #define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634

@@ -1627,5 +1627,5 @@ int ClipPolyToPlanes(const CVec4 *src, CVec4 *dst, int n, const CPlaneList *list
 #pragma inline_depth()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CVec4 g_zeroVec4;                                        // 0x004A4240
+CVec4F g_zeroVec4(0.0f, 0.0f, 0.0f, 0.0f);               // 0x004A4240
 // ==== end of data ====

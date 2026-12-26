@@ -1159,6 +1159,7 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
+extern const float g_k395BE0 = 128.0f;                   // 0x00395BE0 (q34x: LTCG keeps this one copy for the program)
 extern const unsigned short g_feLockGlyph[2] = { 63, 0 }; // 0x00395C34
 CVec2 g_fe_406900(0.5f, 0.5f);                           // 0x00406900 (q31x: with the next eleven, from core/vecdata.cpp)
 CVec2 g_fe_406908(96.0f, 97.0f);                         // 0x00406908
@@ -1174,5 +1175,5 @@ CVec2 g_fe_406950(0.3125f, 0.65625f);                    // 0x00406950
 CVec2 g_fe_406958(0.5f, 0.65625f);                       // 0x00406958
 SVec4Init g_fe_406960Data(0.0f, 0.0f, 0.0f, 0.65f);      // 0x00406960
 SVec4Init g_fe_406970Data(0.65f, 0.65f, 0.65f, 1.0f);    // 0x00406970
-CVec2 g_fe_4A3210;                                       // 0x004A3210
+CVec2 g_fe_4A3210(0.0f, 0.0f);                           // 0x004A3210
 // ==== end of data ====

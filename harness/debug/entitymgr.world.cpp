@@ -25,9 +25,10 @@ struct CVehicleBank;
 // ---- data ----
 CB3EffectsManager g_effectsManager;                         // 0x005A9A00
 CB3HUDManager g_hudManager;                             // 0x0054F900
-extern D3DVertexBuffer *g_effectVB;            // 0x004A1CF8
-extern int g_effectDrawArg;                    // 0x004A1CFC
-extern int g_effectDrawArg2;                   // 0x004A1D00
+D3DVertexBuffer *g_effectVB;                   // 0x004A1CF8 (these and g_effectTarget: render/render_004.cpp)
+int g_effectDrawArg;                           // 0x004A1CFC
+int g_effectDrawArg2;                          // 0x004A1D00
+D3DSurface *g_effectTarget;                    // 0x004A1D04
 extern char g_45BC18[];                       // 0x0045BC18
 extern char g_45C698[];                       // 0x0045C698
 extern int g_45D120;                           // 0x0045D120

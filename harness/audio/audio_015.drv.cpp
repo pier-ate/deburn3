@@ -104,7 +104,8 @@ __declspec(noinline) void CueCaller(CCarEntity *car, float t)
 {
     g_trackAudio.Func_14EEA0(&car->m_matrix->row[3], t * 10.0f);
 }
-extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *mgr, CCarEntity *car, int type, float t)
+#pragma comment(linker, "/include:?DisableEffects@CSoundMgr@@UAEXXZ")   // reached through the table only, which the raw storage of g_soundMgr does not name (q34x)
+extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *mgr,CCarEntity *car, int type, float t)
 {
     g_sinkF = ta->Jitter(0.1f);                 // 0x14D498: push 0x3dcccccd; mov eax,esi; fstp
     ta->StopVoice864();                        // 0x1509E3: mov edi,ebp

@@ -21,7 +21,6 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 static void *volatile g_crtEsc[8];
 
-SOnlineBoardRow g_onlineBoard[8];
 
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
 extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))

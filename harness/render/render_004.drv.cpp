@@ -6,9 +6,8 @@
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
 
-D3DSurface *g_effectTarget;  extern D3DSurface *g_effectSavedTarget;  extern D3DSurface *g_effectSavedDepth;
-D3DVertexBuffer *g_effectVB;            // 0x004A1CF8
-int g_effectDrawArg;                    // 0x004A1CFC
+extern D3DVertexBuffer *g_effectVB;     // 0x004A1CF8
+extern int g_effectDrawArg;             // 0x004A1CFC
 int g_sunTexA, g_sunTexC, g_sunTexB;
 CGraphicsManager g_graphicsManager;
 void *volatile g_effectEscape[] = { &g_graphicsManager, &g_sunTexB, &g_sunTexC, &g_effectVB, &g_effectDrawArg };
@@ -25,8 +24,8 @@ void EndEffectPass();
 void PushEffectTarget();
 void (*g_drawHook)(int);
 struct SDomeVert { float x, y, z; unsigned diffuse; float u, v, u2, v2; };
-SDomeVert g_domeVerts[33 * 8];
-int g_effectDrawArg2;
+extern SDomeVert g_domeVerts[33 * 8 - 1];       // q33x: render_004.cpp's
+extern int g_effectDrawArg2;
 void BuildEffectDome(int pass);
 void *volatile g_domeEscape[] = { g_domeVerts, &g_effectDrawArg2 };
 

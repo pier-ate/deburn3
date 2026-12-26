@@ -62,7 +62,6 @@ PIN_FUNC(RwStreamSetState);
 // p96_aud: out-of-LTCG stream calls (0x1CBA60 / 0x1CBBC0 now live in src).
 extern float g_streamBaseVolume;
 extern float g_audio4A1EF0;
-SStreamGroupLevel g_streamGroupLevels[16];
 extern "C" void RwStreamSetVoiceLevel(int h, SRwVoiceLevel *q) { g_cs3 = h; g_esc = q; g_fp(); }
 extern "C" void RwStreamSetVolume(int h, float v) { g_cs3 = h; g_cs3 = (int)v; g_fp(); }
 extern "C" void RwStreamRequest(int h, SRwStreamRequest *r) { g_cs3 = h; g_esc = r; g_esc = r->query; g_fp(); }
@@ -97,8 +96,8 @@ void *volatile harness_escape[] = {&g_banks, &g_slots, &g_listeners, &g_voices, 
 static int g_cs8, g_cs9;
 void (*g_onlineFree)(void *mem);                      // 0x7593D8
 extern SOnlineMemHooks g_defaultMemHooks;                    // 0x4A1BC0
-CFeStreamBuffer *g_memHookOwner;                      // 0x4A1ED8
 static SOnlineMemHooks g_hooks;
+extern CFeStreamBuffer *g_memHookOwner;               // 0x4A1ED8 (audioengine.cpp's since q33x)
 extern "C" SOnlineMemHooks *GetOnlineMemHooks();
 PIN_FUNC(GetOnlineMemHooks);
 extern "C" unsigned RwListCount(void *list) { g_esc = list; g_fp(); return g_cs8; }

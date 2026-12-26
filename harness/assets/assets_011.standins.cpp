@@ -6,7 +6,6 @@
 extern const int g_eventGroupSizes[kNumEventGroups];
 extern const signed char g_eventRank[kNumEvents];
 extern const CgsID  g_trackVariants[kNumTrackVariants] = { 6 };
-int  g_courseEventCount[kNumCourses];
 
 static void (*volatile g_fp)();
 static volatile int g_s;

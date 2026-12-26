@@ -45,13 +45,12 @@ const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                      // 0x004A1F70
-CVec4 g_camUp;                          // 0x00414AE0
+#include "core/vec4init.h"
+CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x00414AE0
 int g_replayCameraBase;                 // 0x0047A134
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 
 void CCameraBase::V00() { g_sink = (int)this; }
-CVec4 g_camEyePts[3][3];                // 0x00413D00
-CVec4 g_camAimPts[3][3];                // 0x00413F40
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
 // esc691: CT_LOOKBASIS_REAL = CamLookAt 0xBFBE0 and LookBasis 0xBFB50 are the real bodies from
 // src/frontend/widgets/carstats.cpp (cameratuning.lookbasis.cpp); both stand-ins kept pointers to the callers'
@@ -71,7 +70,7 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 }
 #endif
 C_vt_003A975C g_shot;
-CVec4 g_camRight;                       // 0x00414AD0
+CVec4F g_camRight(1.0f, 0.0f, 0.0f, 0.0f);      // 0x00414AD0
 extern float g_camMountFov;            // 0x003F7214
 // CRT x87 pow intrinsic (st1 ^ st0); the harness links no CRT. It clobbers EAX/ECX/EDX and the XMM
 // registers like the real one (V04 0x15E550 calls it through 0x244E9C).
@@ -178,7 +177,7 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 }
 
 // 0x1744F0 AILaneRight2 (i=AX, view=ESI, out=EDI: the game's body is a frameless leaf reading all three).
-CVec4 g_vecUp;                          // 0x0040A8C0
+CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     // the matched body of src/ai/ai_016.cpp (mvploop86: the callee-saved v/out homes need this shape)
@@ -403,7 +402,8 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 }
 // 0x163630 (CKey::Hermite) is now the real body in src/camera/cameratuning.cpp (p427_mix).
 
-extern float g_hermiteK[16];            // 0x00414B00
+#include "core/vec4init.h"
+extern CVec4F g_hermiteK[4];            // 0x00414B00
 PIN_FUNC(ShotAllowed);
 PIN_FUNC(ShotAllowed2);
 
@@ -420,7 +420,7 @@ static __declspec(noinline) void CallVecs(CKey *keys, CKeyIndex *ki, float t, in
     g_fsink = e.x;
     CVec4 rc = ((const CMoveSegment *)&keys->pos)->RecipExtent();
     g_fsink = rc.x;
-    mm = HermiteBasis(&mm, g_hermiteK);      // 0x1636E7 (CKey::Hermite, disabled)
+    mm = HermiteBasis(&mm, &g_hermiteK[0].x);     // 0x1636E7 (CKey::Hermite, disabled)
     g_fsink = mm.row[0].x;
 }
 

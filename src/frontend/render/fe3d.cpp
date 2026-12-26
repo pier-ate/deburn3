@@ -776,6 +776,7 @@ SVec4Init g_unitZData(0.0f, 0.0f, 1.0f, 0.0f);           // 0x00408F30
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const float g_k39922C = 0.875f;                   // 0x0039922C   // q6x: until rdataconst.h read krGlobePoleLatitude
-unsigned char g_fe_4A1D2B;                               // 0x004A1D2B
-unsigned char g_fe_4A1D2C;                               // 0x004A1D2C
+unsigned char g_fe_4A1D2B = 0;                           // 0x004A1D2B
+unsigned char g_fe_4A1D2C = 0;                           // 0x004A1D2C
+CGlobeMesh *g_globeMesh = 0;                             // 0x004A1D80 (q33x: from C_vt_003AB530.cpp, by its place in the block)
 // ==== end of data ====

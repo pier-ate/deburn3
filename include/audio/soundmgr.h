@@ -9,6 +9,7 @@
 #include "audio/soundparams.h"
 #include "cg1/audiostream.h"           // CAudioStreamPool (m_streams)
 #include "audio/musicplayer.h"
+#include "audio/vehicleaudiomgr.h"
 
 extern "C" void AudioBeginFrame();      // 0x001F5810 (RW audio side; sets 0x41B41C)
 extern "C" void AudioEndFrame();        // 0x001F5840 (clears 0x41B41C, counts frames in 0x41B418)
@@ -162,7 +163,9 @@ public:
     void         *m_effects;            // +0x2DFC DSP effect image from 0x209FF0
     int           m_2e00;               // +0x2E00 (0x17 after loading, 0x18 after Shutdown)
     bool          m_effectsOn;          // +0x2E04
-    char          m_pad2E05[0x4794 - 0x2E05];
+    char          m_pad2E05[0x2E10 - 0x2E05];
+    CVehicleAudioMgr m_vehicleAudio;    // +0x2E10 (0x0040E120): constructed out of line (0x134F80, start-up entry 0x2BB180), the rest by LTCG
+    char          m_pad3F58[0x4794 - 0x3F58];
     float         m_sfxGain;            // +0x4794
     float         m_sfxGainB;           // +0x4798 0.85 x
     float         m_sfxGainC;           // +0x479C g_sfxGainCScale x

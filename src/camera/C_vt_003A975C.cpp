@@ -129,3 +129,28 @@ void C_vt_003A975C::V04(CCamOut *out, float dt)
     pose->pos.v = m.row[3].v;
 }
 extern const float g_k3A795C;
+
+// (q33x: the two point tables, from core/vecdata.cpp)
+CVec4F g_camEyePts[12][3] = {                            // 0x00413D00
+    { CVec4F(-2.0f, 1.0f, 4.0f, 0.0f), CVec4F(2.0f, 1.0f, 3.0f, 0.0f), CVec4F(-2.0f, 2.0f, 3.0f, 0.0f) },
+    { CVec4F(2.0f, 1.0f, 4.0f, 0.0f), CVec4F(-2.0f, 1.0f, 3.0f, 0.0f), CVec4F(2.0f, 2.0f, 3.0f, 0.0f) },
+    { CVec4F(1.0f, 1.0f, 4.5f, 0.0f), CVec4F(1.0f, 1.5f, 2.0f, 0.0f), CVec4F(2.0f, 2.0f, -0.5f, 0.0f) },
+    { CVec4F(-1.0f, 1.0f, 4.5f, 0.0f), CVec4F(-1.0f, 1.5f, 2.0f, 0.0f), CVec4F(-2.0f, 2.0f, -0.5f, 0.0f) },
+    { CVec4F(0.0f, 0.0f, 6.0f, 0.0f), CVec4F(0.0f, 0.0f, 4.0f, 0.0f), CVec4F(-2.0f, 2.0f, 2.0f, 0.0f) },
+    { CVec4F(0.0f, 0.0f, 6.0f, 0.0f), CVec4F(0.0f, 0.0f, 4.0f, 0.0f), CVec4F(2.0f, 2.0f, 2.0f, 0.0f) },
+    { CVec4F(0.0f, 0.0f, 4.0f, 0.0f), CVec4F(0.0f, 1.0f, 5.0f, 0.0f), CVec4F(-2.0f, 2.0f, 1.0f, 0.0f) },
+    { CVec4F(0.0f, 0.0f, 4.0f, 0.0f), CVec4F(0.0f, 1.0f, 5.0f, 0.0f), CVec4F(2.0f, 2.0f, 1.0f, 0.0f) },
+    { CVec4F(3.0f, 1.0f, -2.0f, 0.0f), CVec4F(0.0f, 3.0f, -6.0f, 0.0f), CVec4F(-3.0f, 1.0f, -2.0f, 0.0f) },
+    { CVec4F(-3.0f, 1.0f, -2.0f, 0.0f), CVec4F(0.0f, 3.0f, -6.0f, 0.0f), CVec4F(3.0f, 1.0f, -2.0f, 0.0f) },
+    { CVec4F(3.0f, 2.0f, 4.0f, 0.0f), CVec4F(-3.0f, 2.0f, 4.0f, 0.0f), CVec4F(-5.0f, 2.0f, 0.0f, 0.0f) },
+    { CVec4F(-3.0f, 2.0f, 4.0f, 0.0f), CVec4F(3.0f, 2.0f, 4.0f, 0.0f), CVec4F(5.0f, 2.0f, 0.0f, 0.0f) },
+};
+#define AIM_BACK { CVec4F(0.0f, 0.0f, -1.0f, 0.0f), CVec4F(0.0f, 0.0f, -1.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f) }
+CVec4F g_camAimPts[12][3] = {                            // 0x00413F40
+    AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK,
+    { CVec4F(0.0f, 1.0f, 3.0f, 0.0f), CVec4F(0.0f, 0.0f, 2.0f, 0.0f), CVec4F(0.0f, 0.0f, 3.0f, 0.0f) },
+    { CVec4F(0.0f, 1.0f, 3.0f, 0.0f), CVec4F(0.0f, 0.0f, 2.0f, 0.0f), CVec4F(0.0f, 0.0f, 3.0f, 0.0f) },
+    { CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(0.0f, 0.5f, 0.0f, 0.0f) },
+    { CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(0.0f, 0.5f, 0.0f, 0.0f) },
+};
+#undef AIM_BACK

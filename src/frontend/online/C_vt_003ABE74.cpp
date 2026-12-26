@@ -1006,5 +1006,5 @@ void COnlineScreen3ABE74::SetRowCount(int cur, int max, int row)
 extern const int g_onlineRowTexts[16] = {                // 0x00394158 (q3x: 16, not 11: the caption row 0xAAD00 reads [11 + col])
     914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358, 3984, 907, 908, 910, 911,
 };
-CVec2 g_fe_4A3050;                                       // 0x004A3050
+CVec2 g_fe_4A3050(0.0f, 0.0f);                           // 0x004A3050
 // ==== end of data ====

@@ -16,14 +16,10 @@ float g_rumbleBoostBoostJoltTimeS = 0.6f;                              // 0x003C
 float g_rumbleBoostBoostFadeTimeS = 0.2f;                              // 0x003C8420
 float g_rumbleBoostStartBoostStartAcceleratorRumble00To10 = 0.3f;      // 0x003C8424
 float g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10 = 0.38f;  // 0x003C8428
-extern int g_rumble41A4E8, g_rumble7547C8;          // defined in src/vehicle/playercarrumble.cpp
-extern float g_rumble41A4E0, g_rumble41A4E4, g_rumble41A4DC, g_rumble41A4D4, g_rumble41A4D8, g_rumble7547C4;
 void *volatile harness_escape_rumbletune[] = {
     &g_rumbleKerbKerbJoltType0Samll1Large, &g_rumbleKerbKerbJoltTimeS, &g_rumbleBoostBoostJoltType0Samll1Large,
     &g_rumbleBoostBoostJoltAmount00To10, &g_rumbleBoostBoostJoltTimeS, &g_rumbleBoostBoostFadeTimeS,
-    &g_rumbleBoostStartBoostStartAcceleratorRumble00To10, &g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10,
-    &g_rumble41A4E8, &g_rumble41A4E0, &g_rumble41A4E4, &g_rumble41A4DC, &g_rumble7547C8, &g_rumble41A4D4,
-    &g_rumble41A4D8, &g_rumble7547C4 };
+    &g_rumbleBoostStartBoostStartAcceleratorRumble00To10, &g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10 };
 
 static int g_sGather;
 static int (*volatile g_clobGather)(int) = 0;

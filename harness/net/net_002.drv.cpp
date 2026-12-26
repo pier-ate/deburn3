@@ -24,7 +24,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, float t)
 // Stand-ins for the 2D library and the 3D passes the view end calls.
 static void (*volatile g_clob)();
 static volatile int g_sink2;
-extern unsigned int g_feViewHeader[2];
 CB3Game       g_game;
 CGraphicsManager g_graphicsManager;
 C2DTexture    *g_2dTexture;

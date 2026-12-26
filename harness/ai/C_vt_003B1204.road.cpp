@@ -7,7 +7,8 @@
 #include "common/pin.h"
 
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
-extern CVec4 g_vecUp;
+#include "core/vec4init.h"
+extern CVec4F g_vecUp;
 static void (*volatile g_fpRoad)();
 static volatile int g_sinkRoad;
 static CVec4 *volatile g_vRoad;

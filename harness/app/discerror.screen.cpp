@@ -18,7 +18,6 @@ static void (*volatile g_dsOp)();
 static volatile int g_dsSink;
 static const void *volatile g_dsPtr;
 
-int g_language;                         // 0x0045B9BC
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 unsigned int g_2dBatchCount;            // 0x004A1B9C
 

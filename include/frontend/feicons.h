@@ -141,7 +141,7 @@ extern PFN_FeSpriteDraw const g_2dTextDrawB[];  // 0x003A7B80 (a second set: 0x1
 
 extern CVec2 g_feButtonSizes[];         // 0x00408BA0 (per button glyph)
 // p194: button-glyph texture rectangles (0xF2010 turns the pixel tables into 0..1 UVs, 11 glyphs).
-struct CFeUvRect { float u0, v0, u1, v1; };
+struct CFeUvRect { float u0, v0, u1, v1; CFeUvRect() {} };     // (q33x) the constructor puts the two tables below into LTCG's block of start-up objects
 extern CVec2 g_feGlyphSizeA[];          // 0x00408BF8 (= g_feButtonSizes[11])
 extern CVec2 g_feGlyphPosA[];           // 0x00408C50
 extern CVec2 g_feGlyphSizeB[];          // 0x00408CA8

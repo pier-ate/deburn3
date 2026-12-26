@@ -31,8 +31,8 @@
 // The file's own constants, in the game's order (row 32 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 extern const CStateEntry g_saveMasterStates[7] = { { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 }, { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 }, { 0x0000000000000000ui64, 0 } }; // 0x00384F68, read by CSaveJob::Init 0x18650
 
-const char *g_slotDefaultName;                           // 0x004A1C7C
-char g_slotNameBuf[32];                                  // 0x004A1C80
+extern const char *g_slotDefaultName;                    // 0x004A1C7C (profile_002.cpp, q33x)
+extern char g_slotNameBuf[32];                           // 0x004A1C80
 const char *g_slotNames[3] = { "Profile 1", "Profile 2", "Profile 3" }; // 0x003C849C
 extern char *g_slotData;                                 // 0x003C838C &g_saveGame (app/worldtime.cpp)
 
@@ -437,3 +437,20 @@ void C_vt_003AADF0::OnMessage(int msg, int context, int a, int b)
         return;
     }
 }
+
+// The save flow's master with its six states (q33x: from core/objdata.cpp, where it had none of them; g_saveMasterStates above holds their
+// offsets). The other files declare it with a base class, so the names they use are aliases of this object.
+class CSaveFlowMasterObject : public CSaveFlowMaster
+{
+public:
+    C_vt_003AAE18 m_idle;               // +0x18
+    C_vt_003AADFC m_cancel;             // +0x30
+    C_vt_003AADF8 m_find;               // +0x50
+    C_vt_003AADF4 m_saving;             // +0x70
+    C_vt_003AADF0 m_load;               // +0x90
+    C_vt_003AADEC m_check;              // +0xB0
+};
+typedef char CheckSize_CSaveFlowMasterObject[sizeof(CSaveFlowMasterObject) == 0xD0 ? 1 : -1];
+CSaveFlowMasterObject g_saveFlowMasterObject;            // 0x003F9A30
+#pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCStateMachine@@A=?g_saveFlowMasterObject@@3VCSaveFlowMasterObject@@A")
+#pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCSaveFlowMaster@@A=?g_saveFlowMasterObject@@3VCSaveFlowMasterObject@@A")

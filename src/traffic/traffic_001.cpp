@@ -343,7 +343,6 @@ static __forceinline float RandStep(CRandom *r)
     r->b += r->a;
     return (float)(unsigned)r->a * g_breakerRandScale;
 }
-extern float g_engineIdleTune[2];       // 0x0041A4F8 (16.0 idle jitter, 0.1 idle margin)
 
 template <class T> static inline T &At(void *p, int off) { return *(T *)((char *)p + off); }
 
@@ -502,6 +501,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)     // m1
             m_result = w;
         float mph = m_90->m_speed * 2.2369363f;
         if (m_result < idle || mph < 1.0f) {
+            static float g_engineIdleTune[2] = { 16.0f, 0.1f };     // 0x0041A4F8 (.data): idle jitter, idle margin
             if (m_result <= idle + g_engineIdleTune[1]) {
                 float r = RandStep(&rng);
                 m_result = r * g_engineIdleTune[0] + idle;
@@ -588,8 +588,3 @@ int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MAT
     m_result = v;
     return i;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/startvalue.h"
-float g_engineIdleTune[2] = { 16.0f, 0.1f };             // 0x0041A4F8
-// ==== end of data ====

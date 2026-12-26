@@ -89,7 +89,8 @@ bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short sta
 void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode);
 void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode, bool fwd);   // 0x1752A0 (ai_016; seg=EAX, node=DX, the rest on the stack, ret 0x10)
 
-extern CVec4 g_vecUp;                   // 0x0040A8C0 (0, 1, 0, 0)
+#include "core/vec4init.h"
+extern CVec4F g_vecUp;                  // 0x0040A8C0 (0, 1, 0, 0) (vehicle/vehicle_r370.cpp by its address)
 
 // Four floats copied as plain dwords (no 16-byte alignment).
 struct CVec4Raw { float x, y, z, w; };

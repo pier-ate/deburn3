@@ -18,7 +18,7 @@
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
 #include "gamemodes/statustable_aae48.h"
 
-extern int g_47A100;                    // 0x0047A100 camera mode (2/3 = the flow camera runs)
+#include "camera/cameratuning.h"        // g_47A100
 
 // I01 state installed by 0x15900 at owner+0x218 (vtable 0x3A94F8).
 #include "race/flowstates.h"
@@ -43,7 +43,6 @@ void C_vt_003A94F8::OnMessage(int msg, int context, int a, int b)
 #include "audio/musicstream.h"  // g_statusTable.mode
 #include "core/vec4.h"
 #include <string.h>
-extern int g_47A100;
 #include "camera/flowblend.h"           // C_vt_003AA118::Start 0x15B690
 #include "game/raceobj.h"       // g_paused (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)

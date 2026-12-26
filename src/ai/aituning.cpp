@@ -187,5 +187,6 @@ void CAITuning::Init()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k3A2808 = 500.0f;                   // 0x003A2808 (q34x: LTCG keeps this one copy for the program)
 extern const float g_k3A292C = 200.0f;                   // 0x003A292C
 // ==== end of data ====

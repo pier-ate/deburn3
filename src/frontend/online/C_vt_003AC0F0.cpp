@@ -287,7 +287,7 @@ void COnlineScreen3AC0F0::CloseWidgets()
     }
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    g_widgetMgr.m_w49D0.Func_ECA20(&kClosePanelAnchor, g_feTextBoxSize, &kClosePanelSize, m_18);
+    g_widgetMgr.m_w49D0.Func_ECA20(&kClosePanelAnchor, &g_feTextBoxSize,&kClosePanelSize, m_18);
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 
@@ -994,5 +994,6 @@ void COnlineScreen3AC0F0::AddItem(int value, bool enabled, int textId)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-CVec2 g_fe_4A3088;                                       // 0x004A3088
+CVec2 g_feTextBoxSize(0.0f, 0.0f);                       // 0x004A3080 (q33x: from core/zerodata.cpp)
+CVec2 g_fe_4A3088(0.0f, 0.0f);                           // 0x004A3088
 // ==== end of data ====

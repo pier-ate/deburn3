@@ -48,8 +48,9 @@ struct CShotRacer
     float m_boost;                              // +0x11AC
 };
 // 0x15DCB0's two point tables: per mode index, three points (stride 0x30).
-extern CVec4 g_camEyePts[][3];                  // 0x00413D00
-extern CVec4 g_camAimPts[][3];                  // 0x00413F40
+#include "core/vec4init.h"
+extern CVec4F g_camEyePts[12][3];               // 0x00413D00
+extern CVec4F g_camAimPts[12][3];               // 0x00413F40
 
 // Spline key (0x30 bytes): position, tangent, segment time.
 struct CKey
@@ -246,11 +247,23 @@ struct CChaseState
 class CFile;
 struct CKfsLoad
 {
-    char    pad00[0x3C];
+    char    pad00[4];
+    int     m_04;               // +0x04 1 after CPlayerFlow::Setup; no reader known
+    char    pad08[0x30 - 0x08];
+    int     m_30;               // +0x30 2/3 = the flow camera runs; nothing known writes it
+    bool    m_34;               // +0x34 cleared with the flow (0x1674B0)
+    bool    m_35;               // +0x35 cleared with the flow, kept by its tick (0x167940)
+    char    pad36[0x3C - 0x36];
     CFile  *m_file;             // +0x3C the open .kfs file
     int     m_state;            // +0x40 0 idle, 1 opened, 2 header read, 3 seeked, 4 clip read
     int     m_size;             // +0x44 byte size of the clip's data
 };
+extern CKfsLoad g_raceKfsLoad;          // 0x0047A0D0
+// (q34x) The names of fields that were globals of their own until 2026-12-27; CPlayerFlow::Setup resets the loader through them.
+#define g_47A0D4      (g_raceKfsLoad.m_04)
+#define g_47A100      (g_raceKfsLoad.m_30)
+#define g_flow47A104  (g_raceKfsLoad.m_34)
+#define g_flow47A105  (g_raceKfsLoad.m_35)
 // mode (1 intro, 3 after, else replay) in EAX, loader and 0x800-byte directory/clip buffer on the stack (ret 8).
 // Returns 0 on failure, 1 while working, 2 when done.
 int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode);

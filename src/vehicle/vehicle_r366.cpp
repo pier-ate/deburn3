@@ -281,4 +281,6 @@ void Func_10A960(CPlayerCar *car)
     car->m_C0 = car->m_matrix->row[2];
     car->ZeroForces();
 }
+#include "vehicle/contactstore.h"
+CRumbleHead g_rumbleHead;                                // 0x005A3AA0 (q34x: from C_vt_003B1108.cpp; it stands among this file's start-up values)
 extern char g_contactLock;

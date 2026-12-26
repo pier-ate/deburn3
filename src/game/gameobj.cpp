@@ -1531,24 +1531,17 @@ bool CTaskLink::Start()
 int CB3GameMode::V15() { return 3; }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_idBlock[31];                                       // 0x00420BE0 (b6x: 31, g_420C5C follows)
+// (q33x) What this file sets but other files hold: g_language, g_pal50Hz (app/discerror), g_eaTraxDisplay (render/eatrax), g_carSlots
+// (frontend/carslots), g_frameStep and its neighbours (cg1/timer/timer_001), g_netClock (net/netsession), g_valueDB (cg1/valuedb/valuedb).
+int g_idBlock[31];                                       // 0x00420BE0 (b6x: 31, g_420C5C follows; the game has it in a file of rows 0 to 5)
+CSaveGame g_saveGame;                                    // 0x00420C88 (q33x: from game/savegame.cpp)
+CSaveJob g_saveJob;                                      // 0x0044CAA8 (q33x: from core/objdata.cpp)
 char g_profileBuf44CB20[1180];                           // 0x0044CB20
 SProfileRecord *g_profile;                               // 0x0044CFBC
 int g_profileResets;                                     // 0x0044CFC0
-int g_language;                                          // 0x0045B9BC
-bool g_pal50Hz;                                          // 0x0045B9C0
-char g_eaTraxMem[240];                                   // 0x0045B9E0
-CB3EATraxDisplay g_eaTraxDisplay;                        // 0x0045BAD0
-CCarSlots g_carSlots;                                    // 0x00464018
-int g_499E48;                                            // 0x00499E48
-int g_frameInterval;                                     // 0x0049C11C
-float g_frameStep;                                       // 0x0049C120
-SThreadHandle g_threads[4];                              // 0x0049FA54
-int g_netClock;                                          // 0x004A1D84
-CValueDB *g_valueDB;                                     // 0x004A1E94
-int g_frameCount;                                        // 0x004A1EB4
-int g_frameCountNext;                                    // 0x004A1EB8
-CAppState g_app;                                         // 0x004A4B90
+int g_499E48;                                            // 0x00499E48 (a file of rows 517 to 534)
+SThreadHandle g_threads[4];                              // 0x0049FA54 (a file of rows 544 to 554)
+CAppState g_app;                                        // 0x004A4B90
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
 #define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
 #define g_textBankBuffer IN_OBJECT(g_game, 0x2e1fc, void **)  // 0x004D539C

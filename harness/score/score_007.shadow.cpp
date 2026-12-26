@@ -11,7 +11,6 @@ extern unsigned char g_shadowFlag;
 extern unsigned char g_texturedFlag;
 extern int g_blendMode;
 void         *g_rwBoundTexture;         // 0x0075DB70
-SShadowPosVert g_shadowVerts[8];        // 0x0054F058
 DWORD         g_debugVertexShader;      // 0x00460764
 static void (*volatile g_s7Fp)();
 static volatile int g_s7Sink;

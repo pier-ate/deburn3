@@ -17,7 +17,7 @@ extern const char *g_headFontName;
 extern DWORD g_debugVertexShader;
 extern const DWORD g_blurVSDecl[];
 extern DWORD g_blurVSProgram[4];
-extern bool g_blurEffectsOn;
+bool g_blurEffectsOn;                   // 0x004A1D28 (render/water.cpp)
 struct SBlurTune { float f[8]; char pad20[5]; unsigned char b25; };
 extern SBlurTune g_blurTune;
 extern char g_blurSlotTable[];          // 0x004D6C90 (b7x: g_modelBlurResetState is its start)

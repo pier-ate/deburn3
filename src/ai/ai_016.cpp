@@ -2946,5 +2946,10 @@ float AIAcosf(float x)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CVec4F g_splineBasis[8] = {                              // 0x00415BA0 (q33x: from core/vecdata.cpp)
+    CVec4F(-0.16666667f, 0.5f, -0.5f, 0.16666667f), CVec4F(0.5f, -1.0f, 0.5f, 0.0f), CVec4F(-0.5f, 0.0f, 0.5f, 0.0f),
+    CVec4F(0.16666667f, 0.6666667f, 0.16666667f, 0.0f), CVec4F(0.0f, 0.0f, 0.0f, 0.0f), CVec4F(-0.5f, 1.5f, -1.5f, 0.5f),
+    CVec4F(1.0f, -2.0f, 1.0f, 0.0f), CVec4F(-0.5f, 0.0f, 0.5f, 0.0f),
+};
 CAITuning g_aiTuning;                                    // 0x0047A140
 // ==== end of data ====

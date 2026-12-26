@@ -53,8 +53,6 @@ struct SLightVert
     float        pad1C;                 // +0x1C
 };
 
-extern float g_lightGlowUp;             // 0x0041A7A0 (5.0)
-extern float g_lightGlowSide;           // 0x0041A79C (10.0)
 
 // CRGBA::Set (0x11F10) is called out of line here; the pragma applies to this wrapper only.
 #pragma inline_depth(0)
@@ -76,6 +74,8 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 // through the debug-draw state. `this` is a slot whose first field points to the light's pose.
 void CModelLight::SetColour(int material, const CVec4 *colour)
 {
+    static float g_lightGlowUp = 5.0f;          // 0x0041A7A0 (.data; statics are laid out last one first)
+    static float g_lightGlowSide = 10.0f;       // 0x0041A79C
     SLightPose *pose = *(SLightPose **)this;
 
     CVec4 up;
@@ -141,8 +141,3 @@ void CModelLight::SetColour(int material, const CVec4 *colour)
     RwXbDrawWithState(6, 4, (int)verts, 0x20);
     ResetAlphaBlend();
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-float g_lightGlowSide = 10.0f;                           // 0x0041A79C
-float g_lightGlowUp = 5.0f;                              // 0x0041A7A0
-// ==== end of data ====

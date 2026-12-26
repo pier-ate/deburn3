@@ -344,10 +344,6 @@ static __forceinline float AISteerAcos(float d)
     float s = Sqrt(1.0f - d * d);
     return 1.5707964f - ATan2(d, s);
 }
-// esc454: writable .data globals (the game reads them from .data at every use; never folded).
-float kAISteerOppSign = 1.0f;                   // 0x41A508 (.data; image 1.0): the gain when angle and yaw rate differ in sign
-float kAISteerGainA = 0.04f;                    // 0x41A50C (.data; image 0.04)
-float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
 // The rate limits' initialisers kAISteerRateUp / kAISteerRateBack: a const float is not a constant expression in C++, so a function
 // static initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
 #include "core/startvalue.h"
@@ -533,6 +529,10 @@ void CB3AIDriver::UpdateBoostGrant()
 // their own `sp` (one long product is reassociated, equal arms are merged) and each stores its own m_9c0 (h1a, h7a, esc454).
 void CB3AIDriver::CalculateSteerAngle()
 {
+    // esc454: not const: the game reads them from .data at every use (q34x: statics of this function).
+    static float kAISteerGainB = 0.01f;         // 0x41A510
+    static float kAISteerGainA = 0.04f;         // 0x41A50C
+    static float kAISteerOppSign = 1.0f;        // 0x41A508: the gain when angle and yaw rate differ in sign
     CAISteerDriver *d = (CAISteerDriver *)this;
     d->m_9d4 = 0.0f;
     // A powerslide the car can still steer in: slow enough, or in drive state 1 / 2.

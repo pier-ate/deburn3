@@ -51,7 +51,8 @@ extern const float g_k384A80;   // 0x00384A80  0.15f
 extern const float g_k397EE0;   // 0x00397EE0  144.0f
 extern const float g_k396EB0;   // 0x00396EB0  320.0f
 extern const float g_k395D54;   // 0x00395D54  140.0f
-extern const float g_k3925A4;   // 0x003925A4  1.4f
+extern const float krBoardTextScale;    // 0x003925A4  1.4f (C_vt_003ABF04.cpp)
+#define g_k3925A4 krBoardTextScale      // (q34x) one object: the name of the readers that have nothing to do with the board
 extern const float g_k3A1234;   // 0x003A1234  115.0f
 extern const float g_k3A340C;   // 0x003A340C  10000.0f
 extern const float g_k3A3408;   // 0x003A3408  5000.0f

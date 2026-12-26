@@ -1390,7 +1390,6 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
 extern float g_takedownWindow;                  // 0x003F7400 (1.0)
 extern float g_comboBoostRate;                  // 0x003F75CC (15.0)
 extern int   g_comboValues[];                   // 0x003F74D8
-extern float g_parallelAngle;                   // 0x0041A798 (25.0)
 // 0x0019A050 (score_006; not decompiled): five stack arguments, ret 0x14.
 void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int value, int event);
 
@@ -1618,7 +1617,8 @@ int Func_197F90(CCarEntity *b, CCarEntity *a, SMeetArg arg)
         float d1 = mb[0].Dot(ma[2]);
         float d2 = diff.Dot(ma[0]);
         float deg = (PI / 2 - ATan2(d1, Sqrt(1.0f - d1 * d1))) * RAD_TO_DEG;
-        if (g_parallelAngle > deg || deg > 180.0f - g_parallelAngle) {
+        static float s_parallelAngle = 25.0f;   // 0x0041A798 (q33x: it lies among the function statics)
+        if (s_parallelAngle > deg || deg > 180.0f - s_parallelAngle) {
             MATCH_VOLATILE union { float f;   // MATCH_VOLATILE: the sign-bit round trip through memory; plain loses MATCH 0x197F90
  unsigned int u; } s;
             s.f = d2;
@@ -4045,6 +4045,5 @@ float g_score3F75D4 = 7.0f;                              // 0x003F75D4 (q27x: no
 float g_score3F75D8 = 12.0f;                             // 0x003F75D8
 int g_comboRepeatPoints[10] = { 0, 0, 0, 0, 20, 30, 20, 30, 20, 50 }; // 0x003F75DC (q27x: two per kind, kinds 0 and 1 are empty, as g_comboRepeatMsg)
 int g_comboRepeatPointsSlam[10] = { 0, 0, 0, 0, 40, 50, 30, 40, 50, 75 }; // 0x003F7604
-float g_parallelAngle = 25.0f;                           // 0x0041A798
-int g_score4A1E2C;                                       // 0x004A1E2C
+int g_score4A1E2C = 0;                                   // 0x004A1E2C
 // ==== end of data ====

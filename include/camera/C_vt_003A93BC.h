@@ -30,7 +30,8 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up);
 extern float g_camScanSpeed0;           // 0x3F7104 (30.0)
 extern float g_camScanSpeedMid;         // 0x3F7108 (12.0)
 extern float g_camScanSpeedHigh;        // 0x3F710C (7.5)
-extern CVec4 g_camUp;                   // 0x414AE0 (0, 1, 0, 0)
+#include "core/vec4init.h"
+extern CVec4F g_camUp;                  // 0x414AE0 (0, 1, 0, 0) (race/race_r446.cpp by its address)
 
 // C_vt_003A93BC (vtable 0x3A93BC; slot 2 0x159750, slot 3 0x159C00, slot 4 0x159A80).
 class C_vt_003A93BC

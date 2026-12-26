@@ -28,9 +28,6 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     g_coreFp();
     return (void *)m_pad[0];
 }
-char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
-#pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=?g_vehicleAudioMgrStorage@@3PADA")
-void *volatile harness_escape_mgr = g_vehicleAudioMgrStorage;
 
 // 0x1372F0 shared update: thiscall, racer pushed, ret 4.
 void CVehicleSound::Update(int racer) { g_coreSink = racer + ((CVehicleAudio *)this)->m_prevGear; g_coreFp(); }

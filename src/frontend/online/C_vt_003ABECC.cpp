@@ -1408,5 +1408,5 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CVec2 g_fe_4A2F90;                                       // 0x004A2F90
+CVec2 g_fe_4A2F90(0.0f, 0.0f);                           // 0x004A2F90
 // ==== end of data ====

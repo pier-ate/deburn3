@@ -376,6 +376,7 @@ void CEnvironment::SpawnFlareB()
         pos.z = m_sunColour[2];
         pos.w = m_entries[m_130].m_30;
         CVec4 colour = m_entries[m_130].m_sunDir;
+        static float g_flareGreenLift = 0.3f;       // 0x0041A55C (.data)
         colour.y = g_flareGreenLift + colour.y;
         SetupFlareA(&colour, &pos, krSunFlareSize, m_90);
         FlushFlareB();
@@ -755,7 +756,6 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_flareGreenLift = 0.3f;                           // 0x0041A55C
 int g_sunTexA;                                           // 0x0045BC10
 int g_sunTexC;                                           // 0x0045D118
 int g_sunTexB;                                           // 0x0045D11C

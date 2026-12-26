@@ -404,3 +404,5 @@ int GetEventTextId(int type, bool title)
         return g_eventTexts[type].title;
     return g_eventTexts[type].subtitle;
 }
+
+int g_courseEventCount[kNumCourses];                     // 0x0047A088 (q33x: from core/gamedata.cpp)

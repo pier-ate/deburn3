@@ -21,8 +21,6 @@ static volatile int g_rs2;
 // Globals the body writes (0x3F9D14, 0x3FA4D4, 0x3FA014, 0x47A12C/0x47A134, 0x3FA644, 0x5B93A4..0x5E3D6C).
 int g_raceCamStep;
 void *volatile g_escOwnerId[] = { &g_statusTable.mode };    // h13v: escapes in the whole program (0x1A9C50 47 -> 32)
-int   g_5B93A4, g_5C74F4, g_5D5644, g_5E3794, g_5E38BC;
-int   g_5E39AC, g_5E3A9C, g_5E3B8C, g_5E3C7C, g_5E3D6C;
 extern "C" char g_hudStorage[0x400];
 char g_hudStorage[0x400];
 #pragma comment(linker, "/alternatename:?g_hudManager@@3UCB3HUDManager@@A=_g_hudStorage")

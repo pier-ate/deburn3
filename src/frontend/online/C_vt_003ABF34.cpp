@@ -2917,7 +2917,12 @@ int CB3OnlineLobbyPage::FindEntry(int id)
 #include "core/vec2init.h"
 extern const int g_fe_modeTextIds[5] = { 709, 712, 714, 710, 713 }; // 0x00393A8C
 extern const int g_fe_limitTextIds[11] = { 3181, 958, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x00393AA0
-int g_fe_4A1D4C;                                         // 0x004A1D4C
-CVec2 g_fe_4A2FD0;                                       // 0x004A2FD0
-CVec2 g_fe_4A2FD8;                                       // 0x004A2FD8
+int g_fe_4A1D4C = 0;                                     // 0x004A1D4C
+CVec2 g_fe_4A2FD0(0.0f, 0.0f);                           // 0x004A2FD0 (q33x: zeros through the constructor: a block of their own in .bss)
+CVec2 g_fe_4A2FD8(0.0f, 0.0f);                           // 0x004A2FD8
+// (q33x: from core/vecdata.cpp.) The three row colours, block of the constant vectors.
+CVec4F g_feRowColours[3] = {                             // 0x004054B0
+    CVec4F(0.76862746f, 0.24705882f, 0.30588236f, 1.0f), CVec4F(0.8235294f, 0.43137255f, 0.47058824f, 1.0f),
+    CVec4F(0.5019608f, 0.14509805f, 0.18039216f, 1.0f),
+};
 // ==== end of data ====

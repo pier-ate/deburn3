@@ -13,7 +13,6 @@
 
 static void (*volatile g_fp)();
 volatile int g_sink;
-int g_netClock;
 bool g_pal50Hz;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };

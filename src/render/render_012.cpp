@@ -67,5 +67,7 @@ void CShapeParticlePool::CreateShape(int shape)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-char g_fxShapeParticles[16384];                          // 0x00549FE0
+int g_fxListNext = 0;                                    // 0x004A1D14 (q34x: from physics/corona.cpp; it stands behind render_009.cpp's in the block of explicit zeros)
+// (q34x) The four pools' 40 + 60 + 40 + 60 particles (g_fxPoolSizes, render_014.cpp). Until now 170 (16 KB): the last pool wrote over what follows.
+CShapeParticle g_fxShapeParticles[200];                  // 0x00549FE0
 // ==== end of data ====

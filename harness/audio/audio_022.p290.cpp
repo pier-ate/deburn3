@@ -12,10 +12,7 @@
 static void (*volatile g_p290Fp)();
 static volatile int g_p290Sink;
 
-extern "C" char g_vehicleAudioMgrStorage[0x3500];
-char g_vehicleAudioMgrStorage[0x3500];
-#pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=_g_vehicleAudioMgrStorage")
-void *volatile harness_escape_p290[] = {&g_raceState, g_worldStreams, g_slotCars, &g_worldTime, g_vehicleAudioMgrStorage};
+void *volatile harness_escape_p290[] = {&g_raceState, g_worldStreams, g_slotCars, &g_worldTime, &g_soundMgr};    // g_soundMgr: audio_022.drv.cpp
 
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)

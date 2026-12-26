@@ -5,10 +5,9 @@
 #include "cg1/math_001.h"
 #include "core/conv.h"
 
-CVec4 g_boxClipMin = CVec4(_mm_set_ps(0.0f, 1000.0f, 1000.0f, 1000.0f));       // 0x0040A5E0
-CVec4 g_boxClipMax = CVec4(_mm_set_ps(0.0f, -1000.0f, -1000.0f, -1000.0f));    // 0x0040A5F0
 // esc465: Func_126520's .data axes (passed by address to SignedAngleAbout / CMatrix::Rotation).
 #include "core/vec4init.h"
+extern CVec4F g_boxClipMin, g_boxClipMax;                   // C_vt_003B1188.cpp's (q33x)
 extern const CVec4F kPartAxisX, kPartAxisY, kPartAxisZ;     // 0x0040ADE0, ADF0, AE00 (traffic_r378.cpp)
 // esc489: Func_126520's gravity (was a TU-private kPartGravity); the real definition is in
 // src/vehicle/C_vt_003B1108.cpp.

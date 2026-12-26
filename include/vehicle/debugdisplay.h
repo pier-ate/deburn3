@@ -84,7 +84,8 @@ struct CDebugDisplay
 
 // 0x00116080 (vehicle_006): this in EAX. Declared as a free function in app/appstate.h.
 void ResetDebugDisplay(CDebugDisplay *d);
-extern float g_debugColour[4];          // 0x005A7F90
-#define g_debugDisplay5A7F9C g_debugColour[3]   // 0x005A7F9C (b6x) (reset to 5/6; placeholder name)
+#include "core/vec4.h"
+extern CVec4 g_debugColour;             // 0x005A7F90 (xyz random per surface id)
+#define g_debugDisplay5A7F9C g_debugColour.w    // 0x005A7F9C (b6x) (reset to 5/6; placeholder name)
 
 #endif

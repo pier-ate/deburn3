@@ -26,10 +26,10 @@ char g_trackerStorage[0x100];
 extern "C" char g_feLoaderStorage[0x100];
 char g_feLoaderStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
-extern "C" char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
-char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
-#pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=_g_vehicleAudioMgrStorage")
-void *volatile harness_escape7[] = { g_trackerStorage, g_feLoaderStorage, g_vehicleAudioMgrStorage, &g_session };
+extern "C" char g_soundMgrStorage[0x6B70];      // g_vehicleAudioMgr lies in it (+0x2E10)
+char g_soundMgrStorage[0x6B70];
+#pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
+void *volatile harness_escape7[] = { g_trackerStorage, g_feLoaderStorage, g_soundMgrStorage, &g_session };
 static void (*volatile g_fp)();
 volatile int g_sink;
 
@@ -154,7 +154,7 @@ static void *volatile g_prepEsc;
 bool CB3AIDriver::Prepare() { g_fp(); g_prepEsc = this; g_sink = (int)this; return g_sink != 0; }
 extern "C" __declspec(dllexport) bool HarnessEntry40(CB3AICar *d) { return d->Slot0(); }
 
-CVec4 g_vecUp;                          // 0x0040A8C0
+CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0
 // Func_170B30 (slot 9): this=ECX; callees 0xFF160 (a=EAX, b=ECX), 0xFF270 (matrix=ESI), 0x10A440 (m=EAX, car=EDX).
 // AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }

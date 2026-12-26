@@ -116,9 +116,9 @@ char g_trackerStorage[0x100];
 extern "C" char g_feLoaderStorage[0x100];
 char g_feLoaderStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
-extern "C" char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
-char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
-#pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=_g_vehicleAudioMgrStorage")
+extern "C" char g_soundMgrStorage[0x6B70];      // g_vehicleAudioMgr lies in it (+0x2E10)
+char g_soundMgrStorage[0x6B70];
+#pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 
 // 0x179760 (CAIPlanner::Reset, this=EAX)
 void CAIPlanner::Reset() { g_sink = m_170; g_fp(); }
@@ -182,7 +182,7 @@ bool CVehicle::Func_11F890(bool a, int b)
 #include "common/leafclob.h"
 void CB3AICar::Func_1711B0() { g_sink = g_sink >> (int)this; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
 C_vt_003B11C8 g_c;
-void *volatile harness_escape2[] = { &g_c, &g_slotCars, &g_streamPool, &g_worldStreams, g_trackerStorage, g_feLoaderStorage, g_vehicleAudioMgrStorage };
+void *volatile harness_escape2[] = { &g_c, &g_slotCars, &g_streamPool, &g_worldStreams, g_trackerStorage, g_feLoaderStorage, g_soundMgrStorage };
 
 CB3PlayerCar g_a;
 CB3AICar g_b;

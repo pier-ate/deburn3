@@ -26,7 +26,7 @@ struct CAISplineBlock
     void CalculateSplineVectors();      // 0x178E10 (ai_016; this=EBX; the block is planner+0x10)
 };
 // 0x00415BA0: the two cubic basis matrices (rows t^3, t^2, t, 1): [0..3] B-spline weights, [4..7] tangent weights.
-extern CVec4 g_splineBasis[8];
+extern CVec4F g_splineBasis[8];
 
 void __stdcall AISplineEval(CAISplineBlock *s, const int *nodes, CAILaneView *seg, const float *lanes,
                             CVec4 *p5, CVec4 *p6, CVec4 *p7, CVec4 *p8);

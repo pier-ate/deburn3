@@ -172,11 +172,9 @@ CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)
 struct CRumbleSlot;
 bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (src/vehicle/C_vt_003B1108.cpp)
 template <class T> static inline T &CarField(void *p, int off) { return *(T *)((char *)p + off); }
-struct CRumbleHead { int m_0; char *m_4; char *m_8; };
-extern CRumbleHead g_rumbleHead;        // 0x005A3AA0
-extern char g_rumblePoolA[];            // 0x005A3AB0
-extern char g_rumblePoolB[];            // 0x005A52B0
-extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
+#include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
+#include "core/vec4init.h"
+extern CVec4F g_vecZero4A3830;          // 0x004A3830 (zero vector)
 
 static inline void Mat3SetIdentity(CMat3 &m)
 {
@@ -532,8 +530,8 @@ extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/C_vt_003AC6E8.cpp)
 #include <math.h>
 #include "vehicle/collisionhull.h"     // Vec4Min / Vec4Max (minps/maxps asm)
-extern CVec4 g_boxClipMin;            // 0x0040A5E0 .data (1000, 1000, 1000, 0)
-extern CVec4 g_boxClipMax;            // 0x0040A5F0 .data (-1000, -1000, -1000, 0)
+extern CVec4F g_boxClipMin;           // 0x0040A5E0 .data (1000, 1000, 1000, 0)
+extern CVec4F g_boxClipMax;           // 0x0040A5F0 .data (-1000, -1000, -1000, 0)
 static inline void MvpSet4(CVec4 &v, const float *f) { v.x = f[0]; v.y = f[1]; v.z = f[2]; v.w = f[3]; }
 
 
@@ -851,5 +849,7 @@ float g_crashPartSwing = 0.05f;                          // 0x003EBF7C
 float g_crashPartKnockOff = 300.0f;                      // 0x003EBF80
 float g_crashWheelLever = 0.1f;                          // 0x003EBF84
 signed char g_crashSettleFrames = 5;                     // 0x003EBF88 (q31x: from playercarrumble.cpp)
-CVec4 g_vecZero4A3830;                                   // 0x004A3830
+CVec4F g_boxClipMin(1000.0f, 1000.0f, 1000.0f, 0.0f);    // 0x0040A5E0 (q33x: from core/vecdata.cpp)
+CVec4F g_boxClipMax(-1000.0f, -1000.0f, -1000.0f, 0.0f); // 0x0040A5F0
+CVec4F g_vecZero4A3830(0.0f, 0.0f, 0.0f, 0.0f);         // 0x004A3830 (q34x: a constructor with zeros, LTCG's block 0x4A1F70-0x4A4390)
 // ==== end of data ====

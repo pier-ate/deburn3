@@ -2639,7 +2639,7 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
             q.y = lp.y;
             q.z = lp.z;
             p.v = _mm_sub_ps(p.v, q.v);
-            if (LengthSq(p) > g_k395D58)
+            if (LengthSq(p) > 2500.0f)      // q33x: a plain number: 0x395D58 is C_vt_003AB578.cpp's constant
                 return 0;
         }
     }
@@ -2674,7 +2674,6 @@ void CVoiceSlotPool::SetPaused(bool paused)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k395D58 = 2500.0f;                  // 0x00395D58
 int g_3F7B80 = -1;                                       // 0x003F7B80
 int g_audio3F7B84 = -1;                                  // 0x003F7B84
 int g_audio3F7B88 = -1;                                  // 0x003F7B88
@@ -2687,7 +2686,9 @@ unsigned char g_audioLangB = 7;                          // 0x003F7BD5
 unsigned char g_audioLangC = 10;                         // 0x003F7BD6
 SOnlineMemHooks g_defaultMemHooks;                       // 0x004A1BC0
 CRandom g_rand4A1BE0;                                    // 0x004A1BE0
+SStreamGroupLevel g_streamGroupLevels[13];               // 0x004A1BE8 (q33x: from core/zerodata.cpp)
 float g_musicVolumeScale;                                // 0x004A1C54
+CFeStreamBuffer *g_memHookOwner = 0;                     // 0x004A1ED8 (q33x: from C_vt_003AB4D0.cpp)
 int g_channelSerial = 0;                                 // 0x004A1EE8
 float g_streamBaseVolume = 0.0f;                         // 0x004A1EEC
 float g_audio4A1EF0 = 0.0f;                              // 0x004A1EF0

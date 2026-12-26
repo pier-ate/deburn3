@@ -54,7 +54,7 @@ const float krRefractionNone    = 1.0f;
 inline float UnplacedConstants63(float r) { return r * krRefractionVacuum + r * krRefractionAir + r * krRefractionDiamond + r * krRefractionGlass + r * krRefractionWater + r * krRefractionNone; }
 
 void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, unsigned short arg);   // 0x31AB0
-float g_blurConst;                                                              // 0x004A1CF4
+float g_blurConst = 0.0f;                                                       // 0x004A1CF4
 void Flush2D();                                                                 // 0x1C69C0
 
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
@@ -536,7 +536,6 @@ float g_blurLevelHi[8];                                  // 0x0045BB68
 float g_blurTabC;                                        // 0x0045BB88
 float g_blurTabD;                                        // 0x0045BB8C
 DWORD g_debugVertexShader;                               // 0x00460764
-bool g_blurEffectsOn;                                    // 0x004A1D28
 CGraphicsManager g_graphicsManager;                      // 0x004D6170
 void *g_blurStageTex;                                    // 0x004D6C00
 // ==== end of data ====

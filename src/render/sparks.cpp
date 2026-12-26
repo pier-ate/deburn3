@@ -281,7 +281,6 @@ struct SScrapeVertex
     unsigned int colour;
     float        u, v;
 };
-extern SScrapeVertex g_scrapeVerts[];       // 0x00754820
 
 // Start of the texture strip per trail variant (.rdata 0x00387E94, shared literal pool).
 static const float s_scrapeV[4] = { 0.0f, 0.25f, 0.5f, 0.75f };
@@ -351,6 +350,7 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
 {
     static CVec4 s_unused;          // guard 0x00754B20; never read
+    static SScrapeVertex g_scrapeVerts[32];     // 0x00754820 (q34x: static of this function, as its block in .bss says)
     float now = g_worldTime;
     g_2dBoundTexture = type->texture;
     switch (type->blend) {
@@ -419,5 +419,4 @@ SFxSparkDef g_fxSparkDefs[4] = {                         // 0x003EADE8
     { "fxpopcorndebris", 900, 0, 4.0f, 0.014f, 0.13725491f, 0.13725491f, 0.13725491f, 0.8f, 0.13725491f, 0.13725491f,
       0.13725491f, 0.5f, 1.0f, 1.0f, 1.0f, 0.01f, 150.0f, -24.5f, 0.2f },
 };
-SScrapeVertex g_scrapeVerts[32];                         // 0x00754820
 // ==== end of data ====

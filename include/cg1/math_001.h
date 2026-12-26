@@ -65,7 +65,8 @@ int ClipTriangleAabb(CVec4 *out, const CVec4 *tri, const CAabb *box);
 int FrustumTest(void *frustum, const void *corners);
 
 // 0x004A4240: a zero vector in .data (the lower clamp of the sphere-box distance below).
-extern CVec4 g_zeroVec4;
+#include "core/vec4init.h"
+extern CVec4F g_zeroVec4;
 
 // 0x001B0420 (box=ECX, sphere=EAX; p99_cg1): true when the sphere (xyz centre, w radius) reaches the box.
 bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere);

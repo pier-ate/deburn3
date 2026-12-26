@@ -25,7 +25,7 @@
 #include "net/fesprites.h"
 #include "frontend/feview.h"
 #include "frontend/C_vt_003AB5D8.h"
-unsigned int g_feViewHeader[2] = { 0x3F000000, 0x3F000000 }; // 0x00409710
+CVec2 g_feViewHeader(0.5f, 0.5f);               // 0x00409710
 
 
 // FUNCTION: 0x000fac70
@@ -39,8 +39,7 @@ void FeEndView(int unused, const CFeBounds *bounds)
     if (g_2dBatchCount > 0)
         Flush2D();
     HudEndBatch();
-    rec->header[0] = g_feViewHeader[0];
-    rec->header[1] = g_feViewHeader[1];
+    *(CVec2 *)rec->header = g_feViewHeader;
     rec->bounds.v[0] = bounds->v[0];
     rec->bounds.v[1] = bounds->v[1];
     rec->bounds.v[2] = bounds->v[2];

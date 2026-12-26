@@ -381,10 +381,11 @@ void AppCallback14470(const char *text, float a, float b, float c, bool flag)
 #pragma inline_depth()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-bool g_reqPauseOn;                                       // 0x004A1C74
-bool g_reqPause;                                         // 0x004A1C75
-bool g_reqPauseHold;                                     // 0x004A1C76
-bool g_reqPauseState;                                    // 0x004A1C77
-bool g_reqPauseOff;                                      // 0x004A1C78
-bool g_reqShow;                                          // 0x004A1C79
+// (q33x: `= false` puts them into the block of the zeros written out, 0x4A1C70)
+bool g_reqPauseOn = false;                               // 0x004A1C74
+bool g_reqPause = false;                                 // 0x004A1C75
+bool g_reqPauseHold = false;                             // 0x004A1C76
+bool g_reqPauseState = false;                            // 0x004A1C77
+bool g_reqPauseOff = false;                              // 0x004A1C78
+bool g_reqShow = false;                                  // 0x004A1C79
 // ==== end of data ====

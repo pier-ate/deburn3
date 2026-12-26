@@ -12,8 +12,7 @@ extern const float g_k3A7F34 = 10.0f;
 #include "render/graphicsmgr.h"
 
 // m22w: aligned apart from g_carCursorArrowPivot: Open's loop compares with the end of this array (0x570098), which must
-// not be the address of another object.
-__declspec(align(32)) CVec2 g_carCursorPos[2];
+// not be the address of another object. (q33x: C_vt_003AB578.cpp defines g_carCursorPos now, as in the game)
 void *volatile g_escape578[] = { &g_feLobby, &g_widgetMgr.m_w60C0.m_phys, &g_widgetMgr.m_w60C0.m_a4, &g_widgetMgr.m_w60C0.m_slotB,
                                  &g_feFade.m_progress, &g_feFade.m_phase };
 

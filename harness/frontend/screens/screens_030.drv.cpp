@@ -22,7 +22,9 @@ extern char g_fe_467738[16];
 // SFeCell, SFeStyle, SFeStep:frontend/online/screens_C_vt_003ABF04.h (esc491)
 SFeCell g_fe_467980[14];
 extern CFeTextRecord g_fe_56D850;
-CFeTextRecord g_fe_56C850[9][5];
+extern CFeTextRecord g_fe_56C850[9][5]; // q33x: C_vt_003ABF04.cpp's
+extern char g_fe_468678[];
+char g_fe_468678[72];                   // q33x: C_vt_003ABF84.cpp's
 char g_fe_56C880[0x1000], g_fe_56C884[0x1000], g_fe_56C898[0x1000];
 const char *g_fe_56C988, *g_fe_56C9D8;
 
@@ -124,7 +126,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { ASM_OPAQUE(); g_ssSink[26] = (int
 #include "render/graphicsmgr.h"
 
 struct SBoardIconCtx { char raw[0x50]; };       // the layouts are in the source file
-SBoardIconCtx g_fe_56DB60[8];
+extern SBoardIconCtx g_fe_56DB60[8];            // q33x: screens_030.cpp's
 void *volatile g_p30Escape3[] = { g_fe_56DB60 };
 struct SBoardTint { char raw[0x40]; };
 void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const SBoardTint *tint,
@@ -144,7 +146,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 }
 
 // ---- the driver of from C_vt_003ABF04.cpp (tools/filemerge.py --move) ----
-extern const float g_k3925A4 = 1.4f;
 extern const float g_k3A795C = 25.0f;
 extern const float g_k3A1234;
 extern const float g_k3A7950 = 20.0f;
@@ -166,7 +167,6 @@ extern char g_fe_468678[];
 char g_gapB[64] = { 1 };
 char g_gapA[64] = { 1 };
 extern SFeStep g_fe_467760[][5];
-SFeStyle g_fe_56D660;
 extern CFeTextRecord g_fe_56D850;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56DF94
 void *volatile g_bdEscape[] = { g_fe_56C850, &g_fe_56D850, &g_feFade.m_caption, &g_raceState,

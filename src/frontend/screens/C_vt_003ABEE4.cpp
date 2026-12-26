@@ -208,7 +208,10 @@ struct SStatsView                                                    // the scre
 };
 typedef char CheckOffset_SStatsList[offsetof(SStatsView, list) == 0x6C0 ? 1 : -1];
 
-extern CVec4 g_fe_4A2C70;               // 0x004A2C70 shadow colour
+extern CVec4F g_fe_4A2C70;              // 0x004A2C70 shadow colour
+// p174_fe: the icon row the widget at 0x556E00 (C_vt_003AB5B0::Setup) gets from 0x7CB90 (q33x: vectors, from the header)
+extern CVec4F g_fe_403680;
+extern CVec2 g_fe_403660, g_fe_403668, g_fe_403670, g_fe_4A2C60, g_fe_403690;
 #include "core/vec2init.h"
 extern SVec2Init g_fe_403698Data;  // 0x00403698 list size
 #define g_fe_403698 ((CVec2 &)g_fe_403698Data)
@@ -333,7 +336,7 @@ void C_vt_003ABEE4::Func_7C210(int sel)
                 } else if (col == 1) {
                     v->icons[row].cell.colour = g_feFade.m_white;
                     v->icons[row].cell.pivot = g_fe_4036A0;
-                    v->icons[row].cell.m_18 = *(CVec2 *)g_fe_403668;
+                    v->icons[row].cell.m_18 = g_fe_403668;
                     v->icons[row].cell.m_20 = g_fe_4036A8[row];
                     v->icons[row].cell.m_28 = g_fe_4036D0[row];
                     v->icons[row].tex = g_feTexture464634;
@@ -420,22 +423,22 @@ void C_vt_003ABEE4::Func_7CB90(int sel)
         return;
     case 3: {
         int id = 0x84;
-        g_widgetMgr.m_w6ED0.Setup(g_fe_403680, 1, &id, g_fe_403660, g_fe_403668, g_fe_403670, g_fe_4A2C60, g_fe_403690);
+        g_widgetMgr.m_w6ED0.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
         break;
     }
     case 4: {
         int id = 0x85;
-        g_widgetMgr.m_w6ED0.Setup(g_fe_403680, 1, &id, g_fe_403660, g_fe_403668, g_fe_403670, g_fe_4A2C60, g_fe_403690);
+        g_widgetMgr.m_w6ED0.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
         break;
     }
     case 5: {
         int id = 0x86;
-        g_widgetMgr.m_w6ED0.Setup(g_fe_403680, 1, &id, g_fe_403660, g_fe_403668, g_fe_403670, g_fe_4A2C60, g_fe_403690);
+        g_widgetMgr.m_w6ED0.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
         break;
     }
     case 2: {
         int id = 0x88;
-        g_widgetMgr.m_w6ED0.Setup(g_fe_403680, 1, &id, g_fe_403660, g_fe_403668, g_fe_403670, g_fe_4A2C60, g_fe_403690);
+        g_widgetMgr.m_w6ED0.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
         break;
     }
     }
@@ -465,11 +468,11 @@ void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec2init.h"
-float g_fe_403660[2] = { 450.0f, 215.0f };               // 0x00403660
-float g_fe_403668[2] = { 0.5f, 0.5f };                   // 0x00403668
-float g_fe_403670[4] = { 240.0f, 272.0f, 0.0f, 0.0f };   // 0x00403670
-float g_fe_403680[4] = { 1.0f, 1.0f, 1.0f, 1.0f };       // 0x00403680
-float g_fe_403690[2] = { 1.0f, 1.0f };                   // 0x00403690
+CVec2 g_fe_403660(450.0f, 215.0f);                       // 0x00403660 (q33x: these six are vectors: they lie in the vectors' blocks)
+CVec2 g_fe_403668(0.5f, 0.5f);                           // 0x00403668
+CVec2 g_fe_403670(240.0f, 272.0f);                       // 0x00403670 (0x403678: the gap in front of the 16-byte colour)
+CVec4F g_fe_403680(1.0f, 1.0f, 1.0f, 1.0f);              // 0x00403680
+CVec2 g_fe_403690(1.0f, 1.0f);                           // 0x00403690
 SVec2Init g_fe_403698Data(336.0f, 272.0f);               // 0x00403698
 SVec2Init g_fe_4036A0Data(48.0f, 60.8f);                 // 0x004036A0
 SVec2Init g_fe_4036A8Data[5] = {                         // 0x004036A8
@@ -478,6 +481,6 @@ SVec2Init g_fe_4036A8Data[5] = {                         // 0x004036A8
 SVec2Init g_fe_4036D0Data[5] = {                         // 0x004036D0
     SVec2Init(0.25f, 0.5f), SVec2Init(0.5f, 1.0f), SVec2Init(0.5f, 0.5f), SVec2Init(0.25f, 1.0f), SVec2Init(0.75f, 0.5f),
 };
-float g_fe_4A2C60[4];                                    // 0x004A2C60
-CVec4 g_fe_4A2C70;                                       // 0x004A2C70
+CVec2 g_fe_4A2C60(0.0f, 0.0f);                           // 0x004A2C60
+CVec4F g_fe_4A2C70(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A2C70
 // ==== end of data ====

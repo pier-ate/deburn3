@@ -85,3 +85,11 @@ void CRaceClock::ApplyRate()
     m_rate = rate;
     m_tickTime = g_frameStep / rate;
 }
+
+// The frame clock's globals. (q33x) They were in game/gameobj.cpp, which sets them; both blocks have them here, between the data of cg1/fs and
+// cg1/online.
+int g_frameInterval;                                     // 0x0049C11C
+float g_frameStep;                                       // 0x0049C120
+int g_frameCount = 0;                                    // 0x004A1EB4
+extern int g_frameCountNext;
+int g_frameCountNext = 0;                                // 0x004A1EB8

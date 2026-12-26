@@ -1,5 +1,5 @@
 // Harness driver for src/ai/C_vt_003A94F4.cpp.
-extern const float g_k3925A4 = 1.4f;        // 0x003925A4 (rdataconst.h)
+extern const float krBoardTextScale = 1.4f;        // g_k3925A40x003925A4 (rdataconst.h)
 #include "core/inobject.h"
 #include "ai/C_vt_003A94F4.h"
 #include "game/racers.h"

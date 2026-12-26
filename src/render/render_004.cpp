@@ -58,8 +58,9 @@ struct SDomeVert
     float    x, y, z;
     unsigned diffuse;
     float    u, v, u2, v2;
+    SDomeVert() {}                                      // (q33x) puts the array into LTCG's block of start-up objects, as in the game
 };
-extern SDomeVert g_domeVerts[33 * 8];           // 0x004D7060 (33 rings of 8; the last vertex is not uploaded)
+extern SDomeVert g_domeVerts[33 * 8 - 1];       // 0x004D7060 (33 rings of 8 without the last vertex, which is not uploaded)
 extern int   g_effectDrawArg2;                  // 0x004A1D00 (second index buffer pointer)
 
 // FUNCTION: 0x00032020 (MATCH n3x 40 -> 18 -> 0, 20 builds, plain C++: rim radius 1.0 as a double (one more reference to the slots of cosine and sine without code), and the dome's sizes and factors as named values (the index loops' `[a + j]` order hangs on how many values the function has in front of them). The harness links the real D3D library now. The rest of this note is history. m59x 80 -> 40, 70 builds, plain C++: the high end of v and its range are ONE variable (`vRange -= vLo` behind inv: the copy takes k's dead XMM2, and in inv * y0 * vRange the value that appears first stands last); k and vLo need no copies (set in both arms and spilled = stored in each arm, the two stores are merged behind the join); u's value stands behind the colour store, so it shares XMM1 with y0; the inner x is written before y's value. Left: the slots of cosine and sine have 3 references in the game, 2 here (`slotorder.py --what` with both + 1 gives the game's order but for y0 / v), y0 reloaded in front of v, [a + j] in the index loops. Tried on the 40: cosine / sine named, through references or a helper 65-120 (the cosine then stays in XMM7 over the inner loop), volatile 202-216; y0 written out 81; one counter per index loop no change (j is v#140 there, a#19 and b#1b lose: opsort.py); a / b written out at each use 103-166 (b folds onto a). Before: s3x 87 -> 80, 47 builds: the loops used copies of k and vLo made after the join, the game's `movss [24h],xmm2` / `[38h],xmm3`.
@@ -270,6 +271,12 @@ void PushEffectTarget()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
+// (q34x) `= 0` written out: LTCG keeps such globals in a block of their own (0x4A1C70-0x4A1F70), files in link order, not with the plain ones.
+D3DVertexBuffer *g_effectVB = 0;                         // 0x004A1CF8 (q34x: these four from debug/entitymgr.cpp)
+int g_effectDrawArg = 0;                                 // 0x004A1CFC
+int g_effectDrawArg2 = 0;                                // 0x004A1D00
+D3DSurface *g_effectTarget = 0;                          // 0x004A1D04
 D3DSurface *g_effectSavedTarget = 0;                     // 0x004A1D08
 D3DSurface *g_effectSavedDepth = 0;                      // 0x004A1D0C
+SDomeVert g_domeVerts[33 * 8 - 1];                       // 0x004D7060 (q33x: from core/zerodata.cpp)
 // ==== end of data ====

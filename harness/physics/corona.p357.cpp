@@ -15,9 +15,9 @@ extern CRandom g_trailRng;                         // 0x0045D1A0
 SFxSparkDef g_fxSparkDefs[4];            // q31x: render/sparks.cpp
 extern const int g_fxPoolSizes[4] = { 0x28, 0x3C, 0x28, 0x3C };   // 0x00387470 (.rdata, never written: not escaped, esc35)
 extern const int g_fxPoolStarts[4] = { 0, 40, 100, 140 };         // 0x00387480
-char g_fxShapeParticles[0x1000];            // 0x00549FE0
+CShapeParticle g_fxShapeParticles[200];    // 0x00549FE0
 extern SFxParticle g_fxListParticles[];       // 0x0045D4C0
-extern int g_fxListNext;                           // 0x004A1D14
+int g_fxListNext;                                  // 0x004A1D14 (render/render_012.cpp)
 // esc567 (tools/escprune.py): &g_fxListNext no longer escaped: 0x17E8A0 102 -> 99, no MATCH lost.
 // m22p: nor &g_trailMemoryUsed (its address is never taken in the image; row in config/data_noescape.csv): 0x17E8A0 8 -> 0.
 void *volatile g_p357_escape[] = { &g_trailRng, g_fxSparkDefs, (void *)g_fxPoolStarts, g_fxShapeParticles, g_fxListParticles };
