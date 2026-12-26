@@ -62,7 +62,11 @@ struct CPadDevice                       // 0x120 bytes
     void  SetSmallMotor(float speed) { ((CXInputPad *)this)->SetSmallMotor(speed); }
 };
 
+#if defined(B3_HEADER_CONSTS) || defined(CORE_CONSTS_MATHCONSTS_H)
+#define kPadDeadZone 0.15f              // (q1x, q6x) a literal: only nine files have a 0.15 among their constants; all code reads app_006's, 0x384A80
+#else
 const float kPadDeadZone = 0.15f;       // 0x384A80 (pool)
+#endif
 
 inline int CPadDevice::Down(int i) const { return Get(i) > kPadDeadZone; }
 

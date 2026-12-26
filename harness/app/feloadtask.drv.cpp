@@ -89,7 +89,7 @@ void CFeStreamBuffer::Release()
     g_fp();
     g_sink = (int)this;
     g_fp();
-    m_pad[0] = 0;
+    m_used = 0;
 }
 
 // Tables and strings owned by the data segments: dynamic initialisers so they don't fold.

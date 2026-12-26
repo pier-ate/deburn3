@@ -6,9 +6,9 @@ at 0x3B2390), in .bss and in .data. This is item 2 of the work list in [final-li
 
 **State.** The headers are written: `include/core/consts/` (28 files; nothing in src/ includes them yet). `config/xcu/header_profiles.csv` says
 which file includes which of them, in which order. Compiled in scratch modules, one per file of the game, they give the game's constants,
-start-up functions and order for all 580 files behind g_game's own (table below). That is a comparison piece by piece, not a proof; the
-switch in the final link is designed and tried on five files, not built. A scratch module holds the headers only: what a file adds itself is
-the work that is left.
+start-up functions and order for all 580 files behind g_game's own (table below). That is a comparison piece by piece, not a proof. Since q1x
+the link tools can switch them on (`B3_HEADER_CONSTS=1`, section "q1x"): in the whole-program link all 12,228 start-up functions of header constants in
+our 485 files are the game's, in order, and no function is lost but for ties. What a file adds itself is the work that is left.
 
 | compared with the XBE (`python tools/hdrconsts.py check`, 3 minutes) | same | of |
 |---|---|---|
@@ -121,7 +121,7 @@ from the XBE.
    | the same, with a destructor, or `atexit` written out | start-up functions |
 
    In the game it is g_game's: `mov esi, &g_game; call 0x15790`, then `atexit(0x2CC1F0)` (segment 0, 0x257580); 0x2CC1F0 calls CFeStreamBuffer::Release 0x1C9600 for the member at
-   +0x2D0CC, so that class has a destructor and CB3Game the implicit one. **Our link has no barrier**: the headers alone would leave their constants in .rdata and nothing else. g_game needs its destructor.
+   +0x2D0CC, so that class has a destructor and CB3Game the implicit one. Since q1x ours has it too (include/app/feloadtask.h, src/game/gameobj.cpp).
 
 ## The names decide the order in .bss
 
@@ -167,10 +167,11 @@ The same five in the place of their objects in ltcgfull_i30 (`relink.py`): 29 of
 gained against a relink without any change; both are known ties of LTCG's symbol numbers. That link had no barrier (rule 5), so it measured the new
 symbols, not the start-up code. **Not measured:** a link with the barrier, and one with all files. Ties are to be expected there; `relink.py --pad` is the remedy.
 
-**The switch.** Nothing in src/ changes at first. For each file with a row the link tool writes a small header, the lines of `hdrconsts.py include` plus
-`#include "core/consts/oldnames.h"`, and compiles the file with `/FI<that header>` and `/DB3_HEADER_CONSTS`. oldnames.h shuts core/hconst/h1.h..h7.h
-and maps their placeholder names (kH5_610 ..; 318 files use them) to the new ones. The harness keeps core/hconst until the files carry the includes
-themselves. A file that has them already (batch 3, the 63 files under "Still open") guards them with B3_HEADER_CONSTS and gets no forced include. g_game's destructor goes into src/game/gameobj.cpp under the same define, or for good if the file's functions keep matching.
+**The switch** (built by q1x: `B3_HEADER_CONSTS=1`, tools/hdrlink.py; numbers in section "q1x"). Nothing in src/ changes at first. For each file with a row the link
+tool writes a small header, the lines of `hdrconsts.py include` plus `#include "core/consts/oldnames.h"`, and compiles the file with `/FI<that header>` and
+`/DB3_HEADER_CONSTS`. oldnames.h shuts core/hconst/h1.h..h7.h and maps their placeholder names (kH5_610 ..; 318 files use them) to the new ones. The harness
+keeps core/hconst until the files carry the includes themselves. A file that has them already (batch 3, the 63 files under "Still open") guards them with
+B3_HEADER_CONSTS and gets no forced include, only the define. g_game's destructor is in the source for good.
 
 ## Still open
 
@@ -183,15 +184,15 @@ themselves. A file that has them already (batch 3, the 63 files under "Still ope
 - 14 files have .bss objects of their own without start-up code between the constants; only the order of the header constants can be compared there.
 - The 64 rows without a name, the 39 names without a file and our 44 files without a row.
 - What the constants are for: .2, 8, 500, 1000, 25, .35, 50, 10, -3, 3, .5, .6, the 2952 and 3708 frames.
-- Which constant of equal value a function reads: each file must read its own copy (final-link.md "p2x" counts 186 values in
-  the block with exactly one address each).
+- Which constant of equal value a function reads: one for the whole program (section "q1x"). 177 of the 186 values in the block are read from another place in our
+  link; `hdrlink.py measure DIR -v` lists them.
 
 ## Batches
 
 | # | batch | size | agents | needs |
 |---|---|---|---|---|
-| 1 | The switch: forced include in ltcgfull.py, relink.py and finallink.py; g_game's destructor (0x2CC1F0); one whole-program link with it on for the 486 files, against the same with it off; the ties | 3 tools, 1 source file | one, first | |
 | 2 | Rows and files: a file of ours or a new name for every row, in config/tu_split.csv; which of our 44 files belong to which row | table done (q2x, "Rows and files" below); the low-confidence boundaries and the rest of the moves are open | one | |
+| 1 | **Done (q1x).** The switch: forced include in ltcgfull.py, relink.py and finallink.py; g_game's destructor (0x2CC1F0); one whole-program link with it on for the 486 files, against the same with it off; the ties | 3 tools, 1 source file | one, first | |
 | 3 | The files' own constants and start-up functions, by folder: turn the literals into file-level `const float`s in the game's order, `file` command until both lines say "all", harness MATCHes kept | see below | one per line below, in parallel | nobody else in the folder; batch 1 only for the final measurement |
 | 4 | Old names out: core/hconst names in 318 source and 5 harness files replaced by the new ones, include lines written into the files, core/hconst and oldnames.h deleted | mechanical, a script in tools/ | one | 1 |
 | 5 | `g_k<address>` references that lie in a file's own run read the file's constant | after 3, per folder | with 3 | |
@@ -249,6 +250,68 @@ files are cut: it orders them by their lowest function.
 `tools/filemerge.py --try` puts one file into another, joins the two drivers and takes everything back unless every function of the file and of all
 harnesses that include it still matches. A name both drivers define goes from the second one; what stops a merge is mostly two stand-ins of one
 function with different bodies, or a function two harness files bring in as source. Those need the hand.
+## q1x: the switch, measured (2026-12-26)
+
+**How to use it.** `B3_HEADER_CONSTS=1 python tools/ltcgfull.py` (off by default: another baseline; ltcgfull.json records `header_consts`). relink.py follows the
+snapshot it is given. finallink.py takes the snapshot's objects and gets `--own-inits`. `python tools/hdrlink.py measure DIR [-v]` compares a link with the
+XBE; -v lists what is left per file (start-up functions, constants, values read from another place): the work list of batches 2, 3 and 5.
+
+| whole-program link (B3_LTCGFULL_ROOT_ORDER=1, tree of b1b4262de) | off, before | off, with the destructor | on | the game |
+|---|---|---|---|---|
+| functions that match (of 4,257) | 4,255 | 4,255 | 4,256 | |
+| which differ | 0x5C380, 0x5F4A0 | 0x2AEA0, 0x303D0 | 0x5F4A0 | |
+| start-up functions | 76 | 5,643 | 13,081 | 13,958 |
+| equal to the game's: code, and order within the file | | 204 | 12,486 | |
+| of them header constants, in the 485 files with start-up code | | 199 | **12,228 of 12,228** | |
+| files with the game's .bss order of these / with every offset | | | 485 / 351 | |
+| files whose whole part of the table is the game's, nothing missing or added | | | 345 | |
+| const runs / equal to the last dword / without a wrong dword | 0 | 0 | 486 / 132 / 384 | |
+| dwords of them in the right place | | | 25,429 | 35,020 |
+
+| final link (finallink.py as in final-link.md "p2x", finaldiff.py) | off (whole start-up blob, `--init-cut 0xA00`) | on (`--own-inits`) |
+|---|---|---|
+| functions identical / equal but for addresses / different / not emitted | 1,759 / 2,471 / 17 / 10 | 1,759 / 2,472 / 16 / 10 |
+| equal functions with every data address the game's / some moved | 1,735 / 404 | 1,772 / 368 |
+| start-up functions carried over from the original | 13,958 less 0xA00 bytes | 1,243 (229 more left out: 600 of ours have no counterpart and take their room) |
+| our start-up functions with the game's bytes once their data is redirected | | 12,249 of 12,486 |
+
+- **The barrier.** 0x257580 is the only start-up function of the game that calls `atexit` (all 13,958 entries checked; the CRT's 0x24334D has no other caller), so g_game's is the
+  only destructor missing in our source, and none is there too many. `CFeStreamBuffer` has constructor and destructor for good: 0x15790 stores what the constructor
+  sets (+0x14 = 4, +4 = 0, +0 = 0), 0x18CBC0 has one as a local (two calls of Release at its exits). All 427 functions of the 12 files that see the class match.
+  In `ltcgfull` atexit is unresolved; that is a barrier as well.
+- **The lone 1.0 (unitscale.h) is CVec4's.** The game's Normalise splats 1.0 from 0x3832AC: dword 15 of its file's constants, the second of the two 1.0s. With the
+  switch on include/core/vec4.h takes krUnitScale. Of the files without it five are ours: four of them do not include vec4.h, and render2d_006, which does, has six
+  constants too many.
+- **A named constant in a header of ours that the game does not have is a difference in every file that includes it** (a dword in .rdata, two symbol numbers).
+  There were three outside core/hconst: kVec4One, kVec4ZeroLenSq (vec4.h), kPadDeadZone (input.h). Without them, under the switch, 93 more const runs are equal to
+  the last dword (39 before). The link with them still in it lost 0x5C380 as well: a tie, below.
+- **One address per value: the first function LTCG compiles that reads it decides.** It walks from the last file to the first, callees before callers. Is the value read by name
+  there, that file's constant serves the whole program, literals and other files' constants of the same value included; is it a literal, the pool does, and no
+  constant is read any more (13 small links, build/agent_q1x/pool.py, pool2.py: the callee's constant beats the caller's, an inline function's is that of the first file
+  that has it). So a file need not read its own copy, as was assumed above; the game's 186 values in the const block each name one constant that has to be read by name
+  *first*, and its 612 others one that must not. Ours: 9 of the 186 at the right constant, 5 more in the right file, 30 in another file, 142 in the
+  pool, and 15 of the 612 at a constant (`measure -v`).
+  Not checked against the game's own order: 109 of the 186 have no reader in a file behind the constant's, 77 have, so the call graph matters there; and 81 have no reader in
+  the file that holds the constant at all (18 of these files are not ours): an inline function, an `extern const`, or a function that we have in the wrong file.
+- **64, 0.53125 and -8 are read from D3D's part of the image** (0x35BF1C, 0x35BEE0, 0x35BF14; 273 reads): the first function compiled with such a literal was one of the
+  library (64: D3D::LazySetPointParams 0x35799F, 0.53125: D3DDevice_SetScreenSpaceOffset 0x34E4E7), so the pool constant went there. 64 is also krTitleBarPixels, which one start-up
+  function per file with layout.h reads: 221 start-up functions and 25 others read D3D's. In ours the start-up function of the last such file (frontend/render/render_001) comes before
+  LazySetPointParams, and all read that file's constant: 196 of the 202 header start-up functions whose bytes still differ. With the switch off ours is D3D's too.
+  A fact about the order of the walk that `config/ltcgfull_root_order.txt` could carry; not tried.
+- **Files without a row**: cheats, C_vt_003ABFB4, C_vt_003AC084, C_vt_003ABECC, C_vt_003ABDFC, online_005, widgets_004 and widgets_005 still bring the 22 derived constants of
+  core/hconst, render/shaderdata 213 start-up functions of its own: most of our 595 without a counterpart. They go with batch 2.
+- **The headers settle no tie by themselves.** Pads (of 64) at which a function matches, tools/padscan.py, without -> with its headers and a barrier in front:
+
+  | 0x5F0A0 | 0x5F4A0 | 0x5FD30 | 0x5C380 | 0xBA6A0 | 0x2AEA0 | 0xF31E0 | 0xB4B10 | 0x303D0 | 0x66C40 (new) | 0x73CE0, 0x186030 | 0x1B64E0 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | 62 -> 45 | 2 -> 4 | 19 -> 13 | 22 -> 22 | 38 -> 48 | 42 -> 42 | 58 -> 60 | 41 -> 48 | 63 -> 59 | 47 -> 35 | 64 -> 64: no ties any more | 60, has no row |
+
+  The switched-on link with other pads in front (relink.py --pad): 0: 0x5F4A0 differs; 16: 0x2AEA0 0x5C380 0x5F4A0 0xBA6A0; 32: 0x5C380 0x5F4A0 0x66C40 0xB4B10;
+  48: 0x5C380 0x5F4A0 0x66C40. Nothing but ties, so no function is lost for a real reason. What the headers do change is the number *inside* the file: the right number in front needs all
+  files in front complete. In eventrecords.cpp no pad fits all three functions at once (with headers and barrier 0x5F4A0 at 53-56, 0x5FD30 at 33-45); with the headers alone, their
+  derived constants folded, pads 53 and 54 do. So the numbers inside the file still differ from the game's, which the file's own constants may settle.
+- **Where the hybrid link stops.** The linker puts native contributions of .text$yc in front of LTCG's, so as long as one start-up function is carried over, ours cannot lie at
+  the game's addresses. The table in the data blob keeps the game's pointers for those that are ours.
 
 ## Repeat it
 

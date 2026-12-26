@@ -47,6 +47,8 @@ another baseline) links the CIL-library members of
 config/ltcgfull_lib_members.txt as explicit objects in front of the libraries (tools/libmembers.py), d3d8ltcg's
 globals.obj last: the CIL module order that gives D3D::BlockOnTime 0x351770 the game's time-in-EAX convention
 (+0x1C8DA0 +0x3BFB0 +0x3D500, 0 lost; final-link.md "f41d"). A member still pulled from a library is reported.
+q1x: B3_HEADER_CONSTS=1 (default off: another baseline) compiles every file with a row in config/xcu/header_profiles.csv behind a
+forced include of its header constants (tools/hdrlink.py; header-constants.md "The switch"). The json records "header_consts".
 m9l: B3_LTCGFULL_LIBCMT (default 1; =0 is the recipe up to ltcgfull_i16, another baseline) links libcmt's sehprolg.obj
 and xgraphicsltcg's swizzler.obj from the same list, defines B3_LINK_LIBCMT and references XGSwizzleRect /
 XGUnswizzleRect natively, as RenderWare does: LoadWaterTextures 0x40820 418 -> MATCH. The json records "libcmt".
@@ -81,6 +83,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import harness  # noqa: E402
+import hdrlink  # noqa: E402  (q1x: $B3_HEADER_CONSTS)
 import libmembers  # noqa: E402
 import repo_paths  # noqa: E402
 import srcsets  # noqa: E402
@@ -176,7 +179,7 @@ def compile_one(src, gl=True):
     os.makedirs(os.path.dirname(obj), exist_ok=True)
     renames = [f"/D{k}={k}{OPAQUE_SUFFIX}" for k in opaque_consts(src)]
     flags = shlex.split(FLAGS) if gl else [f for f in shlex.split(FLAGS) if f != "/GL"]
-    r = xdk.run("cl", ["/nologo", "/c", *flags, "/D_XBOX", "/DNDEBUG", *EXTRA_DEFINES, *renames,
+    r = xdk.run("cl", ["/nologo", "/c", *flags, "/D_XBOX", "/DNDEBUG", *EXTRA_DEFINES, *renames, *hdrlink.cl_flags(src),
                        f"/I{os.path.join(ROOT, 'include')}", src, f"/Fo{obj}"], capture_output=True, text=True)
     return src, obj, (r.stdout + r.stderr) if r.returncode else None
 
@@ -689,7 +692,7 @@ def compare_all(a, objs, failed):
     import linkpad
     json.dump(dict(files=per_file, matched=matched, total=total, order=order, pad=linkpad.setting(),
                    icf=os.environ.get("B3_LTCGFULL_ICF") != "0",     # relink.py follows the snapshot's setting
-                   libcmt=libmembers.libcmt_enabled(),
+                   libcmt=libmembers.libcmt_enabled(), header_consts=hdrlink.enabled(),
                    root_order=os.environ.get("B3_LTCGFULL_ROOT_ORDER", "0")), open(jpath, "w"), indent=1)
 
 

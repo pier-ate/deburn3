@@ -57,6 +57,7 @@ import repo_paths  # noqa: E402
 import srcsets  # noqa: E402
 import xdk  # noqa: E402
 import harness  # noqa: E402
+import hdrlink  # noqa: E402
 import ltcgfull  # noqa: E402
 import mvplink  # noqa: E402
 from blobrelink import imagebld_args  # noqa: E402
@@ -150,7 +151,7 @@ def tu_of():
 class FinalBlobs(mvplink.Blobs):
     """mvplink's blobs plus one COMDAT region per undecompiled game function and the initialiser bodies."""
 
-    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False, init_cut=0, libs=None, qfe=False):
+    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False, init_cut=0, libs=None, qfe=False, plan=None):
         super().__init__(x, hits)
         if libs:
             # (q4x) the EA SDK's code comes from src/eaonline; data pointers inside data the libraries and the EA objects
@@ -173,7 +174,10 @@ class FinalBlobs(mvplink.Blobs):
                     q["regions"].append(r["name"])
         self.regions += [dict(name=f"g_{a:06x}", sec=".text", start=a, end=b, chars=Coff.CODE, align=16, comdat=2)
                          for a, b in game_ranges]
-        if init_blob:
+        if plan:                # (q1x) --own-inits: only the start-up functions our objects do not produce
+            self.regions += hdrlink.init_regions(plan, Coff.CODE)
+            self.relocs = [r for r in self.relocs if hdrlink.keep_reloc(plan, r)]
+        elif init_blob:
             # LTCG puts dynamic initialisers in .text$yc, which sorts after every .text contribution (the src ones
             # land there in our map): the original's bodies at the end of .text are that group
             self.regions.append(dict(name="xcu_init", sec=".text$yc", start=INIT_CODE[0], end=INIT_CODE[1] - init_cut,
@@ -597,6 +601,10 @@ def main():
                     help="(p2x) leave out the last BYTES of the initialiser blob: src's own initialisers stand in front "
                          "of it a second time, and with --data-at-orig .rdata must not start behind the original's "
                          "address. (p6x) only a first value: the pad step takes off more by itself when needed")
+    ap.add_argument("--own-inits", action="store_true",
+                    help="(q1x) carry over only the start-up functions our objects do not produce, in place of the whole "
+                         "initialiser blob; for a snapshot built with B3_HEADER_CONSTS=1 (tools/hdrlink.py). --init-cut "
+                         "then counts from the end of what is carried over")
     ap.add_argument("--no-init-blob", dest="init_blob", action="store_false",
                     help="don't carry the original .CRT$XCU initialiser bodies over (only src's initialisers remain; "
                          "pointers into the original bodies are zeroed, as in mvplink)")
@@ -798,7 +806,9 @@ def main():
     extra_args = multi + ["/OPT:ICF"] + ([] if a.no_order else [f"/ORDER:@{orderf}"]) + \
         (["/VERBOSE"] if a.verbose_lib else [])
 
-    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut, libs, True)
+    plan = hdrlink.init_plan(os.path.join(OUT, "default.exe"), os.path.join(OUT, "default.map"), src_objs, a.init_cut) \
+        if a.own_inits else None        # (q1x)
+    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut, libs, True, plan)
     # the kernel thunk table keeps first-reference order: one discardable object referencing every __imp_ in the
     # original order, linked first, reproduces it (tools/delink.py, phase3-relink.md)
     imp = Coff()
@@ -983,7 +993,8 @@ def main():
     redir = None
     if a.data_redirect and ok and rc == 0:
         import finaldata
-        redir = finaldata.redirect(OUT, x, blobs, {os.path.basename(o) for o in src_objs}, dnames, src_va)
+        redir = finaldata.redirect(OUT, x, blobs, {os.path.basename(o) for o in src_objs}, dnames, src_va,
+                                   hdrlink.data_pairs(OUT, plan) if plan else ())        # (q1x)
         print("data redirect: " + json.dumps(redir), flush=True)
     mvplink.write_tables(traps, zeros, aliases, why, blobs.ext_from)
     errs = [l for l in log.splitlines() if " error " in l or "fatal error" in l]

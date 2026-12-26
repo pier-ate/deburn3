@@ -169,8 +169,9 @@ def n_slots(rdata, base, va):
     return max(k, 1)
 
 
-def redirect(out_dir, x, blobs, src_obj_names, datas, src_va):
-    """Rewrite default.exe in out_dir (see the module docstring). -> summary dict."""
+def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=()):
+    """Rewrite default.exe in out_dir (see the module docstring). -> summary dict. unnamed (q1x): [(our address, size, original address,
+    label)] of objects the map has no name for (header constants, tools/hdrlink.py data_pairs)."""
     datas = dict(datas)
     reads = float_reads(x)
     paired = paired_addresses()
@@ -293,6 +294,12 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va):
             seen_orig.add(va)
             wins.append([a, a + max(size or 4, 1), dst, s, 0])
         rows.append(dict(kind=kind, sym=s, ours=a, orig=va, size=size, why=why))
+    for a, n, va, s in unnamed:         # (q1x)
+        dst = blob_addr(va)
+        rows.append(dict(kind="unnamed", sym=s, ours=a, orig=va if dst is not None else None, size=n,
+                         why="" if dst is not None else "original address outside the data blob"))
+        if dst is not None:
+            wins.append([a, a + n, dst, s, 0])
     wins.sort()
     kept = []
     for w in wins:     # LTCG data never overlaps; a window over-long by the gap fallback is cut at the next one

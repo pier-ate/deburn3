@@ -449,6 +449,10 @@ struct SStreamIndexView
     short           m_54;               // +0x54
 };
 // FUNCTION: 0x0018cbc0
+// q1x: in the game `a` is a CFeStreamBuffer with its constructor and destructor (app/feloadtask.h): the first three failures are
+// `a.Release(); return true;` plus the destructor's own Release (two calls), later exits have it expanded. Written that way, with
+// Release an inline member, the compiler gives the game's mixture itself, except that it expands Release at the `counts` failure
+// too (156 rows); so the calls stay written out by hand here.
 // h2c levers: TryAcquire's result through one `held` local (self->base is then re-read after the join, 181 -> 160);
 // Alloc rounds with the member `align`, not its parameter (160 -> 35); size and Init before the index, count before
 // nbytes (35 -> 2). m4v: the byte requests' `lea [p + nbytes]` order from SStreamArena::AllocBytes (2 -> 0).

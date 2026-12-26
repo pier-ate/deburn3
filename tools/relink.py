@@ -35,6 +35,7 @@ usage:
 Link flags follow ltcgfull ($B3_LTCGFULL_LINKFLAGS) and the snapshot (/OPT:ICF as its ltcgfull.json's "icf" key says;
 off for snapshots up to ltcgfull_i7, which have no key; $B3_LTCGFULL_ICF=0/1 overrides), so a null relink reproduces it.
 The same for B3_LINK_LIBCMT (m9l: on if the snapshot's link.rsp names sehprolg.obj; $B3_LTCGFULL_LIBCMT=0/1 overrides).
+The same for the forced header constants (q1x: the json's "header_consts"; $B3_HEADER_CONSTS=0/1 overrides; tools/hdrlink.py).
 Outputs go under build/ only; the snapshot is never touched. Inputs are read through tools/repo_paths.py (the XDK
 and the original XBE are found there by xdk.py / ltcgfull.py).
 
@@ -341,10 +342,14 @@ def main(argv=None):
     out = os.path.join(RELINK_DIR, a.name)
     os.makedirs(os.path.join(out, "obj"), exist_ok=True)
     follow_libcmt(lines)
+    import hdrlink
+    hdrlink.follow(snap)            # (q1x) the forced header constants as in the snapshot; before `import ltcgfull`
     import ltcgfull
     import xdk
     edits, srcs = [], []
     for kind, src, ref in parsed:
+        if kind == "replace" and hdrlink.tu_of(src) is None:        # a scratch copy gets the headers of the file it stands for
+            hdrlink.ALIAS[hdrlink.norm(src)] = next((t for t in hdrlink.rows() if obj_key(t) == obj_key(ref, ROOT)), None)
         tag = ("rep_" if kind == "replace" else "add_") + os.path.splitext(os.path.basename(src))[0] + "__" + \
             obj_key(ref, ROOT)
         dst = os.path.join(out, "obj", tag + ".obj")

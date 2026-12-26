@@ -22,7 +22,14 @@
 
 // 1.0f splatted by Normalise through its address, so every module that uses Normalise gets its
 // own .rdata copy (internal linkage); the copy used by the out-of-line Normalise is 0x003832AC.
+#if defined(B3_HEADER_CONSTS) || defined(CORE_CONSTS_MATHCONSTS_H)
+// (q1x, q6x: also in a file that includes the game's header constants itself) The game's name for it is krUnitScale: 0x3832AC is dword 15 of its file's header constants, the lone 1.0 behind the maths constants.
+#include "core/consts/unitscale.h"
+#define kVec4One        krUnitScale
+#define kVec4ZeroLenSq  2.3283064e-10f      // a literal: 0x3B191C is in the pool, no file has a copy of its own
+#else
 const float kVec4One = 1.0f;
+#endif
 
 struct __declspec(align(16)) CVec4
 {
@@ -256,7 +263,9 @@ inline float LengthSq(const CVec4 &v)
 }
 
 // |v.xyz|^2 below 2^-32.
+#ifndef kVec4ZeroLenSq
 const float kVec4ZeroLenSq = 2.3283064e-10f;    // 0x003B191C (pool)
+#endif
 
 // 0x0003B060 (render_011): true when |v.xyz|^2 is (nearly) zero (v in EAX, callers test AL; 19
 // callers). A header inline: 0x3B0B0's module (skids) inlines it (0x3B4C1).

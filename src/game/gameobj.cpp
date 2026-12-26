@@ -335,12 +335,17 @@ CB3Game *ConstructRaceObj(CB3Game *self)
     return self;
 }
 
-// The TU's .CRT$XCU segment 0 (0x257580): `mov esi, &g_game; call 0x15790`, then atexit(0x2CC1F0, the
-// destructor). CB3Game stays trivially constructible (see above), so the initialiser is spelled out
-// here. MVP: without it the embedded task objects have no vtables (CB3Game::Init calls their Reset).
+// The TU's .CRT$XCU segment 0 (0x257580): `mov esi, &g_game; call 0x15790`, then atexit(0x2CC1F0). In the game both are
+// g_game's own: its constructor, and the destructor the compiler makes from its members, of which only the loader task's
+// packet buffer (+0x2CE68 + 0x264) has one. CB3Game stays trivially constructible and destructible here (see above; 82
+// harness files define g_game), so both are spelled out. MVP: without the constructor the embedded task objects have no
+// vtables (CB3Game::Init calls their Reset).
+// q1x: the call of atexit is the first start-up function LTCG cannot run at link time. It stands in front of every other file's, so
+// the header constants of all files stay start-up code, as in the game (docs/research/header-constants.md rule 5).
 static struct SRaceObjInit
 {
     SRaceObjInit() { ConstructRaceObj(&g_game); }
+    ~SRaceObjInit() { reinterpret_cast<SFeLoaderData *>(&g_frontEnd)->m_buffer.~CFeStreamBuffer(); }
 } s_raceObjInit;
 
 // Globals of the race-object constructor's callees whose owners are not decompiled yet (placeholder names).

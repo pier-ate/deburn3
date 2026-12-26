@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 110 sections, 315 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 111 sections, 316 KB
 
 | # | Section | File |
 |---|---|---|
@@ -671,6 +671,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 652 | o1x: a vector that only inlined functions touch has late numbers; force the orders before hunting for numbers; give a global its own place in the address chains (2026-12-26) | this file |
 | 653 | p7x: what a `const float` in a header becomes, and what keeps LTCG from folding it (2026-12-26) | this file |
 | 654 | p8x: split objects made one typed object, and what that does to the functions (2026-12-26) | this file |
+| 655 | q1x: one address per float value: the first function compiled decides which (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3751,4 +3752,15 @@ g_statusTable 0x3F9CC0 (52 names), g_feFade 0x557880 (31). `tools/objcensus.py L
    support library defines (config/harness_objects.csv, not /GL) is not escaped: define it in the driver when the game takes its address (0x1AABD0 and g_tuningBank).
 5. What was wrong in a real link before (all MATCH in the harness): the loaders read lock entries that C_vt_003AAE48::V00 never filled (g_lsTexLocks, g_slotStateA/B/C, g_btvSizeA/B), the tuning reset cleared a table nobody read,
    Setup 0x21C20 wrote the save sizes into g_saveJob while the menus read two zero globals, g_app's debug flag 0x4A52B2 could never be set.
+## q1x: one address per float value: the first function compiled decides which (2026-12-26)
+
+Thirteen small vc71 /GL + /LTCG links (build/agent_q1x/pool.py, pool2.py) and the game's 798 values; numbers in [header-constants.md](header-constants.md) "q1x".
+
+1. LTCG gives every float value one address in the whole program. The first function it compiles that reads the value decides: by the name of a `const float`, it is that constant;
+   as a literal, it is the pool (`__real@`). All other readers follow, with literals and with constants of other files alike. `extern const` makes no difference.
+2. The order is that of the code generator: files from the last on the link line to the first, callees before callers. The callee's constant beats its caller's although the caller's
+   file is later; the constant an inline function reads is that of the first file that defines the inline.
+3. So a masked MATCH says nothing about it, and the address in the game says a lot: 0x384A80 (0.15, in app_006's constants) has to be read by name in the first function that
+   needs a 0.15, 0x3B168C (1.0) must be a literal there. `python tools/hdrlink.py measure DIR -v` lists the values our link reads from another place.
+4. The pool's copy can stand in a library's section when the library's object has the same literal: 64, 0.53125 and -8 are at 0x35BF1C, 0x35BEE0 and 0x35BF14, inside D3D.
 

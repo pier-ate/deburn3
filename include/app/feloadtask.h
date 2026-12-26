@@ -13,11 +13,24 @@
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
 
-// The packet-list object at CB3FrontEnd+0x264 (0x1C9600, this=ESI): releases what it holds.
+// The packet buffer at CB3FrontEnd+0x264: a bump allocator over a memory block, with an optional block of its own.
+// q1x: the class has a constructor and a destructor. The evidence: 0x18CBC0 has one as a local, whose failure exits call
+// Release twice (0x18CD57 by hand, 0x18CD5C the destructor); g_game's constructor 0x15790 stores the same three fields for the
+// member (g_game + 0x2D0CC); and g_game's atexit function 0x2CC1F0, the only one of the game's 13,958 start-up
+// functions, is the destructor of that member.
 struct CFeStreamBuffer
 {
+    char     m_used;                    // +0x00 set by the first request
+    char     m_pad01[3];
+    void    *m_buf;                     // +0x04 a block of its own, freed by Release
+    unsigned m_base;                    // +0x08
+    unsigned m_end;                     // +0x0C
+    unsigned m_cur;                     // +0x10
+    unsigned m_align;                   // +0x14 alignment of the last request
+
+    CFeStreamBuffer() { m_buf = 0; m_used = 0; m_align = 4; }
+    ~CFeStreamBuffer() { Release(); }
     void Release();                     // 0x001C9600 (this=ESI)
-    char m_pad[0x14];
 };
 
 struct SFeLoaderData
