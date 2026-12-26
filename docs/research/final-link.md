@@ -3336,9 +3336,9 @@ front of hud_008's (sparks.cpp); the UI paths stand on both sides of g_eventGrou
 **4. Fields that were globals of their own.** g_blendFrom1 and g_blendFrom3 (0x3F7174, 0x3F71D4) are `g_blendWaves[2].m_duration` and `[6].m_duration`. The harness cannot tell; the plan of the data blocks shows it, because two objects claim one address.
 
 **5. Two names for one table.** CGraphicsManager::Construct 0x3C8A0 reads nine font words as an array of three records; written with the six names it keeps one crossed `[base + index]` (about 280 forms). `#pragma comment(linker, "/alternatename:array=first
-word")` gives the array its place without a second object. The words must then stand in one file, in this order.
+word")` gives the array its place without a second object. The words must then stand in one file, in this order. **Wrong, see "q36x" 1**: it cost InitBlurEffects 0x2EF90 in every link.
 
-**6. A commutative sum that only the whole-program link crosses** (0xD2020: `a.m_events + a.m_crashes`): written as `int n = a.m_events; n += a.m_crashes;` both links load them in the game's order.
+**6. A commutative sum that only the whole-program link crosses** (0xD2020: `a.m_events + a.m_crashes`): written as `int n = a.m_events; n += a.m_crashes;` both links load them in the game's order. **Wrong, see "q36x" 2**: that form is the same tie.
 
 **7. In a harness, a constant can lie exactly at `table[-4]`.** 0xF8B90 reads `g_2dCorners[count - 4]`; when the object in front of the table ends 0x14 bytes later, the comparison says "addresses map inconsistently" although the instructions agree. Put
 an unused object of the same size in front (the .bss order is large ones last, then the hash of the name).
@@ -3460,5 +3460,36 @@ back the TU was "cached" while datacheck, argroles and the like read the other b
 **5. A start-up constant that other files read under a second name.** An alias needs the constant `extern`, and LTCG holds only a constant no other file can see in a register over a store. So it works for some
 (g_aiRiskScale = ai_014's krInvMoveTime; g_fe_571A54, g_fe_57198C, g_fe_5719D4 = C_vt_003AB500's krLabelPlace, krPulseRowOutAnchorX, krLeftRowsLeftX) and costs matches elsewhere (krRandomIntToUnit: 0x48C00, 0x4C390; krScreenBottomY / krScreenRight:
 0x53700, 39; relink q35b). There the second copy stays until the readers get the inline function that reads the constant. Same values, no effect in the game.
+
+## q36x: the fonts are three objects, a sum read through `this`, and a tie in a start-up function (2026-12-27)
+
+**1. When VC moves the load of a global in front of stores through pointers** (InitBlurEffects 0x2EF90, 39 in every link since q31x). The game loads four font words early, between the first stores into the manager. The nine words at 0x3E7B98 were tried as
+
+| form | 0x2EF90 harness | whole-program link |
+|---|---|---|
+| nine plain variables, one with an `/alternatename` array on top (q31x) | 0 | 39 |
+| an array of three records | 39 | 39 (q36a) |
+| one struct with three records as members | 39 | |
+| three struct objects, a function elsewhere takes `const SBitmapFont &` | 0 | 39 |
+| three struct objects, nobody takes an address | 0 | **0** (q36b) |
+
+So a load moves only when it is a member of a plain struct object (or a plain variable) AND no function of the program takes the object's address. A reference parameter of a `__forceinline` function counts as taking it, although the generated code has no
+address; so does an alias to an array. The harness of 0x2EF90 cannot show it, because the other function (0x3C8A0) is in another file: a function that matches in its harness and loses rows of early loads in the link is a question to every OTHER user of
+that global. include/render/bitmapfonts.h; `python tools/dllcmp.py 0x2EF90 InitBlurEffects RELINKDIR --game --mask`.
+
+CGraphicsManager::Construct 0x3C8A0 then has to take the words by value. The order inside `[base + index]` follows the numbers of the address temporaries, so it depends on forms far from the row: the null test inside the copy helper with a flag, a
+`CPackedTable *const &` on the copy and `const int &k = i;` in the second register loop (2 of 192 combinations of the last grid; about 2,500 forms in all).
+
+**2. A sum of two members of a global is a load-order tie; the same sum in a member function is none** (0xD2020: +0x194 and +0x198 of g_calculatedData). `g.a + g.b` and `int n = g.a; n += g.b;` are the same tie: crossed at 25 of 64 pads of the harness, and
+in two of the last links. `int NumAllEventsUnlocked() const { return m_numEventsUnlocked + m_numCrashesUnlocked; }` is right at all 64: read through a pointer the two loads are placed in the order written. The masked score is 0 either way; the operands have
+to be compared (final link, or the offsets of the relocations). The game probably had this function. Use it before any pad when a tie is between two members of one object.
+
+**3. The tie of start-up function 0x2BF270** (the table g_fe_419B90 of assets/vehiclelist.cpp: 0x49B or `&g_uiItems3EDE38` in EBP). 46 constants of three uses each compete for one register, the list goes through an unstable sort, and the function is right at
+6 of 64 harness pads. About 18 forms of the table do not change that. Start-up functions stand in no score, and the old start-up comparison pairs only the first 128 instructions, so every relink called such a setting proven.
+- `python tools/hdrlink.py startup DIR` compares every start-up function of a link whole, addresses masked (8 s, exit 1 on a difference).
+- tools/tiepads.py: rule `startup TU` in config/ties.csv. `auto` and `link` run that comparison after each relink, for ALL start-up functions, and a setting is proven only when it is empty.
+- Prediction: such a function depends on the chains of its 64 symbols alone. In the link they are first named by two objects, in the harness by others, so the harness row at 64 pads does not carry over. `learn_startup` rebuilds the link's distances in the
+  harness (one object per symbol, a pad of the right size in front of each) and tries all 64 chains, 11 s. For four finished links the prediction was the real state (two right, two wrong). No pad goes between its two objects.
+- Traces were kept under the folder's last name, so the links of two trees named `tiepads` shared one. A trace now names its folder.
 
 

@@ -102,6 +102,44 @@ class Solve(unittest.TestCase):
         self.assertEqual(T.runs([]), "none")
 
 
+class Startup(unittest.TestCase):
+    """(q36x) ties between constants of a start-up function"""
+    W = {"?a@@3PAUR@@A": -70, "?b@@3PAUR@@A": 0xFFFFFFFF - 72, "?c@@3PAUR@@A": -140}        # numbers as the compiler prints them, signed or not
+
+    def test_distances(self):
+        self.assertEqual(T.first_of(self.W), "?a@@3PAUR@@A")
+        self.assertEqual(T.distances(self.W), {"?a@@3PAUR@@A": 0, "?b@@3PAUR@@A": 3, "?c@@3PAUR@@A": 6})
+        self.assertEqual(T.distances({k: T.signed(n) - 9 for k, n in self.W.items()}), T.distances(self.W))      # a pad in front of all of them
+
+    def test_order_line(self):
+        """replayed as the linker numbers it: 3 numbers per symbol object, N + 2 per pad"""
+        dists = [T.distances(self.W), {"x": 0, "y": 0, "z": 1, "u": 5, "v": 63}]
+        for dist in dists:
+            for c in range(64):
+                at, got = 17 + 3, {}
+                for s, n in T.order_line(dist, c, 17):
+                    self.assertTrue(0 <= n <= 64)
+                    at -= 3 + (n + 2 if n else 0)
+                    got[s] = at & 63
+                self.assertEqual(got, {s: (c - d) & 63 for s, d in dist.items()})
+
+    def test_symbol_source(self):
+        self.assertIn("struct R { float a[10]; };\nR g_x[1];\n", T.symbol_source("?g_x@@3PAUR@@A"))
+
+    def test_tie(self):
+        t = T.StartTie("0x1", "g", -60, [2, 3], {4, 7})                  # chain 4 without a pad
+        self.assertEqual([t.under([]), t.under([(4, 1)]), t.under([(1, 2)]), t.under([(4, 3)])], [0, 1, 1, 0])
+        self.assertEqual([t.under([(8, 1)]), t.under([(2, 1), (9, 5)])], [0, 1])      # behind its objects: no effect
+        self.assertEqual([t.under([(4, 1), (6, 3)]), t.under([(4, 1), (7, 3)])], [0, 0])       # between them: not modelled, never taken
+        for s in T.solve([t]):
+            self.assertEqual(t.under(s), 1)
+
+    def test_rows(self):
+        self.assertFalse(set(T.startups()) & set(T.ties()))
+        for va, (tu, sym) in T.startups().items():
+            self.assertTrue(os.path.exists(os.path.join(T.ROOT, "src", tu + ".cpp")), va)
+
+
 class Unpad(unittest.TestCase):
     def test_padded_trace_is_taken_back(self):
         plain = dict(objects=["first", "x", "y", "z"], starts=[-2, -10, -50, -90], tables={"0x1": table("s", -12), "0x2": table("u", -95)})

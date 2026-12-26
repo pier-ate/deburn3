@@ -17,4 +17,4 @@ UNDEF 0x36EA4C kRwGuid36EA4C    # RenderWare's own GUID: comes with the code ext
 UNDEF g_k3B16A4 g_k3B16C0 g_k3B16E8 g_k3B1684 g_k3B1B54 g_k3B174C g_k3B16D0 g_k3B1B68  # pool constants
 
 # Fonts and their pictures (128 KB of the game's art inside .data): not written into the repository.
-UNDEF g_globalFontData g_fontTexDictGlobal g_smallFontData g_fontTexDict1 g_headFontData g_fontTexDict2   # game art (q31x: the nine words in front of it are in radialblur.cpp)
+UNDEF g_globalFontData g_fontTexDictGlobal g_smallFontData g_fontTexDict1 g_headFontData g_fontTexDict2   # game art (the nine words behind it are in radialblur.cpp: render/bitmapfonts.h)

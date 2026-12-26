@@ -50,6 +50,7 @@ inline float UnplacedConstants59(float r)
 #include "core/matrix.h"
 #include "core/vec2.h"
 #include "render/radialblur.h"
+#include "render/bitmapfonts.h"           // g_fontGlobal, g_fontSmall, g_fontHead
 #include "cg1/twod.h"                     // g_2dBoundTexture
 #include "world/environment.h"            // g_environment
 #include "track/texdict.h"
@@ -203,16 +204,6 @@ void CGraphicsManager::Func_2EE70()
     FreeViewSlot(base + 0x368);
 }
 
-struct CFont;
-// The three linked-in bitmap fonts: font, texture dictionary (a packed image) and the image's size (read by
-// CGraphicsManager::Construct 0x3C8A0). i9b: nine separate variables, not an array of structs: VC moves the load of a
-// plain global over stores through pointers, but leaves the load of an array / struct element where it is written.
-extern CFont    *g_globalFont;                                                  // 0x003E7B98
-extern CTexDict *g_globalFontDict;                                              // 0x003E7B9C
-extern CFont    *g_smallFont;                                                   // 0x003E7BA4
-extern CTexDict *g_smallFontDict;                                               // 0x003E7BA8
-extern CFont    *g_headFont;                                                    // 0x003E7BB0
-extern CTexDict *g_headFontDict;                                                // 0x003E7BB4
 extern const char *g_globalFontName;                                            // 0x003C84C8 "GlobalFont"
 extern const char *g_headFontName;                                              // 0x003C84CC "HeadFont"
 extern DWORD g_debugVertexShader;                                               // 0x00460764
@@ -285,6 +276,8 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
     FontEqualiseDigits(*slot);
 }
 
+// (q36x) The fonts are three plain struct objects whose address nobody takes (render/bitmapfonts.h); as a table, or with a reference to one of
+// them anywhere in the program, the four early font loads of 0x2EF90 stay where they are written (39). i9b's nine variables gave the same in the harness.
 // FUNCTION: 0x0002ef90 (m36x 16 -> 0, 15 builds, computed with tools/schedorder.py: which pointer each store goes through decides its aliases and so its
 // priority; plain C++. m29r 22 -> 16, plain C++: name by value, fonts through their own pointer, tune values group by group. Older history: 22; m8r unchanged, ~33 forms: a dead CVec2 aligns the frame (112), a dead plain struct 22, borders 30; m4b unchanged, 19 forms: 22-43;m2b unchanged, 9 forms; i9b 37 -> 22: the fonts are nine plain variables, not SFontSlot g_fontSlots[3]: the four early font
 // loads are then the game's. Left: the xorps in front of the four c0 stores, the font name's load three stores earlier, and
@@ -344,13 +337,13 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     ResetBlurScale((SBlurView *)(self + 0x1D0));
     ResetBlurScale((SBlurView *)(self + 0x270));
     CFont **fonts = v->fonts;               // m29r: through their own pointer the font stores stay behind the float stores
-    fonts[0] = g_globalFont;
+    fonts[0] = g_fontGlobal.font;
     ((SBlurEffectsView *)gm)->b49 = 0;      // m36x: another base than v: one successor more for the i38 stores
-    fonts[1] = g_headFont;
-    fonts[2] = g_smallFont;
-    LoadBlurFont(&v->fonts[0], g_globalFontDict, g_globalFontName);
-    LoadBlurFont(&v->fonts[1], g_headFontDict, g_headFontName);
-    LoadBlurFont(&v->fonts[2], g_smallFontDict, "SmallFont");
+    fonts[1] = g_fontHead.font;
+    fonts[2] = g_fontSmall.font;
+    LoadBlurFont(&v->fonts[0], g_fontGlobal.dict, g_globalFontName);
+    LoadBlurFont(&v->fonts[1], g_fontHead.dict, g_headFontName);
+    LoadBlurFont(&v->fonts[2], g_fontSmall.dict, "SmallFont");
     SetBlurTimes(v);
     gm_0->SetView(0);
     *(float *)(self + 0x37C) = -1.0f;

@@ -1,5 +1,6 @@
 # Functions whose whole-program form has a load-order tie: two loads (or terms of a sum) of one priority whose order follows symbol numbers (tools/tiepads.py)
 # rule: a<b = variable piece a must get the lower live-range number (hex symbol numbers inside the function, a.1 = its second piece); several = all of them
+# rule `startup TU` (q36x): the start-up function at va, made by TU; its tie is between constants. symbol = the first part of the names of the globals it depends on
 va,symbol,rule,note
 0x2AEA0,?ReceiveSnapshot@@,2a<28,g_snapshot alone (k2x)
 0x303D0,?DrawModelAtLod@@,,no pair of first numbers explains its harness row (bad at 8 of 64 pads); good in every link so far
@@ -13,3 +14,4 @@ va,symbol,rule,note
 0xF31E0,?DrawGlobe@@,29<21,
 0x112E70,?Func_112E70@@,5<1,
 0x1B64E0,?UpdateUsers@CXNetLink@@,1<2,its two resource names
+0x2BF270,?g_uiItems,startup assets/vehiclelist,start-up function of g_fe_419B90: &g_uiItems3EDE38 or 0x49B in EBP; symbol = first part of the names of its symbols (q36x)

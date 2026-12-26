@@ -25,6 +25,3 @@
 0x550c15 0x550c16 0x55cb81-0x55cb84     # flags in g_widgetMgr / g_screenMgr in front of a vtable pointer
 0x571db6        # g_feTextBoxParams
 0x4d53bd-0x4d53c0 0x55927d-0x559280     # flags in g_game and g_feFade
-
-# Fonts and their pictures: the game's art, not in the repository (config/xcuvals_ignore.txt).
-0x3e7b98-0x3e7bbc       # g_resourceImages and the three fonts

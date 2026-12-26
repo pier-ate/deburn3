@@ -49,6 +49,10 @@ struct CB3ProfileCalculatedData : SProfileUnlocks
     int   m_numCompleted;               // +0x1F8 events with a medal
     SRegionCount m_medalsByKind[6];     // +0x1FC [2 * region] race events, [2 * region + 1] crash events
     int   m_numHeadlines;               // +0x274 set flags of m_headlineDone
+
+    // Open race and crash events together. (q36x: read through `this` the two loads have a fixed order. A sum of two members named
+    // directly is a load-order tie: 0xD2020 crossed them at 25 of 64 symbol pads.)
+    int NumAllEventsUnlocked() const { return m_numEventsUnlocked + m_numCrashesUnlocked; }
 };
 typedef char CheckSize_CB3ProfileCalculatedData[sizeof(CB3ProfileCalculatedData) == 0x278 ? 1 : -1];
 

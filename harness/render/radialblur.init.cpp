@@ -8,9 +8,7 @@ static void (*volatile g_initFp)();
 static volatile int g_initSink;
 static const void *volatile g_initSinkP;
 
-struct CFont;
-extern CFont *g_globalFont, *g_smallFont, *g_headFont;                  // q31x: radialblur.cpp has them
-extern CTexDict *g_globalFontDict, *g_smallFontDict, *g_headFontDict;
+#include "render/bitmapfonts.h"         // the fonts themselves: radialblur.cpp (q36x)
 DWORD g_blurVSProgram[4];
 extern const char *g_globalFontName;
 extern const char *g_headFontName;
@@ -34,12 +32,12 @@ static struct FontSlotsInit
 {
     FontSlotsInit()
     {
-        g_globalFont = (CFont *)g_fontSrc;
-        g_globalFontDict = (CTexDict *)g_fontSrc;
-        g_smallFont = (CFont *)g_fontSrc;
-        g_smallFontDict = (CTexDict *)g_fontSrc;
-        g_headFont = (CFont *)g_fontSrc;
-        g_headFontDict = (CTexDict *)g_fontSrc;
+        g_fontGlobal.font = (CFont *)g_fontSrc;
+        g_fontGlobal.dict = (CTexDict *)g_fontSrc;
+        g_fontSmall.font = (CFont *)g_fontSrc;
+        g_fontSmall.dict = (CTexDict *)g_fontSrc;
+        g_fontHead.font = (CFont *)g_fontSrc;
+        g_fontHead.dict = (CTexDict *)g_fontSrc;
         g_blurVSProgram[0] = (DWORD)g_fontSrc;
     }
 } g_fontSlotsInit;

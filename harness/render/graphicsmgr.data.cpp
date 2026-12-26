@@ -2,6 +2,7 @@
 // under /FORCE:UNRESOLVED, which cost 164 points of its score (tools/foldaudit.py).
 #include <xtl.h>
 #include "render/graphicsmgr.h"
+#include "render/bitmapfonts.h"
 #include "cg1/spheretree.h"
 #include "game/locks.h"
 #include "core/conv.h"
@@ -10,9 +11,8 @@
 struct SCubeProbe;
 extern int            g_rasterExtOffset;
 int            g_rasterExtOffset;
-// The font table (render/radialblur.cpp). q31x: the shaders are in graphicsmgr.cpp itself.
-struct SResourceImage { void *table; unsigned size; void *nextFont; };
-SResourceImage g_resourceImages[3];
+// The fonts (render/radialblur.cpp). q31x: the shaders are in graphicsmgr.cpp itself.
+SBitmapFont g_fontGlobal, g_fontSmall, g_fontHead;
 
 static void (*volatile g_gdFp)();
 static void *volatile g_gdSink[3];

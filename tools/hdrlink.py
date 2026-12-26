@@ -9,7 +9,9 @@ usage:
   python tools/hdrlink.py measure DIR [-v] [--json F]   a finished ltcgfull / relink / finallink directory against the XBE: start-up
                                                         functions per file (code, order), .bss order and offsets, const runs, which copy
                                                         of a constant the code reads
-  python tools/hdrlink.py final DIR                     after finallink.py --own-inits --data-redirect and finaldiff.py: our start-up functions
+  python tools/hdrlink.py startup DIR                   (q36x) every start-up function of a link compared whole with the game's, addresses
+                                                        masked; exit 1 if one differs (tools/tiepads.py asks the same)
+  python tools/hdrlink.py final DIR                   after finallink.py --own-inits --data-redirect and finaldiff.py: our start-up functions
                                                         byte by byte, and what the functions with moved data addresses read
 
 In the final link (tools/finallink.py --own-inits) init_plan() finds which of the game's start-up functions our objects produce; only the
@@ -263,6 +265,46 @@ class Startup:
                 self.pairs[a + i] = lo + j
             mine = {j for j in self.per.get(tu, ()) if j is not None}
             self.header |= {a + i for i in range(len(B)) if self.pairs.get(a + i) in mine}
+
+
+def startup_text(rd, va, lo, hi):
+    """The instructions of a start-up function up to its ret, addresses inside the image [lo, hi) masked; other numbers (float bits too) stay."""
+    import capstone
+    md, out, n = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32), [], 0x100
+    word = re.compile(r"0x[0-9a-f]+")
+    while True:
+        out = []
+        for q in md.disasm(rd(va, n), va):
+            out.append(q.mnemonic + " " + word.sub(lambda m: "A" if lo <= int(m.group(), 16) < hi else m.group(), q.op_str))
+            if q.mnemonic in ("ret", "jmp"):
+                return out
+        if n >= 0x8000:
+            return out
+        n *= 4
+
+
+def startup_wrong(d):
+    """[(tu, game address, our address or None, first differing instruction)] of the start-up functions of a link that are not the game's, compared whole
+    (q36x). The pairing itself stops at 128 instructions: it calls 0x2BF270 (615 of them) equal when the link has crossed two registers in it."""
+    img = image_of(d)
+    files = link_files(snapshot_order(d))
+    S, out = Startup(img, files), []
+    top = max(a + len(c) for _s, a, c in img.secs)
+    for tu, row in files:
+        if tu not in S.game:
+            continue
+        a, b = S.G.seg[int(row["segment"])]
+        for q in range(a, b + 1):
+            va = S.G.tab[q]
+            if q not in S.pairs:
+                out.append((tu, va, None, "missing"))
+                continue
+            ours = img.xcu[S.pairs[q]]
+            x, y = startup_text(S.G.rd, va, 0x10000, 0x780000), startup_text(img.rd, ours, img.base, top)
+            if x != y:
+                k = next((i for i, (p, r) in enumerate(zip(x, y)) if p != r), min(len(x), len(y)))
+                out.append((tu, va, ours, "instruction %d: %s | ours %s" % (k, (x + ["-"])[k] if k <= len(x) else "-", (y + ["-"])[k] if k <= len(y) else "-")))
+    return out
 
 
 def measure(d, verbose=False):
@@ -575,6 +617,12 @@ def main():
                 json.dump(r, f, indent=1)
     elif len(a) == 2 and a[0] == "final":
         final(a[1])
+    elif len(a) == 2 and a[0] == "startup":
+        bad = startup_wrong(a[1])
+        for tu, va, ours, why in bad:
+            print("%#x %s ours %s: %s" % (va, tu, "%#x" % ours if ours else "-", why))
+        print("%d start-up functions are not the game's" % len(bad))
+        raise SystemExit(bool(bad))
     else:
         raise SystemExit(__doc__)
 

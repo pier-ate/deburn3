@@ -34,6 +34,7 @@ const float krGraphicsScale = 0.75f;                                    // no re
 #include "cg1/spheretree.h"             // CPackedTable
 #include "game/locks.h"                 // CLock
 #include "cg1/rendertarget.h"           // CRenderTarget
+#include "render/bitmapfonts.h"         // g_fontGlobal, g_fontSmall, g_fontHead
 #include <math.h>
 
 // The file's own constants, in the game's order (row 77 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
@@ -91,19 +92,8 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm);   // 0x2EF90 (render/radia
 void __stdcall InitCubeProbe(SCubeProbe *probe);         // 0x40B90 (render/water.h)
 void Reset2DRenderState();                               // 0x1BF760 (cg1/twod.h, which clashes with <xtl.h>)
 
-// The packed images of the three linked-in fonts (radialblur.cpp). Construct copies them, back to back, into the block of the lock at
-// 0x3FA64C and registers each resource header of the .data copy against the data of the copied one.
-// (q31x) They are the words g_globalFontDict, g_globalFontDictSize, g_smallFont .. g_headFontDictSize one behind the other (global, small,
-// head font). Construct matches only when it reads them as an array (as six names: one row left in 280 forms), so the array is a second
-// name for the first of them.
-struct SResourceImage
-{
-    CPackedTable *table;
-    unsigned      size;
-    void         *nextFont;
-};
-extern SResourceImage g_resourceImages[3];               // 0x003E7B9C
-#pragma comment(linker, "/alternatename:?g_resourceImages@@3PAUSResourceImage@@A=?g_globalFontDict@@3PAUCTexDict@@A")
+// The packed images of the three linked-in fonts (render/bitmapfonts.h). Construct copies them, back to back, into the block of the
+// lock at 0x3FA64C and registers each resource header of the .data copy against the data of the copied one.
 extern int            g_rasterExtOffset;                 // 0x00759288 RwRaster plugin offset of the target link
 D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8
 
@@ -143,11 +133,14 @@ static __forceinline void FixupInline(CPackedTable *t)
 }
 
 // Copies one packed image to `dst`, fixes up both tables and registers the resources (all inlined in 0x3C8A0).
-// The game calls Fixup out of line for the first image and expands it for the other two, so there are two helpers.
-static __forceinline void CopyFirstResourceImage(const SResourceImage &img, char *&dst)
+// The game calls Fixup out of line for the first image and expands it for the other two, so there are two helpers. (q36x) They take the
+// words by value: a reference to a font takes its address, and InitBlurEffects 0x2EF90 then no longer moves its loads over stores in the
+// whole-program link. The order inside `[entries + offset]` follows the numbers of the address temporaries: it needs the null test inside
+// the helper (only the small font has one), the `const &` on `copy` and the second `const int &k`.
+static __forceinline void CopyFirstResourceImage(CTexDict *dict, unsigned size, char *&dst)
 {
-    CPackedTable *src = img.table;
-    memcpy(dst, src, img.size);
+    CPackedTable *src = (CPackedTable *)dict;
+    memcpy(dst, src, size);
     CPackedTable *&copy = (CPackedTable *&)dst;
     src->Fixup();
     copy->Fixup();
@@ -155,19 +148,23 @@ static __forceinline void CopyFirstResourceImage(const SResourceImage &img, char
         const SPackedEntry &entry = src->m_entries[i];
         D3DResource_Register((D3DResource *)entry.m_data, copy->m_entries[i].m_data);
     }
-    dst += img.size;
+    dst += size;
 }
 
-static __forceinline void CopyResourceImage(const SResourceImage &img, char *&dst)
+static __forceinline void CopyResourceImage(CTexDict *dict, unsigned size, char *&dst, bool optional = false)
 {
-    CPackedTable *src = img.table;
-    memcpy(dst, src, img.size);
-    CPackedTable *&copy = (CPackedTable *&)dst;
+    if (optional && !dict)
+        return;
+    CPackedTable *src = (CPackedTable *)dict;
+    memcpy(dst, src, size);
+    CPackedTable *const &copy = (CPackedTable *&)dst;
     FixupInline(src);
     FixupInline(copy);
-    for (int i = 0; i < src->m_count; i++)
-        D3DResource_Register((D3DResource *)src->m_entries[i].m_data, copy->m_entries[i].m_data);
-    dst += img.size;
+    for (int i = 0; i < src->m_count; i++) {
+        const int &k = i;
+        D3DResource_Register((D3DResource *)src->m_entries[k].m_data, copy->m_entries[k].m_data);
+    }
+    dst += size;
 }
 
 #define GM_FIELD(off) (reinterpret_cast<DWORD *>(reinterpret_cast<char *>(this) + (off)))
@@ -195,10 +192,9 @@ void CGraphicsManager::Construct()
     CreateBlurTargets(this);
 
     char *block = (char *)TryAcquireInline(g_statusTable.m_lock1D, g_statusTable.mode);
-    CopyFirstResourceImage(g_resourceImages[0], block);     // the global font's textures
-    CopyResourceImage(g_resourceImages[2], block);          // the headline font's
-    if (g_resourceImages[1].table)
-        CopyResourceImage(g_resourceImages[1], block);      // the small font's
+    CopyFirstResourceImage(g_fontGlobal.dict, g_fontGlobal.size, block);
+    CopyResourceImage(g_fontHead.dict, g_fontHead.size, block);
+    CopyResourceImage(g_fontSmall.dict, g_fontSmall.size, block, true);
 
     InitBlurEffects(this);
     GM_VS(g_vsDecl387558, g_vs3E7D58, 0x3D0);
