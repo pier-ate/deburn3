@@ -162,6 +162,9 @@ public:
     char           m_567[0x5f4 - 0x567];
     int            m_state;             // +0x5F4
     MATCH_VOLATILE int m_mode;          // +0x5F8 (must stay volatile: 0x154110 and 0x153F80 read it again after every store)
+    int            m_5fc;               // +0x5FC 3 and 4 let the DJ talk in the menus
+    char           m_600[0x62D - 0x600];
+    bool           m_djDone;            // +0x62D the DJ has talked for this track in the menus
 };
 
 #define g_musicPlayer IN_OBJECT(g_soundMgr, 0x62d8, CMusicPlayer *)  // 0x004115E8

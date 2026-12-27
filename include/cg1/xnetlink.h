@@ -86,7 +86,7 @@ public:
     char        m_addrText[0x10];       // +0x1C "a.b.c.d"
     int         m_2c[4];                // +0x2C
     SendHook    m_sendHook;             // +0x3C
-    bool        m_40;                   // +0x40
+    bool        m_40;                   // +0x40 set by CNetSession once Connect is done
     char        m_pad41[3];
     XNKID       m_keyId;                // +0x44 registered with XNetRegisterKey
     XNKEY       m_key;                  // +0x4C
