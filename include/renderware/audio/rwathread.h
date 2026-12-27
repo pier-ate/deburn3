@@ -27,9 +27,9 @@ HANDLE    *_rwaSemaphoreCreate(HANDLE *semaphore, LONG count, LONG maximum);
 /* TRUE = taken */
 // EXTERN: 0x00204650
 RwBool     _rwaSemaphoreTryWait(HANDLE *semaphore);
-/* nobody calls it: the one thread there is has its values in a table (0x41CC4C) */
+/* called for the WMA source's thread (0x20EF80), which tests the result: thread */
 // EXTERN: 0x00204670
-void       _rwaThreadInitialize(RwaThread *thread, RwaThreadFn function, RwInt32 priority, RwUInt32 stackSize);
+RwaThread *_rwaThreadInitialize(RwaThread *thread, RwaThreadFn function, RwInt32 priority, RwUInt32 stackSize);
 /* NULL = failed */
 // EXTERN: 0x002046D0
 RwaThread *_rwaThreadStart(RwaThread *thread, void *data);

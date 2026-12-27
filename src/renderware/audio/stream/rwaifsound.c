@@ -6,11 +6,8 @@
 #include "renderware/audio/rwasound.h"
 #include "renderware/audio/rwauuid.h"
 
-/* two more types of core/rwatype.c: reals with limits, 0 .. 1 (0x3C1DE4) and -1 .. 1 (0x3C1DE0) */
-// GLOBAL: 0x0036DFA0
-extern const RwUUID rwaUUIDTypeUnitReal;
-// GLOBAL: 0x0036DFB0
-extern const RwUUID rwaUUIDTypeSignedUnitReal;
+/* Volume, pan, send level and the priorities have 8-bit types here (rwatype.c registers them with one byte, 0..255 and -128..127), but the
+   sound's own tables say real, and its functions take a real of 0..1 or -1..1. */
 
 const RwUUID rwaUUIDSoundInterface         = {0xFEA8D181, 0x313E, 0x49EC, {0xB0, 0x8A, 0x21, 0x1F, 0x39, 0x76, 0x57, 0x66}};
 const RwUUID rwaUUIDSoundSetPriority       = {0xE0F2299D, 0x47B3, 0x4280, {0xB3, 0xCF, 0xB5, 0xEA, 0xB5, 0x04, 0x42, 0xE4}};
@@ -20,8 +17,8 @@ const RwUUID rwaUUIDSoundGetPriorityWeight = {0x29FBA217, 0x7B15, 0x49FE, {0x90,
 
 // GLOBAL: 0x003C2CC8
 static RwaInterfaceAttribute soundSetTable[] = {
-    RWAINTERFACEROW(rwaUUIDSoundSetPriority, rwaUUIDTypeUnitReal),
-    RWAINTERFACEROW(rwaUUIDSoundSetPriorityWeight, rwaUUIDTypeUnitReal),
+    RWAINTERFACEROW(rwaUUIDSoundSetPriority, rwaUUIDTypeUInt8),
+    RWAINTERFACEROW(rwaUUIDSoundSetPriorityWeight, rwaUUIDTypeUInt8),
     RWAINTERFACEROW(rwaUUIDVoiceSetPosition, rwaUUIDTypeV3d),
     RWAINTERFACEROW(rwaUUIDVoiceSetVelocity, rwaUUIDTypeV3d),
     RWAINTERFACEROW(rwaUUIDVoiceSetUp, rwaUUIDTypeV3d),
@@ -29,20 +26,20 @@ static RwaInterfaceAttribute soundSetTable[] = {
     RWAINTERFACEROW(rwaUUIDVoiceSetMinDistance, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceSetMaxDistance, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceSetFrequency, rwaUUIDTypeReal),
-    RWAINTERFACEROW(rwaUUIDVoiceSetVolume, rwaUUIDTypeUnitReal),
+    RWAINTERFACEROW(rwaUUIDVoiceSetVolume, rwaUUIDTypeUInt8),
     RWAINTERFACEROW(rwaUUIDVoiceSetPlaying, rwaUUIDTypeBool),
     RWAINTERFACEROW(rwaUUIDVoiceSetPlayPosition, rwaUUIDTypeUInt32),
     RWAINTERFACEROW(rwaUUIDVoiceSetLooped, rwaUUIDTypeBool),
     RWAINTERFACEROW(rwaUUIDVoiceSetWave, rwaUUIDTypePointer),
-    RWAINTERFACEROW(rwaUUIDVoiceSetPan, rwaUUIDTypeSignedUnitReal),
-    RWAINTERFACEROW(rwaUUIDVoiceSetSendLevel, rwaUUIDTypeUnitReal),
+    RWAINTERFACEROW(rwaUUIDVoiceSetPan, rwaUUIDTypeInt8),
+    RWAINTERFACEROW(rwaUUIDVoiceSetSendLevel, rwaUUIDTypeUInt8),
     RWAINTERFACEROW(rwaUUIDVoiceSetOutput, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x003C2E20
 static RwaInterfaceAttribute soundGetTable[] = {
-    RWAINTERFACEROW(rwaUUIDSoundGetPriority, rwaUUIDTypeUnitReal),
-    RWAINTERFACEROW(rwaUUIDSoundGetPriorityWeight, rwaUUIDTypeUnitReal),
+    RWAINTERFACEROW(rwaUUIDSoundGetPriority, rwaUUIDTypeUInt8),
+    RWAINTERFACEROW(rwaUUIDSoundGetPriorityWeight, rwaUUIDTypeUInt8),
     RWAINTERFACEROW(rwaUUIDVoiceGetPosition, rwaUUIDTypeV3d),
     RWAINTERFACEROW(rwaUUIDVoiceGetVelocity, rwaUUIDTypeV3d),
     RWAINTERFACEROW(rwaUUIDVoiceGetUp, rwaUUIDTypeV3d),
@@ -50,14 +47,14 @@ static RwaInterfaceAttribute soundGetTable[] = {
     RWAINTERFACEROW(rwaUUIDVoiceGetMinDistance, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceGetMaxDistance, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceGetFrequency, rwaUUIDTypeReal),
-    RWAINTERFACEROW(rwaUUIDVoiceGetVolume, rwaUUIDTypeUnitReal),
+    RWAINTERFACEROW(rwaUUIDVoiceGetVolume, rwaUUIDTypeUInt8),
     RWAINTERFACEROW(rwaUUIDVoiceGetPlaying, rwaUUIDTypeBool),
     RWAINTERFACEROW(rwaUUIDVoiceGetPlayPosition, rwaUUIDTypeUInt32),
     RWAINTERFACEROW(rwaUUIDVoiceGetLooped, rwaUUIDTypeBool),
     RWAINTERFACEROW(rwaUUIDVoiceGetWave, rwaUUIDTypePointer),
-    RWAINTERFACEROW(rwaUUIDVoiceGetPan, rwaUUIDTypeSignedUnitReal),
+    RWAINTERFACEROW(rwaUUIDVoiceGetPan, rwaUUIDTypeInt8),
     RWAINTERFACEROW(rwaUUIDVoiceGetState, rwaUUIDTypeBool),
-    RWAINTERFACEROW(rwaUUIDVoiceGetSendLevel, rwaUUIDTypeUnitReal),
+    RWAINTERFACEROW(rwaUUIDVoiceGetSendLevel, rwaUUIDTypeUInt8),
     RWAINTERFACEROW(rwaUUIDVoiceGetOutput, rwaUUIDTypePointer),
 };
 

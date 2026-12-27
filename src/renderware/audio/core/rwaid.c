@@ -82,24 +82,14 @@ const RwUUID *_rwaUUIDCopy(const RwUUID *src, RwUUID *dst, RwBool swapEndian)
 /* The game's own mistake: the test for the second string has <= 'A' where the one for the first has >= 'A', so capital letters of the
    second string are not masked (which changes nothing) and digits are (which makes '0' .. '9' of b differ from those of a). */
 // FUNCTION: 0x001FE420
-// NONMATCHING: 86 bytes for 83, 16 rows: the game keeps a in edx and b in esi and copies the first character al -> cl.
-// Tried: one macro for both characters, one variable for both, two (rwa1).
 RwInt32 _rwaStrnicmp(const RwChar *a, const RwChar *b, RwInt32 n)
 {
     do {
-        RwChar c, ca;
+        RwChar ca = ((*a >= 'a' || *a >= 'A') && (*a <= 'z' || *a <= 'Z')) ? (RwChar)(*a & 0xDF) : *a;
+        RwChar cb = ((*b >= 'a' || *b <= 'A') && (*b <= 'z' || *b <= 'Z')) ? (RwChar)(*b & 0xDF) : *b;
 
-        c = *a;
-        if ((c >= 'a' || c >= 'A') && (c <= 'z' || c <= 'Z')) {
-            c &= 0xDF;
-        }
-        ca = c;
-        c = *b;
-        if ((c >= 'a' || c <= 'A') && (c <= 'z' || c <= 'Z')) {
-            c &= 0xDF;
-        }
-        if (ca != c) {
-            return ca - c;
+        if (ca != cb) {
+            return ca - cb;
         }
         a++;
         b++;

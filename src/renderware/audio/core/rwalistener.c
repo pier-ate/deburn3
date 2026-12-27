@@ -3,6 +3,7 @@
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */
+// RWMATCH-FLAGS: /O2 /Ob1 /G6
 #include "renderware/audio/rwalistener.h"
 #include "renderware/audio/rwauuid.h"
 
@@ -167,7 +168,8 @@ void *_rwaListenerGetUp(RwaObject *object, RwInt32 index, void *value)
 }
 
 // FUNCTION: 0x001F7440
-// NONMATCHING: 12 rows, order of factors and scheduling; see ListenerSetUp (rwa1)
+// NONMATCHING: 12 rows, order of factors and scheduling; see ListenerSetUp (rwa1). Tried: nine forms of the product (macros, inline functions,
+// a vector for the result), the copy through a pointer or the member, dirty before or behind it, 270 forms; 20 sets of compiler flags (rwaA).
 static void *ListenerSetAt(RwaObject *object, RwInt32 index, void *value)
 {
     RwaListener *listener = (RwaListener *)object;

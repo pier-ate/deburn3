@@ -50,9 +50,7 @@ static RwBool ObjectFlagsCallBack(RwaObject *object, void *data)
 }
 
 // FUNCTION: 0x001F5B10
-// NONMATCHING: 12 rows. The game passes cls on the stack (ours in esi) and reuses eax for the second array; ours loads numGet first.
-// Tried: order of the parameters, one or two counters, their types, one pointer for both arrays, blocks: 600 combinations (rwa1).
-static void ObjectInitialize(RwaObject *object, RwaClass *cls, RwUInt32 offset, RwUInt32 flags)
+static void ObjectInitialize(RwaObject *object, RwaClass *cls, RwUInt32 flags, RwUInt32 offset)
 {
     object->cls = cls;
     object->flags = flags;
@@ -75,8 +73,7 @@ static void ObjectInitialize(RwaObject *object, RwaClass *cls, RwUInt32 offset, 
         getPin = pins->getPins;
         n = cls->attributes->numGet;
         for (i = 0; i < n; i++) {
-            rwLinkListInitialize(&getPin->connections);
-            getPin++;
+            rwLinkListInitialize(&getPin[i].connections);
         }
     }
     if (object->flags & rwaOBJECTFLAGUSERWORD) {
@@ -306,7 +303,6 @@ void _rwaObjectClose(void)
 }
 
 // FUNCTION: 0x001F6050
-// NONMATCHING: esi and edi change places; probably only because of ObjectInitialize, whose parameters go in other registers (rwa1)
 RwaObject *RwaObjectCreate(RwaClass *cls, RwaObject *parent, RwUInt32 flags, void *params, RwaObjectAllocFn alloc, void *data)
 {
     RwaObject *object;
@@ -356,7 +352,7 @@ RwaObject *RwaObjectCreate(RwaClass *cls, RwaObject *parent, RwUInt32 flags, voi
         }
     }
     object->parent = parent;
-    ObjectInitialize(object, cls, offset, flags);
+    ObjectInitialize(object, cls, flags, offset);
     if (rootObject) {
         rwLinkListAddLLLink(&parent->children, &object->sibling);
     }

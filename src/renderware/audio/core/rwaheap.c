@@ -26,45 +26,46 @@ RwBool _rwaHeapOpen(void)
     return FALSE;
 }
 
-/* the place of an entry of size bytes behind entry, or NULL if the next entry is too near */
-static __inline RwaHeapEntry *EntryFit(RwaHeapEntry *entry, RwUInt32 size, RwUInt32 alignment)
-{
-    RwUInt32 end = (RwUInt32)entry + entry->size;
-    RwUInt32 place;
-
-    if ((RwUInt32)entry->next - entry->size - (RwUInt32)entry - sizeof(RwaHeapEntry) < size) {
-        return NULL;
-    }
-    place = ((end + 2 * sizeof(RwaHeapEntry) + alignment - 1) & ~(alignment - 1)) - sizeof(RwaHeapEntry);
-    if (place + size > (RwUInt32)entry->next || place < end + sizeof(RwaHeapEntry)) {
-        return NULL;
-    }
-    return (RwaHeapEntry *)place;
-}
-
 // FUNCTION: 0x001FE590
-// NONMATCHING: 137 bytes for 139, 58 rows: other registers throughout, the same operations (rwa1)
+// NONMATCHING: 137 bytes for 139, 56 rows: the same operations and jumps, but nearly every value in another register. place ranks too high:
+// it takes eax first, in the game ecx after a temporary; `rwtrace.py --keys place-100` leaves 28 rows. Tried: the search as a function that
+// returns the place, the test of one entry as a function, cur->size and cur->next with and without a local, about 450 forms (rwaA).
 void *_rwaHeapPageAlloc(RwaHeapPage *page, RwUInt32 size, RwUInt32 alignment)
 {
     RwaHeapEntry *cur = page->first;
+    RwaHeapEntry *entry;
+    RwUInt32      needed = size + sizeof(RwaHeapEntry);
 
+    /* the first place behind an entry where the next one is far enough away */
     do {
-        RwaHeapEntry *entry = EntryFit(cur, size + sizeof(RwaHeapEntry), alignment);
+        RwaHeapEntry *next = cur->next;
 
-        if (entry) {
-            entry->prev = cur;
-            entry->next = cur->next;
-            if (entry->next != page->end) {
-                entry->next->prev = entry;
+        if ((RwUInt32)next - cur->size - (RwUInt32)cur - sizeof(RwaHeapEntry) >= needed) {
+            RwUInt32 end = (RwUInt32)cur + cur->size;
+            RwUInt32 place = ((end + 2 * sizeof(RwaHeapEntry) + alignment - 1) & ~(alignment - 1)) - sizeof(RwaHeapEntry);
+
+            if (place + needed <= (RwUInt32)next && place >= end + sizeof(RwaHeapEntry)) {
+                entry = (RwaHeapEntry *)place;
+                goto found;
             }
-            if (entry->prev != page->end) {
-                entry->prev->next = entry;
-            }
-            entry->size = size;
-            return entry + 1;
         }
-        cur = cur->next;
+        cur = next;
     } while (cur != page->end);
+    entry = NULL;
+
+found:
+    if (entry) {
+        entry->prev = cur;
+        entry->next = cur->next;
+        if (entry->next != page->end) {
+            entry->next->prev = entry;
+        }
+        if (entry->prev != page->end) {
+            entry->prev->next = entry;
+        }
+        entry->size = size;
+        return entry + 1;
+    }
     return NULL;
 }
 
@@ -121,17 +122,18 @@ void RwaHeapDestroy(RwaHeap *heap)
 }
 
 // FUNCTION: 0x001FE710
-// NONMATCHING: 93 bytes for 89, 11 rows: the game goes from the loop straight to the return when a page had room.
-// Tried: 20 forms of the loop and of what follows (rwa1).
 void *RwaHeapAlloc(RwaHeap *heap, RwUInt32 size)
 {
     RwLLLink    *cur = rwLinkListGetFirstLLLink(&heap->pages);
     void        *mem = NULL;
     RwaHeapPage *page;
 
-    while (cur != rwLinkListGetTerminator(&heap->pages) && !mem) {
+    while (cur != rwLinkListGetTerminator(&heap->pages)) {
         mem = _rwaHeapPageAlloc((RwaHeapPage *)cur, size, heap->alignment);
         cur = rwLLLinkGetNext(cur);
+        if (mem) {
+            break;
+        }
     }
     if (!mem) {
         page = HeapPageCreate(heap);

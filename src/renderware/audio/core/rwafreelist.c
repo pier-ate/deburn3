@@ -19,8 +19,44 @@ static RwBool freeListsOpen = 0;
 // GLOBAL: 0x0041C5B8
 static RwaFreeList *freeListFreeList = 0;
 
+/* a free entry of the eight that byte i of the bitmap stands for */
+static __forceinline void *ByteAlloc(RwaFreeList *fl, RwLLLink *block, RwUInt32 bitmapSize, RwUInt32 i, RwUInt32 *entriesLeft)
+{
+    RwUInt8 *bitmap = (RwUInt8 *)(block + 1);
+    RwUInt8  bits = bitmap[i];
+    RwUInt32 j;
+
+    if (bits != 0xFF) {
+        for (j = 0; j < 8 && *entriesLeft > 0; j++, (*entriesLeft)--) {
+            RwUInt8 mask = (RwUInt8)(0x80 >> j);
+
+            if (!(bits & mask)) {
+                bitmap[i] = (RwUInt8)(bits | mask);
+                return (void *)(rwaFREELISTFIRSTENTRY(fl, block, bitmapSize) + (i * 8 + j) * fl->entrySize);
+            }
+        }
+    } else {
+        *entriesLeft -= 8;
+    }
+    return NULL;
+}
+
+/* a free entry of the block */
+static __forceinline void *BlockAlloc(RwaFreeList *fl, RwLLLink *block, RwUInt32 bitmapSize)
+{
+    RwUInt32 entriesLeft = fl->entriesPerBlock;
+    RwUInt32 i;
+    void    *entry = NULL;
+
+    for (i = 0; i < bitmapSize && !entry; i++) {
+        entry = ByteAlloc(fl, block, bitmapSize, i, &entriesLeft);
+    }
+    return entry;
+}
+
 // FUNCTION: 0x001FE900
-// NONMATCHING: 299 bytes for 291, 101 rows: registers and stack slots; compare bamemory.c's RwFreeListAlloc, which matches (rwa1)
+// NONMATCHING: 282 bytes for 291, 51 rows: the game keeps bitmapSize in ebx outside the inner loops and on the stack inside, and tests
+// entry right after it is computed. The two small functions are a guess: written in place 87 to 101 rows, with them 51 (rwaA).
 void *RwaFreeListAlloc(RwaFreeList *fl, RwUInt32 hint)
 {
     RwUInt32  bitmapSize = fl->heapSize;
@@ -28,27 +64,7 @@ void *RwaFreeListAlloc(RwaFreeList *fl, RwUInt32 hint)
     void     *entry = NULL;
 
     while (cur != rwLinkListGetTerminator(&fl->blockList) && !entry) {
-        RwUInt32 entriesLeft = fl->entriesPerBlock;
-        RwUInt8 *bitmap = (RwUInt8 *)(cur + 1);
-        RwUInt32 i, j;
-
-        for (i = 0; i < bitmapSize && !entry; i++) {
-            RwUInt8 bits = bitmap[i];
-
-            if (bits != 0xFF) {
-                for (j = 0; j < 8 && entriesLeft > 0; j++, entriesLeft--) {
-                    RwUInt8 mask = (RwUInt8)(0x80 >> j);
-
-                    if (!(bits & mask)) {
-                        bitmap[i] = (RwUInt8)(bits | mask);
-                        entry = (void *)(rwaFREELISTFIRSTENTRY(fl, cur, bitmapSize) + (i * 8 + j) * fl->entrySize);
-                        break;
-                    }
-                }
-            } else {
-                entriesLeft -= 8;
-            }
-        }
+        entry = BlockAlloc(fl, cur, bitmapSize);
         cur = rwLLLinkGetNext(cur);
     }
 
@@ -56,15 +72,16 @@ void *RwaFreeListAlloc(RwaFreeList *fl, RwUInt32 hint)
         /* every block is full */
         RwLLLink *block = (RwLLLink *)RwaMalloc(
             bitmapSize + sizeof(RwLLLink) + fl->entriesPerBlock * fl->entrySize + fl->alignment, hint);
-        RwUInt8 *bitmap;
 
         if (block) {
-            bitmap = (RwUInt8 *)(block + 1);
+            RwUInt8 *bitmap = (RwUInt8 *)(block + 1);
+
             memset(bitmap, 0, bitmapSize);
             rwLinkListAddLLLink(&fl->blockList, block);
             bitmap[0] = 0x80;
-            entry = (void *)rwaFREELISTFIRSTENTRY(fl, block, bitmapSize);
+            return (void *)rwaFREELISTFIRSTENTRY(fl, block, bitmapSize);
         }
+        return NULL;
     }
     return entry;
 }

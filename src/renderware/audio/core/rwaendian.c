@@ -6,7 +6,6 @@
 #include "renderware/audio/rwabase.h"
 
 // FUNCTION: 0x001FFD80
-// NONMATCHING: 125 bytes for 118, 24 rows: how the bytes of cases 2 and 4 are put together, shifts or a union (rwa1)
 void _rwaSwapEndian(void *dst, const void *src, RwInt32 size)
 {
     switch (size) {
@@ -19,20 +18,19 @@ void _rwaSwapEndian(void *dst, const void *src, RwInt32 size)
         break;
     }
     case 2: {
-        const RwUInt8 *in = (const RwUInt8 *)src;
-        RwUInt16       value = (RwUInt16)((in[0] << 8) | in[1]);
-        RwUInt16      *out = *(RwUInt16 **)dst;
+        const RwUInt16 *in = (const RwUInt16 *)src;
+        RwUInt16       *out = *(RwUInt16 **)dst;
 
-        *out = value;
+        *out = (RwUInt16)(((*in & 0xFF) << 8) | ((*in & 0xFF00) >> 8));
         out++;
         *(RwUInt16 **)dst = out;
         break;
     }
     case 4: {
-        RwUInt32  in = *(const RwUInt32 *)src;
-        RwUInt32 *out = *(RwUInt32 **)dst;
+        const RwUInt32 *in = (const RwUInt32 *)src;
+        RwUInt32       *out = *(RwUInt32 **)dst;
 
-        *out = (((in << 16) | (in & 0xFF00) | (((const RwUInt8 *)&in)[2] << 8)) << 8) | ((const RwUInt8 *)src)[3];
+        *out = ((*in & 0xFF) << 24) | ((*in & 0xFF00) << 8) | ((*in & 0xFF0000) >> 8) | ((*in & 0xFF000000) >> 24);
         out++;
         *(RwUInt32 **)dst = out;
         break;

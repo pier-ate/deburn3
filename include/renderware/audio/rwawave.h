@@ -319,6 +319,9 @@ void             RwaWaveDictReadInitialize(RwaWaveDictRead *read);
 // EXTERN: 0x001F68D0
 void             RwaWaveDictReadDestroy(RwaWaveDictRead *read);
 /* gives the waves their places in the block */
+/* the most of the waves' data that is read in one step */
+// EXTERN: 0x003C114C
+extern RwUInt32  _rwaWaveDictMaxChunkSize;
 // EXTERN: 0x001F6AD0
 void             _rwaWaveDictSetBlock(RwaWaveDict *dict);
 // EXTERN: 0x001F6C40

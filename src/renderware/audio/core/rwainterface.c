@@ -139,20 +139,19 @@ RwaInterface *RwaInterfaceSetAttributes(RwaInterface *interfaceDef, RwaInterface
 }
 
 // FUNCTION: 0x001FD5A0
-// NONMATCHING: 5 rows: the game has the two instructions of the else block behind the function's end (rwa1)
 RwaInterface *RwaInterfaceCreate(RwaInterface *inPlace)
 {
     RwaInterface *interfaceDef = inPlace;
 
     if (!interfaceDef) {
         interfaceDef = (RwaInterface *)RwaFreeListAlloc(&interfaceFreeList, rwMEMHINTDUR_EVENT | rwaID_INTERFACE);
-        if (interfaceDef) {
-            interfaceDef->flags = 0;
-        }
-    } else {
-        interfaceDef->flags = rwaINTERFACEFLAGSTATIC;
     }
     if (interfaceDef) {
+        if (inPlace) {
+            interfaceDef->flags = rwaINTERFACEFLAGSTATIC;
+        } else {
+            interfaceDef->flags = 0;
+        }
         interfaceDef->numSet = 0;
         interfaceDef->numGet = 0;
         interfaceDef->setTable = NULL;

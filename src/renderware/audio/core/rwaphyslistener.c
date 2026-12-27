@@ -3,6 +3,7 @@
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */
+// RWMATCH-FLAGS: /O2 /Ob1 /G6
 #include "renderware/audio/rwalistener.h"
 #include "renderware/audio/rwauuid.h"
 
@@ -99,6 +100,109 @@ static RwaObject *PhysListenerConstruct(RwaObject *object, RwaObject *parent, vo
     listener->rolloffFactor = 10.0f;
     listener->dirty = 0x7B;
     return object;
+}
+
+/* <math.h> declares it for C++ only, as an inline function; the linker took the game code's copy */
+// EXTERN: 0x00175A00
+float acosf(float x);
+
+#define HEARMAXSPEED     150.0f    /* metres a second, of listener and sound towards each other */
+#define HEARSPEEDOFSOUND 340.0f
+#define HEARTINY         0.00001f
+#define HEARTWOPI        6.28318548f
+
+/* what the listener hears of a sound at that place; numSpeakers 2 and 3 also move heard->right. Heights do not count for the direction. */
+// FUNCTION: 0x001F7BC0
+void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 numSpeakers, RwUInt32 what)
+{
+    RwV3d  direction;
+    RwReal distance, value;     /* one variable for two purposes, or its place in the frame is another */
+
+    direction.x = place->position.x - listener->position.x;
+    direction.y = place->position.y - listener->position.y;
+    direction.z = place->position.z - listener->position.z;
+    _rwaV3dLength(&distance, &direction);
+
+    if (what & rwaHEARDOPPLER) {
+        if (distance != 0.0f) {
+            RwV3d  unit;
+            RwV3d  velocity;
+            RwReal speed, sound;
+
+            RwV3dNormalize(&unit, &direction);
+            velocity.x = place->velocity.x - listener->velocity.x;
+            velocity.y = place->velocity.y - listener->velocity.y;
+            velocity.z = place->velocity.z - listener->velocity.z;
+            speed = RwaV3dDotProduct(&unit, &velocity) * listener->dopplerFactor;
+            if (speed > HEARMAXSPEED) {
+                speed = HEARMAXSPEED;
+            } else if (speed < -HEARMAXSPEED) {
+                speed = -HEARMAXSPEED;
+            }
+            sound = listener->distanceFactor * HEARSPEEDOFSOUND;
+            heard->doppler = sound / (sound + speed);
+        } else {
+            heard->doppler = 1.0f;
+        }
+    }
+
+    if (what & rwaHEARROLLOFF) {
+        if (distance > place->maxDistance) {
+            heard->rolloff = 0.0f;
+        } else if (distance < place->minDistance) {
+            heard->rolloff = 1.0f;
+        } else {
+            RwReal range;
+
+            distance = distance - place->minDistance;
+            range = place->maxDistance - place->minDistance;
+            value = distance * listener->rolloffFactor;
+            if (value < 0.00001 && range < HEARTINY) {
+                range = HEARTINY;
+            }
+            heard->rolloff = (range - distance) / (value + range);
+        }
+    }
+
+    if (what & rwaHEARDIRECTION) {
+        RwV3d side;
+
+        direction.y = listener->at.y;
+        if (direction.x == 0.0f && direction.y == 0.0f && direction.z == 0.0f) {
+            direction = listener->at;
+        } else {
+            RwV3dNormalize(&direction, &direction);
+        }
+
+        heard->right = 0.5f - RwaV3dDotProduct(&direction, &listener->right) * 0.5f;
+        heard->right = heard->right < 0.0f ? 0.0f : heard->right > 1.0f ? 1.0f : heard->right;
+        heard->front = 0.5f - RwaV3dDotProduct(&direction, &listener->at) * 0.5f;
+        heard->front = heard->front < 0.0f ? 0.0f : heard->front > 1.0f ? 1.0f : heard->front;
+
+        value = RwaV3dDotProduct(&direction, &listener->at);
+        if (value > 1.0f) {
+            value = 1.0f;
+        } else if (value < -1.0f) {
+            value = -1.0f;
+        }
+        heard->angle = acosf(value);
+        side.x = direction.y * listener->at.z - direction.z * listener->at.y;
+        side.y = direction.z * listener->at.x - direction.x * listener->at.z;
+        side.z = direction.x * listener->at.y - direction.y * listener->at.x;
+        if (RwaV3dDotProduct(&side, &listener->up) > 0.0f) {
+            heard->angle = HEARTWOPI - heard->angle;
+        }
+
+        switch (numSpeakers) {
+        case 2:
+            heard->right = (heard->right - 0.5f) * 0.0f + 0.5f;
+            break;
+
+        case 3:
+            heard->right = (heard->right - 0.5f + 1.0f) * 0.5f;
+            break;
+        }
+    }
 }
 
 // FUNCTION: 0x001F7F60

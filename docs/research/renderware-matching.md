@@ -788,9 +788,70 @@ starts with x (`0x1F79B0`; macro `RwaV3dDotProduct`). A value stored, compared a
 one share a slot. As two locals they took the other free parameter's place, and every access to it was a row (17 in all). One `value`,
 declared at the top and used in both blocks, matched at once.
 
-**Open** (16 functions of the package, each with a note in the source): registers or their order in `0x1F8970`, `0x1F5B10`, `0x1F6050`,
-`0x1FE590`, `0x1FE900`, `0x1FAE90` and `0x1F6CA0`; `0x1FD5A0` (5 rows); `0x1FDE10` (47); and the x87 functions `0x1F7840`, `0x1FFE00`,
-`0x1F73C0`, `0x1F7440`, `0x1F7AF0`, `0x1F80B0` and `0x1F8130`.
+**Six functions that stood for a long time, and what each hung on.** None of the answers was at the line that differed.
+
+| Function | The difference | The answer |
+|---|---|---|
+| `RwaInterfaceCreate` `0x1FD5A0`, 5 rows | the `else` block stands behind the function's end | Test the same thing twice. `if (!def) def = alloc(); if (def) { if (inPlace) flags = 2; else flags = 0; ...` The compiler knows on each path how the later tests come out and joins the paths; the arm that is left over goes to the end. An `else` on the first `if` stays in line. |
+| `ObjectInitialize` `0x1F5B10`, 12 rows | a parameter in esi for one on the stack | The second loop indexes its array, `list(&getPin[i].x)`, where ours counted a pointer up. The order of the parameters made no difference. |
+| `RwaObjectCreate` `0x1F6050`, 2 rows | which of two arguments is loaded first | The order of the static function's parameters. Arguments are computed from the last to the first. |
+| `_rwaTypeRegister` `0x1FDE10`, 47 rows | members are copied to the stack before a call that is itself an argument | The same: that call is the *last* parameter of the inlined function, so it runs first and the members are read behind it. The inlined function also has a local copy of the parameter whose address it passes on. |
+| `_rwaWaveDictReadData` `0x1F6CA0`, 11 rows | eax, ecx and edx turned round | A name for a value used once: `RwaWaveDict *dict = read->dict;` (section "rw3d", rule 4). |
+| Class attributes `0x1F8970`, 32 rows | esi and edi change places | The loop over a list inside another structure goes through that structure's pointer, `&attributes->implementations`, not through a `RwLinkList *` local. |
+
+**A form that does not compile is not a form that was tried.** `0x1F8970` was in the list of variants an hour earlier, with a wrong type name;
+its row said 9999 like every other compile error. In the same way, a table initialiser `{{&uuid, ...` in the file is read as the start of a
+mark by `rwvary.py`. Look at the message of at least one 9999 row before calling a form tried.
+
+**Flags are not the reason for rows that are only scheduling.** The listener files, `0x1F7840` and `0x1FFE00` were compiled with 20 sets of
+flags (`/G5` `/GB` `/G7`, `/Op`, `/Oa`, `/Ow`, `/Ox`, `/Ob2`, `/Oy-`, `/arch:SSE` and others): no open function matched with any of them, and
+the sets that change the code at all lose functions that match.
+
+**Open** (10 functions of the package, each with a note in the source): registers in `0x1FE590` (the rank of one value, see its note),
+`0x1FE900` and `0x1FAE90` (7 rows), and the x87 functions `0x1F7840`, `0x1FFE00`, `0x1F73C0`, `0x1F7440`, `0x1F7AF0`, `0x1F80B0` and
+`0x1F8130`, which apart from `0x1FFE00` differ in scheduling and the order of factors only.
+
+## Rules from the converters and Xbox waves (rwaD)
+
+Package D of RenderWare Audio: `convert/rwaconvert.c`, `xbox/rwasoundheap.c`, `xbox/rwaxboxwave.c`, `xbox/rwawmasource.c`. 60 of 72 functions
+match with `/O2 /Ob1 /G6`. No file is complete. `0x204720`-`0x207DE4` is one object: its `.data` has the codecs' tables (from `0x3C29C8`) in
+front of the table of converters (`0x3C2B30`), its `.text` has them behind it.
+
+**The order of the declarations decides the stack slots.** The locals declared first get new places in the frame, later ones take over
+parameter places that are no longer needed. If a function has the right instructions with other `[esp+n]` or one register exchanged, try the
+orders of its declarations before anything else. `0x205AD0`, `0x207820` and `0x2067D0` matched with it.
+
+**Copies of the pointer parameters.** `const RwUInt8 *from = data; RwUInt8 *to = target;` at the start, instead of stepping the parameters,
+changes the registers and frees the parameters' places for locals: `0x207760`, `0x207900`, `0x2067D0`, `0x207820`. The reverse also exists:
+`targetData = (RwUInt8 *)targetData + *targetPosition;` on the parameter itself, behind the early return (`0x207110`, `0x207430`, `0x207A40`).
+
+**The order of two steps at the end of a loop is visible.** `from += blockSize; to += numChannels * blockSize;` matched `0x207A40`; the
+reverse was three rows.
+
+**`static` shows in the convention.** The compiler gives a `static` function register arguments, and its callers know what it clobbers. A
+function that takes everything on the stack, though only its own file calls it, was not `static` (`GameCubeDecode` `0x206600` and others).
+
+**Equal functions are folded by the linker, not by the compiler.** `_rwaXboxWaveClassOpen` (`0x20E370`) loads `0x20E280` twice for two members, so
+the source had two functions. The second one cannot stand in the same file, or the linker puts the pair in its place (`PLACE` in `rwlink.py --check`).
+It is declared `extern` with an `// EXTERN:` line; where its body was is not known.
+
+**Smaller forms.**
+- `position * ((RwReal)a / (RwReal)b)` loads the integer behind the division, `a / b * position` in front of it (`0x204F90`).
+- `return size;` in each of four branches, not once at the end (`0x205560`).
+- `to[n++] = ...` with a counter of its own puts the set-up of the pointer behind the test of the loop (`0x205000`).
+- A search helper with `return` inside its loop is only expanded with `__forceinline`. The locals of an expanded function share no stack
+  places, the locals of separate blocks do (`0x2049D0`).
+- A one-case `switch` gives `sub eax, 2`; a `switch` over a signed enum gives `jle`/`jg` (`0x20E750`, `0x20EB60`).
+- Nested `if`s with `goto running;` share the clean-up exits (`0x20EF80`); `if (SUCCEEDED(x)) { ...; return object; }` puts the last failure at the
+  end (`0x20F030`).
+- Several text buffers in one local structure keep their order in the frame (`0x20F030`: 29 rows to 25).
+
+**Read the permuter's best before you believe its score.** Its 1 row for `0x24D910` and 5 for `0x20E010` both came from a variable that is
+read before it is set. Neither was taken over.
+
+**Open** (12 functions, each with a note in the source): one instruction or operand in `0x204720` and `0x205560`; registers in `0x206F50`,
+`0x24D910` and `0x20E010`; order of stores in `0x20F030`; `0x206600`, `0x206D30`, `0x206E80` and `0x2051F0` have the wrong frame or registers. `0x205D80`
+and `0x2068B0` were written once and not worked on, so the order of their declarations is the first thing to try.
 
 ## The rest, in four packages
 

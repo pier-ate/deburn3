@@ -24,7 +24,11 @@ typedef struct RwaModule {
 /* opens a class or an interface; the real ones give a pointer, NULL = failed */
 typedef RwBool (*RwaOpenFn)(void);
 
-/* R rwawavedict.c, rwafile.c, 0x201CA0 */
+/* 16, a power of two: what stands behind another in a block of memory begins at a multiple of it. W RwaOpen, R _rwaStreamHeaderParse */
+// GLOBAL: 0x00764170
+extern RwUInt32 _rwaMemoryAlignment;
+
+/* R rwawavedictread.c, rwafile.c, 0x201CA0 */
 // GLOBAL: 0x0041B404
 extern RwaFileIsReadyCallBack _rwaFileIsReady;
 /* R rwafile.c */

@@ -77,10 +77,10 @@ typedef union RwaRingEntry {
     RwUInt32 pad00[5];                  /* stream/rwaringbuffer.c copies them by their numbers */
     struct {
         RwUInt32 unused;                /* +0x00, always 0 */
-        void    *dst;                   /* +0x04, of a read */
-        RwUInt32 size;                  /* +0x08, of a read */
-        RwUInt32 position;              /* +0x0C, of a seek */
-        RwUInt32 kind;                  /* +0x10, bits rwaFILESTREAMREQUEST*, 0 = none or done */
+        void    *volatile dst;          /* +0x04, of a read */
+        volatile RwUInt32 size;         /* +0x08, of a read */
+        volatile RwUInt32 position;     /* +0x0C, of a seek */
+        volatile RwUInt32 kind;         /* +0x10, bits rwaFILESTREAMREQUEST*, 0 = none or done */
     };
 } RwaRingEntry;                         /* 0x14 */
 
@@ -122,7 +122,7 @@ typedef struct RwaFileStreamEntry {
     RwUInt32          buffer;           /* +0x04, how many buffers of the segment are in front of it */
     RwUInt32          pad08;            /* +0x08, where in the buffer the wanted data begins, as a part of it: 0x80000000 = the middle */
     RwUInt32          position;         /* +0x0C, how much of it has been given on or copied, in the same way */
-    RwUInt32          flags;            /* +0x10, rwaFILESTREAMENTRY* */
+    volatile RwUInt32 flags;            /* +0x10, rwaFILESTREAMENTRY* */
 } RwaFileStreamEntry;                   /* 0x14 */
 
 #define rwaFILESTREAMENTRYFREE    0x01
@@ -248,18 +248,18 @@ typedef struct RwaFileStream {
     RwUInt8              *memory;       /* +0x158, the buffers */
     RwaFileStreamEntry   *entries;      /* +0x15C (0x1B8), a ring; the names of the indices are guesses: */
     RwUInt32              pad160;       /* +0x160, the next buffer to be asked for */
-    RwUInt32              current;      /* +0x164 (0x1C0), the next that the file fills */
-    RwUInt32              pad168;       /* +0x168, the oldest that is not free */
-    RwUInt32              nextGiven;    /* +0x16C, the next to be given on */
-    RwUInt32              nextCopied;   /* +0x170, the next to be copied to the second ring */
+    volatile RwUInt32     current;      /* +0x164 (0x1C0), the next that the file fills */
+    volatile RwUInt32     pad168;       /* +0x168, the oldest that is not free */
+    volatile RwUInt32     nextGiven;    /* +0x16C, the next to be given on */
+    volatile RwUInt32     nextCopied;   /* +0x170, the next to be copied to the second ring */
     RwUInt32              memorySize;   /* +0x174, bytes of the buffers */
     RwUInt32              numBuffers;   /* +0x178 (0x1D4) */
     RwUInt8              *memory2;      /* +0x17C, the second ring: buffers without a gap between the segments' ends and beginnings */
     RwaFileStreamEntry   *entries2;     /* +0x180, used with rwaFILESTREAMFLAGCOPYING */
     RwUInt32              memorySize2;  /* +0x184 */
-    RwUInt32              nextFilled2;  /* +0x188 */
-    volatile RwUInt32     current2;     /* +0x18C, index in it; volatile, as flags: the thread of the files writes them, and the game's
-                                           code reads them again each time (0x208F64, 0x2093BD) */
+    volatile RwUInt32     nextFilled2;  /* +0x188 */
+    volatile RwUInt32     current2;     /* +0x18C, index in it; volatile, as the other indices and flags: the thread of the files writes
+                                           them, and the game's code reads them again each time (0x202D5D, 0x2035A0, 0x208F64) */
     RwUInt32              numBuffers2;  /* +0x190 */
     RwUInt32              memoryKind;   /* +0x194 */
     RwUInt32              maxRead;      /* +0x198, buffers at once */
@@ -392,7 +392,7 @@ typedef struct RwaStreamGraphInfo {
 
 /* what the object asks of the engine */
 typedef struct RwaStreamCommand {
-    volatile RwUInt32 flags;            /* +0x00, rwaSTREAMCOMMAND*: what is to be done, taken away when it is */
+    RwUInt32       flags;               /* +0x00, rwaSTREAMCOMMAND*: what is to be done, taken away when it is */
     RwUInt32       playState;           /* +0x04, RwaNodeRequest */
     RwaStreamFile *file;                /* +0x08 */
     RwaStreamSeek *seek;                /* +0x0C */
@@ -419,10 +419,18 @@ typedef struct RwaStreamStatus {
 #define rwaSTREAMSTATEOPENING 2
 #define rwaSTREAMSTATEIDLE    9         /* no file */
 
+typedef enum RwaStreamStage {
+    rwaSTREAMSTAGEOPEN = 2,             /* a file is to be opened */
+    rwaSTREAMSTAGESOURCE = 3,           /* the stream source reads its header */
+    rwaSTREAMSTAGEGRAPH = 4,            /* the other nodes get ready */
+    rwaSTREAMSTAGEREADY = 5,
+    rwaSTREAMSTAGEIDLE = 6              /* nothing there */
+} RwaStreamStage;
+
 typedef struct RwaStreamEngine {
     volatile RwInt32   failed;          /* +0x00, nodes that are dead; several threads change this and pending */
     volatile RwInt32   pending;         /* +0x04, nodes that have not called back yet */
-    RwUInt32           stage;           /* +0x08 (0xF4 of the stream), RwaStreamStage */
+    RwaStreamStage     stage;           /* +0x08 (0xF4 of the stream) */
     RwaStreamHeader   *header;          /* +0x0C (0xF8) */
     RwUInt32           numBuffers;      /* +0x10 (0xFC), for the wave sources */
     RwaObject         *source;          /* +0x14 (0x100), the stream source, also in nodes */
@@ -446,14 +454,6 @@ typedef struct RwaStreamEngine {
     RwaStreamCommand   command;         /* +0x70 (0x15C) */
     RwaStreamStatus    status;          /* +0x148 (0x234) */
 } RwaStreamEngine;                      /* 0x154 */
-
-typedef enum RwaStreamStage {
-    rwaSTREAMSTAGEOPEN = 2,             /* a file is to be opened */
-    rwaSTREAMSTAGESOURCE = 3,           /* the stream source reads its header */
-    rwaSTREAMSTAGEGRAPH = 4,            /* the other nodes get ready */
-    rwaSTREAMSTAGEREADY = 5,
-    rwaSTREAMSTAGEIDLE = 6              /* nothing there */
-} RwaStreamStage;
 
 #define rwaSTREAMENGINEFLAGWAITING 1    /* the old file cannot be closed yet */
 

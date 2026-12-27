@@ -55,22 +55,22 @@ address,size,file,name,confidence,evidence
 0x001F6680,153,audio/core/rwawavedict.c,_rwaWaveDictOpen,guess,role from the code; the name is made up here
 0x001F6720,212,audio/core/rwawavedict.c,RwaWaveDictDestroy,guess,role from the code; the name is made up here; RwListFree in config/symbols.csv
 0x001F6800,135,audio/core/rwawavedict.c,_rwaWaveDictClose,guess,role from the code; the name is made up here
-0x001F6890,49,audio/core/rwawavedict.c,RwaWaveDictReadFinish,guess,role from the code; the name is made up here; RwBankFinish in config/symbols.csv
-0x001F68D0,20,audio/core/rwawavedict.c,RwaWaveDictReadFree,guess,role from the code; the name is made up here; RwListDestroy in config/symbols.csv
-0x001F68F0,52,audio/core/rwawavedict.c,rwa_1F68F0,none,no name known
-0x001F6930,234,audio/core/rwawavedict.c,rwa_1F6930,none,no name known
-0x001F6A20,93,audio/core/rwawavedict.c,rwa_1F6A20,none,no name known
-0x001F6A80,19,audio/core/rwawavedict.c,rwa_1F6A80,none,no name known
-0x001F6AA0,34,audio/core/rwawavedict.c,rwa_1F6AA0,none,no name known
-0x001F6AD0,23,audio/core/rwawavedict.c,rwa_1F6AD0,none,no name known
-0x001F6AF0,34,audio/core/rwawavedict.c,rwa_1F6AF0,none,no name known
-0x001F6B20,275,audio/core/rwawavedict.c,rwa_1F6B20,none,no name known
-0x001F6C40,86,audio/core/rwawavedict.c,rwa_1F6C40,none,no name known
-0x001F6CA0,159,audio/core/rwawavedict.c,rwa_1F6CA0,none,no name known
-0x001F6D40,248,audio/core/rwawavedict.c,RwaWaveDictReadBegin,guess,role from the code; the name is made up here; RwBankOpen in config/symbols.csv
-0x001F6E40,112,audio/core/rwawavedict.c,rwa_1F6E40,none,no name known
-0x001F6EB0,518,audio/core/rwawavedict.c,WaveDictReadStep,guess,role from the code; the name is made up here
-0x001F70C0,131,audio/core/rwawavedict.c,RwaWaveDictReadPoll,guess,role from the code; the name is made up here; RwBankPoll in config/symbols.csv
+0x001F6890,49,audio/core/rwawavedictread.c,RwaWaveDictReadFinish,guess,role from the code; the name is made up here; RwBankFinish in config/symbols.csv
+0x001F68D0,20,audio/core/rwawavedictread.c,RwaWaveDictReadFree,guess,role from the code; the name is made up here; RwListDestroy in config/symbols.csv
+0x001F68F0,52,audio/core/rwawavedictread.c,rwa_1F68F0,none,no name known
+0x001F6930,234,audio/core/rwawavedictread.c,rwa_1F6930,none,no name known
+0x001F6A20,93,audio/core/rwawavedictread.c,rwa_1F6A20,none,no name known
+0x001F6A80,19,audio/core/rwawavedictread.c,rwa_1F6A80,none,no name known
+0x001F6AA0,34,audio/core/rwawavedictread.c,rwa_1F6AA0,none,no name known
+0x001F6AD0,23,audio/core/rwawavedictread.c,rwa_1F6AD0,none,no name known
+0x001F6AF0,34,audio/core/rwawavedictread.c,rwa_1F6AF0,none,no name known
+0x001F6B20,275,audio/core/rwawavedictread.c,rwa_1F6B20,none,no name known
+0x001F6C40,86,audio/core/rwawavedictread.c,rwa_1F6C40,none,no name known
+0x001F6CA0,159,audio/core/rwawavedictread.c,rwa_1F6CA0,none,no name known
+0x001F6D40,248,audio/core/rwawavedictread.c,RwaWaveDictReadBegin,guess,role from the code; the name is made up here; RwBankOpen in config/symbols.csv
+0x001F6E40,112,audio/core/rwawavedictread.c,rwa_1F6E40,none,no name known
+0x001F6EB0,518,audio/core/rwawavedictread.c,WaveDictReadStep,guess,role from the code; the name is made up here
+0x001F70C0,131,audio/core/rwawavedictread.c,RwaWaveDictReadPoll,guess,role from the code; the name is made up here; RwBankPoll in config/symbols.csv
 0x001F7150,36,audio/core/rwalistener.c,RwaListenerCreate,guess,role from the code; the name is made up here; source in src/renderware; AudioCreateListener in config/symbols.csv
 0x001F7180,43,audio/core/rwalistener.c,_rwaListenerClassClose,guess,role from the code; the name is made up here; source in src/renderware
 0x001F71B0,186,audio/core/rwalistener.c,ListenerConstruct,guess,role from the code; the name is made up here; source in src/renderware
