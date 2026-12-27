@@ -11,6 +11,36 @@ The game plays the way it did on the Xbox, with PC options on top.
 > copyrighted assets. deburn3 reads everything from your disc image of the USA retail release of
 > *Burnout 3: Takedown* for the original Xbox.
 
+[Play it](#quick-start) · [Progress](#progress) · [Source quality](#source-quality) · [Read or change the code](docs/CONTRIBUTING.md) · [All documents](docs/README.md)
+
+> **AI disclosure.** Most of the decompiled code was written by Claude, working under human direction. That it does what
+> the original does is checked against the original executable's machine code. That check says nothing about names, types
+> and comments: those are our reading of the code, and some are guesses.
+
+## Progress
+
+<!-- progress: written by tools/readmestatus.py -->
+<!-- /progress -->
+
+![Decompilation progress: every kilobyte of the game's executable by where it comes from](docs/images/progress.svg)
+
+The original compiler and linker build the game's executable from this source, and the result is identical to the
+original file. Two things belong to that statement: the bytes in the "still copied" row are taken from the original (parts
+of the game's data tables, network libraries for which no matching version is available, the title pictures), and our build
+tool, not the linker, puts much of the data at its address.
+[How the final link works](docs/research/final-link.md) has the exact list, and [PROGRESS.md](PROGRESS.md) is the log.
+
+## Source quality
+
+<!-- quality: written by tools/readmestatus.py -->
+<!-- /quality -->
+
+![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
+
+Matching says that the code is right, not that it is easy to read, and much of the game code is not yet. The checks only
+search text, so a blue square means "nothing found", not "read and approved". [The guide](docs/CONTRIBUTING.md) explains
+the odd-looking parts, the style and how to check a change; `python tools/qualitymap.py --show <file>` lists a file's lines.
+
 ## Quick start
 
 There are no prebuilt downloads yet; you build deburn3 from this repository. On Windows, with the tools listed under
@@ -70,12 +100,10 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
   - Racing again after a race, and NAT traversal, are tested on one PC.
   - Play between separate machines and home routers is new and still needs wider testing.
   - Friends lists, leaderboards, news and voice chat are not available, because they needed EA's own services.
-- **The decompilation is not complete.**
-  - About 3,570 of the game's 4,254 functions match byte for byte, as do 388 of the 433 functions of EA's online
-    library. The progress log is [PROGRESS.md](PROGRESS.md). Code that is not decompiled yet still runs: the port takes those functions'
-  - Code that is not decompiled yet still runs: the port takes those functions' original machine code and data from
-    your `default.xbe` at start-up. The same applies to the RenderWare engine code, which is outside the project's
-    matching scope.
+- **The PC build is behind the decompilation.** Every function of the game, of EA's online library and of RenderWare is
+  decompiled now (see [Progress](#progress)), but the port has not been brought up to date with the latest of it. Until
+  then it may not compile from the newest source, and it still takes some functions and data from your `default.xbe` at
+  start-up.
 
 ## Requirements
 
@@ -211,6 +239,7 @@ build/lobbyserver/deburn3-lobby       # listens on TCP and UDP 21810; --help lis
 |---|---|
 | `src/`, `include/` | The decompiled game. Each function is annotated `// FUNCTION: 0x<address>` with its address in the original executable. |
 | `src/eaonline/` | EA's online library (lobby, friends, leaderboards), matched byte for byte in its own build mode; the port uses it for online play. |
+| `src/renderware/` | RenderWare 3.6, the graphics and sound engine. |
 | `port/` | The PC platform layer: rendering, audio, input, file system, settings, the PC menus and online play (`port/online/`). |
 | `port/lobbyserver/` | `deburn3-lobby`, the lobby server for online play (portable C++17, Windows and Linux). |
 | `harness/` | Per-function matching harnesses: drivers and stand-ins that reproduce each function's calling context. |
@@ -225,12 +254,10 @@ cannot be redistributed. The game was built with whole-program optimisation (`/G
 depends on its callers and callees across the whole program. Functions are therefore matched in harnesses that
 recreate that context.
 
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): where things are, the style, and what a change must not break. Start here.
 - [docs/DECOMP_WORKFLOW.md](docs/DECOMP_WORKFLOW.md): the per-function matching loop.
 - [docs/research/ltcg-matching.md](docs/research/ltcg-matching.md): what we learned about the compiler.
 - [CLAUDE.md](CLAUDE.md): the full command reference for the tools.
-
-Much of the decompilation was done with AI coding agents working through that pipeline, with every result checked
-by the harness against the original bytes.
 
 ## Legal
 

@@ -988,6 +988,8 @@ def generate(svg_path=None, html_path=None, quiet=False, style="blocks"):
             print(f"wrote {os.path.relpath(path, ROOT)} ({os.path.getsize(path) / 1024:.0f} KB)")
     if default_svg:                     # only the real map; --svg elsewhere (tests, previews) keeps no history
         keep_history(b, svg_text, today, quiet)
+        import readmestatus                 # the numbers in README.md follow the map
+        readmestatus.main()
     return b
 
 

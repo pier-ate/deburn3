@@ -1,0 +1,12 @@
+# Matching notes: include/core/deadlocals.h
+
+How this file was matched, copied from its comments by tools/matchnotes.py. A record of work, not a description of the code.
+
+## File
+
+DEAD_LOCALS_64(): 64 int locals that nothing reads (t1x, 0x12C860). They make no instruction and take no stack, but VC7.1 numbers the
+symbols of a function in the order it meets them, names and expression temporaries alike (about 3 per local here), and it sorts the
+operands of an add or a product by a hash of these numbers (docs/research/ltcg-matching.md "t1x: operand order"). So the number of symbols
+IN FRONT of an expression decides between [ecx+esi] and [esi+ecx]. The original had other declarations or inlined helpers there that also
+left no code; these stand in for their number. Only for a function that matches with it and not without: `python tools/symscan.py 0x<va>`
+finds the window, which must be wide. The numbers start again in every function, so the result does not depend on the rest of the program.

@@ -2,6 +2,8 @@
 
 | Doc | What it covers |
 |---|---|
+| [CONTRIBUTING.md](CONTRIBUTING.md) | **Reading and changing the source** (start here): where things are, what the odd-looking parts mean, style, comments, names, what to check before a commit |
+| [matching-notes/](matching-notes/) | The matching diary that used to stand in the source comments, one file per source file (`tools/matchnotes.py`) |
 | [DECOMP_WORKFLOW.md](DECOMP_WORKFLOW.md) | **How to decompile a function/TU**: layout (`src/`, `include/`, `harness/`), annotations, the harness loop, parallel-agent rules |
 | [research/subagent-cache-rules.md](research/subagent-cache-rules.md) | Shareable, project-neutral write-up: keep Claude Code subagents' 5-minute prompt cache warm (no tool call over 4 min, bounded polls), with before/after numbers and `tools/cacheaudit.py` |
 | [RULES.md](RULES.md) | **The one-page rules sheet agents read** (workflow commands, conventions R1-R7, stand-in recipes, top matching tricks); pairs with the per-batch context pack from `tools/ctxpack.py` (see [research/inference-cost.md](research/inference-cost.md)). Add one line here whenever a new rule lands in the research docs |
