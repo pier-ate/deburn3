@@ -27,13 +27,6 @@ const RwUUID rwaUUIDXboxVoiceClass = {0x61DC3746, 0x5C48, 0x4D00, {0xBB, 0xF8, 0
 #define voicePI          3.14159265358979323846
 #define voiceDEGREES(d)  ((RwReal)((d) * voicePI / 180.0))
 
-/* where the angle stands between two speakers, 0 .. pi / 2: sine and cosine of it are the levels of the two. A function, not a macro: its
-   constant stands in front of VoicePan's in .rdata. */
-static __inline RwReal PanAngle(RwReal angle, RwReal from, RwReal to)
-{
-    return (RwReal)((angle - from) / (to - from)) * voiceDEGREES(90.0);
-}
-
 static const RwReal minFrequency = (RwReal)DSBFREQUENCY_MIN;
 static const RwReal maxFrequency = (RwReal)DSBFREQUENCY_MAX;
 /* where the speakers stand. Single constants, not arrays: the code reads them from here, elements of a const array become literals. */
@@ -61,6 +54,14 @@ static const RwReal scaleBackRight = 0.575f;
 static const RwReal biasBackRight = 0.325f;
 /* one point: no rolloff by DirectSound, the listener has computed it */
 static const RwReal rolloffCurve = 1.0f;
+/* a constant of this file too (0x36EABC): as a number it would be the one that RenderWare Graphics' balight.c has at 0x36D6B8 */
+static const RwReal angleQuarter = voiceDEGREES(90.0);
+
+/* where the angle stands between two speakers, 0 .. pi / 2: sine and cosine of it are the levels of the two */
+static __inline RwReal PanAngle(RwReal angle, RwReal from, RwReal to)
+{
+    return (RwReal)((angle - from) / (to - from)) * angleQuarter;
+}
 
 static void *VoiceAttrSetConeOrientation(RwaObject *object, RwInt32 index, void *value);
 static void *VoiceAttrGetConeOrientation(RwaObject *object, RwInt32 index, void *value);
