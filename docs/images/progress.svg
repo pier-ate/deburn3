@@ -181,7 +181,7 @@
 <rect x="44" y="478.0" width="12" height="12" rx="2.5" fill="#8b77c9"/>
 <text x="62.0" y="488.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="start">RenderWare</text>
 <text x="258.0" y="488.0" font-size="12" fill="#e6edf3" font-weight="400" text-anchor="end">126 KB</text>
-<text x="278.0" y="488.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start">being decompiled: 167 of 218 KB match on their own; 115 KB are in the final file, the rest is a copy</text>
+<text x="278.0" y="488.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start">being decompiled: 204 of 218 KB match on their own; 115 KB are in the final file, the rest is a copy</text>
 <rect x="44" y="498.0" width="12" height="12" rx="2.5" fill="#8b77c9"/>
 <text x="62.0" y="508.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="start">Title pictures</text>
 <text x="258.0" y="508.0" font-size="12" fill="#e6edf3" font-weight="400" text-anchor="end">14 KB</text>
@@ -339,7 +339,7 @@
 <rect x="399" y="1323" width="104" height="6" fill="url(#p-MATCH)"/>
 <rect x="28" y="1360" width="510" height="222" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="283.0" y="1382.0" font-size="15" fill="#f0f6fc" font-weight="600" text-anchor="middle">RenderWare 3.6</text>
-<text x="283.0" y="1399.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">76.6% matched · 218 KB</text>
+<text x="283.0" y="1399.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">93.9% matched · 218 KB</text>
 <rect x="38.0" y="1410.0" width="177.2" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="39.0" y1="1432.0" x2="214.2" y2="1432.0" stroke="#30363d"/>
 <text x="126.6" y="1425.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Xbox driver <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
@@ -347,42 +347,36 @@
 <rect x="49" y="1449" width="118" height="6" fill="url(#p-MATCH)"/>
 <rect x="223.2" y="1410.0" width="150.6" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="224.2" y1="1432.0" x2="372.8" y2="1432.0" stroke="#30363d"/>
-<text x="298.5" y="1425.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio core <tspan fill="#9aa3ad" font-weight="400" font-size="11">89%</tspan></text>
+<text x="298.5" y="1425.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio core <tspan fill="#9aa3ad" font-weight="400" font-size="11">98%</tspan></text>
 <rect x="231" y="1442" width="132" height="6" fill="url(#p-MATCH)"/>
-<rect x="231" y="1449" width="76" height="6" fill="url(#p-MATCH)"/>
-<rect x="308" y="1449" width="27" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="231" y="1449" width="97" height="6" fill="url(#p-MATCH)"/>
+<rect x="329" y="1449" width="6" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="381.8" y="1410.0" width="146.2" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="382.8" y1="1432.0" x2="527.0" y2="1432.0" stroke="#30363d"/>
-<text x="454.9" y="1425.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Core <tspan fill="#9aa3ad" font-weight="400" font-size="11">83%</tspan></text>
+<text x="454.9" y="1425.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Core <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
 <rect x="392" y="1442" width="125" height="6" fill="url(#p-MATCH)"/>
-<rect x="392" y="1449" width="62" height="6" fill="url(#p-MATCH)"/>
-<rect x="455" y="1449" width="41" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="392" y="1449" width="104" height="6" fill="url(#p-MATCH)"/>
 <rect x="38.0" y="1469.0" width="176.4" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="39.0" y1="1491.0" x2="213.4" y2="1491.0" stroke="#30363d"/>
-<text x="126.2" y="1484.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">World and models <tspan fill="#9aa3ad" font-weight="400" font-size="11">96%</tspan></text>
+<text x="126.2" y="1484.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">World and models <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
 <rect x="49" y="1498" width="160" height="6" fill="url(#p-MATCH)"/>
-<rect x="49" y="1505" width="55" height="6" fill="url(#p-MATCH)"/>
-<rect x="105" y="1505" width="6" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="49" y="1505" width="62" height="6" fill="url(#p-MATCH)"/>
 <rect x="222.4" y="1469.0" width="170.9" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="223.4" y1="1491.0" x2="392.2" y2="1491.0" stroke="#30363d"/>
-<text x="307.8" y="1484.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio streams <tspan fill="#9aa3ad" font-weight="400" font-size="11">49%</tspan></text>
-<rect x="231" y="1498" width="104" height="6" fill="url(#p-MATCH)"/>
-<rect x="336" y="1498" width="48" height="6" fill="url(#p-NONMATCHING)"/>
-<rect x="231" y="1505" width="6" height="6" fill="url(#p-NONMATCHING)"/>
-<rect x="238" y="1505" width="55" height="6" fill="url(#p-unattempted)"/>
+<text x="307.8" y="1484.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio streams <tspan fill="#9aa3ad" font-weight="400" font-size="11">77%</tspan></text>
+<rect x="231" y="1498" width="153" height="6" fill="url(#p-MATCH)"/>
+<rect x="231" y="1505" width="13" height="6" fill="url(#p-MATCH)"/>
+<rect x="245" y="1505" width="48" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="401.2" y="1469.0" width="126.8" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="402.2" y1="1491.0" x2="527.0" y2="1491.0" stroke="#30363d"/>
-<text x="464.6" y="1484.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio on Xbox <tspan fill="#9aa3ad" font-weight="400" font-size="11">49%</tspan></text>
-<rect x="413" y="1498" width="76" height="6" fill="url(#p-MATCH)"/>
-<rect x="490" y="1498" width="27" height="6" fill="url(#p-NONMATCHING)"/>
-<rect x="413" y="1505" width="6" height="6" fill="url(#p-NONMATCHING)"/>
-<rect x="420" y="1505" width="48" height="6" fill="url(#p-unattempted)"/>
+<text x="464.6" y="1484.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio on Xbox <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
+<rect x="413" y="1498" width="104" height="6" fill="url(#p-MATCH)"/>
+<rect x="413" y="1505" width="55" height="6" fill="url(#p-MATCH)"/>
 <rect x="38.0" y="1528.0" width="259.5" height="44.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="39.0" y1="1550.0" x2="296.5" y2="1550.0" stroke="#30363d"/>
-<text x="167.8" y="1543.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio formats <tspan fill="#9aa3ad" font-weight="400" font-size="11">8%</tspan></text>
-<rect x="119" y="1561" width="6" height="6" fill="url(#p-MATCH)"/>
-<rect x="126" y="1561" width="27" height="6" fill="url(#p-NONMATCHING)"/>
-<rect x="154" y="1561" width="62" height="6" fill="url(#p-unattempted)"/>
+<text x="167.8" y="1543.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio formats <tspan fill="#9aa3ad" font-weight="400" font-size="11">63%</tspan></text>
+<rect x="119" y="1561" width="62" height="6" fill="url(#p-MATCH)"/>
+<rect x="182" y="1561" width="34" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="305.5" y="1528.0" width="222.5" height="44.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="306.5" y1="1550.0" x2="527.0" y2="1550.0" stroke="#30363d"/>
 <text x="416.8" y="1543.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Pipeline <tspan fill="#9aa3ad" font-weight="400" font-size="11">95%</tspan></text>
