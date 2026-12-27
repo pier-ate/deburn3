@@ -411,7 +411,8 @@ def rw_text(st):
         return "extracted from the original"
     m, t = sum(r[1] for r in rows if r[4] == "MATCH"), sum(r[1] for r in rows)
     text = f"being decompiled: {m / 1024:,.0f} of {t / 1024:,.0f} KB match on their own"
-    return text + ("" if st["parts"].get("RenderWare", {}).get("done") else ", not in the final file yet")
+    own = st["parts"].get("RenderWare", {}).get("done", 0)
+    return text + (f"; {own / 1024:,.0f} KB are in the final file, the rest is a copy" if own else ", not in the final file yet")
 
 
 def left_rows(st):
