@@ -48,7 +48,7 @@ CStreakDef g_streakDefs[24] = {                                         // 0x004
 struct CFlareUV { float u, v; };
 
 extern const float g_k395BE0;  // 0x00395BE0
-#include "core/rdataconst.h"            // g_k3B168C (1.0f, opaque pool read)
+#include "core/rdataconst.h"
 
 #include "world/environment.h"
 #include "debug/entitymgr.h"                // SVehicleFlags::EmptyConstructor, the folded empty constructor

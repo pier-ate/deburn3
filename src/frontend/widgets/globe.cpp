@@ -42,7 +42,7 @@
 #include "hud/hudwidget.h"               // HudDrawFn
 #include "audio/sfxplayer.h"             // g_sfx
 #include "core/maths.h"                  // Cos, ClampF
-#include "core/rdataconst.h"             // g_k3A1248 (pi/180)
+#include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorytable.h"
 

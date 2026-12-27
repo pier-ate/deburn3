@@ -50,7 +50,6 @@ extern const float g_k397EE0;   // 0x00397EE0  144.0f
 extern const float g_k396EB0;   // 0x00396EB0  320.0f
 extern const float g_k395D54;   // 0x00395D54  140.0f
 extern const float krBoardTextScale;    // 0x003925A4  1.4f (boardinput.cpp)
-#define g_k3925A4 krBoardTextScale      // the same object, for readers that have nothing to do with the board
 extern const float g_k3A1234;   // 0x003A1234  115.0f
 extern const float g_k3A340C;   // 0x003A340C  10000.0f
 extern const float g_k3A3408;   // 0x003A3408  5000.0f
@@ -115,7 +114,7 @@ extern const float g_k3B174C;   // 0x003B174C  60000.0f (pool; ConstructVehicleP
 #define kPoint9             g_k3A69C0       // 0.9
 #define kPoint95            g_k3A69B8       // 0.95
 #define kUnity              g_k3B168C[0]    // 1.0
-#define kOnePoint4          g_k3925A4       // 1.4
+#define kOnePoint4          krBoardTextScale    // 1.4, for readers that have nothing to do with the board
 #define kTen                g_k3A7F34
 #define kTwenty             g_k3A7950
 #define kTwentyTwo          g_k388F08

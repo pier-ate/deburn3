@@ -25,7 +25,7 @@
 #include "frontend/chatdisplay.h"
 #include "frontend/fesprite.h"
 #include "core/conv.h"
-#include "core/rdataconst.h"            // g_k3A7F34 g_k3B168C
+#include "core/rdataconst.h"
 #include "cg1/fenode.h"
 #include "cg1/unicode.h"
 #include <string.h>
@@ -197,7 +197,7 @@ static __forceinline void ResetRectInline(CFeSpriteDef *n, float one)
 
 // FUNCTION: 0x000c1bd0 ?PrepareWithoutStrings@CB3ChatDisplayComponent@@
 // Makes the box and the table of ten rows (all empty: a space) and two columns. 1.0f and 10.0f must be read from memory
-// (g_k3B168C, g_k3A7F34), and the arrays of cells must be reached from `this`.
+// (kUnity, kTen), and the arrays of cells must be reached from `this`.
 bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
 {
     CONV_STACK(mode);

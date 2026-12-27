@@ -715,7 +715,7 @@ done:
 }
 
 // FUNCTION: 0x0017b8b0
-// A jump: once the car has been in the air longer than g_k3A69B4 it gets a record (type 0x19) that follows the time in the air.
+// A jump: once the car has been in the air longer than 0.2 s it gets a record (type 0x19) that follows the time in the air.
 void SFxObj::UpdateAirTime()
 {
     if (m_airborne && m_airTime > kFifth) {

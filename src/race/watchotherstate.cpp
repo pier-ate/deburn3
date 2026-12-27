@@ -27,7 +27,7 @@
 #include "game/racers.h"
 #include "gamemodes/gamemode.h"         // g_racerSlots
 #include "core/maths.h"
-#include "core/rdataconst.h"            // g_k384208
+#include "core/rdataconst.h"
 
 // CB3Game +0x2E210 (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0

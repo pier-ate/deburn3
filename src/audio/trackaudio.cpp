@@ -527,7 +527,7 @@ class CTrkModeTypes
 {
 public:
     virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
     virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
     virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
     virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
@@ -2601,7 +2601,7 @@ void CTrackAudio::PlayAirRam(const CVec3f *pos, float t, bool flag)
         return;
     if (m_clockNotNormal)
         params.m_volume = params.m_volume * 0.5f;
-    // Jitter(g_k3A69C4) inlined (0x14A6B0).
+    // Jitter(kTenth) inlined (0x14A6B0).
     m_randA = (m_randA << 16) + (m_randA >> 16);
     m_randA += m_randB;
     m_randB += m_randA;

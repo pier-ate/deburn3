@@ -4,7 +4,7 @@
 #include "core/conv.h"
 #include "core/random.h"
 #include "core/maths.h"
-#include "core/rdataconst.h"            // g_k39BF24
+#include "core/rdataconst.h"
 #include "core/matrix.h"
 #include "physics/corona.h"
 #include "render/trails.h"

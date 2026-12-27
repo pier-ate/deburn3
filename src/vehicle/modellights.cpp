@@ -38,9 +38,9 @@ class CLightRules
 {
 public:
     virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
-    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
-    virtual void V12(); virtual void V13(); virtual void V14();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
+    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
+    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
     virtual unsigned int LightFlags();  // slot 15
 };
 

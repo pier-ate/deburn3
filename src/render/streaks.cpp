@@ -5,7 +5,7 @@
 #include "core/consts/unitscale.h"
 #include <stddef.h>
 #include "core/defs.h"
-#include "core/rdataconst.h"            // g_k395BE0
+#include "core/rdataconst.h"
 #include <xtl.h>
 #include "rw/rwcore.h"
 #include "render/graphicsmgr.h"

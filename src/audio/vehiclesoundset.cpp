@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/inobject.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "audio/trafficaudio.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"

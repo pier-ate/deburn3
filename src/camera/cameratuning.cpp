@@ -22,7 +22,7 @@
 #include "core/consts/fardistance.h"
 #include "core/inobject.h"
 #include <xmmintrin.h>
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"
@@ -791,7 +791,7 @@ bool GroundRayFilter(CShotPick *p, float *range)
 // FUNCTION: 0x001630d0
 // Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the lighting
 // block holding it, taking the nearest hit GroundRayFilter accepts; y moves by that distance.
-// Must stay: FLT_MAX as g_k3B172C (0x3B172C), not a literal, and the stream indexed in each call.
+// Must stay: FLT_MAX as kFloatMax (0x3B172C), not a literal, and the stream indexed in each call.
 CVec4 SnapToGround(const CVec4 *pos, int stream)
 {
     CVec4 seg[2];

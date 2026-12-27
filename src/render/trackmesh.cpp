@@ -21,7 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
-#include "core/rdataconst.h"            // g_k395D78
+#include "core/rdataconst.h"
 #include <xtl.h>
 #include "render/lightvolume.h"
 #include "render/graphicsmgr.h"

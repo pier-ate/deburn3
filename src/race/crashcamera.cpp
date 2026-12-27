@@ -26,7 +26,7 @@ const float krFlowSpeedScale = 2.0f;
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "world/worldstream.h"          // CWorldStream::ReadyB
-#include "core/rdataconst.h"            // g_k3A7F34
+#include "core/rdataconst.h"
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
 #include "game/raceobj.h"
@@ -1070,7 +1070,7 @@ static __forceinline bool FlowAboveKey(unsigned short idx, CKeyCtx *ctx, CFlowKe
 }
 
 // FUNCTION: 0x00166c90
-// True while the place at `ctx` is no lower than g_k3879E4 (-3) below the second road point of the key it is on; false
+// True while the place at `ctx` is no lower than 3 m (kMinusThree) below the second road point of the key it is on; false
 // for keys that are unused.
 bool CB3CrashCameraDirector::IsAboveGround(CKeyCtx *ctx)
 {

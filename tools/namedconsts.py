@@ -24,6 +24,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import constalias  # noqa: E402
 import repo_paths  # noqa: E402
 
 ROOT = repo_paths.ROOT
@@ -83,7 +84,7 @@ def main(argv=None):
     sources, where = {}, {}
     for p in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
         f = os.path.relpath(p, os.path.join(ROOT, "src")).replace("\\", "/")[:-4]
-        t = open(p, encoding="utf-8", errors="replace").read()
+        t = constalias.expand(open(p, encoding="utf-8", errors="replace").read())       # kDegToRad -> g_k3A1248
         sources[f] = t.split("\n")
         for va, i, j in functions(t):
             where.setdefault(va, (f, i, j))

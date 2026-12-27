@@ -24,7 +24,7 @@
 #include "core/consts/layout.h"
 #include "core/inobject.h"
 #include "core/conv.h"
-#include "core/rdataconst.h"            // g_k3A7950 g_k3A1234
+#include "core/rdataconst.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/posteventpage.h"

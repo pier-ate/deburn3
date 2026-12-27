@@ -24,7 +24,7 @@ extern const float g_k3A1248;
 #include "core/consts/screen.h"
 #include "core/inobject.h"
 #include <xmmintrin.h>
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"

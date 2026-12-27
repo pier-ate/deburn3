@@ -22,7 +22,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/inobject.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include <xtl.h>
 #include "core/conv.h"
 #include "core/assign.h"                // AssignRef

@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "cg1/intersection.h"
-#include "core/rdataconst.h"          // g_k3A2808
+#include "core/rdataconst.h"
 #include "cg1/spheretree.h"
 #include "vehicle/collisionhull.h"
 #include "core/conv.h"

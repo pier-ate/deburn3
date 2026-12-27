@@ -23,7 +23,7 @@
 #include <math.h>
 #include "camera/flowblend.h"
 #include "core/maths.h"
-#include "core/rdataconst.h"            // g_k39BF24
+#include "core/rdataconst.h"
 #include "audio/soundmgr.h"
 #include "race/playerflow.h"
 

@@ -24,7 +24,7 @@
 #include "render/graphicsmgr.h"
 #include <xgmath.h>
 #include "core/maths.h"
-#include "core/rdataconst.h"            // g_k3A1248 (pi/180)
+#include "core/rdataconst.h"
 
 #include "core/vec4init.h"
 

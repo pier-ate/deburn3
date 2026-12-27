@@ -25,7 +25,7 @@
 #include <d3dx8math.h>
 #include "core/vec4.h"
 #include "core/ftoi.h"
-#include "core/rdataconst.h"            // g_k3A5600
+#include "core/rdataconst.h"
 #include "core/conv.h"                  // CONV_STACK_ASM
 
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20

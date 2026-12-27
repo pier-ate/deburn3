@@ -2,7 +2,7 @@
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/vec2.h"
-#include "core/rdataconst.h"            // g_k3A5600
+#include "core/rdataconst.h"
 #include "render/shapeparticles.h"
 
 struct CB3EffectsManager;

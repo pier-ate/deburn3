@@ -24,7 +24,7 @@ public:
     virtual void Update();                              // slot 2 (+0x08)
     virtual void Render();                              // slot 3 (+0x0C)
     virtual void Stop();                                // slot 4 (+0x10)
-    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
     virtual bool WantsExit();                           // slot 8 (+0x20)
     virtual bool IsFinished();                          // slot 9 (+0x24)
     virtual int  HudLayout();                           // slot 10 (+0x28) -> CB3HUDManager::hudLayout
@@ -38,7 +38,7 @@ public:
     virtual int  ReplayType();                          // slot 37 (+0x94; 3 = no ghost link)
     virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle();
     virtual bool ShowsReplayWorld();                    // slot 41 (+0xA4)
-    virtual void UseCrashBattleScoring(); virtual void V43(); virtual void IsRoadRage(); virtual void IsCrashType();
+    virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType();
     virtual bool CanRestart();                          // slot 46 (+0xB8)
     virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived();
     virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();

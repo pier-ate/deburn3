@@ -15,7 +15,7 @@ const float krMetresPerSecondToMph = 2.2369363f;
 #include <stddef.h>
 #include "core/defs.h"
 #include "vehicle/vtcar.h"
-#include "core/rdataconst.h"            // g_k3A69C4
+#include "core/rdataconst.h"
 #include "vehicle/playercar.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/netsnapshot.h"
@@ -45,7 +45,7 @@ extern char g_contactLock;              // 0x00478A30
 #include "core/vec4init.h"
 extern CVec4F g_carVecZero;          // 0x004A3830 (zero vector)
 
-#include "core/rdataconst.h"            // g_k3B168C[] (0x003B168C, 1.0f, pool)
+#include "core/rdataconst.h"
 
 extern CVec4F g_gravity4;               // 0x0040A8A0 (0, -20, 0, 0) (networkcarphysics.cpp)
 // The start values for finding the smallest and largest corner of a box.

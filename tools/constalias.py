@@ -13,6 +13,7 @@ An alias is `#define kName g_kADDR` or, for an array read as [0], `#define kName
 need not be right for its other uses.
 
 Only code is changed: comments, strings, preprocessor lines and declarations stay. A comment behind the code keeps its column where it can.
+The one exception: a list of address names behind `#include "core/rdataconst.h"` goes.
 Tools that look for the address names in a source text call expand() first. Tests: tools/test_constalias.py."""
 import argparse
 import collections
@@ -105,6 +106,11 @@ def rewrite(text, names):
     return "\n".join(out), done, left
 
 
+def tidy_includes(text):
+    """without the lists of address names behind `#include "core/rdataconst.h"`: they said which constant a file wanted from it"""
+    return re.sub(r'^([ \t]*#[ \t]*include[ \t]+"core/rdataconst\.h")[ \t]*// ' + NAME + r"\b[^\r\n]*", r"\1", text, flags=re.M)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="*")
@@ -125,6 +131,7 @@ def main():
             continue
         shared = aliases()
         new, done, left = rewrite(t, {**shared, **{k: v for k, v in defines(t).items() if v not in shared.values()}})
+        new = tidy_includes(new)
         total += done
         rest += left
         if new != t:

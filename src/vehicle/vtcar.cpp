@@ -45,7 +45,7 @@ inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRea
 #undef CPlayerCar
 #include "core/defs.h"
 #include "vehicle/vtcar.h"
-#include "core/rdataconst.h"            // g_k3A69C4
+#include "core/rdataconst.h"
 #include "vehicle/playercar.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/netsnapshot.h"
@@ -61,7 +61,7 @@ inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRea
 #include "game/raceobj.h"               // g_race.crashSetup2P
 
 extern char g_contactLock;              // 0x00478A30
-#include "core/rdataconst.h"            // g_k3B168C[] (0x003B168C, 1.0f, pool)
+#include "core/rdataconst.h"
 
 // One row of a 3x3 matrix from its components (the same helper as in 0x109190). Must take the row by reference.
 static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)

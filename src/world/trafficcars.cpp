@@ -24,7 +24,7 @@ const float krQueueReach = 0.8f;                                        // a car
 #include "world/roadnet.h"
 #include "world/trafficlight.h"
 #include "core/inobject.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "world/trafficnet.h"
 #include "core/conv.h"
 #include "world/trafficnode.h"

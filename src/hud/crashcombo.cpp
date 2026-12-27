@@ -29,7 +29,7 @@ const float krPopupTime = 0.6f;
 #include "render/graphicsmgr.h"
 
 #include "fx/fxtypes.h"
-#include "core/rdataconst.h"                    // g_k3B1684
+#include "core/rdataconst.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename
 // or move them alone.

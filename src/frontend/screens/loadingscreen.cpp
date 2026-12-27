@@ -26,7 +26,7 @@
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
-#include "core/rdataconst.h"            // g_k3A69B4 g_k3A5600
+#include "core/rdataconst.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/flow.h"

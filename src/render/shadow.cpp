@@ -1,5 +1,5 @@
 // The simple shadow under a car (one texture on a strip), and the drawing of debug lines and triangles.
-// The other files read this file's copy of the header's -3 (0x003879E4) under the name g_k3879E4.
+// The other files read this file's copy of the header's -3 (0x003879E4) under the name kMinusThree.
 #define krMinusThree g_k3879E4
 extern const float g_k3879E4;
 #include "core/consts/barrier.h"

@@ -23,7 +23,7 @@
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "world/worldstream.h"          // CWorldStream::ReadyB
-#include "core/rdataconst.h"            // g_k3A7F34
+#include "core/rdataconst.h"
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
 #include "game/raceobj.h"

@@ -21,7 +21,7 @@
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
 #include "core/inobject.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "world/trafficnet.h"
 #include "core/conv.h"
 #include "world/trafficnode.h"
@@ -1289,7 +1289,7 @@ bool CB3TrafficSystem::UpdateLoad()
             s->m_springs.mass = 1000.0f;
             s->m_springs.frontSpringLength = 0.2f;
             s->m_springs.frontSpringForce = 60000.0f;
-            s->m_springs.frontSpringDamping = 5000.0f;      // must stay the literal, not g_k3A3408
+            s->m_springs.frontSpringDamping = 5000.0f;      // must stay the literal, not k5000
             s->m_springs.frontAttachHeight = 0.1f;
             s->m_springs.rearSpringLength = 0.2f;
             s->m_springs.rearSpringForce = 60000.0f;

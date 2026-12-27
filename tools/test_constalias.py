@@ -33,6 +33,9 @@ assert rw("a = g_k3A1248;\r\nb;\r\n") == "a = kDegToRad;\r\nb;\r\n"
 _t, done, left = c.rewrite("a = g_k3A1248 + g_k3A7F34;", N)
 assert done == {"g_k3A1248": 1} and left == {"g_k3A7F34": 1}
 
+I = '#include "core/rdataconst.h"'
+assert c.tidy_includes(I + "   // g_k3A69C4 (0.1f)\n" + I + " // pi\n// g_k3A69C4\n") == I + "\n" + I + " // pi\n// g_k3A69C4\n"
+
 t = "#define krMine g_k3A7F34\nx = krMine;\n"
 assert c.expand(t) == "#define krMine g_k3A7F34\nx = g_k3A7F34;\n"
 real = c.aliases()

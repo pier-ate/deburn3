@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/inobject.h"
 #include <stdio.h>
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
 #include "hud/barwidget.h"

@@ -746,7 +746,7 @@ bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon)
     }
     float fade = 1.0f;
     if (t < kTwentieth)
-        fade = t * 20.0f;       // must be a literal, not g_k3A7950
+        fade = t * 20.0f;       // must be a literal, not kTwenty
     CStrikeSprite *front = (CStrikeSprite *)icon->tex0;
     c = front->colour;
     c.w = fade;

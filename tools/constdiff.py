@@ -25,6 +25,7 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import constalias  # noqa: E402
 import repo_paths  # noqa: E402
 
 ROOT = repo_paths.ROOT
@@ -126,7 +127,7 @@ def main():
 
     def show(rev, f):
         if (rev, f) not in cache:
-            cache[rev, f] = git("show", "%s:%s" % (rev, f))
+            cache[rev, f] = constalias.expand(git("show", "%s:%s" % (rev, f)))      # kDegToRad -> g_k3A1248 (today's names)
         return cache[rev, f]
 
     for sha, label in revs:

@@ -26,7 +26,7 @@ const float krFullLevel = 1.0f;
 #include "core/consts/screen.h"
 #include "core/inobject.h"
 #include <string.h>
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include <float.h>
 #include "net/netvoice.h"
 #include "vehicle/vehiclesim.h"

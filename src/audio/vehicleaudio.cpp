@@ -22,7 +22,7 @@
 #include "core/consts/fardistance.h"
 #include "core/inobject.h"
 #include <string.h>
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "core/rdataconst.h"
 #include "core/conv.h"
 #include "audio/vehicleaudiomgr.h"
@@ -293,7 +293,7 @@ void CVehicleAudio::FindConfig(CgsID id)
             continue;
         CVehicleAudioCfg *cfg = g_vehicleCfgs + i;
         m_cfg = i + g_vehicleCfgs;
-        cfg->m_decel.m_minRise = -100.0f;       // the game's own -100.0f constant (0x3B1748), not -g_k3A2928
+        cfg->m_decel.m_minRise = -100.0f;       // the game's own -100.0f constant (0x3B1748), not -kHundred
         cfg->m_decel.m_maxRise = kHundred;
         cfg->m_decel.m_trigger = -100.0f;
         cfg->m_decel.m_maxFall = -1000.0f;
@@ -682,7 +682,7 @@ float g_vehicleSoundTwoPlayerOther = 1.0f;          // 0x003EC0C4
 float g_vehicleSoundMasterScale = 0.88f;            // 0x003EC0C8 applied to the master gain after its ValueDB load
 float g_vehicleSoundCfgVolume = 1.0f;               // 0x003EC0CC scales the config volume at cfg+0x24
 float g_vehicleSoundSpeedLow = 0.6f;                // 0x003EC0D0 low speed bound as a fraction of the car's top speed
-float g_vehicleSoundSpeedHigh = 0.85f;              // 0x003EC0D4 (initialised .data in the game, not a run-time copy of g_k39CC00)
+float g_vehicleSoundSpeedHigh = 0.85f;              // 0x003EC0D4 (initialised .data in the game, not a run-time copy of kPoint85)
 float g_vehicleSoundLayerMin = 0.5f;                // 0x003EC0D8 layer scale at full speed
 int g_vehicleAudioRowMark = -1;                     // 0x003EC0DC set to 0 after the surface rows are filled in
 const char *g_skidCfg = "../export/ValueDB/Sound/Skids.cfg";    // 0x003EC0E0

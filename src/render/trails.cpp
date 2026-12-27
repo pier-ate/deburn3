@@ -24,7 +24,7 @@
 // The file's own constants, in the game's order (0x386EF0). The game reads 2/3 and 1/96 from here, in this file's functions and in others; for
 // the rest no reader is known and the names only number them.
 const float krTrailFileValue1        = 1.0f;
-const float krTwoThirds              = 2.0f / 3.0f;      // 0x00386EF4 (the code reads g_k386EF4 of core/pooldata.cpp instead: the compiler must not see its value)
+const float krTwoThirds              = 2.0f / 3.0f;      // 0x00386EF4 (the code reads kTwoThirds of core/pooldata.cpp instead: the compiler must not see its value)
 extern const float g_k386EF8         = 1.0f / 96.0f;     // 0x00386EF8 the copy all code reads
 extern const float k386EFC           = 0.5f;             // 0x00386EFC nothing reads it
 const float krTrailFileValue5        = -3.0f;

@@ -55,7 +55,7 @@ const float krLineWidth      = 1.9f;
 #include "assets/events.h"              // FindTrackIndex
 #include "game/savegame.h"              // g_progress
 #include "profile/records.h"            // SRecords (BuildPage's record tables)
-#include "core/rdataconst.h"            // g_k3A1248 (pi/180)
+#include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"

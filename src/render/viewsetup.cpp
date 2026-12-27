@@ -42,7 +42,7 @@ inline float UnplacedConstants59(float r)
     return r * krBlurNearClip * krHalfFrame + krBlurFarClip * krBlurTime0 - krBlurTime1 * r + krBlurTime2 * krBlurTime3 + krBlurTime4 * krBlurStart + krLoadingLeft - krLoadingTop;
 }
 #include "core/inobject.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include <xtl.h>
 #include "core/conv.h"
 #include "core/assign.h"                // AssignRef

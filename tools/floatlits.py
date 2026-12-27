@@ -34,6 +34,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import constalias  # noqa: E402
 import repo_paths  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -267,7 +268,7 @@ def scan_degrad(game, filters):
                 if m:
                     cur = int(m.group(1), 16)
                 code, in_block = code_part(line, in_block)
-                if DEG2RAD_NAME in code:
+                if DEG2RAD_NAME in constalias.expand(code):
                     uses[rel] = uses.get(rel, 0) + 1
                 if "floatlits-ok" in line:
                     continue

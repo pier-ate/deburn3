@@ -33,7 +33,7 @@ inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include "audio/sfxplayer.h"
 #include "game/racers.h"
 #include "core/conv.h"
-#include "core/rdataconst.h"                            // g_k3B16C0
+#include "core/rdataconst.h"
 #include <math.h>
 #include "audio/soundmgr.h"
 #include "frontend/online/lobbypage.h"

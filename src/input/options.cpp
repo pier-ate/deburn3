@@ -9,7 +9,7 @@
 #include "core/consts/frametime.h"
 #include "input/options.h"
 #include "game/raceobj.h"
-#include "core/rdataconst.h"            // g_k3A7ED8
+#include "core/rdataconst.h"
 
 #include <string.h>
 #include "render/graphicsmgr.h"

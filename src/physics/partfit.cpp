@@ -12,7 +12,7 @@
 #include "core/consts/frametime.h"
 #include <string.h>
 #include "core/vec4.h"
-#include "core/rdataconst.h"            // g_k3A7950 g_k3A69BC
+#include "core/rdataconst.h"
 #include "core/conv.h"
 #include "core/deadlocals.h"            // DEAD_LOCALS_64
 #include "core/assign.h"

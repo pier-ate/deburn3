@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/inobject.h"
-#include "core/rdataconst.h"            // g_k3A7F34 g_k3A7ED8
+#include "core/rdataconst.h"
 #include <stdio.h>
 #include <string.h>
 #include "cg1/cgsid.h"

@@ -29,7 +29,7 @@
 inline float UnplacedConstants202(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include <float.h>
-#include "core/rdataconst.h"            // g_k3A2928
+#include "core/rdataconst.h"
 #include <stdio.h>
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"

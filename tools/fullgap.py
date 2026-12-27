@@ -45,6 +45,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import capstone  # noqa: E402
+import constalias  # noqa: E402
 import convprobe as cp  # noqa: E402
 import finalclass  # noqa: E402
 import harness  # noqa: E402
@@ -315,7 +316,7 @@ def main():
     src_escaped = set()
     for p in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
         t = L.COMMENT_RE.sub("", open(p, encoding="utf-8", errors="replace").read())
-        src_escaped |= set(re.findall(r"&\s*(g_\w+)", t))
+        src_escaped |= set(re.findall(r"&\s*(g_\w+)", constalias.expand(t)))
     orig = _orig()
     orig_dw = b"".join(orig.d[s["raw"]:s["raw"] + s["rsize"]] for s in orig.sections)
     esc_cache = {}

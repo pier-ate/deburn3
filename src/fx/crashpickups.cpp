@@ -22,7 +22,7 @@
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
 #include "fx/fxtypes.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
 #include "game/raceobj.h"
@@ -84,7 +84,7 @@ void NetSendScoreStealer(CNetSession *s)
 struct SEnvMode                         // the session's mode: the game-mode rules, slots 16 / 39 / 40
 {
     virtual void Construct() = 0; virtual void Prepare() = 0; virtual void Update() = 0; virtual void UpdateCameras() = 0;
-    virtual void Release() = 0; virtual void Destruct() = 0; virtual void StartLoadingTrack() = 0; virtual void V07() = 0;
+    virtual void Release() = 0; virtual void Destruct() = 0; virtual void StartLoadingTrack() = 0; virtual void OnQuit() = 0;
     virtual void HasStageFinished() = 0; virtual void StartReplay() = 0; virtual void GetHUDType() = 0; virtual void GetRacePositionType() = 0;
     virtual void GetResultsPageType() = 0; virtual void GetTitleType() = 0; virtual void GetAIMode() = 0; virtual void GetCheckpointMarkerFlags() = 0;
     virtual int  GetScoreModeFlags() = 0;             // +0x40 scoring flags
@@ -97,13 +97,13 @@ struct SEnvMode                         // the session's mode: the game-mode rul
     virtual bool IsCooperative() = 0;             // +0x9C
     virtual bool IsCrashBattle() = 0;             // +0xA0
 };
-struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
+struct SEnvCar                          // the slot car's vtable (slots 2 and 8; names as in vehicle/playercar.h)
 {
-    virtual void V00() = 0; virtual void V01() = 0;
-    virtual void V02(int a, int b) = 0; // +0x08 (ret 8)
-    virtual void V03() = 0; virtual void V04() = 0; virtual void V05() = 0; virtual void V06() = 0;
-    virtual void V07() = 0;
-    virtual void V08(int a) = 0;        // +0x20 (ret 4)
+    virtual void Update() = 0; virtual void Release() = 0;
+    virtual void StartCrashing(int a, int b) = 0;   // +0x08 (ret 8)
+    virtual void StopCrashing() = 0; virtual void PreStep() = 0; virtual void V05() = 0; virtual void SetInput() = 0;
+    virtual void SetUpCollisionBools() = 0;
+    virtual void DoCrashBreaker(int a) = 0;         // +0x20 (ret 4)
 };
 
 // The award of a pickup: a score event (`level`) in the racer's combo (racer+0x11F4), unless one with a higher number is there
@@ -217,8 +217,8 @@ void CEnvSlot::Update(float time)
                             if (g_raceState.racers[other]->progress.kind == 0) {
                                 SEnvCar *oc = (SEnvCar *)g_slotCars[other].car;
                                 CrashStartCall(g_crashActionDirector, g_slotCars[other].car, other, 0, 0);
-                                oc->V02(other, 0);
-                                oc->V08(1);
+                                oc->StartCrashing(other, 0);
+                                oc->DoCrashBreaker(1);
                                 ((SFxCar *)oc)->m_lastBoost = g_worldTime;
                             }
                         }

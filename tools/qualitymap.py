@@ -18,6 +18,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import constalias  # noqa: E402
 import srctext  # noqa: E402
 
 SVG, TSV = "docs/images/quality.svg", "build/reports/quality.tsv"
@@ -42,8 +43,13 @@ COLOURS = [(0, "#4f9cf0", "nothing found"), (1, "#8a93a3", "1 to 9 lines"), (10,
 
 def flags(path, text):
     """{check: [line numbers]}"""
-    lines = srctext.code(text).split("\n")
-    out = {k: [i + 1 for i, x in enumerate(lines) if r and r.search(x)] for k, (_w, r) in CHECKS.items()}
+    code = srctext.code(text)
+    lines = {k: code.split("\n") for k in CHECKS}
+    # a constant named by address keeps that name for the linker and the tools: its declaration and its readable alias are no fault, a use is
+    for rx in (constalias.DECLARATION, constalias.DEFINE):
+        code = rx.sub(lambda m: "\n" * m[0].count("\n"), code)
+    lines["names"] = code.split("\n")
+    out = {k: [i + 1 for i, x in enumerate(lines[k]) if r and r.search(x)] for k, (_w, r) in CHECKS.items()}
     if PLACEHOLDER_FILE.search(path.rsplit(".", 1)[0]):
         out["file name"] = [1]
     at = [0]

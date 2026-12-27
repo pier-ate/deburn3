@@ -38,7 +38,7 @@
 #include <stddef.h>
 #include <float.h>
 #include "core/conv.h"                  // MATCH_VOLATILE
-#include "core/rdataconst.h"            // g_k3A1248 (pi/180)
+#include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 #include "cg1/twod.h"                   // g_2dCorners
 #include "frontend/widgetmgr.h"         // CB3BackgroundComponent (Init)

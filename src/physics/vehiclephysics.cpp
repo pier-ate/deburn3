@@ -10,7 +10,7 @@
 #include "physics/vehicletuning.h"
 #include "core/valuedb.h"
 #include "core/maths.h"
-#include "core/rdataconst.h"            // g_k3A1248 (pi/180)
+#include "core/rdataconst.h"
 #include "cg1/cgsid.h"
 #include <stdio.h>
 #include "vehicle/vehiclesim.h"

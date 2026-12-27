@@ -21,7 +21,7 @@
 #include "core/consts/screen.h"
 #include "core/inobject.h"
 #include "race/crashcamerastate.h"
-#include "core/rdataconst.h"            // g_k3925A4
+#include "core/rdataconst.h"            // kOnePoint4
 #include "game/racers.h"
 #include "core/random.h"
 #include <xtl.h>

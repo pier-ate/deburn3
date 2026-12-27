@@ -45,7 +45,7 @@
 #include "frontend/loadscreen.h"        // FormatWithText
 #include "frontend/helpbar.h"
 #include "gamemodes/modec.h"            // g_localCrashScore
-#include "core/rdataconst.h"            // g_k3B1684
+#include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.

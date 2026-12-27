@@ -10,7 +10,7 @@ const float krSideLevel = 0.125f;
 
 #include "core/consts/randomfloat.h"
 #include "cg1/audioengine.h"
-#include "core/rdataconst.h"            // g_k3A69B4
+#include "core/rdataconst.h"
 #include "core/conv.h"
 #include "audio/musicplayerdata.h"
 #include "audio/sfxplayer.h"

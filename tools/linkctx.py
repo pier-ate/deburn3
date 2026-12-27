@@ -46,6 +46,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repo_paths  # noqa: E402
 import capstone  # noqa: E402
 from capstone import x86 as X  # noqa: E402
+import constalias  # noqa: E402
 import harness  # noqa: E402
 import finallink  # noqa: E402
 import finaldiff  # noqa: E402
@@ -235,7 +236,7 @@ def main():
     src_escaped = set()
     for p in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
         t = COMMENT_RE.sub("", open(p, encoding="utf-8", errors="replace").read())
-        src_escaped |= set(re.findall(r"&\s*(g_\w+)", t))
+        src_escaped |= set(re.findall(r"&\s*(g_\w+)", constalias.expand(t)))
     hinline = collections.defaultdict(set)
     for p in glob.glob(os.path.join(ROOT, "harness", "**", "*.*"), recursive=True):
         if not p.endswith((".cpp", ".h")):

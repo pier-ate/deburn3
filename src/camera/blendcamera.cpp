@@ -22,7 +22,7 @@
 #include "core/consts/screen.h"
 #include "race/playerflow.h"
 #include "core/conv.h"
-#include "core/rdataconst.h"            // g_k39A25C
+#include "core/rdataconst.h"
 #include "camera/camerarig.h"           // CCamOut
 #include "camera/flowtimercamera.h"
 #include "core/vec4.h"
