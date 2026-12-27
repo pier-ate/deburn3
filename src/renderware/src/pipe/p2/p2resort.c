@@ -105,8 +105,6 @@ static void _insertionSort(RwUInt8 *base, RwUInt32 numEntries, RwUInt32 size, Rw
 }
 
 // FUNCTION: 0x001ECF90
-// NONMATCHING: the same size, but EBX and EBP are exchanged (key offset, smallest key), and the swap loop counts with the other record's
-// pointer. Tried: about 2,300 spellings of the swap, the search loop, the reads of the keys and the order and scope of the variables.
 void _rx_rxRadixExchangeSort(RwUInt8 *base, RwUInt32 numEntries, RwUInt32 entrySize, RwUInt32 keyOffset,
                              RwUInt32 keyLowerBound, RwUInt32 keyUpperBound)
 {
@@ -125,34 +123,32 @@ void _rx_rxRadixExchangeSort(RwUInt8 *base, RwUInt32 numEntries, RwUInt32 entryS
             _repartition(base, base + (numEntries - 1) * entrySize, entrySize, keyOffset, 1 << topBit);
         }
         if (numEntries > 1) {
-            RwUInt32 i, smallest, smallestKey, key;
+            RwUInt32 i, smallest, smallestKey;
 
+            /* the smallest key of all is among the first group */
             i = MINPARTITION - 1;
             if (numEntries - 1 < i) {
                 i = numEntries - 1;
             }
             smallest = i;
-            smallestKey = *(RwUInt32 *)(base + i * entrySize + keyOffset);
+            smallestKey = KEYOF(base + i * entrySize, keyOffset);
             i--;
-            do {
-                key = *(RwUInt32 *)(base + i * entrySize + keyOffset);
+            for (;;) {
+                RwUInt32 key = KEYOF(base + i * entrySize, keyOffset);
+                RwUInt32 current;
+
                 if (key < smallestKey) {
                     smallestKey = key;
                     smallest = i;
                 }
-            } while (i-- != 0);
-            if (smallest != 0) {
-                RwUInt32 *b = (RwUInt32 *)(base + smallest * entrySize);
-                RwUInt32 *a = (RwUInt32 *)base;
-                RwUInt32 n;
-
-                for (n = entrySize; n >= sizeof(RwUInt32); n -= sizeof(RwUInt32)) {
-                    key = *a;
-                    *a = *b;
-                    *b = key;
-                    a++;
-                    b++;
+                current = i;
+                i--;
+                if (current == 0) {
+                    break;
                 }
+            }
+            if (smallest != 0) {
+                SWAPRECORDS(base, base + smallest * entrySize, entrySize);
             }
             _insertionSort(base, numEntries, entrySize, keyOffset);
         }

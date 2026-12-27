@@ -89,19 +89,19 @@ static const char rcsid[] = "@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/bames
 
 /* ---- the order of the triangles ----------------------------------------------------------------------------------- */
 
-#define SORTTRANSPARENT 0x10
-
 #define rwRASTERFORMAT(raster) (((raster)->cFormat & 0x0F) << 8)
-#define FormatHasAlpha(format) ((format) == rwRASTERFORMAT1555 || (format) == rwRASTERFORMAT4444 || (format) == rwRASTERFORMAT8888)
+#define RasterHasAlpha(raster)                                                                                      \
+    (rwRASTERFORMAT(raster) == rwRASTERFORMAT1555 || rwRASTERFORMAT(raster) == rwRASTERFORMAT4444 ||                \
+     rwRASTERFORMAT(raster) == rwRASTERFORMAT8888)
 
-/* for qsort: opaque before transparent, then by raster, pipeline, texture and material */
+/*
+ * for qsort: opaque before transparent, then by raster, pipeline, texture and material.
+ * The bits are constant locals, not literals or macros: with those the compiler puts the comparisons in another order.
+ */
 // FUNCTION: 0x001EE0D0
-// NONMATCHING: the four comparisons come in another order (game: raster, pipeline, texture, material; here: material, texture, raster,
-// pipeline, whatever the source's order), triB->material is in EDI instead of EBP and the format is read with movzx (335 instead of 338
-// bytes). Tried: about 1,200 spellings (order and form of the comparisons, one expression, if, shifts, locals, pointers to pointers,
-// inline functions for the format).
 static int SortPolygons(const void *a, const void *b)
 {
+    const RwInt32 transparentBit = 0x10, rasterBit = 8, pipelineBit = 4, textureBit = 2, materialBit = 1;
     const RpBuildMeshTriangle *triA = *(const RpBuildMeshTriangle *const *)a;
     const RpBuildMeshTriangle *triB = *(const RpBuildMeshTriangle *const *)b;
     RwInt32 orderA = 0;
@@ -112,36 +112,36 @@ static int SortPolygons(const void *a, const void *b)
     }
     if (triA->material != NULL) {
         if (triA->material->texture != NULL) {
-            RwInt32 format = rwRASTERFORMAT(triA->material->texture->raster);
+            const RwRaster *raster = triA->material->texture->raster;
 
-            if (FormatHasAlpha(format)) {
-                orderA |= SORTTRANSPARENT;
+            if (RasterHasAlpha(raster)) {
+                orderA |= transparentBit;
             }
         }
         if (triA->material->color.alpha != 0xFF) {
-            orderA |= SORTTRANSPARENT;
+            orderA |= transparentBit;
         }
     }
     if (triB->material != NULL) {
         if (triB->material->texture != NULL) {
-            RwInt32 format = rwRASTERFORMAT(triB->material->texture->raster);
+            const RwRaster *raster = triB->material->texture->raster;
 
-            if (FormatHasAlpha(format)) {
-                orderB |= SORTTRANSPARENT;
+            if (RasterHasAlpha(raster)) {
+                orderB |= transparentBit;
             }
         }
         if (triB->material->color.alpha != 0xFF) {
-            orderB |= SORTTRANSPARENT;
+            orderB |= transparentBit;
         }
     }
-    orderA |= (triA->rasterIndex > triB->rasterIndex) ? 8 : 0;
-    orderB |= (triA->rasterIndex < triB->rasterIndex) ? 8 : 0;
-    orderA |= (triA->pipelineIndex > triB->pipelineIndex) ? 4 : 0;
-    orderB |= (triA->pipelineIndex < triB->pipelineIndex) ? 4 : 0;
-    orderA |= (triA->textureIndex > triB->textureIndex) ? 2 : 0;
-    orderB |= (triA->textureIndex < triB->textureIndex) ? 2 : 0;
-    orderA |= (triA->matIndex > triB->matIndex) ? 1 : 0;
-    orderB |= (triA->matIndex < triB->matIndex) ? 1 : 0;
+    orderA |= (triA->rasterIndex > triB->rasterIndex) ? rasterBit : 0;
+    orderB |= (triA->rasterIndex < triB->rasterIndex) ? rasterBit : 0;
+    orderA |= (triA->pipelineIndex > triB->pipelineIndex) ? pipelineBit : 0;
+    orderB |= (triA->pipelineIndex < triB->pipelineIndex) ? pipelineBit : 0;
+    orderA |= (triA->textureIndex > triB->textureIndex) ? textureBit : 0;
+    orderB |= (triA->textureIndex < triB->textureIndex) ? textureBit : 0;
+    orderA |= (triA->matIndex > triB->matIndex) ? materialBit : 0;
+    orderB |= (triA->matIndex < triB->matIndex) ? materialBit : 0;
     return orderA - orderB;
 }
 

@@ -519,6 +519,9 @@ static void _MyEnumPipelineClustersCallBack(RxClusterDefinition *clusterDef, RwU
 // FUNCTION: 0x001ECB20
 // NONMATCHING: 2 instructions. The game computes the packet's size as (n - 1) * 0x1C + 0x30, ours is folded to n * 0x1C + 0x14. With the
 //   size built up in two statements the arithmetic is the game's, but then `pipeline` comes in ECX and not on the stack (28 rows).
+//   The game evicts `pipeline` in the last loop (0x1ECD0C), and one value more that lives across an inner loop does that here as well
+//   (`slotClusterRefs` stored into itself behind _ReqGetEntry: 11 rows, but a frame of 0x24). Keeping the size in `numClusters` gives 2
+//   rows and wrong code. Constant locals do not stop the folding. Tried: about 60,000 forms, by menus and the permuter.
 static RwInt32 _ForAllNodesWriteClusterAllocations(RxPipeline *pipeline, rxScopeTrace *scopes)
 {
     RwUInt32 numInputRequirements = _CountInputRequirements(pipeline);

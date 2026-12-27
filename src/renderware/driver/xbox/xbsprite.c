@@ -24,18 +24,21 @@ typedef struct SpriteVertex {
 
 /* The source as a texture on a rectangle, for a target that D3D draws to. */
 /*
- * NONMATCHING: same length, four pairs of additions swapped: in the y coordinates of corners 1 and 2 (both branches) the game adds
- * rect->y and then the height, this code the height first. Tried without any effect: every order and grouping of the three terms
- * (alone and in all corners), casts to unsigned, a named intermediate sum, an inline function that sets a corner, both orders of
- * the x and y statements, extra locals, earlier uses of rect->y, reading the fields through a pointer to the first one, and the
- * order of this function's parameters. One macro for the four corners with position and size in locals is worse.
+ * ONLY-MATCHING form: the factor `unit`, which is 1 and leaves no instruction. Without it the height is added before rect->y in the
+ * corners 1 and 2 of both branches. The compiler sorts the terms of a sum itself, and the order depends on how many integer
+ * expressions it has met before, also on those that it folds away. What the original had there is not known; about 15,000 spellings
+ * without such an expression (order and grouping of the terms, locals, inline functions, a walking pointer, an index variable,
+ * other forms of the statements in front) do not give the game's order.
  */
+#define CORNERNEAR(origin, position)      (RwReal)((origin) + (position) * unit)
+#define CORNERFAR(origin, position, size) (RwReal)(((origin) + (position)) * unit + (size))
+
 // FUNCTION: 0x001E6EB0
-// NONMATCHING: order of two integer additions in four sums
 static void drawSprite(RwRaster *source, RwRect *rect, RwBool isScaled, RwBool isBlended)
 {
     RwRaster *texture = source->parent;
     RwRaster *target = rasterContext->parent;
+    const RwInt32 unit = 1;
     DWORD zEnable;
     RwBlendFunction srcBlend;
     RwBlendFunction destBlend;
@@ -115,37 +118,37 @@ static void drawSprite(RwRaster *source, RwRect *rect, RwBool isScaled, RwBool i
 
 #define vertex ((SpriteVertex *)push)
     if (isScaled) {
-        vertex[0].x = (RwReal)(rasterContext->nOffsetX + rect->x);
-        vertex[0].y = (RwReal)(rasterContext->nOffsetY + rect->y);
+        vertex[0].x = CORNERNEAR(rasterContext->nOffsetX, rect->x);
+        vertex[0].y = CORNERNEAR(rasterContext->nOffsetY, rect->y);
         vertex[0].z = 0.0f;
         vertex[0].w = 1.0f;
-        vertex[1].x = (RwReal)(rasterContext->nOffsetX + rect->x);
-        vertex[1].y = (RwReal)(rasterContext->nOffsetY + rect->y + rect->h);
+        vertex[1].x = CORNERNEAR(rasterContext->nOffsetX, rect->x);
+        vertex[1].y = CORNERFAR(rasterContext->nOffsetY, rect->y, rect->h);
         vertex[1].z = 0.0f;
         vertex[1].w = 1.0f;
-        vertex[2].x = (RwReal)(rasterContext->nOffsetX + rect->x + rect->w);
-        vertex[2].y = (RwReal)(rasterContext->nOffsetY + rect->y + rect->h);
+        vertex[2].x = CORNERFAR(rasterContext->nOffsetX, rect->x, rect->w);
+        vertex[2].y = CORNERFAR(rasterContext->nOffsetY, rect->y, rect->h);
         vertex[2].z = 0.0f;
         vertex[2].w = 1.0f;
-        vertex[3].x = (RwReal)(rasterContext->nOffsetX + rect->x + rect->w);
-        vertex[3].y = (RwReal)(rasterContext->nOffsetY + rect->y);
+        vertex[3].x = CORNERFAR(rasterContext->nOffsetX, rect->x, rect->w);
+        vertex[3].y = CORNERNEAR(rasterContext->nOffsetY, rect->y);
         vertex[3].z = 0.0f;
         vertex[3].w = 1.0f;
     } else {
-        vertex[0].x = (RwReal)(rasterContext->nOffsetX + rect->x);
-        vertex[0].y = (RwReal)(rasterContext->nOffsetY + rect->y);
+        vertex[0].x = CORNERNEAR(rasterContext->nOffsetX, rect->x);
+        vertex[0].y = CORNERNEAR(rasterContext->nOffsetY, rect->y);
         vertex[0].z = 0.0f;
         vertex[0].w = 1.0f;
-        vertex[1].x = (RwReal)(rasterContext->nOffsetX + rect->x);
-        vertex[1].y = (RwReal)(rasterContext->nOffsetY + rect->y + source->height);
+        vertex[1].x = CORNERNEAR(rasterContext->nOffsetX, rect->x);
+        vertex[1].y = CORNERFAR(rasterContext->nOffsetY, rect->y, source->height);
         vertex[1].z = 0.0f;
         vertex[1].w = 1.0f;
-        vertex[2].x = (RwReal)(rasterContext->nOffsetX + rect->x + source->width);
-        vertex[2].y = (RwReal)(rasterContext->nOffsetY + rect->y + source->height);
+        vertex[2].x = CORNERFAR(rasterContext->nOffsetX, rect->x, source->width);
+        vertex[2].y = CORNERFAR(rasterContext->nOffsetY, rect->y, source->height);
         vertex[2].z = 0.0f;
         vertex[2].w = 1.0f;
-        vertex[3].x = (RwReal)(rasterContext->nOffsetX + rect->x + source->width);
-        vertex[3].y = (RwReal)(rasterContext->nOffsetY + rect->y);
+        vertex[3].x = CORNERFAR(rasterContext->nOffsetX, rect->x, source->width);
+        vertex[3].y = CORNERNEAR(rasterContext->nOffsetY, rect->y);
         vertex[3].z = 0.0f;
         vertex[3].w = 1.0f;
     }

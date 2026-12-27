@@ -269,12 +269,11 @@ void _rwXbReleaseRenderTarget(void)
 /*
  * D3D draws into the camera's rasters, within its part of them.
  *
- * NONMATCHING: one register: the game passes &viewport to SetViewport in EAX, this code in EDX (lea, push). Tried without any
- * effect: D3D's inline functions or the plain calls for each of the surfaces, SetRenderTarget written out, a surface variable in the
- * second branch, the order of the local variables, the ways to fill in the viewport and the inline SetViewport.
+ * ONLY-MATCHING form: the surface stored into itself in the last branch. The compiler drops the store, but it has used one more
+ * scratch register by then (they go round: EAX, ECX, EDX), and the last call gets &viewport in EAX as in the game instead of EDX.
+ * What the original had there is not known; about 16,000 spellings without such a dropped store keep EDX.
  */
 // FUNCTION: 0x001DD7F0
-// NONMATCHING: EDX for EAX in `lea; push` of the last call
 static RwBool setCameraTarget(RwCamera *camera)
 {
     RwRaster *raster;
@@ -320,6 +319,7 @@ static RwBool setCameraTarget(RwCamera *camera)
         D3DResource_Release((D3DResource *)surface);
     } else {
         raster = raster->parent;
+        RWXBRASTEREXT(raster)->d3d.surface = RWXBRASTEREXT(raster)->d3d.surface;
         _rwXbSetRenderTarget(RWXBRASTEREXT(raster)->d3d.surface, depthStencil);
     }
 

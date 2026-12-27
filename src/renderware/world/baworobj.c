@@ -511,11 +511,12 @@ static RpWorld *WorldSyncCamera(RpWorld *world, RwCamera *camera)
             sector = stack[sp--];
         } else {
             RpPlaneSector *plane = (RpPlaneSector *)sector;
-            RwSplitBits left, right;
+            RwReal left, right;
+            const RwInt32 no = FALSE;
 
-            left.nReal = VectorAxis(&inf, plane->type) - plane->leftValue;
-            right.nReal = plane->rightValue - VectorAxis(&sup, plane->type);
-            if (left.nInt < 0 && right.nInt < 0) {
+            left = VectorAxis(&inf, plane->type) - plane->leftValue;
+            right = plane->rightValue - VectorAxis(&sup, plane->type);
+            if (*(RwInt32 *)&left < 0 && *(RwInt32 *)&right < 0) {
                 RwBool onRight = VectorAxis(&pos, plane->type) > plane->value;
 
                 if ((backToFront && onRight) || (!backToFront && !onRight)) {
@@ -525,7 +526,9 @@ static RpWorld *WorldSyncCamera(RpWorld *world, RwCamera *camera)
                     sector = plane->rightSubTree;
                     stack[++sp] = plane->leftSubTree;
                 }
-            } else if (*(volatile RwInt32 *)&left.nInt < 0) {   /* ONLY-MATCHING: the game reads and tests the sign a second time */
+            } else if ((((RwSplitBits *)&left)->nInt < 0) != no) {
+                /* ONLY-MATCHING: the game reads and tests this sign a second time. The compiler does that when the two reads have
+                   different types (integer, union) and the test holds a constant that it folds late. */
                 sector = plane->leftSubTree;
             } else {
                 sector = plane->rightSubTree;

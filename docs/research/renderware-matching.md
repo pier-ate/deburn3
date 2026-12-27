@@ -413,7 +413,7 @@ Run it as soon as most functions of the file match. A MATCH of every function sa
 | `UNUSED` | no matching function uses the variable, so nothing says where it stands | `// GLOBAL: 0x..` above it, or it is not the game's |
 
 `note` rows stop nothing. Two of them deserve a look: a *static function* used from outside was either public or an equal function of
-another object was folded into it (`ReallocNoHint` `0x1E0DC0`, which RenderWare Audio uses too); a name that *is another name elsewhere*
+another object was folded into it (`HRealloc` `0x1E0DC0`, which RenderWare Audio uses too); a name that *is another name elsewhere*
 is a folded `return 1` or a wrong name.
 
 ## Into the final link
@@ -454,6 +454,46 @@ there does our game code call RenderWare by name:
 - **One name for two addresses.** `render/graphicsmgr.cpp` calls `0x1DD490` `RwEngineOpen`; RenderWare's `RwEngineOpen` is `0x1DB150`. Two such
   names link without a message and the call goes to the wrong function: two bytes differed in the first full link. The tool compares our names with
   `config/symbols.csv`, gives ours another name for the link, and prints the pair. The repair is to correct the game's source.
+
+## RenderWare Audio (rwa1)
+
+`0x1F5670`-`0x20F9AE` and `0x24D5E0`-`0x24DAD2`: 774 functions, 102,897 bytes. Everything in `src/renderware/audio/` is written from the
+game's code: no source of it is known, so files and names are ours. The library is plain C (cdecl, static functions with register
+arguments, no vtables), not `/GL`. The XBE has no file name, `$Id` or version string of it; the nearest things are the stream chunk version
+`0x1C020009` and the strings `rws`, `rws;1`, `rbs`, `wma`, `failed to open stream file [%s]\n` and `Function '%s' not implemented`.
+
+**The map** is `config/renderware_audio_functions.csv` and `_data.csv`, in the format of the graphics half. The borders between files come
+from the order of `.bss` (45 files with one exception), `.data` and `.rdata`, and are guesses inside a run of functions without variables.
+`config/renderware_audio_fields.csv` lists for each structure offset the functions that read and write it. It follows registers through the
+disassembly, so it is a lead: an offset of a structure passed through a call can be missing or belong to another structure.
+
+**Flags:** `/O2 /Ob1 /G6`, no `/arch:SSE` (the range has no XMM instruction). `rwaheap.c` and `rwafreelist.c` need `/O2 /G6` and say so
+in a `// RWMATCH-FLAGS:` line. `rwanode.c`: 21 of 21 with `/Ob1`, 19 with `/Ob2`, 0 with `/Oy-`, 14 with `/G7`. `rwmatch.py` takes these
+flags for every file under `audio/`.
+
+**How it is built.** Everything is an object of a class with a 128-bit id (`include/renderware/audio/rwaobject.h`). A class has a table of
+attributes to set and one to get, each named by an id and a type; an interface is a list of such ids; an implementation joins the two
+as an array of (function, index). A sound sets attribute 11 of whatever voice it has, and the Xbox voice's own function runs. To find what a
+function in such a table does, look up its id in the table (`0x3C1158`-`0x3C4200`) and in the interface's table.
+
+Rules that decided matches:
+
+- **Class set-up functions** (ten of them, about 570 bytes): `RwaClassSetID(cls, &uuid, NULL); cls->size = ..; RwaClassSetAlignment(cls);`
+  and then the functions one by one (`0x1F74C0`, `0x1F8260`).
+- **Class open functions:** every failure as its own `if (!x) { RwaClassDestroy(cls); return NULL; }`. The compiler merges the tails
+  (`0x1F7700`, `0x1F84A0`).
+- **A load from a parameter's stack slot while a register holds the parameter** is another variable in that slot: an uninitialised local
+  (`0x1F5C40`: the result is set only if the class has the function), or a result read back through the parameter (`0x2022C0`).
+- **A call as the last statement** becomes a `jmp` if caller and callee have the same number of parameters. `push / call / pop ecx / ret`
+  means that the caller has more or fewer than the callee needs (`0x202120`: a destructor's three).
+- **An indirect call with an index from a table:** the index in a local of its own first (`0x202210`, `0x202240`).
+- **Loops over 16-bit counts:** the count in an `RwUInt16` local; a `found` flag instead of an early return (`0x1FD370`).
+- **"Returns FALSE" at the end:** `if (Create()) { open = TRUE; return TRUE; } return FALSE;` (`0x1FD2C0`).
+- **The order of two loads from two tables** followed the order of the assignments (`0x1FD770`: 3 rows, then none).
+
+Mistakes of the original that a port should know: `_rwaBufferRingAdd` (`0x202310`) writes through NULL when the ring is full; `_rwaStrnicmp`
+(`0x1FE420`) compares the second string with another condition than the first, so digits differ; the begin- and end-frame functions return an
+unset value for a class without such a function.
 
 ## The rest, in four packages
 
