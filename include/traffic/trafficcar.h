@@ -69,8 +69,8 @@ struct __declspec(align(16)) CTrafficRacer
 {
     char          m_pad00[0x30];
     CVec4         pos;                  // +0x30
-    CVec4         dir;                  // +0x40
-    CVec4         velocity;                 // +0x50
+    CVec4         velocity;             // +0x40 of its car
+    CVec4         rangePos;             // +0x50 the position that decides which traffic is in range of the racer
     char          m_pad60[0x68 - 0x60];
     unsigned char active;               // +0x68
     unsigned char hornOn;                 // +0x69
@@ -123,10 +123,11 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_bc;                // +0x0BC
     float          m_c0;                // +0x0C0 (1)
     float          m_speed;             // +0x0C4
-    unsigned char  m_c8;                // +0x0C8 effect flags (lights, horn)
+    unsigned char  m_lights;            // +0x0C8 its lights (as SCarDefinition::lights)
     unsigned char  m_c9;                // +0x0C9
-    char           m_pad0CA[0xCC - 0xCA];
-    float          m_cc[9];             // +0x0CC set to constants by Setup (0x1A7210)
+    signed char    m_streamSection;     // +0x0CA the track section under the car, -1 = none is loaded there (0x1A4710)
+    unsigned char  m_visible;           // +0x0CB its sphere is in the view
+    float          m_cc[9];             // +0x0CC the light at its place (a SLight); constants by Setup (0x1A7210)
     float          m_racerAhead[TRAFFIC_MAX_RACERS];   // +0x0F0 racer offset along m_matrix.at
     int            m_next;               // +0x108
     int            m_leader;               // +0x10C
@@ -138,7 +139,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_dodgeTime;         // +0x124
     float          m_wheelAngle;               // +0x128
     float          m_12c;               // +0x12C
-    float          m_130;               // +0x130
+    float          m_steerAngle;        // +0x130 of the front wheels
     float          m_rearHitch;               // +0x134
     float          m_frontHitch;               // +0x138
     float          m_13c;               // +0x13C
@@ -155,7 +156,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_168;               // +0x168
     int            m_16c;               // +0x16C
     signed char    m_hornRacer;         // +0x170 racer honked at, -1 = none
-    unsigned char  m_171;               // +0x171
+    unsigned char  m_payload;           // +0x171 which of the model's loads it carries (SCarPartModel::payloads)
     unsigned char  m_hornState;         // +0x172 0 idle, 1 done, 2 honking
     signed char    m_type;              // +0x173
     unsigned char  m_flags;               // +0x174 flags (2: trailer, 4: scripted)
@@ -164,7 +165,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     unsigned char  m_index;             // +0x177 index into g_trafficRacerDist rows
     unsigned char  m_hornCycle;         // +0x178
     unsigned char  m_hornStep;          // +0x179
-    unsigned char  m_17a;               // +0x17A flags (1: removed / needs placing)
+    unsigned char  m_17a;               // +0x17A flags (1: removed / needs placing, 2: the camera is inside it)
     unsigned char  m_racersInRange;               // +0x17B one bit per racer in range
 
     void Reset();                       // 0x1A8C90 (traffic_004; this=EDX)

@@ -176,8 +176,8 @@ public:
     int           m_lightSection;                 // +0x04C
     int           m_nextA;              // +0x050
     int           m_nextB;              // +0x054
-    float         m_light[9];           // +0x058
-    SStreamBlock *m_near[3][18];        // +0x07C
+    unsigned char m_nearShown[18][2];   // +0x058 for each place of m_near: the block shows in this view, if [0] has bit 1 or 2
+    SStreamBlock *m_near[3][18];        // +0x07C the blocks around the current one: geometry, lighting, lighting + 0xA8
     SStreamBlock *m_blocksA[10];        // +0x154
     SStreamBlock *m_blocksB[18];        // +0x17C
     int           m_curGeometry;                // +0x1C4

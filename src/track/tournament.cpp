@@ -43,10 +43,6 @@
 // ONLY-MATCHING: nothing reads this variable, but without it the code of 0xB4B10 and 0xF31E0 changes in the whole-program link.
 __declspec(selectany) void *volatile g_linkEscapeTour[] = { &g_tourPairs };
 
-// Per-racer results the tournament reads (racer +0x1768 score, +0x1758 count of something).
-static inline int &RacerScore(CRacer *r) { return *(int *)((char *)r + 0x1768); }
-static inline char &RacerCount(CRacer *r) { return *((char *)r + 0x1758); }
-
 // Slots 0 and 2 are both this and nothing else, so the linker keeps one body (the table has 0x2D7B0 twice).
 __forceinline void CB3TurnBasedCrashChallenge::Clear()
 {
@@ -112,11 +108,11 @@ void CB3TurnBasedCrashChallenge::Slot4()
 void CB3TurnBasedCrashChallenge::OnChallengeFinishDriving()
 {
     bool split = g_game.current && g_game.current == &g_special;
-    m_score[m_race] = RacerScore(&g_raceState.racerPool[0]);
-    m_count[m_race] += RacerCount(&g_raceState.racerPool[0]);
+    m_score[m_race] = g_raceState.racerPool[0].progress.score;
+    m_count[m_race] += g_raceState.racerPool[0].progress.m_688;
     if (split) {
-        m_score[m_race] += RacerScore(&g_raceState.racerPool[1]);
-        m_count[m_race] += RacerCount(&g_raceState.racerPool[1]);
+        m_score[m_race] += g_raceState.racerPool[1].progress.score;
+        m_count[m_race] += g_raceState.racerPool[1].progress.m_688;
     }
     m_total[m_race] += m_score[m_race];
     unsigned char races = m_numRaces;

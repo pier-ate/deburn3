@@ -95,14 +95,42 @@ public:
 
 struct CSessionView { char pad[0x1B8]; CSessionPads *pads; };
 
-// Raw view of the CB3GameData fields Prepare touches (offsets as the original reads them).
+// The start of the track's event file: which events it holds and where.
+struct CEventIndex                      // 0x800 bytes are read
+{
+    int     m_00[2];
+    __int64 ids[50];                    // +0x008 (CgsID)
+    int     offsets[50];                // +0x198 of each event's CEventHeader
+    int     count;                      // +0x260
+};
+// Behind it in the file: the traffic that the crash events of the track share, picked by CB3GameData::m_kind and m_value.
+struct CEventShared                     // 0x2800 bytes are read
+{
+    char profiles[9][0x390];            // +0x0000 per kind: as CEventHeader::profiles
+    int  numProfiles[9];                // +0x2010
+    int  trafficSize[3];                // +0x2034 per value
+    int  trafficOffset[3];              // +0x2040
+};
+// The header of one event.
+struct CEventHeader                     // 0x800 bytes are read
+{
+    char profiles[0x3B4];               // +0x000 0x98 bytes per AI driver (CAIProfileRec, src/ai/b3aidriver.cpp)
+    int  numProfiles;                   // +0x3B4
+    int  m_3B8;
+    int  dataSize, dataOffset;          // +0x3BC, +0x3C0 the CEnvData
+    int  trafficSize, trafficOffset;    // +0x3C4, +0x3C8 the CTrackScene
+    int  splinesSize, splinesOffset;    // +0x3CC, +0x3D0 the CTrackSplines
+    int  trackSize, trackOffset;        // +0x3D4, +0x3D8 the CTrackData
+};
+
+// CB3GameData with the types Prepare needs.
 struct CEnvRaw
 {
-    struct Slot { char *rec; char pad4[4]; char taken, m_09; signed char takenBy; char pad0B; CTexture *tex; };
+    struct Slot { CEnvSlotRec *rec; char pad4[4]; char taken, m_09; signed char takenBy; char pad0B; CTexture *tex; };
     struct Box  { char *rec; CTexture *tex; CTexture *tex2; char flag; char pad[3]; };
     struct Pair { char *rec; CTexture *tex; };
     Slot    slots[20];                              // +0x000
-    char    pad140[0x370 - 0x140];
+    CEnvChannel channels[5];                        // +0x140
     char   *ptrs[6];                                // +0x370
     Box     boxes[4];                               // +0x388
     Pair    pairs[12];                              // +0x3C8
@@ -111,12 +139,12 @@ struct CEnvRaw
     CTexture *rampTexture;                                 // +0x454
     char    path[0x558 - 0x458];                    // +0x458
     int     idLo, idHi;                             // +0x558
-    char   *lock;                                   // +0x560 (a CLock in the file buffer, or 0)
-    char   *eventHeader;                                 // +0x564
-    char   *sharedTable;                                 // +0x568
-    char   *data;                                   // +0x56C
-    char   *splines;                                // +0x570
-    char   *trackData;                              // +0x574
+    CEventIndex   *lock;                            // +0x560 the memory for all of it, or 0; the file's index is read to its start
+    CEventHeader  *eventHeader;                     // +0x564
+    CEventShared  *sharedTable;                     // +0x568
+    CEnvData      *data;                            // +0x56C
+    CTrackSplines *splines;                         // +0x570
+    CTrackData    *trackData;                       // +0x574
     CEnvReader *file;                               // +0x578
     int     kind, value;                            // +0x57C
     int     mode;                                   // +0x584
@@ -146,14 +174,14 @@ struct SWorldPickupView
 static __forceinline SWorldPickupView *WorldPickups() { return (SWorldPickupView *)&g_world; }
 
 // Takes the next free slot for a pickup record. The three calls below must stay, not one call behind a joined test.
-static __forceinline void AddSlot(CEnvRaw *e, char *rec)
+static __forceinline void AddSlot(CEnvRaw *e, CEnvSlotRec *rec)
 {
     CEnvRaw::Slot *s = &e->slots[e->numSlots];
     s->rec = rec;
     s->taken = 0;
     s->m_09 = 0;
     s->takenBy = -1;
-    s->tex = e->names[(unsigned char)rec[0x10]];
+    s->tex = e->names[rec->m_kind];
     e->numSlots++;
 }
 
@@ -172,7 +200,7 @@ bool CB3GameData::Prepare()
     case 0x18:
         e->b588 = 0;
         e->lock = 0;
-        e->lock = (char *)(g_memoryManager.mode == 2 ? g_memoryManager.m_crashPickups.TryAcquire(g_memoryManager.mode)
+        e->lock = (CEventIndex *)(g_memoryManager.mode == 2 ? g_memoryManager.m_crashPickups.TryAcquire(g_memoryManager.mode)
                                                : g_memoryManager.m_racePickups.TryAcquire(g_memoryManager.mode));
         if (!e->lock)
             return false;
@@ -190,23 +218,23 @@ bool CB3GameData::Prepare()
     case 4:
         if (!IsIdle())
             return false;
-        e->sharedTable = e->lock + 0x800;
+        e->sharedTable = (CEventShared *)((char *)e->lock + 0x800);
         e->file->Read(e->sharedTable, 0x2800);
         e->mode = 5;
     case 5:
         {
             if (!IsIdle())
                 return false;
-            int *tab = (int *)e->lock;
+            const CEventIndex *tab = e->lock;
             int offset = 0;
             // The count must stay read through e->lock at each pass, and the ids compared as 64-bit numbers.
-            for (int i = 0; i < ((int *)e->lock)[0x98]; i++) {
-                if (((__int64 *)(tab + 2))[i] == *(__int64 *)&e->idLo) {
-                    offset = tab[i + 0x66];
+            for (int i = 0; i < e->lock->count; i++) {
+                if (tab->ids[i] == *(__int64 *)&e->idLo) {
+                    offset = tab->offsets[i];
                     break;
                 }
             }
-            e->eventHeader = e->sharedTable + 0x2800;
+            e->eventHeader = (CEventHeader *)((char *)e->sharedTable + 0x2800);
             e->file->Seek(offset, 0);
             e->mode = 6;
         }
@@ -219,45 +247,45 @@ bool CB3GameData::Prepare()
         if (!IsIdle())
             return false;
         if (e->sharedTraffic) {
-            g_pickupState[3] = (int)(e->sharedTable + e->kind * 0x390);
-            g_pickupState[7] = *(int *)(e->sharedTable + 0x2010 + e->kind * 4);
+            g_pickupState[3] = (int)e->sharedTable->profiles[e->kind];
+            g_pickupState[7] = e->sharedTable->numProfiles[e->kind];
         } else {
             g_pickupState[3] = (int)e->eventHeader;
-            g_pickupState[7] = *(int *)(e->eventHeader + 0x3B4);
+            g_pickupState[7] = e->eventHeader->numProfiles;
         }
-        e->data = e->eventHeader + 0x800;
+        e->data = (CEnvData *)((char *)e->eventHeader + 0x800);
         {
-            int off = *(int *)(e->eventHeader + 0x3C0);
+            int off = e->eventHeader->dataOffset;
             e->file->Seek(off, 0);
         }
         e->mode = 8;
     case 8:
         if (!IsIdle())
             return false;
-        e->file->Read(e->data, *(int *)(e->eventHeader + 0x3BC));
+        e->file->Read(e->data, e->eventHeader->dataSize);
         e->mode = 9;
     case 9:
         if (!IsIdle())
             return false;
         {
-            char *d = e->data;
-            *(int *)(d + 0x3E0) += (int)d;
-            *(int *)(d + 0x3E4) += (int)d;
+            CEnvData *d = e->data;
+            *(int *)&d->m_slots += (int)d;
+            *(int *)&d->m_channels += (int)d;
         }
-        *(int *)&g_trafficSystem = *(int *)(e->eventHeader + 0x3BC) + (int)e->data;
+        *(int *)&g_trafficSystem = e->eventHeader->dataSize + (int)e->data;
         // Here and in case 10 each arm must keep its own whole call.
         if (e->sharedTraffic)
-            e->file->Seek(*(int *)(e->sharedTable + 0x2040 + e->value * 4), 0);
+            e->file->Seek(e->sharedTable->trafficOffset[e->value], 0);
         else
-            e->file->Seek(*(int *)(e->eventHeader + 0x3C8), 0);
+            e->file->Seek(e->eventHeader->trafficOffset, 0);
         e->mode = 10;
     case 10:
         if (!IsIdle())
             return false;
         if (e->sharedTraffic)
-            e->file->Read((void *)*(int *)&g_trafficSystem, *(int *)(e->sharedTable + 0x2034 + e->value * 4));
+            e->file->Read((void *)*(int *)&g_trafficSystem, e->sharedTable->trafficSize[e->value]);
         else
-            e->file->Read((void *)*(int *)&g_trafficSystem, *(int *)(e->eventHeader + 0x3C4));
+            e->file->Read((void *)*(int *)&g_trafficSystem, e->eventHeader->trafficSize);
         e->mode = 11;
     case 11:
         if (!IsIdle())
@@ -266,68 +294,68 @@ bool CB3GameData::Prepare()
         {
             char *end = (char *)*(int *)&g_trafficSystem;   // must stay a local, stored once below
             if (e->sharedTraffic)
-                end += *(int *)(e->sharedTable + 0x2034 + e->value * 4);
+                end += e->sharedTable->trafficSize[e->value];
             else
-                end += *(int *)(e->eventHeader + 0x3C4);
-            e->splines = end;
+                end += e->eventHeader->trafficSize;
+            e->splines = (CTrackSplines *)end;
         }
         {
-            int off = *(int *)(e->eventHeader + 0x3D0);
+            int off = e->eventHeader->splinesOffset;
             e->file->Seek(off, 0);
         }
         e->mode = 12;
     case 12:
         if (!IsIdle())
             return false;
-        e->file->Read(e->splines, *(int *)(e->eventHeader + 0x3CC));
+        e->file->Read(e->splines, e->eventHeader->splinesSize);
         e->mode = 13;
     case 13:
         if (!IsIdle())
             return false;
-        ((CTrackSplines *)e->splines)->Relocate((int)e->splines);
-        for (int i = 0; i < ((CTrackSplines *)e->splines)->numRecs; i++)
-            *(char **)&g_trafficPaths[i] = (char *)((CTrackSplines *)e->splines)->recs + i * 0x14;
-        WorldPickups()->numPaths = ((CTrackSplines *)e->splines)->numRecs;
-        e->trackData = e->splines + *(int *)(e->eventHeader + 0x3CC);
+        e->splines->Relocate((int)e->splines);
+        for (int i = 0; i < e->splines->numRecs; i++)
+            *(char **)&g_trafficPaths[i] = (char *)e->splines->recs + i * 0x14;
+        WorldPickups()->numPaths = e->splines->numRecs;
+        e->trackData = (CTrackData *)((char *)e->splines + e->eventHeader->splinesSize);
         {
-            int off = *(int *)(e->eventHeader + 0x3D8);
+            int off = e->eventHeader->trackOffset;
             e->file->Seek(off, 0);
         }
         e->mode = 14;
     case 14:
         if (!IsIdle())
             return false;
-        e->file->Read(e->trackData, *(int *)(e->eventHeader + 0x3D4));
+        e->file->Read(e->trackData, e->eventHeader->trackSize);
         e->mode = 15;
     case 15:
         if (!IsIdle())
             return false;
         e->file->Close();
         e->file = 0;
-        ((CTrackData *)e->trackData)->Relocate();
+        e->trackData->Relocate();
         WorldPickups()->pickupState[0] = (int)e->trackData;
-        WorldPickups()->pickupState[4] = *(int *)(e->trackData + 0x20);
-        WorldPickups()->pickupState[1] = *(int *)(e->trackData + 0x14);
-        WorldPickups()->pickupState[2] = *(int *)(e->trackData + 0x1C);
-        WorldPickups()->pickupState[8] = *(int *)(e->trackData + 0x18);
-        WorldPickups()->pickupState[5] = *(int *)(e->trackData + 4);
-        WorldPickups()->pickupState[6] = *(int *)(e->trackData + 0xC);
-        WorldPickups()->pickupState[9] = *(int *)(e->trackData + 8);
-        for (int i = 0; i < *(int *)(e->trackData + 4); i++)
+        WorldPickups()->pickupState[4] = (int)e->trackData->table20;
+        WorldPickups()->pickupState[1] = (int)e->trackData->entries;
+        WorldPickups()->pickupState[2] = (int)e->trackData->table1C;
+        WorldPickups()->pickupState[8] = (int)e->trackData->table18;
+        WorldPickups()->pickupState[5] = e->trackData->numEntries;
+        WorldPickups()->pickupState[6] = e->trackData->numLaneSteps;
+        WorldPickups()->pickupState[9] = e->trackData->numSplits;
+        for (int i = 0; i < e->trackData->numEntries; i++)
             WorldPickups()->roadSegs[i].m_track = (CRoadTrack *)(WorldPickups()->pickupState[1] + i * 0x10);
         e->mode = 0x17;
         return false;
     case 0x17:
         for (int k = 0; k < 6; k++)
-            e->ptrs[k] = e->data + k * 0x50;
+            e->ptrs[k] = e->data->m_grid[k];
         int i;      // must stay one counter for the three loops
         for (i = 0; i < 2; i++) {
             int n = 0;
             if (e->lock)
-                n = *(int *)(e->data + 0x3EC);
+                n = e->data->m_numChecks;
             if (i < n) {
                 CEnvRaw::Box *b = &e->boxes[i];
-                char *rec = e->data + 0x1E0 + i * 0x20;
+                char *rec = e->data->m_checks[i];
                 b->flag = 0;
                 if (!b->tex)
                     b->tex = g_hudTextures->Find("check");
@@ -337,10 +365,10 @@ bool CB3GameData::Prepare()
         for (i = 0; i < 2; i++) {
             int n = 0;
             if (e->lock)
-                n = *(int *)(e->data + 0x3F0);
+                n = e->data->m_numFinishes;
             if (i < n) {
                 CEnvRaw::Box *b = &e->boxes[2 + i];
-                char *rec = e->data + 0x220 + i * 0x20;
+                char *rec = e->data->m_finishes[i];
                 b->flag = 1;
                 if (!b->tex2)
                     b->tex2 = g_hudTextures->Find("finish");
@@ -352,9 +380,9 @@ bool CB3GameData::Prepare()
         for (i = 0; i < 12; i++) {
             int n = 0;
             if (e->lock)
-                n = *(int *)(e->data + 0x3F4);
+                n = e->data->m_numPairs;
             if (i < n) {
-                char *rec = e->data + 0x260 + i * 0x20;
+                char *rec = e->data->m_pairs[i];
                 if (!e->pairs[i].tex)
                     e->pairs[i].tex = g_hudTextures->Find("check");
                 e->pairs[i].rec = rec;
@@ -376,19 +404,19 @@ bool CB3GameData::Prepare()
             bool plain = !flagA && !flagB;
             for (int i = 0; i < 9; i++)
                 e->names[i] = g_hudTextures->Find(g_pickupNames[i]);
-            for (int i = 0; i < *(int *)(e->data + 0x3F8); i++) {
-                char *rec = *(char **)(e->data + 0x3E0) + i * 0x20;
-                if (plain && (rec[0x11] & 1)) {
+            for (int i = 0; i < e->data->m_numSlots; i++) {
+                CEnvSlotRec *rec = &e->data->m_slots[i];
+                if (plain && (rec->m_modes & 1)) {
                     AddSlot(e, rec);
-                } else if (flagA && (rec[0x11] & 4)) {
+                } else if (flagA && (rec->m_modes & 4)) {
                     AddSlot(e, rec);
-                } else if (flagB && (rec[0x11] & 2)) {
+                } else if (flagB && (rec->m_modes & 2)) {
                     AddSlot(e, rec);
                 }
             }
             e->rampTexture = g_hudTextures->Find("ramp");
-            for (int i = 0; i < *(int *)(e->data + 0x3FC); i++)
-                ((CEnvChannel *)(e->pad140 + i * 0x70))->Setup(*(char **)(e->data + 0x3E4) + i * 0x50);
+            for (int i = 0; i < e->data->m_numChannels; i++)
+                e->channels[i].Setup(e->data->m_channels + i * 0x50);
             e->f428 = 4;
             e->f42C = 4;
         }

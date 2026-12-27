@@ -7,12 +7,14 @@
 #include "world/trafficlight.h"
 
 // The lanes of a junction, from the track's data.
-struct CJunctionLaneSet
+struct CJunctionLaneSet                 // 0x58 bytes
 {
-    int path[4];                        // +0x00 per lane: index into g_trafficPaths
-    char m_pad10[0x18 - 0x10];
+    int path[6];                        // +0x00 per lane: index into g_trafficPaths
     int minParam[4];                    // +0x18 per lane
     int maxParam[4];                    // +0x28 per lane
+    int limit[6];                       // +0x38 per lane: cars past this parameter block the lane
+    int m_50;                           // +0x50 4 = the junction has a second entry (lane 1 is used)
+    int count;                          // +0x54 number of lanes
 };
 
 // The junction: which cars wait at it and since when.

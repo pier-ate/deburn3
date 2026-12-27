@@ -12,6 +12,7 @@
 #include "app/racetask.h"
 #include "world/trackbloom.h"
 #include "world/staticworld.h"
+#include "world/texanim.h"
 #include "assets/idlist.h"
 #include "game/locks.h"
 #include "game/racers.h"
@@ -94,10 +95,11 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
         bloom->m_state = 0x17;
         return true;
     case 0x17: {
-        for (int i = 0; i < ((CStaticWorld *)bloom->m_data)->pad0E; i++) {
-            char *inst = (char *)((CStaticWorld *)bloom->m_data)->instances + ((short *)((CStaticWorld *)bloom->m_data)->data10)[i] * 0x28;
-            inst[0x10] = 0;
-            *(float *)(inst + 0x1C) = 0.0f;
+        // the head of the static world is also its set of animated textures
+        for (int i = 0; i < ((CTexAnimSet *)bloom->m_data)->numActive; i++) {
+            CTexAnim *anim = &((CTexAnimSet *)bloom->m_data)->anims[((CTexAnimSet *)bloom->m_data)->active[i]];
+            anim->current = 0;
+            anim->lastTime = 0.0f;
         }
         return true;
     }

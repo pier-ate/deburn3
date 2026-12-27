@@ -43,12 +43,32 @@ struct CEnvChannel                      // 0x70 bytes
     bool Setup(const char *rec);                      // 0x0017CE70 (this EAX, rec ECX)
 };
 
-// The event's data block (+0x56C; only the channel count is known).
+// A pickup of the event.
+struct CEnvSlotRec                      // 0x20 bytes
+{
+    char          m_00[0x10];
+    unsigned char m_kind;               // +0x10 (g_pickupNames)
+    unsigned char m_modes;              // +0x11 which sort of round it is for: 1 plain, 2 FlagB, 4 FlagA of the game mode
+    char          m_12[0x20 - 0x12];
+};
+
+// The event's data block (+0x56C).
 struct CEnvData
 {
-    char m_pad[0x3FC];
-    int  m_numChannels;                 // +0x3FC
+    char         m_grid[6][0x50];       // +0x000 the places on the start grid
+    char         m_checks[2][0x20];     // +0x1E0 the "check" markers of m_timers
+    char         m_finishes[2][0x20];   // +0x220 and the "finish" ones
+    char         m_pairs[12][0x20];     // +0x260 CB3GameData::m_pairs
+    CEnvSlotRec *m_slots;               // +0x3E0 (an offset in the file, like the next)
+    char        *m_channels;            // +0x3E4 0x50 bytes each (CEnvChannel::Setup)
+    int          m_3E8;
+    int          m_numChecks;           // +0x3EC
+    int          m_numFinishes;         // +0x3F0
+    int          m_numPairs;            // +0x3F4
+    int          m_numSlots;            // +0x3F8
+    int          m_numChannels;         // +0x3FC
 };
+typedef char CheckSize_CEnvData[sizeof(CEnvData) == 0x400 ? 1 : -1];
 
 struct CEnvTimer                        // 0x10 bytes
 {

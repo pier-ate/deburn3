@@ -10,18 +10,30 @@ struct __declspec(align(16)) CEnvEntry
 {
     CVec4 m_sunDir;                     // +0x00 xyz = the sun's direction (BlendEnvSun 0x189C40 writes cos az * cos el,
                                         // sin el, sin az * cos el; SetupFlareA 0x32DC0 projects it)
-    char  m_pad10[0x30 - 0x10];
+    CVec4 m_fogColour;                  // +0x10 rgb, 0..1 (Render_Begin 0x38D10)
+    float m_fogEnd;                     // +0x20
+    float m_fogRange;                   // +0x24 above 0 there is fog
+    float m_28;
+    float m_sunKeyValue;                // +0x2C the third value of the sun keys (g_envSunKeys), probably a scale
     float m_30;                         // +0x30
-    char  m_pad34[0x40 - 0x34];
+    float m_34, m_38, m_3C;
 };
+typedef char CheckSize_CEnvEntry[sizeof(CEnvEntry) == 0x40 ? 1 : -1];
 
 // The environment of the current track.
 class CEnvironment
 {
 public:
-    char       m_pad00[0x70];
+    // up to +0xB0 the head of enviro.dat, copied as a CEnvHeader (world/envlight.h)
+    CVec4      m_fogColour;             // +0x00 this and the next eight are the entries' start values
+    float      m_fogEnd;                // +0x10
+    float      m_fogRange;              // +0x14
+    float      m_18, m_1C, m_20, m_24, m_28, m_2C;
+    char       m_pad30[0x60 - 0x30];
+    CVec4      m_60;                    // +0x60 a colour the effects, the cars and the track's meshes are lit with
     float      m_sunColour[3];          // +0x70 the sun flare's rgb (SetupFlareA scales it by 128)
-    char       m_pad7C[0x90 - 0x7C];
+    char       m_pad7C[4];
+    CVec4      m_sunDir;                // +0x80 the entries' start direction (in the file: from the sun)
     float      m_flareSize;                    // +0x90 the sun flare's size (SetupFlareA's last argument)
     char       m_pad94[0x98 - 0x94];
     int        m_sunTexA;                    // +0x98 (file offsets turned into pointers by FixupPointers)
@@ -29,12 +41,15 @@ public:
     int        m_sunTexC;                    // +0xA0
     int        m_flareTex;                    // +0xA4
     char       m_padA8[0xB0 - 0xA8];
-    CEnvEntry  m_entries[1];            // +0xB0 (0x40 bytes each; indexed by m_entry)
-    char       m_pad0F0[0x130 - 0xF0];
+    CEnvEntry  m_entries[2];            // +0xB0 per view (indexed by m_entry)
     int        m_entry;                   // +0x130 current entry
-    char       m_pad134[0x13C - 0x134];
+    float      m_skyTime;               // +0x134 of the sky's animation, 0..1
+    float      m_skySpeed;              // +0x138 how much of it passes in a second
     bool       m_hasFlare;                   // +0x13C
-    char       m_pad13D[0x14C - 0x13D];
+    char       m_pad13D[0x140 - 0x13D];
+    int        m_loadState;             // +0x140 LoadStep's: 1, 0x18 = start, 2 = queue the file, 3 = wait, 0x16 = install, 0x17 = done
+    unsigned   m_loadId;                // +0x144 request in the load queue
+    CEnvironment *m_loadBuffer;         // +0x148 where the file is read to
     bool       m_loaded;                   // +0x14C
 
     void FixupPointers();               // 0x00188880 (this=ESI)

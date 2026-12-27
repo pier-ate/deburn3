@@ -39,40 +39,13 @@ struct __declspec(align(16)) CDriverBatch
 // 0x001A5C70: node on the stack (ret 4), link=EBX, t=XMM0.
 void __stdcall AdvanceLink(CRoadNode *node, int link, float t);
 
-// One spawn entry (0x18 bytes) of the level's traffic description; the first table's entries also carry the lane keys.
-struct CSpawnEntry
-{
-    int keyA;                           // +0x00
-    int keyB;                           // +0x04
-    int m_08;
-    int m_0C;
-    int weight;                         // +0x10
-    int m_14;
-};
-// The entries of one kind of vehicle.
-struct CSpawnTable
-{
-    CSpawnEntry *entries;               // +0x00
-    int          count;                 // +0x04
-    int          modulus;               // +0x08
-};
-// The level's traffic description (what CB3TrafficSystem::m_data points to), as 0x1A2770 and 0x1A5E30 read it.
-struct CTrafficDataEx
-{
-    int           fixedKeys[5][2];      // +0x00
-    char          m_pad28[0x54 - 0x28];
-    CSpawnTable   tables[6];            // +0x54 kinds 1, 2, 5, 3, 4, 11
-    char          m_pad9C[0xB5 - 0x9C];
-    unsigned char fixedMask;            // +0xB5 which of fixedKeys are in use
-    unsigned char numFixed;             // +0xB6
-};
 // 0x1A5E30 (kind=ECX): the spawn entry picked by weight for a vehicle kind (1-5, 11), 0 if none.
 CSpawnEntry *PickSpawnEntry(int kind);
 
 // What a lane entry points to.
 struct CLaneInfo
 {
-    int m_00;
+    int path;                           // +0x00 index into g_trafficPaths
     int key;                            // +0x04
 };
 

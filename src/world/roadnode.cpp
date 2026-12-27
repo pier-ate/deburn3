@@ -389,7 +389,7 @@ float CRoadNode::RandomTime(int group, int slot, float add)
 // Picks a weighted-random traffic spawn entry from the table for the given vehicle kind.
 CSpawnEntry *PickSpawnEntry(int kind)
 {
-    CTrafficDataEx *data = (CTrafficDataEx *)g_trafficSystem.m_data;
+    CTrafficData *data = g_trafficSystem.m_data;
     CSpawnEntry *entries;
     int count;
     int totalWeight;
@@ -510,14 +510,14 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
             sc = GetTrafficCar(path->firstCar);
         } else {
             CTrafficCar *car = &g_trafficCars[c];
-            end = (int)*(float *)((char *)car + 0x30);
-            sc = GetTrafficCar(*((unsigned char *)car + 0x45));
+            end = (int)car->pathParam;
+            sc = GetTrafficCar(car->ahead);
         }
         int start;
         if (!sc)
             start = 0;
         else
-            start = (int)*(float *)((char *)sc + 0x30);
+            start = (int)sc->pathParam;
         if (end < hi)
             span = path->curve.m_table->entries[hi].distance - path->curve.m_table->entries[lo].distance;
         else if (end - hi < lo - start)
@@ -585,30 +585,30 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
                                                        weight, weight2, 0);
         if (!d)
             return;
-        char *cursor = (char *)d->m_route + 0x47;
+        unsigned char *cursor = &((CTrafficCar *)d->m_route)->gapTableSlot;
         CDistanceTable *t;
         if (m_tables[link]->count <= 0) {
-            *cursor = (char)0xFF;
+            *cursor = 0xFF;
             t = 0;
         } else {
             *cursor = m_cursor[link];
             m_cursor[link]++;
             m_cursor[link] = m_cursor[link] % m_tables[link]->count;
             if (!m_tables[link])
-                *cursor = (char)0xFF;
+                *cursor = 0xFF;
             t = m_tables[link];
         }
-        *(CDistanceTable **)((char *)d->m_route + 0x38) = t;
-        *(float *)d->m_route = *(float *)m_speeds[link];
-        float *speedp = (float *)d->m_route;
-        if (!*(CDistanceTable **)((char *)speedp + 0x38) && !g_trafficFrozen && !g_trafficNoBlink) {
+        ((CTrafficCar *)d->m_route)->gapTable = (int)t;
+        ((CTrafficCar *)d->m_route)->laneSpeed = *(float *)m_speeds[link];
+        CTrafficCar *car = (CTrafficCar *)d->m_route;
+        if (!car->gapTable && !g_trafficFrozen && !g_trafficNoBlink) {
             float signedRand = (g_trafficRandom.Float() - 0.5f) * 2.0f;
-            float jitter = signedRand * *speedp * 0.15f;
-            *speedp += jitter;
+            float jitter = signedRand * car->laneSpeed * 0.15f;
+            car->laneSpeed += jitter;
         }
         for (int k = 0; k < count; k++) {
             CVec4 diff;
-            diff.v = _mm_sub_ps((*(const CVec4 **)(racers + k * 0x10))->v, ((const CVec4 *)((char *)d + 0xA0))->v);
+            diff.v = _mm_sub_ps((*(const CVec4 **)(racers + k * 0x10))->v, d->m_matrix.row[3].v);
             diff.y = 0.0f;
             if (diff.Length() < 160.0f) {
                 d->Remove();

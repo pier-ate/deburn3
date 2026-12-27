@@ -632,8 +632,8 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             if (!lead->m_route || TrafficCarGap((const CTrafficCar *)lead->m_route, this) > 15.0f)
                 m_owner = TRAFFICCAR_NONE;
         } else {
-            if (((unsigned char *)lead)[0x5E] != path) {
-                d.v = _mm_sub_ps(((CVec4 *)((char *)lead + 0x30))->v, frame->m.row[3].v);
+            if (((CTrafficAxle *)lead)[1].m_path != path) {
+                d.v = _mm_sub_ps(((CTrafficAxle *)lead)[1].m_pos.v, frame->m.row[3].v);
                 float lat = DotCall(d, frame->m.row[0]);
                 if (lat < -3.5f || lat > krRoadWidth)
                     m_owner = TRAFFICCAR_NONE;
@@ -647,7 +647,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
         if (g_trafficFrozen) {
             gap = TrafficCarGap((const CTrafficCar *)lead->m_route, this);
         } else {
-            d.v = _mm_sub_ps(((CVec4 *)((char *)lead + 0x30))->v, frame->m.row[3].v);
+            d.v = _mm_sub_ps(((CTrafficAxle *)lead)[1].m_pos.v, frame->m.row[3].v);
             gap = LengthCall(d) - 2.5f;
         }
         gap = MaxF(gap, 0.0f);

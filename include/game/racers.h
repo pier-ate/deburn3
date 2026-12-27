@@ -77,7 +77,9 @@ struct CRaceProgress
     int       livesLeft;                // 0x5F8 (racer+0x16C8) Road Rage and Eliminator; -1 if not counted
     float     distanceOffset;           // 0x5FC
     short     finalRank;                // 0x600 (racer+0x16D0) the first 0xC8 bytes again, as they were at the end of the race
-    char      pad602[0x698 - 0x602];
+    char      pad602[0x688 - 0x602];
+    char      m_688;                    // 0x688 (racer+0x1758) added up over a crash tournament (CB3TurnBasedCrashChallenge::m_count)
+    char      pad689[0x698 - 0x689];
     int       score;                    // 0x698 (racer+0x1768; racerPool[0]'s = g_localCrashScore) event points
     char      pad69C[0x6CC - 0x69C];
     int       driveStage;               // 0x6CC (racer+0x179C) 0 before the start, 1 racing, 2 stopped
@@ -96,7 +98,9 @@ struct CRaceProgress
     char      pad829;
     bool      crashing;                 // 0x82A (racer+0x18FA)
     bool      stoppedCrashing;          // 0x82B (racer+0x18FB)
-    char      pad82C[0x82F - 0x82C];
+    char      pad82C;
+    bool      hornOn;                   // 0x82D (racer+0x18FD) it sounds the horn (an AI driver flashes its headlights)
+    char      pad82E;
     unsigned char lightFlags;           // 0x82F (racer+0x18FF) lights of the car model
     char      pad830[0x850 - 0x830];
     int       kind;                     // 0x850 (racer+0x1920) 0 = human player?, 2 = AI-controlled

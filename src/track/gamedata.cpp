@@ -173,7 +173,7 @@ void CB3ChampionshipChallenge::OnChallengeFinishDriving()
     switch (m_info->kind) {
     case 2:
         for (int i = 0; i < g_raceState.numRacers; i++) {
-            if (*(int *)((char *)g_raceState.racers[i] + 0x10D8) == 0)
+            if (g_raceState.racers[i]->progress.finishReason == 0)
                 g_raceState.racers[i]->Retire(2);
         }
         Score();
@@ -208,7 +208,7 @@ void CB3ChampionshipChallenge::Score()
         CRacer *r = g_raceState.racers[i];
         m_lastPoints[i] = m_points[i];
         m_lastOrder[i] = m_order[i];
-        short place = *(short *)((char *)r + 0x16D0);
+        short place = r->progress.finalRank;
         if (place > 0)
             m_points[i] += g_seriesPoints[place];
     }

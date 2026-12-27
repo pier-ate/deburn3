@@ -136,7 +136,9 @@ struct SCarDefinition
     float          m_50;                // +0x50
     float          speed;               // +0x54 m/s, copied from the car (0x11C720)
     unsigned char  lights;              // +0x58 0x10 brakes, 0x80 reverse, the rest CRaceProgress::lightFlags (0x11BE50)
-    char           pad59[0x5C - 0x59];
+    char           pad59;
+    signed char    streamSection;       // +0x5A the track section under the car, -1 = none is loaded there (0x1A4710)
+    unsigned char  visible;             // +0x5B its sphere is in the view (0x314F0)
     void          *m_5c;                // +0x5C point / UV source (corona.h SFxCrashCar::def, SFxTrailOwner)
 };
 CARDAMAGE_OFFSET_CHECK(SCarDefinition, model, 0x40);
@@ -243,7 +245,8 @@ struct SCarDamage
     unsigned char  pointMask;           // +0x1016 one bit per steam/fire point (0x181610, 0x181780, 0x12C5F0)
     char           sparkCarry[4];       // +0x1017 per spark kind: the fraction of a spark carried to the next frame (0x185360, 0x186030)
     unsigned char  deformed;              // +0x101B (0x12AD60)
-    unsigned char  partFlags[7];        // +0x101C per part (MarkPart 0x128830, 0x12B280)
+    unsigned char  partFlags[6];        // +0x101C per part (MarkPart 0x128830, 0x12B280)
+    unsigned char  somethingGone;       // +0x1022 a part or a wheel is in state 3 (0x314F0)
     unsigned char  payloadDropped;      // +0x1023 the load has fallen off (0x125AC0)
     const SCarPayload *payload;         // +0x1024 what the car carries, 0 = nothing (0x120BA0)
     int            gear;              // +0x1028 (0x11C720)

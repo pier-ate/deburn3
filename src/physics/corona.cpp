@@ -341,7 +341,7 @@ struct SFxInitView
 extern int g_fxMemOff[10];              // 0x003F731C..0x003F7340 (-1 until first use)
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (hud/hudwidget.h)
 
-static __forceinline CVec4 FxEnvColour() { return *(const CVec4 *)&g_environment.m_pad00[0x60]; }
+static __forceinline CVec4 FxEnvColour() { return g_environment.m_60; }
 
 struct SFxSparkSetup                    // a CSparkPool seen from its set-up code (stride 0xE150)
 {

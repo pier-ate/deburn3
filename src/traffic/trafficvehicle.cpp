@@ -124,11 +124,11 @@ static __forceinline void TrafficUpdateLink(CB3TrafficVehicle *v)
 void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
 {
     bool nearAny = false;
-    m_c8 = 0xD;
+    m_lights = 0xD;
     for (int i = 0; i < count; i++) {
         if (!racers[i].active)
             continue;
-        CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].velocity);
+        CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].rangePos);
         d.y = 0.0f;
         float d2 = LengthSq(d);
         if (0 != (((d2 < krRemoveRangeSq) || (m_flags & 4)) && (!(m_flags & 2)))) {
@@ -203,7 +203,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                 float brake = m_brakeTime + g_frameTime;
                 m_brakeTime = brake;
                 if (0.5f > brake)
-                    m_c8 |= 0x10;
+                    m_lights |= 0x10;
                 else
                     m_brakeTime = -1.0f;
             }
@@ -214,9 +214,9 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                 blinkTime += g_frameTime;
                 if (0.5f > phase) {
                     if (m_blink & 1)
-                        m_c8 |= 0x20;
+                        m_lights |= 0x20;
                     if (m_blink & 4)
-                        m_c8 |= 0x40;
+                        m_lights |= 0x40;
                 } else if (m_trailer) {
                     if (!route->m_48 && ((CTrafficAxle *)m_trailer)[1].m_path == route->path) {
                         m_blink = 0;
@@ -239,7 +239,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                     if (t > krHornTimes[m_hornCycle * 5 + m_hornStep])
                         m_hornStep++;
                     if (m_hornStep % 2 == 0)
-                        m_c8 |= 2;
+                        m_lights |= 2;
                 }
             } else {
                 m_hornState = 1;
@@ -320,7 +320,7 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
         m_rearAxle = -0.5f;
     m_hornState = 0;
     m_hornRacer = -1;
-    m_130 = 0.0f;
+    m_steerAngle = 0.0f;
     m_b4 = 0.0f;
     m_b8 = 1.0f;
     m_bc = 0.0f;
@@ -383,7 +383,7 @@ void CB3TrafficVehicle::InitalisePosition()
     CTrafficAxle *ax = (CTrafficAxle *)this;
     m_bc = m_b4 = 0.0f;                 // these five must be set in this order
     m_b8 = 1.0f;
-    m_130 = 0.0f;
+    m_steerAngle = 0.0f;
     m_c0 = 1.0f;
     CTrafficFrame *fr = &g_trafficFrames[m_route->m_index];
     m_matrix = fr->m;
@@ -492,19 +492,19 @@ void CB3TrafficVehicle::Drive()
         s = cr.Length();
     else
         s = 0.0f - cr.Length();
-    float diff = s - m_130;
-    if (m_130 > 0.0f) {
+    float diff = s - m_steerAngle;
+    if (m_steerAngle > 0.0f) {
         if (diff > krLateralFineStep)
-            s = m_130 + krLateralFineStep;
+            s = m_steerAngle + krLateralFineStep;
         if (-krLateralStep > diff)
-            s = m_130 - krLateralStep;
+            s = m_steerAngle - krLateralStep;
     } else {
         if (diff > krLateralStep)
-            s = m_130 + krLateralStep;
+            s = m_steerAngle + krLateralStep;
         if (-krLateralFineStep > diff)
-            s = m_130 - krLateralFineStep;
+            s = m_steerAngle - krLateralFineStep;
     }
-    m_130 = s;
+    m_steerAngle = s;
     float c = Sqrt(1.0f - s * s);
     delta.x = m_matrix.row[2].x * c - s * m_matrix.row[2].z;
     delta.z = m_matrix.row[2].x * s + c * m_matrix.row[2].z;
@@ -649,7 +649,7 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
     m_blink = p->m_blink;
     m_racersInRange = p->m_racersInRange;
     m_speed = p->m_speed;
-    m_c8 = p->m_c8;
+    m_lights = p->m_lights;
     if (!(m_17a & 1)) {
         CVec4 *at = &m->row[2];
         CVec4 old, tgt;
@@ -764,7 +764,7 @@ void CB3TrafficVehicle::Reset()
     m_linkDist = -1.0f;
     memset(&m_matrix, 0, 0x80);
     unsigned char f = m_17a;
-    m_c8 = 0;
+    m_lights = 0;
     m_blink = 0;
     m_racersInRange = 0;
     m_index = 0;
@@ -783,7 +783,7 @@ void CB3TrafficVehicle::Reset()
     m_b8 = 1.0f;
     m_wheelAngle = 0.0f;
     m_12c = 0.0f;
-    m_130 = 0.0f;
+    m_steerAngle = 0.0f;
     m_wheelRadius = 0.0f;
     m_dodgeTime = 1.0f;
     m_13c = 0.0f;
@@ -805,7 +805,7 @@ void CB3TrafficVehicle::Reset()
     for (int i = 0; i < TRAFFIC_MAX_RACERS; i++)
         m_racerAhead[i] = 0.0f;
     m_modelIndex = 0;
-    m_171 = 0;
+    m_payload = 0;
     m_hornStep = 0;
     m_hornCycle = 0;
     g_trafficHornCycle = 0;
@@ -929,7 +929,7 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
             for (int i = 0; i < count; i++) {
                 float dist = g_trafficRacerDist[i][m_index];
                 if (dist >= 0.0f && dist < krOncomingRange) {
-                    float dot = m_matrix.row[2].Dot(racers[i].dir);
+                    float dot = m_matrix.row[2].Dot(racers[i].velocity);
                     if (dot > 0.0f) {
                         if (ApplyNiceSameWayBehaviour(racers, i, dist)) {
                             m_nextScan = now + krScanInterval;

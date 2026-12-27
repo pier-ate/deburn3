@@ -2239,7 +2239,7 @@ bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
     SetTrafficAudioParams((CTrafficAudioCar *)carp, (const CTrafficAudioParams *)&g_vehicleStats[old->m_modelIndex]);
     CAR->SetRealisticMomentsOfInertia();
     CAR->m_comHeight = (CAR->m_boxMax.y - CAR->m_boxMin.y) * 0.3f;
-    carp->m_ownDef.lights = old->m_c8;
+    carp->m_ownDef.lights = old->m_lights;
     CAR->m_speed = old->m_speed;
     CAR->m_direction = CAR->m_matrix->row[2];
     CVec4 vel = CAR->m_direction * CAR->m_speed;
@@ -2253,7 +2253,7 @@ bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
     carp->m_ownDamage.payloadDropped = 0;
     SCarPartModel *model = carp->m_ownDef.model;
     if (model->numPayloads > 0)
-        carp->m_ownDamage.payload = &model->payloads[old->m_171];
+        carp->m_ownDamage.payload = &model->payloads[old->m_payload];
     else
         carp->m_ownDamage.payload = 0;
     carp->m_242C = 1;
