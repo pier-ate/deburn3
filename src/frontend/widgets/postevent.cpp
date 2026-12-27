@@ -1132,8 +1132,8 @@ found:
     UpdateCountingNumber(0.0f, slot);
     FeRowSetCaption(this, row, 0, slot);
     FeRowSetText(this, row, 1, g_raceState.racers[racer]->progress.name, 0.0f, krRacerNameX);
-    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 3, 1.0f, -g_k3A7964);
-    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 4, 1.0f, g_k3A7964);
+    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 3, 1.0f, -kThirty);
+    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 4, 1.0f, kThirty);
     FeRowIcon(this, row, racer, 2, krRaceIconX);
     if (racer == 0) {
         m_playerRow = (signed char)row;

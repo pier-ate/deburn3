@@ -1604,7 +1604,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
         tint.w = 1.0f;
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
-        m_outline->Init(&origin, &scale, &tint, -g_k3A69B4, (int)g_feIconTextures[111],
+        m_outline->Init(&origin, &scale, &tint, -kFifth, (int)g_feIconTextures[111],
                                      &m_outlineList);
     }
     {
@@ -2226,7 +2226,7 @@ static __forceinline void SatNavInitList(CB3SatNavComponent *w, SUiItemList *lis
     tint.w = 0.0f;
     CVec2 scale(0.0f, 0.0f);
     CVec2 origin(0.0f, 0.0f);
-    w->m_outline->Init(&origin, &scale, &tint, -g_k3A69B4, (int)g_feIconTextures[111], list);
+    w->m_outline->Init(&origin, &scale, &tint, -kFifth, (int)g_feIconTextures[111], list);
 }
 
 // FUNCTION: 0x000daed0?OpenEntryView@CB3SatNavComponent@@QAEXXZ
@@ -2590,7 +2590,7 @@ void CB3SatNavComponent::UpdateEntryView()
         tint.w = 1.0f;
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
-        m_outline->Init(&origin, &scale, &tint, g_trackOutlineSides[FindTrackIndex(tr)] * g_k3A69B4, (int)g_feIconTextures[111], &m_outlineList);
+        m_outline->Init(&origin, &scale, &tint, g_trackOutlineSides[FindTrackIndex(tr)] * kFifth, (int)g_feIconTextures[111], &m_outlineList);
         m_outlineChanged = 0;
     }
     float t64 = g_entryViewTime;
