@@ -122,7 +122,7 @@ int  NoFlowActive();                    // 0x00167DF0
 void FeExitScreen();                    // 0x00073C60
 void NotifyLeader();                    // 0x00167EC0
 void ReturnToFrontEnd();                // 0x00023BD0
-bool __stdcall Func_72A30(void *screen);    // 0x00072A30
+bool __stdcall PrepareCrashAftermathPage(void *screen);    // 0x00072A30
 
 // FUNCTION: 0x00026050 ?V02@CB3OfflineSingleCrashLogic@@UAEXXZ
 // Slot 2 of the crash modes, once per frame. State 1: with the intro flag (m_50) the music switches to mode 6
@@ -246,14 +246,14 @@ void CB3OfflineSingleCrashLogic::V02()
                         m_51 = true;
                         if (!g_noFrontEndReturn) {
                             g_game.current->owner->Slot7();
-                            Func_61FC0(g_463C78);
+                            OnRaceFinished(g_463C78);
                             g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
                         }
                     } else {
                         g_hudManager.m_174 = 0;
                         g_hudManager.Setup();
                         m_40 = 4;
-                        Func_72A30(g_55A120);
+                        PrepareCrashAftermathPage(g_55A120);
                         NotifyLeader();
                         BreakerRefresh(&g_breakerState);
                         g_60EA24 = 1;
@@ -317,7 +317,7 @@ int CB3OfflineSingleCrashLogic::Slot13()
 // Slot 7 (shared by 0x3A93E8, 0x3A9650, 0x3A9C40).
 void CB3OfflineSingleCrashLogic::OnQuit()
 {
-    ChangeState(&g_menuFlow, kState_030, 0);
+    ChangeState(&g_menuFlow, kMenuStateGame, 0);
     m_40 = 3;
     CStateMachine *flow0 = &g_playerFlows[0];
     flow0->Notify(0x11, 0);
@@ -374,8 +374,8 @@ static __forceinline void KickSlotCar(CSlotCar *car)
 {
     CVec4 dir;
     dir = kPartAxisY;
-    car->Func_125100(0x10, 0.5f, &dir);
-    car->Func_125100(0x80, 1.6f, RawField<char *>(car, 0x204) + 0x20);
+    car->FireAirRamWithDirection(0x10, 0.5f, &dir);
+    car->FireAirRamWithDirection(0x80, 1.6f, RawField<char *>(car, 0x204) + 0x20);
 }
 
 // FUNCTION: 0x00026a70 ?V21@CB3OfflineSingleCrashLogic@@UAEXPAUCRacer@@H@Z
@@ -390,7 +390,7 @@ void CB3OfflineSingleCrashLogic::V21(CRacer *racer, int arg)
         RawField<bool>(racer, 0x153F) = true;
         RawField<unsigned char>(racer, 0x1353) = state;
         RawField<float>(racer, 0x1538) = g_worldTime;
-        CSlotCar *car = Func_111750(&g_carMgr, other, racer, 0);
+        CSlotCar *car = InduceTrafficVehicleCrash(&g_carMgr, other, racer, 0);
         KickSlotCar(car);
         m_44 = g_worldTime + krNextStepDelay;
         m_52 = true;
@@ -460,7 +460,7 @@ void CB3OfflineSingleCrashLogic::Func_26C20()
 #else
         mode->OnQuit();
 #endif
-        Func_61FC0(&g_463C78);
+        OnRaceFinished(&g_463C78);
         g_menuFlow.SetState(kEventFinishedStateId, 0);
     }
     if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P)

@@ -84,24 +84,24 @@ struct CCarView
     // 0x00120800 (virtual slot 8 of C_vt_003B1138 / C_vt_003B1240; this=ECX, one stack argument, ret 4).
     void Func_120800(int arg);
     // 0x001270D0 (vehicledamage.cpp; this=ESI, a=EAX, two stack arguments, ret 8).
-    void Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist);
+    void HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist);
     // 0x00127180 (vehicledamage.cpp; this=EAX; spawns five debris pieces).
-    void Func_127180();
+    void HitAllSides();
     // 0x00121400 (this=EAX).
     void ReleaseTowed();
     // 0x00125380 (this=EAX, flags=ECX, two stack arguments, ret 8).
     void Func_125380(int flags, float b, int unused);
     // 0x00125490 (this=EAX, q=ECX, two stack arguments, ret 8).
-    void Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n);
+    void ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n);
     // 0x00106F20 (this=EAX).
     void Func_106F20();
     // 0x001253C0 (this=ESI, one stack argument, ret 4).
-    void Func_1253C0(bool arg);
+    void DetachAll(bool arg);
     // 0x00125CF0 (this=ESI, one stack argument, ret 4).
-    bool Func_125CF0(bool flag);
+    bool IsTouchingHorizontalSurface(bool flag);
     // 0x00125AC0 (this=EDI).
-    void Func_125AC0();
-    // 0x00112170 (this=ECX, hit=AL, damage and player on the stack, ret 8): clears the towing flag on this car and its towed car, re-runs Func_125AC0.
+    void ReleasePayload();
+    // 0x00112170 (this=ECX, hit=AL, damage and player on the stack, ret 8): clears the towing flag on this car and its towed car, re-runs ReleasePayload.
     void Func_112170(bool hit, CCarDamageView *damage, char *player);
     };
 // 0x00125D70 (stdcall, car, flag, limit): is the car or (with flag) a wheel tilted past `limit`?

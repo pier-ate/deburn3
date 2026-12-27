@@ -429,12 +429,12 @@ void CPcSettingsScreen::Open(int page, int cursor)
     // centred lower than the game's 240 when the page is long: the widget's panel starts 48 above the first row and
     // would cover the DRIVER DETAILS heading with 9 rows
     float centre = count > 7 ? 240.0f + (float)(count - 7) * 16.0f : 240.0f;
-    g_widgetMgr.m_w0B9C.Func_EF170((const SMenuHeader *)&m_list, centre, m_body);
+    g_widgetMgr.m_w0B9C.OpenList((const SMenuHeader *)&m_list, centre, m_body);
     for (int i = 0; i < count; i++)
         ShowRow(i);
     Widen(m_caption, 24, kPages[page].caption);
     if (s_inRace) {
-        // from the pause menu: as the AUDIO screen opened from there (CB3MyBurnoutSettingsAudioPage::Func_828F0 0x828F0, modes 1 / 2):
+        // from the pause menu: as the AUDIO screen opened from there (CB3MyBurnoutSettingsAudioPage::Prepare 0x828F0, modes 1 / 2):
         // the pause menu's heading (style 5, no logo), the translucent fader over the race (style 7, the fader layers'
         // modes 16 / 8, as the pause menu's FeFaderBegin) and the in-race prompt set (0x80 on top of the front end's)
         g_widgetMgr.m_w0A98.SetText(5, m_caption);
@@ -462,9 +462,9 @@ void CPcSettingsScreen::Open(int page, int cursor)
     // top and keyboard pages (B goes back, A picks a row), as the SETTINGS menu
     unsigned race = s_inRace ? 0x80 : 0;
     if (IsSettingsPage(page))
-        g_widgetMgr.m_w0D80.Func_D4700(0x10A | race, 0xF);
+        g_widgetMgr.m_w0D80.Prepare(0x10A | race, 0xF);
     else
-        g_widgetMgr.m_w0D80.Func_D4700(0x105 | race, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x105 | race, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 }
 

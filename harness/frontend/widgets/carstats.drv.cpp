@@ -67,7 +67,7 @@ PIN_FUNC(RwSoundStop);
 PIN_FUNC(RwSoundSetCallback);
 
 extern "C" int __cdecl _purecall() { return 0; }
-// Callees of Func_C0230 (0xC0230, now real source): SetCar 0x18E670 (this=ESI, id on the stack, ret 8),
+// Callees of UpdateLoadState (0xC0230, now real source): SetCar 0x18E670 (this=ESI, id on the stack, ret 8),
 // PlayStart 0x142020 (this on the stack, ret 4), CCarouselView::SlotIndex 0xBEB10 (this=ECX, slot=EAX).
 #include "vehicle/vehiclemodel.h"
 #include "audio/ambientaudio.h"
@@ -93,7 +93,7 @@ int CCarouselView::SlotIndex(int slot)
     g_feSink[16] = g_feSink[16] << (int)this;
     return g_feSink[15] % g_feSink[17];
 }
-// Data of Func_C0960 (0xC0960, now real source).
+// Data of UpdateUnlockCamera (0xC0960, now real source).
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
@@ -101,7 +101,7 @@ CVec4 g_vecOrigin;                      // 0x004A1F70
 extern float g_fe_3EB140[];          // 0x003EB140
 // The real 0x340E0 is the out-of-line COMDAT copy of the Lerp asm (vec4.h's LerpCall since esc383; asm
 // naming its parameters; stack args, result slot in EAX). esc172: it must be a COMDAT (`inline
-// __declspec(noinline)`), so Func_C0960 assumes the full XMM clobber set (ltcg-conventions R8); a plain
+// __declspec(noinline)`), so UpdateUnlockCamera assumes the full XMM clobber set (ltcg-conventions R8); a plain
 // definition lets LTCG see that only XMM0/XMM1 are written and case 3 keeps its zero in XMM2 (58 vs 28).
 CVec4 g_lerpOut;
 static __declspec(noinline) void EmitLerp() { g_lerpOut = LerpCall(g_vecX, g_vecY, 0.5f); }
@@ -124,7 +124,7 @@ CMatrix g_lookM, g_lookOut;
 static __declspec(noinline) void CallLookBasis() { g_lookOut = LookBasisCall(g_vecs[0], g_vecs[1]); }
 #pragma inline_depth(0)
 
-static __declspec(noinline) void CallOpen(char flag) { g_w4E8.Func_BFCB0(flag != 0, flag); }   // 0x71324: al, cl, this=EBX
+static __declspec(noinline) void CallOpen(char flag) { g_w4E8.Prepare(flag != 0, flag); }   // 0x71324: al, cl, this=EBX
 
 static __declspec(noinline) void VecWork(float t)
 {
@@ -156,7 +156,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
     w->Release();                           // 0x71F15: this=ECX                   // 0xC0597
 }
 
-// ---- 0xBFCB0 (Func_BFCB0) callees ----
+// ---- 0xBFCB0 (Prepare) callees ----
 static volatile int g_bfSink[8];
 extern const int g_vehicleCategory[8]; const int g_vehicleCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 void *volatile g_escapeBF[] = { &g_feTextures, &g_frontEnd, &g_feFade.m_texDict.m_textureId };
@@ -192,5 +192,5 @@ void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_bfSink[4] = 1; 
 #include "common/pin.h"
 void Draw2DSprite(CFeSprite *spr, void *ctx) { ASM_OPAQUE(); g_bfSink[5] = (int)spr; }
 #pragma inline_depth()   // the SetImage stand-in needs its CVec2 operators inline (game body, size=ECX/uv1=EDX)
-#define FE_SETIMAGE_COLOUR_FREE         // i4x: the pin made Func_BFCB0's shared colour escape (4 -> MATCH)
+#define FE_SETIMAGE_COLOUR_FREE         // i4x: the pin made Prepare's shared colour escape (4 -> MATCH)
 #include "frontend/widgets/fe_setimage.h"

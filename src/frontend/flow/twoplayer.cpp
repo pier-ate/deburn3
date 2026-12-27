@@ -100,7 +100,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                 g_tourSetup.index = 0;
                 g_tourSetup.cls[0] = 9;
                 g_tourSetup.cls[1] = 9;
-                g_menuFlow.SetState(kState_120, 0);
+                g_menuFlow.SetState(kMenuStateCarSelect, 0);
                 break;
             case 1:
                 g_game.input.m_b3b[0] = 1;
@@ -140,7 +140,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                 FlowStepD(self);
                 break;
             case 1:
-                g_menuFlow.SetState(kState_0C0, 0);
+                g_menuFlow.SetState(kMenuStateMainMenu, 0);
                 break;
             }
             break;
@@ -303,7 +303,7 @@ void FlowStepC(CFlowSel1D4 *self)
 {
     switch (g_fe_463AFC) {
     case 4:
-        g_menuFlow.SetState(kState_158, 0);
+        g_menuFlow.SetState(kMenuStatePartyCrashSetup, 0);
         return;
     case 2:
     case 3:
@@ -312,7 +312,7 @@ void FlowStepC(CFlowSel1D4 *self)
         return;
     }
     self->m_18 = 2;
-    Screen2A08().Func_78DD0(g_fe_463AFC);
+    Screen2A08().Prepare(g_fe_463AFC);
 }
 
 

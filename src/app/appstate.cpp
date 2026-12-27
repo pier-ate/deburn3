@@ -23,7 +23,7 @@
 
 void DrawEntityBoxes();                                         // 0x00116310 (vehicle/debugdisplay)
 void DrawStreamDebug(CDebugDisplay *d);                         // 0x00116CB0 (vehicle/debugdisplay; d in EAX)
-void DrawTrafficDebug2C640();                                   // 0x0002C640 (track/roaddebug)
+void DrawRoadDebug();                                   // 0x0002C640 (track/roaddebug)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl)
 // One entry of the debug line buffer (stride 0x20; the colour is the packed RGBA at +0x18).
 struct SDebugVertex
@@ -118,7 +118,7 @@ void CAppState::DrawDebug()
         if (m_25f0)
             DrawNearTrafficBounds();
         if (m_25f1)
-            DrawTrafficDebug2C640();
+            DrawRoadDebug();
     }
     if (g_420C60 % 2 > 0)
         g_420C60--;

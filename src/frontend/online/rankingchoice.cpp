@@ -87,7 +87,7 @@ static __forceinline int TrackIdRegion13(CgsID id)
 // FUNCTION: 0x000b2520
 // Becomes the current screen: lists the crash events, one entry per region that has tracks and the tracks of the
 // chosen region, then shows the menu.
-bool COnlineScreenSelection::Func_B2520()
+bool COnlineScreenSelection::Prepare()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -157,7 +157,7 @@ bool COnlineScreenSelection::Func_B2520()
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x283]);
     ((CB3OnlineSelectTrackPage *)this)->ShowMenu(0);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x141, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x141, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     s->state = 0;
     return true;
@@ -169,21 +169,21 @@ void CB3OnlineSelectTrackPage::Slot0()
     if (g_feFade.m_phase == 5) {
         switch (m_650) {
         case 0:
-            Func_B2860();
+            UpdateMenu();
             break;
         case 1:
-            Func_B2B90();
+            UpdateScroll();
             break;
         }
     }
 }
 
-// FUNCTION: 0x000b2860 ?Func_B2860@CB3OnlineSelectTrackPage@@QAEXXZ
+// FUNCTION: 0x000b2860 ?UpdateMenu@CB3OnlineSelectTrackPage@@QAEXXZ
 // The menu's input. Accept on an enabled row stores the choice (row 1 a track, table +0x80; row 2 a crash event,
 // table +0x178) and leaves the screen; back and MenuPressed10 leave too; up/down move the cursor and switch the
 // accept prompt; left/right change the row's value (0xB2B90).
 // The locals `timer` and `eventId` must stay, and the two ways back must be written differently.
-void CB3OnlineSelectTrackPage::Func_B2860()
+void CB3OnlineSelectTrackPage::UpdateMenu()
 {
     char *p = (char *)this;
     if (g_game.input.MenuAccept(0) && p[0x2a + *(unsigned short *)(p + 0x18) * 20] == 0) {
@@ -256,26 +256,26 @@ void CB3OnlineSelectTrackPage::Func_B2860()
             goto moved;
     }
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
-        Func_B2B90();
+        UpdateScroll();
     return;
 moved:
     {
         CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
         if (p[0x2a + list->pos * 20] == 0 && list->pos != 0) {
             unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 4;
-            w.Func_D5DA0(flags, 3);
+            w.SetPrompts(flags, 3);
         } else {
             unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~4ULL;
-            w.Func_D5DA0(flags, 3);
+            w.SetPrompts(flags, 3);
         }
         g_sfx.Func_141400();
     }
 }
 
-// FUNCTION: 0x000b2b90 ?Func_B2B90@CB3OnlineSelectTrackPage@@QAEXXZ
+// FUNCTION: 0x000b2b90 ?UpdateScroll@CB3OnlineSelectTrackPage@@QAEXXZ
 // Left/right: changes the value of the row under the cursor (1 track, 2 crash event, else the region, which
 // also rebuilds the list of tracks).
-void CB3OnlineSelectTrackPage::Func_B2B90()
+void CB3OnlineSelectTrackPage::UpdateScroll()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     char *p = (char *)this;
@@ -399,7 +399,7 @@ void CB3OnlineSelectTrackPage::ShowMenu(unsigned short count)
         InitBodyChoice(body3, g_textBank->strings[0x2BB], p + 0x4a8, (unsigned char)style3, 0, 0);
     else
         InitBodyChoice(body3, g_textBank->strings[0x2BB], p + 0x4a8, (unsigned char)style3, 1, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
+    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x644);

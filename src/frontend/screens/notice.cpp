@@ -113,7 +113,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
         w->Start(0);
         w->Update();
         if (s->needButton)
-            g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x10, 3);
     } else {
         int tex = g_feFade.m_texDict.m_textureId;
         int layer = FeFaderBegin(w, 3);
@@ -123,7 +123,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
         float pivot[2] = { 0.0f, 0.0f };
         float anchor[2] = { 0.0f, 0.0f };
         spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feFade.m_black);
-        g_widgetMgr.m_w0F08.Func_CB5F0(0);
+        g_widgetMgr.m_w0F08.Prepare(0);
     }
     return true;
 }

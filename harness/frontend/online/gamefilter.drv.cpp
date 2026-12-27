@@ -27,8 +27,8 @@ CB3OnlineOptimatchOptionsPage g_screen0B8;               // keeps the vtable (an
 extern "C" __declspec(dllexport) void HarnessEntry(const SLobbyFilter *filter)
 {
     ALIGN_PROVIDER();                           // the caller (0x6F0E0) has an `and esp,-8` frame
-    g_screenMgr.m_sAEA0.Func_AB320(filter);     // 0x6F1D5 (push filter; push 0x564230)
-    // Func_AB750 is reached only through Slot0 (0xAB73A): a direct call from this aligned entry
+    g_screenMgr.m_sAEA0.Prepare(filter);     // 0x6F1D5 (push filter; push 0x564230)
+    // UpdateScroll is reached only through Slot0 (0xAB73A): a direct call from this aligned entry
     // made it aligned-mode and stopped the lazy EBP save (sv7_04).
     CScreen *s = &g_screen0B8;
     s->Slot0();                                 // virtual slot 0

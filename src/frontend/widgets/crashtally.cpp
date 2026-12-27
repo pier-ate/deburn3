@@ -476,7 +476,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             int idx = breakerFlag ? side.player == 0 : side.player;
             int count = ((int *)&w->m_a4[0xcc - 0xa4])[idx];
             if (count > 0)
-                g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[side.player] + 0x1754) + count, idx == 1);
+                g_feWidget550C38.SetAmount(*(int *)((char *)&g_raceState.racerPool[side.player] + 0x1754) + count, idx == 1);
         }
         CFeTallyObj *t = TallyOf(w);
         if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P) {
@@ -573,14 +573,14 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     case 13: {
         if (breakerFlag) {
             if (arg)
-                g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), false);
+                g_feWidget550C38.SetAmount(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), false);
             if (extra)
-                g_feWidget550C38.Func_CA700(g_73B938, true);
+                g_feWidget550C38.SetAmount(g_73B938, true);
         } else {
             if (arg)
-                g_feWidget550C38.Func_CA700(g_73B938, false);
+                g_feWidget550C38.SetAmount(g_73B938, false);
             if (g_game.Is390() && extra)
-                g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), true);
+                g_feWidget550C38.SetAmount(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), true);
         }
         CFeTallyObj *t = TallyOf(w);
         TallySetParent(t, t->m_layerW);

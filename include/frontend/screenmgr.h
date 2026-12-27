@@ -210,7 +210,7 @@ class CB3ReplayPage : public CScreen
 public:
     void Slot0();
     void Slot1();
-    bool Func_89DC0(bool flag);         // 0x89DC0 (this on the stack, flag=AL, ret 4)
+    bool Prepare(bool flag);         // 0x89DC0 (this on the stack, flag=AL, ret 4)
 private:
     char m_data[0x8];
 };
@@ -320,7 +320,7 @@ public:
     void Slot1();
     bool Activate();                    // 0x6FCF0 (this=ESI)
     void Func_709E0();                  // 0x709E0 (this=EAX)
-    void Func_70400(int key);           // 0x70400 (this=ESI, key=ECX: 0x2E..0x3C of the save-confirm flow)
+    void OnSaveEvent(int key);           // 0x70400 (this=ESI, key=ECX: 0x2E..0x3C of the save-confirm flow)
 private:
     char m_data[0xc];
 };
@@ -573,7 +573,7 @@ typedef char CheckSize_C_vt_003ABEE4[sizeof(CB3MyBurnoutPage) == 0x850 ? 1 : -1]
 // size <= 0x6c
 struct COnlinePlayerInput;
 class CB3PausePage;
-void Func_863F0(CB3PausePage *screen, COnlinePlayerInput *player);   // 0x863F0 (player=EAX, screen=ECX; screen must stay first)
+void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player);   // 0x863F0 (player=EAX, screen=ECX; screen must stay first)
 void Func_86D90(CB3PausePage *screen);   // 0x86D90 (screen=EAX): rebuilds the voice-mode menu
 void Func_86E70(CB3PausePage *screen);   // 0x86E70 (screen=EAX): toggles the buddy presence menu
 
@@ -584,9 +584,9 @@ public:
     void Slot0();                       // 0x86C60
     void Slot1();                       // 0x86D80
     bool Activate(bool a, bool instant); // 0x85F70 (this=EBX, two stack args, ret 8; returns true)
-    void Func_86B50(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Slot0's result handler)
-    void Func_86800(int player);                          // 0x86800 (this on the stack, ret 4)
-    void Func_86910(int player);                          // 0x86910 (this on the stack, ret 4)
+    void UpdateRetirePrompt(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Slot0's result handler)
+    void UpdateRestartPrompt(int player);                          // 0x86800 (this on the stack, ret 4)
+    void UpdateLeavePrompt(int player);                          // 0x86910 (this on the stack, ret 4)
     void Func_86A20(int player);                          // 0x86A20 (this ESI)
     char m_04[0x62 - 0x04];             // +0x04
     bool m_62;                          // +0x62
@@ -653,8 +653,8 @@ public:
     void Slot0();
     void Slot1();
     bool Start(int mode);               // 0x8C920 (this ESI, mode EAX; returns true)
-    void Func_8CDF0();                  // 0x8CDF0 (this=EDI)
-    void Func_8D020();                  // 0x8D020 (this on the stack, ret 4)
+    void UpdateMenu();                  // 0x8CDF0 (this=EDI)
+    void UpdateScroll();                  // 0x8D020 (this on the stack, ret 4)
     void ShowMenu(unsigned short count);    // 0x8D590 (this=EDI, count on the stack, ret 4)
     void ShowMenuTwo(unsigned short count); // 0x8D490 (this=EDI, count on the stack, ret 4): two bodies, columns 2
     void ShowMenuMode2(unsigned short count);   // the same code for mode 2, at 0x8D490
@@ -842,7 +842,7 @@ class CB3MyBurnoutSettingsAudioPage : public CScreen
 public:
     void Slot0();                       // 0x82BB0 (850 bytes)
     void Slot1();                       // 0x82F10
-    bool Func_828F0(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; returns true)
+    bool Prepare(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; returns true)
     void Func_82F30(int i);             // 0x82F30 (this=EAX, i=ECX)
     char m_04[0x54 - 0x04];             // +0x04
     bool m_54;                          // +0x54 (set while the screen is being left)
@@ -1019,7 +1019,7 @@ class CB3MyBurnoutSettingsGameplayPage : public CScreen
 public:
     void Slot0();
     void Slot1();
-    bool Func_84E20();                  // 0x84E20 (this EAX; returns true)
+    bool Prepare();                  // 0x84E20 (this EAX; returns true)
 private:
     char m_data[0x38];
 };
@@ -1120,8 +1120,8 @@ public:
     void Slot0();
     void Slot1();
     bool Show();                        // 0x7EB60 (this on the stack, ret 4; returns true)
-    void Func_7EE90();                  // 0x7EE90 (this unused; result 0x1B)
-    void Func_7EF80();                  // 0x7EF80 (this unused; result 0x1A; plays a sound)
+    void OnKeyboardDone();                  // 0x7EE90 (this unused; result 0x1B)
+    void OnKeyboardCancel();                  // 0x7EF80 (this unused; result 0x1A; plays a sound)
 private:
 };
 
@@ -1133,12 +1133,12 @@ public:
     virtual void Slot0();
     virtual void Slot1();
     virtual void Slot2();
-    bool Func_72FE0();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
-    void Func_73950();                  // 0x73950 (this=EAX): queues the result row for the race state
-    void Func_732E0();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
-    void Func_739F0(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
-    void Func_73060();                  // 0x73060 (this=EAX): queues all the result rows
-    void Func_73490(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)
+    bool StartNextRow();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
+    void QueueSeriesRow();                  // 0x73950 (this=EAX): queues the result row for the race state
+    void QueueCrashBreakerRows();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
+    void QueueTwoPlayerRows(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
+    void QueueRows();                  // 0x73060 (this=EAX): queues all the result rows
+    void QueueTakedownRows(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)
 private:
     char m_data[0x178];
 };
@@ -1162,8 +1162,8 @@ public:
     void Slot1();
     // 0xAB320 (this on the stack, filter on the stack, ret 8; returns true) and
     // 0xAB750 (this=EBX): the options-style game filter screen.
-    bool Func_AB320(const struct SLobbyFilter *filter);
-    void Func_AB750();
+    bool Prepare(const struct SLobbyFilter *filter);
+    void UpdateScroll();
 private:
     char m_data[0x50];
 };
@@ -1200,7 +1200,7 @@ class CB3MyBurnoutSettingsControllerPage : public CScreen
 public:
     void Slot0();                       // 0x83270
     void Slot1();                       // 0x834F0
-    bool Func_82FC0(bool x);            // 0x82FC0 (this EAX, x on the stack, ret 4; returns true)
+    bool Prepare(bool x);            // 0x82FC0 (this EAX, x on the stack, ret 4; returns true)
 
     unsigned short m_cursor;            // +0x04
     unsigned short m_count;             // +0x06
@@ -1218,7 +1218,7 @@ public:
     void Slot0();                       // 0x74C60 (2412 bytes)
     void Slot1();                       // 0x755D0
     void Func_74750(bool state, bool title);   // 0x74750 (this=EAX, state=CL, title on the stack, ret 4)
-    bool Func_74940(int a, int mode, int b);   // 0x74940 (this and 3 arguments on the stack, ret 0x10)
+    bool Prepare(int a, int mode, int b);   // 0x74940 (this and 3 arguments on the stack, ret 0x10)
     int  m_04;                          // +0x04 the page (0-4)
     int  m_08;                          // +0x08
     int  m_0C;                          // +0x0C (the picker's state, set by 0x74940)
@@ -1246,8 +1246,8 @@ public:
     void Slot1();
     bool Activate();                    // 0x85700 (this in EBX)
     void Func_85880(int a);             // 0x85880 (this EAX, a on the stack, ret 4)
-    void Func_85AC0();                  // 0x85AC0 (this EDI)
-    void Func_85DB0();                  // 0x85DB0 (this ESI)
+    void UpdateMenu();                  // 0x85AC0 (this EDI)
+    void UpdateScroll();                  // 0x85DB0 (this ESI)
 private:
     char m_data[0xb8];
 };
@@ -1279,8 +1279,8 @@ class CB3MultiplayerGameOptionsPage : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Func_79360();                  // 0x79360 (this=EDI)
-    void Func_79590();                  // 0x79590 (this on the stack, ret 4)
+    void UpdateMenu();                  // 0x79360 (this=EDI)
+    void UpdateScroll();                  // 0x79590 (this on the stack, ret 4)
     void ShowMenuTwoCols(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two columns, 2 items
     void ShowMenuThreeCols(unsigned short count); // 0x79880 (this=EDI, count on the stack, ret 4): three columns, 3 items
     void ShowMenuOneCol(unsigned short count);    // 0x79B20 (this=EDI, count on the stack, ret 4): one column, 1 item (modes 2 and 3)

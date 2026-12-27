@@ -58,7 +58,7 @@ void *volatile harness_escape[] = { &g_timeStep, &g_game, &g_raceState, &g_752D8
 static void (*volatile g_fp)();
 static int g_sink;
 static int g_sink2, g_sink3, g_sink4;
-static int g_sink5, g_sink6;            // esc144: Func_111750's EBP/EDI locals
+static int g_sink5, g_sink6;            // esc144: InduceTrafficVehicleCrash's EBP/EDI locals
 
 // 0x197750 stand-in: result=EAX, progress on the stack, ret 4.
 const CRaceResult *volatile g_lastResult;
@@ -81,7 +81,7 @@ void __fastcall Func_197920(CRaceProgress *progress, int arg)
 extern float g_audio3EBFD0;
 
 // 0x197840: progress=ESI.
-void Func_197840(CRaceProgress *progress)
+void HandleCrashReset(CRaceProgress *progress)
 {
     g_fp();
     g_sink = progress->kind;
@@ -164,7 +164,7 @@ float CPad::Button19Press()
     return g_padv;
 }
 // 0x61FC0
-void __stdcall Func_61FC0(const void *request)
+void __stdcall OnRaceFinished(const void *request)
 {
     CONV_STACK(request);
     g_sink = (int)request;
@@ -184,7 +184,7 @@ void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
     }
 }
 // 0x197EA0: b=EAX, a=ECX (a is read first), returns AL.
-bool Func_197EA0(CRacer *a, CRacer *b)
+bool ConfirmGrinding(CRacer *a, CRacer *b)
 {
     g_sink = (int)b;
     g_sink += (int)a;
@@ -216,7 +216,7 @@ bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d)
     return g_sink != 0;
 }
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
-void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_fp();
@@ -227,7 +227,7 @@ void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int 
     g_sink += zeroB;
 }
 // 0x125100: this=ESI, three stack arguments, ret 0xC.
-void CSlotCar::Func_125100(int a, float b, void *c)
+void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 {
     CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     g_fp();
@@ -238,7 +238,7 @@ void CSlotCar::Func_125100(int a, float b, void *c)
 
 // ---- p163_gm: 0x24BB0 ----
 #define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
-int g_3F7530[16] = { 100, 250, 500, 1000, 1250, 1500, 1750, 2000, 0, 0, 0, 0, 0, 0, 0, 0 };
+int g_roadRageTakedownPoints[16] = { 100, 250, 500, 1000, 1250, 1500, 1750, 2000, 0, 0, 0, 0, 0, 0, 0, 0 };
 // 0x198390: progress=EAX, clobbers like a call.
 void ProgressReplayHook(CRaceProgress *p)
 {
@@ -281,7 +281,7 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 // esc329: re-escaped g_752D30, g_40FC80, g_649B9E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape3[] = { &g_752D31, &g_raceClock, &g_735524, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_takedownBoost, &g_64B30C, &g_session, g_3F7530, g_3C84A8, g_3C84B4, &g_463B28, (void *)&kPartAxisY,
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_takedownBoost, &g_64B30C, &g_session, g_roadRageTakedownPoints, g_3C84A8, g_3C84B4, &g_463B28, (void *)&kPartAxisY,
                                      g_feShowCars, &g_feFade.m_screen, (void *)&g_timeNow, &g_carMgr, &g_752D30, &g_40FC80, &g_649B9E };
 
 // 0x1B4260: this in EBX, callee-pop (the real body)
@@ -325,9 +325,9 @@ void SetAIControlled(CB3AICar *self, bool on)
 // 0x179760: this=EAX. Only referenced from the dead `on` arm of Release's SetAIControlled twin.
 void CAIPlanner::Reset() { g_sink = (int)this; g_fp(); }
 // 0x17ACE0: effect=EAX.
-void Func_17ACE0(void *effect) { g_sink = (int)effect; g_fp(); }
+void UpdateComboCollidingPairs(void *effect) { g_sink = (int)effect; g_fp(); }
 // 0x111750: racer=EBX, mgr=ESI, other and zero on the stack, ret 8.
-CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
+CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
 {
     CONV_STACK(other); CONV_STACK(zero);
     // esc144: the game never writes EBX/ESI (racer/mgr direct) and keeps two values in EBP/EDI across calls.
@@ -446,7 +446,7 @@ void ResetCarDamage(CRacer *racer)
     object->OnBoostRefilled();
 }
 // 0x1714F0: value=EAX, carField=ECX, driver=ESI (used after calls).
-void Func_1714F0(int value, void *carField, CRacer *driver)
+void ResetCarInSlice(int value, void *carField, CRacer *driver)
 {
     g_sink = value;
     g_sink2 = (int)carField;

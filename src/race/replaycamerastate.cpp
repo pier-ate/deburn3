@@ -36,11 +36,11 @@ inline float UnplacedConstants458(float r) { return r * krReplayTimeScale; }
 extern bool g_replayCamera;             // 0x0047A132
 extern int  g_replayCameraBase;         // 0x0047A134
 
-static const CgsID kStateDefault = 0xBA38E6DC828A38A1ui64;
-static const CgsID kState10      = 0xBA38E8350DC6A797ui64;
-static const CgsID kState11      = 0xBA38E6DCA6D42A7Fui64;
-static const CgsID kState14      = 0xBA38E82B9CC11F7Fui64;
-static const CgsID kState16      = 0xBA38E63A96099FBFui64;
+static const CgsID kCameraStateInactive = 0xBA38E6DC828A38A1ui64;
+static const CgsID kCameraStateRollingStart      = 0xBA38E8350DC6A797ui64;
+static const CgsID kCameraStateInGame      = 0xBA38E6DCA6D42A7Fui64;
+static const CgsID kCameraStateReplay      = 0xBA38E82B9CC11F7Fui64;
+static const CgsID kCameraStateEditor      = 0xBA38E63A96099FBFui64;
 
 #include "race/flowstates.h"     // CB3PlayerCameraStateIntro
 
@@ -57,22 +57,22 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_NOTIFY:
         switch (a) {
         case 0x11:
-            flow->SetState(kState11, 0);
+            flow->SetState(kCameraStateInGame, 0);
             break;
         case 0x0F:
             Begin(flow);
             break;
         case 0x10:
-            flow->SetState(kState10, 0);
+            flow->SetState(kCameraStateRollingStart, 0);
             break;
         case 0x14:
-            flow->SetState(kState14, 0);
+            flow->SetState(kCameraStateReplay, 0);
             break;
         case 0x16:
-            flow->SetState(kState16, b);
+            flow->SetState(kCameraStateEditor, b);
             break;
         case 0x0E:
-            flow->SetState(kStateDefault, b);
+            flow->SetState(kCameraStateInactive, b);
             break;
         }
         break;

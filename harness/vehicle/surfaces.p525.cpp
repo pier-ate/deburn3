@@ -51,7 +51,7 @@ int FindCarIndex(CgsID id)
 }
 
 // 0x127180: this=EAX, caller-pop, aligned frame.
-void CCarView::Func_127180()
+void CCarView::HitAllSides()
 {
     ALIGN_NEED();
     g_p525s = (int)this;
@@ -59,7 +59,7 @@ void CCarView::Func_127180()
 }
 
 // 0x1253C0: this=ESI, one stack argument, ret 4.
-void CCarView::Func_1253C0(bool arg)
+void CCarView::DetachAll(bool arg)
 {
     CONV_STACK(arg);
     g_p525clob(3);
@@ -69,7 +69,7 @@ void CCarView::Func_1253C0(bool arg)
 }
 
 // 0x125100: this=ESI, three stack arguments, ret 0xC, aligned frame.
-void CSlotCar::Func_125100(int a, float b, void *c)
+void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 {
     CONV_STACK(a); CONV_STACK(b);                      // s2x: c is only read, as in the real body; a pinned address made the caller's
     ALIGN_NEED();                                       // vector escape, and two references more change its slot order (link 109, here 159)

@@ -51,7 +51,7 @@ static volatile float g_beF[4];
 static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 void *volatile g_escapeBE84[] = { &g_textBank, (void *)krItemTextCentreX, g_widgetMgrStorage };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();
@@ -99,5 +99,5 @@ extern "C" __declspec(dllexport) void HarnessEntry2(unsigned short count)
 extern "C" __declspec(dllexport) int HarnessEntry3()
 {
     ALIGN_PROVIDER();
-    return ((COnlineScreenSelection *)&g_screenBE84)->Func_B2520();    // 0x6F405: this=ESI
+    return ((COnlineScreenSelection *)&g_screenBE84)->Prepare();    // 0x6F405: this=ESI
 }

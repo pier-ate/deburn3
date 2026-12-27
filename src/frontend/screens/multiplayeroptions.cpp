@@ -81,7 +81,7 @@ bool CB3PartyCrashSetupPage::Activate()
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x14F]);
     Func_85880(0);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     At<int>(this, 0xB4) = 0;
     return true;
@@ -97,10 +97,10 @@ void CB3PartyCrashSetupPage::Slot0()
 
     switch (At<int>(this, 0xB4)) {
     case 0:
-        Func_85AC0();
+        UpdateMenu();
         break;
     case 1:
-        Func_85DB0();
+        UpdateScroll();
         break;
     }
 }
@@ -199,7 +199,7 @@ void CB3PartyCrashSetupPage::Func_85880(int a)
     row1->m_10 = 0;
     body->m_04 = 0;
 
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, &v->m_body[0]);
+    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, &v->m_body[0]);
     SetRowItem(v, 0, v->m_cursor[0]);
     SetRowItem(v, 1, v->m_cursor[2]);
     SetRowItem(v, 2, v->m_cursor[3]);
@@ -208,10 +208,10 @@ void CB3PartyCrashSetupPage::Func_85880(int a)
     g_widgetMgr.m_w0B9C.SetItemEnabled(0, v->m_multi);
 }
 
-// FUNCTION: 0x00085AC0 ?Func_85AC0@CB3PartyCrashSetupPage@@QAEXXZ
+// FUNCTION: 0x00085AC0 ?UpdateMenu@CB3PartyCrashSetupPage@@QAEXXZ
 // Idle input of the row list: tracks the pad count, accept/back leave the screen, up/down move the
 // highlighted row, left/right change its value.
-void CB3PartyCrashSetupPage::Func_85AC0()
+void CB3PartyCrashSetupPage::UpdateMenu()
 {
     CONV_ALIGN_NEED();
     CScreen0E0View *v = (CScreen0E0View *)this;
@@ -274,22 +274,22 @@ void CB3PartyCrashSetupPage::Func_85AC0()
             goto lr;
 moved:
         if (v->m_body[list->pos].m_0e) {
-            g_widgetMgr.m_w0D80.Func_D5DA0(At<unsigned __int64>(&g_widgetMgr.m_w0D80, 0x10) & ~4ULL, 3);
+            g_widgetMgr.m_w0D80.SetPrompts(At<unsigned __int64>(&g_widgetMgr.m_w0D80, 0x10) & ~4ULL, 3);
             g_sfx.Func_141400();
         } else {
-            g_widgetMgr.m_w0D80.Func_D5DA0(At<unsigned __int64>(&g_widgetMgr.m_w0D80, 0x10) | 4, 3);
+            g_widgetMgr.m_w0D80.SetPrompts(At<unsigned __int64>(&g_widgetMgr.m_w0D80, 0x10) | 4, 3);
             g_sfx.Func_141400();
         }
         return;
     }
 lr:
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
-        Func_85DB0();
+        UpdateScroll();
 }
 
-// FUNCTION: 0x00085db0 ?Func_85DB0@CB3PartyCrashSetupPage@@QAEXXZ
+// FUNCTION: 0x00085db0 ?UpdateScroll@CB3PartyCrashSetupPage@@QAEXXZ
 // Left/right on the selected row changes its value (wrapping); on the first row it rebuilds the layout.
-void CB3PartyCrashSetupPage::Func_85DB0()
+void CB3PartyCrashSetupPage::UpdateScroll()
 {
     CONV_ALIGN_NEED();
     CScreen0E0View *v = (CScreen0E0View *)this;

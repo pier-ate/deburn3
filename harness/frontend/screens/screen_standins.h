@@ -7,7 +7,7 @@
 //   SS_OPEN       0xB9620 CB3BackgroundComponent::Open (this and mode on the stack, ret 8)
 //   SS_SETTEXT    0xC9240 CB3HeadingComponent::SetText (this=ECX, style=EAX, text on the stack, ret 4)
 //   SS_REFRESH    0xD3AF0 CB3PromptBarComponent::Refresh (this=EDI)
-//   SS_D4700      0xD4700 CB3PromptsComponent::Func_D4700 (this, a, b on the stack, c=EDX, ret 0xC)
+//   SS_D4700      0xD4700 CB3PromptsComponent::Prepare (this, a, b on the stack, c=EDX, ret 0xC)
 //   SS_D5AD0      0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX)
 //   SS_SETPROMPT  0xCBDE0 CB3MessageBoxComponent::SetPrompt (this on the stack, prompt=ESI, ret 0x10)
 //   SS_PROMPTTEXTS 0xCBE40 CB3MessageBoxComponent::SetPromptTexts (this=ECX, flag=AL, 5 stack, ret 0x14)
@@ -19,7 +19,7 @@
 //   SS_C4AC0      0xC4AC0 CB3EventSummaryComponent::Show (this=EAX, mode on the stack, ret 4)
 //   SS_CA090      0xCA090 CB3HelpBarComponent::SetHelp (this=EAX, help=EBX, width=XMM0, 2 stack, ret 8)
 //   SS_FINDVEHICLE 0x157720 FindCrashEventIndex (cdecl)
-//   SS_CDDD0      0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0 (this=ECX, show=AL, arg on the stack, ret 4)
+//   SS_CDDD0      0xCDDD0 CB3OnScreenKeyboardComponent::Show (this=ECX, show=AL, arg on the stack, ret 4)
 //   SS_F0CB0      0xF0CB0 CB3VOptionsSelectComponent::SetItemOn (this=EDX, item=ECX, on on the stack, ret 4)
 //   SS_ALLOC      0x1C6850 CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, ret 4)
 //   SS_SETUPRECT  0x1C18A0 CFeSpriteDef::SetupRect (this on the stack, size=ECX, pivot=EDX,
@@ -33,7 +33,7 @@
 #include "common/conv.h"
 #include "common/align.h"
 // SS_R7B: the stand-ins whose originals hold an 8-aligned object (SetText 0xC9240, Refresh 0xD3AF0 and
-// SetHelp 0xCA090 have EBP frames without `and`; Func_D4700 0xD4700 by its callers' frames) count as NEED /
+// SetHelp 0xCA090 have EBP frames without `and`; Prepare 0xD4700 by its callers' frames) count as NEED /
 // aligned callees for R7b (ltcg-conventions.md). Opt-in per driver: it changes the callers' frames.
 #ifdef SS_R7B
 #define SS_NEED() ALIGN_NEED()
@@ -103,8 +103,8 @@ extern PFN_SsTouch volatile g_ssPinTouch;
 #endif
 
 #ifdef SS_CDDD0
-// 0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4; calls out.
-void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
+// 0xCDDD0 CB3OnScreenKeyboardComponent::Show: this=ECX, show=AL, arg on the stack, ret 4; calls out.
+void CB3OnScreenKeyboardComponent::Show(bool show, int arg)
 {
     CONV_STACK(arg);
 #ifdef SS_CDDD0_NEED
@@ -192,7 +192,7 @@ bool CB3PromptBarComponent::Refresh()
 // c=EDX: its first use is the second argument of a pinned __fastcall.
 static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();

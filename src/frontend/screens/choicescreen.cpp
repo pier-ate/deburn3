@@ -61,7 +61,7 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
     int id = 0x88;
     g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &id, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     view->m_64 = mode;
     if (mode == 0)
@@ -265,18 +265,18 @@ void Func_89C70(CChoiceView *self)
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[title]);
 }
 
-// ONLY-MATCHING: 16-aligns Func_89DC0's stack. Must stay a helper: in the function itself it changes the registers
-// Func_D5DD0 takes its parameters in.
+// ONLY-MATCHING: 16-aligns Prepare's stack. Must stay a helper: in the function itself it changes the registers
+// Prepare takes its parameters in.
 static __forceinline void FeFaderAlign89DC0()
 {
     CONV_ALIGN16_OBJ();
 }
 
-// FUNCTION: 0x00089dc0 ?Func_89DC0@CB3ReplayPage@@QAE_N_N@Z
+// FUNCTION: 0x00089dc0 ?Prepare@CB3ReplayPage@@QAE_N_N@Z
 // Makes the screen current and opens the front-end fader in mode 8 (CB3BackgroundComponent::Open expanded),
 // with the help line when `flag` is set. The screen-state stores must come before the fader's, and the layers
 // must be read from g_widgetMgr.m_w0000, not through `fader`.
-bool CB3ReplayPage::Func_89DC0(bool flag)
+bool CB3ReplayPage::Prepare(bool flag)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     FeFaderAlign89DC0();
@@ -306,13 +306,13 @@ bool CB3ReplayPage::Func_89DC0(bool flag)
         fader.Start(0);
         fader.Update();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x10, 3);
     if (view->m_08) {
         g_widgetMgr.m_w0A7C.Refresh();
         g_widgetMgr.m_w0D08.Func_C9F50();
     }
     view->m_04 = 0;
-    g_widgetMgr.m_w5B3C.Func_D5DD0();
+    g_widgetMgr.m_w5B3C.Prepare();
     return true;
 }
 

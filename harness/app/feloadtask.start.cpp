@@ -29,14 +29,14 @@ int g_language;                         // 0x0045B9BC
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 extern "C" char g_statusTableStorage[0x9F8];
 char g_statusTableStorage[0x9F8];
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=_g_statusTableStorage")
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=_g_statusTableStorage")
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
 extern "C" char g_carSlotsStorage[0x700];
 char g_carSlotsStorage[0x700];
 #pragma comment(linker, "/alternatename:?g_carSlots@@3VCCarSlots@@A=_g_carSlotsStorage")
-void *volatile harness_escape_start[] = { &g_statusTable.mode, &g_feFade.m_carSlotsWait, &g_raceViewReset, &g_raceViewFlag,
+void *volatile harness_escape_start[] = { &g_memoryManager.mode, &g_feFade.m_carSlotsWait, &g_raceViewReset, &g_raceViewFlag,
                                           &g_raceW4AED89, /* esc284: g_sfxAltMixer unescaped (game W0 A0) */ &g_language, &g_race2E1F0, &g_race2E1ED,
                                           &g_sfx, &g_graphicsManager, g_statusTableStorage, g_loadQueueStorage,
                                           g_carSlotsStorage };

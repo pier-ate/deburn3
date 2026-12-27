@@ -189,7 +189,7 @@ static __declspec(noinline) void ActClobE3140()
 {
     CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3(); CLOB_ECX(); CLOB_EDX();
 }
-void CB3ScrollVSelectComponent::Func_E3140(int row)
+void CB3ScrollVSelectComponent::LayoutLabel(int row)
 {
     CONV_STACK(row);
     g_actSink[6] = row + (int)this;

@@ -162,7 +162,7 @@ void Func_87830()
 {
     Func_E9C50(&g_widgetMgr.m_w6620);
     Func_61F20(g_463C78);
-    Func_C8A60(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_w0A98);
+    ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_w0A98);
 }
 
 // FUNCTION: 0x00087860
@@ -196,7 +196,7 @@ void CMaskScreenView::RefreshButtons()
     CFeWidget *side = &g_widgetMgr.m_w0D80;
     if (g_widgetMgr.m_w0D80.m_active)
         side->Release();
-    g_widgetMgr.m_w0D80.Func_D4700(mask, 3);
+    g_widgetMgr.m_w0D80.Prepare(mask, 3);
 }
 
 // Init must call FormatTextArgs through this helper: called directly, functions further down take their parameters in
@@ -296,11 +296,11 @@ bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 {
     Init(a, list, g_frontEndRequest.m_resultTextId);
     if (g_frontEndRequest.m_grandPrix) {
-        g_widgetMgr.m_w6620.Func_E54F0();   // 0xE54F0 CB3PostEventComponent::Func_E54F0 (this=EDI)
+        g_widgetMgr.m_w6620.PrepareSeriesStandings();   // 0xE54F0 CB3PostEventComponent::PrepareSeriesStandings (this=EDI)
         if (!g_frontEndRequest.m_moreRounds)
             m_4d = true;
     } else if (g_frontEndRequest.m_crashParty || (g_frontEndRequest.m_twoPlayers && g_frontEndRequest.m_online && !g_frontEndRequest.m_teams)) {
-        Func_E59A0(&g_widgetMgr.m_w6620);
+        ShowResultStandings(&g_widgetMgr.m_w6620);
     }
     return true;
 }
@@ -310,7 +310,7 @@ bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
 {
     Init(a, list, g_frontEndRequest.m_statsTextId);
-    Func_E6780(&g_widgetMgr.m_w6620);
+    ShowRaceResults(&g_widgetMgr.m_w6620);
     if (!g_widgetMgr.m_w6620.m_active)
         a = false;
     else
@@ -325,10 +325,10 @@ bool CMaskScreenView::Func_87BA0(bool a, const unsigned short *list)
     int id = 0xF90;
     if (!g_frontEndRequest.m_crashParty) {
         if (g_frontEndRequest.m_twoPlayers) {
-            Func_E6B70(&g_widgetMgr.m_w6620);
+            ShowTotalWins(&g_widgetMgr.m_w6620);
             id = 0xB1A;
         } else {
-            Func_E6780(&g_widgetMgr.m_w6620);
+            ShowRaceResults(&g_widgetMgr.m_w6620);
             id = g_frontEndRequest.m_statsTextId;
         }
     }
@@ -442,36 +442,36 @@ void CB3PostEventPage::Slot0()
         g_widgetMgr.m_w0A98.ShowMedal(dir, g_frontEndRequest.m_placeTextId);
         view->m_4d = false;
     }
-    view->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);
+    view->UpdateInput(&g_onlinePlayers[g_onlineActivePlayer]);
 }
 
-// FUNCTION: 0x00087f40 ?Func_87F40@CMaskScreenView@@
+// FUNCTION: 0x00087f40 ?UpdateInput@CMaskScreenView@@
 // Per-frame input of the screen. With the online flag set the prompt of the screen's kind
 // (m_38: 0 results, 1 select, 2 confirm, 3 countdown) is polled; otherwise back leaves (when the
 // mask allows it), and with the menu showing the pad moves the selection or confirms it (its result code
 // is one of the signed bytes at +0x2C), without it accept starts the fade-out.
 // In the back branch the two reads and the four stores must keep their order.
-void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
+void CMaskScreenView::UpdateInput(COnlinePlayerInput *player)
 {
     if (g_fe_5A3759) {
         switch (m_38) {
         case 0:
             Func_88490(player);
-            Func_887C0();
+            UpdateAutoLeave();
             return;
         case 1:
             Func_88170(this);
-            Func_887C0();
+            UpdateAutoLeave();
             return;
         case 2:
             Func_88230(MaskViewArg(this));
-            Func_887C0();
+            UpdateAutoLeave();
             return;
         case 3:
             PromptCountdown();
             break;
         }
-        Func_887C0();
+        UpdateAutoLeave();
         return;
     }
     if (m_49 && g_game.input.MenuBack(0)) {
@@ -514,7 +514,7 @@ void __stdcall Func_88170(CMaskScreenView *view)
         Func_88720();
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 5) {
         view->m_38 = 0;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     }
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
         g_feFade.m_result = 0x42;
@@ -561,7 +561,7 @@ void CMaskScreenView::PromptCountdown()
     CONV_ALIGN_NEED();                  // must stay: the caller 0x87F40 aligns the stack for it
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
         MarkPlayersPending4();
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         g_feFade.m_result = 0x45;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -581,7 +581,7 @@ void CMaskScreenView::PromptCountdown()
     if (!((char *)prompt)[0xA])
         prompt->SetPrompt(3, (const unsigned short *)m_44, 1, false);
     else
-        prompt->Func_CD190((const unsigned short *)m_44);
+        prompt->SetText((const unsigned short *)m_44);
 }
 void Func_88720();
 
@@ -661,7 +661,7 @@ void Func_88720()
 
 // FUNCTION: 0x000887c0
 // Leaves the screen by itself 115 seconds after all players have finished.
-void CMaskScreenView::Func_887C0()
+void CMaskScreenView::UpdateAutoLeave()
 {
     if (!NetAllPlayersFinished())
         return;

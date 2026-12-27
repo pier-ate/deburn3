@@ -47,7 +47,7 @@ void __stdcall Func_1551E0(char *path);
 // Path pieces (pointer tables in .data, 0x003EC8D8-0x003EC908).
 extern const char *g_awdDir;                // 0x003EC8D0 (first %s of "%s%s%d.awd")
 extern const char *g_awdName;               // 0x003EC8D4
-extern const CgsID kMusicCueSoundId;        // 0x0039D468 (rdata)
+extern const CgsID kIdentSound;        // 0x0039D468 (rdata)
 // Music volume scales (0x003EC928.., with g_sfxScaleA/B in input/options.h) and their defaults
 // (0x003EC938: pairs, CMusicPlayer::Init copies entries 0, 2, 4, 6).
 extern float g_sfxScaleC;                   // 0x003EC930 (0.455)

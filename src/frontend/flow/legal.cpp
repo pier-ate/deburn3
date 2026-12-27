@@ -64,7 +64,7 @@ void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
                 g_screenMgr.m_s37F8.Show(0xF90, 9, true, 1000.0f);
                 return;
             }
-            g_menuFlow.SetState(kState_568, 0);
+            g_menuFlow.SetState(kMenuStateTitleSequence, 0);
             break;
         }
         break;

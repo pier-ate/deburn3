@@ -109,7 +109,7 @@ bool CB3LanguageSelectPage::Activate()
 
     OpenBackground(&g_widgetMgr.m_w0000, 3);
     g_widgetMgr.m_w0E70.SetPrompt(8, m_title, initial, false);
-    g_widgetMgr.m_w0D80.Func_D4700(4, 15);
+    g_widgetMgr.m_w0D80.Prepare(4, 15);
     m_chosen = false;
     m_state = 1;
     m_globalBuf = g_textBankBuffer;
@@ -160,8 +160,8 @@ void CB3LanguageSelectPage::Slot0()
     case 1:
     case 0x18:
         if (m_globalBuf) {
-            g_loadQueue.Load(globalName, &m_globalLoaded, m_globalBuf, g_statusTable.m_rec014.size);
-            g_loadQueue.Load(headName, &m_headLoaded, m_headBuf, g_statusTable.m_rec024.size);
+            g_loadQueue.Load(globalName, &m_globalLoaded, m_globalBuf, g_memoryManager.m_rec014.size);
+            g_loadQueue.Load(headName, &m_headLoaded, m_headBuf, g_memoryManager.m_rec024.size);
             m_state = 2;
         }
         break;

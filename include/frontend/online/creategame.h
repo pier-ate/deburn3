@@ -14,10 +14,10 @@ public:
     bool Activate();                    // 0x98050
     void ClearResult();                 // 0x98B70 (this EAX)
     void PollConfirm();                 // 0x98B90 (this on the stack, ret 4)
-    void Func_983E0();                  // 0x983E0 (this EDI)
-    void Func_98680();                  // 0x98680 (this on the stack, ret 4)
-    void Func_988D0();                  // 0x988D0 (this EBX)
-    void Func_989F0();                  // 0x989F0 (this EDI: takes the typed text of the keyboard widget)
+    void UpdateMenu();                  // 0x983E0 (this EDI)
+    void UpdateKeyboard();                  // 0x98680 (this on the stack, ret 4)
+    void UpdateScroll();                  // 0x988D0 (this EBX)
+    void OnKeyboardDone();                  // 0x989F0 (this EDI: takes the typed text of the keyboard widget)
 
     void Func_98BC0();                  // 0x98BC0 (this EAX): rebuilds the help text and its box
     void BuildHelpText();               // 0x98D20 (this ESI): joins the key-hint strings into m_a8
@@ -30,7 +30,7 @@ public:
     char m_pad24[0x40 - 0x24];
     unsigned short m_40;                // +0x40 the keyboard page (2: list at m_e4, 3: list at m_e8)
     unsigned short m_42;                // +0x42 (header columns)
-    SMenuBody m_44[4];                  // +0x44 the four menu bodies handed to CB3VOptionsSelectComponent::Func_EF170
+    SMenuBody m_44[4];                  // +0x44 the four menu bodies handed to CB3VOptionsSelectComponent::OpenList
     unsigned short m_94;                // +0x94 lowest value of the m_e8 list
     unsigned short m_96;                // +0x96 highest value of the m_e8 list
     unsigned short *m_98;               // +0x98 destination of the typed name (UTF-16)

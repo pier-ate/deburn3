@@ -182,7 +182,7 @@ static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float 
 // Opens the view with no car in it. `flash` chooses the camera of the unlock screens (four shots, a white flash) instead
 // of the turning car with the covering picture; `m90` moves the car to one side of the picture. +0xB4 is the clock, +0xB8
 // a random number generator's usual start value.
-bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
+bool CB3CarViewComponent::Prepare(bool flash, char m90)
 {
     m_b4 = 0.0f;
     *(int *)(m_b8 + 4) = 0x02B9D6F8;
@@ -259,7 +259,7 @@ bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
 }
 
 // FUNCTION: 0x000c0020
-// Asks for car `id` in colour `c`; Func_C0230 loads and shows it.
+// Asks for car `id` in colour `c`; UpdateLoadState loads and shows it.
 void CB3CarViewComponent::SetSelection(CgsID id, int c)
 {
     m_vehicle = id;
@@ -331,11 +331,11 @@ static __forceinline void ShowCarReset(int slot)
     ((CB3PlayerCar *)ShowCar(slot))->SetCar(~(CgsID)0);
 }
 
-// FUNCTION: 0x000c0230 ?Func_C0230@CB3CarViewComponent@@QAEXXZ
+// FUNCTION: 0x000c0230 ?UpdateLoadState@CB3CarViewComponent@@QAEXXZ
 // Changes the car, called every frame. Step m_a4 = 0: when another car than the shown one is wanted (m_vehicle), loads it
 // into the free show car (m_slotA) and lets the picture of noise appear. Step 1: once the car is loaded and covered, drops
 // the old one, places the new one (m_slotB) and sets the camera for its size.
-void CB3CarViewComponent::Func_C0230()
+void CB3CarViewComponent::UpdateLoadState()
 {
     switch (m_a4) {
     case 0:
@@ -459,7 +459,7 @@ void CB3CarViewComponent::Func_C0230()
 // FUNCTION: 0x000c07e0
 // The turning car: moves the camera around it at 20 degrees per second, aimed at the car, and updates the view.
 // `dt` holds a float.
-void CB3CarViewComponent::Func_C07E0(int dt)
+void CB3CarViewComponent::UpdateTurntable(int dt)
 {
     float ft = *(float *)&dt;
     ((CViewTarget *)&m_component)->m_fov = krViewFov / m_8c;
@@ -500,7 +500,7 @@ extern float g_fe_3EB140[3];            // 0x003EB140: 145, 185, 145 (camera swi
 // across its rear, 3 along its side, each ending in a flash; 4 circles it. Distances and heights follow the size of the
 // car (`b`: its bounding box, largest corner first). `dt` holds a float.
 // The locals of each case must stay in their own block, and the products and sums in their steps.
-void CB3CarViewComponent::Func_C0960(int dt)
+void CB3CarViewComponent::UpdateUnlockCamera(int dt)
 {
     float ft = *(float *)&dt;
     CMatrix cam;
@@ -672,7 +672,7 @@ void CB3CarViewComponent::UpdateFlash(float dt)
 // FUNCTION: 0x000c1350
 // The picture of noise that covers the change of car: m_a8 = 0 fully there, 1 fading out, 2 gone (its sound stops),
 // 3 fading in. Every 0.05 s it takes the next of the five textures. `dt` holds a float.
-void CB3CarViewComponent::Func_C1350(int dt)
+void CB3CarViewComponent::UpdateCameraNoise(int dt)
 {
     float ft = *(float *)&dt;
     switch (m_a8) {
@@ -720,15 +720,15 @@ void CB3CarViewComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     m_b4 += dt;
-    Func_C0230();
+    UpdateLoadState();
     if (m_e4) {
-        Func_C0960(arg);
+        UpdateUnlockCamera(arg);
         UpdateFlash(dt);
     } else {
-        Func_C07E0(arg);
+        UpdateTurntable(arg);
     }
     if (!m_e4)
-        Func_C1350(arg);
+        UpdateCameraNoise(arg);
 }
 
 // FUNCTION: 0x000c1530

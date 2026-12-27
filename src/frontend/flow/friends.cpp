@@ -79,7 +79,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
 
         case 0x25:
             if (s->m_sub != 5) {
-                g_widgetMgr.m_w4BF0.Func_BC490(s->m_name);
+                g_widgetMgr.m_w4BF0.GetSelectedName(s->m_name);
                 g_buddyClient.GetMessage(s->m_name, 0, s->m_text, s->m_date);
             }
             MSGSCREEN->Activate();
@@ -98,10 +98,10 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
                 s->m_sub = 0;
                 break;
             case 2:
-                g_menuFlow.SetState(kState_590, 0);
+                g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
                 break;
             case 3:
-                g_menuFlow.SetState(kState_928, 0);
+                g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
                 break;
             case 4:
                 s->m_sub = s->m_25;
@@ -114,11 +114,11 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
         case 3:
             switch (s->m_sub) {
             case 0:
-                if (s->m_prev == kState_590) {
+                if (s->m_prev == kMenuStateOnlineLobby) {
                     if (g_fe_57BD1C)
-                        g_menuFlow.SetState(kState_590, s->m_20);
+                        g_menuFlow.SetState(kMenuStateOnlineLobby, s->m_20);
                     else
-                        g_menuFlow.SetState(kState_928, s->m_20);
+                        g_menuFlow.SetState(kMenuStateOnlineOpenLobby, s->m_20);
                 } else {
                     g_menuFlow.SetState(s->m_prev, s->m_20);
                 }
@@ -137,7 +137,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
 
         case 0x20:
             if (s->m_sub == 0)
-                ROOMS->Func_9C360(LOBBY->m_hostName, LOBBY->m_sessionId,
+                ROOMS->Prepare(LOBBY->m_hostName, LOBBY->m_sessionId,
                                   (const char *)&LOBBY->m_34, LOBBY->m_userId);
             s->m_sub = 2;
             break;

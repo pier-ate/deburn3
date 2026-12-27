@@ -52,10 +52,10 @@ class CB3OnScreenKeyboardComponent : public CFeWidget
 public:
     void Slot0(int arg);                // 0xCDCB0
     void Release();                     // 0xCDD80
-    void Func_CDDD0(bool show, int arg);    // 0xCDDD0 (this ECX, show AL, arg on the stack, ret 4)
+    void Show(bool show, int arg);    // 0xCDDD0 (this ECX, show AL, arg on the stack, ret 4)
 
-    void Func_CED80B(unsigned char flag, bool a, bool b);   // 0xCED80 (this, a and b on the stack, flag=AL, ret 0xC)
-    void Func_CF2E0(CFeIdPair page);                // 0xCF2E0 (this=EAX, the pair by value on the stack, ret 8)
+    void SetupKeys(unsigned char flag, bool a, bool b);   // 0xCED80 (this, a and b on the stack, flag=AL, ret 0xC)
+    void PressKey(CFeIdPair page);                // 0xCF2E0 (this=EAX, the pair by value on the stack, ret 8)
     void Func_CF0D0(bool flag, int type, int index); // declared, but defined nowhere: use the form below
     void Func_CF0D0(bool flag, CFeIdPair page);     // 0xCF0D0 (this=ESI, flag=AL, the pair by value on the stack, ret 8)
     void SetText(const UTF16 *text, bool flag);     // 0xD0060 (this on the stack, text=ECX, flag on the stack, ret 8)
@@ -63,20 +63,20 @@ public:
     // Page selectors, all this=EAX.
     void Func_CDF80();                              // 0xCDF80
     bool Func_CD7F0();                              // 0xCD7F0 (this=ECX, kept)
-    void Func_CE080();                              // 0xCE080
-    void Func_CE140();                              // 0xCE140
-    void Func_CE200();                              // 0xCE200
-    void Func_CE250();                              // 0xCE250
+    void SelectNextLeft();                              // 0xCE080
+    void SelectNextRight();                              // 0xCE140
+    void SelectNextUp();                              // 0xCE200
+    void SelectNextDown();                              // 0xCE250
     void SelectPage2();                             // 0xCDFC0 (this=EAX)
     void SelectPage3();                             // 0xCE000 (this=EAX)
     void SelectPage4();                             // 0xCE040 (this=EAX)
-    void Func_D0120(int value);                     // 0xD0120 (this=ECX, value=EAX)
+    void SetAllowableCharacters(int value);                     // 0xD0120 (this=ECX, value=EAX)
     void Func_CFDE0();                              // 0xCFDE0 (this=EBX): adds a text line
-    void Func_CFA90(unsigned short key);            // 0xCFA90 (this=ESI, key on the stack, ret 4): one key press of the text entry
+    void AddCharToString(unsigned short key);            // 0xCFA90 (this=ESI, key on the stack, ret 4): one key press of the text entry
     void Func_CFCC0();                              // 0xCFCC0 (this=EBX): takes a character off the shown text
-    void Func_CE2B0();                              // 0xCE2B0 (this=EDI, caller-pop)
+    void SetupTable();                              // 0xCE2B0 (this=EDI, caller-pop)
     void Func_CFF40();                              // 0xCFF40 (this=ESI): redraws the text
-    bool Func_CDAD0(char arg);                      // 0xCDAD0 (this=EBX, arg on the stack, ret 4)
+    bool Prepare(char arg);                      // 0xCDAD0 (this=EBX, arg on the stack, ret 4)
 
     char          m_0C[0x10 - 0x0C];
     CFeIdPair     m_page;               // +0x10

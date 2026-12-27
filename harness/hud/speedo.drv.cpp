@@ -91,7 +91,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     g_initAl = &al;
     return true;
 }
-// 0x1C6850 CFeTexDict::Alloc (Func_58F80 calls it): the real body, scorelist.r2d6.cpp. The game inlines it into Init instead,
+// 0x1C6850 CFeTexDict::Alloc (RefreshScoreList calls it): the real body, scorelist.r2d6.cpp. The game inlines it into Init instead,
 // which scorelist.cpp expands itself (InitAllocSprite).
 void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 // 0xF68E0 SetText and 0xF67B0 MeasureFeText: the real bodies, scorelist.settext.cpp (h7d: Init 225 -> 185).

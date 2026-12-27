@@ -91,7 +91,7 @@ void CB3BackgroundComponent::Update()
 // 0xCB5F0: this=EBX, arg on the stack, ret 4.
 // Two volatile-loaded values live across the calls take ESI/EDI, leaving EBX to `this` (RULES: EBX stand-in);
 // Show then writes EBX for the call, so its own `this` arrives in ECX and is copied (`mov ebx,ecx`).
-bool CB3LoadingBarComponent::Func_CB5F0(int arg)
+bool CB3LoadingBarComponent::Prepare(int arg)
 {
     CONV_STACK(arg);
     int a = g_ssSink[13], b = g_ssSink[14];

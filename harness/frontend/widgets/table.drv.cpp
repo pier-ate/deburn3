@@ -50,5 +50,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which)
 {
     g_w4A8.SetArrows(0);            // 0x81AB8: push 0; mov ecx,0x554900; call
     g_w4A8.SetArrows(which);
-    g_w4A8.Func_ED6C0();            // 0x75936: push 0x554900; call
+    g_w4A8.FitToText();            // 0x75936: push 0x554900; call
 }

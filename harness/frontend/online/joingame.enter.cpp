@@ -1,4 +1,4 @@
-// Stand-ins for the callees of 0x9C360 CB3OnlineJoinGamePage::Func_9C360 and 0x9E160 (p415_fron).
+// Stand-ins for the callees of 0x9C360 CB3OnlineJoinGamePage::Prepare and 0x9E160 (p415_fron).
 #include "core/inobject.h"
 #include "frontend/online/joingame.h"
 #include "frontend/online/terms.h"
@@ -60,7 +60,7 @@ bool CB3BackgroundComponent::Open(int mode)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall E7SinkFast(int a, int b) { g_e7Sink[9] = a + b; g_e7Clob2(); }
 PIN_FUNC(E7SinkFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();

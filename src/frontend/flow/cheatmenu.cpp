@@ -37,10 +37,10 @@ void CB3InGameCheatState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 1:
-            g_menuFlow.SetState(kState_090, 0);
+            g_menuFlow.SetState(kMenuStatePause, 0);
             break;
         case 3:
-            g_menuFlow.SetState(kState_090, 0);
+            g_menuFlow.SetState(kMenuStatePause, 0);
             break;
         }
         break;

@@ -69,7 +69,7 @@ PIN_FUNC(Utf8Sink560);
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->m_28 = 0; g_s560Clob(); spr->m_2C = 0; }
 
 
-// Callees and globals of Func_BAB00 (0xBAB00) and Slot0 (0xBB320).
+// Callees and globals of Prepare (0xBAB00) and Slot0 (0xBB320).
 #include "frontend/fedraw.h"
 #include "cg1/fenode.h"
 #include "net/fesprites.h"

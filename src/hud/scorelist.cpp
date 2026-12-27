@@ -42,7 +42,7 @@ const float krScoreListRowPitch = krHudPanelGap;                        // 0x005
 inline float UnplacedConstants114(float r) { return r * krScoreListBarWidth; }
 
 // 0x00058F80 (defined below)
-void __stdcall Func_58F80(CB3HUDScoreList *w);
+void __stdcall RefreshScoreList(CB3HUDScoreList *w);
 
 // From the front-end's 2D library, whose headers clash with hudwidget.h's CFont.
 float MeasureFeText(const unsigned short *text, unsigned char flags);   // 0xF67B0
@@ -52,7 +52,7 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A
 extern int g_strikePipLayers[17];                                      // 0x004608F0 the HUD's icon textures
 #define g_fe_4608F4 ((void *)g_strikePipLayers[1])                     // 0x004608F4 icon texture
 
-// A copy of CFeTexDict::Alloc 0x1C6850 to be expanded: the game expands it in Init and calls it from Func_58F80.
+// A copy of CFeTexDict::Alloc 0x1C6850 to be expanded: the game expands it in Init and calls it from RefreshScoreList.
 static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudSprite *parent)
 {
     CFeTexDict *dict = (CFeTexDict *)view;
@@ -146,7 +146,7 @@ void CB3HUDScoreList::Init()
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
     m_sprites[n - 1]->SetText(&pos, &pivot, &colA, &colB, krScoreListTitleHeight, 1.0f, g_textBank->strings[id], 0x21, FLT_MAX);
-    Func_58F80(this);
+    RefreshScoreList(this);
 }
 
 
@@ -154,7 +154,7 @@ void CB3HUDScoreList::Init()
 // Draws the list anew each frame (dt is unused).
 void CB3HUDScoreList::Update(float dt)
 {
-    Func_58F80(this);
+    RefreshScoreList(this);
 }
 
 // The image-draw callback's context, at sprite + 0x20 (Draw2DImage 0x1C1A60: uv rectangle,
@@ -204,7 +204,7 @@ static __forceinline void HudCat(UTF16 *dst, const UTF16 *src)
         *++dst = *++src;
 }
 
-// Must stay a wrapper: a direct call from Func_58F80 changes how IntToWStr takes its arguments.
+// Must stay a wrapper: a direct call from RefreshScoreList changes how IntToWStr takes its arguments.
 static __forceinline void ScoreTenthDigit(UTF16 *s, unsigned tenth)
 {
     IntToWStr(s, tenth, 1, 0);
@@ -267,11 +267,11 @@ static __forceinline CHudSprite *AllocRowSprite(CB3HUDScoreList *w, CFeTexDict *
     return (CHudSprite *)dict->Alloc((int)parent, w->m_poolNext);
 }
 
-// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z
+// FUNCTION: 0x00058f80 ?RefreshScoreList@@YGXPAVCB3HUDScoreList@@@Z
 // Fills the rows, one per unfinished racer in position order: name left, right the distance to the finish (once the player
 // has finished, the gap to the player) or a retired icon. Must stay: w->m_distances[slot] written out at each use, not
 // through a local.
-void __stdcall Func_58F80(CB3HUDScoreList *w)
+void __stdcall RefreshScoreList(CB3HUDScoreList *w)
 {
     CFeTexDict *dict = (CFeTexDict *)&w->m_owner->players[w->m_player].view;
     int slot = 0;

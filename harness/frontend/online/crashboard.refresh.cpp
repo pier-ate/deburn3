@@ -61,10 +61,10 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[0] = 1; }
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_rfSink[1] = 2; }
 
-// 0xED140 CB3TableComponent::Func_ED140: this=ECX.
-void CB3TableComponent::Func_ED140() { g_rfSink[2] = 1 << (int)this; g_rfClob(); }
+// 0xED140 CB3TableComponent::DoRelease: this=ECX.
+void CB3TableComponent::DoRelease() { g_rfSink[2] = 1 << (int)this; g_rfClob(); }
 // 0xED6C0: this on the stack (ret 4), calls out; realigns the frame.
-void CB3TableComponent::Func_ED6C0()
+void CB3TableComponent::FitToText()
 {
     CONV_STACK_THIS();
     CVec4 al;

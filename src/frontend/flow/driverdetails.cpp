@@ -35,7 +35,7 @@ void CB3MyBurnoutStatsState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         if (b == 3)
-            g_menuFlow.SetState(kState_2E8, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnoutProgress, 0);
         break;
     }
 }

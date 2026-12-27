@@ -27,8 +27,8 @@ int CNetSession::FindPlayerSlot(int id)
 // A pinned __fastcall: passing a value as the second argument homes it in EDX at entry.
 void __fastcall F34Fast(int a, const void *b) { g_f34Esc2[2] = (void *)b; g_f34Sink[3] = a; g_f34Clob(); }
 PIN_FUNC(F34Fast);
-// 0xC1ED0 CB3ChatDisplayComponent::Func_C1ED0: this and tag on the stack, text=EDX, ret 8.
-void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char *tag)
+// 0xC1ED0 CB3ChatDisplayComponent::AddNewMessage: this and tag on the stack, text=EDX, ret 8.
+void CB3ChatDisplayComponent::AddNewMessage(const unsigned short *text, const char *tag)
 {
     CONV_STACK_THIS();
     CONV_STACK(tag);
@@ -96,7 +96,7 @@ void F34Pinned::Touch() { g_f34Sink[6] = (int)this; g_f34Clob(); }
 typedef void (F34Pinned::*PFN_F34Touch)();
 PFN_F34Touch volatile g_f34PinTouch = &F34Pinned::Touch;
 // 0xCED80 CB3OnScreenKeyboardComponent::Func_CED80: this, a and b on the stack, flag=AL, ret 0xC.
-void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
+void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char flag, bool a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -109,8 +109,8 @@ void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool 
 void CB3VSelectComponent::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[9] = 1; }
 void CB3ScrollBarComponent::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[10] = 1; }
 void CB3ScrollBarComponent::Slot0(int arg) {}
-// 0xED140 CB3TableComponent::Func_ED140.
-void CB3TableComponent::Func_ED140() { ((F34Pinned *)this)->Touch(); g_f34Sink[11] = 1; }
+// 0xED140 CB3TableComponent::DoRelease.
+void CB3TableComponent::DoRelease() { ((F34Pinned *)this)->Touch(); g_f34Sink[11] = 1; }
 
 // (0xA3460 RebuildList is now the real body in src.)
 

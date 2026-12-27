@@ -1,4 +1,4 @@
-// p301_vehi stand-ins for 0x117F90 (CVehicle::Func_117F90): callees living in other TUs.
+// p301_vehi stand-ins for 0x117F90 (CVehicle::GetDrivingControls): callees living in other TUs.
 #define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
@@ -55,7 +55,7 @@ bool CRaceProgress::TimeSinceMarkC(float margin)
     return g_s301b != 0;
 }
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
-void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_fp301();
@@ -66,7 +66,7 @@ void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int 
     g_s301 += zeroB;
 }
 // 0x125100: this=ESI, three stack arguments, ret 0xC.
-void CSlotCar::Func_125100(int a, float b, void *c)
+void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 {
     CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     g_fp301();

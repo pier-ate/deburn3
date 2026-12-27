@@ -99,10 +99,10 @@ bool CB3MyBurnoutSettingsEATraxPage::Activate()
     m_938 = 0;
     if (g_musicPlayer.m_538) {
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x184]);
-        g_widgetMgr.m_w0D80.Func_D4700(PromptMask(g_soundtrackModeTextIds[mode], 0), 0xF);
+        g_widgetMgr.m_w0D80.Prepare(PromptMask(g_soundtrackModeTextIds[mode], 0), 0xF);
     } else {
         g_widgetMgr.m_w0A98.SetText(0xE, (const unsigned short *)&g_musicPlayer.m_4ec[4]);
-        g_widgetMgr.m_w0D80.Func_D4700(PromptMask(g_soundtrackModeTextIds[mode], 0), 3);
+        g_widgetMgr.m_w0D80.Prepare(PromptMask(g_soundtrackModeTextIds[mode], 0), 3);
     }
     ResetSoundtrackFader();
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
@@ -387,10 +387,10 @@ void CB3MyBurnoutSettingsEATraxPage::Slot0()
         if (AnyPadJustPressed(19)) {
             if (m_9C0 == 1) {
                 m_9C0 = 2;
-                g_widgetMgr.m_w0D80.Func_D5DA0(0x3000010A, style);
+                g_widgetMgr.m_w0D80.SetPrompts(0x3000010A, style);
             } else {
                 m_9C0 = 1;
-                g_widgetMgr.m_w0D80.Func_D5DA0(0x2800010A, style);
+                g_widgetMgr.m_w0D80.SetPrompts(0x2800010A, style);
             }
         }
         if (g_game.input.MenuUp(0)) {
@@ -668,11 +668,11 @@ void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
         if (screen->m_9C0 == 1) {
             if (prompt->m_active)
                 prompt->Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x2800010A, style);
+            g_widgetMgr.m_w0D80.Prepare(0x2800010A, style);
         } else {
             if (prompt->m_active)
                 prompt->Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x3000010A, style);
+            g_widgetMgr.m_w0D80.Prepare(0x3000010A, style);
         }
     }
     Func_84570(screen);

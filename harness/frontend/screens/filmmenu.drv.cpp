@@ -77,7 +77,7 @@ bool CB3BackgroundComponent::Open(int mode)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall SinkFast(int a, int b) { g_feSink[5] = a + b; g_clob(); }
 PIN_FUNC(SinkFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -99,10 +99,10 @@ bool CB3PromptBarComponent::Refresh()
 }
 
 struct SClassMenu;
-bool OpenClassMenu7B970(SClassMenu *screen);
+bool PrepareVideosPage(SClassMenu *screen);
 char g_classMenuStorage[0x60];
 extern "C" __declspec(dllexport) bool HarnessEntry()
 {
     // 0x685E6: mov eax,0x55A328; call
-    return OpenClassMenu7B970((SClassMenu *)g_classMenuStorage);
+    return PrepareVideosPage((SClassMenu *)g_classMenuStorage);
 }

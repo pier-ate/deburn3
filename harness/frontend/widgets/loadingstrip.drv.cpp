@@ -11,7 +11,7 @@
 #include "core/textbank.h"
 #include "../../../src/frontend/widgets/gradientbar.cpp"        // matched 0xB52A0 CFeBarSprite::Setup
 
-// Globals and stand-ins for Func_CB5F0 (0xCB5F0).
+// Globals and stand-ins for Prepare (0xCB5F0).
 void DrawFeColouredQuad(const CVec2 *, const CVec2 *, int, const CVec4 *) { g_feClob(); }
 void DrawFeSolidQuad(const CVec4 *, const CVec2 *, const CVec2 *, int) { g_feClob(); }   // game order (esc100)
 extern const CVec2 kHalfPivot;          // 0x004075D0 (loadingstrip.cpp)
@@ -34,6 +34,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeListPos *list)
         g_feClob();
     if (g_list.Next())                  // 0x7A494: this in EAX
         g_feClob();
-    if (g_widget.Func_CB5F0(1))         // 0x778FF: push 1; mov ebx,&g_widgetMgr.m_w0F08
+    if (g_widget.Prepare(1))         // 0x778FF: push 1; mov ebx,&g_widgetMgr.m_w0F08
         g_feClob();
 }

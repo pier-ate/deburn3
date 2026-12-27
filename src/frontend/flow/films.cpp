@@ -35,7 +35,7 @@
 #include "frontend/flowscreens.h"
 
 struct SClassMenu;
-bool OpenClassMenu7B970(SClassMenu *screen);            // 0x7B970 (filmmenu.cpp)
+bool PrepareVideosPage(SClassMenu *screen);            // 0x7B970 (filmmenu.cpp)
 extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frames; screens/moviescreen.cpp)
 
 struct SFlowState11C : CState
@@ -91,10 +91,10 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
     w->Start(0);
     w->Update();
     FieldAt<int>(&g_game, 0x2D0A8) = tag;                                           // 0x4D4248
-    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x10, 3);
     FieldAt<char>(MOVIESCREEN, 0xE) = 1;
     if (FieldAt<char>(MOVIESCREEN, 0xF) != 0)
-        g_widgetMgr.m_w7580.Func_C3370(true);
+        g_widgetMgr.m_w7580.Prepare(true);
     g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[caption]);
     g_widgetMgr.m_w0A7C.Refresh();
     FieldAt<int>(MOVIESCREEN, 4) = 0;
@@ -117,7 +117,7 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
         case 3:
             if (s->m_done != 0)
                 goto Menu;
-            g_menuFlow.SetState(kState_138, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         case 0:
         case 2:
@@ -152,7 +152,7 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
                 s->m_done = 1;
                 break;
             default:
-                g_menuFlow.SetState(kState_138, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnout, 0);
                 break;
             }
             break;
@@ -162,7 +162,7 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         g_fe_55a330 = 0;
 Menu:
-        OpenClassMenu7B970(CLASSMENU);
+        PrepareVideosPage(CLASSMENU);
         s->m_done = 0;
         break;
     }

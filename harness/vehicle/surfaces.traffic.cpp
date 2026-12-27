@@ -1,4 +1,4 @@
-// Stand-ins for the callees and data of Func_112E70 (car vs traffic contact), shaped like the game's
+// Stand-ins for the callees and data of VehicleTrafficResponse (car vs traffic contact), shaped like the game's
 // conventions at its call sites.
 #include "core/inobject.h"
 #include "core/conv.h"
@@ -19,7 +19,7 @@ void *volatile g_tEscape[] = { &g_raceMode4D5370 };   // esc284: CrashMph/CrashM
 // g_tFp stand-in before it took the impulse in ECX: esc356 / w48a).
 
 // 0x10DCA0: zeroB=EDI, zeroA=ESI, three stack arguments, ret 0xC.
-void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_tS[4] = (int)table + (int)car + slot;

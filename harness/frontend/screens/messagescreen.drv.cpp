@@ -69,7 +69,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 void *volatile g_edcEsc[] = { &g_fe_46889C, &g_textBank };   // esc284: g_promptButtons unescaped (game W0 A0)
 
 // 0xCCC90 (this=ECX).
-void CB3MessageBoxComponent::Func_CCC90() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
+void CB3MessageBoxComponent::DoRelease() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
 // 0xCAD90 CB3HelpBarComponent::Release (this=ECX, calls out).
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 // 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out.

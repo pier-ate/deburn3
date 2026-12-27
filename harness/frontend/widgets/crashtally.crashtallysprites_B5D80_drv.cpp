@@ -131,7 +131,7 @@ static __declspec(noinline) void InitTallyCall()
 }
 
 // TallyStartRow 0xB5D80 is declared in frontend/crashtally.h.
-// 0x73042 in CB3CrashAftermathPage::Func_72FE0: the row queue's columns (kind +0x04, arg +0x78, value +0xEC)
+// 0x73042 in CB3CrashAftermathPage::StartNextRow: the row queue's columns (kind +0x04, arg +0x78, value +0xEC)
 // indexed by the row: push value; ecx = arg; eax = kind; edx = &g_widgetMgr.m_w6468 (0x556398), so the
 // widget is raw storage at a link-time constant address like the original's (esc255 from ddc).
 static char g_tallyWidgetStorage[sizeof(CB3AftermathComponent)];

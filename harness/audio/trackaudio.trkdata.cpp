@@ -47,9 +47,9 @@ bool CAmbientAudio::Reset()
     levelA = 0.0f;
     levelB = 0.0f;
     if (!soundA)
-        soundA = FindBankSound(g_ambientBank, &kAmbientSoundA, 0);
+        soundA = FindBankSound(g_ambientBank, &kCarScrapeLowSound, 0);
     if (!soundB)
-        soundB = FindBankSound(g_ambientBank, &kAmbientSoundB, 0);
+        soundB = FindBankSound(g_ambientBank, &kCarScrapeHighSound, 0);
     time = 0.0f;
     return true;
 }

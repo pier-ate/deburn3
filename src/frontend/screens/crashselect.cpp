@@ -168,7 +168,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->Raw<char>(0x58) = 7;
     w->Raw<CFeListPos *>(0xC) = list;
     w->Raw<CMenuItem *>(0x10) = items;
-    // true here, unlike in Setup 0xE2D80 itself; Func_E3140 below reads it.
+    // true here, unlike in Setup 0xE2D80 itself; LayoutLabel below reads it.
     w->Raw<bool>(0x5A) = true;
     w->Raw<char>(0x59) = 3;
     w->Raw<int>(0x3C) = -1;
@@ -176,7 +176,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->Raw<float>(0x54) = -1.0f;
     for (int i = 0; i < w->Raw<char>(0x58); i++) {
         w->Raw<CFeSpriteDef *>(0x14 + i * 4) = StartNewSprite(tex, layer1 * sizeof(CFeHeapLayer));
-        w->Func_E3140(i);
+        w->LayoutLabel(i);
     }
     layer *= sizeof(CFeHeapLayer);          // from here on the byte offset
     w->Raw<CFeSpriteDef *>(0x30) = StartNewSprite(tex, layer);
@@ -272,7 +272,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     }
 #endif
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }
@@ -316,11 +316,11 @@ void CB3CrashJunctionSelectPage::Slot0()
     CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (m_items[m_list.pos].locked) {
         unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;
-        w.Func_D5DA0(mask, 3);
+        w.SetPrompts(mask, 3);
         g_sfx.Func_141400();
     } else {
         unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) | 0x10;
-        w.Func_D5DA0(mask, 3);
+        w.SetPrompts(mask, 3);
         g_sfx.Func_141400();
     }
 }

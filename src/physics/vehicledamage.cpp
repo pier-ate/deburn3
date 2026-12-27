@@ -46,7 +46,7 @@ struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) 
 // FUNCTION: 0x001270d0
 // Applies one hit to the car's parts at a point given as fractions (a) between the two corners of its box
 // (+0x1E0 min, +0x1D0 max), in the direction dir; both are taken to world space by the car's matrix.
-void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
+void CCarView::HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist)
 {
     CVec4 *lo = (CVec4 *)((char *)this + 0x1E0);
     CVec4 *hi = (CVec4 *)((char *)this + 0x1D0);
@@ -64,27 +64,27 @@ void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
 
 // FUNCTION: 0x00127180
 // Hits the car very hard on five of its sides (all but the bottom), so that all its parts are damaged.
-void CCarView::Func_127180()
+void CCarView::HitAllSides()
 {
     float d = 1000000.0f;
     {
         CVec3A dir(0.0f, -1.0f, 0.0f); CVec3A a(0.5f, 1.0f, 0.5f);
-        Func_1270D0(a, &dir, d);
+        HitAtBoxPoint(a, &dir, d);
     }
     {
         CVec3A dir(0.0f, 0.0f, -1.0f); CVec3A a(g_k3A5600, g_k3A5600, 1.0f);
-        Func_1270D0(a, &dir, d);
+        HitAtBoxPoint(a, &dir, d);
     }
     {
         CVec3A dir(0.0f, 0.0f, 1.0f); CVec3A a(g_k3A69B4, g_k3A69B4, -1.0f);
-        Func_1270D0(a, &dir, d);
+        HitAtBoxPoint(a, &dir, d);
     }
     {
         CVec3A dir(-1.0f, 0.0f, 0.0f); CVec3A a(1.0f, g_k3A69B4, g_k3A69C0);
-        Func_1270D0(a, &dir, d);
+        HitAtBoxPoint(a, &dir, d);
     }
     {
         CVec3A dir(1.0f, 0.0f, 0.0f); CVec3A a(-1.0f, g_k3A69B4, g_k3A69C4);
-        Func_1270D0(a, &dir, d);
+        HitAtBoxPoint(a, &dir, d);
     }
 }

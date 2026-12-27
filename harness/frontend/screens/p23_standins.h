@@ -4,7 +4,7 @@
 //   P23_FADERUPD  0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI)
 //   P23_HELPTEXT  0xCAD00 CB3HelpBarComponent::SetText (this=EDI, three stack args, width=XMM0, ret 0xC)
 //   P23_C9F50     0xC9F50 CB3HelpBarComponent::Func_C9F50 (this=ECX)
-//   P23_D5DD0     0xD5DD0 CB3ReplaySymbolComponent::Func_D5DD0 (this=EBX)
+//   P23_D5DD0     0xD5DD0 CB3ReplaySymbolComponent::Prepare (this=EBX)
 #ifndef HARNESS_P23_STANDINS_H
 #define HARNESS_P23_STANDINS_H
 
@@ -79,11 +79,11 @@ bool CB3HelpBarComponent::Func_C9F50()
 #endif
 
 #ifdef P23_D5DD0
-bool CB3ReplaySymbolComponent::Func_D5DD0()
+bool CB3ReplaySymbolComponent::Prepare()
 {
 #ifdef P23_D5DD0_EBX
     // esc328: two locals live across calls (more uses than `this`) take ESI/EDI, so `this` (never written)
-    // arrives directly in EBX as in the game (the moviegains Func_BFCB0 recipe).
+    // arrives directly in EBX as in the game (the moviegains Prepare recipe).
     m_active = true;
     int a = g_ssSink[40];
     int b = g_ssSink[41];
@@ -148,7 +148,7 @@ bool CB3BackgroundComponent::Open(int mode)
 #ifdef P23_EF170
 #include "frontend/voptionsselect.h"
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     SS_NEED();

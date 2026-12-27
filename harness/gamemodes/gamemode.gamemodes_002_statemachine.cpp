@@ -27,7 +27,7 @@ void CStateMachine::SetState(CgsID id, int arg)
 // 0x61FC0 (1178 bytes, stack argument, ret 4). Only the convention matters here.
 // Taking the parameter's address keeps it on the stack (ltcg-matching.md, case 08).
 const void **g_feLast;
-void __stdcall Func_61FC0(const void *request)
+void __stdcall OnRaceFinished(const void *request)
 {
     g_feLast = &request;
 }
@@ -38,11 +38,11 @@ extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170
 extern "C" __declspec(dllexport) void HarnessExtraCallers(int i)
 {
-    Func_61FC0(&g_feReq[0]);
+    OnRaceFinished(&g_feReq[0]);
     g_frontEndFlow.SetState(0x1234567812345678ui64, 0);
     if (i)
-        Func_61FC0(&g_feReq[1]);
+        OnRaceFinished(&g_feReq[1]);
     g_frontEndFlow.SetState(0x1234567812345679ui64, i);
-    Func_61FC0(&g_feReq[2]);
+    OnRaceFinished(&g_feReq[2]);
     g_frontEndFlow.SetState(0x123456781234567Aui64, 1);
 }

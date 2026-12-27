@@ -120,7 +120,7 @@ bool OnlineFriendsActivate(void *screen)
         Utf8ToUnicode((const char *)&g_netSession + 0x9970 + (unsigned char)i * 16, view->m_names[i], 0x10);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x145, 3);
     self->Func_ACB90();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     SetListPos(&self->m_nameList, 0, g_fe_57C390);
@@ -157,7 +157,7 @@ void CB3OnlinePlayersMenuPage::Slot0()
         PollTab2();
         break;
     case 3:
-        Func_ABB90();
+        UpdateKeyboard();
         break;
     case STATE_5:
         Func_AC9A0();
@@ -176,7 +176,7 @@ void CB3OnlinePlayersMenuPage::Slot0()
 void CB3OnlinePlayersMenuPage::PollPrompt4()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         BuildMenu();
         PlayFeStartSound();
     }
@@ -205,34 +205,34 @@ struct COnlineMenuKeys
     short m_B8;                         // +0xB8 page 3
 };
 
-// FUNCTION: 0x000abb90 ?Func_ABB90@CB3OnlinePlayersMenuPage@@QAEXXZ
+// FUNCTION: 0x000abb90 ?UpdateKeyboard@CB3OnlinePlayersMenuPage@@QAEXXZ
 // State 3, the keyboard for a message: back returns to the menu (state 1), the d-pad moves its cursor,
 // accept presses the key, and the page buttons of the active player (or of any pad, page 4) switch pages.
 // Must be one if / else if chain without returns in the arms.
-void CB3OnlinePlayersMenuPage::Func_ABB90()
+void CB3OnlinePlayersMenuPage::UpdateKeyboard()
 {
     COnlineMenuKeys *in = (COnlineMenuKeys *)&g_onlinePlayers[g_onlineActivePlayer];
     if (in->m_58) {
         g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
         if (m_state == STATE_3) {
             m_state = STATE_MENU;
-            g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+            g_widgetMgr.m_w0F40.Show(false, 1);
         }
     } else if (in->m_10) {
-        g_widgetMgr.m_w0F40.Func_CE080();
+        g_widgetMgr.m_w0F40.SelectNextLeft();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (in->m_1C) {
-        g_widgetMgr.m_w0F40.Func_CE140();
+        g_widgetMgr.m_w0F40.SelectNextRight();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (in->m_28) {
-        g_widgetMgr.m_w0F40.Func_CE200();
+        g_widgetMgr.m_w0F40.SelectNextUp();
         g_sfx.PlayKbMove();
     } else if (in->m_34) {
-        g_widgetMgr.m_w0F40.Func_CE250();
+        g_widgetMgr.m_w0F40.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (in->m_40) {
         CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
-        w.Func_CF2E0(w.m_page);
+        w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (in->m_A0) {
         g_widgetMgr.m_w0F40.Func_CDF80();
@@ -273,7 +273,7 @@ void CB3OnlinePlayersMenuPage::CloseWidgets()
     if (g_widgetMgr.m_w0AC4.m_active)
         g_widgetMgr.m_w0AC4.Release();
     if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
@@ -282,9 +282,9 @@ void CB3OnlinePlayersMenuPage::CloseWidgets()
         }
     }
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     g_widgetMgr.m_w49D0.Func_ECA20(&kClosePanelAnchor, &g_feTextBoxSize,&kClosePanelSize, m_18);
-    g_widgetMgr.m_w49D0.Func_ED6C0();
+    g_widgetMgr.m_w49D0.FitToText();
 }
 
 // The online player's navigation flags (g_onlinePlayers[g_onlineActivePlayer], stride 0x188):
@@ -355,7 +355,7 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
     if (g_widgetMgr.m_w0AC4.m_active)
         g_widgetMgr.m_w0AC4.Release();
     if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
@@ -364,7 +364,7 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
         }
     }
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     bool pending = RosterFlag<BuddyRosterIsFriend>(m_name);
     bool flagged = RosterFlag<BuddyRosterIsMuted>(m_name);
     bool invited = RosterFlag<BuddyRosterAskedUs>(m_name);
@@ -478,8 +478,8 @@ void CB3OnlinePlayersMenuPage::Func_AC440()
             return;
         case 2:
             m_state = STATE_3;
-            g_widgetMgr.m_w0F40.Func_CDDD0(true, 1);
-            g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+            g_widgetMgr.m_w0F40.Show(true, 1);
+            g_widgetMgr.m_w0F40.SetAllowableCharacters(0x27E);
             return;
         case 3:
             g_feFade.m_result = 0x2C;
@@ -546,7 +546,7 @@ void CB3OnlinePlayersMenuPage::Func_AC760()
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && blocked) {
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                     const unsigned short *const *strings = g_textBank->strings;
                     const unsigned short *text = strings[0x44];
                     const unsigned short *button1 = 0;
@@ -558,7 +558,7 @@ void CB3OnlinePlayersMenuPage::Func_AC760()
                     g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
                     return;
                 }
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
                 const unsigned short *const *strings = g_textBank->strings;
                 const unsigned short *text = strings[0x46];
                 const unsigned short *button1 = 0;
@@ -571,7 +571,7 @@ void CB3OnlinePlayersMenuPage::Func_AC760()
                 return;
             }
         }
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         const unsigned short *const *strings = g_textBank->strings;
         const unsigned short *text = strings[0x46];
         const unsigned short *button1 = 0;
@@ -597,10 +597,10 @@ void CB3OnlinePlayersMenuPage::Func_AC760()
 void PromptCallbackB(char flag, void *user)
 {
     if (flag) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x45], 0, false);
     } else {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
     }
 }
@@ -627,7 +627,7 @@ void CB3OnlinePlayersMenuPage::Func_AC9A0()
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
             if (entry)
                 BuddyRosterSetMark(entry, error);
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[0x48];
             const unsigned short *button1 = 0;
@@ -638,7 +638,7 @@ void CB3OnlinePlayersMenuPage::Func_AC9A0()
                 button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
             g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
         } else {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[0x4A];
             const unsigned short *button1 = 0;
@@ -913,13 +913,13 @@ void CB3OnlinePlayersMenuPage::Func_ACB90()
     }
 }
 
-// FUNCTION: 0x000add60 ?Func_ADD60@CB3OnlinePlayersMenuPage@@
+// FUNCTION: 0x000add60 ?OnKeyboardDone@CB3OnlinePlayersMenuPage@@
 // State 3 resume with the entered text: sends it to the buddy being looked at and waits on the
 // result prompt (state 4); an empty text rebuilds the menu.
-void CB3OnlinePlayersMenuPage::Func_ADD60()
+void CB3OnlinePlayersMenuPage::OnKeyboardDone()
 {
     if (m_state == STATE_3) {
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+        g_widgetMgr.m_w0F40.Show(false, 1);
         const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
         if (WStrLen(name) > 0) {
             char text[200];
@@ -931,11 +931,11 @@ void CB3OnlinePlayersMenuPage::Func_ADD60()
                                                              BuddyErrorCallback, &g_buddyClient));
             if (error == 0) {
                 if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
             } else {
                 if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
             }
         } else {
@@ -950,7 +950,7 @@ void CB3OnlinePlayersMenuPage::ResumeFromState3()
 {
     if (m_state == STATE_3) {
         m_state = STATE_MENU;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+        g_widgetMgr.m_w0F40.Show(false, 1);
     }
 }
 
@@ -959,10 +959,10 @@ void CB3OnlinePlayersMenuPage::ResumeFromState3()
 void PromptCallbackA(char flag, void *user)
 {
     if (flag) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x52], 0, false);
     } else {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
     }
 }

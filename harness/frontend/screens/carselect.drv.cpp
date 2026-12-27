@@ -194,7 +194,7 @@ bool CB3PromptBarComponent::Refresh()
 // stack (ret 4) and 0x717B0 unchanged (435): reverted; the caller's EBX holds its own object here
 // w49t: moviegains.drv.cpp's recipe (esc328): two locals live across the calls take ESI/EDI, so `this` (used after
 // every call, never written) arrives in EBX like the game.
-bool CB3CarViewComponent::Func_BFCB0(bool a, char b)
+bool CB3CarViewComponent::Prepare(bool a, char b)
 {
     g_ssSink[53] = a;
     g_ssSink[54] = b;
@@ -214,7 +214,7 @@ bool CB3CarViewComponent::Func_BFCB0(bool a, char b)
 }
 // esc357 tried: the game's 0xBD5E0 convention (a=EAX, this=ESI, b..g on the stack, ret 0x18; CONV_STACK b..g,
 // this read before and after the call): 0x717B0 441 -> 453 (with Open fixed), reverted. Ours: EAX/ECX/EDX + 5.
-void CB3CarouselComponent::Func_BD5E0(int a, int b, int c, int d, bool e, bool f, int g)
+void CB3CarouselComponent::PrepareCarSelect(int a, int b, int c, int d, bool e, bool f, int g)
 {
     CONV_STACK(b); CONV_STACK(c); CONV_STACK(d); CONV_STACK(e); CONV_STACK(f); CONV_STACK(g);
     ALIGN_NEED();

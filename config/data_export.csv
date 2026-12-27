@@ -22,7 +22,7 @@ address,name,evidence
 0x003EC220,g_slipLimitLo,q19x: 0x13b480
 0x003EC934,g_sfxScaleD,q19x: 0x13ea20
 0x003F9BA0,g_memCardMaster,q19x: 0x68d00
-0x003F9CC0,g_statusTable,q19x: 0xc5b20
+0x003F9CC0,g_memoryManager,q19x: 0xc5b20
 0x00406780,g_fe_406780,q19x: 0xbab00
 0x00406788,g_fe_406788,q19x: 0xbab00
 0x00406790,g_fe_406790,q19x: 0xbab00

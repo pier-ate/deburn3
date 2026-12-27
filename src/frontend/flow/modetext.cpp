@@ -51,13 +51,13 @@ void CB3ReplayState::OnMessage(int msg, int a, int b, int c)
             if (g_feFade.m_screen)
                 g_feFade.Reset();
             g_fe_463AF0 = 3;
-            g_menuFlow.SetState(kState_018, 0);
+            g_menuFlow.SetState(kMenuStateLoading, 0);
         }
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
         case 2:
-            g_menuFlow.SetState(kState_240, 0);
+            g_menuFlow.SetState(kMenuStatePostEvent, 0);
             break;
         }
         return;

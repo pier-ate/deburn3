@@ -48,7 +48,7 @@ public:
     bool IsEmailValid();                // 0x90F20 (this EAX)
     void CheckEmail();                  // 0x90F00 (this EAX): shows whether the e-mail is acceptable
     void FinishEmail();                 // 0x90EB0 (this EAX)
-    void Func_90C50();                  // 0x90C50 (this EAX): validates the typed e-mail address
+    void OnKeyboardDone();                  // 0x90C50 (this EAX): validates the typed e-mail address
 
     char      m_pad04[0xb8 - 0x04];
     unsigned short m_phase;             // +0xB8
@@ -83,7 +83,7 @@ public:
     bool IsFormValid();                 // 0x8EF30 (this EBX)
     void CheckForm();                   // 0x8EF10 (this EAX): shows whether the form is acceptable
     void FinishForm();                  // 0x8EEC0 (this EAX)
-    void Func_8E8D0();                  // 0x8E8D0 (this EAX)
+    void OnKeyboardDone();                  // 0x8E8D0 (this EAX)
 
     char        m_confirm[0xc4 - 0x04]; // +0x04 the confirmation of the password
     SEaAccount *m_account;              // +0xC4

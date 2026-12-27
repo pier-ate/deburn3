@@ -39,7 +39,7 @@ const float krTowBreakSq = krTowBreakDistance * krTowBreakDistance;     // 0x005
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants376(float r) { return r * krTowRestLength + r * krFlippedCos + r * krTowSpring + r * krTowDamping; }
 
-// Defined elsewhere: Func_1270D0 0x1270D0 (vehicledamage.cpp), DoCrashBreakerBlast 0x115130 (surfaces.cpp).
+// Defined elsewhere: HitAtBoxPoint 0x1270D0 (vehicledamage.cpp), DoCrashBreakerBlast 0x115130 (surfaces.cpp).
 
 // The tow hitch record a car points to at +0x13A0 (read by PoolCarUpdate's tow link).
 struct STowHitch
@@ -54,7 +54,7 @@ struct CImpactBody;
 float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel,
                             const CVec4 *n, float e, CVec4 *out);   // 0x0010F8D0 (contactimpulse.cpp)
 
-// The probe vectors are 16-byte aligned 3-vectors (Func_1270D0 reads them as CVec4s), as in vehicledamage.cpp.
+// The probe vectors are 16-byte aligned 3-vectors (HitAtBoxPoint reads them as CVec4s), as in vehicledamage.cpp.
 struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };
 
 // FUNCTION: 0x00120800
@@ -63,8 +63,8 @@ void CCarView::Func_120800(int arg)
 {
     CVec3A dir(0.0f, -1.0f, 0.0f);
     CVec3A a(0.5f, 1.0f, 0.5f);
-    Func_1270D0(a, &dir, 100000.0f);
-    Func_1253C0(0);
+    HitAtBoxPoint(a, &dir, 100000.0f);
+    DetachAll(0);
     DoCrashBreakerBlast(&g_carMgr, this, 0, *(bool *)&arg);
 }
 

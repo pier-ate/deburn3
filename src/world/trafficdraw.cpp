@@ -171,7 +171,7 @@ static __forceinline float DistSq4(const CVec4 &a, const CVec4 &b, float &t)
 }
 
 // ONLY-MATCHING: RenderTraffic has aligned locals, so it must call this function through a wrapper.
-static __forceinline void RenderTraffic_CarFx(char *car) { FxSub187C70(&g_effectsManager, car, 0); }
+static __forceinline void RenderTraffic_CarFx(char *car) { DrawCarLightGlow(&g_effectsManager, car, 0); }
 
 // The frustum test of the view's sphere (+0x30, radius = model+0x14) into view+0x5B, and whether any wheel of the flag block
 // shows 3. view = car+0x1360, flags = car+0x13E0.

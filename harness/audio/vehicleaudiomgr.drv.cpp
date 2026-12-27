@@ -75,7 +75,7 @@ void CB3SoundListener::Update() { g_smSink = m_slot; }
 bool CB3SoundListener::Reset(int player) { return player != 0; }
 void CAudioListener::Slot0() { g_smSink = 1; }
 void CAudioListener::Init(int i) { g_smSink = i; }
-void *volatile harness_escape_sm[] = {&g_statusTable.m_lock1E, &g_statusTable.m_lock20, &g_statusTable.mode, &g_options,
+void *volatile harness_escape_sm[] = {&g_memoryManager.m_lock1E, &g_memoryManager.m_lock20, &g_memoryManager.mode, &g_options,
     &g_fileDevice, &g_musicPreset, &g_sfxScaleA, &g_sfxScaleB, g_soundEngineTable,
     g_soundEngineTable2, &g_listenerCtl};
 

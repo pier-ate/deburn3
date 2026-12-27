@@ -284,16 +284,16 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     w->Update();
     g_fe_4D4248 = v;
     if (b) {
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
         m_0e = true;
     } else {
-        g_widgetMgr.m_w0D80.Func_D4700(0, 3);
+        g_widgetMgr.m_w0D80.Prepare(0, 3);
         m_0e = false;
         if (show)
             g_widgetMgr.m_w6868.Setup(a, arg);
     }
     if (m_0f)
-        g_widgetMgr.m_w7580.Func_C3370(b);
+        g_widgetMgr.m_w7580.Prepare(b);
     if (textId == 0x547 || textId == 0xF90)
         FeTitleSetStyle(&g_widgetMgr.m_w0A98, style);
     else

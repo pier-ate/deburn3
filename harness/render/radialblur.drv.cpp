@@ -133,7 +133,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     DrawBlurParts(&g_graphicsManager, a, &g_view[0], s, 1.0f, 0x3ff, g_passArg);
     DirsAligned(a, b);
     g_graphicsManager.SetView(a);           // 0x14C13 etc.: this=EDI, view pushed
-    g_graphicsManager.Func_2EE70();         // 0x16D12: this=ESI
+    g_graphicsManager.FreeViewTargets();         // 0x16D12: this=ESI
     g_graphicsManager.SetSplitViews();      // 0x20A69 etc.: this=ESI
     DirMatrix();
     ModelBlur();

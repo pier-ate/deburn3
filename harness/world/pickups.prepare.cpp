@@ -20,9 +20,9 @@ volatile int g_pfSink;
 // h12c: the road segments (+0x2C) and the pickup state (+0x12B764) are fields of the world object.
 class CB3World { public: char m_bytes[0x12B764 + 0x28]; };
 CB3World g_world;                       // 0x0060EA00
-// esc312: re-escaped g_statusTable.mode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_prepare[] = { &g_statusTable.m_rec804, &g_statusTable.m_rec344, &g_fileDevice, &g_hudTextures,
-    &g_session, &g_trafficSystem, g_trafficPaths, &g_world, &g_statusTable.mode };
+// esc312: re-escaped g_memoryManager.mode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape_prepare[] = { &g_memoryManager.m_rec804, &g_memoryManager.m_rec344, &g_fileDevice, &g_hudTextures,
+    &g_session, &g_trafficSystem, g_trafficPaths, &g_world, &g_memoryManager.mode };
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)

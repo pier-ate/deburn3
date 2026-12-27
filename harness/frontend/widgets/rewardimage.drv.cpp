@@ -28,7 +28,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CFeWidget *w = &g_widget;
     w->Release();
     g_widget.BuildMilestoneTexts();
-    g_modeOut[0] = (const unsigned short *)(int)g_widget.Func_D6320(g_modeArg[0], g_modeArg[1], g_modeArg[0], g_modeArg[1]);
+    g_modeOut[0] = (const unsigned short *)(int)g_widget.ShowReward(g_modeArg[0], g_modeArg[1], g_modeArg[0], g_modeArg[1]);
     g_modeOut[0] = ModeTextOn(g_modeArg[0], g_modeArg[1]);
     g_modeOut[1] = ModeTextOff(g_modeArg[0], g_modeArg[1], &g_widget);
 }

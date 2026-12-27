@@ -21,7 +21,7 @@ public:
     void Init();                        // 0xEF060 (this EAX; called from 0x60784)
     // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack, ret 4; returns true. Builds the menu from a
     // description (include/frontend/menudesc.h).
-    bool Func_EF170(const struct SMenuHeader *header, float centreX, const struct SMenuBody *body);
+    bool OpenList(const struct SMenuHeader *header, float centreX, const struct SMenuBody *body);
     // 0xEF600: sets an item's value (an index, a number or 0/1); this on the stack, scale in XMM5, ret 0xC.
     void SetItem(int item, int on, float scale);
     __forceinline void SetItem(int item, bool on, float scale) { SetItem(item, (int)on, scale); }
@@ -43,7 +43,7 @@ public:
     // 0xEFC60: shows (or, for a disabled / non-selectable
     // item, frees) the two arrow sprites at m_A4/m_A8 beside the item; this=EAX, item on the
     // stack, x=XMM5, ret 4.
-    void Func_EFC60(int item, float x);
+    void UpdateArrows(int item, float x);
     // The item records at m_10 (0x14 bytes each).
     struct CItem4C8 *Items() const { return (struct CItem4C8 *)m_10; }
 

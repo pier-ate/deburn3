@@ -11,7 +11,7 @@ static void P170Sink() { g_p170++; }
 static void (*volatile g_p170fp)() = P170Sink;
 
 // 0x114D10: table and index on the stack, ret 8.
-void __stdcall Func_114D10(CEntityTable *table, int index)
+void __stdcall ClearCrashingBodies(CEntityTable *table, int index)
 {
     CONV_STACK(table);
     CONV_STACK(index);

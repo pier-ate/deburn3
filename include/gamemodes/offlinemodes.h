@@ -31,7 +31,7 @@ struct SModeSlot
     void Release();                     // 0x000279C0 (this=EDX)
     bool Check();                       // 0x00027A60 (this=EDX)
     void Activate();                    // 0x00027920 (this=ESI)
-    void Func_27AD0();                  // 0x00027AD0 (this=ESI; per-frame slot update)
+    void Update();                  // 0x00027AD0 (this=ESI; per-frame slot update)
 };
 
 #define g_60EA24 IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
@@ -40,15 +40,15 @@ extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
 #define g_463C78 IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78 (passed to 0x61FC0)
 struct CSlotCar;
 // 0x0010DCA0 (two zero ints in ESI/EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp).
-void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA);   // zeroA=ESI, zeroB=EDI
-// Func_10DCA0 for callers that have CVec4 or CMatrix locals. They must use this wrapper: one direct call from such a
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA);   // zeroA=ESI, zeroB=EDI
+// StartCrashOfRaceCar for callers that have CVec4 or CMatrix locals. They must use this wrapper: one direct call from such a
 // function changes how the arguments are passed for all callers.
 static __forceinline void CrashStartCall(void *table, void *car, int slot, int zeroB, int zeroA)
 {
-    Func_10DCA0(table, (CSlotCar *)car, slot, zeroB, zeroA);
+    StartCrashOfRaceCar(table, (CSlotCar *)car, slot, zeroB, zeroA);
 }
 // 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
-void __stdcall Func_61FC0(const void *request);
+void __stdcall OnRaceFinished(const void *request);
 #define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (cleared when a crash event starts)
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisY;  // 0x0040ADF0 (0,1,0,0)
@@ -56,7 +56,7 @@ extern int   g_3C84B4[3];                // 0x003C84B4 (2/4/6; 0x25AB0 overwrite
 extern float g_3C84A8[3];               // 0x003C84A8 (100/80/70; the lap source's +0x3A8/+0x3A4/+0x3A0 are copied in by 0x24A40)
 struct CCarMgr;
 // 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0): returns the slot car.
-CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);
+CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);
 
 // The base of all eleven offline modes. It owns the pair of trigger slots at +0x20 and adds the virtuals 65 and 66, which
 // the online modes do not have. Every mode overrides V23 and calls this one by its qualified name (0x26B90, 0x273F0), so
@@ -291,11 +291,11 @@ public:
     int   m_4c;                                         // +0x4C
     virtual bool V33(int id);                           // 0x24EE0 (slot 33, ret 4)
     virtual void V26(CRacer *racer);                    // 0x24E30 (slot 26, ret 4)
-    void Func_24F10(CRacer *racer);                     // 0x24F10 (this=EAX)
+    void EliminateRacer(CRacer *racer);                     // 0x24F10 (this=EAX)
 };
 
 // 0x001714F0 (value=EAX, carField=ECX, driver=ESI: an AI driver, a racer-shaped object).
 // Sets the driver's +0x18D0 to `value`. Lives in src/ai/b3aicar.cpp.
-void Func_1714F0(int value, void *carField, CRacer *driver);
+void ResetCarInSlice(int value, void *carField, CRacer *driver);
 
 #endif

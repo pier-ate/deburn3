@@ -49,16 +49,16 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case 3:
             g_netSession.Func_FC9F0();
-            g_menuFlow.SetState(kState_260, 0);
+            g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             break;
         case 1: {
             int code = g_netSession.m_lobby.m_resultCount;
             if (LobbyResultIs(code, -0x38)) {
                 g_netSession.Func_FC9F0();
-                g_menuFlow.SetState(kState_630, 0);
+                g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
             } else if (LobbyResultIs(code, -0x35) || LobbyResultIs(code, -2) || LobbyResultIs(code, -0xC)) {
                 g_netSession.Func_FC9F0();
-                g_menuFlow.SetState(kState_260, 0);
+                g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             } else {
                 LAUNCH_DATA data;
                 memset(&data, 0, sizeof(data));

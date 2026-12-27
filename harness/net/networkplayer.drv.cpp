@@ -249,7 +249,7 @@ PIN_FUNC(sscanf);
 void *volatile harness_escape_pose[] = {&g_trafficDrivers, &g_trafficSystem, &g_carMgr};
 void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e);
 // 0x114910 (online/vehicle surfaces; this=ECX, six stack args, ret 0x18): stand-in.
-void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
+void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
 {
     CONV_STACK(other); CONV_STACK(racerPoolSlot); CONV_STACK(racerSlot); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     g_escape = other;
@@ -257,11 +257,11 @@ void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerS
     g_fp();
 }
 typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);
-PIN_METHOD(CEntityTable, Func_114910, PFN_114910);
+PIN_METHOD(CEntityTable, CrashTrafficBody, PFN_114910);
 // 0x10EC10 (src/vehicle/crashprops.cpp, matching): vel=EAX, this=EBX, three stack args, ret 0xc.
 static int g_cpA, g_cpB, g_cpN;
 static int g_cpArr[8];
-void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool noNet)
+void SCrashCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bool noNet)
 {
     CONV_STACK(unused); CONV_STACK(limit); CONV_STACK(noNet);
     g_cpA = (int)vel;

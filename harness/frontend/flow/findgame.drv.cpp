@@ -33,7 +33,7 @@ bool CLobbyScreenView::Activate(int mode, void *filter)
     return true;
 }
 // 0xAB320: this and filter on the stack (ret 8).
-bool CB3OnlineOptimatchOptionsPage::Func_AB320(const SLobbyFilter *filter)
+bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
 {
     CONV_STACK_THIS();
     CONV_STACK(filter);

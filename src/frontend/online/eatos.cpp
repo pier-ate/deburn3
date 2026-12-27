@@ -86,7 +86,7 @@ static const int s_dayIds[2] = { 0x3df, 0x3e0 };
 struct SEaDobView
 {
     char           m_00[4];
-    SMenuBody      body[9];             // +0x04 the menu bodies handed to CB3VOptionsSelectComponent::Func_EF170
+    SMenuBody      body[9];             // +0x04 the menu bodies handed to CB3VOptionsSelectComponent::OpenList
     unsigned short count;               // +0xB8 (header)
     unsigned short columns;             // +0xBA
     SEaDate       *date;                // +0xBC
@@ -146,7 +146,7 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     }
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3DA]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x101, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x101, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     s->date = (SEaDate *)((char *)&g_menuFlow + 0x848);
     s->date->email[0] = 0;
@@ -165,7 +165,7 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     FillBody(&s->body[6], g_textBank->strings[0x3C9], 0, 0, 0, 0);
     FillBody(&s->body[7], g_textBank->strings[0x3F8], 0, 0, 6, 0);
     FillBody(&s->body[8], g_textBank->strings[0x3F9], 0, 0, 0, ((char *)s->date)[0xD5] == 0);
-    g_widgetMgr.m_w0B9C.Func_EF170((SMenuHeader *)&s->count, 240.0f, &s->body[0]);
+    g_widgetMgr.m_w0B9C.OpenList((SMenuHeader *)&s->count, 240.0f, &s->body[0]);
     {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
         if (type != 0 && type != 6)
@@ -254,7 +254,7 @@ char *SkipBlockHeader(char *text);                      // 0x00104800
 // Rewrites the menu's rows from the entered date (0xF0170 lays the bodies out again).
 static __forceinline void RefreshDobMenu(SEaDobScreen *s)
 {
-    g_widgetMgr.m_w0B9C.Func_EF170((SMenuHeader *)&s->list, 240.0f, &s->body[0]);
+    g_widgetMgr.m_w0B9C.OpenList((SMenuHeader *)&s->list, 240.0f, &s->body[0]);
     g_widgetMgr.m_w0B9C.SetItemOn(0, (int)s->date->month - 1);
     g_widgetMgr.m_w0B9C.SetItemOn(1, (int)s->date->day);
     g_widgetMgr.m_w0B9C.SetItemOn(2, s->date->year);
@@ -350,9 +350,9 @@ void CB3CreateAccount2MenuPage::Slot0()
             g_sfx.Func_141400();
             unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
             if (s->list.pos == 8 && s->body[8].m_0e == 0 || s->list.pos == 6)
-                g_widgetMgr.m_w0D80.Func_D5DA0(*d | 4, 3);
+                g_widgetMgr.m_w0D80.SetPrompts(*d | 4, 3);
             else
-                g_widgetMgr.m_w0D80.Func_D5DA0(*d & ~4ULL, 3);
+                g_widgetMgr.m_w0D80.SetPrompts(*d & ~4ULL, 3);
             return;
         }
         if (g_game.input.MenuAccept(0)) {
@@ -387,7 +387,7 @@ void CB3CreateAccount2MenuPage::Slot0()
                         g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,g_textBank->strings[0x3CB], 0x65);
                     SetViewRows(&s->view, 0, ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows());
                     g_widgetMgr.m_w6078.Init(&kTermsListStart, &kScrollBarPivot,&s->view, krScrollTrackExtentY);
-                    g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
+                    g_widgetMgr.m_w0D80.SetPrompts(0x109, 3);
                     g_widgetMgr.m_w4A70.PlaceCursor();
                     return;
                 }
@@ -395,7 +395,7 @@ void CB3CreateAccount2MenuPage::Slot0()
                 g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,g_textBank->strings[0xBF7], 0x65);
                 SetViewRows(&s->view, 0, ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows());
                 g_widgetMgr.m_w6078.Init(&kTermsListStart, &kScrollBarPivot,&s->view, krScrollTrackExtentY);
-                g_widgetMgr.m_w0D80.Func_D5DA0(1, 3);
+                g_widgetMgr.m_w0D80.SetPrompts(1, 3);
                 return;
             }
             }
@@ -505,7 +505,7 @@ void CB3CreateAccount2MenuPage::Slot0()
             g_netSession.m_lobby.m_aborted = true;
             if (code != -7) {
                 s->state = 3;
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
                 const unsigned short **strings = g_textBank->strings;
                 const unsigned short *text = strings[g_netSession.ErrorTextId(code)];
                 const unsigned short *button1 = 0;
@@ -536,7 +536,7 @@ void CB3CreateAccount2MenuPage::Slot0()
     case 3:
         if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
             return;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         g_widgetMgr.m_w0B9C.Release();
         RebuildDobMenu(s);
         if (g_widgetMgr.m_w4A30.m_active)
@@ -547,7 +547,7 @@ void CB3CreateAccount2MenuPage::Slot0()
         if (g_game.input.MenuBack(0)) {
             RefreshDobMenu(s);
             s->state = 0;
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 3);
+            g_widgetMgr.m_w0D80.SetPrompts(0x101, 3);
             g_widgetMgr.m_w4A70.Release();
             g_widgetMgr.m_w6078.Release();
             return;
@@ -563,7 +563,7 @@ void CB3CreateAccount2MenuPage::Slot0()
             SetViewRows(&s->view, 0, ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows());
             g_widgetMgr.m_w6078.Release();
             g_widgetMgr.m_w6078.Init(&kTermsListStart, &kScrollBarPivot,&s->view, krScrollTrackExtentY);
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
+            g_widgetMgr.m_w0D80.SetPrompts(0x109, 3);
         }
         return;
     case 5:
@@ -591,9 +591,9 @@ void CB3CreateAccount2MenuPage::Slot0()
             g_sfx.Func_141400();
             unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
             if (s->list.pos == 1 && s->body[1].m_0e == 0)
-                g_widgetMgr.m_w0D80.Func_D5DA0(*d | 4, 3);
+                g_widgetMgr.m_w0D80.SetPrompts(*d | 4, 3);
             else
-                g_widgetMgr.m_w0D80.Func_D5DA0(*d & ~4ULL, 3);
+                g_widgetMgr.m_w0D80.SetPrompts(*d & ~4ULL, 3);
             return;
         }
         if (g_game.input.MenuAccept(0)) {
@@ -633,35 +633,35 @@ void CB3CreateAccount2MenuPage::Slot0()
             s->state = 1;
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Release();
-            w.Func_CDDD0(true, 0);
-            w.Func_D0120(0x281);
+            w.Show(true, 0);
+            w.SetAllowableCharacters(0x281);
             w.SetTextUtf8(s->date->email, false);
             return;
         }
         return;
     case 1: {
         if (g_game.input.MenuLeft(0)) {
-            w.Func_CE080();
+            w.SelectNextLeft();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuRight(0)) {
-            w.Func_CE140();
+            w.SelectNextRight();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuUp(0)) {
-            w.Func_CE200();
+            w.SelectNextUp();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuDown(0)) {
-            w.Func_CE250();
+            w.SelectNextDown();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            w.Func_CF2E0(w.m_page);
+            w.PressKey(w.m_page);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -805,10 +805,10 @@ static __forceinline void ShowEmailPromptId(int id)
     g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
 }
 
-// FUNCTION: 0x00090c50 ?Func_90C50@CB3CreateAccount2MenuPage@@
+// FUNCTION: 0x00090c50 ?OnKeyboardDone@CB3CreateAccount2MenuPage@@
 // The e-mail was typed: copies it into the date record and checks it. Too short, no '.' or '@', or ending
 // in one of them shows a message; otherwise the form can go on. Every arm must end in its own check and return.
-void CB3CreateAccount2MenuPage::Func_90C50()
+void CB3CreateAccount2MenuPage::OnKeyboardDone()
 {
     if (m_state != 1)
         return;
@@ -825,7 +825,7 @@ void CB3CreateAccount2MenuPage::Func_90C50()
     if (strlen(m_date->email) < 6) {
         m_state = 3;
         m_dd = 3;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         ShowEmailPrompt(g_textBank->strings[0x3D8]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());      // CheckEmail, written out
         return;
@@ -833,13 +833,13 @@ void CB3CreateAccount2MenuPage::Func_90C50()
         if (m_date->email[strlen(m_date->email) - 1] != '.' && m_date->email[strlen(m_date->email) - 1] != '@') {
         valid:
             m_state = 6;
-            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            g_widgetMgr.m_w0F40.Show(false, 0);
             g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
             return;
         } else {
             m_state = 3;
             m_dd = 3;
-            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            g_widgetMgr.m_w0F40.Show(false, 0);
             ShowEmailPromptId(0x3D9);
             CheckEmail();
             return;
@@ -847,7 +847,7 @@ void CB3CreateAccount2MenuPage::Func_90C50()
     } else {
         m_state = 3;
         m_dd = 3;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         ShowEmailPrompt(g_textBank->strings[0x3D9]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
         return;
@@ -860,7 +860,7 @@ void CB3CreateAccount2MenuPage::FinishEmail()
 {
     if (m_state == 1) {
         m_state = 6;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
         g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
     }

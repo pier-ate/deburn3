@@ -46,8 +46,8 @@ void AlignedCaller(int n)
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0F40.Func_CDDD0(true, n);        // other callers of the aligned callees
-    g_widgetMgr.m_w0E70.Func_CCC90();
+    g_widgetMgr.m_w0F40.Show(true, n);        // other callers of the aligned callees
+    g_widgetMgr.m_w0E70.DoRelease();
     FeSetPrompt(3, g_textBank->strings[n], 0, true);
     g_screen.AddEntry(0x1e, 6, false);
     g_screen.EnterBrowse();

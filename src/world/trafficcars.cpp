@@ -302,7 +302,7 @@ static __forceinline float UnitSignOf(float x)
     s.u = (s.u & 0xbf800000) | 0x3f800000;
     return s.f;
 }
-CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);   // 0x111750 (gamemodes/offlinemodes.h)
+CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);   // 0x111750 (gamemodes/offlinemodes.h)
 
 namespace {
 struct SCarBodyView { char m_pad0[0xE88]; float halfLength; };                              // body +0xE88
@@ -317,7 +317,7 @@ static __forceinline float DotCall(const CVec4 &a, const CVec4 &b) { return a.Do
 #pragma inline_depth()
 
 // Has the car manager brake for a racer in front of this driver's car.
-static __forceinline void BrakeForRacer(CRacer *racer, CB3TrafficVehicle *by) { Func_111750(&g_carMgr, (CRacer *)by, racer, 1); }
+static __forceinline void BrakeForRacer(CRacer *racer, CB3TrafficVehicle *by) { InduceTrafficVehicleCrash(&g_carMgr, (CRacer *)by, racer, 1); }
 bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry);
 
 // One point of a traffic path's lane table (0x12 bytes, CDistanceTable::m_08): per side (0..3) the

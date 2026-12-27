@@ -1,4 +1,4 @@
-// Callee stand-ins of CB3GlobeComponent::Func_C5B20 (0xC5B20): the real CgsID conversions (0x1AECC0, 0x1AEAA0),
+// Callee stand-ins of CB3GlobeComponent::Prepare (0xC5B20): the real CgsID conversions (0x1AECC0, 0x1AEAA0),
 // the real Utf8ToUnicodeChecked (0x1B2CE0), the real SetupFontText (0x1C1B20) and the globals it reads.
 #include "core/inobject.h"
 #include "frontend/widgetmgr.h"

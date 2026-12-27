@@ -74,7 +74,7 @@ struct CSoundScreenView
 };
 typedef char CheckSize_SoundScreenView[sizeof(CSoundScreenView) == 0x58 ? 1 : -1];
 
-// ONLY-MATCHING: 16-aligns Func_828F0's stack. Must stay a helper: with the CVec4 in the function itself, FindSound
+// ONLY-MATCHING: 16-aligns Prepare's stack. Must stay a helper: with the CVec4 in the function itself, FindSound
 // (0x1C9E50) takes its parameters in other registers.
 static __forceinline void SoundScreenAlign16()
 {
@@ -82,12 +82,12 @@ static __forceinline void SoundScreenAlign16()
     (void)align16;
 }
 
-// FUNCTION: 0x000828f0 ?Func_828F0@CB3MyBurnoutSettingsAudioPage@@
+// FUNCTION: 0x000828f0 ?Prepare@CB3MyBurnoutSettingsAudioPage@@
 // Opens the screen: lays out the option rows (in a replay or a two-player crash game one row, with
 // g_fe_5A3759 set two, else three), opens the header widgets, starts the speaker or effects test and shows
 // the value of every row. `x` probably says that the screen was opened from the pause menu.
 // The walked `row` pointer and the locals `list`, `rows` and `shown` must stay.
-bool CB3MyBurnoutSettingsAudioPage::Func_828F0(bool x)
+bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 {
     CSoundScreenView *v = (CSoundScreenView *)this;
     SoundScreenAlign16();
@@ -172,8 +172,8 @@ bool CB3MyBurnoutSettingsAudioPage::Func_828F0(bool x)
         g_sfx.StartSpeakerTest();
         break;
     }
-    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(a, 0), c);
-    g_widgetMgr.m_w0B9C.Func_EF170((SMenuHeader *)&v->m_list, 240.0f, &v->m_body0);
+    g_widgetMgr.m_w0D80.Prepare(PromptMask(a, 0), c);
+    g_widgetMgr.m_w0B9C.OpenList((SMenuHeader *)&v->m_list, 240.0f, &v->m_body0);
     g_widgetMgr.m_w0A7C.Refresh();
     int shown = count;
     for (int i = 0; i < shown; i++)

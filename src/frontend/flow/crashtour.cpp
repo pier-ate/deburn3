@@ -86,7 +86,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
                     ShowTourRound(m_index);
                     return;
                 }
-                g_menuFlow.SetState(kState_120, 0);
+                g_menuFlow.SetState(kMenuStateCarSelect, 0);
                 return;
             }
             g_tourSetup.cars = setup->m_0c;
@@ -98,7 +98,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
             if (setup->m_random) {
                 for (int i = 0; i < g_tourSetup.rounds; i++)
                     g_tourSetup.tracks[i] = PickRandomCrashEvent();
-                g_menuFlow.SetState(kState_120, 0);
+                g_menuFlow.SetState(kMenuStateCarSelect, 0);
                 return;
             }
             for (int i = 0; i < g_tourSetup.rounds; i++)
@@ -119,7 +119,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
                 ShowTourRound(m_index);
                 return;
             }
-            g_menuFlow.SetState(kState_100, 0);
+            g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0);
             return;
         }
         break;

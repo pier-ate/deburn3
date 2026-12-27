@@ -25,6 +25,6 @@ public:
 
 // 0xEDDC0 (src/frontend/widgets/tip.cpp; ret 0xC, `this` on the stack): builds the loading
 // hint panel from (kind 0..3, text id); returns true.
-bool __stdcall Func_EDDC0(CB3TipComponent *w, int kind, int textId);
+bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId);
 
 #endif

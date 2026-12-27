@@ -139,7 +139,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 static __declspec(noinline) void CallC1ED0(CB3ChatDisplayComponent *w, const unsigned short *text, const char *tag)
 {
     ALIGN_PROVIDER();
-    w->Func_C1ED0(text, tag);
+    w->AddNewMessage(text, tag);
 }
 extern "C" __declspec(dllexport) void HarnessEntry3(CB3ChatDisplayComponent *w, const unsigned short *text, const char *tag)
 {
@@ -148,11 +148,11 @@ extern "C" __declspec(dllexport) void HarnessEntry3(CB3ChatDisplayComponent *w, 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
 {
     w->Release();
-    g_w540.Func_C21F0(9);
+    g_w540.CheckTextLengths(9);
 }
 extern "C" __declspec(dllexport) void HarnessEntry2(CB3ChatDisplayComponent *w, int mode)
 {
-    w->Func_C1970(mode);
+    w->Prepare(mode);
 }
 
 // p389_fron: globals and callees of 0xC1630.

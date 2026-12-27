@@ -8,13 +8,13 @@
 #include "game/savegame.h"
 
 // (p5x: the screens' shared slots are aliases in nullslots.cpp now, the empty widget slots are in src/frontend/widgetmgr.cpp)
-// vtable 0x3AB4A8 (src/frontend/widgets/recordlist.cpp's B3_MVP block): slot 1 is Func_ED140 itself.
-void CB3TableComponent::Release() { Func_ED140(); }   // PORT 0x000ED140
+// vtable 0x3AB4A8 (src/frontend/widgets/recordlist.cpp's B3_MVP block): slot 1 is DoRelease itself.
+void CB3TableComponent::Release() { DoRelease(); }   // PORT 0x000ED140
 
-// vtable 0x3AB588 (CB3ScrollVSelectComponent) slot 1 = 0xE3980, which src/ names Func_E3980 (the Release: frees the
+// vtable 0x3AB588 (CB3ScrollVSelectComponent) slot 1 = 0xE3980, which src/ names DoRelease (the Release: frees the
 // row sprites and the bar); leaving Single Event -> Crash set-up trapped here.
-void CB3ScrollVSelectComponent::Release() { Func_E3980(); }   // PORT 0x000E3980
+void CB3ScrollVSelectComponent::Release() { DoRelease(); }   // PORT 0x000E3980
 
-// vtable 0x3AB5A0 (the prompt box) slot 1 = 0xCCC90, which src/ names Func_CCC90 (frees the box's sprites, then
+// vtable 0x3AB5A0 (the prompt box) slot 1 = 0xCCC90, which src/ names DoRelease (frees the box's sprites, then
 // refreshes the prompts bar).
-void CB3MessageBoxComponent::Release() { Func_CCC90(); }   // PORT 0x000CCC90
+void CB3MessageBoxComponent::Release() { DoRelease(); }   // PORT 0x000CCC90

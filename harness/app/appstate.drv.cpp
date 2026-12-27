@@ -34,7 +34,7 @@ void CDebugDisplay::DrawCollisionTris() { CONV_STACK_THIS(); g_sink = (int)this 
 void CDebugDisplay::DrawHulls() { CONV_STACK_THIS(); g_sink = (int)this + 2; g_opaque(); }
 void DrawEntityBoxes() { g_sink = 3; g_opaque(); }
 void DrawStreamDebug(CDebugDisplay *d) { g_sink = (int)d; g_opaque(); }
-void DrawTrafficDebug2C640() { g_sink = 4; g_opaque(); }
+void DrawRoadDebug() { g_sink = 4; g_opaque(); }
 void DrawNearTrafficBounds() { g_sink = 5; g_opaque(); }
 void BeginDebugDraw() { g_opaque(); }
 void BindDrawTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }

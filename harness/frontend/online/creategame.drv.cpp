@@ -18,11 +18,11 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-// 0xCCC90 CB3MessageBoxComponent::Func_CCC90: this=ECX; calls out.
-void CB3MessageBoxComponent::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[14] = 1; }
+// 0xCCC90 CB3MessageBoxComponent::DoRelease: this=ECX; calls out.
+void CB3MessageBoxComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[14] = 1; }
 
-// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX; calls out.
-void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_ssSink[16] = value; g_ssSink[17] = (int)this; g_ssClob(); }
+// 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX, value=EAX; calls out.
+void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_ssSink[16] = value; g_ssSink[17] = (int)this; g_ssClob(); }
 // 0xD0020 CB3OnScreenKeyboardComponent::SetTextUtf8: this and flag on the stack (ret 8), text=EDX.
 static void __fastcall SsUtf8Sink(int a, const char *text) { g_ssSink[18] = a + *text; }
 PIN_FUNC(SsUtf8Sink);
@@ -68,7 +68,7 @@ void *volatile g_be54Esc[] = { &g_feFade.m_strings.m_next, g_netSessionStorageBE
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     SS_ALIGNED_FRAME();
@@ -95,7 +95,7 @@ void AlignedCaller(int n)
 void AlignedCaller2(int n)
 {
     SS_ALIGNED_FRAME();
-    g_widgetMgr.m_w0F40.Func_CDDD0(true, n);       // another of CDDD0's many callers
+    g_widgetMgr.m_w0F40.Show(true, n);       // another of CDDD0's many callers
     g_screenKeyboard.ClearResult();
     g_screenKeyboard.PollConfirm();
 }
@@ -109,7 +109,7 @@ static __declspec(noinline) void HarnessAligned(int n)
 }
 static __declspec(noinline) void Call989F0()
 {
-    g_screenKeyboard.Func_989F0();      // 0x6D292 (this in EDI): not an aligned frame
+    g_screenKeyboard.OnKeyboardDone();      // 0x6D292 (this in EDI): not an aligned frame
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {

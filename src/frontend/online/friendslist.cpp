@@ -90,9 +90,9 @@ bool CB3OnlineBuddiesMenuPage::Activate()
     m_buf158 = buf;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1A]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(g_buddyClient.m_state == BUDDYSTATE_6 ? 0x600000105ULL : 0x500000105ULL, 3);
+    g_widgetMgr.m_w0D80.Prepare(g_buddyClient.m_state == BUDDYSTATE_6 ? 0x600000105ULL : 0x500000105ULL, 3);
     g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w4BF0.Func_BAB00((int)m_buf158);
+    g_widgetMgr.m_w4BF0.Prepare((int)m_buf158);
     CFeListPos *view = &m_view;
     view->pos = 0;
     view->count = 1;
@@ -146,7 +146,7 @@ static __forceinline void LeaveWithBackCue()
 void CB3OnlineBuddiesMenuPage::PollDialog19()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         EnterBrowse();
     }
 }
@@ -167,7 +167,7 @@ void CB3OnlineBuddiesMenuPage::Slot0()
     if (state != 0 && state != 1 && !g_buddyClient.m_connected) {
         m_state = 0;
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         const unsigned short *text = g_textBank->strings[0x60];
         const unsigned short *button1 = 0;
         const unsigned short *button2 = 0;
@@ -196,13 +196,13 @@ void CB3OnlineBuddiesMenuPage::Slot0()
     switch (m_state) {
     case 0:
         if (g_buddyClient.m_connected) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             EnterBrowse();
             return;
         }
         if (!g_buddyClient.m_busy) {
             m_state = 1;
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[LobbyErrorTextId(g_buddyClient.m_error)];
             const unsigned short *button1 = 0;
@@ -238,27 +238,27 @@ void CB3OnlineBuddiesMenuPage::Slot0()
         return;
     case 6:
         if (g_game.input.MenuLeft(0)) {
-            g_widgetMgr.m_w0F40.Func_CE080();
+            g_widgetMgr.m_w0F40.SelectNextLeft();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuRight(0)) {
-            g_widgetMgr.m_w0F40.Func_CE140();
+            g_widgetMgr.m_w0F40.SelectNextRight();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuUp(0)) {
-            g_widgetMgr.m_w0F40.Func_CE200();
+            g_widgetMgr.m_w0F40.SelectNextUp();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuDown(0)) {
-            g_widgetMgr.m_w0F40.Func_CE250();
+            g_widgetMgr.m_w0F40.SelectNextDown();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            g_widgetMgr.m_w0F40.Func_CF2E0(g_widgetMgr.m_w0F40.m_page);
+            g_widgetMgr.m_w0F40.PressKey(g_widgetMgr.m_w0F40.m_page);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -354,7 +354,7 @@ void CB3OnlineBuddiesMenuPage::Slot0()
     case 18:
         if (g_widgetMgr.m_w0E70.Poll(0, true))
             return;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         g_sfx.Func_141440();
         EnterBrowse();
         return;
@@ -383,9 +383,9 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
                     g_feFade.m_texDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
                     g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
                 }
-                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                g_widgetMgr.m_w0F40.Show(false, 0);
                 if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0x54], 0, false);
             } else {
                 m_state = 10;
@@ -394,12 +394,12 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
                     g_feFade.m_texDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
                     g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
                 }
-                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                g_widgetMgr.m_w0F40.Show(false, 0);
                 m_150 = false;
                 m_152 = false;
                 if (g_buddyClient.FindUser(buddy, (BuddyDoneT)LobbyAddDone, this) == 0) {
                     if (g_widgetMgr.m_w0E70.m_active)
-                        g_widgetMgr.m_w0E70.Func_CCC90();
+                        g_widgetMgr.m_w0E70.DoRelease();
                     FeSetPrompt(0, g_textBank->strings[0x4B], 0xF, false);
                 } else
                     EnterBrowse();
@@ -409,7 +409,7 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
         return;
     }
     case 7: {
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         if (WStrLen(g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4)) > 0) {
             char text[200];
             m_state = 8;
@@ -419,13 +419,13 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
             int error = BuddyTranslateError(
                 BuddyApiSendText(g_buddyClient.m_ref, m_name, text, BuddyErrorCallback, &g_buddyClient));
             if (error == 0) {
-                g_widgetMgr.m_w4BF0.Func_BC490(text);
+                g_widgetMgr.m_w4BF0.GetSelectedName(text);
                 if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
             } else {
                 if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
             }
         } else
@@ -445,11 +445,11 @@ void CB3OnlineBuddiesMenuPage::CloseBusyDialog()
 {
     switch (m_state) {
     case 7:
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         EnterBrowse();
         break;
     case 9:
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         EnterBrowse();
         break;
     }
@@ -462,8 +462,8 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
 {
     // The two pad arrays must stay in scopes of their own.
     char name[16];
-    if (g_widgetMgr.m_w4BF0.Func_BC2F0()) {
-        g_widgetMgr.m_w4BF0.Func_BC490(name);
+    if (g_widgetMgr.m_w4BF0.UpdateCursor()) {
+        g_widgetMgr.m_w4BF0.GetSelectedName(name);
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
         if (entry)
             BuddyRosterIsMuted(entry);
@@ -473,12 +473,12 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
             CFeWidget *widget = &g_widgetMgr.m_w0D80;
             widget->Release();
         }
-        g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
+        g_widgetMgr.m_w0D80.Prepare(flags, 3);
         return;
     }
     if (g_game.input.MenuAccept(0) && BuddyApiRosterCount(g_buddyClient.m_ref) > 0) {
         g_sfx.Func_141440();
-        g_widgetMgr.m_w4BF0.Func_BC490(m_name);
+        g_widgetMgr.m_w4BF0.GetSelectedName(m_name);
         m_state = 3;
         Func_95510(0);
         g_widgetMgr.m_w4BF0.Release();
@@ -526,7 +526,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
                     CFeWidget *widget = &g_widgetMgr.m_w0D80;
                     widget->Release();
                 }
-                g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
+                g_widgetMgr.m_w0D80.Prepare(flags, 3);
                 return;
             }
         }
@@ -541,8 +541,8 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
                 pressed = p->menu.rep[22].pressed != 0;
             if (pressed) {
                 m_state = 9;
-                g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
-                g_widgetMgr.m_w0F40.Func_D0120(0x280);
+                g_widgetMgr.m_w0F40.Show(true, 0);
+                g_widgetMgr.m_w0F40.SetAllowableCharacters(0x280);
                 g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 0x10;
                 return;
             }
@@ -598,19 +598,19 @@ void CB3OnlineBuddiesMenuPage::Func_932B0()
         m_state = 4;
         g_netSession.m_lobby.QueryOnline(m_name, (int)LobbyGameInfoCb, (int)this);
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(0, g_textBank->strings[0xA8 / 4], 0xF, false);
         return;
     case 7:
         m_state = 0x12;
         if (g_buddyClient.InviteToGame(m_name, LobbyPromptCb6, this) == 0) {
             if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
             FeSetPrompt(0, g_textBank->strings[0x24C / 4], 0xF, false);
             return;
         }
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x250 / 4], 0xF, false);
         return;
     case 8:
@@ -620,7 +620,7 @@ void CB3OnlineBuddiesMenuPage::Func_932B0()
             m_state = 4;
             g_netSession.m_lobby.QueryOnline(m_name, (int)LobbyGameInfoCb, (int)this);
             if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
             FeSetPrompt(0, g_textBank->strings[0xA8 / 4], 0xF, false);
             return;
         } else {
@@ -630,7 +630,7 @@ void CB3OnlineBuddiesMenuPage::Func_932B0()
                 ((CBuddyList *)&g_buddyClient)->GetPresence(m_name, &presence.text);
                 FormatPresence(presence, *(unsigned short **)m_pad138, g_textBank->strings[0x280 / 4]);
                 if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                 g_widgetMgr.m_w0E70.SetPrompt(3, *(unsigned short **)m_pad138, 0xF, false);
                 m_state = 0x14;
             }
@@ -646,8 +646,8 @@ void CB3OnlineBuddiesMenuPage::Func_932B0()
         return;
     case 1:
         m_state = 7;
-        g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
-        g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+        g_widgetMgr.m_w0F40.Show(true, 0);
+        g_widgetMgr.m_w0F40.SetAllowableCharacters(0x27E);
         return;
     case 2:
         g_feFade.m_result = 0x25;
@@ -670,31 +670,31 @@ void CB3OnlineBuddiesMenuPage::Func_932B0()
     case 4:
         m_state = 0xC;
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0x11C / 4], 5, false);
         return;
     case 5:
         m_state = 0xD;
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0x30AC / 4], 5, false);
         return;
     case 12:
         m_state = 0xF;
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0xDC / 4], 5, false);
         return;
     case 13:
         m_state = 0x10;
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0xEC / 4], 5, false);
         return;
     case 14:
         m_state = 0x11;
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0xFC / 4], 5, false);
         return;
     case 15:
@@ -705,7 +705,7 @@ void CB3OnlineBuddiesMenuPage::Func_932B0()
             return;
         }
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(0, g_textBank->strings[0x144 / 4], 0xF, false);
         return;
     case 6:
@@ -714,13 +714,13 @@ void CB3OnlineBuddiesMenuPage::Func_932B0()
         m_answer = false;
         m_state = 0xB;
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0xCC / 4], 5, false);
         return;
     case 11:
         m_state = 0xE;
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         {   // FeSetPrompt written out; button2 must be declared first
             const unsigned short *text = g_textBank->strings[0x10C / 4];
             const unsigned short *button2 = 0;
@@ -739,7 +739,7 @@ void CB3OnlineBuddiesMenuPage::Func_932B0()
 void CB3OnlineBuddiesMenuPage::PollDialog4()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         EnterBrowse();
     }
 }
@@ -761,19 +761,19 @@ void CB3OnlineBuddiesMenuPage::PollPageInput()
         }
     }
     if (hit) {
-        w.Func_CE080();
+        w.SelectNextLeft();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuRight(0)) {
-        w.Func_CE140();
+        w.SelectNextRight();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
-        w.Func_CE200();
+        w.SelectNextUp();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuDown(0)) {
-        w.Func_CE250();
+        w.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
-        w.Func_CF2E0(w.m_page);
+        w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed12(0)) {
         w.Func_CDF80();
@@ -817,7 +817,7 @@ void CB3OnlineBuddiesMenuPage::PollPageInput()
 void CB3OnlineBuddiesMenuPage::PollDialog8()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         EnterBrowse();
         PlayFeStartSound();
     }
@@ -856,10 +856,10 @@ void CB3OnlineBuddiesMenuPage::PollDialog10()
                 }
             }
             if (m_150) {
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0x4C], 0, false);
             } else {
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0x4D], 0, false);
             }
         }
@@ -869,14 +869,14 @@ void CB3OnlineBuddiesMenuPage::PollDialog10()
             m_150 = false;
             strcpy(m_name, &m_pad04[0]);
             m_state = 3;
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             if (g_widgetMgr.m_w4BF0.m_active) {
                 g_widgetMgr.m_w4BF0.Release();
                 g_widgetMgr.m_w6078.Release();
             }
             Func_95510(1);
         } else {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             EnterBrowse();
             g_sfx.Func_141440();
         }
@@ -884,19 +884,19 @@ void CB3OnlineBuddiesMenuPage::PollDialog10()
     }
     CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_w0F40;
     if (g_game.input.MenuLeft(0)) {
-        keyboard.Func_CE080();
+        keyboard.SelectNextLeft();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuRight(0)) {
-        keyboard.Func_CE140();
+        keyboard.SelectNextRight();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
-        keyboard.Func_CE200();
+        keyboard.SelectNextUp();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuDown(0)) {
-        keyboard.Func_CE250();
+        keyboard.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
-        keyboard.Func_CF2E0(keyboard.m_page);
+        keyboard.PressKey(keyboard.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed12(0)) {
         keyboard.Func_CDF80();
@@ -968,16 +968,16 @@ void CB3OnlineBuddiesMenuPage::PollBuddyPrompt()
                 r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyPromptCb2, this);
             }
             if (r == 0) {
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0x34], 0xF, false);
                 return;
             }
             SubState() = 4;
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
         } else if (result == 5) {
             g_sfx.Func_141480();
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             EnterBrowse();
         }
         break;
@@ -996,7 +996,7 @@ void CB3OnlineBuddiesMenuPage::PollBuddyPrompt()
                 r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyPromptCb2, this);
             } else {
                 SubState() = 4;
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0x35], 0, false);
                 return;
             }
@@ -1004,7 +1004,7 @@ void CB3OnlineBuddiesMenuPage::PollBuddyPrompt()
                 return;
         }
         SubState() = 4;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
         break;
     case 2:
@@ -1018,7 +1018,7 @@ void CB3OnlineBuddiesMenuPage::PollBuddyPrompt()
                 r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyPromptCb2, this);
             } else {
                 SubState() = 4;
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0x35], 0, false);
                 return;
             }
@@ -1026,7 +1026,7 @@ void CB3OnlineBuddiesMenuPage::PollBuddyPrompt()
                 return;
         }
         SubState() = 4;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
         break;
     case 3:
@@ -1034,16 +1034,16 @@ void CB3OnlineBuddiesMenuPage::PollBuddyPrompt()
             return;
         SubState() = 4;
         if (m_answer) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             FeSetPrompt(2, g_textBank->strings[0x35], 0, false);
         } else {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
         }
         break;
     case 4:
         if (result == 0) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             EnterBrowse();
             g_sfx.Func_141440();
         }
@@ -1077,23 +1077,23 @@ void CB3OnlineBuddiesMenuPage::PollMarkPrompt()
                 entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
                 if (entry)
                     BuddyRosterSetMark(entry, 0);
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0x48], 0xF, false);
                 return;
             }
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             FeSetPrompt(2, g_textBank->strings[0x4A], 0, false);
             return;
         }
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x4A], 0, false);
     } else {
         if (result == 5) {
             g_sfx.Func_141480();
             m_state = 3;
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         } else if (result == 0) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             EnterBrowse();
             g_sfx.Func_141440();
         }
@@ -1123,23 +1123,23 @@ void CB3OnlineBuddiesMenuPage::PollUninvitePrompt()
             g_buddyClient.m_F8Done = (BuddyDoneT)LobbyPromptCb1;
             g_buddyClient.m_FC = (int)this;
             if (BuddyTranslateError(BuddyApiUnmute(g_buddyClient.m_ref, m_name, BuddyF8Callback, &g_buddyClient)) == 0) {
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0xc2c], 0xF, false);
                 return;
             }
-            g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
+            g_widgetMgr.m_w0E70.DoRelease();   // must have its own copy
             FeSetPrompt(2, g_textBank->strings[0xc2e], 0, false);
             return;
         }
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0xc2e], 0, false);
     } else {
         if (result == 5) {
             g_sfx.Func_141480();
             m_state = 3;
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         } else if (result == 0) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             EnterBrowse();
             g_sfx.Func_141440();
         }
@@ -1170,16 +1170,16 @@ void CB3OnlineBuddiesMenuPage::PollBlockPrompt()
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                     FeSetPrompt(0, g_textBank->strings[0x44], 0xF, false);
                     return;
                 }
-                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
+                g_widgetMgr.m_w0E70.DoRelease();   // must have its own copy
                 FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
                 return;
             }
         }
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
     } else {
         if (result == 5) {
@@ -1190,7 +1190,7 @@ void CB3OnlineBuddiesMenuPage::PollBlockPrompt()
             EnterBrowse();
         } else
             return;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     }
 }
 
@@ -1218,24 +1218,24 @@ void CB3OnlineBuddiesMenuPage::PollInvitePrompt0()
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 0, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                     FeSetPrompt(0, g_textBank->strings[0x38], 0xF, false);
                     return;
                 }
-                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
+                g_widgetMgr.m_w0E70.DoRelease();   // must have its own copy
                 FeSetPrompt(2, g_textBank->strings[0x3a], 0, false);
                 return;
             }
         }
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x3a], 0, false);
     } else {
         if (result == 5) {
             g_sfx.Func_141480();
             m_state = 3;
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         } else if (result == 0) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             EnterBrowse();
             g_sfx.Func_141440();
         }
@@ -1265,24 +1265,24 @@ void CB3OnlineBuddiesMenuPage::PollInvitePrompt1()
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 1, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                     FeSetPrompt(0, g_textBank->strings[0x3c], 0xF, false);
                     return;
                 }
-                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
+                g_widgetMgr.m_w0E70.DoRelease();   // must have its own copy
                 FeSetPrompt(2, g_textBank->strings[0x3e], 0, false);
                 return;
             }
         }
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x3e], 0, false);
     } else {
         if (result == 5) {
             g_sfx.Func_141480();
             m_state = 3;
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         } else if (result == 0) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             g_sfx.Func_141440();
             EnterBrowse();
         }
@@ -1312,24 +1312,24 @@ void CB3OnlineBuddiesMenuPage::PollInvitePrompt2()
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 3, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                     FeSetPrompt(0, g_textBank->strings[0x40], 0xF, false);
                     return;
                 }
-                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
+                g_widgetMgr.m_w0E70.DoRelease();   // must have its own copy
                 FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
                 return;
             }
         }
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
     } else {
         if (result == 5) {
             g_sfx.Func_141480();
             m_state = 3;
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         } else if (result == 0) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             g_sfx.Func_141440();
             EnterBrowse();
         }
@@ -1351,10 +1351,10 @@ void LobbyPromptCb2(bool ok, CB3OnlineBuddiesMenuPage *screen)
     screen->m_answered = true;
     if (screen->m_state == 10) {
         if (ok) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             FeSetPrompt(2, g_textBank->strings[0x4c], 0, false);
         } else {
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             FeSetPrompt(2, g_textBank->strings[0x4d], 0, false);
         }
     }
@@ -1366,10 +1366,10 @@ void LobbyPromptCb2(bool ok, CB3OnlineBuddiesMenuPage *screen)
 void LobbyPromptCb0(bool ok, void *user)
 {
     if (ok) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x49], 0, false);
     } else {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x4a], 0, false);
     }
 }
@@ -1378,10 +1378,10 @@ void LobbyPromptCb0(bool ok, void *user)
 void LobbyPromptCb1(bool ok, void *user)
 {
     if (ok) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0xc2d], 0, false);
     } else {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0xc2e], 0, false);
     }
 }
@@ -1390,7 +1390,7 @@ void LobbyPromptCb1(bool ok, void *user)
 void LobbyPromptCb7(bool ok, CB3OnlineBuddiesMenuPage *screen)
 {
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     if (ok) {
         screen->EnterBrowse();
         return;
@@ -1402,10 +1402,10 @@ void LobbyPromptCb7(bool ok, CB3OnlineBuddiesMenuPage *screen)
 void LobbyPromptCb3(bool ok, void *user)
 {
     if (ok) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x39], 0, false);
     } else {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x3a], 0, false);
     }
 }
@@ -1414,10 +1414,10 @@ void LobbyPromptCb3(bool ok, void *user)
 void LobbyPromptCb4(bool ok, void *user)
 {
     if (ok) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x3d], 0, false);
     } else {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x3e], 0, false);
     }
 }
@@ -1426,10 +1426,10 @@ void LobbyPromptCb4(bool ok, void *user)
 void LobbyPromptCb5(bool ok, void *user)
 {
     if (ok) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x41], 0, false);
     } else {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
     }
 }
@@ -1455,7 +1455,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
         } else if (!g_graphicsManager.m_pal50) {
             goto regionOk;
         }
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         const unsigned short **strings = g_textBank->strings;
         if (alt)
             FeSetPrompt(2, strings[0xB28], 0, false);
@@ -1469,7 +1469,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             screen->m_sessionId = sessionId;
             if (g_fe_57BD1C) {
                 if (g_netSession.m_lobby.m_userId == userId) {
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                     screen->EnterBrowse();
                     return true;
                 }
@@ -1482,11 +1482,11 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
                 return true;
             }
             screen->m_state = 6;
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             CB3OnScreenKeyboardComponent &panel = g_widgetMgr.m_w0F40;
-            panel.Func_CDDD0(true, 0);
+            panel.Show(true, 0);
             panel.m_3208 = 0xC43;
-            panel.Func_CED80B(panel.m_18 ^ panel.m_19, panel.m_1A, panel.m_1B);
+            panel.SetupKeys(panel.m_18 ^ panel.m_19, panel.m_1A, panel.m_1B);
             panel.Raw<int>(0x320C) = 0x11;
             panel.SetText(g_textBank->strings[0x9AA], true);
             return true;
@@ -1512,7 +1512,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             return true;
         }
     }
-    g_widgetMgr.m_w0E70.Func_CCC90();
+    g_widgetMgr.m_w0E70.DoRelease();
     FeSetPrompt(2, g_textBank->strings[0x2B], 0, false);
     return true;
 }
@@ -1522,13 +1522,13 @@ void CB3OnlineBuddiesMenuPage::EnterBrowse()
 {
     m_state = 2;
     if (!g_widgetMgr.m_w4BF0.m_active)
-        g_widgetMgr.m_w4BF0.Func_BAB00((int)m_buf158);
+        g_widgetMgr.m_w4BF0.Prepare((int)m_buf158);
     g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = true;
     if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) == 0)
         g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = g_feFade.m_texDict.Alloc(g_widgetMgr.m_w4BF0.Raw<int>(0xE74), g_widgetMgr.m_w4BF0.m_layer + 1);
     g_widgetMgr.m_w4BF0.Func_BC3E0();
     if (g_widgetMgr.m_w0C8C.m_active)
-        g_widgetMgr.m_w0C8C.Func_E3980();
+        g_widgetMgr.m_w0C8C.DoRelease();
     if (!g_widgetMgr.m_w6078.m_active)
         g_widgetMgr.m_w6078.Init(&kScrollBarAnchor, &kScrollBarPivot, &m_view, krBrowseScrollSpanY);
     unsigned __int64 flags = PromptMask(0x105, 6);
@@ -1537,7 +1537,7 @@ void CB3OnlineBuddiesMenuPage::EnterBrowse()
     CFeWidget *prompt = &g_widgetMgr.m_w0D80;  // must be released through a pointer (a virtual call)
     if (g_widgetMgr.m_w0D80.m_active)
         prompt->Release();
-    g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
+    g_widgetMgr.m_w0D80.Prepare(flags, 3);
 }
 
 extern "C" int BuddyRosterIsJoinable(BuddyRosterT *entry);   // 0x002113D0 (peerjoin.h declares it over BuddyT)
@@ -1612,7 +1612,7 @@ void CB3OnlineBuddiesMenuPage::Func_95510(bool arg)
         CFeWidget *prompt = &g_widgetMgr.m_w0D80;
         prompt->Release();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
 
     bool online, invited, blocked, inGame, pending;
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
@@ -1717,7 +1717,7 @@ void CB3OnlineBuddiesMenuPage::Func_95510(bool arg)
 
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_w0C8C;
     if (w->m_active)
-        w->Func_E3980();
+        w->DoRelease();
     int tex = g_feFade.m_texDict.m_textureId;
     w->m_active = true;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
@@ -1739,7 +1739,7 @@ void CB3OnlineBuddiesMenuPage::Func_95510(bool arg)
     CFeSpriteDef **rowSprites = &w->Raw<CFeSpriteDef *>(0x14);
     for (int i = 0; i < w->Raw<char>(0x58); i++) {
         rowSprites[i] = g_feFade.m_texDict.Alloc(tex, rowLayer);
-        w->Func_E3140(i);
+        w->LayoutLabel(i);
     }
     w->Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(tex, layer);
     w->Raw<CFeSpriteDef *>(0x34) = g_feFade.m_texDict.Alloc(tex, layer);
@@ -1767,10 +1767,10 @@ void CB3OnlineBuddiesMenuPage::Func_95510(bool arg)
 void LobbyPromptCb6(bool ok, void *user)
 {
     if (ok) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x93], 0, false);
     } else {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x94], 0, false);
     }
 }
@@ -1779,7 +1779,7 @@ void LobbyPromptCb6(bool ok, void *user)
 void CB3OnlineBuddiesMenuPage::PollDialog14()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         EnterBrowse();
     }
 }

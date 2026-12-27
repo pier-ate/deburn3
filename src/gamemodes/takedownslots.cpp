@@ -151,7 +151,7 @@ bool CModeSlots::V09()
 void CModeSlots::V02()
 {
     for (int i = 0; i < 2; i++)
-        m_slots[i].Func_27AD0();
+        m_slots[i].Update();
     if (PadIdleTime(0) > krIdleTimeout && PadIdleTime(1) > krIdleTimeout && !g_noFrontEndReturn && !g_feFade.m_screen)
         g_game.fe2E1E0 = 0;     // 0x4D5380, not feLocalPlayer (0x4D537C)
 }
@@ -249,11 +249,11 @@ bool SModeSlot::Check()
     return false;
 }
 
-// FUNCTION: 0x00027ad0 ?Func_27AD0@SModeSlot@@QAEXXZ
+// FUNCTION: 0x00027ad0 ?Update@SModeSlot@@QAEXXZ
 // Per-frame update of an active trigger slot: advances its timer and releases the slot when the
 // racer is out or the 4.8 s window has ended. Before 2.8 s the racer is AI-controlled; from 2.5 s
 // the target's slot is reported to the player flow and the HUD.
-void SModeSlot::Func_27AD0()
+void SModeSlot::Update()
 {
     if (!active)
         return;

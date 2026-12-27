@@ -67,7 +67,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *tally, int arg, in
     g_sink[6] = extra;
 }
 // 0xCA700: this, pos, last on the stack (ret 0xC).
-void CB3HelpBarComponent::Func_CA700(int pos, bool last)
+void CB3HelpBarComponent::SetAmount(int pos, bool last)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
@@ -138,20 +138,20 @@ extern "C" __declspec(dllexport) bool HarnessEntry(CB3CrashAftermathPage *s, boo
 
     s->Slot2();
     if (sel == 0)
-        r = s->Func_72FE0();            // 0x72DFE: mov esi,...
+        r = s->StartNextRow();            // 0x72DFE: mov esi,...
     else if (sel == 1)
-        s->Func_73950();                // 0x73290
+        s->QueueSeriesRow();                // 0x73290
     else if (sel == 2)
-        s->Func_732E0();                // 0x73060 calls it with this in ESI
+        s->QueueCrashBreakerRows();                // 0x73060 calls it with this in ESI
     else if (sel == 5)
-        s->Func_73060();                // 0x72F22: mov eax,esi
+        s->QueueRows();                // 0x72F22: mov eax,esi
     else
-        s->Func_739F0(flag);            // 0x7321D
+        s->QueueTwoPlayerRows(flag);            // 0x7321D
     return r;
 }
 
 // ---- the driver of screens_005.cpp until q2x (tools/filemerge.py) ----
-bool __stdcall Func_72A30(void *screen);
+bool __stdcall PrepareCrashAftermathPage(void *screen);
 
 void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_feFade.m_19fd };   // the flag is written by other screens too
 
@@ -192,5 +192,5 @@ char g_screenObj[0x180];
 extern "C" __declspec(dllexport) bool HarnessEntry_screens_005()
 {
     // 0x26050+0x71C (CB3OfflineSingleCrashLogic::V02): push 0x55A120 (g_screenMgr.m_s0D90) -> call
-    return Func_72A30(&g_screenMgr.m_s0D90);
+    return PrepareCrashAftermathPage(&g_screenMgr.m_s0D90);
 }

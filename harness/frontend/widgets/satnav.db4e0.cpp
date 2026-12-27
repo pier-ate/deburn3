@@ -1,4 +1,4 @@
-// Stand-ins and data for src/frontend/widgets/satnav.cpp 0xD8530 (Func_D8530) and 0xDB4E0 (Func_DB4E0)
+// Stand-ins and data for src/frontend/widgets/satnav.cpp 0xD8530 (Prepare) and 0xDB4E0 (Func_DB4E0)
 // (p539_fe): the CVec2 Lerp (0x485F0), GetCourse (0x157A60), the profile checks (0x1E050 / 0x1E1A0 / 0x1E2B0), the const tables and the dynamic-initialiser
 // constants of the two functions. Everything else they call is real (src) or already stood in by the sibling files.
 #include "frontend/satnav.h"

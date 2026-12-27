@@ -54,7 +54,7 @@ bool FixupLoadedModel(void *buffer)
 }
 // 0x1318F0 (fx=EAX, two stack arguments, ret 8, aligned frame).
 #include "physics/cardamage.h"
-bool SCarPartFx::Func_1318F0(SCarDefinition *def, SCarDamage *damage)
+bool SCarPartFx::Prepare(SCarDefinition *def, SCarDamage *damage)
 {
     CONV_STACK(def); CONV_STACK(damage);
     ALIGN_NEED();

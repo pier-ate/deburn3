@@ -7,7 +7,7 @@ void *volatile g_a80f0Escape[] = { 0 };
 static void (*volatile g_a80f0Clob)();
 static volatile int g_a80f0Sink[4];
 // 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.
-void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
+void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char flag, bool a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);

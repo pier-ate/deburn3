@@ -1,5 +1,5 @@
 // Stand-ins for Slot0 (0x84260): the menu input queries as the real bodies (MenuAccept this=ESI, the
-// others this=EDX, player=AL), CSfxPlayer::Func_141440 / Play and the prompt widget's Func_D5DA0.
+// others this=EDX, player=AL), CSfxPlayer::Func_141440 / Play and the prompt widget's SetPrompts.
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "audio/sfxplayer.h"
@@ -23,7 +23,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 }
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

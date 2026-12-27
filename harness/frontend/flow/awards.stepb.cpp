@@ -46,7 +46,7 @@ void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_sbSink[3] = (int)this; g_sb
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_sbClob(); g_sbSink[4] = (int)this; g_sbSink[5] = mode; g_sbSink[6] = (int)this; }
 void CB3BackgroundComponent::Update() { g_sbClob(); g_sbSink[7] = (int)this; g_sbSink[8] = (int)this; }
 // 0xC3370: this=ECX, flag=AL.
-bool CB3CreditsComponent::Func_C3370(bool flag) { g_sbSink[10] = flag; g_sbSink[11] <<= (int)this; g_sbClob(); return true; }
+bool CB3CreditsComponent::Prepare(bool flag) { g_sbSink[10] = flag; g_sbSink[11] <<= (int)this; g_sbClob(); return true; }
 // 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
@@ -116,7 +116,7 @@ bool CB3AwardTextComponent::Setup(int mode, int arg)
 // 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.
 CgsID GetCarId(int index) { g_sbSink[24] <<= index; g_sbClob(); return g_sbSink[25]; }   // shift count: ECX (esc77)
 // 0x76430: screen and mode on the stack (ret 8).
-bool __stdcall Func_76430(CB3EventPointsPage *screen, int mode)
+bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 {
     CONV_STACK(screen);
     CONV_STACK(mode);

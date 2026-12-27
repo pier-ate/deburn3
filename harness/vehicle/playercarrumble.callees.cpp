@@ -23,14 +23,14 @@ static int g_pcrS;
 // 0x0040F270: AddCarAlarm's `this` is pushed (0x123000), so the address is taken.
 void *volatile harness_escape_pcrCallees[] = { &g_trackAudio };
 
-// esc490: 0x0040AF40 / 0x0040AF50, pushed by Func_123FD0 (0x124776/0x12477D) for CVec4::operator*=(const CVec4 &)
+// esc490: 0x0040AF40 / 0x0040AF50, pushed by UpdateSuspension (0x124776/0x12477D) for CVec4::operator*=(const CVec4 &)
 // (values from the XBE: (1, 4, 1, 0) and (1, 0, 1, 0)).
 #include "core/vec4init.h"
 CVec4F g_debrisScaleA(1.0f, 4.0f, 1.0f, 0.0f);
 CVec4F g_debrisScaleB(1.0f, 0.0f, 1.0f, 0.0f);
 
 // esc493: a second caller of CVec4::operator*=(const CVec4 &) 0x328B0, shaped as ImpactVehicleDeform's site
-// (0x12FD6D: push 0x40AF40, result unused). With Func_123FD0 as the only caller in this harness the COMDAT
+// (0x12FD6D: push 0x40AF40, result unused). With UpdateSuspension as the only caller in this harness the COMDAT
 // copy took its operand in EDX (caller-pop, no realign); the game's copy (7 sites) has it on the stack, ret 4.
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) __declspec(noinline) void HarnessDebrisScale(CVec4 *v)
@@ -39,9 +39,9 @@ extern "C" __declspec(dllexport) __declspec(noinline) void HarnessDebrisScale(CV
 }
 #pragma inline_depth()
 
-// 0x00125CF0 CCarView::Func_125CF0 (this=ESI, flag on the stack, ret 4, leaf): the real body, a copy of
+// 0x00125CF0 CCarView::IsTouchingHorizontalSurface (this=ESI, flag on the stack, ret 4, leaf): the real body, a copy of
 // src/traffic/carbody.cpp's. Caller 0x12335B in 0x123000.
-bool CCarView::Func_125CF0(bool flag)
+bool CCarView::IsTouchingHorizontalSurface(bool flag)
 {
     char tmp2;
     {
@@ -110,7 +110,7 @@ bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *p
 // w48b: the part-damage callees of 0x123FD0's landing block (partdamage.cpp has the real bodies; the game's conventions
 // are what matter to the caller's register allocation).
 // 0x12C670: this=EAX, a on the stack, ret 4, aligned.
-void CPartDyn::Func_12C670(float a)
+void CPartDyn::WearByHit(float a)
 {
     CONV_STACK(a);
     ALIGN_NEED();

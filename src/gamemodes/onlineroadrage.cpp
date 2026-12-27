@@ -251,7 +251,7 @@ void CB3OnlineRoadRageRaceLogic::V02()
     }
     case 7:
         *(short *)&g_onlinePlayers[g_onlineActivePlayer].m_pad00[0x42] = 0;
-        if (Func_2A720()) {
+        if (UpdateOnlineCrashResults()) {
             g_block565064 = g_block73B8A0;
             m_state = 8;
         }
@@ -363,7 +363,7 @@ void CB3OnlineRoadRageRaceLogic::V19(CCarEntity *car)
         ModeIface(this).OnSlot29(racer);
     void *effect = RacerEffect(car->m_racer);
     if (effect)
-        Func_17ACE0(effect);
+        UpdateComboCollidingPairs(effect);
 }
 
 // FUNCTION: 0x00029080 ?V20@CB3OnlineRoadRageRaceLogic@@UAEXPAUCCarEntity@@@Z
@@ -389,7 +389,7 @@ void CB3OnlineRoadRageRaceLogic::V20(CCarEntity *car)
             bar.m_full = false;
         }
     }
-    Func_197840(&car->m_racer->progress);
+    HandleCrashReset(&car->m_racer->progress);
 }
 
 // FUNCTION: 0x00029140 ?ResetForRace@CB3OnlineRoadRageRaceLogic@@UAEXXZ

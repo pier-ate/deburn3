@@ -67,11 +67,11 @@ inline float UnplacedConstants306(float r) { return r * krKeyGroupGap + r * krPo
 
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);        // 0x1C4A60 (sprites.cpp)
 
-// These three must stay wrappers: direct calls change the registers of Func_CDAD0 (0xCDAD0), Func_CFDE0 (0xCFDE0) and
+// These three must stay wrappers: direct calls change the registers of Prepare (0xCDAD0), Func_CFDE0 (0xCFDE0) and
 // Func_CFCC0 (0xCFCC0).
 static __forceinline bool KbOpenPanel(CB3OnScreenKeyboardComponent *k, char arg)
 {
-    return k->Func_CDAD0(arg);
+    return k->Prepare(arg);
 }
 static __forceinline void KbCursorRight(CB3OnScreenKeyboardComponent *k)
 {
@@ -129,10 +129,10 @@ void CB3OnScreenKeyboardComponent::Release()
     g_fe_411C18 = true;
 }
 
-// FUNCTION: 0x000cddd0 ?Func_CDDD0@CB3OnScreenKeyboardComponent@@QAEX_NH@Z
+// FUNCTION: 0x000cddd0 ?Show@CB3OnScreenKeyboardComponent@@QAEX_NH@Z
 // Shows the keyboard, with the cursor on Done and the keyboard's own button prompts, or hides it and puts the prompts
 // back that were there before (saved at +0x3210). `pageArg` != 0 puts it a little higher on the screen.
-void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
+void CB3OnScreenKeyboardComponent::Show(bool show, int pageArg)
 {
     g_fe_411C18 = !show;
     if (show) {
@@ -158,12 +158,12 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
                 CFeWidget *prompt = &g_widgetMgr.m_w0D80;
                 prompt->Release();
             }
-            g_widgetMgr.m_w0D80.Func_D4700(0x40000104, 0xF);
+            g_widgetMgr.m_w0D80.Prepare(0x40000104, 0xF);
         } else {
             Raw<int>(0x3210) = 0;
             Raw<int>(0x3214) = 0;
             Raw<int>(0x3218) = 0;
-            g_widgetMgr.m_w0D80.Func_D4700(0x40000104, 0xF);
+            g_widgetMgr.m_w0D80.Prepare(0x40000104, 0xF);
         }
     } else {
         Func_CF0D0(false, m_page);
@@ -177,7 +177,7 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
                     CFeWidget *prompt = &g_widgetMgr.m_w0D80;
                     prompt->Release();
                 }
-                g_widgetMgr.m_w0D80.Func_D4700(savedFlags, savedStyle);
+                g_widgetMgr.m_w0D80.Prepare(savedFlags, savedStyle);
             } else if (g_widgetMgr.m_w0D80.m_active) {
                 g_widgetMgr.m_w0D80.Release();
             }
@@ -290,7 +290,7 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0()
 // FUNCTION: 0x000cdf80
 void CB3OnScreenKeyboardComponent::Func_CDF80()
 {
-    Func_CF2E0(kFeKeyShift);
+    PressKey(kFeKeyShift);
     if (m_page.type != 1 || m_page.index != 1)
         Func_CF0D0(false, kFeKeyShift);
 }
@@ -298,7 +298,7 @@ void CB3OnScreenKeyboardComponent::Func_CDF80()
 // FUNCTION: 0x000cdfc0
 void CB3OnScreenKeyboardComponent::SelectPage2()
 {
-    Func_CF2E0(kFeKeyCapsLock);
+    PressKey(kFeKeyCapsLock);
     if (m_page.type != 2 || m_page.index != 1)
         Func_CF0D0(false, kFeKeyCapsLock);
 }
@@ -306,7 +306,7 @@ void CB3OnScreenKeyboardComponent::SelectPage2()
 // FUNCTION: 0x000ce000
 void CB3OnScreenKeyboardComponent::SelectPage3()
 {
-    Func_CF2E0(kFeKeySymbols);
+    PressKey(kFeKeySymbols);
     if (m_page.type != 3 || m_page.index != 1)
         Func_CF0D0(false, kFeKeySymbols);
 }
@@ -314,7 +314,7 @@ void CB3OnScreenKeyboardComponent::SelectPage3()
 // FUNCTION: 0x000ce040
 void CB3OnScreenKeyboardComponent::SelectPage4()
 {
-    Func_CF2E0(kFeKeyAccents);
+    PressKey(kFeKeyAccents);
     if (m_page.type != 4 || m_page.index != 1)
         Func_CF0D0(false, kFeKeyAccents);
 }
@@ -328,10 +328,10 @@ static __forceinline void ShowAt(CB3OnScreenKeyboardComponent *k, bool on, int t
     k->Func_CF0D0(on, key);
 }
 
-// FUNCTION: 0x000ce080 ?Func_CE080@CB3OnScreenKeyboardComponent@@QAEXXZ
+// FUNCTION: 0x000ce080 ?SelectNextLeft@CB3OnScreenKeyboardComponent@@QAEXXZ
 // Moves the cursor one key back along its row (m_page: type = row, index = key). In rows 3 and 4 a wide key covers
 // several indices and is left in one step; row 2 has no key 0xB. All arms must share the call at the end.
-void CB3OnScreenKeyboardComponent::Func_CE080()
+void CB3OnScreenKeyboardComponent::SelectNextLeft()
 {
     Func_CF0D0(false, m_page);
     if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
@@ -351,9 +351,9 @@ void CB3OnScreenKeyboardComponent::Func_CE080()
     Func_CF0D0(true, m_page);
 }
 
-// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ
-// Moves the cursor one key forward along its row, the counterpart of Func_CE080.
-void CB3OnScreenKeyboardComponent::Func_CE140()
+// FUNCTION: 0x000ce140 ?SelectNextRight@CB3OnScreenKeyboardComponent@@QAEXXZ
+// Moves the cursor one key forward along its row, the counterpart of SelectNextLeft.
+void CB3OnScreenKeyboardComponent::SelectNextRight()
 {
     Func_CF0D0(false, m_page);
     if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
@@ -373,10 +373,10 @@ void CB3OnScreenKeyboardComponent::Func_CE140()
     Func_CF0D0(true, m_page);
 }
 
-// FUNCTION: 0x000ce200 ?Func_CE200@CB3OnScreenKeyboardComponent@@QAEXXZ
+// FUNCTION: 0x000ce200 ?SelectNextUp@CB3OnScreenKeyboardComponent@@QAEXXZ
 // Moves the cursor one row up (row 2 has no key 0xB), from the first to the fourth.
 // The skip test must go through a pointer.
-void CB3OnScreenKeyboardComponent::Func_CE200()
+void CB3OnScreenKeyboardComponent::SelectNextUp()
 {
     Func_CF0D0(false, m_page);
     m_page.type--;
@@ -388,9 +388,9 @@ void CB3OnScreenKeyboardComponent::Func_CE200()
     Func_CF0D0(true, m_page);
 }
 
-// FUNCTION: 0x000ce250 ?Func_CE250@CB3OnScreenKeyboardComponent@@QAEXXZ
+// FUNCTION: 0x000ce250 ?SelectNextDown@CB3OnScreenKeyboardComponent@@QAEXXZ
 // Moves the cursor one row down, from the fourth to the first. The skip test must go through a pointer.
-void CB3OnScreenKeyboardComponent::Func_CE250()
+void CB3OnScreenKeyboardComponent::SelectNextDown()
 {
     Func_CF0D0(false, m_page);
     m_page.type = (m_page.type + 1) % 5;
@@ -452,10 +452,10 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 
 // FUNCTION: 0x000d0120
 // Sets which characters may be typed: the id of a text that holds them all. The other keys turn grey.
-void CB3OnScreenKeyboardComponent::Func_D0120(int value)
+void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value)
 {
     m_3208 = value;
-    Func_CED80B(m_19 ^ m_18, m_1A, m_1B);
+    SetupKeys(m_19 ^ m_18, m_1A, m_1B);
 }
 
 // FUNCTION: 0x000cf640 ?FeDrawScaledText@@
@@ -537,11 +537,11 @@ static __forceinline UTF16 *KeyboardCursorText(CB3OnScreenKeyboardComponent *k)
     return k->Raw<UTF16 *>(0x30D4) + k->Raw<int>(0x0C);
 }
 
-// FUNCTION: 0x000cfa90 ?Func_CFA90@CB3OnScreenKeyboardComponent@@QAEXG@Z
+// FUNCTION: 0x000cfa90 ?AddCharToString@CB3OnScreenKeyboardComponent@@QAEXG@Z
 // One key press of the text entry: a fresh entry (flag +0x1D) is cleared by any key but
 // Enter; Enter (10) reports the event and empties the text, Backspace (8) deletes the character
 // before the cursor, a printable key is inserted at the cursor while there is room.
-void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
+void CB3OnScreenKeyboardComponent::AddCharToString(unsigned short key)
 {
     UTF16 buf[64];
     if (Raw<bool>(0x1D)) {
@@ -686,10 +686,10 @@ void CB3OnScreenKeyboardComponent::Func_CFF40()
     }
 }
 
-// FUNCTION: 0x000cdad0 ?Func_CDAD0@CB3OnScreenKeyboardComponent@@QAE_ND@Z
+// FUNCTION: 0x000cdad0 ?Prepare@CB3OnScreenKeyboardComponent@@QAE_ND@Z
 // Opens the keyboard: a panel of 561 x 184 at (48, 200), or a little higher with `arg`, and on it the table of the keys;
 // then empties the text and builds the keys.
-bool CB3OnScreenKeyboardComponent::Func_CDAD0(char arg)
+bool CB3OnScreenKeyboardComponent::Prepare(char arg)
 {
     float y = krPanelStartY;
     int root = g_feFade.m_texDict.m_textureId;
@@ -743,8 +743,8 @@ bool CB3OnScreenKeyboardComponent::Func_CDAD0(char arg)
     Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D4);
     for (int i = 0; i < 0x4B; i++)
         (&Raw<char>(0x3080))[i] = 1;
-    Func_CE2B0();
-    Func_CED80B(m_19 ^ m_18, m_1A, m_1B);
+    SetupTable();
+    SetupKeys(m_19 ^ m_18, m_1A, m_1B);
     return true;
 }
 
@@ -757,11 +757,11 @@ static __forceinline bool FeRowHasChar(const UTF16 *row, UTF16 c)
     return false;
 }
 
-// FUNCTION: 0x000ced80 ?Func_CED80B@CB3OnScreenKeyboardComponent@@QAEXE_N0@Z
+// FUNCTION: 0x000ced80 ?SetupKeys@CB3OnScreenKeyboardComponent@@QAEXE_N0@Z
 // Puts the characters on the keys: letters, capitals, symbols or accents, from one text of the language that holds them
 // all, and the punctuation on the right. A key that may not be typed (m_3208) is grey (0.25). The symbols and accents
 // keys say "Alphabet" while their set is shown.
-void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char shifted, bool symbols, bool accents)
+void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char shifted, bool symbols, bool accents)
 {
     int layoutRow = 0x27e;
     if (m_3208 == 0x282)
@@ -851,11 +851,11 @@ static __forceinline int Toggled(bool on)
     return 1;
 }
 
-// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXUCFeIdPair@@@Z
+// FUNCTION: 0x000cf2e0 ?PressKey@CB3OnScreenKeyboardComponent@@QAEXUCFeIdPair@@@Z
 // The key `page` (type = row, index = key) was pressed. Shift, caps lock, symbols and accents switch their state, the
-// two arrows move the cursor, any other key types its character (Func_CFA90). The characters on the keys are set again
+// two arrows move the cursor, any other key types its character (AddCharToString). The characters on the keys are set again
 // when a state changed, and the key is lit. `page` must be one pair passed by value.
-void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
+void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
 {
     unsigned char shiftState = KbShifted(this);
     bool altState = m_1A;
@@ -887,21 +887,21 @@ void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
     } else {
         // First the key is typed, then the shift goes off; each arm must do both.
         if (page.type == 3 && page.index >= 9 && page.index < 12) {
-            Func_CFA90(8);
+            AddCharToString(8);
             DropOneShotShift(this);
         } else if (page.type == 4 && page.index >= 2 && page.index < 8) {
-            Func_CFA90(0x20);
+            AddCharToString(0x20);
             DropOneShotShift(this);
         } else if (page.type == 4 && page.index >= 8 && page.index < 12) {
-            Func_CFA90(0xA);
+            AddCharToString(0xA);
             DropOneShotShift(this);
         } else {
-            Func_CFA90(*Raw<UTF16 *>(0x30DC + (page.type * 15 + page.index) * 4));
+            AddCharToString(*Raw<UTF16 *>(0x30DC + (page.type * 15 + page.index) * 4));
             DropOneShotShift(this);
         }
     }
     if (shiftState != KbShifted(this) || altState != m_1A || symState != m_1B)
-        Func_CED80B(KbShifted(this), m_1A, m_1B);
+        SetupKeys(KbShifted(this), m_1A, m_1B);
     ShowAt(this, true, page.type, page.index);
 }
 
@@ -1059,7 +1059,7 @@ void CB3OnScreenKeyboardComponent::Func_CF0D0(bool highlight, CFeIdPair key)
         KeyCell(this, key.type * 15 + key.index).text.m_20.w = 0.25f;
 }
 
-// The keyboard's arrays. Func_CE2B0 must use them as members, not through Raw<T>().
+// The keyboard's arrays. SetupTable must use them as members, not through Raw<T>().
 struct SKbLayout
 {
     char         m_00[0x28];
@@ -1124,11 +1124,11 @@ static __forceinline void KbInitArrow(SKbLayout &k, int n, bool right)
         k.icons[n_].pivot = CVec2(0.5f, 0.5f);                         \
     } while (0)
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ
+// FUNCTION: 0x000ce2b0 ?SetupTable@CB3OnScreenKeyboardComponent@@QAEXXZ
 // Lays the keyboard out: the 5 x 15 grid (row/column metrics, per-cell callbacks), the four button-icon cells of column 0
 // (L / R / black / white), the arrow cells (4,12) / (4,14) and every key cell's defaults; row 0 is the text field
 // (cell (0,1), 516 wide, with the cursor). KeyIndex(key) must be written out everywhere, not kept in a variable.
-void CB3OnScreenKeyboardComponent::Func_CE2B0()
+void CB3OnScreenKeyboardComponent::SetupTable()
 {
     SKbLayout &k = *(SKbLayout *)this;
     k.grid.rows = 5;

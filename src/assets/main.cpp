@@ -80,7 +80,7 @@ int main()
     UnregisterRumbleTuning();
     g_netSession.Func_FC9F0();
     g_soundMgr.Shutdown();
-    g_statusTable.m_rec014.busy = 2;
+    g_memoryManager.m_rec014.busy = 2;
     race->m_2E1FC = 0;
     race->m_2E200 = 0;
     race->mode = 2;

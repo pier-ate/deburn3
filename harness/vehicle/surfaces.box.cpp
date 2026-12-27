@@ -1,4 +1,4 @@
-// Stand-ins for the contact sources Func_113960 calls (the box-box test 0x108EF0 and the hull pair 0x10A9D0),
+// Stand-ins for the contact sources BodyBodyResponse calls (the box-box test 0x108EF0 and the hull pair 0x10A9D0),
 // shaped like the game's conventions at its call sites, and the crashed-pair tuning it reads.
 #include "common/align.h"
 #include "core/conv.h"

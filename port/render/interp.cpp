@@ -773,7 +773,7 @@ bool RaceEligible()
 }
 
 // The front end (agent 34): it is a task too, the loader CB3FrontEnd at g_game+0x2CE68 (vtable 0x3A9E7C), run by
-// CB3Game::Update's case 5 like a race: per step the menu flow's message 4 and CFeFade::Func_636D0 0x636D0 (the
+// CB3Game::Update's case 5 like a race: per step the menu flow's message 4 and CFeFade::Update 0x636D0 (the
 // fade, the screen's Tick, the widgets' Slot0), the task's Update (CB3FrontEnd::Slot2 0x14C80: the movie, the
 // sub-objects) while running; then FrameService, CFrameTimer::Update, RenderCurrent = the task's Render
 // (FeLoaderSlot3 0x14D20: the clear and, on the car-pick screens, the lobby 3D pass EntityMgrSetLobbyCursor

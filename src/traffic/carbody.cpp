@@ -166,7 +166,7 @@ CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)
 #include "physics/cardamage.h"
 #include "vehicle/vehiclesim.h"
 struct CRumbleSlot;
-bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (src/vehicle/rigidbody.cpp)
+bool __stdcall PrepareCollidingBody(CRumbleSlot *s);     // 0x00109270 (src/vehicle/rigidbody.cpp)
 template <class T> static inline T &CarField(void *p, int off) { return *(T *)((char *)p + off); }
 #include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
 #include "core/vec4init.h"
@@ -228,7 +228,7 @@ void SetPartInertia(CInertiaView *rec, const float *box)
 // FUNCTION: 0x001220f0
 // The contact impulse of a part body: j = -(1 + e)(n.v) / (1/mass +
 // n.((I^-1 (r x n)) x r)), r = point - the part position, I^-1 the world tensor rows +0x30, mass +0xB4;
-// out = n * |j|. The part-body twin of Func_106720 (src/vehicle/rigidbody.cpp).
+// out = n * |j|. The part-body twin of ContactImpulse (src/vehicle/rigidbody.cpp).
 float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVec4 *point, const CVec4 *v, float e,
                                    CVec4 *out)
 {
@@ -254,7 +254,7 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
 // First-time set-up of a car's physics body (at boot, from Func_110280 / ResetNetState): the shared
 // rumble head at +0x200, the body reset, six default wheels and the suspension defaults.
 // ONLY-MATCHING: the three BLOCK_BORDERs, the three volatile reads and the order of the stores must stay.
-void Func_122500(CVehicle *car)
+void ConstructVehiclePhysics(CVehicle *car)
 {
     char *c = (char *)car;
     CarField<char>(c, 0x215) = 0;
@@ -263,7 +263,7 @@ void Func_122500(CVehicle *car)
     g_rumbleHead.m_0 = 0;
     g_rumbleHead.m_4 = g_rumblePoolA;
     g_rumbleHead.m_8 = g_rumblePoolB;
-    Func_109270((CRumbleSlot *)car);
+    PrepareCollidingBody((CRumbleSlot *)car);
     // The six wheels at +0x820 (0xC0 each) and their damage slots at +0xCC8. The first and the last wheel must be written
     // out, not done in the loop.
     CarField<float>(c, 0x88C) = 1.0f;
@@ -317,12 +317,12 @@ void Func_122500(CVehicle *car)
 }
 
 // FUNCTION: 0x00122710
-// Clears a car's physics state (wheels, parts, contacts) before its set-up. Returns Func_109270's
+// Clears a car's physics state (wheels, parts, contacts) before its set-up. Returns PrepareCollidingBody's
 // result (the caller 0x110420 ignores it).
-bool Func_122710(CVehicle *car)
+bool PrepareVehiclePhysics(CVehicle *car)
 {
     char *c = (char *)car;
-    bool ok = Func_109270((CRumbleSlot *)car);
+    bool ok = PrepareCollidingBody((CRumbleSlot *)car);
     if (ok) {
         memset(c + 0x220, 0, 0x180 * 4);
         memset(c + 0x820, 0, 0x120 * 4);
@@ -351,21 +351,21 @@ bool Func_122710(CVehicle *car)
     return ok;
 }
 
-// Func_122830 must call SCarPartFx::Func_1318F0 through this wrapper, or 0x131780 further down changes.
+// BindModel must call SCarPartFx::Prepare through this wrapper, or 0x131780 further down changes.
 static __forceinline void BindPartFx(char *dmg, const void *def)
 {
-    ((SCarPartFx *)(dmg + 0x300))->Func_1318F0((SCarDefinition *)def, (SCarDamage *)dmg);
+    ((SCarPartFx *)(dmg + 0x300))->Prepare((SCarDefinition *)def, (SCarDamage *)dmg);
 }
 
-// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@
+// FUNCTION: 0x00122830 ?BindModel@CVehicle@@
 // Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
 // part effects, the inertia box and the trail state.
-bool CVehicle::Func_122830(const void *defp, const void *damagep)
+bool CVehicle::BindModel(const void *defp, const void *damagep)
 {
     char *c = (char *)this;
     char *def = (char *)defp;
     char *dmg = (char *)damagep;
-    Func_109270((CRumbleSlot *)this);
+    PrepareCollidingBody((CRumbleSlot *)this);
     CarField<char *>(c, 0xCC4) = dmg;
     CarField<char *>(c, 0xCC0) = def;
     CarField<char *>(c, 0x204) = def;
@@ -599,7 +599,7 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
 #include "vehicle/playercar.h"
 #include <math.h>
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/networkplayer.cpp)
-// The crash-part tuning values read by Func_126D40 / Func_126520, next to g_crashWheelLever (0x3EBF84). Must not be const.
+// The crash-part tuning values read by CollideHingedPartWithWorld / UpdateHingedPart, next to g_crashWheelLever (0x3EBF84). Must not be const.
 extern float g_crashPartBounce;         // 0x003EBF6C (.data, 0.7)
 extern float g_crashPartDrag;           // 0x003EBF70 (.data, 3.0)
 extern float g_crashPartVelDamp;        // 0x003EBF74 (.data, 40.0)
@@ -607,14 +607,14 @@ extern float g_crashPartSpinKeep;       // 0x003EBF78 (.data, 0.98)
 extern float g_crashPartSwing;          // 0x003EBF7C (.data, 0.05)
 extern float g_crashPartKnockOff;       // 0x003EBF80 (.data, 300.0)
 
-// FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z
+// FUNCTION: 0x00126d40 ?CollideHingedPartWithWorld@CVehicle@@QAEXH@Z
 // A broken (state 2) part of a crashed car against the gathered triangles: its box (model +0xEA0 + part*0x20) in
 // the part's world matrix (part matrix * car matrix). No contact: the hinge angle +0xB0 opens toward the part's
 // limit (model +0xAFC) by 5% of it per step. Contact: the part's contact impulse (e = 0.1) at the car-local point
 // adds torque to the part; the hinge angle closes by the angle the push-out turns the hinge axis (kind model
 // +0xADC: 0 = z, 1 = -z, else x; the component along the axis's own hinge is dropped), not past zero; an impulse
 // above 300 sets the part load (damage +0xF90) to 1000, so 0x123000 knocks the part off (DetachPart).
-void CVehicle::Func_126D40(int part)
+void CVehicle::CollideHingedPartWithWorld(int part)
 {
     static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC (must be a static of the function)
     char *c = (char *)this;
@@ -727,12 +727,12 @@ void __stdcall PartIntegrate(char *rec, float dt)
 }
 
 #ifdef B3_WHOLE_PROGRAM
-// ONLY-MATCHING: nothing calls this. Because it takes the address of Func_126520 (0x126520), that function keeps all its
+// ONLY-MATCHING: nothing calls this. Because it takes the address of UpdateHingedPart (0x126520), that function keeps all its
 // arguments on the stack, as at the original's three calls (0x11C21E, 0x11C6DE, 0x123763). Why the original kept them
 // there is not known. 0x11C490 needs it.
 void LinkOnly_Pin126520(void (__stdcall **f)(CVehicle *, int, float))
 {
-    *f = &Func_126520;
+    *f = &UpdateHingedPart;
 }
 #endif
 

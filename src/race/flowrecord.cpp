@@ -118,13 +118,13 @@ bool CB3CrashAnalyser::Begin(CFlowCar *owner)
         if (g_raceState.numRacers > 0) {
             int i = 0;
             do {
-                Func_164080((CFlowCar *)g_slotCars[i].car);
+                AddCollidingBody((CFlowCar *)g_slotCars[i].car);
                 i++;
             } while (i < g_raceState.numRacers);
         }
         return true;
     }
-    Func_164080(owner);
+    AddCollidingBody(owner);
     return true;
 }
 
@@ -134,7 +134,7 @@ void CB3CrashAnalyser::ForCars()
     for (int i = 0; i < g_hudCarCount; i++) {
         CFlowCar *car = g_flowCars[i];
         if (car->m_slot == m_slot)
-            Func_164080(car);
+            AddCollidingBody(car);
     }
 }
 
@@ -147,7 +147,7 @@ void CB3CrashAnalyser::ForCars()
 // slot m_1034 (a full ring first detaches the entry there from the tree, skipping the current entry).
 // The entry takes the car's position and radius (car+0x1CC), goes on the pending list and has its
 // scores cleared; the owner's entry becomes the current one. +0x64 is the entry's ring number.
-void CB3CrashAnalyser::Func_164080(CFlowCar *car)
+void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
 {
     int n = m_numEntries;
     int i;
@@ -371,7 +371,7 @@ void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CV
 }
 #define FLOWENT_F(e, off) (*(float *)((char *)(e) + (off)))
 
-// One car of Func_1645A0's near-miss table (0x40-byte stack records).
+// One car of UpdateCollisionOdds's near-miss table (0x40-byte stack records).
 struct __declspec(align(16)) SFlowProximity
 {
     CVec4       vel;                // +0x00 the car's velocity (car+0xB0)
@@ -397,7 +397,7 @@ static __forceinline bool FlowIsRacingKind(const char *car)
 // +0x54 time, +0x44 partner); the other cars' entries are cleared. The pair loop's inner bound is the
 // record's whole entry count, not the number of table rows (the original reads stale rows past them).
 // The rows must be filled as prox[n].field, without a pointer to the row.
-void CB3CrashAnalyser::Func_1645A0()
+void CB3CrashAnalyser::UpdateCollisionOdds()
 {
     SFlowProximity prox[30];
     int n = 0;
@@ -645,7 +645,7 @@ struct __declspec(align(16)) CFlowQueryCtx
 
 // FUNCTION: 0x00164ad0
 // `score` must be declared between the two tests of `live`: it keeps the compiler from merging them.
-// Sphere-query callback of Func_164C80: adds a node's flow weight to ctx->m_best. The owner's own
+// Sphere-query callback of GetFrustumInterest: adds a node's flow weight to ctx->m_best. The owner's own
 // car counts 10. Other entries weigh their +0x60 score, or 1000 for racing cars (kinds 1-3) outside live
 // play (in live play only racing cars count, with their score); outside live play the weight also falls
 // off with the distance from the owner (x2 within 10, x1.5 within 20, x1 within 40, x0.25 within 100,
@@ -719,7 +719,7 @@ bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out)
 // How much of interest a camera at `b` would see inside `query`. With IsCrashMode the attractors along the view
 // come first: if there are any, their weight is the answer.
 // `dir` must be made from a copy of query[1].
-float CB3CrashAnalyser::Func_164C80(const CVec4 *query, const void *b)
+float CB3CrashAnalyser::GetFrustumInterest(const CVec4 *query, const void *b)
 {
     CONV_STACK(b);
     float x = 0.0f;
@@ -821,13 +821,13 @@ struct CFlowCarVt
 // Per-frame update of an active record: drops the entries whose cars left the flow, scores and
 // re-seats the leaves of the others, advances their timers by dt and refreshes the tree weights.
 // `car` must be read before the m_keep test.
-void CB3CrashAnalyser::Func_164FB0(float dt)
+void CB3CrashAnalyser::UpdateAnalysis(float dt)
 {
     if (!m_1049)
         return;
     *(bool *)((char *)this + 0x1048) = false;
     ApplyContacts();
-    Func_1645A0();
+    UpdateCollisionOdds();
     int i = 0;
     if (m_numEntries > 0) do {
         CB3ChildBody *e = &m_entries[i];

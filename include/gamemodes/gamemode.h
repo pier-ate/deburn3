@@ -133,7 +133,7 @@ public:
     virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);  // 0x29F30 (ret 0x10; slot 25 of the online modes)
     virtual void V23(CRacer *a, CRacer *b);             // 0x29DF0 (ret 8; slot 23 of the online modes)
     bool Func_2A060(bool a, bool b);                    // 0x2A060 (this=ESI, a=AL, b on the stack, ret 4)
-    void Func_2AC30();                                  // 0x2AC30 (this=ESI): picks the lobby slot 0 player
+    void PickFirstPlayer();                                  // 0x2AC30 (this=ESI): picks the lobby slot 0 player
     virtual int  V36();                 // 0x000155E0: 7
     virtual unsigned char SlotActive(int i);    // 0x000155B0: 0 (ret 4)
     virtual void V54();                 // 0x00015670: m_49 = true

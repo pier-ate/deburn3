@@ -78,11 +78,11 @@ public:
     // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18): c = position, b = size (ECX),
     // a = arrows wanted (EAX), d = pivot. The parameters must stay in this order.
     bool Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f);   // returns true
-    void Func_ED6C0();                  // 0xED6C0 (this on the stack, ret 4)
+    void FitToText();                  // 0xED6C0 (this on the stack, ret 4)
     // 0xED8A0 (thiscall, ret 4): lights the arrows (0 both, 1 the first, 2 the second) while
     // g_feArrowsEnabled is set.
     void SetArrows(int which);
-    void Func_ED140();                  // 0xED140 (this ECX)
+    void DoRelease();                  // 0xED140 (this ECX)
     // 0xECE60 (this and five arguments on the stack, list=EAX, ret 0x18): text box over a string list
     bool Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, struct CFeSpriteDef **sprites);
     // 0xED090 (this=EDI, arrowsA=CL, five on the stack, ret 0x14)
@@ -172,7 +172,7 @@ class CB3BuddyReadMailComponent : public CFeWidget       // size <= 0x50
     DECLARE_WIDGET_METHODS
 public:
     // 0xBC4F0 (this=EDI, ret 0xC; the three arguments are strings in g_menuFlow).
-    bool Func_BC4F0(const char *a, const char *b, const char *c);
+    bool Prepare(const char *a, const char *b, const char *c);
     char                 m_0c[0x30 - 0x0C];
     struct CFeSpriteDef *m_30;          // +0x30
     struct CFeSpriteDef *m_items[5];    // +0x34 (layer + 1)
@@ -184,8 +184,8 @@ class CB3TitleScreenComponent : public CFeWidget       // size <= 0x30
 {
     DECLARE_WIDGET_METHODS
 public:
-    void Func_EEF50(float t);           // 0xEEF50 (this=EAX, t on the stack, ret 4)
-    bool Func_EE710();                  // 0xEE710 (this=EBX; returns true)
+    void PlacePrompt(float t);           // 0xEEF50 (this=EAX, t on the stack, ret 4)
+    bool Prepare();                  // 0xEE710 (this=EBX; returns true)
     struct CFeSpriteDef *m_root0;       // +0x0C root nodes
     struct CFeSpriteDef *m_root1;       // +0x10
     struct CFeSpriteDef *m_14;          // +0x14
@@ -203,15 +203,15 @@ class CB3CreditsComponent : public CFeWidget       // size <= 0xb4
 public:
     bool IsDone();                                          // 0xC3C70 (this EAX)
     void NextSprite();                  // 0xC3CA0 (this=ESI): the next of the 32 cached sprites, allocated on first use
-    void Func_C36F0(int arg);           // 0xC36F0 (this=EAX, arg on the stack, ret 4)
+    void UpdateScroll(int arg);           // 0xC36F0 (this=EAX, arg on the stack, ret 4)
     // 0xC3370 (this=ECX, flag=AL) resets and registers the widget's root node;
     // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) lays out the next cached sprite.
-    bool Func_C3370(bool flag);
+    bool Prepare(bool flag);
     struct CGt2dFrame *Func_C3E90(unsigned short style, int id);
 private:
     char m_data[0xa8];
 };
-void __stdcall Func_C3D00(CB3CreditsComponent *w);            // 0xC3D00 (this on the stack, ret 4)
+void __stdcall AddNextCreditsLine(CB3CreditsComponent *w);            // 0xC3D00 (this on the stack, ret 4)
 
 // A list the player can move through, with the selected entry highlighted.
 class CB3TabbedDisplayComponent : public CFeWidget       // size <= 0x1c8
@@ -236,10 +236,10 @@ class CB3GlobeComponent : public CFeWidget       // size <= 0xc0
     DECLARE_WIDGET_METHODS
 public:
     bool Show();                        // 0xC6690 (this ESI)
-    bool Func_C5B20(int sel);            // 0xC5B20 (this EBX, sel on the stack, ret 4; returns true)
+    bool Prepare(int sel);            // 0xC5B20 (this EBX, sel on the stack, ret 4; returns true)
     // 0xC7C20 (this=ECX, target=EDX): starts a
     // transition from m_58 to `target`, the direction/step code goes to m_54.
-    void __fastcall Func_C7C20(int target);
+    void __fastcall TurnTo(int target);
 private:
     char m_pad0C[0x20 - 0x0C];
 public:
@@ -265,16 +265,16 @@ public:
     // 0xD0890 (this=EBX, flag=CL, four on the stack, ret 0x10): lays out a text message box; returns true.
     bool Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c);
     // 0xD1660 (this=EDI, two stack arguments, ret 8): polls the message box; returns the choice.
-    int  Func_D1660(int a, bool b);
-    void Func_D2020(int pos);                               // 0xD2020 (this=ECX, pos=EAX): the message / statistics box of save slot `pos`
+    int  GetAnswer(int a, bool b);
+    void ShowSaveSlot(int pos);                               // 0xD2020 (this=ECX, pos=EAX): the message / statistics box of save slot `pos`
     // 0xD0860 (this=EBX, textId=EDX, a/b/flag/c on the stack, ret 0x10): Func_D0890 with a text-bank string.
     void Func_D0860(int textId, int a, int b, bool flag, bool c);
     // 0xD1830 (this=EAX, flag=DL, index=EDI, x on the stack, ret 4): lays out the label of item `index`.
     void Func_D1830(bool flag, int index, float x);
     // 0xD1930 (this=EAX, t on the stack, ret 4): positions the selection bar (slide factor t).
-    void Func_D1930(float t);
+    void MoveBar(float t);
     // 0xD19F0 (this on the stack, sel=EAX, ret 4): fills the item table for the box mode; returns the item count.
-    int  Func_D19F0(unsigned sel);
+    int  FillItems(unsigned sel);
     // 0xD1E10 (this=EDI, text=ECX, hidden CVec2 return slot and n on the stack, ret 8):
     // sets up the box text sprite for the current mode and returns the (x, y) below the n-th row.
     CVec2 Func_D1E10(const unsigned short *text, int n);
@@ -287,15 +287,15 @@ class CB3TextComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
-    // 0xEDA80: builds the text (Func_EDAF0)
+    // 0xEDA80: builds the text (ShowText)
     // and a panel sprite behind it (this=EDI, flags=EAX, eleven arguments on the stack, ret 0x2C).
-    bool Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *textPivot,
+    bool ShowPanelText(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                     const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                     int text, float height, bool mode, float unused, int a9, int a10);
     // 0xEDAF0 (this on the stack, mode=AL, text=ECX, a8=XMM6, five more on the stack, ret 0x18).
     // a8 is passed through untouched to 0x1C2790 (which reads XMM6). It must stay before a9/a10, and text after
     // textPos/textPivot.
-    bool Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
+    bool ShowText(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
                     float height, float a8, int a9, int a10);
     // The same two functions for the online screens, where the game has them inlined (frontend/textpanel.h).
     inline bool ShowTextPanel(int flags, const CVec2 *textPos, const CVec2 *textPivot,
@@ -307,7 +307,7 @@ public:
     inline void ReleaseInline();
     // 0xEDC70 (this=EDI, height=XMM2, anchor/pivot/textId on the stack,
     // ret 0xC): allocates the caption sprite on first use and lays the string out in it.
-    bool Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height);
+    bool ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int textId, float height);
 private:
     char m_data[0x34];
 };
@@ -351,7 +351,7 @@ class CB3RewardImageComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
-    bool Func_D6320(int a, int index, int c, int mode);   // 0xD6320 (this=EAX, a/index/c on the stack, mode=EBX, ret 0xC)
+    bool ShowReward(int a, int index, int c, int mode);   // 0xD6320 (this=EAX, a/index/c on the stack, mode=EBX, ret 0xC)
     void BuildMilestoneTexts();                           // 0xD6250 (this=ECX): formats the ten milestone texts once
     struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_10;          // +0x10
@@ -366,9 +366,9 @@ class CB3ScrollVSelectComponent : public CFeWidget       // size <= 0x5c
 public:
     // 0xE2D80 (this ESI, list ECX, items EDX): a list of menu entries; returns true.
     bool Setup(struct CFeListPos *list, struct CMenuItem *items);
-    void Func_E3980();                                      // 0xE3980 (this ECX)
+    void DoRelease();                                      // 0xE3980 (this ECX)
     void Init();                                            // 0xE2D30 (this EAX)
-    void Func_E3140(int row);                               // 0xE3140 (this=EAX, row on the stack, ret 4) redraws row `row`'s label
+    void LayoutLabel(int row);                               // 0xE3140 (this=EAX, row on the stack, ret 4) redraws row `row`'s label
     void MoveBar(float t);                                  // 0xE32F0 (this=EAX, t on the stack, ret 4) slides the highlight bar
 private:
     char m_data[0x50];
@@ -395,8 +395,8 @@ public:
     // 0xCD2A0: moves the cursor with up/down and returns the chosen prompt's result (15 =
     // nothing). this=EDI, player and accept on the stack, ret 8.
     int  Poll(char player, bool accept);
-    void Func_CCC90();                  // 0xCCC90 (this ECX)
-    void Func_CD190(const unsigned short *text);    // 0xCD190 (this=EAX, text=EDX)
+    void DoRelease();                  // 0xCCC90 (this ECX)
+    void SetText(const unsigned short *text);    // 0xCD190 (this=EAX, text=EDX)
     void LayoutPrompt(const float *boxA, const float *boxB, const float *boxC,
                       const unsigned short *text, const unsigned short *button1,
                       const unsigned short *button2, int style);   // 0xCC080 (this=EDI, ret 0x1c)
@@ -432,7 +432,7 @@ class CB3LoadingBarComponent : public CFeWidget       // size <= 0x38
 {
     DECLARE_WIDGET_METHODS
 public:
-    bool Func_CB5F0(int arg);           // 0xCB5F0 (this=EBX, arg on the stack, ret 4; returns true)
+    bool Prepare(int arg);           // 0xCB5F0 (this=EBX, arg on the stack, ret 4; returns true)
     struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_10;          // +0x10 (layer + 1)
     struct CFeSpriteDef *m_14;          // +0x14 (layer + 1)
@@ -456,13 +456,13 @@ class CB3PromptsComponent: public CFeWidget       // size <= 0xb8
     DECLARE_WIDGET_METHODS
 public:
     // 0xD4700 (this and the 64-bit prompt-flag mask on the stack, c in EDX, ret 0xC; returns true).
-    bool Func_D4700(unsigned __int64 flags, int c);
-    void Func_D5DA0(unsigned __int64 flags, int c);         // 0xD5DA0 (this=ESI, ret 0xC): Release if active, then Func_D4700
-    // Helpers of Func_D4700.
+    bool Prepare(unsigned __int64 flags, int c);
+    void SetPrompts(unsigned __int64 flags, int c);         // 0xD5DA0 (this=ESI, ret 0xC): Release if active, then Prepare
+    // Helpers of Prepare.
     void AddHint(int textId, int slot, float scale);        // 0xD3F30 (this=EBX, slot=EDI, scale=XMM1, ret 4)
     void Func_D4180(bool alt);                              // 0xD4180 (this=EDI, ret 4)
     void Func_D45E0(int textId, bool flag);                 // 0xD45E0 (this=EBX, flag=CL, ret 4)
-    void Func_D4C80();                                      // 0xD4C80 (this=ECX, keeps ECX)
+    void FitTexts();                                      // 0xD4C80 (this=ECX, keeps ECX)
     void Init();                                            // 0xD3EA0 (this=EAX)
 private:
     char m_data[0xac];

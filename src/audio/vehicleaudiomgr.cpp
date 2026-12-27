@@ -137,8 +137,8 @@ void CSoundMgr::Init()
     config.m_3c = 0x16;
     config.m_1c = g_fileDevice;
     config.m_10 = 2;
-    config.m_14 = TryAcquireInline(g_statusTable.m_lock20, g_statusTable.mode);
-    config.m_18 = g_statusTable.m_lock20.size;
+    config.m_14 = TryAcquireInline(g_memoryManager.m_lock20, g_memoryManager.mode);
+    config.m_18 = g_memoryManager.m_lock20.size;
     InitEngine(&config);
 
     g_listenerCtl[0].m_listener = (CSoundListener *)AudioCreateListener(0, 4, 0, 0);
@@ -171,9 +171,9 @@ void CSoundMgr::Init()
 bool CSoundMgr::Start()
 {
     if (!m_6b54)
-        m_6b54 = g_statusTable.m_rec044.TryAcquire(g_statusTable.mode);
+        m_6b54 = g_memoryManager.m_rec044.TryAcquire(g_memoryManager.mode);
     if (!m_6b58)
-        m_6b58 = TryAcquireInline(g_statusTable.m_lock1E, g_statusTable.mode);
+        m_6b58 = TryAcquireInline(g_memoryManager.m_lock1E, g_memoryManager.mode);
     if (!OpenEngine(m_6b54, m_6b58, 0x801C0, 0x400E0))
         return false;
     if (!m_bank) {

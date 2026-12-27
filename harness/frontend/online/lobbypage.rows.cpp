@@ -28,8 +28,8 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
     g_rowsClob();
     return true;
 }
-// 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out; realigns the frame.
-void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); ROWS_ALIGNED_FRAME(); g_rowsSink[1] = m_10; g_rowsClob(); }
+// 0xED6C0 CB3TableComponent::FitToText: this on the stack (ret 4), calls out; realigns the frame.
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ROWS_ALIGNED_FRAME(); g_rowsSink[1] = m_10; g_rowsClob(); }
 // 0xE2880 CB3ScrollBarComponent::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8; realigns to 16.
 bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
 {

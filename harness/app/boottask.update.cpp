@@ -1,6 +1,6 @@
 // Stand-ins for CBootTask::Update (0x12AC0, src/app/boottask.cpp): the out-of-line header-inline copies
 // (Min, Max, QuatRight, QuatUp, Rotation, operator*, operator*=, GetQuat, Normalise: the game calls them out of
-// line from Update), ImpactVehicleDeform, CPartDyn::Func_12F820 and the globals Update touches.
+// line from Update), ImpactVehicleDeform, CPartDyn::Update and the globals Update touches.
 #pragma inline_depth(0)
 #include "../../src/core/vec4.cpp"
 #pragma inline_depth()
@@ -43,7 +43,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
 
 // 0x12F820: this=EDI; holds an aligned frame.
 static volatile int g_buA, g_buB, g_buC;
-void CPartDyn::Func_12F820()
+void CPartDyn::Update()
 {
     ALIGN_NEED();
     int n = g_buA;

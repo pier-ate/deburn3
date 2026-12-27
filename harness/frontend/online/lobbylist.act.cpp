@@ -69,7 +69,7 @@ bool CB3GlobeComponent::Show()
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 void __fastcall A8Fast(int a, int b) { g_a8Sink[9] = a + b; g_a8Clob(); }
 PIN_FUNC(A8Fast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();

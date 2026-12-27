@@ -42,8 +42,8 @@ DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA data)
     return 0;
 }
 PIN_FUNC(XLaunchNewImageA);
-// 0xD1660 CB3ProfileMessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
+// 0xD1660 CB3ProfileMessageBoxComponent::GetAnswer: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);

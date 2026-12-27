@@ -48,7 +48,7 @@ void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
                 g_frontEndRequest.m_crashEvent = false;
                 g_frontEndRequest.m_countsForProfile = true;
                 g_frontEndRequest.m_statRows = 9;
-                g_menuFlow.SetState(kState_260, 0);
+                g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
                 return;
             case 3:
                 g_frontEndRequest.m_crashEvent = true;
@@ -56,14 +56,14 @@ void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
                 g_frontEndRequest.m_statRows = 0;
                 break;
             default:
-                g_menuFlow.SetState(kState_138, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnout, 0);
                 return;
             }
-            g_menuFlow.SetState(kState_260, 0);
+            g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             break;
 
         case 3:
-            g_menuFlow.SetState(kState_138, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }
         break;

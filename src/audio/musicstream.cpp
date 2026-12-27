@@ -34,7 +34,7 @@ static inline LONG GainToMillibels(float gain)
 }
 
 // Only for the linker, which drops the array: the compiler must see that the addresses of these globals are taken.
-__declspec(selectany) void *volatile g_linkEscapeMusic[] = { &g_musicRandom, &g_statusTable.m_lock1F.busy };
+__declspec(selectany) void *volatile g_linkEscapeMusic[] = { &g_musicRandom, &g_memoryManager.m_lock1F.busy };
 
 // FUNCTION: 0x00155720
 // Creates the 44.1kHz stereo DirectSound stream, sets up its mix bins, claims the shared music buffer if available, counts the user's soundtracks and resets playback state.
@@ -69,16 +69,16 @@ void CMusicStream::Init()
     m_stream->SetHeadroom(0);
 
     BYTE *musicBuffer;
-    if (g_statusTable.m_lock1F.owner >= 0 && g_statusTable.m_lock1F.owner != g_statusTable.mode) {
+    if (g_memoryManager.m_lock1F.owner >= 0 && g_memoryManager.m_lock1F.owner != g_memoryManager.mode) {
         musicBuffer = 0;
-    } else if (g_statusTable.m_lock1F.busy) {
+    } else if (g_memoryManager.m_lock1F.busy) {
         musicBuffer = 0;
     } else {
-        musicBuffer = ((BYTE *)g_statusTable.m_lock1F.value);
-        g_statusTable.m_lock1F.busy = -1;
+        musicBuffer = ((BYTE *)g_memoryManager.m_lock1F.value);
+        g_memoryManager.m_lock1F.busy = -1;
     }
     m_buffer = musicBuffer;
-    m_bc = g_statusTable.m_lock1F.size;
+    m_bc = g_memoryManager.m_lock1F.size;
 
     HANDLE findHandle = XFindFirstSoundtrack(&data);
     if (findHandle != INVALID_HANDLE_VALUE) {

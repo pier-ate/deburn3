@@ -162,13 +162,13 @@ public:
     void Func_A1450();                  // 0xA1450 (this=EAX)
     void UpdateConfirmLeave();                  // 0xA1870 (this=EAX)
     void UpdateLaunchGame();                  // 0xA1560 (this=EAX)
-    void Func_9F7D0();                  // 0x9F7D0 (this=EAX): menu buttons of the lobby
+    void UpdateKeyboard();                  // 0x9F7D0 (this=EAX): menu buttons of the lobby
     void UpdateNATData();               // 0xA05B0 (this on the stack, ret 4): lobby readiness and NAT link checks between the peers
     void Func_9FA60();                  // 0x9FA60 (this on the stack, ret 4): per-frame voice chat upkeep
     void HandleError(int code);          // 0x9ED10 (this=ECX, code=EAX): closes the open widgets and shows lobby error `code` (state 0x10)
     bool CheckCarClassLimit(CgsID id, bool flag);   // 0xA3C40 (this=EAX, id and flag on the stack, ret 0xC): whether the vehicle `id` fits the game's class limits
     void UpdateBuddyBanningMode();                  // 0xA1250 (this=EAX): state 5 prompt poll (ban/block the buddy at +0x50)
-    void Func_A2DC0();                  // 0xA2DC0 (this=EAX): the text entry was confirmed (state 2: chat line, state 5: message)
+    void OnKeyboardDone();                  // 0xA2DC0 (this=EAX): the text entry was confirmed (state 2: chat line, state 5: message)
     void UpdateLatency();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars
     // Per-row helpers: `row` is a list row; rows outside the visible window are ignored.
     void SetRowLabel(int row, const char *name, bool flagA, bool flagB);   // 0xA2640 (row EAX, name EDX, this EDI, flagB BL, flagA on the stack, ret 4)

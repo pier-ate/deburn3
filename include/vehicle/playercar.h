@@ -189,31 +189,31 @@ public:
     }
 
     void Func_10F370(int arg);          // the body of CNetworkCarSlots::Update (networkcarphysics.cpp, inline)
-    void Func_105BD0();                 // 0x105BD0 (this=ESI)
-    // 0x11BE50 is CCarSlot9Base::Func_11BE50 (below): the car base's own slot 0.
-    void Func_104CA0(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
-    void Func_105150();                 // 0x105150 (this=ECX)
-    void Func_105340();                 // 0x105340 (this=EDI)
-    static void __stdcall Func_104E20(CPlayerCar *car);     // 0x104E20 (ret 4)
-    // 0x11F890: defined as CVehicle::Func_11F890 (src/vehicle/playercarrumble.cpp).
-    bool Func_11F890(bool a, int b) { return ((CVehicle *)this)->Func_11F890(a, b); }
+    void UpdateDetailLevel();                 // 0x105BD0 (this=ESI)
+    // 0x11BE50 is CCarSlot9Base::StepPhysics (below): the car base's own slot 0.
+    void Brake(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
+    void FollowSpeed();                 // 0x105150 (this=ECX)
+    void GetRacingDrivingControls();                 // 0x105340 (this=EDI)
+    static void __stdcall GetPreRaceDrivingControls(CPlayerCar *car);     // 0x104E20 (ret 4)
+    // 0x11F890: defined as CVehicle::ResetOnTrack (src/vehicle/playercarrumble.cpp).
+    bool ResetOnTrack(bool a, int b) { return ((CVehicle *)this)->ResetOnTrack(a, b); }
     void Func_11C490(int a, int b);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarrumble.cpp)
     // 0x10F200 (stdcall, car/arg/out on the stack): restores the car after a reset, stepping toward the saved matrix.
     static bool __stdcall FUN_10F200(CPlayerCar *car, int arg, CMatrix *out);
     // 0x1204C0 (this=EAX, t=XMM0; holds an aligned frame): CVehicle::Func_1204C0 (playercarrumble.cpp).
     void Func_1204C0(float t) { ((CVehicle *)this)->Func_1204C0(t); }
-    void Func_106290();                 // 0x106290 (this=EAX): racer-driver reset, then the matrix/force clear
-    void Func_106150();                 // 0x106150 (this=EAX; aicarphysics.cpp): car reset (timer/slot, forces, wheel flags)
-    void Func_105AA0();                 // 0x105AA0 (this=ESI; aicarphysics.cpp): re-aims the velocity along the car, re-selects the gear
+    void EnterFullPhysics();                 // 0x106290 (this=EAX): racer-driver reset, then the matrix/force clear
+    void LeaveFullPhysics();                 // 0x106150 (this=EAX; aicarphysics.cpp): car reset (timer/slot, forces, wheel flags)
+    void SetSpeedAlongRoad();                 // 0x105AA0 (this=ESI; aicarphysics.cpp): re-aims the velocity along the car, re-selects the gear
     void Func_106370();                 // 0x106370 (this=ESI; aicarphysics.cpp): follow-racer state and ahead/behind blend
-    void FUN_10EE20();                  // 0x10EE20 (this=ESI)
-    void FUN_10EEF0(const CMatrix *m);  // 0x10EEF0 (m=EAX, this=ESI)
-    void FUN_10EF80();                  // 0x10EF80
-    bool FUN_10EFB0();                  // 0x10EFB0 (this=ESI)
-    void FUN_10F080();                  // 0x10F080 (this=EAX)
-    static bool __stdcall FUN_10F100(CPlayerCar *car, CMatrix *out);   // 0x10F100
-    void FUN_10F7E0();                  // 0x10F7E0
-    void FUN_10F8A0();                  // 0x10F8A0
+    void ApplyNetMotion();                  // 0x10EE20 (this=ESI)
+    void PlaceAt(const CMatrix *m);  // 0x10EEF0 (m=EAX, this=ESI)
+    void ApplyNetFlags();                  // 0x10EF80
+    bool WeWantToDoPhysics();                  // 0x10EFB0 (this=ESI)
+    void StepCorrection();                  // 0x10F080 (this=EAX)
+    static bool __stdcall PrepareCorrection(CPlayerCar *car, CMatrix *out);   // 0x10F100
+    void StopPhysics();                  // 0x10F7E0
+    void StartPhysics();                  // 0x10F8A0
 
     // 0x11A8F0 is CCarSlot9Base::Func_11A8F0 (below): the car base's own slot 6.
     // 0x11ECF0 is CCarSlot9Base::Slot9 (below).
@@ -230,7 +230,7 @@ class CCarSlot9Base : public CPlayerCar
 public:
     virtual void Slot9();               // 0x11ECF0 (src/vehicle/playercarrumble.cpp): the drive-force step
     // Slot 0: called by 0x104A90, 0x117870 and at 0x10F65D.
-    virtual void Func_11BE50(int arg);  // 0x11BE50 (src/vehicle/playercarrumble.cpp)
+    virtual void StepPhysics(int arg);  // 0x11BE50 (src/vehicle/playercarrumble.cpp)
     // Slot 6: called by 0x1049A0 and 0x10EDF0; returns true.
     virtual bool Func_11A8F0(CPlayerInput *in);     // 0x11A8F0 (src/vehicle/playercarrumble.cpp)
 };

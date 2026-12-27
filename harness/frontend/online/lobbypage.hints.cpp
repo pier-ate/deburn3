@@ -9,8 +9,8 @@ static void (*volatile g_hnClob)();
 static volatile int g_hnSink[24];
 static volatile float g_hnF[8];
 
-// 0xEDC70 CB3TextComponent::Func_EDC70: this=EDI (kept), height=XMM2, anchor/pivot/textId on the stack, ret 0xC.
-bool CB3TextComponent::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
+// 0xEDC70 CB3TextComponent::ShowCaption: this=EDI (kept), height=XMM2, anchor/pivot/textId on the stack, ret 0xC.
+bool CB3TextComponent::ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
 {
     CONV_STACK(anchor);
     CONV_STACK(pivot);
@@ -30,8 +30,8 @@ bool CB3TextComponent::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int t
 
 void __fastcall HnFast(int a, int b) { g_hnSink[6] = a + b; }
 void *volatile g_hnPinFast = (void *)&HnFast;
-// 0xD4700 CB3PromptsComponent::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+// 0xD4700 CB3PromptsComponent::Prepare: this, a, b on the stack, c in EDX, ret 0xC.
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();

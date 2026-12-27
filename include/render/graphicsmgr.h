@@ -23,7 +23,7 @@ public:
     void BeginView(int view);                   // 0x2F330 (radialblur; this in EAX, view in ECX)
     void SetSplitViews();                       // 0x2F480 (radialblur; this in ESI)
     void RenderWater(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI)
-    void Func_2EE70();                          // 0x2EE70 (this in ESI)
+    void FreeViewTargets();                          // 0x2EE70 (this in ESI)
     void ReflectView(float height);             // 0x40500 (water; this in ESI, height on the stack, ret 4)
     void CompositeView(const float *view);      // 0x3DA90 (water; this in EAX, view record on the stack, ret 4)
     void OpenRenderWare(int videoFlags, int widescreen);   // 0x3D690 (this in ESI; neither parameter is read)

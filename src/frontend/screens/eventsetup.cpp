@@ -78,7 +78,7 @@ void CB3SingleEventGameOptionsPage::ShowMenuMode2(unsigned short count)
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
     else
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
+    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
@@ -229,7 +229,7 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
         break;
     }
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     *(int *)(p + 0x6C4) = 0;
     return true;
@@ -243,27 +243,27 @@ void CB3SingleEventGameOptionsPage::Slot0()
     if (g_feFade.m_phase == 5) {
         switch (*(int *)((char *)this + 0x6c4)) {
         case 0:
-            Func_8CDF0();
+            UpdateMenu();
             break;
         case 1:
-            Func_8D020();
+            UpdateScroll();
             break;
         }
     }
 }
 
-// Func_8CDF0 must play the move cue through this helper, and its other sounds through SfxPlayInline: called directly,
+// UpdateMenu must play the move cue through this helper, and its other sounds through SfxPlayInline: called directly,
 // FindSound (0x1C9E50) takes its parameters in other registers.
 static __forceinline void EventMoveCue()
 {
     g_sfx.Func_141400();
 }
 
-// FUNCTION: 0x0008cdf0 ?Func_8CDF0@CB3SingleEventGameOptionsPage@@
+// FUNCTION: 0x0008cdf0 ?UpdateMenu@CB3SingleEventGameOptionsPage@@
 // Phase-5 step in state 0: accept starts the selected event (mode 3 looks its track up from the
 // event table at +0x1E8, otherwise the entry at +0xF0), back leaves with the back cue, up/down
 // move the selection (+0x24 of the +0x26 entries) with the move cue, left/right enter state 1.
-void CB3SingleEventGameOptionsPage::Func_8CDF0()
+void CB3SingleEventGameOptionsPage::UpdateMenu()
 {
     char *p = (char *)this;
     unsigned short *selected = (unsigned short *)(p + 0x24);
@@ -320,7 +320,7 @@ void CB3SingleEventGameOptionsPage::Func_8CDF0()
         return;
     }
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
-        Func_8D020();
+        UpdateScroll();
 }
 
 static const int kStateMode0[3]  = { 0, 1, 3 };         // 0x392808
@@ -328,11 +328,11 @@ static const int kStateMode1[2]  = { 0, 1 };            // 0x392814
 static const int kStateMode2[2]  = { 0, 1 };            // 0x39281C
 static const int kStateMode3[1]  = { 2 };               // 0x392824
 
-// FUNCTION: 0x0008d020 ?Func_8D020@CB3SingleEventGameOptionsPage@@
+// FUNCTION: 0x0008d020 ?UpdateScroll@CB3SingleEventGameOptionsPage@@
 // Left/right on the selected row of the event-setup screen: changes the
 // row's value (wrapping), refreshes its item and, for the track row, rebuilds the track list
 // (0x79590 is the same step on the other event screen).
-void CB3SingleEventGameOptionsPage::Func_8D020()
+void CB3SingleEventGameOptionsPage::UpdateScroll()
 {
     CONV_STACK_THIS();
     char *p = (char *)this;
@@ -476,7 +476,7 @@ void CB3SingleEventGameOptionsPage::ShowMenuThree(unsigned short count)
     else
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
     InitBodyRange((SMenuBody *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[691], 0, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
+    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
@@ -511,7 +511,7 @@ void CB3SingleEventGameOptionsPage::ShowMenuTwo(unsigned short count)
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
     else
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
+    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
@@ -542,7 +542,7 @@ void CB3SingleEventGameOptionsPage::ShowMenu(unsigned short count)
     body->m_0e = 0;
     body->m_10 = 0;
     body->m_04 = 0;
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
+    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6bc);

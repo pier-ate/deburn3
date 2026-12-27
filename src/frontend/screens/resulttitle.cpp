@@ -125,8 +125,8 @@ void CB3EventFinishedPage::Func_76110()
         g_widgetMgr.m_w0A98.SetText(style, text);
     else
         FeTitleSetStyle(&g_widgetMgr.m_w0A98, style);
-    g_widgetMgr.m_w6620.Func_E5390();
-    g_widgetMgr.m_w0A60.Func_C4170();
+    g_widgetMgr.m_w6620.PrepareRaceStats();
+    g_widgetMgr.m_w0A60.Prepare();
 
     CONV_ALIGN16_OBJ();                 // ONLY-MATCHING: 16-aligns the stack
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
@@ -159,10 +159,10 @@ void CB3EventFinishedPage::Slot0()
             return;
         // ONLY-MATCHING: volatile
         CModeIface *MATCH_VOLATILE mode = *(CModeIface **)((char *)g_session + 0x1B8);
-        short place = (short)Func_2B4C0(g_73B8AC, g_netSession.m_localPlayerId) + 1;
+        short place = (short)PlaceByScoreF(g_73B8AC, g_netSession.m_localPlayerId) + 1;
         g_raceState.racerPool[0].progress.rank = place;
         *(short *)&g_block73B8A0 = place;
-        Func_61FC0(&g_frontEndRequest);
+        OnRaceFinished(&g_frontEndRequest);
         Func_76110();
         view->m_08 = -1.0f;
         return;
@@ -181,7 +181,7 @@ void CB3EventFinishedPage::Slot0()
             if (g_game.input.MenuAccept(0)) {
                 BeginScreenExit(false);
             } else if (!g_widgetMgr.m_w0D80.m_active) {
-                g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+                g_widgetMgr.m_w0D80.Prepare(0x10, 3);
             }
         } else if (g_game.input.MenuAccept(0)) {
             g_widgetMgr.m_w6620.Raw<float>(0x13C) = krPopupWidth;

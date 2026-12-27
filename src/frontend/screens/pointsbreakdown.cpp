@@ -28,7 +28,7 @@
 // FUNCTION: 0x00076430
 // Opens the screen: the mode (0..2) picks the title style and text and the row layout of the
 // widget at g_widgetMgr+0x6620.
-bool __stdcall Func_76430(CB3EventPointsPage *screen, int mode)
+bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 {
     CONV_STACK(screen);     // ONLY-MATCHING, both
     CONV_STACK(mode);
@@ -59,10 +59,10 @@ bool __stdcall Func_76430(CB3EventPointsPage *screen, int mode)
         style = 8;
         break;
     }
-    g_widgetMgr.m_w6620.Func_E78B0(mode);
+    g_widgetMgr.m_w6620.PrepareSummary(mode);
     g_widgetMgr.m_w0A98.SetText(style, g_textBank->strings[text]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x10, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }

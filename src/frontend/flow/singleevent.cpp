@@ -39,7 +39,7 @@
 
 // FUNCTION: 0x00069e40 ?OnMessage@CB3OnePlayerModeSelectState@@UAEXHHHH@Z
 // m_data[0] is the step: 0 the menu of the kinds of event, 1 the screen for choosing the event. When that is done the
-// choice is copied to the event request and the car select (kState_120) follows.
+// choice is copied to the event request and the car select (kMenuStateCarSelect) follows.
 void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
@@ -57,7 +57,7 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
             if (m_data[0])
                 ResetPick();
             else
-                g_menuFlow.SetState(kState_0C0, 0);
+                g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
         case 0: {
             if (m_data[0]) {
@@ -76,7 +76,7 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                 g_fe_463C3C = 0;
                 g_tourSetup.index = 0;
                 g_tourSetup.cls[0] = 9;
-                g_menuFlow.SetState(kState_120, 0);
+                g_menuFlow.SetState(kMenuStateCarSelect, 0);
             } else {
                 switch (g_screenMgr.m_s0214.m_cursor) {
                 case 1:

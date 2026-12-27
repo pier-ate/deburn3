@@ -1,4 +1,4 @@
-// Harness driver for src/frontend/widgets/tip.cpp (Func_EDDC0, 0xEDDC0).
+// Harness driver for src/frontend/widgets/tip.cpp (ShowHintPanel, 0xEDDC0).
 #define FE_WIDGETMGR
 #define FE_ALLOC
 #define FE_FONTTEXT
@@ -56,7 +56,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 static __declspec(noinline) bool CallAligned(CB3TipComponent *w, int kind, int textId)
 {
     ALIGN_PROVIDER();
-    return Func_EDDC0(w, kind, textId);
+    return ShowHintPanel(w, kind, textId);
 }
 extern "C" __declspec(dllexport) bool HarnessEntry(int kind, int textId)
 {

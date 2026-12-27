@@ -1,15 +1,15 @@
 // PC port: the main menu's merged MULTIPLAYER entry (port/frontend/mpmenu.cpp; docs/research/pc-port.md "MULTIPLAYER:
 // LOCAL / ONLINE (the merged main menu)").
 //
-// The main menu (screen CB3MainMenuPage at g_screenMgr+0, opened by Func_77DC0 0x77DC0 from the menu-flow state
+// The main menu (screen CB3MainMenuPage at g_screenMgr+0, opened by PrepareMainMenuPage 0x77DC0 from the menu-flow state
 // CB3MainMenuState at g_menuFlow+0xC0) lists BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER / XBOX LIVE / DRIVER
 // DETAILS. With `[gameplay] classic_menu = 0` (the default; $B3_CLASSIC_MENU) it lists four rows: XBOX LIVE is gone
 // and MULTIPLAYER opens a LOCAL / ONLINE choice, a port screen built from the game's own list, heading, help bar,
 // prompt bar and fader widgets. LOCAL enters the game's split-screen flow (state +0x100) and ONLINE the Xbox Live
-// flow (+0x610), exactly as the original rows 2 and 3 do (Func_67B40 0x67B40 with g_screenMgr+4 = 2 / 3).
+// flow (+0x610), exactly as the original rows 2 and 3 do (MainMenuNextPage 0x67B40 with g_screenMgr+4 = 2 / 3).
 //
-// The flow state's port override (port/src/frontend/flow/mainmenu.cpp) calls these two in place of Func_77DC0
-// and in front of Func_67B40.
+// The flow state's port override (port/src/frontend/flow/mainmenu.cpp) calls these two in place of PrepareMainMenuPage
+// and in front of MainMenuNextPage.
 #pragma once
 
 class CScreenMgr;
@@ -19,7 +19,7 @@ class CScreenMgr;
 bool PortMainMenuOpen(CScreenMgr *mgr);
 
 // FLOW_MSG_RESULT of state +0xC0 with result code `code`: true if handled here (the choice opened, or B on the
-// choice re-opened the main menu); false = run the game's own handler (Func_67B40 for code 0), with g_screenMgr+4
+// choice re-opened the main menu); false = run the game's own handler (MainMenuNextPage for code 0), with g_screenMgr+4
 // set to the original row index (0 WORLD TOUR, 1 SINGLE EVENT, 2 MULTIPLAYER, 3 XBOX LIVE, 4 DRIVER DETAILS).
 bool PortMainMenuResult(int code);
 

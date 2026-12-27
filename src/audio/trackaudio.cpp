@@ -47,21 +47,21 @@
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krCueRepeatTime     = 3.0f;
 const float krSoundRange40      = 40.0f;
-const CgsID kCarAlarmSound = 0x4ED677740EA40000ui64;  // the car alarm started at a place, 0x0039CB28
+const CgsID kAirRamSound = 0x4ED677740EA40000ui64;  // the car alarm started at a place, 0x0039CB28
 const CgsID kTrkAlarmId39CB30 = 0xA3A389300F680000ui64;  // generic bank: +0x84C, the second car alarm, 0x0039CB30
-const CgsID kSurfaceLoopSound = 0xB929D7BEAFAEFA00ui64;  // 0x0039CB38
+const CgsID kRadiatorSteamSound = 0xB929D7BEAFAEFA00ui64;  // 0x0039CB38
 const CgsID kTrkSoundId39CB40 = 0x506B883E31600000ui64;  // track bank -> +0x848, 0x0039CB40
 const CgsID kTrkSoundId39CB48 = 0x5BBD7A38F6600000ui64;  // track bank -> +0x844, 0x0039CB48
 const CgsID kTrkSoundId39CB50 = 0x6BF0BC91E1000000ui64;  // track bank -> +0x858, "FIRE", 0x0039CB50
-const CgsID kEmitterSound = 0x8ACA4A6DD9FD3040ui64;  // 0x0039CB58
+const CgsID kKerbBounceSound = 0x8ACA4A6DD9FD3040ui64;  // 0x0039CB58
 const CgsID kTrkSoundId39CB60 = 0x76F072305A000000ui64;  // track bank -> +0x85C, 0x0039CB60
-const CgsID kImpactSoundA = 0x7DFA26669FBC1200ui64;  // 0x0039CB68
-const CgsID kImpactSoundB = 0x7DFA266635D86140ui64;  // 0x0039CB70
-const CgsID kImpactSoundC = 0x7DFA266669AA26C0ui64;  // 0x0039CB78
+const CgsID kImpactWorldSound = 0x7DFA26669FBC1200ui64;  // 0x0039CB68
+const CgsID kImpactFatalSound = 0x7DFA266635D86140ui64;  // 0x0039CB70
+const CgsID kImpactNudgeSound = 0x7DFA266669AA26C0ui64;  // 0x0039CB78
 const CgsID kTrkLoopId39CB80 = 0x72231F8981A32F40ui64;  // track bank, looped -> +0x854, the scrape loop, 0x0039CB80
-const CgsID kScrapeSoundA = 0x72231F8BBB3BDC00ui64;  // 0x0039CB88
-const CgsID kScrapeSoundB = 0x72231F97E86ADBC0ui64;  // 0x0039CB90
-const CgsID kScrapeSoundC = 0x72231F9BBA8081C0ui64;  // 0x0039CB98
+const CgsID kGlassFrontSound = 0x72231F8BBB3BDC00ui64;  // 0x0039CB88
+const CgsID kGlassSidesSound = 0x72231F97E86ADBC0ui64;  // 0x0039CB90
+const CgsID kGlassWindscreenSound = 0x72231F9BBA8081C0ui64;  // 0x0039CB98
 const CgsID kLoudSoundId = 0x684B27D360000000ui64;  // the louder and the quieter cue are the same sound; the game has the id twice, 0x0039CBA0
 const CgsID kQuietSoundId = 0x684B27D360000000ui64;  // 0x0039CBA8
 const CgsID kCueSound1 = 0x5950A10FD8618A40ui64;  // 0x0039CBB0
@@ -1170,9 +1170,9 @@ void CTrackAudio::Func_14D2C0(CCarEntity *car)
     rng[1] += rng[0];
     // Must be two calls, not one with a ?: argument.
     if ((unsigned)rng[0] % 10 < 5)
-        params.m_sound = FindBankSound(At<void *>(0x880), &kImpactSoundA, 1);
+        params.m_sound = FindBankSound(At<void *>(0x880), &kImpactWorldSound, 1);
     else
-        params.m_sound = FindBankSound(At<void *>(0x880), &kImpactSoundC, 1);
+        params.m_sound = FindBankSound(At<void *>(0x880), &kImpactNudgeSound, 1);
     float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
@@ -1255,7 +1255,7 @@ void CTrackAudio::Func_14D5F0(const CVec4 *worldPos, float cueTime, bool lowPrio
     }
     params.m_volume = volume;
     params.m_20 = 1.0f;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kScrapeSoundA, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kGlassFrontSound, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
     params.m_priority = lowPriority ? 1 : 3;
     g_soundMgr.m_player.Play(&params);
@@ -1300,7 +1300,7 @@ void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *timeBits, bool force)
     }
     params.m_volume = volume;
     params.m_20 = 1.0f;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kScrapeSoundB, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kGlassSidesSound, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
     params.m_priority = 3;
     g_soundMgr.m_player.Play(&params);
@@ -1344,7 +1344,7 @@ void CTrackAudio::Func_14DB50(const CVec4 *pos, void *timeBits, bool forced)
     }
     params.m_volume = volume;
     params.m_20 = 1.0f;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kScrapeSoundC, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kGlassWindscreenSound, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
     params.m_priority = 3;
     g_soundMgr.m_player.Play(&params);
@@ -1798,7 +1798,7 @@ void CTrackAudio::Func_14EEA0(const CVec4 *pos, float time)
     if (At<bool>(0x8DF))
         volume = volume * 2.0f;
     params.m_volume = volume;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kImpactSoundA, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kImpactWorldSound, 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
@@ -1845,7 +1845,7 @@ void CTrackAudio::Func_14F130(const CVec4 *pos, float time, bool lowPriority)
     if (At<bool>(0x8DF))
         volume = volume * 2.0f;
     params.m_volume = volume;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kImpactSoundB, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kImpactFatalSound, 1);
     float jitteredScale = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitteredScale;
     params.m_priority = lowPriority ? 1 : 2;
@@ -1892,7 +1892,7 @@ void CTrackAudio::Func_14F3E0(const CVec4 *pos, float time)
     if (At<unsigned char>(0x8DF))
         volume = volume * 2.0f;
     params.m_volume = volume;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kImpactSoundC, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kImpactNudgeSound, 1);
     float jittered = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jittered;
     if (g_game.IsCrashMode()) {
@@ -1938,7 +1938,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
     if (At<bool>(0x8DF))
         volume = volume * 2.0f;
     params.m_volume = volume;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kImpactSoundB, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kImpactFatalSound, 1);
     float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
@@ -1974,7 +1974,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
         d *= 4.0f;
         d -= 2.0f;
         params.m_z += d;
-        params.m_sound = FindBankSound(At<void *>(0x880), &kImpactSoundB, 1);
+        params.m_sound = FindBankSound(At<void *>(0x880), &kImpactFatalSound, 1);
         params.m_volume = Jitter(g_k3A69B4) * vol;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69B4) * At<float>(0x7B8);
         voice = g_soundMgr.m_player.Play(&params);
@@ -1995,7 +1995,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
         d *= 4.0f;
         d -= 2.0f;
         params.m_z += d;
-        params.m_sound = FindBankSound(At<void *>(0x880), &kImpactSoundB, 1);
+        params.m_sound = FindBankSound(At<void *>(0x880), &kImpactFatalSound, 1);
         params.m_volume = Jitter(g_k3A69B4) * vol;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69B4) * At<float>(0x7C0);
         voice = g_soundMgr.m_player.Play(&params);
@@ -2455,7 +2455,7 @@ void CTrackAudio::Func_150B90()
             params.m_z = *(float *)(emitter + 0x828);
             params.m_looped = false;
             params.m_volume = 1.0f;
-            params.m_sound = FindBankSound(At<void *>(0x880), &kEmitterSound, 1);
+            params.m_sound = FindBankSound(At<void *>(0x880), &kKerbBounceSound, 1);
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
             params.m_priority = 5;
             g_soundMgr.m_player.Play(&params);
@@ -2670,7 +2670,7 @@ void CTrackAudio::Func_151490(const CVec3f *pos, float t, bool flag)
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
-    CSound *sound = FindBankSound(At<void *>(0x880), &kCarAlarmSound, 1);
+    CSound *sound = FindBankSound(At<void *>(0x880), &kAirRamSound, 1);
     params.m_sound = sound;
     float volumeMin = At<float>(0x89C);
     params.m_volume = (At<float>(0x8A0) - volumeMin) * t + volumeMin;
@@ -2853,7 +2853,7 @@ void CTrackAudio::Func_151B70()
             active = 1;
             if (!At<CVoice *>(0x860)) {
                 float startTime;
-                CSound *sound = At<CSound *>(0x840) = FindBankSound(At<void *>(0x880), &kSurfaceLoopSound, 1);
+                CSound *sound = At<CSound *>(0x840) = FindBankSound(At<void *>(0x880), &kRadiatorSteamSound, 1);
                 Func_1509F0(&pos, sound, g_audio3EC40C, (CSoundParams *)&At<char>(0x3E0),
                             (CVoice **)&At<char>(0x860), &startTime);
                 At<signed char>(0x8D2) = (signed char)i;

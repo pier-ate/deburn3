@@ -39,7 +39,7 @@ void CB3PlayerCameraStateEditor::OnMessage(int msg, int context, int a, int b)
 }
 #include "game/locks.h"
 #include "camera/cameratuning.h"
-#include "audio/musicstream.h"  // g_statusTable.mode
+#include "audio/musicstream.h"  // g_memoryManager.mode
 #include "core/vec4.h"
 #include <string.h>
 #include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690

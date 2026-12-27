@@ -44,7 +44,7 @@ void CB3LanguageSelectState::OnMessage(int msg, int a, int b, int c)
         if (g_game.input.IdleTime(-1) > krLanguageScreenIdleSeconds) {
             if (g_feFade.m_screen)
                 g_feFade.Reset();
-            g_menuFlow.SetState(kState_0C0, 0);
+            g_menuFlow.SetState(kMenuStateMainMenu, 0);
         }
         break;
 
@@ -53,7 +53,7 @@ void CB3LanguageSelectState::OnMessage(int msg, int a, int b, int c)
         case 1:
             if (g_feFade.m_screen)
                 g_feFade.Reset();
-            g_menuFlow.SetState(kState_0C0, 0);
+            g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
         }
         break;

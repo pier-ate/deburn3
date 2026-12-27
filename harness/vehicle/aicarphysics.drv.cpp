@@ -19,7 +19,7 @@ static bool TalkCb(int id, char talking, void *user) { g_text = (char *)user + i
 // 0x104840 / 0x104CA0 are reached through other TUs (several callers): keep them out of line.
 // 0x104840 not pinned: the game's callers never set ECX (LTCG dropped the unused first param, car stays EDX).
 typedef void (CPlayerCar::*PFN_104CA0)(float);
-PIN_METHOD(CPlayerCar, Func_104CA0, PFN_104CA0);
+PIN_METHOD(CPlayerCar, Brake, PFN_104CA0);
 
 
 // ReleaseTuning has no direct callers (virtual): pin it so LTCG keeps its declared convention.
@@ -43,7 +43,7 @@ extern int g_slotFlagA[];             // 0x004789F8
 extern CRandom g_slotRand;                 // 0x00478A10
 extern int g_slotFlagB[];             // 0x00478A18
 // esc329: re-escaped g_slotTables (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime, g_slotRec, (void *)&CPlayerCar::Func_104E20 };
+void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime, g_slotRec, (void *)&CPlayerCar::GetPreRaceDrivingControls };
 
 void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best);     // aicarphysics.p289.cpp
 extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayerCar *car, float v, void *user)
@@ -53,15 +53,15 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     g_netComms.SetVoicePort(port);
     g_netComms.ForEachTalker(TalkCb, user);
     Func_104840(0, car);
-    car->Func_104CA0(v);
+    car->Brake(v);
     // 0x8F5D5 etc: string pointer in EAX
     g_text = SkipBlockHeader(text);
     ((CVehicle *)car)->Func_1049A0(user);
-    car->Func_106290();
-    car->Func_105AA0();
+    car->EnterFullPhysics();
+    car->SetSpeedAlongRoad();
     car->Func_106370();
-    car->Func_106150();
+    car->LeaveFullPhysics();
     ((CAICarSlots *)car)->Update((int)user);
     Func_104890((CSlotEase *)&g_slotRec[(int)v]);
-    CPlayerCar::Func_104E20(car);
+    CPlayerCar::GetPreRaceDrivingControls(car);
 }

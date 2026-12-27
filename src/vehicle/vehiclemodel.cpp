@@ -246,7 +246,7 @@ struct CModelView
     bool          m_27d8;               // +0x27D8
     bool          m_27d9;               // +0x27D9
 };
-extern void Func_17A8B0(CModelFx *fx);  // 0x17A8B0 (crashrecorder.cpp)
+extern void ResetCrashCombo(CModelFx *fx);  // 0x17A8B0 (crashrecorder.cpp)
 
 // FUNCTION: 0x0018c470
 // Set-up when the car's model is loaded: the AI car's (0x1706A0), then the player's own state and effects.
@@ -265,7 +265,7 @@ bool CB3PlayerCar::Slot0()
     CModelFx *fx = &v->m_fx;
     fx->m_224 = this;
     fx->m_228 = 0;
-    Func_17A8B0(fx);
+    ResetCrashCombo(fx);
     fx->m_11a = 0;
     return ok;
 }
@@ -273,7 +273,7 @@ bool CB3PlayerCar::Slot0()
 // ---- CB3NetworkCar ----
 
 // 0x10A960 (src/vehicle/rigidbody.cpp): re-seeds the car's force accumulators.
-extern void Func_10A960(CPlayerCar *car);
+extern void StopImmediately(CPlayerCar *car);
 // hud/racestate.h's CCarMgr (that header cannot be included here: it has a CPlayerCar of its own), with GetPlayerCar
 // (0x1A8F0). The two cars are 0x4AD0 apart; the CPlayerCar known here is shorter, so the distance is written out. Both
 // definitions of GetPlayerCar must do the same: the linker keeps only one of them.
@@ -360,8 +360,8 @@ struct CModelSlot1
     char            pad19BE[0x27D0 - 0x19BE];
     int             m_27d0;             // +0x27D0
 };
-extern void Func_17AF50(char *fx);                          // 0x17AF50 (crashrecorder.cpp)
-extern void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint);   // 0x18C940
+extern void UpdateCrashCombo(char *fx);                          // 0x17AF50 (crashrecorder.cpp)
+extern void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool pointToPoint);   // 0x18C940
 
 // Must be a helper, not written in Slot1: it would change functions Slot1 calls (0x172BC0, 0x172D20).
 static __forceinline void ZeroModelDir(CModelSlot1View *v)
@@ -379,7 +379,7 @@ void CB3PlayerCar::Slot1()
     char *fx = s->m_fx;
     if (fx[0x11A]) {
         fx[0x118] = 0;
-        Func_17AF50(fx);
+        UpdateCrashCombo(fx);
         *(int *)(fx + 0x334) = 0;
     }
     if (s->m_27d8) {
@@ -396,18 +396,18 @@ void CB3PlayerCar::Slot1()
             if (s->m_27d4 <= 0.0f) {
                 s->m_27d4 = -1.0f;
                 CPlayerCar *car = g_carMgr.GetPlayerCar(m_27d0);
-                Func_10A960(car);
+                StopImmediately(car);
                 // The byte at 0x73A19A (CRaceState +0x16), as in Slot4; not pointToPoint (+0x14).
                 // ONLY-MATCHING: the choice between two equal values.
-                Func_18C940(this, s ? *((bool *)&g_raceState + 0x16) : *((bool *)&g_raceState + 0x16));
-                ((CVehicle *)car)->Func_11F890(1, 0);
+                ResetCarInAILanes(this, s ? *((bool *)&g_raceState + 0x16) : *((bool *)&g_raceState + 0x16));
+                ((CVehicle *)car)->ResetOnTrack(1, 0);
             }
         } else {
             s->m_27d4 = -1.0f;
         }
     } else {
         CB3RaceCar::Slot1();
-        ((CB3AICar *)this)->Func_1711B0();
+        ((CB3AICar *)this)->UpdateAICheckpoint();
         if (s->m_134c == 3) {
             if (s->m_27d8 != true) {
                 s->m_27d8 = true;
@@ -517,10 +517,10 @@ void CB3PlayerCar::Slot4()
     else
         slot = 0;
     // The byte at 0x73A19A (CRaceState +0x16, no name yet), not pointToPoint (+0x14).
-    Func_18C940(this, *((bool *)&g_raceState + 0x16));
+    ResetCarInAILanes(this, *((bool *)&g_raceState + 0x16));
     if (((CSlot4View *)this)->m_27d8) {
         CB3AICar *ai = (CB3AICar *)this;
-        CB3AICar::Func_1709F0(ai, *((bool *)&g_raceState + 0x16));
+        CB3AICar::PutBackOnRoad(ai, *((bool *)&g_raceState + 0x16));
         m_18fa = false;
         ai->m_18fb = true;
         ai->m_19c0.v = _mm_setzero_ps();
@@ -547,15 +547,15 @@ struct CRoadPos
     CRoadSeg       *m_seg;              // +0x18C4
     unsigned short  m_node;             // +0x18C8
 };
-extern void __stdcall Func_18E3E0(CB3PlayerCar *self);     // 0x18E3E0
+extern void __stdcall RepositionCarInLane(CB3PlayerCar *self);     // 0x18E3E0
 // 0x18C940 must call it through this wrapper, or CB3PlayerCar::Slot1 changes.
-static __forceinline void PlaceAtFreeNode(CB3PlayerCar *self) { Func_18E3E0(self); }
+static __forceinline void PlaceAtFreeNode(CB3PlayerCar *self) { RepositionCarInLane(self); }
 
 // FUNCTION: 0x0018c940
 // The respawn placement after a crash. Walks the racer's road position to the end of the chain of linked segments in the
 // travel direction, then searches (wrapping on a looped track) from there for the first free node and puts the car there.
-// The same code as CB3AICar::Func_1709F0 (0x1709F0, ai/b3aicar.cpp); keep the two alike.
-void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
+// The same code as CB3AICar::PutBackOnRoad (0x1709F0, ai/b3aicar.cpp); keep the two alike.
+void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool pointToPoint)
 {
 #define P ((CRoadPos *)self)
     CRoadSeg *seg = P->m_seg;
@@ -742,17 +742,17 @@ bool Func_18CBC0(SStreamCopy *self)
     a.align = 4;
     if (self->base == 0) {
         unsigned held;
-        if (g_statusTable.mode == 2)
-            held = g_statusTable.m_rec814.TryAcquire(g_statusTable.mode);
+        if (g_memoryManager.mode == 2)
+            held = g_memoryManager.m_rec814.TryAcquire(g_memoryManager.mode);
         else
-            held = g_statusTable.m_rec354.TryAcquire(g_statusTable.mode);
+            held = g_memoryManager.m_rec354.TryAcquire(g_memoryManager.mode);
         self->base = held;
         if (self->base == 0) {
             a.Release();
             return false;
         }
     }
-    unsigned lockSize = g_statusTable.mode == 2 ? g_statusTable.m_rec814.size : g_statusTable.m_rec354.size;
+    unsigned lockSize = g_memoryManager.mode == 2 ? g_memoryManager.m_rec814.size : g_memoryManager.m_rec354.size;
     a.Init(self->base, lockSize);
     SStreamIndexView *idx = (SStreamIndexView *)g_streamIndex;
     unsigned short count = idx->m_40;
@@ -949,13 +949,13 @@ typedef char CheckSize_CBgvModelView2[offsetof(CBgvModelView, m_1978) == 0x1978 
 struct CB3Score { bool Prepare(int slot); };            // 0x192EA0
 struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70
 bool FixupLoadedModel(void *buffer);    // 0x000310F0
-// CB3RaceCar::Slot0 (0x18D0E0) must make its calls to FixupLoadedModel, Func_1318F0 and GetVehiclePath through the
+// CB3RaceCar::Slot0 (0x18D0E0) must make its calls to FixupLoadedModel, Prepare and GetVehiclePath through the
 // helpers below, with these parameters: called directly, functions further down change.
 static __forceinline void FixupModelData(CBgvModelView *v) { FixupLoadedModel(v->m_50); }
 // The body is compiled with inline_depth(0), so each statement that uses a helper is wrapped in inline_depth(1).
 static __forceinline void PartFxSetup(SCarPartFx *fx, SCarDefinition *def, SCarDamage *damage)
 {
-    fx->Func_1318F0(def, damage);
+    fx->Prepare(def, damage);
 }
 // Must be a helper, not a dead CVec4 in the body.
 static __forceinline void ModelAlign16()
@@ -1002,14 +1002,14 @@ bool CB3RaceCar::Slot0()
     }
     // fall through
     case 2: {
-        int owner = g_statusTable.mode;
+        int owner = g_memoryManager.mode;
         CLock *lock;
         if (owner == 0)
-            lock = &g_statusTable.m_rec8e4[v->m_19bc];
+            lock = &g_memoryManager.m_rec8e4[v->m_19bc];
         else if (owner == 2)
-            lock = &g_statusTable.m_rec424[v->m_19bc];
+            lock = &g_memoryManager.m_rec424[v->m_19bc];
         else
-            lock = &g_statusTable.m_rec104[v->m_19bc];
+            lock = &g_memoryManager.m_rec104[v->m_19bc];
         v->m_50 = (CBgvData *)lock->TryAcquire(owner);
         if (!v->m_50)
             return false;
@@ -1019,12 +1019,12 @@ bool CB3RaceCar::Slot0()
 #pragma inline_depth(0)
         strcat(path, ".bgv");
         int size;
-        if (g_statusTable.mode == 0)
-            size = g_statusTable.m_rec8e4[0].size;
-        else if (g_statusTable.mode == 2)
-            size = g_statusTable.m_rec424[0].size;
+        if (g_memoryManager.mode == 0)
+            size = g_memoryManager.m_rec8e4[0].size;
+        else if (g_memoryManager.mode == 2)
+            size = g_memoryManager.m_rec424[0].size;
         else
-            size = g_statusTable.m_rec104[0].size;
+            size = g_memoryManager.m_rec104[0].size;
         v->m_19a4 = g_loadQueue.Load(path, &v->m_19aa, v->m_50, size);
         v->m_1978 = 3;
     }
@@ -1223,7 +1223,7 @@ void CB3RaceCar::Slot1()
                     if (!m->m_19bd)
                         b = false;
                     Slot4();
-                    ((CVehicle *)car)->Func_11F890(b, 0);
+                    ((CVehicle *)car)->ResetOnTrack(b, 0);
                 }
                 CVec4 keep;
                 keep.v = m->m_30.v;
@@ -1322,7 +1322,7 @@ static __forceinline bool ShakeMarkWithin(CRaceProgress *q, int markOff, float m
 // Replay model wobble: for a short window after the follow-time mark, tilts the replay placement about
 // the pivot and stores the sin/cos pair of the wobble angle (m_54/m_58 for kind 0, m_5c/m_60 for kind 1).
 // FUNCTION: 0x0018da00
-void Func_18DA00(void *racer)
+void UpdateWobble(void *racer)
 {
     CModelShakeView *m = (CModelShakeView *)racer;
     CMatrix rot;
@@ -1388,16 +1388,16 @@ void CB3RaceCar::Slot2()
         }
         {
             int slot = v->m_slot;
-            if (g_statusTable.mode == 0)
-                g_statusTable.m_rec8e4[slot].busy = 2;
-            else if (g_statusTable.mode == 2)
-                g_statusTable.m_rec424[slot].busy = 2;
+            if (g_memoryManager.mode == 0)
+                g_memoryManager.m_rec8e4[slot].busy = 2;
+            else if (g_memoryManager.mode == 2)
+                g_memoryManager.m_rec424[slot].busy = 2;
             else
-                g_statusTable.m_rec104[slot].busy = 2;
+                g_memoryManager.m_rec104[slot].busy = 2;
         }
         if (v->m_50) {
             {
-                ((CPartEffects *)((char *)this + 0x390))->Func_12FEE0((CCarDef *)((char *)this + 0x10), (CCarDamage *)((char *)this + 0x90));
+                ((CPartEffects *)((char *)this + 0x390))->Reset((CCarDef *)((char *)this + 0x10), (CCarDamage *)((char *)this + 0x90));
             }
             v->m_50 = 0;
         }
@@ -1449,7 +1449,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *
 // DrawModel must call the effects manager through this wrapper, or 0x187C70 further down changes.
 static __forceinline void DrawModelCarEffects(SFxCar *car)
 {
-    g_effectsManager.Func_17F730(car);
+    g_effectsManager.UpdateRaceCarEffects(car);
 }
 
 // FUNCTION: 0x0018de00
@@ -1545,7 +1545,7 @@ void CRacer::Retire(int reason)
     ((CSessionView *)g_session)->m_mode->OnRetire(this, reason);
     r->m_18f0 = r->m_18d0;
     r->m_18f4 = ((CSlotCarView *)g_slotCars[r->m_19bc].car)->m_216;
-    progress.Func_1986A0(reason);    // 0x1986A0, score.cpp
+    progress.SetFinished(reason);    // 0x1986A0, score.cpp
     if (!g_64B30C) {
         *(CProgressCopy *)((char *)this + 0x16D0) = *(CProgressCopy *)&progress;
         if (reason == 1) {
@@ -1703,7 +1703,7 @@ static __forceinline CMatrix UprightBasis(const CVec4 &dir)
 }
 
 // FUNCTION: 0x0018e3e0
-void __stdcall Func_18E3E0(CB3PlayerCar *self)
+void __stdcall RepositionCarInLane(CB3PlayerCar *self)
 {
     CModelTrackView *m = (CModelTrackView *)self;
     float t;
@@ -1758,13 +1758,13 @@ void CB3NetworkCar::Slot8(bool restart)
     CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;
     if (restart) {
         m_179c = 1;
-        Func_10A960(car);
+        StopImmediately(car);
         return;
     }
     car->m_flags1353 |= 0x18;
     Func_104840(0, car);
     m_179c = 3;
-    Func_10A960(car);
+    StopImmediately(car);
 }
 
 // FUNCTION: 0x0018e710

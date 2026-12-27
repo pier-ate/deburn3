@@ -92,7 +92,7 @@ struct CEntityTable                     // 0x64B310; the slot count (0x667E80) i
     // 0x00111230 (this=EAX, racer and pool index on the stack, ret 8): binds pool object 'index' of the racer's kind to its slot.
     void InitRacerSlot(struct CRacer *racer, int index);
     // 0x00114910 (this=ECX, six stack arguments, ret 0x18): contact set-up between 'other' and the table.
-    void Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c);
+    void CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c);
 };
 
 #endif

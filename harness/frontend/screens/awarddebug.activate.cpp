@@ -52,7 +52,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall AdSinkFast(int a, int b) { g_adSink[8] = a + b; g_adClob2(); }
 PIN_FUNC(AdSinkFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();

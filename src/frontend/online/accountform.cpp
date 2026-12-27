@@ -56,7 +56,7 @@ struct SEaFormView
 {
     char           m_00[4];
     char           confirm[0x20];       // +0x04
-    SMenuBody      body[7];             // +0x24 the menu bodies handed to CB3VOptionsSelectComponent::Func_EF170
+    SMenuBody      body[7];             // +0x24 the menu bodies handed to CB3VOptionsSelectComponent::OpenList
     unsigned short *text[4];            // +0xB0 name, password, confirmation, e-mail (UTF-16)
     unsigned short count;               // +0xC0 (header)
     unsigned short columns;             // +0xC2
@@ -91,7 +91,7 @@ static __forceinline void FillBodyHead(SMenuBody *b, const unsigned short *title
 static __forceinline void BadEntry(SEaFormView *s, int id)
 {
     s->state = 2;
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_widgetMgr.m_w0F40.Show(false, 0);
     FeSetPrompt(2, g_textBank->strings[id], 0, false);
 }
 
@@ -148,7 +148,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
         *t = 0;
     }
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x101, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x101, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     s->account = (SEaAccount *)((char *)&g_menuFlow + 0x848);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3CD]);
@@ -173,7 +173,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     FillBody(&s->body[5], g_textBank->strings[0x3D3], 0, 0, 6, 0);
     FillBodyHead(&s->body[6], s->flag ? g_textBank->strings[0x3F9] : g_textBank->strings[0x11E], 0, 0, 0, 1);
     s->body[6].m_04 = 0;
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, s->body);
+    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, s->body);
     {
         int on = 0;
         if (g_widgetMgr.m_w0B9C.Items()[4].type == 6) {
@@ -211,7 +211,7 @@ void CB3CreateAccount1MenuPage::Slot0()
     case 2:
         if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
             return;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         s->state = 0;
         return;
     case 0:
@@ -220,10 +220,10 @@ void CB3CreateAccount1MenuPage::Slot0()
             g_sfx.Func_141400();
             if (s->count == 6 && ((char *)s)[0xAA] == 0) {
                 unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
-                g_widgetMgr.m_w0D80.Func_D5DA0(*d | 4, 3);
+                g_widgetMgr.m_w0D80.SetPrompts(*d | 4, 3);
             } else {
                 unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
-                g_widgetMgr.m_w0D80.Func_D5DA0(*d & ~4ULL, 3);
+                g_widgetMgr.m_w0D80.SetPrompts(*d & ~4ULL, 3);
             }
             return;
         }
@@ -235,8 +235,8 @@ void CB3CreateAccount1MenuPage::Slot0()
                 s->state = 1;
                 if (g_widgetMgr.m_w0AC4.m_active)
                     g_widgetMgr.m_w0AC4.Release();
-                w.Func_CDDD0(true, 0);
-                w.Func_D0120(0x280);
+                w.Show(true, 0);
+                w.SetAllowableCharacters(0x280);
                 w.SetTextUtf8(s->account->name, false);
                 *(int *)&w.m_320C[0] = 0x11;
                 return;
@@ -244,8 +244,8 @@ void CB3CreateAccount1MenuPage::Slot0()
                 s->state = 1;
                 if (g_widgetMgr.m_w0AC4.m_active)
                     g_widgetMgr.m_w0AC4.Release();
-                w.Func_CDDD0(true, 0);
-                w.Func_D0120(0xC43);
+                w.Show(true, 0);
+                w.SetAllowableCharacters(0xC43);
                 g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = true;
                 w.SetTextUtf8(s->account->password, false);
                 *(int *)&w.m_320C[0] = 0x11;
@@ -254,8 +254,8 @@ void CB3CreateAccount1MenuPage::Slot0()
                 s->state = 1;
                 if (g_widgetMgr.m_w0AC4.m_active)
                     g_widgetMgr.m_w0AC4.Release();
-                w.Func_CDDD0(true, 0);
-                w.Func_D0120(0xC43);
+                w.Show(true, 0);
+                w.SetAllowableCharacters(0xC43);
                 g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = true;
                 w.SetTextUtf8(s->confirm, false);
                 *(int *)&w.m_320C[0] = 0x11;
@@ -264,8 +264,8 @@ void CB3CreateAccount1MenuPage::Slot0()
                 s->state = 1;
                 if (g_widgetMgr.m_w0AC4.m_active)
                     g_widgetMgr.m_w0AC4.Release();
-                w.Func_CDDD0(true, 0);
-                w.Func_D0120(0x281);
+                w.Show(true, 0);
+                w.SetAllowableCharacters(0x281);
                 w.SetTextUtf8(s->account->email, false);
                 return;
             case 4:
@@ -309,27 +309,27 @@ void CB3CreateAccount1MenuPage::Slot0()
         return;
     case 1: {
         if (g_game.input.MenuLeft(0)) {
-            w.Func_CE080();
+            w.SelectNextLeft();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuRight(0)) {
-            w.Func_CE140();
+            w.SelectNextRight();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuUp(0)) {
-            w.Func_CE200();
+            w.SelectNextUp();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuDown(0)) {
-            w.Func_CE250();
+            w.SelectNextDown();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            w.Func_CF2E0(w.m_page);
+            w.PressKey(w.m_page);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -399,7 +399,7 @@ void CB3CreateAccount1MenuPage::Slot0()
             g_netSession.m_lobby.m_busy = false;
             g_netSession.m_lobby.m_aborted = true;
             s->state = 2;
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
             const unsigned short **strings = g_textBank->strings;
             const unsigned short *text = strings[g_netSession.ErrorTextId(code)];
             const unsigned short *button1 = 0;
@@ -416,11 +416,11 @@ void CB3CreateAccount1MenuPage::Slot0()
     }
 }
 
-// FUNCTION: 0x0008e8d0 ?Func_8E8D0@CB3CreateAccount1MenuPage@@
+// FUNCTION: 0x0008e8d0 ?OnKeyboardDone@CB3CreateAccount1MenuPage@@
 // The typed text was accepted: stores it in the field the form is on (0 name, 1 password, 2 its
 // confirmation, 3 e-mail) and checks it. A bad entry shows a message; otherwise the form can go on.
 // Every error must end in its own check and return.
-void CB3CreateAccount1MenuPage::Func_8E8D0()
+void CB3CreateAccount1MenuPage::OnKeyboardDone()
 {
     SEaFormView *s = (SEaFormView *)this;
     if (s->state != 1)
@@ -517,7 +517,7 @@ void CB3CreateAccount1MenuPage::Func_8E8D0()
     }
 ok:
     s->state = 0;
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_widgetMgr.m_w0F40.Show(false, 0);
     g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());       // CheckForm, written out
 }
 
@@ -526,7 +526,7 @@ void CB3CreateAccount1MenuPage::FinishForm()
 {
     if (m_state == 1) {
         m_state = 0;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
         g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());
     }

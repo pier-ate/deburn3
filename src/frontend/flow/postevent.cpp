@@ -100,7 +100,7 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
         ((CB3ChampionshipChallenge *)&g_game.series)->CB3ChampionshipChallenge::Slot5();
         return;
     }
-    g_menuFlow.SetState(kState_018, 0);
+    g_menuFlow.SetState(kMenuStateLoading, 0);
     g_initialMenuState = 0x94413E09C8514CA1ui64;
     if (g_game.mode == 5) {
         g_game.thing = &g_frontEnd;
@@ -118,7 +118,7 @@ static __forceinline void FlowEndSequence()
             return;
         }
     }
-    g_menuFlow.SetState(kState_018, 0);
+    g_menuFlow.SetState(kMenuStateLoading, 0);
     g_game.state = 7;
     g_raceOver = false;
 }
@@ -136,7 +136,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
         if (m_1c) {
             switch (b) {
             case 11:
-                g_menuFlow.SetState(kState_018, 0);
+                g_menuFlow.SetState(kMenuStateLoading, 0);
                 g_initialMenuState = 0x94413E09C8514CA1ui64;
                 g_game.Set2f0(&g_frontEnd);
                 break;
@@ -182,7 +182,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                 if (list->pos != 0) {
                     list->pos--;
                 } else if (g_frontEndRequest.m_D4) {
-                    g_menuFlow.SetState(kState_228, 0);
+                    g_menuFlow.SetState(kMenuStateReplay, 0);
                     return;
                 }
                 FlowStepB(self, false, m_18[list->pos]);

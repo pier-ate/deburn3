@@ -40,13 +40,13 @@
 __declspec(noinline) void FlowPickNext()
 {
     if (g_frontEndRequest.m_inSeries) {
-        g_menuFlow.SetState(kState_260, 0);
+        g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
     } else if (g_frontEndRequest.m_online) {
-        g_menuFlow.SetState(kState_630, 0);
+        g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
     } else if (!g_frontEndRequest.m_twoPlayers && !g_frontEndRequest.m_teams && !g_frontEndRequest.m_crashParty) {
-        g_menuFlow.SetState(kState_260, 0);
+        g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
     } else {
-        g_menuFlow.SetState(kState_100, 0x3D);
+        g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0x3D);
     }
 }
 
@@ -81,7 +81,7 @@ static __forceinline void OpenSaveFlows()
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x108, 3);
     g_memCardMaster.SetState(kFlowMasterIdle, 0);
     g_memCardSlave.SetState(kFlowSlaveIdle, 0);
 }
@@ -96,7 +96,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case 2:
             if (g_fe_4D423D) {
-                g_menuFlow.SetState(kState_368, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 0);
                 return;
             }
             FlowPickNext();
@@ -133,7 +133,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
             }
             return;
         case 0x2E:
-            g_flowSaveScr.Func_70400(0x2E);
+            g_flowSaveScr.OnSaveEvent(0x2E);
             return;
         case 0x32:
             switch (g_flowSaveScrState) {
@@ -155,34 +155,34 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
             }
             break;
         case 0x35:
-            g_flowSaveScr.Func_70400(0x35);
+            g_flowSaveScr.OnSaveEvent(0x35);
             return;
         case 0x34:
-            g_flowSaveScr.Func_70400(0x34);
+            g_flowSaveScr.OnSaveEvent(0x34);
             return;
         case 0x36:
-            g_flowSaveScr.Func_70400(0x36);
+            g_flowSaveScr.OnSaveEvent(0x36);
             return;
         case 0x37:
-            g_flowSaveScr.Func_70400(0x37);
+            g_flowSaveScr.OnSaveEvent(0x37);
             return;
         case 0x38:
-            g_flowSaveScr.Func_70400(0x38);
+            g_flowSaveScr.OnSaveEvent(0x38);
             return;
         case 0x39:
-            g_flowSaveScr.Func_70400(0x39);
+            g_flowSaveScr.OnSaveEvent(0x39);
             return;
         case 0x3C:
-            g_flowSaveScr.Func_70400(0x3C);
+            g_flowSaveScr.OnSaveEvent(0x3C);
             return;
         case 0x3B:
-            g_flowSaveScr.Func_70400(0x3B);
+            g_flowSaveScr.OnSaveEvent(0x3B);
             return;
         case 0x2F:
-            g_flowSaveScr.Func_70400(0x2F);
+            g_flowSaveScr.OnSaveEvent(0x2F);
             return;
         case 0x3A:
-            g_flowSaveScr.Func_70400(0x3A);
+            g_flowSaveScr.OnSaveEvent(0x3A);
             return;
         }
         return;
@@ -196,7 +196,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
         if (!g_frontEndRequest.m_countsForProfile && !g_frontEndRequest.m_newRecord)
             FlowPickNext();
         else if (g_gameMode == 4)
-            g_menuFlow.SetState(kState_0C0, 0);
+            g_menuFlow.SetState(kMenuStateMainMenu, 0);
         else
             g_flowSaveScr.Activate();
         return;

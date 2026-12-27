@@ -15,13 +15,13 @@ void *volatile g_escape;
 
 // Globals owned by other TUs; the game writes them elsewhere.
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 // g_musicRandom: defined in src/audio/musicstream.cpp (tools/datadefs.py)
 struct SStreamGroupLevel { float master; float volume; };
 SStreamGroupLevel g_streamGroupLevels[16];      // g_musicVolumeScale is its [13].volume
-void *volatile harness_escape[] = {&g_statusTable.m_lock1F.busy, 
-    &g_statusTable.mode, &g_musicRandom, &g_musicVolumeScale, &g_fileDevice, &g_musicPlayer};
+void *volatile harness_escape[] = {&g_memoryManager.m_lock1F.busy, 
+    &g_memoryManager.mode, &g_musicRandom, &g_musicVolumeScale, &g_fileDevice, &g_musicPlayer};
 
 // XDK (dsound.lib / xapilib.lib): standard conventions, outside LTCG. Pointer arguments escape and
 // out-buffers are written.

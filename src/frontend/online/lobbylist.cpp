@@ -90,7 +90,7 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
         g_widgetMgr.m_w0D08.SetHelp(help, krPopupTop, &help->list, 1);
         g_widgetMgr.m_w0A7C.Refresh();
         g_widgetMgr.m_w5D60.Show();
-        g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x145, 3);
         m_state = 1;
         m_count = 0;
         CFeListPos *list = (CFeListPos *)&m_pos;
@@ -168,7 +168,7 @@ static __forceinline void OnlineListLobbyFailed(CB3OnlineLobbySelectPage *s)
 {
     s->m_state = 3;
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
     g_netSession.m_lobby.m_aborted = true;
@@ -205,7 +205,7 @@ void CB3OnlineLobbySelectPage::Slot0()
             if (m_count == 0) {
                 m_state = 3;
                 if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0x74], 0, false);
             }
             break;
@@ -296,8 +296,8 @@ void CB3OnlineLobbySelectPage::Slot0()
                 }
             } else {
                 m_state = 1;
-                g_widgetMgr.m_w0E70.Func_CCC90();
-                g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
+                g_widgetMgr.m_w0E70.DoRelease();
+                g_widgetMgr.m_w0D80.Prepare(0x145, 3);
             }
         }
         break;

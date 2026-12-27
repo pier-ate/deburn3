@@ -1,4 +1,4 @@
-// Stand-ins for src/frontend/online/eatos.cpp's Func_90C50 (p366_fron): real UnicodeToUtf8 / WStrNCpy bodies.
+// Stand-ins for src/frontend/online/eatos.cpp's OnKeyboardDone (p366_fron): real UnicodeToUtf8 / WStrNCpy bodies.
 // Utf8ToUnicode (0x1B2C60) is a stand-in in eatos.drv.cpp (dst=EAX, src=EDX, size on the stack).
 #define Utf8ToUnicode Utf8ToUnicode_real
 #include "../../../src/cg1/string/unicode.cpp"

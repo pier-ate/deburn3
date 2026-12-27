@@ -163,7 +163,7 @@ void CB3OfflineLapEliminatorLogic::V26(CRacer *racer)
             }
         }
         if (count == 1)
-            Func_24F10(g_raceState.racers[best]);
+            EliminateRacer(g_raceState.racers[best]);
         if (racer->progress.kind == 0)
             g_sfx.Play(g_sfx.m_channelA, 0x5A48FEB638600000ui64, 0.75f, 1.0f, false, 0.0f);
     }
@@ -183,7 +183,7 @@ bool CB3OfflineLapEliminatorLogic::V33(int id)
 // FUNCTION: 0x00024f10
 // Puts a racer out of the race: it gets the next number (m_4c), retires, and its car is thrown off the road. The other players
 // see a message with the number of racers left.
-void CB3OfflineLapEliminatorLogic::Func_24F10(CRacer *finisher)
+void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
 {
     *(short *)((char *)finisher + 0x10D2) = (short)++m_4c;
     finisher->Retire(2);
@@ -198,8 +198,8 @@ void CB3OfflineLapEliminatorLogic::Func_24F10(CRacer *finisher)
     int slot = finisher->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
     if (!*((char *)finisher + 0x18FA)) {
-        Func_10DCA0(g_64ACE8, car, slot, 0, 0);
-        car->Func_125100(10, 0.4f, *(char **)((char *)car + 0x204) + 0x10);
+        StartCrashOfRaceCar(g_64ACE8, car, slot, 0, 0);
+        car->FireAirRamWithDirection(10, 0.4f, *(char **)((char *)car + 0x204) + 0x10);
         *(unsigned char *)(*(char **)((char *)car + 0xCC4) + 0x1015) |= 0x18;
     }
     if (finisher->progress.kind == 0)

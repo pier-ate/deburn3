@@ -157,7 +157,7 @@ bool CB3OnlineSignInPage::Activate()
     g_feFade.m_strings.m_next += 0x200;
     view->m_370 = buffer;
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     const unsigned short *help = g_textBank->strings[0xA5];
     g_fe_46889C.list.pos = 0;
@@ -252,13 +252,13 @@ void CB3OnlineSignInPage::Func_B3340()
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
     m_110 = 1;
     if (g_widgetMgr.m_w0C8C.m_active) {
-        g_widgetMgr.m_w0C8C.Func_E3980();
+        g_widgetMgr.m_w0C8C.DoRelease();
     }
     if (g_widgetMgr.m_w0B9C.m_active) {
         g_widgetMgr.m_w0B9C.Release();
     }
     if (g_widgetMgr.m_w0E70.m_active) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     }
     XlUserRefT *ref = (XlUserRefT *) RawAt < void * > (&g_netSession, 0x9344);
     if (XlUserGetState(ref) != 3) {
@@ -306,7 +306,7 @@ void CB3OnlineSignInPage::Func_B34F0()
     CSignInListView *v = (CSignInListView *)this;
     SXlUserList *users = &v->m_users;
     if (!g_xnetLink.UpdateUsers(users)) {
-        g_widgetMgr.m_w0C8C.Func_E3980();
+        g_widgetMgr.m_w0C8C.DoRelease();
         int n = users->m_count;
         if (n > 0) {
             v->m_list.pos = 2;
@@ -416,7 +416,7 @@ static __forceinline void WaitTextBoxOffset()
 void OnlineEnterWait()
 {
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.m_active = false;
         g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
@@ -451,7 +451,7 @@ void OnlineEnterWait()
         g_widgetMgr.m_w0A98.Release();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
     if (g_widgetMgr.m_w0C8C.m_active)
-        g_widgetMgr.m_w0C8C.Func_E3980();
+        g_widgetMgr.m_w0C8C.DoRelease();
     if (g_widgetMgr.m_w7634.m_active) {
         g_feFade.m_texDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
         g_widgetMgr.m_w7634.m_panel = 0;
@@ -462,7 +462,7 @@ void OnlineEnterWait()
         CFeWidget *w = &g_widgetMgr.m_w0D80;
         w->Release();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0, 0);
+    g_widgetMgr.m_w0D80.Prepare(0, 0);
 }
 
 // Per message group: the text id and the prompt kind (0x003EB0D0, 8 bytes each).
@@ -499,7 +499,7 @@ void CB3OnlineSignInPage::PollUserState()
         }
         const unsigned short *text = g_textBank->strings[g_onlineMessages[m_114].textId];
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         int prompt = g_onlineMessages[m_114].prompt;
         if (prompt == 9)
             g_widgetMgr.m_w0E70.SetPromptTexts(prompt, text, g_textBank->strings[0x8B],
@@ -612,7 +612,7 @@ __declspec(noinline) void CB3OnlineSignInPage::Func_B3E70()
     s.name = view->m_texts[view->m_374];
     WStrFormat(buffer, format, s.name ? s.name : s.empty, 0, 0, 0);
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     if (g_widgetMgr.m_w0A98.m_active)
         g_widgetMgr.m_w0A98.Release();
     g_widgetMgr.m_w0A98.SetText(0xE, title);
@@ -652,7 +652,7 @@ __declspec(noinline) void CB3OnlineSignInPage::Func_B3E70()
     g_widgetMgr.m_w7634.Init();
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(1, 0);
+    g_widgetMgr.m_w0D80.Prepare(1, 0);
     g_widgetMgr.m_w0D08.SetText(title, true, false, 80.0f);
     strcpy(m_passcode, "0000");
     m_38c = 0;
@@ -716,7 +716,7 @@ void CB3OnlineSignInPage::Func_B4350()
         if (count != 4)
             goto back;
         g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x4001, 0);
+        g_widgetMgr.m_w0D80.Prepare(0x4001, 0);
     }
     if (count == 4 && g_game.input.MenuAccept(0)) {
         g_xnetLink.Func_1B6750((char *)this + 0x384);
@@ -729,7 +729,7 @@ back:
         if (count > 0) {
             if (count == 4) {
                 g_widgetMgr.m_w0D80.Release();
-                g_widgetMgr.m_w0D80.Func_D4700(1, 0);
+                g_widgetMgr.m_w0D80.Prepare(1, 0);
             }
             count--;
             ((char *)this + 0x384)[count] = 0;
@@ -771,7 +771,7 @@ void CB3OnlineSignInPage::Func_B44D0()
 void OnlineShowBackPrompt()
 {
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0x86], 5, false);
 }
 

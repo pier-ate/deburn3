@@ -265,7 +265,7 @@ bool AddContactTri(CMeshItem *item, CB3CollidingBody *car)
 
 // FUNCTION: 0x0010a960
 // Stops the car: no speed, spin or forces; it faces where its matrix does.
-void Func_10A960(CPlayerCar *car)
+void StopImmediately(CPlayerCar *car)
 {
     car->m_D0 = CVec4(_mm_setzero_ps());
     car->m_E0 = CVec4(_mm_setzero_ps());

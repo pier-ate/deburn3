@@ -54,10 +54,10 @@ bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[2] = m_numPlayers; g_ssSi
 void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
 bool NetAllPlayersFinished() { g_ssClob(); g_ssSink[25] = 1; return g_ssSink[26] != 0; }
 // 0xCCC90 (this=ECX), 0xCD190 (this=EAX, text=EDX), 0x8A700 (three stack arguments, ret 0xC).
-void CB3MessageBoxComponent::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[27] = 1; }
+void CB3MessageBoxComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[27] = 1; }
 static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkText);
-void CB3MessageBoxComponent::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
+void CB3MessageBoxComponent::SetText(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 {
     CONV_STACK(dst); CONV_STACK(textId); CONV_STACK(value);
@@ -82,7 +82,7 @@ void MarkPlayersPending2() { g_ssClob(); }
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC (aligned frame).
 static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -101,11 +101,11 @@ void __stdcall Func_E9C50(CB3PostEventComponent *w)
     g_ssSink[4] = (int)w;
 }
 // 0xE6780 / 0xE6B70 / 0xE59A0: this=EAX, calls out.
-bool Func_E6780(CB3PostEventComponent *w) { g_ssSink[5] = (int)w; g_ssClob(); return true; }
-bool Func_E6B70(CB3PostEventComponent *w) { g_ssSink[6] = (int)w; g_ssClob2(); return true; }
-bool Func_E59A0(CB3PostEventComponent *w) { g_ssSink[7] = (int)w + 1; g_ssClob(); return true; }
+bool ShowRaceResults(CB3PostEventComponent *w) { g_ssSink[5] = (int)w; g_ssClob(); return true; }
+bool ShowTotalWins(CB3PostEventComponent *w) { g_ssSink[6] = (int)w; g_ssClob2(); return true; }
+bool ShowResultStandings(CB3PostEventComponent *w) { g_ssSink[7] = (int)w + 1; g_ssClob(); return true; }
 // 0xE54F0: this=EDI (used twice after the opaque call).
-bool CB3PostEventComponent::Func_E54F0()
+bool CB3PostEventComponent::PrepareSeriesStandings()
 {
     CB3PostEventComponent *w = this;
     volatile int *p = &g_ssSink[g_ssSink[20]];
@@ -128,7 +128,7 @@ void Func_61F20(char *table)
     g_ssSink[11] = table[0xD5];
 }
 // 0xC8A60: value=EBX, this=ESI.
-void Func_C8A60(int value, CB3HeadingComponent *w)
+void ShowWinnerCaption(int value, CB3HeadingComponent *w)
 {
     __asm xor edi, edi
     SS_ALIGNED_FRAME();
@@ -277,18 +277,18 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     Func_88170(v);
     Func_88230(MaskViewArg(v));
     { static CB3PostEventPage *volatile s_vp = &g_screenMgr.m_s0D28; s_vp->Slot0(); }   // esc675: vtable-only (0x87DE0)
-    v->Func_887C0();
-    v->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);
+    v->UpdateAutoLeave();
+    v->UpdateInput(&g_onlinePlayers[g_onlineActivePlayer]);
     v->Func_88490(&g_onlinePlayers[g_onlineActivePlayer]);
     v->PromptCountdown();
     CScreenItemI14 *s = &g_screenA4;
     s->Slot0();
     s->Slot2(0);
-    Func_88890(0x220000, &g_screenA4);
+    PrepareResultsPage(0x220000, &g_screenA4);
 }
 
 
-// --- 0x88890 (Func_88890) callees ---
+// --- 0x88890 (PrepareResultsPage) callees ---
 // 0x89FE0 Open: this=EAX, flags on the stack, ret 4.
 bool CB3OnlineCrashResultsPage::Open(unsigned flags)
 {

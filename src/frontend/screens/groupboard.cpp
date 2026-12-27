@@ -107,7 +107,7 @@ void CB3RoadRageResultsPage::Slot2(int arg)
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
     bool flag;
     if (g_widgetMgr.m_w49D0.m_active) {
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
         BoardShow(this);
         flag = true;
     } else {
@@ -324,7 +324,7 @@ void __stdcall BoardShow(CB3RoadRageResultsPage *screen)
         CVec2 anchor(x0, y0);
         g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &pivot, false, g_fe_56D810, g_fe_467738);
     }
-    g_widgetMgr.m_w49D0.Func_ED6C0();
+    g_widgetMgr.m_w49D0.FitToText();
     BoardApply(true);
 }
 
@@ -506,7 +506,7 @@ void __stdcall BoardApply(bool flag)
         }
     }
     if (flag)
-        g_widgetMgr.m_w49D0.Func_ED6C0();
+        g_widgetMgr.m_w49D0.FitToText();
 }
 
 // FUNCTION: 0x0008c670

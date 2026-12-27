@@ -29,14 +29,14 @@ extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
 
-// Globals of Func_B08A0 (0xB08A0).
+// Globals of SetupTableData (0xB08A0).
 static volatile float g_onlF;
 static __declspec(noinline) void OnlIntBusy() { g_onlSink[7]++; }
 float g_fe_56F484; float g_fe_56F474; float g_fe_56F42C; float g_fe_56F41C; float g_fe_56F404; 
 void *volatile g_escapeB08A0[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14), &g_fe_56F484,
                                    &g_fe_56F42C, &g_fe_56F41C, &g_fe_56F404, &g_fe_56F474 };
-// 0xED140 CB3TableComponent::Func_ED140: this=ECX; calls out.
-void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
+// 0xED140 CB3TableComponent::DoRelease: this=ECX; calls out.
+void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 // 0xECA20 CB3TableComponent::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
 bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
 {
@@ -58,9 +58,9 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
     g_onlClob();
     return true;
 }
-// 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out; realigns the frame.
-void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[9] = 1; g_onlClob(); }
-// Globals of Func_B1EA0 (0xB1EA0): the list widget at 0x554940.
+// 0xED6C0 CB3TableComponent::FitToText: this on the stack (ret 4), calls out; realigns the frame.
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[9] = 1; g_onlClob(); }
+// Globals of SetupRankingData (0xB1EA0): the list widget at 0x554940.
 
 void *volatile g_escapeB06F0[] = { &g_buddyClient };
 CB3OnlineRecordsDisplayMenuPage g_screen;
@@ -91,8 +91,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CScreen *vs = &g_screen;
     vs->Slot0();
     g_screen.PollBack();
-    g_screen.Func_B0D20();
-    g_screen.Func_B06F0();
+    g_screen.RequestOwnRank();
+    g_screen.OpenMenu();
     static UTF16 s_rankText[64];
     FormatRankField(g_screen.m_phase, s_rankText, g_screen.m_name[0]);
 }

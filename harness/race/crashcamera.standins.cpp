@@ -42,14 +42,14 @@ bool CB3Game::IsCrashMode()
 }
 
 // 0x162440: plain cdecl, two stack args.
-bool Func_162440(const CVec4 &p, int v)
+bool IsCameraInVehicle(const CVec4 &p, int v)
 {
     g_sink2 = (int)&p;
     g_sink2 = v;
     g_fp();
     return g_sink2 != 0;
 }
-PIN_FUNC(Func_162440);
+PIN_FUNC(IsCameraInVehicle);
 
 // 0x175570 KeyLookup: the real body, crashcamera.keylookup.cpp (g3; the pinned KeyLookupP / KeyLookup stand-ins are gone).
 
@@ -268,7 +268,7 @@ void CSphereQueryTree::Query(const CVec4 *query, SphereQueryFn fn, void *ctx)
 // 0x1AF280 BuildFrustumPlanes: cam=ECX, offset=EDX, out/window/near/far on the stack (caller-pop).
 #include "cg1/frustum.h"
 // esc677: the real body, from crashcamera.geometry.cpp (harness/cg1/math/geometry_real.h). The esc314 stand-in
-// (a pinned __fastcall sink for cam=ECX / window=EDX, g_fp(), four float stores) left Func_166DA0 at 31; the
+// (a pinned __fastcall sink for cam=ECX / window=EDX, g_fp(), four float stores) left ShotWeight at 31; the
 // real callee gives its ltcgfull score.
 
 // 0x1645A0: decompiled in crashcamera.cpp (mvploop77).

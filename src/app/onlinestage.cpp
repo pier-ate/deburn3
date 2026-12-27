@@ -80,9 +80,9 @@ void CB3OnlineStage::Reset()
 bool CB3OnlineStage::Start()
 {
     bool started = false;
-    if (g_statusTable.m_modeHold <= 0) {
-        if (g_statusTable.mode != 1)
-            g_statusTable.mode = 1;
+    if (g_memoryManager.m_modeHold <= 0) {
+        if (g_memoryManager.mode != 1)
+            g_memoryManager.mode = 1;
         if (!CTaskLink::Start())
             return false;
         started = true;
@@ -247,7 +247,7 @@ void CB3OnlineStage::Stop()
     step = 0x18;
     g_race2E1F0 = 1;
     FeBuddyLogin(&g_buddyClient);
-    g_statusTable.m_modeHold = 2;
+    g_memoryManager.m_modeHold = 2;
 }
 
 // FUNCTION: 0x0001af20

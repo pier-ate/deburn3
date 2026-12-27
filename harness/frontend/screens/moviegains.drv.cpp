@@ -97,7 +97,7 @@ PIN_FUNC(AudioEndFrame);
 // 0x158A60 FindCarIndex: cdecl, CgsID on the stack.
 int FindCarIndex(CgsID id) { g_ssSink[20] = (int)id; g_ssClob(); return g_ssSink[21]; }
 // 0xBFCB0: this=EBX, flash=AL, m90=CL.
-bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
+bool CB3CarViewComponent::Prepare(bool flash, char m90)
 {
     g_ssSink[22] = flash;
     g_ssSink[23] = m90;

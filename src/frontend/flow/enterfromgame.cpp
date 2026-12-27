@@ -12,10 +12,10 @@ void CB3MenuFlowFSM::EnterFromGame()
     if (g_noFrontEndReturn) {
         if (g_fe_463AF0 == 3) {
             if (g_game.IsCrashMode())
-                SetState(kState_240, 0);
+                SetState(kMenuStatePostEvent, 0);
             else
-                SetState(kState_228, 0);
+                SetState(kMenuStateReplay, 0);
         }
     } else
-        SetState(kState_030, 0);
+        SetState(kMenuStateGame, 0);
 }

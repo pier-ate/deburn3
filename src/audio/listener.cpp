@@ -114,9 +114,9 @@ public:
 static const CgsID kFlowIdA = 0xBA38E6DCF8C737FFui64;           // "S_PCINTRO___"
 static const CgsID kFlowIdB = 0xBA38E82B9CC11F7Fui64;           // "S_PCREPLAY__"
 static const CgsID kFlowIdC = 0xBA38E7C8878337FFui64;           // "S_PCOUTRO___"
-static const CgsID kFlowIdD = 0xBA38E5FB73BF9888ui64;           // "S_PCCRASHMOD"
-static const CgsID kFlowIdE = 0xBA38E5FB73BFF1FFui64;           // "S_PCCRASH___"
-static const CgsID kFlowIdNone = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_"
+static const CgsID kCameraStateCrashMode = 0xBA38E5FB73BF9888ui64;           // "S_PCCRASHMOD"
+static const CgsID kCameraStateCrash = 0xBA38E5FB73BFF1FFui64;           // "S_PCCRASH___"
+static const CgsID kNoStateId = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_"
 
 // TODO(header): CB3PlayerCameraManager's pose, inside m_context (+0x250): the orientation quaternion and the
 // position of the flow camera.
@@ -135,15 +135,15 @@ void CB3SoundListener::Update()
     CgsID id;
     bool pose = false;
     if (!state) {
-        id = kFlowIdNone;
+        id = kNoStateId;
     } else {
         id = state->m_id;
         if (id == kFlowIdA || id == kFlowIdB || id == kFlowIdC)
             pose = true;
-        else if (id == kFlowIdD) {
+        else if (id == kCameraStateCrashMode) {
             if (g_game.IsCrashMode())
                 pose = true;
-        } else if (id == kFlowIdE)
+        } else if (id == kCameraStateCrash)
             pose = true;
     }
     CVec4 pos;

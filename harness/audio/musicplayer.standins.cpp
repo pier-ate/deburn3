@@ -46,7 +46,7 @@ void CAudioStreamPool::Free(CAudioStream *stream)
 void CMusicStream::Resume() { g_mpSink = m_state; g_mpFp(); }
 
 extern const char *g_awdName;  extern const char *g_awdDir;
-extern const CgsID kMusicCueSoundId;
+extern const CgsID kIdentSound;
 void *volatile harness_escape_awd[] = { 0 };
 
 // 0x1C9C80: this, name, flags and size on the stack, ret 0x10.

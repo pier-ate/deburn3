@@ -47,7 +47,7 @@ void FeDrawCellText(CVec2 *, int n, CFeStyledCell *) { g_onlCellSink = n; g_onlC
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
-void CB3ChatDisplayComponent::Func_C1970(int mode) { CONV_STACK(mode); g_onlSink[15] = m_layer + mode; g_onlClob(); }
+void CB3ChatDisplayComponent::Prepare(int mode) { CONV_STACK(mode); g_onlSink[15] = m_layer + mode; g_onlClob(); }
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); g_onlSink[16] = 1; return true; }
 // 0x9F790: the lobby's buddy callback (its address is stored).
@@ -58,11 +58,11 @@ void CB3OnScreenKeyboardComponent::SelectPage2() { g_onlSink[24] = (int)this; g_
 void CB3OnScreenKeyboardComponent::SelectPage3() { g_onlSink[25] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::SelectPage4() { g_onlSink[28] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::Func_CDF80() { g_onlSink[29] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::Func_CE080() { g_onlSink[0] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::Func_CE140() { g_onlSink[1] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::Func_CE200() { g_onlSink[2] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::Func_CE250() { g_onlSink[3] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
+void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_onlSink[0] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::SelectNextRight() { g_onlSink[1] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::SelectNextUp() { g_onlSink[2] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::SelectNextDown() { g_onlSink[3] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
 {
     CONV_STACK(page);
     g_onlSink[4] = (int)this;
@@ -116,7 +116,7 @@ void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
     CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
-    g_widgetMgr.m_w0D80.Func_D4700((unsigned)n, 3);
+    g_widgetMgr.m_w0D80.Prepare((unsigned)n, 3);
     FeSetPrompt(2, g_textBank->strings[n], 0, false);       // another of SetPromptTexts's callers
     menu->PollLeavePrompt();
     menu->PollPrompt6();
@@ -134,10 +134,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     s->Slot0();
     menu->ResetMenu();
     menu->RestoreState();
-    menu->Func_A7D50();
+    menu->OnKeyboardDone();
     menu->UpdateMenu();
     menu->Func_A84A0();
-    menu->Func_A9120();         // 0xA718D (Slot0 state 5)
+    menu->UpdateSendingMail();         // 0xA718D (Slot0 state 5)
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
     ALIGN_TAKE((g_alignTaken = (void *)&OnlinePromptCallbackA, g_alignTaken = (void *)&OnlinePromptCallbackB));
 }

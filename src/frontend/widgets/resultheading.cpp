@@ -111,9 +111,9 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 #include "core/vec4init.h"
 extern CVec4F g_fe_4A32C0;              // 0x004A32C0 invisible, the colour at the start
 
-// FUNCTION: 0x000c4170 ?Func_C4170@CB3EventFinishedComponent@@QAE_NXZ
+// FUNCTION: 0x000c4170 ?Prepare@CB3EventFinishedComponent@@QAE_NXZ
 // Opens the heading with the texts of g_frontEndRequest: m_heading and, below it, m_caption (either may be missing).
-bool CB3EventFinishedComponent::Func_C4170()
+bool CB3EventFinishedComponent::Prepare()
 {
     m_active = true;
     m_0B = false;

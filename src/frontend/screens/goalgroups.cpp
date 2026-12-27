@@ -118,7 +118,7 @@ void CB3MyBurnoutRewardsTrophiesPage::Slot0()
             int promptIcon = 0x101;
             if (AllGoalsMet())
                 promptIcon = 0x111;
-            g_widgetMgr.m_w0D80.Func_D5DA0(PromptMask(promptIcon, 0), 3);
+            g_widgetMgr.m_w0D80.SetPrompts(PromptMask(promptIcon, 0), 3);
             return;
         }
         g_feFade.m_startFlag = false;

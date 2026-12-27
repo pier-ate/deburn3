@@ -68,7 +68,7 @@ void CNetSession::Func_FE5C0()
 
 // 0x109BB0: this=EAX.
 // esc35: the game body contains asm (src/vehicle/rigidbody.cpp) but ASM_OPAQUE() here costs 0x11FC60/0x11A020 one point each: left transparent
-void CVehicle::Func_109BB0()
+void CVehicle::SetRealisticMomentsOfInertia()
 {
     g_s = (int)this;
     g_clob(0);

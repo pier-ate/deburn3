@@ -22,12 +22,12 @@ public:
     void PollPrompt6();                 // 0xA93B0 (this on the stack, ret 4): state 6
     void LeaveState();                  // 0xA7FA0 (this ESI)
     void RestoreState();                // 0xA7F50 (this EAX)
-    void Func_A7D50();                  // 0xA7D50 (this EAX): called by CB3OnlineOpenLobbyState's result handler
+    void OnKeyboardDone();                  // 0xA7D50 (this EAX): called by CB3OnlineOpenLobbyState's result handler
     void UpdateMenu();                  // 0xA71E0 (this EAX)
-    void Func_A7410();                  // 0xA7410 (this on the stack, ret 4)
+    void UpdateChat();                  // 0xA7410 (this on the stack, ret 4)
     void Func_A76D0();                  // 0xA76D0 (this EBX)
     void Func_A7A00();                  // 0xA7A00 (this EAX; 0xA7A00-0xA7D33)
-    void Func_A9120();                  // 0xA9120 (this on the stack, ret 4)
+    void UpdateSendingMail();                  // 0xA9120 (this on the stack, ret 4)
     void Func_A8F80();                  // 0xA8F80 (this EAX)
     void PollLobbyRequest();                  // 0xA8EA0 (no register arguments)
     void Func_A80F0();                  // 0xA80F0 (this EAX)

@@ -88,7 +88,7 @@ struct CImpulseBody
 // FUNCTION: 0x00106720
 // Collision impulse along normal at `point` for a closing velocity `vel`: out = normal * |-(e + 1) (n.vel) /
 // (1/m + n.((I^-1 (r x n)) x r))|, r = point - position. Must be `extern inline`.
-extern inline float __stdcall Func_106720(CImpulseBody *car, const CVec4 *normal, const CVec4 *point, const CVec4 *vel, float restitution, CVec4 *out)
+extern inline float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *normal, const CVec4 *point, const CVec4 *vel, float restitution, CVec4 *out)
 {
     __m128 normalV = normal->v;
     float closingSpeed = normal->Dot(*vel);
@@ -111,7 +111,7 @@ extern inline float __stdcall Func_106720(CImpulseBody *car, const CVec4 *normal
 // ---- 0x1068A0: resets one 0x4E0-byte slot record (the 0x40-entry array walked by 0x110280) ----
 // Sibling of ResetRumbleSlot (0x119F40, playercarrumble.cpp) with the +0x220 block set to the unit axes.
 struct CRumbleSlot;
-bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270
+bool __stdcall PrepareCollidingBody(CRumbleSlot *s);     // 0x00109270
 #include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
 struct CZero8 { int v[8]; void Clear() { v[0] = 0; v[1] = 0; v[2] = 0; v[3] = 0; v[4] = 0; v[5] = 0; v[6] = 0; v[7] = 0; } };
 struct CRumbleTable
@@ -153,7 +153,7 @@ typedef char CheckSize_RumbleSlotB[sizeof(CRumbleSlotB) == 0x4D0 ? 1 : -1];
 // Initialises a loose-part object: links it to the shared contact list, resets its transform to identity,
 // zeroes its state and points its box hull at the tables inside the object. The two blocks at +0x270 and +0x290 must
 // be cleared with memset.
-void Func_1068A0(CRumbleSlotB *slot)
+void ConstructBodyPart(CRumbleSlotB *slot)
 {
     slot->m_215 = 0;
     slot->m_204 = 0;
@@ -161,7 +161,7 @@ void Func_1068A0(CRumbleSlotB *slot)
     g_rumbleHead.m_0 = 0;
     g_rumbleHead.m_4 = g_rumblePoolA;
     g_rumbleHead.m_8 = g_rumblePoolB;
-    Func_109270((CRumbleSlot *)slot);
+    PrepareCollidingBody((CRumbleSlot *)slot);
     slot->m_215 = 7;
     slot->m_220 = g_vecX;
     slot->m_230 = g_vecY;
@@ -248,12 +248,12 @@ template <class T> static __forceinline void InitBoxHull(T *o)
 
 // FUNCTION: 0x001069c0
 // Binds a manager object to a car part (kind 0: wheel sphere, 1: damage-part box, 2: detached-part box):
-// sets up its owner, collision shape and extents, then computes its inertia (Func_109BB0).
+// sets up its owner, collision shape and extents, then computes its inertia (SetRealisticMomentsOfInertia).
 bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CMgrObj *obj)
 {
     CBindObj *bound = (CBindObj *)obj;
     CBindCar *owner = (CBindCar *)car;
-    Func_109270((CRumbleSlot *)bound);
+    PrepareCollidingBody((CRumbleSlot *)bound);
     bound->m_2b0 = owner;
     bound->m_2b8 = (short)part;
     bound->m_2ba = kind;
@@ -305,15 +305,15 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
         bound->m_1cc = bound->m_1d0.Length();
     }
     bound->m_1f0 = 260.0f;
-    ((CVehicle *)bound)->Func_109BB0();
+    ((CVehicle *)bound)->SetRealisticMomentsOfInertia();
     return true;
 }
 
-// FUNCTION: 0x00106d00 ?Func_106D00@CB3CollidingBody@@
+// FUNCTION: 0x00106d00 ?UpdateBodyPart@CB3CollidingBody@@
 // Per-frame physics step of a loose part (m_2BA: 0 = a wheel, 1 = a body part): adds quadratic air drag, damps the
 // spin or stops it when the part is slow, runs the rigid-body step, and moves a body part's matrix back from its
 // centre of mass to its own origin.
-void CB3CollidingBody::Func_106D00(float dt)
+void CB3CollidingBody::UpdateBodyPart(float dt)
 {
     if (Flag4D0()) {
         Flag4D0() = false;
@@ -337,7 +337,7 @@ void CB3CollidingBody::Func_106D00(float dt)
             m_E0 -= upComponent;
         }
     }
-    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109560(dt);   // the base's slot 0
+    ((CVehicleBaseView *)this)->CVehicleBaseView::Integrate(dt);   // the base's slot 0
     if (m_2BA == 1) {
         CVec4 offset;
         offset = TransformDirection(*m_matrix, m_260);
@@ -487,13 +487,13 @@ void CB3CollidingBody::Func_1072A0()
     g_rumbleHead.m_8 = g_rumblePoolB;
     if (m_2BA == 0) {
         CollectSurfaces();
-        Func_1073E0(this);
+        CollideWheelWithWorld(this);
         return;
     }
     if (m_2BA == 1)
         MoveByOffset(this);
     CollectSurfaces();
-    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109EA0();     // the base's slot 4
+    ((CVehicleBaseView *)this)->CVehicleBaseView::CollideWithWorld();     // the base's slot 4
 }
 
 // Componentwise |a| (the AbsVec helper of 0xFF090, expanded here).
@@ -567,7 +567,7 @@ struct CVtCarBody
 // FUNCTION: 0x001073e0
 // Sphere-vs-contact-triangle response: accumulates the touching triangles, then pushes the car out
 // and applies the impulse along the averaged normal.
-void __stdcall Func_1073E0(CB3CollidingBody *carIn)
+void __stdcall CollideWheelWithWorld(CB3CollidingBody *carIn)
 {
     CONV_STACK(carIn);
     CVtCarBody *car = (CVtCarBody *) carIn;
@@ -626,7 +626,7 @@ void __stdcall Func_1073E0(CB3CollidingBody *carIn)
         car->m_normal = sumN;
         CVec4 v;
         v = ((CPlayerCar *) car)->VelocityAt(&car->m_point);
-        float j = Func_106720((CImpulseBody *) car, &car->m_normal, &car->m_point, &v, car->m_restitution, &imp);
+        float j = ContactImpulse((CImpulseBody *) car, &car->m_normal, &car->m_point, &v, car->m_restitution, &imp);
         if (j > 0.0f) {
             ((CCarEntity *) car)->ApplyForce(imp, car->m_point);
             car->m_194 = j;
@@ -665,7 +665,7 @@ void CB3CollidingBody::SetFlagAndReset()
 // FUNCTION: 0x00107e90
 // Projects an oriented box onto `axis` and returns the covered interval [*outMin, *outMax].
 // The box must be read through the parameter itself, not through a local copy of the pointer, or 0x1084E0 changes.
-void Func_107E90(const CMatrix *box, const CVec4 *axis, float *outMin, float *outMax)
+void ProjectBox(const CMatrix *box, const CVec4 *axis, float *outMin, float *outMax)
 {
     CVec4 proj;
     proj.x = axis->Dot(((const CBoxView *)box)->m_axis[0]);
@@ -680,11 +680,11 @@ void Func_107E90(const CMatrix *box, const CVec4 *axis, float *outMin, float *ou
 
 // FUNCTION: 0x00107fd0
 // Whether `axis` separates the two boxes; if not, *overlap gets how far they overlap along it.
-bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap)
+bool IsSeparatingAxis(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap)
 {
     float a0, b1, b0, a1;
-    Func_107E90(a, axis, &a0, &a1);
-    Func_107E90(b, axis, &b0, &b1);
+    ProjectBox(a, axis, &a0, &a1);
+    ProjectBox(b, axis, &b0, &b1);
     if (a0 > b1 || b0 > a1)
         return true;
     *overlap = MinF(a1, b1) - MaxF(a0, b0);
@@ -704,7 +704,7 @@ struct COrientedBox
 // FUNCTION: 0x00108080
 // Returns the box corner on the far side of point_dir: the centre moved by each half extent against the
 // sign of point_dir's component along that axis.
-CVec4 Func_108080(const COrientedBox *box, const CVec4 *point_dir)
+CVec4 DeepestCorner(const COrientedBox *box, const CVec4 *point_dir)
 {
     CVec4 axis0, axis1, axis2, corner;
     axis0.v = box->m_axis[0].v;
@@ -807,14 +807,14 @@ struct CSatBox
 
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
 
-// FUNCTION: 0x001084e0 ?Func_1084E0@@
+// FUNCTION: 0x001084e0 ?BoxVsBox@@
 // Separating-axis test of box B (corners b, placed by matrix a) against box C (corners c, identity axes): the
 // three face axes of each (in the order 0, 2, 1) and the nine edge cross products (0x107FD0 per axis, any gap
 // returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
 // from C to B; the contact point is C's deepest corner (a B face), B's deepest corner (a C face) or the closest
 // point of the two edges, and *s1 gets the overlap. The 15 tests must be written out, and the x product of B's centre
 // must go through ScaleRow.
-bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
+bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
 {
     CVec4 p;                            // the middle of box B, then the contact point (must be one variable)
     CVec4 n;                            // the contact normal
@@ -842,7 +842,7 @@ bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *
     boxC.corner[1] = cc[1];
     boxC.extent = Vec4Sub(cc[0], cc[1]) * 0.5f;
 #define SAT_TEST(k) \
-    if (Func_107FD0(&axes[k], (const CMatrix *)&boxB, (const CMatrix *)&boxC, &overlap[k])) return false
+    if (IsSeparatingAxis(&axes[k], (const CMatrix *)&boxB, (const CMatrix *)&boxC, &overlap[k])) return false
 #define SAT_CROSS(k, i, j) axes[k] = Vec4Cross(boxB.axis[i], boxC.axis[j]); SAT_TEST(k)
     axes[0] = boxB.axis[0]; SAT_TEST(0);
     axes[1] = boxB.axis[2]; SAT_TEST(1);
@@ -878,7 +878,7 @@ bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *
     if (d.Dot(n) > 0.0f)
         n *= -1.0f;
     if (bi < 3) {
-        p = Func_108080((const COrientedBox *)&boxC, &(const CVec4 &)-n);
+        p = DeepestCorner((const COrientedBox *)&boxC, &(const CVec4 &)-n);
         {
             float deep = best;          // must be read once for both uses
             p.v = _mm_sub_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
@@ -889,7 +889,7 @@ bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *
         return true;
     }
     if (bi < 6) {
-        p = Func_108080((const COrientedBox *)&boxB, &n);
+        p = DeepestCorner((const COrientedBox *)&boxB, &n);
         {
             float deep = best;
             p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
@@ -909,7 +909,7 @@ bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *
         p = *Func_108240((const CBoxLimits *)&boxB, lim, &res, &n);
     }
     CVec4 q;
-    q = Func_108080((const COrientedBox *)&boxC, &(const CVec4 &)-n);
+    q = DeepestCorner((const COrientedBox *)&boxC, &(const CVec4 &)-n);
     m = Vec4Cross(n, boxC.axis[j]);
     float dd = boxB.axis[i].Dot(m);
     if (Abs(dd) < krEdgeEpsilon)
@@ -931,7 +931,7 @@ bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *
 // is expanded, but the transforms and the matrix product stay calls.
 static __forceinline bool SatTest(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir)
 {
-    return Func_1084E0(b, c, a, s1, pt, dir);
+    return BoxVsBox(b, c, a, s1, pt, dir);
 }
 #pragma inline_depth(1)
 // The address of a returned temporary.
@@ -939,7 +939,7 @@ static __forceinline bool SatTest(const CMatrix *a, const void *b, int c, const 
 // FUNCTION: 0x00108ef0
 // The box against box test (0x1084E0) for two bodies: first box B's matrix (m * a, B in C's space) is worked out, and
 // the contact point and normal are turned back to the world with p4.
-bool Func_108EF0(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
+bool BodiesTouch(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
 {
     // With inline_depth(1) a CMatrix assignment would become a call, so the rows are copied as __m128.
     const CMatrix &t = *m * *a;
@@ -1027,7 +1027,7 @@ static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
 
 // FUNCTION: 0x00109190
 // Sets the body's inverse inertia (a, b, c on the diagonal) and works out its world-space form: R * I * R^T.
-void CVehicle::Func_109190(float a, float b, float c)
+void CVehicle::SetInertia(float a, float b, float c)
 {
     CVehicleTensor *v = (CVehicleTensor *) this;
     SetRow3(v->m_local.row[0], a, 0.0f, 0.0f);
@@ -1077,7 +1077,7 @@ typedef char CheckOff_BodyReset2[offsetof(CBodyReset, m_1f0) == 0x1f0 && offseto
 // FUNCTION: 0x00109270
 // Puts a rigid body in its start state: no speed, no forces, no contacts, mass 1, not at rest, no racer (-1), and
 // empties the shared contact list. m_20c and m_208 must be stored through pointers.
-bool __stdcall Func_109270(CRumbleSlot *slot)
+bool __stdcall PrepareCollidingBody(CRumbleSlot *slot)
 {
     CBodyReset *s = (CBodyReset *)slot;
     CMat3 r;
@@ -1315,12 +1315,12 @@ __forceinline void CVehicle::IntegrateStep(float dt)
 }
 // 0x000FF270 is CMatrix::Orthonormalise (core/matrix.h; src/net/networkplayer.cpp).
 
-// FUNCTION: 0x00109560 ?Func_109560@CVehicleBaseView@@UAEXM@Z
+// FUNCTION: 0x00109560 ?Integrate@CVehicleBaseView@@UAEXM@Z
 // One integration step of the rigid body: gravity and the accumulated impulses become force and torque,
 // the velocity (its upward part limited to 120 m/s) and the angular velocity move the position and rotate the matrix
 // rows, the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are set again.
 // Virtual slot 0 of the rigid-body base (vehiclesim.h CVehicleBaseView); the work is in IntegrateStep above.
-void CVehicleBaseView::Func_109560(float dt)
+void CVehicleBaseView::Integrate(float dt)
 {
     CONV_STACK(dt);
     ((CVehicle *)this)->IntegrateStep(dt);
@@ -1329,7 +1329,7 @@ void CVehicleBaseView::Func_109560(float dt)
 // FUNCTION: 0x00109bb0
 // Sets the inverse inertia of the body from its box and mass, as SetPartInertia (0x121F80) does. The first two results
 // must go through a CVec4, the third through a float.
-void CVehicle::Func_109BB0()
+void CVehicle::SetRealisticMomentsOfInertia()
 {
     CVehicleBox *v = (CVehicleBox *) this;
     float hx = MaxF(v->m_1d0, 0.0f - v->m_1e0);
@@ -1341,7 +1341,7 @@ void CVehicle::Func_109BB0()
     float xx = hx * hx;
     inv.y = 1.0f / ((xx + zz) * v->m_1f0 * 0.5f);
     float iz = 1.0f / ((xx + yy) * v->m_1f0 * 0.5f);
-    Func_109190(inv.x, inv.y, iz);
+    SetInertia(inv.x, inv.y, iz);
 }
 
 // ==== data this file owns ====

@@ -43,7 +43,7 @@ void CB3MyBurnoutAutoSaveState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 1:
-            g_menuFlow.SetState(kState_338, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             break;
         }
         break;

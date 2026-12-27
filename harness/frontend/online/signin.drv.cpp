@@ -163,7 +163,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
 
 // ---- 0xB3340's callees ----
 static void *volatile g_b34Esc2[4];
-void CB3ScrollVSelectComponent::Func_E3980() { ((COnlPinned *)this)->Touch(); g_onlSink[18] = 1; }
+void CB3ScrollVSelectComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[18] = 1; }
 void CB3VOptionsSelectComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[19] = 1; }
 // 0x1B64E0 CXNetLink::UpdateUsers: this=EDI (kept), list on the stack, ret 4.
 bool CXNetLink::UpdateUsers(SXlUserList *list)

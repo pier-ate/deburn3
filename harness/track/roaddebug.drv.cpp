@@ -14,7 +14,7 @@
 #include "common/conv.h"
 #include "render/graphicsmgr.h"
 
-void DrawTrafficDebug2C640();           // 0x0002C640
+void DrawRoadDebug();           // 0x0002C640
 static void (*volatile g_opaque)();
 static volatile int g_sink;
 
@@ -43,5 +43,5 @@ void *volatile g_roadEscape[] = { &g_trafficSystem, g_roadSegs, g_pickupState, &
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     g_sink = i;
-    DrawTrafficDebug2C640();
+    DrawRoadDebug();
 }

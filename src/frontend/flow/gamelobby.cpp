@@ -179,15 +179,15 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                 g_lobbyRace.m_ids[0][0] = 0;
                 g_lobbyRace.m_ids[0][1] = 0;
                 g_netSession.Func_1B7CC0();
-                g_menuFlow.SetState(kState_928, 0);
+                g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
                 return;
             }
             SLobbyGameInfo info;
             g_netSession.m_lobby.GetGameInfo(&info);
             CState *prev = reinterpret_cast<CState *>(b);
-            if (prev->m_id == kState_018 || c != 0) {
+            if (prev->m_id == kMenuStateLoading || c != 0) {
                 if (_stricmp(g_netSession.m_lobby.m_game->m_owner, g_netSession.m_lobby.m_userName) != 0
-                    || prev->m_id != kState_630) {
+                    || prev->m_id != kMenuStateOnlineLoginToLobby) {
                     OpenJoinedGame(st, scr, info);
                 } else if (g_fe_564900[0x701] == 0 && g_fe_564900[0x702] == 0) {
                     OpenJoinedGame(st, scr, info);
@@ -216,7 +216,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                     scr->At<char>(8) = 1;
                     st->m_done = 1;
                 }
-            } else if (prev->m_id == kState_6F8 && *(CgsID *)g_lobbyRace.m_ids[0] != 0) {
+            } else if (prev->m_id == kMenuStateOnlineBuddies && *(CgsID *)g_lobbyRace.m_ids[0] != 0) {
                 OpenJoinedGame(st, scr, info);
             } else {
                 scr->At<int>(0x1394) = (unsigned char)info.m_1b[2];
@@ -304,7 +304,7 @@ void CLobbyFlowState::HandleResult(int result)
         g_lobbyRace.m_ids[0][0] = 0;
         g_lobbyRace.m_ids[0][1] = 0;
         g_netSession.Func_1B7CC0();
-        g_menuFlow.SetState(kState_928, 0);
+        g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
         break;
     case 0:
     case 1:
@@ -350,7 +350,7 @@ void CLobbyFlowState::HandleResult(int result)
         ShowLobbyCar();
         break;
     case 27:
-        LobbyScreen()->Func_A2DC0();
+        LobbyScreen()->OnKeyboardDone();
         break;
     case 25:
         LobbyScreen()->ShowDetail();
@@ -363,7 +363,7 @@ void CLobbyFlowState::HandleResult(int result)
         OpenOnlineScreen995F0(&LobbyScreen()->At<char>(0x12E0), g_fe_564900, false);
         break;
     case 36:
-        g_menuFlow.SetState(kState_6F8, 0);
+        g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
         break;
     case 42:
         m_done = 4;
@@ -409,7 +409,7 @@ void LobbyFlowStartGame(int result)
     if (result >= 0 && result <= 2) {
         g_fe_463B70 = 0;
         g_fe_463B74 = 0;
-        g_menuFlow.SetState(kState_928, 0);
+        g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
     }
 }
 

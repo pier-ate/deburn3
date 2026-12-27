@@ -43,22 +43,22 @@ void CB3MyBurnoutState::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case 1:
             switch (g_screenMgr.m_s02F0.m_selection) {
-            case 0: g_menuFlow.SetState(kState_2E8, 0); return;
-            case 1: g_menuFlow.SetState(kState_318, 0); return;
-            case 2: g_menuFlow.SetState(kState_2C8, 0); return;
-            case 3: g_menuFlow.SetState(kState_338, 0); return;
-            case 4: g_menuFlow.SetState(kState_3C8, 0); return;
-            case 5: g_menuFlow.SetState(kState_478, 0); return;
-            case 6: g_menuFlow.SetState(kState_290, 0); return;
+            case 0: g_menuFlow.SetState(kMenuStateMyBurnoutProgress, 0); return;
+            case 1: g_menuFlow.SetState(kMenuStateMyBurnoutRewards, 0); return;
+            case 2: g_menuFlow.SetState(kMenuStateMyBurnoutRecords, 0); return;
+            case 3: g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0); return;
+            case 4: g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0); return;
+            case 5: g_menuFlow.SetState(kMenuStateMyBurnoutTraining, 0); return;
+            case 6: g_menuFlow.SetState(kMenuStateMyBurnoutExtras, 0); return;
             }
-            g_menuFlow.SetState(kState_0C0, 0);
+            g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
 
         case 3:
             if (m_mode == 1)
-                g_menuFlow.SetState(kState_1A8, 1);
+                g_menuFlow.SetState(kMenuStateCrashNav, 1);
             else
-                g_menuFlow.SetState(kState_0C0, 0);
+                g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
         }
         break;

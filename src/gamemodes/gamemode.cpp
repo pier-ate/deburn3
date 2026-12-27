@@ -70,7 +70,7 @@ struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner, vtable 0x3AC188)
-void __stdcall Func_61FC0(const void *request);                   // 0x00061FC0 (frontend/loadscreen.cpp)
+void __stdcall OnRaceFinished(const void *request);                   // 0x00061FC0 (frontend/loadscreen.cpp)
 
 static const CgsID kFrontEndReturnState = 0x94413EA3518C496Cui64;
 
@@ -80,7 +80,7 @@ void ReturnToFrontEnd()
 {
     if (!g_noFrontEndReturn) {
         g_game.current->owner->Slot7();
-        Func_61FC0(&g_frontEndRequest);
+        OnRaceFinished(&g_frontEndRequest);
         g_frontEndFlow.SetState(kFrontEndReturnState, 0);
     }
 }
@@ -288,9 +288,9 @@ void CB3StageLogic::GetQueryValue(int unused, const CModeQuery *query, int *out)
 }
 
 // Game-mode rule objects inside g_game whose races don't count towards the goals.
-#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4 (g_game+0x2DB54)
+#define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4 (g_game+0x2DB54)
 #define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C (g_game+0x2DBAC)
-#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC (g_game+0x2DC5C)
+#define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC (g_game+0x2DC5C)
 
 // FUNCTION: 0x000241e0
 void CB3StageLogic::ResetForRace()
@@ -320,8 +320,8 @@ void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
         return;
     g_raceStats.Record(event, Slot44());
     CB3StageLogic *mode = g_game.current->mode;
-    if (g_game.current != &g_special && mode != &g_teamRules2 && mode != &g_modeNoGoalsB &&
-        mode != &g_teamRules3 && racer->progress.kind == 0 && racer->progress.playerIndex == 0) {
+    if (g_game.current != &g_special && mode != &g_teamCrashLogic && mode != &g_modeNoGoalsB &&
+        mode != &g_crashBattleLogic && racer->progress.kind == 0 && racer->progress.playerIndex == 0) {
         bool any = false;
         for (int i = 0; i < kNumGoals; i++) {
             if (!g_raceStats.goalMet[i] && IsGoalMet(set, i)) {

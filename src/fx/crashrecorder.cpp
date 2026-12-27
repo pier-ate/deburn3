@@ -158,7 +158,7 @@ struct CModelFx;
 struct CCarView;
 struct CRaceResult;
 bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
-void Func_17BBC0(char *fx);                                         // 0x17BBC0 (end-of-crash score event)
+void CalculateCrashDescription(char *fx);                                         // 0x17BBC0 (end-of-crash score event)
 
 #define FXF(T, off) FxRawAt<T>(fx, off)
 
@@ -198,12 +198,12 @@ static inline bool FxSignsDiffer(float a, float b)
 // ---- the recorder ----
 struct CCarView;
 bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
-void Func_17BBC0(char *fx);             // 0x17BBC0 (end-of-crash score event)
+void CalculateCrashDescription(char *fx);             // 0x17BBC0 (end-of-crash score event)
 
 // FUNCTION: 0x0017a8b0
 // Resets the crash-summary recorder: the 16-record ring (type 0x1F = empty), the counters, the
 // timers (-1 = not started) and the per-axis/landing statistics.
-void Func_17A8B0(CModelFx *obj)
+void ResetCrashCombo(CModelFx *obj)
 {
     char *fx = (char *)obj;
     CFxRecord *ring = (CFxRecord *)fx;
@@ -334,7 +334,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
 {
     char *fx = (char *)effect;
     SFxObj *o = (SFxObj *)fx;
-    Func_17A8B0((CModelFx *)fx);
+    ResetCrashCombo((CModelFx *)fx);
     char *owner = FXF(char *, 0x224);
     // m_car must stay read through the field, not through a local.
     o->m_car = (SFxCar *)g_slotCars[FxRawAt<signed char>(owner, 0x19BC)].car;
@@ -391,7 +391,7 @@ struct SFxTally
 
 // FUNCTION: 0x0017ace0
 // Counts the cars that share the owner's slot: all of them, the traffic by its kinds 1, 4 and 5, and the racers' cars.
-void Func_17ACE0(void *effect)
+void UpdateComboCollidingPairs(void *effect)
 {
     SFxTally *fx = (SFxTally *)effect;
     void *owner = fx->m_car;
@@ -493,9 +493,9 @@ int SFxObj::ClassifyAxes()
         return 5;
     return 0;
 }
-void Fx17B0A0(char *fx);                // 0x17B0A0 (rolls/spins/flips counters)
-void Fx17B690(char *fx);                // 0x17B690 (slide distance)
-void Fx17B0A0(char *fx);
+void UpdateComboSpins(char *fx);                // 0x17B0A0 (rolls/spins/flips counters)
+void UpdateComboSkids(char *fx);                // 0x17B690 (slide distance)
+void UpdateComboSpins(char *fx);
 void FxTrackAir(char *fx);
 
 // FUNCTION: 0x0017af50
@@ -503,14 +503,14 @@ void FxTrackAir(char *fx);
 // from its matrix (car+0x204), runs the trackers, flushes queued takedown items, adds the "wrecked"
 // record (0x1B) once, closes an expired slide, and on +0x119 ends the summary. Keeps the car's
 // position at +0x140.
-void Func_17AF50(char *fx)
+void UpdateCrashCombo(char *fx)
 {
     SFxObj *o = (SFxObj *)fx;
     o->m_198 = ((SFxObj *)o->m_car->m_vecs)->ClassifyAxes();
     FxTrackAir(fx);
     o->UpdateTilt();
-    Fx17B0A0(fx);
-    Fx17B690(fx);
+    UpdateComboSpins(fx);
+    UpdateComboSkids(fx);
     o->FlushItems();
     o->UpdateBoost();
     if ((FxRawAt<unsigned char>(FxRawAt<char *>(o->m_car, 0xCC4), 0x1015) & 0x10) && !FxRawAt<char>(fx, 0x1F3)) {
@@ -526,7 +526,7 @@ void Func_17AF50(char *fx)
     if (o->m_119) {
         FxRawAt<char>(fx, 0x11A) = 0;
         FxRawAt<float>(fx, 0x124) = g_worldTime;
-        Func_17BBC0(fx);
+        CalculateCrashDescription(fx);
     }
     FxRawAt<CVec4>(fx, 0x140) = o->m_car->m_vecs->v30;
 }
@@ -559,11 +559,11 @@ static __forceinline float FxSum(const float &a, const float &b)
     return sum + b;
 }
 
-// FUNCTION: 0x0017b0a0 ?Fx17B0A0@@YAXPAD@Z
+// FUNCTION: 0x0017b0a0 ?UpdateComboSpins@@YAXPAD@Z
 // Counts half turns about the car's own axes: the turn rate is added up per axis until it reaches pi. When the rate changes
 // its sign, or the crash ends, the axis' count becomes a record: 0 end over end (types 6 / 7 by direction), 1 spins on the
 // roof or on the ground (9, 8, 0xD), 2 rolls (5 with the number of full ones, 3 / 4 for a half one).
-void Fx17B0A0(char *fx)
+void UpdateComboSpins(char *fx)
 {
     const float kPi = 3.1415927f;
     CVec4 w;
@@ -674,7 +674,7 @@ void Fx17B0A0(char *fx)
 // FUNCTION: 0x0017b690
 // Slide distance per orientation ("42ft Skid"): from 10 units on a slide is a record (type by orientation), which grows
 // while the slide goes on. Must stay: the car's position read again at each use, dt behind diff, and `x = x + d` at +0x200.
-void Fx17B690(char *fx)
+void UpdateComboSkids(char *fx)
 {
 #define FX_CARPOS (*(const CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x30))
     if (FXF(char, 0x1F2)) {
@@ -844,7 +844,7 @@ template <class T> static inline T &FxEndAt(void *base, int off) { return *(T *)
 // one score event that names the whole crash and posts it to the owner's combo (racer+0x11F4); only for
 // human racers (CRaceProgress::kind == 0). The summary's per-orientation tallies: +0x19C int[7]
 // half-turn counts, +0x204 float[7] slide distances; +0x170 int[3] the per-axis turn counts.
-void Func_17BBC0(char *fx)
+void CalculateCrashDescription(char *fx)
 {
     CRacer *owner = FxEndAt<CRacer *>(fx, 0x224);
     if (owner->progress.kind != 0)

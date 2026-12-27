@@ -28,7 +28,7 @@ static void *volatile g_escI;
 struct SThreadHandle { void *handle; unsigned id; };
 extern SThreadHandle g_threads[];
 __declspec(align(16)) char g_statusTableStorage[0x9F8];
-#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 extern int g_idBlock[];
 extern int g_frameCountNext;
 bool g_flag3F7B14 = true;       // q31x: cg1/string/utf8tounicode.cpp
@@ -128,7 +128,7 @@ void CNetSession::Func_FC420() { g_sinkI = *(int *)this; g_fp(); g_sinkI = 2; }
 void CB3World::Construct() { CONV_STACK_THIS(); g_fp(); g_sinkI = 6; }
 
 // 0x63050: this=ESI.
-void CFeFade::Func_63050() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 7; }
+void CFeFade::Init() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 7; }
 
 // 0x1C6660: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10. Unpinned LTCG-custom (esc293): the
 // pinned __fastcall sink homes totalSize=ECX, nodeCount=EDX on entry.

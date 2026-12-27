@@ -159,7 +159,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     Raw<float>(0x54) = -1.0f;
     for (int i = 0; i < Raw<char>(0x58); i++) {
         Raw<CFeSpriteDef *>(0x14 + i * 4) = g_feFade.m_texDict.Alloc(tex, layer + 1);
-        Func_E3140(i);
+        LayoutLabel(i);
     }
     Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(tex, layer);
     Raw<CFeSpriteDef *>(0x34) = g_feFade.m_texDict.Alloc(tex, layer);
@@ -186,11 +186,11 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     return true;                        // 0xE312A
 }
 
-// FUNCTION: 0x000e3140 ?Func_E3140@CB3ScrollVSelectComponent@@QAEXH@Z
+// FUNCTION: 0x000e3140 ?LayoutLabel@CB3ScrollVSelectComponent@@QAEXH@Z
 // Redraws the label of row `row`: the colour fades with the distance from the selected row, the
 // selected one is bigger, and the text shrinks to fit the width at +0x50. AbsInt must be the one of maths.h, and `y` must
 // be computed first.
-void CB3ScrollVSelectComponent::Func_E3140(int row)
+void CB3ScrollVSelectComponent::LayoutLabel(int row)
 {
     float y = (float)row * krRowPitch + Raw<float>(0x40);
     int delta = row - Raw<signed char>(0x59);
@@ -377,7 +377,7 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
             else
                 CopyColour(Raw<CFeSpriteDef *>(0x34)->colour, g_feFade.colour);
             for (int i = 0; i < Raw<char>(0x58); i++)
-                Func_E3140(i);
+                LayoutLabel(i);
             Raw<float>(0x54) = 0.0f;
             MoveBar(1.0f);
             if (Raw<int>(0x3C) != -1)
@@ -435,9 +435,9 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000e3980 ?Func_E3980@CB3ScrollVSelectComponent@@QAEXXZ
+// FUNCTION: 0x000e3980 ?DoRelease@CB3ScrollVSelectComponent@@QAEXXZ
 // Slot 1: closes the menu: frees the labels, the two arrows (+0x30, +0x34) and the bar (+0x38).
-void CB3ScrollVSelectComponent::Func_E3980()
+void CB3ScrollVSelectComponent::DoRelease()
 {
     m_active = false;
     int layer = m_layer;
@@ -457,5 +457,5 @@ void CB3ScrollVSelectComponent::Func_E3980()
 
 #ifdef B3_WHOLE_PROGRAM
 // Slot 1 of the vtable 0x3AB588 is 0xE3980 itself: one function under two names.
-#pragma comment(linker, "/alternatename:?Release@CB3ScrollVSelectComponent@@UAEXXZ=?Func_E3980@CB3ScrollVSelectComponent@@QAEXXZ")
+#pragma comment(linker, "/alternatename:?Release@CB3ScrollVSelectComponent@@UAEXXZ=?DoRelease@CB3ScrollVSelectComponent@@QAEXXZ")
 #endif

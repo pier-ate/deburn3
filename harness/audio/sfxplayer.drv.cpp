@@ -135,8 +135,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_audioGamePtr->UpdateTakeLoop();   // 0x13F12E: mov eax,[esp+0x18] after (this=EDI)
     g_audioGamePtr->Release();
 }
-extern const CgsID kCarPosCueB;
-extern const CgsID kCarPosCue;
+extern const CgsID kSlamSound;
+extern const CgsID kShuntSound;
 
 // ---- the driver of audio_005.cpp before the merge (tools/filemerge.py) ----
 extern "C" __declspec(dllexport) void HarnessEntry_audio_005()

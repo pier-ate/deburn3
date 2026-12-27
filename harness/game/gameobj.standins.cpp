@@ -61,7 +61,7 @@ void CNetSession::Func_FC710() { CVec2 v(1.0f, 2.0f); g_alignedPtr = &v; g_fp();
 void CNetSession::Func_FC990() { g_fp(); g_sinkA = *(int *)this; ((char *)this)[8] = 1; }
 
 // 0x636D0: this=ESI.
-void CFeFade::Func_636D0() { g_fp(); g_sinkA = (int)m_screen; ((char *)this)[4] = 1; }
+void CFeFade::Update() { g_fp(); g_sinkA = (int)m_screen; ((char *)this)[4] = 1; }
 
 // 0x1AA720: this on the stack, ret 4.
 void CB3World::Update()
@@ -81,7 +81,7 @@ void CB3World::Update()
 // 0x11080: this=ESI.
 void CLoadQueue::Abort() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 0; }
 // 0x2EE70: this=ESI; clobbers EBX (the game's version).
-void CGraphicsManager::Func_2EE70() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 1; }
+void CGraphicsManager::FreeViewTargets() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 1; }
 // 0x155C00: this=ESI.
 void CMusicStream::Stop() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 2; }
 // 0x1CA620: this on the stack, ret 4.

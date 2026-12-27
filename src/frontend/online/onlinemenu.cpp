@@ -53,7 +53,7 @@ bool CB3OnlineMenuPage::Activate()
     SetCurrentScreen(this);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x8F]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x1000144, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x1000144, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w5D60.Show();
 
@@ -152,7 +152,7 @@ bool CB3OnlineMenuPage::PollLeavePrompt()
         g_menuFlow.m_state630.m_82 = false;
         OnlineScreenBack(3);
     } else if (result == 5) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         m_state = 1;
     }
     return true;

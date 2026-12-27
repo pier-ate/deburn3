@@ -48,7 +48,7 @@ inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r
 #define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 #include "game/locks.h"
 #include "camera/cameratuning.h"
-#include "audio/musicstream.h"  // g_statusTable.mode
+#include "audio/musicstream.h"  // g_memoryManager.mode
 #include "core/vec4.h"
 #include <string.h>
 #include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690

@@ -121,7 +121,7 @@ bool __stdcall NameEntryActivate(void *screen)
     *text = 0;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[419]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     CopyName(view->name[0], g_playerNames[0], 9);
     CopyName(view->name[1], g_playerNames[1], 9);
@@ -131,7 +131,7 @@ bool __stdcall NameEntryActivate(void *screen)
     SetMenuBody(&view->body[0], g_textBank->strings[420], view->name[0], 1, 1);
     SetMenuBody(&view->body[1], g_textBank->strings[421], view->name[1], 1, 1);
     SetMenuBody(&view->body[2], g_textBank->strings[286], 0, 0, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(&view->header, 240.0f, &view->body[0]);
+    g_widgetMgr.m_w0B9C.OpenList(&view->header, 240.0f, &view->body[0]);
     view->m_4c = 0;
     g_widgetMgr.m_w0F40.Func_CD7F0();
     return true;
@@ -155,27 +155,27 @@ void CB3MultiplayerNamesPage::Slot0()
     switch ((unsigned char)m_keyboard) {
     case 1: {
         if (g_game.input.MenuLeft(0)) {
-            w.Func_CE080();
+            w.SelectNextLeft();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuRight(0)) {
-            w.Func_CE140();
+            w.SelectNextRight();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuUp(0)) {
-            w.Func_CE200();
+            w.SelectNextUp();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuDown(0)) {
-            w.Func_CE250();
+            w.SelectNextDown();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            w.Func_CF2E0(w.m_page);
+            w.PressKey(w.m_page);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -257,8 +257,8 @@ void CB3MultiplayerNamesPage::Slot0()
                 m_keyboard = 1;
                 if (g_widgetMgr.m_w0AC4.m_active)
                     g_widgetMgr.m_w0AC4.Release();
-                w.Func_CDDD0(true, 0);
-                w.Func_D0120(0x280);
+                w.Show(true, 0);
+                w.SetAllowableCharacters(0x280);
                 w.SetText(m_name1, true);
                 *(int *)w.m_320C = 9;
                 break;
@@ -266,8 +266,8 @@ void CB3MultiplayerNamesPage::Slot0()
                 m_keyboard = 1;
                 if (g_widgetMgr.m_w0AC4.m_active)
                     g_widgetMgr.m_w0AC4.Release();
-                w.Func_CDDD0(true, 0);
-                w.Func_D0120(0x280);
+                w.Show(true, 0);
+                w.SetAllowableCharacters(0x280);
                 w.SetText(m_name0, true);
                 *(int *)w.m_320C = 9;
                 break;
@@ -302,7 +302,7 @@ void CB3MultiplayerNamesPage::StoreName()
         WStrNCpy(m_name0, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), NAME_CAPACITY);
         g_widgetMgr.m_w0B9C.SetItemOn(0, false);
         m_keyboard = 0;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         return;
     }
     case 1: {
@@ -314,7 +314,7 @@ void CB3MultiplayerNamesPage::StoreName()
         WStrNCpy(m_name1, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), NAME_CAPACITY);
         g_widgetMgr.m_w0B9C.SetItemOn(1, false);
         m_keyboard = 0;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         return;
     }
     default:
@@ -327,6 +327,6 @@ void CB3MultiplayerNamesPage::HideKeyboard()
 {
     if (m_keyboard == 1) {
         m_keyboard = 0;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
     }
 }

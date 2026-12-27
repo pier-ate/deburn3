@@ -60,7 +60,7 @@ void CB3GameState::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_UPDATE:
         if (g_game.feLocalPlayer != -1 && g_game.fe2E1E4 == -1)
-            g_menuFlow.SetState(kState_090, 0);
+            g_menuFlow.SetState(kMenuStatePause, 0);
         break;
 
     case STATEMSG_ENTER:
@@ -88,7 +88,7 @@ void FlowOptionsResult(CB3GameState *self, int code)
 
     case 9:
         g_raceState.racerPool[0].Retire(3);
-        g_menuFlow.SetState(kState_178, 0);
+        g_menuFlow.SetState(kMenuStateOnlineEndOfRace, 0);
         break;
 
     case 11:
@@ -105,13 +105,13 @@ void FlowOptionsResult(CB3GameState *self, int code)
     case 76:
         *(int *)((char *)self + 0x58) = 1;
         *(SGameOptions *)((char *)self + 0x18) = g_options;
-        g_screenMgr.m_s185C.Func_828F0(true);
+        g_screenMgr.m_s185C.Prepare(true);
         break;
 
     case 77:
         *(int *)((char *)self + 0x58) = 1;
         *(SGameOptions *)((char *)self + 0x18) = g_options;
-        g_screenMgr.m_s22C0.Func_82FC0(true);
+        g_screenMgr.m_s22C0.Prepare(true);
         break;
 
     case 64:    // the crash results' way out (0x72D92); 64 is right (the game's byte table 0x67620)

@@ -129,7 +129,7 @@ struct CRumbleSlot
     CRumbleBufB  m_570;                 // +0x570
 };
 #include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
-bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (rigidbody.cpp)
+bool __stdcall PrepareCollidingBody(CRumbleSlot *s);     // 0x00109270 (rigidbody.cpp)
 
 // ---- 0x11A020: CCrashObj::Init ----
 // What Init touches of the object (the class itself has a vtable; surfaces.h).
@@ -164,7 +164,7 @@ static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
 
 // ---- SuspensionStep and its helpers ----
 struct CImpulseBody;
-float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
+float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 #include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
 #include "render/water.h"           // NormaliseLook 0x40AE0
 // The spin and scale part of a wheel record (car + 0x878 + w * 0xC0). Must be read through these members.
@@ -279,7 +279,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     for (int i = 0; i < CarAt<signed char>(D->m_owner->m_40, 0xC); i++)
         D->m_160[i] = D->m_pose->m_f90[i];
     if (D->m_17c > 5.0f)
-        D->Func_12C670(D->m_17c);
+        D->WearByHit(D->m_17c);
     CVec4 *hd = (CVec4 *)D->m_150;
     if (D->Func_12E450()) {
         CarAt<float>(D, 0x17C) = CarAt<float>(D, 0x24) * D->m_17c;
@@ -315,7 +315,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     }
     D->Func_12E4D0();
 }
-// The body of Func_123FD0: one step of a car's suspension and wheels.
+// The body of UpdateSuspension: one step of a car's suspension and wheels.
 // First loop: the spring and damper force of every wheel on the ground, its push out of the ground if the spring is
 // fully pressed, and the drag of a wreck's tyres; a wheel in the air drops. Then the landing impulses, shared over the
 // wheels that hit. Last loop: turns the wheels and builds their matrices (steering, spin, mirrored on the right side).
@@ -338,7 +338,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     zAxis.x = 0.0f;
     zAxis.y = 0.0f;
     zAxis.z = 1.0f;
-    CVec4 imp[6];                       // one per wheel, up to six (see Func_1239C0)
+    CVec4 imp[6];                       // one per wheel, up to six (see CollideWheels)
     CVec4 lp;                           // the wheel mount, lifted to the spring's top (both loops)
     CMatrix t;                          // the wheel model's scale (last loop)
     if (m_numWheels <= 0)
@@ -413,7 +413,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 CVec4 v;
                 v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
                 // The impulse is along the car's up axis, not along the wheel's contact normal.
-                float j = Func_106720((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
+                float j = ContactImpulse((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
                 if (j > 0.0f) {
                     N[0x94] = 1;
                     hits++;
@@ -577,7 +577,7 @@ void ResetRumbleSlot(CRumbleSlot *s)
     g_rumbleHead.m_0 = 0;
     g_rumbleHead.m_4 = g_rumblePoolA;
     g_rumbleHead.m_8 = g_rumblePoolB;
-    Func_109270(s);
+    PrepareCollidingBody(s);
     s->m_220 = 0;
     s->m_215 = 6;
     s->m_224 = -1.0f;
@@ -605,7 +605,7 @@ void ResetRumbleSlot(CRumbleSlot *s)
 bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 {
     CCrashObjView *o = (CCrashObjView *)this;
-    Func_109270((CRumbleSlot *)this);
+    PrepareCollidingBody((CRumbleSlot *)this);
     CMatrix m;
     m.row[0] = model->row[0];
     m.row[1] = model->row[1];
@@ -632,7 +632,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     o->pad20c = 1;
     CrashMakeBox((CHull *)b, v);
     o->m_1f0 = MaxF((o->m_1d0.x - o->m_1e0.x) * (o->m_1d0.z - o->m_1e0.z) * krPropMassPerArea, 100.0f);
-    ((CVehicle *)this)->Func_109BB0();
+    ((CVehicle *)this)->SetRealisticMomentsOfInertia();
     o->m_224 = g_worldTime + krPropLifeTime;
     CRumbleBufA *a = &o->m_230;
     a->m_head = -1;
@@ -660,7 +660,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 // FUNCTION: 0x0011a330
 // One step of a loose prop (a = the frame time, as its bits): air drag on its speed and spin, then the rigid-body step.
 // The w parts of the matrix rows are kept.
-void CVehicle::Func_11A330(int a)
+void CVehicle::UpdateProp(int a)
 {
     CDragView *c = (CDragView *)this;
     if (c->m_216 == -1)
@@ -672,7 +672,7 @@ void CVehicle::Func_11A330(int a)
     c->m_impulse += c->m_C0 * drag;
     float spin = c->m_D0.Length() * -2.0f;
     c->m_angImpulse += c->m_D0 * spin;
-    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109560(*(float *)&a);     // the base's slot 0
+    ((CVehicleBaseView *)this)->CVehicleBaseView::Integrate(*(float *)&a);     // the base's slot 0
     m->row[0].w = saved.row[0].w;
     m->row[1].w = saved.row[1].w;
     m->row[2].w = saved.row[2].w;
@@ -686,12 +686,12 @@ void CVehicle::ClearTarget()
     m_224 = -1.0f;
 }
 
-// FUNCTION: 0x0011a490 ?Func_11A490@CVehicle@@
+// FUNCTION: 0x0011a490 ?CollidePropWithWorld@CVehicle@@
 // Keeps the contact triangles around a prop: while it stays inside the anchor radius they are kept,
 // otherwise the anchor moves to it and the triangles are gathered again (into the scratch list at
 // 0x5A3AA0, the saved list receives a copy when it fits). Then the contacts are handled (0x109EA0). When the prop comes
 // back onto the track after a time off it, its forces are cleared first.
-void CVehicle::Func_11A490()
+void CVehicle::CollidePropWithWorld()
 {
     int section = m_216;
     CContactList *saved = CarAt<CContactList *>(this, 0x200);
@@ -742,7 +742,7 @@ void CVehicle::Func_11A490()
         CarAt<CVec4>(this, 0x130) = CVec4(_mm_setzero_ps());
     }
     if (m_216 != -1)
-        ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109EA0();     // the base's slot 4
+        ((CVehicleBaseView *)this)->CVehicleBaseView::CollideWithWorld();     // the base's slot 4
 }
 
 #pragma inline_depth(0)

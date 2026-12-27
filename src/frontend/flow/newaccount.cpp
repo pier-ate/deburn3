@@ -104,7 +104,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
                         p++;
                         dst++;
                     } while (ch != 0);
-                    g_menuFlow.SetState(kState_630, 0);
+                    g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
                 }
                 break;
             }
@@ -113,7 +113,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
         case 3:
             switch (s->m_f4) {
             case 0:
-                g_menuFlow.SetState(kState_630, 0);
+                g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
                 break;
             case 1:
                 s->m_f4 = 0;
@@ -140,10 +140,10 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
                 NAMESCREEN->ConfirmName();
                 break;
             case 1:
-                DOBSCREEN->Func_90C50();
+                DOBSCREEN->OnKeyboardDone();
                 break;
             case 0:
-                FORMSCREEN->Func_8E8D0();
+                FORMSCREEN->OnKeyboardDone();
                 break;
             }
             break;

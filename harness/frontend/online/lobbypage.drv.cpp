@@ -57,8 +57,8 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
 void *volatile g_onlEscIcon[] = { g_feArrowTexture, g_iconRects, &g_feFade, &g_graphicsManager.m_fontSmall };   // w34a: &g_graphicsManager.m_fontSmall (the game reloads [0x4D6188] per label)
 CB3OnlineLobbyPage g_screenLobby;
-// 0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
-void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
+// 0xCDDD0 CB3OnScreenKeyboardComponent::Show: this=ECX, show=AL, arg on the stack, ret 4.
+void CB3OnScreenKeyboardComponent::Show(bool show, int arg)
 {
     CONV_STACK(arg);
     ALIGN_NEED();
@@ -176,9 +176,9 @@ int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequest
 PIN_FUNC(BuddyApiSendText);
 void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
 void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
-// 0xBC490 CB3BuddyDisplayComponent::Func_BC490: this=ECX, out on the stack, ret 4.
+// 0xBC490 CB3BuddyDisplayComponent::GetSelectedName: this=ECX, out on the stack, ret 4.
 static char *volatile g_bc490Out;
-bool CB3BuddyDisplayComponent::Func_BC490(char *out)
+bool CB3BuddyDisplayComponent::GetSelectedName(char *out)
 {
     CONV_STACK(out);
     g_onlSink[25] = (int)this;
@@ -216,12 +216,12 @@ void AlignedCaller1(int n)
     g_screenLobby.UpdateLaunchGame();
     g_screenLobby.UpdateConfirmLeave();
     g_screenLobby.UpdateBuddyBanningMode();
-    g_screenLobby.Func_A2DC0();
+    g_screenLobby.OnKeyboardDone();
 }
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0F40.Func_CDDD0(true, n);
+    g_widgetMgr.m_w0F40.Show(true, n);
     g_screenLobby.ShowRows();
     g_screenLobby.Func_A01F0();
     g_screenLobby.Func_9FE30();
@@ -263,13 +263,13 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.UpdateLatency();
     g_screenLobby.ClearRow(a);
     g_screenLobby.UpdateBuddyBanningMode();
-    g_screenLobby.Func_A2DC0();
+    g_screenLobby.OnKeyboardDone();
     g_screenLobby.Func_9FA60();
     g_screenLobby.UpdateSelectPlayerPageMode();
     g_screenLobby.UpdateNormalPageMode();
     g_screenLobby.UpdateBuddyDetailsPageMode();
     g_screenLobby.UpdateNATData();
-    g_screenLobby.Func_9F7D0();
+    g_screenLobby.UpdateKeyboard();
     g_screenLobby.HandleError(c);
     g_screenLobby.BuildGameOptionsText();
     if (!g_screenLobby.CheckCarClassLimit((CgsID)b * c, g_localPlayerKey.m_32))     // callers test AL

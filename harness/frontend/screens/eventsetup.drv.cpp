@@ -127,7 +127,7 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     g_sk[12] = p[4] + item;
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     ALIGNED_FRAME();

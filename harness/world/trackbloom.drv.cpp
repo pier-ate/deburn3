@@ -17,8 +17,8 @@
 
 extern CValueDB *g_valueDB;             // 0x004A1E94 (defined in trackbloom.vdbptr.nogl.cpp)
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 // The three lock slots are 16-byte CLocks (the unit reads ->pad at +8): give each its full size (dds1, from ddc).
 // (esc694: world/trackbloom.h declares them as CLock, so no alias is needed.)
 CB3Game g_game;
@@ -31,7 +31,7 @@ static volatile float g_gf;
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile g_bloomEsc[] = { &g_raceState, &g_game.trackList, g_cfgPath, g_loadQueueStorage, &g_statusTable.mode, &g_statusTable.m_rec934, &g_statusTable.m_rec494, &g_statusTable.m_rec174 };
+void *volatile g_bloomEsc[] = { &g_raceState, &g_game.trackList, g_cfgPath, g_loadQueueStorage, &g_memoryManager.mode, &g_memoryManager.m_rec934, &g_memoryManager.m_rec494, &g_memoryManager.m_rec174 };
 
 // 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
 bool CLoadQueue::Cancel(int id)

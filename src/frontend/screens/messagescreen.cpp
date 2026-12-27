@@ -88,7 +88,7 @@ bool CScreenView0D78::Show(int code, int textId)
     box.z = 0.0f;
     box.w = krBarTitleOutY + extra;
     S004SetupFull(w.m_10, (const CVec2 *)&box.z, (const CVec2 *)&box.x);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
@@ -150,7 +150,7 @@ void CB3ConfirmPage::Slot0()
             g_fe_46889C.text = help;
             g_fe_46889C.list.count = 1;
             g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         } else {
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[view->m_08];

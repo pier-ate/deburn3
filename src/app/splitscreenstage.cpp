@@ -78,9 +78,9 @@ bool CB3TwoPlayerSplitScreenStage::Start()
 {
     g_fe_5A3759 = false;
     bool started = false;
-    if (g_statusTable.m_modeHold <= 0) {
-        if (g_statusTable.mode != 2)
-            g_statusTable.mode = 2;
+    if (g_memoryManager.m_modeHold <= 0) {
+        if (g_memoryManager.mode != 2)
+            g_memoryManager.mode = 2;
         if (!CTaskLink::Start())
             return false;
         started = true;
@@ -168,5 +168,5 @@ void CB3TwoPlayerSplitScreenStage::Stop()
     g_raceStartTime = now;
     g_raceViewFlag = true;
     g_raceStartTime2 = now;
-    g_statusTable.m_modeHold = 2;
+    g_memoryManager.m_modeHold = 2;
 }

@@ -78,7 +78,7 @@ extern const int g_carTextIds[];        // 0x39FFB8 text id per car index
 
 
 // FUNCTION: 0x000b8850
-// Opens the text for reward `mode` (1-11, see Func_B8BC0); `arg` = which car, event or lap. Sets when each text comes and
+// Opens the text for reward `mode` (1-11, see BuildTexts); `arg` = which car, event or lap. Sets when each text comes and
 // how long it stays: in modes 3, 9, 10 and 11 the first three come 4 s later.
 bool CB3AwardTextComponent::Setup(int mode, int arg)
 {
@@ -106,7 +106,7 @@ bool CB3AwardTextComponent::Setup(int mode, int arg)
         float t = krTotalWindow;
         c[4] = last;
         Raw<float>(0x74) = t;
-        Func_B8BC0();
+        BuildTexts();
         return true;
     }
     c[0] = d[0];
@@ -125,7 +125,7 @@ bool CB3AwardTextComponent::Setup(int mode, int arg)
         c[1] += 4.0f;
         c[2] += 4.0f;
     }
-    Func_B8BC0();
+    BuildTexts();
     return true;
 }
 
@@ -234,10 +234,10 @@ static __forceinline void TitleTextRef(CFeSprite *spr, const CVec2 &pos, const C
     spr->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
 }
 
-// FUNCTION: 0x000b8bc0 ?Func_B8BC0@CB3AwardTextComponent@@QAEXXZ
+// FUNCTION: 0x000b8bc0 ?BuildTexts@CB3AwardTextComponent@@QAEXXZ
 // Makes the texts, still invisible: "CONGRATULATIONS" (text 0x389), line 1 (v0), line 2 (v1), and for a car its name (v2)
 // with "UNLOCKED!" (text 0xB26). 0xF90 stands for no text.
-void CB3AwardTextComponent::Func_B8BC0()
+void CB3AwardTextComponent::BuildTexts()
 {
     int v2 = 0xF90;
     int v0 = 0xF90;

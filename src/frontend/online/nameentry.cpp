@@ -261,7 +261,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x40B]);
     }
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     for (int i = 0; i < 5; i++)
         Utf8ToUnicode(g_netSession.m_lobby.m_rooms[i], m_text[i], 0x20);
@@ -299,7 +299,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     CFeSpriteDef **rowSprites = &WIDGET_AT(CFeSpriteDef *, 0x14);
     for (int i = 0; i < WIDGET_AT(char, 0x58); i++) {
         rowSprites[i] = NewRowSprite(tex, rowLayer);
-        w->Func_E3140(i);
+        w->LayoutLabel(i);
     }
     WIDGET_AT(CFeSpriteDef *, 0x30) = NewSprite(tex, layer);
     WIDGET_AT(CFeSpriteDef *, 0x34) = NewSprite(tex, layer);
@@ -350,7 +350,7 @@ void CB3OnlineDupNameMenuPage::Slot0()
         if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
             return;
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         m_state = 0;
         return;
     case 0:
@@ -362,8 +362,8 @@ void CB3OnlineDupNameMenuPage::Slot0()
             if (m_pos != 5)
                 return;
             m_state = 1;
-            w.Func_CDDD0(true, 0);
-            w.Func_D0120(0x280);
+            w.Show(true, 0);
+            w.SetAllowableCharacters(0x280);
             w.SetText(m_name, false);
             *(int *)&w.m_320C[0] = 0x11;
             return;
@@ -373,27 +373,27 @@ void CB3OnlineDupNameMenuPage::Slot0()
         return;
     case 1: {
         if (g_game.input.MenuLeft(0)) {
-            w.Func_CE080();
+            w.SelectNextLeft();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuRight(0)) {
-            w.Func_CE140();
+            w.SelectNextRight();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuUp(0)) {
-            w.Func_CE200();
+            w.SelectNextUp();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuDown(0)) {
-            w.Func_CE250();
+            w.SelectNextDown();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            w.Func_CF2E0(w.m_page);
+            w.PressKey(w.m_page);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -454,7 +454,7 @@ void CB3OnlineDupNameMenuPage::Slot0()
             if (code != -7) {
                 m_state = 3;
                 if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    g_widgetMgr.m_w0E70.DoRelease();
                 const unsigned short **strings = g_textBank->strings;
                 const unsigned short *text = strings[g_netSession.ErrorTextId(code)];
                 const unsigned short *button1 = 0;
@@ -486,7 +486,7 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
 {
     if (m_state != 1)
         return;
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_widgetMgr.m_w0F40.Show(false, 0);
     char gender[2];
     char born[9];
     char name[0x10];
@@ -494,13 +494,13 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
     Utf8ToUnicode(name, m_name, 0x20);
     if (strlen(name) > 0x10 || strlen(name) < 4) {
         m_state = 3;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         FeSetPrompt(2, g_textBank->strings[0x3D4], 0, false);
         return;
     }
     if (name[0] >= '0' && name[0] <= '9') {
         m_state = 3;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         FeSetPrompt(2, g_textBank->strings[0x3D5], 0, false);
         return;
     }
@@ -532,7 +532,7 @@ void CB3OnlineDupNameMenuPage::CloseCursor()
 {
     if (m_state == 1) {
         m_state = 0;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
     }
 }
 

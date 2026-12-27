@@ -32,7 +32,7 @@ inline CScreenView0D78 &Screen0D78() { return *(CScreenView0D78 *)&g_screenMgr.m
 struct CScreenView2A08
 {
     void *vptr;
-    bool Func_78DD0(int value);         // returns true (mov al,1); defined in src/frontend/screens/tracksetup.cpp
+    bool Prepare(int value);         // returns true (mov al,1); defined in src/frontend/screens/tracksetup.cpp
 };
 inline CScreenView2A08 &Screen2A08() { return *(CScreenView2A08 *)&g_screenMgr.m_s2A08; }
 
@@ -46,7 +46,7 @@ struct CScreenView0D10
 inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m_s0D10; }
 
 // 0x8D790 (screen on the stack, ret 4).
-bool __stdcall Func_8D790(CB3TitleScreenPage *screen);
+bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen);
 
 // Another name for CPopupView (flowscreens.h).
 typedef CPopupView CPopupViewEx;

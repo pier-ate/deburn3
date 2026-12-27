@@ -39,7 +39,7 @@ void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask)
     g_onlSink[1] = (int)mask + (int)(mask >> 32);
 }
 // 0x89DC0: flag=AL, screen on the stack, ret 4.
-bool CB3ReplayPage::Func_89DC0(bool flag)
+bool CB3ReplayPage::Prepare(bool flag)
 {
     CB3ReplayPage *screen = this;
     CONV_STACK_THIS();
@@ -72,7 +72,7 @@ void Func_61F20(char *table)
     g_onlSink[11] = table[0xD5];
 }
 // 0xC8A60: value=EBX, this=ESI.
-void Func_C8A60(int value, CB3HeadingComponent *w)
+void ShowWinnerCaption(int value, CB3HeadingComponent *w)
 {
     __asm xor edi, edi
     g_onlClob();
@@ -87,7 +87,7 @@ void Func_87830()
 {
     Func_E9C50(&g_widgetMgr.m_w6620);
     Func_61F20(g_463C78);
-    Func_C8A60(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_w0A98);
+    ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_w0A98);
 }
 extern "C" char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 char g_widgetMgrStorage[sizeof(CWidgetMgr)];
@@ -117,7 +117,7 @@ bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
 }
 // p49_hot stand-ins (callees of OnMessage / Enter1 / OnButton, not decompiled).
 // 0x88890 / 0x8B210: mask=EAX, screen on the stack, ret 4.
-bool __stdcall Func_88890(int mask, CB3RaceResultsPage *screen)
+bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 {
     CONV_STACK(screen);
     g_onlSink[15] = mask;
@@ -268,7 +268,7 @@ void OtherCaller2(CB3OnlineEndOfRaceState *s, int n)
 // 0x6A130 is called from a frame without an aligned object (its callees take EBX/ESI arguments directly).
 static __declspec(noinline) void PlainCaller(CB3OnlineEndOfRaceState *s, int n)
 {
-    s->Func_6A130(&g_screenMgr.m_s0D28, n);
+    s->AddRaceTimesToSecondResultsPage(&g_screenMgr.m_s0D28, n);
 }
 
 // 0x6A7C0: the state's OnMessage (virtual; the callers are the state machine).

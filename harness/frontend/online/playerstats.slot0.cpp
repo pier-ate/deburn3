@@ -30,7 +30,7 @@ bool CInput::MenuDown(char player) { g_onlSink[22] = player; S0MenuSink(3, (int)
 void CSfxPlayer::Func_141400() { g_onlSink[26] = (int)this; g_onlClob(); }
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

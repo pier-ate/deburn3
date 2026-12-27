@@ -19,8 +19,8 @@ extern const int g_onlineRowTexts[]; extern const int g_onlineRowTexts[];
 #define ONL_REL_AB5D8
 #include "online_standins.h"
 void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
-// 0xED140 CB3TableComponent::Func_ED140: this=ECX; calls out.
-void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
+// 0xED140 CB3TableComponent::DoRelease: this=ECX; calls out.
+void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 // 0xEDD80 CB3TextComponent::Release (called directly): this=ECX, calls out.
 void CB3TextComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[26] = 3; }
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[1] = 11; }
@@ -107,7 +107,7 @@ void AlignedCaller1()
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0E70.Func_CCC90();
+    g_widgetMgr.m_w0E70.DoRelease();
     FeSetPrompt(6, g_textBank->strings[2], 4, true);
     g_screenBrowser.ShowLobbyError(n);
 }

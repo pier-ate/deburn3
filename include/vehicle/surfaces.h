@@ -64,22 +64,22 @@ struct CSlotContact
     void Func_114F30(CVec4 *va, CVec4 *vb);
     // 0x00111CD0 (this=EAX, world on the stack, ret 4): classifies the pair, runs the matching contact handler, then
     // spawns the debris/breaker effects for two touching cars.
-    void Func_111CD0(void *world);
+    void CollideAndRespond(void *world);
 };
 typedef char CheckSize_CSlotContactB[((char *)&((CSlotContact *)0)->b - (char *)0) == 0x28 ? 1 : -1];
 typedef char CheckSize_CSlotContactHit[((char *)&((CSlotContact *)0)->hit - (char *)0) == 0x2C ? 1 : -1];
 // 0x001121F0 (contact on the stack, ret 4): the plain car-vs-car response with no part locks.
-void __stdcall Func_1121F0(CSlotContact *pair);
+void __stdcall RaceCarRaceCarResponse(CSlotContact *pair);
 // 0x00113890 (stack arguments, ret 8): box-box test of the pair, then takedown scoring and the crash response.
 void __stdcall CarPropResponse(void *world, CSlotContact *pair);
 // 0x00114730 (world=EAX, slot=ESI).
-bool Func_114730(void *world, CEntitySlot *slot);
+bool DynamisePropBody(void *world, CEntitySlot *slot);
 // 0x00113960 (ret 8). The body never reads the world; it must be passed as a one-member struct, because the linker
 // drops an unread pointer (0x1135E0).
 struct SContactWorld { void *table; };
-void __stdcall Func_113960(SContactWorld world, CSlotContact *pair);
+void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair);
 // 0x00112E70 (ret 8): the car-vs-wall sibling of HandleCarContact 0x1135E0.
-void __stdcall Func_112E70(void *world, CSlotContact *pair);
+void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair);
 // 0x0010C550 / 0x0010C570 / 0x0010C590 (crashprops.cpp, x=EAX, caller-pop, 0x17 bytes each):
 //   0x10C550 returns *(char *)x is 0, 1 or 2; 0x10C570 returns x[+0x19] && x[+0x18] (bytes);
 //   0x10C590 returns x[+0xC] && x[+0x14] (dwords). Callers: 0x111CD0, 0x113960, 0x10DD20.

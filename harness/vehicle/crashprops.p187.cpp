@@ -38,11 +38,11 @@ void CCarView::Func_125380(int flags, float b, int unused)
         else
             p += 0x10;
     }
-    ((CSlotCar *)this)->Func_125100(flags, b, p);
+    ((CSlotCar *)this)->FireAirRamWithDirection(flags, b, p);
 }
 
 // 0x125490: this=EAX, q=ECX, two stack arguments, ret 8; holds an aligned frame.
-void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
+void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
 {
     CONV_STACK(p); CONV_STACK(n);
     ALIGN_NEED();

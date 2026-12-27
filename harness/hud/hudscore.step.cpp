@@ -19,9 +19,9 @@ int            g_language;
 void *volatile g_escStepTime[] = { &g_frameTime };     // h11d: the game re-reads g_frameTime at each use
 
 #define RULES_STORAGE(name)     __declspec(align(16)) char name##Storage[0x80];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3VCB3GameMode@@A=?" #name "Storage@@3PADA"))
-RULES_STORAGE(g_multiRules0)
-RULES_STORAGE(g_multiRules2)
-RULES_STORAGE(g_teamRules1)
+RULES_STORAGE(g_singleRaceLogic)
+RULES_STORAGE(g_roadRageLogic)
+RULES_STORAGE(g_roadRage2PLogic)
 
 // Out-of-line Max copy (0x11510): the game calls it out of line.
 #pragma inline_depth(0)

@@ -265,9 +265,9 @@ struct SShortText
 template <class T> static __forceinline T &PField(const void *base, int off) { return *(T *)((char *)base + off); }
 
 #define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60 compared with progress+0x68 (0x24400)
-#define g_multiRules0 IN_OBJECT(g_game, 0x2d9a0, CB3StageLogic *)  // 0x004D4B40
-#define g_multiRules2 IN_OBJECT(g_game, 0x2da88, CB3StageLogic *)  // 0x004D4C28
-#define g_teamRules1 IN_OBJECT(g_game, 0x2dd00, CB3StageLogic *)  // 0x004D4EA0
+#define g_singleRaceLogic IN_OBJECT(g_game, 0x2d9a0, CB3StageLogic *)  // 0x004D4B40
+#define g_roadRageLogic IN_OBJECT(g_game, 0x2da88, CB3StageLogic *)  // 0x004D4C28
+#define g_roadRage2PLogic IN_OBJECT(g_game, 0x2dd00, CB3StageLogic *)  // 0x004D4EA0
 
 // The text ids of the three rank messages are in kRankText (0x38983C) and kRankGainText (0x389848) at the top.
 
@@ -356,7 +356,7 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
     bool  allDone = false;
     bool  countdown = false;
 
-    bool twoRacer = g_game.current && g_game.current->mode == &g_multiRules0 && g_raceState.numRacers == 2;
+    bool twoRacer = g_game.current && g_game.current->mode == &g_singleRaceLogic && g_raceState.numRacers == 2;
     bool  show = true;
 
     if (widget->m_130 == -5.0f) {
@@ -485,7 +485,7 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
 afterRank:
 
     if (!g_game.current || g_game.current != (CLink *)&g_game.crashSetup2P ||
-        g_game.current->mode == &g_teamRules1) {
+        g_game.current->mode == &g_roadRage2PLogic) {
         bool low = widget->m_progress->boost < 0.1f;
         if (low != widget->m_11c[3]) {
             if (low)
@@ -495,7 +495,7 @@ afterRank:
         }
     }
 
-    if (g_game.current->mode == &g_teamRules1 && PField<int>(widget->m_progress, 0x68) == g_463C60 - 1) {
+    if (g_game.current->mode == &g_roadRage2PLogic && PField<int>(widget->m_progress, 0x68) == g_463C60 - 1) {
         if (widget->m_114 == 0.0f)
             widget->m_114 = krLowBoostTime;
         else {
@@ -661,7 +661,7 @@ afterRank:
         return;
     case 4: {
         int diff = 0;
-        if (g_game.current && g_game.current->owner == (CTask *)&g_game.series && g_game.current->mode == &g_multiRules2)
+        if (g_game.current && g_game.current->owner == (CTask *)&g_game.series && g_game.current->mode == &g_roadRageLogic)
             diff = PField<int>(&g_raceState.racerPool[0].progress, 0x68) -
                    PField<int *>(&g_raceState.racerPool[0].progress, 0x80)[2];
         if (diff > 0) {

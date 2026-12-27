@@ -66,16 +66,16 @@ static __declspec(noinline) void LookCalls() { g_lookOut = LookAt(g_va, g_vb); }
 typedef void (CVehicle::*PFN_v)();
 typedef void (CVehicle::*PFN_vii)(int, int);
 PIN_METHOD(CVehicle, MarkRacerFlag, PFN_v);
-PIN_METHOD(CVehicle, Func_118E30, PFN_vii);
+PIN_METHOD(CVehicle, StartCrashingPlayer, PFN_vii);
 PIN_METHOD(CVehicle, ClearTarget, PFN_v);
 typedef void (CVehicle::*PFN_vi)(int);
-PIN_METHOD(CVehicle, Func_11A330, PFN_vi);      // virtual slot 0 of C_vt_003B1120
+PIN_METHOD(CVehicle, UpdateProp, PFN_vi);      // virtual slot 0 of C_vt_003B1120
 PIN_FUNC(AcquireTuning);
-PIN_METHOD(CVehicle, Func_119C00, PFN_v);
+PIN_METHOD(CVehicle, StopCrashingPlayer, PFN_v);
 typedef bool (CVehicle::*PFN_irs)(void *);
 PIN_METHOD(CVehicle, InitRacerSlot, PFN_irs);
 // esc448: 0x11BE50 keeps plain thiscall (this=ECX) at all three game call sites: pin it.
-// esc680: no pin needed, it is the car base's own virtual slot 0 (CCarSlot9Base::Func_11BE50).
+// esc680: no pin needed, it is the car base's own virtual slot 0 (CCarSlot9Base::StepPhysics).
 typedef void (CPlayerCar::*PFN_pc_i)(int);
 // 0x123000 is slot 0 of CB3VehiclePhysics (address-taken: this=ECX, dt pushed); ours had moved it to EDI.
 void (CVehicle::*volatile harness_pin_crashparts)(float) = &CVehicle::CrashStep;   // (PIN_METHOD's name would make the TARGET substring ambiguous)
@@ -153,7 +153,7 @@ extern "C" __declspec(dllexport) void HarnessEntry4i(CCarEntity *carA, CCarEntit
 // 0x1178xx (slot 0 of C_vt_003B1160): this=ECX, dt bits pushed (ret 4); p564 promoted draft.
 extern "C" __declspec(dllexport) void HarnessEntry4b(CPlayerCar *car, int dtBits)
 {
-    ((CCarSlot9Base *)car)->CCarSlot9Base::Func_11BE50(dtBits);
+    ((CCarSlot9Base *)car)->CCarSlot9Base::StepPhysics(dtBits);
 }
 
 // 0x117870 slot 0 of C_vt_003B1160 (virtual-only in the game): this=ECX, dt bits pushed (ret 4); p565 promoted draft.
@@ -168,7 +168,7 @@ extern "C" __declspec(dllexport) void HarnessEntry4c(CPlayerCar *car, int dtBits
 // 0x11FFA0 (not decompiled) calls 0x1202A0: mov eax,esi; mov ecx,type.
 extern "C" __declspec(dllexport) void HarnessEntry5(CVehicle *car, int type)
 {
-    car->Func_1202A0(type);
+    car->DoPhysicalEffects(type);
 }
 
 // 0x1204C0: this=EAX, t=XMM0 (callers 0x25656, 0x104AF4, ...).
@@ -217,11 +217,11 @@ CVec4 g_vecOrigin;                          // 0x004A1F70
 void *volatile harness_escape_p227[] = { &g_tuningBank,&g_game.crashSetup2P };
 
 typedef int (CVehicle::*PFN_i)();
-PIN_METHOD(CVehicle, Func_11AEF0, PFN_i);       // w4c: this=ECX at both game call sites (0x11C490, 0x11D460)
+PIN_METHOD(CVehicle, DoDrivingWorldCollision, PFN_i);       // w4c: this=ECX at both game call sites (0x11C490, 0x11D460)
 // 0x11A490: virtual slot 4 of C_vt_003B1120 (no direct callers): pinned.
-PIN_METHOD(CVehicle, Func_11A490, PFN_v);
+PIN_METHOD(CVehicle, CollidePropWithWorld, PFN_v);
 // 0x109EA0 keeps the standard this=ECX at all three game call sites (0x1073CF, 0x11A706, 0x122F81; one is in
-// another TU): esc681: it is the base's own virtual slot 4 (CVehicleBaseView::Func_109EA0), no pin needed.
+// another TU): esc681: it is the base's own virtual slot 4 (CVehicleBaseView::CollideWithWorld), no pin needed.
 
 // 0x11A8F0: callers 0x1049A9 / 0x10EDFE (this=ECX, one stack argument).
 int g_p227Sink;
@@ -266,11 +266,11 @@ extern "C" __declspec(dllexport) void HarnessEntry43(CVehicle *car, const CConta
 // 0x11F890 (this=EDI, a and b on the stack, ret 8): callers 0x106348 (0, 0), 0x18D928 (flag, 0), 0x11FF15 / 0x11130C.
 extern "C" __declspec(dllexport) bool HarnessEntry44(CVehicle *car, bool a, int b)
 {
-    return car->Func_11F890(a, b);
+    return car->ResetOnTrack(a, b);
 }
 
 // ---- p301_vehi: 0x117F90 (virtual slot 9 of C_vt_003B1160, no direct callers): pinned.
-PIN_METHOD(CVehicle, Func_117F90, PFN_v);
+PIN_METHOD(CVehicle, GetDrivingControls, PFN_v);
 // ---- p429_mix: 0x119D60 (virtual slot 8 of C_vt_003B1160, no direct callers): pinned.
 typedef void (CVehicle::*PFN_v429)(int);
 PIN_METHOD(CVehicle, Func_119D60, PFN_v429);

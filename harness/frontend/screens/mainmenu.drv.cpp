@@ -1,4 +1,4 @@
-// Harness driver for src/frontend/screens/mainmenu.cpp (0x77DC0 Func_77DC0, the main menu's start:
+// Harness driver for src/frontend/screens/mainmenu.cpp (0x77DC0 PrepareMainMenuPage, the main menu's start:
 // one call site, 0x67B2C in 0x67A90, pushes &g_screenMgr).
 #define SS_GLOBALS
 #define SS_FADE
@@ -32,9 +32,9 @@ void CB3FrontEnd::StopMovie()
     g_ssClob();
 }
 
-bool __stdcall Func_77DC0(CScreenMgr *mgr);   // esc535: returns true (mov al,1 at 0x780AF); the caller ignores it
+bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr);   // esc535: returns true (mov al,1 at 0x780AF); the caller ignores it
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    Func_77DC0(&g_screenMgr);
+    PrepareMainMenuPage(&g_screenMgr);
 }

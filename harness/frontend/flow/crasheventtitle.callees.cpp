@@ -1,7 +1,7 @@
 // Callee stand-ins of CB3CrashNavState::OnMessage (0x66C40) with the game's conventions (esc480). Before, all of them
 // were unresolved (/FORCE:UNRESOLVED opaque cdecl calls): FindState this=EBX, FindEvent key=ESI (read-only, so
 // the caller keeps g_eventRequest+0x118 in EBP across it), SelectedId this=EAX, Func_1E5C0 record=EAX skip=EDI,
-// SetName this=EAX name=ECX, Func_74940 this and three arguments on the stack (ret 0x10).
+// SetName this=EAX name=ECX, Prepare this and three arguments on the stack (ret 0x10).
 #include "frontend/flow.h"
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
@@ -101,7 +101,7 @@ void CViewSlot::SetName(const UTF16 *name)
 }
 
 // 0x74940 (this and three arguments on the stack, ret 0x10).
-bool CB3CrashNavPage::Func_74940(int a, int mode, int b)
+bool CB3CrashNavPage::Prepare(int a, int mode, int b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);

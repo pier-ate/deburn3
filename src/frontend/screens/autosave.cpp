@@ -62,7 +62,7 @@ __forceinline void AutosaveBackToAsk()
     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x108, 3);
 }
 
 #include "frontend/fescreen.h"          // BeginScreenExit
@@ -122,7 +122,7 @@ static inline void AutosaveBackToAsk(CB3AutoSavePage *s)
     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x108, 3);
 }
 
 // FUNCTION: 0x0006fda0 ?Slot0@CB3AutoSavePage@@
@@ -139,10 +139,10 @@ struct CAutosaveView
 
 extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 
-// FUNCTION: 0x00070400 ?Func_70400@CB3AutoSavePage@@QAEXH@Z
+// FUNCTION: 0x00070400 ?OnSaveEvent@CB3AutoSavePage@@QAEXH@Z
 // Key handler of the save-confirm screen (this+4 = its step: 2 asks, 3 saves, 6 reports): moves the screen
 // to the next step and rebuilds the help/message widgets for it.
-void CB3AutoSavePage::Func_70400(int key)
+void CB3AutoSavePage::OnSaveEvent(int key)
 {
     int *step = (int *)((char *)this + 4);
     switch (*step) {
@@ -164,7 +164,7 @@ void CB3AutoSavePage::Func_70400(int key)
             g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x8C3], 0, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x108, 3);
             return;
         }
         return;
@@ -207,7 +207,7 @@ void CB3AutoSavePage::Func_70400(int key)
             g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x108, 3);
             g_memCardMaster.SetState(0x93CB4D00AA95607Fui64, 0);
             g_memCardSlave.SetState(0x93D12267889D607Fui64, 0);
             return;
@@ -269,30 +269,30 @@ void Screen_EnterState707E0(int subState)
         g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8C2], 0, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
         break;
     case 8:
         g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x8C3], 0, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
         break;
     case 6:
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
         break;
     case 1:
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BD], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
         break;
     case 2:
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
         break;
     }
 }
@@ -331,7 +331,7 @@ void CB3AutoSavePage::Func_709E0()
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
     }
 }
 
@@ -356,12 +356,12 @@ void CB3AutoSavePage::Slot0()
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
         g_memCardMaster.SetState(0x93CB4D00AA95607Fui64, 0);
         g_memCardSlave.SetState(0x93D12267889D607Fui64, 0);
         return;
     }
-    switch (g_widgetMgr.m_w68F0.Func_D1660(0, true)) {
+    switch (g_widgetMgr.m_w68F0.GetAnswer(0, true)) {
     case 0:
         switch (*step) {
         case 0:
@@ -437,7 +437,7 @@ void CB3AutoSavePage::Slot0()
             g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8C2], 0, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x10, 3);
         }
         return;
     case 8:

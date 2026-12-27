@@ -328,7 +328,7 @@ bool CCarSlots::Func_62BD0()
         }
     }
     if (!m_table) {
-        m_table = (CPackedTable *)g_statusTable.m_rec074[8].TryAcquire(g_statusTable.mode);
+        m_table = (CPackedTable *)g_memoryManager.m_rec074[8].TryAcquire(g_memoryManager.mode);
         if (!m_table)
             return false;
     }
@@ -351,14 +351,14 @@ bool CCarSlots::Func_62BD0()
             entries[entry] = directory[entry];
         m_file->Close();
         m_file = 0;
-        g_statusTable.m_rec074[8].busy = 2;
+        g_memoryManager.m_rec074[8].busy = 2;
         *(int *)((char *)this + 0x6B4) = 5;
     }
     // fall through
     case 5:
         for (int slot = 0; slot < 8; slot++) {
             if (!m_tex[slot]) {
-                m_tex[slot] = (CPackedTexture *)g_statusTable.m_rec074[slot].TryAcquire(g_statusTable.mode);
+                m_tex[slot] = (CPackedTexture *)g_memoryManager.m_rec074[slot].TryAcquire(g_memoryManager.mode);
                 if (!m_tex[slot])
                     break;
             }

@@ -82,7 +82,7 @@ extern char g_fe_3EAFD8[];
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     SS_NEED();
@@ -104,5 +104,5 @@ void *volatile g_p22Escape[] = { g_fe_559F8C, &g_screen, g_fe_3EAFD8, &g_onlineA
 extern "C" __declspec(dllexport) void HarnessEntry_screens_022()
 {
     ALIGN_PROVIDER();               // the callers (0x674A0, 0x69460) have `and esp,-8` frames
-    g_screen.Func_82FC0(g_inX);     // called from FlowOptionsResult (0x674A0) and 0x69460
+    g_screen.Prepare(g_inX);     // called from FlowOptionsResult (0x674A0) and 0x69460
 }

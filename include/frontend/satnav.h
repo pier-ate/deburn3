@@ -30,8 +30,8 @@ public:
     bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4): forwards twin of PrevEntry
     bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4): seeks back to the nearest unlocked entry
     int   IndexOfId(int id);            // 0xD84D0 (this EAX, id EDI): position of id in this region's list, -1 = none
-    bool  Func_D8530(int kind, int sel, int b);   // 0xD8530 (this EBX, three stack args, ret 0xC): opens the picker for a page; returns true
-    int   Func_D80E0(int region, int slot);   // 0xD80E0 (this, region and slot on the stack, ret 0xC): lists the entries of the region on the slot's course, returns the unlocked count
+    bool  Prepare(int kind, int sel, int b);   // 0xD8530 (this EBX, three stack args, ret 0xC): opens the picker for a page; returns true
+    int   CountEvents(int region, int slot);   // 0xD80E0 (this, region and slot on the stack, ret 0xC): lists the entries of the region on the slot's course, returns the unlocked count
     void  RefreshStatus();              // 0xD8400 (this on the stack, ret 4)
     bool  MovePrev();                   // 0xE1130 (this EAX)
     bool  MoveNext();                   // 0xE11F0 (this EAX)
@@ -41,27 +41,27 @@ public:
     bool  IsSelectedLocked();           // 0xE2840 (this ECX)
     void  PlaceBar(float t);            // 0xDD630 (this EDX, t XMM3): positions the selection bar, blend t
     void  Func_DDCF0();                 // 0xDDCF0 (this EAX): allocates the five backdrop sprites
-    void  Func_DE220(float t);         // 0xDE220 (this ESI, t XMM0)
+    void  UpdateIntro(float t);         // 0xDE220 (this ESI, t XMM0)
     void  Func_E1AF0(float t);          // 0xE1AF0 (this EAX, t on the stack, ret 4): moves the two edge sprites to the blended layout point
     void  Func_DA910(float t);          // 0xDA910 (this ESI, t on the stack, ret 4)
-    void  Func_E1F10(float dt);         // 0xE1F10 (this EAX, dt on the stack, ret 4): per-state update
-    void  Func_E12D0(float t, bool flag);   // 0xE12D0 (this EAX, t and flag on the stack, ret 8)
+    void  Update(float dt);         // 0xE1F10 (this EAX, dt on the stack, ret 4): per-state update
+    void  UpdateZoom(float t, bool flag);   // 0xE12D0 (this EAX, t and flag on the stack, ret 8)
     void  Func_DAED0();                 // 0xDAED0 (this on the stack, ret 4)
-    void  Func_DD9C0();                 // 0xDD9C0 (this EAX)
+    void  CloseEventList();                 // 0xDD9C0 (this EAX)
     void  Func_DB4E0();                 // 0xDB4E0 (this on the stack, ret 4)
-    void  Func_E0440(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4)
+    void  FadeOutSlots(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4)
     void  Func_DD850(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4): moves the selection bar to the new entry, fades the flash colours
     void  Init();                       // 0xD7F00 (this EAX)
     void  Func_E0080(float dt);         // 0xE0080 (this ESI, dt XMM0)
-    void  Func_E0E80();                 // 0xE0E80 (this on the stack, ret 4): idle state, frees every heap block
+    void  LeaveLocation();                 // 0xE0E80 (this on the stack, ret 4): idle state, frees every heap block
     void  Func_DA0B0();                 // 0xDA0B0 (this on the stack, ret 4)
-    void  Func_E09F0();                 // 0xE09F0 (this on the stack, ret 4)
-    void  Func_DF960();                 // 0xDF960 (this EAX)
+    void  FreeSlots();                 // 0xE09F0 (this on the stack, ret 4)
+    void  BuildSlots();                 // 0xDF960 (this EAX)
     void  Func_E0250(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4): reveal timer update, slides the two slots to the event's track point
     void  Func_DF6E0();                 // 0xDF6E0 (this ECX): frees the sprite blocks, parks the picker at the layout point
     void  Func_E0740();                 // 0xE0740 (this EBX)
-    void  Func_DC3E0();                 // 0xDC3E0 (this EDI)
-    void  Func_E0CA0();                 // 0xE0CA0 (this EAX): sets up the picker's scale/offset for the current layout box
+    void  OpenEventList();                 // 0xDC3E0 (this EDI)
+    void  OpenLocation();                 // 0xE0CA0 (this EAX): sets up the picker's scale/offset for the current layout box
     void  Func_DAC70();                 // 0xDAC70 (this ESI): animates the entries' blink sprites, cues the sound
     void  Func_E1CA0(float dt);         // 0xE1CA0 (this and dt on the stack, ret 8): tints the list panel, picks the list it draws
     void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4): fades each entry's bar, then PlaceBar

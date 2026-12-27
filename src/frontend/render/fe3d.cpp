@@ -115,7 +115,7 @@ bool InitGlobeSprite(CFeSpriteDef *spr)
     spr->size = s;
     spr->colour = g_feFade.m_white;
     spr->draw = DrawGlobe;
-    g_globeMesh = (CGlobeMesh *)g_statusTable.m_rec904.TryAcquire(g_statusTable.mode);
+    g_globeMesh = (CGlobeMesh *)g_memoryManager.m_rec904.TryAcquire(g_memoryManager.mode);
     if (!g_globeMesh)
         return false;
     g_globeMesh->Build();

@@ -76,12 +76,12 @@ static __forceinline void SplitId(int &hi, int &lo, CgsID id)
     hi = (int)(id >> 32);
 }
 
-// FUNCTION: 0x00098e80 ?OpenOnlineScreen98E80@@YG_NPAX0@Z
+// FUNCTION: 0x00098e80 ?PrepareGameCreatePage@@YG_NPAX0@Z
 // Opens the online "creating game" screen: shows the title and the help bar, formats the game name
 // into the screen's text block, shows it in a text box with a panel, resets the net session and
 // asks the lobby to create the identified game described by `request` (an SLobbyCreateParams
 // whose flags and tour track/event are filled in here); the game name is copied into the screen.
-bool __stdcall OpenOnlineScreen98E80(void *screen, void *MATCH_VOLATILE request)   // ONLY-MATCHING: volatile
+bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)   // ONLY-MATCHING: volatile
 {
     CONV_STACK(screen);
     // `request` must be read again at each use: with a copy, WStrFormat takes its parameters in other registers.

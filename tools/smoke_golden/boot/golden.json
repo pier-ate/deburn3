@@ -3,8 +3,8 @@
  "source": "build\\xemurun\\runs\\20261010_204300_b3_mvp_22",
  "recorded": "2026-10-10T20:50:58",
  "traps": [
-  "?Func_CB5F0@CB3LoadingBarComponent@@QAEXH@Z",
-  "?Func_D2020@CB3ProfileMessageBoxComponent@@QAEXH@Z",
+  "?Prepare@CB3LoadingBarComponent@@QAEXH@Z",
+  "?ShowSaveSlot@CB3ProfileMessageBoxComponent@@QAEXH@Z",
   "?Func_FDAC0@CNetSession@@QAEXXZ",
   "?Init@CAudioGame1A90@@QAEXXZ",
   "?Init@CVehicleAudioSet@@QAEXXZ",

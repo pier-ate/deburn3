@@ -51,14 +51,14 @@ static CModeIface g_modeObj;
 static char g_sessionStorage[0x200];
 
 // 0x2B4C0 (float key, int id on the stack, ret 8) and 0x61FC0 (request on the stack, ret 4).
-int __stdcall Func_2B4C0(float key, int id)
+int __stdcall PlaceByScoreF(float key, int id)
 {
     CONV_STACK(key);
     CONV_STACK(id);
     g_ssClob();
     return (int)key + id;
 }
-void __stdcall Func_61FC0(const void *request)
+void __stdcall OnRaceFinished(const void *request)
 {
     CONV_STACK(request);
     g_ssClob();
@@ -75,10 +75,10 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
     return true;
 }
 // 0xE5390 (this=EAX): calls out.
-bool CB3PostEventComponent::Func_E5390() { g_ssSink[3] = (int)this; g_ssClob(); return true; }
+bool CB3PostEventComponent::PrepareRaceStats() { g_ssSink[3] = (int)this; g_ssClob(); return true; }
 // 0xC4170 (this=ESI): holds a 16-aligned object (the game's frame is `and esp,-16`).
 static CVec4 *volatile g_be6cAligned;
-bool CB3EventFinishedComponent::Func_C4170()
+bool CB3EventFinishedComponent::Prepare()
 {
     CVec4 v; v.x = 1.0f;
     g_be6cAligned = &v;

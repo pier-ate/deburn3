@@ -84,7 +84,7 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[4] 
 // 0x8A2B0 (this unused, arg on the stack, ret 4).
 void CB3OnlineCrashResultsPage::ApplyDecrease(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
 // 0x759F0 LayoutResultCells is real source now (p458_fe); its stand-ins are in scoreboard.layout.cpp.
-void CB3TableComponent::Func_ED140() { ((CSsPinned *)this)->Touch(); g_ssSink[7] = 1; }
+void CB3TableComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[7] = 1; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall P394Utf8Sink(int a, const char *src) { g_ssSink[9] += *src + a; }
 PIN_FUNC(P394Utf8Sink);

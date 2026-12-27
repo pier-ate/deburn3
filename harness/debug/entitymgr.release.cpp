@@ -20,7 +20,7 @@ static volatile int g_rs2;
 
 // Globals the body writes (0x3F9D14, 0x3FA4D4, 0x3FA014, 0x47A12C/0x47A134, 0x3FA644, 0x5B93A4..0x5E3D6C).
 int g_raceCamStep;
-void *volatile g_escOwnerId[] = { &g_statusTable.mode };    // h13v: escapes in the whole program (0x1A9C50 47 -> 32)
+void *volatile g_escOwnerId[] = { &g_memoryManager.mode };    // h13v: escapes in the whole program (0x1A9C50 47 -> 32)
 extern "C" char g_hudStorage[0x400];
 char g_hudStorage[0x400];
 #pragma comment(linker, "/alternatename:?g_hudManager@@3UCB3HUDManager@@A=_g_hudStorage")
@@ -56,8 +56,8 @@ __declspec(noinline) void CStreamPool::Close() { g_rfp(); g_r3 = (int)this; g_rf
 __declspec(noinline) void ReleasePools(CPoolTableView *table) { g_r4 = (int)table; g_rfp(); }
 
 // 0x1A1E10: traffic pushed, ret 4.
-void __stdcall TrafficReset_1A1E10(void *traffic) { CONV_STACK(traffic); g_r5 = (int)traffic; g_rfp(); }
-PIN_FUNC(TrafficReset_1A1E10);
+void __stdcall ReleaseTrafficSystem(void *traffic) { CONV_STACK(traffic); g_r5 = (int)traffic; g_rfp(); }
+PIN_FUNC(ReleaseTrafficSystem);
 
 // 0x188CF0 CEnvironment::ResetLighting: this=EDI (a local with more uses takes ESI).
 __declspec(noinline) void CEnvironment::ResetLighting()

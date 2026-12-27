@@ -63,9 +63,9 @@ int BuddyTranslateError(int code)
 }
 void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
 void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[24] = error; }
-// 0xBC490 CB3BuddyDisplayComponent::Func_BC490: this=ECX, out on the stack, ret 4.
+// 0xBC490 CB3BuddyDisplayComponent::GetSelectedName: this=ECX, out on the stack, ret 4.
 static char *volatile g_bc490Out;
-bool CB3BuddyDisplayComponent::Func_BC490(char *out)
+bool CB3BuddyDisplayComponent::GetSelectedName(char *out)
 {
     CONV_STACK(out);
     g_onlSink[25] = (int)this;

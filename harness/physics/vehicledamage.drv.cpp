@@ -42,7 +42,7 @@ static __declspec(noinline) void CallPiece(CCarView *car, const CVec3 *a, const 
     CVec4 v;
     v.x = dist;
     g_sink = (int)&v;
-    car->Func_1270D0(*a, dir, dist);
+    car->HitAtBoxPoint(*a, dir, dist);
 }
 
 // 0x127137: mov ecx,esi; call (result tested as a 64-bit value)
@@ -58,6 +58,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarEntity *car, const CVec3 
 // 0x115265 / 0x11566b: this=EAX
 extern "C" __declspec(dllexport) void HarnessEntry2(CCarView *car)
 {
-    car->Func_127180();
+    car->HitAllSides();
 }
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"

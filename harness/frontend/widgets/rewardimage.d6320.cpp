@@ -1,4 +1,4 @@
-// Stand-ins for src/frontend/widgets/rewardimage.cpp's Func_D6320 (own file: hud/hudwidget.h's
+// Stand-ins for src/frontend/widgets/rewardimage.cpp's ShowReward (own file: hud/hudwidget.h's
 // CFont clashes with render/eatrax.h that widget_standins.h pulls in).
 #include "frontend/feicons.h"
 #include "hud/hudwidget.h"

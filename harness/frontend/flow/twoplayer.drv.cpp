@@ -84,7 +84,7 @@ bool CScreenView0D78::Show(int code, int textId)
     return true;
 }
 // 0x78DD0: this=EBX, value=EAX.
-bool CScreenView2A08::Func_78DD0(int value)
+bool CScreenView2A08::Prepare(int value)
 {
     g_sink[6] = value;
     W4A_NEEDS_ALIGNED();
@@ -100,7 +100,7 @@ bool CScreenView2A08::Func_78DD0(int value)
     return true;
 }
 // 0x8D790: screen on the stack, ret 4.
-bool __stdcall Func_8D790(CB3TitleScreenPage *screen)
+bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
 {
     CONV_STACK(screen);
     g_clob();
@@ -108,7 +108,7 @@ bool __stdcall Func_8D790(CB3TitleScreenPage *screen)
     return true;
 }
 // 0x89DC0: flag=AL, screen on the stack, ret 4.
-bool CB3ReplayPage::Func_89DC0(bool flag)
+bool CB3ReplayPage::Prepare(bool flag)
 {
     CB3ReplayPage *screen = this;
     CONV_STACK_THIS();

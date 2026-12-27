@@ -31,7 +31,7 @@ bool CFeListPos::Next()
 static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 void *volatile g_escape024[] = { (void *)krItemTextCentreX };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     g_ssSink[6] = (int)header;
@@ -74,7 +74,7 @@ bool CPad::IsComboHeld() { return g_ssSink[20] != 0; }
 #include "../../../src/input/menuinput.cpp"
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);
@@ -110,11 +110,11 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int n)
     if (n == 1)
         return ActivateFromProvider();
     if (n == 2) {
-        g_s0E0.Func_85AC0();
+        g_s0E0.UpdateMenu();
         return false;
     }
     if (n == 3) {
-        g_s0E0.Func_85DB0();
+        g_s0E0.UpdateScroll();
         return false;
     }
     t->Slot0();

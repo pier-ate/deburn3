@@ -78,7 +78,7 @@ public:
 };
 
 // 0x18CB60 (self=EAX, on=ECX): sets the "out" flag at +0x27D8; going out resets the planner, coming back
-// restores the car's state. Caller: SModeSlot::Func_27AD0.
+// restores the car's state. Caller: SModeSlot::Update.
 class CB3AICar;
 void SetAIControlled(CB3AICar *self, bool on);
 // 0x18D020 (self=EAX): clears the model's per-race state (callers 0x1705F0 and 0x1A9F29).

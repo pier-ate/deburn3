@@ -31,7 +31,7 @@
 #include "cg1/cgsid.h"
 #include "cg1/unicode.h"
 #include "assets/events.h"
-#include "assets/trackregion.h"          // EventTrackRegion (Func_C5B20)
+#include "assets/trackregion.h"          // EventTrackRegion (Prepare)
 #include "assets/vehicledb.h"
 #include "game/savegame.h"
 #include "game/raceobj.h"
@@ -162,11 +162,11 @@ static __forceinline int ProfileLevelAt(const SProfileRecord *profile, int base,
     return idx == -1 ? 3 : ((const signed char *)profile)[idx + base];
 }
 
-// FUNCTION: 0x000c5b20 ?Func_C5B20@CB3GlobeComponent@@QAE_NH@Z
+// FUNCTION: 0x000c5b20 ?Prepare@CB3GlobeComponent@@QAE_NH@Z
 // Opens the globe and its strip for region `sel`: counts, per region and in all, the race events and crash junctions
 // that the profile has finished (level 3), then creates the strip's nine sprites (the plate, two icons with "n/" and
 // "m" for the region, and the same for the totals). They start invisible.
-bool CB3GlobeComponent::Func_C5B20(int sel)
+bool CB3GlobeComponent::Prepare(int sel)
 {
     m_active = true;
     m_0B = false;
@@ -175,7 +175,7 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
     m_sprite = g_feFade.m_texDict.Alloc(parent, m_layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
-            g_statusTable.m_rec904.busy = 2;
+            g_memoryManager.m_rec904.busy = 2;
             g_globeMesh = 0;
         }
         g_feFade.m_texDict.Free(m_layer, m_sprite);
@@ -313,7 +313,7 @@ bool CB3GlobeComponent::Show()
     m_sprite = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
-            g_statusTable.m_rec904.busy = 2;
+            g_memoryManager.m_rec904.busy = 2;
             g_globeMesh = 0;
         }
         g_feFade.m_texDict.Free(m_layer, m_sprite);
@@ -534,7 +534,7 @@ void CB3GlobeComponent::Slot0(int arg)
         m_sprite = g_feFade.m_texDict.Alloc(parent, m_layer);
         if (!InitGlobeSprite(m_sprite)) {
             if (g_globeMesh) {
-                g_statusTable.m_rec904.busy = 2;
+                g_memoryManager.m_rec904.busy = 2;
                 g_globeMesh = 0;
             }
             g_feFade.m_texDict.Free(m_layer, m_sprite);
@@ -778,7 +778,7 @@ void CB3GlobeComponent::Release()
     CGlobeMesh *mesh = g_globeMesh;
     m_active = false;
     if (mesh) {
-        g_statusTable.m_rec904.busy = 2;
+        g_memoryManager.m_rec904.busy = 2;
         g_globeMesh = 0;
     }
     g_feFade.m_texDict.Free(m_layer, m_sprite);
@@ -823,7 +823,7 @@ void CB3GlobeComponent::Release()
 
 // FUNCTION: 0x000c7c20
 // Starts the turn from region m_58 to `target`, in the direction (state 3 or 4) that is shorter with three regions.
-void __fastcall CB3GlobeComponent::Func_C7C20(int target)
+void __fastcall CB3GlobeComponent::TurnTo(int target)
 {
     int cur = m_58;
     m_60 = 0.0f;

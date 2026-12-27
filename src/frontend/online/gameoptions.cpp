@@ -164,7 +164,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
         ONL_FLD(int, screen, 0xF8) = 0x2AC;
     }
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     ONL_FLD(void *, screen, 0xF0) = request;
     screen->m_f4 = 0;
@@ -704,7 +704,7 @@ void CB3OnlineGameOptionsPage::Func_9A3A0()
         g_widgetMgr.m_w4A30.Release();
     CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
-        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.Func_D5DA0(flags, 3);
+        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.SetPrompts(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
         // ShowTextPanel (frontend/textpanel.h) written out, as the compiler would not inline it here. The texture id
         // must be read twice: `root` for the panel, `texture` for the text.
@@ -731,7 +731,7 @@ void CB3OnlineGameOptionsPage::Func_9A3A0()
         panel->SetupPanelEx(&kHelpPanelAnchor, &g_fe_4A2F90, &kHelpPanelSize, 0x11b, 0);
         return;
     }
-    unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);
+    unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.SetPrompts(flags, 3);
 }
 CgsID PickRandomTrackB();
 
@@ -822,7 +822,7 @@ void CB3OnlineGameOptionsPage::Func_9A8D0()
         g_widgetMgr.m_w4A30.Release();
     CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
-        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.Func_D5DA0(flags, 3);
+        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.SetPrompts(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
         // ShowTextPanel written out, as in Func_9A3A0.
         const unsigned short *text = g_textBank->strings[textId];
@@ -848,7 +848,7 @@ void CB3OnlineGameOptionsPage::Func_9A8D0()
         panel->SetupPanelEx(&kHelpPanelAnchor, &g_fe_4A2F90, &kHelpPanelSize, 0x11b, 0);
         return;
     }
-    unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);
+    unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.SetPrompts(flags, 3);
 }
 
 // FUNCTION: 0x0009ac40
@@ -1040,7 +1040,7 @@ void CB3OnlineGameOptionsPage::Func_9AFE0()
     InitBodyChoiceN((SMenuBody *)(p + 0x58), g_textBank->strings[0x2be], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
     if (g_widgetMgr.m_w0B9C.m_active)
         g_widgetMgr.m_w0B9C.Release();
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, body);
     if (m_6f4 >= m_count)
         m_6f4 = 0;
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
@@ -1072,13 +1072,13 @@ void CB3OnlineGameOptionsPage::Func_9AFE0()
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(flags & ~0x10ULL, 3);
+        w.Prepare(flags & ~0x10ULL, 3);
     } else {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(flags | 0x10, 3);
+        w.Prepare(flags | 0x10, 3);
     }
 }
 
@@ -1136,7 +1136,7 @@ void CB3OnlineGameOptionsPage::Func_9B530()
     InitBodyToggle((SMenuBody *)(p + 0x80), g_textBank->strings[0x2c3], BodyDisabledT(body, m_mode), 0);
     if (g_widgetMgr.m_w0B9C.m_active)
         g_widgetMgr.m_w0B9C.Release();
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, body);
     if (m_6f4 >= m_count)
         m_6f4 = 0;
     if (m_6f8 >= m_count)
@@ -1180,13 +1180,13 @@ void CB3OnlineGameOptionsPage::Func_9B530()
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(flags & ~0x10ULL, 3);
+        w.Prepare(flags & ~0x10ULL, 3);
     } else {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(flags | 0x10, 3);
+        w.Prepare(flags | 0x10, 3);
     }
 }
 
@@ -1235,7 +1235,7 @@ void CB3OnlineGameOptionsPage::Func_9BBA0()
     InitBodyChoiceN((SMenuBody *)(p + 0x44), g_textBank->strings[0x2be], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
     if (g_widgetMgr.m_w0B9C.m_active)
         g_widgetMgr.m_w0B9C.Release();
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(0, m_mode, krItemTextCentreX[type]);
@@ -1256,13 +1256,13 @@ void CB3OnlineGameOptionsPage::Func_9BBA0()
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(flags & ~0x10ULL, 3);
+        w.Prepare(flags & ~0x10ULL, 3);
     } else {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(flags | 0x10, 3);
+        w.Prepare(flags | 0x10, 3);
     }
 }
 

@@ -28,7 +28,7 @@ static void (*volatile g_cofp)();
 
 // 0x109270: the real body (surfaces.bind.cpp).
 struct CRumbleSlot;
-bool __stdcall Func_109270(CRumbleSlot *s);
+bool __stdcall PrepareCollidingBody(CRumbleSlot *s);
 
 // 0xFFC80 (v=EAX, this=ESI): writes the speed and direction, calls sqrt.
 void CVehicle::SetVelocity(const CVec4 &v)
@@ -87,7 +87,7 @@ static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
 bool CCrashObj::Init(const CMatrix *model, const float *boxVec, unsigned *cue)
 {
     CCrashObjView *obj = (CCrashObjView *)this;
-    Func_109270((CRumbleSlot *)this);
+    PrepareCollidingBody((CRumbleSlot *)this);
     CMatrix savedMatrix;
     savedMatrix.row[0] = model->row[0];
     savedMatrix.row[1] = model->row[1];
@@ -114,7 +114,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *boxVec, unsigned *cue)
     obj->pad20c = 1;
     CrashMakeBox((CHull *)hullBuf, box);
     obj->m_1f0 = MaxF((obj->m_1d0.x - obj->m_1e0.x) * (obj->m_1d0.z - obj->m_1e0.z) * 200.0f, 100.0f);
-    ((CVehicle *)this)->Func_109BB0();
+    ((CVehicle *)this)->SetRealisticMomentsOfInertia();
     obj->m_224 = g_worldTime + 10.0f;
     CRumbleBufA *bufA = &obj->m_230;
     bufA->m_head = -1;

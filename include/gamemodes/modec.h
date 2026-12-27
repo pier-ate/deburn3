@@ -95,7 +95,7 @@ inline int   RacerTarget(CRacer *racer) { return *(int *)((char *)racer + 0x15DC
 inline short &RacerPoints(CRacer *racer) { return *(short *)((char *)racer + 0x18C8); }
 // The racer's pointer at +0x1348 (an effect object; tested by 0x29D10 and 0x28FF0).
 inline void *&RacerEffect(CRacer *racer) { return *(void **)((char *)racer + 0x1348); }
-void Func_17ACE0(void *effect);        // 0x0017ACE0 (effect=EAX)
+void UpdateComboCollidingPairs(void *effect);        // 0x0017ACE0 (effect=EAX)
 
 bool ModeReturnTrue();                  // 0x00029800 (ICF'd `return true` override)
 
@@ -221,7 +221,7 @@ public:
 };
 inline CModeIface &ModeIface(CB3StageLogic *m) { return *reinterpret_cast<CModeIface *>(m); }
 
-void Func_197840(CRaceProgress *progress);  // 0x00197840 (progress=ESI)
+void HandleCrashReset(CRaceProgress *progress);  // 0x00197840 (progress=ESI)
 void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes_003)
 bool Func_2AB80();                      // 0x0002AB80 (no arguments): every recent player has a lobby slot; saves a block
 void ReturnToFrontEndIfNeeded();        // 0x0002B030 (no arguments)
@@ -236,13 +236,13 @@ struct SBlock200 { int m_d[50]; };
 #define g_race_4D0767 IN_OBJECT(g_game, 0x295c7, bool *)  // 0x004D0767 / 0x004D13B7
 #define g_race_4D13B7 IN_OBJECT(g_game, 0x2a217, bool *)    // 0x004D13B7
 #define g_40FC80 IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
-int __stdcall Func_2B4C0(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
+int __stdcall PlaceByScoreF(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
 
 // Score functions called by the online modes' V25 (0x29F30); they are in score.cpp.
-bool Func_197EA0(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; returns AL)
+bool ConfirmGrinding(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; returns AL)
 bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);       // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
 bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
-int __stdcall Func_2B3B0(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
+int __stdcall PlaceByScore(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
 bool __stdcall Func_2A440(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4): per-frame online clock sync and host-migration check; returns g_5A376C
 void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/networkplayer.cpp)
 bool Func_2A5D0();                      // 0x0002A5D0: online lobby per-frame upkeep (race scores, pad wake-up, all racers finished?)
@@ -253,7 +253,7 @@ void SyncSnapshotToSession();           // 0x0002AF10: copies the received snaps
 // Used by the state machines (V02) of the online crash modes.
 bool __stdcall Func_2A180(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4): per-frame lobby step, returns true to advance
 bool Func_2AD10(CB3OnlineTurnBasedCrashLogic *mode);   // 0x0002AD10 (mode in EBX): snapshot received?
-bool Func_2A720();                      // 0x0002A720: returns true when the front end is ready to continue
+bool UpdateOnlineCrashResults();                      // 0x0002A720: returns true when the front end is ready to continue
 // Net message at +0x1640 of a network player: one event byte (src/net/netmsgcarevent.cpp has the same definition).
 struct CNetMsgCarEvent : CNetMsgHeader
 {

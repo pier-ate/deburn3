@@ -41,7 +41,7 @@ void AlignedCaller1()
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0F40.Func_CDDD0(true, n);
+    g_widgetMgr.m_w0F40.Show(true, n);
     g_screenB.CloseCursor();
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int n)

@@ -40,7 +40,7 @@ const float krTitleShadowAlpha = 0.6f;
 #include "frontend/fetitle.h"
 #include "frontend/scrollbar.h"
 #include "core/conv.h"
-#include "frontend/posteventpage.h"    // Func_C8A60
+#include "frontend/posteventpage.h"    // ShowWinnerCaption
 #include "cg1/twod.h"
 #include "game/racers.h"
 #include "net/netsession_min.h"
@@ -121,7 +121,7 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
 extern const float g_k3A7964;  // 0x003A7964
 // 0xC8CD0: builds the caption that says who won.
 void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);
-// Must stay a wrapper: direct calls from Func_C8A60 and FeTitleSetStyle change the registers of WStrFormat.
+// Must stay a wrapper: direct calls from ShowWinnerCaption and FeTitleSetStyle change the registers of WStrFormat.
 static __forceinline void FeTitleApplyStyleW(CB3HeadingComponent *w, int style)
 {
     FeTitleApplyStyle(w, style);
@@ -502,7 +502,7 @@ int FeTitleEventTextId()
 // FUNCTION: 0x000c8a60
 // Adds the caption that says who won (10 = draw, 11 / 12 = player 1 / 2) to a heading opened with style 13, and shrinks
 // the title if the room beside the caption is too small for it.
-void Func_C8A60(int newState, CB3HeadingComponent *heading)
+void ShowWinnerCaption(int newState, CB3HeadingComponent *heading)
 {
     if (!heading->m_active) {
         return;

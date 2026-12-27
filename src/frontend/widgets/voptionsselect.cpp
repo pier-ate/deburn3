@@ -192,10 +192,10 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
     n->size = p;
 }
 
-// FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUSMenuBody@@@Z
+// FUNCTION: 0x000ef170 ?OpenList@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUSMenuBody@@@Z
 // Opens the menu, centred on the height `centreX`: the node of the value column (m_D4), the node of everything else (m_D8),
 // the label and value of each row, and the bar behind the selected row (m_D0).
-bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     m_active = true;
     m_0B = false;
@@ -491,7 +491,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 // FUNCTION: 0x000efc60
 // The arrows on both sides of the value of the selected row: they show when the value can be changed. The prompt bar is
 // opened again with the matching prompt. Each arrow must have a block with pairs of its own.
-void CB3VOptionsSelectComponent::Func_EFC60(int item, float x)
+void CB3VOptionsSelectComponent::UpdateArrows(int item, float x)
 {
     CItem4C8 *it = &Items()[item];
     unsigned char type = it->type;
@@ -521,9 +521,9 @@ void CB3VOptionsSelectComponent::Func_EFC60(int item, float x)
             CFeWidget *w = &g_widgetMgr.m_w0D80;
             unsigned __int64 flags = w->Raw<unsigned __int64>(0x10);
             w->Release();
-            g_widgetMgr.m_w0D80.Func_D4700(flags | 0x100, 0xF);
+            g_widgetMgr.m_w0D80.Prepare(flags | 0x100, 0xF);
         } else {
-            g_widgetMgr.m_w0D80.Func_D4700(0x100, 0xF);
+            g_widgetMgr.m_w0D80.Prepare(0x100, 0xF);
         }
         Raw<float>(0xE8) = 0.0f;
         Raw<float>(0xEC) = 1.0f;
@@ -540,7 +540,7 @@ void CB3VOptionsSelectComponent::Func_EFC60(int item, float x)
             CFeWidget *w = &g_widgetMgr.m_w0D80;
             unsigned __int64 flags = w->Raw<unsigned __int64>(0x10);
             w->Release();
-            g_widgetMgr.m_w0D80.Func_D4700(flags | 0x100, 3);
+            g_widgetMgr.m_w0D80.Prepare(flags | 0x100, 3);
         }
     }
 }
@@ -579,7 +579,7 @@ static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSprit
     bp.x = x;
     box->pos = bp;
     if (((CFeListPos *)w->m_0C)->pos == i)
-        w->Func_EFC60(((CFeListPos *)w->m_0C)->pos, x);
+        w->UpdateArrows(((CFeListPos *)w->m_0C)->pos, x);
     CFeSpriteDef *val = (CFeSpriteDef *)w->m_lists[2][i];
     if (val == 0)
         return;
@@ -634,7 +634,7 @@ static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i,
     bp.x = krItemTextCentreX[w->Items()[i].type] + x0;
     ((CFeSpriteDef *)w->m_lists[1][i])->pos = bp;       // must not be `box`
     if (((CFeListPos *)w->m_0C)->pos == i)
-        w->Func_EFC60(((CFeListPos *)w->m_0C)->pos, bp.x);
+        w->UpdateArrows(((CFeListPos *)w->m_0C)->pos, bp.x);
     CFeSpriteDef *val = (CFeSpriteDef *)w->m_lists[2][i];
     if (val == 0)
         return;
@@ -744,7 +744,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
             if (l)
                 SetShade(l, Items()[sel].disabled, g_feFade.m_white);
             Func_EF450(sel, labelBits, true);
-            Func_EFC60(sel, krItemTextCentreX[Items()[sel].type]);
+            UpdateArrows(sel, krItemTextCentreX[Items()[sel].type]);
             MoveBar(1.0f);
         }
         if (Raw<float>(0xE0) < 0.0f)

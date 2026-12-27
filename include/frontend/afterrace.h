@@ -55,13 +55,13 @@ unsigned __int64 FlowLobbyMask();
 // 0x877D0 (screens/posteventpage): sets the status mask of a screen (screen=EAX, mask on the stack, ret 8).
 // 0x89DC0 (screens/choicescreen): flag=AL, screen on the stack (ret 4).
 void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask);
-// 0x89DC0 is CB3ReplayPage::Func_89DC0 (screenmgr.h, screens/choicescreen).
-inline void ScreenRefresh(bool flag, CB3ReplayPage *screen) { screen->Func_89DC0(flag); }
+// 0x89DC0 is CB3ReplayPage::Prepare (screenmgr.h, screens/choicescreen).
+inline void ScreenRefresh(bool flag, CB3ReplayPage *screen) { screen->Prepare(flag); }
 
 // 0x6B130 (no arguments, goes over the players); 0x88890 / 0x8B210 (mask=EAX, screen on the
 // stack, ret 4; screens/posteventpage / CB3RoadRageResultsPage).
 void Func_6B130();
-bool __stdcall Func_88890(int mask, CB3RaceResultsPage *screen);
+bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen);
 bool __stdcall Func_8B210(int mask, CB3RoadRageResultsPage *screen);
 
 // 0xFEEE0 (src/net/recentplayers.cpp)

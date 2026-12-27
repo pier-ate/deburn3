@@ -104,7 +104,7 @@ void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC.
 static void __fastcall EccSinkFast(int a, int b) { g_eccSink[2] = a + b; g_eccClob(); }
 PIN_FUNC(EccSinkFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -114,7 +114,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);
@@ -125,7 +125,7 @@ void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
     g_eccSink[6] = ((volatile int *)this)[2];
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     ECC_FRAME();

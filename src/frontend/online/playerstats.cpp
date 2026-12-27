@@ -133,7 +133,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
 
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x338 / 4]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 
     const unsigned short *help = g_textBank->strings[0x360 / 4];
@@ -171,11 +171,11 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     if (status == 1) {
         RawAt<char>(screen, 0xC1C) = 3;
         if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_widgetMgr.m_w0E70.DoRelease();
         if (g_widgetMgr.m_w0AC4.m_active)
             g_widgetMgr.m_w0AC4.Release();
         if (g_widgetMgr.m_w49D0.m_active)
-            g_widgetMgr.m_w49D0.Func_ED140();
+            g_widgetMgr.m_w49D0.DoRelease();
         const unsigned short *const *strings2 = g_textBank->strings;
         prompt = strings2[0x2748 / 4];
         button1 = 0;
@@ -235,7 +235,7 @@ void CB3OnlinePlayerStatsPage::Slot0()
             }
             m_c1c = 1;
             if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
             if (m_0c < 0 || m_0c > 0x43)
                 m_0c = 0;
             if (m_20 < 0 || m_20 > 0x43)
@@ -249,11 +249,11 @@ void CB3OnlinePlayerStatsPage::Slot0()
         fail: {
             m_c1c = 3;
             if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Release();
             if (g_widgetMgr.m_w49D0.m_active)
-                g_widgetMgr.m_w49D0.Func_ED140();
+                g_widgetMgr.m_w49D0.DoRelease();
             const unsigned short *text = g_textBank->strings[0x9D2];
             const unsigned short *button2 = 0;
             const unsigned short *button1 = 0;
@@ -281,7 +281,7 @@ void CB3OnlinePlayerStatsPage::Slot0()
             if (m_pos.pos == 0) {
                 if (g_widgetMgr.m_w0AC4.m_active)
                     g_widgetMgr.m_w0AC4.Release();
-                g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 3);
+                g_widgetMgr.m_w0D80.SetPrompts(0x101, 3);
                 Func_AF090();
                 return;
             }
@@ -310,7 +310,7 @@ void CB3OnlinePlayerStatsPage::Slot0()
         if (g_game.input.MenuBack(0)) {
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Release();
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 3);
+            g_widgetMgr.m_w0D80.SetPrompts(0x105, 3);
             g_widgetMgr.m_w0AC4.SetupDefault(&m_pos, (CMenuItem *)m_c08, krMenuTotalWidth);
             Func_AE800();
             return;
@@ -458,7 +458,7 @@ void CB3OnlinePlayerStatsPage::Func_AE800()
         m_list6.rowArr[0].cell1 = (CListCell *)&m_icon;
     }
     if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
     {
         CVec2 size, pivot, anchor;
         size.x = 352.0f;
@@ -657,7 +657,7 @@ bool CB3OnlinePlayerStatsPage::Func_AF090()
         m_list.rowArr[i].cell1 = &m_cellB[i];
     }
     if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
     {
         CVec2 size, pivot, anchor;
         size.x = 560.0f;

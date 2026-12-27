@@ -23,7 +23,7 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];      // g_netSession (0x572980): CLobbyClient is polymorphic
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 static int g_s;
-void __stdcall Func_114D10(CEntityTable *table, int index)
+void __stdcall ClearCrashingBodies(CEntityTable *table, int index)
 {
     CONV_STACK(table); CONV_STACK(index);
     g_s += (int)table + index;
@@ -62,13 +62,13 @@ static __declspec(noinline) void BoxCall(CCrashRecords *recs)
 extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords *recs, int idx, unsigned char b, ICrashSlotOwner *owner, CRecordTable *tbl)
 {
     BoxCall(recs);
-    Func_10E580(tbl, owner, idx);
+    StartTrafficCrashing(tbl, owner, idx);
     VecCalls(p, recs, idx);
-    Func_10DCA0(recs, g_car, idx, g_zeroB, g_zeroA);
+    StartCrashOfRaceCar(recs, g_car, idx, g_zeroB, g_zeroA);
     g_netSession.Func_10C5B0(b);
     StopRaceCarCrashing(idx, recs);
     SetPartTarget(g_target, g_vehicle);
-    Func_10ED30((CRecordTable *)&g_netSessionStorage[0], g_vehicle);
+    HandleCrashingVehicleWorldCollision((CRecordTable *)&g_netSessionStorage[0], g_vehicle);
 }
 
 // 0x10EC10: vel=EAX, car=EBX; callers 0x10EB18 / 0x101790.
@@ -78,7 +78,7 @@ CPartVec3 *volatile g_velArg;
 float g_limitArg;
 extern "C" __declspec(dllexport) void HarnessEntry2(SCrashCar *car, int u, bool noNet)
 {
-    car->Func_10EC10(g_velArg, u, g_limitArg, noNet);
+    car->ExplodeVehicle(g_velArg, u, g_limitArg, noNet);
 }
 
 // 0x10C3B0: a=EAX, b=ECX, axis on the stack; callers hold aligned frames.
@@ -102,7 +102,7 @@ static __declspec(noinline) void ModeCall()
 {
     CVec4 aligned = g_angA;
     g_modePts = &aligned;
-    if (Func_10DAC0(g_zeroA, g_modePts, g_modeObj, g_carView, g_modeMat))
+    if (DebugCrashEffect(g_zeroA, g_modePts, g_modeObj, g_carView, g_modeMat))
         g_sink = 1;
 }
 extern "C" __declspec(dllexport) void HarnessEntry4()
@@ -115,7 +115,7 @@ float g_dt10CD10;
 int g_idx10CD10;
 extern "C" __declspec(dllexport) void HarnessEntry5(CRecordTable *tbl)
 {
-    Func_10CD10(g_idx10CD10, tbl, 0, g_dt10CD10);
+    UpdateCrashingRaceCar(g_idx10CD10, tbl, 0, g_dt10CD10);
 }
 
 // ---- p313_vehi: 0x10D490 (caller 0x10D1C0: eax=car, edi=mark, push dt, push rng) and 0x10E690 (caller 0x111CD0: esi=g_64ACE8) ----
@@ -128,12 +128,12 @@ static CRandom *volatile g_flowRng;
 static volatile float g_flowDt;
 extern "C" __declspec(dllexport) void HarnessEntry6()
 {
-    Func_10D490(g_flowCar, g_flowMark, g_flowRng, g_flowDt);
+    UpdateCrashingTraffic(g_flowCar, g_flowMark, g_flowRng, g_flowDt);
 }
 static SCrashHit *volatile g_crashHit;
 extern "C" __declspec(dllexport) void HarnessEntry7()
 {
-    Func_10E690((CRandom *)g_netSessionStorage, g_crashHit);
+    HandleCrashingVehicleVehicleCollision((CRandom *)g_netSessionStorage, g_crashHit);
 }
 
 // ---- p349_vehi: 0x10C5F0 (caller 0x1AA33C: push &world->m_3c2e8, test al) ----
@@ -155,7 +155,7 @@ void *volatile harness_escape_p349[] = { &g_cadCfgPath };
 static SCrashTableInit *volatile g_crashTable;
 extern "C" __declspec(dllexport) void HarnessEntry8()
 {
-    if (Func_10C5F0(g_crashTable))
+    if (PrepareCrashDirector(g_crashTable))
         g_sink = 1;
 }
 
@@ -176,5 +176,5 @@ extern "C" __declspec(dllexport) void HarnessEntry9()
 static volatile float g_dt10D1C0;
 extern "C" __declspec(dllexport) void HarnessEntry10(CRecordTable *tbl)
 {
-    Func_10D1C0(tbl, g_dt10D1C0);
+    UpdateCrashDirector(tbl, g_dt10D1C0);
 }

@@ -190,7 +190,7 @@ void __stdcall CreateEffectTargets(CGraphicsManager *gm)
 // FUNCTION: 0x0002ee70
 // Frees the render targets, frames and cameras of the manager's three views (slots at +0xE8,
 // +0x188 and +0x368; each holds camera, frame and two rasters) and clears the pointers.
-void CGraphicsManager::Func_2EE70()
+void CGraphicsManager::FreeViewTargets()
 {
     char *base = (char *)this;
     FreeViewSlot(base + 0xE8);

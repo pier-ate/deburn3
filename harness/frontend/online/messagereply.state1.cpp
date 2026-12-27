@@ -28,11 +28,11 @@ void CB3OnScreenKeyboardComponent::SelectPage2() { g_s1Sink[0] = (int)this; g_s1
 void CB3OnScreenKeyboardComponent::SelectPage3() { g_s1Sink[1] = (int)this; g_s1Clob(); }
 void CB3OnScreenKeyboardComponent::SelectPage4() { g_s1Sink[2] = (int)this; g_s1Clob(); }
 void CB3OnScreenKeyboardComponent::Func_CDF80() { g_s1Sink[3] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CE080() { g_s1Sink[4] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CE140() { g_s1Sink[5] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CE200() { g_s1Sink[6] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CE250() { g_s1Sink[7] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
+void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s1Sink[4] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s1Sink[5] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s1Sink[6] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::SelectNextDown() { g_s1Sink[7] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
 {
     CONV_STACK(page);
     g_s1Sink[8] = (int)this;
@@ -75,7 +75,7 @@ bool CB3BackgroundComponent::Open(int mode)
     return true;
 }
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -112,7 +112,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     return true;
 }
 // 0xBC4F0: this=EDI, three strings on the stack, ret 0xC.
-bool CB3BuddyReadMailComponent::Func_BC4F0(const char *a, const char *b, const char *c)
+bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char *c)
 {
     CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     g_s1Esc = a;
@@ -138,5 +138,5 @@ void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_s1Clob(); 
 bool CPad::IsComboHeld() { g_s1Clob(); return g_s1Sink[36] != 0; }
 void *volatile g_s1FadeEsc = &g_feFade;
 
-// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX, tail-called by State0; calls out.
-void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_s1Sink[14] = value; g_s1Sink[15] = (int)this; g_s1Clob(); }
+// 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX, value=EAX, tail-called by State0; calls out.
+void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_s1Sink[14] = value; g_s1Sink[15] = (int)this; g_s1Clob(); }

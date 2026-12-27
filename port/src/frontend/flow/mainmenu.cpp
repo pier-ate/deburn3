@@ -1,5 +1,5 @@
 // PC port override of src/frontend/flow/mainmenu.cpp (docs/research/pc-port.md "MULTIPLAYER: LOCAL / ONLINE (the
-// merged main menu)"): the main menu's flow state opens the menu through PortMainMenuOpen (the original Func_77DC0
+// merged main menu)"): the main menu's flow state opens the menu through PortMainMenuOpen (the original PrepareMainMenuPage
 // with `[gameplay] classic_menu = 1`; else the four-row menu, or the LOCAL / ONLINE choice when coming back from one of
 // those flows) and hands each screen result to PortMainMenuResult first (the choice opened / left, the merged row
 // mapped back to the original one). Everything else is the src/ code as it is.
@@ -21,7 +21,7 @@
 
 #include <port/mpmenu.h>
 
-void Func_67B40(int c);                                 // 0x00067B40 (c in EAX; same TU)
+void MainMenuNextPage(int c);                                 // 0x00067B40 (c in EAX; same TU)
 
 // FUNCTION: 0x00067a90
 // Slot 0: on enter, stamps the time and either goes on to state +0x4F0 (g_game+0x2D09C set) or
@@ -33,14 +33,14 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
         if (PortMainMenuResult(b))      // the merged menu's LOCAL / ONLINE choice opened or left with Back
             break;
         if (b == 0)
-            Func_67B40(c);
+            MainMenuNextPage(c);
         break;
 
     case FLOW_MSG_ENTER:
         *(float *)m_data = g_audioTime;
         g_game.input.MarkActive(-1);
         if (*(bool *)((char *)&g_game + 0x2D09C)) {
-            g_menuFlow.SetState(kState_4F0, 0);
+            g_menuFlow.SetState(kMenuStateBootMemoryCard, 0);
         } else {
             g_game.input.ReleasePlayers();
             g_fe_5A375A = false;
@@ -49,7 +49,7 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
             *((bool *)&g_screenMgr + 10) = false;
             *((bool *)&g_screenMgr + 11) = false;
             *((bool *)&g_screenMgr + 12) = false;
-            PortMainMenuOpen(&g_screenMgr);     // the original: Func_77DC0(&g_screenMgr)
+            PortMainMenuOpen(&g_screenMgr);     // the original: PrepareMainMenuPage(&g_screenMgr)
         }
         break;
 
@@ -63,7 +63,7 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 // The result handler: a screen's result code picks the player (c = the active online player),
 // names the two view slots from the profile (or the default text) and starts the matching flow
 // state for the game mode (g_screenMgr+4 = the screen the result came from).
-void Func_67B40(int c)
+void MainMenuNextPage(int c)
 {
     CViewSlot *slot0 = (CViewSlot *)& g_racePad;
     *((bool *)& g_game + 0x7BA7) = true;
@@ -77,7 +77,7 @@ void Func_67B40(int c)
         else
             slot0->SetName(g_textBank->strings[0x690 / 4]);
         g_gameMode = 0;
-        g_menuFlow.SetState(kState_1A8, 0);
+        g_menuFlow.SetState(kMenuStateCrashNav, 0);
         break;
     case 1 :
         if (g_profile != 0)
@@ -85,7 +85,7 @@ void Func_67B40(int c)
         else
             slot0->SetName(g_textBank->strings[0x690 / 4]);
         g_gameMode = 1;
-        g_menuFlow.SetState(kState_0E0, 0);
+        g_menuFlow.SetState(kMenuStateOnePlayerModeSelect, 0);
         break;
     case 2 :
         {
@@ -103,7 +103,7 @@ void Func_67B40(int c)
             // was `*(int *)((char *)&g_game + 0x2D7C4) = *(int *)((char *)&g_game + 0x2D7C0) = 0`)
             TeamCrashTally().m_numbers[1] = TeamCrashTally().m_numbers[0] = 0;
             g_gameMode = 2;
-            g_menuFlow.SetState(kState_100, 0);
+            g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0);
             break;
         }
     case 3 :
@@ -113,10 +113,10 @@ void Func_67B40(int c)
             slot0->SetName(g_textBank->strings[0x690 / 4]);
         g_fe_5A375A = true;
         g_gameMode = 3;
-        g_menuFlow.SetState(kState_610, 0);
+        g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
     case 4 :
-        g_menuFlow.SetState(kState_138, 2);
+        g_menuFlow.SetState(kMenuStateMyBurnout, 2);
         break;
     }
 }

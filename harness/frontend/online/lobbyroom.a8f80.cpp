@@ -35,8 +35,8 @@ void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_on
 #include "core/conv.h"
 static volatile float s_kPromptBoxPivot[2]; extern const CVec2 kPromptBoxPivot(s_kPromptBoxPivot[0], s_kPromptBoxPivot[1]); static volatile float s_kPromptBoxSize[2]; extern const CVec2 kPromptBoxSize(s_kPromptBoxSize[0], s_kPromptBoxSize[1]); static volatile float s_kPromptBoxPosition[2]; extern const CVec2 kPromptBoxPosition(s_kPromptBoxPosition[0], s_kPromptBoxPosition[1]);
 void *volatile g_a8ba0Escape[] = { (void *)&kPromptBoxPivot };
-// 0xC21F0 CB3ChatDisplayComponent::Func_C21F0: rows=EAX, this on the stack, ret 4; calls out.
-void CB3ChatDisplayComponent::Func_C21F0(int rows)
+// 0xC21F0 CB3ChatDisplayComponent::CheckTextLengths: rows=EAX, this on the stack, ret 4; calls out.
+void CB3ChatDisplayComponent::CheckTextLengths(int rows)
 {
     CONV_STACK_THIS();
     g_onlSink[1] = rows;

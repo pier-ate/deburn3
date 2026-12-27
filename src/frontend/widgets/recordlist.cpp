@@ -479,11 +479,11 @@ static __forceinline void FreeRootNodeInline(CGt2dFrame *node)
 }
 
 // Vtable 0x3AB4A8 of CB3TableComponent (C_vt_003AB4A8.cpp): slot 0 is the shared empty function 0x249B0, slot 1 is
-// Func_ED140 (0xED140) itself: one function under two names.
+// DoRelease (0xED140) itself: one function under two names.
 #ifdef B3_MVP
-void CB3TableComponent::Release() { Func_ED140(); }
+void CB3TableComponent::Release() { DoRelease(); }
 #elif defined(B3_WHOLE_PROGRAM)
-#pragma comment(linker, "/alternatename:?Release@CB3TableComponent@@UAEXXZ=?Func_ED140@CB3TableComponent@@QAEXXZ")
+#pragma comment(linker, "/alternatename:?Release@CB3TableComponent@@UAEXXZ=?DoRelease@CB3TableComponent@@QAEXXZ")
 #endif
 
 // FUNCTION: 0x000ea640
@@ -621,13 +621,13 @@ void CB3TabbedDisplayComponent::Select(int index)
     CallFeListScroll(this, Raw<int>(0x64));
     DrawListConnectorLines(this, index);
 }
-void __stdcall Func_EB5E0(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA, const unsigned short *const *cellB, const int *carIdx, const int *frames, const unsigned short *const *texts, const unsigned short *const *titles);
-void __stdcall Func_EBE20(int page, CB3TabbedDisplayComponent *w, int count, const unsigned short *const *texts);
+void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA, const unsigned short *const *cellB, const int *carIdx, const int *frames, const unsigned short *const *texts, const unsigned short *const *titles);
+void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count, const unsigned short *const *texts);
 
 extern UTF16 g_defaultRecordName[5];            // 0x003C83D4 L"#@|^", the name of a record nobody holds
 extern UTF16 g_feRowNames[5][9];                // 0x004688B8 "-" for the rows without a holder
 extern const int g_modeTextIds3[20];            // 0x0039FB60 the texts of the targets, five per trophy
-void __stdcall Func_EB5E0(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
+void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
                           const unsigned short *const *cellB, const int *carIdx, const int *frames,
                           const unsigned short *const *texts, const unsigned short *const *titles);
 
@@ -749,7 +749,7 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
             }
             cellB[k] = ListCell(this, k);
         }
-        Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, 0, titles);
+        BuildRecordTable(3, this, 5, cellA, cellB, carIdx, frames, 0, titles);
         break;
     }
     case 2: {
@@ -776,7 +776,7 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
             }
             texts[k] = ListCell(this, k);
         }
-        Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, texts, titles);
+        BuildRecordTable(3, this, 5, cellA, cellB, carIdx, frames, texts, titles);
         break;
     }
     case 0: {
@@ -847,7 +847,7 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
             }
             cellB[k] = ListCell(this, k);
         }
-        Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, 0, titles);
+        BuildRecordTable(3, this, 5, cellA, cellB, carIdx, frames, 0, titles);
         break;
     }
     case 3:
@@ -856,7 +856,7 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
         int first = cur * 5;
         for (int j = 0; j < 5; j++)
             list[j] = g_textBank->strings[g_modeTextIds3[first + j]];
-        Func_EBE20(cur, this, 5, list);
+        BuildTargetList(cur, this, 5, list);
         break;
     }
     }
@@ -981,7 +981,7 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
 // Builds the rows of the 3-column list page `w` (the caller is BuildPage 0xEAC60): `count` header
 // texts, then `rows` rows of two text cells and a third cell that is either a text (texts != 0) or a
 // car icon (car ids in carIdx, frame numbers in frames, -999 = the plain icon).
-void __stdcall Func_EB5E0(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
+void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
                           const unsigned short *const *cellB, const int *carIdx, const int *frames,
                           const unsigned short *const *texts, const unsigned short *const *titles)
 {
@@ -1074,12 +1074,12 @@ static __forceinline void SetGoalImage(CFeSpriteDef *spr, const CVec2 &anchor, c
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
 }
 
-// FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVCB3TabbedDisplayComponent@@HPBQBG@Z
+// FUNCTION: 0x000ebe20 ?BuildTargetList@@YGXHPAVCB3TabbedDisplayComponent@@HPBQBG@Z
 // Builds the target list of trophy `page` (five targets each): per row an icon that says whether the target is met, and
 // its text. In mode 4 (a second root) a target just met still gets the icon of an open one, and each sprite hangs on a
 // node of its own, so that Slot0 can make it pulse.
 // The locals inside the loop must stay there.
-void __stdcall Func_EBE20(int page, CB3TabbedDisplayComponent *w, int count, const unsigned short *const *texts)
+void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count, const unsigned short *const *texts)
 {
     CGt2dFrame *owner = WAt<CGt2dFrame *>(w, 0xD4) ? WAt<CGt2dFrame *>(w, 0xD4) : WAt<CGt2dFrame *>(w, 0xD0);
     float x0 = krCellY + 120.0f;

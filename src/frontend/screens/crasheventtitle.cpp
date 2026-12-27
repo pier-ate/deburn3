@@ -51,7 +51,7 @@ bool CB3CrashIntroPage::Activate()
     else
         text = 0x47B;
     g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[text]);
-    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x10, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }

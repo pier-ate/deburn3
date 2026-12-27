@@ -24,7 +24,7 @@
 #include "race/playerflow.h"
 #include "core/conv.h"
 
-static const CgsID kStateDefault = 0xBA38E6DC828A38A1ui64;
+static const CgsID kCameraStateInactive = 0xBA38E6DC828A38A1ui64;
 
 #include "race/flowstates.h"     // CB3PlayerCameraStatePlayer
 
@@ -43,7 +43,7 @@ void CB3PlayerCameraStatePlayer::OnMessage(int msg, int context, int a, int b)
         // fall through
     case STATEMSG_NOTIFY:
         if (a == 0x0E)
-            flow->SetState(kStateDefault, b);
+            flow->SetState(kCameraStateInactive, b);
         break;
     }
 }

@@ -60,7 +60,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
 
 // (0x1121F0 is the real body since p570; 0x112E70 since p565.)
 // 0x10E690: rng=ESI (used after an opaque call), hit on the stack, aligned frame.
-void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
+void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hit)
 {
     CONV_STACK(hit);
     ALIGN_NEED();
@@ -82,7 +82,7 @@ void CBreakerState::Func_17DD20(char *car, float a, float b, char *other)
 }
 extern "C" __declspec(dllexport) void HarnessEntry31(CSlotContact *c, void *world)
 {
-    c->Func_111CD0(world);
+    c->CollideAndRespond(world);
 }
 // A call of CrashKindIsLow here, so its out-of-line copy is emitted (an unreferenced inline function is not):
 // kind in EAX, as at 0x113960's sites.

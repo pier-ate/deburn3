@@ -71,12 +71,12 @@ inline float UnplacedConstants50(float r) { return r * krSyncTimeout; }
 
 // ONLY-MATCHING: taking the addresses of these globals makes the compiler read them again after each store. The linker drops
 // this table.
-__declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80, &g_statusTable.mode };
+__declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80, &g_memoryManager.mode };
 
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
-void __stdcall Func_61FC0(const void *request);         // 0x00061FC0 (frontend/loadscreen.cpp)
+void __stdcall OnRaceFinished(const void *request);         // 0x00061FC0 (frontend/loadscreen.cpp)
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 static const CgsID kFrontEndReturnState4 = 0x94413E497BA7576Bui64;
 static const CgsID kFrontEndReturnState3 = 0x943D84EEB02101E9ui64;
@@ -117,7 +117,7 @@ static __forceinline void BarSetFull(CBoostBar &bar, bool full)
         BarTopUp(bar, bar.m_size);
 }
 
-// --- Func_2A720 (0x2A720): the online results step (views of objects whose types are not recovered) ---
+// --- UpdateOnlineCrashResults (0x2A720): the online results step (views of objects whose types are not recovered) ---
 #include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile
 
@@ -191,7 +191,7 @@ void CB3StageLogic::V19(CCarEntity *car)
 {
     void *effect = RacerEffect(car->m_racer);
     if (effect)
-        Func_17ACE0(effect);
+        UpdateComboCollidingPairs(effect);
 }
 
 // FUNCTION: 0x00029d30 ?V20@CModeCOnline@@UAEXPAUCCarEntity@@@Z
@@ -215,7 +215,7 @@ void CModeCOnline::V20(CCarEntity *car)
             bar.m_fill = bar.m_size;
         bar.m_full = false;
     }
-    Func_197840(&car->m_racer->progress);
+    HandleCrashReset(&car->m_racer->progress);
 }
 
 // FUNCTION: 0x00029df0 ?V23@CModeCOnline@@UAEXPAUCRacer@@0@Z
@@ -266,7 +266,7 @@ bool CModeCOnline::V25(int eventKind, CCarEntity *carA, CCarEntity *carB, int ex
         ScoreMarkMet(&carB->m_racer->progress, carA->m_racer);
         break;
     case 2:
-        return Func_197EA0(carA->m_racer, carB->m_racer);
+        return ConfirmGrinding(carA->m_racer, carB->m_racer);
     case 3:
         return Func_197D20(carA, carB, extra, 0);
     case 4:
@@ -654,11 +654,11 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
     return r;
 }
 
-// FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ
+// FUNCTION: 0x0002a720 ?UpdateOnlineCrashResults@@YA_NXZ
 // The online results.
 // Stamps every player's peer message and ping clock, folds the local racer's Crash Breaker result into the lobby
 // slot (kind -> scale -> score deltas sent through the link), then applies the pending profile. Always returns true.
-bool Func_2A720()
+bool UpdateOnlineCrashResults()
 {
     g_netSession.Func_FCE80(false);
     CGmLinkView *link = GmLink();
@@ -788,7 +788,7 @@ bool Func_2AB80()
 // FUNCTION: 0x0002ac30
 // Clears the lobby slots and picks as slot 0 the connected player with the best value (ties:
 // lowest id), starting from the local player.
-void CModeCOnline::Func_2AC30()
+void CModeCOnline::PickFirstPlayer()
 {
     g_netSession.Func_FCE80(0);
     for (int i = 1; i < 9; i++)
@@ -971,7 +971,7 @@ void SyncSnapshotToSession()
 void ReturnToFrontEndIfNeeded()
 {
     if (ModeIface(g_game.current->mode).Slot37())
-        Func_61FC0(&g_frontEndRequest);
+        OnRaceFinished(&g_frontEndRequest);
     ChangeState(&g_frontEndFlow, kFrontEndReturnState3, 0);
 }
 
@@ -1044,7 +1044,7 @@ bool CModeCOnline::Func_2B2B0()
     if (m_5d) {
         if (g_73B8A8 == 0) {
             g_raceState.racerPool[0].Retire(2);
-            Func_61FC0(&g_frontEndRequest);
+            OnRaceFinished(&g_frontEndRequest);
         }
         if (g_feFade.m_screen)
             g_feFade.Reset();
@@ -1096,7 +1096,7 @@ static __forceinline int CallSlot58(CB3StageLogic *mode)
 // Returns the 0-based place of (score, playerId) among the lobby sorted by descending score:
 // each lobby player's score (the slot's value, or the local score table's when it has none)
 // plus the local game mode's own. Returns 7 if the pair isn't found.
-int __stdcall Func_2B3B0(int score, int playerId)
+int __stdcall PlaceByScore(int score, int playerId)
 {
     SRankEntry entries[8];
     int count = 0;
@@ -1134,7 +1134,7 @@ int __stdcall Func_2B3B0(int score, int playerId)
 // FUNCTION: 0x0002b4c0
 // Returns the local player's place: every lobby player with a slot, plus the local one, is sorted by
 // score and the entry matching (score, playerId) is looked up; 7 if the pair is not found.
-int __stdcall Func_2B4C0(float score, int playerId)
+int __stdcall PlaceByScoreF(float score, int playerId)
 {
     SRankEntryF entries[8];
     int count = 0;

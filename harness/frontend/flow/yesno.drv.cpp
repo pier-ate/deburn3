@@ -70,7 +70,7 @@ void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob()
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_clob(); g_s7[4] = (int)this; g_s7[5] = mode; g_s7[6] = (int)this; }
 void CB3BackgroundComponent::Update() { g_clob(); g_s7[7] = (int)this; g_s7[8] = (int)this; }
 // 0xD4700: this on the stack, a and b on the stack, c in EDX (ret 0xC).
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -80,7 +80,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xC3370: this=ECX, flag=AL.
-bool CB3CreditsComponent::Func_C3370(bool flag) { g_s7[10] = flag; g_s7[11] <<= (int)this; g_clob(); return true; }
+bool CB3CreditsComponent::Prepare(bool flag) { g_s7[10] = flag; g_s7[11] <<= (int)this; g_clob(); return true; }
 // 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
@@ -115,9 +115,9 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     g_s7[18] = (int)this + a + b;
     return true;
 }
-// 0x7B970 OpenClassMenu7B970: screen=EAX.
+// 0x7B970 PrepareVideosPage: screen=EAX.
 struct SClassMenu;
-bool OpenClassMenu7B970(SClassMenu *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
+bool PrepareVideosPage(SClassMenu *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
 
 CB3NFSConfirmState g_state2B0;
 CB3MyBurnoutExtrasState g_state290;

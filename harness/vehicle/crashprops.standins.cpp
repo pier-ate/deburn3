@@ -1,4 +1,4 @@
-// Stand-ins for crashprops callees in other TUs (0x10EC10): DoCrashBreakerBlast, CSlotCar::Func_125100, CCarView::ReleaseTowed,
+// Stand-ins for crashprops callees in other TUs (0x10EC10): DoCrashBreakerBlast, CSlotCar::FireAirRamWithDirection, CCarView::ReleaseTowed,
 // CB3Game::IsCrashMode. Recipes: docs/RULES.md.
 #include "common/pin.h"
 #include "core/conv.h"
@@ -20,7 +20,7 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgr, CCarView *car, bool a, bool b)
 }
 
 // 0x125100: this=ESI, three stack arguments, ret 0xC.
-void CSlotCar::Func_125100(int a, float b, void *c)
+void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 {
     CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     ALIGN_NEED();

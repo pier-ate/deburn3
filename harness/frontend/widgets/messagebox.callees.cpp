@@ -1,4 +1,4 @@
-// esc489: Func_D2020 0xD2020's callees with the game's conventions (they were opaque cdecl calls under
+// esc489: ShowSaveSlot 0xD2020's callees with the game's conventions (they were opaque cdecl calls under
 // /FORCE:UNRESOLVED in the drafts build, esc487 item 3) and the data it reads (was unresolved).
 #include "frontend/widgetmgr.h"
 #include "game/savegame.h"
@@ -26,8 +26,8 @@ void ApplyProfile(SProfileRecord *record)
     g_d20Sink[1] = (int)record;
 }
 
-// 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack, ret 4, calls out.
-void CB3TableComponent::Func_ED6C0()
+// 0xED6C0 CB3TableComponent::FitToText: this on the stack, ret 4, calls out.
+void CB3TableComponent::FitToText()
 {
     CONV_STACK_THIS();
     g_d20Sink[2] = m_flags;

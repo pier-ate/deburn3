@@ -19,8 +19,8 @@ extern const float g_k395D54 = 140.0f;  // 0x00395D54 (rdataconst.h)
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
-void Func_17ACE0(void *effect);
-void Func_17AF50(char *fx);             // 0x17AF50 (fx=EDI)
+void UpdateComboCollidingPairs(void *effect);
+void UpdateCrashCombo(char *fx);             // 0x17AF50 (fx=EDI)
 
 extern const int g_fxMsgTable[];
 
@@ -52,11 +52,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, co
     o->UpdateBoost();
     o->UpdateTilt();
     FormatStrUnit(str, dst, fmt, unit);
-    Func_17ACE0(g_obj);
+    UpdateComboCollidingPairs(g_obj);
     // 0x18C52B (vehiclemodel 0x18C510): mov byte ptr [edi+0x118],0; call 0x17AF50 (fx=EDI)
     char *fx = (char *)&g_fxobj;
     fx[0x118] = 0;
-    Func_17AF50(fx);
+    UpdateCrashCombo(fx);
     fx[0x11A] = 1;
 }
 
@@ -64,14 +64,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, co
 // eax = racer + 0x2480.
 struct CModelFx;
 struct CRaceResult;
-void Func_17A8B0(CModelFx *obj);
+void ResetCrashCombo(CModelFx *obj);
 void FxBeginResult(const CRaceResult *result, void *effect);
 extern "C" __declspec(dllexport) void HarnessEntryM8(const CRaceResult *result, char *racer, int k)
 {
     if (k)
         FxBeginResult(result, racer + 0x2480);
     g_opaque();
-    Func_17A8B0((CModelFx *)(racer + 0x2480));
+    ResetCrashCombo((CModelFx *)(racer + 0x2480));
     g_opaque();
     g_sink = (int)racer;
 }
@@ -85,7 +85,7 @@ __declspec(noinline) void CScoreCombo::ScoreEvent(int event)
     g_opaque();
 }
 
-void Func_17BBC0(char *fx);
+void CalculateCrashDescription(char *fx);
 
 char g_effectsManager[0x400];
 
@@ -93,7 +93,7 @@ char g_effectsManager[0x400];
 extern "C" __declspec(dllexport) void HarnessEntry_fxcrashend(char *fx)
 {
     fx[0x11A] = 0;
-    Func_17BBC0(fx);
+    CalculateCrashDescription(fx);
     g_sink = fx[0x140];
 }
 

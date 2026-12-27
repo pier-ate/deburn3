@@ -3,7 +3,7 @@
 // The pause menu is screen CB3PausePage (g_screenMgr+0x54). Activate 0x85F70 (the original, renamed Activate_Xbox by
 // port/src/frontend/screens/pausemenu.cpp) builds its rows for the race (a = false): RESUME, RESTART (unless the
 // mode cannot restart), the series' RESTART EVENT row, AUDIO, CONTROLLERS and QUIT, with a per-row action table at
-// +0x44 that Func_863F0 0x863F0 dispatches on A (3 = AUDIO: result 0x4C, 4 = CONTROLLERS: 0x4D, 5 = QUIT's prompt).
+// +0x44 that UpdatePauseMakeChoice 0x863F0 dispatches on A (3 = AUDIO: result 0x4C, 4 = CONTROLLERS: 0x4D, 5 = QUIT's prompt).
 // The screen has room for seven rows (+0x08, the online lobby's local menu uses all seven) and the race menu has six
 // at most, so PC SETTINGS fits in front of QUIT without touching the screen's size.
 //
@@ -35,7 +35,7 @@ struct SPauseView
 };
 
 const int kRows = 7;
-const int kActionAudio = 3;             // Func_863F0: AUDIO's action (result 0x4C)
+const int kActionAudio = 3;             // UpdatePauseMakeChoice: AUDIO's action (result 0x4C)
 const int kActionQuit = 5;
 
 int s_pcRow = -1;                       // the PC SETTINGS row of the menu on screen, -1 = none

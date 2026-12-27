@@ -24,7 +24,7 @@ static volatile int g_ucSaveA, g_ucSaveB;
     g_ucFp();                                    \
     s##n##b = (int)(p)
 
-void TrafficUpdate_1A20F0(void *traffic)                    // 0x1A20F0 (EBX)
+void UpdateTrafficSystem(void *traffic)                    // 0x1A20F0 (EBX)
 {
     g_uc[0] = (int)traffic;
     int a = g_ucSaveA;
@@ -39,7 +39,7 @@ void TrafficUpdate_1A20F0(void *traffic)                    // 0x1A20F0 (EBX)
 }
 void CB3GameData::Update() { USE_ESI(this, 3); }            // 0x18BC90 (ESI)
 void CB3EffectsManager::EndUpdate() { USE_ESI(this, 4); }   // 0x17F290 (ESI)
-void CB3EffectsManager::Func_17F360() { USE_ESI(this, 5); } // 0x17F360 (ESI)
+void CB3EffectsManager::Update() { USE_ESI(this, 5); } // 0x17F360 (ESI)
 void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)    // 0x1803C0 (ESI, manager on the stack)
 {
     CONV_STACK(fx);
@@ -51,7 +51,7 @@ void FxCrashUpdate(CB3EffectsManager *fx, SFxCrashCar *car) // 0x180520 (EAX, ES
     g_uc[7] = (int)fx;
     USE_ESI(car, 8);
 }
-void CB3CrashAnalyser::Func_164FB0(float dt)                     // 0x164FB0 (EAX, dt on the stack)
+void CB3CrashAnalyser::UpdateAnalysis(float dt)                     // 0x164FB0 (EAX, dt on the stack)
 {
     CONV_STACK(dt);
     g_uc[9] = (int)this;

@@ -53,7 +53,7 @@ static __declspec(naked) void ClobE3140()
     __asm { xor eax, eax } __asm { xor ecx, ecx } __asm { xor edx, edx } __asm { ret }
 }
 static volatile int g_e3140Sink;
-void CB3ScrollVSelectComponent::Func_E3140(int row)
+void CB3ScrollVSelectComponent::LayoutLabel(int row)
 {
     CONV_STACK(row);
     g_e3140Sink = row + (int)this;

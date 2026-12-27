@@ -137,7 +137,7 @@ void CB3OnlineSingleRaceLogic::V02()
         return;
     case MODE_STATE_FRONT_END_READY:
         *(short *)&g_onlinePlayers[g_onlineActivePlayer].m_pad00[0x42] = 0;
-        if (Func_2A720()) {
+        if (UpdateOnlineCrashResults()) {
             g_block565064 = g_block73B8A0;
             m_state = MODE_STATE_DONE;
         }

@@ -67,7 +67,7 @@ inline float UnplacedConstants323(float r) { return r * krHintTextHeight + r * k
 // Shows a hint. `kind` 0: one of 14 at random, 1: one of 10 others at random, 2: only a title, text `textId`; any other
 // kind: the hint that begins with text `textId`. A hint is three texts in a row in the text bank: the title and two lines.
 // A line that would run past the right edge is made smaller.
-bool __stdcall Func_EDDC0(CB3TipComponent *w, int kind, int textId)
+bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
 {
     static const float kHintTitleSpacing = 1.5f;
     // A read without effect; it must stay, because it changes the order of the factors in the loop below.

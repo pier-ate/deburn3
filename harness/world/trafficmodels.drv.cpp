@@ -7,8 +7,8 @@
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorytable.h"
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
@@ -23,8 +23,8 @@ void *volatile harness_escape_streak[] = { g_corona };
 CMatrix AxisAlignedRotation(const CVec4 &axis, float radians);
 void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);
 
-void __stdcall TrafficReset_1A1E10(void *traffic);   // 0x1A1E10
-void TrafficUpdate_1A20F0(void *traffic);            // 0x1A20F0 (traffic=EBX)
+void __stdcall ReleaseTrafficSystem(void *traffic);   // 0x1A1E10
+void UpdateTrafficSystem(void *traffic);            // 0x1A20F0 (traffic=EBX)
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
 CVehicleStats g_vehicleStats[8];            // 0x479560
@@ -79,8 +79,8 @@ float g_findDist, g_findPos;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVehicle *d, int side, unsigned short idx)
 {
-    TrafficReset_1A1E10(&g_trafficSystem);   // 0x1AAB2C: push traffic; call (ret 4)
-    TrafficUpdate_1A20F0(&g_trafficSystem);  // 0x1AA83F: traffic=EBX
+    ReleaseTrafficSystem(&g_trafficSystem);   // 0x1AAB2C: push traffic; call (ret 4)
+    UpdateTrafficSystem(&g_trafficSystem);  // 0x1AA83F: traffic=EBX
     g_trafficSystem.ResetAll();   // 0x1A9CF9: this=ESI
     g_trafficSystem.Init();       // 0x1A1A1A: mov eax,esi
     StepSectionLoad((CLoadWorld *)&g_trafficSystem, 0.0f);   // 0x1A1B43: push 0; push esi

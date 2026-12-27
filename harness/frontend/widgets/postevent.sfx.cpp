@@ -1,6 +1,6 @@
-// Stand-ins for the CSfxPlayer cues Func_E8BC0 plays (g_sfx); the game's bodies are not in this unit.
+// Stand-ins for the CSfxPlayer cues UpdateSummary plays (g_sfx); the game's bodies are not in this unit.
 // esc346: every game cue calls 0x141010 (audio, full caller-saved set: tools/xmmclobber.py game_set ALL), so each
-// stand-in calls an opaque pointer; plain stores let Func_E8BC0 keep XMM1/XMM7 live across PlaySwoosh.
+// stand-in calls an opaque pointer; plain stores let UpdateSummary keep XMM1/XMM7 live across PlaySwoosh.
 #include "audio/sfxplayer.h"
 int g_w500SfxSink[4];
 static void (*volatile g_w500SfxClob)();

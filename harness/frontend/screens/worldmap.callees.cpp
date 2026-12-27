@@ -1,4 +1,4 @@
-// Stand-ins for the callees of CB3CrashNavPage::Func_74940 (0x74940) beyond screen_standins.h:
+// Stand-ins for the callees of CB3CrashNavPage::Prepare (0x74940) beyond screen_standins.h:
 // the music player (shared with flow/noticechoice), the region/profile helpers and the picker widgets.
 #include "../flow/noticechoice.music.cpp"
 #include "frontend/widgetmgr.h"
@@ -40,8 +40,8 @@ bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
     return ((int *)record)[1] != 0;
 }
 
-// 0xC5B20 CB3GlobeComponent::Func_C5B20 (this=EBX, sel on the stack, ret 4)
-bool CB3GlobeComponent::Func_C5B20(int sel)
+// 0xC5B20 CB3GlobeComponent::Prepare (this=EBX, sel on the stack, ret 4)
+bool CB3GlobeComponent::Prepare(int sel)
 {
     CONV_STACK(sel);
     ALIGN_NEED();
@@ -57,8 +57,8 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
     return true;
 }
 
-// 0xD8530 CB3SatNavComponent::Func_D8530 (this=EBX, three stack arguments, ret 0xC)
-bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
+// 0xD8530 CB3SatNavComponent::Prepare (this=EBX, three stack arguments, ret 0xC)
+bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
 {
     CONV_STACK(kind);
     CONV_STACK(sel);

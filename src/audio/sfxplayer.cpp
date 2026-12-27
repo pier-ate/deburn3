@@ -59,8 +59,8 @@
 #include "audio/soundparams.h"
 
 // The file's own constants, in the game's order.
-const CgsID kTakedownHitSoundA = 0x5585572C7804B600ui64;  // "BOOSTLOSS", 0x0039C310
-const CgsID kTakedownHitSoundB = 0x558557275C523400ui64;  // "BOOSTGAIN", 0x0039C318
+const CgsID kBoostLossSound = 0x5585572C7804B600ui64;  // "BOOSTLOSS", 0x0039C310
+const CgsID kBoostGainSound = 0x558557275C523400ui64;  // "BOOSTGAIN", 0x0039C318
 const CgsID kSfxTestL = 0xB7326F5B16F58000ui64;  // "SFXTESTL", 0x0039C320
 const CgsID kSfxTestR = 0xB7326F5B17DFE000ui64;  // "SFXTESTR", 0x0039C328
 const CgsID kStartSound = 0xB9268EAB22FDC000ui64;  // "STATICLP", 0x0039C330
@@ -68,8 +68,8 @@ const CgsID kBoostLoop = 0x5585572C77658800ui64;  // "BOOSTLOOP", 0x0039C338
 const CgsID kFire = 0x6BF0BC91E1000000ui64;  // "FIRE", 0x0039C340
 const CgsID kIntroL = 0xA8BC4BF8DD0E6000ui64;  // "P_INTRO_L", 0x0039C348
 const CgsID kIntroR = 0xA8BC4BF8DD143C00ui64;  // "P_INTRO_R", 0x0039C350
-const CgsID kCarPosCue = 0xB77A0416DB9FF9C0ui64;  // "SHUNT_____", 0x0039C358
-const CgsID kCarPosCueB = 0xB7FC61C5E1FFF9C0ui64;  // "SLAM______", 0x0039C360
+const CgsID kShuntSound = 0xB77A0416DB9FF9C0ui64;  // "SHUNT_____", 0x0039C358
+const CgsID kSlamSound = 0xB7FC61C5E1FFF9C0ui64;  // "SLAM______", 0x0039C360
 const float krQuietCueVolume = 0.5f;
 int g_reverbRoomApplied = -10001;                     // 0x003EC254: the room level last sent to the DSP
 const char *g_hudCfg           = "../export/ValueDB/Sound/HUD.cfg";   // 0x003EC258
@@ -323,7 +323,7 @@ void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
     if (*(int *)((char *)other->m_racer + 0x1920) == 0)
         human = true;
     CSoundParams params;
-    params.m_sound = FindBankSound((void *)m_channelA, &kCarPosCue, 1);
+    params.m_sound = FindBankSound((void *)m_channelA, &kShuntSound, 1);
     params.m_volume = *(float *)((char *)this + 0x58);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     params.m_pos.x = pos.x;
@@ -355,7 +355,7 @@ void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
     if (*(int *)((char *)other->m_racer + 0x1920) == 0)
         human = true;
     CSoundParams params;
-    params.m_sound = FindBankSound((void *)m_channelA, &kCarPosCueB, 1);
+    params.m_sound = FindBankSound((void *)m_channelA, &kSlamSound, 1);
     params.m_volume = *(float *)((char *)this + 0x5C);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     g_engineDuckTime = g_worldTime + g_k387C04;
@@ -542,7 +542,7 @@ void CSfxPlayer::PlayTakedownHit(int level)
 void CSfxPlayer::PlayBoostGain()
 {
     CSoundParams params;
-    params.m_sound = FindBankSound((void *)m_channelA, &kTakedownHitSoundB, 0);
+    params.m_sound = FindBankSound((void *)m_channelA, &kBoostGainSound, 0);
     if (params.m_sound) {
         params.m_volume = g_boostGainVolume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
@@ -562,7 +562,7 @@ void CSfxPlayer::PlayBoostGain()
 void CSfxPlayer::PlayBoostLoss()
 {
     CSoundParams params;
-    params.m_sound = FindBankSound((void *)m_channelA, &kTakedownHitSoundA, 0);
+    params.m_sound = FindBankSound((void *)m_channelA, &kBoostLossSound, 0);
     if (params.m_sound) {
         params.m_volume = g_boostLossVolume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;

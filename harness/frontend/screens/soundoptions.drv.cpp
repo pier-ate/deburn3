@@ -56,5 +56,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     s->Slot0();
     s->Slot1();
     g_screen.Func_82F30((int)krItemTextCentreX[0]);
-    ALIGN_UNTRUSTED_CALL(g_screen.Func_828F0(g_fe_5A3759));
+    ALIGN_UNTRUSTED_CALL(g_screen.Prepare(g_fe_5A3759));
 }

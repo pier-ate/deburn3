@@ -126,7 +126,7 @@ void CB3OnlineCoOpCrashLogic::V02()
         break;
     case 7:
         ClearOnlinePadShort();
-        if (Func_2A720()) {
+        if (UpdateOnlineCrashResults()) {
             m_72 = true;
             m_state = 8;
         }

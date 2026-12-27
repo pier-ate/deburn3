@@ -86,7 +86,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     this->colour = *colour;
     this->colour.w = colour2->w + height + scale + maxWidth + flags;
 }
-__declspec(noinline) void MoneyCaller(int v, bool last) { g_w4C0.Func_CA700(v, last); }
+__declspec(noinline) void MoneyCaller(int v, bool last) { g_w4C0.SetAmount(v, last); }
 
 // 0xC9F50 has `and esp,-8` in the game (its callers don't align for it): reach it from a function that
 // only a data pointer references, so the address of the helper is taken in non-aligned code.

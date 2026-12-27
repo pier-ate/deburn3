@@ -30,7 +30,7 @@ struct CFeRowItem
     CFeSpriteDef *m_0C;                 // (a sprite array runs m_0C..m_20 from here)
     CFeSpriteDef *m_10[5];
 
-    void Func_E8A70(float value, int flag);     // 0xE8A70 (this=EBX, ret 8)
+    void HighlightItem(float value, int flag);     // 0xE8A70 (this=EBX, ret 8)
 };
 
 // The results table.
@@ -47,38 +47,38 @@ public:
     void Func_E4840(int index);                 // 0xE4840 (this=EDX, index=ECX)
     void Func_E7DB0(float alpha, float scale);  // 0xE7DB0 (this=ESI, alpha=XMM0, scale on the stack, ret 4)
     void Func_E6CB0(int a, int b, int index, int type, int textIndex);  // 0xE6CB0 (this=EDI, a=EAX, b=ECX, index=EDX, type/textIndex on the stack, ret 8)
-    void Func_E7A70(float t, int index);        // 0xE7A70 (this=EAX, t=XMM0, index on the stack, ret 4)
+    void UpdateCountingNumber(float t, int index);        // 0xE7A70 (this=EAX, t=XMM0, index on the stack, ret 4)
     void Func_E44D0(int index, int a, int b);   // 0xE44D0 (this=ECX, index=EAX, ret 8)
     void Func_E46D0(int index, float v, int a, int b);  // 0xE46D0 (this=ECX, index=EAX, v=XMM2, ret 8)
     void Init();                                // 0xE3E90 (this=EAX)
-    bool Func_E54F0();                          // 0xE54F0 (this=EDI)
+    bool PrepareSeriesStandings();                          // 0xE54F0 (this=EDI)
     void Func_E53E0(int row, int racer, int slot);  // 0xE53E0 (this=EAX, slot=ESI, ret 8)
-    bool Func_E5390();                          // 0xE5390 (this=EAX)
+    bool PrepareRaceStats();                          // 0xE5390 (this=EAX)
     void Func_E5B10(int a, int index, int textIndex, CFeSpriteDef *spr, CFeSpriteDef *spr2);   // 0xE5B10 (this=ECX, a=EAX, index=ESI, ret 0xC)
     void Func_E6C40(int type, int index, CFeSpriteDef *spr, int textIndex); // 0xE6C40 (this=ECX, ret 4)
     void __stdcall Func_E5570(int row, int slot, int racer);    // 0xE5570 (four stack args, ret 0x10)
 
     void SetRowType(int index, int a, int b);   // 0xE3F20 (this=EDI, index=EDX, ret 8)
-    bool Func_E78B0(int mode);                  // 0xE78B0 (this=ECX, mode=EAX)
+    bool PrepareSummary(int mode);                  // 0xE78B0 (this=ECX, mode=EAX)
     void Func_E8260(int index, bool up);        // 0xE8260 (this=ECX, index=EAX, up=DL)
     void Func_E81C0(int count);                 // 0xE81C0 (this=ESI, count=ECX)
-    void Func_E7EA0(float dt);                 // 0xE7EA0 (this=EDI, ret 4)
-    void Func_E84E0(float dt);                  // 0xE84E0 (this=EDI, ret 4)
-    void Func_E8BC0(int arg);                   // 0xE8BC0 (this=EAX, ret 4)
+    void SlideRowsIn(float dt);                 // 0xE7EA0 (this=EDI, ret 4)
+    void UpdateStandings(float dt);                  // 0xE84E0 (this=EDI, ret 4)
+    void UpdateSummary(int arg);                   // 0xE8BC0 (this=EAX, ret 4)
     void Func_E48E0(int index, int icon, int slot, float x);   // 0xE48E0 (this=EDX, index=ECX, icon=EAX, ret 8)
     void Func_E4990(int a, int index, int textIndex, CFeSpriteDef *spr1, CFeSpriteDef *spr2, bool flag1, bool flag2);  // 0xE4990 (a=EAX, this=ECX, index=ESI, ret 0x14)
     void Func_E6F60(int mode);                  // 0xE6F60 (this=ECX, mode=EAX)
     void Func_E7640(int mode);                  // 0xE7640 (this=ESI, mode=ECX)
-    void Func_E68F0(int n, float b, float a);   // 0xE68F0 (this=ESI, n=EDI, floats on the stack, ret 8)
+    void AddTotalWinsRow(int n, float b, float a);   // 0xE68F0 (this=ESI, n=EDI, floats on the stack, ret 8)
     void Func_E7C40(float *pos, float *outA, float *outB);  // 0xE7C40 (this=EAX, pos=ESI, outA/outB on the stack, ret 8)
-    void Func_E4A30();                          // 0xE4A30 (this=ESI)
+    void Clear();                          // 0xE4A30 (this=ESI)
     void Func_E6200();                          // 0xE6200 (this=EAX)
     void Func_E5270();                          // 0xE5270 (this=EAX)
-    void Func_E4CF0(int begin, int end, float x, float spacing, float z);  // 0xE4CF0 (end=EAX, begin=EDI, this and z on the stack, ret 8; Func_E4BD0, then shifts the end sprites out by half a text scale)
-    void Func_E4BD0(int begin, int end, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
+    void Func_E4CF0(int begin, int end, float x, float spacing, float z);  // 0xE4CF0 (end=EAX, begin=EDI, this and z on the stack, ret 8; LayoutRows, then shifts the end sprites out by half a text scale)
+    void LayoutRows(int begin, int end, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
     void SwapRows(int a, int b);               // 0xE8420 (this=EAX, a=EDX, b=EBX; caller-pop)
     void Func_E66B0();                          // 0xE66B0 (this=ESI): adds the tally rows with a non-zero count
-    void Func_E6320(int index, int textA, int textB, int count);  // 0xE6320 (this=EAX, index=EDX, three on the stack, ret 0xC)
+    void AddUnlockRow(int index, int textA, int textB, int count);  // 0xE6320 (this=EAX, index=EDX, three on the stack, ret 0xC)
 
     CFeRowItem    m_items[8];           // +0x0C
     CFeSpriteDef *m_12c;                // +0x12C
@@ -103,7 +103,7 @@ void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, CFeSpriteDef 
 
 void FeRowSetNames(CB3PostEventComponent *w, int a, int index);   // 0xE79A0 (a=EAX, w=ECX, index=EBX; caller-pop)
 
-bool Func_E6B70(CB3PostEventComponent *w);   // 0xE6B70 (w=EAX; also declared in posteventpage.h)
+bool ShowTotalWins(CB3PostEventComponent *w);   // 0xE6B70 (w=EAX; also declared in posteventpage.h)
 
 void FeRowRefreshItem(int index, CB3PostEventComponent *w);   // 0xE6D40 (index=EAX, w=ECX; caller-pop)
 

@@ -11,7 +11,7 @@ static void *volatile g_btvEscape;
 
 // Written by the session code through pointers in the game: UpdateLoad 0x1A13F0 reloads it after every
 // CLock::TryAcquire (whose `busy = -1` store may alias it); unescaped, LTCG keeps it in EDX across the call (esc45).
-void *volatile g_btvOwnerEscape = &g_statusTable.mode;
+void *volatile g_btvOwnerEscape = &g_memoryManager.mode;
 extern int g_btvLoadMark;                 // 0x003F7644
 
 // 0x1572C0: this=ECX, id on the stack, ret 8.

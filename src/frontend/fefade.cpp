@@ -91,7 +91,7 @@ extern char g_feViewMem464730[];               // 0x00464730 (the front-end spri
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
 #define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
-void Func_60570(CWidgetMgr *mgr);              // 0x00060570
+void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 void ResetFrontEndRequest(CFrontEndRequest *request);
 void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots);
 
@@ -103,18 +103,18 @@ static inline void SetColour(CVec4 &c, float r, float g, float b, float a)
     c.w = a;
 }
 
-// Func_63050 must multiply through this helper: written there directly, CPool::Init (0x1BEF30) takes its parameters in
+// Init must multiply through this helper: written there directly, CPool::Init (0x1BEF30) takes its parameters in
 // other registers.
 static inline void MulColour(CVec4 &c, const CVec4 &scale)
 {
     c.v = _mm_mul_ps(c.v, scale.v);
 }
 
-// FUNCTION: 0x00063050 ?Func_63050@CFeFade@@
+// FUNCTION: 0x00063050 ?Init@CFeFade@@
 // Front-end start-up (this = g_feFade 0x557880): the sprite view at +0x1A0, the 26 front-end
 // colours (0..255 RGB, scaled to 0..1 by 0x3FFE70), the glyph UVs and the widget manager.
 // g_fe559668 / g_fe55966C are only ever written, here.
-void CFeFade::Func_63050()
+void CFeFade::Init()
 {
     char *c = (char *)this;
     InitSpriteView(0x64, 0x3000, (CSpriteView *)(c + 0x1A0), 0x77, 0xF, g_feViewMem464730);
@@ -153,7 +153,7 @@ void CFeFade::Func_63050()
     for (int i = 0; i < 26; i++)
         MulColour(col[i], kColourScale);
     InitFeGlyphUvs();
-    Func_60570(&g_widgetMgr);
+    InitFrontEndWidgets(&g_widgetMgr);
     c[0x19FD] = 0;
     c[0x19FE] = 0;
     g_fe559668 = 0;
@@ -165,7 +165,7 @@ bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudsigns.cpp; the re
 
 // FUNCTION: 0x00063590
 // Resets the front-end sprite view and root node scale, reloads the HUD slot textures and the request block.
-bool CFeFade::Func_63590()
+bool CFeFade::Restart()
 {
     char *c = (char *)this;
     ((CHudView *)(c + 0x1A0))->Reset();
@@ -220,7 +220,7 @@ void CFeFade::Reset()
 #define g_input IN_OBJECT(g_game, 0x706c, CInput *)  // 0x004AE20C
 struct CFeScreenView { virtual void Tick(); };                          // the current screen (g_feFade+0x1F0), slot 0
 
-// Func_636D0 must call CStateMachine::SetState through this helper: called directly, SetState and FindState take their
+// Update must call CStateMachine::SetState through this helper: called directly, SetState and FindState take their
 // parameters in other registers.
 static __forceinline void FeFadeEnterMenu(CgsID menu)
 {
@@ -241,12 +241,12 @@ static __forceinline int OnlinePlayerHasSlot(int player)
     return 0;
 }
 
-// FUNCTION: 0x000636d0 ?Func_636D0@CFeFade@@QAEXXZ
+// FUNCTION: 0x000636d0 ?Update@CFeFade@@QAEXXZ
 // Per-frame front-end update: scales the root node to the safe area, advances the
 // fade state machine (+0x1E4: 0 fade-in, 1 fade-out, 2 fade-in of the screen itself, 3/4 fade to the caller's result,
 // 5/6 idle), hands a finished screen's result to the menu flow, then ticks the screen and the registered widgets.
 // ONLY-MATCHING: the order of the reads at the top and the two reads of g_feFadeDuration in case 2.
-void CFeFade::Func_636D0()
+void CFeFade::Update()
 {
     char *c = (char *)this;
     float w = (float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight);

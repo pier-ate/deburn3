@@ -41,7 +41,7 @@ typedef void (CGt2dFrame::*PFN_FreeKids7)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids7);
 // 0xED140 is also vtable slot 1 (Release): it keeps the declared thiscall.
 typedef void (CB3TableComponent::*PFN_ED140)();
-PIN_METHOD(CB3TableComponent, Func_ED140, PFN_ED140);
+PIN_METHOD(CB3TableComponent, DoRelease, PFN_ED140);
 
 // Stand-ins for the callees of 0xEAA10 CB3TabbedDisplayComponent::Select (now defined in src).
 
@@ -172,12 +172,12 @@ static const unsigned short *g_ebeTexts[5];
 // 0xEAC60 calls it as (page=ECX, w, 5, texts) with the text array in its own frame.
 static __declspec(noinline) void EbeCaller(int page)
 {
-    Func_EBE20(page, &g_widgetMgr.m_w5B58, 5, g_ebeTexts);
+    BuildTargetList(page, &g_widgetMgr.m_w5B58, 5, g_ebeTexts);
 }
 
 // 0xEAC60 calls 0xEB5E0 as (titles=EAX, 3=EDX, w, 5, four local arrays, 0) with the arrays in its frame.
 extern const CgsID g_carIds[67] = { 1 };    // 0x39FC90
-void __stdcall Func_EB5E0(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
+void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
                           const unsigned short *const *cellB, const int *carIdx, const int *frames,
                           const unsigned short *const *texts, const unsigned short *const *titles);
 static __declspec(noinline) void Eb5CallerA(int row)
@@ -187,7 +187,7 @@ static __declspec(noinline) void Eb5CallerA(int row)
     const unsigned short *cellB[5] = { g_ebeTexts[4], g_ebeTexts[3], g_ebeTexts[2], g_ebeTexts[1], g_ebeTexts[0] };
     int carIdx[5] = { row, row + 1, row + 2, row + 3, row + 4 };
     int frames[5] = { row - 1, row - 2, row - 3, row - 4, row - 5 };
-    Func_EB5E0(3, &g_widgetMgr.m_w5B58, 5, cellA, cellB, carIdx, frames, 0, titles);
+    BuildRecordTable(3, &g_widgetMgr.m_w5B58, 5, cellA, cellB, carIdx, frames, 0, titles);
 }
 
 // Release 0xEA640 has four game sites, all `mov ecx, 0x555A88` (0x80831, 0x80AA4, 0x80AEA, jmp 0x80BBE):
@@ -212,7 +212,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_widgets_007_ECA20(int row, in
     ReleaseTailSite();
     g_ssSink[8] = (int)FeFitText(g_table, row, 0, g_text);
     g_ssSink[9] = (int)FeFitText(g_table, row, 1, g_text);
-    g_widgetMgr.m_w49D0.Func_ED140();       // 0x7561b: mov ecx, g_widgetMgr+0x49d0
+    g_widgetMgr.m_w49D0.DoRelease();       // 0x7561b: mov ecx, g_widgetMgr+0x49d0
     BoxCaller1(flag);
     BoxCaller2(flag);
     EcaCaller();

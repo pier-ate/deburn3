@@ -66,11 +66,11 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
 
 #include "core/vec2init.h"
 
-// FUNCTION: 0x000c1630 ?Func_C1630@CB3ChatDisplayComponent@@QAEXH@Z
+// FUNCTION: 0x000c1630 ?SetOrientation@CB3ChatDisplayComponent@@QAEXH@Z
 // Gives the box its place and size: 1 = the right half of the screen (in a room), 2 = the lobby for the host, 3 = the same,
 // a little taller, for the guests; who uses 0 is not known. +0x840 place, +0x848 pivot, +0x850 size, +0x858 size of the
 // text, +0xA8 width of the left margin.
-void CB3ChatDisplayComponent::Func_C1630(int style)
+void CB3ChatDisplayComponent::SetOrientation(int style)
 {
     CVec2 p;        // must be declared first
     int mode = 0;
@@ -123,12 +123,12 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
     m_root->pos = p;
     m_root->size = CVec2(Raw<float>(0x850), Raw<float>(0x854));
     ((CFeSpriteSetup *)m_864)->SetupPanelEx(&Raw<CVec2>(0x840), &Raw<CVec2>(0x848), &Raw<CVec2>(0x850), mode, 0);
-    Func_C21F0(9);
+    CheckTextLengths(9);
 }
 
 // FUNCTION: 0x000c1970
 // Opens the box. Each of the ten rows gets memory for a name (+0x7F0, 17 characters) and for a text (+0x818, 64).
-void CB3ChatDisplayComponent::Func_C1970(int mode)
+void CB3ChatDisplayComponent::Prepare(int mode)
 {
     for (int i = 0; i < 10; i++) {
         unsigned short *s = g_feFade.m_strings.m_next;
@@ -218,7 +218,7 @@ static __forceinline void ResetRectInline(CFeSpriteDef *n, float one)
 // The table at +0x10, as the 2D library wants it (see also SOnlineTable3AC0F0 in playerlist.cpp).
 struct SLogAxis                         // a row or a column
 {
-    float      gap;                     // +0x00 (Func_C1630 sets that of the first column, +0xA8)
+    float      gap;                     // +0x00 (SetOrientation sets that of the first column, +0xA8)
     float      size;                    // +0x04
     bool       flag;                    // +0x08
 };
@@ -253,7 +253,7 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
     m_root = (CFeSpriteDef *)InitNodeInline(block, (CGt2dFrame *)tex, unit);
     ResetRectInline(m_root, unit);
     g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_root;
-    Func_C1630(mode);
+    SetOrientation(mode);
     SLogTable *table = &Raw<SLogTable>(0x10);
     // ONLY-MATCHING: equal arms, BLOCK_BORDER, and the order of all statements down to the loop
     SLogAxis *colAxis = tex ? table->colData : table->colData;
@@ -333,10 +333,10 @@ void CB3ChatDisplayComponent::Release()
 
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60
 
-// FUNCTION: 0x000c1ed0 ?Func_C1ED0@CB3ChatDisplayComponent@@QAEXPBGPBD@Z
+// FUNCTION: 0x000c1ed0 ?AddNewMessage@CB3ChatDisplayComponent@@QAEXPBGPBD@Z
 // Adds a message at the bottom: `tag` (the name, with a colon behind it) and `text`. For each row that the text takes, all
 // rows move up by one; only the first has the name. 0.04347826 = 1/23, one part in the height of a row.
-void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char *tag)
+void CB3ChatDisplayComponent::AddNewMessage(const unsigned short *text, const char *tag)
 {
     int rowsLeft = 10;
     bool tagWritten = false;
@@ -375,15 +375,15 @@ void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char 
             if (*lineEnd == 0)
                 break;
         }
-        Func_C21F0(rowsLeft - 1);
+        CheckTextLengths(rowsLeft - 1);
         FeSpriteFunc_1C4A60(m_860);
     }
 }
 
-// FUNCTION: 0x000c21f0 ?Func_C21F0@CB3ChatDisplayComponent@@QAEXH@Z
+// FUNCTION: 0x000c21f0 ?CheckTextLengths@CB3ChatDisplayComponent@@QAEXH@Z
 // Breaks the texts anew after the width of the box has changed, from row `rows` upwards (row 0 stays as it is). A row that
 // is too wide keeps what fits; for the rest the rows up to this one move up by one.
-void CB3ChatDisplayComponent::Func_C21F0(int rows)
+void CB3ChatDisplayComponent::CheckTextLengths(int rows)
 {
     CONV_STACK_THIS();
     const unsigned short *next;

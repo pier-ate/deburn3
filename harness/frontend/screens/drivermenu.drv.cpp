@@ -87,7 +87,7 @@ void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_wid
 // 0xCB560 (virtual slot 1, called directly) and 0xED140: this=ECX.
 void CB3ImageRowComponent::Release() { ((CSsPinned *)this)->Touch(); }
 void CB3ImageRowComponent::Slot0(int arg) { g_ssSink[1] = arg; }
-void CB3TableComponent::Func_ED140() { ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
+void CB3TableComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 // 0xCB470: this and seven stack args, count=EAX, colours=EDX (ret 0x1C).
 bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids, const float *a, const float *b,
                           const float *c, const float *d, const float *e)

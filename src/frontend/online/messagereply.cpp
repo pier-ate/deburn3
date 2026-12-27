@@ -54,7 +54,7 @@ bool CB3OnlineReadMailMenuPage::Activate()
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1A]);
     char single = false;
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     BuddyRosterT *entry;
@@ -99,7 +99,7 @@ bool CB3OnlineReadMailMenuPage::Activate()
         m_items[3].highlight = false;
     }
     g_widgetMgr.m_w0AC4.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, &m_list, m_items, false, 172.0f, false);
-    g_widgetMgr.m_w5A80.Func_BC4F0((char *)&g_menuFlow + 0x71E, (char *)&g_menuFlow + 0x7F6,
+    g_widgetMgr.m_w5A80.Prepare((char *)&g_menuFlow + 0x71E, (char *)&g_menuFlow + 0x7F6,
                                    (char *)&g_menuFlow + 0x72E);
     m_state = 0;
     return true;
@@ -145,24 +145,24 @@ void CB3OnlineReadMailMenuPage::SendEnteredText()
     default:
         return;
     }
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_widgetMgr.m_w0F40.Show(false, 0);
     const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
     if (WStrLen(name) > 0) {
         char buddyName[16];
         char text[200];
         UnicodeToUtf8(name, text, 200);
-        g_widgetMgr.m_w4BF0.Func_BC490(buddyName);
+        g_widgetMgr.m_w4BF0.GetSelectedName(buddyName);
         g_buddyClient.m_110Done = OnlineShowPrompt;
         g_buddyClient.m_110User = this;
         int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, buddyName, text,
                                                          BuddyErrorCallback, &g_buddyClient));
         if (error != 0) {
             if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
             FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
         } else {
             if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.DoRelease();
             FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
         }
         m_state = 5;
@@ -176,8 +176,8 @@ void CB3OnlineReadMailMenuPage::PollPrompt()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         m_state = 0;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0F40.Show(false, 0);
+        g_widgetMgr.m_w0E70.DoRelease();
         PlayFeStartSound();
     }
 }
@@ -188,7 +188,7 @@ void CB3OnlineReadMailMenuPage::CancelWait()
     switch (m_state) {
     case 1:
         m_state = 0;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_widgetMgr.m_w0F40.Show(false, 0);
         break;
     }
 }
@@ -199,7 +199,7 @@ void CB3OnlineReadMailMenuPage::CancelWait()
 void OnlineShowPrompt(bool online, int index, int mode, void *user)
 {
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     if (!online) {
         if (mode == 6)
             FeSetPrompt(2, g_textBank->strings[0xBB], 0, false);
@@ -222,8 +222,8 @@ void CB3OnlineReadMailMenuPage::State0()
         switch (m_list.pos) {
         case 1:
             m_state = 1;
-            g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
-            g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+            g_widgetMgr.m_w0F40.Show(true, 0);
+            g_widgetMgr.m_w0F40.SetAllowableCharacters(0x27E);
             break;
         case 0: {
             m_state = 3;
@@ -286,22 +286,22 @@ void CB3OnlineReadMailMenuPage::State1()
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p && p->menu.rep[0].pressed) {
-            w.Func_CE080();
+            w.SelectNextLeft();
             g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
             return;
         }
     }
     if (g_game.input.MenuRight(0)) {
-        w.Func_CE140();
+        w.SelectNextRight();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
-        w.Func_CE200();
+        w.SelectNextUp();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuDown(0)) {
-        w.Func_CE250();
+        w.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
-        w.Func_CF2E0(w.m_page);
+        w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed12(0)) {
         w.Func_CDF80();
@@ -336,7 +336,7 @@ void CB3OnlineReadMailMenuPage::State1()
     }
     if (g_game.input.MenuBack(0)) {
         m_state = 0;
-        w.Func_CDDD0(false, 0);
+        w.Show(false, 0);
     }
     }
 }
@@ -358,7 +358,7 @@ void CB3OnlineReadMailMenuPage::PollAccept()
 // The sender was muted, or not (callback of BuddyApiMute; 0xB0270 stores it at 0x57C2BC): says so.
 void OnlineSetLeavePrompt(bool variant, void *user)
 {
-    g_widgetMgr.m_w0E70.Func_CCC90();
+    g_widgetMgr.m_w0E70.DoRelease();
     if (variant)
         FeSetPrompt(2, g_textBank->strings[0x49], 0, false);
     else
@@ -377,7 +377,7 @@ void CB3OnlineReadMailMenuPage::State4()
         int error = BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref,
                                                             (char *)&g_menuFlow + 0x71E,
                                                             BuddyF0Callback, &g_buddyClient));
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, (char *)&g_menuFlow + 0x71E);
             if (entry)
@@ -391,7 +391,7 @@ void CB3OnlineReadMailMenuPage::State4()
     }
     case 5:
         m_state = 0;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         break;
     }
 }
@@ -411,7 +411,7 @@ void CB3OnlineReadMailMenuPage::State3()
         break;
     case 1:
         m_state = 0;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         return;
     }
 }

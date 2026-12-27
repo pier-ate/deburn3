@@ -13,6 +13,6 @@ extern const float g_k387C04;
 extern const float g_k3A69BC = 0.05f;
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 void *volatile harness_escape_sfx[] = {&g_engineDuckTime};
-extern const CgsID kCarPosCueB;
-extern const CgsID kCarPosCue;
+extern const CgsID kSlamSound;
+extern const CgsID kShuntSound;
 #include "../../src/audio/sfxplayer.cpp"

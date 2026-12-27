@@ -1,4 +1,4 @@
-// Stand-ins and globals for CB3TrafficSystem::Update 0x1A20F0 (TrafficUpdate_1A20F0 in src/world/trafficmodels.cpp;
+// Stand-ins and globals for CB3TrafficSystem::Update 0x1A20F0 (UpdateTrafficSystem in src/world/trafficmodels.cpp;
 // harness-visible since esc43). Conventions from config/symbols.csv / the headers; Update itself is NONMATCHING.
 #include "core/inobject.h"
 #include "world/trafficnode.h"

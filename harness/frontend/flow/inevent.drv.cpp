@@ -58,7 +58,7 @@ void CFrontEndRequest::Func_61E40() { g_clob(); g_sink[5] = m_list0[0]; g_sink[6
 // live across the calls take ESI/EDI here too, so this lands in EBX (the one-local form gave this=ESI).
 // esc513: W4A_NEEDS_ALIGNED() (escaping CVec2 + the shared aligned leaf) instead of ALIGN_NEED() gives
 // FlowOptionsResult 0x674A0 its provider `and esp,-8` frame (145 -> 87); ALIGN_NEED() in both stand-ins did not.
-bool CB3MyBurnoutSettingsAudioPage::Func_828F0(bool x)
+bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 {
     W4A_NEEDS_ALIGNED();
     CONV_STACK(x);
@@ -81,7 +81,7 @@ bool CB3MyBurnoutSettingsAudioPage::Func_828F0(bool x)
 struct FoThing { int x; };
 FoThing g_foThing;
 static __declspec(noinline) void FoEdiCallee(FoThing *t) { int v = g_sink[5]; g_clob(); t->x = v; g_clob(); t->x += v; }
-bool CB3MyBurnoutSettingsControllerPage::Func_82FC0(bool x)
+bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
 {
     ALIGN_NEED();
     CONV_STACK(x);
@@ -130,12 +130,12 @@ CB3GameState g_state030;
 // Other SetState callers, as in the game (270 sites, various owners and args: arg stays in EDI).
 extern "C" __declspec(dllexport) void OtherCaller1(CStateMachine *sm, int arg)
 {
-    sm->SetState(kState_138, arg);
+    sm->SetState(kMenuStateMyBurnout, arg);
 }
 extern "C" __declspec(dllexport) void OtherCaller2(CStateMachine **psm)
 {
-    psm[1]->SetState(kState_0C0, 1);
-    psm[2]->SetState(kState_490, 0);
+    psm[1]->SetState(kMenuStateMainMenu, 1);
+    psm[2]->SetState(kMenuStateMyBurnoutVideos, 0);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b)

@@ -45,15 +45,15 @@ void CB3TitleScreenState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_ENTER:
         *(float *)m_data = g_audioTime;
-        Func_8D790(&g_screenMgr.m_s31E4);
+        PrepareTitleScreenPage(&g_screenMgr.m_s31E4);
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
         case 1:
-            g_menuFlow.SetState(kState_0C0, 0);
+            g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
         case 5:
-            g_menuFlow.SetState(kState_568, 0);
+            g_menuFlow.SetState(kMenuStateTitleSequence, 0);
             break;
         }
         return;

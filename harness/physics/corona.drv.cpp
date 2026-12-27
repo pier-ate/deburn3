@@ -46,7 +46,7 @@ void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
 // 0x187E40 (this=EAX, two stack dwords, ret 8): the real body is built from src/physics/corona.cpp (esc496).
 
 typedef void (CB3EffectsManager::*PFN_1871E0)(SFxCar *);
-PFN_1871E0 volatile harness_pin_1871E0 = &CB3EffectsManager::Func_1871E0;
+PFN_1871E0 volatile harness_pin_1871E0 = &CB3EffectsManager::DrawBoostFlameGlow;
 
 // 0x1871E0 (this=ECX, car on the stack, ret 4): the stand-in is gone, src/physics/corona.cpp has the real draft (p566).
 void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x1839E0 (fx=EBX and on the stack, ret 4)
@@ -161,8 +161,8 @@ static __declspec(noinline) void XmmBusy8()
     __asm xor ecx, ecx
 }
 // 0x180650: src=EAX, out=ECX.
-// FxSub17FB10 (0x17FB10) and FxSub17FFF0 (0x17FFF0) are the real bodies in src/physics/corona.cpp; their callees are in corona.fx17ff.cpp / here.
-// FxSub17FFF0 (0x17FFF0) is the real body in src/physics/corona.cpp (p333_phys); its callees are in corona.fx17ff.cpp.
+// FxSub17FB10 (0x17FB10) and SpawnCrashSmokeTrail (0x17FFF0) are the real bodies in src/physics/corona.cpp; their callees are in corona.fx17ff.cpp / here.
+// SpawnCrashSmokeTrail (0x17FFF0) is the real body in src/physics/corona.cpp (p333_phys); its callees are in corona.fx17ff.cpp.
 // 0x1820D0: kind=EAX, ten stack dwords, ret 0x28; realigns the stack.
 CVec4F g_vecZero4A3830(0.0f, 0.0f, 0.0f, 0.0f);     // 0x004A3830
 void *volatile harness_escape_steam[] = {&g_vecZero4A3830};
@@ -177,8 +177,8 @@ void *volatile harness_escape_fire[] = {&g_fxFireSys};
 // 0x184BE0 is the real body in src/physics/corona.cpp (p379_phys).
 typedef void (SFxCrashCarEx::*PFN_184BE0)(CB3EffectsManager *, SFxPoints);
 PIN_METHOD(SFxCrashCarEx, DoVehicleSub184BE0, PFN_184BE0);   // 0x184BE0: this=ECX
-// SFxFireSys::Func18AB50 (0x18AB50) is the real body in src/physics/corona.cpp (mvploop92); its .data inputs:
-// FxGlassSpray183140 (0x183140) is the real body in src/physics/corona.cpp (p407_phys).
+// SFxFireSys::SpawnFireBurst (0x18AB50) is the real body in src/physics/corona.cpp (mvploop92); its .data inputs:
+// SpawnParticlesAlongLine (0x183140) is the real body in src/physics/corona.cpp (p407_phys).
 // 0x14D2C0: this=ECX, car=EAX (used before the call, so it stays in the caller-saved register).
 void CTrackAudio::Func_14D2C0(CCarEntity *car)
 {
@@ -331,8 +331,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     ArmTimer(t);                // 0x16847e: mov eax,0x5a9a00 (a record inside g_effectsManager)
     g_effectsManager.ClearLists();          // 0x1ae4a4
     g_effectsManager.ResetAnchor();         // 0x1ae474
-    g_effectsManager.Func_17F730(car);      // 0x18df94: push esi; mov eax,0x5a9a00
-    g_effectsManager.Func_17F360();         // 0x1aa8d9: mov esi,0x5a9a00
+    g_effectsManager.UpdateRaceCarEffects(car);      // 0x18df94: push esi; mov eax,0x5a9a00
+    g_effectsManager.Update();         // 0x1aa8d9: mov esi,0x5a9a00
     g_effectsManager.EndUpdate();           // 0x1aa864: mov esi,0x5a9a00
     g_effectsManager.Render(view);          // 0x1ae4c4: push ebx; mov esi,0x5a9a00
 }
@@ -384,7 +384,7 @@ bool CScrapeMgr::Init()
     return true;
 }
 static __declspec(noinline) void CallConstruct() { g_effectsManager.Construct(); }   // 0x1a9f7a: mov ebx,0x5a9a00
-static __declspec(noinline) void CallInit17EE00() { FxInit17EE00(&g_effectsManager); }   // 0x1aa5cb: push 0x5a9a00
+static __declspec(noinline) void CallInit17EE00() { PrepareEffectsManager(&g_effectsManager); }   // 0x1aa5cb: push 0x5a9a00
 
 // ---- p345_phys: 0x182CB0 ----
 extern float g_fxSparkAcc;                         // 0x0041A530

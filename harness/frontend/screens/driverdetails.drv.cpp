@@ -136,7 +136,7 @@ void CB3TabbedDisplayComponent::SelectNext() { ALIGN_NEED(); g_ssSink[3] = ((cha
 // 0xD65B0 CB3RewardImageComponent::Release (this=ECX).
 void CB3RewardImageComponent::Release() { ((CSsPinned *)this)->Touch(); }
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

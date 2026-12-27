@@ -109,7 +109,7 @@ void CB3PromptsComponent::Init()
 
 typedef CFeSpriteDef *CFeSpritePtr;
 
-// Hint rows: a text sprite at +0x1C + slot*4 and its button glyph at +0x48 + slot*4. Opened by Func_D4700.
+// Hint rows: a text sprite at +0x1C + slot*4 and its button glyph at +0x48 + slot*4. Opened by Prepare.
 // FUNCTION: 0x000d3f30 ?AddHint@CB3PromptsComponent@@QAEXHHM@Z
 // Adds a button hint to the prompts bar: a button sprite plus its text label for the given slot, placed by
 // scale (negative = use the slot's default); the label goes left or right of the button depending on the side.
@@ -206,7 +206,7 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w);               // 0xD4080
 void BuildPromptLabelRight(CB3PromptsComponent *w);             // 0xD43D0
 
 // Prompt labels: a text sprite and a button glyph beside it, each allocated on first use in the
-// layer of the widget. Only called from Func_D4700.
+// layer of the widget. Only called from Prepare.
 
 // FUNCTION: 0x000d4080 BuildPromptLabelAlt
 void BuildPromptLabelAlt(CB3PromptsComponent *w)
@@ -349,7 +349,7 @@ void CB3PromptsComponent::Func_D45E0(int textId, bool flag)
     Raw<CFeSpritePtr>(0xA0)->SetupFlagBox(&boxAnchor, &boxPivot, Raw<int>(0x18));
 }
 
-// Must stay wrappers: direct calls from Func_D4700 change the registers of AddHint (0xD3F30) and Func_D45E0 (0xD45E0).
+// Must stay wrappers: direct calls from Prepare change the registers of AddHint (0xD3F30) and Func_D45E0 (0xD45E0).
 static __forceinline void PromptsAddHint(CB3PromptsComponent *w, int textId, int slot, float scale)
 {
     w->AddHint(textId, slot, scale);
@@ -359,10 +359,10 @@ static __forceinline void PromptsFlagBox(CB3PromptsComponent *w, int textId, boo
     w->Func_D45E0(textId, flag);
 }
 
-// FUNCTION: 0x000d4700 ?Func_D4700@CB3PromptsComponent@@QAE_N_KH@Z
+// FUNCTION: 0x000d4700 ?Prepare@CB3PromptsComponent@@QAE_N_KH@Z
 // Opens the bar for the 64-bit prompt mask: adds a prompt for each bit that is set. `extra` goes to SetupFlagBox
 // (Func_D45E0). `? true : false` on the three questions at the end must stay.
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
+bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
 {
     CONV_STACK_THIS();
     CONV_STACK(promptFlags);
@@ -486,7 +486,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
     Raw<bool>(0xB0) = g_buddyClient.HasMessages() ? true : false;
     Raw<bool>(0xB1) = g_buddyClient.HasGameInvites() ? true : false;
     Raw<bool>(0xB2) = g_buddyClient.HasFriendRequests() ? true : false;
-    Func_D4C80();
+    FitTexts();
     Slot0(0);
     return true;
 }
@@ -520,7 +520,7 @@ static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
     return j;
 }
 
-// The slot's text sprite, read from the slot again at each use (Func_D4C80).
+// The slot's text sprite, read from the slot again at each use (FitTexts).
 static __forceinline CFeSpriteDef *SlotText(CB3PromptsComponent *w, int slot)
 {
     return w->Raw<CFeSpritePtr>(0x1C + slot * 4);
@@ -549,7 +549,7 @@ static __forceinline float RightEdgeGap(const CFeSpriteDef *text, const CFeSprit
 // Squeezes each visible hint's text sprite so it doesn't run into its neighbour: for every slot in
 // kHintOrder it finds the nearest visible neighbour (before it for right-aligned hints, after it for
 // left-aligned ones) and, when the text is wider than the room, scales it down about its anchor.
-void CB3PromptsComponent::Func_D4C80()
+void CB3PromptsComponent::FitTexts()
 {
     // `j` is read below in the pass for slot 0, which skips the search that sets it. In the game it is unset too and
     // happens to hold 10 (0xD4CA7), which makes `j < 11` true.
@@ -706,7 +706,7 @@ void CB3PromptsComponent::Slot0(int arg)
                 CVec2 pos((Raw<CFeSpriteDef *>(0x58)->pos.x - krIconSize) - krIconGap, krShownOffsetY);
                 spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[icon],
                               &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);    // 0x5576B0
-                Func_D4C80();
+                FitTexts();
             } else {
                 *(C2DTexture **)((char *)spr + 0x30) = g_feIconTextures[icon];
                 *(int *)((char *)spr + 0x34) = 0;
@@ -815,9 +815,9 @@ void CB3PromptsComponent::Release()
 
 // FUNCTION: 0x000d5da0
 // Changes the prompts of the bar: closes it if it is open and opens it with the new mask.
-void CB3PromptsComponent::Func_D5DA0(unsigned __int64 flags, int c)
+void CB3PromptsComponent::SetPrompts(unsigned __int64 flags, int c)
 {
     if (m_active)
         Release();
-    Func_D4700(flags, c);
+    Prepare(flags, c);
 }

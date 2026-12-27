@@ -152,7 +152,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 // FUNCTION: 0x000c3370
 // Opens the credits at their first line, or at the fourth when `startInState3` is set (the name is wrong: it sets m_94,
 // not the state). They are cut off by a node over the movie's picture (0x406EC0 to 0x570410).
-bool CB3CreditsComponent::Func_C3370(bool startInState3)
+bool CB3CreditsComponent::Prepare(bool startInState3)
 {
     // C518Data's members, but they must be reached from `this`, not through a C518Data reference.
     m_active = true;
@@ -195,7 +195,7 @@ bool CB3CreditsComponent::Func_C3370(bool startInState3)
 void CB3CreditsComponent::Slot0(int arg)
 {
     float dt = *(float *)& arg;
-    Func_C36F0(arg);
+    UpdateScroll(arg);
     if ((*(C518Data *)m_data).value != (*(C518Data *)m_data).target) {
         union { float f; unsigned int u; } s;
         s.f = (*(C518Data *)m_data).target - (*(C518Data *)m_data).value;
@@ -242,14 +242,14 @@ static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
 // Must stay a wrapper: a direct call from 0xC36F0 changes the registers of Func_C3E90 (0xC3E90), which 0xC3D00 calls.
 static __forceinline void C518UpdateTarget(CB3CreditsComponent *w)
 {
-    Func_C3D00(w);
+    AddNextCreditsLine(w);
 }
 
-// FUNCTION: 0x000c36f0 ?Func_C36F0@CB3CreditsComponent@@QAEXH@Z
+// FUNCTION: 0x000c36f0 ?UpdateScroll@CB3CreditsComponent@@QAEXH@Z
 // The credits' frame. State 0 scrolls the lines up and adds the next one when it is due; after the last line has had time
 // to come up, state 1 holds the picture for 3 s, state 2 fades the lines (and has the movie darkened: m_fadeTime of the
 // background) and state 3 is the end. `arg` holds a float. The sprites must be read from `this` + 0x0C, not m_data.
-void CB3CreditsComponent::Func_C36F0(int arg)
+void CB3CreditsComponent::UpdateScroll(int arg)
 {
     C518Data &d = *(C518Data *)m_data;
     float dt = *(float *)&arg;
@@ -332,7 +332,7 @@ void CB3CreditsComponent::NextSprite()
 // FUNCTION: 0x000c3d00
 // Adds the next line at the bottom (with flag 0x400 two texts beside each other) and works out the wait until the one
 // after it: the height of this line plus the gaps that its flags and the kind of the next line ask for, over the speed.
-void __stdcall Func_C3D00(CB3CreditsComponent *w)
+void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
 {
     CONV_STACK_ASM(w);      // ONLY-MATCHING: passes w on the stack
     C518Data &d = *(C518Data *)((char *)w + 0xC);

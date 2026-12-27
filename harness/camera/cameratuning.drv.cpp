@@ -468,7 +468,7 @@ static __declspec(noinline) void CallBuild(CCamPathObj *po)
 }
 // 0x15EF20's callers hold no vector locals (R7d): keep the call out of HarnessEntry, which does.
 static __declspec(noinline) void CallChase(CChaseState *cs, int slot, int mode) { cs->Setup(slot, mode); }
-static __declspec(noinline) void CallBox(void *p, int slot) { g_sink = Func_162440(*(const CVec4 *)p, slot); }
+static __declspec(noinline) void CallBox(void *p, int slot) { g_sink = IsCameraInVehicle(*(const CVec4 *)p, slot); }
 extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotParams *sp, unsigned __int64 id,
                                                    CCamPath *path, CCamCtl *ctl, CShotSubject *sub,
                                                    CKeyObj *ko, CKeyCtx *kc, CKey *keys,

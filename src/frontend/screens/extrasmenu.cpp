@@ -100,7 +100,7 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, firstItem, false, krScreenWidth, false);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[878]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     const unsigned short *helpText = g_textBank->strings[1776];
     g_fe_46889C.list.pos = 0;

@@ -56,7 +56,7 @@ void NotifyLeader()
 extern CB3World g_world;                  // 0x0060EA00
 #include "game/locks.h"
 #include "camera/cameratuning.h"
-#include "audio/musicstream.h"  // g_statusTable.mode
+#include "audio/musicstream.h"  // g_memoryManager.mode
 #include "core/vec4.h"
 #include <string.h>
 extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded

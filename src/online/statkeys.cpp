@@ -43,7 +43,7 @@ inline float UnplacedConstants277(float r) { return r * krPopupTop + r * krPopup
 void __stdcall ShowLobbyError(int code)
 {
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     const unsigned short *text = g_textBank->strings[g_netSession.ErrorTextId(code)];
     FeSetPrompt(2, text, 0, false);
 }

@@ -1363,7 +1363,7 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
         char *race = *(char **)(*(char **)(b + 0x6f4) + 0x13f4);
         int racerSlot = *(signed char *)(race + 0x19bc);
         int pool = g_netSession.FindPlayerSlot(p->id);
-        ((CEntityTable *)&g_carMgr)->Func_114910(slot, pool, racerSlot, 1, 1, 1);
+        ((CEntityTable *)&g_carMgr)->CrashTrafficBody(slot, pool, racerSlot, 1, 1, 1);
     }
     char *car = (char *)slot->obj;
     if (*(signed char *)(car + 0x242b) != g_netSession.FindPlayerSlot(p->id))
@@ -1444,7 +1444,7 @@ void CNetPlayer::Func_101790(SRingEntry *e)
         if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
             CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
             if (slot && slot->type == 4)
-                ((SCrashCar *)slot->obj)->Func_10EC10(0, (int)g_64ACE8, 0.0f, true);
+                ((SCrashCar *)slot->obj)->ExplodeVehicle(0, (int)g_64ACE8, 0.0f, true);
         }
     }
 }
@@ -2079,7 +2079,7 @@ struct SShuntBlock
 };
 struct SLocalSlotView { char pad[0x13F4]; char *m_13f4; };
 
-bool Func_198E60(CRacer *victim, CRaceProgress *p);     // 0x198E60 (score.cpp)
+bool ScoreTakedown(CRacer *victim, CRaceProgress *p);     // 0x198E60 (score.cpp)
 
 // The race object's byte at +0x19A8 (inlined accessors).
 static inline bool NetRaceFlag(CNetVObj *race) { return *((char *)race + 0x19a8) != 0; }
@@ -2170,8 +2170,8 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
     }
     case 0: {
         CRacer *other = g_raceState.racers[tail->m_28];
-        if (tail->m_24) Func_198E60(other, &((CRacer *)p->m_race)->progress);
-        else Func_198E60((CRacer *)p->m_race, &other->progress);
+        if (tail->m_24) ScoreTakedown(other, &((CRacer *)p->m_race)->progress);
+        else ScoreTakedown((CRacer *)p->m_race, &other->progress);
         break;
     }
     }

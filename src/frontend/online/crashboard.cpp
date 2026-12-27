@@ -279,7 +279,7 @@ void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
         g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.Func_ED6C0();
+        g_widgetMgr.m_w49D0.FitToText();
     } else {
         float v1 = krRankStatsX, v2 = krStatsTopY, v3 = krTotalsPanelWidthInPixels, v4 = krStatsHeight;
         *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
@@ -289,7 +289,7 @@ void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
         g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.Func_ED6C0();
+        g_widgetMgr.m_w49D0.FitToText();
     }
 }
 
@@ -476,7 +476,7 @@ static __forceinline void BoardNameText(const CUtf8Text &name, UTF16 *dst, const
 void CB3OnlineCrashResultsPage::Refresh()
 {
     if (g_widgetMgr.m_w49D0.m_active) {
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
         Func_96BA0(this);
     }
     int me;
@@ -546,7 +546,7 @@ void CB3OnlineCrashResultsPage::Refresh()
         }
     }
 done:
-    g_widgetMgr.m_w49D0.Func_ED6C0();
+    g_widgetMgr.m_w49D0.FitToText();
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

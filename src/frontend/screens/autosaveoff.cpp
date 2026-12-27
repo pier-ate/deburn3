@@ -52,7 +52,7 @@ bool CB3MyBurnoutAutoSavePage::Activate()
     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BD], 1, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x109, 3);
     return true;
 }
 
@@ -63,7 +63,7 @@ void CB3MyBurnoutAutoSavePage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
-    switch (g_widgetMgr.m_w68F0.Func_D1660(0, 1)) {
+    switch (g_widgetMgr.m_w68F0.GetAnswer(0, 1)) {
     case 0: {
         int cursor = g_game.input.m_b38;
         g_options.autosave = 0;

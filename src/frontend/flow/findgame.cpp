@@ -76,7 +76,7 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
                     g_menuFlow.SetState(0x94414018F8512871ui64, 0);
                     return;
                 }
-                g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+                g_screenMgr.m_sAEA0.Prepare(&self->m_20);
                 self->m_18 = 1;
                 return;
             }
@@ -86,7 +86,7 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
                 g_menuFlow.SetState(0x94414018F8512871ui64, 0);
                 return;
             }
-            g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+            g_screenMgr.m_sAEA0.Prepare(&self->m_20);
             self->m_18 = 1;
             return;
         case 0x2D:
@@ -100,7 +100,7 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
     case 3:
         if (((int *)a)[2] == (int)0x8A91F137 && ((int *)a)[3] == 0x94413E2F) {
             if (self->m_18 != 0) {
-                g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+                g_screenMgr.m_sAEA0.Prepare(&self->m_20);
                 return;
             }
             Lobby().Activate(self->m_1c, &self->m_20);
@@ -117,7 +117,7 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
         self->m_20.a = 0;
         self->m_20.kind = 0;
         self->m_20.b = 5;
-        g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+        g_screenMgr.m_sAEA0.Prepare(&self->m_20);
         self->m_18 = 1;
         return;
     case 0:

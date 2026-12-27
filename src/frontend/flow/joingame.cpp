@@ -70,7 +70,7 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
         View144(this)->m_mode = 0;
         g_fe_463B70 = 0;
         g_fe_463B74 = 0;
-        ((CB3OnlineJoinGamePage *)&g_screenMgr.m_s4D20)->Func_9C360(0, 0, 0, -1);
+        ((CB3OnlineJoinGamePage *)&g_screenMgr.m_s4D20)->Prepare(0, 0, 0, -1);
         break;
     case 5:
         switch (a) {
@@ -79,7 +79,7 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
                 ((unsigned *)&g_tourTrack)[0] = FieldAt<unsigned>(scr, 8);
                 ((unsigned *)&g_tourTrack)[1] = FieldAt<unsigned>(scr, 0xC);
                 g_fe_463B00 = FieldAt<int>(scr, 0x34);
-                g_menuFlow.SetState(kState_590, 0);
+                g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
             }
             break;
         case 3:
@@ -87,7 +87,7 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
                 break;
             // fall through
         case 0x18:
-            g_menuFlow.SetState(kState_928, 0);
+            g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
             break;
         case 0x1B:
             scr->Func_9E880();
@@ -96,7 +96,7 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
             scr->HideDialog();
             break;
         case 0x24:
-            g_menuFlow.SetState(kState_6F8, 1);
+            g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
             break;
         case 0x19:
             return;

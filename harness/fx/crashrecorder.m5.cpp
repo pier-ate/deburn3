@@ -1,5 +1,5 @@
-// Stand-ins for the crash-summary step Func_17AF50 (0x17AF50) and FxTrackAir (0x17B980), round M5.
-// Fx17B690 (0x17B690) and Fx17B0A0 (0x17B0A0) are real bodies in src/fx/crashrecorder.cpp since round M12.
+// Stand-ins for the crash-summary step UpdateCrashCombo (0x17AF50) and FxTrackAir (0x17B980), round M5.
+// UpdateComboSkids (0x17B690) and UpdateComboSpins (0x17B0A0) are real bodies in src/fx/crashrecorder.cpp since round M12.
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "fx/fxtypes.h"

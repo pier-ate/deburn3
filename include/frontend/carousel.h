@@ -12,7 +12,7 @@ public:
     void Release();                     // 0xBDA90
     void Update(int dt);                // 0xBD850 (this=EAX, dt on the stack, ret 4)
     // 0xBD5E0 (this=ESI=&g_carousel, cls=EAX, six stack args, ret 0x18): selects a car/page, clamping to an available vehicle, then sets up the list via Func_BD180
-    void Func_BD5E0(int cls, int mode, int sel, int n, bool f264, bool f265, int extra);
+    void PrepareCarSelect(int cls, int mode, int sel, int n, bool f264, bool f265, int extra);
     bool Func_BD180(int a, int sel, int mode, bool c);   // 0xBD180 (this=EBX, a=EAX, three stack args, ret 0xC)
 
     bool CanStepForward();              // 0xBDED0 (this=EAX)
@@ -49,7 +49,7 @@ public:
 
 
 #include "cg1/cgsid.h"
-void __stdcall Func_BE250(CB3CarouselComponent *w);        // 0xBE250 (ret 4)
+void __stdcall FillCarouselEntries(CB3CarouselComponent *w);        // 0xBE250 (ret 4)
 void __stdcall Func_BCF50(CB3CarouselComponent *w);        // 0xBCF50 (ret 4)
 void __stdcall Func_BCBA0(CB3CarouselComponent *w);        // 0xBCBA0 (ret 4)
 bool CarouselCarHasColours();                    // 0xBDF90

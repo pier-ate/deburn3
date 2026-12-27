@@ -35,7 +35,7 @@ static int (*volatile g_clob)(int) = Sink;
 // 0x40AE0 NormaliseLook and 0x11F890 (this=EDI, aligned frame, ret 8) stand-ins for 0x111230.
 static CMatrix *volatile g_nlSink;
 #include "render/normaliselook_real.h"     // esc186: the real leaf body (was ASM_OPAQUE + g_clob)
-bool CVehicle::Func_11F890(bool a, int b)
+bool CVehicle::ResetOnTrack(bool a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -93,7 +93,7 @@ void CCrashObj::v0() {}
 void CCrashObj::Release() { g_clob(9); }
 // 0x113960: the real body (src/vehicle/surfaces.cpp, p567; was an aligned-frame stand-in).
 PIN_FUNC(CarPropResponse);
-PIN_FUNC(Func_113960);
+PIN_FUNC(BodyBodyResponse);
 static void __fastcall FSink(int a, int b) { g_s = a + b; }
 static void (__fastcall *volatile g_fsink)(int, int) = FSink;
 // 0x111BD0 UnlinkSlot: the real body (src/vehicle/surfaces.cpp, MATCH); esc569 dropped the opaque stand-in.
@@ -109,7 +109,7 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
     g_s += player[1] + car[1] + ((char *)state)[1];
 }
 // 0x125AC0: this=EDI.
-void CCarView::Func_125AC0()
+void CCarView::ReleasePayload()
 {
     if (m_212) {
         m_212 = 1;
@@ -127,7 +127,7 @@ extern int g_netStampWords[];           // 0x003EBDCC
 extern bool g_netClockFlag;                        // 0x004A1D8C
 // 0x117730 (this=EAX), 0x122500 (car=ESI), 0x119F40 (slot=ESI), 0x1068A0 (slot=ESI).
 void CVehicle::ResetNetState() { m_224 = -1.0f; g_clob(5); }
-void Func_122500(CVehicle *car)
+void ConstructVehiclePhysics(CVehicle *car)
 {
     g_clob(1);
     g_s += (int)car;
@@ -150,7 +150,7 @@ extern "C" __declspec(dllexport) void HarnessEntry10(CVehicleBank *bank)
 {
     Func_110280(bank);                      // 0x1A9DCC: lea eax,[ebx+0x3C910]; push eax
 }
-void __stdcall Func_114D10(CEntityTable *mgr, int index);
+void __stdcall ClearCrashingBodies(CEntityTable *mgr, int index);
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *t, CCrashCar *car, CCarView *cv, CCarDamageView *dmg, char *player, bool hit)
 {
@@ -171,7 +171,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *
 // 0x1A39B0: mgr=EAX, car=EBX (kept direct: no aligned locals here).
 extern "C" __declspec(dllexport) void HarnessEntry9(CEntityTable *mgr, int index)
 {
-    Func_114D10(mgr, index);                // 0x106189 / 0x10D40E: mgr=g_carMgr, racer index
+    ClearCrashingBodies(mgr, index);                // 0x106189 / 0x10D40E: mgr=g_carMgr, racer index
 }
 // 0x111BD0 as RetireFinishedSlots calls it (+0x1BD: table in EDX, index in EDI, kept after the call).
 extern "C" __declspec(dllexport) void HarnessEntry71(CEntityTable *table, int index)
@@ -233,16 +233,16 @@ void *volatile harness_escape_pairs[] = { g_slotPairs, g_flowCars, &g_raceState 
 // 0x114910: this=ECX, six stack arguments, ret 0x18.
 // (0x114910 is real now: src/vehicle/surfaces.cpp)
 typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);
-PIN_METHOD(CEntityTable, Func_114910, PFN_114910);
+PIN_METHOD(CEntityTable, CrashTrafficBody, PFN_114910);
 extern "C" __declspec(dllexport) CSlotCar *HarnessEntry6(CRacer *racer, CRacer *other)
 {
-    return Func_111750((CCarMgr *)&g_entityTable, other, racer, 0);   // 0x26ADB CB3OfflineSingleCrashLogic::OnV21 (zero 0)
+    return InduceTrafficVehicleCrash((CCarMgr *)&g_entityTable, other, racer, 0);   // 0x26ADB CB3OfflineSingleCrashLogic::OnV21 (zero 0)
 }
 // 0x111750 from CTrafficCar::UpdateSpeed (+0x2CE, b3_world_trafficmodels): racer=EBX, other pushed, zero 1.
 extern "C" __declspec(dllexport) void HarnessEntry6b(CRacer *racer, CRacer **others, int n)
 {
     for (int i = 0; i < n; i++)
-        Func_111750((CCarMgr *)&g_entityTable, others[i], racer, 1);
+        InduceTrafficVehicleCrash((CCarMgr *)&g_entityTable, others[i], racer, 1);
 }
 
 // 0x111850: table=ESI (single caller 0x1AA907: lea esi,[ebp+0x3C910]; call).
@@ -302,7 +302,7 @@ extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CSlotContact *
 // ---- p236_veh: 0x111340 AddBodyPart (callers 0x1231F1, 0x125A7B, 0x125AFF: push b; push a; push car; push g_carMgr) ----
 struct CMgrObj;
 // 0x1069C0: part=EAX, car=ECX, obj=ESI (callee-saved, used after an opaque call), kind on the stack, ret 4.
-// esc508 tried: an aligned local (ebx/esi/edi direct, 249) and an aligned Func_109270 stand-in called first with the
+// esc508 tried: an aligned local (ebx/esi/edi direct, 249) and an aligned PrepareCollidingBody stand-in called first with the
 // game's stores (esi/edi + ret 8, 156); esc510: the real body (matched in src/vehicle/rigidbody.cpp) is in
 // surfaces.bind.cpp.
 struct CMgrStore { char pad[0xEA000]; };
@@ -347,7 +347,7 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
     memcpy(r.m_5C, p->m_5C, sizeof(r.m_5C));
 }
 // 0x122830: this=ESI, two stack arguments, ret 8, aligned frame.
-bool CVehicle::Func_122830(const void *a, const void *b)
+bool CVehicle::BindModel(const void *a, const void *b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -386,7 +386,7 @@ void *volatile harness_escape_crash[] = { g_vehicleStatsBytes };
 #define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 void *volatile harness_escape_flow[] = { &g_hudCarCount };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI; ESI used twice after an opaque call).
-void Func_10E580(CRecordTable *table, ICrashSlotOwner *owner, int index)
+void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index)
 {
     g_s *= index;
     owner->ResetSlot(index, 0);     // owner is the virtual call's this (ECX); only table lives across calls
@@ -428,7 +428,7 @@ void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 
 // ---- p337: 0x110420 ResetEntityTable (table=EBX, caller 0x1AA54E: lea ebx,[ebp+0x3C910]) ----
 // 0x122710 (car=ESI, caller-pop; returns a bool the caller ignores).
-bool Func_122710(CVehicle *car)
+bool PrepareVehiclePhysics(CVehicle *car)
 {
     g_clob(9);
     g_t2 += (int)car;
@@ -464,7 +464,7 @@ extern "C" __declspec(dllexport) void HarnessEntryCopySnap(const CCarSnapshot *s
 {
     CopySnapshot(src, dst);
 }
-// Car-contact tuning globals read by Func_1121F0 (non-const, zero-initialised: LTCG must not fold them).
+// Car-contact tuning globals read by RaceCarRaceCarResponse (non-const, zero-initialised: LTCG must not fold them).
 extern float g_carCarRearMphRange;  extern float g_carCarRearMphBase;  extern float g_carCarPushScale;  extern float g_carCarLightFraction;  extern float g_carCarCrashMph;
 extern float g_carCarSwipeMphLow;  extern float g_carCarSwipeMphBase;  extern float g_carCarSwipeMph;  extern float g_carCarSwipeAngle;  extern float g_carCarRestitution;
 float g_carCarSwipeSpeedGap;  extern float g_carTrafficLift;  extern float g_carTrafficImpulseCap;  extern float g_carTrafficDepthScale;  extern float g_carCarSwipeMphRange;

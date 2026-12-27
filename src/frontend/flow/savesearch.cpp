@@ -46,10 +46,10 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
         case 0:
             switch (PopupScreen().m_page) {
             case 4:
-                g_menuFlow.SetState(kState_350, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutProfileLoad, 0);
                 return;
             case 5:
-                g_menuFlow.SetState(kState_398, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutProfileCreateNew, 0);
                 return;
             }
             break;

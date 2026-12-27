@@ -18,7 +18,7 @@ CLocalSlot g_localSlotA;
 void *volatile harness_escape_shunt[] = { &g_localSlotA, &g_sfx, &g_localCountA };
 
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
-void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_fpS();
@@ -65,7 +65,7 @@ void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgre
     g_sS2 = arg + (int)other;
 }
 // 0x198E60: victim=EDI, p=ESI.
-bool Func_198E60(CRacer *victim, CRaceProgress *p)
+bool ScoreTakedown(CRacer *victim, CRaceProgress *p)
 {
     g_fpS();
     g_sS = (int)victim;

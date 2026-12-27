@@ -29,5 +29,5 @@
 void CB3EventState::OnMessage(int msg, int a, int b, int c)
 {
     if (msg == STATEMSG_UPDATE && g_game.feLocalPlayer != -1 && g_game.fe2E1E4 == -1)
-        g_menuFlow.SetState(kState_090, 0);
+        g_menuFlow.SetState(kMenuStatePause, 0);
 }

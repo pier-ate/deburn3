@@ -85,8 +85,8 @@ void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float w
     g_ssF[5] = width;
     g_ssClob();
 }
-// 0xD1660 CB3ProfileMessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX (same shape as the sibling units' stand-in).
-int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
+// 0xD1660 CB3ProfileMessageBoxComponent::GetAnswer: this=EDI, two stack arguments, ret 8, result in EAX (same shape as the sibling units' stand-in).
+int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -125,7 +125,7 @@ extern "C" __declspec(dllexport) void HarnessEntry3()
     Screen_EnterState707E0(g_stateArg);       // 0x70182: esi = state
 }
 
-// Func_70400 (0x70400): this=ESI, key=ECX; the save-confirm flow's callees.
+// OnSaveEvent (0x70400): this=ESI, key=ECX; the save-confirm flow's callees.
 CSaveJob g_saveJob;
 extern "C" char g_saveFlowStorage[0x100];
 char g_saveFlowStorage[0x100];
@@ -162,5 +162,5 @@ volatile int g_key70;
 extern "C" __declspec(dllexport) void HarnessEntry4()
 {
     ALIGN_PROVIDER();               // the caller (0x64580) has an `and esp,-8` frame
-    g_screen.Func_70400(g_key70);
+    g_screen.OnSaveEvent(g_key70);
 }

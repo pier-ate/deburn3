@@ -27,8 +27,8 @@
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorytable.h"
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
@@ -141,18 +141,18 @@ int FindTrackIndex(CgsID id)
 }
 PIN_FUNC(FindTrackIndex);
 
-static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_feFade.Func_63590(); }
-static __declspec(noinline) void Call636D0() { g_feFade.Func_636D0(); }
-void __stdcall Func_61FC0(const void *request);
-void Func_60570(CWidgetMgr *mgr);
-// CFeFade::Func_63050 0x63050: data owned by other TUs.
+static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_feFade.Restart(); }
+static __declspec(noinline) void Call636D0() { g_feFade.Update(); }
+void __stdcall OnRaceFinished(const void *request);
+void InitFrontEndWidgets(CWidgetMgr *mgr);
+// CFeFade::Init 0x63050: data owned by other TUs.
 #include "core/vec4init.h"
 extern char g_feViewMem464730[];        // 0x00464730
 extern const CVec4F kColourScale;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 #define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
 void *volatile g_ldEsc63050[] = { g_feViewMem464730, (void *)&kColourScale, &g_fe559668, &g_fe55966C };
-// Func_60570: the widget list (owned by the widgets TU; every widget's Init writes them).
+// InitFrontEndWidgets: the widget list (owned by the widgets TU; every widget's Init writes them).
 void *volatile g_ldEsc60570[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 // 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10. Unpinned LTCG-custom
 // (esc268/esc293): the pinned __fastcall sink homes totalSize=ECX, nodeCount=EDX on entry.
@@ -182,19 +182,19 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     LoadFeSlotTextures(&g_slots);
     LoadHudSlotTextures(&g_slots);
     g_feFade.Reset();
-    g_feFade.Func_63050();                              // 0x63050 (this=ESI; called from 0x6BD8E.. in the original; p561)
+    g_feFade.Init();                              // 0x63050 (this=ESI; called from 0x6BD8E.. in the original; p561)
     g_ldSink = FindLoadScreenRacerInfo();
-    Func_60EE0(&g_lsBlock);
-    Func_60F60(&g_lsBlock);
-    Func_611F0(&g_lsBlock);
-    Func_61370(&g_lsBlock);
+    FillCrashResults(&g_lsBlock);
+    FillTwoPlayerCrashResults(&g_lsBlock);
+    FillGrandPrixResults(&g_lsBlock);
+    FillFaceOffResults(&g_lsBlock);
     ResetFrontEndRequest(&g_frontEndRequest);
     Func_61BF0(&g_frontEndRequest);
     FeStartScreenForward(&g_feFade, a, b != 0);
     FeStartScreenBack(&g_feFade, a, b != 0);
-    Func_61930(&g_lsBlock);
-    Func_61A20(&g_lsBlock);
-    Func_61AA0(&g_lsBlock);
+    FillEliminatorResults(&g_lsBlock);
+    FillTwoPlayerRaceResults(&g_lsBlock);
+    FillTwoPlayerRoadRageResults(&g_lsBlock);
     g_out[7] = FindGoalSlot(&g_frontEndRequest, a, b, g_hudPlainMode);
     ResetCarSlots(&g_frontEndRequest);
     Func_61F20((char *)&g_frontEndRequest);
@@ -205,11 +205,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_carSlots.Set(a, g_carId, b);
     g_out[1] += g_carSlots.Func_62EE0();
     g_out[2] += g_carSlots.Func_62BD0();
-    Func_60DC0(&g_lsBlock);
-    Func_610D0(&g_lsBlock);
-    Func_615D0(&g_lsBlock);
-    Func_617D0(&g_lsBlock);
-    Func_61420(&g_lsBlock);
-    Func_61CF0(a != 0, &g_lsBlock);
-    Func_61FC0(&g_frontEndRequest);     // 0x61FC0 (p560)
+    FillCrashPartyResults(&g_lsBlock);
+    FillLapResults(&g_lsBlock);
+    FillOnlineRoadRageResults(&g_lsBlock);
+    FillRoadRageResults(&g_lsBlock);
+    FillRaceResults(&g_lsBlock);
+    UpdateResultTotals(a != 0, &g_lsBlock);
+    OnRaceFinished(&g_frontEndRequest);     // 0x61FC0 (p560)
 }

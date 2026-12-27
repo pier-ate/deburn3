@@ -94,9 +94,9 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
     }
     g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[text]);
     if (m_04)
-        g_widgetMgr.m_w0D80.Func_D4700(PromptMask(0x10, 0), 3);
+        g_widgetMgr.m_w0D80.Prepare(PromptMask(0x10, 0), 3);
     else
-        g_widgetMgr.m_w0D80.Func_D4700(PromptMask(0, 0), 3);
+        g_widgetMgr.m_w0D80.Prepare(PromptMask(0, 0), 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w5AD0.Show(mode);
     if (g_fe_5A3759) {

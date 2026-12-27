@@ -25,14 +25,14 @@ void CB3MyBurnoutSettingsState::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case 0:
             if (item == kPcSettingsMenuRow)
-                g_menuFlow.SetState(kState_400, kPcSettingsFlowArg);
+                g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, kPcSettingsFlowArg);
             else if (item == 3)
-                g_menuFlow.SetState(kState_3E0, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutSettingsEATrax, 0);
             else
-                g_menuFlow.SetState(kState_400, s_itemArg[item]);
+                g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, s_itemArg[item]);
             break;
         case 3:
-            g_menuFlow.SetState(kState_138, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }
         break;

@@ -105,7 +105,7 @@
 0x0006D41E  case label after `ret 0x10` inside OnMessage 0x6D360 (MATCH): jump table entry 0x6D488
 0x000BF650  after `subss xmm1, xmm4` (f30f5ccc) at 0xbf64c, inside 0xBF5F0 (MATCH through 0xBF7E4)
 0x000D4500  after `mulss xmm1, xmm4` (f30f59cc) at 0xd44fc, inside 0xD44D0 (MATCH through 0xD45D8)
-0x000DF990  after `mov [ebp - 0x34], edx` (8955cc) at 0xdf98d, inside Func_DF960 0xDF960
+0x000DF990  after `mov [ebp - 0x34], edx` (8955cc) at 0xdf98d, inside BuildSlots 0xDF960
 0x00103740  after `mov cl, ah` (8acc) at 0x10373e, inside CPoseMatrix::Unpack 0x103660
 0x001037B0  after `mov cl, ah` (8acc) at 0x1037ae, inside CPoseMatrix::Unpack 0x103660
 0x00109D50  no callers, starts mid-instruction: inside `imul ecx, ecx, 0x1cc` at 0x109d4d (in 0x109D20, MATCH)

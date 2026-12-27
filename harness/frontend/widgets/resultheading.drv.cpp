@@ -21,5 +21,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
 
 extern "C" __declspec(dllexport) void HarnessEntry2(CB3EventFinishedComponent *w)
 {
-    w->Func_C4170();
+    w->Prepare();
 }

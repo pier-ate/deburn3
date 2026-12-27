@@ -56,7 +56,7 @@ void CB3BackgroundComponent::Func_BA1C0(float t)
     g_ssF[2] = t + (float)(int)this;
 }
 // 0xEDDC0: three stack arguments, ret 0xC.
-bool __stdcall Func_EDDC0(CB3TipComponent *w, int kind, int textId)
+bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
 {
     CONV_STACK(w);
     CONV_STACK(kind);

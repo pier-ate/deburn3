@@ -73,20 +73,20 @@ HEADER_INLINE(bool CScoreCombo::Post(int msg, int value, int mask, bool force))
 extern int g_tailgatePoints[];                              // 0x3F74C0
 
 template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
-extern float g_tradeBoost, g_boostStartBoost, g_takedownBoost, g_carClearWaitTime, g_maxCrashWaitTime, g_score3F7408;
-extern float g_takedownContactMin, g_takedownChainWindowA, g_takedownChainWindowB, g_score3F7418, g_score3F741C;
+extern float g_tradeBoost, g_boostStartBoost, g_takedownBoost, g_carClearWaitTime, g_maxCrashWaitTime, g_maxCrashWaitTimeNoSlam;
+extern float g_takedownContactMin, g_takedownChainWindowA, g_takedownChainWindowB, g_doubleRevengeWindow, g_propHitChainTime;
 extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_psycheOutPoints, g_aftertouchTakedownPoints;
-extern int   g_score4A1E2C, g_youWereLuckyPoints, g_takedownDeniedPoints, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
-extern int   g_score3F74CC[], g_grindPoints[], g_score3F74E4[], g_positionPoints[], g_takedownChainPoints[10];
+extern int   g_score4A1E2C, g_youWereLuckyPoints, g_takedownDeniedPoints, g_lapAwardPointsB, g_nearMissPoints, g_lapLeadPoints;
+extern int   g_rubbingAwards[], g_grindPoints[], g_nearMissAwards[], g_positionPoints[], g_takedownChainPoints[10];
 extern float g_tradeBoost, g_boostStartBoost, g_takedownBoost;   // 0x3F742C, 0x3F73F8, 0x3F73FC
-extern float g_carClearWaitTime, g_maxCrashWaitTime, g_score3F7408, g_takedownContactMin;  // 0x3F7400, 0x3F7404, 0x3F7408, 0x3F740C
+extern float g_carClearWaitTime, g_maxCrashWaitTime, g_maxCrashWaitTimeNoSlam, g_takedownContactMin;  // 0x3F7400, 0x3F7404, 0x3F7408, 0x3F740C
 extern float g_takedownChainWindowA, g_takedownChainWindowB;    // 0x3F7410, 0x3F7414
-extern float g_score3F7418, g_score3F741C;                  // 0x3F7418, 0x3F741C (60.0, 2.0)
+extern float g_doubleRevengeWindow, g_propHitChainTime;                  // 0x3F7418, 0x3F741C (60.0, 2.0)
 extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_psycheOutPoints, g_aftertouchTakedownPoints;
                                                             // 0x3F7468, 0x3F746C, 0x3F7470, 0x3F7474, 0x3F7478
 extern int   g_score4A1E2C;                                 // 0x4A1E2C
-extern int   g_youWereLuckyPoints, g_takedownDeniedPoints, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
-extern int   g_score3F74CC[], g_grindPoints[], g_score3F74E4[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F4
+extern int   g_youWereLuckyPoints, g_takedownDeniedPoints, g_lapAwardPointsB, g_nearMissPoints, g_lapLeadPoints;
+extern int   g_rubbingAwards[], g_grindPoints[], g_nearMissAwards[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F4
 extern int   g_takedownChainPoints[10];                      // 0x3F7508
 
 extern float g_maxCrashWaitTime;             // 0x003F7404 (1.0)
@@ -133,10 +133,10 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int val
 
 extern float g_tradeBoost;                     // 0x003F742C (3.0)
 // g_nearMissChainTime (0x003F73D0, 5.0): near miss: streak ends this long after the last one (s)
-extern int   g_score3F7480;        // 0x003F7480 (20) near miss: points per streak count
-extern int   g_score3F74E4[];      // 0x003F74E4 (5, 10, 15, 25) near-miss streak award points by level
-extern float g_score3F7408;             // 0x003F7408 (0.5) how long the contact timer is kept after the contact (s)
-extern int   g_score3F74CC[];           // 0x003F74CC (5, 10, 15) rubbing points by grade
+extern int   g_nearMissPoints;        // 0x003F7480 (20) near miss: points per streak count
+extern int   g_nearMissAwards[];      // 0x003F74E4 (5, 10, 15, 25) near-miss streak award points by level
+extern float g_maxCrashWaitTimeNoSlam;             // 0x003F7408 (0.5) how long the contact timer is kept after the contact (s)
+extern int   g_rubbingAwards[];           // 0x003F74CC (5, 10, 15) rubbing points by grade
 
 extern int   g_lapAwardPointsA;         // 0x003F7468 (500)
 extern int   g_lapAwardPointsB;         // 0x003F747C (1000)
@@ -282,12 +282,12 @@ extern float g_boostStartBoost;
 extern float g_takedownBoost;
 extern float g_carClearWaitTime;
 extern float g_maxCrashWaitTime;
-extern float g_score3F7408;
+extern float g_maxCrashWaitTimeNoSlam;
 extern float g_takedownContactMin;
 extern float g_takedownChainWindowA;
 extern float g_takedownChainWindowB;
-extern float g_score3F7418;
-extern float g_score3F741C;
+extern float g_doubleRevengeWindow;
+extern float g_propHitChainTime;
 extern float g_tradeBoost;
 extern int g_lapAwardPointsA;
 extern int g_takedownPoints;
@@ -295,14 +295,14 @@ extern int g_revengePoints;
 extern int g_psycheOutPoints;
 extern int g_aftertouchTakedownPoints;
 extern int g_lapAwardPointsB;
-extern int g_score3F7480;
+extern int g_nearMissPoints;
 extern int g_lapLeadPoints;
 extern int g_youWereLuckyPoints;
 extern int g_takedownDeniedPoints;
 extern int g_tailgatePoints[3];
-extern int g_score3F74CC[3];
+extern int g_rubbingAwards[3];
 extern int g_grindPoints[3];
-extern int g_score3F74E4[4];
+extern int g_nearMissAwards[4];
 extern int g_positionPoints[5];
 extern int g_comboRepeatPoints[10];
 extern int g_comboRepeatPointsSlam[10];

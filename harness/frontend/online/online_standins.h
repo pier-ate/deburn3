@@ -90,8 +90,8 @@ bool CB3BackgroundComponent::Open(int mode)
     return true;
 }
 
-// 0xD4700 CB3PromptsComponent::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+// 0xD4700 CB3PromptsComponent::Prepare: this, a, b on the stack, c in EDX, ret 0xC.
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -198,7 +198,7 @@ int CB3MessageBoxComponent::Poll(char player, bool accept)
 #endif
 
 #ifdef ONL_CCC90
-// 0xCCC90 CB3MessageBoxComponent::Func_CCC90: this=ECX; calls out.
+// 0xCCC90 CB3MessageBoxComponent::DoRelease: this=ECX; calls out.
 // esc96: the game's CCC90 is NOT W (no aligned object of its own; the original's State3 0xB03B0 and PollAccept
 // 0xB0160, which call only Poll/CCC90/Play, are the two callees of the provider Slot0 0xAF960 it does not align
 // for), and SetPromptTexts 0xCBE40 IS W. ONL_FAITHFUL_W selects that model (CCC90 without the CVec2,
@@ -206,7 +206,7 @@ int CB3MessageBoxComponent::Poll(char player, bool accept)
 // ONL_CCC90 or ONL_PROMPTTEXTS now defines ONL_FAITHFUL_W (the 7 esc96 losers were fixed in the source: callers
 // that call SetPromptTexts directly, W ResetMenu/Func_A84A0, W SetText CAD00 in CB3OnlineSignInPageStorage). The old model
 // stays the default only for drivers outside frontend/online.
-void CB3MessageBoxComponent::Func_CCC90()
+void CB3MessageBoxComponent::DoRelease()
 {
     ((COnlPinned *)this)->Touch();
     g_onlSink[14] = 1;
@@ -357,9 +357,9 @@ extern "C" int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, B
 PIN_FUNC(BuddyApiSendText);
 void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
 void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
-// 0xBC490 CB3BuddyDisplayComponent::Func_BC490: this=ECX, out on the stack, ret 4.
+// 0xBC490 CB3BuddyDisplayComponent::GetSelectedName: this=ECX, out on the stack, ret 4.
 static char *volatile g_bc490Out;
-bool CB3BuddyDisplayComponent::Func_BC490(char *out)
+bool CB3BuddyDisplayComponent::GetSelectedName(char *out)
 {
     CONV_STACK(out);
     g_onlSink[25] = (int)this;
@@ -380,8 +380,8 @@ bool CLobbyClient::SendChat(const char *text)
 #endif
 
 #ifdef ONL_CDDD0
-// 0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4; calls out.
-void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
+// 0xCDDD0 CB3OnScreenKeyboardComponent::Show: this=ECX, show=AL, arg on the stack, ret 4; calls out.
+void CB3OnScreenKeyboardComponent::Show(bool show, int arg)
 {
     CONV_STACK(arg);
     g_onlSink[26] = show;

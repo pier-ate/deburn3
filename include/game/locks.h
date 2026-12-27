@@ -1,4 +1,4 @@
-// Status locks (game/locks.cpp, 0x18B30-0x19460): one entry of the shared buffer table g_statusTable (game/statustable.h).
+// Status locks (game/locks.cpp, 0x18B30-0x19460): one entry of the shared buffer table g_memoryManager (game/statustable.h).
 #ifndef GAME_LOCKS_H
 #define GAME_LOCKS_H
 

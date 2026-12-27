@@ -68,7 +68,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall SinkFast(int a, int b) { g_sink[8] = a + b; g_clob2(); }
 PIN_FUNC(SinkFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     ALIGN_NEED();
@@ -127,7 +127,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 void *volatile g_escapeBD180[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, (void *)&krSecondCaptionY,&g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
-bool CB3RewardImageComponent::Func_D6320(int a, int index, int c, int mode)
+bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
 {
     ALIGN_NEED();
     CONV_STACK(a);
@@ -243,7 +243,7 @@ bool CIdList::Contains(CgsID id) { g_ac03cSink = (int)id - (int)this; g_ac03cFp(
 // p124_fe: CB3CarouselComponent::Init (compiled in above) links the widget registry.
 
 // p120_fe: externals of the lobby page/slot functions (never called by this TU).
-void __stdcall Func_BE250(CB3CarouselComponent *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
+void __stdcall FillCarouselEntries(CB3CarouselComponent *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
 // Func_BCF50: now defined in the included carousel.cpp (p229_fe); its externals (never called by this TU):
 extern float g_fe_57004C;  extern float g_fe_56FFC4;
 #include "track/texdict.h"

@@ -123,7 +123,7 @@ void CB3CrashNavPage::Func_74750(bool state, bool title)
 // Activates the page screen: resets the fade, plays the click, starts the menu music, lists the
 // three regions (name, locked, has content), then opens the picker for `mode` (0 = region list,
 // 1 = vehicles, 4/other = events) and the course panel.
-bool CB3CrashNavPage::Func_74940(int a, int mode, int b)
+bool CB3CrashNavPage::Prepare(int a, int mode, int b)
 {
     CONV_STACK_THIS();
     SProfileRecord *profile = g_profile;
@@ -152,28 +152,28 @@ bool CB3CrashNavPage::Func_74940(int a, int mode, int b)
     if (mode == 0) {
         m_04 = mode;
         Func_74750(true, true);
-        g_widgetMgr.m_w5D60.Func_C5B20(m_08);
+        g_widgetMgr.m_w5D60.Prepare(m_08);
         c = 0;
     } else if (mode == 1) {
         m_04 = 1;
         Func_74750(true, true);
-        g_widgetMgr.m_w0070.Func_D8530(0, m_08, b);
+        g_widgetMgr.m_w0070.Prepare(0, m_08, b);
         c = 12;
         m_10 = true;
     } else if (mode == 4) {
         m_04 = 4;
         Func_74750(true, true);
-        g_widgetMgr.m_w0070.Func_D8530(1, m_08, b);
+        g_widgetMgr.m_w0070.Prepare(1, m_08, b);
         c = 3;
         m_10 = true;
     } else {
         m_04 = 2;
         Func_74750(true, true);
-        g_widgetMgr.m_w0070.Func_D8530(1, m_08, b);
+        g_widgetMgr.m_w0070.Prepare(1, m_08, b);
         c = 3;
         m_10 = true;
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x800000105ULL, c);
+    g_widgetMgr.m_w0D80.Prepare(0x800000105ULL, c);
     g_widgetMgr.m_w0A7C.Refresh();
     m_0C = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
     return true;
@@ -234,7 +234,7 @@ void CB3CrashNavPage::Slot0()
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Func_F1DB0();
             g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, krMenuGapX, krMenuGapY, (CFeListPos *)&m_14, (CMenuItem *)m_items, false, 136.0f, true);
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0xF);
+            g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 0xF);
             m_11 = true;
             return;
         case 2:
@@ -242,7 +242,7 @@ void CB3CrashNavPage::Slot0()
         case 6:
             if (m_10)
                 return;
-            g_widgetMgr.m_w0070.Func_D8530(0, m_08, 0);
+            g_widgetMgr.m_w0070.Prepare(0, m_08, 0);
             m_10 = true;
             return;
         case 7:
@@ -282,7 +282,7 @@ void CB3CrashNavPage::Slot0()
                 g_widgetMgr.m_w0AC4.Raw<float>(0xC4) = 0.0f;
             g_widgetMgr.m_w0AC4.Raw<char>(0xD2) = 1;
             g_widgetMgr.m_w0AC4.Raw<char>(0xD3) = 1;
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
+            g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 0);
             g_widgetMgr.m_w0000.m_active = false;
             g_widgetMgr.m_w0000.Close();
             g_fe_4A1D46 = true;
@@ -310,7 +310,7 @@ void CB3CrashNavPage::Slot0()
             m_08 = pick;
             m_14 = (short)pick;
             g_sfx.PlayGTurn();
-            g_widgetMgr.m_w5D60.Func_C7C20(m_08);
+            g_widgetMgr.m_w5D60.TurnTo(m_08);
             return;
         }
     case 1:
@@ -327,7 +327,7 @@ void CB3CrashNavPage::Slot0()
         {
             int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
             if (picker == 2 && m_0C != 2 && m_0C != 1)
-                g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0xC);
+                g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 0xC);
             m_0C = picker;
             if (picker != 2)
                 return;
@@ -335,7 +335,7 @@ void CB3CrashNavPage::Slot0()
         if (m_12)
             Func_74750(false, true);
         if (g_game.input.MenuAccept(0)) {
-            if ((CurrentStateId(&g_menuFlow) == kState_2C8 || CurrentStateId(&g_menuFlow) == kState_6D8) &&
+            if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_w0070.m_isCrashJunction) {
                 *((char *)&g_game + 0x2D09A) = 0;       // 0x004D423A
                 g_feFade.m_result = 0;
@@ -346,8 +346,8 @@ void CB3CrashNavPage::Slot0()
                 PlayFeStartSound();
                 return;
             }
-            g_widgetMgr.m_w0070.Func_E0CA0();
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
+            g_widgetMgr.m_w0070.OpenLocation();
+            g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 0);
             if (g_widgetMgr.m_w0070.m_isCrashJunction) {
                 m_04 = 2;
                 Func_74750(true, true);
@@ -369,7 +369,7 @@ void CB3CrashNavPage::Slot0()
                 g_widgetMgr.m_w0AC4.StartSlide(false, true);
             }
             m_10 = false;
-            g_widgetMgr.m_w5D60.Func_C5B20(m_08);
+            g_widgetMgr.m_w5D60.Prepare(m_08);
             m_04 = 0;
             Func_74750(true, true);
             g_widgetMgr.m_w0000.m_active = false;
@@ -406,9 +406,9 @@ void CB3CrashNavPage::Slot0()
             int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
             if (picker == 3 && m_0C != 3) {
                 if (g_widgetMgr.m_w0070.IsSelectedLocked())
-                    g_widgetMgr.m_w0D80.Func_D5DA0(0x800000101ULL, picker);
+                    g_widgetMgr.m_w0D80.SetPrompts(0x800000101ULL, picker);
                 else
-                    g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, picker);
+                    g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, picker);
             }
             m_0C = picker;
             if (g_soundMgr.m_musicMode != 3)
@@ -429,20 +429,20 @@ void CB3CrashNavPage::Slot0()
         }
         if (g_game.input.MenuBack(0)) {
             g_sfx.Func_141480();
-            g_widgetMgr.m_w0070.Func_E0E80();
+            g_widgetMgr.m_w0070.LeaveLocation();
             m_04 = 1;
             Func_74750(true, true);
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
+            g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 0);
             return;
         }
         if ((g_game.input.MenuUp(0) && g_widgetMgr.m_w0070.MovePrev()) ||
             (g_game.input.MenuDown(0) && g_widgetMgr.m_w0070.MoveNext())) {
             Func_74750(false, false);
             if (g_widgetMgr.m_w0070.IsSelectedLocked()) {
-                g_widgetMgr.m_w0D80.Func_D5DA0(0x800000101ULL, 3);
+                g_widgetMgr.m_w0D80.SetPrompts(0x800000101ULL, 3);
                 return;
             }
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 3);
+            g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 3);
             return;
         }
         if (g_game.input.MenuPressed10(0)) {
@@ -478,7 +478,7 @@ void CB3CrashNavPage::Slot0()
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Func_F1DB0();
             g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, 30.0f, 40.0f, &m_14, (CMenuItem *)m_items, false, 136.0f);
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0xF);
+            g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 0xF);
             m_11 = true;
             return;
         case 2:
@@ -486,7 +486,7 @@ void CB3CrashNavPage::Slot0()
         case 6:
             if (m_10)
                 return;
-            g_widgetMgr.m_w0070.Func_D8530(0, m_08, 0);
+            g_widgetMgr.m_w0070.Prepare(0, m_08, 0);
             m_10 = true;
             return;
         case 7:
@@ -517,7 +517,7 @@ void CB3CrashNavPage::Slot0()
                 g_widgetMgr.m_w0AC4.Raw<float>(0xC4) = 0.0f;
             g_widgetMgr.m_w0AC4.Raw<char>(0xD2) = 1;
             g_widgetMgr.m_w0AC4.Raw<char>(0xD3) = 1;
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
+            g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 0);
             g_widgetMgr.m_w0000.m_active = false;
             g_widgetMgr.m_w0000.Close();
             g_fe_4A1D46 = true;
@@ -544,7 +544,7 @@ void CB3CrashNavPage::Slot0()
             m_08 = pick;
             m_14 = (short)pick;
             g_sfx.PlayGTurn();
-            g_widgetMgr.m_w5D60.Func_C7C20(pick);
+            g_widgetMgr.m_w5D60.TurnTo(pick);
             return;
         }
     case 1:
@@ -571,7 +571,7 @@ void CB3CrashNavPage::Slot0()
         {
             int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
             if (picker == 2 && m_0C != 2 && m_0C != 1)
-                g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0xC);
+                g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 0xC);
             m_0C = picker;
             if (picker != 2)
                 return;
@@ -579,7 +579,7 @@ void CB3CrashNavPage::Slot0()
         if (m_12)
             Func_74750(true, true);
         if (g_game.input.MenuAccept(0)) {
-            if ((CurrentStateId(&g_menuFlow) == kState_2C8 || CurrentStateId(&g_menuFlow) == kState_6D8) &&
+            if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_w0070.m_isCrashJunction) {
                 g_feFade.m_pad = g_game.input.m_b38;
                 *((char *)&g_game + 0x2D09A) = 0;       // 0x004D423A
@@ -602,8 +602,8 @@ void CB3CrashNavPage::Slot0()
                 }
                 goto startTail;
             }
-            g_widgetMgr.m_w0070.Func_E0CA0();
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
+            g_widgetMgr.m_w0070.OpenLocation();
+            g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 0);
             if (g_widgetMgr.m_w0070.m_isCrashJunction) {
                 m_04 = 2;
                 Func_74750(false, true);
@@ -625,7 +625,7 @@ void CB3CrashNavPage::Slot0()
                 g_widgetMgr.m_w0AC4.StartSlide(false, true);
             }
             m_10 = false;
-            g_widgetMgr.m_w5D60.Func_C5B20(m_08);
+            g_widgetMgr.m_w5D60.Prepare(m_08);
             m_04 = 0;
             Func_74750(false, true);
             g_widgetMgr.m_w0000.m_active = false;
@@ -678,7 +678,7 @@ void CB3CrashNavPage::Slot0()
         {
             int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
             if (picker == 3 && m_0C != 3)
-                g_widgetMgr.m_w0D80.Func_D5DA0(PromptMask(g_widgetMgr.m_w0070.IsSelectedLocked() ? 0x101 : 0x105, 8), 3);
+                g_widgetMgr.m_w0D80.SetPrompts(PromptMask(g_widgetMgr.m_w0070.IsSelectedLocked() ? 0x101 : 0x105, 8), 3);
             m_0C = picker;
             if (g_soundMgr.m_musicMode != 3)
                 g_soundMgr.m_musicMode = 3;
@@ -716,20 +716,20 @@ void CB3CrashNavPage::Slot0()
         }
         if (g_game.input.MenuBack(0)) {
             g_sfx.Func_141480();
-            g_widgetMgr.m_w0070.Func_E0E80();
+            g_widgetMgr.m_w0070.LeaveLocation();
             m_04 = 1;
             Func_74750(false, true);
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
+            g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 0);
             return;
         }
         if ((g_game.input.MenuUp(0) && g_widgetMgr.m_w0070.MovePrev()) ||
             (g_game.input.MenuDown(0) && g_widgetMgr.m_w0070.MoveNext())) {
             Func_74750(false, false);
             if (g_widgetMgr.m_w0070.IsSelectedLocked()) {
-                g_widgetMgr.m_w0D80.Func_D5DA0(0x800000101ULL, 3);
+                g_widgetMgr.m_w0D80.SetPrompts(0x800000101ULL, 3);
                 return;
             }
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 3);
+            g_widgetMgr.m_w0D80.SetPrompts(0x800000105ULL, 3);
             return;
         }
         if (!g_game.input.MenuPressed10(0))

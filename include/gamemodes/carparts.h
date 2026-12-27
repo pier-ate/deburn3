@@ -41,7 +41,7 @@ struct CPartEffects
     // 64-bit value, not two ints.
     void PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration);
     // 0x12FEE0 (physics/partdamage; this=EAX, ret 8): bind the effects to a definition and damage state.
-    void Func_12FEE0(CCarDef *def, CCarDamage *damage);
+    void Reset(CCarDef *def, CCarDamage *damage);
 };
 
 struct CCarDamage

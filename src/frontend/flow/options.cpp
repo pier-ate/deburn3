@@ -50,20 +50,20 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case 1:
             if (s->m_fromPause)
-                g_menuFlow.SetState(kState_090, 0);
+                g_menuFlow.SetState(kMenuStatePause, 0);
             else
-                g_menuFlow.SetState(kState_3C8, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             break;
         case 6:
-            g_menuFlow.SetState(kState_030, 0);
+            g_menuFlow.SetState(kMenuStateGame, 0);
             if (g_game.feLocalPlayer >= 0)
                 g_game.fe2E1E4 = g_game.feLocalPlayer;
             break;
         case 3:
             if (s->m_fromPause)
-                g_menuFlow.SetState(kState_090, 0);
+                g_menuFlow.SetState(kMenuStatePause, 0);
             else
-                g_menuFlow.SetState(kState_3C8, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             // fall through
         case 0x4A:
             g_options = s->m_options;
@@ -85,13 +85,13 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
         s->m_options = g_options;
         switch (c) {
         case 3:
-            g_screenMgr.m_s22C0.Func_82FC0(s->m_fromPause);
+            g_screenMgr.m_s22C0.Prepare(s->m_fromPause);
             break;
         case 1:
-            g_screenMgr.m_s185C.Func_828F0(s->m_fromPause);
+            g_screenMgr.m_s185C.Prepare(s->m_fromPause);
             break;
         case 0:
-            g_screenMgr.m_s18B4.Func_84E20();
+            g_screenMgr.m_s18B4.Prepare();
             break;
         }
         break;

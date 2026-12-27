@@ -23,7 +23,7 @@ extern const unsigned char g_comboEventMsg[]; // 0x3A4B04
 extern const unsigned char g_slamMsgOwn[];                    // 0x3A4B18
 extern const unsigned char g_slamMsgVictim[];                 // 0x3A4B28
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
-void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_fp131();
@@ -34,7 +34,7 @@ void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int 
     g_s131 += zeroB;
 }
 // 0x125100: this=ESI, three stack arguments, ret 0xC.
-void CSlotCar::Func_125100(int a, float b, void *c)
+void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 {
     CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     g_fp131();

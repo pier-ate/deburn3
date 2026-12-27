@@ -181,8 +181,8 @@ def _type(s, i, prev):
     if c in "VUTW":
         # mvploop68: a qualified name is a list of fragments ("Name@" or a one-digit name back-reference) ended by
         # '@'. "PAU2@" (CVec4 as back-reference 2) has no "@@"; the old find("@@") ran to the end of the string and
-        # dropped the arguments after it: ?Func_125490@CCarView@@QAEXPBUCVec4@@PAU2@0@Z popped 8 instead of 12,
-        # which left the caller's esp 4 off (round 66 r3: #PF in Func_10DD20's tail on a garbage racer).
+        # dropped the arguments after it: ?ApplyRamp@CCarView@@QAEXPBUCVec4@@PAU2@0@Z popped 8 instead of 12,
+        # which left the caller's esp 4 off (round 66 r3: #PF in StartRaceCarCrashing's tail on a garbage racer).
         j = i + 1
         while j < len(s) and s[j] != "@":
             if s[j].isdigit():
@@ -575,10 +575,10 @@ OLD_SCREEN_VAR_SYM = "?g_feCurrentScreen@@3PAXA"        # ... a global of its ow
 ORIG_SCREEN_VAR = 0x557A70                     # plain .xiso runs of the original game
 ORIG_SCREENMGR = 0x559390
 DEFAULT_ANCHORS = [                            # (map symbol in our build, original VA)
-    ("?Func_EE710@CB3TitleScreenComponent@@QAE_NXZ", 0xEE710),            # title screen built
-    ("?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ", 0xCE2B0),     # name keyboard laid out
+    ("?Prepare@CB3TitleScreenComponent@@QAE_NXZ", 0xEE710),            # title screen built
+    ("?SetupTable@CB3OnScreenKeyboardComponent@@QAEXXZ", 0xCE2B0),     # name keyboard laid out
     ("?Func_D0890@CB3ProfileMessageBoxComponent@@QAEX_NHPBGHH@Z", 0xD0890),   # yes/no question box
-    ("?Func_77DC0@@YGXPAVCScreenMgr@@@Z", 0x77DC0),             # main menu
+    ("?PrepareMainMenuPage@@YGXPAVCScreenMgr@@@Z", 0x77DC0),             # main menu
 ]
 # A macro recorded on the original (tools/xemurecord.py C:/Tools/b3.xiso) names its anchors by original address;
 # replayed on our build they are translated to our map symbols (screens: g_screenMgr + the same member offset).

@@ -68,7 +68,7 @@ void *volatile g_escPrompt[] = { 0  };
 void *volatile g_escFont547 = &g_graphicsManager.m_font;
 static void (*volatile g_d47Clob)();
 // 0xD4700 (this, a, b on the stack, c=EDX) and 0xD5AD0 (this=ECX): leaves of the overlay widget.
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS(); CONV_STACK(ab);
@@ -135,7 +135,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[8] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 
 typedef void (CB3MessageBoxComponent::*PFN_CCC90)();
-PIN_METHOD(CB3MessageBoxComponent, Func_CCC90, PFN_CCC90);   // virtual slot 1 in the game: this=ECX
+PIN_METHOD(CB3MessageBoxComponent, DoRelease, PFN_CCC90);   // virtual slot 1 in the game: this=ECX
 CB3MessageBoxComponent g_w5A0;
 volatile int g_pi; volatile bool g_pflag;
 const unsigned short *volatile g_pText, *volatile g_pB1, *volatile g_pB2;
@@ -159,7 +159,7 @@ __declspec(noinline) void RowCallerB(int i, float x)
 __declspec(noinline) void PromptCaller(const unsigned short *t)
 {
     FE_ALIGNED_FRAME();
-    g_w5A0.Func_CD190(t);
+    g_w5A0.SetText(t);
 }
 
 // 0xCC440 is virtual slot 0: reached through the vtable, here by a qualified direct call.
@@ -171,7 +171,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int i, float x, char player, b
     RowCallerA(i, x);
     RowCallerB(i, x);
     ALIGN_UNTRUSTED_CALL(g_w5A0.SetPromptTexts(g_pi, g_pText, g_pB1, g_pB2, g_pi, g_pflag));
-    g_w5A0.Func_CCC90();        // m10w: direct, from an unaligned frame, as the game's callers (0x86800 ..): keeps `mov ecx` ahead of the pops
+    g_w5A0.DoRelease();        // m10w: direct, from an unaligned frame, as the game's callers (0x86800 ..): keeps `mov ecx` ahead of the pops
     PromptCaller(g_pText);
     return g_w5A0.Poll(player, accept);
 }

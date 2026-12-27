@@ -468,11 +468,11 @@ static __forceinline float FxMaxF3(float a, float b, float c)
 #endif
 }
 
-// FUNCTION: 0x0017ee00 FxInit17EE00
+// FUNCTION: 0x0017ee00 PrepareEffectsManager
 // CB3EffectsManager::Init: resets every pool and list, the ambient tint from the environment, the
 // textures, and seeds the generators.
 // Must stay: which fields are written through a named pointer and which are not, and the order of the statements.
-bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
+bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx)
 {
     CB3EffectsManager *mgr = fx;        // this copy must stay
     SFxInitView *f = (SFxInitView *)mgr;
@@ -655,7 +655,7 @@ static __forceinline void FxSetXYZ(CVec4 *out, float x, float y, float z)
 // FUNCTION: 0x0017f360
 // CB3EffectsManager::Update: steps the sparks, latches the world time and stamps it on 3x8 slots whose
 // x/z get the wobble scaled by their def; then advances the additive generator.
-void CB3EffectsManager::Func_17F360()
+void CB3EffectsManager::Update()
 {
     SFxWobbleView *w = (SFxWobbleView *)this;
     UpdateSparks(g_fxFireSys.m_sparks, w->m_dt);
@@ -710,13 +710,13 @@ void CB3EffectsManager::ClearLists()
 // FUNCTION: 0x0017f730
 // Per-car update: the crash particles while the car is live (m_68), then the boost flame glow unless
 // the car is flagged out (m_18fa).
-void CB3EffectsManager::Func_17F730(SFxCar *car)
+void CB3EffectsManager::UpdateRaceCarEffects(SFxCar *car)
 {
     CONV_STACK(car);
     if (car->m_68)
-        FxSub187C70(this, car->m_10, car->m_1900);
+        DrawCarLightGlow(this, car->m_10, car->m_1900);
     if (!car->m_18fa)
-        Func_1871E0(car);
+        DrawBoostFlameGlow(car);
 }
 
 void BeginShapeParticleDraw();                  // 0x3C2A0
@@ -868,11 +868,11 @@ struct SFxTrailFx
     float    m_dt;                                                   // +0x6457C
 };
 
-// FUNCTION: 0x0017fff0 FxSub17FFF0
+// FUNCTION: 0x0017fff0 SpawnCrashSmokeTrail
 // The crash smoke trail of a fast car: from the transformed trail anchor, a point per generator
 // round is added to the fx trail pool, drifting along the car's row 0 with a random velocity
 // that carries the car's own.
-void __stdcall FxSub17FFF0(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
+void __stdcall SpawnCrashSmokeTrail(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
 {
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
     const SFxTrailSmokeCar *car = (const SFxTrailSmokeCar *)carArg;
@@ -963,11 +963,11 @@ void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)
     if (wet)
         FxUpdatePoints(fx, (SFxCrashCar *)this, &pts);
     else
-        FxSub180EE0(racer, fx, &pts);
+        SpawnDamageSteam(racer, fx, &pts);
     // racer->m_16c4 < 0.1f (0x3A69C4); must be the intrinsic compare, not a plain `<`.
     if (_mm_comigt_ss(_mm_set_ss(g_k3A69C4), _mm_set_ss(racer->m_16c4))) {
         FxSub17FB10(fx, this);
-        FxSub17FFF0(fx, this);
+        SpawnCrashSmokeTrail(fx, this);
     }
 }
 
@@ -1195,7 +1195,7 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int whe
         SpawnSparksAlongLine(kindIdx, fxArg, &newPos, &oldPos, &vel, len, fade, uv, 1.0f, &w->flags[3], 0, flag);
 }
 
-// TransformPoint and TransformDirection (core/matrix.h), always expanded: FxSub180EE0 0x180EE0 and DoVehicleFire
+// TransformPoint and TransformDirection (core/matrix.h), always expanded: SpawnDamageSteam 0x180EE0 and DoVehicleFire
 // 0x181780 must use these two.
 static __forceinline CVec4 FxTransformPointExpand(const CMatrix &m, const CVec4 &p)
 {
@@ -1253,7 +1253,7 @@ static __forceinline CVec4 FxTransformDirectionExpand(const CMatrix &m, const CV
 // FUNCTION: 0x00180EE0
 // A steam puff at every point of the racer's smoke list while it is not yet worn out (m_64 < 9) and the
 // damage counter is below 9999; the puffs grow with the damage, the intensity peaks mid-way.
-void __stdcall FxSub180EE0(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoints *pts)
+void __stdcall SpawnDamageSteam(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoints *pts)
 {
     CONV_STACK_ASM(fx); CONV_STACK_ASM(pts);    // must stay
     static const float kBurnTime = 9.0f;                // 0x003B03FC (must be the function's own, like the next one)
@@ -1341,7 +1341,7 @@ void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxGlassCar *car, const S
             float heat = car->damage->heat;
             float base = ((float *)car->def)[0x34 / 4];
             FxSpawnGlassCall(12, 0, fx, &pos, &axis, &light, size, &none, 1.0f, 1, 1);
-            FxGlassSpray183140(&axis, 2, fx, &pos, light * 1.75f, 0, light * 1.75f, mist, (pos.y + heat) - base);
+            SpawnParticlesAlongLine(&axis, 2, fx, &pos, light * 1.75f, 0, light * 1.75f, mist, (pos.y + heat) - base);
             pt++;
         } while (--count);
     }
@@ -1868,10 +1868,10 @@ void __stdcall FxSpawnImpact(bool flag, void *fxArg, const CVec4 *p, const CVec4
             ((CTrail *)((char *)fx + 0x39DD0))->AddPoint(pos, vel, h, fx->m_time, count > n);
         } while (count != 0);
     }
-    FxGlassSpray183140(vel1, 0, (CB3EffectsManager *)fx, p, *vel2, 0, *up, scale * 0.6f, h);
+    SpawnParticlesAlongLine(vel1, 0, (CB3EffectsManager *)fx, p, *vel2, 0, *up, scale * 0.6f, h);
 }
 
-// FxBurst182CB0 and FxGlassSpray183140 must call CSparkPool::Add (0x43FC0) through this wrapper.
+// FxBurst182CB0 and SpawnParticlesAlongLine must call CSparkPool::Add (0x43FC0) through this wrapper.
 static __forceinline void FxAddSpark(CSparkPool *pool, const RwV3d &pos, const RwV3d &vel, float height, float time)
 {
     pool->Add(pos, vel, height, time);
@@ -1962,11 +1962,11 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec
     }
 }
 
-// FUNCTION: 0x00183140 ?FxGlassSpray183140@@YGXPBUCVec4@@HPAUCB3EffectsManager@@0ABU1@02MM@Z
+// FUNCTION: 0x00183140 ?SpawnParticlesAlongLine@@YGXPBUCVec4@@HPAUCB3EffectsManager@@0ABU1@02MM@Z
 // A spray of sparks from around pos along the segment tbl..axis, one spark pool per kind: int(size + carry)
 // sparks whose velocities spread from the direction `vel` and are pushed out of its plane. Kind 3 scales the
 // spread by the length of `spd`, the others by the length of tbl.
-void __stdcall FxGlassSpray183140(const CVec4 *tbl, int kind, CB3EffectsManager *fxArg, const CVec4 *pos, const CVec4 &axis, const CVec4 *spd,
+void __stdcall SpawnParticlesAlongLine(const CVec4 *tbl, int kind, CB3EffectsManager *fxArg, const CVec4 *pos, const CVec4 &axis, const CVec4 *spd,
                                   const CVec4 &vel, float size, float h)
 {
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
@@ -2053,7 +2053,7 @@ void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec
     FxSpawnSteam(15, fx, pos, start, end, count * 4.0f, pts, 1.0f, 0, false, flag);
     FxSpawnSteam(16, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, flag);
     FxSpawnSteam(17, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, flag);
-    FxGlassSpray183140(start, 1, fx, pos, *end, 0, *dir, count * 16.0f, h);
+    SpawnParticlesAlongLine(start, 1, fx, pos, *end, 0, *dir, count * 16.0f, h);
     tf->rng.Int();
     unsigned idx = (unsigned)tf->rng.a;
     idx -= idx / 4 * 4;
@@ -2217,7 +2217,7 @@ static __forceinline void FxImpactSpray(int kind, SFxImpCar *car, void *arg, con
             f = 1.5f;
         else
             f = 1.0f;
-        FxSub188600(arg, &p, &vel1, (CVec4 *)&vel2, (const char *)&g_fxLowSparkSpeeds, h, f, flag);
+        SpawnImpactSparks(arg, &p, &vel1, (CVec4 *)&vel2, (const char *)&g_fxLowSparkSpeeds, h, f, flag);
         break;
     }
     }
@@ -2465,7 +2465,7 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3Effects
                 pc = (SFxPlaceCar *)carA;
             p = FxPlacePos(pc, &p);
         }
-        FxSub188600(fx, &p, &vel1, &vel2, (const char *)&g_fxHitSparkRange, h, 1.0f, hit);
+        SpawnImpactSparks(fx, &p, &vel1, &vel2, (const char *)&g_fxHitSparkRange, h, 1.0f, hit);
         d.v = _mm_sub_ps(vel1.v, vel2.v);
     }
     if (!(LengthSq(d) < 2.3283064e-10f)) {
@@ -2555,7 +2555,7 @@ void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsM
     }
     if (noRacer)
         p = FxPlacePos((SFxPlaceCar *)car, &p);
-    FxSub188600(fx, &p, &vel1, &vel2, (const char *)&g_fxHitSparkRange, h, 1.0f, hit);
+    SpawnImpactSparks(fx, &p, &vel1, &vel2, (const char *)&g_fxHitSparkRange, h, 1.0f, hit);
     if (noRacer) {
         CVec4 d;
         d.v = _mm_sub_ps(vel1.v, vel2.v);
@@ -2687,7 +2687,7 @@ void SFxCrashCarEx::DoVehicleSub184BE0(CB3EffectsManager *fxArg, SFxPoints pts)
         up.v = m->row[1].v;
         float top = m->row[3].y - heat;
         p.y = MinF(p.y, top);
-        g_fxFireSys.Func18AB50(&p, &up, &vel);
+        g_fxFireSys.SpawnFireBurst(&p, &up, &vel);
         car->damage->flags &= 0xFB;
     }
     if (car->m_215 == 1)
@@ -2942,10 +2942,10 @@ void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool p
         CVec4 N = -U;
         if (0.707f > vel.Dot(N) && t > krSparkHotTime) {      // must be a literal, here and twice below
             CVec4 W = V1 * 0.75f;
-            FxGlassSpray183140(&W, 3, fx, &A, W, &V1, U, 200.0f, h);
+            SpawnParticlesAlongLine(&W, 3, fx, &A, W, &V1, U, 200.0f, h);
         }
     }
-    ((SFxHitCar *)car)->Func_187E40((int)fx, &g_fxBodySpeeds);   // 0x60E010
+    ((SFxHitCar *)car)->SpawnBodyScrapeSparks((int)fx, &g_fxBodySpeeds);   // 0x60E010
     if (count)
         FxBurst1834E0(fx, &A, &vel, &U, (float)count, h, &pts, flag, &vel);
 #ifndef ESC546_X1
@@ -3061,9 +3061,9 @@ void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
     V0 = car->vel;
     if (0.707f > V.Dot(-U) && t > krSparkHotTime) {
         CVec4 scaled = V0 * 0.75f;
-        FxGlassSpray183140(&scaled, 3, fxArg, &A, scaled, &V0, U, 150.0f, h);
+        SpawnParticlesAlongLine(&scaled, 3, fxArg, &A, scaled, &V0, U, 150.0f, h);
     }
-    ((SFxHitCar *)car)->Func_187E40((int)fxArg, &g_fxLowSparkSpeeds);
+    ((SFxHitCar *)car)->SpawnBodyScrapeSparks((int)fxArg, &g_fxLowSparkSpeeds);
     g_trackAudio.Func_14D2C0((CCarEntity *)car);
 }
 
@@ -3114,14 +3114,14 @@ void __stdcall FxHitSparks1868A0(CB3EffectsManager *fxArg, SCarBody *car)
             float k = 0.75f;
             CVec4 scaled = vel2 * k;
             FxPoints180650((const float *)((char *)((SCarBody *)car->trailOwner)->def + 0x5C), &pts);
-            FxGlassSpray183140(&scaled, 3, fxArg, &pos, scaled, &vel2, up, 75.0f, 0.0f);
-            FxGlassSpray183140(&scaled, 1, fxArg, &pos, scaled, 0, up, 75.0f, 0.0f);
+            SpawnParticlesAlongLine(&scaled, 3, fxArg, &pos, scaled, &vel2, up, 75.0f, 0.0f);
+            SpawnParticlesAlongLine(&scaled, 1, fxArg, &pos, scaled, 0, up, 75.0f, 0.0f);
             FxSpawnSteam(2, fxArg, &pos, &scaled, &scaled, 8.0f, &pts, 1.0f, 0, false, false);
-            ((SFxHitCar *)car)->Func_187E40((int)fxArg, &g_fxLowSparkSpeeds);
+            ((SFxHitCar *)car)->SpawnBodyScrapeSparks((int)fxArg, &g_fxLowSparkSpeeds);
         }
         return;
     }
-    ((SFxHitCar *)car)->Func_187E40((int)fxArg, &g_fxLowSparkSpeeds);
+    ((SFxHitCar *)car)->SpawnBodyScrapeSparks((int)fxArg, &g_fxLowSparkSpeeds);
 }
 
 // HitSound must call Func_14E510 through this wrapper.
@@ -3137,7 +3137,7 @@ void SFxHitCar::HitSound(CB3EffectsManager *fx, int type)
     CVec4 pos = m_vecs->v30;
     HitSoundPlay(type, &pos, m_194);
     if (type == 3 || (type > 4 && type <= 6))
-        Func_187E40((int)fx, &g_fxLowSparkSpeeds);
+        SpawnBodyScrapeSparks((int)fx, &g_fxLowSparkSpeeds);
 }
 
 #ifdef B3_MVP
@@ -3309,13 +3309,13 @@ struct SFxExhaustCar
     bool             m_1901;            // +0x1901
 };
 
-// FUNCTION: 0x001871e0 Func_1871E0
+// FUNCTION: 0x001871e0 DrawBoostFlameGlow
 // The glow of a car's boost flames; below an intensity of 0.01 nothing. The point and direction of each exhaust are
 // skinned by two bone matrices (car+0x590; the rest of the weight on the identity) and placed with the car's matrix
 // (car+0x10). Three glow sprites go into the glow pool of the flame's type, at 0.08/0.14/0.18 along the exhaust
 // direction, with colours flame*0.5..1, 0.28..0.56, 0.14..0.28 picked by a local generator seeded from fx+0x64550.
 // Do not rename the locals passed to TransformPoint / TransformDirection.
-void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
+void CB3EffectsManager::DrawBoostFlameGlow(SFxCar *carArg)
 {
     const SFxExhaustCar *car = (const SFxExhaustCar *)carArg;
     CBoostFlame fl;
@@ -3462,12 +3462,12 @@ static CVec4F s_glowVelD(1.1f, 0.0f, 0.0f, 0.0f);        // 0x004161D0
 static CVec4F s_glowVelE(1.0f, 0.9f, 0.0f, 0.0f);        // 0x004161E0
 static CVec4F s_glowVelF(0.9f, 0.9f, 0.9f, 0.0f);        // 0x004161F0
 
-// FUNCTION: 0x00187c70 FxSub187C70
+// FUNCTION: 0x00187c70 DrawCarLightGlow
 // Glow streaks around the car (p = its matrix + glow-point definition): the streak size grows with
 // the distance from the effects anchor (the anchor is taken to the car's local space), and each
 // flag bit at +0x58 selects a slot, velocity and size scale. b picks the two-sided variant for slots 5 and 6.
 #pragma inline_depth(0)             // the game calls TransformPoint (0x13CA0) out of line
-void FxSub187C70(CB3EffectsManager *fx, void *p, unsigned char b)
+void DrawCarLightGlow(CB3EffectsManager *fx, void *p, unsigned char b)
 {
     SFxMatCar *car = (SFxMatCar *)p;
     CMatrix m;
@@ -3527,7 +3527,7 @@ static __forceinline void FxPlaneDots(float *d, const CVec4 &p, const CVec4 *pla
 // (car+0x70) picks the box face (car+0x1D0/+0x1E0) closest to one of the six planes at fx+0x644D0;
 // that face's edge, pulled 20% towards the car's centre and scaled by dot^4 of the up vector with
 // the plane, is where FxBurst182CB0 lays the sparks.
-void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
+void SFxHitCar::SpawnBodyScrapeSparks(int fxArg, const void *tblArg)
 {
     char *car = (char *)this;
     CVec4 A, U, Pm;                     // must be copied through `.v`
@@ -3655,10 +3655,10 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     FxBurst182CB0(&vel, (CB3EffectsManager *)f, &start, &dir, amt, hh, flag);
 }
 
-// FUNCTION: 0x00188600 FxSub188600
+// FUNCTION: 0x00188600 SpawnImpactSparks
 // Maps the faster of the two contact speeds through the table (below tbl[0] nothing, above tbl[1]
 // the maximum, linear in between), scales by the frame time and the factor, and spawns the effect.
-void __stdcall FxSub188600(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float h, float f, bool flag)
+void __stdcall SpawnImpactSparks(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float h, float f, bool flag)
 {
     const float *t = (const float *)tbl;
     float speed = Sqrt(MaxF(LengthSq(*vel1), LengthSq(*vel2)));
@@ -3687,11 +3687,11 @@ void ArmTimer(SFxTimer *t)
 // ---- 0x18AB50: a burst of flame/smoke streak segments at a damage point ----
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 
-// FUNCTION: 0x0018ab50?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z
+// FUNCTION: 0x0018ab50?SpawnFireBurst@SFxFireSys@@QAEXPBUCVec4@@00@Z
 // Lays s_tune.count segments into a streak: the start is p plus a random outward direction (a random point on
 // a +-0.5 box, normalised, scaled per axis), the colour field carries the velocity (outward * -1.5 + up * w.x + vel * w.y +
 // a small random push), the 4-vector w gives alpha (z) and the segment time (w).
-void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
+void SFxFireSys::SpawnFireBurst(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 {
     float epoch = g_fxEpoch;            // 0x0060DF78; must be read first
     static SFxFlameTune s_tune =        // 0x0041A570 (.data)
@@ -3758,7 +3758,7 @@ void LinkOnly_FxMemberPins(void (SFxCrashCarEx::**fire)(CB3EffectsManager *, flo
 {
     *fire = &SFxCrashCarEx::DoVehicleFire;
     *sub = &SFxCrashCarEx::DoVehicleSub184BE0;
-    *exhaust = &CB3EffectsManager::Func_1871E0;
+    *exhaust = &CB3EffectsManager::DrawBoostFlameGlow;
 }
 #endif
 

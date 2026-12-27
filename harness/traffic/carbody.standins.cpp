@@ -41,7 +41,7 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int a, int b)
 // 0x106F20: this=EAX.
 void CCarView::Func_106F20() { g_s = (int)this; g_clob(1); }
 
-// 0x125100 CSlotCar::Func_125100 is the real body (src, m15); its callees:
+// 0x125100 CSlotCar::FireAirRamWithDirection is the real body (src, m15); its callees:
 // 0x106500 CCarEntity::ApplyForce: this=EAX, force=ECX, point on the stack, ret 4.
 __declspec(noinline) void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
 {
@@ -114,7 +114,7 @@ CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &b, const CMat3 &a)
 // 0x109270: slot on the stack, ret 4; returns true (rigidbody.cpp, not decompiled).
 struct CRumbleSlot;
 static void (*volatile g_fp109270)();
-bool __stdcall Func_109270(CRumbleSlot *s)
+bool __stdcall PrepareCollidingBody(CRumbleSlot *s)
 {
     CONV_STACK(s);
     g_fp109270();
@@ -127,7 +127,7 @@ typedef void (CB3CollidingBody::*PFN_VtReset)();
 PIN_METHOD(CB3CollidingBody, Reset, PFN_VtReset);
 
 // 0x12FEE0: this=EAX, two stack arguments, ret 8.
-void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
+void CPartEffects::Reset(CCarDef *def, CCarDamage *damage)
 {
     CONV_STACK(def); CONV_STACK(damage);
     g_s = (int)this;
@@ -135,7 +135,7 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
 }
 
 // 0x164080: this=EDI, car on the stack, ret 4.
-void CB3CrashAnalyser::Func_164080(CFlowCar *car)
+void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
 {
     CONV_STACK(car);
     int k = g_s3;
@@ -151,11 +151,11 @@ void CB3CrashAnalyser::Func_164080(CFlowCar *car)
 // esc225: the original is an aligned frame (`and esp,-16`) keeping m in ESI; the old one-store body
 // built with m on the stack (standinaudit --conv).
 // esc416: net/orthonormalise_real.h here (0x2D5 bytes, ESI, as the game) changed no score: kept.
-// esc426: 0x1318F0 SCarPartFx::Func_1318F0 (fx=EAX, def and damage on the stack, ret 8, aligned frame).
-// It was undefined here (opaque cdecl call under /FORCE:UNRESOLVED), so Func_122830's call set-up differed.
+// esc426: 0x1318F0 SCarPartFx::Prepare (fx=EAX, def and damage on the stack, ret 8, aligned frame).
+// It was undefined here (opaque cdecl call under /FORCE:UNRESOLVED), so BindModel's call set-up differed.
 #include "common/align.h"
 #include "physics/cardamage.h"
-bool SCarPartFx::Func_1318F0(SCarDefinition *def, SCarDamage *damage)
+bool SCarPartFx::Prepare(SCarDefinition *def, SCarDamage *damage)
 {
     CONV_STACK(def); CONV_STACK(damage);
     ALIGN_NEED();
@@ -176,7 +176,7 @@ void CMatrix::Orthonormalise()          // esc564: a CMatrix member (this=ESI)
 }
 
 // esc465: 0x10C3B0 SignedAngleAbout (crashprops.cpp): a=EAX, b=ECX, axis on the stack; aligned frame
-// (the physics/partdamage stand-in's form). Undefined before: an opaque cdecl call in Func_126520.
+// (the physics/partdamage stand-in's form). Undefined before: an opaque cdecl call in UpdateHingedPart.
 #include "vehicle/crashprops.h"
 static float g_angSink;
 float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
@@ -189,7 +189,7 @@ float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
 }
 
 // esc465: 0xBFB50 LookBasis (dir=EAX, up=ECX, return slot in EBX; partdamage.standins.cpp's body). It was
-// undefined here (unresaudit MISSING): an opaque cdecl call in Func_126520's kind-2 arm.
+// undefined here (unresaudit MISSING): an opaque cdecl call in UpdateHingedPart's kind-2 arm.
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 {
     CMatrix m;

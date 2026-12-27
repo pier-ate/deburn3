@@ -1,4 +1,4 @@
-// p409_vehi stand-ins for 0x10D1C0 (Func_10D1C0).
+// p409_vehi stand-ins for 0x10D1C0 (UpdateCrashDirector).
 #include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
@@ -43,7 +43,7 @@ CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
 }
 // 0x12F820: this=EDI; holds an aligned frame.
 static volatile int g_s409b, g_s409c;
-void CPartDyn::Func_12F820()
+void CPartDyn::Update()
 {
     ALIGN_NEED();
     int n = g_s409;

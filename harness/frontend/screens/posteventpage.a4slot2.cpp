@@ -66,10 +66,10 @@ PIN_FUNC(qsort);
 // 0x8A2B0: `this` unused, the argument on the stack (ret 4).
 void CB3OnlineCrashResultsPage::ApplyDecrease(int arg) { CONV_STACK(arg); g_a4Sink[3] = arg; g_a4Clob(); }
 
-// 0xED140 CB3TableComponent::Func_ED140: this=ECX.
-void CB3TableComponent::Func_ED140() { g_a4Sink[4] = 1 << (int)this; g_a4Clob(); }
+// 0xED140 CB3TableComponent::DoRelease: this=ECX.
+void CB3TableComponent::DoRelease() { g_a4Sink[4] = 1 << (int)this; g_a4Clob(); }
 // 0xED6C0: this on the stack (ret 4), calls out; realigns the frame.
-void CB3TableComponent::Func_ED6C0()
+void CB3TableComponent::FitToText()
 {
     CONV_STACK_THIS();
     ALIGN_NEED();

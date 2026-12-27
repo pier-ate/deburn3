@@ -51,7 +51,7 @@ struct CCarMgr;
 struct CRacerTimer { float timeLeft; char pad04[0x3C - 0x04]; };   // as in hud/countdownwidget.h
 #define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimer (*)[])  // 0x0064AE18
 #define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (gamemodes/offlinemodes.h)
-void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
+void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 
 typedef char CheckOff_PlayerInput[offsetof(CPlayerInput, m_1A28) == 0x1A28 && offsetof(CPlayerInput, m_1A24) == 0x1A24
                                   && offsetof(CPlayerInput, m_1A30) == 0x1A30 ? 1 : -1];
@@ -75,7 +75,7 @@ bool CNetworkCarSlots::SetInput(CPlayerInput *in)
 
 // FUNCTION: 0x0010ee20
 // Takes over the received velocity, spin and gear; the engine speed follows from the rear wheels.
-void CPlayerCar::FUN_10EE20()
+void CPlayerCar::ApplyNetMotion()
 {
     SetVelocityRatios(m_input->m_1A00);
     m_D0 = m_input->m_1A10;
@@ -89,7 +89,7 @@ void CPlayerCar::FUN_10EE20()
 
 // FUNCTION: 0x0010eef0
 // Puts the car at `mat`, with its wheels at rest and no forces on it.
-void CPlayerCar::FUN_10EEF0(const CMatrix *mat)
+void CPlayerCar::PlaceAt(const CMatrix *mat)
 {
     CMatrix m;
     m.row[0] = mat->row[0];
@@ -103,7 +103,7 @@ void CPlayerCar::FUN_10EEF0(const CMatrix *mat)
 }
 
 // FUNCTION: 0x0010ef80
-void CPlayerCar::FUN_10EF80()
+void CPlayerCar::ApplyNetFlags()
 {
     if (m_input->m_1A25)
         m_1528 = 1;
@@ -113,7 +113,7 @@ void CPlayerCar::FUN_10EF80()
 // FUNCTION: 0x0010efb0
 // Whether the car's physics should run: it is within 125 m of the first racer (140 m once it runs), in the loaded part of
 // the world, and nothing has switched it off. `mat` must be read after the first call.
-bool CPlayerCar::FUN_10EFB0()
+bool CPlayerCar::WeWantToDoPhysics()
 {
     if (0 > WorldSectionAt(&g_worldStreams[0], &m_matrix->row[3])) {
         return false;
@@ -145,7 +145,7 @@ bool CPlayerCar::FUN_10EFB0()
 
 // FUNCTION: 0x0010f080
 // One of the ten small steps that move the car from where it is to where it should be.
-void CPlayerCar::FUN_10F080()
+void CPlayerCar::StepCorrection()
 {
     if (m_input->m_1AA0) {
         CMatrix *m = m_matrix;
@@ -165,7 +165,7 @@ void CPlayerCar::FUN_10F080()
 // FUNCTION: 0x0010f100
 // Prepares the ten steps towards the received place, which goes to *out. False if a step would be longer than 5: then the
 // car has to jump there.
-bool __stdcall CPlayerCar::FUN_10F100(CPlayerCar *car, CMatrix *out)
+bool __stdcall CPlayerCar::PrepareCorrection(CPlayerCar *car, CMatrix *out)
 {
     CONV_STACK(car);
     CONV_STACK(out);
@@ -200,8 +200,8 @@ bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
     saved.row[1].v = car->m_matrix->row[1].v;
     saved.row[2].v = car->m_matrix->row[2].v;
     saved.row[3].v = car->m_matrix->row[3].v;
-    car->FUN_10EEF0(&car->m_input->m_19C0);
-    if (car->FUN_10EFB0()) {
+    car->PlaceAt(&car->m_input->m_19C0);
+    if (car->WeWantToDoPhysics()) {
         CPlayerInput *tmp0 = car->m_input;
         car->Func_11C490(arg, MinOutOfLine(*(unsigned short *)& tmp0->pad1A96[0] - 1, 8));
     }
@@ -219,14 +219,14 @@ bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
         return false;
     if (!(Abs(d.z) <= 5.0f))
         return false;
-    car->FUN_10EEF0(&saved);
+    car->PlaceAt(&saved);
     return true;
 }
 
-// Update must call CSlotCar::Func_10DD20 through this wrapper, or Func_10DD20 changes.
+// Update must call CSlotCar::StartRaceCarCrashing through this wrapper, or StartRaceCarCrashing changes.
 static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
 {
-    ((CSlotCar *)car)->Func_10DD20(g_64ACE8, 0, slot, 0);
+    ((CSlotCar *)car)->StartRaceCarCrashing(g_64ACE8, 0, slot, 0);
 }
 
 // Per-frame update of a network car. m_1A94 says that a full state has arrived, m_1A23 a short one; m_1A24 whether the car
@@ -242,7 +242,7 @@ __forceinline void CPlayerCar::Func_10F370(int arg)
     CPlayerInput *in;
     if (m_input->m_1A94) {
         m_input->m_1A94 = false;
-        FUN_10EE20();
+        ApplyNetMotion();
         if (m_input->m_1A25) {
             m_1528 = 1;
         }
@@ -251,57 +251,57 @@ __forceinline void CPlayerCar::Func_10F370(int arg)
         if (m_input->m_1A24 == 0 && m_210 != 0) {
             int slot = m_racer->m_19BC;
             g_racerTimers[slot].timeLeft = -1.0f;
-            Func_114D10((CEntityTable *) & g_carMgr, slot);
+            ClearCrashingBodies((CEntityTable *) & g_carMgr, slot);
             V3();
             m_1554 = false;
-            FUN_10EE20();
+            ApplyNetMotion();
             m_input->m_1A40 = FUN_10F200(this, arg, &tmp);
             m_input->m_1A40 = false;
         } else if (m_input->m_1A24 != 0 && m_210 == 0) {
             CallSlotCarStep(this, m_racer->m_19BC);
-            m_input->m_1A40 = FUN_10F100(this, &tmp);
+            m_input->m_1A40 = PrepareCorrection(this, &tmp);
             m_input->m_1A40 = false;
         } else if (m_210 != 0 && m_input->m_1A24 != 0) {
-            m_input->m_1A40 = FUN_10F100(this, &tmp);
+            m_input->m_1A40 = PrepareCorrection(this, &tmp);
         } else {
             m_input->m_1A40 = FUN_10F200(this, arg, &tmp);
         }
         in = m_input;
         if (in->m_1A40 && in->m_1AA0) {
-            FUN_10F080();
+            StepCorrection();
         } else if (!m_1554) {
             in->m_1A90 = 0;
-            FUN_10EEF0(&tmp);
+            PlaceAt(&tmp);
         }
     } else if (m_input->m_1A23) {
         m_input->m_1A23 = false;
-        FUN_10EE20();
-        FUN_10EF80();
+        ApplyNetMotion();
+        ApplyNetFlags();
         m_1524 = m_input->m_1A28;
-        m_input->m_1A40 = FUN_10F100(this, &tmp);
+        m_input->m_1A40 = PrepareCorrection(this, &tmp);
         in = m_input;
         if (in->m_1A40 && in->m_1AA0) {
-            FUN_10F080();
+            StepCorrection();
         } else if (!m_1554) {
             in->m_1A90 = 0;
-            FUN_10EEF0(&tmp);
+            PlaceAt(&tmp);
         }
     } else if (m_input->m_1A90 > 0) {
-        FUN_10F080();
+        StepCorrection();
     }
-    bool isNear = FUN_10EFB0();
+    bool isNear = WeWantToDoPhysics();
     in = m_input;
     if (in->m_1AA0 && !isNear) {
         in->m_1AA0 = false;
-        FUN_10F7E0();
+        StopPhysics();
     } else if (!in->m_1AA0) {
         if (isNear) {
-            FUN_10EEF0(&in->m_19C0);
+            PlaceAt(&in->m_19C0);
             m_input->m_1AA0 = true;
-            FUN_10F8A0();
+            StartPhysics();
             if (m_210 == 0 && m_input->m_1A24 == 0) {
                 float t = m_BC;
-                Func_11F890(0, 0);
+                ResetOnTrack(0, 0);
                 Func_1204C0(t);
             } else {
                 ((CVehicle *) this)->Refresh();
@@ -309,7 +309,7 @@ __forceinline void CPlayerCar::Func_10F370(int arg)
         }
     }
     if (m_input->m_1AA0) {
-        ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11BE50(arg);    // 0x11BE50: the base's slot 0
+        ((CCarSlot9Base *)this)->CCarSlot9Base::StepPhysics(arg);    // 0x11BE50: the base's slot 0
     }
 }
 
@@ -368,7 +368,7 @@ void CNetworkCarSlots::ApplyInput()
 // FUNCTION: 0x0010f7e0
 // Resets the car's motion state: wheel contact flags, velocities, forces; then the slot-7 update.
 // `v` must be declared before m_1524 is cleared.
-void CPlayerCar::FUN_10F7E0()
+void CPlayerCar::StopPhysics()
 {
     m_1160 = 0;
     m_198 = 0;
@@ -393,7 +393,7 @@ void CPlayerCar::FUN_10F7E0()
 }
 
 // FUNCTION: 0x0010f8a0
-void CPlayerCar::FUN_10F8A0()
+void CPlayerCar::StartPhysics()
 {
     ZeroForcesV();
     Slot7();
@@ -401,6 +401,6 @@ void CPlayerCar::FUN_10F8A0()
 
 // The network car's virtual functions, written out (vehicle/cartables.h).
 extern const SRaceCarTable g_vtNetworkCar = {                                       // 0x003B1138
-    CAR_SLOT(CNetworkCarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::Func_11FC60), CAR_SLOT(CVehicle::Func_11FE90),
+    CAR_SLOT(CNetworkCarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashing), CAR_SLOT(CVehicle::StopCrashing),
     CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0), CAR_SLOT(CNetworkCarSlots::SetInput),
     CAR_SLOT(CNetworkCarSlots::ApplyInput), CAR_SLOT(CCarView::Func_120800), CAR_SLOT(CNetworkCarSlots::Controls) };

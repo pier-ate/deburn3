@@ -15,8 +15,8 @@ extern "C" char g_saveGameStorage[4];                     // 0x00420C88 (q31x: g
 char g_saveGameStorage[4];
 #pragma comment(linker, "/alternatename:?g_saveGame@@3VCSaveGame@@A=_g_saveGameStorage")
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (p8x)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 CB3Game   g_game;
 CAppState  g_app;
 CB3HUDManager       g_hudManager;

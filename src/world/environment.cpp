@@ -147,7 +147,7 @@ extern const float g_envSunKeys[9][3] = {
     { 8.9f, 20.0f, 0.8f },
 };
 
-// g_statusTable (0x3F9CC0) must stay declared as the derived status table: LoadStep then calls its TryLock 0x23870 / GetValue
+// g_memoryManager (0x3F9CC0) must stay declared as the derived status table: LoadStep then calls its TryLock 0x23870 / GetValue
 // 0x23B00 directly. Those of the base class (0x19110 / 0x196F0) have no type-4 lock, and enviro.dat would never load.
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 extern int g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (placeholder names)
@@ -170,7 +170,7 @@ bool CEnvironment::LoadStep()
         return false;
     case 2: {
         char path[0x100];
-        int buffer = g_statusTable.TryLock(4, 0);
+        int buffer = g_memoryManager.TryLock(4, 0);
         (*(int *)((char *)this + 0x148)) = buffer;
         if (!buffer)
             return false;
@@ -179,7 +179,7 @@ bool CEnvironment::LoadStep()
         else
             g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
         strcat(path, "enviro.dat");
-        (*(int *)((char *)this + 0x144)) = g_loadQueue.Load(path, &m_14C, (void *)(*(int *)((char *)this + 0x148)), g_statusTable.GetValue(4));
+        (*(int *)((char *)this + 0x144)) = g_loadQueue.Load(path, &m_14C, (void *)(*(int *)((char *)this + 0x148)), g_memoryManager.GetValue(4));
         (*(int *)((char *)this + 0x140)) = 3;
     }
     // fall through
@@ -277,12 +277,12 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
 // Gives the buffer of enviro.dat back and points the sun of both players in the default direction.
 void CEnvironment::ResetLighting()
 {
-    if (g_statusTable.mode == 0)
-        g_statusTable.m_rec924.busy = 2;
-    else if (g_statusTable.mode == 2)
-        g_statusTable.m_lock4[1].busy = 2;
+    if (g_memoryManager.mode == 0)
+        g_memoryManager.m_rec924.busy = 2;
+    else if (g_memoryManager.mode == 2)
+        g_memoryManager.m_lock4[1].busy = 2;
     else
-        g_statusTable.m_lock4[0].busy = 2;
+        g_memoryManager.m_lock4[0].busy = 2;
     CONV_ALIGN16_OBJ();                 // ONLY-MATCHING
     m_14C = false;
     m_13C = false;

@@ -45,7 +45,7 @@ CB3MyBurnoutSettingsGameplayPage g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();
-    g_screenMgr.m_s18B4.Func_84E20();      // 0x695E3
+    g_screenMgr.m_s18B4.Prepare();      // 0x695E3
     CScreen *s = &g_screen;
     s->Slot0();
     s->Slot1();

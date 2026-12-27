@@ -199,7 +199,7 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     if (idx > -1)
         descId = g_carDescIds[idx];
 
-    g_widgetMgr.m_w60C0.Func_BFCB0(true, 0);        // Open
+    g_widgetMgr.m_w60C0.Prepare(true, 0);        // Open
     g_widgetMgr.m_w60C0.m_vehicle = car;
     g_widgetMgr.m_w60C0.m_a0 = (char)colour;
     g_widgetMgr.m_w60C0.m_ec = 0.0f;
@@ -228,7 +228,7 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
-    g_widgetMgr.m_w0D80.Func_D4700(0, 3);
+    g_widgetMgr.m_w0D80.Prepare(0, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }
@@ -259,7 +259,7 @@ void CB3CarAwardPage::Slot0()
             unsigned __int64 mask = At<unsigned __int64>(&w, 0x10);
             if (w.m_active)
                 w.Release();
-            w.Func_D4700(mask | bits, 3);
+            w.Prepare(mask | bits, 3);
         }
         if (g_game.input.MenuAccept(0)) {
             g_feFade.m_result = 2;

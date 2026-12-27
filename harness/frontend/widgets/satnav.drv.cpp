@@ -69,9 +69,9 @@ void *volatile g_drvEscape2[] = { (void *)FeDrawFlash };
 
 // --- 0xD9730 Slot0 (in src): its callees and globals ---
 static void *volatile g_psink0[4];
-// 0xDE220 Func_DE220 is the real body in src now (p542_fe).
+// 0xDE220 UpdateIntro is the real body in src now (p542_fe).
 // esc35: the game body has fsin (0xE168D) but ASM_OPAQUE() here costs 0xE1F10 (142->156): left transparent, unexplained
-// 0xE12D0 Func_E12D0 is the real body in src now (p499_fe); its externs (dynamic initialisers in the game):
+// 0xE12D0 UpdateZoom is the real body in src now (p499_fe); its externs (dynamic initialisers in the game):
 
 
 
@@ -103,9 +103,9 @@ static __declspec(noinline) void CallD8530(int i)
 {
     // R7d: this=EBX stays direct only when no aligned local lives in the caller (the game's callers 0x74940 /
     // 0x74C60 are realigning functions, but their aligned objects sit in other frames).
-    g_picker.Func_D8530(0, i, 0);
-    g_picker.Func_D8530(1, i, 1);
-    g_picker.Func_D8530(1, i, 2);
+    g_picker.Prepare(0, i, 0);
+    g_picker.Prepare(1, i, 1);
+    g_picker.Prepare(1, i, 2);
 }
  
 extern void *g_fe4A1D58;
@@ -226,7 +226,7 @@ static __declspec(noinline) void CallE0740()
 static __declspec(noinline) void CallE0E80()
 {
     ALIGN_PROVIDER();
-    g_picker.Func_E0E80();
+    g_picker.LeaveLocation();
 }
 // 0xD6670 (FeSlotSlideTo) is the real body in the src file now (p=ECX, slot=EDI, u=XMM0; realigns the stack).
 static __declspec(noinline) void CallE0080(float t)
@@ -256,7 +256,7 @@ void *volatile g_drvEscapeE0250[] = { 0  };
 // 0xDC3E0 is the real body in the src file now (p532_fe); the game's one caller is 0xE0CA0.
 static __declspec(noinline) void CallDC3E0()
 {
-    g_picker.Func_DC3E0();
+    g_picker.OpenEventList();
 }
 static __declspec(noinline) void CallE0250(float t)
 {
@@ -281,7 +281,7 @@ static __declspec(noinline) void CallE0CA0()
     CVec4 al;
     al.x = 1.0f;
     g_psink[3] = &al;
-    g_picker.Func_E0CA0();
+    g_picker.OpenLocation();
 }
 
 
@@ -291,7 +291,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     CB3SatNavComponent *p = &g_picker;
     r += p->IndexOfId(i);
     p->RefreshStatus();
-    r += p->Func_D80E0(p->m_region, i);
+    r += p->CountEvents(p->m_region, i);
     r += p->MovePrev();
     r += p->MoveNext();
     FeSetPairAlpha(&g_pair, t);

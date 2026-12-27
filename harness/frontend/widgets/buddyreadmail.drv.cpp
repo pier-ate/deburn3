@@ -44,7 +44,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[5] = (
 static __declspec(noinline) void AlignedCaller(const char *a, const char *b, const char *c)
 {
     FE_ALIGNED_FRAME();
-    g_widget.Func_BC4F0(a, b, c);
+    g_widget.Prepare(a, b, c);
 }
 const char *volatile g_msgA, *volatile g_msgB, *volatile g_msgC;
 extern "C" __declspec(dllexport) void HarnessEntry()

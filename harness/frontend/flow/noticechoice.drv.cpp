@@ -73,12 +73,12 @@ CB3MyBurnoutVideosState g_state490;
 // Other SetState callers, as in the game (270 sites, various owners and args).
 extern "C" __declspec(dllexport) void OtherCaller1(CStateMachine *sm, int arg)
 {
-    sm->SetState(kState_138, arg);
+    sm->SetState(kMenuStateMyBurnout, arg);
 }
 extern "C" __declspec(dllexport) void OtherCaller2(CStateMachine **psm)
 {
-    psm[1]->SetState(kState_0C0, 1);
-    psm[2]->SetState(kState_490, 0);
+    psm[1]->SetState(kMenuStateMainMenu, 1);
+    psm[2]->SetState(kMenuStateMyBurnoutVideos, 0);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b)

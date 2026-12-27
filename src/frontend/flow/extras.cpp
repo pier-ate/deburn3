@@ -66,7 +66,7 @@ void CB3MyBurnoutRewardsState::ResultMenu(int b)
     if (b != 0) {
         if (b != 3)
             return;
-        g_menuFlow.SetState(kState_138, 0);
+        g_menuFlow.SetState(kMenuStateMyBurnout, 0);
         return;
     }
     switch (ExtrasList().m_cursor) {

@@ -511,7 +511,7 @@ static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) {
 // FUNCTION: 0x00162440
 // True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: the flow cars of
 // the same slot, any racer, or the traffic cars listed near racer `slot`.
-bool Func_162440(const CVec4 &pos, int slot)
+bool IsCameraInVehicle(const CVec4 &pos, int slot)
 {
     CVec4 box[2];                       // must be one array, not two vectors
     CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;

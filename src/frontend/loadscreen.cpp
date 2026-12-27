@@ -145,13 +145,13 @@ static __forceinline void FeRegisterWidget(char *w, int layers)
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
 #define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
-void Func_60570(CWidgetMgr *mgr);              // 0x00060570
+void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 
-// FUNCTION: 0x00060570 Func_60570
+// FUNCTION: 0x00060570 InitFrontEndWidgets
 // Initialises the 45 front-end widgets of g_widgetMgr: each one is linked into g_feFade.m_widgets (0x557A58) with its run of
 // sprite layers from g_feFade.m_nextLayer (0x557A54), either by its own Init or inline here, and its handles are cleared.
 // Without it every widget has layer 0 and CFeFade::Reset (0x63670) finds no widget to release.
-void Func_60570(CWidgetMgr *mgr)
+void InitFrontEndWidgets(CWidgetMgr *mgr)
 {
     char *m = (char *)mgr;
     char *w;
@@ -325,7 +325,7 @@ struct CSessionIface
 
 // FUNCTION: 0x00060dc0
 // Fills in the load screen block's lap/progress counters (current, total, flags) and layout offsets.
-void Func_60DC0(CFrontEndRequest *block)
+void FillCrashPartyResults(CFrontEndRequest *block)
 {
     block->m_D4 = true;
     if (block->m_online) {
@@ -364,7 +364,7 @@ void Func_60DC0(CFrontEndRequest *block)
 
 // FUNCTION: 0x00060ee0
 // Fixed layout values, and (when flagged) the mode pair chosen by the mode at g_raceState+0x1794.
-void Func_60EE0(CFrontEndRequest *block)
+void FillCrashResults(CFrontEndRequest *block)
 {
     block->m_D4 = true;
     block->m_recordRows = 0x10;
@@ -395,7 +395,7 @@ void Func_61F20(char *table);
 // FUNCTION: 0x00060f60
 // Result layout of the versus/online block: how the local score compares with the other side picks the
 // flags (m_wins[0]/m_wins[1], added to g_game's win counters) and, offline with one side done, the state byte.
-void Func_60F60(CFrontEndRequest *block)
+void FillTwoPlayerCrashResults(CFrontEndRequest *block)
 {
     char *opponentPool = 0;
     block->m_statRows = 0x70;
@@ -459,7 +459,7 @@ void Func_60F60(CFrontEndRequest *block)
 // Sets up the result screen layout for the race outcome: in a ranked/online result (m_inSeries) the heading
 // and caption texts and the mode follow the player's rank; otherwise they depend on whether the race
 // time beats the track's best.
-void Func_610D0(CFrontEndRequest *screen)
+void FillLapResults(CFrontEndRequest *screen)
 {
     screen->m_recordRows = 0xD;
     screen->m_statRows = 1;
@@ -519,7 +519,7 @@ void Func_610D0(CFrontEndRequest *screen)
 // FUNCTION: 0x000611f0
 // Fills the series results screen: the stage reached against the series length picks the title, caption
 // and button texts (ids below 0xF90 are looked up in the text bank).
-void Func_611F0(CFrontEndRequest *block)
+void FillGrandPrixResults(CFrontEndRequest *block)
 {
     block->m_DA = true;
     block->m_round = *(signed char *)&g_game.series.stage + 1;
@@ -584,7 +584,7 @@ void Func_611F0(CFrontEndRequest *block)
 // FUNCTION: 0x00061370
 // Layout and texts for a series event of type 8, a race with only a winner and a loser: they depend on the finishing
 // place (g_block73B8A0's first word). Must stay a switch, although it has one case.
-void Func_61370(CFrontEndRequest *block)
+void FillFaceOffResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 13;
     block->m_statRows = 9;
@@ -614,7 +614,7 @@ void Func_61370(CFrontEndRequest *block)
 // FUNCTION: 0x00061420
 // Sets up the result screen layout for the lobby/online outcome: picks the title, heading and
 // caption text ids and the mode by the lobby state (g_73B8A8 2/3) or by the finishing place in g_block73B8A0.
-void Func_61420(CFrontEndRequest *block)
+void FillRaceResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 0xD;
     block->m_statRows = 9;
@@ -707,7 +707,7 @@ static __forceinline void FormatCaption(const UTF16 *text, const UTF16 *fmt, UTF
 // Sets up the result screen layout for an online Road Rage: the three texts and the mode
 // by how the race ended (g_73B8A8) and whether every racer has finished; the 0x359 caption is a format
 // string filled with a racer's name. Each arm at the end must call FormatCaption itself.
-void Func_615D0(CFrontEndRequest *block)
+void FillOnlineRoadRageResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 0xE;
     block->m_statRows = 9;
@@ -802,7 +802,7 @@ void Func_615D0(CFrontEndRequest *block)
 // Fills the request with the result layout of a Road Rage: the first text by how the race
 // ended (g_73B8A8); then, for a ranked result (m_inSeries), heading/caption/mode by the player's rank,
 // otherwise by whether the race value beats the track record.
-void Func_617D0(CFrontEndRequest *block)
+void FillRoadRageResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 2;
     block->m_statRows = 9;
@@ -878,7 +878,7 @@ void Func_617D0(CFrontEndRequest *block)
 // FUNCTION: 0x00061930
 // Layout and caption ids for the mode that ranks the local racer (first-place / last-place texts):
 // the rank (1.. numRacers, or 1 when the racer has no place yet) picks the mode pair and the three ids.
-void Func_61930(CFrontEndRequest *block)
+void FillEliminatorResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 13;
     block->m_statRows = 9;
@@ -924,7 +924,7 @@ void Func_61930(CFrontEndRequest *block)
 
 // FUNCTION: 0x00061a20
 // Result layout for the mode that compares the first two scores (the lower side wins).
-void Func_61A20(CFrontEndRequest *block)
+void FillTwoPlayerRaceResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 13;
     block->m_statRows = 14;
@@ -950,7 +950,7 @@ void Func_61A20(CFrontEndRequest *block)
 
 // FUNCTION: 0x00061aa0
 // Result layout for the mode where a side wins by reaching 5.
-void Func_61AA0(CFrontEndRequest *block)
+void FillTwoPlayerRoadRageResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 12;
     block->m_statRows = 8;
@@ -1061,7 +1061,7 @@ void Func_61BF0(CFrontEndRequest *request)
 // FUNCTION: 0x00061cf0
 // Refreshes the load screen block's running totals: from the race state when `fromRace`, else
 // shifts the previous totals and adds the new increments from the race state.
-void Func_61CF0(bool fromRace, CFrontEndRequest *block)
+void UpdateResultTotals(bool fromRace, CFrontEndRequest *block)
 {
     if (fromRace) {
         unsigned char flags = *(unsigned char *)(((char *)& g_raceState) + 0x17B0);
@@ -1200,9 +1200,9 @@ void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsI
 void AddClamped(SProfileRecord *record, int amount);                                   // 0x1B6F0
 void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
 extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
-#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4 (g_game+0x2DB54)
+#define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4 (g_game+0x2DB54)
 #define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C (g_game+0x2DBAC)
-#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC (g_game+0x2DC5C)
+#define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC (g_game+0x2DC5C)
 void __stdcall RefreshMenuLists(CFrontEndRequest *request);
 
 // FUNCTION: 0x00061fc0
@@ -1211,7 +1211,7 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *request);
 // submits the race to the records, and (unless the race is the special link or a no-goals mode) credits the
 // finished race (racerPool[0]'s result copy at +0x16D0) to the profile, then rebuilds the menu lists.
 // `track` must be declared before `before`.
-void __stdcall Func_61FC0(const void *request)
+void __stdcall OnRaceFinished(const void *request)
 {
     CFrontEndRequest *req = (CFrontEndRequest *)request;
     CLink *cur = g_game.current;
@@ -1228,45 +1228,45 @@ void __stdcall Func_61FC0(const void *request)
     case 0:
         req->m_crashEvent = true;
         if (req->m_crashParty)
-            Func_60DC0(req);
+            FillCrashPartyResults(req);
         else if (req->m_twoPlayers)
-            Func_60F60(req);
+            FillTwoPlayerCrashResults(req);
         else
-            Func_60EE0(req);
+            FillCrashResults(req);
         break;
     case 2:
-        Func_610D0(req);
+        FillLapResults(req);
         break;
     case 1:
         if (req->m_inSeries) {
             int t = *(int *)(*(char **)((char *)&g_game.series + 8) + 0x30);
             switch (t) {
             case 1:
-                Func_61420(req);
+                FillRaceResults(req);
                 break;
             case 2:
                 req->m_grandPrix = true;
-                Func_611F0(req);
+                FillGrandPrixResults(req);
                 break;
             case 8:
-                Func_61370(req);
+                FillFaceOffResults(req);
                 break;
             }
         } else if (req->m_twoPlayers)
-            Func_61A20(req);
+            FillTwoPlayerRaceResults(req);
         else
-            Func_61420(req);
+            FillRaceResults(req);
         break;
     case 3:
         if (req->m_online)
-            Func_615D0(req);
+            FillOnlineRoadRageResults(req);
         else if (req->m_twoPlayers)
-            Func_61AA0(req);
+            FillTwoPlayerRoadRageResults(req);
         else
-            Func_617D0(req);
+            FillRoadRageResults(req);
         break;
     case 4:
-        Func_61930(req);
+        FillEliminatorResults(req);
         break;
     }
     bool submitted = SubmitRaceRecords((SRecords *)&g_progress, req->m_recordRows, req->m_twoPlayers);
@@ -1295,8 +1295,8 @@ void __stdcall Func_61FC0(const void *request)
     char *p = (char *)prof;
     CLink *link = g_game.current;
     CB3StageLogic *m2 = link->mode;
-    bool counted = !(link == &g_special || m2 == &g_teamRules2 || m2 == &g_modeNoGoalsB
-                     || m2 == &g_teamRules3);
+    bool counted = !(link == &g_special || m2 == &g_teamCrashLogic || m2 == &g_modeNoGoalsB
+                     || m2 == &g_crashBattleLogic);
     req->m_countsForProfile = counted;
     if (counted) {
         CgsID track = *(const CgsID *)((char *)cur + 8);
@@ -1337,7 +1337,7 @@ void __stdcall Func_61FC0(const void *request)
         }
         ApplyProfile(prof);
         req->m_numNewEvents = (signed char)(g_calculatedData.m_numEventsUnlocked - before + g_calculatedData.m_numCrashesUnlocked);
-        Func_61CF0(req->m_crashEvent, req);
+        UpdateResultTotals(req->m_crashEvent, req);
     } else
         memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
     for (int i = 0; i < 12; i++)

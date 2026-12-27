@@ -240,7 +240,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
     }
     g_widgetMgr.m_w0A98.SetText(5, title);
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, krScreenWidth, false);
-    g_widgetMgr.m_w0D80.Func_D4700(0x184, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x184, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     FeFaderBegin(&g_widgetMgr.m_w0000, 7);
     v->m_state = 6;
@@ -313,7 +313,7 @@ void Func_86E70(CB3PausePage *screen);
 // The menu's input while no prompt is open (state 6). On accept it runs the row's action (leave, change
 // the voice mode or buddy presence, or open a prompt with the two button captions); otherwise up/down move
 // the cursor, a changed headset state rebuilds the voice row, and the control behind m_f74 backs out.
-void Func_863F0(CB3PausePage *screen, COnlinePlayerInput *player)
+void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     SExitPlayer *pl = (SExitPlayer *)player;
@@ -474,13 +474,13 @@ padCheck:
 
 // FUNCTION: 0x00086800
 // The answer to prompt 1: "back" (5) returns to the menu (state 6), "accept" (4) leaves with result 9.
-void CB3PausePage::Func_86800(int player)
+void CB3PausePage::UpdateRestartPrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
     case 5:
         *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -506,14 +506,14 @@ void CB3PausePage::Func_86800(int player)
 }
 
 // FUNCTION: 0x00086910
-// The answer to prompt 0 (leave the event): as Func_86800, but "accept" leaves with result 0xB.
-void CB3PausePage::Func_86910(int player)
+// The answer to prompt 0 (leave the event): as UpdateRestartPrompt, but "accept" leaves with result 0xB.
+void CB3PausePage::UpdateLeavePrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
     case 5:
         *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -546,7 +546,7 @@ void CB3PausePage::Func_86A20(int player)
     switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
     case 5:
         *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -578,7 +578,7 @@ void CB3PausePage::Func_86A20(int player)
 // FUNCTION: 0x00086b50
 // The answer to prompt 4 (retire): "accept" (4) retires the first racer and leaves with result 6,
 // "back" (5) returns to the menu.
-void CB3PausePage::Func_86B50(int player)
+void CB3PausePage::UpdateRetirePrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     const int kResultAccept = 4;
@@ -586,7 +586,7 @@ void CB3PausePage::Func_86B50(int player)
     switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
     case kResultBack:
         *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -636,20 +636,20 @@ void CB3PausePage::Slot0()
     }
     switch (view->m_state) {
     case 6:
-        Func_863F0(this, &g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]]);
+        UpdatePauseMakeChoice(this, &g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]]);
         break;
     case 1:
-        Func_86800(player);
+        UpdateRestartPrompt(player);
         break;
     case 0:
-        Func_86910(player);
+        UpdateLeavePrompt(player);
         break;
     case 2:
     case 3:
         Func_86A20(player);
         break;
     case 4:
-        Func_86B50(player);
+        UpdateRetirePrompt(player);
         break;
     case 5:
         break;

@@ -125,9 +125,9 @@ struct CFeFade
     bool           m_startFlag;         // +0x19FF the `flag` of FeStartScreenForward / Back
 
     void Reset();                       // 0x63670 (this=EAX)
-    void Func_63050();                  // 0x63050 (this=ESI): start-up
-    void Func_636D0();                  // 0x636D0 (this=ESI; called by CB3Game::BeginTask): per-frame update
-    bool Func_63590();                  // 0x63590 (this=ESI): resets the sprite view, HUD slot textures and the request block
+    void Init();                  // 0x63050 (this=ESI): start-up
+    void Update();                  // 0x636D0 (this=ESI; called by CB3Game::BeginTask): per-frame update
+    bool Restart();                  // 0x63590 (this=ESI): resets the sprite view, HUD slot textures and the request block
     bool CloseScreen();                 // 0x27D20 (this=EAX): resets the front end if a screen is up
 };
 typedef char CFeFade_size_check[sizeof(CFeFade) == 0x1A00 ? 1 : -1];

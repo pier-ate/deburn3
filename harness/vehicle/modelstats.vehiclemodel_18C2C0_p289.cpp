@@ -56,6 +56,6 @@ extern "C" SOnlineMemHooks *GetOnlineMemHooks()
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_memHookOwner
 // esc653: g_streamIndex escaped: the game keeps 0x18CBC0's `idx` copy in a spill slot ([esp+0x18]) across the
 // run-list stores instead of re-reading the global (ours rematerialised it from 0x7397B4 when unescaped).
-// esc653: g_statusTable.mode escaped too: the game re-reads it after TryAcquire (`mov eax,[0x3FA644]`) where an
+// esc653: g_memoryManager.mode escaped too: the game re-reads it after TryAcquire (`mov eax,[0x3FA644]`) where an
 // unescaped one is CSE'd into EBX for the whole function (199 -> 280 without it).
-void *volatile harness_escape289[] = { &g_statusTable.m_rec814, &g_statusTable.m_rec354, &g_streamIndex, &g_statusTable.mode };
+void *volatile harness_escape289[] = { &g_memoryManager.m_rec814, &g_memoryManager.m_rec354, &g_streamIndex, &g_memoryManager.mode };

@@ -137,11 +137,11 @@ static __forceinline bool TrackAvailable(CgsID id)
 CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 
-// FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z
+// FUNCTION: 0x00078dd0 ?Prepare@CScreenView2A08@@QAE_NH@Z
 // Sets the screen up; `value` is the mode: lists the unlocked crash events, the regions (US, EU, AS) that have a track to
 // offer and the tracks of the chosen region, then builds the menu for the mode. "Random" (text 0x2CB) is the first
 // entry of each list. Each of the two track loops must have its own counter.
-bool CScreenView2A08::Func_78DD0(int value)
+bool CScreenView2A08::Prepare(int value)
 {
     char *p = (char *)this;
 #define F(T, off) (*(T *)(p + (off)))
@@ -243,7 +243,7 @@ bool CScreenView2A08::Func_78DD0(int value)
         break;
     }
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     F(int, 0x6C4) = 0;
     return true;
@@ -258,20 +258,20 @@ void CB3MultiplayerGameOptionsPage::Slot0()
     if (g_feFade.m_phase == 5) {
         switch (m_mode) {
         case 0:
-            Func_79360();
+            UpdateMenu();
             break;
         case 1:
-            Func_79590();
+            UpdateScroll();
             break;
         }
     }
 }
 
-// FUNCTION: 0x00079360 ?Func_79360@CB3MultiplayerGameOptionsPage@@
+// FUNCTION: 0x00079360 ?UpdateMenu@CB3MultiplayerGameOptionsPage@@
 // Mode 0 of the screen: accept picks the highlighted entry (an event list for modes 2
 // and 3, a plain list otherwise) and leaves with a sound, back leaves with the back sound, up/down
 // move the selection (+0x24 of the +0x26 entries) and left/right call the other handler.
-void CB3MultiplayerGameOptionsPage::Func_79360()
+void CB3MultiplayerGameOptionsPage::UpdateMenu()
 {
     char *p = (char *)this;
     if (g_game.input.MenuAccept(0)) {
@@ -328,7 +328,7 @@ void CB3MultiplayerGameOptionsPage::Func_79360()
         return;
     }
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
-        Func_79590();
+        UpdateScroll();
 }
 
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
@@ -362,11 +362,11 @@ static const int kVariantMode23[1] = { 2 };             // 0x3900F4
 
 template <class T> static inline T &At79590(void *base, int offset) { return *(T *)((char *)base + offset); }
 
-// FUNCTION: 0x00079590 ?Func_79590@CB3MultiplayerGameOptionsPage@@
+// FUNCTION: 0x00079590 ?UpdateScroll@CB3MultiplayerGameOptionsPage@@
 // Left/right on the selected row of the event-setup screen: changes the
 // row's value (wrapping), refreshes its item and, for the region row, rebuilds the track list.
 // The `profile` local must come before `region`.
-void CB3MultiplayerGameOptionsPage::Func_79590()
+void CB3MultiplayerGameOptionsPage::UpdateScroll()
 {
     CONV_STACK_THIS();
     void *p = this;
@@ -493,7 +493,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
     else
         InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 1, 0);
     InitRangeInl((COption *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[0x2B3], 0, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
+    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
@@ -528,7 +528,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
         InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 0, 0);
     else
         InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 1, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
+    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
@@ -563,7 +563,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuOneCol(unsigned short count)
     header->count = count;
     header->columns = 1;
     InitChoiceInl((COption *)(p + 0x28), g_textBank->strings[0x2BB], p + 0x518, p[0x6b0], 0, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
+    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6bc);

@@ -31,11 +31,11 @@ static int (*volatile g_clob)(int) = Sink;
 // 0x11FC60: this=ECX, two stack arguments, ret 8 (declared convention, pinned).
 // (the body is real now: src/vehicle/playercarrumble.cpp)
 typedef void (CVehicle::*PFN_11FC60)(int, int);
-PIN_METHOD(CVehicle, Func_11FC60, PFN_11FC60);
+PIN_METHOD(CVehicle, StartCrashing, PFN_11FC60);
 
 // 0x11FE90 is real now (src/vehicle/playercarrumble.cpp); virtual slot 3, so pinned.
 typedef void (CVehicle::*PFN_11FE90)();
-PIN_METHOD(CVehicle, Func_11FE90, PFN_11FE90);
+PIN_METHOD(CVehicle, StopCrashing, PFN_11FE90);
 
 // 0x1AD4A0: the real body.
 #include "worldsection_real.h"
@@ -54,7 +54,7 @@ struct CImpulseBody
     char     pad1F4[0x204 - 0x1F4];
     CMatrix *m_matrix;                  // +0x204
 };
-extern inline __declspec(noinline) float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
+extern inline __declspec(noinline) float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
 {
     __m128 nv = n->v;
     float vn = n->Dot(*vel);
@@ -85,7 +85,7 @@ void CVehicle::SetVelocity(const CVec4 &v)
 }
 
 // 0x122500 (car=ESI, no stack arguments): used twice after an opaque call.
-void Func_122500(CVehicle *car)
+void ConstructVehiclePhysics(CVehicle *car)
 {
     g_clob(1);
     g_s += (int)car;
@@ -179,7 +179,7 @@ void CgsIDToTrimmedString(CgsID id, char *buf)
 
 // 0x109190: this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4.
 static volatile float g_f109190a, g_f109190b, g_f109190c;
-void CVehicle::Func_109190(float a, float b, float c)
+void CVehicle::SetInertia(float a, float b, float c)
 {
     CONV_STACK(c);
     g_s = (int)this;
@@ -192,7 +192,7 @@ void CVehicle::Func_109190(float a, float b, float c)
 // 0x109270: this on the stack, ret 4 (__stdcall free function; rigidbody.cpp, not decompiled).
 struct CRumbleSlot;
 static void (*volatile g_fp109270)();
-bool __stdcall Func_109270(CRumbleSlot *s)
+bool __stdcall PrepareCollidingBody(CRumbleSlot *s)
 {
     CONV_STACK(s);
     g_fp109270();
@@ -219,7 +219,7 @@ PIN_METHOD(CB3VehiclePhysics, Reset, PFN_Reset1188);
 
 #if 0   // 0x11F890 is decompiled in src/vehicle/playercarrumble.cpp
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
-bool CVehicle::Func_11F890(bool a, int b)
+bool CVehicle::ResetOnTrack(bool a, int b)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(a);
     CONV_STACK(b);
@@ -247,7 +247,7 @@ int CGearbox::Select(float a, float b, float x, volatile float y)   // esc230: w
     return g_s;
 }
 
-// ---- p168_veh: 0x109560: the int view merged into Func_109560(float) below (esc53) ----
+// ---- p168_veh: 0x109560: the int view merged into Integrate(float) below (esc53) ----
 
 // 0x1AFF70 WalkMesh (mesh, pos, fn, ctx on the stack, ret 0x10): the real intersection.cpp body, from
 // playercarrumble.math001.cpp (esc678; the stand-in handed `pos` to an opaque call).
@@ -266,7 +266,7 @@ void CB3CollidingBody::CollectSurfaces()
 // 0x109EA0: real now (src/vehicle/playercarrumble.cpp, p563).
 // 0x109560 (float view): this=ECX, dt on the stack, ret 4, aligned frame.
 static volatile float g_s9560f;
-void CVehicleBaseView::Func_109560(float dt)    // the base's own virtual slot 0 (esc681)
+void CVehicleBaseView::Integrate(float dt)    // the base's own virtual slot 0 (esc681)
 {
     CONV_STACK(dt);
     ALIGN_NEED();
@@ -277,7 +277,7 @@ void CVehicleBaseView::Func_109560(float dt)    // the base's own virtual slot 0
 // 0x11D460: now defined in src/vehicle/playercarrumble.cpp (p544).
 // 0x11AEF0: real now (src/vehicle/playercarrumble.cpp, p563).
 // 0x126D40: this=ESI, part on the stack, ret 4, aligned frame.
-void CVehicle::Func_126D40(int part)
+void CVehicle::CollideHingedPartWithWorld(int part)
 {
     CONV_STACK(part);
     ALIGN_NEED();
@@ -287,7 +287,7 @@ void CVehicle::Func_126D40(int part)
     g_s += (int)this;
 }
 // 0x126520: car, part, dt on the stack, ret 0xC, aligned frame.
-void __stdcall Func_126520(CVehicle *car, int part, float dt)
+void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
 {
     CONV_STACK(car);
     CONV_STACK(part);
@@ -295,9 +295,9 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     ALIGN_NEED();
     g_clob((int)car + part + (int)dt);
 }
-PIN_FUNC(Func_126520);
+PIN_FUNC(UpdateHingedPart);
 // 0x18DA00: racer=ESI, aligned frame.
-void Func_18DA00(void *racer)
+void UpdateWobble(void *racer)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     ALIGN_NEED();
     g_clob(1);
@@ -307,7 +307,7 @@ void Func_18DA00(void *racer)
 }
 // 0x11FFA0 is real now (src/vehicle/playercarrumble.cpp, p236_veh).
 // 0x122830: this=ESI, two stack arguments, ret 8, aligned frame.
-bool CVehicle::Func_122830(const void *a, const void *b)
+bool CVehicle::BindModel(const void *a, const void *b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -380,7 +380,7 @@ void *volatile harness_keep_gather = (void *)&CarGatherContacts;   // pin (ECX);
 struct CRecordTable;
 static void __fastcall Sink10ED30(int a, int b) { g_s += a ^ b; }
 static void (__fastcall *volatile g_sink10ED30)(int, int) = Sink10ED30;
-void Func_10ED30(CRecordTable *table, CVehicle *car)
+void HandleCrashingVehicleWorldCollision(CRecordTable *table, CVehicle *car)
 {
     g_sink10ED30((int)table, (int)car);
 }

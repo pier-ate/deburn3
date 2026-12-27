@@ -116,7 +116,7 @@ void CB3ProfileMessageBoxComponent::Func_D0860(int textId, int a, int b, bool fl
 // Must stay a wrapper: a direct call from Func_D0890 changes the registers of WStrFormat (0x1B2FF0).
 static __forceinline int MsgBoxFillItems(CB3ProfileMessageBoxComponent *box, unsigned sel)
 {
-    return box->Func_D19F0(sel);
+    return box->FillItems(sel);
 }
 
 static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, bool flag, int index, float x);
@@ -173,7 +173,7 @@ static __forceinline void MsgBoxFontText(CFeSpriteDef *spr, CFont *font, const C
     *drawSlot = draw;
 }
 
-// The bodies of Func_D1830 (0xD1830) and Func_D1930 (0xD1930) once more, inline, for Func_D0890. Both must stand twice in
+// The bodies of Func_D1830 (0xD1830) and MoveBar (0xD1930) once more, inline, for Func_D0890. Both must stand twice in
 // this file: the functions can't call these helpers.
 static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, bool flag, int index, float x)
 {
@@ -268,7 +268,7 @@ bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int mode, const unsign
         }
     }
     if (Raw<char>(0x90) == 6)
-        Func_D2020(Raw<int>(0x68));
+        ShowSaveSlot(Raw<int>(0x68));
     Raw<CFeSpriteDef *>(0x4C) = 0;
     if (count > 0) {
         Raw<CFeSpriteDef *>(0x4C) = MsgBoxAlloc(parent, m_layer + 1);
@@ -321,7 +321,7 @@ void CB3ProfileMessageBoxComponent::Slot0(int arg)
             p.x = (320.0f - (1.0f - (v - start) * rate) * 400.0f) - spr->size.x * 0.5f;
             spr->pos = p;
         }
-        Func_D1930(t);
+        MoveBar(t);
         return;
     }
     case 5: {
@@ -336,7 +336,7 @@ void CB3ProfileMessageBoxComponent::Slot0(int arg)
             g_sfx.Func_141400();
             Raw<int>(0x50) = Raw<unsigned short>(0x0C);
             Func_D1830(true, Raw<int>(0x50), 320.0f);
-            Func_D1930(1.0f);
+            MoveBar(1.0f);
         }
         if (Raw<float>(0x64) < 0.0f)
             return;
@@ -384,7 +384,7 @@ void CB3ProfileMessageBoxComponent::Slot0(int arg)
                 Raw<CFeSpriteDef *>(0x38 + i * 4)->colour = c;
             }
         }
-        Func_D1930(t);
+        MoveBar(t);
         return;
     }
     default:
@@ -426,7 +426,7 @@ void CB3ProfileMessageBoxComponent::Release()
         Raw<void *>(0x48) = 0;
     }
     if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
     Raw<void *>(0x88) = 0;
     Raw<void *>(0x8C) = 0;
 }
@@ -435,7 +435,7 @@ void CB3ProfileMessageBoxComponent::Release()
 // The input step of the box for player `a`: up/down move the cursor (in mode 6 the statistics follow). Returns the answer:
 // 0 YES, 1 NO, 2 CONTINUE, 3 RETRY, 4 LOAD, 5 NEW (mode 4), 6 SAVE, 7 AUTOSAVE, 8 NEW (mode 5), 9..11 a save slot that is
 // not greyed, 12 back, 13 nothing yet. `b`: MenuAccept answers instead of MenuSelect.
-int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
+int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
 {
     char player = (char)a;
     if (!m_active || !Raw<char>(0x90))
@@ -500,7 +500,7 @@ int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
         return 13;
     }
     if (Raw<signed char>(0x90) == 6)
-        Func_D2020(cur);
+        ShowSaveSlot(cur);
     return 13;
 }
 
@@ -533,7 +533,7 @@ void CB3ProfileMessageBoxComponent::Func_D1830(bool flag, int index, float x)
 // FUNCTION: 0x000d1930
 // Puts the bar behind the selected item; `t` (0..1) goes from full width to the width of the label.
 // Must stay written out, though it is the body of MsgBoxSelBar.
-void CB3ProfileMessageBoxComponent::Func_D1930(float t)
+void CB3ProfileMessageBoxComponent::MoveBar(float t)
 {
     CFeSpriteDef *sel = Raw<CFeSpriteDef *>(0x38 + Raw<unsigned short>(0x0C) * 4);
     float x = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
@@ -551,13 +551,13 @@ static __forceinline void SetListPos(unsigned short *pos, int cur, int count)
     pos[0] = (unsigned short)cur;
 }
 
-// FUNCTION: 0x000d19f0 ?Func_D19F0@CB3ProfileMessageBoxComponent@@QAEHI@Z
+// FUNCTION: 0x000d19f0 ?FillItems@CB3ProfileMessageBoxComponent@@QAEHI@Z
 // Fills the item table (+0x10, 8 bytes per item) for the box's mode (+0x90): the button labels,
 // or, for the save-slot lists (mode 6), one entry per slot. Returns the item count (0 when the
 // widget has no mode); the initial selection `sel` is clamped to the item count and stored at +0x0C.
 // In mode 6 the cursor starts on the newest save; damaged slots are greyed, on the first screen (loading) empty ones too,
 // on the others (saving) empty ones that don't fit on the hard disk. The label must be formatted in every arm.
-int CB3ProfileMessageBoxComponent::Func_D19F0(unsigned sel)
+int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
 {
     CONV_STACK_THIS();
     int count = 1;
@@ -797,7 +797,7 @@ struct SStatLine
     unsigned char flag;
 };
 
-// The statistics table inside CB3ProfileMessageBoxComponent (+0xF8..+0x5E0), as Func_D2020 fills it.
+// The statistics table inside CB3ProfileMessageBoxComponent (+0xF8..+0x5E0), as ShowSaveSlot fills it.
 struct SStatTable
 {
     CVec2         maxSize;              // +0xF8 (-1 = unlimited)
@@ -821,7 +821,7 @@ struct SStatView
 };
 typedef char CheckLayout_SStatView[(int)&((SStatView *)0)->cells == 0x16C && (int)&((SStatView *)0)->text == 0x1F0 && (int)&((SStatView *)0)->m_5dc == 0x5DC ? 1 : -1];
 
-// These three must stay wrappers: direct calls from Func_D2020 change the registers of WStrFormat and IntToWStr.
+// These three must stay wrappers: direct calls from ShowSaveSlot change the registers of WStrFormat and IntToWStr.
 static __forceinline void FormatThreeNumbersW(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b,
                                               const unsigned *c)
 {
@@ -839,7 +839,7 @@ static __forceinline void MsgBoxDigits(UTF16 *p, unsigned n, UTF16 sep)
 }
 
 // Inline copies of CFeTexDict::Alloc (0x1C6850), CFeSpriteSetup::SetupPanelEx (0xFAD30) and CB3TableComponent::Func_ED090
-// (0xED090) for Func_D2020. The layer must be passed as a pointer.
+// (0xED090) for ShowSaveSlot. The layer must be passed as a pointer.
 static __forceinline CFeSpriteDef *AllocInline(int parent, CFeHeapLayer *layer)
 {
     CFeBlock *block = MsgBoxMoveBlock(&layer->blocks);
@@ -888,11 +888,11 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
 // Shows save slot `pos` below the list: for an empty or damaged slot, or one there is no room for, just a line that says so
 // (texts "Empty", "Unusable Burnout 3 Profile", "Not enough free blocks to save new profile"); otherwise the profile's
 // name, date of save, playing time, events unlocked and gold medals, in a table with a panel behind it.
-void CB3ProfileMessageBoxComponent::Func_D2020(int pos)
+void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
 {
     SPlainVec4 hidden = { 0.0f, 0.0f, 0.0f, 0.0f };
     if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
     // `rec` must be set after the call above (0xD206A)
     CVec4 selected;
     selected.v = g_feFade.m_selected.v;
@@ -1044,7 +1044,7 @@ void CB3ProfileMessageBoxComponent::Func_D2020(int pos)
     SPlainVec2 anchor = { 320.0f, D2020_CENTRE_Y };
     PanelBehindTable(g_widgetMgr.m_w49D0, false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
                      &Raw<char>(0xF8), true);
-    g_widgetMgr.m_w49D0.Func_ED6C0();
+    g_widgetMgr.m_w49D0.FitToText();
 }
 
 // The later of two used slots, the lower one on a tie.

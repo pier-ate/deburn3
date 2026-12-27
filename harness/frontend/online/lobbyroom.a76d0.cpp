@@ -49,8 +49,8 @@ int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
     m_blockUser = user;
     return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyBlockCallback, this));
 }
-// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
-void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_l76Sink[8] = value; g_l76Sink[9] = (int)this; g_l76Clob(); }
+// 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX, value=EAX, tail-called; calls out.
+void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_l76Sink[8] = value; g_l76Sink[9] = (int)this; g_l76Clob(); }
 // 0xD5AD0 CB3PromptsComponent::Release: this=ECX and kept; the real body is a loop that clobbers EAX/EDX.
 void CB3PromptsComponent::Release()
 {

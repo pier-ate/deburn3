@@ -60,7 +60,7 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
     return true;
 }
 // The game's 0xED6C0 never reads its stacked `this` (it works on g_widgetMgr's table directly; esc251, ddc).
-void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); g_lySink[7] = 1; g_lyClob(); }
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); g_lySink[7] = 1; g_lyClob(); }
 
 // The session's mode object: a vtable of slot stand-ins (this=ECX).
 static int __fastcall ModeSlot6(void *self) { g_lySink[0] += (int)self; g_lyClob(); return g_lySink[1]; }

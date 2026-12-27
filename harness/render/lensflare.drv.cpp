@@ -109,7 +109,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTexture *tex, int arg, void 
 
 // 0x17F9C9: view=ECX, sparksOn pushed (ret 4); virtual-free single caller 0x17F7E0 is MVP-only. p565 promoted draft.
 // The game calls it from CoronaFxDraw only (0x17F9C9); no driver call, so LTCG specialises it to that one site.
-void __fastcall Mvp_TrailHistory_38200(int view, int, bool sparksOn);
+void __fastcall BeginTrailParticles(int view, int, bool sparksOn);
 // D3D__DirtyFlags is address-taken in the full program: escaped, or LTCG keeps the inlined
 // SetTransform's flags in a register across the rep movsd (as in render/sparkpool's driver).
 extern "C" DWORD D3D__DirtyFlags;

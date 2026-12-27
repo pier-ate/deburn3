@@ -177,7 +177,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_stubSink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 
-// 0xE7EA0 Func_E7EA0 is now defined in src (matched there).
+// 0xE7EA0 SlideRowsIn is now defined in src (matched there).
 // 0x141F90 CSfxPlayer::Func_141F90: this=ESI, floats on the stack, ret 8.
 void CSfxPlayer::Func_141F90(float volume, float pitch)
 {
@@ -194,7 +194,7 @@ void CSfxPlayer::Func_141400()
     g_stubClob();
 }
 
-// 0xE84E0 Func_E84E0 is now defined in src (p486_fe).
+// 0xE84E0 UpdateStandings is now defined in src (p486_fe).
 // 0x141FF0 CSfxPlayer::Func_141FF0: this=ESI, tests a flag byte at +0x69, plays a cue (calls out), sets it.
 void CSfxPlayer::Func_141FF0()
 {

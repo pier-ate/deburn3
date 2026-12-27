@@ -42,7 +42,7 @@
 
 // The file's own constants, in the game's order.
 const float krDecelStart = 0.0f;
-const CgsID kEngineDecelId = 0x62072381C4000000ui64;  // looked up in the decel bank, 0x0039C0A0
+const CgsID kEngineDumpSound = 0x62072381C4000000ui64;  // looked up in the decel bank, 0x0039C0A0
 
 // FUNCTION: 0x0013e5b0
 // Loads the deceleration bank and forgets the sound that was playing.
@@ -52,7 +52,7 @@ bool CEngineDecel::Init(const char *name)
         m_bank = g_soundMgr.m_banks.Load(name, 0, 0x2000);
         if (!m_bank)
             return false;
-        m_sound = FindBankSound(m_bank, &kEngineDecelId, 0);
+        m_sound = FindBankSound(m_bank, &kEngineDumpSound, 0);
     }
     m_rpm = 0.0f;
     m_level = krDecelStart;

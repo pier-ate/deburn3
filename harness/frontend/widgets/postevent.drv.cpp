@@ -124,12 +124,12 @@ static __declspec(noinline) void ProviderE8B70(int type, float f, int flag)
 static __declspec(noinline) void ProviderE6B70()
 {
     ALIGN_PROVIDER();
-    Func_E6B70(&g_w500);
+    ShowTotalWins(&g_w500);
 }
 static __declspec(noinline) void ProviderE54F0()
 {
     ALIGN_PROVIDER();
-    g_w500.Func_E54F0();
+    g_w500.PrepareSeriesStandings();
 }
 static __declspec(noinline) void ProviderE4CF0(int begin, float f, float z)
 {
@@ -158,24 +158,24 @@ static __declspec(noinline) void ProviderE6200()
     ALIGN_PROVIDER();
     g_w500.Func_E6200();
 }
-bool Func_E6780(CB3PostEventComponent *w);
-bool Func_E59A0(CB3PostEventComponent *w);
+bool ShowRaceResults(CB3PostEventComponent *w);
+bool ShowResultStandings(CB3PostEventComponent *w);
 static __declspec(noinline) void ProviderE6780()
 {
     ALIGN_PROVIDER();
-    Func_E6780(&g_w500);
+    ShowRaceResults(&g_w500);
 }
 static __declspec(noinline) void ProviderE59A0()
 {
     ALIGN_PROVIDER();
-    Func_E59A0(&g_w500);
+    ShowResultStandings(&g_w500);
 }
 
 
 // The game calls 0xE84E0 from Slot0 (this in EDI); one noinline call site here.
 static __declspec(noinline) void CallE84E0(float f)
 {
-    g_w500.Func_E84E0(f);
+    g_w500.UpdateStandings(f);
 }
 static __declspec(noinline) void CallE7C40(float f)
 {
@@ -197,7 +197,7 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     g_feSink[3] = FeTextIdForType(type);
     g_feSink[4] = FeTextIdForFlag(flag);
     g_feSink[5] = FeTextIdForBit(flag);
-    g_w500.Func_E5390();
+    g_w500.PrepareRaceStats();
     g_w500.Func_E81C0(flag);
     ProviderE5B10(type, flag);
     g_w500.FadeTable();
@@ -215,7 +215,7 @@ void __stdcall Func_E9C50(CB3PostEventComponent *w);   // 0xE9C50 (w on the stac
 static __declspec(noinline) void CallE9C50() { Func_E9C50(&g_w500); }
 // The game's only caller of 0xE78B0 (0x76430) does not align for it, so 0xE6F60 below it realigns
 // (`and esp,-16`): call it outside the AlignedHelper chain.
-static __declspec(noinline) void CallE78B0(int type) { g_w500.Func_E78B0(type); }
+static __declspec(noinline) void CallE78B0(int type) { g_w500.PrepareSummary(type); }
 extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
 {
     CallE9C50();

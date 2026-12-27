@@ -83,6 +83,6 @@ extern "C" __declspec(dllexport) int HarnessEntry_online_002()
 {
     ALIGN_PROVIDER();               // 0x6D100 realigns (and esp,-8) and pads for this callee
     // 0x6D203: push 0x55DF90 (request); push 0x55E07C (screen); call
-    OpenOnlineScreen98E80(&g_screenOpen, g_screenMgrStorage);
+    PrepareGameCreatePage(&g_screenOpen, g_screenMgrStorage);
     return 0;
 }

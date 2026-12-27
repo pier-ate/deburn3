@@ -47,14 +47,14 @@ void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out)
 {
     CVec4 a, b, c, d, e, f, g, h;
     const SPartMeshVerts *m = (const SPartMeshVerts *)mesh;
-    probe->Func_130B40(&g_partProbeT[0], mesh, m->verts, 8, &a);
-    probe->Func_130B40(&g_partProbeT[1], mesh, m->verts, 8, &b);
-    probe->Func_130B40(&g_partProbeT[2], mesh, m->verts, 8, &c);
-    probe->Func_130B40(&g_partProbeT[3], mesh, m->verts, 8, &d);
-    probe->Func_130B40(&g_partProbeT[4], mesh, m->verts, 8, &e);
-    probe->Func_130B40(&g_partProbeT[5], mesh, m->verts, 8, &f);
-    probe->Func_130B40(&g_partProbeTZero, mesh, m->verts, 8, &g);
-    probe->Func_130B40(&g_partProbeT[6], mesh, m->verts, 8, &h);
+    probe->FindPointNearestTo(&g_partProbeT[0], mesh, m->verts, 8, &a);
+    probe->FindPointNearestTo(&g_partProbeT[1], mesh, m->verts, 8, &b);
+    probe->FindPointNearestTo(&g_partProbeT[2], mesh, m->verts, 8, &c);
+    probe->FindPointNearestTo(&g_partProbeT[3], mesh, m->verts, 8, &d);
+    probe->FindPointNearestTo(&g_partProbeT[4], mesh, m->verts, 8, &e);
+    probe->FindPointNearestTo(&g_partProbeT[5], mesh, m->verts, 8, &f);
+    probe->FindPointNearestTo(&g_partProbeTZero, mesh, m->verts, 8, &g);
+    probe->FindPointNearestTo(&g_partProbeT[6], mesh, m->verts, 8, &h);
     out[0] = b.y - a.y;
     out[1] = f.y - e.y;
     out[2] = d.y - c.y;
@@ -69,10 +69,10 @@ struct SPartMatrixSlot { float m[4][4]; };
 // must be a helper, and must take the row by reference
 static inline void CopyAnchorRow(CVec4 *dst, const CVec4 &row) { *dst = row; }
 
-// FUNCTION: 0x001318f0 ?Func_1318F0@SCarPartFx@@
+// FUNCTION: 0x001318f0 ?Prepare@SCarPartFx@@
 // Binds the effects object to a car definition: fits the part box extents from the model's mesh, takes the
 // two anchor rows from part matrices 2 and 3, then resets everything (0x12FEE0).
-bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
+bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
 {
     SPartMatrixSlot m2, m3;
     CONV_STACK(def_); CONV_STACK(damage_);
@@ -93,7 +93,7 @@ bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
     def = 0;
     model = 0;
     m_047 = 0;
-    ((CPartEffects *)this)->Func_12FEE0((CCarDef *)def_, (CCarDamage *)damage_);
+    ((CPartEffects *)this)->Reset((CCarDef *)def_, (CCarDamage *)damage_);
     return true;
 }
 #include "core/startvalue.h"

@@ -13,7 +13,7 @@
 #include "core/textbank.h"
 
 // 0xE78B0: this=ECX, mode=EAX.
-bool CB3PostEventComponent::Func_E78B0(int mode)
+bool CB3PostEventComponent::PrepareSummary(int mode)
 {
     g_ssSink[0] = mode;
     g_ssSink[1] = (int)this;
@@ -26,7 +26,7 @@ CB3EventPointsPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int mode)
 {
-    Func_76430(&g_screenMgr.m_s37E0, mode);     // 0x65145 (push mode; push 0x55CB70)
+    PrepareEventPointsPage(&g_screenMgr.m_s37E0, mode);     // 0x65145 (push mode; push 0x55CB70)
     CScreen *s = &g_screen;
     s->Slot0();
 }

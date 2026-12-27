@@ -158,7 +158,7 @@ float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/ne
 #include "vehicle/playercar.h"
 #include <math.h>
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/networkplayer.cpp)
-// Tuning values of the broken parts, beside g_crashWheelLever (0x3EBF84); read by Func_126D40 and Func_126520. Not
+// Tuning values of the broken parts, beside g_crashWheelLever (0x3EBF84); read by CollideHingedPartWithWorld and UpdateHingedPart. Not
 // const in the original.
 extern float g_crashPartBounce;         // 0x003EBF6C (.data, 0.7)
 extern float g_crashPartDrag;           // 0x003EBF70 (.data, 3.0)
@@ -168,7 +168,7 @@ extern float g_crashPartSpinKeep;       // 0x003EBF78 (.data, 0.98)
 // 0x000FF270 is CMatrix::Orthonormalise (core/matrix.h; src/net/networkplayer.cpp).
 extern CVec4F g_gravity4;               // 0x0040A8A0 (0, -20, 0, 0) (networkcarphysics.cpp)
 
-// Func_126520 must play the sound through this wrapper, or 0x14FC80 changes.
+// UpdateHingedPart must play the sound through this wrapper, or 0x14FC80 changes.
 static __forceinline void PartBangSound(const CVec4 *pos, float volume)
 {
     g_trackAudio.Func_14FC80(pos, volume);
@@ -180,13 +180,13 @@ extern float g_crashPartVelDamp;
 extern float g_crashPartSpinKeep;
 extern float g_crashWheelLever;
 
-// FUNCTION: 0x00125100 ?Func_125100@CSlotCar@@
+// FUNCTION: 0x00125100 ?FireAirRamWithDirection@CSlotCar@@
 // The crash kick of a car: an impulse dir * 10 * mass (+0x1F0) * scale at a body point picked by the flags
 // (8/4: the side box extents +0x1D0/+0x1E0 along -right; 0x21/0x42: front/back +0x1D8/+0x1E8 along fwd, scale
 // x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add the impulse to the force +0x110, otherwise only its
 // torque is applied (ApplyForce, then +0x110 restored). Sets the damage block's kick state (+0xCC4 -> +0xFF0,
 // +0xFFC time, +0x1015 |= 6 for flags without 0xE0) and plays the crash sound.
-void CSlotCar::Func_125100(int flags, float scale, void *dirp)
+void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
 {
     // Tuning values; must not be const, and must stand in front of the scale they multiply.
     static float g_crashKickScale = 10.0f;      // 0x0041A504
@@ -255,13 +255,13 @@ void CCarView::Func_125380(int flags, float b, int unused)
         else
             p += 0x10;
     }
-    ((CSlotCar *)this)->Func_125100(flags, b, p);
+    ((CSlotCar *)this)->FireAirRamWithDirection(flags, b, p);
 }
 
 // FUNCTION: 0x001253c0
 // Breaks all the parts of the types 0 to 6 and all the wheels. With arg they go to state 2 (broken, still hanging) at
 // once; without, the parts only get full wear.
-void CCarView::Func_1253C0(bool arg)
+void CCarView::DetachAll(bool arg)
 {
     for (int id = 0; id < 7; id++) {
         CPartLayout *layout = m_def->m_layout;
@@ -295,7 +295,7 @@ void CCarView::Func_1253C0(bool arg)
 // Gives the car collision planes of its own: a half ring of four triangles around point p, facing n, with the
 // half sizes q; Func_125790 is the box form. Each corner must be worked out in its own block with its own copies of the
 // factors, the corners must be one array, and 0.707 must be read as g_k3B1A20[0] each time.
-void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
+void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
 {
     CONV_STACK(p); CONV_STACK(n);
     SEnvPlanes *box = (SEnvPlanes *)this;
@@ -414,7 +414,7 @@ void __stdcall DetachPart(CCarEntity *car, int part)
 
 // FUNCTION: 0x00125ac0
 // Throws off all the car's loose pieces (kind 2), once.
-void CCarView::Func_125AC0()
+void CCarView::ReleasePayload()
 {
     if (!m_damage->m_1023 && m_damage->m_1024) {
         m_damage->m_1023 = 1;
@@ -439,12 +439,12 @@ void CB3VehiclePhysics::Arm(char value, int)
         if (g_flowRecords[0].m_1049 && value == g_flowRecords[0].m_slot) {
             FlowCounter(g_flowRecords[0])++;
             if (m_control != 1 && m_control != 2 && m_control != 3)
-                g_flowRecords[0].Func_164080((CFlowCar *)this);
+                g_flowRecords[0].AddCollidingBody((CFlowCar *)this);
         }
         if (g_flowRecords[1].m_1049 && m_armValue == g_flowRecords[1].m_slot) {
             FlowCounter(g_flowRecords[1])++;
             if (m_control != 1 && m_control != 2 && m_control != 3)
-                g_flowRecords[1].Func_164080((CFlowCar *)this);
+                g_flowRecords[1].AddCollidingBody((CFlowCar *)this);
         }
         m_116B = 0;
         m_116C = m_matrix->row[3].y;
@@ -465,7 +465,7 @@ void CB3VehiclePhysics::Reset()
             *p = m_CB0;
     }
     CPartEffects *fx = (CPartEffects *)((char *)m_damage + 0x300);
-    fx->Func_12FEE0(m_def, m_damage);
+    fx->Reset(m_def, m_damage);
     CTrailState *t = Trail();
     CopyTrailState(t, (CTrailState *)((char *)m_def->m_layout + 0x1060));
     char *b = (char *)this;
@@ -486,7 +486,7 @@ void CB3VehiclePhysics::Reset()
 
 // FUNCTION: 0x00125cf0
 // Whether the car's body (or, with `flag`, one of its wheels that is still on) touches a surface of type 0 to 0x20.
-bool CCarView::Func_125CF0(bool flag)
+bool CCarView::IsTouchingHorizontalSurface(bool flag)
 {
     char tmp2;
     {
@@ -557,7 +557,7 @@ bool __stdcall Func_125D70(CCarView *car, bool flag, float limit)
 // row). The front wheels (i < 2) use the car's matrix turned by the steering (+0x1164) and stiff constants; the rear
 // wheels the plain matrix and constants scaled by the speed.
 // The statement order, the reused locals, and the wheel read from the car at each use must stay.
-void Func_125E20(CVehicle *car)
+void UpdateCrashSteering(CVehicle *car)
 {
     char *c = (char *)car;
     SCrashWheels *cw = (SCrashWheels *)car;
@@ -662,14 +662,14 @@ void Func_125E20(CVehicle *car)
     }
 }
 
-// FUNCTION: 0x00126520 ?Func_126520@@
+// FUNCTION: 0x00126520 ?UpdateHingedPart@@
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
 // part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
 // drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
 // dropped; momentum kept at 98%; PartIntegrate; then the hinge angle is limited to [min(0, +0xB0), max(0, +0xB0)]
 // (a turn back past the limit, momentum * -0.7 and a bang sound for the player's car), the hinge position kept
 // and the basis rebuilt about the axis row from before the step.
-void __stdcall Func_126520(CVehicle *car, int part, float dt)
+void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
 {
     static const float kPartBangVolume = 100.0f;    // 0x003A2928; must be declared in the function
     char *c = (char *)car;

@@ -58,7 +58,7 @@ bool CB3GenericVSelectPage::Activate()
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krScreenWidth, false);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[m_titleId]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }

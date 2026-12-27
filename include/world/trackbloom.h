@@ -16,7 +16,7 @@ struct CTrackBloom
 
 #include "game/locks.h"
 
-// The three locks of the static data, one per mode, are g_statusTable.m_rec934 (0x3FA5F4), m_rec494 and m_rec174.
+// The three locks of the static data, one per mode, are g_memoryManager.m_rec934 (0x3FA5F4), m_rec494 and m_rec174.
 
 // 0x19B110 (bloom on the stack, ret 4): cancels the pending load, clears the record, marks the
 // lighting of the local owner as changed and drops the two registered values.

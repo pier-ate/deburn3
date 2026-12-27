@@ -60,7 +60,7 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
     g_feFade.m_phase = 2;
     Func_812A0(mode);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x103, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x103, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0D08.Func_C9F50();
     g_widgetMgr.m_w61C0.Func_BD180(0, 1, Mode(this), 1);
@@ -143,10 +143,10 @@ void CB3MyBurnoutRewardsHeadlinesPage::Func_81320(int index)
         flag = g_carousel.m_entries[index].flag;
     const unsigned short *text;
     if (flag) {
-        g_widgetMgr.m_w5D20.Func_D6320(0, index, 0, Mode(this));
+        g_widgetMgr.m_w5D20.ShowReward(0, index, 0, Mode(this));
         text = ModeTextOn(index, Mode(this));
     } else {
-        g_widgetMgr.m_w5D20.Func_D6320(0, index, 1, Mode(this));
+        g_widgetMgr.m_w5D20.ShowReward(0, index, 1, Mode(this));
         text = ModeTextOff(index, Mode(this), &g_widgetMgr.m_w5D20);
     }
     g_widgetMgr.m_w0D08.SetText(text, 1, 0, krPopupTop);

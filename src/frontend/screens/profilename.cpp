@@ -55,15 +55,15 @@ bool CB3MyBurnoutProfileRenamePage::Show()
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x194]);
     g_widgetMgr.m_w0F40.Func_CD7F0();
-    g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+    g_widgetMgr.m_w0F40.Show(true, 0);
     g_widgetMgr.m_w0F40.m_3208 = 0x27E;
-    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,
+    g_widgetMgr.m_w0F40.SetupKeys(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,
                                     g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
     g_widgetMgr.m_w0F40.SetText(g_profile->name, true);
     g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 9;
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0xF);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 0xF);
     return true;
 }
 
@@ -75,20 +75,20 @@ void CB3MyBurnoutProfileRenamePage::Slot0()
     if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuLeft(0)) {
-        g_widgetMgr.m_w0F40.Func_CE080();
+        g_widgetMgr.m_w0F40.SelectNextLeft();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuRight(0)) {
-        g_widgetMgr.m_w0F40.Func_CE140();
+        g_widgetMgr.m_w0F40.SelectNextRight();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
-        g_widgetMgr.m_w0F40.Func_CE200();
+        g_widgetMgr.m_w0F40.SelectNextUp();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuDown(0)) {
-        g_widgetMgr.m_w0F40.Func_CE250();
+        g_widgetMgr.m_w0F40.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
         CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
-        w.Func_CF2E0(w.m_page);
+        w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed12(0)) {
         g_widgetMgr.m_w0F40.Func_CDF80();
@@ -124,14 +124,14 @@ void CB3MyBurnoutProfileRenamePage::Slot0()
         }
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
-            Func_7EF80();
+            OnKeyboardCancel();
         }
     }
 }
 
 // FUNCTION: 0x0007ee90
 // Stores the typed name (when there is one) in the profile, hides the keyboard and leaves the screen.
-void CB3MyBurnoutProfileRenamePage::Func_7EE90()
+void CB3MyBurnoutProfileRenamePage::OnKeyboardDone()
 {
     unsigned length = 0;
     while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
@@ -140,7 +140,7 @@ void CB3MyBurnoutProfileRenamePage::Func_7EE90()
         return;
     WStrNCpy(g_profile->name, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), 9);
     PlayFeStartSound();
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_widgetMgr.m_w0F40.Show(false, 0);
     g_feFade.m_result = 3;
     g_feFade.m_phase = 3;
     g_feFade.m_startFlag = false;
@@ -150,10 +150,10 @@ void CB3MyBurnoutProfileRenamePage::Func_7EE90()
 
 // FUNCTION: 0x0007ef80
 // Backs out of the name entry: the back cue, the keyboard hidden, the screen left.
-void CB3MyBurnoutProfileRenamePage::Func_7EF80()
+void CB3MyBurnoutProfileRenamePage::OnKeyboardCancel()
 {
     PlayFeBackSound();
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_widgetMgr.m_w0F40.Show(false, 0);
     g_feFade.m_result = 3;
     g_feFade.m_phase = 3;
     g_feFade.m_startFlag = false;

@@ -326,14 +326,14 @@ struct CRumbleCarView
 // This file must start a crash (0x10DCA0) through this wrapper, or 0x10DCA0 and 0x10DD20 change.
 static __forceinline void CrashStartRacer(void *car, int slot, int zeroB, int zeroA)
 {
-    Func_10DCA0(g_64ACE8, (CSlotCar *)car, slot, zeroB, zeroA);
+    StartCrashOfRaceCar(g_64ACE8, (CSlotCar *)car, slot, zeroB, zeroA);
 }
 
 // The followed racer as the race progress block (racer +0x10D0) reaches it: +0xC8 of the block = racer +0x1198.
 struct CRaceProgressMarkView { char pad[0x1198 - 0x10D0]; CRacerMark *m_followed; };
 
 struct CImpulseBody;
-float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
+float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 
 // The player car's physics step. Many fields are reached by their offset (CarAt). The per-wheel record is 0xC0 bytes
 // from +0x820 (+0x820 world position, +0x830 contact point, +0x840 contact normal, +0x850/+0x860 the previous two,
@@ -548,7 +548,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     for (int i = 0; i < CarAt<signed char>(D->m_owner->m_40, 0xC); i++)
         D->m_160[i] = D->m_pose->m_f90[i];
     if (D->m_17c > 5.0f)
-        D->Func_12C670(D->m_17c);
+        D->WearByHit(D->m_17c);
     CVec4 *hd = (CVec4 *)D->m_150;
     if (D->Func_12E450()) {
         CarAt<float>(D, 0x17C) = CarAt<float>(D, 0x24) * D->m_17c;
@@ -606,7 +606,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     zAxis.x = 0.0f;
     zAxis.y = 0.0f;
     zAxis.z = 1.0f;
-    CVec4 imp[6];                       // one per wheel, up to six (see Func_1239C0)
+    CVec4 imp[6];                       // one per wheel, up to six (see CollideWheels)
     CVec4 lp;                           // the wheel mount, lifted to the spring's top (both loops)
     CMatrix t;                          // the wheel model's scale (last loop)
     if (m_numWheels <= 0)
@@ -681,7 +681,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 CVec4 v;
                 v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
                 // The impulse is along the car's up axis, not the wheel's contact normal.
-                float j = Func_106720((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
+                float j = ContactImpulse((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
                 if (j > 0.0f) {
                     N[0x94] = 1;
                     hits++;
@@ -936,7 +936,7 @@ void ResetPeerStates(CNetSession *session)
 // FUNCTION: 0x00117730
 void CVehicle::ResetNetState()
 {
-    Func_122500(this);
+    ConstructVehiclePhysics(this);
     int lead = g_netStampLead8;
     ((char *)this)[0x1169] = 4;
     ((char *)this)[0x116A] = 4;
@@ -1001,7 +1001,7 @@ void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
     if (CarAt<char>(CarAt<char *>(c, 0x1580), 0x27D8))
         ((CAICarSlots *)car)->Update(arg);
     else
-        ((CCarSlot9Base *)car)->CCarSlot9Base::Func_11BE50(arg);
+        ((CCarSlot9Base *)car)->CCarSlot9Base::StepPhysics(arg);
     ((CMvpCarSlots *)car)->S7();
     for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
         const char *w = c + 0x8D2 + i * 0xC0;
@@ -1075,7 +1075,7 @@ void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
 // Slot 9: reads the player's pad while the player drives: pedals, steering and buttons; starts the boost; lets the
 // player crash the car on purpose where that is allowed (+0x4AC2); packs the controls into the racer's three bytes for
 // the network; and sets how strong the boost is. An AI-driven car takes the AI's controls instead.
-void CVehicle::Func_117F90()
+void CVehicle::GetDrivingControls()
 {
     CRumbleCarView *c = (CRumbleCarView *)this;
     CRacerInputView *r = c->m_racerIn;
@@ -1130,16 +1130,16 @@ void CVehicle::Func_117F90()
     if (c->m_4AC2) {
         if (c->m_13FC & 4) {
             CrashStartRacer(this, ri->m_19BC, 0, 0);
-            ((CSlotCar *)this)->Func_125100(9, 0.6f, (char *)m_matrix + 0x10);
+            ((CSlotCar *)this)->FireAirRamWithDirection(9, 0.6f, (char *)m_matrix + 0x10);
         } else if (c->m_13FC & 0x10) {
             CrashStartRacer(this, ri->m_19BC, 0, 0);
-            ((CSlotCar *)this)->Func_125100(5, 0.6f, (char *)m_matrix + 0x10);
+            ((CSlotCar *)this)->FireAirRamWithDirection(5, 0.6f, (char *)m_matrix + 0x10);
         } else if (c->m_13FC & 1) {
             CrashStartRacer(this, ri->m_19BC, 0, 0);
-            ((CSlotCar *)this)->Func_125100(10, 0.6f, (char *)m_matrix + 0x10);
+            ((CSlotCar *)this)->FireAirRamWithDirection(10, 0.6f, (char *)m_matrix + 0x10);
         } else if (c->m_13FC & 2) {
             CrashStartRacer(this, ri->m_19BC, 0, 0);
-            ((CSlotCar *)this)->Func_125100(6, 0.6f, (char *)m_matrix + 0x10);
+            ((CSlotCar *)this)->FireAirRamWithDirection(6, 0.6f, (char *)m_matrix + 0x10);
         }
     }
     if (c->m_13FC & 8)
@@ -1393,10 +1393,10 @@ void CVehicle::MarkRacerFlag()
 
 // FUNCTION: 0x00118e30
 // Slot 2: a crash starts.
-void CVehicle::Func_118E30(int a, int b)
+void CVehicle::StartCrashingPlayer(int a, int b)
 {
     *(CCarSimState *)m_3A80 = *(CCarSimState *)m_partState;     // 0x118E60: save the simulation state
-    Func_11FC60(a, b);
+    StartCrashing(a, b);
 }
 
 // FUNCTION: 0x00118e60 ??4CCarSimState@@QAEAAU0@ABU0@@Z
@@ -1512,10 +1512,10 @@ CCarStateBlock &CCarStateBlock::operator=(const CCarStateBlock &o)
 // FUNCTION: 0x00119c00
 // Slot 3: the car drives on after a crash: undoes the crash state (0x11FE90), puts the game's speed and the music back
 // to normal and restores the damage saved by 0x118E30. Wheels that were gone (state 3) become state 4.
-void CVehicle::Func_119C00()
+void CVehicle::StopCrashingPlayer()
 {
     if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE)) {
-        Func_11FE90();
+        StopCrashing();
         g_60EA24 = 1;
         void *ps = CarAt<void *>(this, 0xCC4);
         char *sub = &CarAt<char>(this, 0x3A80);
@@ -1554,9 +1554,9 @@ void CVehicle::Func_119C90()
 
 // The local player's car: its virtual functions, written out (vehicle/cartables.h).
 extern const SLocalCarTable g_vtLocalCar = {                                        // 0x003B1160
-    CAR_FREE(Mvp_PlayerCarUpdate_117870), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::Func_118E30), CAR_SLOT(CVehicle::Func_119C00),
+    CAR_FREE(Mvp_PlayerCarUpdate_117870), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashingPlayer), CAR_SLOT(CVehicle::StopCrashingPlayer),
     CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0), CAR_SLOT(CVehicle::InitRacerSlot),
-    CAR_SLOT(CVehicle::MarkRacerFlag), CAR_SLOT(CVehicle::Func_119D60), CAR_SLOT(CVehicle::Func_117F90) };
+    CAR_SLOT(CVehicle::MarkRacerFlag), CAR_SLOT(CVehicle::Func_119D60), CAR_SLOT(CVehicle::GetDrivingControls) };
 
 // FUNCTION: 0x00119d60 ?Func_119D60@CVehicle@@QAEXH@Z
 // Slot 8: the wreck blows up (probably the Crashbreaker). Hits the car with a 'bump' impulse (0x10),
@@ -1575,7 +1575,7 @@ void CVehicle::Func_119D60(int arg)
         up.x = 0.0f;
         up.y = 1.0f;
         up.z = 0.0f;
-        ((CSlotCar *)this)->Func_125100(0x10, amount * 2.0f, &up);
+        ((CSlotCar *)this)->FireAirRamWithDirection(0x10, amount * 2.0f, &up);
     }
     unsigned t = (unsigned)(g_worldTime * 300.0f);
     g_random478A40.a = ~t;
@@ -1591,7 +1591,7 @@ void CVehicle::Func_119D60(int arg)
         if (flags & 0x60) {
             dv = kPartAxisX.v;
         }
-        ((CSlotCar *)this)->Func_125100(flags, amount, &CVec4(dv));
+        ((CSlotCar *)this)->FireAirRamWithDirection(flags, amount, &CVec4(dv));
     }
     {
         ((CStateMachine *)((char *)g_playerFlows + player * sizeof (CB3PlayerCameraManager)))->Notify(6, 0);

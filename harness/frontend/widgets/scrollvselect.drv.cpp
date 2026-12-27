@@ -78,7 +78,7 @@ __declspec(noinline) void CallRow(int row)
 {
     CVec2 al(1.0f, 2.0f);
     g_alignedPtr588 = &al;
-    g_w588.Func_E3140(row);
+    g_w588.LayoutLabel(row);
 }
 // 0xE33B0 Slot0 (this=ECX, dt on the stack): reached through the vtable only; called from an unaligned helper.
 __declspec(noinline) void CallSlot0(float dt)
@@ -98,7 +98,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CallSetup();
     g_w588.Init();
     CallMoveBar(1.0f);
-    g_w588.Func_E3980();
+    g_w588.DoRelease();
     CallRow(g_sink588[1]);
     CallSlot0(1.0f);
 }

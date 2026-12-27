@@ -90,7 +90,7 @@ static __forceinline CVec4 White()
 // The titles of the two text columns (+0xDA0, 0x50 apart). Not a member yet, because the end of the last one overlaps
 // m_nameA. Must stay a macro.
 #define HeaderText(w, k) (((SBuddyRowText *)((char *)(w) + 0xDA0))[k])
-// Sets a node back to the origin, size 1, white. Func_BAB00 must do it twice, for the local and for m_root.
+// Sets a node back to the origin, size 1, white. Prepare must do it twice, for the local and for m_root.
 static inline void ResetSprite(CFeSpriteDef *s)
 {
     s->pos.x = 0.0f;
@@ -111,7 +111,7 @@ static __forceinline void SetBuddyIconAt(CB3BuddyDisplayComponent *w, int i, int
         w->m_icons[i - w->m_scroll].pivot = CVec2(0.0f, 0.5f);
     w->m_icons[i - w->m_scroll].texture = CarSlotIcon(icon);
 }
-// WStrCmp (0x1B3150), inline, with the same results. Func_BBB90 needs it in this form: a do-while loop that steps `a` and
+// WStrCmp (0x1B3150), inline, with the same results. RefreshPage needs it in this form: a do-while loop that steps `a` and
 // reaches `b` by its distance.
 static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 {
@@ -142,12 +142,12 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
     return 1;
 }
 
-// FUNCTION: 0x000bab00 ?Func_BAB00@CB3BuddyDisplayComponent@@QAE_NH@Z
+// FUNCTION: 0x000bab00 ?Prepare@CB3BuddyDisplayComponent@@QAE_NH@Z
 // Opens the list. `arg` is memory from the caller for the texts: per row 100 characters for the state and 16 for the name.
 // Makes the panel and a table of a title row and nine rows with four columns (picture, loudspeaker, name, state; cells are
 // drawn by 0x1C3750 and 0x1C4750, pictures by 0x1C4A00) and fills in the first page. m_nameA holds the states, m_nameB the
 // names. The members of a row must be reached by their full path, without pointers or references.
-bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
+bool CB3BuddyDisplayComponent::Prepare(int arg)
 {
     m_active = true;
     m_0B = false;
@@ -317,7 +317,7 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     }
     m_online = -1;
     if (g_buddyClient.m_connected)
-        Func_BBB90(false);
+        RefreshPage(false);
     else
         FeSpriteFunc_1C4A60(m_E6C);
     i = m_scroll;
@@ -347,7 +347,7 @@ void CB3BuddyDisplayComponent::Slot0(int arg)
     bool kicked = g_buddyClient.m_kicked;
     g_buddyClient.m_kicked = false;
     if (kicked)
-        Func_BBB90(false);
+        RefreshPage(false);
     bool newMsg = false;
     for (int i = m_scroll; i < BuddyApiRosterCount(g_buddyClient.m_ref); i++) {
         if (i >= m_scroll + 9)
@@ -498,11 +498,11 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
     return text[0] ? 0 : 0x11;
 }
 
-// FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z
+// FUNCTION: 0x000bbb90 ?RefreshPage@CB3BuddyDisplayComponent@@QAEX_N@Z
 // Fills the page anew: name, text and colour of the nine visible friends, one sound when a friend has come online and another
 // when one has gone, and the cursor. With `keepCursor` false the cursor follows the friend it was on, by name. `i - m_scroll`
 // must be written out at every use, and the order of the tests must stay.
-void CB3BuddyDisplayComponent::Func_BBB90(bool keepCursor)
+void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
 {
     int newPos = m_list.pos;
     UTF16 saved[16];
@@ -625,7 +625,7 @@ void CB3BuddyDisplayComponent::Func_BBB90(bool keepCursor)
 
 // FUNCTION: 0x000bc2f0
 // Moves the cursor with up / down, and the page at its ends. Returns true when something has moved.
-bool CB3BuddyDisplayComponent::Func_BC2F0()
+bool CB3BuddyDisplayComponent::UpdateCursor()
 {
     if (!m_E84 || !m_E7C)
         return false;
@@ -637,7 +637,7 @@ bool CB3BuddyDisplayComponent::Func_BC2F0()
             g_sfx.Func_141400();
         } else if (m_scroll > 0) {
             m_scroll--;
-            Func_BBB90(true);
+            RefreshPage(true);
             Func_BC3E0();
             g_sfx.Func_141400();
             return true;
@@ -650,7 +650,7 @@ bool CB3BuddyDisplayComponent::Func_BC2F0()
             int count = BuddyApiRosterCount(g_buddyClient.m_ref);
             if (m_list.pos < count - m_scroll - 1) {
                 m_scroll++;
-                Func_BBB90(true);
+                RefreshPage(true);
                 Func_BC3E0();
                 g_sfx.Func_141400();
                 return true;
@@ -659,7 +659,7 @@ bool CB3BuddyDisplayComponent::Func_BC2F0()
     }
     if (old == m_list.pos)
         return false;
-    Func_BBB90(false);
+    RefreshPage(false);
     return true;
 }
 
@@ -684,7 +684,7 @@ void CB3BuddyDisplayComponent::Func_BC3E0()
 
 // FUNCTION: 0x000bc490
 // Copies the name of the chosen friend into `out` (CBuddyClient::GetBuddyName, inline); false if there is none.
-bool CB3BuddyDisplayComponent::Func_BC490(char *out)
+bool CB3BuddyDisplayComponent::GetSelectedName(char *out)
 {
     int index = m_list.pos + m_scroll;
     int err;

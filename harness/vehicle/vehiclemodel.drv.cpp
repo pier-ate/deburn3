@@ -76,12 +76,12 @@ const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
 CVec4 g_vecOrigin;                      // 0x004A1F70
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile harness_escape3[] = { g_loadQueueStorage, g_statusTable.m_rec8e4, g_statusTable.m_rec424, g_statusTable.m_rec104, g_roadSegs };
+void *volatile harness_escape3[] = { g_loadQueueStorage, g_memoryManager.m_rec8e4, g_memoryManager.m_rec424, g_memoryManager.m_rec104, g_roadSegs };
 // 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
 bool CLoadQueue::Cancel(int id)
 {
@@ -93,7 +93,7 @@ bool CLoadQueue::Cancel(int id)
     return m_finished;
 }
 // 0x12FEE0: this=EAX, two stack arguments, ret 8.
-void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
+void CPartEffects::Reset(CCarDef *def, CCarDamage *damage)
 {
     CONV_STACK(def); CONV_STACK(damage);
     g_sink = (int)this;
@@ -101,7 +101,7 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
 }
 // 0x18D0E0 is defined by src/vehicle/vehiclemodel.cpp (p349_vehi) as CB3RaceCar::Slot0: virtual, no pin (esc680).
 // 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.
-void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': was distinct from the 0x18C940 stand-in (ICF; the real body since esc500)
+void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': was distinct from the 0x18C940 stand-in (ICF; the real body since esc500)
 // 0x18E2F0 CRoadSeg::FindFreeRoadNode: unpinned (esc293), LTCG-custom node=ECX, this=EDX + 4 stack dwords.
 // 0x18DD20 needs no pin: it is CB3RaceCar::Slot2, virtual (esc56).
 
@@ -124,10 +124,10 @@ char g_soundMgrStorage[0x6B70];
 void CAIPlanner::Reset() { g_sink = m_170; g_fp(); }
 // 0x17A8B0 (fx=EAX)
 struct CModelFx;
-void Func_17A8B0(CModelFx *fx) { g_sink = (int)fx; g_fp(); }
+void ResetCrashCombo(CModelFx *fx) { g_sink = (int)fx; g_fp(); }
 // 0x1706A0 (this=ECX, flag in AL): CB3AICar::Slot0 stand-in above.
 // 0x10A960 (car=EAX; a leaf that touches ECX, XMM0, XMM1)
-void Func_10A960(CPlayerCar *car)
+void StopImmediately(CPlayerCar *car)
 {
     car->m_D0 = CVec4(_mm_setzero_ps());
     car->m_E0 = CVec4(_mm_setzero_ps());
@@ -136,7 +136,7 @@ void Func_10A960(CPlayerCar *car)
 }
 // 0x104840 (car=EDX): the real header inline (vehicle/playercar.h), an out-of-line COMDAT (esc227).
 // 0x1986A0 (this=ESI, reason on the stack, ret 4)
-void CRaceProgress::Func_1986A0(int reason)
+void CRaceProgress::SetFinished(int reason)
 {
     CONV_STACK(reason);
     g_fp();
@@ -157,7 +157,7 @@ extern "C" char g_carMgrStorage[0xE6C90];
 char g_carMgrStorage[0xE6C90];
 #pragma comment(linker, "/alternatename:?g_carMgr@@3UCCarMgr@@A=_g_carMgrStorage")
 // 0x17AF50 (fx=EDI)
-void Func_17AF50(char *fx)
+void UpdateCrashCombo(char *fx)
 {
     int t = g_sink;
     g_fp();
@@ -167,7 +167,7 @@ void Func_17AF50(char *fx)
 }
 // 0x18C940: the real body (src, compiled everywhere since esc500).
 // 0x11F890 (a, b on the stack, this=EDI, ret 8)
-bool CVehicle::Func_11F890(bool a, int b)
+bool CVehicle::ResetOnTrack(bool a, int b)
 {
     CONV_STACK(a); CONV_STACK(b);
     ALIGN_NEED();
@@ -180,7 +180,7 @@ bool CVehicle::Func_11F890(bool a, int b)
 }
 // 0x1711B0 (this=ECX)
 #include "common/leafclob.h"
-void CB3AICar::Func_1711B0() { g_sink = g_sink >> (int)this; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
+void CB3AICar::UpdateAICheckpoint() { g_sink = g_sink >> (int)this; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
 CB3NetworkCar g_c;
 void *volatile harness_escape2[] = { &g_c, &g_slotCars, &g_streamPool, &g_worldStreams, g_trackerStorage, g_feLoaderStorage, g_soundMgrStorage };
 
@@ -193,7 +193,7 @@ static int g_ints[4];
 // esc10: the CVec4 results are taken in their own helper so HarnessEntry stays unaligned; an aligned HarnessEntry
 // re-homes IsRoadPlaceFree's EBX id on the stack (R7a/R7d).
 // Retire (0x18E050) is the reverse case: the game re-homes its EBX reason on the stack, so it is called from here.
-void __stdcall Func_18E3E0(CB3PlayerCar *self);   // 0x18E3E0 (ret 4)
+void __stdcall RepositionCarInLane(CB3PlayerCar *self);   // 0x18E3E0 (ret 4)
 static __declspec(noinline) void Slot5Calls(CB3PlayerCar *a, CB3AICar *b, CRacer *r, int id)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     g_out = a->Slot5();
@@ -229,8 +229,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, 
     a->Slot1();
     c->Slot0();
     c->Slot1();
-    Func_18E3E0(a);
-    Func_18DA00(r);
+    RepositionCarInLane(a);
+    UpdateWobble(r);
     CRoadSeg *os;
     unsigned short on;
     g_sink = g_roadSegs->FindFreeRoadNode((unsigned short)id, r, flag, &os, &on);

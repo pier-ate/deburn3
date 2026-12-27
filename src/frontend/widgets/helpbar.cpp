@@ -604,12 +604,12 @@ bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned 
         CVec2 pos(45.0f, krHelpBarBaseY);
         ((CFeSprite *)m_sprites[0])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krHelpTextStretch, text, 1, FLT_MAX);
     }
-    Func_CA700(0, false);
+    SetAmount(0, false);
     if (two) {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(krMenuPageRightEdge - 120.0f, krHelpBarBaseY);
         ((CFeSprite *)m_sprites[3])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krHelpTextStretch, text2, 1, FLT_MAX);
-        Func_CA700(0, true);
+        SetAmount(0, true);
     }
     for (int i = 0; i < 2; i++) {
         Raw<float>(0x54 + i * 4) = -1.0f;
@@ -630,7 +630,7 @@ static CVec2 s_pivotRight(1.0f, 0.5f);  // 0x407310
 // FUNCTION: 0x000ca700
 // Sets an amount of money (`pos`): behind the left label or, with `last`, before the right one. The amount pulses, and
 // the counting sound starts if it is not running.
-void CB3HelpBarComponent::Func_CA700(int pos, bool last)
+void CB3HelpBarComponent::SetAmount(int pos, bool last)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);

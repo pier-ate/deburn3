@@ -89,22 +89,22 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x109, 3);
         return true;
     }
     ResetProfile(g_profile);
     view->state = 0x11;
     if (g_widgetMgr.m_w68F0.m_active)
         g_widgetMgr.m_w68F0.Release();
-    g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+    g_widgetMgr.m_w0F40.Show(true, 0);
     g_widgetMgr.m_w0F40.m_3208 = 0x27E;
-    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,    // m_19 must come first
+    g_widgetMgr.m_w0F40.SetupKeys(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,    // m_19 must come first
                                     g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
     g_widgetMgr.m_w0F40.SetText(g_profile->name, true);
     g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 9;
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x104, 0xF);
+    g_widgetMgr.m_w0D80.Prepare(0x104, 0xF);
     return true;
 }
 void HideHintWidget();                  // 0x00080270 (screens/saveprofile)
@@ -118,13 +118,13 @@ static __forceinline void FeProfileShowKeyboard(int &state)
     state = 0x11;
     if (g_widgetMgr.m_w68F0.m_active)
         g_widgetMgr.m_w68F0.Release();
-    kb.Func_CDDD0(true, 0);
-    kb.Func_D0120(0x27E);
+    kb.Show(true, 0);
+    kb.SetAllowableCharacters(0x27E);
     kb.SetText(g_profile->name, true);
     kb.Raw<int>(0x320C) = 9;
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x104, 0xF);
+    g_widgetMgr.m_w0D80.Prepare(0x104, 0xF);
 }
 
 // Moves the screen to a new state with its timer cleared and opens that state's prompt.
@@ -153,27 +153,27 @@ void CB3MyBurnoutProfileCreateNewPage::Slot0()
     CB3OnScreenKeyboardComponent &kb = g_widgetMgr.m_w0F40;
     if (state == 0x11) {
         if (g_game.input.MenuLeft(0)) {
-            kb.Func_CE080();
+            kb.SelectNextLeft();
             g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
             return;
         }
         if (g_game.input.MenuRight(0)) {
-            kb.Func_CE140();
+            kb.SelectNextRight();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuUp(0)) {
-            kb.Func_CE200();
+            kb.SelectNextUp();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuDown(0)) {
-            kb.Func_CE250();
+            kb.SelectNextDown();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            kb.Func_CF2E0(kb.m_page);
+            kb.PressKey(kb.m_page);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -215,7 +215,7 @@ void CB3MyBurnoutProfileCreateNewPage::Slot0()
         return;
     }
 
-    switch (g_widgetMgr.m_w68F0.Func_D1660(0, true)) {
+    switch (g_widgetMgr.m_w68F0.GetAnswer(0, true)) {
     case 12:                            // B
         switch (state) {
         case 1:
@@ -234,7 +234,7 @@ void CB3MyBurnoutProfileCreateNewPage::Slot0()
             g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x109, 3);
             g_sfx.Func_141480();
             break;
         case 16:                        // the same block again: must stay a second copy
@@ -244,7 +244,7 @@ void CB3MyBurnoutProfileCreateNewPage::Slot0()
             g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x109, 3);
             g_sfx.Func_141480();
             break;
         case 10:
@@ -427,7 +427,7 @@ void CB3MyBurnoutProfileCreateNewPage::Slot1()
 
 void ShowPrompt6Off();                  // 0x00080170 (screens/saveprofile)
 
-#define PROFILE_PROMPT(IDX)     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_w0D80.m_active)         g_widgetMgr.m_w0D80.Release();     g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);     return;
+#define PROFILE_PROMPT(IDX)     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_w0D80.m_active)         g_widgetMgr.m_w0D80.Release();     g_widgetMgr.m_w0D80.Prepare(0x109, 3);     return;
 // FUNCTION: 0x0007d8b0
 // Shows the message box and the button help for one of the 16 modes.
 __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen)
@@ -457,7 +457,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
         g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x22EC / 4], 0, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
         *((char *)&g_menuFlow + 0x4D1) = 0;
         *((char *)&g_menuFlow + 0x4D2) = 0;
         return;
@@ -466,7 +466,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
     case 12:
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
         return;
     case 8:
         PROFILE_PROMPT(0x22F8 / 4)
@@ -477,26 +477,26 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(const unsigned short **)((char *)screen + 0xC), 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x109, 3);
         return;
     case 14:
         g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x220 / 4], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
         if (state == 0x12)
-            g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x105, 3);
         else
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x109, 3);
         return;
     case 15:
         g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x22E0 / 4], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
         if (state == 0x12) {
-            g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x105, 3);
             return;
         }
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x109, 3);
         return;
     default:
         return;
@@ -543,7 +543,7 @@ void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
             g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(UTF16 **)((char *)screen + 0xC), 1, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x109, 3);
             break;
         }
         case 0x3A:
@@ -553,9 +553,9 @@ void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
             if (state == 0x12)
-                g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+                g_widgetMgr.m_w0D80.Prepare(0x105, 3);
             else
-                g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+                g_widgetMgr.m_w0D80.Prepare(0x109, 3);
             state = mode;
             break;
         case 0x33:

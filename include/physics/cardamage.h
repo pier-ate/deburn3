@@ -155,7 +155,7 @@ struct SCarPartFx
     int             m_18c;              // +0x18C
     // 0x1318F0 (physics/partdamage; this=EAX, def and damage on the stack, ret 8): bind to the definition's model,
     // fit the part box extents and anchor rows, then Reset (0x12FEE0). Returns true.
-    bool Func_1318F0(SCarDefinition *def, SCarDamage *damage);
+    bool Prepare(SCarDefinition *def, SCarDamage *damage);
 };
 CARDAMAGE_OFFSET_CHECK(SCarPartFx, def, 0x10);
 CARDAMAGE_OFFSET_CHECK(SCarPartFx, hits, 0x80);

@@ -54,10 +54,10 @@ static inline void SetPadMenuBody(SMenuBody *b, int style)
     b->kind = 4;
 }
 
-// FUNCTION: 0x00082FC0 ?Func_82FC0@CB3MyBurnoutSettingsControllerPage@@QAE_N_N@Z
+// FUNCTION: 0x00082FC0 ?Prepare@CB3MyBurnoutSettingsControllerPage@@QAE_N_N@Z
 // Shows the vibration settings. x = in game: one menu entry for the pad of the local player;
 // otherwise four entries, one per player. Both callers ignore the result.
-bool CB3MyBurnoutSettingsControllerPage::Func_82FC0(bool x)
+bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
 {
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
@@ -103,7 +103,7 @@ bool CB3MyBurnoutSettingsControllerPage::Func_82FC0(bool x)
         header->columns = 4;
     }
     header->count = 0;
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, body);
 #undef body
     if (x) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
@@ -124,7 +124,7 @@ bool CB3MyBurnoutSettingsControllerPage::Func_82FC0(bool x)
         fader.m_68 = false;
         g_feFade.m_texDict.m_layers[hi].mode = 0x10;
         g_feFade.m_texDict.m_layers[lo].mode = 8;
-        g_widgetMgr.m_w0D80.Func_D4700(0x18A, 0xF);
+        g_widgetMgr.m_w0D80.Prepare(0x18A, 0xF);
         m_mode = 1;
     } else {
         for (int i = 0; i < 4; i++) {
@@ -134,7 +134,7 @@ bool CB3MyBurnoutSettingsControllerPage::Func_82FC0(bool x)
         }
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2B8 / 4]);
         g_widgetMgr.m_w0000.Open(0);
-        g_widgetMgr.m_w0D80.Func_D4700(0x10A, 0xF);
+        g_widgetMgr.m_w0D80.Prepare(0x10A, 0xF);
         m_mode = 0;
     }
     g_widgetMgr.m_w0A7C.Refresh();

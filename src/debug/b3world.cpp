@@ -156,11 +156,11 @@ SEntityLayout::SEntityLayout()
 
 // The cars' virtual functions, written out (vehicle/cartables.h says why).
 extern const SPropCarTable g_vtPropCar40 = {                                        // 0x003B1108
-    CAR_SLOT(CB3CollidingBody::Func_106D00), CAR_SLOT(CB3CollidingBody::ResetTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::SetFlagAndReset),
+    CAR_SLOT(CB3CollidingBody::UpdateBodyPart), CAR_SLOT(CB3CollidingBody::ResetTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::SetFlagAndReset),
     CAR_SLOT(CB3CollidingBody::Func_1072A0), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
 extern const SPropCarTable g_vtPropCar20 = {                                        // 0x003B1120
-    CAR_SLOT(CVehicle::Func_11A330), CAR_SLOT(CVehicle::ClearTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::Reset),
-    CAR_SLOT(CVehicle::Func_11A490), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
+    CAR_SLOT(CVehicle::UpdateProp), CAR_SLOT(CVehicle::ClearTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::Reset),
+    CAR_SLOT(CVehicle::CollidePropWithWorld), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
 extern const SCarTable g_vtCarBase = {                                              // 0x003B1188
     CAR_SLOT(CVehicle::CrashStep), CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3VehiclePhysics::Reset),
     CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
@@ -239,9 +239,9 @@ void CB3World::Construct()
     Field<char>(m, 0x3C2F4) = 0;
     Field<int>(m, 0x3C2F0) = 0;
     char *snap = m + 0x3C8E8;               // the snapshot buffer
-    int lock = g_statusTable.m_rec064.TryAcquire(g_statusTable.mode);
+    int lock = g_memoryManager.m_rec064.TryAcquire(g_memoryManager.mode);
     Field<int>(m, 0x3C900) = lock;
-    int pad = g_statusTable.m_rec064.size;
+    int pad = g_memoryManager.m_rec064.size;
     Field<int>(m, 0x3C8EC) = lock;
     Field<int>(m, 0x3C8F0) = lock;
     Field<int>(m, 0x3C8F4) = lock;
@@ -339,11 +339,11 @@ void CB3World::Construct()
 struct SCrashTableInit;
 struct SStreamCopy;
 struct CTrafficWorldView;
-bool __stdcall Func_10C5F0(SCrashTableInit *table);             // 0x0010C5F0
+bool __stdcall PrepareCrashDirector(SCrashTableInit *table);             // 0x0010C5F0
 bool Func_18CBC0(SStreamCopy *self);                            // 0x0018CBC0 (self=EAX)
 bool ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (bank=EBX; returns true)
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);   // 0x001A28B0
-bool __stdcall FxInit17EE00(CB3EffectsManager *fx);                     // 0x0017EE00
+bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx);                     // 0x0017EE00
 bool EntityMgr_LoadRaceFlow();                                  // 0x00167220
 bool EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (flow=ESI; playerflow.cpp; returns true)
 void EntityMgr_ComputeBounds(CB3World *mgr);                  // 0x001AB1A0
@@ -455,7 +455,7 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
     case 0xB:
         state = 0xC;
     case 0xC:
-        if (!Func_10C5F0((SCrashTableInit *)(m + 0x3C2E8)))
+        if (!PrepareCrashDirector((SCrashTableInit *)(m + 0x3C2E8)))
             return false;
         state = 0xD;
     case 0xD:
@@ -549,7 +549,7 @@ finish:
             a = Field<int>(Field<char *>(m, 0x126B2C), 0x3EC);
         UpdateTrafficSections((CTrafficWorldView *)(m + 0x4DE0), (int)(m + 0x126948), a);
     }
-    FxInit17EE00(&g_effectsManager);
+    PrepareEffectsManager(&g_effectsManager);
     if (Field<int>(m, 0x144334) == -1)
         Field<int>(m, 0x144334) = 0;
     if (Field<int>(m, 0x144338) == -1)
@@ -571,7 +571,7 @@ finish:
     state = 0x17;
     return true;
 }
-void TrafficUpdate_1A20F0(void *traffic);                       // 0x001A20F0
+void UpdateTrafficSystem(void *traffic);                       // 0x001A20F0
 void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);   // 0x00110AF0
 void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x001839E0
 void FxContactsAddAll();                                        // 0x0017AAC0 (src/fx/crashrecorder.cpp)
@@ -618,7 +618,7 @@ void CB3World::Update()
     for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
         Field<IEntUpdate *>(m, 0x12B7A8 + i * 4)->Update();
     UpdateRaceResults((CRaceResults *)(m + 0x126B50));
-    TrafficUpdate_1A20F0(m + 0x4DE0);
+    UpdateTrafficSystem(m + 0x4DE0);
     ((CB3GameData *)(m + 0x1265C0))->Update();
     EntityBankUpdate_110AF0(m + 0x3C910, Field<float>(m, 0x1C));
     g_effectsManager.EndUpdate();
@@ -627,9 +627,9 @@ void CB3World::Update()
     for (int i = 0; i < Field<int>(m, 0x12359C); i++)
         FxCrashUpdate(&g_effectsManager, Field<SFxCrashCar *>(m, 0x123490 + i * 4));
     FxUpdate_1839E0(&g_effectsManager);
-    g_effectsManager.Func_17F360();
-    ((CB3CrashAnalyser *)(m + 0x128D10))->Func_164FB0(Field<float>(m, 0x1C));
-    ((CB3CrashAnalyser *)(m + 0x129D60))->Func_164FB0(Field<float>(m, 0x1C));
+    g_effectsManager.Update();
+    ((CB3CrashAnalyser *)(m + 0x128D10))->UpdateAnalysis(Field<float>(m, 0x1C));
+    ((CB3CrashAnalyser *)(m + 0x129D60))->UpdateAnalysis(Field<float>(m, 0x1C));
     FxContactsAddAll();
     RetireFinishedSlots((CRetireView *)(m + 0x3C910));
     EntityMgr_RetireLate(this);
@@ -658,7 +658,7 @@ void EntityMgr_Clock(CB3World *mgr)
 }
 struct CB3PlayerCameraManager;
 void CPlayerFlow_Stop(CB3PlayerCameraManager *f);                          // 0x00167AA0 (f=ESI; src/race/playerflow.cpp)
-void __stdcall TrafficReset_1A1E10(void *traffic);              // 0x001A1E10
+void __stdcall ReleaseTrafficSystem(void *traffic);              // 0x001A1E10
 extern int g_replayCameraBase;  // 0x0047A134
 #define g_raceCamData47A134 IN_OBJECT(g_replayCameraBase, 0, char **)  // 0x0047A134 (src/race/playerflow.cpp)
 extern int   g_raceCamStep;                                     // 0x0047A12C
@@ -690,14 +690,14 @@ void EntityMgr_Release(CB3World *mgr)
         CPlayerFlow_Stop((CB3PlayerCameraManager *)(g_flow4CFB20 + i * 0xC50));
     if (g_raceCamData47A134) {
         UnregisterCamTuning(g_raceCamData47A134 + 0x2C30);
-        g_statusTable.m_rec054.busy = 2;
+        g_memoryManager.m_rec054.busy = 2;
         g_raceCamStep = 0;
         g_raceCamData47A134 = 0;
     }
-    if (g_statusTable.mode == 2)
-        g_statusTable.m_rec814.busy = 2;
+    if (g_memoryManager.mode == 2)
+        g_memoryManager.m_rec814.busy = 2;
     else
-        g_statusTable.m_rec354.busy = 2;
+        g_memoryManager.m_rec354.busy = 2;
     Field<int>(m, 0x128C74) = 0;
     Field<int>(m, 0x128C78) = 0;
     Field<int>(m, 0x128C7C) = 0;
@@ -717,7 +717,7 @@ void EntityMgr_Release(CB3World *mgr)
     Field<char>(m, 0x12B798) = 0;
     Field<char>(m, 0x12B799) = 0;
     ReleasePools((CPoolTableView *)(m + 0x3C910));
-    TrafficReset_1A1E10(m + 0x4DE0);
+    ReleaseTrafficSystem(m + 0x4DE0);
     for (int i = 0; i < Field<int>(m, 0x12B760); i++) {
         Field<char>(m, 0x274 + i * 0x4C) = 0;
         Field<char>(m, 0x275 + i * 0x4C) = 0;
@@ -750,7 +750,7 @@ void EntityMgr_ResetEffects(CB3World *mgr)
     Field<int>(mgr, 0x126B3C) = 9;
     Field<int>(mgr, 0x126B40) = 3;
     Field<char>(mgr, 0x126B4B) = 0;
-    g_statusTable.m_rec064.busy = 2;
+    g_memoryManager.m_rec064.busy = 2;
     Field<int>(&g_environment, 0x140) = 0x19;
 #pragma inline_depth(0)     // must stay: the library's function is called here, not expanded
     if (g_effectTarget)

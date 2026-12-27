@@ -1,4 +1,4 @@
-// esc685: stand-ins for the callees of CSlotCar::Func_10DD20 0x10DD20 that src/vehicle/crashprops.cpp's harness
+// esc685: stand-ins for the callees of CSlotCar::StartRaceCarCrashing 0x10DD20 that src/vehicle/crashprops.cpp's harness
 // did not have while the body was an MVP-only draft.
 #include "core/conv.h"
 #include "game/gameobj.h"

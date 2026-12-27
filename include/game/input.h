@@ -194,7 +194,7 @@ struct CPad
     float Button18();                   // 0x000210E0
     float Button19Press();              // 0x00021140
     // The same as the inline Button16, which CB3HUDLap::Update (0x51230) uses, as an ordinary function at 0x000211B0
-    // (padcombo.cpp; this=ECX, ret XMM0), called by CVehicle::Func_117F90 (0x1180B9). Both must stay.
+    // (padcombo.cpp; this=ECX, ret XMM0), called by CVehicle::GetDrivingControls (0x1180B9). Both must stay.
     float ClampedButton16();
     float Button16()
     {

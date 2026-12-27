@@ -52,7 +52,7 @@ void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
                 case 2:  g_flowMessage.style = 0x17; break;
                 default: g_flowMessage.style = 0x13; break;
                 }
-                g_menuFlow.SetState(kState_490, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutVideos, 0);
                 break;
 
             case 1:
@@ -68,17 +68,17 @@ void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
                 case 2:  g_flowMessage.style = 0x0F; break;
                 default: g_flowMessage.style = 0x0B; break;
                 }
-                g_menuFlow.SetState(kState_490, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutVideos, 0);
                 break;
 
             default:
-                g_menuFlow.SetState(kState_0C0, 0);
+                g_menuFlow.SetState(kMenuStateMainMenu, 0);
                 break;
             }
             break;
 
         case 3:
-            g_menuFlow.SetState(kState_138, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }
         break;

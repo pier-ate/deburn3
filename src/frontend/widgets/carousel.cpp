@@ -250,14 +250,14 @@ static inline void ResetSpriteDef(CFeSpriteDef *s)
 // FeVehicleIndexInClass (0xBCA70) also calls.
 static __forceinline void FillEntries(CB3CarouselComponent *w)
 {
-    Func_BE250(w);
+    FillCarouselEntries(w);
 }
 
 #ifndef HARNESS_STANDIN_BD180          // harness only: the CB3MyBurnoutRewardsHeadlinesPage case stands this function in
 // FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z
 // Opens the list at entry `a`: the panel and the bar behind the selected row (when `c`), the arrows, the node the rows
 // hang on (+0x214), and in the car list the names of the class and of the car. `sel` (+0x230): 0 = the car list, 1 = the
-// narrower list of the other kinds. `mode` (+0x234) = what is listed, see Func_BE250.
+// narrower list of the other kinds. `mode` (+0x234) = what is listed, see FillCarouselEntries.
 bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
 {
     m_pos = a;
@@ -355,7 +355,7 @@ bool __stdcall FeVehicleAvailable(CgsID id)
 // Opens the car list on vehicle `n` of class `cls`, or on the first one of the class that is available. `mode` 9 lets the
 // player change the class, any other is the one class to show; `sel` != -1 shows only that car. `f264` allows the
 // heavyweights and `f265` the special class. `extra` is the colour. `id` must be a variable.
-void CB3CarouselComponent::Func_BD5E0(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
+void CB3CarouselComponent::PrepareCarSelect(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
 {
     if (!f265) {
         if (mode == 9 && (cls == 5 || cls == 6)) {
@@ -871,7 +871,7 @@ static __forceinline C2DTexture *FeCarThumb(int cls, int n)
         tex = g_feIconTextures[FEICON_VEHICLE_FALLBACK];
     return tex;
 }
-// The same with CgsIDToTrimmedString (0x1AED30) inline; the loops of Func_BE250 need this one.
+// The same with CgsIDToTrimmedString (0x1AED30) inline; the loops of FillCarouselEntries need this one.
 static __forceinline C2DTexture *FeCarThumbInline(int cls, int n)
 {
     if (n == -1)
@@ -895,12 +895,12 @@ struct SFeCarList { char pad00[0x0C]; SFeCarEntry e[40]; };     // the widget's 
 static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry *a, SFeCarEntry *b,
                                            int &countA, int &countB);
 
-// FUNCTION: 0x000be250 Func_BE250
+// FUNCTION: 0x000be250 FillCarouselEntries
 // Fills the list's entries. Kinds 0/1/2 (m_234) are 10/10/20 fixed pictures with flags from the profile (1 = the special
 // events won with gold, 2 = the 20 goals that are done); kind 4 is the car list: mode 9 lists the cars of the two classes
 // at +0x254/+0x258 (into the lists A and B), otherwise the class m_mode, or only car m_260 of it.
 // The order of the declarations, the tests and the stores must stay.
-void __stdcall Func_BE250(CB3CarouselComponent *w)
+void __stdcall FillCarouselEntries(CB3CarouselComponent *w)
 {
     char *p = (char *)w;
     SFeCarEntry *a = (SFeCarEntry *)(p + 0x0C);
@@ -951,7 +951,7 @@ void __stdcall Func_BE250(CB3CarouselComponent *w)
     }
 }
 
-// The car list of Func_BE250 (kind 4). Without +0x265 (the special class allowed) the tenth car of each class is left
+// The car list of FillCarouselEntries (kind 4). Without +0x265 (the special class allowed) the tenth car of each class is left
 // out. The members must be read at every use, and the two loops of mode 9 test in different orders.
 static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry *a, SFeCarEntry *b,
                                            int &countA, int &countB)

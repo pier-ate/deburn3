@@ -172,8 +172,8 @@ bool CB3GameData::Prepare()
     case 0x18:
         e->b588 = 0;
         e->lock = 0;
-        e->lock = (char *)(g_statusTable.mode == 2 ? g_statusTable.m_rec804.TryAcquire(g_statusTable.mode)
-                                               : g_statusTable.m_rec344.TryAcquire(g_statusTable.mode));
+        e->lock = (char *)(g_memoryManager.mode == 2 ? g_memoryManager.m_rec804.TryAcquire(g_memoryManager.mode)
+                                               : g_memoryManager.m_rec344.TryAcquire(g_memoryManager.mode));
         if (!e->lock)
             return false;
         e->mode = 2;
@@ -458,10 +458,10 @@ void CB3GameData::Shutdown()
     }
     for (int i = 0; i < 5; i++)
         m_channels[i].m_60 = 0;
-    if (g_statusTable.mode == kStatusDone)
-        g_statusTable.m_rec804.busy = kStatusDone;
+    if (g_memoryManager.mode == kStatusDone)
+        g_memoryManager.m_rec804.busy = kStatusDone;
     else
-        g_statusTable.m_rec344.busy = kStatusDone;
+        g_memoryManager.m_rec344.busy = kStatusDone;
 }
 
 // FUNCTION: 0x0018bed0 ?Configure@CB3GameData@@

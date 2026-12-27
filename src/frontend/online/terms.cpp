@@ -78,7 +78,7 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
-    g_widgetMgr.m_w0D80.Func_D4700(0, 3);
+    g_widgetMgr.m_w0D80.Prepare(0, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
                                       (int)g_textBank->strings[0xA3], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
@@ -258,7 +258,7 @@ void CB3OnlineLoginToLobbyPage::ShowTermsText()
     CFeWidget *prompt = &g_widgetMgr.m_w0D80;
     if (g_widgetMgr.m_w0D80.m_active)
         prompt->Release();
-    g_widgetMgr.m_w0D80.Func_D4700(9, 3);
+    g_widgetMgr.m_w0D80.Prepare(9, 3);
     g_widgetMgr.m_w6078.Init(&kScrollStart, &kScrollBarPivot, list, krPageScrollHeightInPixels);
     g_widgetMgr.m_w4A70.PlaceCursor();
     g_widgetMgr.m_w0D08.Release();
@@ -284,7 +284,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
         g_netSession.m_lobby.m_aborted = false;
         if (g_widgetMgr.m_w0D80.m_active)
             ((CFeWidget *)&g_widgetMgr.m_w0D80)->Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0, 0);
+        g_widgetMgr.m_w0D80.Prepare(0, 0);
     } else if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 0x17;
         g_feFade.m_startFlag = false;
@@ -336,7 +336,7 @@ void CB3OnlineLoginToLobbyPage::ShowDeclinePrompt()
 {
     m_state = 0xc;
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0xB3], 5, false);   // must be this macro, not FeSetPrompt
 }
 
@@ -357,7 +357,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsPrompt()
     }
     g_netSession.m_lobby.SendSpam(m_agreed, m_accepted);
     m_state = 0;
-    g_widgetMgr.m_w0E70.Func_CCC90();
+    g_widgetMgr.m_w0E70.DoRelease();
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
                                       (int)g_textBank->strings[0xB4], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
 }

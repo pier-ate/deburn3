@@ -58,7 +58,7 @@ struct SMainMenuView
 // XBOX LIVE / DRIVER DETAILS): makes it the current screen, fills the five items (texts 0xD0, 0xD1,
 // 0xD2, 0x90, 0xD3) and their help lines (0xD4..0xD8), lays out the menu, the title (text 0xC9), the
 // help bar and the scroll text, stops the front-end movie and puts the music back to mode 1.
-bool __stdcall Func_77DC0(CScreenMgr *mgr)
+bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
 {
     CONV_STACK(mgr);        // ONLY-MATCHING
     SMainMenuView *v = (SMainMenuView *)mgr;
@@ -98,9 +98,9 @@ bool __stdcall Func_77DC0(CScreenMgr *mgr)
     g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)v->help, krPopupTop, &v->list, 0);
     // Both arms show the same prompts, but the game still reads the flag (0x77F6F): must stay.
     if (g_fe_57BD1E)
-        g_widgetMgr.m_w0D80.Func_D4700(0x104, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x104, 3);
     else
-        g_widgetMgr.m_w0D80.Func_D4700(0x104, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x104, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     v->state = 1;
     g_frontEnd.StopMovie();

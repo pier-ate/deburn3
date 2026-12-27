@@ -115,6 +115,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned __int64 flags, int c
     BuildPromptLabelLeft(&g_widget);
     BuildPromptLabelAlt(&g_widget);
     BuildPromptLabelRight(&g_widget);
-    g_widget.Func_D5DA0(flags, c);
-    g_widget.Func_D4700(flags, c);
+    g_widget.SetPrompts(flags, c);
+    g_widget.Prepare(flags, c);
 }

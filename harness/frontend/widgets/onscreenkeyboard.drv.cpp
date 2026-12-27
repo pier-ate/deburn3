@@ -109,7 +109,7 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC; 0xD5AD0 Release (this=ECX).
 void __fastcall FeD4700Sink(int a, int b) { g_feSink[22] = a + b; g_feClob(); }
 PIN_FUNC(FeD4700Sink);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS(); CONV_STACK(ab);
@@ -179,7 +179,7 @@ extern "C" __declspec(dllexport) void HarnessEntry2(const SFeScaledText *t, cons
 static __declspec(noinline) void ProviderCDDD0(int v)
 {
     ALIGN_PROVIDER();
-    g_w5A8.Func_CDDD0(v != 0, v);
+    g_w5A8.Show(v != 0, v);
 }
 int g_language;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_language
@@ -192,11 +192,11 @@ static __declspec(noinline) void ProviderCD7F0()
     ALIGN_PROVIDER();
     g_feSink[2] = g_w5A8.Func_CD7F0();
 }
-// esc158: a second Func_CE140 site (the game has 15, `mov eax, 0x550E70; call`).
+// esc158: a second SelectNextRight site (the game has 15, `mov eax, 0x550E70; call`).
 static __declspec(noinline) void CE140Again(int v)
 {
     g_feSink[3] = v;
-    g_w5A8.Func_CE140();
+    g_w5A8.SelectNextRight();
     g_feSink[3] = 0;
 }
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *text, int v)
@@ -207,22 +207,22 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     CVec4 *pv = (CVec4 *)g_escape5A8;
     g_feSink[1] = FeVec4Equal(pv[1], pv[0]);
     x->Func_CDF80();
-    x->Func_CE200();
-    x->Func_CE250();
+    x->SelectNextUp();
+    x->SelectNextDown();
     x->SelectPage2();
     x->SelectPage3();
     x->SelectPage4();
-    x->Func_D0120(v);
+    x->SetAllowableCharacters(v);
     x->SetTextUtf8(text, v != 0);
-    x->Func_CE080();
-    x->Func_CE140();
+    x->SelectNextLeft();
+    x->SelectNextRight();
     x->Func_CFCC0();
     x->Func_CFDE0();
-    x->Func_CFA90((unsigned short)v);
+    x->AddCharToString((unsigned short)v);
     ALIGN_UNTRUSTED_CALL(g_w5A8.Slot0(g_feSink[0]));
     { CFeIdPair q, r; q.type = v; q.index = v + 1; r.type = v; r.index = g_feSink[1]; g_feSink[0] = r.Is(q); }   // a local pair: the game never takes the table's address
     ProviderCDDD0(v);
     ProviderCD7F0();
-    x->Func_CED80B((unsigned char)v, v > 1, v > 2);
-    { CFeIdPair pg; pg.type = v; pg.index = v + 1; x->Func_CF2E0(pg); }
+    x->SetupKeys((unsigned char)v, v > 1, v > 2);
+    { CFeIdPair pg; pg.type = v; pg.index = v + 1; x->PressKey(pg); }
 }

@@ -1,6 +1,6 @@
-// Stand-ins for the callees of Func_125E20 (0x125E20): CMatrix::Rotation 0x11900, CMatrix::operator* 0x116E0 and
+// Stand-ins for the callees of UpdateCrashSteering (0x125E20): CMatrix::Rotation 0x11900, CMatrix::operator* 0x116E0 and
 // TransformPoint 0x13CA0 as the real out-of-line bodies, TorqueAt 0x106590 and VelocityAt 0x1066A0
-// as the real bodies, and the globals Func_125E20 reads.
+// as the real bodies, and the globals UpdateCrashSteering reads.
 #include "common/pin.h"
 #include "core/conv.h"
 #include "vehicle/playercar.h"

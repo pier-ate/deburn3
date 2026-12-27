@@ -93,9 +93,9 @@ bool CB3OnePlayerStage::Start()
 {
     g_fe_5A3759 = false;
     bool raceStarted = false;
-    if (g_statusTable.m_modeHold <= 0) {
-        if (g_statusTable.mode != 1)
-            g_statusTable.mode = 1;
+    if (g_memoryManager.m_modeHold <= 0) {
+        if (g_memoryManager.mode != 1)
+            g_memoryManager.mode = 1;
         if (!CTaskLink::Start())
             return false;
         raceStarted = true;
@@ -366,7 +366,7 @@ void CB3OnePlayerStage::Stop()
     g_raceStartTime = now;
     g_raceStartTime2 = now;
     g_race2E1ED = false;
-    g_statusTable.m_modeHold = 2;
+    g_memoryManager.m_modeHold = 2;
 }
 
 // FUNCTION: 0x0001a8b0

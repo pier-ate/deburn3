@@ -152,7 +152,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     ALIGN_PROVIDER();
     g_widget.SetText(g_feSink[4], (const unsigned short *)g_feSink[5]);
     g_widget.ShowMedal(g_feSink[7], (short)g_feSink[8]);
-    Func_C8A60(g_feSink[9], &g_widget);
+    ShowWinnerCaption(g_feSink[9], &g_widget);
     FeTitleApplyStyle(&g_widget, g_feSink[10]);
     FeTitleSetStyle(&g_widget, g_feSink[11]);
 }

@@ -19,12 +19,12 @@ public:
     void PollPrompt4();                 // 0xABB20 (this on the stack, ret 4)
     void PollTab2();                    // 0xAC720 (this on the stack, ret 4)
     void ResumeFromState3();            // 0xADEE0 (this EAX)
-    void Func_ADD60();                  // 0xADD60 (this EAX): state 3 resume with a prompt
+    void OnKeyboardDone();                  // 0xADD60 (this EAX): state 3 resume with a prompt
     void BuildMenu();                   // 0xABE10 (this EAX)
     // State handlers reached from Slot0.
     void Func_AC170();                  // 0xAC170 (this EAX), state 0
     void Func_AC440();                  // 0xAC440 (this EAX), state 1
-    void Func_ABB90();                  // 0xABB90 (this ESI), state 3
+    void UpdateKeyboard();                  // 0xABB90 (this ESI), state 3
     void Func_AC9A0();                  // 0xAC9A0 (this EAX), state 5
     void Func_AC760();                  // 0xAC760 (this on the stack, ret 4), state 7
     void Func_ACB90();                  // 0xACB90 (this ESI)

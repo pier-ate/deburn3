@@ -45,13 +45,13 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case 3:
             if (!g_race_2D09C)
-                g_menuFlow.SetState(kState_338, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             else
-                g_menuFlow.SetState(kState_4F0, 0);
+                g_menuFlow.SetState(kMenuStateBootMemoryCard, 0);
             return;
         case 4:
             g_race_2D09C = false;
-            g_menuFlow.SetState(kState_0C0, 0);
+            g_menuFlow.SetState(kMenuStateMainMenu, 0);
             return;
         case 0x31:
             switch (view->state) {

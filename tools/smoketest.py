@@ -71,20 +71,20 @@ def B(name, sym, va, hit, expect, desc):
 # Expected times are from build/smoke runs of mvp_82c on 2026-10-10 (boot varies +-20 s between runs; everything after
 # the race start is keyed to the race clock, so the loop's later steps move with the boot only).
 # EntityMgr_StartRace hit #1 is the boot-time init (7.5 s), #2 the race 1 load, #3 the post-race flow (autosave),
-# #4 the race 2 load. Func_61FC0 (SetupFrontEnd alias in the map) runs once per finished race (the player's results
+# #4 the race 2 load. OnRaceFinished (SetupFrontEnd alias in the map) runs once per finished race (the player's results
 # request); CRacer::Retire also fires for each rival, so it is not used.
 # race_start.keys has 12 steps (race = step 12/12); race.keys has 13 (cursor step counted: race = step 13/13).
-M_TITLE = L("title", r"macro step 3/\d+", 19, "title screen built (Func_EE710, macro step 3)")
+M_TITLE = L("title", r"macro step 3/\d+", 19, "title screen built (Prepare, macro step 3)")
 M_PROFILE = L("profile_loaded", r"macro step 7/\d+", 32, "profile loaded: DRIVER DETAILS / Load successful (macro step 7)")
 M_MENU = L("main_menu", r"macro step 8/\d+", 37, "main menu up, cursor on SINGLE EVENT (macro step 8)")
 M_RACE1 = L("race1_start", r"macro step (?:12/12|13/\d+)", 45, "race 1 start (0x1674B0 / race screen, last macro step)")
 M_START1 = B("race1_load", "?EntityMgr_StartRace@@", 0x1AACB0, 2, 38, "EntityMgr_StartRace #2: race 1 loaded")
-M_FIN1 = B("race1_finish", "?Func_61FC0@@", 0x61FC0, 1, 206, "Func_61FC0 #1: race 1 finished, results request built")
+M_FIN1 = B("race1_finish", "?OnRaceFinished@@", 0x61FC0, 1, 206, "OnRaceFinished #1: race 1 finished, results request built")
 M_SAVE = B("autosave", "?Activate@CB3AutoSavePage@@", 0x6FCF0, 1, 212, "AUTOSAVE screen activated")
-M_PTS = B("burnout_points", "?Func_76430@@", 0x76430, 1, 216, "Func_76430 mode 0: BURNOUT POINTS")
-M_BRK = B("takedown_breakdown", "?Func_76430@@", 0x76430, 2, 226, "Func_76430 mode 1: TAKEDOWN BREAKDOWN")
+M_PTS = B("burnout_points", "?PrepareEventPointsPage@@", 0x76430, 1, 216, "PrepareEventPointsPage mode 0: BURNOUT POINTS")
+M_BRK = B("takedown_breakdown", "?PrepareEventPointsPage@@", 0x76430, 2, 226, "PrepareEventPointsPage mode 1: TAKEDOWN BREAKDOWN")
 M_START2 = B("race2_load", "?EntityMgr_StartRace@@", 0x1AACB0, 4, 243, "EntityMgr_StartRace #4: race 2 loaded")
-M_FIN2 = B("race2_finish", "?Func_61FC0@@", 0x61FC0, 2, 405, "Func_61FC0 #2: race 2 finished")
+M_FIN2 = B("race2_finish", "?OnRaceFinished@@", 0x61FC0, 2, 405, "OnRaceFinished #2: race 2 finished")
 # loop.keys (user recording, 1-lap pokes) on the original, 2026-10-10: autosave 207, points 211, breakdown 221,
 # race 2 load 238, race 2 finish 400 (the expects below are those, +5 s for our build).
 

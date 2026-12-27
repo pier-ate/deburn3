@@ -93,7 +93,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     g_feFade.m_phase = 2;
     m_mode = mode;
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     unsigned short *title = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
@@ -228,7 +228,7 @@ void CB3OnlineFeedbackPage::PollPrompt()
     CONV_ALIGN_NEED();
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
     if (result == 4) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         if (m_mode == 1) {
             TagFieldStartString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PERS", m_persona);
             TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", "language");
@@ -239,7 +239,7 @@ void CB3OnlineFeedbackPage::PollPrompt()
         FeSetPrompt(2, g_textBank->strings[0x3B7], 0xf, false);
         m_state = 2;
     } else if (result == 5) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         m_state = 0;
     }
 }

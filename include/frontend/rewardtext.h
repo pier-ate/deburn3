@@ -12,7 +12,7 @@ public:
     void Layout();                      // 0xB9180 (this=EDI)
     void Init();                        // 0xB95B0 (this=EAX)
     bool Setup(int mode, int arg);      // 0xB8850 (this=EAX, mode=ECX, arg=EDX)
-    void Func_B8BC0();                  // 0xB8BC0 (this=EAX)
+    void BuildTexts();                  // 0xB8BC0 (this=EAX)
 
     struct CFeSpriteDef *m_sprites[5];  // +0x0C (the prompt sprites; +0x1C, +0x18 are the title text pair)
     char  m_20[0x70 - 0x20];

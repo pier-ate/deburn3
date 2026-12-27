@@ -34,7 +34,7 @@ void CViewSlot::SetName(const UTF16 *name) { g_sink[0] = (int)this; g_sink[2] = 
 extern "C" int VoipControl(VoipRefT *v, int c, int val) { g_escB40[0] = v; g_sink[3] = c + val; g_clob(); return g_sink[4]; }
 PIN_FUNC(VoipControl);
 // 0x77DC0: the screen manager on the stack (ret 4).
-bool __stdcall Func_77DC0(CScreenMgr *mgr) { CONV_STACK(mgr); g_sink[1] = (int)mgr; g_clob(); return true; }
+bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr) { CONV_STACK(mgr); g_sink[1] = (int)mgr; g_clob(); return true; }
 
 CB3MainMenuState g_state0C0;
 

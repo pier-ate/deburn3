@@ -1,6 +1,6 @@
 // Harness driver for src/frontend/widgets/titlescreen.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
-// esc250: Func_EE710's context from decompdecomp (the real AddChild, SetupFontText and SetImage bodies, its data
+// esc250: Prepare's context from decompdecomp (the real AddChild, SetupFontText and SetImage bodies, its data
 // escaped).
 extern const float g_k39BF24 = 3.1415927f;  // 0x0039BF24 (rdataconst.h)
 #define FE_WIDGETMGR
@@ -21,7 +21,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_feSink[9] = (int)ctx; }
 #include "core/textbank.h"
 #include "cg1/fenode.h"
 
-// 0x1C1530 CGt2dFrame::AddChild: the real body (the game inlines it into Func_EE710).
+// 0x1C1530 CGt2dFrame::AddChild: the real body (the game inlines it into Prepare).
 CGt2dFrame *CGt2dFrame::AddChild()
 {
     CFeBlock *block = kids.heap->freeList;
@@ -51,7 +51,7 @@ CGt2dFrame *CGt2dFrame::AddChild()
     return n;
 }
 
-// Func_EE710's data (the game's other writers make their addresses escape).
+// Prepare's data (the game's other writers make their addresses escape).
 float g_fe_571F38; float g_fe_571F2C; float g_fe_571F24; float g_fe_571EC4; 
 CVec4      g_fe_4088D0;                 // 0x004088D0
 #define g_feTitleLogo4645D0 IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0
@@ -66,18 +66,18 @@ float g_fe_571F40;
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 void *volatile g_escape510[] = { &g_fe_571F40, &g_feFade.m_white, &g_feFade.m_phase, &g_feFade.m_progress, &g_audioTime };
 
-// Func_EE710 from its own exported entry: with its real context it needs an 8-aligned frame, and LTCG then
-// realigns the calling HarnessEntry instead, which (tracked through the frames) also drops Func_EEF50's own
+// Prepare from its own exported entry: with its real context it needs an 8-aligned frame, and LTCG then
+// realigns the calling HarnessEntry instead, which (tracked through the frames) also drops PlacePrompt's own
 // `and esp,-8`. Kept apart, HarnessEntry stays unaligned as before.
 extern "C" __declspec(dllexport) void HarnessEntryEE710()
 {
-    g_widget.Func_EE710();              // 0x8D790: this=EBX
+    g_widget.Prepare();              // 0x8D790: this=EBX
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CFeWidget *w = &g_widget;
     w->Release();
-    g_widget.Func_EEF50(g_fe_571F2C);
+    g_widget.PlacePrompt(g_fe_571F2C);
     w->Slot0(0);
 }

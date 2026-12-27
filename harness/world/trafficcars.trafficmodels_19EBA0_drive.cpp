@@ -18,7 +18,7 @@ static volatile int g_dsink, g_dsink2, g_dsink3, g_dsink4, g_dsink5, g_dsink6, g
 void *volatile harness_escape_drive[] = { g_trafficDrivers, g_flowCars, &g_raceState, &g_carMgr, g_slotCars, &g_trafficFrozen };
 
 // 0x111750: racer=EBX, mgr=ESI, other and zero on the stack, ret 8.
-CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
+CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
 {
     CONV_STACK(other); CONV_STACK(zero);
     // esc144 shape (crashmode.drv.cpp): the game never writes EBX/ESI (racer/mgr direct) and keeps two

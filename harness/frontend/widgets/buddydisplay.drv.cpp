@@ -7,7 +7,7 @@
 #include "common/pin.h"
 
 typedef bool (CB3BuddyDisplayComponent::*PFN560_BC490)(char *);
-PIN_METHOD(CB3BuddyDisplayComponent, Func_BC490, PFN560_BC490);
+PIN_METHOD(CB3BuddyDisplayComponent, GetSelectedName, PFN560_BC490);
 
 CB3BuddyDisplayComponent g_w560;
 bool g_w560Sink;
@@ -28,9 +28,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
     w->Release();
     CB3BuddyDisplayComponent *p = &g_w560;
     char name[16];
-    p->Func_BAB00(g_w560Buf);
+    p->Prepare(g_w560Buf);
     w->Slot0(1);
-    g_w560Sink = p->Func_BC490(name);
+    g_w560Sink = p->GetSelectedName(name);
     ALIGN_PROVIDER();
-    g_w560Sink = p->Func_BC2F0();
+    g_w560Sink = p->UpdateCursor();
 }

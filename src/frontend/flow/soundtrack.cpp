@@ -43,10 +43,10 @@ void CB3MyBurnoutSettingsEATraxState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 1:
-            g_menuFlow.SetState(kState_3C8, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             break;
         case 3:     // must stay an arm of its own
-            g_menuFlow.SetState(kState_3C8, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             break;
         }
         break;

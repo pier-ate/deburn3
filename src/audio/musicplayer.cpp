@@ -46,7 +46,7 @@
 
 // The file's own constants, in the game's order.
 const float krMusicSilence     = 0.0f;
-const CgsID kMusicCueSoundId = 0x7CA0F10136000000ui64;  // 0x0039D468
+const CgsID kIdentSound = 0x7CA0F10136000000ui64;  // 0x0039D468
 const float krMusicFadeStep    = 0.01f;
 const float krMusicWaitSeconds = 60.0f;
 const float krMusicWaitRandom  = 10.0f;
@@ -886,7 +886,7 @@ bool CMusicPlayerImpl::Func_1543B0()
     m_5e4 = g_soundMgr.m_banks.Load((char *)this + 0x58C, 0, 0x800);
     if (!m_5e4)
         return false;
-    m_5e8 = (int)FindBankSound(m_5e4, &kMusicCueSoundId, 0);
+    m_5e8 = (int)FindBankSound(m_5e4, &kIdentSound, 0);
     m_flags618 &= ~0x10u;
     m_614++;
     if (m_614 == 10)

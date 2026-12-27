@@ -45,8 +45,8 @@ struct CMaskScreenView
     bool PromptConfirm();               // 0x87C30
     bool PromptSelect();                // 0x87CB0
     void PromptCountdown();             // 0x88380 (this=EAX): counts the prompt down; ends it when everyone finished
-    void Func_887C0();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
-    void Func_87F40(struct COnlinePlayerInput *player);   // 0x87F40 (this=EDI, player on the stack, ret 4)
+    void UpdateAutoLeave();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
+    void UpdateInput(struct COnlinePlayerInput *player);   // 0x87F40 (this=EDI, player on the stack, ret 4)
     void Func_88490(struct COnlinePlayerInput *player);   // 0x88490 (this=ESI, player on the stack, ret 4)
     bool Func_87D30();                  // 0x87D30 (this=EAX)
 };
@@ -63,12 +63,12 @@ void Func_87830();
 // Functions of other files called from here.
 class CB3PostEventComponent;
 void __stdcall Func_E9C50(CB3PostEventComponent *w);            // 0xE9C50 (this on the stack, ret 4)
-bool Func_E6780(CB3PostEventComponent *w);                      // 0xE6780 (this=EAX)
-bool Func_E6B70(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX; returns true, result unused by the caller)
-// 0xE54F0 is the member CB3PostEventComponent::Func_E54F0 (this=EDI).
-bool Func_E59A0(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX)
+bool ShowRaceResults(CB3PostEventComponent *w);                      // 0xE6780 (this=EAX)
+bool ShowTotalWins(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX; returns true, result unused by the caller)
+// 0xE54F0 is the member CB3PostEventComponent::PrepareSeriesStandings (this=EDI).
+bool ShowResultStandings(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX)
 void Func_61F20(char *table);                           // 0x61F20 (table=EBX; src/frontend/loadscreen.cpp)
-void Func_C8A60(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI)
+void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI)
 
 // The menu-state block at 0x463C78 (see offlinemodes.h g_463C78).
 #include "frontend/frontendrequest.h"

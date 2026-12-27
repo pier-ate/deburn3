@@ -12,8 +12,8 @@ extern const float g_k3A7950 = 20.0f;
 #include "common/pin.h"
 
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 volatile int g_sink;
 volatile float g_fsink;
 
@@ -43,7 +43,7 @@ extern int g_bootKeepView;                     // 0x004A1C70
 struct SBootFadeA { char pad[0x40]; struct SBootFadeSrc *src; };
 struct SBootFadeB { char pad[0xF60]; float out[8]; };
 // g_bootKeepView not escaped: the game hoists its load above the m_step store in Start 0x12790 (esc33)
-void *volatile harness_escape[] = { &g_bootTask, &g_statusTable.mode, &g_raceViewReset, &g_raceViewFlag, &g_frameTime,
+void *volatile harness_escape[] = { &g_bootTask, &g_memoryManager.mode, &g_raceViewReset, &g_raceViewFlag, &g_frameTime,
                                     &g_onlineActivePlayer };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)

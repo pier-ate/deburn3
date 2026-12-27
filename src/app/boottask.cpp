@@ -285,9 +285,9 @@ bool CBootTask::Start()
     switch (d->m_step) {
     case 1:
     case 0x18:
-        if (g_statusTable.m_modeHold <= 0) {
-        if (g_statusTable.mode != 1)
-            g_statusTable.mode = 1;
+        if (g_memoryManager.m_modeHold <= 0) {
+        if (g_memoryManager.mode != 1)
+            g_memoryManager.mode = 1;
         d->m_step = 2;
         g_raceViewReset = false;
         g_raceViewFlag = false;
@@ -469,7 +469,7 @@ void CBootTask::Update()
         }
         d->m_23c = 0;
     }
-    ((CPartDyn *)(body + 0x300))->Func_12F820();
+    ((CPartDyn *)(body + 0x300))->Update();
     d->m_224 += OnlinePadClamped24() * krBootTurnRate;
     d->m_220 += OnlinePadClamped25() * krBootTurnRate;
     float v = ActiveOnlinePad()->Value(27);
@@ -720,7 +720,7 @@ void CBootTask::Stop()
     if (mode)
         mode->Stop();
     m_sub.Stop();
-    int *delay = &g_statusTable.m_modeHold;
+    int *delay = &g_memoryManager.m_modeHold;
     *delay = 2;
     m_step = 0x18;
 }

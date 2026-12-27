@@ -56,7 +56,7 @@ int XNetLinkTakePending(CXNetLink *link)
 extern const float krBarTitleSlidePixels;  // 0x005707B0
 extern const float krBarTitleOutY;  // 0x005707EC
 
-// Func_8D790 must call SetupFull and Func_EE710 through these two helpers: called directly, they take their parameters
+// PrepareTitleScreenPage must call SetupFull and Prepare through these two helpers: called directly, they take their parameters
 // in other registers.
 static __forceinline void SplashSetupFullW(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot)
 {
@@ -65,14 +65,14 @@ static __forceinline void SplashSetupFullW(CFeSpriteDef *spr, const CVec2 *ancho
 
 static __forceinline bool SplashRealignW(CB3TitleScreenComponent *w)
 {
-    return w->Func_EE710();
+    return w->Prepare();
 }
 
-// FUNCTION: 0x0008d790 ?Func_8D790@@YG_NPAVCB3TitleScreenPage@@@Z
+// FUNCTION: 0x0008d790 ?PrepareTitleScreenPage@@YG_NPAVCB3TitleScreenPage@@@Z
 // Opens the title screen: makes it the current screen (phase 0), stamps the four pads' idle clocks,
 // sets up the title backdrop sprite, opens the front-end widgets and drops the music to mode 0.
 // The loop counters must be char.
-bool __stdcall Func_8D790(CB3TitleScreenPage *screen)
+bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();

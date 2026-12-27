@@ -1,4 +1,4 @@
-// esc333: callees of 0x61FC0 (Func_61FC0) that were undefined under /FORCE:UNRESOLVED and so shared one address
+// esc333: callees of 0x61FC0 (OnRaceFinished) that were undefined under /FORCE:UNRESOLVED and so shared one address
 // (tools/foldaudit.py FOLD/CALL/unres). Leaves get their real (MATCHing) bodies from src/profile/profile.cpp
 // and src/camera/cartables.cpp; the three non-leaves are opaque.
 #include "game/savegame.h"

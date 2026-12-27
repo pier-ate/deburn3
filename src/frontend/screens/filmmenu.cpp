@@ -56,12 +56,12 @@ static __forceinline bool AnyUnlocked(int category)
     return false;
 }
 
-// FUNCTION: 0x0007b970 ?OpenClassMenu7B970@@YA_NPAUSClassMenu@@@Z
+// FUNCTION: 0x0007b970 ?PrepareVideosPage@@YA_NPAUSClassMenu@@@Z
 // Opens the car-class menu: makes the screen current, builds the eight menu items (a class is
 // open when it has an unlocked vehicle), lists them in the menu widget and shows the title. `enabled` is wrong
 // here: it is true when the entry is locked. The button combination of AnyComboHeld opens the last entry.
 // The pointers `items`, `second` and `third` and the order of the stores must stay.
-bool OpenClassMenu7B970(SClassMenu *screen)
+bool PrepareVideosPage(SClassMenu *screen)
 {
     SetCurrentScreen(screen);
     bool none0 = !AnyUnlocked(0);
@@ -109,7 +109,7 @@ bool OpenClassMenu7B970(SClassMenu *screen)
                               krMenuTotalWidth, false);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2F8C / 4]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }

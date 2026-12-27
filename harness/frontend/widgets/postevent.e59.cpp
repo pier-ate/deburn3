@@ -30,7 +30,7 @@ static void (*volatile g_e59Clob)();
 static volatile int g_e59Sink[4];
 
 // 0x2B3B0: key/id on the stack, ret 8; returns the place.
-int __stdcall Func_2B3B0(int key, int id)
+int __stdcall PlaceByScore(int key, int id)
 {
     CONV_STACK(key);
     CONV_STACK(id);

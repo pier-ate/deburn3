@@ -109,8 +109,8 @@ static __forceinline float EdgeDistX(const CVec4 *p, const CVec4 *c0, const CVec
 #include "traffic/carbody.h"
 #include "assets/skin.h"
 struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets_006.cpp (0x157190)
-void Func_12D640(SCarPartFx *fx);               // 0x12D640 (the hinge solve)
-void __stdcall Func_12B390(void *record);        // 0x12B390
+void SidewaysDeformation(SCarPartFx *fx);               // 0x12D640 (the hinge solve)
+void __stdcall BlendPartSkin(void *record);        // 0x12B390
 extern CVec4 g_partSkinPoints[22];              // 0x005A8120 skinned point buffer (0x12EB2D, 0x12EB69)
 #endif
 
@@ -443,7 +443,7 @@ CMatrix CPartFx::PartMatrix(int part)
         memcpy(&m.row[3], &m_50, sizeof(CVec4));
         float len = m_pose->mats[0x1F].row[0].Length();
         float ref = m_model->slot[3].pos.x;
-        // Must be a reference: it keeps the calls of PartMatrix whose result Func_12D640 does not use.
+        // Must be a reference: it keeps the calls of PartMatrix whose result SidewaysDeformation does not use.
         float &x = m.row[3].x;
         x = (1.0f - len) * (ref - x) + (m_pose->mats[0x1F].row[3].x + x);
         return m;
@@ -924,10 +924,10 @@ CMatrix __stdcall RotateAbout(const CMatrix *m, const CMatrix *b, const CVec4 *o
     return a;
 }
 
-// FUNCTION: 0x00129640 ?Func_129640@@YG?AUCMatrix@@PBU1@MPBUCVec4@@M@Z
+// FUNCTION: 0x00129640 ?RotateMatrixAbout@@YG?AUCMatrix@@PBU1@MPBUCVec4@@M@Z
 // m's rotation part times Rotation(axis, angle); the translation is m's, moved by k along m's row 2 and back by
 // k along the result's row 2 (a turn about the point k ahead on row 2). The callers pass k = 0.
-CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, float k)
+CMatrix __stdcall RotateMatrixAbout(const CMatrix *m, float angle, const CVec4 *axis, float k)
 {
     CMatrix rot;
     rot = CMatrix::Rotation(*axis, angle);
@@ -1078,7 +1078,7 @@ static inline void SetPartH(SPartPose *pose, int off, float h)
 // Opens the car's bonnet/boot-style part effect by `t` (0..1): the part-6 box (GetBox's maths) bounds
 // how far the pose offsets move, the two flap parts 0 and 1 get their pose rebuilt, parts 7 and 6 are
 // reposed, and the effect is heard when t is positive.
-void CPartFx::Func_1298B0(float t)
+void CPartFx::DeformRoof(float t)
 {
     CONV_STACK_THIS();
     float c, c2;
@@ -1193,11 +1193,11 @@ void CPartFx::Func_1298B0(float t)
 #undef PART_FLAP
 #pragma inline_depth()
 
-// FUNCTION: 0x001298b0 ?Func_1298B0@CPartFx@@QAEXM@Z
+// FUNCTION: 0x001298b0 ?DeformRoof@CPartFx@@QAEXM@Z
 // Opens the flap parts by t (0..1): parts 7 and 6 drop by t down to the part-6 box's lower corner, the flap
 // parts with type ids 0 and 1 follow by the ratio of that height, parts 7 and 6 are reposed, and the creak is
 // heard when t is positive.
-void CPartFx::Func_1298B0(float t)
+void CPartFx::DeformRoof(float t)
 {
     CONV_STACK_THIS();
     float amount = ClampF(t, 0.0f, krPartFullOpen);
@@ -1296,7 +1296,7 @@ static __forceinline void CopyMatrixRows(CMatrix *dst, const CMatrix &src)
 // Rocks the hinge part of the given type (0: bonnet, 1: boot) by `intensity`: accumulates the swing
 // into the pose, re-derives the part's two rotated matrices clamped to +-20 degrees, rebuilds the two
 // dependent pose matrices and plays the creak when `duration` is positive.
-void CPartFx::Func_129D00(int type, float duration, float intensity)
+void CPartFx::DeformDoor(int type, float duration, float intensity)
 {
     CONV_STACK(type);
     CONV_STACK(duration);
@@ -1323,12 +1323,12 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
     CVec4 keep0;
     keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
     CopyMatrixRows((CMatrix *)((char *)m_pose + ((i + 0x18) << 7)),
-                   Func_129640((const CMatrix *)((char *)m_model + off + 0x270), -lim, &g_partAngleAxis2, 0));
+                   RotateMatrixAbout((const CMatrix *)((char *)m_model + off + 0x270), -lim, &g_partAngleAxis2, 0));
     ((CVec4 *)((char *)m_pose + off + 0xC30))->v = keep0.v;
     CVec4 keep1;
     keep1.v = ((CVec4 *)((char *)m_pose + off + 0xC70))->v;
     CopyMatrixRows((CMatrix *)((char *)m_pose + off + 0xC40),
-                   Func_129640((const CMatrix *)((char *)m_model + off + 0x2B0), lim, &g_partAngleAxis2, 0));
+                   RotateMatrixAbout((const CMatrix *)((char *)m_model + off + 0x2B0), lim, &g_partAngleAxis2, 0));
     ((CVec4 *)((char *)m_pose + off + 0xC70))->v = keep1.v;
     {
         CMatrix r2 = *(const CMatrix *)((char *)m_model + off + 0x770) * *(const CMatrix *)((char *)m_pose + ((i + 0x18) << 7));
@@ -1486,11 +1486,11 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
         CVec4 keep0;
         keep0.v = PF_DAMAGE->partPairB[i * 2].row[3].v;
         CopyMatrixRows(&PF_DAMAGE->partPairB[i * 2],
-                       Func_129640(&PF_MODEL->pairRest[i * 2], angA - ang1 - acosDeg, &axis, 0));
+                       RotateMatrixAbout(&PF_MODEL->pairRest[i * 2], angA - ang1 - acosDeg, &axis, 0));
         CopyMatrixRows(&PF_DAMAGE->partPairB[i * 2 + 1],
-                       Func_129640(&PF_MODEL->pairRest[i * 2 + 1], ang2 - angB - acosDeg, &axis, 0));
+                       RotateMatrixAbout(&PF_MODEL->pairRest[i * 2 + 1], ang2 - angB - acosDeg, &axis, 0));
         CopyMatrixRows(&PF_DAMAGE->partPairB[i * 2 + 1],
-                       Func_129640(&PF_DAMAGE->partPairB[i * 2 + 1], clamped, &g_partAngleAxis, 0));
+                       RotateMatrixAbout(&PF_DAMAGE->partPairB[i * 2 + 1], clamped, &g_partAngleAxis, 0));
         PF_DAMAGE->partPairB[i * 2].row[3].v = keep0.v;
         CVec4 end;
         end = Vec4Sub(AddScaled(keep0, PF_DAMAGE->partPairB[i * 2].row[2], r0),
@@ -1528,7 +1528,7 @@ static __forceinline float LengthOutOfLine(const CVec4 &v)
 // rotation angles (+-20 degrees, by +-dt*100 depending on whether part == a), rebuilds its rotated matrices,
 // blends the second one's position towards the first by the parts' distance ratio, recomputes the two dependent
 // pose matrices and marks the part.
-void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
+void CPartFx::DeformBumperLikeThing(int id, int part, int a, int b, float dt)
 {
     CONV_STACK(id); CONV_STACK(part); CONV_STACK(a); CONV_STACK(b); CONV_STACK(dt);
     CVec4 axis;
@@ -1564,7 +1564,7 @@ void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
             angle = step + angle;
         float lim = ClampF(angle, -krPartBendAngle, g_k3A7950);
         CopyMatrixRows(&PF_DAMAGE->partPairB[i * 2 + k],
-                       Func_129640(&PF_MODEL->pairRest[i * 2 + k], lim, &axis, 0));
+                       RotateMatrixAbout(&PF_MODEL->pairRest[i * 2 + k], lim, &axis, 0));
         ((float *)PF_DAMAGE->pairFlag)[i * 2 + k] = lim;
     }
     {
@@ -1588,7 +1588,7 @@ void CPartFx::Func_12AC00(int part, float a, float t)
 {
     CONV_STACK(a);
     CONV_STACK(t);
-    Func_12A8B0(5, part, 4, 5, a);
+    DeformBumperLikeThing(5, part, 4, 5, a);
     if (t > 0.0f) {
         const CVec4 *pos = &m_matrix->row[3];
         if (g_ambientBank) {
@@ -1604,7 +1604,7 @@ void CPartFx::Func_12AC70(int part, float a, float t)
 {
     CONV_STACK(a);
     CONV_STACK(t);
-    Func_12A8B0(6, part, 4, 5, a);
+    DeformBumperLikeThing(6, part, 4, 5, a);
     if (t > 0.0f && g_ambientBank)
         g_trackAudio.Func_14ECB0(&m_matrix->row[3], t);
 }
@@ -1615,7 +1615,7 @@ void CPartFx::Func_12ACC0(int part, float a, float t)
 {
     CONV_STACK(a);
     CONV_STACK(t);
-    Func_12A8B0(3, part, 4, 5, a);
+    DeformBumperLikeThing(3, part, 4, 5, a);
     if (t > 0.0f && g_ambientBank)
         g_trackAudio.Func_14ECB0(&m_matrix->row[3], a);
 }
@@ -1625,7 +1625,7 @@ void CPartFx::Func_12AD10(int part, float a, float t)
 {
     CONV_STACK(a);
     CONV_STACK(t);
-    Func_12A8B0(2, part, 0, 1, a);
+    DeformBumperLikeThing(2, part, 0, 1, a);
     if (t > 0.0f && g_ambientBank)
         g_trackAudio.Func_14ECB0(&m_matrix->row[3], t);
 }
@@ -1667,7 +1667,7 @@ void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float 
     *(CgsID *)&fx->m_owner = id;
     fx->m_047 = 1;
     fx->damage->m_101b = 1;
-    parts->Func_1298B0(intensity * krPartHitSwing);
+    parts->DeformRoof(intensity * krPartHitSwing);
     fx->m_17c = intensity;
     PeAssignOutOfLine(fx->m_140, Vec4Add(ModelPartPos(parts, 4), ModelPartPos(parts, 5)) * krPartHalf);
     CVec4 *dir = (CVec4 *)fx->m_150;
@@ -1715,7 +1715,7 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
             switch (((CPartLayout *)m_c)->m_partType[part]) {
             case 0:
             case 1:
-                ((CPartFx *)this)->Func_129D00(((CPartLayout *)m_c)->m_partType[part], duration, intensity);
+                ((CPartFx *)this)->DeformDoor(((CPartLayout *)m_c)->m_partType[part], duration, intensity);
                 break;
             case 2:
                 ((CPartFx *)this)->Func_12AD10(0, intensity, duration);
@@ -1768,9 +1768,9 @@ static __forceinline CVec4 MirroredPoint(const CMatrix &m, const CVec4 &at)
     return TransformPoint(m, p);
 }
 
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z
+// FUNCTION: 0x0012b390 ?BlendPartSkin@@YGXPAX@Z
 // The part skin blend described above.
-void __stdcall Func_12B390(void *record)
+void __stdcall BlendPartSkin(void *record)
 {
     SCarPartFx *fx = (SCarPartFx *)record;
     if (!fx->model || !*(int *)((char *)fx->model + 0xAC0))
@@ -1922,10 +1922,10 @@ static __forceinline int PartIndexOf4(CPartDyn *d)
     return -1;
 }
 
-// FUNCTION: 0x0012beb0 ?Func_12BEB0@CPartDyn@@QAEXMM@Z
+// FUNCTION: 0x0012beb0 ?UpdateFlyingBitsBones@CPartDyn@@QAEXMM@Z
 // Per-part effect update: starts the sound/effect pair for the parts at +0x184/+0x185 (scaled by
 // the blend at +0x178), re-arms the 0xF78 timers of parts that moved, and plays the follow-ups.
-void CPartDyn::Func_12BEB0(float a, float b)
+void CPartDyn::UpdateFlyingBitsBones(float a, float b)
 {
     char st;    // must be declared here (see the state read below)
     CPartFx *fx = (CPartFx *)this;
@@ -1941,7 +1941,7 @@ void CPartDyn::Func_12BEB0(float a, float b)
         }
     } else {
         float bw = b * m_178;
-        fx->Func_12A8B0(2, m_184, 0, 1, a * m_178);
+        fx->DeformBumperLikeThing(2, m_184, 0, 1, a * m_178);
         if (bw > 0.0f) {
             if (g_ambientBank) {
                 g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw);
@@ -1970,13 +1970,13 @@ void CPartDyn::Func_12BEB0(float a, float b)
     }
     if (m_184 == 4 || m_184 == 5) {
         float bw = b * m_178;
-        fx->Func_12A8B0(6, m_184, 4, 5, a * m_178);
+        fx->DeformBumperLikeThing(6, m_184, 4, 5, a * m_178);
         if (bw > 0.0f) {
             if (g_ambientBank)
                 g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw);
         }
         float bw2 = b * m_178;
-        fx->Func_12A8B0(5, m_184, 4, 5, a * m_178);
+        fx->DeformBumperLikeThing(5, m_184, 4, 5, a * m_178);
         if (bw2 > 0.0f) {
             const CVec4 *pos = &fx->m_matrix->row[3];
             if (g_ambientBank) {
@@ -1987,14 +1987,14 @@ void CPartDyn::Func_12BEB0(float a, float b)
         }
         float bw2_0 = a * m_178;
         float bw3 = b * m_178;
-        fx->Func_12A8B0(3, m_184, 4, 5, bw2_0);
+        fx->DeformBumperLikeThing(3, m_184, 4, 5, bw2_0);
         if (bw3 > 0.0f && g_ambientBank)
             if (g_ambientBank)
                 g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw2_0);
     } else {
         if (m_185 == 4 || m_185 == 5) {
             float b1 = (1.0f - m_178) * b;
-            fx->Func_12A8B0(6, m_185, 4, 5, a * (1.0f - m_178));
+            fx->DeformBumperLikeThing(6, m_185, 4, 5, a * (1.0f - m_178));
             if (b1 > 0.0f) {
                 if (g_ambientBank)
                     g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], b1);
@@ -2002,16 +2002,16 @@ void CPartDyn::Func_12BEB0(float a, float b)
             fx->Func_12AC00(m_185, (1.0f - m_178) * a, (1.0f - m_178) * b);
             float b2 = (1.0f - m_178) * b;
             float a2 = (1.0f - m_178) * a;
-            fx->Func_12A8B0(3, m_185, 4, 5, a2);
+            fx->DeformBumperLikeThing(3, m_185, 4, 5, a2);
             if (b2 > 0.0f && g_ambientBank)
                 if (g_ambientBank)
                     g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], a2);
         }
     }
     if (m_184 == 2)
-        fx->Func_129D00(0, b * m_178, a * m_178);
+        fx->DeformDoor(0, b * m_178, a * m_178);
     else if (m_184 == 3)
-        fx->Func_129D00(1, b * m_178, a * m_178);
+        fx->DeformDoor(1, b * m_178, a * m_178);
 }
 
 
@@ -2019,7 +2019,7 @@ void CPartDyn::Func_12BEB0(float a, float b)
 // Index of the part whose box centre, taken through that part's pose matrix, is nearest to v
 // (-1 when the source has no parts). src must be set in the loop test, and p must be declared before the loop
 // and serve for both the centre and the difference.
-int CPartDyn::Func_12C3F0(const CVec4 *v)
+int CPartDyn::GetClosestBitToPoint(const CVec4 *v)
 {
     CONV_STACK(v);
     int best = -1;
@@ -2046,7 +2046,7 @@ struct SPartPoseState { char pad00[0x1010]; float m_wear; unsigned char m_level;
 // FUNCTION: 0x0012c530
 // Advances the part's wear by (random + 1) * t and raises the level byte (0 -> 1 -> 2, setting a
 // change flag on 2) when it crosses the thresholds; the thresholds depend on the +0x38 field.
-void CPartDyn::Func_12C530(float t)
+void CPartDyn::AddWear(float t)
 {
     CRandom *rng = (CRandom *)this;
     float r = (float)(unsigned)rng->Int() * g_breakerRandScale;
@@ -2079,7 +2079,7 @@ void CPartDyn::Func_12C5F0()
             if (!(m_pose->m_1016 & bit)) {
                 CVec4 v;
                 v = *p;
-                unsigned char idx = Func_12C3F0(&v);
+                unsigned char idx = GetClosestBitToPoint(&v);
                 if (thresh < m_pose->m_f90[idx])
                     m_pose->m_1016 |= bit;
             }
@@ -2092,7 +2092,7 @@ void CPartDyn::Func_12C5F0()
 // Wears the part pose: every slot whose face (pose row dot the +0x150 direction) points against it
 // gets a clamped bump from the impact strength a, and once the strength passes the model's mean
 // threshold the second set of slots gets a randomised bump.
-void CPartDyn::Func_12C670(float a)
+void CPartDyn::WearByHit(float a)
 {
     // ONLY-MATCHING: the index forms `(i << 1) * 2 * 16` and `(i << 6)`, the guarded do-while, d2 at the top, `r = r`
     // and `0xf78 + pose` on the right. Without them the match is lost; it is not known which ones are needed.
@@ -2171,11 +2171,11 @@ static __forceinline float PartTimeScale(CPartDyn *dyn)
     return 0.3f;
 }
 
-// FUNCTION: 0x0012c860 ?Func_12C860@CPartDyn@@QAEXXZ
+// FUNCTION: 0x0012c860 ?UpdatePartStates@CPartDyn@@QAEXXZ
 // Per-part wear/flip update: advances each part's timer from its blend factor (by car kind), rotates
 // parts that pass their thresholds, and marks the 0xF90 slot when the tracked part leaves its box.
 // The last block reads and writes entry i, which the loop has left at the part count, not idx; so does the original.
-void CPartDyn::Func_12C860()
+void CPartDyn::UpdatePartStates()
 {
     float f = PartTimeScale(this);
     // ONLY-MATCHING: unused locals, no code (core/deadlocals.h).
@@ -2211,7 +2211,7 @@ void CPartDyn::Func_12C860()
                             }
                             // PartSign must stand inside the argument.
                             *(CMatrix *)((char *)m_pose + 0x180 + i * 0x40) =
-                                Func_129640((const CMatrix *)((char *)m_pose + 0x180 + i * 0x40),
+                                RotateMatrixAbout((const CMatrix *)((char *)m_pose + 0x180 + i * 0x40),
                                             PartSign(*(float *)((char *)((SPartOwner *)m_owner)->m_40 + 0xAFC + i * 4)) * -5.0f,
                                             &axis, 0);
                         }
@@ -2464,8 +2464,8 @@ static __forceinline int FindListedPart(SCarPartFx *fx, const int *types, int k)
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
 // The variables below are declared once and reused for both swings; this must stay.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z
-void Func_12D640(SCarPartFx *fx)
+// FUNCTION: 0x0012d640 ?SidewaysDeformation@@YAXPAUSCarPartFx@@@Z
+void SidewaysDeformation(SCarPartFx *fx)
 {
     CPartFx *pf = (CPartFx *)fx;
     CPartFxEnd *pe = (CPartFxEnd *)fx;
@@ -2650,14 +2650,14 @@ bool CPartDyn::Func_12E450()
     return true;
 }
 void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const CVec4 *src);
-void __stdcall Func_12EBA0(SCarPartFx *fx);
+void __stdcall UpdateWearLevel(SCarPartFx *fx);
 
 #if 1
 // Func_12E4D0 must make these calls through wrappers, or the callees' calling conventions change.
-static __forceinline void HitPartLoad(CPartDyn *d, float a, float b) { d->Func_12BEB0(a, b); }
-static __forceinline void SolveHitHinge(SCarPartFx *fx) { Func_12D640(fx); }
+static __forceinline void HitPartLoad(CPartDyn *d, float a, float b) { d->UpdateFlyingBitsBones(a, b); }
+static __forceinline void SolveHitHinge(SCarPartFx *fx) { SidewaysDeformation(fx); }
 static __forceinline void PairPart(CPartFx *fx, int part) { fx->Func_12E3A0(part); }
-static __forceinline void MarkParts(CPartDyn *dyn) { dyn->Func_12C860(); }
+static __forceinline void MarkParts(CPartDyn *dyn) { dyn->UpdatePartStates(); }
 static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o, float *n)
 {
     EdgeDots(a, b, c, o, n);
@@ -2680,13 +2680,13 @@ void CPartDyn::Func_12E4D0()
     if (0.0002f > fx->m_17c)
         return;
     if (!*(int *)((char *)fx->model + 0xAC0)) {
-        Func_12C530(fx->m_17c);
+        AddWear(fx->m_17c);
         return;
     }
     if (fx->m_17c > 0.0f) {
         if (Func_12E450()) {
-            ((CPartFx *)fx)->Func_1298B0(0.0f - fx->m_150[1] * fx->m_17c);
-            Func_12B390(fx);
+            ((CPartFx *)fx)->DeformRoof(0.0f - fx->m_150[1] * fx->m_17c);
+            BlendPartSkin(fx);
         } else {
             *((char *)fx->damage + 0x101B) = 1;
             ((CPartFx *)fx)->NearestParts(&fx->m_140, (char *)&fx->pairA, (char *)&fx->pairB, &fx->m_178);
@@ -2784,7 +2784,7 @@ void CPartDyn::Func_12E4D0()
             PosePart((CPartFx *)fx, kb);
             PosePart((CPartFx *)fx, g_partPairTable[ka]);
             PosePart((CPartFx *)fx, g_partPairTable[kb]);
-            Func_12B390(fx);
+            BlendPartSkin(fx);
             HitPartLoad(this, fx->m_17c, fx->m_180);
         }
         // CSkinData::flags bit 1, tested as a byte after the shift
@@ -2799,7 +2799,7 @@ void CPartDyn::Func_12E4D0()
     }
     Func_12C5F0();
     MarkParts(this);
-    Func_12EBA0(fx);
+    UpdateWearLevel(fx);
 }
 #undef fx
 #endif
@@ -2828,9 +2828,9 @@ static __forceinline void DamageSetF(const SCarPartFx *fx, int off, float v)
     *(float *)((char *)fx->damage + off) = v;
 }
 
-// FUNCTION: 0x0012eba0 ?Func_12EBA0@@YGXPAUSCarPartFx@@@Z
+// FUNCTION: 0x0012eba0 ?UpdateWearLevel@@YGXPAUSCarPartFx@@@Z
 // The wear level described above.
-void __stdcall Func_12EBA0(SCarPartFx *fx)
+void __stdcall UpdateWearLevel(SCarPartFx *fx)
 {
     // The boxes of parts 0 (A), 1 (E), 4 (B), 5 (D) and 6 (C). GetBox leaves the minima in .max and the maxima in
     // .min. The names must stay as they are; fx->model, fx->damage and fx->m_038 must be read at every use.
@@ -2897,14 +2897,14 @@ void __stdcall Func_12EBA0(SCarPartFx *fx)
     }
 }
 
-// Func_12F820 must call the hit step through this wrapper.
+// Update must call the hit step through this wrapper.
 static __forceinline void RunHitStep(CPartDyn *dyn) { dyn->Func_12E4D0(); }
 
 // FUNCTION: 0x0012f820
 // Ages the four hit slots: each live one (time > 0) is latched into the current-hit fields
 // (+0x140 pos, +0x150 direction, +0x17C time capped at the step, +0x180 cleared), its time
 // reduced by the step (20 x the frame time), 0x12E4D0 run and its kind count decremented.
-void CPartDyn::Func_12F820()
+void CPartDyn::Update()
 {
     float step = g_frameTime * g_k3A7950;
     for (int i = 0; i < 4; i++) {
@@ -3002,7 +3002,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
                                 float dist, bool one2)
 {
     CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
-    // `dir` must have no CONV_STACK: it would change the caller Func_1270D0.
+    // `dir` must have no CONV_STACK: it would change the caller HitAtBoxPoint.
     CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dist); CONV_STACK(one2);
     SCarPartFx *fx = (SCarPartFx *)block;
     CPartDyn *dyn = (CPartDyn *)block;
@@ -3079,7 +3079,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
     for (int i = 0; i < fx->def->model->numParts; i++)
         fx->m_160[i] = fx->damage->partF90[i];
     if (fx->m_17c > 5.0f)
-        dyn->Func_12C670(fx->m_17c);
+        dyn->WearByHit(fx->m_17c);
     CVec4 *v = (CVec4 *)fx->m_150;
     if (dyn->Func_12E450()) {
         fx->m_17c = fx->m_024 * fx->m_17c;
@@ -3145,7 +3145,7 @@ static __forceinline void PartSetIdentity(CMatrix *m)
 // FUNCTION: 0x0012fee0
 // Resets the part-effects object and the damage state it belongs to: random per-part wobble factors,
 // identity pose matrices, the model's rest matrices copied into the damage block, all timers and flags cleared.
-void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
+void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
 {
     CONV_STACK(def_); CONV_STACK(damage_);
     SCarPartFx *fx = (SCarPartFx *)this;
@@ -3343,7 +3343,7 @@ float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVe
 // FUNCTION: 0x00130b40
 // Finds the mesh point for a place in the car's box (t runs 0..1 along each axis of the box): the nearest vertex of the
 // given group (bytes +8/+9 of its record), or for type 8, or a group without vertices, the nearest surface point.
-void CPartProbe::Func_130B40(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out)
+void CPartProbe::FindPointNearestTo(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out)
 {
     CVec4 pt;
     pt.v = _mm_add_ps(m_owner->m_40->b.v, _mm_mul_ps(t->v, _mm_sub_ps(m_owner->m_40->a.v, m_owner->m_40->b.v)));
@@ -3398,11 +3398,11 @@ static __forceinline float EndWidth(const CVec4 &a, const CVec4 &b, const void *
     return Vec4Sub(a, used ? to : to).Length();
 }
 
-// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z
+// FUNCTION: 0x00130c80 ?GetHullPoints@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z
 // Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
 // fixed fractions along the part's axes (types 8, then 7 and 6), then keeps the two edge vectors apart by at
 // least 0.2 and pulls the two extra points onto their edges when they fall behind.
-void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
+void CPartBoxProbe::GetHullPoints(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
                                 CVec4 *o5, CVec4 *o6, CVec4 *o7, CVec4 *o8, CVec4 *c1, CVec4 *c2, CVec4 *c3, CVec4 *c4,
                                 const SPartMesh *mesh, const CVec4 *verts)
 {
@@ -3433,10 +3433,10 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
     o8->SetY(y4 + m_s[3]);
 
     CPartProbe *probe = (CPartProbe *)this;
-    probe->Func_130B40(&g_partProbeAxis[0], mesh, verts, 8, e1);
-    probe->Func_130B40(&g_partProbeAxis[1], mesh, verts, 8, e2);
-    probe->Func_130B40(&g_partProbeAxis[2], mesh, verts, 8, e3);
-    probe->Func_130B40(&g_partProbeAxis[3], mesh, verts, 8, e4);
+    probe->FindPointNearestTo(&g_partProbeAxis[0], mesh, verts, 8, e1);
+    probe->FindPointNearestTo(&g_partProbeAxis[1], mesh, verts, 8, e2);
+    probe->FindPointNearestTo(&g_partProbeAxis[2], mesh, verts, 8, e3);
+    probe->FindPointNearestTo(&g_partProbeAxis[3], mesh, verts, 8, e4);
     float cap = m_box->v7f0.y;
     e1->y = MinF(cap, e1->y);
     e3->y = MinF(cap, e3->y);
@@ -3456,16 +3456,16 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
     q2.x = 0.0f; q2.y = 1.0f; q2.z = z0;
     r.x = 1.0f; r.y = 1.0f; r.z = z1;
     s.x = 0.0f; s.y = 1.0f; s.z = z1;
-    probe->Func_130B40(&q, mesh, verts, 7, c1);
-    probe->Func_130B40(&q2, mesh, verts, 7, c2);
-    probe->Func_130B40(&r, mesh, verts, 6, c3);
-    probe->Func_130B40(&s, mesh, verts, 6, c4);
+    probe->FindPointNearestTo(&q, mesh, verts, 7, c1);
+    probe->FindPointNearestTo(&q2, mesh, verts, 7, c2);
+    probe->FindPointNearestTo(&r, mesh, verts, 6, c3);
+    probe->FindPointNearestTo(&s, mesh, verts, 6, c4);
 
     if (Vec4Sub(*c1, *c2).Length() < g_k3A69BC || EndWidth(*c3, *c4, verts) < g_k3A69BC) {
-        probe->Func_130B40(&q, mesh, verts, 8, c1);
-        probe->Func_130B40(&q2, mesh, verts, 8, c2);
-        probe->Func_130B40(&r, mesh, verts, 8, c3);
-        probe->Func_130B40(&s, mesh, verts, 8, c4);
+        probe->FindPointNearestTo(&q, mesh, verts, 8, c1);
+        probe->FindPointNearestTo(&q2, mesh, verts, 8, c2);
+        probe->FindPointNearestTo(&r, mesh, verts, 8, c3);
+        probe->FindPointNearestTo(&s, mesh, verts, 8, c4);
         float y = m_owner->m_40->a.y;
         c1->y = y;
         c2->y = y;
@@ -3528,7 +3528,7 @@ void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const C
     }
     SPartVert recs[16];
     SPartBoxPts box;
-    probe->Func_130C80(&recs[0].pos, &recs[1].pos, &recs[2].pos, &recs[3].pos, &recs[4].pos, &recs[5].pos,
+    probe->GetHullPoints(&recs[0].pos, &recs[1].pos, &recs[2].pos, &recs[3].pos, &recs[4].pos, &recs[5].pos,
                        &recs[6].pos, &recs[7].pos, &recs[8].pos, &recs[9].pos, &recs[10].pos, &recs[11].pos,
                        &recs[12].pos, &recs[13].pos, &recs[14].pos, &recs[15].pos, (const SPartMesh *)hull, src);
     g_partVerts.verts = recs;

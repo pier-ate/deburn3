@@ -65,8 +65,8 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 struct CPinnedD { void Touch(); };
 void CPinnedD::Touch() { g_sink[12] = (int)this; g_clob(); }
-// 0xED140 CB3TableComponent::Func_ED140: this=ECX, calls out.
-void CB3TableComponent::Func_ED140() { g_sink[12] <<= (int)this; g_clob(); }
+// 0xED140 CB3TableComponent::DoRelease: this=ECX, calls out.
+void CB3TableComponent::DoRelease() { g_sink[12] <<= (int)this; g_clob(); }
 // 0x1C2790 CFeSpriteDef::SetupTextBox: the real sprites.cpp body, from messagebox.r2d5.cpp (esc678; was
 // the esc588 clobber-set stand-in).
 
@@ -201,10 +201,10 @@ __declspec(noinline) int CallWidget(int index, float t)
     g_crtEsc[6] = &aligned;
     CB3ProfileMessageBoxComponent *w = &g_w538;
     CallD1830(w, index);
-    g_sink[15] = w->Func_D1660(0, 1);
-    w->Func_D1930(t);
+    g_sink[15] = w->GetAnswer(0, 1);
+    w->MoveBar(t);
     ((CFeWidget *)w)->Slot0((int)*(int *)&t);    // p564: the real Slot0 (dt bits on the stack)
-    g_sink[14] = w->Func_D19F0(index);
+    g_sink[14] = w->FillItems(index);
     CVec2 r = w->Func_D1E10(g_textBank->strings[1], index);
     g_fsink[0] = r.x + r.y;
     w->Release();

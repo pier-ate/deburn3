@@ -48,7 +48,7 @@ void Func_77BC0();                                  // 0x00077BC0
 extern const float krBackgroundMenuExtentY;         // 0x0056FDE8 (background.cpp's copy of the screen height)
 
 // ONLY-MATCHING: 16-aligns Activate's stack. Must stay a helper, and the rectangle below must be float pairs, not CVec2:
-// otherwise Func_CB5F0 (0xCB5F0) takes its parameters in other registers.
+// otherwise Prepare (0xCB5F0) takes its parameters in other registers.
 static __forceinline void FeAlign16Frame()
 {
     CONV_ALIGN16_OBJ();
@@ -105,12 +105,12 @@ bool CB3LoadingScreenPage::Activate()
     case 3:
         g_feFade.m_19fd = true;
         ShowLoadBackdrop(w, true);
-        g_widgetMgr.m_w0F08.Func_CB5F0(0);
+        g_widgetMgr.m_w0F08.Prepare(0);
         break;
     case 2:
         g_feFade.m_carSlotsWait = true;
         ShowLoadBackdrop(w, g_feFade.m_19fd);
-        g_widgetMgr.m_w0F08.Func_CB5F0(1);
+        g_widgetMgr.m_w0F08.Prepare(1);
         break;
     }
     return true;
@@ -141,7 +141,7 @@ void CB3LoadingScreenPage::Slot0()
 }
 
 // 0xEDDC0: sets the widget's detail text from (kind, textId).
-bool __stdcall Func_EDDC0(CB3TipComponent *w, int kind, int textId);
+bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId);
 
 // Hint text ids by the number after "CARS" (from 0) / after the other prefixes (from 1) in the picture's name.
 // 0x0038FC00 kTextIdsA, 0x0038FC1C kTextIdsCars
@@ -204,5 +204,5 @@ void Func_77BC0()
         }
     }
     g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[textId]);
-    Func_EDDC0(&g_widgetMgr.m_w4AA0, kind, arg);
+    ShowHintPanel(&g_widgetMgr.m_w4AA0, kind, arg);
 }

@@ -58,8 +58,8 @@ void CSfxPlayer::PlayRoadshow() { g_s0Sink[15] = (int)this + 1; g_s0Clob(); }
 void CSfxPlayer::PlayIconHilite() { g_s0Sink[16] = m_busy; g_s0Clob(); }
 void CSfxPlayer::PlayGSweep() { g_s0Sink[17] = (int)this + 2; g_s0Clob(); }
 
-// 0xD5DA0 CB3PromptsComponent::Func_D5DA0 (this=ESI, three stack args, ret 0xC).
-void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
+// 0xD5DA0 CB3PromptsComponent::SetPrompts (this=ESI, three stack args, ret 0xC).
+void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);
@@ -99,19 +99,19 @@ void CB3FrontEnd::Func_154A0()
 void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_s0Sink[29] = (int)this; g_s0Clob(); }
 
 // CB3SatNavComponent (this=EAX): 0xE0CA0, MovePrev/MoveNext.
-void CB3SatNavComponent::Func_E0CA0() { g_s0Sink[30] = (int)this + 3; g_s0Clob(); }
+void CB3SatNavComponent::OpenLocation() { g_s0Sink[30] = (int)this + 3; g_s0Clob(); }
 bool CB3SatNavComponent::MovePrev() { g_s0Sink[31] = (int)this + 4; g_s0Clob(); return g_s0Sink[32] != 0; }
 bool CB3SatNavComponent::MoveNext() { g_s0Sink[33] = (int)this + 5; g_s0Clob(); return g_s0Sink[34] != 0; }
 
-// 0xD9xxx PrevEntry / NextEntry / Func_E0E80: this on the stack.
+// 0xD9xxx PrevEntry / NextEntry / LeaveLocation: this on the stack.
 bool CB3SatNavComponent::PrevEntry() { CONV_STACK_THIS(); g_s0Sink[38] = (int)this + 6; g_s0Clob(); return g_s0Sink[39] != 0; }
 bool CB3SatNavComponent::NextEntry() { CONV_STACK_THIS(); g_s0Sink[40] = (int)this + 7; g_s0Clob(); return g_s0Sink[41] != 0; }
 // 0xE0E80 (this on the stack, ret 4; holds a CVec2, so the caller keeps esp aligned for it).
-void CB3SatNavComponent::Func_E0E80() { CONV_STACK_THIS(); ALIGN_NEED(); g_s0Sink[36] = (int)this + 8; g_s0Clob(); }
-// 0xC7C20 CB3GlobeComponent::Func_C7C20 (__fastcall: this=ECX, target=EDX).
-void __fastcall CB3GlobeComponent::Func_C7C20(int target) { g_s0Sink[42] = target + (int)this; g_s0Clob(); }
+void CB3SatNavComponent::LeaveLocation() { CONV_STACK_THIS(); ALIGN_NEED(); g_s0Sink[36] = (int)this + 8; g_s0Clob(); }
+// 0xC7C20 CB3GlobeComponent::TurnTo (__fastcall: this=ECX, target=EDX).
+void __fastcall CB3GlobeComponent::TurnTo(int target) { g_s0Sink[42] = target + (int)this; g_s0Clob(); }
 typedef void (__fastcall CB3GlobeComponent::*PFN_S0C7C20)(int);
-PIN_METHOD(CB3GlobeComponent, Func_C7C20, PFN_S0C7C20);  // other units call it too: keeps ECX/EDX
+PIN_METHOD(CB3GlobeComponent, TurnTo, PFN_S0C7C20);  // other units call it too: keeps ECX/EDX
 
 // 0xF1FC0 CB3VSelectComponent::StartSlide: this=ESI (kept), a=AL, b=CL; with a clear, redraws
 // every item (calls out in a loop).

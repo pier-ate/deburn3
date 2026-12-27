@@ -21,8 +21,8 @@ struct CWidgetStub { char pad[0x20]; CSprite *sprite; char pad2[0x60 - 0x24]; fl
 CWidgetStub g_widgets[4];
 float g_f[4];
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 CFeSpriteDef g_sprites[2];
 // The 2D batch flush DrawGlobe expands at its tail (stand-ins as harness/render/hudboostbar.strip.cpp).
 unsigned g_2dVSConst[8];                // 0x004A1AE0
@@ -35,7 +35,7 @@ struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];               // 0x00752F78
 // (b4x) SetVertexShaderConstantNotInline and 0x34F9A0 come from d3d8ltcg.lib.
 // Both are addressed from other TUs in the final link, so a store through the sprite pointer may alias them.
-void *volatile g_fe3dEsc[] = { &g_statusTable.mode, &g_statusTable.m_rec904, g_2dVSConst,
+void *volatile g_fe3dEsc[] = { &g_memoryManager.mode, &g_memoryManager.m_rec904, g_2dVSConst,
                                (void *)g_2dPrimTable, g_2dVerts };
 // DrawGlobe (0xF31E0) is the real body in src/frontend/render/fe3d.cpp; its externals:
 bool g_2dState8F;                       // 0x004A1B98

@@ -27,7 +27,7 @@ char g_netSessionStorage[0x31000];
 
 static void (*volatile g_fp)();
 volatile int g_sinkS;
-void *volatile harness_escape_score[] = { &g_snapshot, &g_statusTable.m_rec064, &g_statusTable.mode, g_slotCars };
+void *volatile harness_escape_score[] = { &g_snapshot, &g_memoryManager.m_rec064, &g_memoryManager.mode, g_slotCars };
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)
@@ -94,10 +94,10 @@ PIN_FUNC(Func_197920);
 extern int g_positionPoints[];
 void ProgressReplayHook(CRaceProgress *p);
 void __stdcall ScorePositionAwards(CRaceProgress *p);
-void Func_197840(CRaceProgress *p);
+void HandleCrashReset(CRaceProgress *p);
 void ScoreWindowAwards(CRaceProgress *p);
 bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a);
-bool Func_197EA0(CRacer *a, CRacer *b);
+bool ConfirmGrinding(CRacer *a, CRacer *b);
 void *volatile harness_escape_p107[] = { &g_session, &g_64B30C, &g_735524, g_positionPoints };
 
 // ---- p113_score ----
@@ -107,12 +107,12 @@ extern int g_boostStartPoints;
 // 0x1994D0 CAwardTracker::Credit (this=ECX, four stack arguments, ret 0x10) is in src since mvploop82; its
 // callees and data are in score.credit.cpp.
 // esc583: the game keeps Credit's declared thiscall (ecx + 4 stack args, ret 0x10) at its one call site
-// (0x198F0A); unpinned, LTCG gave it victim in EAX and Func_198E60 its `mov eax,edi` arg setup.
+// (0x198F0A); unpinned, LTCG gave it victim in EAX and ScoreTakedown its `mov eax,edi` arg setup.
 struct CAwardTracker { void Credit(CScoreCombo *, CRacer *, unsigned char, unsigned char); };
 typedef void (CAwardTracker::*PFN_CAwardTracker_Credit)(CScoreCombo *, CRacer *, unsigned char, unsigned char);
 PIN_METHOD(CAwardTracker, Credit, PFN_CAwardTracker_Credit);
 void ScoreShuntAward(CRaceProgress *p);
-bool Func_198E60(CRacer *victim, CRaceProgress *p);
+bool ScoreTakedown(CRacer *victim, CRaceProgress *p);
 void ScoreComboUpdate(CScoreCombo *c);
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
 struct CB3FinishedScore { char raw[0xC8]; bool Prepare(short id); };
@@ -125,15 +125,15 @@ void *volatile harness_escape_p113[] = { &g_grindBoostRate, &g_boostStartBoost, 
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p);
 void Func_197260(CRaceProgress *p);
 // SMeetArg: score/scoreprogress.h (esc688)
-int Func_197F90(CCarEntity *b, CCarEntity *a, SMeetArg arg);
+int CarsMeeting(CCarEntity *b, CCarEntity *a, SMeetArg arg);
 bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d);
 bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);
 
 // ---- m17: CalculateScoreForAir 0x196940 ----
 void CalculateScoreForAir(CRaceProgress *p, float dt);
-extern float g_score3F73A0;
-extern float g_score3F73A4;
-extern int g_score3F7490[];
+extern float g_airMinDistance;
+extern float g_airBoostRate;
+extern int g_airAwards[];
 int   g_rumbleAirBigAirJoltType0Samll1Large;       // 0x004A1CA8
 float g_rumbleAirBigAirFadeTimeS;                  // 0x004A1CAC
 float g_rumbleAirBigAirBaseJoltAmount00To10 = 1.0f; // 0x003C8454
@@ -190,10 +190,10 @@ void *volatile harness_escape_p226[] = { &g_oncomingMinSpeed, &g_oncomingMinDist
 // ---- m19: DetectAndScoreTailgating 0x1959A0 ----
 #include "ai/aituning.h"
 #define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[8 * 0x30])  // 0x0064B38C
-extern float g_score3F75B4;
-extern float g_score3F75BC;
-extern float g_score3F75C0;
-extern float g_score3F75C4;
+extern float g_tailgateMaxDistance;
+extern float g_tailgateConeAngle;
+extern float g_tailgateBoostRate;
+extern float g_tailgateMinTime;
 extern const unsigned g_flashPatterns[];
 int   g_nextFlashPattern;
 CRandom g_aiRandom;
@@ -204,7 +204,7 @@ extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real le
 }
 void DetectAndScoreTailgating(CRaceProgress *p);
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_nextFlashPattern
-void *volatile harness_escape_m19[] = { g_racerSlotObjs64B38C, &g_score3F75B4, &g_score3F75BC, &g_score3F75C0, &g_score3F75C4, &g_aiRandom };
+void *volatile harness_escape_m19[] = { g_racerSlotObjs64B38C, &g_tailgateMaxDistance, &g_tailgateConeAngle, &g_tailgateBoostRate, &g_tailgateMinTime, &g_aiRandom };
 
 void UnregisterScoreTuning();                   // 0x192320 (src/score/score.cpp)
 void RegisterScoreTuning();                     // 0x190430 (src/score/score.cpp; registers the score tuning)
@@ -303,13 +303,13 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 54) Func_197920(&a->progress.opponent->progress, (int)b);
     if (k == 55) ProgressStartLap(&a->progress);
     if (k == 60) ScorePositionAwards(&a->progress);
-    if (k == 61) Func_197840(&a->progress);
+    if (k == 61) HandleCrashReset(&a->progress);
     if (k == 62) ScoreWindowAwards(&a->progress);
     if (k == 63 && b->progress.IsAheadOf(&a->progress)) r += 6;
-    if (k == 64 && Func_197EA0(a, b)) r += 7;
-    if (k == 65) a->progress.Func_1986A0(slot);
+    if (k == 64 && ConfirmGrinding(a, b)) r += 7;
+    if (k == 65) a->progress.SetFinished(slot);
     if (k == 70) ScoreShuntAward(&a->progress);
-    if (k == 71 && Func_198E60(a, &b->progress)) r += 8;
+    if (k == 71 && ScoreTakedown(a, &b->progress)) r += 8;
     if (k == 72) { CB3FinishedScore fs; if (fs.Prepare(slot)) r += 9; g_sinkS = (int)&fs; }
     // 0x18d707: movsx eax,[racer+0x19bc]; lea edi,[racer+0x10d0]
     if (k == 75 && ((CB3Score *)&a->progress)->Prepare(slot)) r += 13;
@@ -323,7 +323,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 93) CalculateScoreForAir(&b->progress, r + 1.0f);
     if (k == 94) DetectAndScoreTailgating(&a->progress);
     if (k == 95) DetectAndScoreTailgating(&b->progress);
-    if (k == 82) { SMeetArg m = { slot }; r += Func_197F90((CCarEntity *)b, (CCarEntity *)a, m); }
+    if (k == 82) { SMeetArg m = { slot }; r += CarsMeeting((CCarEntity *)b, (CCarEntity *)a, m); }
     if (k == 83 && Func_197BE0((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
     if (k == 84 && Func_197D20((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
     if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->Func_198250(true, &g_raceState.racerPool[0])) r += 12; }

@@ -41,7 +41,7 @@ void CB3MemoryManagerXBox::Update() GM_BODY(9, this)
 void CLoadQueue::Update() { int v = g_gmSink[22]; g_gmOp(); g_gmSink[14] = v * 3 + (int)this; g_gmOp(); g_gmSink[14] += v * 5; g_gmSink[14] ^= v + (int)this; }
 #ifdef GM_ALL
 bool CCarSlots::Func_62BD0() { g_gmSink[0] = (int)this; g_gmOp(); return g_gmSink[31] != 0; }
-bool CFeFade::Func_63590() { g_gmSink[1] = (int)this; g_gmOp(); return g_gmSink[30] != 0; }
+bool CFeFade::Restart() { g_gmSink[1] = (int)this; g_gmOp(); return g_gmSink[30] != 0; }
 bool CNetSession::Func_FC5D0(int a) { g_gmSink[2] = (int)this + a; g_gmOp(); return g_gmSink[29] != 0; }
 bool CSoundMgr::Start() { g_gmSink[3] = (int)this; g_gmOp(); return g_gmSink[28] != 0; }
 bool CValueDB::Load(CFileDevice *dev, const char *name) { g_gmSink[4] = (int)this + (int)dev + (int)name; g_gmOp(); return g_gmSink[27] != 0; }

@@ -43,9 +43,9 @@ static const int kRowChoices1[4] = { 0xC4F, 0x3C1, 0x3C2, 0x3C3 };              
 static const int kRowChoices2[11] = { 0xC4F, 0x3EF, 0x3F3, 0x3F1, 0x3F0, 0x3F6, 0x3F2, 0x3F4, 0x3F5, 0x3EE, 0x3F7 };    // 0x003942CC
 static const int kRowValues2[11] = { 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11 };                                               // 0x003942F8
 
-// FUNCTION: 0x000ab320 ?Func_AB320@CB3OnlineOptimatchOptionsPage@@QAE_NPBUSLobbyFilter@@@Z
+// FUNCTION: 0x000ab320 ?Prepare@CB3OnlineOptimatchOptionsPage@@QAE_NPBUSLobbyFilter@@@Z
 // Opens the screen with the three rows set to the values of `filter`.
-bool CB3OnlineOptimatchOptionsPage::Func_AB320(const SLobbyFilter *filter)
+bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(filter);
@@ -61,7 +61,7 @@ bool CB3OnlineOptimatchOptionsPage::Func_AB320(const SLobbyFilter *filter)
     view->m_filter = filter;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[3141]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x10000000041ULL, 0);
+    g_widgetMgr.m_w0D80.Prepare(0x10000000041ULL, 0);
     g_widgetMgr.m_w0A7C.Refresh();
     view->m_header.count = 0;
     view->m_header.columns = 3;
@@ -87,7 +87,7 @@ bool CB3OnlineOptimatchOptionsPage::Func_AB320(const SLobbyFilter *filter)
     view->m_body[2].m_0e = 0;
     view->m_body[2].m_10 = 0;
     view->m_body[2].m_04 = 0;
-    g_widgetMgr.m_w0B9C.Func_EF170(&view->m_header, g_k398CC0, body);
+    g_widgetMgr.m_w0B9C.OpenList(&view->m_header, g_k398CC0, body);
     view->m_08 = view->m_filter->a;
     view->m_04 = 0;
     view->m_0c = view->m_filter->b;
@@ -156,12 +156,12 @@ void CB3OnlineOptimatchOptionsPage::Slot0()
         return;
     if (g_game.input.MenuDown(0) && ((CFeListPos *)&view->m_header)->Next())
         return;
-    Func_AB750();
+    UpdateScroll();
 }
 
-// FUNCTION: 0x000ab750 ?Func_AB750@CB3OnlineOptimatchOptionsPage@@QAEXXZ
+// FUNCTION: 0x000ab750 ?UpdateScroll@CB3OnlineOptimatchOptionsPage@@QAEXXZ
 // Left / right changes the value of the selected row (wrapping) and refreshes that item.
-void CB3OnlineOptimatchOptionsPage::Func_AB750()
+void CB3OnlineOptimatchOptionsPage::UpdateScroll()
 {
     CScreenView0B8 *view = (CScreenView0B8 *)this;
     int *value;

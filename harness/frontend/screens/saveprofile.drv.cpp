@@ -113,8 +113,8 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_ssSink[24] = size;
 }
 
-// 0xD1660 CB3ProfileMessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
+// 0xD1660 CB3ProfileMessageBoxComponent::GetAnswer: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -129,7 +129,7 @@ int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
     return g_ssSink[25] + b;
 }
 // 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.
-void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
+void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char flag, bool a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -182,8 +182,8 @@ void CB3MyBurnoutProfilePage::Slot1() {}
 __declspec(noinline) void CallP9C()
 {
     ALIGN_PROVIDER();                       // 0x68C50: realign8 + pad
-    g_screen9C.Func_7EE90();
-    g_screen9C.Func_7EF80();
+    g_screen9C.OnKeyboardDone();
+    g_screen9C.OnKeyboardCancel();
     g_screen9C.Show();                      // 0x68CB8
 }
 __declspec(noinline) void CallConfirm()

@@ -34,7 +34,7 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         if (g_game.IsCrashMode()) {
             g_fe_463AF0 = 3;
-            g_menuFlow.SetState(kState_018, 0);
+            g_menuFlow.SetState(kMenuStateLoading, 0);
         } else {
             Screen0D10().Func_76010();
         }
@@ -54,8 +54,8 @@ void FlowCheckSessionEnd()
 {
     if (g_frontEndRequest.m_D4 && g_feFade.m_19fd) {
         g_fe_463AF0 = 3;
-        g_menuFlow.SetState(kState_018, 0);
+        g_menuFlow.SetState(kMenuStateLoading, 0);
         return;
     }
-    ChangeState(&g_menuFlow, kState_240, 0);
+    ChangeState(&g_menuFlow, kMenuStatePostEvent, 0);
 }

@@ -39,24 +39,24 @@ void CB3MyBurnoutProfileState::OnMessage(int msg, int a, int b, int c)
         case 0:
             switch (g_screenMgr.m_s17D0.m_selection) {
             case 4:
-                g_menuFlow.SetState(kState_350, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutProfileLoad, 0);
                 break;
             case 6:
-                g_menuFlow.SetState(kState_368, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 0);
                 break;
             case 7:
                 if (g_game.padSwitch[0x13])
-                    g_menuFlow.SetState(kState_460, 0);
+                    g_menuFlow.SetState(kMenuStateMyBurnoutAutoSave, 0);
                 else
-                    g_menuFlow.SetState(kState_368, 1);
+                    g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 1);
                 break;
             case 8:
-                g_menuFlow.SetState(kState_398, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnoutProfileCreateNew, 0);
                 break;
             }
             break;
         case 3:
-            g_menuFlow.SetState(kState_138, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }
         break;

@@ -51,7 +51,7 @@ void CB3TitleSequenceState::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case 0:
         case 2:
-            g_menuFlow.SetState(kState_528, 0);
+            g_menuFlow.SetState(kMenuStateTitleScreen, 0);
             break;
         }
         return;

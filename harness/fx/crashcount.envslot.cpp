@@ -80,7 +80,7 @@ void CSfxPlayer::PlayHBreak()
     }
 }
 // 0x10DCA0: zeroA=ESI, zeroB=EDI, three stack arguments, ret 0xC.
-void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_esOp();

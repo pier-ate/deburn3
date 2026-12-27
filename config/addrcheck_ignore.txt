@@ -13,9 +13,9 @@ NAME 0x18d2b6                   # CallFixupLoadedModel = 0x310F0
 NAME game:0xfd710 game:0xfd720  # NetSessionLobbyCallbackA / B = Func_FD710 / NotifyLobbyEvent
 NAME 0x3abf64[2] 0x3ac01c[2] 0x3ac074[2] 0x3ac064[1] 0x3ac0c0[1] 0x3ab5a0[1] 0x3ab588[1] 0x3ab4a8[1]    # folded / renamed slots
 ARRAY-END 0xd02b2 0xd0328 0x4dbe2       # s_textWindow, s_signStyle: statics the map does not list
-UNLISTED 0x3a3e7c-0x3a3e80      # corona.cpp: string table of FxInit17EE00
+UNLISTED 0x3a3e7c-0x3a3e80      # corona.cpp: string table of PrepareEffectsManager
 UNLISTED 0x35d6a8-0x360a00      # the D3D library's own globals (device, dirty flags, constant shadow)
-NAME game:0xed140               # CB3TableComponent::Release = Func_ED140 (slot 1)
+NAME game:0xed140               # CB3TableComponent::Release = DoRelease (slot 1)
 WRONG-SLOT 0x3aae48[2] 0x3aae48[4]      # table built from the harness driver's short CB3MemoryManagerXBox (environment.drv.cpp stand-in)
 UNLISTED 0x7546f0-0x754c78     # function-local statics and their guards
 UNLISTED game:0x407164 game:0x407178 game:0x4a32f0 game:0x4a32f4     # globe.cpp kUvSel: the zero corners, same places

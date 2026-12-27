@@ -39,7 +39,7 @@ bool CB3OnlineTrackRecordsMenuPage::Open(CgsID vehicle)
     int text = GetTrackVariantNameId(index);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[text]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x145, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     CB3OnlineCrashRecordsMenuPage *s = (CB3OnlineCrashRecordsMenuPage *)this;
     s->m_list.pos = 0;

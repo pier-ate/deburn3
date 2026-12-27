@@ -22,8 +22,8 @@
 #include "audio/ambientaudio.h"
 
 // The file's own constants, in the game's order.
-const CgsID kAmbientSoundA =0x5950B33D534E58C0ui64;  // 0x0039D158 "CARSCRAPLO"
-const CgsID kAmbientSoundB = 0x5950B33D534A4B40ui64;  // 0x0039D160 "CARSCRAPHI"
+const CgsID kCarScrapeLowSound =0x5950B33D534E58C0ui64;  // 0x0039D158 "CARSCRAPLO"
+const CgsID kCarScrapeHighSound = 0x5950B33D534A4B40ui64;  // 0x0039D160 "CARSCRAPHI"
 
 // FUNCTION: 0x001521c0
 bool CAmbientAudio::Reset()
@@ -35,9 +35,9 @@ bool CAmbientAudio::Reset()
     levelA = 0.0f;
     levelB = 0.0f;
     if (!soundA)
-        soundA = FindBankSound(g_ambientBank, &kAmbientSoundA, 0);
+        soundA = FindBankSound(g_ambientBank, &kCarScrapeLowSound, 0);
     if (!soundB)
-        soundB = FindBankSound(g_ambientBank, &kAmbientSoundB, 0);
+        soundB = FindBankSound(g_ambientBank, &kCarScrapeHighSound, 0);
     time = 0.0f;
     return true;
 }

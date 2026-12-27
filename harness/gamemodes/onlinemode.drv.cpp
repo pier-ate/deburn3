@@ -67,8 +67,8 @@ extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_state630.m_82
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 CSnapshotBuffer g_snapshot;
 struct CFrontEndRequest { int m_data[0x100]; };
 CFrontEndRequest g_frontEndRequest;
@@ -96,7 +96,7 @@ void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
     }
 }
 // 0x197EA0: b=EAX, a=ECX (a is read first), returns AL.
-bool Func_197EA0(CRacer *a, CRacer *b)
+bool ConfirmGrinding(CRacer *a, CRacer *b)
 {
     g_sink13 = (int)b;
     g_sink13 += (int)a;
@@ -127,7 +127,7 @@ bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d)
     return g_sink13 != 0;
 }
 void DetachNextPart(CRacer *racer) { g_sink13 = (int)racer; g_fp(); }      // racer=EAX
-void Func_197840(CRaceProgress *progress)                                 // progress=ESI
+void HandleCrashReset(CRaceProgress *progress)                                 // progress=ESI
 {
     g_fp();
     g_sink13 = progress->kind;
@@ -203,7 +203,7 @@ void CNetSession::Func_FCE80(bool flag)
     g_sink13 = m_numPlayers + flag;
 }
 int CLobbyClient::GetHostPlayerId() { g_fp(); return g_sink13; }
-void Func_17ACE0(void *effect) { g_sink13 = (int)effect; g_fp(); }
+void UpdateComboCollidingPairs(void *effect) { g_sink13 = (int)effect; g_fp(); }
 const CRaceResult *volatile g_lastResult;
 void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress)
 {
@@ -234,7 +234,7 @@ void CStateMachine::SetState(CgsID id, int arg)
     g_fp();
     g_sink13 ^= arg;
 }
-void __stdcall Func_61FC0(const void *request) { g_sink13 = (int)request; CONV_STACK(request); g_fp(); }
+void __stdcall OnRaceFinished(const void *request) { g_sink13 = (int)request; CONV_STACK(request); g_fp(); }
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink13 = (int)this; g_fp(); }
 void FeExitScreenWhenIdle() { g_fp(); g_sink13 = 72; }
 void CFeFade::Reset() { g_sink13 = (int)this; g_fp(); }
@@ -554,7 +554,7 @@ bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
 }
 bool CSnapshotBuffer::FillHeader() { int v = f60; g_fp(); g_sink13 = v; return g_sink13 != 0; }   // this=EAX
 CEventRequest g_eventRequest;
-// ---- Func_2A720 (0x2A720) callees and globals ----
+// ---- UpdateOnlineCrashResults (0x2A720) callees and globals ----
 #define HAVE_REAL_2A720
 #include "fx/fxtypes.h"
 #include "game/savegame.h"
@@ -630,7 +630,7 @@ void *volatile harness_escape[] = { &g_game, &g_race2E1F0, &g_752D30, &g_752D31,
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A3768, &g_5A376C, &g_73B8A8, &g_snapshot,
-                                     &g_statusTable.mode, &g_73B938, g_menuFlowStorage, &g_minBoostTime, &g_takedownBoost, g_boostBarSizes,
+                                     &g_memoryManager.mode, &g_73B938, g_menuFlowStorage, &g_minBoostTime, &g_takedownBoost, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_localPlayerKey };
 
 extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)
@@ -681,12 +681,12 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     { static CB3OnlineRoadRageRaceLogic *volatile s_vp = &g_modeAA240; s_vp->ResetForRace(); }   // esc675: vtable-only (0x29140)
     r += on->Func_2A060(true, true);
     r += on->Func_2A060(false, true);
-    on->Func_2AC30();
-    r += Func_2B4C0(g_73B8AC, g_netSession.m_localPlayerId);
-    r += Func_2B3B0(a, b);
+    on->PickFirstPlayer();
+    r += PlaceByScoreF(g_73B8AC, g_netSession.m_localPlayerId);
+    r += PlaceByScore(a, b);
     r += Func_2A440((CModeCOnline *)mode);
     r += Func_2A5D0();
-    r += Func_2A720();
+    r += UpdateOnlineCrashResults();
           r += (int)((CB3OnlineTurnBasedCrashLogic *)&g_mode98a0)->CB3OnlineTurnBasedCrashLogic::V17();
       return r;
 }

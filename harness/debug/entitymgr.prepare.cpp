@@ -73,8 +73,8 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom) { CONV_STACK(bloom); g_pv8 =
 PIN_FUNC(UpdateTrackBloom);
 
 // 0x10C5F0: table pushed, ret 4.
-bool __stdcall Func_10C5F0(SCrashTableInit *table) { CONV_STACK(table); g_pv9 = (int)table; g_pvFp(); return g_pv9 != 0; }
-PIN_FUNC(Func_10C5F0);
+bool __stdcall PrepareCrashDirector(SCrashTableInit *table) { CONV_STACK(table); g_pv9 = (int)table; g_pvFp(); return g_pv9 != 0; }
+PIN_FUNC(PrepareCrashDirector);
 
 // 0x1A13F0: traffic=EAX.
 __declspec(noinline) bool CB3TrafficSystem::UpdateLoad() { g_pv10 = (int)this; g_pvFp(); return g_pv10 != 0; }
@@ -145,8 +145,8 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
 PIN_FUNC(UpdateTrafficSections);
 
 // 0x17EE00: fx pushed, ret 4.
-bool __stdcall FxInit17EE00(CB3EffectsManager *fx) { CONV_STACK(fx); g_pv6 = (int)fx; g_pvFp(); return g_pv6 != 0; }
-PIN_FUNC(FxInit17EE00);
+bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx) { CONV_STACK(fx); g_pv6 = (int)fx; g_pvFp(); return g_pv6 != 0; }
+PIN_FUNC(PrepareEffectsManager);
 
 // 0x1674B0: flow=ESI.
 __declspec(noinline) bool EntityMgr_ResetPlayerFlow(void *flow) { g_pvFp(); g_pv7 = (int)flow; g_pvFp(); g_pv8 = (int)flow; return true; }

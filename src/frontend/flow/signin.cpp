@@ -113,7 +113,7 @@ void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state)
 
     case 3:
         g_netSession.Func_FC9F0();
-        g_menuFlow.SetState(kState_610, 0);
+        g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
     }
 }
@@ -130,10 +130,10 @@ void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state)
             ServerScreen()->Activate();
             return;
         }
-        g_menuFlow.SetState(kState_830, 0);
+        g_menuFlow.SetState(kMenuStateOnlineCreateAccount, 0);
         break;
     case 3:
-        g_menuFlow.SetState(kState_0C0, 0);
+        g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
     }
 }
@@ -146,7 +146,7 @@ void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
     switch (result) {
     case 0x17:
         g_netSession.Func_FC9F0();
-        g_menuFlow.SetState(kState_0C0, 0);
+        g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
 
     case 0x16:
@@ -172,9 +172,9 @@ void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
             s->m_88 = 4;
             FeStatsScreenStart(&g_screenMgr.m_sBCD0);
         } else if (g_fe_57BD1C) {
-            g_menuFlow.SetState(kState_5B0, 1);
+            g_menuFlow.SetState(kMenuStateOnlineMenu, 1);
         } else {
-            g_menuFlow.SetState(kState_5B0, 0);
+            g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         }
         break;
     }
@@ -219,7 +219,7 @@ void FlowState170_Mode4(int result)
         MATCH_VOLATILE int *kind = &g_xnetLink.m_18;    // ONLY-MATCHING: read again for each compare
         if (!(*kind == 4 || *kind == 6 || *kind == 3 || *kind == 5)) {
             g_netSession.Func_FC9F0();
-            g_menuFlow.SetState(kState_610, 0);
+            g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         } else {
             g_netSession.Func_FC9F0();
             reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
@@ -229,7 +229,7 @@ void FlowState170_Mode4(int result)
     }
     case 3:
         g_netSession.Func_FC9F0();
-        g_menuFlow.SetState(kState_610, 0);
+        g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
     }
 }
@@ -240,10 +240,10 @@ void FlowState170_Mode5(int result)
 {
     switch (result) {
     case 1:
-        g_menuFlow.SetState(kState_0C0, 0);
+        g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
     case 3:
-        g_menuFlow.SetState(kState_0C0, 0);
+        g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
     }
 }
@@ -257,7 +257,7 @@ void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
     case 1:
         if (g_fe_57BD1C && s->m_82 && !(g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
             s->m_82 = false;
-            g_menuFlow.SetState(kState_590, 1);
+            g_menuFlow.SetState(kMenuStateOnlineLobby, 1);
             return;
         }
         s->m_88 = 5;
@@ -272,10 +272,10 @@ void FlowState170_Mode7(int result)
 {
     switch (result) {
     case 1:
-        g_menuFlow.SetState(kState_928, 0);
+        g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
         break;
     case 3:
-        g_menuFlow.SetState(kState_5B0, 0);
+        g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         break;
     }
 }
@@ -299,14 +299,14 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
     case 3: {
         const CState *next = reinterpret_cast<const CState *>(a);
         char *flow = reinterpret_cast<char *>(&g_menuFlow);
-        if (next->m_id == kState_830) {
+        if (next->m_id == kMenuStateOnlineCreateAccount) {
             if (flow[0x920]) {
                 s->m_88 = 2;
                 OnlineTermsShow(&g_screenMgr.m_s6C3C, flow + 0x854, flow + 0x874, 0);
                 return;
             }
         } else if (g_netSession.m_lobby.m_loggedIn) {
-            g_menuFlow.SetState(kState_5B0, 0);
+            g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
             return;
         } else {
             char srv = reinterpret_cast<MATCH_VOLATILE char *>(&g_netSession)[0x92E8];   // 0x57BC68; ONLY-MATCHING: volatile

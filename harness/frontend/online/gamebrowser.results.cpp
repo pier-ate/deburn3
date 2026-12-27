@@ -77,8 +77,8 @@ bool CB3TableComponent::Func_ED090(bool first, const CVec2 *anchor, const CVec2 
     g_rsSink[1] = keep & g_rsSink[7];
     return true;
 }
-// 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out.
-void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); g_rsSink[1] = 1; g_rsClob(); }
+// 0xED6C0 CB3TableComponent::FitToText: this on the stack (ret 4), calls out.
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); g_rsSink[1] = 1; g_rsClob(); }
 // 0xE2880 CB3ScrollBarComponent::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
 bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
 {

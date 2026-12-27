@@ -11,8 +11,8 @@ typedef void (CB3MemoryManager::*PFN_Update)();
 PIN_METHOD(CB3MemoryManager, Update, PFN_Update);
 
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 CB3MemoryManager g_baseTable;               // p8x: only for the base's vtable, which names the targets
 CLock g_locks[4];
 volatile int g_sink;
@@ -23,7 +23,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3MemoryManager *t, int type
     NotifyMenuFlow(0, 0x30);                    // 0x227c7: push 0x30; xor edx,edx
     if (g_locks[i].TryAcquire(type))            // 0x148ea
         g_sink = 1;
-    if (g_statusTable.SetMode(0))               // 0x14898: xor ecx,ecx; mov eax,0x3f9cc0
+    if (g_memoryManager.SetMode(0))               // 0x14898: xor ecx,ecx; mov eax,0x3f9cc0
         g_sink = 2;
     g_sink = t->TryLock(type, i);
     t->Update();

@@ -71,7 +71,7 @@ static __forceinline int CarShowSlotIndexInClass(int slot)
 }
 static __forceinline void CarShowFillList(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
 {
-    g_widgetMgr.m_w61C0.Func_BD5E0(cls, mode, sel, n, f264, f265, extra);
+    g_widgetMgr.m_w61C0.PrepareCarSelect(cls, mode, sel, n, f264, f265, extra);
 }
 static __forceinline void CarShowPageForward() { g_widgetMgr.m_w61C0.BeginPageForward(); }
 static __forceinline void CarShowPageBack() { g_widgetMgr.m_w61C0.BeginPageBack(); }
@@ -134,9 +134,9 @@ static __forceinline void CarShowSetCar(CgsID id, int slot)
 
 // FUNCTION: 0x000717b0 OpenCarShow
 // Opens the car select screen (g_screenMgr+0x2B8): becomes the current screen, sets up the backdrop fader, the
-// header, the carousel (CB3CarouselComponent::Func_BD5E0) and the car stats. With `owner` only that car is shown;
+// header, the carousel (CB3CarouselComponent::PrepareCarSelect) and the car stats. With `owner` only that car is shown;
 // otherwise `shade` is the class to choose from (9 = all; it then starts at `car`).
-// Func_BFCB0 must be called in each arm. The result is not used by any caller.
+// Prepare must be called in each arm. The result is not used by any caller.
 bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
                            CgsID car, int colour)
 {
@@ -170,7 +170,7 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
         s->m_shownClass = s->m_class = GetVehicleClass(s->m_owner);
         s->m_shownIndex = CarShowIndexInClass(s->m_owner);
         CarShowFillList(s->m_shownClass, s->m_class, s->m_shownIndex, s->m_shownIndex, isTeam, flag, colour);
-        g_widgetMgr.m_w60C0.Func_BFCB0(false, false);
+        g_widgetMgr.m_w60C0.Prepare(false, false);
     } else if (s->m_class != 9) {
         helpMode = 3;
         if (s->m_shownClass != s->m_class) {
@@ -178,7 +178,7 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
             s->m_shownIndex = 0;
         }
         CarShowFillList(s->m_shownClass, s->m_class, -1, s->m_shownIndex, isTeam, flag, colour);
-        g_widgetMgr.m_w60C0.Func_BFCB0(false, true);
+        g_widgetMgr.m_w60C0.Prepare(false, true);
     } else {
         helpMode = 0xF;
         if (car != 0) {
@@ -186,7 +186,7 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
             s->m_shownIndex = CarShowIndexInClass(car);
         }
         CarShowFillList(s->m_shownClass, 9, -1, s->m_shownIndex, isTeam, flag, colour);
-        g_widgetMgr.m_w60C0.Func_BFCB0(false, true);
+        g_widgetMgr.m_w60C0.Prepare(false, true);
     }
     g_widgetMgr.m_w6428.Open(s->m_owner != 0);
     s->m_pageBase = CarShowPageBase();
@@ -211,7 +211,7 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
         s->m_flags |= 4;
     if (shade == 9 || owner == 0)
         s->m_flags |= 0x100;
-    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(s->m_flags, 0), helpMode);
+    g_widgetMgr.m_w0D80.Prepare(PromptMask(s->m_flags, 0), helpMode);
     if (g_soundMgr.m_musicMode != 4)
         g_soundMgr.m_musicMode = 4;
     return true;
@@ -464,7 +464,7 @@ flagsDone:
         return;
     if (w.m_active)
         w.Release();
-    w.Func_D4700(next, flags);
+    w.Prepare(next, flags);
 }
 
 // FUNCTION: 0x00072290

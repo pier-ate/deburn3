@@ -47,7 +47,7 @@ int   g_fe_463B78_pad[14] = { 1 };
 #pragma data_seg()
 
 // 0x9C360: this and four ints on the stack (ret 0x14); holds an 8-aligned object in the original.
-bool CB3OnlineJoinGamePage::Func_9C360(const char *a, int b, const char *c, int d)
+bool CB3OnlineJoinGamePage::Prepare(const char *a, int b, const char *c, int d)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -183,7 +183,7 @@ void CNetSession::Func_FDAC0()
 // 0x98050: this on the stack (ret 4).
 bool CB3OnlineGameCreateOptionsPage::Activate() { CONV_STACK_THIS(); ALIGN_NEED(); g_sink[1] = (int)this; g_clob(); return true; }
 // 0x989F0: this=EDI (kept).
-void CB3OnlineGameCreateOptionsPage::Func_989F0()
+void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
 {
     char *p = (char *)this;
     g_clob();
@@ -196,7 +196,7 @@ void CB3OnlineGameCreateOptionsPage::Func_989F0()
 // 0x98B70: this=EAX.
 void CB3OnlineGameCreateOptionsPage::ClearResult() { g_sink[4] = (int)this; g_clob(); }
 // 0x98E80: both on the stack (ret 8); holds an 8-aligned frame.
-bool __stdcall OpenOnlineScreen98E80(void *screen, void *request)
+bool __stdcall PrepareGameCreatePage(void *screen, void *request)
 {
     CONV_STACK(screen);
     CONV_STACK(request);
@@ -227,7 +227,7 @@ void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_sink[2] = (int)thi
 // 0x5E8C0: this=EAX.
 void CEventRequest::Start() { g_sink[4] = (int)this; g_clob(); }
 // 0xA2DC0 / 0xA3000 / 0xA2FC0: this=EAX.
-void CB3OnlineLobbyPage::Func_A2DC0() { g_sink[5] = (int)this; g_clob(); }
+void CB3OnlineLobbyPage::OnKeyboardDone() { g_sink[5] = (int)this; g_clob(); }
 void CB3OnlineLobbyPage::ShowDetail() { g_sink[6] = (int)this; g_clob(); g_sink[7] = 1; }
 void CB3OnlineLobbyPage::ClosePopup() { g_sink[0] = (int)this; g_clob(); g_sink[1] = 2; }
 // 0x977D0: persona=EAX, this and mode on the stack (ret 8); holds an 8-aligned frame.

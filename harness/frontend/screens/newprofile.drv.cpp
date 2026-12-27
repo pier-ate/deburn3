@@ -12,7 +12,7 @@
 #include "core/inobject.h"
 #include "screen_standins.h"
 
-// 0xD4700 CB3PromptsComponent::Func_D4700: this and the flags on the stack, c=EDX, ret 0xC. The game's
+// 0xD4700 CB3PromptsComponent::Prepare: this and the flags on the stack, c=EDX, ret 0xC. The game's
 // stores EDX at once ([ebx+0x18]), so this one reads it first, then keeps it in EDX through a pinned
 // __fastcall's second argument (ddc's stand-in, esc260).
 static void __fastcall S017SinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
@@ -114,8 +114,8 @@ void StartLoad() { g_ssSink[26]++; g_ssClob(); }
 
 // ---- m19: CB3MyBurnoutProfileLoadPage::Slot0 0x7E230 ----
 CSaveJob g_saveJob;
-// 0xD1660 CB3ProfileMessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
+// 0xD1660 CB3ProfileMessageBoxComponent::GetAnswer: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -188,7 +188,7 @@ void *volatile g_s016Escape[] = { &g_profile, &g_feFade.m_strings.m_next };
 // 0x1B5C0 ResetProfile: record=EBX, calls out.
 static SProfileRecord *volatile g_s016Rec;
 // 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.
-void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
+void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char flag, bool a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);

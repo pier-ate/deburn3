@@ -79,11 +79,11 @@ static __forceinline void SetTextScale(CFeSpriteDef *s)
     *(CVec2 *)&s->textScale = CVec2(2.0f, 2.0f) / s->size;
 }
 
-// FUNCTION: 0x000bc4f0 ?Func_BC4F0@CB3BuddyReadMailComponent@@QAE_NPBD00@Z
+// FUNCTION: 0x000bc4f0 ?Prepare@CB3BuddyReadMailComponent@@QAE_NPBD00@Z
 // Shows the message: `a` behind the label text 0x30 (up to 15 characters, probably the sender), `b` behind the label text
 // 0x31 (up to 10, probably the date), `c` the message itself. Empty ones become "Unknown" and "Message is empty"; the calls
 // must be written out in both arms of these tests. The only caller (0xAF946) ignores the result.
-bool CB3BuddyReadMailComponent::Func_BC4F0(const char *a, const char *b, const char *c)
+bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char *c)
 {
     m_active = true;
     m_0B = false;

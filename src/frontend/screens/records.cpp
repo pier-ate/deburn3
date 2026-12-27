@@ -98,7 +98,7 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
         style = 15;
         break;
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x101, style);
+    g_widgetMgr.m_w0D80.Prepare(0x101, style);
     // ONLY-MATCHING: the flag must be read from a copy of the widget
     CB3TabbedDisplayComponent pick = g_widgetMgr.m_w5B58;
     if (pick.m_active != 0)
@@ -182,11 +182,11 @@ void CB3MyBurnoutRecordsPage::Slot1()
         g_widgetMgr.m_w5B58.Release();
 }
 
-// Show must call Func_BD5E0 (0xBD5E0) through this helper: called directly, CIdList::CountOfClass (0x1574A0) below it
+// Show must call PrepareCarSelect (0xBD5E0) through this helper: called directly, CIdList::CountOfClass (0x1574A0) below it
 // takes its parameters in other registers.
 static __forceinline void CreditsFillList()
 {
-    g_widgetMgr.m_w61C0.Func_BD5E0(0, 9, -1, 0, true, true, 0);
+    g_widgetMgr.m_w61C0.PrepareCarSelect(0, 9, -1, 0, true, true, 0);
 }
 
 // The fields of CB3MyBurnoutRewardsCarPage that Show writes.
@@ -252,11 +252,11 @@ bool CRewardsCarView::Show()
     CreditsCopyTint(RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10), g_feFade.m_white);
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
-    g_widgetMgr.m_w0D80.Func_D4700(0x101, 0xF);
+    g_widgetMgr.m_w0D80.Prepare(0x101, 0xF);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B3]);
     CreditsFillList();
-    g_widgetMgr.m_w60C0.Func_BFCB0(false, true);     // 0xBFCB0: opens the showroom view
+    g_widgetMgr.m_w60C0.Prepare(false, true);     // 0xBFCB0: opens the showroom view
     g_widgetMgr.m_w0D08.Func_C9F50();
     s->m_10 = true;
     s->m_pageBase = CreditsPageBase();

@@ -13,7 +13,7 @@ static void S0Sink() { g_s0++; }
 static void (*volatile g_s0fp)() = S0Sink;
 
 // 0x114D10: table and index on the stack, ret 8.
-void __stdcall Func_114D10(CEntityTable *table, int index)
+void __stdcall ClearCrashingBodies(CEntityTable *table, int index)
 {
     CONV_STACK(table);
     CONV_STACK(index);
@@ -32,7 +32,7 @@ void *volatile harness_escape_slot0[] = { g_racerTimers, g_64ACE8, g_carMgrStora
 static int g_rdArr[8];
 static volatile int g_rdN;
 static int g_sk1, g_sk2;
-void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
+void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
 {
     CONV_STACK(table); CONV_STACK(zeroB);
     g_sk1 = zeroA;
@@ -47,7 +47,7 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
 
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
 static int g_s1;
-bool CVehicle::Func_11F890(bool a, int b)
+bool CVehicle::ResetOnTrack(bool a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -79,7 +79,7 @@ void CVehicle::Refresh()
 }
 
 // 0x11BE50: this=ECX, one stack argument, ret 4.
-void CCarSlot9Base::Func_11BE50(int arg)
+void CCarSlot9Base::StepPhysics(int arg)
 {
     CONV_STACK(arg);
     g_s1 <<= (int)this;

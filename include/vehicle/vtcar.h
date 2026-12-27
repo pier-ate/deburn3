@@ -29,7 +29,7 @@ class CB3CollidingBody
 public:
     // In the game the functions marked "slot" are virtual and the object starts with a table pointer. Here they are
     // not, because the 16-aligned members would pad that pointer to 16 bytes and shift every offset.
-    void Func_106D00(float dt);                         // 0x106D00 (slot 0, this=ECX, ret 4)
+    void UpdateBodyPart(float dt);                         // 0x106D00 (slot 0, this=ECX, ret 4)
     bool &Flag4D0() { return *(bool *)((char *)this + 0x4D0); }   // +0x4D0 lies in the derived object
     void ResetTarget();                                 // 0x106EF0 (slot 1, this=ECX)
     void Arm(char value, int unused);                   // 0x109E10 (slot 2, ret 8)
@@ -38,7 +38,7 @@ public:
 
     void CollectSurfaces();                             // 0x109D20 (this=EDI)
     void Func_1072A0();                                 // 0x1072A0 (slot 4, this=ECX; rigidbody.cpp): per-frame update
-    void BodyContactStep();                             // 0x109EA0's body (forceinline, playercarrumble.cpp): the function is CVehicleBaseView::Func_109EA0 (vehiclesim.h)
+    void BodyContactStep();                             // 0x109EA0's body (forceinline, playercarrumble.cpp): the function is CVehicleBaseView::CollideWithWorld (vehiclesim.h)
 
     void         *m_vtable;                             // +0x00
     char          pad04[0x70 - 4];
@@ -94,6 +94,6 @@ bool CollectSurfaceCallback(CMeshItem *item, CB3CollidingBody *car);
 bool AddContactTri(CMeshItem *item, CB3CollidingBody *car);
 
 // 0x001073E0 (car on the stack, ret 4).
-void __stdcall Func_1073E0(CB3CollidingBody *car);
+void __stdcall CollideWheelWithWorld(CB3CollidingBody *car);
 
 #endif

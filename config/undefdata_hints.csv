@@ -1,5 +1,5 @@
 address,name,count,owner,reason
-0x003F74E4,g_score3F74E4,4,,"b5x: 5 10 15 25; the next object is the position table 0x3F74F4"
+0x003F74E4,g_nearMissAwards,4,,"b5x: 5 10 15 25; the next object is the position table 0x3F74F4"
 0x003F7508,g_takedownChainPoints,10,,"b5x: the next object is 0x3F7530"
 0x003A4B18,g_slamMsgOwn,16,,"b5x: slam kind * 4 + weak + bonus * 2, kinds 0-3"
 0x003A4B28,g_slamMsgVictim,16,,"b5x: as g_slamMsgOwn"

@@ -56,75 +56,75 @@ struct CVehicle
     // 0x00118E10 (this=ECX; virtual, no direct callers).
     void MarkRacerFlag();
     // 0x00118E30 (this=ECX, two stack arguments, ret 8; virtual): runs 0x118E60 then 0x11FC60.
-    void Func_118E30(int a, int b);
+    void StartCrashingPlayer(int a, int b);
     // 0x0011A470 (this=ECX; virtual).
     void ClearTarget();
     // 0x00104C70 (this=ECX; virtual).
     void ReleaseTuning();
     // 0x0011A330 (this=ECX, one stack argument, ret 4; virtual slot 0 of C_vt_003B1120; playercarrumble.cpp): applies the drag impulses, runs 0x109560, restores the matrix w lanes.
-    void Func_11A330(int a);
-    // (0x00109560 is CVehicleBaseView::Func_109560, below.)
+    void UpdateProp(int a);
+    // (0x00109560 is CVehicleBaseView::Integrate, below.)
     // 0x00120470 (this=ECX, velocity vector in EAX): sets the velocity, then each wheel's ratio.
     void SetVelocityRatios(const CVec4 &v);
     // 0x0011FC10 (this=EAX).
     void Refresh();
-    // 0x00117730 (this=EAX): resets the network/replay state after Func_122500.
+    // 0x00117730 (this=EAX): resets the network/replay state after ConstructVehiclePhysics.
     void ResetNetState();
     // 0x0011F800 (this=EAX): removes the velocity component along the matrix's third row, scaled by +0x13D8.
     void ClipVelocity();
 
     // 0x00119C00 (this=ECX; virtual): leaves the crashed state: resets the part states and the audio gain.
-    void Func_119C00();
+    void StopCrashingPlayer();
     // 0x00119C90 (this=EAX): marks the player car state (+0x4AC6) and updates the replay/crash timer in its racer.
     void Func_119C90();
     // 0x001203A0 (this=EBX): picks the suspension tuning by the racer's car id (the heavy cars get their own).
     void Func_1203A0();
     // 0x00109190 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4): sets a three-value tuning triple.
-    void Func_109190(float a, float b, float c);
+    void SetInertia(float a, float b, float c);
     // 0x0011C720 (this=EAX): copies the speed, gear, rpm and drive flags into the definition and part state.
     void Func_11C720();
     // 0x001204C0 (this=EAX, t=XMM0; holds an aligned frame): velocity along the matrix's up row, wheel ratios, gearbox select.
     void Func_1204C0(float t);
-    // 0x00109BB0 (this=EAX; holds an aligned frame): the tensor from the box half-sizes (+0x1D0/+0x1E0, mass +0x1F0), via Func_109190.
-    void Func_109BB0();
+    // 0x00109BB0 (this=EAX; holds an aligned frame): the tensor from the box half-sizes (+0x1D0/+0x1E0, mass +0x1F0), via SetInertia.
+    void SetRealisticMomentsOfInertia();
 
-    void Func_1202A0(int type);             // 0x001202A0 (this=EAX, type=ECX): adds speed-scaled drag (by surface type 12..20) to the impulse sum
-    bool Func_11F890(bool a, int b);        // 0x0011F890 (this=EDI, two stack arguments, ret 8)
-    void Func_11FE90();                     // 0x0011FE90 (this=ECX; virtual slot 3; clobbers EBP)
+    void DoPhysicalEffects(int type);             // 0x001202A0 (this=EAX, type=ECX): adds speed-scaled drag (by surface type 12..20) to the impulse sum
+    bool ResetOnTrack(bool a, int b);        // 0x0011F890 (this=EDI, two stack arguments, ret 8)
+    void StopCrashing();                     // 0x0011FE90 (this=ECX; virtual slot 3; clobbers EBP)
     void SetVelocity(const CVec4 &v);       // 0x000FFC80 (v=EAX, this=ESI)
-    void Func_11BC60(int a);                // 0x0011BC60 (a=EAX, this=ESI)
-    void Func_1239C0();                     // 0x001239C0 (this on the stack, ret 4)
+    void CacheWorldTriangles(int a);                // 0x0011BC60 (a=EAX, this=ESI)
+    void CollideWheels();                     // 0x001239C0 (this on the stack, ret 4)
     // 0x00123790 (this=ESI, four stack arguments, ret 0x10): nearest contact triangle under a wheel.
     bool CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float *dist);
-    void Func_123FD0(float dt);             // 0x00123FD0 (this and dt on the stack, ret 8)
+    void UpdateSuspension(float dt);             // 0x00123FD0 (this and dt on the stack, ret 8)
     void CrashStep(float dt);               // 0x00123000 (this=ECX, dt on the stack, ret 4; slot 0 of CB3VehiclePhysics): wreck step
-    void SuspensionStep(float dt);          // Func_123FD0's body (forceinline, src/vehicle/playercarrumble.cpp)
-    void Func_11FC60(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
+    void SuspensionStep(float dt);          // UpdateSuspension's body (forceinline, src/vehicle/playercarrumble.cpp)
+    void StartCrashing(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
     // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.
     bool InitRacerSlot(void *racer);
     bool Func_1049A0(void *racer);          // 0x001049A0 (this=ECX, ret 4; virtual slot 6, the base InitRacerSlot: returns true in AL)
 
     // 0x0011A490 (this=ECX; virtual slot 4 of C_vt_003B1120): re-collects the contact triangles when the car left its anchor radius.
-    void Func_11A490();
+    void CollidePropWithWorld();
     void IntegrateStep(float dt);           // 0x00109560's body (forceinline, src/vehicle/rigidbody.cpp): see CVehicleBaseView
     // 0x00117F90 (this=ECX; virtual slot 9 of C_vt_003B1160): player car input update (pad -> controls, rumble, packed input), then Func_11ECF0.
-    void Func_117F90();
+    void GetDrivingControls();
     void Func_119D60(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of C_vt_003B1160)
-    int  Func_11AEF0();                     // 0x0011AEF0 (this=ECX)
-    void Func_126D40(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; carbody.cpp)
+    int  DoDrivingWorldCollision();                     // 0x0011AEF0 (this=ECX)
+    void CollideHingedPartWithWorld(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; carbody.cpp)
     void Func_11FFA0();                     // 0x0011FFA0 (this=ESI)
-    bool Func_122830(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8, returns true: `mov al,1`; carbody.cpp)
+    bool BindModel(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8, returns true: `mov al,1`; carbody.cpp)
 };
 
 // The base class of all moving bodies: its integration step (slot 0) and its contact step (slot 4). The vehicles
 // (tables 0x3B1108 and 0x3B1120) override both and then call these. They must stay virtual. No object of this
-// class exists; always call them qualified, `((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt)`.
+// class exists; always call them qualified, `((CVehicleBaseView *)car)->CVehicleBaseView::Integrate(dt)`.
 // The bodies are CVehicle::IntegrateStep and CB3CollidingBody::BodyContactStep.
 class CVehicleBaseView
 {
 public:
-    virtual void Func_109560(float dt);     // 0x00109560, slot 0 (dt on the stack, ret 4; src/vehicle/rigidbody.cpp)
-    virtual void Func_109EA0();             // 0x00109EA0, slot 4 (src/vehicle/playercarrumble.cpp)
+    virtual void Integrate(float dt);     // 0x00109560, slot 0 (dt on the stack, ret 4; src/vehicle/rigidbody.cpp)
+    virtual void CollideWithWorld();             // 0x00109EA0, slot 4 (src/vehicle/playercarrumble.cpp)
 };
 
 #define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)
@@ -170,10 +170,10 @@ struct CB3CollidingBody;
 bool PlayerContactCallback(CMeshItem *item, CB3CollidingBody *car);
 
 // 0x00122500 (car=ESI).
-void Func_122500(CVehicle *car);
+void ConstructVehiclePhysics(CVehicle *car);
 
 // 0x00125E20 (car=ESI, caller-pop; traffic/carbody.cpp): the crash step's wheel friction forces.
-void Func_125E20(CVehicle *car);
+void UpdateCrashSteering(CVehicle *car);
 
 // 0x0011A810 (bank and car on the stack, ret 8): finds or registers the tuning record for the car's racer.
 CVehicleTuning * __stdcall AcquireTuning(CTuningBank *bank, CVehicle *car);
@@ -182,27 +182,27 @@ void RegisterTuning(CVehicleTuning *record, CVehicle *car);
 void CopyTuning(CVehicleTuning *record, CVehicle *car);   // record=ECX, car=EAX
 
 // 0x00107E90 (matrix=EAX, axis=ECX, two float out-pointers on the stack, caller-pop): projects a box onto an axis (min, max).
-void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi);
+void ProjectBox(const CMatrix *box, const CVec4 *axis, float *lo, float *hi);
 // 0x00107FD0 (axis=ESI, boxes a and b and the overlap out-pointer on the stack, caller-pop): true if the projections are
 // separated on the axis, else stores the overlap length and returns false.
-bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap);
+bool IsSeparatingAxis(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap);
 
 // 0x001084E0 (matrix copy=EAX, b=EDX, c=ECX, three stack arguments, caller-pop, returns AL): box-box test
 // (src/vehicle/rigidbody.cpp).
-bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
+bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
 // 0x00108EF0 (a=EAX, pt=ESI, dir=EDI, five stack arguments, caller-pop): runs the box test on M*A and transforms
 // the optional point and direction results by the matrix p4.
-bool Func_108EF0(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
+bool BodiesTouch(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
 
 
 // 0x0011D460 (car and dt on the stack, ret 8).
-void __stdcall Func_11D460(CVehicle *car, float dt);
-// 0x0011C7C0 (car and dt on the stack, ret 8; playercarrumble.cpp): the low-speed bicycle tyre model, called from Func_11D460.
+void __stdcall ApplyDrivingForces(CVehicle *car, float dt);
+// 0x0011C7C0 (car and dt on the stack, ret 8; playercarrumble.cpp): the low-speed bicycle tyre model, called from ApplyDrivingForces.
 void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt);
 // 0x00126520 (car, part and dt on the stack, ret 0xC; carbody.cpp).
-void __stdcall Func_126520(CVehicle *car, int part, float dt);
+void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt);
 // 0x0018DA00 (racer=ESI; vehiclemodel.cpp).
-void Func_18DA00(void *racer);
+void UpdateWobble(void *racer);
 extern float g_rumbleAnchorPad;         // 0x003EBF5C (.data, 0.5)
 extern int   g_3EBF60;                  // 0x003EBF60 (.data, init -1)
 

@@ -55,8 +55,8 @@ static void *volatile g_utfEsc;
 #include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink + g_onlClob)
 void *volatile g_onlEscapeAC[] = { &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 
-// 0xED140 CB3TableComponent::Func_ED140: this=ECX, calls out.
-void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 3; }
+// 0xED140 CB3TableComponent::DoRelease: this=ECX, calls out.
+void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 3; }
 // 0xECA20 CB3TableComponent::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
 bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
 {
@@ -65,8 +65,8 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
     g_onlClob();
     return true;
 }
-// 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out.
-void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_10; g_onlClob(); }
+// 0xED6C0 CB3TableComponent::FitToText: this on the stack (ret 4), calls out.
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_10; g_onlClob(); }
 
 // 0x141440 CSfxPlayer::Func_141440 (this=EAX): the real body (src/audio/sfxplayer.cpp).
 void CSfxPlayer::Func_141440()
@@ -81,7 +81,7 @@ void CSfxPlayer::Func_141440()
 }
 
 // 0xAB9C0's callees (not decompiled): state handlers that hold aligned objects.
-// (Func_ABB90 0xABB90 is now the real body in src.)
+// (UpdateKeyboard 0xABB90 is now the real body in src.)
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
@@ -169,7 +169,7 @@ __declspec(noinline) void AlignedRest(int arg)
     s->AddItem(arg, true, 0x4e);
     OnlineFriendsActivate(&g_screenC0F0);      // 0x6E7F6: this=EAX
     g_screenC0F0.ResumeFromState3();
-    g_screenC0F0.Func_ADD60();
+    g_screenC0F0.OnKeyboardDone();
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
     ALIGN_TAKE(g_onlPinCb2 = &OnlineShowPrompt);
     ALIGN_TAKE((g_alignTaken = (void *)&PromptCallbackA, g_alignTaken = (void *)&PromptCallbackB));
@@ -198,5 +198,5 @@ int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
     m_blockUser = user;
     return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyBlockCallback, this));
 }
-// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
-void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_onlSink[27] = value; g_onlSink[28] = (int)this; g_onlClob(); }
+// 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX, value=EAX, tail-called; calls out.
+void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_onlSink[27] = value; g_onlSink[28] = (int)this; g_onlClob(); }

@@ -45,14 +45,14 @@ public:
     // Shared by the results screens (src/frontend/screens/boardinput.cpp).
     bool Open(unsigned flags);          // 0x89FE0 (this EAX, flags on the stack, ret 4): becomes the current screen
     void SetMask(unsigned __int64 mask);    // 0x8A060 (this ESI, mask on the stack, ret 8): the widget mask
-    void Func_8AC70(const struct COnlinePlayerInput *player);   // 0x8AC70 (this EAX, player on the stack, ret 4)
+    void UpdateInput(const struct COnlinePlayerInput *player);   // 0x8AC70 (this EAX, player on the stack, ret 4)
     void ResetDetail(const struct COnlinePlayerInput *player);   // 0x8B180 (this EAX, player on the stack, ret 4)
     // Shared with the sibling screens (0x8A2B0, 0x8A2F0; `this` is unused, ret 4).
     void ApplyDecrease(int arg);
     void ApplyIncrease(int arg);
     void PollPromptsReady();            // 0x8AA40 (this EAX): answer 4 starts the 20 s countdown prompt
     void PollCountdown();               // 0x8AB50 (this EAX): answer 1 accepts, else counts the timer down
-    void Func_8B0B0();                  // 0x8B0B0 (this ESI): the countdown (115 s) ends the screen
+    void UpdateAutoLeave();                  // 0x8B0B0 (this ESI): the countdown (115 s) ends the screen
     void PollPrompts();                 // 0x8A940 (this EAX): the board's two prompts (answer 5 re-opens the mask, 4 leaves)
     char m_pad04[0x48 - 0x04];
     bool m_48;                          // +0x48 (Refresh shows the total in the caption when set)

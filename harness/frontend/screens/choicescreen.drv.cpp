@@ -40,7 +40,7 @@ CB3RecordsSelectPage g_screenBF7C;
 extern "C" __declspec(dllexport) void HarnessEntry(bool flag, int mode)
 {
     ChoiceViewShow((CChoiceView *)&g_screenMgr.m_s3294, mode);   // 0x6929C (esi=0x55C624)
-    g_screenMgr.m_s0D1C.Func_89DC0(flag);        // 0x6ADBF / 0x6C1FA
+    g_screenMgr.m_s0D1C.Prepare(flag);        // 0x6ADBF / 0x6C1FA
     CScreen *s = &g_screen;
     s->Slot0();
     CScreen *c = &g_screenBF7C;

@@ -22,7 +22,7 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #include "net/netsession_min.h"
 char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
-void *volatile harness_escape_entry[] = {&g_game, &g_soundMgr, g_netSessionStorage, &g_statusTable.m_rec014.busy, &g_graphicsManager.m_feClearedFlag, &g_rwCamera};
+void *volatile harness_escape_entry[] = {&g_game, &g_soundMgr, g_netSessionStorage, &g_memoryManager.m_rec014.busy, &g_graphicsManager.m_feClearedFlag, &g_rwCamera};
 
 // CRT / RenderWare: cdecl, outside LTCG.
 extern "C" unsigned int __cdecl _controlfp(unsigned int v, unsigned int mask) { g_entrySink = v + mask; g_entryFp(); return v; }

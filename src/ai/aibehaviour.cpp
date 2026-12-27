@@ -397,7 +397,7 @@ static __forceinline float Check169D70Dot(const CVec4 &a, const CVec4 &b) { retu
 // FUNCTION: 0x00169d70
 // Is the target fast enough, not much faster than the owner, close ahead or behind, and the owner driving along the lane?
 // (m_40, UpdateGaps)
-bool AIBehaviour_Check169D70(CAIBehaviour *b)
+bool IsLinedUp(CAIBehaviour *b)
 {
     if (!b->m_target)
         return false;
@@ -680,7 +680,7 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
 // FUNCTION: 0x0016a620
 // May the owner match the target's speed to stay beside it ("sticky speed")? Close in lap distance, at a similar speed,
 // the target fast enough and not too near sideways. (m_42, UpdateGaps)
-bool AIBehaviour_Check16A620(CAIBehaviour *behaviour)
+bool CanMatchSpeed(CAIBehaviour *behaviour)
 {
     if (!behaviour->m_target)
         return false;
@@ -726,9 +726,9 @@ void CAIBehaviour::UpdateGaps()
     if (m_target) {
         m_38 = CarGapOther((const CCarEntity *)m_owner, (const CCarEntity *)m_target);
         m_3c = CarGapAhead((const CCarEntity *)m_owner, (const CCarEntity *)m_target);
-        m_40 = AIBehaviour_Check169D70(this);
+        m_40 = IsLinedUp(this);
         m_41 = AIBehaviour_SimilarProgress(this);
-        m_42 = AIBehaviour_Check16A620(this);
+        m_42 = CanMatchSpeed(this);
     } else {
         m_38 = 0.0f;
         m_3c = 0.0f;

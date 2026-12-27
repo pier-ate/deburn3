@@ -36,16 +36,16 @@ public:
     void Release();                     // 0xC1530 (this=ECX)
 
     void Init();                        // 0xBFC40 (this=ESI)
-    bool Func_BFCB0(bool flash, char m90);  // 0xBFCB0 (this=EBX, flash=AL, m90=CL): Open, returns true
+    bool Prepare(bool flash, char m90);  // 0xBFCB0 (this=EBX, flash=AL, m90=CL): Open, returns true
     void SetSelection(CgsID id, int c);    // 0xC0020 (this=EAX, the id and flag on the stack, ret 0xC)
     void SetSlotFlag(int v);           // 0xC0060 (this=EAX, v on the stack, ret 4)
     void StartFlash(float length);      // 0xC1270 (this=EAX, length on the stack, ret 4)
     void UpdateFlash(float dt);         // 0xC12A0 (this=EAX, dt on the stack, ret 4)
     void UnregisterValues(int slot);    // 0xC01E0 (this on the stack, slot=ESI, ret 4)
-    void Func_C0230();                  // 0xC0230 (this=EDI)
-    void Func_C0960(int dt);            // 0xC0960 (this=ESI, dt bits on the stack, ret 4)
-    void Func_C07E0(int dt);            // 0xC07E0 (this=ESI, dt bits on the stack, ret 4)
-    void Func_C1350(int dt);            // 0xC1350 (this=ESI, dt bits on the stack, ret 4)
+    void UpdateLoadState();                  // 0xC0230 (this=EDI)
+    void UpdateUnlockCamera(int dt);            // 0xC0960 (this=ESI, dt bits on the stack, ret 4)
+    void UpdateTurntable(int dt);            // 0xC07E0 (this=ESI, dt bits on the stack, ret 4)
+    void UpdateCameraNoise(int dt);            // 0xC1350 (this=ESI, dt bits on the stack, ret 4)
 
     char           m_0c;                // +0x0C
     char           m_0d[3];

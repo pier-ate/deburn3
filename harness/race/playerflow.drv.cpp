@@ -34,14 +34,14 @@ char *g_flow47A134;                     // 0x0047A134
 #include "camera/cameratuning.h"
 struct CRaceCamData;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 extern CKfsLoad g_raceKfsLoad;            // 0x0047A0D0
 extern int g_raceCamStep;            // 0x0047A12C
 extern bool g_raceAfterClip;          // 0x0047A130
 extern bool g_raceCam47A131;          // 0x0047A131
 extern bool g_replayCamera;           // 0x0047A132
-void *volatile harness_escape_cam[] = { &g_statusTable.m_rec054, &g_raceKfsLoad };
+void *volatile harness_escape_cam[] = { &g_memoryManager.m_rec054, &g_raceKfsLoad };
 bool EntityMgr_LoadRaceFlow();
 
 // CB3PlayerCameraStateCrashMode::OnMessage 0x167F50: callees owned by other TUs.

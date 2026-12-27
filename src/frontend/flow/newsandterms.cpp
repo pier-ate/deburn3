@@ -38,10 +38,10 @@ void CB3OnlineNewsState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 3:
-            g_menuFlow.SetState(kState_5B0, 0);
+            g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
             break;
         case 0x24:
-            g_menuFlow.SetState(kState_6F8, 1);
+            g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
             break;
         }
         break;

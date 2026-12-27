@@ -114,7 +114,7 @@ bool OpenNameEntry(SNameEntryFlow *s)
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0xC00], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x109, 3);
         g_widgetMgr.m_w0F40.Func_CD7F0();
         return true;
     }
@@ -148,28 +148,28 @@ void CB3MyBurnoutProfileSavePage::Slot0()
         return;
     if (s->sub == 0xE) {
         if (g_game.input.MenuLeft(0)) {
-            g_widgetMgr.m_w0F40.Func_CE080();
+            g_widgetMgr.m_w0F40.SelectNextLeft();
             g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
             return;
         }
         if (g_game.input.MenuRight(0)) {
-            g_widgetMgr.m_w0F40.Func_CE140();
+            g_widgetMgr.m_w0F40.SelectNextRight();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuUp(0)) {
-            g_widgetMgr.m_w0F40.Func_CE200();
+            g_widgetMgr.m_w0F40.SelectNextUp();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuDown(0)) {
-            g_widgetMgr.m_w0F40.Func_CE250();
+            g_widgetMgr.m_w0F40.SelectNextDown();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuAccept(0)) {
             CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
-            w.Func_CF2E0(w.m_page);
+            w.PressKey(w.m_page);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -214,7 +214,7 @@ void CB3MyBurnoutProfileSavePage::Slot0()
         }
         return;
     }
-    switch (g_widgetMgr.m_w68F0.Func_D1660(0, true)) {
+    switch (g_widgetMgr.m_w68F0.GetAnswer(0, true)) {
     case 12:
         switch (s->sub) {
         case 9:
@@ -238,7 +238,7 @@ void CB3MyBurnoutProfileSavePage::Slot0()
             g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x108, 3);
             break;
         case 17:
             s->sub = 0x10;
@@ -247,7 +247,7 @@ void CB3MyBurnoutProfileSavePage::Slot0()
             g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x108, 3);
             g_sfx.Func_141480();
             break;
         case 15:
@@ -268,14 +268,14 @@ void CB3MyBurnoutProfileSavePage::Slot0()
             s->sub = 0xE;
             if (g_widgetMgr.m_w68F0.m_active)
                 g_widgetMgr.m_w68F0.Release();
-            g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
-            g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+            g_widgetMgr.m_w0F40.Show(true, 0);
+            g_widgetMgr.m_w0F40.SetAllowableCharacters(0x27E);
             g_widgetMgr.m_w0F40.SetText(g_profile->name, true);
             g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 9;
             g_sfx.Func_141440();
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x105, 0xF);
+            g_widgetMgr.m_w0D80.Prepare(0x105, 0xF);
             break;
         case 17:
             g_options.autosave = false;
@@ -387,14 +387,14 @@ void CB3MyBurnoutProfileSavePage::Slot0()
                 s->sub = 0xE;
                 if (g_widgetMgr.m_w68F0.m_active)
                     g_widgetMgr.m_w68F0.Release();
-                g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
-                g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+                g_widgetMgr.m_w0F40.Show(true, 0);
+                g_widgetMgr.m_w0F40.SetAllowableCharacters(0x27E);
                 g_widgetMgr.m_w0F40.SetText(g_profile->name, true);
                 g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 9;
                 g_sfx.Func_141440();
                 if (g_widgetMgr.m_w0D80.m_active)
                     g_widgetMgr.m_w0D80.Release();
-                g_widgetMgr.m_w0D80.Func_D4700(0x105, 0xF);
+                g_widgetMgr.m_w0D80.Prepare(0x105, 0xF);
             } else {
                 s->sub = 0xC;
                 ShowSaveMessage(s, 10);
@@ -449,14 +449,14 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
         g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8BB], 0, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
         return;
     case 6:
         g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8AE], 0, 0);
     case 9:
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
         return;
     case 10:
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BE], 1, 0);
@@ -475,7 +475,7 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
         return;
     case 15:
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BD], 1, 0);
@@ -488,7 +488,7 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
     }
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x109, 3);
 }
 
 // FUNCTION: 0x0007fc60
@@ -537,7 +537,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
             if (g_widgetMgr.m_w0D80.m_active) {
                 g_widgetMgr.m_w0D80.Release();
             }
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x109, 3);
             break;
         }
         case 0x3A:
@@ -548,7 +548,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
             if (g_widgetMgr.m_w0D80.m_active) {
                 g_widgetMgr.m_w0D80.Release();
             }
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+            g_widgetMgr.m_w0D80.Prepare(0x109, 3);
             s->sub = 0xD;
             break;
         case 0x33:
@@ -655,7 +655,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
         if (key == 0x31) {
             s->sub = 1;
             ShowSaveMessage(s, 1);
-            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            g_widgetMgr.m_w0F40.Show(false, 0);
         }
         break;
     }
@@ -679,7 +679,7 @@ void ConfirmNameEntry(SNameEntryFlow *s)
                 g_options.autosave = 1;
             }
             g_saveJob.StartSlot(s->slot, g_profile->name, 0);
-            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            g_widgetMgr.m_w0F40.Show(false, 0);
             if (g_widgetMgr.m_w68F0.m_active)
                 g_widgetMgr.m_w68F0.Release();
             g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C0], 0, 0);
@@ -709,7 +709,7 @@ void ScreenFinishLoadStep(SScreenState *s)
         else
             g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
     }
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_widgetMgr.m_w0F40.Show(false, 0);
 }
 
 // FUNCTION: 0x00080170
@@ -721,7 +721,7 @@ void ShowPrompt6Off()
     g_widgetMgr.m_w68F0.Func_D0890(false, 6, 0, 0, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
 }
 
 // FUNCTION: 0x000801d0
@@ -732,17 +732,17 @@ void ShowHintForKind(int kind)
         g_widgetMgr.m_w0D80.Release();
     switch (kind) {
     case 1:
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
         break;
     case 2:
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
         break;
     case 4:
-        g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x105, 3);
         break;
     case 0:
     case 3:
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x109, 3);
         break;
     }
 }

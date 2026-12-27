@@ -235,10 +235,10 @@ void CWorldStream::Stop()
         if (m_blocksB[i]) {
             for (int j = 0; j < g_streamPool.m_numB; j++) {
                 if (m_blocksB[i] == g_streamPool.m_blocksB[j]) {
-                    if (g_statusTable.mode == 2)
-                        g_statusTable.m_rec5d4[j].busy = kStatusDone;
+                    if (g_memoryManager.mode == 2)
+                        g_memoryManager.m_rec5d4[j].busy = kStatusDone;
                     else
-                        g_statusTable.m_rec224[j].busy = kStatusDone;
+                        g_memoryManager.m_rec224[j].busy = kStatusDone;
                     g_streamPool.m_blocksB[j] = 0;
                     break;
                 }
@@ -812,19 +812,19 @@ void CStreamPool::Close()
 {
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i]) {
-            if (g_statusTable.mode == 2)
-                g_statusTable.m_rec4a4[i].busy = kStatusDone;
+            if (g_memoryManager.mode == 2)
+                g_memoryManager.m_rec4a4[i].busy = kStatusDone;
             else
-                g_statusTable.m_rec184[i].busy = kStatusDone;
+                g_memoryManager.m_rec184[i].busy = kStatusDone;
             m_blocksA[i] = 0;
         }
     }
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i]) {
-            if (g_statusTable.mode == 2)
-                g_statusTable.m_rec5d4[i].busy = kStatusDone;
+            if (g_memoryManager.mode == 2)
+                g_memoryManager.m_rec5d4[i].busy = kStatusDone;
             else
-                g_statusTable.m_rec224[i].busy = kStatusDone;
+                g_memoryManager.m_rec224[i].busy = kStatusDone;
             m_blocksB[i] = 0;
         }
     }
@@ -845,9 +845,9 @@ SStreamBlock *CStreamPool::AcquireA()
 {
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i] == 0) {
-            CLock *lock = g_statusTable.mode == 2 ? &g_statusTable.m_rec4a4[i]
-                                                  : &g_statusTable.m_rec184[i];
-            m_blocksA[i] = (SStreamBlock *)lock->TryAcquire(g_statusTable.mode);
+            CLock *lock = g_memoryManager.mode == 2 ? &g_memoryManager.m_rec4a4[i]
+                                                  : &g_memoryManager.m_rec184[i];
+            m_blocksA[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksA[i])
                 return 0;
             m_blocksA[i]->state = 0;
@@ -862,12 +862,12 @@ void CStreamPool::ReleaseA(SStreamBlock *block)
 {
     for (int i = 0; i < m_numA; i++) {
         if (block == m_blocksA[i]) {
-            if (g_statusTable.mode == 2) {
-                g_statusTable.m_rec4a4[i].busy = kStatusDone;
+            if (g_memoryManager.mode == 2) {
+                g_memoryManager.m_rec4a4[i].busy = kStatusDone;
                 m_blocksA[i] = 0;
                 return;
             }
-            g_statusTable.m_rec184[i].busy = kStatusDone;
+            g_memoryManager.m_rec184[i].busy = kStatusDone;
             m_blocksA[i] = 0;
             return;
         }
@@ -879,9 +879,9 @@ SStreamBlock *CStreamPool::AcquireB()
 {
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i] == 0) {
-            CLock *lock = g_statusTable.mode == 2 ? &g_statusTable.m_rec5d4[i]
-                                                  : &g_statusTable.m_rec224[i];
-            m_blocksB[i] = (SStreamBlock *)lock->TryAcquire(g_statusTable.mode);
+            CLock *lock = g_memoryManager.mode == 2 ? &g_memoryManager.m_rec5d4[i]
+                                                  : &g_memoryManager.m_rec224[i];
+            m_blocksB[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksB[i])
                 return 0;
             m_blocksB[i]->state = 0;
@@ -896,12 +896,12 @@ void CStreamPool::ReleaseB(SStreamBlock *block)
 {
     for (int i = 0; i < m_numB; i++) {
         if (block == m_blocksB[i]) {
-            if (g_statusTable.mode == 2) {
-                g_statusTable.m_rec5d4[i].busy = kStatusDone;
+            if (g_memoryManager.mode == 2) {
+                g_memoryManager.m_rec5d4[i].busy = kStatusDone;
                 m_blocksB[i] = 0;
                 return;
             }
-            g_statusTable.m_rec224[i].busy = kStatusDone;
+            g_memoryManager.m_rec224[i].busy = kStatusDone;
             m_blocksB[i] = 0;
             return;
         }

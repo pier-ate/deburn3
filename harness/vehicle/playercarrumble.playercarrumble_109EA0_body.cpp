@@ -1,4 +1,4 @@
-// Stand-ins and the caller of CVehicleBaseView::Func_109EA0 0x109EA0 (q11x: with the function from playercarrumble's harness).
+// Stand-ins and the caller of CVehicleBaseView::CollideWithWorld 0x109EA0 (q11x: with the function from playercarrumble's harness).
 #include "vehicle/collisionhull.h"
 #include "vehicle/vehiclesim.h"
 #include "core/conv.h"
@@ -13,5 +13,5 @@ static void (*volatile g_bodyClob)();
 // 0x1073CF, 0x11A706, 0x122F81: this=ECX (the base's own virtual slot 4).
 extern "C" __declspec(dllexport) void HarnessEntryBody(CVehicleBaseView *car)
 {
-    car->CVehicleBaseView::Func_109EA0();
+    car->CVehicleBaseView::CollideWithWorld();
 }

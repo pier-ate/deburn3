@@ -184,7 +184,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *p
     if (g_fe_5A3759) {
         switch (RawAt<int>(screen, 0x24)) {
         case 0:
-            screen->Func_8AC70(player);
+            screen->UpdateInput(player);
             break;
         case 1:
             screen->PollPrompts();
@@ -199,7 +199,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *p
             screen->ResetDetail(player);
             break;
         }
-        screen->Func_8B0B0();
+        screen->UpdateAutoLeave();
         return;
     }
 
@@ -244,12 +244,12 @@ void CB3OnlineCrashResultsPage::PollPrompts()
         unsigned saved = RawAt<unsigned>(this, 0x38);
         RawAt<int>(this, 0x38) = 0;
         RawAt<int>(this, 0x3C) = 0;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
         g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.Func_ED6C0();
+        g_widgetMgr.m_w49D0.FitToText();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
         return;
@@ -279,12 +279,12 @@ void CB3OnlineCrashResultsPage::PollPromptsReady()
         unsigned saved = RawAt<unsigned>(this, 0x38);
         RawAt<int>(this, 0x38) = 0;
         RawAt<int>(this, 0x3C) = 0;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
         g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.Func_ED6C0();
+        g_widgetMgr.m_w49D0.FitToText();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
         return;
@@ -293,7 +293,7 @@ void CB3OnlineCrashResultsPage::PollPromptsReady()
     if (answer == 4) {
         RawAt<int>(this, 0x24) = 3;
         RawAt<float>(this, 0x2C) = g_k3A7950;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         int number = (int)RawAt<float>(this, 0x2C) + 1;
         FormatInt(&number, RawAt<UTF16 *>(this, 0x30), g_textBank->strings[0x126]);
         g_widgetMgr.m_w0E70.SetPrompt(3, RawAt<UTF16 *>(this, 0x30), 1, true);
@@ -313,12 +313,12 @@ void CB3OnlineCrashResultsPage::PollCountdown()
         unsigned saved = RawAt<unsigned>(this, 0x38);
         RawAt<int>(this, 0x38) = 0;
         RawAt<int>(this, 0x3C) = 0;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
         g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.Func_ED6C0();
+        g_widgetMgr.m_w49D0.FitToText();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
         MarkPlayersPending4();
@@ -332,12 +332,12 @@ void CB3OnlineCrashResultsPage::PollCountdown()
     }
     FormatTextNumber(RawAt<UTF16 *>(this, 0x30), 0x126, left);
     if (!RawAt<char>(&g_widgetMgr.m_w0E70, 0xA)) {
-        g_widgetMgr.m_w0E70.Func_CCC90();
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_w49D0.DoRelease();
         g_widgetMgr.m_w0D80.Release();
         g_widgetMgr.m_w0E70.SetPrompt(3, RawAt<UTF16 *>(this, 0x30), 1, true);
     } else {
-        g_widgetMgr.m_w0E70.Func_CD190(RawAt<UTF16 *>(this, 0x30));
+        g_widgetMgr.m_w0E70.SetText(RawAt<UTF16 *>(this, 0x30));
     }
 }
 
@@ -354,11 +354,11 @@ static __forceinline void ShowButtonPrompt(int prompt, const UTF16 *text, int bu
 }
 void BoardShow2();
 
-// FUNCTION: 0x0008ac70 ?Func_8AC70@CB3OnlineCrashResultsPage@@
+// FUNCTION: 0x0008ac70 ?UpdateInput@CB3OnlineCrashResultsPage@@
 // The board's per-frame input in state 0: back (bit 0x20000 asks first, bit 0x800000 asks to start)
 // and confirm (bit 0x200000 asks the session owner to start, else the second prompt) with the
 // widget mask at +0x38 deciding which prompt box opens.
-void CB3OnlineCrashResultsPage::Func_8AC70(const COnlinePlayerInput *player)
+void CB3OnlineCrashResultsPage::UpdateInput(const COnlinePlayerInput *player)
 {
     unsigned __int64 mask = RawAt<unsigned __int64>(this, 0x38);
     bool askStart = false;
@@ -373,7 +373,7 @@ void CB3OnlineCrashResultsPage::Func_8AC70(const COnlinePlayerInput *player)
     if (RawAt<bool>(this, 0x20) && RawAt<short>((void *)player, 0x58) != 0) {
         if (askBack) {
             RawAt<int>(this, 0x24) = 1;
-            g_widgetMgr.m_w49D0.Func_ED140();
+            g_widgetMgr.m_w49D0.DoRelease();
             g_widgetMgr.m_w0D80.Release();
             ShowButtonPrompt(7, g_textBank->strings[0x123], 7, 5);
         } else if (askStart) {
@@ -381,7 +381,7 @@ void CB3OnlineCrashResultsPage::Func_8AC70(const COnlinePlayerInput *player)
                 BoardShow2();
             } else {
                 RawAt<int>(this, 0x24) = 2;
-                g_widgetMgr.m_w49D0.Func_ED140();
+                g_widgetMgr.m_w49D0.DoRelease();
                 g_widgetMgr.m_w0D80.Release();
                 ShowButtonPrompt(7, g_textBank->strings[0x124], 7, 5);
             }
@@ -399,13 +399,13 @@ void CB3OnlineCrashResultsPage::Func_8AC70(const COnlinePlayerInput *player)
                     return;
                 }
                 RawAt<int>(this, 0x24) = 2;
-                g_widgetMgr.m_w49D0.Func_ED140();
+                g_widgetMgr.m_w49D0.DoRelease();
                 g_widgetMgr.m_w0D80.Release();
                 ShowButtonPrompt(7, g_textBank->strings[0x124], 7, 5);
                 return;
             }
             RawAt<int>(this, 0x24) = 4;
-            g_widgetMgr.m_w49D0.Func_ED140();
+            g_widgetMgr.m_w49D0.DoRelease();
             g_widgetMgr.m_w0D80.Release();
             ShowButtonPrompt(3, g_textBank->strings[0x546], 3, 1);
             return;
@@ -438,7 +438,7 @@ void BoardShow2()
 // FUNCTION: 0x0008b0b0
 // The countdown (115 s) ends the screen when every player is ready (state 0x41 via BoardShow2, or
 // the confirm state 1 with the pad of the active player).
-void CB3OnlineCrashResultsPage::Func_8B0B0()
+void CB3OnlineCrashResultsPage::UpdateAutoLeave()
 {
     if (!AllPlayersReady())
         return;
@@ -467,12 +467,12 @@ void CB3OnlineCrashResultsPage::ResetDetail(const COnlinePlayerInput *player)
         unsigned mask = RawAt<unsigned>(this, 0x38);
         RawAt<int>(this, 0x38) = 0;
         RawAt<int>(this, 0x3C) = 0;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
         g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.Func_ED6C0();
+        g_widgetMgr.m_w49D0.FitToText();
         SetMask(mask);
         RawAt<int>(this, 0x24) = 0;
     }

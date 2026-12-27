@@ -21,9 +21,9 @@ extern int g_streamOwner;
 SStreamIndex **volatile g_streamIndexAddr = &g_streamIndex;
 CWorldStream  g_streams[4];
 #pragma comment(linker, "/ALTERNATENAME:?g_worldStreams@@3PAVCWorldStream@@A=?g_streams@@3PAVCWorldStream@@A")
-// g_statusTable: plain storage under the CB3MemoryManager symbol (no vtable needed).
+// g_memoryManager: plain storage under the CB3MemoryManager symbol (no vtable needed).
 __declspec(align(16)) char g_statusTableStorage[0x9F8];
-#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 CB3Game      g_game;                   // 0x004A71A0 (current, 0x4D5370)
 CFileDevice **volatile g_fileDeviceAddr = &g_fileDevice;
 void CLink::V00() {}

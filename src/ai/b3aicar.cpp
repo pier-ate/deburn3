@@ -66,7 +66,7 @@ struct CAIDriverRoadView
     CRoadSeg      *m_seg;               // +0x18C4
     unsigned short m_node;              // +0x18C8
 };
-extern void __stdcall Func_18E3E0(CB3PlayerCar *self);     // 0x18E3E0 (vehiclemodel.cpp)
+extern void __stdcall RepositionCarInLane(CB3PlayerCar *self);     // 0x18E3E0 (vehiclemodel.cpp)
 
 // The driver fields Slot1 (0x170820) touches.
 struct CAIDriverUpdateView
@@ -95,7 +95,7 @@ struct CAIDriverUpdateView
     char           pad245F;
     int            m_2460;              // +0x2460
 };
-extern void Func_1714F0(int value, void *carField, CRacer *driver);    // 0x1714F0 (below)
+extern void ResetCarInSlice(int value, void *carField, CRacer *driver);    // 0x1714F0 (below)
 // Only slot 9 is called (jmp [vtable+0x24]); never instantiated, so no vtable is emitted.
 struct CAIDriverSlotView
 {
@@ -232,9 +232,9 @@ void CB3AICar::Slot1()
         Update1714C0();
         return;
     }
-    Func_1711B0();
+    UpdateAICheckpoint();
     if (v->m_1904 > 200) {
-        Func_1714F0(v->m_245a - 8, 0, (CRacer *)this);
+        ResetCarInSlice(v->m_245a - 8, 0, (CRacer *)this);
         ((CVehicle *)v->m_car)->Func_1204C0(g_aiTuning.m_minSpeedMps * 0.44704f);
         v->m_1904 = 0;
         v->m_2460 = 0;
@@ -242,7 +242,7 @@ void CB3AICar::Slot1()
     }
     if (!m_18fa) {
         ((CB3AIDriver *)&m_planner)->Update();
-        Func_1712E0();
+        CheckSunkBelowRoad();
         if (!((CAIDriver *)this)->IsCarFlag1550())
             ((CAIDriverSlotView *)this)->S9();
         return;
@@ -263,7 +263,7 @@ void CB3AICar::Slot2()
 // FUNCTION: 0x001709b0
 void CB3AICar::Slot4()
 {
-    Func_1709F0(this, RaceState16());
+    PutBackOnRoad(this, RaceState16());
     m_18fa = false;
     m_18fb = true;
     m_19c0.v = _mm_setzero_ps();
@@ -271,11 +271,11 @@ void CB3AICar::Slot4()
     m_planner.Reset();
 }
 
-// FUNCTION: 0x001709f0 ?Func_1709F0@CB3AICar@@SGXPAV1@_N@Z
+// FUNCTION: 0x001709f0 ?PutBackOnRoad@CB3AICar@@SGXPAV1@_N@Z
 // Puts the car back on the road after a restart: walks the road links (link 1 when `toPoint`, else link 0) to the
 // end of the road, then searches backwards from three nodes before it for the first free node (FindFreeRoadNode
 // stores it in the driver's +0x18C4/+0x18C8) and re-bases the model there (0x18E3E0).
-void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint)
+void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
 {
     CAIDriverRoadView *v = (CAIDriverRoadView *)d;
     CRoadSeg *seg = v->m_seg;
@@ -317,9 +317,9 @@ void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint)
             break;
     }
     if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)
-        Func_18E3E0((CB3PlayerCar *)d);
+        RepositionCarInLane((CB3PlayerCar *)d);
     else
-        Func_18E3E0((CB3PlayerCar *)d);
+        RepositionCarInLane((CB3PlayerCar *)d);
 }
 
 // The spline table g_pickupState[0] points at (as 0x1711B0 reads it): a length at +0x8, the entry count at +0x10
@@ -546,7 +546,7 @@ bool CB3AICar::Slot7()
 // Tracks which spline entry the car is at: if the car's position (+0x18D0) has not moved on from the remembered
 // entry (+0x245C) by more than one, keep it, else search for the last entry before the position; when the entry is
 // valid store the float change (+0x10DC - +0x2454) at +0x19E0[entry] and advance the entry round the table.
-void CB3AICar::Func_1711B0()
+void CB3AICar::UpdateAICheckpoint()
 {
     CAIDriverSplineView *v = (CAIDriverSplineView *)this;
     if (!SplineTable() || !SplineTable()->m_count)
@@ -607,7 +607,7 @@ struct CAIDriverFollowView
 // distance and the lane fraction minus the car's height, relative to the car's own offset +0x870): above the
 // threshold the progress is remembered (+0x245A), far below it for long enough the driver is put back (0x1714F0).
 // Must stay: the order in which n, pts, p, a, c, b, d, ya and yb are declared, and `p` as a pointer.
-void CB3AICar::Func_1712E0()
+void CB3AICar::CheckSunkBelowRoad()
 {
     CAIDriverFollowView *v = (CAIDriverFollowView *)this;
     if (v->m_seg && v->m_node != 0xFFFF && v->m_1bd8 != 0xFFFF) {
@@ -630,7 +630,7 @@ void CB3AICar::Func_1712E0()
             v->m_2460 = 0;
         } else if (-krGapBehind > diff) {
             if (++v->m_2460 > 60) {
-                Func_1714F0(v->m_245a - 8, 0, (CRacer *)this);
+                ResetCarInSlice(v->m_245a - 8, 0, (CRacer *)this);
                 v->m_2460 = 0;
             }
         } else
@@ -670,13 +670,13 @@ struct CAIDriverPlaceView
     char           pad2444[0x245A - 0x2444];
     short          m_245a;              // +0x245A
 };
-extern void Func_10A960(CPlayerCar *car);       // 0x10A960 (src/vehicle/rigidbody.cpp)
+extern void StopImmediately(CPlayerCar *car);       // 0x10A960 (src/vehicle/rigidbody.cpp)
 
-// FUNCTION: 0x001714f0 ?Func_1714F0@@YAXHPAXPAUCRacer@@@Z
+// FUNCTION: 0x001714f0 ?ResetCarInSlice@@YAXHPAXPAUCRacer@@@Z
 // Puts the AI driver at spline position `value` (wrapped round the lap count, or clamped on a point-to-point
 // track): re-bases the road node by the change in position, clears the car's force accumulators and the steering
 // state, replans, and re-places the car on the road. `carField` is the matrix to apply first, when given.
-void Func_1714F0(int value, void *carField, CRacer *driver)
+void ResetCarInSlice(int value, void *carField, CRacer *driver)
 {
     CAIDriverPlaceView *d = (CAIDriverPlaceView *)driver;
     if (carField)
@@ -726,8 +726,8 @@ void Func_1714F0(int value, void *carField, CRacer *driver)
     a->m_19c0.v = _mm_setzero_ps();
     a->m_19d0.v = _mm_setzero_ps();
     a->m_planner.Reset();
-    CB3AICar::Func_1709F0(a, RaceState16());
-    Func_10A960((CPlayerCar *)d->m_car);
+    CB3AICar::PutBackOnRoad(a, RaceState16());
+    StopImmediately((CPlayerCar *)d->m_car);
 }
 
 // FUNCTION: 0x00171650
@@ -741,7 +741,7 @@ void CPlannedCar::Slot8(bool restart)
         car->m_19c0.v = _mm_setzero_ps();
         car->m_19d0.v = _mm_setzero_ps();
         car->m_planner.Reset();
-        CB3AICar::Func_1709F0(car, RaceState16());
+        CB3AICar::PutBackOnRoad(car, RaceState16());
         *((bool *)this + 0x245E) = true;
         return;
     }

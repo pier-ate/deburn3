@@ -59,7 +59,7 @@ struct CMenuScreenView
 // FUNCTION: 0x00084e20
 // Opens the screen: lays out the two rows and shows their values from the options.
 // The cursor pair must be written through the pointer `l`.
-bool CB3MyBurnoutSettingsGameplayPage::Func_84E20()
+bool CB3MyBurnoutSettingsGameplayPage::Prepare()
 {
     CMenuScreenView *v = (CMenuScreenView *)this;
     SetCurrentScreen(this);
@@ -81,7 +81,7 @@ bool CB3MyBurnoutSettingsGameplayPage::Func_84E20()
     v->m_body1.m_0e = 0;
     v->m_body1.m_10 = 0;
     v->m_body1.m_04 = 0;
-    g_widgetMgr.m_w0B9C.Func_EF170(&v->m_header, 240.0f, body);
+    g_widgetMgr.m_w0B9C.OpenList(&v->m_header, 240.0f, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(0, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
@@ -90,7 +90,7 @@ bool CB3MyBurnoutSettingsGameplayPage::Func_84E20()
         g_widgetMgr.m_w0B9C.SetItem(1, (int)(*(char *)&g_hudShowIcon != 0), krItemTextCentreX[type]);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[2429]);    // +0x25F4
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x10a, 0xf);
+    g_widgetMgr.m_w0D80.Prepare(0x10a, 0xf);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }

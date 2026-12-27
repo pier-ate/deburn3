@@ -83,7 +83,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     this->colour = *colour;
     this->colour.w = colour2->w + height + scale + maxWidth + flags;
 }
-// h14w: Func_BE250 reads both; undefined they shared one address (/FORCE:UNRESOLVED) and the function could not match.
+// h14w: FillCarouselEntries reads both; undefined they shared one address (/FORCE:UNRESOLVED) and the function could not match.
 #include "game/savegame.h"
 SProfileRecord *g_profile;                  // 0x44CFBC
 #include "profile/calculateddata.h"
@@ -124,7 +124,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     CgsID id = ((CgsID)r << 32) | (unsigned)dt;
     if (FeVehicleAvailable(id)) r += 16;
     r += FeVehicleIndexInClass(id, dt != 0);
-    x->Func_BD5E0(dt, r, dt + 1, dt + 2, dt != 0, r != 0, dt * 3);   // 0x7192a: this=ESI
+    x->PrepareCarSelect(dt, r, dt + 1, dt + 2, dt != 0, r != 0, dt * 3);   // 0x7192a: this=ESI
     x->BeginPageForward();              // 0x71E40: eax = 0x5560F0
     x->BeginPageBack();
     if (CarouselCarHasColours()) r += 32;

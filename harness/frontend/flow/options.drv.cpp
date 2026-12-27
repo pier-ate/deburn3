@@ -43,7 +43,7 @@ void CGameOptions::Apply()
     g_clob();
 }
 // 0x82FC0: this=EAX, flag on the stack (ret 4).
-bool CB3MyBurnoutSettingsControllerPage::Func_82FC0(bool x)
+bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
 {
     CONV_STACK(x);
     g_sink[0] = (int)this;
@@ -53,7 +53,7 @@ bool CB3MyBurnoutSettingsControllerPage::Func_82FC0(bool x)
     return true;                        // esc531: the game's 0x82FC0 returns true (mov al,1 at 0x83258)
 }
 // 0x828F0: this=EBX, flag on the stack (ret 4).
-bool CB3MyBurnoutSettingsAudioPage::Func_828F0(bool x)
+bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 {
     CONV_STACK(x);
     int *p = (int *)this;
@@ -68,7 +68,7 @@ bool CB3MyBurnoutSettingsAudioPage::Func_828F0(bool x)
     return true;
 }
 // 0x84E20: this=EAX.
-bool CB3MyBurnoutSettingsGameplayPage::Func_84E20()
+bool CB3MyBurnoutSettingsGameplayPage::Prepare()
 {
     g_sink[4] = (int)this;
     g_clob();

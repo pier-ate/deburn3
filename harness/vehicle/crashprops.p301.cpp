@@ -1,4 +1,4 @@
-// p301_vehi stand-ins for 0x10CD10 (Func_10CD10).
+// p301_vehi stand-ins for 0x10CD10 (UpdateCrashingRaceCar).
 #include "core/consts/randomconsts.h"
 #include "common/pin.h"
 #include "core/conv.h"
@@ -13,7 +13,7 @@ static volatile int g_s301;
 static volatile float g_f301;
 void *volatile harness_escape_p301[] = { &g_raceState, g_slotCars };
 // 0x12B390: one stack argument, ret 4.
-void __stdcall Func_12B390(void *record)
+void __stdcall BlendPartSkin(void *record)
 {
     CONV_STACK(record);
     g_s301 = (int)record;

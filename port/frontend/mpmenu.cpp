@@ -1,18 +1,18 @@
 // PC port: the main menu's merged MULTIPLAYER entry and its LOCAL / ONLINE choice (port/include/port/mpmenu.h;
 // docs/research/pc-port.md "MULTIPLAYER: LOCAL / ONLINE (the merged main menu)").
 //
-// The game's main menu is the screen at g_screenMgr+0 (CB3MainMenuPage; vtable 0x3ABFEC). Func_77DC0 0x77DC0 fills its
+// The game's main menu is the screen at g_screenMgr+0 (CB3MainMenuPage; vtable 0x3ABFEC). PrepareMainMenuPage 0x77DC0 fills its
 // five rows (texts 0xD0 BURNOUT 3 WORLD TOUR, 0xD1 SINGLE EVENT, 0xD2 MULTIPLAYER, 0x90 XBOX LIVE, 0xD3 DRIVER DETAILS,
 // help lines 0xD4..0xD8) and Func_78160 0x78160 runs it: A on a row stores the row at g_screenMgr+4 and leaves with
 // code 0 (on XBOX LIVE, while the g_netSession+0x9A55 flag is clear, it first shows the NTSC / PAL notice 0xF88 in
-// the prompt box and sets the flag). The flow state +0xC0 (CB3MainMenuState) hands code 0 to Func_67B40 0x67B40, which
+// the prompt box and sets the flag). The flow state +0xC0 (CB3MainMenuState) hands code 0 to MainMenuNextPage 0x67B40, which
 // switches on g_screenMgr+4: 0 World Tour (+0x1A8), 1 Single Event (+0xE0), 2 split screen (+0x100, g_gameMode 2),
 // 3 Xbox Live (+0x610, g_gameMode 3), 4 Driver Details (+0x138).
 //
 // Merged (classic_menu = 0):
 // - The main menu is built here with four rows (WORLD TOUR, SINGLE EVENT, MULTIPLAYER, DRIVER DETAILS) in the same
 //   screen object, so the game's own Func_78160 runs it. Its row index is the merged one; PortMainMenuResult maps it
-//   back (3 -> 4) before Func_67B40 sees it. Func_78160's notice for row 3 is kept away from DRIVER DETAILS by holding
+//   back (3 -> 4) before MainMenuNextPage sees it. Func_78160's notice for row 3 is kept away from DRIVER DETAILS by holding
 //   the notice flag set while the merged menu is up; whether the notice is still due is kept in s_noticeDue and the
 //   ONLINE row shows it, as XBOX LIVE did.
 // - MULTIPLAYER opens the choice screen (CMpChoiceScreen below): the MULTIPLAYER heading (style 0xE with the game's
@@ -20,7 +20,7 @@
 //   (0xC9), a two-row list (LOCAL: a port string; ONLINE: the game's 0x1C0) with the main menu's help lines for the
 //   two original rows (0xD6 RACE OR CRASH AGAINST ANOTHER PLAYER, 0xD7 PLAY BURNOUT 3 ONLINE), the Back / Select
 //   prompt bar (0x105, as Driver Details > SETTINGS) and the fader. A leaves through the fade with code 0 and
-//   g_screenMgr+4 = 2 (LOCAL) or 3 (ONLINE), so Func_67B40 starts exactly the flow the original row starts; B leaves
+//   g_screenMgr+4 = 2 (LOCAL) or 3 (ONLINE), so MainMenuNextPage starts exactly the flow the original row starts; B leaves
 //   with kCodeBack and re-opens the main menu with MULTIPLAYER selected.
 // - The LOCAL and ONLINE flows go back to the main menu by entering state +0xC0 (the split-screen flow's Back, the
 //   Xbox Live flow's FlowState17C handlers 0x6EC60 / 0x6ED80, quitting a race); with g_screenMgr+4 = 2 / 3 that ENTER
@@ -40,13 +40,13 @@
 #include <port/mpmenu.h>
 #include <port/settings.h>
 
-bool __stdcall Func_77DC0(CScreenMgr *mgr);   // 0x77DC0 (src/frontend/screens/mainmenu.cpp): the original main menu
+bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr);   // 0x77DC0 (src/frontend/screens/mainmenu.cpp): the original main menu
 
 namespace {
 
 typedef unsigned short UChar;
 
-// The original rows (Func_67B40's cases, g_screenMgr+4)
+// The original rows (MainMenuNextPage's cases, g_screenMgr+4)
 enum { ROW_WORLD_TOUR, ROW_SINGLE_EVENT, ROW_MULTIPLAYER, ROW_XBOX_LIVE, ROW_DRIVER_DETAILS, ROW_COUNT };
 const int kMergedRows = 4;
 const int kMergedToOriginal[kMergedRows] = {ROW_WORLD_TOUR, ROW_SINGLE_EVENT, ROW_MULTIPLAYER, ROW_DRIVER_DETAILS};
@@ -59,7 +59,7 @@ const int kCodeBack = 0x61;
 struct SMainMenuView
 {
     void          *vtable;              // +0x00
-    unsigned short cursor;              // +0x04 the row to start on (the low half of the int Func_67B40 reads)
+    unsigned short cursor;              // +0x04 the row to start on (the low half of the int MainMenuNextPage reads)
     char           m_06[2];
     bool           disabled[5];         // +0x08 (`enabled` in screens/mainmenu.cpp: set = greyed; the flow clears all five)
     char           m_0D[3];
@@ -103,13 +103,13 @@ void Widen(UChar *dst, size_t n, const char *src)
     dst[i] = 0;
 }
 
-// Func_77DC0's start (the same steps as SetCurrentScreen: the fade reset after CB3LoadingScreenPage, phase 2)
+// PrepareMainMenuPage's start (the same steps as SetCurrentScreen: the fade reset after CB3LoadingScreenPage, phase 2)
 void StartScreen(void *screen)
 {
     SetCurrentScreen(screen);
 }
 
-// Func_77DC0 with four rows: the same widgets, places and texts, XBOX LIVE left out
+// PrepareMainMenuPage with four rows: the same widgets, places and texts, XBOX LIVE left out
 void OpenMergedMainMenu()
 {
     SMainMenuView *v = MainMenu();
@@ -137,7 +137,7 @@ void OpenMergedMainMenu()
     g_widgetMgr.m_w0A98.SetText(4, g_textBank->strings[0x324 / 4]);
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)v->help, 80.0f, &v->list, 0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x104, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x104, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     v->state = 1;
     g_frontEnd.StopMovie();
@@ -188,7 +188,7 @@ void CMpChoiceScreen::Open(int cursor)
     g_feFade.m_screen = self;
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)m_help, 80.0f, &m_list, 0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);                            // Back / Select
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);                            // Back / Select
     g_widgetMgr.m_w0A7C.Refresh();
     m_state = 1;
     g_frontEnd.StopMovie();
@@ -252,7 +252,7 @@ bool PortMainMenuOpen(CScreenMgr *mgr)
     if (!Merged()) {
         ReleaseNotice();                // back to the game's own bookkeeping of the notice
         s_choiceActive = false;
-        return Func_77DC0(mgr);
+        return PrepareMainMenuPage(mgr);
     }
     HoldNotice();
     int row = OriginalRow();

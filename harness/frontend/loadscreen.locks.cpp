@@ -2,7 +2,7 @@
 #include "game/locks.h"
 #include "gamemodes/memorytable.h"
 
-void *volatile g_lsLockEscape[] = { g_statusTable.m_rec074, &g_statusTable.mode };
+void *volatile g_lsLockEscape[] = { g_memoryManager.m_rec074, &g_memoryManager.mode };
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)

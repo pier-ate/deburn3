@@ -15,7 +15,7 @@ static void (*volatile g_p10fp)() = P10Sink;
 static int g_p10Arr[8];
 static volatile int g_p10N;
 static int g_p10k1, g_p10k2;
-void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
+void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
 {
     CONV_STACK(table); CONV_STACK(zeroB);
     // esc609: comes out this-on-stack (EBX home, re-homed: esc456/esc498). An aligned (CVec4-local) stand-in

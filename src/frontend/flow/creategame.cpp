@@ -94,14 +94,14 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
                     const char *info = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self');
                     SetTitleKey(info == 0 ? 0 : info + 0x198);
                 }
-                g_menuFlow.SetState(kState_590, 0);
+                g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
                 break;
             case 1:
                 g_fe_463B00 = FieldAt<int>(req, 0x14);
                 View1A8(this)->m_mode = 2;
                 g_tourTrack = JoinId(FieldAt<unsigned>(req, 0xC), FieldAt<unsigned>(req, 0x20));
                 g_tourEvent = JoinId(FieldAt<unsigned>(req, 0x24), FieldAt<unsigned>(req, 0x28));
-                OpenOnlineScreen98E80(&g_screenMgr.m_s4CEC, req);
+                PrepareGameCreatePage(&g_screenMgr.m_s4CEC, req);
                 break;
             case 0:
                 View1A8(this)->m_mode = 1;
@@ -115,7 +115,7 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
             switch (View1A8(this)->m_mode) {
             case 0:
             case 2:
-                g_menuFlow.SetState(kState_928, 0);
+                g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
                 break;
             case 1:
                 View1A8(this)->m_mode = 0;
@@ -125,7 +125,7 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
             break;
         case 0x1B:
             if (View1A8(this)->m_mode == 0)
-                kbd->Func_989F0();
+                kbd->OnKeyboardDone();
             break;
         case 0x1A:
             if (View1A8(this)->m_mode == 0)

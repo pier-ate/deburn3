@@ -42,7 +42,7 @@ void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[39] = arg; }
 void CB3HelpBarComponent::Release() { g_ssSink[40] = 1; }
 bool CB3HelpBarComponent::Func_C9F50() { ALIGN_NEED(); g_ssSink[41] <<= (int)this; g_ssClob(); return true; }
 // 0xBFCB0: this=EBX, a=AL, b=CL: two locals live across the calls take ESI / EDI.
-bool CB3CarViewComponent::Func_BFCB0(bool a, char b)
+bool CB3CarViewComponent::Prepare(bool a, char b)
 {
     g_ssSink[45] = a;
     g_ssSink[46] = b;
@@ -61,7 +61,7 @@ bool CB3CarViewComponent::Func_BFCB0(bool a, char b)
     return true;
 }
 // 0xBD5E0: cls=EAX, this=ESI, the rest on the stack, ret 0x18.
-void CB3CarouselComponent::Func_BD5E0(int cls, int b, int c, int d, bool e, bool f, int g)
+void CB3CarouselComponent::PrepareCarSelect(int cls, int b, int c, int d, bool e, bool f, int g)
 {
     CONV_STACK(b); CONV_STACK(c); CONV_STACK(d); CONV_STACK(e); CONV_STACK(f); CONV_STACK(g);
     ALIGN_NEED();

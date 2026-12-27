@@ -36,11 +36,11 @@ void *volatile g_escape598[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_bl
                                  &g_feTexture46467C, &g_session, &g_game.crashSetup2P, &g_textBank, &g_graphicsManager.m_font };
 CB3ReplaySymbolComponent g_w598;
 
-// The original caller (0x89DC0, realign16 frame) calls Func_D5DD0 with this=EBX.
+// The original caller (0x89DC0, realign16 frame) calls Prepare with this=EBX.
 __declspec(noinline) void SetupCaller()
 {
     ALIGN_PROVIDER();
-    g_widgetMgr.m_w5B3C.Func_D5DD0();
+    g_widgetMgr.m_w5B3C.Prepare();
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)

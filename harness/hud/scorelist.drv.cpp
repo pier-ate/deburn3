@@ -23,7 +23,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     g_w13.Init();                       // 0x52CE7 HudInitModeWidgets: this=ESI
 }
 
-// ---- stand-ins for Func_58F80 (0x58F80) ----
+// ---- stand-ins for RefreshScoreList (0x58F80) ----
 int g_language;
 UTF16 g_minusSign, g_decimalPoint;
 CB3HUDManager g_hudManager;
@@ -67,7 +67,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     g_initAl = &al;
     return true;
 }
-// 0x1C6850 CFeTexDict::Alloc (Func_58F80 calls it): the real body, scorelist.r2d6.cpp. The game inlines it into Init instead,
+// 0x1C6850 CFeTexDict::Alloc (RefreshScoreList calls it): the real body, scorelist.r2d6.cpp. The game inlines it into Init instead,
 // which scorelist.cpp expands itself (InitAllocSprite).
 void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 // 0xF68E0 SetText and 0xF67B0 MeasureFeText: the real bodies, scorelist.settext.cpp (h7d: Init 225 -> 185).

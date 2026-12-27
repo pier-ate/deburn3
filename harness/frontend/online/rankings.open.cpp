@@ -46,10 +46,10 @@ bool CB3PromptBarComponent::Refresh()
     p[1] = (int)m_10;
     return true;
 }
-// 0xD4700 CB3PromptsComponent::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
+// 0xD4700 CB3PromptsComponent::Prepare: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall OpFast(int a, int b) { g_opSink[8] = a + b; g_opClob(); }
 PIN_FUNC(OpFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();

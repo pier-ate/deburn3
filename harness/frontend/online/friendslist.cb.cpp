@@ -19,7 +19,7 @@ typedef void (CbPinned::*PFN_CbTouch)();
 PFN_CbTouch volatile g_cbPinTouch = &CbPinned::Touch;
 
 // 0xCED80 CB3OnScreenKeyboardComponent::Func_CED80: this, a and b on the stack, flag=AL, ret 0xC.
-void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
+void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char flag, bool a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);

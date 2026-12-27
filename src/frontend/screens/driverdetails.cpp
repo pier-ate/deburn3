@@ -107,7 +107,7 @@ bool CB3MyBurnoutRewardsStatsPage::Show()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x103, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x103, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x1B5]);
     *(int *)&m_data[0x71C] = 0;
@@ -567,7 +567,7 @@ bool CExtrasSlide::Show()
     g_feFade.m_phase = 2;
     g_widgetMgr.m_w0000.Open(0);
     m_movie = 0;
-    g_widgetMgr.m_w0D80.Func_D4700(0, 3);
+    g_widgetMgr.m_w0D80.Prepare(0, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B2]);
     g_widgetMgr.m_w5B58.Setup(3, 0, 0, -1, 1, 1);

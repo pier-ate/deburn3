@@ -131,11 +131,11 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000ee710 ?Func_EE710@CB3TitleScreenComponent@@
-// Opens the title screen, still invisible; called from CB3TitleScreenPage::Func_8D790. From the top: "A Criterion Games
+// FUNCTION: 0x000ee710 ?Prepare@CB3TitleScreenComponent@@
+// Opens the title screen, still invisible; called from CB3TitleScreenPage::PrepareTitleScreenPage. From the top: "A Criterion Games
 // Production" (text 188), the line of EA (3395), the logo, the blinking text (0), and at the bottom one line in two parts
 // (189 and 190), which are set up twice to find their widths.
-bool CB3TitleScreenComponent::Func_EE710()
+bool CB3TitleScreenComponent::Prepare()
 {
     m_active = true;
     m_0B = false;
@@ -251,7 +251,7 @@ void CB3TitleScreenComponent::Slot0(int arg)
     case 0:
     case 1:
         cam.w = 0.0f;
-        Func_EEF50(1.0f - g_feFade.m_progress);
+        PlacePrompt(1.0f - g_feFade.m_progress);
         break;
     case 2:
     case 3:
@@ -259,7 +259,7 @@ void CB3TitleScreenComponent::Slot0(int arg)
     {
         float t = g_feFade.m_progress;
         cam.w = t;
-        Func_EEF50(1.0f - t);
+        PlacePrompt(1.0f - t);
         break;
     }
     case 5:
@@ -310,7 +310,7 @@ void CB3TitleScreenComponent::Release()
 
 // FUNCTION: 0x000eef50
 // Places the blinking text: `t` 0 = its place, 1 = below the edge of its node, where it is not seen.
-void CB3TitleScreenComponent::Func_EEF50(float t)
+void CB3TitleScreenComponent::PlacePrompt(float t)
 {
     CFeSpriteDef *s = m_1c;
     CVec2 a;

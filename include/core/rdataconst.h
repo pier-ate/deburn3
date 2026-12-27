@@ -66,11 +66,11 @@ extern const float g_k3A1A00;   // 0x003A1A00  120.0f
 extern const float g_k395D58;   // 0x00395D58  2500.0f
 extern const float g_k3A1248;   // 0x003A1248  0.017453292f (pi/180)
 extern const float g_k3879E4;   // 0x003879E4  -3.0f
-extern const float g_k3B1B54;   // 0x003B1B54  0.099999994f (pool; FxSub17FFF0 0x17FFF0)
-extern const float g_k3B1684;   // 0x003B1684  0.5f (pool; FxSub17FFF0 0x17FFF0)
+extern const float g_k3B1B54;   // 0x003B1B54  0.099999994f (pool; SpawnCrashSmokeTrail 0x17FFF0)
+extern const float g_k3B1684;   // 0x003B1684  0.5f (pool; SpawnCrashSmokeTrail 0x17FFF0)
 extern const float g_k3B16A4;   // 0x003B16A4  -0.5f (pool; CFeTally::Update 0xB7E60)
-extern const float g_k3B16E0;   // 0x003B16E0  0.0f (pool; CB3SatNavComponent::Func_E1F10 0xE1F10)
-extern const float g_k3B16E8;   // 0x003B16E8  0.4f (pool; CB3SatNavComponent::Func_E1F10 0xE1F10)
+extern const float g_k3B16E0;   // 0x003B16E0  0.0f (pool; CB3SatNavComponent::Update 0xE1F10)
+extern const float g_k3B16E8;   // 0x003B16E8  0.4f (pool; CB3SatNavComponent::Update 0xE1F10)
 extern const float g_k3EC95C;   // 0x003EC95C  0.75f (.data, g_sfxScaleDefaults[9]; never written; CMusicPlayerImpl::Func_1544C0)
 extern const float g_k3EC960;   // 0x003EC960  0.75f (.data, g_sfxScaleDefaults[10]; read as a scalar like g_k3EC95C; CMusicPlayerImpl::Func_154800)
 extern const float g_k3B16C0;   // 0x003B16C0  -1.0f (pool; PackQuat 0x117240)
@@ -78,6 +78,6 @@ extern const float g_k3B16D0;   // 0x003B16D0  0.001f (pool; PackQuat 0x117240)
 extern const float g_k3B1A4C[]; // 0x003B1A4C  0.63661975f (2/pi; pool; PackQuat 0x117240 must load it twice: hence the array)
 extern const float g_k3B1EBC;   // 0x003B1EBC  1.5259022e-05f (1/65535; pool; DrawGlobe 0xF31E0 `x * 360 * k` must not be folded)
 extern const float g_k389DD0;   // 0x00389DD0  0.51f (DrawGradientQuads 0x5CA10)
-extern const float g_k3B174C;   // 0x003B174C  60000.0f (pool; Func_122500 0x122500 loads it well in front of its stores)
+extern const float g_k3B174C;   // 0x003B174C  60000.0f (pool; ConstructVehiclePhysics 0x122500 loads it well in front of its stores)
 
 #endif

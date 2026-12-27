@@ -33,7 +33,7 @@ CB3CreditsComponent g_w518;
 // The game's FlowStepA/B/C call 0xC3370 aligned with `xor al,al; mov ecx,0x5574b0`.
 static __declspec(noinline) void ResetW518()
 {
-    g_feSink[0] = g_w518.Func_C3370(false);
+    g_feSink[0] = g_w518.Prepare(false);
     AlignNeedLeaf0();
 }
 // A provider for ResetW518 (NEED: it calls the W 0xC3370), so ResetW518 is AE and aligns its call.
@@ -49,7 +49,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int arg, CGt2dFrame *a, CGt2dF
     ResetW518Provider();
     // 0xC3D00 keeps its stdcall stack parameter in the game (0xC36F0 pushes w) and is entered aligned, so its
     // calls to 0xC3E90 (this=EBX) are aligned: its address is taken from an aligned helper (R7c), not in data.
-    ALIGN_TAKE(g_alignTaken = (void *)&Func_C3D00);
+    ALIGN_TAKE(g_alignTaken = (void *)&AddNextCreditsLine);
     w->Slot0(arg);
     w->Release();
     g_w518.NextSprite();

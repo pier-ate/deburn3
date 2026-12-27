@@ -299,7 +299,7 @@ bool CB3FrontEnd::Start()
     switch (state) {
     case 0x18:                          // left by Stop (0x14D80): begin again
     case 1:
-        if (!g_statusTable.SetMode(0))
+        if (!g_memoryManager.SetMode(0))
             return false;
         g_raceViewReset = false;
         g_raceViewFlag = false;
@@ -308,16 +308,16 @@ bool CB3FrontEnd::Start()
         memset(c + 8, 0, 0x6C * 4);
         state = 2;
     case 2:
-        *(int *)(c + 0x25C) = g_statusTable.m_rec964.TryAcquire(g_statusTable.mode);
+        *(int *)(c + 0x25C) = g_memoryManager.m_rec964.TryAcquire(g_memoryManager.mode);
         if (!*(int *)(c + 0x25C))
             return false;
         state = 3;
     case 3: {
-        int buf = g_statusTable.m_rec944.TryAcquire(g_statusTable.mode);
+        int buf = g_memoryManager.m_rec944.TryAcquire(g_memoryManager.mode);
         *(int *)(c + 0x1C8) = buf;
         if (!buf)
             return false;
-        g_loadQueue.Load("Data/Frontend.txd", (bool *)(c + 0x261), (void *)buf, g_statusTable.m_rec944.size);
+        g_loadQueue.Load("Data/Frontend.txd", (bool *)(c + 0x261), (void *)buf, g_memoryManager.m_rec944.size);
         state = 4;
     }
     case 4:
@@ -327,12 +327,12 @@ bool CB3FrontEnd::Start()
         LoadFeSlotTextures((SCarSlotTextures *)&g_carSlots);
         state = 5;
     case 5: {
-        int buf = g_statusTable.m_rec974.TryAcquire(g_statusTable.mode);
+        int buf = g_memoryManager.m_rec974.TryAcquire(g_memoryManager.mode);
         *(int *)(c + 0x1CC) = buf;
         if (!buf)
             return false;
         c[0x262] = 0;
-        g_loadQueue.Load("Data/stagehed.bin", (bool *)(c + 0x262), (void *)buf, g_statusTable.m_rec974.size);
+        g_loadQueue.Load("Data/stagehed.bin", (bool *)(c + 0x262), (void *)buf, g_memoryManager.m_rec974.size);
         state = 6;
     }
     case 6:
@@ -428,15 +428,15 @@ void CB3FrontEnd::Stop()
     SFeLoaderData *d = (SFeLoaderData *)this;
     Func_154A0();
     StopMovie();
-    g_statusTable.m_rec964.busy = 2;
+    g_memoryManager.m_rec964.busy = 2;
     *(int *)(c + 0x25C) = 0;
     d->m_buffer.Release();
     if (((char *)&g_netSession)[0x92E8])
         g_netSession.m_lobby.Vfn05();
-    g_statusTable.m_rec944.busy = 2;
+    g_memoryManager.m_rec944.busy = 2;
     *(int *)(c + 0x1C8) = 0;
     c[0x261] = 0;
-    g_statusTable.m_rec974.busy = 2;
+    g_memoryManager.m_rec974.busy = 2;
     *(int *)(c + 0x1CC) = 0;
     c[0x262] = 0;
     g_environment.ResetLighting();
@@ -453,7 +453,7 @@ void CB3FrontEnd::Stop()
         task->owner->Slot2();
     if (task->mode)
         task->mode->Stop();
-    g_statusTable.m_modeHold = 2;
+    g_memoryManager.m_modeHold = 2;
     char *mp = (char *)&g_musicPlayer;
     if (*(int *)(mp + 0x5FC)) {
         mp[0x62D] = 0;
@@ -581,8 +581,8 @@ bool CB3FrontEnd::StreamReady()
     SFeLoaderStream *d = (SFeLoaderStream *)this;
     switch (d->m_state) {
     case 0x18: {
-        memset(d->m_25c, 0, g_statusTable.m_rec964.size);
-        FeBufInit((SFeBuf *)&d->m_264, d->m_25c, g_statusTable.m_rec964.size);
+        memset(d->m_25c, 0, g_memoryManager.m_rec964.size);
+        FeBufInit((SFeBuf *)&d->m_264, d->m_25c, g_memoryManager.m_rec964.size);
         d->m_state = 2;
     }
         // fall through

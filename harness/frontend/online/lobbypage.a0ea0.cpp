@@ -1,5 +1,5 @@
 // Stand-ins for the callees of 0xA0EA0 UpdateBuddyDetailsPageMode (p458_fe): CBuddyClient::AskFriend (real body over a
-// stubbed library call), CB3OnScreenKeyboardComponent::Func_D0120 and the buddy callback whose address is stored.
+// stubbed library call), CB3OnScreenKeyboardComponent::SetAllowableCharacters and the buddy callback whose address is stored.
 #include "frontend/online/lobbypage.h"
 #include "cg1/buddyclient.h"
 #include "common/pin.h"
@@ -21,7 +21,7 @@ int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
 }
 // 0x1BE610 BuddyBlockCallback (cdecl, address stored).
 void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_a0eClob(); g_a0eSink[3] = error; }
-// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX; calls out.
-void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_a0eSink[1] = value; g_a0eSink[2] = (int)this; g_a0eClob(); }
+// 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX, value=EAX; calls out.
+void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_a0eSink[1] = value; g_a0eSink[2] = (int)this; g_a0eClob(); }
 // 0xADF10 PromptCallbackA (cdecl, address stored).
 void PromptCallbackA(char flag, void *user) { g_a0eClob(); g_a0eSink[3] = flag; }

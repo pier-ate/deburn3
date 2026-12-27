@@ -1,4 +1,4 @@
-// The table of the game's big memory areas, g_statusTable (vtable 0x3AAE48): three blocks of memory cut into pieces for tracks,
+// The table of the game's big memory areas, g_memoryManager (vtable 0x3AAE48): three blocks of memory cut into pieces for tracks,
 // cars, sounds and so on, each piece with a lock (who may use it, is it being loaded). It adds six locks (types 4 and 0x1D-0x20)
 // to CB3MemoryManager (game/statustable.h). Also the start of the save flow (vtable 0x3AAE28).
 #include "core/consts/barrier.h"
@@ -261,7 +261,7 @@ int CB3MemoryManagerXBox::GetValue(int type)
     }
 }
 
-CB3MemoryManagerXBox g_statusTable;                             // 0x003F9CC0
+CB3MemoryManagerXBox g_memoryManager;                             // 0x003F9CC0
 // Its vtable 0x3AAE48. Slot 5 is GetOwnerValue 0x23AB0 (declared outside the vtable, gamemodes/memorytable.h); the base's slots 0
 // and 1 stand only in the base's own vtable, which nothing uses.
 #pragma comment(linker, "/alternatename:?V05@CB3MemoryManager@@UAEXXZ=?GetOwnerValue@CB3MemoryManagerXBox@@QAEHHH@Z")

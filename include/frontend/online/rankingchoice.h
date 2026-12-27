@@ -10,8 +10,8 @@ class CB3OnlineSelectTrackPage : public CScreen
 public:
     void Slot0();                       // 0xB2820
     void Slot1();                       // 0x20CD0 (the shared empty function)
-    void Func_B2860();                  // 0xB2860 (this EDI)
-    void Func_B2B90();                  // 0xB2B90 (this on the stack, ret 4)
+    void UpdateMenu();                  // 0xB2860 (this EDI)
+    void UpdateScroll();                  // 0xB2B90 (this on the stack, ret 4)
     void ShowMenu(unsigned short count); // 0xB2E50 (this EDI, count on the stack, ret 4)
 
     char m_pad04[0x650 - 0x04];

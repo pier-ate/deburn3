@@ -64,8 +64,8 @@ float CarGapOther(const CCarEntity *a, const CCarEntity *b);
 void AIBehaviour_End(CAIBehaviour *b);              // 0x16A310
 bool __fastcall AIBehaviour_CanOvertake(int unused, CAIBehaviour *b);      // 0x16A360
 bool AIBehaviour_SimilarProgress(CAIBehaviour *b);  // 0x16A3E0
-bool AIBehaviour_Check169D70(CAIBehaviour *b);      // 0x169D70
-bool AIBehaviour_Check16A620(CAIBehaviour *b);      // 0x16A620
+bool IsLinedUp(CAIBehaviour *b);      // 0x169D70
+bool CanMatchSpeed(CAIBehaviour *b);      // 0x16A620
 bool AIBehaviour_AimAtTarget(CAIBehaviour *b);      // 0x16A4E0 (this=ESI)
 bool AIBehaviour_PickTarget(CAIBehaviour *b);       // 0x169BD0 (this=EDI)
 void AIBehaviour_Steer(CAIBehaviour *b);            // 0x169E80 (this=ESI)

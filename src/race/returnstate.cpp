@@ -31,7 +31,7 @@
 #include "gamemodes/memorytable.h"
 #include "game/locks.h"
 #include "camera/cameratuning.h"
-#include "audio/musicstream.h"  // g_statusTable.mode
+#include "audio/musicstream.h"  // g_memoryManager.mode
 #include "core/vec4.h"
 #include <string.h>
 

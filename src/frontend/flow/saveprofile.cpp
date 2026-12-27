@@ -51,7 +51,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
                 FlowPickNext();
                 return;
             }
-            g_menuFlow.SetState(kState_338, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             return;
         case 0x19:
             CONV_ALIGN_NEED();      // ONLY-MATCHING
@@ -72,7 +72,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
             case 14:
                 flow->sub = 1;
                 ShowSaveMessage(flow, 1);
-                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                g_widgetMgr.m_w0F40.Show(false, 0);
                 return;
             }
             return;

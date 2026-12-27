@@ -24,9 +24,9 @@ CEnvironment g_environment;             // 0x0060E040
 extern "C" char g_netSessionStorage[sizeof(CNetSession)];
 char g_netSessionStorage[sizeof(CNetSession)];  // CNetSession has virtual members: raw storage
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-void *volatile harness_escape_stop[] = { &g_statusTable.m_rec944, &g_statusTable.m_rec964, &g_statusTable.m_rec974, &g_rsCount,
+void *volatile harness_escape_stop[] = { &g_memoryManager.m_rec944, &g_memoryManager.m_rec964, &g_memoryManager.m_rec974, &g_rsCount,
                                          g_rsList, g_rsQueuedTab, g_rsValueTab, &g_trackBloom7397B0,
-                                         &g_statusTable.m_modeHold, &g_environment, g_netSessionStorage };
+                                         &g_memoryManager.m_modeHold, &g_environment, g_netSessionStorage };
 
 // Callees of CB3FrontEnd::Start (0x14860) that were left unresolved (all four resolved to one address,
 // so harness.py reported "addresses map inconsistently"; esc272).

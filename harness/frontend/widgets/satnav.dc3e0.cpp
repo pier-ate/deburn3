@@ -1,4 +1,4 @@
-// Stand-ins for src/frontend/widgets/satnav.cpp 0xDC3E0 (Func_DC3E0, p532_fe): CTexDict::Find (this=ESI,
+// Stand-ins for src/frontend/widgets/satnav.cpp 0xDC3E0 (OpenEventList, p532_fe): CTexDict::Find (this=ESI,
 // name on the stack, ret 4), CFeSprite::SetText (this and 7 more on the stack, ret 0x20, text=EAX, pivot=ECX),
 // the out-of-line Min (0x114E0, cdecl) and the globals only this function reads.
 #include "frontend/satnav.h"

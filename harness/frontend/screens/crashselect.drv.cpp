@@ -52,9 +52,9 @@ static __declspec(noinline) void SbClobE3140()
 {
     CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3(); CLOB_ECX(); CLOB_EDX();
 }
-// esc483: Setup 0xE2D80 is expanded in Start (src copy); its one call left is 0xE3140 Func_E3140
+// esc483: Setup 0xE2D80 is expanded in Start (src copy); its one call left is 0xE3140 LayoutLabel
 // (this=EAX, row on the stack, ret 4).
-void CB3ScrollVSelectComponent::Func_E3140(int row)
+void CB3ScrollVSelectComponent::LayoutLabel(int row)
 {
     CONV_STACK(row);
     g_ssSink[3] = row + (int)this;
@@ -116,7 +116,7 @@ bool CFeListPos::Next()
 }
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

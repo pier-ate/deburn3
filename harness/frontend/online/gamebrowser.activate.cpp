@@ -48,7 +48,7 @@ bool CB3BackgroundComponent::Open(int mode)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall AcSinkFast(int a, int b) { g_acSink[9] = a + b; g_acClob(); }
 PIN_FUNC(AcSinkFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();

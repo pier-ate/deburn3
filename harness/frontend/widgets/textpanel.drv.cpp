@@ -65,8 +65,8 @@ static __declspec(noinline) void AlignedCalls(int arg)
     FE_ALIGNED_FRAME();
     ALIGN_PROVIDER();                   // provides an aligned entry to EDA80 (R7b: dead push ecx pad)
     static const CVec2 v0(0, 168), v1(0.5f, 0.5f), v2(64, 112), v3(0, 0), v4(513, 113);
-    g_w550.Func_EDC70(&v0, &v1, arg, 28.0f);
-    g_w550.Func_EDA80(3, &v0, &v1, &v2, &v3, &v4, arg, 32.0f, true, 1.0f, 0x67, 0);
+    g_w550.ShowCaption(&v0, &v1, arg, 28.0f);
+    g_w550.ShowPanelText(3, &v0, &v1, &v2, &v3, &v4, arg, 32.0f, true, 1.0f, 0x67, 0);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int arg)
 {

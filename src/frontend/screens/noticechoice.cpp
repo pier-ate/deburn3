@@ -74,7 +74,7 @@ bool CB3MyBurnoutTrainingPage::Activate()
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, *(float *)&widthBits, false);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[220]);     // +0x370
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     const unsigned short *help = g_textBank->strings[225];    // +0x384
     g_fe_46889C.list.pos = 0;

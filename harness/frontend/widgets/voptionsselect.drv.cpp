@@ -93,7 +93,7 @@ __declspec(noinline) void BarCallerB(float t)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall SinkFast4C8(int a, int b) { g_sink[10] = a + b; g_clob(); }
 PIN_FUNC(SinkFast4C8);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -113,19 +113,19 @@ void *volatile g_esc4C8b[] = { g_feArrowTexture, &g_feFade.m_selected, &g_feFade
 static __declspec(noinline) void ArrowCaller(int item, float x)
 {
     FE_ALIGNED_FRAME();
-    g_w4C8.Func_EFC60(item, x);
+    g_w4C8.UpdateArrows(item, x);
 }
 
 static __declspec(noinline) void MenuOpenCaller(const SMenuHeader *h, float cx, const SMenuBody *b)
 {
     FE_ALIGNED_FRAME();
-    g_w4C8.Func_EF170(h, cx, b);
+    g_w4C8.OpenList(h, cx, b);
 }
 // esc158: a second site (the game has 22: 0x79965, 0x79AB2, 0x79BB7, ...).
 static __declspec(noinline) void MenuOpenCaller2(const SMenuHeader *h, const SMenuBody *b)
 {
     FE_ALIGNED_FRAME();
-    g_w4C8.Func_EF170(h, 320.0f, b);
+    g_w4C8.OpenList(h, 320.0f, b);
     g_feSink[2] = 1;
 }
 const SMenuHeader *volatile g_menuHdr;

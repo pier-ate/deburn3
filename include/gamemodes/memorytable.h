@@ -1,4 +1,4 @@
-// The class of the one status table g_statusTable (0x3F9CC0, vtable 0x3AAE48; src/gamemodes/gamemode.cpp): who may use
+// The class of the one status table g_memoryManager (0x3F9CC0, vtable 0x3AAE48; src/gamemodes/gamemode.cpp): who may use
 // which shared memory and resource at the moment. Include it only in .cpp files, not in other headers.
 #ifndef GAMEMODES_MEMORYTABLE_H
 #define GAMEMODES_MEMORYTABLE_H
@@ -28,6 +28,6 @@ struct CB3MemoryManagerXBox : CB3MemoryManager
 };
 typedef char C_vt_003AAE48_size_check[sizeof(CB3MemoryManagerXBox) == 0x9F8 ? 1 : -1];
 
-extern CB3MemoryManagerXBox g_statusTable;             // 0x003F9CC0 (defined in core/objdata.cpp)
+extern CB3MemoryManagerXBox g_memoryManager;             // 0x003F9CC0 (defined in core/objdata.cpp)
 
 #endif

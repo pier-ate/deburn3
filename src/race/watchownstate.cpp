@@ -24,11 +24,11 @@
 #include "race/playerflow.h"
 #include "core/conv.h"
 
-static const CgsID kStateDefault = 0xBA38E6DC828A38A1ui64;
-static const CgsID kState0F      = 0xBA38E6DCF8C737FFui64;
-static const CgsID kState11      = 0xBA38E6DCA6D42A7Fui64;
-static const CgsID kState14      = 0xBA38E82B9CC11F7Fui64;
-static const CgsID kState16      = 0xBA38E63A96099FBFui64;
+static const CgsID kCameraStateInactive = 0xBA38E6DC828A38A1ui64;
+static const CgsID kCameraStateIntro      = 0xBA38E6DCF8C737FFui64;
+static const CgsID kCameraStateInGame      = 0xBA38E6DCA6D42A7Fui64;
+static const CgsID kCameraStateReplay      = 0xBA38E82B9CC11F7Fui64;
+static const CgsID kCameraStateEditor      = 0xBA38E63A96099FBFui64;
 
 #include "race/flowstates.h"     // CB3PlayerCameraStateOutro
 
@@ -50,19 +50,19 @@ void CB3PlayerCameraStateOutro::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_NOTIFY:
         switch (a) {
         case 0x0F:
-            flow->SetState(kState0F, 0);
+            flow->SetState(kCameraStateIntro, 0);
             break;
         case 0x0E:
-            flow->SetState(kStateDefault, 0);
+            flow->SetState(kCameraStateInactive, 0);
             break;
         case 0x14:
-            flow->SetState(kState14, 0);
+            flow->SetState(kCameraStateReplay, 0);
             break;
         case 0x11:
-            flow->SetState(kState11, 0);
+            flow->SetState(kCameraStateInGame, 0);
             break;
         case 0x16:
-            flow->SetState(kState16, b);
+            flow->SetState(kCameraStateEditor, b);
             break;
         }
         break;

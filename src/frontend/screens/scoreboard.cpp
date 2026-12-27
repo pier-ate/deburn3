@@ -121,7 +121,7 @@ void CB3CrashResultsPage::Slot2(int arg)
     ((CB3OnlineCrashResultsPage *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, 0x38, CompareResultEntries);
     if (g_widgetMgr.m_w49D0.m_active) {
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
         LayoutResultCells(this);
     }
     const CResultEntry *entries = (const CResultEntry *)g_onlineBoard;
@@ -176,7 +176,7 @@ void CB3CrashResultsPage::Slot2(int arg)
             g_fe_467760[n][2].c = 0;
         }
     }
-    g_widgetMgr.m_w49D0.Func_ED6C0();
+    g_widgetMgr.m_w49D0.FitToText();
 }
 
 // FUNCTION: 0x00075950 ??4CFeTextRecord@@
@@ -346,7 +346,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
         CVec2 box(krPanelX, krBoardAnchorY);
         g_widgetMgr.m_w49D0.Func_ECB60(&box, &size, 0, &zero, false, g_fe_56D810, g_fe_467738);
     }
-    g_widgetMgr.m_w49D0.Func_ED6C0();
+    g_widgetMgr.m_w49D0.FitToText();
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

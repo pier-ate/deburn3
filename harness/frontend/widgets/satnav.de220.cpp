@@ -1,4 +1,4 @@
-// Stand-in for 0xDE220 Func_DE220 (p542_fe): CSfxPlayer::PlayResolve 0x141550 (this=EAX, caller-pop).
+// Stand-in for 0xDE220 UpdateIntro (p542_fe): CSfxPlayer::PlayResolve 0x141550 (this=EAX, caller-pop).
 #include "audio/sfxplayer.h"
 
 static void (*volatile g_de220Clob)();

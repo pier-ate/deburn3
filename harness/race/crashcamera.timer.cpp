@@ -1,4 +1,4 @@
-// Stand-ins for CB3CrashCameraDirector::Func_1659A0 0x1659A0 (src/race/crashcamera.cpp, p474_mix): the progress timer,
+// Stand-ins for CB3CrashCameraDirector::UpdateCrashMode 0x1659A0 (src/race/crashcamera.cpp, p474_mix): the progress timer,
 // the world-stream section lookup, the shot-tree cast and the globals it reads (all owned by other TUs).
 #include "race/flowrecord.h"
 #include "race/playerflow.h"

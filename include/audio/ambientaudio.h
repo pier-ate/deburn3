@@ -9,8 +9,8 @@
 #include "audio/soundmgr.h"
 
 #define g_ambientBank IN_OBJECT(g_soundMgr, 0x47e0, void **)  // 0x0040FAF0 sound bank of the ambience sounds
-extern const CgsID kAmbientSoundA;      // 0x0039D158
-extern const CgsID kAmbientSoundB;      // 0x0039D160
+extern const CgsID kCarScrapeLowSound;      // 0x0039D158
+extern const CgsID kCarScrapeHighSound;      // 0x0039D160
 
 // Two background sounds with their levels.
 struct CAmbientAudio
@@ -34,8 +34,8 @@ struct CAmbientAudio
 
 extern const CgsID kStartSound;         // 0x0039C330
 extern const CgsID kFallbackSound;      // 0x0039C8E8 (looked up in the banks when a set's sound is missing, 0x149B30)
-extern const CgsID kCarPosCueB;         // 0x0039C360 (used by 0x140610)
-extern const CgsID kCarPosCue;          // 0x0039C358 (kStartSound+0x28; used by 0x140480)
+extern const CgsID kSlamSound;         // 0x0039C360 (used by 0x140610)
+extern const CgsID kShuntSound;          // 0x0039C358 (kStartSound+0x28; used by 0x140480)
 #define kMenuSound IN_OBJECT(g_soundMgr, 0x4e4, const CgsID *)  // 0x0040B7F4-relative local id 0x6C51001C37800000
 
 // An object that plays one sound from a bank.

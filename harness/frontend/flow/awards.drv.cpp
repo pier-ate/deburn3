@@ -52,7 +52,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 void *volatile g_flowEscape2[] = { &g_saveDevice, &g_fe_46889C, &g_gameMode, &g_fe_4D423D };
 // 0x6FCF0 Activate: this=ESI. 0x70400: this=ESI, key=ECX.
 bool CB3AutoSavePage::Activate() { g_ssClob(); g_ssSink[0] = (int)this; g_ssClob(); g_ssSink[1] = (int)this; return true; }
-void CB3AutoSavePage::Func_70400(int key)
+void CB3AutoSavePage::OnSaveEvent(int key)
 {
     int st = *(int *)((char *)this + 4);
     g_ssSink[2] = g_ssSink[5] << key;

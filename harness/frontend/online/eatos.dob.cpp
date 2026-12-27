@@ -1,6 +1,6 @@
 // Stand-ins for CB3CreateAccount2MenuPage::Slot0 (0x8F580): the lobby's web text, the text box and scroll widgets,
 // the option records, the account request and the CRT calls. The input queries, keyboard widget, sound cues,
-// Func_D5DA0, SetSeparatorOn and the list cursor come from eatos.slot0.cpp.
+// SetPrompts, SetSeparatorOn and the list cursor come from eatos.slot0.cpp.
 #include "frontend/online/screens_eatos.h"
 #include "frontend/scrolltext.h"
 #include "frontend/scrollbar.h"

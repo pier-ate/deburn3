@@ -83,5 +83,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(bool state, bool title)
 // 0x66C9A / 0x671E4 / 0x67242: 0x66C40 and its siblings call it with (a, mode, b).
 extern "C" __declspec(dllexport) bool HarnessEntry74940(int a, int mode, int b)
 {
-    return g_screen.Func_74940(a, mode, b);
+    return g_screen.Prepare(a, mode, b);
 }

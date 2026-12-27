@@ -56,7 +56,7 @@ struct SFxCar
 
 struct CB3EffectsManager;
 // 0x187C70: fx=EDI, p=ESI, b=EBX, caller-pop.
-void FxSub187C70(CB3EffectsManager *fx, void *p, unsigned char b);
+void DrawCarLightGlow(CB3EffectsManager *fx, void *p, unsigned char b);
 
 // All driving and crash effects of the race: its particle pools, skid marks, scrapes and trails.
 struct CB3EffectsManager
@@ -83,10 +83,10 @@ struct CB3EffectsManager
     void ClearLists();                  // 0x17F6E0 (this in EAX)
     void ResetAnchor();                 // 0x17F670 (this in EDI)
     void Render(int view);              // 0x17F770 (this in ESI, ret 4)
-    void Func_17F730(SFxCar *car);      // this=EAX, ret 4
-    void Func_1871E0(SFxCar *car);      // this=ECX, ret 4
+    void UpdateRaceCarEffects(SFxCar *car);      // this=EAX, ret 4
+    void DrawBoostFlameGlow(SFxCar *car);      // this=ECX, ret 4
     void EndUpdate();                   // 0x17F290 (this in ESI)
-    void Func_17F360();                 // 0x17F360 (this in ESI)
+    void Update();                 // 0x17F360 (this in ESI)
 };
 
 // ---- the car as the hit-sound path sees it ----
@@ -98,7 +98,7 @@ struct SFxHitCar
     char         pad198[0x204 - 0x198];
     SFxCarVec30 *m_vecs;                // +0x204
     void HitSound(CB3EffectsManager *fx, int type);   // 0x186BB0 (this=EDI, type=ESI, fx on the stack, ret 4)
-    void Func_187E40(int arg, const void *tbl);   // 0x187E40 (this=EAX, ret 8)
+    void SpawnBodyScrapeSparks(int arg, const void *tbl);   // 0x187E40 (this=EAX, ret 8)
 };
 // Speed ramp of a spark/scrape effect: no effect below minSpeed (m/s), the rate goes from minRate to
 // maxRate over minSpeed..maxSpeed (0x187E40, 0x188600). The three tables are filled at start-up.
@@ -205,7 +205,7 @@ struct SFxImpCar                         // CPlayerCar seen by 0x184AD0
 };
 // 0x188600 (tbl=EAX, vel2=ECX, arg=ESI, five stack dwords, ret 0x14).
 // vel2 and tbl must come after p and vel1.
-void __stdcall FxSub188600(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float h, float f, bool flag);
+void __stdcall SpawnImpactSparks(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float h, float f, bool flag);
 // 0x184AD0 (car=EAX, kind=EDI, arg/car2/pos on the stack, ret 0xC). kind must be the last
 // parameter (FxHitContact 0x183CEA).
 void __stdcall FxImpact(SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind);
@@ -290,10 +290,10 @@ struct SFxCrashCarEx                                       // the car record as 
 typedef char CheckSize_SFxCrashRacerOff[((char *)&((SFxCrashRacer *)0)->m_19ab - (char *)0) == 0x19AB ? 1 : -1];
 typedef char CheckSize_SFxCrashCarEx[((char *)&((SFxCrashCarEx *)0)->slot - (char *)0) == 0x1580 ? 1 : -1];
 // 0x180EE0 (racer=EAX, fx and pts on the stack, ret 8).
-void __stdcall FxSub180EE0(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoints *pts);
+void __stdcall SpawnDamageSteam(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoints *pts);
 // 0x17FB10 and 0x17FFF0 (fx and car on the stack, ret 8).
 void __stdcall FxSub17FB10(CB3EffectsManager *fx, SFxCrashCarEx *car);
-void __stdcall FxSub17FFF0(CB3EffectsManager *fx, SFxCrashCarEx *car);
+void __stdcall SpawnCrashSmokeTrail(CB3EffectsManager *fx, SFxCrashCarEx *car);
 
 // ---- 0x181610 (vehicle steam, per-point effect) ----
 struct SFxSteamPts { char pad00[0x168C]; SFxGlowPoint *pts; char pad1690[0x16B6 - 0x1690]; unsigned char count; };   // +0x168C / +0x16B6
@@ -326,7 +326,7 @@ struct __declspec(align(16)) SFxFireSys
     CRandom m_rng;                      // +0xF0 (0x0060E2F0)
 
     void Spawn(CVec4 *pos, float intensity, float dt);
-    void Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel);     // 0x18AB50 (this=EAX, three stack dwords, ret 0xC)
+    void SpawnFireBurst(const CVec4 *p, const CVec4 *up, const CVec4 *vel);     // 0x18AB50 (this=EAX, three stack dwords, ret 0xC)
 };
 extern SFxFireSys g_fxFireSys;          // 0x0060E200
 #define g_fxRng (g_fxFireSys.m_rng)
@@ -372,7 +372,7 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CB3EffectsManager *fx,
                             float k, const SFxPoints *lighting, float intensity, bool zero, bool one);
 
 // 0x183140 (kind=ECX, tbl=EAX, six more stack dwords, ret 0x1C): second glass spray.
-void __stdcall FxGlassSpray183140(const CVec4 *tbl, int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 &axis, const CVec4 *spd, const CVec4 &vel,
+void __stdcall SpawnParticlesAlongLine(const CVec4 *tbl, int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 &axis, const CVec4 *spd, const CVec4 &vel,
                              float size, float h);
 
 // 0x1834E0 (end=EAX, fx/pos/start/dir/count/h/pts/flag on the stack, ret 0x20; callers 0x1840F6 0x184710 0x185CB4).
@@ -380,7 +380,7 @@ void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec
                              float h, const SFxPoints *pts, bool flag, const CVec4 *end);
 
 // 0x17EE00 (fx on the stack, ret 4; CB3EffectsManager::Init): resets every pool, list and texture.
-bool __stdcall FxInit17EE00(CB3EffectsManager *fx);
+bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx);
 // 0x182CB0 (dir=EAX, fx/pos/vel/rate/h/big on the stack, ret 0x18; caller 0x1885CB): trail points and sparks along a segment.
 void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *vel, float rate, float h, bool big);
 
@@ -478,7 +478,7 @@ extern SFxGlassKind g_fxGlassCone[];    // 0x0060DFE0 one per kind of glass spra
 
 struct CTrackCue;
 
-// The tuning block of SFxFireSys::Func18AB50 (0x18AB50), a static of that function at 0x41A570.
+// The tuning block of SFxFireSys::SpawnFireBurst (0x18AB50), a static of that function at 0x41A570.
 struct SFxFlameTune
 {
     int   streak;                       // +0x00 0x16: which streak of the effects object (fx + 0x90 + (n << 8))

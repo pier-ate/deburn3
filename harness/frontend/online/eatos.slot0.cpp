@@ -77,12 +77,12 @@ void CB3OnScreenKeyboardComponent::SelectPage2() { g_s0Sink[0] = (int)this; g_s0
 void CB3OnScreenKeyboardComponent::SelectPage3() { g_s0Sink[1] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectPage4() { g_s0Sink[2] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::Func_CDF80() { g_s0Sink[3] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CE080() { g_s0Sink[4] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CE140() { g_s0Sink[5] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CE200() { g_s0Sink[6] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CE250() { g_s0Sink[7] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s0Sink[4] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s0Sink[5] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s0Sink[6] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectNextDown() { g_s0Sink[7] = (int)this; g_s0Clob(); }
 // 0xCF2E0: this=EAX, type and index on the stack, ret 8.
-void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
+void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
 {
     CONV_STACK(page);
     g_s0Sink[8] = (int)this;
@@ -90,7 +90,7 @@ void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
     g_s0Sink[9] = page.type + page.index;
 }
 // 0xD0120: this=ECX, value=EAX; calls out.
-void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_s0Sink[10] = value; g_s0Sink[11] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_s0Sink[10] = value; g_s0Sink[11] = (int)this; g_s0Clob(); }
 // 0xD0020 SetTextUtf8: this on the stack, text=EDX, flag on the stack, ret 8.
 static void __fastcall S0Utf8Sink(int a, const char *src) { g_s0Sink[28] += *src + a; g_s0Clob2(); }
 PIN_FUNC(S0Utf8Sink);
@@ -111,8 +111,8 @@ void CB3VOptionsSelectComponent::SetSeparatorOn(int item, bool value)
     S0SepSink(1, (int)this);
     g_s0Sink[32] = value;
 }
-// 0xD5DA0 CB3PromptsComponent::Func_D5DA0 (this=ESI, three stack args, ret 0xC).
-void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
+// 0xD5DA0 CB3PromptsComponent::SetPrompts (this=ESI, three stack args, ret 0xC).
+void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

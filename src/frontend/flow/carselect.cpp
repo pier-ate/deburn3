@@ -92,16 +92,16 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
             }
             switch (ev.m_mode) {
             case 1:
-                g_menuFlow.SetState(kState_0E0, 3);
+                g_menuFlow.SetState(kMenuStateOnePlayerModeSelect, 3);
                 return;
             case 2:
                 if (ev.m_rules[1] == 4)
-                    g_menuFlow.SetState(kState_158, 3);
+                    g_menuFlow.SetState(kMenuStatePartyCrashSetup, 3);
                 else
-                    g_menuFlow.SetState(kState_100, 3);
+                    g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 3);
                 return;
             default:
-                g_menuFlow.SetState(kState_1A8, 3);
+                g_menuFlow.SetState(kMenuStateCrashNav, 3);
                 return;
             }
         case 0:
@@ -111,7 +111,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
             case 1:
                 ev.m_slot = 1;
                 cars.PickRandomCars(EventCarClass(CarShowCar()));
-                g_menuFlow.SetState(kState_4B8, 0);
+                g_menuFlow.SetState(kMenuStatePreEventVideos, 0);
                 return;
             case 3:
             case 4:
@@ -176,7 +176,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                 return;
             default:
                 ev.m_slot = 1;
-                g_menuFlow.SetState(kState_4B8, 0);
+                g_menuFlow.SetState(kMenuStatePreEventVideos, 0);
                 return;
             }
         }

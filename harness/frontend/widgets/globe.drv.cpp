@@ -11,11 +11,11 @@ static void (*volatile g_clob)();
 static volatile int g_sk[8];
 
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
-void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
+#pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
+void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 extern CGlobeMesh *g_globeMesh;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_globeMesh
-void *volatile g_escape530[] = { &g_feFade.m_texDict.m_textureId, &g_statusTable.m_rec904, &g_feFade.m_texDict.m_layers };
+void *volatile g_escape530[] = { &g_feFade.m_texDict.m_textureId, &g_memoryManager.m_rec904, &g_feFade.m_texDict.m_layers };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 void CFeTexDict::Free(int layer, void *mem)
@@ -52,12 +52,12 @@ bool InitGlobeSprite(CFeSpriteDef *spr)
 
 CB3GlobeComponent g_w530;
 typedef void (__fastcall CB3GlobeComponent::*PFN_C7C20)(int);
-PIN_METHOD(CB3GlobeComponent, Func_C7C20, PFN_C7C20);   // keeps this=ECX, target=EDX
+PIN_METHOD(CB3GlobeComponent, TurnTo, PFN_C7C20);   // keeps this=ECX, target=EDX
 
 static __declspec(noinline) void CallerA() { FE_ALIGNED_FRAME(); g_w530.Show(); g_sk[4] = g_sk[5]; }
 static __declspec(noinline) void CallerB() { FE_ALIGNED_FRAME(); g_w530.Show(); g_sk[6] = g_sk[7]; }
 
-static __declspec(noinline) void CallerC(int sel) { g_w530.Func_C5B20(sel); g_sk[2] = g_sk[3]; }   // 0x74B98: mov ebx,0x555C90
+static __declspec(noinline) void CallerC(int sel) { g_w530.Prepare(sel); g_sk[2] = g_sk[3]; }   // 0x74B98: mov ebx,0x555C90
 
 // 0xC6720 is vtable slot 0 (reached through the widget list): this=ECX, dt on the stack.
 static __declspec(noinline) void CallerD(int dt) { g_w530.CB3GlobeComponent::Slot0(dt); }
@@ -70,10 +70,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int target)
     CallerB();
     g_w530.Show();
     g_w530.Release();
-    g_w530.Func_C7C20(target);          // 0x74EE9: mov edx,[edi+8]; mov ecx,0x555C90
+    g_w530.TurnTo(target);          // 0x74EE9: mov edx,[edi+8]; mov ecx,0x555C90
 }
 
-// esc480: Func_C5B20's caller chain must not carry HarnessEntry's FE_ALIGNED_FRAME (R7d, esc422): called from the
+// esc480: Prepare's caller chain must not carry HarnessEntry's FE_ALIGNED_FRAME (R7d, esc422): called from the
 // aligned entry, `this` stayed on the stack (ret 8); from this plain export it arrives in EBX as in the game.
 extern "C" __declspec(dllexport) void HarnessEntry2(int target)
 {

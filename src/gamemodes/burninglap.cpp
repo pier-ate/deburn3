@@ -122,7 +122,7 @@ int CB3OfflineBurningLapLogic::Slot13()
 // Slot 7 (of all six slot-pair modes): back to the front end's idle state.
 void CModeSlots::OnQuit()
 {
-    ChangeState(&g_menuFlow, kState_030, 0);
+    ChangeState(&g_menuFlow, kMenuStateGame, 0);
     if (CanRestart()) {
         CStateMachine *flow0 = &g_playerFlows[0];
         flow0->Notify(0x10, 0);
@@ -177,7 +177,7 @@ void CModeSlots::V20(CCarEntity *car)
         m_timerB[player] = 4.0f;
         m_timerC[player] = 4.0f;
     }
-    Func_197840(&car->m_racer->progress);
+    HandleCrashReset(&car->m_racer->progress);
 }
 
 // Small functions shared by several modes (classes: gamemodes/gamemode.h, offlinemodes.h)

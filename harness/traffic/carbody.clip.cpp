@@ -5,12 +5,12 @@
 #include "cg1/intersection.h"
 #include "core/conv.h"
 
-// esc465: Func_126520's .data axes (passed by address to SignedAngleAbout / CMatrix::Rotation).
+// esc465: UpdateHingedPart's .data axes (passed by address to SignedAngleAbout / CMatrix::Rotation).
 #include "core/vec4init.h"
 CVec4F g_boxClipMin(1000.0f, 1000.0f, 1000.0f, 0.0f);       // 0x0040A5E0 (vehicle/rigidbody.cpp's)
 CVec4F g_boxClipMax(-1000.0f, -1000.0f, -1000.0f, 0.0f);    // 0x0040A5F0
 extern const CVec4F kPartAxisX, kPartAxisY, kPartAxisZ;     // 0x0040ADE0, ADF0, AE00 (wreckparts.cpp)
-// esc489: Func_126520's gravity (was a TU-private kPartGravity); the real definition is in
+// esc489: UpdateHingedPart's gravity (was a TU-private kPartGravity); the real definition is in
 // src/vehicle/networkcarphysics.cpp.
 CVec4F g_gravity4(0.0f, -20.0f, 0.0f, 0.0f);        // 0x0040A8A0
 void *volatile harness_escape_clip[] = { &g_boxClipMin, &g_boxClipMax, (void *)&kPartAxisX, (void *)&kPartAxisY, (void *)&kPartAxisZ, &g_gravity4 };

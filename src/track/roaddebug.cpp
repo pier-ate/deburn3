@@ -97,7 +97,7 @@ static __forceinline const SRoadDbgNode &LinkNode(const CRoadSeg *seg, int node)
 // the picked link begins in colour0, the others in colour1.
 // This form is fragile: the locals shared by both halves and the node looked up again for its flags must stay.
 // Called from CAppState::DrawDebug (0x13FB0) when the app's debug flag at +0x25F1 is set.
-void DrawTrafficDebug2C640()
+void DrawRoadDebug()
 {
     if (!g_trafficSystem.m_data || g_trafficFrozen)
         return;

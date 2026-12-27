@@ -49,7 +49,7 @@ static volatile int g_ulDyn = 1;
 CVec2 g_feJoinListPivot(0.5f, g_ulDyn + 7.0f);
 // 0x1B35F0 LobbyRequestGetId: DirtySock code, built without /GL: see joingame.sprintf.nogl.cpp (i8o).
 void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
-void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
+void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 void CB3ScrollBarComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE(); g_onlSink[1] = 11; }
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = 22; }
@@ -69,7 +69,7 @@ void AlignedCaller1()
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0F40.Func_CDDD0(true, n);
+    g_widgetMgr.m_w0F40.Show(true, n);
     g_screenFriends.HideDialog();
 }
 void *volatile g_pinListCb;
@@ -87,7 +87,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     r += g_screenFriends.JoinEntry(index);
     g_screenFriends.Func_9E880();
     r += g_screenFriends.UpdateList();          // 0x9D5B6: push this; call
-    r +=g_screenFriends.Func_9C360((const char *)&g_screenFriends, index, (const char *)&g_feFade, index + 4);
+    r +=g_screenFriends.Prepare((const char *)&g_screenFriends, index, (const char *)&g_feFade, index + 4);
     g_screenFriends.Func_9E160();
     Slot0Caller();
     return r;
@@ -163,8 +163,8 @@ void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text)
 }
 void CB3TableSelectComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[10] = 3; }
 void CB3TextComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 4; }
-// 0xEDA80 CB3TextComponent::Func_EDA80: this=EDI, flags=EAX, the rest on the stack (ret 0x2C).
-bool CB3TextComponent::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *textPivot,
+// 0xEDA80 CB3TextComponent::ShowPanelText: this=EDI, flags=EAX, the rest on the stack (ret 0x2C).
+bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                float height, bool mode, float unused, int a9, int a10)
 {

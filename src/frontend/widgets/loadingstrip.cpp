@@ -92,7 +92,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 // FUNCTION: 0x000cb5f0
 // Opens the strip: a panel between two thin lines, the text, and the picture with its mirror image; text and pictures are
 // invisible at first. `arg` 1 gives the panel another look. The blocks and the order in them must stay.
-bool CB3LoadingBarComponent::Func_CB5F0(int arg)
+bool CB3LoadingBarComponent::Prepare(int arg)
 {
     int layer = m_layer;
     m_active = true;

@@ -102,16 +102,16 @@ bool FlowState108_6F350(int result, CB3OnlineRankingsState *state)
             View(state)->m_mode = 4;
             return true;
         case 5:
-            SelectionScreen()->Func_B2520();
+            SelectionScreen()->Prepare();
             View(state)->m_mode = 1;
             return true;
         }
         break;
     case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
+        g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     case 3:
-        g_menuFlow.SetState(kState_5B0, 0);
+        g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         break;
     }
     return true;
@@ -123,7 +123,7 @@ bool FlowState108_6F470(CB3OnlineRankingsState *state, int result)
 {
     switch (result) {
     case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
+        g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     case 3:
         View(state)->m_mode = 0;
@@ -146,10 +146,10 @@ bool FlowState108_6F500(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
+        g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     case 3:
-        SelectionScreen()->Func_B2520();
+        SelectionScreen()->Prepare();
         View(state)->m_mode = 1;
         return true;
     }
@@ -169,11 +169,11 @@ bool FlowState108_6F590(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 3:
-        SelectionScreen()->Func_B2520();
+        SelectionScreen()->Prepare();
         View(state)->m_mode = 1;
         return true;
     case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
+        g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     }
     int p = VehicleScreenB()->m_list.pos - 1;
@@ -197,7 +197,7 @@ bool FlowState108_6F620(int result, CB3OnlineRankingsState *state)
         View(state)->m_mode = 8;
         return true;
     case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
+        g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     case 3:
         View(state)->m_mode = 2;
@@ -218,7 +218,7 @@ bool FlowState108_6F690(int result, CB3OnlineRankingsState *state)
         View(state)->m_mode = 8;
         return true;
     case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
+        g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     case 3:
         View(state)->m_mode = 3;
@@ -239,7 +239,7 @@ bool FlowState108_6F700(int result, CB3OnlineRankingsState *state)
         View(state)->m_mode = 8;
         return true;
     case 0x24:
-        g_menuFlow.SetState(kState_6F8, 1);
+        g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     case 3:
         View(state)->m_mode = 0;
@@ -253,10 +253,10 @@ bool FlowState108_6F700(int result, CB3OnlineRankingsState *state)
 bool FlowState108_6F760(int result)
 {
     if (result != 0x24) {
-        g_menuFlow.SetState(kState_5B0, 0);
+        g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         return true;
     }
-    g_menuFlow.SetState(kState_6F8, 1);
+    g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
     return true;
 }
 
@@ -312,7 +312,7 @@ bool FlowState108_6F7A0(int result, CB3OnlineRankingsState *state)
             break;
         }
     } else {
-        g_menuFlow.SetState(kState_6F8, 1);
+        g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
     }
     return true;
 }
@@ -328,12 +328,12 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
         View(this)->m_mode = 0;
         return;
     case 3:
-        if (*(const CgsID *)(b + 8) == kState_6F8) {
+        if (*(const CgsID *)(b + 8) == kMenuStateOnlineBuddies) {
             if (!g_netSession.m_lobby.OpenRankQuery("PS2.en"))
                 goto error;
             switch (View(this)->m_mode) {
             case 1:
-                SelectionScreen()->Func_B2520();
+                SelectionScreen()->Prepare();
                 return;
             case 2:
                 reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);

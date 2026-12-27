@@ -511,7 +511,7 @@ void CB3Game::Init()
     g_threads[3].handle = 0;
     g_threads[0].id = GetCurrentThreadId();
     DuplicateHandle(0, (void *)-2, 0, &g_threads[0].handle, 0, 0, 0);
-    g_statusTable.CB3MemoryManagerXBox::V00();     // 0x22F60
+    g_memoryManager.CB3MemoryManagerXBox::V00();     // 0x22F60
     reinterpret_cast<CGameOptions *>(p + 0x7000)->Reset();
     g_frameCountNext = 0;
     g_flag3F7B14 = true;
@@ -558,7 +558,7 @@ void CB3Game::Init()
     g_app.Init();
     g_netSession.Func_FC420();
     g_world.Construct();
-    g_feFade.Func_63050();
+    g_feFade.Init();
     InitSpriteView(1, 0xF0, &g_eaTraxDisplay, 1, 0, g_eaTraxMem);
     g_eaTraxDisplay.m_title = 0;
     g_eaTraxDisplay.m_artist = 0;
@@ -723,18 +723,18 @@ bool CB3Game::LoadStep()
         RaceField<bool>(this, 0x2CE62) = true;
         RaceField<int>(this, 0x2E1E8) = 2;
     case 2:
-        RaceField<int>(this, 0x2AE40) = g_statusTable.m_rec004.TryAcquire(g_statusTable.mode);
+        RaceField<int>(this, 0x2AE40) = g_memoryManager.m_rec004.TryAcquire(g_memoryManager.mode);
         if (RaceField<int>(this, 0x2AE40) == 0)
             return false;
-        g_loadQueue.Load("Data/Global.txd", &RaceField<bool>(this, 0x2AE44), (void *)RaceField<int>(this, 0x2AE40), g_statusTable.m_rec004.size);
+        g_loadQueue.Load("Data/Global.txd", &RaceField<bool>(this, 0x2AE44), (void *)RaceField<int>(this, 0x2AE40), g_memoryManager.m_rec004.size);
         RaceField<int>(this, 0x2E1E8) = 3;
     case 3:
         if (!RaceField<bool>(this, 0x2AE44))
             return false;
         FixupTextureTable((CPackedTable *)RaceField<int>(this, 0x2AE40));
-        RaceField<int>(this, 0x2E1FC) = g_statusTable.m_rec014.TryAcquire(g_statusTable.mode);
+        RaceField<int>(this, 0x2E1FC) = g_memoryManager.m_rec014.TryAcquire(g_memoryManager.mode);
         {
-            int head = g_statusTable.m_rec024.TryAcquire(g_statusTable.mode);
+            int head = g_memoryManager.m_rec024.TryAcquire(g_memoryManager.mode);
             int text = RaceField<int>(this, 0x2E1FC);   // must be read before the store below
             RaceField<int>(this, 0x2E200) = head;
             if (text == 0 || head == 0)
@@ -743,8 +743,8 @@ bool CB3Game::LoadStep()
         {
             const char *globalBank, *headBank;
             SetUsLanguage(&globalBank, &headBank);
-            queue->Load(globalBank, &RaceField<bool>(this, 0x2AE4C), (void *)RaceField<int>(this, 0x2E1FC), g_statusTable.m_rec014.size);
-            queue->Load(headBank, &RaceField<bool>(this, 0x2AE4D), (void *)RaceField<int>(this, 0x2E200), g_statusTable.m_rec024.size);
+            queue->Load(globalBank, &RaceField<bool>(this, 0x2AE4C), (void *)RaceField<int>(this, 0x2E1FC), g_memoryManager.m_rec014.size);
+            queue->Load(headBank, &RaceField<bool>(this, 0x2AE4D), (void *)RaceField<int>(this, 0x2E200), g_memoryManager.m_rec024.size);
         }
         RaceField<int>(this, 0x2E1E8) = 4;
     case 4:
@@ -762,10 +762,10 @@ bool CB3Game::LoadStep()
     case 6:
         if (!RaceField<bool>(this, 0x2CE61))
             return false;
-        RaceField<int>(this, 0x2E204) = g_statusTable.m_rec034.TryAcquire(g_statusTable.mode);
+        RaceField<int>(this, 0x2E204) = g_memoryManager.m_rec034.TryAcquire(g_memoryManager.mode);
         if (RaceField<int>(this, 0x2E204) == 0)
             return false;
-        queue->Load("Data/PrgData.bin", &RaceField<bool>(this, 0x2AE4E), (void *)RaceField<int>(this, 0x2E204), g_statusTable.m_rec034.size);
+        queue->Load("Data/PrgData.bin", &RaceField<bool>(this, 0x2AE4E), (void *)RaceField<int>(this, 0x2E204), g_memoryManager.m_rec034.size);
         RaceField<int>(this, 0x2E1E8) = 7;
     case 7:
         if (!RaceField<bool>(this, 0x2AE4E))
@@ -841,7 +841,7 @@ bool CB3Game::LoadStep()
     g_reqShow = false;
     g_app.paused = true;
     g_app.showA = true;
-    g_feFade.Func_63590();
+    g_feFade.Restart();
     CSpriteView *view = reinterpret_cast<CSpriteView *>(&g_eaTraxDisplay);
     view->Reset();
     // The "EA Trax" panel lives in a view of its own, so that it is also drawn in a race, where the front end's is skipped.
@@ -905,7 +905,7 @@ void CB3Game::Update()
     if (g_game.flag && g_app.paused && mode != state)
         mode = state;
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Update();
-    g_statusTable.CB3MemoryManagerXBox::Update();  // 0x23800
+    g_memoryManager.CB3MemoryManagerXBox::Update();  // 0x23800
     g_frameCountNext = g_graphicsManager.m_netClock;
     *reinterpret_cast<float *>(g_slotData + 0x18) += RaceField<float>(this, 0x705C);
     switch (mode) {
@@ -918,7 +918,7 @@ void CB3Game::Update()
         current = reinterpret_cast<CLink *>(thing);
         thing = 0;
         reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
-        g_feFade.Func_636D0();
+        g_feFade.Update();
         state = 7;
         break;
     case 6:
@@ -942,7 +942,7 @@ void CB3Game::Update()
         saverOn = false;
         saverRequest = false;
         reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
-        g_feFade.Func_636D0();
+        g_feFade.Update();
         state = 7;
         break;
     case 10:
@@ -999,7 +999,7 @@ void CB3Game::Update()
             g_raceClock.Update();
             g_feFade.m_19fd = true;
             reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
-            g_feFade.Func_636D0();
+            g_feFade.Update();
             if (!g_fe_5A3749) {
                 input.StopRumble();
                 input.Poll();
@@ -1065,7 +1065,7 @@ void CB3Game::Update()
                         UpdateCurrent();
                     if (g_app.paused && g_menuFlow.m_current)
                         g_menuFlow.m_current->OnMessage(4, g_menuFlow.m_context, 0, 0);
-                    g_feFade.Func_636D0();
+                    g_feFade.Update();
                     if (state != 5)
                         break;
                 }
@@ -1098,15 +1098,15 @@ void CB3Game::Update()
 void CB3Game::ShutdownRace()
 {
     reinterpret_cast<CLoadQueue *>(reinterpret_cast<char *>(this) + 0x7C3C)->Abort();
-    g_graphicsManager.Func_2EE70();
+    g_graphicsManager.FreeViewTargets();
     if (MusicStream()->m_decoder)
         MusicStream()->Stop();
     reinterpret_cast<IDirectSoundStream *>(g_soundMgr.m_musicStream)->Release();
-    g_statusTable.m_lock1F.busy = 2;
+    g_memoryManager.m_lock1F.busy = 2;
     g_soundMgr.Func_1CA620();
     CSoundMgr *mgr = &g_soundMgr;
     mgr->DisableEffects();
-    g_statusTable.m_lock20.busy = 2;
+    g_memoryManager.m_lock20.busy = 2;
     EntityMgr_ResetEffects(&g_world);
     g_menuFlow.Shutdown();
     g_netSession.Func_FCB30();
@@ -1117,9 +1117,9 @@ void CB3Game::ShutdownRace()
     reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x295D0)->Shutdown();
     RaceField<int>(this, 0x2E18C) = 0;
     RaceField<int>(this, 0x2E190) = 0;
-    XPhysicalFree(g_statusTable.m_buffers[0]);
-    XPhysicalFree(g_statusTable.m_buffers[1]);
-    XPhysicalFree(g_statusTable.m_buffers[2]);
+    XPhysicalFree(g_memoryManager.m_buffers[0]);
+    XPhysicalFree(g_memoryManager.m_buffers[1]);
+    XPhysicalFree(g_memoryManager.m_buffers[2]);
     mode = 3;
     state = 3;
 }
@@ -1276,7 +1276,7 @@ bool CB3Game::BeginTask()
         g_feFade.m_19fd = true;
     if (g_menuFlow.m_current)
         g_menuFlow.m_current->OnMessage(4, g_menuFlow.m_context, 0, 0);
-    g_feFade.Func_636D0();
+    g_feFade.Update();
     return ok;
 }
 

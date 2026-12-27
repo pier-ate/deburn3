@@ -158,26 +158,26 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
             if (rows > 1) {
                 if (overlay.m_active)
                     overlayBase->Release();
-                overlay.Func_D4700(0x104, 3);
+                overlay.Prepare(0x104, 3);
             } else if (rows == 1) {
                 if (overlay.m_active)
                     overlayBase->Release();
-                overlay.Func_D4700(4, 0);
+                overlay.Prepare(4, 0);
             } else {
                 if (overlay.m_active)
                     overlayBase->Release();
-                overlay.Func_D4700(0, 0);
+                overlay.Prepare(0, 0);
             }
         } else {
             Raw<int>(0x88) = 0;
             Raw<int>(0x8C) = 0;
             Raw<int>(0x90) = 0;
             if (rows > 1)
-                overlay.Func_D4700(0x104, 3);
+                overlay.Prepare(0x104, 3);
             else if (rows == 1)
-                overlay.Func_D4700(4, 0);
+                overlay.Prepare(4, 0);
             else
-                overlay.Func_D4700(0, 0);
+                overlay.Prepare(0, 0);
         }
     }
     return true;
@@ -480,15 +480,15 @@ void CB3MessageBoxComponent::Slot0(int arg)
     }
 }
 
-// CB3PromptsComponent::Func_D5DA0 (0xD5DA0), inline: shows other button prompts.
+// CB3PromptsComponent::SetPrompts (0xD5DA0), inline: shows other button prompts.
 static __forceinline void ReopenPrompts(CB3PromptsComponent *w, unsigned __int64 flags, int c)
 {
     if (w->m_active)
         ((CFeWidget *)w)->Release();
-    w->Func_D4700(flags, c);
+    w->Prepare(flags, c);
 }
 
-// CFeTexDict::FreeInline for Func_CCC90, with the null passed in (`nil` is always 0).
+// CFeTexDict::FreeInline for DoRelease, with the null passed in (`nil` is always 0).
 static __forceinline void FreePromptSprite(CFeTexDict &dict, void *mem, int layer, int nil)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -507,9 +507,9 @@ static __forceinline void FreePromptSprite(CFeTexDict &dict, void *mem, int laye
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x000ccc90 ?Func_CCC90@CB3MessageBoxComponent@@QAEXXZ
+// FUNCTION: 0x000ccc90 ?DoRelease@CB3MessageBoxComponent@@QAEXXZ
 // Slot 1 (Release): closes the box: frees its sprites and gives the button prompts back what they showed before.
-void CB3MessageBoxComponent::Func_CCC90()
+void CB3MessageBoxComponent::DoRelease()
 {
     SPromptBarView *v = (SPromptBarView *)this;
     m_active = false;
@@ -621,9 +621,9 @@ void CB3MessageBoxComponent::MoveBar(float t)
     Raw<CFeSpriteSetup *>(0x44)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - t) + half) * 0.5f, t, &g_feFade.m_white);
 }
 
-// FUNCTION: 0x000cd190 ?Func_CD190@CB3MessageBoxComponent@@QAEXPBG@Z
+// FUNCTION: 0x000cd190 ?SetText@CB3MessageBoxComponent@@QAEXPBG@Z
 // Changes the text of the open box; it stays centred in the room above the answers.
-void CB3MessageBoxComponent::Func_CD190(const unsigned short *text)
+void CB3MessageBoxComponent::SetText(const unsigned short *text)
 {
     float h = 0.0f;
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x84);
@@ -675,7 +675,7 @@ int CB3MessageBoxComponent::Poll(char player, bool accept)
 
 #ifdef B3_WHOLE_PROGRAM
 // Slot 1 of vtable 0x3AB5A0 is 0xCCC90 itself: one function under two names.
-#pragma comment(linker, "/alternatename:?Release@CB3MessageBoxComponent@@UAEXXZ=?Func_CCC90@CB3MessageBoxComponent@@QAEXXZ")
+#pragma comment(linker, "/alternatename:?Release@CB3MessageBoxComponent@@UAEXXZ=?DoRelease@CB3MessageBoxComponent@@QAEXXZ")
 #endif
 
 #include "core/startvalue.h"

@@ -1,4 +1,4 @@
-// Stand-ins for CFeFade::Func_636D0 (0x636D0): the globals it reads, the widget manager and menu flow as raw
+// Stand-ins for CFeFade::Update (0x636D0): the globals it reads, the widget manager and menu flow as raw
 // storage (classes with virtuals), CInput::ActivePadsConnected (0x17750), CB3ControllerRemovedComponent::Slot0 (0xC2DF0)
 // and CStateMachine::SetState (0x146E0).
 #include "core/inobject.h"

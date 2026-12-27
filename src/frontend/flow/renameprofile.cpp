@@ -38,16 +38,16 @@ void CB3MyBurnoutProfileRenameState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 3:
-            g_menuFlow.SetState(kState_338, 0);
+            g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             return;
         case 0x19:
             CONV_ALIGN_NEED();      // ONLY-MATCHING
             break;
         case 0x1B:      // must stand before 0x1A (0x68C9B, 0x68CA7)
-            g_screenMgr.m_s180C.Func_7EE90();
+            g_screenMgr.m_s180C.OnKeyboardDone();
             return;
         case 0x1A:
-            g_screenMgr.m_s180C.Func_7EF80();
+            g_screenMgr.m_s180C.OnKeyboardCancel();
             return;
         }
         break;

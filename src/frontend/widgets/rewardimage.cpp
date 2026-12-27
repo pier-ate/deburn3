@@ -127,7 +127,7 @@ void CB3RewardImageComponent::BuildMilestoneTexts()
     }
 }
 
-// Must stay a wrapper: a direct call from Func_D6320 changes the registers of WStrFormat.
+// Must stay a wrapper: a direct call from ShowReward changes the registers of WStrFormat.
 static __forceinline void BuildMilestoneTextsW(CB3RewardImageComponent *w)
 {
     w->BuildMilestoneTexts();
@@ -136,7 +136,7 @@ static __forceinline void BuildMilestoneTextsW(CB3RewardImageComponent *w)
 // FUNCTION: 0x000d6320
 // Shows picture `index` of kind `mode`, dark if `c` is set. `a` 0: at the right, else in the middle of the screen. Mode 1 is
 // 1.3 times as large, mode 2 0.8 times and moved to the left and up. m_0c is never allocated here.
-bool CB3RewardImageComponent::Func_D6320(int a, int index, int c, int mode)
+bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
 {
     BuildMilestoneTextsW(this);
     m_active = true;

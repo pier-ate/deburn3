@@ -34,7 +34,7 @@
 
 #include "game/locks.h"
 #include "camera/cameratuning.h"
-#include "audio/musicstream.h"  // g_statusTable.mode
+#include "audio/musicstream.h"  // g_memoryManager.mode
 #include "core/vec4.h"
 #include <string.h>
 
@@ -118,7 +118,7 @@ static __forceinline void LoadRaceFlow_InitCamTuning(char *tuning) { InitCamTuni
 bool EntityMgr_LoadRaceFlow()
 {
     if (!g_raceCamData) {
-        CRaceCamData *d = (CRaceCamData *)g_statusTable.m_rec054.TryAcquire(g_statusTable.mode);
+        CRaceCamData *d = (CRaceCamData *)g_memoryManager.m_rec054.TryAcquire(g_memoryManager.mode);
         g_raceCamData = d;
         if (!d)
             return false;

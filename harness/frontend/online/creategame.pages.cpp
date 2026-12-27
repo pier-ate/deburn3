@@ -10,11 +10,11 @@ void CB3OnScreenKeyboardComponent::SelectPage2() { g_pqSink[0] = (int)this; g_pq
 void CB3OnScreenKeyboardComponent::SelectPage3() { g_pqSink[11] = (int)this; g_pqClob(); }
 void CB3OnScreenKeyboardComponent::SelectPage4() { g_pqSink[1] = (int)this; g_pqClob(); }
 void CB3OnScreenKeyboardComponent::Func_CDF80() { g_pqSink[2] = (int)this; g_pqClob(); }
-void CB3OnScreenKeyboardComponent::Func_CE080() { g_pqSink[3] = (int)this; g_pqClob(); }
-void CB3OnScreenKeyboardComponent::Func_CE140() { g_pqSink[4] = (int)this; g_pqClob(); }
-void CB3OnScreenKeyboardComponent::Func_CE200() { g_pqSink[5] = (int)this; g_pqClob(); }
-void CB3OnScreenKeyboardComponent::Func_CE250() { g_pqSink[6] = (int)this; g_pqClob(); }
-void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
+void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_pqSink[3] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::SelectNextRight() { g_pqSink[4] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::SelectNextUp() { g_pqSink[5] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::SelectNextDown() { g_pqSink[6] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
 {
     CONV_STACK(page);
     g_pqSink[7] = (int)this;

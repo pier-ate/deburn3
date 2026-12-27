@@ -31,7 +31,7 @@ PFN_PgTouch volatile g_pinPgTouch = &CPgPin014::Touch;
 void CB3VSelectComponent::Release() { ((CPgPin014 *)this)->Touch(); g_pgSink[4] = 1; }
 
 // 0xD0120: this=ECX (shift count), value=EAX.
-void CB3OnScreenKeyboardComponent::Func_D0120(int value)
+void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value)
 {
     g_pgSink[5] = value << (int)this;
     g_pgClob();

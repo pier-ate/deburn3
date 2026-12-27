@@ -20,16 +20,16 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPlayerCar *car, const CMatri
         ((CNetworkCarSlots *)car)->ApplyInput();
         ((CNetworkCarSlots *)car)->Controls();
     }
-    car->FUN_10EF80();
-    car->FUN_10EE20();
-    car->FUN_10EEF0(m);
-    if (car->FUN_10EFB0())
+    car->ApplyNetFlags();
+    car->ApplyNetMotion();
+    car->PlaceAt(m);
+    if (car->WeWantToDoPhysics())
         g_sink = 1;
-    car->FUN_10F080();
-    g_sink = CPlayerCar::FUN_10F100(car, out);
+    car->StepCorrection();
+    g_sink = CPlayerCar::PrepareCorrection(car, out);
     g_sink = CPlayerCar::FUN_10F200(car, n, out);
-    car->FUN_10F7E0();
-    car->FUN_10F8A0();
+    car->StopPhysics();
+    car->StartPhysics();
 }
 
 // q30x: slots 0, 6, 7 and 9 of the network car's table g_vtNetworkCar (0x3B1138): no direct callers, their addresses are taken.

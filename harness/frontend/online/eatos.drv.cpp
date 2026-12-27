@@ -53,7 +53,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     g_onlClob();
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();
@@ -128,8 +128,8 @@ extern "C" __declspec(dllexport) void HarnessEntry2(int n)
     g_screenForm.FinishForm();
     g_screenDob.ClampMonth();           // this in ECX
     g_screenDob.ClampDay();             // this in EAX
-    g_screenDob.Func_90C50();
-    g_screenForm.Func_8E8D0();
+    g_screenDob.OnKeyboardDone();
+    g_screenForm.OnKeyboardDone();
     EaFormShow(&g_screenForm, n > 5);
     EaDobShow(&g_screenDob);
     g_entries[n & 3].Init(n, (char)n, n * 3);

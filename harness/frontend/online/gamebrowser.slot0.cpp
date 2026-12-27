@@ -122,8 +122,8 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_s0Sink[12] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 
-// 0xD5DA0 CB3PromptsComponent::Func_D5DA0 (this=ESI, three stack args, ret 0xC).
-void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
+// 0xD5DA0 CB3PromptsComponent::SetPrompts (this=ESI, three stack args, ret 0xC).
+void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

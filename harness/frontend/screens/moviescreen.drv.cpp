@@ -101,7 +101,7 @@ void CB3BackgroundComponent::Start(int mode)
 }
 void CB3BackgroundComponent::Update() { ALIGN_NEED(); g_ssClob(); g_plSink[7] = (int)this; g_plSink[8] = (int)this; }
 // 0xC3370: this=ECX, flag=AL.
-bool CB3CreditsComponent::Func_C3370(bool flag)
+bool CB3CreditsComponent::Prepare(bool flag)
 {
     ALIGN_NEED();
     g_plSink[10] = flag;

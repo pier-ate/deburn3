@@ -311,10 +311,10 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
     return true;
 }
 
-// FUNCTION: 0x000ed140 ?Func_ED140@CB3TableComponent@@
+// FUNCTION: 0x000ed140 ?DoRelease@CB3TableComponent@@
 // Slot 1, Release: closes the table: frees the text sprite and the panel, then the sprites that go by the bits of
 // m_flags (4: the strip of the headings, 8: the bars), then the two arrows if there are any.
-void CB3TableComponent::Func_ED140()
+void CB3TableComponent::DoRelease()
 {
     m_active = false;
     g_feFade.m_texDict.Free(m_layer + 1, m_0c);
@@ -480,11 +480,11 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
     return CVec2(box->size.x, box->size.y);
 }
 
-// FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ
+// FUNCTION: 0x000ed6c0 ?FitToText@CB3TableComponent@@QAEXXZ
 // Fits the table to its text after the text has changed: the panel takes the text sprite's rectangle
 // (m_flags 2), or the bars (m_flags 8) are placed again, one behind each line.
 // The locals of the loop and the way the products are split must stay.
-void CB3TableComponent::Func_ED6C0()
+void CB3TableComponent::FitToText()
 {
     CONV_STACK_THIS();
     FeSpriteFunc_1C4A60((CFeSpriteDef *)m_0c);

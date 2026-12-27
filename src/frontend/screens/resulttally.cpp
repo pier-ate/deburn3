@@ -75,11 +75,11 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     return layer;
 }
 
-// FUNCTION: 0x00072a30 Func_72A30
+// FUNCTION: 0x00072a30 PrepareCrashAftermathPage
 // Makes the results screen (g_screenMgr.m_s0D90) current (phase 2), opens the fader and the prompt
 // widgets, shows the caption for the local result (a second one in split screen) and clears the row
 // queue (fields: CRowQueue below).
-bool __stdcall Func_72A30(void *screen)
+bool __stdcall PrepareCrashAftermathPage(void *screen)
 {
     char *screenBytes = (char *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -99,7 +99,7 @@ bool __stdcall Func_72A30(void *screen)
         fader.Start(0);
         fader.Update();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x10, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 
     int textOffset;
@@ -185,11 +185,11 @@ void CB3CrashAftermathPage::Slot0()
         g_widgetMgr.m_w6468.FreeRows();
         int firstRow = g_73B938;
         rows->pos[0] = 0;
-        g_widgetMgr.m_w0D08.Func_CA700(firstRow, false);
+        g_widgetMgr.m_w0D08.SetAmount(firstRow, false);
         if (rows->splitScreen) {
             int secondRow = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
             rows->pos[1] = 0;
-            g_widgetMgr.m_w0D08.Func_CA700(secondRow, true);
+            g_widgetMgr.m_w0D08.SetAmount(secondRow, true);
         }
     }
     switch (rows->phase) {
@@ -225,14 +225,14 @@ void CB3CrashAftermathPage::Slot0()
         }
         int firstRow = *(int *)((char *)&g_raceState.racerPool[firstRacer] + 0x1754);
         rows->pos[0] = 0;
-        g_widgetMgr.m_w0D08.Func_CA700(firstRow, false);
+        g_widgetMgr.m_w0D08.SetAmount(firstRow, false);
         if (rows->splitScreen) {
             int secondRow = *(int *)((char *)&g_raceState.racerPool[secondRacer] + 0x1754);
             rows->pos[1] = 0;
-            g_widgetMgr.m_w0D08.Func_CA700(secondRow, true);
+            g_widgetMgr.m_w0D08.SetAmount(secondRow, true);
         }
         g_widgetMgr.m_w6468.Open();
-        Func_73060();
+        QueueRows();
         CStateMachine *flow0 = &g_playerFlows[0];
         flow0->Notify(0x19, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
@@ -240,7 +240,7 @@ void CB3CrashAftermathPage::Slot0()
         break;
     }
     case 1:
-        if (Func_72FE0())
+        if (StartNextRow())
             rows->phase = 2;
         break;
     case 2:
@@ -272,14 +272,14 @@ void CB3CrashAftermathPage::Slot2()
             q->pos[i] = cur + n;
             if (q->pos[i] > limit)
                 q->pos[i] = limit;
-            g_widgetMgr.m_w0D08.Func_CA700(q->pos[i], i == 1);
+            g_widgetMgr.m_w0D08.SetAmount(q->pos[i], i == 1);
         }
     }
 }
 
 // FUNCTION: 0x00072fe0
 // Starts the next queued row once the last one's time is over; true when all have been shown.
-bool CB3CrashAftermathPage::Func_72FE0()
+bool CB3CrashAftermathPage::StartNextRow()
 {
     CRowQueue *q = Q(this);
     if (q->count) {
@@ -303,7 +303,7 @@ bool CB3CrashAftermathPage::Func_72FE0()
 // FUNCTION: 0x00073060
 // Queues the result rows of the screen: the crash-breaker awards (when any were earned), the
 // per-player takedown rows, then the mode's closing rows.
-void CB3CrashAftermathPage::Func_73060()
+void CB3CrashAftermathPage::QueueRows()
 {
     CRowQueue *queue = Q(this);
     queue->count = 0;
@@ -317,7 +317,7 @@ void CB3CrashAftermathPage::Func_73060()
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
-        Func_732E0();
+        QueueCrashBreakerRows();
         Kind(this)[queue->count] = 1;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
@@ -350,7 +350,7 @@ void CB3CrashAftermathPage::Func_73060()
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
-        Func_73490(anyFlag8);
+        QueueTakedownRows(anyFlag8);
         Kind(this)[queue->count] = 2;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
@@ -359,7 +359,7 @@ void CB3CrashAftermathPage::Func_73060()
     CLink *session = (CLink *)g_session;
     if (queue->splitScreen) {
         if (session->mode->V40()) {
-            Func_739F0(anyFlag8);
+            QueueTwoPlayerRows(anyFlag8);
         } else {
             Kind(this)[queue->count] = 0x14;
             Arg(this)[queue->count] = 0;
@@ -372,7 +372,7 @@ void CB3CrashAftermathPage::Func_73060()
         Value(this)[queue->count] = 0;
         queue->count++;
         if ((void *)session->owner == (void *)&g_game.series)
-            Func_73950();
+            QueueSeriesRow();
     }
     Kind(this)[queue->count] = 2;
     Arg(this)[queue->count] = 0;
@@ -380,11 +380,11 @@ void CB3CrashAftermathPage::Func_73060()
     queue->count++;
 }
 
-// FUNCTION: 0x000732e0 ?Func_732E0@CB3CrashAftermathPage@@QAEXXZ
+// FUNCTION: 0x000732e0 ?QueueCrashBreakerRows@CB3CrashAftermathPage@@QAEXXZ
 // Queues the crash-breaker award rows: one header row per award of the player with the most awards
 // (kind 3), then as many rows (kind 4, or 5 in split screen), whose arguments are each player's
 // award kinds (player 0 in the arg column, player 1 in the value column).
-void CB3CrashAftermathPage::Func_732E0()
+void CB3CrashAftermathPage::QueueCrashBreakerRows()
 {
     CRowQueue *queue = Q(this);
     int numPlayers = (queue->splitScreen != 0) + 1;
@@ -493,11 +493,11 @@ static __forceinline void SetRowAll(void *s, unsigned char a, int start, int kin
     Value(s)[a + start] = value;
 }
 
-// FUNCTION: 0x00073490 ?Func_73490@CB3CrashAftermathPage@@QAEX_N@Z
+// FUNCTION: 0x00073490 ?QueueTakedownRows@CB3CrashAftermathPage@@QAEX_N@Z
 // Queues the takedown rows (flags 1/2/4 of each player's racer, swapped when `flag`), then the rows
 // that name the winning combinations (kinds 0xB, 3, 0xC, 0xD).
 // The equal SetRowArg calls in both arms of the split-screen test must stay.
-void CB3CrashAftermathPage::Func_73490(bool flag)
+void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
 {
     CRowQueue *q = Q(this);
     int players, rowKind;
@@ -622,7 +622,7 @@ void CB3CrashAftermathPage::Func_73490(bool flag)
 
 // FUNCTION: 0x00073950
 // Queues the closing row of a series event (kind 0x11), by the first racer's result; none for result 4.
-void CB3CrashAftermathPage::Func_73950()
+void CB3CrashAftermathPage::QueueSeriesRow()
 {
     CRowQueue *q = Q(this);
     switch (*(int *)((char *)&g_raceState + 0x1794)) {
@@ -648,7 +648,7 @@ void CB3CrashAftermathPage::Func_73950()
 // FUNCTION: 0x000739f0
 // Queues the closing rows of a two-player event: the last one (kind 0x12) says which of the two earned
 // more, or that they are level. Each of the three arms must store Arg and Value itself.
-void CB3CrashAftermathPage::Func_739F0(bool flag)
+void CB3CrashAftermathPage::QueueTwoPlayerRows(bool flag)
 {
     CRowQueue *q = Q(this);
     if (flag) {

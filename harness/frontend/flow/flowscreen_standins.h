@@ -53,8 +53,8 @@ bool CB3MyBurnoutProfileRenamePage::Show()
     return true;
 }
 // 0x7EF80 / 0x7EE90: no arguments, caller-pop, call out.
-void CB3MyBurnoutProfileRenamePage::Func_7EF80() { ALIGN_NEED(); g_fsClob(); g_fsSink[5] = 1; }
-void CB3MyBurnoutProfileRenamePage::Func_7EE90() { ALIGN_NEED(); g_fsClob(); g_fsSink[6] = 2; }
+void CB3MyBurnoutProfileRenamePage::OnKeyboardCancel() { ALIGN_NEED(); g_fsClob(); g_fsSink[5] = 1; }
+void CB3MyBurnoutProfileRenamePage::OnKeyboardDone() { ALIGN_NEED(); g_fsClob(); g_fsSink[6] = 2; }
 #endif
 
 #endif

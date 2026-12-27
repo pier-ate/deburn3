@@ -219,7 +219,7 @@ void CModeRaceSlots::V02()
             self->m_40 = 3;
             if (!g_noFrontEndReturn) {
                 g_game.current->owner->Slot7();
-                Func_61FC0(g_463C78);
+                OnRaceFinished(g_463C78);
                 ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
             }
         } else if (g_game.feLocalPlayer == -1 && !g_noFrontEndReturn) {
@@ -391,7 +391,7 @@ bool CModeRaceSlots::V25(int kind, CCarEntity *carA, CCarEntity *carB, int extra
         passed = true;
         break;
     case 2:
-        passed = Func_197EA0(racerA->progress.opponent, racerB->progress.opponent);
+        passed = ConfirmGrinding(racerA->progress.opponent, racerB->progress.opponent);
         break;
     case 3:
         passed = Func_197D20((CCarEntity *)racerA, (CCarEntity *)racerB, (int)extra, 0);

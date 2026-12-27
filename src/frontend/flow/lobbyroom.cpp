@@ -63,7 +63,7 @@ void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         // 0x463D4B, read at 0x6EF32
         if (g_frontEndRequest.m_onlinePending) {
-            g_menuFlow.SetState(kState_260, 0);
+            g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             return;
         }
         self->m_mode = 0;
@@ -96,18 +96,18 @@ void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
     case 1:
         switch (g_screenBDF4.m_list.pos) {
         case 1:
-            g_menuFlow.SetState(kState_5F0, 0);
+            g_menuFlow.SetState(kMenuStateOnlineJoinGame, 0);
             break;
         case 0:
-            g_menuFlow.SetState(kState_5D0, 0);
+            g_menuFlow.SetState(kMenuStateOnlineGameCreate, 0);
             break;
         }
         break;
     case 3:
-        g_menuFlow.SetState(kState_5B0, 0);
+        g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         break;
     case 27:
-        g_screenBDF4.Func_A7D50();
+        g_screenBDF4.OnKeyboardDone();
         break;
     case 25:
         g_screenBDF4.LeaveState();
@@ -116,7 +116,7 @@ void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
         g_screenBDF4.RestoreState();
         break;
     case 36:
-        g_menuFlow.SetState(kState_6F8, 0);
+        g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
         break;
     case 42:
         self->m_mode = 1;

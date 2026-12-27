@@ -50,9 +50,9 @@ const float krHeadingMiddleY = krBarTextClearance + krMenuBottomMargin; // 0x005
 const float krBarExtentX = krMenuTotalWidth;                            // 0x00571474 640
 
 
-// FUNCTION: 0x000d5dd0 ?Func_D5DD0@CB3ReplaySymbolComponent@@QAE_NXZ
+// FUNCTION: 0x000d5dd0 ?Prepare@CB3ReplaySymbolComponent@@QAE_NXZ
 // Shows the bars, the picture (m_iconA) and the word (m_iconB).
-bool CB3ReplaySymbolComponent::Func_D5DD0()
+bool CB3ReplaySymbolComponent::Prepare()
 {
     m_active = true;
     m_0B = false;

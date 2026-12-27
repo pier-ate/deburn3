@@ -49,7 +49,7 @@ void CCarSlot9Base::Slot9()
     g_clob(1);
 }
 // 0x1709F0: both on the stack, ret 8.
-void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint)
+void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
 {
     CONV_STACK(d);
     CONV_STACK(toPoint);
@@ -69,7 +69,7 @@ void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
     g_clob(0);
 }
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
-bool CVehicle::Func_11F890(bool a, int b)
+bool CVehicle::ResetOnTrack(bool a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -100,7 +100,7 @@ CAITuning g_aiTuning;                   // 0x0047A140
 
 static CVec4 *volatile g_clobv4;
 // 0x11BE50: this=ECX, one stack argument, ret 4.
-void CCarSlot9Base::Func_11BE50(int arg)
+void CCarSlot9Base::StepPhysics(int arg)
 {
     CONV_STACK(arg);
     g_s <<= (int)this;

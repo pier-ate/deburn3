@@ -55,10 +55,10 @@ void __stdcall FlowState17C_6EC60(int result, CB3OnlineOpenConnectionState *stat
         FlowState17C_ShowEventPrompt(state);
         break;
     case 3:
-        g_menuFlow.SetState(kState_0C0, 0);
+        g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
     case 1:
-        g_menuFlow.SetState(kState_630, 0);
+        g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
     }
 }
@@ -70,11 +70,11 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
 {
     switch (result) {
     case 1:
-        g_menuFlow.SetState(kState_630, 0);
+        g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
     case 3:
         g_xnetLink.CXNetLink::Disconnect();     // must be qualified, here and below: a direct call, not one through the vtable
-        g_menuFlow.SetState(kState_0C0, 0);
+        g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
     case 0x14:
         FlowState17C_ShowEventPrompt(state);
@@ -96,11 +96,11 @@ void FlowState17C_6ED80(int result)
 {
     switch (result) {
     case 3:
-        g_menuFlow.SetState(kState_0C0, 0);
+        g_menuFlow.SetState(kMenuStateMainMenu, 0);
         g_xnetLink.CXNetLink::Disconnect();
         break;
     case 1:
-        g_menuFlow.SetState(kState_0C0, 0);
+        g_menuFlow.SetState(kMenuStateMainMenu, 0);
         MATCH_VOLATILE int *kind = &g_xnetLink.m_18;   // ONLY-MATCHING: volatile
         if (*kind == 4 || *kind == 3 || *kind == 5) {
             reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
@@ -132,7 +132,7 @@ void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
         }
         break;
     case 3:
-        g_menuFlow.SetState(kState_630, 0);
+        g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
     }
 }

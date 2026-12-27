@@ -35,7 +35,7 @@
 const float krHornShare        = 0.7f;
 const float krHornLimitScale   = 1.25f;
 const float krEngineStepPeriod = 40.0f;
-const CgsID kSqueakSoundA = 0xBEADEA07CF400000ui64;  // 0x0039C770
+const CgsID kTrainSound = 0xBEADEA07CF400000ui64;  // 0x0039C770
 const CgsID kSqueakSoundB = 0xB8C9123D315C0000ui64;  // 0x0039C778
 extern const unsigned char g_ambHornTable[160] = {       // 0x0039C780
     6, 2, 8, 3, 8, 2, 43, 30, 6, 2, 8, 3, 8, 2, 43, 30, 6, 2, 16, 2, 28, 1, 0, 1, 6, 2, 16, 2, 28, 1, 0, 1, 6, 2, 8, 2,
@@ -1377,7 +1377,7 @@ void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId,
         r->m_104 = g_ambSqueakBaseVolume;
         r->m_10c = g_ambRailsVolume;
         r->m_108 = 1.0f;
-        r->soundD0 = g_soundMgr.m_banks.FindSound(&kSqueakSoundA, 0);
+        r->soundD0 = g_soundMgr.m_banks.FindSound(&kTrainSound, 0);
         r->soundCC = g_soundMgr.m_banks.FindSound(&kSqueakSoundB, 0);
         r->m_129 = (unsigned char)(g_random40FBB8.Int() % g_ambSqueakGap);
         r->m_114 &= ~7;

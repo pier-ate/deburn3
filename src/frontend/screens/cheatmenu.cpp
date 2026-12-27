@@ -151,7 +151,7 @@ bool CB3InGameCheatPage::Activate()
 
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_menu, false, krScreenWidth, false);
     g_widgetMgr.m_w0A98.SetText(5, kCheatsTitle);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 15);
+    g_widgetMgr.m_w0D80.Prepare(0x105, 15);
     g_widgetMgr.m_w0A7C.Refresh();
 
     FeFaderOpen7();

@@ -183,7 +183,7 @@ extern UTF16 g_fe_467A28[9][5][35];
 // FUNCTION: 0x00088890
 // Opens a leaderboard screen with the widget mask `mask`: clears the eight board rows, shows the
 // title text and starts the fade (Open 0x89FE0, then Func_89330 lays the screen out).
-bool __stdcall Func_88890(int mask, CB3RaceResultsPage *screen)
+bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 {
     BoardAlign16();
     reinterpret_cast<CB3OnlineCrashResultsPage *>(screen)->Open(mask);
@@ -249,7 +249,7 @@ void CB3RaceResultsPage::Slot2(int arg)
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), (int (__cdecl *)(const void *, const void *))CompareSortRecords);
     bool skip;
     if (g_widgetMgr.m_w49D0.m_active) {
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
         Func_89330(this);
         skip = false;
     } else {
@@ -339,7 +339,7 @@ void CB3RaceResultsPage::Slot2(int arg)
         }
     }
     if (!skip)
-        g_widgetMgr.m_w49D0.Func_ED6C0();
+        g_widgetMgr.m_w49D0.FitToText();
 }
 
 // FUNCTION: 0x000892f0
@@ -359,7 +359,7 @@ int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b)
 
 // FUNCTION: 0x00089330 ?Func_89330@@YGXPAVCB3RaceResultsPage@@@Z
 // Lays the board out: the cell sizes, the headings of the three number columns, the
-// rank labels in column 0 of the rows below and the panel (Func_ECB60 + Func_ED6C0).
+// rank labels in column 0 of the rows below and the panel (Func_ECB60 + FitToText).
 void __stdcall Func_89330(CB3RaceResultsPage *screen)
 {
     InitBoardLayout();
@@ -451,5 +451,5 @@ void __stdcall Func_89330(CB3RaceResultsPage *screen)
         CVec2 anchor(v1, v2);
         g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero2, false, g_fe_56D810, g_fe_467738);
     }
-    g_widgetMgr.m_w49D0.Func_ED6C0();
+    g_widgetMgr.m_w49D0.FitToText();
 }

@@ -67,7 +67,7 @@ void CB3BootMemoryCardPage::Slot0()
     CPopupView *self = (CPopupView *)this;
     if (g_feFade.m_phase != 5)
         return;
-    int r = g_widgetMgr.m_w68F0.Func_D1660(0, 1);
+    int r = g_widgetMgr.m_w68F0.GetAnswer(0, 1);
     self->m_page = r;
     switch (r) {
     case 4:
@@ -167,7 +167,7 @@ void CPopupView::Start()
         g_widgetMgr.m_w68F0.Func_D0890(false, 4, g_textBank->strings[0x8B8], 0, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
         break;
     case 3: {
         int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
@@ -176,14 +176,14 @@ void CPopupView::Start()
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_fe_467730[1], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
         break;
     }
     case 4:
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x86], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
         break;
     }
 }

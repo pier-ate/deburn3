@@ -282,7 +282,7 @@ void CAICarSlots::Update(int arg)
     CPlayerCar *car = (CPlayerCar *)this;
     CCarSlotState *s = (CCarSlotState *)this;
     CCarBlendView *b = (CCarBlendView *)this;
-    car->Func_105BD0();
+    car->UpdateDetailLevel();
     car->Func_106370();
     if (!s->m_1550) {
         car->m_flags1353 |= 0x1b;
@@ -301,7 +301,7 @@ void CAICarSlots::Update(int arg)
         if (!b->m_210) {
             CDriverBlendView *d = (CDriverBlendView *)s->m_racer;
             if (d->m_2190 == 5) {
-                car->Func_105AA0();
+                car->SetSpeedAlongRoad();
             } else if (d->m_2188 && !IsNearZero(d->m_23DC)) {
                 CVec4 v;
                 v.v = ((CVec4 *)&car->m_B0)->v;
@@ -318,7 +318,7 @@ void CAICarSlots::Update(int arg)
         }
     }
     if (s->m_1550)
-        ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11BE50(arg);    // 0x11BE50: the base's slot 0
+        ((CCarSlot9Base *)this)->CCarSlot9Base::StepPhysics(arg);    // 0x11BE50: the base's slot 0
     s->m_1551 = s->m_1550;
 }
 #pragma inline_depth()
@@ -332,7 +332,7 @@ void CVehicle::ReleaseTuning()
 
 // FUNCTION: 0x00104ca0
 // Slows the car down with pedal force v: the brake in a forward gear, the throttle in reverse, nothing in neutral.
-void CPlayerCar::Func_104CA0(float v)
+void CPlayerCar::Brake(float v)
 {
     CCarTimer *t = (CCarTimer *)this;
     if (t->m_1570 != -1.0f && t->m_1570 <= g_worldTime)
@@ -358,11 +358,11 @@ void CAICarSlots::Controls()
     bool replay = ((CRacerLink *)car->m_racer)->m_16D8 == 2 && g_game.IsCrashMode();
     if (((CRacerLink *)car->m_racer)->m_19A8 && !replay) {
         if (((CRacerLink *)car->m_racer)->m_134C == 0)
-            car->Func_105150();
+            car->FollowSpeed();
         else if (((CRacerLink *)car->m_racer)->m_179C == 1)
-            car->Func_105340();
+            car->GetRacingDrivingControls();
         else
-            CPlayerCar::Func_104E20(car);
+            CPlayerCar::GetPreRaceDrivingControls(car);
         if (g_k3A69C4 > car->m_BC)
             car->m_1408 = 0.0f;
         ((CCarExtra *)this)->m_1438 = 0.0f;
@@ -381,7 +381,7 @@ void CAICarSlots::Controls()
 
 // The AI car's virtual functions, written out (vehicle/cartables.h).
 extern const SRaceCarTable g_vtAICar = {                                            // 0x003B1240
-    CAR_SLOT(CAICarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::Func_11FC60), CAR_SLOT(CVehicle::Func_11FE90),
+    CAR_SLOT(CAICarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashing), CAR_SLOT(CVehicle::StopCrashing),
     CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0), CAR_SLOT(CVehicle::Func_1049A0),
     CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CCarView::Func_120800), CAR_SLOT(CAICarSlots::Controls) };
 
@@ -436,7 +436,7 @@ static __forceinline void SetSlotLevel(CPlayerCar *car, float level)
 // The car waits on the start line: at the right moment of the start window a car with a good start gets full throttle and
 // the launch boost; until then the cars in odd slots rev their engines now and then, in one of five random patterns.
 // Case 3 must use its own store order (StartSlotEaseOnFirst).
-void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
+void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
 {
     CCarSlotState *s = (CCarSlotState *)car;
     CRacerCheckView *r = (CRacerCheckView *)s->m_racer;
@@ -504,7 +504,7 @@ struct CDriverSteerView
 // FUNCTION: 0x00105150
 // Steering and throttle/brake for a car that follows its racer's target speed: the steering is the
 // driver's angle scaled by the AI's max lock, the pedals follow the speed difference with a ramp timer at +0x1574.
-void CPlayerCar::Func_105150()
+void CPlayerCar::FollowSpeed()
 {
     CCarSlotState *s = (CCarSlotState *)this;
     CDriverSteerView *d = (CDriverSteerView *)s->m_racer;
@@ -519,7 +519,7 @@ void CPlayerCar::Func_105150()
         m_1400 = 1.0f;
         m_1404 = 0.0f;
     } else if (0.0f - krBrakeSlowing > diff) {
-        Func_104CA0(1.0f);
+        Brake(1.0f);
         if (8.9408f > ((CDriverSteerView *)s->m_racer)->m_23C4)
             s->m_1552 = true;
         return;
@@ -681,7 +681,7 @@ static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
                 c->m_1404 = 0.0f;
                 return;
             }
-            self->Func_104CA0(1.0f);
+            self->Brake(1.0f);
             c->m_1552 = true;
             return;
         }
@@ -703,7 +703,7 @@ static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
 // Steering and throttle/brake for the AI-driven car (called from Controls when the racer's mode is 1): a
 // reverse/recover countdown (+0x157C), a standstill detector (+0x1578), the steering from the driver's angle
 // (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp timer at +0x1574.
-void CPlayerCar::Func_105340()
+void CPlayerCar::GetRacingDrivingControls()
 {
     static float g_41A4AC = 0.5f;       // 0x0041A4AC
     CPlayerCar *self = this;
@@ -826,7 +826,7 @@ void CPlayerCar::Func_105340()
         goto ramp;
     }
 reverse:
-    self->Func_104CA0(1.0f);
+    self->Brake(1.0f);
     drv = c->m_1568;
     if (8.9408f > drv->m_23C4)
         c->m_1552 = true;
@@ -902,7 +902,7 @@ struct CCarDriverSpeed { char pad0000[0x23D8]; float m_23D8; };   // the object 
 // FUNCTION: 0x00105aa0
 // Sets the car to the speed its driver asks for, along the way it moves (or points, if it stands), with the engine speed
 // and gear that go with it. Only on a flat surface.
-void CPlayerCar::Func_105AA0()
+void CPlayerCar::SetSpeedAlongRoad()
 {
     CCarAimState *a = (CCarAimState *)this;
     CCarAimView *g = (CCarAimView *)this;
@@ -1002,9 +1002,9 @@ static __forceinline void FollowNearest(CPlayerCar *car, CNearCarView *s, CNearR
 
 // FUNCTION: 0x00105bd0
 // Decides how much of an AI car runs, by its distance to the nearest local player: near ones get the full physics
-// (Func_106290), far ones only follow the road (Func_106150); in between the parts of the car are switched off one by one.
+// (EnterFullPhysics), far ones only follow the road (LeaveFullPhysics); in between the parts of the car are switched off one by one.
 // `out` must be used in place, without locals for its members.
-void CPlayerCar::Func_105BD0()
+void CPlayerCar::UpdateDetailLevel()
 {
     CNearCarView *s = (CNearCarView *)this;
     CNearResult out;
@@ -1053,9 +1053,9 @@ void CPlayerCar::Func_105BD0()
         m_flags1353 |= 0x18;
     if (s->m_1550 != out.x) {
         if (out.x)
-            Func_106290();
+            EnterFullPhysics();
         else
-            Func_106150();
+            LeaveFullPhysics();
     }
 }
 
@@ -1126,7 +1126,7 @@ void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, f
 struct CRacerTimerRec { float timeLeft; char pad04[0x3C - 4]; };
 #define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimerRec (*)[])  // 0x0064AE18
 
-void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
+void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 
 // The game-mode object at g_session+0x1B8; only slot 44 (+0xB0) is called here.
 struct CSessionModeV44
@@ -1168,7 +1168,7 @@ struct CResetCar
 // FUNCTION: 0x00106150
 // The car is too far from the players for the full physics: puts it back in one piece and clears its forces and contacts.
 // The flags must be changed through a pointer, and the zero vectors stored through .v.
-void CPlayerCar::Func_106150()
+void CPlayerCar::LeaveFullPhysics()
 {
     CResetCar *c = (CResetCar *)this;
     CB3CollidingBody *v = (CB3CollidingBody *)this;
@@ -1176,7 +1176,7 @@ void CPlayerCar::Func_106150()
     if (c->m_210) {
         int slot = c->m_218;
         g_racerTimers[slot].timeLeft = -1.0f;
-        Func_114D10((CEntityTable *)&g_carMgr, slot);
+        ClearCrashingBodies((CEntityTable *)&g_carMgr, slot);
     } else if (((CSessionModeV44 *)*(void **)((char *)g_session + 0x1B8))->Slot44()) {
         ((CEntityTable *)&g_carMgr)->ResetRacerSlot(c->m_racer->m_19BC);
     }
@@ -1210,12 +1210,12 @@ void CPlayerCar::Func_106150()
 // FUNCTION: 0x00106290
 // The car comes near a player: places it on the road and starts its full physics at its speed.
 // The forces must be cleared with CPlayerCar::ZeroForcesV, not the base's ZeroForces.
-void CPlayerCar::Func_106290()
+void CPlayerCar::EnterFullPhysics()
 {
     CCarSlotState *s = (CCarSlotState *)this;
     CRacerLink *racer = (CRacerLink *)m_racer;
     if (racer->m_route && (racer->m_route->table->entries[racer->m_routeIndex * 10 + 3] & 7) == 5) {
-        CB3AICar::Func_1709F0((CB3AICar *)s->m_racer, *((bool *)&g_raceState + 0x16));   // byte at 0x73A19A (CRaceState +0x16)
+        CB3AICar::PutBackOnRoad((CB3AICar *)s->m_racer, *((bool *)&g_raceState + 0x16));   // byte at 0x73A19A (CRaceState +0x16)
         return;
     }
     CDriverView *d = (CDriverView *)s->m_racer;
@@ -1226,7 +1226,7 @@ void CPlayerCar::Func_106290()
         t = m_BC;
     SetCarMatrix((CB3CollidingBody *)this, m_matrix);
     ZeroForcesV();
-    if (Func_11F890(0, 0)) {
+    if (ResetOnTrack(0, 0)) {
         Func_1204C0(t);
         s->m_1550 = true;
     }

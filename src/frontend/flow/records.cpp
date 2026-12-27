@@ -49,7 +49,7 @@ void CB3MyBurnoutRecordsState::OnMessage(int msg, int a, int b, int c)
                 return;
             switch (m_mode) {
             case 0:
-                g_menuFlow.SetState(kState_138, 0);
+                g_menuFlow.SetState(kMenuStateMyBurnout, 0);
                 m_mode = 0;
                 return;
             case 1:

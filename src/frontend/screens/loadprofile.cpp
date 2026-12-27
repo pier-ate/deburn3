@@ -56,14 +56,14 @@ void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
     if (WStrLen(name) == 0)
         return;
     WStrNCpy(g_profile->name, name, 9);
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_widgetMgr.m_w0F40.Show(false, 0);
     state = 0xA;
     if (g_widgetMgr.m_w68F0.m_active)
         g_widgetMgr.m_w68F0.Release();
     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+    g_widgetMgr.m_w0D80.Prepare(0x109, 3);
 }
 
 // FUNCTION: 0x0007dfa0
@@ -87,9 +87,9 @@ void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x109, 3);
     }
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_widgetMgr.m_w0F40.Show(false, 0);
 }
 
 // FUNCTION: 0x0007e0d0
@@ -118,7 +118,7 @@ bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x109, 3);
         g_widgetMgr.m_w0A7C.Refresh();
         return true;
     }
@@ -170,7 +170,7 @@ static __forceinline void FeLoadProfileSlot(int &state, int slot)
         g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0xB9], 0, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
         state = 6;
         g_sfx.Func_141440();
     }
@@ -186,7 +186,7 @@ void CB3MyBurnoutProfileLoadPage::Slot0()
     if (g_feFade.m_phase != 5)
         return;
     int &state = *(int *)((char *)this + 4);
-    int choice = g_widgetMgr.m_w68F0.Func_D1660(0, true);
+    int choice = g_widgetMgr.m_w68F0.GetAnswer(0, true);
     switch (choice) {
     case 12:
         switch (state) {

@@ -30,7 +30,7 @@
 #include "core/conv.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
-const CgsID kProximitySound = 0xB9268EAB393CD7C0ui64;                  // "STATICPASS"
+const CgsID kStaticPassSound = 0xB9268EAB393CD7C0ui64;                  // "STATICPASS"
 const float krWhooshPitchLow   = 0.8f;
 const float krWhooshPitchHigh  = 1.2f;
 const float krWhooshInterval   = 0.5f;                                  // seconds
@@ -122,7 +122,7 @@ inline void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pit
     params.m_looped = false;
     params.m_priority = 10;
     params.m_maxDistance = 64.0f;
-    params.m_sound = g_soundMgr.m_banks.FindSound(&kProximitySound, 1);
+    params.m_sound = g_soundMgr.m_banks.FindSound(&kStaticPassSound, 1);
     params.m_frequency = (pitch * krWhooshPitchSpread + 0.8f) * params.m_sound->m_data->m_sampleRate;
     g_soundMgr.m_player.Play(&params);
 }

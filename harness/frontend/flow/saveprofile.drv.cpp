@@ -75,8 +75,8 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
     g_sink[11] = kind;
     g_sink[17] = (int)s;
 }
-// 0xCDDD0 Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
-void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
+// 0xCDDD0 Show: this=ECX, show=AL, arg on the stack, ret 4.
+void CB3OnScreenKeyboardComponent::Show(bool show, int arg)
 {
     CONV_STACK(arg);
     g_sink[12] = show;

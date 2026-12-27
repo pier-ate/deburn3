@@ -187,7 +187,7 @@ extern CEventRequest g_eventRequest;           // 0x00463AF0
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 extern const char *g_feMovieGroup;                     // 0x3C8388
 extern const char *g_feMovieCfg;     // 0x3C8384
-void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_frontEndRequest, &g_feMovieGain, &g_statusTable.m_rec964.size };
+void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_frontEndRequest, &g_feMovieGain, &g_memoryManager.m_rec964.size };
 // 0x61B20 (request=EAX, a leaf).
 void ResetFrontEndRequest(CFrontEndRequest *request)
 {

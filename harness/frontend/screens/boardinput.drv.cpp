@@ -82,7 +82,7 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 // 0xD4700: this, a, b on the stack, c=EDX (as SS_D4700), with an aligned local.
 static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast);
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS(); CONV_STACK(ab);
@@ -117,12 +117,12 @@ void MarkPlayersPending() { g_ssClob(); g_ssSink[24] = 1; }
 void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
 static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkText);
-void CB3MessageBoxComponent::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
+void CB3MessageBoxComponent::SetText(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
 
 // 0xCCC90 (this=ECX), 0xED140 (this=ECX), 0xED6C0 (this on the stack, ret 4), 0xECB60.
-void CB3MessageBoxComponent::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
-void CB3TableComponent::Func_ED140() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
-void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
+void CB3MessageBoxComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
+void CB3TableComponent::DoRelease() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
 bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
@@ -172,13 +172,13 @@ void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, g_n
 __declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)
 {
     SS_ALIGNED_FRAME();
-    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_w49D0.Func_ED140(); BoardShow2();
+    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_w49D0.DoRelease(); BoardShow2();
     g_ssSink[12] = n;
 }
 __declspec(noinline) void AlignedCallerB(CB3RoadRageResultsPage *s, int n)
 {
     SS_ALIGNED_FRAME();
-    g_widgetMgr.m_w49D0.Func_ED140(); BoardApply(g_ssSink[19] != 0); BoardShow(s);
+    g_widgetMgr.m_w49D0.DoRelease(); BoardApply(g_ssSink[19] != 0); BoardShow(s);
     g_ssSink[13] = n;
 }
 __declspec(noinline) void CallBoardOpen(CB3RoadRageResultsPage *s, int n)
@@ -199,7 +199,7 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     s->PollPrompts();
     s->PollPromptsReady();
     s->PollCountdown();
-    s->Func_8B0B0();
+    s->UpdateAutoLeave();
     InitBoardLayout();
     BoardRowText();
     UpdateOnlineScreen(s, &g_onlinePlayers[g_onlineActivePlayer]);

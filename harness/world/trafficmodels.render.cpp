@@ -140,7 +140,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *
 }
 
 // 0x187C70: fx=EDI, p=ESI, b=EBX.
-void FxSub187C70(CB3EffectsManager *fx, void *p, unsigned char b)
+void DrawCarLightGlow(CB3EffectsManager *fx, void *p, unsigned char b)
 {
     g_fpR();
     ((int *)p)[0] = (int)fx;

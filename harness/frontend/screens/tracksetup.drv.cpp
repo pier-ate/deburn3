@@ -61,7 +61,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     ALIGN_NEED();
     CONV_STACK(body);
@@ -170,7 +170,7 @@ CgsID PickRandomCrashEvent() { g_ssClob(); return g_unlockSink; }
 // 0x78DD0 (caller 0x6C8B0): this=EBX, mode=EAX; a plain helper keeps HarnessEntry unaligned.
 static __declspec(noinline) void CallSetup78DD0(int mode)
 {
-    Screen2A08().Func_78DD0(mode);
+    Screen2A08().Prepare(mode);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
 {

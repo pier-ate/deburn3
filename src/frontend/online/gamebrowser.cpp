@@ -126,7 +126,7 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
     else
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xC45]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x41, 0);
+    g_widgetMgr.m_w0D80.Prepare(0x41, 0);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     OnlineInitTable(this);
@@ -173,7 +173,7 @@ void CB3OnlineOptimatchMenuPage::ShowLobbyError(int errorCode)
 {
     m_state = 3;
     if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
@@ -191,7 +191,7 @@ void CB3OnlineOptimatchMenuPage::ShowLobbyError(int errorCode)
         g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     }
     if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
     FE_SET_PROMPT_DIRECT(2, g_textBank->strings[g_netSession.ErrorTextId(errorCode)], 0, false);
 }
 
@@ -341,7 +341,7 @@ static __forceinline void ResultsRowCount(CB3OnlineOptimatchMenuPage *s, int cur
 }
 static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 {
-    g_widgetMgr.m_w0D80.Func_D4700(flags, c);
+    g_widgetMgr.m_w0D80.Prepare(flags, c);
 }
 
 #pragma inline_depth(1)     // must stay: the helpers above are inlined, SetRowHeader/Label/Count are not
@@ -357,7 +357,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         if (g_widgetMgr.m_w4A30.m_active)
             g_widgetMgr.m_w4A30.Release();
         if (g_widgetMgr.m_w49D0.m_active)
-            g_widgetMgr.m_w49D0.Func_ED140();
+            g_widgetMgr.m_w49D0.DoRelease();
         if (g_widgetMgr.m_w4A10.m_active) {
             g_widgetMgr.m_w4A10.m_active = false;
             if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
@@ -390,7 +390,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         g_widgetMgr.m_w4A10.Raw<int>(0x18) = -1;
         g_widgetMgr.m_w4A10.Raw<int>(0x1C) = 1;
         g_widgetMgr.m_w4A10.Raw<void *>(0x10) = g_widgetMgr.m_w49D0.m_0c;
-        g_widgetMgr.m_w49D0.Func_ED6C0();
+        g_widgetMgr.m_w49D0.FitToText();
         g_widgetMgr.m_w6078.Init(&kScrollPosition, &kScrollBarPivot, (CFeListPos *)&m_sel, krSessionScrollHeight);
     }
     qsort(m_entries, m_count, sizeof(SOnlineGameEntry), CompareGameEntries);
@@ -413,7 +413,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         Row(i + 1).cell[4].draw = 0;
         Row(i + 1).cell[4].drawText = 0;
     }
-    g_widgetMgr.m_w49D0.Func_ED6C0();
+    g_widgetMgr.m_w49D0.FitToText();
     unsigned short s = m_sel;
     int old = s;
     int count = m_count;
@@ -505,7 +505,7 @@ bool CB3OnlineOptimatchMenuPage::ShowJoinProgress(int row)
         return false;
     m_state = 7;
     if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w49D0.DoRelease();
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
@@ -641,9 +641,9 @@ void CB3OnlineOptimatchMenuPage::Slot0()
         if (!((g_game.input.MenuUp(0) && list->Prev()) || (g_game.input.MenuDown(0) && list->Next())))
             return;
         if (IsBelowLimit(m_sel))
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 3);
+            g_widgetMgr.m_w0D80.SetPrompts(0x145, 3);
         else
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 3);
+            g_widgetMgr.m_w0D80.SetPrompts(0x141, 3);
         for (int k = 0; k < 5; k++) {
             *(CVec4 *)Label((prev + 1) * 5 + k).colour = g_feFade.colour;
             *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feFade.m_selected;
@@ -703,7 +703,7 @@ void CB3OnlineOptimatchMenuPage::Slot0()
         if (g_widgetMgr.m_w0E70.Poll(0, true))
             return;
         m_state = 1;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0E70.DoRelease();
         g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x6F], false, false, 80.0f);
         JoinShowTextPanel(g_textBank->strings[0x6F]);
         return;

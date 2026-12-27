@@ -1,4 +1,4 @@
-// Stand-ins and data for 0x12BEB0 / 0x12C860 (CPartDyn::Func_12BEB0, Func_12C860), batch p357_phys.
+// Stand-ins and data for 0x12BEB0 / 0x12C860 (CPartDyn::UpdateFlyingBitsBones, UpdatePartStates), batch p357_phys.
 #include "core/consts/randomconsts.h"
 #include "game/raceobj.h"
 #include "core/random.h"

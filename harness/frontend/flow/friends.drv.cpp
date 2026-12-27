@@ -71,7 +71,7 @@ void CB3OnlineReadMailMenuPage::SendEnteredText()
 void CB3OnlineReadMailMenuPage::CancelWait() { g_sink[7] <<= (int)this; g_clob(); }
 
 // 0xBC490: this=ECX, out on the stack, ret 4.
-bool CB3BuddyDisplayComponent::Func_BC490(char *out)
+bool CB3BuddyDisplayComponent::GetSelectedName(char *out)
 {
     CONV_STACK(out);
     g_sink[8] <<= (int)this;
@@ -101,7 +101,7 @@ int CBuddyClient::GetMessage(const char *name, int index, char *text, char *date
     return 0;
 }
 // 0x9C360: this and four ints on the stack (ret 0x14); holds an 8-aligned object.
-bool CB3OnlineJoinGamePage::Func_9C360(const char *a, int b, const char *c, int d)
+bool CB3OnlineJoinGamePage::Prepare(const char *a, int b, const char *c, int d)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);

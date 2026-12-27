@@ -1,5 +1,5 @@
 // 0x1205E0 CCarEntity::ApplyImpulseCapped for src/vehicle/surfaces.cpp (w49r): a copy of the matching body in
-// src/vehicle/playercarrumble.cpp, so Func_1121F0 / Func_112E70 see the game's convention (this=EAX, impulse=EDI,
+// src/vehicle/playercarrumble.cpp, so RaceCarRaceCarResponse / VehicleTrafficResponse see the game's convention (this=EAX, impulse=EDI,
 // point on the stack, ret 4) instead of a g_tFp stand-in that took the impulse in ECX. Its callees ApplyImpulse
 // 0x1064B0 / TorqueAt 0x106590 are the real bodies (applyforce.cpp).
 #include "core/defs.h"

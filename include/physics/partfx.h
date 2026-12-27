@@ -64,9 +64,9 @@ struct CPartFx
     void  Func_12ACC0(int part, float a, float t);              // this=EAX, part=ECX, ret 8
     void  Func_12AD10(int part, float a, float t);              // this=EAX, part=ECX, ret 8
     // 0x12A8B0 (this=ESI, ret 0x14).
-    void  Func_12A8B0(int a, int b, int c, int d, float e);
+    void  DeformBumperLikeThing(int a, int b, int c, int d, float e);
     // 0x129D00 (this=EAX, ret 8, intensity in XMM1).
-    void  Func_129D00(int type, float duration, float intensity);
+    void  DeformDoor(int type, float duration, float intensity);
     // 0x12A210 (this=EAX, ret 0xC).
     void  Func_12A210(float intensity, float duration, int flag);
     // 0x12E3A0 (this=EBX, part=ESI, caller-pop): projects the paired part's position off the part's
@@ -77,7 +77,7 @@ struct CPartFx
     // 0x129FF0 (this on the stack, ret 0x14): pair-of-parts angle (angleOut), gap (zOut) and length ratio.
     float Func_129FF0(float f, unsigned char flag, float *zOut, float *angleOut);
     // 0x1298B0 (this on the stack, t=XMM3, ret 4): opens the flap parts by t (0..1) and plays the creak.
-    void Func_1298B0(float t);
+    void DeformRoof(float t);
 };
 
 extern int g_partPairTable[];           // 0x003EBF8C (part -> paired part)
@@ -127,16 +127,16 @@ struct CPartDyn
     bool          Func_129770();                                        // this=ECX
     bool          Func_12E450();                                        // 0x12E450 (this=ESI)
     void          Func_12C5F0();                                        // 0x12C5F0 (this=ESI)
-    int Func_12C3F0(const CVec4 *v);                                    // this=EAX, ret 4 (src/physics/partdamage.cpp)
-    void          Func_12F820();                                        // 0x12F820 (this=EDI)
+    int GetClosestBitToPoint(const CVec4 *v);                                    // this=EAX, ret 4 (src/physics/partdamage.cpp)
+    void          Update();                                        // 0x12F820 (this=EDI)
     void          Func_12E4D0();                                        // 0x12E4D0 (this=EAX)
-    void          Func_12C530(float t);                                 // 0x12C530 (this=EAX, t on the stack, ret 4)
+    void          AddWear(float t);                                 // 0x12C530 (this=EAX, t on the stack, ret 4)
     bool          Func_12F8E0(int type);                                // 0x12F8E0 (type=EAX, this=ECX)
-    void          Func_12C670(float a);                                 // 0x12C670 (this=EAX, a on the stack, ret 4)
+    void          WearByHit(float a);                                 // 0x12C670 (this=EAX, a on the stack, ret 4)
     // 0x12BEB0 (this=EAX, a/b on the stack, ret 8): per-part sound/effect update for the two parts at +0x184/+0x185.
-    void          Func_12BEB0(float a, float b);
+    void          UpdateFlyingBitsBones(float a, float b);
     // 0x12C860 (this=EAX): marks/rotates parts according to the pose state.
-    void          Func_12C860();
+    void          UpdatePartStates();
     char           pad15C[0x160 - 0x15C];
     float          m_160[6];            // +0x160
     float          m_178;               // +0x178
@@ -205,9 +205,9 @@ struct CPartProbe
     SPartAnchorOwner *m_owner;          // +0x10
     // 0x130B40 (this=EDX, five stack dwords, ret 0x14): the vertex of `verts` nearest a point on the probe
     // segment among those whose edge record carries `type` (falls back to the triangle query).
-    void Func_130B40(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out);
+    void FindPointNearestTo(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out);
 };
-// Probe fractions passed to Func_130B40 by 0x131780 (.data): seven CVec4 from 0x40B050, and one at 0x4A38F0.
+// Probe fractions passed to FindPointNearestTo by 0x131780 (.data): seven CVec4 from 0x40B050, and one at 0x4A38F0.
 #include "core/vec4init.h"
 extern CVec4F g_partProbeT[7];          // 0x0040B050
 #include "core/vec4init.h"
@@ -226,7 +226,7 @@ bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v
 
 // 0x129640 (m=EAX, angle=XMM0, return slot/axis/k on the stack, ret 0xC; src/physics/partdamage.cpp): the
 // matrix m rotated by `angle` degrees about `axis`, turning about the point k along m's row 2.
-CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, float k);
+CMatrix __stdcall RotateMatrixAbout(const CMatrix *m, float angle, const CVec4 *axis, float k);
 
 // ---- fitting a box around a part's vertices ----
 struct SPartVert { CVec4 pos; CVec4 aux; };                 // 0x20 bytes
@@ -286,7 +286,7 @@ struct CPartBoxProbe
     SPartBoxState    *m_state;          // +0x18
     char              pad1c[0x28 - 0x1C];
     float             m_s[4];           // +0x28..+0x34
-    void Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
+    void GetHullPoints(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
                      CVec4 *o5, CVec4 *o6, CVec4 *o7, CVec4 *o8, CVec4 *c1, CVec4 *c2, CVec4 *c3, CVec4 *c4,
                      const SPartMesh *mesh, const CVec4 *verts);
 };

@@ -1157,7 +1157,7 @@ bool CB3TrafficSystem::UpdateModelLoad()
             g_vehicleList.GetVehiclePath(path, *(CgsID *)g_trafficVehicleIds[laneIndex]);
             strcat(path, ".btv");
             load->done = false;
-            int bufferSize = (g_statusTable.mode == 2) ? g_statusTable.m_rec824[0].size : g_statusTable.m_rec364[0].size;
+            int bufferSize = (g_memoryManager.mode == 2) ? g_memoryManager.m_rec824[0].size : g_memoryManager.m_rec364[0].size;
             load->handle = g_loadQueue.Load(path, &load->done, load->buffers[load->cur], bufferSize);
             load->state = 3;
             return false;
@@ -1263,15 +1263,15 @@ bool CB3TrafficSystem::UpdateLoad()
     switch (TW_AT(int, 0x374F8)) {
     case 1:
     case 0x18: {
-        CLock *lk = g_statusTable.m_rec364;
+        CLock *lk = g_memoryManager.m_rec364;
         int *held = &TW_AT(int, 0x343F0);
-        for (; (int)lk < (int)(g_statusTable.m_rec364 + 12); lk++) {
+        for (; (int)lk < (int)(g_memoryManager.m_rec364 + 12); lk++) {
             if (*held == 0) {
                 int got;
-                if (g_statusTable.mode == 2)
-                    got = lk[0x4C].TryAcquire(g_statusTable.mode);
+                if (g_memoryManager.mode == 2)
+                    got = lk[0x4C].TryAcquire(g_memoryManager.mode);
                 else
-                    got = lk->TryAcquire(g_statusTable.mode);
+                    got = lk->TryAcquire(g_memoryManager.mode);
                 *held = got;
                 if (!got)
                     return false;
@@ -1460,7 +1460,7 @@ bool CB3TrafficSystem::UpdateLoad()
 #include "physics/vehiclestats.h"
 #define TW_AT(T, off) (*(T *)((char *)tw + (off)))
 
-// An axle back off the lane (TrafficReset_1A1E10 expands it for both axles of every driver).
+// An axle back off the lane (ReleaseTrafficSystem expands it for both axles of every driver).
 static __forceinline void ClearAxle(CTrafficAxle *a)
 {
     a->m_path = 0xFF;
@@ -1483,7 +1483,7 @@ static __forceinline void ClearAxle(CTrafficAxle *a)
 // FUNCTION: 0x001a1e10
 // The traffic release (from CB3World::Release). Clears the road nodes, resets the drivers and lane records, unregisters the
 // vehicle stats, frees the twelve model locks and parks the load state at 0x18. The lock pointers must stay compared as ints.
-void __stdcall TrafficReset_1A1E10(void *traffic)
+void __stdcall ReleaseTrafficSystem(void *traffic)
 {
     CONV_ALIGN16_OBJ();
     CB3TrafficSystem *tw = (CB3TrafficSystem *)traffic;
@@ -1500,11 +1500,11 @@ void __stdcall TrafficReset_1A1E10(void *traffic)
         ResetCarFields((CTrafficCar *)tw->m_cars[i]);
     for (int i = 0; i < TW_AT(signed char, 0x34450); i++)
         g_vehicleStats[i].Unregister();
-    CLock *lock = g_statusTable.m_rec364;
+    CLock *lock = g_memoryManager.m_rec364;
     int *modelValues = &TW_AT(int, 0x343F0);
     int *modelKeys = &TW_AT(int, 0x34390);
-    for (; (int)lock < (int)(g_statusTable.m_rec364 + 12); lock++) {
-        if (g_statusTable.mode == 2)
+    for (; (int)lock < (int)(g_memoryManager.m_rec364 + 12); lock++) {
+        if (g_memoryManager.mode == 2)
             lock[0x4C].busy = 2;
         else
             lock->busy = 2;
@@ -1644,7 +1644,7 @@ struct __declspec(align(16)) CRacerViewRec
 // the racers' sections or the road nodes' links.
 // The order of the declarations and stores must stay as it is, and so must the values read again.
 // FUNCTION: 0x001a20f0
-void TrafficUpdate_1A20F0(void *traffic)
+void UpdateTrafficSystem(void *traffic)
 {
     char *tw = (char *)traffic;
     unsigned short progress[2];

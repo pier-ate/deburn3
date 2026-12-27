@@ -72,7 +72,7 @@ static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 // Takes the local owner's lock of one of three families (0x3FA5B4 / 0x3FA0F4 / 0x3F9DD4 and +0x10).
 inline int AcquireForOwner(int *forOwner0, int *forOwner2, int *other)
 {
-    int owner = g_statusTable.mode;
+    int owner = g_memoryManager.mode;
     if (owner == 0)
         return reinterpret_cast<CLock *>(forOwner0)->TryAcquire(owner);
     if (owner == 2)
@@ -106,9 +106,9 @@ bool CB3OnlineTurnBasedCrashLogic::V01()
 {
     m_state = 1;
     if (CModeCRun::m_state == 0)
-        CModeCRun::m_state = AcquireForOwner(&g_statusTable.m_rec8e4[1].busy, &g_statusTable.m_rec424[1].busy, &g_statusTable.m_rec104[1].busy);
+        CModeCRun::m_state = AcquireForOwner(&g_memoryManager.m_rec8e4[1].busy, &g_memoryManager.m_rec424[1].busy, &g_memoryManager.m_rec104[1].busy);
     if (m_64 == 0)
-        m_64 = AcquireForOwner(&g_statusTable.m_rec904.busy, &g_statusTable.m_rec424[2].busy, &g_statusTable.m_rec104[2].busy);
+        m_64 = AcquireForOwner(&g_memoryManager.m_rec904.busy, &g_memoryManager.m_rec424[2].busy, &g_memoryManager.m_rec104[2].busy);
     ClearFlags();
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
@@ -140,7 +140,7 @@ void CB3OnlineTurnBasedCrashLogic::V02()
         m_state = 13;
     } else if (m_49 && !m_120 && m_state != 11 && m_11e) {
         m_120 = true;
-        Func_2AC30();
+        PickFirstPlayer();
         m_state = 10;
     } else if (m_4a && !m_121) {
         if (m_state != 11) {
@@ -238,7 +238,7 @@ void CB3OnlineTurnBasedCrashLogic::V02()
         }
     case 7 :
         ClearOnlinePadShort();
-        if (g_noFrontEndReturn || Func_2A720()) {
+        if (g_noFrontEndReturn || UpdateOnlineCrashResults()) {
             m_state = 9;
         }
         break;
@@ -324,15 +324,15 @@ void CB3OnlineTurnBasedCrashLogic::V03()
 // FUNCTION: 0x0002bbb0
 void CB3OnlineTurnBasedCrashLogic::V04()
 {
-    if (g_statusTable.mode == 0) {
-        g_statusTable.m_rec8e4[1].busy = 2;
-        g_statusTable.m_rec904.busy = 2;
-    } else if (g_statusTable.mode == 2) {
-        g_statusTable.m_rec424[1].busy = 2;
-        g_statusTable.m_rec424[2].busy = 2;
+    if (g_memoryManager.mode == 0) {
+        g_memoryManager.m_rec8e4[1].busy = 2;
+        g_memoryManager.m_rec904.busy = 2;
+    } else if (g_memoryManager.mode == 2) {
+        g_memoryManager.m_rec424[1].busy = 2;
+        g_memoryManager.m_rec424[2].busy = 2;
     } else {
-        g_statusTable.m_rec104[1].busy = 2;
-        g_statusTable.m_rec104[2].busy = 2;
+        g_memoryManager.m_rec104[1].busy = 2;
+        g_memoryManager.m_rec104[2].busy = 2;
     }
     CModeCRun::m_state = 0;
     m_64 = 0;

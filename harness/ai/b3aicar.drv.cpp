@@ -66,7 +66,7 @@ bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **ou
     return g_sink != 0;
 }
 // 0x18E3E0: self on the stack, ret 4.
-void __stdcall Func_18E3E0(CB3PlayerCar *self) { CONV_STACK(self); g_fp(); g_sink = (int)self; }
+void __stdcall RepositionCarInLane(CB3PlayerCar *self) { CONV_STACK(self); g_fp(); g_sink = (int)self; }
 void *volatile g_roadSegsEsc = g_roadSegs;
 
 // 0x179760 (ai/aiplannerreset), the real body (this=EAX); needs ResetLanes (ai/aiplanner 0x176090).
@@ -109,7 +109,7 @@ static float g_t1204;
 void CVehicle::Func_1204C0(float t) { g_sink = (int)this; g_t1204 = t; }   // m30: ASM_OPAQUE() here loses 0x170820 (the original 0x1204C0 is NOT opaque to it; R6f)
 
 // 0x10A960 (car=EAX; a leaf that touches ECX, XMM0, XMM1)
-void Func_10A960(CPlayerCar *car) { g_sink = (int)car; g_fp(); }
+void StopImmediately(CPlayerCar *car) { g_sink = (int)car; g_fp(); }
 
 CB3AICar g_driver;
 
@@ -135,14 +135,14 @@ extern "C" __declspec(dllexport) float HarnessEntry5(CCarEntity *a, CCarEntity *
 // 0x1708e9 (Slot1): this=ECX.
 extern "C" __declspec(dllexport) void HarnessEntry6(CB3AICar *d)
 {
-    d->Func_1711B0();
+    d->UpdateAICheckpoint();
 }
 
 // 0x2561c / 0x170906: value=EAX, carField=ECX, driver=ESI.
 #include "gamemodes/offlinemodes.h"
 extern "C" __declspec(dllexport) void HarnessEntry7(CRacer *d, int v, void *f)
 {
-    Func_1714F0(v, f, d);
+    ResetCarInSlice(v, f, d);
 }
 
 // 0x18c54a: virtual call of slot 1 (this=ECX).

@@ -2,7 +2,7 @@ first_va,last_va,row_lo,row_hi,why
 0x015510,0x017740,8,8,g_game's file: its constructor makes every game-mode vtable so the inline virtuals stand here
 0x017750,0x018280,9,9,one class (CInput); rows 9-12 = CInput / save job / locks and status table / menu input; row 12 fixed by its table
 0x0182E0,0x018AC0,10,10,save job; between CInput and the locks
-0x018B30,0x0196F0,11,11,locks and CB3MemoryManager (g_statusTable); row 12 is fixed by its table
+0x018B30,0x0196F0,11,11,locks and CB3MemoryManager (g_memoryManager); row 12 is fixed by its table
 0x0198E0,0x019A10,12,12,reads the row's table 0x3843xx
 0x019FB0,0x01A8D0,13,13,CB3OnePlayerStage (PS2 B3OnePlayerStage.cpp)
 0x01A8F0,0x01AF30,14,14,CB3OnlineStage (PS2 B3OnlineStage.cpp); a header inline copy starts it

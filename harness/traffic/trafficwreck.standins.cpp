@@ -13,7 +13,7 @@ static int (*volatile g_clob)(int) = Sink;
 static int g_s2, g_s3;
 static CVec4 *volatile g_esc;
 // 0x1270D0: this=ESI, a=EAX, two stack arguments, ret 8.
-void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
+void CCarView::HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist)
 {
     CONV_STACK(dir); CONV_STACK(dist);
     g_s2 = (int)&a;
@@ -24,7 +24,7 @@ void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
 }
 
 // 0x1253C0: this=ESI, one stack argument, ret 4 (real body is in carbody.cpp).
-void CCarView::Func_1253C0(bool arg)
+void CCarView::DetachAll(bool arg)
 {
     CONV_STACK(arg);
     g_clob(1);

@@ -585,7 +585,7 @@ static int  s_trailView;                // 0x0045D198
 #define g_4D53BC IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC (g_game+0x2E21C)
 #define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 (g_game+0x295A0 = g_playerFlows[n]+0xC20): per view 0xC50 bytes
 extern const CVec4 g_549280;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
-void Mvp_TrailHistory_38200(int view, bool sparksOn)
+void BeginTrailParticles(int view, bool sparksOn)
 {
     CONV_STACK(sparksOn);
     const CVec4 *cam = (const CVec4 *)((char *)&g_graphicsManager + 0x500);
@@ -870,11 +870,11 @@ void EndSparks();                       // 0x00044A20 (sparkpool.cpp)
 void BeginGlowSprites();             // 0x00043020 (glowstates.cpp)
 void EndGlowSprites();               // 0x00043280 (glowstates.cpp)
 void ResetEffectStates();               // 0x000389E0 (trailend.cpp)
-// FUNCTION: 0x00038200 ?Mvp_TrailHistory_38200@@
+// FUNCTION: 0x00038200 ?BeginTrailParticles@@
 // Updates the camera history, then the trail pass's states:
 // texture * diffuse with alpha kill, clamped uv, additive, z test without z write, identity world/view,
 // FVF xyz|diffuse|tex1, no pixel shader.
-void __fastcall Mvp_TrailHistory_38200(int view, int, bool sparksOn);
+void __fastcall BeginTrailParticles(int view, int, bool sparksOn);
 
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 struct CCarEntity;
@@ -928,7 +928,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     for (int i = 0; i < 3; i++)
         DrawGlowPool((CGlowPool *)(f + 0xC + i * 0xC), *(C2DTexture **)(f + 0x64560 + i * 4));
     EndGlowSprites();
-    Mvp_TrailHistory_38200(view, sparksOn);
+    BeginTrailParticles(view, sparksOn);
     for (int i = 0; i < 6; i++)
         DrawLightTrails((CTrail *)(f + 0x39DD0 + i * 0xF0));
     ResetEffectStates();

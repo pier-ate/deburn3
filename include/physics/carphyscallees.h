@@ -34,7 +34,7 @@ bool CrashPairPtrsSet(const int *x);
 //   dwords, ret 0xC. Caller 0x11214B (in 0x111CD0).
 
 // ---- src/physics/partdamage.cpp (this = SCarPartFx unless noted) ----
-// 0x0012FEE0 Reset: this=EAX, def and damage on the stack, ret 8 (gamemodes/carparts.h CPartEffects::Func_12FEE0).
+// 0x0012FEE0 Reset: this=EAX, def and damage on the stack, ret 8 (gamemodes/carparts.h CPartEffects::Reset).
 // 0x0012D640: this=EBX, caller-pop.         0x0012B390 / 0x0012EBA0: one stack dword, ret 4.
 // 0x0012B590: aligned frame, many registers live from the caller, ret 4.   0x00129770: this=ECX (CPartDyn).
 // 0x001314D0: ESI, two stack dwords, ret 8 (calls 0x127340 and 0x12E4D0's probes; ESI = SPartMesh owner).
@@ -48,7 +48,7 @@ bool CrashPairPtrsSet(const int *x);
 // 0x001839E0: EBX (forwarded to 0x183BD0), one stack dword, ret 4.   0x00186E70: ECX, one stack dword, ret 4.
 // 0x00182920 FxSpawnImpact: EAX, seven stack dwords, ret 0x1C.        0x0017F7E0: two stack dwords, ret 8.
 // 0x00182AB0: many registers + stack, ret 0x1C (aligned frame).
-// 0x00183140 FxGlassSpray183140 (corona.h): kind=ECX, tbl=EAX, six stack dwords, ret 0x1C.
-// 0x00187E40 SFxHitCar::Func_187E40 (corona.h): this=EAX, two stack dwords, ret 8.
+// 0x00183140 SpawnParticlesAlongLine (corona.h): kind=ECX, tbl=EAX, six stack dwords, ret 0x1C.
+// 0x00187E40 SFxHitCar::SpawnBodyScrapeSparks (corona.h): this=EAX, two stack dwords, ret 8.
 
 #endif

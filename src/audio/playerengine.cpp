@@ -54,7 +54,7 @@ extern const CgsID g_engineSoundIds[39] = {              // 0x0039BBF8
     0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
 };
-const CgsID kEngineSoundId = 0x711E55A786FFF9C0ui64;  // the engine sound in the generic bank, 0x0039BD30
+const CgsID kGearSound = 0x711E55A786FFF9C0ui64;  // the engine sound in the generic bank, 0x0039BD30
 const float krEngineMixFrontLeft  = 1.0f;
 const float krEngineMixFrontRight = 1.0f;
 const float krEngineMixCentre     = 0.0f;
@@ -116,9 +116,9 @@ bool CVehicleAudio::Init(CgsID id, int c)
         if (ok) {
             ok = m_decel.Init(m_slot->m_bank->m_name);
             CBankHandle *bank = m_slot->m_bank;
-            m_sound18C = FindBankSound(bank, &kEngineSoundId, 0);
+            m_sound18C = FindBankSound(bank, &kGearSound, 0);
             if (!m_sound18C)
-                m_sound18C = g_soundMgr.m_banks.FindSound(&kEngineSoundId, 0);
+                m_sound18C = g_soundMgr.m_banks.FindSound(&kGearSound, 0);
         }
     }
     m_prevGear = 0;

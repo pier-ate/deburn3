@@ -1,4 +1,4 @@
-// Stand-ins for src/frontend/widgets/resultheading.cpp's Func_C4170 (own file: hud/hudwidget.h's
+// Stand-ins for src/frontend/widgets/resultheading.cpp's Prepare (own file: hud/hudwidget.h's
 // CFont clashes with render/eatrax.h that widget_standins.h pulls in).
 #include "frontend/loadscreen.h"
 #include "frontend/feicons.h"

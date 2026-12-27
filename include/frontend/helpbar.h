@@ -19,7 +19,7 @@ public:
     void Slot0(int arg);                // 0xCA8F0
     void Release();                     // 0xCAD90
     bool Func_C9F50();                  // 0xC9F50 (this=ECX)
-    void Func_CA700(int pos, bool last);  // 0xCA700 (this on the stack, ret 0xC)
+    void SetAmount(int pos, bool last);  // 0xCA700 (this on the stack, ret 0xC)
     void SetText(const unsigned short *text, bool a, bool b, float width);   // 0xCAD00 (this EDI, width XMM0, ret 0xC)
     // 0xCA090 (this=EAX, help=EBX, width=XMM0, `a` and `b` on the stack, ret 8): lays out a help box.
     bool SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b);

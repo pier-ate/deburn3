@@ -2,7 +2,7 @@
 // the text formatters, the pause-widget calls and the globals it reads. Conventions from the game's callees:
 // Func_141F90 this=ESI ret 8; PlayCashBonus/PlayCount/PlayHBreak this=ESI; PlayCBreak/PlayMulti/PlayNMulti/
 // PlaySteal this=EAX; PlayMedal medal=EAX ding=CL this=ESI; FormatMoney out=EAX value=EDX;
-// FormatWithText text=EAX fmt=ECX dst on the stack (caller-pop); Func_CA700 this/pos/last on the stack (ret 0xC);
+// FormatWithText text=EAX fmt=ECX dst on the stack (caller-pop); SetAmount this/pos/last on the stack (ret 0xC);
 // SwapAmounts this=EAX; Is390 this=EAX.
 #include "core/inobject.h"
 #include "frontend/fetally.h"
@@ -107,7 +107,7 @@ void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text)
 }
 
 // The real 0xCA700 realigns (`and esp,-16`, CVec4 locals): a dead CVec4 gives the stand-in the same class.
-void CB3HelpBarComponent::Func_CA700(int pos, bool last)
+void CB3HelpBarComponent::SetAmount(int pos, bool last)
 {
     CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(last);
     CONV_ALIGN16_OBJ();

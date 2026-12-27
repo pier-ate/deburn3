@@ -104,13 +104,13 @@ public:
     void AdvanceMode();                 // 0x6ADB0 (this=ESI)
     unsigned __int64 StatusMaskA(CFlowModeView *mode);  // 0x6B240 (this=EAX, mode=ESI; returns EDX:EAX)
     unsigned __int64 StatusMaskB(CFlowModeView *mode);  // 0x6B2D0 (this=EAX, mode=ESI; returns EDX:EAX)
-    void Func_6A130(CB3PostEventPage *screen, int value);  // 0x6A130 (this on the stack, ret 0xC)
+    void AddRaceTimesToSecondResultsPage(CB3PostEventPage *screen, int value);  // 0x6A130 (this on the stack, ret 0xC)
     void Enter0();                      // 0x6AAC0 (this=EDI)
     void Enter1();                      // 0x6AC10 (this=EDI)
     void OnButton(int button);          // 0x6AF90 (button=EAX, this=ECX)
     void Func_6A970();                  // 0x6A970 (this=EBX)
     void Func_6AE80(int a);             // 0x6AE80 (a=EAX, this=ECX)
-    void Func_6A480(void *screen, bool flag);   // 0x6A480 (this on the stack, ret 0xC)
+    void AddRaceTimes(void *screen, bool flag);   // 0x6A480 (this on the stack, ret 0xC)
 
     int   m_mode;                       // +0x18 0 / 1 (online step), 2 / 3 after AdvanceMode
     float m_timer;                      // +0x1C seconds in the current step

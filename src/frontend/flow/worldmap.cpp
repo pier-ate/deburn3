@@ -109,7 +109,7 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
     case STATEMSG_NOTIFY:
         switch (b) {
         case 2:
-            g_screenMgr.m_s0CE0.Func_74940(*(int *)g_fe5501F4_, *(bool *)g_fe550886_ ? 2 : 4, 2);
+            g_screenMgr.m_s0CE0.Prepare(*(int *)g_fe5501F4_, *(bool *)g_fe550886_ ? 2 : 4, 2);
             return;
         case 0: {
             // result 0: the picked event
@@ -172,7 +172,7 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
             }
         }
         case 3:
-            g_menuFlow.SetState(kState_0C0, 0);
+            g_menuFlow.SetState(kMenuStateMainMenu, 0);
             return;
         case 0x49:
             *(int *)(self + 0x18) = SCR_(int, 4);
@@ -195,21 +195,21 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
                 mode = 2;
             else
                 mode = 4;
-            g_screenMgr.m_s0CE0.Func_74940(ER_(int, 0xE0), mode, 2);
+            g_screenMgr.m_s0CE0.Prepare(ER_(int, 0xE0), mode, 2);
             return;
         }
         int sel = ER_(int, 0xE0);
         if (b == (int)((char *)&g_menuFlow + 0x260) && !Func_1E5C0(profile, sel)) {
-            g_screenMgr.m_s0CE0.Func_74940(sel, 1, 0);
+            g_screenMgr.m_s0CE0.Prepare(sel, 1, 0);
         } else if (b == (int)((char *)&g_menuFlow + 0x138)) {
             if (*(int *)(self + 0x1C) != *(int *)g_fe44CFC0_) {
                 sel = 0;
                 *(int *)(self + 0x18) = 0;
                 ER_(int, 0xE0) = 0;
             }
-            g_screenMgr.m_s0CE0.Func_74940(sel, *(int *)(self + 0x18), 2);
+            g_screenMgr.m_s0CE0.Prepare(sel, *(int *)(self + 0x18), 2);
         } else {
-            g_screenMgr.m_s0CE0.Func_74940(sel, 0, 0);
+            g_screenMgr.m_s0CE0.Prepare(sel, 0, 0);
         }
         return;
     }
