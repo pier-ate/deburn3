@@ -73,18 +73,11 @@ typedef struct RwaWaveSourceParams {
     RwaNodeParams     node;             /* +0x00 */
     RwaSubstream     *substream;        /* +0x1C, what will be played */
     RwaNodeAllocator *allocator;        /* +0x20 */
-    RwUInt32          pad24[2];         /* +0x24 */
+    RwaNodeCallBack   voiceEnded;       /* +0x24, W the engine (0x2014A0); nothing in rwawavesource.c reads it */
     RwLinkList       *group;            /* +0x2C, must be given */
     RwBool            waveFlag40;       /* +0x30, becomes flag 0x40 of the waves */
     RwBool            positional;       /* +0x34 */
 } RwaWaveSourceParams;                  /* 0x38 */
-
-/* the value of rwaUUIDWaveSourceGetVoice */
-typedef struct RwaWaveSourceGetVoiceParams {
-    RwaVoice *voice;                    /* +0x00, the result */
-    RwUInt32  pad04;                    /* +0x04 */
-    RwUInt32  channel;                  /* +0x08 */
-} RwaWaveSourceGetVoiceParams;          /* 0x0C */
 
 /* what the waves can be; the platform fills in the formats */
 // GLOBAL: 0x003C202C

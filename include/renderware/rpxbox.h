@@ -90,8 +90,15 @@ void _rxXbResEntryDestroyNotify(RwResEntry *repEntry);
 RxXboxResEntry *_rxXbInstance(void *object, void *owner, RwResEntry **ownerRef, RpMeshHeader *mesh, RwInt32 numVertices,
                               RxXboxAllInOneInstanceCallBack instance, RwBool ownMemory);
 
+// EXTERN: 0x001F3D30
+RxNodeDefinition *RxNodeDefinitionGetXboxWorldSectorAllInOne(void);
+// EXTERN: 0x001F4A40
+RxNodeDefinition *RxNodeDefinitionGetXboxAtomicAllInOne(void);
+
 /* ---- the rest of xbvtxfmt.c --------------------------------------------------------------------------------------- */
 
+// EXTERN: 0x001F3870
+RwBool _rpXbVertexFormatPluginAttach(void);
 // EXTERN: 0x001F16A0
 RwInt32 _rpXbVertexComponentSize(RwUInt32 component, RwInt32 number);
 /* three floats each; the bytes one vertex takes */
@@ -131,6 +138,10 @@ void _rwXbLightsEnable(RwInt32 numLights, RwBool enable);
 
 /* GLOBAL: 0x0041B3E8 */
 extern RwInt32 _rpXbMaterialPixelShaderOffset;
+// EXTERN: 0x001F3A60
+RwBool _rpXbPixelShaderPluginAttach(void);
+// EXTERN: 0x001F3940
+void _rpXbPixelShaderClose(void);
 // EXTERN: 0x001F5190
 void _rxXbDefaultRender(RxXboxResEntryHeader *header, void *object, RwUInt8 type, RwUInt32 flags);
 

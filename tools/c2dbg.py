@@ -26,6 +26,14 @@ IAT = ((0x10866154, 0x200), (0x1086607C, 0x100), (0x1086611C, 0x100), (0x108660E
 TEXT_END = 0x166000
 
 
+def same_name(want, name):
+    """is `name`, a decorated name read from the compiler, the function `want`? C names (_f) are compared as a whole, or a trace of _f would
+    take _fReal when that is compiled first (rwaK); of C++ names any part will do"""
+    if want.startswith("_"):
+        return name == want or name.startswith(want + "@")
+    return want in name
+
+
 class StartupInfo(C.Structure):
     _fields_ = [("cb", W.DWORD), ("a", W.LPWSTR), ("b", W.LPWSTR), ("c", W.LPWSTR), ("d", W.DWORD * 8), ("w", W.WORD),
                 ("r", W.WORD), ("p", C.c_void_p), ("i", W.HANDLE), ("o", W.HANDLE), ("e", W.HANDLE)]

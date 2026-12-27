@@ -189,8 +189,8 @@ void _rwaWaveFormatFromRange(const RwaWaveFormatRange *range, RwaWaveFormat *for
     format->codec = range->codec;
     format->numChannels = range->numChannels;
     format->flags = 0;
-    if (range->flags & rwaWAVEFORMATFLAG1) {
-        format->flags = rwaWAVEFORMATFLAG1;
+    if (range->flags & rwaWAVEFORMATFLAGUNSIGNED) {
+        format->flags = rwaWAVEFORMATFLAGUNSIGNED;
     }
     if (range->flags & rwaWAVEFORMATFLAG4) {
         format->flags |= rwaWAVEFORMATFLAG4;
@@ -202,7 +202,7 @@ RwBool RwaWaveFormatIsSame(const RwaWaveFormatRange *range, const RwaWaveFormat 
 {
     if (format->numChannels == range->numChannels && format->bitDepth == range->bitDepth
         && format->sampleRate >= range->minSampleRate && format->sampleRate <= range->maxSampleRate
-        && RwaUUIDCompare(format->codec, range->codec) == 0 && !((range->flags ^ format->flags) & rwaWAVEFORMATFLAG1)) {
+        && RwaUUIDCompare(format->codec, range->codec) == 0 && !((range->flags ^ format->flags) & rwaWAVEFORMATFLAGUNSIGNED)) {
         return TRUE;
     }
     return FALSE;

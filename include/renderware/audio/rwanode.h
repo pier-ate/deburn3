@@ -98,8 +98,7 @@ typedef enum RwaNodeState {
 
 typedef struct RwaNodeData {
     RwaImplementation *implementation;  /* +0x00, of the node interface; W _rwaNodeConstruct */
-    RwUInt32           pad04;           /* +0x04, W 0 */
-    RwUInt32           pad08;           /* +0x08, W 0 */
+    RwLLLink           link;            /* +0x04, in a list of the engine that made the node; W 0 */
     RwInt32            numInputs;       /* +0x0C, 1 if the parameter is negative; meaning not checked */
     RwaNodeOutput      output;          /* +0x10 */
     RwInt32            numOutputs;      /* +0x1C, the same */
@@ -134,7 +133,8 @@ typedef struct RwaNodeParams {
 #define rwaNODEGETSTATE  0
 #define rwaNODEGETOUTPUT 1
 
-/* what a node class takes (RwaClass.pinTable); only the two formats members have been seen in use (0x1FF7D0) */
+/* what a node class takes (RwaClass.pinTable). The last two members mean something else for a source (kind 3): the formats it gives
+   (const RwaWaveFormatRange **) and their number; the engine compares those in 0x2006E0 */
 struct RwaWaveFormatRange;
 typedef struct RwaNodePins {
     RwUInt32                        kind;       /* +0x00, 1: formats, 3 (the stream source): names of file types */
@@ -143,8 +143,8 @@ typedef struct RwaNodePins {
         RwChar                    **fileTypes;
     } list;                                     /* +0x04 */
     RwUInt32                        numFormats; /* +0x08 */
-    RwUInt32                        pad0C;      /* +0x0C, 0x20 and 0 */
-    RwUInt32                        pad10;      /* +0x10 */
+    RwUInt32                        rateBits;   /* +0x0C, how exactly the class can set a voice's sample rate, 32 for the wave source; 0: not at all */
+    RwUInt32                        cost;       /* +0x10, of a converter: the engine tries the cheapest first (0x2011B0) */
 } RwaNodePins;                                  /* 0x14 */
 
 /* where a node's own memory comes from; the nodes that need more than their private data have a pointer to one in the parameters */
@@ -190,6 +190,12 @@ extern const RwUUID rwaUUIDWaveSourceGetVolume;
 extern const RwUUID rwaUUIDWaveSourceGetVoice;          /* RwaWaveSourceVoice */
 // GLOBAL: 0x0036E9B8
 extern const RwUUID rwaUUIDWaveSourceGetPosition;       /* RwaBufferPosition */
+
+/* the value of rwaUUIDStreamSourceSetPosition */
+typedef struct RwaStreamSourceSeek {
+    RwaBufferPosition *position;        /* +0x00 */
+    RwBool             flush;           /* +0x04, throw away what has been read */
+} RwaStreamSourceSeek;                  /* 0x08 */
 
 /* rows of the two interfaces; the node's own follow */
 #define rwaSTREAMSOURCESETPOSITION  0
@@ -276,6 +282,21 @@ RwUInt32       _rwaNodeGetStateWord(const RwaObject *object);
 /* node's output := target's */
 // EXTERN: 0x00202380
 void          *_rwaNodeConnect(RwaNode *node, void *data, RwaNode *target, void *targetData);
+
+/* the classes of nodes that have no header of their own */
+// EXTERN: 0x002086D0
+RwBool         _rwaMixerClassClose(void);
+// EXTERN: 0x00208E40
+RwaClass      *_rwaMixerClassOpen(void);
+// EXTERN: 0x00208F00
+RwBool         _rwaStreamSourceClassClose(void);
+// EXTERN: 0x00209910
+RwaClass      *_rwaStreamSourceClassOpen(void);
+/* xbox/rwawmasource.c */
+// EXTERN: 0x0020E4B0
+RwBool         _rwaWmaSourceClassClose(void);
+// EXTERN: 0x0020F8D0
+RwaClass      *_rwaWmaSourceClassOpen(void);
 
 // EXTERN: 0x002099E0
 RwaInterface  *_rwaNodeInterfaceOpen(void);

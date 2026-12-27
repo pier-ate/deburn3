@@ -247,9 +247,9 @@ typedef struct RwaFileStream {
     RwaStreamSegment     *nextSegment;  /* +0x154 (0x1B0) */
     RwUInt8              *memory;       /* +0x158, the buffers */
     RwaFileStreamEntry   *entries;      /* +0x15C (0x1B8), a ring; the names of the indices are guesses: */
-    RwUInt32              pad160;       /* +0x160, the next buffer to be asked for */
+    RwUInt32              nextAsked;    /* +0x160, the next buffer to be asked for */
     volatile RwUInt32     current;      /* +0x164 (0x1C0), the next that the file fills */
-    volatile RwUInt32     pad168;       /* +0x168, the oldest that is not free */
+    volatile RwUInt32     oldestUsed;   /* +0x168, the oldest that is not free */
     volatile RwUInt32     nextGiven;    /* +0x16C, the next to be given on */
     volatile RwUInt32     nextCopied;   /* +0x170, the next to be copied to the second ring */
     RwUInt32              memorySize;   /* +0x174, bytes of the buffers */
@@ -538,10 +538,10 @@ typedef struct RwaStreamSubstreamInfo {
     RwUInt32 numChannels;               /* +0x0C, 1 if they are not apart; 0 = there is no such substream */
 } RwaStreamSubstreamInfo;               /* 0x10 */
 
-/* what RwaWaveSourceGetVoiceParams (rwawavesource.h) is, with the member that the engine reads */
+/* the value of rwaUUIDWaveSourceGetVoice too: the engine hands it on to the wave source of the substream */
 typedef struct RwaStreamGetVoiceParams {
     struct RwaVoice *voice;             /* +0x00, the result */
-    RwUInt32         substream;         /* +0x04 */
+    RwUInt32         substream;         /* +0x04, for the engine; the wave source does not read it */
     RwUInt32         channel;           /* +0x08 */
 } RwaStreamGetVoiceParams;              /* 0x0C */
 

@@ -106,6 +106,8 @@ typedef struct RwXbRasterExt {
 extern RwInt32 _RwXbRasterExtOffset;
 #define RWXBRASTEREXT(raster) RWPLUGINOFFSET(RwXbRasterExt, raster, _RwXbRasterExtOffset)
 
+/* the number of the highest bit, -1 for 0 (xbconvrt.c) */
+RwInt32  _rwXbFindHighestBit(RwInt32 value);
 RwBool   _rwXbRasterSetFormat(RwRaster *raster, RwInt32 flags);
 RwBool   _rwXbRasterCreateTexture(RwRaster *raster, D3DFORMAT format, RwInt32 numLevels);
 RwBool   _rwXbRasterCreateCubeTexture(RwRaster *raster, D3DFORMAT format, RwInt32 numLevels);

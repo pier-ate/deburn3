@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include "renderware/audio/rwavoice.h"
 #include "renderware/audio/rwauuid.h"
+#include "renderware/audio/rwaxboxwave.h"
 
 /* what RwaPhysListener has behind its RwaObject; the device reads it through the object's data pointer */
 typedef struct PhysListenerData {
@@ -23,10 +24,6 @@ typedef struct PhysListenerData {
 #define physLISTENERDIRTYROLLOFF  0x10
 #define physLISTENERDIRTYDOPPLER  0x20
 #define physLISTENERDIRTYDISTANCE 0x40
-
-/* gives the wave dictionaries of the Xbox's wave class up (xbox/rwaxboxwave.c) */
-// EXTERN: 0x0020E430
-void _rwaXboxWaveClassRelease(void);
 
 const RwUUID rwaUUIDXboxDeviceClass = {0xAB00FC8E, 0x4570, 0x429A, {0xA5, 0x89, 0x28, 0x6D, 0xF1, 0x94, 0x55, 0x89}};
 

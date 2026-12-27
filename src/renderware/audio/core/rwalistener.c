@@ -15,6 +15,8 @@ static void *ListenerSetAt(RwaObject *object, RwInt32 index, void *value);
 static void *ListenerGetMatrix(RwaObject *object, RwInt32 index, void *value);
 static void *ListenerGetRight(RwaObject *object, RwInt32 index, void *value);
 
+const RwUUID rwaUUIDListenerClass = {0x4BDAF3F2, 0x6013, 0x4412, {0xAA, 0x50, 0x16, 0xD0, 0xF6, 0xDF, 0xC7, 0xBB}};
+
 // GLOBAL: 0x003C1158
 static RwaAttribute listenerSetTable[] = {
     {{&rwaUUIDListenerSetPosition, NULL, 0}, {&rwaUUIDTypeV3d, TRUE}, ListenerSetPosition},

@@ -23,6 +23,11 @@ static void *PhysListenerSetDistanceFactor(RwaObject *object, RwInt32 index, voi
 static void *PhysListenerGetDistanceFactor(RwaObject *object, RwInt32 index, void *value);
 static void *PhysListenerSetRolloffFactor(RwaObject *object, RwInt32 index, void *value);
 
+const RwUUID rwaUUIDPhysListenerClass = {0x5F84D81F, 0x02EF, 0x4B39, {0x92, 0x3D, 0x7C, 0x9D, 0x4E, 0xB2, 0x29, 0x23}};
+/* pi / 2 (guess: the audio library's pi and angles are constants like this one in rwavoice.c too); no code reads it */
+// GLOBAL: 0x0036DBBC
+static const RwReal halfPi = 1.57079633f;
+
 // GLOBAL: 0x003C1268
 static RwaAttribute physListenerSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDPhysListenerSetPosition, rwaUUIDTypeV3d, PhysListenerSetPosition),

@@ -43,8 +43,8 @@ RwaObject *_rwaNodeConstruct(RwaObject *object, RwaObject *parent, void *params,
     node->state = rwaNODESTATEIDLE;
     node->implementation = RwaImplementationCreate(RwaInterfaceFind(&rwaUUIDNodeInterface), object->cls, nodeParams->mallocFn,
                                                    nodeParams->hint);
-    node->pad04 = 0;
-    node->pad08 = 0;
+    node->link.next = NULL;
+    node->link.prev = NULL;
     return object;
 }
 

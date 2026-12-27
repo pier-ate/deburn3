@@ -14,14 +14,7 @@
 
 typedef RwBool (*ClassCloseFn)(void);
 
-/* other files' functions that no header declares yet */
-// EXTERN: 0x001FD2C0
-RwBool _rwaInterfaceModuleOpen(void);
-// EXTERN: 0x001FD710
-void   _rwaInterfaceModuleClose(void);
-/* FALSE if one of them gives NULL; those before it are not closed */
-// EXTERN: 0x001FD300
-RwBool _rwaInterfaceOpenAll(const RwaOpenFn *functions, RwUInt32 num);
+/* also in rwawavesource.h, which needs the Xbox's headers */
 // EXTERN: 0x001FEEB0
 void   _rwaWaveQueueSetSilenceSize(RwUInt32 size);
 

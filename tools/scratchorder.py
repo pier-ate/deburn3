@@ -54,7 +54,7 @@ def trace(cmd, want, limit=170):
 
     def name(d, x):
         n = d.cstr(d.u32(d.u32(x.Eax) + 4))
-        st["on"] = want in n and "picks" not in got
+        st["on"] = c2dbg.same_name(want, n) and "picks" not in got
         if st["on"]:
             got.update(name=n, line=d.u32(x.Eax + 0x38), picks=list(buf), emit=[])
 

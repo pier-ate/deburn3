@@ -10,6 +10,7 @@
 #include "renderware/audio/rwanode.h"
 #include "renderware/audio/rwasoundheap.h"
 #include "renderware/audio/rwavoice.h"
+#include "renderware/audio/rwaxboxwave.h"
 
 #define UNITSIZE 144                        /* four blocks of Xbox ADPCM */
 
@@ -102,9 +103,9 @@ static RwaWave *XboxWaveCreate(RwaWave *wave, void *params)
         _rwaSoundHeap.unitSize = UNITSIZE;
     }
     if (!RwaUUIDCompare(format->codec, &rwaUUIDCodecPCM)) {
-        wave->pad48 = format->dataSize;
+        wave->pcmSize = format->dataSize;
     } else if (!RwaUUIDCompare(format->codec, &rwaUUIDCodecXboxADPCM)) {
-        wave->pad48 = format->dataSize * 7 / 2;
+        wave->pcmSize = format->dataSize * 7 / 2;
     } else {
         return NULL;
     }

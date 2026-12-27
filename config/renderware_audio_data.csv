@@ -1,107 +1,121 @@
 file,section,first,last,count,note
-audio/core/rwacore.c,.bss,0x0041B40C,0x0041B420,5,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwacore.c,.data,0x003C1070,0x003C1108,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaobject.c,.bss,0x0041B424,0x0041B480,7,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaobject.c,.data,0x003C084C,0x003C084C,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwawavedict.c,.bss,0x0041B484,0x0041B4C8,7,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwawavedict.c,.data,0x003C114C,0x003C1150,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwawavedict.c,.rdata,0x0036DB48,0x0036DB48,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwawavedict.c,common,0x00764140,0x0076416C,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwalistener.c,.bss,0x0041B4D0,0x0041B54C,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwalistener.c,.data,0x003C1158,0x003C11D0,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwalistener.c,.rdata,0x0036DB9C,0x0036DB9C,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwalistenmgr.c,.bss,0x0041B550,0x0041B560,5,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwalistenmgr.c,.data,0x003C1260,0x003C1260,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaphyslistener.c,.bss,0x0041B568,0x0041B5E4,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaphyslistener.c,.data,0x003C1268,0x003C1328,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaphyslistener.c,.rdata,0x0036DBAC,0x0036DBC4,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaclass.c,.bss,0x0041B5E8,0x0041B6BC,7,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaclass.c,.data,0x003C0849,0x003C113C,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwastream.c,.bss,0x0041B6C0,0x0041B6E0,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwastream.c,.data,0x003C1400,0x003C1490,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwastream.c,.rdata,0x0036DBC8,0x0036DBC8,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwastream.c,common,0x0076411C,0x00764130,5,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwawaveformat.c,.bss,0x0041B744,0x0041B768,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwawaveformat.c,.data,0x003C1584,0x003C1584,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwawaveformat.c,.rdata,0x0036DBF8,0x0036DC88,6,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwawave.c,.bss,0x0041B76C,0x0041B798,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwasound.c,.bss,0x0041B7A0,0x0041B81C,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwasound.c,.data,0x003C15B8,0x003C1750,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwasound.c,.rdata,0x0036DC8C,0x0036DC8C,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaobjectref.c,.bss,0x0041B820,0x0041B84C,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwasoundmgr.c,.bss,0x0041B850,0x0041B884,13,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwanullwave.c,.bss,0x0041B888,0x0041B888,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwanullwave.c,.rdata,0x0036DC9C,0x0036DC9C,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaif3dvoice.c,.bss,0x0041B8E4,0x0041B8E4,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaif3dvoice.c,.data,0x003C1900,0x003C1A30,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaifvoice.c,.bss,0x0041B90C,0x0041B90C,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaifvoice.c,.data,0x003C1B70,0x003C1C28,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaifvoice.c,.rdata,0x0036DD7C,0x0036DD7C,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaifdevice.c,.bss,0x0041B934,0x0041B934,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaifdevice.c,.data,0x003C1CF0,0x003C1D68,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwatimer.c,.bss,0x0041B960,0x0041B960,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwafile.c,.bss,0x0041B968,0x0041C18C,11,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwafile.c,.rdata,0x0036DF7C,0x0036DF7C,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwainterface.c,.bss,0x0041C190,0x0041C1BC,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwatype.c,.bss,0x0041C4B0,0x0041C528,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwatype.c,.data,0x003C1E18,0x003C1E48,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwalist.c,.bss,0x0041C52C,0x0041C52C,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwalist.c,common,0x007640E0,0x007640E0,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaid.c,.bss,0x0041C530,0x0041C554,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaheap.c,.bss,0x0041C558,0x0041C584,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwafreelist.c,.bss,0x0041C588,0x0041C5B8,5,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwamemory.c,common,0x007593D4,0x007593E0,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwawavequeue.c,.bss,0x0041C5C0,0x0041C5C4,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwalength.c,.data,0x003C2040,0x003C2040,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaiflistener.c,.bss,0x0041C5D0,0x0041C5D0,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaiflistener.c,.data,0x003C2640,0x003C26A8,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaiflistener.c,.rdata,0x0036E0B0,0x0036E0B0,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaifphyslistener.c,.bss,0x0041C5F8,0x0041C5F8,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaifphyslistener.c,.data,0x003C2720,0x003C27C0,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/core/rwaifphyslistener.c,.rdata,0x0036E170,0x0036E170,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifstream.c,.bss,0x0041C620,0x0041C620,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifstream.c,.data,0x003C2878,0x003C28F0,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwastreameng.c,.rdata,0x0036E928,0x0036E928,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwastreamhdr.c,common,0x0075E0C0,0x007670C8,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwafilestream.c,.rdata,0x0036E3A0,0x0036E3A8,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwafilestream.c,common,0x007593B4,0x007593BC,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/convert/rwaconvert.c,.bss,0x0041C648,0x0041C7C4,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/convert/rwaconvert.c,.data,0x003C2B30,0x003C2B30,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/convert/rwacodecs.c,.data,0x003C29C8,0x003C2A78,8,addresses the file's code refers to; the object may begin earlier and end later
-audio/convert/rwacodecs.c,.rdata,0x0036E82C,0x0036E844,7,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifsound.c,.bss,0x0041C7C8,0x0041C7C8,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifsound.c,.data,0x003C2CC8,0x003C2E20,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifsound.c,.rdata,0x0036E848,0x0036E848,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwawavesource.c,.bss,0x0041C7F0,0x0041C854,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwawavesource.c,.data,0x003C202C,0x003C3000,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwamixer.c,.bss,0x0041C870,0x0041C8D4,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwamixer.c,.data,0x003C3090,0x003C30D8,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifstreamsource.c,.bss,0x0041C8EC,0x0041C8EC,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifstreamsource.c,.data,0x003C3108,0x003C3170,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwastreamsource.c,.bss,0x0041C918,0x0041C98C,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwastreamsource.c,.data,0x003C31D8,0x003C32CC,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifwavesource.c,.bss,0x0041C9BC,0x0041C9BC,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifwavesource.c,.data,0x003C3370,0x003C33D8,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifnode.c,.bss,0x0041C9E4,0x0041C9E4,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/stream/rwaifnode.c,.data,0x003C3450,0x003C348C,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwadevice.c,.bss,0x0041CA10,0x0041CA8C,4,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwadevice.c,.data,0x003C34B8,0x003C3758,7,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwadevice.c,.rdata,0x0036EA38,0x0036EA38,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaplatform.c,.data,0x003C381C,0x003C3868,6,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwavoice.c,.bss,0x0041CA90,0x0041CB10,5,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwavoice.c,.data,0x003C3678,0x003C3D88,18,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwavoice.c,.rdata,0x0036EA5C,0x0036EBCC,30,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaxboxwave.c,.bss,0x0041CB18,0x0041CB78,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaxboxwave.c,.data,0x003C3DA4,0x003C3DA4,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaxboxwave.c,common,0x00764180,0x0076B334,6,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaifxboxdevice.c,.bss,0x0041CB80,0x0041CB80,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaifxboxdevice.c,.data,0x003C3DC8,0x003C3E58,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaifxboxdevice.c,.rdata,0x0036EC14,0x0036EC14,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwawmasource.c,.bss,0x0041B740,0x0041CC50,11,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwawmasource.c,.data,0x003C3EE8,0x003C3FE4,3,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwawmasource.c,.rdata,0x0036EC58,0x0036EC58,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaifxboxvoice.c,.bss,0x0041CC54,0x0041CC54,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaifxboxvoice.c,.data,0x003C3FF8,0x003C4200,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaifxboxvoice.c,.rdata,0x0036EC68,0x0036EC68,1,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwaeffectparam.c,.bss,0x004205E0,0x004205E4,2,addresses the file's code refers to; the object may begin earlier and end later
-audio/xbox/rwasoundheap.c,.bss,0x004205E8,0x004205E8,1,addresses the file's code refers to; the object may begin earlier and end later
+audio/convert/rwaconvert.c,.bss,0x0041C648,0x0041C7C7,2,"the object's section, first to last byte"
+audio/convert/rwaconvert.c,.data,0x003C29C8,0x003C2CC7,6,"the object's section, first to last byte"
+audio/convert/rwaconvert.c,.rdata,0x0036E3AC,0x0036E847,85,"the object's section, first to last byte"
+audio/core/rwaclass.c,.bss,0x0041B5E8,0x0041B6BF,7,"the object's section, first to last byte"
+audio/core/rwaclass.c,common,0x00764134,0x00764137,1,public variables without a start value that this file names; other files' stand between them
+audio/core/rwacore.c,.bss,0x0041B404,0x0041B423,8,"the object's section, first to last byte"
+audio/core/rwacore.c,.data,0x003C1070,0x003C113B,8,"the object's section, first to last byte"
+audio/core/rwacore.c,common,0x00764170,0x00764173,1,public variables without a start value that this file names; other files' stand between them
+audio/core/rwafile.c,.bss,0x0041B968,0x0041C18F,1,"the object's section, first to last byte"
+audio/core/rwafile.c,.rdata,0x0036DF7C,0x0036DF9C,1,"the object's section, first to last byte"
+audio/core/rwafreelist.c,.bss,0x0041C588,0x0041C5BB,4,"the object's section, first to last byte"
+audio/core/rwaheap.c,.bss,0x0041C558,0x0041C587,3,"the object's section, first to last byte"
+audio/core/rwaid.c,.bss,0x0041C530,0x0041C557,2,"the object's section, first to last byte"
+audio/core/rwaif3dvoice.c,.bss,0x0041B8E4,0x0041B90B,1,"the object's section, first to last byte"
+audio/core/rwaif3dvoice.c,.data,0x003C1900,0x003C1B6F,2,"the object's section, first to last byte"
+audio/core/rwaif3dvoice.c,.rdata,0x0036DCAC,0x0036DD7B,13,"the object's section, first to last byte"
+audio/core/rwaifdevice.c,.bss,0x0041B934,0x0041B95B,1,"the object's section, first to last byte"
+audio/core/rwaifdevice.c,.data,0x003C1CF0,0x003C1DCB,2,"the object's section, first to last byte"
+audio/core/rwaifdevice.c,.rdata,0x0036DEBC,0x0036DF7B,12,"the object's section, first to last byte"
+audio/core/rwaiflistener.c,.bss,0x0041C5D0,0x0041C5F7,1,"the object's section, first to last byte"
+audio/core/rwaiflistener.c,.data,0x003C2640,0x003C271F,2,"the object's section, first to last byte"
+audio/core/rwaiflistener.c,.rdata,0x0036E0B0,0x0036E16F,12,"the object's section, first to last byte"
+audio/core/rwaifphyslistener.c,.bss,0x0041C5F8,0x0041C61F,1,"the object's section, first to last byte"
+audio/core/rwaifphyslistener.c,.data,0x003C2720,0x003C2873,2,"the object's section, first to last byte"
+audio/core/rwaifphyslistener.c,.rdata,0x0036E170,0x0036E28F,18,"the object's section, first to last byte"
+audio/core/rwaifvoice.c,.bss,0x0041B90C,0x0041B933,1,"the object's section, first to last byte"
+audio/core/rwaifvoice.c,.data,0x003C1B70,0x003C1CEF,2,"the object's section, first to last byte"
+audio/core/rwaifvoice.c,.rdata,0x0036DD7C,0x0036DEBB,20,"the object's section, first to last byte"
+audio/core/rwainterface.c,.bss,0x0041C190,0x0041C1BF,3,"the object's section, first to last byte"
+audio/core/rwalength.c,.data,0x003C2040,0x003C223F,1,"the object's section, first to last byte"
+audio/core/rwalist.c,.bss,0x0041C52C,0x0041C52F,1,"the object's section, first to last byte"
+audio/core/rwalist.c,common,0x007640E0,0x00764103,1,public variables without a start value that this file names; other files' stand between them
+audio/core/rwalistener.c,.bss,0x0041B4D0,0x0041B54F,4,"the object's section, first to last byte"
+audio/core/rwalistener.c,.data,0x003C1158,0x003C125F,2,"the object's section, first to last byte"
+audio/core/rwalistener.c,.rdata,0x0036DB9C,0x0036DBAB,1,"the object's section, first to last byte"
+audio/core/rwalistenmgr.c,.bss,0x0041B550,0x0041B563,4,"the object's section, first to last byte"
+audio/core/rwalistenmgr.c,.data,0x003C1260,0x003C1263,1,"the object's section, first to last byte"
+audio/core/rwamemory.c,common,0x007593D4,0x007593E3,4,public variables without a start value that this file names; other files' stand between them
+audio/core/rwanullwave.c,.bss,0x0041B888,0x0041B8E3,1,"the object's section, first to last byte"
+audio/core/rwanullwave.c,.rdata,0x0036DC9C,0x0036DCAB,1,"the object's section, first to last byte"
+audio/core/rwaobject.c,.bss,0x0041B424,0x0041B483,6,"the object's section, first to last byte"
+audio/core/rwaobject.c,.data,0x003C113C,0x003C114B,1,"the object's section, first to last byte"
+audio/core/rwaobjectref.c,.bss,0x0041B820,0x0041B84F,3,"the object's section, first to last byte"
+audio/core/rwaphyslistener.c,.bss,0x0041B568,0x0041B5E7,4,"the object's section, first to last byte"
+audio/core/rwaphyslistener.c,.data,0x003C1268,0x003C13FF,2,"the object's section, first to last byte"
+audio/core/rwaphyslistener.c,.rdata,0x0036DBAC,0x0036DBC7,4,"the object's section, first to last byte"
+audio/core/rwasound.c,.bss,0x0041B7A0,0x0041B81F,4,"the object's section, first to last byte"
+audio/core/rwasound.c,.data,0x003C15B8,0x003C18FF,2,"the object's section, first to last byte"
+audio/core/rwasound.c,.rdata,0x0036DC8C,0x0036DC9B,1,"the object's section, first to last byte"
+audio/core/rwasoundmgr.c,.bss,0x0041B850,0x0041B887,12,"the object's section, first to last byte"
+audio/core/rwatimer.c,.bss,0x0041B960,0x0041B967,1,"the object's section, first to last byte"
+audio/core/rwatype.c,.bss,0x0041C1C0,0x0041C52B,15,"the object's section, first to last byte"
+audio/core/rwatype.c,.data,0x003C1DD0,0x003C2027,12,"the object's section, first to last byte"
+audio/core/rwatype.c,.rdata,0x0036DFA0,0x0036E0AF,17,"the object's section, first to last byte"
+audio/core/rwatype.c,common,0x00764110,0x0076411B,1,public variables without a start value that this file names; other files' stand between them
+audio/core/rwawave.c,.bss,0x0041B76C,0x0041B79B,4,"the object's section, first to last byte"
+audio/core/rwawavedict.c,.bss,0x0041B484,0x0041B4CB,7,"the object's section, first to last byte"
+audio/core/rwawavedict.c,.data,0x003C114C,0x003C114F,1,"the object's section, first to last byte"
+audio/core/rwawavedict.c,.rdata,0x0036DB48,0x0036DB57,1,"the object's section, first to last byte"
+audio/core/rwawavedict.c,common,0x00764140,0x0076416F,2,public variables without a start value that this file names; other files' stand between them
+audio/core/rwawavedictread.c,.data,0x003C1150,0x003C1153,1,"the object's section, first to last byte"
+audio/core/rwawavedictread.c,.rdata,0x0036DB58,0x0036DB9B,5,"the object's section, first to last byte"
+audio/core/rwawaveformat.c,.bss,0x0041B744,0x0041B76B,2,"the object's section, first to last byte"
+audio/core/rwawaveformat.c,.data,0x003C1584,0x003C15A7,1,"the object's section, first to last byte"
+audio/core/rwawaveformat.c,.rdata,0x0036DBD8,0x0036DC8B,12,"the object's section, first to last byte"
+audio/stream/rwafilestream.c,.rdata,0x0036E3A0,0x0036E3AB,2,"the object's section, first to last byte"
+audio/stream/rwaifnode.c,.bss,0x0041C9E4,0x0041CA0B,1,"the object's section, first to last byte"
+audio/stream/rwaifnode.c,.data,0x003C3450,0x003C34B3,2,"the object's section, first to last byte"
+audio/stream/rwaifnode.c,.rdata,0x0036E9C8,0x0036EA27,6,"the object's section, first to last byte"
+audio/stream/rwaifsound.c,.bss,0x0041C7C8,0x0041C7EF,1,"the object's section, first to last byte"
+audio/stream/rwaifsound.c,.data,0x003C2CC8,0x003C2F87,2,"the object's section, first to last byte"
+audio/stream/rwaifsound.c,.rdata,0x0036E848,0x0036E897,5,"the object's section, first to last byte"
+audio/stream/rwaifstream.c,.bss,0x0041C620,0x0041C647,1,"the object's section, first to last byte"
+audio/stream/rwaifstream.c,.data,0x003C2878,0x003C29B7,2,"the object's section, first to last byte"
+audio/stream/rwaifstream.c,.rdata,0x0036E290,0x0036E39F,17,"the object's section, first to last byte"
+audio/stream/rwaifstreamsource.c,.bss,0x0041C8EC,0x0041C913,1,"the object's section, first to last byte"
+audio/stream/rwaifstreamsource.c,.data,0x003C3108,0x003C31D3,2,"the object's section, first to last byte"
+audio/stream/rwaifstreamsource.c,.rdata,0x0036E8B8,0x0036E917,6,"the object's section, first to last byte"
+audio/stream/rwaifwavesource.c,.bss,0x0041C9BC,0x0041C9E3,1,"the object's section, first to last byte"
+audio/stream/rwaifwavesource.c,.data,0x003C3370,0x003C344F,2,"the object's section, first to last byte"
+audio/stream/rwaifwavesource.c,.rdata,0x0036E958,0x0036E9C7,7,"the object's section, first to last byte"
+audio/stream/rwamixer.c,.bss,0x0041C870,0x0041C8EB,3,"the object's section, first to last byte"
+audio/stream/rwamixer.c,.data,0x003C3090,0x003C3107,2,"the object's section, first to last byte"
+audio/stream/rwamixer.c,.rdata,0x0036E8A8,0x0036E8B7,1,"the object's section, first to last byte"
+audio/stream/rwanode.c,.data,0x003C29B8,0x003C29C7,1,"the object's section, first to last byte"
+audio/stream/rwastream.c,.bss,0x0041B6C0,0x0041B73B,3,"the object's section, first to last byte"
+audio/stream/rwastream.c,.data,0x003C1400,0x003C157F,2,"the object's section, first to last byte"
+audio/stream/rwastream.c,.rdata,0x0036DBC8,0x0036DBD7,1,"the object's section, first to last byte"
+audio/stream/rwastream.c,common,0x0076411C,0x00764133,4,public variables without a start value that this file names; other files' stand between them
+audio/stream/rwastreamhdr.c,common,0x0075E0C0,0x007640C7,1,public variables without a start value that this file names; other files' stand between them
+audio/stream/rwastreamsource.c,.bss,0x0041C918,0x0041C993,3,"the object's section, first to last byte"
+audio/stream/rwastreamsource.c,.data,0x003C31D8,0x003C32DF,4,"the object's section, first to last byte"
+audio/stream/rwastreamsource.c,.rdata,0x0036E918,0x0036E927,1,"the object's section, first to last byte"
+audio/stream/rwawavequeue.c,.bss,0x0041C5C0,0x0041C5C7,2,"the object's section, first to last byte"
+audio/stream/rwawavequeue.c,.data,0x003C202C,0x003C203F,1,"the object's section, first to last byte"
+audio/stream/rwawavesource.c,.bss,0x0041C7F0,0x0041C86B,3,"the object's section, first to last byte"
+audio/stream/rwawavesource.c,.data,0x003C2F88,0x003C308F,2,"the object's section, first to last byte"
+audio/stream/rwawavesource.c,.rdata,0x0036E898,0x0036E8A7,1,"the object's section, first to last byte"
+audio/xbox/rwadevice.c,.bss,0x0041CA10,0x0041CA8F,4,"the object's section, first to last byte"
+audio/xbox/rwadevice.c,.data,0x003C34B8,0x003C37FF,10,"the object's section, first to last byte"
+audio/xbox/rwadevice.c,.rdata,0x0036EA28,0x0036EA4B,2,"the object's section, first to last byte"
+audio/xbox/rwaeffectparam.c,.bss,0x004205E0,0x004205E7,2,"the object's section, first to last byte"
+audio/xbox/rwaifxboxdevice.c,.bss,0x0041CB80,0x0041CBA7,1,"the object's section, first to last byte"
+audio/xbox/rwaifxboxdevice.c,.data,0x003C3DC8,0x003C3EE3,2,"the object's section, first to last byte"
+audio/xbox/rwaifxboxdevice.c,.rdata,0x0036EC14,0x0036EC53,4,"the object's section, first to last byte"
+audio/xbox/rwaifxboxvoice.c,.bss,0x0041CC54,0x0041CC7B,1,"the object's section, first to last byte"
+audio/xbox/rwaifxboxvoice.c,.data,0x003C3FF8,0x003C441B,2,"the object's section, first to last byte"
+audio/xbox/rwaifxboxvoice.c,.rdata,0x0036EC68,0x0036EDD7,23,"the object's section, first to last byte"
+audio/xbox/rwaplatform.c,.data,0x003C3800,0x003C3873,7,"the object's section, first to last byte"
+audio/xbox/rwasoundheap.c,.bss,0x004205E8,0x0042060B,1,"the object's section, first to last byte"
+audio/xbox/rwavoice.c,.bss,0x0041CA90,0x0041CB13,5,"the object's section, first to last byte"
+audio/xbox/rwavoice.c,.data,0x003C3878,0x003C3DA3,4,"the object's section, first to last byte"
+audio/xbox/rwavoice.c,.rdata,0x0036EA4C,0x0036EC00,43,"the object's section, first to last byte"
+audio/xbox/rwawmasource.c,.bss,0x0041CBA8,0x0041CC53,9,"the object's section, first to last byte"
+audio/xbox/rwawmasource.c,.data,0x003C3EE8,0x003C3FF7,5,"the object's section, first to last byte"
+audio/xbox/rwawmasource.c,.rdata,0x0036EC54,0x0036EC67,2,"the object's section, first to last byte"
+audio/xbox/rwaxboxwave.c,.bss,0x0041CB18,0x0041CB7B,3,"the object's section, first to last byte"
+audio/xbox/rwaxboxwave.c,.data,0x003C3DA4,0x003C3DC3,1,"the object's section, first to last byte"
+audio/xbox/rwaxboxwave.c,.rdata,0x0036EC04,0x0036EC13,1,"the object's section, first to last byte"
+audio/xbox/rwaxboxwave.c,common,0x00764180,0x0076B337,2,public variables without a start value that this file names; other files' stand between them

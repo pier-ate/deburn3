@@ -4,27 +4,15 @@
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */
 // RWMATCH-FLAGS: /O2 /G6
+#include "renderware/audio/rwaconvert.h"
 #include "renderware/audio/rwawave.h"
+#include "renderware/audio/rwaxboxwave.h"
 
 /* what _rwaObjectFindByClassCallBack takes */
 typedef struct ObjectQuery {
     RwaObject *object;
     RwaClass  *cls;
 } ObjectQuery;
-
-/* the class of the waves in the sound memory of the Xbox, which a wave gets if none is named (xbox/rwaxboxwave.c) */
-// GLOBAL: 0x0036EC04
-extern const RwUUID rwaUUIDXboxWaveClass;
-
-/* the conversion of the data between formats (convert/rwaconvert.c) */
-/* where the sample at offset in data of format stands in data of target */
-// EXTERN: 0x00204B60
-RwUInt32 _rwaConvertGetOffset(RwaWaveFormat *format, void *data, RwUInt32 offset, RwaWaveFormat *target);
-/* bytes that format->dataSize bytes will have in target */
-// EXTERN: 0x00204B90
-RwUInt32 _rwaConvertGetSize(RwaWaveFormat *format, void *data, RwaWaveFormat *target);
-// EXTERN: 0x00204BB0
-RwBool   _rwaConvert(RwaWaveFormat *format, void *data, void *unknown, RwaWaveFormat *target, void *targetData);
 
 // GLOBAL: 0x0041B76C
 static RwaFreeList waveFreeList = {0};
@@ -199,7 +187,7 @@ void _rwaWaveSwapEndian(RwaWave *wave)
     _rwaWaveFormatSwapEndian(&wave->targetFormat);
     *(RwaWaveFormat *)dst = wave->targetFormat;
     dst += sizeof(RwaWaveFormat);
-    _rwaSwapEndian(&dst, &wave->pad48, sizeof(wave->pad48));
+    _rwaSwapEndian(&dst, &wave->pcmSize, sizeof(wave->pcmSize));
     _rwaSwapEndian(&dst, &wave->data, sizeof(wave->data));
     _rwaSwapEndian(&dst, &wave->classData, sizeof(wave->classData));
     _rwaSwapEndian(&dst, &wave->flags, sizeof(wave->flags));
@@ -253,7 +241,7 @@ RwaWave *RwaWaveCreate(RwaWaveClass *waveClass, void *params, const RwaWaveForma
     }
     RwaUniqueIDInitialize(&wave->id);
     wave->data = NULL;
-    wave->pad48 = 0;
+    wave->pcmSize = 0;
     wave->waveClass = waveClass;
     wave->params = params;
     WaveFormatCopy(&wave->format, format, return NULL);
@@ -297,7 +285,7 @@ RwaWave *RwaWaveConvert(RwaWave *wave, RwUInt32 position, void *data, RwUInt32 s
         if (!converted) {
             return NULL;
         }
-        if (!_rwaConvert(&piece, data, NULL, target, converted)) {
+        if (!_rwaConvert(&piece, data, 0, target, converted)) {
             RwaFreeAligned(converted);
             return NULL;
         }

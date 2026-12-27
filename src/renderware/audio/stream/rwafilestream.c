@@ -321,8 +321,8 @@ static void *FileStreamCopy(RwaFileStream *stream)
                         next = 0;
                     }
                     stream->nextCopied = next;
-                    if (stream->pad168 == copied) {
-                        stream->pad168 = next;
+                    if (stream->oldestUsed == copied) {
+                        stream->oldestUsed = next;
                         stream->nextGiven = next;
                     }
                     FileStreamUnlock(stream);
@@ -415,12 +415,12 @@ void RwaFileStreamFreeBuffer(RwaFileStream *stream, void *data)
         }
         if (index == stream->nextGiven) {
             /* it was the only one that somebody had */
-            stream->pad168 = stream->nextCopied;
-            stream->nextGiven = stream->pad168;
+            stream->oldestUsed = stream->nextCopied;
+            stream->nextGiven = stream->oldestUsed;
         } else {
             RwBool first = TRUE;
 
-            index = stream->pad168;
+            index = stream->oldestUsed;
             while (stream->entries[index].flags & rwaFILESTREAMENTRYFREE) {
                 index++;
                 if (index == stream->numBuffers) {
@@ -431,7 +431,7 @@ void RwaFileStreamFreeBuffer(RwaFileStream *stream, void *data)
                     first = FALSE;
                 }
             }
-            stream->pad168 = index;
+            stream->oldestUsed = index;
         }
     } else {
         index = (RwUInt32)((RwUInt8 *)data - stream->memory2) / bufferSize;
@@ -576,11 +576,11 @@ void RwaFileStreamFlush(RwaFileStream *stream)
         if (stream->entries2) {
             stream->entries2[stream->nextFilled2].position = 0;
         }
-        stream->pad168 = 0;
+        stream->oldestUsed = 0;
         stream->nextGiven = 0;
         stream->current = 0;
         stream->nextCopied = 0;
-        stream->pad160 = 0;
+        stream->nextAsked = 0;
         stream->flags &= ~rwaFILESTREAMFLAGFLUSHING;
     }
 }
@@ -634,8 +634,8 @@ void RwaFileStreamUpdate(RwaFileStream *stream)
         /* the second ring is needed from the first buffer that is not whole up to when it is empty again */
         if (!(stream->entries[stream->nextCopied].flags & rwaFILESTREAMENTRYFREE) && stream->memory2
             && !(stream->entries2[stream->nextFilled2].flags & (rwaFILESTREAMENTRYFULL | rwaFILESTREAMENTRYUSED))) {
-            if (stream->entries[stream->pad168].position == 0 && stream->entries2[stream->nextFilled2].position == 0
-                && (!(stream->entries[stream->pad168].flags & rwaFILESTREAMENTRYLAST) || stream->end == rwaFILESTREAMWHOLEBUFFER)) {
+            if (stream->entries[stream->oldestUsed].position == 0 && stream->entries2[stream->nextFilled2].position == 0
+                && (!(stream->entries[stream->oldestUsed].flags & rwaFILESTREAMENTRYLAST) || stream->end == rwaFILESTREAMWHOLEBUFFER)) {
                 if (stream->entries2[stream->current2].flags == rwaFILESTREAMENTRYFREE) {
                     stream->flags &= ~rwaFILESTREAMFLAGCOPYING;
                 }
@@ -660,17 +660,17 @@ RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
     RwUInt32 bytes;
 
     FileStreamLock(stream);
-    if (stream->entries[stream->pad160].flags != rwaFILESTREAMENTRYFREE) {
+    if (stream->entries[stream->nextAsked].flags != rwaFILESTREAMENTRYFREE) {
         FileStreamUnlock(stream);
         return rwaFILESTREAMSTATUSWAITING;
     }
     bufferSize = stream->header->bufferSize;
-    if (stream->pad160 == stream->pad168) {
+    if (stream->nextAsked == stream->oldestUsed) {
         numFree = stream->numBuffers;
-    } else if (stream->pad160 > stream->pad168) {
-        numFree = stream->numBuffers - stream->pad160 + stream->pad168;
+    } else if (stream->nextAsked > stream->oldestUsed) {
+        numFree = stream->numBuffers - stream->nextAsked + stream->oldestUsed;
     } else {
-        numFree = stream->pad168 - stream->pad160;
+        numFree = stream->oldestUsed - stream->nextAsked;
     }
     if (numFree < stream->numBuffers - stream->minFree) {
         FileStreamUnlock(stream);
@@ -701,7 +701,7 @@ RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
     }
     /* up to the end of the memory, and from its beginning */
     count *= bufferSize;
-    offset = stream->pad160 * bufferSize;
+    offset = stream->nextAsked * bufferSize;
     first = stream->memorySize - offset;
     if (first > count) {
         first = count;
@@ -725,7 +725,7 @@ RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
     }
 
     while (bytes) {
-        RwaFileStreamEntry *entry = &stream->entries[stream->pad160];
+        RwaFileStreamEntry *entry = &stream->entries[stream->nextAsked];
         RwUInt32            next;
 
         entry->buffer = stream->numSegmentBuffers - stream->buffersLeft;
@@ -740,14 +740,14 @@ RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
         entry->pad08 = stream->lastStart;
         bytes -= bufferSize;
         stream->buffersLeft--;
-        next = stream->pad160 + 1;
+        next = stream->nextAsked + 1;
         if (next == stream->numBuffers) {
             next = 0;
         }
-        stream->pad160 = next;
+        stream->nextAsked = next;
     }
     if (!stream->buffersLeft && stream->end != rwaFILESTREAMWHOLEBUFFER && (stream->flags & rwaFILESTREAMFLAGLOOPED)) {
-        RwUInt32 last = stream->pad160 > 0 ? stream->pad160 - 1 : stream->numBuffers - 1;
+        RwUInt32 last = stream->nextAsked > 0 ? stream->nextAsked - 1 : stream->numBuffers - 1;
 
         stream->entries[last].flags |= rwaFILESTREAMENTRYLAST;
     }
@@ -1098,11 +1098,11 @@ RwBool RwaFileStreamOpen(RwaFileStream *stream, const RwaFileStreamParams *const
     stream->memorySize2 = params->memorySize2;
     stream->memory = (RwUInt8 *)params->memory;
     stream->memorySize = params->memorySize;
-    stream->pad168 = 0;
+    stream->oldestUsed = 0;
     stream->nextGiven = 0;
     stream->current = 0;
     stream->nextCopied = 0;
-    stream->pad160 = 0;
+    stream->nextAsked = 0;
     stream->entries = params->entries;
     stream->current2 = 0;
     stream->nextFilled2 = 0;

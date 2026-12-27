@@ -1,27 +1,10 @@
 /*
  * RenderWare Graphics 3.6 (RW36Active), rwsdk/world/pipe/p2/xbox/wrldpipe.c: the platform's pipelines of world sectors and atomics.
  */
-#include "renderware/rpworld.h"
+#include "renderware/rpxbox.h"
 
 // GLOBAL: 0x0036D5C0
 static const char rcsid[] = "@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/xbox/wrldpipe.c#1 $";
-
-/* the driver side's; names marked (guess) come from what the functions do */
-// EXTERN: 0x001F3870
-RwBool _rpXbVertexFormatPluginAttach(void);
-/* (guess) */
-// EXTERN: 0x001F3A60
-RwBool _rpXbPixelShaderPluginAttach(void);
-/* (guess) */
-// EXTERN: 0x001F3940
-void _rpXbPixelShaderClose(void);
-/* (guess) turns the device's lights on or off until numLights of them are on */
-// EXTERN: 0x001F4150
-void _rwXbLightsEnable(RwInt32 numLights, RwBool enable);
-// EXTERN: 0x001F3D30
-RxNodeDefinition *RxNodeDefinitionGetXboxWorldSectorAllInOne(void);
-// EXTERN: 0x001F4A40
-RxNodeDefinition *RxNodeDefinitionGetXboxAtomicAllInOne(void);
 
 // FUNCTION: 0x001F0800
 RwBool _rpWorldDevicePluginAttach(void)

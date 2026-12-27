@@ -90,9 +90,6 @@ void             _rwaListenerFindNearest(RwaPhysListener *physListener, void *da
 // EXTERN: 0x001F7BC0
 void             _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 numSpeakers,
                                       RwUInt32 what);
-/* with 7 bits of precision */
-// EXTERN: 0x001FFE00
-void             _rwaV3dLength(RwReal *length, const RwV3d *v);
 
 // EXTERN: 0x001F7150
 RwaListener     *RwaListenerCreate(RwaObject *parent, RwUInt32 flags, RwaObjectAllocFn alloc, void *data);

@@ -8,8 +8,6 @@
 #include "renderware/xbdriver.h"
 #include "renderware/rwrender.h"
 
-#define RwRealMAXVAL 3.402823466e+38f
-
 /* what _rxXbSetColorSources found for the object that is drawn */
 // GLOBAL: 0x0041B3F0
 static RwBool useMaterial = FALSE;          /* the device's lights use a material */

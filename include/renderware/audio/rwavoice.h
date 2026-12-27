@@ -14,6 +14,7 @@
 #include "renderware/audio/rwamix.h"
 #include "renderware/audio/rwawave.h"
 #include "renderware/audio/rwalistener.h"
+#include "renderware/audio/rwavoiceid.h"
 
 /* ---- mix bins ------------------------------------------------------------------------------------------------------------------------- */
 
@@ -349,70 +350,6 @@ extern const RwUUID rwaUUIDXboxVoiceGetOcclusionLFRatio;
 extern const RwUUID rwaUUIDXboxVoiceSetReverb;
 // GLOBAL: 0x0036EDC8
 extern const RwUUID rwaUUIDXboxVoiceGetReverb;
-
-/* the 3D voice interface (core/rwaif3dvoice.c); the plain voice interface shares all from SetFrequency on */
-// GLOBAL: 0x0036DCBC
-extern const RwUUID rwaUUIDVoiceSetPosition;
-// GLOBAL: 0x0036DCCC
-extern const RwUUID rwaUUIDVoiceGetPosition;
-// GLOBAL: 0x0036DCDC
-extern const RwUUID rwaUUIDVoiceSetVelocity;
-// GLOBAL: 0x0036DCEC
-extern const RwUUID rwaUUIDVoiceGetVelocity;
-// GLOBAL: 0x0036DCFC
-extern const RwUUID rwaUUIDVoiceSetUp;
-// GLOBAL: 0x0036DD0C
-extern const RwUUID rwaUUIDVoiceGetUp;
-// GLOBAL: 0x0036DD1C
-extern const RwUUID rwaUUIDVoiceSetAt;
-// GLOBAL: 0x0036DD2C
-extern const RwUUID rwaUUIDVoiceGetAt;
-// GLOBAL: 0x0036DD3C
-extern const RwUUID rwaUUIDVoiceSetMinDistance;
-// GLOBAL: 0x0036DD4C
-extern const RwUUID rwaUUIDVoiceGetMinDistance;
-// GLOBAL: 0x0036DD5C
-extern const RwUUID rwaUUIDVoiceSetMaxDistance;
-// GLOBAL: 0x0036DD6C
-extern const RwUUID rwaUUIDVoiceGetMaxDistance;
-// GLOBAL: 0x0036DD8C
-extern const RwUUID rwaUUIDVoiceSetFrequency;
-// GLOBAL: 0x0036DD9C
-extern const RwUUID rwaUUIDVoiceGetFrequency;
-// GLOBAL: 0x0036DDAC
-extern const RwUUID rwaUUIDVoiceSetVolume;
-// GLOBAL: 0x0036DDBC
-extern const RwUUID rwaUUIDVoiceGetVolume;
-// GLOBAL: 0x0036DDCC
-extern const RwUUID rwaUUIDVoiceSetPlaying;
-// GLOBAL: 0x0036DDDC
-extern const RwUUID rwaUUIDVoiceGetPlaying;
-// GLOBAL: 0x0036DDEC
-extern const RwUUID rwaUUIDVoiceSetPlayPosition;
-// GLOBAL: 0x0036DDFC
-extern const RwUUID rwaUUIDVoiceGetPlayPosition;
-// GLOBAL: 0x0036DE0C
-extern const RwUUID rwaUUIDVoiceSetLooped;
-// GLOBAL: 0x0036DE1C
-extern const RwUUID rwaUUIDVoiceGetLooped;
-// GLOBAL: 0x0036DE2C
-extern const RwUUID rwaUUIDVoiceSetWave;
-// GLOBAL: 0x0036DE3C
-extern const RwUUID rwaUUIDVoiceGetWave;
-// GLOBAL: 0x0036DE4C
-extern const RwUUID rwaUUIDVoiceSetPan;
-// GLOBAL: 0x0036DE5C
-extern const RwUUID rwaUUIDVoiceGetPan;
-// GLOBAL: 0x0036DE6C
-extern const RwUUID rwaUUIDVoiceGetState;
-// GLOBAL: 0x0036DE7C
-extern const RwUUID rwaUUIDVoiceSetSendLevel;
-// GLOBAL: 0x0036DE8C
-extern const RwUUID rwaUUIDVoiceGetSendLevel;
-// GLOBAL: 0x0036DE9C
-extern const RwUUID rwaUUIDVoiceSetOutput;
-// GLOBAL: 0x0036DEAC
-extern const RwUUID rwaUUIDVoiceGetOutput;
 
 /* the device interface (core/rwaifdevice.c) */
 // GLOBAL: 0x0036DECC

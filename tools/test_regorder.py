@@ -20,6 +20,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(T *t) { F000(t); F001(t); }
 
 
 class Model(unittest.TestCase):
+    def test_same_name(self):
+        """rwaK: a trace of the variant Name took NameReal of the included file; C names count as a whole, any part of a C++ name will do"""
+        from c2dbg import same_name
+        self.assertTrue(same_name("_Name", "_Name") and same_name("_Name", "_Name@8") and same_name("?F000@", "?F000@@YAXPAUT@@@Z"))
+        self.assertFalse(same_name("_Name", "_NameReal") or same_name("_Name", "__Name") or same_name("?F000@", "?F001@@YAXPAUT@@@Z"))
+
     def test_order(self):
         # 0x21790: key, then the larger pos (inside a block: the earlier definition, each block is walked from its end), then the higher web number
         self.assertEqual(r.key_order([(3, 10, 0), (9, 10, 0), (13, 42, 7), (10, 25, 0)]), [13, 10, 9, 3])

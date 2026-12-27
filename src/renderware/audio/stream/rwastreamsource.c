@@ -42,12 +42,6 @@ typedef struct RwaStreamSourceParams {
     RwUInt32      pad40;                /* +0x5C */
 } RwaStreamSourceParams;                /* 0x60 */
 
-/* the value of the attribute "position" when it is set */
-typedef struct RwaStreamSourceSeek {
-    RwaBufferPosition *position;        /* +0x00 */
-    RwBool             flush;           /* +0x04, throw away what has been read */
-} RwaStreamSourceSeek;                  /* 0x08 */
-
 static void *StreamSourceAttrSetPosition(RwaObject *object, RwInt32 index, void *value);
 static void *StreamSourceAttrGetPosition(RwaObject *object, RwInt32 index, void *value);
 static void *StreamSourceAttrSetLooped(RwaObject *object, RwInt32 index, void *value);
@@ -117,7 +111,7 @@ static RwaObject *StreamSourceBeginFrame(RwaObject *object)
                                      ? rwaNODESTATESTARVED
                                      : rwaNODESTATEPLAYING;
         } else {
-            source->node.state = file->pad168 == file->pad160 && file->entries[file->pad160].flags == 1 ? rwaNODESTATESTARVED
+            source->node.state = file->oldestUsed == file->nextAsked && file->entries[file->nextAsked].flags == 1 ? rwaNODESTATESTARVED
                                                                                                         : rwaNODESTATEPLAYING;
         }
         /* no break */

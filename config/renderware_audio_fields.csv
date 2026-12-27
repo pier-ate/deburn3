@@ -311,12 +311,12 @@ RwaWaveFormat,0x00D,1,,207110,
 RwaWaveFormat,0x010,4,,1F9EE0 1FA110 205C10,1F9EE0 205C10
 RwaWaveFormat,0x014,4,,1FA110 205C10,1F9EE0 205C10
 RwaWaveFormat,0x018,1,,1F9EE0,
-RwaWaveCodec,0x030,4,,1F9F40,
-RwaWaveCodec,0x038,4,,1F9F40,
-RwaWaveCodec,0x04C,4,,1F9F40,
-RwaWaveCodec,0x050,4,,1F9F40,
-RwaWaveCodec,0x054,4,,1F9F40,
-RwaWaveCodec,0x058,1,,1F9F40,
+RwaWaveClass,0x030,4,,1F9F40,
+RwaWaveClass,0x038,4,,1F9F40,
+RwaWaveClass,0x04C,4,,1F9F40,
+RwaWaveClass,0x050,4,,1F9F40,
+RwaWaveClass,0x054,4,,1F9F40,
+RwaWaveClass,0x058,1,,1F9F40,
 RwaWaveSource,0x000,4,,207E60,2094D0
 RwaWaveSource,0x004,4,,,2094D0
 RwaWaveSource,0x008,4,,,2094D0

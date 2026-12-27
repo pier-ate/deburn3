@@ -9,6 +9,10 @@
 // GLOBAL: 0x0036C598
 static const char rcsid[] = "@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/badevice.c#1 $";
 
+/* (guess) no code reads it; it stands between this file's $Id and that of bavector.c. The date was probably __DATE__ and __TIME__ */
+// GLOBAL: 0x0036C5D4
+static const char buildString[] = "\nCore built at Jul 24 2003 06:46:14\n";
+
 // GLOBAL: 0x003C0830
 static RwPluginRegistry engineTKList = {sizeof(RwGlobals), sizeof(RwGlobals), rwENGINEBLOCKSIZE, 0, NULL, NULL};
 // GLOBAL: 0x0041AACC

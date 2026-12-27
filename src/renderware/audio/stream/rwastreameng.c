@@ -15,9 +15,9 @@
 // GLOBAL: 0x0036E928
 extern const RwUUID rwaUUIDConverterInterface;
 
-/* the lists of the engine go through the two words behind a node's implementation */
-#define NodeGetLink(theNode)    ((RwLLLink *)&(theNode)->node.pad04)
-#define NodeFromLink(theLink)   ((RwaNode *)((RwUInt8 *)(theLink) - offsetof(RwaNode, node.pad04)))
+/* the lists of the engine */
+#define NodeGetLink(theNode)    (&(theNode)->node.link)
+#define NodeFromLink(theLink)   ((RwaNode *)((RwUInt8 *)(theLink) - offsetof(RwaNode, node.link)))
 /* while the graph is built, a wave source has the number of its substream there */
 #define NodeSubstream(theNode)  ((theNode)->node.frame)
 
@@ -509,8 +509,8 @@ static RwaClass *EngineFindVoiceClass(RwaList *classes, const RwaWaveFormat *for
 
         for (i = 0; i < pins->numFormats; i++) {
             const RwaWaveFormatRange *range = pins->list.formats[i];
-            RwBool                    rangeFlag = range->flags & rwaWAVEFORMATFLAG1;
-            RwBool                    formatFlag = format->flags & rwaWAVEFORMATFLAG1;
+            RwBool                    rangeFlag = range->flags & rwaWAVEFORMATFLAGUNSIGNED;
+            RwBool                    formatFlag = format->flags & rwaWAVEFORMATFLAGUNSIGNED;
 
             if (RwaUUIDCompare(format->codec, range->codec) == 0 && format->bitDepth == range->bitDepth && rangeFlag == formatFlag
                 && format->numChannels == range->numChannels && format->sampleRate <= range->maxSampleRate
@@ -549,7 +549,7 @@ static void EngineSetRates(RwaStreamEngine *engine, const RwaStreamGraphInfo *gr
          link = rwLLLinkGetNext(link)) {
         RwaNode *node = NodeFromLink(link);
 
-        if (((RwaNodePins *)node->object.cls->pinTable)->pad0C) {
+        if (((RwaNodePins *)node->object.cls->pinTable)->rateBits) {
             RwUInt32 rate = engine->header->substreams[i].format->sampleRate;
 
             if ((graph->flags & rwaSTREAMGRAPHMIXEDRATES) && !(engine->rateBits >= 32)) {
@@ -864,9 +864,9 @@ static __inline RwaClass *EngineFindNextVoiceClass(RwaList *classes, RwUInt32 co
         RwaClass    *cls = (RwaClass *)item->data;
         RwaNodePins *pins = (RwaNodePins *)cls->pinTable;
 
-        if (pins->pad10 >= cost && cost <= lowest) {
+        if (pins->cost >= cost && cost <= lowest) {
             found = cls;
-            lowest = pins->pad10;
+            lowest = pins->cost;
         }
     }
     return found;
@@ -929,7 +929,7 @@ RwBool _rwaStreamEngineAddConverters(RwaStreamEngine *engine, RwaInterface *voic
                     RwaNodePins *pins = (RwaNodePins *)cls->pinTable;
                     RwUInt32     j;
 
-                    cost = pins->pad10 + 1;
+                    cost = pins->cost + 1;
                     for (j = 0; j < pins->numFormats; j++) {
                         RwaWaveFormatInitialize(&voiceFormat);
                         voiceFormat.sampleRate = format->sampleRate;
@@ -974,8 +974,8 @@ static RwaObject *EngineCreateVoice(RwaStreamEngine *engine, RwaWaveSourceParams
     params->group = &engine->group;
     params->substream = substream;
     params->node.numBuffers = engine->numBuffers;
-    params->pad24[1] = (RwUInt32)engine;
-    params->pad24[0] = (RwUInt32)EngineVoiceEnded;
+    params->voiceEnded.data = engine;
+    params->voiceEnded.function = EngineVoiceEnded;
     params->waveFlag40 = TRUE;
     InterlockedIncrement((LONG *)&engine->pending);
     return RwaObjectCreate(node->cls, engine->device, rwaOBJECTFLAG4, params, engine->allocFn, engine->memoryData);
@@ -1065,14 +1065,14 @@ RwBool _rwaStreamEngineBuildGraph(RwaStreamEngine *engine, RwaStreamGraphInfo *g
         if (node->interfaceDef == voiceInterface) {
             RwaNodePins *pins = (RwaNodePins *)node->cls->pinTable;
 
-            if (!pins->pad0C) {
+            if (!pins->rateBits) {
                 graph->flags |= rwaSTREAMGRAPHFIXEDRATE;
             } else {
                 if (substreams[node->substream].format->sampleRate > maxRate) {
                     maxRate = substreams[node->substream].format->sampleRate;
                 }
-                if (pins->pad0C < rateBits) {
-                    rateBits = pins->pad0C;
+                if (pins->rateBits < rateBits) {
+                    rateBits = pins->rateBits;
                 }
             }
             if (substreams[node->substream].format->sampleRate > rate) {

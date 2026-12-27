@@ -92,12 +92,6 @@ typedef struct RwaWmaSourceParams {
 #define rwaWMAFILENAME   1
 #define rwaWMAFILEHANDLE 2
 
-/* the value of the attribute "position" when it is set (as in stream/rwastreamsource.c) */
-typedef struct RwaStreamSourceSeek {
-    RwaBufferPosition *position;        /* +0x00 */
-    RwBool             flush;           /* +0x04, throw away what has been read */
-} RwaStreamSourceSeek;                  /* 0x08 */
-
 static void *WmaSourceAttrSetPosition(RwaObject *object, RwInt32 index, void *value);
 static void *WmaSourceAttrGetPosition(RwaObject *object, RwInt32 index, void *value);
 static void *WmaSourceAttrSetLooped(RwaObject *object, RwInt32 index, void *value);

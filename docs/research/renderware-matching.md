@@ -6,54 +6,62 @@ how compiled objects can later take the place of the code that is still copied f
 
 | What | Where |
 |---|---|
-| Functions: address, size, file, name, confidence, evidence | `config/renderware_functions.csv` (602 rows) |
-| Data: the addresses each file's code uses, per section | `config/renderware_data.csv` |
+| Functions: address, size, file, name, confidence, evidence | `config/renderware_functions.csv` (601 rows), `config/renderware_audio_functions.csv` (775 rows) |
+| Data: where each object's sections stand | `config/renderware_data.csv`, `config/renderware_audio_data.csv` |
+| Keeping these tables in step with the source | `tools/rwnames.py` (`--write`, `--symbols`) |
 | Source | `src/renderware/<path of the original>.c` |
 | Types | `include/renderware/*.h` |
 | Loop, tests | `tools/rwmatch.py`, `tools/rwvary.py`, `tools/test_rwmatch.py` |
+| Looking into the compiler | `tools/rwtrace.py`, `tools/rwkeysearch.py`, `tools/rwphases.py` |
 
 ## The range
 
 | Range | What |
 |---|---|
 | `0x1D7040`-`0x1F5670` | RenderWare Graphics, 601 functions, 66 objects |
-| `0x1F5670`-`0x20F9AE` | RenderWare Audio and others (not looked at) |
+| `0x1F5670`-`0x20F9AE` | RenderWare Audio, see "RenderWare Audio (rwa1)" |
 | `0x24D5A0`-`0x24D5D8` | `batkbin.c`, one function; the linker took it later because something further back needed it |
-| `0x24D5E0`-`0x24DAD2` | called only from RenderWare Audio, so not part of graphics |
+| `0x24D5E0`-`0x24DAD2` | the rest of RenderWare Audio |
 
 ## How the map was made
+
+This is how the first map came about. Since every function has source, `tools/rwnames.py` writes the tables from the source: file and name from
+the `// FUNCTION:` lines, sizes from the compiled functions, data ranges from where `rwlink.py` places the sections.
 
 1. **Files.** 67 `$Id` strings stand in .rdata in link order. The code, .rdata, .data and .bss of the objects follow the same order. The
    ranges were found from the code (which functions use which `$Id`-neighbouring data) and then checked against the other sections: the
    addresses that only one file uses were listed per section, and in .rdata (19 files), .data (29) and .bss (39) no file's addresses
    overlap the next file's. Four sections agreeing independently is the evidence for the boundaries.
 2. **Names.** Each file's functions were aligned with the functions of the same file in RenderWare 3.7: in file order, by the shape of
-   the code (calls, constants, field offsets). `confidence` says how good the match was.
-3. **Annotations.** A function that has source in `src/renderware/` gets its name from there.
+   the code (calls, constants, field offsets).
 
-`confidence` column:
+The `confidence` column is about the name. All of the code matches:
 
-| Value | Meaning | Rows |
-|---|---|---|
-| `exact` | source exists here (189 rows), or the shape equals the 3.7 function's | 236 |
-| `high` | 80% or more alike, in file order | 129 |
-| `medium` | 65-80% alike, or a 3.7 name given by hand after the function's role; check when writing it | 60 |
-| `guess` | the name is made up from what the function does | 78 |
-| `none` | no name known (`rw_<address>`) | 99 |
+| Value | Meaning | Graphics | Audio |
+|---|---|---|---|
+| `exact` | RenderWare 3.7 defines a function of this name | 373 | 0 |
+| `high` | the name occurs there, but only in a declaration, a call or a comment | 2 | 0 |
+| `guess` | the name is ours, made up from what the function does, or public RenderWare knowledge | 226 | 775 |
 
-`exact` is about the code, not about the name. Where the evidence says "the name is not known from RenderWare 3.7", the name in our source is made
-up or taken from public RenderWare knowledge. Nearly all names of the Xbox files with `Xb` in them are guesses.
-
-A `medium` name can be wrong. Writing `im3dpipe.c` showed that `0x1EBE80` returns the node "ImmInstance.csl" and `0x1EBE90` the node
-"XboxSubmitNoLight.csl"; the first map had given the second name to the first function.
+`config/symbols.csv` still has another name for 192 functions and variables, because game code, `port/` or a harness uses it
+(`python tools/rwnames.py --symbols` lists them with their users). Some of these names say something else than the function does. `RwSoundStop`
+(`0x1FB100`) starts a sound too (`RwaSoundPlay`), and `RwSoundSetCallback` (`0x1FB140`) sets the sound's wave (`RwaSoundSetWave`).
 
 Guessed, not proved:
-- `rwgrp.c` (`0x1E22B0`) and `p2define.c` (`0x1EAA00`) have no `$Id`; the names come from their contents.
-- The last object, `0x1F4EA0`-`0x1F5670`, has no `$Id` and no known name.
+- `rwgrp.c` (`0x1E22B0`), `p2define.c` (`0x1EAA00`) and the last object (`0x1F4EA0`-`0x1F5670`, here `xbrender.c`) have no `$Id`; the names come
+  from their contents.
 - All names in the driver files except the public API.
-- The data table lists the addresses that code refers to. An object can begin earlier and end later than its row says.
-- The bytes at `0x3C0848`-`0x3C0948` (between `badevice.c`'s and `xbraster.c`'s data) are read only by RenderWare Audio code (`0x24D6B0`).
-  Whose they are is open.
+- `nodeXBoxSubmitNoLight.c` was long taken for a file without `$Id`. It has one at `0x36D2E8`, which no code refers to.
+
+**Data that no object of ours has** (rwn1). It is copied from the original in every link:
+
+| Range | What |
+|---|---|
+| `0x3C0848`-`0x3C0947` | 256 bytes: the number of bits that 0 to 255 need. Only RenderWare Audio's macros read it (`_rwaBitCount` in `rwabase.h`), but it stands between the data of `badevice.c` and `xbraster.c`, so it belongs to `badevice.c` or `bavector.c` |
+| `0x3C2240`-`0x3C263F` | 256 floats from 1 down to 0, behind the square root table of `rwalength.c`; no code refers to them |
+| .rdata `0x36E928`-`0x36E957`, .data `0x3C32E0`-`0x3C336F`, .bss `0x41C994`-`0x41C9BB` | probably one object between `rwastreamsource.c` and `rwaifwavesource.c`: the converter interface (id, two attribute ids, a table to set and one to get, and 40 bytes as every interface file has). None of its functions is in the image. The stream engine looks the first id up (`rwaUUIDConverterInterface`, `0x201663`) |
+| `0x3C0E48` | a dword, 1, between `bameshop.c` and `baworobj.c`; no code refers to it |
+| `0x3C0A44`-`0x3C0A8F`, `0x3C15A8`-`0x3C15B7`, .bss `0x41B3AC`-`0x41B3D3` | zeros (`0x3C15A8` is 0x200); no code refers to them |
 
 Ghidra's start `0x1D8B70` is wrong: it lies inside `CameraBuildParallelClipPlanes` (`0x1D8A80`-`0x1D8F9A`), behind an instruction whose
 last byte is `CC`. `tools/rwmatch.py` takes its sizes from the CSV, so correct the CSV when another start proves wrong.
@@ -565,10 +573,11 @@ An empty cell means the difference was seen while writing the function but the o
 
 ## Status
 
-Of the first 34 files (rw1) all 190 functions match (21,658 bytes), and in all 34 the functions and variables stand in the game's order. One
-of them, `0x1D7D90`, matches only with brackets that no macro of RenderWare has (see "Rules from the open core files (rw3b)", rule 5).
+Finished: all 1,376 functions of graphics and audio match (134 files, 222,962 bytes), and `python tools/rwlink.py` puts the objects of all 134 files
+into the image, which then has the original's SHA-1. One function, `0x1D7D90`, matches only with brackets that no macro of RenderWare has (see
+"Rules from the open core files (rw3b)", rule 5); places like it are marked `ONLY-MATCHING` in the source.
 
-For the files written later, `python tools/rwmatch.py` lists what is open, and the note above each open function says why.
+After a change run `rwmatch.py --quiet`, `rwnames.py` (the tables) and `rwlink.py`.
 
 ## Is my file ready for the link?
 
@@ -1288,28 +1297,4 @@ missing: the counter `i` has 26, `list` has 34, and both want EBP.
 
 **Method.** When a test, a load or a jump is there in the game and not in ours, look at which pass removes it before you try more spellings. A dump of the intermediate code in front of
 each of about 60 passes, compared from pass to pass, answers that in one run. Here it showed that the tests go in the pass with the jump threading, so the question became which form
-survives that pass: 224 variants, not 33,000.
-
-## The rest, in four packages
-
-Sizes are bytes of code. "Near" means that RenderWare 3.7 has the function or one with the same role; "new" means that it must be written from the disassembly.
-
-| Package | Files | Functions | Bytes | Exact shape | Near | New |
-|---|---|---|---|---|---|---|
-| A core | `badevice bavector bamatrix baimage batextur baresamp palquant` | 98 | 24,677 | 1,523 | 23,154 | 0 |
-| B pipeline and world | `baim3d p2define p2dep p2resort`, `baclump bamesh bameshop baworobj` | 113 | 21,602 | 2,645 | 18,957 | 0 |
-| C driver | `xbcache xbrendst xbraster xbdevice xbmemory xb2drend xbsprite` | 101 | 27,043 | 0 | 0 | 27,043 |
-| D formats and pipelines | `xbconvrt xbtexdic nodeXBoxSubmitNoLight native xbvtxfmt xbpixelshader nodeXBoxWorldSectorAllInOne xblights nodeXBoxAtomicAllInOne xbpipe`, the unnamed last object | 101 | 25,114 | 0 | 0 | 25,114 |
-
-The four open functions of `bacamera.c` (5,003 bytes) belong to nobody yet. They are float scheduling and register choice, and are best
-tried again after `bavector.c` and `bamatrix.c`, which have the same kind of code.
-
-In C and D the map gives many functions a `high` or `medium` name. That is a likeness to other platforms' driver code, or a public name,
-and no source to start from.
-
-- A and B should go like the first 34 files, where 185 of 190 functions match. Four of the five exceptions are float-heavy, so expect the
-  same trouble in `bavector.c`, `bamatrix.c`, `palquant.c` and the light and sort code.
-- C and D need the types first: the XDK's D3D8 headers give the calls and states, the driver's own structures (raster and device
-  extensions, vertex formats) come from the offsets. `xbvtxfmt.c` (8,869 bytes, 25 of 27 functions without a name) is the largest piece.
-- `include/renderware/` is shared. One package owns each header (`rwplcore.h`, `rwcore.h`: A; `rxpipe.h`, `rpworld.h`: B; the
-  new driver headers: C). The others send changes to the owner.
+survives that pass: 224 variants, not 33,000. `tools/rwphases.py` makes such a dump (`--diff`: what each pass changed; `--grep JCC`: where jumps come and go).

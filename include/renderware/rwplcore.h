@@ -23,6 +23,8 @@ typedef float          RwReal;
 typedef char           RwChar;
 typedef RwInt32        RwBool;
 
+#define RwRealMAXVAL 3.402823466e+38f
+
 #ifndef TRUE
 #define TRUE  1
 #define FALSE 0

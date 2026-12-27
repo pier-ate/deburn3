@@ -11,7 +11,7 @@
 typedef struct RwaMixEntry {
     RwInt32 channel;                    /* +0x00, W RwaMixDescAddEntry */
     RwInt32 output;                     /* +0x04, W RwaMixDescAddEntry: 1 .. 4 are the speakers, higher ones effects */
-    RwInt32 unknown8;                   /* +0x08, never written here */
+    RwInt32 mixBinIndex;                /* +0x08, its place among the voice's DirectSound mix bins; W R VoiceEndFrame (xbox/rwavoice.c) */
 } RwaMixEntry;                          /* 0x0C */
 
 typedef struct RwaMixDesc {

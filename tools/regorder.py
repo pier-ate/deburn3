@@ -84,7 +84,7 @@ def bits(d, p):
 
 
 def trace(cmd, want, limit=170):
-    """events of the register allocation of the function `want` (part of its decorated name); {} if it never comes"""
+    """events of the register allocation of the function `want` (_f: the whole name; else part of the decorated name); {} if it never comes"""
     import c2dbg
     import xdk
     got, ev = {}, []
@@ -184,7 +184,7 @@ def trace(cmd, want, limit=170):
     def name(d, x):
         n = d.cstr(d.u32(d.u32(x.Eax) + 4))
         got["last"] = n
-        if want in n and "ev" not in got:
+        if c2dbg.same_name(want, n) and "ev" not in got:
             got.update(name=n, line=d.u32(x.Eax + 0x38), ev=json.loads(json.dumps(ev)))
         ev.clear()
 

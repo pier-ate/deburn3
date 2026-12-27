@@ -10,9 +10,6 @@
 
 /* ---- the formats that converters and wave classes name (convert/rwaconvert.c) ------------------------------------------------------ */
 
-/* RwaWaveFormat.flags, RwaWaveFormatRange.flags: samples without a sign */
-#define rwaWAVEFORMATFLAGUNSIGNED rwaWAVEFORMATFLAG1
-
 // GLOBAL: 0x0036E3AC
 extern const RwaWaveFormatRange rwaFormatsUInt8Mono;
 // GLOBAL: 0x0036E3C0

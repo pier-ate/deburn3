@@ -10,16 +10,10 @@
 
 #include "renderware/audio/rwacore.h"
 #include "renderware/audio/rwafile.h"
+#include "renderware/audio/rwathread.h"
 
 #define SECTORMASK (rwaFILESECTORSIZE - 1)
 #define SECTOROF(position) ((position) / rwaFILESECTORSIZE * rwaFILESECTORSIZE)
-
-/* xbox/rwaplatform.c? NULL = not made */
-// EXTERN: 0x00204630
-HANDLE *_rwaSemaphoreCreate(HANDLE *semaphore, LONG count, LONG maximum);
-/* TRUE = taken */
-// EXTERN: 0x00204650
-RwBool  _rwaSemaphoreTryWait(HANDLE *semaphore);
 
 static void FileCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt32 event, void *data);
 

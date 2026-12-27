@@ -1,11 +1,14 @@
 /*
- * RenderWare Graphics 3.6 (RW36Active), rwsdk/src/pipe/p2/xbox: the two nodes of the immediate mode pipelines. The object file has
- * no $Id; this file is named after the second node, and the first may come from a file of its own.
+ * RenderWare Graphics 3.6 (RW36Active), rwsdk/src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c: the two nodes of the immediate mode pipelines.
+ * The first may come from a file of its own.
  *
  * Written from the game's code. Names are descriptive.
  */
 #include "renderware/rxpipe.h"
 #include "renderware/xbdriver.h"
+
+// GLOBAL: 0x0036D2E8
+static const char rcsid[] = "@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c#1 $";
 
 /* the vertices of RwIm3DTransform, as the game's code fills them */
 typedef struct RwIm3DVertex {

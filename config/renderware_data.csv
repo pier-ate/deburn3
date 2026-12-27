@@ -1,95 +1,141 @@
 file,section,first,last,count,note
-driver/xbox/xbcache.c,.bss,0x0041AA34,0x0041AA34,1,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbcache.c,common,0x0075D4A0,0x0075DB80,77,addresses the file's code refers to; the object may begin earlier and end later
-src/bacamera.c,.bss,0x0041AA44,0x0041AA6C,3,addresses the file's code refers to; the object may begin earlier and end later
-src/bacamera.c,.data,0x003C0810,0x003C082C,3,addresses the file's code refers to; the object may begin earlier and end later
-src/bacamera.c,.rdata,0x0036C410,0x0036C418,3,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbrendst.c,.bss,0x0041AA70,0x0041AAC8,23,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbrendst.c,.rdata,0x0036C468,0x0036C574,9,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbrendst.c,common,0x0075D6C0,0x0075DDCC,23,addresses the file's code refers to; the object may begin earlier and end later
-src/badevice.c,.bss,0x0041AACC,0x0041AACC,1,addresses the file's code refers to; the object may begin earlier and end later
-src/badevice.c,.data,0x003C0830,0x003C0830,1,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/bavector.c,.bss,0x0041AAD0,0x0041AAD4,2,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbraster.c,.bss,0x0041AAD8,0x0041AADC,2,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbraster.c,.data,0x003C0948,0x003C09F8,5,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbraster.c,.rdata,0x0036C690,0x0036C718,5,addresses the file's code refers to; the object may begin earlier and end later
-src/baframe.c,.bss,0x0041AAE0,0x0041AB08,3,addresses the file's code refers to; the object may begin earlier and end later
-src/baframe.c,.data,0x003C0A24,0x003C0A40,3,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbdevice.c,.bss,0x0041AB10,0x0041AB58,13,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbdevice.c,.data,0x003C0A90,0x003C0AD0,11,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbdevice.c,.rdata,0x0036C7D0,0x0036C7FC,4,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbdevice.c,common,0x007591E0,0x0075DC8C,14,addresses the file's code refers to; the object may begin earlier and end later
-src/baraster.c,.bss,0x0041AB5C,0x0041AB64,3,addresses the file's code refers to; the object may begin earlier and end later
-src/baraster.c,.data,0x003C0B08,0x003C0B24,3,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/bastream.c,.bss,0x0041AB88,0x0041AB90,3,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/bastream.c,.data,0x003C0B28,0x003C0B2C,2,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/bafsys.c,.rdata,0x0036C89C,0x0036C89C,1,addresses the file's code refers to; the object may begin earlier and end later
-src/baimage.c,.bss,0x0041ABB4,0x0041ABE0,4,addresses the file's code refers to; the object may begin earlier and end later
-src/baimage.c,.data,0x003C0B30,0x003C0B54,4,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/bamatrix.c,.bss,0x0041AC04,0x0041AC0C,3,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/bamatrix.c,.data,0x003C0B58,0x003C0B5C,2,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/bamemory.c,.bss,0x0041AC30,0x0041AC60,5,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/bamemory.c,.data,0x003C0B60,0x003C0B60,1,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/baerr.c,.bss,0x0041AC64,0x0041AC68,2,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/batkreg.c,.bss,0x0041AC6C,0x0041AC98,4,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/batkreg.c,.data,0x003C0B64,0x003C0B68,2,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/baresour.c,common,0x007591D4,0x007591D4,1,addresses the file's code refers to; the object may begin earlier and end later
-src/pipe/p2/baim3d.c,.bss,0x0041AC9C,0x0041AC9C,1,addresses the file's code refers to; the object may begin earlier and end later
-src/pipe/p2/baim3d.c,common,0x007591C8,0x007591CC,2,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/rwgrp.c,.bss,0x0041ACA0,0x0041ACC8,3,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/rwgrp.c,.data,0x003C0B6C,0x003C0B70,2,addresses the file's code refers to; the object may begin earlier and end later
-src/batextur.c,.bss,0x0041ACCC,0x0041AD1C,5,addresses the file's code refers to; the object may begin earlier and end later
-src/batextur.c,.data,0x003C0B74,0x003C0BB0,6,addresses the file's code refers to; the object may begin earlier and end later
-src/batextur.c,.rdata,0x0036CC70,0x0036CC70,1,addresses the file's code refers to; the object may begin earlier and end later
-src/plcore/bacolor.c,.bss,0x0041AD24,0x0041AD24,1,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbmemory.c,.bss,0x0041AD28,0x0041ADC4,8,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbmemory.c,.data,0x003C0BB4,0x003C0BD4,9,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbmemory.c,.rdata,0x0036CD60,0x0036CD60,1,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbconvrt.c,.rdata,0x0036CDD0,0x0036CE88,4,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xb2drend.c,.bss,0x0041ADC8,0x0041ADD0,3,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xb2drend.c,.data,0x003C0BD8,0x003C0C98,3,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xb2drend.c,.rdata,0x0036CF08,0x0036CF48,4,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbtexdic.c,.rdata,0x0036CFA0,0x0036CFA0,1,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbsprite.c,.bss,0x0041ADD4,0x0041ADD4,1,addresses the file's code refers to; the object may begin earlier and end later
-driver/xbox/xbsprite.c,.rdata,0x0036D040,0x0036D074,2,addresses the file's code refers to; the object may begin earlier and end later
-src/baresamp.c,.rdata,0x0036D0D8,0x0036D0D8,1,addresses the file's code refers to; the object may begin earlier and end later
-src/pipe/p2/p2core.c,.bss,0x0041ADD8,0x0041AE00,3,addresses the file's code refers to; the object may begin earlier and end later
-src/pipe/p2/p2core.c,.data,0x003C0CEC,0x003C0CF8,4,addresses the file's code refers to; the object may begin earlier and end later
-driver/common/palquant.c,.bss,0x0041AE08,0x0041AE08,1,addresses the file's code refers to; the object may begin earlier and end later
-driver/common/palquant.c,.data,0x003C0CFC,0x003C0CFC,1,addresses the file's code refers to; the object may begin earlier and end later
-driver/common/palquant.c,.rdata,0x0036D290,0x0036D29C,4,addresses the file's code refers to; the object may begin earlier and end later
-src/pipe/p2/p2define.c,.bss,0x0041B208,0x0041B20C,2,addresses the file's code refers to; the object may begin earlier and end later
-src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c,.bss,0x0041B210,0x0041B210,1,addresses the file's code refers to; the object may begin earlier and end later
-src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c,.data,0x003C0D00,0x003C0D80,3,addresses the file's code refers to; the object may begin earlier and end later
-world/baworld.c,.bss,0x0041B214,0x0041B23C,3,addresses the file's code refers to; the object may begin earlier and end later
-world/baworld.c,.data,0x003C0DC0,0x003C0DC0,1,addresses the file's code refers to; the object may begin earlier and end later
-world/baclump.c,.bss,0x0041B240,0x0041B29C,8,addresses the file's code refers to; the object may begin earlier and end later
-world/baclump.c,.data,0x003C0DD8,0x003C0E14,6,addresses the file's code refers to; the object may begin earlier and end later
-world/basector.c,.bss,0x0041B2A4,0x0041B2A4,1,addresses the file's code refers to; the object may begin earlier and end later
-world/basector.c,.data,0x003C0E18,0x003C0E18,1,addresses the file's code refers to; the object may begin earlier and end later
-world/bamesh.c,.bss,0x0041B2A8,0x0041B2A8,1,addresses the file's code refers to; the object may begin earlier and end later
-world/bamesh.c,common,0x0075E0BC,0x0075E0BC,1,addresses the file's code refers to; the object may begin earlier and end later
-world/baworobj.c,.bss,0x0041B2AC,0x0041B308,8,addresses the file's code refers to; the object may begin earlier and end later
-world/baworobj.c,.data,0x003C0E4C,0x003C0E58,4,addresses the file's code refers to; the object may begin earlier and end later
-world/babinwor.c,.bss,0x0041B30C,0x0041B320,5,addresses the file's code refers to; the object may begin earlier and end later
-world/balight.c,.bss,0x0041B324,0x0041B32C,3,addresses the file's code refers to; the object may begin earlier and end later
-world/balight.c,.data,0x003C0E5C,0x003C0E78,3,addresses the file's code refers to; the object may begin earlier and end later
-world/balight.c,.rdata,0x0036D688,0x0036D6BC,14,addresses the file's code refers to; the object may begin earlier and end later
-world/bageomet.c,.bss,0x0041B350,0x0041B354,2,addresses the file's code refers to; the object may begin earlier and end later
-world/bageomet.c,.data,0x003C0E7C,0x003C0E7C,1,addresses the file's code refers to; the object may begin earlier and end later
-world/bamateri.c,.bss,0x0041B358,0x0041B388,5,addresses the file's code refers to; the object may begin earlier and end later
-world/bamateri.c,.data,0x003C0E94,0x003C0EBC,3,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/native.c,.rdata,0x0036D78C,0x0036D78C,1,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/xbvtxfmt.c,.bss,0x0041B390,0x0041B3A8,7,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/xbvtxfmt.c,.rdata,0x0036D7DC,0x0036D808,3,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/xbpixelshader.c,.bss,0x0041B3D4,0x0041B3E4,3,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,.data,0x003C0EC8,0x003C0EC8,1,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,.rdata,0x0036D9D8,0x0036D9D8,1,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/xblights.c,.bss,0x0041B3EC,0x0041B3EC,1,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/xblights.c,.data,0x003C0F08,0x003C0FD4,25,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,.data,0x003C0FD8,0x003C0FD8,1,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,.rdata,0x0036DADC,0x0036DADC,1,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/xbpipe.c,.rdata,0x0036DB2C,0x0036DB2C,1,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/(unnamed after xbpipe.c),.bss,0x0041B3F0,0x0041B400,5,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/(unnamed after xbpipe.c),.data,0x003C1018,0x003C103C,10,addresses the file's code refers to; the object may begin earlier and end later
-world/pipe/p2/xbox/(unnamed after xbpipe.c),common,0x0075D2A4,0x0075DA64,9,addresses the file's code refers to; the object may begin earlier and end later
+driver/common/palquant.c,.bss,0x0041AE08,0x0041B207,1,"the object's section, first to last byte"
+driver/common/palquant.c,.data,0x003C0CFC,0x003C0CFF,1,"the object's section, first to last byte"
+driver/common/palquant.c,.rdata,0x0036D248,0x0036D29F,5,"the object's section, first to last byte"
+driver/xbox/xb2drend.c,.bss,0x0041ADC8,0x0041ADD3,3,"the object's section, first to last byte"
+driver/xbox/xb2drend.c,.data,0x003C0BD8,0x003C0CEB,3,"the object's section, first to last byte"
+driver/xbox/xb2drend.c,.rdata,0x0036CEC0,0x0036CF57,5,"the object's section, first to last byte"
+driver/xbox/xbcache.c,.bss,0x0041AA34,0x0041AA43,1,"the object's section, first to last byte"
+driver/xbox/xbcache.c,.rdata,0x0036C390,0x0036C3D3,1,"the object's section, first to last byte"
+driver/xbox/xbcache.c,common,0x0075D2A0,0x0075E0B7,9,public variables without a start value that this file names; other files' stand between them
+driver/xbox/xbconvrt.c,.rdata,0x0036CD88,0x0036CEBA,5,"the object's section, first to last byte"
+driver/xbox/xbdevice.c,.bss,0x0041AB10,0x0041AB5B,3,"the object's section, first to last byte"
+driver/xbox/xbdevice.c,.data,0x003C0A90,0x003C0B07,2,"the object's section, first to last byte"
+driver/xbox/xbdevice.c,.rdata,0x0036C788,0x0036C814,5,"the object's section, first to last byte"
+driver/xbox/xbdevice.c,common,0x007591E0,0x00759287,3,public variables without a start value that this file names; other files' stand between them
+driver/xbox/xbmemory.c,.bss,0x0041AD28,0x0041ADC7,8,"the object's section, first to last byte"
+driver/xbox/xbmemory.c,.data,0x003C0BB4,0x003C0BD7,9,"the object's section, first to last byte"
+driver/xbox/xbmemory.c,.rdata,0x0036CD18,0x0036CD81,2,"the object's section, first to last byte"
+driver/xbox/xbraster.c,.bss,0x0041AAD8,0x0041AADF,2,"the object's section, first to last byte"
+driver/xbox/xbraster.c,.data,0x003C0948,0x003C0A23,2,"the object's section, first to last byte"
+driver/xbox/xbraster.c,.rdata,0x0036C648,0x0036C745,6,"the object's section, first to last byte"
+driver/xbox/xbraster.c,common,0x00759288,0x0075928B,1,public variables without a start value that this file names; other files' stand between them
+driver/xbox/xbrendst.c,.bss,0x0041AA70,0x0041AACB,6,"the object's section, first to last byte"
+driver/xbox/xbrendst.c,.rdata,0x0036C420,0x0036C597,9,"the object's section, first to last byte"
+driver/xbox/xbsprite.c,.bss,0x0041ADD4,0x0041ADD7,1,"the object's section, first to last byte"
+driver/xbox/xbsprite.c,.rdata,0x0036CFF8,0x0036D099,3,"the object's section, first to last byte"
+driver/xbox/xbtexdic.c,.rdata,0x0036CF58,0x0036CFF7,2,"the object's section, first to last byte"
+os/xbox/osintf.c,.rdata,0x0036D0DC,0x0036D118,1,"the object's section, first to last byte"
+src/babbox.c,.rdata,0x0036CA64,0x0036CA9C,1,"the object's section, first to last byte"
+src/bacamera.c,.bss,0x0041AA44,0x0041AA6F,2,"the object's section, first to last byte"
+src/bacamera.c,.data,0x003C0810,0x003C082F,3,"the object's section, first to last byte"
+src/bacamera.c,.rdata,0x0036C3D4,0x0036C41B,4,"the object's section, first to last byte"
+src/badevice.c,.bss,0x0041AACC,0x0041AACF,1,"the object's section, first to last byte"
+src/badevice.c,.data,0x003C0830,0x003C0847,1,"the object's section, first to last byte"
+src/badevice.c,.rdata,0x0036C598,0x0036C5F8,2,"the object's section, first to last byte"
+src/baframe.c,.bss,0x0041AAE0,0x0041AB0B,2,"the object's section, first to last byte"
+src/baframe.c,.data,0x003C0A24,0x003C0A43,3,"the object's section, first to last byte"
+src/baframe.c,.rdata,0x0036C748,0x0036C781,1,"the object's section, first to last byte"
+src/baimage.c,.bss,0x0041ABB4,0x0041AC03,3,"the object's section, first to last byte"
+src/baimage.c,.data,0x003C0B30,0x003C0B57,5,"the object's section, first to last byte"
+src/baimage.c,.rdata,0x0036C91C,0x0036C957,1,"the object's section, first to last byte"
+src/baimras.c,.rdata,0x0036C8E0,0x0036C919,1,"the object's section, first to last byte"
+src/baraster.c,.bss,0x0041AB5C,0x0041AB87,2,"the object's section, first to last byte"
+src/baraster.c,.data,0x003C0B08,0x003C0B27,3,"the object's section, first to last byte"
+src/baraster.c,.rdata,0x0036C818,0x0036C854,1,"the object's section, first to last byte"
+src/baresamp.c,.rdata,0x0036D09C,0x0036D0DB,2,"the object's section, first to last byte"
+src/basync.c,.rdata,0x0036CAE4,0x0036CB1C,1,"the object's section, first to last byte"
+src/batextur.c,.bss,0x0041ACCC,0x0041AD1F,4,"the object's section, first to last byte"
+src/batextur.c,.data,0x003C0B74,0x003C0BB3,6,"the object's section, first to last byte"
+src/batextur.c,.rdata,0x0036CC34,0x0036CC80,2,"the object's section, first to last byte"
+src/batypehf.c,.rdata,0x0036C99C,0x0036C9D6,1,"the object's section, first to last byte"
+src/pipe/p2/baim3d.c,.bss,0x0041AC9C,0x0041AC9F,1,"the object's section, first to last byte"
+src/pipe/p2/baim3d.c,.rdata,0x0036CBF0,0x0036CC30,1,"the object's section, first to last byte"
+src/pipe/p2/baim3d.c,common,0x007591C8,0x007591CF,1,public variables without a start value that this file names; other files' stand between them
+src/pipe/p2/bapipe.c,.rdata,0x0036CAA0,0x0036CAE0,1,"the object's section, first to last byte"
+src/pipe/p2/bapipe.c,common,0x007591D8,0x007591DB,1,public variables without a start value that this file names; other files' stand between them
+src/pipe/p2/p2core.c,.bss,0x0041ADD8,0x0041AE03,3,"the object's section, first to last byte"
+src/pipe/p2/p2core.c,.data,0x003C0CEC,0x003C0CFB,4,"the object's section, first to last byte"
+src/pipe/p2/p2core.c,.rdata,0x0036D120,0x0036D160,1,"the object's section, first to last byte"
+src/pipe/p2/p2define.c,.bss,0x0041B208,0x0041B20F,1,"the object's section, first to last byte"
+src/pipe/p2/p2dep.c,.rdata,0x0036D340,0x0036D37F,1,"the object's section, first to last byte"
+src/pipe/p2/p2heap.c,.rdata,0x0036D1B0,0x0036D1F0,1,"the object's section, first to last byte"
+src/pipe/p2/p2renderstate.c,.rdata,0x0036D2A0,0x0036D2E7,1,"the object's section, first to last byte"
+src/pipe/p2/p2resort.c,.rdata,0x0036D380,0x0036D3C2,1,"the object's section, first to last byte"
+src/pipe/p2/xbox/im3dpipe.c,.rdata,0x0036D1F8,0x0036D241,1,"the object's section, first to last byte"
+src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c,.bss,0x0041B210,0x0041B213,1,"the object's section, first to last byte"
+src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c,.data,0x003C0D00,0x003C0DBF,5,"the object's section, first to last byte"
+src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c,.rdata,0x0036D2E8,0x0036D33E,1,"the object's section, first to last byte"
+src/plcore/babinary.c,.rdata,0x0036CA20,0x0036CA61,1,"the object's section, first to last byte"
+src/plcore/bacolor.c,.bss,0x0041AD20,0x0041AD27,1,"the object's section, first to last byte"
+src/plcore/bacolor.c,.rdata,0x0036CC88,0x0036CCC8,1,"the object's section, first to last byte"
+src/plcore/baerr.c,.bss,0x0041AC64,0x0041AC6B,1,"the object's section, first to last byte"
+src/plcore/baerr.c,.rdata,0x0036CB20,0x0036CB5E,1,"the object's section, first to last byte"
+src/plcore/bafsys.c,.rdata,0x0036C8A0,0x0036C8DF,1,"the object's section, first to last byte"
+src/plcore/bamatrix.c,.bss,0x0041AC04,0x0041AC2F,2,"the object's section, first to last byte"
+src/plcore/bamatrix.c,.data,0x003C0B58,0x003C0B5F,2,"the object's section, first to last byte"
+src/plcore/bamatrix.c,.rdata,0x0036C958,0x0036C999,1,"the object's section, first to last byte"
+src/plcore/bamemory.c,.bss,0x0041AC30,0x0041AC63,4,"the object's section, first to last byte"
+src/plcore/bamemory.c,.data,0x003C0B60,0x003C0B63,1,"the object's section, first to last byte"
+src/plcore/bamemory.c,.rdata,0x0036C9D8,0x0036CA19,1,"the object's section, first to last byte"
+src/plcore/baresour.c,.rdata,0x0036CBA8,0x0036CBE9,1,"the object's section, first to last byte"
+src/plcore/baresour.c,common,0x007591D0,0x007591D7,1,public variables without a start value that this file names; other files' stand between them
+src/plcore/bastream.c,.bss,0x0041AB88,0x0041ABB3,2,"the object's section, first to last byte"
+src/plcore/bastream.c,.data,0x003C0B28,0x003C0B2F,2,"the object's section, first to last byte"
+src/plcore/bastream.c,.rdata,0x0036C858,0x0036C899,1,"the object's section, first to last byte"
+src/plcore/batkbin.c,.rdata,0x00374CE0,0x00374D20,1,"the object's section, first to last byte"
+src/plcore/batkreg.c,.bss,0x0041AC6C,0x0041AC9B,4,"the object's section, first to last byte"
+src/plcore/batkreg.c,.data,0x003C0B64,0x003C0B6B,2,"the object's section, first to last byte"
+src/plcore/batkreg.c,.rdata,0x0036CB60,0x0036CBA0,1,"the object's section, first to last byte"
+src/plcore/bavector.c,.bss,0x0041AAD0,0x0041AAD7,1,"the object's section, first to last byte"
+src/plcore/bavector.c,.rdata,0x0036C600,0x0036C641,1,"the object's section, first to last byte"
+src/plcore/resmem.c,.rdata,0x0036D168,0x0036D1A9,1,"the object's section, first to last byte"
+src/plcore/rwgrp.c,.bss,0x0041ACA0,0x0041ACCB,2,"the object's section, first to last byte"
+src/plcore/rwgrp.c,.data,0x003C0B6C,0x003C0B73,2,"the object's section, first to last byte"
+src/plcore/rwstring.c,.rdata,0x0036CCD0,0x0036CD11,1,"the object's section, first to last byte"
+world/babinwor.c,.bss,0x0041B30C,0x0041B323,5,"the object's section, first to last byte"
+world/babinwor.c,.rdata,0x0036D60C,0x0036D648,1,"the object's section, first to last byte"
+world/baclump.c,.bss,0x0041B240,0x0041B29F,7,"the object's section, first to last byte"
+world/baclump.c,.data,0x003C0DD8,0x003C0E17,6,"the object's section, first to last byte"
+world/baclump.c,.rdata,0x0036D400,0x0036D43B,1,"the object's section, first to last byte"
+world/bageomet.c,.bss,0x0041B350,0x0041B357,1,"the object's section, first to last byte"
+world/bageomet.c,.data,0x003C0E7C,0x003C0E93,1,"the object's section, first to last byte"
+world/bageomet.c,.rdata,0x0036D6C0,0x0036D6FC,1,"the object's section, first to last byte"
+world/balight.c,.bss,0x0041B324,0x0041B34F,2,"the object's section, first to last byte"
+world/balight.c,.data,0x003C0E5C,0x003C0E7B,3,"the object's section, first to last byte"
+world/balight.c,.rdata,0x0036D64C,0x0036D6BF,15,"the object's section, first to last byte"
+world/bamateri.c,.bss,0x0041B358,0x0041B38B,4,"the object's section, first to last byte"
+world/bamateri.c,.data,0x003C0E94,0x003C0EBF,4,"the object's section, first to last byte"
+world/bamateri.c,.rdata,0x0036D700,0x0036D73C,1,"the object's section, first to last byte"
+world/bamatlst.c,.rdata,0x0036D57C,0x0036D5B8,1,"the object's section, first to last byte"
+world/bamesh.c,.bss,0x0041B2A8,0x0041B2AB,1,"the object's section, first to last byte"
+world/bamesh.c,.rdata,0x0036D47C,0x0036D4B6,1,"the object's section, first to last byte"
+world/bamesh.c,common,0x0075E0B8,0x0075E0BF,1,public variables without a start value that this file names; other files' stand between them
+world/bameshop.c,.data,0x003C0E30,0x003C0E47,1,"the object's section, first to last byte"
+world/bameshop.c,.rdata,0x0036D4B8,0x0036D4F4,1,"the object's section, first to last byte"
+world/basector.c,.bss,0x0041B2A0,0x0041B2A7,1,"the object's section, first to last byte"
+world/basector.c,.data,0x003C0E18,0x003C0E2F,1,"the object's section, first to last byte"
+world/basector.c,.rdata,0x0036D43C,0x0036D478,1,"the object's section, first to last byte"
+world/baworld.c,.bss,0x0041B214,0x0041B23F,2,"the object's section, first to last byte"
+world/baworld.c,.data,0x003C0DC0,0x003C0DD7,1,"the object's section, first to last byte"
+world/baworld.c,.rdata,0x0036D3C4,0x0036D3FF,1,"the object's section, first to last byte"
+world/baworobj.c,.bss,0x0041B2AC,0x0041B30B,7,"the object's section, first to last byte"
+world/baworobj.c,.data,0x003C0E4C,0x003C0E5B,4,"the object's section, first to last byte"
+world/baworobj.c,.rdata,0x0036D4F8,0x0036D534,1,"the object's section, first to last byte"
+world/pipe/p2/bapipew.c,.rdata,0x0036D538,0x0036D57B,1,"the object's section, first to last byte"
+world/pipe/p2/xbox/native.c,.rdata,0x0036D740,0x0036D78F,2,"the object's section, first to last byte"
+world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,.data,0x003C0FD8,0x003C1017,1,"the object's section, first to last byte"
+world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,.rdata,0x0036DA80,0x0036DADF,2,"the object's section, first to last byte"
+world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,.data,0x003C0EC8,0x003C0F07,1,"the object's section, first to last byte"
+world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,.rdata,0x0036D978,0x0036DA17,2,"the object's section, first to last byte"
+world/pipe/p2/xbox/wrldpipe.c,.rdata,0x0036D5C0,0x0036D60B,1,"the object's section, first to last byte"
+world/pipe/p2/xbox/xblights.c,.bss,0x0041B3EC,0x0041B3EF,1,"the object's section, first to last byte"
+world/pipe/p2/xbox/xblights.c,.data,0x003C0F08,0x003C0FD7,2,"the object's section, first to last byte"
+world/pipe/p2/xbox/xblights.c,.rdata,0x0036DA18,0x0036DA63,1,"the object's section, first to last byte"
+world/pipe/p2/xbox/xbpipe.c,.rdata,0x0036DAE0,0x0036DB47,2,"the object's section, first to last byte"
+world/pipe/p2/xbox/xbpixelshader.c,.bss,0x0041B3D4,0x0041B3EB,5,"the object's section, first to last byte"
+world/pipe/p2/xbox/xbpixelshader.c,.rdata,0x0036D810,0x0036D957,2,"the object's section, first to last byte"
+world/pipe/p2/xbox/xbrender.c,.bss,0x0041B3F0,0x0041B403,5,"the object's section, first to last byte"
+world/pipe/p2/xbox/xbrender.c,.data,0x003C1018,0x003C1063,3,"the object's section, first to last byte"
+world/pipe/p2/xbox/xbvtxfmt.c,.bss,0x0041B390,0x0041B3AB,7,"the object's section, first to last byte"
+world/pipe/p2/xbox/xbvtxfmt.c,.rdata,0x0036D790,0x0036D80F,4,"the object's section, first to last byte"

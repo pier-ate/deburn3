@@ -89,8 +89,6 @@ static RwInt32 depthFormats[NUMRASTERFORMATS] = {
 
 #define NOTLOCKED 0xFF                  /* RwXbRasterExt::lockedLevel */
 
-RwInt32 _rwXbFindHighestBit(RwInt32 value);     /* xbconvrt.c */
-
 // FUNCTION: 0x001DBCC0
 RwBool _rwXbRasterPluginAttach(void)
 {

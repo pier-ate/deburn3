@@ -52,7 +52,7 @@ typedef struct RwaWaveFormat {
     RwUInt8       pad19[3];             /* +0x19, the first is written 0 with every initialisation and read from files */
 } RwaWaveFormat;                        /* 0x1C */
 
-#define rwaWAVEFORMATFLAG1           1  /* must agree with the class's (RwaWaveFormatIsSame) */
+#define rwaWAVEFORMATFLAGUNSIGNED    1  /* samples without a sign; must agree with the class's (RwaWaveFormatIsSame) */
 #define rwaWAVEFORMATFLAGSTATICEXTRA 2  /* extra is not freed */
 #define rwaWAVEFORMATFLAG4           4  /* the samples of a wave are not divided by its channels (RwaWaveGetSamplesFromBytes) */
 
@@ -113,7 +113,7 @@ typedef struct RwaWave {
     RwaWaveClass *waveClass;            /* +0x0C */
     RwaWaveFormat format;               /* +0x10, of the data given */
     RwaWaveFormat targetFormat;         /* +0x2C, of the data the class plays; W 1FA940; R RwaSoundSetWave (sampleRate) */
-    RwUInt32      pad48;                /* +0x48, W 0 RwaWaveCreate */
+    RwUInt32      pcmSize;              /* +0x48, about the bytes of the data as PCM (Xbox ADPCM: dataSize * 7 / 2); W XboxWaveCreate, R nowhere seen */
     void         *data;                 /* +0x4C, targetFormat.dataSize bytes; W 1FC6F0 (the null class allocates it) */
     void         *classData;            /* +0x50, RwaWaveClass.waveDataSize bytes */
     RwUInt32      flags;                /* +0x54, rwaWAVEFLAG* */

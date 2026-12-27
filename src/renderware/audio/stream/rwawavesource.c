@@ -231,9 +231,9 @@ static void *WaveSourceAttrGetVolume(RwaObject *object, RwInt32 index, void *val
 // FUNCTION: 0x00208280
 static void *WaveSourceAttrGetVoice(RwaObject *object, RwInt32 index, void *value)
 {
-    RwaWaveSource               *source = RwaObjectGetData(object, RwaWaveSource);
-    RwaWaveSourceGetVoiceParams *params = (RwaWaveSourceGetVoiceParams *)value;
-    RwUInt32                     channel;
+    RwaWaveSource           *source = RwaObjectGetData(object, RwaWaveSource);
+    RwaStreamGetVoiceParams *params = (RwaStreamGetVoiceParams *)value;
+    RwUInt32                 channel;
 
     /* one voice has all channels */
     channel = source->numVoices == 1 ? 0 : params->channel;

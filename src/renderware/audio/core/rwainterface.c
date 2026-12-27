@@ -5,9 +5,7 @@
  */
 #include <string.h>
 
-#include "renderware/audio/rwaobject.h"
-
-typedef RwBool (*InterfaceOpenFn)(void);
+#include "renderware/audio/rwacore.h"
 
 // GLOBAL: 0x0041C190
 static RwaFreeList interfaceFreeList = {0};
@@ -28,7 +26,7 @@ RwBool _rwaInterfaceModuleOpen(void)
 }
 
 // FUNCTION: 0x001FD300
-RwBool _rwaInterfaceOpenAll(const InterfaceOpenFn *functions, RwUInt32 num)
+RwBool _rwaInterfaceOpenAll(const RwaOpenFn *functions, RwUInt32 num)
 {
     RwUInt32 i;
 

@@ -10,12 +10,9 @@
 #include <stdio.h>
 #include "renderware/audio/rwavoice.h"
 #include "renderware/audio/rwauuid.h"
+#include "renderware/audio/rwaxboxwave.h"
 
 #define voiceHEARALL (rwaHEARROLLOFF | rwaHEARDOPPLER | rwaHEARDIRECTION)
-
-/* address of a wave's data in the device's memory (xbox/rwaxboxwave.c) */
-// EXTERN: 0x0020DFD0
-void *_rwaXboxWaveGetAddress(void *data);
 
 typedef struct SubmixSearch {
     RwUInt32  mixBin;                   /* +0x00 */
@@ -1522,10 +1519,10 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
                             }
                         }
                         if (VoiceFindMixBin(voice, mixBin, count, &k)) {
-                            entries[i].unknown8 = k;
+                            entries[i].mixBinIndex = k;
                         } else {
                             voice->mixBins.pairs[count].dwMixBin = mixBin;
-                            entries[i].unknown8 = count;
+                            entries[i].mixBinIndex = count;
                             voice->mixBins.count++;
                             mixBins.lpMixBinVolumePairs = voice->mixBins.pairs;
                             mixBins.dwMixBinCount = voice->mixBins.count;
@@ -1538,7 +1535,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
                         for (i = 0; i < desc->numEntries; i++) {
                             if (channel == (RwUInt32)entries[i].channel) {
                                 voice->mixBins.pairs[k].dwMixBin = outputMixBins[entries[i].output];
-                                entries[i].unknown8 = k;
+                                entries[i].mixBinIndex = k;
                                 k += desc->numChannels;
                             }
                         }
@@ -1679,11 +1676,11 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
 
             /* the six speakers of a voice the library pans belong to VoicePan */
             if ((voice->flags & rwaVOICEFLAGSOFTWARE3D) && !voice->outputVoice &&
-                (entry->unknown8 == 0 || entry->unknown8 == 1 || entry->unknown8 == 2 || entry->unknown8 == 3 || entry->unknown8 == 4 ||
-                 entry->unknown8 == 5)) {
+                (entry->mixBinIndex == 0 || entry->mixBinIndex == 1 || entry->mixBinIndex == 2 || entry->mixBinIndex == 3 || entry->mixBinIndex == 4 ||
+                 entry->mixBinIndex == 5)) {
                 continue;
             }
-            voice->mixBins.pairs[entry->unknown8].lVolume = _rwaVolumeToMillibel(mixLevels->levels[i]);
+            voice->mixBins.pairs[entry->mixBinIndex].lVolume = _rwaVolumeToMillibel(mixLevels->levels[i]);
         }
         voiceUPDATEVOLUMES(voice, volumes, message, "SetMixBinVolumes failed. state = 0x%lx\n")
     }

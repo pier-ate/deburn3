@@ -24,6 +24,15 @@ typedef struct RwaModule {
 /* opens a class or an interface; the real ones give a pointer, NULL = failed */
 typedef RwBool (*RwaOpenFn)(void);
 
+/* the part "interfaces" of the library (core/rwainterface.c) */
+// EXTERN: 0x001FD2C0
+RwBool _rwaInterfaceModuleOpen(void);
+// EXTERN: 0x001FD710
+void   _rwaInterfaceModuleClose(void);
+/* calls the functions of a list, open or close; FALSE as soon as one of them gives FALSE, and those before it are not undone */
+// EXTERN: 0x001FD300
+RwBool _rwaInterfaceOpenAll(const RwaOpenFn *functions, RwUInt32 num);
+
 /* 16, a power of two: what stands behind another in a block of memory begins at a multiple of it. W RwaOpen, R _rwaStreamHeaderParse */
 // GLOBAL: 0x00764170
 extern RwUInt32 _rwaMemoryAlignment;

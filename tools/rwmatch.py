@@ -31,6 +31,7 @@ exit code 0: every annotated function matches or is marked NONMATCHING, no NONMA
 """
 import argparse
 import bisect
+import copy
 import csv
 import difflib
 import glob
@@ -241,9 +242,10 @@ class File:
         self.implied = {}                    # name -> {address: [site]} for symbols without a known address
         self.ann = [a for a in annotations(src) if a[0] == "FUNCTION"]
         self.all_ann = [(k, va, n) for k, va, n, _l, _t in annotations(src)]
-        for kind, va, name in self.all_ann:                   # a file's own statics win over another file's of the same name
-            if kind == "GLOBAL" and name:
-                names.ours[name] = va
+        own = {name: va for kind, va, name in self.all_ann if kind in ("GLOBAL", "FUNCTION") and name}
+        if any(names.ours.get(n) != va for n, va in own.items()):     # a file's own statics win over another file's of the same name, here only
+            self.names = names = copy.copy(names)
+            names.ours = {**names.ours, **own}
         self.results = [self.check(va, name, note) for _k, va, name, _l, note in self.ann] if self.obj else []
         if self.obj:
             self.check_data()
