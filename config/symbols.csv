@@ -17,7 +17,7 @@ address,name,kind,convention,confidence,source,notes
 0x001CF8A5,XCalculateSignatureEnd,func,stdcall,likely,disasm,
 0x001D2807,XbeEntry,func,,confirmed,xbe header,
 0x001DB200,RwEngineInit,func,cdecl,confirmed,disasm,"args (NULL, rwENGINEINITNOFREELISTS, 0x4000)"
-0x001DD490,RwEngineOpen,func,cdecl,confirmed,disasm,
+0x001DD490,_rwXbGetDefaultVideoMode,func,cdecl,guess,rwl,"fills a video mode with the display's first mode; name made up in src/renderware/driver/xbox/xbdevice.c"
 0x002442A0,memcpy,func,cdecl,likely,sp00nznet boot.md,internal jump-table arms are not functions
 0x002F7432,DirectSoundCreate,func,stdcall,likely,sp00nznet boot.md,
 0x00350EC0,D3D::SwapFirstFlip,func,,confirmed,sp00nznet boot.md+cilmatch esc16,was D3D_VBlankHandler (corrected by esc16 cilmatch)
@@ -4438,7 +4438,7 @@ address,name,kind,convention,confidence,source,notes
 0x00041270,SetPlainTexturedPassStates,func,cdecl,confirmed,p257 harness MATCH,"RS 8F 93 40 41, stage textures NULL, stage states 0/1 = 1 for stages 0-3"
 0x001DD310,RwEngineFunc_1DD310,func,cdecl,guess,p257,"one int arg (0), called between RwEngineInit and RwEngineOpen"
 0x001ED200,RwEngineFunc_1ED200,func,cdecl,guess,p257,"no args, called before RwEngineOpen"
-0x001DB150,RwEngineFunc_1DB150,func,cdecl,guess,p257,"takes pointer to {mode*} (video mode set-up), before RwEngineStart"
+0x001DB150,RwEngineOpen,func,cdecl,confirmed,rwl,"takes pointer to {mode*} (video mode set-up), before RwEngineStart"
 0x001DACF0,RwEngineStart,func,cdecl,guess,p257,"returns 0 on failure; failure path calls 0x1DADC0 then 0x1DAE20"
 0x001DADC0,RwEngineFunc_1DADC0,func,cdecl,guess,p257,"failure path of 0x3D690 (RwEngineStop?)"
 0x001DAE20,RwEngineFunc_1DAE20,func,cdecl,guess,p257,"failure path of 0x3D690 (RwEngineClose?)"

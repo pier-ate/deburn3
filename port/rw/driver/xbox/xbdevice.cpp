@@ -54,7 +54,7 @@ RwInt32 _rwXbFormatDepth(RwInt32 d3dFormat)
 }
 
 // RW 0x001DD490: the display's first mode as a video mode with RenderWare's defaults (one back buffer, no
-// multisampling, 24-bit depth with stencil, immediate presentation). The game calls it "RwEngineOpen".
+// multisampling, 24-bit depth with stencil, immediate presentation). The game's name: _rwXbGetDefaultVideoMode.
 void _rwXbVideoModeDefault(void *out)
 {
     RwXbVideoMode *mode = (RwXbVideoMode *)out;

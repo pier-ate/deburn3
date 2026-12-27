@@ -331,8 +331,8 @@ extern "C" {
 int  RwEngineInit(void *memFuncs, unsigned flags, unsigned resArenaSize);   // 0x1DB200
 void RwEngineFunc_1DD310(int arg);                                          // 0x1DD310
 void RwEngineFunc_1ED200();                                                 // 0x1ED200
-int  RwEngineOpen(void *openParams);                                        // 0x1DD490
-int  RwEngineFunc_1DB150(void *startParams);                                // 0x1DB150
+void _rwXbGetDefaultVideoMode(void *mode);                                  // 0x1DD490
+int  RwEngineOpen(void *initParams);                                        // 0x1DB150
 int  RwEngineStart();                                                       // 0x1DACF0
 void RwEngineFunc_1DADC0();                                                 // 0x1DADC0
 void RwEngineFunc_1DAE20();                                                 // 0x1DAE20
@@ -380,7 +380,7 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     RwEngineFunc_1ED200();
     RwXbVideoMode videoMode;
     RwXbStartParams startParams;
-    RwEngineOpen(&videoMode);
+    _rwXbGetDefaultVideoMode(&videoMode);
     startParams.mode = &videoMode;
     videoMode.flags = 0x100;
     if (m_widescreen) {
@@ -412,7 +412,7 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     videoMode.depthFormat = 0x2E;
     videoMode.multiSample = 0x11;
     videoMode.interval = 1;
-    RwEngineFunc_1DB150(&startParams);
+    RwEngineOpen(&startParams);
     if (!RwEngineStart()) {
         RwEngineFunc_1DADC0();
         RwEngineFunc_1DAE20();

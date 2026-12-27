@@ -5,10 +5,8 @@
 //   RwEngineStart  the device starts (D3D device), then every engine plugin's open function         -> STARTED
 //   RwEngineStop / RwEngineClose / RwEngineTerm undo them in reverse.
 //
-// The game's declarations (src/render/graphicsmgr.cpp) give some of these other names, and one wrong one: its
-// "RwEngineOpen" is the Xbox driver's default-video-mode query (0x001DD490, driver/xbox/xbdevice.cpp) and the real
-// RwEngineOpen (0x001DB150) is its "RwEngineFunc_1DB150". The game-named entry points at the end of this file
-// forward to the RenderWare ones.
+// The game's declarations (src/render/graphicsmgr.cpp) give some of these other names. The game-named entry points at
+// the end of this file forward to the RenderWare ones.
 #include "rwport.h"
 
 // The engine instance block: RwGlobals, then the module globals. The game reads fields of it under its own names
@@ -220,13 +218,9 @@ int RwEngineInit(void *memFuncs, unsigned flags, unsigned resArenaSize)
 void RwEngineFunc_1DD310(int size) { _rwPluginRegistrySetStaticPluginsSize(&frameTKList, (size + 15) & ~15); }
 // RW 0x001ED200 RpWorldPluginAttach
 void RwEngineFunc_1ED200() { RpWorldPluginAttach(); }
-// RW 0x001DD490: the game's "RwEngineOpen" fills a video mode with the display's first mode
-int RwEngineOpen(void *openParams)
-{
-    _rwXbVideoModeDefault(openParams);
-    return 1;
-}
-int RwEngineFunc_1DB150(void *startParams) { return RwEngineOpenImpl(startParams); }
+// RW 0x001DD490: fills a video mode with the display's first mode
+void _rwXbGetDefaultVideoMode(void *mode) { _rwXbVideoModeDefault(mode); }
+int RwEngineOpen(void *initParams) { return RwEngineOpenImpl(initParams); }
 void RwEngineFunc_1DADC0() { RwEngineClose(); }
 void RwEngineFunc_1DAE20() { RwEngineTerm(); }
 }

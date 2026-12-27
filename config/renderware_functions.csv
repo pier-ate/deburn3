@@ -109,7 +109,7 @@ address,size,file,name,confidence,evidence
 0x001DD3A0,40,src/baframe.c,RwFrameDestroy,exact,source in src/renderware
 0x001DD3D0,80,driver/xbox/xbdevice.c,_rwXbFormatFlags,guess,role from the code only
 0x001DD420,109,driver/xbox/xbdevice.c,_rwXbModeFormatDepth,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
-0x001DD490,89,driver/xbox/xbdevice.c,_rwXbEnumAdapterMode,guess,role from the code only
+0x001DD490,89,driver/xbox/xbdevice.c,_rwXbGetDefaultVideoMode,guess,role from the code only
 0x001DD4F0,370,driver/xbox/xbdevice.c,_rwXbDeviceOpen,guess,role from the code only
 0x001DD670,226,driver/xbox/xbdevice.c,_rwXbDeviceStart,guess,role from the code only
 0x001DD760,5,driver/xbox/xbdevice.c,_rwXbDeviceRegisterPlugins,guess,role from the code only
