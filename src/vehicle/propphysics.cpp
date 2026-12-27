@@ -118,7 +118,7 @@ struct CRumbleSlot
     char         pad208[0x215 - 0x208];
     char         m_driverKind;                 // +0x215
     char         pad216[0x220 - 0x216];
-    int          m_220;                 // +0x220
+    int          m_cueFlags;                 // +0x220
     float        m_endTime;                 // +0x224
     char         pad228[0x230 - 0x228];
     CRumbleBufA  m_contactBuffer;                 // +0x230
@@ -200,7 +200,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         return;
     if (0.0f >= dist)
         return;
-    if (D->m_46 && one == 2)
+    if (D->m_fragile && one == 2)
         return;
     CVec4 d;
     d.v = dir->v;
@@ -227,8 +227,8 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         else if (id == 0x77042838671E0800ui64)
             D->m_weightClass = 2;
     }
-    D->m_3C = two;
-    D->m_40 = one;
+    D->m_hitterType = two;
+    D->m_hitKind = one;
     D->m_hitStrength = dist;
     D->m_car = car;
     D->m_carId = id;
@@ -248,7 +248,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         D->m_hitStrength *= 0.00015625f;
         break;
     }
-    if (D->m_46)
+    if (D->m_fragile)
         D->m_hitStrength *= 1.5f;
     const CMatrix *om = (const CMatrix *)D->m_owner;
     CMatrix inv;
@@ -269,7 +269,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     } else {
         float mag17c = D->m_hitStrength;
         hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
-        if (D->m_46)       // must be two statements, not one with ?:
+        if (D->m_fragile)       // must be two statements, not one with ?:
             *hd *= g_debrisScaleB;
         else
             *hd *= g_debrisScaleA;
@@ -278,7 +278,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         if (IsNearZero(*hd))
             return;
         hd->Normalise();
-        if (D->m_model->m_ac0) {
+        if (D->m_model->m_canDeform) {
             ((CPartFx *)D)->NearestParts(&D->m_hitPos, (char *)&D->m_nearestPartA, (char *)&D->m_nearestPartB, &D->m_nearestDist);
             D->ClearOpposedHit(D->m_nearestPartA);
             D->ClearOpposedHit(D->m_nearestPartB);
@@ -557,7 +557,7 @@ void ResetRumbleSlot(CRumbleSlot *s)
     g_rumbleHead.m_triList = g_rumblePoolA;
     g_rumbleHead.m_idList = g_rumblePoolB;
     PrepareCollidingBody(s);
-    s->m_220 = 0;
+    s->m_cueFlags = 0;
     s->m_driverKind = 6;
     s->m_endTime = -1.0f;
     CRumbleBufA *a = &s->m_contactBuffer;
@@ -661,7 +661,7 @@ void CVehicle::UpdateProp(int a)
 // FUNCTION: 0x0011a470
 void CVehicle::ClearTarget()
 {
-    m_220 = 0;
+    m_cueFlags = 0;
     m_endTime = -1.0f;
 }
 

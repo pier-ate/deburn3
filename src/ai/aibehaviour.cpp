@@ -60,7 +60,7 @@ struct CAIUpdOwner
     char       pad1600[0x1920 - 0x1600];
     int        m_kind;                  // +0x1920
     char       pad1924[0x1BF1 - 0x1924];
-    char       m_1bf1;                  // +0x1BF1
+    char       m_kind4Allowed;                  // +0x1BF1
     char       pad1BF2[0x23E0 - 0x1BF2];
     float      m_aggression;                  // +0x23E0
     char       pad23E4[0x2440 - 0x23E4];
@@ -84,7 +84,7 @@ struct CAIUpdTarget
 static __forceinline void ClearAttack(CAIBehaviour *b, CAIUpdOwner *owner)
 {
     b->m_aimAtTarget = false;
-    owner->m_1bf1 = 0;
+    owner->m_kind4Allowed = 0;
     b->m_attacking = false;
     b->m_matchSpeed = false;
     b->m_target = 0;
@@ -194,7 +194,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
     case 3:
         b->m_matchSpeed = b->m_canMatchSpeed;
         if (expired) {
-            ((CCarEntity *)g_slotCars[((CAIUpdTarget *)b->m_target)->m_slot].car)->m_153D = 0;
+            ((CCarEntity *)g_slotCars[((CAIUpdTarget *)b->m_target)->m_slot].car)->m_noSteerDrag = 0;
         slam:
             dur = g_aiTuning.m_slamTimeSeconds;
             b->m_state = 4;
@@ -220,7 +220,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
         return false;
     case 4:
         b->m_matchSpeed = true;
-        ((CAIUpdOwner *)b->m_owner)->m_1bf1 = 1;
+        ((CAIUpdOwner *)b->m_owner)->m_kind4Allowed = 1;
         if (expired) {
             float wait = WaitTime(b);
             if (KeepsTarget(b, wait))
@@ -524,7 +524,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
             end += dur;
         b->m_aimAtTarget = false;
         b->m_endTime = end;
-        o->m_1bf1 = 0;
+        o->m_kind4Allowed = 0;
         b->m_attacking = false;
         b->m_matchSpeed = false;
         b->m_target = 0;
@@ -562,7 +562,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     b->m_aimPoint += cr * 5.0f;
     bool ov = AIBehaviour_CanOvertake(0, b);
     b->m_aimAtTarget = ov;
-    ((CAIRacerView *)b->m_owner)->m_1bf1 = ov;
+    ((CAIRacerView *)b->m_owner)->m_kind4Allowed = ov;
     b->m_side = d.Dot(((CAIRacerView *)b->m_owner)->m_right);
     return true;
 }
@@ -577,7 +577,7 @@ void AIBehaviour_End(CAIBehaviour *b)
     b->m_aimAtTarget = false;
     b->m_attacking = false;
     b->m_matchSpeed = false;
-    ((CAIRacerView *)b->m_owner)->m_1bf1 = 0;
+    ((CAIRacerView *)b->m_owner)->m_kind4Allowed = 0;
     b->m_target = 0;
     b->m_sideGap = 0.0f;
     b->m_aheadGap = 0.0f;

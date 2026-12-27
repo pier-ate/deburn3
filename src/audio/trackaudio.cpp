@@ -1578,8 +1578,8 @@ void CTrackAudio::PlayCue(const CTrackCue *cue)
         case 5: case 6:
             if (typeA != 0) {
                 CCueCar *carB = cue->m_b->m_car;
-                if (carB->m_220)
-                    CueStart(this, g_cueTable[carB->m_220[2]], &pos, cue->m_t);
+                if (carB->m_cueFlags)
+                    CueStart(this, g_cueTable[carB->m_cueFlags[2]], &pos, cue->m_t);
             }
             return;
         case 7: {
@@ -1600,8 +1600,8 @@ void CTrackAudio::PlayCue(const CTrackCue *cue)
         case 5: case 6:
             if (cue->m_b->m_type != 0) {
                 CCueCar *carB = cue->m_b->m_car;
-                if (carB->m_220)
-                    CueStart(this, g_cueTable[carB->m_220[2]], &pos, cue->m_t);
+                if (carB->m_cueFlags)
+                    CueStart(this, g_cueTable[carB->m_cueFlags[2]], &pos, cue->m_t);
             }
             return;
         case 7: {

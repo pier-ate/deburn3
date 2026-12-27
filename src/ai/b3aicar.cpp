@@ -328,7 +328,7 @@ struct CAISplineEntry { unsigned short m_pos; char pad02[14]; };
 struct CAISplineTable
 {
     char            pad00[8];
-    int             m_08;
+    int             m_numSlices;
     char            pad0c[4];
     unsigned        m_count;            // +0x10
     char            pad14[0x30 - 0x14];
@@ -554,7 +554,7 @@ void CB3AICar::UpdateAICheckpoint()
     int pos = v->m_lastSlice;
     int diff;
     if (pos > v->m_slice)
-        diff = AbsInt(pos - SplineTable()->m_08 - v->m_slice);
+        diff = AbsInt(pos - SplineTable()->m_numSlices - v->m_slice);
     else
         diff = AbsInt(pos - v->m_slice);
     if (v->m_nextCheckpoint != -1 && diff <= 1) {

@@ -14,7 +14,7 @@ void CAIPlanner::Reset()
     m_aimAtTarget = false;
     m_attacking = false;
     m_matchSpeed = false;
-    m_state->m_1bf1 = false;
+    m_state->m_kind4Allowed = false;
     m_chasedRacer = 0;
     m_sideGap = 0.0f;
     m_aheadGap = 0.0f;

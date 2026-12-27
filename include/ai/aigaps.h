@@ -46,7 +46,7 @@ struct CAIRacerView
     char          m_pad1924[0x19BC - 0x1924];
     signed char   m_slot;               // +0x19BC
     char          m_pad19BD[0x1BF1 - 0x19BD];
-    char          m_1bf1;               // +0x1BF1 cleared when a behaviour ends
+    char          m_kind4Allowed;               // +0x1BF1 cleared when a behaviour ends
     char          m_pad1BF2[0x1C12 - 0x1BF2];
     bool          m_driftCorner;               // +0x1C12
     char          m_pad1C13[0x23E0 - 0x1C13];

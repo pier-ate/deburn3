@@ -108,7 +108,7 @@ struct SPartHitSlot                     // 0x30 bytes, four at CPartDyn +0x80
     unsigned char kind;                 // +0x20
     char          pad21[0x0F];
 };
-struct SPartModelDyn { char pad00[0xE8]; float m_e8; char pad0EC[0x1A8 - 0xEC]; float m_1a8; char pad1AC[0xAC0 - 0x1AC]; int m_ac0; };
+struct SPartModelDyn { char pad00[0xE8]; float m_e8; char pad0EC[0x1A8 - 0xEC]; float m_1a8; char pad1AC[0xAC0 - 0x1AC]; int m_canDeform; };
 struct SPartPoseDyn  { char pad00[0xF90]; float m_partWear[32]; char pad1010[6]; unsigned char m_pointMask; };
 struct SPartSrc
 {
@@ -118,9 +118,9 @@ struct SPartSrc
     CVec4         m_anchorA;            // +0xE80 the two ends of the car's length (SCarPartModel::anchorA/B)
     CVec4         m_anchorB;            // +0xE90
     char          padEA0[0x168C - 0xEA0];
-    CVec4        *m_168c;
+    CVec4        *m_steamPoints;
     char          pad1690[0x16B6 - 0x1690];
-    unsigned char m_16b6;
+    unsigned char m_numSteamPoints;
 };
 struct SPartOwner    { char pad00[0x40]; SPartSrc *m_model; };
 
@@ -145,9 +145,9 @@ struct CPartDyn                         // SCarPartFx (physics/cardamage.h)
     float          m_damageScale;       // +0x24
     char           pad28[0x38 - 0x28];
     int            m_weightClass;       // +0x38 EHitWeight
-    int            m_3C, m_40;          // +0x3C
+    int            m_hitterType, m_hitKind;          // +0x3C
     char           pad44[2];
-    char           m_46;                // +0x46 set: hits count one and a half times
+    char           m_fragile;                // +0x46 set: hits count one and a half times
     char           pad47[0x80 - 0x47];
     SPartHitSlot   m_hits[4];           // +0x80
     CVec4          m_hitPos;               // +0x140 (z = +0x148)

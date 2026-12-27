@@ -380,8 +380,8 @@ bool CB3AIDriver::Prepare()
     memset(m_earliestTimes, 0, sizeof(m_earliestTimes));
     memset(m_latestTimes, 0, sizeof(m_latestTimes));
     m_matchedCar = 0;
-    m_a20 = 0.0f;
-    m_a24 = 0.0f;
+    m_lastSpeed = 0.0f;
+    m_lastTargetSpeed = 0.0f;
     m_nextGrantTime = 0.0f;
     m_boostGrantTime = -1.0f;
     m_wasTargetAhead = false;
@@ -437,7 +437,7 @@ void CB3AIDriver::Update()
     UpdateBoostGrant();
     if (m_timeError > 0.0f && m_catchupOver)
         if (m_catchupOver) {
-            m_racer->progress.car->m_1553 = 1;
+            m_racer->progress.car->m_aheadOfTime = 1;
         }
 }
 
@@ -950,8 +950,8 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
                 m_wasTargetAhead = ahead;
             }
             m_matchedCar = (int) d->m_target;
-            m_a20 = speedA;
-            m_a24 = speedB;
+            m_lastSpeed = speedA;
+            m_lastTargetSpeed = speedB;
         } else {
             result = matched;
             if (m_matchedCar == (int) t) {

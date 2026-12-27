@@ -81,7 +81,7 @@ void CVehicle::SetVelocity(const CVec4 &v)
     g_clob(1);
     m_speed = x;
     g_clob(2);
-    m_220 = (int)this;
+    m_cueFlags = (int)this;
 }
 
 // 0x122500 (car=ESI, no stack arguments): used twice after an opaque call.

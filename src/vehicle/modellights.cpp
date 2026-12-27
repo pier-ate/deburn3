@@ -132,6 +132,6 @@ indicators:
         for (int i = 0; i < m_altData->m_numFx1; i++)
             UpdateFx1(&m_fx1[i], player);
         for (int i = 0; i < m_altData->m_numFx2; i++)
-            m_fx2[i].Update(m_454);
+            m_fx2[i].Update(m_boxTexture);
     }
 }

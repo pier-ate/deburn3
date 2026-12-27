@@ -44,10 +44,10 @@ struct CWheelRec
     float          m_restHeight;        // +0x74
     int            m_skidState;         // +0x78 EWheelSkid
     char           pad7C[0x90 - 0x7C];
-    int            m_90;                // +0x90
-    float          m_94;                // +0x94
+    int            m_skid;                // +0x90
+    float          m_skidTime;                // +0x94
     char           pad98[8];
-    unsigned char  m_A0, m_A1, m_A2, m_A3, m_A4, m_A5, m_A6, m_A7;
+    unsigned char  m_smoke, m_dust, m_dirt, m_A3, m_fxFrac0, m_fxFrac1, m_fxFrac2, m_fxFrac3;
     char           padA8[8];
     unsigned short m_surface;           // +0xB0 surface type in the low byte
     unsigned char  m_bump;              // +0xB2
@@ -125,7 +125,7 @@ struct CCarFieldsAfter : public CBefore
     int           m_contactKind;            // +0x198 0 none, 1 wall, 2 ground
     char          pad19C[0x1A0 - 0x19C];
     CVec4         m_contactEnds[2]; // +0x1A0 the two ends of the touching area
-    float         m_1C0, m_1C4, m_1C8;  // +0x1C0 always zero
+    float         m_boundCentreX, m_boundCentreY, m_boundCentreZ;  // +0x1C0 always zero
     float         m_boundRadius;    // +0x1CC
     CVec4         m_boxMax;         // +0x1D0
     CVec4         m_boxMin;         // +0x1E0
@@ -150,7 +150,7 @@ struct CCarFieldsAfter : public CBefore
     char          m_streamIndex;            // +0x217 index of the world streamer this car uses
     char          m_racerIndex;     // +0x218
     char          pad219[0x220 - 0x219];
-    int           m_220;            // +0x220
+    int           m_cueFlags;            // +0x220
     float         m_endTime;        // +0x224 (-1 = none)
     char          pad228[0x2BA - 0x228];
     char          m_partKind;       // +0x2BA
@@ -263,10 +263,10 @@ struct CCarFieldsAfter : public CBefore
     float         m_crashResistance;    // +0x1534 scales the impact that counts as a crash
     float         m_trafficInvulnerableTime;       // +0x1538 world time at which m_trafficInvulnerable was set
     char          m_steerAwaySide;  // +0x153C
-    char          m_153D;           // +0x153D
+    char          m_noSteerDrag;           // +0x153D
     char          m_behindPlayer;   // +0x153E
     char          m_trafficInvulnerable;           // +0x153F
-    char          m_1540;           // +0x1540 touched a surface of type 0x26
+    char          m_usedRamp;           // +0x1540 touched a surface of type 0x26
     char          pad1541[0x1550 - 0x1541];
 
     // Velocity and speed as one vector: the members are four floats, because some functions must see them so.

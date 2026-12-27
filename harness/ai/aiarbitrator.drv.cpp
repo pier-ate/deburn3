@@ -170,8 +170,8 @@ PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
 // 0x178AA0: this=ECX, hidden result slot in EAX.
 CVec4Raw CAIPathState::GetDirection()
 {
-    // esc362: the game leaf (copy m_70 or m_10 by m_diverted); the old g_fp() form had this=ESI, result=EDI.
-    return m_diverted ? *(const CVec4Raw *)&m_70 : *(const CVec4Raw *)&m_10;
+    // esc362: the game leaf (copy m_divertedDirection or m_direction by m_diverted); the old g_fp() form had this=ESI, result=EDI.
+    return m_diverted ? *(const CVec4Raw *)&m_divertedDirection : *(const CVec4Raw *)&m_direction;
 }
 
 struct CAIDriverX { char pad[0x1A00]; CAIPlanner planner; };

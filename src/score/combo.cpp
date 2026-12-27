@@ -364,7 +364,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                 if (single) {
                     CB3TrafficVehicle *driver = (CB3TrafficVehicle *)m_hitter;
                     if (driver->m_type == 4) {
-                        CPoolCar *car = (CPoolCar *)((CEntitySlot *)driver->m_16c)->obj;
+                        CPoolCar *car = (CPoolCar *)((CEntitySlot *)driver->m_slot)->obj;
                         CPoolCar *towed = car->m_towPartner;
                         if (towed)
                             driver = &g_trafficDrivers[towed->m_driver];

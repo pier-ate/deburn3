@@ -224,7 +224,7 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
             CMatrix r = PoseOf(dbg->m_owner)->partPairB[i * 2 + k] * PoseOf(dbg->m_owner)->partBase[i];
             CMatrix m;
             m = r;
-            float s = *(float *)&PoseOf(dbg->m_owner)->pairData[i * 2 + k];
+            float s = *(float *)&PoseOf(dbg->m_owner)->pairLength[i * 2 + k];
             p = m.row[3];
             d = m.row[2] * s;
             d = Vec4Add(p, d);

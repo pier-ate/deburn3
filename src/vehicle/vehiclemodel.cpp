@@ -53,7 +53,7 @@ inline void operator delete(void *, void *, int) throw() {}
 struct CAIDriverView
 {
     char    pad00[0x40];
-    int     m_40[4];                    // +0x40
+    int     m_pos[4];                    // +0x40
     char    pad50[0x54 - 0x50];
     float   m_rollSin, m_rollCos, m_pitchSin, m_pitchCos;     // +0x54
 };
@@ -90,20 +90,20 @@ struct CModelFlat
     char    pad0000[0x50];
     int     m_model;
     char    pad54[0x390 - 0x54];
-    int     m_partEffects, m_394;
+    int     m_partEffects, m_fxRngStep;
     int     m_pad398;
     char    pad39C[0x3A4 - 0x39C];
-    int     m_3a4, m_3a8;
+    int     m_fxDamage, m_fxModel;
     char    pad3AC[0x3D4 - 0x3AC];
-    char    m_3d4;
+    char    m_fxWreckOnWall;
     char    pad3D5[0x42C - 0x3D5];
-    float   m_42c;
+    float   m_hitTime0;
     char    pad430[0x45C - 0x430];
-    float   m_45c;
+    float   m_hitTime1;
     char    pad460[0x48C - 0x460];
-    float   m_48c;
+    float   m_hitTime2;
     char    pad490[0x4BC - 0x490];
-    float   m_4bc;
+    float   m_hitTime3;
     char    pad4C0[0x133C - 0x4C0];
     struct { int m_00; char pad04[8]; } m_133c[2];  // 0x133C, 0x1348: 12-byte entries, cleared by a loop in 0x18D020
     char    pad1354[0x1360 - 0x1354];
@@ -225,10 +225,10 @@ struct CPosHolder
 struct CModelFx
 {
     char  pad000[0x11A];
-    char  m_11a;                        // +0x11A
+    char  m_active;                        // +0x11A
     char  pad11B[0x224 - 0x11B];
-    void *m_224;                        // +0x224 back pointer to the model
-    int   m_228;                        // +0x228
+    void *m_racer;                        // +0x224 back pointer to the model
+    int   m_car;                        // +0x228
 };
 struct CModelView
 {
@@ -263,10 +263,10 @@ bool CB3PlayerCar::Prepare()
     v->m_aiControlled = false;
     v->m_watching = false;
     CModelFx *fx = &v->m_fx;
-    fx->m_224 = this;
-    fx->m_228 = 0;
+    fx->m_racer = this;
+    fx->m_car = 0;
     ResetCrashCombo(fx);
-    fx->m_11a = 0;
+    fx->m_active = 0;
     return ok;
 }
 
@@ -711,8 +711,8 @@ struct SStreamCopy
     CMatrix     *matrices;              // +0x04
     unsigned char *bytes;               // +0x08
     int          m_0c;                  // +0x0C
-    unsigned short m_10;                // +0x10
-    unsigned char  m_12;                // +0x12
+    unsigned short m_numMatrices;                // +0x10
+    unsigned char  m_numKinds;                // +0x12
     char         pad13;
     unsigned char **counts;             // +0x14 [section] -> byte table
     SStreamRun ***lists;                // +0x18 [section] -> [byte] -> entries
@@ -721,15 +721,15 @@ struct SStreamCopy
 struct SStreamIndexView
 {
     char            pad00[0x36];
-    unsigned char   m_36;               // +0x36
+    unsigned char   m_numKinds;               // +0x36
     char            pad37[0x40 - 0x37];
-    unsigned short  m_40;               // +0x40
+    unsigned short  m_numMatrices;               // +0x40
     char            pad42[2];
-    unsigned char  *m_44;               // +0x44
-    CMatrix        *m_48;               // +0x48
-    unsigned char **m_4c;               // +0x4C
-    SStreamRun ***m_50;               // +0x50
-    short           m_54;               // +0x54
+    unsigned char  *m_bytes;               // +0x44
+    CMatrix        *m_matrices;               // +0x48
+    unsigned char **m_counts;               // +0x4C
+    SStreamRun ***m_lists;               // +0x50
+    short           m_numSections;               // +0x54
 };
 // FUNCTION: 0x0018cbc0
 // Makes the world-stream copy described above SStreamArena. In the original `a` is a CFeStreamBuffer (app/feloadtask.h)
@@ -755,12 +755,12 @@ bool CopyWorldStreamIndex(SStreamCopy *self)
     unsigned lockSize = g_memoryManager.mode == 2 ? g_memoryManager.m_crashSharedCarData.size : g_memoryManager.m_raceSharedCarData.size;
     a.Init(self->base, lockSize);
     SStreamIndexView *idx = (SStreamIndexView *)g_streamIndex;
-    unsigned short count = idx->m_40;
-    unsigned char nbytes = idx->m_36;
+    unsigned short count = idx->m_numMatrices;
+    unsigned char nbytes = idx->m_numKinds;
     self->matrices = (CMatrix *)a.Alloc(count * 0x40, 0x10);
     if (!self->matrices) { a.Release(); a.Release(); return true; }
     for (int i = 0; i < count; i++) {
-        const CMatrix *s = &idx->m_48[i];
+        const CMatrix *s = &idx->m_matrices[i];
         CMatrix *d = &self->matrices[i];
         d->row[0] = s->row[0];
         d->row[1] = s->row[1];
@@ -770,23 +770,23 @@ bool CopyWorldStreamIndex(SStreamCopy *self)
     self->bytes = (unsigned char *)a.AllocBytes(nbytes);
     if (!self->bytes) { a.Release(); a.Release(); return true; }
     for (int i = 0; i < nbytes; i++)
-        self->bytes[i] = idx->m_44[i];
-    self->counts = (unsigned char **)a.Alloc(idx->m_54 * 4, 4);
+        self->bytes[i] = idx->m_bytes[i];
+    self->counts = (unsigned char **)a.Alloc(idx->m_numSections * 4, 4);
     if (!self->counts) { a.Release(); a.Release(); return true; }
-    for (int j = 0; j < idx->m_54; j++) {
+    for (int j = 0; j < idx->m_numSections; j++) {
         self->counts[j] = (unsigned char *)a.AllocBytes(nbytes);
         if (!self->counts[j]) {
             a.ReleaseHooks();
             return true;
         }
     }
-    for (int j = 0; j < idx->m_54; j++)
+    for (int j = 0; j < idx->m_numSections; j++)
         for (int i = 0; i < nbytes; i++)
-            self->counts[j][i] = idx->m_4c[j][i];
-    self->lists = (SStreamRun ***)a.Alloc(idx->m_54 * 4, 4);
+            self->counts[j][i] = idx->m_counts[j][i];
+    self->lists = (SStreamRun ***)a.Alloc(idx->m_numSections * 4, 4);
     if (!self->lists)
         goto out;
-    for (int j = 0; j < idx->m_54; j++) {
+    for (int j = 0; j < idx->m_numSections; j++) {
         self->lists[j] = (SStreamRun **)a.Alloc(nbytes * 4, 0x10);
         if (!self->lists[j]) {
             a.ReleaseHooks();
@@ -798,15 +798,15 @@ bool CopyWorldStreamIndex(SStreamCopy *self)
                 goto out;
         }
     }
-    for (int j = 0; j < idx->m_54; j++)
+    for (int j = 0; j < idx->m_numSections; j++)
         for (int i = 0; i < nbytes; i++)
             for (int k = 0; k < self->counts[j][i]; k++) {
-                self->lists[j][i][k].value = idx->m_50[j][i][k].value;
+                self->lists[j][i][k].value = idx->m_lists[j][i][k].value;
                 self->lists[j][i][k].index = (unsigned char)i;
                 self->lists[j][i][k].zero = 0;
             }
-    self->m_10 = count;
-    self->m_12 = nbytes;
+    self->m_numMatrices = count;
+    self->m_numKinds = nbytes;
     self->m_0c = 0;
     memset(self->m_1c, 0, sizeof(self->m_1c));
 out:
@@ -823,14 +823,14 @@ void ResetModelState(CB3AICar *self)
     m->m_carIdHi = 0;
     m->m_carCategory = 8;
     m->m_model = 0;
-    m->m_3d4 = 0;
-    m->m_3a4 = 0;
-    m->m_3a8 = 0;
-    m->m_42c = 0.0f;
-    m->m_45c = 0.0f;
-    m->m_48c = 0.0f;
-    m->m_4bc = 0.0f;
-    m->m_394 = 0x02B9D6F8;
+    m->m_fxWreckOnWall = 0;
+    m->m_fxDamage = 0;
+    m->m_fxModel = 0;
+    m->m_hitTime0 = 0.0f;
+    m->m_hitTime1 = 0.0f;
+    m->m_hitTime2 = 0.0f;
+    m->m_hitTime3 = 0.0f;
+    m->m_fxRngStep = 0x02B9D6F8;
     m->m_partEffects = 0xFD462907;
     m->m_voice = 0;
     m->m_brakeLights = 0;
@@ -873,8 +873,8 @@ struct CBgvData
     char          pad64[0x69 - 0x64];
     signed char   m_numColours;                     // +0x69
     char          pad6a[0xB80 - 0x6A];
-    CMatrix       m_b80[6];                 // +0xB80
-    CMatrix       m_d00[6];                 // +0xD00
+    CMatrix       m_wheelRest[6];                 // +0xB80
+    CMatrix       m_partBase[6];                 // +0xD00
 };
 // A key handle's table: handle+4 -> +8 -> 10-byte records whose first short 0x18D0E0 reads.
 struct CKeyRecs { char pad00[8]; unsigned char *m_8; };
@@ -888,21 +888,21 @@ struct CBgvModelView
     CMatrix           m_matrix;                 // +0x10 the model matrix
     CBgvData         *m_model;                 // +0x50
     float             m_rollSin, m_rollCos, m_pitchSin, m_pitchCos, m_speed;
-    bool              m_68;                 // +0x68
+    bool              m_lights;                 // +0x68
     signed char       m_paint;                 // +0x69
     unsigned char     m_streamSection;                 // +0x6A
-    bool              m_6b;                 // +0x6B
+    bool              m_inView;                 // +0x6B
     char              pad6c[0x90 - 0x6C];
     CMatrix           m_wheelMatrices[6];              // +0x90
     CMatrix           m_partMatrices[6];             // +0x210
     char              m_partEffects[0x520 - 0x390]; // +0x390 the part-effects object (0x1318F0)
-    float             m_520, m_524, m_528;  // +0x520
-    int               m_52c;                // +0x52C
+    float             m_groundNormalX, m_groundNormalY, m_groundNormalZ;  // +0x520
+    int               m_groundDist;                // +0x52C
     char              pad530[0x560 - 0x530];
     float             m_wheelRadius[6];             // +0x560
-    float             m_578[6];             // +0x578
+    float             m_wheelSpinRate[6];             // +0x578
     char              pad590[0xFF0 - 0x590];
-    float             m_ff0, m_ff4, m_ff8, m_ffc, m_1000, m_1004;     // +0xFF0
+    float             m_hingeAngle0, m_hingeAngle1, m_hingeAngle2, m_hingeAngle3, m_hingeAngle4, m_hingeAngle5;     // +0xFF0
     char              pad1008[0x1360 - 0x1008];
     void             *m_brakeLights, *m_rearLights;      // +0x1360
     char              pad1368[0x1394 - 0x1368];
@@ -915,16 +915,16 @@ struct CBgvModelView
     int               m_driveStage;               // +0x179C
     char              pad17a0[0x18A0 - 0x17A0];
     int               m_lightSet;               // +0x18A0
-    float             m_18a4, m_18a8, m_18ac, m_18b0, m_18b4, m_18b8, m_18bc, m_18c0;   // +0x18A4
+    float             m_gap0, m_gap1, m_gap2, m_gap3, m_gap4, m_gap5, m_18bc, m_18c0;   // +0x18A4
     CKeyHandle       *m_seg;               // +0x18C4
     unsigned short    m_node;               // +0x18C8
-    unsigned char     m_18ca;               // +0x18CA
+    unsigned char     m_lane;               // +0x18CA
     char              pad18cb;
     float             m_nodeProgress;               // +0x18CC
     int               m_slice;               // +0x18D0
     char              pad18d4[0x18F0 - 0x18D4];
     int               m_retiredSlice, m_retiredSection;       // +0x18F0
-    bool              m_visible, m_18f9, m_crashing, m_stoppedCrashing, m_inOncoming, m_hornFlash, m_keepBlur, m_lightFlags, m_1900, m_strongFlame;   // +0x18F8
+    bool              m_visible, m_18f9, m_crashing, m_stoppedCrashing, m_inOncoming, m_hornFlash, m_keepBlur, m_lightFlags, m_sidedIndicators, m_strongFlame;   // +0x18F8
     char              pad1902[2];
     int               m_framesOffRoad, m_speedSample;       // +0x1904
     float             m_speedSpread, m_speedSample0, m_speedSample1, m_speedSample2, m_speedSample3;   // +0x190C
@@ -1044,7 +1044,7 @@ bool CB3RaceCar::Prepare()
         def->row[3].v = g_vecOrigin.v;
         for (int i = 0; i < v->m_model->m_numWheels; i++) {
             CMatrix *d = &v->m_wheelMatrices[i];
-            const CMatrix *s = &v->m_model->m_b80[i];
+            const CMatrix *s = &v->m_model->m_wheelRest[i];
             d->row[0].v = s->row[0].v;
             d->row[1].v = s->row[1].v;
             d->row[2].v = s->row[2].v;
@@ -1052,13 +1052,13 @@ bool CB3RaceCar::Prepare()
         }
         for (int i = 0; i < v->m_model->m_numParts; i++) {
             CMatrix *d = &v->m_partMatrices[i];
-            const CMatrix *s = &v->m_model->m_d00[i];
+            const CMatrix *s = &v->m_model->m_partBase[i];
             d->row[0].v = s->row[0].v;
             d->row[1].v = s->row[1].v;
             d->row[2].v = s->row[2].v;
             d->row[3].v = s->row[3].v;
         }
-        float *ff = &v->m_ff0;
+        float *ff = &v->m_hingeAngle0;
         for (int i = 0; i < 6; i++)
             ff[i] = 0.0f;
         if (v->m_paint >= v->m_model->m_colourTexture->m_numColours)
@@ -1069,23 +1069,23 @@ bool CB3RaceCar::Prepare()
 #pragma inline_depth(0)
         for (int i = 0; i < v->m_model->m_numWheels; i++) {
             v->m_wheelRadius[i] = v->m_model->m_wheelRadius[i] * v->m_model->m_wheelScale;
-            v->m_578[i] = 0.0f;
+            v->m_wheelSpinRate[i] = 0.0f;
         }
         v->m_crashing = false;
-        float *gaps = &v->m_18a4;
+        float *gaps = &v->m_gap0;
         for (int i = 0; i < 6; i++)
             gaps[i] = 0.0f;
         int idLo = v->m_carIdLo;
         int idHi = v->m_carIdHi;
         v->m_speed = 0.0f;
-        v->m_68 = false;
+        v->m_lights = false;
         v->m_streamSection = 0xFF;
-        v->m_6b = false;
-        v->m_1900 = false;
+        v->m_inView = false;
+        v->m_sidedIndicators = false;
         if (idLo == (int)0x81EB4000 && idHi == (int)0x961647D1)
-            v->m_1900 = true;
+            v->m_sidedIndicators = true;
         if (idLo == (int)0x82AE9000 && idHi == (int)0x961647D1)
-            v->m_1900 = true;
+            v->m_sidedIndicators = true;
         v->m_strongFlame = false;
         if (idLo == (int)0x95EE2E00 && idHi == 0x5B55839B)
             v->m_strongFlame = true;
@@ -1105,7 +1105,7 @@ bool CB3RaceCar::Prepare()
         v->m_active = true;
         v->m_seg = 0;
         v->m_node = 0xFF;
-        v->m_18ca = 0xFF;
+        v->m_lane = 0xFF;
         v->m_nodeProgress = 0.0f;
         v->m_slice = -1;
         v->m_atReplayPlace = false;
@@ -1119,7 +1119,7 @@ bool CB3RaceCar::Prepare()
         float *sc = &v->m_rollSin;
         sc[0] = 0.0f;
         sc[2] = 0.0f;
-        float *fx = &v->m_520;
+        float *fx = &v->m_groundNormalX;
         fx[1] = 1.0f;
         fx[0] = 0.0f;
         fx[2] = 0.0f;
@@ -1133,7 +1133,7 @@ bool CB3RaceCar::Prepare()
         v->m_lightFlags = false;
         CKeyPosHolder *holder = *v->m_carSlot;
         if (holder && g_pickupState[5] > 0) {
-            KeyAcquire(&v->m_seg, &v->m_18ca, &v->m_nodeProgress, false, &v->m_node, (CKeyCtx *)((char *)holder + 0x30));
+            KeyAcquire(&v->m_seg, &v->m_lane, &v->m_nodeProgress, false, &v->m_node, (CKeyCtx *)((char *)holder + 0x30));
             v->m_slice = *(short *)(((CKeyHandleView *)v->m_seg)->m_4->m_8 + v->m_node * 10);
         }
         v->m_framesOffRoad = 0;

@@ -1344,13 +1344,13 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     if (g_trafficDrivers[id].m_flags & 2) {
         if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
             return;
-        slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+        slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
         if (!slot)
             return;
     } else {
         if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
             return;
-        slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+        slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
         if (!slot)
             return;
         CRacer *race = p->m_car->m_racer;
@@ -1391,7 +1391,7 @@ SMatPair &SMatPair::operator=(const SMatPair &o)
 static __forceinline CCarObject *DriverCar(int id)
 {
     if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
-        CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+        CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
         if (slot && slot->type == 4)
             return slot->obj;
     }
@@ -1435,7 +1435,7 @@ void CNetPlayer::ApplyBufferedUpdate(SRingEntry *e)
     unsigned char id = m_explodedTrafficIn;
     if (id != 0xff) {
         if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
-            CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+            CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
             if (slot && slot->type == 4)
                 ((SCrashCar *)slot->obj)->ExplodeVehicle(0, (int)g_crashActionDirector, 0.0f, true);
         }
@@ -1466,7 +1466,7 @@ static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
     int id = e->driverId;
     if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
         return 0;
-    CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+    CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
     if (!slot || slot->type != 4)
         return 0;
     return (SPoseCar *)slot->obj;

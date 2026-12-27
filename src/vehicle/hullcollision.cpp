@@ -311,7 +311,7 @@ struct CManifoldWork
     char            pad0000[0x1360];
     int             m_1360;             // +0x1360
     int             m_1364;             // +0x1364
-    CCollisionPair *m_1368;             // +0x1368
+    CCollisionPair *m_worldPair;             // +0x1368
     char            pad136C[4];
     CCollisionPair *m_pair;             // +0x1370
     char            pad1374[4];
@@ -421,9 +421,9 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     w->m_1364 = 0;
     w->m_1380 = 0;
     w->m_hull = pair->hullA;
-    w->m_1368 = pair;
+    w->m_worldPair = pair;
     ((CManifoldOut *)pair)->push.v = _mm_setzero_ps();
-    CFaceSet *hullB = (CFaceSet *)w->m_1368->hullB;
+    CFaceSet *hullB = (CFaceSet *)w->m_worldPair->hullB;
     xf = w->m_pair->invMatrixA;
     sumPoint.v = _mm_setzero_ps();
     unsigned int used = 0;

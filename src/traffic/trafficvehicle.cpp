@@ -769,7 +769,7 @@ void CB3TrafficVehicle::Reset()
     m_racersInRange = 0;
     m_index = 0;
     m_hornState = 0;
-    m_16c = 0;
+    m_slot = 0;
     m_type = 0;
     m_colour = 0;
     m_leader = 0;

@@ -111,12 +111,12 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
     r.m_vec[2] = p->m_vec[2];
     r.m_vec[3] = p->m_vec[3];
     for (int i = 0; i < 6; i++)
-        r.m_40[i] = p->m_40[i];
-    r.m_58 = p->m_58;
-    r.m_59 = p->m_59;
-    r.m_5A = p->m_5A;
-    r.m_5B = p->m_5B;
-    memcpy(r.m_5C, p->m_5C, sizeof(r.m_5C));
+        r.m_modelAndTilt[i] = p->m_modelAndTilt[i];
+    r.m_lights = p->m_lights;
+    r.m_colour = p->m_colour;
+    r.m_streamSection = p->m_streamSection;
+    r.m_visible = p->m_visible;
+    memcpy(r.m_light, p->m_light, sizeof(r.m_light));
 }
 
 // FUNCTION: 0x00120f30 ?PoolCarUpdate@@
@@ -263,7 +263,7 @@ void CB3TrafficPhysics::StopCrashing()
 // FUNCTION: 0x001213c0
 void ResetForces(CCarView *car)
 {
-    bool was = car->m_242C != 0;
+    bool was = car->m_hasPayload != 0;
     car->m_force[0].v = _mm_setzero_ps();
     car->m_force[1].v = _mm_setzero_ps();
     car->m_force[2].v = _mm_setzero_ps();
@@ -326,7 +326,7 @@ template <class T> static inline T &At(void *p, int off) { return *(T *)((char *
 // `w` must be made in two statements, products must have the parameter first, and the cases must keep their order.
 float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
 {
-    float &revCur = At<float>(this, 0x40);      // m_40 / m_38 hold floats here (rev limit current / base)
+    float &revCur = At<float>(this, 0x40);      // m_modelAndTilt / m_38 hold floats here (rev limit current / base)
     const float &revMax = At<float>(this, 0x38);
     if (boost && pedal < 0.9f)
         pedal = 0.9f;

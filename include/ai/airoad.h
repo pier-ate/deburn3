@@ -96,11 +96,11 @@ struct CVec4Raw { float x, y, z, w; };
 struct CAIPathState
 {
     char   m_pad00[0x10];
-    CVec4  m_10;                        // +0x10
+    CVec4  m_direction;                        // +0x10
     char   m_pad20[0x70 - 0x20];
-    CVec4  m_70;                        // +0x70
+    CVec4  m_divertedDirection;                        // +0x70
     char   m_pad80[0x151 - 0x80];
-    bool   m_diverted;                       // +0x151 selects m_70 over m_10
+    bool   m_diverted;                       // +0x151 selects m_divertedDirection over m_direction
 
     CVec4Raw GetDirection();            // 0x178AA0 (this=ECX, hidden return slot in EAX)
 

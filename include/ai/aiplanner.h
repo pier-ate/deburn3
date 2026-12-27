@@ -30,7 +30,7 @@ struct CAILanePicker                    // +0x2B0
 struct CAIDriverState
 {
     char  m_pad0000[0x1BF1];
-    bool  m_1bf1;                       // +0x1BF1
+    bool  m_kind4Allowed;                       // +0x1BF1
 };
 
 struct __declspec(align(16)) CAIPlanner
@@ -69,7 +69,7 @@ struct __declspec(align(16)) CAIPlanner
     float           m_oncomingTimeLeft;              // +0x1E8
     float           m_driftCornerSpeed; // +0x1EC corners slower than this are taken drifting (0x1787D0, 0x1772A0)
     bool            m_oncomingAllowed;              // +0x1F0 nodes of kinds 1 and 3 count as free (0x178520)
-    bool            m_1f1;              // +0x1F1 the same for kind 4
+    bool            m_kind4Allowed;              // +0x1F1 the same for kind 4
     bool            m_1f2;              // +0x1F2
     char            m_wideApex;              // +0x1F3
     int             m_cornerSide;              // +0x1F4
@@ -78,7 +78,7 @@ struct __declspec(align(16)) CAIPlanner
     CVec4           m_targetPoint;              // +0x200
     short           m_targetNode;          // +0x210
     char            m_driftCorner;      // +0x212
-    char            m_213;              // +0x213 the corner's speed is raised by 2 % (0x176150)
+    char            m_takeDrifting;              // +0x213 the corner's speed is raised by 2 % (0x176150)
     short           m_cornerStartNode;              // +0x214
     short           m_cornerApexNode;              // +0x216
     short           m_cornerEndNode;          // +0x218
@@ -95,8 +95,8 @@ struct __declspec(align(16)) CAIPlanner
     char            m_pad278[0x280 - 0x278];
     CVec4           m_targetOffset;     // +0x280 from the car to m_targetPoint
     unsigned char   m_lane;             // +0x290 0xFF = none
-    bool            m_291;              // +0x291 what a node of kind 4 gives when it is not free: 1 or 4 (0x178520)
-    bool            m_292;              // +0x292 the same for kinds 1 and 3
+    bool            m_kind4Soft;              // +0x291 what a node of kind 4 gives when it is not free: 1 or 4 (0x178520)
+    bool            m_oncomingSoft;              // +0x292 the same for kinds 1 and 3
     bool            m_293;              // +0x293
     bool            m_294;              // +0x294
     bool            m_295;              // +0x295

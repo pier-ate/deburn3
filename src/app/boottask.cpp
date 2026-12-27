@@ -647,7 +647,7 @@ void CCarViewer::Render()
                         CMatrix wheel;
                         wheel = product;
                         tail = wheel.row[3];
-                        float length = *(float *)&model->m_a90[j];
+                        float length = *(float *)&model->pairLength[j];
                         const CVec4 &axis = wheel.row[2];
                         CVec4 reach;
                         reach.v = _mm_mul_ps(axis.v, BtSplat(length).v);

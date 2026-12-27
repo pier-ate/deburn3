@@ -227,7 +227,7 @@ static __forceinline void RegisterFloatInl(const char *name, const char *group, 
 // a crashing car gets) the first time, and sets the random generator to a fixed start.
 bool __stdcall PrepareCrashDirector(SCrashTableInit *table)
 {
-    table->m_0d = false;
+    table->m_crashStreamHeld = false;
     for (int i = 0; i < 6; i++) {
         table->slots[i].quadrant = 0; table->slots[i].kind = 0; table->slots[i].quadA = 0;
         table->slots[i].edgeA = 0; table->slots[i].quadB = 0; table->slots[i].edgeB = 0;
@@ -1009,7 +1009,7 @@ void SetPartTarget(const CPartVec3 *target, CVehicle *car)
 }
 
 // The car as 0x10E690 sees it.
-struct SCrashPartView { char pad000[0x370]; float m_370; char pad374[0x1015 - 0x374]; unsigned char m_flags; unsigned char m_dirty; };
+struct SCrashPartView { char pad000[0x370]; float m_totalWear; char pad374[0x1015 - 0x374]; unsigned char m_flags; unsigned char m_dirty; };
 struct SCrashCarView
 {
     char            pad000[0x70];
@@ -1089,11 +1089,11 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
     if (hit->m_energy > krSmallHitEnergyMin) {
         float e = (hit->m_energy - krSmallHitEnergyMin) * 4e-05f;
         if (aStatic || ((1 << carA->m_slot) & 2)) {
-            if (CrashRand(rng, carA->m_part->m_370 - 0.5f) && CrashRand(rng, e))
+            if (CrashRand(rng, carA->m_part->m_totalWear - 0.5f) && CrashRand(rng, e))
                 carA->m_part->m_dirty |= 0xF0;
         }
         if (bStatic || ((1 << carB->m_slot) & 2)) {
-            if (CrashRand(rng, carB->m_part->m_370 - 0.5f) && CrashRand(rng, e))
+            if (CrashRand(rng, carB->m_part->m_totalWear - 0.5f) && CrashRand(rng, e))
                 carB->m_part->m_dirty |= 0xF0;
         }
     }
@@ -1114,7 +1114,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
             oth = carB;
         }
         local58 = (hit->m_energy - krPartEnergyMin) * 2.5e-05f;
-        fval = (oth->m_part->m_370 - 0.5f) * 2.0f;
+        fval = (oth->m_part->m_totalWear - 0.5f) * 2.0f;
         goto tail;
     } else {
         dyn = carA;
@@ -1151,7 +1151,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
         }
     }
     local58 = (hit->m_energy - krHitEnergyMin) * 2e-05f;
-    fval = (oth->m_part->m_370 - krHitFlatMin) * 1.6666666f;
+    fval = (oth->m_part->m_totalWear - krHitFlatMin) * 1.6666666f;
 tail:
     if ((oth->m_part->m_flags & 0x10) == 0 && CrashRandMix(rng, fval, local58))
         SetPartTarget(&hit->m_pos, (CVehicle *)oth);

@@ -272,7 +272,7 @@ CVec4 FxPlacePos(SFxPlaceCar *car, const CVec4 *pos)
 {
     if (g_playerFlows[car->m_racer->progress.playerIndex].m_flags & 0x20) {
         CVec4 local;
-        local = TransformPoint(car->m_70, *pos);
+        local = TransformPoint(car->m_invMatrix, *pos);
         if (local.z > 0.0f) {
             float s = -1.0f;
             CVec4 r;
@@ -304,9 +304,9 @@ struct SFxLayer
     CTexture          *texture;         // +0x38
     const SFxLayerCfg *cfg;             // +0x3C
     char               pad40[0xBC - 0x40];
-    float              m_bc;            // +0xBC
+    float              m_time;            // +0xBC
     char               padC0[0xF4 - 0xC0];
-    int                m_f4;            // +0xF4
+    int                m_segmentInterval;            // +0xF4
     char               padF8[0x100 - 0xF8];
 };
 struct SFxSparkCfg { const char *name; };
@@ -336,7 +336,7 @@ struct SFxInitView
     char                pad6456C[0x64578 - 0x6456C];
     float               m_poolArg;      // +0x64578
     char                pad6457C[8];
-    unsigned            m_64584;        // +0x64584
+    unsigned            m_frameCount;        // +0x64584
 };
 extern int g_fxMemOff[10];              // 0x003F731C..0x003F7340 (-1 until first use)
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (hud/hudwidget.h)
@@ -349,29 +349,29 @@ struct SFxSparkSetup                    // a CSparkPool seen from its set-up cod
     char               padE10C[4];
     const SFxSparkDef *def;             // +0xE110
     char               padE114[0xE11C - 0xE114];
-    int                m_e11c;          // +0xE11C
+    int                m_fadeHeight;          // +0xE11C
     float              size;            // +0xE120
     char               padE124[4];
-    int                m_e128;          // +0xE128
-    int                m_e12c;          // +0xE12C
+    int                m_count;          // +0xE128
+    int                m_blendMode;          // +0xE12C
     float              colA[4];         // +0xE130
     float              colB[4];         // +0xE140
 };
 struct SFxConstructView
 {
-    float              m_00, m_04;      // +0x00
-    int                m_08;            // +0x08
+    float              m_timerValue, m_timerLimit;      // +0x00
+    int                m_timerState;            // +0x08
     SFxList            lists[3];        // +0x0C
     CShapeParticlePool pools[4];        // +0x30
     char               layers[24][0x100];   // +0x90 (CStreak)
     SFxSparkSetup      sparks[4];       // +0x1890 (CSparkPool, stride 0xE150)
     SFxTrailSlot       trails[6];       // +0x39DD0
     char               pad3A370[0x5AD70 - 0x3A370];
-    void              *m_ad70;          // +0x5AD70
+    void              *m_freeSkids;          // +0x5AD70
     char               pad5AD74[4];
-    int                m_ad78;          // +0x5AD78
+    int                m_maxFreeSkids;          // +0x5AD78
     char               pad5AD7C[0x5B9A4 - 0x5AD7C];
-    int                m_b9a4;          // +0x5B9A4
+    int                m_skidBuffer;          // +0x5B9A4
     int                m_b9a8;          // +0x5B9A8
     char               pad5B9AC[4];
     char               scrapeMgr[0x644D0 - 0x5B9B0];   // +0x5B9B0
@@ -408,18 +408,18 @@ void CB3EffectsManager::Construct()
     SFxConstructView *f = (SFxConstructView *)this;
     g_trailMemoryUsed = 0;
     AllocTrailMemory();
-    int *cap = &f->m_ad78;              // must be written through a pointer
+    int *cap = &f->m_maxFreeSkids;              // must be written through a pointer
     *cap = 0x80;
-    f->m_ad70 = (char *)f + 0x5AD7C;
+    f->m_freeSkids = (char *)f + 0x5AD7C;
     g_trailRng.b = 0x02B9D6F8;
     g_trailRng.a = (int)0xFD462907;
     f->m_b9a8 = -1;
-    f->m_b9a4 = 0;
+    f->m_skidBuffer = 0;
     ((CScrapeMgr *)f->scrapeMgr)->CScrapeMgr::CScrapeMgr();
     int n = g_fxListNext;
-    f->m_08 = 0;
-    f->m_00 = 0.0f;
-    f->m_04 = 0.0f;
+    f->m_timerState = 0;
+    f->m_timerValue = 0.0f;
+    f->m_timerLimit = 0.0f;
     for (int k = 0; k < 3; k++)
         FxAllocList(f->lists[k], n, g_fxListInfo[k].count);
     g_fxListNext = n;
@@ -436,10 +436,10 @@ void CB3EffectsManager::Construct()
         const float *a = g_fxSparkDefs[i].colA;
         FxSetColour(s.colA, a[0] * 255.0f, a[1] * 255.0f, a[2] * 255.0f, a[3] * 255.0f);
         FxSetColour(s.colB, s.def->colB[0] * 255.0f, s.def->colB[1] * 255.0f, s.def->colB[2] * 255.0f, s.def->colB[3] * 255.0f);
-        s.m_e128 = s.def->m_04;
-        s.m_e12c = s.def->m_08;
+        s.m_count = s.def->count;
+        s.m_blendMode = s.def->blendMode;
         s.size = s.def->size * 1.75f;
-        s.m_e11c = *(const int *)&s.def->m_44;      // the float's bits, copied through a register
+        s.m_fadeHeight = *(const int *)&s.def->fadeHeight;      // the float's bits, copied through a register
     }
     for (int i = 0; i < 6; i++)
         ((CTrail *)&f->trails[i])->Init(i);
@@ -487,7 +487,7 @@ bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx)
     if (g_fxMemOff[2] == -1) g_fxMemOff[2] = 0;
     if (g_fxMemOff[3] == -1) g_fxMemOff[3] = 0;
     f->m_poolArg = 0.0f;
-    f->m_64584 = 0;
+    f->m_frameCount = 0;
     float ex = FxEnvColour().x;
     float ey = FxEnvColour().y;
     float ez = FxEnvColour().z;
@@ -514,7 +514,7 @@ bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx)
     for (int l = 0; l < 3; l++) {
         SFxList &list = f->lists[l];
         for (int i = 0; i < list.end; i++)
-            list.items[i].m_0c = 0.0f;
+            list.items[i].m_time = 0.0f;
         list.start = 0;
         f->listTex[l] = g_hudTextures->Find(g_fxListInfo[l].texture);
     }
@@ -530,21 +530,21 @@ bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx)
         SFxLayer &y = f->layers[n];
         y.texture = g_hudTextures->Find(y.cfg->name);
         for (unsigned i = 0; i < y.a_count; i++)
-            y.a_items[i].m_0c = -9999.0f;
+            y.a_items[i].m_time = -9999.0f;
         y.a_last = y.a_count - 1;
         y.a_one = 1.0f;
         int *as = &y.a_src;
-        *as = y.m_f4;
+        *as = y.m_segmentInterval;
         float *an = &y.a_neg;
         *an = -9999.0f;
         for (unsigned i = 0; i < y.b_count; i++)
-            y.b_items[i].m_0c = -9999.0f;
+            y.b_items[i].m_time = -9999.0f;
         y.b_last = y.b_count - 1;
         float *bo = &y.b_one;
         *bo = 1.0f;
         y.b_neg = -9999.0f;
-        y.b_src = y.m_f4;
-        y.m_bc = 0.0f;
+        y.b_src = y.m_segmentInterval;
+        y.m_time = 0.0f;
     }
     for (int s = 0; s < 4; s++) {
         CSparkPool &sp = f->sparks[s].pool;
@@ -692,7 +692,7 @@ void CB3EffectsManager::ResetAnchor()
 }
 
 // FUNCTION: 0x0017f6e0 ClearLists
-// Zeroes the m_0c field of every particle in the three lists' live windows.
+// Zeroes the m_time field of every particle in the three lists' live windows.
 void CB3EffectsManager::ClearLists()
 {
     for (int l = 0; l < 3; l++) {
@@ -701,20 +701,20 @@ void CB3EffectsManager::ClearLists()
         SFxParticle *p = list.items + s;
         unsigned short d = list.end - list.start;
         while (d--) {
-            p->m_0c = 0.0f;
+            p->m_time = 0.0f;
             p++;
         }
     }
 }
 
 // FUNCTION: 0x0017f730
-// Per-car update: the crash particles while the car is live (m_68), then the boost flame glow unless
+// Per-car update: the crash particles while the car is live (m_lights), then the boost flame glow unless
 // the car is flagged out (m_crashing).
 void CB3EffectsManager::UpdateRaceCarEffects(SFxCar *car)
 {
     CONV_STACK(car);
-    if (car->m_68)
-        DrawCarLightGlow(this, car->m_10, car->m_1900);
+    if (car->m_lights)
+        DrawCarLightGlow(this, car->m_definition, car->m_sidedIndicators);
     if (!car->m_crashing)
         DrawBoostFlameGlow(car);
 }
@@ -843,7 +843,7 @@ void __stdcall FxWheelLineSparks(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg
 }
 
 // The car and effects record as 0x17FFF0 reads them.
-struct SFxTrailBlock { char pad00[0x18]; float m_18; char pad1C[0xE80 - 0x1C]; float m_e80; char padE84[0xC]; float m_e90, m_e94, m_e98; };
+struct SFxTrailBlock { char pad00[0x18]; float m_wheelScale; char pad1C[0xE80 - 0x1C]; float m_e80; char padE84[0xC]; float m_e90, m_e94, m_e98; };
 struct SFxTrailDef   { CMatrix m; SFxTrailBlock *block; };           // the car def: matrix at +0, block at +0x40
 struct SFxTrailDmg   { char pad00[0x49C]; float groundDist; };       // +0x49C
 struct SFxTrailRacer { char pad00[0x18FA]; char m_crashing; };           // +0x18FA
@@ -905,7 +905,7 @@ void __stdcall SpawnCrashSmokeTrail(CB3EffectsManager *fxArg, SFxCrashCarEx *car
         CVec4 d = m.row[0] * (q[0].x - q[1].x);
         p.v = _mm_add_ps(p.v, (d * g_k3B1B54).v);
         d *= g_k3A5600;
-        p.y -= car->def->block->m_18 * 0.5f;
+        p.y -= car->def->block->m_wheelScale * 0.5f;
         float h = car->dmg->groundDist + m.row[3].y - p.y;
         CVec4 vel;
         vel = car->vel;
@@ -949,7 +949,7 @@ void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)
         sel = slot->m_playerIndex;
     else
         sel = -1;
-    int flip = fx->m_64584 & 1;
+    int flip = fx->m_frameCount & 1;
     CMatrix m;
     if (racer->m_atReplayPlace) {
         m = invMatrix * racer->m_replayMatrix;
@@ -964,8 +964,8 @@ void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)
         FxUpdatePoints(fx, (SFxCrashCar *)this, &pts);
     else
         SpawnDamageSteam(racer, fx, &pts);
-    // racer->m_16c4 < 0.1f (0x3A69C4); must be the intrinsic compare, not a plain `<`.
-    if (_mm_comigt_ss(_mm_set_ss(g_k3A69C4), _mm_set_ss(racer->m_16c4))) {
+    // racer->m_carHealth < 0.1f (0x3A69C4); must be the intrinsic compare, not a plain `<`.
+    if (_mm_comigt_ss(_mm_set_ss(g_k3A69C4), _mm_set_ss(racer->m_carHealth))) {
         FxWheelLineSparks(fx, this);
         SpawnCrashSmokeTrail(fx, this);
     }
@@ -980,7 +980,7 @@ void FxCrashUpdate(CB3EffectsManager *fx, SFxCrashCar *car)
     SFxDamage *dmg = car->damage;
     SFxPoints pts;
     FxPoints180650((const float *)(car->def + 0x5C), &pts);
-    int flip = fx->m_64584 & 1;
+    int flip = fx->m_frameCount & 1;
     int i = 0;
     while (i < car->numWheels) {
         int wheel = i ^ flip;
@@ -1041,15 +1041,15 @@ struct SFxRacerSmoke
     CMatrix        m;                                      // +0x10
     SFxSmokeBlock *block;                                  // +0x50
     char           pad54[0x64 - 0x54];
-    float          m_64;                                   // +0x64
+    float          m_speed;                                   // +0x64
     char           pad68[0x10BC - 0x68];
-    int            m_10bc;                                 // +0x10BC
+    int            m_engineRpm;                                 // +0x10BC
 };
 
 // One wheel effect record of a car (0xC0 bytes each, from car+0x820).
 struct SFxWheelRec
 {
-    CVec4         m_00;                 // +0x00 position this frame
+    CVec4         framePos;                 // +0x00 position this frame
     CVec4         pos;                  // +0x10
     CVec4         nrm;                  // +0x20 skid normal
     CVec4         prev;                 // +0x30 position last frame
@@ -1138,7 +1138,7 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int whe
     if (kindIdx == 0x1A && !(w->col[0] | w->col[1] | w->col[2]))
         return;
     CVec4 e;
-    e = Vec4Sub(w->m_00, w->prev);
+    e = Vec4Sub(w->framePos, w->prev);
     CVec4 vel = e * fx->vscale;
     float len = e.Length();
     if (len > 100.0f) {
@@ -1251,7 +1251,7 @@ static __forceinline CVec4 FxTransformDirectionExpand(const CMatrix &m, const CV
 }
 
 // FUNCTION: 0x00180EE0
-// A steam puff at every point of the racer's smoke list while it is not yet worn out (m_64 < 9) and the
+// A steam puff at every point of the racer's smoke list while it is not yet worn out (m_speed < 9) and the
 // damage counter is below 9999; the puffs grow with the damage, the intensity peaks mid-way.
 void __stdcall SpawnDamageSteam(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoints *pts)
 {
@@ -1259,15 +1259,15 @@ void __stdcall SpawnDamageSteam(SFxCrashRacer *racer, CB3EffectsManager *fx, SFx
     static const float kBurnTime = 9.0f;                // 0x003B03FC (must be the function's own, like the next one)
     static const float kBurnRate = 14.1f;               // 0x003B03F8
     const SFxRacerSmoke *r = (const SFxRacerSmoke *)racer;
-    if (r->m_64 >= kBurnTime || r->m_10bc >= 9999)
+    if (r->m_speed >= kBurnTime || r->m_engineRpm >= 9999)
         return;
     CMatrix m;
     m = r->m;
     float dt = fx->m_frameTime;
-    float d = (float)r->m_10bc * 0.00010001f;
+    float d = (float)r->m_engineRpm * 0.00010001f;
     float scale = d * 1.1f + 0.15f;
     float h = 1.0f - d;
-    float u = 1.0f - (1.0f - r->m_64 * 0.11111111f) * h;
+    float u = 1.0f - (1.0f - r->m_speed * 0.11111111f) * h;
     float intensity = 1.0f - u * u;
     const SFxSmokeBlock *b = r->block;
     const SFxGlowPoint *pt = b->pts;
@@ -1456,7 +1456,7 @@ void __stdcall FxUpdatePoints(CB3EffectsManager *fx, SFxCrashCar *car, SFxPoints
             rows.a = c->boxMax;
             rows.b = c->boxMin;
             CVec4 v;
-            v = c->m_b0;
+            v = c->m_velocity;
             v.y = 0.0f;
             rows.StartExplosionFire(&g_fxFireSys, c->matrix, &v);
             c->damage->flags &= 0xF7;
@@ -1521,7 +1521,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
     float drag = def->m0c, half2 = 0.5f;
     CVec4 up;
     up.v = _mm_setzero_ps();
-    up.y = fxArg->m_64580 * def->m1c * length;
+    up.y = fxArg->m_sparkLift * def->m1c * length;
     CVec4 vh;                           // a quarter of the dragged velocity
     {
         CVec4 hi, lo;
@@ -2118,7 +2118,7 @@ void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CV
 // The cue table's sound kind for a car (by its record's byte +2).
 static __forceinline int CueKind(const CCueCar *car)
 {
-    return g_cueTable[car->m_220[2]];
+    return g_cueTable[car->m_cueFlags[2]];
 }
 
 // ---- 0x1839E0: the effects' per-frame hit update ----
@@ -2206,7 +2206,7 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
 static __forceinline void FxImpactSpray(int kind, SFxImpCar *car, void *arg, const CVec4 &p, const CVec4 &vel1,
                                         __m128 vel2, bool noRacer, bool flag)
 {
-    float h = p.y - car->def->m_34 + car->dmg->m_groundHeight;
+    float h = p.y - car->def->m_posY + car->dmg->m_groundHeight;
     switch (kind) {
     case 3:
     case 5:
@@ -2498,7 +2498,7 @@ static __forceinline void FxHitRumbleA(float amount, int player)
 {
     FxJolt(g_fxJoltModeA, player, amount * g_fxJoltScaleA, g_fxJoltTimeA, 0.0f, g_fxJoltFadeA, 1);
 }
-struct SFxCarA4 { char pad00[0xA4]; float m_a4; };      // +0xA4 (a car's reference height)
+struct SFxCarA4 { char pad00[0xA4]; float m_posY; };      // +0xA4 (a car's reference height)
 
 // FUNCTION: 0x00184590 ?FxHitEffects@@YGXPAUSFxRumbleCar@@PBUSFxHitSrc@@PAUCB3EffectsManager@@PAUSFxHitEnt@@@Z
 // Sparks and steam for a contact (scaled by src->dist: probably the strength of the hit, not a distance), the
@@ -2542,7 +2542,7 @@ void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsM
     }
     float h;
     if (e->kind == 3)
-        h = p.y - ((SFxCarA4 *)e->car)->m_a4;
+        h = p.y - ((SFxCarA4 *)e->car)->m_posY;
     else
         h = (car->dmg->m_groundHeight + p.y) - *(float *)(car->def + 0x34);
     if (n != 0 || k >= 1.0f) {
@@ -2612,7 +2612,7 @@ struct SFxBurnCar
     SFxBurnDmg   *damage;               // +0xCC4
 };
 // One streak particle (0x30 bytes) and the ring of them (0x1C bytes; two of them at fx+0x990).
-struct SFxStreakPart { float x, y, z, time, vx, vy, vz, m_1c, v1, v0, one, life; };
+struct SFxStreakPart { float x, y, z, time, vx, vy, vz, alpha, v1, v0, one, life; };
 struct SFxStreakList { SFxStreakPart *items; int count; int cursor; int m_0c; int m_10; float interval; float last; };
 struct SFxStreakPool { SFxStreakList list[2]; char pad38[0xBC - 0x38]; float time; };
 struct SFxBurnFx { char pad00[0x990]; SFxStreakPool pool; char padA50[0x64558 - 0x990 - sizeof(SFxStreakPool)]; CRandom rng; char pad64560[0x64578 - 0x64560]; float time; float step; };

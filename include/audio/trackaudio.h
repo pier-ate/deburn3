@@ -20,7 +20,7 @@ struct CCueCar
     char     pad198[0x204 - 0x198];
     CMatrix *m_matrix;                  // +0x204 world matrix (row 3 = position)
     char     pad208[0x220 - 0x208];
-    unsigned char *m_220;               // +0x220 record whose byte +2 indexes g_cueTable (0x0073767C)
+    unsigned char *m_cueFlags;               // +0x220 record whose byte +2 indexes g_cueTable (0x0073767C)
     char     pad224[0x2B8 - 0x224];
     short    m_partIndex;                     // +0x2B8 cue type
     bool     m_partKind;                     // +0x2BA
