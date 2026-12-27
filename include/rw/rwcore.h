@@ -28,6 +28,7 @@ struct RwCamera
     char      m_pad[0x60];
     RwRaster *frameBuffer;              // +0x60 (RwCameraSetRaster is a field store in release builds)
     RwRaster *zBuffer;                  // +0x64 (RwCameraSetZRaster)
+    RwReal    viewWindow[2];            // +0x68 an RwV2d: the tangents of the half view angles
 };
 
 enum RwRasterType

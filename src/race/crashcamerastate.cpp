@@ -26,26 +26,22 @@
 #include "core/random.h"
 #include <xtl.h>
 
-// Raw views of fields that include/race/playerflow.h does not name.
-static inline unsigned char &FlowByte(CB3PlayerCameraManager *f, int off) { return *(unsigned char *)((char *)f + off); }
-static inline int &FlowInt(CB3PlayerCameraManager *f, int off)             { return *(int *)((char *)f + off); }
-static inline float &FlowFloat(CB3PlayerCameraManager *f, int off)         { return *(float *)((char *)f + off); }
-
 // CB3Game +0x2E210 (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self);
 
 // FUNCTION: 0x00168FC0
 // Crash-recovery state handler: on notifications it switches the player flow to the matching state; on
-// update it steps the partner flow through its two-stage restart (0x12 then 0x13) once the delay m_restartDelay runs out.
-// The two Update transitions must each keep their own copy of the partner-flow restart.
+// update it steps through the other two start cameras (sub-states 0x12 and 0x13) once the delay m_restartDelay runs out.
+// `partner` is the flow itself, read from its timer. The two Update transitions must each keep their own copy of the restart
+// of the timer (CFlowTimer::Start), and the start time must be copied as an int.
 void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notification, int param)
 {
     CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
     switch (msg)
     {
     case STATEMSG_INIT:
-        FlowByte(flow, 0x408) = 12;
+        flow->m_startShots[0].m_point = 12;
         m_restartDelay = -1.0f;
         return;
     case STATEMSG_ENTER:
@@ -56,18 +52,18 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
         {
         case 0x11:
         {
-            int mode = FlowInt(flow, 0xC3C);
+            int mode = flow->m_viewState;
             if (mode != 2)
             {
-                FlowInt(flow, 0xA94) = mode;
-                FlowInt(flow, 0xAA0) = 1;
-                FlowInt(flow, 0xAA4) = 1;
-                CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
-                FlowInt(flow, 0xA90) = 2;
-                FlowFloat(flow, 0xA88) = 0.5f;
-                FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
+                flow->m_timer.toState = mode;
+                flow->m_timer.curve = 1;
+                flow->m_timer.mode = 1;
+                CB3PlayerCameraManager *partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
+                flow->m_timer.fromState = 2;
+                flow->m_timer.duration = 0.5f;
+                *(int *)&flow->m_timer.startTime = *(int *)&partner->m_timeNoSlowMo;
                 partner->m_flags &= ~(unsigned __int64)4;
-                partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
+                partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
                 if (partner->m_live)
                     partner->m_states[10]->Enter(partner->m_context);
                 partner->m_flags |= PLAYERFLOW_FLAG_400;
@@ -93,45 +89,45 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
         }
         return;
     case STATEMSG_UPDATE:
-        if ((flow->m_flags & 0x400) == 0 && FlowInt(flow, 0xA94) == 0x12 && m_restartDelay == -1.0f)
+        if ((flow->m_flags & PLAYERFLOW_FLAG_400) == 0 && flow->m_timer.toState == 0x12 && m_restartDelay == -1.0f)
         {
             m_restartDelay = 0.1f;
             return;
         }
-        if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x13 && m_restartDelay == -1.0f)
+        if (!flow->TestFlag(10) && flow->m_timer.toState == 0x13 && m_restartDelay == -1.0f)
         {
             m_restartDelay = 0.1f;
             return;
         }
-        if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x12 && m_restartDelay <= 0.0f)
+        if (!flow->TestFlag(10) && flow->m_timer.toState == 0x12 && m_restartDelay <= 0.0f)
         {
             flow->SetActiveBehaviour(0x12);
-            CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
-            FlowInt(flow, 0xA90) = 0x12;
-            FlowInt(flow, 0xA94) = 0x13;
-            FlowInt(flow, 0xAA0) = 3;
-            FlowInt(flow, 0xAA4) = 1;
-            FlowFloat(flow, 0xA88) = g_k3925A4;
-            FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
+            CB3PlayerCameraManager *partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
+            flow->m_timer.fromState = 0x12;
+            flow->m_timer.toState = 0x13;
+            flow->m_timer.curve = 3;
+            flow->m_timer.mode = 1;
+            flow->m_timer.duration = g_k3925A4;
+            *(int *)&flow->m_timer.startTime = *(int *)&partner->m_timeNoSlowMo;
             partner->m_flags &= ~(unsigned __int64)0x40000;
-            partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
+            partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
             if (partner->m_live)
                 partner->m_states[10]->Enter(partner->m_context);
             partner->m_flags |= PLAYERFLOW_FLAG_400;
             m_restartDelay = -1.0f;
             return;
         }
-        if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x13 && m_restartDelay <= 0.0f)
+        if (!flow->TestFlag(10) && flow->m_timer.toState == 0x13 && m_restartDelay <= 0.0f)
         {
-            CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
-            FlowInt(flow, 0xA90) = 0x13;
-            FlowInt(flow, 0xA94) = 2;
-            FlowInt(flow, 0xAA0) = 3;
-            FlowInt(flow, 0xAA4) = 1;
-            FlowFloat(flow, 0xA88) = 1.0f;
-            FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
+            CB3PlayerCameraManager *partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
+            flow->m_timer.fromState = 0x13;
+            flow->m_timer.toState = 2;
+            flow->m_timer.curve = 3;
+            flow->m_timer.mode = 1;
+            flow->m_timer.duration = 1.0f;
+            *(int *)&flow->m_timer.startTime = *(int *)&partner->m_timeNoSlowMo;
             partner->m_flags &= ~(unsigned __int64)0x80000;
-            partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
+            partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
             if (partner->m_live)
                 partner->m_states[10]->Enter(partner->m_context);
             partner->m_flags |= PLAYERFLOW_FLAG_400;
@@ -145,8 +141,8 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
 }
 
 // FUNCTION: 0x00169390
-// Enters the crash state: seeds a random generator from the performance counter, picks a random
-// camera variant (0-11) for the flow, and starts the partner flow's sub-state 10 (the one at flow+0xA80).
+// Enters the state: seeds a random generator from the performance counter, picks a random place on the car (0-11) for the
+// three start cameras, and starts the blend from the first (0x11) to the second (0x12).
 void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self)
 {
     __declspec(align(8)) LARGE_INTEGER now;
@@ -156,19 +152,19 @@ void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *
     rnd.b = now.LowPart;
     self->m_racer = g_raceState.racers[flow->m_racer];
     unsigned char cameraVariant = (unsigned char)(rnd.Int() % 12);
-    FlowByte(flow, 0x408) = cameraVariant;
-    FlowByte(flow, 0x448) = cameraVariant;
-    FlowByte(flow, 0x488) = cameraVariant;
+    flow->m_startShots[0].m_point = cameraVariant;
+    flow->m_startShots[1].m_point = cameraVariant;
+    flow->m_startShots[2].m_point = cameraVariant;
     flow->SetActiveBehaviour(0x11);
-    CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
-    FlowInt(flow, 0xA90) = 0x11;
-    FlowInt(flow, 0xA94) = 0x12;
-    FlowInt(flow, 0xAA0) = 3;
-    FlowInt(flow, 0xAA4) = 1;
-    FlowFloat(flow, 0xA88) = g_k3925A4;
-    FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
+    CB3PlayerCameraManager *partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
+    flow->m_timer.fromState = 0x11;
+    flow->m_timer.toState = 0x12;
+    flow->m_timer.curve = 3;
+    flow->m_timer.mode = 1;
+    flow->m_timer.duration = g_k3925A4;
+    *(int *)&flow->m_timer.startTime = *(int *)&partner->m_timeNoSlowMo;
     partner->m_flags &= ~(unsigned __int64)0x20000;
-    partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
+    partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
     if (partner->m_live)
         partner->m_states[10]->Enter(partner->m_context);
     partner->m_flags |= PLAYERFLOW_FLAG_400;

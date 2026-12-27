@@ -112,6 +112,30 @@ public:
     bool m_posed;                          // +0x04 set once the state has been handed a pose
 };
 
+// The pose of the player's camera, which the sub-states fill in and the view camera follows (CB3PlayerCameraManager+0x250). The
+// same object as CCamOut (camera/camerarig.h) and CViewTarget (cg1/viewcamera.h).
+struct SFlowPose
+{
+    char               pad00[0x10];
+    float              m_fov;           // +0x10 degrees
+    char               pad14[0x20 - 0x14];
+    float              m_orientation[4];    // +0x20 a CQuat
+    float              m_position[4];   // +0x30 a CVec4
+    class CViewCamera *m_view;          // +0x40 the camera that follows this pose
+    char               pad44[0x50 - 0x44];
+
+    const struct CQuat &Orientation() const { return *(const struct CQuat *)m_orientation; }
+    const CVec4 &Position() const { return *(const CVec4 *)m_position; }
+};
+
+// One of the three cameras of the rolling start (0x40 bytes; CB3BehaviourOffset, camera/cameratuning.h).
+struct SFlowStartShot
+{
+    char          pad00[8];
+    unsigned char m_point;              // +0x08 its place on the car: index into the table of points
+    char          pad09[0x40 - 0x09];
+};
+
 // The camera director. CB3Game holds two at +0x28980 (game/raceobj.h).
 struct CB3PlayerCameraManager : CStateMachine
 {
@@ -123,9 +147,20 @@ struct CB3PlayerCameraManager : CStateMachine
     char             m_padCC[0xF9 - 0xCC];
     bool             m_f9;              // +0xF9
     char             m_padFA[0x250 - 0xFA];
-    char             m_context[0x50];   // +0x250 handed to CFlowState::Enter
+    union
+    {
+        char         m_context[0x50];   // +0x250 handed to CFlowState::Enter
+        SFlowPose    m_pose;            // the same
+    };
     CFlowState      *m_states[kPlayerFlowNumStates];   // +0x2A0
-    char             m_pad2F0[0x920 - 0x2F0];
+    char             m_chaseCamera[0x80];   // +0x2F0 sub-state 1 (CChaseState, camera/cameratuning.h)
+    char             m_pad370[0x400 - 0x370];
+    SFlowStartShot   m_startShots[3];   // +0x400 sub-states 17 to 19
+    char             m_pad4C0[0x500 - 0x4C0];
+    char             m_shake[0x20];     // +0x500 sub-state 15: shakes the picture (CB3BehaviourEffect, camera/flowblend.h)
+    char             m_pad520[0x540 - 0x520];
+    char             m_crashCamera[0x1F0];      // +0x540 sub-state 6: shows the crash (SClusterCamera, race/flowrecord.h)
+    char             m_lastCrashCamera[0x1F0];  // +0x730 sub-state 7: the shot before, to blend from (the same)
     CFlowTimer       m_timer;           // +0x920
     char             m_pad_aa8[0xAB8 - 0x920 - sizeof(CFlowTimer)];
     CCamKey         *m_curKey;             // +0xAB8 key the camera is on
@@ -141,13 +176,14 @@ struct CB3PlayerCameraManager : CStateMachine
     char             m_padC1A[0xC20 - 0xC1A];
     unsigned __int64 m_flags;           // +0xC20 (cleared by 0x1680E5)
     float            m_time;             // +0xC28
-    char             m_padC2C[0xC30 - 0xC2C];
+    float            m_timeNoSlowMo;    // +0xC2C the same without the slow motion
     int              m_index;           // +0xC30 (0x1680FF: stride 0x1050 records at 0x737710)
     int              m_racer;           // +0xC34 index into g_raceState.racers / g_racerSlots
-    char             m_padC38[0xC40 - 0xC38];
+    int              m_keyCursor;       // +0xC38 the next key of the replay camera's table (Tick)
+    int              m_viewState;       // +0xC3C the sub-state of the view the player drives with: 2 or 5
     int              m_curState;             // +0xC40 current sub-state
     bool             m_live;             // +0xC44 sub-states are live (enter/leave are called)
-    char             m_padC45;
+    bool             m_fixedFov;        // +0xC45 the field of view is set back to 90 degrees each frame (only Setup's store, false, is known)
     bool             m_cutThisFrame;             // +0xC46
     bool             m_c47;             // +0xC47 set while the 0x3A9C3C state runs
     char             m_padC48[0xC50 - 0xC48];

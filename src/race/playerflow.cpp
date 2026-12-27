@@ -195,7 +195,7 @@ void CB3PlayerCameraManager::Setup(int index)
     CStateMachine::Init((int)this, g_flowStateTable, (CStateClock *)&g_world);
     ((CB3CrashCameraDirector *)&m_part)->Init(this);
     m_live = false;
-    m_padC45 = 0;
+    m_fixedFov = false;
     m_c47 = false;
     m_flags = 0;
     if (m_index == 0) {
@@ -517,10 +517,9 @@ struct CFlowKeyTable { char pad[0x990]; CCamKey m_keys[1]; };
 // FUNCTION: 0x00167940
 // Per-frame update while the sub-states are live: ticks every sub-state whose bit is set in m_flags (states 0 and
 // 0xE get the global frame time), sends message 4 to the current state, ticks the context object, steps the
-// record table cursor (+0xC38) and, while g_paused (0x4A4B90) is set, advances the two clocks.
+// record table cursor and, while g_paused (0x4A4B90) is set, advances the two clocks.
 void CB3PlayerCameraManager::Tick(float dt)
 {
-    char *p = (char *)this;
     if (!m_live)
         return;
     for (int i = 0; i < kPlayerFlowNumStates; i++) {
@@ -533,23 +532,23 @@ void CB3PlayerCameraManager::Tick(float dt)
     }
     if (m_current)
         ((CFlowMessageView *)m_current)->OnMessage(4, CStateMachine::m_context, 0, 0);
-    if (p[0xC45])
-        *(float *)(p + 0x260) = 90.0f;
+    if (m_fixedFov)
+        m_pose.m_fov = 90.0f;
     ((CFlowContextView *)m_context)->Tick(dt);
     if (m_index == 0) {
-        unsigned flags = ((CFlowKeyTable *)g_flow47A134)->m_keys[*(int *)(p + 0xC38)].flags;
+        unsigned flags = ((CFlowKeyTable *)g_flow47A134)->m_keys[m_keyCursor].flags;
         if ((flags & 0x80000000) == 0x80000000
-            && m_time >= ((CFlowKeyTable *)g_flow47A134)->m_keys[*(int *)(p + 0xC38)].time) {
+            && m_time >= ((CFlowKeyTable *)g_flow47A134)->m_keys[m_keyCursor].time) {
             unsigned mode = flags >> 10 & 3;
             if (mode == 1)
                 g_flow47A105 = true;
             else if (mode == 2)
                 g_flow47A105 = false;
-            (*(int *)(p + 0xC38))++;
+            m_keyCursor++;
         }
     }
     if (g_paused) {
-        *(float *)(p + 0xC2C) += (float)g_lastStepFrames * g_timeStep;
+        m_timeNoSlowMo += (float)g_lastStepFrames * g_timeStep;
         m_time += dt;
     }
 }
@@ -699,8 +698,7 @@ static inline float RaceDistance(CRaceProgress *p)
     float len = splits[p->split].distance - start;
     if (g_raceState.pointToPoint)
         return p->splitFrac * len + start;
-    int lapsDone = *(int *)((char *)p + 0x350);
-    return (float)(lapsDone + 1) * splits[g_raceState.numSplits - 1].distance + (p->splitFrac * len + start);
+    return (float)(p->lapIndex + 1) * splits[g_raceState.numSplits - 1].distance + (p->splitFrac * len + start);
 }
 
 // FUNCTION: 0x00167e10

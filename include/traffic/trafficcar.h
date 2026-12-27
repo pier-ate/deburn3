@@ -125,7 +125,8 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_speed;             // +0x0C4
     unsigned char  m_c8;                // +0x0C8 effect flags (lights, horn)
     unsigned char  m_c9;                // +0x0C9
-    char           m_pad0CA[0xCC - 0xCA];
+    signed char    m_streamUnit;        // +0x0CA the part of the track it is in (FindStreamUnitAt, world/trafficdraw.cpp)
+    unsigned char  m_visible;           // +0x0CB
     float          m_cc[9];             // +0x0CC set to constants by Setup (0x1A7210)
     float          m_racerAhead[TRAFFIC_MAX_RACERS];   // +0x0F0 racer offset along m_matrix.at
     int            m_next;               // +0x108

@@ -26,6 +26,7 @@
 #include "core/matrix.h"
 #include "core/maths.h"
 #include "vehicle/carentity.h"
+#include "physics/cardamage.h"
 #include <math.h>
 #include "core/conv.h"
 
@@ -79,12 +80,12 @@ void CBoostBar::UpdateEffects(CRacer *racer)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
     float mph = car->m_speed * 2.2369363f;
-    float lo = *(float *)((char *)car + 0x13D4) * 0.0f;
-    float hi = *(float *)((char *)car + 0x13D4) * 0.3f;
+    float lo = car->m_maxSpeedInBoost * 0.0f;
+    float hi = car->m_maxSpeedInBoost * 0.3f;
     float dt = g_timeStep;
 
     // Must be a char local, tested twice.
-    char boostHeld = *(char *)(*(char **)((char *)car + 0xCC4) + 0x1033);
+    char boostHeld = car->m_damage->m_1030[3];
     if (boostHeld && m_flame == 0.0f) {
         m_flame = krFlameStartLevel;
         m_carried = MinF(m_pending * krFlameCarriedShare, m_self->m_fill / g_boostBarSizes[3]);
@@ -165,11 +166,11 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
     fx->m_1c = v;
 
     if (flow->m_flags & 0x20) {
-        CQuat q = *(const CQuat *)((char *)flow + 0x270);
+        CQuat q = *(const CQuat *)flow->m_pose.m_orientation;
         CMatrix m = q.ToMatrix();
         CCarEntity *car = g_playerSlots[racer->progress.slot].car;
-        CVec4 dir = *(const CVec4 *)((char *)car + 0xC0);
-        unsigned short state = *(unsigned short *)((char *)car + 0x1160);
+        CVec4 dir = car->m_direction;
+        unsigned short state = car->m_surface;
         fx->m_30 = (state & 0x200) || (state & 0x2000);
         float d = fx->m_dir.Dot(m.row[0]);
         if (d > 0.49f)
@@ -180,11 +181,11 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
         fx->m_08 += fabs(d) * krBlurLeanGain;
         fx->m_dir = dir;
     } else {
-        CQuat q = *(const CQuat *)((char *)flow + 0x270);
+        CQuat q = *(const CQuat *)flow->m_pose.m_orientation;
         CMatrix m = q.ToMatrix();
         CCarEntity *car = g_playerSlots[racer->progress.slot].car;
         CVec4 dir = car->m_matrix->row[2];
-        unsigned short state = *(unsigned short *)((char *)car + 0x1160);
+        unsigned short state = car->m_surface;
         fx->m_30 = (state & 0x200) || (state & 0x2000);
         float d = m.row[0].Dot(dir) * -1.0f;
         if (d > 0.49f)

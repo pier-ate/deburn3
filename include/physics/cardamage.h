@@ -51,7 +51,11 @@ struct SCarPartModel
     char           pad000[0x0C];
     signed char    numParts;            // +0x00C (<= 6; every per-part loop bound, 0x12FEE0)
     signed char    numWheels;               // +0x00D second count (0x12C670)
-    char           pad00e[0x90 - 0x0E];
+    char           pad00e[0x14 - 0x0E];
+    float          boundRadius;         // +0x014 copied to the car's m_boundRadius (0x122830)
+    float          wheelScale;          // +0x018 factor on wheelRadius (0x120BA0)
+    float          wheelRadius[6];      // +0x01C
+    char           pad034[0x90 - 0x34];
     SCarPartAnchor anchors[7];          // +0x090 (0x128C30, 0x12AD60, 0x12D460, 0x12E450 .y/.z, 0x130C80)
     // +0x070..+0x270 is also an array of eight CMatrix ("inputs", 0x40 each; 0x12FEE0 copies them to damage
     // partInput[i]); anchors[] above is a view of the same bytes (anchors[i].a = inputs[i].row[2]).
