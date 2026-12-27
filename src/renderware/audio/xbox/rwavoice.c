@@ -26,8 +26,13 @@ const RwUUID rwaUUIDXboxVoiceClass = {0x61DC3746, 0x5C48, 0x4D00, {0xBB, 0xF8, 0
 
 #define voicePI          3.14159265358979323846
 #define voiceDEGREES(d)  ((RwReal)((d) * voicePI / 180.0))
-/* where the angle stands between two speakers, 0 .. pi / 2: sine and cosine of it are the levels of the two */
-#define voicePANANGLE(angle, from, to) ((RwReal)(((angle) - (from)) / ((to) - (from))) * voiceDEGREES(90.0))
+
+/* where the angle stands between two speakers, 0 .. pi / 2: sine and cosine of it are the levels of the two. A function, not a macro: its
+   constant stands in front of VoicePan's in .rdata. */
+static __inline RwReal PanAngle(RwReal angle, RwReal from, RwReal to)
+{
+    return (RwReal)((angle - from) / (to - from)) * voiceDEGREES(90.0);
+}
 
 static const RwReal minFrequency = (RwReal)DSBFREQUENCY_MIN;
 static const RwReal maxFrequency = (RwReal)DSBFREQUENCY_MAX;
@@ -383,25 +388,27 @@ static RwBool VoiceStop(RwaVoiceData *voice, RwUInt32 maxTries)
  * The levels of the six speakers for a device with the encoded pan law: the mix description's levels go in, and a negative level turns
  * into a positive one in the mix bin whose effect changes the sign (RwaDeviceData.negativeBins).
  */
-#define voiceSETMIXBIN(i, bin)                                                                                           \
-    if (voice->mixBins.pairs[i].dwMixBin != (bin)) {                                                                     \
-        voice->mixBins.pairs[i].dwMixBin = (bin);                                                                        \
+#define voiceSETMIXBIN(pair, bin)                                                                                        \
+    if ((pair)->dwMixBin != (bin)) {                                                                                     \
+        (pair)->dwMixBin = (bin);                                                                                        \
         changed = TRUE;                                                                                                  \
     }
 #define voiceENCODELEVEL(level, i, positive, negative)                                                                   \
-    if (*(level) < 0.0f) {                                                                                               \
-        voiceSETMIXBIN(i, negative)                                                                                      \
-        *(level) = (RwReal)fabs(*(level));                                                                               \
-    } else {                                                                                                             \
-        voiceSETMIXBIN(i, positive)                                                                                      \
+    {                                                                                                                    \
+        DSMIXBINVOLUMEPAIR *pair = &voice->mixBins.pairs[i];                                                             \
+                                                                                                                         \
+        if (*(level) < 0.0f) {                                                                                           \
+            voiceSETMIXBIN(pair, negative)                                                                               \
+            *(level) = (RwReal)fabs(*(level));                                                                           \
+        } else {                                                                                                         \
+            voiceSETMIXBIN(pair, positive)                                                                               \
+        }                                                                                                                \
     }
 
+/* `pair` in front of the test, not in its arms: that gives frontLeft its register (EBX) */
 // FUNCTION: 0x0020B610
-// NONMATCHING: 19 rows, registers only. frontLeft is in EBX and lowFrequency in EBP in the game, here the other way round, and the game
-// spills `device` to a local's slot, here to lowFrequency's parameter slot. Tried: all places of voice and frontLeft in the parameter list
-// (frontLeft behind centre is what puts it in EAX), device before and behind changed, mixBins at function scope (rwaE)
-static void VoiceEncodeLevels(RwReal *frontRight, RwReal *centre, RwReal *frontLeft, RwReal *lowFrequency, RwReal *backLeft,
-                              RwReal *backRight, RwaVoiceData *voice)
+static void VoiceEncodeLevels(RwaVoiceData *voice, RwReal *frontLeft, RwReal *frontRight, RwReal *centre, RwReal *lowFrequency,
+                              RwReal *backLeft, RwReal *backRight)
 {
     RwaDeviceData *device = voice->device;
     RwBool         changed = FALSE;
@@ -426,14 +433,14 @@ static void VoiceEncodeLevels(RwReal *frontRight, RwReal *centre, RwReal *frontL
     voiceENCODELEVEL(frontLeft, 0, device->positiveBins[0], device->negativeBins[0])
     voiceENCODELEVEL(frontRight, 1, device->positiveBins[1], device->negativeBins[1])
     voiceENCODELEVEL(centre, 2, device->positiveBins[4], device->negativeBins[4])
-    voiceSETMIXBIN(3, device->lowFrequencyBin)
+    voiceSETMIXBIN(&voice->mixBins.pairs[3], device->lowFrequencyBin)
     voiceENCODELEVEL(backLeft, 4, device->positiveBins[2], device->negativeBins[2])
     voiceENCODELEVEL(backRight, 5, device->positiveBins[3], device->negativeBins[3])
     if (changed) {
         DSMIXBINS mixBins;
 
-        mixBins.dwMixBinCount = voice->mixBins.count;
         mixBins.lpMixBinVolumePairs = voice->mixBins.pairs;
+        mixBins.dwMixBinCount = voice->mixBins.count;
         if (FAILED(IDirectSoundBuffer_SetMixBins(voice->buffer, &mixBins))) {
             voiceRELEASEBUFFER(voice)
         }
@@ -458,35 +465,35 @@ static void VoicePan(RwReal angle, RwReal *frontLeft, RwReal *frontRight, RwReal
             *backLeft = (RwReal)sin(angle + offsetBackLeft) * scaleBackLeft + biasBackLeft;
             *backRight = (RwReal)sin(angle + offsetBackRight) * scaleBackRight + biasBackRight;
         } else if (angle >= angleFrontRight) {
-            a = voicePANANGLE(angle, angleFrontRight, angleFull);
+            a = PanAngle(angle, angleFrontRight, angleFull);
             *centre = (RwReal)sin(a);
             *frontRight = (RwReal)cos(a);
             *frontLeft = 0.0f;
             *backRight = 0.0f;
             *backLeft = 0.0f;
         } else if (angleFrontLeft > angle && angle >= angleCentre) {
-            a = voicePANANGLE(angle, angleCentre, angleFrontLeft);
+            a = PanAngle(angle, angleCentre, angleFrontLeft);
             *frontLeft = (RwReal)sin(a);
             *centre = (RwReal)cos(a);
             *backRight = 0.0f;
             *frontRight = 0.0f;
             *backLeft = 0.0f;
         } else if (angleBackLeft > angle && angle >= angleFrontLeft) {
-            a = voicePANANGLE(angle, angleFrontLeft, angleBackLeft);
+            a = PanAngle(angle, angleFrontLeft, angleBackLeft);
             *backLeft = (RwReal)sin(a);
             *frontLeft = (RwReal)cos(a);
             *backRight = 0.0f;
             *frontRight = 0.0f;
             *centre = 0.0f;
         } else if (angleBackRight > angle && angle >= angleBackLeft) {
-            a = voicePANANGLE(angle, angleBackLeft, angleBackRight);
+            a = PanAngle(angle, angleBackLeft, angleBackRight);
             *backRight = (RwReal)sin(a);
             *backLeft = (RwReal)cos(a);
             *frontLeft = 0.0f;
             *frontRight = 0.0f;
             *centre = 0.0f;
         } else if (angleFrontRight > angle && angle >= angleBackRight) {
-            a = voicePANANGLE(angle, angleBackRight, angleFrontRight);
+            a = PanAngle(angle, angleBackRight, angleFrontRight);
             *frontRight = (RwReal)sin(a);
             *backRight = (RwReal)cos(a);
             *frontLeft = 0.0f;
@@ -661,8 +668,6 @@ static __inline void VoiceGetDefaultMixBins(DSMIXBINS *mixBins, RwUInt32 speaker
 }
 
 // FUNCTION: 0x0020BEB0
-// NONMATCHING: one pair of instructions: the copy of the format has `mov ecx, 7` before `lea edi, [ebx+16Ch]` in the game, here behind it.
-// Tried: struct assignment, memcpy, a pointer to the destination, an inline copy function, the wave's format as the source (rwaE)
 void RwaVoiceSetWave(RwaVoice *rwaVoice, RwaWave *wave)
 {
     RwaVoiceData  *voice = &rwaVoice->voice;
@@ -754,7 +759,12 @@ void RwaVoiceSetWave(RwaVoice *rwaVoice, RwaWave *wave)
             } else {
                 voice->flags |= rwaVOICEFLAGMIXBINSDIRTY;
             }
-            voice->format = *format;
+            {
+                /* a size with a name of its own is loaded in front of the address */
+                RwUInt32 size = sizeof(RwaWaveFormat);
+
+                memcpy(&voice->format, format, size);
+            }
         }
         voice->flags |= rwaVOICEFLAGMIXBINSDIRTY;
         start = (RwUInt8 *)_rwaXboxWaveGetAddress(wave->data) - (RwUInt8 *)voice->device->memory;
@@ -1402,11 +1412,8 @@ static void VoiceDestruct(RwaObject *object, void *callBack, void *data)
 }
 
 /* the volumes of voice->mixBins to the buffer; the message goes nowhere in this build */
-#define voiceUPDATEVOLUMES(voice, text)                                                                                  \
+#define voiceUPDATEVOLUMES(voice, volumes, message, text)                                                                \
     {                                                                                                                    \
-        DSMIXBINS volumes;                                                                                               \
-        char      message[128];                                                                                          \
-                                                                                                                         \
         volumes.dwMixBinCount = (voice)->mixBins.count;                                                                  \
         volumes.lpMixBinVolumePairs = (voice)->mixBins.pairs;                                                            \
         if (FAILED(IDirectSoundBuffer_SetMixBinVolumes((voice)->buffer, &volumes))) {                                    \
@@ -1416,6 +1423,17 @@ static void VoiceDestruct(RwaObject *object, void *callBack, void *data)
 
 /* a volume above -64 dB */
 #define voiceMINVOLUME 0.00063095734f
+
+/* by value: a struct assignment in place gives another order of the loads in VoiceEndFrame */
+static __inline RwV3d PhysListenerGetPosition(const RwaPhysListener *listener)
+{
+    return listener->position;
+}
+
+static __inline RwV3d PhysListenerGetVelocity(const RwaPhysListener *listener)
+{
+    return listener->velocity;
+}
 
 static __inline RwBool VoiceBufferIsPlaying(const RwaVoiceData *voice)
 {
@@ -1441,8 +1459,6 @@ static __inline RwBool VoiceFindMixBin(const RwaVoiceData *voice, RwUInt32 mixBi
 }
 
 // FUNCTION: 0x0020D130
-// NONMATCHING: 2850 bytes for 2852, about 90 rows, mostly stack slots. Not the slots: the order of the loads and stores of `source` before
-// SetI3DL2Source (permutations of the statements: 74 rows at best), and `mov eax, edx` before the shift of the ADPCM position / 36 (rwaE)
 static RwaObject *VoiceEndFrame(RwaObject *object)
 {
     RwaVoice     *rwaVoice = (RwaVoice *)object;
@@ -1548,19 +1564,17 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
         source.velocity = rwaVoice->voice.velocity;
         source.at = rwaVoice->voice.coneOrientation;
         if (voice->flags & rwaVOICEFLAGHEADRELATIVE) {
-            RwV3d position, velocity;
+            RwV3d            velocity, position; /* in this order: it is in their stack slots */
+            RwaPhysListener *listener;
 
             voiceSETBUFFERVECTOR(rwaVoice, voice, vPosition, &source.position);
             voiceSETBUFFERVECTOR(rwaVoice, voice, vVelocity, &source.velocity);
             voiceSETBUFFERVECTOR(rwaVoice, voice, vConeOrientation, &source.at);
-            position = ((RwaPhysListener *)voice->device->listener)->position;
-            velocity = ((RwaPhysListener *)voice->device->listener)->velocity;
-            source.position.x += position.x;
-            source.position.y += position.y;
-            source.position.z += position.z;
-            source.velocity.x += velocity.x;
-            source.velocity.y += velocity.y;
-            source.velocity.z += velocity.z;
+            listener = (RwaPhysListener *)voice->device->listener;
+            position = PhysListenerGetPosition(listener);
+            velocity = PhysListenerGetVelocity(listener);
+            RwV3dAddMacro(&source.position, &source.position, &position);
+            RwV3dAddMacro(&source.velocity, &source.velocity, &velocity);
             _rwaPhysListenerHear((RwaPhysListener *)voice->device->listener, &source, &result, voice->device->speakers, voiceHEARALL);
         } else {
             _rwaListenerFindNearest((RwaPhysListener *)voice->device->listener, object, &source, &result, voice->device->speakers,
@@ -1573,11 +1587,13 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
         voice->flags |= rwaVOICEFLAGVOLUMEDIRTY;
         if (voice->flags & rwaVOICEFLAG3DDIRTY) {
             if (voice->flags & rwaVOICEFLAGSOFTWARE3D) {
-                RwReal frontLeft, frontRight, centre, lowFrequency, backLeft, backRight;
+                RwReal    frontLeft, frontRight, centre, lowFrequency, backLeft, backRight;
+                DSMIXBINS volumes; /* beside the levels, not inside the macro: that keeps it out of their stack slots */
+                char      message[128];
 
                 VoicePan(result.angle, &frontLeft, &frontRight, &centre, &lowFrequency, &backLeft, &backRight, voice);
                 if (voice->device->speakers == rwaSPEAKERSSURROUND && voice->device->encodedPan == TRUE) {
-                    VoiceEncodeLevels(&frontRight, &centre, &frontLeft, &lowFrequency, &backLeft, &backRight, voice);
+                    VoiceEncodeLevels(voice, &frontLeft, &frontRight, &centre, &lowFrequency, &backLeft, &backRight);
                 }
                 voice->mixBins.pairs[0].lVolume = _rwaVolumeToMillibel(frontLeft);
                 voice->mixBins.pairs[1].lVolume = _rwaVolumeToMillibel(frontRight);
@@ -1585,7 +1601,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
                 voice->mixBins.pairs[3].lVolume = _rwaVolumeToMillibel(lowFrequency);
                 voice->mixBins.pairs[4].lVolume = _rwaVolumeToMillibel(backLeft);
                 voice->mixBins.pairs[5].lVolume = _rwaVolumeToMillibel(backRight);
-                voiceUPDATEVOLUMES(voice, "SetMixBinVolumes failed in update pos state = 0x%lx\n")
+                voiceUPDATEVOLUMES(voice, volumes, message, "SetMixBinVolumes failed in update pos state = 0x%lx\n")
                 if (voice->wave) {
                     frequencyScale = result.doppler;
                     voice->flags |= rwaVOICEFLAGFREQUENCYDIRTY;
@@ -1621,13 +1637,18 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
     }
     if ((voice->flags & rwaVOICEFLAGREVERBDIRTY) && (voice->device->flags & rwaDEVICEFLAGREVERB) &&
         (voice->flags & rwaVOICEFLAGSOFTWARE3D) && voice->wave) {
+        DSMIXBINS volumes;
+        char      message[128];
+
         voice->mixBins.pairs[6].lVolume = voice->reverb.lRoom;
-        voiceUPDATEVOLUMES(voice, "SetMixBinVolumes failed in reverb state = 0x%lx\n")
+        voiceUPDATEVOLUMES(voice, volumes, message, "SetMixBinVolumes failed in reverb state = 0x%lx\n")
         voice->flags &= ~rwaVOICEFLAGREVERBDIRTY;
     }
     if (((voice->flags & rwaVOICEFLAGPANDIRTY) || (voice->flags & rwaVOICEFLAGREVERBDIRTY)) && voice->wave &&
         !(voice->flags & rwaVOICEFLAG3D)) {
-        RwReal left, right;
+        RwReal    left, right;
+        DSMIXBINS volumes;
+        char      message[128];
 
         if (voice->pan > 0.0f) {
             right = 1.0f;
@@ -1641,7 +1662,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
         }
         voice->mixBins.pairs[0].lVolume = _rwaVolumeToMillibel(left);
         voice->mixBins.pairs[1].lVolume = _rwaVolumeToMillibel(right);
-        voiceUPDATEVOLUMES(voice, "SetMixBinVolumes failed in pan state = 0x%lx\n")
+        voiceUPDATEVOLUMES(voice, volumes, message, "SetMixBinVolumes failed in pan state = 0x%lx\n")
         voice->flags &= ~rwaVOICEFLAGPANDIRTY;
     }
     if (voice->mixLevels && voice->wave) {
@@ -1649,6 +1670,8 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
         const RwaMixDesc *desc = mixLevels->desc;
         RwUInt32          numEntries = desc->numEntries;
         RwUInt32          i;
+        DSMIXBINS         volumes;
+        char              message[128];
 
         for (i = 0; i < numEntries; i++) {
             RwaMixEntry *entry = &desc->entries[i];
@@ -1661,7 +1684,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
             }
             voice->mixBins.pairs[entry->unknown8].lVolume = _rwaVolumeToMillibel(mixLevels->levels[i]);
         }
-        voiceUPDATEVOLUMES(voice, "SetMixBinVolumes failed. state = 0x%lx\n")
+        voiceUPDATEVOLUMES(voice, volumes, message, "SetMixBinVolumes failed. state = 0x%lx\n")
     }
     if (voice->wave) {
         if (voice->flags & rwaVOICEFLAGPLAYDIRTY) {
@@ -1677,11 +1700,9 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
             }
             voice->flags &= ~(rwaVOICEFLAGPLAYDIRTY | rwaVOICEFLAGPLAYING);
         }
-        if (!RwaUUIDCompare(voice->wave->format.codec, &rwaUUIDCodecXboxADPCM)) {
-            voice->playPosition = voice->playCursor / voice->wave->format.numChannels * 64 / 36;
-        } else {
-            voice->playPosition = voice->playCursor * 8 / (voice->wave->format.numChannels * voice->wave->format.bitDepth);
-        }
+        voice->playPosition = !RwaUUIDCompare(voice->wave->format.codec, &rwaUUIDCodecXboxADPCM)
+                                  ? voice->playCursor / voice->wave->format.numChannels * 64 / 36
+                                  : voice->playCursor * 8 / (voice->wave->format.numChannels * voice->wave->format.bitDepth);
     } else {
         voice->playPosition = 0;
     }
@@ -1704,15 +1725,15 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
         if ((voice->device->flags & rwaDEVICEFLAGREVERB) && (voice->flags & rwaVOICEFLAGHASI3DL2)) {
             DSI3DL2BUFFER source;
 
+            source.flRoomRolloffFactor = voice->reverb.flRoomRolloffFactor;
             source.lDirect = voice->direct;
             source.lDirectHF = 0;
             source.lRoom = voice->reverb.lRoom;
             source.lRoomHF = voice->reverb.lRoomHF;
-            source.flRoomRolloffFactor = voice->reverb.flRoomRolloffFactor;
-            source.Obstruction.lHFLevel = voice->obstructionHF;
             source.Obstruction.flLFRatio = voice->obstructionLFRatio;
-            source.Occlusion.lHFLevel = voice->occlusionHF;
+            source.Obstruction.lHFLevel = voice->obstructionHF;
             source.Occlusion.flLFRatio = voice->occlusionLFRatio;
+            source.Occlusion.lHFLevel = voice->occlusionHF;
             IDirectSoundBuffer_SetI3DL2Source(voice->buffer, &source, DS3D_IMMEDIATE);
         }
         voice->flags &= ~rwaVOICEFLAGREVERBDIRTY;

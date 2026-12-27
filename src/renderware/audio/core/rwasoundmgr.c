@@ -79,24 +79,38 @@ static void *SoundManagerMalloc(size_t size, RwUInt32 hint)
     return result;
 }
 
+/* the parts of the block of RwaSoundManagerSetVoices. A structure, not four locals: those the compiler adds up as one expression. */
+typedef struct SoundManagerSizes {
+    RwUInt32 refs;                      /* the references to the device and the voices */
+    RwUInt32 table;                     /* voiceRefs */
+    RwUInt32 device;                    /* the implementation behind the device's reference */
+    RwUInt32 voice;
+} SoundManagerSizes;
+
 // FUNCTION: 0x001FBE70
-// NONMATCHING: the game adds the four sizes one after the other, here the compiler merges them (numVoices * 0x1C); from that on other
-// registers. Tried: one expression, += steps, inline helpers, address taken, signed types, all loop and exit forms, rwperm.
 RwBool RwaSoundManagerSetVoices(RwaObject *device, RwaObject **voices, RwUInt32 numVoices)
 {
     RwaInterface *deviceInterface = RwaInterfaceFind(&rwaUUIDDeviceInterface);
     RwaInterface *voiceInterface = RwaInterfaceFind(&rwaUUID3DVoiceInterface);
-    RwUInt32      deviceSize = (deviceInterface->numSet + deviceInterface->numGet) * sizeof(RwaSlot) + sizeof(RwaImplementation);
-    RwUInt32      voiceSize = (voiceInterface->numSet + voiceInterface->numGet) * sizeof(RwaSlot) + sizeof(RwaInterface);
-    RwUInt32      refsSize = (numVoices + 1) * sizeof(RwaObjectRef);
-    RwUInt32      tableSize = numVoices * sizeof(RwaObjectRef *);
-    RwaObjectRef *block;
+    SoundManagerSizes sizes;
+    RwUInt32          size;
+    RwaObjectRef     *block;
 
-    block = (RwaObjectRef *)RwaMalloc(voiceSize + refsSize + deviceSize + tableSize, rwMEMHINTDUR_EVENT | rwaID_VOICE);
+    sizes.table = numVoices * sizeof(RwaObjectRef *);
+    sizes.device = (deviceInterface->numSet + deviceInterface->numGet) * sizeof(RwaSlot) + sizeof(RwaImplementation);
+    sizes.voice = (voiceInterface->numSet + voiceInterface->numGet) * sizeof(RwaSlot) + sizeof(RwaInterface);
+    sizes.refs = (numVoices + 1) * sizeof(RwaObjectRef);
+    size = sizes.refs;
+    size += sizes.voice;
+    size += sizes.device;
+    size += sizes.table;
+    block = (RwaObjectRef *)RwaMalloc(size, rwMEMHINTDUR_EVENT | rwaID_VOICE);
     if (block) {
         RwaObjectRefParams params;
-        RwUInt8           *memory;
+        RwUInt8           *memory;      /* SoundManagerMalloc moves it on */
+        RwUInt8           *next;
         RwUInt32           i;
+        RwBool             created = TRUE;
 
         params.objectFlags = 2;
         params.pad08 = NULL;
@@ -110,20 +124,27 @@ RwBool RwaSoundManagerSetVoices(RwaObject *device, RwaObject **voices, RwUInt32 
             RwaFree(block);
             return FALSE;
         }
-        voiceRefs = (RwaObjectRef **)memory;
-        memory += numVoices * sizeof(RwaObjectRef *);
+        next = memory;
+        voiceRefs = (RwaObjectRef **)next;
+        next += sizes.table;
         for (i = 0; i < numVoices; i++) {
             RwaObjectRef *ref;
 
-            params.inPlace = (RwaObjectRef *)memory;
-            memory += sizeof(RwaObjectRef);
+            params.inPlace = (RwaObjectRef *)next;
+            memory = next + sizeof(RwaObjectRef);
             ref = RwaObjectRefCreate(voices[i], voiceInterface, &params);
             voiceRefs[i] = ref;
             if (!ref) {
+                while (i) {
+                    RwaObjectRefDestroy(voiceRefs[--i], NULL);
+                }
+                RwaObjectRefDestroy(deviceRef, NULL);
+                created = FALSE;
                 break;
             }
+            next = memory;
         }
-        if (i == numVoices) {
+        if (created) {
             RwaDeviceVoices deviceVoices;
 
             voicesSet = TRUE;
@@ -134,10 +155,6 @@ RwBool RwaSoundManagerSetVoices(RwaObject *device, RwaObject **voices, RwUInt32 
             physListener = (RwaPhysListener *)RwaObjectRefGetPointer(deviceRef, rwaDEVICEGETLISTENER, rwaATTRIBUTEGET, NULL);
             return TRUE;
         }
-        while (i) {
-            RwaObjectRefDestroy(voiceRefs[--i], NULL);
-        }
-        RwaObjectRefDestroy(deviceRef, NULL);
         numVoiceRefs = 0;
         deviceRef = NULL;
     }
