@@ -1,0 +1,775 @@
+address,size,file,name,confidence,evidence
+0x001F5670,46,audio/core/rwaextn.c,_rwaFindExtension,guess,role from the code; the name is made up here; source in src/renderware
+0x001F56A0,10,audio/core/rwacore.c,RwaSetFileCallBackA,guess,role from the code; the name is made up here
+0x001F56B0,10,audio/core/rwacore.c,RwaSetFileCallBackB,guess,role from the code; the name is made up here
+0x001F56C0,89,audio/core/rwacore.c,_rwaGraphicsEngineStart,guess,role from the code; the name is made up here
+0x001F5720,25,audio/core/rwacore.c,_rwaGraphicsEngineStop,guess,role from the code; the name is made up here
+0x001F5740,102,audio/core/rwacore.c,_rwaModuleOpenAll,guess,role from the code; the name is made up here
+0x001F57B0,53,audio/core/rwacore.c,_rwaSystemOpen,guess,role from the code; the name is made up here
+0x001F57F0,19,audio/core/rwacore.c,_rwaSystemClose,guess,role from the code; the name is made up here
+0x001F5810,36,audio/core/rwacore.c,RwaBeginFrame,guess,role from the code; the name is made up here; AudioBeginFrame in config/symbols.csv
+0x001F5840,38,audio/core/rwacore.c,RwaEndFrame,guess,role from the code; the name is made up here; AudioEndFrame in config/symbols.csv
+0x001F5870,6,audio/core/rwacore.c,_rwaGetFrameCount,guess,role from the code; the name is made up here
+0x001F5880,62,audio/core/rwacore.c,RwaRegisterClassModule,guess,role from the code; the name is made up here
+0x001F58C0,196,audio/core/rwacore.c,_rwaTypeValueGetSize,guess,role from the code; the name is made up here
+0x001F5990,105,audio/core/rwacore.c,RwaOpen,guess,role from the code; the name is made up here
+0x001F5A00,15,audio/core/rwamixlev.c,RwaMixLevelsGetSize,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5A10,19,audio/core/rwamixlev.c,RwaMixLevelsSet,guess,role from the code; the name is made up here; source in src/renderware; RwVoiceSetChannelLevel in config/symbols.csv
+0x001F5A30,37,audio/core/rwamixlev.c,RwaMixLevelsDestroy,guess,role from the code; the name is made up here; source in src/renderware; RwHandleRelease in config/symbols.csv
+0x001F5A60,59,audio/core/rwamixlev.c,RwaMixLevelsInitialize,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5AA0,45,audio/core/rwamixlev.c,RwaMixLevelsCreate,guess,role from the code; the name is made up here; source in src/renderware; Rw1F5AA0 in config/symbols.csv
+0x001F5AD0,6,audio/core/rwaobject.c,RootObjectAlloc,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5AE0,33,audio/core/rwaobject.c,ObjectFlagsCallBack,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5B10,206,audio/core/rwaobject.c,ObjectInitialize,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5BE0,26,audio/core/rwaobject.c,_rwaObjectFindByClassCallBack,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5C00,60,audio/core/rwaobject.c,RwaObjectForAll,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5C40,101,audio/core/rwaobject.c,_rwaObjectForAllBeginFrame,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5CB0,101,audio/core/rwaobject.c,_rwaObjectForAllEndFrame,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5D20,24,audio/core/rwaobject.c,ObjectIsOfClass,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5D40,238,audio/core/rwaobject.c,_rwaObjectDisconnect,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5E30,6,audio/core/rwaobject.c,_rwaObjectGetRoot,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5E40,183,audio/core/rwaobject.c,_rwaObjectGetSize,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5F00,41,audio/core/rwaobject.c,_rwaClassGetObjectFlags,guess,role from the code; the name is made up here; source in src/renderware
+0x001F5F30,217,audio/core/rwaobject.c,RwaObjectDestroy,guess,role from the code; the name is made up here; source in src/renderware; RwAudioFree in config/symbols.csv
+0x001F6010,59,audio/core/rwaobject.c,_rwaObjectClose,guess,role from the code; the name is made up here; source in src/renderware
+0x001F6050,593,audio/core/rwaobject.c,RwaObjectCreate,guess,role from the code; the name is made up here; source in src/renderware
+0x001F62B0,133,audio/core/rwaobject.c,_rwaObjectOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001F6340,15,audio/core/rwamixdesc.c,RwaMixDescGetSize,guess,role from the code; the name is made up here; source in src/renderware
+0x001F6350,32,audio/core/rwamixdesc.c,RwaMixDescInitialize,guess,role from the code; the name is made up here; source in src/renderware
+0x001F6370,53,audio/core/rwamixdesc.c,RwaMixDescCreate,guess,role from the code; the name is made up here; source in src/renderware; Rw1F6370 in config/symbols.csv
+0x001F63B0,55,audio/core/rwamixdesc.c,RwaMixDescAddEntry,guess,role from the code; the name is made up here; source in src/renderware; Rw1F63B0 in config/symbols.csv
+0x001F63F0,125,audio/core/rwawavedict.c,RwaWaveDictCreate,guess,role from the code; the name is made up here
+0x001F6470,43,audio/core/rwawavedict.c,RwaWaveDictSetCurrent,guess,role from the code; the name is made up here
+0x001F64A0,28,audio/core/rwawavedict.c,RwaWaveDictGetCurrent,guess,role from the code; the name is made up here
+0x001F64C0,34,audio/core/rwawavedict.c,RwaInterfaceSetID,guess,role from the code; the name is made up here
+0x001F64F0,58,audio/core/rwawavedict.c,rwa_1F64F0,none,no name known
+0x001F6530,31,audio/core/rwawavedict.c,RwaWaveDictFindWave,guess,role from the code; the name is made up here
+0x001F6550,62,audio/core/rwawavedict.c,rwa_1F6550,none,no name known
+0x001F6590,16,audio/core/rwawavedict.c,RwaWaveDictGetWave,guess,role from the code; the name is made up here; RwListGet in config/symbols.csv
+0x001F65A0,16,audio/core/rwawavedict.c,RwaWaveDictGetNumWaves,guess,role from the code; the name is made up here; RwListCount in config/symbols.csv
+0x001F65B0,51,audio/core/rwawavedict.c,RwaWaveDictAddWave,guess,role from the code; the name is made up here
+0x001F65F0,6,audio/core/rwawavedict.c,rwa_1F65F0,none,no name known
+0x001F6600,46,audio/core/rwawavedict.c,RwaWaveDictRemoveWave,guess,role from the code; the name is made up here
+0x001F6630,43,audio/core/rwawavedict.c,WaveDictFree,guess,role from the code; the name is made up here
+0x001F6660,27,audio/core/rwawavedict.c,rwa_1F6660,none,no name known
+0x001F6680,153,audio/core/rwawavedict.c,_rwaWaveDictOpen,guess,role from the code; the name is made up here
+0x001F6720,212,audio/core/rwawavedict.c,RwaWaveDictDestroy,guess,role from the code; the name is made up here; RwListFree in config/symbols.csv
+0x001F6800,135,audio/core/rwawavedict.c,_rwaWaveDictClose,guess,role from the code; the name is made up here
+0x001F6890,49,audio/core/rwawavedict.c,RwaWaveDictReadFinish,guess,role from the code; the name is made up here; RwBankFinish in config/symbols.csv
+0x001F68D0,20,audio/core/rwawavedict.c,RwaWaveDictReadFree,guess,role from the code; the name is made up here; RwListDestroy in config/symbols.csv
+0x001F68F0,52,audio/core/rwawavedict.c,rwa_1F68F0,none,no name known
+0x001F6930,234,audio/core/rwawavedict.c,rwa_1F6930,none,no name known
+0x001F6A20,93,audio/core/rwawavedict.c,rwa_1F6A20,none,no name known
+0x001F6A80,19,audio/core/rwawavedict.c,rwa_1F6A80,none,no name known
+0x001F6AA0,34,audio/core/rwawavedict.c,rwa_1F6AA0,none,no name known
+0x001F6AD0,23,audio/core/rwawavedict.c,rwa_1F6AD0,none,no name known
+0x001F6AF0,34,audio/core/rwawavedict.c,rwa_1F6AF0,none,no name known
+0x001F6B20,275,audio/core/rwawavedict.c,rwa_1F6B20,none,no name known
+0x001F6C40,86,audio/core/rwawavedict.c,rwa_1F6C40,none,no name known
+0x001F6CA0,159,audio/core/rwawavedict.c,rwa_1F6CA0,none,no name known
+0x001F6D40,248,audio/core/rwawavedict.c,RwaWaveDictReadBegin,guess,role from the code; the name is made up here; RwBankOpen in config/symbols.csv
+0x001F6E40,112,audio/core/rwawavedict.c,rwa_1F6E40,none,no name known
+0x001F6EB0,518,audio/core/rwawavedict.c,WaveDictReadStep,guess,role from the code; the name is made up here
+0x001F70C0,131,audio/core/rwawavedict.c,RwaWaveDictReadPoll,guess,role from the code; the name is made up here; RwBankPoll in config/symbols.csv
+0x001F7150,36,audio/core/rwalistener.c,RwaListenerCreate,guess,role from the code; the name is made up here; source in src/renderware; AudioCreateListener in config/symbols.csv
+0x001F7180,43,audio/core/rwalistener.c,_rwaListenerClassClose,guess,role from the code; the name is made up here; source in src/renderware
+0x001F71B0,186,audio/core/rwalistener.c,ListenerConstruct,guess,role from the code; the name is made up here; source in src/renderware
+0x001F7270,29,audio/core/rwalistener.c,ListenerDestruct,guess,role from the code; the name is made up here; source in src/renderware
+0x001F7290,34,audio/core/rwalistener.c,ListenerSetPosition,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerSetPosition in config/symbols.csv
+0x001F72C0,34,audio/core/rwalistener.c,ListenerSetVelocity,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerSetVelocity in config/symbols.csv
+0x001F72F0,30,audio/core/rwalistener.c,_rwaListenerGetVelocity,guess,role from the code; the name is made up here; source in src/renderware; RwaGetVec3C in config/symbols.csv
+0x001F7310,85,audio/core/rwalistener.c,ListenerSetMatrix,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerSetOrientation in config/symbols.csv
+0x001F7370,76,audio/core/rwalistener.c,ListenerGetMatrix,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerGetOrientation in config/symbols.csv
+0x001F73C0,92,audio/core/rwalistener.c,ListenerSetUp,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerSetFront in config/symbols.csv
+0x001F7420,30,audio/core/rwalistener.c,_rwaListenerGetUp,guess,role from the code; the name is made up here; source in src/renderware; RwaGetVec48 in config/symbols.csv
+0x001F7440,92,audio/core/rwalistener.c,ListenerSetAt,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerSetTop in config/symbols.csv
+0x001F74A0,30,audio/core/rwalistener.c,ListenerGetRight,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerGetRight in config/symbols.csv
+0x001F74C0,562,audio/core/rwalistener.c,ListenerClassSetUp,guess,role from the code; the name is made up here; source in src/renderware
+0x001F7700,121,audio/core/rwalistener.c,_rwaListenerClassOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001F7780,36,audio/core/rwalistenmgr.c,_rwaListenerManagerOpen,guess,role from the code; the name is made up here
+0x001F77B0,16,audio/core/rwalistenmgr.c,_rwaListenerManagerClose,guess,role from the code; the name is made up here
+0x001F77C0,50,audio/core/rwalistenmgr.c,RwaListenerAdd,guess,role from the code; the name is made up here; AudioListenerPrepareA in config/symbols.csv
+0x001F7800,10,audio/core/rwalistenmgr.c,RwaListenerSetHandedness,guess,role from the code; the name is made up here; AudioSetListenerMode in config/symbols.csv
+0x001F7810,40,audio/core/rwalistenmgr.c,RwaListenerRemove,guess,role from the code; the name is made up here; AudioListenerPrepareB in config/symbols.csv
+0x001F7840,368,audio/core/rwalistenmgr.c,ListenerToView,guess,role from the code; the name is made up here
+0x001F79B0,219,audio/core/rwalistenmgr.c,_rwaListenerFindNearest,guess,role from the code; the name is made up here
+0x001F7A90,33,audio/core/rwaphyslistener.c,RwaPhysListenerCreate,guess,role from the code; the name is made up here; source in src/renderware; AudioCreateListenerObj in config/symbols.csv
+0x001F7AC0,43,audio/core/rwaphyslistener.c,_rwaPhysListenerClassClose,guess,role from the code; the name is made up here; source in src/renderware
+0x001F7AF0,194,audio/core/rwaphyslistener.c,PhysListenerConstruct,guess,role from the code; the name is made up here; source in src/renderware
+0x001F7BC0,928,audio/core/rwaphyslistener.c,_rwaPhysListenerCompute,guess,role from the code; the name is made up here
+0x001F7F60,34,audio/core/rwaphyslistener.c,PhysListenerSetPosition,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjSetPosition in config/symbols.csv
+0x001F7F90,30,audio/core/rwaphyslistener.c,PhysListenerGetPosition,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjGetPosition in config/symbols.csv
+0x001F7FB0,34,audio/core/rwaphyslistener.c,PhysListenerSetVelocity,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjSetVelocity in config/symbols.csv
+0x001F7FE0,30,audio/core/rwaphyslistener.c,PhysListenerGetVelocity,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjGetVelocity in config/symbols.csv
+0x001F8000,85,audio/core/rwaphyslistener.c,PhysListenerSetMatrix,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjSetOrientation in config/symbols.csv
+0x001F8060,76,audio/core/rwaphyslistener.c,PhysListenerGetMatrix,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjGetOrientation in config/symbols.csv
+0x001F80B0,92,audio/core/rwaphyslistener.c,PhysListenerSetUp,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjSetFront in config/symbols.csv
+0x001F8110,30,audio/core/rwaphyslistener.c,PhysListenerGetUp,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjGetFront in config/symbols.csv
+0x001F8130,92,audio/core/rwaphyslistener.c,PhysListenerSetAt,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjSetTop in config/symbols.csv
+0x001F8190,30,audio/core/rwaphyslistener.c,PhysListenerGetAt,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjGetTop in config/symbols.csv
+0x001F81B0,30,audio/core/rwaphyslistener.c,PhysListenerGetRight,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjGetRight in config/symbols.csv
+0x001F81D0,18,audio/core/rwaphyslistener.c,PhysListenerSetDopplerFactor,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjSet68 in config/symbols.csv
+0x001F81F0,14,audio/core/rwaphyslistener.c,_rwaPhysListenerGetDopplerFactor,guess,role from the code; the name is made up here; source in src/renderware; RwaGet68 in config/symbols.csv
+0x001F8200,18,audio/core/rwaphyslistener.c,PhysListenerSetDistanceFactor,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjSet6C in config/symbols.csv
+0x001F8220,14,audio/core/rwaphyslistener.c,PhysListenerGetDistanceFactor,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjGet6C in config/symbols.csv
+0x001F8230,18,audio/core/rwaphyslistener.c,PhysListenerSetRolloffFactor,guess,role from the code; the name is made up here; source in src/renderware; RwaListenerObjSet64 in config/symbols.csv
+0x001F8250,14,audio/core/rwaphyslistener.c,_rwaPhysListenerGetRolloffFactor,guess,role from the code; the name is made up here; source in src/renderware; RwaGet64 in config/symbols.csv
+0x001F8260,561,audio/core/rwaphyslistener.c,PhysListenerClassSetUp,guess,role from the code; the name is made up here; source in src/renderware
+0x001F84A0,121,audio/core/rwaphyslistener.c,_rwaPhysListenerClassOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001F8520,39,audio/core/rwaclass.c,RwaClassSetInterface,guess,role from the code; the name is made up here
+0x001F8550,34,audio/core/rwaclass.c,RwaClassSetID,guess,role from the code; the name is made up here
+0x001F8580,32,audio/core/rwaclass.c,RwaClassInitParams,guess,role from the code; the name is made up here; Rw1F8580 in config/symbols.csv
+0x001F85A0,154,audio/core/rwaclass.c,_rwaClassCreateHeap,guess,role from the code; the name is made up here
+0x001F8640,65,audio/core/rwaclass.c,_rwaClassAllocObject,guess,role from the code; the name is made up here
+0x001F8690,134,audio/core/rwaclass.c,_rwaClassFreeObject,guess,role from the code; the name is made up here
+0x001F8720,38,audio/core/rwaclass.c,_rwaClassIsParent,guess,role from the code; the name is made up here
+0x001F8750,172,audio/core/rwaclass.c,_rwaClassFind,guess,role from the code; the name is made up here
+0x001F8800,82,audio/core/rwaclass.c,ClassHasInterfaces,guess,role from the code; the name is made up here
+0x001F8860,26,audio/core/rwaclass.c,ClassMatchesUUID,guess,role from the code; the name is made up here
+0x001F8880,141,audio/core/rwaclass.c,ClassFreeAttributes,guess,role from the code; the name is made up here
+0x001F8910,95,audio/core/rwaclass.c,ClassFree,guess,role from the code; the name is made up here
+0x001F8970,208,audio/core/rwaclass.c,RwaClassDestroy,guess,role from the code; the name is made up here
+0x001F8A40,194,audio/core/rwaclass.c,RwaClassFindByInterfaces,guess,role from the code; the name is made up here
+0x001F8B10,81,audio/core/rwaclass.c,RwaClassFindByUUID,guess,role from the code; the name is made up here; Rw1F8B10 in config/symbols.csv
+0x001F8B70,281,audio/core/rwaclass.c,RwaClassSetAttributes,guess,role from the code; the name is made up here
+0x001F8C90,150,audio/core/rwaclass.c,ClassInitAttributes,guess,role from the code; the name is made up here
+0x001F8D30,64,audio/core/rwaclass.c,_rwaClassClose,guess,role from the code; the name is made up here
+0x001F8D70,167,audio/core/rwaclass.c,ClassInitialize,guess,role from the code; the name is made up here
+0x001F8E20,280,audio/core/rwaclass.c,RwaClassCreate,guess,role from the code; the name is made up here
+0x001F8F40,259,audio/core/rwaclass.c,_rwaClassOpen,guess,role from the code; the name is made up here
+0x001F9050,39,audio/stream/rwastream.c,RwaStreamCreate,guess,role from the code; the name is made up here
+0x001F9080,37,audio/stream/rwastream.c,_rwaStreamClassClose,guess,role from the code; the name is made up here
+0x001F90B0,63,audio/stream/rwastream.c,StreamConstruct,guess,role from the code; the name is made up here
+0x001F90F0,58,audio/stream/rwastream.c,StreamDestruct,guess,role from the code; the name is made up here
+0x001F9130,24,audio/stream/rwastream.c,StreamBeginFrame,guess,role from the code; the name is made up here
+0x001F9150,19,audio/stream/rwastream.c,StreamDefaultParams,guess,role from the code; the name is made up here
+0x001F9170,175,audio/stream/rwastream.c,RwaStreamRequest,guess,role from the code; the name is made up here; RwStreamRequest in config/symbols.csv
+0x001F9220,233,audio/stream/rwastream.c,RwaStreamGetInfo,guess,role from the code; the name is made up here; RwStreamGetInfo in config/symbols.csv
+0x001F9310,53,audio/stream/rwastream.c,RwaStreamPlay,guess,role from the code; the name is made up here; RwStreamCmd_1F9310 in config/symbols.csv
+0x001F9350,112,audio/stream/rwastream.c,RwaStreamSetLoop,guess,role from the code; the name is made up here; Rw1F9350 in config/symbols.csv
+0x001F93C0,53,audio/stream/rwastream.c,RwaStreamSetPlayState,guess,role from the code; the name is made up here; RwStreamSetState in config/symbols.csv
+0x001F9400,11,audio/stream/rwastream.c,RwaStreamGetPlayState,guess,role from the code; the name is made up here; RwStreamGetState in config/symbols.csv
+0x001F9410,66,audio/stream/rwastream.c,RwaStreamSetLevel,guess,role from the code; the name is made up here; RwStreamSetVoiceLevel in config/symbols.csv
+0x001F9460,59,audio/stream/rwastream.c,RwaStreamSetVolume,guess,role from the code; the name is made up here; RwStreamSetVolume in config/symbols.csv
+0x001F94A0,302,audio/stream/rwastream.c,RwaStreamGetPosition,guess,role from the code; the name is made up here; RwStreamQuery in config/symbols.csv
+0x001F95D0,148,audio/stream/rwastream.c,RwaStreamGetCue,guess,role from the code; the name is made up here
+0x001F9670,31,audio/stream/rwastream.c,RwaStreamGetOutput,guess,role from the code; the name is made up here; RwStreamGetVoice in config/symbols.csv
+0x001F9690,23,audio/stream/rwastream.c,StreamAttrRequest,guess,role from the code; the name is made up here
+0x001F96B0,23,audio/stream/rwastream.c,StreamAttrGetInfo,guess,role from the code; the name is made up here
+0x001F96D0,60,audio/stream/rwastream.c,StreamAttrPlay,guess,role from the code; the name is made up here
+0x001F9710,23,audio/stream/rwastream.c,StreamAttrSetLoop,guess,role from the code; the name is made up here
+0x001F9730,60,audio/stream/rwastream.c,StreamAttrSetPlayState,guess,role from the code; the name is made up here
+0x001F9770,17,audio/stream/rwastream.c,StreamAttrGet234,guess,role from the code; the name is made up here; RwaStreamGet234 in config/symbols.csv
+0x001F9790,17,audio/stream/rwastream.c,StreamAttrGet238,guess,role from the code; the name is made up here; RwaStreamGet238 in config/symbols.csv
+0x001F97B0,17,audio/stream/rwastream.c,StreamAttrGet23C,guess,role from the code; the name is made up here; RwaStreamGet23C in config/symbols.csv
+0x001F97D0,71,audio/stream/rwastream.c,StreamAttrSetLevel,guess,role from the code; the name is made up here
+0x001F9820,21,audio/stream/rwastream.c,StreamAttrGetLevel,guess,role from the code; the name is made up here; RwaStreamGetIndexed174 in config/symbols.csv
+0x001F9840,75,audio/stream/rwastream.c,StreamAttrSetVolume,guess,role from the code; the name is made up here
+0x001F9890,17,audio/stream/rwastream.c,StreamAttrGetVolume,guess,role from the code; the name is made up here; RwaStreamGet120 in config/symbols.csv
+0x001F98B0,70,audio/stream/rwastream.c,StreamAttrGetState,guess,role from the code; the name is made up here
+0x001F9900,23,audio/stream/rwastream.c,StreamAttrGetPosition,guess,role from the code; the name is made up here
+0x001F9920,23,audio/stream/rwastream.c,StreamAttrGetCue,guess,role from the code; the name is made up here
+0x001F9940,36,audio/stream/rwastream.c,StreamAttrGetOutput,guess,role from the code; the name is made up here
+0x001F9970,656,audio/stream/rwastream.c,StreamClassSetUp,guess,role from the code; the name is made up here
+0x001F9C00,60,audio/stream/rwastream.c,_rwaStreamClassRegister,guess,role from the code; the name is made up here
+0x001F9C40,124,audio/stream/rwastream.c,_rwaStreamClassOpen,guess,role from the code; the name is made up here
+0x001F9CC0,59,audio/core/rwawaveformat.c,_rwaWaveClassOpen,guess,role from the code; the name is made up here
+0x001F9D00,117,audio/core/rwawaveformat.c,_rwaWaveClassForAllDicts,guess,role from the code; the name is made up here
+0x001F9D80,83,audio/core/rwawaveformat.c,RwaWaveClassSupports,guess,role from the code; the name is made up here
+0x001F9DE0,242,audio/core/rwawaveformat.c,RwaWaveFormatGetBlockSize,guess,role from the code; the name is made up here
+0x001F9EE0,40,audio/core/rwawaveformat.c,RwaWaveFormatDestroy,guess,role from the code; the name is made up here
+0x001F9F10,47,audio/core/rwawaveformat.c,RwaWaveClassSetID,guess,role from the code; the name is made up here
+0x001F9F40,125,audio/core/rwawaveformat.c,RwaWaveClassDestroy,guess,role from the code; the name is made up here
+0x001F9FC0,70,audio/core/rwawaveformat.c,WaveClassMatches,guess,role from the code; the name is made up here
+0x001FA010,93,audio/core/rwawaveformat.c,RwaWaveFormatsCompatible,guess,role from the code; the name is made up here
+0x001FA070,83,audio/core/rwawaveformat.c,RwaWaveFormatIsSame,guess,role from the code; the name is made up here
+0x001FA0D0,54,audio/core/rwawaveformat.c,RwaWaveFormatFreeExtra,guess,role from the code; the name is made up here
+0x001FA110,32,audio/core/rwawaveformat.c,_rwaWaveFormatInitialize,guess,role from the code; the name is made up here
+0x001FA130,132,audio/core/rwawaveformat.c,RwaWaveFormatCompare,guess,role from the code; the name is made up here
+0x001FA1C0,58,audio/core/rwawaveformat.c,WaveCodecFind,guess,role from the code; the name is made up here
+0x001FA200,12,audio/core/rwawaveformat.c,_rwaWaveCodecGetDefault,guess,role from the code; the name is made up here
+0x001FA210,364,audio/core/rwawaveformat.c,RwaWaveFormatGetSamplesPerBlock,guess,role from the code; the name is made up here
+0x001FA380,186,audio/core/rwawaveformat.c,_rwaWaveFormatSwapEndian,guess,role from the code; the name is made up here
+0x001FA440,41,audio/core/rwawaveformat.c,WaveClassDestroyCallBack,guess,role from the code; the name is made up here
+0x001FA470,182,audio/core/rwawaveformat.c,RwaWaveClassCreate,guess,role from the code; the name is made up here
+0x001FA530,48,audio/core/rwawaveformat.c,RwaWaveClassFind,guess,role from the code; the name is made up here
+0x001FA560,614,audio/core/rwawaveformat.c,_rwaWaveFormatRead,guess,role from the code; the name is made up here
+0x001FA7D0,156,audio/core/rwawaveformat.c,RwaWaveGetSamplesFromBytes,guess,role from the code; the name is made up here; Rw1FA7D0 in config/symbols.csv
+0x001FA870,42,audio/core/rwawaveformat.c,_rwaWaveClassClose,guess,role from the code; the name is made up here
+0x001FA8A0,44,audio/core/rwawave.c,_rwaWaveOpen,guess,role from the code; the name is made up here
+0x001FA8D0,24,audio/core/rwawave.c,_rwaWaveClose,guess,role from the code; the name is made up here
+0x001FA8F0,72,audio/core/rwawave.c,WaveFree,guess,role from the code; the name is made up here
+0x001FA940,262,audio/core/rwawave.c,_rwaWaveSetFormat,guess,role from the code; the name is made up here
+0x001FAA50,176,audio/core/rwawave.c,_rwaWaveInstance,guess,role from the code; the name is made up here
+0x001FAB00,132,audio/core/rwawave.c,RwaWaveDestroy,guess,role from the code; the name is made up here
+0x001FAB90,29,audio/core/rwawave.c,_rwaWaveIsReferenced,guess,role from the code; the name is made up here
+0x001FABB0,17,audio/core/rwawave.c,RwaWaveGetData,guess,role from the code; the name is made up here
+0x001FABD0,219,audio/core/rwawave.c,_rwaWaveHeaderSwapEndian,guess,role from the code; the name is made up here
+0x001FACB0,35,audio/core/rwawave.c,RwaVoiceSetMixFlag,guess,role from the code; the name is made up here; RwVoiceSetMixFlag in config/symbols.csv
+0x001FACE0,12,audio/core/rwawave.c,RwaVoiceGetMixFlag,guess,role from the code; the name is made up here
+0x001FACF0,408,audio/core/rwawave.c,RwaWaveCreate,guess,role from the code; the name is made up here
+0x001FAE90,259,audio/core/rwawave.c,RwaWaveConvert,guess,role from the code; the name is made up here
+0x001FAFA0,39,audio/core/rwasound.c,RwaSoundCreate,guess,role from the code; the name is made up here; Rw1FAFA0 in config/symbols.csv
+0x001FAFD0,43,audio/core/rwasound.c,_rwaSoundClassClose,guess,role from the code; the name is made up here
+0x001FB000,108,audio/core/rwasound.c,SoundConstruct,guess,role from the code; the name is made up here
+0x001FB070,44,audio/core/rwasound.c,SoundDestruct,guess,role from the code; the name is made up here
+0x001FB0A0,75,audio/core/rwasound.c,SoundBeginFrame,guess,role from the code; the name is made up here
+0x001FB0F0,15,audio/core/rwasound.c,SoundDefaultParams,guess,role from the code; the name is made up here
+0x001FB100,62,audio/core/rwasound.c,RwaSoundPlay,guess,role from the code; the name is made up here; RwSoundStop in config/symbols.csv
+0x001FB140,87,audio/core/rwasound.c,RwaSoundSetWave,guess,role from the code; the name is made up here; RwSoundSetCallback in config/symbols.csv
+0x001FB1A0,33,audio/core/rwasound.c,RwaSoundSetOutput,guess,role from the code; the name is made up here; Rw1FB1A0 in config/symbols.csv
+0x001FB1D0,30,audio/core/rwasound.c,SoundAttrSetPriority,guess,role from the code; the name is made up here
+0x001FB1F0,32,audio/core/rwasound.c,SoundAttrGetPriority,guess,role from the code; the name is made up here; RwaSoundGetByte84 in config/symbols.csv
+0x001FB210,30,audio/core/rwasound.c,SoundAttrSet87,guess,role from the code; the name is made up here
+0x001FB230,32,audio/core/rwasound.c,SoundAttrGet87,guess,role from the code; the name is made up here; RwaSoundGetByte87 in config/symbols.csv
+0x001FB250,57,audio/core/rwasound.c,SoundAttrSetPosition,guess,role from the code; the name is made up here
+0x001FB290,30,audio/core/rwasound.c,_rwaSoundGetPosition,guess,role from the code; the name is made up here; RwaGetVec30 in config/symbols.csv
+0x001FB2B0,57,audio/core/rwasound.c,SoundAttrSetVelocity,guess,role from the code; the name is made up here
+0x001FB2F0,57,audio/core/rwasound.c,SoundAttrSetUp,guess,role from the code; the name is made up here
+0x001FB330,57,audio/core/rwasound.c,SoundAttrSetAt,guess,role from the code; the name is made up here
+0x001FB370,30,audio/core/rwasound.c,_rwaSoundGetAt,guess,role from the code; the name is made up here; RwaGetVec54 in config/symbols.csv
+0x001FB390,41,audio/core/rwasound.c,SoundAttrSetMinDistance,guess,role from the code; the name is made up here
+0x001FB3C0,14,audio/core/rwasound.c,SoundAttrGetMinDistance,guess,role from the code; the name is made up here; RwaSoundGet7C in config/symbols.csv
+0x001FB3D0,44,audio/core/rwasound.c,SoundAttrSetMaxDistance,guess,role from the code; the name is made up here
+0x001FB400,17,audio/core/rwasound.c,SoundAttrGetMaxDistance,guess,role from the code; the name is made up here; RwaSoundGet80 in config/symbols.csv
+0x001FB420,41,audio/core/rwasound.c,SoundAttrSetFrequency,guess,role from the code; the name is made up here
+0x001FB450,14,audio/core/rwasound.c,SoundAttrGetFrequency,guess,role from the code; the name is made up here; RwaSoundGet78 in config/symbols.csv
+0x001FB460,57,audio/core/rwasound.c,SoundAttrSetVolume,guess,role from the code; the name is made up here
+0x001FB4A0,32,audio/core/rwasound.c,SoundAttrGetVolume,guess,role from the code; the name is made up here; RwaSoundGetByte85 in config/symbols.csv
+0x001FB4C0,59,audio/core/rwasound.c,SoundAttrPlay,guess,role from the code; the name is made up here
+0x001FB500,24,audio/core/rwasound.c,SoundAttrGetPlaying,guess,role from the code; the name is made up here; RwaSoundGetBit8A1 in config/symbols.csv
+0x001FB520,41,audio/core/rwasound.c,SoundAttrSetPlayPosition,guess,role from the code; the name is made up here
+0x001FB550,65,audio/core/rwasound.c,SoundAttrGetPlayPosition,guess,role from the code; the name is made up here
+0x001FB5A0,60,audio/core/rwasound.c,SoundAttrSetLooped,guess,role from the code; the name is made up here
+0x001FB5E0,25,audio/core/rwasound.c,SoundAttrGetLooped,guess,role from the code; the name is made up here; RwaSoundGetBit8A2 in config/symbols.csv
+0x001FB600,23,audio/core/rwasound.c,SoundAttrSetWave,guess,role from the code; the name is made up here
+0x001FB620,57,audio/core/rwasound.c,SoundAttrSetPan,guess,role from the code; the name is made up here
+0x001FB660,32,audio/core/rwasound.c,SoundAttrGetPan,guess,role from the code; the name is made up here; RwaSoundGetSByte8B in config/symbols.csv
+0x001FB680,15,audio/core/rwasound.c,SoundAttrGetZero,guess,role from the code; the name is made up here; RwaGetZero in config/symbols.csv
+0x001FB690,57,audio/core/rwasound.c,SoundAttrSetSendLevel,guess,role from the code; the name is made up here
+0x001FB6D0,32,audio/core/rwasound.c,SoundAttrGetSendLevel,guess,role from the code; the name is made up here; RwaSoundGetByte86 in config/symbols.csv
+0x001FB6F0,37,audio/core/rwasound.c,SoundAttrSetOutput,guess,role from the code; the name is made up here
+0x001FB720,576,audio/core/rwasound.c,SoundClassSetUp,guess,role from the code; the name is made up here
+0x001FB960,121,audio/core/rwasound.c,_rwaSoundClassOpen,guess,role from the code; the name is made up here
+0x001FB9E0,57,audio/core/rwaobjectref.c,_rwaObjectRefOpen,guess,role from the code; the name is made up here
+0x001FBA20,184,audio/core/rwaobjectref.c,RwaObjectRefDestroy,guess,role from the code; the name is made up here
+0x001FBAE0,46,audio/core/rwaobjectref.c,RwaObjectRefSet,guess,role from the code; the name is made up here; RwSoundSetVec in config/symbols.csv
+0x001FBB10,44,audio/core/rwaobjectref.c,RwaObjectRefGet,guess,role from the code; the name is made up here
+0x001FBB40,34,audio/core/rwaobjectref.c,RwaObjectRefSetValue,guess,role from the code; the name is made up here; RwSoundSetParam in config/symbols.csv
+0x001FBB70,54,audio/core/rwaobjectref.c,RwaObjectRefSetPointer,guess,role from the code; the name is made up here
+0x001FBBB0,50,audio/core/rwaobjectref.c,RwaObjectRefGetValue,guess,role from the code; the name is made up here; RwSoundGetParam in config/symbols.csv
+0x001FBBF0,65,audio/core/rwaobjectref.c,RwaObjectRefGetReal,guess,role from the code; the name is made up here
+0x001FBC40,66,audio/core/rwaobjectref.c,_rwaObjectRefClose,guess,role from the code; the name is made up here
+0x001FBC90,257,audio/core/rwaobjectref.c,RwaObjectRefCreate,guess,role from the code; the name is made up here
+0x001FBDA0,51,audio/core/rwasoundmgr.c,_rwaSoundManagerOpen,guess,role from the code; the name is made up here
+0x001FBDE0,16,audio/core/rwasoundmgr.c,_rwaSoundManagerClose,guess,role from the code; the name is made up here
+0x001FBDF0,101,audio/core/rwasoundmgr.c,_rwaSoundManagerTick,guess,role from the code; the name is made up here
+0x001FBE60,15,audio/core/rwasoundmgr.c,SoundManagerCopy,guess,role from the code; the name is made up here
+0x001FBE70,433,audio/core/rwasoundmgr.c,RwaSoundManagerSetVoices,guess,role from the code; the name is made up here; Rw1FBE70 in config/symbols.csv
+0x001FC030,59,audio/core/rwasoundmgr.c,_rwaSoundManagerAdd,guess,role from the code; the name is made up here
+0x001FC070,186,audio/core/rwasoundmgr.c,SoundAssignVoice,guess,role from the code; the name is made up here
+0x001FC130,611,audio/core/rwasoundmgr.c,SoundComputeAudibility,guess,role from the code; the name is made up here
+0x001FC3A0,669,audio/core/rwasoundmgr.c,_rwaSoundManagerUpdate,guess,role from the code; the name is made up here
+0x001FC640,65,audio/core/rwasoundmgr.c,SoundRebalance,guess,role from the code; the name is made up here
+0x001FC690,53,audio/core/rwasoundmgr.c,_rwaSoundManagerRequest,guess,role from the code; the name is made up here
+0x001FC6D0,20,audio/core/rwanullwave.c,_rwaNullWaveClassClose,guess,role from the code; the name is made up here
+0x001FC6F0,66,audio/core/rwanullwave.c,NullWaveUpload,guess,role from the code; the name is made up here
+0x001FC740,21,audio/core/rwanullwave.c,NullWaveFree,guess,role from the code; the name is made up here
+0x001FC760,40,audio/core/rwanullwave.c,NullWaveLock,guess,role from the code; the name is made up here
+0x001FC790,43,audio/core/rwanullwave.c,NullWaveUnlock,guess,role from the code; the name is made up here
+0x001FC7C0,72,audio/core/rwanullwave.c,_rwaNullWaveClassOpen,guess,role from the code; the name is made up here
+0x001FC810,68,audio/core/rwaif3dvoice.c,_rwa3DVoiceInterfaceOpen,guess,role from the code; the name is made up here
+0x001FC860,14,audio/core/rwaif3dvoice.c,_rwa3DVoiceInterfaceClose,guess,role from the code; the name is made up here
+0x001FC870,68,audio/core/rwaifvoice.c,_rwaVoiceInterfaceOpen,guess,role from the code; the name is made up here
+0x001FC8C0,14,audio/core/rwaifvoice.c,_rwaVoiceInterfaceClose,guess,role from the code; the name is made up here
+0x001FC8D0,68,audio/core/rwaifdevice.c,_rwaDeviceInterfaceOpen,guess,role from the code; the name is made up here
+0x001FC920,14,audio/core/rwaifdevice.c,_rwaDeviceInterfaceClose,guess,role from the code; the name is made up here
+0x001FC930,24,audio/core/rwatimer.c,_rwaTimerGetTicks,guess,role from the code; the name is made up here; source in src/renderware
+0x001FC950,6,audio/core/rwatimer.c,_rwaTimerGetFrequency,guess,role from the code; the name is made up here; source in src/renderware
+0x001FC960,21,audio/core/rwatimer.c,_rwaTimerOpen,guess,role from the code; the name is made up here; source in src/renderware; RwOsTimerStart in config/symbols.csv
+0x001FC980,20,audio/core/rwatimer.c,_rwaTimerClose,guess,role from the code; the name is made up here; source in src/renderware; RwOsTimerRead in config/symbols.csv
+0x001FC9A0,73,audio/core/rwafile.c,_rwaFileInitialize,guess,role from the code; the name is made up here
+0x001FC9F0,8,audio/core/rwafile.c,_rwaFileGetState,guess,role from the code; the name is made up here
+0x001FCA00,77,audio/core/rwafile.c,_rwaAsyncFileClose,guess,role from the code; the name is made up here
+0x001FCA50,748,audio/core/rwafile.c,AsyncFileService,guess,role from the code; the name is made up here
+0x001FCD40,77,audio/core/rwafile.c,_rwaAsyncFileTick,guess,role from the code; the name is made up here
+0x001FCD90,104,audio/core/rwafile.c,_rwaAsyncFileOpen,guess,role from the code; the name is made up here
+0x001FCE00,171,audio/core/rwafile.c,AsyncFilePush,guess,role from the code; the name is made up here
+0x001FCEB0,235,audio/core/rwafile.c,AsyncFileCancel,guess,role from the code; the name is made up here
+0x001FCFA0,5,audio/core/rwafile.c,RwaAsyncFileCancel,guess,role from the code; the name is made up here
+0x001FCFB0,47,audio/core/rwafile.c,RwaAsyncFileRead,guess,role from the code; the name is made up here
+0x001FCFE0,247,audio/core/rwafile.c,rwa_1FCFE0,none,no name known
+0x001FD0E0,67,audio/core/rwafile.c,rwa_1FD0E0,none,no name known
+0x001FD130,157,audio/core/rwafile.c,RwaAsyncFileOpenStream,guess,role from the code; the name is made up here
+0x001FD1D0,81,audio/core/rwafile.c,RwaAsyncFileCloseStream,guess,role from the code; the name is made up here
+0x001FD230,75,audio/core/rwafile.c,rwa_1FD230,none,no name known
+0x001FD280,52,audio/core/rwafile.c,rwa_1FD280,none,no name known
+0x001FD2C0,59,audio/core/rwainterface.c,_rwaInterfaceModuleOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001FD300,44,audio/core/rwainterface.c,_rwaInterfaceOpenAll,guess,role from the code; the name is made up here; source in src/renderware
+0x001FD330,56,audio/core/rwainterface.c,RwaImplementationRelease,guess,role from the code; the name is made up here; source in src/renderware
+0x001FD370,262,audio/core/rwainterface.c,RwaInterfaceIsSupported,guess,role from the code; the name is made up here; source in src/renderware
+0x001FD480,284,audio/core/rwainterface.c,RwaInterfaceSetAttributes,guess,role from the code; the name is made up here; source in src/renderware
+0x001FD5A0,121,audio/core/rwainterface.c,RwaInterfaceCreate,guess,role from the code; the name is made up here; source in src/renderware
+0x001FD620,153,audio/core/rwainterface.c,RwaInterfaceDestroy,guess,role from the code; the name is made up here; source in src/renderware
+0x001FD6C0,74,audio/core/rwainterface.c,RwaInterfaceFind,guess,role from the code; the name is made up here; source in src/renderware
+0x001FD710,84,audio/core/rwainterface.c,_rwaInterfaceModuleClose,guess,role from the code; the name is made up here; source in src/renderware
+0x001FD770,557,audio/core/rwainterface.c,RwaImplementationCreate,guess,role from the code; the name is made up here; source in src/renderware
+0x001FD9A0,56,audio/core/rwatype.c,TypeValueAlloc,guess,role from the code; the name is made up here
+0x001FD9E0,56,audio/core/rwatype.c,TypeValueFree,guess,role from the code; the name is made up here
+0x001FDA20,47,audio/core/rwatype.c,TypeFreeValues,guess,role from the code; the name is made up here
+0x001FDA50,159,audio/core/rwatype.c,_rwaTypeDestroy,guess,role from the code; the name is made up here
+0x001FDAF0,131,audio/core/rwatype.c,_rwaTypeClose,guess,role from the code; the name is made up here
+0x001FDB80,46,audio/core/rwatype.c,RwaTypeResolve,guess,role from the code; the name is made up here
+0x001FDBB0,315,audio/core/rwatype.c,_rwaTypeCreate,guess,role from the code; the name is made up here
+0x001FDCF0,175,audio/core/rwatype.c,_rwaTypeCreateDerived,guess,role from the code; the name is made up here
+0x001FDDA0,106,audio/core/rwatype.c,_rwaTypeCreateFromBase,guess,role from the code; the name is made up here
+0x001FDE10,395,audio/core/rwatype.c,_rwaTypeRegister,guess,role from the code; the name is made up here
+0x001FDFA0,228,audio/core/rwatype.c,_rwaTypeOpen,guess,role from the code; the name is made up here
+0x001FE090,44,audio/core/rwalist.c,_rwaListOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE0C0,24,audio/core/rwalist.c,_rwaListClose,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE0E0,46,audio/core/rwalist.c,RwaListAdd,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE110,36,audio/core/rwalist.c,RwaListFind,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE140,43,audio/core/rwalist.c,RwaListGet,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE170,66,audio/core/rwalist.c,RwaListDestroy,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE1C0,25,audio/core/rwalist.c,RwaListGetCount,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE1E0,53,audio/core/rwalist.c,RwaLinkListCount,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE220,78,audio/core/rwalist.c,RwaListRemove,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE270,38,audio/core/rwaid.c,RwaUUIDCompare,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE2A0,115,audio/core/rwaid.c,_rwaUUIDSwapEndian,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE320,89,audio/core/rwaid.c,_rwaChunkHeaderSwapEndian,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE380,44,audio/core/rwaid.c,_rwaUniqueIDOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE3B0,24,audio/core/rwaid.c,_rwaUniqueIDClose,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE3D0,15,audio/core/rwaid.c,RwaUniqueIDInitialize,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE3E0,58,audio/core/rwaid.c,_rwaUUIDCopy,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE420,83,audio/core/rwaid.c,_rwaStrnicmp,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE480,51,audio/core/rwaid.c,RwaUniqueIDSetName,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE4C0,54,audio/core/rwaid.c,RwaUniqueIDSetUUID,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE500,75,audio/core/rwaid.c,RwaUniqueIDDeinitialize,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE550,59,audio/core/rwaheap.c,_rwaHeapOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE590,139,audio/core/rwaheap.c,_rwaHeapPageAlloc,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE620,60,audio/core/rwaheap.c,_rwaHeapPageFree,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE660,76,audio/core/rwaheap.c,HeapPageCreate,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE6B0,85,audio/core/rwaheap.c,RwaHeapDestroy,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE710,89,audio/core/rwaheap.c,RwaHeapAlloc,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE770,112,audio/core/rwaheap.c,RwaHeapFree,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE7E0,64,audio/core/rwaheap.c,_rwaHeapClose,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE820,221,audio/core/rwaheap.c,RwaHeapCreate,guess,role from the code; the name is made up here; source in src/renderware
+0x001FE900,291,audio/core/rwafreelist.c,RwaFreeListAlloc,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEA30,213,audio/core/rwafreelist.c,RwaFreeListFree,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEB10,85,audio/core/rwafreelist.c,FreeListDestroy,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEB70,29,audio/core/rwafreelist.c,RwaFreeListDestroy,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEB90,94,audio/core/rwafreelist.c,_rwaFreeListClose,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEBF0,291,audio/core/rwafreelist.c,RwaFreeListCreate,guess,role from the code; the name is made up here; source in src/renderware
+0x001FED20,89,audio/core/rwafreelist.c,_rwaFreeListOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001FED80,6,audio/core/rwamemory.c,RwaMalloc,guess,role from the code; the name is made up here; source in src/renderware
+0x001FED90,44,audio/core/rwamemory.c,RwaMallocAligned,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEDC0,6,audio/core/rwamemory.c,RwaFree,guess,role from the code; the name is made up here; source in src/renderware; OnlineFree in config/symbols.csv
+0x001FEDD0,6,audio/core/rwamemory.c,RwaCalloc,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEDE0,14,audio/core/rwamemory.c,MallocNoHint,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEDF0,49,audio/core/rwamemory.c,RwaCallocNoHint,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEE30,95,audio/core/rwamemory.c,_rwaMemoryOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEE90,17,audio/core/rwamemory.c,RwaFreeAligned,guess,role from the code; the name is made up here; source in src/renderware
+0x001FEEB0,65,audio/stream/rwawavequeue.c,_rwaWaveQueueOpen,guess,role from the code; the name is made up here
+0x001FEF00,60,audio/stream/rwawavequeue.c,rwa_1FEF00,none,no name known
+0x001FEF40,35,audio/stream/rwawavequeue.c,rwa_1FEF40,none,no name known
+0x001FEF70,26,audio/stream/rwawavequeue.c,rwa_1FEF70,none,no name known
+0x001FEF90,82,audio/stream/rwawavequeue.c,rwa_1FEF90,none,no name known
+0x001FEFF0,36,audio/stream/rwawavequeue.c,rwa_1FEFF0,none,no name known
+0x001FF020,35,audio/stream/rwawavequeue.c,rwa_1FF020,none,no name known
+0x001FF050,112,audio/stream/rwawavequeue.c,rwa_1FF050,none,no name known
+0x001FF0C0,88,audio/stream/rwawavequeue.c,rwa_1FF0C0,none,no name known
+0x001FF120,85,audio/stream/rwawavequeue.c,rwa_1FF120,none,no name known
+0x001FF180,62,audio/stream/rwawavequeue.c,rwa_1FF180,none,no name known
+0x001FF1C0,161,audio/stream/rwawavequeue.c,rwa_1FF1C0,none,no name known
+0x001FF270,33,audio/stream/rwawavequeue.c,_rwaWaveQueueCreate,guess,role from the code; the name is made up here
+0x001FF2A0,16,audio/stream/rwawavequeue.c,_rwaWaveQueueDestroy,guess,role from the code; the name is made up here
+0x001FF2B0,61,audio/stream/rwawavequeue.c,rwa_1FF2B0,none,no name known
+0x001FF2F0,101,audio/stream/rwawavequeue.c,rwa_1FF2F0,none,no name known
+0x001FF360,77,audio/stream/rwawavequeue.c,rwa_1FF360,none,no name known
+0x001FF3B0,67,audio/stream/rwawavequeue.c,rwa_1FF3B0,none,no name known
+0x001FF400,28,audio/stream/rwawavequeue.c,rwa_1FF400,none,no name known
+0x001FF420,28,audio/stream/rwawavequeue.c,rwa_1FF420,none,no name known
+0x001FF440,38,audio/stream/rwawavequeue.c,rwa_1FF440,none,no name known
+0x001FF470,28,audio/stream/rwawavequeue.c,rwa_1FF470,none,no name known
+0x001FF490,99,audio/stream/rwawavequeue.c,rwa_1FF490,none,no name known
+0x001FF500,84,audio/stream/rwawavequeue.c,rwa_1FF500,none,no name known
+0x001FF560,15,audio/stream/rwawavequeue.c,rwa_1FF560,none,no name known
+0x001FF570,61,audio/stream/rwawavequeue.c,rwa_1FF570,none,no name known
+0x001FF5B0,44,audio/stream/rwawavequeue.c,rwa_1FF5B0,none,no name known
+0x001FF5E0,178,audio/stream/rwawavequeue.c,rwa_1FF5E0,none,no name known
+0x001FF6A0,136,audio/stream/rwawavequeue.c,rwa_1FF6A0,none,no name known
+0x001FF730,86,audio/stream/rwawavequeue.c,rwa_1FF730,none,no name known
+0x001FF790,62,audio/stream/rwawavequeue.c,rwa_1FF790,none,no name known
+0x001FF7D0,110,audio/stream/rwawavequeue.c,rwa_1FF7D0,none,no name known
+0x001FF840,537,audio/stream/rwawavequeue.c,rwa_1FF840,none,no name known
+0x001FFA60,164,audio/stream/rwawavequeue.c,rwa_1FFA60,none,no name known
+0x001FFB10,545,audio/stream/rwawavequeue.c,rwa_1FFB10,none,no name known
+0x001FFD40,55,audio/core/rwavolume.c,_rwaVolumeToMillibel,guess,role from the code; the name is made up here; source in src/renderware
+0x001FFD80,118,audio/core/rwaendian.c,_rwaSwapEndian,guess,role from the code; the name is made up here; source in src/renderware
+0x001FFE00,127,audio/core/rwalength.c,_rwaV3dLength,guess,role from the code; the name is made up here
+0x001FFE80,128,audio/core/rwamul64.c,_rwaMultiply64,guess,role from the code; the name is made up here; source in src/renderware
+0x001FFF00,28,audio/core/rwalowbit.c,_rwaLowestBit,guess,role from the code; the name is made up here; source in src/renderware
+0x001FFF20,68,audio/core/rwaiflistener.c,_rwaListenerInterfaceOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001FFF70,14,audio/core/rwaiflistener.c,_rwaListenerInterfaceClose,guess,role from the code; the name is made up here; source in src/renderware
+0x001FFF80,68,audio/core/rwaifphyslistener.c,_rwaPhysListenerInterfaceOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x001FFFD0,14,audio/core/rwaifphyslistener.c,_rwaPhysListenerInterfaceClose,guess,role from the code; the name is made up here; source in src/renderware
+0x001FFFE0,39,audio/core/rwanamed.c,_rwaTypeInfoFree,guess,role from the code; the name is made up here; source in src/renderware
+0x00200010,19,audio/core/rwanamed.c,_rwaTypeListInitialize,guess,role from the code; the name is made up here; source in src/renderware
+0x00200030,51,audio/core/rwanamed.c,_rwaTypeListAdd,guess,role from the code; the name is made up here; source in src/renderware
+0x00200070,55,audio/core/rwanamed.c,_rwaTypeListRemove,guess,role from the code; the name is made up here; source in src/renderware
+0x002000B0,78,audio/core/rwanamed.c,_rwaTypeListFindUUID,guess,role from the code; the name is made up here; source in src/renderware
+0x00200100,48,audio/core/rwanamed.c,_rwaTypeListFindBase,guess,role from the code; the name is made up here; source in src/renderware
+0x00200130,61,audio/core/rwanamed.c,_rwaTypeListGet,guess,role from the code; the name is made up here; source in src/renderware
+0x00200170,68,audio/stream/rwaifstream.c,_rwaStreamInterfaceOpen,guess,role from the code; the name is made up here
+0x002001C0,14,audio/stream/rwaifstream.c,_rwaStreamInterfaceClose,guess,role from the code; the name is made up here
+0x002001D0,48,audio/stream/rwastreameng.c,rwa_2001D0,none,no name known
+0x00200200,124,audio/stream/rwastreameng.c,rwa_200200,none,no name known
+0x00200280,53,audio/stream/rwastreameng.c,rwa_200280,none,no name known
+0x002002C0,43,audio/stream/rwastreameng.c,rwa_2002C0,none,no name known
+0x002002F0,80,audio/stream/rwastreameng.c,rwa_2002F0,none,no name known
+0x00200340,304,audio/stream/rwastreameng.c,rwa_200340,none,no name known
+0x00200470,60,audio/stream/rwastreameng.c,rwa_200470,none,no name known
+0x002004B0,144,audio/stream/rwastreameng.c,rwa_2004B0,none,no name known
+0x00200540,137,audio/stream/rwastreameng.c,rwa_200540,none,no name known
+0x002005D0,71,audio/stream/rwastreameng.c,rwa_2005D0,none,no name known
+0x00200620,25,audio/stream/rwastreameng.c,rwa_200620,none,no name known
+0x00200640,59,audio/stream/rwastreameng.c,rwa_200640,none,no name known
+0x00200680,92,audio/stream/rwastreameng.c,rwa_200680,none,no name known
+0x002006E0,715,audio/stream/rwastreameng.c,rwa_2006E0,none,no name known
+0x002009B0,191,audio/stream/rwastreameng.c,rwa_2009B0,none,no name known
+0x00200A70,129,audio/stream/rwastreameng.c,rwa_200A70,none,no name known
+0x00200B00,171,audio/stream/rwastreameng.c,rwa_200B00,none,no name known
+0x00200BB0,27,audio/stream/rwastreameng.c,rwa_200BB0,none,no name known
+0x00200BD0,109,audio/stream/rwastreameng.c,rwa_200BD0,none,no name known
+0x00200C40,48,audio/stream/rwastreameng.c,rwa_200C40,none,no name known
+0x00200C70,81,audio/stream/rwastreameng.c,rwa_200C70,none,no name known
+0x00200CD0,82,audio/stream/rwastreameng.c,rwa_200CD0,none,no name known
+0x00200D30,207,audio/stream/rwastreameng.c,rwa_200D30,none,no name known
+0x00200E00,12,audio/stream/rwastreameng.c,rwa_200E00,none,no name known
+0x00200E10,124,audio/stream/rwastreameng.c,rwa_200E10,none,no name known
+0x00200E90,587,audio/stream/rwastreameng.c,rwa_200E90,none,no name known
+0x002010E0,202,audio/stream/rwastreameng.c,rwa_2010E0,none,no name known
+0x002011B0,752,audio/stream/rwastreameng.c,rwa_2011B0,none,no name known
+0x002014A0,82,audio/stream/rwastreameng.c,rwa_2014A0,none,no name known
+0x00201500,1625,audio/stream/rwastreameng.c,rwa_201500,none,no name known
+0x00201B60,226,audio/stream/rwastreameng.c,rwa_201B60,none,no name known
+0x00201C50,71,audio/stream/rwastreameng.c,rwa_201C50,none,no name known
+0x00201CA0,323,audio/stream/rwastreameng.c,rwa_201CA0,none,no name known
+0x00201DF0,118,audio/stream/rwastreameng.c,rwa_201DF0,none,no name known
+0x00201E70,32,audio/stream/rwastreameng.c,rwa_201E70,none,no name known
+0x00201E90,40,audio/stream/rwastreameng.c,rwa_201E90,none,no name known
+0x00201EC0,44,audio/stream/rwastreameng.c,_rwaStreamCommandOpen,guess,role from the code; the name is made up here
+0x00201EF0,15,audio/stream/rwastreameng.c,rwa_201EF0,none,no name known
+0x00201F00,32,audio/stream/rwastreameng.c,rwa_201F00,none,no name known
+0x00201F20,86,audio/stream/rwastreameng.c,rwa_201F20,none,no name known
+0x00201F80,15,audio/stream/rwastreameng.c,rwa_201F80,none,no name known
+0x00201F90,18,audio/stream/rwastreameng.c,rwa_201F90,none,no name known
+0x00201FB0,13,audio/stream/rwanode.c,_rwaNodeMalloc,guess,role from the code; the name is made up here; source in src/renderware
+0x00201FC0,12,audio/stream/rwanode.c,_rwaNodeFree,guess,role from the code; the name is made up here; source in src/renderware
+0x00201FD0,124,audio/stream/rwanode.c,_rwaNodeInitialize,guess,role from the code; the name is made up here; source in src/renderware
+0x00202050,71,audio/stream/rwanode.c,_rwaNodeUpdate,guess,role from the code; the name is made up here; source in src/renderware
+0x002020A0,71,audio/stream/rwanode.c,_rwaNodeReset,guess,role from the code; the name is made up here; source in src/renderware
+0x002020F0,43,audio/stream/rwanode.c,_rwaNodeDefaultParams,guess,role from the code; the name is made up here; source in src/renderware
+0x00202120,15,audio/stream/rwanode.c,_rwaNodeDeinitialize,guess,role from the code; the name is made up here; source in src/renderware
+0x00202130,17,audio/stream/rwanode.c,_rwaNodeGetState,guess,role from the code; the name is made up here; source in src/renderware; RwaOwnerGet28 in config/symbols.csv
+0x00202150,105,audio/stream/rwanode.c,_rwaNodeSetState,guess,role from the code; the name is made up here; source in src/renderware
+0x002021C0,32,audio/stream/rwanode.c,_rwaNodeSetOutput,guess,role from the code; the name is made up here; source in src/renderware
+0x002021E0,15,audio/stream/rwanode.c,_rwaNodeGetOutput,guess,role from the code; the name is made up here; source in src/renderware; RwaGetSub38 in config/symbols.csv
+0x002021F0,18,audio/stream/rwanode.c,_rwaNodeOutputCall,guess,role from the code; the name is made up here; source in src/renderware
+0x00202210,35,audio/stream/rwanode.c,_rwaImplementationSet,guess,role from the code; the name is made up here; source in src/renderware
+0x00202240,35,audio/stream/rwanode.c,_rwaImplementationGet,guess,role from the code; the name is made up here; source in src/renderware
+0x00202270,39,audio/stream/rwanode.c,_rwaImplementationGetWord,guess,role from the code; the name is made up here; source in src/renderware
+0x002022A0,29,audio/stream/rwanode.c,_rwaImplementationSetWord,guess,role from the code; the name is made up here; source in src/renderware
+0x002022C0,33,audio/stream/rwanode.c,_rwaImplementationGetWordCall,guess,role from the code; the name is made up here; source in src/renderware
+0x002022F0,29,audio/stream/rwanode.c,_rwaBufferRingInitialize,guess,role from the code; the name is made up here; source in src/renderware
+0x00202310,55,audio/stream/rwanode.c,_rwaBufferRingAdd,guess,role from the code; the name is made up here; source in src/renderware
+0x00202350,24,audio/stream/rwanode.c,_rwaBufferRingRemove,guess,role from the code; the name is made up here; source in src/renderware
+0x00202370,11,audio/stream/rwanode.c,_rwaNodeGetStateWord,guess,role from the code; the name is made up here; source in src/renderware
+0x00202380,73,audio/stream/rwanode.c,_rwaNodeConnect,guess,role from the code; the name is made up here; source in src/renderware
+0x002023D0,53,audio/stream/rwastreamhdr.c,rwa_2023D0,none,no name known
+0x00202410,59,audio/stream/rwastreamhdr.c,rwa_202410,none,no name known
+0x00202450,68,audio/stream/rwastreamhdr.c,rwa_202450,none,no name known
+0x002024A0,241,audio/stream/rwafilestream.c,rwa_2024A0,none,no name known
+0x002025A0,12,audio/stream/rwafilestream.c,rwa_2025A0,none,no name known
+0x002025B0,87,audio/stream/rwafilestream.c,rwa_2025B0,none,no name known
+0x00202610,89,audio/stream/rwafilestream.c,rwa_202610,none,no name known
+0x00202670,135,audio/stream/rwafilestream.c,rwa_202670,none,no name known
+0x00202700,1508,audio/stream/rwafilestream.c,rwa_202700,none,no name known
+0x00202CF0,423,audio/stream/rwafilestream.c,rwa_202CF0,none,no name known
+0x00202EA0,277,audio/stream/rwafilestream.c,rwa_202EA0,none,no name known
+0x00202FC0,180,audio/stream/rwafilestream.c,rwa_202FC0,none,no name known
+0x00203080,519,audio/stream/rwafilestream.c,rwa_203080,none,no name known
+0x00203290,371,audio/stream/rwafilestream.c,rwa_203290,none,no name known
+0x00203410,80,audio/stream/rwafilestream.c,rwa_203410,none,no name known
+0x00203460,44,audio/stream/rwafilestream.c,rwa_203460,none,no name known
+0x00203490,41,audio/stream/rwafilestream.c,rwa_203490,none,no name known
+0x002034C0,41,audio/stream/rwafilestream.c,rwa_2034C0,none,no name known
+0x002034F0,284,audio/stream/rwafilestream.c,rwa_2034F0,none,no name known
+0x00203610,763,audio/stream/rwafilestream.c,rwa_203610,none,no name known
+0x00203910,2780,audio/stream/rwafilestream.c,rwa_203910,none,no name known
+0x002043F0,574,audio/stream/rwafilestream.c,rwa_2043F0,none,no name known
+0x00204630,32,audio/xbox/rwathread.c,_rwaSemaphoreCreate,guess,role from the code; the name is made up here
+0x00204650,32,audio/xbox/rwathread.c,_rwaSemaphoreTryWait,guess,role from the code; the name is made up here
+0x00204670,39,audio/xbox/rwathread.c,_rwaThreadIsRunning,guess,role from the code; the name is made up here
+0x002046A0,38,audio/xbox/rwathread.c,ThreadEntry,guess,role from the code; the name is made up here
+0x002046D0,58,audio/xbox/rwathread.c,_rwaThreadCreate,guess,role from the code; the name is made up here
+0x00204710,11,audio/stream/rwastreambuf.c,rwa_204710,none,no name known
+0x00204720,676,audio/convert/rwaconvert.c,rwa_204720,none,no name known
+0x002049D0,387,audio/convert/rwaconvert.c,rwa_2049D0,none,no name known
+0x00204B60,38,audio/convert/rwaconvert.c,rwa_204B60,none,no name known
+0x00204B90,28,audio/convert/rwaconvert.c,rwa_204B90,none,no name known
+0x00204BB0,827,audio/convert/rwaconvert.c,rwa_204BB0,none,no name known
+0x00204EF0,156,audio/convert/rwacodecs.c,rwa_204EF0,none,no name known
+0x00204F90,100,audio/convert/rwacodecs.c,rwa_204F90,none,no name known
+0x00205000,496,audio/convert/rwacodecs.c,rwa_205000,none,no name known
+0x002051F0,872,audio/convert/rwacodecs.c,rwa_2051F0,none,no name known
+0x00205560,1013,audio/convert/rwacodecs.c,rwa_205560,none,no name known
+0x00205960,357,audio/convert/rwacodecs.c,rwa_205960,none,no name known
+0x00205AD0,315,audio/convert/rwacodecs.c,rwa_205AD0,none,no name known
+0x00205C10,367,audio/convert/rwacodecs.c,rwa_205C10,none,no name known
+0x00205D80,2174,audio/convert/rwacodecs.c,rwa_205D80,none,no name known
+0x00206600,460,audio/convert/rwacodecs.c,rwa_206600,none,no name known
+0x002067D0,220,audio/convert/rwacodecs.c,rwa_2067D0,none,no name known
+0x002068B0,1139,audio/convert/rwacodecs.c,rwa_2068B0,none,no name known
+0x00206D30,325,audio/convert/rwacodecs.c,rwa_206D30,none,no name known
+0x00206E80,207,audio/convert/rwacodecs.c,rwa_206E80,none,no name known
+0x00206F50,164,audio/convert/rwacodecs.c,rwa_206F50,none,no name known
+0x00207000,123,audio/convert/rwacodecs.c,rwa_207000,none,no name known
+0x00207080,142,audio/convert/rwacodecs.c,rwa_207080,none,no name known
+0x00207110,799,audio/convert/rwacodecs.c,rwa_207110,none,no name known
+0x00207430,815,audio/convert/rwacodecs.c,rwa_207430,none,no name known
+0x00207760,189,audio/convert/rwacodecs.c,rwa_207760,none,no name known
+0x00207820,214,audio/convert/rwacodecs.c,rwa_207820,none,no name known
+0x00207900,313,audio/convert/rwacodecs.c,rwa_207900,none,no name known
+0x00207A40,933,audio/convert/rwacodecs.c,rwa_207A40,none,no name known
+0x00207DF0,68,audio/stream/rwaifsound.c,_rwaSoundInterfaceOpen,guess,role from the code; the name is made up here
+0x00207E40,14,audio/stream/rwaifsound.c,_rwaSoundInterfaceClose,guess,role from the code; the name is made up here
+0x00207E50,14,audio/stream/rwawavesource.c,_rwaWaveSourceClassClose,guess,role from the code; the name is made up here
+0x00207E60,260,audio/stream/rwawavesource.c,WaveSourceConstruct,guess,role from the code; the name is made up here
+0x00207F70,376,audio/stream/rwawavesource.c,WaveSourceEndFrame,guess,role from the code; the name is made up here
+0x002080F0,56,audio/stream/rwawavesource.c,WaveSourceDefaultParams,guess,role from the code; the name is made up here
+0x00208130,124,audio/stream/rwawavesource.c,rwa_208130,none,no name known
+0x002081B0,53,audio/stream/rwawavesource.c,rwa_2081B0,none,no name known
+0x002081F0,41,audio/stream/rwawavesource.c,rwa_2081F0,none,no name known
+0x00208220,53,audio/stream/rwawavesource.c,rwa_208220,none,no name known
+0x00208260,20,audio/stream/rwawavesource.c,RwaOwnerGetAC,guess,role from the code; the name is made up here
+0x00208280,65,audio/stream/rwawavesource.c,RwaOwnerGetEntry,guess,role from the code; the name is made up here
+0x002082D0,24,audio/stream/rwawavesource.c,rwa_2082D0,none,no name known
+0x002082F0,25,audio/stream/rwawavesource.c,rwa_2082F0,none,no name known
+0x00208310,65,audio/stream/rwawavesource.c,rwa_208310,none,no name known
+0x00208360,148,audio/stream/rwawavesource.c,WaveSourceDestruct,guess,role from the code; the name is made up here
+0x00208400,596,audio/stream/rwawavesource.c,WaveSourceClassSetUp,guess,role from the code; the name is made up here
+0x00208660,104,audio/stream/rwawavesource.c,_rwaWaveSourceClassOpen,guess,role from the code; the name is made up here
+0x002086D0,14,audio/stream/rwamixer.c,_rwaMixerClassClose,guess,role from the code; the name is made up here
+0x002086E0,43,audio/stream/rwamixer.c,MixerDestruct,guess,role from the code; the name is made up here
+0x00208710,148,audio/stream/rwamixer.c,MixerEndFrame,guess,role from the code; the name is made up here
+0x002087B0,5,audio/stream/rwamixer.c,RwaNop,guess,role from the code; the name is made up here
+0x002087C0,45,audio/stream/rwamixer.c,MixerDefaultParams,guess,role from the code; the name is made up here
+0x002087F0,286,audio/stream/rwamixer.c,rwa_2087F0,none,no name known
+0x00208910,124,audio/stream/rwamixer.c,rwa_208910,none,no name known
+0x00208990,35,audio/stream/rwamixer.c,rwa_208990,none,no name known
+0x002089C0,45,audio/stream/rwamixer.c,rwa_2089C0,none,no name known
+0x002089F0,24,audio/stream/rwamixer.c,rwa_2089F0,none,no name known
+0x00208A10,25,audio/stream/rwamixer.c,rwa_208A10,none,no name known
+0x00208A30,448,audio/stream/rwamixer.c,MixerConstruct,guess,role from the code; the name is made up here
+0x00208BF0,583,audio/stream/rwamixer.c,MixerClassSetUp,guess,role from the code; the name is made up here
+0x00208E40,92,audio/stream/rwamixer.c,_rwaMixerClassOpen,guess,role from the code; the name is made up here
+0x00208EA0,68,audio/stream/rwaifstreamsource.c,_rwaStreamSourceInterfaceOpen,guess,role from the code; the name is made up here
+0x00208EF0,14,audio/stream/rwaifstreamsource.c,_rwaStreamSourceInterfaceClose,guess,role from the code; the name is made up here
+0x00208F00,24,audio/stream/rwastreamsource.c,_rwaStreamSourceClassClose,guess,role from the code; the name is made up here
+0x00208F20,260,audio/stream/rwastreamsource.c,StreamSourceEndFrame,guess,role from the code; the name is made up here
+0x00209030,145,audio/stream/rwastreamsource.c,StreamSourceDefaultParams,guess,role from the code; the name is made up here
+0x002090D0,77,audio/stream/rwastreamsource.c,rwa_2090D0,none,no name known
+0x00209120,253,audio/stream/rwastreamsource.c,rwa_209120,none,no name known
+0x00209220,223,audio/stream/rwastreamsource.c,rwa_209220,none,no name known
+0x00209300,107,audio/stream/rwastreamsource.c,rwa_209300,none,no name known
+0x00209370,23,audio/stream/rwastreamsource.c,rwa_209370,none,no name known
+0x00209390,23,audio/stream/rwastreamsource.c,rwa_209390,none,no name known
+0x002093B0,51,audio/stream/rwastreamsource.c,RwaSetFlag1FC,guess,role from the code; the name is made up here
+0x002093F0,23,audio/stream/rwastreamsource.c,RwaGetFlag1FC,guess,role from the code; the name is made up here
+0x00209410,17,audio/stream/rwastreamsource.c,RwaGet188,guess,role from the code; the name is made up here
+0x00209430,43,audio/stream/rwastreamsource.c,rwa_209430,none,no name known
+0x00209460,35,audio/stream/rwastreamsource.c,rwa_209460,none,no name known
+0x00209490,52,audio/stream/rwastreamsource.c,StreamSourceDestruct,guess,role from the code; the name is made up here
+0x002094D0,190,audio/stream/rwastreamsource.c,rwa_2094D0,none,no name known
+0x00209590,300,audio/stream/rwastreamsource.c,StreamSourceConstruct,guess,role from the code; the name is made up here
+0x002096C0,589,audio/stream/rwastreamsource.c,StreamSourceClassSetUp,guess,role from the code; the name is made up here
+0x00209910,111,audio/stream/rwastreamsource.c,_rwaStreamSourceClassOpen,guess,role from the code; the name is made up here
+0x00209980,68,audio/stream/rwaifwavesource.c,_rwaWaveSourceInterfaceOpen,guess,role from the code; the name is made up here
+0x002099D0,14,audio/stream/rwaifwavesource.c,_rwaWaveSourceInterfaceClose,guess,role from the code; the name is made up here
+0x002099E0,68,audio/stream/rwaifnode.c,_rwaNodeInterfaceOpen,guess,role from the code; the name is made up here; source in src/renderware
+0x00209A30,14,audio/stream/rwaifnode.c,_rwaNodeInterfaceClose,guess,role from the code; the name is made up here; source in src/renderware
+0x00209A40,58,audio/stream/rwaringbuffer.c,_rwaRingBufferOpen,guess,role from the code; the name is made up here
+0x00209A80,14,audio/stream/rwaringbuffer.c,_rwaRingBufferClose,guess,role from the code; the name is made up here
+0x00209A90,148,audio/stream/rwaringbuffer.c,_rwaRingBufferRead,guess,role from the code; the name is made up here
+0x00209B30,138,audio/stream/rwaringbuffer.c,_rwaRingBufferWrite,guess,role from the code; the name is made up here
+0x00209BC0,45,audio/stream/rwaringbuffer.c,_rwaRingBufferReset,guess,role from the code; the name is made up here
+0x00209BF0,882,audio/stream/rwastreamparse.c,_rwaStreamHeaderParse,guess,role from the code; the name is made up here
+0x00209F70,30,audio/stream/rwastreaminit.c,rwa_209F70,none,no name known
+0x00209F90,42,audio/stream/rwastreaminit.c,rwa_209F90,none,no name known
+0x00209FC0,39,audio/stream/rwastreaminit.c,rwa_209FC0,none,no name known
+0x00209FF0,39,audio/xbox/rwadevice.c,RwaDeviceCreate,guess,role from the code; the name is made up here
+0x0020A020,43,audio/xbox/rwadevice.c,_rwaDeviceClassClose,guess,role from the code; the name is made up here
+0x0020A050,61,audio/xbox/rwadevice.c,_rwaI3DL2SetMillibels,guess,role from the code; the name is made up here
+0x0020A090,130,audio/xbox/rwadevice.c,DeviceSetHeadroom,guess,role from the code; the name is made up here
+0x0020A120,139,audio/xbox/rwadevice.c,DeviceDefaultParams,guess,role from the code; the name is made up here
+0x0020A1B0,50,audio/xbox/rwadevice.c,RwaDeviceSetEffectData,guess,role from the code; the name is made up here; RwDspPushParam in config/symbols.csv
+0x0020A1F0,12,audio/xbox/rwadevice.c,RwaDeviceSetEffects,guess,role from the code; the name is made up here; AudioAttachEffects in config/symbols.csv
+0x0020A200,32,audio/xbox/rwadevice.c,RwaDeviceSetI3DL2Listener,guess,role from the code; the name is made up here; AudioSetI3DL2Listener in config/symbols.csv
+0x0020A220,25,audio/xbox/rwadevice.c,DeviceAttrSetHeadroom,guess,role from the code; the name is made up here
+0x0020A240,52,audio/xbox/rwadevice.c,DeviceAttrSetEffectData,guess,role from the code; the name is made up here
+0x0020A280,37,audio/xbox/rwadevice.c,DeviceAttrDownloadEffects,guess,role from the code; the name is made up here
+0x0020A2B0,14,audio/xbox/rwadevice.c,DeviceAttrSetVolume,guess,role from the code; the name is made up here; RwaDeviceSet2C in config/symbols.csv
+0x0020A2C0,14,audio/xbox/rwadevice.c,DeviceAttrGetVolume,guess,role from the code; the name is made up here; RwaDeviceGet2C in config/symbols.csv
+0x0020A2D0,12,audio/xbox/rwadevice.c,DeviceAttrSetEffects,guess,role from the code; the name is made up here; RwaDeviceSet30 in config/symbols.csv
+0x0020A2E0,14,audio/xbox/rwadevice.c,DeviceAttrGetEffects,guess,role from the code; the name is made up here; RwaDeviceGet30 in config/symbols.csv
+0x0020A2F0,32,audio/xbox/rwadevice.c,DeviceAttrSetI3DL2,guess,role from the code; the name is made up here; RwaDeviceSetI3DL2 in config/symbols.csv
+0x0020A310,23,audio/xbox/rwadevice.c,DeviceAttrGetI3DL2,guess,role from the code; the name is made up here; RwaDeviceGetI3DL2 in config/symbols.csv
+0x0020A330,108,audio/xbox/rwadevice.c,DeviceAttrGetCaps,guess,role from the code; the name is made up here
+0x0020A3A0,25,audio/xbox/rwadevice.c,DeviceAttrSetEffectParam,guess,role from the code; the name is made up here
+0x0020A3C0,35,audio/xbox/rwadevice.c,DeviceAttrGetEffectParam,guess,role from the code; the name is made up here
+0x0020A3F0,322,audio/xbox/rwadevice.c,DeviceLoadDSPImage,guess,role from the code; the name is made up here
+0x0020A540,2521,audio/xbox/rwadevice.c,DeviceConstruct,guess,role from the code; the name is made up here; RwaCreateDirectSound in config/symbols.csv
+0x0020AF20,77,audio/xbox/rwadevice.c,DeviceDestruct,guess,role from the code; the name is made up here
+0x0020AF70,368,audio/xbox/rwadevice.c,DeviceEndFrame,guess,role from the code; the name is made up here
+0x0020B0E0,576,audio/xbox/rwadevice.c,DeviceClassSetUp,guess,role from the code; the name is made up here
+0x0020B320,48,audio/xbox/rwadevice.c,_rwaDeviceClassRegister,guess,role from the code; the name is made up here
+0x0020B350,121,audio/xbox/rwadevice.c,_rwaDeviceClassOpen,guess,role from the code; the name is made up here
+0x0020B3D0,120,audio/xbox/rwaplatform.c,RwaXboxRegisterClasses,guess,role from the code; the name is made up here
+0x0020B450,39,audio/xbox/rwavoice.c,RwaVoiceCreate,guess,role from the code; the name is made up here; Rw20B450 in config/symbols.csv
+0x0020B480,43,audio/xbox/rwavoice.c,_rwaVoiceClassClose,guess,role from the code; the name is made up here
+0x0020B4B0,149,audio/xbox/rwavoice.c,rwa_20B4B0,none,no name known
+0x0020B550,55,audio/xbox/rwavoice.c,rwa_20B550,none,no name known
+0x0020B590,128,audio/xbox/rwavoice.c,rwa_20B590,none,no name known
+0x0020B610,729,audio/xbox/rwavoice.c,rwa_20B610,none,no name known
+0x0020B8F0,721,audio/xbox/rwavoice.c,rwa_20B8F0,none,no name known
+0x0020BBD0,33,audio/xbox/rwavoice.c,VoiceDefaultParams,guess,role from the code; the name is made up here
+0x0020BC00,28,audio/xbox/rwavoice.c,RwaVoiceSetPosition,guess,role from the code; the name is made up here; RwDspSetPosition in config/symbols.csv
+0x0020BC20,28,audio/xbox/rwavoice.c,RwaVoiceSetVelocity,guess,role from the code; the name is made up here; RwSoundSetVelocity in config/symbols.csv
+0x0020BC40,24,audio/xbox/rwavoice.c,RwaVoiceSetMinDistance,guess,role from the code; the name is made up here; Rw20BC40 in config/symbols.csv
+0x0020BC60,24,audio/xbox/rwavoice.c,RwaVoiceSetMaxDistance,guess,role from the code; the name is made up here; Rw20BC60 in config/symbols.csv
+0x0020BC80,24,audio/xbox/rwavoice.c,RwaVoiceSetFrequency,guess,role from the code; the name is made up here; RwSoundSetFrequency in config/symbols.csv
+0x0020BCA0,8,audio/xbox/rwavoice.c,RwaVoiceGetFrequency,guess,role from the code; the name is made up here
+0x0020BCB0,24,audio/xbox/rwavoice.c,RwaVoiceSetVolume,guess,role from the code; the name is made up here; RwDspSetValue in config/symbols.csv
+0x0020BCD0,8,audio/xbox/rwavoice.c,RwaVoiceGetVolume,guess,role from the code; the name is made up here; RwSoundGetGain in config/symbols.csv
+0x0020BCE0,53,audio/xbox/rwavoice.c,RwaVoicePlay,guess,role from the code; the name is made up here; RwSoundStopHandle in config/symbols.csv
+0x0020BD20,14,audio/xbox/rwavoice.c,RwaVoiceIsPlaying,guess,role from the code; the name is made up here; RwSoundHandleBusy in config/symbols.csv
+0x0020BD30,120,audio/xbox/rwavoice.c,RwaVoiceSetPlayPosition,guess,role from the code; the name is made up here; RwSoundSetPosition in config/symbols.csv
+0x0020BDB0,11,audio/xbox/rwavoice.c,RwaVoiceGetPlayPosition,guess,role from the code; the name is made up here; RwSoundGetPosition in config/symbols.csv
+0x0020BDC0,35,audio/xbox/rwavoice.c,RwaVoiceSetLooped,guess,role from the code; the name is made up here; RwSoundSetLooped in config/symbols.csv
+0x0020BDF0,180,audio/xbox/rwavoice.c,rwa_20BDF0,none,no name known
+0x0020BEB0,962,audio/xbox/rwavoice.c,RwaVoiceSetWave,guess,role from the code; the name is made up here; RwSoundDetachHandle in config/symbols.csv
+0x0020C280,11,audio/xbox/rwavoice.c,RwaVoiceGetI3DL2,guess,role from the code; the name is made up here; Rw20C280 in config/symbols.csv
+0x0020C290,24,audio/xbox/rwavoice.c,RwaVoiceSetPan,guess,role from the code; the name is made up here; RwSoundSetPan in config/symbols.csv
+0x0020C2B0,30,audio/xbox/rwavoice.c,RwaVoiceSetHeadroom,guess,role from the code; the name is made up here
+0x0020C2D0,22,audio/xbox/rwavoice.c,RwaVoiceSetMixLevels,guess,role from the code; the name is made up here; Rw20C2D0 in config/symbols.csv
+0x0020C2F0,30,audio/xbox/rwavoice.c,VoiceAttrSetConeVector,guess,role from the code; the name is made up here; RwaVoiceSetVec44 in config/symbols.csv
+0x0020C310,30,audio/xbox/rwavoice.c,VoiceAttrGetConeVector,guess,role from the code; the name is made up here; RwaVoiceGetVec44 in config/symbols.csv
+0x0020C330,41,audio/xbox/rwavoice.c,VoiceAttrSetConeDirection,guess,role from the code; the name is made up here; RwaVoiceSetDirE4 in config/symbols.csv
+0x0020C360,37,audio/xbox/rwavoice.c,VoiceAttrGetConeDirection,guess,role from the code; the name is made up here; RwaVoiceGetDirE4 in config/symbols.csv
+0x0020C390,21,audio/xbox/rwavoice.c,RwaVoiceSetDC,guess,role from the code; the name is made up here
+0x0020C3B0,17,audio/xbox/rwavoice.c,RwaVoiceGetDC,guess,role from the code; the name is made up here
+0x0020C3D0,21,audio/xbox/rwavoice.c,RwaVoiceSetE0,guess,role from the code; the name is made up here
+0x0020C3F0,17,audio/xbox/rwavoice.c,RwaVoiceGetE0,guess,role from the code; the name is made up here
+0x0020C410,38,audio/xbox/rwavoice.c,rwa_20C410,none,no name known
+0x0020C440,38,audio/xbox/rwavoice.c,rwa_20C440,none,no name known
+0x0020C470,21,audio/xbox/rwavoice.c,RwaVoiceSet90,guess,role from the code; the name is made up here
+0x0020C490,17,audio/xbox/rwavoice.c,RwaVoiceGet90,guess,role from the code; the name is made up here
+0x0020C4B0,21,audio/xbox/rwavoice.c,RwaVoiceSet94,guess,role from the code; the name is made up here
+0x0020C4D0,17,audio/xbox/rwavoice.c,RwaVoiceGet94,guess,role from the code; the name is made up here
+0x0020C4F0,21,audio/xbox/rwavoice.c,RwaVoiceSet98,guess,role from the code; the name is made up here
+0x0020C510,17,audio/xbox/rwavoice.c,RwaVoiceGet98,guess,role from the code; the name is made up here
+0x0020C530,21,audio/xbox/rwavoice.c,RwaVoiceSet9C,guess,role from the code; the name is made up here
+0x0020C550,17,audio/xbox/rwavoice.c,RwaVoiceGet9C,guess,role from the code; the name is made up here
+0x0020C570,21,audio/xbox/rwavoice.c,RwaVoiceSetA0,guess,role from the code; the name is made up here
+0x0020C590,17,audio/xbox/rwavoice.c,RwaVoiceGetA0,guess,role from the code; the name is made up here
+0x0020C5B0,32,audio/xbox/rwavoice.c,RwaVoiceSetBlock60,guess,role from the code; the name is made up here
+0x0020C5D0,23,audio/xbox/rwavoice.c,RwaVoiceGetBlock60,guess,role from the code; the name is made up here
+0x0020C5F0,30,audio/xbox/rwavoice.c,RwaVoiceSetVec2C,guess,role from the code; the name is made up here
+0x0020C610,30,audio/xbox/rwavoice.c,RwaVoiceGetVec2C,guess,role from the code; the name is made up here
+0x0020C630,30,audio/xbox/rwavoice.c,RwaVoiceSetVec38,guess,role from the code; the name is made up here
+0x0020C650,30,audio/xbox/rwavoice.c,RwaVoiceGetVec38,guess,role from the code; the name is made up here
+0x0020C670,41,audio/xbox/rwavoice.c,RwaVoiceSetDirC4,guess,role from the code; the name is made up here
+0x0020C6A0,37,audio/xbox/rwavoice.c,RwaVoiceGetDirC4,guess,role from the code; the name is made up here
+0x0020C6D0,41,audio/xbox/rwavoice.c,RwaVoiceSetDirD0,guess,role from the code; the name is made up here
+0x0020C700,37,audio/xbox/rwavoice.c,RwaVoiceGetDirD0,guess,role from the code; the name is made up here
+0x0020C730,21,audio/xbox/rwavoice.c,RwaVoiceSetF4,guess,role from the code; the name is made up here
+0x0020C750,17,audio/xbox/rwavoice.c,RwaVoiceGetF4,guess,role from the code; the name is made up here
+0x0020C770,21,audio/xbox/rwavoice.c,RwaVoiceSetF8,guess,role from the code; the name is made up here
+0x0020C790,17,audio/xbox/rwavoice.c,RwaVoiceGetF8,guess,role from the code; the name is made up here
+0x0020C7B0,21,audio/xbox/rwavoice.c,RwaVoiceSet50,guess,role from the code; the name is made up here
+0x0020C7D0,14,audio/xbox/rwavoice.c,RwaVoiceGet50,guess,role from the code; the name is made up here
+0x0020C7E0,21,audio/xbox/rwavoice.c,RwaVoiceSet54,guess,role from the code; the name is made up here
+0x0020C800,14,audio/xbox/rwavoice.c,RwaVoiceGet54,guess,role from the code; the name is made up here
+0x0020C810,55,audio/xbox/rwavoice.c,RwaVoiceSetFlag800,guess,role from the code; the name is made up here
+0x0020C850,20,audio/xbox/rwavoice.c,RwaVoiceGetFlag800,guess,role from the code; the name is made up here
+0x0020C870,25,audio/xbox/rwavoice.c,rwa_20C870,none,no name known
+0x0020C890,17,audio/xbox/rwavoice.c,RwaVoiceGetA8,guess,role from the code; the name is made up here
+0x0020C8B0,37,audio/xbox/rwavoice.c,RwaVoiceSetFlag2000,guess,role from the code; the name is made up here
+0x0020C8E0,31,audio/xbox/rwavoice.c,RwaVoiceGetFlag2000,guess,role from the code; the name is made up here
+0x0020C900,23,audio/xbox/rwavoice.c,rwa_20C900,none,no name known
+0x0020C920,17,audio/xbox/rwavoice.c,RwaVoiceGetA4,guess,role from the code; the name is made up here
+0x0020C940,21,audio/xbox/rwavoice.c,RwaVoiceSet58,guess,role from the code; the name is made up here
+0x0020C960,14,audio/xbox/rwavoice.c,RwaVoiceGet58,guess,role from the code; the name is made up here
+0x0020C970,62,audio/xbox/rwavoice.c,RwaVoiceGetState,guess,role from the code; the name is made up here
+0x0020C9B0,35,audio/xbox/rwavoice.c,rwa_20C9B0,none,no name known
+0x0020C9E0,35,audio/xbox/rwavoice.c,rwa_20C9E0,none,no name known
+0x0020CA10,22,audio/xbox/rwavoice.c,RwaVoiceSetB4,guess,role from the code; the name is made up here
+0x0020CA30,17,audio/xbox/rwavoice.c,RwaVoiceGetB4,guess,role from the code; the name is made up here
+0x0020CA50,1534,audio/xbox/rwavoice.c,VoiceConstruct,guess,role from the code; the name is made up here
+0x0020D050,91,audio/xbox/rwavoice.c,rwa_20D050,none,no name known
+0x0020D0B0,116,audio/xbox/rwavoice.c,VoiceDestruct,guess,role from the code; the name is made up here
+0x0020D130,2852,audio/xbox/rwavoice.c,VoiceEndFrame,guess,role from the code; the name is made up here
+0x0020DC60,576,audio/xbox/rwavoice.c,VoiceClassSetUp,guess,role from the code; the name is made up here
+0x0020DEA0,60,audio/xbox/rwavoice.c,_rwaVoiceClassRegister,guess,role from the code; the name is made up here
+0x0020DEE0,133,audio/xbox/rwavoice.c,_rwaVoiceClassOpen,guess,role from the code; the name is made up here
+0x0020DF70,39,audio/xbox/rwaxboxwave.c,RwaXboxWaveCreate,guess,role from the code; the name is made up here
+0x0020DFA0,5,audio/xbox/rwaxboxwave.c,RwaXboxWaveDestroy,guess,role from the code; the name is made up here
+0x0020DFB0,30,audio/xbox/rwaxboxwave.c,_rwaXboxWaveClassClose,guess,role from the code; the name is made up here
+0x0020DFD0,49,audio/xbox/rwaxboxwave.c,rwa_20DFD0,none,no name known
+0x0020E010,242,audio/xbox/rwaxboxwave.c,rwa_20E010,none,no name known
+0x0020E110,84,audio/xbox/rwaxboxwave.c,rwa_20E110,none,no name known
+0x0020E170,83,audio/xbox/rwaxboxwave.c,rwa_20E170,none,no name known
+0x0020E1D0,31,audio/xbox/rwaxboxwave.c,rwa_20E1D0,none,no name known
+0x0020E1F0,132,audio/xbox/rwaxboxwave.c,rwa_20E1F0,none,no name known
+0x0020E280,47,audio/xbox/rwaxboxwave.c,rwa_20E280,none,no name known
+0x0020E2B0,97,audio/xbox/rwaxboxwave.c,rwa_20E2B0,none,no name known
+0x0020E320,72,audio/xbox/rwaxboxwave.c,rwa_20E320,none,no name known
+0x0020E370,178,audio/xbox/rwaxboxwave.c,_rwaXboxWaveClassOpen,guess,role from the code; the name is made up here
+0x0020E430,21,audio/xbox/rwaxboxwave.c,rwa_20E430,none,no name known
+0x0020E450,68,audio/xbox/rwaifxboxdevice.c,_rwaXboxDeviceInterfaceOpen,guess,role from the code; the name is made up here
+0x0020E4A0,14,audio/xbox/rwaifxboxdevice.c,_rwaXboxDeviceInterfaceClose,guess,role from the code; the name is made up here
+0x0020E4B0,14,audio/xbox/rwawmasource.c,_rwaWmaSourceClassClose,guess,role from the code; the name is made up here
+0x0020E4C0,56,audio/xbox/rwawmasource.c,WmaThreadStop,guess,role from the code; the name is made up here
+0x0020E500,203,audio/xbox/rwawmasource.c,WmaSourceDestruct,guess,role from the code; the name is made up here
+0x0020E5D0,97,audio/xbox/rwawmasource.c,WmaSourceDefaultParams,guess,role from the code; the name is made up here
+0x0020E640,266,audio/xbox/rwawmasource.c,rwa_20E640,none,no name known
+0x0020E750,100,audio/xbox/rwawmasource.c,rwa_20E750,none,no name known
+0x0020E7C0,187,audio/xbox/rwawmasource.c,rwa_20E7C0,none,no name known
+0x0020E880,152,audio/xbox/rwawmasource.c,rwa_20E880,none,no name known
+0x0020E920,23,audio/xbox/rwawmasource.c,rwa_20E920,none,no name known
+0x0020E940,45,audio/xbox/rwawmasource.c,RwaOwnerSetFlagE8,guess,role from the code; the name is made up here
+0x0020E970,23,audio/xbox/rwawmasource.c,RwaOwnerGetFlagE8,guess,role from the code; the name is made up here
+0x0020E990,25,audio/xbox/rwawmasource.c,rwa_20E990,none,no name known
+0x0020E9B0,17,audio/xbox/rwawmasource.c,RwaOwnerGetSub34,guess,role from the code; the name is made up here
+0x0020E9D0,43,audio/xbox/rwawmasource.c,rwa_20E9D0,none,no name known
+0x0020EA00,25,audio/xbox/rwawmasource.c,rwa_20EA00,none,no name known
+0x0020EA20,94,audio/xbox/rwawmasource.c,rwa_20EA20,none,no name known
+0x0020EA80,181,audio/xbox/rwawmasource.c,rwa_20EA80,none,no name known
+0x0020EB40,23,audio/xbox/rwawmasource.c,rwa_20EB40,none,no name known
+0x0020EB60,1046,audio/xbox/rwawmasource.c,WmaThread,guess,role from the code; the name is made up here
+0x0020EF80,168,audio/xbox/rwawmasource.c,WmaThreadStart,guess,role from the code; the name is made up here
+0x0020F030,1619,audio/xbox/rwawmasource.c,WmaSourceConstruct,guess,role from the code; the name is made up here
+0x0020F690,576,audio/xbox/rwawmasource.c,WmaSourceClassSetUp,guess,role from the code; the name is made up here
+0x0020F8D0,119,audio/xbox/rwawmasource.c,_rwaWmaSourceClassOpen,guess,role from the code; the name is made up here
+0x0020F950,68,audio/xbox/rwaifxboxvoice.c,_rwaXboxVoiceInterfaceOpen,guess,role from the code; the name is made up here
+0x0020F9A0,16,audio/xbox/rwaifxboxvoice.c,_rwaXboxVoiceInterfaceClose,guess,role from the code; the name is made up here
+0x0024D5E0,109,audio/xbox/rwaeffectparam.c,_rwaEffectParamSet,guess,role from the code; the name is made up here
+0x0024D650,90,audio/xbox/rwaeffectparam.c,_rwaEffectParamGet,guess,role from the code; the name is made up here
+0x0024D6B0,246,audio/xbox/rwasoundheap.c,_rwaSoundHeapCreate,guess,role from the code; the name is made up here
+0x0024D7B0,44,audio/xbox/rwasoundheap.c,_rwaSoundHeapDestroy,guess,role from the code; the name is made up here
+0x0024D7E0,165,audio/xbox/rwasoundheap.c,rwa_24D7E0,none,no name known
+0x0024D890,74,audio/xbox/rwasoundheap.c,rwa_24D890,none,no name known
+0x0024D8E0,36,audio/xbox/rwasoundheap.c,rwa_24D8E0,none,no name known
+0x0024D910,391,audio/xbox/rwasoundheap.c,rwa_24D910,none,no name known
+0x0024DAA0,64,audio/xbox/rwasoundheap.c,rwa_24DAA0,none,no name known

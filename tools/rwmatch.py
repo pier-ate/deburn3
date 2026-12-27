@@ -49,11 +49,23 @@ SRC = os.path.join(ROOT, "src", "renderware")
 INC = os.path.join(ROOT, "include")
 OUT = os.path.join(ROOT, "build", "rwmatch")
 FLAGS = "/O2 /G6 /arch:SSE"             # /O2 = /Og /Oi /Ot /Oy /Ob2 /Gs /GF /Gy; proofs: docs/research/renderware-matching.md
-SWEEP = ["/O2 /G6 /arch:SSE", "/O2 /Ob1 /G6 /arch:SSE", "/O2 /Ob0 /G6 /arch:SSE", "/O2 /G5 /arch:SSE", "/O2 /GB /arch:SSE",
+AUDIO_FLAGS = "/O2 /Ob1 /G6"            # src/renderware/audio: no SSE in the whole library, small public functions called in their own file
+SWEEP = ["/O2 /Ob1 /G6", "/O2 /G6 /arch:SSE", "/O2 /Ob1 /G6 /arch:SSE", "/O2 /Ob0 /G6 /arch:SSE", "/O2 /G5 /arch:SSE", "/O2 /GB /arch:SSE",
          "/O2 /G7 /arch:SSE", "/O2 /G6", "/O2 /G6 /arch:SSE /Op", "/O2 /G6 /arch:SSE /Oa", "/O2 /G6 /arch:SSE /Ow",
          "/O2 /G6 /arch:SSE /Oy-", "/O2 /G6 /arch:SSE /Oi-", "/O2 /G6 /arch:SSE /Os", "/O1 /G6 /arch:SSE", "/Ox /G6 /arch:SSE",
          "/O2 /G6 /arch:SSE /GS"]
-RANGES = [(0x1D7040, 0x1F5670), (0x24D5A0, 0x24D5D8)]
+GRAPHICS = [(0x1D7040, 0x1F5670), (0x24D5A0, 0x24D5D8)]
+RANGES = GRAPHICS + [(0x1F5670, 0x20F9AE), (0x24D5E0, 0x24DAD2)]        # and RenderWare Audio (rwa1)
+TABLES = ["renderware_functions.csv", "renderware_audio_functions.csv"]
+
+
+def table():
+    """the rows of the function tables (address, size, file, name, ..) of both halves"""
+    for t in TABLES:
+        p = os.path.join(ROOT, "config", t)
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                yield from csv.DictReader(f)
 ANN = re.compile(r"^\s*(?://|/\*)\s*(FUNCTION|GLOBAL|EXTERN):\s*(0x[0-9A-Fa-f]+)")
 
 
@@ -195,10 +207,8 @@ class Names:
                 if old != va:
                     self.conflicts.append(f"{f}:{line}: {name} at {va:#x}, elsewhere at {old:#x}")
                 self.at.setdefault(va, name)
-        p = os.path.join(ROOT, "config", "renderware_functions.csv")
-        if os.path.exists(p):
-            for r in csv.DictReader(open(p, encoding="utf-8")):
-                self.add(r["name"], int(r["address"], 16))
+        for r in table():
+            self.add(r["name"], int(r["address"], 16))
         for r in csv.reader(open(os.path.join(ROOT, "config", "symbols.csv"), encoding="utf-8")):
             if r and r[0].startswith("0x"):
                 self.add(r[1], int(r[0], 16))
@@ -225,7 +235,8 @@ class File:
         self.src, self.names = src, names
         text = open(src, encoding="utf-8", errors="replace").read()
         m = re.search(r"//\s*RWMATCH-FLAGS:\s*(.*)", text)
-        self.flags = flags or (m.group(1).strip() if m else FLAGS)
+        audio = "/renderware/audio/" in os.path.abspath(src).replace("\\", "/")
+        self.flags = flags or (m.group(1).strip() if m else AUDIO_FLAGS if audio else FLAGS)
         self.obj, self.log = compile_file(src, self.flags, out)
         self.implied = {}                    # name -> {address: [site]} for symbols without a known address
         self.ann = [a for a in annotations(src) if a[0] == "FUNCTION"]
@@ -351,8 +362,7 @@ def game_size(va, guess):
     outside the table up to the padding in front of the next 16-byte boundary where a function starts"""
     global _STARTS
     if _STARTS is None:
-        p = os.path.join(ROOT, "config", "renderware_functions.csv")
-        _STARTS = sorted(int(r["address"], 16) for r in csv.DictReader(open(p, encoding="utf-8"))) if os.path.exists(p) else []
+        _STARTS = sorted(int(r["address"], 16) for r in table())
     for lo, hi in RANGES:
         if lo <= va < hi and _STARTS:
             k = bisect.bisect_right(_STARTS, va)

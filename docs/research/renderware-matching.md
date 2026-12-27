@@ -484,8 +484,8 @@ Rules that decided matches:
   (`0x1F7700`, `0x1F84A0`).
 - **A load from a parameter's stack slot while a register holds the parameter** is another variable in that slot: an uninitialised local
   (`0x1F5C40`: the result is set only if the class has the function), or a result read back through the parameter (`0x2022C0`).
-- **A call as the last statement** becomes a `jmp` if caller and callee have the same number of parameters. `push / call / pop ecx / ret`
-  means that the caller has more or fewer than the callee needs (`0x202120`: a destructor's three).
+- **A one-argument call as the last statement** became a `jmp` in a function with one parameter and stayed `push / call / pop ecx / ret` in
+  one with two or three (`0x202120`, a destructor; `0x201FC0`: one parameter gives the `jmp`, two and three match).
 - **An indirect call with an index from a table:** the index in a local of its own first (`0x202210`, `0x202240`).
 - **Loops over 16-bit counts:** the count in an `RwUInt16` local; a `found` flag instead of an early return (`0x1FD370`).
 - **"Returns FALSE" at the end:** `if (Create()) { open = TRUE; return TRUE; } return FALSE;` (`0x1FD2C0`).
