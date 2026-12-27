@@ -393,7 +393,7 @@ struct SCarRevView                      // the fields of g_playerCar that the en
 // `startRpm` read last.
 void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float load, float layer)
 {
-    if (!*((char *)src + 0x19A8)) {
+    if (!src->m_active) {
         if (m_started)
             Stop();
         return;

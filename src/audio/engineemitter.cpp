@@ -51,7 +51,7 @@ void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, f
     p.b45 = 0;
     p.b46 = 0;
 
-    const CVec4 &carVel = *(const CVec4 *)((char *)g_playerSlots[player->m_slot].car + 0xB0);
+    const CVec4 &carVel = *(const CVec4 *)((char *)g_playerSlots[player->m_slot].car + 0xB0);    // CSlotCar::velocity
     CVec4 v(carVel.v);
     p.vel[0] = v.x;
     p.vel[1] = v.y;

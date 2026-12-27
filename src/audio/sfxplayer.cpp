@@ -368,8 +368,8 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
             else if (award == 0xA6 || award == 0xA2)
                 level = 4;
             if (g_session && g_game.Is370() && (char *)((CLink *)g_session)->mode == g_onlineCrashRulesMode) {
-                int *other = *(int **)((char *)&g_raceState.racerPool[0] + 0x1150);
-                d = *(int *)((char *)&g_raceState.racerPool[0] + 0x1138) - other[2];
+                const int *targets = g_raceState.racerPool[0].progress.takedownTargets;
+                d = g_raceState.racerPool[0].progress.takedowns - targets[2];
                 if (d > 0) {
                     if (d < 5) {
                         if (d > level)

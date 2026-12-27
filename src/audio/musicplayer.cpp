@@ -77,7 +77,7 @@ void CMusicPlayerImpl::ResetState()
     m_volume = 1.0f;
     m_fade = 1.0f;
     m_streamState = 6;
-    Utf8ToUnicode("EATrax", (UTF16 *)((char *)&g_musicPreset + 0xC), 0x20);
+    Utf8ToUnicode("EATrax", (UTF16 *)g_musicPreset.name, 0x20);
     m_playMode = 2;
     m_soundtrack = g_musicPreset;
     m_playMode = 2;
@@ -1608,7 +1608,7 @@ CMusicEntry g_musicEntries[44] = {                       // 0x003EC450
     { 41, 0, 3258, 3259, 3260, 0x0000000F }, { 42, 0, 3261, 3262, 3263, 0x0000000F },
     { 43, 0, 3264, 3265, 3266, 0x0000000F },
 };
-CMusicPreset g_musicPreset = { 0, 44, { 0 }, g_musicEntries, 0, 1 }; // 0x003EC870
+CMusicPreset g_musicPreset = { 0, 44, { 0 }, { 0 }, g_musicEntries, 0, 1 }; // 0x003EC870
 const char *g_soundRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC8C8 (nothing reads these two)
 const char *g_soundRadioGroup = "Sound/Radio";           // 0x003EC8CC
 const char *g_awdDir = "sound\\";                        // 0x003EC8D0

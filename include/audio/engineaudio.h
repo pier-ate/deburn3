@@ -17,7 +17,9 @@ struct CEngineAudioParams               // 0x1C bytes
 // The racer.
 struct CEngineAudioSource
 {
-    char pad0000[0x19BC];
+    char pad0000[0x19A8];
+    char m_active;                      // +0x19A8 a bool: the racer takes part (CRaceProgress::active)
+    char pad19A9[0x19BC - 0x19A9];
     char m_player;                      // +0x19BC
 };
 

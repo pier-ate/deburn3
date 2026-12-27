@@ -900,7 +900,7 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
                     t = speed;
                 if (!(Abs(hi - lo) <= g_k384208)) {       // must stay `!(<=)`: a NaN range enters
                     t = (t - lo) / (hi - lo);
-                    ((float *)((char *)set + 0x1E0))[car->m_model->m_layer] = t;
+                    set->m_whooshPitch[car->m_model->m_layer] = t;
                     p.layer = (g_vehicleSoundLayerMin - 1.0f) * t + 1.0f;
                 }
                 if (car->m_model->m_boosting) {

@@ -399,7 +399,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
     int players = *(int *)((char *)session + 0xA8);
     if (players > 0) {
         for (int k = 0; k < players; k++)
-            any |= *((unsigned char *)&g_raceState + 0x123A + k * 0x27E0);
+            any |= *(unsigned char *)&g_raceState.racerPool[k].progress.boostBar.m_boosting;
         if (any == 1)       // both arms make the same call in the game
             UpdateStreamGroupMask(audio);
         else
@@ -413,8 +413,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
         dsp->m_active = true;
         dsp->Update();
         for (int i = 0; i < g_raceState.numLocal; i++) {
-            // the car of racerPool[i] (+0x2440)
-            CSlotCar *car = *(CSlotCar **)((char *)&g_raceState + 0x248C + i * 0x27E0);
+            CSlotCar *car = (CSlotCar *)g_raceState.racerPool[i].progress.car;
             if (car && (car->surface & 0x200)) {
                 reverb.lRoom = -2500;
                 break;
@@ -562,16 +561,16 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
     struct RacerView
     {
         char          pad0000[0x11EE];
-        unsigned char m_11ee;
+        unsigned char m_boosting;
         char          pad11ef[0x1498 - 0x11EF];
-        unsigned char m_1498;
-        unsigned char m_1499;
-        unsigned char m_149a;
+        unsigned char m_airPaid;
+        unsigned char m_oncomingPaid;
+        unsigned char m_driftPaid;
         char          pad149b[0x19BC - 0x149B];
         signed char   m_slot;
         char          pad19bd[0x27E0 - 0x19BD];
     };
-    struct LocalView { char pad00[0x210]; unsigned char m_210; char pad211[0x4AD0 - 0x211]; };
+    struct LocalView { char pad00[0x210]; unsigned char m_crashed; char pad211[0x4AD0 - 0x211]; };
     CAudioGame *a = audio;
     SessionView *s = (SessionView *)g_session;
     if ((void *)s == (void *)&g_tracker)
@@ -582,35 +581,35 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
     if ((void *)s != (void *)&g_frontEnd) {
         unsigned char any = 0;
         for (int i = 0; i < s->m_racers; i++)
-            any |= pool[i].m_11ee;
+            any |= pool[i].m_boosting;
         if (any)
             a->m_groupMask = 3;
         any = 0;
         for (int i = 0; i < s->m_racers; i++)
-            any |= pool[i].m_1499;
+            any |= pool[i].m_oncomingPaid;
         if (any)
             a->m_groupMask |= 4;
         any = 0;
         for (int i = 0; i < s->m_racers; i++)
-            any |= pool[i].m_149a;
+            any |= pool[i].m_driftPaid;
         if (any)
             a->m_groupMask |= 0x20;
         any = 0;
         for (int i = 0; i < s->m_racers; i++)
-            any |= pool[i].m_1498;
+            any |= pool[i].m_airPaid;
         if (any)
             a->m_groupMask |= 0x40;
         unsigned char local = 0;
         LocalView *slots = (LocalView *)&g_localSlotA;
         for (int i = 0; i < s->m_racers; i++)
-            local |= (i < g_localCountA ? &slots[i] : 0)->m_210;
+            local |= (i < g_localCountA ? &slots[i] : 0)->m_crashed;
         if (local)
             a->m_groupMask |= 8;
         bool found = false;
         for (int i = 0; i < s->m_racers; i++) {
             int slot = pool[i].m_slot;
             for (int j = 0; j < s->m_showCars; j++) {
-                if (Abs(((float *)((char *)g_feShowCars + 0x18A4 + j * 0x2470))[slot]) < g_streamNearDist) {
+                if (Abs(g_raceState.aiDrivers[j].Racer()->progress.gaps[slot]) < g_streamNearDist) {
                     found = true;
                     break;
                 }

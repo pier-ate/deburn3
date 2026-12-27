@@ -109,7 +109,7 @@ bool CVehicleSoundSlot::LoadSet(char kind, CgsID id, int c)
 // src = the engine audio source (the racer); `layer` is unused here.
 void CVehicleSoundSlot::Update(CEngineAudioSource *src, float volume, float load, float layer)
 {
-    if (!*((char *)src + 0x19A8)) {
+    if (!src->m_active) {
         if (m_started)
             Stop();
         return;

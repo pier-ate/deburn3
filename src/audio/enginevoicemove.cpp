@@ -17,7 +17,7 @@ void CEngineVoice::Update3D(const float *gain, CSound3D *voice, float scale)
         params.vel.x = vel.x;
         params.vel.y = vel.y;
         params.vel.z = vel.z;
-        const float *p = (const float *)((const char *)racer + 0x40);
+        const float *p = &racer->matrix[12];        // the position
         params.pos.x = p[0];
         params.pos.y = p[1];
         params.pos.z = p[2];
