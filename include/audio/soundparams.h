@@ -8,8 +8,10 @@
 // The recording of a sound.
 struct CSoundData
 {
-    char         m_pad[0x10];
-    unsigned int m_sampleRate;          // +0x10 (converted as unsigned: fild + 2^32 fix-up)
+    char         m_pad[4];
+    const char  *m_name;                // +0x04
+    char         m_pad08[8];
+    unsigned int m_sampleRate;         // +0x10 (converted as unsigned: fild + 2^32 fix-up)
 };
 
 // A sound in a bank.
@@ -26,10 +28,22 @@ struct CVec3f
     float x, y, z;
 };
 
+// RenderWare Audio's sound behind a voice: only its two priority bytes (renderware/audio/rwasound.h has the class). When
+// the hardware voices run out, the sounds with the lowest priority lose theirs.
+struct RwSound
+{
+    char          pad00[0x84];
+    unsigned char m_priority;           // +0x84
+    char          pad85[2];
+    unsigned char m_priorityWeight;     // +0x87
+};
+
 // A playing voice as returned by CSoundPlayer::Play. audio/sound3d.h's CSound3D is the same object.
 struct CVoice
 {
-    char          pad00[0x14];
+    char          pad00[0x0C];
+    RwSound      *m_rwSound;            // +0x0C
+    char          pad10[4];
     int           m_id;                 // +0x14 changes when the voice is reused
     char          pad18[0x24 - 0x18];
     float         m_fadeA;              // +0x24 (0.125 when released by 0x13E640)
@@ -122,7 +136,48 @@ struct CSoundBankList
     void Unload(void *bank);                            // 0x1C9DE0 (this EBX, bank EAX)
     // 0x1C9C80 (this and all arguments on the stack, ret 0x10): loads a bank file, 0 on failure.
     void *Load(const char *name, int flags, int size);
-    char m_pad[0x50];
+    char m_pad[0x3C];
+};
+
+// Where a listener is and how it moves (RenderWare Audio's object).
+struct CListenerData
+{
+    char     pad00[0x30];
+    CVec3f   m_pos;                     // +0x30
+    CVec3f   m_velocity;                // +0x3C
+    CVec3f   m_up;                      // +0x48
+    CVec3f   m_at;                      // +0x54 the way it looks
+    CVec3f   m_right;                   // +0x60 m_up x m_at
+    unsigned m_dirty;                   // +0x6C EListenerDirty
+};
+
+enum EListenerDirty
+{
+    LISTENER_MOVED         = 1,         // m_pos
+    LISTENER_NEW_VELOCITY  = 2,
+    LISTENER_NEW_AT        = 4,
+    LISTENER_NEW_UP        = 8
+};
+
+struct CSoundListener;                  // audio/listener.h
+
+struct CAudioListener
+{
+    virtual void Slot0();
+    virtual void Init(int index);       // slot 1
+};
+
+// The listeners, CSoundMgr::m_listeners.
+struct CListenerSet
+{
+    CAudioListener *m_listeners[2];     // +0x00
+    unsigned        m_count;            // +0x08
+    void           *m_effects;          // +0x0C
+    CSoundListener *m_mixer;            // +0x10 the volume of everything they hear
+    // 0x001CA1E0 (this=EBX, count=EDI).
+    bool SetCount(unsigned count);
+    void Release();                     // 0x001CA220 (this=EBX)
+    struct CListenerRef *Find(const float *pos);   // 0x001CA270 (pos=ECX, this=EDX): the listener nearest to pos
 };
 
 struct CSoundPlayer

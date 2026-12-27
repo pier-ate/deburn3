@@ -37,6 +37,7 @@
 #include "audio/listener.h"
 #include "audio/trackaudio.h"
 #include "audio/proximityaudio.h"
+#include "camera/camerarig.h"             // CCamOut
 #include "camera/enginedsp.h"
 #include <stdlib.h>
 #include <string.h>
@@ -76,7 +77,7 @@ bool CB3SoundListener::Reset(int player)
     zero.y = 0.0f;
     zero.z = 0.0f;
     m_listener->m_velocity = zero;
-    m_listener->m_flags6c |= 2;
+    m_listener->m_dirty |= LISTENER_NEW_VELOCITY;
     m_04 = 0.0f;
     if (*(const unsigned __int64 *)&g_raceState.f0c) {
         m_flow = &g_playerFlows[player];
@@ -91,8 +92,7 @@ bool CB3SoundListener::Reset(int player)
     return true;
 }
 
-// The network session's polymorphic part (+0x1B8 of g_session), slot 44 (+0xB0).
-// TODO(header): CSnapSession is only a stub.
+// The rules of the game mode (CLink::mode), for slot 44 (+0xB0).
 class CSessionSlots
 {
 public:
@@ -118,10 +118,9 @@ static const CgsID kCameraStateCrashMode = 0xBA38E5FB73BF9888ui64;           // 
 static const CgsID kCameraStateCrash = 0xBA38E5FB73BFF1FFui64;           // "S_PCCRASH___"
 static const CgsID kNoStateId = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_"
 
-// TODO(header): CB3PlayerCameraManager's pose, inside m_context (+0x250): the orientation quaternion and the
-// position of the flow camera.
-#define FLOW_QUAT(f) (*(CQuat *)((char *)(f) + 0x270))
-#define FLOW_POS(f)  (*(CVec4 *)((char *)(f) + 0x280))
+// The orientation and the position of the flow's camera.
+#define FLOW_QUAT(f) (*(CQuat *)&((CCamOut *)(f)->m_context)->quat)
+#define FLOW_POS(f)  (((CCamOut *)(f)->m_context)->pos)
 
 // FUNCTION: 0x0013fb30
 // Places the 3D-audio listener: from the camera flow's pose while it plays a fixed camera, else
@@ -156,7 +155,7 @@ void CB3SoundListener::Update()
         pos.v = _mm_sub_ps(FLOW_POS(flow).v, local.row[2].v);
         m_0c = true;
         time = m_flow->m_time;
-        if (id == kCameraStateOutro && ((CSessionSlots *)*(void **)((char *)g_session + 0x1B8))->IsSet()) {
+        if (id == kCameraStateOutro && ((CSessionSlots *)((CLink *)g_session)->mode)->IsSet()) {
             pos.y = m_18 + pos.y;
             if (krListenerMaxHeight > pos.y)
                 m_18 = m_18 + 1.0f;
@@ -164,7 +163,7 @@ void CB3SoundListener::Update()
     } else {
         CCarEntity *car = (CCarEntity *)g_slotCars[m_slot].car;   // TODO(header): CSlotCar vs CCarEntity
         pos = car->GetPosition();
-        if (*((char *)car + 0x210)) {
+        if (((CSlotCar *)car)->crashed) {
             local = FLOW_QUAT(flow).ToMatrix();
             m = &local;
             pos -= local.row[2];

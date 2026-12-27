@@ -9,14 +9,12 @@
 
 class CB3PlayerCameraManager;                      // race/playerflow.h
 
-// The audio engine's listener.
+// The audio engine's object with the volume of all 3D sound.
 struct CSoundListener
 {
-    char          pad00[0x3C];
-    CVec3f        m_velocity;           // +0x3C
-    char          pad48[0x68 - 0x48];
-    float         m_gain;                 // +0x68 1 in a race, 0 during replays
-    unsigned int  m_flags6c;            // +0x6C bit 1: velocity changed
+    char          pad00[0x68];
+    float         m_gain;               // +0x68 1 in a race, 0 during replays
+    char          pad6C[4];
     unsigned int  m_flags70;            // +0x70 bit 5: m_gain changed
 
     void SetLevel(float level)
@@ -26,22 +24,22 @@ struct CSoundListener
     }
 };
 
-// The sound manager's current listener, 0x0040B840 (g_soundMgr+0x530, inside m_banks' bytes).
+// The sound manager's one, 0x0040B840 (g_soundMgr+0x530).
 inline CSoundListener *CurrentListener()
 {
-    return *(CSoundListener **)&g_soundMgr.m_banks.m_pad[0x4C];
+    return g_soundMgr.m_listeners.m_mixer;
 }
 
-// Moves the engine's listener with the player's camera.
+// Moves the engine's listener with the player's camera. The same object as cg1/audioengine.h's CListenerRef.
 class CB3SoundListener
 {
 public:
     virtual void Update();              // slot 0, 0x0013FB30
     virtual bool Reset(int player);     // slot 1, 0x0013FA60
 
-    float           m_04;               // +0x04
-    CSoundListener *m_listener;         // +0x08
-    bool            m_0c;               // +0x0C
+    float           m_04;               // +0x04 time of the last update
+    CListenerData  *m_listener;         // +0x08
+    bool            m_0c;               // +0x0C it follows a fixed camera, not the car
     CB3PlayerCameraManager    *m_flow;             // +0x10 &g_playerFlows[player] (network races only)
     int             m_slot;             // +0x14 the player's racer slot
     float           m_18;               // +0x18

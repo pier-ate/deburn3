@@ -62,14 +62,33 @@ struct CSound3D
     void SetParams(const CSound3DParams *params) { ((CVoice *)this)->SetParams((const CSoundParams *)params); }
 };
 
-// The car object of a racer slot (g_racerSlots, 0x64B380): only its velocity is read here.
+// A wheel of a car.
+struct SSlotCarWheel
+{
+    char     pad00[0xB3];
+    bool     touching;                  // +0xB3 it is on the ground
+    char     padB4[0xC0 - 0xB4];
+};
+
+// A racer's or a traffic car as the sounds see it (g_racerSlots, 0x64B380). The same object as vehicle/carentity.h's
+// CCarEntity.
 struct CSlotCar
 {
     char     pad00[0x70];
     CMatrix  invMatrix;                 // +0x70 world to car
-    CVec4    velocity;                  // +0xB0
+    CVec4    velocity;                  // +0xB0 (w: its length, the speed)
     char     padC0[0x204 - 0xC0];
     CMatrix *matrix;                    // +0x204 car to world (row 3 = position)
+    char     pad208[0x210 - 0x208];
+    bool     crashed;                   // +0x210
+    char     pad211[0x820 - 0x211];
+    SSlotCarWheel wheels[4];            // +0x820
+    char     padB20[0x1160 - 0xB20];
+    unsigned short surface;             // +0x1160 of the road under it
+    char     pad1162[2];
+    float    steerAngle;                // +0x1164 of the front wheels, degrees
+    char     pad1168[0x2420 - 0x1168];
+    int      trafficKind;               // +0x2420 a traffic car only: CB3TrafficVehicle::m_type
     // 0x0010DD20 (src/vehicle/crashprops.cpp; this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8).
     // Must keep the order of the parameters, which decides their registers.
     void StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA);

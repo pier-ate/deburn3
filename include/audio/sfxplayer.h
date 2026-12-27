@@ -49,28 +49,45 @@ inline void ReleaseVoice(CSfxVoice *&voice)
 struct CSfxPlayer
 {
     bool       m_enabled;               // +0x00
-    char       pad01[3];
-    CSfxVoice *m_voice;                 // +0x04
+    char       m_01;                    // +0x01 only cleared
+    char       pad02[2];
+    CSfxVoice *m_voice;                // +0x04
     CVoice    *m_testVoiceA;            // +0x08 front-end sound test voices (0x141B00, 0x141D20)
     CVoice    *m_testVoiceB;            // +0x0C
     bool       m_verticalStarted;       // +0x10 front-end vertical-move cue played once (0x141400)
     bool       m_started;               // +0x11 front-end start cue played once (0x411571)
     bool       m_backStarted;           // +0x12 front-end back cue played once (0x411572)
     bool       m_swooshAlt;             // +0x13 alternates the two swoosh cues (0x142340)
-    char       pad14[0x1C - 0x14];
+    int        m_14;                    // +0x14 counted down by Update, never set
+    char       pad18[4];
     float      m_testLevel;             // +0x1C 1 for the speaker test, 0 for the effects test
-    char       pad20[0x48 - 0x20];
+    // The volumes of the messages. They must be real members: the compiler then knows that two of them never overlap.
+    float      m_popup;                 // +0x20 "Popup Message Volume" and so on: the names of Sound/HUD.cfg
+    float      m_position;              // +0x24
+    float      m_lap;                   // +0x28
+    float      m_touch;                 // +0x2C
+    float      m_slam;                  // +0x30
+    float      m_slammed;               // +0x34
+    float      m_takenDown;             // +0x38
+    float      m_takenOut;              // +0x3C
+    float      m_crashEscape;           // +0x40
+    float      m_crashBonus;            // +0x44
     int        m_testTimer;             // +0x48 frames left in the sound test (3600)
     char       pad4C[0x50 - 0x4C];
-    int        m_cooldown;              // +0x50 frames before 0x141F90 may play again
-    char       pad54[0x60 - 0x54];
-    int        m_lastTick;              // +0x60 last countdown second ticked (999 = none)
+    int        m_cooldown;              // +0x50 frames before the slam sound (and 0x141F90) may play again
+    int        m_shuntCooldown;         // +0x54 frames before the shunt sound may play again
+    float      m_shunt3D;               // +0x58 "3d Shunt Vol"
+    float      m_slam3D;                // +0x5C "3d Slam Vol"
+    int        m_lastTick;             // +0x60 last countdown second ticked (999 = none)
     int        m_tickCount;             // +0x64 timer ticks played (every 10th is loud)
     char       m_paint2Delay;                    // +0x68
     char       m_busy;                  // +0x69 nonzero while a one-shot cue is playing
-    char       pad6A[0x6C - 0x6A];
+    char       m_satNavDelay;           // +0x6A frames before the sat nav's opening sound may play again (30)
+    char       m_6B;                    // +0x6B counted down by Update, never set
     char       m_countBusy;             // +0x6C nonzero while the COUNT cue is playing (0x140FE0)
-    char       pad6D[0x78 - 0x6D];
+    char       pad6D[0x70 - 0x6D];
+    int        m_lastPlayers;           // +0x70 players in the lobby last frame (-1: not known yet)
+    int        m_timeMark;              // +0x74 the time mark the last mark cue was for (hud/timewidget.cpp; 2 at the start)
     // +0x78/+0x7C are pointers to sound banks (Play passes them to FindBankSound 0x1C99D0), declared as int.
     int        m_channelA;              // +0x78
     int        m_channelB;              // +0x7C
@@ -124,8 +141,6 @@ struct CSfxPlayer
     void PlayHBreak();                  // 0x00141810 (this=ESI) HBREAK
     void PlayCBreak();                  // 0x00141840 CBREAK
     void PlaySpeedUp();                 // 0x00141870 SPEEDUP
-    // +0x38: the takedown cue's volume (0x140D30).
-    float &TakedownVolume() { return *(float *)(pad20 + (0x38 - 0x20)); }
     void PlayTakedownHit(int level);    // 0x00140D30 (this=ESI, level=EAX) TDOWN, pitch by level
     // 0x00140480: a positional cue for two cars (this on the stack, pos=EAX, other on the stack,
     // car=EDX, ret 8). Sets +0x54 to 30 frames.

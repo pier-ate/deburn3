@@ -1101,7 +1101,7 @@ extern float g_trackAudioConeCos;       // 0x003EC414 (data, placeholder name): 
 // FUNCTION: 0x0014d2c0
 // Plays one of two crash-cue variants (picked by the additive generator) at the car once its window
 // m_6B8..m_6BC has opened (car+0x194 is the cue time). The state byte +0x8C9 holds a
-// random 20..39 retrigger delay; the voice's two bytes at +0x84/+0x87 are set to 0xFF.
+// random 20..39 retrigger delay; the voice gets the highest priority.
 void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
 {
     if (m_clockNotNormal)
@@ -1151,10 +1151,9 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
     }
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
-        struct CVoiceHw { char pad00[0x84]; unsigned char m_84; char pad85[2]; unsigned char m_87; };
         unsigned char full = 0xFF;
-        (*(CVoiceHw **)((char *)voice + 0xC))->m_87 = full;
-        (*(CVoiceHw **)((char *)voice + 0xC))->m_84 = full;
+        voice->m_rwSound->m_priorityWeight = full;
+        voice->m_rwSound->m_priority = full;
     }
 }
 
@@ -1882,8 +1881,8 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
         voice->SetMixLevels(krPropMixFrontLeft, krPropMixFrontRight, krPropMixCentre, krPropMixSub, krPropMixRearLeft, krPropMixRearRight, 1);
-        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xFF;
-        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x84) = 0xFF;
+        voice->m_rwSound->m_priorityWeight = 0xFF;
+        voice->m_rwSound->m_priority = 0xFF;
     }
     if (m_crashCopyCooldown)
         return;
@@ -1906,8 +1905,8 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
         voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
             voice->SetMixLevels(krPropMixFrontLeft, krPropMixFrontRight, krPropMixCentre, krPropMixSub, krPropMixRearLeft, krPropMixRearRight, 1);
-            *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xFF;
-            *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x84) = 0xFF;
+            voice->m_rwSound->m_priorityWeight = 0xFF;
+            voice->m_rwSound->m_priority = 0xFF;
         }
     }
     {
@@ -1927,8 +1926,8 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
         voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
             voice->SetMixLevels(krPropMixFrontLeft, krPropMixFrontRight, krPropMixCentre, krPropMixSub, krPropMixRearLeft, krPropMixRearRight, 1);
-            *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xFF;
-            *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x84) = 0xFF;
+            voice->m_rwSound->m_priorityWeight = 0xFF;
+            voice->m_rwSound->m_priority = 0xFF;
         }
     }
 }
@@ -2535,7 +2534,7 @@ void CTrackAudio::StartHeartbeat()
         params.m_priority = 2;
         CVoice *loopVoice = g_soundMgr.m_player.Play(&params);
         m_heartbeatVoice = loopVoice;
-        *((unsigned char *)((CSfxVoice *)loopVoice)->sound + 0x84) = 0xFF;
+        loopVoice->m_rwSound->m_priority = 0xFF;
         if (m_heartbeatVoice)
             m_heartbeatVoice->flags37 |= 0x10;
     }

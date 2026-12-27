@@ -245,27 +245,26 @@ CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
 
 struct SBankNode { SBankNode *next; SBankNode *prev; CSoundBank bank; };
 struct SBankFree { char pad[0x10]; SBankNode *head; };
-struct SBankListRaw { char pad[0x30]; SBankFree *free; SBankNode *head; };
 extern int g_3F7B80;                                    // 0x003F7B80 (-1 until the first bank node is set up)
 extern "C" void *RwAudioFunc_1F6C40(void *arg);         // 0x001F6C40 (RenderWare audio: returns the owner object)
 
 // Takes the first free bank node onto the used list; 0 when none is free (the game's `xor eax,eax` path).
-static inline SBankNode *BankNodeTake(SBankListRaw *list)
+static inline SBankNode *BankNodeTake(CBankSlots *list)
 {
-    SBankNode *node = list->free->head;
+    SBankNode *node = list->m_free->head;
     if (!node)
         return 0;
-    list->free->head = node->next;
+    list->m_free->head = node->next;
     if (node->next)
         node->next->prev = 0;
-    SBankNode *head = list->head;
+    SBankNode *head = list->m_used;
     if (!head) {
         node->next = 0;
     } else {
         node->next = head;
         head->prev = node;
     }
-    list->head = node;
+    list->m_used = node;
     return node;
 }
 
@@ -274,50 +273,50 @@ static inline SBankNode *BankNodeTake(SBankListRaw *list)
 // nodes, each taken once to reset its state and then all returned to the free list; the owner from RW.
 void CSoundBankList::Init(void *effects, int count, const void *table)
 {
-    int *self = (int *)this;
-    SBankListRaw *list = (SBankListRaw *)this;
-    self[5] = count;
-    self[0xE] = (int)effects;
-    self[3] = (int)table;
+    CBankSlots *self = (CBankSlots *)this;
+    CBankSlots *list = (CBankSlots *)this;
+    self->m_count = count;
+    self->m_effects = effects;
+    self->m_slots = (CBankSlot *)table;
     int bytes = count * 0x3C0 + 0x20;
-    self[4] = bytes;
+    self->m_poolSize = bytes;
     void *mem = g_onlineAlloc(bytes, 0);
-    self[6] = (int)mem;
-    CPool *pool = (CPool *)(self + 7);
-    pool->Init(0x3B0, 16, self[5], 0, mem, bytes);
+    self->m_poolMemory = mem;
+    CPool *pool = (CPool *)self->m_pool;
+    pool->Init(0x3B0, 16, self->m_count, 0, mem, bytes);
     int i = 0;
-    SBankFree **fl = &list->free;       // both must be stored through a pointer of their own: this keeps the stores above
+    SBankFree **fl = &list->m_free;     // both must be stored through a pointer of their own: this keeps the stores above
     fl[0] = (SBankFree *)pool;          // the count load of the loop guard (plain list-> stores sink below it)
     fl[1] = 0;
-    for (; i < self[5]; i++) {
+    for (; i < self->m_count; i++) {
         SBankNode *node = BankNodeTake(list);
-        char *n = (char *)node;
-        *(int *)(n + 0x3A4) = 0;
+        SBankRaw *bank = (SBankRaw *)&node->bank;
+        bank->handle = 0;
         if (g_3F7B80 == -1)
             g_3F7B80 = 0;
-        *(int *)(n + 0x3A0) = 0;
-        n[0x3B1] = 0;
-        n[0x3B0] = 0;
-        *(int *)(n + 0x3AC) = 1;
-        n[0x3B3] = 0;
+        bank->list = 0;
+        bank->pad3a9 = 0;
+        bank->refs = 0;
+        bank->state = 1;
+        bank->loaded = false;
     }
-    SBankNode *first = list->head;
+    SBankNode *first = list->m_used;
     if (first) {
         SBankNode *tail = first;
         while (tail->next)
             tail = tail->next;
-        SBankNode *old = list->free->head;
+        SBankNode *old = list->m_free->head;
         tail->next = old;
         if (old)
             old->prev = tail;
-        list->free->head = first;
-        list->head = 0;
+        list->m_free->head = first;
+        list->m_used = 0;
     }
-    self[0] = (int)RwAudioFunc_1F6C40(0);
+    self->m_loader = RwAudioFunc_1F6C40(0);
 }
 
 // Unlink from the loaded list, push onto the free list.
-static __forceinline void BankNodeMove(SBankListRaw *list, SBankNode *node)
+static __forceinline void BankNodeMove(CBankSlots *list, SBankNode *node)
 {
     if (node->next)
         node->next->prev = node->prev;
@@ -325,13 +324,13 @@ static __forceinline void BankNodeMove(SBankListRaw *list, SBankNode *node)
         node->prev->next = node->next;
         node->prev = 0;
     } else {
-        list->head = node->next;
+        list->m_used = node->next;
     }
-    SBankNode *old = list->free->head;
+    SBankNode *old = list->m_free->head;
     node->next = old;
     if (old)
         old->prev = node;
-    list->free->head = node;
+    list->m_free->head = node;
 }
 
 // FUNCTION: 0x001ca1e0
@@ -350,20 +349,19 @@ bool CListenerSet::SetCount(unsigned count)
 // FUNCTION: 0x001ca220
 void CListenerSet::Release()
 {
-    struct Raw { void *vtbl; char pad[4]; void *handle; };
     for (unsigned i = 0; i < 2; i++) {
-        Raw *l = (Raw *)m_listeners[i];
+        CListenerRef *l = (CListenerRef *)m_listeners[i];
         if (l) {
-            if (l->handle) {
-                RwAudioFree(l->handle, 0, 0);
-                l->handle = 0;
+            if (l->m_data) {
+                RwAudioFree(l->m_data, 0, 0);
+                l->m_data = 0;
             }
             m_listeners[i] = 0;
         }
     }
-    void *&last = *(void **)((char *)this + 0x10);
-    RwAudioFree(last, 0, 0);
-    last = 0;
+    CSoundListener *&mixer = m_mixer;
+    RwAudioFree(mixer, 0, 0);
+    mixer = 0;
 }
 
 // FUNCTION: 0x001ca270 ?Find@CListenerSet@@QAEPAUCListenerRef@@PBM@Z
@@ -407,21 +405,15 @@ extern int g_audio3F7B8C;                              // 0x003F7B8C
 void CSoundMgr::InitEngine(const SSoundConfig *config)
 {
     CONV_STACK(config);
-    struct SListenerView {
-        void         *m_00, *m_04;
-        int           m_08;
-        void         *m_effects;                    // +0x0C
-        SListenerObj *m_obj;                        // +0x10
-    };
-    SListenerView *ls = (SListenerView *)((char *)this + 0x520);
+    CListenerSet *ls = &m_listeners;
     void *fx = m_effects;
-    ls->m_obj = AudioCreateListenerObj(4, 0, 0);
-    int *head = (int *)((char *)this + 0x520);
+    ls->m_mixer = (CSoundListener *)AudioCreateListenerObj(4, 0, 0);
+    CAudioListener **head = m_listeners.m_listeners;
     head[0] = 0;
     head[1] = 0;
-    AudioAttachEffects(fx, ls->m_obj);
-    ls->m_obj->m_gain = 0.01f;
-    ls->m_obj->m_flags |= 0x10;
+    AudioAttachEffects(fx, (SListenerObj *)ls->m_mixer);
+    ((SListenerObj *)ls->m_mixer)->m_gain = 0.01f;
+    ((SListenerObj *)ls->m_mixer)->m_flags |= 0x10;
     AudioSetListenerMode(3);
     ls->m_effects = fx;
     SSoundConfig *cfg = (SSoundConfig *)config;     // the words of the player's set-up must be written as fields of the config
@@ -468,7 +460,7 @@ bool CSoundMgr::OpenEngine(int a, int b, int c, int d)
 // FUNCTION: 0x001ca530
 void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
 {
-    CListenerSet *listeners = (CListenerSet *)((char *)this + 0x520);
+    CListenerSet *listeners = &m_listeners;
     for (unsigned i = 0; i < listeners->m_count; i++)
         listeners->m_listeners[i]->Slot0();
     for (CVoiceNode *n = ((CVoiceList *)&m_voicePool)->m_head; n; n = n->m_next)
@@ -480,17 +472,16 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
 // FUNCTION: 0x001ca5a0 ?IsIdle@CSoundMgr@@QAE_NXZ
 bool CSoundMgr::IsIdle()
 {
-    char *self = (char *)this;
     m_player.StopAll();
-    for (int i = 0; i < *(int *)(self + 0x4f8); i++) {
-        *(int *)(*(char * *)(self + 0x4f0) + i * 12) = 0;
-        (*(char * *)(self + 0x4f0))[i * 12 + 8] = 0;
+    CBankSlots *banks = (CBankSlots *)&m_banks;
+    for (int i = 0; i < banks->m_count; i++) {
+        banks->m_slots[i].m_address = 0;
+        banks->m_slots[i].m_loaded = false;
     }
-    char *tmp1 = self;
-    char *tmp0 = tmp1;
-    *(int *)(tmp0 + 0x4ec) = 0;
-    memset(*(void * *)(self + 0x2de8), 0, *(int *)(self + 0x2de0) * 8);
-    *(int *)(self + 0x528) = 0;
+    banks->m_base = 0;
+    CSlotTable *voices = (CSlotTable *)&m_voicePool;
+    memset(voices->m_entries, 0, voices->m_count * 8);
+    m_listeners.m_count = 0;
     m_openState = 0x18;
     return true;
 }
@@ -499,10 +490,10 @@ bool CSoundMgr::IsIdle()
 void CSoundMgr::ReleaseEngine()
 {
     CONV_STACK_THIS();
-    ((CListenerSet *)((char *)this + 0x520))->Release();
-    for (void **n = *(void ***)((char *)this + 0x518); n; n = (void **)*n) {
+    m_listeners.Release();
+    for (void **n = (void **)((CBankSlots *)&m_banks)->m_used; n; n = (void **)*n) {
     }
-    RwListDestroy(*(void **)((char *)this + 0x4E4));
+    RwListDestroy(((CBankSlots *)&m_banks)->m_loader);
     for (CVoiceNode *n = ((CVoiceList *)&m_voicePool)->m_head; n; n = n->m_next)
         ((CStreamVoice *)((char *)n + 8))->Release();
     ((CAudioStreamPool *)&m_streams)->Shutdown();

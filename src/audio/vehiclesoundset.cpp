@@ -595,27 +595,26 @@ void CVehicleSoundBank::Stop()
 void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot)
 {
     struct SrcView { char pad00[0x30]; CVec4 m_vel; CVec4 m_pos; char pad50[0x64 - 0x50]; float m_speed; };
-    struct ListenerView { char pad00[0x30]; CVec3f m_pos; CVec3f m_vel; char pad48[0x54 - 0x48]; CVec3f m_dir; };
     struct SlotView { char pad00[0x9C]; CSoundCurve m_curve; };
 #define SRC ((const SrcView *)src)
-    CB3SoundListener *ctl = *(CB3SoundListener **)&g_soundMgr.m_banks.m_pad[0x3C];   // TODO(header): CListenerSet m_listeners[0] at g_soundMgr+0x520
+    CB3SoundListener *ctl = (CB3SoundListener *)g_soundMgr.m_listeners.m_listeners[0];
     if (!ctl->m_0c) {
         *gainOut = 1.0f;
         *pitchOut = 1.0f;
         return;
     }
-    const ListenerView *l = (const ListenerView *)ctl->m_listener;
+    const CListenerData *l = ctl->m_listener;
     CVec3f lp = l->m_pos;
     CVec4 listenerPos;
     listenerPos.x = lp.x;
     listenerPos.y = lp.y;
     listenerPos.z = lp.z;
-    CVec3f ld3 = l->m_dir;
+    CVec3f ld3 = l->m_at;
     CVec4 listenerDir;
     listenerDir.x = ld3.x;
     listenerDir.y = ld3.y;
     listenerDir.z = ld3.z;
-    CVec3f lv = l->m_vel;
+    CVec3f lv = l->m_velocity;
     CVec4 listenerVel;
     listenerVel.x = lv.x;
     listenerVel.y = lv.y;

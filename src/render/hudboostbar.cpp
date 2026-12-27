@@ -1739,7 +1739,7 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
     colour.z = 1.0f;
     colour.w = 1.0f;
     if (created) {
-        float volume = *(float *)((char *)&g_sfx + 0x20);
+        float volume = g_sfx.m_popup;
         BoostMessageCue(volume);
     }
     SBoostMsg *prev = 0;

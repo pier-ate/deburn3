@@ -154,6 +154,7 @@ public:
     char          m_pad0005[3];
     CSoundStreams m_streams;            // +0x0008
     CSoundBankList m_banks;             // +0x04E4 (0x0040B7F4)
+    CListenerSet  m_listeners;          // +0x0520 (0x0040B830)
     CSoundPlayer  m_player;             // +0x0534 (0x0040B844)
     CVoicePool    m_voicePool;          // +0x2DC4
     void         *m_effects;            // +0x2DFC DSP effect image from 0x209FF0

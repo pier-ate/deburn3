@@ -298,7 +298,7 @@ bool CAudioGame::PrepareStep()
         if (run)
             g_soundMgr.StopAll();
         *(int *)((char *)this + 0x3D38) = 0;
-        ((CListenerSet *)((char *)&g_soundMgr.m_banks + 0x3C))->SetCount(m_numListeners);
+        g_soundMgr.m_listeners.SetCount(m_numListeners);
         m_prepareStage = 6;
     case 6:
         m_prepareStage = 7;
@@ -471,7 +471,7 @@ void CAudioGame::Release()
         m_sfx.m_channelB = 0;
     }
     m_music.Release();
-    *(int *)&g_soundMgr.m_banks.m_pad[0x44] = 0;   // TODO(header): a CSoundBankList field
+    g_soundMgr.m_listeners.m_count = 0;
     m_prepareStage = 0x18;
     *((char *)this + 0x3D3D) = 0;                  // TODO(header): CAudioGame::m_3d3d
 }

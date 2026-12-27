@@ -7,6 +7,10 @@
 #include "audio/audiogame.h"
 #include "audio/soundparams.h"
 #include "assets/idlist.h"
+#include "core/vec4.h"
+
+struct CSlotCar;                        // audio/sound3d.h
+struct CB3TrafficVehicle;               // traffic/trafficcar.h
 
 // A bank of sounds from a wave dictionary (0xC8 bytes; CVehicleSoundBanks +0x08 and the first
 // 0xC8 bytes of each of the five CVehicleSoundSlots). The data of vehicleaudiomgr.h's
@@ -66,13 +70,30 @@ struct CAmbientLoop
     void Update();                      // 0x00142690 (this=EAX): per-frame step of an active loop
     void UpdateSkid();                  // 0x00142E70 (this=EAX): fades the skid level and re-applies pitch, volume and position to the voice at +0x18
 
-    int           m_owner;                 // +0x00
-    int           m_framesLeft;                 // +0x04
-    char          m_08[0x18 - 0x08];
-    CSfxVoice    *m_voice;              // +0x18
-    int           m_voiceId;                 // +0x1C
-    char          m_20[0x5C - 0x20];
+    CSlotCar     *m_owner;              // +0x00 the car that slides or crashes (0: the loop is free)
+    int           m_framesLeft;         // +0x04 set to 5 by every report of the slide
+    void         *m_skidBank;           // +0x08
+    CSound       *m_skidSmall1;         // +0x0C
+    CSound       *m_skidSmall2;         // +0x10
+    CSound       *m_skidLarge;          // +0x14
+    CSfxVoice    *m_voice;              // +0x18 the skid voice
+    int           m_voiceId;            // +0x1C
+    float         m_wheelFade;          // +0x20 rises while more than two wheels touch the ground
+    float         m_24;                 // +0x24 added to the skid's pitch; always 0
+    int           m_riseFrames;         // +0x28 frames in which m_skidLevel rises, then falls
+    int           m_fallFrames;         // +0x2C
+    float         m_skidPitch;          // +0x30
+    float         m_skidLevel;          // +0x34
+    int           m_voiceFrames;        // +0x38 fades the two crash voices in
+    char          m_3c[0x44 - 0x3C];
+    void         *m_genericBank;        // +0x44
+    CSound       *m_crashSound;         // +0x48 "crashescap"
+    CVoice       *m_voiceA;             // +0x4C the crash sound twice, at slightly different pitches
+    CVoice       *m_voiceB;             // +0x50
+    int           m_voiceAId;           // +0x54
+    int           m_voiceBId;           // +0x58
 };
+typedef char CheckSize_CAmbientLoop[sizeof(CAmbientLoop) == 0x5C ? 1 : -1];
 
 // 0x00142990 (loop on the stack, ret 4): starts the two pitched voices at +0x4C/+0x50.
 struct CAmbientLoop;
@@ -82,7 +103,51 @@ void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop);
 struct CRandom;
 #define g_trafficSoundRandom IN_OBJECT(g_soundMgr, 0x48a8, CRandom *)  // 0x0040FBB8 (inside g_soundMgr; the Int() step is inlined)
 
-// An ambient sound slot (0x130 bytes, sixteen at CAudioGame1A90 +0xF0).
+// The kinds of a traffic car (CB3TrafficVehicle::m_type) that the sounds tell apart.
+enum ETrafficSoundKind
+{
+    TRAFFIC_SOUND_CAR   = 1,
+    TRAFFIC_SOUND_VAN_A = 2,
+    TRAFFIC_SOUND_VAN_B = 3,
+    TRAFFIC_SOUND_LORRY = 4,
+    TRAFFIC_SOUND_BUS   = 5,
+    TRAFFIC_SOUND_TRAIN = 7
+};
+
+// CAmbientSlot::m_flags.
+enum EAmbientSlotFlags
+{
+    AMBIENT_PITCH_RISES  = 0x01,        // a train's rails: the pitch goes up, else down
+    AMBIENT_SQUEAKS      = 0x04,        // a train that squeaks
+    AMBIENT_HORN         = 0x08,        // it may sound its horn
+    AMBIENT_HORN_STEADY  = 0x10,        // the horn does not go on and off
+    AMBIENT_HORN_PATTERN = 0x20         // the on and off times come from g_ambHornTable, else they are random
+};
+
+// The whoosh of a traffic car that passes (the voice part of an ambient slot).
+struct CAmbientVoice
+{
+    bool Reset(int kind, int racer);    // 0x001464D0 (this=EDI, ret 8)
+
+    CVoice       *m_voice;              // +0x00
+    unsigned char m_state;              // +0x04 0 = none, 1 = the "cardry1" voice is playing
+    unsigned char m_count;              // +0x05 frames it has played
+    unsigned char m_timer;              // +0x06 frames to wait before looking again (max 0x3C)
+    char          pad07;
+    float         m_volume;             // +0x08
+    char          pad0C[4];
+    CVec4         m_pos;                // +0x10
+    int           m_kind;               // +0x20 ETrafficSoundKind
+    float         m_closing;            // +0x24 below 0 once the car has passed
+    float         m_prevClosing;        // +0x28
+    float         m_pitch;              // +0x2C
+    float         m_lead;               // +0x30 metres along the player's way to where the whoosh is loudest
+    int           m_voiceId;            // +0x34 id of the voice when it was started
+    int           m_racer;              // +0x38 racer slot
+    char          pad3C[4];
+};
+
+// An ambient sound slot (0x130 bytes, sixteen at CAudioGame1A90 +0xF0): the sounds of one near traffic car.
 struct CAmbientSlot
 {
     void Release();                     // 0x00147700 (this=EDI)
@@ -98,18 +163,52 @@ struct CAmbientSlot
     void UpdateRailVoice(CSound *sound, float volume, float rate, CVoice *voice);
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
 
-    int           m_isUsed;                 // +0x00
+    CB3TrafficVehicle *m_driver;        // +0x00 (0: the slot is free)
     char          m_04[0x10 - 0x04];
-    CVoice       *m_voice;              // +0x10
-    char          m_14;
-    unsigned char m_15;                 // +0x15
-    char          m_16[2];
-    float         m_level;              // +0x18
-    char          m_1c[0x130 - 0x1C];
+    CAmbientVoice m_whoosh;             // +0x10
+    CSoundCurve   m_curve;              // +0x50 pitch and gain by distance and speed
+    CSoundCurve   m_curve2;             // +0x7C only set
+    char          m_a8[0xB0 - 0xA8];
+    CVec4         m_pos;                // +0xB0
+    CVoice       *m_voiceA;             // +0xC0 the tyres (a train: the squeak)
+    CVoice       *m_voiceB;             // +0xC4 the engine of a bus or lorry (a train: the rails)
+    CVoice       *m_hornVoice;          // +0xC8
+    CSound       *m_soundA;             // +0xCC
+    CSound       *m_soundB;             // +0xD0
+    CSound       *m_hornSound;          // +0xD4
+    float         m_hornLevel;          // +0xD8
+    float         m_distance;           // +0xDC to the racer's car
+    float         m_dopplerPitch;       // +0xE0
+    float         m_dopplerGain;        // +0xE4
+    float         m_hornVolume;         // +0xE8
+    float         m_hornPitch;          // +0xEC
+    float         m_speedOfSound;       // +0xF0 for the horn's Doppler shift
+    float         m_volumeA;            // +0xF4 m_gainA by the traffic car's speed
+    float         m_volumeB;            // +0xF8 m_gainB by the traffic car's speed
+    float         m_closingSpeed;       // +0xFC between the racer's car and the traffic car
+    float         m_pitchA;             // +0x100
+    float         m_gainA;              // +0x104
+    float         m_pitchB;             // +0x108
+    float         m_gainB;              // +0x10C
+    int           m_carId;              // +0x110 near traffic car index (-1 = free)
+    unsigned      m_flags;              // +0x114 EAmbientSlotFlags
+    int           m_voiceAId;           // +0x118
+    int           m_voiceBId;           // +0x11C
+    int           m_kind;               // +0x120 ETrafficSoundKind
+    char          m_active;             // +0x124
+    char          m_125;
+    char          m_hornRising;         // +0x126
+    signed char   m_hornStep;           // +0x127 position in the row of g_ambHornTable
+    signed char   m_hornPattern;        // +0x128 row of g_ambHornTable
+    char          m_squeakFrames;       // +0x129 until the squeak starts or stops
+    char          m_hornOnFrames;       // +0x12A
+    char          m_hornOffFrames;      // +0x12B
+    signed char   m_racer;              // +0x12C racer slot it follows (-1 = free)
+    char          m_12d[3];
 };
+typedef char CheckSize_CAmbientSlot[sizeof(CAmbientSlot) == 0x130 ? 1 : -1];
 
 // 0x00147800 (driver=EAX, carId=ECX, racer=EDX, slot=ESI): hands a near traffic car to a free slot.
-struct CB3TrafficVehicle;
 void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId, int racer);
 
 extern int g_activeAmbientSlots;        // 0x004A1DC8
@@ -124,25 +223,8 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot);
 // 0x00148080 (slot on the stack, ret 4): starts the horn voice of the slot.
 void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot);
 
-// 0x00146530 (all seven on the stack, ret 0x1C): per-slot voice update.
-struct CVec4;
+// 0x00146530 (all seven on the stack, ret 0x1C): per-slot voice update; `arg` is the closing speed, a float passed as an int.
 void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30, const CVec4 *vel, void *pos, void *owner90, int arg);
-
-// The voice part of an ambient slot (CAmbientSlot +0x10, 0x00147828 passes &slot.m_voice).
-struct CAmbientVoice
-{
-    bool Reset(int param20, int param38);   // 0x001464D0 (this=EDI, ret 8)
-
-    CVoice       *m_voice;              // +0x00
-    bool          m_04, m_05, m_06;     // +0x04
-    char          m_07[0x20 - 0x07];
-    int           m_20;                 // +0x20
-    float         m_24;                 // +0x24
-    float         m_28;                 // +0x28
-    char          m_2c[0x34 - 0x2C];
-    int           m_voiceId;                 // +0x34 id of the voice when it was started
-    int           m_38;                 // +0x38
-};
 
 // 0x001490E0 (cdecl): "<vehicle path><.h|.l>" of a vehicle's model file.
 void GetVehicleModelPath(CgsID id, bool high, char *out);
@@ -182,6 +264,12 @@ void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, f
 extern const char *g_modelSuffixLow;    // 0x003EC2D4
 extern const char *g_modelSuffixHigh;   // 0x003EC2D8
 
+// The volume and the pitch of a crashed car's skid by its speed.
+struct SSkidCurve
+{
+    float minSpeed, maxSpeed, minVolume, maxVolume, minPitch, maxPitch;
+};
+
 // All ambient slots and loops. The same object as audio/audiogame.h's CAudioGame1A90 (+0x1A90 of the game audio object).
 struct CAmbientSlots
 {
@@ -189,13 +277,34 @@ struct CAmbientSlots
     bool IsAnyAudible();                // 0x00146480 (this=EAX)
     void ReleaseAll();                  // 0x00146280 (this=EAX)
 
-    char          m_00[0xD0];
-    bool          m_isMuted;                 // +0x0D0
-    bool          m_d1;                 // +0x0D1
-    bool          m_d2;                 // +0x0D2
-    char          m_d3[0xF0 - 0xD3];
+    char          m_00[8];
+    unsigned      m_randA, m_randB;     // +0x08 g_trafficSoundRandom's two seeds
+    // The tuning values, under their names in Sound/Traffic.cfg.
+    float         m_busVolume, m_lorryVolume, m_vanVolume, m_carVolume;                         // +0x10
+    float         m_busPitch, m_lorryPitch, m_vanPitch, m_carPitch;                             // +0x20
+    float         m_busEnginePitch, m_busEngineVolume, m_lorryEnginePitch, m_lorryEngineVolume; // +0x30
+    // The whoosh of a passing car (Sound/Boost.cfg).
+    float         m_minSpeed, m_maxSpeed, m_minPitch, m_maxPitch, m_sampleMidpoint, m_carLength;    // +0x40
+    int           m_dampTime;                                                                   // +0x58
+    float         m_minVolume, m_maxVolume, m_planeWidth, m_centrePitch, m_edgePitch;           // +0x5C
+    float         m_bigPassScalar, m_littlePassScalar;                                          // +0x70
+    SSkidCurve    m_crashSmall;         // +0x78 the skid of a crashed car
+    SSkidCurve    m_crashLarge;         // +0x90 of a crashed van, lorry or bus
+    float         m_hornSpeedOfSound, m_hornMaxDistance, m_hornPitchVariance;                   // +0xA8
+    float         m_carHornVolume, m_truckHornVolume, m_hornLinearScalar;                       // +0xB4
+    int           m_hornMinOnTime, m_hornMinOffTime, m_hornMaxOnTime, m_hornMaxOffTime;         // +0xC0 frames
+    bool          m_isMuted;            // +0x0D0
+    unsigned char m_cycleHigh;          // +0x0D1 variant counter of the high horn
+    unsigned char m_cycleLow;           // +0x0D2 variant counter of the low horn
+    char          m_d3;
+    int           m_numHorns;           // +0x0D4 slots that sound their horn
+    float         m_racerLevels[2];     // +0x0D8 per local racer: 0 at rest, 1 while it is boosting (racer+0x11EE)
+    int           m_numNearCars;        // +0x0E0
+    char          m_e4[0xF0 - 0xE4];
     CAmbientSlot  m_slots[16];          // +0x0F0
     CAmbientLoop  m_loops[16];          // +0x13F0
 };
+typedef char CheckSize_CAmbientSlots[sizeof(CAmbientSlots) == 0x19B0 ? 1 : -1];
+#define g_ambientAudio IN_OBJECT(g_soundMgr, 0x48a0, CAmbientSlots *)  // 0x0040FBB0
 
 #endif

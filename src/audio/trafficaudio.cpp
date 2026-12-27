@@ -82,10 +82,10 @@ static __forceinline void AmbientLoopResetFields(CAmbientLoop *loop)
 {
     CVec2 alignNeed(0.0f, 0.0f);        // deleted: the game's `and esp,-8` frame
     loop->m_framesLeft = 0;
-    loop->m_owner = loop->m_framesLeft;
-    *(float *)&((char *)loop)[0x20] = 1.0f;
-    *(float *)&((char *)loop)[0x24] = 0.0f;
-    *(float *)&((char *)loop)[0x34] = *(float *)&((char *)loop)[0x30] = 1.0f;
+    loop->m_owner = (CSlotCar *)loop->m_framesLeft;
+    loop->m_wheelFade = 1.0f;
+    loop->m_24 = 0.0f;
+    loop->m_skidLevel = loop->m_skidPitch = 1.0f;
 }
 
 // Stops a stream-type voice (the body of 0x1CB1C0, inlined).
@@ -108,42 +108,30 @@ static inline void StopStreamVoice(void *voice)
 // traffic-skid sounds. Returns false when a bank fails to load.
 bool CAmbientLoop::Init()
 {
-    struct Raw
-    {
-        char    pad00[0x08];
-        void   *m_bankA;                // +0x08
-        CSound *m_skidSmall1;           // +0x0C
-        CSound *m_skidSmall2;           // +0x10
-        CSound *m_skidLarge;            // +0x14
-        char    pad18[0x44 - 0x18];
-        void   *m_bankGeneric;          // +0x44
-        CSound *m_crash;                // +0x48
-    };
     AmbientLoopResetFields(this);
-    Raw *self = (Raw *)this;
-    if (self->m_bankA == 0) {
-        self->m_bankA = g_soundMgr.m_banks.Load(g_menuBankPath, 1, 0x2000);
-        if (!self->m_bankA) {
+    if (m_skidBank == 0) {
+        m_skidBank = g_soundMgr.m_banks.Load(g_menuBankPath, 1, 0x2000);
+        if (!m_skidBank) {
             return false;
         }
     }
-    if (!self->m_bankGeneric) {
-        self->m_bankGeneric = g_soundMgr.m_banks.Load("sound\\generic.awd", 1, 0x2000);
+    if (!m_genericBank) {
+        m_genericBank = g_soundMgr.m_banks.Load("sound\\generic.awd", 1, 0x2000);
     }
-    if (self->m_bankGeneric) {
+    if (m_genericBank) {
         CgsID crashId = CgsIDFromString("crashescap");
-        self->m_crash = FindBankSound(self->m_bankGeneric, &crashId, 0);
-        if (self->m_bankA) {
+        m_crashSound = FindBankSound(m_genericBank, &crashId, 0);
+        if (m_skidBank) {
             CgsID skidSmall1Id = CgsIDFromString("smltrafskd12");
-            self->m_skidSmall1 = FindBankSound(self->m_bankA, &skidSmall1Id, 0);
+            m_skidSmall1 = FindBankSound(m_skidBank, &skidSmall1Id, 0);
             CgsID skidSmall2Id = CgsIDFromString("smltrafskd22");
-            self->m_skidSmall2 = FindBankSound(self->m_bankA, &skidSmall2Id, 0);
+            m_skidSmall2 = FindBankSound(m_skidBank, &skidSmall2Id, 0);
             CgsID skidLargeId = CgsIDFromString("lrgtrafskd");
-            self->m_skidLarge = FindBankSound(self->m_bankA, &skidLargeId, 0);
+            m_skidLarge = FindBankSound(m_skidBank, &skidLargeId, 0);
         }
         StopVoice();
         StopVoices();
-        return !self->m_bankA;
+        return !m_skidBank;
     } else {
         return false;
     }
@@ -153,69 +141,66 @@ bool CAmbientLoop::Init()
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (field of the first racer record; records are 0x27E0 apart)
 
 // FUNCTION: 0x00142690
-// Per-frame step of an ambient loop. While its life counter (+0x04) runs down, the owner's wheels on
-// the ground (four flags, 0xC0 apart from +0x8D3) decide whether the fade level (+0x20) rises (more
-// than two) or falls; with none on the ground and the HUD hidden for some local racer the voices
-// run (started on the first frame, updated afterwards), otherwise they stop. The skid voice is
-// started or updated, and the two random countdowns (+0x28, +0x2C) re-arm each other with 30..59.
+// Per-frame step of an ambient loop. While its life counter runs down, the owner's wheels on the ground decide whether
+// the fade level rises (more than two) or falls; with none on the ground and the HUD hidden for some local racer the
+// voices run (started on the first frame, updated afterwards), otherwise they stop. The skid voice is started or
+// updated, and the two random countdowns re-arm each other with 30..59.
 // When the life counter has run out the loop stops its skid voice and its two voices.
 void CAmbientLoop::Update()
 {
-    struct Raw { const char *owner; int m_04; char pad08[0x10]; CSfxVoice *voice; int m_1c; float m_20; char pad24[4]; int m_28; int m_2c; char pad30[8]; int m_38; char pad3c[0x10]; CVoice *voiceA; };
-    Raw *r = (Raw *)this;
     bool hidden = false;
-    if (r->m_04) {
-        r->m_04--;
-        const char *car = r->owner;
+    if (m_framesLeft) {
+        m_framesLeft--;
+        const CSlotCar *car = m_owner;
         int n = 0;
-        if (car[0x8D3]) n++;
-        if (car[0x993]) n++;
-        if (car[0xA53]) n++;
-        if (car[0xB13]) n++;
+        if (car->wheels[0].touching) n++;
+        if (car->wheels[1].touching) n++;
+        if (car->wheels[2].touching) n++;
+        if (car->wheels[3].touching) n++;
         if (n > 2)
-            r->m_20 += g_k3A69BC;
+            m_wheelFade += g_k3A69BC;
         else
-            r->m_20 -= g_k3A69B4;
-        r->m_20 = ClampF(r->m_20, 0.0f, 1.0f);
+            m_wheelFade -= g_k3A69B4;
+        m_wheelFade = ClampF(m_wheelFade, 0.0f, 1.0f);
         for (int i = 0; i < g_numLocalRacers; i++)
             hidden = hidden || *((const char *)&g_hudHidden + i * 0x27E0);
         if (n == 0 && hidden) {
-            r->m_38++;
-            if (r->voiceA == 0)
+            m_voiceFrames++;
+            if (m_voiceA == 0)
                 AmbientLoopStart(this);
             else
                 UpdateVoices();
         } else {
-            r->m_38 = 0;
+            m_voiceFrames = 0;
             StopVoices();
         }
-        if (r->voice == 0)
+        if (m_voice == 0)
             AmbientLoopStartSkid(this);
         else
             UpdateSkid();
-        if (r->m_28) {
-            r->m_28--;
-            if (r->m_28 == 0)
-                r->m_2c = g_trafficSoundRandom.Int() % 30 + 30;
+        if (m_riseFrames) {
+            m_riseFrames--;
+            if (m_riseFrames == 0)
+                m_fallFrames = g_trafficSoundRandom.Int() % 30 + 30;
         }
-        if (r->m_2c) {
-            r->m_2c--;
-            if (r->m_2c == 0)
-                r->m_28 = g_trafficSoundRandom.Int() % 30 + 30;
+        if (m_fallFrames) {
+            m_fallFrames--;
+            if (m_fallFrames == 0)
+                m_riseFrames = g_trafficSoundRandom.Int() % 30 + 30;
         }
     } else {
         // StopVoice (0x142C80), expanded here
-        CSfxVoice *v = r->voice;
+        CSfxVoice *v = m_voice;
         if (v) {
             RwSoundStop(v->sound, 0);
             RwSoundSetCallback(v->sound, 0);
             v->active = false;
             v->level = 0.0f;
             v->flags &= 1;
-            r->voice = 0;
-            r->m_1c = 0;
+            m_voice = 0;
+            m_voiceId = 0;
         }
-        r->m_04 = 0;
+        m_framesLeft = 0;
         StopVoices();
     }
 }
@@ -235,100 +220,91 @@ void CAmbientLoop::Release()
     }
     m_framesLeft = 0;
     StopVoices();
-    struct Raw { char pad00[8]; void *m_08; char pad0c[0x44 - 0x0c]; void *m_44; };
-    Raw *r = (Raw *)this;
-    if (r->m_44) {
-        g_soundMgr.m_banks.Unload(r->m_44);
-        r->m_44 = 0;
+    if (m_genericBank) {
+        g_soundMgr.m_banks.Unload(m_genericBank);
+        m_genericBank = 0;
     }
-    if (r->m_08) {
-        g_soundMgr.m_banks.Unload(r->m_08);
-        r->m_08 = 0;
+    if (m_skidBank) {
+        g_soundMgr.m_banks.Unload(m_skidBank);
+        m_skidBank = 0;
     }
 }
 
 // FUNCTION: 0x00142910
 void CAmbientLoop::StopVoices()
 {
-    struct Raw { char pad00[0x38]; int m_38; char pad3c[0x10]; CSfxVoice *a; CSfxVoice *b; int m_54; int m_58; };
-    Raw *r = (Raw *)this;
-    CSfxVoice *v = r->a;
+    CSfxVoice *v = (CSfxVoice *)m_voiceA;
     if (v) {
         RwSoundStop(v->sound, 0);
         RwSoundSetCallback(v->sound, 0);
         v->active = false;
         v->level = 0.0f;
         v->flags &= 1;
-        r->a = 0;
-        r->m_54 = 0;
+        m_voiceA = 0;
+        m_voiceAId = 0;
     }
-    v = r->b;
+    v = (CSfxVoice *)m_voiceB;
     if (v) {
         RwSoundStop(v->sound, 0);
         RwSoundSetCallback(v->sound, 0);
         v->active = false;
         v->level = 0.0f;
         v->flags &= 1;
-        r->b = 0;
-        r->m_58 = 0;
+        m_voiceB = 0;
+        m_voiceBId = 0;
     }
-    r->m_38 = 0;
+    m_voiceFrames = 0;
 }
 
 // FUNCTION: 0x00142990
 // Starts the two pitched voices of an ambient loop (the same sound at 2x and 2.05x its rate), at the owner's position.
 void __stdcall AmbientLoopStart(CAmbientLoop *loop)
 {
-    struct Raw { char *owner; char pad04[0x44]; CSound *sound; CVoice *voiceA; CVoice *voiceB; int idA; int idB; };
     CONV_STACK_ASM(loop);               // not CONV_STACK: that one takes the address of `loop`
-    Raw *r = (Raw *)loop;
     CSoundParams params;
     CONV_EXPOSE(params);
-    const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
-    params.m_x = pos[0];
-    params.m_y = pos[1];
-    params.m_z = pos[2];
-    CSound *snd = r->sound;
+    const CVec4 *pos = &loop->m_owner->matrix->row[3];
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    CSound *snd = loop->m_crashSound;
     params.m_maxDistance = 25.0f;
     params.m_minDistance = 5.0f;
     params.m_looped = true;
     params.m_volume = 0.0f;
     params.m_sound = snd;
     params.m_frequency = (float)snd->m_data->m_sampleRate * 2.0f;
-    r->voiceA = g_soundMgr.m_player.Play(&params);
-    snd = r->sound;
+    loop->m_voiceA = g_soundMgr.m_player.Play(&params);
+    snd = loop->m_crashSound;
     params.m_sound = snd;
     params.m_frequency = (float)snd->m_data->m_sampleRate * 2.05f;
-    r->voiceB = g_soundMgr.m_player.Play(&params);
-    if (r->voiceA)
-        r->idA = r->voiceA->m_id;
-    if (r->voiceB)
-        r->idB = r->voiceB->m_id;
+    loop->m_voiceB = g_soundMgr.m_player.Play(&params);
+    if (loop->m_voiceA)
+        loop->m_voiceAId = loop->m_voiceA->m_id;
+    if (loop->m_voiceB)
+        loop->m_voiceBId = loop->m_voiceB->m_id;
 }
 
 // FUNCTION: 0x00142b00
-// Per-frame update of an ambient loop's two pitched voices: while the fade counter (+0x38) is
-// positive both voices get the owner's position and velocity and a volume that follows the
-// counter; otherwise they are stopped.
+// Per-frame update of an ambient loop's two pitched voices: while the fade counter is positive both voices get the
+// owner's position and velocity and a volume that follows the counter; otherwise they are stopped.
 void CAmbientLoop::UpdateVoices()
 {
-    struct Raw { char *owner; char pad04[0x34]; int m_38; char pad3c[0x10]; CVoice *voiceA; CVoice *voiceB; };
-    Raw *r = (Raw *)this;
     CSoundParams params;
-    const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
-    params.m_x = pos[0];
-    params.m_y = pos[1];
-    params.m_z = pos[2];
-    if (r->m_38 > 0) {
-        params.m_volume = (float)r->m_38 * 0.0166666667f;
+    const CVec4 *pos = &m_owner->matrix->row[3];
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    if (m_voiceFrames > 0) {
+        params.m_volume = (float)m_voiceFrames * 0.0166666667f;
         params.m_volume = ClampF(params.m_volume, 0.0f, g_k39CC00);
         CVec4 vel;
-        vel = *(CVec4 *)(r->owner + 0xB0);
+        vel = m_owner->velocity;
         params.m_vx = vel.x;
         params.m_vy = vel.y;
         params.m_vz = vel.z;
-        r->voiceA->SetParams(&params);
-        r->voiceB->SetParams(&params);
+        m_voiceA->SetParams(&params);
+        m_voiceB->SetParams(&params);
     } else {
         StopVoices();
     }
@@ -355,94 +331,83 @@ void CAmbientLoop::StopVoice()
 // sound by the owner's kind and a random length of 30..59 frames.
 void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
 {
-    struct Raw { char *owner; char pad04[8]; CSound *smallA; CSound *smallB; CSound *large; CVoice *voice; int id; char pad20[4]; float m_24; int m_28; int m_2c; };
     CONV_STACK_ASM(loop);               // not CONV_STACK: that one takes the address of `loop`
     CONV_ALIGN_NEED();
-    Raw *r = (Raw *)loop;
     CSoundParams params;
     CONV_EXPOSE(params);            // must stay: it keeps the constructor's default values that are overwritten below
-    const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
-    params.m_x = pos[0];
-    params.m_y = pos[1];
-    params.m_z = pos[2];
+    const CVec4 *pos = &loop->m_owner->matrix->row[3];
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
     params.m_looped = true;
     params.m_volume = 0.0f;
-    r->m_24 = 0.0f;
-    r->m_28 = g_trafficSoundRandom.Int() % 30 + 30;
-    r->m_2c = 0;
-    int kind = *(int *)(r->owner + 0x2420);
+    loop->m_24 = 0.0f;
+    loop->m_riseFrames = g_trafficSoundRandom.Int() % 30 + 30;
+    loop->m_fallFrames = 0;
+    int kind = loop->m_owner->trafficKind;
     CSound *snd;
-    if (kind == 3 || kind == 4 || kind == 5) {
-        snd = r->large;
+    if (kind == TRAFFIC_SOUND_VAN_B || kind == TRAFFIC_SOUND_LORRY || kind == TRAFFIC_SOUND_BUS) {
+        snd = loop->m_skidLarge;
         params.m_sound = snd;
         params.m_frequency = (float)snd->m_data->m_sampleRate;
-    } else if (r->m_28 % 2 == 0) {
-        snd = r->smallA;
+    } else if (loop->m_riseFrames % 2 == 0) {
+        snd = loop->m_skidSmall1;
         params.m_sound = snd;
         params.m_frequency = (float)snd->m_data->m_sampleRate;
     } else {
-        snd = r->smallB;
+        snd = loop->m_skidSmall2;
         params.m_sound = snd;
         params.m_frequency = (float)snd->m_data->m_sampleRate;
     }
-    r->voice = g_soundMgr.m_player.Play(&params);
-    if (r->voice)
-        r->id = r->voice->m_id;
+    loop->m_voice = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+    if (loop->m_voice)
+        loop->m_voiceId = ((CVoice *)loop->m_voice)->m_id;
 }
 
 
-// Sound/*.cfg curve values of the skid loop (g_soundMgr + 0x4918, 0x0040FC28..0x0040FC57): the speed
-// range, volume range and pitch range of the ground-contact loop (A) and of the airborne/crash cases (B).
-struct SSkidCurves
-{
-    float speedLoA, speedHiA, volLoA, volHiA, pitchLoA, pitchHiA;
-    float speedLoB, speedHiB, volLoB, volHiB, pitchLoB, pitchHiB;
-};
-
 // FUNCTION: 0x00142e70 ?UpdateSkid@CAmbientLoop@@QAEXXZ
-// Per-frame update of an ambient loop's skid voice (+0x18): the level (+0x34) drifts by 0.05 up or down
-// and is clamped to 0..1, then the voice gets the owner's position and velocity, a volume and a
-// pitch that follow the owner's speed through the curves of the owner's state (3-5 use set B).
+// Per-frame update of an ambient loop's skid voice: the level drifts by 0.05 up or down and is clamped to 0..1, then the
+// voice gets the owner's position and velocity, a volume and a pitch that follow the owner's speed through the curves
+// of a small or a large vehicle.
 void CAmbientLoop::UpdateSkid()
 {
-    struct Raw { char *owner; char pad04[8]; CSound *soundA; char pad10[4]; CSound *soundB; CVoice *voice; char pad1c[4]; float m_20; float m_24; char pad28[4]; int m_2c; float m_30; float m_34; };
-    Raw *r = (Raw *)this;
-    const SSkidCurves *c = (const SSkidCurves *)((char *)&g_soundMgr + 0x4918);
+    // m_crashSmall and m_crashLarge as one array. Must be reached through one pointer.
+    const SSkidCurve *c = &g_ambientAudio.m_crashSmall;
     CSoundParams params;
-    const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
-    params.m_x = pos[0];
-    params.m_y = pos[1];
-    params.m_z = pos[2];
+    const CVec4 *pos = &m_owner->matrix->row[3];
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
     g_trafficSoundRandom.Int();
-    float level = r->m_34;
-    if (r->m_2c)
+    float level = m_skidLevel;
+    if (m_fallFrames)
         level -= g_k3A69BC;
     else
         level += g_k3A69BC;
-    r->m_34 = level;
+    m_skidLevel = level;
     level = ClampF(level, 0.0f, 1.0f);
-    r->m_34 = level;
-    r->m_30 = level * 0.25f + 1.0f;
-    int state = *(int *)(r->owner + 0x2420);
+    m_skidLevel = level;
+    m_skidPitch = level * 0.25f + 1.0f;
+    int kind = m_owner->trafficKind;
     float volume;
-    if (state == 3 || state == 4 || state == 5) {
-        float t = ClampF((*(float *)(r->owner + 0xBC) - c->speedLoB) / (c->speedHiB - c->speedLoB), 0.0f, 1.0f);
-        volume = (c->volHiB - c->volLoB) * t + c->volLoB;
-        params.m_frequency = (float)r->soundB->m_data->m_sampleRate *
-                             (((c->pitchHiB - c->pitchLoB) * t + c->pitchLoB) * (r->m_24 + 1.0f) * r->m_30);
+    if (kind == TRAFFIC_SOUND_VAN_B || kind == TRAFFIC_SOUND_LORRY || kind == TRAFFIC_SOUND_BUS) {
+        float t = ClampF((m_owner->velocity.w - c[1].minSpeed) / (c[1].maxSpeed - c[1].minSpeed), 0.0f, 1.0f);
+        volume = (c[1].maxVolume - c[1].minVolume) * t + c[1].minVolume;
+        params.m_frequency = (float)m_skidLarge->m_data->m_sampleRate *
+                             (((c[1].maxPitch - c[1].minPitch) * t + c[1].minPitch) * (m_24 + 1.0f) * m_skidPitch);
     } else {
-        float t = ClampF((*(float *)(r->owner + 0xBC) - c->speedLoA) / (c->speedHiA - c->speedLoA), 0.0f, 1.0f);
-        volume = (c->volHiA - c->volLoA) * t + c->volLoA;
-        params.m_frequency = (float)r->soundA->m_data->m_sampleRate *
-                             (((c->pitchHiA - c->pitchLoA) * t + c->pitchLoA) * (r->m_24 + 1.0f) * r->m_30);
+        float t = ClampF((m_owner->velocity.w - c[0].minSpeed) / (c[0].maxSpeed - c[0].minSpeed), 0.0f, 1.0f);
+        volume = (c[0].maxVolume - c[0].minVolume) * t + c[0].minVolume;
+        params.m_frequency = (float)m_skidSmall1->m_data->m_sampleRate *
+                             (((c[0].maxPitch - c[0].minPitch) * t + c[0].minPitch) * (m_24 + 1.0f) * m_skidPitch);
     }
-    params.m_volume = r->m_20 * r->m_34 * volume;
+    params.m_volume = m_wheelFade * m_skidLevel * volume;
     CVec4 vel;
-    vel = *(CVec4 *)(r->owner + 0xB0);
+    vel = m_owner->velocity;
     params.m_vx = vel.x;
     params.m_vy = vel.y;
     params.m_vz = vel.z;
-    r->voice->SetParams(&params);
+    ((CVoice *)m_voice)->SetParams(&params);
 }
 
 // Tuning tables of CSoundCurve::EvalPitch (0x0047A034, 0x0047A044, 0x0047A054; unnamed, next to g_boostInVolume).
@@ -450,24 +415,12 @@ extern float g_pitchCurveGainA[4];      // 0x0047A034
 extern float g_pitchCurveGainB[4];      // 0x0047A044
 extern float g_pitchCurveSpeed[4];      // 0x0047A054 (descending thresholds)
 
-// The part of a CAmbientSlot (0x130 bytes) that the game-side update reads.
-struct SAmbientSlotRaw
-{
-    char pad00[0xC8];
-    int  m_hornVoice;                          // +0xC8 voice
-    char padCC[0x110 - 0xCC];
-    int  carId;                         // +0x110 near traffic car index (-1 = free)
-    char pad114[0x12C - 0x114];
-    signed char racer;                  // +0x12C racer slot it follows (-1 = free)
-    char pad12D[3];
-};
-
 // Slot lookup of CAudioGame1A90::Update: the first slot following `carId` for `racer`.
 static __forceinline int FindAmbientSlot(const CAmbientSlot *slots, int carId, signed char racer)
 {
     for (int i = 0; i < 16; i++) {
-        const SAmbientSlotRaw *s = (const SAmbientSlotRaw *)&slots[i];
-        if (s->carId == carId && s->racer == racer)
+        const CAmbientSlot *s = &slots[i];
+        if (s->m_carId == carId && s->m_racer == racer)
             return i;
     }
     return -1;
@@ -485,44 +438,6 @@ extern const char *g_boostGroup;            // 0x003EC288 "Sound/Boost"
 extern const char *g_pitchCurveGroup;      // 0x003EC28C "Sound/Doppler" (group of the pitch curve tables)
 extern int         g_trafficInit290;        // 0x003EC290 (-1 until Init has run)
 
-// One looping ambient sound (0x5C bytes, sixteen at +0x13F0): the fields Init clears.
-struct SAmbientLoopInit
-{
-    int   m00, m04, m08, m0c, m10, m14;
-    void *voice;                            // +0x18
-    int   m1c;
-    float m20, m24;
-    char  pad28[8];
-    float m30, m34;
-    char  pad38[0x44 - 0x38];
-    int   m44;
-    char  pad48[0x5C - 0x48];
-};
-typedef char CheckSize_SAmbientLoopInit[sizeof(SAmbientLoopInit) == 0x5C ? 1 : -1];
-
-// The part of CAudioGame1A90 up to the loops (offsets from the object, +0x1A90 in CAudioGame).
-struct SAudioTuningView
-{
-    char     pad00[8];
-    unsigned m_08, m_0c;
-    float    busVolume, lorryVolume, vanVolume, carVolume;                  // +0x10
-    float    busPitch, lorryPitch, vanPitch, carPitch;                      // +0x20
-    float    busEnginePitch, busEngineVolume, lorryEnginePitch, lorryEngineVolume;   // +0x30
-    float    minSpeed, maxSpeed, minPitch, maxPitch, sampleMidpoint, carLength;      // +0x40
-    int      dampTime;                                                      // +0x58
-    float    minVolume, maxVolume, planeWidth, centrePitch, edgePitch, bigPassScalar, littlePassScalar;   // +0x5C
-    float    crashSmall[6];                                                 // +0x78 (min/max speed, volume, pitch)
-    float    crashLarge[6];                                                 // +0x90
-    float    hornSpeedOfSound, hornMaxDistance, hornPitchVariance, carHornVolume, truckHornVolume, hornLinearScalar;   // +0xA8
-    int      hornMinOnTime, hornMinOffTime, hornMaxOnTime, hornMaxOffTime;  // +0xC0
-    char     padD0[0xF0 - 0xD0];
-    CAmbientSlot slots[16];                                                 // +0xF0
-    SAmbientLoopInit loops[16];                                             // +0x13F0
-};
-typedef char CheckSize_SAudioTuningView[sizeof(SAudioTuningView) == 0x19B0 ? 1 : -1];
-#define TUNE_OUT(name, group, field) \
-    g_valueDB->m_registry.RegisterFloat(name, group, &v->field, g_trafficCfgPath, 0.0f, 0.0f, 0, 0)
-
 // FUNCTION: 0x00145f00
 bool CAmbientSlots::Reset()
 {
@@ -530,8 +445,8 @@ bool CAmbientSlots::Reset()
         m_slots[i].Reset();
         m_loops[i].Init();
     }
-    m_d1 = false;
-    m_d2 = false;
+    m_cycleHigh = 0;
+    m_cycleLow = 0;
     m_isMuted = false;
     return true;
 }
@@ -540,46 +455,34 @@ bool CAmbientSlots::Reset()
 void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId, int racer);
 
 // FUNCTION: 0x00145f60 ?Update@CAudioGame1A90@@QAEXXZ
-// Per-frame update of the ambient traffic sounds: fades the per-racer levels (+0xD8) towards 1 while the racer is
-// active and towards 0 otherwise, gives every near traffic car of each racer a slot (+0xF0, sixteen), retires the
-// slots whose car is no longer near, counts the slots in use (+0xD4) and updates the slots and loops (+0x13F0, sixteen).
-// `j` must be set at the top of the racer loop, and `found |= active` must stay although nothing reads it.
+// Per-frame update of the ambient traffic sounds: fades the per-racer levels towards 1 while the racer is boosting and
+// towards 0 otherwise, gives every near traffic car of each racer a slot, retires the slots whose car is no longer near,
+// counts the horns and updates the slots and loops.
+// `j` must be set at the top of the racer loop, and `found |= boosting` must stay although nothing reads it.
 void CAudioGame1A90::Update()
 {
     CONV_STACK_THIS();
-    struct Raw
-    {
-        char pad00[0xD0];
-        bool m_d0;
-        char padD1[3];
-        int m_d4;
-        float m_d8[2];
-        int m_e0;
-        char padE4[0xF0 - 0xE4];
-        CAmbientSlot slots[16];
-        CAmbientLoop loops[16];
-    };
-    Raw *r = (Raw *)this;
-    if (r->m_d0) {
+    CAmbientSlots *r = (CAmbientSlots *)this;
+    if (r->m_isMuted) {
         for (int i = 0; i < 16; i++) {
-            if (r->slots[i].m_isUsed)
-                r->slots[i].Retire();
+            if (r->m_slots[i].m_driver)
+                r->m_slots[i].Retire();
         }
         return;
     }
     bool found = false;
     CONV_EXPOSE_BYTE(found);
-    r->m_e0 = 0;
+    r->m_numNearCars = 0;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         int j = 0;
-        const char *racer = (const char *)&g_raceState.racerPool[0] + i * 0x27E0;
-        float *level = &r->m_d8[i];
-        int ri = (signed char)racer[0x19BC];
+        const CRacer *racer = &g_raceState.racerPool[i];
+        float *level = &r->m_racerLevels[i];
+        int ri = (signed char)racer->progress.slot;
         int count = g_aiNearCarCount[ri];
-        r->m_e0 += count;
-        bool active = *(const bool *)(racer + 0x11EE);
-        found |= active;
-        if (active) {
+        r->m_numNearCars += count;
+        bool boosting = racer->progress.boostBar.m_boosting;
+        found |= boosting;
+        if (boosting) {
             if (*level < 1.0f) {
                 *level += 0.01f;
                 if (*level > 1.0f)
@@ -594,25 +497,24 @@ void CAudioGame1A90::Update()
         }
         for (j = 0; j < count; j++) {
             int id = g_aiNearCarIds[ri][j];
-            if (FindAmbientSlot(r->slots, id, (signed char)ri) == -1) {
-                int freeIdx = FindAmbientSlot(r->slots, -1, -1);
+            if (FindAmbientSlot(r->m_slots, id, (signed char)ri) == -1) {
+                int freeIdx = FindAmbientSlot(r->m_slots, -1, -1);
                 if (freeIdx != -1)
-                    AssignAmbientSlot(&r->slots[freeIdx], &g_trafficDrivers[id], id, ri);
+                    AssignAmbientSlot(&r->m_slots[freeIdx], &g_trafficDrivers[id], id, ri);
             }
         }
     }
     for (int s = 0; s < 16; s++) {
         // Must be one pointer for the reads and the Retire call.
-        CAmbientSlot *slot = &r->slots[s];
-        const SAmbientSlotRaw *rs = (const SAmbientSlotRaw *)slot;
+        CAmbientSlot *slot = &r->m_slots[s];
         found = false;
-        int carId = rs->carId;
+        int carId = slot->m_carId;
         if (carId != -1) {
             for (int i = 0; i < g_raceState.numLocal; i++) {
-                const char *racer = (const char *)&g_raceState.racerPool[0] + i * 0x27E0;
-                int count = g_aiNearCarCount[(signed char)racer[0x19BC]];
+                const CRacer *racer = &g_raceState.racerPool[i];
+                int count = g_aiNearCarCount[(signed char)racer->progress.slot];
                 for (int k = 0; k < count; k++) {
-                    if (g_aiNearCarIds[rs->racer][k] == carId) {
+                    if (g_aiNearCarIds[slot->m_racer][k] == carId) {
                         found = true;
                         break;
                     }
@@ -622,18 +524,18 @@ void CAudioGame1A90::Update()
                 slot->Retire();
         }
     }
-    r->m_d4 = 0;
+    r->m_numHorns = 0;
     for (int i = 0; i < 16; i++) {
-        if (((const SAmbientSlotRaw *)r->slots)[i].m_hornVoice)
-            r->m_d4++;
+        if (r->m_slots[i].m_hornVoice)
+            r->m_numHorns++;
     }
     for (int i = 0; i < 16; i++) {
-        if (r->slots[i].m_isUsed)
-            r->slots[i].UpdateSlot(r->m_d8[0]);
+        if (r->m_slots[i].m_driver)
+            r->m_slots[i].UpdateSlot(r->m_racerLevels[0]);
     }
     for (int i = 0; i < 16; i++) {
-        if (r->loops[i].m_owner)
-            r->loops[i].Update();
+        if (r->m_loops[i].m_owner)
+            r->m_loops[i].Update();
     }
 }
 
@@ -653,7 +555,7 @@ void FxSoundSub(char *snd, SFxCrashCar *car)
     int freeSlot = -1;
     int i;
     for (i = 0; i < 16; i++) {
-        if (slots->m_loops[i].m_owner == (int)car)
+        if (slots->m_loops[i].m_owner == (CSlotCar *)car)
             break;
         if (freeSlot == -1 && slots->m_loops[i].m_owner == 0)
             freeSlot = i;
@@ -663,22 +565,14 @@ void FxSoundSub(char *snd, SFxCrashCar *car)
         return;
     }
     if (freeSlot != -1 && freeSlot < 16)
-        slots->m_loops[freeSlot].m_owner = (int)car;
+        slots->m_loops[freeSlot].m_owner = (CSlotCar *)car;
 }
-
-// The two horn-variant counters of the ambient sound manager (g_soundMgr + 0x48A0).
-struct CHornState
-{
-    char          pad00[0xD1];
-    unsigned char m_cycleHigh;          // +0xD1 variant counter of the high horn
-    unsigned char m_cycleLow;           // +0xD2 variant counter of the low horn
-};
 
 // FUNCTION: 0x00146360
 // (The fallback character is not set, as in the game.)
 // Picks the next variant of a horn sound: the id's last character is the number of variants, the
 // one before it is replaced by the counter.
-CgsID NextHornSoundId(bool high, CHornState *state)
+CgsID NextHornSoundId(bool high, CAmbientSlots *state)
 {
     char name[CGSID_MAX_CHARS + 1];
     unsigned char variantCount;
@@ -721,8 +615,8 @@ bool CAmbientSlots::IsAnyAudible()
     float limit = 0.25f;
     for (int i = 0; i < 16; i++) {
         CAmbientSlot &slot = m_slots[i];
-        if (slot.m_isUsed && slot.m_voice && slot.m_voice->IsPlaying() && slot.m_15 < 8) {
-            float level = slot.m_level;
+        if (slot.m_driver && slot.m_whoosh.m_voice && slot.m_whoosh.m_voice->IsPlaying() && slot.m_whoosh.m_count < 8) {
+            float level = slot.m_whoosh.m_volume;
             if (level > limit)
                 return true;
         }
@@ -731,7 +625,7 @@ bool CAmbientSlots::IsAnyAudible()
 }
 
 // FUNCTION: 0x001464d0
-bool CAmbientVoice::Reset(int param20, int param38)
+bool CAmbientVoice::Reset(int kind, int racer)
 {
     if (m_voice) {
         if (m_voice->IsPlaying()) {
@@ -742,39 +636,17 @@ bool CAmbientVoice::Reset(int param20, int param38)
     }
     m_voiceId = 0;
     m_voice = 0;
-    m_05 = false;
-    m_04 = false;
-    m_06 = false;
-    m_24 = -1.0f;
-    m_28 = -1.0f;
-    m_20 = param20;
-    m_38 = param38;
+    m_count = 0;
+    m_state = 0;
+    m_timer = 0;
+    m_closing = -1.0f;
+    m_prevClosing = -1.0f;
+    m_kind = kind;
+    m_racer = racer;
     return true;
 }
 
-// AmbientSlotUpdate's voice record (CAmbientSlot +0x10).
-struct SAmbVoice
-{
-    CVoice       *voice;            // +0x00
-    unsigned char state;            // +0x04 0 = none, 1 = the "cardry1" voice is playing
-    unsigned char count;            // +0x05
-    unsigned char timer;            // +0x06 frames to wait before looking again (max 0x3C)
-    char          pad07;
-    float         volume;           // +0x08
-    char          pad0c[4];
-    CVec4         pos;              // +0x10
-    int           kind;             // +0x20 (7 = unused, 1 and 2 = the short whoosh)
-    float         closing;          // +0x24
-    float         prevClosing;      // +0x28
-    float         pitch;            // +0x2C
-    float         pitchRate;        // +0x30
-    int           voiceId;          // +0x34
-    int           carSlot;          // +0x38
-};
-struct SAmbCar { char pad00[0x204]; CVec4 *mat; };
-
-#define AMB_DIST (*(float *)&arg)
-#define AMB_F(off) (*(float *)&g_soundMgr.m_pad47A0[off])
+#define CLOSING_SPEED (*(float *)&arg)
 // The closing-speed measurement of AmbientSlotUpdate. Must stay a helper that holds all of its vectors: FindSound
 // (0x1C9E50) gets other registers when its caller has aligned objects of its own. inline_depth(2) expands the vector
 // operators, Abs, ClampF and CRandom::Int; Dot goes through AmbDot, one level deeper, so that it stays a call (0x13C60).
@@ -783,7 +655,7 @@ static __forceinline float AmbDot(const CVec4 &a, const CVec4 &b)
 {
     return a.Dot(b);
 }
-static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CVec4 *matCol30, void *pos,
+static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, const CVec4 *matCol30, void *pos,
                                          void *owner90, int &arg, float &t, float &ratio, float &base)
 {
     CVec4 a, d;                                 // d: the owner's direction, then the offset to the listener (one slot)
@@ -793,69 +665,69 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
     d.NormaliseFast();
     t = Abs(AmbDot(a, d));
     t *= t;
-    float k = AMB_F(0x164);
+    float k = g_ambientAudio.m_planeWidth;
     k *= t;
     velocity->NormaliseFast();
-    v->pos = Vec4Add(*matCol30, *velocity * v->pitchRate);
-    d = Vec4Sub(*(CVec4 *)pos, v->pos);         // v->pos reloaded after the store, as in the game
+    v->m_pos = Vec4Add(*matCol30, *velocity * v->m_lead);
+    d = Vec4Sub(*(CVec4 *)pos, v->m_pos);       // v->m_pos reloaded after the store, as in the game
     CVec4 d2;
     d2.v = d.v;                                 // (`d2 = d` is a memberwise integer copy)
     d.NormaliseFast();
-    SAmbCar *car = (SAmbCar *)g_slotCars[v->carSlot].car;
-    float lat = Abs(AmbDot(d2, *car->mat));
+    CSlotCar *car = g_slotCars[v->m_racer].car;
+    float lat = Abs(AmbDot(d2, car->matrix->row[0]));
     if (lat > k)
         lat = k;
     ratio = (k - lat) / k;
-    float lerpA = (AMB_F(0x168) - AMB_F(0x16C)) * ratio + AMB_F(0x16C);
-    float range = AMB_F(0x144) - AMB_F(0x140);
-    float c = ClampF((range - (AMB_DIST - AMB_F(0x140))) / range, 0.0f, 1.0f);
-    // The volume by distance; the whoosh multiplies it by the kind's own level (0x146953).
-    base = (AMB_F(0x160) - AMB_F(0x15C)) * c + AMB_F(0x15C);
-    v->pitch = (AMB_F(0x14C) - AMB_F(0x148)) * c + AMB_F(0x148);
-    float newPitch = ((float)(g_trafficSoundRandom.Int() % 2000) * 0.0001f - 0.1f + v->pitch) * lerpA;
-    v->pitch = newPitch;
-    v->pitchRate = -(AMB_F(0x150) / newPitch * AMB_DIST) - AMB_F(0x154) * 0.5f;
-    v->prevClosing = v->closing;
-    v->closing = AmbDot(d, *velocity);
+    float lerpA = (g_ambientAudio.m_centrePitch - g_ambientAudio.m_edgePitch) * ratio + g_ambientAudio.m_edgePitch;
+    float range = g_ambientAudio.m_maxSpeed - g_ambientAudio.m_minSpeed;
+    float c = ClampF((range - (CLOSING_SPEED - g_ambientAudio.m_minSpeed)) / range, 0.0f, 1.0f);
+    // The volume by closing speed; the whoosh multiplies it by the kind's own level (0x146953).
+    base = (g_ambientAudio.m_maxVolume - g_ambientAudio.m_minVolume) * c + g_ambientAudio.m_minVolume;
+    v->m_pitch = (g_ambientAudio.m_maxPitch - g_ambientAudio.m_minPitch) * c + g_ambientAudio.m_minPitch;
+    float newPitch = ((float)(g_trafficSoundRandom.Int() % 2000) * 0.0001f - 0.1f + v->m_pitch) * lerpA;
+    v->m_pitch = newPitch;
+    v->m_lead = -(g_ambientAudio.m_sampleMidpoint / newPitch * CLOSING_SPEED) - g_ambientAudio.m_carLength * 0.5f;
+    v->m_prevClosing = v->m_closing;
+    v->m_closing = AmbDot(d, *velocity);
 }
 
 // FUNCTION: 0x00146530 ?AmbientSlotUpdate@@YGXPAXMPBUCVec4@@100H@Z
 // Per-frame update of the voice of one ambient slot (a passing traffic car's whoosh): while the car is
 // close enough it keeps a "cardry1" voice at the slot's position; otherwise it measures the closing speed
 // and, when the car has just passed (closing < 0 after being >= 0), starts a one-shot "bstpsl0N"/"bstpss0N"
-// whoosh whose volume and pitch come from the distance, the angle and the lateral offset.
-// voice = the slot's +0x10 (SAmbVoice), param = the racer's fade level, matCol30 = the car's position, vel = its
-// heading (normalised in place), pos = the slot's position (+0xB0), owner90 = the owner's direction (+0x90),
-// arg = the distance to the listener (a float passed as an int).
+// whoosh whose volume and pitch come from the closing speed, the angle and the lateral offset.
+// voice = the slot's m_whoosh, param = the racer's fade level, matCol30 = the car's position, vel = its
+// heading (normalised in place), pos = the slot's position, owner90 = the traffic car's direction,
+// arg = the slot's closing speed (a float passed as an int; below 0 while the two cars come nearer).
 // The products written as statements of their own, and the block around the whoosh, must stay.
 void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30, const CVec4 *vel, void *pos, void *owner90, int arg)
 {
     CONV_STACK(voice); CONV_STACK(param); CONV_STACK(matCol30); CONV_STACK(vel);
     CONV_STACK(pos); CONV_STACK(owner90); CONV_STACK(arg);
-    SAmbVoice *v = (SAmbVoice *)voice;
+    CAmbientVoice *v = (CAmbientVoice *)voice;
     CVec4 *velocity = (CVec4 *)vel;
     float t, ratio, base;
-    if (v->kind == 7)
+    if (v->m_kind == TRAFFIC_SOUND_TRAIN)
         return;
     if (0.09f > param)
         param = 0.09f;
     param = param * 2.0f;
-    unsigned char state = v->state;
-    if (state == 0 && AMB_DIST > 0.0f - AMB_F(0x140))
+    unsigned char state = v->m_state;
+    if (state == 0 && CLOSING_SPEED > 0.0f - g_ambientAudio.m_minSpeed)
         return;
-    if (state != 1 || v->voice == 0) {
-        if (v->timer > 0x3C)
-            v->timer = 0x3C;
-        if (v->timer != 0) {
-            v->timer--;
+    if (state != 1 || v->m_voice == 0) {
+        if (v->m_timer > 0x3C)
+            v->m_timer = 0x3C;
+        if (v->m_timer != 0) {
+            v->m_timer--;
             return;
         }
     }
-    if (state == 1 && v->voice != 0) {
-        if (!v->voice->IsPlaying() || v->voice->m_id != v->voiceId) {
-            v->timer = 0x3C;
-            v->state = 0;
-            v->voice = 0;
+    if (state == 1 && v->m_voice != 0) {
+        if (!v->m_voice->IsPlaying() || v->m_voice->m_id != v->m_voiceId) {
+            v->m_timer = 0x3C;
+            v->m_state = 0;
+            v->m_voice = 0;
             return;
         }
         CgsSoundParams params;
@@ -864,25 +736,25 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
         params.m_x = ((CVec3f *)pos)->x;
         params.m_y = ((CVec3f *)pos)->y;
         params.m_z = ((CVec3f *)pos)->z;
-        v->voice->SetParams(&params);
-        v->count++;
+        v->m_voice->SetParams(&params);
+        v->m_count++;
     }
-    if (v->state == 0)
+    if (v->m_state == 0)
         AmbSlotMeasure(v, velocity, matCol30, pos, owner90, arg, t, ratio, base);
-    if (!(v->prevClosing >= 0.0f))
+    if (!(v->m_prevClosing >= 0.0f))
         return;
-    if (!(0.0f > v->closing))
+    if (!(0.0f > v->m_closing))
         return;
     // Must be a block, not an early return: `name` then shares its place on the stack with a vector of AmbSlotMeasure.
-    if (v->state == 0) {
+    if (v->m_state == 0) {
         char name[12];
-        float level;                                // the kind's level times the volume by distance
-        if (v->kind != 2 && v->kind != 1) {
+        float level;                                // the kind's level times the volume by closing speed
+        if (v->m_kind != TRAFFIC_SOUND_VAN_A && v->m_kind != TRAFFIC_SOUND_CAR) {
             sprintf(name, "bstpsl0%i", rand() % 4 + 1);
-            level = AMB_F(0x170) * base;
+            level = g_ambientAudio.m_bigPassScalar * base;
         } else {
             sprintf(name, "bstpss0%i", rand() % 4 + 1);
-            level = AMB_F(0x174) * base;
+            level = g_ambientAudio.m_littlePassScalar * base;
         }
         CgsSoundParams params;
         CgsID id = CgsIDFromString(name);
@@ -895,23 +767,22 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
         volume *= param;
         params.m_sound = sound;                     // must stay behind the reads of *matCol30
         params.m_volume = volume;
-        v->volume = volume;
+        v->m_volume = volume;
         params.m_looped = false;
         params.m_priority = 10;
         CgsID id2 = CgsIDFromString("bstpss01");
         CSound *whoosh = g_soundMgr.m_banks.FindSound(&id2, 0);
-        params.m_frequency = (float)whoosh->m_data->m_sampleRate * v->pitch;
+        params.m_frequency = (float)whoosh->m_data->m_sampleRate * v->m_pitch;
         CVoice *nv = g_soundMgr.m_player.Play(&params);
-        v->voice = nv;
-        v->count = 0;
+        v->m_voice = nv;
+        v->m_count = 0;
         if (nv) {
-            *(unsigned char *)(*(char **)((char *)nv + 0xC) + 0x84) = 0xFF;
-            v->voiceId = v->voice->m_id;
-            v->state = 1;
+            nv->m_rwSound->m_priority = 0xFF;
+            v->m_voiceId = v->m_voice->m_id;
+            v->m_state = 1;
         }
     }
-#undef AMB_DIST
-#undef AMB_F
+#undef CLOSING_SPEED
 }
 #pragma inline_depth()
 
@@ -955,10 +826,10 @@ static __forceinline void RegisterIntValue14(int *var, const char *name, const c
 
 // FUNCTION: 0x00146a70
 // Registers the train/rails squeak tuning values with the ValueDB the first time a slot is set up
-// (the slot's byte at +0x124 is cleared first).
+// (m_active is cleared first).
 void CAmbientSlot::InitTuning()
 {
-    *((char *)this + 0x124) = 0;
+    m_active = 0;
     if (g_ambTuningRegistered)
         return;
     g_valueDB->m_registry.RegisterFloat("Max distance", g_ambGroup, &g_ambMaxDistance, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
@@ -1002,62 +873,56 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
 // Drops the slot's three voices and puts its tuning parameters back to their defaults (this=ESI).
 bool CAmbientSlot::Reset()
 {
-#define SLOT(T, off) (*(T *)((char *)this + (off)))
-    CSfxVoice *voice = SLOT(CSfxVoice *, 0xC8);
-    SLOT(char, 0x12c) = -1;
-    SLOT(int, 0x110) = -1;
-    SLOT(char, 0x124) = 0;
+    CSfxVoice *voice = (CSfxVoice *)m_hornVoice;
+    m_racer = -1;
+    m_carId = -1;
+    m_active = 0;
     if (voice) {
         RwSoundStop(voice->sound, 0);
         RwSoundSetCallback(voice->sound, 0);
         voice->active = false;
         voice->level = 0.0f;
         voice->flags &= 1;
-        SLOT(CSfxVoice *, 0xC8) = 0;
+        m_hornVoice = 0;
     }
-    ReleaseVoice(SLOT(CSfxVoice *, 0xC0));
-    ReleaseVoice(SLOT(CSfxVoice *, 0xC4));
-    SoundCurveSetDefaults(&SLOT(CSoundCurve, 0x50));    // the two response curves (+0x50, +0x7C)
-    SoundCurveSetDefaults(&SLOT(CSoundCurve, 0x7c));
-    SLOT(float, 0x100) = 1.0f;
-    SLOT(float, 0x104) = 1.0f;
-    SLOT(float, 0x108) = 1.0f;
-    SLOT(float, 0x10c) = 1.0f;
+    ReleaseVoice(*(CSfxVoice **)&m_voiceA);
+    ReleaseVoice(*(CSfxVoice **)&m_voiceB);
+    SoundCurveSetDefaults(&m_curve);
+    SoundCurveSetDefaults(&m_curve2);
+    m_pitchA = 1.0f;
+    m_gainA = 1.0f;
+    m_pitchB = 1.0f;
+    m_gainB = 1.0f;
     return true;
 }
-#undef SLOT
 extern const unsigned char g_ambHornTable[];                     // 0x0039C780 (16 entries per type)
-#define SndI(off) (*(int *)&g_soundMgr.m_pad47A0[off])
-#define SndF(off) (*(float *)&g_soundMgr.m_pad47A0[off])
 
 // Header Dot written out (the function below is compiled with Length/IsNearZero out of line).
 #define DOT4(res, a, b) do { __m128 sq_ = _mm_mul_ps((a).v, (b).v); __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39);     __m128 len_ = _mm_add_ss(sq_, yzwx_); __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39); len_ = _mm_add_ss(len_, zwxy_);     _mm_store_ss(&(res), len_); } while (0)
 
 // B3_MVP is a test build in which CVehicleAudioSet::Init (0x137F50) may be missing: the horn/squeak ranges
-// SndI(0x1C0..0x1CC) are then 0 and the plain modulo, which is the original, divides by zero.
+// (m_hornMinOnTime .. m_hornMaxOffTime) are then 0 and the plain modulo, which is the original, divides by zero.
 #ifdef B3_MVP
 #define SND_MOD(n, d) ((d) ? (n) % (d) : 0u)
 #else
 #define SND_MOD(n, d) ((n) % (d))
 #endif
 
-struct SAmbSlotMat { char pad00[0x20]; CVec4 c20; CVec4 c30; };
-struct SAmbSlotCar { char pad00[0xB0]; CVec4 velocity; char pad_c0[0x204 - 0xC0]; SAmbSlotMat *mat; };
 #pragma inline_depth(1)
 // UpdateSlot's geometry: the car's heading against the slot owner's direction (along), the direction from the
 // car to the slot against it (toward) and the distance. All vectors of 0x146FA0 must live in these two helpers:
 // FindSound (0x1C9E50) gets other registers otherwise. Length/IsNearZero/NormaliseFast stay calls (inline_depth(1)).
-static __forceinline float AmbSlotGeometry(const SAmbSlotCar *car, const CVec4 *slotPos, const CVec4 *owner90,
+static __forceinline float AmbSlotGeometry(const CSlotCar *car, const CVec4 *slotPos, const CVec4 *owner90,
                                            float &along, float &toward)
 {
     CVec4 vel, ownerDir, rel, c30, p;
     vel.v = car->velocity.v;
     ownerDir.v = owner90->v;
     if (1.0f > vel.Length())
-        vel.v = car->mat->c20.v;
+        vel.v = car->matrix->row[2].v;
     else
         vel.NormaliseFast();
-    c30.v = car->mat->c30.v;
+    c30.v = car->matrix->row[3].v;
     p.v = slotPos->v;
     rel.v = _mm_sub_ps(p.v, c30.v);
     if (!IsNearZero(rel))
@@ -1075,134 +940,98 @@ static __forceinline float AmbSlotGeometry(const SAmbSlotCar *car, const CVec4 *
 static __forceinline float AmbSlotCarSpeed(int slot)
 {
     CVec4 p;
-    p.v = ((const SAmbSlotCar *)g_slotCars[slot].car)->velocity.v;
+    p.v = g_slotCars[slot].car->velocity.v;
     return p.Length();
 }
 
 // FUNCTION: 0x00146fa0
 // Per-frame update of an ambient traffic-sound slot: derives the closing Doppler values, sounds the horn on and off
-// while a car comes towards the player, keeps the squeak/rails voices of a train slot (kind 7) going and finally hands
-// the car state to UpdateVoice. Kinds: 1 = car, 2 and 3 = van, 4 = lorry, 5 = bus, 7 = train.
+// while a car comes towards the player, keeps the squeak/rails voices of a train going and finally hands
+// the car state to UpdateVoice.
 void CAmbientSlot::UpdateSlot(float level)
 {
-    struct Owner { char pad00[0x90]; CVec4 m_90; CVec4 m_a0; };
-    typedef SAmbSlotCar Car;
-    struct Raw
-    {
-        Owner *owner;                   // +0x00
-        char pad04[0xB0 - 4];
-        CVec4 pos;                      // +0xB0
-        CVoice *voiceA;                 // +0xC0
-        CVoice *voiceB;                 // +0xC4
-        CVoice *voiceC;                 // +0xC8
-        CSound *soundCC;                // +0xCC
-        CSound *soundD0;                // +0xD0
-        char padd4[4];
-        float m_d8;                     // +0xD8
-        char paddc[4];
-        float m_e0;                     // +0xE0
-        float m_e4;                     // +0xE4
-        char pade8[0x100 - 0xE8];
-        float m_100;                    // +0x100
-        float m_104;                    // +0x104
-        float m_108;                    // +0x108
-        char pad10c[0x114 - 0x10C];
-        unsigned m_114;                 // +0x114
-        int m_118;                      // +0x118
-        int m_11c;                      // +0x11C
-        int kind;                       // +0x120
-        char active;                    // +0x124
-        char m_125;
-        char m_126;                     // +0x126
-        signed char m_127;              // +0x127
-        signed char m_128;              // +0x128
-        char m_129;                     // +0x129
-        char m_12a;                     // +0x12A
-        char m_12b;                     // +0x12B
-        signed char slot;               // +0x12C
-    };
-    Raw *r = (Raw *)this;
-    if (!r->owner || !r->active)
+    if (!m_driver || !m_active)
         return;
-    r->pos.v = r->owner->m_a0.v;
-    UpdateDoppler(&r->m_e0, &r->m_e4, level);
-    if (r->kind == 5 || r->kind == 4) {
-        if (!r->voiceB)
+    m_pos.v = m_driver->m_matrix.row[3].v;
+    UpdateDoppler(&m_dopplerPitch, &m_dopplerGain, level);
+    if (m_kind == TRAFFIC_SOUND_BUS || m_kind == TRAFFIC_SOUND_LORRY) {
+        if (!m_voiceB)
             AmbientSlotStartB(this);
         else
-            UpdateParamsB(r->m_e4);
+            UpdateParamsB(m_dopplerGain);
     }
-    Car *car = (Car *)g_slotCars[r->slot].car;
+    CSlotCar *car = g_slotCars[m_racer].car;
     // Set below but never read, as in the game (0x14747F). ONLY-MATCHING: a plain bool is deleted.
     MATCH_VOLATILE bool ahead;
     float along, toward;
-    float dist = AmbSlotGeometry(car, &r->pos, &r->owner->m_90, along, toward);
+    float dist = AmbSlotGeometry(car, &m_pos, &m_driver->m_matrix.row[2], along, toward);
     if (!(along > 0.0f)) {
-        if (!r->voiceC) {
+        if (!m_hornVoice) {
             if (toward < -0.55) {
-                if (15.0f > dist && toward < -0.998 && !(r->m_114 & 8)) {
-                    if (r->kind == 5 || r->kind == 2 || r->kind == 3 || r->kind == 4 || r->kind == 1)
-                        r->m_114 |= 8;
+                if (15.0f > dist && toward < -0.998 && !(m_flags & AMBIENT_HORN)) {
+                    if (m_kind == TRAFFIC_SOUND_BUS || m_kind == TRAFFIC_SOUND_VAN_A || m_kind == TRAFFIC_SOUND_VAN_B ||
+                        m_kind == TRAFFIC_SOUND_LORRY || m_kind == TRAFFIC_SOUND_CAR)
+                        m_flags |= AMBIENT_HORN;
                 }
                 if (50.0f > dist) {
                     AmbientSlotStartHorn(this);
-                    r->m_126 = 1;
-                    r->m_12a = 0;
-                    r->m_12b = (char)(SND_MOD((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next(), (unsigned)(SndI(0x1CC) - SndI(0x1C4))) + SndI(0x1C4));
+                    m_hornRising = 1;
+                    m_hornOnFrames = 0;
+                    m_hornOffFrames = (char)(SND_MOD((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next(), (unsigned)(g_ambientAudio.m_hornMaxOffTime - g_ambientAudio.m_hornMinOffTime)) + g_ambientAudio.m_hornMinOffTime);
                 }
             }
         } else {
             float horn;                 // the horn voice's volume level
-            if (AmbSlotCarSpeed(r->slot) > 15.0f) {
+            if (AmbSlotCarSpeed(m_racer) > 15.0f) {
                 float k = ClampF((100.0f - dist) * 0.01f, 0.0f, 1.0f);
                 float w = k * k;
                 if (level > 0.5f)
                     w = w * w;
-                horn = k * SndF(0x1BC);
+                horn = k * g_ambientAudio.m_hornLinearScalar;
                 if (w > horn)
                     horn = w;
             } else
                 horn = 0.0f;            // a slow car does not sound its horn
-            unsigned flags = r->m_114;
-            if (!(flags & 0x10) && dist > 5.0f) {
-                if (r->m_12b != 0) {
-                    r->m_12b--;
-                    if (r->m_d8 > 0.0f) {
-                        r->m_d8 -= 0.25f;
-                        if (0.0f > r->m_d8)
-                            r->m_d8 = 0.0f;
+            unsigned flags = m_flags;
+            if (!(flags & AMBIENT_HORN_STEADY) && dist > 5.0f) {
+                if (m_hornOffFrames != 0) {
+                    m_hornOffFrames--;
+                    if (m_hornLevel > 0.0f) {
+                        m_hornLevel -= 0.25f;
+                        if (0.0f > m_hornLevel)
+                            m_hornLevel = 0.0f;
                     }
-                    horn = r->m_d8;
-                    if (r->m_12b <= 0) {
-                        if (flags & 0x20) {
-                            r->m_12a = g_ambHornTable[r->m_128 * 16 + r->m_127];
-                            r->m_127 = (signed char)((signed char)(r->m_127 + 1) % 16);
+                    horn = m_hornLevel;
+                    if (m_hornOffFrames <= 0) {
+                        if (flags & AMBIENT_HORN_PATTERN) {
+                            m_hornOnFrames = g_ambHornTable[m_hornPattern * 16 + m_hornStep];
+                            m_hornStep = (signed char)((signed char)(m_hornStep + 1) % 16);
                         } else
-                            r->m_12a = (char)(SND_MOD((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next(), (unsigned)(SndI(0x1C8) - SndI(0x1C0))) + SndI(0x1C0));
+                            m_hornOnFrames = (char)(SND_MOD((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next(), (unsigned)(g_ambientAudio.m_hornMaxOnTime - g_ambientAudio.m_hornMinOnTime)) + g_ambientAudio.m_hornMinOnTime);
                     }
                 } else {
-                    r->m_12a--;
-                    if (r->m_126) {
+                    m_hornOnFrames--;
+                    if (m_hornRising) {
                         float lim = horn * krHornLimitScale;
-                        if (lim >= r->m_d8) {
-                            r->m_d8 += 0.25f;
-                            if (r->m_d8 > lim) {
-                                r->m_126 = 0;
-                                r->m_d8 = lim;
+                        if (lim >= m_hornLevel) {
+                            m_hornLevel += 0.25f;
+                            if (m_hornLevel > lim) {
+                                m_hornRising = 0;
+                                m_hornLevel = lim;
                             }
                         }
-                    } else if (r->m_d8 >= horn) {
-                        r->m_d8 -= g_k3A69BC;
-                        if (horn > r->m_d8)
-                            r->m_d8 = horn;
+                    } else if (m_hornLevel >= horn) {
+                        m_hornLevel -= g_k3A69BC;
+                        if (horn > m_hornLevel)
+                            m_hornLevel = horn;
                     }
-                    horn = r->m_d8;
-                    if (r->m_12a <= 0) {
-                        if (flags & 0x20) {
-                            r->m_12b = g_ambHornTable[r->m_128 * 16 + r->m_127];
-                            r->m_127 = (signed char)((signed char)(r->m_127 + 1) % 16);
+                    horn = m_hornLevel;
+                    if (m_hornOnFrames <= 0) {
+                        if (flags & AMBIENT_HORN_PATTERN) {
+                            m_hornOffFrames = g_ambHornTable[m_hornPattern * 16 + m_hornStep];
+                            m_hornStep = (signed char)((signed char)(m_hornStep + 1) % 16);
                         } else
-                            r->m_12b = (char)(SND_MOD((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next(), (unsigned)(SndI(0x1CC) - SndI(0x1C4))) + SndI(0x1C4));
+                            m_hornOffFrames = (char)(SND_MOD((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next(), (unsigned)(g_ambientAudio.m_hornMaxOffTime - g_ambientAudio.m_hornMinOffTime)) + g_ambientAudio.m_hornMinOffTime);
                     }
                 }
             }
@@ -1212,188 +1041,174 @@ void CAmbientSlot::UpdateSlot(float level)
             UpdateParamsC((level * 0.75f + 0.25) * horn);
         }
     }
-    if (r->kind == 7) {
-        if (!r->voiceB) {
-            AmbientPlayAt(r->soundD0, this, g_ambRailsVolume, g_ambMaxDistance, g_ambMinDistance, r->m_108, &r->voiceB);
-            r->m_11c = r->voiceB->m_id;
+    if (m_kind == TRAFFIC_SOUND_TRAIN) {
+        if (!m_voiceB) {
+            AmbientPlayAt(m_soundB, this, g_ambRailsVolume, g_ambMaxDistance, g_ambMinDistance, m_pitchB, &m_voiceB);
+            m_voiceBId = m_voiceB->m_id;
         } else
-            UpdateRailVoice(r->soundD0, g_ambRailsVolume, r->m_108, r->voiceB);
-        if (!r->voiceA) {
-            if (!r->m_129 && (r->m_114 & 4)) {
-                r->m_100 = g_trafficSoundRandom.Float() * g_ambSqueakPitchRange + g_ambSqueakBasePitch;
+            UpdateRailVoice(m_soundB, g_ambRailsVolume, m_pitchB, m_voiceB);
+        if (!m_voiceA) {
+            if (!m_squeakFrames && (m_flags & AMBIENT_SQUEAKS)) {
+                m_pitchA = g_trafficSoundRandom.Float() * g_ambSqueakPitchRange + g_ambSqueakBasePitch;
                 float vol = g_trafficSoundRandom.Float() * g_ambSqueakVolumeRange + g_ambSqueakBaseVolume;
-                r->m_104 = vol;
-                AmbientPlayAt(r->soundCC, this, vol, g_ambMaxDistance, g_ambMinDistance, r->m_100, &r->voiceA);
-                r->m_118 = r->voiceA->m_id;
-                r->m_129 = (char)((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next() % (unsigned)g_ambSqueakLengthVar + g_ambSqueakLength);
+                m_gainA = vol;
+                AmbientPlayAt(m_soundA, this, vol, g_ambMaxDistance, g_ambMinDistance, m_pitchA, &m_voiceA);
+                m_voiceAId = m_voiceA->m_id;
+                m_squeakFrames = (char)((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next() % (unsigned)g_ambSqueakLengthVar + g_ambSqueakLength);
             }
-        } else if (!r->m_129) {
-            r->voiceA->Stop();
-            r->voiceA = 0;
-            r->m_129 = (char)((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next() % (unsigned)g_ambSqueakGapVar + g_ambSqueakGap);
+        } else if (!m_squeakFrames) {
+            m_voiceA->Stop();
+            m_voiceA = 0;
+            m_squeakFrames = (char)((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next() % (unsigned)g_ambSqueakGapVar + g_ambSqueakGap);
         } else
-            UpdateRailVoice(r->soundCC, r->m_104, r->m_100, r->voiceA);
-        r->m_129--;
-        if (r->m_114 & 1) {
-            r->m_108 += g_ambPitchGainStep;
-            if (r->m_108 >= g_ambMaxPitchGain)
-                r->m_114 &= ~1u;
+            UpdateRailVoice(m_soundA, m_gainA, m_pitchA, m_voiceA);
+        m_squeakFrames--;
+        if (m_flags & AMBIENT_PITCH_RISES) {
+            m_pitchB += g_ambPitchGainStep;
+            if (m_pitchB >= g_ambMaxPitchGain)
+                m_flags &= ~AMBIENT_PITCH_RISES;
         } else {
-            r->m_108 -= g_ambPitchGainStep;
-            if (g_ambMinPitchGain >= r->m_108)
-                r->m_114 |= 1;
+            m_pitchB -= g_ambPitchGainStep;
+            if (g_ambMinPitchGain >= m_pitchB)
+                m_flags |= AMBIENT_PITCH_RISES;
         }
-    } else if (!r->voiceA)
+    } else if (!m_voiceA)
         AmbientSlotStartA(this);
     else
-        UpdateParams(r->m_e0, r->m_e4);
+        UpdateParams(m_dopplerPitch, m_dopplerGain);
     UpdateVoice(level);
 }
 #pragma inline_depth()
 
-// The slot's own voice record (+0x10 voice, +0x14 flag, +0x16 volume step, +0x44 voice id).
-struct CSlotVoice { CVoice *voice; char flag; char pad15; char step; char pad07[0x34 - 0x07]; int id; };
-static __forceinline void DropSlotVoice(CSlotVoice *s)
+static __forceinline void DropSlotVoice(CAmbientVoice *s)
 {
-    CVoice *v = s->voice;
+    CVoice *v = s->m_voice;
     if (v) {
         if (v->IsPlaying()) {
-            v = s->voice;
-            if (v->m_id == s->id)
+            v = s->m_voice;
+            if (v->m_id == s->m_voiceId)
                 v->Stop();
         }
-        s->voice = 0;
+        s->m_voice = 0;
     }
-    s->flag = 0;
-    s->id = 0;
-    s->step = 0x3C;
+    s->m_state = 0;
+    s->m_voiceId = 0;
+    s->m_timer = 0x3C;
 }
 
 // FUNCTION: 0x00147700
 void CAmbientSlot::Release()
 {
-    struct Raw { char pad00[0x44]; int m_44; char pad48[0xC0 - 0x48]; CSfxVoice *voiceA, *voiceB, *voiceC; char pad_cc[0x110 - 0xCC]; int m_110; char pad114[0x124 - 0x114]; char m_124; };
-    Raw *r = (Raw *)this;
-    ReleaseVoice(r->voiceA);
-    ReleaseVoice(r->voiceB);
-    ReleaseVoice(r->voiceC);
-    r->m_110 = -1;
-    m_isUsed = 0;
-    r->m_124 = 0;
-    DropSlotVoice((CSlotVoice *)&m_voice);
+    ReleaseVoice(*(CSfxVoice **)&m_voiceA);
+    ReleaseVoice(*(CSfxVoice **)&m_voiceB);
+    ReleaseVoice(*(CSfxVoice **)&m_hornVoice);
+    m_carId = -1;
+    m_driver = 0;
+    m_active = 0;
+    DropSlotVoice(&m_whoosh);
 }
-// Sound-manager floats (g_soundMgr +0x48B0..+0x4958): the ambient slot types' volume/rate tuning.
-#define SM_AMB(off) (*(float *)((char *)&g_soundMgr + (off)))
 
 // FUNCTION: 0x00147800 AssignAmbientSlot
-// Hands a traffic car to a free ambient slot. Randomises the slot's flags and rate and, by the car's type (+0x173 of
-// the driver), picks its tuning and bank sounds: every type drives by with one of "cartar01".."cartar05", and buses,
-// lorries and trains get a second sound. `m_114 = 0` must stay in front of the store to m_12c.
+// Hands a traffic car to a free ambient slot. Randomises the slot's flags and horn and, by the car's type, picks its
+// tuning and bank sounds: every type drives by with one of "cartar01".."cartar05", and buses, lorries and trains get a
+// second sound. `m_flags = 0` must stay in front of the store to m_racer.
 void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId, int racer)
 {
-    struct Raw
-    {
-        int m_00; char pad04[0xCC - 0x04]; CSound *soundCC; CSound *soundD0; char padD4[0xE8 - 0xD4];
-        float m_e8, m_ec, m_f0; char padF4[0x100 - 0xF4]; float m_100, m_104, m_108, m_10c;
-        int m_110; int m_114; char pad118[0x120 - 0x118]; int m_120; char m_124; char pad125[2];
-        bool m_127; unsigned char m_128, m_129; bool m_12a, m_12b; char m_12c;
-    };
-    Raw *r = (Raw *)slot;
     CgsID a, b;
     char name[16];
-    r->m_110 = carId;
-    r->m_124 = 1;
-    r->m_00 = (int)driver;
-    r->m_120 = *((signed char *)driver + 0x173);
-    ((CAmbientVoice *)&slot->m_voice)->Reset(r->m_120, racer);
+    slot->m_carId = carId;
+    slot->m_active = 1;
+    slot->m_driver = driver;
+    slot->m_kind = driver->m_type;
+    slot->m_whoosh.Reset(slot->m_kind, racer);
     sprintf(name, "cartar0%i", rand() % 5 + 1);
-    r->m_114 = 0;
-    r->m_12c = (char)racer;
-    unsigned rate = g_trafficSoundRandom.Int() % 10;
-    r->m_127 = false;
-    r->m_128 = (unsigned char)rate;
+    slot->m_flags = 0;
+    slot->m_racer = (char)racer;
+    unsigned pattern = g_trafficSoundRandom.Int() % 10;
+    slot->m_hornStep = 0;
+    slot->m_hornPattern = (unsigned char)pattern;
     if ((g_trafficSoundRandom.Int() & 1) == 0)
-        r->m_114 |= 0x20;
+        slot->m_flags |= AMBIENT_HORN_PATTERN;
     if (g_trafficSoundRandom.Int() % 100 < 60)
-        r->m_114 |= 0x10;
-    r->m_114 |= 8;
-    r->m_12b = false;
-    r->m_12a = false;
-    r->m_ec = (float)(unsigned)g_trafficSoundRandom.Int() * g_breakerRandScale;
-    r->m_ec = r->m_ec * SM_AMB(0x4950) * 2.0f + (1.0f - SM_AMB(0x4950));
-    r->m_f0 = (float)(unsigned)g_trafficSoundRandom.Int() * g_breakerRandScale + 0.5f;
-    r->m_f0 = r->m_f0 * SM_AMB(0x4948);
-    switch (r->m_120) {
-    case 5:
-        r->m_100 = SM_AMB(0x48C0);
-        r->m_104 = SM_AMB(0x48B0);
-        r->m_10c = SM_AMB(0x48D4);
-        r->m_108 = SM_AMB(0x48D0);
+        slot->m_flags |= AMBIENT_HORN_STEADY;
+    slot->m_flags |= AMBIENT_HORN;
+    slot->m_hornOffFrames = 0;
+    slot->m_hornOnFrames = 0;
+    slot->m_hornPitch = (float)(unsigned)g_trafficSoundRandom.Int() * g_breakerRandScale;
+    slot->m_hornPitch = slot->m_hornPitch * g_ambientAudio.m_hornPitchVariance * 2.0f + (1.0f - g_ambientAudio.m_hornPitchVariance);
+    slot->m_speedOfSound = (float)(unsigned)g_trafficSoundRandom.Int() * g_breakerRandScale + 0.5f;
+    slot->m_speedOfSound = slot->m_speedOfSound * g_ambientAudio.m_hornSpeedOfSound;
+    switch (slot->m_kind) {
+    case TRAFFIC_SOUND_BUS:
+        slot->m_pitchA = g_ambientAudio.m_busPitch;
+        slot->m_gainA = g_ambientAudio.m_busVolume;
+        slot->m_gainB = g_ambientAudio.m_busEngineVolume;
+        slot->m_pitchB = g_ambientAudio.m_busEnginePitch;
         a = CgsIDFromString("buseng01");
-        r->soundD0 = g_soundMgr.m_banks.FindSound(&a, 0);
+        slot->m_soundB = g_soundMgr.m_banks.FindSound(&a, 0);
         b = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&b, 0);
-        r->m_e8 = SM_AMB(0x4958);
+        slot->m_soundA = g_soundMgr.m_banks.FindSound(&b, 0);
+        slot->m_hornVolume = g_ambientAudio.m_truckHornVolume;
         return;
-    case 2:
-    case 3:
-        r->m_100 = SM_AMB(0x48C8);
-        r->m_104 = SM_AMB(0x48B8);
-        r->soundD0 = 0;
+    case TRAFFIC_SOUND_VAN_A:
+    case TRAFFIC_SOUND_VAN_B:
+        slot->m_pitchA = g_ambientAudio.m_vanPitch;
+        slot->m_gainA = g_ambientAudio.m_vanVolume;
+        slot->m_soundB = 0;
         a = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&a, 0);
-        r->m_e8 = SM_AMB(0x48BC);
+        slot->m_soundA = g_soundMgr.m_banks.FindSound(&a, 0);
+        slot->m_hornVolume = g_ambientAudio.m_carVolume;        // (not m_carHornVolume, which nothing reads)
         return;
-    case 4:
-        r->m_100 = SM_AMB(0x48C4);
-        r->m_104 = SM_AMB(0x48B4);
-        r->m_10c = SM_AMB(0x48DC);
-        r->m_108 = SM_AMB(0x48D8);
+    case TRAFFIC_SOUND_LORRY:
+        slot->m_pitchA = g_ambientAudio.m_lorryPitch;
+        slot->m_gainA = g_ambientAudio.m_lorryVolume;
+        slot->m_gainB = g_ambientAudio.m_lorryEngineVolume;
+        slot->m_pitchB = g_ambientAudio.m_lorryEnginePitch;
         a = CgsIDFromString("trkeng01");
-        r->soundD0 = g_soundMgr.m_banks.FindSound(&a, 0);
+        slot->m_soundB = g_soundMgr.m_banks.FindSound(&a, 0);
         b = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&b, 0);
-        r->m_e8 = SM_AMB(0x4958);
+        slot->m_soundA = g_soundMgr.m_banks.FindSound(&b, 0);
+        slot->m_hornVolume = g_ambientAudio.m_truckHornVolume;
         return;
-    case 1:
-        r->m_100 = SM_AMB(0x48CC);
-        r->m_104 = SM_AMB(0x48BC);
-        r->soundD0 = 0;
+    case TRAFFIC_SOUND_CAR:
+        slot->m_pitchA = g_ambientAudio.m_carPitch;
+        slot->m_gainA = g_ambientAudio.m_carVolume;
+        slot->m_soundB = 0;
         a = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&a, 0);
-        r->m_e8 = SM_AMB(0x48BC);
+        slot->m_soundA = g_soundMgr.m_banks.FindSound(&a, 0);
+        slot->m_hornVolume = g_ambientAudio.m_carVolume;
         return;
     case 11:
-        r->m_114 &= ~8;
-        r->m_100 = SM_AMB(0x48C4);
-        r->m_104 = SM_AMB(0x48B4);
-        r->soundD0 = 0;
+        slot->m_flags &= ~AMBIENT_HORN;
+        slot->m_pitchA = g_ambientAudio.m_lorryPitch;
+        slot->m_gainA = g_ambientAudio.m_lorryVolume;
+        slot->m_soundB = 0;
         a = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&a, 0);
-        r->m_e8 = 0.0f;
+        slot->m_soundA = g_soundMgr.m_banks.FindSound(&a, 0);
+        slot->m_hornVolume = 0.0f;
         return;
-    case 7:
-        r->m_100 = 1.0f;
-        r->m_104 = g_ambSqueakBaseVolume;
-        r->m_10c = g_ambRailsVolume;
-        r->m_108 = 1.0f;
-        r->soundD0 = g_soundMgr.m_banks.FindSound(&kTrainSound, 0);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&kTrainSqueakSound, 0);
-        r->m_129 = (unsigned char)(g_trafficSoundRandom.Int() % g_ambSqueakGap);
-        r->m_114 &= ~7;
+    case TRAFFIC_SOUND_TRAIN:
+        slot->m_pitchA = 1.0f;
+        slot->m_gainA = g_ambSqueakBaseVolume;
+        slot->m_gainB = g_ambRailsVolume;
+        slot->m_pitchB = 1.0f;
+        slot->m_soundB = g_soundMgr.m_banks.FindSound(&kTrainSound, 0);
+        slot->m_soundA = g_soundMgr.m_banks.FindSound(&kTrainSqueakSound, 0);
+        slot->m_squeakFrames = (unsigned char)(g_trafficSoundRandom.Int() % g_ambSqueakGap);
+        slot->m_flags &= ~7;
         if (g_activeAmbientSlots % 3 == 0)
-            r->m_114 |= 7;
+            slot->m_flags |= 7;                 // AMBIENT_PITCH_RISES, 2 (nothing reads it), AMBIENT_SQUEAKS
         g_activeAmbientSlots++;
-        r->m_e8 = 0.0f;
+        slot->m_hornVolume = 0.0f;
         return;
     case 8:
     case 9:
-        r->m_100 = SM_AMB(0x48CC);
-        r->m_104 = 0.0f;
-        r->soundD0 = 0;
+        slot->m_pitchA = g_ambientAudio.m_carPitch;
+        slot->m_gainA = 0.0f;
+        slot->m_soundB = 0;
         a = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&a, 0);
-        r->m_e8 = 0.0f;
+        slot->m_soundA = g_soundMgr.m_banks.FindSound(&a, 0);
+        slot->m_hornVolume = 0.0f;
         return;
     case 6:
     case 10:
@@ -1403,21 +1218,19 @@ void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId,
 }
 
 // FUNCTION: 0x00147ce0
-// Frees the slot. The voice must be dropped through the CSlotVoice pointer: through `this` it is loaded too early.
+// Frees the slot. The voice must be dropped through a pointer to m_whoosh: through `this` it is loaded too early.
 void CAmbientSlot::Retire()
 {
-    struct Raw { char pad00[0x44]; int m_44; char pad48[0xC0 - 0x48]; CSfxVoice *voiceA, *voiceB, *voiceC; char pad_cc[0x110 - 0xCC]; int m_110; char pad114[0x120 - 0x114]; int m_120; char m_124; char pad125[0x12C - 0x125]; char m_12c; };
-    Raw *r = (Raw *)this;
-    ReleaseVoice(r->voiceA);
-    ReleaseVoice(r->voiceB);
-    ReleaseVoice(r->voiceC);
-    if (r->m_120 == 7)
+    ReleaseVoice(*(CSfxVoice **)&m_voiceA);
+    ReleaseVoice(*(CSfxVoice **)&m_voiceB);
+    ReleaseVoice(*(CSfxVoice **)&m_hornVoice);
+    if (m_kind == TRAFFIC_SOUND_TRAIN)
         g_activeAmbientSlots--;
-    r->m_12c = -1;
-    r->m_110 = -1;
-    r->m_124 = 0;
-    m_isUsed = 0;
-    DropSlotVoice((CSlotVoice *)&m_voice);
+    m_racer = -1;
+    m_carId = -1;
+    m_active = 0;
+    m_driver = 0;
+    DropSlotVoice(&m_whoosh);
 }
 
 // Must stay a wrapper without vectors: called straight from UpdateVoice, AmbientSlotUpdate and FindSound get other registers.
@@ -1429,143 +1242,129 @@ static __forceinline void AmbSlotUpdateCall(void *voice, float param, const CVec
 // FUNCTION: 0x00147df0
 void CAmbientSlot::UpdateVoice(float param)
 {
-    struct Mat { char pad00[0x20]; CVec4 c20; CVec4 c30; };
-    struct Car { char pad00[0xB0]; CVec4 velocity; char pad_c0[0x204 - 0xC0]; Mat * mat; };
-    struct Raw { char * owner; char pad04[0xAC]; char pad_b0[0x4C]; int arg; char pad100[0x12C - 0x100]; signed char carIndex; };
     // The nested scopes and the reuse of `speed` must stay: they decide the order of the copies.
     {
-        Raw *r = (Raw *)this;
-        Car *car = (Car *)g_slotCars[r->carIndex].car;
+        CSlotCar *car = g_slotCars[m_racer].car;
         CVec4 b;
-        Mat *mat = car->mat;
+        CMatrix *mat = car->matrix;
         {
             float speed = g_k38994C * car->velocity.w;
-            CVec4 a = mat->c30;
+            CVec4 a = mat->row[3];
             if (1.0f > speed)
-                b = mat->c20;
+                b = mat->row[2];
             else
                 b = car->velocity;
             {
                 speed = param;
-                AmbSlotUpdateCall((char *)this + 0x10, speed, &a, &b, (char *)this + 0xB0, r->owner + 0x90, r->arg);
+                AmbSlotUpdateCall(&m_whoosh, speed, &a, &b, &m_pos, &m_driver->m_matrix.row[2], *(int *)&m_closingSpeed);
             }
         }
     }
 }
 
 // FUNCTION: 0x00147ea0
-// Starts the slot's first looped voice (+0xC0). Must be CONV_STACK_ASM: CONV_STACK takes the address of `slot`,
+// Starts the slot's first looped voice. Must be CONV_STACK_ASM: CONV_STACK takes the address of `slot`,
 // which keeps a store of the parameters' constructor that the game does not have.
 void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
 {
-    struct Raw { char pad00[0xC0]; CVoice *voiceA; CVoice *voiceB; char pad_c8[4]; CSound *soundA; CSound *soundB; char pad_d4[0x110 - 0xD4]; int m_110; char pad114[4]; int idA; int idB; };
     CONV_STACK_ASM(slot);
-    Raw *r = (Raw *)slot;
-    CSound *sound = r->soundA;
+    CSound *sound = slot->m_soundA;
     CSoundParams params;
     params.m_sound = sound;
     params.m_looped = true;
     params.m_priority = 8;
     if (g_crashSceneActive)
         params.m_maxDistance = g_k3A2808;
-    params.m_voice = r->m_110 * 100 % 0xFD2;
+    params.m_voice = slot->m_carId * 100 % 0xFD2;
     CVoice *v = g_soundMgr.m_player.Play(&params);
-    r->voiceA = v;
+    slot->m_voiceA = v;
     if (v)
-        r->idA = v->m_id;
+        slot->m_voiceAId = v->m_id;
 }
 
 // FUNCTION: 0x00147f90
-// Starts the slot's second looped voice (+0xC4). CONV_STACK_ASM for the same reason as in AmbientSlotStartA.
+// Starts the slot's second looped voice. CONV_STACK_ASM for the same reason as in AmbientSlotStartA.
 void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
 {
-    struct Raw { char pad00[0xC0]; CVoice *voiceA; CVoice *voiceB; char pad_c8[4]; CSound *soundA; CSound *soundB; char pad_d4[0x110 - 0xD4]; int m_110; char pad114[4]; int idA; int idB; };
     CONV_STACK_ASM(slot);
-    Raw *r = (Raw *)slot;
-    CSound *sound = r->soundB;
+    CSound *sound = slot->m_soundB;
     CSoundParams params;
     params.m_sound = sound;
     params.m_priority = 8;
     params.m_looped = true;
     if (g_crashSceneActive)
         params.m_maxDistance = g_k3A2808;
-    params.m_voice = r->m_110 * 100 % 0xF6E;
+    params.m_voice = slot->m_carId * 100 % 0xF6E;
     CVoice *v = g_soundMgr.m_player.Play(&params);
-    r->voiceB = v;
+    slot->m_voiceB = v;
     if (v)
-        r->idB = v->m_id;
+        slot->m_voiceBId = v->m_id;
 }
 
 // FUNCTION: 0x00148080
-// Starts the horn of an ambient slot (kinds 1-3 the high horn, 4-5 the low one). NextHornSoundId and FindSound must be
-// called in each arm of the switch.
+// Starts the horn of an ambient slot (cars and vans the high horn, lorries and buses the low one), at most two at a
+// time. NextHornSoundId and FindSound must be called in each arm of the switch.
 void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
 {
-    struct Raw { char pad00[0xB0]; CVec3f pos; char padbc[0xC8 - 0xBC]; CVoice *voice; char padcc[0xD4 - 0xCC]; CSound *sound; float m_d8; char paddc[0xE8 - 0xDC]; float m_e8; char padec[0x114 - 0xEC]; unsigned char flags; char pad115[0x120 - 0x115]; int kind; };
     CONV_STACK_ASM(slot);    // not CONV_STACK, as in AmbientSlotStartA
-    Raw *r = (Raw *)slot;
-    if (!(r->flags & 8))
+    if (!(slot->m_flags & AMBIENT_HORN))
         return;
-    if (r->m_e8 == 0.0f)
+    if (slot->m_hornVolume == 0.0f)
         return;
-    if (*(int *)&g_soundMgr.m_pad47A0[0x1D4] >= 2)
+    if (g_ambientAudio.m_numHorns >= 2)
         return;
     CgsID id;
-    switch (r->kind) {
-    case 4:
-    case 5:
-        id = NextHornSoundId(false, (CHornState *)&g_soundMgr.m_pad47A0[0x100]);
-        r->sound = g_soundMgr.m_banks.FindSound(&id, 0);
+    switch (slot->m_kind) {
+    case TRAFFIC_SOUND_LORRY:
+    case TRAFFIC_SOUND_BUS:
+        id = NextHornSoundId(false, &g_ambientAudio);
+        slot->m_hornSound = g_soundMgr.m_banks.FindSound(&id, 0);
         break;
-    case 1:
-    case 2:
-    case 3:
-        id = NextHornSoundId(true, (CHornState *)&g_soundMgr.m_pad47A0[0x100]);
-        r->sound = g_soundMgr.m_banks.FindSound(&id, 0);
+    case TRAFFIC_SOUND_CAR:
+    case TRAFFIC_SOUND_VAN_A:
+    case TRAFFIC_SOUND_VAN_B:
+        id = NextHornSoundId(true, &g_ambientAudio);
+        slot->m_hornSound = g_soundMgr.m_banks.FindSound(&id, 0);
         break;
     default:
         return;
     }
     CgsSoundParams params;
-    params.m_maxDistance = *(float *)&g_soundMgr.m_pad47A0[0x1AC];
-    params.m_sound = r->sound;
+    params.m_maxDistance = g_ambientAudio.m_hornMaxDistance;
+    params.m_sound = slot->m_hornSound;
     params.m_volume = 0.0f;
-    params.m_x = r->pos.x;
-    params.m_y = r->pos.y;
-    params.m_z = r->pos.z;
+    params.m_x = slot->m_pos.x;
+    params.m_y = slot->m_pos.y;
+    params.m_z = slot->m_pos.z;
     params.m_looped = true;
     params.m_priority = 9;
-    r->m_d8 = 0.0f;
-    r->voice = g_soundMgr.m_player.Play(&params);
+    slot->m_hornLevel = 0.0f;
+    slot->m_hornVoice = g_soundMgr.m_player.Play(&params);
 }
 
 // FUNCTION: 0x001481a0
-// Doppler-shifts the horn (voice at +0xC8): the pitch follows the closing speed between the listener
-// (its velocity) and the owner (+0x00, velocity +0x90 scaled by its speed), along the line from the
-// listener to the slot; volume is the slot's +0xE8 times `level`. Only for slots with flag 8 (+0x114)
-// that have a sound.
+// Doppler-shifts the horn: the pitch follows the closing speed between the listener (its velocity) and the traffic car
+// (its direction times its speed), along the line from the listener to the slot. Only for slots with AMBIENT_HORN that
+// have a sound.
 void CAmbientSlot::UpdateParamsC(float level)
 {
-    struct Owner { char pad00[0x90]; CVec4 m_vel; char padA0[0xC4 - 0xA0]; float m_speed; };
-    struct Raw { Owner *owner; char pad04[0xAC]; CVec4 pos; char padC0[8]; CVoice *voice; char padCC[8]; CSound *sound; char padD4[0xE8 - 0xD8]; float volume; float rate; float soundSpeed; char padF4[0x114 - 0xF4]; unsigned char flags; };
-    Raw *r = (Raw *)this;
-    if (r->flags & 8) {
+    if (m_flags & AMBIENT_HORN) {
         CSoundParams params;
-        const CVec4 &pos = r->pos;
+        const CVec4 &pos = m_pos;
         params.m_x = pos.x;
         params.m_y = pos.y;
         params.m_z = pos.z;
-        params.m_maxDistance = *(float *)&g_soundMgr.m_pad47A0[0x1AC];
-        if (r->sound) {
-            Owner *owner = r->owner;
+        params.m_maxDistance = g_ambientAudio.m_hornMaxDistance;
+        if (m_hornSound) {
+            CB3TrafficVehicle *owner = m_driver;
             float speed = owner->m_speed;
-            CListenerRef *listener = ((CListenerSet *)((char *)&g_soundMgr + 0x520))->Find(&r->pos.x);
-            CVec3f t = *(const CVec3f *)((char *)listener->m_data + 0x30);
+            CListenerRef *listener = g_soundMgr.m_listeners.Find(&m_pos.x);
+            CVec3f t = listener->m_data->m_pos;
             CVec4 lp;
             lp.x = t.x;
             lp.y = t.y;
             lp.z = t.z;
-            t = *(const CVec3f *)((char *)listener->m_data + 0x3C);
+            t = listener->m_data->m_velocity;
             CVec4 lv;
             lv.x = t.x;
             lv.y = t.y;
@@ -1574,35 +1373,33 @@ void CAmbientSlot::UpdateParamsC(float level)
             dir.v = _mm_sub_ps(pos.v, lp.v);
             dir.Normalise();
             CVec4 rel;
-            rel.v = _mm_sub_ps(lv.v, _mm_mul_ps(owner->m_vel.v, _mm_load1_ps(&speed)));
+            rel.v = _mm_sub_ps(lv.v, _mm_mul_ps(owner->m_matrix.row[2].v, _mm_load1_ps(&speed)));
             float closing = dir.Dot(rel);
-            params.m_frequency = (float)r->sound->m_data->m_sampleRate * (r->soundSpeed / (r->soundSpeed - closing)) * r->rate;
+            params.m_frequency = (float)m_hornSound->m_data->m_sampleRate * (m_speedOfSound / (m_speedOfSound - closing)) * m_hornPitch;
             params.m_vx = t.x;
             params.m_vy = t.y;
             params.m_vz = t.z;
-            params.m_volume = r->volume * level;
-            r->voice->SetParams(&params);
+            params.m_volume = m_hornVolume * level;
+            m_hornVoice->SetParams(&params);
         }
     }
 }
 
 // FUNCTION: 0x00148400
-// Gives the slot's first looped voice (+0xC0) its position, volume and pitch.
+// Gives the slot's first looped voice its position, volume and pitch.
 void CAmbientSlot::UpdateParams(float rateMul, float volMul)
 {
-    struct Raw { char pad00[0xB0]; CVec3f pos; char padbc[4]; CVoice *voice; char padc4[8]; CSound *sound; char padd0[0xF4 - 0xD0]; float volume; char padf8[0x100 - 0xF8]; float rate; };
-    Raw *r = (Raw *)this;
-    if (!r->sound)
+    if (!m_soundA)
         return;
     CSoundParams params;
-    params.m_x = r->pos.x;
-    params.m_y = r->pos.y;
-    params.m_z = r->pos.z;
-    params.m_volume = r->volume * volMul;
-    params.m_frequency = (float)r->sound->m_data->m_sampleRate * r->rate * rateMul;
+    params.m_x = m_pos.x;
+    params.m_y = m_pos.y;
+    params.m_z = m_pos.z;
+    params.m_volume = m_volumeA * volMul;
+    params.m_frequency = (float)m_soundA->m_data->m_sampleRate * m_pitchA * rateMul;
     if (g_crashSceneActive)
         params.m_maxDistance = g_k3A2808;
-    r->voice->SetParams(&params);
+    m_voiceA->SetParams(&params);
 }
 
 // FUNCTION: 0x00148520
@@ -1611,8 +1408,6 @@ void CAmbientSlot::UpdateParams(float rateMul, float volMul)
 void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volume, float maxDistance,
                              float minDistance, float rate, CVoice **out)
 {
-    struct SlotPos { char pad[0xB0]; CVec3f pos; };
-    struct ListenerVel { char pad[0x3C]; CVec3f vel; };
     CONV_STACK(car); CONV_STACK(volume); CONV_STACK(maxDistance); CONV_STACK(minDistance);
     CONV_STACK(rate); CONV_STACK(out);
     CONV_ALIGN16_OBJ();
@@ -1622,9 +1417,9 @@ void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volum
     }
     CSoundParams params;
     CONV_EXPOSE(params);
-    const CVec3f &pos = ((const SlotPos *)car)->pos;
-    CListenerRef *listener = ((CListenerSet *)((char *)&g_soundMgr + 0x520))->Find(&pos.x);
-    CVec3f vel = ((const ListenerVel *)listener->m_data)->vel;
+    const CVec4 &pos = car->m_pos;
+    CListenerRef *listener = g_soundMgr.m_listeners.Find(&pos.x);
+    CVec3f vel = listener->m_data->m_velocity;
     params.m_x = pos.x;
     params.m_y = pos.y;
     params.m_z = pos.z;
@@ -1648,16 +1443,14 @@ void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volum
 // voice.
 void CAmbientSlot::UpdateRailVoice(CSound *sound, float volume, float rate, CVoice *voice)
 {
-    struct SlotPos { char pad[0xB0]; CVec3f pos; };
-    struct ListenerVel { char pad[0x3C]; CVec3f vel; };
     CONV_ALIGN16_OBJ();
     CSoundParams params;
-    const CVec3f &pos = ((const SlotPos *)this)->pos;
+    const CVec4 &pos = m_pos;
     params.m_x = pos.x;
     params.m_y = pos.y;
     params.m_z = pos.z;
-    CListenerRef *listener = ((CListenerSet *)((char *)&g_soundMgr + 0x520))->Find(&pos.x);
-    CVec3f vel = ((const ListenerVel *)listener->m_data)->vel;
+    CListenerRef *listener = g_soundMgr.m_listeners.Find(&pos.x);
+    CVec3f vel = listener->m_data->m_velocity;
     params.m_vx = vel.x;
     params.m_vy = vel.y;
     params.m_vz = vel.z;
@@ -1670,79 +1463,55 @@ void CAmbientSlot::UpdateRailVoice(CSound *sound, float volume, float rate, CVoi
 }
 
 // FUNCTION: 0x00148820
-// Re-applies position, volume and pitch to the slot's second looped voice (+0xC4): the volume follows
-// `level`, the pitch follows the owner's speed (+0xC4, clamped to 0..1).
+// Re-applies position, volume and pitch to the slot's second looped voice: the volume follows
+// `level`, the pitch follows the traffic car's speed (clamped to 0..1).
 void CAmbientSlot::UpdateParamsB(float level)
 {
-    struct Owner { char pad00[0xC4]; float speed; };
-    struct Raw { Owner *owner; char pad04[0xAC]; CVec3f pos; char padbc[8]; CVoice *voice; char padc8[8]; CSound *sound; char padd0[0xF8 - 0xD4]; float volume; char padfc[0x108 - 0xFC]; float rate; };
-    Raw *r = (Raw *)this;
     CSoundParams params;
-    params.m_x = r->pos.x;
-    params.m_y = r->pos.y;
-    params.m_z = r->pos.z;
-    float t = ClampF(r->owner->speed * g_k3A69C4, 0.0f, 1.0f);
-    params.m_volume = r->volume * level;
+    params.m_x = m_pos.x;
+    params.m_y = m_pos.y;
+    params.m_z = m_pos.z;
+    float t = ClampF(m_driver->m_speed * g_k3A69C4, 0.0f, 1.0f);
+    params.m_volume = m_volumeB * level;
     if (params.m_volume < g_k3A69B4)
         params.m_volume = g_k3A69B4;
-    params.m_frequency = r->rate * t;
+    params.m_frequency = m_pitchB * t;
     if (params.m_frequency < 0.5f)
         params.m_frequency = 0.5f;
-    params.m_frequency = (float)r->sound->m_data->m_sampleRate * params.m_frequency;
+    params.m_frequency = (float)m_soundB->m_data->m_sampleRate * params.m_frequency;
     if (g_game.IsCrashMode())
         params.m_maxDistance = g_k3A2808;
-    r->voice->SetParams(&params);
+    m_voiceB->SetParams(&params);
 }
 
 
 // FUNCTION: 0x001489b0
-// Doppler/distance response of an ambient slot's traffic car: derives the closing speed (+0xFC)
-// between the listener car and the traffic car along their line, then feeds the slot's curve (+0x50):
+// Doppler/distance response of an ambient slot's traffic car: derives the closing speed
+// between the listener car and the traffic car along their line, then feeds the slot's curve:
 // *pitchOut = EvalPitch(closing speed, distance), *gainOut = Eval(|distance|, |speed in mph|).
-// `dist` must be read back from m_dc after the speed.
+// `dist` must be read back from m_distance after the speed.
 void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGain)
 {
-    struct Driver { char pad00[0x90]; CVec4 m_at; CVec4 m_pos; char pad0b0[0xBC - 0xB0]; float m_bc; char pad0c0[4]; float m_speed; char pad0c8[0x177 - 0xC8]; unsigned char m_index; };
-    struct Car { char pad00[0xB0]; CVec4 m_velocity; char pad0c0[0x204 - 0xC0]; char *m_204; };
-    struct Raw
-    {
-        Driver *m_driver;
-        char    pad04[0x4C];
-        CSoundCurve m_curve;            // +0x50
-        char    pad7c[0xDC - 0x7C];
-        float   m_dc;                   // +0xDC distance to the car
-        char    padE0[0xF4 - 0xE0];
-        float   m_f4;                   // +0xF4
-        float   m_f8;                   // +0xF8
-        float   m_fc;                   // +0xFC closing speed
-        char    pad100[4];
-        float   m_104;                  // +0x104
-        char    pad108[4];
-        float   m_10c;                  // +0x10C
-        char    pad110[0x12C - 0x110];
-        signed char m_slot;             // +0x12C
-    };
-    Raw *r = (Raw *)this;
-    unsigned index = r->m_driver->m_index;
-    CSlotCar *car = g_slotCars[r->m_slot].car;
-    ClampF(r->m_driver->m_speed * 0.025f, 0.0f, 1.0f);
-    float k = ClampF(r->m_driver->m_speed * 0.025f, 0.0f, 1.0f);
-    r->m_f4 = r->m_104 * k;
-    r->m_f8 = r->m_10c * k;
-    r->m_dc = g_trafficRacerDist[r->m_slot][index];
-    Driver *drv = r->m_driver;
+    unsigned index = m_driver->m_index;
+    CSlotCar *car = g_slotCars[m_racer].car;
+    ClampF(m_driver->m_speed * 0.025f, 0.0f, 1.0f);
+    float k = ClampF(m_driver->m_speed * 0.025f, 0.0f, 1.0f);
+    m_volumeA = m_gainA * k;
+    m_volumeB = m_gainB * k;
+    m_distance = g_trafficRacerDist[m_racer][index];
+    CB3TrafficVehicle *drv = m_driver;
     float spd = drv->m_speed;
-    float dist = r->m_dc;
-    CVec4 pos = *(CVec4 *)(((Car *)car)->m_204 + 0x30);
+    float dist = m_distance;
+    CVec4 pos = car->matrix->row[3];
     CVec4 dir;
-    dir.v = _mm_div_ps(_mm_sub_ps(pos.v, drv->m_pos.v), _mm_load1_ps(&dist));
+    dir.v = _mm_div_ps(_mm_sub_ps(pos.v, drv->m_matrix.row[3].v), _mm_load1_ps(&dist));
     CVec4 velocity;
-    velocity.v = _mm_mul_ps(drv->m_at.v, _mm_load1_ps(&spd));
+    velocity.v = _mm_mul_ps(drv->m_matrix.row[2].v, _mm_load1_ps(&spd));
     float closing = car->velocity.Dot(dir) - velocity.Dot(dir);
-    r->m_fc = closing;
-    float d = r->m_dc;
-    float mph = *(float *)((char *)g_slotCars[r->m_slot].car + 0xBC) * 2.2369363f;
-    CSoundCurve *curve = &r->m_curve;
+    m_closingSpeed = closing;
+    float d = m_distance;
+    float mph = g_slotCars[m_racer].car->velocity.w * 2.2369363f;
+    CSoundCurve *curve = &m_curve;
     curve->m_level = curveGain;
     *pitchOut = curve->EvalPitch(closing, d);
     *gainOut = curve->Eval(Abs(d), Abs(mph));

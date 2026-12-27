@@ -60,42 +60,38 @@ struct CSlotTable
 // Hex digit to value (0x1CC230: c=AL, out=ECX).
 bool HexDigitValue(char c, unsigned char *out);
 
-// Bank slots of a sound bank list entry: {id, ?, loaded} x 12 bytes at +0xC, count at +0x14.
+// A piece of audio memory that holds one sound bank.
 struct CBankSlot
 {
-    int           m_handle;             // +0x00 (Unmark finds a slot by it)
-    int           m_id;                 // +0x04 (Mark finds a slot by it)
+    int           m_address;            // +0x00 (Unmark finds a slot by it)
+    int           m_size;               // +0x04 (Mark finds a slot by it)
     bool          m_loaded;
     char          m_pad[3];
 };
 
+struct SBankFree;
+struct SBankNode;
+
+// The inside of CSoundMgr::m_banks: the same object as audio/soundparams.h's CSoundBankList.
 struct CBankSlots
 {
-    char       m_pad00[0xC];
+    void      *m_loader;                // +0x00 RenderWare Audio's object that loads the banks
+    char       m_pad04[4];
+    int        m_base;                  // +0x08 where the slots begin in audio memory
     CBankSlot *m_slots;                 // +0x0C
-    char       m_pad10[4];
+    int        m_poolSize;              // +0x10 bytes
     int        m_count;                 // +0x14
-    void Unmark(int id);                // 0x001C9ED0 (this=ECX, id=EDI)
-    int  Mark(int id);                  // 0x001C9E90 (this=ESI, id=EDI)
-    bool Layout(int base);              // 0x001C9C30 (this=ECX, base on the stack, ret 4); +8 = base offset
+    void      *m_poolMemory;            // +0x18
+    char       m_pool[0x30 - 0x1C];     // +0x1C CPool of SBankNode
+    SBankFree *m_free;                  // +0x30 &m_pool
+    SBankNode *m_used;                  // +0x34 the loaded banks
+    void      *m_effects;               // +0x38
+    void Unmark(int address);           // 0x001C9ED0 (this=ECX, address=EDI)
+    int  Mark(int size);                // 0x001C9E90 (this=ESI, size=EDI)
+    bool Layout(int base);              // 0x001C9C30 (this=ECX, base on the stack, ret 4)
 };
+typedef char CheckSize_CBankSlots[sizeof(CBankSlots) == 0x3C ? 1 : -1];
 
-// Listener set at g_soundMgr+0x520 (0x1CA1E0).
-struct CAudioListener
-{
-    virtual void Slot0();
-    virtual void Init(int index);       // slot 1
-};
-
-struct CListenerSet
-{
-    CAudioListener *m_listeners[2];          // +0x00
-    unsigned   m_count;                 // +0x08
-    // 0x001CA1E0 (this=EBX, count=EDI).
-    bool SetCount(unsigned count);
-    void Release();                     // 0x001CA220 (this=EBX); +0x10 = a last handle
-    struct CListenerRef *Find(const float *pos);   // 0x001CA270 (pos=ECX, this=EDX): the listener nearest to pos
-};
 
 
 // ---- the slots of CSoundPlayer ----
@@ -200,10 +196,10 @@ extern "C" void Rw1F9350(int handle, int arg);                   // 0x001F9350
 
 // The listener as CListenerSet::Find (0x001CA270) returns it; used by CSoundPlayer::Play (0x1CD8D0).
 #include "audio/soundparams.h"
-struct CListenerData { char pad00[0x30]; CVec3f m_pos; };           // +0x30 listener position
 struct CListenerRef
 {
-    char pad00[8];
+    char  pad00[4];
+    float m_lastTime;                                               // +0x04 of the last Update
     CListenerData *m_data;                                          // +0x08
     void SetUp(const CVec3f *up);                                   // 0x001CA080 (this=ECX, up=EAX)
     void SetFront(const CVec3f *front);                             // 0x001CA130 (this=ECX, front=EAX)
@@ -304,7 +300,7 @@ void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg);   // 0x001CC2C0
 
 
 // ---- starting the engine (InitEngine 0x1CA350) ----
-// RenderWare Audio's listener object (+0x64 gain, +0x70 flags).
+// RenderWare Audio's listener object (+0x64 gain, +0x70 flags). The same object as audio/listener.h's CSoundListener.
 struct SListenerObj
 {
     char     m_pad00[0x64];

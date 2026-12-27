@@ -87,106 +87,65 @@ extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 // Really a field (+0xC) of g_vehicleAudioMgr (audio/vehicleaudiomgr.h) that is not declared there yet.
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
-// CSfxPlayer with its gains as named members. TODO(header): merge into audio/sfxplayer.h (padding at +0x01, +0x14, +0x20..+0x5C there).
-// They must be real members: the compiler then knows that two of them never overlap.
-struct CSfxPlayerGains
-{
-    char  m_enabled;            // +0x00
-    char  m_01;                 // +0x01
-    char  pad02[2];
-    int   m_voice;              // +0x04
-    int   m_testVoiceA;         // +0x08
-    int   m_testVoiceB;         // +0x0C
-    int   m_10;                 // +0x10
-    int   m_14;                 // +0x14
-    int   m_18;                 // +0x18
-    float m_testLevel;          // +0x1C
-    float m_popup;              // +0x20 "Popup Message Volume" and so on: the names of Sound/HUD.cfg
-    float m_position;           // +0x24
-    float m_lap;                // +0x28
-    float m_touch;              // +0x2C
-    float m_slam;               // +0x30
-    float m_slammed;            // +0x34
-    float m_takenDown;          // +0x38
-    float m_takenOut;           // +0x3C
-    float m_crashEscape;        // +0x40
-    float m_crashBonus;         // +0x44
-    int   m_testTimer;          // +0x48
-    int   m_4C;                 // +0x4C
-    int   m_cooldown;           // +0x50
-    int   m_54;                 // +0x54
-    float m_shunt3D;            // +0x58
-    float m_slam3D;             // +0x5C
-    int   m_lastTick;           // +0x60
-    int   m_tickCount;          // +0x64
-    char  m_paint2Delay;                 // +0x68
-    char  m_busy;               // +0x69
-    char  pad6A[0x78 - 0x6A];
-    int   m_bankA;              // +0x78
-    int   m_bankB;              // +0x7C
-};
-
 // FUNCTION: 0x0013fe10
 // Sets the message cue gains and registers them in the value database (Sound/HUD.cfg). The order of the stores must
 // stay.
 void CSfxPlayer::Init()
 {
-    CSfxPlayerGains *g = (CSfxPlayerGains *)this;
-    g->m_bankA = 0;
-    g->m_bankB = 0;
-    g->m_cooldown = 0;
-    g->m_54 = 0;
-    g->m_14 = 0;
-    g->m_testLevel = 1.0f;
-    g->m_shunt3D = 0.8f;
-    g->m_slam3D = 0.8f;
-    g->m_popup = 0.2f;
-    g->m_position = 0.8f;
-    g->m_lap = 0.8f;
-    g->m_touch = 0.8f;
-    g->m_slam = 0.8f;
-    g->m_slammed = 0.8f;
-    g->m_takenDown = 1.0f;
-    g->m_takenOut = 1.0f;
-    g->m_crashEscape = 1.0f;
-    g->m_crashBonus = 0.8f;
-    g->m_voice = 0;
-    g->m_testVoiceA = 0;
-    g->m_testVoiceB = 0;
-    g->m_01 = 0;
-    g->m_busy = 0;
-    g_valueDB->m_registry.RegisterFloat("Popup Message Volume", g_hudGroupGeneral, &g->m_popup, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Position Message Volume", g_hudGroupGeneral, &g->m_position, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Lap Message Volume", g_hudGroupGeneral, &g->m_lap, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Touch Message Volume", g_hudGroupGeneral, &g->m_touch, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Slam Message Volume", g_hudGroupGeneral, &g->m_slam, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Slammed Message Volume", g_hudGroupGeneral, &g->m_slammed, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Taken down Message Volume", g_hudGroupGeneral, &g->m_takenDown, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Taken out Message Volume", g_hudGroupGeneral, &g->m_takenOut, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Crash Escape Message Volume", g_hudGroupGeneral, &g->m_crashEscape, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Crash Bonus Message Volume", g_hudGroupGeneral, &g->m_crashBonus, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    m_channelA = 0;
+    m_channelB = 0;
+    m_cooldown = 0;
+    m_shuntCooldown = 0;
+    m_14 = 0;
+    m_testLevel = 1.0f;
+    m_shunt3D = 0.8f;
+    m_slam3D = 0.8f;
+    m_popup = 0.2f;
+    m_position = 0.8f;
+    m_lap = 0.8f;
+    m_touch = 0.8f;
+    m_slam = 0.8f;
+    m_slammed = 0.8f;
+    m_takenDown = 1.0f;
+    m_takenOut = 1.0f;
+    m_crashEscape = 1.0f;
+    m_crashBonus = 0.8f;
+    m_voice = 0;
+    m_testVoiceA = 0;
+    m_testVoiceB = 0;
+    m_01 = 0;
+    m_busy = 0;
+    g_valueDB->m_registry.RegisterFloat("Popup Message Volume", g_hudGroupGeneral, &m_popup, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Position Message Volume", g_hudGroupGeneral, &m_position, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Lap Message Volume", g_hudGroupGeneral, &m_lap, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Touch Message Volume", g_hudGroupGeneral, &m_touch, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Slam Message Volume", g_hudGroupGeneral, &m_slam, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Slammed Message Volume", g_hudGroupGeneral, &m_slammed, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Taken down Message Volume", g_hudGroupGeneral, &m_takenDown, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Taken out Message Volume", g_hudGroupGeneral, &m_takenOut, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crash Escape Message Volume", g_hudGroupGeneral, &m_crashEscape, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crash Bonus Message Volume", g_hudGroupGeneral, &m_crashBonus, g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Lost Boost Segment Gain", g_hudGroupGeneral, &g_boostLossVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Gained Boost Segment Gain", g_hudGroupGeneral, &g_boostGainVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("3d Shunt Vol", g_hudGroupAggr, &g->m_shunt3D, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("3d Slam Vol", g_hudGroupAggr, &g->m_slam3D, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("3d Shunt Vol", g_hudGroupAggr, &m_shunt3D, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("3d Slam Vol", g_hudGroupAggr, &m_slam3D, g_hudCfg, 0.0f, 0.0f, 0, 0);
 }
 
 // FUNCTION: 0x00140110
 // The in-game bank (m_channelA) and the front-end bank (m_channelB) are never loaded together:
 // switching first releases the other one and fails, so the caller retries next frame.
-// TODO(header): +0x01, +0x14, +0x54, +0x6A, +0x6B, +0x70 and +0x74 are fields inside CSfxPlayer's pads.
 bool CSfxPlayer::LoadBanks(bool inGame)
 {
     m_enabled = inGame;
     m_busy = 0;
-    pad6A[0] = 0;
+    m_satNavDelay = 0;
     m_countBusy = 0;
-    pad6A[1] = 0;
+    m_6B = 0;
     m_lastTick = 999;
     m_tickCount = 0;
-    *(int *)pad14 = 0;
-    *(int *)(pad6D + (0x74 - 0x6D)) = 2;
-    pad01[0] = 0;
+    m_14 = 0;
+    m_timeMark = 2;
+    m_01 = 0;
     m_testLevel = 0.0f;
     m_voice = 0;
     m_testVoiceA = 0;
@@ -216,30 +175,27 @@ bool CSfxPlayer::LoadBanks(bool inGame)
         }
     }
     m_cooldown = 0;
-    *(int *)(pad54) = 0;
+    m_shuntCooldown = 0;
     m_verticalStarted = false;
     m_started = false;
     m_backStarted = false;
-    *(int *)(pad6D + (0x70 - 0x6D)) = -1;
+    m_lastPlayers = -1;
     return true;
 }
 
 #define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
 
-
-#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
-
 // FUNCTION: 0x001401f0
 // Per-frame tick of the cue player: counts every cue's cooldown down, plays
-// the delayed cue when +0x68 runs out, ages the sound-test voices (stopping them at zero) and announces
+// the delayed cue when m_paint2Delay runs out, ages the sound-test voices (stopping them at zero) and announces
 // players joining or leaving a lobby (session 0x4D4008 with the menu-flow event sink in its state).
 void CSfxPlayer::Update()
 {
     g_rand4A1BE0.Int();
-    if (g_session && *(char **)((char *)g_session + 0x1B8) == g_onlineCrashRulesMode)
+    if (g_session && (char *)((CLink *)g_session)->mode == g_onlineCrashRulesMode)
         PlayCountdownTick10(g_raceState.racerPool[0].progress.startTimer - g_raceState.racerPool[0].progress.time);
     int &cooldownA = m_cooldown;
-    int &cooldownB = *(int *)pad54;         // +0x54
+    int &cooldownB = m_shuntCooldown;
     if (cooldownA)
         cooldownA--;
     if (cooldownB)
@@ -251,13 +207,13 @@ void CSfxPlayer::Update()
         if (!m_paint2Delay)
             SfxPlayInline(m_channelB, 0xA4F3B88DDAB40000ui64, 1.0f, 1.0f, false, 0.0f);
     }
-    if (pad6A[0])
-        pad6A[0]--;
-    if (pad6A[1])
-        pad6A[1]--;
+    if (m_satNavDelay)
+        m_satNavDelay--;
+    if (m_6B)
+        m_6B--;
     if (m_countBusy)
         m_countBusy--;
-    int &timer14 = *(int *)pad14;
+    int &timer14 = m_14;
     if (timer14)
         timer14--;
     if (m_testLevel < 1.0f)
@@ -286,9 +242,9 @@ void CSfxPlayer::Update()
     m_backStarted = false;
     if ((void *)g_session == (void *)&g_frontEnd && g_menuFlow.m_current) {
         struct Id { unsigned lo, hi; };
-        const Id id = *(const Id *)((char *)g_menuFlow.m_current + 8);
+        const Id id = *(const Id *)&g_menuFlow.m_current->m_id;
         if (id.lo == 0xF8506AFE && id.hi == 0x94414018) {
-            int &lastPlayers = *(int *)(pad6D + (0x70 - 0x6D));
+            int &lastPlayers = m_lastPlayers;
             if (lastPlayers != g_netSession.m_numPlayers) {
                 if (lastPlayers == -1) {
                     lastPlayers = g_netSession.m_numPlayers;
@@ -309,22 +265,22 @@ void CSfxPlayer::Update()
 }
 
 // FUNCTION: 0x00140480
-// The shunt sound of two cars, at the place of the contact: skipped while the previous one runs (+0x54) or when neither car is a
+// The shunt sound of two cars, at the place of the contact: skipped while the cooldown runs or when neither car is a
 // human player (racer kind 0); a human car's cue also ducks the engine sounds for a moment.
 void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS();
     CONV_STACK(other);
     bool human = false;
-    if (*(int *)((char *)this + 0x54) > 0)
+    if (m_shuntCooldown > 0)
         return;
-    if (*(int *)((char *)other->m_racer + 0x1920) != 0 && *(int *)((char *)car->m_racer + 0x1920) != 0)
+    if (other->m_racer->progress.kind != 0 && car->m_racer->progress.kind != 0)
         return;
-    if (*(int *)((char *)other->m_racer + 0x1920) == 0)
+    if (other->m_racer->progress.kind == 0)
         human = true;
     CSoundParams params;
     params.m_sound = FindBankSound((void *)m_channelA, &kShuntSound, 1);
-    params.m_volume = *(float *)((char *)this + 0x58);
+    params.m_volume = m_shunt3D;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     params.m_pos.x = pos.x;
     params.m_pos.y = pos.y;
@@ -334,10 +290,10 @@ void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
         g_engineDuckTime = g_worldTime + g_k387C04;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
-        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xBF;
-        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x84) = 0xFF;
+        voice->m_rwSound->m_priorityWeight = 0xBF;
+        voice->m_rwSound->m_priority = 0xFF;
     }
-    *(int *)((char *)this + 0x54) = 30;
+    m_shuntCooldown = 30;
 }
 
 // FUNCTION: 0x00140610
@@ -350,13 +306,13 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     bool human = false;
     if (m_cooldown > 0)
         return;
-    if (*(int *)((char *)other->m_racer + 0x1920) != 0 && *(int *)((char *)car->m_racer + 0x1920) != 0)
+    if (other->m_racer->progress.kind != 0 && car->m_racer->progress.kind != 0)
         return;
-    if (*(int *)((char *)other->m_racer + 0x1920) == 0)
+    if (other->m_racer->progress.kind == 0)
         human = true;
     CSoundParams params;
     params.m_sound = FindBankSound((void *)m_channelA, &kSlamSound, 1);
-    params.m_volume = *(float *)((char *)this + 0x5C);
+    params.m_volume = m_slam3D;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     g_engineDuckTime = g_worldTime + g_k387C04;
     params.m_pos.x = pos.x;
@@ -367,8 +323,8 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
         params.m_volume = params.m_volume * krQuietCueVolume;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
-        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xBF;
-        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x84) = 0xFF;
+        voice->m_rwSound->m_priorityWeight = 0xBF;
+        voice->m_rwSound->m_priority = 0xFF;
     }
     m_cooldown = 30;
 }
@@ -411,7 +367,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
                 level = 3;
             else if (award == 0xA6 || award == 0xA2)
                 level = 4;
-            if (g_session && g_game.Is370() && *(char **)((char *)g_session + 0x1B8) == g_onlineCrashRulesMode) {
+            if (g_session && g_game.Is370() && (char *)((CLink *)g_session)->mode == g_onlineCrashRulesMode) {
                 int *other = *(int **)((char *)&g_raceState.racerPool[0] + 0x1150);
                 d = *(int *)((char *)&g_raceState.racerPool[0] + 0x1138) - other[2];
                 if (d > 0) {
@@ -532,8 +488,8 @@ void CSfxPlayer::PlayTakedownHit(int level)
         pitch = 1.41421f;
         break;
     }
-    SfxPlayInline(m_channelA, 0xBCB1BCEECD400000ui64, TakedownVolume(), pitch, false, 0.0f);          // TDOWN
-    SfxPlayInline(m_channelA, 0xBCB1BCEECD400000ui64, TakedownVolume() * 0.5f, pitch, false, 0.0f);
+    SfxPlayInline(m_channelA, 0xBCB1BCEECD400000ui64, m_takenDown, pitch, false, 0.0f);          // TDOWN
+    SfxPlayInline(m_channelA, 0xBCB1BCEECD400000ui64, m_takenDown * 0.5f, pitch, false, 0.0f);
     g_engineDuckTime = g_worldTime + 0.5f;
 }
 
