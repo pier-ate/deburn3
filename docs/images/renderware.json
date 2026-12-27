@@ -1133,7 +1133,7 @@
 [2123728, 220, "audio/convert/rwaconvert.c", "GameCubeFromVAG", "MATCH"],
 [2123952, 1139, "audio/convert/rwaconvert.c", "VAGEncodeBlock", "MATCH"],
 [2125104, 325, "audio/convert/rwaconvert.c", "VAGEncode", "MATCH"],
-[2125440, 207, "audio/convert/rwaconvert.c", "VAGDecode", "NONMATCHING"],
+[2125440, 207, "audio/convert/rwaconvert.c", "VAGDecode", "MATCH"],
 [2125648, 164, "audio/convert/rwaconvert.c", "IMAEncodeSample", "MATCH"],
 [2125824, 123, "audio/convert/rwaconvert.c", "IMADecodeSample", "MATCH"],
 [2125952, 142, "audio/convert/rwaconvert.c", "ConvertVAGToGameCube", "MATCH"],

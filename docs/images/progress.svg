@@ -344,7 +344,7 @@
 <rect x="399" y="1344" width="104" height="6" fill="url(#p-MATCH)"/>
 <rect x="28" y="1380" width="510" height="222" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="283.0" y="1402.0" font-size="15" fill="#f0f6fc" font-weight="600" text-anchor="middle">RenderWare 3.6</text>
-<text x="283.0" y="1419.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">99.6% matched · 218 KB</text>
+<text x="283.0" y="1419.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">99.7% matched · 218 KB</text>
 <rect x="38.0" y="1430.0" width="177.2" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="39.0" y1="1452.0" x2="214.2" y2="1452.0" stroke="#30363d"/>
 <text x="126.6" y="1445.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Xbox driver <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
@@ -378,7 +378,7 @@
 <rect x="413" y="1526" width="55" height="6" fill="url(#p-MATCH)"/>
 <rect x="38.0" y="1548.0" width="259.5" height="44.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="39.0" y1="1570.0" x2="296.5" y2="1570.0" stroke="#30363d"/>
-<text x="167.8" y="1563.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio formats <tspan fill="#9aa3ad" font-weight="400" font-size="11">99%</tspan></text>
+<text x="167.8" y="1563.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio formats <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
 <rect x="119" y="1575" width="97" height="6" fill="url(#p-MATCH)"/>
 <rect x="305.5" y="1548.0" width="222.5" height="44.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="306.5" y1="1570.0" x2="527.0" y2="1570.0" stroke="#30363d"/>
