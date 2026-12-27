@@ -101,6 +101,7 @@ python tools/rwmatch.py baframe --show        # aligned diff of what differs
 python tools/rwmatch.py --find <file>         # where functions without an address occur in the game
 python tools/rwmatch.py --data <file>         # the file's variables: address, contents equal or not
 python tools/rwvary.py build/x/copy.c 0x1D8FA0 --show    # try {{one<|>another}} spellings of a copy
+python tools/rwperm.py src/renderware/<file>.c 0x1DD7F0 --time 150 --gen dp   # the source permuter; writes to build/rwperm/ only
 ```
 
 The comparison masks the four bytes of each relocation and then checks its target: a function or variable must be the one the game
@@ -185,8 +186,7 @@ evaluated first, so one expression gives another order (`0x1ED570`, `0x1EFDC0`).
 
 **A test that is made twice.** VC drops the second of two equal tests. In `WorldSyncCamera` (`0x1EFDC0`) the game tests the sign of one
 float twice. An int cast in the first and a union in the second keeps both, but the first then jumps past the second instead of to it
-(`0x1EFF58`, one byte); only a volatile read gave the game's bytes. Fifty forms were compared; the source marks it as the only matching
-form found.
+(`0x1EFF58`, one byte). With a constant local in the second test (`(sign < 0) != no`) the jump is the game's, without volatile (rw3a).
 
 **DIFF with `0 rows` in `--show`** was such a jump: the same instruction with another target. Compare the bytes.
 
@@ -282,6 +282,85 @@ around the callee alone makes the caller match. That proves the caller's code; i
 `tools/rwbatch.py` tries thousands of spellings of one function in one object file, some milliseconds each. It needs stand-ins for the
 callees, so check every find with `rwmatch.py`.
 
+## Rules from the formats and pipelines (rw2d)
+
+`xbconvrt xbtexdic native xbvtxfmt xbpixelshader xblights xbpipe xbrender nodeXBox*`, all written from the disassembly. 90 of 100 functions
+match; the note above each open one says what is left.
+
+**A dead parameter's stack place.** A spilled variable takes the place of a parameter that is not read any more. So its place says which came
+first: `0x1F4710` keeps `flags` in a new slot only when `flags = geometry->flags;` stands in front of the last use of `self`
+(`data = self->privateData;`). With the two exchanged, `flags` gets the slot of `self`. Seven rows, solved by one line's place.
+
+**More about brackets**
+- `(start->x * startScale) + end->x * endScale`, only the first product in brackets, loads and multiplies the first term first
+  (`0x1F1E00`). Bare, or with both in brackets, the second term comes first in two of three lines.
+- Brackets around the whole argument of an inline function count as well: `f(&r, (z*z + (x*x + y*y)))` against `f(&r, z*z + (x*x + y*y))`
+  moved instructions 200 bytes behind the call (`0x1F25A0`, `0x1F2B00`).
+- For three vectors in a row (length, cross product, length) try the brackets of each separately; the choices interact.
+
+**Vectors**
+- One pointer used for one vector after another (`v = &tangents[i]; ..; v = binormal; ..`) is not the same as a pointer each (`0x1F2B00`).
+- `t = &tangents[a]; t->z -= part;` gives `lea eax, [eax + ebx + 8]` and a store through it, `tangents[a].z -= part;` does not (`0x1F25A0`).
+- `RwV3dSubMacro` whose y and z are overwritten at once leaves no code, but a dead vector in the frame (`0x1F25A0`).
+- The names of locals and `do { } while (0)` against a plain block made no difference in these functions.
+
+**Floats and integers**
+- `rwInt32FromReal` is an inline function with `__asm cvttss2si eax, x` and no return. An `__asm` block that uses ESI and EDI forces the EBP
+  frame (`0x1F1770`).
+- Floats copied as integers are `*(const DWORD *)&v->x` (`0x1EB9F0`).
+- `(RwUInt32)(x >> 8) << 8` with a signed `x` keeps `sar; shl` (`0x1E6A60`).
+- `min = (min < index) ? min : index;` is `cmovae`; the loop variable has the array's own type (`0x1F4A50`).
+- `for (n = count; n != 0; n--)` with `RwUInt16 n` is `movzx edx, dx; dec edx` (`0x1F1310`).
+
+**Shape**
+- `*dest = x; return TRUE;` in every case, or a local that is stored once behind the switch: the compiler copies the tail into each case
+  only in the second form (`0x1E48E0`). `function = NULL; switch .. return function;` keeps the 0 in ESI, `return f` in each case does not
+  (`0x1E4D70`, `0x1E53C0`).
+- Conditional values as arguments are evaluated from right to left (`0x1F3B30`, `0x1F4620`). `push a` or `push b` in front of one shared
+  call is `if (..) f(a); else f(b);` (`0x1F5190`).
+- A variable whose address is taken anywhere stands in memory everywhere, also as a loop counter (`0x1E67B0`).
+- `got = f(..); if (got != size)` and `if (f(..) != size)` load the arguments in another order (`0x1E6A60`). A pointer argument in a local
+  of its own lets the compiler join the `add esp` of several calls (`0x1E67B0`).
+- A counter of its own in an inner block (`RwInt32 x;` once more) keeps the outer one out of the address (`0x1E59F0`).
+- `for` loops over bytes and floats are unrolled four times, `while (n > 0) { ..; n--; }` is not.
+
+## Rules from the last open functions (rw3a)
+
+Functions that were a few registers or one pair of operands away, and stayed there for thousands of spellings. What solved them is that
+CL numbers the expressions and temporaries it has met, also those that leave no code. Order of terms and choice of registers follow from
+these numbers. So the lever is something that disappears.
+
+**1. Constants in `const` locals.** In C, CL does not fold a `const RwInt32 bit = 8;` while it reads the source, only later. The code is
+the same, the numbering is not.
+- `0x1EE0D0` (`SortPolygons`): the bits 16, 8, 4, 2, 1 as constant locals give the game's order of the four comparisons. As literals,
+  macros or `static const` of the file they come in one other order, whatever the source says. 34 rows became 18.
+- `0x1E6EB0` (`drawSprite`): the terms of an integer sum are ordered by the compiler. Order and brackets in the source do nothing, a
+  factor `* one` or a term `+ zero` from a constant local does.
+- `0x1EFDC0` (`WorldSyncCamera`): `(sign < 0) != no` keeps a second test that is otherwise joined with the first.
+
+**2. A store of a field into itself** (`p->x = p->x;`) is dropped, but takes a temporary with it.
+- `0x1DD7F0` (`setCameraTarget`): scratch registers go round EAX, ECX, EDX over the whole function. One such store in a branch moves the last
+  `lea` from EDX to EAX.
+- `0x1ED410` (`_rpAtomicResyncInterpolatedSphere`): one on `center.x` moves XMM2 and XMM3 and the last sum.
+- Not every field works: try each one that the function uses, in each block (`{{;<|>p->x = p->x;}}` with `tools/rwvary.py`).
+
+**3. Write a macro out instead of naming its value.** In `SortPolygons` the raster's format compared three times through the macro
+(`rwRASTERFORMAT(raster) == a || rwRASTERFORMAT(raster) == b || ..`) gives `xor edx, edx; mov dl, [edi+23h]` and the game's registers. With
+the format in a local it is `movzx` and 18 rows. The compiler joins the three reads itself; this is how the SDK's macros look when used.
+
+**4. `do { } while (i-- != 0)` against a copy of the counter.** `mov edi, eax; dec eax; ..; test edi, edi` in `0x1ECF90` is
+`current = i; i--; if (current == 0) break;` in a `for (;;)`. The key in a local of the loop's block fixed the registers of the whole
+function (EBX and EBP); the swap is then the file's own macro.
+
+**5. One variable more or less decides how a static function gets its parameters.** In `0x1ECB20` a separate variable for the size keeps
+`(n - 1) * 28 + 48` unfolded, but `pipeline` comes in ECX then instead of on the stack.
+
+Forms 1 and 2 are marked ONLY-MATCHING in the source: they give the game's bytes, but nothing says that the original was written so. Look
+for a form like 3 or 4 first.
+
+`tools/rwperm.py` runs the source permuter on these files. It found the store of rule 2 in 20 seconds after 12,000 spellings by hand; start
+it early.
+
 ## 3.6 for Xbox against 3.7 for GameCube
 
 | | 3.6 Xbox | 3.7 GameCube |
@@ -364,6 +443,17 @@ How an object finds its place, and what each step needs:
 10. **A number that looks like an address** in the middle of one of our functions (`0x1D8800` at `0x233A4`) is none: no object can name such a place.
 11. **Names nothing reads.** Every object with floats asks for `__fltused` (it only brings the C runtime's float code in). An object that uses the D3D
     header's `D3DDevice_SetRenderState` has an own copy of that inline function, which the linker drops, but it wants its callees defined.
+
+**In the final link of the whole program:** add `--own-rw` to the `finallink.py` command (it needs `--own-data --blob-libs`). It takes the same
+complete files, keeps the rest of RenderWare as blobs, and prints how many files are its own. Two things only show up there, because only
+there does our game code call RenderWare by name:
+
+- **A folded function that comes from our object.** 15 slots of the game's class tables hold RenderWare's `return 1` at `0x1E8760`. That function is in
+  `resmem.c`, so our object now has to win the linker's sort instead of the blob. The tool repeats it 48 times and `linkicf.py` counts out the
+  unreferenced COMDATs that make one of them win. Without that, everything behind it stands 0x10 bytes too low.
+- **One name for two addresses.** `render/graphicsmgr.cpp` calls `0x1DD490` `RwEngineOpen`; RenderWare's `RwEngineOpen` is `0x1DB150`. Two such
+  names link without a message and the call goes to the wrong function: two bytes differed in the first full link. The tool compares our names with
+  `config/symbols.csv`, gives ours another name for the link, and prints the pair. The repair is to correct the game's source.
 
 ## The rest, in four packages
 

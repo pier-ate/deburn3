@@ -79,7 +79,8 @@ typedef struct RwError {
 #define E_RW_NULLP               ((RwInt32)0x80000016)      /* (this and the next: values from the game, names guessed) */
 #define E_RW_ENGINESTATUS        ((RwInt32)0x80000018)      /* not before the engine has started */
 #define E_RW_NOTINITED           ((RwInt32)0x80000001)      /* (guessed names from here on) open before init */
-#define E_RW_INVIMAGEDEPTH       ((RwInt32)0x80000009)      /* no way to treat an image of this depth */
+#define E_RW_BADVERSION          ((RwInt32)0x80000004)      /* a chunk was written by a library too old or too new */
+#define E_RW_INVIMAGEDEPTH      ((RwInt32)0x80000009)      /* no way to treat an image of this depth */
 #define E_RW_IMAGESIZE           ((RwInt32)0x8000000A)      /* image and mask differ in size */
 #define E_RW_INVRASTERDEPTH      ((RwInt32)0x8000000C)      /* no pixels of this size .. */
 #define E_RW_INVRASTERFORMAT     ((RwInt32)0x8000000D)      /* .. or of this format */

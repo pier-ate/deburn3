@@ -14,22 +14,8 @@ static const char rcsid[] = "@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/
 
 #define rwID_RESOURCESMODULE 0x040B
 
-typedef struct RwResourcesGlobals {
-    RwUInt32   maxSize;             /* +0x00 */
-    RwUInt32   currentSize;         /* +0x04 */
-    RwUInt32   reusageSize;         /* +0x08, bytes thrown out in the frame that used them */
-    RwResHeap *memHeap;             /* +0x0C */
-    RwLinkList entriesA;            /* +0x10 */
-    RwLinkList entriesB;            /* +0x18 */
-    RwLinkList *freeEntries;        /* +0x20, one of the two lists; they change places every frame */
-    RwLinkList *usedEntries;        /* +0x24 */
-} RwResourcesGlobals;               /* 0x28 */
-
 // GLOBAL: 0x007591D0
 RwModuleInfo resourcesModule;
-
-#define RWRESOURCESGLOBAL(var) \
-    (RWPLUGINOFFSET(RwResourcesGlobals, RwEngineInstance, resourcesModule.globalsOffset)->var)
 
 // FUNCTION: 0x001E1B80
 static RwResourcesGlobals *ResourcesInit(RwResourcesGlobals *res, RwUInt32 size)
