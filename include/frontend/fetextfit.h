@@ -1,4 +1,4 @@
-// 0xEC920 (widgets_007.cpp): copies a menu string into one of the 9-character slots of a
+// 0xEC920 (recordlist.cpp): copies a menu string into one of the 9-character slots of a
 // per-row string table and cuts it with a trailing "& " when it is wider than the box.
 #ifndef FRONTEND_FETEXTFIT_H
 #define FRONTEND_FETEXTFIT_H
@@ -7,7 +7,7 @@
 // the text on the stack (ret 8). Returns the original text if it fits, else the cut copy.
 const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, int narrow, const unsigned short *text);
 
-// 0xEBE20 (widgets_007.cpp): builds the arrow and label sprites of the goal
+// 0xEBE20 (recordlist.cpp): builds the arrow and label sprites of the goal
 // list's rows. page=ECX, widget, count and the text array on the stack (ret 0xC).
 class C_vt_003AB520;
 void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned short *const *texts);

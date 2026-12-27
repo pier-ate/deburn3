@@ -418,7 +418,7 @@ text loader (`Data/Global??.bin`), `0x3AAD58` the file-system device.
 PS2 prototype build (src/, include/, harness/, config/symbols.csv, config/vtables.csv notes, config/tu_split.csv
 evidence, the smoke goldens, tools/xemurun.py anchors and the docs outside `docs/research/batches/`). Batch reports
 and `config/waves/` keep the old names: use this table to read them. File names and include paths did not change
-(for example `include/hud/hudwidget.h`, `src/frontend/widgets/C_vt_003AB4E0.cpp`, `src/ai/C_vt_003B1204.cpp`).
+(for example `include/hud/hudwidget.h`, `src/frontend/widgets/carousel.cpp`, `src/ai/b3aicar.cpp`).
 
 - Evidence: `build/rename/class_map.csv` (one row per name: evidence, conflicts, counts; section `rename` was
   applied, section `review` was not), built from takedawn (MIT; `docs/research/takedawn.md`,

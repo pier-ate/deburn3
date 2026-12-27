@@ -30,7 +30,7 @@ struct CFeCamera                        // 0x4D41D8
 };
 #define g_feCamera IN_OBJECT(g_game, 0x2d038, CFeCamera *)  // 0x004D41D8
 
-// 0x1C58A0 (render2d_006): FeCameraSetup plus scale/size at +0x28; camera=ESI, size=ECX,
+// 0x1C58A0 (render2d/batch2d): FeCameraSetup plus scale/size at +0x28; camera=ESI, size=ECX,
 // scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC).
 void __stdcall FeCameraSetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                                    const CVec2 *size, const CVec2 *scale, const CFeCamera *camera);

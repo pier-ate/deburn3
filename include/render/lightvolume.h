@@ -1,5 +1,5 @@
 // The drawing of one mesh of the track many times: street furniture, near trees and the props a crash knocks over
-// (src/render/render_009.cpp, render_010.cpp). A box turned into eight
+// (src/render/trackmesh.cpp, meshinstances.cpp). A box turned into eight
 // corners, a matrix, and the parameters 0x3A840/0x3AAD0 use to cull and draw the meshes.
 // One instance at 0x00549E50 (filled by 0x1ACE70). The names with "Light" are ours and doubtful: the meshes are plain scenery.
 #ifndef RENDER_LIGHTVOLUME_H
@@ -35,7 +35,7 @@ struct __declspec(align(16)) CLightVolume
                float spin, bool rotate);  // 0x3A740 (this=EDI vb=EAX mode=ECX rotate=BL, ret 0x14)
 };
 
-// 0x00038C60 (src/render/render_009.cpp). Must stay inline in this header, for Setup.
+// 0x00038C60 (src/render/trackmesh.cpp). Must stay inline in this header, for Setup.
 // The box's eight corners: the bottom face min, +z, +x+z, +x, then the top face (+y).
 inline void CLightVolume::SetBox(const CLightBox &box)
 {
@@ -57,7 +57,7 @@ inline void CLightVolume::SetBox(const CLightBox &box)
     corners[7] = Vec4Add(corners[3], dy);
 }
 
-// The render states of the blur and trail passes and of a frame's start (render_009.cpp).
+// The render states of the blur and trail passes and of a frame's start (trackmesh.cpp).
 void ResetBlurPassStates();     // 0x39140
 void SetBlurPassStates();       // 0x39D60
 void SetTrailPassStates();      // 0x39F60

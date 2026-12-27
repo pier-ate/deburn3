@@ -1,4 +1,4 @@
-// The full layout of the music player at 0x004115E8 and the methods only src/audio/audio_020.cpp uses: CMusicPlayerImpl is
+// The full layout of the music player at 0x004115E8 and the methods only src/audio/musicplayer.cpp uses: CMusicPlayerImpl is
 // the same class as audio/musicplayer.h's CMusicPlayer.
 #ifndef AUDIO_MUSICPLAYERDATA_H
 #define AUDIO_MUSICPLAYERDATA_H

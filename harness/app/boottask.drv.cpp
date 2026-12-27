@@ -4,10 +4,10 @@
 // (esc525: the game's inline budget; without it LTCG expands Render's `vector constructor iterator` call 0x135FA.)
 #include "game/input.h"
 #include "core/rdataconst.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 extern const float g_k3A7950 = 20.0f;
 #include "app/boottask.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "debug/entitymgr.h"
 #include "common/pin.h"
 

@@ -14,7 +14,7 @@ struct CAIDriver;
 // The planner's path along the road (ai/airoad.h's CAIPathState, ai/aispline.h's CAISplineBlock).
 struct CAIPlannerPath                   // +0x10
 {
-    // 0x1788A0 (ai_016): this=EAX, out=ECX; writes the direction to follow and
+    // 0x1788A0 (ai/aiplanner): this=EAX, out=ECX; writes the direction to follow and
     // returns the distance (XMM0).
     float Direction(CVec4 *out);
 };
@@ -43,7 +43,7 @@ struct __declspec(align(16)) CAIPlanner
     int             m_170;              // +0x170
     char            m_pad174[0x180 - 0x174];
     CVec4           m_target;           // +0x180 position to steer at directly
-    bool            m_190;              // +0x190 steer straight at m_target (ai_005)
+    bool            m_190;              // +0x190 steer straight at m_target (ai/aiarbitrator)
     bool            m_191;              // +0x191
     bool            m_192;              // +0x192
     char            m_pad193[0x19C - 0x193];
@@ -116,31 +116,31 @@ struct __declspec(align(16)) CAIPlanner
     CRacer         *m_attackTarget;     // +0x794
     bool            m_798;              // +0x798
 
-    void ResetLanes();                  // 0x176090 (ai_016; this=EAX, preserved)
-    void Reset();                       // 0x179760 (ai_017; this=EAX)
-    bool Start175A10();                 // 0x175A10 (ai_016; this=ESI)
-    bool InitSteering();                // 0x16AA50 (ai_005; this=EAX)
-    void UpdateSteering(bool keep);     // 0x16AAC0 (ai_005; this on the stack, ret 8)
-    void UpdateTarget();                // 0x175B10 (ai_016; this on the stack, ret 4)
-    void CruiseSteering();              // 0x16ADF0 (ai_005; this=EAX)
-    void TargetSteering();              // 0x16AE20 (ai_005; this=ESI)
-    void UpdateAheadOfPlayer();         // 0x16AEA0 (ai_005; this=EDI)
-    void UpdateAttack();                // 0x16AF10 (ai_005; this=ECX)
-    void UpdateRoadDistance();          // 0x178190 (ai_016; this=EBX)
-    void UpdateDriftFlag();             // 0x1787D0 (ai_016; this=EAX) sets the byte at +0x212
-    float DistanceToCarSeg();           // 0x1782B0 (ai_016; this=ECX)
-    float DistanceToCarSegFwd();        // 0x178250 (ai_016; this=EAX)
-    void PointAlong(unsigned short node, float dist, CVec4 *out);   // 0x1781C0 (ai_016; this=EDI, node=ESI, ret 8)
-    void SetAheadPoint(unsigned short node, CVec4 *out);            // 0x178100 (ai_016; this=EAX, node=ESI, ret 4)
-    void ApplyLaneChoice();             // 0x1769E0 (ai_016; this=EAX)
-    void UpdateBrakeDistance();         // 0x176150 (ai_016; this=EDI; called from CB3AITarget::Update 0x175B10)
+    void ResetLanes();                  // 0x176090 (ai/aiplanner; this=EAX, preserved)
+    void Reset();                       // 0x179760 (ai/aiplannerreset; this=EAX)
+    bool Start175A10();                 // 0x175A10 (ai/aiplanner; this=ESI)
+    bool InitSteering();                // 0x16AA50 (ai/aiarbitrator; this=EAX)
+    void UpdateSteering(bool keep);     // 0x16AAC0 (ai/aiarbitrator; this on the stack, ret 8)
+    void UpdateTarget();                // 0x175B10 (ai/aiplanner; this on the stack, ret 4)
+    void CruiseSteering();              // 0x16ADF0 (ai/aiarbitrator; this=EAX)
+    void TargetSteering();              // 0x16AE20 (ai/aiarbitrator; this=ESI)
+    void UpdateAheadOfPlayer();         // 0x16AEA0 (ai/aiarbitrator; this=EDI)
+    void UpdateAttack();                // 0x16AF10 (ai/aiarbitrator; this=ECX)
+    void UpdateRoadDistance();          // 0x178190 (ai/aiplanner; this=EBX)
+    void UpdateDriftFlag();             // 0x1787D0 (ai/aiplanner; this=EAX) sets the byte at +0x212
+    float DistanceToCarSeg();           // 0x1782B0 (ai/aiplanner; this=ECX)
+    float DistanceToCarSegFwd();        // 0x178250 (ai/aiplanner; this=EAX)
+    void PointAlong(unsigned short node, float dist, CVec4 *out);   // 0x1781C0 (ai/aiplanner; this=EDI, node=ESI, ret 8)
+    void SetAheadPoint(unsigned short node, CVec4 *out);            // 0x178100 (ai/aiplanner; this=EAX, node=ESI, ret 4)
+    void ApplyLaneChoice();             // 0x1769E0 (ai/aiplanner; this=EAX)
+    void UpdateBrakeDistance();         // 0x176150 (ai/aiplanner; this=EDI; called from CB3AITarget::Update 0x175B10)
     void CalculateNearEdgePosition(unsigned short node, int side, CVec4 *out, unsigned char *outSeg, unsigned short *outNode);   // 0x1778C0 (CB3AITarget; node=EAX, this on the stack; ret 0x14)
     void CalculateNextTargetPosition(); // 0x176AF0 (this on the stack, ret 4; not in the vtable)
     void CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
                                unsigned char *outSeg, unsigned short *outNode);   // 0x177B90 (this on the stack, ret 0x1C)
-    bool StepLanes();                   // 0x1771D0 (ai_016; this=EAX) forwards the lane state to 0x1772A0 (ret 0x34)
+    bool StepLanes();                   // 0x1771D0 (ai/aiplanner; this=EAX) forwards the lane state to 0x1772A0 (ret 0x34)
 };
-// 0x1772A0 (ai_016): the lane stepper; self first, then 12 more stack args (ret 0x34).
+// 0x1772A0 (ai/aiplanner): the lane stepper; self first, then 12 more stack args (ret 0x34).
 struct CRoadSeg;
 bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
                           float *d, float *e, float *f, int *g, int *h, char *i, char *j);
@@ -149,7 +149,7 @@ float AIAcosf(float x);
 
 typedef char CheckSize_CAIPlanner[sizeof(CAIPlanner) == 0x7A0 ? 1 : -1];
 
-// 0x16A9F0 (ai_005): resets the AI's shared counters and seeds the AI random generator once.
+// 0x16A9F0 (ai/aiarbitrator): resets the AI's shared counters and seeds the AI random generator once.
 void AIResetShared();
 
 #endif

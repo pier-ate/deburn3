@@ -3,14 +3,14 @@
 #include "core/vec4.h"
 #include "xtl.h"
 
-// 0x13C10, the out-of-line CVec4::Length (corona.cpp defines it under B3_MVP only; camera C_vt_003AA0C4.cpp and
+// 0x13C10, the out-of-line CVec4::Length (corona.cpp defines it under B3_MVP only; camera blendcamera.cpp and
 // corona.cpp call it).
 float Vec4LengthPlain(const CVec4 &v)
 {
     return v.Length();
 }
 
-// CVec4::operator- under a plain name (camera C_vt_003AA0C4.cpp: "an alias of CVec4::operator-").
+// CVec4::operator- under a plain name (camera blendcamera.cpp: "an alias of CVec4::operator-").
 CVec4 __stdcall Vec4NegPlain(const CVec4 &v)
 {
     return -v;

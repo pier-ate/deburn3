@@ -17,7 +17,7 @@ python tools/permuter.py --all-nonmatching [--max-size 0x200] [--time-per 300] [
 python tools/permuter.py --list-mutations
 python tools/permuter.py world/trafficmodels 0x1A5880 --weights ternary_if=20,commute=0
 python tools/permuter.py track/gamedata 0x2d530 --out build/permuter_dev --no-adapt --no-precheck
-python tools/permuter.py ai/ai_014 0x16F000 --gen own          # our mutators only (default --gen mix, see perm2)
+python tools/permuter.py ai/aiavoidance 0x16F000 --gen own          # our mutators only (default --gen mix, see perm2)
 python tools/permuter.py --near 0.06 --turn 60 --max-turns 4    # near misses, closest first, 60 s turns (perm2)
 python tools/test_permuter_dp.py                                # perm2 helper tests
 ```
@@ -97,10 +97,10 @@ parameter/return types, `perm_inline` and more.
 **Read rate on our code.** Measured on 125 random NONMATCHING functions of at most 0x200 bytes (seed 7), plus the
 six near misses below: decomp-permuter read **123/125 (98%)**. 945 of 977 sample variants (97%) spliced back. The
 headers were 0.5-150 KB after trimming, and a job of 8 variants took 0.0-1.1 s. Fixed on the way:
-- `func_name` took `__declspec(noinline)`'s parenthesis for the parameter list (ai_016 0x175930: "Function
+- `func_name` took `__declspec(noinline)`'s parenthesis for the parameter list (ai/aiplanner 0x175930: "Function
   __declspec not found").
 - `splice` took the last `Name(` in a variant, which was a base-class call in the body
-  (`CB3HUDComponent::Init(` in hud_001 0x4F020, strikeout 0x54630: 0 of 8 spliced). It now takes the top-level
+  (`CB3HUDComponent::Init(` in hud/crashstyle 0x4F020, strikeout 0x54630: 0 of 8 spliced). It now takes the top-level
   definition.
 - permuter_gen's `type_names` took a parameter `T (*q)[4]` for a call of a function named `T`, so `T` got no
   typedef (render/water 0x41480, a syntax error).
@@ -139,19 +139,19 @@ variant). The 0x160080 own/mix rows were re-run after the `.nogl` fix. Before it
 
 | VA | TU | start | own best | mix best | mix2 best | dp built / failed (mix2) |
 |---|---|---|---|---|---|---|
-| 0x16F000 | ai/ai_014 | 1 | **0** (9 variants, 12 s, `param_to_local`) | **0** (2 variants, 3 s, dp) | **0** (2 variants, dp) | 2 / 0 |
-| 0x18EF10 | vehicle/vehicle_012 | 6 | 6 | 6 | 6 | 43 / 8 |
+| 0x16F000 | ai/aiavoidance | 1 | **0** (9 variants, 12 s, `param_to_local`) | **0** (2 variants, 3 s, dp) | **0** (2 variants, dp) | 2 / 0 |
+| 0x18EF10 | vehicle/cartags | 6 | 6 | 6 | 6 | 43 / 8 |
 | 0x160080 | camera/cameratuning | 4 | 4 | 4 | 4 | 48 / 12 |
 | 0x1A6A30 | world/trafficmodels | 7 | 7 | 7 | 7 | 42 / 4 |
 | 0x10CD10 | vehicle/crashprops | 8 | 8 | 8 | 8 | 39 / 4 |
-| 0x148520 | audio/audio_014 | 6 | 6 | 6 | 6 | 37 / 5 |
+| 0x148520 | audio/trafficaudio | 6 | 6 | 6 | 6 | 37 / 5 |
 
 - dp variants fail to build at 10-20%, against our mutators' 0-12%.
 - The tidy pass cut the dp match of 0x16F000 down to parentheses around a cast dividend. That is a new matching
   rule: ltcg-matching.md "perm2".
 - Turn mode, `--near 0.02 --turn 30 --max-turns 1 --gen mix --jobs 2`: 26 candidates, scores 1-15. None matched
   in one 30 s turn each. That run still alternated whole batches, so it built dp variants only. decomp-permuter read
-  24 of 26 functions. online_004 0xA76D0 failed because our own renderer breaks an `i64` literal, which is
+  24 of 26 functions. online/lobbyroom 0xA76D0 failed because our own renderer breaks an `i64` literal, which is
   pre-existing ("re-rendered body fails to build"). gameobj 0x17450 failed on a template type.
 - Three minutes per function is far too little to compare the two sources' match rates. Twelve dp batches per
   function moved none of the five others. The comparison worth running is a full `--near 0.06 --turn 60
@@ -178,7 +178,7 @@ build of the start body (`w_base`):
 | reject | `data-read` | a read of symbol+offset that the base only stores (a new test of a global the function sets) |
 | reject | `uninit` | more C4700/C4701 warnings inside the function than the base had. The TU is compiled with `/w14701`, which adds a warning and leaves the code unchanged (0x89DC0: 21 with and without). Under /GL both warnings come from the link step |
 | reject | `mask` | a new `& 0xFF..` all-ones mask in the source (decomp-permuter's `add_mask`), checked before building. The binary check can't see the 0xE2780 case: the high word is read through a register (`[eax+4]`), which looks the same as a field read |
-| reject | `width` | (esc614) a memory place accessed on both sides (register base + displacement with the register masked, or symbol+offset) gained or lost an access width: esc611's 0x26C20 `((char *)session)[0x1BC]` read a pointer member as a byte (`mov ecx,[edx+0x1bc]` -> `movsx ecx, byte [eax+0x1bc]`, 7 -> 6), a field replaced by a raw offset of another width, a `(char)`/`(short)` truncation added to or dropped from a stored or compared field. Stack slots (`[esp+k]`, `[ebp+k]` when `mov ebp, esp` sets a frame) and string ops are skipped. A width difference that one displacement shift explains both ways (a rebased pointer: fx_001 0x17AAC0's MATCH read `c->e[1]` at +4 and its type byte at +8 where the start body read +0 / +4) passes |
+| reject | `width` | (esc614) a memory place accessed on both sides (register base + displacement with the register masked, or symbol+offset) gained or lost an access width: esc611's 0x26C20 `((char *)session)[0x1BC]` read a pointer member as a byte (`mov ecx,[edx+0x1bc]` -> `movsx ecx, byte [eax+0x1bc]`, 7 -> 6), a field replaced by a raw offset of another width, a `(char)`/`(short)` truncation added to or dropped from a stored or compared field. Stack slots (`[esp+k]`, `[ebp+k]` when `mov ebp, esp` sets a frame) and string ops are skipped. A width difference that one displacement shift explains both ways (a rebased pointer: fx/crashrecorder 0x17AAC0's MATCH read `c->e[1]` at +4 and its type byte at +8 where the start body read +0 / +4) passes |
 | reject | `width-type` | (esc614) same place and width, the opposite number class: `movsx` vs `movzx` (signed vs unsigned narrow type), `fild`/`fist`/`cvtsi2ss` vs `fld`/`fst`/`movss` (int vs float). A plain `mov` is neutral (the compiler copies floats with integer moves) |
 | flag | `width-ext` | (esc614) a new register-to-register `movsx` (from 8 or 16 bits) or `movzx` from 16 bits: `short t = lane;` on an int (dp's `randomize_type`). `movzx` from a byte register is left out: bool results produce it (moviectl 0x1C92C0's if/else form of `(flags & 2) ? 1 : 0`) |
 | flag | `callee-set` | the set of callees changed (inline-vs-call flip, or a dropped call). With it the data and width rules only flag, because an inlined body brings its own data |
@@ -214,7 +214,7 @@ build of the start body (`w_base`):
 
 - esc614 validation of the width rules (build/agent_esc614/fpcheck.py: each finished run's `w_base` against
   `w_best` from the DLLs on disk, no compile): 111 runs whose best is a MATCH (107 under build/permuter*/, 4 under
-  build/agent_*/), 0 new verdicts after the rebasing exception (fx_001 0x17AAC0 was the one false positive before
+  build/agent_*/), 0 new verdicts after the rebasing exception (fx/crashrecorder 0x17AAC0 was the one false positive before
   it). Over all 1,598 comparable runs, 97 bests get a new verdict (58 `width`, 1 `width-type`, 38 `width-ext`);
   every one of ~25 read by hand was a real type change: `short hullA = *(int *)..`, `char tmp4 = m_90`,
   `(short) m_mode`, `signed char w = *(int *)(self + 0)`, `unsigned char tmp1 = m_4e8`, and cameratuning
@@ -571,7 +571,7 @@ a doubled `style = 15` store and `unsigned style`, a `w_0 = w` alias, unused `in
 
 ## Speed
 
-Measured on 0x1BC310 in `cg1/online/C_vt_003AC6F8` (an 80-function TU with a big driver), 45 s per row,
+Measured on 0x1BC310 in `cg1/online/lobbyclient` (an 80-function TU with a big driver), 45 s per row,
 cleanup off, 24-thread machine. Per-cycle times grow with `--jobs` because the workers contend for CPU and
 disk:
 
@@ -589,7 +589,7 @@ disk:
 - Before 2026-10-03, 20–50% of variants failed to compile. With the type-aware mutators it is 0–4%; see
   below. Small functions saturate quickly: on 0x2AEA0, 1493 of 4057 proposals were duplicates, and on 0x2D530
   942 of 1387.
-- **A `/Zs` (syntax-only) pre-compile doesn't pay.** On `vehicle_011` under load, `/Zs` takes about 0.19–0.2 s
+- **A `/Zs` (syntax-only) pre-compile doesn't pay.** On `vehicle/raceresults` under load, `/Zs` takes about 0.19–0.2 s
   against 0.45–0.7 s for the full `/c /GL` compile, and the link adds about 0.5 s on top. Under `/GL`, the
   compile step is mostly the front end anyway, and a failing variant never reaches the link. So `/Zs` would add
   about 0.2 s to every good variant to save about 0.3 s on each bad one. It only breaks even at a failure rate
@@ -600,7 +600,7 @@ disk:
 The idle-machine numbers above were not what the unattended runs got. Over the 506 runs in `build/permuter/` logged
 with 24 workers, the average was **2.6 variants/s, with 3.8 s compile + 8.7 s link per cycle**: those runs shared
 the machine with agent rounds (harness, `progress.py`, `ltcgfull.py`). Re-measured idle the same day (0xD0890,
-`frontend/widgets/C_vt_003AB538`, 60 s each, seed 1): 3 workers 8.8/s, 6 12.1/s, 12 15.2/s, 24 16.2/s. Link time
+`frontend/widgets/messagebox`, 60 s each, seed 1): 3 workers 8.8/s, 6 12.1/s, 12 15.2/s, 24 16.2/s. Link time
 doesn't follow TU size: the same TU logged 0.67 + 1.59 s in one run and 4.05 + 9.76 s in another.
 
 - `--jobs` now defaults to min(12, cpu_count): 24 workers add about 7% alone and take CPUs from everything else.
@@ -610,7 +610,7 @@ doesn't follow TU size: the same TU logged 0.67 + 1.59 s in one run and 4.05 + 9
 
 ### Parser fixes from the failure log (2026-10-15)
 
-`failures.txt` of a 1200 s run on 0x9EE60 (`frontend/online/C_vt_003ABF34`) had 873 build failures in 4687 variants
+`failures.txt` of a 1200 s run on 0x9EE60 (`frontend/online/lobbypage`) had 873 build failures in 4687 variants
 (19%), nearly all from two parser bugs, not from the mutations themselves:
 
 - **Template-ids lexed as comparisons.** `At<SLobbyGameParams>(0x131C)` became `At < SLobbyGameParams > (0x131C)`,
@@ -670,10 +670,10 @@ Scores are `harness.score` values.
 |---|---|---|---|---|---|---|
 | 0x1A5880 | `world/trafficmodels` | `push esi` placement around the frozen-flag test | 9 | **0** | **yes**, in 2 s (33 variants) | 60 s budget |
 | 0x1A4420 | `world/trafficmodels` | Row-0 store before the `dst` lea | 9 | **0** | **yes**, in 30 s (578 variants); 19 s on re-run | 180 s budget |
-| 0x14FC30 | `audio/audio_015` | Block layout of a compare chain | 22 | 11 | no | 180 s, 2991 variants |
-| 0x1BC310 | `cg1/online/C_vt_003AC6F8` | `ev->m_error` reload vs EBX | 26 | 22 | no | 180 s, 2888 variants |
-| 0x1BC250 | `cg1/online/C_vt_003AC6F8` | EDX/EAX swap for `g_lobbyRecord` / `m_lobby` | 7 | 7 | no | 300 s, 3735 variants |
-| 0x2AEA0 | `gamemodes/gamemodes_013` | memcpy src/dst load order | 2 | 2 | no | 180 s, 2564 variants |
+| 0x14FC30 | `audio/trackaudio` | Block layout of a compare chain | 22 | 11 | no | 180 s, 2991 variants |
+| 0x1BC310 | `cg1/online/lobbyclient` | `ev->m_error` reload vs EBX | 26 | 22 | no | 180 s, 2888 variants |
+| 0x1BC250 | `cg1/online/lobbyclient` | EDX/EAX swap for `g_lobbyRecord` / `m_lobby` | 7 | 7 | no | 300 s, 3735 variants |
+| 0x2AEA0 | `gamemodes/onlinemode` | memcpy src/dst load order | 2 | 2 | no | 180 s, 2564 variants |
 
 **0x1A5880 (applied with `--apply`).** The fix was to write the frozen-flag choice as an if/else that repeats
 the whole `AdvanceLink(this, i, …)` call, instead of a ternary argument (`ternary_if`). This is the same
@@ -768,12 +768,12 @@ statistics added. Both ran while a 24-worker batch was using the same machine, s
 
 | VA | TU | Before: failed / built | Best | After: failed / built | Best |
 |---|---|---|---|---|---|
-| 0x1B2DF0 | `cg1/string/string_001` | 230 / 554 (41.5%) | 8 → 8 | 0 / 175 (0%) | 8 → 8 |
+| 0x1B2DF0 | `cg1/string/wstring` | 230 / 554 (41.5%) | 8 → 8 | 0 / 175 (0%) | 8 → 8 |
 | 0x2D530 | `track/gamedata` | 122 / 259 (47.1%) | 4 → 4 | 0 / 182 (0%) | 4 → 4 |
-| 0x18E860 | `vehicle/vehicle_011` | 60 / 214 (28.0%) | 6 → 6 | 0 / 321 (0%) | 6 → 6 |
+| 0x18E860 | `vehicle/raceresults` | 60 / 214 (28.0%) | 6 → 6 | 0 / 321 (0%) | 6 → 6 |
 | **total** | | **412 / 1027 (40.1%)** | | **0 / 678 (0%)** | |
-| 0x1BC310 | `cg1/online/C_vt_003AC6F8` | 70 / 357 (19.6%) | 26 → 26 | 16 / 435 (3.7%) ¹ | 26 → 23 |
-| 0x14FC30 | `audio/audio_015` | 97 / 495 (19.6%) | 22 → 13 | 0 / 417 (0%) | 22 → 11 |
+| 0x1BC310 | `cg1/online/lobbyclient` | 70 / 357 (19.6%) | 26 → 26 | 16 / 435 (3.7%) ¹ | 26 → 23 |
+| 0x14FC30 | `audio/trackaudio` | 97 / 495 (19.6%) | 22 → 13 | 0 / 417 (0%) | 22 → 11 |
 
 ¹ Measured before the `chain_assign` and `inline_local` fixes; all 16 failures came from those two shapes. A
 60 s re-run after the fixes, with seed 2, built 166 variants with 0 failures and reached 26 → 22.

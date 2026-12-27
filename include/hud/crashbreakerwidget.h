@@ -1,4 +1,4 @@
-// Crash Breaker widget (vtable 0x3AB308), src/hud/hud_001.cpp. Static instances at 0x3FDF10
+// Crash Breaker widget (vtable 0x3AB308), src/hud/crashstyle.cpp. Static instances at 0x3FDF10
 // (player 0) and 0x3FEF88 (player 1), set up by the HUD manager (0x533B8). Shows the number of
 // Crash Breakers a racer has left ("HUD_crash_breaker" icon plus a count) and, when the count is
 // zero, the B button prompt in its place; the count pulses when it changes.
@@ -10,7 +10,7 @@
 #include "gamemodes/gamemode.h"          // g_racerSlots
 
 // The object at 0x739C60 whose 0x17E030 method says how many Crash Breakers a racer slot may still
-// use (src/fx/C_vt_003B122C.cpp). `slot` is in ESI, the object is pushed (ret 4).
+// use (src/fx/crashcount.cpp). `slot` is in ESI, the object is pushed (ret 4).
 struct CBreakerState;
 #define g_breakerState IN_OBJECT(g_world, 0x12b260, CBreakerState *)  // 0x00739C60
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);  // 0x0017E030 (must have slot first)

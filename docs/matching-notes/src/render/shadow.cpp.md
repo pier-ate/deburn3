@@ -14,7 +14,7 @@ Only the small state helper is decompiled so far. Not yet attempted: 0x43350, 0x
 (dp1) Set by DrawGlobe (frontend/render/fe3d.cpp) around its textured and its grid pass; they stand between this file's flags in the game.
 
 `float g_debugQuadAlpha = 0.0f;`
-0x004A1D34 (q34x: from fx/C_vt_003B122C.cpp)
+0x004A1D34 (q34x: from fx/crashcount.cpp)
 
 out = a * b is XGMatrixMultiply 0x1CF153 (xgmath.h, stdcall; esc230: it was declared here as RwMatrixMul, a
 name with no body, so the final link called a trap). The shader-constant draw is RenderWare (0x1D7D50, cdecl).
@@ -24,7 +24,7 @@ name with no body, so the final link called a trap). The shader-constant draw is
 
 ## 0x00043B80 ResetAlphaBlend
 
-(p5x: 0x43EC0 DrawShadowConst5, an inline function, stands with its only caller in track/track_002.cpp.)
+(p5x: 0x43EC0 DrawShadowConst5, an inline function, stands with its only caller in track/roaddebug.cpp.)
 
 ## 0x00043EF0 DrawDebugLines
 

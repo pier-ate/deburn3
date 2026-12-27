@@ -76,7 +76,7 @@ New matches:
   - the disc-error screen gets `m_status` (+8; was `m_drive`);
   - `Open` becomes `OpenFile(name, FILEOPEN_READ | FILEOPEN_ASYNC)`.
 - IFile slot 6 `Slot6` is renamed `Cancel` (the IFile declarations, `CDvdFile`, `CHddFile`,
-  audio_021 and the fs harnesses).
+  audio/musicstream and the fs harnesses).
 - `CFileDevice::OpenFile` returns `CFile *`, as the wave-3 gameplay agent's harnesses expected. This
   fixed the aituning and boostbar builds. The valuedb and rumbletuning stand-ins were updated to match.
 - `audio/musicstream.h`'s `g_fileDevice` is now the same declaration.
@@ -121,7 +121,7 @@ New matches:
   | `SfxFunc_141480` | `CSfxPlayer::Func_141480` (sfxplayer.h) |
   | `FeLinkVehicleId` | `CLink::VehicleId()` (raceobj.h; see the `__int64` rule below) |
 
-  screens_006 0x73AE0 is now `C_vt_003AC00C::Activate()`, with `this` on the stack as in the game.
+  screens/crasheventtitle 0x73AE0 is now `C_vt_003AC00C::Activate()`, with `this` on the stack as in the game.
   It still differs only in the documented `and esp,-8` frame.
 
 ### 5. State-machine header inlines
@@ -133,8 +133,8 @@ New matches:
 ### 6. The rest
 
 - **`CNetTransport`** is a pure interface in `cg1/xnetlink.h`; `CXNetLink` derives from it.
-  netsession_min.h includes it. net_010's slot-13 call is `Vfn13()`, because `CXNetLink` already
-  has a non-virtual `Reset`. net_010's driver defines a stub subclass.
+  netsession_min.h includes it. net/resetmessages's slot-13 call is `Vfn13()`, because `CXNetLink` already
+  has a non-virtual `Reset`. net/resetmessages's driver defines a stub subclass.
 - **Buddy API signatures:**
   - `BuddyApiFind(ref, const char *name)` is 0x211580;
   - 0x2115C0 is now `BuddyApiGetRoster(ref, int index)` (was `BuddyApiFindName`);
@@ -144,24 +144,24 @@ New matches:
     `GetBuddyFlag(const char *name, …)`;
   - online_007/008 and their drivers are updated. All online functions keep their status.
 - **`CSub` → `CSeriesView`** (raceobj.h, member `series`). It adds `stage` (+0x10, 0x4D5220), which
-  replaces screens_010's separate `g_seriesStage` global. hud_006 and gameobj are updated. It is a
+  replaces screens/cheatmenu's separate `g_seriesStage` global. hud/lap and gameobj are updated. It is a
   data view, not `CSeries` itself (see the polymorphic-member rule below).
 - **0x39D870 is `g_vehicleIds`** (assets/vehicledb.h). randomunlock.h's `g_unlockableIds` is gone,
   and `kNumUnlockables = kNumVehicleIds`.
 - **`ClampF`** moved into `core/maths.h` after MaxF. `audio/audiomath.h` and the ai copy are gone.
-  camera_006/011's plain-C static clamps were renamed `ClampValue` so they can't collide with it.
+  audio/enginecurves/011's plain-C static clamps were renamed `ClampValue` so they can't collide with it.
 - **`CMusicPlayer`** moved from `include/frontend/musicplayer.h` to `include/audio/musicplayer.h`.
   - It gains `Stop()` (0x153310, this=EBX) and `NextSong()` (0x153660, this=EAX). These replace
     the `MusicPlayerStop`/`MusicPlayerNextSong` placeholders in soundmgr.h, musicstream.h,
-    audio_021 and the stand-ins.
+    audio/musicstream and the stand-ins.
   - `CSoundMgr::m_music` stays a byte range: the player's known fields run to +0x5F8, past the
     manager fields after +0x6370.
-- **options.h vs CSoundMgr:** input_001 calls `g_soundMgr.SetSfxVolume(...)`. That is 0x135740,
+- **options.h vs CSoundMgr:** input/options calls `g_soundMgr.SetSfxVolume(...)`. That is 0x135740,
   which audio named and decompiled. options.h's `__stdcall SoundMgrSetMusicVolume` is gone, and the
   stand-in is a member.
 - **Render:**
   - `g_2dCorners`/`g_2dUVs` moved to `cg1/twod.h`.
-  - render_020 uses the literal `64.0f`: 0x35BF1C is `__real@42800000` (the diff is unchanged at 6
+  - render/sparkpool uses the literal `64.0f`: 0x35BF1C is `__real@42800000` (the diff is unchanged at 6
     lines; symbols.csv is updated).
   - `CUVRect` is 0x20 bytes, with four corners, and its constructor's third argument is a size. The
     hud stand-in body is updated.
@@ -173,9 +173,9 @@ New matches:
 | `CPadDevice` → `CXInputPad` | `CInput` holds four devices **by value**, and `CB3Game` holds `CInput`. Making the device polymorphic gives `CB3Game` a constructor and a `CXInputPad` vtable reference, and that breaks every harness defining `g_game` (28 users of game/input.h). It needs a plan for the vtable (for example, one shared stand-in TU defining the 5 virtuals) before it can be done safely |
 | `CSeries` as a `CB3Game` member | The same constructor and vtable problem, plus series.h pulls in menuflow.h. Done as the `CSeriesView` data view instead |
 | HUD / front-end 2D sprite-node unification (`CHudSprite`, `CFeSpriteDef`, `CFeSprite`; `SetupFontText`/`SetImage` declared twice) and `CHudView`/`CSpriteView` | A large cross-subsystem retype (hud, frontend, render, net) whose stand-ins pin conventions per type. Not attempted in this pass: it needs its own agent and a full run per step |
-| `Lerp` reconciliation (0x340E0) | Naming the parameters in the asm makes render_007 0x340E0 match, but loses hud_007 0x51910/0x51970 and hud_014 0x59BD0 (−3 for +1). Reverted |
-| `CNetPlayer` message-slot members (netclock.h's free `NetPlayerAddSlot`/`RemoveSlot`), `CFeWidget::Slot0(float)`, gamemodes_001's local `NotifyMenuFlowInline` copies, savegame.h duplicate names, racers.h/carentity.h new fields, `CSound3D`=`CVoice` | Lower priority, not attempted |
-| options.h audio globals as `CSoundMgr`/`CSfxPlayer` fields | Several (0x4115E8, 0x4115F4) fall inside `g_musicPlayer`, whose layout disagrees with `CSoundMgr::m_music`. That needs the audio_020 decompilation first |
+| `Lerp` reconciliation (0x340E0) | Naming the parameters in the asm makes render/streaks 0x340E0 match, but loses hud/laptimer 0x51910/0x51970 and hud/speedo 0x59BD0 (−3 for +1). Reverted |
+| `CNetPlayer` message-slot members (netclock.h's free `NetPlayerAddSlot`/`RemoveSlot`), `CFeWidget::Slot0(float)`, gamemodes/saveflow's local `NotifyMenuFlowInline` copies, savegame.h duplicate names, racers.h/carentity.h new fields, `CSound3D`=`CVoice` | Lower priority, not attempted |
+| options.h audio globals as `CSoundMgr`/`CSfxPlayer` fields | Several (0x4115E8, 0x4115F4) fall inside `g_musicPlayer`, whose layout disagrees with `CSoundMgr::m_music`. That needs the audio/musicplayer decompilation first |
 
 ## New matching rules
 
@@ -190,12 +190,12 @@ These are also in `ltcg-matching.md`.
 3. **An `__int64` member in a class that introduces its own vptr pads the vptr to 8 bytes** and
    moves every field by 4 (the same effect hddfile.h notes for `IFile`). Reach such fields through an
    accessor (`CLink::VehicleId()`). Adding a `CgsID` member to `CLink` broke C_vt_003AC124 and
-   screens_010 until it was removed.
+   screens/cheatmenu until it was removed.
 4. **Don't put polymorphic members in globally-defined aggregates.** `g_game` is defined in dozens of
    harness drivers. A virtual member gives it a constructor and a vtable reference.
 5. **A stand-in may already exist as `harness/<tu>.<name>.cpp`.** progress.py links every
    `<tu>.*.cpp` file, so check for one before adding a stand-in to a driver. A duplicate definition
-   made screens_006 silently report 0 attempted functions.
+   made screens/crasheventtitle silently report 0 attempted functions.
 
 ## Files
 

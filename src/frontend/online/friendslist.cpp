@@ -1,0 +1,1789 @@
+// The online friends list (C_vt_003ABF94): the list itself, the menu of what can be done with one friend, the keyboard for
+// messages and for adding a friend by name, and the prompts of each request.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "frontend/online/friendslist.h"
+#include "net/netsession_min.h"
+#include "core/conv.h"
+#include "frontend/screenmgr.h"
+#include "frontend/online/boardinput.h"                // g_feFade.m_strings.m_next
+#include "cg1/lobbyclient.h"
+#include "cg1/buddyclient.h"
+#include "gamemodes/modetext.h"         // FormatWithText, CUtf8Text (0x932B0)
+
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
+const CVec2 kScrollBarAnchor(600.0f, 112.0f);                           // 0x00404DF0
+const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00404DF8
+const float krBrowseScrollSpanY = krTilePixels * 17.0f;                 // 0x0056E4C0 272
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants249(float r) { return r * krPopupWidth; }
+// The roster view of g_buddyClient (cg1/peerjoin.h's CBuddyList, which cannot be included next to buddyclient.h).
+class CBuddyList
+{
+public:
+    int GetPresence(const char *name, const char **presence);   // 0x1BE940 (this=ECX, name=EAX)
+    int IsJoinable(const char *name, bool *joinable);           // 0x1BE970
+};
+#include "render/graphicsmgr.h"
+#include "core/textbank.h"
+#include "frontend/scrollbar.h"         // CFeSprite
+#include "frontend/fesprite.h"          // Draw2DImage
+#include "frontend/fecommon.h"
+#include "net/fesprites.h"              // CFeSpriteSetup
+#include "frontend/onscreenkeyboard.h"
+#include "cg1/unicode.h"
+#include "cg1/wstring.h"
+#include "frontend/online/messagereply.h"              // OnlineShowPrompt
+
+// FUNCTION: 0x00092160 ?AddEntry@COnlineScreen3ABF94@@
+inline void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
+{
+    SEntry *entry = &m_entries[m_numEntries];
+    entry->text = g_textBank->strings[textId];
+    entry->enabled = enabled;
+    m_values[m_numEntries] = value;
+    m_numEntries++;
+}
+
+// FUNCTION: 0x000921a0 ?Activate@COnlineScreen3ABF94@@
+// Makes this the current screen: the text buffers, the title widgets and the list, then either
+// shows the "connecting" prompt and connects to the buddy server (when not connected yet) or
+// just shows the list.
+bool COnlineScreen3ABF94::Activate()
+{
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFade.m_19fd = false;
+    }
+    unsigned short *heap = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x300 / 2;
+    g_feFade.m_screen = this;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
+    *(unsigned short **)((char *)this + 0x138) = heap;
+    m_textBase = 0x454;
+    void *buf = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x8A8 / 2;
+    m_buf158 = buf;
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1A]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(g_buddyClient.m_state == BUDDYSTATE_6 ? 0x600000105ULL : 0x500000105ULL, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w4BF0.Func_BAB00((int)m_buf158);
+    CFeListPos *view = &m_view;
+    view->pos = 0;
+    view->count = 1;
+    g_widgetMgr.m_w6078.Init(&kScrollBarAnchor, &kScrollBarPivot, view, krBrowseScrollSpanY);
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    m_state = 2;
+    g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = true;
+    if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) == 0)
+        g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = g_feFade.m_texDict.Alloc(g_widgetMgr.m_w4BF0.Raw<int>(0xE74), g_widgetMgr.m_w4BF0.m_layer + 1);
+    g_widgetMgr.m_w4BF0.Func_BC3E0();
+    m_150 = false;
+    m_answer = false;
+    m_answered = false;
+    m_152 = false;
+    if (!g_buddyClient.m_connected) {
+        m_state = 0;
+        const unsigned short *text = g_textBank->strings[0x60];
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[3].first <= 9)
+            button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].first]];
+        if (g_promptButtons[3].second <= 9)
+            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(3, text, button1, button2, 1, false);
+        char host[0x100];
+        int port;
+        g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
+        g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, "", (int)host, port);
+        g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
+        if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
+            g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
+        }
+    }
+    return true;
+}
+
+int LobbyErrorTextId(int code);                 // 0x000FECE0 (code=EAX; sessionslots.cpp)
+
+// Leaves the screen with the back sound (phase 4).
+static __forceinline void LeaveWithBackCue()
+{
+    g_feFade.m_result = 3;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = g_feFadeDuration;
+    g_feFade.m_phase = 4;
+    PlayFeBackSound();
+}
+
+// State 0x13. The original had this second function equal to PollDialog4: the linker folded both into 0x93890.
+void COnlineScreen3ABF94::PollDialog19()
+{
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        EnterBrowse();
+    }
+}
+
+// FUNCTION: 0x000923f0 ?Slot0@COnlineScreen3ABF94@@
+// The screen's per-frame update: leaves when the lobby's game starts, reconnects to the buddy server, takes the size of
+// the list, then polls the input of the current state.
+// Cases 0 and 1 must end with `break`, not `return`.
+void COnlineScreen3ABF94::Slot0()
+{
+    if (g_feFade.m_phase != 5)
+        return;
+    if (g_fe_57BD1C && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
+        LeaveWithBackCue();
+        return;
+    }
+    int state = m_state;
+    if (state != 0 && state != 1 && !g_buddyClient.m_connected) {
+        m_state = 0;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        const unsigned short *text = g_textBank->strings[0x60];
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[3].first <= 9)
+            button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].first]];
+        if (g_promptButtons[3].second <= 9)
+            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(3, text, button1, button2, 1, false);
+        char host[0x100];
+        int port;
+        g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
+        g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, "", (int)host, port);
+    }
+    if (g_buddyClient.m_connected) {
+        int count = BuddyApiRosterCount(g_buddyClient.m_ref);
+        if (count == 0)
+            count = 1;
+        unsigned short first = g_widgetMgr.m_w4BF0.m_list.pos;
+        int scroll = g_widgetMgr.m_w4BF0.m_scroll;
+        m_view.count = (unsigned short)count;
+        if (first + scroll == count)
+            m_view.pos = (unsigned short)(scroll + first - 1);
+        else
+            m_view.pos = (unsigned short)(scroll + first);
+    }
+    switch (m_state) {
+    case 0:
+        if (g_buddyClient.m_connected) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            return;
+        }
+        if (!g_buddyClient.m_busy) {
+            m_state = 1;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[LobbyErrorTextId(g_buddyClient.m_error)];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+            return;
+        }
+        if (g_widgetMgr.m_w0E70.Poll(0, true) != 1)
+            return;
+        LeaveWithBackCue();
+        break;
+    case 1:
+        if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
+            return;
+        LeaveWithBackCue();
+        break;
+    case 5:
+        {
+            CLobbyClient *lobby = &g_netSession.m_lobby;    // must be called through a pointer (a virtual call)
+            int status = lobby->GetRequestStatus();
+            if (status <= 0 || status > 2)
+                return;
+            g_feFade.m_result = 0x20;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = g_feFadeDuration;
+            g_feFade.m_phase = 3;
+            PlayFeStartSound();
+        }
+        return;
+    case 6:
+        if (g_game.input.MenuLeft(0)) {
+            g_widgetMgr.m_w0F40.Func_CE080();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_game.input.MenuRight(0)) {
+            g_widgetMgr.m_w0F40.Func_CE140();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_game.input.MenuUp(0)) {
+            g_widgetMgr.m_w0F40.Func_CE200();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_game.input.MenuDown(0)) {
+            g_widgetMgr.m_w0F40.Func_CE250();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_game.input.MenuAccept(0)) {
+            g_widgetMgr.m_w0F40.Func_CF2E0(g_widgetMgr.m_w0F40.m_page);
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_game.input.MenuPressed12(0)) {
+            g_widgetMgr.m_w0F40.Func_CDF80();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_game.input.MenuPressed13(0)) {
+            g_widgetMgr.m_w0F40.SelectPage2();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        {
+            CPad *pads[kNumPads];
+            g_game.input.GetPads(pads, 0);
+            for (char i = 0; i < kNumPads; i++) {
+                CPad *p = pads[i];
+                bool pressed = false;
+                if (p)
+                    pressed = p->menu.rep[14].pressed != 0;
+                if (pressed) {
+                    g_widgetMgr.m_w0F40.SelectPage3();
+                    g_sfx.PlayKbSelect();
+                    return;
+                }
+            }
+        }
+        {
+            CPad *pads[kNumPads];
+            g_game.input.GetPads(pads, 0);
+            for (char i = 0; i < kNumPads; i++) {
+                CPad *p = pads[i];
+                bool pressed = false;
+                if (p)
+                    pressed = p->menu.rep[15].pressed != 0;
+                if (pressed) {
+                    g_sfx.PlayKbSelect();
+                    g_widgetMgr.m_w0F40.SelectPage4();
+                    return;
+                }
+            }
+        }
+        if (g_game.input.MenuBack(0)) {
+            CloseBusyDialog();
+            g_sfx.PlayKbDelete();
+            return;
+        }
+        return;
+    case 2:
+        PollRosterList();
+        return;
+    case 3:
+        PollBrowseInput();
+        return;
+    case 4:
+        PollDialog4();
+        return;
+    case 7:
+        PollPageInput();
+        return;
+    case 8:
+        PollDialog8();
+        return;
+    case 9:
+    case 10:
+        PollDialog10();
+        return;
+    case 11:
+        PollBuddyPrompt();
+        return;
+    case 19:
+        PollDialog19();
+        return;
+    case 12:
+        PollMarkPrompt();
+        return;
+    case 13:
+        PollUninvitePrompt();
+        return;
+    case 14:
+        PollBlockPrompt();
+        return;
+    case 15:
+        PollInvitePrompt0();
+        return;
+    case 16:
+        PollInvitePrompt1();
+        return;
+    case 17:
+        PollInvitePrompt2();
+        return;
+    case 18:
+        if (g_widgetMgr.m_w0E70.Poll(0, true))
+            return;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_sfx.Func_141440();
+        EnterBrowse();
+        return;
+    case 20:
+        PollDialog14();
+        return;
+    }
+}
+
+// FUNCTION: 0x00092b30 ?PollNameEntry@COnlineScreen3ABF94@@
+// The keyboard was confirmed. State 9: looks the typed name up, to add it as a friend; 7: sends the text as a message;
+// 6: takes it as the password of the game to join.
+// The `return` of state 9 and the `break` of state 7 must stay, and so must the equal stores of both arms of the name test.
+void COnlineScreen3ABF94::PollNameEntry()
+{
+    switch (m_state) {
+    case 9: {
+        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        if (WStrLen(name) > 0) {
+            char *buddy = (char *)this + 4;
+            UnicodeToUtf8(name, buddy, 0x10);
+            if (_stricmp(buddy, (const char *)&g_netSession + 0x9704) == 0) {
+                m_state = 10;
+                g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
+                if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
+                    g_feFade.m_texDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
+                    g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
+                }
+                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0x54], 0, false);
+            } else {
+                m_state = 10;
+                g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
+                if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
+                    g_feFade.m_texDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
+                    g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
+                }
+                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                m_150 = false;
+                m_152 = false;
+                if (g_buddyClient.FindUser(buddy, (BuddyDoneT)LobbyAddDone, this) == 0) {
+                    if (g_widgetMgr.m_w0E70.m_active)
+                        g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x4B], 0xF, false);
+                } else
+                    EnterBrowse();
+            }
+        } else
+            CloseBusyDialog();
+        return;
+    }
+    case 7: {
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        if (WStrLen(g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4)) > 0) {
+            char text[200];
+            m_state = 8;
+            UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4), text, 200);
+            g_buddyClient.m_110Done = OnlineShowPrompt;
+            g_buddyClient.m_110User = this;
+            int error = BuddyTranslateError(
+                BuddyApiSendText(g_buddyClient.m_ref, m_name, text, BuddyErrorCallback, &g_buddyClient));
+            if (error == 0) {
+                g_widgetMgr.m_w4BF0.Func_BC490(text);
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
+            } else {
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+            }
+        } else
+            CloseBusyDialog();
+        break;
+    }
+    case 6:
+        UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4), (char *)&m_34, 0xC8);
+        m_state = 5;
+        break;
+    }
+}
+
+// FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@
+// Closes the keyboard without using the text. Each case must have its own copy.
+void COnlineScreen3ABF94::CloseBusyDialog()
+{
+    switch (m_state) {
+    case 7:
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        EnterBrowse();
+        break;
+    case 9:
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        EnterBrowse();
+        break;
+    }
+}
+
+// FUNCTION: 0x00092ea0 ?PollRosterList@COnlineScreen3ABF94@@
+// The friends list: moving in it refreshes the button help, accept opens the menu for the selected friend, back leaves,
+// one more button switches between online and appearing offline, another opens the keyboard to add a friend.
+void COnlineScreen3ABF94::PollRosterList()
+{
+    // The two pad arrays must stay in scopes of their own.
+    char name[16];
+    if (g_widgetMgr.m_w4BF0.Func_BC2F0()) {
+        g_widgetMgr.m_w4BF0.Func_BC490(name);
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (entry)
+            BuddyRosterIsMuted(entry);
+        unsigned __int64 flags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10);
+        flags |= 4;
+        if (g_widgetMgr.m_w0D80.m_active) {
+            CFeWidget *widget = &g_widgetMgr.m_w0D80;
+            widget->Release();
+        }
+        g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
+        return;
+    }
+    if (g_game.input.MenuAccept(0) && BuddyApiRosterCount(g_buddyClient.m_ref) > 0) {
+        g_sfx.Func_141440();
+        g_widgetMgr.m_w4BF0.Func_BC490(m_name);
+        m_state = 3;
+        Func_95510(0);
+        g_widgetMgr.m_w4BF0.Release();
+        g_widgetMgr.m_w6078.Release();
+        return;
+    }
+    if (g_game.input.MenuBack(0)) {
+        g_feFade.m_result = 3;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_feFadeDuration;
+        g_feFade.m_phase = 4;
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    {
+        CPad *pads[kNumPads];
+        g_game.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[21].pressed != 0;
+            if (pressed) {
+                unsigned __int64 flags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10);
+                flags &= ~0x300000000ULL;       // bits 32/33: online / appear-offline hints
+                g_sfx.Func_141440();
+                if (g_buddyClient.m_state == BUDDYSTATE_6) {
+                    g_buddyClient.m_state = BUDDYSTATE_ONLINE;
+                    BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+                    BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
+                    flags |= 0x100000000ULL;
+                } else {
+                    g_buddyClient.m_state = BUDDYSTATE_6;
+                    BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+                    BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_presence, &g_buddyClient, 0);
+                    flags |= 0x200000000ULL;
+                }
+                if (g_widgetMgr.m_w0D80.m_active) {
+                    CFeWidget *widget = &g_widgetMgr.m_w0D80;
+                    widget->Release();
+                }
+                g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
+                return;
+            }
+        }
+    }
+    {
+        CPad *pads[kNumPads];
+        g_game.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[22].pressed != 0;
+            if (pressed) {
+                m_state = 9;
+                g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+                g_widgetMgr.m_w0F40.Func_D0120(0x280);
+                g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 0x10;
+                return;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x000931b0 ?PollBrowseInput@COnlineScreen3ABF94@@
+// The menu for the selected friend: accept runs the entry, back returns to the list, up / down move.
+void COnlineScreen3ABF94::PollBrowseInput()
+{
+    if (g_game.input.MenuAccept(0) && !m_entries[m_pos].enabled) {
+        g_sfx.Func_141440();
+        Func_932B0();
+        return;
+    }
+    if (g_game.input.MenuBack(0)) {
+        EnterBrowse();
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_game.input.MenuUp(0) && m_pos != 0) {
+        m_pos--;
+        return;
+    }
+    if (g_game.input.MenuDown(0) && (int)m_pos + 1 < (int)m_count)
+        m_pos++;
+}
+bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB, unsigned flags, COnlineScreen3ABF94 *screen);
+void LobbyPromptCb6(bool ok, void *user);
+void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen);
+
+// The text must come in by value.
+static __forceinline void FormatPresence(CUtf8Text presence, unsigned short *out, const unsigned short *format)
+{
+    FormatWithText(presence, out, format);
+}
+
+// FUNCTION: 0x000932b0 ?Func_932B0@COnlineScreen3ABF94@@QAEXXZ
+// Runs the selected entry of a friend's menu: starts the friends or lobby request that belongs to its value and opens
+// its prompt.
+void COnlineScreen3ABF94::Func_932B0()
+{
+    bool joinable;
+    switch (m_values[m_pos]) {
+    case 0:
+        m_state = 4;
+        g_netSession.m_lobby.QueryOnline(m_name, (int)LobbyGameInfoCb, (int)this);
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(0, g_textBank->strings[0xA8 / 4], 0xF, false);
+        return;
+    case 7:
+        m_state = 0x12;
+        if (g_buddyClient.InviteToGame(m_name, LobbyPromptCb6, this) == 0) {
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(0, g_textBank->strings[0x24C / 4], 0xF, false);
+            return;
+        }
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x250 / 4], 0xF, false);
+        return;
+    case 8:
+        ((CBuddyList *)&g_buddyClient)->IsJoinable(m_name, &joinable);
+        if (joinable) {
+            g_buddyClient.Decline(m_name, 0, 0);
+            m_state = 4;
+            g_netSession.m_lobby.QueryOnline(m_name, (int)LobbyGameInfoCb, (int)this);
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(0, g_textBank->strings[0xA8 / 4], 0xF, false);
+            return;
+        } else {
+            int r = g_buddyClient.Accept(m_name, 0, 0);
+            if (r == 0 || r == 0x12) {
+                CUtf8Text presence;
+                ((CBuddyList *)&g_buddyClient)->GetPresence(m_name, &presence.text);
+                FormatPresence(presence, *(unsigned short **)m_pad138, g_textBank->strings[0x280 / 4]);
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.SetPrompt(3, *(unsigned short **)m_pad138, 0xF, false);
+                m_state = 0x14;
+            }
+        }
+        return;
+    case 9:
+        g_buddyClient.Decline(m_name, 0, 0);
+        EnterBrowse();
+        return;
+    case 10:
+        g_buddyClient.CancelInvite(m_name, 0, 0);
+        EnterBrowse();
+        return;
+    case 1:
+        m_state = 7;
+        g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+        g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+        return;
+    case 2:
+        g_feFade.m_result = 0x25;
+        goto startSound;
+    case 3:
+        strncpy((char *)this + 4, m_name, 0x10);
+        g_feFade.m_result = 0x2C;
+    startSound:
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_feFadeDuration;
+        g_feFade.m_phase = 3;
+        if (g_sfx.m_started)
+            return;
+        g_sfx.m_started = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        return;
+    case 4:
+        m_state = 0xC;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(7, g_textBank->strings[0x11C / 4], 5, false);
+        return;
+    case 5:
+        m_state = 0xD;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(7, g_textBank->strings[0x30AC / 4], 5, false);
+        return;
+    case 12:
+        m_state = 0xF;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(7, g_textBank->strings[0xDC / 4], 5, false);
+        return;
+    case 13:
+        m_state = 0x10;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(7, g_textBank->strings[0xEC / 4], 5, false);
+        return;
+    case 14:
+        m_state = 0x11;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(7, g_textBank->strings[0xFC / 4], 5, false);
+        return;
+    case 15:
+        m_pad0f0 = 0;
+        m_state = 0x13;
+        if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)LobbyPromptCb7, this)) {
+            LobbyPromptCb7(false, this);
+            return;
+        }
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(0, g_textBank->strings[0x144 / 4], 0xF, false);
+        return;
+    case 6:
+    case 16:
+        m_pad0f0 = 0;
+        m_answer = false;
+        m_state = 0xB;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(7, g_textBank->strings[0xCC / 4], 5, false);
+        return;
+    case 11:
+        m_state = 0xE;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        {   // FeSetPrompt written out; button2 must be declared first
+            const unsigned short *text = g_textBank->strings[0x10C / 4];
+            const unsigned short *button2 = 0;
+            const unsigned short *button1 = 0;
+            if (g_promptButtons[7].first <= 9)
+                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[7].first]];
+            if (g_promptButtons[7].second <= 9)
+                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[7].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
+        }
+        return;
+    }
+}
+
+// FUNCTION: 0x00093890 ?PollDialog4@COnlineScreen3ABF94@@
+void COnlineScreen3ABF94::PollDialog4()
+{
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        EnterBrowse();
+    }
+}
+
+// FUNCTION: 0x000938c0 ?PollPageInput@COnlineScreen3ABF94@@
+// State 7: the keyboard for a message; back closes it. Must be one if / else if chain without `return` in the arms.
+void COnlineScreen3ABF94::PollPageInput()
+{
+    CONV_STACK_THIS();
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+    CPad *pads[kNumPads];
+    g_game.input.GetPads(pads, 0);
+    bool hit = false;
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[0].pressed) {
+            hit = true;
+            break;
+        }
+    }
+    if (hit) {
+        w.Func_CE080();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_game.input.MenuRight(0)) {
+        w.Func_CE140();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_game.input.MenuUp(0)) {
+        w.Func_CE200();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_game.input.MenuDown(0)) {
+        w.Func_CE250();
+        g_sfx.PlayKbMove();
+    } else if (g_game.input.MenuAccept(0)) {
+        w.Func_CF2E0(w.m_page);
+        g_sfx.PlayKbSelect();
+    } else if (g_game.input.MenuPressed12(0)) {
+        w.Func_CDF80();
+        g_sfx.PlayKbSelect();
+    } else if (g_game.input.MenuPressed13(0)) {
+        w.SelectPage2();
+        g_sfx.PlayKbSelect();
+    } else {
+        g_game.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[14].pressed != 0;
+            if (pressed) {
+                w.SelectPage3();
+                g_sfx.PlayKbSelect();
+                return;
+            }
+        }
+        g_game.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[15].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage4();
+                return;
+            }
+        }
+        if (g_game.input.MenuBack(0)) {
+            CloseBusyDialog();
+            g_sfx.PlayKbDelete();
+        }
+    }
+}
+
+// FUNCTION: 0x00093af0 ?PollDialog8@COnlineScreen3ABF94@@
+void COnlineScreen3ABF94::PollDialog8()
+{
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        EnterBrowse();
+        PlayFeStartSound();
+    }
+}
+
+// FUNCTION: 0x00093b60 ?PollDialog10@COnlineScreen3ABF94@@
+// State 0xA: once the server has looked the typed name up, it is matched (ignoring case) against the friends list and
+// a prompt says whether it was found; then the menu for that player opens, or the list is shown again. State 9: the
+// keyboard for the name.
+void COnlineScreen3ABF94::PollDialog10()
+{
+    CONV_STACK_THIS();
+    char rosterName[0x10];
+    CPad *pads[kNumPads];
+    if (m_state == 0xA) {
+        if (m_152) {
+            bool wasFound = m_150;
+            m_152 = false;
+            if (wasFound) {
+                m_150 = false;
+                int index = 0;
+                const char *name;
+                bool finished = false;
+                while (!finished) {
+                    name = BuddyApiNameAt(g_buddyClient.m_ref, index);
+                    if (!name) {
+                        finished = true;
+                    } else {
+                        strncpy(rosterName, name, 0x10);
+                        index++;
+                        if (_stricmp(rosterName, m_pad04) == 0) {
+                            m_150 = true;
+                            strcpy(m_pad04, rosterName);
+                        }
+                    }
+                }
+            }
+            if (m_150) {
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0x4C], 0, false);
+            } else {
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0x4D], 0, false);
+            }
+        }
+        if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
+            return;
+        if (m_150) {
+            m_150 = false;
+            strcpy(m_name, &m_pad04[0]);
+            m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            if (g_widgetMgr.m_w4BF0.m_active) {
+                g_widgetMgr.m_w4BF0.Release();
+                g_widgetMgr.m_w6078.Release();
+            }
+            Func_95510(1);
+        } else {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            g_sfx.Func_141440();
+        }
+        return;
+    }
+    CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_w0F40;
+    if (g_game.input.MenuLeft(0)) {
+        keyboard.Func_CE080();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_game.input.MenuRight(0)) {
+        keyboard.Func_CE140();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_game.input.MenuUp(0)) {
+        keyboard.Func_CE200();
+        g_sfx.PlayKbMove();
+    } else if (g_game.input.MenuDown(0)) {
+        keyboard.Func_CE250();
+        g_sfx.PlayKbMove();
+    } else if (g_game.input.MenuAccept(0)) {
+        keyboard.Func_CF2E0(keyboard.m_page);
+        g_sfx.PlayKbSelect();
+    } else if (g_game.input.MenuPressed12(0)) {
+        keyboard.Func_CDF80();
+        g_sfx.PlayKbSelect();
+    } else if (g_game.input.MenuPressed13(0)) {
+        keyboard.SelectPage2();
+        g_sfx.PlayKbSelect();
+    } else {
+        g_game.input.GetPads(pads, 0);
+        for (char padIndex = 0; padIndex < kNumPads; padIndex++) {
+            CPad *pad = pads[padIndex];
+            bool pressed = false;
+            if (pad)
+                pressed = pad->menu.rep[14].pressed != 0;
+            if (pressed) {
+                keyboard.SelectPage3();
+                g_sfx.PlayKbSelect();
+                return;
+            }
+        }
+        g_game.input.GetPads(pads, 0);
+        for (char padIndex = 0; padIndex < kNumPads; padIndex++) {
+            CPad *pad = pads[padIndex];
+            bool pressed = false;
+            if (pad)
+                pressed = pad->menu.rep[15].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                keyboard.SelectPage4();
+                return;
+            }
+        }
+        if (g_game.input.MenuBack(0)) {
+            CloseBusyDialog();
+            g_sfx.PlayKbDelete();
+        }
+    }
+}
+
+// FUNCTION: 0x00093f40 ?PollBuddyPrompt@COnlineScreen3ABF94@@
+// Removing a friend, in steps (SubState): a yes to the prompt starts an unmute, remove or remove-friend request, each
+// answer starts the next one that applies, 4 shows the result.
+// Original bug kept: when no request is started, case 0 tests r uninitialised.
+void COnlineScreen3ABF94::PollBuddyPrompt()
+{
+    CONV_STACK_THIS();
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    int r;
+    bool inGame;
+    bool pending;
+    switch (SubState()) {
+    case 0:
+        if (result == 4) {
+            bool flag;
+            g_sfx.Func_141440();
+            m_answer = false;
+            m_answered = false;
+            g_buddyClient.IsMuted(m_name, &flag);
+            g_buddyClient.IsTemp(m_name, &inGame);
+            g_buddyClient.IsFriend(m_name, &pending);
+            if (flag) {
+                SubState() = 1;
+                r = g_buddyClient.Unmute(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else if (inGame) {
+                SubState() = 2;
+                r = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else if (pending) {
+                SubState() = 3;
+                r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            }
+            if (r == 0) {
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x34], 0xF, false);
+                return;
+            }
+            SubState() = 4;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
+        } else if (result == 5) {
+            g_sfx.Func_141480();
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+        }
+        break;
+    case 1:
+        if (!m_answered)
+            return;
+        if (m_answer) {
+            m_answered = false;
+            g_buddyClient.IsTemp(m_name, &inGame);
+            g_buddyClient.IsFriend(m_name, &pending);
+            if (inGame) {
+                SubState() = 2;
+                r = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else if (pending) {
+                SubState() = 3;
+                r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else {
+                SubState() = 4;
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0x35], 0, false);
+                return;
+            }
+            if (r == 0)
+                return;
+        }
+        SubState() = 4;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
+        break;
+    case 2:
+        if (!m_answered)
+            return;
+        if (m_answer) {
+            m_answered = false;
+            g_buddyClient.IsFriend(m_name, &pending);
+            if (pending) {
+                SubState() = 3;
+                r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else {
+                SubState() = 4;
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0x35], 0, false);
+                return;
+            }
+            if (r == 0)
+                return;
+        }
+        SubState() = 4;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
+        break;
+    case 3:
+        if (!m_answered)
+            return;
+        SubState() = 4;
+        if (m_answer) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x35], 0, false);
+        } else {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
+        }
+        break;
+    case 4:
+        if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            g_sfx.Func_141440();
+        }
+        break;
+    }
+}
+
+// FUNCTION: 0x000942b0 ?PollMarkPrompt@COnlineScreen3ABF94@@
+// State 12, "mute this player?": yes sends the request.
+void COnlineScreen3ABF94::PollMarkPrompt()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        bool ready;
+        if (!entry)
+            ready = false;
+        else
+            ready = BuddyRosterIsMuted(entry) == 1;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        if (!ready) {
+            g_buddyClient.m_F0Done = (BuddyDoneT)LobbyPromptCb0;
+            g_buddyClient.m_F0User = this;
+            if (BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient)) == 0) {
+                entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+                if (entry)
+                    BuddyRosterSetMark(entry, 0);
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x48], 0xF, false);
+                return;
+            }
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x4A], 0, false);
+            return;
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x4A], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        } else if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            g_sfx.Func_141440();
+        }
+    }
+}
+
+// FUNCTION: 0x000944b0 ?PollUninvitePrompt@COnlineScreen3ABF94@@
+// State 13, "unmute this player?": yes sends the request.
+void COnlineScreen3ABF94::PollUninvitePrompt()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        bool ready;
+        if (!entry)
+            ready = false;
+        else
+            ready = BuddyRosterIsMuted(entry) == 1;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        if (ready) {
+            g_buddyClient.m_F8Done = (BuddyDoneT)LobbyPromptCb1;
+            g_buddyClient.m_FC = (int)this;
+            if (BuddyTranslateError(BuddyApiUnmute(g_buddyClient.m_ref, m_name, BuddyF8Callback, &g_buddyClient)) == 0) {
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0xc2c], 0xF, false);
+                return;
+            }
+            g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
+            FeSetPrompt(2, g_textBank->strings[0xc2e], 0, false);
+            return;
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0xc2e], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        } else if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            g_sfx.Func_141440();
+        }
+    }
+}
+
+// FUNCTION: 0x00094690 ?PollBlockPrompt@COnlineScreen3ABF94@@
+// State 14, the prompt about a player we asked to be a friend: yes sends answer 2 (probably takes the request back).
+void COnlineScreen3ABF94::PollBlockPrompt()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        int error = 1;
+        bool ready = false;
+        if (entry) {
+            ready = BuddyRosterIsAsked(entry) == 1;
+            if (ready) {
+                g_buddyClient.m_blockDone = (BuddyDoneT)PromptCallbackB;
+                g_buddyClient.m_blockUser = this;
+                error = BuddyTranslateError(
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+                if (error == 0 && ready) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x44], 0xF, false);
+                    return;
+                }
+                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
+                FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
+                return;
+            }
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+        } else if (result == 0) {
+            g_sfx.Func_141440();
+            EnterBrowse();
+        } else
+            return;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    }
+}
+
+// FUNCTION: 0x00094860 ?PollInvitePrompt0@COnlineScreen3ABF94@@
+// States 15-17 answer a player who asked us to be a friend: this one sends answer 0, the next two 1 and 3.
+void COnlineScreen3ABF94::PollInvitePrompt0()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        int error = 1;
+        bool ready = false;
+        if (entry) {
+            ready = BuddyRosterAskedUs(entry) == 1;
+            if (ready) {
+                g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb3;
+                g_buddyClient.m_blockUser = this;
+                error = BuddyTranslateError(
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 0, BuddyBlockCallback, &g_buddyClient));
+                if (error == 0 && ready) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x38], 0xF, false);
+                    return;
+                }
+                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
+                FeSetPrompt(2, g_textBank->strings[0x3a], 0, false);
+                return;
+            }
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x3a], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        } else if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            g_sfx.Func_141440();
+        }
+    }
+}
+
+// FUNCTION: 0x00094a30 ?PollInvitePrompt1@COnlineScreen3ABF94@@
+void COnlineScreen3ABF94::PollInvitePrompt1()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        int error = 1;
+        bool ready = false;
+        if (entry) {
+            ready = BuddyRosterAskedUs(entry) == 1;
+            if (ready) {
+                g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb4;
+                g_buddyClient.m_blockUser = this;
+                error = BuddyTranslateError(
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 1, BuddyBlockCallback, &g_buddyClient));
+                if (error == 0 && ready) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x3c], 0xF, false);
+                    return;
+                }
+                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
+                FeSetPrompt(2, g_textBank->strings[0x3e], 0, false);
+                return;
+            }
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x3e], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        } else if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_sfx.Func_141440();
+            EnterBrowse();
+        }
+    }
+}
+
+// FUNCTION: 0x00094c00 ?PollInvitePrompt2@COnlineScreen3ABF94@@
+void COnlineScreen3ABF94::PollInvitePrompt2()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        int error = 1;
+        bool ready = false;
+        if (entry) {
+            ready = BuddyRosterAskedUs(entry) == 1;
+            if (ready) {
+                g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb5;
+                g_buddyClient.m_blockUser = this;
+                error = BuddyTranslateError(
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 3, BuddyBlockCallback, &g_buddyClient));
+                if (error == 0 && ready) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x40], 0xF, false);
+                    return;
+                }
+                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
+                FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
+                return;
+            }
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        } else if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_sfx.Func_141440();
+            EnterBrowse();
+        }
+    }
+}
+
+// FUNCTION: 0x00094dd0 ?LobbyAddDone@@YAX_NPAVCOnlineScreen3ABF94@@@Z
+// FindUser's done callback (state 10, PollNameEntry): keeps the answer for the next poll.
+void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen)
+{
+    screen->m_150 = ok;
+    screen->m_152 = true;
+}
+
+// FUNCTION: 0x00094df0 ?LobbyPromptCb2@@YAX_NPAVCOnlineScreen3ABF94@@@Z
+void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen)
+{
+    screen->m_answer = ok;
+    screen->m_answered = true;
+    if (screen->m_state == 10) {
+        if (ok) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x4c], 0, false);
+        } else {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x4d], 0, false);
+        }
+    }
+}
+
+// The callbacks of the requests: close the "please wait" prompt and say whether it worked.
+// Each branch must make its own FeSetPrompt call.
+// FUNCTION: 0x00094e90 ?LobbyPromptCb0@@YAX_NPAX@Z
+void LobbyPromptCb0(bool ok, void *user)
+{
+    if (ok) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x49], 0, false);
+    } else {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x4a], 0, false);
+    }
+}
+
+// FUNCTION: 0x00094f10 ?LobbyPromptCb1@@YAX_NPAX@Z
+void LobbyPromptCb1(bool ok, void *user)
+{
+    if (ok) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0xc2d], 0, false);
+    } else {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0xc2e], 0, false);
+    }
+}
+
+// FUNCTION: 0x00094f90 ?LobbyPromptCb7@@YAX_NPAVCOnlineScreen3ABF94@@@Z
+void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen)
+{
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    if (ok) {
+        screen->EnterBrowse();
+        return;
+    }
+    FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
+}
+
+// FUNCTION: 0x00095010 ?LobbyPromptCb3@@YAX_NPAX@Z
+void LobbyPromptCb3(bool ok, void *user)
+{
+    if (ok) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x39], 0, false);
+    } else {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x3a], 0, false);
+    }
+}
+
+// FUNCTION: 0x00095090 ?LobbyPromptCb4@@YAX_NPAX@Z
+void LobbyPromptCb4(bool ok, void *user)
+{
+    if (ok) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x3d], 0, false);
+    } else {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x3e], 0, false);
+    }
+}
+
+// FUNCTION: 0x00095110 ?LobbyPromptCb5@@YAX_NPAX@Z
+void LobbyPromptCb5(bool ok, void *user)
+{
+    if (ok) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x41], 0, false);
+    } else {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
+    }
+}
+
+// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z
+// The lobby's answer to "where is this friend playing": shows an error prompt, or keeps the host and session ids and
+// joins the game, after asking for its password when it has one. ONLY-MATCHING: the gotos and the second test of `ok`.
+bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
+                     unsigned flags, COnlineScreen3ABF94 *screen)
+{
+    bool alt = (flags >> 4) & 1;                // the message: 0xB28 = a 60 Hz-only game on a PAL50 box, 0xB27 the reverse
+    if (!ok) {
+        g_netSession.m_lobby.m_failed = false;
+        g_netSession.m_lobby.m_busy = false;
+        g_netSession.m_lobby.m_aborted = true;
+    }
+    if (ok) {                                   // must not be an `else`
+        if (userId == 0)
+            goto session;
+        if (alt) {
+            if (g_graphicsManager.m_pal50)
+                goto regionOk;
+        } else if (!g_graphicsManager.m_pal50) {
+            goto regionOk;
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        const unsigned short **strings = g_textBank->strings;
+        if (alt)
+            FeSetPrompt(2, strings[0xB28], 0, false);
+        else
+            FeSetPrompt(2, strings[0xB27], 0, false);
+        return true;
+    regionOk:
+        if (userId > 0) {
+            strncpy(screen->m_hostName, name, 0x20);
+            screen->m_userId = userId;
+            screen->m_sessionId = sessionId;
+            if (g_fe_57BD1C) {
+                if (g_netSession.m_lobby.m_userId == userId) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    screen->EnterBrowse();
+                    return true;
+                }
+                g_netSession.Func_1B7CC0();
+                g_netSession.m_lobby.Func_1BAF70();
+            }
+            if (!flagB) {
+                screen->m_34 = false;
+                screen->m_state = 5;
+                return true;
+            }
+            screen->m_state = 6;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            CB3OnScreenKeyboardComponent &panel = g_widgetMgr.m_w0F40;
+            panel.Func_CDDD0(true, 0);
+            panel.m_3208 = 0xC43;
+            panel.Func_CED80B(panel.m_18 ^ panel.m_19, panel.m_1A, panel.m_1B);
+            panel.Raw<int>(0x320C) = 0x11;
+            panel.SetText(g_textBank->strings[0x9AA], true);
+            return true;
+        }
+    session:
+        if (sessionId > 0) {
+            strncpy(screen->m_hostName, "", 0x20);
+            float timer = g_feFadeDuration;
+            screen->m_sessionId = sessionId;
+            screen->m_34 = false;
+            g_feFade.m_result = 0x1F;
+            g_feFade.m_startFlag = false;
+            g_feFade.m_timer = timer;
+            g_feFade.m_phase = 3;
+            if (!g_sfx.m_started) {
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled) {
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                    return true;
+                }
+                g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+            }
+            return true;
+        }
+    }
+    g_widgetMgr.m_w0E70.Func_CCC90();
+    FeSetPrompt(2, g_textBank->strings[0x2B], 0, false);
+    return true;
+}
+
+// FUNCTION: 0x00095430 ?EnterBrowse@COnlineScreen3ABF94@@
+void COnlineScreen3ABF94::EnterBrowse()
+{
+    m_state = 2;
+    if (!g_widgetMgr.m_w4BF0.m_active)
+        g_widgetMgr.m_w4BF0.Func_BAB00((int)m_buf158);
+    g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = true;
+    if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) == 0)
+        g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = g_feFade.m_texDict.Alloc(g_widgetMgr.m_w4BF0.Raw<int>(0xE74), g_widgetMgr.m_w4BF0.m_layer + 1);
+    g_widgetMgr.m_w4BF0.Func_BC3E0();
+    if (g_widgetMgr.m_w0C8C.m_active)
+        g_widgetMgr.m_w0C8C.Func_E3980();
+    if (!g_widgetMgr.m_w6078.m_active)
+        g_widgetMgr.m_w6078.Init(&kScrollBarAnchor, &kScrollBarPivot, &m_view, krBrowseScrollSpanY);
+    unsigned __int64 flags = PromptMask(0x105, 6);
+    if (g_buddyClient.m_state != BUDDYSTATE_6)
+        flags = PromptMask(0x105, 5);
+    CFeWidget *prompt = &g_widgetMgr.m_w0D80;  // must be released through a pointer (a virtual call)
+    if (g_widgetMgr.m_w0D80.m_active)
+        prompt->Release();
+    g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
+}
+
+extern "C" int BuddyRosterIsJoinable(BuddyRosterT *entry);   // 0x002113D0 (peerjoin.h declares it over BuddyT)
+extern const float krOnlineDownArrowAnchorX;  // 0x00571968
+extern const float krLobbyLabelPivotX;  // 0x00571920
+extern const float krScrollLobbyAnchorY;  // 0x005718A4
+extern const float krRowPitch;  // 0x005718AC the row pitch
+extern const float krVSelectScrollArrowOffset;  // 0x0057190C
+extern const float krScrollBarClearance;  // 0x00571950
+extern const float krScrollListMenuExtentX;     // 0x005718C8 (scrollvselect.cpp's copy of the screen width)
+
+// AddEntry written out: the menu below must use it at some places and call AddEntry at others.
+static __forceinline void AddEntryHere(COnlineScreen3ABF94 *s, int textId, int value)
+{
+    COnlineScreen3ABF94::SEntry *entry = &s->m_entries[s->m_numEntries];
+    entry->text = g_textBank->strings[textId];
+    entry->enabled = false;
+    s->m_values[s->m_numEntries] = value;
+    s->m_numEntries++;
+}
+
+// The same without the count bump (Func_95510's last entry of each path shares one increment).
+static __forceinline void StoreEntryHere(COnlineScreen3ABF94 *s, int textId, int value)
+{
+    COnlineScreen3ABF94::SEntry *entry = &s->m_entries[s->m_numEntries];
+    entry->text = g_textBank->strings[textId];
+    entry->enabled = false;
+    s->m_values[s->m_numEntries] = value;
+}
+
+// CFeSprite::SetImage with the Draw2DImage callback, expanded in place.
+static __forceinline void SetImageHere(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
+                                       const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
+{
+    CFeImageCtx *ctx = (CFeImageCtx *)((char *)spr + 0x20);
+    ((int *)ctx)[4] = (int)texture;
+    ((int *)ctx)[5] = flags;
+    CVec2 *uv = (CVec2 *)ctx;
+    uv[0] = *uv0;
+    uv[1] = *uv1;
+    CVec2 off = size * pivot;
+    spr->pos = pos - off;
+    spr->size = size;
+    spr->colour = *colour;
+    spr->draw = (PFN_FeSpriteFn)Draw2DImage;
+}
+
+// CB3ScrollVSelectComponent::MoveBar expanded in place (the same body as src/frontend/widgets/scrollvselect.cpp).
+static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
+{
+    int idx = w->Raw<signed char>(0x59);
+    CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
+    float rowTop = row->size.x;
+    float top = krScrollBarClearance + rowTop;
+    CFeSpriteSetup *bar = (CFeSpriteSetup *)w->Raw<void *>(0x38);
+    float base = krScrollListMenuExtentX;
+    t = (top - base) * t + base;
+    float diff = t - top;
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->Raw<float>(0x40));
+    float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
+    bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, &g_feFade.m_white);
+}
+
+// FUNCTION: 0x00095510 ?Func_95510@COnlineScreen3ABF94@@QAEX_N@Z
+// Builds the menu for the friend named m_name: which actions apply (messages, invite, join, mute, remove, answer a
+// request, ...) become entries, then the list widget (g_widgetMgr+0xC8C) is set up over them. `arg`: the player was just
+// found by name. The mix of AddEntry, AddEntryHere and StoreEntryHere and the order in the set-up must stay.
+void COnlineScreen3ABF94::Func_95510(bool arg)
+{
+    if (g_widgetMgr.m_w0D80.m_active) {
+        CFeWidget *prompt = &g_widgetMgr.m_w0D80;
+        prompt->Release();
+    }
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+
+    bool online, invited, blocked, inGame, pending;
+    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        online = false;
+    else
+        online = BuddyRosterIsMuted(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        invited = false;
+    else
+        invited = BuddyRosterAskedUs(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        blocked = false;
+    else
+        blocked = BuddyRosterIsAsked(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        inGame = false;
+    else
+        inGame = BuddyRosterIsTemp(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        pending = false;
+    else
+        pending = BuddyRosterIsFriend(entry) == 1;
+    int state;
+    g_buddyClient.GetBuddyState(m_name, &state);
+
+    bool canA = false;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry) {
+        unsigned flags = BuddyRosterClearFlags(entry);
+        if ((flags & 0x400000) && !(flags & 8))
+            canA = true;
+    }
+    bool canB = false;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry) {
+        unsigned flags = BuddyRosterClearFlags(entry);
+        if ((flags & 0x20000) && !(flags & 8))
+            canB = true;
+    }
+    bool joinable;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry)
+        joinable = BuddyRosterIsJoinable(entry) != 0;
+    bool kindIs1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        kindIs1 = false;
+    else
+        kindIs1 = BuddyRosterKind(entry) == 1;
+
+    m_numEntries = 0;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry) {
+        if (BuddyRosterMsgCount(entry) > 0)
+            AddEntryHere(this, 0x1D, 2);
+    }
+    if (kindIs1) {
+        StoreEntryHere(this, 0x1E, 0x10);
+    } else {
+        if (invited) {
+            AddEntryHere(this, 0x22, 0xC);
+            AddEntryHere(this, 0x23, 0xD);
+            AddEntryHere(this, 0x24, 0xE);
+        } else if (blocked) {
+            AddEntryHere(this, 0x25, 0xB);
+        } else if (inGame) {
+            AddEntry(0x4E, 0xF, false);
+            AddEntry(0x1E, 0x10, false);
+        } else if (!pending && arg) {
+            AddEntry(0x4E, 0xF, false);
+        } else {
+            AddEntry(0x1E, 6, false);
+            if (canA) {
+                AddEntry(0x9C, 8, false);
+                AddEntry(0x9D, 9, false);
+            }
+            if (canB) {
+                AddEntry(0xA1, 10, false);
+            } else if (state == 1 && g_netSession.m_lobby.GetFreeSlots() > 0) {
+                AddEntry(0x91, 7, false);
+            }
+            AddEntry(0x1C, 1, false);
+        }
+        if (state == 1 && joinable)
+            AddEntryHere(this, 0x1B, 0);
+        AddEntryHere(this, 0x4F, 3);
+        if (!online)
+            StoreEntryHere(this, 0x1F, 4);
+        else
+            StoreEntryHere(this, 0xC2A, 5);
+    }
+    int total = m_numEntries + 1;
+    m_numEntries = total;
+    CFeListPos *list = (CFeListPos *)&m_pos;
+    list->pos = 0;
+    list->count = (unsigned short)total;
+
+    CB3ScrollVSelectComponent *w = &g_widgetMgr.m_w0C8C;
+    if (w->m_active)
+        w->Func_E3980();
+    int tex = g_feFade.m_texDict.m_textureId;
+    w->m_active = true;
+    float width = krMenuPageRightEdge - 30.0f - 64.0f;
+    w->m_0B = false;
+    int layer = w->m_layer;
+    int rowLayer = layer + 1;
+    w->Raw<float>(0x50) = width;
+    w->Raw<float>(0x48) = krOnlineDownArrowAnchorX;
+    w->Raw<float>(0x44) = krLobbyLabelPivotX;
+    w->Raw<float>(0x4C) = 0.5f;
+    w->Raw<char>(0x58) = 5;
+    w->Raw<void *>(0x10) = m_entries;
+    w->Raw<CFeListPos *>(0xC) = list;
+    w->Raw<bool>(0x5A) = false;
+    w->Raw<char>(0x59) = 2;
+    w->Raw<int>(0x3C) = -1;
+    w->Raw<float>(0x40) = krScrollLobbyAnchorY - krRowPitch * 2.0f;
+    w->Raw<float>(0x54) = -1.0f;
+    CFeSpriteDef **rowSprites = &w->Raw<CFeSpriteDef *>(0x14);
+    for (int i = 0; i < w->Raw<char>(0x58); i++) {
+        rowSprites[i] = g_feFade.m_texDict.Alloc(tex, rowLayer);
+        w->Func_E3140(i);
+    }
+    w->Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(tex, layer);
+    w->Raw<CFeSpriteDef *>(0x34) = g_feFade.m_texDict.Alloc(tex, layer);
+    CVec4 colour;
+    float y = (float)(w->Raw<char>(0x58) - 1) * krRowPitch * 0.0f + w->Raw<float>(0x40) - krVSelectScrollArrowOffset;
+    colour = g_feFade.colour;
+    if (w->Raw<CFeListPos *>(0xC)->pos == 0)
+        colour = g_feFade.m_highlight;
+    SetImageHere((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), CVec2(w->Raw<float>(0x48), y), CVec2(0.5f, 0.5f),
+                 CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
+    CVec4 colour2;
+    colour2 = g_feFade.colour;
+    // The down arrow sits below the last row: no `* 0.0f` as for the up arrow.
+    float y2 = (float)(w->Raw<char>(0x58) - 1) * krRowPitch + w->Raw<float>(0x40);
+    y2 += krVSelectScrollArrowOffset;
+    if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
+        colour2 = g_feFade.m_highlight;
+    SetImageHere((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), CVec2(w->Raw<float>(0x48), y2), CVec2(0.5f, 0.5f),
+                 CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
+    w->Raw<CFeSpriteDef *>(0x38) = g_feFade.m_texDict.Alloc(tex, layer);
+    SlideBarHere(w, 0.0f);
+}
+
+// FUNCTION: 0x00095e60 ?LobbyPromptCb6@@YAX_NPAX@Z
+void LobbyPromptCb6(bool ok, void *user)
+{
+    if (ok) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x93], 0, false);
+    } else {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x94], 0, false);
+    }
+}
+
+// FUNCTION: 0x00095ee0 ?PollDialog14@COnlineScreen3ABF94@@
+void COnlineScreen3ABF94::PollDialog14()
+{
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        EnterBrowse();
+    }
+}
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+// ==== end of data ====

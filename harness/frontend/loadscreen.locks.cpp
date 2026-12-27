@@ -1,6 +1,6 @@
 // Stand-ins for 0x62BD0 CCarSlots::Func_62BD0: the status locks and the local owner id.
 #include "game/locks.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 void *volatile g_lsLockEscape[] = { g_statusTable.m_rec074, &g_statusTable.mode };
 

@@ -1,5 +1,5 @@
 // Draws the meshes of a car model: lighting constants, render states, and each part of a mesh with its texture and shader.
-// DrawModelAtLod 0x303D0 in render_r062.cpp is the main caller. The names with "Blur" are ours and mislead: a "blur set" is
+// DrawModelAtLod 0x303D0 in carmodel.cpp is the main caller. The names with "Blur" are ours and mislead: a "blur set" is
 // a mesh of the model, a "blur part" one of its pieces with one material.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -80,7 +80,7 @@ static inline void InitBlurViewTail(SBlurView *view)
 #include "game/raceobj.h"
 #include "render/graphicsmgr.h"
 
-#include "cg1/math_001.h"                   // SphereInFrustum, CFrustumPlanes
+#include "cg1/intersection.h"               // SphereInFrustum, CFrustumPlanes
 extern const char *g_globalFontName;                                            // 0x003C84C8 "GlobalFont"
 extern const char *g_headFontName;                                              // 0x003C84CC "HeadFont"
 extern DWORD g_debugVertexShader;                                               // 0x00460764
@@ -149,7 +149,7 @@ HEADER_INLINE(CVec4 TransformDirection(const CMatrix &m, const CVec4 &p))
 
 // FUNCTION: 0x000313a0
 // Queues `id` once on the list of slot `slot` and records its value.
-// Must stay `extern inline`: its callers in render_006.cpp then assume that it changes every register, as in the game.
+// Must stay `extern inline`: its callers in lensflare.cpp then assume that it changes every register, as in the game.
 extern inline void BlurSlotSet(int slot, int id, int value)
 {
     if (!g_blurSlotQueued[slot + id * 4]) {

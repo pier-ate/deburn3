@@ -1,0 +1,54 @@
+// Stand-ins and data for CHudCar::DrawTag 0x18EF10 (p170_veh).
+#include "core/inobject.h"
+#include "common/pin.h"
+#include "common/align.h"
+#include "core/conv.h"
+#include "core/vec4.h"
+#include "camera/cartables.h"
+#include "frontend/fetext.h"
+#include "core/textbank.h"
+
+static volatile int g_p170;
+static void P170Sink() { g_p170++; }
+static void (*volatile g_p170fp)() = P170Sink;
+
+extern float g_hudTagHeight;                   // 0x00494E70
+extern unsigned short g_hudTagName[];        // 0x00494E78
+extern const int g_hudCarText[NUM_CARS] = { 1 };     // 0x003A00C8
+extern const int g_hudTrafficText[NUM_TRAFFIC_IDS] = { 1 };  // 0x003A0970
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[8])  // 0x00647B70
+const CgsID g_carIds[NUM_CARS] = { 1 };         // 0x0039FC90
+const CgsID g_trafficIds[NUM_TRAFFIC_IDS] = { 1 };      // 0x003A06F0
+// esc336: g_hudTagHeight escaped again (esc305 had removed it as DIRECT-RW; 0x18EF10 DrawTag went 20 -> 54 without it).
+// esc565: un-escaped again: since esc524 fixed DrawTagSprite's pos register, the escape is what keeps DrawTag's
+// car+0x204 load below the g_hudTagHeight store (an address-taken global may alias it): 6 -> MATCH; the other
+// two functions keep their scores (0x18EA50 203, 0x18F060 1203).
+void *volatile harness_escape_p170[] = { g_hudTagName, (void *)g_hudCarText, g_trafficCarIds, &g_textBank };
+
+// 0x63F50 FormatMoney: out=EAX, value=EDX.
+void __fastcall FmSink170(int a, int b) { g_p170 += a + b; }
+PIN_FUNC(FmSink170);
+static UTF16 *volatile g_fmOut;
+void FormatMoney(UTF16 *out, int value)
+{
+    g_fmOut = out;
+    FmSink170(0, value);
+    g_p170fp();
+}
+// 0x158A60 / 0x158AD0: pure searches (LTCG sees they write nothing).
+int FindCarIndex(CgsID id)
+{
+    for (int i = 0; i < NUM_CARS; i++)
+        if (g_carIds[i] == id)
+            return i;
+    return -1;
+}
+int FindTrafficIndex(CgsID id)
+{
+    for (int i = 0; i < NUM_TRAFFIC_IDS; i++)
+        if (g_trafficIds[i] == id)
+            return i;
+    return -1;
+}
+// 0x18F060 DrawTagSprite is now real source in src/vehicle/cartags.cpp (p450_play); its callees
+// are stood in by cartags.tag.cpp.

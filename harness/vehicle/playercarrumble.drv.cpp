@@ -26,7 +26,7 @@ extern const float g_k3A69C0 = 0.9f;
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/vtcar.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
 #include "score/scoreshadow.h"
 #include "game/raceobj.h"

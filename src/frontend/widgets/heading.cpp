@@ -1,0 +1,975 @@
+// CB3HeadingComponent (g_widgetMgr+0xA98): the heading at the top of nearly every front-end screen: the title at the
+// right, a dark band behind it, and at the left a caption, an icon or a medal. What the names here call the "arrow" is
+// the medal: it comes with the medal's sound and rolls along like a disc.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+
+const float krArrowPixelInset  = 2.0f;
+const float krTitleSlant       = 0.2f;
+const float krTitleShadowAlpha = 0.6f;
+
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "core/inobject.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/screenmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/fesprite.h"
+#include "cg1/fenode.h"
+#include "core/vec2.h"
+#include "audio/sfxplayer.h"
+#include "frontend/fetitle.h"
+#include "frontend/scrollbar.h"
+#include "core/conv.h"
+#include "frontend/posteventpage.h"    // Func_C8A60
+#include "cg1/twod.h"
+#include "game/racers.h"
+#include "net/netsession_min.h"
+#include "cg1/wstring.h"
+#include "cg1/unicode.h"
+#include "hud/timerwidget.h"
+#include "hud/hudwidget.h"
+#include "frontend/feheap.h"
+#include "core/textbank.h"
+#include "render/matrix2d.h"
+#include "core/maths.h"
+#include "vehicle/netsnapshot.h"      // g_gameMode
+#include "app/racetask.h"            // g_feFade.m_screen
+#include <float.h>
+#include "frontend/feicons.h"
+#include "render/graphicsmgr.h"
+
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+#include "core/vec4init.h"
+const float krBannerHeight      = 128.0f;
+const float krHeadingTextSize   = 42.0f;
+const float krBandOffsetY       = 25.0f;
+const float krBandHeight        = 46.0f;
+const float krTitlePanelWidth   = 176.0f;
+const float krUnderlineWidth    = 320.0f;
+const float krUnderlineHeight   = 80.0f;
+const float krScreenLeft        = 0.0f;
+const float krTitleTextSize     = 60.0f;
+const float krTitleTextMaxWidth = 384.0f;
+const float krBandLeftEnd       = 161.0f;
+const float krBandRightEnd      = 76.0f;
+const float krArrowSize         = 100.0f;
+const float krHiddenAlpha       = 0.0f;
+const float krTitleTextGap      = 160.0f;
+const float krArrowGap          = 100.0f;
+const float krRowIconWidth      = 44.0f;
+
+extern const float krTitleBandTotalWidth = krMenuTotalWidth;            // 0x00570730 640
+extern const float krBandBoxHeight = krBannerHeight;                    // 0x00570704 128
+extern const float krPanelTextRightA = krMenuPageRightEdge - krHeadingTextSize * 0.3f; // 0x0057072C 597.4
+extern const float krHeadingTextInsetY = krBandHeight + krArrowPixelInset; // 0x00570758 48
+extern const float krBarTitleOutY = -krTitlePanelWidth;                 // 0x005707EC -176
+extern const float krBarTitleSlidePixels = krTitlePanelWidth;           // 0x005707B0 176
+const float krTitleTop = krScreenLeft;                                  // 0x00570748 0
+// the order of this sum and of the one below for krHiddenArrowTop must stay (0x2A7860, 0x2A7890)
+const float krOutNameTopY = krBarTitleOutY + krHeadingTextInsetY - krTitleTextSize * 0.4f; // 0x00570798 -152
+const CVec2 kTitlePanelSize(136.0f, 176.0f);                            // 0x00407240
+const CVec4F kTitlePanelColour(1.0f, 1.0f, 1.0f, 0.5f);                 // 0x00407250
+const float krHiddenArrowTop = krBarTitleOutY + krHeadingTextInsetY - krTitleTextSize * 0.5f; // 0x005707A8 -158
+const float krTitleBackExtent = krMenuTotalWidth;                       // 0x005707F4 640
+const float krPageSizeY = krLayoutSizeY;                                // 0x00570774 480
+const float krPanelX = krMenuPageRightEdge;                             // 0x00570710 610
+extern const float krNameInnerFarX = krPanelX - krTitleTextGap;         // 0x00570760 450
+const float krArrowRollFactorInPixels = 360.0f / (krArrowSize * krPi);  // 0x005707F0 1.14592 degrees the arrow rolls per pixel it slides
+const float krArrowX = krMenuPageRightEdge - krArrowGap;                // 0x005707CC 510
+const float krLeftArrowX = krTitleTextSize * 0.5f;                      // 0x005707A4 30
+const float krArrowSlideDistanceB = krLeftArrowX - krArrowX;            // 0x00570808 -480
+extern const float krArrowsRowY = krRowIconWidth * 0.5f;                // 0x005707C0 22
+const float krSecondArrowOriginYA = krRowIconWidth * 0.5f;              // 0x005707FC 22
+const float krHeadingSmallArrowSpanX = krTitleTextSize * 0.5f;          // 0x005707BC 30
+extern const float krPanelHeight = krTitlePanelWidth;                   // 0x00570744 176
+extern const float krTextHeadingIndent = krTitleTextSize * krTitleSlant; // 0x00570754 12
+
+// Never called: it only keeps constants in the file that the game's file has too.
+inline float UnplacedConstants297(float r) { return r * krTitleShadowAlpha + r * krBandOffsetY + r * krBandLeftEnd + r * krBandRightEnd + r * krHiddenAlpha; }
+
+// 0xC8F10 FeTitleSetStyle: declared in frontend/widgetmgr.h.
+extern signed char g_feTitleIconIdx[];  // 0x003EBC58 (icon index of the title types 6 to 9)
+#define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330 (the text bank after g_textBank)
+// 0xC8710: the text id of the current event's caption (10 = none); no arguments.
+int FeTitleEventTextId();
+struct CTextSprite;
+void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
+                               const wchar_t *text, float maxWidth);   // 0xF8590 (frontend/textsprite.h)
+// 0xC9370: lays the title text out.
+void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *text);
+
+extern const float g_k3A7964;  // 0x003A7964
+// 0xC8CD0: builds the caption that says who won.
+void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);
+// Must stay a wrapper: direct calls from Func_C8A60 and FeTitleSetStyle change the registers of WStrFormat.
+static __forceinline void FeTitleApplyStyleW(CB3HeadingComponent *w, int style)
+{
+    FeTitleApplyStyle(w, style);
+}
+// CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`. The pointers to size and colour must stay.
+static __forceinline CGt2dFrame *FeAddChildParentFirst(CGt2dFrame *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
+    CVec4 *col = &n->colour;
+    col->x = 1.0f;
+    col->y = 1.0f;
+    col->z = 1.0f;
+    col->w = 1.0f;
+    return n;
+}
+// Must stay a wrapper: a direct call from FeTitleSetStyle changes the registers of SetupTextSprite.
+static __forceinline void FeTitleSetupTextW(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
+                                            const unsigned short *text, float maxWidth)
+{
+    SetupTextSprite(spr, pos, pivot, h, text, maxWidth);
+}
+// Must stay a wrapper: a direct call from FeTitleSetStyle changes the registers of SetupFull.
+static __forceinline void FeTitleSetupFullW(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot)
+{
+    ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
+}
+#include "core/vec4init.h"
+#include "core/vec2init.h"
+
+// FUNCTION: 0x000c7c60
+// Makes the sprite a picture that can be turned: `angle` in degrees.
+void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+                                const CVec4 *colour, struct CTexture *texture, float angle)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(colour);
+    invSize.y = angle;
+    *(CTexture **)&invSize.x = texture;
+    pos = *anchor - *pivot * *size;
+    this->size = *size;
+    this->colour = *colour;
+    draw = FeArrowDraw;
+}
+
+extern const float g_k3A1248;  // 0x003A1248
+// Draw2DTexturedStrip with `origin` as a reference, which must stay.
+static __forceinline void ArrowStrip(const CVec4 *colour, const CVec2 &origin, const CVec2 *pts, int count,
+                                     const CVec2 *uvs)
+{
+    Draw2DTexturedStrip(colour, &origin, pts, count, uvs);
+}
+// The rotation by `angle` (radians), no translation. The order of the stores must stay.
+static __forceinline CMatrix2D ArrowRotation(float angle)
+{
+    float s = Sin(angle);
+    float co = Cos(angle);
+    CMatrix2D r;
+    r.y.x = s;
+    r.y.y = co;
+    r.x.x = co;
+    r.x.y = 0.0f - s;
+    r.t.x = 0.0f;
+    r.t.y = 0.0f;
+    return r;
+}
+
+// FUNCTION: 0x000c7cf0
+// Draw callback of the medal: the textured quad (ctx = the sprite's invSize slot: texture, angle in
+// degrees), rotated about its centre.
+void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
+{
+    CVec2 half;
+    half = spr->size * 0.5f;
+    CMatrix2D m;
+    m = ArrowRotation(((float *) ctx)[1] * g_k3A1248);
+    m.t = CVec2(spr->pos.x + half.x, spr->pos.y + half.y);
+    float nx = 0.0f - half.x;
+    float ny = 0.0f - half.y;
+    g_2dCorners[0].x = 0.0f - half.x;
+    g_2dCorners[0].y = half.y;
+    g_2dCorners[1] = CVec2(nx, 0.0f - half.y);
+    g_2dCorners[2] = half;
+    g_2dCorners[3] = CVec2(0.0f - g_2dCorners[0].x, ny);
+    g_2dCorners[4].x = 0.0f;
+    g_2dCorners[4].y = 1.0f;
+    g_2dCorners[5].x = 0.0f;
+    g_2dCorners[5].y = 0.0f;
+    g_2dCorners[6].x = 1.0f;
+    g_2dCorners[6].y = 1.0f;
+    g_2dCorners[7].x = 1.0f;
+    g_2dCorners[7].y = 0.0f;
+    TransformPoints(g_2dCorners, g_2dCorners, m, 4);
+    Set2DTexture(((CTexture **) ctx)[0]);
+    ArrowStrip(&spr->colour, CVec2(0.0f, 0.0f), g_2dCorners, 4, &g_2dCorners[4]);
+}
+
+// FUNCTION: 0x000c7f10
+// Makes the sprite the band behind the heading, as wide as the screen.
+void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
+{
+    CVec2 size(krTitleBandTotalWidth, krBandBoxHeight);
+    invSize = CVec2(1.0f / size.x, 1.0f / size.y);
+    pos = *anchor - *pivot * size;
+    this->size = size;
+    colour = g_feFade.m_white;
+    draw = FeTitleBackDraw;
+}
+
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);   // 0x1C7C90
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);   // 0x1C7EC0
+
+// The dark banner strip and the two lines along its top and bottom edges.
+static __forceinline void DrawTitleBanner(CFeSpriteDef *spr, const CVec2 &s, const CVec4 &tint)
+{
+    CVec2 half = CVec2(0.0f, 1.0f) * s;
+    CVec2 off;
+    off = s * CVec2(0.0f, 25.0f);
+    CVec2 ext;
+    ext = CVec2(krMenuTotalWidth, 46.0f) * s;
+    CVec2 origin(0.0f, 0.0f);
+    CVec2 *band = &g_2dCorners[22];
+    band[0] = off + spr->pos;
+    band[3] = ext + band[0];
+    band[1].x = band[3].x;
+    band[1].y = band[0].y;
+    band[2].y = band[3].y;
+    float x0 = band[0].x;
+    band[0].x = s.x * 161.0f + x0;      // krBandLeftEnd and krBandRightEnd, which must stand here as numbers
+    band[2].x = s.x * 76.0f + x0;
+    Draw2DStrip(&tint, &origin, band, 4);
+
+    CVec2 *q = &g_2dCorners[12];        // the two lines
+    CVec4 *cols = (CVec4 *)g_2dCorners;
+    q[0] = band[0] - half;
+    q[1] = band[0] + half;
+    q[4] = band[1] - half;
+    q[5] = band[1] + half;
+    float mx = spr->size.x * 0.5f;
+    q[2].Set(mx, q[0].y);
+    q[3].Set(mx, q[1].y);
+    CVec4 ends = g_feFade.m_panelB * spr->colour;
+    cols[0] = ends;
+    cols[1] = ends;
+    cols[4] = ends;
+    cols[5] = ends;
+    CVec4 mid = g_feFade.m_panelA * spr->colour;
+    cols[2] = mid;
+    cols[3] = mid;
+    DrawFeColouredQuad(&origin, q, 6, cols);
+    q[0] = band[2] - half;
+    q[1] = band[2] + half;
+    q[4] = band[3] - half;
+    q[5] = band[3] + half;
+    mx = spr->size.x * 0.5f;
+    q[2].Set(mx, q[0].y);
+    q[3].Set(mx, q[1].y);
+    DrawFeColouredQuad(&origin, q, 6, cols);
+}
+
+// The blue arc texture: a 4-point strip and its mirrored 3-point continuation (uvs in g_2dCorners[18..21]).
+static __forceinline void DrawTitleArc(CFeSpriteDef *spr, const CVec2 &s)
+{
+    CVec2 *q = &g_2dCorners[12];
+    g_2dCorners[18].x = 1.0f;
+    g_2dCorners[18].y = 0.0f;
+    g_2dCorners[19].x = 0.0f;
+    g_2dCorners[19].y = 0.0f;
+    g_2dCorners[20].x = 1.0f;
+    g_2dCorners[20].y = 0.5f;
+    g_2dCorners[21].x = 0.0f;
+    g_2dCorners[21].y = 1.0f;
+    for (int i = 0; i < 4; i++)         // must be a loop over the uvs just set
+        q[i] = kTitlePanelSize * g_2dCorners[18 + i] * s;
+    Set2DTexture(g_feTitleArcTexture);
+    Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 4, &g_2dCorners[18]);
+    g_2dCorners[18].x = 1.0f;
+    g_2dCorners[18].y = 1.0f;
+    g_2dCorners[19].x = 0.0f;
+    g_2dCorners[19].y = 1.0f;
+    g_2dCorners[20].x = 1.0f;
+    g_2dCorners[20].y = 0.5f;
+    q[1].Set(s.x * kTitlePanelSize.x + q[0].x, q[0].y);
+    Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 3, &g_2dCorners[18]);
+}
+
+// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@
+// The title backdrop: the dark banner strip at the top, two horizontal lines (1 px half-thickness, fading from the
+// panel colour B at the ends to A at the screen centre) along its top and bottom edges, then the blue arc texture
+// drawn as a 4-point strip and its mirrored 3-point continuation. All in the 2D scratch g_2dCorners
+// (colours at +0, line corners at [12], uvs at [18], banner at [22]).
+void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
+{
+    CVec4 tint = spr->colour * kTitlePanelColour;
+    tint = g_feFade.m_black * tint;
+    CVec2 s = spr->size * *(const CVec2 *)ctx;
+    DrawTitleBanner(spr, s, tint);
+    DrawTitleArc(spr, s);
+}
+
+#define g_feScr_559680 IN_OBJECT(g_screenMgr, 0x2f0, char (*)[])  // 0x00559680
+#define g_feScr_55A2A4 IN_OBJECT(g_screenMgr, 0xf14, char (*)[])  // 0x0055A2A4
+#define g_feScr_55A388 IN_OBJECT(g_screenMgr, 0xff8, char (*)[])  // 0x0055A388
+#define g_feScr_55C624 IN_OBJECT(g_screenMgr, 0x3294, char (*)[])  // 0x0055C624
+#define g_feScr_55A394 IN_OBJECT(g_screenMgr, 0x1004, char (*)[])  // 0x0055A394
+#define g_feScr_55A3C0 IN_OBJECT(g_screenMgr, 0x1030, char (*)[])  // 0x0055A3C0
+#define g_feScr_55A3F8 IN_OBJECT(g_screenMgr, 0x1068, char (*)[])  // 0x0055A3F8
+#define g_feScr_55A408 IN_OBJECT(g_screenMgr, 0x1078, char (*)[])  // 0x0055A408
+#define g_feScr_55A420 IN_OBJECT(g_screenMgr, 0x1090, char (*)[])  // 0x0055A420
+#define g_feScr_55A430 IN_OBJECT(g_screenMgr, 0x10a0, char (*)[])  // 0x0055A430
+#define g_feScr_55AB60 IN_OBJECT(g_screenMgr, 0x17d0, char (*)[])  // 0x0055AB60
+#define g_feScr_55AB68 IN_OBJECT(g_screenMgr, 0x17d8, char (*)[])  // 0x0055AB68
+#define g_feScr_55AB74 IN_OBJECT(g_screenMgr, 0x17e4, char (*)[])  // 0x0055AB74
+#define g_feScr_55AB9C IN_OBJECT(g_screenMgr, 0x180c, char (*)[])  // 0x0055AB9C
+#define g_feScr_55ABA0 IN_OBJECT(g_screenMgr, 0x1810, char (*)[])  // 0x0055ABA0
+#define g_feScr_55ABC4 IN_OBJECT(g_screenMgr, 0x1834, char (*)[])  // 0x0055ABC4
+#define g_feScr_55ABEC IN_OBJECT(g_screenMgr, 0x185c, char (*)[])  // 0x0055ABEC
+#define g_feScr_55AC44 IN_OBJECT(g_screenMgr, 0x18b4, char (*)[])  // 0x0055AC44
+#define g_feScr_55AC80 IN_OBJECT(g_screenMgr, 0x18f0, char (*)[])  // 0x0055AC80
+#define g_feScr_55B650 IN_OBJECT(g_screenMgr, 0x22c0, char (*)[])  // 0x0055B650
+#define g_feScr_55B6B0 IN_OBJECT(g_screenMgr, 0x2320, char (*)[])  // 0x0055B6B0
+#define g_feScr_55B6B4 IN_OBJECT(g_screenMgr, 0x2324, char (*)[])  // 0x0055B6B4
+#define g_feScr_55CBA0 IN_OBJECT(g_screenMgr, 0x3810, char (*)[])  // 0x0055CBA0
+#define g_feScr_55DF50 IN_OBJECT(g_screenMgr, 0x4bc0, char (*)[])  // 0x0055DF50
+#define g_feScr_55DF8C IN_OBJECT(g_screenMgr, 0x4bfc, char (*)[])  // 0x0055DF8C
+#define g_feScr_55E07C IN_OBJECT(g_screenMgr, 0x4cec, char (*)[])  // 0x0055E07C
+#define g_feScr_55E0B0 IN_OBJECT(g_screenMgr, 0x4d20, char (*)[])  // 0x0055E0B0
+#define g_feScr_55FBD0 IN_OBJECT(g_screenMgr, 0x6840, char (*)[])  // 0x0055FBD0
+#define g_feScr_55FBDC IN_OBJECT(g_screenMgr, 0x684c, char (*)[])  // 0x0055FBDC
+#define g_feScr_55FF70 IN_OBJECT(g_screenMgr, 0x6be0, char (*)[])  // 0x0055FF70
+#define g_feScr_55FFCC IN_OBJECT(g_screenMgr, 0x6c3c, char (*)[])  // 0x0055FFCC
+#define g_feScr_55FFEC IN_OBJECT(g_screenMgr, 0x6c5c, char (*)[])  // 0x0055FFEC
+#define g_feScr_56014C IN_OBJECT(g_screenMgr, 0x6dbc, char (*)[])  // 0x0056014C
+#define g_feScr_560184 IN_OBJECT(g_screenMgr, 0x6df4, char (*)[])  // 0x00560184
+#define g_feScr_5601B0 IN_OBJECT(g_screenMgr, 0x6e20, char (*)[])  // 0x005601B0
+#define g_feScr_5601D0 IN_OBJECT(g_screenMgr, 0x6e40, char (*)[])  // 0x005601D0
+#define g_feScr_561100 IN_OBJECT(g_screenMgr, 0x7d70, char (*)[])  // 0x00561100
+#define g_feScr_562890 IN_OBJECT(g_screenMgr, 0x9500, char (*)[])  // 0x00562890
+#define g_feScr_5628A8 IN_OBJECT(g_screenMgr, 0x9518, char (*)[])  // 0x005628A8
+#define g_feScr_5628E0 IN_OBJECT(g_screenMgr, 0x9550, char (*)[])  // 0x005628E0
+#define g_feScr_564230 IN_OBJECT(g_screenMgr, 0xaea0, char (*)[])  // 0x00564230
+#define g_feScr_564284 IN_OBJECT(g_screenMgr, 0xaef4, char (*)[])  // 0x00564284
+#define g_feScr_564438 IN_OBJECT(g_screenMgr, 0xb0a8, char (*)[])  // 0x00564438
+#define g_feScr_564490 IN_OBJECT(g_screenMgr, 0xb100, char (*)[])  // 0x00564490
+#define g_feScr_564900 IN_OBJECT(g_screenMgr, 0xb570, char (*)[])  // 0x00564900
+#define g_feScr_565008 IN_OBJECT(g_screenMgr, 0xbc78, char (*)[])  // 0x00565008
+#define g_feScr_56500C IN_OBJECT(g_screenMgr, 0xbc7c, char (*)[])  // 0x0056500C
+#define g_feScr_565010 IN_OBJECT(g_screenMgr, 0xbc80, char (*)[])  // 0x00565010
+#define g_feScr_565060 IN_OBJECT(g_screenMgr, 0xbcd0, char (*)[])  // 0x00565060
+#define g_feScr_565130 IN_OBJECT(g_screenMgr, 0xbda0, char (*)[])  // 0x00565130
+#define g_feScr_565D50 IN_OBJECT(g_screenMgr, 0xc9c0, char (*)[])  // 0x00565D50
+#define g_feScr_5663B0 IN_OBJECT(g_screenMgr, 0xd020, char (*)[])  // 0x005663B0
+#define g_feScr_55B6D0 IN_OBJECT(g_screenMgr, 0x2340, char (*)[])  // 0x0055B6D0
+#define g_feScr_5595A4 IN_OBJECT(g_screenMgr, 0x214, char (*)[])  // 0x005595A4
+#define g_feScr_559648 IN_OBJECT(g_screenMgr, 0x2b8, char (*)[])  // 0x00559648
+#define g_feScr_55C694 IN_OBJECT(g_screenMgr, 0x3304, char (*)[])  // 0x0055C694
+#define g_feScr_55A070 IN_OBJECT(g_screenMgr, 0xce0, char (*)[])  // 0x0055A070
+#define g_feScr_55BD98 IN_OBJECT(g_screenMgr, 0x2a08, char (*)[])  // 0x0055BD98
+#define g_feScr_55C460 IN_OBJECT(g_screenMgr, 0x30d0, char (*)[])  // 0x0055C460
+#define g_feScr_55C524 IN_OBJECT(g_screenMgr, 0x3194, char (*)[])  // 0x0055C524
+#define g_feScr_559ED0 IN_OBJECT(g_screenMgr, 0xb40, char (*)[])  // 0x00559ED0
+#define g_feScr_5595A4 IN_OBJECT(g_screenMgr, 0x214, char (*)[])  // 0x005595A4
+// FUNCTION: 0x000c8710
+// The caption at the left of the heading for the active front-end screen, as a text id in the second text bank
+// (10 = none). It goes by group of screens; the race-setup screens choose by game mode and sub-mode.
+int FeTitleEventTextId()
+{
+    void *screen = g_feFade.m_screen;
+    int textId = 10;
+    if (
+        screen == g_feScr_559680 ||
+        screen == g_feScr_55A2A4 ||
+        screen == g_feScr_55A388 ||
+        screen == g_feScr_55C624 ||
+        screen == g_feScr_55A394 ||
+        screen == g_feScr_55A3C0 ||
+        screen == g_feScr_55A3F8 ||
+        screen == g_feScr_55A408 ||
+        screen == g_feScr_55A420 ||
+        screen == g_feScr_55A430 ||
+        screen == g_feScr_55AB60 ||
+        screen == g_feScr_55AB68 ||
+        screen == g_feScr_55AB74 ||
+        screen == g_feScr_55AB9C ||
+        screen == g_feScr_55ABA0 ||
+        screen == g_feScr_55ABC4 ||
+        screen == g_feScr_55ABEC ||
+        screen == g_feScr_55AC44 ||
+        screen == g_feScr_55AC80 ||
+        screen == g_feScr_55B650 ||
+        screen == g_feScr_55B6B0 ||
+        screen == g_feScr_55B6B4)
+        textId = 3;
+    else if (
+        screen == g_feScr_55CBA0 ||
+        screen == g_feScr_55DF50 ||
+        screen == g_feScr_55DF8C ||
+        screen == g_feScr_55E07C ||
+        screen == g_feScr_55E0B0 ||
+        screen == g_feScr_55FBD0 ||
+        screen == g_feScr_55FBDC ||
+        screen == g_feScr_55FF70 ||
+        screen == g_feScr_55FFCC ||
+        screen == g_feScr_55FFEC ||
+        screen == g_feScr_56014C ||
+        screen == g_feScr_560184 ||
+        screen == g_feScr_5601B0 ||
+        screen == g_feScr_5601D0 ||
+        screen == g_feScr_561100 ||
+        screen == g_feScr_562890 ||
+        screen == g_feScr_5628A8 ||
+        screen == g_feScr_5628E0 ||
+        screen == g_feScr_564230 ||
+        screen == g_feScr_564284 ||
+        screen == g_feScr_564438 ||
+        screen == g_feScr_564490 ||
+        screen == g_feScr_564900 ||
+        screen == g_feScr_565008 ||
+        screen == g_feScr_56500C ||
+        screen == g_feScr_565010 ||
+        screen == g_feScr_565060 ||
+        screen == g_feScr_565130 ||
+        screen == g_feScr_565D50 ||
+        screen == g_feScr_5663B0)
+        textId = 0;
+    else if (
+        screen == g_feScr_55B6D0 ||
+        screen == g_feScr_5595A4 ||
+        screen == g_feScr_559648 ||
+        screen == g_feScr_55C694) {
+        switch (g_gameMode) {
+        case 0: textId = 2; break;
+        case 1:
+            if (screen == g_feScr_5595A4)
+                textId = 8;
+            else
+                switch (g_gameSubMode) {
+                case 0: textId = 5; break;
+                case 1: textId = 9; break;
+                case 2: textId = 6; break;
+                case 3: textId = 1; break;
+                }
+            break;
+        case 2: textId = 4; break;
+        case 3: textId = 0; break;
+        case 4: textId = 8; break;
+        }
+    } else if (screen == g_feScr_55A070)
+        textId = 2;
+    else if (
+        screen == g_feScr_55BD98 ||
+        screen == g_feScr_55C460 ||
+        screen == g_feScr_55C524 ||
+        screen == g_feScr_559ED0)
+        textId = 4;
+    return textId;
+}
+
+// FUNCTION: 0x000c8a60
+// Adds the caption that says who won (10 = draw, 11 / 12 = player 1 / 2) to a heading opened with style 13, and shrinks
+// the title if the room beside the caption is too small for it.
+void Func_C8A60(int newState, CB3HeadingComponent *heading)
+{
+    if (!heading->m_active) {
+        return;
+    } else if (!heading->m_active || heading->Raw < signed char > (0x26) != 13)
+        return;
+    int style;
+    switch (newState) {
+    case 10 :
+        style = 2;
+        break;
+    case 11 :
+        style = 0;
+        break;
+    case 12 :
+        style = 1;
+        break;
+    default :
+        return;
+    }
+    FeTitleApplyStyleW(heading, style);
+    CFeSpriteDef *backdrop = heading->m_0c;
+    heading->Raw < signed char > (0x26) = newState;
+    if (backdrop) {
+        CVec2 size = backdrop->size;
+        float maxWidth = krPanelTextRightA - (heading->m_14->size.x + heading->m_14->pos.x) - krTextHeadingIndent;
+        if (size.x > maxWidth) {
+            CFeSpriteDef *tmp0 = backdrop;
+            CVec2 half, mid, scaled, newSize, newHalf;
+            half = CVec2(size.x, size.y * 0.5f);
+            CFeSpriteDef *tmp2 = tmp0;
+            mid = tmp2->pos + half;
+            scaled = size * maxWidth;
+            backdrop->size = newSize = scaled * (1.0f / size.x);
+            newHalf = CVec2(newSize.x, newSize.y * 0.5f);
+            heading->m_0c->pos = mid - newHalf;
+        }
+    }
+}
+
+// The sound of a medal. Must stay a wrapper: direct calls from SetArrow and FeTitleSetStyle change the registers of
+// FindSound (0x1C9E50).
+static __forceinline void HeadingMedalCue(int medal)
+{
+    g_sfx.PlayMedal(medal, false);
+}
+
+// FUNCTION: 0x000c8bf0
+// Shows the medal `dir` (0-2; 3 = none) in a heading opened with style 3, and changes the title to the text `value`.
+void CB3HeadingComponent::SetArrow(int dir, int value)
+{
+    if (m_active && Raw<signed char>(0x26) == 3) {
+        if (dir < 0)
+            return;
+        if (dir > 2) {
+            if (dir == 3)
+                goto store;
+            return;
+        } else {
+            Raw<unsigned char>(0x28) = 1;
+            m_14 = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, m_layer + 2);
+            CVec2 size(krArrowSize, krArrowSize);
+            CVec2 pivot(0.0f, 0.0f);
+            CVec2 anchor(krMenuTotalWidth, krArrowsRowY);
+            ((CFeTitleSprite *)m_14)->SetupArrow(&anchor, &pivot, &size, &g_feFade.m_white,
+                                                 g_feTexture46468C[dir], 0.0f);
+            HeadingMedalCue(dir);
+        }
+    store:
+        Raw<signed char>(0x26) = (signed char)dir;
+        Raw<short>(0x24) = (short)value;
+    }
+}
+
+// The same with plain stores.
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+static __forceinline void FeResetRect(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    CVec2 *sz = &n->size;               // must go through a pointer
+    sz->x = 1.0f;
+    sz->y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
+static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
+{
+    CVec2 p(x, y);
+    n->pos = p;
+}
+static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
+{
+    CVec2 p(x, y);
+    n->size = p;
+}
+
+// CNetSession::FindSlot (0xFE590), inline.
+static __forceinline SNetSlot *FeTitleFindSlot(int id)
+{
+    for (int i = 0; i < g_netSession.m_numSlots; i++) {
+        if (id == g_netSession.m_slots[i].id)
+            return &g_netSession.m_slots[i];
+    }
+    return 0;
+}
+
+// FUNCTION: 0x000c8cd0
+// Builds the caption at the left that says who won: text 752 ("%1 WINS!") with the name of player 1 / 2 for `style`
+// 0 / 1 (online: the local player / another one), else text 2569 ("DRAW").
+void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
+{
+    // ONLY-MATCHING: a copy of w, not w itself
+    CB3HeadingComponent *wPin = w;
+    CONV_STACK(wPin);
+    UTF16 *heapText = g_feFade.m_strings.m_next;
+    g_feFade.m_strings.m_next += 0x40;
+    UTF16 buf[0x40];
+    struct { UTF16 empty[0x1E]; const UTF16 *name; } s;
+    if (g_fe_5A3759) {
+        if (style == 0) {
+            const UTF16 *fmt = g_textBank->strings[752];
+            s.empty[0] = 0;
+            s.name = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
+            WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
+        } else if (style == 1) {
+            int id = -1;
+            for (int i = 0; i < g_netSession.m_numPlayers; i++)
+                if (g_netSession.m_players[i])
+                    id = g_netSession.m_players[i]->id;
+            SNetSlot *slot = FeTitleFindSlot(id);
+            const UTF16 *fmt = g_textBank->strings[752];
+            s.name = 0;
+            Utf8ToUnicode((const char *)&slot->m_04, s.empty, 30);
+            WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
+        } else {
+            WStrCopy(buf, g_textBank->strings[2569]);
+        }
+    } else if (style < 2) {
+        const UTF16 *fmt = g_textBank->strings[752];
+        s.empty[0] = 0;
+        s.name = (const UTF16 *)((char *)&g_raceState.racerPool[style] + 0x1984);
+        WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
+    } else {
+        const UTF16 *src = g_textBank->strings[2569];
+        UTF16 *dst = buf;
+        *dst = *src;
+        while (*src) {
+            src++;
+            dst++;
+            *dst = *src;
+        }
+    }
+    FormatTitleText(heapText, buf, 0x40, true);
+    int tex = g_feFade.m_texDict.m_textureId;
+    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
+    CVec2 pivot;
+    pivot.x = 0.0f;
+    pivot.y = 0.5f;
+    w->m_14 = spr;
+    ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, &CVec2(30.0f, krHeadingTextInsetY), &pivot, &g_feFade.m_white, 1, 1, 0, 44.0f, heapText, 0, FLT_MAX);
+}
+
+// FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVCB3HeadingComponent@@H@Z
+// Opens the heading in `style` and builds what stands at its left: the band always, then (0-2) a medal with its sound,
+// (4) a wide picture, (6-9) an icon, (10-12) the caption that says who won, (14) the caption of the current screen.
+bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
+{
+    CONV_STACK_ASM(w);
+    CONV_STACK_ASM(style);
+    w->m_active = true;
+    w->m_0B = false;
+    int tex = g_feFade.m_texDict.m_textureId;
+    w->Raw<unsigned char>(0x26) = (unsigned char)style;
+    int layer = w->m_layer;
+    w->Raw<short>(0x24) = 0xF90;
+    w->Raw<int>(0x20) = 0;
+    w->Raw<float>(0x1C) = -1.0f;
+    w->Raw<char>(0x27) = 0;
+    w->Raw<char>(0x28) = 0;
+    w->m_0c = 0;
+    w->m_10 = g_feFade.m_texDict.Alloc(tex, layer);
+    float extra = 0.0f;
+    if (g_feFade.m_phase != 0)
+        extra = krBarTitleSlidePixels;
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 anchor(0.0f, krBarTitleOutY + extra);
+    FeTitleSetupFullW(w->m_10, &anchor, &pivot);
+    switch (style) {
+    case 10:
+        FeTitleApplyStyleW(w, 2);
+        break;
+    case 11:
+        FeTitleApplyStyleW(w, 0);
+        break;
+    case 12:
+        FeTitleApplyStyleW(w, 1);
+        break;
+    case 4: {
+        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
+        CVec2 size(krUnderlineWidth, krUnderlineHeight);
+        CVec2 pv(0.0f, 0.0f);
+        w->m_14 = spr;
+        CVec2 at(krTitleTop, krOutNameTopY + extra);
+        ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white, g_feArrowTexture[2],
+                                     &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
+        break;
+    }
+    case 0:
+    case 1:
+    case 2: {
+        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
+        w->m_14 = spr;
+        CVec2 size(krArrowSize, krArrowSize);
+        CVec2 pv(0.0f, 0.0f);
+        CVec2 at(krMenuTotalWidth, krArrowsRowY);
+        ((CFeTitleSprite *)spr)->SetupArrow(&at, &pv, &size, &g_feFade.m_white,
+                                            g_feTexture46468C[w->Raw<signed char>(0x26)], 0.0f);
+        int medal = w->Raw<signed char>(0x26);
+        w->Raw<char>(0x27) = 1;
+        HeadingMedalCue(medal);
+        break;
+    }
+    case 14: {
+        int id = FeTitleEventTextId();
+        if (id != 10) {
+            CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
+            w->m_14 = spr;
+            const unsigned short *text = g_textBank2->strings[id];
+            CVec2 pv(0.0f, 0.0f);
+            CVec2 at(30.0f, krHiddenArrowTop + extra);
+            FeTitleSetupTextW((CTextSprite *)spr, &at, &pv, krTitleTextSize, text, krTitleTextMaxWidth);
+        }
+        break;
+    }
+    case 6:
+    case 7:
+    case 8:
+    case 9: {
+        int icon = g_feTitleIconIdx[style - 6];
+        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
+        w->m_14 = spr;
+        CVec2 size(krArrowSize, krArrowSize);
+        CVec2 pv(0.0f, 0.0f);
+        CVec2 at(krHeadingSmallArrowSpanX, krSecondArrowOriginYA);
+        ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white,
+                                     g_feArrowTexture[icon], &g_iconRects[0].uv0,
+                                     &g_iconRects[0].uv1, 0);
+        break;
+    }
+    }
+    return true;
+}
+
+// FUNCTION: 0x000c9240
+// Opens the heading in `style` with the title `text`, which gets a node of its own so that it can slide.
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
+{
+    FeTitleSetStyle(this, style);
+    int textLayer = m_layer + 1;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    m_18 = (CFeSpriteDef *)FeAddChildParentFirst(root);
+    FeResetRect(m_18);
+    FeSetPos(m_18, krPanelX, 0.0f);
+    FeSetSize(m_18, krTitleBackExtent, krPageSizeY);
+    g_feFade.m_texDict.m_layers[textLayer].m_0C = (int)m_18;
+    m_0c = g_feFade.m_texDict.Alloc((int)root, textLayer);
+    FeTitleLayoutText(this, text);
+    return true;
+}
+
+// FUNCTION: 0x000c9370
+// Lays the title out right-aligned in the room beside the medal, icon or caption, shrinking it to fit.
+void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *text)
+{
+    CONV_STACK(text);
+    float scale = krHeadingTextSize;
+    float width = HudFontTextWidth(g_graphicsManager.m_font, text);
+    float right = krPanelTextRightA;
+    float room = right;
+    if (w->Raw<signed char>(0x26) < 3) {
+        room = right - krPanelHeight;
+    } else if (w->m_14) {
+        room = right - (w->m_14->size.x + w->m_14->pos.x) - krTextHeadingIndent;
+    } else {
+        room = right - (krPanelX - krNameInnerFarX);
+    }
+    if (width * krHeadingTextSize > room)
+        scale = room / width;
+    CVec2 pivot(1.0f, 0.5f);
+    CVec2 pos(right, krHeadingTextInsetY);
+    ((CFeSprite *)w->m_0c)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, scale, 1.0f, text, 0x12, FLT_MAX);
+}
+
+
+extern const float g_k3A2928;  // 0x003A2928
+
+// Steps the timer and hands the flag back. Must stay a helper: the flag has to be read before the step.
+static __forceinline char StepTitleTimer(char flag, float &timer, float dt)
+{
+    timer += dt;
+    return flag;
+}
+
+// FUNCTION: 0x000c9460 ?Slot0@CB3HeadingComponent@@UAEXH@Z
+// Slot 0, the per-frame update. Moves the band down in phases 0 and 1, slides the title in and out from the right with
+// the screen (`k`) and rolls the medal in (`slide`). A new title (text id +0x24, or text +0x20) makes the old one slide
+// out over 0.4 s and the new one in. The order of the cases and the gotos must stay.
+void CB3HeadingComponent::Slot0(int arg)
+{
+    float k = 1.0f;
+    float slide = -1.0f;
+    float dt = *(float *) & arg;
+    switch (g_feFade.m_phase) {
+    case 2 :
+        if (Raw < signed char > (0x26) < 3) {
+            slide = g_feFade.m_progress;
+        }
+        k = g_feFade.m_progress;
+        goto apply;
+    case 3 :
+    case 4 :
+        k = g_feFade.m_progress;
+        if (Raw < signed char > (0x26) < 3) {
+            CVec4 c = m_14->colour;
+            c.w = k;
+            m_14->colour = c;
+        }
+        goto place;
+    case 5 :
+        if (Raw < char > (0x27)) {
+            CVec2 size(krArrowSize, krArrowSize);
+            CVec2 pv(0.0f, 0.0f);
+            CVec2 at(krLeftArrowX, krArrowsRowY);
+            const CFeUVRect *uv = &g_iconRects[0];
+            CTexture *tex = g_feTexture46468C[Raw < signed char > (0x26)];
+            ((CFeSprite *) m_14)->SetImage(&at, &pv, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
+            Raw < char > (0x27) = 0;
+        }
+        if (!m_18) {
+            return;
+        }
+        if (Raw < float > (0x1c) < 0.0f) {
+            if (Raw < short > (0x24) < 0xF90 || Raw < int > (0x20) != 0) {
+                Raw < float > (0x1c) = 0.4f;
+            }
+        }
+        {
+            float v = Raw < float > (0x1c);
+            if (!(v >= 0.0f)) {
+                goto place;
+            }
+            if (Raw < short > (0x24) >= 0xF90 && Raw < int > (0x20) == 0) {
+                float &timer = Raw < float > (0x1c);    // must be a reference
+                if (StepTitleTimer(Raw < char > (0x28), timer, dt)) {
+                    slide = Raw < float > (0x1c) * krInvFontScaleX;
+                }
+                if (timer > 0.4f) {
+                    Raw < float > (0x1c) = -1.0f;
+                    Raw < char > (0x28) = 0;
+                    goto apply;
+                }
+            } else {
+                float t = Raw < float > (0x1c) - dt;
+                Raw < float > (0x1c) = t;
+                if (t < 0.0f) {
+                    short id = Raw < short > (0x24);
+                    if (id < 0xF90) {
+                        FeTitleLayoutText(this, (const unsigned short *) g_textBank->strings[id]);
+                    } else {
+                        FeTitleLayoutText(this, ((const unsigned short *) Raw < int > (0x20)));
+                    }
+                    Raw < short > (0x24) = 0xF90;
+                    Raw < int > (0x20) = 0;
+                    Raw < float > (0x1c) = 0.0f;
+                }
+            }
+        }
+        k = krInvFontScaleX * Raw < float > (0x1c);
+        goto apply;
+    case 0 :
+    case 1 :
+        goto slideOut;
+    default :
+        return;
+    }
+apply :
+    if (slide >= 0.0f) {
+        float f = krArrowSlideDistanceB * slide;
+        *(float *)((char *) m_14 + 0x24) = (krArrowSlideDistanceB - f) * krArrowRollFactorInPixels;
+        *(CVec2 *) m_14 = CVec2(krArrowX + f, krArrowsRowY);
+        CVec4 c = m_14->colour;
+        c.w = slide;
+        m_14->colour = c;
+    }
+place :
+    if (m_18) {
+        float x;
+        if (m_14 && !Raw < char > (0x28)) {
+            x = (krPanelX - (krPanelX - (m_14->size.x + m_14->pos.x)) * k);
+        } else {
+            x = (krPanelX - krNameInnerFarX * k);
+        }
+        *(CVec2 *) m_18 = CVec2(x, 0.0f);
+    }
+    return;
+slideOut :
+    {
+        float f = *(MATCH_VOLATILE float *) &g_feFade.m_progress * krBarTitleSlidePixels;     // ONLY-MATCHING: volatile
+        *(CVec2 *) m_10 = CVec2(0.0f, krBarTitleOutY + f);
+        if (Raw < signed char > (0x26) == 4) {
+            *(CVec2 *) m_14 = CVec2(30.0f, krOutNameTopY + f);
+        }
+    }
+}
+
+// FUNCTION: 0x000c97f0
+void CB3HeadingComponent::Release()
+{
+    m_active = false;
+    g_feFade.m_texDict.Free(m_layer, m_10);
+    m_10 = 0;
+    if (m_0c) {
+        int textLayer = m_layer + 1;
+        g_feFade.m_texDict.m_layers[textLayer].m_0C = 0;
+        FeFreeRootSprite(m_18);
+        m_18 = 0;
+        g_feFade.m_texDict.Free(textLayer, m_0c);
+        m_0c = 0;
+    }
+    if (m_14) {
+        g_feFade.m_texDict.Free(m_layer + 2, m_14);
+        m_14 = 0;
+    }
+}
+
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+#include "core/vec4init.h"
+// The icons of the styles 6-9, as indices into g_feArrowTexture.
+signed char g_feTitleIconIdx[4] = { 14, 22, 20, 21 };    // 0x003EBC58

@@ -1,4 +1,4 @@
-// Bounding-sphere hierarchy and fixed-size pools, src/cg1/online/online_010.cpp.
+// Bounding-sphere hierarchy and fixed-size pools, src/cg1/math/spheretree.cpp.
 // Despite the file's place in the online folder, nothing here is online code: the pool is used by the 2D and audio libraries (callers
 // 0x1C188E, 0x1C66AB, 0x1C9B6A, 0x1CBE32) and the sphere tree by the traffic code (0x163EC5,
 // 0x1650B0).
@@ -95,11 +95,11 @@ public:
     SSphereNode *m_nodes;           // +0x40
 };
 
-// math_001 0x1B0650 (outer=EAX, inner=ECX): 0 apart, 1 overlapping, 2 inner inside outer.
+// math/intersection 0x1B0650 (outer=EAX, inner=ECX): 0 apart, 1 overlapping, 2 inner inside outer.
 // Must keep the order (inner, outer).
 int SphereClassify(const CVec4 &inner, const CVec4 &outer);
 
-// Query callback (cg1/render2d/render2d_001.cpp, 0x1BF640): called (cdecl) for every leaf whose
+// Query callback (cg1/math/spherequery.cpp, 0x1BF640): called (cdecl) for every leaf whose
 // bounds meet the query sphere. result is SphereTest's value (1 overlapping, 2 inside); box is the
 // scratch output of the test.
 struct SSphereHit { CVec4 a, b, c; };   // SphereTest scratch output (48 bytes, 16-aligned, on the callers' frames)

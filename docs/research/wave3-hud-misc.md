@@ -14,39 +14,39 @@ None of the 15 rows is marked "not a TU" or "header-inline copies" in `config/tu
 over the whole tree. No file I own lost a match. The baseline taken at the start was itself broken
 (other agents' header edits had several drivers failing to compile), so the comparison was made per
 file; the only files whose counts dropped against it are `cg1/valuedb/valuedb.cpp` (12 → 0) and
-`frontend/screens/screens_009.cpp` (0/1 → 0/0). Both fail to compile because of other agents' current
-header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), not because of mine.
+`frontend/screens/modeselect.cpp` (0/1 → 0/0). Both fail to compile because of other agents' current
+header edits (`CFileDevice::OpenFile` return type; `screens/modeselect`'s `m_data`), not because of mine.
 
 | TU | Matched | What it is |
 |---|---|---|
-| input/input_001 | **3/3** | `CGameOptions` (g_game+0x7000): `Reset`, `Apply`, `ApplySound` |
-| app/app_002 | **2/2** of 8 | `CAppState::Init` (0x13EB0), `ApplyPauseRequests` (0x13F10). 6 functions not attempted |
-| fx/fx_002 | **2/2** of 4 | `CRacerTags::Render` (0x17E100), `CompareTagDistance` (qsort callback). `AddHit` 0x17E150 and `Draw` 0x17E2F0 not attempted |
-| hud/hud_002 | **2/2** of 3 | countdown widget `Init`, `Update`. `Refresh` 0x4FA10 not attempted (stand-in in the driver) |
-| hud/hud_013 | **1/1** of 4 | `CPlayerCar::GetSpeed` (0x59840). The widget 0x58AD0/0x58F70/0x58F80 (3.4 KB) not attempted |
+| input/options | **3/3** | `CGameOptions` (g_game+0x7000): `Reset`, `Apply`, `ApplySound` |
+| app/appstate | **2/2** of 8 | `CAppState::Init` (0x13EB0), `ApplyPauseRequests` (0x13F10). 6 functions not attempted |
+| fx/crashtags | **2/2** of 4 | `CRacerTags::Render` (0x17E100), `CompareTagDistance` (qsort callback). `AddHit` 0x17E150 and `Draw` 0x17E2F0 not attempted |
+| hud/crashtimer | **2/2** of 3 | countdown widget `Init`, `Update`. `Refresh` 0x4FA10 not attempted (stand-in in the driver) |
+| hud/scorelist | **1/1** of 4 | `CPlayerCar::GetSpeed` (0x59840). The widget 0x58AD0/0x58F70/0x58F80 (3.4 KB) not attempted |
 | hud/hud_010 | 2/7 | `CB3HUD::GetAlignPos`, `PivotPos` match; `SetState` 52, `Register` 59 (convention only), position widget drafts |
 | hud/hudsigns | 2/5 of 7 | `CB3HUDComponent::Slot2`, `SetPoolLayers` match; `Init` 41, `SetFade` 44, `SetVisible` 19 (register names only). The sign-texture reset/load 0x4DA90/0x4DD00 not attempted |
-| hud/hud_016 | 1/4 | `FormatTitleText` (0x5A920) matches; timer `Init` 22, `Refresh` 2 (one store), `Update` 2 (only via its tail jump) |
+| hud/timer | 1/4 | `FormatTitleText` (0x5A920) matches; timer `Init` 22, `Refresh` 2 (one store), `Update` 2 (only via its tail jump) |
 | hud/awards | 1/4 | `CBlankWidget::Init` (0x5A390) matches; awards `Init` 40, `Update`/`Refresh` 193 (Refresh is a draft) |
-| hud/hud_005, C_vt_003AB374, hud_001, C_vt_003AB32C, hud_008 | — | not attempted (time) |
+| hud/messagewidget, C_vt_003AB374, hud/crashstyle, C_vt_003AB32C, hud/timewidget | — | not attempted (time) |
 | app/discerror | — | not attempted: 0x218A0 is a `CInput` member and 0x1B5000 a `CPadDevice` member, and `include/game/input.h` is not mine (merge item) |
 
 ### Retries of the pilot HUD functions
 
 | Function | Before | After | Note |
 |---|---|---|---|
-| hud_007 `0x51650` `CB3HUDLapTimer::Init` | 56 | 19 | the AllocSprite loop now matches (rule 1); stack-slot packing left |
-| hud_004 `0x50200` `CB3HUDEscapeDistance::Init` | 51 | 20 | same fix; text-argument scheduling left |
-| hud_006 `0x51230` `CB3HUDLap::Update` | 165 | 165 | no change |
-| hud_014 `0x59850` `CB3HUDSpeedo::Init` | 24 | 24 | already used the root local; u/v/pos store scheduling left |
+| hud/laptimer `0x51650` `CB3HUDLapTimer::Init` | 56 | 19 | the AllocSprite loop now matches (rule 1); stack-slot packing left |
+| hud/escapedistance `0x50200` `CB3HUDEscapeDistance::Init` | 51 | 20 | same fix; text-argument scheduling left |
+| hud/lap `0x51230` `CB3HUDLap::Update` | 165 | 165 | no change |
+| hud/speedo `0x59850` `CB3HUDSpeedo::Init` | 24 | 24 | already used the root local; u/v/pos store scheduling left |
 
 ## Matching rules learned
 
 1. **AllocSprite loops: read `m_root` into a local inside the loop.**
    `for (...) { CHudSprite *root = m_root; m_sprites[i] = view->AllocSprite(pool, root); }` makes the
    game's order (pool loaded before the parent push, m_root re-read after the previous store). Plain
-   `AllocSprite(pool, m_root)` hoists the load. This fixed hud_016 Init's loop and took hud_007 Init
-   56 → 19 and hud_004 Init 51 → 20. It is not about argument order: swapping the declaration to
+   `AllocSprite(pool, m_root)` hoists the load. This fixed hud/timer Init's loop and took hud/laptimer Init
+   56 → 19 and hud/escapedistance Init 51 → 20. It is not about argument order: swapping the declaration to
    `(parent, pool)` changed nothing anywhere.
 2. **`CVec4` initialised one component per statement.** `c.x = c.y = c.z = 1.0f` stores z first (the
    chain evaluates right to left); the game's base widget stores x, y, z, w in order (0x4E100,
@@ -69,7 +69,7 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
    cast the compiler shifts EAX.
 9. **Comparators.** `if (a < b) return -1; if (a > b) return 1;` matched 0x17E2C0; the mirrored
    `b > a` form swaps the two pointer registers.
-10. **Stand-in tricks.** `this` in EBX for a stand-in (hud_002 Refresh): two nested loops whose
+10. **Stand-in tricks.** `this` in EBX for a stand-in (hud/crashtimer Refresh): two nested loops whose
     counters take ESI/EDI, `this` used only after them. A parameter in EDX: second argument of a
     pinned `__fastcall` sink, with the first parameter stored to a global before it (else it takes
     ECX).
@@ -96,31 +96,31 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 - `CGameOptions` is `g_game+0x7000` (0x4AE1A0, 0x40 bytes): 0x2C bytes reset to 0x0F, rumble[4] at
   +0x2C (copied to `g_game.input.rumbleOn`), screen offset +0x30/+0x31 (× ±0.0075), music/sfx volume
   +0x34/+0x35 (0..100, default 90), stereo +0x39.
-- `CRacerTags` is world+0x12B260 (fx_002): eight recently scoring cars at +0x468 with times at +0x488.
+- `CRacerTags` is world+0x12B260 (fx/crashtags): eight recently scoring cars at +0x468 with times at +0x488.
 - 0x4A4B90 is an application object whose first four bytes are pause/display flags; requests in
   0x4A1C74-0x4A1C79 are applied once per frame by 0x13F10.
 
 ## Proposed `config/symbols.csv` rows
 
 ```
-0x00020760,CGameOptions::Reset,func,this=esi,matched,src/input/input_001.cpp,"g_game+0x7000"
-0x00020800,CGameOptions::Apply,func,this=eax,matched,src/input/input_001.cpp,
-0x00020860,CGameOptions::ApplySound,func,this=edi,matched,src/input/input_001.cpp,
-0x004AE1A0,g_gameOptions,data,,likely,src/input/input_001.cpp,"g_game+0x7000"
-0x00135740,CSoundMgr::SetMusicVolume,func,"this=esi ret 4",likely,harness/input/input_001.standins.cpp,
-0x00013EB0,CAppState::Init,func,this=esi,matched,src/app/app_002.cpp,"object 0x4A4B90"
-0x00013F10,ApplyPauseRequests,func,app=eax,matched,src/app/app_002.cpp,
-0x0017E100,CRacerTags::Render,func,"this=stack ret 4",matched,src/fx/fx_002.cpp,"world+0x12B260"
-0x0017E2C0,CompareTagDistance,func,cdecl,matched,src/fx/fx_002.cpp,"qsort callback of 0x17E2F0"
-0x0017E2F0,CRacerTags::Draw,func,"this=eax ret=al",guess,harness/fx/fx_002.drv.cpp,
+0x00020760,CGameOptions::Reset,func,this=esi,matched,src/input/options.cpp,"g_game+0x7000"
+0x00020800,CGameOptions::Apply,func,this=eax,matched,src/input/options.cpp,
+0x00020860,CGameOptions::ApplySound,func,this=edi,matched,src/input/options.cpp,
+0x004AE1A0,g_gameOptions,data,,likely,src/input/options.cpp,"g_game+0x7000"
+0x00135740,CSoundMgr::SetMusicVolume,func,"this=esi ret 4",likely,harness/input/options.standins.cpp,
+0x00013EB0,CAppState::Init,func,this=esi,matched,src/app/appstate.cpp,"object 0x4A4B90"
+0x00013F10,ApplyPauseRequests,func,app=eax,matched,src/app/appstate.cpp,
+0x0017E100,CRacerTags::Render,func,"this=stack ret 4",matched,src/fx/crashtags.cpp,"world+0x12B260"
+0x0017E2C0,CompareTagDistance,func,cdecl,matched,src/fx/crashtags.cpp,"qsort callback of 0x17E2F0"
+0x0017E2F0,CRacerTags::Draw,func,"this=eax ret=al",guess,harness/fx/crashtags.drv.cpp,
 0x0004E100,CB3HUDComponent::Init,func,"this+4 stack nPools=cx player=al ret 0x14",guess,src/hud/hudsigns.cpp,NONMATCHING
 0x0004E1B0,CB3HUDComponent::UpdateTransition,func,"virtual slot 1",guess,src/hud/hudsigns.cpp,NONMATCHING
 0x0004E2F0,CB3HUDComponent::Slot2,func,"virtual slot 2 (bool,int,int)",matched,src/hud/hudsigns.cpp,
 0x0004E300,CB3HUDComponent::SetVisible,func,"this=edi ret 4",guess,src/hud/hudsigns.cpp,NONMATCHING
 0x0004E360,CB3HUDComponent::AdjustScalingForSplitScreen,func,this=eax,matched,src/hud/hudsigns.cpp,
-0x0004F990,CB3HUDCrashTimer::Init,func,"this=esi player=edi ret 4",matched,src/hud/hud_002.cpp,
-0x0004F9E0,CB3HUDCrashTimer::Update,func,"slot 0",matched,src/hud/hud_002.cpp,
-0x0004FA10,CB3HUDCrashTimer::Refresh,func,this=ebx,guess,harness/hud/hud_002.drv.cpp,
+0x0004F990,CB3HUDCrashTimer::Init,func,"this=esi player=edi ret 4",matched,src/hud/crashtimer.cpp,
+0x0004F9E0,CB3HUDCrashTimer::Update,func,"slot 0",matched,src/hud/crashtimer.cpp,
+0x0004FA10,CB3HUDCrashTimer::Refresh,func,this=ebx,guess,harness/hud/crashtimer.drv.cpp,
 0x00053BE0,CB3HUD::GetAlignPos,func,"this=stack ret=eax anchor=edx ret 4",matched,src/hud/hud_010.cpp,
 0x00053C90,CB3HUD::PivotPos,func,"this=stack ret=eax pivot=edx ret 4",matched,src/hud/hud_010.cpp,
 0x00053D20,CB3HUD::SetState,func,"this=edi state=eax",guess,src/hud/hud_010.cpp,NONMATCHING
@@ -128,15 +128,15 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 0x00053ED0,CB3HUDPos::Init,func,"this=ebx ret 0x10",guess,src/hud/hud_010.cpp,NONMATCHING
 0x00054240,CB3HUDPos::Update,func,"slot 0",guess,src/hud/hud_010.cpp,NONMATCHING
 0x000542D0,CB3HUDPos::Refresh,func,"this=stack ret 4",guess,src/hud/hud_010.cpp,NONMATCHING
-0x00059840,CPlayerCar::GetSpeed,func,"this=eax ret=xmm0",matched,src/hud/hud_013.cpp,
+0x00059840,CPlayerCar::GetSpeed,func,"this=eax ret=xmm0",matched,src/hud/scorelist.cpp,
 0x00059D20,CB3HUDTakedowns::Init,func,"this=esi ret 4",guess,src/hud/awards.cpp,NONMATCHING
 0x00059F80,CB3HUDTakedowns::Update,func,"slot 0",guess,src/hud/awards.cpp,NONMATCHING
 0x0005A010,CB3HUDTakedowns::Refresh,func,"this=stack ret 4",guess,src/hud/awards.cpp,NONMATCHING
 0x0005A390,CBlankWidget::Init,func,"this=esi ret 4",matched,src/hud/awards.cpp,"widget 0x3FE460"
-0x0005A3F0,CB3HUDTimer::Init,func,"this=esi ret 4",guess,src/hud/hud_016.cpp,NONMATCHING
-0x0005A5D0,CB3HUDTimer::Update,func,"slot 0",guess,src/hud/hud_016.cpp,NONMATCHING
-0x0005A640,CB3HUDTimer::Refresh,func,"this=stack ret 4",guess,src/hud/hud_016.cpp,NONMATCHING
-0x0005A920,FormatTitleText,func,"dst=eax src=ecx 2 stack",matched,src/hud/hud_016.cpp,"14 callers"
+0x0005A3F0,CB3HUDTimer::Init,func,"this=esi ret 4",guess,src/hud/timer.cpp,NONMATCHING
+0x0005A5D0,CB3HUDTimer::Update,func,"slot 0",guess,src/hud/timer.cpp,NONMATCHING
+0x0005A640,CB3HUDTimer::Refresh,func,"this=stack ret 4",guess,src/hud/timer.cpp,NONMATCHING
+0x0005A920,FormatTitleText,func,"dst=eax src=ecx 2 stack",matched,src/hud/timer.cpp,"14 callers"
 0x001C0F50,HudFontTextWidth,func,"font=edi text=edx ret=xmm0",likely,harness/hud/hud_text_standins.h,
 0x001C1B20,CHudSprite::SetFontText,func,"this=esi font=eax height=xmm2 ret 0x14",likely,harness/hud/hud_text_standins.h,
 0x000340E0,Lerp,func,"ret=eax cdecl",likely,disasm,"out-of-line copy of core Lerp (0x5440x)"
@@ -151,15 +151,15 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 
 ## Split corrections
 
-- **input_001 is game options, not rumble tuning.** It resets and applies `CGameOptions`
+- **input/options is game options, not rumble tuning.** It resets and applies `CGameOptions`
   (video standard, language, screen offset, volumes, mono, rumble).
 - **hudsigns holds the CB3HUDComponent base class** (0x4E100-0x4E3AF) after the two sign-texture functions.
 - **hud_010 holds the HUD per-player view code** (AnchorPos, PivotPos, SetState, Register) before the
   position widget.
 - **awards holds two classes**: the award widget and the empty widget 0x3FE460's `Init` (0x5A390).
-- **hud_013's last function** (0x59840) is a car speed accessor called from vehicle code (0x16CE12);
+- **hud/scorelist's last function** (0x59840) is a car speed accessor called from vehicle code (0x16CE12);
   it may be a header-inline copy of a vehicle class's getter.
-- **fx_002 is HUD score tags**, not a visual effect.
+- **fx/crashtags is HUD score tags**, not a visual effect.
 
 ## Merge items
 
@@ -170,7 +170,7 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 - `include/game/racers.h`: `CRaceProgress` +0x68 award count, +0x74 award level, +0x80 thresholds
   pointer (`CAwardProgress` view in `hud/awardswidget.h`); +0x04 position slot (hud_010).
 - `include/audio/soundmgr.h`: `CSoundMgr::SetMusicVolume(float)` (0x135740, this=ESI, ret 4);
-  input_001 uses a `__stdcall` free stand-in `SoundMgrSetMusicVolume`.
+  input/options uses a `__stdcall` free stand-in `SoundMgrSetMusicVolume`.
 - `include/audio/sfxplayer.h`: the volume/mono globals 0x4115E8, 0x4115F4, 0x411B20, 0x411B4C,
   0x4116B4, 0x411C08-0x411C14 are inside the 0x411560 block (`input/options.h` declares them).
 - `include/cg1/wstring.h`: `WStrCpy` (0x1B2DF0) returns the end of the copy (0x5A225 writes through
@@ -181,7 +181,7 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
   0x1C1B20 is declared on both.
 - 0x4A4B90 has three names (`g_paused`, `g_debugFont`, `CAppState` here).
 - `include/hud/hudwidget.h` changed shape (`CB3HUDManager::players`, `CB3HUD`, `CSpriteLayer`,
-  `Register(player, owner, ...)`, `Slot2(bool, int, int)`); `src/track/track_006.cpp` includes it and
+  `Register(player, owner, ...)`, `Slot2(bool, int, int)`); `src/track/texdict.cpp` includes it and
   still compiles.
 
 ## Friction

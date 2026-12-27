@@ -15,7 +15,7 @@ class CVtCar;
 #include "vehicle/vehiclesim.h"
 class CVtCar;
 void SetCarMatrix(CVtCar *car, const CMatrix *m);   // 0x10A440 (stand-in in surfaces.drv.cpp)
-#include "../../src/assets/assets_002.cpp"      // CHull::MakeBox 0x156510 (matching) as the real callee
+#include "../../src/assets/hull.cpp"            // CHull::MakeBox 0x156510 (matching) as the real callee
 
 #define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (surfaces.drv.cpp)
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (surfaces.p525.cpp)

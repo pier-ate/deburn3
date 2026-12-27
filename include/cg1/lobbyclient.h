@@ -176,7 +176,7 @@ public:
     typedef bool (*BuddyListCb)(int id, const char *name, int a, int b, bool last, void *ctx);
     typedef void (*NewsHookT)(int ok, const char *record, int arg);
 
-    // The 53 slots of vtable 0x3AC6F8, in order, bodies in C_vt_003AC6F8.cpp. Calls on `g_netSession.m_lobby` itself are direct, as in
+    // The 53 slots of vtable 0x3AC6F8, in order, bodies in lobbyclient.cpp. Calls on `g_netSession.m_lobby` itself are direct, as in
     // the game; through a `CLobbyClient *` they go through the table unless they are written `lobby->CLobbyClient::F()`.
     virtual void Reset(int unused);     // slot 0, 0x1B9090 (ret 4)
     // Slots 1, 7 and 14 must stay inline: the linker folds them into equal functions of other files.
@@ -384,7 +384,7 @@ struct SLobbyEvent
     const char *m_record;               // +0x10 tagged reply record
 };
 
-void NullFunction();                    // 0x020CD0 (src/app/app_003.cpp: the game's empty function, passed as the callback when the answer doesn't matter)
+void NullFunction();                    // 0x020CD0 (src/app/paddriving.cpp: the game's empty function, passed as the callback when the answer doesn't matter)
 int  LobbyTranslateError(int code);     // 0x1BCA20 (code=ECX): lobby error code -> client status
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBF20
 void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBD90 (reply of the follow-up gget)

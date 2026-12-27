@@ -1,7 +1,7 @@
 // The display during a race (HUD): the base class of its widgets, their sprites, and the HUD of each player.
 //
 // Every widget (position, lap, speed, boost, ...) is a static object, set up by an Init() called from the HUD
-// manager (src/hud/hud_009.cpp) and then driven through three virtuals (tables 0x3AB2FC-0x3AB3C8):
+// manager (src/hud/hudmanager.cpp) and then driven through three virtuals (tables 0x3AB2FC-0x3AB3C8):
 //   Update(float dt)                              each frame (the base's 0x249B0 does nothing)
 //   UpdateTransition(float t, bool in, int, int)  sliding or fading in and out (0x4E1B0, used by almost all)
 //   Slot2(bool, int, int)                         empty (0x4E2F0)
@@ -46,7 +46,7 @@ struct CHudSprite
     HudDrawFn    draw;          // 0x3C custom draw callback (0x48430 bar, 0x4FCA0 ...)
 
     // Places and sizes the sprite: pos = anchor - size * pivot. The twin of CFeSprite::Place in
-    // frontend/C_vt_003AB5D8.h; used by CB3HUDScore::Refresh 0x585B0.
+    // frontend/scrollbar.h; used by CB3HUDScore::Refresh 0x585B0.
     void Place(const CVec2 &anchor, const CVec2 &pivot, const CVec2 &sz, const CVec4 &c, HudDrawFn fn)
     {
         pos = anchor - sz * pivot;
@@ -118,7 +118,7 @@ struct CHudView
     __forceinline void Render(int firstPool, int count) { ((CSpriteView *)this)->Render(firstPool, count); }
     // CSpriteView::Reset 0x001C66F0 (cg1/spriteview.h).
     void        Reset() { ((CSpriteView *)this)->Reset(); }
-    // The 2D library's methods on this object (src/cg1/render2d/render2d_006.cpp):
+    // The 2D library's methods on this object (src/cg1/render2d/batch2d.cpp):
     // CFeTexDict::Alloc 0x001C6850 (this=ECX, pool=EAX, parent on the stack, ret 4) and
     // CFeTexDict::Free(int pool, void *spr) 0x001C68C0 (spr=EAX, pool=ECX, this on the stack, ret 4).
     CHudSprite *AllocSprite(int pool, CHudSprite *parent)
@@ -126,7 +126,7 @@ struct CHudView
         return (CHudSprite *)((CFeTexDict *)this)->Alloc((int)parent, pool);
     }
     void        FreeSprite(int pool, CHudSprite *spr) { ((CFeTexDict *)this)->Free(pool, spr); }
-    void        MoveSprite(CHudSprite *spr, int fromPool, int toPool);  // 0x000487A0 (this on the stack, spr=EAX, from=EDX, to=ECX, ret 4; src/render/C_vt_003AB368.cpp)
+    void        MoveSprite(CHudSprite *spr, int fromPool, int toPool);  // 0x000487A0 (this on the stack, spr=EAX, from=EDX, to=ECX, ret 4; src/render/hudboostbar.cpp)
 };
 
 // One per local player, 0x70 bytes, at CB3HUDManager + player * 0x70. GetAlignPos (0x53BE0) and
@@ -153,11 +153,11 @@ struct CB3HUD
     CVec2 GetAlignPos(int anchor);                                // 0x00053BE0 (hud_010)
     CVec2 PivotPos(const CVec2 &pivot);                         // 0x00053C90 (hud_010)
     void  SetState(int state);                                  // 0x00053D20 (this=EDI, state=EAX)
-    void  Update(float dt);                                     // 0x00053970 (this=EAX, ret 4; hud_009)
-    void  SetWidgetsFade(float t);                              // 0x00053A10 (this=EDI, ret 4; hud_009)
-    void  FreeSprites();                                        // 0x00053B70 (this=EDI; hud_009)
-    void  ResetView();                                          // 0x000538B0 (this=EDI; hud_009): frees the sprites, rescales the view to the safe area, state 5/6
-    void  SetRoot(CVec2 *pos, CVec2 *size);                     // 0x00053AA0 (hud_009)
+    void  Update(float dt);                                     // 0x00053970 (this=EAX, ret 4; hud/hudmanager)
+    void  SetWidgetsFade(float t);                              // 0x00053A10 (this=EDI, ret 4; hud/hudmanager)
+    void  FreeSprites();                                        // 0x00053B70 (this=EDI; hud/hudmanager)
+    void  ResetView();                                          // 0x000538B0 (this=EDI; hud/hudmanager): frees the sprites, rescales the view to the safe area, state 5/6
+    void  SetRoot(CVec2 *pos, CVec2 *size);                     // 0x00053AA0 (hud/hudmanager)
 };
 typedef char CheckSize_CHudPlayer[sizeof(CB3HUD) == 0x70 ? 1 : -1];
 
@@ -171,7 +171,7 @@ struct CB3HUDManager
     CVec4      textColour;      // 0x110 0x54FA10 (249, 249, 128) pale yellow; font text: awards, ... (was g_hudTextColour)
     CVec4      colourHi;        // 0x120 0x54FA20 (240, 120, 0) orange (was g_hudColourHi)
     CVec4      white;           // 0x130 0x54FA30 (141, 185, 255) light blue, not white (was g_hudWhite)
-    CVec4      colourMid;       // 0x140 0x54FA40 (194, 41, 35) red; hud_016 timer blink (was g_hudColourMid)
+    CVec4      colourMid;       // 0x140 0x54FA40 (194, 41, 35) red; hud/timer timer blink (was g_hudColourMid)
     CVec4      colourLo;        // 0x150 0x54FA50 (249, 240, 40) yellow (was g_hudColourLo)
     CVec4      colour160;       // 0x160 (0, 0, 0, 0.75) shadow
     int        layoutMode;      // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
@@ -180,7 +180,7 @@ struct CB3HUDManager
 
     void Update(float dt);      // 0x000535E0 (this=EBX, ret 4): updates each view (0x53970)
     void Render();              // 0x000536C0 (this=EBX)
-    void Shutdown();            // 0x00053660 (this=EBX; hud_009)
+    void Shutdown();            // 0x00053660 (this=EBX; hud/hudmanager)
     void Construct();           // 0x000526C0 (this=EDI): attaches the static widgets, sets up the two views and the palette
     bool Setup();               // 0x00052AB0 (this=EBX): frees the views' widgets, lays the views out, creates the layout widgets
     void PrepareNormalComponents();     // 0x00052D50 (this=EDI)
@@ -223,7 +223,7 @@ public:
 };
 
 void DrawSplitBar(CHudSprite *spr, void *ctx);                    // 0x00048430
-void HudDrawBoostIcon(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (hud_003)
+void HudDrawBoostIcon(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (hud/aftertouchicon)
 
 // Texture binding for HUD batches is the 2D library's Set2DTexture (include/cg1/twod.h; the same
 // inline is in 0x4FCA0 and 0x1C1A60).
@@ -278,9 +278,9 @@ enum
     TEXT_UNIT_KM        = 0x7C7,
     TEXT_UNIT_MILES     = 0x7C8,
     TEXT_LAP            = 0x7D3,        // lap counter label
-    TEXT_BUTTON_PROMPT  = 0x88F,        // hud_006 label next to the button
-    TEXT_DISTANCE       = 0x89A,        // distance widget label (hud_004)
-    TEXT_BONUS_EVENT    = 0xBE1         // hud_006, shown in bonus events with 2+ players
+    TEXT_BUTTON_PROMPT  = 0x88F,        // hud/lap label next to the button
+    TEXT_DISTANCE       = 0x89A,        // distance widget label (hud/escapedistance)
+    TEXT_BONUS_EVENT    = 0xBE1         // hud/lap, shown in bonus events with 2+ players
 };
 
 // CFont (baseline at 0x10, glyph buckets): include/cg1/font.h, shared with render/eatrax.h.
@@ -288,7 +288,7 @@ enum
 extern int     g_language;            // 0x0045B9BC (0 and 1 use miles)
 // g_minusSign and g_decimalPoint are in include/cg1/wstring.h.
 
-// Signed integer to text (always inlined: hud_004 0x50578, hud_014 0x59C27).
+// Signed integer to text (always inlined: hud/escapedistance 0x50578, hud/speedo 0x59C27).
 inline wchar_t *FormatInt(wchar_t *out, int value)
 {
     if (value < 0) {

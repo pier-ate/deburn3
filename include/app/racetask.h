@@ -3,7 +3,7 @@
 //
 //   vtable 0x3A9ACC  CB3OnePlayerStage             g_game+0x2D430 (src/app/worldtime.cpp)     one player
 //   vtable 0x3A9E5C  CB3OnlineStage                g_game+0x2D7C8 (src/app/worldtime.cpp)     online
-//   vtable 0x3A939C  CB3TwoPlayerSplitScreenStage  g_game+0x2D5F8 (src/app/C_vt_003A939C.cpp) split screen
+//   vtable 0x3A939C  CB3TwoPlayerSplitScreenStage  g_game+0x2D5F8 (src/app/splitscreenstage.cpp) split screen
 //
 // Slots 5 (0x1A8B0) and 6 (0x1A8D0) are the base class's, defined in worldtime.cpp. game/raceobj.h's CLink is the same
 // class as CTaskLink here, declared a second time.
@@ -153,7 +153,7 @@ extern CGraphicsManager g_graphicsManager;  // 0x004D6170 (render/graphicsmgr.h)
 struct CBoostEffectView;
 #define g_boostEffectView IN_OBJECT(g_graphicsManager, 0x1D0, CBoostEffectView *)   // 0x004D6340
 struct CRacer;
-// 0x00179FD0 SetupBoostFx (ai_018, score/boostfx.h): racer=EAX, view=EBX, fx on the stack (cdecl).
+// 0x00179FD0 SetupBoostFx (score/boostfx, score/boostfx.h): racer=EAX, view=EBX, fx on the stack (cdecl).
 // Must keep the order (view, racer, fx): its callers set up racer first.
 // The race tasks pass the view camera and the boost effect block; this is that call.
 struct CBoostView;

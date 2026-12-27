@@ -1,4 +1,4 @@
-// Xbox Live network link (vtable 0x3AC7CC, 14 slots), src/cg1/online/C_vt_003AC7CC.cpp.
+// Xbox Live network link (vtable 0x3AC7CC, 14 slots), src/cg1/online/xnetlink.cpp.
 // One instance lives in the net session at +0x92A8 (0x57BC28). It brings up EA's NetConn, reads the signed-in Xbox Live users and owns the
 // game's UDP socket (sendto/recvfrom on a non-blocking socket, plus the stream send/recv slots).
 //

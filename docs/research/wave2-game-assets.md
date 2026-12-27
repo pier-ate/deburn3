@@ -10,23 +10,23 @@ always: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. `python tools/progress.py` went fr
 |---|---|---|
 | `core/loadqueue` | 3/5 (was 1/5) | recipe port: Update and Cancel now match |
 | `game/game_001` | 7/7 | `CInput` menu queries (rep 0-6), `ActivePadsConnected` |
-| `game/game_002` | 8/10 | more menu queries, `ButtonAPressed`, `AnyComboHeld`, `GetPads` (0x17BB0) |
+| `input/menuinput` | 8/10 | more menu queries, `ButtonAPressed`, `AnyComboHeld`, `GetPads` (0x17BB0) |
 | `game/game_006` | 6/6 | `ResetMenus`, `Update` (per frame), `IdleTime`, `MarkActive`, `StopRumble`, `StartPressed` |
 | `game/locks` | 5/6 | save-flow switch, menu-flow notify, `CLock::TryAcquire`, `CStatusTable::Update/SetMode/TryLock` |
 | `profile/profiles` | 1/9 | only 0x21B40 `CInput::OutputRumble` written (matches). The save handlers 0x21BE0-0x22500 were not attempted |
-| `profile/profile_003` | 1/3 | `CInput::ReleasePlayers` (match), `ReleasePlayer`, `Poll` (input code, not profile) |
-| `profile/profile_002` | not started | records/best-times tables (19 functions, 4.4 KB) |
+| `input/padassignment` | 1/3 | `CInput::ReleasePlayers` (match), `ReleasePlayer`, `Poll` (input code, not profile) |
+| `profile/records` | not started | records/best-times tables (19 functions, 4.4 KB) |
 | `input/rumbletuning` | 1/2 | the 47 `Input/rumble.cfg` ValueDB variables, generated from the disassembly |
 | `track/gamedata` | 10/15 | the series task (vtable 0x3A962C), `SeriesFinish/Abort`, and the single-race task (0x3A987C) |
-| `track/C_vt_003AA0F8` | 5/6 | the tournament task |
-| `track/track_001`, `track_002` | not started | one function each (1.2 KB, 3.1 KB) |
-| `assets/assets_004` | 0/1 | skeleton debug draw, first draft |
-| `assets/assets_005` | 0/1 | collision-normal debug draw, first draft |
+| `track/tournament` | 5/6 | the tournament task |
+| `track/neartrafficdebug`, `track/roaddebug` | not started | one function each (1.2 KB, 3.1 KB) |
+| `assets/skeldebug` | 0/1 | skeleton debug draw, first draft |
+| `assets/meshdebug` | 0/1 | collision-normal debug draw, first draft |
 | `assets/assets_006` | 3/3 | `CVehicleTables::Init`, `CIdList::Contains`, `GetVehiclePath` |
 | `assets/vehiclelist` | 5/5 | `IndexOf`, `GetVehicleClass`, `GetNthOfClass`, `CountOfClass`, `GetTrackPath` |
 | `assets/assets_007` | 3/3 | `IsEnabled`, `Find`, `GetRegion` |
 | `assets/assets_010` | 3/4 | region/course lookups for the 100-entry table at 0x39D870 |
-| `assets/assets_011` | 8/13 | the 73-entry career event table |
+| `assets/events` | 8/13 | the 73-entry career event table |
 
 New headers: `include/assets/idlist.h`, `events.h`, `skeldebug.h`, `include/game/locks.h`,
 `include/track/series.h`. Additive edits: `include/game/input.h`, `include/game/racers.h`
@@ -49,7 +49,7 @@ New headers: `include/assets/idlist.h`, `events.h`, `skeldebug.h`, `include/game
    stop[p] = true;` gives `mov word ptr [x], 0x101` (0x18250, 0x21920); two statements don't merge.
 4. **`bool` returns zero-extend when the compiler can't prove the caller only reads AL.** Two cases:
    - `IsInRegion` (0x157940) returns `char`: with `bool` every arm gets `xor eax,eax` before `sete`.
-   - `CPad::IsComboHeld` (0x21210, app_006) matches as `bool` written as one `return a && b && ...;`;
+   - `CPad::IsComboHeld` (0x21210, app/padcombo) matches as `bool` written as one `return a && b && ...;`;
      that keeps the callee's `mov eax,1/xor eax,eax` and makes the caller (0x17B70) test AL. With the
      current `int` return, 0x17B70 can't match (merge item below).
 5. **Parameter order shows in argument set-up order.** `GetPads(out, player)`: the caller sets `out`
@@ -112,12 +112,12 @@ The driver now passes the game object as a parameter (the game reaches the queue
 
 ## Split corrections
 
-- **0x156EB0 is not a function.** It is the tail of 0x156D50, whose code runs to 0x156F1C. `assets_004`
-  is 0x156D50-0x156F20 and `assets_005` starts at 0x156F20 (one function).
-- **0x21B40 (start of `profiles.cpp`) is `CInput::OutputRumble`**, and `profile_003` (0x21920-0x21B40) is
+- **0x156EB0 is not a function.** It is the tail of 0x156D50, whose code runs to 0x156F1C. `assets/skeldebug`
+  is 0x156D50-0x156F20 and `assets/meshdebug` starts at 0x156F20 (one function).
+- **0x21B40 (start of `profiles.cpp`) is `CInput::OutputRumble`**, and `input/padassignment` (0x21920-0x21B40) is
   input code too (`ReleasePlayers`, `ReleasePlayer`, `Poll`). The "profile" label fits neither. They share
   the inline `CInput::SendRumble`, so they are probably one input TU together with 0x21B40.
-- **`game_001`/`game_002` are one family** (menu queries on `GetPads`). Their CSV segments differ, so
+- **`game_001`/`input/menuinput` are one family** (menu queries on `GetPads`). Their CSV segments differ, so
   they're kept as two files.
 - `track/gamedata.cpp` holds three classes: the series task 0x3A962C, the free functions
   `SeriesFinish`/`SeriesAbort` and the single-race task 0x3A987C (0x2D780-0x2D7A0).
@@ -133,10 +133,10 @@ The driver now passes the game object as a parameter (the game reaches the queue
     is gone; `CPad` is still 0x188).
   - `CInput`'s first 0x98 bytes are named now: `ports[4]`, `active[4]`, `numActive`, `rumbleEnabled`.
   - `CPadDevice` is polymorphic in the game (vtable slots: Update +4, EnableRumble +8, Open +0xC,
-    Close +0x10). `profile_003` uses a cast view, because the `game_005` harness defines plain
+    Close +0x10). `input/padassignment` uses a cast view, because the `game_005` harness defines plain
     `CPadDevice` globals.
   - `g_padDevices` is `g_game.input.devices`.
-- **app_006**: make `CPad::IsComboHeld` `bool`, written as one `return ... && ...;` expression. It still
+- **app/padcombo**: make `CPad::IsComboHeld` `bool`, written as one `return ... && ...;` expression. It still
   matches, and 0x17B70 then matches (checked in a scratch build).
 - **`include/cg1/statemachine.h`**: `CStateMachine::SetState` (0x146E0) must be a header inline. Both
   task modules inline it (0x2D270, 0x2D300, 0x2D5B0, 0x2DB60), while gamemodes and locks call it out of
@@ -167,16 +167,16 @@ The driver now passes the game object as a parameter (the game reaches the queue
 0x00017850,CInput::MenuUp,func,"this=edx player=al",matched,game_001,
 0x00017890,CInput::MenuDown,func,"this=edx player=al",matched,game_001,
 0x000178D0,CInput::MenuLeft,func,"this=edx player=al",matched,game_001,
-0x00017910,CInput::MenuRight,func,"this=edx player=al",matched,game_002,
-0x00017950,CInput::MenuPressed19,func,"this=edx player=al",matched,game_002,
-0x00017990,CInput::MenuPressed10,func,"this=edx player=al",matched,game_002,
-0x000179D0,CInput::ButtonAPressed,func,"this=esi player=al edge=bl",guess,game_002,
-0x00017A70,CInput::MenuPressed12,func,"this=edx player=al",matched,game_002,
-0x00017AB0,CInput::MenuPressed13,func,"this=edx player=al",matched,game_002,
-0x00017AF0,CInput::MenuPressed16,func,"this=edx player=al",matched,game_002,"no callers"
-0x00017B30,CInput::MenuPressed17,func,"this=edx player=al",matched,game_002,"no callers"
-0x00017B70,CInput::AnyComboHeld,func,this=edx,guess,game_002,
-0x00017BB0,CInput::GetPads,func,"this=edx out=edi player=al",matched,game_002,
+0x00017910,CInput::MenuRight,func,"this=edx player=al",matched,input/menuinput,
+0x00017950,CInput::MenuPressed19,func,"this=edx player=al",matched,input/menuinput,
+0x00017990,CInput::MenuPressed10,func,"this=edx player=al",matched,input/menuinput,
+0x000179D0,CInput::ButtonAPressed,func,"this=esi player=al edge=bl",guess,input/menuinput,
+0x00017A70,CInput::MenuPressed12,func,"this=edx player=al",matched,input/menuinput,
+0x00017AB0,CInput::MenuPressed13,func,"this=edx player=al",matched,input/menuinput,
+0x00017AF0,CInput::MenuPressed16,func,"this=edx player=al",matched,input/menuinput,"no callers"
+0x00017B30,CInput::MenuPressed17,func,"this=edx player=al",matched,input/menuinput,"no callers"
+0x00017B70,CInput::AnyComboHeld,func,this=edx,guess,input/menuinput,
+0x00017BB0,CInput::GetPads,func,"this=edx out=edi player=al",matched,input/menuinput,
 0x00018110,CInput::ResetMenus,func,"this=edx ret=al",matched,game_006,
 0x00018170,CInput::Update,func,this=eax,matched,game_006,"per frame"
 0x000181C0,CInput::IdleTime,func,"this=edx player=al ret=xmm0",matched,game_006,
@@ -190,9 +190,9 @@ The driver now passes the game object as a parameter (the game reaches the queue
 0x00019110,CStatusTable::TryLock,func,thiscall,matched,locks,"virtual; tail-jumped from 0x23994"
 0x0001F7C0,RegisterRumbleTuning,func,,guess,input/rumbletuning,"47 ValueDB variables"
 0x000201A0,UnregisterRumbleTuning,func,,matched,input/rumbletuning,
-0x00021920,CInput::ReleasePlayers,func,this=edi,matched,profile_003,
-0x000219C0,CInput::ReleasePlayer,func,"this=edi player=bl",guess,profile_003,
-0x00021A50,CInput::Poll,func,this=edi,guess,profile_003,"tail-jumps to CInput::Update"
+0x00021920,CInput::ReleasePlayers,func,this=edi,matched,input/padassignment,
+0x000219C0,CInput::ReleasePlayer,func,"this=edi player=bl",guess,input/padassignment,
+0x00021A50,CInput::Poll,func,this=edi,guess,input/padassignment,"tail-jumps to CInput::Update"
 0x00021B40,CInput::OutputRumble,func,this=edi,matched,profiles,
 0x0002D270,SeriesFinish,func,,matched,track/gamedata,"inlined SetState(MFS_LOADINGS)"
 0x0002D300,SeriesAbort,func,,matched,track/gamedata,
@@ -209,14 +209,14 @@ The driver now passes the game object as a parameter (the game reaches the queue
 0x0002D780,CSingleRace::Slot0,func,thiscall,matched,track/gamedata,"vtable 0x3A987C"
 0x0002D790,CSingleRace::Slot5,func,thiscall,matched,track/gamedata,
 0x0002D7A0,CSingleRace::Slot6,func,thiscall,matched,track/gamedata,
-0x0002D7B0,CTournament::Slot0,func,thiscall,matched,track/C_vt_003AA0F8,"vtable 0x3AA0F8"
-0x0002D880,CTournament::Slot1,func,thiscall,matched,track/C_vt_003AA0F8,
-0x0002D8F0,CTournament::Slot7,func,thiscall,guess,track/C_vt_003AA0F8,
-0x0002D9F0,CTournament::Slot5,func,thiscall,matched,track/C_vt_003AA0F8,
-0x0002DAB0,CTournament::Slot6,func,thiscall,matched,track/C_vt_003AA0F8,
-0x0002DB60,CTournament::LoadRace,func,"this=stack ret 4",matched,track/C_vt_003AA0F8,
-0x00156D50,CSkeleton::DrawDebug,func,"this=esi model=eax ret 4",guess,assets_004,
-0x00156F20,DrawMeshNormals,func,cdecl,guess,assets_005,
+0x0002D7B0,CTournament::Slot0,func,thiscall,matched,track/tournament,"vtable 0x3AA0F8"
+0x0002D880,CTournament::Slot1,func,thiscall,matched,track/tournament,
+0x0002D8F0,CTournament::Slot7,func,thiscall,guess,track/tournament,
+0x0002D9F0,CTournament::Slot5,func,thiscall,matched,track/tournament,
+0x0002DAB0,CTournament::Slot6,func,thiscall,matched,track/tournament,
+0x0002DB60,CTournament::LoadRace,func,"this=stack ret 4",matched,track/tournament,
+0x00156D50,CSkeleton::DrawDebug,func,"this=esi model=eax ret 4",guess,assets/skeldebug,
+0x00156F20,DrawMeshNormals,func,cdecl,guess,assets/meshdebug,
 0x00157190,CVehicleTables::Init,func,this=eax,matched,assets_006,
 0x001571C0,CIdList::Contains,func,"this=eax ret 8",matched,assets_006,
 0x00157210,CIdList::GetVehiclePath,func,"out=eax ret 8",matched,assets_006,"pveh/CLAS/NAME"
@@ -232,26 +232,26 @@ The driver now passes the game object as a parameter (the game reaches the queue
 0x001579A0,IsOnCourse,func,"region=eax entry=ecx",matched,assets_010,
 0x00157A60,GetCourse,func,"region=eax entry=ecx",matched,assets_010,
 0x00157B40,GetCourseStatus,func,"profile=ebx 2 stack",guess,assets_010,
-0x00157C20,EventText,func,cup=eax,matched,assets_011,
-0x00157CE0,CountCourseEvents,func,,guess,assets_011,
-0x00157E60,FindEvent,func,cdecl,matched,assets_011,
-0x00157ED0,FindEventVehicle,func,cdecl,matched,assets_011,
-0x00157F90,FindEventClass,func,cdecl,matched,assets_011,
-0x00158050,GetEventMember,func,"event=ecx n=edx",guess,assets_011,
-0x00158080,IsEventOnCourse,func,"event=ecx 2 stack",guess,assets_011,
-0x00158120,GetEventCourse,func,"event=ecx 1 stack",guess,assets_011,
-0x001581F0,EventKindText,func,event=eax,matched,assets_011,
-0x00158260,GetCupType,func,cdecl,matched,assets_011,
-0x001582D0,GetEventTrack,func,cdecl,matched,assets_011,"0A0000USC3V1 -> US_C3_V1"
-0x00158340,GetEventType,func,event=ecx,matched,assets_011,
-0x00158400,GetRegionCourseStatus,func,cdecl,guess,assets_011,
+0x00157C20,EventText,func,cup=eax,matched,assets/events,
+0x00157CE0,CountCourseEvents,func,,guess,assets/events,
+0x00157E60,FindEvent,func,cdecl,matched,assets/events,
+0x00157ED0,FindEventVehicle,func,cdecl,matched,assets/events,
+0x00157F90,FindEventClass,func,cdecl,matched,assets/events,
+0x00158050,GetEventMember,func,"event=ecx n=edx",guess,assets/events,
+0x00158080,IsEventOnCourse,func,"event=ecx 2 stack",guess,assets/events,
+0x00158120,GetEventCourse,func,"event=ecx 1 stack",guess,assets/events,
+0x001581F0,EventKindText,func,event=eax,matched,assets/events,
+0x00158260,GetCupType,func,cdecl,matched,assets/events,
+0x001582D0,GetEventTrack,func,cdecl,matched,assets/events,"0A0000USC3V1 -> US_C3_V1"
+0x00158340,GetEventType,func,event=ecx,matched,assets/events,
+0x00158400,GetRegionCourseStatus,func,cdecl,guess,assets/events,
 0x004D2000,g_vehicleList,data,,likely,vehiclelist,"CIdList (pveh/vlist.bin)"
 0x004D3000,g_trackList,data,,likely,vehiclelist,"CIdList (Tracks/tlist.bin)"
-0x0039DF38,g_events,data,,likely,assets_011,"73 x CgsID or group index"
-0x003ED0F8,g_eventGroups,data,,likely,assets_011,"7 pointers"
-0x0039E778,g_eventGroupSizes,data,,likely,assets_011,
-0x0039EBC0,g_trackVariants,data,,likely,assets_011,"36 x US_C1_V1..."
-0x0039E798,g_courses,data,,likely,assets_011,"US 6, EU 8, AS 4"
+0x0039DF38,g_events,data,,likely,assets/events,"73 x CgsID or group index"
+0x003ED0F8,g_eventGroups,data,,likely,assets/events,"7 pointers"
+0x0039E778,g_eventGroupSizes,data,,likely,assets/events,
+0x0039EBC0,g_trackVariants,data,,likely,assets/events,"36 x US_C1_V1..."
+0x0039E798,g_courses,data,,likely,assets/events,"US 6, EU 8, AS 4"
 0x0039DD38,g_courseIds,data,,likely,assets_010,
 0x003C83E4,g_rumbleGroups,data,,likely,input/rumbletuning,
 0x003C8410,g_rumbleCfg,data,,likely,input/rumbletuning,

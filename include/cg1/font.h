@@ -1,4 +1,4 @@
-// The bitmap font of all the game's text (drawn by src/cg1/render2d/render2d_005.cpp; g_graphicsManager+0x10 and
+// The bitmap font of all the game's text (drawn by src/cg1/render2d/sprites.cpp; g_graphicsManager+0x10 and
 // g_graphicsManager.m_font 0x004D6180 point to one).
 #ifndef CG1_FONT_H
 #define CG1_FONT_H

@@ -45,7 +45,7 @@ unresolved in the whole-program link. The values come from the XBE through tools
 
 The rest of the file's own constants, in the game's order (row 416 of config/xcu/header_profiles.csv; q7x).
 
-(q33x) Two objects of the vehicle picker (read in C_vt_003AB4D0.cpp only) that the game has among this file's constants.
+(q33x) Two objects of the vehicle picker (read in satnav.cpp only) that the game has among this file's constants.
 
 m56x: the three helpers below name the buffer through a pointer, as IsRegionAvailable 0x158920 does (h5f). It makes no code, but for the callers
 LTCG then counts these functions as possible writers of any memory: 0xD8530 reads its region again after IsOnCourse, and 0x1E5C0's
@@ -61,13 +61,13 @@ Returns char, not bool: a bool return zero-extends (xor eax,eax before sete) her
 ## 0x00157A60 GetCourse
 
 Placeholder: the profile's per-entry completion counts (signed bytes at +0x3CF).
-The int-returning form with its own guard, as assets_011's EventResult (esc376).
+The int-returning form with its own guard, as assets/events's EventResult (esc376).
 
 ## 0x00157B40 GetCourseStatus
 
 FUNCTION: 0x00157b40 GetCourseStatus
 g9: MATCH (37 -> 0) with three changes that only work together: the int-returning CompletedCount with its own
-guard (esc376, as assets_011's EventResult: the game's `movsx eax,..; test eax,eax; jg`), the sibling
+guard (esc376, as assets/events's EventResult: the game's `movsx eax,..; test eax,eax; jg`), the sibling
 GetRegionCourseStatus's parameter order (region, course, profile) (alone it changed nothing, with the accessor
 profile takes EBX and region is reloaded from its slot every iteration), and IsInRegionB's cases written
 AS, EU, US (the game's `cmp 'A'; je; jmp`: in US, EU, AS order the AS test jumps into the US case's jne).

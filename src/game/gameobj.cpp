@@ -46,16 +46,16 @@
 #include "frontend/menuflow.h"
 #include "race/playerflow.h"
 #include "race/flowstates.h"
-#include "ai/C_vt_003A9398.h"
-#include "ai/C_vt_003A94F4.h"
+#include "race/incamerastate.h"
+#include "race/crashcamerastate.h"
 #include "cg1/childgroup.h"
 #include "cg1/xinputpad.h"
 #include "track/series.h"
-#include "camera/C_vt_003A9384.h"
-#include "camera/C_vt_003A93BC.h"
-#include "camera/C_vt_003A94FC.h"
-#include "camera/C_vt_003A9AB8.h"
-#include "camera/C_vt_003A9C28.h"
+#include "camera/placedcamera.h"
+#include "camera/pathcamera.h"
+#include "camera/orbitcamera.h"
+#include "camera/roadsidecamera.h"
+#include "camera/mountcamera.h"
 #include "camera/cameratuning.h"        // C_vt_003A975C
 #include "camera/flowblend.h"           // C_vt_003AA118
 #include "camera/flowtimercamera.h"
@@ -63,15 +63,15 @@
 #include "app/boottask.h"
 #include "track/racetasks.h"
 #include "render/graphicsmgr.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include <string.h>
 #include "game/eventrequest.h"
 #include "game/racers.h"
 #include "camera/cartables.h"
-#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "frontend/online/gameoptions.h"
 #include "world/worldenv.h"
 #include "game/statustable.h"
-#include "gamemodes/statustable_aae48.h"    // C_vt_003AAE48::V00 / Update, called directly
+#include "gamemodes/memorytable.h"          // C_vt_003AAE48::V00 / Update, called directly
 #include "game/savegame.h"
 #include "core/valuedb.h"
 #include "render/eatrax.h"
@@ -95,9 +95,9 @@ extern const char *const g_headFileNames[9] = { "Data/HeadEn.bin", "Data/HeadDu.
 inline float UnplacedConstants8(float r) { return r * krPopupWidth; }
 class CSaveDevice { public: int Reset(); };      // 0x1B4310 (cg1/savedevice.h needs <xtl.h>)
 struct SRecords;
-bool ResetRecords(SRecords *records);           // 0x0001EE50 (profile/profile_002.cpp)
+bool ResetRecords(SRecords *records);           // 0x0001EE50 (profile/records.cpp)
 void CheckVehicleDb();                          // 0x00157680 (assets/assets_008.cpp)
-void UpdateDebugMaxima();                       // 0x00116110 (vehicle/vehicle_006.cpp)
+void UpdateDebugMaxima();                       // 0x00116110 (vehicle/debugdisplay.cpp)
 void RegisterBoostBarTuning();                  // 0x0017A0F0 (score/boostbar.cpp)
 void RegisterRumbleTuning();                    // 0x0001F7C0 (input/rumbletuning.cpp)
 
@@ -149,7 +149,7 @@ void CViewSlot::SetName(const UTF16 *name)
 }
 
 // ---- Small virtual functions of the game modes and the player flow (classes in gamemodes/gamemode.h,
-// gamemodes/modes007.h and race/playerflow.h) ----
+// gamemodes/offlinemodes.h and race/playerflow.h) ----
 
 // FUNCTION: 0x00015560 ?Init@CPlayerFlow@@UAEXHPBUCStateEntry@@PAUCStateClock@@@Z
 void CPlayerFlow::Init(int context, const CStateEntry *table, CStateClock *clock)
@@ -470,7 +470,7 @@ extern int          g_profileResets;    // 0x0044CFC0 (g_profile+4)
 extern char         g_profileBuf44CB20[];       // 0x0044CB20 the storage of the current profile
 extern char         g_eaTraxMem[];      // 0x0045B9E0
 #define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
-void FillInvalidIds(int *p);            // 0x13B20 (src/app/app_001.cpp)
+void FillInvalidIds(int *p);            // 0x13B20 (src/app/mathcopies.cpp)
 // Placement construction without the null check (the game constructs the queue in place).
 inline void *operator new(size_t, void *p, int) throw() { return p; }
 inline void operator delete(void *, void *, int) throw() {}
@@ -1465,7 +1465,7 @@ int CB3GameMode::V15() { return 3; }
 
 // ==== data this file owns ====
 // What this file sets but other files hold: g_language, g_pal50Hz (app/discerror), g_eaTraxDisplay (render/eatrax), g_carSlots
-// (frontend/carslots), g_frameStep and its neighbours (cg1/timer/timer_001), g_netClock (net/netsession), g_valueDB (cg1/valuedb/valuedb).
+// (frontend/carslots), g_frameStep and its neighbours (cg1/timer/raceclock), g_netClock (net/netsession), g_valueDB (cg1/valuedb/valuedb).
 int g_idBlock[31];                                       // 0x00420BE0 (in the game an earlier file holds it)
 CSaveGame g_saveGame;                                    // 0x00420C88
 CSaveJob g_saveJob;                                      // 0x0044CAA8

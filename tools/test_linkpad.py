@@ -21,7 +21,7 @@ class TestPad(unittest.TestCase):
         self.assertEqual(linkpad.parse(""), [])
         self.assertEqual(linkpad.parse("0"), [])
         self.assertEqual(linkpad.parse("65"), [(1, None)])
-        self.assertEqual(linkpad.parse("6, 14@frontend/online/online_002"), [(6, None), (14, "frontend/online/online_002")])
+        self.assertEqual(linkpad.parse("6, 14@frontend/online/trackrankings"), [(6, None), (14, "frontend/online/trackrankings")])
         self.assertEqual(linkpad.text(linkpad.parse("6,14@a/b")), "6,14@a/b")
         self.assertRaises(ValueError, linkpad.parse, "x")
         self.assertRaises(ValueError, linkpad.parse, "3@")

@@ -1,0 +1,25 @@
+// Harness driver for src/frontend/widgets/resultheading.cpp.
+#include "frontend/resultheading.h"
+#define FE_W3B_SET
+#define FE_WIDGETMGR
+#define FE_TITLETEXT_GAMEBODY   // esc282
+#include "frontend/widgets/widget_standins.h"
+#include "frontend/screenmgr.h"
+
+void *volatile g_escape4B0[] = { &g_feFade.m_white, &g_feFade.m_progress, &g_feFade.m_phase };
+
+float g_fe_5704D4; 
+void *volatile g_escape4B0b[] = { &g_feFade.m_white, &g_fe_5704D4 };
+
+C_vt_003AB4B0 g_w4B0;
+
+extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
+{
+    w->Slot0(dt);
+    w->Release();
+}
+
+extern "C" __declspec(dllexport) void HarnessEntry2(C_vt_003AB4B0 *w)
+{
+    w->Func_C4170();
+}

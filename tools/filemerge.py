@@ -1,7 +1,7 @@
 """Put one source file into another one of the same folder, harness included, and keep it only when nothing is lost (q2x).
 
-usage: python tools/filemerge.py src/game/game_003.cpp src/game/game_002.cpp [--try] [-v]
-       python tools/filemerge.py --move src/hud/strikeout.cpp src/hud/hud_012.cpp 0x56DB0 [-v]     # functions of a file that stays go to one that exists
+usage: python tools/filemerge.py src/game/game_003.cpp src/input/menuinput.cpp [--try] [-v]
+       python tools/filemerge.py --move src/hud/strikeout.cpp src/hud/hudscore.cpp 0x56DB0 [-v]     # functions of a file that stays go to one that exists
        python tools/filemerge.py --plan [high|medium] [--only TEXT] [--try] [--limit N]    # the merges of config/xcu/file_moves.csv whose whole
                                                                                          # file goes to one other file (a dry run without --try)
 

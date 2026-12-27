@@ -6,7 +6,7 @@
 #include "app/racetask.h"
 #include "debug/entitymgr.h"
 #include "camera/cartables.h"
-#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "frontend/online/gameoptions.h"
 #include "world/worldenv.h"
 #include "common/conv.h"
 #include "common/leafclob.h"

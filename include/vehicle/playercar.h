@@ -173,7 +173,7 @@ public:
     virtual void Slot7();                           // slot 7
     virtual void V8();
     virtual void Slot9();                           // slot 9
-    void Func_10F670();                             // the body of CNetworkCarSlots::Controls (vehicle_005.cpp, inline)
+    void Func_10F670();                             // the body of CNetworkCarSlots::Controls (networkcarphysics.cpp, inline)
 
     CVec4 VelocityAt(const CVec4 *p) const;     // 0x1066A0 (this=ECX, return slot=EAX, p on the stack, ret 4): m_B0 + m_D0 x (p - position)
 
@@ -188,7 +188,7 @@ public:
         m_130.v = _mm_setzero_ps();
     }
 
-    void Func_10F370(int arg);          // the body of CNetworkCarSlots::Update (vehicle_005.cpp, inline)
+    void Func_10F370(int arg);          // the body of CNetworkCarSlots::Update (networkcarphysics.cpp, inline)
     void Func_105BD0();                 // 0x105BD0 (this=ESI)
     // 0x11BE50 is CCarSlot9Base::Func_11BE50 (below): the car base's own slot 0.
     void Func_104CA0(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
@@ -203,9 +203,9 @@ public:
     // 0x1204C0 (this=EAX, t=XMM0; holds an aligned frame): CVehicle::Func_1204C0 (playercarrumble.cpp).
     void Func_1204C0(float t) { ((CVehicle *)this)->Func_1204C0(t); }
     void Func_106290();                 // 0x106290 (this=EAX): racer-driver reset, then the matrix/force clear
-    void Func_106150();                 // 0x106150 (this=EAX; vehicle_001.cpp): car reset (timer/slot, forces, wheel flags)
-    void Func_105AA0();                 // 0x105AA0 (this=ESI; vehicle_001.cpp): re-aims the velocity along the car, re-selects the gear
-    void Func_106370();                 // 0x106370 (this=ESI; vehicle_001.cpp): follow-racer state and ahead/behind blend
+    void Func_106150();                 // 0x106150 (this=EAX; aicarphysics.cpp): car reset (timer/slot, forces, wheel flags)
+    void Func_105AA0();                 // 0x105AA0 (this=ESI; aicarphysics.cpp): re-aims the velocity along the car, re-selects the gear
+    void Func_106370();                 // 0x106370 (this=ESI; aicarphysics.cpp): follow-racer state and ahead/behind blend
     void FUN_10EE20();                  // 0x10EE20 (this=ESI)
     void FUN_10EEF0(const CMatrix *m);  // 0x10EEF0 (m=EAX, this=ESI)
     void FUN_10EF80();                  // 0x10EF80
@@ -235,9 +235,9 @@ public:
     virtual bool Func_11A8F0(CPlayerInput *in);     // 0x11A8F0 (src/vehicle/playercarrumble.cpp)
 };
 
-void Func_106630(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/C_vt_003B1108.cpp): removes the component of m_E0 along the matrix row 2
+void Func_106630(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/rigidbody.cpp): removes the component of m_E0 along the matrix row 2
 // 0x104840: sets reset flag 4 and clears the motion block at +0x160. Must stay here in the header, `noinline` and
-// with the unused first parameter (0x10F770, 0x18E6B0). Its address annotation is in src/vehicle/vehicle_001.cpp.
+// with the unused first parameter (0x10F770, 0x18E6B0). Its address annotation is in src/vehicle/aicarphysics.cpp.
 #include <string.h>
 #include "vehicle/vtcar.h"
 inline __declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)
@@ -252,7 +252,7 @@ inline __declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)
     v->m_194 = 0.0f;
     v->m_198 = 0;
 }
-struct SMat4 { CVec4 r[4]; };                   // as in src/net/C_vt_003AC6E8.cpp
+struct SMat4 { CVec4 r[4]; };                   // as in src/net/networkplayer.cpp
 struct SMatHolder;
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src);   // 0xFFBF0 (src=ECX, h=EDX); the car is a matrix holder
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);   // 0xFFDD0 (src=EDI, dst=ESI, rest on the stack)

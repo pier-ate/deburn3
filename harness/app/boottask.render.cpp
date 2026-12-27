@@ -88,7 +88,7 @@ static volatile int g_brFold[2];
 void BeginDebugDraw() { g_brFold[0] = 0; g_brOp(); }
 void ResetAlphaBlend() { g_brFold[1] = 0; g_brOp(); }
 // 0x1319C0: this=EDI, colour=ECX (forwarded to 0x11F10), four stack refs, ret 0x10. esc362: the real body
-// (src/physics/physics_003.cpp) with CRGBA::Set kept out of line as in the game (0x11F10, rgba=ESI,
+// (src/physics/partdebugdraw.cpp) with CRGBA::Set kept out of line as in the game (0x11F10, rgba=ESI,
 // colour=ECX); the old sum-of-addresses form came out this=EAX colour=ECX, ret 0xC.
 static __declspec(noinline) void RgbaSet11F10(CRGBA *rgba, const CVec4 &colour) { rgba->Set(colour); }
 void CDebugArrow::Set(const CVec4 &colour, const CVec4 &tail, const CVec4 &tip, const CVec4 &head1, const CVec4 &head2)

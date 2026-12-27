@@ -1,6 +1,6 @@
 // Vehicle/collision debug display. One instance lives inside the application
 // object at 0x004A4B90 + 0x710 (app/appstate.h's `debug` bytes, 0x1EE0 bytes). The per-frame
-// debug pass 0x13FB0 tests the flag bytes and calls the draw functions of vehicle_006/007/008.
+// debug pass 0x13FB0 tests the flag bytes and calls the draw functions of vehicle/debugdisplay/007/008.
 #ifndef VEHICLE_DEBUGDISPLAY_H
 #define VEHICLE_DEBUGDISPLAY_H
 
@@ -81,7 +81,7 @@ struct CDebugDisplay
     void DrawHulls();                   // 0x001170B0 (this on the stack, ret 4)
 };
 
-// 0x00116080 (vehicle_006): this in EAX. Declared as a free function in app/appstate.h.
+// 0x00116080 (vehicle/debugdisplay): this in EAX. Declared as a free function in app/appstate.h.
 void ResetDebugDisplay(CDebugDisplay *d);
 #include "core/vec4.h"
 extern CVec4 g_debugColour;             // 0x005A7F90 (xyz random per surface id)

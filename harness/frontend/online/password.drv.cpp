@@ -16,11 +16,11 @@
 #define ONL_PASSWORD
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
-#include "frontend/online/screens_C_vt_003ABE7C.h"
+#include "frontend/online/joingame.h"
 #include "frontend/online/lobbyflow.h"
 #include "render/graphicsmgr.h"
 #include "common/pin.h"
-#include "C_vt_003ABE7C.enter.cpp"
+#include "joingame.enter.cpp"
 #include "textpanel_stubs.h"            // esc121: 0x98E80 expands the ShowTextPanel twin
 
 void COnlineScreen3ABE8C::Slot1() {}

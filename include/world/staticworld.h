@@ -131,7 +131,7 @@ struct CStaticInstance                  // 0x28 bytes
 };
 
 // A packed texture block (cg1/packedtexture.h): Relocate is CPackedTexture::Fixup (0x001C8E20,
-// this=ECX, src/cg1/movie/movie_004.cpp).
+// this=ECX, src/cg1/movie/packedtexture.cpp).
 struct CWorldObject
 {
     void Relocate() { ((CPackedTexture *)this)->Fixup(); }

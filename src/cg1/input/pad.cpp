@@ -8,7 +8,7 @@
 #include "core/rdataconst.h"
 
 // The file's own constants, in the game's order.
-// From here to the powers of ten they are not this file's by their use: the first number is read by math_001.cpp's
+// From here to the powers of ten they are not this file's by their use: the first number is read by intersection.cpp's
 // triangle tests, the tables by unicode.cpp. The game's file with these constants may have been another one.
 #include "cg1/unicode.h"
 extern const float g_k3A6860 = 1e-8f;                    // 0x003A6860 the copy all code reads
@@ -37,7 +37,7 @@ const float krTriggerMaximum = 0.9f;                     // 0x003A69C0
 const float krTriggerMinimum = 0.1f;                     // 0x003A69C4
 const float krStickMaximum   = 0.9f;
 const float krStickDeadZone  = 0.2f;
-// Names of the same numbers for other files. The linker drops a selectany object whose address nobody takes; C_vt_003B1188.cpp takes that of g_k3A69B4.
+// Names of the same numbers for other files. The linker drops a selectany object whose address nobody takes; carbody.cpp takes that of g_k3A69B4.
 extern __declspec(selectany) const float g_k3A69B4 = 0.2f;
 extern __declspec(selectany) const float g_k3A69B8 = 0.95f;
 extern __declspec(selectany) const float g_k3A69BC = 0.05f;

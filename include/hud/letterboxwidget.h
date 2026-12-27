@@ -1,4 +1,4 @@
-// Letterbox widget (vtable 0x3AB374), src/hud/C_vt_003AB374.cpp. One static instance at
+// Letterbox widget (vtable 0x3AB374), src/hud/letterbox.cpp. One static instance at
 // 0x3FF2C8. Two black bars slide in from the top and bottom of the view (the cinematic bars shown
 // over a racer's takedown/crash message), each with a thin glowing edge line, and a text prompt
 // sprite sits above the bottom bar.
@@ -36,7 +36,7 @@ inline bool &HudLetterboxFlag(CB3HUDManager *hud) { return *(bool *)((char *)hud
 
 // The texture drawn on the bars (0x00464658) and the unit UV rectangle (0x0056FD98 / 0x0056FDA0).
 #include "frontend/fetextures.h"            // g_feTexture464658 (0x00464658), an element of g_feArrowTexture
-// Next, a constant of frontend/widgets/C_vt_003AB4F0.cpp.
+// Next, a constant of frontend/widgets/background.cpp.
 #include "render/texrect.h"
 extern const CTexRect kTitleRect;           // 0x0056FD98
 // Text ids of the racer messages, indexed by CRaceProgress::message ids (0x0039E978).

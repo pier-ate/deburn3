@@ -7,20 +7,20 @@ What one agent found on the `E_audio_vehicle_camera` list in `build/wave1.json`.
 
 | TU | Functions | Matched | Notes |
 |---|---|---|---|
-| `vehicle/vehicle_003.cpp` | `0x106600` | 1/1 | header-inline copy of `CCarEntity::GetPosition` |
-| `vehicle/vehicle_002.cpp` | `0x1064B0`, `0x106500`, `0x106590` | 3/3 | rigid-body impulse/force accumulators; `0x1064B0` is a header-inline copy |
-| `vehicle/vehicle_010.cpp` | `0x18C260`, `0x18C280` | 2/2 | |
-| `vehicle/vehicle_014.cpp` | `0x190110` | 1/1 | net snapshot header (`this` = `0x64B288`) |
-| `audio/audio_001.cpp` | `0x1354A0` | 0/1 | header-inline `CSoundMgr::Service`; only the callee's `this` convention differs |
+| `vehicle/getposition.cpp` | `0x106600` | 1/1 | header-inline copy of `CCarEntity::GetPosition` |
+| `vehicle/applyforce.cpp` | `0x1064B0`, `0x106500`, `0x106590` | 3/3 | rigid-body impulse/force accumulators; `0x1064B0` is a header-inline copy |
+| `vehicle/modelstats.cpp` | `0x18C260`, `0x18C280` | 2/2 | |
+| `vehicle/netsnapshot.cpp` | `0x190110` | 1/1 | net snapshot header (`this` = `0x64B288`) |
+| `audio/soundmgrservice.cpp` | `0x1354A0` | 0/1 | header-inline `CSoundMgr::Service`; only the callee's `this` convention differs |
 | `audio/b3xboxfx.cpp` | `0x14A4E0` | 1/1 | `CSoundMgr::LoadEffects` (vtable `0x3AD174` slot 3) |
-| `audio/audio_019.cpp` | `0x152B00`, `0x152B50`, `0x152BE0` | 1/3 | 4 more functions not attempted (see below) |
-| `camera/camera_010.cpp` | `0x159470`, `0x1594E0` | 2/2 | not camera code: engine-sound config and parameters |
-| `camera/camera_003.cpp` | `0x1587E0`, `0x158840`, `0x1588A0` | 1/3 | header-inline layout helpers |
-| `camera/camera_011.cpp` | `0x1595A0`, `0x1596B0`, `0x159710` | 3/3 | |
-| `camera/camera_006.cpp` | `0x158DE0`, `0x158E30`, `0x158F40` | 2/3 | |
-| `camera/camera_005.cpp` | 7 functions `0x158A60`–`0x158D10` | 7/7 | car id tables, track-data relocation |
+| `audio/dspfilter.cpp` | `0x152B00`, `0x152B50`, `0x152BE0` | 1/3 | 4 more functions not attempted (see below) |
+| `audio/enginesoundcfg.cpp` | `0x159470`, `0x1594E0` | 2/2 | not camera code: engine-sound config and parameters |
+| `camera/screenlayout.cpp` | `0x1587E0`, `0x158840`, `0x1588A0` | 1/3 | header-inline layout helpers |
+| `audio/engineslew.cpp` | `0x1595A0`, `0x1596B0`, `0x159710` | 3/3 | |
+| `audio/enginecurves.cpp` | `0x158DE0`, `0x158E30`, `0x158F40` | 2/3 | |
+| `camera/cartables.cpp` | 7 functions `0x158A60`–`0x158D10` | 7/7 | car id tables, track-data relocation |
 
-That's **24 of 30 attempted functions matched**. Four `audio_019` functions weren't attempted:
+That's **24 of 30 attempted functions matched**. Four `audio/dspfilter` functions weren't attempted:
 `0x1526A0`, `0x152720`, `0x152800` (0x2F2 bytes) and `0x152CC0`. They need stand-ins for about ten
 RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0`, `0x20C2D0`,
 `0x1F5A10`, `0x1F5AA0`, `0x1F6370`, `0x1F63B0`), and `0x152800` has its own custom convention
@@ -30,7 +30,7 @@ RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0
 
 - **`0x1354A0` `CSoundMgr::Service`**: everything matches except that the harness *pushes* `this` for
   the engine update `0x1CA530`, where the game passes it in EAX. That's a stand-in problem.
-  The stand-in (`harness/audio/audio_001.engine.cpp`) is shaped after `0x1CA530` and its callees.
+  The stand-in (`harness/audio/soundmgrservice.engine.cpp`) is shaped after `0x1CA530` and its callees.
   Depending on the shape, LTCG gives `this` in EBX, EBP or on the stack, never EAX.
 - **`0x1587E0` `GetLayoutPoint`**: the game computes `shl ecx,2` once, then loads
   `[ecx+tbl]`/`[ecx+tbl+2]`. Every shape we tried gives `[ecx*4+tbl]` (5 shapes: field access, pointer,
@@ -46,12 +46,12 @@ RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0
 
 ## Matching rules learned
 
-1. **Header-inline copies explain lone one-function "TUs".** `vehicle_003` (`0x106600`),
-   `audio_001` (`0x1354A0`) and `camera_003` are each inlined at some call sites and called
+1. **Header-inline copies explain lone one-function "TUs".** `vehicle/getposition` (`0x106600`),
+   `audio/soundmgrservice` (`0x1354A0`) and `camera/screenlayout` are each inlined at some call sites and called
    elsewhere. Like the core maths block, they are the out-of-line COMDAT copies at the head of
    the next module. Use `HEADER_INLINE` plus `#pragma inline_depth(0)` in the driver.
    `0x1064B0` (`ApplyImpulse`) is inlined into `0x10782A` but has an out-of-line copy at the
-   head of `vehicle_002`.
+   head of `vehicle/applyforce`.
 2. **Accumulating through an inline helper keeps the store in place.** `m_force = Vec4Add(m_force, f)`
    stores before the later `m_matrix` load (`0x106500`). `m_force.v = _mm_add_ps(...)` lets VC
    hoist the load above the store.
@@ -111,43 +111,43 @@ RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0
 ### Proposed `config/symbols.csv` rows
 
 ```
-0x00106600,CCarEntity::GetPosition,func,"this=ecx ret=eax",matched,src/vehicle/vehicle_003.cpp,"header inline copy"
-0x001064B0,CCarEntity::ApplyImpulse,func,"this=esi imp=eax pt=stack ret 4",matched,src/vehicle/vehicle_002.cpp,"header inline copy"
-0x00106500,CCarEntity::ApplyForce,func,"this=eax f=ecx pt=stack ret 4",matched,src/vehicle/vehicle_002.cpp,
-0x00106590,CCarEntity::TorqueAt,func,"this=eax out,pt,f=stack ret 0xC",matched,src/vehicle/vehicle_002.cpp,
-0x0018C260,CVehicleModelSet::GetAltValue,func,"this=ecx",matched,src/vehicle/vehicle_010.cpp,"set at 0x734FC0"
-0x0018C280,CVehicleModelSet::GetStats,func,"this=eax ret 0xC",matched,src/vehicle/vehicle_010.cpp,
-0x00190110,CSnapshotBuffer::FillHeader,func,"this=eax ret=al",matched,src/vehicle/vehicle_014.cpp,
-0x001354A0,CSoundMgr::Service,func,"this=esi",guess,src/audio/audio_001.cpp,"NONMATCHING: stand-in convention"
+0x00106600,CCarEntity::GetPosition,func,"this=ecx ret=eax",matched,src/vehicle/getposition.cpp,"header inline copy"
+0x001064B0,CCarEntity::ApplyImpulse,func,"this=esi imp=eax pt=stack ret 4",matched,src/vehicle/applyforce.cpp,"header inline copy"
+0x00106500,CCarEntity::ApplyForce,func,"this=eax f=ecx pt=stack ret 4",matched,src/vehicle/applyforce.cpp,
+0x00106590,CCarEntity::TorqueAt,func,"this=eax out,pt,f=stack ret 0xC",matched,src/vehicle/applyforce.cpp,
+0x0018C260,CVehicleModelSet::GetAltValue,func,"this=ecx",matched,src/vehicle/modelstats.cpp,"set at 0x734FC0"
+0x0018C280,CVehicleModelSet::GetStats,func,"this=eax ret 0xC",matched,src/vehicle/modelstats.cpp,
+0x00190110,CSnapshotBuffer::FillHeader,func,"this=eax ret=al",matched,src/vehicle/netsnapshot.cpp,
+0x001354A0,CSoundMgr::Service,func,"this=esi",guess,src/audio/soundmgrservice.cpp,"NONMATCHING: stand-in convention"
 0x001CA530,CSoundMgr::UpdateEngine,func,"this=eax stack4 ret 0x10",likely,disasm,
 0x001F5810,AudioBeginFrame,func,cdecl,likely,disasm,"RW audio side"
 0x001F5840,AudioEndFrame,func,cdecl,likely,disasm,"RW audio side; frame counter 0x41B418"
 0x0014A4E0,CSoundMgr::LoadEffects,func,thiscall,matched,src/audio/b3xboxfx.cpp,"vtable 0x3AD174 slot 3"
 0x0014A6A0,CSoundMgr::DisableEffects,func,thiscall,likely,disasm,"vtable 0x3AD174 slot 4"
-0x00152B00,CDspFilter::ToFixed,func,"x=stack ret 4",guess,src/audio/audio_019.cpp,"NONMATCHING"
-0x00152B50,CDspFilter::SetGains,func,"this=ecx a=xmm0 b=stack ret 4",guess,src/audio/audio_019.cpp,"NONMATCHING"
-0x00152BE0,CDspFilter::SetParam,func,"this=esi id=eax v=stack ret 4",matched,src/audio/audio_019.cpp,
-0x00159470,CEngineSoundCfg::Relocate,func,"this=edi",matched,src/camera/camera_010.cpp,
-0x001594E0,CEngineAudioSource::GetEngineParams,func,"this=eax out=edx f=stack ret 4",matched,src/camera/camera_010.cpp,
-0x001595A0,LimitParamChange,func,"cur=ecx prev=edx limits=eax",matched,src/camera/camera_011.cpp,
-0x001596B0,CRelocGroup::Relocate,func,"this=ebx base=edi",matched,src/camera/camera_011.cpp,
-0x00159710,CRelocSet::Relocate,func,"this=esi base=eax",matched,src/camera/camera_011.cpp,"block at g_game+0x2E204"
-0x001587E0,GetLayoutPoint,func,"layout=ecx ret=eax idx=stack",guess,src/camera/camera_003.cpp,"NONMATCHING; header inline copy"
-0x00158840,GetLayoutBoxPos,func,"layout=ecx ret=eax idx=stack",matched,src/camera/camera_003.cpp,"header inline copy"
-0x001588A0,GetLayoutBoxEnd,func,"layout=ecx idx=edx ret=eax",guess,src/camera/camera_003.cpp,"NONMATCHING"
-0x00158DE0,CTrackData::Relocate,func,"this=ecx",matched,src/camera/camera_006.cpp,
-0x00158E30,CEngineSoundEval::EvaluateCurves,func,"stack3 ret 0xC (no this)",matched,src/camera/camera_006.cpp,
-0x00158F40,EvaluateCurve,func,"curve=edi inputs=ecx out=ebx",guess,src/camera/camera_006.cpp,"NONMATCHING: ESI/EDX"
-0x00158A60,FindCarIndex,func,cdecl,matched,src/camera/camera_005.cpp,
-0x00158AA0,GetCarId,func,"idx=ecx ret=edx:eax",matched,src/camera/camera_005.cpp,
-0x00158AD0,FindTrafficIndex,func,cdecl,matched,src/camera/camera_005.cpp,
-0x00158B10,FindNextCar,func,"cls=ebx cur=edi limit=stack",matched,src/camera/camera_005.cpp,
-0x00158B70,CTrackScene::Relocate,func,"this=esi base=edx",matched,src/camera/camera_005.cpp,"block at [0x6137E0]"
-0x00158CC0,CTrackSplines::Relocate,func,"this=ecx base=edx",matched,src/camera/camera_005.cpp,
-0x00158D10,CTrackSceneItem::Relocate,func,"this=eax base=edx",matched,src/camera/camera_005.cpp,
-0x00734FC0,g_vehicleModelSet,data,,guess,src/vehicle/vehicle_010.cpp,
-0x0064B380,g_playerSlots,data,,guess,camera_010/vehicle_003,"stride 0x30; car at +0xC"
-0x0039FC90,g_carIds,data,,likely,src/camera/camera_005.cpp,"67 x u64"
+0x00152B00,CDspFilter::ToFixed,func,"x=stack ret 4",guess,src/audio/dspfilter.cpp,"NONMATCHING"
+0x00152B50,CDspFilter::SetGains,func,"this=ecx a=xmm0 b=stack ret 4",guess,src/audio/dspfilter.cpp,"NONMATCHING"
+0x00152BE0,CDspFilter::SetParam,func,"this=esi id=eax v=stack ret 4",matched,src/audio/dspfilter.cpp,
+0x00159470,CEngineSoundCfg::Relocate,func,"this=edi",matched,src/audio/enginesoundcfg.cpp,
+0x001594E0,CEngineAudioSource::GetEngineParams,func,"this=eax out=edx f=stack ret 4",matched,src/audio/enginesoundcfg.cpp,
+0x001595A0,LimitParamChange,func,"cur=ecx prev=edx limits=eax",matched,src/audio/engineslew.cpp,
+0x001596B0,CRelocGroup::Relocate,func,"this=ebx base=edi",matched,src/audio/engineslew.cpp,
+0x00159710,CRelocSet::Relocate,func,"this=esi base=eax",matched,src/audio/engineslew.cpp,"block at g_game+0x2E204"
+0x001587E0,GetLayoutPoint,func,"layout=ecx ret=eax idx=stack",guess,src/camera/screenlayout.cpp,"NONMATCHING; header inline copy"
+0x00158840,GetLayoutBoxPos,func,"layout=ecx ret=eax idx=stack",matched,src/camera/screenlayout.cpp,"header inline copy"
+0x001588A0,GetLayoutBoxEnd,func,"layout=ecx idx=edx ret=eax",guess,src/camera/screenlayout.cpp,"NONMATCHING"
+0x00158DE0,CTrackData::Relocate,func,"this=ecx",matched,src/audio/enginecurves.cpp,
+0x00158E30,CEngineSoundEval::EvaluateCurves,func,"stack3 ret 0xC (no this)",matched,src/audio/enginecurves.cpp,
+0x00158F40,EvaluateCurve,func,"curve=edi inputs=ecx out=ebx",guess,src/audio/enginecurves.cpp,"NONMATCHING: ESI/EDX"
+0x00158A60,FindCarIndex,func,cdecl,matched,src/camera/cartables.cpp,
+0x00158AA0,GetCarId,func,"idx=ecx ret=edx:eax",matched,src/camera/cartables.cpp,
+0x00158AD0,FindTrafficIndex,func,cdecl,matched,src/camera/cartables.cpp,
+0x00158B10,FindNextCar,func,"cls=ebx cur=edi limit=stack",matched,src/camera/cartables.cpp,
+0x00158B70,CTrackScene::Relocate,func,"this=esi base=edx",matched,src/camera/cartables.cpp,"block at [0x6137E0]"
+0x00158CC0,CTrackSplines::Relocate,func,"this=ecx base=edx",matched,src/camera/cartables.cpp,
+0x00158D10,CTrackSceneItem::Relocate,func,"this=eax base=edx",matched,src/camera/cartables.cpp,
+0x00734FC0,g_vehicleModelSet,data,,guess,src/vehicle/modelstats.cpp,
+0x0064B380,g_playerSlots,data,,guess,audio/enginesoundcfg/vehicle/getposition,"stride 0x30; car at +0xC"
+0x0039FC90,g_carIds,data,,likely,src/camera/cartables.cpp,"67 x u64"
 ```
 
 ## Merge items
@@ -155,16 +155,16 @@ RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0
 - **CVec4 helpers**: `Vec4Add`/`Vec4Sub`/`Vec4Cross` are in `include/vehicle/carentity.h` and
   belong in `include/core/vec4.h`. Keep `Vec4Add` as a by-value inline helper (rule 2).
 - **`include/hud/racestate.h`**: `CRaceState::racers` is really `racers[6]`, followed by the local
-  and remote counts at `0x73A1C0`/`0x73A1C4`. `vehicle_014` uses its own view (`CSnapRaceState`).
+  and remote counts at `0x73A1C0`/`0x73A1C4`. `vehicle/netsnapshot` uses its own view (`CSnapRaceState`).
   The flags case `research/phase1/harness/flags/flags_memcpy.cpp` has a second copy of
   `CSnapshotBuffer`, which now lives in `include/vehicle/netsnapshot.h`.
 - **`include/audio/soundmgr.h`** (new) now gives `CSoundMgr` its vtable. Its sub-objects
   `g_soundBanks` (`+0x4E4`) and `g_soundPlayer` (`+0x534`) are separate globals in
   `include/audio/soundparams.h` and should become members.
-- **TU split**: the camera rows `camera_005`/`006`/`010`/`011` are mostly vehicle-audio and
-  track-data code. `vehicle_003`, `audio_001` and `camera_003` are header-inline copies heading the
+- **TU split**: the camera rows `camera/cartables`/`006`/`010`/`011` are mostly vehicle-audio and
+  track-data code. `vehicle/getposition`, `audio/soundmgrservice` and `camera/screenlayout` are header-inline copies heading the
   next module.
-- **Shared stand-ins**: `harness/audio/audio_001.engine.cpp` (the `0x1CA530` tree) and the
+- **Shared stand-ins**: `harness/audio/soundmgrservice.engine.cpp` (the `0x1CA530` tree) and the
   clobbering-leaf pattern (rule 8) could live in a shared stand-in library.
 
 ## Friction

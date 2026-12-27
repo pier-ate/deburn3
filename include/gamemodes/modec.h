@@ -244,7 +244,7 @@ bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);       // 0x001
 bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
 int __stdcall Func_2B3B0(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
 bool __stdcall Func_2A440(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4): per-frame online clock sync and host-migration check; returns g_5A376C
-void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/C_vt_003AC6E8.cpp)
+void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/networkplayer.cpp)
 bool Func_2A5D0();                      // 0x0002A5D0: online lobby per-frame upkeep (race scores, pad wake-up, all racers finished?)
 void ScoreUpdate(CRaceProgress *progress);   // 0x001935F0 (progress=EAX; CB3Score::Update)
 void SyncSnapshotToSession();           // 0x0002AF10: copies the received snapshot's header into the session, then restarts the race clock
@@ -254,7 +254,7 @@ void SyncSnapshotToSession();           // 0x0002AF10: copies the received snaps
 bool __stdcall Func_2A180(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4): per-frame lobby step, returns true to advance
 bool Func_2AD10(C_vt_003A98A0 *mode);   // 0x0002AD10 (mode in EBX): snapshot received?
 bool Func_2A720();                      // 0x0002A720: returns true when the front end is ready to continue
-// Net message at +0x1640 of a network player: one event byte (src/net/net_007.cpp has the same definition).
+// Net message at +0x1640 of a network player: one event byte (src/net/netmsgcarevent.cpp has the same definition).
 struct CNetMsgCarEvent : CNetMsgHeader
 {
     unsigned char event;        // +0x10
@@ -263,7 +263,7 @@ struct CNetMsgCarEvent : CNetMsgHeader
 };
 
 struct CB3HUDManager;
-void __stdcall HudInitModeWidgets(CB3HUDManager *hud);   // 0x00052CE0 (hud on the stack, ret 4; src/hud/hud_009.cpp)
+void __stdcall HudInitModeWidgets(CB3HUDManager *hud);   // 0x00052CE0 (hud on the stack, ret 4; src/hud/hudmanager.cpp)
 void UpdateCarParts();                  // 0x00023DE0 (no arguments; src/gamemodes/gamemodes_003.cpp)
 
 #endif

@@ -9,7 +9,7 @@ struct CDistanceTable;
 struct CNodeLinks
 {
     int           *path;                // +0x00 per link: index into g_trafficPaths, 0xFF = none
-    int           *point;               // +0x04 per point: its position along the road (world_013)
+    int           *point;               // +0x04 per point: its position along the road (world/trafficcars)
     int            numLinks;            // +0x08
     char           m_pad0C;
     unsigned char  m_flags;             // +0x0D bit n selects pair n of g_trafficSystem.m_data

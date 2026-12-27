@@ -1,5 +1,5 @@
 // Texture dictionaries: named textures searched with _stricmp. CTexDict::Find (0x0002DDF0) is
-// defined in src/track/track_006.cpp; render, HUD and front end all use it. CTexture is probably RenderWare's RwTexture.
+// defined in src/track/texdict.cpp; render, HUD and front end all use it. CTexture is probably RenderWare's RwTexture.
 #ifndef TRACK_TEXDICT_H
 #define TRACK_TEXDICT_H
 

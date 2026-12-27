@@ -1,5 +1,5 @@
-// Stand-ins for C_vt_003ABFBC::Activate (0x7ADF0; p211_fe): shapes copied from C_vt_003AC03C.drv.cpp
-// and screens_010.drv.cpp. The callees 0xB9620, 0xC9240, 0xD3AF0 hold 8/16-aligned frames (ALIGN_NEED).
+// Stand-ins for C_vt_003ABFBC::Activate (0x7ADF0; p211_fe): shapes copied from collection.drv.cpp
+// and cheatmenu.drv.cpp. The callees 0xB9620, 0xC9240, 0xD3AF0 hold 8/16-aligned frames (ALIGN_NEED).
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"

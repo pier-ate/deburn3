@@ -33,18 +33,18 @@ class HubscanTryTests(unittest.TestCase):
     ROWS = [
         {"va": "0x1c9e50", "reg": "ebx", "depth": "0", "kind": "BASE", "objects": "audio__sfx.obj"},
         {"va": "0x1c9e50", "reg": "ebx", "depth": "1", "kind": "BASE", "objects": "a__b.obj c__d.obj"},
-        {"va": "0x1c9e50", "reg": "ebx", "depth": "2", "kind": "CULPRIT", "objects": "hud__hud_002.obj"},
+        {"va": "0x1c9e50", "reg": "ebx", "depth": "2", "kind": "CULPRIT", "objects": "hud__crashtimer.obj"},
         {"va": "0x1c9e50", "reg": "ebx", "depth": "2", "kind": "BASE", "objects": "e__f.obj"},
         {"va": "0x1c9e50", "reg": "ebx", "depth": "3", "kind": "SETCULPRIT", "objects": "x__y.obj z__w.obj"},
         {"va": "0x1b2ef0", "reg": "eax", "depth": "1", "kind": "BASE", "objects": "other.obj"},
     ]
 
     def test_tu_of_obj(self):
-        self.assertEqual(hubscan.tu_of_obj("frontend__widgets__C_vt_003AB478.obj"), "frontend/widgets/C_vt_003AB478")
-        self.assertEqual(hubscan.tu_of_obj("hud/hud_002"), "hud/hud_002")
+        self.assertEqual(hubscan.tu_of_obj("frontend__widgets__rewardtext.obj"), "frontend/widgets/rewardtext")
+        self.assertEqual(hubscan.tu_of_obj("hud/crashtimer"), "hud/crashtimer")
 
     def test_tsv_depths_one_hub_only(self):
-        self.assertEqual(hubscan.tsv_depths(self.ROWS, "0x1c9e50"), {"hud/hud_002": 2, "x/y": 3, "z/w": 3})
+        self.assertEqual(hubscan.tsv_depths(self.ROWS, "0x1c9e50"), {"hud/crashtimer": 2, "x/y": 3, "z/w": 3})
 
     def test_tsv_base_is_below_the_depth(self):
         self.assertEqual(hubscan.tsv_base(self.ROWS, "0x1c9e50", 2), ["audio__sfx.obj", "a__b.obj", "c__d.obj"])
@@ -52,8 +52,8 @@ class HubscanTryTests(unittest.TestCase):
         self.assertEqual(hubscan.tsv_base(self.ROWS, "0x1b2ef0", 1), [])
 
     def test_parse_try_spec(self):
-        self.assertEqual(hubscan.parse_try_spec("hud/hud_002"), ("hud/hud_002", None, None))
-        self.assertEqual(hubscan.parse_try_spec("hud/hud_002:3"), ("hud/hud_002", 3, None))
+        self.assertEqual(hubscan.parse_try_spec("hud/crashtimer"), ("hud/crashtimer", None, None))
+        self.assertEqual(hubscan.parse_try_spec("hud/crashtimer:3"), ("hud/crashtimer", 3, None))
         self.assertEqual(hubscan.parse_try_spec("a/b:2=build/x/c.cpp"), ("a/b", 2, "build/x/c.cpp"))
         self.assertEqual(hubscan.parse_try_spec("a/b=D:/x/c.cpp"), ("a/b", None, "D:/x/c.cpp"))
 

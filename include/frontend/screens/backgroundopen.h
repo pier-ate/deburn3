@@ -1,6 +1,6 @@
 // CB3BackgroundComponent::Open (0xB9620) as the game expands it at a call with a constant mode. The whole body
 // must stay here, not only the case that runs: the unused cases change the caller's stack frame.
-// Keep it the same as src/frontend/widgets/C_vt_003AB4F0.cpp.
+// Keep it the same as src/frontend/widgets/background.cpp.
 #ifndef FRONTEND_SCREENS_BACKGROUNDOPEN_H
 #define FRONTEND_SCREENS_BACKGROUNDOPEN_H
 
@@ -13,9 +13,9 @@
 #include "frontend/fetextures.h"
 #include "app/feloader.h"
 
-extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (C_vt_003AB4F0.cpp's copy of the screen height)
+extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's copy of the screen height)
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
-#include "frontend/C_vt_003AB5D8.h"     // g_iconRects 0x005576B0: [0] is the unit rectangle
+#include "frontend/scrollbar.h"         // g_iconRects 0x005576B0: [0] is the unit rectangle
 #define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 
 static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)

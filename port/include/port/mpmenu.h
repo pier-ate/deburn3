@@ -8,7 +8,7 @@
 // prompt bar and fader widgets. LOCAL enters the game's split-screen flow (state +0x100) and ONLINE the Xbox Live
 // flow (+0x610), exactly as the original rows 2 and 3 do (Func_67B40 0x67B40 with g_screenMgr+4 = 2 / 3).
 //
-// The flow state's port override (port/src/frontend/flow/C_vt_003AC12C.cpp) calls these two in place of Func_77DC0
+// The flow state's port override (port/src/frontend/flow/mainmenu.cpp) calls these two in place of Func_77DC0
 // and in front of Func_67B40.
 #pragma once
 

@@ -1,6 +1,6 @@
 // Music stream: the DirectSound stream and WMA decoder that play soundtrack songs (EA Trax
 // and user soundtracks). One instance, CMusicPlayer+8 (0x004115F0; audio/musicplayer.h).
-// Code: audio_021.cpp.
+// Code: musicstream.cpp.
 #ifndef AUDIO_MUSICSTREAM_H
 #define AUDIO_MUSICSTREAM_H
 

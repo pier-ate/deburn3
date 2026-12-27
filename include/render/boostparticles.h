@@ -1,4 +1,4 @@
-// The look of the boost bar's flame particles: two of them stand in src/render/C_vt_003AB368.cpp, 0x003FCB10 (the
+// The look of the boost bar's flame particles: two of them stand in src/render/hudboostbar.cpp, 0x003FCB10 (the
 // particles in front of the bar) and 0x003FCB60 (the burst when a segment is lost). BoostFlameDrawA 0x4A740 reads one as floats.
 #ifndef RENDER_BOOSTPARTICLES_H
 #define RENDER_BOOSTPARTICLES_H

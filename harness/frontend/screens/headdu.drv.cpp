@@ -19,7 +19,7 @@
 
 #define g_textBankBuffer IN_OBJECT(g_game, 0x2e1fc, void **)  // 0x004D539C
 #define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (p8x)
 #pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };

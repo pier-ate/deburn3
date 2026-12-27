@@ -100,7 +100,7 @@ for _f in subprocess.run(["git", "status", "--porcelain", "--", "src"], cwd=ROOT
     for _m in re.finditer(r"//\s*FUNCTION:\s*0x([0-9a-fA-F]+)", _txt):
         _va = int(_m.group(1), 16)
         # A HEADER_INLINE marker records where a header inline's out-of-line COMDAT copy sits (it lands in
-        # the first module using it, e.g. vec4.cpp's 0x114E0-0x11FA8 at the head of boottask, score_004's
+        # the first module using it, e.g. vec4.cpp's 0x114E0-0x11FA8 at the head of boottask, score/combo's
         # 0x199350 in score.cpp): not a definition of this file, so no range check (consolidation4).
         _rest = [l.strip() for l in _txt[_m.end():].split(chr(10))[1:6]]
         _rest = [l for l in _rest if l and not l.startswith("//")]
@@ -113,7 +113,7 @@ for _f in subprocess.run(["git", "status", "--porcelain", "--", "src"], cwd=ROOT
             print(f"WARNING: {_p} defines {_va:#x}, outside its tu_split range(s) "
                   + ", ".join(f"{lo:#x}-{hi:#x}" for lo, hi in _ranges[_p]))
 
-# Truncated files: an agent's failed shell redirect emptied src/frontend/widgets/C_vt_003AB490.cpp (p44_hot) and
+# Truncated files: an agent's failed shell redirect emptied src/frontend/widgets/heading.cpp (p44_hot) and
 # the TU silently dropped out of progress ("no harness result"). Flag any tracked src/harness/include file that is
 # now empty or lost more than half its lines against HEAD.
 for l in subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "src", "harness", "include"], cwd=ROOT,
@@ -138,9 +138,9 @@ num = subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "include", "harn
 if _owned is not None:
     num = "\n".join(l for l in num.splitlines() if l.split("\t")[2] in _owned)
 # headers that lost or changed lines, plus any changed src/*.cpp: some harness files compile another TU's real
-# source in as a callee (physics_003.render.cpp includes src/render/shadow.cpp), and new callees there break them
+# source in as a callee (partdebugdraw.render.cpp includes src/render/shadow.cpp), and new callees there break them
 # and harness files that lost or changed lines: other harnesses #include them for their stand-ins (p554 removed the
-# DrawRaceMessages stand-in from worldtime.standins.cpp; C_vt_003A939C.standins.cpp includes it and stopped linking,
+# DrawRaceMessages stand-in from worldtime.standins.cpp; splitscreenstage.standins.cpp includes it and stopped linking,
 # losing 4 matches the gate never re-checked)
 risky = [l.split("\t")[2] for l in num.splitlines()
          if (l.split("\t")[1] not in ("0", "-") and l.split("\t")[2].endswith(".h"))
@@ -161,7 +161,7 @@ if risky:
     files = glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True) + \
         glob.glob(os.path.join(ROOT, "harness", "**", "*.*"), recursive=True)
     # functions whose definition line changed in src/ (return type or parameters): another TU may carry its own
-    # prototype or stand-in with the old signature (p67_rend made InitPoolView2D return int; render2d_006 kept a
+    # prototype or stand-in with the old signature (p67_rend made InitPoolView2D return int; render2d/batch2d kept a
     # void prototype and stand-in and stopped linking), so every file that mentions the name is re-checked too
     sig = set()
     d = subprocess.run(["git", "diff", "-U0", "HEAD", "--"] + (sorted(p for p in _owned if p.startswith(("src/", "include/")))

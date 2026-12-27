@@ -1,5 +1,5 @@
 // Network clock synchronisation and the per-player message pair table, src/cg1/online/
-// online_002.cpp.
+// netclock.cpp.
 #ifndef CG1_NETCLOCK_H
 #define CG1_NETCLOCK_H
 

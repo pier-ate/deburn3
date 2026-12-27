@@ -1,4 +1,4 @@
-// Types of the effects at a car (src/fx/fx_001.cpp) and of the Crash Breaker (src/fx/C_vt_003B122C.cpp). The names are ours.
+// Types of the effects at a car (src/fx/crashrecorder.cpp) and of the Crash Breaker (src/fx/crashcount.cpp). The names are ours.
 #ifndef FX_FXTYPES_H
 #define FX_FXTYPES_H
 
@@ -36,7 +36,7 @@ int BreakerScale(int b, int a, int mode);           // 0x0017DCA0 (a=EAX, mode=E
 int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b);   // 0x0017DC40 (a=AL, b=CL, state=EDX)
 void BreakerHit(char *player, char *car, CBreakerState *state);                  // 0x0017DAB0 (player=EBX, car=EDI, state=ESI)
 void BreakerRefresh(CBreakerState *state);          // 0x0017E0C0 (state=EDI)
-int BreakerId(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/C_vt_003B122C.cpp
+int BreakerId(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/crashcount.cpp
 
 void NetPlayersFlag4D9A(CNetSession *s);            // 0x0017C0F0 (s=ESI)
 void NetPlayersFlag4D9B(CNetSession *s);            // 0x0017C130 (s=ESI)
@@ -154,7 +154,7 @@ void FxContactsAddAll();
 #include "core/anglebetween.h"   // AngleBetween 0x000FF160 (a=EAX, b=ECX, result XMM0)
 
 
-// ---- the Crash Breaker (src/fx/C_vt_003B122C.cpp) ----
+// ---- the Crash Breaker (src/fx/crashcount.cpp) ----
 struct SLaneKey { int lo, hi; };
 #define g_laneKeys IN_OBJECT(g_game, 0x2b268, SLaneKey (*)[128])  // 0x004D2408 (inside g_game)
 #define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08 (inside g_game)

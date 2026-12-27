@@ -1,6 +1,6 @@
 // EA online SDK: CryptArc4, an RC4 variant whose key schedule is mixed with a CRC-32 table
 // (0x222820-0x222E60).
-// The sort at 0x222AE0 in the same source file is declared by its caller, lobbylist.cpp. CryptStrCmpI is eaonline_222e60.cpp's.
+// The sort at 0x222AE0 in the same source file is declared by its caller, lobbylist.cpp. CryptStrCmpI is cryptstrcmp.cpp's.
 #ifndef EAONLINE_CRYPTARC4_H
 #define EAONLINE_CRYPTARC4_H
 

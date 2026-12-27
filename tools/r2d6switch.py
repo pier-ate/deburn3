@@ -1,19 +1,19 @@
-"""(esc676) Switch a TU's harness from per-driver stand-ins of the 2D batch draws to the real render2d_006.cpp.
+"""(esc676) Switch a TU's harness from per-driver stand-ins of the 2D batch draws to the real batch2d.cpp.
 
-usage: python tools/r2d6switch.py                      # list: every TU whose harness defines render2d_006 functions
+usage: python tools/r2d6switch.py                      # list: every TU whose harness defines render2d/batch2d functions
        python tools/r2d6switch.py <tu> [--apply] [--own] [--link "<libs/flags>"]
 
 esc675 rule 1: a stand-in of Draw2DRects 0x1C7430 / Draw2DTexturedStrip 0x1C7710 / Draw2DFlatRects 0x1C75C0 /
 Draw2DColouredVerts / Flush2D that stores its pointer arguments lets the callers' CVec2/CVec4 locals escape. The
 faithful context is the real body: a case file harness/<tu>.r2d6.cpp that includes
-harness/cg1/render2d/render2d006_real.h (= src/cg1/render2d/render2d_006.cpp whole).
+harness/cg1/render2d/render2d006_real.h (= src/cg1/render2d/batch2d.cpp whole).
 
 Without --apply: prints the harness definitions (file:line, name) of the TU's closure that collide with a function
-render2d_006.cpp defines, and the other TUs that share each file (a shared stand-in file must be switched for all
+batch2d.cpp defines, and the other TUs that share each file (a shared stand-in file must be switched for all
 of them together). With --apply: deletes those definitions (a one-line `// esc676:` note stays in their place)
 and writes harness/<tu>.r2d6.cpp. Then build the TU (python tools/progress.py <tu>.cpp) and compare with
 tools/tuscore.py --save/--cmp; keep the switch only with 0 lost. LNK2005 on a DATA symbol means the driver also
-defines one of render2d_006.cpp's globals: remove that definition by hand.
+defines one of batch2d.cpp's globals: remove that definition by hand.
 --own touches only harness/<tu>.*.cpp, never a shared stand-in header: switch the shared definitions off by hand
 (widget_standins.h is opt-in: drop the driver's `#define FE_ALLOC` / `FE_FEFREE`; hud_standins.h has no guard yet).
 --link overrides the HARNESS-LINK line (default "d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED",
@@ -27,12 +27,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import standinaudit as sa  # noqa: E402
 
 ROOT = sa.ROOT
-REAL = 'src/cg1/render2d/render2d_006.cpp'
-OWN = 'src/cg1/render2d/render2d_006.cpp'
+REAL = 'src/cg1/render2d/batch2d.cpp'
+OWN = 'src/cg1/render2d/batch2d.cpp'
 
 
 def real_names():
-    """Names of the functions render2d_006.cpp defines (out of line)."""
+    """Names of the functions batch2d.cpp defines (out of line)."""
     return {dd['name'] for dd in sa.iter_defs(os.path.join(ROOT, REAL)) if not dd['head'].strip().startswith('static')}
 
 
@@ -68,7 +68,7 @@ def remove_defs(raw, defs):
     """raw with the given definitions (dicts from iter_defs of this file) replaced by a one-line note."""
     for dd in sorted(defs, key=lambda d: -d['pos']):
         start, end, _ = span(raw, dd)
-        raw = raw[:start] + '// esc676: %s = the real render2d_006.cpp body (r2d6 case file).\n' % dd['name'] + raw[end:]
+        raw = raw[:start] + '// esc676: %s = the real batch2d.cpp body (r2d6 case file).\n' % dd['name'] + raw[end:]
     return raw
 
 
@@ -123,7 +123,7 @@ def main():
         incl = os.path.relpath(os.path.join(ROOT, 'harness', 'cg1', 'render2d', 'render2d006_real.h'),
                                os.path.dirname(case)).replace('\\', '/')
         with open(case, 'w', encoding='utf-8', newline='\n') as f:
-            f.write('// %s extra (esc676): the REAL render2d_006.cpp bodies of the 2D batch draws instead of\n'
+            f.write('// %s extra (esc676): the REAL batch2d.cpp bodies of the 2D batch draws instead of\n'
                     '// pointer-storing stand-ins (esc675 rule 1; see harness/cg1/render2d/render2d006_real.h).\n'
                     '// HARNESS-LINK: %s\n#include "%s"\n' % (os.path.basename(base), link, incl))
         print('wrote', sa.rel(case))

@@ -40,7 +40,7 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 void *volatile g_feEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 
-// esc691: FE_R2D6_REAL = the unit links the real render2d_006.cpp (<tu>.r2d6.cpp), which defines Free itself.
+// esc691: FE_R2D6_REAL = the unit links the real batch2d.cpp (<tu>.r2d6.cpp), which defines Free itself.
 #if !defined(FE_INLINE_FEFREE) && !defined(FE_R2D6_REAL)
 // 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; a leaf
 // that uses EDX and ESI (saved).
@@ -143,7 +143,7 @@ inline void FeListFree(CFeBlockList *list, CFeBlock *block)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next ? block->next : 0;     // i4w: as render2d_005.cpp
+        list->used = block->next ? block->next : 0;     // i4w: as sprites.cpp
     }
     block->next = list->heap->freeList;
     if (block->next)
@@ -183,7 +183,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 #endif
 
 #ifdef FE_SETUPTEXT
-// 0xF9C00 CFeSpriteDef::SetupText (render_010, matched): this on the stack, anchor=ESI,
+// 0xF9C00 CFeSpriteDef::SetupText (render/boxsprite, matched): this on the stack, anchor=ESI,
 // pivot=EDX, size=ECX, ret 0xC. The real body.
 void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx) { g_feSink[1] = (int)spr; }
 void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a,
@@ -203,7 +203,7 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
-#ifndef FE_REAL_TEXTDRAW                // q21x: the driver links the real render2d_005.cpp, which has the tables
+#ifndef FE_REAL_TEXTDRAW                // q21x: the driver links the real sprites.cpp, which has the tables
 PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
 #endif
@@ -225,7 +225,7 @@ static float MeasureFontText(const CFont *font, const unsigned short *text)
 void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw)
 {
 #ifdef FE_FONTTEXT_GAMEBODY
-    // render2d_005's body (1/w in XMM3, the height kept in XMM2); from decompdecomp (esc250).
+    // render2d/sprites's body (1/w in XMM3, the height kept in XMM2); from decompdecomp (esc250).
 #ifdef FE_FONTTEXT_TEXTSTACK
     CONV_STACK(text);   // esc352 opt-in: some TUs' LTCG puts text in EBX (game: stack +0x10, ret 0x14)
 #endif
@@ -259,7 +259,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
 #endif
 
 #ifdef FE_TITLETEXT_GAMEBODY
-// esc280/esc282: 0x5A920 FormatTitleText as the game's body (src/hud/hud_016.cpp, matching); WStrNCpy 0x1B2E20
+// esc280/esc282: 0x5A920 FormatTitleText as the game's body (src/hud/timer.cpp, matching); WStrNCpy 0x1B2E20
 // must be defined in the TU (declared here).
 #include "cg1/wstring.h"
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)

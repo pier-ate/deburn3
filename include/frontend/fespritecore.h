@@ -38,7 +38,7 @@ struct CFeSprite
     void SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth);
 };
 
-// 0x1C1930 (2D library, render2d_005): the plain coloured-quad draw callback of the front
+// 0x1C1930 (2D library, render2d/sprites): the plain coloured-quad draw callback of the front
 // end and the HUD.
 void Draw2DSprite(CFeSprite *spr, void *ctx);
 

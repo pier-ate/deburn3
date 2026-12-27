@@ -25,7 +25,7 @@ evidence only. Scratch files: `build/agent_w4s_audio-cg1/`.
 | 0x1371A0 | 334 | NONMATCHING | 5 | one `lea` vs `add` |
 | 0x136DA0, 0x1372F0, 0x137460, 0x137600, 0x137950, 0x137AF0, 0x13B270, 0x13DCA0 | | not attempted | | float/SIMD heavy; 0x1372F0 and 0x137460 are control-flow only and worth doing next |
 | 0x136610, 0x13DE10, 0x13B480 (with 0x13DAA0), 0x137F50 | >=0x600 | deferred | | |
-| audio_015 (47 others), audio_020, soundmgr, audio_014, C_vt_003AC6F8 (65), online_001, audioengine, render2d_001/4/5/6, math_001, entitymgr | | not started | | |
+| audio/trackaudio (47 others), audio/musicplayer, soundmgr, audio/trafficaudio, C_vt_003AC6F8 (65), online_001, audioengine, math/spherequery/4/5/6, math/intersection, entitymgr | | not started | | |
 
 Counts: 10 matched / 16 attempted.
 
@@ -65,7 +65,7 @@ Also changed: `enginedecel.h` (`m_bank`, `Init`), `soundparams.h` (`CVoice::Stop
 
 Other files touched (harness only): `vehicleaudioai.drv.cpp` and `vehicleaudiomgr.drv.cpp` updated for the new
 signatures (vehicleaudioai still 4/6, vehicleaudiomgr still 2/3). New harness files:
-`vehicleaudio.drv.cpp`, `.valuedb.cpp`, `.decel.cpp`, `audio_015.drv.cpp`. `soundcore.standins.h` gained a
+`vehicleaudio.drv.cpp`, `.valuedb.cpp`, `.decel.cpp`, `trackaudio.drv.cpp`. `soundcore.standins.h` gained a
 `SOUNDCORE_OWN_DISABLEFX` guard.
 
 ## Merge items
@@ -83,6 +83,6 @@ signatures (vehicleaudioai still 4/6, vehicleaudiomgr still 2/3). New harness fi
 0x00137E20,CVehicleAudio::UpdateVoiceD,func,"racer=eax va=ebx",matched,src/audio/vehicleaudio.cpp,
 0x0013E4F0,CEngineLayers::Stop,func,"this stack ret 4",matched,src/audio/vehicleaudio.cpp,
 0x0013E5B0,CEngineDecel::Init,func,"name=eax this=edi",matched,src/audio/vehicleaudio.cpp,
-0x0014A6B0,CTrackAudio::Jitter,func,"this=eax amount stack ret 4 st0",matched,src/audio/audio_015.cpp,
-0x00150620,CTrackAudio::StopVoice864,func,"this=edi",matched,src/audio/audio_015.cpp,
+0x0014A6B0,CTrackAudio::Jitter,func,"this=eax amount stack ret 4 st0",matched,src/audio/trackaudio.cpp,
+0x00150620,CTrackAudio::StopVoice864,func,"this=edi",matched,src/audio/trackaudio.cpp,
 0x00479EC8,g_vehicleCfgs,data,,likely,src/audio/vehicleaudio.cpp,"6 x 0x38 tuning blocks"

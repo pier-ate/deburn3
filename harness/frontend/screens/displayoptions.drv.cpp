@@ -1,0 +1,52 @@
+// Harness driver for src/frontend/screens/displayoptions.cpp.
+#define SS_GLOBALS
+#define SS_R7B
+#define SS_FADE
+#define SS_PLAY
+#define SS_OPEN
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
+#define SS_F0CB0
+#include "core/inobject.h"
+#include "screen_standins.h"
+#define P23_EF170
+#include "p23_standins.h"
+#include "frontend/flow.h"
+#include "net/netsession_min.h"
+#include "game/savegame.h"
+
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+
+#define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
+static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
+extern int g_fe_3EAFE4[];
+extern int g_fe_3EAFEC[];
+// esc329: re-escaped g_hudShowIcon (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_04CEscape[] = { &g_options, (void *)krItemTextCentreX, &g_textBank, &g_feFade.m_screen,
+                                 &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_19fd,
+                                 &g_feFadeDuration, &g_feFade.m_result, &g_feFade.m_pad, g_fe_3EAFE4, g_fe_3EAFEC, g_menuFlowStorage, &g_hudShowIcon };
+
+// 0x141400 (this=EAX).
+void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+// 0x1B4230 CStateMachine::Notify: standard (virtual) convention.
+void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5, m_context, a, b); }
+void CStateMachine::Init(int, const CStateEntry *, CStateClock *) {}
+void CStateMachine::Shutdown() {}
+void CStateMachine::Update() {}
+void CStateMachine::OnLeave(CState *, int) {}
+void CStateMachine::OnEnter(CState *, int) {}
+
+void C_vt_003AC04C::Slot1() {}
+C_vt_003AC04C g_screen;
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    ALIGN_PROVIDER();
+    g_screenMgr.m_s18B4.Func_84E20();      // 0x695E3
+    CScreen *s = &g_screen;
+    s->Slot0();
+    s->Slot1();
+}

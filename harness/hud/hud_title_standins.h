@@ -1,5 +1,5 @@
 // 0x5A920 FormatTitleText stand-in (dst=EAX, src=ECX, size and lastWord on the stack, caller-pop):
-// the matched body of src/hud/hud_016.cpp. Include after hud_text_standins.h (WStrNCpy).
+// the matched body of src/hud/timer.cpp. Include after hud_text_standins.h (WStrNCpy).
 #include "hud/timerwidget.h"
 
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)

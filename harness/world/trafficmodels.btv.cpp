@@ -3,7 +3,7 @@
 #include "core/conv.h"
 #include "assets/idlist.h"
 #include "frontend/screenload.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 static void (*volatile g_fpBtv)();
 static volatile int g_btvSink;

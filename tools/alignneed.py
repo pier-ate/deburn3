@@ -6,7 +6,7 @@ usage: python tools/alignneed.py [tu-substr ..] [--all] [--out F]
 
 ALIGN_NEED() (harness/common/align.h) makes a stand-in W: "the game's function holds an 8-aligned object, so its
 aligned callers pad for it". A wrong one pads the frames of its callers up to two levels up (esc675: FindBankSound
-0x1C99D0 in audio_014, 0x145F60 142 -> 65). No compile: stand-in -> game VA through tools/standinaudit.py's
+0x1C99D0 in audio/trafficaudio, 0x145F60 142 -> 65). No compile: stand-in -> game VA through tools/standinaudit.py's
 resolver, the game's frame through tools/alignscan.py. One row per (stand-in, file):
 
   BACKED    the game's function has an EBP frame / `and esp` / a dead `push ecx` pad: it holds an aligned object

@@ -19,7 +19,7 @@ game's bare `jmp`; as a plain member the whole-program link gave it this=EDI. Al
 esc598: the CVec4 zero store lives in a call-free forceinline helper. Written in Slot1's own body it makes Slot1 a
 16-class caller of CB3AICar::Slot1 0x170820, and in the whole-program link that re-homes TargetSpeedA/B's EBX
 `this` (0x172BC0/0x172D20, four levels down: Slot1 -> Update 0x171A10 -> CalculateDesiredSpeed/UpdateTargetSpeed)
-on the stack (sublink ai_016 + C_vt_003B1204 + vehiclemodel; the same rule as CopyDriverDir in ai_016, esc570).
+on the stack (sublink ai/aiplanner + C_vt_003B1204 + vehiclemodel; the same rule as CopyDriverDir in ai/aiplanner, esc570).
 
 ## 0x0018C510 CB3PlayerCar::Slot1
 
@@ -85,7 +85,7 @@ compiled this body). NEED is judged before inlining (esc97), so the wrapper hide
 ## 0x0018C940 Func_18C940
 
 FUNCTION: 0x0018c940
-w20a: 60 -> MATCH by porting the whole source shape of the matched twin 0x1709F0 (CB3AICar::Func_1709F0, ai/C_vt_003B1204.cpp):
+w20a: 60 -> MATCH by porting the whole source shape of the matched twin 0x1709F0 (CB3AICar::Func_1709F0, ai/b3aicar.cpp):
 `side = pointToPoint != 0`, a `nodes` local, `pnode = &P->m_node` read once, the walk, then `pseg = &P->m_seg` taken AFTER
 the walk, `done = Find(..) ? true : found` with `found` MATCH_VOLATILE (the game's zeroed byte [esp+0x13]), `start = node`
 after the first call and the retry loop as `if (Find(..) || node == start) break`, final flags read through *pseg/*pnode.

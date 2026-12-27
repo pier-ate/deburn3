@@ -1,4 +1,4 @@
-// Text stand-ins for the wave-3 HUD drivers (hud_016, awards, ...). Include after hud_standins.h.
+// Text stand-ins for the wave-3 HUD drivers (hud/timer, awards, ...). Include after hud_standins.h.
 #include "cg1/unicode.h"
 #include "common/pin.h"
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText (0x1C1B20 stand-in below)
@@ -23,7 +23,7 @@ PIN_FUNC(Utf8Sink);
 #endif
 
 // ---- 0x1B2E20 WStrNCpy (dst=EAX, src=ECX, size on the stack): the matched body of
-//      src/cg1/string/string_001.cpp.
+//      src/cg1/string/wstring.cpp.
 UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size)
 {
     { const void *sizeAddr = &size; (void)sizeAddr; }
@@ -88,7 +88,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     CONV_STACK(text);
     CONV_STACK(drawFn);
 #ifdef HUD_FONTTEXT_GAMEBODY
-    // esc297 opt-in: widget_standins.h's FE_FONTTEXT_GAMEBODY order (render2d_005's body: 1/w in XMM3, the
+    // esc297 opt-in: widget_standins.h's FE_FONTTEXT_GAMEBODY order (render2d/sprites's body: 1/w in XMM3, the
     // height kept in XMM2, nothing above XMM3), so callers may keep values in XMM4+ across the call.
     float w = HudFontTextWidth(font, (const wchar_t *)text);
     *(const unsigned short **)&invSize.y = text;

@@ -16,7 +16,7 @@ extern RwInt32 s_cameraFreeListBlockSize;  // RW 0x003C0828
 extern RwInt32 s_cameraFreeListPrealloc;   // RW 0x003C082C
 
 // The game reads the current camera (RwEngineInstance->curCamera) as g_glowViewBlock (0x007592A0,
-// src/render/render_016.cpp): the same memory, nothing to mirror.
+// src/render/glowsprites.cpp): the same memory, nothing to mirror.
 
 static RwFreeList *&CameraFreeList() { return *RwEngineGlobal<RwFreeList *>(cameraModule.globalsOffset); }
 
@@ -73,7 +73,7 @@ static void SetCurrentCamera(void *camera) { RWSRCGLOBAL(curCamera) = camera; }
 // ---- the camera's frame sync: view matrix, frustum corners, planes and bounding box ----
 // RwCamera's frustum block (rwcore.h RwFrustumPlane: an RwPlane {normal, distance} + closestX/Y/Z): six planes at
 // +0x94 (far, near, then the four sides), the bounding box {sup, inf} at +0x10C, the eight corners (near 0..3, far
-// 0..3) at +0x124. The game reads the planes directly: 0x1C8F70 (src/cg1/movie/movie_005.cpp, named
+// 0..3) at +0x124. The game reads the planes directly: 0x1C8F70 (src/cg1/movie/lightrig.cpp, named
 // CLightRig::GetShaderLighting there) copies them into the SSE frustum at g_graphicsManager+0x680 that every world
 // culling test (FrustumTest 0x1B23F0) uses; without this sync the main view culled everything.
 struct RwV3dP { float x, y, z; };
@@ -362,7 +362,7 @@ extern "C" RwCamera *RwCameraShowRaster(RwCamera *camera, void *dev, RwUInt32 fl
 {
     return RwRasterShowRaster(((RwCameraFull *)camera)->frameBuffer, dev, flags) ? camera : 0;
 }
-// The game's other names for it (src/app/discerror.cpp "RwCameraSetup", src/assets/assets_001.cpp).
+// The game's other names for it (src/app/discerror.cpp "RwCameraSetup", src/assets/main.cpp).
 // CB3Game::Update ends its frame here: after the Swap, an interpolated race frame draws its extra frames
 // (port/render/interp.cpp; they come back here with PortInterpExtraFrame set).
 void RwCameraSetup(int camera, int dev, int flags)

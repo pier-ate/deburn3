@@ -1,5 +1,5 @@
 // The tree of 2D sprites every menu and HUD panel is made of, and the drawing of text and table cells
-// (src/cg1/render2d/render2d_005.cpp). A node's payload (node+8 in the block, see feheap.h's CFeBlock) is a CGt2dFrame.
+// (src/cg1/render2d/sprites.cpp). A node's payload (node+8 in the block, see feheap.h's CFeBlock) is a CGt2dFrame.
 #ifndef CG1_FENODE_H
 #define CG1_FENODE_H
 
@@ -69,7 +69,7 @@ struct CFeImageBox
     CVec2 pivot;                        // +0x10
     CVec2 size;                         // +0x18
 };
-// 0x001C4510 (icon=EAX, xf=ECX, pos and anchor on the stack): see render2d_005.cpp.
+// 0x001C4510 (icon=EAX, xf=ECX, pos and anchor on the stack): see sprites.cpp.
 // Must keep xf before icon.
 void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const CVec2 *pos, const CVec2 *size);
 // 0x001C4A00: cell text draw callback; out gets the size the icon sprite ended up with.
@@ -81,8 +81,8 @@ struct CFont;
 // 0x001C0F50 (font=EDI, text=EDX, result XMM0): the width of a string, scaled by the font.
 float HudFontTextWidth(const CFont *font, const unsigned short *text);
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);
-// 0x001C1250 (render2d_005; cdecl-looking, callee-pop ret 0x18): draws a wide string in a font at
-// (x, y) with a glyph size and an RGBA colour. app_002 passes x/y as ints (DrawDebugString).
+// 0x001C1250 (render2d/sprites; cdecl-looking, callee-pop ret 0x18): draws a wide string in a font at
+// (x, y) with a glyph size and an RGBA colour. app/appstate passes x/y as ints (DrawDebugString).
 void __stdcall DrawFontString(CFont *font, const wchar_t *text, float x, float y, float size, const float *colour);
 
 // 0x001C1480 (font=EDI): equalises the advance widths of the digit glyphs.
@@ -91,7 +91,7 @@ void FontEqualiseDigits(CFont *font);
 struct CFeTextCell;
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell);
 
-// The cell draw callbacks of render2d_005.cpp (cdecl; the screens store their addresses in cell
+// The cell draw callbacks of sprites.cpp (cdecl; the screens store their addresses in cell
 // tables).
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);      // 0x001C3750

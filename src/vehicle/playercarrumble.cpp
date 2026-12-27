@@ -36,11 +36,11 @@ const float krSteepSlopeY     = -0.7f;
 #include "core/rdataconst.h"
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
-#include "cg1/math_001.h"
+#include "cg1/intersection.h"
 #include "vehicle/collisionhull.h"
 #include "vehicle/vtcar.h"
 #include "core/maths.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
 #include "score/scoreshadow.h"
 #include "debug/entitymgr.h"
@@ -55,7 +55,7 @@ const float krSteepSlopeY     = -0.7f;
 #include "core/random.h"
 #include "vehicle/surfaces.h"
 #include "vehicle/entitytable.h"
-#include "traffic/c_vt_003b1188.h"
+#include "traffic/carbody.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krSlipAngle         = 0.4f;                                 // the slip curve's peak, in radians, with its sine and cosine
@@ -123,11 +123,11 @@ float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *poin
 
 #include "core/vec4init.h"
 extern CVec4F g_gravity4;                                   // 0x0040A8A0 (0, -20, 0, 0), .data
-// 0x00107950 (src/traffic/C_vt_003B1188.cpp). Used only for +0x20C == 1 while the debug flag g_app.debug.b12 (0x4A52B2) is set.
+// 0x00107950 (src/traffic/carbody.cpp). Used only for +0x20C == 1 while the debug flag g_app.debug.b12 (0x4A52B2) is set.
 bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
                          CVec4 *a, CVec4 *b, CVec4 *push);
 // ResetDebugDisplay 0x116080 sets that flag at boot.
-// The two limits 0x109EA0 reads are vehicle_r366.cpp's constants (start-up functions 0x2B92A0, 0x2B9280).
+// The two limits 0x109EA0 reads are vtcar.cpp's constants (start-up functions 0x2B92A0, 0x2B9280).
 extern const float krSkidMinSq;                          // 1200 squared
 extern const float krRestSpin2;                          // 0.3 squared
 float g_rumbleAnchorPad = 0.5f;                          // 0x003EBF5C
@@ -257,7 +257,7 @@ __forceinline void CVtCar::BodyContactStep()
     CarAt<int>(c, 0x198) = 1;
 }
 
-// Componentwise |a|. HAND-ASM: Criterion wrote this in inline asm; see AbsVec in net/C_vt_003AC6E8.cpp.
+// Componentwise |a|. HAND-ASM: Criterion wrote this in inline asm; see AbsVec in net/networkplayer.cpp.
 static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 {
 #if defined(_M_IX86)
@@ -1252,7 +1252,7 @@ void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigne
 
 // FUNCTION: 0x0011c490 ?Func_11C490@CPlayerCar@@
 // Advances the car by `steps` physics steps of dt (the first argument is a float passed as raw bits: the
-// caller, vehicle_005.cpp, declares it int). Steps run two at a time while more than one remains.
+// caller, networkcarphysics.cpp, declares it int). Steps run two at a time while more than one remains.
 void CPlayerCar::Func_11C490(int a, int steps)
 {
     float dt = *(float *)&a;
@@ -1349,8 +1349,8 @@ struct CCtlCarView;
 void __stdcall UpdatePlayerControls(CCtlCarView *car);         // 0x00118410 (above)
 #define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (world/worldenv.h) per racer slot: the finish kind (2, 3: crash finishes)
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
-                              float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/math_001.cpp)
-// CVehicle::CrashStep (0x123000) must be called directly from Func_11BE50 and PoolCarUpdate (traffic_001.cpp), not through a
+                              float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/intersection.cpp)
+// CVehicle::CrashStep (0x123000) must be called directly from Func_11BE50 and PoolCarUpdate (trafficwreck.cpp), not through a
 // wrapper: that changes the registers of DetachPart 0x125A50. The CarMgrFind calls below it do need one (CrashFindWheel).
 void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00
 
@@ -1374,7 +1374,7 @@ static inline CVec4 MvpTransformFull(const CMatrix *m, const CVec4 &p)
 
 void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
-                              float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/math_001.cpp)
+                              float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/intersection.cpp)
 
 // FUNCTION: 0x0011be40 ?PlayerCar_GatherCrashContacts@@
 // Slot 4 of C_vt_003B1160: the contact gather of a crashed car.
@@ -1566,10 +1566,10 @@ static inline float SteerSin(float angle)
     return SinSeries(v.GetZ() * v.GetZ(), angle);
 }
 #include "core/vec4init.h"
-extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/physics_002.cpp)
+extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
 extern CVec4F g_debrisScaleB;           // 0x0040AF50
 struct CWheelBlock { char b[0xC0]; };       // one wheel record (this + 0x820 + w * 0xC0)
-// SpawnDebrisPiece 0x12FA40 (src/physics/physics_002.cpp) as the game expands it in SuspensionStep: the same statements.
+// SpawnDebrisPiece 0x12FA40 (src/physics/partdamage.cpp) as the game expands it in SuspensionStep: the same statements.
 static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPartDyn *D, CVehicle *car, SPartOwner *def, unsigned __int64 id,
                                               int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
 {
@@ -3246,11 +3246,11 @@ void CCarSlot9Base::Func_11BE50(int arg)
 #include "gamemodes/carparts.h"
 #include "vehicle/crashprops.h"
 #include "audio/trackaudio.h"
-extern const float krSettleSpinSpeed;                   // 0x005A80B8 (traffic_r378.cpp) compared with the spin squared
-extern const float krPartRipOffLimit;                     // 0x005A80C8 (traffic_r378.cpp) 999: only a part whose wear was set to 1000 is torn off
-extern signed char g_crashSettleFrames;                 // 0x003EBF88 (traffic/C_vt_003B1188.cpp) 5
-// 0x00125E20 is Func_125E20 (vehicle/vehiclesim.h, traffic/C_vt_003B1188.cpp).
-bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500 (vehicle_004.cpp)
+extern const float krSettleSpinSpeed;                   // 0x005A80B8 (wreckparts.cpp) compared with the spin squared
+extern const float krPartRipOffLimit;                     // 0x005A80C8 (wreckparts.cpp) 999: only a part whose wear was set to 1000 is torn off
+extern signed char g_crashSettleFrames;                 // 0x003EBF88 (traffic/carbody.cpp) 5
+// 0x00125E20 is Func_125E20 (vehicle/vehiclesim.h, traffic/carbody.cpp).
+bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500 (hullcollision.cpp)
 extern CVec4 g_contactScratch[];                                    // 0x005A62D0
 
 #include "vehicle/crashprops.h"
@@ -3504,7 +3504,7 @@ void CVehicle::CrashStep(float dt)
 
 #ifdef B3_WHOLE_PROGRAM
 // Not in the game: takes the address of 0x11AEF0, so that the compiler keeps the normal calling convention for it, as the
-// game has it. Its counterpart for Func_126520 is in traffic/C_vt_003B1188.cpp.
+// game has it. Its counterpart for Func_126520 is in traffic/carbody.cpp.
 void LinkOnly_Pin11AEF0(int (CVehicle::**f)())
 {
     *f = &CVehicle::Func_11AEF0;

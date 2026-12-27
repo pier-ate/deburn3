@@ -52,7 +52,7 @@ for f in sorted(files):
             return ""
         return (STRUCT if ".nogl." in f else "") + DEFINITION
     t = DEF.sub(sub, t)
-    if f.replace("\\", "/").endswith("harness/frontend/render/render_005.data.nogl.cpp"):
+    if f.replace("\\", "/").endswith("harness/frontend/render/flarevertices.data.nogl.cpp"):
         # keeps 0xF8B90 a MATCH: in .bss one of these floats lands at g_2dScratch - 0x20
         for v in ("g_textShadowScale", "g_textGlowShiftX", "g_textGlowShiftY"):
             t = re.sub(r"^(float\s+%s);" % v, r"\1 = 1.0f;", t, flags=re.M)

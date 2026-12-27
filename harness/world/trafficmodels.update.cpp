@@ -81,7 +81,7 @@ void CTrafficJunction::Update(bool flag, float now)
     g_upFSink = now;
 }
 
-// 0x13E50 (src/app/app_001.cpp): this=EAX, return slot pushed (ret 4).
+// 0x13E50 (src/app/mathcopies.cpp): this=EAX, return slot pushed (ret 4).
 CMatrix CQuatPos::ToMatrix() const
 {
     CMatrix m;

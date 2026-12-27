@@ -5,7 +5,7 @@
 // any XMM register live across the call (build/agent_esc175/livexmm.py; a plain LTCG callee such as
 // 0x194380 has callers keeping XMM4/XMM5 across), although the body only writes XMM0-3, ECX and EDX.
 // So, as with Lerp 0x340E0 (esc172) and the esc174 stand-ins, the copy here is a COMDAT
-// (`inline __declspec(noinline)`) with the original's body (src/gamemodes/gamemodes_016.cpp), which
+// (`inline __declspec(noinline)`) with the original's body (src/gamemodes/normaliselength.cpp), which
 // gives the callers the full clobber set and LTCG's register convention. HarnessEmitNormaliseLength
 // has external linkage so the front end emits the COMDAT in this module.
 #ifndef HARNESS_NORMALISELENGTH_H

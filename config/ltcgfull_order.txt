@@ -9,7 +9,7 @@
 # linked in another order: LTCG's alignment pass walks the call graph preorder from the roots (address-taken or
 # uncalled functions) in link order, and a provider-capable function is decided by its first visitor (esc698).
 #
-# 0x8A730 UpdateOnlineScreen: first reached from the plain root 0x88CC0 (screens_026) in address order, where ours
+# 0x8A730 UpdateOnlineScreen: first reached from the plain root 0x88CC0 (screens/posteventpage) in address order, where ours
 # becomes a provider (`and esp,-8; push ecx`); the game's has no frame. With the provider 0x96A90's TU in front it is
 # aligned-entry and matches. Cause not found (esc698 report, follow-up F1).
-frontend/online/C_vt_003AC084 before frontend/screens/screens_026
+frontend/online/C_vt_003AC084 before frontend/screens/posteventpage

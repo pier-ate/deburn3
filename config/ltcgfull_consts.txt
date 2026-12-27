@@ -1,9 +1,9 @@
 # esc598: `*` = every constant gets its value. The per-TU exceptions are modelled in tools/ltcgfull.py
 # (opaque_consts): a TU whose own harness defines a constant in a non-/GL harness/<tu>.*.nogl.cpp file is compiled
-# with that name renamed to `<name>__opaque` (unresolved = an opaque load for that TU alone), so race_001 and
+# with that name renamed to `<name>__opaque` (unresolved = an opaque load for that TU alone), so race/crashcamera and
 # cameratuning read through memory while every other TU folds. Measured on identical objects (relinks):
 # 17 listed 3004 -> `*` without the renames 3002 (+2 -4) -> `*` with them 3007 (+3 -0: radialblur 0x2ECC0,
-# render_009 0x3A740, statkeys 0xB4B10 = esc593 order noise). A strict variant (LTCGFULL_OPAQUE_STRICT=1: also every
+# render/trackmesh 0x3A740, statkeys 0xB4B10 = esc593 order noise). A strict variant (LTCGFULL_OPAQUE_STRICT=1: also every
 # constant the TU reads that no /GL harness file of it defines) measured the same 3007, 0 changes.
 # Remove the `*` line to go back to the list below.
 *
@@ -17,15 +17,15 @@
 g_k384A80      # +1 0xD6600
 g_k387C04      # +1 PlayGTurn 0x1414C0 (push 0x3d75c28f)
 g_k396EB0      # +2 0x1A590 0xD6670
-g_k39CC00      # +12 audio_015/C_vt_003AD188 CTrackAudio family 0x14D2C0..0x150260, 0x137AF0
+g_k39CC00      # +12 audio/trackaudio/C_vt_003AD188 CTrackAudio family 0x14D2C0..0x150260, 0x137AF0
 g_k3A69B4      # +2 0xDAC70 0xE7C40
 g_k3A69BC      # +2 -1 (the -1, 0x56B30, also names denied g_k3A7950)
-g_k3A69C4      # +10 audio_015 CTrackAudio family
+g_k3A69C4      # +10 audio/trackaudio CTrackAudio family
 g_k3A69D0      # +1 0xF31B0
 g_k3A7964      # +8 -2 (lost 0x28900, 0xEF450)
 g_k3A7F38      # +1 0x137AF0
 # round 2 (every const defined, unexported: 2992 -> 2996, +8 -4; the -4 = cameratuning 0x160080/0x1630D0/0x1631E0
-# and race_001 0x164200, whose harnesses define their constants in non-/GL .nogl.cpp files, i.e. opaque):
+# and race/crashcamera 0x164200, whose harnesses define their constants in non-/GL .nogl.cpp files, i.e. opaque):
 g_k39B2B0      # 0xD6600
 g_k39BF24      # 0x15BC50
 g_k3A7950      # 0xCAE20 0xD6670
@@ -33,5 +33,5 @@ g_k3A7F34      # 0xBD850 0x17A0F0 (cameratuning.drv defines it with /GL too)
 g_k384208      # (0x160080 also names it; cameratuning.drv defines it with /GL)
 # (esc598: superseded by the `*` line and ltcgfull.opaque_consts; kept for the record) not listed (each cost a
 # match before the per-TU renames): g_k395D78 g_k3A795C g_k3B172C (cameratuning .nogl), g_k38994C g_k3A2808
-# g_k3A2928 g_k3A340C (race_001.rdata.nogl.cpp). Merge item: those TUs read the literal through memory in the game
+# g_k3A2928 g_k3A340C (crashcamera.rdata.nogl.cpp). Merge item: those TUs read the literal through memory in the game
 # where every other TU folds it; they need their own object (not the shared rdataconst.h name) in the final build.

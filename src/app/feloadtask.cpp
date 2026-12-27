@@ -47,7 +47,7 @@
 #include "audio/soundmgr.h"
 #include "audio/trackaudio.h"
 #include "cg1/audiostream.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 #include "game/locks.h"
 #include "world/environment.h"

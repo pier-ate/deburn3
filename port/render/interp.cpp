@@ -191,9 +191,9 @@ void XAddModelBlock(XList &l, char *P, char *B, bool wheels)
 // draw callback and, for a text sprite (SetText 0xF68E0: FeTextDrawA / B), the string pointer, its width and flags:
 // a re-laid-out text is a cut, so a text never shows S_n's string at a place between two layouts.
 } // namespace
-// outside the anonymous namespace: the real functions (render_004.cpp), not trap stubs of an anonymous copy
+// outside the anonymous namespace: the real functions (textsprites.cpp), not trap stubs of an anonymous copy
 struct CFeSprite;
-void FeTextDrawA(CFeSprite *spr, void *ctx);            // 0xF7C20 (src/frontend/render/render_004.cpp)
+void FeTextDrawA(CFeSprite *spr, void *ctx);            // 0xF7C20 (src/frontend/render/textsprites.cpp)
 void FeTextDrawB(CFeSprite *spr, void *ctx);            // 0xF6DC0
 namespace {
 
@@ -399,7 +399,7 @@ void CaptureExtras(XList &l, bool frontEnd = false)
 // changed meanwhile is left alone).
 const struct { size_t lo, hi; } kRanges[] = {
     {0x3FD460, 0x3FFA60},   // the HUD widgets (g_boostBarWidgets 0x3FD550, g_timeWidget, g_crashBreaker0,
-                            // g_strikeWidget0, g_popupBarWidget ...: hud_009's statics)
+                            // g_strikeWidget0, g_popupBarWidget ...: hud/hudmanager's statics)
     {0x54F900, 0x567170},   // g_hudManager (its views' fades), the HUD's statics, g_widgetMgr 0x54FF30 (the
                             // front end's widgets), g_feFade 0x557880 (0x1A00 bytes: the fade timer / alpha +0x1DC /
                             // +0x1E0, the sprite view g_feFade.m_texDict +0x1A0 inside it), g_screenMgr 0x559390 (the screens)
@@ -1441,7 +1441,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
     {0x4D63E0, 0x4D6470},   // g_boostEffectView2 (split screen's second view)
     {0x4D6850, 0x4D69C0},   // g_graphicsManager.m_texAnimTick ..
     {0x4D9190, 0x4D9410},   // g_flareQuad, g_flareSunA / B, g_flareProjX
-    {0x4D9430, 0x4E1430},   // g_streakVerts (render_007.cpp: the light streaks' vertex scratch, 0x20 a vertex;
+    {0x4D9430, 0x4E1430},   // g_streakVerts (streaks.cpp: the light streaks' vertex scratch, 0x20 a vertex;
                             // declared [256], used past it: up to 0x4DD9A0 seen; nothing named up to 0x549280)
     {0x5492B0, 0x549DF0},   // g_trailCamHist (both views: split screen's second at 0x549850)
     {0x549E50, 0x549F30},   // g_lightVolume
@@ -1454,7 +1454,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
 unsigned *s_snap;
 size_t s_restored;               // dwords put back after the last frame's extra frames
 
-// The sun flare's visibility-test ring (agent 43; FlushFlareA 0x33130, src/render/render_006.cpp): each render
+// The sun flare's visibility-test ring (agent 43; FlushFlareA 0x33130, src/render/lensflare.cpp): each render
 // opens test g_flareFrame % 10 and reads test g_flareQueryIdx % 10, which moves on only when that result is in, so
 // the read index settles where results are ready (two presents behind on Vulkan). The ring follows the PRESENTED
 // frames: put back to S_n with the rest, the extra frames each period started from the index the hidden game frame

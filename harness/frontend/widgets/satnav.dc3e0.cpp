@@ -1,0 +1,35 @@
+// Stand-ins for src/frontend/widgets/satnav.cpp 0xDC3E0 (Func_DC3E0, p532_fe): CTexDict::Find (this=ESI,
+// name on the stack, ret 4), CFeSprite::SetText (this and 7 more on the stack, ret 0x20, text=EAX, pivot=ECX),
+// the out-of-line Min (0x114E0, cdecl) and the globals only this function reads.
+#include "frontend/satnav.h"
+#include "frontend/scrollbar.h"
+#include "frontend/fesprite.h"
+#include "track/texdict.h"
+#include "common/pin.h"
+#include "common/align.h"
+#include "core/conv.h"
+
+static void (*volatile g_dcClob)();
+static volatile int g_dcSink[8];
+
+#include "net/fesprites.h"
+// 0xFAE00 DrawFePanelEx: only its address is taken.
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_dcSink[7] = (int)spr; }
+void *volatile g_dcEscape[] = { &g_feTextures, &g_feFade.m_panelA, &g_feFade.m_colourF0, &g_feTexture464658, &g_fe464660 };
+
+// 0x2DDF0 CTexDict::Find: this=ESI (used after the call), name on the stack.
+CTexture *CTexDict::Find(const char *name)
+{
+    CONV_STACK(name);
+    g_dcSink[0] = (int)this;
+    g_dcClob();
+    g_dcSink[1] += (int)this;
+    g_dcSink[2] = (int)name;
+    return (CTexture *)g_dcSink[3];
+}
+
+// 0xF68E0 CFeSprite::SetText: the real body, satnav.settext.cpp (k1t).
+
+// 0x114E0 Min (cdecl, both on the stack).
+extern "C" int __cdecl Min_114E0(int a, int b) { g_dcSink[6] = a; g_dcClob(); return b; }   // esc174: COMDAT asm original = full clobbers (R8)
+PIN_FUNC(Min_114E0);

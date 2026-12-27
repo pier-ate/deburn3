@@ -8,7 +8,7 @@ Slots 0 and 1 are this base's own overrides, called qualified by both derived cl
 the base is never instantiated). Defined in vehicleaudio.cpp.
 
 0x00148EE0 (this=ECX, ret 0x10): this base's own slot 0, loads the set's bank and sounds; both Play
-overrides call it qualified (esc56 rule; the base is never instantiated). Defined in audio_014.cpp.
+overrides call it qualified (esc56 rule; the base is never instantiated). Defined in trafficaudio.cpp.
 
 `float m_cfg[16];`
 +0x08 (q16x: floats, as the table in vehicleaudio.cpp has them)

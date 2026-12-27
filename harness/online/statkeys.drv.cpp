@@ -10,7 +10,7 @@
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
 #include "assets/vehicledb.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "game/racers.h"
 #include "game/raceobj.h"
 #include "game/savegame.h"
@@ -42,16 +42,16 @@ int FindVehicleIndex(CgsID id) { int r = (int)id + 2; LEAF_CLOBBER(); return r; 
 PIN_FUNC(FindCarIndex);
 PIN_FUNC(FindTrackIndex);
 PIN_FUNC(FindVehicleIndex);
-#include "../frontend/online/C_vt_003ABE14.unicode.cpp"
+#include "../frontend/online/messagereply.unicode.cpp"
 // 0x1BD420 CLobbyClient::SubmitRanking: the real body (this=EBX, record=EDI).
-#include "../../src/cg1/online/online_005.cpp"
+#include "../../src/cg1/online/rankresults.cpp"
 static void *AllocImpl(int size, int flags) { g_statClob(1); return (void *)(size + flags); }
 static void FreeImpl(void *p) { g_statClob((int)p); }
 void *(*g_onlineAlloc)(int size, int flags) = AllocImpl;
 void (*g_onlineFree)(void *mem) = FreeImpl;
 CB3Game g_game;
 SProfileRecord *g_profile;
-// (esc682: the full table is src/camera/carids.inc, written by tools/gentables.py; see camera_005.cpp)
+// (esc682: the full table is src/camera/carids.inc, written by tools/gentables.py; see cartables.cpp)
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 #define g_fe_463B78 IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_regionSplit

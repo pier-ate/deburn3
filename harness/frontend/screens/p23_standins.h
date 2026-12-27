@@ -1,4 +1,4 @@
-// Shared stand-ins for the p23_fe screen harnesses (include after screen_standins.h and the p23_fe.h
+// Shared stand-ins for the p23_fe screen harnesses (include after screen_standins.h and the screenviews.h
 // header). Select the pieces with P23_* before including.
 //   P23_ICONSETUP 0xCB470 C_vt_003AB5B0::Setup (this and 7 stack args, count=EAX, colours=EDX, ret 0x1C)
 //   P23_FADERUPD  0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI)
@@ -8,7 +8,7 @@
 #ifndef HARNESS_P23_STANDINS_H
 #define HARNESS_P23_STANDINS_H
 
-#include "frontend/p23_fe.h"
+#include "frontend/screenviews.h"
 
 #ifdef P23_ICONSETUP
 static void __fastcall P23SinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
@@ -146,7 +146,7 @@ bool CB3BackgroundComponent::Open(int mode)
 #endif
 
 #ifdef P23_EF170
-#include "frontend/C_vt_003AB4C8.h"
+#include "frontend/voptionsselect.h"
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
 bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {

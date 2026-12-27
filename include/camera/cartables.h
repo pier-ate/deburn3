@@ -1,4 +1,4 @@
-// The constant tables of the cars and the traffic models (src/camera/camera_005.cpp; nothing to do with cameras).
+// The constant tables of the cars and the traffic models (src/camera/cartables.cpp; nothing to do with cameras).
 // - g_carIds: the 67 player cars' 64-bit ids (base-40 names, see pveh/vlist.bin), 0x39FC90;
 // - g_carClass / g_carRank: per car, a class key and a value searched by FindNextCar
 //   (0x3A01D8 / 0x3A02E8);

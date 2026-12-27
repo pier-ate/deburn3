@@ -1,14 +1,14 @@
 // PC port: PC SETTINGS in the in-race pause menu (docs/research/pc-port.md "PC SETTINGS in the pause menu").
 //
 // The pause menu is screen C_vt_003ABEEC (g_screenMgr+0x54). Activate 0x85F70 (the original, renamed Activate_Xbox by
-// port/src/frontend/screens/C_vt_003ABEEC.cpp) builds its rows for the race (a = false): RESUME, RESTART (unless the
+// port/src/frontend/screens/pausemenu.cpp) builds its rows for the race (a = false): RESUME, RESTART (unless the
 // mode cannot restart), the series' RESTART EVENT row, AUDIO, CONTROLLERS and QUIT, with a per-row action table at
 // +0x44 that Func_863F0 0x863F0 dispatches on A (3 = AUDIO: result 0x4C, 4 = CONTROLLERS: 0x4D, 5 = QUIT's prompt).
 // The screen has room for seven rows (+0x08, the online lobby's local menu uses all seven) and the race menu has six
 // at most, so PC SETTINGS fits in front of QUIT without touching the screen's size.
 //
 // The row takes action 3, AUDIO's: A leaves the screen with 0x4C, the pause flow state C_vt_003AC118 enters the options
-// state C_vt_003AC174 (+0x400) with argument 1, and its ENTER (port/src/frontend/flow/C_vt_003AC174.cpp) opens PC
+// state C_vt_003AC174 (+0x400) with argument 1, and its ENTER (port/src/frontend/flow/options.cpp) opens PC
 // SETTINGS instead of AUDIO when the pause menu's cursor is on this row (PortPausePcSettingsChosen). PC SETTINGS leaves
 // with code 1, which returns to the pause state (+0x90) as the game's AUDIO screen does; its ENTER from +0x400 re-opens
 // this menu with the cursor kept.
@@ -23,7 +23,7 @@ bool PortPauseActivateXbox(C_vt_003ABEEC *screen, bool a, bool instant);   // th
 
 namespace {
 
-// The screen as Activate builds it (src/frontend/screens/C_vt_003ABEEC.cpp CActivateView)
+// The screen as Activate builds it (src/frontend/screens/pausemenu.cpp CActivateView)
 struct SPauseView
 {
     void       *vptr;                   // +0x00

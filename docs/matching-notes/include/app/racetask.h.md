@@ -10,7 +10,7 @@ vtable of the image (esc56 dead base-class virtual): the five overrides call it 
 
 b7x: the two views' cameras are places in the graphics manager, not objects of their own
 
-0x00179FD0 SetupBoostFx (ai_018, score/boostfx.h): racer=EAX, view=EBX, fx on the stack (cdecl).
+0x00179FD0 SetupBoostFx (score/boostfx, score/boostfx.h): racer=EAX, view=EBX, fx on the stack (cdecl).
 Declared (view, racer, fx) (esc101): the game's call sites set up EAX before EBX (tools/argorder.py).
 The race tasks pass the view camera and the boost effect block; this is that call.
 

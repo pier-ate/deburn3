@@ -1,5 +1,5 @@
-// The light streaks behind a car's lamps (CStreak) and the trails that particles leave behind (CTrail); src/render/render_007.cpp
-// and render_006.cpp.
+// The light streaks behind a car's lamps (CStreak) and the trails that particles leave behind (CTrail); src/render/streaks.cpp
+// and lensflare.cpp.
 #ifndef RENDER_TRAILS_H
 #define RENDER_TRAILS_H
 

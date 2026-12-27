@@ -40,7 +40,7 @@ ASM_RE = re.compile(r"\b__asm\b|\b_asm\b")
 
 # path (relative to the repo, forward slashes) -> [(exact original text, replacement)]. The replacement must have
 # the same number of newlines as the original (padding added if shorter). Two kinds:
-# - the one asm block without a guard (traffic_001.cpp's written-out Abs);
+# - the one asm block without a guard (trafficwreck.cpp's written-out Abs);
 # - `#else` bodies of guarded sites that are not exactly the asm's result (the matching project wrote them as
 #   portable sketches): sign of zero and NaN operand order of minss / maxss / minps, movmskps' sign bit, x87
 #   transcendental precision, fist's integer indefinite. With these the no-asm build computes what the asm does
@@ -51,7 +51,7 @@ SUBST = {
         # sinf & co. are float routines (up to 1 ulp off). The double routines, rounded once, give the x87 result
         # except for arguments where fsin's 66-bit pi reduction drifts (|x| > ~1e5) or |x| >= 2^63 (fsin leaves
         # x unchanged), neither of which game angles reach.
-        # The game runs with SSE denormals-are-zero and flush-to-zero (src/assets/assets_001.cpp `_controlfp(_DN_FLUSH)`,
+        # The game runs with SSE denormals-are-zero and flush-to-zero (src/assets/main.cpp `_controlfp(_DN_FLUSH)`,
         # port/rw/driver/xbox/xbdevice.cpp `_mm_setcsr(.. | 0x8000)`, as on the Xbox); the x87 ignores both. So the
         # C forms of the x87 helpers widen the float and narrow the result without the SSE unit seeing a denormal
         # (PortF2D / PortD2F), and Abs / Floor test the bits: a denormal argument gives what fabs / fsin / fpatan /
@@ -78,7 +78,7 @@ SUBST = {
          "__forceinline float Sin(float x)\n"),
         # __forceinline: an out-of-line float helper returns in ST0, and the caller may then do x87 arithmetic on it
         # (`fmul [k]`), which ignores DAZ / FTZ: the asm forms leave the result in memory for SSE code (seen as
-        # AtanDeg(denormal) = denormal; physics_002's part physics followed the inlining choices). Inlined, the C
+        # AtanDeg(denormal) = denormal; physics/partdamage's part physics followed the inlining choices). Inlined, the C
         # forms' results stay in XMM registers like the asm forms' memory results.
         ("inline float Abs(float x)\n", "__forceinline float Abs(float x)\n"),
         ("inline float Cos(float x)\n", "__forceinline float Cos(float x)\n"),
@@ -102,9 +102,9 @@ SUBST = {
     # the other float-returning asm helpers, __forceinline for the same reason as maths.h's
     "include/audio/dspfilter.h": [("inline float MinSS(float a, float b)\n", "__forceinline float MinSS(float a, float b)\n")],
     "include/render/radialblur.h": [("inline float CosF(float a)\n", "__forceinline float CosF(float a)\n")],
-    "src/camera/C_vt_003AA0C4.cpp": [("static inline float Dot4(const CVec4 *x, const CVec4 *y)\n",
+    "src/camera/blendcamera.cpp": [("static inline float Dot4(const CVec4 *x, const CVec4 *y)\n",
                                       "static __forceinline float Dot4(const CVec4 *x, const CVec4 *y)\n")],
-    "src/physics/physics_002.cpp": [
+    "src/physics/partdamage.cpp": [
         # maxss(x, 0) then minss(.., 1): -0.0 -> +0.0 and NaN -> 0.0, as ClampF's C body (exact) does
         ("    c = c2 = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);\n", "    c = c2 = ClampF(t, 0.0f, 1.0f);\n"),
         ("    m = *(float *)((char *)m_pose + 0x8F4) - c2;\n    if (m < ext.y)\n        m = ext.y;\n",
@@ -112,7 +112,7 @@ SUBST = {
         ("    clamped = fx->m_17c < 0.0f ? 0.0f : (fx->m_17c > 1.0f ? 1.0f : fx->m_17c);\n",
          "    clamped = ClampF(fx->m_17c, 0.0f, 1.0f);\n"),
     ],
-    "src/cg1/math/math_001.cpp": [
+    "src/cg1/math/intersection.cpp": [
         # movmskps takes the sign bit: -0.0 and negative NaNs count as outside, as in the asm
         ("                if (c[i][0] * px[k] + c[i][1] * py[k] + c[i][2] * pz[k] - pw[k] < 0.0f)\n",
          "                if (PortSignBit(c[i][0] * px[k] + c[i][1] * py[k] + c[i][2] * pz[k] - pw[k]))\n"),
@@ -120,12 +120,12 @@ SUBST = {
          "static inline bool PortSignBit(float v) { union { float f; unsigned u; } q; q.f = v; return (q.u >> 31) != 0; }"
          " int FrustumTest(void *frustum, const void *corners)\n{\n    const float *f"),
     ],
-    "src/vehicle/vehicle_004.cpp": [
+    "src/vehicle/hullcollision.cpp": [
         # the asm macro is a statement (`TRANSFORM_POINTS_ASM(..)` is written without a `;`); the C form needs one
         ("#define TRANSFORM_POINTS_ASM(m_, dst_, src_, count_, lbl_) TransformPointsSSE(m_, dst_, src_, count_)\n",
          "#define TRANSFORM_POINTS_ASM(m_, dst_, src_, count_, lbl_) TransformPointsSSE(m_, dst_, src_, count_);\n"),
     ],
-    "src/traffic/traffic_001.cpp": [
+    "src/traffic/trafficwreck.cpp": [
         # the one unguarded block: maths.h's Abs written out (fld / fabs / fstp on the variable)
         ("            __asm fld ad\n            __asm fabs\n            __asm fstp ad\n",
          "            { union { float f; unsigned u; } q; q.f = ad; q.u &= 0x7fffffffu; ad = q.f; }   // fabs\n"),

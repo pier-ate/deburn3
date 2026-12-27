@@ -141,14 +141,14 @@ def order_objs(files, order):
 def source_objects(lines, srcs, src_root):
     """(q23x) {source: its object on the link line}. A relink folder holds only the objects it made itself, so the others are found through its
     link.rsp: an object by its name (game__eventrecords.obj), a replaced one by what follows its first part (rep_copy__game__eventrecords.obj; not by
-    the end alone: rep_x__frontend__render__render_001 is not render__render_001). (q25x) An added object is add_<file>__<the object in front of it>:
+    the end alone: rep_x__frontend__render__buttonsprite is not render__buttonsprite). (q25x) An added object is add_<file>__<the object in front of it>:
     it is named by its own file's name, so it counts only for a source that has no other object and only when one source has that name."""
     objs, reps, adds = {}, {}, {}
     for l in lines:
         if is_obj_line(l):
             b = obj_key(line_base(l))
             objs[b] = unquote(l)
-            while re.match(r"rep_.*?__(?:rep|add)_", b):        # (q27x) a relink of a relink replaced the object again: rep_ai_016__rep_ai_016__ai__ai_016
+            while re.match(r"rep_.*?__(?:rep|add)_", b):        # (q27x) a relink of a relink replaced the object again: rep_aiplanner__rep_aiplanner__ai__aiplanner
                 b = b.partition("__")[2]
             if b.startswith("rep_"):
                 reps[b[4:]] = reps[b[4:].partition("__")[2]] = unquote(l)
@@ -252,7 +252,7 @@ def data_exports(pairs, lines, decide=None):
     with an /EXPORT for every one, other functions lose (0x14090, 0x4C390, 0xF24A0). pairs: (source, object); decide: the
     addresses -> the subset to export (tests).
     (o4x) Only names tools/datadefs.py has an extern declaration of, as in a full run: g_musicCueVolume (0x3EC95C, defined and used in
-    audio_020.cpp alone) was exported here only, which moved its load (0x1544C0, 0x154800: 6 in the relink, 0 in the full run)."""
+    musicplayer.cpp alone) was exported here only, which moved its load (0x1544C0, 0x154800: 6 in the relink, 0 in the full run)."""
     known = None
     if decide is None:
         import datadefs

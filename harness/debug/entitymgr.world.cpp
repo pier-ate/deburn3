@@ -25,7 +25,7 @@ struct CVehicleBank;
 // ---- data ----
 CB3EffectsManager g_effectsManager;                         // 0x005A9A00
 CB3HUDManager g_hudManager;                             // 0x0054F900
-D3DVertexBuffer *g_effectVB;                   // 0x004A1CF8 (these and g_effectTarget: render/render_004.cpp)
+D3DVertexBuffer *g_effectVB;                   // 0x004A1CF8 (these and g_effectTarget: render/skydome.cpp)
 int g_effectDrawArg;                           // 0x004A1CFC
 int g_effectDrawArg2;                          // 0x004A1D00
 D3DSurface *g_effectTarget;                    // 0x004A1D04

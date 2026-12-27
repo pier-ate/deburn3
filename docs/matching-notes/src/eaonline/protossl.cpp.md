@@ -11,7 +11,7 @@ linkage (tools/srcsets.py).
 ---- the module's tables, in the game's order (p4x: a native object keeps the source order) ----
 
 (p4x) 0x41D110: 64 bytes in front of the pool that nothing in the game reads: public data nobody uses, name and type
-unknown (this object's or the one before it, eaonline_222e60.cpp)
+unknown (this object's or the one before it, cryptstrcmp.cpp)
 
 ## 0x00222EB0 EaRandomBytes
 

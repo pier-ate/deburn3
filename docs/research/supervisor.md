@@ -14,7 +14,7 @@ python tools/supervisor.py --report sv4
 1. **Work:** near-misses from `build/reports/scores.tsv` (`build/scoreall.py`) in a score range, still NONMATCHING,
    never named in an earlier near-miss/close/score/supervisor report, one TU per session. A TU whose `src/<dir>/`
    or `harness/<dir>/` holds anyone's uncommitted edits is skipped: the gate calls such an edit "outside the fence"
-   (sv1_05 failed to land on paused work in race_001.cpp). `--vas` gives an explicit list.
+   (sv1_05 failed to land on paused work in crashcamera.cpp). `--vas` gives an explicit list.
 2. **Context:** `build/batch_<session>.json` and `tools/ctxpack.py` as for a worker batch. The prompt is the task
    plus the pack. The worker rules (`tools/rules.py`) go in as `--append-system-prompt-file`, identical for every
    session of the round, so after the first session they are a cache read, not a write.

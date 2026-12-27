@@ -111,7 +111,7 @@ class CountsMode(unittest.TestCase):
 
 class DriverInlT(unittest.TestCase):
     def test_physics_002(self):
-        self.assertEqual(inlcmp.driver_inlt("src/physics/physics_002.cpp"), "56")
+        self.assertEqual(inlcmp.driver_inlt("src/physics/partdamage.cpp"), "56")
 
     def test_missing(self):
         self.assertEqual(inlcmp.driver_inlt("src/no/such_tu.cpp"), "")

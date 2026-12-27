@@ -2,9 +2,9 @@
 // the option records, the account request and the CRT calls. The input queries, keyboard widget, sound cues,
 // Func_D5DA0, SetSeparatorOn and the list cursor come from eatos.slot0.cpp.
 #include "frontend/online/screens_eatos.h"
-#include "frontend/C_vt_003AB498.h"
-#include "frontend/C_vt_003AB5D8.h"
-#include "frontend/C_vt_003AB4C8.h"
+#include "frontend/scrolltext.h"
+#include "frontend/scrollbar.h"
+#include "frontend/voptionsselect.h"
 #include "frontend/menuoption.h"
 #include "frontend/widgetmgr.h"
 #include "cg1/lobbyclient.h"
@@ -115,7 +115,7 @@ void C_vt_003AB550::Release() { g_dbSink[24] <<= (int)this; g_dbClob(); }
 
 // COption records: 0x78D50 InitChoice (this=EAX, five on the stack, ret 0x14), 0x78D90 InitRange (this=EAX,
 // range=ECX, textId=ESI, two on the stack, ret 8), 0x7A4B0 InitAction (this=EAX, three on the stack, ret 0xC).
-// InitChoice and InitRange are the real bodies (src/frontend/screens/C_vt_003AC0F8.cpp).
+// InitChoice and InitRange are the real bodies (src/frontend/screens/tracksetup.cpp).
 void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
 {
     label = g_textBank->strings[textId];

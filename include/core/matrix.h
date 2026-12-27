@@ -277,7 +277,7 @@ struct __declspec(align(16)) CMatrix
         }
     }
 
-    // 0x000FF270 (src/net/C_vt_003AC6E8.cpp): makes the rotation rows unit length and perpendicular again. Must be a
+    // 0x000FF270 (src/net/networkplayer.cpp): makes the rotation rows unit length and perpendicular again. Must be a
     // member (the callers show it, 0x16003A, 0x15CDC2, 0x160666).
     void Orthonormalise();
 };
@@ -398,7 +398,7 @@ inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
 }
 
 // dst[i] = src[i].xyz * m (with translation) for i < count; dst may be src. The body of TransformPointsSSE
-// 0x38C00 (render_008), which the game also expands in 0x1170B0, 0x156F20, 0x3AAD0, 0x107950, 0x11AC30 and
+// 0x38C00 (render/trailend), which the game also expands in 0x1170B0, 0x156F20, 0x3AAD0, 0x107950, 0x11AC30 and
 // twice in 0x1239C0.
 // HAND-ASM: Criterion's own inline asm, not compiler output.
 inline void TransformPointsInline(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
@@ -511,7 +511,7 @@ struct CQuatPos
     CVec4 pos;                          // +0x10
 
     // 0x00013E50: rotation and translation as a matrix. Must not be inline: all 17 places in the game call it.
-    // Defined in src/app/app_001.cpp.
+    // Defined in src/app/mathcopies.cpp.
     CMatrix ToMatrix() const;
 
     // The inverse: rotation part to the quaternion, translation copied (used by CChildGroup::Activate 0x1C8770).

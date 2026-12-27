@@ -1,4 +1,4 @@
-// Stand-ins: the course table, unlock flags and two profile_001 helpers.
+// Stand-ins: the course table, unlock flags and two profile/profile helpers.
 #include "assets/vehicledb.h"
 #include "frontend/randomunlock.h"
 #include "common/pin.h"

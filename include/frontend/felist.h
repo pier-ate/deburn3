@@ -8,7 +8,7 @@ struct CFeListPos
     unsigned short pos;                 // +0x0
     unsigned short count;               // +0x2
 
-    // Both are in src/frontend/widgets/C_vt_003AB5C0.cpp.
+    // Both are in src/frontend/widgets/loadingstrip.cpp.
     bool Prev();                        // 0xCBDA0 (this in ECX): one up, unless at the top
     bool Next();                        // 0xCBDC0 (this in EAX): one down, unless at the end
 };

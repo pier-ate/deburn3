@@ -10,7 +10,7 @@
 #include "frontend/fefade.h"
 
 #ifdef ONL_LIST_NEXT
-// 0xCBDC0 CFeListPos::Next (this=EAX): the real body (src/frontend/widgets/C_vt_003AB5C0.cpp).
+// 0xCBDC0 CFeListPos::Next (this=EAX): the real body (src/frontend/widgets/loadingstrip.cpp).
 bool CFeListPos::Next()
 {
     if (pos + 1 >= count)
@@ -349,7 +349,7 @@ int CNetSession::ErrorTextId(int code)
 #endif
 
 #ifdef ONL_A7D50
-// 0xA7D50 (online_004): lobby chat, the buddy send and its callbacks (stand-ins as in C_vt_003ABF34.drv.cpp).
+// 0xA7D50 (online/lobbyroom): lobby chat, the buddy send and its callbacks (stand-ins as in lobbypage.drv.cpp).
 #include "cg1/buddyclient.h"
 static const void *volatile g_a7d50Esc;
 extern "C" int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
@@ -429,7 +429,7 @@ void CBuddyClient::SetLogin(const char *user, const char *password, const char *
     strncpy(m_password, password, sizeof(m_password));
     strncpy(m_locale, locale, sizeof(m_locale));
 }
-// 0x1415E0 CSfxPlayer::PlayGameMade: the real body (src/audio/C_vt_003AD188.cpp).
+// 0x1415E0 CSfxPlayer::PlayGameMade: the real body (src/audio/sfxplayer.cpp).
 void CSfxPlayer::PlayGameMade()
 {
     Play(m_channelB, 0x709430088FB41000ui64, 0.5f, 1.0f, false, 0.0f);
@@ -452,7 +452,7 @@ void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
 #ifdef ONL_INTTOWSTR
 // 0x1B2EF0 IntToWStr: out=EAX, value=ECX, minDigits and separator on the stack (cdecl); calls out.
 // (shaped like harness/hud/hud_standins.h's). The matched wide-string TU supplies the rest
-// (include src/cg1/string/string_001.cpp with IntToWStr renamed, as flow_001.string.cpp does).
+// (include src/cg1/string/wstring.cpp with IntToWStr renamed, as formattext.string.cpp does).
 wchar_t *volatile g_onlFmtOut;
 volatile unsigned g_onlFmtVal;
 #include "common/inttowstr_comdat.h"

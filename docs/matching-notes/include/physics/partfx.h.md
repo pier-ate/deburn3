@@ -14,7 +14,7 @@ i4p: returned by value (the old form took the return slot as an explicit out poi
 0x131780 (probe=EDI, out=EBX, mesh=ESI, caller-pop): four extents of the mesh along the probe axes, at least 0.05.
 Parameter order (mesh, probe, out) from the one game caller's set-up order (esc560: 0x1318F0 MATCH).
 
-0x130700 (n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; src/physics/physics_002.cpp):
+0x130700 (n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; src/physics/partdamage.cpp):
 projects p onto the plane of triangle (v0,v1,v2) with normal n; true when within maxSq of the plane and inside.
 Declared with n after the stack pointer v0 (esc221): n and v0 tie for the scratch registers at entry and the
 later-declared one wins EAX, as in the game (the esc210/esc219 rule); (v1, v2, n, out, p, v0, maxSq) gave the

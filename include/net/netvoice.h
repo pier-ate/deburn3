@@ -42,7 +42,7 @@ public:
     int        m_voiceMode;                     // +0x82F4 EVoiceMode
     int        m_voiceModeWanted;               // +0x82F8
 
-    bool VoiceInit();                                   // net_020
+    bool VoiceInit();                                   // net/netmsgdata
     // 0x001044C0; CycleVoiceMode (0x104720) expands it.
     bool HasHeadset()
     {
@@ -55,7 +55,7 @@ public:
     int  GetVoiceIcon();
     bool RemoveVoicePeer(int playerId);
     bool ConnectVoicePeer(int playerId, const char *addr);
-    void SetVoiceMode(int mode, bool automatic);        // net_022
+    void SetVoiceMode(int mode, bool automatic);        // net/voicemode
     int  CycleVoiceMode();
 
     // 0x00104790 (this=EDI, callback and user on the stack, ret 8):

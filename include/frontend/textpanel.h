@@ -1,5 +1,5 @@
 // The text-with-panel widget C_vt_003AB550 (g_widgetMgr.m_w4A30, 0x554960) for the online screens, where the game has
-// its functions 0xEDA80 and 0xEDAF0 inlined. The plain functions are in src/frontend/widgets/widgets_010.cpp; the
+// its functions 0xEDA80 and 0xEDAF0 inlined. The plain functions are in src/frontend/widgets/textpanel.cpp; the
 // bodies here must stay the same as those.
 #ifndef FRONTEND_TEXTPANEL_H
 #define FRONTEND_TEXTPANEL_H
@@ -11,7 +11,7 @@
 #include "frontend/fetextpos.h"
 #include "net/fesprites.h"
 #include "hud/hudwidget.h"
-#include "frontend/online/screens_C_vt_003AC0C0.h"  // g_feTextBoxParams
+#include "frontend/online/terms.h"                  // g_feTextBoxParams
 #include <float.h>
 #include "render/graphicsmgr.h"
 
@@ -61,7 +61,7 @@ inline bool C_vt_003AB550::BuildText(bool mode, const CVec2 *textPos, const CVec
     return true;
 }
 
-// The same as Release 0xEDD80 (widgets_010.cpp): frees the text and the panel.
+// The same as Release 0xEDD80 (textpanel.cpp): frees the text and the panel.
 inline void C_vt_003AB550::ReleaseInline()
 {
     void *a = Raw<void *>(0x30);

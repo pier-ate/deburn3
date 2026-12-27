@@ -15,32 +15,32 @@ backed out.
 | `tools/ltcgfull.py` (whole program) | 200 / 491 | **202 / 491** |
 
 - **No function that matched before was lost, in either tool, and no file has fewer matches.**
-- Harness: +2 (below). The extra attempted function is audio_001's 0x1354A0, whose harness
+- Harness: +2 (below). The extra attempted function is audio/soundmgrservice's 0x1354A0, whose harness
   compiles again.
 - ltcgfull: +2.
-  - `app/app_001.cpp` goes from 3/7 to 4/7: the 0x13E50 fix also holds in the whole-program link.
-  - `race/race_002.cpp` goes from 0/2 to 1/2: `CPlacement::GetMatrix` now calls the real
+  - `app/mathcopies.cpp` goes from 3/7 to 4/7: the 0x13E50 fix also holds in the whole-program link.
+  - `race/placement.cpp` goes from 0/2 to 1/2: `CPlacement::GetMatrix` now calls the real
     `CQuat::ToMatrix` member.
 
 New matches (harness):
 
 | Function | What fixed it |
 |---|---|
-| 0x13E50 `CQuatPos::ToMatrix` (app_001) | the quaternion product is the member `CQuat::ToMatrix`: callers set up the return slot (EAX) before `this` (EDX) |
-| 0x17B70 `CInput::AnyComboHeld` (game_002) | `CPad::IsComboHeld` returns `bool` (one `return a && b && ...;`), so the caller tests AL |
+| 0x13E50 `CQuatPos::ToMatrix` (app/mathcopies) | the quaternion product is the member `CQuat::ToMatrix`: callers set up the return slot (EAX) before `this` (EDX) |
+| 0x17B70 `CInput::AnyComboHeld` (input/menuinput) | `CPad::IsComboHeld` returns `bool` (one `return a && b && ...;`), so the caller tests AL |
 
 Closer, still NONMATCHING (diff lines):
 
 | Function | Before | After | Change |
 |---|---|---|---|
-| 0x51230 `CB3HUDLap::Update` (hud_006) | 245 | 165 | `CPad::Button16` is a header inline, so the clamp is inlined as in the game |
+| 0x51230 `CB3HUDLap::Update` (hud/lap) | 245 | 165 | `CPad::Button16` is a header inline, so the clamp is inlined as in the game |
 | 0xEEFD0 `C_vt_003AB528::Release` | 46 | 8 | FeFree is the `inline` `CFeTexDict::Free` (see below) |
 | 0xEE490 `C_vt_003AB548::Release` | 287 | 242 | same |
 | 0x1419F0 (audio_005) | 42 | 40 | `CSoundParams` constructor defaults |
 | 0x142020 (audio_009) | 76 | 74 | same |
-| 0x156300 (audio_022) | 47 | 46 | same |
+| 0x156300 (audio/proximityaudio) | 47 | 46 | same |
 
-`audio/audio_001.cpp` didn't compile in its harness before this pass (its engine stand-in defined
+`audio/soundmgrservice.cpp` didn't compile in its harness before this pass (its engine stand-in defined
 a `CVoice` that clashes with `audio/soundparams.h`). The stand-in type is now `CEngineVoice`; the
 file is back at 0/1 (0x1354A0, 2 diff lines).
 
@@ -78,16 +78,16 @@ drivers include `cg1/hddfile.h` themselves.
 - `AnyPressed`/`Func_179D0` were removed. The movie screen (C_vt_003ABEFC) calls
   `MenuAccept(0) || ButtonAPressed(0, true)`, which is what 0x78A92 does (AL = 0, BL = 1).
 - `CPad::IsComboHeld` returns `bool` (gains 0x17B70).
-- **`CPad::Button16` is an in-class header inline.** 0x211B0 sits at the head of app_006 (its
-  first out-of-line user, 0x1180B9), as header-inline copies do. app_006 marks it with
+- **`CPad::Button16` is an in-class header inline.** 0x211B0 sits at the head of app/padcombo (its
+  first out-of-line user, 0x1180B9), as header-inline copies do. app/padcombo marks it with
   `HEADER_INLINE`; its driver forces the out-of-line call with `#pragma inline_depth(0)`.
 
 ### Game object, racers, cars
 - `CB3Game` (`game/raceobj.h`) gained:
   - `padSwitch` +0x702C (0x4AE1CC, was the front end's `g_fe_4AE1CC`);
   - `feLocalPlayer` +0x2E1DC and `fe2E1E4` +0x2E1E4 (were `g_fe_4D537C`/`g_fe_4D5384`);
-  - `b2E21E` +0x2E21E (was race_002's `g_race2E21E`).
-  The race_002 driver now takes `&g_game` instead of the old global's address.
+  - `b2E21E` +0x2E21E (was race/placement's `g_race2E21E`).
+  The race/placement driver now takes `&g_game` instead of the old global's address.
 - **`g_saveMode` is `g_saveDevice.m_error`.** 0x4D1FC0 = 0x4D13C0 + 0xC00, which is
   `CSaveDevice::m_error`. C_vt_003AADEC uses it so.
 - `CRaceProgress` (`game/racers.h`) gained `time` +0x0C, `boostBar` (`CBoostBar`) +0xCC,
@@ -120,7 +120,7 @@ drivers include `cg1/hddfile.h` themselves.
 - **`CSoundParams` constructor.** It now holds the defaults of the five plain users (position
   FLT_MIN, volume -1, velocity 0, sound 0, m_20/frequency -1, m_28 FLT_MIN, m_34 0, max 50,
   min 15, voice -1, bytes 0). 0x156300 sets max 64 and priority 10 itself. The earlier attempt
-  (wave2-misc) worsened audio_022 because 0x156300 didn't set those two. With them set, and with
+  (wave2-misc) worsened audio/proximityaudio because 0x156300 didn't set those two. With them set, and with
   the store order `pos, volume, velocity, ...`, all three users improve. Five orders were tried
   (`build/agent_merge2/sp.py`).
 
@@ -133,7 +133,7 @@ drivers include `cg1/hddfile.h` themselves.
 - `include/core/textbank.h`: `CTextBank`/`g_textBank` (0x4D532C), shared by the front end and
   the HUD (was `CTextDB`/`g_textDB`).
 - **The 2D library header.** `render/twod.h` moved to `include/cg1/twod.h`; its owner is
-  render2d_006 (tu 548, which holds `Flush2D`, `Draw2DRects` and the 0x1C6AF0 copy).
+  render2d/batch2d (tu 548, which holds `Flush2D`, `Draw2DRects` and the 0x1C6AF0 copy).
   - `C2DTexture` is now a typedef of `track/texdict.h`'s `CTexture`, whose palette is a
     `D3DPalette*`.
   - The HUD's `HudSetTexture`, `g_hudBoundTexture`, `g_hudBatchCount`, `g_d3dTexture` and
@@ -150,13 +150,13 @@ drivers include `cg1/hddfile.h` themselves.
   - Writing the body through the layer pointer (`l->blocks.used`, no `CFeBlockList*` local) took
     0xEEFD0 from 46 to 8 diff lines. What is left is the game's per-iteration
     `lea esi,[esi+edx+4]`: the game addresses the block list, this build the layer.
-  - **When render2d_006 is decompiled, this body belongs there.**
+  - **When render2d/batch2d is decompiled, this body belongs there.**
 
 ### Owners
 - `include/debug/entitymgr.h` (the 0x60EA00 entity manager, tu 517 `src/debug/entitymgr.cpp`,
   .CRT$XCU segment 498) declares `g_frameTime` (+0x1C) and `g_worldTime` (+0x20). It replaces the
   copies in `ai/aiplanner.h`, `gamemodes/gamemode.h`, `hud/hudwidget.h`, `render/skids.h`,
-  `world/texanim.h` and `src/ai/ai_002.cpp`.
+  `world/texanim.h` and `src/ai/aibehaviourstart.cpp`.
 - `rw/rwcore.h` gained `RwV2d`, `RwMatrix`, `rwMATRIXTYPEORTHONORMAL`, `RwMatrixUpdate`,
   `RwFrameUpdateObjects`, `RwCameraSetViewWindow` and the `RwCameraGetFrame`/`RwFrameGetMatrix`
   macros, all from `cg1/viewcamera.h`.
@@ -171,16 +171,16 @@ end of the TU that absorbs them. No rows were moved or deleted.
 
 | tu | Change |
 |---|---|
-| 543 / 544 / 545 | render2d_001 runs to 0x1C0430; 544 and 545 are not TUs (false starts inside 0x1BF760) |
-| 534 / 535 | C_vt_003AC6F8 runs to 0x1BD0A0 (0x1BCDD0-0x1BD098 is the tail of 0x1BCA20); online_003 = 0x1BD0A0 only |
-| 524 / 525 / 526 / 527 | filedevice gets 0x1B3E00/0x1B3E20; fs_001 = 0x1B3EC0-0x1B4170; statemachine = 0x1B4170-0x1B4310; savedevice starts at 0x1B4310 |
-| 538 / 539 | 0x1BD970 moves to online_006; online_007 starts at 0x1BD9D0 |
-| 214 / 215 | screens_017 runs to 0x7E660; screens_018 is not a TU |
+| 543 / 544 / 545 | math/spherequery runs to 0x1C0430; 544 and 545 are not TUs (false starts inside 0x1BF760) |
+| 534 / 535 | C_vt_003AC6F8 runs to 0x1BD0A0 (0x1BCDD0-0x1BD098 is the tail of 0x1BCA20); online/openrankquery = 0x1BD0A0 only |
+| 524 / 525 / 526 / 527 | filedevice gets 0x1B3E00/0x1B3E20; fs/hddfile = 0x1B3EC0-0x1B4170; statemachine = 0x1B4170-0x1B4310; savedevice starts at 0x1B4310 |
+| 538 / 539 | 0x1BD970 moves to online/lobbyservices; online_007 starts at 0x1BD9D0 |
+| 214 / 215 | screens/newprofile runs to 0x7E660; screens_018 is not a TU |
 | 226 | 0x833A0 is not a function (n_funcs 3 → 2) |
 | 320 / 321 | 0xE2D30 (`CB3ScrollVSelectComponent::Init`) starts CB3ScrollVSelectComponent's TU |
-| 330 / 331 | 0xEF060 (`CB3VOptionsSelectComponent::Init`) starts CB3VOptionsSelectComponent's TU (first-pass item; the source still sits in C_vt_003AB528.cpp) |
-| 421 / 422 | 0x156EB0 is the tail of 0x156D50; assets_005 starts at 0x156F20 |
-| evidence only | 29/30 (input code), 69 (render_011 marker), 386/388 (vehicle-physics file), 474 (boost-bar code), 530/541 (two groups each), 551 (camera code), 556 (water light packer), 560 (range confirmed: 0x1CEFC0 ends at 0x1CF05E) |
+| 330 / 331 | 0xEF060 (`CB3VOptionsSelectComponent::Init`) starts CB3VOptionsSelectComponent's TU (first-pass item; the source still sits in vlist.cpp) |
+| 421 / 422 | 0x156EB0 is the tail of 0x156D50; assets/meshdebug starts at 0x156F20 |
+| evidence only | 29/30 (input code), 69 (render/isnearzero marker), 386/388 (vehicle-physics file), 474 (boost-bar code), 530/541 (two groups each), 551 (camera code), 556 (water light packer), 560 (range confirmed: 0x1CEFC0 ends at 0x1CF05E) |
 
 `code_bytes` moves by the moved functions' sizes in `build/map/functions.csv`. 0x1BCDD0 isn't in
 `functions.csv` (one of the two unresolved starts), so tu 534 gains the rest of tu 535's bytes.
@@ -192,7 +192,7 @@ end of the TU that absorbs them. No rows were moved or deleted.
   - **`SetState`:**
     - Evidence for a header inline: 0x146E0 is the first function of feloadtask.cpp (tu 5),
       where header-inline copies sit.
-    - The cost: five harnesses (gamemodes_002, locks, flow_013, C_vt_003A9D4C,
+    - The cost: five harnesses (gamemodes_002, locks, flow/noticechoice, C_vt_003A9D4C,
       cg1/fs/statemachine) define it as an out-of-line stand-in whose clobbers their matches
       depend on. As an inline, those per-file harnesses would inline it, while the game calls
       it out of line.

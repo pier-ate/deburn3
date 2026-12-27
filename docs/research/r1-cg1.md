@@ -26,7 +26,7 @@ in PROGRESS.md.
   - +0x4B0;
   - +0x4CF plug flag.
 - Rename slot 5 `Vfn05` to Shutdown and slot 16 `Vfn16` to PollList.
-- LobbyApiGetInfo is declared both here and in frontend/online/screens_C_vt_003ABF34.h. Keep
+- LobbyApiGetInfo is declared both here and in frontend/online/lobbypage.h. Keep
   the two consistent; the screens header owns LobbyInfoT.
 
 ## Proposed symbols

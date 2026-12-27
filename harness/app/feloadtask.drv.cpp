@@ -17,7 +17,7 @@
 #include "game/eventrequest.h"
 #include "frontend/loadscreen.h"
 #include "frontend/menuflow.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;

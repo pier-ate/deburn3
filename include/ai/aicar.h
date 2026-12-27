@@ -9,14 +9,14 @@
 struct CAIDriver
 {
     char        m_pad0000[0x40];
-    CVec4       m_pos;                  // +0x40 (ai_005 0x16AE20)
+    CVec4       m_pos;                  // +0x40 (ai/aiarbitrator 0x16AE20)
     char        m_pad0050[0x2440 - 0x50];
     CCarEntity *m_car;                  // +0x2440
 
-    bool IsCarFlag1550();               // 0x171880 (ai_015; this=EAX, ret AL)
+    bool IsCarFlag1550();               // 0x171880 (ai/aigaps; this=EAX, ret AL)
 };
 
-// 0x1716D0 (ai_014) and 0x1717B0 (ai_015): a in EAX, b in ECX, result in XMM0.
+// 0x1716D0 (ai/aiavoidance) and 0x1717B0 (ai/aigaps): a in EAX, b in ECX, result in XMM0.
 float CarGapAhead(const CCarEntity *a, const CCarEntity *b);
 
 #endif

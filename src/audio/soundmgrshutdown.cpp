@@ -1,0 +1,31 @@
+// The sound manager's shutdown. (0x1354E0 is five bytes of padding, not a function.)
+#include "audio/soundmgr.h"
+#include "gamemodes/memorytable.h"
+
+// FUNCTION: 0x00135500
+// Fades the effects out over 30 frames, stops everything, unloads the generic bank and flushes
+// for another 30 frames. True once the engine reports idle.
+bool CSoundMgr::Shutdown()
+{
+    g_sfxVolumeScale = 0.0f;
+    float gain = m_sfxVolume * (1.0f / 255.0f);
+    g_audio4A1EF0 = 0.0f;
+    gain *= g_sfxVolumeScale;
+    SetSfxGains(gain);
+    int i;
+    for (i = 30; i != 0; i--)
+        Service();
+    StopAll();
+    if (m_bank) {
+        m_banks.Unload(m_bank);
+        m_bank = 0;
+    }
+    for (i = 30; i != 0; i--)
+        Service();
+    if (!IsIdle())
+        return false;
+    g_statusTable.m_rec044.busy = 2;
+    m_6b54 = 0;
+    m_2e00 = 0x18;
+    return true;
+}

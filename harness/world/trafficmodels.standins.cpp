@@ -80,8 +80,8 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
 }
 #endif
 
-// 0x19E160 (world_011): this=EAX, distance=XMM0, result XMM0.
-// f39c: the real body (copied from src/world/world_011.cpp) instead of a clobber stand-in. It is a read-only
+// 0x19E160 (world/distancepath): this=EAX, distance=XMM0, result XMM0.
+// f39c: the real body (copied from src/world/distancepath.cpp) instead of a clobber stand-in. It is a read-only
 // leaf (writes XMM0-2/ECX/EDX/EAX, no memory), which is what lets RunLink 0x1A6070 keep the random state in ESI
 // across the call (the stand-in stored to g_s2 / g_sf2); older stand-in history: esc346 (XMM clobbers), esc505
 // (EAX counted down: FlushLink 0x1A6A30 reloads the path from its slot).
@@ -128,7 +128,7 @@ float CDistancePath::ParamAt(float distance) const
 
 // 0x1A6070 RunLink: real body in src/world/trafficmodels.cpp since esc43 (the stand-in is gone).
 
-// 0x19E640 (world_013): this dropped, ret 0x10.
+// 0x19E640 (world/trafficcars): this dropped, ret 0x10.
 CRoadNode *CRoadNetwork::FindLinkAfter(const CJunction *junction, int pos, int *outPoint, int *outPos)
 {
     *outPoint = -1;
@@ -156,7 +156,7 @@ float g_breakerRandScale = 1.0f / 4294967296.0f;
 SFxGlowOwner g_fxGlowOwner;
 
 void (*volatile g_glowAdd)(CGlowPool *, const RwV3d *, const CVec4 *, float, float, float);
-// 0x42B00 (render_016.cpp): this=ECX, pos=EDX, four on the stack, ret 0x10; hands both vectors on.
+// 0x42B00 (glowsprites.cpp): this=ECX, pos=EDX, four on the stack, ret 0x10; hands both vectors on.
 void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float a, float b, float c)
 {
     CONV_STACK(dir);
@@ -178,7 +178,7 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
 }
 
 // p136_world
-// 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87. (esc258: the game's leaf body as a noinline
+// 0x48760 (render/hudboostbar.cpp): this in EAX, result on x87. (esc258: the game's leaf body as a noinline
 // stand-in, identical code to 0x48760, made PickOffset 0x1A6680 168 -> 265 then; w24a: the real leaf body now
 // changes no function in this TU (0 changed, 0 lost), so the stand-in is faithful.)
 extern inline __declspec(noinline) float CRandom::Float()

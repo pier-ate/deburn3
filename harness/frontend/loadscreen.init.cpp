@@ -1,8 +1,8 @@
 // Stand-ins for the widget Init callees of b3_frontend_loadscreen (unresolved in the harness link). Each records its
 // `this` so the body reads it; the original's callees take `this` in EAX (CB3CarViewComponent in ESI, EventSummary in ECX).
 #include "frontend/widgetmgr.h"
-#include "frontend/C_vt_003AB4D0.h"
-#include "frontend/C_vt_003AB4E8.h"
+#include "frontend/satnav.h"
+#include "frontend/carview.h"
 
 extern "C" int g_standinInitSink;
 extern "C" { int g_standinInitSink; }

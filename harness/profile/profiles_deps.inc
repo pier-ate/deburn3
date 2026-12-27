@@ -1,5 +1,5 @@
 // Stand-ins for the externals profiles.cpp gained in p78_prof (save slots, net event sink, save
-// flows), for harnesses that compile profiles.cpp in as a callee (game_006, profile_003).
+// flows), for harnesses that compile profiles.cpp in as a callee (game_006, input/padassignment).
 // profiles' own driver defines these itself.
 #include "game/savegame.h"
 #include "net/netsession_min.h"

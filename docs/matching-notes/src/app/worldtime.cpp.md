@@ -27,7 +27,7 @@ The 640x480 -> screen scale as a named-result CVec2 (built at [esp+0x20] and cop
 EAX/EDX before SetPromptText, 0x1A46D..0x1A497; esc523).
 
 esc598: the IntToWStr call goes through a forceinline helper (esc568's wrap rule). Called directly from this
-realign16 body it takes IntToWStr's dst out of EAX for the whole program (sublink string_001 + worldtime: dst on
+realign16 body it takes IntToWStr's dst out of EAX for the whole program (sublink string/wstring + worldtime: dst on
 the stack; 64 callers, FormatDistance 0x640B0 among them); the game keeps EAX with the same frame.
 
 The prompt's position and pivot are expression temporaries in the game (w50b: by-reference parameters, then the

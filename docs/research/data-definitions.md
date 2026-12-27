@@ -12,7 +12,7 @@ undefined global changes code: LTCG schedules stores to it as if its address nev
 python tools/ltcgfull.py                                  # writes build/ltcgfull/link1.log (first link, no stand-ins)
 python tools/datadefs.py                                  # dry run over every TU: blocks + refusal summary
 python tools/datadefs.py --subsystem camera [--apply]     # one subsystem; --apply writes the blocks
-python tools/datadefs.py --tu src/hud/hud_009.cpp --apply
+python tools/datadefs.py --tu src/hud/hudmanager.cpp --apply
 python tools/datadefs.py --report build/x.csv --verbose   # full table: identifier, addr, tu, placed/refused, reason
 ```
 
@@ -91,7 +91,7 @@ written. The final link gets the escape from the real address-taking code.
 | stand-ins, members of container objects escaping (correct extents) | 1266 | +11, 0 lost |
 | stand-ins, **every** one escaping | 1264 | +28, -19 |
 | every one escaping except `config/data_noescape.csv` (20 addresses from the 19 losses) | **1282** | +28, -1 |
-| + `0x3F7278` (defined in `race_001.cpp`) in the deny list; camera + hud blocks applied | **1283** | +28, 0 lost |
+| + `0x3F7278` (defined in `crashcamera.cpp`) in the deny list; camera + hud blocks applied | **1283** | +28, 0 lost |
 
 Findings:
 - **R-ltcgfull-3: a defined global that doesn't escape behaves exactly like an undefined one.** Escape is what
@@ -108,7 +108,7 @@ Findings:
 - The xcu_segments `obj=0x40E120` (`g_audioGame`) is in `.data`, not inside its segment's hull. Treating it as
   extending to that hull's end (`0x5A839C`) escaped half of `.bss` and lost 17 functions; containers are now limited
   to objects inside their own hull.
-- Open: `0x165460` CFlowPartState::Init loses its match when `g_3F7278` (defined in `race_001.cpp`, `.data`, `= -1`)
+- Open: `0x165460` CFlowPartState::Init loses its match when `g_3F7278` (defined in `crashcamera.cpp`, `.data`, `= -1`)
   is exported. In the original the load of `g_3F7278` comes before the two `this->` stores, and exporting it moves
   the load below them. It is denied for now. The likely cause is the points-to set of the caller's `this` (a
   global): it's a new defined stand-in whose relation to `g_3F7278` LTCG now knows.
@@ -118,25 +118,25 @@ Findings:
 `gamemodes` was the first candidate. Once the member guard was added, its 5 sole-user `.data` items were refused
 as neighbours of other TUs' data (`g_3C84A8` sits among rumble and profile tuning tables; `g_3F9DD4`... are
 fields of the lock tables, aliasing `g_scratchLock`). Applied instead:
-- `src/camera/C_vt_003AA118.cpp`: `g_blendFrom1 = 0.25f`, `g_blendFrom3 = 1.0f` (`.data` tuning stream
+- `src/camera/camerashake.cpp`: `g_blendFrom1 = 0.25f`, `g_blendFrom3 = 1.0f` (`.data` tuning stream
   `0x3F7174`/`0x3F71D4`);
 - `src/camera/cameratuning.cpp`: `g_fovMin = 25.0f` (`0x3F7220`);
-- `src/hud/hud_009.cpp`: `g_hudManager` and the 8 colour/safe-area globals at `0x54F900`-`0x54FA98` (XCU hull,
+- `src/hud/hudmanager.cpp`: `g_hudManager` and the 8 colour/safe-area globals at `0x54F900`-`0x54FA98` (XCU hull,
   segment 77-ish). These are probably dynamically initialised in the original (`CVec4` colours): the initialisers
   are still to be decompiled from the segment's `.CRT$XCU` entries.
 
-The definitions were removed from `harness/camera/C_vt_003AA118.drv.cpp`, `harness/camera/cameratuning.drv.cpp`
-and `harness/hud/hud_009.drv.cpp`. `progress.py camera` and `progress.py hud`: identical per-function results
+The definitions were removed from `harness/camera/camerashake.drv.cpp`, `harness/camera/cameratuning.drv.cpp`
+and `harness/hud/hudmanager.drv.cpp`. `progress.py camera` and `progress.py hud`: identical per-function results
 (no DRIFT, ERROR or lost match).
 
 ## 4. esc199: datacheck operand errors (2026-10-18)
 
 `datacheck.py --all` listed 8 MATCHes with FLOAT/STR/WRONG operands. Real source errors, fixed (all still MATCH):
-- 0x106290 (vehicle_001) and 0x18C820 (vehiclemodel): the AI call argument is the byte at 0x73A19A (CRaceState +0x16,
-  same as `RaceState16()` in ai/C_vt_003B1204.cpp), not `pointToPoint` (+0x14). Now `*((bool *)&g_raceState + 0x16)`.
+- 0x106290 (vehicle/aicarphysics) and 0x18C820 (vehiclemodel): the AI call argument is the byte at 0x73A19A (CRaceState +0x16,
+  same as `RaceState16()` in ai/b3aicar.cpp), not `pointToPoint` (+0x14). Now `*((bool *)&g_raceState + 0x16)`.
   TODO(merge): name the +0x16 field in game/racers.h (pad15).
-- 0x153660 (audio_020): `f0c | f10` -> `f10 | f0c` (the game loads 0x73A194 first; the esc62 operand-order cause).
-- 0x5A3F0 (hud_016): the bar's u was `38 / d / size.x * size.y`; the game folds 27/174 = 0.155172408 (0x3B2094) and
+- 0x153660 (audio/musicplayer): `f0c | f10` -> `f10 | f0c` (the game loads 0x73A194 first; the esc62 operand-order cause).
+- 0x5A3F0 (hud/timer): the bar's u was `38 / d / size.x * size.y`; the game folds 27/174 = 0.155172408 (0x3B2094) and
   divides 38 (0x399654): `38.0f / d * (27.0f / 174.0f)`.
 The other rows (0x16AFD0, 0xA1250, 0xAC9A0, 0x1F7C0) were stale harness builds: a fresh build no longer reports them.
 WRONG? rows checked against the disassembly, all false positives (the harness map lists no function-local or file

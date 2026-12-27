@@ -74,7 +74,7 @@ struct CVehicleTuning                   // 0x1D0 bytes
     float m_hitSteeringMaxVelocity;      // +0x1C8 "Physics/Aggressive Driving Reaction" "Steering Max Velocity"
     float m_hitSteeringDragCoef;         // +0x1CC "Physics/Aggressive Driving Reaction" "Steering Drag Coef"
 
-    void SetDefaults();                 // 0x132950 (physics_004; this=EAX, touches XMM only)
+    void SetDefaults();                 // 0x132950 (physics/vehicletuning; this=EAX, touches XMM only)
     void Unregister();                  // 0x133EC0 (vehiclephysics; this=EAX)
 };
 typedef char CheckSize_CVehicleTuning[sizeof(CVehicleTuning) == 0x1D0 ? 1 : -1];

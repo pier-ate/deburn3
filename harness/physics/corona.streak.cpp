@@ -1,9 +1,9 @@
 // Stand-in for CStreak::AddSegment (0x35C00): this=EAX, pos=EDX, nine more stack dwords, ret 0x24; realigns the stack.
-// esc248 (from decompdecomp): the real body (copy of src/render/render_007.cpp), so its callers see the game's
+// esc248 (from decompdecomp): the real body (copy of src/render/streaks.cpp), so its callers see the game's
 // leaf (size, clobbers).
 // h1b: the copy still had the pre-esc532 statement order (pos.y first, a memberwise colour copy), and LTCG then
 // pushed `this` with pos=EAX / colour=EDX: the same register set, so the conv line said SAME, but every caller's
-// argument set-up differed. Keep it equal to render_007.cpp's MATCHing body.
+// argument set-up differed. Keep it equal to streaks.cpp's MATCHing body.
 #include "physics/corona.h"
 #include "render/trails.h"
 #include "common/conv.h"

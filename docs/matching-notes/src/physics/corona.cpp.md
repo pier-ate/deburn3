@@ -5,10 +5,10 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 ## File
 
 `extern const float g_k3A35C4      = 24.0f;`
-0x003A35C4 (q37x: the copy all code reads; from C_vt_003AB5D0.cpp)
+0x003A35C4 (q37x: the copy all code reads; from prompts.cpp)
 
 `extern const float g_k3A35E4      = 20000.0f;`
-0x003A35E4 (q37x: the copy all code reads; from C_vt_003B122C.cpp)
+0x003A35E4 (q37x: the copy all code reads; from crashcount.cpp)
 
 (q18x) The three glow lists: how many particles each may hold, and its texture.
 
@@ -59,7 +59,7 @@ defaults, direction table).
 `int *cap = &f->m_ad78;`
 esc622: through a slot the 0x80 store stays before m_ad70 (99 -> 91)
 
-HAND-ASM: three-operand MaxF (one asm block, `maxss` twice), as cg1/math/math_001.cpp's MaxF3; esc540:
+HAND-ASM: three-operand MaxF (one asm block, `maxss` twice), as cg1/math/intersection.cpp's MaxF3; esc540:
 FxInit17EE00 reads cz, cy, cx with no stored intermediate (0x17EF83..0x17EF8F).
 
 ## 0x0017EE00 FxInit17EE00
@@ -436,7 +436,7 @@ body does not re-home their register parameters on the stack (esc44).
 
 FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCB3EffectsManager@@PAUCTrackCue@@@Z
 h2b 12 -> MATCH: the parameter order of CTrackAudio::Func_150480 (bool flag, const CVec4 *pos, float t). The
-scheduling explanations below are superseded. (Older: esc292: the 0x150480 stand-in given the game body's early-out shape moves pos to the stack (68-70: any early return in that stand-in changes its convention), so the push-late of the flag needs the real 0x150480 body (src/audio/audio_015.cpp, whose callers 0x14E960 MATCH with the push after `add edx,0x30`) or a stand-in of the same register pressure; esc248: 290 -> 18 with decompdecomp's body (b loaded first, case 7 as FxImpactBody with kind 8, CueKind, HitCarSound taking const float &, empty case-6/7 blocks reading m_t), FxImpact declared kind-last, FxHitEffects car-first and no driver call to FxHitEffects; left: three scheduling swaps, `lea edx,[esp+0x20]` before `test ecx,ecx` in case 7 and `push 0` before `add edx,0x30` at both Func_150480 calls (the game pushes after, also at 0x183AFC and 0x14EA3D); tried for those: the 0x150480 stand-in with flag tested instead of CONV_STACK (76, convention broke), pos used after the opaque call (150), CONV_STACK_ASM(flag) (bool operand does not assemble); f4c (score 12 = only the two `push 0` / `add edx,0x30` swaps are left): the real 0x150480 body pasted into corona.p407.cpp, also with two more callers (plain frame + variable flag, variable this), takes this in ESI in this harness (146); stand-in with `__asm mov al, flag` instead of CONV_STACK (12), stand-in reading pos->x instead of forwarding pos (12), pos and t as locals in HitCarSound (12, same code); f6a (still 12): the real 0x150480 body in the harness WITH a Play 0x1CD8D0 stand-in taking player=ESI / params=EDI gets this=EAX as the game (R3f: the body writes ESI, so `this` is copied; f4c's ESI entry was the missing Play convention) and the caller still pushes before the add, so the callee is ruled out; stand-in without CONV_STACK(flag) (12, same code); HitCarSound with a `bool flag` or `char flag` parameter passed to both calls (FxUpdate 0x1839E0 passes 1 to both, 0x14E960 0 to both: one inline helper in the original) 12, same code; with the audio object as a `CTrackAudio *` parameter 110. The matching site in 0x14E960 differs only in having no `mov eax,imm` for `this` after the push (this is live in EAX there): a scheduling tie around the three one-uop instructions and the push; older notes: both jump tables (kinds 0..7, fall-through cases) are produced and the case bodies follow; differs: register homes (game: cue=ESI, secondary entity=EDI, primary car=EBX loaded late; ours cue=EBX, primary car=ESI loaded in case 0) and the 0x60-vector copies; tried: cached primary-car local vs re-reading p->m_car at every use (macro), if-chain vs fall-through switch)
+scheduling explanations below are superseded. (Older: esc292: the 0x150480 stand-in given the game body's early-out shape moves pos to the stack (68-70: any early return in that stand-in changes its convention), so the push-late of the flag needs the real 0x150480 body (src/audio/trackaudio.cpp, whose callers 0x14E960 MATCH with the push after `add edx,0x30`) or a stand-in of the same register pressure; esc248: 290 -> 18 with decompdecomp's body (b loaded first, case 7 as FxImpactBody with kind 8, CueKind, HitCarSound taking const float &, empty case-6/7 blocks reading m_t), FxImpact declared kind-last, FxHitEffects car-first and no driver call to FxHitEffects; left: three scheduling swaps, `lea edx,[esp+0x20]` before `test ecx,ecx` in case 7 and `push 0` before `add edx,0x30` at both Func_150480 calls (the game pushes after, also at 0x183AFC and 0x14EA3D); tried for those: the 0x150480 stand-in with flag tested instead of CONV_STACK (76, convention broke), pos used after the opaque call (150), CONV_STACK_ASM(flag) (bool operand does not assemble); f4c (score 12 = only the two `push 0` / `add edx,0x30` swaps are left): the real 0x150480 body pasted into corona.p407.cpp, also with two more callers (plain frame + variable flag, variable this), takes this in ESI in this harness (146); stand-in with `__asm mov al, flag` instead of CONV_STACK (12), stand-in reading pos->x instead of forwarding pos (12), pos and t as locals in HitCarSound (12, same code); f6a (still 12): the real 0x150480 body in the harness WITH a Play 0x1CD8D0 stand-in taking player=ESI / params=EDI gets this=EAX as the game (R3f: the body writes ESI, so `this` is copied; f4c's ESI entry was the missing Play convention) and the caller still pushes before the add, so the callee is ruled out; stand-in without CONV_STACK(flag) (12, same code); HitCarSound with a `bool flag` or `char flag` parameter passed to both calls (FxUpdate 0x1839E0 passes 1 to both, 0x14E960 0 to both: one inline helper in the original) 12, same code; with the audio object as a `CTrackAudio *` parameter 110. The matching site in 0x14E960 differs only in having no `mov eax,imm` for `this` after the push (this is live in EAX there): a scheduling tie around the three one-uop instructions and the push; older notes: both jump tables (kinds 0..7, fall-through cases) are produced and the case bodies follow; differs: register homes (game: cue=ESI, secondary entity=EDI, primary car=EBX loaded late; ours cue=EBX, primary car=ESI loaded in case 0) and the 0x60-vector copies; tried: cached primary-car local vs re-reading p->m_car at every use (macro), if-chain vs fall-through switch)
 Picks the lower-kind emitter of a contact as primary and spawns the effect for the pair: kinds 0..2 with
 0..2 (FxHit183EF0), with 3/4 (FxHitEffects), with 6 (FxImpact), with 7 (a spray at the contact);
 primary kind 6 with a car (7) only plays the cue sound. Every path then updates the track audio cue.
@@ -605,12 +605,12 @@ p, pose and vertical end here: the game packs their slots with the later locals 
 
 esc593: HitSound's aligned frame (its CVec4 pos, the game's own `and esp,-16`) carried the aligned context
 into Func_14E510 and took FindSound 0x1C9E50's EBX id away in the whole program (keep-ddmin culprit on the
-audio_015 path, esc591). Called through this call-free-context forceinline wrapper (esc500/esc575: wrap the
+audio/trackaudio path, esc591). Called through this call-free-context forceinline wrapper (esc500/esc575: wrap the
 call when the holder's aligned object is the game's own) the path keeps EBX.
 
 ## 0x00186BB0 SFxHitCar::HitSound
 
-CVec4::Length as a function: src/camera/C_vt_003AA0C4.cpp still calls it by this name, and only the play build
+CVec4::Length as a function: src/camera/blendcamera.cpp still calls it by this name, and only the play build
 links it (h3b: this file no longer uses it).
 
 ## 0x00186C20 FxTrailSparks

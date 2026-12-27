@@ -25,10 +25,10 @@
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
-#include "camera/C_vt_003A93BC.h"
-#include "camera/C_vt_003A94FC.h"
-#include "camera/C_vt_003A9C28.h"
-#include "camera/C_vt_003A9AB8.h"
+#include "camera/pathcamera.h"
+#include "camera/orbitcamera.h"
+#include "camera/mountcamera.h"
+#include "camera/roadsidecamera.h"
 #include "race/flowrecord.h"
 #include "world/trafficnet.h"
 #include "traffic/trafficcar.h"
@@ -53,7 +53,7 @@
 extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15DC
 
 int FindVehicleIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
-#define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30 (include/frontend/online/screens_C_vt_003ABF34.h)
+#define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30 (include/frontend/online/lobbypage.h)
 extern int g_replayCameraBase;          // 0x0047A134
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 void ReleaseSlot(unsigned __int64 id);

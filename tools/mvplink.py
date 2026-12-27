@@ -609,7 +609,7 @@ def load_name_maps():
     for name, va in decl_function_addresses().items():
         funcs.setdefault(name, va)
     # globals src declares at a library-data address (datadefs only maps .rdata/.data/.bss), e.g.
-    # `extern int g_heapSize360A00; // 0x00360A00` in src/assets/assets_001.cpp -> LIB_DATA
+    # `extern int g_heapSize360A00; // 0x00360A00` in src/assets/main.cpp -> LIB_DATA
     rx = re.compile(r"^(?:extern\s+)[^;{}()]*?([A-Za-z_][A-Za-z0-9_]*)\s*(?:\[[^]]*\])?\s*;\s*//\s*(?:0x)?0*([0-9A-Fa-f]{6})\b")
     for f in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True) + \
             glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True):
@@ -803,7 +803,7 @@ def xcu_src_init_obj(blobs, syms, objof, datas, src_obj_names):
     ours = sorted(set(syms.values()))
     import bisect
     # mvploop81: the gap to the next PUBLIC symbol also covers file statics, which the map does not list. LTCG put
-    # hud_006's s_buttonUV (constructed by its own XCU entry) right after g_feGlyphUv[4] (0x40 bytes, gap 0x70);
+    # hud/lap's s_buttonUV (constructed by its own XCU entry) right after g_feGlyphUv[4] (0x40 bytes, gap 0x70);
     # this initialiser then wrote the original's bytes past g_feGlyphUv over it, and the A button icon left of
     # IMPACT TIME sampled uv (30,610)-(27,31): an empty icon. Bound each global by its sizeof as well
     # (build/map/sizeof_cache.json, filled by the size probes, plus the decorated scalar types).
@@ -1391,7 +1391,7 @@ def interior_pairs(aliases, why, syms, objof, datas, objs):
     addresses (datadefs / symbols.csv) of the data symbols in OUR pass-1 map:
       fwd-blob  a blob-data alias (extern -> .data/.bss blob copy) whose address lies inside a src-DEFINED global
                 (g_feLobbyCursor 0x55609E = g_widgetMgr+0x616E, mvploop11);
-      fwd-src   a src-defined global inside another src-defined global (hud_009's g_hudBarColour 0x54FA00 =
+      fwd-src   a src-defined global inside another src-defined global (hud/hudmanager's g_hudBarColour 0x54FA00 =
                 g_hud+0x100, mvploop35);
       reverse   a src-defined global inside a blob-data alias (g_debugDisplay5A7F9C 0x5A7F9C = g_debugColour[3]).
     Code that names the interior symbol and code that uses the container then see two objects (a write through

@@ -1,4 +1,4 @@
-// The music player at 0x004115E8 = CSoundMgr+0x62D8 (src/audio/audio_020.cpp): picks and plays the songs of EA Trax and of
+// The music player at 0x004115E8 = CSoundMgr+0x62D8 (src/audio/musicplayer.cpp): picks and plays the songs of EA Trax and of
 // the user's own soundtracks, and Stryker's (the DJ's) talk. It owns the CMusicStream at +8 (audio/musicstream.h).
 // audio/musicplayerdata.h has the full layout.
 #ifndef AUDIO_MUSICPLAYER_H

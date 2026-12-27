@@ -1,11 +1,11 @@
-// The two-body impulse 0x10F8D0 (src/vehicle/vehicle_r370.cpp) and what it reads of a body.
+// The two-body impulse 0x10F8D0 (src/vehicle/contactimpulse.cpp) and what it reads of a body.
 #ifndef PHYSICS_IMPACTBODY_H
 #define PHYSICS_IMPACTBODY_H
 
 // CMat3 comes from traffic/carview.h, which has no include guard: include it first.
 
 // The world-space inverse inertia rows at +0x40, the mass at +0x1F0 and the body matrix pointer at +0x204
-// (the same layout as CImpulseBody in C_vt_003B1108.cpp).
+// (the same layout as CImpulseBody in rigidbody.cpp).
 struct CImpactBody
 {
     char     pad00[0x40];

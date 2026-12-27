@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-The 53 slots of vtable 0x3AC6F8, in order, bodies in C_vt_003AC6F8.cpp (q28x: slots 1, 2, 4, 7, 8, 10, 12-14, 18, 19, 28, 37-39, 42,
+The 53 slots of vtable 0x3AC6F8, in order, bodies in lobbyclient.cpp (q28x: slots 1, 2, 4, 7, 8, 10, 12-14, 18, 19, 28, 37-39, 42,
 44-48 and 50 were VfnNN placeholders without a body next to a plain member with the real one, so CNetSession's per-frame poll through
 slot 2 did nothing in a linked game). Calls on `g_netSession.m_lobby` itself are direct, as in the game; through a `CLobbyClient *`
 they go through the table unless they are written `lobby->CLobbyClient::F()`.

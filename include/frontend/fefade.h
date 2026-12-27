@@ -32,7 +32,7 @@ struct CFeHeapLayer                     // 0x10 bytes
     int          m_0C;
 };
 
-// The 2D library's sprite-pool object at 0x557A20 (render2d_006). Its +0x2C is the heap layer
+// The 2D library's sprite-pool object at 0x557A20 (render2d/batch2d). Its +0x2C is the heap layer
 // table. Free (0x1C68C0, mem=EAX, layer=ECX, this on the stack, ret 4) is FeFree.
 struct CFeTexDict
 {
@@ -72,7 +72,7 @@ struct CFeTexDict
     CFeHeapLayer *m_layers;             // +0x2C (0x557A4C)
 };
 
-// Transient strings handed to widgets; CFeFade::Reset clears them. The methods are in frontend/flow/flow_001.cpp (frontend/fetext.h).
+// Transient strings handed to widgets; CFeFade::Reset clears them. The methods are in frontend/flow/formattext.cpp (frontend/fetext.h).
 class CFeStringPool
 {
 public:

@@ -1,6 +1,6 @@
 // EA online SDK: the buddy protocol client (0x21C930-0x221320), the layer
 // under BuddyApi (include/eaonline/buddyapi.h). Named BuddyClient* in C style: the game's
-// own C++ CBuddyClient (src/cg1/online/C_vt_003AC6F8.cpp) is a different thing.
+// own C++ CBuddyClient (src/cg1/online/lobbyclient.cpp) is a different thing.
 #ifndef EAONLINE_BUDDYCLIENT_H
 #define EAONLINE_BUDDYCLIENT_H
 
@@ -89,7 +89,7 @@ typedef struct BuddyClientT
     char aUnk6B0[0x10];             // +0x6B0 resource text (LRSC / RSRC fields; BuddyClientConnect's resource)
     char aAddr6C0[0x8C0 - 0x6C0];   // +0x6C0 'EPGT' reply ADDR
     unsigned int uFlags8C0;         // +0x8C0 bit 0: 'EPGT' ENAB = "T"; bit 8 cleared by the reply
-    struct EaTableT *pTable;        // +0x8C4 name -> list node (include/eaonline/eaonline_221e80.h)
+    struct EaTableT *pTable;        // +0x8C4 name -> list node (include/eaonline/hashtable.h)
     struct LobbyListT *pList;       // +0x8C8
     void *pMsgUser;                 // +0x8CC
     BuddyClientEventT pMsgCb;       // +0x8D0 'chat' / 'admn' messages (BuddyClientSet8D0)

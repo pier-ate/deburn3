@@ -37,7 +37,7 @@ address,name,count,owner,reason
 0x003C83D4,g_defaultRecordName,5,,"b7x: the text ""#@|^""; the text ""-"" follows"
 0x003EAC80,g_vs3EAC80,53,,"b7x: size from the instruction count in its first dword; a pixel shader definition follows"
 0x003ED0F8,g_eventGroups,7,,"b7x: 7 groups (g_eventGroup0-6); float constants follow"
-0x003FB9E0,g_flareGhostUV,8,,"b7x: only 4 sets are the table's (unit vectors of other files from +0x80); render_006.cpp declares 8"
+0x003FB9E0,g_flareGhostUV,8,,"b7x: only 4 sets are the table's (unit vectors of other files from +0x80); lensflare.cpp declares 8"
 0x00403DA0,kPictureScale,2,,"q3x: uv1 of one icon (C_vt_003AB5B0::Setup, count 1); the files' unit vectors follow"
 0x004046A0,kPictureScale,2,,"q3x: as 0x00403DA0"
 0x00409800,g_fePanelCorner,2,,"b7x: (32, 32) and (16, 16); 0x409808 is its [1]"

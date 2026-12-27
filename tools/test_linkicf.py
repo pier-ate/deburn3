@@ -123,7 +123,7 @@ class Sort(unittest.TestCase):
     def test_object_names(self):
         """(q29x) a stale text in another field of a module does not name it"""
         t = {i: ["", "", "f%d.obj" % i, ""] for i in range(9)}
-        t[9] = ["", "race__race_002.obj", "networkqueue.obj", ""]
+        t[9] = ["", "race__placement.obj", "networkqueue.obj", ""]
         t[10] = ["", "", "", "CIL module"]
         n = linkicf.object_names(t)
         self.assertEqual((n[3], n[9], n[10]), ("f3.obj", "networkqueue.obj", "CIL module"))

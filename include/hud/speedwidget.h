@@ -1,4 +1,4 @@
-// Speedometer widget (vtable 0x3AB3BC, V083), src/hud/hud_014.cpp. Static instances at 0x3FDD48
+// Speedometer widget (vtable 0x3AB3BC, V083), src/hud/speedo.cpp. Static instances at 0x3FDD48
 // (player 0) and 0x3FEE98 (player 1).
 #ifndef HUD_SPEEDWIDGET_H
 #define HUD_SPEEDWIDGET_H

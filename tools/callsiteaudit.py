@@ -62,11 +62,11 @@ usage:
                                                    # the game/ours analysis for a function that already MATCHes
   python tools/callsiteaudit.py --padshape         # esc187 alignment-pad candidates: column alignpad + padnote
                                                    # (build/reports/callsiteaudit_padshape.tsv); --va shows a MATCH too
-  python tools/callsiteaudit.py --tu frontend/widgets/C_vt_003AB5B0   # one TU (substring of the src path)
+  python tools/callsiteaudit.py --tu frontend/widgets/pictures   # one TU (substring of the src path)
   python tools/callsiteaudit.py --text             # force text counting (no DLLs; no pushlate)
   python tools/callsiteaudit.py --override harness/x/y.drv.cpp=C:/path/old.cpp   # count against other file contents
   python tools/callsiteaudit.py --dll-dir build/agent_x/out   # take case.dll/case.map from this dir (one --tu only)
-  python tools/callsiteaudit.py --va 0xcb470 --tu widgets/C_vt_003AB5B0 --all   # force-check a MATCHing function
+  python tools/callsiteaudit.py --va 0xcb470 --tu widgets/pictures --all   # force-check a MATCHing function
   python tools/callsiteaudit.py --all              # also list functions that are not at risk
 """
 import argparse, collections, csv, glob, json, os, re, struct, sys

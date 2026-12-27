@@ -10,8 +10,8 @@
 #include "frontend/screenmgr.h"
 #include "game/racers.h"
 #include "frontend/fecommon.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
-#include "frontend/online/screens_C_vt_003ABE34.h"
+#include "frontend/online/lobbypage.h"
+#include "frontend/online/signin.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "gamemodes/modec.h"
@@ -23,9 +23,9 @@
 #include "vehicle/netsnapshot.h"
 #include "camera/tracktables.h"
 #include "gamemodes/racestats.h"
-#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "frontend/online/gameoptions.h"
 #include "render/graphicsmgr.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
 #pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
@@ -128,7 +128,7 @@ const UTF16 *g_text;
 UTF16 g_buf[64];
 int  g_out[8];
 
-// 0x158640 (cdecl, camera_001.cpp)
+// 0x158640 (cdecl, tracklookup.cpp)
 // (loop like the original: clobbers EAX/ECX/EDX but no XMM)
 CgsID g_ldTrackIds[8];
 int FindTrackIndex(CgsID id)

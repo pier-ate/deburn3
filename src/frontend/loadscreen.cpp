@@ -41,7 +41,7 @@ inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
 #include "frontend/fetext.h"
 #include "game/racers.h"
 #include "frontend/fecommon.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "gamemodes/modec.h"
@@ -59,14 +59,14 @@ inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
 #include "game/locks.h"
 #include "cg1/spheretree.h"               // CPackedTable
 #include "app/feloadtask.h"               // FixupTextureTable
-#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "frontend/online/gameoptions.h"
 #include "gamemodes/racestats.h"
 #include "profile/calculateddata.h"
 #include "frontend/randomunlock.h"         // g_feRandom
 #include <string.h>
 #include <float.h>
 #include "render/graphicsmgr.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // ONLY-MATCHING: takes these addresses, so that the compiler reads the globals again after stores through pointers. The
 // linker drops the array.
@@ -1194,8 +1194,8 @@ void Func_61F20(char *table)
 
 // ---- The end-of-race request (race finish, then results screen) ----
 struct SRecords;
-bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);       // 0x1EE80 (profile_002)
-void SelectEventOrVehicle(int level, SProfileRecord *record);                          // 0x1DFC0 (profile_001)
+bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);       // 0x1EE80 (profile/records)
+void SelectEventOrVehicle(int level, SProfileRecord *record);                          // 0x1DFC0 (profile/profile)
 void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);  // 0x1B820
 void AddClamped(SProfileRecord *record, int amount);                                   // 0x1B6F0
 void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
@@ -1354,10 +1354,10 @@ void __stdcall Func_61FC0(const void *request)
 }
 
 // The menu lists: what g_calculatedData has open and g_profileCopyB, its copy from before the race, has not.
-#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
-int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile_001.cpp)
-bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);   // 0x1E3D0 (profile_001.cpp)
-bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region);   // 0x1E4C0 (profile_001.cpp)
+#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
+int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile.cpp)
+bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);   // 0x1E3D0 (profile.cpp)
+bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region);   // 0x1E4C0 (profile.cpp)
 
 // The first index after `cur` set in the first table but not in the second (-1 = none).
 static __forceinline int NextUnset(const bool *a, const bool *b, int n, int cur)

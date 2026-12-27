@@ -12,22 +12,22 @@ listed under `F_world_modes_fe` in `build/wave1.json`. Every harness run used
 |---|---|---|---|
 | `src/gamemodes/gamemodes_010.cpp` | `0x28440` `C_vt_003A9280::Slot63` | 1/1 | needed `if (x) return true; return false;` (rule 1) |
 | `src/gamemodes/gamemodes_014.cpp` | `0x2C070` `C_vt_003A98A0::Slot63` | 1/1 | same as above |
-| `src/gamemodes/gamemodes_006.cpp` | `0x243A0` `CGameModeB::BothKindZero` | 1/1 | returns `int`; `this` dropped, `ret 8` |
+| `src/gamemodes/bothplayers.cpp` | `0x243A0` `CGameModeB::BothKindZero` | 1/1 | returns `int`; `this` dropped, `ret 8` |
 | `src/gamemodes/gamemodes_004.cpp` | `0x241A0` `RefillBoost`, `0x241D0` `CB3GameMode::GetQueryValue` | 2/2 | racer in EDX, tail `jmp [edx+0xC]` |
-| `src/gamemodes/gamemodes_016.cpp` | `0x2C0D0` `NormaliseLength(CVec4&)` | 1/1 | an out-of-line copy of a vector helper (54 callers) |
+| `src/gamemodes/normaliselength.cpp` | `0x2C0D0` `NormaliseLength(CVec4&)` | 1/1 | an out-of-line copy of a vector helper (54 callers) |
 | `src/world/world_012.cpp` | `0x19E210` `CDistancePath::DistanceBetween` | 1/1 | `this` EAX, `a` XMM2, `b` on the stack |
-| `src/world/world_011.cpp` | `0x19E160` `CDistancePath::ParamAt` | 0/1 | loop pointer bias (rule 3) |
-| `src/world/world_003.cpp` | `0x18B150` `CB3GameData::Reset` | 1/1 | matched on the first try |
-| `src/world/world_006.cpp` | `0x19B1E0` `CTexAnimator::Update` | 0/1 | aliasing and register allocation (rule 6) |
-| `src/world/world_013.cpp` | 7 traffic functions `0x19E2A0`-`0x19E860` | 5/7 | `0x19E430` differs only in register allocation; `0x19E860` has one hoisted conversion |
+| `src/world/distancepath.cpp` | `0x19E160` `CDistancePath::ParamAt` | 0/1 | loop pointer bias (rule 3) |
+| `src/world/gamedatareset.cpp` | `0x18B150` `CB3GameData::Reset` | 1/1 | matched on the first try |
+| `src/world/texanim.cpp` | `0x19B1E0` `CTexAnimator::Update` | 0/1 | aliasing and register allocation (rule 6) |
+| `src/world/trafficcars.cpp` | 7 traffic functions `0x19E2A0`-`0x19E860` | 5/7 | `0x19E430` differs only in register allocation; `0x19E860` has one hoisted conversion |
 | `src/frontend/screens/screens_031.cpp` | `0x8D630` `PickRandomUnlocked` | 0/1 | RNG add order, and the pick/id registers |
-| `src/frontend/widgets/C_vt_003AB528.cpp` | `0xEEFD0` `C_vt_003AB528::Release`, `0xEF060` `CB3VOptionsSelectComponent::Init` | 1/2 | `Release`: the `+4` is folded into the hoisted index |
+| `src/frontend/widgets/vlist.cpp` | `0xEEFD0` `C_vt_003AB528::Release`, `0xEF060` `CB3VOptionsSelectComponent::Init` | 1/2 | `Release`: the `+4` is folded into the hoisted index |
 | `src/frontend/widgets/C_vt_003AB548.cpp` | `0xEE490` `C_vt_003AB548::Release` | 0/1 | same `FeFree` folding as `0xEEFD0` |
 
 New headers (all new files):
 - `include/gamemodes/racer.h`, `include/gamemodes/moderules.h`;
 - `include/world/distancetable.h`, `worldenv.h`, `texanim.h`, `roadnet.h`, `trafficlight.h`;
-- `include/frontend/feheap.h`, `randomunlock.h`, `C_vt_003AB528.h`, `C_vt_003AB548.h`, `C_vt_003AB4C8.h`.
+- `include/frontend/feheap.h`, `randomunlock.h`, `vlist.h`, `tip.h`, `voptionsselect.h`.
 
 Drivers are in `harness/{gamemodes,world,frontend/screens,frontend/widgets}/`. Shared stand-ins are in
 `harness/gamemodes/moderules.standins.h` and `harness/frontend/widgets/feheap.standins.h`.
@@ -50,7 +50,7 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
    - `0x19E5B0`/`0x19E640` read `linkNode[i]` and `linkPoint[i]` (24 bytes apart).
    - The game's pointer is `&linkNode[i]`, with `[p+0x18]` for the point. That required reading `point` **first** in the source: `int point = links[1][i]; int node = links[0][i];`.
    - Reading `node` first based the pointer on `linkPoint`.
-4. **Hoist the struct's fields into locals inside a header inline.** `CDistancePath::DistanceAt` (inlined 2–5 times per function in world_012 and world_013) matched only with `int count = m_table->count; const CDistanceEntry *entries = m_table->entries; int prev = i - 1;`. Reading `m_table->entries[...]` directly re-loads the pointer and indexes `[eax*8-8]` instead of through `prev`.
+4. **Hoist the struct's fields into locals inside a header inline.** `CDistancePath::DistanceAt` (inlined 2–5 times per function in world_012 and world/trafficcars) matched only with `int count = m_table->count; const CDistanceEntry *entries = m_table->entries; int prev = i - 1;`. Reading `m_table->entries[...]` directly re-loads the pointer and indexes `[eax*8-8]` instead of through `prev`.
 5. **Name the two sides of a float comparison, and return early from the "keep" side.**
    - `0x19E2A0` computes `toCar` before evaluating the third `DistanceAt`.
    - Its comparison is `comiss toNext,toCar; ja keep`.
@@ -63,7 +63,7 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
    Under LTCG a plain global whose address is never taken is known not to alias, so the harness hoists it. Taking its address in the driver (`void *volatile harness_escape = &g;`) restores the game's re-reads. In the game these globals sit inside larger objects (the front-end manager around `0x557A20`, the world object at `0x60EA00`) whose addresses are passed around. This made `0xEF060` match.
 
    Side effect: escaping the tick counters in `0x19B1E0` moved its stack argument into EBX.
-7. **Library callees need opaque stand-ins.** A CRT callee outside LTCG (`atol` `0x243A41`) must clobber every caller-saved register, including XMM. A pinned stand-in with a visible body lets LTCG keep XMM values live across the call. Calling through a `volatile` function pointer inside the stand-in fixes that (`harness/world/world_006.drv.cpp`).
+7. **Library callees need opaque stand-ins.** A CRT callee outside LTCG (`atol` `0x243A41`) must clobber every caller-saved register, including XMM. A pinned stand-in with a visible body lets LTCG keep XMM values live across the call. Calling through a `volatile` function pointer inside the stand-in fixes that (`harness/world/texanim.drv.cpp`).
 8. **The callee's real body decides the caller's code.**
    - `0x19E6D0` matched once the real `0x19E860` was linked in its place. That callee's stack argument and register clobbers differ from a function-pointer stand-in.
    - With the stand-in, LTCG passed `light` in EAX.
@@ -96,7 +96,7 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
   - `RefillBoost` (`0x241A0`) sets boost to 1.0 and calls the slot object's slot 3.
 - **`0x2C0D0`** is `float NormaliseLength(CVec4&)`.
   - It is `CVec4::Normalise` (`0x11640`) that also returns the length.
-  - It is placed in gamemodes_016 as the first module that didn't inline it.
+  - It is placed in gamemodes/normaliselength as the first module that didn't inline it.
   - It uses its own `.rdata` copy of `kVec4One` (`0x386194`).
   - It belongs in `include/core/vec4.h`.
 - **Distance tables (world streaming/traffic).**
@@ -147,24 +147,24 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
 ```
 0x00028440,C_vt_003A9280::Slot63,func,thiscall,matched,src/gamemodes/gamemodes_010.cpp,"state(+0x60) == 8"
 0x0002C070,C_vt_003A98A0::Slot63,func,thiscall,matched,src/gamemodes/gamemodes_014.cpp,"state(+0x68) == 8"
-0x000243A0,CGameModeB::BothKindZero,func,"ret 8 (this dropped)",matched,src/gamemodes/gamemodes_006.cpp,slot 65
+0x000243A0,CGameModeB::BothKindZero,func,"ret 8 (this dropped)",matched,src/gamemodes/bothplayers.cpp,slot 65
 0x000241A0,RefillBoost,func,"racer=edx",matched,src/gamemodes/gamemodes_004.cpp,
 0x000241D0,CB3GameMode::GetQueryValue,func,"ret 0xC (this dropped)",matched,src/gamemodes/gamemodes_004.cpp,slot 57
-0x0002C0D0,NormaliseLength,func,"vec=eax ret xmm0",matched,src/gamemodes/gamemodes_016.cpp,"CVec4 header inline; out-of-line copy"
+0x0002C0D0,NormaliseLength,func,"vec=eax ret xmm0",matched,src/gamemodes/normaliselength.cpp,"CVec4 header inline; out-of-line copy"
 0x0019E210,CDistancePath::DistanceBetween,func,"this=eax a=xmm2 b=stack ret 4",matched,src/world/world_012.cpp,
-0x0019E160,CDistancePath::ParamAt,func,"this=eax d=xmm0",guess,src/world/world_011.cpp,"NONMATCHING: loop pointer bias"
-0x0018B150,CB3GameData::Reset,func,"this=eax",matched,src/world/world_003.cpp,
-0x0019B1E0,CTexAnimator::Update,func,"ret 4 (this dropped)",guess,src/world/world_006.cpp,"NONMATCHING"
-0x0019E2A0,CTrafficPath::CarNear,func,"this=eax param=stack ret 4",matched,src/world/world_013.cpp,
-0x0019E430,CTraffic::NearestNeighbour,func,"ret 8 (this dropped)",guess,src/world/world_013.cpp,"NONMATCHING: regalloc"
-0x0019E5B0,CRoadNetwork::FindLinkAtOrBefore,func,"ret 0x10 (this dropped)",matched,src/world/world_013.cpp,
-0x0019E640,CRoadNetwork::FindLinkAfter,func,"ret 0x10 (this dropped)",matched,src/world/world_013.cpp,
-0x0019E6D0,CTrafficLight::Update,func,"this=esi now=stack ret 4",matched,src/world/world_013.cpp,
-0x0019E800,CTrafficLight::ReleaseCars,func,"this=edx",matched,src/world/world_013.cpp,
-0x0019E860,CTrafficLights::QueueCars,func,"ret 4 (this dropped)",guess,src/world/world_013.cpp,"NONMATCHING: one hoisted cvttss2si"
+0x0019E160,CDistancePath::ParamAt,func,"this=eax d=xmm0",guess,src/world/distancepath.cpp,"NONMATCHING: loop pointer bias"
+0x0018B150,CB3GameData::Reset,func,"this=eax",matched,src/world/gamedatareset.cpp,
+0x0019B1E0,CTexAnimator::Update,func,"ret 4 (this dropped)",guess,src/world/texanim.cpp,"NONMATCHING"
+0x0019E2A0,CTrafficPath::CarNear,func,"this=eax param=stack ret 4",matched,src/world/trafficcars.cpp,
+0x0019E430,CTraffic::NearestNeighbour,func,"ret 8 (this dropped)",guess,src/world/trafficcars.cpp,"NONMATCHING: regalloc"
+0x0019E5B0,CRoadNetwork::FindLinkAtOrBefore,func,"ret 0x10 (this dropped)",matched,src/world/trafficcars.cpp,
+0x0019E640,CRoadNetwork::FindLinkAfter,func,"ret 0x10 (this dropped)",matched,src/world/trafficcars.cpp,
+0x0019E6D0,CTrafficLight::Update,func,"this=esi now=stack ret 4",matched,src/world/trafficcars.cpp,
+0x0019E800,CTrafficLight::ReleaseCars,func,"this=edx",matched,src/world/trafficcars.cpp,
+0x0019E860,CTrafficLights::QueueCars,func,"ret 4 (this dropped)",guess,src/world/trafficcars.cpp,"NONMATCHING: one hoisted cvttss2si"
 0x0008D630,PickRandomUnlocked,func,"ret edx:eax",guess,src/frontend/screens/screens_031.cpp,"NONMATCHING"
-0x000EEFD0,C_vt_003AB528::Release,func,thiscall,guess,src/frontend/widgets/C_vt_003AB528.cpp,"NONMATCHING: FeFree folding"
-0x000EF060,CB3VOptionsSelectComponent::Init,func,"this=eax",matched,src/frontend/widgets/C_vt_003AB528.cpp,"probably CB3VOptionsSelectComponent's own TU"
+0x000EEFD0,C_vt_003AB528::Release,func,thiscall,guess,src/frontend/widgets/vlist.cpp,"NONMATCHING: FeFree folding"
+0x000EF060,CB3VOptionsSelectComponent::Init,func,"this=eax",matched,src/frontend/widgets/vlist.cpp,"probably CB3VOptionsSelectComponent's own TU"
 0x000EE490,C_vt_003AB548::Release,func,thiscall,guess,src/frontend/widgets/C_vt_003AB548.cpp,"NONMATCHING: FeFree folding"
 0x0064B380,g_racerSlots,data,,likely,,0x30-byte records
 0x0060EC2C,g_trafficPaths,data,,likely,,0x4C-byte records; CDistancePath first
@@ -188,9 +188,9 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
 - **Front-end widgets.**
   - `include/frontend/feheap.h`'s `g_feHeapLayers` is `fecommon.h`'s `g_feLayers`.
   - `CFeWidget` is `widgetmgr.h`'s `CWidget` with its fields.
-  - `widgetmgr.h` should include the per-widget headers (`C_vt_003AB528.h`, `C_vt_003AB548.h`, `C_vt_003AB4C8.h`) instead of declaring opaque copies.
-- **TU split.** `0xEF060` (`CB3VOptionsSelectComponent::Init`) is probably the head of `CB3VOptionsSelectComponent`'s own TU (its virtuals follow at `0xEFF90`/`0xF0910`), not part of `C_vt_003AB528.cpp`.
-- **Traffic path vs distance table.** `CTrafficPath` (in `trafficlight.h`) embeds `CDistancePath` (in `distancetable.h`). `world_011`, `world_012` and `world_013` share these; world_011/012 may be one TU (adjacent and tightly related).
+  - `widgetmgr.h` should include the per-widget headers (`vlist.h`, `tip.h`, `voptionsselect.h`) instead of declaring opaque copies.
+- **TU split.** `0xEF060` (`CB3VOptionsSelectComponent::Init`) is probably the head of `CB3VOptionsSelectComponent`'s own TU (its virtuals follow at `0xEFF90`/`0xF0910`), not part of `vlist.cpp`.
+- **Traffic path vs distance table.** `CTrafficPath` (in `trafficlight.h`) embeds `CDistancePath` (in `distancetable.h`). `world/distancepath`, `world_012` and `world/trafficcars` share these; world/distancepath/012 may be one TU (adjacent and tightly related).
 - **H1–H7 header-constant includes** are still `TODO(merge)` in every file.
 
 ## Friction

@@ -5,7 +5,7 @@
     python tools/tiepads.py learn [0xVA ..] [--force]     # the harness side: chain table and score at 64 pads per tie (build/tiepads/learn/)
     python tools/tiepads.py trace SNAP                    # chain tables of the ties in the link, and which object numbers each symbol (~90 s)
     python tools/tiepads.py solve SNAP [--max-pads 4]     # the settings the model finds, without a link
-    python tools/tiepads.py link SNAP NAME --pads 6,14@frontend/online/online_002 [--full]   # one traced relink with these pads (build/relink/NAME)
+    python tools/tiepads.py link SNAP NAME --pads 6,14@frontend/online/trackrankings [--full]   # one traced relink with these pads (build/relink/NAME)
     python tools/tiepads.py windows SNAP                  # per tie: how many symbols more in front of everything it bears
 
 SNAP: a folder with link.rsp and game.dll / game.map. The ties are listed in config/ties.csv (va,symbol,note).

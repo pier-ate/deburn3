@@ -1,7 +1,7 @@
 # Wave 2: front end (`W2C_frontend`)
 
 Results, rules, names and friction from the wave-2 agent that owned the 23 front-end TUs listed under
-`W2C_frontend` in `config/waves/wave2.json`, plus the flow_013 convention-recipe patch. Every harness
+`W2C_frontend` in `config/waves/wave2.json`, plus the flow/noticechoice convention-recipe patch. Every harness
 run used `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`.
 
 ## Results
@@ -11,35 +11,35 @@ before regressed: screenmgr, widgetmgr, menuflow 3/3, C_vt_003AB528 1/2 are unch
 
 | TU | Functions | Matched | Notes |
 |---|---|---|---|
-| `flow/flow_013.cpp` (recipe patch) | `0x698E0`, `0x69B90` | **2/2** (was 0/2) | recipe ported; `0x155330` stand-in fixed; source fixes (rule 1, rule 2) |
-| `flow/flow_001.cpp` | `0x63F50` FormatMoney, `0x63FD0` FormatTime, `0x640B0` FormatDistance, `0x64180` CFeStringPool::AddTime, `0x641C0` FormatArgs | **5/5** | rules 3-6 |
-| `frontend_001.cpp` | `0x5FFD0`, `0x60120` | not attempted | random car pick; three vehicle-DB callees (0x157300, 0x1571C0, 0x158A60) |
-| `screens/screens_032.cpp` | `0x8D6C0` C_vt_003ABE94::Slot0 | **1/1** | shared inline `BeginScreenExit` (rule 7) |
-| `flow/C_vt_003AC1FC.cpp` | `0x673E0` OnMessage | **1/1** | |
-| `flow/flow_020.cpp` | `0x6FC90` CScreen::MakeCurrent | **1/1** | `this` on the stack, `ret 8` |
+| `flow/noticechoice.cpp` (recipe patch) | `0x698E0`, `0x69B90` | **2/2** (was 0/2) | recipe ported; `0x155330` stand-in fixed; source fixes (rule 1, rule 2) |
+| `flow/formattext.cpp` | `0x63F50` FormatMoney, `0x63FD0` FormatTime, `0x640B0` FormatDistance, `0x64180` CFeStringPool::AddTime, `0x641C0` FormatArgs | **5/5** | rules 3-6 |
+| `eventcars.cpp` | `0x5FFD0`, `0x60120` | not attempted | random car pick; three vehicle-DB callees (0x157300, 0x1571C0, 0x158A60) |
+| `screens/waitforbutton.cpp` | `0x8D6C0` C_vt_003ABE94::Slot0 | **1/1** | shared inline `BeginScreenExit` (rule 7) |
+| `flow/pausewait.cpp` | `0x673E0` OnMessage | **1/1** | |
+| `flow/makecurrent.cpp` | `0x6FC90` CScreen::MakeCurrent | **1/1** | `this` on the stack, `ret 8` |
 | `widgets/widgets_003.cpp` | `0xCBDE0` C_vt_003AB5A0::SetPrompt | **1/1** | `<= 9`, not `< 10` (rule 8) |
 | `screens/screens_007.cpp` | `0x73C60` FeExitScreen | **1/1** | store order found by permutation (rule 7) |
 | `screens/screens_003.cpp` | `0x72480` FeExitScreenWhenIdle | **1/1** | |
-| `flow/C_vt_003AC124.cpp` | `0x66B70` OnMessage | **1/1** | `0x722C0` is not a screen member (rule 9) |
+| `flow/raceintro.cpp` | `0x66B70` OnMessage | **1/1** | `0x722C0` is not a screen member (rule 9) |
 | `screens/C_vt_003AC00C.cpp` | `0x73BA0` Slot0 | **1/1** | |
 | `widgets/widgets_008.cpp` | `0xED530` DrawFeIconRow | 0/1 | NONMATCHING: 16-aligned 0x24 frame and temp copy order |
-| `flow/C_vt_003AC178.cpp` | `0x69760` OnMessage | **1/1** | |
+| `flow/drivermenu.cpp` | `0x69760` OnMessage | **1/1** | |
 | `screens/screens_018.cpp` | — | **not a TU** | `0x7E490` is the tail of `0x7E230` (split correction) |
-| `widgets/C_vt_003AB5D8.cpp` | `0xE2B50` Slot0, `0xE2CE0` Release | 1/2 | Slot0 NONMATCHING (one int→float conversion is CSE'd in the harness); `0xE2D30` belongs to CB3ScrollVSelectComponent |
-| `render/render_006.cpp` | `0xF8F30` | not attempted | |
-| `screens/C_vt_003AC0D0.cpp` | `0x83270` Slot0, `0x834F0` Slot1 | 1/2 | Slot0 is a NONMATCHING draft (allocation everywhere); `0x833A0` is not a function |
-| `widgets/widgets_001.cpp` | `0xB52A0`, `0xB53F0` | not attempted | `0xB52A0` is a sprite set-up like rule 10 (8 `_ftol2` colour bytes) |
-| `render/render_007.cpp` | `0xF91D0` GetFeIcon, `0xF9240` CFeSpriteDef::SetupIcon | 1/2 | SetupIcon NONMATCHING: 2 stores scheduled differently; `0xF9170`, `0xF9320`, `0xF9410` not attempted |
-| `render/render_008.cpp` | `0xF9650`, `0xF96A0` | **2/2** | `0xF96F0`, `0xF9850` not attempted |
-| `render/render_010.cpp` | `0xF9C00` CFeSpriteDef::SetupText | **1/1** | rule 10; `0xF9CE0` not attempted |
-| `render/render_001.cpp` | `0xF2140` CFeSpriteDef::SetupButton | 0/1 | NONMATCHING: two stack temporaries swapped; others not attempted |
-| `render/render_005.cpp`, `render/render_004.cpp` | — | not attempted | 2.7 KB and 7.3 KB of render code |
+| `widgets/scrollbar.cpp` | `0xE2B50` Slot0, `0xE2CE0` Release | 1/2 | Slot0 NONMATCHING (one int→float conversion is CSE'd in the harness); `0xE2D30` belongs to CB3ScrollVSelectComponent |
+| `render/lensflare.cpp` | `0xF8F30` | not attempted | |
+| `screens/vibration.cpp` | `0x83270` Slot0, `0x834F0` Slot1 | 1/2 | Slot0 is a NONMATCHING draft (allocation everywhere); `0x833A0` is not a function |
+| `widgets/gradientbar.cpp` | `0xB52A0`, `0xB53F0` | not attempted | `0xB52A0` is a sprite set-up like rule 10 (8 `_ftol2` colour bytes) |
+| `render/streaks.cpp` | `0xF91D0` GetFeIcon, `0xF9240` CFeSpriteDef::SetupIcon | 1/2 | SetupIcon NONMATCHING: 2 stores scheduled differently; `0xF9170`, `0xF9320`, `0xF9410` not attempted |
+| `render/trailend.cpp` | `0xF9650`, `0xF96A0` | **2/2** | `0xF96F0`, `0xF9850` not attempted |
+| `render/meshinstances.cpp` | `0xF9C00` CFeSpriteDef::SetupText | **1/1** | rule 10; `0xF9CE0` not attempted |
+| `render/buttonsprite.cpp` | `0xF2140` CFeSpriteDef::SetupButton | 0/1 | NONMATCHING: two stack temporaries swapped; others not attempted |
+| `render/flarevertices.cpp`, `render/skydome.cpp` | — | not attempted | 2.7 KB and 7.3 KB of render code |
 
 No row's evidence column said "not a TU", but `screens_018` is one (see split corrections).
 
-### flow_013 recipe patch
+### flow/noticechoice recipe patch
 
-Ported from `research/phase4/conventions/validate.py` into `harness/frontend/flow/flow_013.{state,music,drv}.cpp`:
+Ported from `research/phase4/conventions/validate.py` into `harness/frontend/flow/noticechoice.{state,music,drv}.cpp`:
 `CONV_STACK_THIS(); CONV_STACK(id);` in SetState, `CONV_STACK_THIS()` in Restart and Func_1552E0, pins on
 Show's stack parameters plus a loop that reuses EBX/ESI, and a clobbering `CScreenFade::Reset`. All four
 checks went DIFF → SAME. That alone did not match either target; two more fixes did:
@@ -53,7 +53,7 @@ checks went DIFF → SAME. That alone did not match either target; two more fixe
   follow that order), and `SetState(kState_490)` is written inside both selection cases. Identical tails are
   then cross-jumped, which is why the second switch jumps into the first one's tail (rule 2).
 
-`C_vt_003ABEFC.cpp` (which `#include`s the flow_013 music stand-ins) moved from 290 to 291 diff lines.
+`movieupdate.cpp` (which `#include`s the flow/noticechoice music stand-ins) moved from 290 to 291 diff lines.
 It didn't match before or after.
 
 ## New matching rules
@@ -133,7 +133,7 @@ It didn't match before or after.
   - `L","`, `L"."`, `L"+"`, `L"-"` sit at 0x3F7B00/04/08/0C;
   - `TEXT_TIME_FORMAT` = 0x988;
   - metres/feet are text ids 0x7C4/0x7C5.
-- **The scroll bar `C_vt_003AB5D8`** (`include/frontend/C_vt_003AB5D8.h`) follows a `{pos, count}` pair
+- **The scroll bar `C_vt_003AB5D8`** (`include/frontend/scrollbar.h`) follows a `{pos, count}` pair
   and has thumb/up/down sprites.
 - **`CFeSpriteDef`** (`include/frontend/feicons.h`): the sprite record built by the set-up helpers.
   - `+0` pos, `+8` size, `+0x10` colour, `+0x20` 1/size;
@@ -143,36 +143,36 @@ It didn't match before or after.
 ### Proposed `config/symbols.csv` rows
 
 ```
-0x00063F50,FormatMoney,func,"out=eax value=edx",matched,src/frontend/flow/flow_001.cpp,
-0x00063FD0,FormatTime,func,"seconds=xmm0 out=stack",matched,src/frontend/flow/flow_001.cpp,
-0x000640B0,FormatDistance,func,"out=eax metres=stack",matched,src/frontend/flow/flow_001.cpp,
-0x00064180,CFeStringPool::AddTime,func,"this=edi seconds=xmm0",matched,src/frontend/flow/flow_001.cpp,
-0x000641C0,FormatArgs,func,"a=edx b=ecx c=eax dst/fmt=stack",matched,src/frontend/flow/flow_001.cpp,
-0x0006FC90,CScreen::MakeCurrent,func,"this=stack ret 8",matched,src/frontend/flow/flow_020.cpp,
-0x000673E0,C_vt_003AC1FC::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC1FC.cpp,
-0x00066B70,C_vt_003AC124::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC124.cpp,
-0x00069760,C_vt_003AC178::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC178.cpp,
-0x000698E0,C_vt_003AC158::OnMessage,func,thiscall,matched,src/frontend/flow/flow_013.cpp,
-0x00069B90,C_vt_003AC140::OnMessage,func,thiscall,matched,src/frontend/flow/flow_013.cpp,
-0x0008D6C0,C_vt_003ABE94::Slot0,func,thiscall,matched,src/frontend/screens/screens_032.cpp,"also C_vt_003AC064 slot 0"
+0x00063F50,FormatMoney,func,"out=eax value=edx",matched,src/frontend/flow/formattext.cpp,
+0x00063FD0,FormatTime,func,"seconds=xmm0 out=stack",matched,src/frontend/flow/formattext.cpp,
+0x000640B0,FormatDistance,func,"out=eax metres=stack",matched,src/frontend/flow/formattext.cpp,
+0x00064180,CFeStringPool::AddTime,func,"this=edi seconds=xmm0",matched,src/frontend/flow/formattext.cpp,
+0x000641C0,FormatArgs,func,"a=edx b=ecx c=eax dst/fmt=stack",matched,src/frontend/flow/formattext.cpp,
+0x0006FC90,CScreen::MakeCurrent,func,"this=stack ret 8",matched,src/frontend/flow/makecurrent.cpp,
+0x000673E0,C_vt_003AC1FC::OnMessage,func,thiscall,matched,src/frontend/flow/pausewait.cpp,
+0x00066B70,C_vt_003AC124::OnMessage,func,thiscall,matched,src/frontend/flow/raceintro.cpp,
+0x00069760,C_vt_003AC178::OnMessage,func,thiscall,matched,src/frontend/flow/drivermenu.cpp,
+0x000698E0,C_vt_003AC158::OnMessage,func,thiscall,matched,src/frontend/flow/noticechoice.cpp,
+0x00069B90,C_vt_003AC140::OnMessage,func,thiscall,matched,src/frontend/flow/noticechoice.cpp,
+0x0008D6C0,C_vt_003ABE94::Slot0,func,thiscall,matched,src/frontend/screens/waitforbutton.cpp,"also C_vt_003AC064 slot 0"
 0x00073C60,FeExitScreen,func,,matched,src/frontend/screens/screens_007.cpp,
 0x00072480,FeExitScreenWhenIdle,func,,matched,src/frontend/screens/screens_003.cpp,
 0x00073BA0,C_vt_003AC00C::Slot0,func,thiscall,matched,src/frontend/screens/C_vt_003AC00C.cpp,
-0x00083270,C_vt_003AC0D0::Slot0,func,thiscall,guess,src/frontend/screens/C_vt_003AC0D0.cpp,"NONMATCHING draft"
-0x000834F0,C_vt_003AC0D0::Slot1,func,thiscall,matched,src/frontend/screens/C_vt_003AC0D0.cpp,
+0x00083270,C_vt_003AC0D0::Slot0,func,thiscall,guess,src/frontend/screens/vibration.cpp,"NONMATCHING draft"
+0x000834F0,C_vt_003AC0D0::Slot1,func,thiscall,matched,src/frontend/screens/vibration.cpp,
 0x000CBDE0,C_vt_003AB5A0::SetPrompt,func,"this=stack prompt=esi ret 0x10",matched,src/frontend/widgets/widgets_003.cpp,
 0x000CBE40,C_vt_003AB5A0::SetPromptTexts,func,"this=ecx flag=al ret 0x14",likely,,
 0x000ED530,DrawFeIconRow,func,cdecl,guess,src/frontend/widgets/widgets_008.cpp,"NONMATCHING"
-0x000E2B50,C_vt_003AB5D8::Slot0,func,"thiscall ret 4",guess,src/frontend/widgets/C_vt_003AB5D8.cpp,"NONMATCHING"
-0x000E2CE0,C_vt_003AB5D8::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5D8.cpp,
+0x000E2B50,C_vt_003AB5D8::Slot0,func,"thiscall ret 4",guess,src/frontend/widgets/scrollbar.cpp,"NONMATCHING"
+0x000E2CE0,C_vt_003AB5D8::Release,func,thiscall,matched,src/frontend/widgets/scrollbar.cpp,
 0x000E2D30,CB3ScrollVSelectComponent::Init,func,"this=eax",likely,,"head of CB3ScrollVSelectComponent's TU"
-0x000F91D0,GetFeIcon,func,"id=eax kind=ecx",matched,src/frontend/render/render_007.cpp,
-0x000F9240,CFeSpriteDef::SetupIcon,func,"this=stack id=eax kind=ecx size=esi pivot=edi ret 0x10",guess,src/frontend/render/render_007.cpp,"NONMATCHING: scheduling"
-0x000F9650,DrawFeQuadIcon90,func,cdecl,matched,src/frontend/render/render_008.cpp,
-0x000F96A0,DrawFeQuadIcon92,func,cdecl,matched,src/frontend/render/render_008.cpp,
+0x000F91D0,GetFeIcon,func,"id=eax kind=ecx",matched,src/frontend/render/iconsprite.cpp,
+0x000F9240,CFeSpriteDef::SetupIcon,func,"this=stack id=eax kind=ecx size=esi pivot=edi ret 0x10",guess,src/frontend/render/iconsprite.cpp,"NONMATCHING: scheduling"
+0x000F9650,DrawFeQuadIcon90,func,cdecl,matched,src/frontend/render/listbar.cpp,
+0x000F96A0,DrawFeQuadIcon92,func,cdecl,matched,src/frontend/render/listbar.cpp,
 0x000F96F0,DrawFeQuad,func,"quad=eax ctx=ecx",likely,,
-0x000F9C00,CFeSpriteDef::SetupText,func,"this=stack anchor=esi pivot=edx size=ecx ret 0xc",matched,src/frontend/render/render_010.cpp,
-0x000F2140,CFeSpriteDef::SetupButton,func,"this=stack anchor=esi pivot=edx id=ecx ret 4",guess,src/frontend/render/render_001.cpp,"NONMATCHING: stack slots"
+0x000F9C00,CFeSpriteDef::SetupText,func,"this=stack anchor=esi pivot=edx size=ecx ret 0xc",matched,src/frontend/render/boxsprite.cpp,
+0x000F2140,CFeSpriteDef::SetupButton,func,"this=stack anchor=esi pivot=edx id=ecx ret 4",guess,src/frontend/render/buttonsprite.cpp,"NONMATCHING: stack slots"
 0x000722C0,OpenPauseMenu,func,"canRestart=al screen=ecx stack1 callee-pop",likely,,
 0x0007BE00,C_vt_003ABEE4::Activate,func,"this=stack ret 4",likely,,
 0x00141010,CFe411560::Play,func,"channel=eax ret 0x18",likely,,
@@ -197,11 +197,11 @@ It didn't match before or after.
 ## Split corrections
 
 - **`screens_018.cpp` (tu 215) is not a TU.** `0x7E490` is a false function start inside `0x7E230`, which
-  runs to `0x7E65F`. `screens_017.cpp` should end at `0x7E660`.
+  runs to `0x7E65F`. `screens/newprofile.cpp` should end at `0x7E660`.
 - **`0x833A0`** is inside 0x83270 (C_vt_003AC0D0), not a function.
 - **`0xE2D30`** is `CB3ScrollVSelectComponent::Init`, called from 0x60779 with `g_widgetMgr+0xC8C`.
-  - `C_vt_003AB5D8.cpp` should end at `0xE2D30`.
-  - `C_vt_003AB588.cpp` should start there, the same pattern as wave 1's `0xEF060`.
+  - `scrollbar.cpp` should end at `0xE2D30`.
+  - `scrollvselect.cpp` should start there, the same pattern as wave 1's `0xEF060`.
   - So the widgets' `Init` functions head their own TUs.
 
 ## Merge items
@@ -221,13 +221,13 @@ It didn't match before or after.
   `g_feWidgets`, `g_feHeapLayers`, `g_feStrings` and `g_feTexDict` globals should become members of one
   `CFrontEnd` at 0x557880.
 - **conv.h:** `CONV_STACK*` is still only in `harness/common/conv.h`. `src/` files can't include it, and
-  two non-frontend src files that try (`cg1/fs/savedevice.cpp`, `cg1/render2d/render2d_007.cpp`) fail to
+  two non-frontend src files that try (`cg1/fs/savedevice.cpp`, `cg1/render2d/state2d.cpp`) fail to
   compile in `ltcgfull.py`. Move it to `include/core/conv.h`.
 - **`cg1/wstring.h` (cg1 owner):** try rule 5's WStrCpy loop for 0x1B2DF0.
 - **Wave-1 widgets:** retry 0xEEFD0/0xEE490 with FeFree as `CFeTexDict::Free` (see layouts).
 - **Harness drivers of other frontend TUs** were touched only for my header changes:
-  - `widgetmgr.drv.cpp`, `C_vt_003AB528.drv.cpp` and `C_vt_003AB548.drv.cpp`: `Slot0` now returns `void`;
-  - `screens_009.drv.cpp`: the `CFeFade` stand-in casts to `char*`, because `CFeFade` now holds a `CVec4`.
+  - `widgetmgr.drv.cpp`, `vlist.drv.cpp` and `tip.drv.cpp`: `Slot0` now returns `void`;
+  - `modeselect.drv.cpp`: the `CFeFade` stand-in casts to `char*`, because `CFeFade` now holds a `CVec4`.
 
   No code they match changed.
 
@@ -239,7 +239,7 @@ It didn't match before or after.
    stand-in broke mid-run. Shared headers need a "frozen during the wave" rule, or stand-ins shouldn't
    define other subsystems' members.
 3. **`progress.py` only picks up `harness/<path>.*.cpp` extras.** Sharing a stand-in therefore takes a
-   one-line `#include` file per TU (`C_vt_003AC178.state.cpp`). Shared front-end stand-ins now live in
+   one-line `#include` file per TU (`drivermenu.state.cpp`). Shared front-end stand-ins now live in
    `harness/frontend/fe_standins.h`, selected by `FE_STANDIN_*` / `FE_DEFINE_SCREEN_GLOBALS` macros.
 4. **convprobe reports false `regs[ecx]` for `or ecx,-1`** (0x155330), so `[check] DIFF` there is noise.
 5. **Most of the remaining front-end render code is CVec2/`__m128` maths with 16-aligned frames and many

@@ -11,20 +11,20 @@ nothing that matched before regressed). This agent's files: **46 / 53**.
 | TU | Result | Notes |
 |---|---|---|
 | `src/cg1/fs/savedevice.cpp` | **10/12** | `CSaveDevice` (0x4D13C0): XAPI save games + overlapped I/O. Reset: loop pointer bias; WaitIO: `wait` on stack vs Poll's ECX |
-| `src/cg1/fs/fs_001.cpp` | **6/8** | Hard-disk file device `CHddFile`/`CHddDevice` (vtables 0x3AAD84/0x3AADA4). Open: one `lea` operand order; Seek: hi/origin register swap |
+| `src/cg1/fs/hddfile.cpp` | **6/8** | Hard-disk file device `CHddFile`/`CHddDevice` (vtables 0x3AAD84/0x3AADA4). Open: one `lea` operand order; Seek: hi/origin register swap |
 | `src/cg1/render2d/movieplayer.cpp` | 0/2 | Not movie code: `CViewCamera` (0x4D6200) update + texture-projection matrix. Both NONMATCHING (SSE scheduling; ToMatrix inlined in the harness) |
 | `src/cg1/online/online_007.cpp` | **12/12** | `CBuddyClient` (0x57C1CC), EA buddy API wrapper and its callbacks |
-| `src/cg1/render2d/render2d_007.cpp` | **1/1** | `Set2DState8F(bool)`: RW Xbox render state 0x8F with 2D batch flush |
-| `src/cg1/render2d/refcounted_3a9aec.cpp` | **5/6** | `CChildGroup` (vtable 0x3A9AEC). Activate: only the two arg set-ups before `GetQuat` swap (same as app_001 0x13E50) |
+| `src/cg1/render2d/state2d.cpp` | **1/1** | `Set2DState8F(bool)`: RW Xbox render state 0x8F with 2D batch flush |
+| `src/cg1/render2d/childgroup.cpp` | **5/6** | `CChildGroup` (vtable 0x3A9AEC). Activate: only the two arg set-ups before `GetQuat` swap (same as app/mathcopies 0x13E50) |
 | `src/cg1/valuedb/valuedb.cpp` | **12/12** | The whole ValueDB registry (Register, RegisterFloat, MakeKey, Crc, Find, Apply, ReapplyAll, IsFileEnabled, Load) |
 | `src/cg1/audio/audiostream.cpp` | not started | 26 funcs, DirectSound streams; analysed only (see below) |
-| `src/cg1/online/online_001.cpp` | not started | 44 funcs |
-| `src/cg1/online/C_vt_003AC6F8.cpp` | not started | 97 funcs; the lobby client. W2A's `include/cg1/lobbyclient.h` already declares the class: whoever takes this needs that header (owned by another agent this wave) |
-| `src/cg1/online/online_002.cpp` | not started | 4 funcs; analysed (below) |
+| `src/cg1/online/netpeers.cpp` | not started | 44 funcs |
+| `src/cg1/online/lobbyclient.cpp` | not started | 97 funcs; the lobby client. W2A's `include/cg1/lobbyclient.h` already declares the class: whoever takes this needs that header (owned by another agent this wave) |
+| `src/cg1/online/netclock.cpp` | not started | 4 funcs; analysed (below) |
 | `src/cg1/movie/moviectl.cpp` | not started | 3 funcs; use W2A's `include/cg1/xmvmovie.h` (needs Open/CreateFrame/Update members added) |
-| `src/cg1/online/online_010.cpp`, `render2d/render2d_001.cpp`, `audio/audioengine.cpp` | not started | session ran out |
+| `src/cg1/math/spheretree.cpp`, `math/spherequery.cpp`, `audio/audioengine.cpp` | not started | session ran out |
 
-Order deviation: after the first four TUs I did the small ones (render2d_007, refcounted, valuedb)
+Order deviation: after the first four TUs I did the small ones (render2d/state2d, refcounted, valuedb)
 before audiostream, to get matches per effort.
 
 ## New matching rules
@@ -82,14 +82,14 @@ before audiostream, to get matches per effort.
 0x001B4F00,CSaveDevice::WaitIO,func,"this=esi ret 4",guess,src/cg1/fs/savedevice.cpp,GetOverlappedResult
 0x001B4FC0,CSaveDevice::QueryFreeSpace,func,"this=eax",matched,src/cg1/fs/savedevice.cpp,
 0x004D13C0,g_saveDevice,data,,likely,disasm,"game object 0x4A71A0 + 0x2A220"
-0x001B3EC0,CHddDevice::GetFile,func,thiscall,matched,src/cg1/fs/fs_001.cpp,"vtable 0x3AADA4 slot 2"
-0x001B3ED0,CHddFile::Poll,func,thiscall,matched,src/cg1/fs/fs_001.cpp,"vtable 0x3AAD84 slot 7"
-0x001B3EF0,CHddFile::Open,func,"thiscall ret 0xc",guess,src/cg1/fs/fs_001.cpp,"d:\ read-only / t:\ create"
-0x001B4000,CHddFile::Close,func,thiscall,matched,src/cg1/fs/fs_001.cpp,
-0x001B4020,CHddFile::Read,func,"thiscall ret 8",matched,src/cg1/fs/fs_001.cpp,
-0x001B4080,CHddFile::Write,func,"thiscall ret 8",matched,src/cg1/fs/fs_001.cpp,
-0x001B40E0,CHddFile::Seek,func,"thiscall ret 0xc",guess,src/cg1/fs/fs_001.cpp,"returns __int64"
-0x001B4160,CHddFile::Update,func,"thiscall ret 4",matched,src/cg1/fs/fs_001.cpp,"returns m_state"
+0x001B3EC0,CHddDevice::GetFile,func,thiscall,matched,src/cg1/fs/hddfile.cpp,"vtable 0x3AADA4 slot 2"
+0x001B3ED0,CHddFile::Poll,func,thiscall,matched,src/cg1/fs/hddfile.cpp,"vtable 0x3AAD84 slot 7"
+0x001B3EF0,CHddFile::Open,func,"thiscall ret 0xc",guess,src/cg1/fs/hddfile.cpp,"d:\ read-only / t:\ create"
+0x001B4000,CHddFile::Close,func,thiscall,matched,src/cg1/fs/hddfile.cpp,
+0x001B4020,CHddFile::Read,func,"thiscall ret 8",matched,src/cg1/fs/hddfile.cpp,
+0x001B4080,CHddFile::Write,func,"thiscall ret 8",matched,src/cg1/fs/hddfile.cpp,
+0x001B40E0,CHddFile::Seek,func,"thiscall ret 0xc",guess,src/cg1/fs/hddfile.cpp,"returns __int64"
+0x001B4160,CHddFile::Update,func,"thiscall ret 4",matched,src/cg1/fs/hddfile.cpp,"returns m_state"
 0x001B32A0,MakePath,func,"dst=eax root=ecx 3 stack",likely,disasm,"filedevice.cpp; '/' and '\\' -> sep"
 0x001B33A0,CFileDevice::OpenFile,func,"this=esi ret 8",likely,disasm,"filedevice.cpp"
 0x001B3D60,CDvdDevice::Init,func,"this=eax",likely,disasm,"filedevice.cpp; I/O thread 0x1B3CA0"
@@ -110,16 +110,16 @@ before audiostream, to get matches per effort.
 0x001BDDB0,BuddyAdminMessage,func,"msg=esi",matched,src/cg1/online/online_007.cpp,
 0x001BDE00,BuddyStateCallback,func,cdecl,matched,src/cg1/online/online_007.cpp,
 0x001BDEF0,BuddyKickCallback,func,cdecl,matched,src/cg1/online/online_007.cpp,
-0x001BE3A0,BuddyTranslateError,func,"code=eax",likely,disasm,"online_008"
+0x001BE3A0,BuddyTranslateError,func,"code=eax",likely,disasm,"online/buddyclient"
 0x0057C1CC,g_buddyClient,data,,likely,disasm,"net session; right after the lobby client 0x57BCFC"
-0x001C8690,Set2DState8F,func,"bool on stack, cdecl",matched,src/cg1/render2d/render2d_007.cpp,"RW Xbox render state 0x8F"
-0x004A1B98,s_2dState8F,data,,likely,src/cg1/render2d/render2d_007.cpp,
-0x001C8720,CChildGroup::Init,func,thiscall,matched,src/cg1/render2d/refcounted_3a9aec.cpp,"vtable 0x3A9AEC"
-0x001C8730,CChildGroup::Deactivate,func,thiscall,matched,src/cg1/render2d/refcounted_3a9aec.cpp,
-0x001C8740,CChildGroup::Notify,func,"thiscall ret 4",matched,src/cg1/render2d/refcounted_3a9aec.cpp,
-0x001C8770,CChildGroup::Activate,func,thiscall,guess,src/cg1/render2d/refcounted_3a9aec.cpp,
-0x001C8810,CChildGroup::Stop,func,thiscall,matched,src/cg1/render2d/refcounted_3a9aec.cpp,
-0x001C8850,CChildGroup::SetChildren,func,"thiscall ret 8",matched,src/cg1/render2d/refcounted_3a9aec.cpp,
+0x001C8690,Set2DState8F,func,"bool on stack, cdecl",matched,src/cg1/render2d/state2d.cpp,"RW Xbox render state 0x8F"
+0x004A1B98,s_2dState8F,data,,likely,src/cg1/render2d/state2d.cpp,
+0x001C8720,CChildGroup::Init,func,thiscall,matched,src/cg1/render2d/childgroup.cpp,"vtable 0x3A9AEC"
+0x001C8730,CChildGroup::Deactivate,func,thiscall,matched,src/cg1/render2d/childgroup.cpp,
+0x001C8740,CChildGroup::Notify,func,"thiscall ret 4",matched,src/cg1/render2d/childgroup.cpp,
+0x001C8770,CChildGroup::Activate,func,thiscall,guess,src/cg1/render2d/childgroup.cpp,
+0x001C8810,CChildGroup::Stop,func,thiscall,matched,src/cg1/render2d/childgroup.cpp,
+0x001C8850,CChildGroup::SetChildren,func,"thiscall ret 8",matched,src/cg1/render2d/childgroup.cpp,
 0x001AED70,CValueRegistry::FindFreeSlot,func,"this=ecx",matched,src/cg1/valuedb/valuedb.cpp,
 0x001AEDB0,CValueRegistry::Register,func,"this=edi cfg=ebx ret 0xc",matched,src/cg1/valuedb/valuedb.cpp,"sprintf GtCommVa%04d (unused)"
 0x001AEE20,CValueRegistry::RegisterFloat,func,"flags=eax group=ecx name=edx this+5 on stack ret 0x18",matched,src/cg1/valuedb/valuedb.cpp,
@@ -138,11 +138,11 @@ before audiostream, to get matches per effort.
 
 - **savedevice (tu 527) starts at 0x1B4310** (the CSV start is still 0x1B43C0; wave 1 said so too).
   tu 526 (statemachine) must end at 0x1B4310.
-- **fs_001 (tu 525) starts at 0x1B3EC0.** 0x1B3E00 (GetFile over 0x160-byte files, vtable
+- **fs/hddfile (tu 525) starts at 0x1B3EC0.** 0x1B3E00 (GetFile over 0x160-byte files, vtable
   0x3AAD78 slot 2) and 0x1B3E20 (DVD async open, SetEvent on the I/O thread, this=EDI) are DVD
-  device methods and belong to **filedevice.cpp**. fs_001 ends at 0x1B4170 (includes 0x1B4160).
+  device methods and belong to **filedevice.cpp**. fs/hddfile ends at 0x1B4170 (includes 0x1B4160).
 - **online_007 (tu 539) starts at 0x1BD9D0.** 0x1BD970 is a lobby-client method (this=EDI, list at
-  +0x3F0, ebx=id; called from 0xFD889): it belongs to online_006 / the lobby client.
+  +0x3F0, ebx=id; called from 0xFD889): it belongs to online/lobbyservices / the lobby client.
 - tu 560 audiostream: 0x1CF05E listed by `fdis`/functions.csv is past the game range (XAPI); the TU
   is the 26 functions 0x1CE050–0x1CEFC0.
 - tu 551 "movieplayer" is camera code (`CViewCamera`), not movie code.
@@ -170,10 +170,10 @@ before audiostream, to get matches per effort.
   memcpy); 0x1CE3B0 creates a 44.1 kHz stereo 16-bit `DirectSoundCreateStream` with callback
   0x1CE260; 0x1CEB10/0x1CECE0 WMA decoder (`WmaCreateInMemoryDecoderEx`). Pool methods take
   this in EBX/ESI (convprobe list in this session: see `python tools/convprobe.py xbe 0x1ce050 ...`).
-- **online_002**: 0x1B8960 is a clock-sync filter (4-sample ring averages, this=EAX, out=EDI, seq on
+- **online/netclock**: 0x1B8960 is a clock-sync filter (4-sample ring averages, this=EAX, out=EDI, seq on
   stack); 0x1B8AB0 inits N 0x50-byte records (two 0x20 halves; the game's loop is unrolled ×4 by
   the compiler); 0x1B8CE0/0x1B8D70 walk session players (`+0x4AC` count, 0x18 stride) and call
-  online_001's 0x1B7160/0x1B7240.
+  online/netpeers's 0x1B7160/0x1B7240.
 - **moviectl**: `CXmvMovie` is in W2A's `xmvmovie.h`; 0x1C9200 sets up an in-place D3D texture
   (XGSetTextureHeader-like 0x360A7F with ECX=height, AL=0) — D3D LTCG callee conventions are the
   known blocker from wave 1.
@@ -188,5 +188,5 @@ before audiostream, to get matches per effort.
   source variants of one function (`#### name` separated) and reports diff counts — worth promoting
   to `tools/`.
 - Two agents defining the same classes (file device, lobby client) in parallel waves forces
-  duplicate headers; assign tightly coupled TUs (filedevice + fs_001, C_vt_003AC6F8 + online_00x)
+  duplicate headers; assign tightly coupled TUs (filedevice + fs/hddfile, C_vt_003AC6F8 + online_00x)
   to one agent.

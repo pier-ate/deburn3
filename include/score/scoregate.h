@@ -30,10 +30,10 @@ struct CMoveSegment
     CVec4 RecipExtent() const;
 };
 
-// 0x1B0500 (cg1 maths, math_001): 0 = misses, 1 = crosses, 2 = both ends inside the sphere.
+// 0x1B0500 (cg1 maths, math/intersection): 0 = misses, 1 = crosses, 2 = both ends inside the sphere.
 int SegmentHitsSphere(const CMoveSegment *seg, const CVec4 *sphere);
 
-// 0x19A9E0 (score_008): ref in EAX, seg in ECX, ret AL.
+// 0x19A9E0 (score/scoregate): ref in EAX, seg in ECX, ret AL.
 bool CrossedGate(const CScoreGateRef *ref, const CMoveSegment *seg);
 
 #endif

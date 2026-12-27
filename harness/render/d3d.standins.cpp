@@ -2,8 +2,8 @@
 //
 // d3d8ltcg.lib is LTCG intermediate code, so the game has its small functions inlined and its
 // internal helpers on custom conventions. These copy the shape of what the game shows:
-// - D3DDevice_GetRenderTarget2 / GetDepthStencilSurface2: inlined at 0x3C811 (render_015);
-// - D3DVertexBuffer_Lock2 with flags 0: inlined at 0x3BFD3 (render_012), with the lib-internal
+// - D3DDevice_GetRenderTarget2 / GetDepthStencilSurface2: inlined at 0x3C811 (render/pushrendertarget);
+// - D3DVertexBuffer_Lock2 with flags 0: inlined at 0x3BFD3 (render/createshape), with the lib-internal
 //   push-buffer reserve (0x3518E0, stdcall 2 args) and BlockOnTime (0x351770, time in EAX, flags
 //   on the stack, ret 4);
 // - D3DResource_AddRef (0x34C860): a copy of the real body. LTCG sees that it saves ESI and leaves

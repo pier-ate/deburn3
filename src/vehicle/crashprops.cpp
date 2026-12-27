@@ -28,7 +28,7 @@
 #include "vehicle/entitytable.h"
 #include "vehicle/surfaces.h"
 #include "net/netsession_min.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"
 #include "game/raceobj.h"
 #include "app/racetask.h"
@@ -261,7 +261,7 @@ bool __stdcall Func_10C5F0(SCrashTableInit *table)
 }
 
 // ---- 0x10CD10 ----
-// 0x0012B390 (physics_002.cpp): called with the racer's record at +0x390.
+// 0x0012B390 (partdamage.cpp): called with the racer's record at +0x390.
 void __stdcall Func_12B390(void *record);
 // A slot car as the crash-prop update reads it: velocity, contact vectors, the matrix, wheel flags.
 struct SPropCar
@@ -359,7 +359,7 @@ void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
 }
 
 // ---- 0x10D1C0 ----
-CFlowEntry *FlowFastestEntry(CFlowRecord *rec);     // 0x00164830 (src/race/race_001.cpp)
+CFlowEntry *FlowFastestEntry(CFlowRecord *rec);     // 0x00164830 (src/race/crashcamera.cpp)
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 
 #pragma inline_depth(0)

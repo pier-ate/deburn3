@@ -2,4 +2,4 @@
 // CStreamPool::Open, built from assets/vehiclelist.cpp with the CRT stand-ins it needs.
 #include "assets/crtstr.h"
 #include "../../src/assets/vehiclelist.cpp"
-#include "../../src/cg1/valuedb/valuedb_001.cpp"
+#include "../../src/cg1/valuedb/cgsid.cpp"

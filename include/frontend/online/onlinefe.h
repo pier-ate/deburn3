@@ -109,7 +109,7 @@ struct COnlineName : CUtf8Text
 
 
 #include "cg1/wstring.h"
-// An optional wide-string argument: a null pointer reads as "" (the same shape as flow_001.cpp's
+// An optional wide-string argument: a null pointer reads as "" (the same shape as formattext.cpp's
 // CTextArg, which lives in a .cpp).
 struct COnlineTextArg
 {

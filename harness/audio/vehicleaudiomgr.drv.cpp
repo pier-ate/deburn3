@@ -15,7 +15,7 @@
 #include "game/savegame.h"
 #include "input/options.h"
 #include "app/racetask.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // Virtual methods owned by other TUs (vehicleaudio.cpp, vehicleaudioai.cpp, ...).
 bool CVehicleSound::Init(CgsID, int) { return false; }      // p562: the base's own slot 0/1 (vehicleaudio.cpp)
@@ -31,7 +31,7 @@ void CVehicleAudioAI::Stop() {}
 void CVehicleAudioAI::Load(CgsID) {}
 void CVehicleAudioAI::Release() {}
 void CVehicleAudioAI::Pause() {}
-bool CVehicleSoundSet::Play(char, CgsID, int) { return false; }     // p562: the base's own slot 0 (audio_014.cpp)
+bool CVehicleSoundSet::Play(char, CgsID, int) { return false; }     // p562: the base's own slot 0 (trafficaudio.cpp)
 bool CVehicleSoundBank::Play(char, CgsID, int) { return false; }
 void CVehicleSoundBank::Set(CEngineAudioSource *, float, float, float) {}
 void CVehicleSoundBank::Update() {}

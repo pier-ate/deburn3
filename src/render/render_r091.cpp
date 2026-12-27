@@ -1,5 +1,5 @@
 // Constants only, with the start-up functions of those from the headers (0x263A20 on). In the game this is probably one file
-// with 0x458C0, which stands in render_022.cpp.
+// with 0x458C0, which stands in blursetup.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -1,8 +1,8 @@
 // Stand-ins and data for C_vt_003ABFBC::Slot0 (0x7AF50) in src/frontend/screens/awarddebug.cpp.
-#include "frontend/p17_fe.h"
+#include "frontend/flowviews.h"
 #include "frontend/fecommon.h"
 #include "frontend/felist.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
 #include "game/savegame.h"
 #include "common/conv.h"

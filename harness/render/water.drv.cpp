@@ -20,7 +20,7 @@
 #include "vehicle/vehiclesim.h"
 
 // 0x1C8F70 (real callee, this=EAX, out=ECX)
-#include "../../src/cg1/movie/movie_005.cpp"
+#include "../../src/cg1/movie/lightrig.cpp"
 
 CGraphicsManager g_graphicsManager;
 CB3Game g_game;

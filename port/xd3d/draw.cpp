@@ -18,7 +18,7 @@
 #include <port/interp.h>
 #include <port/settings.h>
 
-extern unsigned long g_2dVSHandle;   // 0x004A1B94: the 2D library's vertex shader (cg1/render2d/render2d_006.cpp)
+extern unsigned long g_2dVSHandle;   // 0x004A1B94: the 2D library's vertex shader (cg1/render2d/batch2d.cpp)
 
 namespace {
 
@@ -285,7 +285,7 @@ inline float AsFloat(DWORD v)
 // eye-space distance, clamped to POINTSIZE_MIN..MAX. Vulkan points are 1 pixel without a PointSize output (and
 // cannot be textured that way), so fixed-function points become two screen-space triangles each, transformed here on
 // the CPU: XYZRHW | DIFFUSE | TEX4 with the sprite coordinates in all four sets (whatever D3DTSS_TEXCOORDINDEX the
-// stages use). The crash sparks (DrawSparkList, render/render_020.cpp: FVF xyz | diffuse, pushed points) are the
+// stages use). The crash sparks (DrawSparkList, render/sparkpool.cpp: FVF xyz | diffuse, pushed points) are the
 // race's only point sprites.
 bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t *indices, int32_t baseVertex)
 {
@@ -419,7 +419,7 @@ bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t
     BuildLayout(dc.state, 0, sizeof(SpriteVertex));
     dc.streams[0].data = s_out.data();
     dc.streams[0].bytes = (uint32_t)(s_out.size() * sizeof(SpriteVertex));
-    // BeginSparks (render/render_020.cpp) sets up stage 3 only, with stages 1 and 2 left at DISABLE: the sprite's
+    // BeginSparks (render/sparkpool.cpp) sets up stage 3 only, with stages 1 and 2 left at DISABLE: the sprite's
     // texture stage still runs (the Xbox feeds point-sprite coordinates to stage 3 alone)
     s_spriteDraw = 1;
     // $B3_SPRITEDEBUG=1: sprites opaque magenta without the depth test (checks their placement and size)
@@ -451,7 +451,7 @@ bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t
 // wide. HUD_CENTRED squeezes them by 3/4 about x = 320 (an unstretched 4:3 area in the middle of the 16:9 picture),
 // HUD_EDGES is the same squeeze plus wider HUD view rectangles (port/hud/hudlayout.cpp), which put the race HUD's
 // corner widgets at the 16:9 edges. Which draws: screen-space draws into the back buffer, i.e. the 2D library's vertex
-// program (render2d_006.cpp Present2D: screen x = v0.x + c[191].x) and XYZRHW vertices. Within a draw each primitive
+// program (batch2d.cpp Present2D: screen x = v0.x + c[191].x) and XYZRHW vertices. Within a draw each primitive
 // (a quad, a triangle pair, a strip between degenerate joins) is placed on its own: one that spans the whole 0..640
 // width is a full-screen layer (fades, flashes, letterbox bars, movie and menu backgrounds) and keeps the full width;
 // the rest is moved on the CPU (x' = 3/4 x + 80; with Widescreen Fill x' = s x + 320 (1 - s), s = (4/3) / aspect,
@@ -1274,7 +1274,7 @@ extern "C" DWORD *WINAPI D3DDevice_BeginPush(DWORD count)
 }
 // The NV2A methods the game writes itself are interpreted at EndPush: BEGIN_END (0x17FC: a primitive type opens a
 // batch, 0 draws it) and INLINE_ARRAY (0x1818: vertices in the current FVF's layout). That is all of DrawSparkList
-// (render/render_020.cpp, the crash sparks: points, xyz + diffuse); other methods are skipped (reported once).
+// (render/sparkpool.cpp, the crash sparks: points, xyz + diffuse); other methods are skipped (reported once).
 static DWORD FvfStride(DWORD fvf)
 {
     DWORD pos = fvf & 0x00E, off = pos == 0x004 ? 16 : pos ? 12 + (pos >= 0x006 ? (pos - 0x004) / 2 * 4 : 0) : 0;
@@ -1330,7 +1330,7 @@ extern "C" void WINAPI D3DDevice_EndPush(DWORD *end)
 // free backend slot, EndVisibilityTest(index) files it under the game's index, GetVisibilityTestResult(index) gives
 // the sample count once the GPU has it (two frames later on Vulkan) and D3DERR_TESTINCOMPLETE (0x88760828), the
 // Xbox's "no result yet", until then or without a backend that counts (headless). The sun flare
-// (render/render_006.cpp, a 10-entry ring) reads its results that late: before they arrive it draws at full
+// (render/lensflare.cpp, a 10-entry ring) reads its results that late: before they arrive it draws at full
 // strength with depth testing, its own fallback.
 // The count is in the game's pixels (agent 43): the backend renders every target at the internal resolution
 // (gfx.h RenderScaleX x RenderScaleY, supersampling included), so a test covers scaleX x scaleY times the samples

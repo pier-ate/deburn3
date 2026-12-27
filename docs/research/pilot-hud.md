@@ -1,4 +1,4 @@
-# Pilot: in-game HUD widgets (hud_003, 004, 006, 007, 014)
+# Pilot: in-game HUD widgets (hud/aftertouchicon, 004, 006, 007, 014)
 
 A pilot of the parallel decompilation workflow on five HUD translation units. This page records the
 results, the matching rules found along the way, the reconstructed layouts and names, and the
@@ -10,17 +10,17 @@ friction in the workflow.
 
 | TU | VA | Function | Status |
 |---|---|---|---|
-| hud_003 | `0x4FCA0` | `HudDrawBoostIcon` (sprite draw callback) | NONMATCHING, best effort |
-| hud_004 | `0x50200` | `CB3HUDEscapeDistance::Init` | NONMATCHING: first ~40 instructions and the bar setup match; one call's operand order |
-| hud_004 | `0x503D0` | `CB3HUDEscapeDistance::Update` | **MATCH** |
-| hud_004 | `0x503E0` | `CB3HUDEscapeDistance::Refresh` | NONMATCHING: `FormatNumber` stand-in convention, register allocation |
-| hud_006 | `0x511C0` | `CB3HUDLap::Init` | NONMATCHING: only the base-`Init` stand-in convention differs |
-| hud_006 | `0x51230` | `CB3HUDLap::Update` | NONMATCHING: same structure, register allocation and stand-in conventions |
-| hud_007 | `0x51650` | `CB3HUDLapTimer::Init` | NONMATCHING: stack packing and one loop's operand order |
-| hud_007 | `0x51910` | `CB3HUDLapTimer::Update` | **MATCH** |
-| hud_007 | `0x51970` | `CB3HUDLapTimer::Refresh` | **MATCH** |
-| hud_014 | `0x59850` | `CB3HUDSpeedo::Init` | NONMATCHING: frame 16 bytes larger, operand order |
-| hud_014 | `0x59BD0` | `CB3HUDSpeedo::Update` | NONMATCHING: *only* the `FormatNumber` stand-in convention (one extra `push`) |
+| hud/aftertouchicon | `0x4FCA0` | `HudDrawBoostIcon` (sprite draw callback) | NONMATCHING, best effort |
+| hud/escapedistance | `0x50200` | `CB3HUDEscapeDistance::Init` | NONMATCHING: first ~40 instructions and the bar setup match; one call's operand order |
+| hud/escapedistance | `0x503D0` | `CB3HUDEscapeDistance::Update` | **MATCH** |
+| hud/escapedistance | `0x503E0` | `CB3HUDEscapeDistance::Refresh` | NONMATCHING: `FormatNumber` stand-in convention, register allocation |
+| hud/lap | `0x511C0` | `CB3HUDLap::Init` | NONMATCHING: only the base-`Init` stand-in convention differs |
+| hud/lap | `0x51230` | `CB3HUDLap::Update` | NONMATCHING: same structure, register allocation and stand-in conventions |
+| hud/laptimer | `0x51650` | `CB3HUDLapTimer::Init` | NONMATCHING: stack packing and one loop's operand order |
+| hud/laptimer | `0x51910` | `CB3HUDLapTimer::Update` | **MATCH** |
+| hud/laptimer | `0x51970` | `CB3HUDLapTimer::Refresh` | **MATCH** |
+| hud/speedo | `0x59850` | `CB3HUDSpeedo::Init` | NONMATCHING: frame 16 bytes larger, operand order |
+| hud/speedo | `0x59BD0` | `CB3HUDSpeedo::Update` | NONMATCHING: *only* the `FormatNumber` stand-in convention (one extra `push`) |
 
 Several non-matches are blocked by **stand-in callee conventions**, not by the TU's own code (see
 "Friction" below). Fixing the shared stand-ins (`harness/hud/hud_standins.h`) would likely turn
@@ -30,7 +30,7 @@ Several non-matches are blocked by **stand-in callee conventions**, not by the T
 
 All in-game HUD widgets derive from one base, `CB3HUDComponent` (`include/hud/hudwidget.h`). They are
 constant-initialised static objects (vptr only), set up by an `Init()` called from the HUD manager
-(hud_009, `0x52Dxx`-`0x533xx`), and driven through three virtuals: slot 0 `Update(float dt)`
+(hud/hudmanager, `0x52Dxx`-`0x533xx`), and driven through three virtuals: slot 0 `Update(float dt)`
 (`ret 4`), slot 1 `SetFade(float, bool, int, int)` (`0x4E1B0`, `ret 0x10`), slot 2 (empty, `ret 0xC`).
 
 | Offset | Base field | Evidence |
@@ -123,8 +123,8 @@ racer table `0x73A1A8`, racer objects `0x73A1D0` stride `0x27E0`, progress sub-o
 - **Stand-in conventions dominate.** Every HUD function calls 5-10 shared callees with custom
   conventions. Writing stand-ins that LTCG gives the *same* convention took far longer than the
   targets themselves, and a stand-in's convention can differ between builds: the identical
-  `CB3HUDComponent::Init` stand-in gets `this` on the stack in the hud_004/007/014 builds but in EBX in
-  hud_006's. `FormatNumber`'s `out`-in-EAX could not be reproduced at all. Suggestions:
+  `CB3HUDComponent::Init` stand-in gets `this` on the stack in the hud/escapedistance/007/014 builds but in EBX in
+  hud/lap's. `FormatNumber`'s `out`-in-EAX could not be reproduced at all. Suggestions:
   - a way to **pin a stand-in's convention** (e.g. a `// CONVENTION this=stack eax=a ecx=b` directive
     that makes harness.py emit a naked asm thunk with that convention, if LTCG treats naked
     functions as fixed);
@@ -155,6 +155,6 @@ racer table `0x73A1A8`, racer objects `0x73A1D0` stride `0x27E0`, progress sub-o
   `owner` at `+0x1BC`; `0x4D521C` is `g_game.sub+0xC`). The `current && current->owner == &sub` test
   inlined at `0x511F7` is `CB3Game::Is370`, so that function is probably a header inline.
 - Static widget instances (`0x3FD4F8`, `0x3FE648`, `0x3FE410`, `0x3FDD48`, `0x3FEE98`, `0x3FF304`) are
-  defined in the drivers as stand-ins; their owner TU (hud_009 or the widget TUs) is undecided.
+  defined in the drivers as stand-ins; their owner TU (hud/hudmanager or the widget TUs) is undecided.
 - Proposed `config/symbols.csv` rows: `0x51910 CB3HUDLapTimer::Update`, `0x51970 CB3HUDLapTimer::Refresh`,
   `0x503D0 CB3HUDEscapeDistance::Update` (matched), plus the callee table above as `guess`.

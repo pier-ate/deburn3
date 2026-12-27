@@ -6,7 +6,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 The sign style table (TU-local bss at 0x0054F510, three 0x20-byte entries) and the sign
 textures the reset below clears (.data 0x00460770-0x00460944, defined at the end of this file).
-q17x: they are the boost bar's textures (render/C_vt_003AB368.cpp draws with them). They had names of their own here
+q17x: they are the boost bar's textures (render/hudboostbar.cpp draws with them). They had names of their own here
 (g_signA, g_signTex, g_signMem, ..), so in our link the loader filled other objects than the ones the bar reads.
 
 `SHudSignStyle g_signStyle[3];`

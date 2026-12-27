@@ -1,11 +1,11 @@
 // Callee and global stand-ins for the three group C state machines (V02 of 0x3A9280 / 0x3A9EA0 / 0x3A98A0;
-// gamemodes_009 / 011 / 013 drivers). HAVE_V02_<name> skips one (the TU or the driver already has it).
+// gamemodes/onlinecrashtour / 011 / 013 drivers). HAVE_V02_<name> skips one (the TU or the driver already has it).
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "audio/musicplayer.h"
 #include "game/eventrequest.h"
 #include "app/racetask.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "game/racers.h"
 #include "cg1/statemachine.h"
 #include "cg1/netclock.h"

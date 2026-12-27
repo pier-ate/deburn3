@@ -12,19 +12,19 @@ everything up (shared stand-ins are included through per-TU wrapper files).
 
 | TU | Matched | Notes |
 |---|---|---|
-| `render_011` | 1/1 | `0x3B060` `IsNearZero(CVec4)`: first try |
-| `render_005` | 1/2 | `0x328F0` `Cross` matches. `0x328B0` is NONMATCHING only because it has to be a CVec4 member (see the merge items) |
-| `render_015` | 1/1 | `0x3C810` `CGraphicsManager::PushRenderTarget`, with D3D getters inlined from `d3d8ltcg.lib` |
-| `render_012` | 0/1 | `0x3BFB0` `CShapeParticlePool::CreateShape`: everything but the copy loop matches (EAX/EDX swapped) |
-| `render_017` | n/a | `0x42EC0` is the middle of a loop in render_016's function `0x42BC0`, not a function start |
-| `render_019` | 0/1 | `0x43FC0` `CSparkPool::Add`: convention (the game passes the pool on the stack and pos in EAX) |
-| `render_013` | 0/1 | `0x3C0D0` `CShapeParticlePool::AddParticle`: convention (the game passes pos in EAX; the harness puts it on the stack) |
-| `render_018` | 1/2 | `0x43280` matches. `0x43020` is 6 instructions off: rep-movsd set-up scheduled before the identity's 1.0f stores |
-| `render_024` | 1/1 | `0x48090` `TransformPoints` (2D affine, CVec2 temporaries) |
-| `render_014` | 2/2 | `0x3C2A0`/`0x3C790` begin/end draw. `0x3C390` (Draw, 1 KB) not attempted |
-| `render_004` | 3/3 | `0x323D0`, `0x324A0`, `0x32810`. `0x32020` (dome mesh) and `0x32580` (quad pass) not attempted |
-| `render_008` | 3/3 | `0x389E0`, `0x38BC0` `LengthSq`, `0x38C00` (SSE asm). `0x38200` (0x7C0 bytes) not attempted |
-| `render_020` | 2/3 | `0x44860`, `0x44A20` match. `0x44470` has the same 6-instruction miss as `0x43020`. `0x44170` (push buffer) not attempted |
+| `render/isnearzero` | 1/1 | `0x3B060` `IsNearZero(CVec4)`: first try |
+| `render/flarevertices` | 1/2 | `0x328F0` `Cross` matches. `0x328B0` is NONMATCHING only because it has to be a CVec4 member (see the merge items) |
+| `render/pushrendertarget` | 1/1 | `0x3C810` `CGraphicsManager::PushRenderTarget`, with D3D getters inlined from `d3d8ltcg.lib` |
+| `render/createshape` | 0/1 | `0x3BFB0` `CShapeParticlePool::CreateShape`: everything but the copy loop matches (EAX/EDX swapped) |
+| `render_017` | n/a | `0x42EC0` is the middle of a loop in render/glowsprites's function `0x42BC0`, not a function start |
+| `render/addspark` | 0/1 | `0x43FC0` `CSparkPool::Add`: convention (the game passes the pool on the stack and pos in EAX) |
+| `render/addshape` | 0/1 | `0x3C0D0` `CShapeParticlePool::AddParticle`: convention (the game passes pos in EAX; the harness puts it on the stack) |
+| `render/glowstates` | 1/2 | `0x43280` matches. `0x43020` is 6 instructions off: rep-movsd set-up scheduled before the identity's 1.0f stores |
+| `render/matrix2d` | 1/1 | `0x48090` `TransformPoints` (2D affine, CVec2 temporaries) |
+| `render/shapeparticles` | 2/2 | `0x3C2A0`/`0x3C790` begin/end draw. `0x3C390` (Draw, 1 KB) not attempted |
+| `render/skydome` | 3/3 | `0x323D0`, `0x324A0`, `0x32810`. `0x32020` (dome mesh) and `0x32580` (quad pass) not attempted |
+| `render/trailend` | 3/3 | `0x389E0`, `0x38BC0` `LengthSq`, `0x38C00` (SSE asm). `0x38200` (0x7C0 bytes) not attempted |
+| `render/sparkpool` | 2/3 | `0x44860`, `0x44A20` match. `0x44470` has the same 6-instruction miss as `0x43020`. `0x44170` (push buffer) not attempted |
 
 Files:
 - `src/render/render_0{04,05,08,11,12,13,14,15,17,18,19,20,24}.cpp`;
@@ -68,29 +68,29 @@ a real XDK 5849 enum (`D3DRS_*`, `D3DTSS_*`, `D3DTOP_*`, `D3DBLEND_*`), so the s
 ## Names found (proposed `config/symbols.csv` rows)
 
 ```
-0x0003B060,IsNearZero(CVec4),func,"v=eax ret al",matched,src/render/render_011.cpp,"likely CVec4 header inline (19 callers)"
-0x000328B0,CVec4::operator*=(const CVec4&),func,"this=ecx o=stack ret 4 slot=eax",matched-as-member,src/render/render_005.cpp,"free form NONMATCHING; member form matches"
-0x000328F0,Cross(CVec4),func,"a=ecx b=stack(caller pops) slot=eax",matched,src/render/render_005.cpp,
-0x00038BC0,LengthSq(CVec4),func,"v=eax ret xmm0",matched,src/render/render_008.cpp,"header inline copy"
-0x00038C00,TransformPointsSSE,func,cdecl,matched,src/render/render_008.cpp,"SSE asm; (m, dst, src, n)"
-0x000389E0,ResetEffectStates,func,,matched,src/render/render_008.cpp,
-0x0003C810,CGraphicsManager::PushRenderTarget,func,"this=edi ret 4",matched,src/render/render_015.cpp,
-0x0003BFB0,CShapeParticlePool::CreateShape,func,"this=edi shape=eax",guess,src/render/render_012.cpp,"NONMATCHING: loop regs"
-0x0003C0D0,CShapeParticlePool::AddParticle,func,"this=ecx pos=eax vel=edx spin=edi height=xmm5 ret 0xC",guess,src/render/render_013.cpp,"NONMATCHING: convention"
-0x0003C2A0,BeginShapeParticleDraw,func,,matched,src/render/render_014.cpp,
+0x0003B060,IsNearZero(CVec4),func,"v=eax ret al",matched,src/render/isnearzero.cpp,"likely CVec4 header inline (19 callers)"
+0x000328B0,CVec4::operator*=(const CVec4&),func,"this=ecx o=stack ret 4 slot=eax",matched-as-member,src/render/flarevertices.cpp,"free form NONMATCHING; member form matches"
+0x000328F0,Cross(CVec4),func,"a=ecx b=stack(caller pops) slot=eax",matched,src/render/flarevertices.cpp,
+0x00038BC0,LengthSq(CVec4),func,"v=eax ret xmm0",matched,src/render/trailend.cpp,"header inline copy"
+0x00038C00,TransformPointsSSE,func,cdecl,matched,src/render/trailend.cpp,"SSE asm; (m, dst, src, n)"
+0x000389E0,ResetEffectStates,func,,matched,src/render/trailend.cpp,
+0x0003C810,CGraphicsManager::PushRenderTarget,func,"this=edi ret 4",matched,src/render/pushrendertarget.cpp,
+0x0003BFB0,CShapeParticlePool::CreateShape,func,"this=edi shape=eax",guess,src/render/createshape.cpp,"NONMATCHING: loop regs"
+0x0003C0D0,CShapeParticlePool::AddParticle,func,"this=ecx pos=eax vel=edx spin=edi height=xmm5 ret 0xC",guess,src/render/addshape.cpp,"NONMATCHING: convention"
+0x0003C2A0,BeginShapeParticleDraw,func,,matched,src/render/shapeparticles.cpp,
 0x0003C390,CShapeParticlePool::Draw,func,"this=edi time=stack",likely,disasm,
-0x0003C790,EndShapeParticleDraw,func,,matched,src/render/render_014.cpp,
-0x00043020,BeginShapeParticles,func,,guess,src/render/render_018.cpp,"NONMATCHING: 6 insns scheduling"
-0x00043280,EndShapeParticles,func,,matched,src/render/render_018.cpp,
-0x00043FC0,CSparkPool::Add,func,"this=stack pos=eax vel=edi height=xmm5 ret 8",guess,src/render/render_019.cpp,"NONMATCHING: convention"
+0x0003C790,EndShapeParticleDraw,func,,matched,src/render/shapeparticles.cpp,
+0x00043020,BeginShapeParticles,func,,guess,src/render/glowstates.cpp,"NONMATCHING: 6 insns scheduling"
+0x00043280,EndShapeParticles,func,,matched,src/render/glowstates.cpp,
+0x00043FC0,CSparkPool::Add,func,"this=stack pos=eax vel=edi height=xmm5 ret 8",guess,src/render/addspark.cpp,"NONMATCHING: convention"
 0x00044170,DrawSparkList,func,"pool=ebx",likely,disasm,"push-buffer writer"
-0x00044470,BeginSparks,func,,guess,src/render/render_020.cpp,"NONMATCHING: 6 insns scheduling"
-0x00044860,DrawSparks,func,cdecl,matched,src/render/render_020.cpp,
-0x00044A20,EndSparks,func,,matched,src/render/render_020.cpp,
-0x000323D0,BeginEffectPass,func,,matched,src/render/render_004.cpp,
-0x000324A0,EndEffectPass,func,,matched,src/render/render_004.cpp,
-0x00032810,PushEffectTarget,func,,matched,src/render/render_004.cpp,
-0x00048090,TransformPoints(CVec2),func,"dst,src=stack(caller pops) n=ecx m=eax",matched,src/render/render_024.cpp,
+0x00044470,BeginSparks,func,,guess,src/render/sparkpool.cpp,"NONMATCHING: 6 insns scheduling"
+0x00044860,DrawSparks,func,cdecl,matched,src/render/sparkpool.cpp,
+0x00044A20,EndSparks,func,,matched,src/render/sparkpool.cpp,
+0x000323D0,BeginEffectPass,func,,matched,src/render/skydome.cpp,
+0x000324A0,EndEffectPass,func,,matched,src/render/skydome.cpp,
+0x00032810,PushEffectTarget,func,,matched,src/render/skydome.cpp,
+0x00048090,TransformPoints(CVec2),func,"dst,src=stack(caller pops) n=ecx m=eax",matched,src/render/matrix2d.cpp,
 0x001DBB70,RwV3dLength,func,cdecl,likely,disasm,"RW API name; sqrtss, result on x87"
 0x001DABA0,RwXbSetVertexShader,func,cdecl,guess,disasm,"cached; current at 0x41AAB8; RW name unknown"
 0x001DABD0,RwXbSetPixelShader,func,cdecl,guess,disasm,"cached; current at 0x41AABC"
@@ -184,9 +184,9 @@ a real XDK 5849 enum (`D3DRS_*`, `D3DTSS_*`, `D3DTOP_*`, `D3DBLEND_*`), so the s
 - **`include/render/sparkpool.h` and `shapeparticles.h`** belong with whichever TU owns the
   emitters (`0x17E970`, `0x182F63`, `0x1838E4`), which looks like an effects/debris module.
 - **`config/tu_split.csv`:**
-  - `render_017` (`0x42EC0`) should be merged into render_016, and `0x42EC0` removed from
+  - `render_017` (`0x42EC0`) should be merged into render/glowsprites, and `0x42EC0` removed from
     `config/function_starts_vtable_agent.csv`.
-  - `render_008`'s last two functions (`0x38BC0` and `0x38C00`) are shared helpers after the
+  - `render/trailend`'s last two functions (`0x38BC0` and `0x38C00`) are shared helpers after the
     module's own code. They may start a new TU.
 - **Header constants:** every file still carries a `TODO(merge)` line for its H-header includes.
 

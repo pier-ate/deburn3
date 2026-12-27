@@ -17,7 +17,7 @@ this = damage+0x300; 0x18DDB6 does the same with damage = frame+0x90, effects = 
     +0x0CC0 -> SCarDefinition      (matrix at +0, part model at +0x40)
                  +0x40 -> SCarPartModel (part count, part rest data, glow/steam/fire point lists)
     +0x0CC4 -> SCarDamage          (per-part pose matrices, state bytes, timers)
-                 +0x300  SCarPartFx (embedded; the `this` of every physics_002 method:
+                 +0x300  SCarPartFx (embedded; the `this` of every physics/partdamage method:
                                      CPartFx/CPartDyn/CPartFxEnd/CPartBoxProbe/CPartProbe/CPartEffects)
                          +0x10 -> the definition, +0x14 -> the damage block itself, +0x18 -> the part model
     +0x0820  SCarWheel[4]          (0xC0 each; most loops start at +0x870 = &wheel[0].radius)

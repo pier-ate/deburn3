@@ -16,13 +16,13 @@ class T(unittest.TestCase):
     def test_func_name(self):
         self.assertEqual(dp.func_name("bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)"),
                          "CB3HUDCrashStyle::Init")
-        # __declspec(noinline) once gave the name `__declspec` (ai_016 0x175930)
+        # __declspec(noinline) once gave the name `__declspec` (ai/aiplanner 0x175930)
         self.assertEqual(dp.func_name("extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short n)"),
                          "CRoadSeg::Distance")
         self.assertEqual(dp.func_name("#pragma optimize(\"\", on)\nstatic void Foo(void)"), "Foo")
 
     def test_splice_finds_definition_not_call(self):
-        # a body calling Base::Init( must not be taken for the definition (hud_001 0x4F020: 0/8 spliced)
+        # a body calling Base::Init( must not be taken for the definition (hud/crashstyle 0x4F020: 0/8 spliced)
         v = "bool C::Init(int a)\n{\n  B::Init(a);\n  return true;\n}\n"
         body, why = dp.splice(v, "C::Init")
         self.assertIsNone(why)
@@ -67,7 +67,7 @@ class T(unittest.TestCase):
 
     @unittest.skipUnless(dp.dp_dir(), "decomp-permuter not installed")
     def test_generator_ui64_literal(self):
-        # esc565/esc566: a 64-bit `0x...ui64` literal in the body (gamemodes_007 SetState(0x94413EA3518C496Cui64, 0))
+        # esc565/esc566: a 64-bit `0x...ui64` literal in the body (gamemodes/crashmode SetState(0x94413EA3518C496Cui64, 0))
         g = dp.Generator(dp.dp_dir())
         try:
             vs, err = g.batch({"header": "struct S { int a; };\nvoid Set(unsigned __int64 k, int n);",

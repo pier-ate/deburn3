@@ -51,7 +51,7 @@ const float krWorldTimeValue40 = 0.4f;                                  // no re
 #include "debug/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "gamemodes/modec.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 #include "cg1/wstring.h"
 #include "core/textbank.h"
@@ -160,7 +160,7 @@ static __forceinline CVec2 RaceMsgScreenScale()
     return r;
 }
 
-// The head of a CHudSprite handed to its draw callback (as SPromptQuad in C_vt_003ABF04.cpp).
+// The head of a CHudSprite handed to its draw callback (as SPromptQuad in boardinput.cpp).
 struct SRaceMsgQuad
 {
     CVec2 pos;

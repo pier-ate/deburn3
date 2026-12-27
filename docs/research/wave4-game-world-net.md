@@ -7,7 +7,7 @@ evidence only; nothing here is claimed byte-identical.
 
 | va | size | status | attempts | note |
 |---|---|---|---|---|
-| 0x00159060 | 476 | NONMATCHING | 7 | audio emitter placement (camera_007); voice homed in EBX, dead default stores removed |
+| 0x00159060 | 476 | NONMATCHING | 7 | audio emitter placement (audio/engineemitter); voice homed in EBX, dead default stores removed |
 | 0x0019FF80 | 26 | MATCH | 1 | CTrafficCar::UpdateFrame |
 | 0x001A0940 | 164 | NONMATCHING | 6 | CTrafficCar::Reset; flags byte is load/and/store in BL, not one RMW |
 | 0x001A06F0 | 86 | MATCH | 2 | CTrafficCar::Unlink (`this` on stack; reads `g_trafficNet->numLights`) |
@@ -33,7 +33,7 @@ evidence only; nothing here is claimed byte-identical.
 | 0x000FD760 | 206 | MATCH | 1 | ParseLobbyAddress (open-coded copy loop, sscanf) |
 | 0x000FDB40 | 88 | NONMATCHING | 5 | HandleHello; session in EAX vs ESI |
 | 0x000FE230 | 131 | MATCH | 4 | HandleStamp (in-loop `return`, `!(i < n)`) |
-| 0x000FE2C0 | 87 | MATCH | 1 | HandleBlocks (tail-calls the real net_006 Receive) |
+| 0x000FE2C0 | 87 | MATCH | 1 | HandleBlocks (tail-calls the real net/netmsgblocks Receive) |
 | 0x000FE520 | 99 | NONMATCHING | 1 | ResetSlots; identical instructions, loop pointer anchored at +0x16 vs +0x14 |
 | 0x000FE590 | 47 | MATCH | 1 | CNetSession::FindSlot |
 | 0x000FE6F0 | 102 | NONMATCHING | 4 | IsClockStable; float register roles |
@@ -57,7 +57,7 @@ Totals: 20 MATCH of 35 attempted. Everything else in the assigned TUs was not st
 - **Bool results**: `return a == b;` gave `sub/neg/sbb/inc`; `if (a == b) return true; return false;` gave
   `cmp; sete al` (0xFD660, 0xFCD00).
 - **Callbacks with stack arguments need an address-taken use in the driver** (volatile function-pointer table);
-  otherwise the harness gives them register conventions (net_013).
+  otherwise the harness gives them register conventions (net/snapshothandlers).
 - **A pointer parameter that is only passed on to an ESI-this callee gets ESI**; `CONV_STACK(p)` restores the
   original's stack parameter (0xFD720).
 - **Bitfield flags do not reproduce `and byte ptr [m],imm`**; plain `m_flags &= ~8` does.
@@ -73,7 +73,7 @@ Totals: 20 MATCH of 35 attempted. Everything else in the assigned TUs was not st
   records linked through `behind` (+0x44); FreeRoute pushes, AdvanceRouteCursor pops.
 - `g_trafficNet` (0x6137E0) is the big traffic manager object: `[0]` points to level data (`+0x38` = number of
   lights), the lights are at +0x117CC (= 0x624FAC), `g_trafficRandom` is its `+0x36348`.
-- 0x159060 (camera_007) is positional-sound code, like the rest of 0x159060-0x159240.
+- 0x159060 (audio/engineemitter) is positional-sound code, like the rest of 0x159060-0x159240.
 - CNetPlayer (0x4DB0 bytes) holds message slots at +0xCD0 (tick, type 0xF) and +0xD2C (two grids); 0x1020A0
   (C_vt_003AC6E8) is a CNetPlayer method.
 - 0xFE520 / 0xFE590 work on eight 0x50-byte lobby slots at session+0x30800 (count at +0x30A80).
@@ -89,22 +89,22 @@ Totals: 20 MATCH of 35 attempted. Everything else in the assigned TUs was not st
    file; writes can fail transiently with PermissionError, retry.
 4. New headers: `include/camera/emitterspec.h` (duplicates `audio/engineaudio.h`'s CEngineAudioSource: merge),
    `include/world/trafficnet.h`, `include/world/environment.h`.
-5. `harness/net/net_013.recv.cpp` includes the real `src/net/net_006.cpp` as the Receive target.
+5. `harness/net/snapshothandlers.recv.cpp` includes the real `src/net/netmsgblocks.cpp` as the Receive target.
 6. CLobbyClient slot 19 (`Vfn19`; 0xFD6B0 calls it with four ints and a callback) needs a signature before
    0xFD6B0 can be written.
 
 ## Deferred (>= 0x600 bytes, not attempted)
 
 camera: 0x15A030, 0x15A970, 0x15C130, 0x15E550, 0x15F5E0, 0x160B90, 0x160080, 0x162440; online: 0xB4B10;
-game_010: 0x5AC20, 0x5B670, 0x5BAE0, 0x5C380, 0x5CA10, 0x5DFD0; net: 0xFCE80, 0x103950, 0x103150;
-world_001: 0x18A170, 0x18AB50; world_008: 0x19B890; trafficmodels: 0x1A4710, 0x19F560, 0x1A13F0, 0x1A20F0,
+hud/stylisedtext2d: 0x5AC20, 0x5B670, 0x5BAE0, 0x5C380, 0x5CA10, 0x5DFD0; net: 0xFCE80, 0x103950, 0x103150;
+world/vehiclefire: 0x18A170, 0x18AB50; world/trafficjunction: 0x19B890; trafficmodels: 0x1A4710, 0x19F560, 0x1A13F0, 0x1A20F0,
 0x1A2B20, 0x1A6070, 0x1A3470, 0x19EBA0, 0x19FFA0, 0x1A0B70.
 
 ## Not started
 
-camera_007 remainder, net_001, world_002, world_004, world_010, trackbloom, C_vt_003A9384, C_vt_003ABE64,
-statkeys, game_010 (all), online_002/003, C_vt_003AA0C4, players, C_vt_003A93BC/93D0, cameratuning,
-C_vt_003AC6E8, most of trafficmodels, world_008, most of environment, net_013 0xFDBA0/0xFDE90, the rest of net_014.
+audio/engineemitter remainder, render/metersprite, world/firesparks, world/modellight, world_010, trackbloom, C_vt_003A9384, C_vt_003ABE64,
+statkeys, hud/stylisedtext2d (all), online_002/003, C_vt_003AA0C4, players, C_vt_003A93BC/93D0, cameratuning,
+C_vt_003AC6E8, most of trafficmodels, world/trafficjunction, most of environment, net/snapshothandlers 0xFDBA0/0xFDE90, the rest of net/sessionslots.
 
 ## Proposed symbols.csv rows
 
@@ -124,11 +124,11 @@ C_vt_003AC6E8, most of trafficmodels, world_008, most of environment, net_013 0x
 0x000FD660,CNetSession::IsGameOwner,func,"this=esi",matched,src/net/netsession.cpp,
 0x000FD720,NotifyLobbyEvent,func,"cdecl value session=stack",matched,src/net/netsession.cpp,
 0x000FD760,CNetSession::ParseLobbyAddress,func,"this=stack ret 4",matched,src/net/netsession.cpp,
-0x000FE230,HandleStamp,func,cdecl,matched,src/net/net_013.cpp,
-0x000FE2C0,HandleBlocks,func,cdecl,matched,src/net/net_013.cpp,
-0x000FE590,CNetSession::FindSlot,func,"this=esi id=edi",matched,src/net/net_014.cpp,
-0x000FE760,LobbyEventTextId,func,"kind=eax",matched,src/net/net_014.cpp,
-0x000FECE0,LobbyErrorTextId,func,"code=eax",matched,src/net/net_014.cpp,
-0x000FED70,IsReliableMsgType,func,cdecl,matched,src/net/net_014.cpp,
+0x000FE230,HandleStamp,func,cdecl,matched,src/net/snapshothandlers.cpp,
+0x000FE2C0,HandleBlocks,func,cdecl,matched,src/net/snapshothandlers.cpp,
+0x000FE590,CNetSession::FindSlot,func,"this=esi id=edi",matched,src/net/sessionslots.cpp,
+0x000FE760,LobbyEventTextId,func,"kind=eax",matched,src/net/sessionslots.cpp,
+0x000FECE0,LobbyErrorTextId,func,"code=eax",matched,src/net/sessionslots.cpp,
+0x000FED70,IsReliableMsgType,func,cdecl,matched,src/net/sessionslots.cpp,
 0x00188880,CEnvironment::FixupPointers,func,"this=esi",matched,src/world/environment.cpp,
 ```

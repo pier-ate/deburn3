@@ -1,4 +1,4 @@
-// Stand-in for CPackedTable::Fixup (0x1BEEF0, this=EAX; real body in src/cg1/online/online_010.cpp): the game calls
+// Stand-in for CPackedTable::Fixup (0x1BEEF0, this=EAX; real body in src/cg1/math/spheretree.cpp): the game calls
 // it for the first resource image in Construct (0x3C8A0), so the call needs the real convention.
 #include "cg1/spheretree.h"
 

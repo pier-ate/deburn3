@@ -18,18 +18,18 @@ extern const float g_k3B03EC;    // 0x003B03EC
 #include "common/pin.h"
 #include "core/conv.h"
 #include "core/valuedb.h"
-#include "camera/C_vt_003A93BC.h"
+#include "camera/pathcamera.h"
 #include "common/align.h"
 #include "vehicle/vehiclesim.h"
 #include "game/raceobj.h"
 #include "ai/aiavoidance.h"
 #include "ai/airoad.h"
-#include "camera/C_vt_003A94FC.h"
+#include "camera/orbitcamera.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
 #include "game/racers.h"
-#include "camera/C_vt_003A9C28.h"
-#include "camera/C_vt_003A9AB8.h"
+#include "camera/mountcamera.h"
+#include "camera/roadsidecamera.h"
 #include "race/flowrecord.h"
 #include "world/trafficnet.h"
 #include "traffic/trafficcar.h"
@@ -180,7 +180,7 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
-    // the matched body of src/ai/ai_016.cpp (mvploop86: the callee-saved v/out homes need this shape)
+    // the matched body of src/ai/aiplanner.cpp (mvploop86: the callee-saved v/out homes need this shape)
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
         __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v,
@@ -237,7 +237,7 @@ bool CB3Game::IsShowingReplay()
     return false;
 }
 
-// 0x1754B0 AILaneOffset: lane=EDI, seg=ESI, pos on the stack (ret 4), result in XMM0 (real one: src/ai/ai_016.cpp).
+// 0x1754B0 AILaneOffset: lane=EDI, seg=ESI, pos on the stack (ret 4), result in XMM0 (real one: src/ai/aiplanner.cpp).
 float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4 *pos)
 {
     CONV_STACK(pos);
@@ -313,7 +313,7 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
     return (CKeyHandle *)ctx;
 }
 PIN_FUNC(KeyLookup);
-// 0x174610 / 0x174680 (ai/C_vt_003B1204.road.cpp), called from the V02 shot (0x15F5E0): v=ECX, i=EAX, out on the stack.
+// 0x174610 / 0x174680 (ai/b3aicar.road.cpp), called from the V02 shot (0x15F5E0): v=ECX, i=EAX, out on the stack.
 bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
@@ -328,8 +328,8 @@ bool CAILaneView::Right1(unsigned short i, CVec4 *out)
     g_fp();
     return true;
 }
-// 0x174580 (ai_016): i=EAX, v=ESI, out=EDI, caller-pop.
-// esc362: the matched body of src/ai/ai_016.cpp (the sum + g_fp() form had i=EAX v=EDX out on the stack).
+// 0x174580 (ai/aiplanner): i=EAX, v=ESI, out=EDI, caller-pop.
+// esc362: the matched body of src/ai/aiplanner.cpp (the sum + g_fp() form had i=EAX v=EDX out on the stack).
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
@@ -351,13 +351,13 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
     out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
     return true;
 }
-// 0x1752A0 (ai_016): seg=EAX, node=DX, four stack args, ret 0x10. f22a: the matched body of src/ai/ai_016.cpp
+// 0x1752A0 (ai/aiplanner): seg=EAX, node=DX, four stack args, ret 0x10. f22a: the matched body of src/ai/aiplanner.cpp
 // (the MVP copy in src/camera/cameratuning.cpp is gone).
 void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode,
                         bool fwd)
 {
     unsigned short next = node;
-    unsigned short *cursor = &next;     // h10a: as in src/ai/ai_016.cpp: the callers do not keep memory loads across it
+    unsigned short *cursor = &next;     // h10a: as in src/ai/aiplanner.cpp: the callers do not keep memory loads across it
     if (seg->m_track->m_nodes[next].m_seg[link] == 0xFF) {
         *outSeg = seg->m_id;
         *outNode = node;
@@ -381,8 +381,8 @@ void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned c
     *outNode = next;
     *outSeg = id;
 }
-// 0x175360 (ai_016): this=EAX, node=ECX, link on the stack; ret 4. esc362: the matched body of
-// src/ai/ai_016.cpp.
+// 0x175360 (ai/aiplanner): this=EAX, node=ECX, link on the stack; ret 4. esc362: the matched body of
+// src/ai/aiplanner.cpp.
 CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
 {
     unsigned char id = m_id;

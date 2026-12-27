@@ -9,7 +9,7 @@
    "type": "unsigned int"
   }
  ],
- "src/ai/ai_014.cpp": [
+ "src/ai/aiavoidance.cpp": [
   {
    "cast": "int",
    "col": 42,
@@ -32,7 +32,7 @@
    "type": "unsigned char"
   }
  ],
- "src/ai/ai_016.cpp": [
+ "src/ai/aiplanner.cpp": [
   {
    "cast": "long long",
    "col": 50,
@@ -76,7 +76,7 @@
    "type": "unsigned int"
   }
  ],
- "src/audio/C_vt_003AD174.cpp": [
+ "src/audio/soundmgrpause.cpp": [
   {
    "cast": "int",
    "col": 34,
@@ -85,7 +85,7 @@
    "type": "unsigned char"
   }
  ],
- "src/audio/audio_003.cpp": [
+ "src/audio/enginedecel.cpp": [
   {
    "cast": "long long",
    "col": 26,
@@ -184,7 +184,7 @@
    "type": "unsigned short"
   }
  ],
- "src/cg1/render2d/render2d_006.cpp": [
+ "src/cg1/render2d/batch2d.cpp": [
   {
    "cast": "long long",
    "col": 38,
@@ -242,7 +242,7 @@
    "type": "unsigned int"
   }
  ],
- "src/frontend/online/C_vt_003ABFA4.cpp": [
+ "src/frontend/online/newsandterms.cpp": [
   {
    "cast": "int",
    "col": 48,
@@ -281,7 +281,7 @@
    "type": "unsigned short"
   }
  ],
- "src/frontend/render/render_004.cpp": [
+ "src/frontend/render/textsprites.cpp": [
   {
    "cast": "int",
    "col": 35,
@@ -325,7 +325,7 @@
    "type": "unsigned char"
   }
  ],
- "src/frontend/widgets/C_vt_003AB478.cpp": [
+ "src/frontend/widgets/rewardtext.cpp": [
   {
    "cast": "int",
    "col": 67,
@@ -334,7 +334,7 @@
    "type": "unsigned char"
   }
  ],
- "src/frontend/widgets/C_vt_003AB530.cpp": [
+ "src/frontend/widgets/globe.cpp": [
   {
    "cast": "int",
    "col": 34,
@@ -350,7 +350,7 @@
    "type": "unsigned char"
   }
  ],
- "src/frontend/widgets/C_vt_003AB538.cpp": [
+ "src/frontend/widgets/messagebox.cpp": [
   {
    "cast": "long long",
    "col": 34,
@@ -359,7 +359,7 @@
    "type": "unsigned int"
   }
  ],
- "src/frontend/widgets/widgets_001.cpp": [
+ "src/frontend/widgets/gradientbar.cpp": [
   {
    "cast": "int",
    "col": 37,
@@ -417,7 +417,7 @@
    "type": "unsigned char"
   }
  ],
- "src/hud/hud_004.cpp": [
+ "src/hud/escapedistance.cpp": [
   {
    "cast": "long long",
    "col": 39,
@@ -426,7 +426,7 @@
    "type": "unsigned int"
   }
  ],
- "src/hud/hud_013.cpp": [
+ "src/hud/scorelist.cpp": [
   {
    "cast": "long long",
    "col": 46,
@@ -435,7 +435,7 @@
    "type": "unsigned int"
   }
  ],
- "src/net/C_vt_003AC6E8.cpp": [
+ "src/net/networkplayer.cpp": [
   {
    "cast": "int",
    "col": 27,
@@ -488,7 +488,7 @@
    "type": "unsigned char"
   }
  ],
- "src/render/render_006.cpp": [
+ "src/render/lensflare.cpp": [
   {
    "cast": "long long",
    "col": 36,
@@ -518,7 +518,7 @@
    "type": "unsigned int"
   }
  ],
- "src/render/render_016.cpp": [
+ "src/render/glowsprites.cpp": [
   {
    "cast": "long long",
    "col": 42,
@@ -566,7 +566,7 @@
    "type": "unsigned int"
   }
  ],
- "src/vehicle/vehicle_013.cpp": [
+ "src/vehicle/carcontrols.cpp": [
   {
    "cast": "int",
    "col": 34,
@@ -598,7 +598,7 @@
    "type": "unsigned int"
   }
  ],
- "src/world/world_013.cpp": [
+ "src/world/trafficcars.cpp": [
   {
    "cast": "int",
    "col": 65,

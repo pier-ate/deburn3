@@ -90,7 +90,7 @@ class TestText(unittest.TestCase):
     def test_file_name(self):
         self.assertEqual(S.file_name("D:/x/rep_x__core__objdata.obj"), "core/objdata")
         self.assertEqual(S.file_name("cg1__string__unicode.obj"), "cg1/string/unicode")
-        self.assertEqual(S.file_name("rep_x__audio__audio_015.obj"), "audio/audio_015")
+        self.assertEqual(S.file_name("rep_x__audio__trackaudio.obj"), "audio/trackaudio")
         self.assertEqual(S.file_name("d3d8.lib:shader.obj"), "shader")
 
 

@@ -1,5 +1,5 @@
 // esc416: the real bodies of CRaceClock::Update 0x1B5AC0 and CRaceClock::ApplyRate 0x1B5B60 (MATCH in
-// src/cg1/timer/timer_001.cpp; keep in step). Update calls only ApplyRate; the game's write set is
+// src/cg1/timer/raceclock.cpp; keep in step). Update calls only ApplyRate; the game's write set is
 // xmm0,xmm1,xmm2,eax,edx (no ECX): its callers keep `this`/a pointer in ECX across it (xmmclobber --gp MORE!:
 // 0x15F10), which an opaque g_fp() stand-in forbids. The including TU defines g_frameCount and g_frameStep.
 #pragma once

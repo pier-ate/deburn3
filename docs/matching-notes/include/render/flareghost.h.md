@@ -4,5 +4,5 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-The lens flare's ghosts (q37x: from render_006.cpp, whose DrawFlare reads the table; the table itself lies among the constants of row 65,
-src/render/render_r065.cpp).
+The lens flare's ghosts (q37x: from lensflare.cpp, whose DrawFlare reads the table; the table itself lies among the constants of row 65,
+src/render/flareghosts.cpp).

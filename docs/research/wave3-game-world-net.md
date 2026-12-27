@@ -9,7 +9,7 @@ functions first, large SSE or unresolved-callee functions last. Several TUs were
 `python tools/progress.py` after the work: 642 / 825 attempted (the baseline run at the start
 was 309 / 396, but other wave-3 agents were landing work at the same time). No previously
 matching function in any file was lost.
-- The before/after diff first flagged `cg1/fs/savedevice`, `online_006` and `online_007`.
+- The before/after diff first flagged `cg1/fs/savedevice`, `online/lobbyservices` and `online_007`.
 - Re-running them on their own gives the same or better counts (savedevice 10/12, with
   0x1B4CF0 matching; online_007 12/12).
 - So those flags were concurrent-build noise. None of the headers they include was touched.
@@ -18,16 +18,16 @@ matching function in any file was lost.
 |---|---|---|
 | game/savegame | **12/14** | CSaveGame (0x420C88): three 0xEA00 save slots, checksum and XCalculateSignature; save-flow entry points |
 | game/eventrecords | **4/5** (+6 large not attempted) | CEventRequest::Start, IsTeamEvent, FindEvent, SetupTracker. The mode handlers 0x5EC40-0x5FD30 (0.5-1.1 KB each) are stand-ins |
-| game/game_010 | not started | 2D draw-list builders, 16 KB of SSE. 0x5AA60 has 34 callers and is the same sprite-setup family as net_002/004 |
+| hud/stylisedtext2d | not started | 2D draw-list builders, 16 KB of SSE. 0x5AA60 has 34 callers and is the same sprite-setup family as render/panelsprite/004 |
 | world/worldstream | **15/18** | streamed-block pool and streamers. Not attempted: 0x19CF20, 0x19D100, 0x19D400, 0x19D7F0 (SSE), 0x19D870, 0x19D990 |
 | world/pickups | **3/3** (+2 not attempted) | CB3GameData::Shutdown/Configure/IsIdle. 0x18B250 (2.5 KB) and 0x18BC90 remain |
-| profile/profile_001 | **8/9** (of 48) | small accessors only. 0x1AF30 and 0x1AF40 (FloorF) are header-inline copies |
-| profile/profile_002 | **6/6** (of 19) | leaderboard walkers, including MergeRecords 0x1F6F0 |
-| net/net_002 | **1/1** (of 3) | a front-end sprite set-up, not net code |
-| net/net_004 | **1/1** (of 2) | same |
-| net/net_005 | 0/1 (of 2) | 3 diff lines: load order |
-| camera/C_vt_003AA118 | **3/3** (of 5) | the player flow's I04 blend object |
-| world_010/002/004/009/008, trackbloom, world_001, net_001, netsession, online/*, camera_007/008, C_vt_003A9384, vehicle_007/008/009 | not started | |
+| profile/profile | **8/9** (of 48) | small accessors only. 0x1AF30 and 0x1AF40 (FloorF) are header-inline copies |
+| profile/records | **6/6** (of 19) | leaderboard walkers, including MergeRecords 0x1F6F0 |
+| frontend/render/panelsprite | **1/1** (of 3) | a front-end sprite set-up, not net code |
+| frontend/render/panelexsprite | **1/1** (of 2) | same |
+| frontend/render/barsprite | 0/1 (of 2) | 3 diff lines: load order |
+| camera/camerashake | **3/3** (of 5) | the player flow's I04 blend object |
+| world_010/002/004/009/008, trackbloom, world/vehiclefire, render/metersprite, netsession, online/*, audio/engineemitter/008, C_vt_003A9384, vehicle/trackdebugdraw/008/009 | not started | |
 
 Totals: **53 functions matched out of 61 attempted.**
 
@@ -142,44 +142,44 @@ Totals: **53 functions matched out of 61 attempted.**
 0x0018BD60,CB3GameData::Shutdown,func,this=EAX,matched,src/world/pickups.cpp,
 0x0018BED0,CB3GameData::Configure,func,"this=EAX kind=ECX value=EDX flag stack ret 4",matched,src/world/pickups.cpp,
 0x0018BF50,CB3GameData::IsIdle,func,this=EAX,matched,src/world/pickups.cpp,
-0x0001BA90,SelectedTrackA,func,,matched,src/profile/profile_001.cpp,
-0x0001BAB0,CarAOf,func,record=EAX,matched,src/profile/profile_001.cpp,
-0x0001BB80,SelectedTrackB,func,,matched,src/profile/profile_001.cpp,
-0x0001BBA0,CarBOf,func,record=EAX,matched,src/profile/profile_001.cpp,
-0x0001BC90,MarkGoals,func,"record=ESI mask=EDX",matched,src/profile/profile_001.cpp,
-0x0001BCC0,IsTrackOpen,func,"CgsID on stack ret 8",matched,src/profile/profile_001.cpp,
-0x0001BD10,ProfileCar,func,,matched,src/profile/profile_001.cpp,
-0x0001CE70,UpdateUnlockedCars,func,record=EDI,matched,src/profile/profile_001.cpp,
-0x0001D490,UpdateGoals,func,record=EDX,likely,src/profile/profile_001.cpp,NONMATCHING
+0x0001BA90,SelectedTrackA,func,,matched,src/profile/profile.cpp,
+0x0001BAB0,CarAOf,func,record=EAX,matched,src/profile/profile.cpp,
+0x0001BB80,SelectedTrackB,func,,matched,src/profile/profile.cpp,
+0x0001BBA0,CarBOf,func,record=EAX,matched,src/profile/profile.cpp,
+0x0001BC90,MarkGoals,func,"record=ESI mask=EDX",matched,src/profile/profile.cpp,
+0x0001BCC0,IsTrackOpen,func,"CgsID on stack ret 8",matched,src/profile/profile.cpp,
+0x0001BD10,ProfileCar,func,,matched,src/profile/profile.cpp,
+0x0001CE70,UpdateUnlockedCars,func,record=EDI,matched,src/profile/profile.cpp,
+0x0001D490,UpdateGoals,func,record=EDX,likely,src/profile/profile.cpp,NONMATCHING
 0x0001B5C0,ResetProfile,func,record=EBX,guess,,"returns AL=1"
 0x0001BD50,SProfileRecord::Stamp,func,this=ESI,guess,,
 0x0001BE60,ApplyProfile,func,record=EAX,guess,,
-0x0001EB00,HasResultFor,func,"table=ECX player=EDX",matched,src/profile/profile_002.cpp,
-0x0001EE50,ResetRecords,func,records=ESI,matched,src/profile/profile_002.cpp,
-0x0001EF80,TrackRecords,func,"stdcall",matched,src/profile/profile_002.cpp,
-0x0001EFB0,EventRecords,func,"stdcall",matched,src/profile/profile_002.cpp,
-0x0001F680,ClearRecordPlayers,func,records=EAX,matched,src/profile/profile_002.cpp,
-0x0001F6F0,MergeRecords,func,"stdcall (saved, live)",matched,src/profile/profile_002.cpp,
-0x000FA780,CFeSpriteSetup::SetupPanel,func,"this stack size=ECX pivot=EDX anchor=ESI ret 4",matched,src/net/net_002.cpp,
-0x000FAD30,CFeSpriteSetup::SetupPanelEx,func,"as SetupPanel, ret 0xC",matched,src/net/net_004.cpp,
-0x000FB810,CFeSpriteSetup::SetupBar,func,"width=XMM1 pivot=ECX anchor=EDX ret 0x10",likely,src/net/net_005.cpp,NONMATCHING
-0x0015B670,C_vt_003AA118::Reset,func,slot 0,matched,src/camera/C_vt_003AA118.cpp,
-0x0015B690,C_vt_003AA118::Start,func,"this=EAX mode=ECX a=EDX",matched,src/camera/C_vt_003AA118.cpp,
-0x0015B6D0,C_vt_003AA118::Begin,func,"slot 2 ret 4",matched,src/camera/C_vt_003AA118.cpp,
+0x0001EB00,HasResultFor,func,"table=ECX player=EDX",matched,src/profile/records.cpp,
+0x0001EE50,ResetRecords,func,records=ESI,matched,src/profile/records.cpp,
+0x0001EF80,TrackRecords,func,"stdcall",matched,src/profile/records.cpp,
+0x0001EFB0,EventRecords,func,"stdcall",matched,src/profile/records.cpp,
+0x0001F680,ClearRecordPlayers,func,records=EAX,matched,src/profile/records.cpp,
+0x0001F6F0,MergeRecords,func,"stdcall (saved, live)",matched,src/profile/records.cpp,
+0x000FA780,CFeSpriteSetup::SetupPanel,func,"this stack size=ECX pivot=EDX anchor=ESI ret 4",matched,src/frontend/render/panelsprite.cpp,
+0x000FAD30,CFeSpriteSetup::SetupPanelEx,func,"as SetupPanel, ret 0xC",matched,src/frontend/render/panelexsprite.cpp,
+0x000FB810,CFeSpriteSetup::SetupBar,func,"width=XMM1 pivot=ECX anchor=EDX ret 0x10",likely,src/frontend/render/barsprite.cpp,NONMATCHING
+0x0015B670,C_vt_003AA118::Reset,func,slot 0,matched,src/camera/camerashake.cpp,
+0x0015B690,C_vt_003AA118::Start,func,"this=EAX mode=ECX a=EDX",matched,src/camera/camerashake.cpp,
+0x0015B6D0,C_vt_003AA118::Begin,func,"slot 2 ret 4",matched,src/camera/camerashake.cpp,
 ```
 
 ## Split corrections
 
-- **net_001, net_002, net_004 and net_005 (0xFA4E0-0xFBCE0) are front-end 2D sprite code, not
+- **render/metersprite, render/panelsprite, render/panelexsprite and render/barsprite (0xFA4E0-0xFBCE0) are front-end 2D sprite code, not
   networking.** Each pairs a set-up function with its draw callback (+0x3C), like
   render_010's `SetupText`/`DrawFeTextSprite`. They belong under `frontend/render`.
-- **game_010 belongs to the same family:** 0x5AA60 is a text sprite set-up with three draw
+- **hud/stylisedtext2d belongs to the same family:** 0x5AA60 is a text sprite set-up with three draw
   callbacks (0x5AC20, 0x5B670, 0x5C380).
 - **0x19D450 is not a function.** Ghidra split 0x19D400 (0x309 bytes) in the middle.
-- **0x1AF30 and 0x1AF40 at the head of profile_001 are header-inline copies.** 0x1AF40 is
+- **0x1AF30 and 0x1AF40 at the head of profile/profile are header-inline copies.** 0x1AF40 is
   `FloorF`. The worldstream range also holds a second object: 0x19D870 and 0x19D990 work on
   `CStreamPool`, which the split may want as its own TU.
-- **The `camera/C_vt_003AA118` and `C_vt_003A9384` objects are CPlayerFlow members** (the I04
+- **The `camera/camerashake` and `C_vt_003A9384` objects are CPlayerFlow members** (the I04
   5-slot objects at +0x500/+0x520 and +0xAB0), not camera code.
 
 ## Merge items
@@ -195,7 +195,7 @@ Totals: **53 functions matched out of 61 attempted.**
    | `SProfileRecord` | `racestats.h`'s `CGoalSet` (`goalCounts` = `values`, +0x344) |
    | `g_goalSet` | the live profile record (0x44CFBC) |
    | `g_options` | `g_game+0x7000` (raceobj.h's `padSwitch` at +0x702C lies inside it) |
-   | `MergeProgress` | profile_002's `MergeRecords` (0x1F6F0) |
+   | `MergeProgress` | profile/records's `MergeRecords` (0x1F6F0) |
    | `SGameProgress` | `SRecords` |
 3. `SCarId`: the car-slot code passes car ids as `{lo, hi}` structs. Decide whether CgsID
    should be such a struct in that API.

@@ -14,11 +14,11 @@ class TestObjName(unittest.TestCase):
 
     def test_tu_name(self):
         self.assertEqual(ebxhunt.obj_name("vehicle/surfaces"), "vehicle__surfaces.obj")
-        self.assertEqual(ebxhunt.obj_name("frontend/online/C_vt_003ABE7C"), "frontend__online__C_vt_003ABE7C.obj")
+        self.assertEqual(ebxhunt.obj_name("frontend/online/joingame"), "frontend__online__joingame.obj")
 
     def test_src_path(self):
         self.assertEqual(ebxhunt.obj_name("src/vehicle/surfaces.cpp"), "vehicle__surfaces.obj")
-        self.assertEqual(ebxhunt.obj_name("src\\traffic\\traffic_003.cpp"), "traffic__traffic_003.obj")
+        self.assertEqual(ebxhunt.obj_name("src\\traffic\\trafficvehicle.cpp"), "traffic__trafficvehicle.obj")
         absolute = os.path.join(ebxhunt.ROOT, "src", "audio", "audioengine.cpp")
         self.assertEqual(ebxhunt.obj_name(absolute), "audio__audioengine.obj")
 

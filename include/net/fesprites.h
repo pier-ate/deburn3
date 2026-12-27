@@ -1,4 +1,4 @@
-// Panels, bars and meters of the menus (nothing to do with the network; the code stands in src/net/net_001.cpp to net_005.cpp):
+// Panels, bars and meters of the menus (nothing to do with the network; the code stands in src/frontend/render/metersprite.cpp to barsprite.cpp):
 // each function fills a CFeSpriteDef like CFeSpriteDef::SetupText (0xF9C00) and installs its own draw callback.
 // They are really members of CFeSpriteDef (frontend/feicons.h).
 #ifndef NET_FESPRITES_H

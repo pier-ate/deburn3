@@ -18,7 +18,7 @@ struct CPlayerFlowPart
     char         m_pad10[0x33 - 0x10];
     bool         m_33;                  // +0x33
 
-    void Reset();                       // 0x166EB0 (race_002; this=ECX)
+    void Reset();                       // 0x166EB0 (race/placement; this=ECX)
 };
 
 // One key of a flow camera track (0x20 bytes): when it starts and how to move into it.
@@ -101,7 +101,7 @@ enum { PLAYERFLOW_FLAG_400 = 0x400, PLAYERFLOW_FLAG_2000 = 0x2000 };
 enum { kPlayerFlowNumStates = 20 };
 
 // A sub-state of the flow, as the flow calls it: slot 2 enters it with the flow's message
-// context, slot 3 leaves it. These are the cameras (CCameraBase, camera/C_vt_003A93D0.h).
+// context, slot 3 leaves it. These are the cameras (CCameraBase, camera/camerarig.h).
 class CFlowState
 {
 public:
@@ -152,7 +152,7 @@ struct CPlayerFlow : CStateMachine
     bool             m_c47;             // +0xC47 set while the 0x3A9C3C state runs
     char             m_padC48[0xC50 - 0xC48];
 
-    bool TestFlag(int bit) const;       // 0x36220 (this=ESI, bit=ECX; src/render/render_007.cpp)
+    bool TestFlag(int bit) const;       // 0x36220 (this=ESI, bit=ECX; src/render/streaks.cpp)
     void Func_167CE0(int what);         // 0x167CE0 (this=ESI, what on the stack, ret 4)
     void LeaveSubState(int index);      // 0x167C90 (this=ESI, index in EDI)
     // Slot 0, 0x15560: forwards to CStateMachine::Init (jmp 0x1B4170). Only reached through

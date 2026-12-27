@@ -14,7 +14,7 @@ const doc: Live = {
   done: false,
   sessions: {
     sv9_01: {
-      name: 'sv9_01', tu: 'render/render_012.cpp', vas: ['0x3bfb0'], start_score: 19, score: 0, best: 0,
+      name: 'sv9_01', tu: 'render/createshape.cpp', vas: ['0x3bfb0'], start_score: 19, score: 0, best: 0,
       state: 'done', turns: 9, last: '', status: 'MATCH', cache_read: 410000, seconds: 110, stopped: '',
       landed: 'yes', started: now - 110, events: [], scores: [12, 0],
     },
@@ -29,7 +29,7 @@ const doc: Live = {
       ],
     },
     sv9_03: {
-      name: 'sv9_03', tu: 'race/race_003.cpp', vas: ['0x167bf0'], start_score: 21, score: null, best: null,
+      name: 'sv9_03', tu: 'race/playerflow.cpp', vas: ['0x167bf0'], start_score: 21, score: null, best: null,
       state: 'queued', turns: 0, last: '', status: '', cache_read: 0, seconds: 0, stopped: '', landed: '', started: null,
     },
   },
@@ -88,7 +88,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await ui.find({ text: /score 20 → 18 → 17/ })).toBeDefined()
     expect(await ui.find({ text: /now: Compiling the file and comparing/ })).toBeDefined()
     expect(await ui.find({ text: /a new best/ })).toBeDefined()
-    expect(await ui.find({ text: /sv9_01 0x3bfb0 render_012\.cpp: MATCH \(19 → 0\) in 9 turns/ })).toBeDefined()
+    expect(await ui.find({ text: /sv9_01 0x3bfb0 render/createshape\.cpp: MATCH \(19 → 0\) in 9 turns/ })).toBeDefined()
     expect(await ui.find({ text: /Queued: sv9_03 0x167bf0 \(score 21\)/ })).toBeDefined()
     expect(await ui.find({ text: /1 matching · 2 not yet · 1 untried of 4 game functions/ })).toBeDefined()
   })

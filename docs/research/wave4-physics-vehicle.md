@@ -5,13 +5,13 @@ Only part of the assigned list was reached (budget went to hard SSE and LTCG-con
 
 | va | size | status | attempts | note |
 |---|---|---|---|---|
-| 0x00116080 ResetDebugDisplay | 137 | MATCH | 1 | vehicle_006; uses existing CDebugDisplay |
+| 0x00116080 ResetDebugDisplay | 137 | MATCH | 1 | vehicle/debugdisplay; uses existing CDebugDisplay |
 | 0x00116110 UpdateDebugMaxima | 338 | MATCH | 2 | bit-count loops hand-unrolled x4 (COUNT_BIT macro) |
 | 0x00116270 CDebugDisplay::DrawSkeletons | 146 | MATCH | 2 | index loop `&g_entitySlots[i]` |
 | 0x00115fc0 CEntityTable::ResetRacerSlot | 180 | NONMATCHING | 6 | type byte reloaded for `==7` test in game |
 | 0x00116310 DrawEntityBoxes | 513 | NONMATCHING | 3 | game stores 0.0 to colour.a first (dead store) |
 | 0x00116520, 0x00116A10, 0x00116CB0 | 1256/668/372 | not attempted | 0 | need many D3D/render stand-ins |
-| 0x00131F60 physics_003 | 2536 | deferred (>=0x600) | | |
+| 0x00131F60 physics/partdebugdraw | 2536 | deferred (>=0x600) | | |
 | 0x0010B310 HullPointsCentre | 231 | MATCH | 5 | |
 | 0x0010AAD0 SetupPairFromBody | 234 | MATCH | 2 | |
 | 0x0010ABC0 GenerateContacts | 90 | MATCH | 1 | |
@@ -33,8 +33,8 @@ Only part of the assigned list was reached (budget went to hard SSE and LTCG-con
 | 0x00166F80 CFlowCamera::Start | 178 | NONMATCHING | 2 | one register (key count EAX vs EDX) |
 | 0x00167040 CFlowCamera::Update | 271 | NONMATCHING | 1 | |
 | 0x00167150 CFlowCameraTrack::Advance | 198 | NONMATCHING | 1 | |
-| rest of race_003 (0x1673E0, 0x167220, 0x1674B0 deferred? no: 0x1674B0=1156 attempted none, 0x167940, 0x167AA0, 0x167F50, 0x168170, 0x168260, 0x167DC0..) | | not attempted | | state OnMessage classes need race_001 callee stand-ins |
-| race_001, C_vt_003B1108, vehicle_012, corona, physics_002, crashprops, surfaces, vehicle_001, playercarrumble, vehicle_005, vehiclemodel | | not started | | |
+| rest of race/playerflow (0x1673E0, 0x167220, 0x1674B0 deferred? no: 0x1674B0=1156 attempted none, 0x167940, 0x167AA0, 0x167F50, 0x168170, 0x168260, 0x167DC0..) | | not attempted | | state OnMessage classes need race/crashcamera callee stand-ins |
+| race/crashcamera, C_vt_003B1108, vehicle/cartags, corona, physics/partdamage, crashprops, surfaces, vehicle/aicarphysics, playercarrumble, vehicle/networkcarphysics, vehiclemodel | | not started | | |
 
 Counts: 13 MATCH of ~32 attempted (of ~400 assigned).
 
@@ -47,8 +47,8 @@ Counts: 13 MATCH of ~32 attempted (of ~400 assigned).
 - SSE min/max helpers are inline asm with spilled operand addresses (see include/vehicle/collisionhull.h Vec4Min/Max); init locals with `.v =` and declare the later-needed local first to control stack slots.
 
 ## Merge items
-- include/race/playerflow.h (owned): CPlayerFlow gained m_states, m_context, m_timer (CFlowTimer), m_ab8/m_ac4, m_c18/m_c19/m_c28/m_c40/m_c44/m_c46, CCamKey, CFlowCameraTrack (runtime part of m_camera, accessed by cast), virtual Shutdown. CFlowCamera keeps its old 16-byte layout for ai_001.cpp.
-- 0x00156F20 DrawMeshNormals is declared `__stdcall` in vehicle_006 (callee pops 0x14); assets_005.cpp declares it cdecl.
+- include/race/playerflow.h (owned): CPlayerFlow gained m_states, m_context, m_timer (CFlowTimer), m_ab8/m_ac4, m_c18/m_c19/m_c28/m_c40/m_c44/m_c46, CCamKey, CFlowCameraTrack (runtime part of m_camera, accessed by cast), virtual Shutdown. CFlowCamera keeps its old 16-byte layout for replaycamerastate.cpp.
+- 0x00156F20 DrawMeshNormals is declared `__stdcall` in vehicle/debugdisplay (callee pops 0x14); meshdebug.cpp declares it cdecl.
 - CRaceProgress +0x350 (laps done) is accessed by cast; add a field in include/game/racers.h.
 - New headers: include/vehicle/entitytable.h, include/vehicle/collisionhull.h. g_entitySlots == g_racerSlots/g_slotCars (0x64B380).
 

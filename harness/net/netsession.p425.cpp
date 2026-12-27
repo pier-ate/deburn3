@@ -101,7 +101,7 @@ void CNetSession::Func_1B7D80(int id, int a1, int a2, int a3)
     CONV_STACK(a1);
     CONV_STACK(a2);
     CONV_STACK(a3);
-    // Shaped like the real body (online_001): a search of the pending list, then a virtual Init.
+    // Shaped like the real body (online/netpeers): a search of the pending list, then a virtual Init.
     char *b = (char *)this;
     CNetPlayer **conns = (CNetPlayer **)(b + 0x50);
     for (int i = 0; i < *(int *)(b + 0x70); i++) {
@@ -151,7 +151,7 @@ void CNetSession::Func_1B86A0()
 // 0xFEF30: this=ESI, name=EDI.
 void CRecentPlayers::Add(const char *name)
 {
-    // The real body (net_017).
+    // The real body (net/recentplayers).
     unsigned char i;
     for (i = 0; i < count; i++) {
         if (_stricmp(names[i], name) == 0)

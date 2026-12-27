@@ -1,4 +1,4 @@
-// esc186: the real body of FeTextCharPos 0x1C3380 (MATCH in src/cg1/render2d/render2d_005.cpp; keep in step).
+// esc186: the real body of FeTextCharPos 0x1C3380 (MATCH in src/cg1/render2d/sprites.cpp; keep in step).
 // The game's 0x1C3380 is a leaf: a stand-in calling out through a function pointer told its callers it may
 // write every global (standinaudit --leaf LEAF-OPAQUE).
 #pragma once
@@ -17,7 +17,7 @@ struct CFeTextLayout
 
 CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
 {
-    CONV_STACK(text);                   // i8x: as proposed for render2d_005.cpp (0xED6C0 reloads after the call)
+    CONV_STACK(text);                   // i8x: as proposed for sprites.cpp (0xED6C0 reloads after the call)
     CFeSpriteDef *text_0 = text;
     CFeTextLayout *lay = *(CFeTextLayout * *)& text_0->textScale;
     if (!lay) {

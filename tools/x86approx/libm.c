@@ -11,8 +11,8 @@
 static float U2F(unsigned u) { float f; memcpy(&f, &u, 4); return f; }
 static unsigned F2U(float f) { unsigned u; memcpy(&u, &f, 4); return u; }
 
-// the game's forms (include/core/maths.h no-asm: (float)sin((double)x); ai_016 (float)acos; camera pow(float, 1.2f)
-// = powf; graphicsmgr powf(x, 0.95f); render_023 powf(x, -1.25f); audio log10 (double))
+// the game's forms (include/core/maths.h no-asm: (float)sin((double)x); ai/aiplanner (float)acos; camera pow(float, 1.2f)
+// = powf; graphicsmgr powf(x, 0.95f); render/zoomblur powf(x, -1.25f); audio log10 (double))
 static float f_sin(float x) { return (float)sin((double)x); }
 static float f_cos(float x) { return (float)cos((double)x); }
 static float f_tan(float x) { return (float)tan((double)x); }

@@ -399,15 +399,15 @@ the native exe headless (596 frames/s): **about 86 % of native**. The native bui
    parameters are locals): `(const CFeIdPair *)&type` in CB3OnScreenKeyboardComponent::Func_CF2E0 (the name keyboard's
    Done key did nothing: the boot scene stopped there), FormatBankText's `&out + 1` varargs. Web substitutions; 
    tools/webparamaddr.py lists the candidates (22, these two real).
-7. MSVC extensions clang rejects: `__m128::m128_f32` (movie_005), the address of a returned temporary's member
-   (physics_002 `&PartMatrix(3).row[3]`), a string literal passed as `void *` (buddyclient), Emscripten's xmmintrin.h
+7. MSVC extensions clang rejects: `__m128::m128_f32` (movie/lightrig), the address of a returned temporary's member
+   (physics/partdamage `&PartMatrix(3).row[3]`), a string literal passed as `void *` (buddyclient), Emscripten's xmmintrin.h
    naming a struct `__unaligned` (an MS keyword under -fms-extensions: renamed in the prelude), em_asm.h specialising
    both `wchar_t` and `unsigned short` (pre-included with wchar_t standing for its own type).
 
 ### Floating point
 
 WebAssembly has round-to-nearest, keeps denormals and has no flush-to-zero: the game's SSE DAZ + FTZ
-(assets_001.cpp `_controlfp(_DN_FLUSH)`, xbdevice.cpp `_mm_setcsr(| 0x8000)`) cannot be applied; both calls are
+(main.cpp `_controlfp(_DN_FLUSH)`, xbdevice.cpp `_mm_setcsr(| 0x8000)`) cannot be applied; both calls are
 recorded and ignored. Evidence that it matters: at the race start the effects manager's records hold `-0.0` natively
 and the denormal `0x800AF57D` in the web build (g_fxBodySparkSpeeds+0xBC, g_60E0F0+0xC/+0x4C). f32 arithmetic is
 otherwise IEEE single precision as on SSE (`-ffp-contract=off`: no fused multiply-add); the no-asm configuration's
@@ -666,20 +666,20 @@ the other race scenes match until their first sample at 5-13 s. What is left is 
    table target whose native decoration is fastcall (`@@YI`, `@name@N`) with two or more parameters gets a thunk
    without the dummy (`<name>__web_noedx`): Mvp_PlayerCarUpdate_117870, Mvp_CrashParts_123000, PoolCarUpdate,
    XhvVoiceChatGetRemoteTalkers, XhvVoiceChatSetMaxPlaybackStreams.
-2. **A negative float converted to unsigned char** (vehicle_013.cpp CCarControls::Pack / PackFull:
+2. **A negative float converted to unsigned char** (carcontrols.cpp CCarControls::Pack / PackFull:
    `analog -= (unsigned char)(pedal * -31.0f)`, the decompiled form of the game's `+31`). x86 converts through a
    32-bit int (-31 -> 225, and `-= 225` adds 31); WebAssembly's unsigned conversion gave 0. Every throttle that went
    through the replay snapshot packing read back 0 (race step 272 diverged). Fixed by a web substitution, then by the
    general F2U rule below.
 3. **float -> integer conversions in general.** UBSan (`-fsanitize=float-cast-overflow`, a web debug build) found
-   NaN -> int in ai_014 (7 sites), -2.8 -> unsigned short (ai_016), 265.4 -> unsigned char (corona), NaN -> unsigned
-   (render_016). VS 2022 x86 (tools/x86approx/f2i.c): signed types and narrow unsigned types go through cvttss2si
+   NaN -> int in ai/aiavoidance (7 sites), -2.8 -> unsigned short (ai/aiplanner), 265.4 -> unsigned char (corona), NaN -> unsigned
+   (render/glowsprites). VS 2022 x86 (tools/x86approx/f2i.c): signed types and narrow unsigned types go through cvttss2si
    (out of range / NaN -> 0x80000000, then the low bits), unsigned int through a 64-bit conversion (wraps). Fixes:
    `-mno-nontrapping-fptoint` (LLVM then lowers fptosi with a range check that yields INT_MIN, x86's value, instead
    of the saturating trunc_sat), and port/web/f2u_fixes.json: the 79 float -> unsigned sites of the tree get the
    native intermediate cast in the build copy (`(unsigned char)(x)` -> `(unsigned char)(int)(x)`, unsigned int via
    `(long long)`); webbuild applies them by line / column with a text check and lists sites whose text moved.
-4. **bool bytes holding other values** (UBSan: corona.cpp 16, audio_015 2..7): MSVC tests the byte (`test al,al`),
+4. **bool bytes holding other values** (UBSan: corona.cpp 16, audio/trackaudio 2..7): MSVC tests the byte (`test al,al`),
    clang assumes 0 / 1. `-fno-strict-bool=nonzero`.
 5. **RSQRTSS / RCPSS are estimates on x86**, exact in Emscripten's xmmintrin.h. CVec4::NormaliseFast (0xFF030) and
    four other sites use `_mm_rsqrt_ss`. port/web/include/xmmintrin.h wraps Emscripten's and maps the four
@@ -691,22 +691,22 @@ the other race scenes match until their first sample at 5-13 s. What is left is 
 6. **C library maths.** VS 2022's x86 CRT computes the float functions in double and rounds once: `powf(x, y)` ==
    `(float)pow((double)x, (double)y)`, likewise atan2f / expf / logf / acosf / atanf / log10f (tools/x86approx.py
    --libm: 0 of 256 sample blocks differ); musl's float versions differ in the last bit for ~0.06 % of powf inputs
-   (the camera tuning's `pow(cp, 1.2f)`, the gamma ramp, render_023) and 6 % of atan2f. port/web/platform/webmath.cpp
+   (the camera tuning's `pow(cp, 1.2f)`, the gamma ramp, render/zoomblur) and 6 % of atan2f. port/web/platform/webmath.cpp
    defines those functions (and sinf / cosf / tanf / asinf) as the double forms (an object's definition wins over
    libc.a). The double functions agree (sin / cos / tan / atan2 / acos / asin / pow / log10 / sqrt / fmod) except
    sin / cos / tan of |x| > ~2^21 (argument reduction; no game angle is that large).
 7. **qsort and rand.** qsort is unstable; the order of equal keys is the library's. The game sorts with equal keys
    (EntityBankUpdate's physics sweep, the AI sort entries, effects particle lists, vehicles by distance): musl's
    order differed from MSVC's (swapped particle entries and racer slots in the dumps). rand(): musl's sequence is not
-   MSVC's LCG (audio_014's breaker sounds). port/web/platform/msvcsort.h implements the UCRT's quicksort as
+   MSVC's LCG (audio/trafficaudio's breaker sounds). port/web/platform/msvcsort.h implements the UCRT's quicksort as
    documented (median of three, selection sort for 8 elements or fewer, smaller partition first, explicit stack) and
    the per-thread LCG; msvccrt_sort.cpp installs them. `x86approx.py --qsort`: 200,000 random arrays full of equal
    keys sorted identically, 101,000 rand values equal.
-8. **A pointer into a returned temporary used after its full-expression** (physics_002.cpp `PF_ROWS` /
+8. **A pointer into a returned temporary used after its full-expression** (partdamage.cpp `PF_ROWS` /
    `PF_VROWS(dst, Func_129640(..).row)`: clang -Wdangling). MSVC leaves the temporary's slot alone; clang reused it,
    so the detached parts' hinge rotations were the identity (race state from 11.5 s: `extra`). Web substitution:
    the macros copy the source into a local array inside its own full-expression first.
-9. **An out-of-bounds read the game does** (render2d_005.cpp FeTextRectsA: `g_2dCorners[n] = g_2dCorners[n - 1]` with
+9. **An out-of-bounds read the game does** (sprites.cpp FeTextRectsA: `g_2dCorners[n] = g_2dCorners[n - 1]` with
    n == 0 when a caption starts with an invisible glyph: burning_lap). x86 reads the 8 bytes before the array;
    WebAssembly trapped, because the unsigned `n - 1` made a 0xFFFFFFF8 address operand that the load's constant offset
    does not wrap. Web substitution: the address computed as an integer (base - 8, the same neighbouring global as on
@@ -745,11 +745,11 @@ the other race scenes match until their first sample at 5-13 s. What is left is 
    The other race scenes (road_rage from 5 s, crash 13 s, grand_prix / eliminator / burning_lap / world_tour 9 s,
    face_off 10 s) were not traced one by one; x87 sites are the first suspect.
 2. `-Wsometimes-uninitialized` / `-Wuninitialized` (23 sites, build/reports/webscan_warn.tsv): stack garbage reads
-   give build-dependent values (front-end widgets, audio_014, fx C_vt_003B122C, trafficmodels' `unset` default arm,
-   gamemodes_013 `result`); none traced to a state difference yet.
-3. src/ bugs to fix at the source (behaviour the native build gets by luck; not edited here): physics_002's PF_ROWS /
-   PF_VROWS dangling pointer (copy into a local `CMatrix`), vehicle_013's `(unsigned char)(pedal * -31.0f)` (write the
-   game's `+ (unsigned char)(pedal * 31.0f)`), FeTextRectsA's `n - 1` read at n == 0 (guard `n > 0` as game_010.cpp's
+   give build-dependent values (front-end widgets, audio/trafficaudio, fx C_vt_003B122C, trafficmodels' `unset` default arm,
+   gamemodes/onlinemode `result`); none traced to a state difference yet.
+3. src/ bugs to fix at the source (behaviour the native build gets by luck; not edited here): physics/partdamage's PF_ROWS /
+   PF_VROWS dangling pointer (copy into a local `CMatrix`), vehicle/carcontrols's `(unsigned char)(pedal * -31.0f)` (write the
+   game's `+ (unsigned char)(pedal * 31.0f)`), FeTextRectsA's `n - 1` read at n == 0 (guard `n > 0` as stylisedtext2d.cpp's
    twin does), the fastcall dummy-EDX signatures (declare them as the thiscall members they are).
 
 ## Movies, sound, Firefox and the saves fallback (wb6, 2026-12-02)
@@ -1358,10 +1358,10 @@ the same line.
 
 | File | Site |
 |---|---|
-| src/ai/C_vt_003B1204.cpp | `t = &CMatrix::Rotation(..)` (this bug) |
-| src/net/C_vt_003AC6E8.cpp | `rt = &CMatrix::Rotation(..)` |
+| src/ai/b3aicar.cpp | `t = &CMatrix::Rotation(..)` (this bug) |
+| src/net/networkplayer.cpp | `rt = &CMatrix::Rotation(..)` |
 | src/vehicle/playercarrumble.cpp | `m = &..->ToMatrix()`, `um = &uq.ToMatrix()`, `turned = &TransformDirection(..)` |
-| src/camera/C_vt_003A93BC.cpp | `lookMatrix = &CamLookAt(..)` |
+| src/camera/pathcamera.cpp | `lookMatrix = &CamLookAt(..)` |
 | src/camera/players.cpp | `qm = &qp->ToMatrix()`, `rt = &CMatrix::Rotation(..)` |
 
 Side effect: the camera and player-car sites were behind earlier web-vs-native state differences. In the full Node

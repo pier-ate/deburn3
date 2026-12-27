@@ -532,7 +532,7 @@ def main():
         own = source_of(c["obj"])
         cm = comments.get(ident, [])
         # the owning file's declaration first, then other files' (statics: the owning file only; symbols.csv names
-        # are not unique across TUs' statics: kPanelX is 0x570E28 in C_vt_003AB5A8.cpp, 0x57119C in C_vt_003AB5C8)
+        # are not unique across TUs' statics: kPanelX is 0x570E28 in onscreenkeyboard.cpp, 0x57119C in C_vt_003AB5C8)
         for addr, how, where in sorted(cm, key=lambda t: (not t[2].startswith(own), t[1] == "harness", t[1] == "above")):
             if c["static"] and not where.startswith(own):
                 continue

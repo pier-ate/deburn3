@@ -7,7 +7,7 @@
 extern const float g_k3A7964 = 30.0f;
 #include "vehicle/entitytable.h"
 #include "net/netsession_min.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"
 #include "game/raceobj.h"
 #include "app/racetask.h"

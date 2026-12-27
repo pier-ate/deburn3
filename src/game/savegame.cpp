@@ -45,7 +45,7 @@ extern const CStateEntry g_saveFlowStates[];    // 0x003850A8
 extern const CStateEntry g_saveMasterStates[];  // 0x00384F68 (profile/profiles.cpp)
 #define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
 
-// The copy of the unlocked tables the loader refreshes (profile_001).
+// The copy of the unlocked tables the loader refreshes (profile/profile).
 #include "profile/calculateddata.h"
 
 // Options applied on load.
@@ -63,7 +63,7 @@ static const CgsID kStateMasterIdle    = 0x93D12267889D607Fui64;
 static const CgsID kStateMasterCancel  = 0x93D12267661960F7ui64;
 static const CgsID kStateMasterCheck   = 0x93D1226778721623ui64;
 
-// Fields of the save flow's states (gamemodes_001.cpp, CSaveFlowObject) read here.
+// Fields of the save flow's states (saveflow.cpp, CSaveFlowObject) read here.
 #define g_saveLoadPending IN_OBJECT(g_saveFlow, 0x48, int *)    // 0x003F9BE8 (m_load.m_18)
 #define g_saveLoadResult IN_OBJECT(g_saveFlow, 0x4c, int *)     // 0x003F9BEC (m_load.m_retry)
 #define g_saveDeleteResult IN_OBJECT(g_saveFlow, 0x80, int *)   // 0x003F9C20 (m_delete.m_retry)

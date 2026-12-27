@@ -98,7 +98,7 @@ struct CSfxPlayer
     void Func_142480();                 // 0x00142480 (this=EAX)
     void PlayCountdown(int step);       // 0x001424B0 (this=EAX, step=ECX)
 
-    // C_vt_003AD188.cpp cues (sound ids decoded from base 40).
+    // sfxplayer.cpp cues (sound ids decoded from base 40).
     void PlayCount();                   // 0x00140FE0 (this=ESI) COUNT
     void PlayTakedown(int level);       // 0x00141150 (this=ESI, level=EAX) TDOWNSP, pitch by level
     void PlayMedal(int medal, bool ding);   // 0x001412B0 (this=ESI, medal=EAX, ding=CL)

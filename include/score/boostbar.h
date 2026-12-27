@@ -3,7 +3,7 @@
 // registered by 0x17A0F0 (src/score/boostbar.cpp).
 //
 // Reset and Update are in boostbar.cpp, Add in score_001.cpp, TryStart in score_002.cpp; the boost's visual effects
-// (0x1797F0, 0x179C90, 0x179F30, 0x179FD0) are in ai_018.cpp.
+// (0x1797F0, 0x179C90, 0x179F30, 0x179FD0) are in boostfx.cpp.
 #ifndef SCORE_BOOSTBAR_H
 #define SCORE_BOOSTBAR_H
 
@@ -61,7 +61,7 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
 
     bool Reset();                       // 0x17A3C0 (this=ESI)
     void Update(struct CRacer *racer);  // 0x17A480 (this=ECX, racer=EAX; tail-jumps to UpdateEffects)
-    void UpdateEffects(struct CRacer *racer);   // 0x1797F0 (ai_018; this=ECX, racer=EAX)
+    void UpdateEffects(struct CRacer *racer);   // 0x1797F0 (score/boostfx; this=ECX, racer=EAX)
     void Add(float amount);             // 0x17A530 (this=ESI, amount on the stack, ret 4)
     bool TryStart(CCarEntity *car);     // 0x17A5B0 (this=ESI, car=EAX, ret AL)
     void GetFlame(CBoostFlame *out, bool strong) const;    // 0x179F30 (this=ECX, out=EAX, ret 4)

@@ -84,7 +84,7 @@ Light chains, instanced scenery and crash props of the stream's second pass; see
 ## 0x001AE2F0 CB3World::BeginReplayFrame
 
 (esc230) The B3_MVP forwarders SetVSConstant4/1 that were here are gone: their callers (water.cpp,
-vehicle_006.cpp, environment.cpp, this file) call D3DDevice_SetVertexShaderConstant4/1 by name.
+debugdisplay.cpp, environment.cpp, this file) call D3DDevice_SetVertexShaderConstant4/1 by name.
 
 Prepare's frame is aligned (esp,-8) in the game; the call into the lit-stream subtree goes through a wrapper so its
 EBX parameters stay direct (esc44).
@@ -128,5 +128,5 @@ call cycle; the game pins Update (this=ECX) and customises Stop (this=ESI), so i
 Update. Every function of the image from CB3World::Release 0x1AA990 (the last one in link order that reaches
 the cycle) down enters through Stop, so the first walker was a function later in link order than
 CB3World::Release that is not in the image. Whole-program link only: the harness contexts do not need it.
-It only works in a file BEHIND the one with CB3World::Release (debug_r519.cpp) on the link line, and ltcgfull.py orders the files by
-their lowest address: 0x1A98C0 / 0x1A98D0 at the head of this file put it in front of debug_r519.cpp and lost the five functions (q24x).
+It only works in a file BEHIND the one with CB3World::Release (b3world.cpp) on the link line, and ltcgfull.py orders the files by
+their lowest address: 0x1A98C0 / 0x1A98D0 at the head of this file put it in front of b3world.cpp and lost the five functions (q24x).

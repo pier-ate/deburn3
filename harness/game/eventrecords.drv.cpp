@@ -55,11 +55,11 @@ CB3Game g_game;
 CRaceSetup *SetupMultiRace(CEventRequest *request);
 CRaceSetup *SetupTeamRace(CEventRequest *request);
 #include "camera/cartables.h"
-#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "frontend/online/gameoptions.h"
 #include "world/worldenv.h"
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
-int FindCarIndex(CgsID id)              // 0x158A60 (camera_005)
+int FindCarIndex(CgsID id)              // 0x158A60 (camera/cartables)
 {
     for (int i = 0; i < NUM_CARS; i++) {
         if (g_carIds[i] == id)

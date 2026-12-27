@@ -12,7 +12,7 @@ and stays MATCH: the game passes dt with `mov edx,[ebp+8]; push edx` at 0x106E5F
 Func_123FD0's body (forceinline, src/vehicle/playercarrumble.cpp; esc490)
 
 `void IntegrateStep(float dt);`
-0x00109560's body (forceinline, src/vehicle/C_vt_003B1108.cpp; esc681): see CVehicleBaseView
+0x00109560's body (forceinline, src/vehicle/rigidbody.cpp; esc681): see CVehicleBaseView
 
 esc681: the rigid-body base class's own virtual slots (esc56's dead base-class virtuals). The vehicle objects
 (vtables 0x3B1108 / 0x3B1120) override slots 0 and 4, and the overrides call the base versions qualified:
@@ -31,4 +31,4 @@ struct that has the fields (CVehicle::IntegrateStep, CVtCar::BodyContactStep), e
 record=ECX, car=EAX (esc262: R9 order)
 
 0x001084E0 (matrix copy=EAX, b=EDX, c=ECX, three stack arguments, caller-pop, returns AL): box-box test
-(src/vehicle/C_vt_003B1108.cpp). esc225: declared (a, b, c): callers set up c, b, a (R9), 0x108EF0 MATCH.
+(src/vehicle/rigidbody.cpp). esc225: declared (a, b, c): callers set up c, b, a (R9), 0x108EF0 MATCH.

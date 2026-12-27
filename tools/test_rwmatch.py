@@ -73,7 +73,7 @@ class Text(unittest.TestCase):
 
     def test_srcsets(self):
         import srcsets
-        L = ["src/hud/hud_001.cpp", "src/eaonline/lobby.cpp", "src/renderware/src/baframe.c", "src/renderware/x.cpp"]
+        L = ["src/hud/crashstyle.cpp", "src/eaonline/lobby.cpp", "src/renderware/src/baframe.c", "src/renderware/x.cpp"]
         self.assertEqual(srcsets.whole_program(L), L[:1])
         self.assertEqual([r[0] for r in srcsets.regions()], ["EA online SDK"])
 

@@ -13,7 +13,7 @@ struct CCarEntity;
 struct CAIOwner
 {
     char  m_pad0000[0x11EE];
-    bool  m_11ee;                       // +0x11EE (racer+0x11EE; ai_005 0x16AF10)
+    bool  m_11ee;                       // +0x11EE (racer+0x11EE; ai/aiarbitrator 0x16AF10)
     char  m_pad11EF[0x1650 - 0x11EF];
     int   m_target;                     // +0x1650 index into g_raceState.racers, -1 = none
     char  m_pad1654[0x18FD - 0x1654];
@@ -79,9 +79,9 @@ struct __declspec(align(16)) CAIBehaviour
     bool   m_flashing;                  // +0x58
 
     inline void Reset();
-    bool Start(CAIOwner *owner);        // 0x169490 (ai_002; this=ECX, owner=EAX, ret AL)
-    void Update();                      // 0x169540 (ai_003; this=EAX; the per-frame state machine)
-    void UpdateGaps();                  // 0x16A7D0 (ai_003; this=EAX)
+    bool Start(CAIOwner *owner);        // 0x169490 (ai/aibehaviourstart; this=ECX, owner=EAX, ret AL)
+    void Update();                      // 0x169540 (ai/aibehaviour; this=EAX; the per-frame state machine)
+    void UpdateGaps();                  // 0x16A7D0 (ai/aibehaviour; this=EAX)
     void StartFlash(int mode);          // 0x16A830 (ai_004; this=ESI, mode=EAX)
     void UpdateFlash();                 // 0x16A8C0 (ai_004; this=EAX)
     bool TryAttack();                   // 0x16A950 (ai_004; this=ESI, ret AL)

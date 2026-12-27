@@ -285,18 +285,18 @@ extern const CgsID g_courseIds[10] = {                   // 0x0039DD38 the crash
 extern const int g_courseVehicles[10] = {                // 0x0039DD88 ten numbers with the sum 100, vehicles per course?; no reader found
     9, 10, 11, 11, 9, 10, 10, 11, 11, 8,
 };
-#ifndef FRONTEND_C_VT_003AB4D0_H                         // a harness that includes this file and the picker's header has no use for the paths
+#ifndef FRONTEND_SATNAV_H                         // a harness that includes this file and the picker's header has no use for the paths
 #include "assets/uipaths.h"
 extern SPickList2 g_uiPaths419A20[46];
 SPickList2 g_uiPaths419A20[46] = {                       // 0x00419A20 paths on the navigation screen; no reader found
 #include "uipathlist.inc"
 };
 extern SPickList5 g_fe_419B90[kNumVehicleIds];
-SPickList5 g_fe_419B90[kNumVehicleIds] = {               // 0x00419B90 the marker's path to each vehicle (frontend/widgets/C_vt_003AB4D0.cpp)
+SPickList5 g_fe_419B90[kNumVehicleIds] = {               // 0x00419B90 the marker's path to each vehicle (frontend/widgets/satnav.cpp)
 #include "vehiclepaths.inc"
 };
 #endif
-// Two objects of the vehicle picker (read in C_vt_003AB4D0.cpp only) that the game has among this file's constants.
+// Two objects of the vehicle picker (read in satnav.cpp only) that the game has among this file's constants.
 #include "core/vec2.h"
 CVec2 g_fe4131C0(144.0f, 108.0f);                        // 0x004131C0 the unit an entry is scaled with
 CVec2 g_fe4131C8[4] = {                                  // 0x004131C8 the panel's place per picker kind
@@ -421,7 +421,7 @@ static __forceinline bool IsInRegionB(int entry, int region)
     return false;
 }
 
-// The profile's result per entry (signed bytes at +0x3CF). Must stay int, with its own test for -1, as assets_011's EventResult.
+// The profile's result per entry (signed bytes at +0x3CF). Must stay int, with its own test for -1, as assets/events's EventResult.
 static __forceinline int CompletedCount(SProfileRecord *profile, int entry)
 {
     if (entry == -1)
@@ -429,8 +429,8 @@ static __forceinline int CompletedCount(SProfileRecord *profile, int entry)
     return ((signed char *)profile)[0x3CF + entry];
 }
 
-int  Func_1E050();                                              // 0x0001E050 (profile_001)
-bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x); // 0x0001E2B0 (profile_001)
+int  Func_1E050();                                              // 0x0001E050 (profile/profile)
+bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x); // 0x0001E2B0 (profile/profile)
 
 // FUNCTION: 0x00157b40 GetCourseStatus
 // Status of a course from the entries on it that are not locked: 0 none, 1 not done, 2 one is open (0x1E2B0), 4 done.

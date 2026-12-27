@@ -2,7 +2,7 @@
 #include "core/inobject.h"
 #include "frontend/fe3d.h"
 #include "core/rdataconst.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 #include "frontend/fefade.h"
 extern const float g_k3A69D0 = 65535.0f;    // cg1/input/pad.cpp
 extern const float g_k39922C;      // 0x0039922C (rdataconst.h)
@@ -24,9 +24,9 @@ __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/p
 #pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 CFeSpriteDef g_sprites[2];
-// The 2D batch flush DrawGlobe expands at its tail (stand-ins as harness/render/C_vt_003AB368.strip.cpp).
+// The 2D batch flush DrawGlobe expands at its tail (stand-ins as harness/render/hudboostbar.strip.cpp).
 unsigned g_2dVSConst[8];                // 0x004A1AE0
-extern const int g_2dPrimTable[10][3] = { // 0x003A7C28 (the values of render2d_006.cpp)
+extern const int g_2dPrimTable[10][3] = { // 0x003A7C28 (the values of batch2d.cpp)
     { 8, 7424, 4 }, { 8, 7424, 2 }, { 6, 7424, 4 }, { 6, 7425, 4 }, { 6, 7424, 2 }, { 6, 7425, 2 }, { 5, 7424, 4 },
     { 5, 7425, 4 }, { 5, 7424, 2 }, { 5, 7425, 2 },
 };

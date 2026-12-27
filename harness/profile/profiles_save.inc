@@ -1,6 +1,6 @@
 // Stand-ins for the save-device / save-game callees of C_vt_003AADF4::OnMessage (0x22040) and
 // C_vt_003AADF0::OnMessage (0x222C0), shared by profiles.drv.cpp and profiles_deps.inc (game_006,
-// profile_003 compile profiles.cpp in). Conventions from the game's call sites (match_m11).
+// input/padassignment compile profiles.cpp in). Conventions from the game's call sites (match_m11).
 #include "game/savegame.h"
 #include "gamemodes/savestate.h"
 #include "common/conv.h"
@@ -22,7 +22,7 @@ BOOL CSaveDevice::CreateSave(const char *name, unsigned char mode)
 // 0x1B49C0 Close: this=EAX.
 __declspec(noinline) BOOL CSaveDevice::Close()
 {
-    g_psaveSink = (int)this;                // this stored as a value: EAX (ai_005 0x16C450 recipe)
+    g_psaveSink = (int)this;                // this stored as a value: EAX (ai/aiarbitrator 0x16C450 recipe)
     g_psaveFp();
     return g_psaveSink;
 }

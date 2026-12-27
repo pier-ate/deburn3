@@ -1,7 +1,7 @@
 # Wave 2: render (assignment W2D_render)
 
 What one agent did on the render header merges (PROGRESS.md item 2a) and the wave-2 render TUs
-(`config/waves/wave2.json` → `W2D_render`: shadow, eatrax, skids, render_023). Flags were always
+(`config/waves/wave2.json` → `W2D_render`: shadow, eatrax, skids, render/zoomblur). Flags were always
 `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. The baseline is `build/agent_w2d/before.json`, and each
 step was checked across **all** subsystems with `build/agent_w2d/check.py ""`.
 
@@ -16,12 +16,12 @@ Gains in other subsystems during the run came from the other wave-2 agents.
 
 | TU | Matched | Notes |
 |---|---|---|
-| `render_005` | 2/2 (was 1/2) | `0x328B0` is now `CVec4::operator*=(const CVec4&)` in core and matches |
-| `render_011` | 1/1 | `IsNearZero` is now a header inline (see below); still matches with `inline_depth(0)` |
+| `render/flarevertices` | 2/2 (was 1/2) | `0x328B0` is now `CVec4::operator*=(const CVec4&)` in core and matches |
+| `render/isnearzero` | 1/1 | `IsNearZero` is now a header inline (see below); still matches with `inline_depth(0)` |
 | `skids` (new) | 6/10 | see below |
 | `shadow` (new) | 1/1 | only `0x43B80` attempted |
 | `eatrax` | — | not attempted (`0x2DF00` is 0x89D bytes, `0x2E7A0` 0x29E) |
-| `render_023` | — | not attempted (3 functions, 8.6 KB; `0x461C0` is 0x130D bytes) |
+| `render/zoomblur` | — | not attempted (3 functions, 8.6 KB; `0x461C0` is 0x130D bytes) |
 
 The large functions skipped in wave 1 (`0x32020`, `0x32580`, `0x38200`, `0x3C390`, `0x44170`)
 were not attempted either. Skids' `DrawSkids` was the larger push-buffer function attempted
@@ -98,12 +98,12 @@ This is the skid-mark manager at `effects+0x3A370`. Its call sites are `0x17F24B
    - `CVec4::operator*=(const CVec4&)` (0x328B0) is a member placed after the
      `NormaliseLength` declaration;
    - `LengthSq` (0x38BC0), `kVec4ZeroLenSq` and `IsNearZero` (0x3B060) come after `Vec4Cross`.
-   - Render's `Cross` is now core's `Vec4Cross`; render_005 annotates `?Vec4Cross@@`.
+   - Render's `Cross` is now core's `Vec4Cross`; render/flarevertices annotates `?Vec4Cross@@`.
 3. **`IsNearZero` is an `inline`, not a plain function.**
    - `CSkid::AddPoint` (0x3B4C1) inlines it, and `/Ob1` only inlines `inline` functions.
    - So `0x3B060` is a header-inline COMDAT copy. It sits right before the skids module, which
      is its first user.
-   - `render_011.cpp` is now a `HEADER_INLINE` marker, and its driver uses
+   - `isnearzero.cpp` is now a `HEADER_INLINE` marker, and its driver uses
      `#pragma inline_depth(0)`.
    - Expect `ltcgfull` to drop it, like the other header-inline copies.
 4. **`include/rw/rwcore_min.h` merged into `include/rw/rwcore.h` and deleted.** It adds the
@@ -139,9 +139,9 @@ Their push-buffer writes reproduce `0x3BBFA`–`0x3BF89` except for one detail: 
 0x0003B920,EndSkids,func,,matched,src/render/skids.cpp,
 0x0003BA10,DrawSkids,func,"type=edi skids,count=stack",guess,src/render/skids.cpp,"NONMATCHING: float->int"
 0x00043B80,ResetAlphaBlend,func,,matched,src/render/shadow.cpp,"16 callers"
-0x000328B0,CVec4::operator*=(const CVec4&),func,"this=ecx o=stack ret 4 slot=eax",matched,src/render/render_005.cpp,"header inline (core/vec4.h)"
-0x000328F0,Vec4Cross,func,"a=ecx b=stack slot=eax",matched,src/render/render_005.cpp,"header inline (core/vec4.h)"
-0x0003B060,IsNearZero(CVec4),func,"v=eax ret al",matched,src/render/render_011.cpp,"header inline (core/vec4.h); inlined in 0x3B430"
+0x000328B0,CVec4::operator*=(const CVec4&),func,"this=ecx o=stack ret 4 slot=eax",matched,src/render/flarevertices.cpp,"header inline (core/vec4.h)"
+0x000328F0,Vec4Cross,func,"a=ecx b=stack slot=eax",matched,src/render/flarevertices.cpp,"header inline (core/vec4.h)"
+0x0003B060,IsNearZero(CVec4),func,"v=eax ret al",matched,src/render/isnearzero.cpp,"header inline (core/vec4.h); inlined in 0x3B430"
 0x00358FB0,D3D_SetStateUP,func,,guess,disasm,"d3d8ltcg internal: applies dirty device state before Begin"
 0x00351490,D3D_KickOff,func,"stdcall 1 arg",guess,disasm,"called from End when stateFlags&0x1000"
 0x003E7BC8,g_skidTypes,data,"CSkidType[5] (0x50 each, 'fxskid')",likely,disasm,
@@ -152,12 +152,12 @@ Their push-buffer writes reproduce `0x3BBFA`–`0x3BF89` except for one detail: 
 
 ## Split corrections
 
-- **`render_011` (0x3B060).** It is a header-inline copy (`IsNearZero`) at the head of the skids
+- **`render/isnearzero` (0x3B060).** It is a header-inline copy (`IsNearZero`) at the head of the skids
   module, which is its first user. It still has its own XCU segment (63), so it was left as a TU
   with a `HEADER_INLINE` marker.
 - **`skids` starts at 0x3B0B0** with `CopyPoint`. That is a real member, not a header copy:
   making it inline caused it to be inlined.
-- **`0x2DDF0` (`CTexDict::Find`, track_006)** is called by eatrax and skids. That is consistent
+- **`0x2DDF0` (`CTexDict::Find`, track/texdict)** is called by eatrax and skids. That is consistent
   with the split.
 
 ## Friction

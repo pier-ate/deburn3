@@ -1,5 +1,5 @@
 // A front-end "fading bar" sprite record: a 0x40-byte CFeSpriteDef-like record built by
-// 0xB52A0 (widgets_001) and drawn by 0xB53F0: a quad whose left and right quarters fade between
+// 0xB52A0 (widgets/gradientbar) and drawn by 0xB53F0: a quad whose left and right quarters fade between
 // two byte colours (+0x20 and +0x24).
 #ifndef FRONTEND_FEBAR_H
 #define FRONTEND_FEBAR_H

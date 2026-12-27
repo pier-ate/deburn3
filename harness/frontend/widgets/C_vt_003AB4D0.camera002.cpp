@@ -1,5 +1,0 @@
-// C_vt_003AB4D0 extra (c1x, Opus): the REAL camera_002.cpp: GetTrackInfo 0x1586F0, GetTrackValue 0x158770, GetTrackPoint 0x158790. The old
-// GetTrackValue stand-in stored into a volatile, so the call could not move over the stores in front of SetText in Func_DB4E0 0xDB4E0:
-// 89 with it, 159 with the real body and in the whole-program link (same instructions in both). No MATCH lost.
-// HARNESS-LINK: /FORCE:UNRESOLVED
-#include "../../../src/camera/camera_002.cpp"

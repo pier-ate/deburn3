@@ -13,7 +13,7 @@ static volatile int g_s409;
 void *volatile harness_escape_p409[] = { &g_numLocalRacers, g_flowRecords, g_flowCars, &g_trackAudio };
 static __declspec(noinline) void __fastcall FSink409(int a, int b) { g_s409 = a + b; }
 void (__fastcall *volatile g_pinFSink409)(int, int) = &FSink409;
-// 0x164830: rec=EDX, returns the entry pointer in EAX; a leaf (copy of the real body, src/race/race_001.cpp views).
+// 0x164830: rec=EDX, returns the entry pointer in EAX; a leaf (copy of the real body, src/race/crashcamera.cpp views).
 struct CFlowCarV409 { char pad00[0xBC]; float m_speed; char padC0[0x215 - 0xC0]; char m_kind; char pad216[0x2428 - 0x216]; bool m_2428; };
 struct CFlowEntryV409 { char pad00[0x40]; CFlowCarV409 *m_car; char pad44[0x50 - 0x44]; float m_50, m_54, m_58, m_5C; char pad60[9]; bool m_69, m_6A; char pad6B[5]; };
 struct CFlowRecordV409 { char pad000[0x2E0]; CFlowEntryV409 m_entries[30]; char pad1000[8]; float m_weights[10]; int m_numEntries; };

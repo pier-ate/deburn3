@@ -11,25 +11,25 @@ Nothing that matched before regressed. This agent's share: **17 matched / 24 att
 
 | TU | Functions | Matched | Notes |
 |---|---|---|---|
-| `flow/C_vt_003AC184.cpp` | `0x69660` OnMessage | **1/1** | rule 3 (two identical `case`s) |
-| `flow/C_vt_003AC1AC.cpp` | `0x696D0` OnMessage | **1/1** | cursor read before the inner switch |
-| `flow/C_vt_003AC128.cpp` | `0x6EBF0` OnMessage | **1/1** | `0x6EBE0` is not a function (split correction) |
-| `flow/C_vt_003AC114.cpp` | `0x69060` OnMessage | **1/1** | |
-| `screens/C_vt_003ABDE4.cpp` | `0x75EA0` Slot0 | **1/1** | `0x75F40` is not a function |
-| `screens/screens_006.cpp` | `0x73AE0` (C_vt_003AC00C activation) | 0/1 | NONMATCHING: the game's `and esp,-8` frame |
-| `widgets/C_vt_003AB5B0.cpp` | `0xCB560` Release | **1/1** | FeFree inline form (rule 1) |
-| `widgets/C_vt_003AB498.cpp` | `0xD03D0` Release, `0xD0440` ScrollDown, `0xD0560` ScrollUp, `0xD0610` PlaceCursor | 2/4 | ScrollDown: block layout; PlaceCursor: hoisted load |
-| `widgets/C_vt_003AB540.cpp` | `0xC1E60` Release | **1/1** | |
-| `widgets/C_vt_003AB598.cpp` | `0xD60F0` Release | **1/1** | `&g_game` escapes |
-| `widgets/C_vt_003AB580.cpp` | `0xCD560` Release | 0/1 | NONMATCHING: `layer*16+4` hoisted (same as 0xEEFD0) |
-| `widgets/C_vt_003AB4B0.cpp` | `0xC43C0` Slot0, `0xC45D0` Release | **2/2** | |
-| `widgets/C_vt_003AB480.cpp` | `0xC4620` Init, `0xC5610` Slot0 | 1/2 | Init: register allocation only |
-| `widgets/C_vt_003AB5A8.cpp` | `0xCDD80` Release | **1/1** | |
-| `widgets/C_vt_003AB4E0.cpp` | `0xBD9A0` Slot0 | 0/1 | identical code; harness tail-jump artefact (friction 1) |
-| `widgets/C_vt_003AB478.cpp` | `0xB89E0` Slot0 | **1/1** | |
-| `widgets/C_vt_003AB4C0.cpp` | `0xCAD90` Release | **1/1** | |
-| `widgets/C_vt_003AB560.cpp` | `0xBBB10` Release | **1/1** | |
-| `render/render_006.cpp`, `render/render_005.cpp`, `render/render_003.cpp`, `widgets/widgets_004/007/009/010/011.cpp`, `widgets/C_vt_003AB578.cpp`, `widgets/C_vt_003AB488.cpp`, `widgets/C_vt_003AB5B8.cpp`, `widgets/C_vt_003AB518.cpp`, `flow/C_vt_003AC1B8.cpp`, `online/C_vt_003ABDFC.cpp`, `screens/...` | — | not attempted | big CVec2/sprite set-up code, online screen with many callees |
+| `flow/soundtrack.cpp` | `0x69660` OnMessage | **1/1** | rule 3 (two identical `case`s) |
+| `flow/optionsmenu.cpp` | `0x696D0` OnMessage | **1/1** | cursor read before the inner switch |
+| `flow/newsandterms.cpp` | `0x6EBF0` OnMessage | **1/1** | `0x6EBE0` is not a function (split correction) |
+| `flow/profilemenu.cpp` | `0x69060` OnMessage | **1/1** | |
+| `screens/question.cpp` | `0x75EA0` Slot0 | **1/1** | `0x75F40` is not a function |
+| `screens/crasheventtitle.cpp` | `0x73AE0` (C_vt_003AC00C activation) | 0/1 | NONMATCHING: the game's `and esp,-8` frame |
+| `widgets/pictures.cpp` | `0xCB560` Release | **1/1** | FeFree inline form (rule 1) |
+| `widgets/scrolltext.cpp` | `0xD03D0` Release, `0xD0440` ScrollDown, `0xD0560` ScrollUp, `0xD0610` PlaceCursor | 2/4 | ScrollDown: block layout; PlaceCursor: hoisted load |
+| `widgets/chatdisplay.cpp` | `0xC1E60` Release | **1/1** | |
+| `widgets/replaysymbol.cpp` | `0xD60F0` Release | **1/1** | `&g_game` escapes |
+| `widgets/totalwins.cpp` | `0xCD560` Release | 0/1 | NONMATCHING: `layer*16+4` hoisted (same as 0xEEFD0) |
+| `widgets/resultheading.cpp` | `0xC43C0` Slot0, `0xC45D0` Release | **2/2** | |
+| `widgets/eventsummary.cpp` | `0xC4620` Init, `0xC5610` Slot0 | 1/2 | Init: register allocation only |
+| `widgets/onscreenkeyboard.cpp` | `0xCDD80` Release | **1/1** | |
+| `widgets/carousel.cpp` | `0xBD9A0` Slot0 | 0/1 | identical code; harness tail-jump artefact (friction 1) |
+| `widgets/rewardtext.cpp` | `0xB89E0` Slot0 | **1/1** | |
+| `widgets/helpbar.cpp` | `0xCAD90` Release | **1/1** | |
+| `widgets/buddydisplay.cpp` | `0xBBB10` Release | **1/1** | |
+| `render/lensflare.cpp`, `render/flarevertices.cpp`, `render/menutext.cpp`, `widgets/widgets_004/007/009/010/011.cpp`, `widgets/carstatbars.cpp`, `widgets/crashtally.cpp`, `widgets/connectionanimation.cpp`, `widgets/credits.cpp`, `flow/carselect.cpp`, `online/onlinemenu.cpp`, `screens/...` | — | not attempted | big CVec2/sprite set-up code, online screen with many callees |
 
 The remaining functions of the partly done widget TUs (Init/set-up/layout routines of
 0x200–0xB00 bytes) are not attempted; each TU's header comment lists them.
@@ -105,45 +105,45 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
   - `CB3EventSummaryComponent::Init` registers **3** heap layers, not 5.
 - **New headers** (W3B), all under `include/frontend/`:
   - `screenext.h`, `fesprite.h`, `femisc.h`;
-  - `C_vt_003AB478.h`, `C_vt_003AB480.h`, `C_vt_003AB498.h`, `C_vt_003AB4B0.h`, `C_vt_003AB4C0.h`,
-    `C_vt_003AB4E0.h`, `C_vt_003AB540.h`, `C_vt_003AB560.h`, `C_vt_003AB580.h`, `C_vt_003AB598.h`,
-    `C_vt_003AB5A8.h`, `C_vt_003AB5B0.h`.
+  - `rewardtext.h`, `eventsummary.h`, `scrolltext.h`, `resultheading.h`, `helpbar.h`,
+    `carousel.h`, `chatdisplay.h`, `buddydisplay.h`, `totalwins.h`, `replaysymbol.h`,
+    `onscreenkeyboard.h`, `pictures.h`.
 
 ### Proposed `config/symbols.csv` rows
 
 ```
-0x00069660,C_vt_003AC184::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC184.cpp,
-0x000696D0,C_vt_003AC1AC::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC1AC.cpp,
-0x0006EBF0,C_vt_003AC128::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC128.cpp,
-0x00069060,C_vt_003AC114::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC114.cpp,
-0x00075EA0,C_vt_003ABDE4::Slot0,func,thiscall,matched,src/frontend/screens/C_vt_003ABDE4.cpp,
-0x00073AE0,C_vt_003AC00C::Activate,func,"this=stack ret 4",guess,src/frontend/screens/screens_006.cpp,"NONMATCHING: and esp frame"
+0x00069660,C_vt_003AC184::OnMessage,func,thiscall,matched,src/frontend/flow/soundtrack.cpp,
+0x000696D0,C_vt_003AC1AC::OnMessage,func,thiscall,matched,src/frontend/flow/optionsmenu.cpp,
+0x0006EBF0,C_vt_003AC128::OnMessage,func,thiscall,matched,src/frontend/flow/newsandterms.cpp,
+0x00069060,C_vt_003AC114::OnMessage,func,thiscall,matched,src/frontend/flow/profilemenu.cpp,
+0x00075EA0,C_vt_003ABDE4::Slot0,func,thiscall,matched,src/frontend/screens/question.cpp,
+0x00073AE0,C_vt_003AC00C::Activate,func,"this=stack ret 4",guess,src/frontend/screens/crasheventtitle.cpp,"NONMATCHING: and esp frame"
 0x00083500,C_vt_003ABED4::Activate,func,"this=ebx",likely,,
 0x00085170,C_vt_003AC0C8::Activate,func,"this=eax",likely,,
 0x000A66A0,C_vt_003ABFA4::Activate,func,"this=stack ret 4",likely,,
 0x0007E960,C_vt_003ABE5C::Activate,func,"this=stack ret 4",likely,,
 0x000CD2A0,C_vt_003AB5A0::Poll,func,"this=edi player/accept=stack ret 8",likely,,"returns prompt result, 15 = none"
-0x000CB560,C_vt_003AB5B0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5B0.cpp,
-0x000D03D0,C_vt_003AB498::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB498.cpp,
-0x000D0440,C_vt_003AB498::ScrollDown,func,"this=eax",guess,src/frontend/widgets/C_vt_003AB498.cpp,"NONMATCHING: block layout"
-0x000D0560,C_vt_003AB498::ScrollUp,func,"this=ecx",matched,src/frontend/widgets/C_vt_003AB498.cpp,
-0x000D0610,C_vt_003AB498::PlaceCursor,func,"this=eax",guess,src/frontend/widgets/C_vt_003AB498.cpp,"NONMATCHING: hoisted load"
-0x000C1E60,CB3ChatDisplayComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB540.cpp,
-0x000D60F0,C_vt_003AB598::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB598.cpp,
+0x000CB560,C_vt_003AB5B0::Release,func,thiscall,matched,src/frontend/widgets/pictures.cpp,
+0x000D03D0,C_vt_003AB498::Release,func,thiscall,matched,src/frontend/widgets/scrolltext.cpp,
+0x000D0440,C_vt_003AB498::ScrollDown,func,"this=eax",guess,src/frontend/widgets/scrolltext.cpp,"NONMATCHING: block layout"
+0x000D0560,C_vt_003AB498::ScrollUp,func,"this=ecx",matched,src/frontend/widgets/scrolltext.cpp,
+0x000D0610,C_vt_003AB498::PlaceCursor,func,"this=eax",guess,src/frontend/widgets/scrolltext.cpp,"NONMATCHING: hoisted load"
+0x000C1E60,CB3ChatDisplayComponent::Release,func,thiscall,matched,src/frontend/widgets/chatdisplay.cpp,
+0x000D60F0,C_vt_003AB598::Release,func,thiscall,matched,src/frontend/widgets/replaysymbol.cpp,
 0x000D5F30,C_vt_003AB598::SlideBars,func,"this=ecx t=xmm4",likely,,
-0x000CD560,C_vt_003AB580::Release,func,thiscall,guess,src/frontend/widgets/C_vt_003AB580.cpp,"NONMATCHING: +4 hoisted"
-0x000C43C0,C_vt_003AB4B0::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB4B0.cpp,
-0x000C45D0,C_vt_003AB4B0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4B0.cpp,
+0x000CD560,C_vt_003AB580::Release,func,thiscall,guess,src/frontend/widgets/totalwins.cpp,"NONMATCHING: +4 hoisted"
+0x000C43C0,C_vt_003AB4B0::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/resultheading.cpp,
+0x000C45D0,C_vt_003AB4B0::Release,func,thiscall,matched,src/frontend/widgets/resultheading.cpp,
 0x000C4450,C_vt_003AB4B0::Animate,func,"this=eax dt=stack ret 4",likely,,
-0x000C4620,CB3EventSummaryComponent::Init,func,"this=ecx",guess,src/frontend/widgets/C_vt_003AB480.cpp,"NONMATCHING: regalloc"
-0x000C5610,CB3EventSummaryComponent::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB480.cpp,
-0x000CDD80,CB3OnScreenKeyboardComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5A8.cpp,
-0x000BD9A0,CB3CarouselComponent::Slot0,func,"thiscall ret 4",guess,src/frontend/widgets/C_vt_003AB4E0.cpp,"identical; harness tail-jump artefact"
+0x000C4620,CB3EventSummaryComponent::Init,func,"this=ecx",guess,src/frontend/widgets/eventsummary.cpp,"NONMATCHING: regalloc"
+0x000C5610,CB3EventSummaryComponent::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/eventsummary.cpp,
+0x000CDD80,CB3OnScreenKeyboardComponent::Release,func,thiscall,matched,src/frontend/widgets/onscreenkeyboard.cpp,
+0x000BD9A0,CB3CarouselComponent::Slot0,func,"thiscall ret 4",guess,src/frontend/widgets/carousel.cpp,"identical; harness tail-jump artefact"
 0x000BD850,CB3CarouselComponent::Update,func,"this=eax dt=stack ret 4",likely,,
-0x000B89E0,C_vt_003AB478::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB478.cpp,
+0x000B89E0,C_vt_003AB478::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/rewardtext.cpp,
 0x000B9180,C_vt_003AB478::Layout,func,"this=edi",likely,,
-0x000CAD90,CB3HelpBarComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4C0.cpp,
-0x000BBB10,CB3BuddyDisplayComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB560.cpp,
+0x000CAD90,CB3HelpBarComponent::Release,func,thiscall,matched,src/frontend/widgets/helpbar.cpp,
+0x000BBB10,CB3BuddyDisplayComponent::Release,func,thiscall,matched,src/frontend/widgets/buddydisplay.cpp,
 0x001C6850,CFeTexDict::Alloc,func,"layer=eax this=ecx parent=stack ret 4",likely,,"was Find(int id)"
 0x001C1610,FeFreeRootSprite,func,"node=eax",likely,,
 0x00557A34,g_feRootNode,data,,likely,,"was g_feTextureId; parent passed to 0x1C6850"
@@ -155,12 +155,12 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
 
 ## Split corrections
 
-- **`flow/C_vt_003AC128.cpp`** starts at `0x6EBF0`. `0x6EBE0` is the tail of `0x6EBA0`
+- **`flow/newsandterms.cpp`** starts at `0x6EBF0`. `0x6EBE0` is the tail of `0x6EBA0`
   (`add eax,[eax]` is mis-decoded padding; `pop edi; pop ecx; ret 4` ends 0x6EBA0).
-- **`screens/C_vt_003ABDE4.cpp`:** `0x75F40` is inside `0x75EA0`, not a function.
-- **`0xCD2A0`** belongs to `C_vt_003AB5A0.cpp`, which should end at `0xCD350`. `C_vt_003AB580.cpp`
+- **`screens/question.cpp`:** `0x75F40` is inside `0x75EA0`, not a function.
+- **`0xCD2A0`** belongs to `promptbox.cpp`, which should end at `0xCD350`. `totalwins.cpp`
   starts at `0xCD350` (its set-up, `this=ESI`).
-- **`0xC4620`** is `CB3EventSummaryComponent::Init` and heads `C_vt_003AB480.cpp`. `C_vt_003AB4B0.cpp` ends
+- **`0xC4620`** is `CB3EventSummaryComponent::Init` and heads `eventsummary.cpp`. `resultheading.cpp` ends
   at `0xC4620`. This is the wave-2 pattern: a widget's Init heads its TU.
 
 ## Merge items

@@ -65,10 +65,10 @@ WEB_EXCLUDE = {
 # out differently (tools/weblayout.py). src/ and include/ themselves are never edited.
 WEB_SUBST = {
     # MSVC's __m128 is a union with m128_f32[]; on WebAssembly __m128 is a vector type, indexed directly
-    "src/cg1/movie/movie_005.cpp": [("    return v.m128_f32[i];", "    return v[i];")],
+    "src/cg1/movie/lightrig.cpp": [("    return v.m128_f32[i];", "    return v[i];")],
     # the address of a member of a returned temporary (MSVC accepts it; the temporary's storage lives to the end of
     # the statement there): a named local with the same lifetime as the pointer's use
-    "src/physics/physics_002.cpp": [
+    "src/physics/partdamage.cpp": [
         ("            const CVec4 *pp = &PartMatrix(3).row[3];",
          "            CMatrix pm_ = PartMatrix(3); const CVec4 *pp = &pm_.row[3];"),
         ("            const CVec4 *pp = &PartMatrix(2).row[3];",
@@ -90,17 +90,17 @@ WEB_SUBST = {
     # (src/render/water.cpp's `| 0xF0000000` went with h9b: the XDK library does it for D3DLOCK_TILED, the port's does not)
     # the stack arguments read as one block through a parameter's address (x86 passes them consecutively on the
     # stack; WebAssembly parameters are locals): tools/webparamaddr.py lists the candidates
-    "src/frontend/widgets/C_vt_003AB5A8.cpp": [
+    "src/frontend/widgets/onscreenkeyboard.cpp": [
         ("    const CFeIdPair *page = (const CFeIdPair *)&type;",
          "    CFeIdPair page_ = {type, index}; const CFeIdPair *page = &page_;")],
-    "src/frontend/screens/C_vt_003ABEE4.cpp": [
+    "src/frontend/screens/drivermenu.cpp": [
         ("    const int *args = reinterpret_cast<const int *>(&out + 1);",
          "    int args_[16]; { va_list ap_; va_start(ap_, out); for (int k_ = 0; k_ < 16; k_++) args_[k_] = "
          "va_arg(ap_, int); va_end(ap_); } const int *args = args_;")],
     # (wb4) a negative float converted to unsigned char (undefined in C): x86 truncates to 32 bits and keeps the low
     # byte (pedal 1.0 * -31 -> 225, `analog -= 225` adds 31); clang for WebAssembly gave 0, so every snapshot-packed
     # throttle read back 0 (the race diverged at step 272). The int conversion first is what VS 2022 x86 does.
-    "src/vehicle/vehicle_013.cpp": [
+    "src/vehicle/carcontrols.cpp": [
         ("    out->analog -= (unsigned char)(pedal * -31.0f);\n    out->buttons = extra << 5;\n"
          "    out->buttons += buttons & 0x1F;\n}",
          "    out->analog -= (unsigned char)(int)(pedal * -31.0f);\n    out->buttons = extra << 5;\n"
@@ -120,7 +120,7 @@ WEB_SUBST = {
     # pc-port-web.md "Opponents vanish when left far behind (wb10)"). Each becomes a named local copy with the
     # pointer's own scope. tools/webscan.py --warn lists them (-Waddress-of-temporary; the other 14 sites pass the
     # address as a call argument, which the full-expression covers)
-    "src/net/C_vt_003AC6E8.cpp": [
+    "src/net/networkplayer.cpp": [
         ("        const CMatrix *rt = &CMatrix::Rotation(axis, angle * t);",
          "        const CMatrix rt_ = CMatrix::Rotation(axis, angle * t); const CMatrix *rt = &rt_;")],
     "src/vehicle/playercarrumble.cpp": [
@@ -146,13 +146,13 @@ WEB_LAYOUT = [
     ("include/app/boottask.h", "    char     pad1c4[0x1D0 - 0x1C4];", 4),                 # CBootTask
     ("include/audio/vehicleaudiomgr.h", "    char m_data[0xC8 - 0x60];", 4),               # CVehicleSoundBank
     ("include/audio/vehicleaudiomgr.h", "    char m_pad60[0xC8 - 0x60];", 4),              # CVehicleSoundSlot
-    ("src/race/race_003.cpp", "    char             m_pad08[4];", 4),                    # CFlowReplayShot
-    ("src/race/race_003.cpp", "    char         m_pad08[0x150 - 8];", 4),                # CFlowTimerState
-    ("src/race/race_003.cpp", "    char  m_pad08[0x14 - 8];", 4),                        # CFlowIndexState
-    ("src/frontend/screens/screens_030.cpp", "    int  count;                                 // +0x40", 16),  # SBoardIconCtx
+    ("src/race/playerflow.cpp", "    char             m_pad08[4];", 4),                    # CFlowReplayShot
+    ("src/race/playerflow.cpp", "    char         m_pad08[0x150 - 8];", 4),                # CFlowTimerState
+    ("src/race/playerflow.cpp", "    char  m_pad08[0x14 - 8];", 4),                        # CFlowIndexState
+    ("src/frontend/screens/groupboard.cpp", "    int  count;                                 // +0x40", 16),  # SBoardIconCtx
     # MSVC rounds a class's own vfptr up to the class alignment (16 with CVec4 members): the first field at +0x10
     ("include/ai/aidriver.h", "    char    m_pad10[0x18FA - 0x10];", 16),                   # CB3AICar
-    ("include/camera/C_vt_003A93D0.h", "    char    m_pad10[0x40 - 0x10];", 16),             # C_vt_003A93D0
+    ("include/camera/camerarig.h", "    char    m_pad10[0x40 - 0x10];", 16),             # C_vt_003A93D0
     ("include/vehicle/vehiclemodel.h", "    char    m_pad10[0x40 - 0x10];", 16),             # CB3PlayerCar
 ]
 
@@ -324,11 +324,11 @@ COMMON = ["-pthread", "-msimd128", "-D__SSE__=1", "-D__SSE2__=1","-fms-extension
           # Func_FC5D0) returns whatever is in EAX on x86; clang would compile the path to a trap
           "-fno-strict-return",
           # (wb4) a bool byte is true when it is not zero, as MSVC tests it (`test al,al`): the decompiled structs
-          # declare flag bytes as bool that hold other values (UBSan: corona.cpp 16, audio_015 2..7); clang would
+          # declare flag bytes as bool that hold other values (UBSan: corona.cpp 16, audio/trackaudio 2..7); clang would
           # test bit 0 only or assume 0 / 1
           "-fno-strict-bool=nonzero",
           # (wb4) float -> int out of range or NaN: x86's cvttss2si gives 0x80000000; the saturating trunc_sat
-          # instructions give INT_MAX / 0 (ai_014's NaN headings). Without nontrapping-fptoint LLVM lowers fptosi
+          # instructions give INT_MAX / 0 (ai/aiavoidance's NaN headings). Without nontrapping-fptoint LLVM lowers fptosi
           # to a range check that yields INT_MIN, x86's value (float -> unsigned: port/web/f2u_fixes.json)
           "-mno-nontrapping-fptoint",
           "-w", "-Wno-error", "-Wno-c++11-narrowing", "-Wno-error=address-of-temporary", "-ferror-limit=100", "-fno-exceptions", "-fno-rtti",

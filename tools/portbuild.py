@@ -244,7 +244,7 @@ def _top_level_statements(text):
         if at_line_start and c == "#":
             # The branches of an #if inside a function may each open the same block (`#if A / if (x) { / #else / {`): every
             # branch starts at the depth of the #if, else the braces run on and no later statement is at depth 0 (b5x,
-            # gamemodes_013.cpp).
+            # onlinemode.cpp).
             directive = re.match(r"#\s*(\w+)", text[i:i + 24])
             name = directive.group(1) if directive else ""
             if name in ("if", "ifdef", "ifndef"):
@@ -354,7 +354,7 @@ def addressed_globals(text, rel=None):
         if not m:
             # no address comment: an identifier that spells its address (`float g_fe_570730;`). Without this such a
             # definition was a zero port-side variable while other TUs' externs (with comments) used the XBE's storage:
-            # the front-end title bar's layout floats (C_vt_003AB490.cpp) read 0 and the bar, its caption and the
+            # the front-end title bar's layout floats (heading.cpp) read 0 and the bar, its caption and the
             # selection arrows were never drawn.
             code0 = re.sub(r"//[^\n]*|/\*.*?\*/", " ", stmt, flags=re.S).strip().rstrip(";")
             head0 = _split_head(code0)[0].strip()

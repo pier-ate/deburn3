@@ -1,5 +1,5 @@
 // Rotation matrices from two directions: LookBasis (src/frontend/widgets/carstats.cpp) and MakeBasis
-// (src/traffic/C_vt_003B1188.cpp).
+// (src/traffic/carbody.cpp).
 //
 // Always call them through LookBasisCall and MakeBasisCall below, never directly: one direct call anywhere in the program
 // changes how the result is passed for all callers. The wrappers must be really inlined, so not under `#pragma inline_depth(0)`.

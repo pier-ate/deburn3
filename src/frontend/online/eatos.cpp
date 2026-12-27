@@ -26,15 +26,15 @@
 #include <stdio.h>
 #include <stddef.h>
 #include "frontend/online/screens_eatos.h"
-#include "frontend/C_vt_003AB498.h"
-#include "frontend/C_vt_003AB5D8.h"
+#include "frontend/scrolltext.h"
+#include "frontend/scrollbar.h"
 #include "frontend/menuoption.h"
 #include "frontend/widgetmgr.h"
 #include "net/netsession_min.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
-#include "frontend/C_vt_003AB4C8.h"
+#include "frontend/voptionsselect.h"
 #include "frontend/menudesc.h"
 #include "frontend/menuflow.h"
 #include "core/conv.h"
@@ -42,7 +42,7 @@
 #include "frontend/felist.h"
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
-#include "frontend/C_vt_003AB5A8.h"
+#include "frontend/onscreenkeyboard.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 extern const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 184.0f);   // 0x00404C50 320

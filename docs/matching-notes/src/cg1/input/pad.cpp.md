@@ -5,7 +5,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 ## File
 
 The file's own constants, in the game's order (row 539 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-(q37x) From here to the powers of ten they are not this file's by their use: the first number is read by math_001.cpp's triangle tests, the tables by
+(q37x) From here to the powers of ten they are not this file's by their use: the first number is read by intersection.cpp's triangle tests, the tables by
 unicode.cpp. The original's file may have been one of several of them (config/xcu/row_functions.csv gives row 539 the pad's functions, "low").
 
 `extern const float kPowersOfTen[10] = { 1.0f, 10.0f, 100.0f, 1e3f, 1e4f, 1e5f, 1e6f, 1e7f, 1e8f, 1e9f };`

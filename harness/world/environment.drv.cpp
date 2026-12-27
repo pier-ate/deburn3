@@ -1,7 +1,7 @@
 // Harness driver for src/world/environment.cpp.
 #include "core/inobject.h"
 #include "common/pin.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "common/xmmparam.h"
 #include "core/conv.h"
@@ -27,7 +27,7 @@ void CPackedTexture::Fixup() { g_fp(); g_sink = (int)this; }
 typedef void (CPackedTexture::*PFN_Fixup)();
 PIN_METHOD(CPackedTexture, Fixup, PFN_Fixup);
 
-// 0x32DC0 = SetupFlareA (src/render/render_006.cpp): colour in EAX (copied to ESI, read as __m128 and scaled
+// 0x32DC0 = SetupFlareA (src/render/lensflare.cpp): colour in EAX (copied to ESI, read as __m128 and scaled
 // by 128 only when the sun is in front), dir in EDI (transformed by the view matrix first, then crossed for the
 // quad), height and size on the stack. esc226: a copy of the real body with the globals made local to the driver.
 // The old stand-in (two blocks read as dwords around opaque calls) scored the four callers 41/39/31/35; a minimal
@@ -142,7 +142,7 @@ void DrawEffectStrip(int mode)
 }
 void FlushFlareA() { g_fp(); g_sink = 2; }
 void FlushFlareB() { g_fp(); g_sink = 3; }
-// 0x486E0 SinCosVec2 (src/render/C_vt_003AB368.cpp): hidden return slot in EAX, a and b on the stack.
+// 0x486E0 SinCosVec2 (src/render/hudboostbar.cpp): hidden return slot in EAX, a and b on the stack.
 // esc344: LEAF_CLOBBER (XMM0-7, ECX/EDX): the game's BlendEnvSun keeps `extra` in a stack slot across this call
 // (callers treat SinCosVec2 as clobbering all XMM, esc186); LTCG tracks the exact XMM set a known callee writes, so
 // a plain body let BlendEnvSun keep it in XMM2 (0x189C40 67 -> 13). An opaque g_fp() call instead moves the
@@ -194,17 +194,17 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 void WINAPI D3DDevice_SetRenderTarget(D3DSurface *target, D3DSurface *depth) { g_envFold[0] = (int)target + (int)depth; g_fp(); }
 ULONG WINAPI D3DResource_Release(D3DResource *resource) { g_sink = (int)resource; g_fp(); return g_sink; }
 void PushEffectTarget() { g_envFold[1] = 0; g_fp(); }
-// esc676: HudBeginBatch = the real render2d_006.cpp body (r2d6 case file).
-// esc676: HudEndBatch = the real render2d_006.cpp body (r2d6 case file).
-// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
+// esc676: HudBeginBatch = the real batch2d.cpp body (r2d6 case file).
+// esc676: HudEndBatch = the real batch2d.cpp body (r2d6 case file).
+// esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 PIN_FUNC(D3DDevice_SetPalette);
 PIN_FUNC(D3DDevice_SetRenderTarget);
 PIN_FUNC(D3DResource_Release);
 static int g_sinkB;
-// esc676: Set2DStateA = the real render2d_006.cpp body (r2d6 case file).
-// esc676: Set2DMode = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Set2DStateA = the real batch2d.cpp body (r2d6 case file).
+// esc676: Set2DMode = the real batch2d.cpp body (r2d6 case file).
 // 0x1C7430: corners=EAX, colour=ECX, origin/count/uvs on the stack; the game's declaration order (esc100).
-// esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).
 static float g_dirIn[3], g_angOut, g_radOut;
 // LoadStep (0x1888F0) callees.
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0

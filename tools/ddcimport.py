@@ -172,7 +172,7 @@ def main() -> None:
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--conflict-theirs", action="store_true",
                     help="resolve three-way conflicts with the project's side (re-apply hand fixes afterwards)")
-    ap.add_argument("--only", type=Path, help="file of TUs (one `<tu>` per line, e.g. `ai/ai_003`): bring back only "
+    ap.add_argument("--only", type=Path, help="file of TUs (one `<tu>` per line, e.g. `ai/aibehaviour`): bring back only "
                     "their src/<tu>.cpp and harness/<tu>.* files, plus include/ when --with-include")
     ap.add_argument("--with-include", action="store_true", help="with --only: also include/ headers")
     ap.add_argument("--include-only", type=Path, help="with --only: just these include/ paths (one per line)")

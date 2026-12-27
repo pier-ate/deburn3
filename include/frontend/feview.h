@@ -34,7 +34,7 @@ struct CFeView
 #define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentView2, 0, CFeViewRecord **)  // 0x004D6524
 extern CVec2 g_feViewHeader;                    // 0x00409710 (0.5, 0.5)
 
-// 0x1C6F30 HudEndBatch (render2d_006, app/racetask.h): closes the 2D batch.
+// 0x1C6F30 HudEndBatch (render2d/batch2d, app/racetask.h): closes the 2D batch.
 void HudEndBatch();
 // 0x41480 (record in EBX) and 0x41EC0 (record in ESI): the view's 3D passes.
 void FeViewPassA(CFeViewRecord *rec);

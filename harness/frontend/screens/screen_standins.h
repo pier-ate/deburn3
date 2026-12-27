@@ -344,8 +344,8 @@ bool CB3EventSummaryComponent::Show(int mode)
 // stack, ret 8.
 #ifdef SS_CA090_HELPEBX
 // esc142 opt-in: `this` used first and dead, help live across the clobbers. In some drivers the body
-// below gives this=EDI, help=EAX instead (screens_002 0x722C0); this one keeps this=EAX, help=EBX (the
-// body of C_vt_003ABE9C.drv.cpp's own stand-in).
+// below gives this=EDI, help=EAX instead (screens/raceintro 0x722C0); this one keeps this=EAX, help=EBX (the
+// body of extrasmenu.drv.cpp's own stand-in).
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);

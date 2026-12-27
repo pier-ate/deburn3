@@ -54,9 +54,9 @@ U.dll + U.map + functions.json  --dll2coff-->  build/V/src/auto/U.obj (objdiff's
 importing Burnout 3 now gives 908 source files instead of 981):
 1. **An in-image immediate inside code is a constant, not a relocation, unless it's a function start or one of the
    function's own labels.** Xbox images load at 0x10000, so masks like `and edx, 0x70000` / `cmp edx, 0x20000`
-   (movie_004 0x1C8E20, graphicsmgr 0x3D500/0x3D620) became target-only DIR32s: objdiff read 99.5% where the harness
+   (movie/packedtexture 0x1C8E20, graphicsmgr 0x3D500/0x3D620) became target-only DIR32s: objdiff read 99.5% where the harness
    said MATCH.
-2. **A body cut inside its last instruction is extended to that instruction's end.** Ghidra ended vehicle_001
+2. **A body cut inside its last instruction is extended to that instruction's end.** Ghidra ended vehicle/aicarphysics
    0x104D30 one byte before the end of its tail-call `jmp`.
 3. **A body that runs over int3 padding into a function Ghidra missed stops before the padding** (score 0x199080 /
    0x1991B0).
@@ -66,20 +66,20 @@ importing Burnout 3 now gives 908 source files instead of 981):
 | TU | fns | harness MATCH | objdiff 100% | mapping conflicts at 100% | decompdecomp match | agree | why picked |
 |---|---|---|---|---|---|---|---|
 | game/game_004 | 3 | 3 | 3 | 0 | 3 | 3/3 | small, all MATCH |
-| camera/camera_001 | 6 | 6 | 6 | 0 | 6 | 6/6 | one-past-the-end table pointer |
-| ai/C_vt_003A964C | 2 | 1 | 1 | 0 | 1 | 2/2 | jump table |
-| cg1/movie/movie_004 | 3 | 3 | 3 | 0 | 3 | 3/3 | HARNESS-LINK d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED |
-| physics/physics_001 | 3 | 2 | 2 | 0 | 2 | 3/3 | HARNESS-LINK |
+| camera/tracklookup | 6 | 6 | 6 | 0 | 6 | 6/6 | one-past-the-end table pointer |
+| race/watchotherstate | 2 | 1 | 1 | 0 | 1 | 2/2 | jump table |
+| cg1/movie/packedtexture | 3 | 3 | 3 | 0 | 3 | 3/3 | HARNESS-LINK d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED |
+| physics/vehicledamage | 3 | 2 | 2 | 0 | 2 | 3/3 | HARNESS-LINK |
 | ai/ai_004 | 3 | 3 | 3 | 0 | 3 | 3/3 | base of the planted cases |
-| ai/ai_005 | 7 | 6 | 6 | 0 | 6 | 7/7 | mixed |
-| net/net_016 | 2 | 2 | 2 | 0 | 2 | 2/2 | datacheck WRONG? findings |
+| ai/aiarbitrator | 7 | 6 | 6 | 0 | 6 | 7/7 | mixed |
+| net/votecount | 2 | 2 | 2 | 0 | 2 | 2/2 | datacheck WRONG? findings |
 | assets/assets_007 | 3 | 3 | 3 | 0 | 3 | 3/3 | no relocations |
-| vehicle/vehicle_001 | 19 | 14 | 14 | 0 | 14 | 19/19 | jump table, `.inc` stand-in |
+| vehicle/aicarphysics | 19 | 14 | 14 | 0 | 14 | 19/19 | jump table, `.inc` stand-in |
 | render/graphicsmgr | 6 | 4 | 4 | 0 | 4 | 6/6 | HARNESS-LINK |
-| camera/C_vt_003A9384 | 2 | 1 | 1 | 0 | 1 | 2/2 | mixed |
+| camera/placedcamera | 2 | 1 | 1 | 0 | 1 | 2/2 | mixed |
 | vehicle/vehiclemodel | 34 | 23 | 23 | 0 | 23 | 34/34 | 8 functions Ghidra lacks |
 | score/score | 73 | 55 | 55 | 0 | 55 | 73/73 | 2 jump tables, a 7.9 KB function |
-| race/race_001 | 41 | 23 | 23 | 0 | 23 | 41/41 | 3 jump tables |
+| race/crashcamera | 41 | 23 | 23 | 0 | 23 | 41/41 | 3 jump tables |
 | **total** | **207** | **149** | **149** | **0** | **149** | **207/207** | |
 
 - Over the 206 functions cut: 2,657 target relocations and 1,683 address pairs checked.

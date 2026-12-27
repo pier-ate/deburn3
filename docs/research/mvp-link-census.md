@@ -8,7 +8,7 @@ whole-program link of `src/` is missing, measured with `python tools/ltcgfull.py
 
 - Every `src/**/*.cpp` compiles under the game flags (0 compile failures, 494 files).
 - The link completes only with `/FORCE:UNRESOLVED`. One hard error was fixed on the way: two different
-  functions were both named `SetBlurPassStates` (0x39D60 in render_009, 0x40F90 in water); the water one is
+  functions were both named `SetBlurPassStates` (0x39D60 in render/trackmesh, 0x40F90 in water); the water one is
   now `SetWaterBlurPassStates` (duplicate COMDAT, LNK1179).
 - Whole-program matches: 1,787 / 3,774 annotated (harness: 2,416).
 

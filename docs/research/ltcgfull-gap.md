@@ -23,12 +23,12 @@ applies, in this order:
 | # | cause | count | example | strategy |
 |---|---|---|---|---|
 | 0 | symbol lookup: not emitted (inlined everywhere) or ambiguous | 15 | `0x1A8F0` CCarMgr::GetPlayerCar (worldtime) | expected; the original kept an out-of-line copy for a caller not in src yet |
-| 1 | a game callee is not in src: the call goes out with the standard convention | 316 | `0x87860` RefreshButtons → `0xD4700` (screens_026) | decompile callees first (bottom-up); hot list below |
+| 1 | a game callee is not in src: the call goes out with the standard convention | 316 | `0x87860` RefreshButtons → `0xD4700` (screens/posteventpage) | decompile callees first (bottom-up); hot list below |
 | 1a | a callee **is** in src, but under a different name or signature | 34 (47 callees) | `0x218A0` CInput::InitDevices calls `CPadDevice::Reset`; the definition is `CXInputPad::Init` (`0x1B5000`) | header merge: one name per function (list below) |
-| 2 | direct callers are not in src: LTCG sees fewer or no call sites | 78 | `0x877D0` ScreenSetMask (screens_026, callers `0x87600`/`0x87790`) | decompile callers; expected to fall with coverage |
+| 2 | direct callers are not in src: LTCG sees fewer or no call sites | 78 | `0x877D0` ScreenSetMask (screens/posteventpage, callers `0x87600`/`0x87790`) | decompile callers; expected to fall with coverage |
 | 4 | the callee is in src, but some of the callee's callers are not (its convention isn't final) | 21 | `0x1CA710` ResumeVoices | transitive form of 1 and 2 |
-| 5 | context complete, but a caller or callee in src itself differs | 19 | gamemodes_007 `0x248F0`, `0x24770`, ... | fix the neighbour; the harness match was against a stand-in that the real code doesn't reproduce (b) |
-| 6 | context complete and matching | 4 | `0x27D50` C_vt_003A9280::V01 (gamemodes_009) | undefined data globals (d), see below |
+| 5 | context complete, but a caller or callee in src itself differs | 19 | gamemodes/crashmode `0x248F0`, `0x24770`, ... | fix the neighbour; the harness match was against a stand-in that the real code doesn't reproduce (b) |
+| 6 | context complete and matching | 4 | `0x27D50` C_vt_003A9280::V01 (gamemodes/onlinecrashtour) | undefined data globals (d), see below |
 | - | instructions equal, mapping only | 1 | `0x1B3190` | |
 
 The bulk of the remaining gap (1 + 2 + 4 = 415, 85%) is missing context: callers or callees that aren't
@@ -106,12 +106,12 @@ The definition is listed first, then the name the callers use:
 Three more are the inverse case: a free or static helper, or a header copy, whose own definition was inlined
 away while another TU's same-named function was picked. `0x19FB0` IsNearZero(float) (worldtime) resolved to
 render/skids' `IsNearZero(const CVec4&)`. Likewise `0x1356A0` CSoundMgr::StopAll (C_vt_003AD174 versus
-audio_002) and `0x194400` CRaceProgress::LapProgress (score versus hud_004). These are duplicate definitions
+audio/soundmgrshutdown) and `0x194400` CRaceProgress::LapProgress (score versus hud/escapedistance). These are duplicate definitions
 that `/FORCE:MULTIPLE` hides, and they are worth a dupsyms check.
 
 ## (d) Undefined data globals change code
 
-Experiment: `0x27D50` C_vt_003A9280::V01 (gamemodes_009) has complete call context. It differs only in the
+Experiment: `0x27D50` C_vt_003A9280::V01 (gamemodes/onlinecrashtour) has complete call context. It differs only in the
 schedule of two global stores (`g_race2E1F0 = 2`, `g_752D80 = true`) around a push.
 - A TU that defines `g_race2E1F0`, `g_752D80` and `g_playerFlows` with their real types and takes their
   addresses (`void *volatile esc[] = {&...}`) makes it MATCH. The total goes from 1234 to 1238.
@@ -134,8 +134,8 @@ its owner TU with its real type, and add the address-taking that the game has.
 
 - Category 5 above: 19 functions.
 - The other direction: 15 functions match in the whole-program link but **not** in their harness. Their harness
-  context is wrong. 9 of them are in cg1/online/C_vt_003AC6F8 (e.g. `0x1B9050`, `0x1B9070`, `0x1BBC40`); the
-  others include audio_014 `0x146480` and C_vt_003AD174 `0x135740`.
+  context is wrong. 9 of them are in cg1/online/lobbyclient (e.g. `0x1B9050`, `0x1B9070`, `0x1BBC40`); the
+  others include audio/trafficaudio `0x146480` and C_vt_003AD174 `0x135740`.
 - `0x1CA710` CSoundMgr::ResumeVoices takes `this` in ECX in the original although its only direct caller is
   `0x135710`. Ours takes EDI. Either it has another caller that the direct-call scan misses, or the original
   context is different. This is open.
@@ -152,7 +152,7 @@ its owner TU with its real type, and add the address-taking that the game has.
 These undecompiled functions are callers or callees of the most lost functions. The count is the number of lost
 functions whose context each one completes or partly completes:
 `0xCCC90` (27), `0xCBE40` C_vt_003AB5A0::SetPromptTexts (25), `0x63670` CFrontEnd::Reset (18), `0xD4700` (18;
-screens_026's RefreshButtons callee), `0x2B690` (14), `0x27DE0` (12), `0x284E0` (12), `0x1C1B20`
+screens/posteventpage's RefreshButtons callee), `0x2B690` (14), `0x27DE0` (12), `0x284E0` (12), `0x1C1B20`
 CHudSprite::SetFontText (11), `0x1AE340` EntityMgr_Prepare (11), `0x1CD8D0` (10), `0xCDDD0` (10), `0x15F10`,
 `0x9D580`, `0x1BCA20`, `0x6F900`, `0xD3AF0` (9 each). In total, 632 distinct absent functions border the 472
 lost functions that differ.

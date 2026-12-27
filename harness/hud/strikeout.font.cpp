@@ -1,6 +1,6 @@
 // strikeout extra (esc674): the REAL bodies of the two 2D-library callees of CreateScoreObject 0x56200, copied from
-// src/cg1/render2d/render2d_005.cpp (0x1C1B20 CFeSpriteDef::SetupFontText with 0x1C0F50 HudFontTextWidth) and
-// src/cg1/render2d/render2d_006.cpp (0x1C6850 CFeTexDict::Alloc). The driver's models of them (own glyph structs,
+// src/cg1/render2d/sprites.cpp (0x1C1B20 CFeSpriteDef::SetupFontText with 0x1C0F50 HudFontTextWidth) and
+// src/cg1/render2d/batch2d.cpp (0x1C6850 CFeTexDict::Alloc). The driver's models of them (own glyph structs,
 // direct punned stores, XmmBusy4; a leaf Alloc that wrote only a sink) scored 0x56200 18 while it matches in the
 // whole-program link (esc673 rule 1: real body, not an imitation). Copies, not #includes of the src files: the
 // driver stands in for the rest of the 2D library (Flush2D, Draw2DRects, FeTextRectsB, Set2DMode).
@@ -40,4 +40,4 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     this->draw = draw;
 }
 
-// esc676: CFeTexDict::Alloc = the real render2d_006.cpp body (r2d6 case file).
+// esc676: CFeTexDict::Alloc = the real batch2d.cpp body (r2d6 case file).

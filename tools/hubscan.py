@@ -28,10 +28,10 @@ build/reports/hubscan.tsv; its BASE rows list the clean objects per depth, i.e. 
 
 (esc684) Two modes run that test from the report instead of by hand (no scan; one target written 0xVA:reg):
 
-  python tools/hubscan.py 0x1c9e50:ebx --try hud/hud_002 widgets/C_vt_003AB478:2=build/x/copy.cpp [--extra TU,..]
+  python tools/hubscan.py 0x1c9e50:ebx --try hud/crashtimer widgets/rewardtext:2=build/x/copy.cpp [--extra TU,..]
       per TU: BASE rows below its culprit depth + the TU compiled fresh from src/ (or the scratch copy);
       prints `<tu> d<N> | <ebxhunt line> GOOD|LOST` (GOOD = the register is kept)
-  python tools/hubscan.py 0x1c9e50:ebx --calls src/hud/hud_002.cpp 120 180 [--base-depth N] [--extra TU,..]
+  python tools/hubscan.py 0x1c9e50:ebx --calls src/hud/crashtimer.cpp 120 180 [--base-depth N] [--extra TU,..]
       one copy of the file per call statement in lines 120..180 with that call removed (`f(..);` -> `;`,
       `x = f(..);` -> `x = 0;`), each sublinked with the BASE rows: GOOD = the call to wrap (esc683 rule 5).
       Copies go to $B3_EBXHUNT_WORK/hubscan_calls (build/ebxhunt/hubscan_calls); src/ is never written.
@@ -149,7 +149,7 @@ def scan(ctx, va, reg, depth, jobs, max_sets, with_objs, log=print):
 # --- (esc684, from esc683's try.py / callloop.py) testing a fix against a finished scan's BASE rows ---------------
 
 def tu_of_obj(obj):
-    """'hud__hud_002.obj' -> 'hud/hud_002' (pure; tested)."""
+    """'hud__crashtimer.obj' -> 'hud/crashtimer' (pure; tested)."""
     return (obj[:-4] if obj.endswith(".obj") else obj).replace("__", "/")
 
 

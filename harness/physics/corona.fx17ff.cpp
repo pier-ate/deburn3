@@ -1,5 +1,5 @@
 // Callees of FxSub17FFF0 (0x17FFF0): CRandom::Float (0x48760), CTrail::AddPoint (0x365D0, stand-in),
-// and the out-of-line header inlines TransformPoint (0x13CA0) / CVec4::operator+= (0x13BD0) from app_001.
+// and the out-of-line header inlines TransformPoint (0x13CA0) / CVec4::operator+= (0x13BD0) from app/mathcopies.
 #include "core/consts/randomconsts.h"
 #include "physics/corona.h"
 #include "render/trails.h"
@@ -9,7 +9,7 @@
 #include "common/xmmparam.h"
 #include "common/leafclob.h"
 #pragma inline_depth(0)
-#include "../../src/app/app_001.cpp"
+#include "../../src/app/mathcopies.cpp"
 #pragma inline_depth()
 
 static void (*volatile g_tpFp)();

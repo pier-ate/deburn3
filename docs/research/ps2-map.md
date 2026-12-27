@@ -170,15 +170,15 @@ That is about 8 % of the 4,358 game functions; recall is limited by the evidence
 Most PS2 call-tree edges point at small functions that LTCG inlined on the Xbox (for half of the
 children of matched functions no Xbox callee of similar size exists).
 
-Mapped areas (high/medium TUs): AI (`ai_005` = B3AIArbitrator, `ai_014` = B3AIAvoidance,
-`C_vt_003B1204` = B3AICar, `ai_016` = B3AIDriver + B3AILane + B3AITarget), scoring (`score.cpp` =
-B3Score), world (`world_003`/`pickups` = B3GameData, `entitymgr` = B3World), traffic
-(`traffic_003..005` = B3TrafficVehicle, `trafficmodels` = B3TrafficSystem), effects
+Mapped areas (high/medium TUs): AI (`ai/aiarbitrator` = B3AIArbitrator, `ai/aiavoidance` = B3AIAvoidance,
+`C_vt_003B1204` = B3AICar, `ai/aiplanner` = B3AIDriver + B3AILane + B3AITarget), scoring (`score.cpp` =
+B3Score), world (`world/gamedatareset`/`pickups` = B3GameData, `entitymgr` = B3World), traffic
+(`traffic/trafficvehicle..005` = B3TrafficVehicle, `trafficmodels` = B3TrafficSystem), effects
 (`corona.cpp` = B3EffectsManager), HUD (`C_vt_003AB368` = B3HUDBoostBar, `hudsigns` =
-B3HUDComponent, `hud_007` = B3HUDLapTimer, `hud_008/009` = B3HUDManager, `awards` = B3HUDTakedowns,
-`hud_016` = B3HUDTimer, `strikeout`/`hud_012` = B3HUDScore...), front end (`C_vt_003ABF34` =
+B3HUDComponent, `hud/laptimer` = B3HUDLapTimer, `hud/timewidget/009` = B3HUDManager, `awards` = B3HUDTakedowns,
+`hud/timer` = B3HUDTimer, `strikeout`/`hud/hudscore` = B3HUDScore...), front end (`C_vt_003ABF34` =
 B3OnlineLobbyPage), network (`C_vt_003AC6E8` = B3NetworkPlayer, `C_vt_003AC6F8` = the lobby,
-GtLobbyDirtySock on PS2). Several provisional TUs are flagged SPLIT (e.g. `ai_016` holds three
+GtLobbyDirtySock on PS2). Several provisional TUs are flagged SPLIT (e.g. `ai/aiplanner` holds three
 source files).
 
 ### 4.1 Accuracy estimate

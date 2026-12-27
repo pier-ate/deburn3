@@ -38,4 +38,4 @@ motion block at +0x160. esc227: a header inline in the game, always called out o
 every caller assumes the full scratch clobber set (car kept in ESI and copied to EDX at each call,
 flags or'ed through AL), although the body never writes EDX. Defined in a .cpp, the final link knew
 its real clobbers and kept the car in EDX (0x10F770, 0x18E6B0 differed; harness stand-ins hid it
-with an opaque call). Annotation: src/vehicle/vehicle_001.cpp.
+with an opaque call). Annotation: src/vehicle/aicarphysics.cpp.

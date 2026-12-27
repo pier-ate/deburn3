@@ -5,7 +5,7 @@
 # Vtable pointers the game's start-up constructors store. Our own start-up code does not run these constructors yet
 # (final-link.md, the open item about g_world / g_netSession): no value is missing, but a stand-alone build needs the calls.
 DIFF 0x572980 g_netSession      # constructor 0xFC3D0 (start-up 0x2B7CD0): +0x92A8 and the players from +0x9A60, stride 0x4DB0
-UNDEF 0x667E90 g_localSlotA     # a place in g_world (+0x59490; its constructor 0x1A9930 and start-up 0x2CB2E0 are in debug/debug_r519.cpp)
+UNDEF 0x667E90 g_localSlotA     # a place in g_world (+0x59490; its constructor 0x1A9930 and start-up 0x2CB2E0 are in debug/b3world.cpp)
 
 # The tool's own limits.
 TAIL 0x40B310 g_soundMgr        # +0x2E10 on is g_vehicleAudioMgr 0x40E120, an object of its own with its own constructor (0x2BB180)

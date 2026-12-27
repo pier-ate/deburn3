@@ -95,7 +95,7 @@ def text_at(d, a):
 
 def object_names(texts):
     """(q29x) {module: name of its object file} from {module: [text or "" per field]}: the field that holds an object name in the most modules decides;
-    another field can hold a stale text (networkqueue.obj went by the name of race__race_002.obj)"""
+    another field can hold a stale text (networkqueue.obj went by the name of race__placement.obj)"""
     votes = collections.Counter(i for t in texts.values() for i, x in enumerate(t) if x.lower().endswith((".obj", ".o")))
     fields = [i for i, _n in votes.most_common()]
     b = lambda p: os.path.basename(p.replace("\\", "/"))                # noqa: E731

@@ -116,7 +116,7 @@ CVec4 g_p72v;
 static void __fastcall Sink2(int a, int b) { g_s1 = a; g_s2 = b; }
 void (__fastcall *volatile g_sink2)(int, int) = Sink2;
 // 0x42B00 CGlowPool::Add: this=ECX, pos=EDX, four stack dwords, ret 0x10.
-// The real body (copy of src/render/render_016.cpp): a leaf that touches XMM0-2 only, as in the final link.
+// The real body (copy of src/render/glowsprites.cpp): a leaf that touches XMM0-2 only, as in the final link.
 __declspec(noinline) void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size, float m14)
 {
     if (count != max) {
@@ -224,7 +224,7 @@ char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
 void *volatile harness_escape9[] = {g_playerFlowsStorage};
 CVec4 g_placeOut;
-CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0 (vehicle_r370.cpp's)
+CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0 (contactimpulse.cpp's)
 // esc567 (tools/escprune.py): &g_fxJoltFade0 no longer escaped: 0x183EF0 129 -> 99, no MATCH lost.
 void *volatile g_p363_escape[] = { &g_fxJoltMode0, &g_fxJoltScale0, &g_fxJoltTime0 };
 static __declspec(noinline) void CallHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *a, SFxRumbleCar *b)
@@ -404,7 +404,7 @@ static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const
 // gets only two scratch registers (third on the stack: R11, FxBurst holds CVec4 locals), 375 -> 379; the game's
 // 0x3C0D0 is in R11's exception cluster (esc19), so vel=EDX is not reachable from the stand-in.
 // esc499: now that FxBurst1834E0 calls it through an esc44 wrapper (FxAddShapeParticle), the stand-in is a
-// copy of the real body (src/render/render_013.cpp), which gives the game's convention by construction.
+// copy of the real body (src/render/addshape.cpp), which gives the game's convention by construction.
 static const CVec4 kShapeColourScale = CVec4(_mm_setr_ps(0.5f, 0.5f, 0.5f, 0.0f));   // 0x3FBEE0
 void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &vel, const RwV3d &spin, const RwV3d &pos)
 {

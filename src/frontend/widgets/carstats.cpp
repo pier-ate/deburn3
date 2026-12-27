@@ -32,7 +32,7 @@ extern const float g_k395D78;
 #include "core/vec4.h"
 #include "core/assign.h"
 #include "core/matrix.h"
-#include "camera/C_vt_003A93BC.h"      // CamLookAt
+#include "camera/pathcamera.h"         // CamLookAt
 #include "core/conv.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"

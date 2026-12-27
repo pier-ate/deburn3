@@ -6,7 +6,7 @@
 // (EntityBankUpdate's sweep of the physics bounds by x, the AI's sort entries, the effects' particle lists, the
 // vehicles by distance): musl's smoothsort left another order than MSVC's quicksort, so collision pairs were visited
 // in another order and the effects lists differed. rand(): musl's generator is another sequence than MSVC's LCG (the
-// breaker / crash audio picks, audio_014).
+// breaker / crash audio picks, audio/trafficaudio).
 //
 // Plain C so tools/x86approx/qsortcheck.c can compile it natively next to the real CRT.
 #ifndef B3_MSVCSORT_H

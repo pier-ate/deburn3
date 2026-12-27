@@ -85,7 +85,7 @@ Marks pool car idx's pair record with the racer that hit it, unless the car is t
 
 ## 0x00111750 Func_111750
 
-0x0010ABC0 GenerateContacts (vehicle_004.cpp; pair in EAX). CHullPairBlock is this file's view of the head of
+0x0010ABC0 GenerateContacts (hullcollision.cpp; pair in EAX). CHullPairBlock is this file's view of the head of
 collisionhull.h's CCollisionPair (included further down).
 esc687: called by its real name through a cast. It used to be reached through a linker /alternatename alias
 (GenerateContactsFor): in the whole-program link the alias is an external reference LTCG cannot see through,

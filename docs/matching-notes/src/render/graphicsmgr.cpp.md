@@ -8,7 +8,7 @@ The vertex shader declarations Construct passes to D3D: an array ends with 0xFFF
 between two of the file's own numbers.)
 
 Vertex shader microcode and pixel shader definitions, and what stands behind them in .data (q31x: not const, and in this file: they lie
-between the data of skids.cpp and hud_008.cpp).
+between the data of skids.cpp and timewidget.cpp).
 
 `unsigned g_3EAD54 = 0xFF80C0FF;`
 0x003EAD54 a colour (q27x: nothing reads it)

@@ -10,9 +10,9 @@ front-end TUs from `config/tu_split.csv`. Every harness run used `/O2 /Ob1 /G6 /
 | `src/frontend/widgetmgr.cpp` (tu 116) | `0x603A0` `CWidgetMgr::CWidgetMgr` | 1/1 | 46 vptr stores; matched on the first try |
 | `src/frontend/screenmgr.cpp` (tu 120) | `0x63B80` `CScreenMgr::CScreenMgr` | 1/1 | needed nested members and ICF-folded classes (rules 1 and 2) |
 | `src/frontend/flow/menuflow.cpp` (tu 122) | `0x64230` ctor, `0x64470` `CMenuFlow::Init`, `0x64480` `CMenuFlow::GetStates` | 3/3 (`progress.py` shows 2/3) | `0x64470` is a tail jump that `harness.py` misreads (friction 1) |
-| `src/frontend/flow/flow_013.cpp` (tu 155) | `0x698E0`, `0x69B90` (`OnMessage` of states `0x3AC158`/`0x3AC140`) | 0/2 | bodies are right; only callee conventions differ (rule 9) |
-| `src/frontend/screens/screens_009.cpp` (tu 195) | `0x765E0` `C_vt_003ABE1C::Activate` | 0/1 | register allocation; widget stand-ins have the wrong conventions |
-| `src/frontend/screens/C_vt_003ABEFC.cpp` (tu 202) | `0x787C0` `C_vt_003ABEFC::Slot0` | 0/1 | frame and blocks match; register allocation differs |
+| `src/frontend/flow/noticechoice.cpp` (tu 155) | `0x698E0`, `0x69B90` (`OnMessage` of states `0x3AC158`/`0x3AC140`) | 0/2 | bodies are right; only callee conventions differ (rule 9) |
+| `src/frontend/screens/modeselect.cpp` (tu 195) | `0x765E0` `C_vt_003ABE1C::Activate` | 0/1 | register allocation; widget stand-ins have the wrong conventions |
+| `src/frontend/screens/movieupdate.cpp` (tu 202) | `0x787C0` `C_vt_003ABEFC::Slot0` | 0/1 | frame and blocks match; register allocation differs |
 
 That's 6 of 9 functions matched (1,632 bytes per `progress.py`, plus `0x64470`). All the code is in `src/frontend/`,
 with headers in `include/frontend/` and drivers in `harness/frontend/`.
@@ -76,7 +76,7 @@ with headers in `include/frontend/` and drivers in `harness/frontend/`.
      and the body loads `sm` into EBX.
    - `0x155420` and `0x1552E0`: `this` is on the stack (ret 4), and the body loads it into EBP.
 
-   Stand-ins with instruction-identical bodies (`flow_013.state.cpp` reproduces `0x146E0` exactly apart from
+   Stand-ins with instruction-identical bodies (`noticechoice.state.cpp` reproduces `0x146E0` exactly apart from
    the entry) still get `this` in EAX. Variants tried for `ChangeState`:
    - free function;
    - `__stdcall`;
@@ -134,8 +134,8 @@ with headers in `include/frontend/` and drivers in `harness/frontend/`.
    - I used a separate `// NONMATCHING: …` line under the annotation instead.
    - Either `FUNC_RE` should accept the suffix, or `DECOMP_WORKFLOW.md` should change.
 3. **There is no shared stand-in library.**
-   - Each TU's driver re-declares the same globals and stand-ins. `C_vt_003ABEFC.music.cpp` `#include`s
-     `../flow/flow_013.music.cpp` as a workaround.
+   - Each TU's driver re-declares the same globals and stand-ins. `movieupdate.music.cpp` `#include`s
+     `../flow/noticechoice.music.cpp` as a workaround.
    - Globals owned by another `src/` TU (`g_screenMgr`, `g_menuFlow`) were aliased to raw storage with
      `#pragma comment(linker, "/alternatename:<mangled>=_storage")` to avoid pulling in their constructors and
      ~100 vtable stubs. That works under `/LTCG`.

@@ -23,7 +23,7 @@ struct CAISplineBlock
     bool             m_diverted;        // +0x151 (CalculateSplineVectors: the second spline m_130/m_140 is valid)
     char             pad152[2];
     CAISplineRacer  *m_racer;           // +0x154
-    void CalculateSplineVectors();      // 0x178E10 (ai_016; this=EBX; the block is planner+0x10)
+    void CalculateSplineVectors();      // 0x178E10 (ai/aiplanner; this=EBX; the block is planner+0x10)
 };
 // 0x00415BA0: the two cubic basis matrices (rows t^3, t^2, t, 1): [0..3] B-spline weights, [4..7] tangent weights.
 extern CVec4F g_splineBasis[8];

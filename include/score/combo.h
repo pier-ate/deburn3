@@ -15,7 +15,7 @@ struct SScoreEventInfo
     unsigned char pad;
 };
 enum { SCOREEVENT_NONE = 0x1F };
-extern const SScoreEventInfo g_scoreEvents[30];     // 0x003A4B40 (score_004.cpp)
+extern const SScoreEventInfo g_scoreEvents[30];     // 0x003A4B40 (combo.cpp)
 
 struct CScoreCombo
 {
@@ -47,8 +47,8 @@ struct CScoreCombo
     // the value is merged). mask selects the ScoreFlags() bits that let the value count; force
     // posts even when the racer blocks awards. this=ESI, msg=EDI, three stack arguments (ret 0xC).
     inline bool Post(int msg, int value, int mask, bool force);
-    void PostAwardC3();                 // 0x199D60 (score_004; this=ESI)
-    void ScoreEvent(int event);         // 0x199E10 (score_004; this=ECX, event=EAX)
+    void PostAwardC3();                 // 0x199D60 (score/combo; this=ESI)
+    void ScoreEvent(int event);         // 0x199E10 (score/combo; this=ECX, event=EAX)
     void PostAward(int type, int value);    // 0x199EB0 (score_005; this=ESI, type=EAX, value=ECX)
 };
 

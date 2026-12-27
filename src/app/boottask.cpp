@@ -25,7 +25,7 @@
 #include "game/input.h"
 #include "core/rdataconst.h"
 #include "app/boottask.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "debug/entitymgr.h"
 #include "app/racetask.h"
 #include "app/feloadtask.h"
@@ -37,7 +37,7 @@
 #include "rw/rwcore.h"
 #include "physics/partfx.h"
 #include "traffic/carview.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order.
 const float krBootStartHeight = 5.0f;
@@ -411,7 +411,7 @@ extern SVec4Init g_bootAxisYData;  // 0x003F7F80
 extern SVec4Init g_bootAxisXData;  // 0x003F7F70
 #define g_bootAxisX ((CVec4 &)g_bootAxisXData)
 
-// 0x12FA40 (physics_002.cpp): starts one debris piece at `pos` in the direction `dir`.
+// 0x12FA40 (partdamage.cpp): starts one debris piece at `pos` in the direction `dir`.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2);

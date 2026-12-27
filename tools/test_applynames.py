@@ -76,10 +76,10 @@ class Text(unittest.TestCase):
 
     def test_paths_stay(self):
         r = ren(CLS)
-        for s in ('#include "frontend/C_vt_003AB500.h"', "// see widgets/C_vt_003AB500.cpp", "harness/x/C_vt_003AB500.drv.cpp",
-                  "src\\x\\C_vt_003AB500.cpp", "C_vt_003AB500.r2d6.cpp"):
+        for s in ('#include "frontend/postevent.h"', "// see widgets/postevent.cpp", "harness/x/postevent.drv.cpp",
+                  "src\\x\\postevent.cpp", "postevent.r2d6.cpp"):
             self.assertEqual(r.line(s), s)
-        self.assertEqual(r.line('#include "a/C_vt_003AB500.h"  // C_vt_003AB500'), '#include "a/C_vt_003AB500.h"  // CB3PostEventComponent')
+        self.assertEqual(r.line('#include "a/postevent.h"  // C_vt_003AB500'), '#include "a/postevent.h"  // CB3PostEventComponent')
         self.assertEqual(r.line("//C_vt_003AB500 does it. C_vt_003AB500."), "//CB3PostEventComponent does it. CB3PostEventComponent.")
 
     def test_members_through_objects(self):

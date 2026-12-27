@@ -1,0 +1,128 @@
+// Receive handlers of the online session. Each is called with the received message and the session and first finds
+// the sending player by id.
+#include "core/inobject.h"
+#include "net/netsession_min.h"
+#include "core/conv.h"
+#include "core/defs.h"
+#include "game/raceobj.h"
+#include "app/feloader.h"
+#include "cg1/statemachine.h"
+#include "app/racetask.h"
+#include "frontend/screenmgr.h"
+#include "frontend/menuflow.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/loadscreen.h"
+#include "fx/fxtypes.h"
+#include "gamemodes/modec.h"
+#include "game/racers.h"
+#include "score/scoreprogress.h"
+#include "vehicle/netsnapshot.h"
+#include <string.h>
+
+// Message with two 8-word blocks (src/net/netmsgblocks.cpp).
+struct CNetMsgBlocks : CNetMsgHeader
+{
+    int a[8];                   // +0x10
+    int b[8];                   // +0x30
+
+    bool Receive(int *outA, int *outB);
+};
+
+static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
+{
+    if (id == session->m_localPlayerId)
+        return 0;
+    for (int i = 0; i < session->m_numPlayers; i++)
+        if (session->m_players[i] && session->m_players[i]->id == id)
+            return session->m_players[i];
+    return 0;
+}
+
+#include "game/snapshotin.h"        // g_snapshotIn.data (0x004D5148), the incoming snapshot buffer
+
+// Message whose payload sits in a variable-length block (src/net/netmsgdata.cpp).
+struct CNetMsgData : CNetMsgHeader
+{
+    int  size;                  // +0x10
+    int  offset;                // +0x14 (pad14 in netmsgdata.cpp): where the payload goes in the snapshot buffer
+    char data[1];               // +0x18
+
+    bool Receive(void *out);
+};
+
+// FUNCTION: 0x000fe170
+// Copies a snapshot block into the shared buffer, once per newer offset from the sender.
+void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
+{
+    CNetPlayer *player = FindSender(session, msg->seq);
+    char *buf = g_snapshotIn.data;
+    if (buf && player) {
+        int off = msg->offset;
+        if (off > player->m_4FC) {
+            msg->Receive(buf + off);
+            player->m_4FC = off;
+        }
+    }
+}
+
+// FUNCTION: 0x000fe1e0
+void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session)
+{
+    if (msg->ack != session->m_localPlayerId) {
+        int i = 0;
+        if (0 < session->m_numPlayers) {
+            CNetPlayer **pp = session->m_players;
+            while (*pp == 0 || (*pp)->id != msg->ack) {
+                i++;
+                pp++;
+                if (!(i < session->m_numPlayers))
+                    return;
+            }
+            CNetPlayer *player = session->m_players[i];
+            if (player)
+                player->pad4f5 = 1;
+        }
+    }
+}
+
+// FUNCTION: 0x000fe230
+// Remembers the newest stamp seen from a player (16-bit clock, 0xFFFF = none yet).
+void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
+{
+    if (msg->ack != session->m_localPlayerId) {
+        int i = 0;
+        if (0 < session->m_numPlayers) {
+            CNetPlayer **pp = session->m_players;
+            while (*pp == 0 || (*pp)->id != msg->ack) {
+                i++;
+                pp++;
+                if (!(i < session->m_numPlayers))
+                    return;
+            }
+            CNetPlayer *player = session->m_players[i];
+            if (player) {
+                unsigned short last = player->m_4F6;
+                if (last == 0xFFFF
+                    || (msg->stamp < 0x5555 && last > 0xAAAA)
+                    || ((last >= 0x5555 || msg->stamp <= 0xAAAA) && msg->stamp > last))
+                    player->m_4F6 = msg->stamp;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x000fe2c0
+void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session)
+{
+    if (msg->seq != session->m_localPlayerId) {
+        for (int i = 0; i < session->m_numPlayers; i++) {
+            CNetPlayer *p = session->m_players[i];
+            if (p && p->id == msg->seq) {
+                if (session->m_players[i] == 0)
+                    return;
+                msg->Receive(session->m_players[i]->m_blockA, session->m_players[i]->m_blockB);
+                return;
+            }
+        }
+    }
+}

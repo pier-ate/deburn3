@@ -28,7 +28,7 @@ void CScrapeMgr::AddPoint(CScrapeEmitter *emitter, const CVec4 &pos, const CVec4
     g_s407 = n;
 }
 // 0x150480: this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4.
-// f4c: the real body (audio_015.cpp) pasted here with two more callers (a plain frame with a variable flag, a
+// f4c: the real body (trackaudio.cpp) pasted here with two more callers (a plain frame with a variable flag, a
 // variable this) takes this in ESI in this harness, not EAX (0x183BD0 12 -> 146): the stand-in stays.
 // f6a: that was the missing Play stand-in: the game's body writes ESI for Play 0x1CD8D0 (player=ESI, params=EDI),
 // so `this` arrives in EAX and is copied (R3f). The real body with a Play stand-in of that convention does take

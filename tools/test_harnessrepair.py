@@ -56,10 +56,10 @@ def test_remove_defs():
         new = r2d6switch.remove_defs(raw, defs)
     assert new == ('// 0x1C69C0\n'
                    'static int g_n;\n'
-                   '// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).\n'
+                   '// esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).\n'
                    'static unsigned Pack(int a) { return a << 8; }\n'
                    '\n'
-                   '// esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).\n'
+                   '// esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).\n'
                    'void Keep() { g_n = 1; }\n'), new
 
 

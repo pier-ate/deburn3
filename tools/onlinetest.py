@@ -356,7 +356,7 @@ def main():
                 # the results, back to SELECT GAMERTAG, sign in again; the host creates the game again, the
                 # others join it (after 30 s in the room: the host's game must be listed when JOIN GAME opens)
                 # (entering the room shows the race's BURNOUT POINTS first: g_screenMgr+0x37E0, the deferred
-                # reward screens of flow_003.cpp; A goes through them to the room)
+                # reward screens of flow/awards.cpp; A goes through them to the room)
                 text += AFTER.format(k=k, n=k + 1) + SIGNIN_ROOM.replace("mark signin", f"mark signin{k + 1}").replace(
                     "press a until screen=+0xB100 every 120 tries 4", "press a until screen=+0xB100 every 180 tries 15")
                 if host:

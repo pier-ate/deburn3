@@ -6,40 +6,40 @@
 #define FRONTEND_ONLINE_SCREENCLASSES_H
 
 #include "frontend/online/onlinescreens.h"
-#include "frontend/online/screens_online_004.h"
-#include "frontend/online/screens_C_vt_003ABE04.h"
-#include "frontend/online/screens_C_vt_003ABE14.h"
-#include "frontend/online/screens_C_vt_003ABE34.h"
+#include "frontend/online/lobbyroom.h"
+#include "frontend/online/reportplayer.h"
+#include "frontend/online/messagereply.h"
+#include "frontend/online/signin.h"
 #include "frontend/online/screens_xblserver.h"
-#include "frontend/online/screens_C_vt_003ABE54.h"
+#include "frontend/online/creategame.h"
 // Three of these headers use the same names for different row records of their own.
 #define SOnlineCell  SOnlineCellE74
 #define SOnlineLabel SOnlineLabelE74
 #define SOnlineRow   SOnlineRowE74
-#include "frontend/online/screens_C_vt_003ABE74.h"
+#include "frontend/online/gamebrowser.h"
 #undef SOnlineCell
 #undef SOnlineLabel
 #undef SOnlineRow
 #define SOnlineCell  SOnlineCellE7C
 #define SOnlineLabel SOnlineLabelE7C
 #define SOnlineRow   SOnlineRowE7C
-#include "frontend/online/screens_C_vt_003ABE7C.h"
+#include "frontend/online/joingame.h"
 #undef SOnlineCell
 #undef SOnlineLabel
 #undef SOnlineRow
-#include "frontend/online/screens_C_vt_003ABE84.h"
-#include "frontend/online/screens_C_vt_003ABECC.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/rankingchoice.h"
+#include "frontend/online/gameoptions.h"
+#include "frontend/online/lobbypage.h"
 #include "frontend/online/screens_eatos.h"
-#include "frontend/online/screens_C_vt_003ABF84.h"
-#include "frontend/online/screens_C_vt_003ABF94.h"
-#include "frontend/online/screens_C_vt_003ABF9C.h"
-#include "frontend/online/screens_C_vt_003ABFA4.h"
-#include "frontend/online/screens_C_vt_003ABFAC.h"
-#include "frontend/online/screens_C_vt_003AC08C.h"
-#include "frontend/online/screens_C_vt_003AC094.h"
-#include "frontend/online/screens_C_vt_003AC0C0.h"
-#include "frontend/online/screens_C_vt_003AC0F0.h"
+#include "frontend/online/crashboard.h"
+#include "frontend/online/friendslist.h"
+#include "frontend/online/rankings.h"
+#include "frontend/online/newsandterms.h"
+#include "frontend/online/nameentry.h"
+#include "frontend/online/lobbylist.h"
+#include "frontend/online/playerstats.h"
+#include "frontend/online/terms.h"
+#include "frontend/online/playerlist.h"
 
 // The second instance (g_screenMgr+0x9500) is a class of its own without overrides (see C_vt_003AC084_2 in screenmgr.h).
 class COnlineScreen3AC084_2 : public COnlineScreen3AC084

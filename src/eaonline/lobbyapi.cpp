@@ -8,7 +8,7 @@
 
 extern "C" {
 
-// EaTable* / EaCacheDestroy (eaonline_221e80.h), ProtoAriesDestroy (protoaries.h), LobbyListSetUser/GetUser
+// EaTable* / EaCacheDestroy (hashtable.h), ProtoAriesDestroy (protoaries.h), LobbyListSetUser/GetUser
 // (lobbylist.h) come in through lobbyapi.h
 void DirtyMemFree(void *pMem);                  // 0x1B9050
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070

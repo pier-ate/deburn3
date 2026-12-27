@@ -17,7 +17,7 @@ volatile int g_sink;
 // 0x17310: this in EAX, ret AL.
 bool CB3Game::IsShowingReplay() { g_sink = state; g_fp(); return g_sink != 0; }
 
-// 0x1797F0 (ai_018): this in ECX, racer in EAX.
+// 0x1797F0 (score/boostfx): this in ECX, racer in EAX.
 void CBoostBar::UpdateEffects(CRacer *racer)
 {
     g_sink = (int)racer;

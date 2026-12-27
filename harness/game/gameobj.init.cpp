@@ -1,7 +1,7 @@
 // p245: stand-ins for the callees of CB3Game::Init (0x15A60) and the globals it touches.
 #include "game/raceobj.h"
 #include "game/statustable.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 #include "game/savegame.h"
 #include "core/valuedb.h"
 #include "render/eatrax.h"
@@ -31,7 +31,7 @@ __declspec(align(16)) char g_statusTableStorage[0x9F8];
 #pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 extern int g_idBlock[];
 extern int g_frameCountNext;
-bool g_flag3F7B14 = true;       // q31x: cg1/string/string_r526.cpp
+bool g_flag3F7B14 = true;       // q31x: cg1/string/utf8tounicode.cpp
 extern int g_frameInterval;
 extern int g_499E48;
 extern int g_profileResets;

@@ -1,5 +1,5 @@
 // CVtCar: the moving, colliding body that every car and crashed object starts with: matrix, velocity, contact list
-// and crash state (table 0x3B1108; src/vehicle/C_vt_003B1108.cpp, 0x106630-0x10A9D0).
+// and crash state (table 0x3B1108; src/vehicle/rigidbody.cpp, 0x106630-0x10A9D0).
 #ifndef VEHICLE_VTCAR_H
 #define VEHICLE_VTCAR_H
 
@@ -37,7 +37,7 @@ public:
     void SetFlagAndReset();                             // 0x107940 (slot 3 of C_vt_003B1108, this=ECX): sets +0x4D0, tail-jumps to Reset
 
     void CollectSurfaces();                             // 0x109D20 (this=EDI)
-    void Func_1072A0();                                 // 0x1072A0 (slot 4, this=ECX; C_vt_003B1108.cpp): per-frame update
+    void Func_1072A0();                                 // 0x1072A0 (slot 4, this=ECX; rigidbody.cpp): per-frame update
     void BodyContactStep();                             // 0x109EA0's body (forceinline, playercarrumble.cpp): the function is CVehicleBaseView::Func_109EA0 (vehiclesim.h)
 
     void         *m_vtable;                             // +0x00

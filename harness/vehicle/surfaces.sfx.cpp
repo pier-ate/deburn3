@@ -1,5 +1,5 @@
 // esc350: callees of 0x1121F0 that were unresolved in surfaces' link (tools/unresaudit.py MISSING): g_sfx and
-// CSfxPlayer::Func_141700 (src/audio/C_vt_003AD188.cpp). Stand-in as score.p131.cpp's.
+// CSfxPlayer::Func_141700 (src/audio/sfxplayer.cpp). Stand-in as score.p131.cpp's.
 #include "common/conv.h"
 #include "audio/sfxplayer.h"
 

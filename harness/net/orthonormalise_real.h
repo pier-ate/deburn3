@@ -1,5 +1,5 @@
 // esc416: the real bodies of Orthonormalise 0xFF270 and its only non-header callee AbsVec 0xFF090 (both MATCH
-// in src/net/C_vt_003AC6E8.cpp; keep in step). The game's Orthonormalise calls only LTCG code (CVec4::Dot,
+// in src/net/networkplayer.cpp; keep in step). The game's Orthonormalise calls only LTCG code (CVec4::Dot,
 // Vec4Cross, NormaliseLength, Normalise as out-of-line COMDATs, AbsVec): write set xmm0-3,eax,ecx,edx, so
 // callers keep XMM4-7 live across it, which an opaque g_fp() stand-in forbids (xmmclobber MORE).
 // The game passes the matrix in ESI (decided by the callers).

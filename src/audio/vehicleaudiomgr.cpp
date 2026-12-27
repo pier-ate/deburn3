@@ -36,7 +36,7 @@
 #include "input/options.h"
 #include "app/racetask.h"
 #include "core/conv.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order.
 const float krSoundOptionScale = 0.889f;

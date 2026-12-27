@@ -1,0 +1,192 @@
+// Harness driver for src/frontend/flow/rankings.cpp.
+#include "frontend/onlineflowscreens.h"
+#include "common/conv.h"
+#include "w4a_align.h"
+#include "net/netsession_min.h"
+
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" char g_netSessionStorage[0x30E00];
+char g_netSessionStorage[0x30E00];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+
+void *volatile g_flowEscape[] = { &g_screenMgr, &g_menuFlow, &g_netSession };
+
+static void (*volatile g_clob)();
+static volatile int g_sink[16];
+
+// 0xADFE0: both on the stack (ret 8).
+bool __stdcall OnlineListOpenOn(void *list, const char *settings)
+{
+    CONV_STACK(list);
+    CONV_STACK(settings);
+    g_sink[0] = (int)list + (int)settings;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    return true;
+}
+
+// 0x75DB0: this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8); calls out.
+bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
+{
+    CONV_STACK(titleId);
+    CONV_STACK_THIS();
+    int x = g_sink[10], y = g_sink[11];
+    g_sink[8] = prompt;
+    g_clob();
+    g_sink[9] = messageId;
+    g_sink[13] = x;
+    g_sink[14] = y;
+    g_clob();
+    g_sink[12] = messageId;
+    g_sink[15] = y;
+    g_clob();
+    g_sink[3] = x;
+    g_sink[4] = y;
+    return true;
+}
+
+// 0x1BD0A0: this=ESI, product on the stack (ret 4).
+bool CLobbyClient::OpenRankQuery(const char *product)
+{
+    CONV_STACK(product);
+    g_sink[0] = (int)product;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[1] = (int)this;
+    g_clob();
+    CLobbyClient *p = (CLobbyClient *)((char *)this + g_sink[2]);
+    g_sink[2] = (int)p;
+    return g_sink[3] != 0;
+}
+
+// 0x1BD0E0: this=ESI (caller-pop).
+bool CLobbyClient::CloseRankQuery()
+{
+    g_sink[4] = (int)this;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    CLobbyClient *p = (CLobbyClient *)((char *)this + g_sink[5]);
+    g_sink[5] = (int)p;
+    return g_sink[6] != 0;
+}
+
+// 0xAF4D0: this on the stack (ret 4).
+bool COnlineScreen3ABDEC::Activate()
+{
+    CONV_STACK_THIS();
+    g_sink[1] = (int)this;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    return true;
+}
+
+// 0x967D0: this=EAX, vehicle on the stack (ret 8).
+bool COnlineScreen3AC084::Activate(CgsID vehicle)
+{
+    g_sink[2] = (int)this;
+    g_sink[3] = (int)vehicle;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    return true;
+}
+
+// 0xB4650: this=EAX, vehicle on the stack (ret 8).
+bool COnlineScreen6E20::Open(CgsID vehicle)
+{
+    g_sink[4] = (int)this;
+    g_sink[5] = (int)vehicle;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    return true;
+}
+
+// 0xB0460: all on the stack (ret 0x10).
+bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
+{
+    CONV_STACK(screen);
+    CONV_STACK(mode);
+    CONV_STACK(vehicle);
+    W4A_NEEDS_ALIGNED();
+    g_sink[6] = (int)screen + mode + (int)vehicle;
+    g_clob();
+    return true;
+}
+
+// 0xB2520: this=ESI (kept), calls out.
+bool COnlineScreenSelection::Func_B2520()
+{
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[7] = m_04;
+    g_clob();
+    g_sink[8] = m_04 + 1;
+    return true;
+}
+
+void COnlineScreenSelection::Slot0() {}
+void COnlineScreenSelection::Slot1() {}
+void COnlineScreen6E20::Slot0() {}
+void COnlineScreen6E20::Slot1() {}
+void COnlineScreen3AC084::Slot0() {}
+void COnlineScreen3AC084::Slot1() {}
+void COnlineScreen3ABDEC::Slot0() {}
+void COnlineScreen3ABDEC::Slot1() {}
+
+C_vt_003AC108 g_state6D8;
+
+bool FlowState108_6F760(int result);
+bool FlowState108_6F700(int result, C_vt_003AC108 *state);
+bool FlowState108_6F620(int result, C_vt_003AC108 *state);
+bool FlowState108_6F690(int result, C_vt_003AC108 *state);
+bool FlowState108_6F470(C_vt_003AC108 *state, int result);
+bool FlowState108_6F500(int result, C_vt_003AC108 *state);
+bool FlowState108_6F350(int result, C_vt_003AC108 *state);
+bool FlowState108_6F590(int result, C_vt_003AC108 *state);
+bool FlowState108_6F7A0(int result, C_vt_003AC108 *state);
+
+static __declspec(noinline) void ExtraCallerA(int b)
+{
+    CgsID v = g_sink[b];
+    OnlineListOpenOn((void *)&g_sink[b], (const char *)&g_sink[b + 1]);
+    reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
+    reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(v);
+    reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(v + 1);
+    OnlineSettingsOpen(&g_screenMgr.m_s6E40, b, v + 2);
+    reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0)->Func_B2520();
+}
+static __declspec(noinline) void ExtraCallerB(int b)
+{
+    CgsID v = g_sink[b + 2];
+    reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0)->Func_B2520();
+    OnlineSettingsOpen(&g_screenMgr.m_s6E40, b + 1, v);
+    reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(v + 3);
+    reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(v + 4);
+    reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
+    OnlineListOpenOn((void *)&g_sink[b + 3], (const char *)&g_sink[b + 4]);
+}
+
+extern "C" __declspec(dllexport) int HarnessEntry(int sel, int b)
+{
+    C_vt_003AC108 *s = &g_state6D8;
+    switch (sel) {
+    case 0: return FlowState108_6F760(b);
+    case 1: return FlowState108_6F700(b, s);
+    case 2: return FlowState108_6F620(b, s);
+    case 3: return FlowState108_6F690(b, s);
+    case 4: return FlowState108_6F470(s, b);
+    case 5: return FlowState108_6F500(b, s);
+    case 8: return FlowState108_6F350(b, s);
+    case 9: return FlowState108_6F590(b, s);
+    case 10: return FlowState108_6F7A0(b, s);
+    case 6: ExtraCallerA(b); break;
+    case 7: ExtraCallerB(b); break;
+    }
+    return 0;
+}
+#include "noticechoice.state.cpp"

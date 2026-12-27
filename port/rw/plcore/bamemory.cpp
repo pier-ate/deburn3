@@ -9,7 +9,7 @@
 #include <stdlib.h>
 
 // The game reads the engine's malloc/free slots directly as g_onlineAlloc / g_onlineFree (0x007593D4 /
-// 0x007593D8 = RwEngineInstance->memoryFuncs.rwmalloc / rwfree; src/render/render_007.cpp ..): the same memory.
+// 0x007593D8 = RwEngineInstance->memoryFuncs.rwmalloc / rwfree; src/render/streaks.cpp ..): the same memory.
 
 extern RwBool s_freeListsEnabled;          // RW 0x003C0B60 (initially 1)
 extern RwLinkList s_freeListList;          // RW 0x0041AC30: every free list

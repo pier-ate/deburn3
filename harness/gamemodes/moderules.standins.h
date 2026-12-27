@@ -1,7 +1,7 @@
 // Shared stand-ins for the game-mode TUs: every CB3GameMode virtual that the TU under test
 // doesn't define, selected by NEED_* / HAVE_* macros, plus the placeholder slots.
 #include "gamemodes/gamemode.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 
 static int s_modeSink;
 void CB3GameMode::V00() { s_modeSink = 0; }
@@ -226,7 +226,7 @@ void C_vt_003A98A0::ClearFlags() { s_modeSink = 399; }
 #endif
 
 // esc20: the tiny slot bodies that are now virtual overrides. Each one is defined by
-// src/game/gameobj.cpp (HAVE_GAMEOBJ_SLOTS) or src/gamemodes/gamemodes_007.cpp (HAVE_GM007_SLOTS);
+// src/game/gameobj.cpp (HAVE_GAMEOBJ_SLOTS) or src/gamemodes/crashmode.cpp (HAVE_GM007_SLOTS);
 // these copies let any driver that emits one of the mode vtables link.
 #ifndef HAVE_GAMEOBJ_SLOTS
 unsigned char CModeCOnline::SlotActive(int) { return false; }
@@ -283,7 +283,7 @@ void CModeSlots::V20(CCarEntity *) { s_modeSink = 520; }
 void C_vt_003A9170::V20(CCarEntity *) { s_modeSink = 620; }
 #endif
 #ifndef HAVE_GM013_SLOTS
-// esc20: the gamemodes_013 slot overrides (HAVE_GM013_SLOTS: the TU defines them).
+// esc20: the gamemodes/onlinemode slot overrides (HAVE_GM013_SLOTS: the TU defines them).
 void CModeCRun::V03() { s_modeSink = 903; }
 void CModeCRun::V32(int, int) { s_modeSink = 932; }
 void CModeCOnline::V20(CCarEntity *) { s_modeSink = 920; }

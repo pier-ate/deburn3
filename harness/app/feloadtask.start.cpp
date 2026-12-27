@@ -13,7 +13,7 @@
 #include "net/netsession_min.h"
 #include "frontend/loadscreen.h"
 #include "game/eventrequest.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 #include "frontend/fefade.h"
 
 static void (*volatile g_stFp)();

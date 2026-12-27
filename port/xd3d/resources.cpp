@@ -102,8 +102,8 @@ void __cdecl D3D_DestroyResource(D3DResource *r)   // the game declares it with 
         free(r);
     }
 }
-// The library name (d3d8ltcg D3D::DestroyResource 0x34C750), which src/ declares since f41b / f41c (render2d_006,
-// radialblur, render_006): the same body. D3D_DestroyResource stays for the TUs that still use the stand-in name.
+// The library name (d3d8ltcg D3D::DestroyResource 0x34C750), which src/ declares since f41b / f41c (render2d/batch2d,
+// radialblur, render/lensflare): the same body. D3D_DestroyResource stays for the TUs that still use the stand-in name.
 namespace D3D { void __stdcall DestroyResource(D3DResource *r) { D3D_DestroyResource(r); } }
 extern "C" ULONG WINAPI D3DResource_Release(D3DResource *r)
 {

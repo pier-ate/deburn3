@@ -32,7 +32,7 @@ the time.
 Start of the texture strip per trail variant (.rdata 0x00387E94) and the end of the last one (q37x: the game's table has the 1.0 too).
 
 HAND-ASM: the same a + (b - a) * t as core/vec4.h's Lerp with the reference parameters named in the asm (as
-math_001's and game_010's LerpDirect): DrawScrapes reads `a` (type->colour, offset 0) from type's own parameter
+math/intersection's and hud/stylisedtext2d's LerpDirect): DrawScrapes reads `a` (type->colour, offset 0) from type's own parameter
 slot ([ebp+0xc]) and spills only b's address (esc380 census: a=PARAM b=SLOT at 0x4567C).
 
 ## 0x000453F0 DrawScrapes
@@ -71,4 +71,4 @@ width fade with the point's age, the sideways offset is lifted 2.54 cm. count in
 m4v: gives the inner loop the game's base / index order; the for tests the same
 
 ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-The game has this table of the sparks' effects between the data of skids.cpp and hud_008.cpp, not in physics/corona.cpp (q31x), which reads it.
+The game has this table of the sparks' effects between the data of skids.cpp and timewidget.cpp, not in physics/corona.cpp (q31x), which reads it.

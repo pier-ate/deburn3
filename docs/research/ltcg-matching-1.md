@@ -94,11 +94,11 @@ which makes it easy to compare source shapes side by side.
 
 - **Not every out-of-line maths helper is a header inline (esc1).** `CQuatPos::ToMatrix` (0x13E50) is
   called at all 17 game call sites and never inlined; as a header inline LTCG inlined it into small
-  callers (0x162A30 Place, 0x1C8A60). It is now a plain function defined in `src/app/app_001.cpp`;
-  harnesses whose targets call it link `src/app/app_001.cpp` through `harness/<tu>.app001.cpp`. Test for
+  callers (0x162A30 Place, 0x1C8A60). It is now a plain function defined in `src/app/mathcopies.cpp`;
+  harnesses whose targets call it link `src/app/mathcopies.cpp` through `harness/<tu>.app001.cpp`. Test for
   a helper: if no game function holds an inlined copy (search a literal it uses, e.g. SQRT2 0x3A34B8 for
   `CQuat::ToMatrix`), it was not `inline`. `CQuat::ToMatrix` (0x13D10) passes that test too, but making it
-  plain moves 0x13E50's `this` from EAX to EDX in the app_001 harness (our 0x13D10 is NONMATCHING and
+  plain moves 0x13E50's `this` from EAX to EDX in the app/mathcopies harness (our 0x13D10 is NONMATCHING and
   clobbers less, R6), so it stays inline until 0x13D10 matches.
 - **`CMatrix m; m = f();` vs `CMatrix m = f();`** (esc1, 0x162A30): the assignment reads the rows
   through the pointer the call returns in EAX (`movaps xmm0,[eax+0x20]`); copy-initialisation builds the
@@ -177,7 +177,7 @@ callbacks always use standard conventions. Harness stand-ins use it through `har
   constructor and a vtable reference. Keep data views (`CSeriesView`, `CPadDevice`) for such members.
 - **One inline can't serve both an inlined and an out-of-line shape.** core/vec4.h's `Lerp` with
   pointer locals matches the HUD's inlined uses; the out-of-line copy 0x340E0 needs the parameters
-  named in the asm, which costs three HUD matches (hud_007 0x51910/0x51970, hud_014 0x59BD0).
+  named in the asm, which costs three HUD matches (hud/laptimer 0x51910/0x51970, hud/speedo 0x59BD0).
 
 ## CRandom step: statement boundaries survive reassociation (esc2)
 
@@ -199,7 +199,7 @@ mov ecx,[b]; add eax,ecx; add ecx,eax`.
   CRandom::Float 0x48760 still match), which is why the out-of-line copy didn't reveal it.
 - Canonical form: `CRandom::Int()` in core/random.h. `CRandom::Float()` is `(float)Int() * kRandScale`.
   Matched by switching to it: 0x1A5F90, 0x1A5DC0, 0x1A6590 (trafficmodels), 0x1553D0, 0x1556C0,
-  0x153AA0, 0x153950 (audio_020), 0x1A9040 (traffic_004), 0x142020 (audio_009), and 0x8D630
+  0x153AA0, 0x153950 (audio/musicplayer), 0x1A9040 (traffic_004), 0x142020 (audio_009), and 0x8D630
   (screens_031, plus `return id` inside the loop instead of `break`).
 - General rule: when VC7.1 reassociates a sum of three loads, splitting the last addition into a
   separate `x += y` statement on the stored lvalue fixes the order.
@@ -312,7 +312,7 @@ Side findings:
   prefix is a single call before the branch (OnlineSetLeavePrompt 0xB01F0: one Func_CCC90, then `if (v)
   FeSetPrompt(A) else FeSetPrompt(B)`), the merge also hoists the first button load and `xor ecx,ecx` above the branch.
 - Evidence (harness): 0xADF10, 0xAC920 (C_vt_003AC0F0 5/7 -> 7/7), 0x94E90 0x94F10 0x95010 0x95090 0x95110
-  0x95E60 0x94DF0 (C_vt_003ABF94 1/14 -> 8/14), 0xA9420 0xA94C0 (online_004 8/14 -> 10/14), 0xB01F0 (C_vt_003ABE14
+  0x95E60 0x94DF0 (C_vt_003ABF94 1/14 -> 8/14), 0xA9420 0xA94C0 (online/lobbyroom 8/14 -> 10/14), 0xB01F0 (C_vt_003ABE14
   4/5 -> 5/5). Declaration order inside FeSetPrompt, a widget parameter, and the SetPromptTexts declaration
   are not the cause (onlinefe.h is unchanged).
 - Stand-in side finding: SetPromptTexts (0xCBE40) has an `and esp,-16` frame, i.e. a 16-class (CVec4/__m128) local,
@@ -344,14 +344,14 @@ Side findings:
   `python tools/inlsweep.py 0x<va>`: the highest value that turns the game's out-of-line calls into calls
   and loses no match in the TU (lower values also out-line helpers other functions need expanded:
   C_vt_003ABF34 drops 20/30 -> 17/30 at T <= 60). Values used: 0xF3000 fe3d (60, now MATCH), 0x35A80
-  render_007 (60), 0x14C880 audio_015 (70), 0x135DC0 vehicleaudioai (60), 0x2C140 track_001 (55). The
+  render/streaks (60), 0x14C880 audio/trackaudio (70), 0x135DC0 vehicleaudioai (60), 0x2C140 track/neartrafficdebug (55). The
   final link needs no flag: the whole program reproduces the budget by itself (if the source is right).
 - **Cross-TU expansion (kind a).** /Ob1 only expands functions declared `inline`, so a helper the game
   expands in one TU and calls from others (FindTrackIndex 0x158640 / GetTrackRegion 0x1586A0 expanded in
-  0x158920's loop, called from camera_002, profile, audio_020) was a header inline cut by the budget at
+  0x158920's loop, called from camera/tracktables, profile, audio/musicplayer) was a header inline cut by the budget at
   the other sites. Harness form: an `inline` copy in a harness file plus an address pin
-  (harness/camera/camera_004.tables.cpp, as C_vt_003AB568.drv.cpp already did); 0x158920 now matches.
-  Merge item: the camera_001 range 0x1585A0-0x1586F0 looks like a run of COMDAT copies of track-table
+  (harness/camera/regions.tables.cpp, as trackselector.drv.cpp already did); 0x158920 now matches.
+  Merge item: the camera/tracklookup range 0x1585A0-0x1586F0 looks like a run of COMDAT copies of track-table
   header inlines, not a TU.
 - **Side findings.** A struct-returning function with `ret 4` and a float pushed = `__stdcall` (0xF3000
   GlobeDirection: slot=EDI, lon=XMM0, lat stacked). `CMatrix m; m = f();` / `CVec4 r; r = f(); return r;`
@@ -390,7 +390,7 @@ to 1252/2244 with no harness match lost.
   existing stand-ins (`void CSoundStreams::StopAll()`) define the real name with no other change.
 - **Stand-ins follow the name.** A stand-in that defined the caller's old name must define the real one,
   or the harness links a different symbol. When the TU already had a stand-in under the real name
-  (gamemodes_013's `CNetSession::ResetSlots`), merge the two bodies: the shape that made the caller match
+  (gamemodes/onlinemode's `CNetSession::ResetSlots`), merge the two bodies: the shape that made the caller match
   (EDI loop) has to survive, or the caller is lost (0x2BC40 went from MATCH to differs until it did).
 - **Cast once.** `LoadGame` (0x18910) calls `CGameOptions::ApplySound` (this=EDI) and then
   `CSoundMgr::ApplyOptions(&g_options)`. The game reuses EDI (`mov ebx, edi`). Writing
@@ -425,7 +425,7 @@ research/phase4/constreg/c06_count.cpp -s "?Z" --dis`).
   Word (`short`) stores are not merged with dword ones.
 - **Uses in inlined copies are counted before identical blocks are merged.** Five switch cases that
   each expand the same inline (each with `m_state = 0`) count 5 zero stores even though the final code
-  has one merged block: 0x153F80 (audio_020) gets `xor ebp,ebp` from this; writing the cases as shared
+  has one merged block: 0x153F80 (audio/musicplayer) gets `xor ebp,ebp` from this; writing the cases as shared
   labels gives the game's immediates (68 -> 27 lines) but a range check instead of the game's table.
   match_m16 narrowed it with CMusicPlayer::SetMode(1) inlined in CB3FrontEnd::StopMovie 0x152E0 (one more `1`
   after the switch, `push 1` for RwStreamSetState): with 5 StopTrack bodies the build puts 1 in EDI for the
@@ -446,9 +446,9 @@ research/phase4/constreg/c06_count.cpp -s "?Z" --dis`).
   inline *that* body; a "per-case copies" or "shared labels" guess is the folded form, not the source.
 - **Open (mvploop81): 0x165FA0 counts one 6 more than the game.** The game keeps `m_2C = 6` (x2), `push 6`
   (Func_167CE0) and the inlined CFlowTimer::Start's `i174 = 6` as immediates; ours puts 6 in ESI for the first
-  three. Diagnostic (race_001 harness, build/agent_mvploop81/h0-h4): passing i174 from a volatile removes the
+  three. Diagnostic (race/crashcamera harness, build/agent_mvploop81/h0-h4): passing i174 from a volatile removes the
   ESI hoist (178 -> 139 lines), so the inlined Start's constant argument is what tips the count. Not a fix:
-  the real Start body as an `inline` definition in race_001 (h2), the same definition in a separate /GL module
+  the real Start body as an `inline` definition in race/crashcamera (h2), the same definition in a separate /GL module
   inlined across modules by LTCG (h4), and the m_2C stores through a __forceinline helper (h1) all leave
   178 lines and the hoist. The 1 in EBX (m_30, [+0xD8], route `ahead`, timer mode, m_32) is unchanged by all
   of them. Whatever stops the game counting i174 is still unknown.
@@ -505,7 +505,7 @@ What VC 7.1 emits from C and intrinsic forms (`/O2 /Ob1 /G6 /arch:SSE /Oi`,
 
 In-context test: `research/esc18/maths_intrinsics.h` is core/maths.h with Abs/Sin/Cos/ATan2/Sqrt/AbsInt/MinF
 as intrinsics. Included ahead of the real header it drops app/boottask from 16/16 to 2/16,
-render/C_vt_003AB368 to 2/11, net/net_018 0xFEFD0 and awarddebug 0x7B6C0 to 0/1.
+render/hudboostbar to 2/11, net/acosdeg 0xFEFD0 and awarddebug 0x7B6C0 to 0/1.
 
 Fingerprints of hand-written asm (any one is enough; all are seen in the game):
 - MMX instructions or `emms`; `cmovcc`; `mov reg,0` / `cmp reg,0` where the compiler emits `xor`/`test`;
@@ -522,7 +522,7 @@ How to write it:
 - When a caller needs the helper inlined but `/Ob1` calls it out of line, a **`__forceinline` wrapper that
   only calls the header helper** forces the expansion: `static __forceinline int MaxI(int a, int b)
   { return Max(a, b); }` keeps ApplyProfile 0x1BE60 and ProfileAdd 0x1B760 matching; naming `Max`
-  directly makes 0x1BE60 differ. hud/hudmath.h MinInt/MaxInt became the same wrappers (hud_007/hud_010
+  directly makes 0x1BE60 differ. hud/hudmath.h MinInt/MaxInt became the same wrappers (hud/laptimer/hud_010
   unchanged per function). No duplicate asm bodies needed.
 - Under `#pragma inline_depth(0)` even that does not inline, so a body that needs the helper expanded
   spells the asm out in place, marked `// HAND-ASM: core/maths.h X expanded`, with `#else x = X(x);`
@@ -547,7 +547,7 @@ signatures in `include/gamemodes/gamemode.h`, and every tiny slot body is a real
   expression. Evidence: 0x15610 `bool V41() { return m_40 == 1 || m_40 == 4; }` and 0x243A0
   `bool BothKindZero(a, b) { return a->kind == 0 && b->kind == 0; }` both match with `mov eax,1`;
   written as `if (...) return true; return false;` the same function gives `mov al,1` and differs
-  (harness A/B, gamemodes_006). The callers decide it: 0x278B0 tests `al` after the slot-65 call.
+  (harness A/B, gamemodes/bothplayers). The callers decide it: 0x278B0 tests `al` after the slot-65 call.
   With slot 65 bool, 0x155C0 (`mov al,1; ret 8`, 9 modes) is the base body and 0x243A0 the override.
 - **ICF bodies.** One body in many slots (0x24B90 `return 0` sits in slots 11/12/14/17/58/62 of most
   modes) was an inline/one-line virtual per slot, folded by the linker. Define it once, under the slot
@@ -556,10 +556,10 @@ signatures in `include/gamemodes/gamemode.h`, and every tiny slot body is a real
   specific declared class that holds them (0x15640 `return 15` = C_vt_003A9280::V10).
 - **Keeping virtual bodies in the harness.** PIN_METHOD on a virtual takes a vcall thunk, not the
   body. Use a qualified direct call from an exported driver function (`m->CB3GameMode::V15()`;
-  gameobj.drv / gamemodes_007.drv `KeepSlots`) or emit the vtable with an instance. A virtual
-  keeps its declared thiscall either way (every gameobj/gamemodes_007 tiny body still matches,
+  gameobj.drv / crashmode.drv `KeepSlots`) or emit the vtable with an instance. A virtual
+  keeps its declared thiscall either way (every gameobj/gamemodes/crashmode tiny body still matches,
   and match in ltcgfull, which /EXPORTs vtable slots).
-- **Views retired.** CModeIface66 (slot 66), CModeSlot58View (gamemodes_013) and CSessionMode36
+- **Views retired.** CModeIface66 (slot 66), CModeSlot58View (gamemodes/onlinemode) and CSessionMode36
   (C_vt_003AC148) were vtable views for slots declared void; with real signatures the callers use
   the slot directly (`V66()`, `mode->V58()`, `->V36()`); harness counts unchanged (0x277E0 still matches).
 
@@ -592,7 +592,7 @@ Matching consequences:
   passes the block on (`push edi; call 0x1FBAE0` at 0x1CC68B) and 0x1CA9A0 PlaceVoice likewise: their callers
   0x159330 and 0x159060 keep every CSoundParams default before the velocity/position loads. With a reading
   and escaping stand-in (`g_esc = params;`) 0x159330 MATCH. 0x1CD8D0 CSoundPlayer::Play only reads the block:
-  its stand-in in harness/audio/audio_014.standins.cpp escaped it, so 0x147EA0/0x147F90 kept the
+  its stand-in in harness/audio/trafficaudio.standins.cpp escaped it, so 0x147EA0/0x147F90 kept the
   `m_voice = -1` the game drops (the `r->m_110` load goes through the stack-homed `slot`); without the escape
   both MATCH. Read the real callee for `push <block>` / `lea reg,[block]` into a call or a store of the pointer.
 - Kept dead stores show the constructor's statement order directly (nothing reorders them across the loads):
@@ -744,7 +744,7 @@ How VC7.1 places a callee-saved `push`/`pop` (research/phase4/layout/l04_shrink.
 
 ## Copy locals move register homes (esc24)
 
-Seven ai_016 notes said "body ops identical, ESI/EDI swapped" or "params arrive in EAX/ECX instead of ECX/EAX".
+Seven ai/aiplanner notes said "body ops identical, ESI/EDI swapped" or "params arrive in EAX/ECX instead of ECX/EAX".
 The cause in every solved case was a **named local that copies something the original re-read or used
 directly**. VC7.1 allocates registers per variable (a named local, a parameter, or a CSE/strength-reduction
 temporary), and a named copy is a different variable with its own priority, so it can take ESI where the
@@ -940,7 +940,7 @@ is a tiny program, so it gets the most generous thresholds; the game, and ltcgfu
   (esc9 tried 12-65 on 0x106D00), and are out of line in the game only because the fcsw term is 10 smaller there.
   The esc9 1500-function experiment pushed the harness past N = 50k (T +15 -> +10), which looked like a
   consumed budget.
-- **Harnesses that link big LTCG libraries** (d3d8ltcg.lib: graphicsmgr, render_012) may sit in a higher
+- **Harnesses that link big LTCG libraries** (d3d8ltcg.lib: graphicsmgr, render/createshape) may sit in a higher
   bracket than +15/+10; the equivalent there is 71 - adj(N), 30 - adj(N). Not measured (the probe idea in
   research/esc27/harnessn.py does not work: the probe's own cost depends on its context).
 - **The rule is not "budget ran out late in the program".** The game's Normalise is called out of line at 167
@@ -948,7 +948,7 @@ is a tiny program, so it gets the most generous thresholds; the game, and ltcgfu
 
 ## esc29: EBX/EDI `this` direct needs a non-AE caller; ALIGN_UNTRUSTED_CALL fails under an aligned HarnessEntry
 
-C_vt_003ABF94 (src/frontend/online/C_vt_003ABF94.cpp, build/reports/esc29.txt). The game's Slot0 0x923F0, a realigning
+C_vt_003ABF94 (src/frontend/online/friendslist.cpp, build/reports/esc29.txt). The game's Slot0 0x923F0, a realigning
 virtual (`and esp,-8`, not AE), tail-calls PollBlockPrompt 0x94690 / PollInvitePrompt0-2 0x94860/0x94A30/0x94C00
 with `mov ebx,ebp` (this=EBX direct) and PollBrowseInput 0x931B0 with `mov edi,ebp`. Ours re-homed `this` from the
 stack (`push ebx; mov ebx,[esp+0xc]`, ret 4) and copied EAX into EDI, whatever the body.
@@ -968,7 +968,7 @@ stack (`push ebx; mov ebx,[esp+0xc]`, ret 4) and copied EAX into EDI, whatever t
   all kept one copy).
 - **Devirtualised `call [edx+4]` on a global widget** (`mov edx,[obj]; mov ecx,obj; call [edx+4]`): call through a
   base pointer (`CFeWidget *prompt = &g_widgetMgr.m_w0D80; prompt->Release();`); calling on the object is a direct call.
-- Stand-ins fixed along the way (C_vt_003ABF94.widgets.cpp): Func_BAB00 this=ECX/arg=EAX needs both used before the
+- Stand-ins fixed along the way (friendslist.widgets.cpp): Func_BAB00 this=ECX/arg=EAX needs both used before the
   call (`g_sink = arg << (int)this; g_sink2 = m_layer; g_fp();`); a use after the call moved `this` to ESI. Init 0xE2880
   height=XMM0 needs the float stored before the call (a use after the call put it on the stack). Alloc 0x1C6850: the
   real body (the shift/add leaf put `this` on the stack).
@@ -1009,7 +1009,7 @@ only after a call (the final `rep movsd` + `mov eax, ebx`), so it wants a callee
 `and esp` frame that parameter stays on the stack (R2/R7d), which frees EAX for the axis.
 `#pragma inline_depth(0)` in a stand-in file does not reliably do it; the driver line
 `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"` (the esc27 game thresholds) does, in every caller harness
-tried (vehiclemodel 0x18DA00, CB3AICar 0x170B30, render_009 0x3A740, core/vec4 0x11900 itself; no
+tried (vehiclemodel 0x18DA00, CB3AICar 0x170B30, render/trackmesh 0x3A740, core/vec4 0x11900 itself; no
 match lost in 8 TUs). General form: a struct-returning callee whose slot arrives on the stack while a
 later parameter takes EAX has an out-of-line call in its body; check the callee's inlining first.
 
@@ -1035,7 +1035,7 @@ register to zero at entry (`xor ebx,ebx`) and then uses it for every zero: `cmp 
 so byte compares become `test al,al` and byte stores become immediates. Or ours keeps the constants as
 immediates.
 
-**Cause, in the audio_015 cluster** (0x14D5F0, 0x14D8A0, 0x14DB50, 0x1516C0, 0x14F130): EBX was
+**Cause, in the audio/trackaudio cluster** (0x14D5F0, 0x14D8A0, 0x14DB50, 0x1516C0, 0x14F130): EBX was
 taken by something the game does *not* keep across calls. That was `g_numLocalRacers`, the bound of
 the `for (i < g_numLocalRacers) inCone |= Func_1518F0(i, pos, g_trackAudioConeCos)` loop. The game
 reloads it after every call (`mov ecx,[0x73A1C0]; inc edi; cmp edi,ecx`). Ours cached it in EBX,
@@ -1043,7 +1043,7 @@ because LTCG could see that the callee chain (Func_1518F0 -> ClampedDot) writes 
 harness stand-in for ClampedDot 0xFF0E0 was written in plain C. The game's 0xFF0E0 expands the
 hand-asm `ClampF` (maxss/minss through stack slots, 0xFF12B). A function that contains `__asm` is
 opaque to LTCG's mod/ref analysis, so its callers reload globals after the call. Writing the stand-in
-as `return ClampF(d, -1.0f, 1.0f);` (the same body as the real src/net/C_vt_003AC6E8.cpp version)
+as `return ClampF(d, -1.0f, 1.0f);` (the same body as the real src/net/networkplayer.cpp version)
 gave the zero back to EBX, along with all the `cmp al,bl` forms.
 
 **The other half of the evidence:** in the same loop the game keeps `g_trackAudioConeCos` (0x3EC414)
@@ -1105,17 +1105,17 @@ XBE side is cached in build/standinaudit_cache.json and takes ~4 s to build):
   as BSS-NO-STORE).
 
 **Making a stand-in opaque:** `ASM_OPAQUE()` in harness/common/pin.h is `__asm { nop }`. Tested on the
-esc32 ClampedDot stand-in (audio_015, 0x1516C0/0x14DB50/0x14D8A0/0x14D5F0): a plain clamp gives
+esc32 ClampedDot stand-in (audio/trackaudio, 0x1516C0/0x14DB50/0x14D8A0/0x14D5F0): a plain clamp gives
 distances 113/90/82/89, `__asm nop` or any other real asm instruction gives 0/0/0/0, and an **empty
 `__asm { }` gives 113/90/82/89**: it is not opaque. Use the braced form, because a bare `__asm nop` eats
 the rest of the line, including a closing `}`.
 
 **What it found (esc35):**
-- Escapes matter. In audio_015, removing the four NEVER-WRITTEN globals g_audio3EC408/40C/410/41C from the
+- Escapes matter. In audio/trackaudio, removing the four NEVER-WRITTEN globals g_audio3EC408/40C/410/41C from the
   driver's escape arrays turns 0x151990 into a MATCH (17 -> 0) and improves 0x151B70 (52 -> 23),
   0x151D30 (43 -> 26) and 0x14A710 (228 -> 210), with no other change. That was a scratch-copy test,
-  because audio_015 is esc32's TU.
-- Removing NEVER-WRITTEN escapes changed no score in corona, physics_002, playercarrumble,
+  because audio/trackaudio is esc32's TU.
+- Removing NEVER-WRITTEN escapes changed no score in corona, physics/partdamage, playercarrumble,
   CB3PostEventComponent, CB3SatNavComponent or crashprops. The globals are read outside call loops there.
 - Opacity is not always a win. Making a flagged stand-in opaque can make a caller worse:
   - CB3SatNavComponent::Func_E12D0 (game body has fsin at 0xE168D) costs 0xE1F10 142 -> 156;
@@ -1144,7 +1144,7 @@ Candidates: build/esc/tail.txt (layout-only NONMATCHING). Toys: build/agent_esc3
   Signature: one X block right after the IsGameOwner test, the host==local compare placed later (after the
   common tail, or after X) with `je` back into X. CB3OnlineStage::Stop 0x1ADF0 and BoardShow2 0x8AFF0 MATCH.
   Call IsGameOwner through a pointer (`lobby->`); `g_netSession.m_lobby.IsGameOwner()` is devirtualised
-  to an unresolved direct call. Still open with the same shape: flow_019 0x6DE50 (none/owner path),
+  to an unresolved direct call. Still open with the same shape: flow/gamelobby 0x6DE50 (none/owner path),
   C_vt_003ABF34 line 85 (was in flight).
 - **A shared handler placed after a specific test = one goto label inside the arm of the LAST test that
   reaches it.** 0x14E780 (types 0,1,4,5 -> handler A after the type==5 test, 2,3,6 -> B after type==6):
@@ -1210,7 +1210,7 @@ NEED). Both halves are needed; which object works depends on the callees:
 
 **esc36 follow-up (alignaudit list; per-TU JSON before/after in build/agent_esc36/, no MATCH lost).**
 - Same-TU dispatcher callees need their own deleted temporaries: 0x85840 C_vt_003AC0E0::Slot0 MATCH with
-  `CONV_ALIGN_NEED()` in Slot0 *and* in both real callees 0x85AC0/0x85DB0 (src/frontend/screens/screens_024.cpp).
+  `CONV_ALIGN_NEED()` in Slot0 *and* in both real callees 0x85AC0/0x85DB0 (src/frontend/screens/multiplayeroptions.cpp).
   Evidence that the callees really hold one: 0x85DB0's frame went from `sub esp,0x18` to the game's 0x20, and all
   six frames of the TU now agree with the game. The esc34 "fix the stand-ins" advice applies to real bodies too.
 - Own object must be a double when a callee has a `this`/register param (R11): 0x97AF0 realigns with
@@ -1299,7 +1299,7 @@ both by fixing something that the note did not mention; the pure ties stayed uns
   after it in a different register. tools/standinaudit.py `--tu` missed it because it only scanned
   harness files named after the TU. It now also follows their `#include "..."` harness headers.
   Removing five more NEVER-WRITTEN escapes changed no status (C_vt_003AD188, C_vt_003AB578,
-  carstats, game_010, strikeout). They were kept because the build is more faithful without them.
+  carstats, hud/stylisedtext2d, strikeout). They were kept because the build is more faithful without them.
 - **Two-value ties are robust in VC7.1 (lab, build/agent_esc38/lab).** For `a = g1; ...; b = g2;
   store b; if (a != -1) z = a + b;` the operand order of `a + b` vs `b + a`, the store order,
   declaration order, inline getters, an inline Add helper, `+=` forms and a ternary all compile to the
@@ -1312,7 +1312,7 @@ both by fixing something that the note did not mention; the pure ties stayed uns
 ## esc39: one helper both expanded and called = two definitions (CSoundParams / CgsSoundParams, 2026-10)
 
 The sound-parameter block's default constructor is expanded inline in ~110 game functions and called out of line
-(`lea eax,[params]; call 0x1CD180`) at 17 sites in 16 functions (audio_003/014/015/018, vehicleaudio, C_vt_003AD188).
+(`lea eax,[params]; call 0x1CD180`) at 17 sites in 16 functions (audio/enginedecel/014/015/018, vehicleaudio, C_vt_003AD188).
 Earlier notes treated this as an inliner choice (wave3-audio "whole-program inliner", esc37 merge item) and forced
 the calls with `#pragma inline_depth(0)` or a `noinline` helper. That never matched where the caller keeps a value
 in a scratch register across the call: CLayeredLoop::Start 0x152330 keeps `sound` in EDX, UpdateGearSound 0x136C50
@@ -1321,7 +1321,7 @@ the voice in EDX, Func_150480 XMM3/XMM4. A COMDAT copy of a header inline is tre
 **Evidence that it is not the inliner.**
 - The split is per caller function, never per site: no function has both an expanded copy and a `call 0x1CD180`
   (build/agent_esc39/sites.py: scans .text for the 15.0/50.0 constant references and the E8 calls).
-- No threshold reproduces it. In the audio_018 harness the inline constructor stays expanded in Start even at
+- No threshold reproduces it. In the audio/layeredloop harness the inline constructor stays expanded in Start even at
   `/d2:"-inlS0 -inlT10 -inlfcsw0"`: its cost is under the S+5 fast path, so the threshold test never runs.
 - 0x1CD180 sits in the middle of the cg1 audio-engine module, between CVoice::SetMixLevels 0x1CD0D0 and
   CSoundPlayer::Init 0x1CD200, not at a module head where a COMDAT copy would go. Its callers know its real
@@ -1345,10 +1345,10 @@ audioengine driver calls it in `case 199` so that 0x1CD180 stays a target.
 
 | TU | before | after | functions |
 |---|---|---|---|
-| audio_018 | 0/3 | 1/3 | Start 0x152330 MATCH (no inline_depth). UpdateLayer 0x152400: 41 diffs, this/layer swapped (see below). |
+| audio/layeredloop | 0/3 | 1/3 | Start 0x152330 MATCH (no inline_depth). UpdateLayer 0x152400: 41 diffs, this/layer swapped (see below). |
 | vehicleaudio | 13/21 | 14/21 | UpdateGearSound 0x136C50 MATCH. UpdateVoiceC 0x137D90 went from 5 diffs to 1 (it also needed the `(va, racer)` parameter order). |
-| audio_015 | 19/44 | 19/44 | Func_150480: 71 -> 54 diffs (XMM3/XMM4 now live across the call; m_volume/m_20 stored before FindBankSound). The disabled 0x14FC80/0x14FE60 no longer cost 0x14FC30. |
-| audio_003, audio_014, C_vt_003AD188 | | | No change (0x13E910 still MATCH without inline_depth). |
+| audio/trackaudio | 19/44 | 19/44 | Func_150480: 71 -> 54 diffs (XMM3/XMM4 now live across the call; m_volume/m_20 stored before FindBankSound). The disabled 0x14FC80/0x14FE60 no longer cost 0x14FC30. |
+| audio/enginedecel, audio/trafficaudio, C_vt_003AD188 | | | No change (0x13E910 still MATCH without inline_depth). |
 | cg1/audioengine | 55/78 | 55/78 | 0x1CD180 MATCH, as a plain function. |
 
 UpdateLayer 0x152400 also needed ClampF (the game's one-asm-block clamp) in place of a local MinF(MaxF()) Saturate,
@@ -1376,21 +1376,21 @@ it is a plain function, not a COMDAT copy of a header inline (R6b). `--va 0x.. -
 0x1CD180 it reports keep=12 of 16 callers (EDX:6, XMM3:8, XMM4:4), the esc39 evidence.
 
 Every HEADER_INLINE / "out-of-line copy" in src/ was run through it (build/agent_esc40/oolkeep.txt). The maths block
-0x114E0-0x11FA8 and app_001's 0x13B80-0x13E50 (Min, Max, CVec4 operators, Normalise 86 callers, CMatrix::operator*
+0x114E0-0x11FA8 and app/mathcopies's 0x13B80-0x13E50 (Min, Max, CVec4 operators, Normalise 86 callers, CMatrix::operator*
 41, Length 30, Dot 32, TransformPoint 50, ...) all have keep=0: they behave as COMDAT copies, and the
 `inline_depth(0)` that calls them out of line is the right model there. Five did not:
 
 | plain copy | callers (keep) | kept | inline twin | outcome |
 |---|---|---|---|---|
 | 0x194400 CRaceProgress::GetLapProgress (score.cpp) | 1 (1) | XMM5 | LapProgress (racers.h) | 0x194400 MATCH; 0x164200 keeps the first result across the second call now; its convention (e=EAX, rec on the stack, aligned frame) still differs |
-| 0x0211B0 CPad::ClampedButton16 (app_006) | 1 (1) | XMM2 (0.1f) | Button16 (input.h; expanded in 0x51230) | 0x211B0 MATCH; the 0.1f reload in 0x117F90 is gone (it has other, unrelated diffs) |
-| 0x019900 CPadRepeat::Update (game_009) | 1 (1) | EDX, XMM5 | UpdateBody (input.h; 4 non-repeating sites in the same caller) | 0x19900 MATCH; 0x19A10 now gets pad in EDI, EBX=0 and EDX kept across the 5 calls as in the game (was pad on the stack); left: one clamp's XMM numbering |
-| 0x1587E0 GetLayoutPoint (camera_003) | 2 (1) | XMM1, XMM7 | expanded in camera_004 / CB3SatNavComponent | not done (CB3SatNavComponent was in an in-flight batch) |
+| 0x0211B0 CPad::ClampedButton16 (app/padcombo) | 1 (1) | XMM2 (0.1f) | Button16 (input.h; expanded in 0x51230) | 0x211B0 MATCH; the 0.1f reload in 0x117F90 is gone (it has other, unrelated diffs) |
+| 0x019900 CPadRepeat::Update (input/menurepeat) | 1 (1) | EDX, XMM5 | UpdateBody (input.h; 4 non-repeating sites in the same caller) | 0x19900 MATCH; 0x19A10 now gets pad in EDI, EBX=0 and EDX kept across the 5 calls as in the game (was pad on the stack); left: one clamp's XMM numbering |
+| 0x1587E0 GetLayoutPoint (camera/screenlayout) | 2 (1) | XMM1, XMM7 | expanded in camera/regions / CB3SatNavComponent | not done (CB3SatNavComponent was in an in-flight batch) |
 | 0x1C68C0 CFeTexDict::Free | 87 (5) | XMM0-4 | FreeInline (feheap.h) | already modelled as two definitions (W4D) |
 
-WStrCpy 0x1B2DF0 has keep=0 (its 11 callers hold nothing live across it), but it sits mid-module in string_001 and is
+WStrCpy 0x1B2DF0 has keep=0 (its 11 callers hold nothing live across it), but it sits mid-module in string/wstring and is
 also expanded (WStrFormat and others), so it is modelled the same way: a plain `WStrCopy` (cg1/wstring.h, defined in
-string_001.cpp). That removed `inline_depth(0)` from 0xAEE30 and the `/d2:"-inlT56"` HARNESS-LINK from render2d_005,
+wstring.cpp). That removed `inline_depth(0)` from 0xAEE30 and the `/d2:"-inlT56"` HARNESS-LINK from render2d/sprites,
 with no change to any result (0x1B2DF0 MATCH). With keep=0 a plain function and a COMDAT copy give the same caller
 code, so either model is fine; prefer the plain one, since `inline_depth(0)` also pushes every other helper out of line.
 
@@ -1403,20 +1403,20 @@ decides.
 
 - WStrCopy 0x1B2DF0: every one of its 17 call sites (callers list from `xbedis --callers`) calls the plain
   function, including the tail-merged ones in FormatGoalText 0x81BB0 (3 calls cover 13 source copies).
-  awards 0x5A010, screens_021 0x81BB0 (inline_depth(0) region removed), C_vt_003ABF04 0x8A340, CB3HeadingComponent
+  awards 0x5A010, screens/driverdetails 0x81BB0 (inline_depth(0) region removed), C_vt_003ABF04 0x8A340, CB3HeadingComponent
   0xC8CD0 and score_003 0x17A720 now call WStrCopy; statuses unchanged (0x17A720 stays MATCH with a plain
   WStrCopy stand-in, harness/score/score_003.wstr.cpp). The awards-only alias WStrCpyEnd is gone.
-- GetLayoutPoint 0x1587E0 is the plain twin GetLayoutPointAt (camera_003.cpp), used by 0xE0080 (4 calls) and
+- GetLayoutPoint 0x1587E0 is the plain twin GetLayoutPointAt (screenlayout.cpp), used by 0xE0080 (4 calls) and
   0xE1F10; 0xE1AF0 keeps the header inline. Statuses unchanged (0x1587E0's `shl ecx,2` index form is still
   open: the plain definition compiles like the COMDAT copy did).
 - IsSessionHost: one `__forceinline` template in include/net/sessionhost.h replaces five static copies
-  (gamemodes_009/011/013, worldtime, C_vt_003ABF04) without status change, and improves flow_019 0x6DE50
+  (gamemodes/onlinecrashtour/011/013, worldtime, C_vt_003ABF04) without status change, and improves flow/gamelobby 0x6DE50
   (score 276 -> 243); C_vt_003ABF34 0xA41B0 stays MATCH with it. The template takes the lobby pointer
   (CLobbyClient, or the game modes' CLobbyIface view) so IsGameOwner is called through it (no devirtualising).
 - Stand-in audit (standinaudit.py): of 26 single-TU ASM stand-ins given ASM_OPAQUE(), all were status-neutral
-  except CB3AICar (0x170820 lost), and `--score all` showed 0x1204C0 stand-ins worse in gamemodes_007,
-  vehicle_001, vehicle_005 too: Func_1204C0's original is not opaque in the way ASM_OPAQUE models (left plain).
-  Escape drops: kept audio_020 (0x1554A0 36 -> 18) and the neutral ones; reverted g_sfxAltMixer (ABED4 0x83500
+  except CB3AICar (0x170820 lost), and `--score all` showed 0x1204C0 stand-ins worse in gamemodes/crashmode,
+  vehicle/aicarphysics, vehicle/networkcarphysics too: Func_1204C0's original is not opaque in the way ASM_OPAQUE models (left plain).
+  Escape drops: kept audio/musicplayer (0x1554A0 36 -> 18) and the neutral ones; reverted g_sfxAltMixer (ABED4 0x83500
   worse), g_fe_406EC0/C4 (AB518 0xC3370 worse), g_audioBufA (gameobj 0x16D00 worse).
 - 0x2EF90 literals: 0.0399438f/0.960056f/0.183571f were not the .rdata values (0x3D239C13, 0x3F75C63F,
   0x3E3BFA08); 9-digit literals now. 0x313E0's -0.429043 is `L * -c1` folded and already right.
@@ -1427,28 +1427,28 @@ Bodies kept under `#if 0` / `-D` guards because defining them regressed a matchi
 found; per-TU before/after JSONs are in `build/agent_esc43/` (no MATCH lost in any TU touched).
 
 1. **A flag that lives across an unrelated call steals a callee-saved register, and with it the callee's
-   convention.** 0x14FC80 / 0x14FE60 (audio_015) declared `bool inCone = false;` before `if (g_game.IsShowingReplay())`;
+   convention.** 0x14FC80 / 0x14FE60 (audio/trackaudio) declared `bool inCone = false;` before `if (g_game.IsShowingReplay())`;
    it lived across that call in BL, so LTCG homed `pos` in EDI and gave the functions this=ECX, pos=EAX. The caller
    0x14FC30 then set up its tail calls differently and lost its MATCH. With the flag declared inside the replay block
    (and the shared `m_priority = 3; Play` tail reached by `goto play` from the cone arm, the 0x14ECB0 shape), the
-   bodies get this=EAX, pos=EBX as in the game and 0x14FC30 keeps its MATCH (audio_015 19/44 -> 19/46). The game's
+   bodies get this=EAX, pos=EBX as in the game and 0x14FC30 keeps its MATCH (audio/trackaudio 19/44 -> 19/46). The game's
    flag is in AL, merged with Func_1518F0's return value. Rule: when a callee's convention comes out wrong only
    because a param's home register changed, look for a local whose live range crosses a call the game's version
    doesn't cross (bools initialised early are the usual one) and narrow its scope.
 2. **A forced-alignment object in the caller's own body re-homes the EBX parameters of its callees (esc15's open
-   condition, partly answered).** Enabling 0x1318F0 (physics_002) moved PartProbeExtents 0x131780's EBX `out` to
+   condition, partly answered).** Enabling 0x1318F0 (physics/partdamage) moved PartProbeExtents 0x131780's EBX `out` to
    the stack (`push ebx; mov ebx,[ebp+8]`) and lost its MATCH. 0x1318F0 held two `CMatrix` locals (forced 16
    alignment), copied `m_050 = ModelPartMatrix(&m2, 2)->row[3]` (a CVec4 copy) in its own body, and the driver
    helper had a CVec4 local + ALIGN_PROVIDER. Any one of the three re-homed EBX. With all three removed (a plain
    4-byte-aligned 64-byte matrix slot `SPartMatrixSlot` (the RwMatrix layout), the row copy in a `static inline
    CopyAnchorRow`, and a plain driver helper), 0x1318F0 still realigns (`and esp,-16`: it is a provider for its
    realigning callees, R7b), its zero register moves to EAX as in the game, and 0x131780 keeps EBX direct and its
-   MATCH (physics_002 13/51 -> 13/52; 0x1318F0 score 48 -> 39). This is R11's pre-pass applied to EBX: a forced-
+   MATCH (physics/partdamage 13/51 -> 13/52; 0x1318F0 score 48 -> 39). This is R11's pre-pass applied to EBX: a forced-
    alignment object that lives only in an inline helper calling nothing doesn't count. Not explained by it: 0x10E690
    holds a CVec4 passed by address to the out-of-line Dot 0x13C60 and still calls 0x10EC10 with `this` in EBX
    directly; so "forced-alignment object in the body" is sufficient in our harness but the game has exceptions.
-   Same class, not yet retried: 0x10E690 -> 0x10EC10 (crashprops), 0x171A10 -> TargetSpeedA/B (ai_016),
-   0x111CD0 -> 0x112170 (surfaces), 0x12BEB0 (physics_002), 0x128680's EBX `out` (its other callers).
+   Same class, not yet retried: 0x10E690 -> 0x10EC10 (crashprops), 0x171A10 -> TargetSpeedA/B (ai/aiplanner),
+   0x111CD0 -> 0x112170 (surfaces), 0x12BEB0 (physics/partdamage), 0x128680's EBX `out` (its other callers).
 3. **A callee that touches no memory lets the caller move its stores above the call.** 0x1BCA20
    LobbyTranslateError's real body (a compare tree returning constants: a harness MATCH) makes LTCG schedule
    LobbyGameCallback 0x1BAF10's `client->m_failed/m_busy` stores before the call (client kept in EDX, zero moves to
@@ -1471,14 +1471,14 @@ found; per-TU before/after JSONs are in `build/agent_esc43/` (no MATCH lost in a
    - the wrapper must actually inline: `#pragma inline_depth(0)` keeps even `__forceinline` out of line (it then is a
      separate function; check the map). 0x111CD0 needed `inline_depth(0)` to keep CVec4::Normalise (0x11640) and the
      negation (0x11570) out of line, so it now uses `inline_depth(1)` and calls those two through member pointers,
-     `(dir.*(&CVec4::Normalise))()`, which stay out of line at depth 1. (In ai_016 the member-pointer form cost two
+     `(dir.*(&CVec4::Normalise))()`, which stay out of line at depth 1. (In ai/aiplanner the member-pointer form cost two
      MATCHes, 0x1781C0 / 0x1754B0, probably as an address-take edge (R7c); there the plain call stayed out of line.)
    - it covers only the wrapped edge. When the EBX callee is reached through other direct callees (0x12BEB0 ->
      0x12AD10 -> 0x14ECB0), wrapping 0x12BEB0's own 0x14ECB0 calls is not enough; remove the aligned objects from the
      body instead (rule 2): the two `CDebugBox` locals passed to GetBox became plain 32-byte slots and the moved-test
      CVec4 went into a forceinline helper that calls nothing. Both were needed; the function still realigns. Result:
      0x12AC70/0x12ACC0/0x12AD10 keep MATCH, 0x12BEB0's 0x14ECB0 calls now pass pos in EBX as in the game.
-   - two levels down works the same way: 0x171A10 (ai_016) re-homed TargetSpeedA/B's EBX `this` through the out-of-line
+   - two levels down works the same way: 0x171A10 (ai/aiplanner) re-homed TargetSpeedA/B's EBX `this` through the out-of-line
      UpdateTargetSpeed; the cause was the single CVec4 member copy `m_7b0 = *(CVec4 *)(self + 0x770)` in the body.
      Moved into a forceinline helper that calls nothing, all four MATCHes come back and 0x171A10 is at 10 diff lines.
    Practical order for a disabled body that re-homes a neighbour's EBX: (a) wrap the direct calls to the EBX callee in
@@ -1526,7 +1526,7 @@ Report build/reports/esc44_parked.txt; probe diffs in build/agent_esc44p/.
    folds into the same web. No source form yet that keeps `and eax,1` and splits the web; body stays B3_MVP.
    When a callee's register param lands in the wrong scratch register, look for a constant that the game
    keeps in a scratch register over a short region and ours keeps in a callee-saved one over a longer one.
-3. **ESI/EBX swap of `this` with a zero register in the game.** Func_1659A0 0x1659A0 (race_001): the game has
+3. **ESI/EBX swap of `this` with a zero register in the game.** Func_1659A0 0x1659A0 (race/crashcamera): the game has
    this=ESI, best / constant 4 / zero in EBX (`xor ebx,ebx; cmp [esi+0x20],ebx` before the timer block, the zero
    stored to timer+0xAA0 and flags+0xC24), ws in EDI. Ours has this=EBX and the same scratch values in ESI with
    immediate zero stores, so Update 0x165940 passes this in EBX (19/41 -> 18/41). Same family as esc50 (a
@@ -1555,16 +1555,16 @@ reference (or whose address is passed) to an inline function lives until the end
 i.e. across the whole expanded body. So the arguments keep their own stack slots, and the operator
 temporaries inside the body are given different slots. Written as plain statements in the caller, the
 same temporaries die at each `;` and the allocator packs them into one slot.
-- **0xD5F30 SlideBars** (C_vt_003AB598.cpp): the game's two-slot alternation (op* and op- results at 0x8,
+- **0xD5F30 SlideBars** (replaysymbol.cpp): the game's two-slot alternation (op* and op- results at 0x8,
   the size copy at 0x18 for the top bar, then the other way round for the bottom bar) and the `off` copy
   at 0x10 are what an expanded `CFeSprite::Place(anchor, pivot, size, colour, Draw2DSprite)`
-  (frontend/C_vt_003AB5D8.h, `pos = anchor - sz * pivot`) produces. With Place called with named
+  (frontend/scrollbar.h, `pos = anchor - sz * pivot`) produces. With Place called with named
   block-scoped anchor/pivot/size locals, the frame (0x10 -> 0x20) and every stack slot equal the game
   (score 50 -> 22). Left: two hoisted constants swap XMM registers. The out-of-line
   CFeSpriteDef::SetupRect (0x1C18A0) made inline gives the same result, so Place is used (no header change).
   Calling Place with temporaries (`Place(CVec2(0,0), CVec2(0,1-phase), ...)`) gives the same frame but moves
   the phase parameter from XMM4 to XMM5, which costs the caller 0xD6070 its MATCH. Use named locals.
-- **0x585B0 CB3HUDScore::Refresh** (hud_012.cpp): the bar set-up `pos = org - half; size; colour;
+- **0x585B0 CB3HUDScore::Refresh** (hudscore.cpp): the bar set-up `pos = org - half; size; colour;
   draw = HudDrawBar` is the same helper. `size * pivot` with pivot (0.5, 0.5) is constant-folded to
   (95, 13.5), but it is still stored and copied through the `off` slot. A new header inline
   `CHudSprite::Place` (hud/hudwidget.h, the HUD twin of CFeSprite::Place) gives the game's frame 0x2C
@@ -1761,7 +1761,7 @@ build/reports/esc45.txt. Per-TU JSON before/after in build/agent_esc45/; no MATC
   pointer, `this` arrives in EAX and is copied (`mov esi,eax; ... add esi,0x1c`, R3).
 - **`this` in EDX for a stand-in whose original loads a global into ECX first** (CSeries::LoadStage 0x2D5B0,
   `mov ecx,[g_game.current]` first): recipe 16, first statement `LsSink((int)g_global, (int)this)` through a
-  pinned `__fastcall` sink. 0x6B5B0 C_vt_003AC118::OnMessage MATCH (harness/frontend/flow/flow_014.drv.cpp).
+  pinned `__fastcall` sink. 0x6B5B0 C_vt_003AC118::OnMessage MATCH (harness/frontend/flow/crashtour.drv.cpp).
 - **A two-callee-saved stand-in (`this` ESI in the caller, param EDI)**: a local created *after* the first call
   and used more takes ESI, the param keeps EDI (UpdateOnlineScreen 0x8A730 stand-in, 0x96A90 now right except
   its realign frame). A local created at the top instead pushed the param to the stack.
@@ -1790,8 +1790,8 @@ build/reports/esc45.txt. Per-TU JSON before/after in build/agent_esc45/; no MATC
 - **Aggregate globals (0x6B380).** The game reloads `g_fe_463B14` after every store into `g_fe_463B2C[i]` and
   `g_fe_463B18` after every `g_tourTracks[i]` store: they are one object. `include/frontend/toursetup.h`
   STourSetup (0x463B10..0x463C30; it must start at 0x463B10 or earlier because the 8-byte CgsID tracks at
-  0x463BE0 need an 8-aligned offset) took 0x6B380 from 106 to 26 (loops now identical, rep stosd gone); flow_018,
-  flow_019, C_vt_003AC1F0 converted with no change in their counts.
+  0x463BE0 need an 8-aligned offset) took 0x6B380 from 106 to 26 (loops now identical, rep stosd gone); flow/twoplayer,
+  flow/gamelobby, C_vt_003AC1F0 converted with no change in their counts.
 
 ## esc50: constant zero in a callee-saved register (`xor ebx,ebx` + `push ebx`/`mov [x],bl`) (2026-10)
 
@@ -1821,10 +1821,10 @@ indirect call through a volatile pointer, since a `__asm nop` callee still has k
   prologue, all six args on the stack) when the caller sits below an aligned object: lab5 = lab3 plus a
   `__declspec(align(8))` local in HarnessEntry -> WStrFormat re-homed and TF loses its zero register,
   which is exactly our 0xA6EE0. The `ONL_WSTRFORMAT` stand-in had the same effect (its args constant-folded,
-  esc45). Fix used: a `<tu>.wstring.cpp` including `src/cg1/string/string_001.cpp` (rename IntToWStr/WStrNCat
-  with `#define` if the TU has stand-ins for them), drop `ONL_WSTRFORMAT`, add the string_001.drv-style
+  esc45). Fix used: a `<tu>.wstring.cpp` including `src/cg1/string/wstring.cpp` (rename IntToWStr/WStrNCat
+  with `#define` if the TU has stand-ins for them), drop `ONL_WSTRFORMAT`, add the wstring.drv-style
   `HarnessFormat` with three calls (varied args), and call the target from an exported driver function with
-  no CVec2/CVec4 locals (`HarnessOpen` in online_004.drv.cpp). 0xA6EE0 then gets EBX zero with `xor ebx,ebx`
+  no CVec2/CVec4 locals (`HarnessOpen` in online/lobbyroom.drv.cpp). 0xA6EE0 then gets EBX zero with `xor ebx,ebx`
   in both arms of its first `if`, as in the game.
 - **A zero-filled array bigger than its initialiser** is the extra zero store: 0xA3D80
   `UTF16 space[4] = { 0x20, 0 };` (game: `mov word [esp+x],0x20; mov word [x+2],bp; mov dword [x+4],ebp`,
@@ -1863,9 +1863,9 @@ First full run: 1,677 MATCH functions checked, 72 differ, 3 swapped pairs (the t
 still MATCH).
 
 Harness corollary: the stand-in's NAME decides which function src calls in the final link. When a driver defines
-a stand-in, name it after the function at the address the original calls. In the render2d_005 harness,
+a stand-in, name it after the function at the address the original calls. In the render2d/sprites harness,
 `Draw2DPoly` (a one-line declaration with `// 0x001C7710` in feicons.h) keeps 0x1C2080 MATCH. Calling
-`Draw2DTexturedStrip` (the same function under its render2d_006 name) drifted, because the driver has no stand-in
+`Draw2DTexturedStrip` (the same function under its render2d/batch2d name) drifted, because the driver has no stand-in
 for that name.
 
 ## match_m6: the loop-test load and asm-escaped locals (0x12C3F0, 0x1C1060; 2026-10-10)
@@ -1934,7 +1934,7 @@ with /Ob1 or under LTCG the backend expands it (loop, then nothing for an empty 
 caller is too big for the inline budget, which is the case for FlushFlareA (0x607 bytes, game thresholds
 `/d2:"-inlT56 -inlfcsw20"`). In the harness it then got a custom convention (count=EAX, ptr=ECX, two pushes);
 the game's has non-LTCG callers (RW/CRT from 0x24E206), so it keeps stdcall. A native caller in a `.nogl.cpp`
-(`#pragma inline_depth(0)`, an array of a ctor'd struct; harness/render/render_006.vctor.nogl.cpp) gives the
+(`#pragma inline_depth(0)`, an array of a ctor'd struct; harness/render/lensflare.vctor.nogl.cpp) gives the
 harness the same: both `push 0x1A9C40` iterator calls of 0x33130 now agree, including the dead `CVec2 uv[4]`.
 The same should apply to 0x4AE40 (C_vt_003AB368: two CVec2 arrays).
 
@@ -2045,11 +2045,11 @@ parameter-block statements. Store order (9 orders), a named offset local, `a = b
 by-reference SetParams helper: no change (by-value CVec2 params don't compile: align(8)). Removing the root
 local: 18.
 
-Why a twin and not `inline` on the widgets_010 definitions: an `inline` definition in a .cpp that its own
-module never calls is not emitted, so other modules can't link it (LNK2001 on 0xEDA80 in widgets_010's own
+Why a twin and not `inline` on the widgets/textpanel definitions: an `inline` definition in a .cpp that its own
+module never calls is not emitted, so other modules can't link it (LNK2001 on 0xEDA80 in widgets/textpanel's own
 harness). And the game calls 0xEDAF0 out of line from 0xEDA80 while expanding it in the inlined copies, which
 bottom-up inlining of one definition can't produce: two definitions (R6e), a header-inline twin used by the
-online screens and the plain 0xEDA80/0xEDAF0 in widgets_010.
+online screens and the plain 0xEDA80/0xEDAF0 in widgets/textpanel.
 
 **Solved (match_m24): the residual was CFeTexDict::Alloc's parameter order.** 0x1C6850 is declared
 `(parent, layer)` in the original, not `(layer, parent)`. MSVC evaluates call arguments right to left, so with
@@ -2057,7 +2057,7 @@ online screens and the plain 0xEDA80/0xEDAF0 in widgets_010.
 afterwards: the parent load takes EAX and its push is early. With `(parent, layer)` the layer is computed first,
 the parent load lands in ECX and is pushed late, which frees EAX for the CVec2 temporary, so the store schedule
 follows too. The callee's convention doesn't change (parent stays on the stack, layer in EAX, this in ECX); only
-the callers' code does. Evidence (harness, widgets_010 + xblserver):
+the callers' code does. Evidence (harness, widgets/textpanel + xblserver):
  - 0xEDC70 MATCH from the order alone (its note: "game al=flag, ecx=root pushed for Alloc; ours cl/eax").
  - 0xEDAF0 MATCH with the order + `int root = g_feTextureId;` after the m_active/m_0B stores (the game pushes it
    once in the entry block for all three arms; R3c's convention swap is gone once the order is right) + the
@@ -2068,10 +2068,10 @@ the callers' code does. Evidence (harness, widgets_010 + xblserver):
    inlined copies.
 Implementation tried: include/frontend/feheap.h declaring `AllocNode(int parent, int layer)` (the out-of-line
 0x1C6850) with `Alloc(int layer, int parent)` kept as an inline forwarder, so no call site changes; a forwarder
-evaluates like a direct `(parent, layer)` call (variant exp2 "wrap" = direct, 5/6 in widgets_010). Harness
+evaluates like a direct `(parent, layer)` call (variant exp2 "wrap" = direct, 5/6 in widgets/textpanel). Harness
 definitions renamed by tools/feheap_alloc_order.py. **NOT APPLIED (reverted):** the full run gained 0xED090,
 0xEDAF0, 0xEDC70, 0x96120 but lost 6: 0xD3AF0 (C_vt_003AB4A0), 0xE41A0 and 0xE4840 (CB3PostEventComponent), 0xB84C0,
-0xB8550, 0xB85F0 (widgets_002; their callee AddTallyRow 0xB6D00, already NONMATCHING with a `parent` local,
+0xB8550, 0xB85F0 (widgets/crashtallysprites; their callee AddTallyRow 0xB6D00, already NONMATCHING with a `parent` local,
 flips to bool=CL/this=EAX under the new order; variants inline parent / late parent / layer local don't fix it).
 The applied state is saved in build/agent_m24/applied/ (feheap.h, widgetmgr.h, textpanel.h, textpanel_stubs.h,
 the TU and harness files). Re-apply it together with fixes for the 6 losers (start from 0xB6D00's
@@ -2097,7 +2097,7 @@ Cluster follow-up: 0x98BC0 (C_vt_003ABE54) written as `if (m_w4A30.m_active) m_w
 m_w4A30.ShowTextPanel(3, ...)` (ReleaseInline = header twin of Release 0xEDD80 in textpanel.h) plus a
 SetupTextBox stand-in that takes this=ESI (one sink per argument; the summed-argument body gave this=EAX):
 store schedule and call set-ups now match; left only callee-saved homes (a zero hoisted into EBX; game text=EDI,
-texture=EBX, zeros as immediates). textpanel.h now includes screens_C_vt_003AC0C0.h for g_feTextBoxParams.
+texture=EBX, zeros as immediates). textpanel.h now includes terms.h for g_feTextBoxParams.
 
 **Re-tested and reverted (esc238, 2026-10-18): a callee-only MATCH is not evidence of the declared order.** The
 attempt log of 0x1C6850 (hk1, attempts 15/16) showed Alloc itself MATCH with a definition-only `(int layer, int
@@ -2105,8 +2105,8 @@ parent)` (its 2-line residual is only the SIB order `[edx+eax+4]` vs the game's 
 declaration, the definition and all 359 call sites and stand-ins in 98 files together (tools/swapargs.py Alloc
 --arity 2 --exclude-file src/vehicle/) and ran the whole tree: 0x1C6850 MATCH (+1) but 20 callers lost (-20; total
 3017 -> 2998), the same caller set match_m24/m26 fixed in the other direction: 0x95F10/0x96120/0x962C0 (xblserver),
-widgets_010 (3), C_vt_003ABF94 (2), and one each in C_vt_003ABE34/E54/E74/ECC, C_vt_003AC0C0, online_004,
-widgets_007, C_vt_003AB490/498/4F0/568/5C8. 0x95F10's diff is the R9 signature: the game loads the parent
+widgets/textpanel (3), C_vt_003ABF94 (2), and one each in C_vt_003ABE34/E54/E74/ECC, C_vt_003AC0C0, online_004,
+widgets/recordlist, C_vt_003AB490/498/4F0/568/5C8. 0x95F10's diff is the R9 signature: the game loads the parent
 (`mov ecx,[0x557a34]`) early but pushes it right before `inc eax` (the layer), ours loads it into EAX and pushes it
 early. Reverted with the same script (a 2-swap is its own inverse; all 98 files back to HEAD). Rule: when a
 definition-only parameter swap matches the callee, test the callers before believing it; many callers agreeing on
@@ -2117,7 +2117,7 @@ so a swapped definition can fix a SIB pair by accident). Alloc stays `(parent, l
 layer)`.** Re-applied esc270's recipe (AllocNode(layer, parent) out of line + `__forceinline Alloc(parent, layer)`
 wrapper; tools/swapargs.py --rename, 37 definitions) on the 3404-match tree: Alloc 0x1C6850 MATCH, 15 callers lost
 (esc270's 12 plus 0xE3F20, 0xE4270, 0xE46D0, which matched since). Direct `AllocNode(layer, parent)` calls win back
-13: widgets_002 0xB84C0/0xB8550/0xB85F0 (`m_dict->AllocNode(m_layerA, parent)`), C_vt_003AB500's row builders
+13: widgets/crashtallysprites 0xB84C0/0xB8550/0xB85F0 (`m_dict->AllocNode(m_layerA, parent)`), C_vt_003AB500's row builders
 0xE41A0 0xE4270 0xE4340 0xE4410 0xE44D0 0xE46D0 0xE47B0 0xE4840 0xE48E0 (`g_feTexDict.AllocNode(layer, item->m_08)`)
 and **0xD3AF0 with all three of its sites direct** (variant NNN; esc270 tried only one or two direct: WWN 3, WNN 23,
 NWW 28). Two stay lost: **0xEE710** (6 sites: all 64 wrapper/direct combinations, best = all wrapper 11, all direct
@@ -2204,7 +2204,7 @@ probes whose pointer was always declared first (and ProbeE's result was read wit
 same instruction.
 - CrashBreakersLeft 0x17E030 (slot=ESI, state the only stack argument, `[esi+ebx+0x4f4]`): declared
   `(int slot, CBreakerState *state)` it MATCHES. With one stack argument the order is invisible elsewhere; the
-  callers (hud_001 0x4F630 MATCH kept, score 0x1935F0) only swap their argument lists.
+  callers (hud/crashstyle 0x4F630 MATCH kept, score 0x1935F0) only swap their argument lists.
 - FxCrashUpdate 0x180520 (`[ecx+eax+0x4ac]`, dmg spilled to the stack and reloaded): a plain local
   `SFxDamage *dmg = car->damage;` declared before the loop gives the game's order, the current
   `struct { SFxDamage *dmg; SFxPoints pts; } s` (a field load) and a copy local inside the loop do not. Not applied:
@@ -2264,7 +2264,7 @@ List of drifted-NONMATCHING functions with equiv levels: build/agent_m28/drift.t
 ## match_m29 (drifted-NONMATCHING round)
 
 The "annotated as matching but the harness differs ... never matched at its last edit" notes are not all source problems; four causes were found.
-- **Over-escaping harness pin (10 + 1 matches).** `harness/cg1/online/C_vt_003AC6F8.drv.cpp` listed `&g_lobbyRecord` in `harness_escape_lobby`. With the address taken, every char/bool store (`m_busy = true` ...) may alias the pointer, so its load stays after the stores; the game loads it before them (FindUserByMail 0x1BBC40: `mov edx,[g_lobbyRecord]` before the flag stores). Removing the pin: 79/95 -> 89/95 in that TU; matches: 0x1BBC40, 0x1BBCA0, 0x1BC250, 0x1BB9F0, 0x1BC150, 0x1BC3A0, 0x1BAD70, 0x1BA310, 0x1BAAF0, 0x1BC480. Same pin in C_vt_003AC0C0.drv.cpp: 0xA6030 matches (9/13). The workaround locals the previous workers tried ("record/lobby locals at five positions") were chasing this. A pin on a global that the original keeps private to one TU is wrong; check the notes of the whole TU for the same symptom.
+- **Over-escaping harness pin (10 + 1 matches).** `harness/cg1/online/lobbyclient.drv.cpp` listed `&g_lobbyRecord` in `harness_escape_lobby`. With the address taken, every char/bool store (`m_busy = true` ...) may alias the pointer, so its load stays after the stores; the game loads it before them (FindUserByMail 0x1BBC40: `mov edx,[g_lobbyRecord]` before the flag stores). Removing the pin: 79/95 -> 89/95 in that TU; matches: 0x1BBC40, 0x1BBCA0, 0x1BC250, 0x1BB9F0, 0x1BC150, 0x1BC3A0, 0x1BAD70, 0x1BA310, 0x1BAAF0, 0x1BC480. Same pin in terms.drv.cpp: 0xA6030 matches (9/13). The workaround locals the previous workers tried ("record/lobby locals at five positions") were chasing this. A pin on a global that the original keeps private to one TU is wrong; check the notes of the whole TU for the same symptom.
 - **Tail merging (0x67D80).** The game keeps `SetState(138)` in the b==3 arm and the default arm separate and merges the two `SetState(260)` tails; ours did the reverse. `case 2: stores; SetState(260); return;` listed first in the inner switch, `case 3` falling out to the common SetState(260) reproduces it.
 - **Not a harness issue (documented in the notes):** CB3TwoPlayerSplitScreenStage::Start 0x209A0 is the same two-return-copies layout as CB3OnePlayerStage::Start 0x1A000; CB3TwoPlayerSplitScreenStage::Render 0x20B30 differs only in `mov ebx, edi` (the game reuses EDI = g_viewCamera2 after the Update call; ours re-materialises it, so the Update stand-in's EDI isn't seen as preserved; a loop-free stand-in made it worse, this moved to ESI); CVehicleAudioMgr ctor 0x134F80 is the known container-constructor ESI/EDX gap (ltcg-conventions.md Open questions); PopMessage 0x1BBAE0 now uses a register dec (local n) but the `lea edx,[ecx+base]` before the text-pointer load is still different.
 - Not attempted for lack of a cheap lead (diffs of 100-3900 lines, allocation or constants): 0x765E0, 0x787C0, 0xA6140, 0xB2350 (its `mov esi,[g_promptButtons...]` is loaded before the `jne` in the game), 0xC4620, 0xCD560, 0xD0440, 0xD0610, 0x156300 (FindSound EBX/EDI homes, known open question), 0x19DC60/0x19DDF0 (CTrafficAxle: MVP round files), 0x1A3A80.
@@ -2274,13 +2274,13 @@ The "annotated as matching but the harness differs ... never matched at its last
 Applied the `tools/standinaudit.py --all` ASM and NEVER-WRITTEN findings, one TU group at a time, comparing every function's status before/after (`progress.py --no-map <tu>`). Result: **no match gained and none lost.**
 - ASM_OPAQUE() added to ~35 plain stand-ins of asm originals: DrawFePanelEx 0xFAE00 (20 drivers in frontend/online, frontend/widgets, net, online), DrawFeMenuText 0xF29B0, Draw2DImage 0x1C1A60, Draw2DSprite 0x1C1930, FeTitleBackDraw, PromptDrawA/B, DrawFeBar, HudDrawFontText 0x1C5330 (shared header hud_text_standins.h), CB3HUDSpeedo::Update, the CLobbyClient slot stand-ins (lobby_slotstubs.h, lobbystubs.h, net/lobby_vstubs.h). All neutral.
 - Dropped never-written escapes: g_boostGlowTint 0x3FCB00, g_hudTrafficText 0x3A0970, g_menuBankPath 0x3EC270, g_settingsCaptionIds 0x3EB094, g_globalFontName/g_headFontName 0x3C84C8/CC. All neutral.
-- Rejected: ASM_OPAQUE on the ai/C_vt_003B1204.drv.cpp `CVehicle::Func_1204C0` stand-in loses 0x170820 (R6f again; the audit flags it because the src body has asm, but its callers are not affected by that). PackColour 0x1C6920 is hand-shaped for Draw2DRects' convention. ASM?/CALLS-ASM rows whose stand-in already calls a `g_xClob()`/`g_xFp()` thunk are already opaque (false positives).
+- Rejected: ASM_OPAQUE on the ai/b3aicar.drv.cpp `CVehicle::Func_1204C0` stand-in loses 0x170820 (R6f again; the audit flags it because the src body has asm, but its callers are not affected by that). PackColour 0x1C6920 is hand-shaped for Draw2DRects' convention. ASM?/CALLS-ASM rows whose stand-in already calls a `g_xClob()`/`g_xFp()` thunk are already opaque (false positives).
 - Conclusion: the remaining NONMATCHING functions in these TUs are not caused by transparent stand-ins; further audit fixes are fidelity only. Full detail: build/reports/match_m30.txt.
 
 ## match_m31 (retry of NONMATCHING functions whose note blames a callee/stand-in)
 
 Input: tools/nmdeps.py (118 functions). Triage: most notes only mention a matched function in passing; about 15 really blame a callee or stand-in.
-- 0xB4590 PollExitPrompt MATCH: the 0x63B00 FeStartScreenBack stand-in was a pure sink (flag on the stack, fade=ECX/result=EAX). Two causes: (1) the driver called PollExitPrompt from the aligned helper, so R11 sent the third (byte) parameter to the stack; calling it from the unaligned HarnessEntry gives flag=DL; (2) register assignment follows the stand-in's own use: storing `result` and the flag byte into the fade and testing `result < 3` (like the real body) gives fade=EAX, result=ECX. Evidence: harness/frontend/online/C_vt_003ABE34.drv.cpp.
+- 0xB4590 PollExitPrompt MATCH: the 0x63B00 FeStartScreenBack stand-in was a pure sink (flag on the stack, fade=ECX/result=EAX). Two causes: (1) the driver called PollExitPrompt from the aligned helper, so R11 sent the third (byte) parameter to the stack; calling it from the unaligned HarnessEntry gives flag=DL; (2) register assignment follows the stand-in's own use: storing `result` and the flag byte into the fade and testing `result < 3` (like the real body) gives fade=EAX, result=ECX. Evidence: harness/frontend/online/signin.drv.cpp.
 - 0xC2DF0: the 0x17750 stand-in replaced by the real ActivePadsConnected body fixes the prologue/call/epilogue (the function stays NONMATCHING in the per-player loop allocation).
 - 0x173E40 SideFlags: the AILaneRight2/3 blocker is gone (both MATCH); declaring `flags = 0` first fixes the init-store order; 4 lines left (eax/ecx set-up order before the AILaneRight0/1 calls). 0x174AF0: no longer Right2-blocked, but ~60 lines remain (Point 0x174740 call set-up, len merge).
 - 0x1354A0 Service: three stand-in shapes for UpdateEngine 0x1CA530 (CONV_STACK on the floats, simplified body) all keep `this` on the stack/EBX instead of EAX; open.
@@ -2293,7 +2293,7 @@ Full detail: build/reports/match_m31.txt.
 
 The cluster (0xE21D0/0xE2480, 0x98E80, 0x7B970, 0x72600, 0x72810, 0x72A30, 0xADFE0, 0x80730, 0x82FC0, 0x8BD20)
 has no one cause. What the survey found, with evidence:
-- **Pinned custom-convention stand-ins (R6f).** harness/frontend/widgets/C_vt_003AB4D0.d80e0.cpp pinned
+- **Pinned custom-convention stand-ins (R6f).** harness/frontend/widgets/satnav.d80e0.cpp pinned
   `IsEventOnCourse` (original 0x158080: event=ECX, region+course on the stack) and `IsOnCourse` (0x1579A0: region=EAX,
   entry=ECX, course on the stack) with `PIN_FUNC`. A pinned function keeps its declared convention, so
   0xE21D0/0xE2480 pushed all three args (`push ebp; push esi; push edi; call`) and the event index was held live
@@ -2308,9 +2308,9 @@ has no one cause. What the survey found, with evidence:
   `[g_textBank]; [+0xC]; [+off]` each time in the game. Ours cached `g_textBank->strings` in EBP (source local) and then
   g_textBank in EDI (not escaped). Dropping the local and adding `&g_textBank` to the driver's escape array fixed the
   load pattern; the function still differs (screen EAX vs ESI, constant 3 in EDI). Escaping g_textBank in
-  online_005's driver changed nothing for 0xADFE0 (63 diff lines before and after).
+  online/rankresults's driver changed nothing for 0xADFE0 (63 diff lines before and after).
 - **`and esp,-N` frames (0x72A30, 0x72810):** a dead CVec4 in a static inline helper that calls nothing (the
-  FeFaderBegin recipe of C_vt_003AC06C.cpp) did NOT realign 0x72A30 (alignaudit: AND-MISSING both ways); the alignscan
+  FeFaderBegin recipe of notice.cpp) did NOT realign 0x72A30 (alignaudit: AND-MISSING both ways); the alignscan
   hint lists only 2-4 W callees, and 0x72810 (virtual slot, `and esp,-8`) has one W callee (0xCA090). Open.
 - 0x98E80: the game spills a dead `lea edx,[ebp-0xc8]` pointer to [ebp-0xc] and re-zeroes EBX after an EBX-clobbering
   call; ours has no EBX at all. Not attempted further.
@@ -2320,11 +2320,11 @@ Detail: build/reports/match_m32.txt.
 
 Both recovered functions were filed as "only the push scheduling differs"; the cause was how the callee's
 *register* parameters are declared / stood in, which decides WHEN the call site computes them.
-- **0x520D0 ShowRaceTime (hud_008) MATCH.** Game: the four constant pushes come before the colour-copy dwords, then
+- **0x520D0 ShowRaceTime (hud/timewidget) MATCH.** Game: the four constant pushes come before the colour-copy dwords, then
   `&colour`, `&pos`, `this`, and only last `lea eax,[text]; lea ecx,[pivot]` (text=EAX, pivot=ECX register args of
   CHudSprite::SetText 0xF68E0, ret 0x20). Ours pushed `lea eax,[text]; push eax; lea ecx,[pivot]; push ecx` FIRST:
-  the hud_008 stand-in (`g_sink = pos + ... + pivot + text`) did not pin them, so LTCG made both stack args. Fix in
-  harness/hud/hud_008.standins.cpp: first statement `g_sink521 = (int)text << (int)pivot;` (text=EAX, shift count
+  the hud/timewidget stand-in (`g_sink = pos + ... + pivot + text`) did not pin them, so LTCG made both stack args. Fix in
+  harness/hud/timewidget.standins.cpp: first statement `g_sink521 = (int)text << (int)pivot;` (text=EAX, shift count
   pivot=ECX), the stack args CONV_STACK'd as before. `--dump SetText` must end `ret 0x20` (not 0x24: a pivot used
   only after other statements stays on the stack). No source change in the function.
   General: a callee-saved/scratch register arg is set up LAST at the call (after every push); if the harness shows
@@ -2401,7 +2401,7 @@ Detail: build/reports/match_m35.txt.
   members, and the register a parameter gets follows the body's first use. When the game sets the EAX operand
   before the ECX one, declare the callee with the EAX operand last and keep the body in that function:
   `ClampedDotR(const CVec4 &b, const CVec4 &a)` 0xFF0E0 (a=EAX, b=ECX; the real definition in
-  net/C_vt_003AC6E8.cpp, callers audio_014/015, crashprops, vehicle_001, net AngleBetween switched) and
+  net/networkplayer.cpp, callers audio/trafficaudio/015, crashprops, vehicle/aicarphysics, net AngleBetween switched) and
   `__stdcall GetEngineParamsOf(out=EDX, const CEngineAudioSource &src=EAX, f18)` 0x1594E0 (callee-pop needs the
   explicit `__stdcall`; the member is gone; callers 0x149730 and 0x14A0D0). Both call sets now match the game's
   order (harness diff lines of `lea eax` / `lea edx` identical). Stand-ins must read the same operand first
@@ -2444,7 +2444,7 @@ Detail: build/reports/match_m37.txt.
 ## match_m38 (near-miss ranks 81-160): +3
 
 0x109CE0 (volatile byte read masked as int: `movzx; and eax,0xff; cmp eax,K`), 0x17EC0 CInput::Jolt (CONV_STACK on type,
-player and the unused delay: ret 0x14 as in the game), 0x10F770 (vehicle_005 Func_104840 stand-in unpinned, noinline, memset
+player and the unused delay: ret 0x14 as in the game), 0x10F770 (vehicle/networkcarphysics Func_104840 stand-in unpinned, noinline, memset
 body: the caller no longer sets the ECX dummy). 0x109D20 13 -> 8 lines (matrix pointer local after the count store; the load
 still sinks). Failed with causes recorded in the NONMATCHING notes: 0x1BED00 (body decides the ESI/EAX/ECX homes, two
 declaration orders identical), 0x1A8EE0 (test eax,eax after add), 0x1BB020 (untested idea: pure-leaf stand-in for the
@@ -2461,7 +2461,7 @@ Two matches, both cheap source-shape causes (details build/reports/match_m39.txt
   local copy of the member (`int m = mode; if (mode == 2) { if (f < 0 || f == m) ...`), and the layout (`xor eax,eax; ret` BEFORE the last load) needs early
   `return 0`s: `if (type != 0xD) return 0; ... if (c1) return a; return 0; } if (c2) return b; return 0;` (the nested-if form with one final return puts the load first). 12 -> 6 -> 0 lines by the two steps.
 Partial: 0x1AE2A0 BeginFrame: `flag = g ? 1 : 0; Prepare(this, flag)` gives setne; two calls in an if/else (`if (!g) Prepare(this,0); else Prepare(this,1);`, the game's `jne L1; xor ebx,ebx; jmp; L1: mov ebx,1`) gives the branch and the `mov byte [..],1` immediate in the loop (the flag is no longer a register); the shared pop/ret of the loop guard is still different.
-Failed (cause recorded in each NONMATCHING note): 0x146480 (a g_abFp()-free IsPlaying stand-in keeps XMM0 live but cost one match in audio_014: 28 -> 27, reverted), 0x1B7D80 (NetPeerAssign `(id, table)` order: no change), 0x197920, 0xF30F0, 0x147700, 0x136160, 0x1B4F00, 0x1CE9F0, 0x1637C0, 0x17DF50, 0x1BA00 (see the report).
+Failed (cause recorded in each NONMATCHING note): 0x146480 (a g_abFp()-free IsPlaying stand-in keeps XMM0 live but cost one match in audio/trafficaudio: 28 -> 27, reverted), 0x1B7D80 (NetPeerAssign `(id, table)` order: no change), 0x197920, 0xF30F0, 0x147700, 0x136160, 0x1B4F00, 0x1CE9F0, 0x1637C0, 0x17DF50, 0x1BA00 (see the report).
 
 ## match_m40 (near-miss ranks 241-320, 2026-10-11)
 
@@ -2475,7 +2475,7 @@ Findings that did not turn into matches (details in build/reports/match_m40.txt)
 
 ## match_m41: applying the M40 driver finding (no new matches)
 
-Audit of every driver with FE_ALIGNED_FRAME / ALIGN_PROVIDER / ALIGN_NEED (build/agent_m41/scan.py lists the ones whose HarnessEntry or a non-noinline function holds the frame, crossed with progress.json). Result: apart from the already-fixed C_vt_003AB568, no driver left an aligned frame in HarnessEntry in front of an EBX-this NONMATCHING target. The FE_ALIGNED_FRAME users (AB4C8, AB4F0, AB500, AB5A0, widgets_010, render2d_005) already keep the frame in noinline helpers; AB530's HarnessEntry frame is faithful (convprobe 0xC7C20: its game caller 0x74C60 has push ebp / and esp,-16) and its only NONMATCHING target (0xC7C20) differs in body shape, not frame.
+Audit of every driver with FE_ALIGNED_FRAME / ALIGN_PROVIDER / ALIGN_NEED (build/agent_m41/scan.py lists the ones whose HarnessEntry or a non-noinline function holds the frame, crossed with progress.json). Result: apart from the already-fixed C_vt_003AB568, no driver left an aligned frame in HarnessEntry in front of an EBX-this NONMATCHING target. The FE_ALIGNED_FRAME users (AB4C8, AB4F0, AB500, AB5A0, widgets/textpanel, render2d/sprites) already keep the frame in noinline helpers; AB530's HarnessEntry frame is faithful (convprobe 0xC7C20: its game caller 0x74C60 has push ebp / and esp,-16) and its only NONMATCHING target (0xC7C20) differs in body shape, not frame.
 Experiments (all reverted, scores identical or worse; every touched TU re-run with progress.py --force, total stays 2560):
 - screens_022 0x82FC0 (game this=EAX + x on stack, ret 4): calling it from a noinline helper holding ALIGN_PROVIDER leaves it at this-on-stack/ret 8 (score 277 both ways): the convention choice is not the frame.
 - AB4D0 0xE0740 / 0xE0250: the game has exactly one caller each, inside a src function (0xE0250 -> 0xE0740; 0xE1F10 -> 0xE0250); removing the driver's extra CallE0740/CallE0250 changes no score (300/104).
@@ -2494,7 +2494,7 @@ Only then was the frame 0x44. Rule: when a frame is 0x10 too big, look first for
 
 ## p476_near: the equiv.py "reorder/regalloc" near-misses (1 of 10, 2026-10-11)
 
-- AddHit 0x12F9B0 (physics_002) matches. The game computes `idx*0x30` (`shl ecx,4` after `lea ecx,[ecx+ecx*2]`) and a separate `(idx*3+9)*16` lea for one sub-field store. Write that field as float arithmetic on the object, `float *d = (float *)obj + (idx * 3 + 9) * 4; d[0]=dir[0]; d[1]=dir[1]; d[2]=dir[2];`. Take a slot pointer (`SPartHitSlot *h = &obj->m_hits[idx]`) only for the pos store, and write the later w/kind stores through `obj->m_hits[idx]` again. Otherwise the compiler folds +0x80 into `h`, and the offsets become +0x1c/+0x20 instead of `ecx+0x9c/0xa0`.
+- AddHit 0x12F9B0 (physics/partdamage) matches. The game computes `idx*0x30` (`shl ecx,4` after `lea ecx,[ecx+ecx*2]`) and a separate `(idx*3+9)*16` lea for one sub-field store. Write that field as float arithmetic on the object, `float *d = (float *)obj + (idx * 3 + 9) * 4; d[0]=dir[0]; d[1]=dir[1]; d[2]=dir[2];`. Take a slot pointer (`SPartHitSlot *h = &obj->m_hits[idx]`) only for the pos store, and write the later w/kind stores through `obj->m_hits[idx]` again. Otherwise the compiler folds +0x80 into `h`, and the offsets become +0x1c/+0x20 instead of `ecx+0x9c/0xa0`.
 - Unsolved, shared by 0xB95B0, 0x18D020 and 0xD7F00: the game loads a small constant register (`mov dl,1`, `mov edx,1`, or a float-typed `xor edx,edx`) immediately before its first use; ours hoists it to the head of the store run. Chained assignment, a named local, bool/int/char and store reordering don't move it. Likely the constant is created at a different IL point in the game, for example inside an inlined helper. Try an inline helper that does the store next.
 
 ## esc45_thiseax: `this` arriving in EAX and copied, where ours arrives direct (2026-10-11)
@@ -2649,7 +2649,7 @@ variable is the base" (match_m25) holds for the whole parameter list, not just f
 ("a converted value becomes the base"), but the extension isn't in the game. This is the same discovery as Alloc's
 `(parent, layer)` (match_m24/m26): the frontend heap API takes the layer before the payload in both directions.
 It is **not applied**: it changes include/frontend/feheap.h and about 228 `g_feTexDict.Free(mem, layer)` call sites in
-49 files, and harness stand-ins (harness/frontend/online/C_vt_003ABE34.enter.cpp). Arguments are evaluated right to
+49 files, and harness stand-ins (harness/frontend/online/signin.enter.cpp). Arguments are evaluated right to
 left, so every caller's code may move as well (the Alloc swap fixed four callers). This is a merge item for one sweep agent:
 apply the swap, then run progress on all 49 TUs and compare per function. FreeInline (the header copy for loops) already
 matches its inlined sites (0xD3860), because there the layer is a load plus movsx (match_m23).
@@ -2850,10 +2850,10 @@ the mangled name, so the declaration in the header stays as it is.
 
 **3. Fix: in harness stand-ins, keep pointer parameters on the stack with `volatile`, not CONV_STACK.** Write
 `void Stand(int c, const CVec4 *volatile pos, ...)` in the stand-in definition and drop CONV_STACK(pos). Applied:
-- 0x1270D0 (physics_001.drv.cpp SpawnDebrisPiece 0x12FA40 stand-in: pos/dir unpinned and copied after the opaque
+- 0x1270D0 (vehicledamage.drv.cpp SpawnDebrisPiece 0x12FA40 stand-in: pos/dir unpinned and copied after the opaque
   call): frame 0x4C -> 0x3C (= game). Left: T1 is shared with pos (game: with d), *a load order, damage pushed.
-- 0x58AD0 CB3HUDScoreList::Init (hud_013.drv.cpp CHudSprite::SetText stand-in): frame 0x78 -> 0x68 (= game).
-- 0x8A340 (C_vt_003ABF04.drv.cpp CHudSprite::SetPromptText stand-in): frame 0xB4 -> 0xA4 (= game).
+- 0x58AD0 CB3HUDScoreList::Init (scorelist.drv.cpp CHudSprite::SetText stand-in): frame 0x78 -> 0x68 (= game).
+- 0x8A340 (boardinput.drv.cpp CHudSprite::SetPromptText stand-in): frame 0xB4 -> 0xA4 (= game).
 None became a MATCH (other differences remain); every TU count unchanged.
 
 **4. Survey (build/agent_esc52_frame16/nopsurvey.sh: every member TU rebuilt with CONV_STACK force-defined as a
@@ -2943,7 +2943,7 @@ starts `or ecx,-1`: 10 TUs' CMusicPlayer::Func_155330 stand-ins were false DIFFs
 Fix recipes that worked (esc77; each checked with `--dump`/the audit, scores from `harness --score all`):
 - `this`/param in ESI where the game has EDI: add a later local that lives across the same calls
   (`int v = g_sink[k]; g_fp(); ...; g_sink[k] = v; g_fp(); ...; g_sink[j] = v;`); the later local takes ESI
-  (RULES recipe 5). CB3FrontEnd::Func_154A0, C_vt_003AB4A0::Refresh, Func_1E5C0 (flow_003), PushRenderTarget,
+  (RULES recipe 5). CB3FrontEnd::Func_154A0, C_vt_003AB4A0::Refresh, Func_1E5C0 (flow/awards), PushRenderTarget,
   CB3EffectsManager::ResetAnchor, CAppState::DrawDebug, CB3HUDManager::Construct (entitymgr), CB3Score::Prepare (vehiclemodel).
 - ESI where the game has EBX: recipe 5's loop (`int *p = g_arr; for (int n = g_k; n; n--, p++) { g_fp(); *p = n; }`
   between two uses of the param, none inside the loop): CB3HUDManager::Setup, CEnvironment::LoadStep, CStreamPool::Open,
@@ -2958,7 +2958,7 @@ Fix recipes that worked (esc77; each checked with `--dump`/the audit, scores fro
   game/locks.cpp, ClearRecordSpeed 0x10E550 from vehicle/crashprops.cpp).
 Not solved by the stand-in: LookBasis 0xBFB50 (hidden return slot in EBX; the real body in carstats.cpp
 gets it on the stack too, an alignment-context problem, R7d/esc43), CFeSpriteDef::SetupTextBox in
-hud_012 (this EAX instead of ESI; a third use after the call did not change it).
+hud/hudscore (this EAX instead of ESI; a third use after the call did not change it).
 
 ## esc81_close: frontend near-misses (score 7-12)
 
@@ -3122,13 +3122,13 @@ register-param callee, entry pushes, harness status).
 
 ## esc89_close: near-misses (score 13-23)
 
-- **One variable for the default and the interpolated value.** RoadSpanBetween 0x174BE0 (ai_016, MATCH): the
+- **One variable for the default and the interpolated value.** RoadSpanBetween 0x174BE0 (ai/aiplanner, MATCH): the
   game's second inlined DistanceAtNode loads `lo` into XMM0, computes `lo + (d[i] - lo) * t` in XMM1 and copies it
   back with `movaps xmm0,xmm1`, the `i >= n` path jumping straight to the join. That is `db = lo-or-0;
   if (i < n) db = db + (d[i] - db) * t;` (one variable). Separate `lo`/`db` with an else arm gave lo in XMM1 and
   an extra `jmp`; `db = lo; if (..) db = lo + ..` fixed the layout but kept lo and db in two registers.
   Signature: result computed in a fresh XMM then `movaps` into the register the default already sits in.
-- **Zero register from guard clauses.** UpdateDriftFlag 0x1787D0 (ai_016, MATCH): `xor edx,edx; cmp ecx,edx;
+- **Zero register from guard clauses.** UpdateDriftFlag 0x1787D0 (ai/aiplanner, MATCH): `xor edx,edx; cmp ecx,edx;
   ...; mov [eax+0x212],dl` is four guard clauses each with its own `= false; return;` (four zero stores before
   tail merging, the esc50 count), the last test written positively (`if (x > k) { = true; return; } = false;`)
   so the true store is the fall-through. One `&&` chain with a single false store gave `test`/immediate 0.
@@ -3146,7 +3146,7 @@ register-param callee, entry pushes, harness status).
 ## esc88_close: leaf stand-ins for 0xD5AD0, one object for 0x463B0C
 
 - A leaf stand-in must reproduce the real callee's whole register footprint, not only "keeps ECX". The real
-  Release 0xD5AD0 keeps ECX but its loop clobbers EAX/EDX. With `sink <<= (int)this;` alone, 0x7F9D0 (screens_019)
+  Release 0xD5AD0 keeps ECX but its loop clobbers EAX/EDX. With `sink <<= (int)this;` alone, 0x7F9D0 (screens/saveprofile)
   matched (case 5 `push ecx` after the call), but ShowHintForKind 0x801D0 was lost: LTCG kept `kind` in EDX across
   the call (game: ESI). Adding a divide (`sink[a] = sink[b] / sink[c];`, clobbers EAX/EDX, keeps ECX) kept both.
   To find which callers care, scan every original call site for a read of ECX before it is written
@@ -3181,7 +3181,7 @@ register-param callee, entry pushes, harness status).
 - **Byte-width setcc result.** `cmp dx,ax; sbb al,al; inc al` = one `bool r` assigned in both arms of an if/else
   and returned once; `return a <= b;` in each arm gives `sbb eax,eax; inc eax` (0xFCC90, both fixes together MATCH).
 - **12-byte temporary vs 16-aligned.** 0x120800: frame 0x1C vs the game's 0x2C, a CVec3 temporary packed below
-  the CVec4 `down`; the game's two probe vectors are both 16-byte aligned 3-vectors (physics_001's CVec3A, the
+  the CVec4 `down`; the game's two probe vectors are both 16-byte aligned 3-vectors (physics/vehicledamage's CVec3A, the
   same 0x1270D0 calls), so each takes its own 16-byte slot. Same function: `test ecx,ecx; setne cl` before
   pushing a bool argument = the caller's own parameter was already bool (read as `*(bool *)&arg` while the shared
   declaration says int).
@@ -3189,7 +3189,7 @@ register-param callee, entry pushes, harness status).
   removes the CSE but adds a load), 0x121EB0 (two Mat3Mul results in separate hidden slots; not the stand-ins'
   asm or escapes), 0x1A2770 (8 -> 2: SIB order only), 0x1BBAE0 (`g_lobbyMsgCount` store hoisted above `*text`:
   the game keeps source order as if the count escaped, but escaping it costs 0x1BB... SetHandler's match, see
-  the src note at C_vt_003AC6F8.cpp:154; probably one aggregate with g_lobbyMsgs), 0x29F30 (case 1 returns the
+  the src note at lobbyclient.cpp:154; probably one aggregate with g_lobbyMsgs), 0x29F30 (case 1 returns the
   low byte of b: no lead).
 
 ## esc95: LTCG's mod/ref summary is taken before the callee is optimised
@@ -3200,7 +3200,7 @@ show the game's summary of 0x1BCA20 exactly: **it reads memory and writes none**
 0x1BC310 keeps `m_46C + 'new0'` in EDX across the call (a callee that writes memory would force a reload). The
 emitted body (a compare tree returning constants) touches no memory at all, so the summary must come from the
 code *before* optimisation. Variants of the body, all emitting the same 440 instructions (harness, TU
-cg1/online/C_vt_003AC6F8):
+cg1/online/lobbyclient):
 - `return status;` (plain): memory-free; 0x1BAF10 sinks the call below the stores (zero moves EDX -> EBX). 92/96.
 - `int *ps = &status; ... *ps = K;` (write through a pointer to the local): "writes"; 0x1BAF10 MATCH but
   0x1BC310 recomputes the sum after the call. 92/96.
@@ -3276,7 +3276,7 @@ direct call in the source and not through an inline wrapper.
   (`sub esp,0x10`; with three pushes the parity works out, so it needs no pad of its own). An ALIGN_NEED() in the
   awarddebug Setup stand-in made Activate 0x7ADF0 a provider, as in the game (`and esp,-8`, pad, `add esp,4` after
   each caller-pop Utf8ToUnicode). Score 59 -> 8: only the `m_10 = -1` store position is left. The same W
-  Setup (tried with /D, no edit) changed no score in the SS_F0EA0 drivers ABEE4, ABEEC, screens_012, screens_026, ABE9C
+  Setup (tried with /D, no edit) changed no score in the SS_F0EA0 drivers ABEE4, ABEEC, screens/twoplayermodeselect, screens/posteventpage, ABE9C
   or the ONL_SETUP_F0EA0 drivers ABE04, ABF34, ABF9C, ABFA4: there the provider count is already met, or the
   difference has another cause.
 - **Reading alignaudit's PAD class.** A plain function with `push ecx` in the game and none in ours is often only push
@@ -3314,11 +3314,11 @@ which the scheduler hoists above the pushes. Ours, declared (corners, colour, or
 (R9: right to left), and every game function with a stack colour was NONMATCHING (25 of 25 sites; the only MATCHes
 were member-colour callers 0x1C2080 and 0xC9990). Declared (colour, origin, corners, count, uvs) (only origin, count,
 uvs are on the stack, so their order is fixed by the pushes; colour keeps ECX because of its first use), the callers
-come out right: render2d_005 0x1C2110 39->33, 0x1C5230 39->33, 0x1C2210 144->129, 0x1C5330 144->129, 0x1C23E0
+come out right: render2d/sprites 0x1C2110 39->33, 0x1C5230 39->33, 0x1C2210 144->129, 0x1C5330 144->129, 0x1C23E0
 371->360, 0x1C5500 268->252, 0x1C3020 225->216, 0x1C2D90 253->250, all 23 MATCHes kept; the callee Draw2DRects 0x1C7430
-itself 209->204 (render2d_006 17/35 kept; Draw2DTexturedStrip's body had already shown it: its addss operand order
+itself 209->204 (render2d/batch2d 17/35 kept; Draw2DTexturedStrip's body had already shown it: its addss operand order
 follows the declaration order). The untextured Draw2DStrip 0x1C7C90 is the same (4/4 game sites EAX first):
-declared (colour, origin, pts, count) its own body went 12->6, and render2d_004's 0x1C0BD0 (one call to each)
+declared (colour, origin, pts, count) its own body went 12->6, and render2d/uilist's 0x1C0BD0 (one call to each)
 256->244. The stand-in pins colour in ECX with a shift-count use (`g_s <<= (int)colour`) after
 a store of the corners, so the corners take EAX. How to spot it: survey all call sites (`xbedis --callers`, then the
 esc99 scratch script build/agent_esc99/argorder.py, untracked) (last write of EAX vs ECX before the call); a majority EAX-first where the ECX argument is
@@ -3326,22 +3326,22 @@ esc99 scratch script build/agent_esc99/argorder.py, untracked) (last write of EA
 memory load (SetupAnchoredRect 0x1C32C0: 6/3, the ECX-first ones load `[ebp+0x10]`) are scheduling, not the
 declaration (R9b). Tool: `python tools/swapcallargs.py --name F --order 1,2,0,3,4 FILE...` rewrites every call.
 Not done (merge item): the other callers still use the old-order overloads kept in include/cg1/twod.h and
-include/frontend/feicons.h (game_010, render2d_004, frontend/render/render_001/003/004/005/007,
-frontend/widgets/C_vt_003AB490/C_vt_003AB4C0/C_vt_003AB4D0/widgets_002, hud/strikeout, hud/C_vt_003AB32C,
-hud/hud_003, render/C_vt_003AB368, render/eatrax, render/render_026, net/net_001/002/004, world/environment; and
-Draw2DStrip's local declarations in frontend/widgets/C_vt_003AB490, CB3OnScreenKeyboardComponent, vehicle/vehicle_012);
+include/frontend/feicons.h (hud/stylisedtext2d, render2d/uilist, frontend/render/buttonsprite/003/004/005/007,
+frontend/widgets/heading/C_vt_003AB4C0/C_vt_003AB4D0/widgets/crashtallysprites, hud/strikeout, hud/crashcombo,
+hud/aftertouchicon, render/hudboostbar, render/eatrax, render/hudbar, frontend/render/metersprite/002/004, world/environment; and
+Draw2DStrip's local declarations in frontend/widgets/heading, CB3OnScreenKeyboardComponent, vehicle/cartags);
 convert each with swapcallargs + its harness stand-in, then delete the old declarations.
 **Done in esc100** (build/reports/esc100.txt): all 24 caller TUs converted, the old-order declarations deleted
 (twod.h, feicons.h Draw2DTexturedStrip/Draw2DPoly, hudwidget.h HudDrawPoly); full progress run: no MATCH lost, no
-new build errors. Score moves were small (mostly -2..-48, e.g. render_004 0xF6B40 400->352, 0xF7C20 1118->1075;
-three small rises: hud_003 0x4FCA0 547->567, vehicle_012 0x18F060 1886->1896, environment 0x1891F0 287->289,
+new build errors. Score moves were small (mostly -2..-48, e.g. render/textsprites 0xF6B40 400->352, 0xF7C20 1118->1075;
+three small rises: hud/aftertouchicon 0x4FCA0 547->567, vehicle/cartags 0x18F060 1886->1896, environment 0x1891F0 287->289,
 none at the call sites, whose register set-up now follows the game's). Lessons: (1) HudDrawPoly(spr, n, uv, pos,
 colour) was 0x1C7710 with origin=spr, so its real order is `--order 4,0,3,1,2`, not the corners-first one: check
 which stack slot each old parameter really fills before choosing an order. (2) Several harnesses had no stand-in
-for the callee at all (render_004, render_005, hud/C_vt_003AB32C, all `/FORCE:UNRESOLVED`): an unresolved callee
+for the callee at all (render_004, render/flarevertices, hud/crashcombo, all `/FORCE:UNRESOLVED`): an unresolved callee
 gets plain cdecl, every argument pushed, so the caller's register set-up can't be compared; add a stand-in.
-(3) Harness files that `#include` another TU's src (C_vt_003AB5C8.meter.cpp -> net_001, C_vt_003AB5D0.drv.cpp ->
-render_001, C_vt_003AB5C0.drv.cpp and hud/C_vt_003AB374.standins.cpp -> widgets_001) carry their own copy of the
+(3) Harness files that `#include` another TU's src (medalprogress.meter.cpp -> render/metersprite, prompts.drv.cpp ->
+render/buttonsprite, loadingstrip.drv.cpp and hud/letterbox.standins.cpp -> widgets/gradientbar) carry their own copy of the
 stand-in: grep `#include "../../../src/<tu>.cpp"` when changing a callee's declaration.
 
 ## esc101: argument set-up order, tree-wide (tools/argorder.py)
@@ -3365,7 +3365,7 @@ callers re-diffed with the harness:
   first at 25/25 and 6/6 sites; the game sets up `mov ecx,rng` first and `lea eax,[slot]` last at all of them. Made
   free functions `CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *volatile range)` (the slot is
   then the first parameter), every site agrees and the callers drop (corona 0x181A80 670->656, 0x182920 231->220,
-  0x1834E0 477->467; world_001 0x189D50 386->375). `__stdcall` is needed to keep `ret 4` (plain cdecl lost it: the
+  0x1834E0 477->467; world/vehiclefire 0x189D50 386->375). `__stdcall` is needed to keep `ret 4` (plain cdecl lost it: the
   callee went 0->3). The member names stay as `__forceinline` wrappers in core/random.h, with a NON-volatile
   parameter (a volatile wrapper parameter adds a store and a reload at every site).
 When not to act: the order has to be unanimous (or nearly) in the original. FeFitText 0xEC920 (2 of 5 sites
@@ -3387,7 +3387,7 @@ prints both slices of every paired site (the quickest way to judge a candidate).
 First run (2026-10-16, before the conversions; 521 TUs, 626 callees with >= 3 original sites): unanimous reversals
 were PointInRange (25/25), Vec4InRange (6/6), SetupBoostFx (4/4), DrawFadeQuads (3/3), AxisAngleBetween (3/3),
 BreakerScale 0x17DCA0 (4/4: game ecx<eax<edx, i.e. BreakerScale(b, a, mode), sv59_03's suspicion; not converted
-because src/fx/C_vt_003B122C.cpp and src/net/net_013.cpp had other sessions' uncommitted edits), FxSub188600
+because src/fx/crashcount.cpp and src/net/snapshothandlers.cpp had other sessions' uncommitted edits), FxSub188600
 0x188600 (4/4), InitSpriteView 0x1C6660 (3/3; __fastcall, untried), AddPoints (3/3). Mixed, look before acting:
 CMatrix::GetQuat 0x11B10 (game 20/24 eax*<ecx, ours 9 of 22), CB3VOptionsSelectComponent::SetItemEnabled 0xF0D30,
 SetupAnchoredRect 0x1C32C0 (esc99: scheduling).
@@ -3405,7 +3405,7 @@ MATCH and its registers, every paired site's register order now agrees with the 
   parameter (set up last, nearest the call); a member's hidden return slot comes after `this` (set up before it); a
   free function's slot comes first (set up last). Three opposite cases converted:
   RecipExtent 0x162350 (`lea eax,[slot]` BEFORE `mov ecx,seg` at 2/2 sites) is a member,
-  `CVec4 CMoveSegment::RecipExtent() const` (math_001 0x1AF980 324->319, 0x1AFC90 289->284);
+  `CVec4 CMoveSegment::RecipExtent() const` (math/intersection 0x1AF980 324->319, 0x1AFC90 289->284);
   CCarControls::Unpack 0x18FEF0 (`mov ecx,controls` BEFORE `lea eax,[pkt]` at 2/2) is not a CCarControls member but
   a free `UnpackControls(in, controls)` (sites agree; 0x118410);
   PushRec 0x103F50 is `CNetRecQueue::Push(d, c, a, b)` (this=ESI).
@@ -3447,11 +3447,11 @@ Findings (2026-10-16 tree, 1010 differing targets with equal call counts):
   Next: X/R 24 (orig calls CRT/virtuals, ours reads only), -/X 20, R/RW 15.
 - **An R/X fix helps only where the caller shows a `reload:+n` at that call** (ours loads a field/global again after
   the call, the game reuses the value): WorldSectionAt made read-only (loop over the stream reading `pos`, no calls,
-  no stores, CONV_STACK kept) -> vehicle_001 0x105BD0 370 -> 328 (two `reload:movss [G]` rows), playercarrumble
+  no stores, CONV_STACK kept) -> vehicle/aicarphysics 0x105BD0 370 -> 328 (two `reload:movss [G]` rows), playercarrumble
   0x11F890 432 -> 425 (its `reload:movsx [r+0x217]` row gone; 0x11A490 182 -> 184, a call-order case); FindEvent +
-  FindVehicleIndex read-only in profile_001 -> 0x1C340 1195 -> 1179. Where the caller showed no reload, the same
-  change was score-neutral everywhere and was reverted (vehicle_005, vehicle_006, vehiclemodel, C_vt_003B1108
-  WorldSectionAt; audio_020 CountKind1; the IsReady 0x153A40 callee 0x17310 made opaque in flow_013.music.cpp, 11
+  FindVehicleIndex read-only in profile/profile -> 0x1C340 1195 -> 1179. Where the caller showed no reload, the same
+  change was score-neutral everywhere and was reverted (vehicle/networkcarphysics, vehicle/debugdisplay, vehiclemodel, C_vt_003B1108
+  WorldSectionAt; audio/musicplayer CountKind1; the IsReady 0x153A40 callee 0x17310 made opaque in noticechoice.music.cpp, 11
   TUs, 0 score change). So a faithful effect class is necessary but rarely sufficient: the remaining scheduling
   differences come from block layout, call order and register pressure.
 - Tool limits: the class is the emitted body (esc95: LTCG uses the pre-optimisation summary, so an orig `-` can be
@@ -3496,7 +3496,7 @@ header's name, so dropping it never breaks callers.
    through an intermediate function that is not itself aligned). CTrackAudio::Func_150040/Func_150260 take pos in
    EBX direct in the game; ours did `push ebx; mov ebx,[esp+0x5c]` (ret 8). Their only caller 0x14E780 is not
    aligned, but ITS caller 0x14E960 is `and esp,-16` with its own CVec4 pos copy. Calling 0x14E780 from 0x14E960
-   through a `static __forceinline` wrapper with no aligned object (CueDispatch, src/audio/audio_015.cpp) gave
+   through a `static __forceinline` wrapper with no aligned object (CueDispatch, src/audio/trackaudio.cpp) gave
    pos=EBX in both callees (108 -> 92 each), and 0x14E780's own stack layout/ret 0xc (36 -> 9) and 0x14E960
    (17 -> 15). So when an EBX/ESI/EDI param is re-homed and the direct callers are clean, walk up the call graph
    to the first aligned-body caller and wrap THAT edge. FeRowSetLabel 0xE4340 (24 callers, `push ebx;
@@ -3514,7 +3514,7 @@ tiny constructor; the game keeps `call 0x11000`; see match_m13), 0x179FD0 (depen
 a 344-score draft).
 Driver experiments that did NOT change the convention (all reverted): calling Func_E47B0's provider from
 HarnessEntry instead of the FE_ALIGNED_FRAME AlignedHelper (CB3PostEventComponent: E47B0/E48E0 keep the third param on
-the stack, the game has this=EDX, index=ECX, third=EAX), and moving camera_003's CVec2 locals out of HarnessEntry
+the stack, the game has this=EDX, index=ECX, third=EAX), and moving camera/screenlayout's CVec2 locals out of HarnessEntry
 (GetLayoutBoxEndAt 0x1588A0 keeps index on the stack; its game caller 0xE12D0 is 16-aligned too, so R11 as
 "any aligned caller above limits to two scratch params" does not hold for W-class callees).
 
@@ -3573,7 +3573,7 @@ Eight near-misses (scores 40-50, 2-4 differing blocks each). 3 MATCH, 3 improved
      0x1705F0 (scheduling follows the store base register).
 2. **Global loaded after this-> stores = R6g escape.** CB3HUDLapTimer::Init 0x51650 43 -> 16: the game loads
    `g_textBank` / `->strings` after the m_totalText stores, ours hoisted it; `void *volatile harness_escape[] =
-   {&g_textBank};` in the driver (harness/hud/hud_007.drv.cpp).
+   {&g_textBank};` in the driver (harness/hud/laptimer.drv.cpp).
 3. **XMM loads at the end of each if/else arm, subtract at the join = float scalar locals set in each arm.**
    CB3SatNavComponent::Func_E1AF0 0xE1AF0 (41 -> 0): `float x, y; if (..) { CVec2 p = LayoutPointOff(..); x = p.x;
    y = p.y; } else {..same..}` then `(CVec2(x, y) - corner) * t`. A CVec2 p assigned in each arm stores p to
@@ -3746,15 +3746,15 @@ the same forms give 28 (`layer + 1` as the base with `[l + 1]` folds the two shl
 Only a `short layer` local moves the score (0x87900 25, 0x8B210 23), by changing the load (`mov eax,dword; movsx
 eax,ax`), not the allocation. It is not applied.
 **Nor does the harness context we could reach.** Start/Update stand-ins with the real memory effects (read
-m_layer and g_feTexDict.m_textureId, write +0x24/+0x38 instead of m_style/m_fade) or in flow_003's shape (no CVec4,
+m_layer and g_feTexDict.m_textureId, write +0x24/+0x38 instead of m_style/m_fade) or in flow/awards's shape (no CVec4,
 sink `this`), or no SetText/Refresh call before the block, all leave 0x8B210 at the same allocation. The only copy
-where ours gets the game's allocation is FlowBOnMessage 0x649E0 (flow_003, MATCH), with the same source text. The
+where ours gets the game's allocation is FlowBOnMessage 0x649E0 (flow/awards, MATCH), with the same source text. The
 cause is therefore outside the block's own source and outside the Start/Update/Refresh stand-ins. Dropping ABF04's
-`// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"` (flow_003's driver has no inliner options) changes nothing either.
-Still untested: SS_ALIGNED_CALLEE (defined in ABF04's driver, not in flow_003's; undefining it needs
+`// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"` (flow/awards's driver has no inliner options) changes nothing either.
+Still untested: SS_ALIGNED_CALLEE (defined in ABF04's driver, not in flow/awards's; undefining it needs
 SS_ALIGNED_FRAME replaced in 8 stand-ins) and the function-wide live ranges (0x649E0 keeps ESI/EDI/EBX/XMM6 busy
 across the block).
-Next step: put 0x8B210's body, renamed, into a copy of flow_003's TU under build/, and swap driver properties one
+Next step: put 0x8B210's body, renamed, into a copy of flow/awards's TU under build/, and swap driver properties one
 at a time until the allocation flips.
 (Superseded by esc112: 0x649E0 has no fader block, and the cause is the block's source form.)
 
@@ -3764,7 +3764,7 @@ Report build/reports/esc112.txt; scratch build/agent_esc112/ (mk.py variant runn
 
 **esc111's reference was a false positive.** FlowBOnMessage 0x649E0 contains no fader block. esc111's source scan
 matched the static forceinline FlowBFaderSetup, whose text follows 0x649E0's `// FUNCTION:` line. Every fader copy
-our tree compiles has the INC shape, including flow_003's 0x64BD0, 0x655A0 and 0x65BF0. A scan of the game's .text
+our tree compiles has the INC shape, including flow/awards's 0x64BD0, 0x655A0 and 0x65BF0. A scan of the game's .text
 (build/agent_esc112/scanlayer.py: every block storing through `[0x557A4C]` near a `+1`) finds about 45 copies,
 all in the game shape. So there was no context to bisect. The body reduced to just `layer = m_layer;
 m_layers[layer+2].mode = 16; m_layers[layer+1].mode = 8;` also keeps the INC shape, which rules out the context.
@@ -3793,18 +3793,18 @@ after that store gives MATCH, before it 79. 0x88890's game store order is m_acti
 m_68 (CB3BackgroundComponent::Open's own order); with that order and lo/hi at the top: MATCH (34 -> 8 with lo/hi alone).
 Read the store order off the game's block before writing it.
 
-Results: 0x8B210 19 -> MATCH, 0x87900 28 -> MATCH, 0x88890 34 -> MATCH. C_vt_003ABF04.cpp 15 -> 16 of 21 and
-screens_026.cpp 17 -> 19 of 24 (progress.py, no other function changed). Still to apply, same rule: 0x76110,
-0x72600, 0x89DC0, 0x828F0, 0x871D0, 0x769F0, 0x54700, flow_003's 0x64BD0/0x655A0/0x65BF0 (FlowBFaderSetup and the
-inline copy at line ~652), 0x67EB0 (flow_007 StartStep, `FieldAt` form), and the other fader copies in
+Results: 0x8B210 19 -> MATCH, 0x87900 28 -> MATCH, 0x88890 34 -> MATCH. boardinput.cpp 15 -> 16 of 21 and
+posteventpage.cpp 17 -> 19 of 24 (progress.py, no other function changed). Still to apply, same rule: 0x76110,
+0x72600, 0x89DC0, 0x828F0, 0x871D0, 0x769F0, 0x54700, flow/awards's 0x64BD0/0x655A0/0x65BF0 (FlowBFaderSetup and the
+inline copy at line ~652), 0x67EB0 (flow/yesno StartStep, `FieldAt` form), and the other fader copies in
 build/agent_esc112/scan.txt.
 
 ## esc113: the fader rule applied across the copies; the layer-kept-live variant
 
 Report build/reports/esc113.txt. The esc112 form (lo/hi through g_widgetMgr.m_w0000 at the block top) improved
 every copy where the rest of the function is close: 0x89DC0 43 -> 31, 0x76110 52 -> 36, 0x787C0 405 -> 167,
-0x82FC0 238 -> 186, 0x83500 154 -> 132, 0x778D0 173 -> 122, flow_003 0x655A0 307 -> 294, 0x65BF0 319 -> 270,
-flow_007 0x67EB0 257 -> 228. The fader block itself then matches in 0x89DC0, 0x76110, 0x83500 and 0x787C0's
+0x82FC0 238 -> 186, 0x83500 154 -> 132, 0x778D0 173 -> 122, flow/awards 0x655A0 307 -> 294, 0x65BF0 319 -> 270,
+flow/yesno 0x67EB0 257 -> 228. The fader block itself then matches in 0x89DC0, 0x76110, 0x83500 and 0x787C0's
 second copy. Two new MATCHes (below).
 
 **When the function uses the layer after the block** (an `Alloc(textureId, layer)` follows; the game keeps
@@ -3879,7 +3879,7 @@ order is a scheduler priority from the following loads. If the next global loads
 node stores, they can move up, the ones (which free XMM0) gain priority and are scheduled first. If every load
 after the block depends on all the stores, the stores tie and keep source order. Evidence, 0xC9240 (31):
 - the three globals of the following FeSetPos/FeSetSize (g_fe_570710, g_fe_5707f4, g_fe_570774, plain `float`s
-  defined in C_vt_003AB490.cpp, never address-taken) put into a `void *volatile[]` escape array: the whole 16-store
+  defined in heading.cpp, never address-taken) put into a `void *volatile[]` escape array: the whole 16-store
   block matches (20). Escaping only g_fe_570710: 28; two of the three: 34-36.
 - the same three as elements of a global array (`float t[3]`, read as `t[0]`, `t[1]`, `t[2]`): 20, identical
   to the escape. An array element is aliasable by a pointer store; a scalar global whose address is never taken
@@ -3892,7 +3892,7 @@ The game's loads of these floats are plain `[abs]` operands (no immediate addres
 are aliasable without being address-taken: most likely members of a table or struct of front-end layout floats
 (0x570700-0x570800 here, each with its own dynamic initialiser), not separate scalars.
 
-0xC4170 (24) is the counter-case: its g_fe_570510 is already escaped (harness C_vt_003AB4B0.prompt.cpp) and the
+0xC4170 (24) is the counter-case: its g_fe_570510 is already escaped (harness resultheading.prompt.cpp) and the
 load does wait for all the stores (un-escaping it hoists it above the zeros), yet the ones still go first. A
 second priority source remains there (the rdata 120.0f load reusing XMM0, or the m_root reloads); not solved.
 
@@ -3974,7 +3974,7 @@ set up last, and does a declaration swap explain it? (build/reports/esc118.txt)
   call sites, over all seven functions, are the same three instructions `mov al,[0x4A1D44]; mov edi,[ebx+0x28];
   mov esi,0x463C78`: plain first, cur next, req last = declared (req, cur, plain) by the reverse-order rule.
   esc101 had rejected it as scheduling because OUR NextList2 sites agreed and NextList3/4/6 did not; the game's
-  own sites are unanimous, and that is what counts. flow_003 0x655A0 294 -> 287, 0x65BF0 270 -> 261, 0x64BD0
+  own sites are unanimous, and that is what counts. flow/awards 0x655A0 294 -> 287, 0x65BF0 270 -> 261, 0x64BD0
   1371 -> 1364; the seven callees keep MATCH (loadscreen 39/44 kept). Lesson: judge by the game's sites over
   the whole family of same-bodied callees, not by which of OUR sites happen to agree.
 - **CMatrix::GetQuat 0x11B10 (mixed, 20/24 matrix-EAX first): not the declaration; the caller writes the pose
@@ -3982,7 +3982,7 @@ set up last, and does a declaration swap explain it? (build/reports/esc118.txt)
   into a callee-saved register and copies it to ECX last (`mov ecx,esi`), then stores pos through that
   register (+0x10). Ours computes `lea ecx,[out+0x20]` directly and re-derives out->pos after the call. The
   quat pointer is live across the call, i.e. the game wrote `CQuatPos::FromMatrix` (core/matrix.h, inlined)
-  with `this = &out->quat`. Added `CQuatPos &CCamOut::Pose()` (camera/C_vt_003A93D0.h) and wrote
+  with `this = &out->quat`. Added `CQuatPos &CCamOut::Pose()` (camera/camerarig.h) and wrote
   `out->Pose().FromMatrix(m)`: 0x15DA10 38 -> 23, 0x159A80 126 -> 123, 0x160080 327 -> 319, 0x15F5E0
   1141 -> 1126, 0x15F0A0 155 -> 154, 0x15E550 641 -> 640, 0x15F270 255 (=). FillPose 0x15DB50 (MATCH) and
   0x15DCB0 (MATCH, `CQuatPos *pose = (CQuatPos *)&out->quat`) already had this shape. Not everywhere: the game's
@@ -4043,11 +4043,11 @@ the copy as `const T *p = &f(...); x.row[i].v = p->row[i].v;`. Not yet applied: 
 Report build/reports/esc120.txt; scratch build/agent_esc120/. Two blockscan clusters (build/reports/blockscan_clusters.txt).
 
 **Cluster A (`movss shufps mulps addps` x3, `movaps add add dec jne`; 5 functions, 6 copies) is hand asm.** Every copy
-is the body of render_008's TransformPointsSSE 0x38C00 (`mov esi,m; movaps xmm4..xmm7,[esi..]; mov esi,src; mov
+is the body of render/trailend's TransformPointsSSE 0x38C00 (`mov esi,m; movaps xmm4..xmm7,[esi..]; mov esi,src; mov
 edi,dst; mov ecx,n; ...; dec ecx; jnz`) with the pointers loaded from EBP-frame locals. An `__asm` block that
 names locals forces the `push ebx; mov ebx,esp; push ecx; and esp,-16; add esp,4; push ebp; mov ebp,esp` frame,
 which is why each member's prologue differed too. VC 7.1 does not emit this loop from C (it counts up and
-compares), so the C loops and intrinsics forms the drafts had could never match. vehicle_008's DrawHulls 0x1170B0
+compares), so the C loops and intrinsics forms the drafts had could never match. vehicle/hulldebugdraw's DrawHulls 0x1170B0
 (MATCH) already used it through an `inline` helper in vehicle/debugdisplay.h. That helper is now
 `TransformPointsInline(m, dst, src, n)` in core/matrix.h (HAND-ASM, the asm-original exception), and every member
 calls it:
@@ -4064,14 +4064,14 @@ calls it:
 - 0x107950 BoxContactTriangles: `(&inv, poly, tri, 3)`: 1615 -> 1122, block identical.
 - 0x3AAD0 LightVolumeDrawInstancesLit: `(&C, corners, lv->corners, 8)` before FrustumTest: 862 -> 691, prologue
   and block identical.
-vehicle_004's CollideHulls 0x10AC20 still uses its own TRANSFORM_POINTS_ASM macro (labels per site); it could call
+vehicle/hullcollision's CollideHulls 0x10AC20 still uses its own TRANSFORM_POINTS_ASM macro (labels per site); it could call
 the helper too (untried).
 
 **Cluster B (`mov mov push push lea call mov add cmp je`; 10 functions) is GetTrackRegion 0x1586A0 inlined**:
 `CgsIDToString(g_trackVariants[k], buf); if (buf[0] == 'A') ...`. In most members the block itself already
 agreed except for slot offsets and register names (whole-function frame and allocation). Three causes where it
 did not:
-1. **Not inlined at all: /Ob1 expands only functions marked inline.** profile_001's `static int TrackRegion` and
+1. **Not inlined at all: /Ob1 expands only functions marked inline.** profile/profile's `static int TrackRegion` and
    CB3GlobeComponent's `static int FeRegionOfVariant` were out-of-line calls. `static inline` (TrackRegion, now taking
    the variant index as the game does) and `static __forceinline` (FeRegionOfVariant; plain `inline` was still
    declined): 0x1D4C0 1120 -> 1022, 0xC5B20 1410 -> 1288, block present in both.
@@ -4085,7 +4085,7 @@ did not:
    with U/E/A. The game lays out A and E as `cmp; je ok; jmp skip` and U as `cmp; jne skip` falling into ok. With
    `case 2: if (name[6] != 'A') continue; break;` VC jumps from the A compare to the U case's `jne` (the flags
    are equal), dropping two `je`. `case 2: if (name[6] == 'A') break; continue;`: MATCH (22 -> 0). The `bool
-   match = ...` form gives setcc (32). camera_004 and CB3SatNavComponent already had the mixed form (U `!=`, E/A `==`).
+   match = ...` form gives setcc (32). camera/regions and CB3SatNavComponent already had the mixed form (U `!=`, E/A `==`).
 4. PrevEntry 0xE21D0 (twin) with the same switch, and m_region read once: 181 -> 166 -> 8 (`int region =
    m_region` before the for) -> MATCH with the read inside `if (pos >= 0) { ... for (; pos >= 0; pos--) }`: the
    game does `dec; js` on m_pos - 1 first and loads m_region after it. A plain `for` lets ours hoist the load
@@ -4126,7 +4126,7 @@ drafts had one `texture` local and their own store orders.
   and store each argument on its own (the ABE34 form). (2) SetupPanelEx 0xFAD30 takes `this` on the stack in
   the game (R11: some caller writes a CVec2 in its own body). When a TU's last such caller moves its CVec2
   into ShowTextPanel, its other functions lose the `push eax` (xblserver 0x95F10/0x96120 lost MATCH until
-  fixed): put the `HarnessPanelAligned` exported caller (C_vt_003ABE54.help.cpp) into the harness.
+  fixed): put the `HarnessPanelAligned` exported caller (creategame.help.cpp) into the harness.
 - Left (all copies): the game homes text in EDI and the texture copy in EBX, ours text in ESI (shared with the
   box, `mov esi,eax`) and the copy in EDI; with EBX then free, ours makes one function-wide zero register
   (`xor ebx,ebx` at entry, `cmp al,bl`, `push ebx`), where the game has regional zeros only (`xor esi,esi`
@@ -4150,7 +4150,7 @@ old/new replacement pairs in a JSON spec). +2 MATCH (0x149270, 0xD2C40); 0xA5EE0
    MATCH. Func_ECA20 0xECA20: the second `back = *size` copy (x then y in the game, overwritten y after the call)
    stored y first while the leaf stand-in of FeTextCharSize 0x1C34A0 read no memory at all; reading
    `text + 0x10` (the real one is a leaf that reads the text sprite) gave the game's order, 8 -> 6. Counter-case:
-   in screens_024 the Func_EF170 stand-in reading `body[1].m_04` moved its own register parameters (header
+   in screens/multiplayeroptions the Func_EF170 stand-in reading `body[1].m_04` moved its own register parameters (header
    EAX -> ECX; 15 -> 46, or 80 with the read after the opaque call), so the read must not change the stand-in's
    first-use order; reverted there.
 2. **A value read in the argument list loads into its register after the pushes; a named local loads before
@@ -4180,7 +4180,7 @@ Block-level batch, eight functions at score 15-16. Results: +5 MATCH (0x31800, 0
 the callee 0xB6D00, which was not assigned), 0xA01F0 57 -> 43 as a side effect; 0x509B0, 0x18C510, 0x1B09C0 and
 0x8DCA0 unchanged.
 
-1. **A harness escape array can cause the mismatch.** `harness/frontend/online/C_vt_003ABF34.a01f0.cpp` defined
+1. **A harness escape array can cause the mismatch.** `harness/frontend/online/lobbypage.a01f0.cpp` defined
    the pop-up float globals `g_fe_56EB58/56EB20/56EBB8` and put their addresses in a `void *volatile` escape
    array. Ours then treated them as aliased by the `CFeListPos` word stores through `this`, so the width load
    and its `push edx` came after the stores. The game loads it before them. With the addresses removed from the
@@ -4223,7 +4223,7 @@ MATCH, so it was reverted; an if/else title: no change).
    pointer they keep their place), here against a following load rather than other stores.
 2. **A stand-in that uses an argument after its opaque call gets that argument in a callee-saved register.**
    surfaces.drv.cpp's SetCarMatrix (game 0x10A440: m=EAX, car=EDX) copied the matrix into `car` after
-   `g_clob`, so LTCG gave car ESI and 0x114D10 lost `mov edx,esi` (16). The vehicle_001.standins.cpp form (read
+   `g_clob`, so LTCG gave car ESI and 0x114D10 lost `mov edx,esi` (16). The aicarphysics.standins.cpp form (read
    m, pass car to a fastcall sink, nothing after) gives EDX: 0x114D10 MATCH. When a stand-in for the same callee
    exists in several drivers, check they agree with the original's convention (`tools/standinaudit.py --conv`).
 3. **A byte flag `flags2` at +0x25 next to `flags` at +0x24 may be one `unsigned short`.** SetTypeB 0x3A3C0
@@ -4284,7 +4284,7 @@ Report build/reports/esc126.txt. +3 MATCH (0xB23F0, 0xB3A80, 0x1788A0); 0xA6EE0 
    FormatRankField 0xB23F0 (22) calls IntToWStr 0x1B2EF0 (dst=EAX, value=ECX in the game). The harness stand-in
    (`sink = dst; sink2 = value + minDigits + separator; clob();`) came out value=EDX, which moved the caller's
    `mov ecx,edx` copy and minus-sign load. IntToWStr is a self-contained MATCHing leaf (src/cg1/string/
-   string_001.cpp): pasting its body into harness/frontend/online/C_vt_003ABF9C.rank.cpp gave MATCH. When a
+   wstring.cpp): pasting its body into harness/frontend/online/rankings.rank.cpp gave MATCH. When a
    callee is a matched leaf, prefer its body to a sink stand-in before tuning the stand-in.
 2. **A target whose game frame is the aligned-mode kind (fixed `sub esp`, no `and esp`) needs an aligned caller,
    and a provider works where esc50 feared it would not.** COnlineScreen3ABDF4::Open 0xA6EE0: the game's caller
@@ -4318,11 +4318,11 @@ build/standinrank.py), scored per TU with `harness --score all` (build/agent_esc
 (full progress before/after: no status change); three callees now SAME with lower scores:
 
 1. **A stand-in that does the original's first memory work with its register parameters gets the original's
-   registers.** FlowShotSetup 0x159E80 (race_001; game ECX=one, EDX=pos, XMM0=fov, 13 stack, ret 0x34): the old
+   registers.** FlowShotSetup 0x159E80 (race/crashcamera; game ECX=one, EDX=pos, XMM0=fov, 13 stack, ret 0x34): the old
    body forwarded ECX/EDX to a fastcall sink untouched. Storing `one` (as a shift count `1 << one`: a plain store
    swapped one/pos to EDX/ECX), copying `*pos` and the look matrix into `out`, and using `out` after the opaque call
-   (game: out in EDI) gives the game's set: 0x1654F0 28 -> 3, 0x1664E0 121 -> 87 (race_001 3516 -> 3457).
-   C_vt_003AB478::Setup 0xB8850 (flow_003): stores of mode/arg/flags through this, then a call, this unused after:
+   (game: out in EDI) gives the game's set: 0x1654F0 28 -> 3, 0x1664E0 121 -> 87 (race/crashcamera 3516 -> 3457).
+   C_vt_003AB478::Setup 0xB8850 (flow/awards): stores of mode/arg/flags through this, then a call, this unused after:
    EAX/ECX/EDX like the game (the leaf `arg << mode` pushed arg, ret 4): 0x655A0 287 -> 279, 0x65BF0 261 -> 246.
 2. **A recursive original keeps its declared thiscall (R1); recurse in the stand-in too.** CB3TrafficVehicle::Remove
    0x1A75A0 (this=ECX, recursive through +0x110): the opaque stand-in came out this=EAX, a tail jump. A body that
@@ -4331,16 +4331,16 @@ build/standinrank.py), scored per TU with `harness --score all` (build/agent_esc
    score-neutral (8505), not kept.
 3. **One aligned-mode caller re-homes a register parameter of a non-aligned leaf (IntToWStr).** esc126's real
    IntToWStr body gives dst=EAX only where no caller is aligned-mode (C_vt_003ABF9C). In worldtime, ABED4, AB500,
-   AB580, widgets_002 every caller is a realign16/ebp8 frame (0x1A1E0, 0x84570, 0xE68F0, 0xB6F90, 0xCD5E0) and LTCG
+   AB580, widgets/crashtallysprites every caller is a realign16/ebp8 frame (0x1A1E0, 0x84570, 0xE68F0, 0xB6F90, 0xCD5E0) and LTCG
    gives the callee three stack dwords: the real body pushes dst (`push ebx; mov ebx,[esp+0x28]`), a no-loop
    shift-count stand-in pushes value. Standalone repro build/agent_esc127/exp2.cpp (EXP=0..3: a caller with an
    escaping `__m128` local re-homes it; adding an unaligned caller with varied minDigits/separator does not undo it).
    The game keeps EAX/ECX + 2 stack slots with the same realign16 callers (alignscan: callee "-", call sites ":A"),
    so the harness differs from the game in how it classifies the callee; open (R7d family). The no-loop stand-in
    (harness/common/inttowstr_leaf.h) is kept only in CB3PostEventComponent (7544 -> 7509).
-4. Negative results: CFeSpriteDef::SetupFontText 0x1C1B20 in widgets_007: the CB3ScrollVSelectComponent real-body form (SAME)
+4. Negative results: CFeSpriteDef::SetupFontText 0x1C1B20 in widgets/recordlist: the CB3ScrollVSelectComponent real-body form (SAME)
    costs 0xE9DA0 598 -> 705; an XmmBusy2 form (XMM2) is neutral; neither kept. hud_text_standins.h's HudFontTextWidth
-   noinline (height XMM3 -> XMM2): all 8 includer TUs score-neutral, not kept. C_vt_003AB4A0::Refresh in flow_007:
+   noinline (height XMM3 -> XMM2): all 8 includer TUs score-neutral, not kept. C_vt_003AB4A0::Refresh in flow/yesno:
    this stays ESI with the esc77 later-local recipe and the caller 0x67EB0 is unaffected. LookBasis 0xBFB50 not
    attempted (esc77: alignment-context problem).
 5. Tool note: standinaudit takes a stand-in's VA from the first address on the line above it, so a comment naming a
@@ -4489,9 +4489,9 @@ their status; sc_*.json: `harness --score all` per TU via build/agent_esc130/sco
    as separate globals they were separate objects in the non-MVP final link (menuflow.cpp's MVP comment: the
    per-frame message 4 was never delivered when m_current lived in another copy).
 2. **g_fe_57C3CA is g_localPlayerKey.m_32** (CPlayerKey already had the member): C_vt_003ABF34 3461 and
-   flow_019 504, unchanged. **g_feSfxChannel 0x4115DC is g_sfx.m_channelB** (CSfxPlayer +0x7C):
+   flow/gamelobby 504, unchanged. **g_feSfxChannel 0x4115DC is g_sfx.m_channelB** (CSfxPlayer +0x7C):
    0xD5180 1212 -> 1210, 0xD4C80 unchanged (both pass it beside `this = &g_sfx` to Play).
-3. **Skipped:** g_raceKfsLoad's six interiors (race_003 only; trial with g_47A100/g_flow47A104/105 as
+3. **Skipped:** g_raceKfsLoad's six interiors (race/playerflow only; trial with g_47A100/g_flow47A104/105 as
    `&g_raceKfsLoad + off`: 0x1674B0 502 -> 504, the rest unchanged; the owner probably spans 0x47A0D0-0x47A138
    with g_raceCamStep/g_raceCamData, since CKfsLoad's own fields stop at +0x48). g_flareCorners is a false
    positive of tools/nestedglobals.py: it is a view of the u,v of the vertices at 0x4D9198 (+0x10), so its
@@ -4623,7 +4623,7 @@ member plus `#define Helper L::F` inside the function body). +2 MATCH (0x106290,
    after the m_rng seed stores (+0x554/+0x550); `CRandom *r = &m_rng; r->b = ..; r->a = ..;` keeps it there.
    A `CBoostFlames *` local for the m_flames stores is worse (34). CB3HUDTimer::Init 0x5A3F0 (51 -> MATCH):
    `float *uv = &bar->u; uv[1] = 0.0f; uv[0] = ...;` keeps the v store and the texel scale above the inline
-   Place's position temporaries (esc107/esc109's bar u/v rule, as in hud_014 0x59850). A second
+   Place's position temporaries (esc107/esc109's bar u/v rule, as in hud/speedo 0x59850). A second
    `CHudSprite *b2 = m_sprites[BAR]` loaded with `bar` and used only for Place also matches; calling Place on
    `m_sprites[BAR]` after the stores gives 21 (the reload costs one instruction).
 3. Unchanged, with new negative results: 0x125100 (the state byte `cmp byte [esi+0x215],1`; a stand-in for
@@ -4721,10 +4721,10 @@ the EAX parameter is declared after the other), applied to shared declarations:
 
 - `CInput::ButtonAPressed` 0x179D0: `(char player, bool edge)` -> `(bool edge, char player)`. The game's
   0x8DB53 site loads `or al,0xff` (player) before `mov ebx,1` (edge). 0x8DA30 6 -> MATCH (sv67_09 had
-  measured it). The three gamemodes_007 sites (0x2533F, 0x2663C, 0x2700F: `mov bl,1; mov esi,g_input`,
+  measured it). The three gamemodes/crashmode sites (0x2533F, 0x2663C, 0x2700F: `mov bl,1; mov esi,g_input`,
   player from a register) set up nothing in AL, so they say nothing about the order and stay as they
-  were. gamemodes_007.cpp was owned by another agent, so it keeps calling a transitional
-  `(char player, bool edge)` overload (declared in input.h, a one-line forwarder in game_002.cpp, no
+  were. crashmode.cpp was owned by another agent, so it keeps calling a transitional
+  `(char player, bool edge)` overload (declared in input.h, a one-line forwarder in menuinput.cpp, no
   FUNCTION annotation); overload resolution picks it for `(p, true)` / `(0, true)` and the real one for
   `(true, 0)`. Remove it once those three calls are swapped.
 - `CFeSpriteDef::SetupAnchoredRect` 0x1C32C0: `(size, pivot, data, anchor, colour)` -> `(pivot, size,
@@ -4732,7 +4732,7 @@ the EAX parameter is declared after the other), applied to shared declarations:
   0xBADCA, 0xA822F, 0xA8C5E, 0xCDC07, 0xD27CD; the other three (0xECA74, 0xECBD1, 0xECEAE) load ECX from
   `[ebp+k]` early and are hoisted (the esc99 exception). 0xA8330 6 -> MATCH with its plain body (an
   inline copy of Func_ED090 was not needed: 6 without the swap, MATCH with it). Measured neutral:
-  widgets_007 (0xED090 MATCH kept; 0xECA20 263, 0xECB60 119, 0xECE60 0-insn-diff unchanged). The
+  widgets/recordlist (0xED090 MATCH kept; 0xECA20 263, 0xECB60 119, 0xECE60 0-insn-diff unchanged). The
   stand-ins must be swapped with the declaration: the register a stand-in parameter gets follows its
   use in the body, not its position (with only the call sites swapped and the old stand-in, 0xED090
   went to 121). The definition 0x1C32C0 (NONMATCHING, register roles) moved 22 -> 24 in its own TU.
@@ -4821,14 +4821,14 @@ Report build/reports/esc142.txt; scratch build/agent_esc142/. No new MATCH; 9 of
 
 1. **Check the SetHelp 0xCA090 call's register set-up before tuning the help-bar stores.** The shared
    `SS_CA090` stand-in in harness/frontend/screens/screen_standins.h (body: `help->text + ... + this` in one
-   expression after a clobber) came out as this=EDI, help=EAX in the screens_002, C_vt_003ABEDC,
+   expression after a clobber) came out as this=EDI, help=EAX in the screens/raceintro, C_vt_003ABEDC,
    C_vt_003ABEE4 and C_vt_003ABF44 builds (the game: this=EAX `mov eax,0x550c38`, help=EBX
-   `mov ebx,0x46889c`). The body of C_vt_003ABE9C.drv.cpp's own stand-in (`this` used first and dead, help
+   `mov ebx,0x46889c`). The body of extrasmenu.drv.cpp's own stand-in (`this` used first and dead, help
    used last after two clobbers) gives this=EAX, help=EBX; it is now the opt-in `SS_CA090_HELPEBX` branch of
    the shared stand-in (the default branch is unchanged for the other drivers, online_003 among them). On in
    seven drivers: 0x80290 180 -> 59, 0x77DC0 185 -> 96, 0x722C0 97 -> 62, 0x74750 204 -> 171, 0x7BE00
    156 -> 149, 0x71000 151 -> 145, 0x72810 123 -> 122, 0x82350 205 -> 202, 0x74C60 956 -> 952; no other
-   function of those TUs moved. In two TUs (C_vt_003ABEDC 0x72810, screens_021 0x82350) it gives this=EAX
+   function of those TUs moved. In two TUs (C_vt_003ABEDC 0x72810, screens/driverdetails 0x82350) it gives this=EAX
    but help on the STACK (`push 0x46889c`), still not the game's: the game re-zeroes EBX after the call
    (`xor ebx,ebx` at 0x7289E), i.e. the original SetHelp does not preserve EBX; keeping `this` live to the
    end of the stand-in made both worse (131, 204). Open: a stand-in that clobbers EBX.
@@ -4839,7 +4839,7 @@ Report build/reports/esc142.txt; scratch build/agent_esc142/. No new MATCH; 9 of
    0x71000 145 -> 128 (moviegains: it already stored pos, text, count but read the text inline).
    It made 0x72810 193 (it lost the `and esp,-8` frame), 0x7BE00 150, 0x74750 177 (pos, text, count with a
    text that is already a local `b`) and 0x82350 204 worse: reverted. So try it per site, keep by score.
-3. Help blocks with the constant `kFeBlankText` (C_vt_003ABE4C 0x707E0/0x70400/0x6FDA0, flow_003's
+3. Help blocks with the constant `kFeBlankText` (C_vt_003ABE4C 0x707E0/0x70400/0x6FDA0, flow/awards's
    OpenSaveFlows in 0x64580) already match block for block; those functions differ elsewhere (0x707E0: the
    SetHelpOne `b` bool/int merge item; 0x64580: epilogue tail duplication).
 
@@ -4892,7 +4892,7 @@ Report build/reports/esc143.txt; scratch build/agent_esc143/. +2 MATCH (0xB3020,
    direct) and keeps two own values in EDI/EBP across its calls. Stand-in: two int locals read before the
    first opaque call and used after the second (they take EDI/EBP), racer and mgr used after both calls,
    mgr three times so it takes ESI (two uses: mgr=EDI, 23). Plus the caller's CVec4 in a forceinline
-   helper (esc44; without it 27): MATCH. harness/gamemodes/gamemodes_007.drv.cpp.
+   helper (esc44; without it 27): MATCH. harness/gamemodes/crashmode.drv.cpp.
 4. **R9 on a single site** (0x101C90 32 -> 30): RemoveEntry 0x101080 set up `mov eax,e; mov ebx,ring` in the
    game: declared (ring, e); RemoveEntry keeps its MATCH. **A field read twice in different widths**
    gives the game's `mov eax,[f]; cmp eax,-1; ...; mov cx,ax` copy: `*(int *)(b+0x5DC) == -1 ||

@@ -5,7 +5,7 @@
 #include "camera/cameratuning.h"
 #include "game/raceobj.h"
 #include "vehicle/crashprops.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "world/worldenv.h"
 
 static void (*volatile g_fpP)();

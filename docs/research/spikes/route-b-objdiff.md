@@ -47,17 +47,17 @@ src, driver and extras was checked before and after each one.
 | TU | fns | harness MATCH | why picked |
 |---|---|---|---|
 | game/game_004 | 3 | 3 | all MATCH, small |
-| camera/camera_001 | 6 | 6 | all MATCH; table loops (one-past-the-end pointer) |
+| camera/tracklookup | 6 | 6 | all MATCH; table loops (one-past-the-end pointer) |
 | ai/ai_004 | 3 | 3 | all MATCH; base of the synthetic cases |
-| ai/C_vt_003A964C | 2 | 1 | mixed; jump table (0x168E50, MATCH) |
-| ai/ai_005 | 7 | 6 | mixed |
-| net/net_016 | 2 | 2 | datacheck WRONG? findings (s_flaggedPlayers/s_players) |
-| camera/C_vt_003A9384 | 2 | 1 | mixed |
+| race/watchotherstate | 2 | 1 | mixed; jump table (0x168E50, MATCH) |
+| ai/aiarbitrator | 7 | 6 | mixed |
+| net/votecount | 2 | 2 | datacheck WRONG? findings (s_flaggedPlayers/s_players) |
+| camera/placedcamera | 2 | 1 | mixed |
 | assets/assets_007 | 3 | 3 | all MATCH, no relocations at all |
 | vehicle/vehiclemodel | 34 | 23 | historical mapping-conflict function 0x18C940 (now differs on instructions) |
-| vehicle/vehicle_001 | 19 | 14 | WRONG? findings; jump table |
+| vehicle/aicarphysics | 19 | 14 | WRONG? findings; jump table |
 | score/score | 73 | 55 | historical mapping conflict 0x197040; 2 jump tables; a 7.9 KB function |
-| race/race_001 | 41 | 23 | WRONG? findings; 3 jump tables |
+| race/crashcamera | 41 | 23 | WRONG? findings; 3 jump tables |
 | synth/ai_004_control | 1 | 1 | StartFlash copy with a reduced driver (control) |
 | synth/ai_004_split | 1 | 0 | planted: read one global, write another -> harness "addresses map inconsistently" |
 | synth/ai_004_swap | 1 | 1 | planted: g_k3A2D50/g_k3A69BC swapped -> harness MATCH + 2x `DATA? WRONG` |
@@ -73,17 +73,17 @@ Functions at 100% per TU under each set-up. ddc = decompdecomp's options; defaul
 | TU | fns | harness | pair/ddc | sym/ddc | map/ddc | pair/default | sym/default | map/default |
 |---|---|---|---|---|---|---|---|---|
 | game/game_004 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 1 |
-| camera/camera_001 | 6 | 6 | 6 | 6 | 6 | 4 | 5 | 0 |
+| camera/tracklookup | 6 | 6 | 6 | 6 | 6 | 4 | 5 | 0 |
 | ai/ai_004 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 0 |
-| ai/C_vt_003A964C | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
-| ai/ai_005 | 7 | 6 | 6 | 6 | 6 | 6 | 6 | 1 |
-| net/net_016 | 2 | 2 | 2 | 2 | 2 | 2 | 0 | 0 |
-| camera/C_vt_003A9384 | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
+| race/watchotherstate | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
+| ai/aiarbitrator | 7 | 6 | 6 | 6 | 6 | 6 | 6 | 1 |
+| net/votecount | 2 | 2 | 2 | 2 | 2 | 2 | 0 | 0 |
+| camera/placedcamera | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
 | assets/assets_007 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 |
 | vehicle/vehiclemodel | 34 | 23 | 23 | 23 | 23 | 23 | 18 | 8 |
-| vehicle/vehicle_001 | 19 | 14 | 14 | 14 | 14 | 14 | 11 | 1 |
+| vehicle/aicarphysics | 19 | 14 | 14 | 14 | 14 | 14 | 11 | 1 |
 | score/score | 73 | 55 | 55 | 55 | 55 | 55 | 50 | 17 |
-| race/race_001 | 41 | 23 | 23 | 23 | 23 | 22 | 20 | 6 |
+| race/crashcamera | 41 | 23 | 23 | 23 | 23 | 22 | 20 | 6 |
 | synth/ai_004_control | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
 | synth/ai_004_split | 1 | **0** | **1** | **1** | **1** | **1** | 0 | 0 |
 | synth/ai_004_swap | 1 | 1 (+DATA? WRONG) | 1 | 1 | 1 | 1 | **0** | 0 |
@@ -108,14 +108,14 @@ ai_004_swap: both MATCH, and only datacheck sees the swap.
   - A one-past-the-end pointer: IsSpecialEvent 0x158610 ends its loop with `cmp eax, 0x39e8d0`, the table's end.
     Ours lands where `g_trackVariants` starts, and the first pairing wins, so 0x158640 and 0x1586A0's real
     g_trackVariants references get the wrong name. The harness pairs per function and is right not to flag it.
-  - Duplicated float-pool constants in race_001 0x1666A0: the game's LTCG pool holds one value at both 0x3B1770 and
+  - Duplicated float-pool constants in race/crashcamera 0x1666A0: the game's LTCG pool holds one value at both 0x3B1770 and
     0x3B1E0C, and ours has one `__real@`.
 - **sym naming (19):**
   - 11 functions use harness stand-in storage with no declared original address (`u_g_playerFlowsStorage`,
     `u_g_trackerStorage`, `u_g_netSessionStorage`, ...).
   - 6 use statics or consts that LTCG placed after a global, so ours resolves to "wrong symbol + offset". These are
-    exactly datacheck's `WRONG?` (low-confidence) findings: net_016 0xFEE80/0xFEEA0, vehicle_001 0x105AA0/0x105FC0,
-    race_001 0x165140/0x164480.
+    exactly datacheck's `WRONG?` (low-confidence) findings: net/votecount 0xFEE80/0xFEEA0, vehicle/aicarphysics 0x105AA0/0x105FC0,
+    race/crashcamera 0x165140/0x164480.
   - 1 is the one-past-the-end pointer and 1 the duplicated pool constant.
 - **map naming (106):** naming only (harness map names against the original's `a_<va>`).
 

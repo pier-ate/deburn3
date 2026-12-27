@@ -4,7 +4,7 @@
 // pivot=EDI, uv1=EDX, ret 0x18, EBX/ESI used as temporaries. Needs Draw2DSprite.
 #ifndef HARNESS_FE_SETIMAGE_H
 #define HARNESS_FE_SETIMAGE_H
-#include "frontend/C_vt_003AB5D8.h"
+#include "frontend/scrollbar.h"
 #include "common/conv.h"
 
 void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
@@ -17,7 +17,7 @@ void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size
     CONV_STACK(colour);
 #endif
     CONV_STACK(texture);
-    // h3s: the pin makes the callers' UV locals escape. src/cg1/render2d/render2d_005.cpp's body has none; a TU whose
+    // h3s: the pin makes the callers' UV locals escape. src/cg1/render2d/sprites.cpp's body has none; a TU whose
     // calls keep uv0 on the stack without it defines FE_SETIMAGE_UV0_FREE (C_vt_003AB4D0: 0xDE220 33 -> MATCH).
     // In C_vt_003AB5B0 uv0 moves to a register without the pin (0xCB470 MATCH -> 13), so the pin is the default.
 #ifndef FE_SETIMAGE_UV0_FREE

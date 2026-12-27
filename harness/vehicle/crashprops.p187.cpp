@@ -27,7 +27,7 @@ __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a)
 #include "audio/sound3d.h"
 static int g_s187, g_s2_187;
 
-// 0x125380: this=EAX, flags=ECX, b and unused on the stack, ret 8 (the real body, src/traffic/C_vt_003B1188.cpp).
+// 0x125380: this=EAX, flags=ECX, b and unused on the stack, ret 8 (the real body, src/traffic/carbody.cpp).
 void CCarView::Func_125380(int flags, float b, int unused)
 {
     CONV_STACK(unused);

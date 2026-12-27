@@ -55,7 +55,7 @@ but the extra temporary gives the caller's fwd / turn the game's registers (XMM5
 
 The game copies the Rotation result into rot through the returned pointer (EAX) (esc119).
 
-0xFF270 CMatrix::Orthonormalise (core/matrix.h; net/C_vt_003AC6E8.cpp; the matrix in ESI)
+0xFF270 CMatrix::Orthonormalise (core/matrix.h; net/networkplayer.cpp; the matrix in ESI)
 esc501: V04 is aligned (CMatrix locals); a forwarding wrapper with no aligned object of its own is
 Retarget's pre-inlining caller, so Retarget keeps two scratch registers (slot=EAX, out=ECX; esc497).
 

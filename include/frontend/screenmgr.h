@@ -48,7 +48,7 @@ public:
 };
 
 // size <= 0x10
-// The debug-menu items (screens_010.cpp) use the four functions as: Slot0 = decrease, Slot1 = increase,
+// The debug-menu items (screens/cheatmenu.cpp) use the four functions as: Slot0 = decrease, Slot1 = increase,
 // Slot2 = activate, Slot3 = format the line into a UTF16 buffer (passed as an int).
 
 // An action entry: calls m_func(m_arg) when activated (slots 0/1 are the shared empty 0x20CD0).
@@ -157,7 +157,7 @@ class C_vt_003ABDE4 : public CScreenI12
 public:
     void Slot0();
     void Slot1();
-    // 0x75DB0 (screens_008): becomes the current screen showing a titled message with a button
+    // 0x75DB0 (screens/scoreboard): becomes the current screen showing a titled message with a button
     // prompt. this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8).
     bool Show(int titleId, int messageId, int prompt);
 private:
@@ -233,7 +233,7 @@ private:
 class CMenuScreen : public CScreen
 {
 public:
-    void Reset();                       // 0x79FF0 (C_vt_003AC0F8.cpp)
+    void Reset();                       // 0x79FF0 (tracksetup.cpp)
 
     int        m_count;                 // +0x04
     int        m_cursor;                // +0x08
@@ -277,7 +277,7 @@ class C_vt_003ABE2C : public CMenuScreen
 public:
     void Slot0();                       // 0x7A1C0 (this=ECX; spans to 0x7A4A1)
     void Slot1();                       // 0x20CD0 (empty)
-    bool Activate();                    // 0x7A030 (screens_012; this=EAX)
+    bool Activate();                    // 0x7A030 (screens/twoplayermodeselect; this=EAX)
 };
 
 // size <= 0x394
@@ -292,7 +292,7 @@ private:
 };
 
 // size <= 0x50
-// The screen after an event: results and statistics (its members: frontend/screens_026.h).
+// The screen after an event: results and statistics (its members: frontend/posteventpage.h).
 class C_vt_003ABE3C : public CScreen
 {
 public:
@@ -777,7 +777,7 @@ class C_vt_003ABFA4 : public CScreen
 {
 public:
     void Slot0();
-    void Slot1();                       // (Activate 0xA66A0: COnlineScreen3ABFA4, frontend/online/screens_C_vt_003ABFA4.h)
+    void Slot1();                       // (Activate 0xA66A0: COnlineScreen3ABFA4, frontend/online/newsandterms.h)
 private:
     char m_data[0x34];
 };
@@ -938,7 +938,7 @@ class C_vt_003AC00C : public CScreen
 public:
     void Slot0();
     void Slot1();
-    bool Activate();                    // 0x73AE0 (screens_006; this on the stack, ret 4)
+    bool Activate();                    // 0x73AE0 (screens/crasheventtitle; this on the stack, ret 4)
 };
 
 // size <= 0x10
@@ -1031,7 +1031,7 @@ class C_vt_003AC054 : public CScreen
 public:
     void Slot0();
     void Slot1();
-    // 0x722C0 (screens_002; this=ECX, b on the stack, canRestart=AL, ret 4): opens the pause menu
+    // 0x722C0 (screens/raceintro; this=ECX, b on the stack, canRestart=AL, ret 4): opens the pause menu
     // (called by the flow state C_vt_003AC124).
     bool Open(bool canRestart, bool b);
 
@@ -1056,7 +1056,7 @@ class C_vt_003AC064 : public CScreenI12
 public:
     void Slot0();
     void Slot1();
-    // 0x70B40 (screens_001; this=EAX, index=ESI): becomes the current screen showing the text
+    // 0x70B40 (screens/titledpage; this=EAX, index=ESI): becomes the current screen showing the text
     // g_feStepTextIds[index] under the 0x555A88 widget (flow state 0x64BD0).
     bool Show(int index);
 
@@ -1258,7 +1258,7 @@ class C_vt_003AC0E8 : public CScreen
 {
 public:
     void Slot0();                       // 0x70CB0
-    void Slot1();                       // 0x7F9C0 (screens_019: tail jump to ResetSaveFlows)
+    void Slot1();                       // 0x7F9C0 (screens/saveprofile: tail jump to ResetSaveFlows)
 private:
     char m_data[0xc];
 };

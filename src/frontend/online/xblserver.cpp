@@ -28,14 +28,14 @@
 #include "net/fesprites.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
-#include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "frontend/online/terms.h"
 #include "core/textbank.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/online/boardinput.h"
 #include "frontend/feicons.h"
 #include "frontend/online/onlinefe.h"
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
-#include "frontend/C_vt_003AB4C0.h"
+#include "frontend/helpbar.h"
 #include "frontend/textpanel.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.

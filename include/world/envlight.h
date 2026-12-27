@@ -33,7 +33,7 @@ extern const float g_envSunKeys[9][3];
 // 0x00189C40: from=ECX, to=EAX, entry=ESI, t=XMM3; blends two sun keys into the
 // entry (t <= 0 gives `from`, t >= 1 gives `to`). Must keep `from` before `to`.
 void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry);
-// 0x000486E0 (src/render/C_vt_003AB368.cpp): (sin a, cos a, sin b, cos b); hidden return slot in EAX, caller-pop.
+// 0x000486E0 (src/render/hudboostbar.cpp): (sin a, cos a, sin b, cos b); hidden return slot in EAX, caller-pop.
 CVec4 SinCosVec2(float a, float b);
 // 0x00189A90: pos=EAX, entry=ESI; the EU-region version of EnvTintUS.
 void EnvTintEU(const CVec4 *pos, CEnvEntry *entry);
@@ -47,8 +47,8 @@ void FlushFlareA();                                             // 0x00033130
 void FlushFlareB();                                             // 0x00033F20
 // 0x0034F840: Direct3D's own function (register in ECX, data in EDX).
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(int reg, const void *data);
-void BeginEffectPass();                                         // 0x000323D0 (render_004)
-void EndEffectPass();                                           // 0x000324A0 (render_004)
+void BeginEffectPass();                                         // 0x000323D0 (render/skydome)
+void EndEffectPass();                                           // 0x000324A0 (render/skydome)
 // 0x00032580 (mode in EBX): draws the effect quad strip.
 void DrawEffectStrip(int mode);
 

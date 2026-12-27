@@ -62,7 +62,7 @@ const float kPadDeadZone = 0.15f;       // 0x384A80 (pool)
 
 inline int CPadDevice::Down(int i) const { return Get(i) > kPadDeadZone; }
 
-// MaxF (out-of-line copy 0x000198E0, game_009) is in include/core/maths.h.
+// MaxF (out-of-line copy 0x000198E0, input/menurepeat) is in include/core/maths.h.
 
 // The pad-repeat constants are const objects of the game: 0x384148-0x38415C holds the six of them beside g_menuButtons.
 // These two must be read by name (0x19A10); the other four may be literals.
@@ -78,7 +78,7 @@ struct CPadRepeat                       // 12 bytes
     float last;                         // +0x4 previous value
     float timer;                        // +0x8 time to the next repeat
 
-    // Must stay two definitions of one body: Update is a plain function (game_009.cpp, 0x19900) which the
+    // Must stay two definitions of one body: Update is a plain function (menurepeat.cpp, 0x19900) which the
     // repeating menu directions call; the four that do not repeat (0x19E50) expand UpdateBody.
     // `value` must come before `dt` (0x19C95).
     void Update(float value, float dt, int repeat);
@@ -194,7 +194,7 @@ struct CPad
     float Button18();                   // 0x000210E0
     float Button19Press();              // 0x00021140
     // The same as the inline Button16, which CB3HUDLap::Update (0x51230) uses, as an ordinary function at 0x000211B0
-    // (app_006.cpp; this=ECX, ret XMM0), called by CVehicle::Func_117F90 (0x1180B9). Both must stay.
+    // (padcombo.cpp; this=ECX, ret XMM0), called by CVehicle::Func_117F90 (0x1180B9). Both must stay.
     float ClampedButton16();
     float Button16()
     {
@@ -250,7 +250,7 @@ struct CInput
     float m_b80[kNumPlayers];           // +0xB80 (-1 when idle)
     float m_b88[kNumPlayers];           // +0xB88 (-1 when idle)
 
-    // Menu queries (game_001/game_002, 0x17750-0x17C4F). `player` is a local player (0/1) or -1
+    // Menu queries (game_001/input/menuinput, 0x17750-0x17C4F). `player` is a local player (0/1) or -1
     // for any pad; it arrives in AL and is passed straight on to GetPads. (The front end's older
     // views AnyPressed/Func_179D0 were MenuAccept and ButtonAPressed.)
     bool ActivePadsConnected();                         // 0x00017750 (this=EDX)

@@ -1,4 +1,4 @@
-// esc466: the real body of SetupPairFromBody 0x10AAD0 (MATCH in src/vehicle/vehicle_004.cpp), for 0x109EA0
+// esc466: the real body of SetupPairFromBody 0x10AAD0 (MATCH in src/vehicle/hullcollision.cpp), for 0x109EA0
 // Func_109EA0. Undefined, the call was an opaque cdecl call (conv verdict UNRES-REGS: game pair=EAX, body=ECX).
 // BuildContactManifold 0x10B500 stays undefined: the game's call is cdecl (two pushes, add esp,8) as ours.
 #define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt

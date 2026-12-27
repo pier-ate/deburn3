@@ -1,7 +1,7 @@
 // deburn3-lobby: our own lobby server for deburn3's online play (on2, 2026-11-29).
 //
 // It speaks the EA "Aries" lobby protocol the game's decompiled client sends (src/eaonline/lobbyapi.cpp,
-// lobbysession.cpp, protoaries.cpp and the game's CLobbyClient in src/cg1/online/C_vt_003AC6F8.cpp), as written up
+// lobbysession.cpp, protoaries.cpp and the game's CLobbyClient in src/cg1/online/lobbyclient.cpp), as written up
 // in docs/research/pc-port-online.md "Lobby protocol (on2)". No accounts: any name logs in, unique per server.
 // Rooms, user lists, games (create / search / join / start / leave / delete) with every player's address handed to
 // the others (the game then races peer to peer over UDP), chat, and empty rank / stats answers. Plain TCP (the
@@ -222,7 +222,7 @@ static void usage()
 // ---- model -------------------------------------------------------------------------------------------------------
 
 namespace sysflag {
-constexpr unsigned kLocked = 0x1000;    // LOBBYGAME_SYSFLAG_LOCKED (src/cg1/online/online_006.cpp LockGame)
+constexpr unsigned kLocked = 0x1000;    // LOBBYGAME_SYSFLAG_LOCKED (src/cg1/online/lobbyservices.cpp LockGame)
 constexpr unsigned kRanked = 0x10000;   // ranked (LobbyOnlineInfoCallback 0x1BBD90; game list flag 2)
 // on4: the race has started. The server sets it on 'gsta'. A joiner's lobby page launches on it:
 // CB3OnlineLobbyPage::UpdateLaunchGame 0xA1560 sees bit 19 in its game record and goes to state 0xB, which

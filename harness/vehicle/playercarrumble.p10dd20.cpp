@@ -1,6 +1,6 @@
 // esc448: stand-in for 0x10DD20 (crashprops.cpp, called from 0x11BE50), undefined here before, so it was an
 // opaque cdecl call under /FORCE:UNRESOLVED. Game: this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack,
-// ret 8 (the esc15 recipe of vehicle_005.slot0.cpp).
+// ret 8 (the esc15 recipe of networkcarphysics.slot0.cpp).
 #define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon

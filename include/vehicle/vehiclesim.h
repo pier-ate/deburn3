@@ -106,14 +106,14 @@ struct CVehicle
 
     // 0x0011A490 (this=ECX; virtual slot 4 of C_vt_003B1120): re-collects the contact triangles when the car left its anchor radius.
     void Func_11A490();
-    void IntegrateStep(float dt);           // 0x00109560's body (forceinline, src/vehicle/C_vt_003B1108.cpp): see CVehicleBaseView
+    void IntegrateStep(float dt);           // 0x00109560's body (forceinline, src/vehicle/rigidbody.cpp): see CVehicleBaseView
     // 0x00117F90 (this=ECX; virtual slot 9 of C_vt_003B1160): player car input update (pad -> controls, rumble, packed input), then Func_11ECF0.
     void Func_117F90();
     void Func_119D60(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of C_vt_003B1160)
     int  Func_11AEF0();                     // 0x0011AEF0 (this=ECX)
-    void Func_126D40(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; C_vt_003B1188.cpp)
+    void Func_126D40(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; carbody.cpp)
     void Func_11FFA0();                     // 0x0011FFA0 (this=ESI)
-    bool Func_122830(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8, returns true: `mov al,1`; C_vt_003B1188.cpp)
+    bool Func_122830(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8, returns true: `mov al,1`; carbody.cpp)
 };
 
 // The base class of all moving bodies: its integration step (slot 0) and its contact step (slot 4). The vehicles
@@ -123,7 +123,7 @@ struct CVehicle
 class CVehicleBaseView
 {
 public:
-    virtual void Func_109560(float dt);     // 0x00109560, slot 0 (dt on the stack, ret 4; src/vehicle/C_vt_003B1108.cpp)
+    virtual void Func_109560(float dt);     // 0x00109560, slot 0 (dt on the stack, ret 4; src/vehicle/rigidbody.cpp)
     virtual void Func_109EA0();             // 0x00109EA0, slot 4 (src/vehicle/playercarrumble.cpp)
 };
 
@@ -172,7 +172,7 @@ bool PlayerContactCallback(CMeshItem *item, CVtCar *car);
 // 0x00122500 (car=ESI).
 void Func_122500(CVehicle *car);
 
-// 0x00125E20 (car=ESI, caller-pop; traffic/C_vt_003B1188.cpp): the crash step's wheel friction forces.
+// 0x00125E20 (car=ESI, caller-pop; traffic/carbody.cpp): the crash step's wheel friction forces.
 void Func_125E20(CVehicle *car);
 
 // 0x0011A810 (bank and car on the stack, ret 8): finds or registers the tuning record for the car's racer.
@@ -188,7 +188,7 @@ void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi);
 bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap);
 
 // 0x001084E0 (matrix copy=EAX, b=EDX, c=ECX, three stack arguments, caller-pop, returns AL): box-box test
-// (src/vehicle/C_vt_003B1108.cpp).
+// (src/vehicle/rigidbody.cpp).
 bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
 // 0x00108EF0 (a=EAX, pt=ESI, dir=EDI, five stack arguments, caller-pop): runs the box test on M*A and transforms
 // the optional point and direction results by the matrix p4.
@@ -199,7 +199,7 @@ bool Func_108EF0(const void *b, const CMatrix *m, int c, const CMatrix *p4, cons
 void __stdcall Func_11D460(CVehicle *car, float dt);
 // 0x0011C7C0 (car and dt on the stack, ret 8; playercarrumble.cpp): the low-speed bicycle tyre model, called from Func_11D460.
 void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt);
-// 0x00126520 (car, part and dt on the stack, ret 0xC; C_vt_003B1188.cpp).
+// 0x00126520 (car, part and dt on the stack, ret 0xC; carbody.cpp).
 void __stdcall Func_126520(CVehicle *car, int part, float dt);
 // 0x0018DA00 (racer=ESI; vehiclemodel.cpp).
 void Func_18DA00(void *racer);

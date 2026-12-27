@@ -1,4 +1,4 @@
-// Shared by vehicle_001.standins.cpp and playercarrumble.standins.cpp: the real
+// Shared by aicarphysics.standins.cpp and playercarrumble.standins.cpp: the real
 // CVehicleTuning::Unregister (0x133EC0, this=EAX) plus the ValueDB stand-ins it needs.
 // The real Unregister (src/physics/vehiclephysics.cpp) and the ValueDB stand-ins from its driver.
 // The real CopyTuning (0x134710) links too: it keeps EAX, which AcquireTuning's registers depend on (m12v).

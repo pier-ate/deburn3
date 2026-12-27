@@ -8,5 +8,5 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 esc227: an out-of-line COMDAT in the game: its callers assume it clobbers every XMM register
 (ClassifyAxes 0x17AEC0 reloads 40.0f after each call, 0x125D70's float stays on the stack, R8). As a
 plain function the final link knew its real clobbers and kept values in XMM5/XMM6. esc229 moved the body
-here from C_vt_003AC6E8.cpp (where an `inline` definition with plain declarations elsewhere was an ODR
+here from networkplayer.cpp (where an `inline` definition with plain declarations elsewhere was an ODR
 mismatch); the callers' harness stand-ins went with it.

@@ -36,7 +36,7 @@ tools/progress.py records them per TU as "data" in build/progress.json (MATCH st
         another object (behaviour lead), ORDER? = a NONMATCHING swap row, ALIGN = NONMATCHING row whose game
         string/global/address occurs in the TU source (mis-paired diff rows), LOW = WRONG? / lo, INFO = STATIC/LIT.
         STATIC (esc578, information only, both modes): ours is read-only data past a named object holding the game's
-        non-zero value (function-local `static const` objects the map does not list; audio_015's CgsIDs).
+        non-zero value (function-local `static const` objects the map does not list; audio/trackaudio's CgsIDs).
 
     python tools/datacheck.py --nonmatching [--all | TU-substring ...] [--va 0x.. ...] [--min-conf hi] [--verbose]
         (esc308) the same check on the NONMATCHING ("differs") functions of the last harness builds. Their listings
@@ -231,7 +231,7 @@ def check(pairs, orig, img):
                 continue        # past our object: an unlisted static that LTCG placed after it
             if off and same_const(a, b, orig, img):
                 # esc578: read-only data past a named object with the game's (non-zero) value at the game's operand:
-                # a function-local `static const` the map does not list (audio_015's CgsID statics behind
+                # a function-local `static const` the map does not list (audio/trackaudio's CgsID statics behind
                 # kTrkLoopId39CB80): the same value, so no behaviour difference -- information only
                 out.append(("STATIC", f"orig {a:#x} = ours {name}+{off:#x} (unlisted read-only static, same value)"))
                 continue

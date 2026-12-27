@@ -1,0 +1,98 @@
+// Harness driver for src/frontend/flow/saveprofile.cpp (0x68D00 C_vt_003AC1EC::OnMessage).
+// Shaped like C_vt_003AC200's driver (same g_saveFlow update, SetState and Release callees).
+#include "core/inobject.h"
+#include "frontend/flow.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/nameentryflow.h"
+#include "gamemodes/savestate.h"
+#include "common/conv.h"
+#include "w4a_align.h"
+
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" char g_saveFlowStorage[0x18];
+char g_saveFlowStorage[0x18];
+#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
+extern "C" char g_widgetMgrStorage[0x8000];
+char g_widgetMgrStorage[0x8000];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+
+static void (*volatile g_clob)();
+static volatile int g_sink[24];
+
+#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
+void *volatile g_escape1EC[] = { &g_fe_4D423D };
+
+// 0x64500 FlowPickNext: no arguments.
+__declspec(noinline) void FlowPickNext() { W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = 1; g_clob(); }
+// 0x7FC60 NameEntryKey: key=EAX, s=ECX.
+void NameEntryKey(SNameEntryFlow *s, int key)
+{
+    g_sink[1] = key;
+    g_sink[2] <<= (int)s;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+}
+// 0x7FFE0 ConfirmNameEntry: s=ESI (kept).
+void ConfirmNameEntry(SNameEntryFlow *s)
+{
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[3] = (int)s;
+    g_clob();
+    g_sink[4] = (int)s;
+}
+// 0x800C0 ScreenFinishLoadStep: s=EAX.
+void ScreenFinishLoadStep(SScreenState *s)
+{
+    g_sink[5] = (int)s;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+}
+// 0x7F040 OpenNameEntry: s=ESI (kept).
+bool OpenNameEntry(SNameEntryFlow *s)
+{
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[6] = (int)s;
+    g_clob();
+    return g_sink[7] != (int)s;
+}
+// 0x7F9D0 ShowSaveMessage: s=ESI, kind=EDI (both kept across the calls).
+void ShowSaveMessage(SNameEntryFlow *s, int kind)
+{
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[8] = (int)s;
+    g_sink[9] = kind;
+    g_clob();
+    g_sink[10] = (int)s;
+    g_sink[11] = kind;
+    g_sink[17] = (int)s;
+}
+// 0xCDDD0 Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
+void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
+{
+    CONV_STACK(arg);
+    g_sink[12] = show;
+    g_sink[13] <<= (int)this;
+    W4A_NEEDS_ALIGNED();
+    g_sink[14] = arg;
+    g_clob();
+}
+// 0xD1440 Release (slot 1, called directly: this=ECX).
+void CB3MessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
+void CB3MessageBoxComponent::Slot0(int arg) { g_sink[16] = arg; }
+
+C_vt_003AC1EC g_state368;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
+{
+    CState *s = &g_state368;
+    s->OnMessage(msg, 0, b, c);
+}

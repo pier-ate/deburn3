@@ -9,7 +9,7 @@ pass --build to rebuild first) and lists the functions whose *frame shape* diffe
     plain                  no EBP frame
 plus the `sub esp,N` frame size and a dead `push ecx` pad (aligned-entry callee, R7b).
 
-    python tools/alignaudit.py src/ai/ai_016.cpp [src/... ...]   # mismatching frames only
+    python tools/alignaudit.py src/ai/aiplanner.cpp [src/... ...]   # mismatching frames only
     python tools/alignaudit.py --list build/esc/align.txt         # lines "0x<va> src/<tu>.cpp"
     python tools/alignaudit.py src/x.cpp --all                     # every target, also equal frames
     python tools/alignaudit.py src/x.cpp --build                   # rebuild the TU harness first

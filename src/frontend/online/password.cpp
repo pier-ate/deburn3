@@ -37,10 +37,10 @@
 #include "core/textbank.h"
 #include "cg1/lobbyclient.h"
 #include "render/graphicsmgr.h"
-#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next, RawAt
-#include "frontend/online/screens_C_vt_003ABF34.h"      // g_tourTrack, g_tourEvent
-#include "frontend/online/screens_C_vt_003AC0C0.h"      // g_feTextBoxParams
-#include "frontend/C_vt_003AB4C0.h"
+#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next, RawAt
+#include "frontend/online/lobbypage.h"                  // g_tourTrack, g_tourEvent
+#include "frontend/online/terms.h"                      // g_feTextBoxParams
+#include "frontend/helpbar.h"
 #include "frontend/feicons.h"
 #include "frontend/fecommon.h"
 #include "frontend/felist.h"

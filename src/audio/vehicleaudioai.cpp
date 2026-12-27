@@ -56,7 +56,7 @@ struct CRacerAudioView
     char        pad0000[0x40];
     CVec3f      m_soundPos;             // +0x40
     char        pad004C[0x18FA - 0x4C];
-    bool        m_muteAudio;            // +0x18FA (also silences the race timer, audio_004)
+    bool        m_muteAudio;            // +0x18FA (also silences the race timer, audio/timerticks)
     char        pad18FB[0x1920 - 0x18FB];
     int         m_kind;                 // +0x1920 1 = local human
     char        pad1924[0x19BC - 0x1924];

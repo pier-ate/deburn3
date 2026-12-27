@@ -63,14 +63,14 @@ wibo's own fixture tests (`ctest`) need `i686-w64-mingw32-gcc`, which isn't inst
 | TU | cases | note | .text/.data/.reloc | whole-file diff | map diff |
 |---|---|---|---|---|---|
 | ai/aituning | 3 | the spike's Test 3 | equal | 2 bytes | timestamp only |
-| app/app_003 | 3 | small | equal | 2 bytes | timestamp only |
-| render/render_012 | 5 | HARNESS-LINK d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED /d2:"-inlT56 -inlfcsw20" | equal (.XBLD, D3D equal too) | 2 bytes | timestamp only |
-| net/net_014 | 3 | 24 KB source | equal | 2 bytes | timestamp only |
+| app/paddriving | 3 | small | equal | 2 bytes | timestamp only |
+| render/createshape | 5 | HARNESS-LINK d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED /d2:"-inlT56 -inlfcsw20" | equal (.XBLD, D3D equal too) | 2 bytes | timestamp only |
+| net/sessionslots | 3 | 24 KB source | equal | 2 bytes | timestamp only |
 | render/graphicsmgr | 7 | HARNESS-LINK d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED | equal (.XBLD, D3D equal too) | 2 bytes | timestamp only |
-| ai/C_vt_003B1204 | 5 | HARNESS-LINK /d2:"-inlT56 -inlfcsw20" | equal | 2 bytes | timestamp only |
-| cg1/online/online_001 | 4 | 66 KB | equal | 2 bytes | timestamp only |
+| ai/b3aicar | 5 | HARNESS-LINK /d2:"-inlT56 -inlfcsw20" | equal | 2 bytes | timestamp only |
+| cg1/online/netpeers | 4 | 66 KB | equal | 2 bytes | timestamp only |
 | render/water | 12 | HARNESS-LINK xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED | equal | 2 bytes | timestamp only |
-| audio/audio_014 | 14 | 152 KB, the largest | equal | 4 bytes | timestamp only |
+| audio/trafficaudio | 14 | 152 KB, the largest | equal | 4 bytes | timestamp only |
 
 - The differing bytes are the PE header link timestamp and the debug-directory timestamp; the sizes are the same on
   every pair.

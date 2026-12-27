@@ -1,7 +1,7 @@
 // Engine deceleration sound of a player car: a one-shot started when the
 // engine speed falls quickly (off throttle), faded in with the engine speed. Object at
 // CVehicleAudio+0x14C, its configuration at CVehicleAudio+0x70 (vehicleaudio.cpp loads it).
-// Code: audio_003.cpp.
+// Code: enginedecel.cpp.
 #ifndef AUDIO_ENGINEDECEL_H
 #define AUDIO_ENGINEDECEL_H
 

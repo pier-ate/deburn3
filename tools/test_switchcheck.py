@@ -3,7 +3,7 @@
 run: python tools/test_switchcheck.py [--build]
 
 The default tests need only orig/default.xbe (no compile). --build also reproduces the 0x674A0 bug in a real
-harness build: a scratch copy of src/frontend/flow/C_vt_003AC148.cpp with the old `case 65` (written under
+harness build: a scratch copy of src/frontend/flow/inevent.cpp with the old `case 65` (written under
 build/test_switchcheck/, src/ untouched) is built with tools/harness.py (which still calls it MATCH: it
 masks the tables) and switchcheck must report case 64 and 65 as CASES (~1 min).
 """
@@ -122,16 +122,16 @@ def test_partition_groups():
 
 
 def build_case65():
-    src = os.path.join(ROOT, 'src', 'frontend', 'flow', 'C_vt_003AC148.cpp')
+    src = os.path.join(ROOT, 'src', 'frontend', 'flow', 'inevent.cpp')
     raw = open(src, encoding='utf-8').read()
     assert raw.count('    case 64:') == 1
     d = os.path.join(ROOT, 'build', 'test_switchcheck')
     os.makedirs(d, exist_ok=True)
-    scratch = os.path.join(d, 'C_vt_003AC148.cpp')
+    scratch = os.path.join(d, 'inevent.cpp')
     with open(scratch, 'w', encoding='utf-8') as f:
         f.write(raw.replace('    case 64:', '    case 65:'))
     hb = os.path.join(ROOT, 'harness', 'frontend', 'flow')
-    files = [scratch, os.path.join(hb, 'C_vt_003AC148.drv.cpp'), os.path.join(hb, 'C_vt_003AC148.state.cpp')]
+    files = [scratch, os.path.join(hb, 'inevent.drv.cpp'), os.path.join(hb, 'inevent.state.cpp')]
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'harness.py'), *files, '--flags',
                         '/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL'], capture_output=True, text=True, cwd=ROOT,
                        timeout=230)
@@ -143,7 +143,7 @@ def build_case65():
 def test_build_case65():
     out = build_case65()
     statuses = {VA: 'MATCH'}
-    rows = sc.check_tu('frontend/flow/C_vt_003AC148.cpp', statuses, {VA}, build_dir=out)
+    rows = sc.check_tu('frontend/flow/inevent.cpp', statuses, {VA}, build_dir=out)
     kinds = [r[5] for r in rows]
     assert kinds == ['CASES'], rows
     assert rows[0][8].startswith('64: ') and '65: def / ' in rows[0][8], rows[0][8]

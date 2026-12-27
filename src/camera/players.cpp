@@ -26,11 +26,11 @@
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "audio/soundmgr.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "core/conv.h"
 #include "core/maths.h"
 #include "core/rdataconst.h"
-#include "camera/C_vt_003A93BC.h"
+#include "camera/pathcamera.h"
 #include "render/water.h"
 
 // The file's own constants, in the game's order.

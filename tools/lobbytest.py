@@ -1,7 +1,7 @@
 """Test client for deburn3-lobby, the port's lobby server (on2, 2026-11-29).
 
 Speaks the EA Aries lobby protocol the way the game's decompiled client does (src/eaonline/lobbyapi.cpp
-LobbyApiUpdate / LobbyApiRequest, lobbysession.cpp, the game's CLobbyClient in src/cg1/online/C_vt_003AC6F8.cpp;
+LobbyApiUpdate / LobbyApiRequest, lobbysession.cpp, the game's CLobbyClient in src/cg1/online/lobbyclient.cpp;
 docs/research/pc-port-online.md "Lobby protocol (on2)") and runs two (three) simulated players through login,
 rooms, game create / search / join / lock / start / leave / delete and chat. It also checks the rule the client
 lives by: every request is answered, by a reply of the same kind, in the order sent (LobbyApiReqPop pairs a reply

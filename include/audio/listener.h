@@ -1,4 +1,4 @@
-// The point in the world from which a local player hears it (vtable 0x3AD188, src/audio/C_vt_003AD188.cpp). Two static
+// The point in the world from which a local player hears it (vtable 0x3AD188, src/audio/sfxplayer.cpp). Two static
 // instances at 0x00411E80 and 0x00411E9C (CAudioGame+0x3D60/+0x3D7C, audio/audiogame.h). Also the volumes of the groups of
 // streams.
 #ifndef AUDIO_LISTENER_H

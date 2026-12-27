@@ -5,8 +5,8 @@ usage: python tools/hdrconsts.py table                     # XBE -> config/xcu/h
        python tools/hdrconsts.py check [segment ..] [--dir D] # one scratch module per row (its headers only), one /GL + /LTCG link
                                                            # (~2.5 min for all, 1 s for a few), compared with the XBE: const run,
                                                            # initialiser bodies, .bss order and offsets, constant vectors; exit 1 on a difference
-       python tools/hdrconsts.py include src/hud/hud_007.cpp   # the include lines of a source file
-       python tools/hdrconsts.py file src/hud/hud_007.cpp ..   # scratch copy with its headers in front (src/ untouched): harness MATCHes
+       python tools/hdrconsts.py include src/hud/laptimer.cpp   # the include lines of a source file
+       python tools/hdrconsts.py file src/hud/laptimer.cpp ..   # scratch copy with its headers in front (src/ untouched): harness MATCHes
                                                            # before -> after, then the file's start-up functions, their .bss order
                                                            # and its const run against the XBE, first difference; ~15 s a file
 """

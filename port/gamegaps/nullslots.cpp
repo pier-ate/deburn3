@@ -1,6 +1,6 @@
 // PORT-ALIAS: screen and widget virtuals whose function has its body under another name (the linker folded the original's copies, or src/ names the
 // Release function by its address). The empty virtuals that stood here are in src/frontend/screenmgr.cpp and widgetmgr.cpp now (p5x). The whole-program
-// link has the same aliases in src/ (screenmgr.cpp, widgets/C_vt_003AB588.cpp, widgets/C_vt_003AB5A0.cpp, widgets/widgets_007.cpp: B3_WHOLE_PROGRAM).
+// link has the same aliases in src/ (screenmgr.cpp, widgets/scrollvselect.cpp, widgets/promptbox.cpp, widgets/recordlist.cpp: B3_WHOLE_PROGRAM).
 #pragma comment(linker, "/alternatename:?Slot1@C_vt_003ABE4C@@UAEXXZ=?Slot1@C_vt_003AC0E8@@UAEXXZ")            // 0x7F9C0 (tail jump to ResetSaveFlows)
 #pragma comment(linker, "/alternatename:?Slot1@C_vt_003ABF54@@UAEXXZ=?Slot1@C_vt_003AC0E8@@UAEXXZ")            // 0x7F9C0
 #pragma comment(linker, "/alternatename:?Slot1@C_vt_003AC0B0@@UAEXXZ=?Slot1@C_vt_003AC0E8@@UAEXXZ")            // 0x7F9C0

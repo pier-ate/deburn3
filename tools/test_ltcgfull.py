@@ -17,14 +17,14 @@ class OpaqueConsts(unittest.TestCase):
         self.env = {k: os.environ.pop(k) for k in ("LTCGFULL_NO_OPAQUE", "LTCGFULL_OPAQUE_STRICT") if k in os.environ}
         for d in ("src/race", "harness/race"):
             os.makedirs(os.path.join(self.root, d))
-        self.src = os.path.join(self.root, "src", "race", "race_001.cpp")
-        self.write("src/race/race_001.cpp", "float f() { return g_k38994C * g_k3A2928 + g_k3A7950 + g_k3A1248; }\n")
-        self.write("harness/race/race_001.rdata.nogl.cpp",
+        self.src = os.path.join(self.root, "src", "race", "crashcamera.cpp")
+        self.write("src/race/crashcamera.cpp", "float f() { return g_k38994C * g_k3A2928 + g_k3A7950 + g_k3A1248; }\n")
+        self.write("harness/race/crashcamera.rdata.nogl.cpp",
                    "extern const float g_k38994C = 2.2369363f;   // 0x0038994C link-opaque\n"
                    "  extern const double g_k3A2928 = 100.0;  // link-opaque\n"
                    "extern const float g_k3A7F34 = 10.0f;   // only the harness hides it\n"
                    "extern const float g_k3A3408[2];\n")
-        self.write("harness/race/race_001.drv.cpp", "extern const float g_k3A7950 = 20.0f;\n")
+        self.write("harness/race/crashcamera.drv.cpp", "extern const float g_k3A7950 = 20.0f;\n")
         self.write("harness/race/race_0010.rdata.nogl.cpp", "extern const float g_k111111 = 1.0f;\n")
 
     def tearDown(self):
@@ -49,9 +49,9 @@ class OpaqueConsts(unittest.TestCase):
 
     def test_cut_file_includes_the_old_harness(self):
         # tools/filesplit.py: the new file's harness only includes the old file's
-        self.write("src/race/race_r447.cpp", "float g() { return g_k38994C; }\n")
-        self.write("harness/race/race_r447.rdata.nogl.cpp", "// cut from race_001\n#include \"race_001.rdata.nogl.cpp\"\n")
-        self.assertEqual(ltcgfull.opaque_consts(os.path.join(self.root, "src", "race", "race_r447.cpp")), ["g_k38994C", "g_k3A2928"])
+        self.write("src/race/flowrecord.cpp", "float g() { return g_k38994C; }\n")
+        self.write("harness/race/flowrecord.rdata.nogl.cpp", "// cut from race/crashcamera\n#include \"crashcamera.rdata.nogl.cpp\"\n")
+        self.assertEqual(ltcgfull.opaque_consts(os.path.join(self.root, "src", "race", "flowrecord.cpp")), ["g_k38994C", "g_k3A2928"])
 
     def test_strict_adds_unvalued_reads(self):
         os.environ["LTCGFULL_OPAQUE_STRICT"] = "1"

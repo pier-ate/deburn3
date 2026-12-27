@@ -1,8 +1,8 @@
 // Stand-ins for COnlineScreen3AC02C::Slot0 (0x8E0C0): the CInput menu queries, the keyboard widget's page
 // selectors and cursor moves, the sound cues, the list cursor and the separator toggle.
 #include "frontend/online/screens_eatos.h"
-#include "frontend/C_vt_003AB5A8.h"
-#include "frontend/C_vt_003AB4C8.h"
+#include "frontend/onscreenkeyboard.h"
+#include "frontend/voptionsselect.h"
 #include "frontend/felist.h"
 #include "frontend/widgetmgr.h"
 #include "game/raceobj.h"
@@ -35,7 +35,7 @@ bool CInput::MenuAccept(char player)
     return pads[1].index != 0;
 }
 
-// 0x17BB0 CInput::GetPads: the real body (game_002).
+// 0x17BB0 CInput::GetPads: the real body (input/menuinput).
 void CInput::GetPads(CPad *out[kNumPads], char player)
 {
     if (player < 0) {

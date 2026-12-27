@@ -8,9 +8,9 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relink  # noqa: E402
 
-RSP = ['"D:\\x\\obj\\ai__ai_001.obj"',
+RSP = ['"D:\\x\\obj\\race__replaycamerastate.obj"',
        '"D:\\x\\obj\\debug__entitymgr.obj"',
-       '"D:\\x\\obj\\world__world_002.obj"',
+       '"D:\\x\\obj\\world__firesparks.obj"',
        '"D:\\x\\support.lib"',
        '"d3d8ltcg.lib"',
        '"D:\\x\\nativerefs.obj"',
@@ -24,7 +24,7 @@ class TestKeys(unittest.TestCase):
             self.assertEqual(relink.obj_key(spec), "debug__entitymgr", spec)
 
     def test_absolute_src_path(self):
-        self.assertEqual(relink.obj_key("D:/r/src/ai/ai_001.cpp", "D:\\r"), "ai__ai_001")
+        self.assertEqual(relink.obj_key("D:/r/src/race/replaycamerastate.cpp", "D:\\r"), "race__replaycamerastate")
 
     def test_parse_edit(self):
         self.assertEqual(relink.parse_edit("replace", "src/a/b.cpp=a__b"), ("replace", "src/a/b.cpp", "a__b"))
@@ -52,8 +52,8 @@ class TestEdits(unittest.TestCase):
         self.assertEqual(out[:1] + out[2:], RSP[:1] + RSP[2:])
 
     def test_add_after_in_given_order(self):
-        out = relink.apply_edits(RSP, [("add", "A.obj", "ai__ai_001"), ("add", "B.obj", "ai__ai_001.obj"),
-                                       ("add", "C.obj", "world__world_002")])
+        out = relink.apply_edits(RSP, [("add", "A.obj", "race__replaycamerastate"), ("add", "B.obj", "race__replaycamerastate.obj"),
+                                       ("add", "C.obj", "world__firesparks")])
         self.assertEqual(out[:4], [RSP[0], '"A.obj"', '"B.obj"', RSP[1]])
         self.assertEqual(out[4:6], [RSP[2], '"C.obj"'])
         self.assertEqual(len(out), len(RSP) + 3)
@@ -68,11 +68,11 @@ class TestEdits(unittest.TestCase):
         with self.assertRaises(LookupError):          # a library is not an object
             relink.apply_edits(RSP, [("add", "N.obj", "support")])
         with self.assertRaises(LookupError):
-            relink.apply_edits(RSP, [("replace", "N.obj", "ai__ai_001"), ("replace", "M.obj", "ai__ai_001")])
+            relink.apply_edits(RSP, [("replace", "N.obj", "race__replaycamerastate"), ("replace", "M.obj", "race__replaycamerastate")])
 
     def test_duplicate_reference_is_ambiguous(self):
         with self.assertRaises(LookupError):
-            relink.apply_edits(RSP + ['"E:\\y\\ai__ai_001.obj"'], [("add", "A.obj", "ai__ai_001")])
+            relink.apply_edits(RSP + ['"E:\\y\\race__replaycamerastate.obj"'], [("add", "A.obj", "race__replaycamerastate")])
 
 
 class TestDataExports(unittest.TestCase):
@@ -106,22 +106,22 @@ class TestOrder(unittest.TestCase):
             with open(p, "w") as f:
                 f.write("\n".join(RSP) + "\n")
             self.assertEqual(relink.rsp_object_order(p),
-                             ["ai__ai_001.obj", "debug__entitymgr.obj", "world__world_002.obj", "nativerefs.obj"])
+                             ["race__replaycamerastate.obj", "debug__entitymgr.obj", "world__firesparks.obj", "nativerefs.obj"])
             self.assertEqual(relink.rsp_object_order(os.path.join(d, "none.rsp")), [])
 
     def test_order_objs_follows_link_order_then_sorted(self):
-        files = ["z.obj", "world__world_002.obj", "ai__ai_001.obj", "b.obj", "debug__entitymgr.obj"]
-        order = ["world__world_002.obj", "gone.obj", "ai__ai_001.obj", "ai__ai_001.obj", "debug__entitymgr.obj"]
+        files = ["z.obj", "world__firesparks.obj", "race__replaycamerastate.obj", "b.obj", "debug__entitymgr.obj"]
+        order = ["world__firesparks.obj", "gone.obj", "race__replaycamerastate.obj", "race__replaycamerastate.obj", "debug__entitymgr.obj"]
         self.assertEqual(relink.order_objs(files, order),
-                         ["world__world_002.obj", "ai__ai_001.obj", "debug__entitymgr.obj", "b.obj", "z.obj"])
+                         ["world__firesparks.obj", "race__replaycamerastate.obj", "debug__entitymgr.obj", "b.obj", "z.obj"])
         self.assertEqual(relink.order_objs(files, []), sorted(files))
 
     def test_rebase_line_onto_snapshot(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "obj"))
-            for rel in ("obj/ai__ai_001.obj", "support.lib"):
+            for rel in ("obj/race__replaycamerastate.obj", "support.lib"):
                 open(os.path.join(d, *rel.split("/")), "w").close()
-            self.assertEqual(relink.rebase_line(RSP[0], d), '"%s"' % os.path.join(d, "obj", "ai__ai_001.obj"))
+            self.assertEqual(relink.rebase_line(RSP[0], d), '"%s"' % os.path.join(d, "obj", "race__replaycamerastate.obj"))
             self.assertEqual(relink.rebase_line(RSP[3], d), '"%s"' % os.path.join(d, "support.lib"))
             self.assertEqual(relink.rebase_line(RSP[1], d), RSP[1])        # not in the snapshot: unchanged
             self.assertEqual(relink.rebase_line(RSP[6], d), RSP[6])        # /EXPORT lines are kept
@@ -130,30 +130,30 @@ class TestOrder(unittest.TestCase):
 class TestSourceObjects(unittest.TestCase):
     def test_own_replaced_and_absent(self):
         # q23x: finallink.py on a relink folder: most objects lie in the snapshot, the replaced ones in the folder
-        lines = ['"D:\\snap\\obj\\game__EventRecords.obj"', '"D:\\r\\obj\\rep_world_002__world__world_002.obj"', '"D:\\r\\obj\\rep_debug__entitymgr.obj"',
+        lines = ['"D:\\snap\\obj\\game__EventRecords.obj"', '"D:\\r\\obj\\rep_firesparks__world__firesparks.obj"', '"D:\\r\\obj\\rep_debug__entitymgr.obj"',
                  '"D:\\r\\obj\\linkpad_0.obj"', '"d3d8ltcg.lib"', "/EXPORT:foo,DATA"]
-        src = ["D:\\t\\src\\game\\EventRecords.cpp", "D:\\t\\src\\world\\world_002.cpp", "D:\\t\\src\\debug\\entitymgr.cpp", "D:\\t\\src\\debug\\debug_r518.cpp",
-               "D:\\t\\src\\world_002.cpp"]
+        src = ["D:\\t\\src\\game\\EventRecords.cpp", "D:\\t\\src\\world\\firesparks.cpp", "D:\\t\\src\\debug\\entitymgr.cpp", "D:\\t\\src\\debug\\vehicleflags.cpp",
+               "D:\\t\\src\\firesparks.cpp"]
         self.assertEqual(relink.source_objects(lines, src, "D:\\t"), {
-            src[0]: "D:\\snap\\obj\\game__EventRecords.obj", src[1]: "D:\\r\\obj\\rep_world_002__world__world_002.obj", src[2]: "D:\\r\\obj\\rep_debug__entitymgr.obj"})
+            src[0]: "D:\\snap\\obj\\game__EventRecords.obj", src[1]: "D:\\r\\obj\\rep_firesparks__world__firesparks.obj", src[2]: "D:\\r\\obj\\rep_debug__entitymgr.obj"})
 
     def test_added(self):
-        # q25x: debug_r518.cpp, added behind debug_r519.obj, has no object of its own name; an added object never takes the place of a source's own
-        a, b, c = "D:\\t\\src\\debug\\debug_r518.cpp", "D:\\t\\src\\debug\\debug_r519.cpp", "D:\\t\\src\\world\\world_002.cpp"
-        lines = ['"D:\\s\\obj\\debug__debug_r519.obj"', '"D:\\r\\obj\\add_debug_r518__debug__debug_r519.obj"', '"D:\\s\\obj\\world__world_002.obj"']
+        # q25x: vehicleflags.cpp, added behind b3world.obj, has no object of its own name; an added object never takes the place of a source's own
+        a, b, c = "D:\\t\\src\\debug\\vehicleflags.cpp", "D:\\t\\src\\debug\\b3world.cpp", "D:\\t\\src\\world\\firesparks.cpp"
+        lines = ['"D:\\s\\obj\\debug__b3world.obj"', '"D:\\r\\obj\\add_vehicleflags__debug__b3world.obj"', '"D:\\s\\obj\\world__firesparks.obj"']
         self.assertEqual(relink.source_objects(lines, [a, b, c], "D:\\t"), {a: lines[1].strip('"'), b: lines[0].strip('"'), c: lines[2].strip('"')})
-        self.assertEqual(relink.source_objects(lines[:2], [a, b, "D:\\t\\src\\x\\debug_r518.cpp"], "D:\\t"), {b: lines[0].strip('"')})      # two sources of that name
+        self.assertEqual(relink.source_objects(lines[:2], [a, b, "D:\\t\\src\\x\\vehicleflags.cpp"], "D:\\t"), {b: lines[0].strip('"')})      # two sources of that name
 
     def test_replaced_again(self):
         # q27x: a relink on a relink folder replaced a replaced and an added object; finallink.py took 183 functions from the original for that
-        a, b, c = "D:\\t\\src\\ai\\ai_016.cpp", "D:\\t\\src\\debug\\debug_r518.cpp", "D:\\t\\src\\debug\\debug_r519.cpp"
-        lines = ['"D:\\r\\obj\\rep_ai_016__rep_ai_016__ai__ai_016.obj"', '"D:\\r\\obj\\rep_debug_r518__add_debug_r518__debug__debug_r519.obj"',
-                 '"D:\\s\\obj\\debug__debug_r519.obj"']
+        a, b, c = "D:\\t\\src\\ai\\aiplanner.cpp", "D:\\t\\src\\debug\\vehicleflags.cpp", "D:\\t\\src\\debug\\b3world.cpp"
+        lines = ['"D:\\r\\obj\\rep_aiplanner__rep_aiplanner__ai__aiplanner.obj"', '"D:\\r\\obj\\rep_vehicleflags__add_vehicleflags__debug__b3world.obj"',
+                 '"D:\\s\\obj\\debug__b3world.obj"']
         self.assertEqual(relink.source_objects(lines, [a, b, c], "D:\\t"), {s: l.strip('"') for s, l in zip((a, b, c), lines)})
 
     def test_name_that_is_the_end_of_another(self):
-        lines = ['"D:\\r\\obj\\rep_render_001__frontend__render__render_001.obj"', '"D:\\s\\obj\\render__render_001.obj"']
-        a, b = "D:\\t\\src\\frontend\\render\\render_001.cpp", "D:\\t\\src\\render\\render_001.cpp"
+        lines = ['"D:\\r\\obj\\rep_buttonsprite__frontend__render__buttonsprite.obj"', '"D:\\s\\obj\\render__buttonsprite.obj"']
+        a, b = "D:\\t\\src\\frontend\\render\\buttonsprite.cpp", "D:\\t\\src\\render\\buttonsprite.cpp"
         self.assertEqual(relink.source_objects(lines, [a, b], "D:\\t"), {a: lines[0].strip('"'), b: lines[1].strip('"')})
 
 

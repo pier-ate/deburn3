@@ -2,7 +2,7 @@
 // minDigits/separator on the stack (caller-pop); a leaf that writes only through dst.
 // Include once per TU, in a harness file that has UTF16, CONV_STACK and the declaration (cg1/wstring.h) in scope.
 //
-// The real body (src/cg1/string/string_001.cpp, MATCH) is the best stand-in when no caller in the build is
+// The real body (src/cg1/string/wstring.cpp, MATCH) is the best stand-in when no caller in the build is
 // aligned-mode (esc126: 0xB23F0 MATCH). With one aligned-mode caller (an `and esp,-16` frame calling it) LTCG
 // re-homes dst to the stack (`push ebx; mov ebx,[esp+0x28]`, three stack slots), even with an unaligned caller
 // beside it (build/agent_esc127/exp2.cpp EXP=0..3); the game keeps EAX with aligned callers (0x1A1E0, 0xE68F0,

@@ -4,7 +4,7 @@
 #ifndef CAMERA_FLOWTIMERCAMERA_H
 #define CAMERA_FLOWTIMERCAMERA_H
 
-#include "camera/C_vt_003A93D0.h"       // CCameraBase, CCamOut
+#include "camera/camerarig.h"           // CCameraBase, CCamOut
 
 class CFlowTimerCamera : public CCameraBase
 {

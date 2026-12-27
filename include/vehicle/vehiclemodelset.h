@@ -43,7 +43,7 @@ struct CLightSlot8              // 8 bytes
     int         material;       // +0x04
 };
 
-// Per-model effects updated each frame (fx/C_vt_003B122C).
+// Per-model effects updated each frame (fx/crashcount).
 struct CModelFx1                // 0x10 bytes; 0x17CBB0 (this=EBX, player pushed, ret 4)
 {
     char pad[0x10];
@@ -72,7 +72,7 @@ struct CVehicleModelSet
     char               pad568[4];
     CVehicleModelData *m_altData;       // +0x56C
 
-    // Header inline; out-of-line copy at 0x0018C260 (head of vehicle_010; this in ECX).
+    // Header inline; out-of-line copy at 0x0018C260 (head of vehicle/modelstats; this in ECX).
     int  GetAltValue() const
     {
         int value = 0;
@@ -94,7 +94,7 @@ struct CVehicleModelSet
             value = m_altData->m_numRearLights;
         return value;
     }
-    // 0x0018BF70 (vehicle_009; this=ESI, player on the stack, ret 4).
+    // 0x0018BF70 (vehicle/modellights; this=ESI, player on the stack, ret 4).
     void UpdateLights(int player);
     void GetStats(int *a, int *b, int *c) const;
 };

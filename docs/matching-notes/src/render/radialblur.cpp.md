@@ -11,7 +11,7 @@ AssignRef (esc631)
 
 FUNCTION: 0x000313a0
 Queues `id` once on the list of slot `slot` and records its value.
-h1f: `extern inline`: a COMDAT in the game (its callers in render_006 reload ECX = 0).
+h1f: `extern inline`: a COMDAT in the game (its callers in render/lensflare reload ECX = 0).
 
 ## 0x000313E0 BuildBlurMatrix
 

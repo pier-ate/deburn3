@@ -28,12 +28,12 @@ def rows(objs, ev=(), extra=(), room=0):
 
 class Undefined(unittest.TestCase):
     def test_a_name_with_the_other_spelling(self):
-        log = ['a__app_002.obj : error LNK2001: unresolved external symbol "struct CVec4 const g_vecX" (?g_vecX@@3UCVec4@@B)',
+        log = ['a__appstate.obj : error LNK2001: unresolved external symbol "struct CVec4 const g_vecX" (?g_vecX@@3UCVec4@@B)',
                'b.obj : error LNK2001: unresolved external symbol "float const g_k3A7F34__opaque" (?g_k3A7F34__opaque@@3MB)',
                'b.obj : error LNK2001: unresolved external symbol "void __cdecl F(int)" (?F@@YAXH@Z)',
                'game.exp : error LNK2001: unresolved external symbol "struct CVec2f s_border" (?s_border@@3UCVec2f@@A)',
                ' CIL library( CIL module) : error LNK2001: unresolved external symbol "struct CVec4 const g_vecX" (?g_vecX@@3UCVec4@@B)']
-        self.assertEqual(oe.undefined(log), {"g_vecX": ["a__app_002"]})
+        self.assertEqual(oe.undefined(log), {"g_vecX": ["a__appstate"]})
 
 
 class Apart(unittest.TestCase):

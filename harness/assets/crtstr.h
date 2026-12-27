@@ -23,7 +23,7 @@ PIN_FUNC(_strnicmp);
 
 
 
-// 64-bit helpers used by CgsIDToString (valuedb_001), as in harness/cg1/valuedb/valuedb_001.drv.cpp.
+// 64-bit helpers used by CgsIDToString (valuedb/cgsid), as in harness/cg1/valuedb/cgsid.drv.cpp.
 extern "C" __declspec(naked) void _aulldvrm()
 {
     __asm {

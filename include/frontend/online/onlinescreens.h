@@ -6,7 +6,7 @@
 #ifndef FRONTEND_ONLINE_ONLINESCREENS_H
 #define FRONTEND_ONLINE_ONLINESCREENS_H
 
-#include <stddef.h>                     // wchar_t (frontend/C_vt_003AB5D8.h uses it without an include)
+#include <stddef.h>                     // wchar_t (frontend/scrollbar.h uses it without an include)
 #include "frontend/fescreen.h"         // CScreen, the screen state globals, PlayFe*Sound
 #include "frontend/felist.h"
 #include "frontend/online/onlinefe.h"
@@ -39,7 +39,7 @@ __forceinline void OnlineScreenBack(int result)
 // The screens.
 
 // g_screenMgr+0x6E20 and +0x9500 (C_vt_003AC084, two instances): a two-entry menu headed by a
-// vehicle's name (activation 0x967D0, online_001.cpp).
+// vehicle's name (activation 0x967D0, crashrankings.cpp).
 class COnlineScreen3AC084 : public CScreen
 {
 public:

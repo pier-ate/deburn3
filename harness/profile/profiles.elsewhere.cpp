@@ -1,4 +1,4 @@
-// (q33x) profiles.cpp's save slot name (profile_002.cpp defines it) and the two functions of other files that are in the class tables of its
+// (q33x) profiles.cpp's save slot name (records.cpp defines it) and the two functions of other files that are in the class tables of its
 // save-flow master.
 #include "gamemodes/savestate.h"
 #include "gamemodes/saveflow.h"

@@ -1,5 +1,5 @@
-// The buddy client: friends, their presence, messages and invitations (src/cg1/online/C_vt_003AC6F8.cpp and
-// online_008.cpp). The game's instance is at 0x57C1CC, right after the lobby client (0x57BCFC, 0x4D0 bytes) in the net
+// The buddy client: friends, their presence, messages and invitations (src/cg1/online/lobbyclient.cpp and
+// online/buddyclient.cpp). The game's instance is at 0x57C1CC, right after the lobby client (0x57BCFC, 0x4D0 bytes) in the net
 // session. It wraps EA's buddy API (src/eaonline/buddyapi.cpp, plain cdecl; include/eaonline/buddyapi.h has the library's own
 // view of the types and the flag names).
 #ifndef CG1_BUDDYCLIENT_H
@@ -55,7 +55,7 @@ const char *TagFieldFind(const char *record, const char *tag);                  
 int  TagFieldGetNumber(const char *field, int defval);                                         // 0x213DA0
 int  TagFieldGetString(const char *field, char *buf, int size, const char *defval);            // 0x214040
 
-// online_008's requests and roster queries; each request completes through its callback.
+// online/buddyclient's requests and roster queries; each request completes through its callback.
 typedef void (*BuddyRequestCallbackT)(BuddyApiRefT *ref, int event, int error, void *user);
 int  BuddyApiMute(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x2129F0
 int  BuddyApiSendText(BuddyApiRefT *ref, const char *name, const char *text, BuddyRequestCallbackT cb, void *user); // 0x2120C0
@@ -88,12 +88,12 @@ int  TagFieldGetDate(const char *field, int *year, int *month, int *day, int *ho
 // Locale names by language (0x3A78F0).
 extern const char *const g_buddyLocales[];   // 0x003A78F0
 
-void NullFunction();                                            // 0x20CD0 (src/app/app_003.cpp: the shared empty function)
-// 0x1BE780 (online_008): the roster sort (a BuddySortT, installed by CBuddyClient::Create).
+void NullFunction();                                            // 0x20CD0 (src/app/paddriving.cpp: the shared empty function)
+// 0x1BE780 (online/buddyclient): the roster sort (a BuddySortT, installed by CBuddyClient::Create).
 int  BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char *b);
-int  BuddyTranslateError(int code);                             // 0x1BE3A0 (code=EAX; online_008)
+int  BuddyTranslateError(int code);                             // 0x1BE3A0 (code=EAX; online/buddyclient)
 
-// online_008's request callbacks (BuddyRequestCallbackT; user = the CBuddyClient). The front end
+// online/buddyclient's request callbacks (BuddyRequestCallbackT; user = the CBuddyClient). The front end
 // passes 0x1BDF00/0x1BDFD0/0x1BE020 to the library itself after filling in the client's slot.
 void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user);   // 0x1BDF00 (event 7)
 void BuddyAddCallback(BuddyApiRefT *ref, int event, int error, void *user);     // 0x1BDF80 (event 6)
@@ -124,7 +124,7 @@ public:
     int  GetBuddyState(const char *name, int *out);                    // 0x1BDCD0 (this=ECX, name=EAX, out=ESI)
     int  IsMuted(const char *name, bool *out);                    // 0x1BDD50 (this=ECX, name=EAX, out=ESI)
 
-    // online_008: requests that complete through a BuddyDoneT, and roster queries. All return
+    // online/buddyclient: requests that complete through a BuddyDoneT, and roster queries. All return
     // a BuddyTranslateError code (5: no such buddy / not allowed).
     int  FindUser(const char *name, BuddyDoneT done, void *user);      // 0x1BDF50 (this=EAX, done=ECX, user=EDX; ret 4)
     int  RemoveFriend(const char *name, BuddyDoneT done, void *user);        // 0x1BE060 (this=ESI, name=EDI, done=EAX, user=ECX)
@@ -150,7 +150,7 @@ public:
     bool          m_busy;               // +0x0CC
     int           m_state;              // +0x0D0
     int           m_error;              // +0x0D4
-    // Completion callbacks of the pending buddy requests (online_008), each with its user value;
+    // Completion callbacks of the pending buddy requests (online/buddyclient), each with its user value;
     // online_007's Reset clears them through the array views.
     BuddyDoneT    m_blockDone;          // +0x0D8
     void         *m_blockUser;          // +0x0DC

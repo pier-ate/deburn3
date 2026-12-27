@@ -37,7 +37,7 @@
 #include "gamemodes/gamemode.h"
 #include "core/maths.h"
 #include "camera/cartables.h"
-#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "frontend/online/gameoptions.h"
 #include "world/worldenv.h"
 #include "core/random.h"
 #include "frontend/randomunlock.h"      // g_feRandom
@@ -95,7 +95,7 @@ class CSingleRace;                      // the task of a race outside a series (
 // The event ids of the race types outside a series, a forward and a reversed one each. The set-ups below only take the forward ones, and the
 // online games all the first of theirs.
 enum { OFFLINE_SINGLE_RACE = 0, OFFLINE_LAP_ELIMINATION = 2, OFFLINE_ROAD_RAGE = 6, OFFLINE_BURNING_LAP = 8 };
-extern char g_offlineEvents[14][9];     // 0x003EC978 (assets/assets_001.cpp)
+extern char g_offlineEvents[14][9];     // 0x003EC978 (assets/main.cpp)
 extern char g_onlineEvents[12][9];      // 0x003EC9F8
 
 // The event list of the lap counter (g_game.lapCounter, 0x004D5270; track/lapcounter.h), whose numLaps[0] counts the events and numLaps[1] takes the

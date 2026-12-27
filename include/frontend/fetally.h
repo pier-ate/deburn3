@@ -1,17 +1,17 @@
-// The rows of the tally at the end of an event (C_vt_003AB488+0x10; widgets_002.cpp, 0xB5D80-0xB8850): its sprites.
-// The same object as CFeTally in C_vt_003AB488.h.
+// The rows of the tally at the end of an event (C_vt_003AB488+0x10; crashtallysprites.cpp, 0xB5D80-0xB8850): its sprites.
+// The same object as CFeTally in crashtally.h.
 #ifndef FRONTEND_FETALLY_H
 #define FRONTEND_FETALLY_H
 
 #include "frontend/feheap.h"
-#include "frontend/C_vt_003AB488.h"
+#include "frontend/crashtally.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "hud/hudwidget.h"              // CHudSprite, CVec2, CVec4
 
 struct CFeSpriteDef;
 
 #include "core/vec4init.h"
-extern const CVec4F kTallyWhite;        // 0x004064F0 (1, 1, 1, 1 in .data; widgets_002.cpp)
+extern const CVec4F kTallyWhite;        // 0x004064F0 (1, 1, 1, 1 in .data; crashtallysprites.cpp)
 
 void DrawTallySprite(CFeSpriteDef *spr, void *ctx);   // 0xB6F90 (draw callback)
 int FeTallyPoints(int mode);

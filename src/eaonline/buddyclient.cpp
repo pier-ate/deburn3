@@ -7,10 +7,10 @@
 #include "eaonline/buddyapi.h"
 #include "eaonline/buddyclient.h"
 #include "eaonline/eaonline_21c5c0.h"   // EaLock/EaUnlock, EaCallbackAdd/Remove, EaNetStart/Stop/Sync
-#include "eaonline/eaonline_221e80.h"   // EaTable*
+#include "eaonline/hashtable.h"         // EaTable*
 #include "eaonline/buddyxbox.h"         // BuddyXboxNew/Delete/SetCb/Command/SetHook
 #include "eaonline/protoaries.h"        // ProtoAries*
-#include "eaonline/eaonline_2262e0.h"   // EaLookupCreate
+#include "eaonline/packetsecurity.h"    // EaLookupCreate
 
 extern "C" {
 

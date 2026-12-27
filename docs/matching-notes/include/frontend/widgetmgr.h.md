@@ -7,9 +7,9 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 `void SetArrow(int dir, int value);`
 0xC8BF0 (this=EBX, ret 8; p125_fe: placeholder name; value int: the caller 0x87F13 pushes the full dword, esc387)
 
-0xC8F10 (C_vt_003AB490.cpp; widget and style on the stack, ret 8, returns true): sets the title
+0xC8F10 (heading.cpp; widget and style on the stack, ret 8, returns true): sets the title
 widget's style up and activates it. One declaration for every caller (esc41: C_vt_003ABE6C and
-screens_026 had it as `void Func_C8F10`).
+screens/posteventpage had it as `void Func_C8F10`).
 
 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18) (p10_fe: added, placeholder name)
 c = position, b = size (ECX), a = arrows wanted (EAX), d = pivot. The order is the callers' evaluation order

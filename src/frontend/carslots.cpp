@@ -64,7 +64,7 @@ CFeUVRect g_iconRects[21] = {                          // 0x005576B0
 #include "frontend/fetext.h"
 #include "game/racers.h"
 #include "frontend/fecommon.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "gamemodes/modec.h"
@@ -82,14 +82,14 @@ CFeUVRect g_iconRects[21] = {                          // 0x005576B0
 #include "game/locks.h"
 #include "cg1/spheretree.h"               // CPackedTable
 #include "app/feloadtask.h"               // FixupTextureTable
-#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "frontend/online/gameoptions.h"
 #include "gamemodes/racestats.h"
 #include "profile/calculateddata.h"
 #include "frontend/randomunlock.h"         // g_feRandom
 #include <string.h>
 #include <float.h>
 #include "render/graphicsmgr.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 #include "app/appstate.h"
 #include "frontend/menuflow.h"
 #include "cg1/twod.h"

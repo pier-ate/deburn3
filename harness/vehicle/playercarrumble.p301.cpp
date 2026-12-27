@@ -13,12 +13,12 @@
 #include "vehicle/netsnapshot.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "render/graphicsmgr.h"
 
-#include "../../src/app/app_003.cpp"        // CPad::Accelerate/Brake/SteerX (matching)
-#include "../../src/app/app_005.cpp"        // CPad::Button14/17/18
-#include "../../src/app/app_006.cpp"        // CPad::Button16 (out-of-line copy)
+#include "../../src/app/paddriving.cpp"     // CPad::Accelerate/Brake/SteerX (matching)
+#include "../../src/app/padbuttons.cpp"     // CPad::Button14/17/18
+#include "../../src/app/padcombo.cpp"       // CPad::Button16 (out-of-line copy)
 #include "../../src/score/boostbar.cpp"    // CBoostBar::TryStart
 
 static void (*volatile g_fp301)();

@@ -1,6 +1,6 @@
 // The front end's icon textures: one array inside g_carSlots (g_carSlots+0x63C), filled by
-// LoadFeSlotTextures and indexed by icon number (kRowIcon in C_vt_003AB480.cpp, the title icons in
-// C_vt_003AB490.cpp, the goal marks in widgets_007.cpp).
+// LoadFeSlotTextures and indexed by icon number (kRowIcon in eventsummary.cpp, the title icons in
+// heading.cpp, the goal marks in recordlist.cpp).
 #ifndef FRONTEND_FETEXTURES_H
 #define FRONTEND_FETEXTURES_H
 

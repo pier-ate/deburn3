@@ -3,4 +3,4 @@
 // dead argument slots, as the game does for gainSet ([esp+0x3c]). With both game callers the convention is right without
 // the address (10 -> 3, the whole-program link's score).
 // HARNESS-LINK: /FORCE:UNRESOLVED
-#include "../../../src/camera/camera_007.cpp"
+#include "../../../src/audio/engineemitter.cpp"

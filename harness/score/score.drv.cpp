@@ -17,7 +17,7 @@ extern const float g_k3A7964 = 30.0f;        // 0x003A7964 (rdataconst.h)
 #include "common/pin.h"
 #include "score/combo.h"
 #include "gamemodes/moderules.standins.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 CB3Game g_game;
 #include "score/replay.standins.h"
 
@@ -42,7 +42,7 @@ int CLock::TryAcquire(int id)
 
 // 0x1989A0 SlamImpl: the real body is built everywhere since esc479 (its stand-in is gone).
 // Callees and data of SlamImpl. CSfxPlayer::Func_140480/140610 (pos=EAX, car=EDX, this and other on the stack, ret 8) are
-// the REAL bodies of src/audio/C_vt_003AD188.cpp, linked through score.sfx.cpp (w49aj): seven stand-in bodies
+// the REAL bodies of src/audio/sfxplayer.cpp, linked through score.sfx.cpp (w49aj): seven stand-in bodies
 // (esc479/w25a/w49af) never gave pos=EAX car=EDX; the real ones do (conv SAME, sizes 0x186 / 0x194 as the game's).
 #include "audio/sfxplayer.h"
 extern "C" char g_playerFlowsStorage[0xC50 * 2];        // 0x004CFB20 (CPlayerFlow has virtuals: storage, not objects)

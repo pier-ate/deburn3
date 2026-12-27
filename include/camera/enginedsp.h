@@ -1,4 +1,4 @@
-// The sound filter of a car's engine, one per player, and the settings that drive it (src/camera/camera_008.cpp). Nothing to do
+// The sound filter of a car's engine, one per player, and the settings that drive it (src/audio/enginedspupdate.cpp). Nothing to do
 // with cameras.
 #ifndef CAMERA_ENGINEDSP_H
 #define CAMERA_ENGINEDSP_H

@@ -40,7 +40,7 @@
 // The block at m_98 is a packed texture: CPackedTexture::Fixup (0x001C8E20) relocates it.
 #include "cg1/packedtexture.h"
 #include "game/raceobj.h"               // g_race.trackList
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 const float krSunFlareSize = 12.0f;
@@ -53,7 +53,7 @@ inline float UnplacedConstants483(float r) { return r * krOneOverTwoPi; }
 extern const float krSkyLevelY = 49.0f / 64.0f * krUnitScale;           // 0x0060E1C0 0.765625
 extern const float krHorizonNearV = 65.0f / 64.0f * krUnitScale;        // 0x0060E1C4 1.01562 one texel past the end
 
-// Sets up the sun flare (src/render/render_006.cpp): p = the direction of the sun, a = its colour. The callers' locals have
+// Sets up the sun flare (src/render/lensflare.cpp): p = the direction of the sun, a = its colour. The callers' locals have
 // each other's names: `colour` holds the direction (CEnvEntry::m_sunDir), `pos` the colour (CEnvironment::m_sunColour, w = m_30).
 void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size);  // 0x00032DC0 (render/flare.h)
 
@@ -424,7 +424,7 @@ void CEnvironment::SpawnSunFlare()
     }
 }
 // From the Direct3D library: D3DDevice_SetRenderTarget 0x0034CBF0, D3DResource_Release 0x0034C8A0.
-void PushEffectTarget();                                         // 0x00032810 (src/render/render_004.cpp)
+void PushEffectTarget();                                         // 0x00032810 (src/render/skydome.cpp)
 void HudBeginBatch();                                               // 0x001C72F0
 void HudEndBatch();                                                 // 0x001C6F30
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (below)

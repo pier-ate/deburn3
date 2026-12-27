@@ -9,7 +9,7 @@ struct CEATraxSprite; class CGraphicsManager;
 static void (*volatile g_goOp)();
 static volatile int g_goSink[16];
 
-// esc482: 0x20930 is a leaf (data=EAX, out=ECX): the real body (src/app/C_vt_003A939C.cpp) gives the game's
+// esc482: 0x20930 is a leaf (data=EAX, out=ECX): the real body (src/app/splitscreenstage.cpp) gives the game's
 // register assignment (the opaque stand-in took data in ECX).
 bool LoadTextBank(CTextBank *data, CTextBank **out)
 {

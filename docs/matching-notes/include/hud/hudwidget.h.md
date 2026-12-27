@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-Placement as a header inline (the HUD twin of CFeSprite::Place in frontend/C_vt_003AB5D8.h):
+Placement as a header inline (the HUD twin of CFeSprite::Place in frontend/scrollbar.h):
 pos = anchor - size * pivot. Expanded in 0x585B0 CB3HUDScore::Refresh (esc51): the by-reference
 arguments live across the expanded body, which gives the game's extra temporary slots.
 
@@ -40,5 +40,5 @@ is Draw2DTexturedStrip (cg1/twod.h, the game's order; esc100). esc230: the HUD's
 
 0x4D990 as the game compiled it: cdecl, hidden return slot first (the caller pushes the static's address),
 topLeft on the stack, texSize=ECX, size=EDX.
-esc656 (tools/paramswap.py): the names follow the definition (C_vt_003AB368.cpp); they were (texSize, size,
+esc656 (tools/paramswap.py): the names follow the definition (hudboostbar.cpp); they were (texSize, size,
 topLeft) here, the same types in another order, which links and passes each argument for the other role.

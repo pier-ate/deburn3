@@ -1,10 +1,10 @@
 // Stand-ins for 0xC0080: the real CgsIDToString, and CValueRegistry::Register (0x1AEDB0) with the body
 // of src/cg1/valuedb/valuedb.cpp, FindFreeSlot (0x1AED70) and ValueDBMakeKey (0x1AEEB0, name=EAX,
-// group and cfg on the stack, as in audio_014.registry.cpp).
+// group and cfg on the stack, as in trafficaudio.registry.cpp).
 #include <stdio.h>
 #include "core/valuedb.h"
 #include "common/conv.h"
-#include "../../../src/cg1/valuedb/valuedb_001.cpp"
+#include "../../../src/cg1/valuedb/cgsid.cpp"
 
 static void (*volatile g_vrClob)();
 static int volatile g_vrSink;

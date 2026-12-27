@@ -36,7 +36,7 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst);
 
 int CarNameText(const CCarEntity *car); // 0x0017A6B0 (car=ECX)
 
-// Wrappers of WStrFormat. The first two are in src/hud/hud_012.cpp, the third in src/fx/fx_001.cpp.
+// Wrappers of WStrFormat. The first two are in src/hud/hudscore.cpp, the third in src/fx/crashrecorder.cpp.
 void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit);    // 0x00058A40 (value=EAX)
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt);                            // 0x000589E0 (value=EAX)
 void FormatStrUnit(const UTF16 *str, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit);    // 0x0017C0A0 (unit=EAX, str=ECX)

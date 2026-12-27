@@ -1,4 +1,4 @@
-// Front-end number/time/distance text formatting (src/frontend/flow/flow_001.cpp, 0x63F50-0x6422B)
+// Front-end number/time/distance text formatting (src/frontend/flow/formattext.cpp, 0x63F50-0x6422B)
 // and the per-frame string pool at 0x557A78.
 #ifndef FRONTEND_FETEXT_H
 #define FRONTEND_FETEXT_H

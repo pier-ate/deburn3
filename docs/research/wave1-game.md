@@ -6,15 +6,15 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
 | TU | Matched | What it is |
 |---|---|---|
 | `track/track_003` | 1/1 | `CLapCounter::IsOnLastLap` (0x2DD30) |
-| `track/track_004` | 1/1 | out-of-line copy of `CVec2::operator-` (0x2DD80) |
-| `track/track_005` | 1/1 | out-of-line copy of `CVec2::operator*` (0x2DDC0) |
-| `track/track_006` | 1/1 | `CTexDict::Find` (0x2DDF0) |
-| `app/app_003` | 6/6 | empty ICF function (0x20CD0) and the `CPad` queries |
-| `app/app_004` | 1/1 | `CPad::Axis0` |
-| `app/app_005` | 4/4 | `CPad` queries |
-| `app/app_006` | 2/2 | `CPad::Button16`, `CPad::IsComboHeld` |
-| `assets/assets_002` | 1/1 | `CHull::MakeBox` (0x156510, 1425 bytes) |
-| `assets/assets_003` | 0/1 | `CSkinData::Skin` (first draft only) |
+| `track/vec2subtract` | 1/1 | out-of-line copy of `CVec2::operator-` (0x2DD80) |
+| `track/vec2multiply` | 1/1 | out-of-line copy of `CVec2::operator*` (0x2DDC0) |
+| `track/texdict` | 1/1 | `CTexDict::Find` (0x2DDF0) |
+| `app/paddriving` | 6/6 | empty ICF function (0x20CD0) and the `CPad` queries |
+| `app/padaxis` | 1/1 | `CPad::Axis0` |
+| `app/padbuttons` | 4/4 | `CPad` queries |
+| `app/padcombo` | 2/2 | `CPad::Button16`, `CPad::IsComboHeld` |
+| `assets/hull` | 1/1 | `CHull::MakeBox` (0x156510, 1425 bytes) |
+| `assets/skin` | 0/1 | `CSkinData::Skin` (first draft only) |
 | `assets/assets_008` | 2/3 | vehicle database check and lookups |
 | `assets/assets_009` | 1/1 | `FindVehicleClass` |
 | `game/game_003` | 0/1 | `CInput::UpdateRumble` (near) |
@@ -22,10 +22,10 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
 | `game/game_005` | 1/2 | `CInput::SetLargeHold`, `CInput::Init` (near) |
 | `game/game_007` | 1/1 | `CStatusTable::SetDone` (virtual) |
 | `game/game_008` | 1/1 | `CStatusTable::GetValue` (virtual) |
-| `game/game_009` | 2/3 | `MaxF` and `CPadRepeat::Update` (header copies), `CMenuInput::Update` |
-| `app/app_001` | not started | 8 out-of-line copies of maths header inlines (see below) |
+| `input/menurepeat` | 2/3 | `MaxF` and `CPadRepeat::Update` (header copies), `CMenuInput::Update` |
+| `app/mathcopies` | not started | 8 out-of-line copies of maths header inlines (see below) |
 
-**28 of 35 attempted functions match.** `app_001` wasn't attempted: its functions belong in
+**28 of 35 attempted functions match.** `app/mathcopies` wasn't attempted: its functions belong in
 `include/core/vec4.h`/`matrix.h`, which this wave couldn't edit.
 
 ## What the code is
@@ -122,7 +122,7 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
   `include/frontend/fecommon.h`.
   - Suggest one `include/input/pad.h`; `CInput` in `include/game/input.h` would join it.
   - `MaxF` belongs in `include/core/maths.h`, before any user. Its out-of-line copy is at the
-    start of `game_009`.
+    start of `input/menurepeat`.
 - **`include/game/raceobj.h`** (not edited):
   - `CLapCounter` (`include/track/lapcounter.h`) is a `CB3Game` member at +0x2E0D0.
   - `CInput` is at +0x706C.
@@ -132,11 +132,11 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
     `g_game.current` with it through a `(CLink *)` cast.
 - **`include/game/racers.h`** duplicates the racer block in `include/hud/racestate.h` and
   `include/vehicle/netsnapshot.h` (0x73A1C0 count, 0x73A1D0 records of 0x27E0).
-- **`CTexDict`** (`track_006`) is declared in `include/hud/hudwidget.h` and should move to a
+- **`CTexDict`** (`track/texdict`) is declared in `include/hud/hudwidget.h` and should move to a
   render/texture header.
 - **`include/hud/racestate.h` also defines a `CRaceProgress`**, which is why the lap type here
   is named `CLapCounter`.
-- **`app_001` (0x13B20–0x13EB0)**: needs additions to `include/core/vec4.h`/`matrix.h`.
+- **`app/mathcopies` (0x13B20–0x13EB0)**: needs additions to `include/core/vec4.h`/`matrix.h`.
   - 0x13B80 is a 3-int MMX clamp.
   - 0x13BD0 is `CVec4::operator+=` (returns by value).
   - 0x13CA0 is a matrix×point transform.
@@ -144,10 +144,10 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
   - 0x13E50 is quaternion plus position → matrix.
   - 0x13C10 and 0x13C60 are inline asm (Ghidra shows them empty).
 - **TU boundaries:**
-  - `track_004`/`track_005` aren't TUs; they're `CVec2` COMDAT copies at the head of the module
-    that also holds `track_006`.
-  - `app_003`–`app_006` are almost certainly one pad source file.
-  - `game_009` starts with two header copies (`MaxF`, `CPadRepeat::Update`).
+  - `track/vec2subtract`/`track/vec2multiply` aren't TUs; they're `CVec2` COMDAT copies at the head of the module
+    that also holds `track/texdict`.
+  - `app/paddriving`–`app/padcombo` are almost certainly one pad source file.
+  - `input/menurepeat` starts with two header copies (`MaxF`, `CPadRepeat::Update`).
 - **The harness needs other TUs' sources as stand-ins:**
   - `harness/game/game_007.getvalue.cpp` and `game_008.setdone.cpp` include each other's TU.
   - `harness/assets/assets_009.vehicles.cpp` includes `assets_008.cpp`.
@@ -155,21 +155,21 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
 ## Proposed `config/symbols.csv` rows
 
 ```
-0x00020CD0,NullFunction,func,,matched,app_003,"ICF-folded copy of every empty function"
-0x00020CE0,CPad::AnyButton,func,"this=eax ret=al",matched,app_003,
-0x00020D40,CPad::Button12,func,"this=ecx edge=stack ret=eax",matched,app_003,"value 12, optional edge"
-0x00020DB0,CPad::Accelerate,func,"this=ecx ret=xmm0",matched,app_003,"value 23 clamped to 1"
-0x00020E10,CPad::Brake,func,"this=ecx ret=xmm0",matched,app_003,"value 22 clamped to 1"
-0x00020E70,CPad::SteerX,func,"this=eax ret=xmm0",matched,app_003,"v3-v2+v24 clamped"
-0x00020F50,CPad::Axis0,func,"this=eax ret=xmm0",matched,app_004,"v0-v1+v25 clamped"
-0x00021030,CPad::Button14,func,"this=ecx ret=xmm0",matched,app_005,
-0x00021080,CPad::Button17,func,"this=ecx ret=xmm0",matched,app_005,
-0x000210E0,CPad::Button18,func,"this=ecx ret=xmm0",matched,app_005,
-0x00021140,CPad::Button19Press,func,"this=ecx ret=xmm0",matched,app_005,
-0x000211B0,CPad::Button16,func,"this=ecx ret=xmm0",matched,app_006,
-0x00021210,CPad::IsComboHeld,func,"this=ecx ret=eax",matched,app_006,"debug button combo; caller 0x17B70"
+0x00020CD0,NullFunction,func,,matched,app/paddriving,"ICF-folded copy of every empty function"
+0x00020CE0,CPad::AnyButton,func,"this=eax ret=al",matched,app/paddriving,
+0x00020D40,CPad::Button12,func,"this=ecx edge=stack ret=eax",matched,app/paddriving,"value 12, optional edge"
+0x00020DB0,CPad::Accelerate,func,"this=ecx ret=xmm0",matched,app/paddriving,"value 23 clamped to 1"
+0x00020E10,CPad::Brake,func,"this=ecx ret=xmm0",matched,app/paddriving,"value 22 clamped to 1"
+0x00020E70,CPad::SteerX,func,"this=eax ret=xmm0",matched,app/paddriving,"v3-v2+v24 clamped"
+0x00020F50,CPad::Axis0,func,"this=eax ret=xmm0",matched,app/padaxis,"v0-v1+v25 clamped"
+0x00021030,CPad::Button14,func,"this=ecx ret=xmm0",matched,app/padbuttons,
+0x00021080,CPad::Button17,func,"this=ecx ret=xmm0",matched,app/padbuttons,
+0x000210E0,CPad::Button18,func,"this=ecx ret=xmm0",matched,app/padbuttons,
+0x00021140,CPad::Button19Press,func,"this=ecx ret=xmm0",matched,app/padbuttons,
+0x000211B0,CPad::Button16,func,"this=ecx ret=xmm0",matched,app/padcombo,
+0x00021210,CPad::IsComboHeld,func,"this=ecx ret=eax",matched,app/padcombo,"debug button combo; caller 0x17B70"
 0x0002DD30,CLapCounter::IsOnLastLap,func,"this=ecx ret=al",matched,track_003,"this=0x4D5270"
-0x0002DDF0,CTexDict::Find,func,"this=esi stack1 callee-pop",matched,track_006,
+0x0002DDF0,CTexDict::Find,func,"this=esi stack1 callee-pop",matched,track/texdict,
 0x00017C50,CInput::UpdateRumble,func,"this=edx player=cl ret=al",guess,game_003,"near match"
 0x00017EC0,CInput::Jolt,func,"this=eax mask=edx amount=xmm0 stack5",guess,game_004,"convention differs"
 0x00017F00,CInput::JoltSmall,func,"this=eax time=xmm0 stack2",matched,game_004,
@@ -178,23 +178,23 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
 0x00018050,CInput::Init,func,"this=stack ret=al",guess,game_005,"near match"
 0x00019460,CStatusTable::SetDone,func,thiscall,matched,game_007,"virtual; tail-called from 0x23A64"
 0x000196F0,CStatusTable::GetValue,func,thiscall,matched,game_008,"virtual; tail-called from 0x23B6C"
-0x000198E0,MaxF,func,cdecl,matched,game_009,"inline asm maxss; header copy"
-0x00019900,CPadRepeat::Update,func,"this=eax value=xmm1 repeat=ecx stack1",matched,game_009,"header copy"
-0x00019A10,CMenuInput::Update,func,"this=edx pad=edi stack1",guess,game_009,
-0x00156510,CHull::MakeBox,func,"this=eax min=edx max=ecx",matched,assets_002,
-0x00156AB0,CSkinData::Skin,func,"this=ebx stack2",guess,assets_003,
+0x000198E0,MaxF,func,cdecl,matched,input/menurepeat,"inline asm maxss; header copy"
+0x00019900,CPadRepeat::Update,func,"this=eax value=xmm1 repeat=ecx stack1",matched,input/menurepeat,"header copy"
+0x00019A10,CMenuInput::Update,func,"this=edx pad=edi stack1",guess,input/menurepeat,
+0x00156510,CHull::MakeBox,func,"this=eax min=edx max=ecx",matched,assets/hull,
+0x00156AB0,CSkinData::Skin,func,"this=ebx stack2",guess,assets/skin,
 0x00157680,CheckVehicleDb,func,,guess,assets_008,"assert-only loops"
 0x00157720,FindVehicleIndex,func,cdecl,matched,assets_008,"inline; 19 callers use this copy"
 0x00157760,FindVehicle,func,cdecl,matched,assets_008,
 0x00157850,FindVehicleClass,func,cdecl,matched,assets_009,
 0x004AE20C,g_input,data,,likely,game_005,"CInput (g_game+0x706C)"
 0x004AE2A4,g_padDevices,data,,likely,game_005,"4 x 0x120"
-0x004AE200,g_timeNow,data,,likely,app_003,"volatile float clock"
+0x004AE200,g_timeNow,data,,likely,app/paddriving,"volatile float clock"
 0x004AE1FC,g_timeStep,data,,likely,game_003,"frame time"
 0x004D5270,g_lapCounter,data,,likely,track_003,"g_game+0x2E0D0"
 0x004D1FE8,g_vehicleDb,data,,likely,assets_008,
 0x0039D870,g_vehicleIds,data,,likely,assets_008,"100 x CgsID"
-0x00384168,g_menuButtons,data,,likely,game_009,"31 ints"
+0x00384168,g_menuButtons,data,,likely,input/menurepeat,"31 ints"
 0x0073A1C0,g_numLocalRacers,data,,likely,game_003,
 0x0073A1D0,g_racers,data,,likely,game_003,"stride 0x27E0"
 ```

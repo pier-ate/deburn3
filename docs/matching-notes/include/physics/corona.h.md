@@ -35,7 +35,7 @@ the game's call site (FxHitContact 0x183CEA: car2 in EAX, kind in EDI).
 (q34x) Until now without members: one byte in the link, so UpdateSparks' five sparks and the generator lay over the neighbours.
 
 `SSparkParticle m_sparks[5];`
-+0x00 the car fires' sparks (SFxFireSlot, src/world/world_001.cpp). dp1: their vectors' constructors put g_fxFireSys
++0x00 the car fires' sparks (SFxFireSlot, src/world/vehiclefire.cpp). dp1: their vectors' constructors put g_fxFireSys
 
 0x184BE0 (this=ECX, fx and the two points floats by value on the stack, ret 0xC; not yet decompiled).
 0x181130 (fx, car, pts on the stack, ret 0xC; DoVehicleGlass). `car` has the type the body reads (corona.cpp): a cast copy

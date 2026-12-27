@@ -2569,7 +2569,7 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
             q.y = lp.y;
             q.z = lp.z;
             p.v = _mm_sub_ps(p.v, q.v);
-            if (LengthSq(p) > 2500.0f)      // 50 squared; 0x395D58, a constant of C_vt_003AB578.cpp
+            if (LengthSq(p) > 2500.0f)      // 50 squared; 0x395D58, a constant of carstatbars.cpp
                 return 0;
         }
     }

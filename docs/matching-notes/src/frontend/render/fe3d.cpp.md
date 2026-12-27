@@ -108,4 +108,4 @@ DrawGlobeQuads' textured twin: the quad around `where` is split into four quarte
 ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 
 `CGlobeMesh *g_globeMesh = 0;`
-0x004A1D80 (q33x: from C_vt_003AB530.cpp, by its place in the block)
+0x004A1D80 (q33x: from globe.cpp, by its place in the block)

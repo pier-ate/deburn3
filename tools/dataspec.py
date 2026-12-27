@@ -2,7 +2,7 @@
 
 usage: python tools/dataspec.py SPEC [--only NAME ..] [--apply] [--tus F]          dry run prints the definitions
 SPEC: one object per line, `#` comments:
-    0x0039F7E8 src/frontend/widgets/C_vt_003AB4D0.cpp | extern const int g_pickBgIcons[18] | 18i
+    0x0039F7E8 src/frontend/widgets/satnav.cpp | extern const int g_pickBgIcons[18] | 18i
        address, owner file, declaration as it stands in the definition, format of the bytes. The values come from the XBE.
 Formats (a number in front repeats): i int  u hex dword  f float  F float set at start-up (StartValue)  h short  H unsigned short
     b signed char  B unsigned char  ? bool  q CgsID  d double  s text pointer or 0  x a zero byte (padding, checked)  { .. } a nested brace

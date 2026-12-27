@@ -364,7 +364,7 @@ python tools/porttest.py unlock --against both --exe ...                    # bo
 Both run the scene `unlock_gen` (its port script, and its `[scene.xemu]` macro config/porttest/xemu/unlock_gen.keys):
 1. NEW PROFILE, saved (YES, PROFILE 1 on the port; PROFILE 2 in xemu, whose base HDD's PROFILE 1 holds another
    profile). The creation save resets the record (the NEW PROFILE screen calls `CSaveJob::StartSlot(slot, name, 1)`,
-   resetProfile = 1: src/frontend/screens/screens_017.cpp), so the unlock writes come after it.
+   resetProfile = 1: src/frontend/screens/newprofile.cpp), so the unlock writes come after it.
 2. The macro `unlock_pokes` writes the live profile record (g_profile 0x44CB20, SProfileRecord in
    include/game/savegame.h): Burnout points +0x40 (0x44CB60) = 20,000,000; the event levels +0x386 (0x44CEA6, one
    byte per event of the 73: 255 not played, 1-3 bronze-gold) = 3 for events 0-69; the garage carOwned[67] +0x451
@@ -403,7 +403,7 @@ include/game/racers.h). The fields used (addresses for racer 0):
 | the finish counter (g_raceState + 8) | 0x73A18C | read |
 
 **`force_finish`: a finish line everywhere.** ScoreUpdate 0x1935F0 (src/score/score.cpp) checks the lap gate
-(`ScoreGateCheckA` 0x194550) once the split count reaches the lap slots; CrossedGate 0x19A9E0 (score_008.cpp) is a
+(`ScoreGateCheckA` 0x194550) once the split count reaches the lap slots; CrossedGate 0x19A9E0 (scoregate.cpp) is a
 sphere test plus a facing test; ScoreLapEvent 0x194600 advances the lap and, at numLaps, calls
 CRacer::Retire(1) 0x18E050: finished, place = ++finish counter. The macro builds a gate in memory that never runs
 in retail, the CHEATS screen g_screenMgr+0xC0 (0x559450..0x5595A4; its menu flow state C_vt_003AC100 has no
@@ -414,7 +414,7 @@ the finish card "CONGRATULATIONS! You finished 1st", BEST LAP 0:00.03 (a Burning
 points), 0x73B8A0 = 1, 0x73A18C = 1. The AI field is placed by its progress at that moment.
 
 **`eliminated`:** Eliminator ends a lap by removing the field's unique last racer by lap count
-(C_vt_003A9D50::V26 0x24E30, src/gamemodes/gamemodes_007.cpp); racer 0's lap held at -5 makes the player that
+(C_vt_003A9D50::V26 0x24E30, src/gamemodes/crashmode.cpp); racer 0's lap held at -5 makes the player that
 racer when the first AI lap ends (~100 s of game time; RT held): "ELIMINATED! You didn't win a medal", 6th place.
 (force_finish does not end an Eliminator: the lap event fires, but the mode does not retire the player.)
 
@@ -624,7 +624,7 @@ port's `--env B3_STATELOG=6 --env B3_STATELOG_V=1`, compared per race step):
 - The first difference is in the cars' orientation matrices while they settle on the grid (race step 80, the low
   bits of car 1's rotation rows: `--snap-at` of the data range vs the port's `dump`, diffed dword by dword), not in a
   generator or an input. Likely cause (not proven): the game's fast normalise uses the SSE `rsqrtss` estimate
-  (include/core/vec4.h 0xFF030, anglebetween.h, crashprops.cpp, world_004.cpp), whose low bits are the CPU's own:
+  (include/core/vec4.h 0xFF030, anglebetween.h, crashprops.cpp, modellight.cpp), whose low bits are the CPU's own:
   QEMU computes it exactly (1/sqrt), the port gets the host CPU's estimate, and a real Xbox its Pentium III's; the
   port's other float code (another compiler) adds its own last-bit differences. Shots after ~10 s of driving
   therefore cannot match, whatever the timing.
@@ -678,7 +678,7 @@ the intro shots KNOWN. Found with `determinism --env` (new: diagnostics in both 
 - `B3_STATEDUMP=9767` of two runs that differed, diffed past the port-side heap pointers (they differ in every run):
   besides g_playerFlows' pose records, three bytes **CPlayerFlow +0x408 / +0x448 / +0x488 = 0 vs 11**, the dvd device's
   counters and g_frameTimer+8 (the counter's absolute value).
-- The writer: **EnterCrash 0x169390** (src/ai/C_vt_003A94F4.cpp; the flow state C_vt_003A94F4's ENTER, run at every
+- The writer: **EnterCrash 0x169390** (src/race/crashcamerastate.cpp; the flow state C_vt_003A94F4's ENTER, run at every
   race start): `QueryPerformanceCounter`, a CRandom seeded with `~low, low`, `variant = rnd.Int() % 12` into those
   three bytes: the flow cameras' variant. The port's virtual counter (device.cpp, `$B3_VCLOCK`) was the host's real
   counter at its first read plus the vertical blanks, so its low dword differed in every run. On the console it
@@ -687,7 +687,7 @@ the intro shots KNOWN. Found with `determinism --env` (new: diagnostics in both 
 Fixes (test aids only, inert in normal play; pc-port.md "Deterministic race intros"):
 - `B3_FIXEDTIME=1` also starts the virtual counter at 1000 s (device.cpp PortQueryPerformanceCounter), so every
   absolute read of it is the same run to run.
-- `B3_CRASHSEED=<n>` (port/src/ai/C_vt_003A94F4.cpp, a partial override): EnterCrash's read returns n as its low dword.
+- `B3_CRASHSEED=<n>` (port/src/race/crashcamerastate.cpp, a partial override): EnterCrash's read returns n as its low dword.
   porttest sets `B3_CRASHSEED=0` in every virtual-clock run; the original gets the same with a one-time code patch
   (below).
 

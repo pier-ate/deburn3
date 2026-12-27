@@ -383,11 +383,11 @@ constant,,kScreenAsk,kSlaveDataSizeCheck,,id MCSLAVEXDTCK; no screen,sure,2,
 constant,,kScreenCheck,kSlaveSaving,,id MCSLAVSAVING; no screen,sure,2,
 constant,,kScreenWorking,kSlaveLoading,,id MCSLAVLOADNG; no screen,sure,2,
 constant,,kStateRacePause,kEventFinishedStateId,,id MFS_EVTFINSH; no pause,sure,2,
-constant,,kNumVehicleIds,kNumCrashEventIds,0x0039DB90,length of that table,sure,2,"file has a ""do not rename"" block: src/frontend/widgets/C_vt_003AB4D0.cpp"
-constant,,kBoostPolys,kDPadPolys,,PS2 CB3HUDDPad2dObject,sure,2,"file has a ""do not rename"" block: src/hud/hud_003.cpp"
-constant,,kBoostIconSize,kDPadIconSize,0x003FCF30,PS2 CB3HUDDPad2dObject,sure,2,"file has a ""do not rename"" block: src/hud/hud_003.cpp"
-constant,,kBoostUV,kDPadUV,0x0054F680,PS2 CB3HUDDPad2dObject,sure,2,".bss/.data order by name: bucket 654 -> 280; file has a ""do not rename"" block: src/hud/hud_003.cpp"
-constant,,STATE_GAMELIST,STATE_PLAYERLIST,,PS2 UpdateViewPlayers: the list of players,sure,2,"file has a ""do not rename"" block: src/frontend/online/online_004.cpp"
+constant,,kNumVehicleIds,kNumCrashEventIds,0x0039DB90,length of that table,sure,2,"file has a ""do not rename"" block: src/frontend/widgets/satnav.cpp"
+constant,,kBoostPolys,kDPadPolys,,PS2 CB3HUDDPad2dObject,sure,2,"file has a ""do not rename"" block: src/hud/aftertouchicon.cpp"
+constant,,kBoostIconSize,kDPadIconSize,0x003FCF30,PS2 CB3HUDDPad2dObject,sure,2,"file has a ""do not rename"" block: src/hud/aftertouchicon.cpp"
+constant,,kBoostUV,kDPadUV,0x0054F680,PS2 CB3HUDDPad2dObject,sure,2,".bss/.data order by name: bucket 654 -> 280; file has a ""do not rename"" block: src/hud/aftertouchicon.cpp"
+constant,,STATE_GAMELIST,STATE_PLAYERLIST,,PS2 UpdateViewPlayers: the list of players,sure,2,"file has a ""do not rename"" block: src/frontend/online/lobbyroom.cpp"
 member,CRaceState,numHumanRacers,numActiveRacers,,counts all racers still in the race (0x24F10),sure,2,
 member,SFlowState174,m_fromMain,m_fromPause,,true when the pause menu opened it,sure,2,
 member,CB3SatNavComponent,m_isVehicle,m_isCrashJunction,,the map's entry is a crash junction,sure,2,
@@ -823,11 +823,11 @@ constant,,kState_830,kMenuStateOnlineCreateAccount,,id of CB3OnlineCreateAccount
 constant,,kState_928,kMenuStateOnlineOpenLobby,,id of CB3OnlineOpenLobbyState,sure,3,
 constant,,kState_948,kMenuStateServerDisconnect,,id of CB3ServerDisconnectState,sure,3,
 constant,,kState0F,kCameraStateIntro,,id S_PCINTRO,sure,3,
-constant,,kState11,kCameraStateInGame,,id S_PCINGAME,sure,3,"file has a ""do not rename"" block: src/ai/ai_001.cpp"
-constant,,kState14,kCameraStateReplay,,id S_PCREPLAY,sure,3,"file has a ""do not rename"" block: src/ai/ai_001.cpp"
-constant,,kState16,kCameraStateEditor,,id S_PCEDITOR,sure,3,"file has a ""do not rename"" block: src/ai/ai_001.cpp"
-constant,,kState10,kCameraStateRollingStart,,id S_PCROLLINGS,sure,3,"file has a ""do not rename"" block: src/ai/ai_001.cpp"
-constant,,kStateDefault,kCameraStateInactive,,id S_PCINACTIVE,sure,3,"file has a ""do not rename"" block: src/ai/ai_001.cpp"
+constant,,kState11,kCameraStateInGame,,id S_PCINGAME,sure,3,"file has a ""do not rename"" block: src/race/replaycamerastate.cpp"
+constant,,kState14,kCameraStateReplay,,id S_PCREPLAY,sure,3,"file has a ""do not rename"" block: src/race/replaycamerastate.cpp"
+constant,,kState16,kCameraStateEditor,,id S_PCEDITOR,sure,3,"file has a ""do not rename"" block: src/race/replaycamerastate.cpp"
+constant,,kState10,kCameraStateRollingStart,,id S_PCROLLINGS,sure,3,"file has a ""do not rename"" block: src/race/replaycamerastate.cpp"
+constant,,kStateDefault,kCameraStateInactive,,id S_PCINACTIVE,sure,3,"file has a ""do not rename"" block: src/race/replaycamerastate.cpp"
 constant,,kFlowIdNone,kNoStateId,,id FSM_NOSTATE_,sure,3,
 constant,,kFlowIdD,kCameraStateCrashMode,,id S_PCCRASHMOD,sure,3,
 constant,,kFlowIdE,kCameraStateCrash,,id S_PCCRASH,sure,3,

@@ -16,7 +16,7 @@ extern CTextBank *g_textBank;  // 0x004D532C
 #endif
 
 // Relocate a text bank loaded as one block (+0x08 string count, +0x0C offsets made into pointers)
-// and store it in *out. 0x00020930 (data=EAX, out=ECX; src/app/C_vt_003A939C.cpp), called by the
+// and store it in *out. 0x00020930 (data=EAX, out=ECX; src/app/splitscreenstage.cpp), called by the
 // game object for g_textBank and the bank after it (0x1609C, 0x160AD).
 bool LoadTextBank(CTextBank *data, CTextBank **out);
 

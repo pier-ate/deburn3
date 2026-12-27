@@ -8,14 +8,14 @@
 
 struct CPlayerFlow;
 
-// Plays the camera request it is entered with (src/ai/C_vt_003A9044.cpp).
+// Plays the camera request it is entered with (src/race/requestcamerastate.cpp).
 class C_vt_003A9044 : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168CF0
 };
 
-// src/race/C_vt_003A94F8.cpp
+// src/race/keytrackstate.cpp
 class C_vt_003A94F8 : public CState
 {
 public:
@@ -25,14 +25,14 @@ public:
 };
 
 // The racing state. Its notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState;
-// src/race/C_vt_003A9510.cpp).
+// src/race/racingstate.cpp).
 class C_vt_003A9510 : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x167F50
 };
 
-// Picks another racer to watch every few seconds (src/ai/C_vt_003A964C.cpp).
+// Picks another racer to watch every few seconds (src/race/watchotherstate.cpp).
 class C_vt_003A964C : public CState
 {
 public:
@@ -44,7 +44,7 @@ public:
     float m_wait;                       // +0x1C time until the next pick
 };
 
-// Keeps the replay camera moving (src/ai/ai_001.cpp).
+// Keeps the replay camera moving (src/race/replaycamerastate.cpp).
 class C_vt_003A9C3C : public CState
 {
 public:
@@ -53,7 +53,7 @@ public:
     static void Begin(CPlayerFlow *flow);   // 0x168B80 (flow=EAX)
 };
 
-// Remembers which state comes next and goes there when notified with 0x17 (src/ai/C_vt_003A9D4C.cpp).
+// Remembers which state comes next and goes there when notified with 0x17 (src/race/waitcamerastate.cpp).
 class C_vt_003A9D4C : public CState
 {
 public:
@@ -62,7 +62,7 @@ public:
     CgsID m_next;                       // +0x18
 };
 
-// Remembers the state to return to and answers a few notifications (src/race/C_vt_003AA0D8.cpp).
+// Remembers the state to return to and answers a few notifications (src/race/returnstate.cpp).
 class C_vt_003AA0D8 : public CState
 {
 public:
@@ -71,7 +71,7 @@ public:
     CgsID m_prevId;                     // +0x18
 };
 
-// Watches the player's own racer (src/ai/C_vt_003AA0DC.cpp).
+// Watches the player's own racer (src/race/watchownstate.cpp).
 class C_vt_003AA0DC : public CState
 {
 public:

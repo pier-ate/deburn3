@@ -1,4 +1,4 @@
-// Distance widget (vtable 0x3AB314), src/hud/hud_004.cpp. One static instance at 0x3FE410.
+// Distance widget (vtable 0x3AB314), src/hud/escapedistance.cpp. One static instance at 0x3FE410.
 // Shows the distance still to go for the leading active racer, in miles or kilometres.
 #ifndef HUD_DISTANCEWIDGET_H
 #define HUD_DISTANCEWIDGET_H

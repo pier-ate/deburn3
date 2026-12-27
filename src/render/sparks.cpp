@@ -277,7 +277,7 @@ static __forceinline unsigned int PackScrapeColour(float a, float r, float g, fl
 }
 
 // HAND-ASM: the same a + (b - a) * t as core/vec4.h's Lerp, with the reference parameters named in the asm (as in the
-// LerpDirect of math_001 and game_010). DrawScrapes needs this form.
+// LerpDirect of math/intersection and hud/stylisedtext2d). DrawScrapes needs this form.
 static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 {
 #if defined(_M_IX86)

@@ -1,4 +1,4 @@
-// Hard-disk (utility/title drive) file device, src/cg1/fs/fs_001.cpp.
+// Hard-disk (utility/title drive) file device, src/cg1/fs/hddfile.cpp.
 // Synchronous Win32 file I/O behind the same virtual file interface as the DVD
 // streaming device in filedevice.cpp (vtable 0x3AAD58, files 0x160 bytes, I/O thread 0x1B3CA0).
 //

@@ -3,7 +3,7 @@
 #include "app/feloadtask.h"
 #include "cg1/audioengine.h"
 #include "world/worldstream.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 static void (*volatile g_fp289)();
 CFeStreamBuffer *g_memHookOwner;        // 0x004A1ED8

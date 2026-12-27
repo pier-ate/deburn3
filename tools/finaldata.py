@@ -349,7 +349,7 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=(), inside
         hit = named.get(r[0])
         r.append("")
         if not (hit and hit[1] > hit[2]) and r[2] == "global" and started.get(r[0], r[3]) != r[3]:
-            # (q24x) two files can have a constant of one name each (krBoardTop in C_vt_003ABEA4.cpp and screens_030.cpp), and a name's address is
+            # (q24x) two files can have a constant of one name each (krBoardTop in lapboard.cpp and groupboard.cpp), and a name's address is
             # that of one of them: the file's own start-up function goes before the name
             if r[3] is not None:
                 r[7] = f"declared 0x{r[3]:08X}, the file's start-up function says otherwise"

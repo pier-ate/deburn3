@@ -15,14 +15,14 @@ TUs of the list were done; the rest are listed as not attempted.
 |---|---|---|
 | `eatrax` (new) | 2/5 | `0x2DE40` InitEATraxSprite, `0x2EA40` CB3EATraxDisplay::Update match. `0x2DF00` DrawEATrax, `0x2E7A0` DrawFontText, `0x2EB50` CB3EATraxDisplay::Render NONMATCHING (see below) |
 | `sparks` (new) | 8/10 | scrape trails ("fxscrape"), a copy of skids. `0x44FE0` Reset and `0x450E0` CScrape::AddPoint NONMATCHING. `0x453F0` DrawScrapes (0x4C5 bytes) not attempted (driver stand-in) |
-| `render_016` (new) | 1/1 | `0x42B00` CGlowPool::Add. `0x42BC0` (draw, 0x460 bytes) not attempted |
+| `render/glowsprites` (new) | 1/1 | `0x42B00` CGlowPool::Add. `0x42BC0` (draw, 0x460 bytes) not attempted |
 | `skids` (wave 2) | 7/10 (was 6) | `0x3B180` CSkidMgr::Update now matches (rule 2 below) |
-| `render_023`, `render_010`, `graphicsmgr`, `render_009`, `render_007`, `C_vt_003AB368` | — | not attempted (session limit) |
+| `render/zoomblur`, `render_010`, `graphicsmgr`, `render/trackmesh`, `render_007`, `C_vt_003AB368` | — | not attempted (session limit) |
 | wave-2 large functions `0x32020`, `0x32580`, `0x38200`, `0x3C390`, `0x44170` | — | not attempted |
 
-Files: `src/render/{eatrax,sparks,render_016}.cpp`, `include/render/{eatrax,sparks,glowpool}.h`,
-`harness/render/{eatrax,sparks,render_016}.*.cpp`, and a shared `harness/render/twod.standins.cpp`
-(the 2D library's Draw2DRects/PackColour/Flush2D stand-ins, copied from render_026's driver, plus
+Files: `src/render/{eatrax,sparks,glowsprites}.cpp`, `include/render/{eatrax,sparks,glowpool}.h`,
+`harness/render/{eatrax,sparks,glowsprites}.*.cpp`, and a shared `harness/render/twod.standins.cpp`
+(the 2D library's Draw2DRects/PackColour/Flush2D stand-ins, copied from render/hudbar's driver, plus
 the 2D scratch arrays `g_2dCorners`/`g_2dUVs`).
 
 ### NONMATCHING details
@@ -69,7 +69,7 @@ the 2D scratch arrays `g_2dCorners`/`g_2dUVs`).
    helper fixed the `lea` scheduling of the scrape free list in the constructor 0x44BF0.
 8. **`0x35BF1C` (64.0f) is just the pooled `__real@42800000`** literal shared with d3d8ltcg.lib,
    not a D3D variable: 0x2DE40 (sprite height) and 0x42B00 use it as a plain `64.0f`. wave1's
-   `g_d3dMaxPointSize` name for it is probably wrong (render_020 still declares it).
+   `g_d3dMaxPointSize` name for it is probably wrong (render/sparkpool still declares it).
 
 ## Proposed `config/symbols.csv` rows
 
@@ -97,7 +97,7 @@ the 2D scratch arrays `g_2dCorners`/`g_2dUVs`).
 0x000453F0,DrawScrapes,func,"count=edx list,type=stack",likely,disasm,
 0x0054F1A0,g_scrapeTypes,data,"CScrapeType[1] (0x40)",likely,disasm,
 0x00460768,g_scrapeRandom,data,CRandom,likely,disasm,
-0x00042B00,CGlowPool::Add,func,"this=ecx pos=edx 4 stack ret 0x10",matched,src/render/render_016.cpp,
+0x00042B00,CGlowPool::Add,func,"this=ecx pos=edx 4 stack ret 0x10",matched,src/render/glowsprites.cpp,
 0x00042BC0,DrawGlowPool,func,"cdecl (pool, texture)",likely,disasm,
 ```
 
@@ -137,18 +137,18 @@ unchanged, no build errors).
 
 | TU | Matched | Notes |
 |---|---|---|
-| `render_023` (new) | 1/1 | `0x45EE0` SetScreenBlurStates. `0x461C0` (0x130D) and `0x474D0` (0xBBF), the two full-screen blur passes, not attempted |
+| `render/zoomblur` (new) | 1/1 | `0x45EE0` SetScreenBlurStates. `0x461C0` (0x130D) and `0x474D0` (0xBBF), the two full-screen blur passes, not attempted |
 | `graphicsmgr` (new) | 3/3 | `0x3D4A0` GetFormatBitsPerPixel, `0x3D620` CreateSurface, `0x3D500` CreateTiledSurface. `0x3C8A0` Construct, `0x3CA90`, `0x3D690` OpenRenderWare, `0x3D890` not attempted |
-| `render_007` (new) | 7/11 | trail/streak render states `0x35D00` `0x35EA0` `0x35F40` `0x36070`, `0x36220` CPlayerFlow::TestFlag, `0x363C0` CTrailPool::Clear, `0x36450` CTrail::Init. NONMATCHING: `0x340E0` (Lerp copy), `0x35C00`, `0x36250`, `0x365D0`. Not attempted: `0x34130`, `0x35740`, `0x35A80`, `0x367C0`, `0x380D0` |
-| `render_009` (new) | 1/2 | `0x38C60` CLightVolume::SetBox. `0x3A740` Setup NONMATCHING. The rest (`0x38D10`, `0x39140`, `0x393C0`, `0x39D60`, `0x39F60`, `0x3A3C0`) not attempted |
+| `render/streaks` (new) | 7/11 | trail/streak render states `0x35D00` `0x35EA0` `0x35F40` `0x36070`, `0x36220` CPlayerFlow::TestFlag, `0x363C0` CTrailPool::Clear, `0x36450` CTrail::Init. NONMATCHING: `0x340E0` (Lerp copy), `0x35C00`, `0x36250`, `0x365D0`. Not attempted: `0x34130`, `0x35740`, `0x35A80`, `0x367C0`, `0x380D0` |
+| `render/trackmesh` (new) | 1/2 | `0x38C60` CLightVolume::SetBox. `0x3A740` Setup NONMATCHING. The rest (`0x38D10`, `0x39140`, `0x393C0`, `0x39D60`, `0x39F60`, `0x3A3C0`) not attempted |
 | `C_vt_003AB368` (new) | 4/10 | `0x48680` SinCosVec, `0x486E0` SinCosVec2, `0x4BF10` CBoostFlames::Reset, `0x4D830` CB3HUDBoostBar::UpdateTransition. NONMATCHING: `0x487A0`, `0x48800`, `0x4B1C0`, `0x4D800`, `0x4D8B0`, `0x4D940`. 17 more not attempted |
 | `render_010` | — | not attempted (both functions are heavy on D3D vertex-shader constants) |
 | large `0x32020`, `0x32580`, `0x38200`, `0x3C390`, `0x44170`, DrawScrapes `0x453F0`, DrawGlowPool `0x42BC0` | — | not attempted |
 | near-misses | — | sparks `0x44FE0`: three CRandom::Int spellings (`>>` on int, `(short)` of the unsigned shift, separate statements) give the same 25-line diff, so the scheduling of the zero stores is the problem, not the random step. The eatrax near-misses were not retried |
 
-Files: `src/render/{render_023,graphicsmgr,render_007,render_009,C_vt_003AB368}.cpp`; new headers
+Files: `src/render/{zoomblur,graphicsmgr,render_007,trackmesh,C_vt_003AB368}.cpp`; new headers
 `include/render/{trails,lightvolume,boostwidget}.h`; fields added to `include/render/graphicsmgr.h`;
-drivers and stand-ins `harness/render/{render_023,graphicsmgr,render_007,render_009,C_vt_003AB368}.*.cpp`
+drivers and stand-ins `harness/render/{zoomblur,graphicsmgr,render_007,trackmesh,C_vt_003AB368}.*.cpp`
 (`graphicsmgr.xg.cpp` holds XPhysicalAlloc, the xgraphics header encoder 0x360A7F and an inline
 XGSetSurfaceHeader). `harness/render/d3d.standins.cpp` gained the device tile array (+0x1AC0), the
 Z-tag allocator (+0x1C28), `D3D_FreeTileTags` (0x3568C5, index in EBX), `D3D_SetTileNoWait`
@@ -224,14 +224,14 @@ W3E `run.sh`/`fn.py`/`mkvar.py`, plus `rs.py`, which names D3DRS values from the
 
 ### Split corrections
 
-- `render_007` (0x340E0-0x38200) holds several things:
+- `render/streaks` (0x340E0-0x38200) holds several things:
   - the Lerp copy;
   - light-streak ribbons (0x34130, 0x35740, 0x35A80, 0x35C00-0x36070);
   - `CPlayerFlow::TestFlag` (0x36220). It is called only from 0x45E6C and the race-flow code
     (0x168416-0x17A042), so its home file is unknown;
   - particle trails (0x36250-0x367C0);
   - the trail-memory sizing loop 0x380D0.
-- `render_009` and `render_010` share one object, the projected-light volume at 0x549E50
+- `render/trackmesh` and `render_010` share one object, the projected-light volume at 0x549E50
   (`include/render/lightvolume.h`). They may be one file.
 - `C_vt_003AB368` starts with three maths helpers (0x48680, 0x486E0, CRandom::Float 0x48760) and
   0x487A0 (a 2D-library pool helper), then the boost-bar widget. The widget code
@@ -253,46 +253,46 @@ W3E `run.sh`/`fn.py`/`mkvar.py`, plus `rs.py`, which names D3DRS values from the
 - `include/score/boostbar.h` already has a `CBoostFlame` with an unrelated layout. The widget's
   particle type is named `CBoostFlameParticle` in `render/boostwidget.h` to avoid the clash.
 - `include/render/graphicsmgr.h`: CGraphicsManager +0x470..+0x480 are shader handles (shape-particle
-  VS, two blur PSs, trail VS/PS). render_014 still declares 0x4D65E0 as a separate global,
+  VS, two blur PSs, trail VS/PS). render/shapeparticles still declares 0x4D65E0 as a separate global,
   `g_shapeParticleVS`, at the same address as `m_shapeParticleVS`.
 
 ### Proposed `config/symbols.csv` rows
 
 ```
-0x00045EE0,SetScreenBlurStates,func,cdecl,matched,src/render/render_023.cpp,
+0x00045EE0,SetScreenBlurStates,func,cdecl,matched,src/render/zoomblur.cpp,
 0x000461C0,DrawScreenBlur,func,"params=eax",guess,disasm,"first full-screen blur pass (0x1AE68E)"
 0x000474D0,DrawScreenBlur2,func,"params=edi",guess,disasm,"second blur pass (0x1AE693)"
 0x0003D4A0,GetFormatBitsPerPixel,func,"format=eax",matched,src/render/graphicsmgr.cpp,
 0x0003D500,CreateTiledSurface,func,"tile=eax surface=edi 3 stack",matched,src/render/graphicsmgr.cpp,
 0x0003D620,CreateSurface,func,"surface=edi 3 stack",matched,src/render/graphicsmgr.cpp,
-0x00035C00,CStreak::AddSegment,func,"this=eax pos=edx 9 stack ret 0x24",guess,src/render/render_007.cpp,NONMATCHING
-0x00035D00,SetTrailBlend,func,"style=eax",matched,src/render/render_007.cpp,
-0x00035EA0,ResetTrailBlend,func,"style=eax",matched,src/render/render_007.cpp,
-0x00035F40,BeginTrails,func,cdecl,matched,src/render/render_007.cpp,
-0x00036070,EndTrails,func,,matched,src/render/render_007.cpp,
-0x00036220,CPlayerFlow::TestFlag,func,"this=esi bit=ecx",matched,src/render/render_007.cpp,
-0x00036250,CTrailPool::Init,func,"this=stack big=al def=ecx ret 4",guess,src/render/render_007.cpp,NONMATCHING
-0x000363C0,CTrailPool::Clear,func,"this=stack ret 4",matched,src/render/render_007.cpp,
-0x00036450,CTrail::Init,func,"this=esi type=eax",matched,src/render/render_007.cpp,
-0x000365D0,CTrail::AddPoint,func,"this=stack big=al height=xmm5 3 stack ret 0x10",guess,src/render/render_007.cpp,NONMATCHING
-0x00038C60,CLightVolume::SetBox,func,"this=eax box=ecx",matched,src/render/render_009.cpp,
+0x00035C00,CStreak::AddSegment,func,"this=eax pos=edx 9 stack ret 0x24",guess,src/render/streaks.cpp,NONMATCHING
+0x00035D00,SetTrailBlend,func,"style=eax",matched,src/render/streaks.cpp,
+0x00035EA0,ResetTrailBlend,func,"style=eax",matched,src/render/streaks.cpp,
+0x00035F40,BeginTrails,func,cdecl,matched,src/render/streaks.cpp,
+0x00036070,EndTrails,func,,matched,src/render/streaks.cpp,
+0x00036220,CPlayerFlow::TestFlag,func,"this=esi bit=ecx",matched,src/render/streaks.cpp,
+0x00036250,CTrailPool::Init,func,"this=stack big=al def=ecx ret 4",guess,src/render/streaks.cpp,NONMATCHING
+0x000363C0,CTrailPool::Clear,func,"this=stack ret 4",matched,src/render/streaks.cpp,
+0x00036450,CTrail::Init,func,"this=esi type=eax",matched,src/render/streaks.cpp,
+0x000365D0,CTrail::AddPoint,func,"this=stack big=al height=xmm5 3 stack ret 0x10",guess,src/render/streaks.cpp,NONMATCHING
+0x00038C60,CLightVolume::SetBox,func,"this=eax box=ecx",matched,src/render/trackmesh.cpp,
 0x000393C0,CLightVolume::SetType,func,"this=eax type=esi",likely,disasm,
-0x0003A740,CLightVolume::Setup,func,"this=edi vb=eax mode=ecx rotate=bl 5 stack ret 0x14",guess,src/render/render_009.cpp,NONMATCHING
-0x00048680,SinCosVec,func,"ret=eax angle=stack",matched,src/render/C_vt_003AB368.cpp,
-0x000486E0,SinCosVec2,func,"ret=eax a,b=stack",matched,src/render/C_vt_003AB368.cpp,
-0x000487A0,CHudView::MoveSprite,func,"this=stack spr=eax to=ecx from=edx ret 4",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
-0x00048800,CBoostSprite::InitFlame,func,"this=stack pos=edx pivot=ecx ret 0xc",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x0003A740,CLightVolume::Setup,func,"this=edi vb=eax mode=ecx rotate=bl 5 stack ret 0x14",guess,src/render/trackmesh.cpp,NONMATCHING
+0x00048680,SinCosVec,func,"ret=eax angle=stack",matched,src/render/hudboostbar.cpp,
+0x000486E0,SinCosVec2,func,"ret=eax a,b=stack",matched,src/render/hudboostbar.cpp,
+0x000487A0,CHudView::MoveSprite,func,"this=stack spr=eax to=ecx from=edx ret 4",guess,src/render/hudboostbar.cpp,NONMATCHING
+0x00048800,CBoostSprite::InitFlame,func,"this=stack pos=edx pivot=ecx ret 0xc",guess,src/render/hudboostbar.cpp,NONMATCHING
 0x0004AE40,DrawBoostFlames,func,cdecl,likely,disasm,"sprite draw callback"
-0x0004B1C0,CBoostSprite::InitGlow,func,"this=eax pos=edx pivot=ecx flames=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x0004B1C0,CBoostSprite::InitGlow,func,"this=eax pos=edx pivot=ecx flames=esi",guess,src/render/hudboostbar.cpp,NONMATCHING
 0x0004B4D0,DrawBoostGlow,func,cdecl,likely,disasm,"sprite draw callback"
-0x0004BF10,CBoostFlames::Reset,func,"this=eax",matched,src/render/C_vt_003AB368.cpp,
-0x0004BFC0,CB3HUDBoostBar::Init,func,,likely,disasm,"12 callers in hud_009"
+0x0004BF10,CBoostFlames::Reset,func,"this=eax",matched,src/render/hudboostbar.cpp,
+0x0004BFC0,CB3HUDBoostBar::Init,func,,likely,disasm,"12 callers in hud/hudmanager"
 0x0004C390,CB3HUDBoostBar::Animate,func,"this=esi dt=stack ret 4",likely,disasm,
 0x0004D310,CB3HUDBoostBar::MessagesUpdate,func,"this=eax dt=stack ret 4",likely,disasm,
-0x0004D800,CB3HUDBoostBar::Update,func,thiscall,guess,src/render/C_vt_003AB368.cpp,NONMATCHING
-0x0004D830,CB3HUDBoostBar::UpdateTransition,func,thiscall,matched,src/render/C_vt_003AB368.cpp,
-0x0004D8B0,CB3HUDBoostBar::AttachToPartner,func,"this=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
-0x0004D940,CB3HUDBoostBar::AttachToSelf,func,"this=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x0004D800,CB3HUDBoostBar::Update,func,thiscall,guess,src/render/hudboostbar.cpp,NONMATCHING
+0x0004D830,CB3HUDBoostBar::UpdateTransition,func,thiscall,matched,src/render/hudboostbar.cpp,
+0x0004D8B0,CB3HUDBoostBar::AttachToPartner,func,"this=esi",guess,src/render/hudboostbar.cpp,NONMATCHING
+0x0004D940,CB3HUDBoostBar::AttachToSelf,func,"this=esi",guess,src/render/hudboostbar.cpp,NONMATCHING
 0x003568C5,D3D_FreeTileTags,func,"index=ebx 2 stack ret 8",likely,disasm,"d3d8ltcg.lib internal (name descriptive)"
 0x0034E0E0,D3D_SetTileNoWait,func,"index=eax tile=ecx",likely,disasm,"d3d8ltcg.lib internal"
 0x00360A7F,XGEncodeResourceHeader,func,"cube=al height=ecx 8 stack ret 0x20",likely,disasm,"xgraphics/d3d lib internal (name descriptive)"

@@ -4,7 +4,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
-#include <math.h>   // the XDK's xtl.h reaches it through the D3D headers (render_004 uses cosf without including it)
+#include <math.h>   // the XDK's xtl.h reaches it through the D3D headers (render/skydome uses cosf without including it)
 
 // Windows SDK macros that collide with game identifiers (they do not exist on the Xbox).
 #undef GetFreeSpace   // winbase.h Win16 leftover; CAvoidance::GetFreeSpace (include/ai/aiavoidance.h)

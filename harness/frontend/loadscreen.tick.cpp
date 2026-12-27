@@ -28,7 +28,7 @@ void *volatile g_tickEscape[] = { &g_graphicsManager.m_displayWidth, &g_graphics
 
 static void (*volatile g_tickClob)();
 static volatile int g_tickSink;
-// esc356: 0x17750 this=EDX, a leaf: the real body (as C_vt_003AB4B8.drv.cpp).
+// esc356: 0x17750 this=EDX, a leaf: the real body (as controllerremoved.drv.cpp).
 bool CInput::ActivePadsConnected()
 {
     for (char i = 0; i < kNumPlayers; i++) {

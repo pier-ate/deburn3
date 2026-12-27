@@ -40,7 +40,7 @@ extern "C" __declspec(dllexport) __declspec(noinline) void HarnessDebrisScale(CV
 #pragma inline_depth()
 
 // 0x00125CF0 CCarView::Func_125CF0 (this=ESI, flag on the stack, ret 4, leaf): the real body, a copy of
-// src/traffic/C_vt_003B1188.cpp's. Caller 0x12335B in 0x123000.
+// src/traffic/carbody.cpp's. Caller 0x12335B in 0x123000.
 bool CCarView::Func_125CF0(bool flag)
 {
     char tmp2;
@@ -107,7 +107,7 @@ bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *p
     return g_pcrCalleeInt != 0;
 }
 
-// w48b: the part-damage callees of 0x123FD0's landing block (physics_002.cpp has the real bodies; the game's conventions
+// w48b: the part-damage callees of 0x123FD0's landing block (partdamage.cpp has the real bodies; the game's conventions
 // are what matter to the caller's register allocation).
 // 0x12C670: this=EAX, a on the stack, ret 4, aligned.
 void CPartDyn::Func_12C670(float a)
@@ -120,7 +120,7 @@ void CPartDyn::Func_12C670(float a)
 // 0x12E450: this=ESI, returns AL, not aligned.
 // c1x: the real body, over a read-only stand-in of its one callee 0x129770 (the game's writes nothing outside its frame either). The
 // old opaque body made 0x123FD0 reload after the call: 332 with it, 475 with the real one and 479 in the whole-program link, the same
-// instructions but one. Including all of physics_002.cpp gives 475 too, but costs 0x109EA0, 0x11A330 and 0x11A490 their MATCH.
+// instructions but one. Including all of partdamage.cpp gives 475 too, but costs 0x109EA0, 0x11A330 and 0x11A490 their MATCH.
 __declspec(noinline) bool CPartDyn::Func_129770()
 {
     CLOB_EDX();                         // m43x: the real one writes EDX, so 0x12E450 keeps `this` in ESI (0x123FD0 82 -> 31)
@@ -156,7 +156,7 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
     g_pcrCalleeClob();
     g_pcrS += (int)this + v;
 }
-// 0x12F8E0: type=EAX, this=ECX, aligned. m2v: the real body (src/physics/physics_002.cpp); it keeps ECX, so 0x123FD0 does not
+// 0x12F8E0: type=EAX, this=ECX, aligned. m2v: the real body (src/physics/partdamage.cpp); it keeps ECX, so 0x123FD0 does not
 // load `this` again for its second call (345 -> 338). The slot table is a stand-in for 0x003EBFAC.
 extern "C" __declspec(selectany) int g_partSlots12F8E0[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 bool CPartDyn::Func_12F8E0(int type)

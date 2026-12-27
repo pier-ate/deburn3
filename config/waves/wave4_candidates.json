@@ -13,13 +13,13 @@
    "n_funcs": 0
   },
   {
-   "tu": "src/cg1/online/C_vt_003AC6F8.cpp",
+   "tu": "src/cg1/online/lobbyclient.cpp",
    "level": 1,
    "code_bytes": 16373,
    "n_funcs": 97
   },
   {
-   "tu": "src/cg1/online/online_001.cpp",
+   "tu": "src/cg1/online/netpeers.cpp",
    "level": 1,
    "code_bytes": 8674,
    "n_funcs": 44
@@ -31,31 +31,31 @@
    "n_funcs": 80
   },
   {
-   "tu": "src/cg1/render2d/render2d_001.cpp",
+   "tu": "src/cg1/math/spherequery.cpp",
    "level": 4,
    "code_bytes": 3708,
    "n_funcs": 4
   },
   {
-   "tu": "src/cg1/render2d/render2d_005.cpp",
+   "tu": "src/cg1/render2d/sprites.cpp",
    "level": 6,
    "code_bytes": 18146,
    "n_funcs": 51
   },
   {
-   "tu": "src/cg1/render2d/render2d_006.cpp",
+   "tu": "src/cg1/render2d/batch2d.cpp",
    "level": 6,
    "code_bytes": 11689,
    "n_funcs": 35
   },
   {
-   "tu": "src/cg1/render2d/render2d_004.cpp",
+   "tu": "src/cg1/render2d/uilist.cpp",
    "level": 8,
    "code_bytes": 2791,
    "n_funcs": 9
   },
   {
-   "tu": "src/cg1/math/math_001.cpp",
+   "tu": "src/cg1/math/intersection.cpp",
    "level": 11,
    "code_bytes": 12594,
    "n_funcs": 27
@@ -63,43 +63,43 @@
  ],
  "game_world_net": [
   {
-   "tu": "src/camera/camera_008.cpp",
+   "tu": "src/audio/enginedspupdate.cpp",
    "level": 1,
    "code_bytes": 227,
    "n_funcs": 1
   },
   {
-   "tu": "src/camera/camera_007.cpp",
+   "tu": "src/audio/engineemitter.cpp",
    "level": 4,
    "code_bytes": 476,
    "n_funcs": 1
   },
   {
-   "tu": "src/net/net_001.cpp",
+   "tu": "src/frontend/render/metersprite.cpp",
    "level": 4,
    "code_bytes": 658,
    "n_funcs": 2
   },
   {
-   "tu": "src/world/world_002.cpp",
+   "tu": "src/world/firesparks.cpp",
    "level": 4,
    "code_bytes": 446,
    "n_funcs": 1
   },
   {
-   "tu": "src/world/world_004.cpp",
+   "tu": "src/world/modellight.cpp",
    "level": 4,
    "code_bytes": 833,
    "n_funcs": 1
   },
   {
-   "tu": "src/world/world_008.cpp",
+   "tu": "src/world/trafficjunction.cpp",
    "level": 4,
    "code_bytes": 3441,
    "n_funcs": 7
   },
   {
-   "tu": "src/world/world_009.cpp",
+   "tu": "src/world/trafficaxle.cpp",
    "level": 4,
    "code_bytes": 975,
    "n_funcs": 3
@@ -117,13 +117,13 @@
    "n_funcs": 2
   },
   {
-   "tu": "src/camera/C_vt_003A9384.cpp",
+   "tu": "src/camera/placedcamera.cpp",
    "level": 6,
    "code_bytes": 580,
    "n_funcs": 2
   },
   {
-   "tu": "src/online/C_vt_003ABE64.cpp",
+   "tu": "src/online/uploadresults.cpp",
    "level": 9,
    "code_bytes": 239,
    "n_funcs": 1
@@ -135,7 +135,7 @@
    "n_funcs": 3
   },
   {
-   "tu": "src/game/game_010.cpp",
+   "tu": "src/hud/stylisedtext2d.cpp",
    "level": 11,
    "code_bytes": 15919,
    "n_funcs": 9
@@ -147,31 +147,31 @@
    "n_funcs": 24
   },
   {
-   "tu": "src/world/world_001.cpp",
+   "tu": "src/world/vehiclefire.cpp",
    "level": 11,
    "code_bytes": 4641,
    "n_funcs": 3
   },
   {
-   "tu": "src/online/online_002.cpp",
+   "tu": "src/online/trackrankings.cpp",
    "level": 12,
    "code_bytes": 288,
    "n_funcs": 1
   },
   {
-   "tu": "src/online/online_003.cpp",
+   "tu": "src/online/uploadresultsstart.cpp",
    "level": 12,
    "code_bytes": 434,
    "n_funcs": 1
   },
   {
-   "tu": "src/camera/C_vt_003AA0C4.cpp",
+   "tu": "src/camera/blendcamera.cpp",
    "level": 13,
    "code_bytes": 3042,
    "n_funcs": 7
   },
   {
-   "tu": "src/net/net_014.cpp",
+   "tu": "src/net/sessionslots.cpp",
    "level": 16,
    "code_bytes": 2595,
    "n_funcs": 14
@@ -195,13 +195,13 @@
    "n_funcs": 68
   },
   {
-   "tu": "src/camera/C_vt_003A93BC.cpp",
+   "tu": "src/camera/pathcamera.cpp",
    "level": 26,
    "code_bytes": 1180,
    "n_funcs": 2
   },
   {
-   "tu": "src/camera/C_vt_003A93D0.cpp",
+   "tu": "src/camera/camerarig.cpp",
    "level": 26,
    "code_bytes": 6669,
    "n_funcs": 15
@@ -213,13 +213,13 @@
    "n_funcs": 43
   },
   {
-   "tu": "src/net/C_vt_003AC6E8.cpp",
+   "tu": "src/net/networkplayer.cpp",
    "level": 28,
    "code_bytes": 20897,
    "n_funcs": 60
   },
   {
-   "tu": "src/net/net_013.cpp",
+   "tu": "src/net/snapshothandlers.cpp",
    "level": 28,
    "code_bytes": 1953,
    "n_funcs": 7
@@ -227,25 +227,25 @@
  ],
  "frontend": [
   {
-   "tu": "src/frontend/frontend_001.cpp",
+   "tu": "src/frontend/eventcars.cpp",
    "level": 2,
    "code_bytes": 955,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/render/render_004.cpp",
+   "tu": "src/frontend/render/textsprites.cpp",
    "level": 4,
    "code_bytes": 7321,
    "n_funcs": 6
   },
   {
-   "tu": "src/frontend/render/render_005.cpp",
+   "tu": "src/frontend/render/flarevertices.cpp",
    "level": 4,
    "code_bytes": 2706,
    "n_funcs": 4
   },
   {
-   "tu": "src/frontend/render/render_006.cpp",
+   "tu": "src/frontend/render/lensflare.cpp",
    "level": 4,
    "code_bytes": 571,
    "n_funcs": 1
@@ -257,7 +257,7 @@
    "n_funcs": 0
   },
   {
-   "tu": "src/frontend/widgets/widgets_001.cpp",
+   "tu": "src/frontend/widgets/gradientbar.cpp",
    "level": 4,
    "code_bytes": 1214,
    "n_funcs": 2
@@ -275,37 +275,37 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/widgets/widgets_009.cpp",
+   "tu": "src/frontend/widgets/table.cpp",
    "level": 6,
    "code_bytes": 707,
    "n_funcs": 4
   },
   {
-   "tu": "src/frontend/render/render_003.cpp",
+   "tu": "src/frontend/render/menutext.cpp",
    "level": 7,
    "code_bytes": 1201,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB568.cpp",
+   "tu": "src/frontend/widgets/trackselector.cpp",
    "level": 7,
    "code_bytes": 1244,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB578.cpp",
+   "tu": "src/frontend/widgets/carstatbars.cpp",
    "level": 7,
    "code_bytes": 3980,
    "n_funcs": 8
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB5C8.cpp",
+   "tu": "src/frontend/widgets/medalprogress.cpp",
    "level": 7,
    "code_bytes": 3693,
    "n_funcs": 7
   },
   {
-   "tu": "src/frontend/widgets/widgets_011.cpp",
+   "tu": "src/frontend/widgets/tip.cpp",
    "level": 7,
    "code_bytes": 1728,
    "n_funcs": 2
@@ -317,67 +317,67 @@
    "n_funcs": 8
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB488.cpp",
+   "tu": "src/frontend/widgets/crashtally.cpp",
    "level": 8,
    "code_bytes": 1522,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB4B8.cpp",
+   "tu": "src/frontend/widgets/controllerremoved.cpp",
    "level": 8,
    "code_bytes": 1376,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB518.cpp",
+   "tu": "src/frontend/widgets/credits.cpp",
    "level": 8,
    "code_bytes": 3517,
    "n_funcs": 9
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB588.cpp",
+   "tu": "src/frontend/widgets/scrollvselect.cpp",
    "level": 8,
    "code_bytes": 3484,
    "n_funcs": 6
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB5B8.cpp",
+   "tu": "src/frontend/widgets/connectionanimation.cpp",
    "level": 8,
    "code_bytes": 2675,
    "n_funcs": 4
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB5D0.cpp",
+   "tu": "src/frontend/widgets/prompts.cpp",
    "level": 8,
    "code_bytes": 7761,
    "n_funcs": 13
   },
   {
-   "tu": "src/frontend/widgets/widgets_010.cpp",
+   "tu": "src/frontend/widgets/textpanel.cpp",
    "level": 8,
    "code_bytes": 1087,
    "n_funcs": 6
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB4C8.cpp",
+   "tu": "src/frontend/widgets/voptionsselect.cpp",
    "level": 9,
    "code_bytes": 7585,
    "n_funcs": 13
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB5A0.cpp",
+   "tu": "src/frontend/widgets/promptbox.cpp",
    "level": 9,
    "code_bytes": 5334,
    "n_funcs": 9
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC1B8.cpp",
+   "tu": "src/frontend/flow/carselect.cpp",
    "level": 11,
    "code_bytes": 1753,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABDFC.cpp",
+   "tu": "src/frontend/online/onlinemenu.cpp",
    "level": 11,
    "code_bytes": 704,
    "n_funcs": 2
@@ -395,55 +395,55 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB558.cpp",
+   "tu": "src/frontend/widgets/vselect.cpp",
    "level": 11,
    "code_bytes": 4466,
    "n_funcs": 8
   },
   {
-   "tu": "src/frontend/widgets/widgets_007.cpp",
+   "tu": "src/frontend/widgets/recordlist.cpp",
    "level": 11,
    "code_bytes": 14082,
    "n_funcs": 18
   },
   {
-   "tu": "src/frontend/online/online_001.cpp",
+   "tu": "src/frontend/online/crashrankings.cpp",
    "level": 12,
    "code_bytes": 285,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/online/online_002.cpp",
+   "tu": "src/frontend/online/trackrankings.cpp",
    "level": 12,
    "code_bytes": 682,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/online/online_005.cpp",
+   "tu": "src/frontend/online/rankresults.cpp",
    "level": 12,
    "code_bytes": 827,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABED4.cpp",
+   "tu": "src/frontend/screens/soundtrack.cpp",
    "level": 12,
    "code_bytes": 6349,
    "n_funcs": 14
   },
   {
-   "tu": "src/frontend/screens/screens_001.cpp",
+   "tu": "src/frontend/screens/titledpage.cpp",
    "level": 12,
    "code_bytes": 171,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/screens_002.cpp",
+   "tu": "src/frontend/screens/raceintro.cpp",
    "level": 12,
    "code_bytes": 444,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/screens_004.cpp",
+   "tu": "src/frontend/screens/messagescreen.cpp",
    "level": 12,
    "code_bytes": 516,
    "n_funcs": 1
@@ -455,13 +455,13 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/screens_012.cpp",
+   "tu": "src/frontend/screens/twoplayermodeselect.cpp",
    "level": 12,
    "code_bytes": 390,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/screens_015.cpp",
+   "tu": "src/frontend/screens/filmmenu.cpp",
    "level": 12,
    "code_bytes": 747,
    "n_funcs": 1
@@ -479,67 +479,67 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/screens_023.cpp",
+   "tu": "src/frontend/screens/noticechoice.cpp",
    "level": 12,
    "code_bytes": 327,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC1E0.cpp",
+   "tu": "src/frontend/flow/legal.cpp",
    "level": 13,
    "code_bytes": 520,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC1F4.cpp",
+   "tu": "src/frontend/flow/records.cpp",
    "level": 13,
    "code_bytes": 157,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC1F8.cpp",
+   "tu": "src/frontend/flow/savesearch.cpp",
    "level": 13,
    "code_bytes": 379,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABE04.cpp",
+   "tu": "src/frontend/online/reportplayer.cpp",
    "level": 13,
    "code_bytes": 2115,
    "n_funcs": 6
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABE14.cpp",
+   "tu": "src/frontend/online/messagereply.cpp",
    "level": 13,
    "code_bytes": 3156,
    "n_funcs": 12
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABE34.cpp",
+   "tu": "src/frontend/online/signin.cpp",
    "level": 13,
    "code_bytes": 5701,
    "n_funcs": 17
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABE54.cpp",
+   "tu": "src/frontend/online/creategame.cpp",
    "level": 13,
    "code_bytes": 3564,
    "n_funcs": 11
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABE84.cpp",
+   "tu": "src/frontend/online/rankingchoice.cpp",
    "level": 13,
    "code_bytes": 2648,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABECC.cpp",
+   "tu": "src/frontend/online/gameoptions.cpp",
    "level": 13,
    "code_bytes": 11687,
    "n_funcs": 15
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABF84.cpp",
+   "tu": "src/frontend/online/crashboard.cpp",
    "level": 13,
    "code_bytes": 3250,
    "n_funcs": 6
@@ -551,25 +551,25 @@
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/online/C_vt_003AC0B8.cpp",
+   "tu": "src/frontend/online/gamefilter.cpp",
    "level": 13,
    "code_bytes": 1289,
    "n_funcs": 4
   },
   {
-   "tu": "src/frontend/online/C_vt_003AC0F0.cpp",
+   "tu": "src/frontend/online/playerlist.cpp",
    "level": 13,
    "code_bytes": 10004,
    "n_funcs": 18
   },
   {
-   "tu": "src/frontend/online/online_003.cpp",
+   "tu": "src/frontend/online/uploadresultsstart.cpp",
    "level": 13,
    "code_bytes": 651,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/online/online_004.cpp",
+   "tu": "src/frontend/online/lobbyroom.cpp",
    "level": 13,
    "code_bytes": 9608,
    "n_funcs": 27
@@ -581,13 +581,13 @@
    "n_funcs": 6
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABE9C.cpp",
+   "tu": "src/frontend/screens/extrasmenu.cpp",
    "level": 13,
    "code_bytes": 1030,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABEBC.cpp",
+   "tu": "src/frontend/screens/crashselect.cpp",
    "level": 13,
    "code_bytes": 2640,
    "n_funcs": 4
@@ -599,61 +599,61 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABEE4.cpp",
+   "tu": "src/frontend/screens/drivermenu.cpp",
    "level": 13,
    "code_bytes": 3900,
    "n_funcs": 6
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABF14.cpp",
+   "tu": "src/frontend/screens/titlescreen.cpp",
    "level": 13,
    "code_bytes": 1270,
    "n_funcs": 4
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABF44.cpp",
+   "tu": "src/frontend/screens/progress.cpp",
    "level": 13,
    "code_bytes": 1164,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABF5C.cpp",
+   "tu": "src/frontend/screens/carviewer.cpp",
    "level": 13,
    "code_bytes": 676,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/screens/C_vt_003AC014.cpp",
+   "tu": "src/frontend/screens/loadingscreen.cpp",
    "level": 13,
    "code_bytes": 1237,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/screens/C_vt_003AC03C.cpp",
+   "tu": "src/frontend/screens/collection.cpp",
    "level": 13,
    "code_bytes": 766,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/screens/C_vt_003AC04C.cpp",
+   "tu": "src/frontend/screens/displayoptions.cpp",
    "level": 13,
    "code_bytes": 823,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/screens/C_vt_003AC06C.cpp",
+   "tu": "src/frontend/screens/notice.cpp",
    "level": 13,
    "code_bytes": 1072,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/C_vt_003AC0C8.cpp",
+   "tu": "src/frontend/screens/optionsmenu.cpp",
    "level": 13,
    "code_bytes": 696,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/screens/C_vt_003AC0F8.cpp",
+   "tu": "src/frontend/screens/tracksetup.cpp",
    "level": 13,
    "code_bytes": 4749,
    "n_funcs": 13
@@ -665,7 +665,7 @@
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/screens/screens_011.cpp",
+   "tu": "src/frontend/screens/mainmenu.cpp",
    "level": 13,
    "code_bytes": 780,
    "n_funcs": 1
@@ -683,7 +683,7 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/screens_024.cpp",
+   "tu": "src/frontend/screens/multiplayeroptions.cpp",
    "level": 13,
    "code_bytes": 2492,
    "n_funcs": 7
@@ -695,211 +695,211 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/screens_027.cpp",
+   "tu": "src/frontend/screens/choicescreen.cpp",
    "level": 13,
    "code_bytes": 1633,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/screens/screens_030.cpp",
+   "tu": "src/frontend/screens/groupboard.cpp",
    "level": 13,
    "code_bytes": 3032,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB530.cpp",
+   "tu": "src/frontend/widgets/globe.cpp",
    "level": 13,
    "code_bytes": 8463,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB538.cpp",
+   "tu": "src/frontend/widgets/messagebox.cpp",
    "level": 13,
    "code_bytes": 9087,
    "n_funcs": 13
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AC1B0.cpp",
+   "tu": "src/frontend/flow/connectionfailed.cpp",
    "level": 13,
    "code_bytes": 480,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC130.cpp",
+   "tu": "src/frontend/flow/lobbyroom.cpp",
    "level": 14,
    "code_bytes": 504,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC12C.cpp",
+   "tu": "src/frontend/flow/mainmenu.cpp",
    "level": 15,
    "code_bytes": 628,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC164.cpp",
+   "tu": "src/frontend/flow/onlinemenu.cpp",
    "level": 15,
    "code_bytes": 1183,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC174.cpp",
+   "tu": "src/frontend/flow/options.cpp",
    "level": 15,
    "code_bytes": 503,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC180.cpp",
+   "tu": "src/frontend/flow/findgame.cpp",
    "level": 15,
    "code_bytes": 621,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC1C0.cpp",
+   "tu": "src/frontend/flow/newprofile.cpp",
    "level": 15,
    "code_bytes": 853,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC1F0.cpp",
+   "tu": "src/frontend/flow/singleevent.cpp",
    "level": 15,
    "code_bytes": 735,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABDEC.cpp",
+   "tu": "src/frontend/online/rankingsmenu.cpp",
    "level": 15,
    "code_bytes": 709,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/online/C_vt_003AC094.cpp",
+   "tu": "src/frontend/online/playerstats.cpp",
    "level": 15,
    "code_bytes": 4486,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABE24.cpp",
+   "tu": "src/frontend/screens/yesno.cpp",
    "level": 15,
    "code_bytes": 557,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABF1C.cpp",
+   "tu": "src/frontend/screens/eventsetup.cpp",
    "level": 15,
    "code_bytes": 3288,
    "n_funcs": 8
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC108.cpp",
+   "tu": "src/frontend/flow/rankings.cpp",
    "level": 16,
    "code_bytes": 2276,
    "n_funcs": 10
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC154.cpp",
+   "tu": "src/frontend/flow/newaccount.cpp",
    "level": 16,
    "code_bytes": 1176,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC17C.cpp",
+   "tu": "src/frontend/flow/connect.cpp",
    "level": 16,
    "code_bytes": 600,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC1E8.cpp",
+   "tu": "src/frontend/flow/resulttitle.cpp",
    "level": 16,
    "code_bytes": 265,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC1EC.cpp",
+   "tu": "src/frontend/flow/saveprofile.cpp",
    "level": 16,
    "code_bytes": 863,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC200.cpp",
+   "tu": "src/frontend/flow/loadprofile.cpp",
    "level": 16,
    "code_bytes": 716,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/flow_004.cpp",
+   "tu": "src/frontend/flow/crasheventtitle.cpp",
    "level": 16,
    "code_bytes": 1705,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/flow/flow_005.cpp",
+   "tu": "src/frontend/flow/cheatmenu.cpp",
    "level": 16,
    "code_bytes": 254,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/flow/flow_006.cpp",
+   "tu": "src/frontend/flow/autosaveoff.cpp",
    "level": 16,
    "code_bytes": 308,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/flow/flow_007.cpp",
+   "tu": "src/frontend/flow/yesno.cpp",
    "level": 16,
    "code_bytes": 1982,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABF94.cpp",
+   "tu": "src/frontend/online/friendslist.cpp",
    "level": 16,
    "code_bytes": 15622,
    "n_funcs": 32
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABF9C.cpp",
+   "tu": "src/frontend/online/rankings.cpp",
    "level": 16,
    "code_bytes": 8287,
    "n_funcs": 16
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABFAC.cpp",
+   "tu": "src/frontend/online/nameentry.cpp",
    "level": 16,
    "code_bytes": 4493,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/online/C_vt_003AC08C.cpp",
+   "tu": "src/frontend/online/lobbylist.cpp",
    "level": 16,
    "code_bytes": 2517,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABE4C.cpp",
+   "tu": "src/frontend/screens/autosave.cpp",
    "level": 16,
    "code_bytes": 3632,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABF4C.cpp",
+   "tu": "src/frontend/screens/pointsbreakdown.cpp",
    "level": 16,
    "code_bytes": 419,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABFD4.cpp",
+   "tu": "src/frontend/screens/soundoptions.cpp",
    "level": 16,
    "code_bytes": 1705,
    "n_funcs": 4
   },
   {
-   "tu": "src/frontend/screens/C_vt_003AC0A4.cpp",
+   "tu": "src/frontend/screens/resulttally.cpp",
    "level": 16,
    "code_bytes": 3561,
    "n_funcs": 8
   },
   {
-   "tu": "src/frontend/screens/C_vt_003AC0E8.cpp",
+   "tu": "src/frontend/screens/savesearch.cpp",
    "level": 16,
    "code_bytes": 1004,
    "n_funcs": 4
@@ -911,25 +911,25 @@
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/screens/screens_008.cpp",
+   "tu": "src/frontend/screens/scoreboard.cpp",
    "level": 16,
    "code_bytes": 2189,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/screens/screens_014.cpp",
+   "tu": "src/frontend/screens/twoplayernames.cpp",
    "level": 16,
    "code_bytes": 1799,
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/screens/screens_019.cpp",
+   "tu": "src/frontend/screens/saveprofile.cpp",
    "level": 16,
    "code_bytes": 7038,
    "n_funcs": 19
   },
   {
-   "tu": "src/frontend/screens/screens_021.cpp",
+   "tu": "src/frontend/screens/driverdetails.cpp",
    "level": 16,
    "code_bytes": 4298,
    "n_funcs": 10
@@ -941,43 +941,43 @@
    "n_funcs": 18
   },
   {
-   "tu": "src/frontend/widgets/widgets_002.cpp",
+   "tu": "src/frontend/widgets/crashtallysprites.cpp",
    "level": 16,
    "code_bytes": 10817,
    "n_funcs": 21
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC170.cpp",
+   "tu": "src/frontend/flow/signin.cpp",
    "level": 17,
    "code_bytes": 1554,
    "n_funcs": 11
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC1CC.cpp",
+   "tu": "src/frontend/flow/friends.cpp",
    "level": 17,
    "code_bytes": 828,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/screens_017.cpp",
+   "tu": "src/frontend/screens/newprofile.cpp",
    "level": 17,
    "code_bytes": 5869,
    "n_funcs": 8
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABE74.cpp",
+   "tu": "src/frontend/online/gamebrowser.cpp",
    "level": 18,
    "code_bytes": 7488,
    "n_funcs": 16
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABE7C.cpp",
+   "tu": "src/frontend/online/joingame.cpp",
    "level": 18,
    "code_bytes": 9835,
    "n_funcs": 16
   },
   {
-   "tu": "src/frontend/online/C_vt_003AC0C0.cpp",
+   "tu": "src/frontend/online/terms.cpp",
    "level": 18,
    "code_bytes": 3549,
    "n_funcs": 13
@@ -989,25 +989,25 @@
    "n_funcs": 20
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABF04.cpp",
+   "tu": "src/frontend/screens/boardinput.cpp",
    "level": 18,
    "code_bytes": 7320,
    "n_funcs": 21
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABFB4.cpp",
+   "tu": "src/frontend/screens/records.cpp",
    "level": 18,
    "code_bytes": 1006,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABFEC.cpp",
+   "tu": "src/frontend/screens/moviescreen.cpp",
    "level": 18,
    "code_bytes": 1735,
    "n_funcs": 4
   },
   {
-   "tu": "src/frontend/screens/C_vt_003AC044.cpp",
+   "tu": "src/frontend/screens/carselect.cpp",
    "level": 18,
    "code_bytes": 2792,
    "n_funcs": 6
@@ -1019,19 +1019,19 @@
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB4D0.cpp",
+   "tu": "src/frontend/widgets/satnav.cpp",
    "level": 18,
    "code_bytes": 47716,
    "n_funcs": 47
   },
   {
-   "tu": "src/frontend/widgets/C_vt_003AB500.cpp",
+   "tu": "src/frontend/widgets/postevent.cpp",
    "level": 18,
    "code_bytes": 24799,
    "n_funcs": 61
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC138.cpp",
+   "tu": "src/frontend/flow/extras.cpp",
    "level": 19,
    "code_bytes": 395,
    "n_funcs": 4
@@ -1043,31 +1043,31 @@
    "n_funcs": 44
   },
   {
-   "tu": "src/frontend/flow/flow_003.cpp",
+   "tu": "src/frontend/flow/awards.cpp",
    "level": 20,
    "code_bytes": 7676,
    "n_funcs": 7
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABFA4.cpp",
+   "tu": "src/frontend/online/newsandterms.cpp",
    "level": 20,
    "code_bytes": 2089,
    "n_funcs": 4
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABE6C.cpp",
+   "tu": "src/frontend/screens/resulttitle.cpp",
    "level": 20,
    "code_bytes": 1052,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/screens/C_vt_003AC0D8.cpp",
+   "tu": "src/frontend/screens/worldmap.cpp",
    "level": 20,
    "code_bytes": 3693,
    "n_funcs": 4
   },
   {
-   "tu": "src/frontend/screens/screens_026.cpp",
+   "tu": "src/frontend/screens/posteventpage.cpp",
    "level": 20,
    "code_bytes": 8875,
    "n_funcs": 25
@@ -1079,43 +1079,43 @@
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC150.cpp",
+   "tu": "src/frontend/flow/afterrace.cpp",
    "level": 22,
    "code_bytes": 4599,
    "n_funcs": 16
   },
   {
-   "tu": "src/frontend/flow/flow_014.cpp",
+   "tu": "src/frontend/flow/crashtour.cpp",
    "level": 22,
    "code_bytes": 1038,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/flow/flow_018.cpp",
+   "tu": "src/frontend/flow/twoplayer.cpp",
    "level": 22,
    "code_bytes": 4384,
    "n_funcs": 11
   },
   {
-   "tu": "src/frontend/screens/C_vt_003ABEEC.cpp",
+   "tu": "src/frontend/screens/pausemenu.cpp",
    "level": 24,
    "code_bytes": 4020,
    "n_funcs": 12
   },
   {
-   "tu": "src/frontend/flow/C_vt_003AC148.cpp",
+   "tu": "src/frontend/flow/inevent.cpp",
    "level": 26,
    "code_bytes": 796,
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/flow/flow_019.cpp",
+   "tu": "src/frontend/flow/gamelobby.cpp",
    "level": 28,
    "code_bytes": 3981,
    "n_funcs": 10
   },
   {
-   "tu": "src/frontend/online/C_vt_003ABF34.cpp",
+   "tu": "src/frontend/online/lobbypage.cpp",
    "level": 28,
    "code_bytes": 23919,
    "n_funcs": 48
@@ -1123,13 +1123,13 @@
  ],
  "gameplay": [
   {
-   "tu": "src/track/track_001.cpp",
+   "tu": "src/track/neartrafficdebug.cpp",
    "level": 4,
    "code_bytes": 1269,
    "n_funcs": 1
   },
   {
-   "tu": "src/track/track_002.cpp",
+   "tu": "src/track/roaddebug.cpp",
    "level": 4,
    "code_bytes": 3118,
    "n_funcs": 1
@@ -1147,85 +1147,85 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/score/score_007.cpp",
+   "tu": "src/score/scoreshadow.cpp",
    "level": 11,
    "code_bytes": 1514,
    "n_funcs": 3
   },
   {
-   "tu": "src/ai/C_vt_003A94F4.cpp",
+   "tu": "src/race/crashcamerastate.cpp",
    "level": 13,
    "code_bytes": 1224,
    "n_funcs": 2
   },
   {
-   "tu": "src/ai/ai_003.cpp",
+   "tu": "src/ai/aibehaviour.cpp",
    "level": 16,
    "code_bytes": 4796,
    "n_funcs": 11
   },
   {
-   "tu": "src/ai/ai_005.cpp",
+   "tu": "src/ai/aiarbitrator.cpp",
    "level": 16,
    "code_bytes": 1450,
    "n_funcs": 7
   },
   {
-   "tu": "src/score/score_004.cpp",
+   "tu": "src/score/combo.cpp",
    "level": 16,
    "code_bytes": 318,
    "n_funcs": 2
   },
   {
-   "tu": "src/ai/C_vt_003A9398.cpp",
+   "tu": "src/race/incamerastate.cpp",
    "level": 22,
    "code_bytes": 1749,
    "n_funcs": 2
   },
   {
-   "tu": "src/ai/ai_016.cpp",
+   "tu": "src/ai/aiplanner.cpp",
    "level": 24,
    "code_bytes": 31748,
    "n_funcs": 83
   },
   {
-   "tu": "src/ai/ai_014.cpp",
+   "tu": "src/ai/aiavoidance.cpp",
    "level": 25,
    "code_bytes": 17042,
    "n_funcs": 22
   },
   {
-   "tu": "src/ai/C_vt_003B1204.cpp",
+   "tu": "src/ai/b3aicar.cpp",
    "level": 28,
    "code_bytes": 4273,
    "n_funcs": 13
   },
   {
-   "tu": "src/gamemodes/gamemodes_009.cpp",
+   "tu": "src/gamemodes/onlinecrashtour.cpp",
    "level": 28,
    "code_bytes": 1732,
    "n_funcs": 12
   },
   {
-   "tu": "src/gamemodes/gamemodes_011.cpp",
+   "tu": "src/gamemodes/onlinecrash.cpp",
    "level": 29,
    "code_bytes": 1162,
    "n_funcs": 8
   },
   {
-   "tu": "src/gamemodes/gamemodes_013.cpp",
+   "tu": "src/gamemodes/onlinemode.cpp",
    "level": 29,
    "code_bytes": 13495,
    "n_funcs": 75
   },
   {
-   "tu": "src/traffic/C_vt_003B1188.cpp",
+   "tu": "src/traffic/carbody.cpp",
    "level": 30,
    "code_bytes": 21446,
    "n_funcs": 32
   },
   {
-   "tu": "src/traffic/traffic_001.cpp",
+   "tu": "src/traffic/trafficwreck.cpp",
    "level": 30,
    "code_bytes": 4972,
    "n_funcs": 14
@@ -1237,7 +1237,7 @@
    "n_funcs": 76
   },
   {
-   "tu": "src/gamemodes/gamemodes_007.cpp",
+   "tu": "src/gamemodes/crashmode.cpp",
    "level": 34,
    "code_bytes": 13961,
    "n_funcs": 76
@@ -1245,43 +1245,43 @@
  ],
  "physics_vehicle": [
   {
-   "tu": "src/vehicle/vehicle_007.cpp",
+   "tu": "src/vehicle/trackdebugdraw.cpp",
    "level": 4,
    "code_bytes": 638,
    "n_funcs": 1
   },
   {
-   "tu": "src/vehicle/vehicle_008.cpp",
+   "tu": "src/vehicle/hulldebugdraw.cpp",
    "level": 4,
    "code_bytes": 387,
    "n_funcs": 1
   },
   {
-   "tu": "src/physics/physics_003.cpp",
+   "tu": "src/physics/partdebugdraw.cpp",
    "level": 11,
    "code_bytes": 3964,
    "n_funcs": 4
   },
   {
-   "tu": "src/vehicle/vehicle_009.cpp",
+   "tu": "src/vehicle/modellights.cpp",
    "level": 11,
    "code_bytes": 744,
    "n_funcs": 1
   },
   {
-   "tu": "src/vehicle/vehicle_006.cpp",
+   "tu": "src/vehicle/debugdisplay.cpp",
    "level": 13,
    "code_bytes": 3610,
    "n_funcs": 8
   },
   {
-   "tu": "src/vehicle/vehicle_004.cpp",
+   "tu": "src/vehicle/hullcollision.cpp",
    "level": 16,
    "code_bytes": 6532,
    "n_funcs": 13
   },
   {
-   "tu": "src/vehicle/vehicle_012.cpp",
+   "tu": "src/vehicle/cartags.cpp",
    "level": 16,
    "code_bytes": 5036,
    "n_funcs": 4
@@ -1293,25 +1293,25 @@
    "n_funcs": 56
   },
   {
-   "tu": "src/race/race_003.cpp",
+   "tu": "src/race/playerflow.cpp",
    "level": 22,
    "code_bytes": 4748,
    "n_funcs": 19
   },
   {
-   "tu": "src/vehicle/C_vt_003B1108.cpp",
+   "tu": "src/vehicle/rigidbody.cpp",
    "level": 26,
    "code_bytes": 17058,
    "n_funcs": 35
   },
   {
-   "tu": "src/race/race_001.cpp",
+   "tu": "src/race/crashcamera.cpp",
    "level": 27,
    "code_bytes": 12189,
    "n_funcs": 42
   },
   {
-   "tu": "src/physics/physics_002.cpp",
+   "tu": "src/physics/partdamage.cpp",
    "level": 28,
    "code_bytes": 42208,
    "n_funcs": 60
@@ -1329,7 +1329,7 @@
    "n_funcs": 36
   },
   {
-   "tu": "src/vehicle/vehicle_001.cpp",
+   "tu": "src/vehicle/aicarphysics.cpp",
    "level": 32,
    "code_bytes": 7374,
    "n_funcs": 21
@@ -1341,7 +1341,7 @@
    "n_funcs": 55
   },
   {
-   "tu": "src/vehicle/vehicle_005.cpp",
+   "tu": "src/vehicle/networkcarphysics.cpp",
    "level": 33,
    "code_bytes": 2705,
    "n_funcs": 13
@@ -1361,13 +1361,13 @@
    "n_funcs": 26
   },
   {
-   "tu": "src/audio/audio_015.cpp",
+   "tu": "src/audio/trackaudio.cpp",
    "level": 11,
    "code_bytes": 30316,
    "n_funcs": 50
   },
   {
-   "tu": "src/audio/audio_020.cpp",
+   "tu": "src/audio/musicplayer.cpp",
    "level": 11,
    "code_bytes": 10225,
    "n_funcs": 45
@@ -1379,13 +1379,13 @@
    "n_funcs": 3
   },
   {
-   "tu": "src/audio/audio_014.cpp",
+   "tu": "src/audio/trafficaudio.cpp",
    "level": 16,
    "code_bytes": 32262,
    "n_funcs": 53
   },
   {
-   "tu": "src/audio/C_vt_003AD188.cpp",
+   "tu": "src/audio/sfxplayer.cpp",
    "level": 17,
    "code_bytes": 11552,
    "n_funcs": 51
@@ -1393,19 +1393,19 @@
  ],
  "hud_fx_input_app": [
   {
-   "tu": "src/hud/C_vt_003AB374.cpp",
+   "tu": "src/hud/letterbox.cpp",
    "level": 9,
    "code_bytes": 2046,
    "n_funcs": 4
   },
   {
-   "tu": "src/hud/hud_001.cpp",
+   "tu": "src/hud/crashstyle.cpp",
    "level": 9,
    "code_bytes": 2359,
    "n_funcs": 6
   },
   {
-   "tu": "src/hud/hud_005.cpp",
+   "tu": "src/hud/messagewidget.cpp",
    "level": 9,
    "code_bytes": 529,
    "n_funcs": 2
@@ -1417,25 +1417,25 @@
    "n_funcs": 3
   },
   {
-   "tu": "src/hud/C_vt_003AB32C.cpp",
+   "tu": "src/hud/crashcombo.cpp",
    "level": 11,
    "code_bytes": 3115,
    "n_funcs": 8
   },
   {
-   "tu": "src/hud/hud_008.cpp",
+   "tu": "src/hud/timewidget.cpp",
    "level": 11,
    "code_bytes": 3592,
    "n_funcs": 6
   },
   {
-   "tu": "src/hud/hud_009.cpp",
+   "tu": "src/hud/hudmanager.cpp",
    "level": 13,
    "code_bytes": 4304,
    "n_funcs": 16
   },
   {
-   "tu": "src/hud/hud_012.cpp",
+   "tu": "src/hud/hudscore.cpp",
    "level": 16,
    "code_bytes": 6723,
    "n_funcs": 11
@@ -1447,13 +1447,13 @@
    "n_funcs": 17
   },
   {
-   "tu": "src/fx/fx_001.cpp",
+   "tu": "src/fx/crashrecorder.cpp",
    "level": 17,
    "code_bytes": 6118,
    "n_funcs": 18
   },
   {
-   "tu": "src/app/C_vt_003A939C.cpp",
+   "tu": "src/app/splitscreenstage.cpp",
    "level": 18,
    "code_bytes": 888,
    "n_funcs": 6
@@ -1477,7 +1477,7 @@
    "n_funcs": 39
   },
   {
-   "tu": "src/fx/C_vt_003B122C.cpp",
+   "tu": "src/fx/crashcount.cpp",
    "level": 26,
    "code_bytes": 8019,
    "n_funcs": 21
@@ -1485,7 +1485,7 @@
  ],
  "render": [
   {
-   "tu": "src/render/render_010.cpp",
+   "tu": "src/render/meshinstances.cpp",
    "level": 11,
    "code_bytes": 2065,
    "n_funcs": 2
@@ -1503,7 +1503,7 @@
    "n_funcs": 21
   },
   {
-   "tu": "src/render/render_006.cpp",
+   "tu": "src/render/lensflare.cpp",
    "level": 17,
    "code_bytes": 6003,
    "n_funcs": 9
@@ -1511,7 +1511,7 @@
  ],
  "assets": [
   {
-   "tu": "src/assets/assets_001.cpp",
+   "tu": "src/assets/main.cpp",
    "level": 16,
    "code_bytes": 263,
    "n_funcs": 1

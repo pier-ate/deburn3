@@ -57,9 +57,9 @@ PRELUDE = {"g_game": "g_gameStub", "g_world": "g_worldStub"}
 # the harness stand-ins that used g_game / g_world as their own names before esc233 (the collision check of --dry
 # lists any new one; add it here)
 PRELUDE_FILES = {
-    "harness/cg1/timer/timer.drv.cpp", "harness/core/loadqueue.drv.cpp", "harness/fx/fx_002.drv.cpp",
-    "harness/vehicle/vehicle_011.drv.cpp", "harness/world/pickups.drv.cpp", "harness/world/world_003.drv.cpp",
-    "harness/world/world_006.drv.cpp", "harness/world/world_013.drv.cpp",
+    "harness/cg1/timer/timer.drv.cpp", "harness/core/loadqueue.drv.cpp", "harness/fx/crashtags.drv.cpp",
+    "harness/vehicle/raceresults.drv.cpp", "harness/world/pickups.drv.cpp", "harness/world/gamedatareset.drv.cpp",
+    "harness/world/texanim.drv.cpp", "harness/world/trafficcars.drv.cpp",
 }
 W = r"A-Za-z0-9_"
 PATH_AFTER = re.compile(r"(\*?\.(h|hpp|cpp|c|drv|standins|txt|json|md|inl)\b)")

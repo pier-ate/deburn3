@@ -1,5 +1,5 @@
-// What src/assets/assets_011.cpp needs besides the d80e0 stand-ins (h12w: C_vt_003AB4D0.d80e0.cpp links its real bodies).
-// Included by the drivers of widgets_004 / widgets_005; C_vt_003AB4D0.db4e0.cpp has its own copies.
+// What src/assets/events.cpp needs besides the d80e0 stand-ins (h12w: satnav.d80e0.cpp links its real bodies).
+// Included by the drivers of widgets_004 / widgets_005; satnav.db4e0.cpp has its own copies.
 #pragma once
 struct SProfileRecord;
 extern const signed char g_eventRank[kNumEvents] = { 1, 2 };

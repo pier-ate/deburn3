@@ -12,7 +12,7 @@
 // the wider picture anamorphically (port/gfx/gfx.cpp widens the render targets by aspect / (4/3)).
 //
 // What else reads the shape (checked, pc-port.md): RenderWare's frustum (culling) comes from the view window, so it
-// widens with it; the flare, the speed streaks (render_007), the front end's 3D (fe3d) and the reflections read the
+// widens with it; the flare, the speed streaks (render/streaks), the front end's 3D (fe3d) and the reflections read the
 // same view window. The level of detail does not: the views' +0x90 (g_invViewWidth = 1 / view window x, written after
 // each Update) scales the car LOD switch distances (g_lodSwitchDistances 0x4D61D8: 15 / 30 / 60 m, DrawModel 0x18DE00)
 // and the traffic ones (20 / 80 m, trafficmodels) by 1 / x, so a wider window would switch cars to lower detail k

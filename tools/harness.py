@@ -118,7 +118,7 @@ def pool_stubs():
     """Default definitions of the .rdata pool constants declared in include/core/rdataconst.h, read from the XBE.
 
     A src file that reads `g_k<addr>` is also #included as a callee by other harnesses, which then fail to link
-    unless each defines it (ddcb5, 2026-11-01: game_002.cpp's g_k384A80 broke 29 harnesses). One object per
+    unless each defines it (ddcb5, 2026-11-01: menuinput.cpp's g_k384A80 broke 29 harnesses). One object per
     constant in support.lib, compiled without /GL (so LTCG can't fold the value, as the .nogl.cpp definitions
     do): the linker pulls one in only when a harness leaves the symbol unresolved, so a harness's own
     definition still wins."""
@@ -218,7 +218,7 @@ LINK_FIRST = re.compile(r"^// HARNESS-ORDER: link-first\b", re.M)
 def link_order(cases, objs):
     """(q22x) The objects in link order: those of case files with a `// HARNESS-ORDER: link-first` line in front of the
     rest (in front of the TU). For the source file that stands before the TU in the game's link order: LTCG's tie
-    breaks follow the object order (surfaces.cpp 0x112E70 matches only with vehicle_r370.cpp in front of it)."""
+    breaks follow the object order (surfaces.cpp 0x112E70 matches only with contactimpulse.cpp in front of it)."""
     first = [bool(LINK_FIRST.search(open(c, encoding="utf-8", errors="replace").read())) for c in cases]
     return [o for o, f in zip(objs, first) if f] + [o for o, f in zip(objs, first) if not f]
 
@@ -417,7 +417,7 @@ def compare(orig_ins, new_ins, orig_img, new_img, show, unresolved=None, out_pai
         for c in sorted(set(conflicts))[:8]:
             print(f"         {c}")
     # quiet: a function --only did not ask for. Its diff was printed anyway until 2026-10-16, so every tryfn call
-    # carried the diff of every other differing function in the TU (188 KB for physics_002) into a session's context.
+    # carried the diff of every other differing function in the TU (188 KB for physics/partdamage) into a session's context.
     if show or (not ok and not quiet):
         # the score (as --score and the permuter compute it) only when asked to show: it costs O(n*m) per function
         sc = score(orig_ins, new_ins, orig_img, new_img) if show else None
@@ -747,7 +747,7 @@ def main():
                     conv = convverdict.Checker(orig, orig_starts, dll, mapf)
                     # esc607: every resolved target's (our address -> game address), so a callee that is
                     # another target of this harness pairs by identity even when its name is not unique in
-                    # symbols.csv (flow_018's FlowStepB 0x6B830 vs flow_003's 0x655A0)
+                    # symbols.csv (flow/twoplayer's FlowStepB 0x6B830 vs flow/awards's 0x655A0)
                     for tv_s, tname in targets:
                         tc = [s for s in syms if tname in s]
                         if len(tc) > 1 and tname in syms:

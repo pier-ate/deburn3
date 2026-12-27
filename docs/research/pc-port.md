@@ -61,7 +61,7 @@ D3D called directly, top: `SetPalette` 54 callers, `SetVertexShaderConstant4/1` 
 `SetViewport`, shader creation, visibility tests, `SetTileNoWait`, `SetScreenSpaceOffset`, `SetRenderTargetFast`.
 On top of those, the game expands d3d8 inlines (it is LTCG with `d3d8ltcg.lib`): 36 D3D data objects are read
 directly (`g_pD3DDevice` 28 functions, `D3D__DirtyFlags` 11, push-buffer state), and `src/` writes raw NV2A methods
-through `D3DDevice_BeginPush` (`render_020.cpp`), immediate-mode `SetVertexData*` / `Begin` / `End`.
+through `D3DDevice_BeginPush` (`sparkpool.cpp`), immediate-mode `SetVertexData*` / `Begin` / `End`.
 
 ### Assets
 
@@ -92,7 +92,7 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   without copying the file: rename the original with a function-like macro around the include
   (`#define F(a, b) F_Xbox(a, b)`), declare the real name first with a parenthesised declarator (`void (F)(..);`, not
   a macro call) so address-takes like `draw = F` keep it, then define `void (F)(..)` after `#undef F`. First user:
-  port/src/frontend/widgets/widgets_002.cpp (DrawTallySprite 0xB6F90's text buffer: the game's own `UTF16 buf[4]`
+  port/src/frontend/widgets/crashtallysprites.cpp (DrawTallySprite 0xB6F90's text buffer: the game's own `UTF16 buf[4]`
   holds the tally points 5000/10000/20000, an overrun into the `and esp,-16` frame's padding on the Xbox and a /GS
   abort at Crash mode's damage tally on the PC). Side effect: the TU's file-scope statics with addresses
   (s_rowDuration) are port-side copies with the XBE's bytes (portdatacheck SAME) instead of references.
@@ -250,7 +250,7 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   with no trap, after reading `D:\Data\Global.txd` then `D:\Data\GlobalUs.bin`. Which screen it sits on is not known
   yet (boot state g_game+0x2E1F8 / +0x2E1E8). 308 function traps, 1 data trap.
 - **Matched-source issues it found** (for the matching project, not fixed in the port): two objects are both named
-  `g_boostCfgPath` (include/audio/vehicleaudiomgr.h at 0x3EC080 = the Misc.cfg path, src/audio/audio_014.cpp at
+  `g_boostCfgPath` (include/audio/vehicleaudiomgr.h at 0x3EC080 = the Misc.cfg path, src/audio/trafficaudio.cpp at
   0x3EC284 = the Boost.cfg path); the vtable-0x3A9AEC class has two src names (`C_vt_003A9AEC` declares the virtuals,
   `CChildGroup` has the bodies; `port/gamegaps/childgroup_alias.cpp` forwards them).
 - RenderWare facts: the driver keeps the projection matrix at 0x3C0A90 and the current camera at 0x759280; the
@@ -581,7 +581,7 @@ facts are in xbox-platform.md "DirectSound mix levels and the DSP effects image"
   speakers at +6 dB (B0 = +-1.0 halved; the send for the LFE is an exact unity filter), effects 1 / 2 are
   Criterion's engine filters, 16 the I3DL2 reverb (reading FX send 0), 17 the crosstalk canceller, the rest rate
   converters / splitters for the headset voices.
-- **The engine DSP filter voices** (CEngineDsp, src/audio/audio_019.cpp; UpdateEngineDsp 0x159240 from the engine
+- **The engine DSP filter voices** (CEngineDsp, src/audio/dspfilter.cpp; UpdateEngineDsp 0x159240 from the engine
   curves, kind 1): the player's 16 engine channel layers send to DS bins 0x11 / 0x12 (path bins RW 14 / 15, traced:
   `path voice .. 14->17` / `15->18`) at a level from the engine curves; effect 1 / 2 filters the send (in a race:
   fc >= 7.6 kHz (omega saturates), Q 1, gain A 0..0.08, gain B 1.0, input gain 4, drive ~2: a dry copy with a
@@ -940,17 +940,17 @@ with the first draw after BeginVisibilityTest (after that draw's uploads, which 
 EndVisibilityTest or when rendering ends, and its count is read back when the frame slot comes round again (2 frames
 later). GetVisibilityTestResult returns D3DERR_TESTINCOMPLETE until then (the flare's own fallback) and on the
 headless backend. In a race run the flare's tests come back with real counts (frames 7500-9200: 0, 11, 21, 22, 75,
-155, 406 samples), so the flare fades with its visible fraction (render_006.cpp, a 10-entry ring). *(Agent 43: the
+155, 406 samples), so the flare fades with its visible fraction (lensflare.cpp, a 10-entry ring). *(Agent 43: the
 counts are now divided by the internal resolution's scale, and the ring follows the presented frames with FRAME RATE;
 "Sun flare flicker when boosting" at the end.)*
 
 **White 0x100 panels** (coordinator report: the pause menu's Quit confirmation and the on-screen keyboard drew as
-solid white rounded panels): the DrawFePanelEx draft 0xFAE00 (src/net/net_004.cpp, built with B3_FINAL_DRAFTS) kept
+solid white rounded panels): the DrawFePanelEx draft 0xFAE00 (src/frontend/render/panelexsprite.cpp, built with B3_FINAL_DRAFTS) kept
 the sprite colour as the fill for panel flag 0x100, and SetupPanelEx sets that colour to g_feWhite. The game
 (0xFB107-0xFB126: `test ch,1; je 0xFB12B` falls through to the `fill = lo` store) fills 0x80 panels with
 g_feListColour and 0x100 panels with `lo` = g_fePanelColourB (0x5579B0, (0.133, 0.165, 0.208, 1) at run time) times
-the sprite colour, i.e. the dark prompt colour. The wide message box uses 0x11B (C_vt_003AB538.cpp), the keyboard
-0x11F (C_vt_003AB5A8.cpp). Fixed in src/net/net_004.cpp itself (the coordinator, 2026-11-24; harness score
+the sprite colour, i.e. the dark prompt colour. The wide message box uses 0x11B (messagebox.cpp), the keyboard
+0x11F (onscreenkeyboard.cpp). Fixed in src/frontend/render/panelexsprite.cpp itself (the coordinator, 2026-11-24; harness score
 unchanged; agent 8's whole-file port override was removed). Found with `$B3_SKIPTEX` (drop draws by stage-0 texture
 Data), `$B3_TRACETEX` (caller chain of draws with a texture) and `$B3_DUMPTEX` (a texture's level 0 as stored,
 tex_<data>.bin). Checked: out_quit7/shot_13500.png (dark box) vs out_quit/shot_13500.png (white), out_kb/shot_3000.png
@@ -963,7 +963,7 @@ TEXTURETRANSFORMFLAGS; `$B3_SPRITETEST`, `$B3_SPRITESHOT`, `$B3_SPRITEDEBUG` (ab
 shader is reported.
 
 **Still open:**
-- ~~The sky's vertical boundary~~ (agent 11: a BuildEffectDome draft bug in src/render/render_004.cpp, below in
+- ~~The sky's vertical boundary~~ (agent 11: a BuildEffectDome draft bug in src/render/skydome.cpp, below in
   "Visual survey").
 - Scripted runs: with movies decoded at their real length the title came at about frame 4300 and agent 6's B3_INPUT
   sequence missed the race (and the first race plays the "Rules of the Road" tutorial movies, which A does not skip);
@@ -979,7 +979,7 @@ build/agent_port11/out_<tag>/ (sheet.png contact sheets). Reference: the xemu sm
 build/smoke/*/shots/*.jpg are full-size (1296x999), unlike the 64x48 goldens.
 
 **The sky (fixed by a src/ draft fix, not by port code).** The plateaus were not a sampling problem: the dome's
-vertex data was wrong. BuildEffectDome 0x32020 (src/render/render_004.cpp, NONMATCHING) writes pass 1's second
+vertex data was wrong. BuildEffectDome 0x32020 (src/render/skydome.cpp, NONMATCHING) writes pass 1's second
 texture set through `pu[1]` / `pv[1]`, where `pu` / `pv` point at the vertex's `u` / `v` (offsets 0x10 / 0x14), so it
 stores `u * 2` into `v` and `1 - yy * 1.1764705` into `u2`; `v2` stays 0. The game stores them at `[y + 0x14]` /
 `[y + 0x18]` (0x32249 / 0x32255, eax = the y pointer) = offsets 0x18 / 0x1C = `u2` / `v2`, i.e. `pu[2]` / `pv[2]`.
@@ -989,7 +989,7 @@ u2 = 0.1176 where v2 belongs, and the main view's sky colour did not change with
 spans g_domeHiA..g_domeHiB = 0.766..1.016 (0x4D7058 / 0x4D9154; 0x4D9154 is inside g_domeRings, the last vertex's v,
 as in the game), i.e. the last band of the 64x32 gradient target (rows 24.5-32, PrepareView's tail band) wrapping into
 row 0. Verified with a temporary port/src override (removed again; a copy is build/agent_port11/override/
-render_004.fixed.cpp): clouds and a vertical gradient as in xemu's race shots (before out_base/shot_15500.png, after
+skydome.fixed.cpp): clouds and a vertical gradient as in xemu's race shots (before out_base/shot_15500.png, after
 out_skyfix/shot_15495.png and shot_11000.png; also Far East / Europe / split screen).
 
 **Sparks in a real crash.** Seen in Single Event Crash (out_crashmode/shot_12000.png: spark streaks, point-sprite
@@ -1037,7 +1037,7 @@ Time crash cameras with letterbox bars and tumbling cars: out_crash2, out_boost.
   our Silver Lake runs do not; may be time of day), the boost exhaust flame (xemu: blue flames at the exhausts; our
   boost runs crashed before a shot).
 - Crash (audio, for the audio agent): a Europe race crashed at about frame 15000 in CVoice::SetParams (cg1/audio/
-  audioengine.cpp, reading 0x36 through a null voice) <- CAmbientLoop::UpdateVoices (audio/audio_014.cpp) <-
+  audioengine.cpp, reading 0x36 through a null voice) <- CAmbientLoop::UpdateVoices (audio/trafficaudio.cpp) <-
   CAmbientLoop::Update <- CAudioGame1A90::Func_145F60 (out_eu3/err.log); the Far East and US runs did not hit it.
 
 **Frame rates** (unpaced, Vulkan, i7-13700K + RX 9060 XT; the "frame N" progress line now ends with the host fps since
@@ -1137,7 +1137,7 @@ says `(widescreen only)` otherwise, and the draws are untouched). Enum `PortHudL
 by 3/4 about x = 320, i.e. the game's 640-wide layout becomes an unstretched 4:3 area in the middle of the 16:9
 picture. Which draws (per draw, then per primitive):
 - the target is the 640x480 back buffer, and the draw is screen space: the 2D library's vertex program (handle
-  `g_2dVSHandle` 0x4A1B94, render2d_006.cpp Present2D; screen x = v0.x + c[191].x, read from the vertex copy and the
+  `g_2dVSHandle` 0x4A1B94, batch2d.cpp Present2D; screen x = v0.x + c[191].x, read from the vertex copy and the
   constant) or XYZRHW fixed-function vertices. Every other program fails this: CompositeView's scene quad (vs 0x33,
   the scene target on stage 0), the bloom pass (vs 0x444), the world;
 - the vertices are copied and each **primitive** is placed on its own: quads by 4, triangle lists by 6 (a rectangle) or
@@ -1200,13 +1200,13 @@ ACHIEVED" award screen. Crash Nav crash junctions (fresh HDD): `B3_POKE=3900-440
 `2400:start,2700:a,3000:a,3300:a,3600:up,3700:a,4100:a,4500:a,4900:left,5300:a` (Silver Lake, Trailer Trash).
 
 src/ fixes (all behaviour, from the disassembly; tuscore before/after, 0 lost):
-- **C_vt_003AB520::Select 0xEAA10** (widgets_007.cpp, 109 -> 103): SetupPanelEx 0xFAD30 takes anchor = ESI, pivot =
+- **C_vt_003AB520::Select 0xEAA10** (recordlist.cpp, 109 -> 103): SetupPanelEx 0xFAD30 takes anchor = ESI, pivot =
   EDX, size = ECX; the draft passed the list panel's size (308, 232 / the m_108 height) as its anchor, so the frame's
   top sat at y = 232 (the third row). Now anchor (selected bar's right end, 120.95), size as the game.
 - **C_vt_003AB520::Setup 0xE9DA0** (263 -> 217): the tab labels are allocated on layer `m_layer + 1` (`inc eax` before
   each second Alloc, 0xE9F79 ..); the draft used `m_layer`, so the half-transparent tab bars were drawn over the labels:
   every tab text came out at half brightness (selected (107,117,129) instead of (228,240,255) in xemu).
-- **CB3SatNavComponent::Func_DB4E0 0xDB4E0** (C_vt_003AB4D0.cpp, 872 -> 843): FeSetPulseRect 0xD7E00 (anchor = EDX,
+- **CB3SatNavComponent::Func_DB4E0 0xDB4E0** (satnav.cpp, 872 -> 843): FeSetPulseRect 0xD7E00 (anchor = EDX,
   size = ECX) and CFeFlashSprite::Init 0xD7610 (anchor = EDI, pivot = ESI, size = ECX) had anchor and size crossed at
   all six call sites of the function (0xDB762, 0xDBDA0, 0xDBDF9, 0xDC0B9, 0xDC2FF, 0xDC3AB): the event markers on the
   Crash Nav map (the orange crash-junction sign, the start flag) were drawn map-point-sized (300-500 px) over the top
@@ -1270,12 +1270,12 @@ What reads the views' shape, and how it fares:
   BuildFrustumPlanes 0x1AF280 only for the cube-map faces and the reflection (callers 0x3FC28, 0x400CC) and the replay
   camera's shot choice (0x166311 .. 0x166E53, ratio from its context +0x74): none is the main view.
 - The level of detail does NOT follow the picture: the views' +0x90 (g_invViewWidth 0x4D6290 / g_invViewWidth2 0x4D6330
-  = 1 / view-window x, written after each Update by worldtime.cpp, boottask.cpp, C_vt_003A939C.cpp, carstats.cpp)
+  = 1 / view-window x, written after each Update by worldtime.cpp, boottask.cpp, splitscreenstage.cpp, carstats.cpp)
   multiplies g_lodSwitchDistances 0x4D61D8 (15 / 30 / 60 m, DrawModel 0x18DE00's car LOD) and 0x4D61E4 / E8 (20 / 80
   m, the traffic models). A wider window would drop cars to lower detail k times nearer although they cover the same
   pixels. Fill multiplies the five distances by k (they are written as constants by gameobj.cpp's race set-up and
   InitBlurEffects' SetBlurTimes; the per-frame pass recognises them). On's own 1 / 1.2 stays as the console has it.
-- Projections through the view window: the sun flare, the speed streaks (render_007, cam->viewWindowX / Y), the
+- Projections through the view window: the sun flare, the speed streaks (render/streaks, cam->viewWindowX / Y), the
   front end's 3D (fe3d, g_currentView->m_viewWindow), the texture projection (TexProjection from m_invWindow, the
   reflections): consistent by construction.
 - The boost blur (ComputeBoostFx 0x179C90) scales its x extent by 1 / scale and its y by ratio / scale x 0.75: in
@@ -1340,7 +1340,7 @@ C_vt_003A9170::Func_26C20 0x26C20 when the session's mode answers slot 36 (+0x90
 task's OnQuit, g_menuFlow -> 0x94413EA3518C496C (the Continue / Retry menu), g_752D80/81 cleared. **The src draft has
 `case 65:`**, so the result fell into the default and the mode stayed in state 4 for ever (watched: mode
 0x4D4C9C = g_multiRules3 (vtable 0x3A9170) +0x40 = 4, g_752D80/81 = 1, g_menuFlow current 0x5671A0, no screen). The
-fix (one character): src/frontend/flow/C_vt_003AC148.cpp `case 65:` -> `case 64:`. The harness calls 0x674A0 a MATCH
+fix (one character): src/frontend/flow/inevent.cpp `case 65:` -> `case 64:`. The harness calls 0x674A0 a MATCH
 because the switch's index table is data after the function, which the diff does not compare. Verified with a
 temporary port/src override (removed again; copy in build/agent_port14/override/): Crash -> totals -> Continue /
 Retry menu -> autosave -> Crash $ totals -> Single Event (out_cr5); Retry restarts the crash event (out_crretry).
@@ -1391,9 +1391,9 @@ adds the series points from it. So `B3_POKE=<race start>-<after results>:73B8A0:
 of the range) makes the player win whatever place the race gives it; nothing else changes (the AI finish order and the
 HUD's live position stay). Other pokes used: g_eventUnlocked **0x44D01F** (73 bytes, include/assets/events.h; 49 = every
 event up to the Far East) opens the Crash Nav events and regions in the live tables, g_carUnlocked **0x44CFC8** (67
-bytes, profile_001.cpp) the cars, the profile's Burnout points total **0x44CB60** (g_profile 0x44CB20 + 0x40,
+bytes, profile.cpp) the cars, the profile's Burnout points total **0x44CB60** (g_profile 0x44CB20 + 0x40,
 AddClamped 0x1B6F0; `B3_POKE32=3700:44CB60:26AC` = 9,900) to cross the 10,000-points car award, and the profile's
-event levels **0x44CEA6 + event** (+0x386, SSelectView in profile_001.cpp; 255 = not played, 1-3 bronze-gold) to
+event levels **0x44CEA6 + event** (+0x386, SSelectView in profile.cpp; 255 = not played, 1-3 bronze-gold) to
 make the next ApplyProfile unlock events (the "N new events unlocked" banner). Live-table pokes (0x44D01F, 0x44CFC8)
 are overwritten by the next ApplyProfile; poke them after the profile is loaded (frame 3700 in the scripts below).
 build/agent_port15/events.py lists the 73 events (id, kind, rank, profile byte addresses).
@@ -1430,16 +1430,16 @@ build/agent_port15/events.py lists the 73 events (id, kind, rank, profile byte a
   PortMultiByteToWideChar (xapi.cpp), which terminate a counted conversion when the buffer has room (the Xbox
   evidently behaves that way: the game works there).
 - **The title bar of every menu was missing** (the band, its two lines, the blue arc, the right-hand caption and the
-  medal / arrow icons). src/frontend/widgets/C_vt_003AB490.cpp defines its 12 layout floats (`float g_fe_570730;` ..
+  medal / arrow icons). src/frontend/widgets/heading.cpp defines its 12 layout floats (`float g_fe_570730;` ..
   0x5707C0) without address comments, so tools/portbuild.py's addressed-globals transform left them as zero
   port-side variables while the XBE's storage at 0x570704.. (filled by the replayed .CRT$XCU initialisers) went
   unread: CFeTitleSprite::SetupFull 0xC7F10 built the backdrop with size (0, 0) (watched: sprite 0x4652C0 size 0,
   invSize inf). portbuild now also takes the address from an identifier that spells it (`g_fe_570730`,
-  `NAME_ADDR_RE`; 18 definitions: these 12, C_vt_003AB4A0.cpp's 5 (0x571268..), g_4A52B2). build/agent_port15/
+  `NAME_ADDR_RE`; 18 definitions: these 12, bottompanel.cpp's 5 (0x571268..), g_4A52B2). build/agent_port15/
   dupscan.py + dupdefs.py list every src-object data symbol whose name symbols.csv (or the name) places in the Xbox
   data range: 132 left, all with initialisers equal to the game's (statics with constants) except those the TU
   initialises itself (s_signStyle, g_scrapeTypes, g_feGlyphUv) and RW's own file statics.
-- **The selection bar was invisible in every menu**: DrawFeBar 0xFB900 (src/net/net_005.cpp) reads the UV table
+- **The selection bar was invisible in every menu**: DrawFeBar 0xFB900 (src/frontend/render/barsprite.cpp) reads the UV table
   `g_feBarUV` (0x57284C..0x572874, filled at start-up), declared with the address on the comment line above the
   extern, so tools/portdata.py gave it a zero stand-in and every bar sampled texel (0, 0). port/gamegaps/
   data_alias.cpp declares `extern float g_feBarUV[12];  // 0x0057284C`, which portdata turns into an absolute
@@ -1483,7 +1483,7 @@ lists the object's other names, absolute or (`port:`) other port-side copies: a 
 **First run (b3port15):** 529 rows: 19 DIFFERS, 1 UNKNOWN (g_trafficLights, a dummy `this`), 24 DYNINIT, 5
 PORTVAL, 1 FILLED, 226 SAME, 33 BSS, 220 LOCAL, 14 split. No zero stand-in with an initialised game object was left
 (agent 15's title bar / selection bar fixes had taken the two of them), but:
-- **g_bfSignStyle** (DrawBoostGlow 0x4B4D0, src/render/C_vt_003AB368.cpp) is **s_signStyle[0]** (src/hud/hudsigns.cpp,
+- **g_bfSignStyle** (DrawBoostGlow 0x4B4D0, src/render/hudboostbar.cpp) is **s_signStyle[0]** (src/hud/hudsigns.cpp,
   static, 0x54F510; the game reads 0x54F510..0x54F52C at 0x4B4DC..0x4B5AD). Not an initialised-data bug: the object
   is .bss, the HUD fills it at run time, but the port had two copies, the HUD writing its static and the pop-ups
   reading a zero stand-in, so the boost pop-ups ("Concrete Kiss! 25") had no text shadow (colour 0, offset 0).
@@ -1512,12 +1512,12 @@ PORTVAL, 1 FILLED, 226 SAME, 33 BSS, 220 LOCAL, 14 split. No zero stand-in with 
 
 **After (b3port16):** 301 rows: 4 DIFFERS? (the comment-above false positives), 1 UNKNOWN, 3 DYNINIT, 5 PORTVAL,
 1 FILLED (g_boostCfgPath, the two-objects-one-name case: filled from 0x3EC080), 92 SAME, 14 BSS, 181 LOCAL; 7
-split (kBarSlide 0x570C8C: a symbols.csv-only static in C_vt_003AB5A0.cpp and a commented one in C_vt_003AB538.cpp,
+split (kBarSlide 0x570C8C: a symbols.csv-only static in promptbox.cpp and a commented one in messagebox.cpp,
 both read-only; kFlowMovieA/B vs kPlayMovieA/B and the port's own RenderWare defaults table: equal constants;
 s_up / s_back: function-local, overlapping only through the gap-based size). Checked: Driver Details crawl (16
 pages), a World Tour race to frame 17150.
 
-**The Trophies rectangle is not a data bug.** It is FeListUpdate 0xEC2E0 (src/frontend/widgets/widgets_007.cpp,
+**The Trophies rectangle is not a data bug.** It is FeListUpdate 0xEC2E0 (src/frontend/widgets/recordlist.cpp,
 NONMATCHING 222): every CFeBarSprite::Setup(anchor, pivot, size, ..) call but index 0's first (vertical) bar passes
 the bar's position as its size and its size as its position (the game's: 0xEC411 / 0xEC50F / 0xEC5AF / 0xEC63B /
 0xEC6B7 / 0xEC733 / 0xEC7C2 / 0xEC888; `[ebp-8]` = position is always the last push). Index 0's right bar became a
@@ -1527,16 +1527,16 @@ score does not see it (crossed stack slots of one frame). Verified with a tempor
 again): the four Trophies rows show the caption and the connector lines (build/agent_port16/tro2_sheet.png), the
 crawl's other pages unchanged. **The fix belongs in src/**: swap `anchor` and `size` in FLU_LEFT_C, FLU_SIDE and the
 index 0 right bar, index 1/2, index 3 (m_108 != 0) and mode 1/2 arms (24 lines; build/agent_port16/override/
-widgets_007.patch, made by build/agent_port16/patch_flu.py); re-score widgets_007 afterwards.
+widgets/recordlist.patch, made by build/agent_port16/patch_flu.py); re-score widgets/recordlist afterwards.
 
-**For the matching project (comments / values):** src/net/net_005.cpp `g_feBarUV` (address on the line above,
-agent 15); src/render/C_vt_003AB368.cpp:1370 `extern float g_bfSignStyle[8];` has no address and is a second name
-for hudsigns.cpp's `s_signStyle[0]` (0x54F510); C_vt_003AB5A0.cpp:263-265 kRowWindow / kRowWindowInv / kHoldInv
+**For the matching project (comments / values):** src/frontend/render/barsprite.cpp `g_feBarUV` (address on the line above,
+agent 15); src/render/hudboostbar.cpp:1370 `extern float g_bfSignStyle[8];` has no address and is a second name
+for hudsigns.cpp's `s_signStyle[0]` (0x54F510); promptbox.cpp:263-265 kRowWindow / kRowWindowInv / kHoldInv
 have no address comments (0x570D04 / 0x570CD4 / 0x570C88) and wrong values (0.1 / ~10 / 2.5); the online text boxes
-above (x = 320, not 0); the comment-above statics (put each object's own address on its line: C_vt_003ABFA4.cpp and
-eatos.cpp s_boxPos, C_vt_003AC0B8.cpp kRowChoices0, hud_003.cpp s_boostVerts, eatos.cpp s_monthIds 0x392D28);
+above (x = 320, not 0); the comment-above statics (put each object's own address on its line: online/newsandterms.cpp and
+eatos.cpp s_boxPos, gamefilter.cpp kRowChoices0, aftertouchicon.cpp s_boostVerts, eatos.cpp s_monthIds 0x392D28);
 symbols.csv `s_helpAnchor` 0x405188 (512, 96) vs the src comment 0x405180 (64, 304), which the XBE confirms;
-symbols.csv `kPanelX` 0x570E28 is C_vt_003AB5A8.cpp's, C_vt_003AB5C8.cpp's is 0x57119C.
+symbols.csv `kPanelX` 0x570E28 is onscreenkeyboard.cpp's, medalprogress.cpp's is 0x57119C.
 
 ### PC settings (agent 17, 2026-11-25): b3port.ini and the PC SETTINGS screen
 
@@ -1630,11 +1630,11 @@ TRAX, text ids 0x97D / 0x183 / 0xAE / 0x184, caption 0x1B1 SETTINGS) under flow 
 +0x3C8, OnMessage 0x696D0), which sends items 0-2 to the options flow state C_vt_003AC174 (+0x400, 0x69460) with
 ENTER argument 0 / 1 / 3 (GAMEPLAY C_vt_003AC04C 0x84E20, AUDIO C_vt_003ABFD4 0x828F0, CONTROLLERS C_vt_003AC0D0
 0x82FC0) and item 3 to state +0x3E0. Hooks:
-- port/src/frontend/screens/C_vt_003AC0C8.cpp: a fifth row, PC SETTINGS. The screen object has room for four
+- port/src/frontend/screens/optionsmenu.cpp: a fifth row, PC SETTINGS. The screen object has room for four
   `CMenuItem`s only (the next screen starts at +0x185C), so the five rows live in a static array
   (`CB3VSelectComponent::Setup` keeps the pointer it is given).
-- port/src/frontend/flow/C_vt_003AC1AC.cpp: row 4 -> `SetState(kState_400, kPcSettingsFlowArg = 5)`.
-- port/src/frontend/flow/C_vt_003AC174.cpp: ENTER with 5 -> `PcSettingsEnter()`; RESULT codes go to
+- port/src/frontend/flow/optionsmenu.cpp: row 4 -> `SetState(kState_400, kPcSettingsFlowArg = 5)`.
+- port/src/frontend/flow/options.cpp: ENTER with 5 -> `PcSettingsEnter()`; RESULT codes go to
   `PcSettingsResult` first (0x70 / 0x71 / 0x72 = a page change, only while the screen is active). The screen leaves
   with code 1 (Confirm and Cancel), which returns to state +0x3C8 as the game's option screens do (no g_options copy).
 - The screen is a port class deriving `CScreen` (slot 0 = the per-frame tick the front end calls through
@@ -1703,9 +1703,9 @@ B back to SETTINGS).
 | Anisotropic filtering 1 / 2 / 4 / 8 / 16 | `anisotropic` | `B3_ANISO` | 16 | port/xd3d/draw.cpp Submit, vk_backend.cpp GetSampler |
 | Sharpening 0-100 % | `sharpening` | `B3_SHARPEN` | 0 | vk_backend.cpp (CAS pass) |
 | Bloom 0-100 % | `bloom` | `B3_BLOOM` | 100 | port/render/postfx.cpp + port/src/render/water.cpp |
-| Motion blur 0-100 % | `motion_blur` | `B3_MOTIONBLUR` | 100 | port/src/render/water.cpp, render_023.cpp |
+| Motion blur 0-100 % | `motion_blur` | `B3_MOTIONBLUR` | 100 | port/src/render/water.cpp, zoomblur.cpp |
 | Vehicle detail 0 / 1 2x / 2 4x | `vehicle_detail` | `B3_VEHICLE_DETAIL` | 0 | port/render/wideviews.cpp |
-| Scenery detail 0 / 1 2x / 2 Far | `scenery_detail` | `B3_SCENERY_DETAIL` | 0 | port/render/postfx.cpp + port/src/render/render_009.cpp |
+| Scenery detail 0 / 1 2x / 2 Far | `scenery_detail` | `B3_SCENERY_DETAIL` | 0 | port/render/postfx.cpp + port/src/render/trackmesh.cpp |
 | Performance overlay | `[video] perf_overlay` | `B3_PERF_OVERLAY` | 0 | port/xd3d/device.cpp (text), vk_backend.cpp (drawn) |
 
 - **Anti-aliasing: why supersampling and FXAA, not MSAA.** The Vulkan backend keeps every image in GENERAL and ends
@@ -1753,7 +1753,7 @@ B back to SETTINGS).
   (strength) * 255; the override (water.cpp) calls the original at 100 %, skips both passes at 0, else scales the
   strength around pass B only, so the visible blend follows the slider linearly. (2) the boost zoom blur: BlurSetup
   0x459C0 fills g_currentView2 + 0x60; DrawScreenBlur2 0x474D0 lays the zoomed copy back with alpha p[8] (+0x20); the
-  render_023.cpp override passes a copy with p[8] scaled (0: skipped). out_noblur/out_13000.png vs out_a16: the edge
+  zoomblur.cpp override passes a copy with p[8] scaled (0: skipped). out_noblur/out_13000.png vs out_a16: the edge
   streaks are gone.
 - **Vehicle detail**: wideviews.cpp's LOD pass now writes g_lodSwitchDistances (gm+0x68: car 15 / 30 / 60 m, traffic
   20 / 80 m) times Fill's factor times 1 / 2 / 4. Log `Widescreen Fill x.. / vehicle detail: .. LOD x4`.
@@ -1761,8 +1761,8 @@ B back to SETTINGS).
   the instanced-scenery type record's +0x64 (switch distance) and +0x68 (draw distance) for CLightVolume::Setup
   0x3A740; DrawInstanceBlock 0x3A840 draws mode 1 (the detailed model of a type that has a far model) within the
   switch distance, mode 2 (the far model) beyond it, nothing beyond the draw distance (lightvolume.h's comment on
-  rangeMode has the two modes the wrong way round; render_010.cpp is right). Setup is renamed by a partial override of
-  render_009.cpp; the real member (postfx.cpp) multiplies nearSq by 4 (High: 2x distance) or sets it to farSq (Far),
+  rangeMode has the two modes the wrong way round; meshinstances.cpp is right). Setup is renamed by a partial override of
+  trackmesh.cpp; the real member (postfx.cpp) multiplies nearSq by 4 (High: 2x distance) or sets it to farSq (Far),
   never beyond farSq, for modes 1 and 2 only. The draw distance is unchanged. Effect in the race: +18 % vertices
   (out_detail vs out_a16, 10800-11100: 44.4 M vs 37.7 M).
 - **Performance overlay**: device.cpp measures, per Swap, the frame interval and WORK = the interval less PaceFrame's
@@ -1906,7 +1906,7 @@ text-and-arrows widget that doubles its frame time while the flag is set).
 blanks, and the port presents an interpolated frame between its Swaps. The original design:)
 `[video] crash_60hz` / `B3_CRASH60`: port/render/interp.cpp's timer hook turns (2, 8) into (1, 4) and device.cpp's
 BlanksPerSwap counts one blank, so those scenes run one step per Swap at 59.94 Hz with `frameDt` 1/60; the flag
-itself stays (the HUD logic keys on it) and port/src/frontend/widgets/C_vt_003AB5C0.cpp makes the widget's doubling
+itself stays (the HUD logic keys on it) and port/src/frontend/widgets/loadingstrip.cpp makes the widget's doubling
 read `PortWidget30Hz` (the flag and not CRASH CAMERAS). Physics is per step, so identical: off vs 60 Hz over the
 same race (cmp.ps1 s4), every car's position identical in all 102 common samples, the same step count at every
 sample (frames 13613 vs 13946 at t 62: 333 more Swaps over the three crashes); the camera differs for 5 s after the
@@ -1972,14 +1972,14 @@ m/s x 2.2369363 = g_k38994C) do not depend on it. The display sites: CB3HUDSpeed
 0x5051A), StepBarWidget 0x57040 (distance left, 0x57910), Func_58F80 0x58F80 (score list distance),
 GetScoreMessageText 0x17A720 (feet x 3.28084 or metres), FormatDistance 0x640B0 (0x640B4), FormatDistanceText
 0x81800. `[gameplay] units` / `B3_UNITS` = 1 (PC SETTINGS > GAMEPLAY > UNITS: Original / Metric): port/hud/units.cpp's
-`PortUnitsLanguage` answers 2 for English, and partial overrides of the seven TUs (port/src/hud/hud_004.cpp,
-hud_012.cpp, hud_013.cpp, hud_014.cpp, port/src/score/score_003.cpp, port/src/frontend/flow/flow_001.cpp,
-port/src/frontend/screens/screens_021.cpp) read g_language through it (`#define g_language (PortUnitsLanguage())`,
+`PortUnitsLanguage` answers 2 for English, and partial overrides of the seven TUs (port/src/hud/escapedistance.cpp,
+hudscore.cpp, scorelist.cpp, speedo.cpp, port/src/score/score_003.cpp, port/src/frontend/flow/formattext.cpp,
+port/src/frontend/screens/driverdetails.cpp) read g_language through it (`#define g_language (PortUnitsLanguage())`,
 which also turns the headers' `extern int g_language;` into a declaration of the function). Language 2 takes the
-same arms as English apart from the units (no space before the unit, '$' first in FormatMoney, which flow_001 also
+same arms as English apart from the units (no space before the unit, '$' first in FormatMoney, which flow/formattext also
 holds). Checked: the race speedometer reads "191 kph" (out_units_f/shot_12500.png; the default run "118 mph"; the
 text bank's KM/H string is "kph"). The speedometer picks its unit text at Init; since agent 30 ("PC SETTINGS in the
-pause menu") hud_014.cpp's override re-sets it when the setting changes, so a change made in the pause menu shows at
+pause menu") speedo.cpp's override re-sets it when the setting changes, so a change made in the pause menu shows at
 once; the distance readouts change at once. Not checked on screen: the escape distance (Road Rage), the score list and
 the goal lists' distances, the score messages with a distance (all through the same test).
 
@@ -2217,7 +2217,7 @@ Runs: build/agent_port30/ (run.ps1 = agent 28's runner with `-exe deburn30.exe`)
 p1_sheet.png .. p4_sheet.png, menu_sheet.png.
 
 **The pause menu.** Start in a race enters the menu-flow state C_vt_003AC118 (g_menuFlow+0x90, OnMessage 0x6B5B0 in
-src/frontend/flow/flow_014.cpp), whose ENTER calls `g_screenMgr.m_s0054.Activate(false, instant)`: screen
+src/frontend/flow/crashtour.cpp), whose ENTER calls `g_screenMgr.m_s0054.Activate(false, instant)`: screen
 C_vt_003ABEEC (g_screenMgr+0x54), Activate 0x85F70. For a race (a = false) it lists RESUME (text 0x468), RESTART
 (0x474, unless the mode's slot 38 says it cannot), RESTART EVENT (0x2720, a series past its first stage), AUDIO (0x60C),
 CONTROLLERS (0x2B8) and QUIT (0x47C / 0x480 / 0x470 by session), with an action per row at +0x44 (0 resume, 1 / 2 the
@@ -2230,14 +2230,14 @@ the race (state +0x30). The same screen object with a = true is the online lobby
 seven rows (+0x08, 8 bytes each) and seven actions; the race menu has six at most.
 
 **Hooks** (port code only, src/ untouched):
-- port/src/frontend/screens/C_vt_003ABEEC.cpp, a partial override: `#define Activate Activate_Xbox` around the
+- port/src/frontend/screens/pausemenu.cpp, a partial override: `#define Activate Activate_Xbox` around the
   original TU (nothing else in it calls an Activate), plus `PortPauseActivateXbox`. The real
   `C_vt_003ABEEC::Activate` is port/frontend/pausemenu.cpp's: it runs the original (with the cursor parked at 0 so the
   original's list never holds a cursor beyond its own rows), then for a = false moves QUIT down one and puts PC
   SETTINGS (`PcSettingsMenuLabel`) in its place with **action 3, AUDIO's**, and lays the list out again
   (`m_w0AC4.Release()` + `Setup(84, 240, 30, 40, ..)`, as Func_86D90 does for the lobby's voice row). Rows: RESUME /
   RESTART / AUDIO / CONTROLLERS / PC SETTINGS / QUIT.
-- port/src/frontend/flow/C_vt_003AC174.cpp: ENTER with argument 1 from the pause menu opens PC SETTINGS instead of
+- port/src/frontend/flow/options.cpp: ENTER with argument 1 from the pause menu opens PC SETTINGS instead of
   AUDIO when the pause menu's cursor is on that row (`PortPausePcSettingsChosen`: the cursor at +0x04 survives the
   screen's release). Sharing AUDIO's action means Func_863F0 and C_vt_003AC118 stay the original code. The front end's
   path (argument kPcSettingsFlowArg) is unchanged.
@@ -2258,7 +2258,7 @@ seven rows (+0x08, 8 bytes each) and seven actions; the race menu has six at mos
 | Resolution, display mode, AA, anisotropy, sharpening, bloom, motion blur, overlay, VSync, limiter | at once | the existing live paths (RescaleTargetsImpl etc.) |
 | HUD / menus (incl. Edges) | when the HUD slides back in on resume | the pause hides the race HUD; its slide-in re-reads the anchors of the rectangles port/hud/hudlayout.cpp re-widens every frame |
 | Frame rate, crash cameras | from the next race frame / 30 Hz scene | read every frame; interpolation is off while paused (feLocalPlayer != -1) and starts fresh on resume |
-| Units | the speedometer at its next reading (every frame while moving); distances at once | port/src/hud/hud_014.cpp: the TU's headers are included first, then `#define g_language (PortSpeedoLanguage(this))` reaches only CB3HUDSpeedo::Init / Update; the helper remembers per speedometer (statics 0x3FDD48 / 0x3FEE98) the unit class it shows and, when the setting's class differs, re-runs Init's SetText of the unit sprite with Init's arguments (CFeSprite::SetText 0xF68E0 only writes the sprite's fields, no allocation) |
+| Units | the speedometer at its next reading (every frame while moving); distances at once | port/src/hud/speedo.cpp: the TU's headers are included first, then `#define g_language (PortSpeedoLanguage(this))` reaches only CB3HUDSpeedo::Init / Update; the helper remembers per speedometer (statics 0x3FDD48 / 0x3FEE98) the unit class it shows and, when the setting's class differs, re-runs Init's SetText of the unit sprite with Init's arguments (CFeSprite::SetText 0xF68E0 only writes the sprite's fields, no allocation) |
 | Vehicle / scenery detail, volume, rumble, keys | at once | per-frame / per-use reads as before |
 
 **Checked** (Vulkan, the Single Event race script, pause at frame 13000):
@@ -2377,14 +2377,14 @@ before (the dials multiply by 1; the category stats are only with B3_AUDIO_STATS
 ### Car body deformation (agent 22, 2026-11-25): a local named `cl` in inline asm
 
 User report: the bodywork never crumples in crashes. **Cause: a src/ bug, not the renderer.** In
-`SpawnDebrisPiece` 0x12FA40 (src/physics/physics_002.cpp), the hand-expanded ClampF stored its result with
+`SpawnDebrisPiece` 0x12FA40 (src/physics/partdamage.cpp), the hand-expanded ClampF stored its result with
 `__asm movss cl, xmm0`, `cl` being the C local. Inline asm reads `cl` as the register CL (number 1), so it
 assembled as `movss xmm1, xmm0` (port exe: `F3 0F 10 C8`): the clamped hit strength never reached the variable, and
 `fx->m_17c` / `m_180` got the stale stack slot (0.0). 0x12E4D0 then returns at its `0.0002 > m_17c` test, so no
 hit that goes through 0x12FA40 (crashed-car contacts from the bank update 0x110AF0 at 0x1110E2, car-car
 0x111FDE / 0x112106, 0x1270D0) moved a
 part: no AddHit queue, damage level (+0x1014) stuck at 0, no panel swings or detaches. Fix: the local renamed
-`clamped` (marked BEHAVIOUR FIX in the source; physics_002 harness 43/58 before and after). It was the only
+`clamped` (marked BEHAVIOUR FIX in the source; physics/partdamage harness 43/58 before and after). It was the only
 register-named C operand of inline asm in src/, include/ and port/ (grep of movss/maxss/.. with al..dl/ax..sp).
 
 How it was found (in order; each step ruled a layer out):
@@ -2874,42 +2874,42 @@ change no symbol) and compiles those sources and port/ again (port/ includes the
   only shapes LTCG conventions; empty); core/ftoi.h FloatToInt and audio/dspfilter.h TruncSS (`cvttss2si eax` ->
   `(int)`), dspfilter MinSS, render/radialblur.h CosF, vehicle/collisionhull.h Vec4Min / Vec4Max. Replacement: the
   `#else` bodies (SSE intrinsics / plain C), with the SUBSTs below.
-- *TU-local copies of those helpers* (forceinline twins kept for matching): LerpDirect (math_001, game_010,
-  C_vt_003AB368, sparks), LerpSpillA (game_010, C_vt_003AB500), LerpAB (game_010), LerpVecAsm (trafficmodels);
-  AbsVec (C_vt_003AC6E8), AbsVec4 (math_001), AbsOf (C_vt_003B1108), AbsOfQ (playercarrumble), AbsOfV (vehicle_004);
-  MaxZeroVec4 / MaxF3 (math_001), FxMaxF3 (corona), StreakMin3 (render_007), MinForced / MaxForced (trafficmodels),
-  MinU (render2d_006, `cmova`), FeVec4Min (frontend/render/render_004), FeVec4Equal (C_vt_003AB5A8, `cmovne`),
-  ClampVec (C_vt_003AC6E8), ClampToBounds (physics_002), ClampInto (race_001), Dot4 (C_vt_003AA0C4), AbsIntCopy
+- *TU-local copies of those helpers* (forceinline twins kept for matching): LerpDirect (math/intersection, hud/stylisedtext2d,
+  C_vt_003AB368, sparks), LerpSpillA (hud/stylisedtext2d, C_vt_003AB500), LerpAB (hud/stylisedtext2d), LerpVecAsm (trafficmodels);
+  AbsVec (C_vt_003AC6E8), AbsVec4 (math/intersection), AbsOf (C_vt_003B1108), AbsOfQ (playercarrumble), AbsOfV (vehicle/hullcollision);
+  MaxZeroVec4 / MaxF3 (math/intersection), FxMaxF3 (corona), StreakMin3 (render/streaks), MinForced / MaxForced (trafficmodels),
+  MinU (render2d/batch2d, `cmova`), FeVec4Min (frontend/render/textsprites), FeVec4Equal (C_vt_003AB5A8, `cmovne`),
+  ClampVec (C_vt_003AC6E8), ClampToBounds (physics/partdamage), ClampInto (race/crashcamera), Dot4 (C_vt_003AA0C4), AbsIntCopy
   (worldstream). Replacement: their `#else` bodies.
 - *Transforms and whole functions:* FxTransformPointExpand / FxTransformDirectionExpand (corona),
-  TransformDirectionsInline and the TRANSFORM_POINTS_ASM macro (vehicle_004: CollideHulls' inline copy ->
-  TransformPointsSSE), TransformPointsSSE (render_008), TransformVec3Array (render_006), TagTransformPoint
-  (vehicle_012), NormaliseLook (water), CBoxCorners::Build and FrustumTest (math_001; naked asm, scalar C `#else`).
-- *Statements inside long functions:* physics_002 (GetBoxFrom's corner min / max blocks, Func_1298B0's two ClampF
+  TransformDirectionsInline and the TRANSFORM_POINTS_ASM macro (vehicle/hullcollision: CollideHulls' inline copy ->
+  TransformPointsSSE), TransformPointsSSE (render/trailend), TransformVec3Array (render/lensflare), TagTransformPoint
+  (vehicle/cartags), NormaliseLook (water), CBoxCorners::Build and FrustumTest (math/intersection; naked asm, scalar C `#else`).
+- *Statements inside long functions:* physics/partdamage (GetBoxFrom's corner min / max blocks, Func_1298B0's two ClampF
   expansions, the Vec4Min / Vec4Max and MaxF expansions after it, two ClampF expansions in the pose code, the
-  damage clamp of `fx->m_17c` where the `cl` bug was) and traffic_001's written-out Abs (the only unguarded block).
+  damage clamp of `fx->m_17c` where the `cl` bug was) and traffic/trafficwreck's written-out Abs (the only unguarded block).
 
 **SUBST list (where the `#else` was not exact):**
 - maths.h Sin / Cos / Tan / ATan2: `(float)sin((double)x)` etc. instead of `sinf` (x87 computes in extended
   precision and rounds once at the fstp); fsin / fcos leave |x| >= 2^63 unchanged (PortX87Range). The game runs with
-  SSE **DAZ + FTZ** (assets_001.cpp `_controlfp(_DN_FLUSH)`, xbdevice.cpp `_mm_setcsr(| 0x8000)`) and the x87 ignores
+  SSE **DAZ + FTZ** (main.cpp `_controlfp(_DN_FLUSH)`, xbdevice.cpp `_mm_setcsr(| 0x8000)`) and the x87 ignores
   both, so the C forms widen / narrow with PortF2D / PortD2F (denormals built and rounded in integer / double
   arithmetic the SSE unit never sees as denormals). Abs: bit and (fabsf flushed a denormal under DAZ).
 - maths.h Floor: exact fist semantics: (float)(int)floorf(x); -0.0 -> +0.0; NaN / |x| >= 2^31 -> -2^31, or 2^31 - 1
   for negative x and negative NaNs (the remainder's borrow); negative denormal -> -1 (fist 0, remainder < 0).
 - **__forceinline on every float-returning helper** (maths.h, MinSS, CosF, Dot4). Found by the whole-game test: an
   out-of-line float function returns in ST0, and MSVC then does x87 arithmetic on it (`fmul [k]`), which ignores DAZ /
-  FTZ; values near the denormal range came out unflushed and physics_002's part physics (the detached parts in the
+  FTZ; values near the denormal range came out unflushed and physics/partdamage's part physics (the detached parts in the
   state log's `extra` hash, race t = 15-16 s, every Crash attempt from the impact on) diverged. The asm forms leave
-  their result in memory for SSE code. Bisection: mixed links of default / no-asm objects -> physics_002.obj alone;
+  their result in memory for SSE code. Bisection: mixed links of default / no-asm objects -> partdamage.obj alone;
   -> its headers, not its own asm statements; each helper alone matched, the set did not, and the no-asm object at
   /O2 gave a third result: inlining-dependent, the ST0 signature. With __forceinline the object matches at /O1 and /O2.
-- physics_002: `c = c2 = t < 0 ? 0 : (t > 1 ? 1 : t)`, `m = a; if (m < b) m = b` and the m_17c clamp -> ClampF /
+- physics/partdamage: `c = c2 = t < 0 ? 0 : (t > 1 ? 1 : t)`, `m = a; if (m < b) m = b` and the m_17c clamp -> ClampF /
   MaxF (maxss / minss keep the second operand for NaN and equal zeros: -0.0 -> +0.0, NaN -> 0).
 - C_vt_003AC6E8 ClampVec: `_mm_min_ps(max, hi)` operand order (minps t, [hi]).
-- math_001 FrustumTest: the `< 0.0f` plane test -> the sign bit (movmskps counts -0.0 and negative NaNs).
-- vehicle_004: the C TRANSFORM_POINTS_ASM needs a `;` (the asm macro was a statement).
-- traffic_001: the unguarded `fld / fabs / fstp ad` -> a bit and.
+- math/intersection FrustumTest: the `< 0.0f` plane test -> the sign bit (movmskps counts -0.0 and negative NaNs).
+- vehicle/hullcollision: the C TRANSFORM_POINTS_ASM needs a `;` (the asm macro was a statement).
+- traffic/trafficwreck: the unguarded `fld / fabs / fstp ad` -> a bit and.
 
 **Completeness proofs** (build/reports/portnoasm_*.tsv):
 - x86, the configuration itself: every src/ TU and port/ source preprocessed with MSVC `/E` in the no-asm
@@ -2919,7 +2919,7 @@ change no symbol) and compiles those sources and port/ again (port/ includes the
   that calls XBE x86 copies, x86-only test code by nature).
 - Non-x86: clang-cl 19 `--target=thumbv7-pc-windows-msvc` (32-bit ARM: 32-bit pointers like the port, Windows
   headers work) syntax-checks every src/ TU: **0 "MS-style inline assembly" errors** in the no-asm configuration;
-  the default configuration has 1 (traffic_001's unguarded block: the detection works, and the rest of the tree
+  the default configuration has 1 (traffic/trafficwreck's unguarded block: the detection works, and the rest of the tree
   was already asm-free off x86 thanks to the guards). Same on aarch64 and wasm32 (0).
 - The differential test (`--diff`, tools/portnoasm_diff/): kernels.inc takes each helper / region from the real
   src/ and include/ text (`@FUNC`, `@GUARD`, `@BLOCK` directives), builds it twice (asm and no-asm transform, same
@@ -2964,7 +2964,7 @@ inlining (code layout) the layout-dependent effects above follow.
 - The SSE DAZ / FTZ mode the game sets (x86 MXCSR) has no wasm equivalent (wasm floats keep denormals): results at
   the denormal boundary would differ from the PC build; ARM has FZ but no separate DAZ.
 - Smaller: `cannot use 'throw' with exceptions disabled` (5 TUs, MSVC headers), a few overload / lvalue errors
-  (discerror.cpp, savedevice.cpp, screens_021.cpp, C_vt_003AC094.cpp) that MSVC's /permissive accepts.
+  (discerror.cpp, savedevice.cpp, screens/driverdetails.cpp, playerstats.cpp) that MSVC's /permissive accepts.
 - 89 TUs are already clean on 32-bit ARM, 46 on wasm32.
 
 ### Stutter between menus and 3D scenes (agent 42, 2026-11-26): shader compiles and driver pipeline compiles
@@ -3351,13 +3351,13 @@ S_n-1+1/2, S_n, S_n+1/2, S_n+1 .. at 59.94 Hz, one blank (16.7 ms) later than th
   clock). Now seconds since the first call from whole seconds and the remainder as 32-bit integers.
 - The sun flare's visibility-test ring follows the presented frames (agent 43): it is kept as the extra frame left
   it, so the game's own (presented) frame continues from it; everything else is put back before the game's frame.
-- Reverted: the timer's (1, 4), BlanksPerSwap 1, the widget override port/src/frontend/widgets/C_vt_003AB5C0.cpp
+- Reverted: the timer's (1, 4), BlanksPerSwap 1, the widget override port/src/frontend/widgets/loadingstrip.cpp
   and `PortWidget30Hz` (the widget sees the original flag again). The LOADING card before Crash Results is back at
   the original's 4.2 s (two blanks a Swap; it is the loading arm, no timer hook, so no extra frame: a still card).
 - kPutBack gained three ranges the extra frames wrote and the game's own render did not always rewrite (found by
   B3_STATEDUMP below and `B3_INTERPDIFF=1`): g_playerFlows 0x4CFB20..0x4D13C0 (the w lanes of the flow cameras'
   matrices: NaN after an extra frame, 0 without), g_streakVerts 0x4D9430..0x4E1430 (the light streaks' vertex
-  scratch; declared [256] in render_007.cpp but used past it, to 0x4DD9A0 at least) and g_raceState
+  scratch; declared [256] in streaks.cpp but used past it, to 0x4DD9A0 at least) and g_raceState
   0x73A184..0x74A7C0 (a 36-byte block at +0x68 of the racers and AI drivers in view, which every render writes:
   0x73A238, 0x73F1F8, 0x743AD8). Positions never depended on them; FRAME RATE gets the same put-back.
 
@@ -3399,7 +3399,7 @@ with the flag as before).
 ### Deterministic race intros: the flow cameras' seed (agent 50, 2026-11-28)
 
 The "noise floor" of the off / on comparisons above (the intro fly-by's camera in a race's first 4 s, different in
-two runs of one script) was not noise: **EnterCrash 0x169390** (src/ai/C_vt_003A94F4.cpp, the ENTER of the flow state
+two runs of one script) was not noise: **EnterCrash 0x169390** (src/race/crashcamerastate.cpp, the ENTER of the flow state
 C_vt_003A94F4, at every race start) seeds a CRandom from `QueryPerformanceCounter`'s low dword and stores
 `rnd.Int() % 12` into CPlayerFlow +0x408 / +0x448 / +0x488, the flow cameras' variant: which intro fly-by (and crash
 camera) the race plays. The port's virtual game clock (device.cpp PortQueryPerformanceCounter) added the vertical
@@ -3410,7 +3410,7 @@ original picks a random fly-by per race too (its counter is the console's). Foun
 Port changes (test aids; normal play reads the clock as before):
 - device.cpp PortQueryPerformanceCounter: with `$B3_FIXEDTIME` (and the virtual clock) the counter starts at 1000 s
   instead of the host's uptime: every absolute read is the same run to run.
-- port/src/ai/C_vt_003A94F4.cpp (new partial override: `QueryPerformanceCounter` redefined around the src/ TU):
+- port/src/race/crashcamerastate.cpp (new partial override: `QueryPerformanceCounter` redefined around the src/ TU):
   `$B3_CRASHSEED=<n>` makes EnterCrash's read return n as its low dword, so a scripted run plays the variant the
   original plays with porttest's code patch `xemu_crash_seed0` (n = 0). Unset, the read is the game's own.
 - testscript.cpp: the script command `peek <va>[/size]` (logs a value; the backdrop movie's clock was found with it).
@@ -3425,7 +3425,7 @@ User request (pc-port-online.md plan item 6): one MULTIPLAYER row in the main me
 leading into the game's own split-screen and Xbox Live flows. Report: docs/research/batches/mm1.md.
 
 **The main menu in the game.** Screen C_vt_003ABFEC = `g_screenMgr.m_s0000` (0x559390, vtable 0x3ABFEC; the "main
-menu" of the screen tables). Its fields sit at the front of CScreenMgr (src/frontend/screens/screens_011.cpp
+menu" of the screen tables). Its fields sit at the front of CScreenMgr (src/frontend/screens/mainmenu.cpp
 `SMainMenuView`): +0x04 the row to start on (an int: Func_67B40 reads all of it, Func_77DC0 the low word), +0x08 five
 "greyed" bytes (the decomp calls them `enabled`; set = greyed), +0x10 the screen state (0 the prompt box is up, 1 the
 list runs), +0x14 the CFeListPos (pos 0x5593A4, count 0x5593A6), +0x18 five CMenuItem rows, +0x40 five help texts.
@@ -3456,7 +3456,7 @@ list runs), +0x14 the CFeListPos (pos 0x5593A4, count 0x5593A6), +0x18 five CMen
   +0x04 still holds the row that was picked, so the cursor comes back on it.
 
 **The port** (`[gameplay] classic_menu`, `B3_CLASSIC_MENU`; default 0 = merged, 1 = the original rows; no menu row:
-see below). Files: port/frontend/mpmenu.cpp (+ port/include/port/mpmenu.h), port/src/frontend/flow/C_vt_003AC12C.cpp
+see below). Files: port/frontend/mpmenu.cpp (+ port/include/port/mpmenu.h), port/src/frontend/flow/mainmenu.cpp
 (whole-file override: Func_77DC0 -> `PortMainMenuOpen`, RESULT asks `PortMainMenuResult` first; Func_67B40 as in
 src/), settings.cpp/h (`classicMenu`), testscript.cpp (`screen=mpchoice`, `cursor mpchoice`).
 - **The merged main menu** is Func_77DC0 with four rows in the same screen object (WORLD TOUR, SINGLE EVENT,

@@ -1,4 +1,4 @@
-// Lap counter widget (vtable 0x3AB3A4, V081), src/hud/hud_007.cpp.
+// Lap counter widget (vtable 0x3AB3A4, V081), src/hud/laptimer.cpp.
 #ifndef HUD_LAPWIDGET_H
 #define HUD_LAPWIDGET_H
 

@@ -1,5 +1,5 @@
 // The race tasks next to CSeries (track/series.h), members of g_game: the single race (vtable 0x3A987C, g_game+0x2E068) and the tournament
-// (vtable 0x3AA0F8, g_game+0x2E0D0). Bodies in track/gamedata.cpp and track/C_vt_003AA0F8.cpp; game/gameobj.cpp constructs both.
+// (vtable 0x3AA0F8, g_game+0x2E0D0). Bodies in track/gamedata.cpp and track/tournament.cpp; game/gameobj.cpp constructs both.
 #ifndef TRACK_RACETASKS_H
 #define TRACK_RACETASKS_H
 

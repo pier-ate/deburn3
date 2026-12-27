@@ -35,7 +35,7 @@ inline float UnplacedConstants203(float r) { return r * krPopupWidth; }
 #include "frontend/screenload.h"
 #include "cg1/wstring.h"
 #include "input/options.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // A text bank file as loaded: a count and a table of string offsets, relocated in place.
 struct CTextBankFile

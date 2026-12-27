@@ -1,4 +1,4 @@
-// Constants only. In the game this is probably one file with 0x36220, which stands in render_007.cpp.
+// Constants only. In the game this is probably one file with 0x36220, which stands in streaks.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/worldaxes.h"

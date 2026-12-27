@@ -1,5 +1,5 @@
 // Track (world) audio: the object at 0x0040F270, owner of the ambience loops, car alarms, crash
-// streams and per-track sound banks (audio_015.cpp, audio_016.cpp, audio_018.cpp).
+// streams and per-track sound banks (trackaudio.cpp, caralarms.cpp, layeredloop.cpp).
 #ifndef AUDIO_TRACKAUDIO_H
 #define AUDIO_TRACKAUDIO_H
 
@@ -73,7 +73,7 @@ struct CTrackAudio
     void AddCarAlarm(CCarEntity *car);      // 0x00151EC0 (this and car on the stack, ret 8)
     void UpdateCarAlarms();                 // 0x001520D0 (this=ESI)
 
-    // audio_015.cpp; `pos` is a car's world position (&car->m_matrix->row[3]).
+    // trackaudio.cpp; `pos` is a car's world position (&car->m_matrix->row[3]).
     void Func_14D580(CCarEntity *car);                          // this=ECX, car=ESI
     void Func_14EAC0(const CVec4 *pos, float t);                // this=ESI, pos=EDI, ret 4
     void Func_14E780(char flag, int type, const CVec4 *pos, float t);   // this on the stack, flag=ECX, type=EDX, ret 0xC
@@ -110,7 +110,7 @@ struct CTrackAudio
     void Func_14F690(const CVec4 *pos, float t);                // 0x14F690 pos=EAX, this and t on the stack, ret 8
     void Func_14F3E0(const CVec4 *pos, float t);                // 0x14F3E0 pos=EAX, this=ECX, t=XMM0
     void Func_14E510(int idx, const CVec4 *pos, bool one, float f);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC
-    void Func_14ECB0(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0 (play at pos; physics_002 callers)
+    void Func_14ECB0(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0 (play at pos; physics/partdamage callers)
     void Func_14FC80(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
     void Func_14FE60(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
     void Func_150040(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4

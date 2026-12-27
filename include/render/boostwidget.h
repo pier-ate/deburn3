@@ -1,4 +1,4 @@
-// The boost bar of the race display (vtable 0x003AB368, src/render/C_vt_003AB368.cpp; one per player, at
+// The boost bar of the race display (vtable 0x003AB368, src/render/hudboostbar.cpp; one per player, at
 // 0x003FD550 and 0x003FE6A0): four segments with a flame over them, and the messages that pop up above. Its Update (0x4C390)
 // takes the amount of boost from the player's race state (+0x68C, its field +0xFC) in quarter steps.
 #ifndef RENDER_BOOSTWIDGET_H

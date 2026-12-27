@@ -13,7 +13,7 @@
 #include "traffic/trafficcar.h"
 #include "app/racetask.h"
 #include "vehicle/vehiclesim.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "vehicle/vtcar.h"
 #include "vehicle/playercar.h"
 #include "render/water.h"
@@ -45,7 +45,7 @@ bool CVehicle::Func_11F890(bool a, int b)
     ((int *)this)[0] = t;
     ((int *)this)[1] = t + 1;
     g_s = a + b + t;
-    g_s = t;                // (as vehicle_001.standins.cpp) reading the bool puts this in EAX; the game has EDI
+    g_s = t;                // (as aicarphysics.standins.cpp) reading the bool puts this in EAX; the game has EDI
     return t != 0;
 }
 // 0x111AC0 (LinkSlot) is real now (src/vehicle/surfaces.cpp).
@@ -303,7 +303,7 @@ extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CSlotContact *
 struct CMgrObj;
 // 0x1069C0: part=EAX, car=ECX, obj=ESI (callee-saved, used after an opaque call), kind on the stack, ret 4.
 // esc508 tried: an aligned local (ebx/esi/edi direct, 249) and an aligned Func_109270 stand-in called first with the
-// game's stores (esi/edi + ret 8, 156); esc510: the real body (matched in src/vehicle/C_vt_003B1108.cpp) is in
+// game's stores (esi/edi + ret 8, 156); esc510: the real body (matched in src/vehicle/rigidbody.cpp) is in
 // surfaces.bind.cpp.
 struct CMgrStore { char pad[0xEA000]; };
 CMgrStore g_mgrStore;
@@ -329,7 +329,7 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
 void *volatile harness_escape_114910[] = { &g_trafficFrozen, &g_trafficSystem, g_64ACE8, &g_breakerState, &g_session };
 struct CPoolCar;
 // 0x120BA0 InitCrashRecord is the real body now (src/vehicle/surfaces.cpp, p552); its callees:
-// 0x120EC0 CopySnapshot (src=ECX, dst=EAX in the game): the real body (src/traffic/traffic_001.cpp).
+// 0x120EC0 CopySnapshot (src=ECX, dst=EAX in the game): the real body (src/traffic/trafficwreck.cpp).
 void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
 {
     CCarSnapshot &r = *dst;
@@ -395,7 +395,7 @@ void Func_10E580(CRecordTable *table, ICrashSlotOwner *owner, int index)
     ((int *)table)[1] = 2;
 }
 // 0x17DA40 (state=EAX, car=EDI, obj and hit on the stack, ret 8).
-// The real body (src/fx/C_vt_003B122C.cpp) with its inlined BreakerFindCar.
+// The real body (src/fx/crashcount.cpp) with its inlined BreakerFindCar.
 void *volatile harness_escape_breaker[] = { g_breakerIdBase };
 void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit)
 {

@@ -1,5 +1,5 @@
-// CCarEntity: a car as an object of the world: place, speed and the forces on it (src/vehicle/vehicle_002.cpp and
-// vehicle_003.cpp, 0x1064B0-0x106630). The same object as CPlayerCar (vehicle/playercar.h). The four accumulators at +0xF0..+0x12F
+// CCarEntity: a car as an object of the world: place, speed and the forces on it (src/vehicle/applyforce.cpp and
+// getposition.cpp, 0x1064B0-0x106630). The same object as CPlayerCar (vehicle/playercar.h). The four accumulators at +0xF0..+0x12F
 // are rigid-body impulse/force sums, cleared and integrated by the physics step.
 #ifndef VEHICLE_CARENTITY_H
 #define VEHICLE_CARENTITY_H

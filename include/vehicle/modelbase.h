@@ -26,8 +26,8 @@ public:
 class CPlannedCar : public CModelBase
 {
 public:
-    virtual void Slot8(bool restart);           // 0x171650 (ai/C_vt_003B1204.cpp; ret 4)
-    virtual void Slot9();                       // 0x170B30 (ai/C_vt_003B1204.cpp; aligned frame)
+    virtual void Slot8(bool restart);           // 0x171650 (ai/b3aicar.cpp; ret 4)
+    virtual void Slot9();                       // 0x170B30 (ai/b3aicar.cpp; aligned frame)
 };
 
 #endif

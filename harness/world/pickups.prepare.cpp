@@ -12,7 +12,7 @@
 #include "vehicle/netsnapshot.h"
 #include "camera/trackscene.h"
 #include "camera/trackdata.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 static void (*volatile g_pfp)();
 volatile int g_pfSink;
@@ -51,7 +51,7 @@ int CFileDevice::GetStatus() { return m_04; }
 CFile *CFileDevice::GetFile(int) { return 0; }
 
 // 0x2DDF0: this=ESI, name on the stack (ret 4).
-// esc355: the real body (track_006.cpp) over a naked _stricmp (loadscreen.wstring.cpp's); the opaque form
+// esc355: the real body (texdict.cpp) over a naked _stricmp (loadscreen.wstring.cpp's); the opaque form
 // came out this on the stack, ret 8 (standinaudit DIFF:regs+ret).
 extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
 {
@@ -101,7 +101,7 @@ bool CEnvChannel::Setup(const char *rec)
 }
 
 // 0x158B70 (this=ESI, base=EDX), 0x158CC0 (this=ECX, base=EDX), 0x158DE0 (this=ECX): real bodies
-// (camera_005.cpp). esc355: 0x158B70 and its callee 0x158D10 (this=EAX, base=EDX) in full; the shortened
+// (cartables.cpp). esc355: 0x158B70 and its callee 0x158D10 (this=EAX, base=EDX) in full; the shortened
 // 0x158B70 came out base=EBX (standinaudit DIFF:regs).
 void CTrackSceneItem::Relocate(int base)
 {

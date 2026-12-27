@@ -1,0 +1,253 @@
+// Menu-flow state of the online main menu and what is opened from it (C_vt_003AC164, g_menuFlow+0x5B0). +0x18 says which
+// screen is shown: 0 the menu, 1 the lobbies, 2 the list of players, 3 a report, 4 a player's statistics.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "frontend/onlineflowscreens.h"
+#include "core/conv.h"
+#include "frontend/screenmgr.h"
+#include "frontend/online/reportplayer.h"
+#include "frontend/online/playerlist.h"
+#include "frontend/online/lobbylist.h"
+#include "frontend/online/onlinefe.h"
+#include "cg1/unicode.h"
+#include "core/textbank.h"
+
+// Opens the list of lobbies (0xA4900).
+#include "frontend/online/lobbylist.h"
+#define OnlineListOpen(s, a, b) ((COnlineScreen3AC08C *)(void *)(s))->Activate((a), (b) != 0)
+
+struct SFlowState164 : CState
+{
+    int m_mode;                         // +0x18
+};
+
+static inline SFlowState164 *View(C_vt_003AC164 *s)
+{
+    return static_cast<SFlowState164 *>(static_cast<CState *>(s));
+}
+
+// A result of the statistics (sub-state 4). The same body as FlowState164_6EBA0: the linker folds the two into one at
+// 0x6EBA0. Keep the two bodies identical.
+void __stdcall FlowState164_Mode4(int result, C_vt_003AC164 *state)
+{
+    CONV_STACK(state);      // ONLY-MATCHING
+    switch (result) {
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        break;
+    case 1:
+    case 3:
+        View(state)->m_mode = 2;
+        OnlineFriendsActivate(&g_screenMgr.m_sD020);
+        break;
+    }
+}
+
+static inline COnlineScreen3AC0F0 *FriendsScreen()
+{
+    return reinterpret_cast<COnlineScreen3AC0F0 *>(&g_screenMgr.m_sD020);
+}
+void __stdcall FlowState164_6EA50(int result, C_vt_003AC164 *state);
+void __stdcall FlowState164_6EBA0(int result, C_vt_003AC164 *state);
+void FlowState164_6EAC0(int result, C_vt_003AC164 *state);
+void FlowState164_6E950(int result, C_vt_003AC164 *state);
+
+// FUNCTION: 0x0006e730 ?OnMessage@C_vt_003AC164@@
+// Entering from the friends list (kState_6F8) reopens the screen it was left in; entering from the lobby
+// (kState_928) logs the friends' client in and opens the list of lobbies; otherwise the menu opens. Results go to
+// the handler of the shown screen.
+void C_vt_003AC164::OnMessage(int msg, int a, int b, int c)
+{
+    SFlowState164 *self = View(this);
+    switch (msg) {
+    case FLOW_MSG_INIT:
+        self->m_mode = 0;
+        return;
+    case FLOW_MSG_ENTER: {
+        CgsID from = reinterpret_cast<CState *>(b)->m_id;
+        if (from == kState_6F8) {
+            switch (self->m_mode) {
+            case 1:
+                OnlineListOpen(&g_screenMgr.m_s7D70, -1, 0);
+                return;
+            case 2:
+                OnlineFriendsActivate(&g_screenMgr.m_sD020);
+                return;
+            case 3:
+                reinterpret_cast<COnlineScreen3ABE04 *>(&g_screenMgr.m_s6BE0)
+                    ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), 0);
+                return;
+            case 4:
+                OnlineListOpenOn(&g_screenMgr.m_sBDA0, FriendsScreen()->m_name);
+                return;
+            }
+        } else if (from == kState_928) {
+            self->m_mode = 1;
+            OnlineListOpen(&g_screenMgr.m_s7D70, -1, 0);
+            char user[104];
+            char password[104];
+            UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
+            UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
+            g_buddyClient.SetLogin(user, password, g_onlineLocales[g_language]);
+            FeBuddyLogin(&g_buddyClient);
+            return;
+        } else {
+            self->m_mode = 0;
+        }
+        reinterpret_cast<COnlineScreen3ABDFC *>(&g_screenMgr.m_s4BC0)->Activate();
+        return;
+    }
+    case FLOW_MSG_RESULT:
+        switch (self->m_mode) {
+        case 1:
+            FlowState164_6EA50(b, this);
+            return;
+        case 2:
+            FlowState164_6EAC0(b, this);
+            return;
+        case 3:
+            FlowState164_6EBA0(b, this);
+            return;
+        case 4:
+            FlowState164_Mode4(b, this);
+            return;
+        default:
+            FlowState164_6E950(b, this);
+            return;
+        }
+    }
+}
+
+// FUNCTION: 0x0006e950
+// A result of the menu (g_screenMgr+0x4BC0): 1 opens what the highlighted entry stands for.
+void FlowState164_6E950(int result, C_vt_003AC164 *state)
+{
+    switch (result) {
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 0);
+        break;
+    case 3:
+        g_menuFlow.SetState(kState_0C0, 0);
+        break;
+    case 1:
+        switch (reinterpret_cast<COnlineScreen3ABDFC *>(&g_screenMgr.m_s4BC0)->m_list.pos) {
+        case 0:
+            g_menuFlow.SetState(kState_808, 1);
+            break;
+        case 1:
+            g_menuFlow.SetState(kState_808, 0);
+            break;
+        case 2:
+            View(state)->m_mode = 1;
+            OnlineListOpen(&g_screenMgr.m_s7D70, -1, 0);
+            break;
+        case 4:
+            g_menuFlow.SetState(kState_6C0, 0);
+            break;
+        case 3:
+            g_menuFlow.SetState(kState_6D8, 0);
+            break;
+        case 5:
+            View(state)->m_mode = 2;
+            OnlineFriendsActivate(&g_screenMgr.m_sD020);
+            break;
+        }
+        break;
+    }
+}
+
+// FUNCTION: 0x0006ea50
+// A result of the list of lobbies: 1 goes into the chosen one.
+void __stdcall FlowState164_6EA50(int result, C_vt_003AC164 *state)
+{
+    CONV_STACK(state);      // ONLY-MATCHING
+    switch (result) {
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        break;
+    case 3:
+        View(state)->m_mode = 0;
+        reinterpret_cast<COnlineScreen3ABDFC *>(&g_screenMgr.m_s4BC0)->Activate();
+        break;
+    case 1:
+    {
+        // The chosen lobby is remembered in the flow and also passed on to the next state.
+        int value = *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_screenMgr.m_s7D70) + 4);
+        *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_menuFlow) + 0x6AC) = value;
+        g_menuFlow.SetState(kState_928, value);
+        break;
+    }
+    }
+}
+
+// FUNCTION: 0x0006eac0
+// A result of the list of players: 0x2A reports the chosen one, 0x2C shows their statistics, 0x1B and 0x1A are the
+// keyboard's (typed, left). Case 0x19 must stay, with `return`.
+void FlowState164_6EAC0(int result, C_vt_003AC164 *state)
+{
+    switch (result) {
+    case 1:
+    case 3:
+        View(state)->m_mode = 0;
+        reinterpret_cast<COnlineScreen3ABDFC *>(&g_screenMgr.m_s4BC0)->Activate();
+        break;
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        break;
+    case 0x2a:
+        View(state)->m_mode = 3;
+        reinterpret_cast<COnlineScreen3ABE04 *>(&g_screenMgr.m_s6BE0)
+            ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), 0);
+        break;
+    case 0x2c:
+        View(state)->m_mode = 4;
+        OnlineListOpenOn(&g_screenMgr.m_sBDA0, FriendsScreen()->m_name);
+        break;
+    case 0x1b:
+        FriendsScreen()->Func_ADD60();
+        break;
+    case 0x1a:
+        FriendsScreen()->ResumeFromState3();
+        break;
+    case 0x19:
+        return;
+    }
+}
+
+// FUNCTION: 0x0006eba0
+// A result of the report screen (sub-state 3): back to the list of players.
+void __stdcall FlowState164_6EBA0(int result, C_vt_003AC164 *state)
+{
+    CONV_STACK(state);      // ONLY-MATCHING
+    switch (result) {
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        break;
+    case 1:
+    case 3:
+        View(state)->m_mode = 2;
+        OnlineFriendsActivate(&g_screenMgr.m_sD020);
+        break;
+    }
+}

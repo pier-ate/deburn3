@@ -1,4 +1,4 @@
-// w49aj: the REAL audio/C_vt_003AD188.cpp bodies (CSfxPlayer::Func_140480 / Func_140610 match there), so SlamImpl
+// w49aj: the REAL audio/sfxplayer.cpp bodies (CSfxPlayer::Func_140480 / Func_140610 match there), so SlamImpl
 // sees their real convention (pos=EAX car=EDX, this and other on the stack) and register clobbers.
 // The audio core stand-ins (FindBankSound id=EAX, Play this=ESI params=EDI) come from soundcore.standins.h as in
 // the audio harness: with opaque cdecl callees the cue bodies took pos in ESI.
@@ -15,4 +15,4 @@ extern const float g_k3A69BC = 0.05f;
 void *volatile harness_escape_sfx[] = {&g_engineDuckTime};
 extern const CgsID kCarPosCueB;
 extern const CgsID kCarPosCue;
-#include "../../src/audio/C_vt_003AD188.cpp"
+#include "../../src/audio/sfxplayer.cpp"

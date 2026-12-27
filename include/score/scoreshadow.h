@@ -1,4 +1,4 @@
-// The view and the drawing of a shadow under a car (score_007.cpp, 0x19A3E0, 0x19A7C0).
+// The view and the drawing of a shadow under a car (scoreshadow.cpp, 0x19A3E0, 0x19A7C0).
 #ifndef SCORE_SCORESHADOW_H
 #define SCORE_SCORESHADOW_H
 

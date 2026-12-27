@@ -11,7 +11,7 @@ static void (*volatile q4_fp)();
 static volatile int q4_s1, q4_s2;
 
 
-// 0x1BD970: this=EDI, id=EBX (the real body, src/cg1/online/online_006.cpp).
+// 0x1BD970: this=EDI, id=EBX (the real body, src/cg1/online/lobbyservices.cpp).
 void *CLobbyClient::FindListEntry(int id)
 {
     LobbyListUpdate(m_3f0);
@@ -23,7 +23,7 @@ void *CLobbyClient::FindListEntry(int id)
     return 0;
 }
 
-// 0x1045F0: this=EBX, playerId=EDX, addr=EDI (the real body, src/net/net_021.cpp).
+// 0x1045F0: this=EBX, playerId=EDX, addr=EDI (the real body, src/net/voicepeers.cpp).
 bool CNetComms::ConnectVoicePeer(int playerId, const char *addr)
 {
     for (int i = 0; i < VOICE_MAX_PEERS; i++) {

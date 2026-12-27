@@ -5,7 +5,7 @@
 
 // ==== data this file owns (values and order from the XBE) ====
 extern const float g_k386EF4[1] = { 0.6666667f };        // 0x00386EF4
-// Read in core/rdataconst.h, traffic_r378.cpp, C_vt_003B1108.cpp and cameratuning.cpp.
+// Read in core/rdataconst.h, wreckparts.cpp, rigidbody.cpp and cameratuning.cpp.
 extern const float g_k3B168C[1] = { 1.0f };              // 0x003B168C
 extern const float g_k3B172C = 3.402823466e+38f;         // 0x003B172C FLT_MAX
 extern const float g_k3B1A20[1] = { 0.7070000172f };     // 0x003B1A20

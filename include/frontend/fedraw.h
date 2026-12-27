@@ -20,17 +20,17 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row);
 // 0xED530 (widgets_008): a row of `count` icons drawn right to left (called through a pointer).
 void DrawFeIconRow(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row);
 
-// The data of the inline boxes drawn by 0xED280 (widgets_007): only the size is known.
+// The data of the inline boxes drawn by 0xED280 (widgets/recordlist): only the size is known.
 struct CFeIconBox
 {
     char  m_00[0x18];
     CVec2 size;                         // +0x18
 };
 
-// 0xED280 (widgets_007): draws an inline box (same five stack arguments as 0x1C4320).
+// 0xED280 (widgets/recordlist): draws an inline box (same five stack arguments as 0x1C4320).
 void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox *box);
 
-// Size callbacks paired with the draw callbacks above (widgets_009; cdecl, called through
+// Size callbacks paired with the draw callbacks above (widgets/table; cdecl, called through
 // pointers by the 2D text layout at 0x1C4C07 with a hidden result slot).
 CVec2 SizeFeIconRow(void *text, CFeIconRow *row);       // 0xED680: always (18, 12)
 CVec2 SizeFeIconBox(void *text, CFeIconBox *box);       // 0xED6A0: box->size

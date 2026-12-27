@@ -1,4 +1,4 @@
-"""Take double definitions out of a harness, for tools/filemerge.py (q5x). Library; also: python tools/harnessrepair.py game/game_002 [--write]
+"""Take double definitions out of a harness, for tools/filemerge.py (q5x). Library; also: python tools/harnessrepair.py input/menuinput [--write]
 
 A harness is the driver files of one source file (harness/<tu>.*.cpp) with the headers and source files they include. After a merge two of them can
 bring in the same thing. `dedupe` lets every .cpp file (another source of src/, a stand-in file) enter the link once; `repair` reads the compiler's

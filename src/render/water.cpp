@@ -395,7 +395,7 @@ static __forceinline void CopyViewBlock(const void *src, void *dst)
 {
     *(SViewBlock *)dst = *(const SViewBlock *)src;
 }
-void BeginEffectPass();                                                 // 0x323D0 (render_004.cpp)
+void BeginEffectPass();                                                 // 0x323D0 (skydome.cpp)
 void EndEffectPass();                                                   // 0x324A0
 void DrawEffectStrip(int mode);                                         // 0x32580
 // Must stay a wrapper: the cube renderers below align the stack, and a direct call from them changes how DrawEffectStrip gets

@@ -263,7 +263,7 @@ int ValueDBCrc(const char *buf, int len)
 }
 
 // Not in the game's code, and what it did is not known: the game has the text "\n" at 0x3B12BC, in front of "GtCommVa%04d" (0x3B12C0,
-// Register above), so a function of this file behind Register had it, or an early one of valuedb_001. The linker dropped the function; the text
+// Register above), so a function of this file behind Register had it, or an early one of valuedb/cgsid. The linker dropped the function; the text
 // stayed because D3D's debug output reads the same one (0x357155). This stands in for that function.
 void ValueDBEndLine(char *line)
 {

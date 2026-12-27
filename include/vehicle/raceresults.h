@@ -1,5 +1,5 @@
 // The race-results block in the world object (world+0x126B50) and the racer ordering used to
-// fill it (src/vehicle/vehicle_011.cpp).
+// fill it (src/vehicle/raceresults.cpp).
 #ifndef VEHICLE_RACERESULTS_H
 #define VEHICLE_RACERESULTS_H
 

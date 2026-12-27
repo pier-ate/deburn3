@@ -638,7 +638,7 @@ struct SNetIdBlock
     int ids[NET_MAX_PLAYERS];
 };
 
-// 0x1B7E70 expanded in place (the game inlines it here; the out-of-line copy is in online_001).
+// 0x1B7E70 expanded in place (the game inlines it here; the out-of-line copy is in online/netpeers).
 static __forceinline CNetPlayer *FindPlayerInline(CNetSession *s, int id)
 {
     if (id == s->m_localPlayerId)
@@ -823,7 +823,7 @@ bool LobbyPlayerCallback(const char *name, int id, bool joined, int v4, int v5, 
 // The online screens name the two lobby callbacks NetSessionLobbyCallbackA / B (frontend/online/onlinefe.h says why).
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?Func_FD710@@YA_NPAXPAUCNetSession@@@Z")
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
-// Two EA library functions with empty bodies, folded onto 0x20CD0 (app/app_003.cpp).
+// Two EA library functions with empty bodies, folded onto 0x20CD0 (app/paddriving.cpp).
 #pragma comment(linker, "/alternatename:?Crt_NullSub20CD0@@YAXPAX@Z=?NullFunction@@YAXXZ")
 #pragma comment(linker, "/alternatename:?LobbyEventTrace@@YAXPAULobbyApiRefT@@PBUSLobbyEvent@@@Z=?NullFunction@@YAXXZ")
 #endif
@@ -965,7 +965,7 @@ void __cdecl Crt_NullSub20CD0(void *blk);                       // 0x00020CD0 (I
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 #define g_fe_57BD1C IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
 
-// The player record's address part (the SetAddress body is src/net/net_009.cpp's).
+// The player record's address part (the SetAddress body is src/net/ipaddress.cpp's).
 struct CNetPlayerAddr
 {
     char     pad[0x14];

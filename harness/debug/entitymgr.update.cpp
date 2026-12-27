@@ -11,7 +11,7 @@ static void (*volatile g_uFp)();
 static volatile float g_uDt;
 static void *volatile g_uOwner;
 
-// 0x17BB0 (this=EDX, out=EDI, player=AL): copy of the matched body in src/game/game_002.cpp.
+// 0x17BB0 (this=EDX, out=EDI, player=AL): copy of the matched body in src/input/menuinput.cpp.
 void CInput::GetPads(CPad *out[kNumPads], char player)
 {
     if (player < 0) {

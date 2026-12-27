@@ -148,7 +148,7 @@ struct __declspec(align(16)) CVec4
     }
 
     // 0x0002C0D0: Normalise that also returns the length (54 callers across the game). Defined below the
-    // class; the game never expands it. The copy's address is marked in src/gamemodes/gamemodes_016.cpp.
+    // class; the game never expands it. The copy's address is marked in src/gamemodes/normaliselength.cpp.
     float NormaliseLength();
 
     // 0x000328B0: componentwise *=, returning a copy. Must be a member.
@@ -159,10 +159,10 @@ struct __declspec(align(16)) CVec4
     }
 
     // 0x000FF030: fast normalise with the rsqrtss estimate, returning the inverse length. Defined in
-    // src/net/net_019.cpp.
+    // src/net/normalisefast.cpp.
     float NormaliseFast();
 
-    // 0x000458C0: divides by s in place, returning a copy. Defined in src/render/render_022.cpp. Must be a member.
+    // 0x000458C0: divides by s in place, returning a copy. Defined in src/render/blursetup.cpp. Must be a member.
     CVec4 operator/=(float s);
 
     // 0x000BFB10: componentwise -=, returning a copy; the counterpart of operator+=.
@@ -272,7 +272,7 @@ inline bool IsNearZero(const CVec4 &v)
 
 // a + (b - a) * t in SSE inline asm, for the places where the game expands it; the places that call the separate
 // copy 0x340E0 use LerpCall below. The pointer locals must stay: naming the parameters in the asm gives other
-// code. Some files need another form of the same asm: LerpDirect (both operands named; math_001, game_010,
+// code. Some files need another form of the same asm: LerpDirect (both operands named; math/intersection, hud/stylisedtext2d,
 // C_vt_003AB368) and LerpSpillA (only `a` through a pointer local; C_vt_003AB500).
 __forceinline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
 {

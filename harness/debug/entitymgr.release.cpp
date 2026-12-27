@@ -12,7 +12,7 @@
 #include "vehicle/surfaces.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 static void (*volatile g_rfp)();
 static volatile int g_rs;

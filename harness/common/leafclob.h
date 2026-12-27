@@ -35,7 +35,7 @@
 #define CLOB_EAX() __asm { xor eax, eax }
 // CLOB_XMM_ALL(): esc512: XMM0-7 only (no GP register). For the callees whose callers in the game keep no XMM value
 // across the call although the body uses no XMM (IntToWStr 0x1B2EF0, Utf8ToUnicode 0x1B2C60); see
-// CG1_STR_CLOBBER() in src/cg1/string/string_001.cpp and unicode.cpp.
+// CG1_STR_CLOBBER() in src/cg1/string/wstring.cpp and unicode.cpp.
 #define CLOB_XMM_ALL() CLOB_XMM0() CLOB_XMM1() CLOB_XMM2() CLOB_XMM3() CLOB_XMM4() CLOB_XMM5() CLOB_XMM6() CLOB_XMM7()
 #else
 #define CLOB_XMM_ALL()

@@ -4,7 +4,7 @@
 #include "common/pin.h"
 #include "audio/soundparams.h"
 #include "audio/soundmgr.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 static void (*volatile g_coreFp)();
 volatile int g_coreSink;
@@ -167,7 +167,7 @@ void CVoice::SetParams(const CSoundParams *params)
 #ifndef SC_REAL_MGR_DATA        // the driver of vehicleaudiomgr.cpp, which has these two (q31x)
 float g_sfxVolumeScale, g_audio3EBFD0;
 #endif
-#ifndef SC_REAL_GAIN_C          // the driver of audio_015.cpp
+#ifndef SC_REAL_GAIN_C          // the driver of trackaudio.cpp
 float g_sfxGainCScale;
 #endif
 float g_audio4A1EF0;

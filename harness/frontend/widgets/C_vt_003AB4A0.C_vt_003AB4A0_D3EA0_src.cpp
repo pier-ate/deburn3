@@ -1,2 +1,0 @@
-// (q2x) The other half of the file before tools/filesplit.py cut it: both harness links keep the code they had.
-#include "../../../src/frontend/widgets/C_vt_003AB5D0.cpp"

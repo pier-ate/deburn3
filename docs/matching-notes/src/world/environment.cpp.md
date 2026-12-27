@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-0x00032DC0 = SetupFlareA (src/render/render_006.cpp; edi = dir, eax = colour, stack: height, size): sets up the
+0x00032DC0 = SetupFlareA (src/render/lensflare.cpp; edi = dir, eax = colour, stack: height, size): sets up the
 sun flare. The callers pass their `colour` local (the entry's sun direction, CEnvEntry::m_sunDir) as `p`, which
 SetupFlareA transforms by the view matrix, and their `pos` local (CEnvironment::m_sunColour, w = m_30) as `a`,
 which it scales by 128 into the flare colour. esc656: the two fields had each other's names (m_color /

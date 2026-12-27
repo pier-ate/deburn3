@@ -3,7 +3,7 @@
 // at 0 (layout 0), 9 (layout 1) or 21 (layout 2).
 //
 // The game has each look-up twice, and both must stay: as an inline function, and as an ordinary function (the names ending in
-// "At"; src/camera/camera_003.cpp).
+// "At"; src/camera/screenlayout.cpp).
 #ifndef CAMERA_SCREENLAYOUT_H
 #define CAMERA_SCREENLAYOUT_H
 

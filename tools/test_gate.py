@@ -139,7 +139,7 @@ class Helpers(unittest.TestCase):
     def test_never_path(self):
         for p in ("build/x.txt", "orig/default.xbe", "sdk/a/b.h", "disc.iso", "a/b.DLL", "x.lib", "x.obj", "t.exe"):
             self.assertTrue(gate.never_path(p), p)
-        self.assertIsNone(gate.never_path("src/ai/ai_001.cpp", 100))
+        self.assertIsNone(gate.never_path("src/race/replaycamerastate.cpp", 100))
         self.assertTrue(gate.never_path("docs/big.txt", 2 << 20))
 
     def test_ws_problems(self):
@@ -149,7 +149,7 @@ class Helpers(unittest.TestCase):
 
 
 class AliasWarning(unittest.TestCase):
-    SRC = {"g_slotStepBlend": [dict(file="src/audio/audio_014.cpp", line=5, spec="float", decl="g_slotStepBlend",
+    SRC = {"g_slotStepBlend": [dict(file="src/audio/trafficaudio.cpp", line=5, spec="float", decl="g_slotStepBlend",
                                     addr=0x3EC31C, kind="extern")]}
 
     def test_extern_lines_only_added_externs(self):
@@ -158,7 +158,7 @@ class AliasWarning(unittest.TestCase):
         self.assertEqual(gate.extern_lines("src/x.cpp", lines, {2}), [])
 
     def test_new_alias_warns(self):
-        added = [("src/audio/audio_014.cpp", 9, "extern float g_vehSndLevel3EC31C;  // 0x3EC31C")]
+        added = [("src/audio/trafficaudio.cpp", 9, "extern float g_vehSndLevel3EC31C;  // 0x3EC31C")]
         w = gate.alias_warnings(added, self.SRC, {})
         self.assertEqual(len(w), 1)
         self.assertIn("[alias]", w[0])

@@ -10,23 +10,23 @@ in the touched TUs regressed. Final per-TU counts:
 |---|---|
 | C_vt_003AD188 | 34/35 |
 | pickups | 4/4 |
-| screens_008 | 2/3 |
-| online_006 | 5/6 |
+| screens/scoreboard | 2/3 |
+| online/lobbyservices | 5/6 |
 | score_003 | 1/2 |
 | C_vt_003AA118 | 4/4 |
 | eventrecords | 4/7 |
-| render/render_007 | 7/13 |
+| render/streaks | 7/13 |
 
 A coordinator note mid-pilot reported that C_vt_003AD188 had dropped to 0/0. The cause was another
 agent adding `virtual CPlayerFlow::Shutdown` (W4A) to `race/playerflow.h`, which left the harness
-with an unresolved external. I added a stand-in to `harness/audio/C_vt_003AD188.listener.cpp` and
+with an unresolved external. I added a stand-in to `harness/audio/sfxplayer.listener.cpp` and
 the TU is back to 34/35 (the 29 baseline functions plus 5 new ones).
 
 ## Results
 
 | va | size | result | attempts | note |
 |---|---|---|---|---|
-| 0x00141700 | 0x43 | MATCH | 1 | `CSfxPlayer::Func_141700(other, car)` forwards `car->GetPosition()` to 0x140480 (this and other on the stack, car=EDX). The stand-in for 0x140480 is in `C_vt_003AD188.func140480.cpp` |
+| 0x00141700 | 0x43 | MATCH | 1 | `CSfxPlayer::Func_141700(other, car)` forwards `car->GetPosition()` to 0x140480 (this and other on the stack, car=EDX). The stand-in for 0x140480 is in `sfxplayer.func140480.cpp` |
 | 0x0013F9C0 | 0x94 | MATCH | 1 | `GetGameBankName()` picks a bank from the mode's slots 36/37. It uses a local `CGameModeTypes` view, because gamemode.h declares those slots `void` |
 | 0x0013E980 | 0x95 | MATCH | 4 | `CAudioGame::Init` (this=EBX) inits the sub-objects of the object at 0x40E120. It matched only once the two -1 statics were **not** address-taken in the stand-ins; LTCG then hoists their loads above the member stores |
 | 0x00140D30 | 0xBC | MATCH | 1 | `CSfxPlayer::PlayTakedownHit(level)`. `pitch` is uninitialised for level > 4, as in the game |
@@ -46,14 +46,14 @@ the TU is back to 34/35 (the 29 baseline functions plus 5 new ones).
 ## Proposed config/symbols.csv rows
 
 ```
-0x00141700,CSfxPlayer::Func_141700,func,"this+other stack; car=edx; ret 8",likely,src/audio/C_vt_003AD188.cpp,"positional cue at car position"
+0x00141700,CSfxPlayer::Func_141700,func,"this+other stack; car=edx; ret 8",likely,src/audio/sfxplayer.cpp,"positional cue at car position"
 0x00140480,CSfxPlayer::Func_140480,func,"this+other stack; pos=eax car=edx; ret 8",likely,disasm,"stand-in only"
-0x0013F9C0,GetGameBankName,func,,matched,src/audio/C_vt_003AD188.cpp,"mode slots 36/37 -> sound\*.awd"
-0x0013E980,CAudioGame::Init,func,this=ebx,matched,src/audio/C_vt_003AD188.cpp,"object 0x40E120"
-0x00140D30,CSfxPlayer::PlayTakedownHit,func,"this=esi level=eax",matched,src/audio/C_vt_003AD188.cpp,TDOWN
-0x0013FA60,C_vt_003AD188::Reset,func,thiscall,likely,src/audio/C_vt_003AD188.cpp,"vtable slot 1; NONMATCHING"
+0x0013F9C0,GetGameBankName,func,,matched,src/audio/sfxplayer.cpp,"mode slots 36/37 -> sound\*.awd"
+0x0013E980,CAudioGame::Init,func,this=ebx,matched,src/audio/sfxplayer.cpp,"object 0x40E120"
+0x00140D30,CSfxPlayer::PlayTakedownHit,func,"this=esi level=eax",matched,src/audio/sfxplayer.cpp,TDOWN
+0x0013FA60,C_vt_003AD188::Reset,func,thiscall,likely,src/audio/sfxplayer.cpp,"vtable slot 1; NONMATCHING"
 0x0013FB30,C_vt_003AD188::Update,func,thiscall,guess,vtable,"slot 0"
-0x00140110,CSfxPlayer::LoadBanks,func,"this=esi inGame=al",matched,src/audio/C_vt_003AD188.cpp,
+0x00140110,CSfxPlayer::LoadBanks,func,"this=esi inGame=al",matched,src/audio/sfxplayer.cpp,
 0x0013FE10,CSfxPlayer::Init,func,this=eax,guess,disasm,"Sound/HUD.cfg"
 0x00137F50,CVehicleAudioSet::Init,func,this=edi,guess,disasm,"Sound/Surface.cfg"
 0x0014A490,CVehicleSoundBanks::Init,func,this=eax,guess,disasm,
@@ -68,17 +68,17 @@ the TU is back to 34/35 (the 29 baseline functions plus 5 new ones).
 0x0018BC90,CB3GameData::Update,func,this=esi,matched,src/world/pickups.cpp,
 0x0017C170,CEnvSlot::Update,func,"this+time stack; ret 8",guess,disasm,
 0x0017D0F0,CEnvChannel::Update,func,"this=eax; ret 0xC",guess,disasm,
-0x00075950,CFeTextRecord::operator=,func,"this=eax o=ecx",matched,src/frontend/screens/screens_008.cpp,
-0x001BD970,CLobbyClient::FindListEntry,func,"this=edi id=ebx",matched,src/cg1/online/online_006.cpp,
+0x00075950,CFeTextRecord::operator=,func,"this=eax o=ecx",matched,src/frontend/screens/scoreboard.cpp,
+0x001BD970,CLobbyClient::FindListEntry,func,"this=edi id=ebx",matched,src/cg1/online/lobbyservices.cpp,
 0x0021C310,LobbyListUpdate,func,cdecl,guess,disasm,
 0x0021C230,LobbyListCount,func,cdecl,guess,disasm,
 0x0021C240,LobbyListGet,func,cdecl,guess,disasm,
 0x0017A720,GetScoreMessageText,func,"msg=esi dst stack",likely,src/score/score_003.cpp,NONMATCHING
 0x003A2F70,g_scoreMessageTypes,data,,likely,disasm,"16-byte rows"
-0x00058A40,FormatIntUnit,func,"value=eax 3 stack",guess,disasm,hud_012
-0x000589E0,FormatInt,func,"value=eax 2 stack",guess,disasm,hud_012
-0x0017C0A0,FormatStrUnit,func,"unit=eax str=ecx 2 stack",guess,disasm,fx_001
-0x0015BC50,BlendWaveValue,func,"wave=esi t stack; xmm0",matched,src/camera/C_vt_003AA118.cpp,
+0x00058A40,FormatIntUnit,func,"value=eax 3 stack",guess,disasm,hud/hudscore
+0x000589E0,FormatInt,func,"value=eax 2 stack",guess,disasm,hud/hudscore
+0x0017C0A0,FormatStrUnit,func,"unit=eax str=ecx 2 stack",guess,disasm,fx/crashrecorder
+0x0015BC50,BlendWaveValue,func,"wave=esi t stack; xmm0",matched,src/camera/camerashake.cpp,
 0x003F7140,g_blendWaves,data,,guess,disasm,"CBlendWave x2 (and 0x4A1DDC)"
 0x0005FB20,SetupTeamCrash,func,request=eax,likely,src/game/eventrecords.cpp,NONMATCHING
 0x0005FD30,SetupOnlineRace,func,request=eax,likely,src/game/eventrecords.cpp,NONMATCHING
@@ -86,16 +86,16 @@ the TU is back to 34/35 (the 29 baseline functions plus 5 new ones).
 0x004D4968,g_onlineSetup,data,,likely,disasm,
 0x003EAF30,g_gameDataFile,data,,likely,disasm,"Gamedata.bgd"
 0x003EC9F8,g_onlineRaceEvent,data,,likely,disasm,"OnSgRcF"
-0x000380D0,AllocTrailMemory,func,cdecl,likely,src/render/render_007.cpp,NONMATCHING
+0x000380D0,AllocTrailMemory,func,cdecl,likely,src/render/streaks.cpp,NONMATCHING
 0x0045D194,g_trailBuffer,data,,likely,disasm,
-0x00035A80,CStreak::Update,func,"this stack colour=ecx dir=edx; ret 4",likely,src/render/render_007.cpp,NONMATCHING
+0x00035A80,CStreak::Update,func,"this stack colour=ecx dir=edx; ret 4",likely,src/render/streaks.cpp,NONMATCHING
 ```
 
 ## Header changes needed but not made (only additions were allowed)
 
 - **`cg1/wstring.h`:** `WStrCpy` should probably return `UTF16 *` (the end of the copy), which puts
   dst in EAX. That would fix 0x17A720's two remaining call sites, and probably the NONMATCHING
-  out-of-line copy in string_001. Compare `WStrCpyEnd` in hud_text_standins.h.
+  out-of-line copy in string/wstring. Compare `WStrCpyEnd` in hud_text_standins.h.
 - **`cg1/unicode.h`:** `Utf8ToUnicode` callers set dst up before src (0x589E0, 0x17A720). That fits
   the declaration order (src, dst, size), with dst=EAX and src=EDX forced by first use.
 - **`gamemodes/gamemode.h`:** slots 36 and 37 return ints (the mode type and sub-type).

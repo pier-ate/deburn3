@@ -7,30 +7,30 @@
 
 #include "frontend/component.h"
 #include "frontend/feheap.h"            // CFeWidget, the base class
-#include "frontend/C_vt_003AB478.h"
-#include "frontend/C_vt_003AB480.h"
-#include "frontend/C_vt_003AB498.h"
-#include "frontend/C_vt_003AB4B0.h"
-#include "frontend/C_vt_003AB4C0.h"
-#include "frontend/C_vt_003AB4C8.h"
-#include "frontend/C_vt_003AB4D0.h"
-#include "frontend/C_vt_003AB4E0.h"
-#include "frontend/C_vt_003AB528.h"
-#include "frontend/C_vt_003AB540.h"
-#include "frontend/C_vt_003AB548.h"
-#include "frontend/C_vt_003AB560.h"
-#include "frontend/C_vt_003AB568.h"
-#include "frontend/C_vt_003AB580.h"
-#include "frontend/C_vt_003AB598.h"
-#include "frontend/C_vt_003AB5A8.h"
-#include "frontend/C_vt_003AB500.h"
-#include "frontend/C_vt_003AB5B0.h"
-#include "frontend/C_vt_003AB578.h"
-#include "frontend/C_vt_003AB4B8.h"
-#include "frontend/C_vt_003AB4E8.h"
-#include "frontend/C_vt_003AB488.h"
-#include "frontend/C_vt_003AB5C8.h"
-#include "frontend/C_vt_003AB5D8.h"
+#include "frontend/rewardtext.h"
+#include "frontend/eventsummary.h"
+#include "frontend/scrolltext.h"
+#include "frontend/resultheading.h"
+#include "frontend/helpbar.h"
+#include "frontend/voptionsselect.h"
+#include "frontend/satnav.h"
+#include "frontend/carousel.h"
+#include "frontend/vlist.h"
+#include "frontend/chatdisplay.h"
+#include "frontend/tip.h"
+#include "frontend/buddydisplay.h"
+#include "frontend/trackselector.h"
+#include "frontend/totalwins.h"
+#include "frontend/replaysymbol.h"
+#include "frontend/onscreenkeyboard.h"
+#include "frontend/postevent.h"
+#include "frontend/pictures.h"
+#include "frontend/carstatbars.h"
+#include "frontend/controllerremoved.h"
+#include "frontend/carview.h"
+#include "frontend/crashtally.h"
+#include "frontend/medalprogress.h"
+#include "frontend/scrollbar.h"
 
 // Every widget has two virtual functions: Slot0, called each frame, and Release, which frees its sprites. The larger
 // widgets have their own headers (included above).
@@ -52,7 +52,7 @@ private:
     char m_data[0x10];
 };
 
-// 0xC8F10 (C_vt_003AB490.cpp; widget and style on the stack, ret 8, returns true): sets the title
+// 0xC8F10 (heading.cpp; widget and style on the stack, ret 8, returns true): sets the title
 // widget's style up and activates it.
 bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style);
 
@@ -69,7 +69,7 @@ public:
 };
 
 // A text box with a pair of highlightable arrow sprites (g_widgetMgr+0x49D0 = 0x554900). Its
-// methods sit in widgets_009 (0xED6C0, 0xED8A0).
+// methods sit in widgets/table (0xED6C0, 0xED8A0).
 class CB3TableComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
@@ -165,7 +165,7 @@ public:
     int                 m_1C;
 };
 
-// CB3PostEventComponent (size 0x208): include/frontend/C_vt_003AB500.h
+// CB3PostEventComponent (size 0x208): include/frontend/postevent.h
 
 class C_vt_003AB508 : public CFeWidget       // size <= 0x50
 {

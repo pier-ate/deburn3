@@ -1,5 +1,5 @@
 // The particle trails' camera history (0x005492B0): per view 18 camera matrices with the time each was taken.
-// Written and read by render_006.cpp (0x38200, 0x367C0); the effects manager's set-up (0x17EE00, corona.cpp) stamps
+// Written and read by lensflare.cpp (0x38200, 0x367C0); the effects manager's set-up (0x17EE00, corona.cpp) stamps
 // every entry with the world time.
 #ifndef RENDER_TRAILCAMHIST_H
 #define RENDER_TRAILCAMHIST_H

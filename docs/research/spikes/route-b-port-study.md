@@ -26,8 +26,8 @@ scripts and outputs (untracked): `build/ddc_port/` (`create.sh`, `run_all.sh`, `
 
 | Class | Functions | What the harness misses |
 |---|---|---|
-| C: the tables really differ | **0x68620** (frontend/flow/C_vt_003AC1C0: ours 845 bytes vs 853, table index 0x13 vs 0x14; the esc229 final link also had 848 vs 864), **0x1B43C0** (cg1/fs/savedevice: byte +0xD3 06 vs 05), **0x6C920**, **0x66310**, **0x68980** | The original's jump table has one more (duplicate) target, or two byte-index entries are swapped. **harness.py never compares anything after the first jump table.** |
-| D: swapped callees | **0x6E4C0** (frontend/flow/C_vt_003AC170: calls `func_6E410` where the original calls 0x6E370; also "differs" in the esc229 final link), **0x1B6BF0** (cg1/online/online_001) | The address mapping is one to one, so `mapping_conflicts` accepts it; decompdecomp's data check knows the original addresses |
+| C: the tables really differ | **0x68620** (frontend/flow/newprofile: ours 845 bytes vs 853, table index 0x13 vs 0x14; the esc229 final link also had 848 vs 864), **0x1B43C0** (cg1/fs/savedevice: byte +0xD3 06 vs 05), **0x6C920**, **0x66310**, **0x68980** | The original's jump table has one more (duplicate) target, or two byte-index entries are swapped. **harness.py never compares anything after the first jump table.** |
+| D: swapped callees | **0x6E4C0** (frontend/flow/signin: calls `func_6E410` where the original calls 0x6E370; also "differs" in the esc229 final link), **0x1B6BF0** (cg1/online/netpeers) | The address mapping is one to one, so `mapping_conflicts` accepts it; decompdecomp's data check knows the original addresses |
 
 **Follow-up for this repo:** make harness.py compare jump and byte-index tables after the code, and add a
 callee-identity check (an original call target paired with ours by address, via symbols.csv or the stand-ins'
@@ -98,12 +98,12 @@ annotations). Then re-judge these 7.
 | # | Class | Fns | At fault | Example |
 |---|---|---|---|---|
 | A1 | The target delinker treats an in-image constant as a data address: struct offsets like 0xE6C80, or masks. Xbox loads at 0x10000, so they look like addresses. Phase 2a's fix covered only immediates pointing into code. | 80 | ddc target | app/worldtime 0x1A8F0: `cmp eax, [ecx+_D_000E6C80]` vs `[ecx+0xe6c80]` |
-| A2 | Two relocations in one instruction (a memory operand plus an immediate address). objdiff relates one relocation per instruction. | 34 | ddc objdiff/dll2coff | render2d_001 0x1BF760 |
-| B | A byte index table after a jump table, decoded as code | 3 | ddc `scratch_pe._tables` | audio/C_vt_003AD188 0x1407B0 |
+| A2 | Two relocations in one instruction (a memory operand plus an immediate address). objdiff relates one relocation per instruction. | 34 | ddc objdiff/dll2coff | math/spherequery 0x1BF760 |
+| B | A byte index table after a jump table, decoded as code | 3 | ddc `scratch_pe._tables` | audio/sfxplayer 0x1407B0 |
 | C | **The tables really differ** | 5 | **our harness** | above |
 | D | **Swapped callees** | 2 | **our harness** | above |
 | E | A vtable folded by whole-program ICF: the harness exempts it, decompdecomp doesn't | 1 | ddc (missing rule) | frontend/screenmgr 0x63B80 |
-| F | dll2coff's extent runs over a static callback that has no map symbol | 1 | ddc dll2coff | frontend/online/C_vt_003ABE74 0xA99F0 |
+| F | dll2coff's extent runs over a static callback that has no map symbol | 1 | ddc dll2coff | frontend/online/gamebrowser 0xA99F0 |
 
 With fixes for A1, A2, B, E and F, agreement would be about **4,248 / 4,250**. Only C and D would remain, and there
 decompdecomp is the stricter judge and right.

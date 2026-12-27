@@ -9,7 +9,7 @@
 //     +0x0CC0 -> SCarDefinition      (matrix at +0, part model at +0x40)
 //                  +0x40 -> SCarPartModel (part count, part rest data, glow/steam/fire point lists)
 //     +0x0CC4 -> SCarDamage          (per-part pose matrices, state bytes, timers)
-//                  +0x300  SCarPartFx (embedded; the `this` of every physics_002 method:
+//                  +0x300  SCarPartFx (embedded; the `this` of every physics/partdamage method:
 //                                      CPartFx/CPartDyn/CPartFxEnd/CPartBoxProbe/CPartProbe/CPartEffects)
 //                          +0x10 -> the definition, +0x14 -> the damage block itself, +0x18 -> the part model
 //     +0x0820  SCarWheel[4]          (0xC0 each; most loops start at +0x870 = &wheel[0].radius)
@@ -118,7 +118,7 @@ struct SCarPartHit
 struct SCarDamage;
 
 // The part effects / dynamics object embedded at damage+0x300 (0x190 bytes: the next field of the damage
-// block starts at +0x490). `this` of every method in src/physics/physics_002.cpp. Reset by 0x12FEE0
+// block starts at +0x490). `this` of every method in src/physics/partdamage.cpp. Reset by 0x12FEE0
 // (this=EAX, def and damage on the stack), which writes every dword from +0x00 to +0x18C.
 struct SCarPartFx
 {
@@ -153,7 +153,7 @@ struct SCarPartFx
     signed char     pairB;              // +0x185
     char            pad186[0x18C - 0x186];
     int             m_18c;              // +0x18C
-    // 0x1318F0 (physics_002; this=EAX, def and damage on the stack, ret 8): bind to the definition's model,
+    // 0x1318F0 (physics/partdamage; this=EAX, def and damage on the stack, ret 8): bind to the definition's model,
     // fit the part box extents and anchor rows, then Reset (0x12FEE0). Returns true.
     bool Func_1318F0(SCarDefinition *def, SCarDamage *damage);
 };

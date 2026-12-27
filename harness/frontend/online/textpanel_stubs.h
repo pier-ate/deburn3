@@ -31,7 +31,7 @@ static __declspec(noinline) float TpMeasureFontText(const CFont *font, const uns
 void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw)
 {
 #ifdef TP_FONTTEXT_REAL
-    // the body of cg1/render2d/render2d_005.cpp (MATCH): no volatile sinks, so callers keep loads of other objects
+    // the body of cg1/render2d/sprites.cpp (MATCH): no volatile sinks, so callers keep loads of other objects
     float w = TpMeasureFontText(font, text);
     CFont **fontSlot = (CFont **)&invSize.x;
     const unsigned short **textSlot = (const unsigned short **)&invSize.y;

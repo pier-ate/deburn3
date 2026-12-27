@@ -1,0 +1,172 @@
+// The race of two players on a split screen as a task of the program (CB3TwoPlayerSplitScreenStage, vtable 0x3A939C,
+// g_game+0x2D5F8), and the loading of the game's texts. include/app/racetask.h describes the class.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/fifty.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/screen.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/inobject.h"
+#include "core/defs.h"
+#include "core/textbank.h"
+#include "app/racetask.h"
+#include "app/appstate.h"
+#include "hud/hudwidget.h"
+#include "render/graphicsmgr.h"
+#include "cg1/viewcamera.h"
+#include "frontend/menuflow.h"
+#include "gamemodes/memorytable.h"
+
+// The file's own constants, in the game's order.
+const float krTextBankValue1 = 0.01f;                                   // 0.01; no reader found, the meaning is not known
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants23(float r) { return r * krTextBankValue1; }
+
+// The front-end state during which the split-screen HUD keeps drawing (the pause menu).
+const CgsID kStateRacePause = 0x94413EA3518C496Cui64;
+
+// FUNCTION: 0x00020930
+// Turns the offsets in a loaded file of texts into pointers. The two pointer copies in the loop must stay.
+bool LoadTextBank(CTextBank *data, CTextBank **out)
+{
+    *out = data;
+    data->strings = (const unsigned short * *)(((int) data) + (char *)data->strings);
+    {
+        int i = 0;
+        while (i < *((int *)((char *)data + 8))) {
+            const unsigned short **s = &data->strings[i];
+            if (*s) {
+                const unsigned short **tmp1 = s;
+                const unsigned short **tmp0 = tmp1;
+                *s = (const unsigned short *)(((char *)(char *)* tmp0) + (int)(data));
+            }
+            i++;
+        }
+    }
+    return true;
+}
+
+// FUNCTION: 0x00020970
+void CB3TwoPlayerSplitScreenStage::Reset()
+{
+    reset = true;
+    mode = 0;
+    owner = 0;
+    m_1c8 = 0;
+    m_1cc = 0;
+}
+
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
+// FUNCTION: 0x000209a0 ?Start@CB3TwoPlayerSplitScreenStage@@
+// Starts the race: a pad for each player, two views (one while a replay is shown) and the HUD for two. False while not ready.
+bool CB3TwoPlayerSplitScreenStage::Start()
+{
+    g_fe_5A3759 = false;
+    bool started = false;
+    if (g_statusTable.m_modeHold <= 0) {
+        if (g_statusTable.mode != 2)
+            g_statusTable.mode = 2;
+        if (!CTaskLink::Start())
+            return false;
+        started = true;
+    }
+    if (!started)
+        return false;
+    g_game.slot0Entry = (char *)&g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
+    float now = g_audioTime;
+    g_game.slot0Time = now;
+    g_game.slot1Entry = (char *)&g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer2]];
+    g_game.slot0Active = true;
+    g_game.slot0Time = now;
+    g_game.slot1Active = true;
+    g_game.slot1Time = now;
+    if (g_game.IsShowingReplay())
+        g_graphicsManager.SetView(0);
+    else
+        g_graphicsManager.SetSplitViews();
+    g_hudManager.m_174 = mode->HudLayout();
+    g_hudManager.SetViews(2);
+    g_40E128 = 2;
+    g_raceMusicId = 0x94413FC035B0F871ui64;
+    g_race2E1ED = true;
+    g_race2E1F0 = 0;
+    return true;
+}
+
+// FUNCTION: 0x00020ac0
+void CB3TwoPlayerSplitScreenStage::Update()
+{
+    if (g_app.paused) {
+        if (mode)
+            mode->Update();
+        if (owner)
+            owner->Slot4();
+        g_hudManager.Update(g_timeStep);
+        if (mode->WantsExit())
+            g_game.state = 12;
+    }
+    if (g_app.showA)
+        mode->Render();
+}
+
+// FUNCTION: 0x00020b30
+// Draws both halves of the screen, then the HUD over them. Of the two cameras only the second goes through a local pointer;
+// that must stay.
+void CB3TwoPlayerSplitScreenStage::Render()
+{
+    g_viewCamera.Update();
+    g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
+    CViewCamera *camera2 = &g_viewCamera2;
+    camera2->Update();
+    g_invViewWidth2 = 1.0f / g_viewCamera2.m_viewWindow.x;
+    UpdateBoostEffects(&g_raceState.racerPool[0], &g_viewCamera, &g_boostEffectView);
+    UpdateBoostEffects(&g_raceState.racerPool[1], camera2, &g_boostEffectView2);
+    if (g_game.IsShowingReplay() && reinterpret_cast<CTaskMode *>(g_game.current->mode)->ShowsReplayWorld())
+        g_world.BeginFrame();
+    else
+        g_world.BeginReplayFrame();
+    g_graphicsManager.RenderWater(0);
+    if (!g_feFade.m_screen || CurrentStateId(&g_menuFlow) == kStateRacePause) {
+        g_hudManager.Render();
+        HudBeginBatch();
+        HudFlush(0);
+        DrawRaceMessages(g_raceState.racerPool);
+        if (g_2dBatchCount > 0)
+            Flush2D();
+        HudEndBatch();
+    }
+    RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
+    g_graphicsManager.m_currentView = 0;
+    g_graphicsManager.m_currentView2 = 0;
+}
+
+// FUNCTION: 0x00020c70
+void CB3TwoPlayerSplitScreenStage::Stop()
+{
+    reset = true;
+    if (owner)
+        owner->Slot2();
+    if (mode)
+        mode->Stop();
+    float now = g_timeNow;
+    g_raceViewReset = true;
+    g_raceStartTime = now;
+    g_raceViewFlag = true;
+    g_raceStartTime2 = now;
+    g_statusTable.m_modeHold = 2;
+}

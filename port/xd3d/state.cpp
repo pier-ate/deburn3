@@ -240,7 +240,7 @@ static void VSConstHw(INT reg, CONST void *data, DWORD count)
 }
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data) { VSConstHw(reg, data, 1); }
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) { VSConstHw(reg, data, 4); }
-// The NotInlineFast forms take the hardware register (0..191) and a count of DWORDs (render_010.cpp passes
+// The NotInlineFast forms take the hardware register (0..191) and a count of DWORDs (meshinstances.cpp passes
 // 12 for three registers; the 2D library 8 for two at 0xBE).
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstantNotInlineFast(INT reg, CONST void *data, DWORD dwords)
 {

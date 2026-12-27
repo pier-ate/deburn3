@@ -1,4 +1,4 @@
-// XMV movie playback: frame buffers, opening and the per-frame pump. See include/cg1/xmvmovie.h; Close is movie_006.cpp.
+// XMV movie playback: frame buffers, opening and the per-frame pump. See include/cg1/xmvmovie.h; Close is xmvmovie.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"

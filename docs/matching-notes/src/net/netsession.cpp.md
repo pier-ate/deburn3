@@ -52,7 +52,7 @@ player in rank order when nobody reported.
 
 b4x: the online screens name the two lobby callbacks NetSessionLobbyCallbackA / B (frontend/online/onlinefe.h says why).
 
-p5x: two EA library functions with empty bodies, folded onto 0x20CD0 (app/app_003.cpp).
+p5x: two EA library functions with empty bodies, folded onto 0x20CD0 (app/paddriving.cpp).
 
 ## 0x000FD830 IN_OBJECT
 

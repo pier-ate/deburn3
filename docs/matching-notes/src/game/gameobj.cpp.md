@@ -194,7 +194,7 @@ before its car pointer (6 -> MATCH).
 
 ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 (q33x) What this file sets but other files hold: g_language, g_pal50Hz (app/discerror), g_eaTraxDisplay (render/eatrax), g_carSlots
-(frontend/carslots), g_frameStep and its neighbours (cg1/timer/timer_001), g_netClock (net/netsession), g_valueDB (cg1/valuedb/valuedb).
+(frontend/carslots), g_frameStep and its neighbours (cg1/timer/raceclock), g_netClock (net/netsession), g_valueDB (cg1/valuedb/valuedb).
 
 `int g_idBlock[31];`
 0x00420BE0 (b6x: 31, g_420C5C follows; the game has it in a file of rows 0 to 5)

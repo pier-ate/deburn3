@@ -1,4 +1,4 @@
-// CB3World, the object at 0x0060EA00, second part (debug_r519.cpp has the first): drawing one view of the world (the track,
+// CB3World, the object at 0x0060EA00, second part (b3world.cpp has the first): drawing one view of the world (the track,
 // its scenery, the crash props, the water, the cars) and the coloured walls beside the road. Most of the object's layout
 // is not known yet; members are reached through Field<T>(this, offset).
 #include "core/consts/barrier.h"
@@ -44,7 +44,7 @@
 #include "race/flowrecord.h"
 #include "world/environment.h"
 #include "render/lightvolume.h"
-#include "cg1/math_001.h"
+#include "cg1/intersection.h"
 #include "physics/physicsdebug.h"
 #include "rw/rwcore.h"
 #include "app/feloadtask.h"
@@ -52,7 +52,7 @@
 #include "game/eventrequest.h"
 #include "frontend/feview.h"
 #include "net/netsession_min.h"         // g_netSession
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krDebugWallRaise   = 20.0f;
@@ -84,7 +84,7 @@ enum
 // Called from the functions below.
 void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
 void Render_Begin();                                            // 0x38D10
-void ResetBlurPassStates();                                     // 0x39140 (src/render/render_009.cpp; tail-called)
+void ResetBlurPassStates();                                     // 0x39140 (src/render/trackmesh.cpp; tail-called)
 #define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (g_flowRecords[2])
 // The object at g_session+0x1B8 (an interface; only slot 41 is used).
 struct ISessionObj
@@ -188,7 +188,7 @@ struct ISessionObj
 // the classes are C_vt_003B122C, CB3PlayerCar, CB3AICar and C_vt_003B11C8).
 
 // ---- the scenery's box models (light volumes) and the debug triangles (names are ours) ----
-extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/render_004.cpp)
+extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/skydome.cpp)
 
 // Never built: an older version of EntityMgr_Prepare (0x1AE340); the real one is further down.
 #ifdef B3_ENTITYMGR_PREPARE_BODY
@@ -901,7 +901,7 @@ void EntityMgr_DrawDebugBuffer(CB3World *mgr)
 extern CLightVolume g_lightVolume;              // 0x00549E50
 extern CLightVolume g_lightVolume;              // 0x00549E50
 
-// Instanced light-volume draws (render_010): 0x3A840 for plain volumes, 0x3AAD0 for spinning ones and type 9.
+// Instanced light-volume draws (render/meshinstances): 0x3A840 for plain volumes, 0x3AAD0 for spinning ones and type 9.
 void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all);   // 0x3A840
 void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all); // 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8)
 
@@ -1464,20 +1464,20 @@ void CB3World::BeginReplayFrame()
         (&Field<char *>(this, kMgrViews))[i][0x18F8] = true;
 }
 struct SBlurParams;
-bool BlurSetup(int player, SBlurParams *p);                         // 0x459C0 (render_022.cpp)
-void FlushFlareC();                                                  // 0x33740 (render_006.cpp)
-void __stdcall DrawHudCarTags(void *arg);                           // 0x18EE10 (vehicle_012.cpp)
-void PushEffectTarget();                                           // 0x00032810 (render_004.cpp)
+bool BlurSetup(int player, SBlurParams *p);                         // 0x459C0 (blursetup.cpp)
+void FlushFlareC();                                                  // 0x33740 (lensflare.cpp)
+void __stdcall DrawHudCarTags(void *arg);                           // 0x18EE10 (cartags.cpp)
+void PushEffectTarget();                                           // 0x00032810 (skydome.cpp)
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
 extern int g_sunTexA;                                               // 0x0045BC10 (texture pointer)
 extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0C
-void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view);               // 0x0017F7E0 (render/render_006.cpp)
-void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)
+void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view);               // 0x0017F7E0 (render/lensflare.cpp)
+void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; cartags.cpp)
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
 static inline void Mvp_ViewComposite(char *view) { g_graphicsManager.CompositeView((const float *)view); }
-void DrawScreenBlur(const float *p);                                // 0x000461C0 (params=EAX; render_023.cpp, real source)
-void DrawScreenBlur2(const float *p);                               // 0x000474D0 (params=EDI; render_023.cpp, real source)
+void DrawScreenBlur(const float *p);                                // 0x000461C0 (params=EAX; zoomblur.cpp, real source)
+void DrawScreenBlur2(const float *p);                               // 0x000474D0 (params=EDI; zoomblur.cpp, real source)
 
 // ONLY-MATCHING: this call and the next must stand in functions of their own.
 static __forceinline void PrepareDrawStreamLit(CWorldStream *stream)
@@ -1764,7 +1764,7 @@ void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
 // Not in the game, and the linker drops it. It stands for a function of the original that nothing called and that we
 // cannot recover. CMusicStream::Stop (0x155C00) and Update (0x155900) call each other; the compiler treats the one it
 // reaches first differently, and in the game that was Update. So this function must stand in a file that is linked behind
-// the one with CB3World::Release (0x1AA990, debug_r519.cpp).
+// the one with CB3World::Release (0x1AA990, b3world.cpp).
 void LinkOnly_MusicStreamUpdate(CMusicStream *stream)
 {
     stream->Update();
@@ -1774,7 +1774,7 @@ char g_45BC18[2688];                                     // 0x0045BC18
 char g_45C698[2688];                                     // 0x0045C698
 int g_45D120;                                            // 0x0045D120
 int g_45D124;                                            // 0x0045D124
-extern CB3World g_world;                                 // 0x0060EA00 (debug_r519.cpp)
+extern CB3World g_world;                                 // 0x0060EA00 (b3world.cpp)
 #define g_netWorldMin IN_OBJECT(g_world, 0x144360, CVec4 *)  // 0x00752D60
 #define g_netWorldMax IN_OBJECT(g_world, 0x144370, CVec4 *)  // 0x00752D70
 #define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81

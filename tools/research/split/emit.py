@@ -72,7 +72,7 @@ NAMES = {
     0x1AA100: 'ghostcar', 0x1AEDB0: 'valuedb', 0x1AF280: 'geometry', 0x1B2C60: 'unicode', 0x1B3630: 'filedevice',
     0x1B3D60: 'asyncio', 0x1B47F0: 'savedevice', 0x1B4170: 'statemachine', 0x1B5180: 'pad', 0x1B5650: 'pad',
     0x1B5880: 'timer', 0x1C8A60: 'movieplayer', 0x1C92C0: 'moviectl', 0x1C9600: 'audioengine',
-    0x1CE3B0: 'audiostream', 0x1CECE0: 'wmastream', 0x1C8720: 'refcounted_3a9aec',
+    0x1CE3B0: 'audiostream', 0x1CECE0: 'wmastream', 0x1C8720: 'render2d/childgroup',
 }
 for k in list(NAMES):
     if k not in st:

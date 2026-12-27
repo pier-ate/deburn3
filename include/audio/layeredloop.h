@@ -1,6 +1,6 @@
 // A looped sound with a place in the world, in two layers: six of them, stride 0x40, at +0x10 of
 // audio/trackaudio.h's CTrackAudio (updated from 0x14C930). Each layer fades in over its own range of m_value;
-// m_fade cross-fades between the layers. Code: audio_018.cpp.
+// m_fade cross-fades between the layers. Code: layeredloop.cpp.
 #ifndef AUDIO_LAYEREDLOOP_H
 #define AUDIO_LAYEREDLOOP_H
 

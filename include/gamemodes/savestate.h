@@ -19,7 +19,7 @@ enum
 };
 enum { SAVESTATE_NOT_FOUND = 9 };    // Poll() result while nothing is found yet
 
-// Save-flow state 0x3F9AE0 (vtable 0x3AADEC; src/gamemodes/C_vt_003AADEC.cpp): one job of the save device in three steps.
+// Save-flow state 0x3F9AE0 (vtable 0x3AADEC; src/gamemodes/savewait.cpp): one job of the save device in three steps.
 class C_vt_003AADEC : public CState
 {
 public:

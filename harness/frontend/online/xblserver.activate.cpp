@@ -1,6 +1,6 @@
 // Stand-ins for src/frontend/online/xblserver.cpp's Activate2 (p243_fe; 0x96120).
 #include "frontend/online/screens_xblserver.h"
-#include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "frontend/online/terms.h"
 #include "frontend/online/onlinefe.h"
 #include "net/fesprites.h"
 #include "frontend/feheap.h"
@@ -79,8 +79,8 @@ void *volatile g_actEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4
                                  &g_graphicsManager.m_font, &g_feTextBoxParams, &g_feFade.m_strings.m_next };
 #include "textpanel_stubs.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
-#include "../../../src/net/net_004.cpp"
-// esc121 (as sv36_05 in C_vt_003ABE54.help.cpp): another of SetupPanelEx's game callers writes a CVec2 in
+#include "../../../src/frontend/render/panelexsprite.cpp"
+// esc121 (as sv36_05 in creategame.help.cpp): another of SetupPanelEx's game callers writes a CVec2 in
 // its own body (R11), so the game's SetupPanelEx takes `this` on the stack (`push eax`). StartConnect used
 // to be that caller here; with its text box now the inline ShowTextPanel this exported caller does it.
 extern "C" __declspec(dllexport) void HarnessPanelAligned(CFeSpriteSetup *s, int n)

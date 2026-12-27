@@ -53,20 +53,20 @@ compile-and-compare attempts in total. Harness MATCH is per-function evidence on
 ## Proposed config/symbols.csv rows
 
 ```
-0x000F9170,GetVehicleIcon,func,"n=eax cls=stack",likely,src/frontend/render/render_007.cpp,"icon texture by vehicle name; matched"
-0x000F9320,CFeSpriteDef::SetupVehicleIcon,func,"this=esi size=edi id=ebx 5 stack ret 0x14",guess,src/frontend/render/render_007.cpp,"NONMATCHING"
-0x000F9410,DrawFeIconSprite,func,"spr/ctx on stack",guess,src/frontend/render/render_007.cpp,"icon draw callback; NONMATCHING"
-0x0004FA10,CB3HUDCrashTimer::Refresh,func,"this=ebx",guess,src/hud/hud_002.cpp,"NONMATCHING stack layout"
+0x000F9170,GetVehicleIcon,func,"n=eax cls=stack",likely,src/frontend/render/iconsprite.cpp,"icon texture by vehicle name; matched"
+0x000F9320,CFeSpriteDef::SetupVehicleIcon,func,"this=esi size=edi id=ebx 5 stack ret 0x14",guess,src/frontend/render/iconsprite.cpp,"NONMATCHING"
+0x000F9410,DrawFeIconSprite,func,"spr/ctx on stack",guess,src/frontend/render/iconsprite.cpp,"icon draw callback; NONMATCHING"
+0x0004FA10,CB3HUDCrashTimer::Refresh,func,"this=ebx",guess,src/hud/crashtimer.cpp,"NONMATCHING stack layout"
 0x0019D7F0,BlockContains,func,"bounds=eax pos=ecx",likely,src/world/worldstream.cpp,"matched"
 0x0019D990,CStreamPool::Close,func,"this=esi",likely,src/world/worldstream.cpp,"matched"
 0x0019D870,CStreamPool::Open,func,"this=ebx track=stack ret 8",likely,src/world/worldstream.cpp,"matched"
 0x0019CF20,CWorldStream::Follow,func,"this=eax",guess,src/world/worldstream.cpp,"NONMATCHING"
 0x0019D100,CWorldStream::Link,func,"this=esi",guess,src/world/worldstream.cpp,"NONMATCHING"
 0x0018CAF0,RacerSection,func,"racer=eax",guess,src/world/worldstream.cpp,"racer stream section or -1 (not decompiled)"
-0x001B3150,WStrCmp,func,"a=eax b=edx",guess,src/cg1/string/string_001.cpp,"NONMATCHING loop rotation"
-0x000FAC70,FeEndView,func,"cdecl bounds=stack+8",guess,src/net/net_002.cpp,"NONMATCHING"
-0x00179C90,ComputeBoostFx,func,"flow=ecx racer=edi view=ebx fx=esi bar=stack ret 4",guess,src/ai/ai_018.cpp,"NONMATCHING"
-0x00179FD0,SetupBoostFx,func,"racer=eax view=ebx fx=stack",guess,src/ai/ai_018.cpp,"NONMATCHING"
+0x001B3150,WStrCmp,func,"a=eax b=edx",guess,src/cg1/string/wstring.cpp,"NONMATCHING loop rotation"
+0x000FAC70,FeEndView,func,"cdecl bounds=stack+8",guess,src/frontend/render/panelsprite.cpp,"NONMATCHING"
+0x00179C90,ComputeBoostFx,func,"flow=ecx racer=edi view=ebx fx=esi bar=stack ret 4",guess,src/score/boostfx.cpp,"NONMATCHING"
+0x00179FD0,SetupBoostFx,func,"racer=eax view=ebx fx=stack",guess,src/score/boostfx.cpp,"NONMATCHING"
 0x00043EC0,DrawShadowConst5,func,"a/b on stack",likely,src/render/shadow.cpp,"matched"
 0x00043D40,SetBlendMode,func,"mode=eax",likely,src/render/shadow.cpp,"matched"
 0x00043850,SetAlphaBlendStages,func,,likely,src/render/shadow.cpp,"matched"
@@ -74,11 +74,11 @@ compile-and-compare attempts in total. Harness MATCH is per-function evidence on
 0x00043EF0,DrawShadowMatrix2,func,"matrix=eax a/b stack",guess,src/render/shadow.cpp,"NONMATCHING"
 0x00043BF0,BindShadowTexture,func,"texture=eax",likely,src/render/shadow.cpp,"matched"
 0x00096A90,COnlineScreen3ABF84::Slot0,func,"this=esi",guess,src/frontend/online/C_vt_003AC084.cpp,"NONMATCHING; belongs with C_vt_003ABF84"
-0x00023AB0,C_vt_003AAE48::GetOwnerValue,func,"this=ecx ret 8",guess,src/gamemodes/C_vt_003AAE48.cpp,"slot 5; NONMATCHING"
-0x004D6524,g_feViewRecord,data,,guess,src/net/net_002.cpp,"CFeViewRecord*"
-0x004D6520,g_feView,data,,guess,src/net/net_002.cpp,"CFeView* (+0x58 handle)"
+0x00023AB0,C_vt_003AAE48::GetOwnerValue,func,"this=ecx ret 8",guess,src/gamemodes/gamemode.cpp,"slot 5; NONMATCHING"
+0x004D6524,g_feViewRecord,data,,guess,src/frontend/render/panelsprite.cpp,"CFeViewRecord*"
+0x004D6520,g_feView,data,,guess,src/frontend/render/panelsprite.cpp,"CFeView* (+0x58 handle)"
 0x004A1D30,g_blendMode,data,,guess,src/render/shadow.cpp,"int"
-0x0064AE18,g_racerTimers,data,"stride 0x3c",guess,src/hud/hud_002.cpp,"float timeLeft first"
+0x0064AE18,g_racerTimers,data,"stride 0x3c",guess,src/hud/crashtimer.cpp,"float timeLeft first"
 ```
 
 ## Header changes wanted but not made
@@ -95,5 +95,5 @@ compile-and-compare attempts in total. Harness MATCH is per-function evidence on
 - New headers I created: `include/frontend/feview.h`, `include/score/boostfx.h`; additions to
   `feicons.h`, `worldstream.h`, `wstring.h` (`WStrCmp`), `core/maths.h` (`AbsInt`, inline asm),
   `countdownwidget.h`.
-- `harness/frontend/online/C_vt_003AC084.drv.cpp`, `harness/hud/hud_002.*`, `harness/world/worldstream.*`
-  gained real-source includes of vehiclelist/valuedb/track_006/render_024 as stand-ins.
+- `harness/frontend/online/C_vt_003AC084.drv.cpp`, `harness/hud/crashtimer.*`, `harness/world/worldstream.*`
+  gained real-source includes of vehiclelist/valuedb/track/texdict/render/matrix2d as stand-ins.

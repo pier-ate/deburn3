@@ -1,0 +1,84 @@
+// A screen after an event in one of three modes (C_vt_003ABF4C, g_screenMgr+0x37E0; widget CB3PostEventComponent).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "frontend/screenviews.h"
+#include "core/textbank.h"
+#include "core/conv.h"
+
+// FUNCTION: 0x00076430
+// Opens the screen: the mode (0..2) picks the title style and text and the row layout of the
+// widget at g_widgetMgr+0x6620.
+bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
+{
+    CONV_STACK(screen);     // ONLY-MATCHING, both
+    CONV_STACK(mode);
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFade.m_19fd = false;
+    }
+    g_feFade.m_screen = screen;
+    g_feFade.m_startFlag = false;
+    g_feFade.m_timer = 0.0f;
+    g_feFade.m_phase = 2;
+    int style, text;
+    switch (mode) {
+    case 0:
+        text = 0x35E;
+        style = 8;
+        break;
+    case 1:
+        text = 0x9E1;
+        style = 9;
+        break;
+    case 2:
+        text = 0x9D7;
+        style = 7;
+        break;
+    default:
+        text = 0x35E;
+        style = 8;
+        break;
+    }
+    g_widgetMgr.m_w6620.Func_E78B0(mode);
+    g_widgetMgr.m_w0A98.SetText(style, g_textBank->strings[text]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    return true;
+}
+
+// FUNCTION: 0x00076500
+// Accept first hurries the widget to its end, and leaves the screen once it is there.
+void C_vt_003ABF4C::Slot0()
+{
+    bool b = g_widgetMgr.m_w6620.m_active && !g_widgetMgr.m_w6620.m_1c8[0x3C];
+    g_widgetMgr.m_w0D80.Raw<bool>(0xAC) = b;
+    if (g_feFade.m_phase == 5) {
+        if (b) {
+            if (g_game.input.MenuAccept(0))
+                *(float *)&g_widgetMgr.m_w6620.m_13c = krPopupWidth;
+        } else if (g_game.input.MenuAccept(0)) {
+            BeginScreenExit(false);
+        }
+    }
+}

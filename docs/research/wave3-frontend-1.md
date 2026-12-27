@@ -7,30 +7,30 @@ Results, rules, names and friction from the wave-3 agent that owned the 32 front
 
 `python tools/progress.py frontend`: **81 / 102** for the whole subsystem (wave-2 end state was 28 / 38;
 W3B's TUs are in the same count). Nothing that matched before regressed (screenmgr, widgetmgr, menuflow,
-flow_001/013/020, render_007/008/010, C_vt_003AB528/5D8 1/2, ... unchanged).
+flow/formattext/013/020, render_007/008/010, C_vt_003AB528/5D8 1/2, ... unchanged).
 
 This agent's TUs: **38 functions matched of 44 attempted** (17 of 32 TUs touched).
 
 | TU | Functions | Matched | Notes |
 |---|---|---|---|
-| `flow/C_vt_003AC1BC.cpp` | `0x691D0` OnMessage | **1/1** | |
-| `flow/C_vt_003AC1D0.cpp` | `0x69160` OnMessage | **1/1** | `switch (b)` instead of an if-chain |
-| `flow/C_vt_003AC1DC.cpp` | `0x68C50` OnMessage | 0/1 | NONMATCHING: game has a 3..0x1B jump table with an explicit do-nothing `case 0x19` and an 8-aligned frame; the empty case folds away here |
-| `flow/flow_002.cpp` | `0x64490` CMenuFlow::EnterFromGame | **1/1** | `this`=ESI; true branch of `g_752D33` first |
+| `flow/driverdetails.cpp` | `0x691D0` OnMessage | **1/1** | |
+| `flow/progress.cpp` | `0x69160` OnMessage | **1/1** | `switch (b)` instead of an if-chain |
+| `flow/renameprofile.cpp` | `0x68C50` OnMessage | 0/1 | NONMATCHING: game has a 3..0x1B jump table with an explicit do-nothing `case 0x19` and an 8-aligned frame; the empty case folds away here |
+| `flow/enterfromgame.cpp` | `0x64490` CMenuFlow::EnterFromGame | **1/1** | `this`=ESI; true branch of `g_752D33` first |
 | `screens/C_vt_003AC054.cpp` | `0x72500` Slot0 | **1/1** | first try (pause menu screen) |
 | `screens/C_vt_003ABEC4.cpp` | `0x7BC60` Slot0 | **1/1** | pick list; CFeListPos |
-| `screens/screens_010.cpp` | 16 functions `0x76C90`-`0x77400` | **16/16** | debug/cheat menu screen C_vt_003ABF74 and its I15 entries (rules 3-5). Activate `0x769F0` and the callback `0x76FD0` not attempted |
-| `widgets/C_vt_003AB4F8.cpp` | `0xCB380` Slot0, `0xCB450` Release | **2/2** | caption widget; 0x1C1B20 SetupFontText stand-in (real body) |
-| `widgets/C_vt_003AB4D8.cpp` | `0xD06B0`, `0xD06D0`, `0xD06F0` Init, `0xD0820` Release | **4/4** | masked entry box; rules 1, 2, 6 |
-| `widgets/C_vt_003AB5C0.cpp` | `0xCB9D0` Release, `0xCBDA0` CFeListPos::Prev, `0xCBDC0` CFeListPos::Next | **3/3** | others not attempted |
-| `widgets/C_vt_003AB570.cpp` | `0xD65B0` Release | **1/1** | others not attempted |
-| `widgets/C_vt_003AB4A0.cpp` | `0xD3E40` Release | **1/1** | others not attempted (0xD3CB0 is an out-of-line CFeSpriteDef copy) |
-| `widgets/C_vt_003AB490.cpp` | `0xC97F0` Release | **1/1** | others not attempted |
-| `widgets/C_vt_003AB508.cpp` | `0xBC9C0` Release | **1/1** | `0xBC4F0` not attempted |
-| `widgets/C_vt_003AB510.cpp` | `0xEEEA0` Release | **1/1** | others not attempted |
-| `widgets/C_vt_003AB4F0.cpp` | `0xBA980` Release | **1/1** | tail-jumps into Close (0xBA990, this EAX) |
+| `screens/cheatmenu.cpp` | 16 functions `0x76C90`-`0x77400` | **16/16** | debug/cheat menu screen C_vt_003ABF74 and its I15 entries (rules 3-5). Activate `0x769F0` and the callback `0x76FD0` not attempted |
+| `widgets/entryname.cpp` | `0xCB380` Slot0, `0xCB450` Release | **2/2** | caption widget; 0x1C1B20 SetupFontText stand-in (real body) |
+| `widgets/passcode.cpp` | `0xD06B0`, `0xD06D0`, `0xD06F0` Init, `0xD0820` Release | **4/4** | masked entry box; rules 1, 2, 6 |
+| `widgets/loadingstrip.cpp` | `0xCB9D0` Release, `0xCBDA0` CFeListPos::Prev, `0xCBDC0` CFeListPos::Next | **3/3** | others not attempted |
+| `widgets/rewardimage.cpp` | `0xD65B0` Release | **1/1** | others not attempted |
+| `widgets/bottompanel.cpp` | `0xD3E40` Release | **1/1** | others not attempted (0xD3CB0 is an out-of-line CFeSpriteDef copy) |
+| `widgets/heading.cpp` | `0xC97F0` Release | **1/1** | others not attempted |
+| `widgets/buddyreadmail.cpp` | `0xBC9C0` Release | **1/1** | `0xBC4F0` not attempted |
+| `widgets/titlescreen.cpp` | `0xEEEA0` Release | **1/1** | others not attempted |
+| `widgets/background.cpp` | `0xBA980` Release | **1/1** | tail-jumps into Close (0xBA990, this EAX) |
 | `widgets/widgets_006.cpp` | `0xE2780`, `0xE27E0`, `0xE2840`, `0xE2880`, `0xE2A60` | 0/5 | all NONMATCHING (see split corrections; register-level differences) |
-| `frontend_001`, `widgets/widgets_001`, `render/render_004`, `widgets/widgets_005`, `widgets/C_vt_003AB568`, `widgets/C_vt_003AB5C8`, `widgets/C_vt_003AB4B8`, `widgets/C_vt_003AB588`, `widgets/C_vt_003AB5D0`, `render/fe3d`, `screens/C_vt_003ABE2C`, `widgets/C_vt_003AB5A0`, `widgets/C_vt_003AB4C8`, `online/password`, `widgets/C_vt_003AB558` | — | not attempted | out of time; notes below |
+| `frontend/eventcars`, `widgets/gradientbar`, `render/skydome`, `widgets/widgets_005`, `widgets/trackselector`, `widgets/medalprogress`, `widgets/controllerremoved`, `widgets/scrollvselect`, `widgets/prompts`, `render/fe3d`, `screens/C_vt_003ABE2C`, `widgets/promptbox`, `widgets/voptionsselect`, `online/password`, `widgets/vselect` | — | not attempted | out of time; notes below |
 
 No row's evidence column said "not a TU" or "header-inline copies".
 
@@ -88,7 +88,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
   C_vt_003AC074 int (`%s: %d`), C_vt_003ABF64 time (`%s: %02d:%02d:%02d`, FLT_MAX = none), C_vt_003AC01C YES/NO,
   C_vt_003ABF24 action (`m_func(m_arg)`, e.g. 0x76FD0). Layout +0xBC list, +0xC0 CMenuItem[9], +0x108 shown
   entries[9], +0x12C count, +0x130 text buffers[9]. Apply (0x771D0) writes 0x4A1D47..49 and 0x4D4C74.
-- **CB3SatNavComponent** (g_widgetMgr+0x70, new `include/frontend/C_vt_003AB4D0.h`): the event / vehicle picker
+- **CB3SatNavComponent** (g_widgetMgr+0x70, new `include/frontend/satnav.h`): the event / vehicle picker
   (+0x250 selection, +0x254 region, +0x25C index, +0x8E6 "vehicle list").
 - **C_vt_003AB4D8** (g_widgetMgr+0x7634): a masked four-character entry box ("****"), Init 0xD06F0 (this EDI).
 - **C_vt_003AB4F8** (g_widgetMgr+0xCE8): caption showing the selected entry of a list at (320, 120); its TU's
@@ -100,45 +100,45 @@ No row's evidence column said "not a TU" or "header-inline copies".
 ### Proposed `config/symbols.csv` rows
 
 ```
-0x000691D0,C_vt_003AC1BC::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC1BC.cpp,
-0x00069160,C_vt_003AC1D0::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC1D0.cpp,
-0x00068C50,C_vt_003AC1DC::OnMessage,func,thiscall,guess,src/frontend/flow/C_vt_003AC1DC.cpp,"NONMATCHING"
-0x00064490,CMenuFlow::EnterFromGame,func,"this=esi",matched,src/frontend/flow/flow_002.cpp,
+0x000691D0,C_vt_003AC1BC::OnMessage,func,thiscall,matched,src/frontend/flow/driverdetails.cpp,
+0x00069160,C_vt_003AC1D0::OnMessage,func,thiscall,matched,src/frontend/flow/progress.cpp,
+0x00068C50,C_vt_003AC1DC::OnMessage,func,thiscall,guess,src/frontend/flow/renameprofile.cpp,"NONMATCHING"
+0x00064490,CMenuFlow::EnterFromGame,func,"this=esi",matched,src/frontend/flow/enterfromgame.cpp,
 0x00072500,C_vt_003AC054::Slot0,func,thiscall,matched,src/frontend/screens/C_vt_003AC054.cpp,
 0x0007BC60,C_vt_003ABEC4::Slot0,func,thiscall,matched,src/frontend/screens/C_vt_003ABEC4.cpp,
-0x000769F0,C_vt_003ABF74::Activate,func,"this=eax",likely,,"head of screens_010"
-0x00076C90,C_vt_003ABF74::Slot0,func,thiscall,matched,src/frontend/screens/screens_010.cpp,
-0x00076E10,C_vt_003ABF74::AddItem,func,"this=eax item=edx",matched,src/frontend/screens/screens_010.cpp,
-0x00076E30,C_vt_003ABF74::RefreshTexts,func,"this=ebx",matched,src/frontend/screens/screens_010.cpp,
-0x00076E80,C_vt_003ABF74::BuildList,func,"this=eax",matched,src/frontend/screens/screens_010.cpp,
+0x000769F0,C_vt_003ABF74::Activate,func,"this=eax",likely,,"head of screens/cheatmenu"
+0x00076C90,C_vt_003ABF74::Slot0,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,
+0x00076E10,C_vt_003ABF74::AddItem,func,"this=eax item=edx",matched,src/frontend/screens/cheatmenu.cpp,
+0x00076E30,C_vt_003ABF74::RefreshTexts,func,"this=ebx",matched,src/frontend/screens/cheatmenu.cpp,
+0x00076E80,C_vt_003ABF74::BuildList,func,"this=eax",matched,src/frontend/screens/cheatmenu.cpp,
 0x00076FD0,DebugMenuAction,func,cdecl,guess,,"C_vt_003ABF24 callback"
-0x000771D0,C_vt_003ABF74::Apply,func,"this=eax",matched,src/frontend/screens/screens_010.cpp,
-0x00077220,C_vt_003AC074::Slot0,func,thiscall,matched,src/frontend/screens/screens_010.cpp,decrease
-0x00077240,C_vt_003AC074::Slot1,func,thiscall,matched,src/frontend/screens/screens_010.cpp,increase
-0x00077260,C_vt_003AC074::Slot3,func,thiscall,matched,src/frontend/screens/screens_010.cpp,format
-0x000772A0,C_vt_003AC01C::Slot0,func,thiscall,matched,src/frontend/screens/screens_010.cpp,
-0x000772B0,C_vt_003AC01C::Slot1,func,thiscall,matched,src/frontend/screens/screens_010.cpp,
-0x000772C0,C_vt_003AC01C::Slot3,func,thiscall,matched,src/frontend/screens/screens_010.cpp,
-0x00077300,C_vt_003ABF64::Slot0,func,thiscall,matched,src/frontend/screens/screens_010.cpp,
-0x00077320,C_vt_003ABF64::Slot1,func,thiscall,matched,src/frontend/screens/screens_010.cpp,
-0x00077340,C_vt_003ABF64::Slot3,func,thiscall,matched,src/frontend/screens/screens_010.cpp,
-0x000773F0,C_vt_003ABF24::Slot2,func,thiscall,matched,src/frontend/screens/screens_010.cpp,
-0x00077400,C_vt_003ABF24::Slot3,func,thiscall,matched,src/frontend/screens/screens_010.cpp,
-0x000CB380,C_vt_003AB4F8::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB4F8.cpp,
-0x000CB450,C_vt_003AB4F8::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4F8.cpp,
-0x000D06B0,C_vt_003AB4D8::FreeExtra,func,"this=esi",matched,src/frontend/widgets/C_vt_003AB4D8.cpp,
-0x000D06D0,C_vt_003AB4D8::NumRows,func,"this=eax",matched,src/frontend/widgets/C_vt_003AB4D8.cpp,
-0x000D06F0,C_vt_003AB4D8::Init,func,"this=edi",matched,src/frontend/widgets/C_vt_003AB4D8.cpp,
-0x000D0820,C_vt_003AB4D8::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4D8.cpp,
-0x000CB9D0,C_vt_003AB5C0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5C0.cpp,
-0x000CBDA0,CFeListPos::Prev,func,"this=ecx",matched,src/frontend/widgets/C_vt_003AB5C0.cpp,
-0x000CBDC0,CFeListPos::Next,func,"this=eax",matched,src/frontend/widgets/C_vt_003AB5C0.cpp,
-0x000D65B0,C_vt_003AB570::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB570.cpp,
-0x000D3E40,C_vt_003AB4A0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4A0.cpp,
-0x000C97F0,CB3HeadingComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB490.cpp,
-0x000BC9C0,C_vt_003AB508::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB508.cpp,
-0x000EEEA0,C_vt_003AB510::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB510.cpp,
-0x000BA980,CB3BackgroundComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4F0.cpp,"tail-jumps to Close 0xBA990"
+0x000771D0,C_vt_003ABF74::Apply,func,"this=eax",matched,src/frontend/screens/cheatmenu.cpp,
+0x00077220,C_vt_003AC074::Slot0,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,decrease
+0x00077240,C_vt_003AC074::Slot1,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,increase
+0x00077260,C_vt_003AC074::Slot3,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,format
+0x000772A0,C_vt_003AC01C::Slot0,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,
+0x000772B0,C_vt_003AC01C::Slot1,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,
+0x000772C0,C_vt_003AC01C::Slot3,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,
+0x00077300,C_vt_003ABF64::Slot0,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,
+0x00077320,C_vt_003ABF64::Slot1,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,
+0x00077340,C_vt_003ABF64::Slot3,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,
+0x000773F0,C_vt_003ABF24::Slot2,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,
+0x00077400,C_vt_003ABF24::Slot3,func,thiscall,matched,src/frontend/screens/cheatmenu.cpp,
+0x000CB380,C_vt_003AB4F8::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/entryname.cpp,
+0x000CB450,C_vt_003AB4F8::Release,func,thiscall,matched,src/frontend/widgets/entryname.cpp,
+0x000D06B0,C_vt_003AB4D8::FreeExtra,func,"this=esi",matched,src/frontend/widgets/passcode.cpp,
+0x000D06D0,C_vt_003AB4D8::NumRows,func,"this=eax",matched,src/frontend/widgets/passcode.cpp,
+0x000D06F0,C_vt_003AB4D8::Init,func,"this=edi",matched,src/frontend/widgets/passcode.cpp,
+0x000D0820,C_vt_003AB4D8::Release,func,thiscall,matched,src/frontend/widgets/passcode.cpp,
+0x000CB9D0,C_vt_003AB5C0::Release,func,thiscall,matched,src/frontend/widgets/loadingstrip.cpp,
+0x000CBDA0,CFeListPos::Prev,func,"this=ecx",matched,src/frontend/widgets/loadingstrip.cpp,
+0x000CBDC0,CFeListPos::Next,func,"this=eax",matched,src/frontend/widgets/loadingstrip.cpp,
+0x000D65B0,C_vt_003AB570::Release,func,thiscall,matched,src/frontend/widgets/rewardimage.cpp,
+0x000D3E40,C_vt_003AB4A0::Release,func,thiscall,matched,src/frontend/widgets/bottompanel.cpp,
+0x000C97F0,CB3HeadingComponent::Release,func,thiscall,matched,src/frontend/widgets/heading.cpp,
+0x000BC9C0,C_vt_003AB508::Release,func,thiscall,matched,src/frontend/widgets/buddyreadmail.cpp,
+0x000EEEA0,C_vt_003AB510::Release,func,thiscall,matched,src/frontend/widgets/titlescreen.cpp,
+0x000BA980,CB3BackgroundComponent::Release,func,thiscall,matched,src/frontend/widgets/background.cpp,"tail-jumps to Close 0xBA990"
 0x000E2480,CB3SatNavComponent::NextEntry,func,"this=stack ret 4",guess,,
 0x000E2780,CB3SatNavComponent::CurrentTrack,func,"this=eax",guess,src/frontend/widgets/widgets_006.cpp,NONMATCHING
 0x000E27E0,CB3SatNavComponent::SelectedId,func,"this=eax ret edx:eax",guess,src/frontend/widgets/widgets_006.cpp,NONMATCHING
@@ -154,7 +154,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
 0x001C1930,Draw2DSprite,func,cdecl,guess,,
 0x003A7ADC,g_2dTextDraw,data,,likely,,"draw callbacks"
 0x003A7B80,g_2dTextDrawB,data,,likely,,"draw callbacks"
-0x005709D4,s_captionX,data,,likely,src/frontend/widgets/C_vt_003AB4F8.cpp,"kScreenWidth*0.5"
+0x005709D4,s_captionX,data,,likely,src/frontend/widgets/entryname.cpp,"kScreenWidth*0.5"
 0x00557A00,g_feCaptionColour,data,,guess,,g_feFade+0x180
 0x005576B0,g_feIconUVs,data,,guess,,"16-byte UV rects"
 0x00464654,g_feArrowTexture,data,,guess,,
@@ -166,26 +166,26 @@ No row's evidence column said "not a TU" or "header-inline copies".
 
 ## Split corrections
 
-- **`screens_010.cpp` starts at `0x769F0`, not `0x76A10`.** 0x76A10 is inside C_vt_003ABF74::Activate
+- **`screens/cheatmenu.cpp` starts at `0x769F0`, not `0x76A10`.** 0x76A10 is inside C_vt_003ABF74::Activate
   (0x769F0-0x76C85). `cheats.cpp` (tu 196, unowned) should end at 0x769F0.
 - **`0xE2880` (C_vt_003AB5D8::Init) and `0xE2A60` (its SetupArrow) belong to the scroll bar's TU.** By the
-  "Init heads its widget's TU" pattern (0xE2D30, 0xEF060), `C_vt_003AB5D8.cpp` should start at 0xE2880 and
+  "Init heads its widget's TU" pattern (0xE2D30, 0xEF060), `scrollbar.cpp` should start at 0xE2880 and
   `widgets_006.cpp` should end there. They are in `widgets_006.cpp` for now (the row as given).
 - **`widgets_006` 0xE2780-0xE2840 and `widgets_005` 0xE2480 are CB3SatNavComponent (g_widgetMgr+0x70) methods**;
   together they are probably one TU (the picker's helpers).
-- `C_vt_003AB5C0.cpp` ends with two CFeListPos methods (0xCBDA0 Prev, 0xCBDC0 Next), used by 26+10 callers.
+- `loadingstrip.cpp` ends with two CFeListPos methods (0xCBDA0 Prev, 0xCBDC0 Next), used by 26+10 callers.
 - `online/password.cpp`: 0x99360 is not a function start.
 
 ## Merge items
 
 - **`include/frontend/feheap.h`:** `CFeTexDict::Find` (0x1C6850) is `Alloc(layer, root)`; I added `Alloc` next to
   it and W3B added `FeAllocSprite` in `fesprite.h`. Keep one.
-- **Sprite types:** `CHudSprite` (hud), `CFeSpriteDef` (feicons.h) and `CFeSprite` (C_vt_003AB5D8.h) are the
+- **Sprite types:** `CHudSprite` (hud), `CFeSpriteDef` (feicons.h) and `CFeSprite` (scrollbar.h) are the
   same 2D-library node. `SetupFontText`/`SetFontText` (0x1C1B20) and `SetImage` (0x1C19A0) are declared twice.
 - **`include/frontend/fecommon.h`/`hudwidget.h`:** `g_hudFont` (hudwidget.h) and `g_font` (render/eatrax.h) are
   both 0x4D6180; feicons.h now forward-declares `g_font` too.
 - **`include/game/raceobj.h`:** `CSub` at g_game+0x2E070 is `CSeries` (track/series.h); its `m_stage`
-  (0x4D5220) is declared as `g_seriesStage` in screens_010.cpp.
+  (0x4D5220) is declared as `g_seriesStage` in screens/cheatmenu.cpp.
 - **`include/frontend/randomunlock.h` vs `assets/vehicledb.h`:** 0x39D870 is `g_unlockableIds` and
   `g_vehicleIds`.
 - **screenmgr.h I15 slot names:** the debug-menu entries' slots are decrease/increase/activate/format; renaming
@@ -193,10 +193,10 @@ No row's evidence column said "not a TU" or "header-inline copies".
 - **Header edits (all `include/frontend/`, owned):** screenmgr.h (Show methods, C_vt_003ABF44 m_selection,
   C_vt_003ABEC4 / C_vt_003ABF74 / debug-entry layouts, includes felist.h), menuflow.h (EnterFromGame),
   flow.h (g_fe_463AF0), widgetmgr.h (layouts of AB4D8, AB4F8, AB490, AB4A0, AB508, AB510, AB570, AB5C0; includes
-  the new C_vt_003AB4D0.h), C_vt_003AB5D8.h (CFeSprite gains draw/Place/SetImage; m_left/m_width, Init,
+  the new satnav.h), scrollbar.h (CFeSprite gains draw/Place/SetImage; m_left/m_width, Init,
   SetupArrow; CFeListPos moved to felist.h), feicons.h (SetupFontText, text-scale union over m_30/m_31,
-  g_2dTextDraw tables), feheap.h (Alloc). New: felist.h, C_vt_003AB4D0.h.
-- **Other agents' harness file touched:** `harness/frontend/screens/screens_009.drv.cpp` line 62
+  g_2dTextDraw tables), feheap.h (Alloc). New: felist.h, satnav.h.
+- **Other agents' harness file touched:** `harness/frontend/screens/modeselect.drv.cpp` line 62
   (`m_data[0]` → `*(char *)&m_0c`), because C_vt_003AB4A0 now has named fields. Its target is unchanged (still
   NONMATCHING, compiles again).
 

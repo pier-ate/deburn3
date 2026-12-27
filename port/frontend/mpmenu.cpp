@@ -30,7 +30,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/felist.h"
-#include "frontend/C_vt_003AB4C0.h"     // CFeHelpText
+#include "frontend/helpbar.h"           // CFeHelpText
 #include "frontend/online/onlinefe.h"   // FeSetPrompt
 #include "net/netsession_min.h"
 #include "core/textbank.h"
@@ -40,7 +40,7 @@
 #include <port/mpmenu.h>
 #include <port/settings.h>
 
-bool __stdcall Func_77DC0(CScreenMgr *mgr);   // 0x77DC0 (src/frontend/screens/screens_011.cpp): the original main menu
+bool __stdcall Func_77DC0(CScreenMgr *mgr);   // 0x77DC0 (src/frontend/screens/mainmenu.cpp): the original main menu
 
 namespace {
 
@@ -55,13 +55,13 @@ enum { CHOICE_LOCAL, CHOICE_ONLINE, CHOICE_COUNT };
 // result codes of the choice screen (code 0 = A, as the main menu's)
 const int kCodeBack = 0x61;
 
-// The main menu's fields at the front of CScreenMgr (src/frontend/screens/screens_011.cpp SMainMenuView)
+// The main menu's fields at the front of CScreenMgr (src/frontend/screens/mainmenu.cpp SMainMenuView)
 struct SMainMenuView
 {
     void          *vtable;              // +0x00
     unsigned short cursor;              // +0x04 the row to start on (the low half of the int Func_67B40 reads)
     char           m_06[2];
-    bool           disabled[5];         // +0x08 (`enabled` in screens_011.cpp: set = greyed; the flow clears all five)
+    bool           disabled[5];         // +0x08 (`enabled` in screens/mainmenu.cpp: set = greyed; the flow clears all five)
     char           m_0D[3];
     int            state;               // +0x10 0 = the prompt box is up, 1 = the list runs
     CFeListPos     list;                // +0x14

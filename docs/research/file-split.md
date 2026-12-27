@@ -202,7 +202,7 @@ So `cross ≤ 0.3` is a high-precision boundary test.
      table is `NAMES` in `emit.py`);
   2. a data-file or cfg name among the strings the TU references (`B3XboxFx.bin` → `b3xboxfx`);
   3. the class placeholder when the TU holds the methods of exactly one vtable class
-     (`C_vt_003AC1F8.cpp`);
+     (`flow/savesearch.cpp`);
   4. otherwise `<dir>_<nnn>.cpp`.
 - The **`vtables`** column lists `i:<vt>` for vtables installed in the TU and `m:<vt>` for classes
   whose non-trivial methods are mostly in the TU.
@@ -401,9 +401,9 @@ neighbours:
 | Item | Decision | Evidence |
 |---|---|---|
 | pad.cpp 0x1B57A0 (CInput::SetRumbleEnabled), 0x1B57E0 (CInput::PollDevices) | **split was wrong**: pad.cpp now ends at 0x1B5880, timer.cpp starts there | both are CInput code; timer.cpp's first function is 0x1B5880; the row's own note (wave1-cg1) already said "ends at 0x1B5880" |
-| C_vt_003AB528 0xEF060 (CB3VOptionsSelectComponent::Init) | **file was wrong**: moved to C_vt_003AB4C8.cpp (tu 331, already starts at 0xEF060) | "Init heads its widget's TU" (0xE2D30, 0xEF060); its virtuals follow at 0xEFF90/0xF0910 |
-| widgets_006 0xE2880 (C_vt_003AB5D8::Init), 0xE2A60 (SetupArrow) | **file was wrong**: moved to C_vt_003AB5D8.cpp (tu 320, already 0xE2880-0xE2D30) | same pattern; header-consolidation-2 / wave3-frontend-1.md had settled the row |
-| score_004 0x199350 (CScoreCombo::Post) | **neither**: a `HEADER_INLINE` marker (out-of-line COMDAT copy of a header inline, in score.cpp's range) | not a definition; the check now skips HEADER_INLINE markers |
+| C_vt_003AB528 0xEF060 (CB3VOptionsSelectComponent::Init) | **file was wrong**: moved to voptionsselect.cpp (tu 331, already starts at 0xEF060) | "Init heads its widget's TU" (0xE2D30, 0xEF060); its virtuals follow at 0xEFF90/0xF0910 |
+| widgets_006 0xE2880 (C_vt_003AB5D8::Init), 0xE2A60 (SetupArrow) | **file was wrong**: moved to scrollbar.cpp (tu 320, already 0xE2880-0xE2D30) | same pattern; header-consolidation-2 / wave3-frontend-1.md had settled the row |
+| score/combo 0x199350 (CScoreCombo::Post) | **neither**: a `HEADER_INLINE` marker (out-of-line COMDAT copy of a header inline, in score.cpp's range) | not a definition; the check now skips HEADER_INLINE markers |
 | src/core/vec4.cpp | **not a TU, by design**: HEADER_INLINE markers for the maths inlines' COMDAT copies at the head of boottask (0x114E0-0x11FA8) | file comment; the check skips HEADER_INLINE markers |
-| src/core/random.cpp (CRandom::Float 0x48760) | **file was wrong**: moved into src/render/C_vt_003AB368.cpp (tu 90) | 0x48760 reads seg 84's own H1 copy (`fmul [0x54F46C]` at 0x4878E, §1.3); seg 84 is tu 90's segment, so Float was compiled there |
-| profile_001 0x1AF30 (CB3OnlineStage::GetLapCount, slot 6) | **split was wrong**: worldtime.cpp now ends at 0x1AF40, profile_001 starts there | it is the last of CB3OnlineStage's methods (0x1A910-0x1AF30, all in worldtime.cpp); p142 had filed it on a view class at profile_001's head |
+| src/core/random.cpp (CRandom::Float 0x48760) | **file was wrong**: moved into src/render/hudboostbar.cpp (tu 90) | 0x48760 reads seg 84's own H1 copy (`fmul [0x54F46C]` at 0x4878E, §1.3); seg 84 is tu 90's segment, so Float was compiled there |
+| profile/profile 0x1AF30 (CB3OnlineStage::GetLapCount, slot 6) | **split was wrong**: worldtime.cpp now ends at 0x1AF40, profile/profile starts there | it is the last of CB3OnlineStage's methods (0x1A910-0x1AF30, all in worldtime.cpp); p142 had filed it on a view class at profile/profile's head |

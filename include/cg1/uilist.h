@@ -1,4 +1,4 @@
-// Curved lines drawn as thick strips with a texture that moves along them (src/cg1/render2d/render2d_004.cpp). A curve is
+// Curved lines drawn as thick strips with a texture that moves along them (src/cg1/render2d/uilist.cpp). A curve is
 // split in halves until each piece is flat enough to draw.
 #ifndef CG1_UILIST_H
 #define CG1_UILIST_H
@@ -37,11 +37,11 @@ extern CRaceClock g_uiClock;            // 0x0049FA98
 // 0x1C07F0 (cdecl, recursive): draws one curve.
 void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, struct CTexture *a, void *sub, float c, float d);
 // What DrawUiItem is made of (item/view/a/state/sub as DrawUiItem's).
-bool UiItemIsLeaf(SUiItem *item, float tolerance);                                  // 0x1C0890 (item=EAX, tolerance on the stack; render2d_004)
+bool UiItemIsLeaf(SUiItem *item, float tolerance);                                  // 0x1C0890 (item=EAX, tolerance on the stack; render2d/uilist)
 void UiItemDrawLeaf(SUiItem *item, SUiView *view, struct CTexture *a, SUiState *state, void *sub, float d);   // 0x1C0BD0 (item=EAX, view=ECX, a=EDI)
 struct CMatrix;
 #include "core/vec4init.h"
-// The two matrices UiItemSplit halves a curve with. Must stay arrays of vectors, defined in audio/audio_r577.cpp.
+// The two matrices UiItemSplit halves a curve with. Must stay arrays of vectors, defined in audio/memstream.cpp.
 extern CVec4F g_uiSplitLeftRows[4];                                                 // 0x417FE0
 extern CVec4F g_uiSplitRightRows[4];                                                // 0x418020
 #define g_uiSplitLeft ((CMatrix &)g_uiSplitLeftRows)

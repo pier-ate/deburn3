@@ -69,7 +69,7 @@ struct CSlotCar
     // 0x0010DD20 (src/vehicle/crashprops.cpp; this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8).
     // Must keep the order of the parameters, which decides their registers.
     void Func_10DD20(void *table, int zeroB, int slot, int zeroA);
-    void Func_125100(int a, float b, void *c);  // 0x00125100 (this=ESI, three stack arguments, ret 0xC; src/traffic/C_vt_003B1188.cpp)
+    void Func_125100(int a, float b, void *c);  // 0x00125100 (this=ESI, three stack arguments, ret 0xC; src/traffic/carbody.cpp)
 };
 
 struct CRacerSlotRec                    // a racer slot with its car, 0x30 bytes (0x0064B380)

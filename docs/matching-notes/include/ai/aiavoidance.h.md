@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-Free space (0..8) and cover value of a channel. p5x: inline functions, defined in ai_014.cpp, whose GenerateTarget is the only user; the
+Free space (0..8) and cover value of a channel. p5x: inline functions, defined in aiavoidance.cpp, whose GenerateTarget is the only user; the
 out-of-line copies it calls are 0x16C370 / 0x16C390 (this=EAX, index=ECX). Second bodies FreeSpaceAt / CoverValueAt stood for them before.
 
 `void AddBox(const CMatrix *m, const CVec4 &v, bool a, bool b, int kind, const CVec4 *box);`

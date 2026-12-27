@@ -10,7 +10,7 @@
 // `vector constructor iterator' 0x11000 (??_H): the game's native code calls it (0x24E206 and on), so it keeps
 // stdcall (pointer, size, count, constructor pushed, ret 0x10). Without a native caller LTCG passes count and pointer
 // in registers or expands it (h8b: 0x4AE40 153 -> 31, 0x33130 142 -> 25 with this). The compiler generates the
-// reference itself, from a local array of a class with a constructor, as in harness/render/render_006.vctor.nogl.cpp.
+// reference itself, from a local array of a class with a constructor, as in harness/render/lensflare.vctor.nogl.cpp.
 #pragma inline_depth(0)
 struct SVctorPin { int a; SVctorPin() { a = 0; } };
 void *volatile b3_ltcgfull_vctor_sink;

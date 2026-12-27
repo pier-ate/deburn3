@@ -1,0 +1,100 @@
+// Harness driver for src/gamemodes/onlinecrashtour.cpp.
+#define NEED_GETQUERYVALUE
+#define NEED_SLOT63
+#define NEED_BOTHKINDZERO
+#define NEED_BOTHKINDZERO_B
+#define NEED_MODEC
+#define HAVE_MODEC_V00
+#define HAVE_MODEC_V05
+#define HAVE_MODEC_V01
+#define HAVE_MODEC_V02
+#define HAVE_V02_CLOSESCREEN
+#define HAVE_MODEC_V04
+#define HAVE_MODEC_OnQuit
+#define HAVE_MODEC_V32
+#define HAVE_MODEC_V49
+#define HAVE_MODEC_V50
+#define HAVE_MODEC_V51
+#define HAVE_MODEC_V52
+#define HAVE_MODEC_ResetState
+#define HAVE_MODEC_Func_29BF0
+#include "game/raceobj.h"
+#include "gamemodes/modec.standins.h"
+extern "C" char g_frontEndFlowStorage[0x100];
+char g_frontEndFlowStorage[0x100];
+#pragma comment(linker, "/alternatename:?g_frontEndFlow@@3VCStateMachine@@A=_g_frontEndFlowStorage")
+#include "gamemodes/modec.v02.standins.h"
+
+static int g_sink9;
+
+void CFeFade::Reset() { g_fp(); g_sink9 = 1; }
+
+CB3Game g_game;
+CB3GameMode *g_modeSlots;
+
+// Stand-ins: the session, its players and the lobby client (this registers as in the game).
+bool CNetSession::IsGameOwner()          // this=ESI
+{
+    g_fp();
+    g_sink9 = m_numPlayers;
+    return m_isHost;
+}
+void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI)
+{
+    char *p = (char *)this;
+    g_fp();
+    for (int i = 0; i < 4; i++) {
+        g_fp();
+        g_sink9 += p[i];
+    }
+    g_sink9 = p[5];
+}
+void CNetPlayer::Func_1002F0()          // this=ESI
+{
+    g_fp();
+    g_sink9 = id;
+    m_dropped = true;
+}
+bool CLobbyIface::IsConnected() { g_fp(); return g_sink9 != 0; }
+bool CLobbyIface::IsGameOwner() { g_fp(); return g_sink9 == 3; }
+int  CLink::GetLapCount() { g_fp(); return g_sink9; }
+void CLink::V00() {} void CLink::V01() {} void CLink::V02() {} void CLink::V03() {} void CLink::V04() {} void CLink::V05() {}
+void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
+void CModeCOnline::OnQuit() { g_fp(); g_sink9 = 3; }     // 0x29BF0
+void CModeCOnline::V00() { g_fp(); g_sink9 = 2; }        // 0x29B40 ResetState
+void CRaceClock::Update() { g_sink9 = 1 << (int)this; g_fp(); }
+int  g_rwXbRenderStateNumDirty;
+unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
+
+// Slots the TU doesn't define are the shared stand-ins; the ones under test come from the source.
+#include "gamemodes/moderules.standins.h"
+
+C_vt_003A9280 g_mode;
+
+extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int b)
+{
+    int r = 0;
+    mode->V00();
+    mode->V05();
+    mode->V01();
+    mode->V02();
+    mode->V04();
+    mode->OnQuit();
+    mode->V32(a, b);
+    mode->V49(a, b);
+    mode->V50(a, (unsigned char)b);
+    mode->V51();
+    r += mode->V52();
+    r += g_feFade.CloseScreen();
+    return r;
+}
+void *volatile harness_escape[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
+
+// ---- the driver of gamemodes_010.cpp until q2x (tools/filemerge.py) ----
+int g_sink;
+
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_010(CB3GameMode *mode)
+{
+    if (mode->Slot63())
+        g_sink++;
+}

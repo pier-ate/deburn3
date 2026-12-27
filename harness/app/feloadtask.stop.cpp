@@ -10,7 +10,7 @@
 #include "world/trackbloom.h"
 #include "net/netsession_min.h"
 #include "frontend/loadscreen.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 static void (*volatile g_stFp)();
 static volatile int g_st1, g_st2, g_st3, g_st4, g_st5;

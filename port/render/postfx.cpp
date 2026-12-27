@@ -7,8 +7,8 @@
 //   original reads only [1]). RenderBloom 0x3E520 itself (the bright pass, the blur, the trail over the previous
 //   frame's bloom) is unchanged, so the bloom keeps its shape and only its strength follows the slider.
 // - Motion blur: port/src/render/water.cpp (the race's speed blur, FeViewPassB's strength) and
-//   port/src/render/render_023.cpp (the boost zoom blur, DrawScreenBlur2's alpha) read PortMotionBlurScale.
-// - Scenery detail: CLightVolume::Setup 0x3A740 (renamed in port/src/render/render_009.cpp) gets the instanced
+//   port/src/render/zoomblur.cpp (the boost zoom blur, DrawScreenBlur2's alpha) read PortMotionBlurScale.
+// - Scenery detail: CLightVolume::Setup 0x3A740 (renamed in port/src/render/trackmesh.cpp) gets the instanced
 //   scenery's switch distance between its detailed (mode 1) and far (mode 2) model; High doubles it (4x squared),
 //   Ultra moves it to the type's draw distance (the detailed model everywhere it is drawn, the far one never). The
 //   draw distance itself is the game's.
@@ -21,7 +21,7 @@
 
 void PortCompositeViewXbox(CGraphicsManager *gm, const float *view);   // port/src/render/water.cpp
 void PortLightVolumeSetupXbox(CLightVolume *lv, void *vb, int mode, const CLightBox &box, int *type, float nearSq,
-                              float farSq, float turnsPerSecond, bool rotate);   // port/src/render/render_009.cpp
+                              float farSq, float turnsPerSecond, bool rotate);   // port/src/render/trackmesh.cpp
 
 float PortMotionBlurScale()
 {

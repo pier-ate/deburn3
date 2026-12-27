@@ -1,5 +1,5 @@
 // Stand-ins for the lane callees of 0x1A0B70 (p246_world): CTraffic::NearestNeighbour 0x19E430, CTrafficPath::CarNear
-// 0x19E2A0 and CDistancePath::DistanceBetween 0x19E210 (world_012/world_013; their real bodies live in those TUs).
+// 0x19E2A0 and CDistancePath::DistanceBetween 0x19E210 (world_012/world/trafficcars; their real bodies live in those TUs).
 #include "world/trafficlight.h"
 #include "core/conv.h"
 #include "common/xmmparam.h"
@@ -8,7 +8,7 @@ static void (*volatile g_fpLane)();
 static volatile int g_laneSink;
 static volatile float g_laneFSink;
 
-// The real bodies (world_013.cpp / world_012.cpp), so LTCG sees which XMM registers each one leaves alone:
+// The real bodies (trafficcars.cpp / world_012.cpp), so LTCG sees which XMM registers each one leaves alone:
 // TrafficCarLaneOffset (0x1A0B70) keeps 0.0f in XMM6 across NearestNeighbour and DistanceBetween, and
 // re-zeroes it after CarNear.
 // 0x19E430: both arguments on the stack, `this` dropped (ret 8).

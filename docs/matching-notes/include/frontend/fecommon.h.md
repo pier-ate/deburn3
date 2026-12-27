@@ -7,7 +7,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 0x1C57C0 is FeCameraSetup below (esc263: the camera is its last parameter, not `this`).
 0x1C58A0 is FeCameraSetupScaled below (esc263, as FeCameraSetup).
 
-0x1C58A0 (render2d_006; placeholder name): FeCameraSetup plus scale/size at +0x28; camera=ESI, size=ECX,
+0x1C58A0 (render2d/batch2d; placeholder name): FeCameraSetup plus scale/size at +0x28; camera=ESI, size=ECX,
 scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC). esc263: the game's 3 call sites set ESI first
 (esi<edi<ecx*<ebx*), so the camera is the last parameter, as FeCameraSetup.
 

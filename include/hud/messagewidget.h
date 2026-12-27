@@ -1,4 +1,4 @@
-// Message widget (vtable 0x3AB338), src/hud/hud_005.cpp. Static instances at 0x3FE4B8 and
+// Message widget (vtable 0x3AB338), src/hud/messagewidget.cpp. Static instances at 0x3FE4B8 and
 // 0x3FF190. After a short delay it picks a title line for the racer's situation (by the HUD
 // layout: layout 2 from the message kind, layout 8 comparing two racers) and shows it as a
 // large prompt; the font style depends on the pick.

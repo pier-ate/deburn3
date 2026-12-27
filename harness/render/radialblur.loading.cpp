@@ -1,6 +1,6 @@
 // Stand-ins and globals for RenderLoadingFrame (0x2F650, src/render/radialblur.cpp), shaped for the originals'
 // conventions (as b3_app_discerror.screen.cpp / b3_game_gameobj.update.cpp). HudFontTextWidth and DrawFontString
-// are the real ones (render2d_005, included by radialblur.init.cpp).
+// are the real ones (render2d/sprites, included by radialblur.init.cpp).
 #include "core/inobject.h"
 #include <xtl.h>
 #include "core/conv.h"
@@ -24,7 +24,7 @@ void *volatile g_ldEscape[] = { &g_game, &g_graphicsManager.m_font, &g_graphicsM
 
 // 0x21A50 CInput::Poll: this=EDI. Like the game's: PollDevices (0x1B57E0, this=EDI) first, then the rest on the
 // same this.
-// Shaped like the real ones (profile_003 / cg1_input_pad): the loops keep their pointers and counters in
+// Shaped like the real ones (input/padassignment / cg1_input_pad): the loops keep their pointers and counters in
 // ESI/EBX/EBP, this stays in EDI, and Poll tail-calls Update (0x18170, this=EAX).
 void CInput::PollDevices()
 {
@@ -59,7 +59,7 @@ void CGraphicsManager::RenderWater(int pass)
 }
 
 // 0x1C7EC0 DrawFeColouredQuad: corners=EAX, origin/count/colours on the stack (caller pops).
-// esc676: DrawFeColouredQuad = the real render2d_006.cpp body (r2d6 case file).
+// esc676: DrawFeColouredQuad = the real batch2d.cpp body (r2d6 case file).
 
 // 0x2F650 is called from two other units (0x77B96, 0x156465): a standard stdcall.
 void __stdcall RenderLoadingFrame(float progress);

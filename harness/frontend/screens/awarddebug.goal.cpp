@@ -1,5 +1,5 @@
 // Stand-ins and data for RaiseGoalCounter (0x7B4D0) in src/frontend/screens/awarddebug.cpp.
-#include "frontend/p17_fe.h"
+#include "frontend/flowviews.h"
 #include "game/savegame.h"
 #include "gamemodes/racestats.h"
 #include "profile/calculateddata.h"
@@ -27,7 +27,7 @@ void ApplyProfile(SProfileRecord *record)
 extern const int g_modeTextIds3[];
 extern const int g_goalTextIds[];
 const int g_modeTextIds3[] = { 0xB3D, 0xB3E, 0xB3F, 0xB40 };
-const int g_goalTextIds[20] = {     // q18x: camera/camera_001.cpp has it
+const int g_goalTextIds[20] = {     // q18x: camera/tracklookup.cpp has it
     1688, 1690, 1692, 1694, 1696, 1698, 1700, 1702, 1704, 1706, 1708, 1710, 1712, 1714, 1716, 1718, 1720, 1722, 1724, 1726,
 };
 extern unsigned g_dnasError;

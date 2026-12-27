@@ -201,7 +201,7 @@ function that 21 harness-MATCH callers called instead of this one.
 ## 0x001CD9F0 CSoundPlayer::PlayLooped
 
 `if (LengthSq(p) > 2500.0f)`
-q33x: a plain number: 0x395D58 is C_vt_003AB578.cpp's constant
+q33x: a plain number: 0x395D58 is carstatbars.cpp's constant
 
 ## 0x001CDB70 CVoiceSlotPool::SetPaused
 
@@ -217,4 +217,4 @@ q33x: a plain number: 0x395D58 is C_vt_003AB578.cpp's constant
 was a float of its own that nothing ever set (g_musicVolumeScale, include/audio/musicstream.h): the music streams stayed at volume 0.
 
 `CFeStreamBuffer *g_memHookOwner = 0;`
-0x004A1ED8 (q33x: from C_vt_003AB4D0.cpp)
+0x004A1ED8 (q33x: from satnav.cpp)

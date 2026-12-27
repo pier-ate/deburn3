@@ -1,6 +1,6 @@
-// Stand-ins for the CLobbyClient virtual slots named in wave 4 (C_vt_003AC6F8.cpp) and the
+// Stand-ins for the CLobbyClient virtual slots named in wave 4 (lobbyclient.cpp) and the
 // placeholder slots 42-52, for harnesses that need the lobby client's vtable but don't link
-// src/cg1/online/C_vt_003AC6F8.cpp. Included by lobbystubs.h and net/lobby_vstubs.h.
+// src/cg1/online/lobbyclient.cpp. Included by lobbystubs.h and net/lobby_vstubs.h.
 #ifndef HARNESS_LOBBY_SLOTSTUBS_H
 #define HARNESS_LOBBY_SLOTSTUBS_H
 

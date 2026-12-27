@@ -1,4 +1,4 @@
-// The virtual function tables of the cars in the entity manager (0x3B1108-0x3B1204, 0x3B1240; constructed by 0x1A99F0, src/debug/debug_r519.cpp).
+// The virtual function tables of the cars in the entity manager (0x3B1108-0x3B1204, 0x3B1240; constructed by 0x1A99F0, src/debug/b3world.cpp).
 // The classes that hold these functions (CVtCar, CVehicle, CPlayerCar, CCarView: views of one object each) have no table
 // of their own, because their 16-aligned members would pad the table pointer to 16 bytes, so the tables are written out
 // by hand with the game's function in every slot. An error here shows only in the running game: addresses are not
@@ -40,8 +40,8 @@ struct SPoolCarTable { const void *update; CarSlot release, arm, reset; const vo
 struct SRaceCarTable { SCarTable base; CarSlot setInput, applyInput, jolt, controls; };
 struct SLocalCarTable { SPoolCarTable base; CarSlot setInput, applyInput, jolt, controls; };
 
-extern const SRaceCarTable g_vtNetworkCar;          // 0x003B1138 (src/vehicle/vehicle_005.cpp)
-extern const SLocalCarTable g_vtLocalCar;           // 0x003B1160 (src/vehicle/C_vt_003B1160.cpp)
-extern const SRaceCarTable g_vtAICar;               // 0x003B1240 (src/vehicle/vehicle_001.cpp)
+extern const SRaceCarTable g_vtNetworkCar;          // 0x003B1138 (src/vehicle/networkcarphysics.cpp)
+extern const SLocalCarTable g_vtLocalCar;           // 0x003B1160 (src/vehicle/localplayercar.cpp)
+extern const SRaceCarTable g_vtAICar;               // 0x003B1240 (src/vehicle/aicarphysics.cpp)
 
 #endif

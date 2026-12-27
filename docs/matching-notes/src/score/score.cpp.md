@@ -7,7 +7,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 `extern const char kScoreCfg[64] = "../Export/ValueDB/Score.cfg";`
 0x003A4990 (p5x: a constant array in the game, 64 bytes)
 
-Link-only escape (p572, esc229 linkctx.py kind 2): score's, gamemodes_007's, crashprops' and vehicleaudio's
+Link-only escape (p572, esc229 linkctx.py kind 2): score's, gamemodes/crashmode's, crashprops' and vehicleaudio's
 harnesses escape g_slotCars. /OPT:REF drops the array.
 
 ## 0x00197680 RegisterNetworkSlam
@@ -208,7 +208,7 @@ a `splits` pointer local VC loads it before the node index).
 
 ## 0x00192EA0 CB3Score::Prepare
 
-FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (MATCH, m4b 7 -> 0: `found` read through a volatile lvalue at its last use. Older: 7; m1b unchanged, 31 forms: 7-20; i7a 42 -> 7: a dead test on the racer pointer, typed records for the split distances, the real ai_016 bodies in the harness (KeyLookup never reads its ECX argument: a pinned stand-in shifts the stack slots). Left: the scratch register of the last split read, ~40 forms; h18a: KeyFind's stand-in without its idx pin, 43 -> 42; h9a unchanged: 18 forms; the real ai_016 callees linked in front of the
+FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (MATCH, m4b 7 -> 0: `found` read through a volatile lvalue at its last use. Older: 7; m1b unchanged, 31 forms: 7-20; i7a 42 -> 7: a dead test on the racer pointer, typed records for the split distances, the real ai/aiplanner bodies in the harness (KeyLookup never reads its ECX argument: a pinned stand-in shifts the stack slots). Left: the scratch register of the last split read, ~40 forms; h18a: KeyFind's stand-in without its idx pin, 43 -> 42; h9a unchanged: 18 forms; the real ai/aiplanner callees linked in front of the
 harness give 42, KeyFind's stand-in without its four CONV_STACK pins 42 too: the link's 30 is not one callee; h3e no change, 17 forms: the key lookup as an inline helper (segment and index
 through out pointers 50, returned 104, a {segment, index} struct 80, &idx as the output 54), the racer through `slot`, a
 slots pointer or a g_world view 43. Left: racer in ESI first, `node` in found's slot, one register rotation; h1e 97 -> 43: InitScoreEvt's

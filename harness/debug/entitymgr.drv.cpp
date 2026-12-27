@@ -21,7 +21,7 @@
 #include "world/environment.h"
 #include "net/netsession_min.h"         // g_netSession
 #include <new>
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 #include "frontend/fefade.h"
 CFeFade g_feFade;                     // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };

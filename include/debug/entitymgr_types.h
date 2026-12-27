@@ -9,7 +9,7 @@
 #include "vehicle/vtcar.h"
 #include "vehicle/vehiclesim.h"
 #include "traffic/carview.h"
-#include "traffic/c_vt_003b1188.h"
+#include "traffic/carbody.h"
 
 struct SEntRec { SEntRec *Init() { return this; } SEntRec() {} };
 struct SEntRecC0 : SEntRec { char d[0xC0]; };
@@ -18,7 +18,7 @@ struct SEntRec40 : SEntRec { char d[0x40]; };
 
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt);                       // 0x00120F30
 
-// The tables of the classes that need no CPlayerCar (hud/racestate.h has another class of that name): src/debug/debug_r519.cpp. The other three are
+// The tables of the classes that need no CPlayerCar (hud/racestate.h has another class of that name): src/debug/b3world.cpp. The other three are
 // in vehicle/cartables.h.
 extern const SPropCarTable g_vtPropCar40;                                           // 0x003B1108
 extern const SPropCarTable g_vtPropCar20;                                           // 0x003B1120

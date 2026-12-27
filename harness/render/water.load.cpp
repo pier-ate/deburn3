@@ -1,7 +1,7 @@
 // Globals and callees of LoadWaterTextures (0x40820): the real CTexDict::Find 0x2DDF0 (dictionary in ESI); the
 // XGRPH functions are stand-ins, because the real library objects crash this TU's harness link (LNK1000). They need
 // <xgraphics.h>: without its extern "C" declarations the library's own were pulled in.
-#include "../../src/track/track_006.cpp"
+#include "../../src/track/texdict.cpp"
 #include <xtl.h>
 #include <xgraphics.h>
 #include "core/loadqueue.h"

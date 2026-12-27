@@ -16,18 +16,18 @@ render merges are listed at the end.
 
 - **Harness:** none of the 138 functions that matched before was lost, and no file has fewer
   matches.
-  - +5 are new: the app_001 copies, below.
+  - +5 are new: the app/mathcopies copies, below.
   - +12 are render files that the render agent changed meanwhile, not this pass.
 - **ltcgfull:** no file regressed.
   - `cg1/fs/statemachine.cpp` went from 2/6 to 6/6, because the front end now calls the real base
     with the real types.
-  - app_001 is 0/7 there, like every header-inline copy that has no decompiled out-of-line caller.
+  - app/mathcopies is 0/7 there, like every header-inline copy that has no decompiled out-of-line caller.
 
 Harness matches per subsystem:
 
 | Subsystem | Before | After | Notes |
 |---|---|---|---|
-| app | 13/13 | 18/20 | new `app_001.cpp`: 5 of 7 maths copies match |
+| app | 13/13 | 18/20 | new `mathcopies.cpp`: 5 of 7 maths copies match |
 | assets | 4/6 | 4/6 | |
 | audio | 4/9 | 4/9 | |
 | camera | 15/18 | 15/18 | |
@@ -75,11 +75,11 @@ Harness matches per subsystem:
 - **TODO(merge) notes replaced.** Each TU now includes its blocks in the order of its `.CRT$XCU`
   segment (`build/map/xcu_segments.csv`). That covers:
   - every HUD TU and the touched frontend TUs;
-  - `audio_022` (`H2 H1 H3 H4 H5`) and `vehicleaudiomgr`;
+  - `audio/proximityaudio` (`H2 H1 H3 H4 H5`) and `vehicleaudiomgr`;
   - gamemodes_002/004/006/010/014/016;
-  - world_003/006/011/012/013.
+  - world/gamedatareset/006/011/012/013.
 - **Checked that the code is unchanged.** The const-from-const form (frontend pilot) and the
-  `static float` form give identical code in screens_009, flow_013 and C_vt_003ABEFC.
+  `static float` form give identical code in screens/modeselect, flow/noticechoice and C_vt_003ABEFC.
 
 ### Maths helpers into core (header order = address order)
 
@@ -98,7 +98,7 @@ Harness matches per subsystem:
 - **`core/matrix.h`**, after `QuatUp`: `TransformPoint` (0x13CA0, inline asm), `QuatToMatrix`
   (0x13D10) and `CQuatPos::ToMatrix` (0x13E50).
 - **Where the bodies live.** `NormaliseLength`, `NormaliseFast` and `ACosDeg` are *declared* in core
-  and *defined* in the TU that holds their code (gamemodes_016, net_019, net_018). The reason:
+  and *defined* in the TU that holds their code (gamemodes/normaliselength, net/normalisefast, net/acosdeg). The reason:
   - As header inlines they still matched in the harness, but `ltcgfull` dropped them, because no
     decompiled caller calls them out of line.
   - A plain member is inlined across modules by LTCG just the same.
@@ -109,7 +109,7 @@ Harness matches per subsystem:
   has the body of `Max(b, a)`; the remaining difference is `__forceinline`. With plain `inline`, the
   harness calls the copies in 0x51970. It is unknown whether that is a harness inlining-budget
   artefact.
-- **app_001** (`src/app/app_001.cpp`, new; driver `harness/app/app_001.drv.cpp`): 5 of 7 match.
+- **app/mathcopies** (`src/app/mathcopies.cpp`, new; driver `harness/app/mathcopies.drv.cpp`): 5 of 7 match.
   - **Lesson:** `TransformPoint` only matched as inline asm that names `m` and `p`, which keeps both
     on the stack.
   - **NONMATCHING `QuatToMatrix`.** Frame, products and stores match; the register allocation
@@ -169,7 +169,7 @@ The types stay in `audio/soundparams.h`.
 
 ### Other moves
 
-- **`CTexDict`/`CTexture`** went to `include/track/texdict.h`: `Find` is in track_006, and
+- **`CTexDict`/`CTexture`** went to `include/track/texdict.h`: `Find` is in track/texdict, and
   `include/render/` was off limits.
 - **`rwcore.h`**: `include/cg1/rwcore.h` became `include/rw/rwcore.h`. It doesn't include
   `rw/rwcore_min.h`, because the typedefs are identical.
@@ -200,10 +200,10 @@ The types stay in `audio/soundparams.h`.
   - `hud/racestate.h`'s `CPlayerCar` overlaps `CCarEntity`;
   - `g_padDevices` is `g_game.input+0x98`;
   - `g_timeStep`/`g_timeNow` are `g_game` members (+0x705C/+0x7060).
-- **0x13B20 and the two app_001 non-matches** (above).
+- **0x13B20 and the two app/mathcopies non-matches** (above).
 - **TU split corrections** (`config/`, not mine):
   - 0xEF060 belongs to `CB3VOptionsSelectComponent`'s own TU;
-  - world_011/012 may be one TU.
+  - world/distancepath/012 may be one TU.
 
 ## Scratch
 

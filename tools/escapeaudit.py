@@ -71,11 +71,11 @@ Usage:
     python tools/escapeaudit.py --tu frontend   # only drivers whose path contains the substring
     python tools/escapeaudit.py --class DIRECT-ONLY --nm   # print only that class, only rows with NONMATCHING users
     python tools/escapeaudit.py --addr 0x571474 # just the reference list of one address
-    python tools/escapeaudit.py --unescape frontend/flow/flow_003.cpp --tag esc305   # drop that TU's DIRECT-RW
+    python tools/escapeaudit.py --unescape frontend/flow/awards.cpp --tag esc305   # drop that TU's DIRECT-RW
         # entries used by NONMATCHING functions (reads the last .tsv; backs files up in build/escapeaudit_bak/)
-    python tools/escapeaudit.py --restore frontend/flow/flow_003.cpp                 # undo it
+    python tools/escapeaudit.py --restore frontend/flow/awards.cpp                 # undo it
         # (only right after --unescape: it copies the whole pre-unescape file back, later edits are lost)
-    python tools/escapeaudit.py --reescape frontend/flow/flow_003.cpp [--only g_a,g_b] --tag esc312
+    python tools/escapeaudit.py --reescape frontend/flow/awards.cpp [--only g_a,g_b] --tag esc312
         # put back entries an `escNNN: not escaped` comment lists (default: those the last .tsv classes
         # FIELD-OF-ADDR-TAKEN / ADDR-TAKEN); --undo-reescape <tu> undoes it from build/escapeaudit_bak_reescape/
         # (esc360) names no code mentions any more (retired: g_entityClockFlag) are reported and left in the note;
@@ -718,7 +718,7 @@ def restore(tu):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--unescape", metavar="TU", help="rewrite the TU's arrays (e.g. frontend/flow/flow_003.cpp): drop its "
+    ap.add_argument("--unescape", metavar="TU", help="rewrite the TU's arrays (e.g. frontend/flow/awards.cpp): drop its "
                     "DIRECT-RW plain entries used by NONMATCHING functions; backups in build/escapeaudit_bak/")
     ap.add_argument("--only", help="with --unescape: comma list of globals to drop instead")
     ap.add_argument("--tag", default="escapeaudit", help="with --unescape: comment tag (e.g. the task name)")

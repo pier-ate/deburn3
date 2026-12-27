@@ -1,5 +1,5 @@
 // A source file of which only the headers' constants and their start-up functions (0x2B5CC0 on) stand here. Its function
-// may be 0xF91D0 (in render_007.cpp); the evidence is weak.
+// may be 0xF91D0 (in iconsprite.cpp); the evidence is weak.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

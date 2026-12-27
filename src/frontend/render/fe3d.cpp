@@ -37,7 +37,7 @@
 #include "cg1/viewcamera.h"
 #include "core/conv.h"
 #include "core/assign.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 #include "frontend/fefade.h"
 
 // The file's own constants, in the game's order.

@@ -1,4 +1,4 @@
-// Physics debug drawing (src/physics/physics_003.cpp, 0x1319C0-0x132950): the boxes of a car's parts, its wheels
+// Physics debug drawing (src/physics/partdebugdraw.cpp, 0x1319C0-0x132950): the boxes of a car's parts, its wheels
 // and suspension, drawn as triangles and lines with the helpers at 0x43920-0x43EF0 (render/shadow.cpp).
 #ifndef PHYSICS_PHYSICSDEBUG_H
 #define PHYSICS_PHYSICSDEBUG_H
@@ -66,7 +66,7 @@ struct CPhysicsDebug
     char          pad1C[0x38 - 0x1C];
     int           m_type;               // +0x38 (switched on by GetBox)
 
-    // 0x00128D40 (physics_002; this=ECX, part=EAX, out on the stack, ret 4).
+    // 0x00128D40 (physics/partdamage; this=ECX, part=EAX, out on the stack, ret 4).
     void GetBox(int part, CDebugBox *out);
     // 0x00131A80 (this on the stack, ret 4): the seven part boxes as 0.6/1/0.6 wireframes.
     void DrawBoxes();

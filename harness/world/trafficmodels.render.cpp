@@ -4,7 +4,7 @@
 #include "world/trafficnet.h"
 #include "world/trafficnode.h"
 #include "world/worldstream.h"
-#include "cg1/math_001.h"
+#include "cg1/intersection.h"
 #include "physics/corona.h"
 #include "race/flowrecord.h"
 #include "core/matrix.h"
@@ -58,7 +58,7 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
 }
 
 // 0x1B06E0: sphere=EAX, frustum=ESI.
-// esc416: the real call-free body (MATCH in src/cg1/math/math_001.cpp; keep in step): game set xmm0-5,
+// esc416: the real call-free body (MATCH in src/cg1/math/intersection.cpp; keep in step): game set xmm0-5,
 // eax,ecx,edx, and 0x1A4710 keeps XMM6/EDX live across it (xmmclobber --gp MORE!).
 int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum)
 {

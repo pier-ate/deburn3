@@ -2,7 +2,7 @@
 // Harness driver for src/world/worldstream.cpp.
 #include "core/inobject.h"
 #include "world/staticworld.h"
-#include "cg1/math_001.h"
+#include "cg1/intersection.h"
 #include "world/worldstream.h"
 #include "game/locks.h"
 #include "game/statustable.h"

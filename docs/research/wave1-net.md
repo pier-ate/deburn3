@@ -1,31 +1,31 @@
 # Wave 1: net/online leaf TUs
 
 Twelve small TUs from the "online game session / networking" range (`0x0FA4E0`–`0x1049A0`):
-`net_006`–`net_010`, `net_015`, `net_017`–`net_022`.
+`net/netmsgblocks`–`net/resetmessages`, `net/sortplayerids`, `net/recentplayers`–`net/voicemode`.
 
 **Result: 19 of 23 functions match** (`python tools/progress.py net`). Every TU builds and runs in
 the harness with the fixed flags.
 
 | TU | Functions | Match | What it is |
 |---|---|---|---|
-| `net_006` | `0xFBCE0` | 1/1 | message receive (two 8-word blocks) |
-| `net_007` | `0xFBD50` | 1/1 | post a car event message (type `0x14`) |
-| `net_008` | `0xFBD90` | 1/1 | post a voice-state message (type `0x11`) |
-| `net_009` | `0xFBDD0` `0xFBE20` `0xFBE60` `0xFBE80` | 2/4 | dotted-quad IP helpers and 16-bit sequence difference |
-| `net_010` | `0xFBED0` `0xFBF50` | 1/2 | message reset for a player and for the session |
-| `net_015` | `0xFEDB0` `0xFEDF0` | 1/2 | sorted player-id list (`qsort` with a pivot) |
-| `net_017` | `0xFEEE0` `0xFEF30` | 2/2 | "all players finished" and the recently-met names list |
-| `net_018` | `0xFEFD0` | 1/1 | `ACosDeg`: a maths header inline, **not net code** |
-| `net_019` | `0xFF030` | 1/1 | `CVec4` fast normalise: a maths header inline, **not net code** |
-| `net_020` | `0x104410` `0x104440` | 2/2 | variable-length message receive; voice start-up |
-| `net_021` | `0x1044C0` `0x1044E0` `0x104530` `0x1045F0` | 4/4 | voice: headset query, icon state, peer remove/connect |
-| `net_022` | `0x104670` `0x104720` | 2/2 | voice output mode (headset/speakers/off) |
+| `net/netmsgblocks` | `0xFBCE0` | 1/1 | message receive (two 8-word blocks) |
+| `net/netmsgcarevent` | `0xFBD50` | 1/1 | post a car event message (type `0x14`) |
+| `net/netmsgvoicestate` | `0xFBD90` | 1/1 | post a voice-state message (type `0x11`) |
+| `net/ipaddress` | `0xFBDD0` `0xFBE20` `0xFBE60` `0xFBE80` | 2/4 | dotted-quad IP helpers and 16-bit sequence difference |
+| `net/resetmessages` | `0xFBED0` `0xFBF50` | 1/2 | message reset for a player and for the session |
+| `net/sortplayerids` | `0xFEDB0` `0xFEDF0` | 1/2 | sorted player-id list (`qsort` with a pivot) |
+| `net/recentplayers` | `0xFEEE0` `0xFEF30` | 2/2 | "all players finished" and the recently-met names list |
+| `net/acosdeg` | `0xFEFD0` | 1/1 | `ACosDeg`: a maths header inline, **not net code** |
+| `net/normalisefast` | `0xFF030` | 1/1 | `CVec4` fast normalise: a maths header inline, **not net code** |
+| `net/netmsgdata` | `0x104410` `0x104440` | 2/2 | variable-length message receive; voice start-up |
+| `net/voicepeers` | `0x1044C0` `0x1044E0` `0x104530` `0x1045F0` | 4/4 | voice: headset query, icon state, peer remove/connect |
+| `net/voicemode` | `0x104670` `0x104720` | 2/2 | voice output mode (headset/speakers/off) |
 
 ## Files
 
 - Source: `src/net/net_0{06,07,08,09,10,15,17,18,19,20,21,22}.cpp`.
 - Drivers: `harness/net/*.drv.cpp`. `harness/net/voip_standins.h` holds the pinned SDK stand-ins.
-  Run `net_022` on its own: `HasHeadset` is a header inline now, so it no longer needs `net_021.cpp`.
+  Run `net/voicemode` on its own: `HasHeadset` is a header inline now, so it no longer needs `voicepeers.cpp`.
 - New headers:
   - `include/net/netmsg.h`: the 16-byte message header `CNetMsgHeader`, with an inline `Reset()`, and `g_netClock`.
   - `include/net/netvoice.h`: `CNetComms`, the voice fields, and the inline `HasHeadset`.
@@ -69,35 +69,35 @@ the harness with the fixed flags.
 ## Proposed `config/symbols.csv` rows
 
 ```
-0x000FBCE0,CNetMsgBlocks::Receive,func,"this=eax outA=edx outB=ecx ret=al",matched,net/net_006,
-0x000FBD50,CNetMsgCarEvent::Post,func,"this=eax ev=dl",matched,net/net_007,"car+0x1640; type 0x14"
-0x000FBD90,CNetMsgVoiceState::Post,func,"this=eax st=dl",matched,net/net_008,"type 0x11"
-0x000FBDD0,IpFromString,func,"text on stack (caller pops)",matched,net/net_009,"sscanf %d.%d.%d.%d"
-0x000FBE20,IpToString,func,"cdecl",likely,net/net_009,"NONMATCHING (register schedule)"
-0x000FBE60,SeqDiff,func,"a=ax b=cx window=dx ret=ax",matched,net/net_009,"16-bit wrapping clock difference"
-0x000FBE80,CNetPlayer::SetAddress,func,"this=edx ip=stack ret 4",likely,net/net_009,"NONMATCHING"
-0x000FBED0,CNetPlayer::ResetMessages,func,"this=stack ret 4",matched,net/net_010,
-0x000FBF50,CNetSession::ResetMessages,func,"this=esi",likely,net/net_010,"NONMATCHING (store order)"
-0x000FEDB0,ComparePlayerIds,func,cdecl,likely,net/net_015,"qsort callback; NONMATCHING (block layout)"
-0x000FEDF0,CNetSession::SortPlayerIds,func,"this=esi",matched,net/net_015,
-0x000FEEE0,NetAllPlayersFinished,func,"ret=al",matched,net/net_017,
-0x000FEF30,CRecentPlayers::Add,func,"this=esi name=edi",matched,net/net_017,"session+0x9970"
-0x000FEFD0,ACosDeg,func,"x on stack, ret=xmm0",matched,net/net_018,"maths header inline copy"
-0x000FF030,CVec4::NormaliseFast,func,"this=eax ret=xmm0",matched,net/net_019,"rsqrtss; header inline copy"
-0x00104410,CNetMsgData::Receive,func,"this=eax out=edx ret=al",matched,net/net_020,
-0x00104440,CNetComms::VoiceInit,func,"this=esi ret=al",matched,net/net_020,
-0x001044C0,CNetComms::HasHeadset,func,"this=eax ret=al",matched,net/net_021,"header inline copy"
-0x001044E0,CNetComms::GetVoiceIcon,func,"this=esi",matched,net/net_021,
-0x00104530,CNetComms::RemoveVoicePeer,func,"this=stack id=ecx ret 4",matched,net/net_021,
-0x001045F0,CNetComms::ConnectVoicePeer,func,"this=ebx id=edx addr=edi ret=al",matched,net/net_021,
-0x00104670,CNetComms::SetVoiceMode,func,"this=esi mode=edi automatic=dl",matched,net/net_022,
-0x00104720,CNetComms::CycleVoiceMode,func,"this=eax",matched,net/net_022,
-0x001BBB70,CLobbyClient::GetHostPlayerId,func,thiscall,guess,net/net_015,"vtable 0x3AC6F8 slot 30"
-0x00572980,g_netSession,data,,likely,net/net_015,
-0x0057392C,g_netComms,data,,likely,net/net_020,"= g_netSession+0xFAC"
-0x004A1D84,g_netClock,data,,likely,net/net_007,"16-bit, 0xFFFF = stopped"
-0x003EBDB0,s_sortPivot,data,,matched,net/net_015,"initialised -1"
-0x004AED45,g_activePad,data,,guess,net/net_020,"pad index; +2 = valid flag"
+0x000FBCE0,CNetMsgBlocks::Receive,func,"this=eax outA=edx outB=ecx ret=al",matched,net/netmsgblocks,
+0x000FBD50,CNetMsgCarEvent::Post,func,"this=eax ev=dl",matched,net/netmsgcarevent,"car+0x1640; type 0x14"
+0x000FBD90,CNetMsgVoiceState::Post,func,"this=eax st=dl",matched,net/netmsgvoicestate,"type 0x11"
+0x000FBDD0,IpFromString,func,"text on stack (caller pops)",matched,net/ipaddress,"sscanf %d.%d.%d.%d"
+0x000FBE20,IpToString,func,"cdecl",likely,net/ipaddress,"NONMATCHING (register schedule)"
+0x000FBE60,SeqDiff,func,"a=ax b=cx window=dx ret=ax",matched,net/ipaddress,"16-bit wrapping clock difference"
+0x000FBE80,CNetPlayer::SetAddress,func,"this=edx ip=stack ret 4",likely,net/ipaddress,"NONMATCHING"
+0x000FBED0,CNetPlayer::ResetMessages,func,"this=stack ret 4",matched,net/resetmessages,
+0x000FBF50,CNetSession::ResetMessages,func,"this=esi",likely,net/resetmessages,"NONMATCHING (store order)"
+0x000FEDB0,ComparePlayerIds,func,cdecl,likely,net/sortplayerids,"qsort callback; NONMATCHING (block layout)"
+0x000FEDF0,CNetSession::SortPlayerIds,func,"this=esi",matched,net/sortplayerids,
+0x000FEEE0,NetAllPlayersFinished,func,"ret=al",matched,net/recentplayers,
+0x000FEF30,CRecentPlayers::Add,func,"this=esi name=edi",matched,net/recentplayers,"session+0x9970"
+0x000FEFD0,ACosDeg,func,"x on stack, ret=xmm0",matched,net/acosdeg,"maths header inline copy"
+0x000FF030,CVec4::NormaliseFast,func,"this=eax ret=xmm0",matched,net/normalisefast,"rsqrtss; header inline copy"
+0x00104410,CNetMsgData::Receive,func,"this=eax out=edx ret=al",matched,net/netmsgdata,
+0x00104440,CNetComms::VoiceInit,func,"this=esi ret=al",matched,net/netmsgdata,
+0x001044C0,CNetComms::HasHeadset,func,"this=eax ret=al",matched,net/voicepeers,"header inline copy"
+0x001044E0,CNetComms::GetVoiceIcon,func,"this=esi",matched,net/voicepeers,
+0x00104530,CNetComms::RemoveVoicePeer,func,"this=stack id=ecx ret 4",matched,net/voicepeers,
+0x001045F0,CNetComms::ConnectVoicePeer,func,"this=ebx id=edx addr=edi ret=al",matched,net/voicepeers,
+0x00104670,CNetComms::SetVoiceMode,func,"this=esi mode=edi automatic=dl",matched,net/voicemode,
+0x00104720,CNetComms::CycleVoiceMode,func,"this=eax",matched,net/voicemode,
+0x001BBB70,CLobbyClient::GetHostPlayerId,func,thiscall,guess,net/sortplayerids,"vtable 0x3AC6F8 slot 30"
+0x00572980,g_netSession,data,,likely,net/sortplayerids,
+0x0057392C,g_netComms,data,,likely,net/netmsgdata,"= g_netSession+0xFAC"
+0x004A1D84,g_netClock,data,,likely,net/netmsgcarevent,"16-bit, 0xFFFF = stopped"
+0x003EBDB0,s_sortPivot,data,,matched,net/sortplayerids,"initialised -1"
+0x004AED45,g_activePad,data,,guess,net/netmsgdata,"pad index; +2 = valid flag"
 0x00214C90,SocketInTextGetAddr,func,cdecl,likely,disasm,"DirtySock; parses a.b.c.d via 0x214A30"
 0x00242400,VoipStartup,func,cdecl,likely,disasm,"(iMaxPeers=8)"
 0x00242640,VoipConnect,func,cdecl,likely,disasm,"(ref,-1=alloc,0,addr,6000,6000) -> conn id"
@@ -107,11 +107,11 @@ the harness with the fixed flags.
 0x00242750,VoipMicrophone,func,cdecl,guess,disasm,"mask 0 / -1"
 0x00242760,VoipSpeaker,func,cdecl,guess,disasm,"mask 0 / -1"
 0x00242770,VoipControl,func,cdecl,likely,disasm,"'port','spkr','time'"
-0x00243B8E,sscanf,func,cdecl,likely,net/net_009,
-0x00243816,_snprintf,func,cdecl,likely,net/net_009,
-0x002434C0,qsort,func,cdecl,likely,net/net_015,
-0x00244C51,_stricmp,func,cdecl,likely,net/net_017,
-0x00243880,strncpy,func,cdecl,likely,net/net_017,
+0x00243B8E,sscanf,func,cdecl,likely,net/ipaddress,
+0x00243816,_snprintf,func,cdecl,likely,net/ipaddress,
+0x002434C0,qsort,func,cdecl,likely,net/sortplayerids,
+0x00244C51,_stricmp,func,cdecl,likely,net/recentplayers,
+0x00243880,strncpy,func,cdecl,likely,net/recentplayers,
 ```
 
 Name evidence for the voice module:
@@ -166,28 +166,28 @@ Name evidence for the voice module:
 
 ## TU-split friction (for `config/tu_split.csv`)
 
-- **`net_018` (`0xFEFD0`) and `net_019` (`0xFF030`) aren't TUs.** They are out-of-line copies of maths header
+- **`net/acosdeg` (`0xFEFD0`) and `net/normalisefast` (`0xFF030`) aren't TUs.** They are out-of-line copies of maths header
   inlines, like the `0x114E0` block. The `C_vt_003AC6E8` range that follows starts with more of them
   (`0xFF090` vector abs, `0xFF0E0`, `0xFF160` double rsqrt), so all of them belong at the head of that
   module. Their XCU segments (343/344) are probably mis-assigned.
-- **`net_020` mixes two TUs.**
+- **`net/netmsgdata` mixes two TUs.**
   - `0x104410` is a message receive.
-  - `0x104440` is a `CNetComms` voice method, while `0x1044C0` (start of `net_021`) is the inline copy
+  - `0x104440` is a `CNetComms` voice method, while `0x1044C0` (start of `net/voicepeers`) is the inline copy
     that should open the module.
 
-  So `VoiceInit` and `net_021`/`net_022` are probably one voice TU (`netvoice.cpp`?), and the boundary
+  So `VoiceInit` and `net/voicepeers`/`net/voicemode` are probably one voice TU (`netvoice.cpp`?), and the boundary
   at `0x1044C0` is likely wrong: the module would start at `0x104440`, or `HasHeadset` belongs to
   another header order.
-- **`net_007`/`net_008`/`net_006` are one-function "message" files.** That's plausible for per-message
+- **`net/netmsgcarevent`/`net/netmsgvoicestate`/`net/netmsgblocks` are one-function "message" files.** That's plausible for per-message
   sources, but the `hdr H1 H2` evidence is weak.
 
 ## Merge items
 
 1. Move `ACosDeg` into `include/core/maths.h` (after `AtanDeg`). Move `NormaliseFast` into
    `include/core/vec4.h` as `CVec4::NormaliseFast()`, with `this` in EAX. Then turn
-   `src/net/net_018.cpp`/`net_019.cpp` into `HEADER_INLINE` markers, or move them to the owning
+   `src/net/acosdeg.cpp`/`normalisefast.cpp` into `HEADER_INLINE` markers, or move them to the owning
    module.
-2. `SActivePad` (in `net_020.cpp`) is really part of the game object at `0x4A71A0` (`+0x7BA5`). Fold
+2. `SActivePad` (in `netmsgdata.cpp`) is really part of the game object at `0x4A71A0` (`+0x7BA5`). Fold
    it into the game header once one exists.
 3. `include/net/netsession_min.h` should merge into the real `CNetSession`/`CNetPlayer` headers when
    `netsession.cpp` (owner of the vtables) is decompiled.

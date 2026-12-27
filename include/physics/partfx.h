@@ -1,5 +1,5 @@
 // The loose and damaged parts of a car (bonnet, doors, bumpers, ...): how they bend, swing and follow the body
-// (src/physics/physics_002.cpp, 0x127340-0x1319C0). One object per car, SCarPartFx in physics/cardamage.h, seen
+// (src/physics/partdamage.cpp, 0x127340-0x1319C0). One object per car, SCarPartFx in physics/cardamage.h, seen
 // here through several views; also CPartEffects (gamemodes/carparts.h) and CPhysicsDebug (physics/physicsdebug.h):
 // +0x10 the car's matrix (+0x30 = position), +0x14 the per-part pose/state block, +0x18 the part model.
 #ifndef PHYSICS_PARTFX_H
@@ -127,7 +127,7 @@ struct CPartDyn
     bool          Func_129770();                                        // this=ECX
     bool          Func_12E450();                                        // 0x12E450 (this=ESI)
     void          Func_12C5F0();                                        // 0x12C5F0 (this=ESI)
-    int Func_12C3F0(const CVec4 *v);                                    // this=EAX, ret 4 (src/physics/physics_002.cpp)
+    int Func_12C3F0(const CVec4 *v);                                    // this=EAX, ret 4 (src/physics/partdamage.cpp)
     void          Func_12F820();                                        // 0x12F820 (this=EDI)
     void          Func_12E4D0();                                        // 0x12E4D0 (this=EAX)
     void          Func_12C530(float t);                                 // 0x12C530 (this=EAX, t on the stack, ret 4)
@@ -176,7 +176,7 @@ struct CPartFxEnd
     SPartModelFx *m_model;              // +0x18
     // 0x128C30 (this=EDX, fromModel=EAX, wide on the stack, return slot on the stack, ret 8).
     CVec4 PartAnchor(bool wide, unsigned char fromModel);
-    // 0x12D460 (physics_002.cpp; edge=EAX, this=ESI, return slot on the stack, ret 4).
+    // 0x12D460 (partdamage.cpp; edge=EAX, this=ESI, return slot on the stack, ret 4).
     CVec4 EdgeAnchor(int edge);
     // 0x12CEF0 (this=EAX, wide on the stack, ret 4): re-aims the chain end's two link parts.
     void Func_12CEF0(bool wide);
@@ -219,12 +219,12 @@ void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out);
 // 0x1309F0 (mesh=EAX, three stack args, caller-pop): distance from p to the nearest triangle whose plane
 // projection lands inside it; *out = that projected point. FLT_MAX when none.
 float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out);
-// 0x130700 (n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; src/physics/physics_002.cpp):
+// 0x130700 (n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; src/physics/partdamage.cpp):
 // projects p onto the plane of triangle (v0,v1,v2) with normal n; true when within maxSq of the plane and inside.
 // n must come after v0.
 bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v0, const CVec4 *n, CVec4 *out, float maxSq);
 
-// 0x129640 (m=EAX, angle=XMM0, return slot/axis/k on the stack, ret 0xC; src/physics/physics_002.cpp): the
+// 0x129640 (m=EAX, angle=XMM0, return slot/axis/k on the stack, ret 0xC; src/physics/partdamage.cpp): the
 // matrix m rotated by `angle` degrees about `axis`, turning about the point k along m's row 2.
 CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, float k);
 

@@ -13,7 +13,7 @@
 #include "cg1/cgsid.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 extern CValueDB *g_valueDB;             // 0x004A1E94 (defined in trackbloom.vdbptr.nogl.cpp)
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)

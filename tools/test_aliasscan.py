@@ -68,16 +68,16 @@ class Groups(unittest.TestCase):
     def src(self):
         return {"g_slotStepBlend": [decl("g_slotStepBlend", "float", "g_slotStepBlend", 0x3EC31C)],
                 "g_vehSndLevel3EC31C": [decl("g_vehSndLevel3EC31C", "float", "g_vehSndLevel3EC31C", 0x3EC31C,
-                                             "src/audio/audio_014.cpp", 9)],
+                                             "src/audio/trafficaudio.cpp", 9)],
                 "g_alone": [decl("g_alone", "int", "g_alone", 0x41B000)]}
 
     def test_group_canonical_together(self):
-        toks = {"src/audio/audio_014.cpp": {"g_slotStepBlend", "g_vehSndLevel3EC31C"}, "src/b.cpp": {"g_alone"}}
+        toks = {"src/audio/trafficaudio.cpp": {"g_slotStepBlend", "g_vehSndLevel3EC31C"}, "src/b.cpp": {"g_alone"}}
         gs = al.groups(src=self.src(), syms=self.SYMS, tokens=toks, counts={"g_slotStepBlend": 1, "g_vehSndLevel3EC31C": 5})
         self.assertEqual(len(gs), 1)
         g = gs[0]
         self.assertEqual((g["addr"], g["cls"], g["canonical"]), (0x3EC31C, "same-type", "g_slotStepBlend"))
-        self.assertEqual(g["together"], ["src/audio/audio_014.cpp"])
+        self.assertEqual(g["together"], ["src/audio/trafficaudio.cpp"])
 
     def test_descriptive_beats_hex_without_symbols(self):
         c = al.canonical(["g_44D150", "g_profileScore"], {}, 0x44D150, {"g_44D150": 9, "g_profileScore": 1})
@@ -104,7 +104,7 @@ class Groups(unittest.TestCase):
 class GateWarnings(unittest.TestCase):
     def test_new_extern_for_declared_address(self):
         src = Groups.src(Groups())
-        w = al.new_alias_warnings([("src/audio/audio_014.cpp", 9, "extern float g_vehSndLevel3EC31C;  // 0x3EC31C")],
+        w = al.new_alias_warnings([("src/audio/trafficaudio.cpp", 9, "extern float g_vehSndLevel3EC31C;  // 0x3EC31C")],
                                   src, Groups.SYMS)
         self.assertEqual(len(w), 1)
         self.assertIn("g_slotStepBlend", w[0])

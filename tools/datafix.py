@@ -5,7 +5,7 @@
     B  0x3F7CA0-0x41A7AB   `SVec2Init g_xData = { .. };` + macro  ->  `CVec2 g_x(..);`, `extern CVec2 g_x;`, macro removed (four numbers: CVec4F)
     G  0x4A4390-0x754797   `float g_x = 26.0f;`                ->  `float g_x = StartValue(26.0f);`
 
-usage: python tools/datafix.py --tu physics/physics_002 .. [--blocks EFB] [--apply]        no compile; a dry run without --apply
+usage: python tools/datafix.py --tu physics/partdamage .. [--blocks EFB] [--apply]        no compile; a dry run without --apply
 Only one-line definitions with one declarator; everything else is printed as `by hand`. A definition of the same object in a harness file
 is printed too: it must become `extern` or go. Afterwards: tools/progress.py and tools/tuscore.py --cmp per file, and a relink.
 """

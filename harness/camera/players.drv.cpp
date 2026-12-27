@@ -5,11 +5,11 @@
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "audio/soundmgr.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "core/conv.h"
 #include "common/align.h"
 #include "common/leafclob.h"
-#include "camera/C_vt_003A93BC.h"
+#include "camera/pathcamera.h"
 #include "render/water.h"
 
 static void (*volatile g_fp)();

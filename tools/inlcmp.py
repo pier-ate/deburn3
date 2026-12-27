@@ -294,7 +294,7 @@ def local_rows(flt=""):
                     continue              # the game calls a function of that name here (symbols.csv)
                 cands = defs.get(last, [])
                 if "::" in callee:
-                    # CSoundPlayer::Play is not CVehicleSoundBank::Play (audio_014): the class must agree when the
+                    # CSoundPlayer::Play is not CVehicleSoundBank::Play (audio/trafficaudio): the class must agree when the
                     # definition names one; a bare in-class definition is kept as a lead
                     cands = [d for d in cands if "::" not in d[0] or d[0] == callee]
                 m = re.search(r"_([0-9A-Fa-f]{5,6})$", last)

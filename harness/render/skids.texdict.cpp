@@ -1,4 +1,4 @@
-// CTexDict::Find (0x2DDF0) is the real one from track_006; _stricmp is the CRT's (non-LTCG).
+// CTexDict::Find (0x2DDF0) is the real one from track/texdict; _stricmp is the CRT's (non-LTCG).
 #include "track/texdict.h"
 
 
@@ -31,4 +31,4 @@ extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
     }
 }
 
-#include "../../src/track/track_006.cpp"
+#include "../../src/track/texdict.cpp"

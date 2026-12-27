@@ -6,7 +6,7 @@ peers, and takedawn's must never join ours.
 
 ## What the game has
 
-- **Race transport: plain UDP sockets.** `CXNetLink` (`src/cg1/online/C_vt_003AC7CC.cpp`, vtable 0x3AC7CC) calls
+- **Race transport: plain UDP sockets.** `CXNetLink` (`src/cg1/online/xnetlink.cpp`, vtable 0x3AC7CC) calls
   `sendto` / `recvfrom` / `select` on a non-blocking UDP socket, port 1000 (`OpenSocket(1000)` in Connect state 4).
   Packets start with a parity byte (CheckPacketParity 0x1B5D90).
   - On the Xbox, the IPv4 addresses are XNet secure addresses. On a PC they can be real addresses.
@@ -64,7 +64,7 @@ The game's own netcode is kept; rollback netcode (GGPO-style) is not planned.
    - Link it dynamically, as LGPL requires.
 5. **Next, the online name (user, 2026-11-29):** the signed-in account's gamertag should be the name of the
    profile the player started the game with, not a separate setting.
-   - The name is g_playerNames[0] (0x4CFAD4, UTF-16; up to 8 characters, default "BURNOUT"; profile_002.cpp).
+   - The name is g_playerNames[0] (0x4CFAD4, UTF-16; up to 8 characters, default "BURNOUT"; profile/records.cpp).
    - `[online] name` / `B3_ONLINE_NAME` become overrides only: tests use them, and so does a player whose name is
      taken on the server.
    - Two players who kept the default "BURNOUT" would collide, because the server refuses duplicate names. That
@@ -86,7 +86,7 @@ The game's own netcode is kept; rollback netcode (GGPO-style) is not planned.
 `src/eaonline/protoaries.cpp`, the pump and requests `src/eaonline/lobbyapi.cpp` (LobbyApiUpdate 0x217360,
 LobbyApiRequest 0x216500), the login `src/eaonline/lobbysession.cpp`, the lists `lobbylist.cpp`, the stats views
 `lobbytracker.cpp`, the codec `tagfield.cpp`, and the game's own lobby object CLobbyClient
-(`src/cg1/online/C_vt_003AC6F8.cpp`, `online_005.cpp`, `online_006.cpp`), which builds every record the screens send.
+(`src/cg1/online/lobbyclient.cpp`, `rankresults.cpp`, `lobbyservices.cpp`), which builds every record the screens send.
 takedawn's server was not consulted; nothing in it is reused. Our server implementing this is
 `port/lobbyserver/` (see "Lobby server (on2)" below).
 
@@ -370,7 +370,7 @@ loopback.
   request. So **LAN play is ours to provide**: the port's "local / LAN mode" is a lobby server on the LAN (or on the
   same PC), not a game feature.
 - **UDP ports the game uses:** 1000 (CXNetLink::OpenSocket, the race traffic; peers are addressed on 1000 too) and
-  6000 (VoipConnect(.., 6000, 6000), src/net/net_021.cpp: voice, not ported). 3074 does not occur in the game's
+  6000 (VoipConnect(.., 6000, 6000), src/net/voicepeers.cpp: voice, not ported). 3074 does not occur in the game's
   code: it is the XDK's own secure transport (VDP), under XNet. The lobby (and the buddy server) are TCP through
   the EA SDK; its pings are XNetQosLookup calls, not sockets of the game.
 - **When the host leaves mid-race the race goes on: host migration.** CNetSession::Func_FCE80 0xFCE80 (each frame)
@@ -417,7 +417,7 @@ PortSettingsSave keeps sections it does not own (the `[online]` section survives
   server address the '@dir' reply names) goes to it. XnetConnect maps the redirector port 21810 (21811 secure) to
   the configured port. XNetDnsLookup also answers the configured server for any name (it is not reached on this
   path). EA's host names are never resolved.
-- The game's UDP socket: port/src/cg1/online/C_vt_003AC7CC.cpp (a partial override) routes CXNetLink's bind /
+- The game's UDP socket: port/src/cg1/online/xnetlink.cpp (a partial override) routes CXNetLink's bind /
   sendto / recvfrom through PortNetBind / PortNetSendTo / PortNetRecvFrom, which add the offset to the port (and take
   it off received source ports). The link opens its socket at boot whenever NetConn reports any state (also '-ini');
   without a server it binds a free port. Peers on one PC need different offsets: since on3 each player's port goes
@@ -662,7 +662,7 @@ caller's B3_* variables). Retarget s_wpAddr in port/online/xonline.cpp for anoth
 **The gamertag is the profile's name.** The account XBOX LIVE > SELECT GAMERTAG lists and signs in with is named after
 the profile the player started the game with:
 - **Where it comes from.** g_playerNames[0] (0x4CFAD4, UTF-16, 18 characters per player; the profile name is up to 8,
-  default "BURNOUT": profile_002.cpp).
+  default "BURNOUT": profile/records.cpp).
 - **When it is read.** Each time the XBOX LIVE flow lists the accounts: XOnlineGetUsers 0x31AA96 → FillUser →
   PortOnlineName (port/online/xonline.cpp). A profile loaded or renamed later is picked up the next time.
 - **The character set.** It is converted to what a gamertag holds: ASCII letters, digits and single spaces. The
@@ -746,7 +746,7 @@ flow state's fields peeked every second (build/on5/x4; tools/onlinetest.py FLOWP
   - A joiner crashed: the lobby's NotifyPlayersChanged → callback A → Func_FD6B0 → LobbyPlayerCallback →
     Func_1B7D80 → NetPeerAssign 0x1B6BF0 ran on the torn-down session and read a missing player (build/on5/x2/b).
   - The switch is kept for experiments only.
-- **The BURNOUT POINTS screens** (g_screenMgr+0x37E0, flow_003.cpp's deferred reward screens) come up when the
+- **The BURNOUT POINTS screens** (g_screenMgr+0x37E0, flow/awards.cpp's deferred reward screens) come up when the
   player next enters a room. A goes through them.
 
 **The test.** `tools/onlinetest.py --races N` plays N races in a row:
@@ -818,7 +818,7 @@ brief asked.
   up (CONNECTED / COMPLETED) the datagram goes over juice_send; otherwise the plain socket as in on5. libjuice's
   receive callback queues each datagram with the sender's virtual address; PortNetRecvFrom hands queued ones out
   first, as from `<virtual>:1000`. CXNetLink::RecvFrom 0x1B6310 polls with `select()` before `recvfrom`, so the
-  override port/src/cg1/online/C_vt_003AC7CC.cpp also maps `select` to PortNetSelect, which reports the race socket
+  override port/src/cg1/online/xnetlink.cpp also maps `select` to PortNetSelect, which reports the race socket
   readable while the queue holds a datagram.
 - **Signalling: a TCP connection of our own to the lobby server**, beside the EA client's, written by port code. The
   least invasive choice: the decompiled client is not touched, no packet kind is added to its connection (whose reply

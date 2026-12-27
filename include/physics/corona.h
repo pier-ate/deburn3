@@ -140,7 +140,7 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fx, SFxCrashCar *car, int wheel,
 // 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints).
 // Must take car before pts.
 void __stdcall FxUpdatePoints(CB3EffectsManager *fx, SFxCrashCar *car, SFxPoints *pts);
-// 0x1462B0 (snd=EBX, car=EDI; audio_014).
+// 0x1462B0 (snd=EBX, car=EDI; audio/trafficaudio).
 void FxSoundSub(char *snd, SFxCrashCar *car);
 // 0x180520 (fx=EAX, car=ESI): per-car crash effects update.
 void FxCrashUpdate(CB3EffectsManager *fx, SFxCrashCar *car);
@@ -223,7 +223,7 @@ struct SFxFlashCar                                          // CPlayerCar seen b
     SFxFlashDef *def;                                       // +0xCC0
     SFxFlashDmg *dmg;                                       // +0xCC4
 };
-// 0x181A80 SpawnSparksAlongLine is declared in src/world/world_002.cpp (kind=EAX, eleven stack dwords, ret 0x2C).
+// 0x181A80 SpawnSparksAlongLine is declared in src/world/firesparks.cpp (kind=EAX, eleven stack dwords, ret 0x2C).
 void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
                                     float width, char *flag, bool a, bool b);   // a/b: bools (callers push the raw dwords: 0x180CBB, 0x185775)
@@ -321,7 +321,7 @@ struct SSparkParticle                   // 0x30 bytes, stepped by UpdateSparks 0
 // The fires of burning cars: their flames and sparks.
 struct __declspec(align(16)) SFxFireSys
 {
-    SSparkParticle m_sparks[5];         // +0x00 the car fires' sparks (SFxFireSlot, src/world/world_001.cpp). Their vectors' constructors must stay:
+    SSparkParticle m_sparks[5];         // +0x00 the car fires' sparks (SFxFireSlot, src/world/vehiclefire.cpp). Their vectors' constructors must stay:
                                         // they place g_fxFireSys among the start-up objects
     CRandom m_rng;                      // +0xF0 (0x0060E2F0)
 
@@ -347,7 +347,7 @@ struct SFxUpdCar                                           // the car record as 
     SFxFireDmg    *damage;                                  // +0xCC4
 };
 typedef char CheckSize_SFxUpdCarDmg[((char *)&((SFxUpdCar *)0)->damage - (char *)0) == 0xCC4 ? 1 : -1];
-// 0x18A170 (this=ECX = the two vectors at car+0x1D0, three stack dwords, ret 0xC; world_001).
+// 0x18A170 (this=ECX = the two vectors at car+0x1D0, three stack dwords, ret 0xC; world/vehiclefire).
 struct SFxCarRows { CVec4 a, b; void Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v); };
 // 0x184BE0 (this=ECX, fx and the two points floats by value on the stack, ret 0xC).
 // 0x181130 (fx, car, pts on the stack, ret 0xC; DoVehicleGlass). `car` must have the type

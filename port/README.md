@@ -64,7 +64,7 @@ keeping (and saving) the settings.
 
 | Bug | On the Xbox | Port fix | Where |
 |---|---|---|---|
-| Crash mode's damage tally writes the row points (5000 / 10000 / 20000) into a 4-character text buffer (DrawTallySprite 0xB6F90) | the overflow landed in unused stack padding, unnoticed | a 12-character buffer; without it the PC's stack check aborted the game | `port/src/frontend/widgets/widgets_002.cpp` (a partial override), pc-port.md "Port build" |
+| Crash mode's damage tally writes the row points (5000 / 10000 / 20000) into a 4-character text buffer (DrawTallySprite 0xB6F90) | the overflow landed in unused stack padding, unnoticed | a 12-character buffer; without it the PC's stack check aborted the game | `port/src/frontend/widgets/crashtallysprites.cpp` (a partial override), pc-port.md "Port build" |
 
 ## Kept as the original, by choice
 

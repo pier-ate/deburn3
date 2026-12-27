@@ -1,4 +1,4 @@
-// esc186: the real body of IntToWStr 0x1B2EF0 (MATCH in src/cg1/string/string_001.cpp; keep in step) for
+// esc186: the real body of IntToWStr 0x1B2EF0 (MATCH in src/cg1/string/wstring.cpp; keep in step) for
 // harnesses that had an opaque (clobber-call) stand-in: the game's 0x1B2EF0 is a leaf (standinaudit --leaf).
 // CHECK THE CONVENTION before using it (harness.py --dump IntToWStr): the game's is dst=EAX, value=ECX,
 // minDigits/separator on the stack, but in the hud harness this copy took dst on the stack (also with

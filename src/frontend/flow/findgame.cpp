@@ -1,0 +1,127 @@
+// Menu-flow state of looking for an online game (C_vt_003AC180, g_menuFlow+0x808): the screen with the wishes for the
+// game (g_screenMgr.m_sAEA0), then the list of games found (g_screenMgr.m_s9550). In mode 1 the wishes are skipped.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "frontend/flow.h"
+#include "frontend/menuflow.h"
+#include "frontend/screenmgr.h"
+#include "frontend/screenviews.h"
+#include "frontend/gamebrowserview.h"
+#include "frontend/online/onlinefe.h"
+#include "cg1/statemachine.h"
+#include "core/conv.h"
+
+static inline CLobbyScreenView &Lobby() { return *(CLobbyScreenView *)&g_screenMgr.m_s9550; }
+
+// The state's data: the sub-state (0 = the list of games is up, 1 = the filter screen), the mode it was entered with
+// and the filter record the filter screen edits.
+struct SFlowState180 : CState
+{
+    int          m_18;                  // +0x18
+    int          m_1c;                  // +0x1C
+    SLobbyFilter m_20;                  // +0x20
+};
+
+// FUNCTION: 0x0006f0e0 ?OnMessage@C_vt_003AC180@@UAEXHHHH@Z
+// Message 5 carries the result code of the screen in `a`; message 3 the entry (mode in `b`) or a
+// return from the friends list (its id is tested as two halves); message 0 starts at sub-state 1.
+void C_vt_003AC180::OnMessage(int msg, int context, int a, int b)
+{
+    CONV_ALIGN_NEED();      // ONLY-MATCHING
+    SFlowState180 *self = static_cast<SFlowState180 *>(static_cast<CState *>(this));
+    switch (msg) {
+    case 5:
+        switch (a) {
+        case 1:
+            switch (self->m_18) {
+            case 1:
+                self->m_18 = 0;
+                Lobby().Activate(self->m_1c, &self->m_20);
+                return;
+            case 0:
+                g_tourTrack = *(CgsID *)((char *)&g_screenMgr.m_s9550 + 8);
+                g_fe_463B00 = *(int *)((char *)&g_screenMgr.m_s9550 + 0x14);
+                g_menuFlow.SetState(0x94414018F8506AFEui64, 0);
+                return;
+            }
+            return;
+        case 3:
+            switch (self->m_18) {
+            case 1:
+                g_menuFlow.SetState(0x94414018F8512871ui64, 0);
+                return;
+            case 0:
+                if (self->m_1c == 1) {
+                    g_menuFlow.SetState(0x94414018F8512871ui64, 0);
+                    return;
+                }
+                g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+                self->m_18 = 1;
+                return;
+            }
+            return;
+        case 0x18:
+            if (self->m_1c == 1) {
+                g_menuFlow.SetState(0x94414018F8512871ui64, 0);
+                return;
+            }
+            g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+            self->m_18 = 1;
+            return;
+        case 0x2D:
+            g_menuFlow.SetState(0x94414018F84B7CB7ui64, 0);
+            return;
+        case 0x24:
+            g_menuFlow.SetState(0x94413E2F8A91F137ui64, 1);
+            return;
+        }
+        return;
+    case 3:
+        if (((int *)a)[2] == (int)0x8A91F137 && ((int *)a)[3] == 0x94413E2F) {
+            if (self->m_18 != 0) {
+                g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+                return;
+            }
+            Lobby().Activate(self->m_1c, &self->m_20);
+            return;
+        }
+        self->m_1c = b;
+        g_fe_463B70 = 0;
+        g_fe_463B74 = 0;
+        if (self->m_1c == 1) {
+            Lobby().Activate(1, &self->m_20);
+            self->m_18 = 0;
+            return;
+        }
+        self->m_20.a = 0;
+        self->m_20.kind = 0;
+        self->m_20.b = 5;
+        g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+        self->m_18 = 1;
+        return;
+    case 0:
+        self->m_18 = 1;
+        return;
+    }
+}

@@ -41,7 +41,7 @@ compared after zeroing the COFF TimeDateStamp, with the same output path for bot
 /Fo path).
 
 - A small test file (virtual class, floats, switch): non-/GL object identical.
-- 9 real sources: cg1/online/C_vt_003AC6F8, cg1/audio/audioengine, gamemodes/gamemodes_007, ai/ai_016, score/score,
+- 9 real sources: cg1/online/lobbyclient, cg1/audio/audioengine, gamemodes/crashmode, ai/aiplanner, score/score,
   game/gameobj, world/trafficmodels, frontend/loadscreen and vehicle/surfaces (41-119 KB objects). **9/9 non-/GL
   objects byte-identical.**
 
@@ -66,10 +66,10 @@ swap procedure and that harness results reproduce.
 
 | TU | xdk MATCH/total | clxdklink | comm | DLL .text equal in all 3 | per-function results equal |
 |---|---|---|---|---|---|
-| cg1\online\C_vt_003AC6F8 | 94/96 | 94/96 | 94/96 | yes | yes |
+| cg1\online\lobbyclient | 94/96 | 94/96 | 94/96 | yes | yes |
 | cg1\audio\audioengine | 67/80 | 67/80 | 67/80 | yes | yes |
-| gamemodes\gamemodes_007 | 67/76 | 67/76 | 67/76 | yes | yes |
-| ai\ai_016 | 56/82 | 56/82 | 56/82 | yes | yes |
+| gamemodes\crashmode | 67/76 | 67/76 | 67/76 | yes | yes |
+| ai\aiplanner | 56/82 | 56/82 | 56/82 | yes | yes |
 | score\score | 55/73 | 55/73 | 55/73 | yes | yes |
 | game\gameobj | 46/53 | 46/53 | 46/53 | yes | yes |
 | world\trafficmodels | 39/66 | 39/66 | 39/66 | yes | yes |

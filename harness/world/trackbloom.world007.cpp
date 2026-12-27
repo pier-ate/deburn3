@@ -2,7 +2,7 @@
 // CMeshGroupList/CMeshBatch::Relocate), so the linker gives UpdateTrackBloom's call the game's registers.
 #include "common/pin.h"
 #include "world/staticworld.h"
-#include "../../src/world/world_007.cpp"
+#include "../../src/world/staticworld.cpp"
 
 // 0x1C8E20 stand-in (this=ECX, owned by another TU; pinned to thiscall): clobbers EAX/ECX/EDX through a call.
 static void (*volatile g_fixupFp)();

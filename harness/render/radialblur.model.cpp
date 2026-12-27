@@ -2,5 +2,5 @@
 // by the driver) and the real CEngineSoundCfg::Relocate (this in EDI).
 #include "cg1/packedtexture.h"
 #include "audio/enginesoundcfg.h"
-#include "../../src/cg1/movie/movie_004.cpp"
-#include "../../src/camera/camera_010.cpp"
+#include "../../src/cg1/movie/packedtexture.cpp"
+#include "../../src/audio/enginesoundcfg.cpp"

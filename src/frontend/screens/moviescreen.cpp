@@ -1,0 +1,310 @@
+// Two screens: C_vt_003ABFEC (a list or a prompt, its Start is elsewhere) and CMovieScreen::Play, which shows one of the
+// front-end's movies with a title and help text.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/inobject.h"
+#include "frontend/fescreen.h"
+#include "frontend/widgetmgr.h"
+#include "core/textbank.h"
+#include "net/netsession_min.h"
+#include "frontend/online/lobbypage.h"                  // g_onlinePlayers
+#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
+#include "frontend/screenmgr.h"
+#include "frontend/flowscreens.h"
+#include "frontend/feheap.h"
+#include "frontend/femisc.h"
+#include "app/feloader.h"
+#include "core/conv.h"
+#include "cg1/wstring.h"
+#include "score/scoremessage.h"
+
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
+extern const float krHeadlineMoviePlayTime = 254.0f * krSecondsPerFrame; // 0x0056B0A8 8.47514
+extern const float krEventMovieSeconds = 300.0f * krSecondsPerFrame;    // 0x0056B0E8 10.01
+extern const float krClassTakedownMovieTimeInSeconds = 360.0f * krSecondsPerFrame; // 0x0056B0E0 12.012
+extern const float krIntroMovieSeconds = 510.0f * krSecondsPerFrame;    // 0x0056B0F4 17.017
+
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants206(float r) { return r * krPopupWidth; }
+
+// FUNCTION: 0x000780d0
+// Waits for the button prompt (g_widgetMgr+0xE70) to be dismissed, then leaves the screen.
+bool C_vt_003ABFEC::PollPrompt()
+{
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+        g_feFade.m_result = 0;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_timer = g_feFadeDuration;
+        g_feFade.m_phase = 3;
+        PlayFeStartSound();
+    }
+    return true;
+}
+
+// FUNCTION: 0x00078160 ?Func_78160@C_vt_003ABFEC@@QAE_NXZ
+// Phase-5 menu of the entry list at +0x14 (position) / +0x16 (count): accept picks an enabled entry,
+// up/down move the position.
+bool C_vt_003ABFEC::Func_78160()
+{
+    char *self = (char *)this;
+    if (g_game.input.MenuAccept(0)) {
+        unsigned pos = *(unsigned short *)(self + 0x14);
+        if (self[0x1C + pos * 8] != 0)
+            return true;
+        *(int *)(self + 4) = pos;
+        bool *netFlag = (bool *)((char *)&g_netSession + 0x9A55);
+        if (pos == 3 && !*netFlag) {
+            *netFlag = true;
+            *(int *)(self + 0x10) = 0;
+            const unsigned short **strings = g_textBank->strings;
+            const unsigned short *text = strings[0x3E20 / 4];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            // 0x3EBCA8 / 0x3EBCAC
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2,text, button1, button2, 15, false);
+            return true;
+        }
+        int player = g_game.input.m_b38;
+        g_feFade.m_result = 0;
+        g_feFade.m_startFlag = false;
+        g_feFade.m_timer = g_feFadeDuration;
+        g_feFade.m_phase = 3;
+        g_feFade.m_pad = player;
+        PlayFeStartSound();
+        return true;
+    }
+    if (g_game.input.MenuUp(0)) {
+        unsigned short pos = *(unsigned short *)(self + 0x14);
+        if (pos != 0) {
+            *(unsigned short *)(self + 0x14) = pos - 1;
+            return true;
+        }
+    }
+    if (g_game.input.MenuDown(0)) {
+        unsigned short pos = *(unsigned short *)(self + 0x14);
+        if (pos + 1 < *(unsigned short *)(self + 0x16))
+            *(unsigned short *)(self + 0x14) = pos + 1;
+    }
+    return true;
+}
+
+// FUNCTION: 0x000782c0
+// Per-frame update (slot 0): phase 0 polls the prompt, phase 1 runs 0x78160.
+void C_vt_003ABFEC::Slot0()
+{
+    if (g_feFade.m_phase == 5) {
+        switch (*(int *)&m_data[0xC]) {
+        case 0:
+            PollPrompt();
+            return;
+        case 1:
+            Func_78160();
+            return;
+        }
+    }
+}
+
+// Per-movie tables of the movie screen (rdata 0x38FE70-0x38FFC0, 0x39DDF0-0x39E978, 0x39FB50), indexed by the
+// movie id; the mode `a` of Play picks the table (the flow steps FlowStepA 0x64BD0 pass 1..6 and 8..11).
+// kPlayTextSep must be defined in this file: the compiler must see in Play that it is not empty.
+extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };             // 0x0038FE70 mode 6
+extern const int kPlayTextB[5] = { 0xCA5, 0xCA6, 0xCA7, 0xCA8, 0xCA9 };         // 0x0038FE84 mode 6: caption texts
+extern const int kPlayArg3[10] = { 1, 1, 1, 2, 2, 2, 0, 1, 0, 0 };              // 0x0038FE98 mode 3: the setup argument
+extern const int kPlayMovie3[10] =                                              // 0x0038FEC0 mode 3
+    { 0x23, 0x23, 0x23, 0x25, 0x25, 0x25, 0x24, 0x23, 0x24, 0x24 };
+extern const int kPlayMovie4[10] =                                              // 0x0038FEE8 mode 4
+    { 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F };
+extern const int kPlayMovie2[20] =                                              // 0x0038FF10 mode 2
+    { 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
+      0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43 };
+extern const int kPlayMovie1[4] = { 0x44, 0x45, 0x46, 0x47 };                   // 0x0038FF60 mode 1
+extern const int kPlayMovie5[10] =                                              // 0x0038FF70 mode 5
+    { 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51 };
+extern const int kPlayMovieA[3] = { 0x20, 0x21, 0x22 };                         // 0x0038FF98 mode 8
+extern const int kPlayTextA[3] = { 0xF90, 0xF90, 0xD3E };                       // 0x0038FFA4 mode 8: title texts
+extern const int kPlayHelpA[3] = { 0xC38, 0xC39, 0xF90 };                       // 0x0038FFB0 mode 8: help texts
+// 0x0038FFBC mode 5: a run of spaces between the two texts
+extern const UTF16 kPlayTextSep[] = { ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 0 };
+extern const int kPlayText1[];           // 0x0039FB50 mode 1: title text
+extern const int g_messageTextIds[];          // 0x0039E978 mode 2: title text
+extern const int g_modeTextIdsOn0[];    // 0x0039DDF0
+extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
+extern const int kPlayText5b[];         // 0x0039DE18 mode 5: the second text
+extern const unsigned g_milestoneNeed[10];  // 0x0039DE4C
+#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
+
+// Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style`; the same block as notice.cpp's
+// FeFaderBegin. The two layers must be read from g_widgetMgr.m_w0000, not through `fader`.
+static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
+{
+    CONV_ALIGN16_OBJ();
+    CB3BackgroundComponent &fader = *w;
+    int outer = g_widgetMgr.m_w0000.m_layer + 1;
+    int inner = g_widgetMgr.m_w0000.m_layer + 2;
+    fader.m_64 = g_feFade.m_19fd;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = style;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
+    g_feFade.m_texDict.m_layers[inner].mode = 16;
+    g_feFade.m_texDict.m_layers[outer].mode = 8;
+}
+
+// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z
+// Starts movie `movie` of kind `a` (1..6, 8..11) on the movie screen (g_screenMgr.m_s37E4): makes it the
+// current screen, stops the loader's movie, picks the title/help texts and fade time of the kind, restarts the
+// full-screen fader and sets up the caption widgets. b = the button is not needed.
+bool CMovieScreen::Play(int movie, int a, bool b)
+{
+    int  textId = 0x547;                // no title text
+    int  style = 5;
+    bool show = true;
+    int  v;                             // the movie's number; unset for an `a` outside the cases, as in the game (0x7863B)
+    SetCurrentScreen(this);
+    m_0f = false;
+    if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
+    }
+    m_fade = krEventMovieSeconds;
+    int arg = movie;                    // must stand after the m_fade store
+    switch (a) {
+    case 6:
+        textId = kPlayTextB[movie];
+        v = kPlayMovieB[movie];
+        m_fade = krIntroMovieSeconds;
+        show = false;
+        break;
+    case 1:
+        textId = 0x6D4;
+        style = 9;
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[kPlayText1[movie]]);
+        v = kPlayMovie1[movie];
+        break;
+    case 2:
+        textId = 0x6D9;
+        style = 9;
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_messageTextIds[movie]]);
+        m_fade = krClassTakedownMovieTimeInSeconds;
+        v = kPlayMovie2[movie];
+        break;
+    case 3:
+        v = kPlayMovie3[movie];
+        textId = 0x9A8;
+        style = 6;
+        arg = kPlayArg3[movie];
+        m_fade = krHeadlineMoviePlayTime;
+        break;
+    case 4:
+        textId = 0x6D8;
+        style = 6;
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_modeTextIdsOn1[movie]]);
+        v = kPlayMovie4[movie];
+        break;
+    case 5: {
+        const UTF16 *name = g_textBank->strings[g_modeTextIdsOn0[movie]];
+        const UTF16 *format = g_textBank->strings[kPlayText5b[movie]];
+        textId = 0x6D7;
+        style = 7;
+        int need = g_milestoneNeed[movie];
+        int len = WStrLen(name) + WStrLen(kPlayTextSep) + 0x42;
+        UTF16 *dst = g_feFade.m_strings.m_next;
+        g_feFade.m_strings.m_next += len;            // must stay `+=`, not `= dst + len`
+        FormatInt(&need, dst, format);
+        WStrCat(dst, kPlayTextSep);
+        WStrCat(dst, name);
+        g_widgetMgr.m_w0D08.SetHelpOne(dst, 0, krPopupTop);
+        v = kPlayMovie5[movie];
+        break;
+    }
+    case 11:
+        textId = 0xCA3;
+        style = 7;
+        v = 0x24;
+        break;
+    case 10: {
+        textId = 0xCA3;
+        style = 7;
+        if (movie < 2)
+            movie = 1 - movie;
+        v = movie + 0x23;
+        break;
+    }
+    case 9: {
+        textId = 0xCA4;
+        style = 5;
+        if (movie < 2)
+            movie = 1 - movie;
+        v = movie + 0x23;
+        break;
+    }
+    case 8:
+        textId = kPlayTextA[movie];
+        style = 5;
+        v = kPlayMovieA[movie];
+        if (movie == 2) {
+            m_0f = true;
+            m_fade = -1.0f;
+            show = false;
+        } else if (!b) {
+            g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);
+        }
+        break;
+    }
+    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
+    FeFaderBegin(w, 4);
+    w->Start(0);
+    w->Update();
+    g_fe_4D4248 = v;
+    if (b) {
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+        m_0e = true;
+    } else {
+        g_widgetMgr.m_w0D80.Func_D4700(0, 3);
+        m_0e = false;
+        if (show)
+            g_widgetMgr.m_w6868.Setup(a, arg);
+    }
+    if (m_0f)
+        g_widgetMgr.m_w7580.Func_C3370(b);
+    if (textId == 0x547 || textId == 0xF90)
+        FeTitleSetStyle(&g_widgetMgr.m_w0A98, style);
+    else
+        g_widgetMgr.m_w0A98.SetText(style, g_textBank->strings[textId]);
+    g_widgetMgr.m_w0A7C.Refresh();
+    m_04 = 0;
+    m_0c = false;
+    m_0d = false;
+    return true;
+}
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+// ==== end of data ====

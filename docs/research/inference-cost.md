@@ -97,8 +97,8 @@ loaded the lean definition, and a second run finished it.
 - **The pack did not cut searching on this batch:** 34 of 68 calls were still searches. The pack
   answered the factual questions; the agent itself reported "pack gaps: none significant". What it
   searched for were **examples and bodies**:
-  - sibling src/driver/stand-in files to copy the shape of (C_vt_003ABDFC.cpp, C_vt_003ABE54.cpp,
-    C_vt_003AC1F8.drv.cpp, online stand-ins);
+  - sibling src/driver/stand-in files to copy the shape of (online/onlinemenu.cpp, online/creategame.cpp,
+    savesearch.drv.cpp, online stand-ins);
   - full class definitions (screenmgr.h, CB3GameMode, netsession virtuals, racetask.h), where the pack
     gives only names and locations.
 - **Next ctxpack improvements:**

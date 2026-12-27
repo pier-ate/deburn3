@@ -503,7 +503,7 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
     t->scale = 1.0f;
 }
 
-CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
+CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/hudboostbar.cpp)
 
 // FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z
 // First stage of the icon: the back plate drops in while the icon spirals in (sin/cos of two

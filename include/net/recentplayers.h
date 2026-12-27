@@ -1,4 +1,4 @@
-// The list of recently met players at session +0x9970 (src/net/net_017.cpp, which has a copy of this struct), as the lobby
+// The list of recently met players at session +0x9970 (src/net/recentplayers.cpp, which has a copy of this struct), as the lobby
 // callback 0xFD490 uses it.
 #ifndef NET_RECENTPLAYERS_H
 #define NET_RECENTPLAYERS_H

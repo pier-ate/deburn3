@@ -8,7 +8,7 @@
 // (the keys of the d-pad / Start / Back, and of the buttons and triggers; CONTROLS' KEYBOARD row opens the first,
 // whose BUTTONS AND TRIGGERS row opens the second).
 // A page change leaves the screen with a result code of its own (0x70 + page), which the options flow state
-// (port/src/frontend/flow/C_vt_003AC174.cpp) hands back to PcSettingsResult once the fade is over, so each page opens
+// (port/src/frontend/flow/options.cpp) hands back to PcSettingsResult once the fade is over, so each page opens
 // through the game's own screen life cycle (fade in, widgets released by CFeFade::Reset).
 //
 // Values change with left / right and apply at once (port/platform/settings.cpp PortSettingsSet). On a category page
@@ -27,7 +27,7 @@
 #include "frontend/felist.h"
 #include "frontend/feheap.h"
 #include "frontend/screenmgr.h"
-#include "frontend/C_vt_003AB4C8.h"
+#include "frontend/voptionsselect.h"
 #include "net/netsession_min.h"
 #include "game/savegame.h"
 #include "core/textbank.h"

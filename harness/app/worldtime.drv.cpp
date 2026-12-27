@@ -8,7 +8,7 @@ extern const float g_k396EB0 = 320.0f;
 #include "app/racetask.h"
 #include "app/appstate.h"
 #include "hud/hudwidget.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // Globals owned by other TUs.
 extern "C" char g_saveGameStorage[4];                     // 0x00420C88 (q31x: g_slotData in worldtime.cpp points to it)

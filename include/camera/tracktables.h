@@ -1,5 +1,5 @@
-// The constant tables of the tracks and events, and the functions that look things up in them (src/camera/camera_001.cpp,
-// camera_002.cpp; nothing to do with cameras).
+// The constant tables of the tracks and events, and the functions that look things up in them (src/camera/tracklookup.cpp,
+// tracktables.cpp; nothing to do with cameras).
 // Track ids are 64-bit base-40 names (include/cg1/cgsid.h).
 #ifndef CAMERA_TRACKTABLES_H
 #define CAMERA_TRACKTABLES_H

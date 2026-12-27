@@ -3,7 +3,7 @@
 #define AW_SETTEXT_REAL
 #include "hud_standins.h"
 
-// ---- 0xF68E0 SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX (hud_013's form, esc425:
+// ---- 0xF68E0 SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX (hud/scorelist's form, esc425:
 // the shared body took this in EBX here, 0x5A010 pushed one argument fewer).
 #ifndef AW_SETTEXT_REAL
 int g_awSetTextSink;
@@ -27,7 +27,7 @@ void CFeSprite::SetText(const CVec2 *volatile pos, const CVec2 *pivot, const CVe
 
 HudDrawFn *volatile g_escFontTextDraw = &g_hudFontTextDraw;     // h16d: read again at each use, as in the game
 
-// ---- 0x1B2DF0 WStrCopy (dst=EAX, src=ECX), returning the end of the copy (real body, string_001.cpp).
+// ---- 0x1B2DF0 WStrCopy (dst=EAX, src=ECX), returning the end of the copy (real body, wstring.cpp).
 unsigned short *WStrCopy(unsigned short *dst, const unsigned short *src)
 {
     *dst = *src;

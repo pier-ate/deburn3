@@ -4,7 +4,7 @@
 
 #include "eaonline/lobbylist.h"
 #include "eaonline/lobbyroom.h"         // LobbyApiRoomT
-#include "eaonline/eaonline_221e80.h"   // EaTableT, EaCacheT
+#include "eaonline/hashtable.h"         // EaTableT, EaCacheT
 #include "eaonline/protoaries.h"        // ProtoAriesT
 
 #ifdef __cplusplus

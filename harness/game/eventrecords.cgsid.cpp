@@ -1,4 +1,4 @@
-// CgsIDToString (0x1AECC0, buf=EDI): a copy of the cg1 valuedb_001 body, and the 64-bit helpers it
+// CgsIDToString (0x1AECC0, buf=EDI): a copy of the cg1 valuedb/cgsid body, and the 64-bit helpers it
 // needs (crtstr.h), and CgsIDFromString (0x1AEAA0, name=EAX): the real body too since h14c, because the
 // whole-program link sees through it (it writes no memory).
 #define CRTSTR_NO_STRNICMP              // eventrecords.drv.cpp has its own

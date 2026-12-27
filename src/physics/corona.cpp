@@ -452,7 +452,7 @@ void CB3EffectsManager::Construct()
     g_trailMemoryUsed = -1;
 }
 
-// HAND-ASM: the largest of three (one asm block, `maxss` twice), as cg1/math/math_001.cpp's MaxF3.
+// HAND-ASM: the largest of three (one asm block, `maxss` twice), as cg1/math/intersection.cpp's MaxF3.
 static __forceinline float FxMaxF3(float a, float b, float c)
 {
 #if defined(_M_IX86)
@@ -611,7 +611,7 @@ void CB3EffectsManager::EndUpdate()
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 
 // ---- 0x17F360: per-frame update of the spark system and the 24 wobbling points ----
-void __stdcall UpdateSparks(SSparkParticle *sparks, float dt);          // 0x18AF90 (world_002.cpp)
+void __stdcall UpdateSparks(SSparkParticle *sparks, float dt);          // 0x18AF90 (firesparks.cpp)
 struct SFxWobbleDef { char pad00[0x48]; float scale; };                 // +0x48
 struct SFxWobbleSlot                                                    // stride 0x100, first one at fx+0xC0
 {
@@ -2630,7 +2630,7 @@ static __forceinline unsigned SparkRngStep(CRandom *r)
     return (unsigned)r->a;
 }
 
-// CStreak::AddSegment (0x35C00, src/render/render_007.cpp) as 0x184BE0 and 0x18AB50 expand it: same body, inlined.
+// CStreak::AddSegment (0x35C00, src/render/streaks.cpp) as 0x184BE0 and 0x18AB50 expand it: same body, inlined.
 static __forceinline bool StreakAddSegment(CStreak *streak, const CVec4 &pos, const CVec4 &colour, float segTime, float inner,
                                            float width, float u, float v, float alpha, bool force, bool second)
 {
@@ -3141,7 +3141,7 @@ void SFxHitCar::HitSound(CB3EffectsManager *fx, int type)
 }
 
 #ifdef B3_MVP
-// CVec4::Length as a function, for src/camera/C_vt_003AA0C4.cpp; not in the game.
+// CVec4::Length as a function, for src/camera/blendcamera.cpp; not in the game.
 float Vec4LengthPlain(const CVec4 &v) { return v.Length(); }
 #endif
 

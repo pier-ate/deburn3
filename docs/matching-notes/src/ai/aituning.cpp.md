@@ -16,4 +16,4 @@ esc230: __forceinline: the harness expands `inline` here, the whole-program link
 0x003A2808 (q34x: LTCG keeps this one copy for the program)
 
 `extern const float g_k3A2928 = 100.0f;`
-0x003A2928 (dp1: from C_vt_003B1204.cpp; it stands between its two neighbours here)
+0x003A2928 (dp1: from b3aicar.cpp; it stands between its two neighbours here)

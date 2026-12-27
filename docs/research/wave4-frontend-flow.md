@@ -21,8 +21,8 @@ original). The agent ran out of session budget; most of the assigned TUs were no
 | 0x000692B0 C_vt_003AC138 OnMessage | 129 | **MATCH** | 5 | |
 | 0x00069340 / 0x000693F0 / 0x00069440 (C_vt_003AC138 helpers) | 143/70/32 | NONMATCHING | 2 each | `this` stack-homed with push ecx pad; pad missing |
 
-Matched 5 of 16 attempted (about 165 assigned). Not started: all other TUs (render_003/004/005/006, rest of
-fe3d, the other C_vt_* flow TUs, flow_003/004/007/014/018/019, loadscreen). Deferred (>= 0x600): 0x66490
+Matched 5 of 16 attempted (about 165 assigned). Not started: all other TUs (render/menutext/004/005/006, rest of
+fe3d, the other C_vt_* flow TUs, flow/awards/004/007/014/018/019, loadscreen). Deferred (>= 0x600): 0x66490
 (0x607), 0xF7C20, 0xF6DC0, 0xF5D50, 0xF31E0 (10187), 0x64BD0, 0x655A0 (0x650), 0x65BF0, 0x66C40, 0x67EB0, 0x6BC40
 is 0x534 (not deferred), 0x64580 (0x3A0, not deferred).
 
@@ -66,18 +66,18 @@ is 0x534 (not deferred), 0x64580 (0x3A0, not deferred).
 ## Proposed config/symbols.csv rows
 
 ```
-0x0005FFD0,CEventCars::PickRandomCars,func,"this=esi ret 4",guess,src/frontend/frontend_001.cpp,NONMATCHING
-0x00060120,CEventCars::PickCar,func,"this,cls stack ret 8",matched,src/frontend/frontend_001.cpp,
+0x0005FFD0,CEventCars::PickRandomCars,func,"this=esi ret 4",guess,src/frontend/eventcars.cpp,NONMATCHING
+0x00060120,CEventCars::PickCar,func,"this,cls stack ret 8",matched,src/frontend/eventcars.cpp,
 0x000F2E70,CGlobeMesh::Build,func,"this=eax",guess,src/frontend/render/fe3d.cpp,NONMATCHING
 0x000F3000,GlobeDirection,func,"lon=xmm0 lat stack ret 4 slot=edi",guess,src/frontend/render/fe3d.cpp,NONMATCHING
 0x000F30F0,InitGlobeSprite,func,"spr=eax",guess,src/frontend/render/fe3d.cpp,NONMATCHING
 0x000F31E0,DrawGlobe,func,cdecl,likely,,"10 KB sprite draw callback"
-0x00066AC0,C_vt_003AC1B8::ShowCar,func,"this unused ret 0xC",guess,src/frontend/flow/C_vt_003AC1B8.cpp,NONMATCHING
-0x00066310,C_vt_003AC1F8::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC1F8.cpp,
-0x00069210,C_vt_003AC1F4::OnMessage,func,thiscall,guess,src/frontend/flow/C_vt_003AC1F4.cpp,NONMATCHING
-0x000692B0,C_vt_003AC138::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC138.cpp,
-0x00069340,C_vt_003AC138::ResultMenu,func,"b=eax this stack ret 4",guess,src/frontend/flow/C_vt_003AC138.cpp,NONMATCHING
-0x000693F0,C_vt_003AC138::ResultSub,func,"b=eax this=esi",guess,src/frontend/flow/C_vt_003AC138.cpp,NONMATCHING
-0x00069440,C_vt_003AC138::ResultMovie,func,"b=eax this=ecx",guess,src/frontend/flow/C_vt_003AC138.cpp,NONMATCHING
+0x00066AC0,C_vt_003AC1B8::ShowCar,func,"this unused ret 0xC",guess,src/frontend/flow/carselect.cpp,NONMATCHING
+0x00066310,C_vt_003AC1F8::OnMessage,func,thiscall,matched,src/frontend/flow/savesearch.cpp,
+0x00069210,C_vt_003AC1F4::OnMessage,func,thiscall,guess,src/frontend/flow/records.cpp,NONMATCHING
+0x000692B0,C_vt_003AC138::OnMessage,func,thiscall,matched,src/frontend/flow/extras.cpp,
+0x00069340,C_vt_003AC138::ResultMenu,func,"b=eax this stack ret 4",guess,src/frontend/flow/extras.cpp,NONMATCHING
+0x000693F0,C_vt_003AC138::ResultSub,func,"b=eax this=esi",guess,src/frontend/flow/extras.cpp,NONMATCHING
+0x00069440,C_vt_003AC138::ResultMovie,func,"b=eax this=ecx",guess,src/frontend/flow/extras.cpp,NONMATCHING
 0x000717B0,C_vt_003AC044::Show,func,"this+9 stack ret 0x28",likely,,
 ```

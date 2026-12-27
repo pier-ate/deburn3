@@ -234,7 +234,7 @@ def width_changes(base, sig):
         for place, size, cls in src:
             tbl.setdefault(place, {}).setdefault(size, set()).add(cls)
     # A rebased pointer (a loop IV or a CSE'd `&c->e[1]`) moves every displacement of one object by the same
-    # delta: fx_001 0x17AAC0's match reads c->e[1] at [reg+4] and its type byte at [reg+8] where the start body had
+    # delta: fx/crashrecorder 0x17AAC0's match reads c->e[1] at [reg+4] and its type byte at [reg+8] where the start body had
     # [reg+0] / [reg+4]. A (displacement, size) found on one side only is explained when some delta maps it onto
     # the other side AND maps one of the other side's own unpaired items back (the same shift both ways).
     bp = {(p[1], p[2], s) for p in bs if p[0] == "rel" for s in bs[p]}

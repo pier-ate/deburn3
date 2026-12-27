@@ -152,7 +152,7 @@ void DrawRaceMessages(CRacer *racer)
 #endif
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
 // esc366: value in its own sink (the SAME C_vt_003ABF34 form); `g_sink += value` put value on the stack
-// esc691: the real body (an extra case file including src/cg1/string/string_001.cpp, with WT_ITOW_REAL defined)
+// esc691: the real body (an extra case file including src/cg1/string/wstring.cpp, with WT_ITOW_REAL defined)
 // alone was tried and rejected: DrawRaceMessages 0x1A1E0 180 -> 205 (ltcgfull 153; SetPromptText 0x5AA60 and
 // the other stand-ins are part of that context).
 #ifndef WT_ITOW_REAL

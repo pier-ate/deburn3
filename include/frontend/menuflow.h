@@ -89,10 +89,10 @@ private:
 };
 typedef char CheckSize_C_vt_003AC16C[sizeof(C_vt_003AC16C) == 0x20 ? 1 : -1];
 
-class CFlowModeView;                    // frontend/C_vt_003AC150.h
+class CFlowModeView;                    // frontend/afterrace.h
 class C_vt_003ABE3C;                    // frontend/screenmgr.h
 
-// The online results step (see src/frontend/flow/C_vt_003AC150.cpp): follows the game mode's
+// The online results step (see src/frontend/flow/afterrace.cpp): follows the game mode's
 // replay/ghost type and shows a status mask on the screen at g_screenMgr+0xD28.
 class C_vt_003AC150 : public CState       // +0x178, size 0x30
 {
@@ -400,7 +400,7 @@ class C_vt_003AC170 : public CState       // +0x630, size <= 0x90: the Xbox Live
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    // The other fields: SFlowState170 in src/frontend/flow/C_vt_003AC170.cpp.
+    // The other fields: SFlowState170 in src/frontend/flow/signin.cpp.
     char m_data[0x80 - 0x18];
     bool m_80;                          // +0x80 (0x567820) the gamertag was copied
     bool m_81;                          // +0x81 (0x567821)

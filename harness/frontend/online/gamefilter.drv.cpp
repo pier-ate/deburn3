@@ -1,0 +1,35 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
+// Harness driver for src/frontend/online/gamefilter.cpp.
+#define SS_R7B
+#define SS_GLOBALS
+#define SS_FADE
+#define SS_PLAY
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
+#include "../screens/screen_standins.h"
+#include "core/rdataconst.h"
+extern const float g_k398CC0 = 240.0f;
+#define P23_OPEN
+#define P23_EF170
+#define P23_F141400
+#include "../screens/p23_standins.h"
+#include "core/textbank.h"
+
+#include "frontend/online/lobbypage.h"
+static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
+void *volatile g_0B8Escape[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer,
+                                 &g_feFade.m_19fd, &g_textBank, (void *)krItemTextCentreX, g_onlinePlayers };
+
+void C_vt_003AC0B8::Slot1() {}
+C_vt_003AC0B8 g_screen0B8;               // keeps the vtable (and Slot0) alive
+
+extern "C" __declspec(dllexport) void HarnessEntry(const SLobbyFilter *filter)
+{
+    ALIGN_PROVIDER();                           // the caller (0x6F0E0) has an `and esp,-8` frame
+    g_screenMgr.m_sAEA0.Func_AB320(filter);     // 0x6F1D5 (push filter; push 0x564230)
+    // Func_AB750 is reached only through Slot0 (0xAB73A): a direct call from this aligned entry
+    // made it aligned-mode and stopped the lazy EBP save (sv7_04).
+    CScreen *s = &g_screen0B8;
+    s->Slot0();                                 // virtual slot 0
+}

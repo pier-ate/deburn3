@@ -222,7 +222,7 @@ const char *PortOnlineName()
     if (c.name[0])
         return c.name;
     static char s_name[16];
-    // g_playerNames[0] (0x4CFAD4, UTF16[18] per player: profile_002.cpp), the started profile's name, up to 8
+    // g_playerNames[0] (0x4CFAD4, UTF16[18] per player: profile/records.cpp), the started profile's name, up to 8
     // characters in the game (a gamertag may have 15)
     const uint16_t *src = (const uint16_t *)(uintptr_t)0x4CFAD4;
     size_t n = 0;
@@ -921,7 +921,7 @@ static void NetWatch()
             memcpy(last[i], now, sizeof now);
         }
     }
-    // CNetSession::Func_FE410's marks (src/net/net_014.cpp: +0x30DE4 = -1.0f, +0x30DE8 = -1, +0x30DEC = 0) and the
+    // CNetSession::Func_FE410's marks (src/net/sessionslots.cpp: +0x30DE4 = -1.0f, +0x30DE8 = -1, +0x30DEC = 0) and the
     // menu flow's state, to tell its resets of the players' messages from others
     static unsigned lastFe[5];
     unsigned fe[5] = {*(const unsigned *)(ns + 0x30DE4), *(const unsigned *)(ns + 0x30DE8),

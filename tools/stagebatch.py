@@ -60,7 +60,7 @@ def own_paths(b, changed, tus=None):
         foreign = re.compile(r"another agent|other agent|not mine|not from (?:my|this)|uncommitted edits|in-flight",
                              re.I)
         # judged per bullet/paragraph (a line starting a list item or following a blank line starts a block; deeper-
-        # indented lines continue it): esc60's "src/.../gamemodes_013.cpp (and" had "another agent's" on the next line
+        # indented lines continue it): esc60's "src/.../onlinemode.cpp (and" had "another agent's" on the next line
         # a list item (`- `, `* `, `1.`) and its deeper-indented continuation lines are one unit; every other line is
         # its own unit (p576's FILES CHANGED list had "another agent" on one line, and dropping the whole section
         # staged nothing)
@@ -91,7 +91,7 @@ def own_paths(b, changed, tus=None):
             if not carry:
                 keep.append(b)
         txt = "\n".join("\n".join(b) for b in keep)
-        # brace lists `src/ai/{ai_003,ai_004}.cpp` / `harness/x/{a.drv,b.stubs}.cpp` name several files: expand them
+        # brace lists `src/ai/{aibehaviour,ai_004}.cpp` / `harness/x/{a.drv,b.stubs}.cpp` name several files: expand them
         # (p576 listed 45 files that way and only its plain-path header was staged)
         def _expand(m):
             return " ".join(m.group(1) + part + m.group(3) for part in m.group(2).split(","))
@@ -167,7 +167,7 @@ def main():
     dry = "--dry-run" in sys.argv
     changed = changed_paths()
     # --only: just the extra paths (plus the batch doc and symbols.csv). Escalation reports name files they only
-    # read or mention (esc602 staged the user's hud_001.drv.cpp, esc629 staged esc628's in-flight corona.cpp)
+    # read or mention (esc602 staged the user's crashstyle.drv.cpp, esc629 staged esc628's in-flight corona.cpp)
     mine = set() if "--only" in sys.argv else own_paths(name, changed)
     for p in (f"docs/research/batches/{name}.md", "config/symbols.csv"):
         if p in changed:

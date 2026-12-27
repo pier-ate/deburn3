@@ -37,7 +37,7 @@ extern SGameProgress g_progress;
 SProfileRecord *g_profile;             // 0x44CFBC
 CSaveFlowMaster g_saveFlowMaster;
 CStateMachine  g_saveFlow;
-extern const CStateEntry g_saveFlowStates[6] = {         // q15x: src/gamemodes/gamemodes_001.cpp defines it (0x3850A8)
+extern const CStateEntry g_saveFlowStates[6] = {         // q15x: src/gamemodes/saveflow.cpp defines it (0x3850A8)
     { 0x93CB4D00AA95607Fui64, 24 }, { 0x93CB4D00D778FCEFui64, 48 }, { 0x93CB4D00E7330B63ui64, 80 },
     { 0x93CB4D00BE87CA23ui64, 104 }, { 0x93CB4D008244256Fui64, 136 }, { 0x0000000000000000ui64, 0 },
 };
@@ -60,7 +60,7 @@ int g_loadedSlot;
 
 struct SRecordHead { char data[0x162]; };
 #define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
-// profile_001: ResetProfile 0x1B5C0 (record=EBX), ApplyProfile 0x1BE60 (record=EAX, EBX saved),
+// profile/profile: ResetProfile 0x1B5C0 (record=EBX), ApplyProfile 0x1BE60 (record=EAX, EBX saved),
 // Stamp 0x1BD50 (this=ESI).
 static SProfileRecord *volatile g_rec;
 struct SBig1 { int d[0x9E]; };

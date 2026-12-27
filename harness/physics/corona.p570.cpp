@@ -48,7 +48,7 @@ void CTrackCar::Func_14D0F0(CTrackAudio *ta, float t)
 // 0x179F30: this=ECX, out=EAX, strong on the stack, ret 4.
 void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 {
-    // Shaped like the real body (ai_018, from decompdecomp): reads this->m_flame first, writes out after.
+    // Shaped like the real body (score/boostfx, from decompdecomp): reads this->m_flame first, writes out after.
     if (m_flame > 0.0f) {
         if (strong) {
             out->type = 2;

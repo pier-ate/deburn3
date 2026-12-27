@@ -15,12 +15,12 @@ struct CPlayerCar
     float steerRight;                   // 0x1408 (meaning guessed)
     float steerLeft;                    // 0x140C
     char  pad1410[0x1530 - 0x1410];
-    float boost;                        // 0x1530 (hud_006: > 2 hides the prompt)
+    float boost;                        // 0x1530 (hud/lap: > 2 hides the prompt)
     char  pad1534[0x3A74 - 0x1534];
     float lastBoostTime;                // 0x3A74
     char  pad3A78[0x4AD0 - 0x3A78];
 
-    float GetSpeed() const;             // 0x00059840 (hud_013; this=EAX, ret XMM0; called from 0x16CE12)
+    float GetSpeed() const;             // 0x00059840 (hud/scorelist; this=EAX, ret XMM0; called from 0x16CE12)
 };
 #define g_playerCars IN_OBJECT(g_world, 0x59490, CPlayerCar (*)[2])  // 0x00667E90
 #define g_numPlayers IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90

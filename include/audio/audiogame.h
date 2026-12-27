@@ -1,5 +1,5 @@
 // The game's side of the sound system, at 0x0040E120 = CSoundMgr+0x2E10: the sounds of cars, traffic and the world, the sound
-// effects and the music. Set up by 0x0013E980 (src/audio/C_vt_003AD188.cpp), which CSoundMgr's set-up (0x135040) calls.
+// effects and the music. Set up by 0x0013E980 (src/audio/sfxplayer.cpp), which CSoundMgr's set-up (0x135040) calls.
 //
 // It begins with audio/vehicleaudiomgr.h's g_vehicleAudioMgr (whose CVehicleAudioSet is 8 bytes too long: the sound-bank
 // container below starts at +0xC68) and holds g_sfx (+0x3440) and g_musicPlayer (+0x34C8).
@@ -20,7 +20,7 @@ struct CVehicleSoundBanks
 };
 
 // +0x1150: the world's sounds, audio/trackaudio.h's CTrackAudio (0x0040F270). +0x1A90: traffic and ambient sounds,
-// audio/audio014.h's CAmbientSlots.
+// audio/trafficaudio.h's CAmbientSlots.
 struct CAudioGame1150
 {
     void Init();                        // 0x0014B3D0 (this=ESI)

@@ -86,7 +86,7 @@ static const SslCaT g_aSslCa[] =                                      // 0x370DF
 };
 
 // 0x41D110: 64 bytes in front of the pool that nothing in the game reads: public data nobody uses, name and type
-// unknown (this object's or the one before it, eaonline_222e60.cpp)
+// unknown (this object's or the one before it, cryptstrcmp.cpp)
 extern int g_aSslUnused[16];
 int g_aSslUnused[16] = { 0 };
 unsigned int g_aEaSeed[4] = { 0 };     // 0x41D150 entropy pool: first rand, rand sum, call count, stack sum (also the cipher key)

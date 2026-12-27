@@ -6,7 +6,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hdrlink as L  # noqa: E402
 
-SRC = os.path.join(L.ROOT, "src", "hud", "hud_007.cpp")
+SRC = os.path.join(L.ROOT, "src", "hud", "laptimer.cpp")
 
 
 class Switch(unittest.TestCase):
@@ -30,9 +30,9 @@ class Switch(unittest.TestCase):
     def test_no_row_and_scratch_copy(self):
         os.environ["B3_HEADER_CONSTS"] = "1"
         self.assertEqual(L.cl_flags(os.path.join(L.ROOT, "src", "core", "zerodata.cpp")), [])
-        self.assertIsNone(L.tu_of(os.path.join(L.ROOT, "build", "x", "hud_007.cpp")))
-        L.ALIAS[L.norm(os.path.join(L.ROOT, "build", "x", "hud_007.cpp"))] = "hud/hud_007"
-        self.assertEqual(L.tu_of(os.path.join(L.ROOT, "build", "x", "hud_007.cpp")), "hud/hud_007")
+        self.assertIsNone(L.tu_of(os.path.join(L.ROOT, "build", "x", "laptimer.cpp")))
+        L.ALIAS[L.norm(os.path.join(L.ROOT, "build", "x", "laptimer.cpp"))] = "hud/laptimer"
+        self.assertEqual(L.tu_of(os.path.join(L.ROOT, "build", "x", "laptimer.cpp")), "hud/laptimer")
 
     def test_rows(self):
         r = L.rows()

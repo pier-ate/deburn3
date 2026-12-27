@@ -30,9 +30,9 @@ bool CAudioStream::Close() { bool r = m_inUse; g_ssClob(); return r; }
 // ---- 0x71000 CCarUnlockScreen::Show callees ----
 #include "core/valuedb.h"
 #include "camera/cartables.h"
-#include "frontend/C_vt_003AB4E8.h"
-#include "frontend/C_vt_003AB478.h"
-#include "frontend/C_vt_003AB4C0.h"
+#include "frontend/carview.h"
+#include "frontend/rewardtext.h"
+#include "frontend/helpbar.h"
 // g_valueDB (0x004A1E94): moviegains.vdbptr.nogl.cpp
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
@@ -120,7 +120,7 @@ bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
 // 0xB8850: this=EAX, mode=ECX (shift count), arg=EDX.
 bool C_vt_003AB478::Setup(int mode, int arg)
 {
-    // esc328: the esc127 form (flow_003.stepb.cpp): stores like the game's body, then calls out; the old leaf
+    // esc328: the esc127 form (awards.stepb.cpp): stores like the game's body, then calls out; the old leaf
     // `arg << mode` came out arg on the stack, ret 4.
     *(int *)((char *)this + 0x7C) = mode;
     *((char *)this + 0xA) = 1;

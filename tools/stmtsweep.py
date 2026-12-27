@@ -1,6 +1,6 @@
 """Statement-position sweep for one function (w9a): move each simple statement of a run to every other position.
 
-usage: python tools/stmtsweep.py <va> [--src FILE [--tu audio/audio_015]] [--list] [--run N ..] [--min-run 3] [--jobs 4] [--time 1800]
+usage: python tools/stmtsweep.py <va> [--src FILE [--tu audio/trackaudio]] [--list] [--run N ..] [--min-run 3] [--jobs 4] [--time 1800]
                                  [--alias text|strict|loose] [--top 10] [--apply]
        python tools/stmtsweep.py --near [--max-score 12]      (candidate NONMATCHING functions, closest first)
 

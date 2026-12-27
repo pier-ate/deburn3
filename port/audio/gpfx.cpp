@@ -22,7 +22,7 @@
 //     port's 3D panning has no HRTF for it to cancel.
 //   I3DL2 reverb (reverb.scr / reverb24k.scr, code >= 0x1000): ins 0x14 / 0x18, speaker outs at 0x1C..0x28;
 //     parameters from SetI3DL2Listener, rendered by the port's own feedback-delay-network reverb (below).
-//   Burnout 3's engine filter (B3XboxFx effects 1 and 2, code 0x214, state 0x5C; src/audio/audio_019.cpp
+//   Burnout 3's engine filter (B3XboxFx effects 1 and 2, code 0x214, state 0x5C; src/audio/dspfilter.cpp
 //     SDspFilterSlot::Create / CDspFilter::Commit): in 0x14, out 0x18, then 0x1C omega = 2 pi fc / fs, 0x20
 //     0.25 / Q, 0x24 gain A, 0x28 gain B, 0x2C input gain / 8, 0x34 drive / 8, 0x3C output level. Modelled as
 //     B x the dry input + A x a state-variable low-pass of the input after its gain and a soft-clipping drive

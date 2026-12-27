@@ -63,7 +63,7 @@ Consequences:
 
   Keep this order when you add functions.
 - A run of copies sits at the **start** of a module. Lone functions at CSV TU starts are copies of
-  this kind: `Floor` at 0x1AF40 (start of `profile_001`), `AtanDeg` at 0xBFAE0 (start of
+  this kind: `Floor` at 0x1AF40 (start of `profile/profile`), `AtanDeg` at 0xBFAE0 (start of
   `carstats`), `CVec2::operator-`/`operator*` at 0x2DD80/0x2DDC0.
 - A copy belongs to the module that owns it, not to a maths TU. The pilot keeps the annotations
   in `src/core/vec4.cpp` (see below). The integrator may want to move them to the owning module's

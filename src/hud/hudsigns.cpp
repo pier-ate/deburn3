@@ -50,7 +50,7 @@ const float krSlideRange = (float)knSlideDistance;                      // 0x005
 
 
 // The sign style table and the textures the reset below clears (0x00460770-0x00460944, defined at the end of this file). Most
-// of them belong to the boost bar (render/C_vt_003AB368.cpp).
+// of them belong to the boost bar (render/hudboostbar.cpp).
 SHudSignStyle g_signStyle[3];                   // 0x0054F510 (hud/signstyle.h; the countdown points into it too)
 extern C2DTexture *g_boostGlowTex[20];          // 0x00460770 "boostfireover%02d"
 extern C2DTexture *g_boostSpriteTex;            // 0x004607C4 "boostearnflame"
@@ -58,7 +58,7 @@ extern C2DTexture *g_boostTileTex[30];          // 0x004607C8 "boostfirecore%02d
 extern CTexture   *g_signHealth;                // 0x00460840 "health_bar"
 extern CTexture   *g_signFlare;                 // 0x00460844 "boostflare"
 extern C2DTexture *g_boostFlameTexTable[41];    // 0x00460848 "boostfireedge%02d"
-extern int         g_strikePipLayers[17];       // 0x004608F0 (hud_008, strikeout: the HUD icon textures)
+extern int         g_strikePipLayers[17];       // 0x004608F0 (hud/timewidget, strikeout: the HUD icon textures)
 extern CTexture   *g_signHud;                   // 0x00460934 "hud"
 extern C2DTexture *g_boostFlameTex;             // 0x00460938 "boostbits"
 extern C2DTexture *g_hudBarTexture;             // 0x0046093C "hud_element01"

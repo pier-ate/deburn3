@@ -68,7 +68,7 @@ int FindVehicleIndex(CgsID id);
 char IsInRegion(int entry, int region);
 
 // The text id of a vehicle's name (index into g_vehicleIds; -1 = unknown). Written out inline
-// by its users (0xCB257, 0x73AE0, online_001).
+// by its users (0xCB257, 0x73AE0, online/crashrankings).
 inline int VehicleNameText(int index)
 {
     if (index >= 0)

@@ -97,7 +97,7 @@ inline CgsID CurrentStateId(const CStateMachine *sm)
 }
 
 // CStateMachine::SetState (0x146E0) as an inline function. savegame, eventrecords and the two task modules
-// (track/gamedata.cpp, track/C_vt_003AA0F8.cpp) must use this one, everything else SetState. Must stay __forceinline.
+// (track/gamedata.cpp, track/tournament.cpp) must use this one, everything else SetState. Must stay __forceinline.
 __forceinline void ChangeState(CStateMachine *sm, CgsID id, int arg)
 {
     CState *next = sm->FindState(id);

@@ -10,7 +10,7 @@ static int Sink313(int x) { return g_s313 += x; }
 static int (*volatile g_clob313)(int) = Sink313;
 
 // 0xFFC80: v=EAX, this=ESI.
-// esc691: the REAL body (src/net/C_vt_003AC6E8.cpp, a call-free leaf) under CP_SETVEL_REAL; the stand-in stored
+// esc691: the REAL body (src/net/networkplayer.cpp, a call-free leaf) under CP_SETVEL_REAL; the stand-in stored
 // &v into a sink and called opaque code (Func_10D490 passes the address of a local; ptrescape g=R o=K).
 #define CP_SETVEL_REAL
 #ifdef CP_SETVEL_REAL

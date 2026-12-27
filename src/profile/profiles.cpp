@@ -31,7 +31,7 @@
 // The states of the save flow: the hash of each one's name and its offset in CSaveFlowMasterObject below.
 extern const CStateEntry g_saveMasterStates[7] = { { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 }, { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 }, { 0x0000000000000000ui64, 0 } }; // 0x00384F68, read by CSaveJob::Init 0x18650
 
-extern const char *g_slotDefaultName;                    // 0x004A1C7C (profile_002.cpp)
+extern const char *g_slotDefaultName;                    // 0x004A1C7C (records.cpp)
 extern char g_slotNameBuf[32];                           // 0x004A1C80
 const char *g_slotNames[3] = { "Profile 1", "Profile 2", "Profile 3" }; // 0x003C849C
 extern char *g_slotData;                                 // 0x003C838C &g_saveGame (app/worldtime.cpp)

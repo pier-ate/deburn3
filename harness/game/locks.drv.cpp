@@ -2,7 +2,7 @@
 #include "game/locks.h"
 #include "game/statustable.h"
 #include "common/pin.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // The game reaches TryLock and Update as virtuals (thiscall); pin them so LTCG keeps it.
 typedef int (CStatusTable::*PFN_TryLock)(int, int);

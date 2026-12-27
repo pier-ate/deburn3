@@ -253,7 +253,7 @@ inline float Sqrt(float x)
 }
 
 // acos in degrees (0x000FEFD0; used by the car physics, 0x118BA8 and 0x12A60D). Defined in
-// src/net/net_018.cpp.
+// src/net/acosdeg.cpp.
 float ACosDeg(float c);
 
 // |x| within 2^-16 of zero. Out-of-line copy at 0x00019FB0, called by the car physics (0x104BA5,

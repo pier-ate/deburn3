@@ -1,4 +1,4 @@
-// Wide-string helpers (UTF-16), src/cg1/string/string_001.cpp. Arguments arrive in registers
+// Wide-string helpers (UTF-16), src/cg1/string/wstring.cpp. Arguments arrive in registers
 // (dst=EAX, src=ECX); `size` counts characters including the terminator.
 #ifndef CG1_WSTRING_H
 #define CG1_WSTRING_H
@@ -19,7 +19,7 @@ inline UTF16 *WStrCpy(UTF16 *dst, const UTF16 *src)
     return dst;
 }
 
-// The same as a function that is called, 0x001B2DF0 (string_001.cpp; dst=EAX, src=ECX, returns the end). Must be used
+// The same as a function that is called, 0x001B2DF0 (wstring.cpp; dst=EAX, src=ECX, returns the end). Must be used
 // instead of WStrCpy where the game calls it: 0x1C3750, 0x1C3A80, 0x1C4030, 0xAEE30, 0x5A010, 0x81BB0, 0x8A340, 0xC8CD0,
 // 0x17A720, 0xD19F0 and 0xEF600.
 UTF16 *WStrCopy(UTF16 *dst, const UTF16 *src);

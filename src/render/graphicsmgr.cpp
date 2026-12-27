@@ -27,7 +27,7 @@ const float krGraphicsScale = 0.75f;                                    // no re
 #include <xgraphics.h>
 #include "render/graphicsmgr.h"
 #include "input/options.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // ---- CGraphicsManager::Construct (0x3C8A0) -------------------------------------------------------------------
 #include "cg1/spheretree.h"             // CPackedTable
@@ -100,7 +100,7 @@ D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8
 unsigned g_3EAD54 = 0xFF80C0FF;                          // 0x003EAD54 a colour (nothing reads it)
 float g_3EAD58 = -1.0f;                                  // 0x003EAD58
 float g_3EAD5C = 0.3f;                                   // 0x003EAD5C (nothing reads it)
-unsigned long g_blurVSProgram[34] = {                    // 0x003EAD60 (created by InitBlurEffects, render_r059.cpp)
+unsigned long g_blurVSProgram[34] = {                    // 0x003EAD60 (created by InitBlurEffects, viewsetup.cpp)
     0x00082078, 0x00000000, 0x00EE001B, 0x08361800, 0x20B08800, 0x00000000, 0x00EE201B, 0x08363800, 0x20B04800,
     0x00000000, 0x00EE401B, 0x08365800, 0x20B02800, 0x00000000, 0x00EE601B, 0x08367800, 0x20B01800, 0x00000000,
     0x0047401A, 0xC4355800, 0x20B0E800, 0x00000000, 0x0620121B, 0x980013FF, 0x10A8F848, 0x00000000, 0x0060061B,

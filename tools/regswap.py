@@ -13,7 +13,7 @@ forms), it classifies the rows BEFORE the first such swap (esc642 rule 3, esc643
   other   only operand/stack/moved rows before the swap.
 Columns: va, tu, class, n (game insns), rows (differing rows), scr (scratch-only !r rows), first (offset of the first
 swap), pre (row kinds before it), temps (the untwinned rows, game `<` / ours `>`).
-Skips build/lowprio_tus.txt, hud_001/hud_002 and esc640's free-list tie sites unless --all.
+Skips build/lowprio_tus.txt, hud/crashstyle/hud/crashtimer and esc640's free-list tie sites unless --all.
 Writes build/reports/regswap.tsv (or --out).  (Promoted from build/agent_esc642/rscan.py by esc643.)
 """
 import collections
@@ -84,7 +84,7 @@ def scan(args, want, keep_all, show):
     out = []
     for rel, entry in sorted(led.items()):
         r2 = rel.replace("\\", "/")
-        if not keep_all and (r2 in low or "hud_001" in r2 or "hud_002" in r2):
+        if not keep_all and (r2 in low or "hud/crashstyle" in r2 or "hud/crashtimer" in r2):
             continue
         if args and not any(a in r2 for a in args):
             continue

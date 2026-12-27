@@ -1,4 +1,4 @@
-// The drivers of the traffic (src/traffic/traffic_003.cpp to traffic_005.cpp).
+// The drivers of the traffic (src/traffic/trafficvehicle.cpp to traffic_005.cpp).
 //
 // A traffic vehicle (CB3TrafficVehicle) drives along a lane record (CTrafficRoute, the 0x50-byte
 // traffic car at 0x0063DCB0 that world/trafficlight.h calls CTrafficCar) and reacts to the racers
@@ -105,7 +105,7 @@ struct CTrafficBoundsView
     CTrafficBody *body;                 // +0x50
 };
 
-// The traffic update (traffic_003) lists, per racer, up to 8 traffic cars within 4 m.
+// The traffic update (traffic/trafficvehicle) lists, per racer, up to 8 traffic cars within 4 m.
 #define g_nearTraffic IN_OBJECT(g_world, 0x3b08e, unsigned char (*)[TRAFFIC_MAX_RACERS][8])  // 0x00649A8E (CB3TrafficVehicle::m_index)
 #define g_numNearTraffic IN_OBJECT(g_world, 0x3b13c, unsigned char (*)[TRAFFIC_MAX_RACERS])  // 0x00649B3C
 extern float         g_nearTrafficMargin;                   // 0x003F73C0 (2.0; box inset for the debug draw)
@@ -175,18 +175,18 @@ struct __declspec(align(16)) CB3TrafficVehicle
     bool ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, float dist);    // 0x1A9360 (this=ECX)
     bool ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist);   // 0x1A9600 (this=ESI, dist=XMM0)
     void StartHorn(int i);
-    void Drive();                       // 0x1A7910 (traffic_003; this=EDI)
+    void Drive();                       // 0x1A7910 (traffic/trafficvehicle; this=EDI)
     void Remove();                      // 0x1A75A0 (this=ECX; recursive through m_trailer)
     void ReleaseRoute();                // 0x1A8C30 (this=ESI)
-    bool Setup(int type, unsigned char a2);      // 0x1A7210 (traffic_003; this=ECX, ret 8): initialises a freshly popped driver for a vehicle type
-    void InitalisePosition();           // 0x1A7600 (traffic_003; this=ESI; the original's name and spelling, from the PS2 version)
+    bool Setup(int type, unsigned char a2);      // 0x1A7210 (traffic/trafficvehicle; this=ECX, ret 8): initialises a freshly popped driver for a vehicle type
+    void InitalisePosition();           // 0x1A7600 (traffic/trafficvehicle; this=ESI; the original's name and spelling, from the PS2 version)
     void InitaliseTrailerPosition();    // 0x1A8220 (this=EAX)
-    void Update(CTrafficRacer *racers, int count);   // 0x1A6B40 (traffic_003; this=EAX, racers and count pushed, ret 8)
-    void UpdateTrailerPosition();       // 0x1A8640 (traffic_003; this=EDI; PS2 CB3TrafficVehicle::UpdateTrailerPosition)
+    void Update(CTrafficRacer *racers, int count);   // 0x1A6B40 (traffic/trafficvehicle; this=EAX, racers and count pushed, ret 8)
+    void UpdateTrailerPosition();       // 0x1A8640 (traffic/trafficvehicle; this=EDI; PS2 CB3TrafficVehicle::UpdateTrailerPosition)
 };
 #define g_trafficDrivers IN_OBJECT(g_world, 0x175b0, CB3TrafficVehicle (*)[])  // 0x00625FB0 (0x180 bytes each, by m_index)
 
-// 0x0002C140 (track_001): debug draw of racer 0's box and its near traffic.
+// 0x0002C140 (track/neartrafficdebug): debug draw of racer 0's box and its near traffic.
 void DrawNearTrafficBounds();
 
 #endif

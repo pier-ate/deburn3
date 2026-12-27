@@ -1,4 +1,4 @@
-// The score tags over the cars hit in a crash (src/fx/fx_002.cpp). The object is world+0x12B260, the Crash Breaker's;
+// The score tags over the cars hit in a crash (src/fx/crashtags.cpp). The object is world+0x12B260, the Crash Breaker's;
 // it remembers the last eight cars that scored (+0x468) and draws their tags sorted by distance.
 #ifndef FX_RACERTAGS_H
 #define FX_RACERTAGS_H

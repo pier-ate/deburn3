@@ -1,4 +1,4 @@
-// A source file of the game between locks.cpp and game_009.cpp of which nothing is left but the two movie lengths (start-up
+// A source file of the game between locks.cpp and menurepeat.cpp of which nothing is left but the two movie lengths (start-up
 // code 0x257AA0 and 0x257AC0). The name of the file is ours.
 #include "core/consts/barrier.h"
 #include "core/startvalue.h"

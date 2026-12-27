@@ -2,7 +2,7 @@
 
     python tools/pinorder.py TU FUNC [--mode last|insert|all] [--time 200] [--jobs 2] [--keep NAME,..] [--orders 0123,..]
 
-TU is the caller's file (vehicle/vehicle_004), FUNC the callee's plain name. Every order is built in a scratch copy under
+TU is the caller's file (vehicle/hullcollision), FUNC the callee's plain name. Every order is built in a scratch copy under
 build/pinorder/ (repo files untouched): FUNC's parameters are reordered in the TU, its harness files and every header
 under include/ that names it (tools/reorderargs.py's rewrite), all CONV_* pins inside FUNC's body are removed (--keep:
 leave those on the named parameters), and the whole TU is scored with tuscore.py. A pinned pointer parameter makes the callers' locals

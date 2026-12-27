@@ -34,7 +34,7 @@ extern const float g_k3A5600;
 #include "game/racers.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 const float krUnitRange = krUnitScale / krFarDistance;                  // 0x0060E82C 0.001
@@ -43,9 +43,9 @@ const float krUnitRange = krUnitScale / krFarDistance;                  // 0x006
 // The collision/geometry helpers the blocks hand off to (world_00x, cg1).
 struct SBlockGeometry;
 // The geometry block is a CMeshBatch (Relocate 0x19B440; world/staticworld.h) and m_A0 a
-// CFixupHeader (Fixup 0x1B02B0; cg1/math_001.h).
+// CFixupHeader (Fixup 0x1B02B0; cg1/intersection.h).
 #include "world/staticworld.h"
-#include "cg1/math_001.h"
+#include "cg1/intersection.h"
 struct CCollMesh
 {
     int Query(const void *a, void *b);                          // 0x1AF980

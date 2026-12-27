@@ -48,7 +48,7 @@ pointer stores, as in the game).
 MATCH_VOLATILE: only form found (plain loses MATCH 0x151D0 and two callers' MATCHes in this TU)
 
 Fades a stream voice out (state 5, RenderWare stream state 1) unless it is already stopping, releases it
-to the voice pool and forgets it (the same idiom as audio_015's ReleaseStream).
+to the voice pool and forgets it (the same idiom as audio/trackaudio's ReleaseStream).
 esc678: __forceinline (the whole-program link called an out-of-line copy from StopMovie 0x152E0; the game
 has none).
 

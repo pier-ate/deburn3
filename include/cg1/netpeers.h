@@ -1,4 +1,4 @@
-// Per-peer connection slots of the online session's transport layer (src/cg1/online/online_001.cpp).
+// Per-peer connection slots of the online session's transport layer (src/cg1/online/netpeers.cpp).
 // A table holds eight slots of 0x90 bytes; the slot carries the peer's
 // address id at +0x14 and is found by that id.
 #ifndef CG1_NETPEERS_H

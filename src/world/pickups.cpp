@@ -36,7 +36,7 @@
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
 #include "vehicle/netsnapshot.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order.
 const float krPickupFull      = 1.0f;

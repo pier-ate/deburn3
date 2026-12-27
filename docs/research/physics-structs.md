@@ -1,6 +1,6 @@
 # Car physics records: canonical layouts (esc42)
 
-Physics and vehicle batches kept returning 0 matches because the remaining functions (physics_002, corona,
+Physics and vehicle batches kept returning 0 matches because the remaining functions (physics/partdamage, corona,
 surfaces, playercarrumble) need records that were known only through about 30 per-function "view"
 structs. `include/physics/cardamage.h` lays them out once. `partfx.h` and `corona.h` include it, so every
 physics TU sees it. Offsets come from three sources:

@@ -296,13 +296,13 @@ SSL 0x41D150), the strings, and the names game callers already gave:
 | 0x21C5C0-0x21C930 | eaonline_21c5c0.cpp | unknown, tables at 0x41CE70-0x41CFC4 | 9 | low |
 | 0x21C930-0x221320 | buddyclient.cpp | buddy protocol client ("BuddyApi: Doing %s Action", presence) | 73 | low |
 | 0x221320-0x221E80 | protoaries.cpp | message transport shared by lobby and buddy | 12 | low |
-| 0x221E80-0x222820 | eaonline_221e80.cpp | small containers / allocators | 19 | low |
+| 0x221E80-0x222820 | hashtable.cpp | small containers / allocators | 19 | low |
 | 0x222820-0x222EB0 | cryptarc4.cpp | RC4 ("hello world" / "ru paranoid?" self-test) | 5 | medium |
 | 0x222EB0-0x224CA0 | protossl.cpp | ProtoSSL with the EA root certificates (OTG3 Certificate Authority) | 19 | medium |
 | 0x224CA0-0x2256C0 | cryptmd5.cpp | MD5 transform + hex digest | 4 | low |
 | 0x2256C0-0x2262E0 | buddyxbox.cpp | Xbox Live friends wrapper (XOnlineFriendsStartup, EA::CrossGame) | 20 | low |
-| 0x2262E0-0x226500 | eaonline_2262e0.cpp | single-caller helpers of the transport / SSL | 9 | low |
-| 0x226500-0x226970 | eaonline_226500.cpp | XDK socket wrappers | 10 | low |
+| 0x2262E0-0x226500 | packetsecurity.cpp | single-caller helpers of the transport / SSL | 9 | low |
+| 0x226500-0x226970 | hostlookup.cpp | XDK socket wrappers | 10 | low |
 | 0x226970-0x2276E9 | cryptrsa.cpp | big-number / RSA for the certificate checks | 16 | low |
 
 The buddy code is two layers: buddyapi.cpp (what the game calls) calls down into buddyclient.cpp at 0x21C930+

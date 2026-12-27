@@ -45,7 +45,7 @@ void PortOnlineSetLobbyName(const char *name);
 #define PORT_LOBBY_TAG "DEBURN"
 #define PORT_LOBBY_PROTOCOL "1"
 
-// The game's UDP socket calls (CXNetLink, port/src/cg1/online/C_vt_003AC7CC.cpp): the port offset applied to the
+// The game's UDP socket calls (CXNetLink, port/src/cg1/online/xnetlink.cpp): the port offset applied to the
 // ports. Same arguments and results as the host's bind / sendto / recvfrom.
 //
 // Peer ports (on3, pc-port-online.md "Peer UDP ports (on3)"): the game addresses every peer on its race port 1000.
@@ -67,7 +67,7 @@ int PortNetLocalPort(void);
 // a peer's IPv4 as the game knows it (host order; since on5 a virtual address from the server), its real address
 // (0 = the same) and its wire UDP port, from the lobby's records (port 0 = forget the address)
 void PortNetSetPeer(uint32_t ipHost, uint32_t realIpHost, int udpPort, const char *name);
-// on6: CXNetLink::RecvFrom's select on the race socket (port/src/cg1/online/C_vt_003AC7CC.cpp): also readable when
+// on6: CXNetLink::RecvFrom's select on the race socket (port/src/cg1/online/xnetlink.cpp): also readable when
 // a datagram that came over ICE is queued
 int PortNetSelect(int n, void *readfds, void *writefds, void *exceptfds, const void *timeout);
 

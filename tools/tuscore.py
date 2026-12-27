@@ -1,6 +1,6 @@
 """(esc675/esc676) Score every annotated function of a TU in a built DLL dir against the game. No compile.
 
-usage: python tools/tuscore.py <tu, e.g. game/game_010.cpp> [dll dir | dll,map] [--save F.json] [--cmp F.json]
+usage: python tools/tuscore.py <tu, e.g. hud/stylisedtext2d.cpp> [dll dir | dll,map] [--save F.json] [--cmp F.json]
 
 Default dir: build/harness/src__<tu> (the TU's last harness build; harness__<tu>.drv for a drv-first driver). Any dir holding case/game/x .dll + .map
 works (ltcgfull, ebxhunt sub). Prints `va score name` per function and the matched count.

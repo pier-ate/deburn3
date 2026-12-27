@@ -10,9 +10,9 @@ and tools. All harness runs use the fixed flags `/O2 /Ob1 /G6 /GF /Gy /arch:SSE 
 |---|---|---|---|
 | `src/audio/vehicleaudiomgr.cpp` | `0x134ED0`, `0x134F80`, `0x134FE0` | 2/3 | `0x134F80` (container constructor) differs only in the register for `this` |
 | `src/gamemodes/gamemodes_002.cpp` | `0x23BD0`, `0x23C10`, `0x23C20` | 2/3 | `0x23BD0` differs only in the callees' conventions |
-| `src/render/render_026.cpp` | `0x48430`, `0x485F0` | 1/2 | `0x485F0` (`Lerp`) has 4 instructions scheduled differently |
-| `src/render/render_022.cpp` | `0x458C0`, `0x45910` (`0x459C0` not attempted) | 2/2 | `0x459C0` (0x51B bytes) needs nine helper stand-ins first |
-| `src/audio/audio_022.cpp` | `0x156300` (`0x155FD0` not attempted) | 0/1 | callee conventions; `0x155FD0` (0x321 bytes) needs four helper stand-ins first |
+| `src/render/hudbar.cpp` | `0x48430`, `0x485F0` | 1/2 | `0x485F0` (`Lerp`) has 4 instructions scheduled differently |
+| `src/render/blursetup.cpp` | `0x458C0`, `0x45910` (`0x459C0` not attempted) | 2/2 | `0x459C0` (0x51B bytes) needs nine helper stand-ins first |
+| `src/audio/proximityaudio.cpp` | `0x156300` (`0x155FD0` not attempted) | 0/1 | callee conventions; `0x155FD0` (0x321 bytes) needs four helper stand-ins first |
 
 That's **7 of 11 attempted matched**, with 2 large functions not attempted.
 
@@ -85,7 +85,7 @@ RW name is still unknown.
 7. **Inline-asm `sin`/`cos` helpers use a separate output local.** `0x45910` alternates two stack
    slots (`fld [esp+8]; fcos; fstp [esp+0xC]` then `fld [esp+0xC]; fcos; fstp [esp+8]`). That's
    `float r; __asm fld a __asm fcos __asm fstp r return r;`. Writing back into the parameter
-   (`fstp a`, the `Abs` pattern) always reuses one slot. Evidence: `render_022.cpp` `CosV`.
+   (`fstp a`, the `Abs` pattern) always reuses one slot. Evidence: `blursetup.cpp` `CosV`.
 8. **Divide in place, then return a copy.** `0x458C0` is `CVec4 f(CVec4 &v, float s)`:
    `float t = s; v.v = _mm_div_ps(v.v, _mm_load1_ps(&t)); return v;`. Its output is
    `movaps [ecx]` plus a 4-dword integer copy to the return slot (EAX).
@@ -99,7 +99,7 @@ RW name is still unknown.
     same 4-instruction difference: operand order, `+=`, a member `Lerp`, the constructor form,
     split statements, and more call sites. The variants are in the scratch `lerp*.cpp` cases.
 11. **TU-local float tables are dynamically initialised.** `0x4D58D0` (9 floats, segment 28) is
-    filled by one multi-store `.CRT$XCU` function. `render_026`'s atlas UVs (`0x54F36C`…) are
+    filled by one multi-store `.CRT$XCU` function. `render/hudbar`'s atlas UVs (`0x54F36C`…) are
     stored from pool constants, and two of them are copies of the others. Code reads them from
     memory either way, so harness matching doesn't depend on getting this right, but the
     `.CRT$XCU` contents will.
@@ -151,11 +151,11 @@ These are placeholders unless noted. `config/symbols.csv` rows are proposed belo
 0x00023BD0,ReturnToFrontEnd,func,,guess,src/gamemodes/gamemodes_002.cpp,"NONMATCHING: callee conventions"
 0x00023C10,CB3GameMode::Slot63,func,thiscall,matched,src/gamemodes/gamemodes_002.cpp,"return false; ICF copy for 211 slots"
 0x00023C20,CB3GameMode::DrainBoost,func,"thiscall ret 0xC",matched,src/gamemodes/gamemodes_002.cpp,
-0x00048430,DrawSplitBar,func,cdecl,matched,src/render/render_026.cpp,"HUD callback at element+0x3C"
-0x000485F0,Lerp(CVec2),func,"a=ecx b=edx ret=stack",guess,src/render/render_026.cpp,"NONMATCHING: 4 insns"
-0x000458C0,DivideInPlace(CVec4),func,"v=ecx s=xmm0 ret=eax",matched,src/render/render_022.cpp,
-0x00045910,CosV(CVec4),func,"a=ecx ret=eax",matched,src/render/render_022.cpp,"inline-asm fcos x4"
-0x00156300,CProximityAudio::PlaySound,func,"pos=eax ret 8",guess,src/audio/audio_022.cpp,"this dropped by LTCG"
+0x00048430,DrawSplitBar,func,cdecl,matched,src/render/hudbar.cpp,"HUD callback at element+0x3C"
+0x000485F0,Lerp(CVec2),func,"a=ecx b=edx ret=stack",guess,src/render/hudbar.cpp,"NONMATCHING: 4 insns"
+0x000458C0,DivideInPlace(CVec4),func,"v=ecx s=xmm0 ret=eax",matched,src/render/blursetup.cpp,
+0x00045910,CosV(CVec4),func,"a=ecx ret=eax",matched,src/render/blursetup.cpp,"inline-asm fcos x4"
+0x00156300,CProximityAudio::PlaySound,func,"pos=eax ret 8",guess,src/audio/proximityaudio.cpp,"this dropped by LTCG"
 0x000146E0,CStateMachine::SetState,func,"this=stack id=stack arg=edi ret 0xC",likely,disasm,
 0x001B4260,CStateMachine::FindState,func,"this=ebx ret 8",likely,harness stand-in,"stand-in is byte-identical"
 0x001C6AF0,Set2DTexture,func,"tex=esi",likely,disasm,"header inline; also inlined in 0x48430"

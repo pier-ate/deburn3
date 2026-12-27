@@ -3,7 +3,7 @@
 // VS 2022's x86 CRT evaluates powf / sinf / cosf / tanf / atan2f / .. in double and rounds once: for every sampled
 // input its powf(x, y) equals (float)pow((double)x, (double)y) and atan2f equals (float)atan2(double, double)
 // (tools/x86approx.py --libm: 0 differing sample blocks), while Emscripten's musl has float versions of its own that
-// differ in the last bit for ~0.06 % of powf inputs (camera tuning pow(cp, 1.2f), the gamma ramp, render_023) and 6 %
+// differ in the last bit for ~0.06 % of powf inputs (camera tuning pow(cp, 1.2f), the gamma ramp, render/zoomblur) and 6 %
 // of atan2f inputs. These definitions take the place of musl's (an object's definition wins over the libc archive).
 // The double functions themselves agree with MSVC's at float precision except sin / cos / tan of |x| > ~1e6 (the
 // argument reduction; no game angle is that large).

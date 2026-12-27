@@ -57,7 +57,7 @@ Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else ro
     rows  (default since q23x) the order of config/xcu/link_order.csv, i.e. of the game's start-up functions, which the
           linker lays out object by object; a file that is part of several rows stands at its own one, files without
           a row (data only) last. It differs from addr where a file holds a function of an earlier row: entitymgr
-          with 0x1A98C0 of row 518 stood in front of debug_r519 and cost CMusicStream::Stop 0x155C00 and four callers
+          with 0x1A98C0 of row 518 stood in front of debug/b3world and cost CMusicStream::Stop 0x155C00 and four callers
           their convention (i39on: 4,248 -> 4,254 with rows and one source fix, 0 lost).
     addr  (default from esc697 to i39on) each TU by its lowest `// FUNCTION:` address, TUs without one last, ties by path.
           LTCG's decisions follow the order: stack-alignment pads and providers (esc696:
@@ -66,9 +66,9 @@ Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else ro
     path  the pre-esc697 default: sorted source paths (src/ai/.. first). Kept for comparing with older baselines.
     file:<path>  (esc698, opt-in, experiments) address order with the moves of an order file applied in file order.
           One directive per line, TU names = paths under src/ without `.cpp`, `#` starts a comment:
-              frontend/online/C_vt_003AC084 before frontend/screens/screens_026
-              audio/audio_021 after assets/assets_001
-              audio/audio_021 last            (or: first)
+              frontend/online/C_vt_003AC084 before frontend/screens/posteventpage
+              audio/musicstream after assets/main
+              audio/musicstream last            (or: first)
           Example and the open case it is for: config/ltcgfull_order.txt. Not a model of the game's link: esc698
           found no evidence against address order (LTCG's alignment pass walks the call graph preorder from the roots
           in link order; the first visit decides), so a function that needs a move is a source problem first.
@@ -123,7 +123,7 @@ EXTRA_DEFINES = ((["-DB3_WHOLE_PROGRAM"] if os.environ.get("B3_LTCGFULL_WHOLE") 
                     and libmembers.libcmt_enabled() else [])
                  + os.environ.get("B3_LTCGFULL_DEFINES", "").split())     # mvplink adds /DB3_MVP (src/ switches for the MVP boot build)
 # (g8) B3_WHOLE_PROGRAM: defined only here (the harness never defines it) = bodies the harness cannot link next to the
-# real libraries but the whole-program link can: DrawSparkList 0x44170 (render_020.cpp: `#if defined(B3_MVP) ||
+# real libraries but the whole-program link can: DrawSparkList 0x44170 (sparkpool.cpp: `#if defined(B3_MVP) ||
 # defined(B3_FINAL_DRAFTS) || defined(B3_WHOLE_PROGRAM)`). $B3_LTCGFULL_WHOLE=0 = the old link without it (baseline
 # 3449 before g8). (m9l) B3_LINK_LIBCMT: libcmt's sehprolg.obj is on the line, so LoadWaterTextures 0x40820 may call
 # XGSwizzleRect; $B3_LTCGFULL_LIBCMT=0 = the link without both (LNK1000 otherwise). $B3_LTCGFULL_DEFINES = extra
@@ -152,7 +152,7 @@ def opaque_consts(src):
     """esc598: the .rdata constants `src`'s own harness defines in a non-/GL `*.nogl.cpp` file (harness/<tu>.*.nogl.cpp,
     the files tools/progress.py gives harness.py for this TU), since q19x only those whose line says `link-opaque`
     (docs/research/ltcg-matching.md "q19x"). There the game reads the value through memory where
-    other TUs fold it (race_001 FlowEntryScore 0x164200 loads g_k38994C once and reuses the register; cameratuning
+    other TUs fold it (race/crashcamera FlowEntryScore 0x164200 loads g_k38994C once and reuses the register; cameratuning
     0x1631E0 compares against FLT_MAX from memory), so ltcgfull compiles this TU with each such name renamed to
     `<name>__opaque` (/D): an unresolved, opaque object for this TU only, while every other TU sees the valued
     definition (datadefs.const_initialiser). $LTCGFULL_NO_OPAQUE=1 turns it off."""

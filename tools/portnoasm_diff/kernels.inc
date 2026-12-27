@@ -75,8 +75,8 @@ K(k_TransformPointsInline)
 
 // ---- src/ helpers ----
 namespace net1 {
-@FUNC src/net/C_vt_003AC6E8.cpp ^CVec4 AbsVec\(const CVec4 &a\)@
-@FUNC src/net/C_vt_003AC6E8.cpp ^static __forceinline CVec4 ClampVec@
+@FUNC src/net/networkplayer.cpp ^CVec4 AbsVec\(const CVec4 &a\)@
+@FUNC src/net/networkplayer.cpp ^static __forceinline CVec4 ClampVec@
 }
 K(k_AbsVec) { PV(out, net1::AbsVec(V(in))); }
 K(k_ClampVec) { CVec4 v = V(in), lo = V(in + 4), hi = V(in + 8); PV(out, net1::ClampVec(&v, &lo, &hi)); }
@@ -84,12 +84,12 @@ namespace m1 {
 __declspec(align(16)) CVec4 g_zeroVec4;
 struct CBoxBasis { CVec4 edge[3]; CVec4 origin; };
 struct CBoxCorners { CVec4 corner[8]; void Build(const CBoxBasis *box); };
-@FUNC src/cg1/math/math_001.cpp ^inline CVec4 AbsVec4@
-@FUNC src/cg1/math/math_001.cpp ^inline CVec4 MaxZeroVec4@
-@FUNC src/cg1/math/math_001.cpp ^static __forceinline float MaxF3@
-@FUNC src/cg1/math/math_001.cpp ^void CBoxCorners::Build@
-@FUNC src/cg1/math/math_001.cpp ^static __forceinline CVec4 LerpDirect@
-@GUARDUP src/cg1/math/math_001.cpp ^// FUNCTION: 0x001b23f0@
+@FUNC src/cg1/math/intersection.cpp ^inline CVec4 AbsVec4@
+@FUNC src/cg1/math/intersection.cpp ^inline CVec4 MaxZeroVec4@
+@FUNC src/cg1/math/intersection.cpp ^static __forceinline float MaxF3@
+@FUNC src/cg1/math/intersection.cpp ^void CBoxCorners::Build@
+@FUNC src/cg1/math/intersection.cpp ^static __forceinline CVec4 LerpDirect@
+@GUARDUP src/cg1/math/intersection.cpp ^// FUNCTION: 0x001b23f0@
 }
 K(k_AbsVec4) { PV(out, m1::AbsVec4(V(in))); }
 K(k_MaxZeroVec4) { m1::g_zeroVec4.v = _mm_setzero_ps(); PV(out, m1::MaxZeroVec4(V(in))); }
@@ -113,34 +113,34 @@ K(k_FrustumTest)
     PI_(out, m1::FrustumTest(f, c));
 }
 namespace g10 {
-@FUNC src/game/game_010.cpp ^static __forceinline CVec4 LerpSpillA@
-@FUNC src/game/game_010.cpp ^static __forceinline CVec4 LerpAB@
+@FUNC src/hud/stylisedtext2d.cpp ^static __forceinline CVec4 LerpSpillA@
+@FUNC src/hud/stylisedtext2d.cpp ^static __forceinline CVec4 LerpAB@
 }
 K(k_LerpSpillA) { CVec4 a = V(in), b = V(in + 4); PV(out, g10::LerpSpillA(a, b, in[8])); }
 K(k_LerpAB) { CVec4 a = V(in), b = V(in + 4); PV(out, g10::LerpAB(a, b, in[8])); }
 namespace cam1 {
-@FUNC src/camera/C_vt_003AA0C4.cpp ^static inline float Dot4@
+@FUNC src/camera/blendcamera.cpp ^static inline float Dot4@
 }
 K(k_Dot4) { CVec4 a = V(in), b = V(in + 4); out[0] = cam1::Dot4(&a, &b); }
 namespace r2d6 {
-@FUNC src/cg1/render2d/render2d_006.cpp ^static __forceinline unsigned MinU\(unsigned a, unsigned b\)$@
+@FUNC src/cg1/render2d/batch2d.cpp ^static __forceinline unsigned MinU\(unsigned a, unsigned b\)$@
 }
 K(k_MinU) { PI_(out, (int)r2d6::MinU(U(in), U(in + 1))); }
 namespace fe4 {
 inline CVec4 Vec4Min(const CVec4 &a, const CVec4 &b) { return ch1::Vec4Min(a, b); }
-@FUNC src/frontend/render/render_004.cpp ^static inline CVec4 FeVec4Min@
+@FUNC src/frontend/render/textsprites.cpp ^static inline CVec4 FeVec4Min@
 }
 K(k_FeVec4Min) { PV(out, fe4::FeVec4Min(V(in), V(in + 4))); }
 namespace w5a8 {
-@FUNC src/frontend/widgets/C_vt_003AB5A8.cpp ^extern inline __declspec\(noinline\) bool FeVec4Equal@
+@FUNC src/frontend/widgets/onscreenkeyboard.cpp ^extern inline __declspec\(noinline\) bool FeVec4Equal@
 }
 K(k_FeVec4Equal) { PI_(out, w5a8::FeVec4Equal(V(in), V(in + 4)) ? 1 : 0); }
 namespace r7 {
-@FUNC src/render/render_007.cpp ^static __forceinline float StreakMin3@
+@FUNC src/render/streaks.cpp ^static __forceinline float StreakMin3@
 }
 K(k_StreakMin3) { out[0] = r7::StreakMin3(in[0], in[1], in[2]); }
 namespace r6 {
-@FUNC src/render/render_006.cpp ^void TransformVec3Array@
+@FUNC src/render/lensflare.cpp ^void TransformVec3Array@
 }
 K(k_TransformVec3Array)
 {
@@ -150,7 +150,7 @@ K(k_TransformVec3Array)
     for (int i = 0; i < 3; i++) PV(out + 4 * i, dst[i]);
 }
 namespace r8 {
-@FUNC src/render/render_008.cpp ^void TransformPointsSSE@
+@FUNC src/render/trailend.cpp ^void TransformPointsSSE@
 }
 K(k_TransformPointsSSE)
 {
@@ -165,7 +165,7 @@ namespace wat {
 }
 K(k_NormaliseLook) { CMatrix m = M(in); wat::NormaliseLook(&m); PM(out, m); }
 namespace v1108 {
-@FUNC src/vehicle/C_vt_003B1108.cpp ^static __forceinline CVec4 AbsOf\(@
+@FUNC src/vehicle/rigidbody.cpp ^static __forceinline CVec4 AbsOf\(@
 }
 K(k_AbsOf) { PV(out, v1108::AbsOf(V(in))); }
 namespace rum {
@@ -175,7 +175,7 @@ K(k_AbsOfQ) { PV(out, rum::AbsOfQ(V(in))); }
 namespace v12 {
 struct CTagV3 { float x, y, z; };
 struct CTagV4 { float x, y, z, w; };
-@FUNC src/vehicle/vehicle_012.cpp ^static __forceinline void TagTransformPoint@
+@FUNC src/vehicle/cartags.cpp ^static __forceinline void TagTransformPoint@
 }
 K(k_TagTransformPoint)
 {
@@ -207,9 +207,9 @@ K(k_FxTransformDirectionExpand) { PV(out, cor::FxTransformDirectionExpand(M(in),
 K(k_FxMaxF3) { out[0] = cor::FxMaxF3(in[0], in[1], in[2]); }
 namespace v4 {
 using r8::TransformPointsSSE;
-@GUARDUP src/vehicle/vehicle_004.cpp ^// HAND-ASM: Criterion's SSE point transform@
-@FUNC src/vehicle/vehicle_004.cpp ^inline void TransformDirectionsInline@
-@FUNC src/vehicle/vehicle_004.cpp ^static __forceinline CVec4 AbsOfV@
+@GUARDUP src/vehicle/hullcollision.cpp ^// HAND-ASM: Criterion's SSE point transform@
+@FUNC src/vehicle/hullcollision.cpp ^inline void TransformDirectionsInline@
+@FUNC src/vehicle/hullcollision.cpp ^static __forceinline CVec4 AbsOfV@
 }
 K(k_TRANSFORM_POINTS_ASM)
 {
@@ -234,15 +234,15 @@ K(k_TransformDirectionsInline)
 }
 K(k_AbsOfV) { PV(out, v4::AbsOfV(V(in))); }
 namespace race1 {
-@GUARD src/race/race_001.cpp ^// ClampF writing its result straight@
+@GUARD src/race/crashcamera.cpp ^// ClampF writing its result straight@
 }
 K(k_ClampInto) { float r; float hi = in[2]; ClampInto(r, in[0], in[1], hi); out[0] = r; }
 #undef ClampInto
 
-// ---- physics_002.cpp: asm statements inside long functions (the region pasted into a kernel with its locals) ----
+// ---- partdamage.cpp: asm statements inside long functions (the region pasted into a kernel with its locals) ----
 namespace p2 {
 struct CDebugBox { CVec4 min; CVec4 max; };
-@FUNC src/physics/physics_002.cpp ^CVec4 ClampToBounds@
+@FUNC src/physics/partdamage.cpp ^CVec4 ClampToBounds@
 }
 K(k_ClampToBounds) { CVec4 v = V(in); CVec4 b[2] = { V(in + 4), V(in + 8) }; PV(out, p2::ClampToBounds(&v, b)); }
 K(k_BoxMinMax)
@@ -254,7 +254,7 @@ K(k_BoxMinMax)
     using p2::CDebugBox;
     bool Split = in[8] > 0.0f;
 #define out out_
-@GUARD src/physics/physics_002.cpp ^    // spilled &max and the out parameter in its stack home@
+@GUARD src/physics/partdamage.cpp ^    // spilled &max and the out parameter in its stack home@
 #undef out
     PV(out, box.min);
     PV(out + 4, box.max);
@@ -263,7 +263,7 @@ K(k_ClampT2)
 {
     float t = in[0];
     float c, c2;
-@GUARD src/physics/physics_002.cpp ^void CPartFx::Func_1298B0@
+@GUARD src/physics/partdamage.cpp ^void CPartFx::Func_1298B0@
     out[0] = c;
     out[1] = c2;
 }
@@ -271,7 +271,7 @@ K(k_ExtMinMax)
 {
     CVec4 pos = V(in), ext = V(in + 4);
     CVec4 lo4, hi4;
-@GUARD src/physics/physics_002.cpp ^    CVec4 lo4, hi4;@
+@GUARD src/physics/partdamage.cpp ^    CVec4 lo4, hi4;@
     PV(out, lo4);
     PV(out + 4, hi4);
 }
@@ -283,7 +283,7 @@ K(k_PoseMax)
     float c2 = in[1];
     CVec4 ext = V(in + 2);
     float m;
-@GUARD src/physics/physics_002.cpp ^    float \*pf = \(float \*\)\(\(char \*\)m_pose \+ 0x1010\);@
+@GUARD src/physics/partdamage.cpp ^    float \*pf = \(float \*\)\(\(char \*\)m_pose \+ 0x1010\);@
     out[0] = m;
 }
 K(k_ClampLoHi)
@@ -293,7 +293,7 @@ K(k_ClampLoHi)
     float t = in[0];
     {
         float x = t;
-@GUARD src/physics/physics_002.cpp ^    float t = d.Length\(\) / span.Length\(\);@
+@GUARD src/physics/partdamage.cpp ^    float t = d.Length\(\) / span.Length\(\);@
     }
     out[0] = t;
 }
@@ -303,7 +303,7 @@ K(k_ClampLim)
     float lim;
     {
         float x = v, hi = in[1], lo = -20.0f;
-@GUARD src/physics/physics_002.cpp ^            float x = v, hi = g_k3A7950, lo = -20.0f;@
+@GUARD src/physics/partdamage.cpp ^            float x = v, hi = g_k3A7950, lo = -20.0f;@
     }
     out[0] = lim;
 }
@@ -312,14 +312,14 @@ K(k_ClampM17c)
     struct { float m_17c; } fx_, *fx = &fx_;
     fx_.m_17c = in[0];
     float clamped;
-@GUARD src/physics/physics_002.cpp ^    float clamped;@
+@GUARD src/physics/partdamage.cpp ^    float clamped;@
     out[0] = clamped;
 }
-// traffic_001.cpp: the unguarded fld / fabs / fstp on a local (SUBST in config B)
+// trafficwreck.cpp: the unguarded fld / fabs / fstp on a local (SUBST in config B)
 K(k_TrafficAbs)
 {
     float ad = in[0];
-@BLOCK src/traffic/traffic_001.cpp ^            float ad = d;@
+@BLOCK src/traffic/trafficwreck.cpp ^            float ad = d;@
     out[0] = ad;
 }
 

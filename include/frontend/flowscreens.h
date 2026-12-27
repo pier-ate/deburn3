@@ -76,7 +76,7 @@ struct CChoiceView
     void  Show(int mode);               // 0x00089950
 };
 inline CChoiceView &ChoiceScreen() { return *(CChoiceView *)&g_screenMgr.m_s3294; }
-// 0x89950 is defined as ChoiceViewShow (screens_027.cpp, stdcall free function); Show forwards to it.
+// 0x89950 is defined as ChoiceViewShow (choicescreen.cpp, stdcall free function); Show forwards to it.
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode);
 inline void CChoiceView::Show(int mode) { ChoiceViewShow(this, mode); }
 

@@ -1,4 +1,4 @@
-// Front-end text-sprite helpers (src/frontend/render/render_005.cpp, 0xF8480-0xF8696).
+// Front-end text-sprite helpers (src/frontend/render/flarevertices.cpp, 0xF8480-0xF8696).
 #ifndef FRONTEND_TEXTSPRITE_H
 #define FRONTEND_TEXTSPRITE_H
 

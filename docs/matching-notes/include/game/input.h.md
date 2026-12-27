@@ -9,9 +9,9 @@ matter for XMM register choice (flags-investigation.md rule 18).
 h15c: the test sits in a bool, which puts the zero arm in front of the load (0x19A10, 12 -> 2).
 
 `#define kPadDeadZone 0.15f`
-(q1x, q6x, q37x) a literal: only nine files have a 0.15 among their constants; all code reads app_005's, 0x384A80
+(q1x, q6x, q37x) a literal: only nine files have a 0.15 among their constants; all code reads app/padbuttons's, 0x384A80
 
-Two definitions of one body (RULES R6e): Update is a plain function (game_009.cpp, 0x19900),
+Two definitions of one body (RULES R6e): Update is a plain function (menurepeat.cpp, 0x19900),
 called by the five repeating menu sites, whose caller keeps EDX/XMM5 across it; the four
 non-repeating sites (0x19E50) expand the header inline UpdateBody. Not noinline: a COMDAT
 copy clobbers every scratch register.

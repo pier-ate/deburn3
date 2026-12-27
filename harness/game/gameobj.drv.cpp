@@ -9,7 +9,7 @@
 #include "input/options.h"
 #include "net/netsession_min.h"
 #include "cg1/statemachine.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "common/pin.h"
 #include "cg1/wstring.h"
 #include "rw/rwcore.h"
@@ -19,7 +19,7 @@
 #include "render/graphicsmgr.h"
 #include "race/playerflow.h"
 #include "core/textbank.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 #define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (defined in gameobj.data.nogl.cpp)
 
 // Objects with virtual functions are plain storage under the class's symbol (no vtable stand-ins).
@@ -98,7 +98,7 @@ int  CLink::GetLapCount() { return pad004[6]; }
 float g_sfxVolumeScale, g_audio3EBFD0;
 extern bool g_pal50Hz;
 extern int g_language;
-UTF16 g_thousandSep = ',';  UTF16 g_decimalPoint = '.';      // q31x: cg1/string/string_r526.cpp
+UTF16 g_thousandSep = ',';  UTF16 g_decimalPoint = '.';      // q31x: cg1/string/utf8tounicode.cpp
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 extern int g_netClock;  extern int g_frameCount;

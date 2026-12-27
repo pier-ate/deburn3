@@ -1,4 +1,4 @@
-// A car (a racer's or a traffic car) as src/traffic/traffic_001.cpp and src/traffic/C_vt_003B1188.cpp see it: its body,
+// A car (a racer's or a traffic car) as src/traffic/trafficwreck.cpp and src/traffic/carbody.cpp see it: its body,
 // wheels, damage and gearbox, with only the fields they touch. The same object as CPlayerCar (vehicle/playercar.h), CVehicle
 // (vehicle/vehiclesim.h) and CCarEntity (vehicle/carentity.h).
 #ifndef TRAFFIC_CARVIEW_H
@@ -83,9 +83,9 @@ struct CCarView
 
     // 0x00120800 (virtual slot 8 of C_vt_003B1138 / C_vt_003B1240; this=ECX, one stack argument, ret 4).
     void Func_120800(int arg);
-    // 0x001270D0 (physics_001.cpp; this=ESI, a=EAX, two stack arguments, ret 8).
+    // 0x001270D0 (vehicledamage.cpp; this=ESI, a=EAX, two stack arguments, ret 8).
     void Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist);
-    // 0x00127180 (physics_001.cpp; this=EAX; spawns five debris pieces).
+    // 0x00127180 (vehicledamage.cpp; this=EAX; spawns five debris pieces).
     void Func_127180();
     // 0x00121400 (this=EAX).
     void ReleaseTowed();
@@ -132,7 +132,7 @@ CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
 CMatrix LookAt(const CVec4 &fwd, const CVec4 &up);
 // 0x00125A50 is DetachPart (gamemodes/carparts.h).
 
-// 0x00104840 (vehicle_001.cpp; car=EDX).
+// 0x00104840 (aicarphysics.cpp; car=EDX).
 void __fastcall Func_104840(int unused, CPlayerCar *car);
 // 0x001213C0 (car=EDX).
 void ResetForces(CCarView *car);

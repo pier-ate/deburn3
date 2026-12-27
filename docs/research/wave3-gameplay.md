@@ -13,25 +13,25 @@ session was interrupted once by an API limit. TUs listed as "not started" were n
 | TU | Matched | Notes |
 |---|---|---|
 | `traffic/traffic_005` | 0/3 | `ReactToRacers` 0x1A9170, `DodgeAhead` 0x1A9360, `DodgeBehind` 0x1A9600. All NONMATCHING: register allocation. The game calls `CVec4::Dot` out of line (0x13C60) in 0x1A9600 |
-| `traffic/traffic_003` | 2/2 attempted | `CB3TrafficVehicle::Remove` 0x1A75A0 (recursive through the trailer), `ReleaseRoute` 0x1A8C30. Not started: 0x1A6B40, 0x1A7210, 0x1A7600, 0x1A7910, 0x1A8220, 0x1A8640 (7 KB) |
+| `traffic/trafficvehicle` | 2/2 attempted | `CB3TrafficVehicle::Remove` 0x1A75A0 (recursive through the trailer), `ReleaseRoute` 0x1A8C30. Not started: 0x1A6B40, 0x1A7210, 0x1A7600, 0x1A7910, 0x1A8220, 0x1A8640 (7 KB) |
 | `traffic/traffic_004` (leftover) | 1/4 | `TryLink` still matches. NONMATCHING: `Reset` 0x1A8C90 (store scheduling of three `-1.0f` stores), `UpdateLink` 0x1A8EE0 (one missing `test eax,eax`), `EnterLink` 0x1A9040 (the `CRandom::Int` step is scheduled differently, the same problem as screens_031 0x8D630) |
 | `ai/aituning` (leftover) | 0/1 | `CAITuning::Init` 0x16AFD0. **Matches byte for byte once `RegisterFloat` is declared (name, group, var, cfg, min, max, count, flags)**: see merge item 1. All 73 fields are named from their ValueDB keys |
 | `ai/ai_004` | 1/3 | `CAIBehaviour::TryAttack` 0x16A950 matches. `StartFlash` 0x16A830 differs only in the `pop edi`/`fstp` order; `UpdateFlash` 0x16A8C0 in a redundant `and edx,1` and immediate operands |
-| `ai/C_vt_003A964C` | 1/2 | `OnMessage` 0x168E50 matches. `PickNext` 0x168D60: one register (EAX vs EDX) |
-| `ai/ai_001` | 3/4 | `C_vt_003A9C3C::OnMessage` 0x168A40, `C_vt_003A9C3C::Begin` 0x168B80, `C_vt_003A9044::OnMessage` 0x168CF0 match. `C_vt_003AA0DC::OnMessage` 0x168BF0: the same one register as 0x168D60 |
-| `ai/ai_002` | 0/1 | Unchanged (4 lines). `g_aiEventId` turned out to be a `CRandom`; renamed `g_aiRandom` |
-| `gamemodes/gamemodes_001` | 6/6 | The save-flow owner `C_vt_003AAE00::Init` 0x22660 and the five `g_saveFlow` states 0x226D0, 0x22790, 0x229E0, 0x22B30, 0x22D30 |
-| `gamemodes/C_vt_003AAE48` | 6/6 attempted | `C_vt_003AAE28::Init` 0x22EF0, and status-table slots 1, 2, 3, 4, 6 (0x237D0, 0x23800, 0x23870, 0x239E0, 0x23B00). Not started: slot 0 0x22F60 (0x870 bytes of XPhysicalAlloc/record set-up). Skipped: slot 5 0x23AB0 (its signature conflicts with game/statustable.h, merge item 5) |
+| `race/watchotherstate` | 1/2 | `OnMessage` 0x168E50 matches. `PickNext` 0x168D60: one register (EAX vs EDX) |
+| `race/replaycamerastate` | 3/4 | `C_vt_003A9C3C::OnMessage` 0x168A40, `C_vt_003A9C3C::Begin` 0x168B80, `C_vt_003A9044::OnMessage` 0x168CF0 match. `C_vt_003AA0DC::OnMessage` 0x168BF0: the same one register as 0x168D60 |
+| `ai/aibehaviourstart` | 0/1 | Unchanged (4 lines). `g_aiEventId` turned out to be a `CRandom`; renamed `g_aiRandom` |
+| `gamemodes/saveflow` | 6/6 | The save-flow owner `C_vt_003AAE00::Init` 0x22660 and the five `g_saveFlow` states 0x226D0, 0x22790, 0x229E0, 0x22B30, 0x22D30 |
+| `gamemodes/gamemode` | 6/6 attempted | `C_vt_003AAE28::Init` 0x22EF0, and status-table slots 1, 2, 3, 4, 6 (0x237D0, 0x23800, 0x23870, 0x239E0, 0x23B00). Not started: slot 0 0x22F60 (0x870 bytes of XPhysicalAlloc/record set-up). Skipped: slot 5 0x23AB0 (its signature conflicts with game/statustable.h, merge item 5) |
 | `gamemodes/gamemodes_003` | – | not started (0x23CF0, 0x23DE0) |
-| `physics/physics_001` | 1/1 attempted | `CarOwnerId` 0x127080. Not started: 0x1270D0, 0x127180 (debris spawning) |
-| `physics/physics_003` | – | not started |
+| `physics/vehicledamage` | 1/1 attempted | `CarOwnerId` 0x127080. Not started: 0x1270D0, 0x127180 (debris spawning) |
+| `physics/partdebugdraw` | – | not started |
 | `physics/vehiclephysics` (leftover) | – | 0x132D10 and 0x134AC0 not started. They will need the inline `RegisterFloat` helper (below) |
-| `track/track_001`, `track_002` | – | not started |
+| `track/neartrafficdebug`, `track/roaddebug` | – | not started |
 | `score/boostbar` | 2/4 | `RegisterBoostBarTuning` 0x17A0F0, `UnregisterBoostBarTuning` 0x17A320 match. NONMATCHING: `CBoostBar::Reset` 0x17A3C0 (operand order of one multiply), `CBoostBar::Update` 0x17A480 (block layout) |
 | `score/score_003` | 1/1 attempted | `CarNameText` 0x17A6B0. Not started: 0x17A720 |
 | `score/score_006` | 1/1 attempted | `CScoreCombo::CurrentEvent` 0x19A030. Not started: 0x19A050 |
-| `score/score_005`, `score_007` | – | not started |
-| `ai/ai_018` (leftover) | – | not started |
+| `score/score_005`, `score/scoreshadow` | – | not started |
+| `score/boostfx` (leftover) | – | not started |
 
 "Not a TU" or header-inline rows in the assignment: none. But 0x23BB0 inside C_vt_003AAE48's range
 is a header-inline copy (see the split corrections).
@@ -81,49 +81,49 @@ is a header-inline copy (see the split corrections).
 0x0016A830,CAIBehaviour::StartFlash,func,"this=esi mode=eax",guess,src/ai/ai_004.cpp,
 0x0016A8C0,CAIBehaviour::UpdateFlash,func,"this=eax",guess,src/ai/ai_004.cpp,
 0x0016A950,CAIBehaviour::TryAttack,func,"this=esi ret=al",matched,src/ai/ai_004.cpp,
-0x0016A7D0,CAIBehaviour::UpdateGaps,func,"this=eax",likely,ai_003,
+0x0016A7D0,CAIBehaviour::UpdateGaps,func,"this=eax",likely,ai/aibehaviour,
 0x003A2638,g_flashPatterns,data,,likely,ai_004,"u32[16]"
 0x004A1E24,g_nextFlashPattern,data,,likely,ai_004,
-0x00168D60,C_vt_003A964C::PickNext,func,"this=ecx flow=eax",guess,src/ai/C_vt_003A964C.cpp,
-0x00168E50,C_vt_003A964C::OnMessage,func,thiscall,matched,src/ai/C_vt_003A964C.cpp,
-0x00168A40,C_vt_003A9C3C::OnMessage,func,thiscall,matched,src/ai/ai_001.cpp,
-0x00168B80,C_vt_003A9C3C::Begin,func,"flow=eax",matched,src/ai/ai_001.cpp,
-0x00168BF0,C_vt_003AA0DC::OnMessage,func,thiscall,guess,src/ai/ai_001.cpp,
-0x00168CF0,C_vt_003A9044::OnMessage,func,thiscall,matched,src/ai/ai_001.cpp,
+0x00168D60,C_vt_003A964C::PickNext,func,"this=ecx flow=eax",guess,src/race/watchotherstate.cpp,
+0x00168E50,C_vt_003A964C::OnMessage,func,thiscall,matched,src/race/watchotherstate.cpp,
+0x00168A40,C_vt_003A9C3C::OnMessage,func,thiscall,matched,src/race/replaycamerastate.cpp,
+0x00168B80,C_vt_003A9C3C::Begin,func,"flow=eax",matched,src/race/replaycamerastate.cpp,
+0x00168BF0,C_vt_003AA0DC::OnMessage,func,thiscall,guess,src/race/replaycamerastate.cpp,
+0x00168CF0,C_vt_003A9044::OnMessage,func,thiscall,matched,src/race/replaycamerastate.cpp,
 0x00166F80,CFlowCamera::Start,func,"this=ebx",likely,race,
 0x00167040,CFlowCamera::Update,func,"this=eax",likely,race,
 0x00167CE0,CPlayerFlow::Func_167CE0,func,"this=esi what=stack ret 4",likely,race,
 0x0047A132,g_replayCamera,data,,guess,,bool
 0x0047A134,g_replayCameraBase,data,,guess,,
 0x004D53B0,g_raceFrameTime,data,,likely,,"g_game+0x2E210"
-0x00022660,C_vt_003AAE00::Init,func,thiscall,matched,src/gamemodes/gamemodes_001.cpp,"g_saveFlowMaster"
-0x000226D0,C_vt_003AAE44::OnMessage,func,thiscall,matched,src/gamemodes/gamemodes_001.cpp,
-0x00022790,C_vt_003AAE40::OnMessage,func,thiscall,matched,src/gamemodes/gamemodes_001.cpp,
-0x000229E0,C_vt_003AAE24::OnMessage,func,thiscall,matched,src/gamemodes/gamemodes_001.cpp,
-0x00022B30,C_vt_003AAE20::OnMessage,func,thiscall,matched,src/gamemodes/gamemodes_001.cpp,
-0x00022D30,C_vt_003AAE1C::OnMessage,func,thiscall,matched,src/gamemodes/gamemodes_001.cpp,
+0x00022660,C_vt_003AAE00::Init,func,thiscall,matched,src/gamemodes/saveflow.cpp,"g_saveFlowMaster"
+0x000226D0,C_vt_003AAE44::OnMessage,func,thiscall,matched,src/gamemodes/saveflow.cpp,
+0x00022790,C_vt_003AAE40::OnMessage,func,thiscall,matched,src/gamemodes/saveflow.cpp,
+0x000229E0,C_vt_003AAE24::OnMessage,func,thiscall,matched,src/gamemodes/saveflow.cpp,
+0x00022B30,C_vt_003AAE20::OnMessage,func,thiscall,matched,src/gamemodes/saveflow.cpp,
+0x00022D30,C_vt_003AAE1C::OnMessage,func,thiscall,matched,src/gamemodes/saveflow.cpp,
 0x0044CB14,g_saveSpaceNeeded,data,,guess,,"profile block"
-0x00022EF0,C_vt_003AAE28::Init,func,thiscall,matched,src/gamemodes/C_vt_003AAE48.cpp,"g_saveFlow"
-0x000237D0,C_vt_003AAE48::V01,func,thiscall,matched,src/gamemodes/C_vt_003AAE48.cpp,"frees the 3 physical buffers"
-0x00023800,C_vt_003AAE48::Update,func,thiscall,matched,src/gamemodes/C_vt_003AAE48.cpp,
-0x00023870,C_vt_003AAE48::TryLock,func,"thiscall ret 8",matched,src/gamemodes/C_vt_003AAE48.cpp,
-0x000239E0,C_vt_003AAE48::SetDone,func,"thiscall ret 8",matched,src/gamemodes/C_vt_003AAE48.cpp,
+0x00022EF0,C_vt_003AAE28::Init,func,thiscall,matched,src/gamemodes/gamemode.cpp,"g_saveFlow"
+0x000237D0,C_vt_003AAE48::V01,func,thiscall,matched,src/gamemodes/gamemode.cpp,"frees the 3 physical buffers"
+0x00023800,C_vt_003AAE48::Update,func,thiscall,matched,src/gamemodes/gamemode.cpp,
+0x00023870,C_vt_003AAE48::TryLock,func,"thiscall ret 8",matched,src/gamemodes/gamemode.cpp,
+0x000239E0,C_vt_003AAE48::SetDone,func,"thiscall ret 8",matched,src/gamemodes/gamemode.cpp,
 0x00023AB0,C_vt_003AAE48::V05,func,"thiscall ret 8",guess,,"returns record 0xD's value"
-0x00023B00,C_vt_003AAE48::GetValue,func,"thiscall ret 4",matched,src/gamemodes/C_vt_003AAE48.cpp,
+0x00023B00,C_vt_003AAE48::GetValue,func,"thiscall ret 4",matched,src/gamemodes/gamemode.cpp,
 0x003F9CC0,g_statusTable,data,,likely,,"C_vt_003AAE48"
 0x00023BB0,MinF,func,cdecl,likely,gamemodes_002,"out-of-line copy of the core/maths.h inline"
-0x00127080,CarOwnerId,func,"car=ecx ret=edx:eax",matched,src/physics/physics_001.cpp,
+0x00127080,CarOwnerId,func,"car=ecx ret=edx:eax",matched,src/physics/vehicledamage.cpp,
 0x00647B70,g_trafficCarIds,data,,likely,,"CgsID per traffic index"
 0x0017A0F0,RegisterBoostBarTuning,func,,matched,src/score/boostbar.cpp,
 0x0017A320,UnregisterBoostBarTuning,func,,matched,src/score/boostbar.cpp,
 0x0017A3C0,CBoostBar::Reset,func,"this=esi ret=al",guess,src/score/boostbar.cpp,
 0x0017A480,CBoostBar::Update,func,"this=ecx racer=eax",guess,src/score/boostbar.cpp,
-0x001797F0,CBoostBar::UpdateEffects,func,"this=ecx racer=eax",likely,ai_018,
+0x001797F0,CBoostBar::UpdateEffects,func,"this=ecx racer=eax",likely,score/boostfx,
 0x0017A6B0,CarNameText,func,"car=ecx",matched,src/score/score_003.cpp,
 0x003A08D0,g_trafficNameText,data,,likely,,"int[40] text ids"
 0x0019A030,CScoreCombo::CurrentEvent,func,"this=eax",matched,src/score/score_006.cpp,
-0x001A75A0,CB3TrafficVehicle::Remove,func,"this=ecx",matched,src/traffic/traffic_003.cpp,
-0x001A8C30,CB3TrafficVehicle::ReleaseRoute,func,"this=esi",matched,src/traffic/traffic_003.cpp,
+0x001A75A0,CB3TrafficVehicle::Remove,func,"this=ecx",matched,src/traffic/trafficvehicle.cpp,
+0x001A8C30,CB3TrafficVehicle::ReleaseRoute,func,"this=esi",matched,src/traffic/trafficvehicle.cpp,
 0x001A8C90,CB3TrafficVehicle::Reset,func,"this=edx",guess,src/traffic/traffic_004.cpp,
 0x001A8EE0,CB3TrafficVehicle::UpdateLink,func,"this=eax",guess,src/traffic/traffic_004.cpp,
 0x001A9040,CB3TrafficVehicle::EnterLink,func,"this=ecx link=eax dist=stack ret 4",guess,src/traffic/traffic_004.cpp,
@@ -151,12 +151,12 @@ is a header-inline copy (see the split corrections).
 
 - **0x23BB0 is `MinF`'s out-of-line copy**, the head of gamemodes_002 (tu 34), not the tail of
   C_vt_003AAE48. `core/maths.h` said MinF had no known copy. Its callers are 0x16CCDC and 0x16D07C.
-- **0x22EF0 is `g_saveFlow`'s Init** (vtable 0x3AAE28), the same code as gamemodes_001's
-  0x22660. It probably ends the save-flow TU (C_vt_003AADEC 0x22520 + gamemodes_001); the
+- **0x22EF0 is `g_saveFlow`'s Init** (vtable 0x3AAE28), the same code as gamemodes/saveflow's
+  0x22660. It probably ends the save-flow TU (C_vt_003AADEC 0x22520 + gamemodes/saveflow); the
   status table (vtable 0x3AAE48) would start at 0x22F60.
-- **traffic_003/004/005 are one class's methods** (`CB3TrafficVehicle`, the traffic vehicle) and call
+- **traffic/trafficvehicle/004/005 are one class's methods** (`CB3TrafficVehicle`, the traffic vehicle) and call
   `world/trafficmodels.cpp` (tu 513) for the lane records.
-- **ai_001 / C_vt_003A964C** are per-player flow states (race/playerflow.h owners), not AI driving
+- **race/replaycamerastate / C_vt_003A964C** are per-player flow states (race/playerflow.h owners), not AI driving
   code. The same holds for wave 2's C_vt_003A9D4C.
 
 ## Merge items (headers I don't own)
@@ -177,7 +177,7 @@ is a header-inline copy (see the split corrections).
    regressions in `progress.py`, and neither is in my area. I fixed my two copies (aituning,
    boostbar) but not those files.
 3. `include/cg1/statemachine.h`: `Notify`, `Update` and probably `SetState` are inline in the game
-   (rule 7). gamemodes_001 has local copies (`NotifyMenuFlowInline`, `UpdateSaveScreens`,
+   (rule 7). gamemodes/saveflow has local copies (`NotifyMenuFlowInline`, `UpdateSaveScreens`,
    SetState written out).
 4. `include/game/locks.h`:
    - make `CLock::TryAcquire` inline (C_vt_003AAE48 has `TryAcquireInline`);
@@ -185,7 +185,7 @@ is a header-inline copy (see the split corrections).
 5. `include/game/statustable.h`: slot 5 is `int V05(int type, int index)` (0x23AB0, ret 8). Slot 0
    is the set-up at 0x22F60 and slot 1 frees the buffers.
 6. `include/core/maths.h`: add `ClampF(x, lo, hi)` (one asm block: `maxss` then `minss`, used by
-   0x168D60; local copy in C_vt_003A964C.cpp). MinF's copy is 0x23BB0.
+   0x168D60; local copy in watchotherstate.cpp). MinF's copy is 0x23BB0.
 7. `include/game/raceobj.h`: `float` at +0x2E210 (0x4D53B0, the race frame time).
 8. `include/game/racers.h` / `include/vehicle/carentity.h`:
    - `CRacer +0x64` speed (float);
@@ -204,14 +204,14 @@ is a header-inline copy (see the split corrections).
    One type should replace both (`TrafficRoute()` casts for now).
 10. `g_aiEventId` → `g_aiRandom` (`CRandom`) is done in `ai/aituning.h`. No other users.
 11. gamemodes_002 declares `extern CStateMachine g_frontEndFlow` for 0x567170, which is
-    `frontend/menuflow.h`'s `g_menuFlow`. gamemodes_001 now uses `g_menuFlow`, `g_saveFlowMaster`
+    `frontend/menuflow.h`'s `g_menuFlow`. gamemodes/saveflow now uses `g_menuFlow`, `g_saveFlowMaster`
     and `NotifyMenuFlow`, the names game/locks.cpp already had.
 
 ## Friction
 
 - An API limit interrupted the session, so most of the large functions were not reached:
-  traffic_003's six, track_001/002, physics_003, score_005/007, gamemodes_003, the 0x22F60
-  set-up, vehiclephysics and ai_018.
+  traffic/trafficvehicle's six, track/neartrafficdebug/002, physics/partdebugdraw, score_005/007, gamemodes_003, the 0x22F60
+  set-up, vehiclephysics and score/boostfx.
 - `harness.py` truncation on jump tables (rule 3) can report false MATCHes.
 - `xbedis.py` reads only 0x1000 bytes, so it silently stops inside big functions.
   `build/agent_w3h/w3dis.py <va> <end>` disassembles a whole range.

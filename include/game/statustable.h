@@ -21,8 +21,8 @@ struct CStatusTable
     CLock m_rec014;                     // +0x014 the global text bank (gameobj, headdu)
     CLock m_rec024;                     // +0x024 the head text bank
     CLock m_rec034;                     // +0x034 Data/PrgData.bin
-    CLock m_rec044;                     // +0x044 audio (soundmgr, audio_002)
-    CLock m_rec054;                     // +0x054 the race camera data (entitymgr, race_003)
+    CLock m_rec044;                     // +0x044 audio (soundmgr, audio/soundmgrshutdown)
+    CLock m_rec054;                     // +0x054 the race camera data (entitymgr, race/playerflow)
     CLock m_rec064;                     // +0x064 CSnapshotBuffer (score, entitymgr)
     CLock m_rec074[9];                  // +0x074 the loading screen's textures; [8] (+0x0F4) its packed table
     CLock m_rec104[6];                  // +0x104 vehicle models by slot, mode 1

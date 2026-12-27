@@ -21,6 +21,6 @@
 // ASM_OPAQUE(): put in a stand-in whose original contains hand asm (tools/standinaudit.py, esc32/esc35).
 // A function with __asm is opaque to LTCG's mod/ref analysis, so callers reload globals after the call;
 // a plain-C stand-in lets LTCG keep them in registers and changes the caller's allocation.
-#define ASM_OPAQUE() __asm { nop }   // braced (a bare __asm eats the rest of the line); must hold a real instruction: an empty __asm {} is NOT opaque (esc35, audio_015 0x1516C0)
+#define ASM_OPAQUE() __asm { nop }   // braced (a bare __asm eats the rest of the line); must hold a real instruction: an empty __asm {} is NOT opaque (esc35, audio/trackaudio 0x1516C0)
 
 #endif

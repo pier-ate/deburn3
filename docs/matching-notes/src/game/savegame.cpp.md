@@ -5,7 +5,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 ## File
 
 The flow owners' state variables read here.
-(q33x: fields of the save flow's states, not globals: gamemodes_001.cpp CSaveFlowObject)
+(q33x: fields of the save flow's states, not globals: saveflow.cpp CSaveFlowObject)
 
 ## 0x00018440 CSaveGame::Load
 

@@ -11,7 +11,7 @@ A literal of the compiler's constant pool that src/ reads by name and that match
 
 ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 
-q31x: their readers take them from memory (core/rdataconst.h, traffic_r378.cpp, C_vt_003B1108.cpp, cameratuning.cpp); nothing defined them, so
+q31x: their readers take them from memory (core/rdataconst.h, wreckparts.cpp, rigidbody.cpp, cameratuning.cpp); nothing defined them, so
 the final link read the original's words.
 
 q3x: 54 loads and no store in compiled code, so its value must stay hidden too (it was a zero stand-in: no number showed its minus).

@@ -82,7 +82,7 @@ int main(int argc, char **argv)
     long samples = argc > 1 ? atol(argv[1]) : 200000;
     const char *only = argc > 2 && strcmp(argv[2], "-") ? argv[2] : 0;
     if (argc > 3 && !strcmp(argv[3], "game")) {
-        // the floating-point environment the game runs in: src/assets/assets_001.cpp sets the x87 precision to 24
+        // the floating-point environment the game runs in: src/assets/main.cpp sets the x87 precision to 24
         // bits and denormal flushing (_controlfp(_PC_24 / _DN_FLUSH): on x86 the latter also sets the SSE DAZ bit),
         // and port/rw/driver/xbox/xbdevice.cpp sets SSE flush-to-zero, as the Xbox driver does
         unsigned cw;

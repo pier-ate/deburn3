@@ -14,7 +14,7 @@ analysis decides which globals stay in registers across a call:
 usage:
   python tools/standinaudit.py                    # both reports, flagged items only
   python tools/standinaudit.py --asm | --esc      # one report
-  python tools/standinaudit.py --tu src/audio/audio_015.cpp   # only harness files of that TU (harness/audio/audio_015.*)
+  python tools/standinaudit.py --tu src/audio/trackaudio.cpp   # only harness files of that TU (harness/audio/trackaudio.*)
   python tools/standinaudit.py --all              # also list OK rows (written globals, asm-expanding stand-ins)
   python tools/standinaudit.py --global 0x3EC414  # access summary for one data VA (reads/writes/address-taken sites)
   python tools/standinaudit.py --rebuild          # recompute the XBE cache (build/standinaudit_cache.json)

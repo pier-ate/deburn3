@@ -1,4 +1,4 @@
-// The boost screen-effect parameters (ai_018.cpp: 0x179C90 fills them from the racer's boost bar and
+// The boost screen-effect parameters (boostfx.cpp: 0x179C90 fills them from the racer's boost bar and
 // the car's motion, 0x179FD0 wraps that and supplies the defaults).
 // The block is consumed by the car renderer's boost blur (callers 0x1A6DA, 0x1AD38, 0x20B8D,
 // 0x20BA1 pass 0x4D6340 / 0x4D63E0).

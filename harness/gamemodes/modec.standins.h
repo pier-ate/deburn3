@@ -1,4 +1,4 @@
-// Shared stand-ins for the group C mode TUs (gamemodes_009/011/013): globals owned by other TUs.
+// Shared stand-ins for the group C mode TUs (gamemodes/onlinecrashtour/011/013): globals owned by other TUs.
 // g_netSession and g_playerFlows hold polymorphic members, so a real definition would need their
 // vtables: they are raw storage under the right symbol (same trick as frontend/online).
 #include "core/conv.h"

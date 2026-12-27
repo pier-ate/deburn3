@@ -1,0 +1,131 @@
+// Harness driver for src/frontend/flow/yesno.cpp.
+#include "frontend/flow.h"
+#include "frontend/screenmgr.h"
+#include "game/raceobj.h"
+#include "common/conv.h"
+
+static void (*volatile g_clob)();
+static volatile int g_sink[8];
+
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+
+CB3Game g_game;
+void *volatile g_flowEscape[] = { &g_game, &g_screenMgr, &g_menuFlow };
+
+// 0x7B730 C_vt_003ABE24::Activate: this on the stack, ret 4.
+bool C_vt_003ABE24::Activate()
+{
+    CONV_STACK_THIS();
+    g_clob();
+    g_sink[0] = (int)this;
+    return true;
+}
+
+// ---- 0x67EB0 (C_vt_003AC11C::OnMessage) callees ----
+#include "frontend/felobby.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/flowscreens.h"
+#include "frontend/feheap.h"
+#include "frontend/femisc.h"
+#include "app/feloader.h"
+#include "core/textbank.h"
+#include "w4a_align.h"
+
+extern "C" char g_widgetMgrStorage[0x8000];
+char g_widgetMgrStorage[0x8000];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+extern "C" char g_feLoaderStorage[0x300];
+char g_feLoaderStorage[0x300];
+#pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
+
+static volatile int g_s7[24];
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
+static volatile float s_movieSeconds;
+extern const float krIntroMovieSeconds = s_movieSeconds;     // q10x: filled at start-up, as in the game (screens/moviescreen.cpp)
+void *volatile g_escape7[] = { &g_textBank, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_screen, &g_feFade.m_19fd, g_feLoaderStorage, &g_fe_4D4244, (void *)&krIntroMovieSeconds,g_widgetMgrStorage };
+
+// 0x63670 CFeFade::Reset: this=EAX.
+void CFeFade::Reset() { g_s7[0] = (int)this; g_clob(); }
+// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI.
+void CB3FrontEnd::Func_154A0()
+{
+    int v = g_s7[21];
+    g_clob();
+    g_s7[1] = (int)this;
+    g_s7[21] = v;
+    g_clob();
+    g_s7[2] = (int)this;
+    g_s7[22] = v;
+}
+void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); }
+// 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
+void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_clob(); g_s7[4] = (int)this; g_s7[5] = mode; g_s7[6] = (int)this; }
+void CB3BackgroundComponent::Update() { g_clob(); g_s7[7] = (int)this; g_s7[8] = (int)this; }
+// 0xD4700: this on the stack, a and b on the stack, c in EDX (ret 0xC).
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+{
+    int a = (int)ab, b = (int)(ab >> 32);
+    CONV_STACK_THIS();
+    CONV_STACK(ab);
+    g_s7[9] = a + b + c + (int)this;
+    g_clob();
+    return true;
+}
+// 0xC3370: this=ECX, flag=AL.
+bool C_vt_003AB518::Func_C3370(bool flag) { g_s7[10] = flag; g_s7[11] <<= (int)this; g_clob(); return true; }
+// 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
+{
+    CONV_STACK(text);
+    g_s7[12] = style;
+    g_s7[13] <<= (int)this;
+    g_clob();
+    g_s7[14] = (int)text;
+    return true;
+}
+// 0xD3AF0: this=EDI.
+bool C_vt_003AB4A0::Refresh()
+{
+    int v = g_s7[23];           // esc77: the later local takes ESI, `this` keeps EDI
+    g_clob();
+    g_s7[15] = (int)this;
+    g_s7[23] = v;
+    g_clob();
+    g_s7[16] = (int)this;
+    g_s7[20] = v;
+    return true;
+}
+// 0x782F0 CMovieScreen::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
+bool CMovieScreen::Play(int movie, int a, bool b)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_s7[17] = movie;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_s7[18] = (int)this + a + b;
+    return true;
+}
+// 0x7B970 OpenClassMenu7B970: screen=EAX.
+struct SClassMenu;
+bool OpenClassMenu7B970(SClassMenu *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
+
+C_vt_003AC104 g_state2B0;
+C_vt_003AC11C g_state290;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
+{
+    CState *s = &g_state2B0;
+    s->OnMessage(msg, 0, b, c);
+    CState *t = &g_state290;
+    t->OnMessage(msg, 0, b, c);
+}

@@ -3,7 +3,7 @@
 game's real caller has none. Prints the driver list with the NONMATCHING count of its TU.
 
 Result of the first pass (r11a/r11b, 2026-10-05): moving the locals out gained nothing in any of 20 drivers, and lost
-matches in two (C_vt_003B1188, math_001), where the aligned locals reproduce the game caller's alignment on purpose.
+matches in two (C_vt_003B1188, math/intersection), where the aligned locals reproduce the game caller's alignment on purpose.
 Use this as a lead for a single function, not as a bulk fix."""
 import glob,re,os
 hits=[]

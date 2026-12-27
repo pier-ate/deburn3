@@ -3,7 +3,7 @@
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "vehicle/carentity.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 
 static void (*volatile g_tFp)();
 static volatile int g_tS[8];

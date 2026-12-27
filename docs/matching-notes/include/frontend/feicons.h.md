@@ -8,10 +8,10 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 `count` corners offset by *origin; declared in cg1/twod.h in the game's order (colour, origin, corners,
 count, uvs) (esc99/esc100; was Draw2DPoly here and HudDrawPoly in hud/hudwidget.h).
 
-0xF9320 (render_007): this=ESI, size=EDI, id=EBX, the rest on the stack (ret 0x14). size stands before id: arguments are set up from
+0xF9320 (render/iconsprite): this=ESI, size=EDI, id=EBX, the rest on the stack (ret 0x14). size stands before id: arguments are set up from
 right to left, and the caller 0xBCBA0 ends id's register before it sets EDI (m42x).
 
-0x1C32C0 (render2d_005; p16_fe, placeholder name): a rectangle that also keeps anchor and
+0x1C32C0 (render2d/sprites; p16_fe, placeholder name): a rectangle that also keeps anchor and
 pivot at +0x20/+0x28 and `data` at +0x30; draw callback 0x1C35B0. this on the stack,
 size=EAX, pivot=ECX, then data, anchor and colour on the stack (ret 0x10).
 Declared (pivot, size) (esc139): register arguments are set up in reverse declaration order

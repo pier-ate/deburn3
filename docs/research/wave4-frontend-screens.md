@@ -13,7 +13,7 @@ Per-function MATCH is harness evidence only.
 | 0x7A030 | 390 | NONMATCHING | 5 | C_vt_003ABE2C::Activate; same register-allocation failure as 0x765E0 |
 | 0x7A1C0 | 738 | NONMATCHING | 8 | C_vt_003ABE2C::Slot1; first 90 lines identical; callee 0xF1160 takes `width` in XMM5 (no stand-in shape reproduces it); exit blocks are scheduled as separate copies |
 | 0x755D0 | 5 | MATCH | 1 | C_vt_003AC0D8::Slot1 |
-| 0x7F9C0 | 5 | MATCH | 1 | C_vt_003AC0E8::Slot1, a tail jump to ResetSaveFlows (0x189C0), emitted in the screens_019 range |
+| 0x7F9C0 | 5 | MATCH | 1 | C_vt_003AC0E8::Slot1, a tail jump to ResetSaveFlows (0x189C0), emitted in the screens/saveprofile range |
 | 0x78D50 | 60 | MATCH | 1 | COption::InitChoice |
 | 0x78D90 | 57 | MATCH | 1 | COption::InitRange |
 | 0x7A4B0 | 49 | MATCH | 2 | COption::InitAction |
@@ -25,7 +25,7 @@ Per-function MATCH is harness evidence only.
 | 0x849D0 | 37 | MATCH | 1 | SongFlagsToChoice |
 | 0x84A00 | 128 | MATCH | 3 | C_vt_003ABED4::SetSongChoice |
 | 0x84DD0 | 80 | NONMATCHING | 3 | ApplySongOptions; count in ESI, different load order |
-| 0x848A0 | 296 | NONMATCHING | 4 | C_vt_003ABED4::Slot1; inlined `SetMode(1)` allocation (same as flow_013 / C_vt_003ABEFC) |
+| 0x848A0 | 296 | NONMATCHING | 4 | C_vt_003ABED4::Slot1; inlined `SetMode(1)` allocation (same as flow/noticechoice / C_vt_003ABEFC) |
 
 Not functions (split corrections): 0x7A440 (middle of C_vt_003ABE2C::Slot1, which spans 0x7A1C0-0x7A4A1), 0x84320
 and 0x84330 (middle of C_vt_003ABED4::Slot0, 0x84260-0x8456F, 784 bytes), 0x86B30 (tail of the function before
@@ -75,15 +75,15 @@ looked at; all remaining unattempted functions, including those 0x400-0x5FF byte
 
 - `include/frontend/feheap.h`: added `CFeWidget::Raw<T>(offset)` (escape hatch; replace by named fields).
 - `include/frontend/widgetmgr.h`: added `C_vt_003AB520::Setup`, `CB3VSelectComponent::{RefreshItem,Items,Selected,Width}`.
-- `include/frontend/C_vt_003AB4C8.h`: added `SetItemOn`. `C_vt_003AB4C0.h`: added `SetHelp`, `CFeHelpText`.
-  `C_vt_003AB480.h`: added `Show` (0xC4AC0). `C_vt_003AB580.h`: added `Setup` (0xCD350).
+- `include/frontend/voptionsselect.h`: added `SetItemOn`. `helpbar.h`: added `SetHelp`, `CFeHelpText`.
+  `eventsummary.h`: added `Show` (0xC4AC0). `totalwins.h`: added `Setup` (0xCD350).
 - `include/game/savegame.h`: declared `ResetSaveFlows()`. New headers `include/audio/musicpreset.h` and
   `include/frontend/menuoption.h`.
 - `screenmgr.h` (owned): CMenuScreen refactor, C_vt_003AC054::Open, C_vt_003AC064::Show, fields for
   C_vt_003ABFDC/FD4/EEC/ED4. The flow state C_vt_003AC124 still calls the free `OpenPauseMenu`; it should call
   `C_vt_003AC054::Open`.
 - `SGameOptions::pad00[0x2C]` are the per-song flag bytes.
-- `tools/progress.py` shows screens_014 as 0/0 because its driver needs the extra `screens_014.string.cpp`.
+- `tools/progress.py` shows screens/twoplayernames as 0/0 because its driver needs the extra `twoplayernames.string.cpp`.
 - Harness: `harness/frontend/screens/screen_standins.h` gained SS_E9DA0, SS_F0EA0, SS_F1160, SS_CD350, SS_C4AC0,
   SS_CA090, SS_FINDVEHICLE, SS_CDDD0, SS_F0CB0, SS_ALIGNED_CALLEE. Per-TU extras: `*.input.cpp`, `*.music.cpp`,
   `*.string.cpp`.
@@ -91,25 +91,25 @@ looked at; all remaining unattempted functions, including those 0x400-0x5FF byte
 ## Proposed `config/symbols.csv` rows
 
 ```
-0x000755D0,C_vt_003AC0D8::Slot1,func,thiscall,matched,src/frontend/screens/C_vt_003AC0D8.cpp,
-0x0007F9C0,C_vt_003AC0E8::Slot1,func,thiscall,matched,src/frontend/screens/screens_019.cpp,tail jump to ResetSaveFlows
-0x00078D50,COption::InitChoice,func,"this=eax 5 stack ret 0x14",matched,src/frontend/screens/C_vt_003AC0F8.cpp,
-0x00078D90,COption::InitRange,func,"this=eax range=ecx textId=esi 2 stack ret 8",matched,src/frontend/screens/C_vt_003AC0F8.cpp,
+0x000755D0,C_vt_003AC0D8::Slot1,func,thiscall,matched,src/frontend/screens/worldmap.cpp,
+0x0007F9C0,C_vt_003AC0E8::Slot1,func,thiscall,matched,src/frontend/screens/saveprofile.cpp,tail jump to ResetSaveFlows
+0x00078D50,COption::InitChoice,func,"this=eax 5 stack ret 0x14",matched,src/frontend/screens/tracksetup.cpp,
+0x00078D90,COption::InitRange,func,"this=eax range=ecx textId=esi 2 stack ret 8",matched,src/frontend/screens/tracksetup.cpp,
 0x0007A4B0,COption::InitAction,func,"this=eax 3 stack ret 0xC",matched,src/frontend/screens/screens_013.cpp,
-0x00079FF0,CMenuScreen::Reset,func,"this=edx",matched,src/frontend/screens/C_vt_003AC0F8.cpp,
-0x00082F10,C_vt_003ABFD4::Slot1,func,thiscall,matched,src/frontend/screens/C_vt_003ABFD4.cpp,
-0x00086D80,C_vt_003ABEEC::Slot1,func,thiscall,matched,src/frontend/screens/C_vt_003ABEEC.cpp,
-0x0007AC20,C_vt_003ABFDC::HideKeyboard,func,"this=eax",matched,src/frontend/screens/screens_014.cpp,
-0x0007AB90,C_vt_003ABFDC::StoreName,func,"this=esi",guess,src/frontend/screens/screens_014.cpp,NONMATCHING
-0x000849D0,SongFlagsToChoice,func,"flags=eax",matched,src/frontend/screens/C_vt_003ABED4.cpp,
-0x00084A00,C_vt_003ABED4::SetSongChoice,func,"this=ebx song=edx choice=stack ret 4",matched,src/frontend/screens/C_vt_003ABED4.cpp,
-0x00084DD0,ApplySongOptions,func,,guess,src/frontend/screens/C_vt_003ABED4.cpp,NONMATCHING
-0x000848A0,C_vt_003ABED4::Slot1,func,thiscall,guess,src/frontend/screens/C_vt_003ABED4.cpp,NONMATCHING SetMode inline
+0x00079FF0,CMenuScreen::Reset,func,"this=edx",matched,src/frontend/screens/tracksetup.cpp,
+0x00082F10,C_vt_003ABFD4::Slot1,func,thiscall,matched,src/frontend/screens/soundoptions.cpp,
+0x00086D80,C_vt_003ABEEC::Slot1,func,thiscall,matched,src/frontend/screens/pausemenu.cpp,
+0x0007AC20,C_vt_003ABFDC::HideKeyboard,func,"this=eax",matched,src/frontend/screens/twoplayernames.cpp,
+0x0007AB90,C_vt_003ABFDC::StoreName,func,"this=esi",guess,src/frontend/screens/twoplayernames.cpp,NONMATCHING
+0x000849D0,SongFlagsToChoice,func,"flags=eax",matched,src/frontend/screens/soundtrack.cpp,
+0x00084A00,C_vt_003ABED4::SetSongChoice,func,"this=ebx song=edx choice=stack ret 4",matched,src/frontend/screens/soundtrack.cpp,
+0x00084DD0,ApplySongOptions,func,,guess,src/frontend/screens/soundtrack.cpp,NONMATCHING
+0x000848A0,C_vt_003ABED4::Slot1,func,thiscall,guess,src/frontend/screens/soundtrack.cpp,NONMATCHING SetMode inline
 0x000F0CB0,CB3VOptionsSelectComponent::SetItemOn,func,"this=edx item=ecx on=stack ret 4",likely,,
 0x000F1160,CB3VSelectComponent::RefreshItem,func,"this+index=stack selected=cl width=xmm5 ret 8",likely,,
 0x00084260,C_vt_003ABED4::Slot0,func,thiscall,likely,,784 bytes; 0x84320 and 0x84330 are inside it
 0x0007A1C0,C_vt_003ABE2C::Slot1,func,thiscall,guess,src/frontend/screens/C_vt_003ABE2C.cpp,NONMATCHING; spans to 0x7A4A1
-0x0007A030,C_vt_003ABE2C::Activate,func,"this=eax",guess,src/frontend/screens/screens_012.cpp,NONMATCHING
-0x00070B40,C_vt_003AC064::Show,func,"this=eax index=esi",guess,src/frontend/screens/screens_001.cpp,NONMATCHING
-0x000722C0,C_vt_003AC054::Open,func,"this=ecx b=stack canRestart=al ret 4",guess,src/frontend/screens/screens_002.cpp,NONMATCHING
+0x0007A030,C_vt_003ABE2C::Activate,func,"this=eax",guess,src/frontend/screens/twoplayermodeselect.cpp,NONMATCHING
+0x00070B40,C_vt_003AC064::Show,func,"this=eax index=esi",guess,src/frontend/screens/titledpage.cpp,NONMATCHING
+0x000722C0,C_vt_003AC054::Open,func,"this=ecx b=stack canRestart=al ret 4",guess,src/frontend/screens/raceintro.cpp,NONMATCHING
 ```

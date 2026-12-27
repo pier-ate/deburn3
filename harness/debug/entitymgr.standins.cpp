@@ -10,7 +10,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "render/lightvolume.h"
-#include "cg1/math_001.h"
+#include "cg1/intersection.h"
 
 static void (*volatile g_fp)();
 extern volatile int g_sink;
@@ -28,7 +28,7 @@ typedef void (CRaceClock::*PFN_Update)();
 PIN_METHOD(CRaceClock, Update, PFN_Update);
 bool CWorldStream::Follow() { g_sink = m_curA; g_fp(); return g_sink != 0; }
 // CMeshRenderer::RenderList (0x19B1B0, list=EDI): the real body.
-#include "../../src/world/world_005.cpp"
+#include "../../src/world/meshrenderer.cpp"
 // 0x19D7F0: copy of the matched body in src/world/worldstream.cpp
 bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 {
@@ -44,7 +44,7 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink = (int)this; g_sink = reason; g_fp(); }
 bool CB3Game::IsShowingReplay() { g_sink = (int)this; g_fp(); return g_sink != 0; }
 // CgsIDToString, CIdList::IsEnabled/Find: the real bodies
-#include "../../src/cg1/valuedb/valuedb_001.cpp"
+#include "../../src/cg1/valuedb/cgsid.cpp"
 #include "../../src/assets/vehiclelist.cpp"
 
 // ---- light-volume / debug-draw callees ----
@@ -115,7 +115,7 @@ void *volatile harness_escape_tuning[] = { &g_tuningBank };
 extern unsigned char g_texturedFlag;
 extern int g_blendMode;
 void *g_rwBoundTexture;
-// Stand-ins for physics_003: the RW Xbox state caches, the real ResetAlphaBlend (render/shadow.cpp)
+// Stand-ins for physics/partdebugdraw: the RW Xbox state caches, the real ResetAlphaBlend (render/shadow.cpp)
 // and the render module's immediate-mode helpers (0x43920, 0x43BF0, 0x43DF0, 0x43EF0).
 #include "../render/rw.standins.cpp"
 #include "../../src/render/shadow.cpp"
@@ -134,7 +134,7 @@ CTexture *CTexDict::Find(const char *name) { g_p3Sink = (void *)name; g_p3Fp(); 
 // 0x43DF0 DrawDebugTriStrip / 0x43EF0 DrawDebugLines (matrix in EAX, vertices and count on the
 // stack, caller-pop): the real ones, from shadow.cpp above (g1: they had other names there).
 
-// 0x128D40 (physics_002): this=ECX, part=EAX, out on the stack, ret 4.
+// 0x128D40 (physics/partdamage): this=ECX, part=EAX, out on the stack, ret 4.
 static volatile int g_p3Int;
 struct CP3Touch { void Touch(); };
 void CP3Touch::Touch() { g_p3Sink = this; g_p3Fp(); }

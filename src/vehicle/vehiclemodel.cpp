@@ -34,7 +34,7 @@
 #include "vehicle/vtcar.h"
 #include "render/water.h"
 #include "core/matrix.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "game/raceobj.h"
 #include "world/worldenv.h"
 #include <stddef.h>
@@ -43,7 +43,7 @@
 #include "app/feloadtask.h"
 #include "app/racetask.h"
 #include "cg1/audioengine.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // Placement new without the null check (the original constructs straight into the caller's result slot).
 inline void *operator new(size_t, void *p, int) throw() { return p; }
@@ -246,7 +246,7 @@ struct CModelView
     bool          m_27d8;               // +0x27D8
     bool          m_27d9;               // +0x27D9
 };
-extern void Func_17A8B0(CModelFx *fx);  // 0x17A8B0 (fx_001.cpp)
+extern void Func_17A8B0(CModelFx *fx);  // 0x17A8B0 (crashrecorder.cpp)
 
 // FUNCTION: 0x0018c470
 // Set-up when the car's model is loaded: the AI car's (0x1706A0), then the player's own state and effects.
@@ -272,7 +272,7 @@ bool CB3PlayerCar::Slot0()
 
 // ---- C_vt_003B11C8 ----
 
-// 0x10A960 (src/vehicle/C_vt_003B1108.cpp): re-seeds the car's force accumulators.
+// 0x10A960 (src/vehicle/rigidbody.cpp): re-seeds the car's force accumulators.
 extern void Func_10A960(CPlayerCar *car);
 // hud/racestate.h's CCarMgr (that header cannot be included here: it has a CPlayerCar of its own), with GetPlayerCar
 // (0x1A8F0). The two cars are 0x4AD0 apart; the CPlayerCar known here is shorter, so the distance is written out. Both
@@ -360,7 +360,7 @@ struct CModelSlot1
     char            pad19BE[0x27D0 - 0x19BE];
     int             m_27d0;             // +0x27D0
 };
-extern void Func_17AF50(char *fx);                          // 0x17AF50 (fx_001.cpp)
+extern void Func_17AF50(char *fx);                          // 0x17AF50 (crashrecorder.cpp)
 extern void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint);   // 0x18C940
 
 // Must be a helper, not written in Slot1: it would change functions Slot1 calls (0x172BC0, 0x172D20).
@@ -554,7 +554,7 @@ static __forceinline void PlaceAtFreeNode(CB3PlayerCar *self) { Func_18E3E0(self
 // FUNCTION: 0x0018c940
 // The respawn placement after a crash. Walks the racer's road position to the end of the chain of linked segments in the
 // travel direction, then searches (wrapping on a looped track) from there for the first free node and puts the car there.
-// The same code as CB3AICar::Func_1709F0 (0x1709F0, ai/C_vt_003B1204.cpp); keep the two alike.
+// The same code as CB3AICar::Func_1709F0 (0x1709F0, ai/b3aicar.cpp); keep the two alike.
 void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
 {
 #define P ((CRoadPos *)self)

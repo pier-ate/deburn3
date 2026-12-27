@@ -1,5 +1,5 @@
 // The race snapshot of an online game: a header and the packed state of every racer, exchanged by the consoles
-// (g_snapshot at 0x0064B288; src/vehicle/vehicle_014.cpp).
+// (g_snapshot at 0x0064B288; src/vehicle/netsnapshot.cpp).
 #ifndef VEHICLE_NETSNAPSHOT_H
 #define VEHICLE_NETSNAPSHOT_H
 

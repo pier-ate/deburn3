@@ -1,4 +1,4 @@
-// Best times and scores kept in the career progress block (g_progress 0x44D680; src/profile/profile_002.cpp).
+// Best times and scores kept in the career progress block (g_progress 0x44D680; src/profile/records.cpp).
 #ifndef PROFILE_RECORDS_H
 #define PROFILE_RECORDS_H
 

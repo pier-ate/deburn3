@@ -2,10 +2,10 @@
 
 usage: python tools/dlldis.py <harness build dir | TU substring> <symbol-substring> [count]
 
-The build dir is build/harness/<case>/ (holds case.dll + case.map); a bare TU substring such as `flow_004`
+The build dir is build/harness/<case>/ (holds case.dll + case.map); a bare TU substring such as `flow/crasheventtitle`
 picks the first build/harness/src__* directory containing it. Prints up to three matching symbols, `count`
 instructions each (default 60). Use it to read a stand-in's real convention: a stand-in that has no `// 0x`
-address in the harness is in neither standinaudit.py's table nor harness.py's `conv` lines (flow_004's
+address in the harness is in neither standinaudit.py's table nor harness.py's `conv` lines (flow/crasheventtitle's
 Func_1E3D0 stand-in came out flag=AL, region=ECX, record on the stack against its comment).
 """
 import os

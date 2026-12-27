@@ -13,4 +13,4 @@ this form where the game's caller is NEED through SetPromptTexts (OnlineShowBack
 
 The session's callbacks for that request: second names of Func_FD710 and NotifyLobbyEvent (0xFD710, 0xFD720; netsession.cpp, which
 ties them together with a linker alias). b4x: with the real names here the whole-program link closes a call cycle through
-xblserver.cpp / C_vt_003ABE7C.cpp and 29 session functions lose their register parameters (NetPlayerAddSlot 0x1B7160).
+xblserver.cpp / joingame.cpp and 29 session functions lose their register parameters (NetPlayerAddSlot 0x1B7160).

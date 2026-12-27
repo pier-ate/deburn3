@@ -52,10 +52,10 @@ def test_locate_and_pick():
 
 def test_objects():
     with tempfile.TemporaryDirectory() as d:
-        for n in ('render__render_007.obj', 'render__render_010.obj', 'app__feloadtask.obj', 'ai__x.obj',
+        for n in ('render__streaks.obj', 'render__meshinstances.obj', 'app__feloadtask.obj', 'ai__x.obj',
                   'render__notes.txt'):
             open(os.path.join(d, n), 'w').close()
-        assert subscan.objects(d, ['render', 'app'], 'render/render_010') == ['app/feloadtask', 'render/render_007']
+        assert subscan.objects(d, ['render', 'app'], 'render/meshinstances') == ['app/feloadtask', 'render/streaks']
 
 
 if __name__ == '__main__':

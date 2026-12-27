@@ -4,7 +4,7 @@ usage: python tools/aliasscan.py [--class same-type|different-type|member-of-con
                                  [--out build/reports/aliasscan.tsv] [-v]
 
 Two `extern` names for one game address are two objects in the whole-program link (ltcgfull, and a final build):
-audio_014's g_vehSnd* = g_slotStep* (0x3EC31C-24) cost two full-link matches (esc644). This lists every address
+audio/trafficaudio's g_vehSnd* = g_slotStep* (0x3EC31C-24) cost two full-link matches (esc644). This lists every address
 (.rdata to .bss) that src/ + include/ declare under 2+ names, with each declaration (file:line, type), the TUs that
 compile two of the names together (the src .cpp, its quoted-include closure and its harness/<dir>/<tu>.*.cpp files),
 and a class:
@@ -158,7 +158,7 @@ def tu_files(rel):
 
 def tu_tokens():
     """{src tu: identifiers the TU's own files (tu_files) use outside extern lines}. Shared headers are left out:
-    `together` means two names are used by one TU's code, as audio_014's were."""
+    `together` means two names are used by one TU's code, as audio/trafficaudio's were."""
     out = {}
     for f in datadefs._real(glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)):
         rel = os.path.relpath(f, ROOT).replace(os.sep, "/")

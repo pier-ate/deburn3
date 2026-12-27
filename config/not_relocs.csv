@@ -1,2 +1,2 @@
 site,value,evidence
-0x00022F73,0x003C3E00,"size argument of XPhysicalAlloc (0x1CFF0A) in 0x22F60; the calls behind it pass 0x1A37000 and 0x20C00 there (src/gamemodes/C_vt_003AAE48.cpp, MATCH). The value is also the address of xboxDeviceSetTable (RenderWare Audio)"
+0x00022F73,0x003C3E00,"size argument of XPhysicalAlloc (0x1CFF0A) in 0x22F60; the calls behind it pass 0x1A37000 and 0x20C00 there (src/gamemodes/gamemode.cpp, MATCH). The value is also the address of xboxDeviceSetTable (RenderWare Audio)"

@@ -41,7 +41,7 @@ const float krScoreValue04 = 0.4f;
 #include "app/racetask.h"
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 const float krScoreZero             = 0.0f;
@@ -601,7 +601,7 @@ void ScoreGateCheckB(CRaceProgress *s)
 }
 
 void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record);   // 0x197430 (below)
-void FxBeginResult(const CRaceResult *result, void *effect);                        // 0x17ABB0 (fx_001.cpp)
+void FxBeginResult(const CRaceResult *result, void *effect);                        // 0x17ABB0 (crashrecorder.cpp)
 
 struct CResultRecord
 {
@@ -1171,7 +1171,7 @@ void ScoreShuntAward(CRaceProgress *p)
 }
 #pragma inline_depth()
 
-// The per-racer award tracker at racer+0x13D8: the last hit on this racer. Credit (0x1994D0, score_004.cpp) reads it for the
+// The per-racer award tracker at racer+0x13D8: the last hit on this racer. Credit (0x1994D0, combo.cpp) reads it for the
 // takedown kind.
 struct CAwardTracker
 {
@@ -1359,7 +1359,7 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
 #include "core/vec4.h"
 #include "fx/fxtypes.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 
 extern float g_takedownWindow;                  // 0x003F7400 (1.0)
 extern float g_comboBoostRate;                  // 0x003F75CC (15.0)
@@ -2338,7 +2338,7 @@ bool CB3Score::Prepare(int slot)
 
 struct CB3HUDManager;
 extern CB3HUDManager  g_hudManager;                                     // 0x0054F900
-void __stdcall HudSetAllStates(CB3HUDManager *hud);              // 0x00053620 (hud_009.cpp)
+void __stdcall HudSetAllStates(CB3HUDManager *hud);              // 0x00053620 (hudmanager.cpp)
 #define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 #define g_racerSlots73A1A8 IN_OBJECT(g_world, 0x12b7a8, char (*)[])  // 0x0073A1A8 racer pointers
 #define g_scoreRacerCount73A19C IN_OBJECT(g_world, 0x12b79c, int *)  // 0x0073A19C (g_raceState+0x18)
@@ -3657,7 +3657,7 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
     }
 }
 
-// ---- The data of the takedown award (CAwardTracker::Credit 0x1994D0, score_004.cpp) ----
+// ---- The data of the takedown award (CAwardTracker::Credit 0x1994D0, combo.cpp) ----
 #include "camera/tracktables.h"         // FindTrackIndex 0x158640, GetTrackRegion 0x1586A0
 #include "traffic/trafficcar.h"         // g_trafficDrivers 0x625FB0
 #include "world/trafficnet.h"           // g_trafficWorld 0x6137E0

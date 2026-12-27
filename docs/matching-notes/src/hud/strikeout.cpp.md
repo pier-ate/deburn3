@@ -71,7 +71,7 @@ h.x as the left factor (m10h)
 ## 0x00055400 StrikeScoreDraw
 
 FUNCTION: 0x00055400 ?StrikeScoreDraw@@YAXPAUCHudSprite@@PAX@Z
-esc676 (14 -> MATCH). Harness: the real render2d_006.cpp Draw2DRects / Flush2D / Set2DMode (strikeout.r2d6.cpp)
+esc676 (14 -> MATCH). Harness: the real batch2d.cpp Draw2DRects / Flush2D / Set2DMode (strikeout.r2d6.cpp)
 14 -> 7. `tex` declared after col.w (29 against the old stand-ins) 7 -> 1. Third ring `off.x = 0.0f - off.x`
 instead of `off.x = nx` 1 -> 0: a copy from a named local is copy-propagated (the later `0.0f - off.x` read nx's
 home [esp+0x18]); the repeated expression is CSE'd for the store only and the later read stays on off.x

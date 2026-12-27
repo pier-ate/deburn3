@@ -18,7 +18,7 @@
 #include "game/raceobj.h"               // g_race.trackList
 #include "cg1/cgsid.h"
 #include <string.h>
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // The path of the track's bloom settings file. The two must stay in front of the code.
 const char *g_cfgPathPrefix = "../export/ValueDB/TrackBloom/"; // 0x003F762C

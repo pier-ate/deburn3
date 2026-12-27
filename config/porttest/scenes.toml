@@ -321,7 +321,7 @@ frames 150
 """
 
 # Eliminator: racer 0's lap (progress +0x14, 0x73B2B4) held at -5, so the player is the field's unique last when the
-# first lap ends and the mode eliminates it (C_vt_003A9D50::V26 0x24E30, src/gamemodes/gamemodes_007.cpp)
+# first lap ends and the mode eliminates it (C_vt_003A9D50::V26 0x24E30, src/gamemodes/crashmode.cpp)
 eliminated = """
 pin 0x73B2B4 0xFFFFFFFB
 """

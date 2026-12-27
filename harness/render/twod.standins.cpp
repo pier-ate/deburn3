@@ -1,5 +1,5 @@
-// Stand-ins for the cg1 2D library (render2d_006, 0x1C57C0-0x1C8690), shared by render drivers.
-// Copied from harness/render/render_026.drv.cpp: shaped so LTCG gives Draw2DRects the game's
+// Stand-ins for the cg1 2D library (render2d/batch2d, 0x1C57C0-0x1C8690), shared by render drivers.
+// Copied from harness/render/hudbar.drv.cpp: shaped so LTCG gives Draw2DRects the game's
 // convention (corners in EAX, colour in ECX passed straight on to PackColour, the rest pushed).
 #include "cg1/twod.h"
 
@@ -19,7 +19,7 @@ void *g_keep2dSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: st
 
 // The real Flush2D calls RenderWare (cdecl), so it clobbers EAX/ECX/EDX: call through a pointer.
 void (*g_2dFlushHook)();
-// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 
 struct C2DVertex { float x, y, z; unsigned colour; float u, v; };
 C2DVertex g_2dVerts[256];               // 0x00752F78
@@ -36,9 +36,9 @@ unsigned PackColour(const C2DColour *c)                 // 0x1C6920 (colour in E
     return (((((a << 8) | r) << 8) | g) << 8) | b;
 }
 
-// esc676: Set2DPrimitive = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Set2DPrimitive = the real batch2d.cpp body (r2d6 case file).
 
 // esc100: the game's declaration order (colour=ECX via PackColour, origin, corners=EAX, count, uvs).
-// esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).
 
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]

@@ -1,4 +1,4 @@
-// The road graph the AI drives by (src/ai/ai_016.cpp). A road segment (CRoadSeg) lives in a table at 0x0060EA2C,
+// The road graph the AI drives by (src/ai/aiplanner.cpp). A road segment (CRoadSeg) lives in a table at 0x0060EA2C,
 // inside the world object 0x60EA00; each points at a track, an array of nodes that name the nodes that follow them.
 #ifndef AI_AIROAD_H
 #define AI_AIROAD_H
@@ -24,7 +24,7 @@ struct CRoadTrack
     unsigned short m_count;             // +0x0C
     bool           m_loops;             // +0x0E
 
-    // 0x173C60 (ai_016; this=EDI, from=ECX, count=EDX): true if none of the `count` nodes from
+    // 0x173C60 (ai/aiplanner; this=EDI, from=ECX, count=EDX): true if none of the `count` nodes from
     // `from` (wrapping on a looped track) is of kind 5.
     bool ClearAhead(unsigned short from, unsigned short count);
     bool GetSplineIndices(unsigned short node, int *out);   // 0x178D20 (six node numbers; false when the track has < 6 nodes)
@@ -63,7 +63,7 @@ struct CRoadSeg
     CRoadSeg *FollowLink(unsigned short *node, int link);        // 0x1750C0 (this=ECX, node and link on the stack; ret 8)
     float     LateralOffset(CVec4 *pos, unsigned short node);       // 0x174AF0 (this=EAX, pos and node on the stack; ret 8; result XMM0)
     int       LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to);  // 0x178310 (this=ECX, from=EDX; pl, to on the stack; ret 8)
-    // 0x174050 (ai_016): node=ECX, this=EDX, ctx on the stack (ret 4); mask of the lane edges the position ctx
+    // 0x174050 (ai/aiplanner): node=ECX, this=EDX, ctx on the stack (ret 4); mask of the lane edges the position ctx
     // is beyond. Must stay a member without a calling convention: the callers set up node before this.
     unsigned  KeyNodeFlags(unsigned short node, CKeyCtx *ctx);
     // 0x18E2F0 (vehiclemodel): node=ECX, this=EDX, self/flag/outSeg/outNode on the stack (ret 0x10); the
@@ -74,20 +74,20 @@ struct CRoadSeg
 };
 #define g_roadSegs IN_OBJECT(g_world, 0x2c, CRoadSeg (*)[])  // 0x0060EA2C
 
-// 0x174FE0 (ai_016): link=EAX, seg=ECX, node=EDI; returns the segment reached (0 = none).
+// 0x174FE0 (ai/aiplanner): link=EAX, seg=ECX, node=EDI; returns the segment reached (0 = none).
 CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link);
 
-// 0x174BE0 (ai_016): seg, a, b all on the stack (ret 0xC); result XMM0.
+// 0x174BE0 (ai/aiplanner): seg, a, b all on the stack (ret 0xC); result XMM0.
 float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b);
 
-// 0x173C40 (ai_016): slot in AL, count in EDX, start on the stack (cdecl).
+// 0x173C40 (ai/aiplanner): slot in AL, count in EDX, start on the stack (cdecl).
 bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short start);
-// 0x175190 (ai_016): five stack args, ret 0x14.
+// 0x175190 (ai/aiplanner): five stack args, ret 0x14.
 void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode);
-void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode, bool fwd);   // 0x1752A0 (ai_016; seg=EAX, node=DX, the rest on the stack, ret 0x10)
+void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode, bool fwd);   // 0x1752A0 (ai/aiplanner; seg=EAX, node=DX, the rest on the stack, ret 0x10)
 
 #include "core/vec4init.h"
-extern CVec4F g_vecUp;                  // 0x0040A8C0 (0, 1, 0, 0) defined in vehicle/vehicle_r370.cpp
+extern CVec4F g_vecUp;                  // 0x0040A8C0 (0, 1, 0, 0) defined in vehicle/contactimpulse.cpp
 
 // Four floats copied as plain dwords (no 16-byte alignment).
 struct CVec4Raw { float x, y, z, w; };
@@ -129,38 +129,38 @@ struct CAILaneView
     unsigned SideFlags(CVec4 *pos, unsigned short node, float thr);   // 0x173E40 (this=EAX, three stack args; ret 0xC)
     bool Right0(unsigned short i, CVec4 *out);  // 0x174610 (this=ECX, i=EAX, out on the stack; ret 4)
     bool Right1(unsigned short i, CVec4 *out);  // 0x174680 (same shape, the b halves)
-    // 0x178B80 (ai_016): this=ECX, node=EAX, at=EDX, two stack args (ret 8). Must stay a member.
+    // 0x178B80 (ai/aiplanner): this=ECX, node=EAX, at=EDX, two stack args (ret 8). Must stay a member.
     void After(unsigned short node, CVec4 *at, int unk, CVec4 *out);
 };
-// 0x178AD0 (ai_016): node=EDI, out=ESI, three stack args (ret 0xC): a value forwarded to 0x178B80,
+// 0x178AD0 (ai/aiplanner): node=EDI, out=ESI, three stack args (ret 0xC): a value forwarded to 0x178B80,
 // the lane view and the fraction t; the point t of the way along the link, stored in *out.
 void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t);
-// 0x1744F0 / 0x174580 (ai_016): i=EAX, v=ESI, out=EDI, caller-pop; true when the link has distinct ends.
+// 0x1744F0 / 0x174580 (ai/aiplanner): i=EAX, v=ESI, out=EDI, caller-pop; true when the link has distinct ends.
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);     // must keep this parameter order for its caller 0x15F0A0
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 
-// 0x1785C0 (ai_016): slot=AL, three stack args (ret 0xC).
+// 0x1785C0 (ai/aiplanner): slot=AL, three stack args (ret 0xC).
 int __stdcall RoadLaneCheck(CAIPlanner *a, unsigned char slot, unsigned short from, unsigned short to);
 
-// 0x174F70 (ai_016): seg=ESI, node=EDI, delta=DL; caller-pop; returns the segment reached.
+// 0x174F70 (ai/aiplanner): seg=ESI, node=EDI, delta=DL; caller-pop; returns the segment reached.
 CRoadSeg *RoadAdvanceNode(unsigned short *node, signed char delta, CRoadSeg *seg);
 
-// 0x178830 (ai_016): p=EAX, v=ECX; clears the path state, returns true.
+// 0x178830 (ai/aiplanner): p=EAX, v=ECX; clears the path state, returns true.
 bool CAIPathReset(CAIPathState *p, int v);
 
 
-// 0x1756E0 (ai_016): seg=EDX, idx and ctx on the stack (ret 8), ECX unused; walks the road to the node nearest ctx.
+// 0x1756E0 (ai/aiplanner): seg=EDX, idx and ctx on the stack (ret 8), ECX unused; walks the road to the node nearest ctx.
 struct CKeyCtx;
 CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx);
 
 
-// 0x173CB0 (ai_016, CB3AILane::FindClosestDriveableAILaneSegment): four stack args (cdecl). Finds the road
+// 0x173CB0 (ai/aiplanner, CB3AILane::FindClosestDriveableAILaneSegment): four stack args (cdecl). Finds the road
 // segment/node whose lane centre is nearest `pos`: *outSeg = segment (0 = none), *outNode, *outFlag = 0.
 // `side` (in the PS2 version's signature too) is never read, so it is not passed, but the caller 0x176290 needs it declared.
 void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNode, unsigned char *outFlag, const CVec4 *pos,
                                        signed char side);
 
-// 0x178630 (ai_016): four stack args (ret 0x10); true when each of `count` nodes from `node` of `seg` reaches `target`
+// 0x178630 (ai/aiplanner): four stack args (ret 0x10); true when each of `count` nodes from `node` of `seg` reaches `target`
 // by walking link 0, else link 1, along clear lanes.
 bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short node, unsigned short count);
 

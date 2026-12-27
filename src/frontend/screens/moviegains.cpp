@@ -36,7 +36,7 @@ inline float UnplacedConstants189(float r) { return r * krPopupWidth; }
 #include "audio/musicplayerdata.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
-#include "frontend/C_vt_003AB4C0.h"
+#include "frontend/helpbar.h"
 #include "camera/cartables.h"
 #include "core/valuedb.h"
 #include "core/textbank.h"
@@ -116,7 +116,7 @@ static __forceinline void SetMusicMode(int mode)
 }
 
 // The car-unlock screen (this = C_vt_003ABFF4 at g_screenMgr+0x37D0 = 0x55CB60): Show is not a vtable slot.
-// FlowStepA (flow_003.cpp) declares the same one-method view.
+// FlowStepA (flow/awards.cpp) declares the same one-method view.
 struct CCarUnlockScreen
 {
     bool Show(CgsID car, int colour, int kind);

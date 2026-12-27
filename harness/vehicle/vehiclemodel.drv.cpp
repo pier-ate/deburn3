@@ -19,7 +19,7 @@
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "gamemodes/modec.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 
@@ -33,7 +33,7 @@ extern const int g_vehicleCategory[0x43];
 const int g_vehicleCategory[0x43] = { 1, 2, 3, 4, 5, 6 };   // 0x0039FEA8
 
 extern const CgsID g_trafficIds[NUM_TRAFFIC_IDS];
-// 0x158A60 (camera_005), cdecl.
+// 0x158A60 (camera/cartables), cdecl.
 int FindCarIndex(CgsID id)
 {
     for (int i = 0; i < NUM_CARS; i++) {

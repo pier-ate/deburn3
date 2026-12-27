@@ -32,7 +32,7 @@ Harness flags `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. Per-function MATCH is harnes
 | 0xC1530 | 256 | NONMATCHING | 2 | vptr load scheduling |
 | 0xC2DF0, 0xC2ED0, 0xC3260, 0xC32A0 | | NONMATCHING | 1 | C_vt_003AB4B8 first pass, conventions/inlining differ |
 
-Totals: 16 matched / 28 attempted in 5 TUs (widgets_001, C_vt_003AB578, C_vt_003AB5C8, C_vt_003AB488, carstats, C_vt_003AB4B8 partial).
+Totals: 16 matched / 28 attempted in 5 TUs (widgets/gradientbar, C_vt_003AB578, C_vt_003AB5C8, C_vt_003AB488, carstats, C_vt_003AB4B8 partial).
 Not started: widgets_004/005/009(0xED6C0)/011/010/007/002, C_vt_003AB518/588/5B8/5D0/4C8/5A0/558/530/538/4D0/500, C_vt_003AC1B0, and the large functions listed above.
 
 ## Rules found
@@ -46,19 +46,19 @@ Not started: widgets_004/005/009(0xED6C0)/011/010/007/002, C_vt_003AB518/588/5B8
 ## Merge items
 - include/core/vec4.h: added CVec4::operator-= (0xBFB10).
 - include/frontend/feheap.h: CFeWidget::Register(int layers=5), CFeTexDict::FreeInline.
-- C_vt_003AB5D8.h CFeSprite: split pad, added `float time` at +0x28.
+- scrollbar.h CFeSprite: split pad, added `float time` at +0x28.
 - New headers: febar.h, felobby.h, C_vt_003AB578/5C8/488/4E8/4B8.h (widgetmgr.h now includes them; opaque classes removed).
 - harness/frontend/widgets/widget_standins.h: FE_REAL_FREEROOT option (inline FeFreeRootSprite + node view).
 
 ## Proposed symbols.csv rows
-0x000B52A0,CFeBarSprite::Setup,func,"this=esi edge=stack mid=edi ret 0x14",matched,src/frontend/widgets/widgets_001.cpp,
-0x000BEB10,CFeLobby::SlotIndex,func,"this=ecx slot=eax",matched,src/frontend/widgets/C_vt_003AB578.cpp,
-0x000BEB80,C_vt_003AB578::Init,func,"this=eax",matched,src/frontend/widgets/C_vt_003AB578.cpp,
-0x000BF4C0,C_vt_003AB578::RefreshTargets,func,"this=edx",matched,src/frontend/widgets/C_vt_003AB578.cpp,
-0x000BF5F0,C_vt_003AB578::Update,func,"this=ecx dt=stack ret 4",matched,src/frontend/widgets/C_vt_003AB578.cpp,
-0x000BF7F0,C_vt_003AB578::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB578.cpp,
-0x000D3860,C_vt_003AB5C8::FreeSprites,func,"this=ebx",matched,src/frontend/widgets/C_vt_003AB5C8.cpp,
-0x000D3A80,C_vt_003AB5C8::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5C8.cpp,
+0x000B52A0,CFeBarSprite::Setup,func,"this=esi edge=stack mid=edi ret 0x14",matched,src/frontend/widgets/gradientbar.cpp,
+0x000BEB10,CFeLobby::SlotIndex,func,"this=ecx slot=eax",matched,src/frontend/widgets/carstatbars.cpp,
+0x000BEB80,C_vt_003AB578::Init,func,"this=eax",matched,src/frontend/widgets/carstatbars.cpp,
+0x000BF4C0,C_vt_003AB578::RefreshTargets,func,"this=edx",matched,src/frontend/widgets/carstatbars.cpp,
+0x000BF5F0,C_vt_003AB578::Update,func,"this=ecx dt=stack ret 4",matched,src/frontend/widgets/carstatbars.cpp,
+0x000BF7F0,C_vt_003AB578::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/carstatbars.cpp,
+0x000D3860,C_vt_003AB5C8::FreeSprites,func,"this=ebx",matched,src/frontend/widgets/medalprogress.cpp,
+0x000D3A80,C_vt_003AB5C8::Release,func,thiscall,matched,src/frontend/widgets/medalprogress.cpp,
 0x000BFAE0,AtanDeg,func,"x=stack ret xmm0",matched,src/frontend/widgets/carstats.cpp,
 0x000BFB10,CVec4::operator-=,func,"this=ecx o=stack ret=eax ret 4",matched,src/frontend/widgets/carstats.cpp,
 0x000BFC40,CB3CarViewComponent::Init,func,"this=esi",matched,src/frontend/widgets/carstats.cpp,

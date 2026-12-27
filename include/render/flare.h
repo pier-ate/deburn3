@@ -1,4 +1,4 @@
-// The lens flare of the sun (src/render/render_006.cpp): its vertices, textures and set-up.
+// The lens flare of the sun (src/render/lensflare.cpp): its vertices, textures and set-up.
 #ifndef RENDER_FLARE_H
 #define RENDER_FLARE_H
 
@@ -38,7 +38,7 @@ extern CTexture    *g_flareSunTex;      // 0x0045D184 ("envmapsun")
 extern int          g_flareQueryIdx;    // 0x0045D174
 extern int          g_flareFrame;       // 0x0045D18C
 
-// 0x32930: in-place inverse of an affine CMatrix (this in EAX; render_006).
+// 0x32930: in-place inverse of an affine CMatrix (this in EAX; render/lensflare).
 struct CMatrix;
 void MatrixInverse(CMatrix *m);
 // 0x32C40: dst[i] = m[0] * src[i].x + m[1] * src[i].y + m[2] * src[i].z for i < n (cdecl; dst may be src).

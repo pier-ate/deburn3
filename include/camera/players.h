@@ -4,7 +4,7 @@
 #define CAMERA_PLAYERS_H
 
 #include "core/matrix.h"
-#include "camera/C_vt_003A93D0.h"       // CCamOut
+#include "camera/camerarig.h"           // CCamOut
 
 class C_vt_003A9514
 {

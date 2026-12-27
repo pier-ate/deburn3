@@ -7,21 +7,21 @@ Results of wave 2's `W2E_gameplay` assignment. Flags: `/O2 /Ob1 /G6 /GF /Gy /arc
 
 | TU | Matched | What it is |
 |---|---|---|
-| `physics/physics_004` | 0/1 | `CVehicleTuning::SetDefaults` (0x132950). NONMATCHING: store scheduling only (see below) |
+| `physics/vehicletuning` | 0/1 | `CVehicleTuning::SetDefaults` (0x132950). NONMATCHING: store scheduling only (see below) |
 | `physics/physics_005` | 1/1 | `CVehicleStats::Unregister` (0x134DA0), 9 ValueDB unregistrations |
 | `physics/vehiclephysics` | 1/4 | `CVehicleTuning::Unregister` (0x133EC0, 64 unregistrations). Not started: Register 0x132D10, copy-to-car 0x134710, `CVehicleStats::Register` 0x134AC0 |
-| `ai/ai_002` | 0/1 | `CAIBehaviour::Start` (0x169490). NONMATCHING: XMM0/XMM2 swapped, everything else identical |
-| `ai/ai_017` | 1/1 | `CAIPlanner::Reset` (0x179760) |
-| `ai/C_vt_003A9D4C` | 1/1 | per-player flow state `OnMessage` (0x1682A0), a virtual I01 state |
-| `ai/ai_015` | 2/2 | `CarGapAhead` (0x1717B0), `CAIDriver::IsCarFlag1550` (0x171880) |
-| `ai/ai_018` | 1/4 | `CBoostBar::GetFlame` (0x179F30). Not started: 0x1797F0 (boost effect update), 0x179C90/0x179FD0 (boost blur params; 4-register conventions) |
+| `ai/aibehaviourstart` | 0/1 | `CAIBehaviour::Start` (0x169490). NONMATCHING: XMM0/XMM2 swapped, everything else identical |
+| `ai/aiplannerreset` | 1/1 | `CAIPlanner::Reset` (0x179760) |
+| `race/waitcamerastate` | 1/1 | per-player flow state `OnMessage` (0x1682A0), a virtual I01 state |
+| `ai/aigaps` | 2/2 | `CarGapAhead` (0x1717B0), `CAIDriver::IsCarFlag1550` (0x171880) |
+| `score/boostfx` | 1/4 | `CBoostBar::GetFlame` (0x179F30). Not started: 0x1797F0 (boost effect update), 0x179C90/0x179FD0 (boost blur params; 4-register conventions) |
 | `ai/aituning` | 0/1 | not started: 0x16AFD0, 5 KB of defaults plus 73 `RegisterFloat` calls (needs the RegisterFloat stand-in, below) |
 | `traffic/traffic_004` | 1/4 | `CB3TrafficVehicle::TryLink` (0x1A8E80). Not started: 0x1A8C90, 0x1A8EE0, 0x1A9040 |
 | `traffic/traffic_005` | 0/3 | not started (0x1A9170 gap scan, 0x1A9360, 0x1A9600) |
-| `race/race_002` | 2/2 | `CPlayerFlowPart::Reset` (0x166EB0), `CPlacement::GetMatrix` (0x166EE0) |
+| `race/placement` | 2/2 | `CPlayerFlowPart::Reset` (0x166EB0), `CPlacement::GetMatrix` (0x166EE0) |
 | `score/score_002` | 1/1 | `CBoostBar::TryStart` (0x17A5B0) |
 | `score/score_001` | 1/1 | `CBoostBar::Add` (0x17A530) |
-| `score/score_008` | 1/1 | `CrossedGate` (0x19A9E0) |
+| `score/scoregate` | 1/1 | `CrossedGate` (0x19A9E0) |
 
 No rows were "not a TU" or "header-inline copies". But see the split corrections below.
 
@@ -42,8 +42,8 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
   - six 0x1D0 records at 0x478A50, with every registered field named from its ValueDB key;
   - `CVehicleStats` (0xB0, the array at 0x479560) is the cfg/id/springs prefix;
   - the nine mass and suspension values appear twice, at +0x88 and +0xB8, with identical defaults (`CVehicleSprings`).
-- **`UnpackQuat`** (0x117520): a 32-bit packed unit quaternion (18-bit sphere index, 10-bit w, 4 sign bits). The harness reconstruction is in `harness/race/race_002.unpackquat.cpp`.
-- **`SegmentHitsSphere`** (0x1B0500, cg1 math): returns 0, 1 or 2. Its stand-in is in `harness/score/score_008.sphere.cpp`.
+- **`UnpackQuat`** (0x117520): a 32-bit packed unit quaternion (18-bit sphere index, 10-bit w, 4 sign bits). The harness reconstruction is in `harness/race/placement.unpackquat.cpp`.
+- **`SegmentHitsSphere`** (0x1B0500, cg1 math): returns 0, 1 or 2. Its stand-in is in `harness/score/scoregate.sphere.cpp`.
 
 ## New rules (for ltcg-matching.md)
 
@@ -53,11 +53,11 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
    - Stand-in globals in drivers must be pinned (`T *volatile pin = &g;`) to reproduce this: 0x166EB0 (`g_race2E21E`), 0x179760 (`g_worldTime`), 0x169490.
    - The reverse also happens: `g_aiTuning` (0x47A140) must **not** be pinned.
 2. **`QuatToMatrix` is a member function.** `q.ToMatrix()` (this = q in EDX, slot in EAX) makes callers set up `lea eax,[slot]` before `lea edx,[q]`; the free function gives the reverse order.
-   - This fixes 0x166EE0 here and probably app_001's 0x13E50 NONMATCHING.
+   - This fixes 0x166EE0 here and probably app/mathcopies's 0x13E50 NONMATCHING.
    - Copy the result with `CQuat q; q = UnpackQuat(..)` (assignment, not copy construction): the original has the redundant `movaps` copy.
 3. **A virtual call on a global array element is devirtualised** unless it goes through a base reference: `static_cast<CStateMachine &>(g_flows[i]).Notify(0,0)` (0x17A5B0). A pointer local *doesn't* reproduce it; it moves the `lea`.
 4. **`if (g.p && (m = g.p->q) != 0) m->V()`** (assignment inside the condition) gave `mov eax,[ecx]; call [eax+N]`. Two separate tests gave `mov eax,ecx; mov edx,[eax]` (0x17A530).
-5. **The 64-bit global `g_aiEventId` (0x47A138) is stored high half first** (0x169490 and ai_005). A plain `__int64` assignment stores the low half first; two 32-bit stores, high first, reproduce it.
+5. **The 64-bit global `g_aiEventId` (0x47A138) is stored high half first** (0x169490 and ai/aiarbitrator). A plain `__int64` assignment stores the low half first; two 32-bit stores, high first, reproduce it.
 6. **`!(x < k)` vs `x >= k`:** the NaN-aware form picks `comiss k,x; ja else` (0x1717B0).
 7. **Stand-in parameter order can decide register choice** when two pointer parameters are both used at entry. For `SegmentHitsSphere` the segment had to be declared first to get sphere=EAX, segment=ECX.
 8. **Store scheduling of constant-initialiser functions:** VC groups stores that use the same constant (one load, several stores), so the asm store order isn't the source order (0x132950). Field order came closest.
@@ -67,20 +67,20 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
 ```
 0x0017A530,CBoostBar::Add,func,"this=esi amount=stack ret 4",matched,score_001,
 0x0017A5B0,CBoostBar::TryStart,func,"this=esi car=eax ret=al",matched,score_002,
-0x00179F30,CBoostBar::GetFlame,func,"this=ecx out=eax strong=stack ret 4",matched,ai_018,
-0x0019A9E0,CrossedGate,func,"ref=eax seg=ecx ret=al",matched,score_008,
-0x001B0500,SegmentHitsSphere,func,"sphere=eax seg=ecx ret=eax",guess,cg1/math_001,"0 miss/1 cross/2 inside"
-0x00166EB0,CPlayerFlowPart::Reset,func,"this=ecx",matched,race_002,
-0x00166EE0,CPlacement::GetMatrix,func,"this=eax slot=stack ret 4",matched,race_002,
+0x00179F30,CBoostBar::GetFlame,func,"this=ecx out=eax strong=stack ret 4",matched,score/boostfx,
+0x0019A9E0,CrossedGate,func,"ref=eax seg=ecx ret=al",matched,score/scoregate,
+0x001B0500,SegmentHitsSphere,func,"sphere=eax seg=ecx ret=eax",guess,cg1/intersection,"0 miss/1 cross/2 inside"
+0x00166EB0,CPlayerFlowPart::Reset,func,"this=ecx",matched,race/placement,
+0x00166EE0,CPlacement::GetMatrix,func,"this=eax slot=stack ret 4",matched,race/placement,
 0x00117520,UnpackQuat,func,"slot=eax packed=edi",likely,vehicle/playercarrumble,
-0x00013D10,CQuat::ToMatrix,func,"this=edx slot=eax",likely,app_001,"was QuatToMatrix"
+0x00013D10,CQuat::ToMatrix,func,"this=edx slot=eax",likely,app/mathcopies,"was QuatToMatrix"
 0x001682A0,C_vt_003A9D4C::OnMessage,func,thiscall,matched,C_vt_003A9D4C,
-0x001717B0,CarGapAhead,func,"a=eax b=ecx ret=xmm0",matched,ai_015,
-0x00171880,CAIDriver::IsCarFlag1550,func,"this=eax ret=al",matched,ai_015,
-0x00179760,CAIPlanner::Reset,func,"this=eax",matched,ai_017,
-0x00176090,CAIPlanner::ResetLanes,func,"this=eax (preserved)",likely,ai_016,
-0x00169490,CAIBehaviour::Start,func,"this=ecx owner=eax ret=al",guess,ai_002,"near match"
-0x00132950,CVehicleTuning::SetDefaults,func,"this=eax",guess,physics_004,"scheduling differs"
+0x001717B0,CarGapAhead,func,"a=eax b=ecx ret=xmm0",matched,ai/aigaps,
+0x00171880,CAIDriver::IsCarFlag1550,func,"this=eax ret=al",matched,ai/aigaps,
+0x00179760,CAIPlanner::Reset,func,"this=eax",matched,ai/aiplannerreset,
+0x00176090,CAIPlanner::ResetLanes,func,"this=eax (preserved)",likely,ai/aiplanner,
+0x00169490,CAIBehaviour::Start,func,"this=ecx owner=eax ret=al",guess,ai/aibehaviourstart,"near match"
+0x00132950,CVehicleTuning::SetDefaults,func,"this=eax",guess,physics/vehicletuning,"scheduling differs"
 0x00133EC0,CVehicleTuning::Unregister,func,"this=eax",matched,vehiclephysics,
 0x00132D10,CVehicleTuning::Register,func,"this=eax car=ebx",likely,vehiclephysics,
 0x00134AC0,CVehicleStats::Register,func,"this=eax id=stack",likely,vehiclephysics,
@@ -93,26 +93,26 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
 0x003F72E4,g_boostBarSizes,data,,likely,boostbar,"float[4]"
 0x003F72F4,g_boostEarningMult,data,,likely,boostbar,"float[4]"
 0x003F7304,g_boostRate,data,,likely,boostbar,"float[4]"
-0x00415CC0,s_flameColour,data,,likely,ai_018,"2 x CVec4"
+0x00415CC0,s_flameColour,data,,likely,score/boostfx,"2 x CVec4"
 0x004CFB20,g_playerFlows,data,,likely,race,"2 x 0xC50 (g_game+0x28980)"
 0x0047A140,g_aiTuning,data,,likely,aituning,
-0x0047A138,g_aiEventId,data,,likely,ai_002,
-0x00478A50,g_vehicleTuning,data,,likely,physics_004,"6 x 0x1D0"
+0x0047A138,g_aiEventId,data,,likely,ai/aibehaviourstart,
+0x00478A50,g_vehicleTuning,data,,likely,physics/vehicletuning,"6 x 0x1D0"
 0x00479560,g_vehicleStats,data,,likely,physics_005,"0xB0 stride"
 0x004A1E94,g_valueDB,data,,likely,valuedb,
 ```
 
 ## Split corrections
 
-- **`ai_018` (0x1797F0-0x17A0F0) is boost-bar code, not AI.** All four functions work on `CBoostBar` or the boost blur, and it sits directly before `boostbar.cpp` (0x17A0F0). It is probably one file with `boostbar`, `score_001` and `score_002` (0x17A530/0x17A5B0, also `CBoostBar` methods).
-- **`physics_004`** (`SetDefaults`) and **`physics_005`** (`CVehicleStats::Unregister`) are adjacent to `vehiclephysics` on both sides, and every function works on the same records. They are probably one vehicle-physics-tuning file.
-- **`race_002`** holds methods of two unrelated types (`CPlayerFlowPart`, `CPlacement`), so the boundary is suspect.
+- **`score/boostfx` (0x1797F0-0x17A0F0) is boost-bar code, not AI.** All four functions work on `CBoostBar` or the boost blur, and it sits directly before `boostbar.cpp` (0x17A0F0). It is probably one file with `boostbar`, `score_001` and `score_002` (0x17A530/0x17A5B0, also `CBoostBar` methods).
+- **`physics/vehicletuning`** (`SetDefaults`) and **`physics_005`** (`CVehicleStats::Unregister`) are adjacent to `vehiclephysics` on both sides, and every function works on the same records. They are probably one vehicle-physics-tuning file.
+- **`race/placement`** holds methods of two unrelated types (`CPlayerFlowPart`, `CPlacement`), so the boundary is suspect.
 
 ## Merge items (headers I couldn't edit)
 
 - `include/game/raceobj.h`:
   - add `CPlayerFlow players[2]` at +0x28980 (from `include/race/playerflow.h`);
-  - add a `bool` at +0x2E21E (0x4D53BE, `g_race2E21E` in race_002).
+  - add a `bool` at +0x2E21E (0x4D53BE, `g_race2E21E` in race/placement).
 - `include/game/racers.h`, `CRaceProgress` (racer+0x10D0):
   - `float time` at +0x0C (racer+0x10DC);
   - `CBoostBar boostBar` at +0xCC (racer+0x119C);

@@ -9,7 +9,7 @@
 #include "vehicle/vehiclesim.h"
 #include "render/radialblur.h"
 #include "render/graphicsmgr.h"
-#include "cg1/math_001.h"
+#include "cg1/intersection.h"
 #include "core/vec4.h"
 
 static void (*volatile g_fpC)();

@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 #include "core/matrix.h"
-#include "camera/C_vt_003A93D0.h"       // CCamOut
+#include "camera/camerarig.h"           // CCamOut
 
 // A camera parameter block (a cut / countdown shot parameter set).
 struct CShotParams

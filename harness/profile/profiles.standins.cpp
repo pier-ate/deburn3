@@ -1,7 +1,7 @@
 // Stand-ins for profiles.cpp's callees in other TUs (shared with game_006).
-#include "../game/game_002.game_006_standins.cpp"
+#include "../input/menuinput.game_006_standins.cpp"
 
-// 0x17C50 CInput::UpdateRumble (src/game/game_002.cpp has the real one)
+// 0x17C50 CInput::UpdateRumble (src/input/menuinput.cpp has the real one)
 bool CInput::UpdateRumble(char player)
 {
     return RumbleSink(player, this) != 0;

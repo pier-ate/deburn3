@@ -15,7 +15,7 @@ This resolves "unexplained" item 5 of wave3-frontend-2. A callee that holds an 8
    `online_standins.h` does this for Func_CDDD0, SetPromptTexts, Func_CCC90 and COnlPinned::Touch;
 2. the callee needs at least two distinct caller functions in the case, each with an aligned frame (`ONL_ALIGNED_FRAME();`);
 3. `HarnessEntry` itself also needs an aligned local (`ONL_ALIGNED_FRAME();`) and must call the helpers non-tail.
-Working driver: `harness/frontend/online/C_vt_003ABE34.drv.cpp`. Caveats: aligned mode moves `this` to the stack for functions HarnessEntry calls
+Working driver: `harness/frontend/online/signin.drv.cpp`. Caveats: aligned mode moves `this` to the stack for functions HarnessEntry calls
 directly (use a second exported entry); in ABE04 it makes the real WStrFormat stand-in tail-called and regresses 0x97FF0, so ABE04 stays out of
 it; address-taken callbacks and virtual Slot0s did not respond; put the aligned local after the stand-in's first parameter use.
 
@@ -38,7 +38,7 @@ it; address-taken callbacks and virtual Slot0s did not respond; put the aligned 
 - Tools: `tools/harness.py` `func_insns` no longer lets a conditional tail `jmp` out of the function extend the window; `tools/variants.py`
   temp files now carry the PID (parallel-safe).
 
-## Slice: password, online_002, online_005, ABE04, ABE14, ABE34, ABE54, ABE84
+## Slice: password, online_002, online/rankresults, ABE04, ABE14, ABE34, ABE54, ABE84
 
 | va | size | status | attempts | note |
 |---|---|---|---|---|
@@ -54,10 +54,10 @@ it; address-taken callbacks and virtual Slot0s did not respond; put the aligned 
 | 0xB4520 | 105 | MATCH | 6 | ABE34 OnlineShowBackPrompt (alignment recipe) |
 | 0xB2FA0 | 15 | not a function | 0 | tail of 0xB2E50 |
 
-Not started (all under 0x600 bytes): online_002 0x98E80; online_005 0xADFE0; ABE04 0x977D0, 0x97B40; ABE14 all 12 (0xAF7B0-0xB03B0); ABE34 0xB3020,
+Not started (all under 0x600 bytes): online_002 0x98E80; online/rankresults 0xADFE0; ABE04 0x977D0, 0x97B40; ABE14 all 12 (0xAF7B0-0xB03B0); ABE34 0xB3020,
 0xB31D0, 0xB3340, 0xB3460, 0xB34F0, 0xB36E0, 0xB3840, 0xB3A80, 0xB3C40, 0xB3E70, 0xB4100, 0xB4350, 0xB44D0, 0xB4590; ABE54 0x98050, 0x98370, 0x983E0,
 0x984A0, 0x98680, 0x988D0, 0x989F0, 0x98BC0, 0x98D20; ABE84 0xB2520, 0xB2820, 0xB2860, 0xB2B90, 0xB2E50. 0x977D0 (ABE04 Activate) was fully analysed:
-(persona=EAX, mode on the stack) ret 8, layout in screens_C_vt_003ABE04.h; its text-box block (g_fe_571DA0 params, g_feTexDict.Alloc, 0x1C2790,
+(persona=EAX, mode on the stack) ret 8, layout in reportplayer.h; its text-box block (g_fe_571DA0 params, g_feTexDict.Alloc, 0x1C2790,
 CFeSpriteSetup::SetupPanelEx) recurs in several Activates.
 
 ## Slice: xblserver, AC094, ABF94, ABF9C (summary; the worker could not write its file)
@@ -102,14 +102,14 @@ ABE7C 0x9D580, 0x9CB60; eatos 0x8DCA0, 0x8E0C0, 0x8F580. Under the limit but not
 ```
 0x00099130,COnlineScreen3ABE8C::ShowLobbyError,func,"this=eax code=stack ret 4",matched,src/frontend/online/password.cpp,
 0x000991F0,COnlineScreen3ABE8C::Slot0,func,"this=ecx",likely,src/frontend/online/password.cpp,NONMATCHING CUtf8Text temp order
-0x00097AF0,COnlineScreen3ABE04::Slot0,func,"this=ecx",likely,src/frontend/online/C_vt_003ABE04.cpp,NONMATCHING and esp frame
-0x00097E30,COnlineScreen3ABE04::PollDone,func,"this=stack ret 4",likely,src/frontend/online/C_vt_003ABE04.cpp,NONMATCHING regalloc
-0x00097EE0,COnlineScreen3ABE04::PollPrompt,func,"this=esi",likely,src/frontend/online/C_vt_003ABE04.cpp,NONMATCHING
-0x00097FF0,OnlineFormatPair,func,"a=eax dst fmt b=stack",matched,src/frontend/online/C_vt_003ABE04.cpp,
-0x00098B70,COnlineScreen3ABE54::ClearResult,func,"this=eax",matched,src/frontend/online/C_vt_003ABE54.cpp,
-0x00098B90,COnlineScreen3ABE54::PollConfirm,func,"this=stack ret 4",matched,src/frontend/online/C_vt_003ABE54.cpp,
-0x000B2FB0,OnlineMessageGroup,func,"kind=eax",matched,src/frontend/online/C_vt_003ABE34.cpp,
-0x000B4520,OnlineShowBackPrompt,func,"no args",matched,src/frontend/online/C_vt_003ABE34.cpp,
+0x00097AF0,COnlineScreen3ABE04::Slot0,func,"this=ecx",likely,src/frontend/online/reportplayer.cpp,NONMATCHING and esp frame
+0x00097E30,COnlineScreen3ABE04::PollDone,func,"this=stack ret 4",likely,src/frontend/online/reportplayer.cpp,NONMATCHING regalloc
+0x00097EE0,COnlineScreen3ABE04::PollPrompt,func,"this=esi",likely,src/frontend/online/reportplayer.cpp,NONMATCHING
+0x00097FF0,OnlineFormatPair,func,"a=eax dst fmt b=stack",matched,src/frontend/online/reportplayer.cpp,
+0x00098B70,COnlineScreen3ABE54::ClearResult,func,"this=eax",matched,src/frontend/online/creategame.cpp,
+0x00098B90,COnlineScreen3ABE54::PollConfirm,func,"this=stack ret 4",matched,src/frontend/online/creategame.cpp,
+0x000B2FB0,OnlineMessageGroup,func,"kind=eax",matched,src/frontend/online/signin.cpp,
+0x000B4520,OnlineShowBackPrompt,func,"no args",matched,src/frontend/online/signin.cpp,
 0x001BAD70,CLobbyClient::Join,func,"this=ecx request=stack ret 4",likely,,lobby vtable slot 12 called directly
 0x001B7E40,CNetSession::FindFreeSlot,func,"this=ecx",likely,,
 0x001C2790,CFeSpriteDef::SetupTextBox,func,"this=esi xmm6 7 stack ret 0x1C",likely,,2D library text box
@@ -146,7 +146,7 @@ ABE7C 0x9D580, 0x9CB60; eatos 0x8DCA0, 0x8E0C0, 0x8F580. Under the limit but not
 
 Counts: 13 MATCH of 21 attempted (assigned 69).
 
-Not started (not-attempted): ECC 0x995F0 0x99B90 0x99E20 0x9A0D0 0x9A3A0 0x9A580 0x9A8D0 0x9AC40 0x9ADB0 0x9AFE0 0x9BBA0 0x9BF20 (0x9B530 deferred, 1636 bytes); ABF84 0x96BA0 0x96FE0 0x97520; AC0B8 all (0xAB320, 0xAB520, 0xAB620, 0xAB750); AC0F0 0xAB850 0xAB9C0 0xABB90 0xABD70-done, 0xABE10 0xAC170 0xAC440 0xAC760 0xAC9A0 0xADD60 (0xACB90 deferred, 4549 bytes); online_004 0xA6EE0 0xA7410 0xA76D0 0xA7A00 0xA80F0 0xA8330 0xA84A0 0xA86D0 0xA8BA0 0xA8F80 0xA9120. Reason: time; most depend on big inlined widget code (0xA8330 inlines the text box open), RNG/track-list inlines (0x9AC40/0x9ADB0, cf. NONMATCHING PickRandomUnlocked), or Slot-state logic needing many stand-ins.
+Not started (not-attempted): ECC 0x995F0 0x99B90 0x99E20 0x9A0D0 0x9A3A0 0x9A580 0x9A8D0 0x9AC40 0x9ADB0 0x9AFE0 0x9BBA0 0x9BF20 (0x9B530 deferred, 1636 bytes); ABF84 0x96BA0 0x96FE0 0x97520; AC0B8 all (0xAB320, 0xAB520, 0xAB620, 0xAB750); AC0F0 0xAB850 0xAB9C0 0xABB90 0xABD70-done, 0xABE10 0xAC170 0xAC440 0xAC760 0xAC9A0 0xADD60 (0xACB90 deferred, 4549 bytes); online/lobbyroom 0xA6EE0 0xA7410 0xA76D0 0xA7A00 0xA80F0 0xA8330 0xA84A0 0xA86D0 0xA8BA0 0xA8F80 0xA9120. Reason: time; most depend on big inlined widget code (0xA8330 inlines the text box open), RNG/track-list inlines (0x9AC40/0x9ADB0, cf. NONMATCHING PickRandomUnlocked), or Slot-state logic needing many stand-ins.
 
 ### New rules
 - Harness tool bug fixed (tools/harness.py func_insns): a conditional tail `jmp` out of the function extended the compared window to 4096 bytes, so 0xA8B80 and 0xA8D70 could not match. Jumps whose target is at/after the next function start no longer extend `reach`.
@@ -160,26 +160,26 @@ Not started (not-attempted): ECC 0x995F0 0x99B90 0x99E20 0x9A0D0 0x9A3A0 0x9A580
 0xA7A40 not a start (part of 0xA7A00); 0xADE60 not a start (inside 0xADD60, which ends at 0xADED2).
 
 ### Merge items
-- screenmgr.h: C_vt_003ABDF4 -> COnlineScreen3ABDF4 (screens_online_004.h), C_vt_003ABE8C -> COnlineScreen3ABE8C, C_vt_003ABECC/ABF84/AC0F0 likewise (screens_<tu>.h in include/frontend/online/).
-- widgetmgr.h: added CB3TableComponent::Func_ECA20 (0xECA20, this+4 pointers, ret 0x14) and Func_ED6C0 (0xED6C0, this on stack); needs a field accessor for C_vt_003AB5A0 +0x94 (PromptState(), screens_C_vt_003AC0F0.h) and C_vt_003AB590 +0x14 (g_fe_554954).
+- screenmgr.h: C_vt_003ABDF4 -> COnlineScreen3ABDF4 (online/lobbyroom.h), C_vt_003ABE8C -> COnlineScreen3ABE8C, C_vt_003ABECC/ABF84/AC0F0 likewise (screens_<tu>.h in include/frontend/online/).
+- widgetmgr.h: added CB3TableComponent::Func_ECA20 (0xECA20, this+4 pointers, ret 0x14) and Func_ED6C0 (0xED6C0, this on stack); needs a field accessor for C_vt_003AB5A0 +0x94 (PromptState(), playerlist.h) and C_vt_003AB590 +0x14 (g_fe_554954).
 - tools/harness.py: tail-jmp reach fix (above).
 - netsession_min.h: CNetSession::ErrorTextId (earlier, 0xFE7D0).
 
 ### Proposed symbols.csv rows
-0x000A7130,COnlineScreen3ABDF4::Slot0,func,"this=ecx",likely,src/frontend/online/online_004.cpp,NONMATCHING
-0x000A7FF0,COnlineScreen3ABDF4::ResetMenu,func,"this=edi",likely,src/frontend/online/online_004.cpp,NONMATCHING
-0x000A8B80,CloseMenuWidget,func,"",matched,src/frontend/online/online_004.cpp,inline copy
-0x000A8D70,CloseEntryWidgets,func,"",matched,src/frontend/online/online_004.cpp,
-0x000A8DD0,OnlineMenuRowCallback,func,"cdecl 9 args",matched,src/frontend/online/online_004.cpp,
-0x000A8E40,OnlineMenuNameCallback,func,"cdecl 9 args",matched,src/frontend/online/online_004.cpp,
-0x00099510,COnlineScreen3ABECC::BuildOptionList,func,"this=eax",matched,src/frontend/online/C_vt_003ABECC.cpp,
-0x00096B60,CompareOnlineRows,func,"cdecl",likely,src/frontend/online/C_vt_003ABF84.cpp,NONMATCHING
-0x000ADF90,COnlineScreen3AC0F0::AddItem,func,"this=eax textId=esi ret 8",matched,src/frontend/online/C_vt_003AC0F0.cpp,
-0x000ABD70,COnlineScreen3AC0F0::CloseWidgets,func,"this=eax",matched,src/frontend/online/C_vt_003AC0F0.cpp,
+0x000A7130,COnlineScreen3ABDF4::Slot0,func,"this=ecx",likely,src/frontend/online/lobbyroom.cpp,NONMATCHING
+0x000A7FF0,COnlineScreen3ABDF4::ResetMenu,func,"this=edi",likely,src/frontend/online/lobbyroom.cpp,NONMATCHING
+0x000A8B80,CloseMenuWidget,func,"",matched,src/frontend/online/lobbyroom.cpp,inline copy
+0x000A8D70,CloseEntryWidgets,func,"",matched,src/frontend/online/lobbyroom.cpp,
+0x000A8DD0,OnlineMenuRowCallback,func,"cdecl 9 args",matched,src/frontend/online/lobbyroom.cpp,
+0x000A8E40,OnlineMenuNameCallback,func,"cdecl 9 args",matched,src/frontend/online/lobbyroom.cpp,
+0x00099510,COnlineScreen3ABECC::BuildOptionList,func,"this=eax",matched,src/frontend/online/gameoptions.cpp,
+0x00096B60,CompareOnlineRows,func,"cdecl",likely,src/frontend/online/crashboard.cpp,NONMATCHING
+0x000ADF90,COnlineScreen3AC0F0::AddItem,func,"this=eax textId=esi ret 8",matched,src/frontend/online/playerlist.cpp,
+0x000ABD70,COnlineScreen3AC0F0::CloseWidgets,func,"this=eax",matched,src/frontend/online/playerlist.cpp,
 
 ## Worker report report_abfa4_abf34.md
 
-## Slice: C_vt_003ABFA4.cpp, C_vt_003ABF34.cpp (fork of W4C_frontend_online)
+## Slice: online/newsandterms.cpp, lobbypage.cpp (fork of W4C_frontend_online)
 
 | va | size | status | attempts | note |
 |---|---|---|---|---|
@@ -227,34 +227,34 @@ None found.
 ### Merge items
 - include/cg1/lobbyclient.h (added): GetConfigUrl 0x1BA710, GetPlayerPing 0x1BB530, GetGameInfo 0x1BC710, ProtoHttpCreate 0x219020, ProtoHttpGet 0x219570.
 - include/net/netsession_min.h (added): FindPlayerSlot 0x1B8650, ErrorTextId 0xFE7D0, CNetPlayer::Name4B8().
-- include/frontend/C_vt_003AB498.h: Setup 0xD0150; C_vt_003AB540.h: Func_C1ED0; C_vt_003AB5A8.h: Func_CED80; widgetmgr.h: CB3VSelectComponent::Func_F1DB0.
-- include/frontend/online/screens_C_vt_003ABFA4.h, screens_C_vt_003ABF34.h (new). Screens' class names: COnlineScreen3ABFA4 / 3ABF34; screenmgr.h opaque classes should become typedefs.
-- Panel state byte (g_widgetMgr+0xF04) is read via FePromptState() in screens_C_vt_003ABF34.h; belongs in C_vt_003AB5A0.
+- include/frontend/scrolltext.h: Setup 0xD0150; chatdisplay.h: Func_C1ED0; onscreenkeyboard.h: Func_CED80; widgetmgr.h: CB3VSelectComponent::Func_F1DB0.
+- include/frontend/online/newsandterms.h, lobbypage.h (new). Screens' class names: COnlineScreen3ABFA4 / 3ABF34; screenmgr.h opaque classes should become typedefs.
+- Panel state byte (g_widgetMgr+0xF04) is read via FePromptState() in lobbypage.h; belongs in C_vt_003AB5A0.
 - Placeholders needing owners: g_fe_4A1D4C (0x4A1D4C), g_fe_5A3759 (0x5A3759), g_fe_463B00, g_fe_463C65, g_fe_4D4B34.
 - ABFA4 TU-local statics (0x4057B0 box pos/size/pivot; 0x56EE18 scroll anchor; 0x56EE24 = 368.0; 0x56EE44 = box height).
 
 ### Proposed symbols.csv rows
-0x000A6DF0,COnlineScreen3ABFA4::Slot1,func,thiscall,matched,src/frontend/online/C_vt_003ABFA4.cpp,
-0x000A6E50,StartTextDownload,func,"no args",matched,src/frontend/online/C_vt_003ABFA4.cpp,
-0x000A66A0,COnlineScreen3ABFA4::Activate,func,"this=stack ret 4",likely,src/frontend/online/C_vt_003ABFA4.cpp,NONMATCHING and esp frame
-0x000A1AB0,CB3OnlineLobbyPage::Slot1,func,thiscall,matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A48D0,CB3OnlineLobbyPage::FindEntry,func,"this=edx id=esi",matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A4880,CB3OnlineLobbyPage::AddEntry,func,"this=eax text=esi ret 8",matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A29C0,CB3OnlineLobbyPage::SetRowCallbacks,func,"row=eax this=ecx",matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A28F0,CB3OnlineLobbyPage::SetRowStyle,func,"row=eax this=ecx flags=bl",matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A2A20,CB3OnlineLobbyPage::SetRowIcon,func,"row=eax this=edx ret 0xC",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
-0x000A3420,CB3OnlineLobbyPage::ScrollBack,func,"this=ecx",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
-0x000A2FC0,CB3OnlineLobbyPage::ClosePopup,func,"this=eax",matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A3000,CB3OnlineLobbyPage::ShowDetail,func,"this=eax",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
-0x000A1220,CB3OnlineLobbyPage::ConfirmPrompt,func,"this=esi",matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x0009F9C0,CB3OnlineLobbyPage::PollPrompt,func,"this=stack ret 4",matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A3B30,CB3OnlineLobbyPage::GetCarClass,func,"id=stack ret 8",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
-0x0009F790,OnPlayerName,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,lobby callback
-0x0009FA30,OnPlayerListEvent,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,lobby callback
-0x000A4800,OnlineAveragePing,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A41B0,OnlineConfirmPressed,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A3AA0,OnlineLoadGameInfo,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A19B0,OnlineCheckLobbyReady,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A6DF0,COnlineScreen3ABFA4::Slot1,func,thiscall,matched,src/frontend/online/newsandterms.cpp,
+0x000A6E50,StartTextDownload,func,"no args",matched,src/frontend/online/newsandterms.cpp,
+0x000A66A0,COnlineScreen3ABFA4::Activate,func,"this=stack ret 4",likely,src/frontend/online/newsandterms.cpp,NONMATCHING and esp frame
+0x000A1AB0,CB3OnlineLobbyPage::Slot1,func,thiscall,matched,src/frontend/online/lobbypage.cpp,
+0x000A48D0,CB3OnlineLobbyPage::FindEntry,func,"this=edx id=esi",matched,src/frontend/online/lobbypage.cpp,
+0x000A4880,CB3OnlineLobbyPage::AddEntry,func,"this=eax text=esi ret 8",matched,src/frontend/online/lobbypage.cpp,
+0x000A29C0,CB3OnlineLobbyPage::SetRowCallbacks,func,"row=eax this=ecx",matched,src/frontend/online/lobbypage.cpp,
+0x000A28F0,CB3OnlineLobbyPage::SetRowStyle,func,"row=eax this=ecx flags=bl",matched,src/frontend/online/lobbypage.cpp,
+0x000A2A20,CB3OnlineLobbyPage::SetRowIcon,func,"row=eax this=edx ret 0xC",likely,src/frontend/online/lobbypage.cpp,NONMATCHING
+0x000A3420,CB3OnlineLobbyPage::ScrollBack,func,"this=ecx",likely,src/frontend/online/lobbypage.cpp,NONMATCHING
+0x000A2FC0,CB3OnlineLobbyPage::ClosePopup,func,"this=eax",matched,src/frontend/online/lobbypage.cpp,
+0x000A3000,CB3OnlineLobbyPage::ShowDetail,func,"this=eax",likely,src/frontend/online/lobbypage.cpp,NONMATCHING
+0x000A1220,CB3OnlineLobbyPage::ConfirmPrompt,func,"this=esi",matched,src/frontend/online/lobbypage.cpp,
+0x0009F9C0,CB3OnlineLobbyPage::PollPrompt,func,"this=stack ret 4",matched,src/frontend/online/lobbypage.cpp,
+0x000A3B30,CB3OnlineLobbyPage::GetCarClass,func,"id=stack ret 8",likely,src/frontend/online/lobbypage.cpp,NONMATCHING
+0x0009F790,OnPlayerName,func,cdecl,matched,src/frontend/online/lobbypage.cpp,lobby callback
+0x0009FA30,OnPlayerListEvent,func,cdecl,matched,src/frontend/online/lobbypage.cpp,lobby callback
+0x000A4800,OnlineAveragePing,func,cdecl,matched,src/frontend/online/lobbypage.cpp,
+0x000A41B0,OnlineConfirmPressed,func,cdecl,matched,src/frontend/online/lobbypage.cpp,
+0x000A3AA0,OnlineLoadGameInfo,func,cdecl,matched,src/frontend/online/lobbypage.cpp,
+0x000A19B0,OnlineCheckLobbyReady,func,cdecl,matched,src/frontend/online/lobbypage.cpp,
 0x001B8650,CNetSession::FindPlayerSlot,func,"this=ecx id=edi",likely,,
 0x001BB530,CLobbyClient::GetPlayerPing,func,"this=edi ret 8",likely,,
 0x001BC710,CLobbyClient::GetGameInfo,func,"this=ecx ret 4",likely,,

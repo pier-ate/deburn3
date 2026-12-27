@@ -1,5 +1,5 @@
 // The rules of a game mode: what starts and ends an event, what gives and takes boost and points. CB3GameMode is the base
-// class; the five online modes are below it, the eleven offline ones in gamemodes/modes007.h. One object of each lies in
+// class; the five online modes are below it, the eleven offline ones in gamemodes/offlinemodes.h. One object of each lies in
 // g_game, and an event's set-up (src/game/eventrecords.cpp) picks one. More in docs/research/classes.md section 4.
 //
 // V<nn> and Slot<nn> are virtual functions whose purpose is not known; the number is the place in the table.
@@ -91,7 +91,7 @@ public:
     virtual bool V53();                                             // slot 53 (0x23C10 false; 0x3A9048: 0x24B20)
     virtual void V54(); virtual void V55();                         // slots 54/55 (base: NullFunction 0x20CD0)
     // slot 56, 0x278A0 (the slot-pair modes and the 0x3A9170 family; ret 4): the `active` byte of
-    // trigger slot i (SModeSlot at +0x20, gamemodes/modes007.h). The online modes return 0 (0x155B0).
+    // trigger slot i (SModeSlot at +0x20, gamemodes/offlinemodes.h). The online modes return 0 (0x155B0).
     virtual unsigned char SlotActive(int i);
     // slot 57, 0x241D0 (shared by 0x3A9048, 0x3A9528, 0x3A9770, 0x3A9D50, 0x3A9FB8, 0x3AA240).
     // `this` and the first argument are unused (ret 0xC).
@@ -103,7 +103,7 @@ public:
     virtual int  V62();                                             // slot 62 (+0xF8; group C 0x28310 compares it with the lap count)
     virtual bool Slot63();                                          // 0x23C10 (base: return false)
     virtual void DrainBoost(CRacer *racer, int unused, int reason); // slot 64, 0x23C20 (base)
-    // The online modes' tables end here; the offline modes have two more (CModeSlotsBase, modes007.h).
+    // The online modes' tables end here; the offline modes have two more (CModeSlotsBase, offlinemodes.h).
 
     bool  m_04;                         // +0x04
     bool  m_05;                         // +0x05

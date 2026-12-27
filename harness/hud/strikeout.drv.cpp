@@ -32,7 +32,7 @@ bool CB3Game::IsShowingReplay()
 }
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-// esc676: CFeTexDict::Free = the real render2d_006.cpp body (r2d6 case file).
+// esc676: CFeTexDict::Free = the real batch2d.cpp body (r2d6 case file).
 
 // 0x53BE0 / 0x53C90 CB3HUD::GetAlignPos / PivotPos (the real, matching bodies; hidden result in EAX, this on the stack).
 CVec2 g_hudAnchors[9];
@@ -124,7 +124,7 @@ void *volatile harness_escape_font[] = { &g_graphicsManager.m_font };     // the
 // colour=ECX, origin/count/uvs on the stack; an `and esp,-8` frame).
 C2DTexture *g_2dTexture, *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
-// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_sink = (int)palette + stage;
@@ -133,7 +133,7 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 PIN_FUNC(D3DDevice_SetPalette);
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 int g_rectsColourShift;
-// esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).
 // 0x1C4FA0 FeTextRectsB (both on the stack; an 8-aligned frame): the rect count, corners/UVs in the 2D arrays.
 #include "frontend/fesprite.h"
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
@@ -148,7 +148,7 @@ int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 }
 PIN_FUNC(FeTextRectsB);
 // 0x1C82E0 Set2DMode (mode=ESI).
-// esc676: Set2DMode = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Set2DMode = the real batch2d.cpp body (r2d6 case file).
 
 // 0x55150 / 0x54D90: the marker's draw callbacks (cdecl).
 
@@ -230,6 +230,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
 }
 
 // 0x2DDF0 CTexDict::Find: the real (matching) body; the HUD texture dictionary.
-#include "../../src/track/track_006.cpp"
+#include "../../src/track/texdict.cpp"
 void *volatile harness_escape_strike2[] = { &g_hudTextures };
 extern "C" int __cdecl _stricmp(const char *a, const char *b) { g_sink = (int)a + (int)b; g_fp(); return g_sink; }

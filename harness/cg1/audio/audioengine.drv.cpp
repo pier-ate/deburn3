@@ -111,7 +111,7 @@ PIN_FUNC(RwListCount); PIN_FUNC(RwListGet); PIN_FUNC(RwListDestroy); PIN_FUNC(Rw
 PIN_FUNC(RwHandleRelease); PIN_FUNC(RwStreamGetState); PIN_FUNC(RwStreamGetInfo);
 // 0x1C9900: this on the stack, ret 4.
 struct SBankRaw;
-// The CRT's _stricmp (0x244C51) is outside LTCG: a naked cdecl stand-in (as harness/track/track_006.drv.cpp).
+// The CRT's _stricmp (0x244C51) is outside LTCG: a naked cdecl stand-in (as harness/track/texdict.drv.cpp).
 extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
 {
     __asm
@@ -237,7 +237,7 @@ CSoundPlayer g_player;
 
 // p102_cg1: 0x1CBE00 callees. 0x1BEF30 CPool::Init: align=EAX, size=EBX, this=ESI, count/init/memory on the stack.
 static volatile int g_poolRet;
-// m15: the real body (src/cg1/online/online_010.cpp) so 0x1C9B30's call gets size=EBX like the game.
+// m15: the real body (src/cg1/math/spheretree.cpp) so 0x1C9B30's call gets size=EBX like the game.
 __declspec(noinline) void CPool::Init(int size, int align, int count, const void *init, void *memory, int memoryBytes)
 {
     if (align == 0)

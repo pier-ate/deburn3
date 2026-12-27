@@ -9,7 +9,7 @@ placeholders V<nn> (the harness stand-ins define them).
 q31x: the sixteen tables 0x3A9048 .. 0x3AA240 come from these classes now. A slot every mode overrides is pure; the other
 defaults stand in game/gameobj.cpp, the overrides that only return a constant in the classes themselves.
 
-q31x: slots 65 (BothKindZero) and 66 (V66) exist in the slot-pair modes' tables only (CModeSlotsBase, modes007.h); the
+q31x: slots 65 (BothKindZero) and 66 (V66) exist in the slot-pair modes' tables only (CModeSlotsBase, offlinemodes.h); the
 online modes' tables end here.
 
 esc56: 0x29B40 and 0x29BF0 are this base's own slot 0 / OnQuit overrides. Every concrete online mode

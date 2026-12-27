@@ -1,0 +1,101 @@
+// Harness driver for src/frontend/widgets/medalprogress.cpp.
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include "core/inobject.h"
+#include "frontend/feheap.h"
+#include "frontend/medalprogress.h"
+#include "frontend/scrollbar.h"
+#include "frontend/fesprite.h"
+#include "frontend/fecommon.h"
+#include "common/conv.h"
+#include "common/pin.h"
+#include "common/align.h"
+#include "cg1/wstring.h"
+#include "render/graphicsmgr.h"
+CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_feFade };
+void *volatile harness_escape_feHeapLayers = &g_feFade.m_texDict.m_layers;
+// 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
+// esc676: CFeTexDict::Free = the real batch2d.cpp body (r2d6 case file).
+
+static void (*volatile g_clob)();
+static volatile int g_sk[16];
+static volatile float g_skf, g_skf2;
+#include "common/xmmparam.h"
+#include "frontend/screenmgr.h"
+#include "frontend/feicons.h"
+#include "frontend/febar.h"
+#include "hud/awardswidget.h"
+
+struct CTexture;
+#define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, struct CTexture **)  // 0x00464600
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
+
+// 0x1C6850: the real body; this=ECX, layer=EAX, parent on the stack (ret 4).
+// esc676: CFeTexDict::Alloc = the real batch2d.cpp body (r2d6 case file).
+
+#include "frontend/widgets/fe_setimage.h"
+void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(pos);
+    CONV_STACK(colour);
+    CONV_STACK(colour2);
+    CONV_STACK(height);
+    CONV_STACK(scale);
+    CONV_STACK(flags);
+    CONV_STACK(maxWidth);
+    g_sk[0] = (int)text;
+    g_sk[1] = *(const int *)&pivot->y;
+    g_clob();
+    this->pos = *pos;
+    this->colour = *colour;
+    this->colour.w = colour2->w + height + scale + maxWidth + flags;
+}
+
+// 0xD3060 is the real body in the source now (p472_fe). Its callees:
+// 0x571174, 0x571164
+#include "core/vec4init.h"
+CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarOuterB;  extern CVec4F g_feBarCentreB;     // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
+HudDrawFn g_hudFontTextDraw;                    // 0x3A7B88
+// 0x1C1B20 CFeSpriteDef::SetupFontText: the real body, in harness/b3_frontend_widgets_C_vt_003AB5C8.fonttext.cpp.
+// 0xB52A0 CFeBarSprite::Setup: the matched body (this=ESI, outer=EDI, the rest on the stack, ret 0x14),
+// in harness/b3_frontend_widgets_C_vt_003AB5C8.febar.cpp.
+
+void C_vt_003AB5C8::Slot0(int arg) {}
+
+// Result tallies and meter positions (zero in the image, filled at run time).
+extern float g_meterPosY[];
+extern float g_meterPosX[];
+unsigned short g_minusSign = '-';
+void *volatile harness_escape_tables[] = { &g_feFade.m_strings.m_next, &g_feFade.m_texDict.m_textureId,
+                                           &g_feSettingsTexture, &g_textBank,       // inside g_carSlots (0x464018)
+                                           &g_hudFontTextDraw, &g_graphicsManager.m_font };           // h6w: 0xD3060 re-reads both, as in the whole-program link
+
+// 0x1B2EF0 IntToWStr stand-in: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf.
+#include "common/inttowstr_comdat.h"
+C_vt_003AB5C8 g_w5C8;
+
+// The only caller of SetValue (0x804D0) realigns (`and esp,-8`), so SetValue has an aligned entry (R7b).
+static int g_setValueArg;
+static __declspec(noinline) void CallSetValueAligned()
+{
+    ALIGN_PROVIDER();
+    g_w5C8.SetValue(g_setValueArg);     // 0x805E8: push 1; mov eax,0x556478
+}
+
+// 0xD3079: Layout (real source, reached from Open) is LayoutMeters' only caller, as in the game.
+
+// Layout's per-row origins (zero in the image, set by the TU's initialisers).
+extern float g_settingsRowX[];                    // 0x571214
+extern float g_settingsRowY[];                    // 0x571220
+
+extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int v)
+{
+    g_w5C8.Open(v);                     // 0x803FB: v=EAX, this pushed
+    g_w5C8.BuildPanel();                // 0xD3840 (this=ESI)
+    w->Release();
+    g_setValueArg = v;
+    CallSetValueAligned();
+}

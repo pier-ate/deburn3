@@ -13,7 +13,7 @@ Constants the game's file also has; where it reads them is not known. Like the h
 ---- playercarrumble_109EA0.cpp before the merge (tools/filemerge.py) ----
 
 p8x: that byte is g_app.debug.b12 (ResetDebugDisplay 0x116080 sets it at boot); as a global of its own it stayed 0 in our link.
-(q28x) The two limits 0x109EA0 reads are vehicle_r366.cpp's constants (start-up functions 0x2B92A0, 0x2B9280), not copies of this file's own.
+(q28x) The two limits 0x109EA0 reads are vtcar.cpp's constants (start-up functions 0x2B92A0, 0x2B9280), not copies of this file's own.
 
 `float g_rumbleAnchorPad = 0.5f;`
 0x003EBF5C (q31x: from core/gamedata.cpp)
@@ -214,7 +214,7 @@ FUNCTION: 0x0011c490 ?Func_11C490@CPlayerCar@@
 esc244 ported ddc's loop (score 1: `this` for the 0x11AEF0 call in EAX, game ECX); esc246: MATCH once the
 callee 0x11AEF0 has ddc's body too (its convention follows its body: this=ECX).
 Advances the car by `steps` physics steps of dt (the first argument is a float passed as raw bits: the
-caller, vehicle_005.cpp, declares it int). Steps run two at a time while more than one remains.
+caller, networkcarphysics.cpp, declares it int). Steps run two at a time while more than one remains.
 
 `int i = steps;`
 esc244 (ddc): the counter copied first, the step test on `steps`
@@ -230,10 +230,10 @@ Engine/gearbox step of the block at car+0x1448 (0x00121560, MVP draft below: ESI
 three stack dwords, ret 0xC, result in ST0). Called by the crash step here and by Func_11ECF0 (drive force).
 Not decompiled (trap; reached only while the car is crashed, +0x210).
 0x123000 is CVehicle::CrashStep (vehiclesim.h; h1c).
-esc661/esc663/esc665: Func_11BE50 and traffic_001's PoolCarUpdate have aligned frames and call 0x123000 directly, as
+esc661/esc663/esc665: Func_11BE50 and traffic/trafficwreck's PoolCarUpdate have aligned frames and call 0x123000 directly, as
 the game does. That context has to reach DetachPart 0x125A50 (its `car` stays on the stack) but must stop before
 CarMgrFind 0x111340 -> BindMgrObj 0x1069C0 (game: part=EAX, car=ECX). So the cut is at the two CarMgrFind calls
-below 0x123000 (CrashFindWheel here, DetachFindPart in C_vt_003B1188.cpp), not at 0x123000's callers: esc661's
+below 0x123000 (CrashFindWheel here, DetachFindPart in carbody.cpp), not at 0x123000's callers: esc661's
 CrashPartsCall wrapper around this call is gone (with both callers wrapped DetachPart took car in EBX).
 
 ## 0x00123790 CVehicle::CastWheelRay
@@ -294,7 +294,7 @@ numbers in SuspensionStep the right way round, the operands of `dt * rate` at 0x
 m43y: the steering angle is read by value from a vector member, so the square multiplies one copy by itself (`mulss xmm0,xmm0` at 0x124C3B), as in
 0x1792F0 and 0x117520. A plain float gives `mulss xmm0,xmm1`.
 
-m43x: SpawnDebrisPiece 0x12FA40 (src/physics/physics_002.cpp) as the game expands it in SuspensionStep: the same statements. The constants of the
+m43x: SpawnDebrisPiece 0x12FA40 (src/physics/partdamage.cpp) as the game expands it in SuspensionStep: the same statements. The constants of the
 call fold the piece class test (`c`, 6..10) and the parts for `one` != 2.
 
 case 1 and default are separate labels with the same body: the game keeps the `dec; je` test for 1 (0x1245DE; esc492)
@@ -431,7 +431,7 @@ m16v: named here, not at the top (16 -> 2 with Step's new parameter order)
 m61x: the wheel angle read as a member: a load through the car's own pointer sorts in front of the constant (0x11C960, 0x11CEDD) whatever the
 symbol numbers are; CarAt's computed address has one of four keys. TODO(merge): CPlayerCar +0x1164.
 
-m61x: a matrix row times a scalar as a plain value, the same helper as render_022's.
+m61x: a matrix row times a scalar as a plain value, the same helper as render/blursetup's.
 
 m61x: 0x001066A0 (CPlayerCar::VelocityAt; PS2: GetPointVelocity), which the game expands here: m_B0 + m_D0 x (p - position).
 
@@ -641,5 +641,5 @@ g16 (g9 / g11 link-only form): CVehicle::Func_11AEF0 0x11AEF0 has a plain thisca
 equals the address (g12's scan: not address-taken, no vtable), and LTCG's own choice for this body is not ECX
 (unpinned harness: this = EAX, w4c; whole-program link: this on the stack, loaded into EBX). So it is the
 declared convention kept (R1) by something the linker removed. With this pin and the one for Func_126520 in
-traffic/C_vt_003B1188.cpp, CPlayerCar::Func_11C490 0x11C490 MATCHes in the whole-program link (28 -> 0;
+traffic/carbody.cpp, CPlayerCar::Func_11C490 0x11C490 MATCHes in the whole-program link (28 -> 0;
 0x11BE50 111 -> 60). Whole-program link only: the harness driver pins the method itself (PIN_METHOD).

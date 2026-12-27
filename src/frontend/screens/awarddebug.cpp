@@ -27,7 +27,7 @@
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants211(float r) { return r * krPopupWidth; }
-#include "frontend/p17_fe.h"
+#include "frontend/flowviews.h"
 #include "core/maths.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -40,7 +40,7 @@ inline float UnplacedConstants211(float r) { return r * krPopupWidth; }
 #include "cg1/wstring.h"
 #include "frontend/fecommon.h"
 #include "frontend/felist.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
 #include "profile/calculateddata.h"

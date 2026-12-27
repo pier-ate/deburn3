@@ -1,5 +1,5 @@
-// The camera that shows a player's crash (CFlowPartState; src/race/race_001.cpp): it tries shots around the crashed cars and takes the
-// one that shows most. And what it weighs them with, CFlowRecord (src/race/race_r447.cpp): the cars worth looking at in a crash or
+// The camera that shows a player's crash (CFlowPartState; src/race/crashcamera.cpp): it tries shots around the crashed cars and takes the
+// one that shows most. And what it weighs them with, CFlowRecord (src/race/flowrecord.cpp): the cars worth looking at in a crash or
 // takedown, each with a score, in a tree of spheres. Records are 0x1050 bytes at 0x00737710, one per CPlayerFlow::m_index.
 // CFlowPartState is embedded at CPlayerFlow+0x18 (CPlayerFlowPart in race/playerflow.h names less of it).
 #ifndef RACE_FLOWRECORD_H
@@ -99,7 +99,7 @@ struct __declspec(align(16)) CFlowSnapshot
     // candidate; returns the flow weight inside its frustum (XMM0).
     float Func_1664E0(CFlowPartState *part);
 };
-// 0x15B170 (dst=EAX, src=ECX; camera/C_vt_003A93D0.cpp): copies a shot. Must have dst first, for 0x1662A0, 0x1659A0 and 0x165FA0, and
+// 0x15B170 (dst=EAX, src=ECX; camera/camerarig.cpp): copies a shot. Must have dst first, for 0x1662A0, 0x1659A0 and 0x165FA0, and
 // must return it.
 void *FlowSnapCopy(void *dst, const CFlowSnapshot *src);
 
@@ -147,7 +147,7 @@ struct CFlowPartState
 };
 
 bool Func_162440(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
-void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d);   // 0x164480 (race_001.cpp; velocity a at c, velocity b at d)
+void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d);   // 0x164480 (crashcamera.cpp; velocity a at c, velocity b at d)
 
 #define g_flowRecords IN_OBJECT(g_world, 0x128d10, CFlowRecord (*)[])  // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0
 #define g_flowCars IN_OBJECT(g_world, 0x123490, CFlowCar *(*)[])  // 0x00731E90

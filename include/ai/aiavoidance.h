@@ -1,4 +1,4 @@
-// How AI drivers avoid traffic and other cars (src/ai/ai_014.cpp). The space ahead is split into channels side by
+// How AI drivers avoid traffic and other cars (src/ai/aiavoidance.cpp). The space ahead is split into channels side by
 // side; CB3AIAvoidanceMap holds the risk of each, CB3AIAvoidance (derived from it) picks the direction to steer. The
 // object is embedded at CAIPlanner+0x2B0 (include/ai/aiplanner.h calls it CAILanePicker).
 #ifndef AI_AIAVOIDANCE_H
@@ -57,19 +57,19 @@ struct __declspec(align(16)) CAIAvoidRacer
     char           m_pad27D9[0x27E0 - 0x27D9];
 };
 
-// Road-lane queries (ai_016): 0x1742F0 the length between two nodes, 0x175390 a point on the lane's edge, 0x174880 the
+// Road-lane queries (ai/aiplanner): 0x1742F0 the length between two nodes, 0x175390 a point on the lane's edge, 0x174880 the
 // direction across the lane. AILanePoint must keep the order (lane, seg, ...): its callers set up seg first.
 float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to);
 void  __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out);
 void  __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out);
 
-// 0x1754B0 (ai_016): lane=EDI, seg=ESI, pos on the stack (ret 4); offset of pos from the lane start along its right vector / lane length.
+// 0x1754B0 (ai/aiplanner): lane=EDI, seg=ESI, pos on the stack (ret 4); offset of pos from the lane start along its right vector / lane length.
 float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4 *pos);
 
 // The tuned risk scale (0x5A96EC, .data; set elsewhere).
 extern float g_aiRiskScale;
 
-// Near traffic per racer slot (traffic_003): up to 25 car indices per slot, and the counts.
+// Near traffic per racer slot (traffic/trafficvehicle): up to 25 car indices per slot, and the counts.
 #define g_aiNearCarIds IN_OBJECT(g_world, 0x3aff8, unsigned char (*)[][25])  // 0x006499F8
 #define g_aiNearCarCount IN_OBJECT(g_world, 0x3b136, unsigned char (*)[])  // 0x00649B36
 
@@ -88,7 +88,7 @@ struct __declspec(align(16)) CAIFlowCar
 };
 
 struct CB3AIAvoidanceMap;
-// 0x16D420 (ai_014; ten stack arguments, ret 0x28): adds the swept box of a crashing car:
+// 0x16D420 (ai/aiavoidance; ten stack arguments, ret 0x28): adds the swept box of a crashing car:
 // two world rows (p0/p1 are the translation rows of the matrix at the start and end of the sweep).
 void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float dist, float cover,
                    CVec4 *p0, CVec4 *p1, CVec4 *at0, CVec4 *at1, const CVec4 *box);
@@ -121,7 +121,7 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     int  CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
                             float *a, float *b, float *c);  // 0x16FB50 (this=ESI, lane=EBX, seg=EDI, ret 0x10)
 
-    // Free space (0..8) and cover value of a channel: inline functions, defined in ai_014.cpp, whose GenerateTarget is the only user (the
+    // Free space (0..8) and cover value of a channel: inline functions, defined in aiavoidance.cpp, whose GenerateTarget is the only user (the
     // copies it calls: 0x16C370 / 0x16C390, this=EAX, index=ECX).
     float GetFreeSpace(int i) const;
     float GetCoverValue(int i) const;
@@ -134,7 +134,7 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     void __fastcall GetChannelRisk(int channel, float *a, float *b, float *c);    // 0x16FCD0 (this=ECX, channel=EDX, ret 0xC)
 };
 
-// 0x16F000 (ai_014): map on the stack, ret 4; the channel to aim at.
+// 0x16F000 (ai/aiavoidance): map on the stack, ret 4; the channel to aim at.
 int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map);
 
 // Picks the direction that avoids what is in the way, from the map.

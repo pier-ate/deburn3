@@ -9,7 +9,7 @@
 #include "core/valuedb.h"
 #include "audio/sfxplayer.h"
 #include "core/matrix.h"
-#include "camera/C_vt_003A93BC.h"
+#include "camera/pathcamera.h"
 #include "cg1/viewcamera.h"
 #include "frontend/widgets/widget_standins.h"
 #include "app/feloader.h"
@@ -48,7 +48,7 @@ void CViewCamera::Update()
     m_viewWindow.x = m_invWindow.x;
 }
 void *volatile g_escapeCam = &g_feFade.m_white;
-// 0x142160 CSfxPlayer::StopVoice (this=EDI): the real body (src/audio/audio_010.cpp).
+// 0x142160 CSfxPlayer::StopVoice (this=EDI): the real body (src/audio/pointsounds.cpp).
 void CSfxPlayer::StopVoice()
 {
     CSfxVoice *voice = m_voice;

@@ -5,7 +5,7 @@
 #include "score/combo.h"
 #include "audio/sound3d.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "fx/fxtypes.h"
 #include "common/pin.h"
 
@@ -46,4 +46,4 @@ void CSlotCar::Func_125100(int a, float b, void *c)
 // AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
 // 0x141700 CSfxPlayer::Func_141700 (this and other on the stack, car=EDX, ret 8): the real body, linked from
-// src/audio/C_vt_003AD188.cpp through score.sfx.cpp (w49aj; the old stand-in is gone).
+// src/audio/sfxplayer.cpp through score.sfx.cpp (w49aj; the old stand-in is gone).

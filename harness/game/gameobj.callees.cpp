@@ -151,7 +151,7 @@ int CLock::TryAcquire(int id)
 }
 
 // ---- Update (0x165F0) ----
-// 0x20CE0 (this=EAX): the real leaf body (src/app/app_003.cpp).
+// 0x20CE0 (this=EAX): the real leaf body (src/app/paddriving.cpp).
 bool CPad::AnyButton()
 {
     if (device->connected) {
@@ -161,7 +161,7 @@ bool CPad::AnyButton()
     }
     return false;
 }
-// 0x13F10 (app=EAX): the real leaf body (src/app/app_002.cpp).
+// 0x13F10 (app=EAX): the real leaf body (src/app/appstate.cpp).
 void ApplyPauseRequests(CAppState *app)
 {
     if (g_reqPauseOn) {
@@ -243,7 +243,7 @@ void CInput::StopRumble()
         stop[p] = true;
     OutputRumble();
 }
-// 0x1B5A80 (this=ECX): the real body (src/cg1/timer/timer_001.cpp); the game inlines it in 0x15F10 (0x163D5).
+// 0x1B5A80 (this=ECX): the real body (src/cg1/timer/raceclock.cpp); the game inlines it in 0x15F10 (0x163D5).
 bool CRaceClock::Init()
 {
     m_startFrame = g_frameCount;

@@ -32,7 +32,7 @@ struct CEnvSlot                         // 0x10 bytes
 };
 
 // A box of six corner points round an object on the road, by the kind of the object; Update finds the nearest one to each
-// racer's car (src/fx/fx_r479.cpp).
+// racer's car (src/fx/roadboxes.cpp).
 struct CEnvChannel                      // 0x70 bytes
 {
     char m_00[0x60];
@@ -80,7 +80,7 @@ struct CSlotCar;
 #else
 extern int g_envSlotValue[];  // 0x007353E8
 #endif
-// 0x00125790 (src/traffic/C_vt_003B1188.cpp): flag=AL, ch=EDI, car=ESI, target on the stack, ret 4.
+// 0x00125790 (src/traffic/carbody.cpp): flag=AL, ch=EDI, car=ESI, target on the stack, ret 4.
 void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *target);
 
 // The event's data.

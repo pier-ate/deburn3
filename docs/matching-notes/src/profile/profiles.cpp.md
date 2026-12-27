@@ -5,7 +5,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 ## File
 
 `extern const char *g_slotDefaultName;`
-0x004A1C7C (profile_002.cpp, q33x)
+0x004A1C7C (records.cpp, q33x)
 
 ## 0x00021D60 C_vt_003AADFC::OnMessage
 

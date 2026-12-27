@@ -128,10 +128,10 @@ def test_inline_flip_only_flagged():
 
 
 def test_uninitialised_read_rejected():
-    log = ("x.cpp\nGenerating code\nC:\\w\\w0\\audio_020.cpp(41) : warning C4701: local variable 'car' may be used "
-           "without having been initialized\nC:\\w\\w0\\audio_020.cpp(400) : warning C4700: local 'q'\n"
+    log = ("x.cpp\nGenerating code\nC:\\w\\w0\\musicplayer.cpp(41) : warning C4701: local variable 'car' may be used "
+           "without having been initialized\nC:\\w\\w0\\musicplayer.cpp(400) : warning C4700: local 'q'\n"
            "C:\\inc\\other.h(41) : warning C4701: local variable 'z'\nFinished generating code\n")
-    w = semantics.uninit_warnings(log, "audio_020.cpp", 30, 60)
+    w = semantics.uninit_warnings(log, "musicplayer.cpp", 30, 60)
     assert w == {"C4701": 1}, w
     base = sig(Asm().call("A").ret())
     v = semantics.compare(base, sig(Asm().call("A").ret(), w))
@@ -194,7 +194,7 @@ def test_harmless_alias_passes():
 
 
 def test_rebased_pointer_passes():
-    """fx_001 0x17AAC0's MATCH: the start body read through a pointer 4 bytes further on, so every displacement of
+    """fx/crashrecorder 0x17AAC0's MATCH: the start body read through a pointer 4 bytes further on, so every displacement of
     the object moved by 4 (the dword at -4/0 and the byte at +4 became 0/+4 and +8)."""
     # mov eax, [esi-4]; mov edx, [esi]; mov cl, [esi+4]; call A; ret
     base = sig(Asm().raw(b"\x8B\x46\xFC").raw(b"\x8B\x16").raw(b"\x8A\x4E\x04").call("A").ret())

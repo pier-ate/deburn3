@@ -1,4 +1,4 @@
-// Stand-in for CRoadNetwork::FindLinkAtOrBefore (0x19E5B0, world_013, MATCHING there): a copy of the real body, so LTCG picks its convention.
+// Stand-in for CRoadNetwork::FindLinkAtOrBefore (0x19E5B0, world/trafficcars, MATCHING there): a copy of the real body, so LTCG picks its convention.
 #include "world/roadnet.h"
 CRoadNode *CRoadNetwork::FindLinkAtOrBefore(const CJunction *junction, int pos, int *outPoint, int *outPos)
 {

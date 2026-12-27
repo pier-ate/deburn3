@@ -1,13 +1,13 @@
-// Helpers of a menu-flow state in src/frontend/flow/flow_019.cpp (0x6D100-0x6E0C0) that apply the
+// Helpers of a menu-flow state in src/frontend/flow/gamelobby.cpp (0x6D100-0x6E0C0) that apply the
 // result of an online lobby request to the lobby screen (g_screenMgr+0x3810, 0x55CBA0).
 #ifndef FRONTEND_ONLINE_LOBBYFLOW_H
 #define FRONTEND_ONLINE_LOBBYFLOW_H
 
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
-#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/lobbypage.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/screens_C_vt_003ABE7C.h"
+#include "frontend/online/joingame.h"
 #include "net/netsession_min.h"
 
 // The state whose OnMessage (0x6D4C0) switches on the byte at +0x18.

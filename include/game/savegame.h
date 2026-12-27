@@ -59,16 +59,16 @@ struct SProfileRecord
     bool     m_49A;                     // +0x49A
     bool     empty;                     // +0x49B
 
-    bool IsTrackOpen(CgsID id);         // 0x0001BCC0 (thiscall, ret 8; `this` unused, profile_001)
+    bool IsTrackOpen(CgsID id);         // 0x0001BCC0 (thiscall, ret 8; `this` unused, profile/profile)
     void Stamp();                       // 0x0001BD50 (this=ESI): timestamp from the clock, empty = false
     void RecordBestA(float value, CgsID car, CgsID track);  // 0x0001BA00 (this=EDI, value=XMM0, ret 0x10): best per track at +0x20C, car at carA
     void RecordBestB(float value, CgsID car, CgsID track);  // 0x0001BAF0 (this=EDI, value=XMM0, ret 0x10): best per track at +0x2A0, car at carB
 };
 typedef char CheckSize_SProfileRecord[sizeof(SProfileRecord) == 0x49C ? 1 : -1];
 
-// The live profile record's reset (0x0001B5C0, this=EBX; profile_001).
+// The live profile record's reset (0x0001B5C0, this=EBX; profile/profile).
 bool ResetProfile(SProfileRecord *record);   // returns true in AL (callers ignore it)
-// Apply a profile record to the live tables (0x0001BE60, record=EAX; profile_001).
+// Apply a profile record to the live tables (0x0001BE60, record=EAX; profile/profile).
 void ApplyProfile(SProfileRecord *record);
 
 // One signed save: progress, options, profile, checksum and signature.
@@ -187,6 +187,6 @@ static __forceinline SProfileArg ProfileArg(SProfileRecord *record)
     arg.record = record;
     return arg;
 }
-int __stdcall Func_1E180(SProfileArg unused);       // 0x1E180 (profile_001.cpp): the unlock-movie count
+int __stdcall Func_1E180(SProfileArg unused);       // 0x1E180 (profile.cpp): the unlock-movie count
 
 #endif

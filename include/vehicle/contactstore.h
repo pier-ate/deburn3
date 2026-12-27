@@ -14,7 +14,7 @@ struct CRumbleHead
     short m_ids[0x60];                  // +0x1810
 };
 typedef char CheckSize_CRumbleHead[sizeof(CRumbleHead) == 0x18D0 ? 1 : -1];
-extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (src/vehicle/vehicle_r366.cpp)
+extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (src/vehicle/vtcar.cpp)
 #define g_rumblePoolA ((char *)g_rumbleHead.m_tris)     // 0x005A3AB0
 #define g_rumblePoolB ((char *)g_rumbleHead.m_ids)      // 0x005A52B0
 

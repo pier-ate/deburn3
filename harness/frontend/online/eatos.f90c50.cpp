@@ -4,4 +4,4 @@
 #include "../../../src/cg1/string/unicode.cpp"
 #include "common/utf8tables.h"
 #undef Utf8ToUnicode
-#include "../../../src/cg1/string/string_001.cpp"
+#include "../../../src/cg1/string/wstring.cpp"

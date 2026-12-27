@@ -29,7 +29,7 @@
 #include <string.h>
 #include <mmintrin.h>
 #include "render/graphicsmgr.h"
-#include "gamemodes/statustable_aae48.h"
+#include "gamemodes/memorytable.h"
 
 // The body of CTrafficCar::Reset, also expanded inline by CB3TrafficSystem::ResetAll (0x1A10E0).
 static __forceinline void ResetCarFields(CTrafficCar *c)
@@ -1522,9 +1522,9 @@ void __stdcall TrafficReset_1A1E10(void *traffic)
 #undef TW_AT
 
 // ---------------------------------------------------------------------------------------------
-// Drawing the traffic (0x1A4710) is in world_r515.cpp.
+// Drawing the traffic (0x1A4710) is in trafficdraw.cpp.
 #include "world/worldstream.h"
-#include "cg1/math_001.h"
+#include "cg1/intersection.h"
 #include "render/water.h"
 #include <stdlib.h>
 class CViewCamera;

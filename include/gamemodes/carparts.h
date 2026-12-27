@@ -40,7 +40,7 @@ struct CPartEffects
     // 0x12AD60 (this=EBX, car=EAX, ret 0x10): fire the part effect for the racer's snapshot id, which must be one
     // 64-bit value, not two ints.
     void PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration);
-    // 0x12FEE0 (physics_002; this=EAX, ret 8): bind the effects to a definition and damage state.
+    // 0x12FEE0 (physics/partdamage; this=EAX, ret 8): bind the effects to a definition and damage state.
     void Func_12FEE0(CCarDef *def, CCarDamage *damage);
 };
 

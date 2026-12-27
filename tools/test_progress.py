@@ -65,15 +65,15 @@ class TestDllStamp(unittest.TestCase):
     def test_another_build_changes_it(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
-            self.assertIsNone(progress.dll_stamp("race\\race_003.cpp", d))
-            p = os.path.join(d, "build", "harness", "src__race__race_003")
+            self.assertIsNone(progress.dll_stamp("race\\playerflow.cpp", d))
+            p = os.path.join(d, "build", "harness", "src__race__playerflow")
             os.makedirs(p)
             with open(os.path.join(p, "case.dll"), "wb") as f:
                 f.write(b"abc")
-            a = progress.dll_stamp("race\\race_003.cpp", d)
+            a = progress.dll_stamp("race\\playerflow.cpp", d)
             os.utime(os.path.join(p, "case.dll"), (1, 1))
             self.assertEqual(a[0], 3)
-            self.assertNotEqual(a, progress.dll_stamp("race/race_003.cpp", d))
+            self.assertNotEqual(a, progress.dll_stamp("race/playerflow.cpp", d))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-// A view of the 2D library: a tree of sprites that is drawn as one (src/cg1/render2d/render2d_006.cpp).
+// A view of the 2D library: a tree of sprites that is drawn as one (src/cg1/render2d/batch2d.cpp).
 // hud/hudwidget.h's CHudView is the same object as the HUD sees it.
 #ifndef CG1_SPRITEVIEW_H
 #define CG1_SPRITEVIEW_H

@@ -337,7 +337,7 @@ class Step:
 
     def extent(self, a, b, g, read):
         """How far an object of ours at a reaches that is the game's g. The map says where the next name begins (b), but constants without a name can stand
-        in front of it (22,240 bytes of axis vectors behind physics_002's last one). So: as far as the bytes are equal and at least to the last address an
+        in front of it (22,240 bytes of axis vectors behind physics/partdamage's last one). So: as far as the bytes are equal and at least to the last address an
         instruction reads at the same distance (`read`); zeros in front of the first difference belong to whatever comes there. -> its end"""
         last, k = max(read) + 4 if read else a, a
         while k < b:
@@ -470,7 +470,7 @@ class Step:
     def overrule(self, windows, seeds):
         """The code against the names. windows: (first, end, game address, name) of the objects paired by name or, for the nameless statics of start-up
         code, by their order; seeds: {our address: the game's in the same instruction}. An object whose place no instruction confirms and some deny goes
-        where these say, in pieces if they differ (widgets_007's 0x571AA8 / 0x571BC8 and 15 more pairs had changed places). An address at an object's edge
+        where these say, in pieces if they differ (widgets/recordlist's 0x571AA8 / 0x571BC8 and 15 more pairs had changed places). An address at an object's edge
         is no witness: the end of the object in front is the start of ours (q27x: g_feGlowOffsetsData + 8). -> [(first, end, by name, by code, name)]"""
         out, at = [], sorted(seeds)
         for a, b, g, name in windows:
@@ -492,7 +492,7 @@ class Step:
 
     def same_number(self, a, b, g):
         """(q38x) Does the game have the number of our constant a..b (.rdata, 4 or 8 bytes) at g, too? Two files have a constant of one value; the compiler lets
-        all code read one of them, and ours took the other file's than the game's (27 of C_vt_003AB510 at 429 places, the game hud_012's). The one the
+        all code read one of them, and ours took the other file's than the game's (27 of C_vt_003AB510 at 429 places, the game hud/hudscore's). The one the
         code reads goes where the game's is, and the other takes its place: until q38x that was left empty and counted as copied (330 at 0x3865D4, 11
         more). Which file it came from is then not what the place says; build/reports/namedconsts.tsv lists them."""
         lo, hi = self.areas.get(".rdata", (0, 0))

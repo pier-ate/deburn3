@@ -114,7 +114,7 @@ in EAX (RV3, RB); `bool` → AL or EAX depending on how callers use it (ltcg-mat
 
 e01 gives EAX, ECX, EDX and then the stack. e26 gives EBX, EDI, ESI at the same time, and e31 `H_zab`
 gives EAX+EBX+EDI. In the game, 46 caller-pop and 48 callee-pop functions read all of EAX+ECX+EDX at entry
-(`scan_game.py`; this is a heuristic count, and clean examples include 0xFBE60 and 0x1AF250), and net_006's `0xFBCE0` (EAX/ECX/EDX) matches in the harness. When the game passes
+(`scan_game.py`; this is a heuristic count, and clean examples include 0xFBE60 and 0x1AF250), and net/netmsgblocks's `0xFBCE0` (EAX/ECX/EDX) matches in the harness. When the game passes
 the third int on the stack, the cause is in the body (R2), not a limit.
 
 Game-wide tally, from `scan_game.py` over the 4345 function starts in 0x11000-0x1CF05E:
@@ -153,7 +153,7 @@ about 5,200 of 21,734 direct calls read ECX/EDX after the call before writing th
 (`scan_livescratch.py`). So **a stand-in's clobber set is part of its interface**:
 
 - A stand-in for `0x63670` that didn't call anything let LTCG keep `this` in EDX across it, and that
-  changed 0x86F70's convention. Adding one opaque call fixed it (flow_013 case).
+  changed 0x86F70's convention. Adding one opaque call fixed it (flow/noticechoice case).
 - Transitively, a stand-in's convention depends on its own callees' conventions and clobbers. That is
   why "the same stand-in gets different conventions in different builds" (R7).
 
@@ -186,7 +186,7 @@ counters, so two pushes): driver drvB (no aligned frame anywhere) gives pos=EBX 
 drvC/drvD/drvE/drvF (an aligned `__m128` local in HarnessEntry, in the direct caller, in a noinline
 wrapper, or dead and unescaped) all give `push ebx; mov ebx,[esp+8]` and `ret 4`. With a single loop
 (one push, parity already right, `callee3.cpp`) pos stays in a register under the same aligned driver.
-In physics_002 the harness's `*out = fx->PartPos(part)` CVec4 temporary in HarnessEntry did this to
+In physics/partdamage the harness's `*out = fx->PartPos(part)` CVec4 temporary in HarnessEntry did this to
 `CTrackAudio::Func_14ECB0`'s pos (0x14ECB0, EBX in the game), so 0x12AC70/0x12ACC0/0x12AD10 could not
 match; with the PartPos call moved into a noinline helper all three match. The game itself has 58
 functions taking a direct EBX parameter from an aligned direct caller (scan `build/agent_esc1/scan_ebx.py`),
@@ -346,7 +346,7 @@ Recipe:
   function with **no** aligned object: no CVec2/CVec4 locals or temporaries (pass globals: `CVec2 g_args[4]`), no
   ALIGN_PROVIDER, not called from such a function. Move CVec4-returning calls into their own
   `static __declspec(noinline)` helper. If the target installs a callback that needs an aligned entry, give that
-  callback its entry separately with `ALIGN_TAKE(g_alignTaken = (void *)&Callback)` (net_001, render_007 drivers).
+  callback its entry separately with `ALIGN_TAKE(g_alignTaken = (void *)&Callback)` (render/metersprite, render_007 drivers).
 - Game callee starts `push ebx; mov ebx,[esp+N]` (or a stack parameter loaded into a callee-saved register at entry):
   call it from a noinline helper holding an escaping CVec4 local (`CVec4 keep; ...; g_sink = &keep;`), like the
   game's `and esp,-16` callers; add ALIGN_PROVIDER() in that helper and ALIGN_NEED() in the stand-ins of its
@@ -444,7 +444,7 @@ other order (the callee's own allocator, not declaration order, picks the regist
 - `Utf8ToUnicode` 0x1B2C60 is `(const char *src, UTF16 *dst, int size)` (dst=EAX, src=EDX): each
   caller checked sets `lea eax,dst` before `lea edx,src` (inside 0x589E0, 0x58A40, 0xD2A90, 0x17A720;
   0x1B2CE0's callers set EAX first too, e.g. 0xC6182/0xC6241). With `(dst, src, size)` they came out the other way. Fixing the shared declaration
-  matched hud_012 0x589E0/0x58A40, CB3MessageBoxComponent 0xD2A90/0xD2B90 (with an R7a harness fix),
+  matched hud/hudscore 0x589E0/0x58A40, CB3MessageBoxComponent 0xD2A90/0xD2B90 (with an R7a harness fix),
   score_003 0x17A720 and gamemodes_015 0x2C080. UnicodeToUtf8 was already source-first.
 - `FormatStrUnit` 0x17C0A0 is `(str, dst, fmt, unit)` (unit=EAX, str=ECX, like
   `FormatIntUnit(value, dst, fmt, unit)`): the call at 0x17A814 (in 0x17A720) sets EAX (unit) before ECX (str).
@@ -516,7 +516,7 @@ too. Its exceptions are the NONMATCHING cluster of esc19: 0x487A0, 0x4B1C0, 0xB6
    aligned float[4] local) without ALIGN_NEED; making callees 16-class does not by itself realign the caller.
 3. Not solved: callers that pass the vectors' **addresses** to the target (AddTallyRow 0xB6D00 / Rebuild 0xB8690
    -> Setup 0xB6ED0; 0x1834E0 -> 0x3C0D0). The holder must make the call, so an inline helper restricts too (tried in
-   widgets_002, reverted). In the game those callers have EBP frames without `and` and keep the callee's three
+   widgets/crashtallysprites, reverted). In the game those callers have EBP frames without `and` and keep the callee's three
    registers, so their vectors are probably of a type that is 8-aligned but not forced (a union with a double does
    both in toys: t10), or the rule has a condition not found yet. See Open questions.
 
@@ -526,7 +526,7 @@ too. Its exceptions are the NONMATCHING cluster of esc19: 0x487A0, 0x4B1C0, 0xB6
 |---|---|---|
 | "The game passes at most two int args in registers; the harness uses EDX for the third" (`WStrNCpy`, `WStrNCat`, `IntToWStr`, `Utf8ToUnicode`, 0x32D80) | In the original the third parameter was address-taken (or otherwise memory-homed, R2). The body is identical either way | `CONV_STACK(size)`: `WStrNCpy`/`WStrNCat` now **match**. e19 V3/V4 reproduce 0x1B2E20's entry `mov edx,[esp+4]; push esi; mov si,[ecx]` byte for byte |
 | "`out` in EAX in the game, on the stack for the stand-in" (FormatNumber = 0x1B2EF0) | The stand-in used `out` late (after the digit loop, R2) | A stand-in that uses `out` and `value` first: 0x59BD0 **matches** |
-| "Same stand-in, different conventions in different TU builds" / "`this` in EBX in one build, on the stack in another" (CB3HUDComponent::Init) | The stand-in's allocation depends on its callees and on which uses can be memory operands, and those differ per build | Pin every stack parameter and `this`: SAME in hud_004/006/007/014 |
+| "Same stand-in, different conventions in different TU builds" / "`this` in EBX in one build, on the stack in another" (CB3HUDComponent::Init) | The stand-in's allocation depends on its callees and on which uses can be memory operands, and those differ per build | Pin every stack parameter and `this`: SAME in hud/escapedistance/006/007/014 |
 | "`this` on the stack in the game, EAX in the harness" (0x146E0, 0x155420, 0x1552E0, CLoadQueue::Load) | `this` memory-homed in the original, most likely by inline asm or code naming it | `CONV_STACK_THIS()`: all SAME |
 | "ESI/EDX swapped" / "`this` in EDX instead of ESI" | A stand-in callee clobbers less than the real one (R6), so LTCG keeps the value in a scratch register | Give stand-ins an opaque call |
 | "Callee-popped stack args" for ShowDiscError | It never returns (R5) | `__declspec(noreturn)` |
@@ -665,13 +665,13 @@ the match, applies the recipe as scripted edits, and matches again. Results on 2
 
 | Case | Recipe | Before → after |
 |---|---|---|
-| `string_001` 0x1B2E20 `WStrNCpy` | `CONV_STACK(size)` in the target | differs → **MATCH** |
-| `string_001` 0x1B2EA0 `WStrNCat` | `CONV_STACK(size)` | differs → **MATCH** (TU 2/7 → 4/7) |
-| `hud_014` 0x59BD0 `CB3HUDSpeedo::Update` | FormatNumber stand-in: out/value first, two pins, opaque call | differs → **MATCH**; stand-in DIFF → SAME |
+| `string/wstring` 0x1B2E20 `WStrNCpy` | `CONV_STACK(size)` in the target | differs → **MATCH** |
+| `string/wstring` 0x1B2EA0 `WStrNCat` | `CONV_STACK(size)` | differs → **MATCH** (TU 2/7 → 4/7) |
+| `hud/speedo` 0x59BD0 `CB3HUDSpeedo::Update` | FormatNumber stand-in: out/value first, two pins, opaque call | differs → **MATCH**; stand-in DIFF → SAME |
 | `gamemodes_002` 0x23BD0 `ReturnToFrontEnd` | SetState `CONV_STACK_THIS(); CONV_STACK(id);`, SetupFrontEnd `__stdcall` | differs → **MATCH** (TU 3/3); both stand-ins SAME |
-| `hud_006` 0x511C0 `CB3HUDLap::Init` | CB3HUDComponent::Init: `this` + 4 stack ints pinned | stand-in DIFF → SAME in hud_004/006/007/014. The target still differs in the scheduling of the `Find` set-up, a non-convention difference |
+| `hud/lap` 0x511C0 `CB3HUDLap::Init` | CB3HUDComponent::Init: `this` + 4 stack ints pinned | stand-in DIFF → SAME in hud/escapedistance/006/007/014. The target still differs in the scheduling of the `Find` set-up, a non-convention difference |
 | `core/loadqueue` | Load `CONV_STACK_THIS()`; `__declspec(noreturn) ShowDiscError` (header shadowed in the case dir); Open: pins + `this` used after calls and to the end | Load: convention now SAME (remaining: `push edi` placement). Update: `this` now EDI like the game, first half matches. Open stand-in SAME |
-| `flow_013` stand-ins 0x146E0/0x155420/0x1552E0/0x86F70 | stack pins; `Reset` stand-in clobbers; Show reuses EBX/ESI | all four DIFF → SAME. Targets still differ in their own bodies (tail duplication, allocation) |
+| `flow/noticechoice` stand-ins 0x146E0/0x155420/0x1552E0/0x86F70 | stack pins; `Reset` stand-in clobbers; Show reuses EBX/ESI | all four DIFF → SAME. Targets still differ in their own bodies (tail duplication, allocation) |
 | `flags_loops` 0x4E300 `SetHidden` | `CONV_STACK(hide)` | bool now on the stack, `ret 4` as in the game; `this` EDX vs EDI is body allocation (the game's loop keeps `i` in EBP) |
 
 Score: 4 targets newly match, and 10 stand-ins move from DIFF to SAME. Everything that still differs

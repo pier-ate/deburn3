@@ -10,5 +10,5 @@ before the slot byte as the game does (esc562); callers write x->RacerAhead(y) (
 
 Distance covered since lapStart, or 0 if there is no lap start.
 Always expanded (esc229): the game expands it everywhere (only 0x164200 calls the plain copy 0x194400).
-In the whole-program link LTCG kept it out of line in hud_004, then hud_012; that COMDAT was folded (ICF)
+In the whole-program link LTCG kept it out of line in hud/escapedistance, then hud/hudscore; that COMDAT was folded (ICF)
 with GetLapProgress 0x194400, which then left its /ORDER place (0x194400/0x194430 masked-equal).

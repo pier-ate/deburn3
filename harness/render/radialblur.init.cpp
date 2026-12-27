@@ -24,7 +24,7 @@ extern char g_blurSlotTable[];          // 0x004D6C90 (b7x: g_modelBlurResetStat
 void *volatile g_pinInit[] = { &g_debugVertexShader,
                                g_blurVSProgram, (void *)&D3DDevice_CreateVertexShader, &g_blurEffectsOn, &g_blurTune, g_blurSlotTable };
 
-// esc676: Init2DState = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Init2DState = the real batch2d.cpp body (r2d6 case file).
 
 // The font table is read-only in the game, so it is not escaped; a dynamic initialiser stops LTCG folding it.
 static void *volatile g_fontSrc;
@@ -42,5 +42,5 @@ static struct FontSlotsInit
     }
 } g_fontSlotsInit;
 
-// 0x1C1480 FontEqualiseDigits: the real function (render2d_005).
-#include "../../src/cg1/render2d/render2d_005.cpp"
+// 0x1C1480 FontEqualiseDigits: the real function (render2d/sprites).
+#include "../../src/cg1/render2d/sprites.cpp"

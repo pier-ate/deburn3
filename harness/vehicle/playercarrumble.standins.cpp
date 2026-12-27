@@ -17,10 +17,10 @@
 #include "cg1/cgsid.h"
 #include "common/align.h"
 #include "vehicle/entitytable.h"
-#include "traffic/c_vt_003b1188.h"
+#include "traffic/carbody.h"
 #include "traffic/carview.h"
 #include "vehicle/playercar.h"
-#include "cg1/math_001.h"
+#include "cg1/intersection.h"
 
 static int g_s;
 static int Sink(int x) { return g_s += x; }
@@ -43,7 +43,7 @@ PIN_METHOD(CVehicle, Func_11FE90, PFN_11FE90);
 // 0x1239C0: real now (src/vehicle/playercarrumble.cpp, p563; this on the stack, ret 4 via CONV_STACK_THIS).
 
 // 0x123FD0 is real now (src/vehicle/playercarrumble.cpp, mvploop88). Its callee 0x106720 (car=EAX, n=ECX, the rest on
-// the stack, ret 0x10; src/vehicle/C_vt_003B1108.cpp) stays out of this TU:
+// the stack, ret 0x10; src/vehicle/rigidbody.cpp) stays out of this TU:
 // esc218: the matched leaf body copied from there (R6h; the opaque stand-in took n in ESI, the game's is ECX).
 struct CImpulseBody
 {
@@ -189,7 +189,7 @@ void CVehicle::Func_109190(float a, float b, float c)
     g_clob(0);
 }
 
-// 0x109270: this on the stack, ret 4 (__stdcall free function; C_vt_003B1108.cpp, not decompiled).
+// 0x109270: this on the stack, ret 4 (__stdcall free function; rigidbody.cpp, not decompiled).
 struct CRumbleSlot;
 static void (*volatile g_fp109270)();
 bool __stdcall Func_109270(CRumbleSlot *s)
@@ -235,7 +235,7 @@ bool CVehicle::Func_11F890(bool a, int b)
 
 #endif
 
-// 0x121B50 CGearbox::Select (traffic_001.cpp; NONMATCHING there): this=ECX, x=XMM2, y on the stack, ret 4, returns EAX.
+// 0x121B50 CGearbox::Select (trafficwreck.cpp; NONMATCHING there): this=ECX, x=XMM2, y on the stack, ret 4, returns EAX.
 static volatile float g_selA, g_selB;
 int CGearbox::Select(float a, float b, float x, volatile float y)   // esc230: was SelectGear
 {
@@ -249,11 +249,11 @@ int CGearbox::Select(float a, float b, float x, volatile float y)   // esc230: w
 
 // ---- p168_veh: 0x109560: the int view merged into Func_109560(float) below (esc53) ----
 
-// 0x1AFF70 WalkMesh (mesh, pos, fn, ctx on the stack, ret 0x10): the real math_001.cpp body, from
+// 0x1AFF70 WalkMesh (mesh, pos, fn, ctx on the stack, ret 0x10): the real intersection.cpp body, from
 // playercarrumble.math001.cpp (esc678; the stand-in handed `pos` to an opaque call).
 
 // ---- p227_veh: callees of 0x11A490 / 0x11A8F0 / 0x11C490 ----
-// 0x109D20: this=EDI, aligned frame (C_vt_003B1108.cpp; NONMATCHING there).
+// 0x109D20: this=EDI, aligned frame (rigidbody.cpp; NONMATCHING there).
 void CVtCar::CollectSurfaces()
 {
     ALIGN_NEED();
@@ -318,7 +318,7 @@ bool CVehicle::Func_122830(const void *a, const void *b)
     g_s += (int)this + (int)b;
     return true;
 }
-// 0x1214A0 CGearbox::Init (traffic_001.cpp): this=EAX, owner on the stack, ret 4.
+// 0x1214A0 CGearbox::Init (trafficwreck.cpp): this=EAX, owner on the stack, ret 4.
 bool CGearbox::Init(CCarView *owner)
 {
     CONV_STACK(owner);
@@ -330,7 +330,7 @@ bool CGearbox::Init(CCarView *owner)
 
 // 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4 (as the surfaces stand-in).
 // esc519: a COMDAT in the game (esc516: callers spill XMM across it), `extern inline` like src.
-// h18v: the real body (src/vehicle/C_vt_003B1108.cpp). The stand-in's CONV_STACK(p) made the callers' vectors escape
+// h18v: the real body (src/vehicle/rigidbody.cpp). The stand-in's CONV_STACK(p) made the callers' vectors escape
 // and hid that 0x11AEF0's crash record needs a stack slot of its own (189 in the harness, 558 in the link).
 extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
@@ -385,8 +385,8 @@ void Func_10ED30(CRecordTable *table, CVehicle *car)
     g_sink10ED30((int)table, (int)car);
 }
 
-// 0x1B2230: seg=EAX, v0=ECX, five stack arguments, caller-pop (as harness/world/world_009.drv.cpp).
-// esc691: PCR_SEGTRI_REAL = the real body from src/cg1/math/math_001.cpp (playercarrumble.segtri.cpp).
+// 0x1B2230: seg=EAX, v0=ECX, five stack arguments, caller-pop (as harness/world/trafficaxle.drv.cpp).
+// esc691: PCR_SEGTRI_REAL = the real body from src/cg1/math/intersection.cpp (playercarrumble.segtri.cpp).
 #define PCR_SEGTRI_REAL
 #ifndef PCR_SEGTRI_REAL
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,

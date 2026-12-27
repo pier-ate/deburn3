@@ -1,6 +1,6 @@
 // Small maths functions of the headers in include/core (maths.h, vec4.h, matrix.h, colour.h) that the game also has as
 // functions of their own (0x114E0-0x11FA8). A HEADER_INLINE line (core/defs.h) only names the address; the code is in the
-// header. src/app/app_001.cpp has more of them.
+// header. src/app/mathcopies.cpp has more of them.
 #include "core/defs.h"
 #include "core/maths.h"
 #include "core/vec4.h"

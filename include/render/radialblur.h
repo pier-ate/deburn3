@@ -1,5 +1,5 @@
-// Two things: the radial blur of the screen at speed and in a crash (SBlurView; render_022.cpp, render_023.cpp), and the meshes
-// of a car model (radialblur.cpp, render_r062.cpp). For the second the names with "Blur" are ours and mislead: a "blur set" is a
+// Two things: the radial blur of the screen at speed and in a crash (SBlurView; blursetup.cpp, zoomblur.cpp), and the meshes
+// of a car model (radialblur.cpp, carmodel.cpp). For the second the names with "Blur" are ours and mislead: a "blur set" is a
 // mesh of the model, a "blur part" one of its pieces with one material, a "blur file" the loaded model.
 #ifndef RENDER_RADIALBLUR_H
 #define RENDER_RADIALBLUR_H

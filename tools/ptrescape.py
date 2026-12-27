@@ -16,7 +16,7 @@ order), and follows the pointer through each callee (straight-line taint walk, t
   R  only read (or unused)
 Statuses:
   ESCAPES-OURS     game R or T, our stand-in K: the stand-in makes the caller's local escape. Fix: link the real
-                   body (an extra harness file that #includes the src file, as harness/score/score_007.shadow.cpp)
+                   body (an extra harness file that #includes the src file, as harness/score/scoreshadow.shadow.cpp)
                    or read through the pointer (`g_s = *(const int *)p`); for game T, write through it instead.
   PINNED-OURS      (h3s) neither side keeps the pointer in its code, but our callee's body (or one it hands the
                    pointer to) carries CONV_STACK(p) / CONV_STACK_ASM(p) / CONV_EXPOSE(p) on a pointer or reference

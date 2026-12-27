@@ -1,5 +1,5 @@
 // A small component that starts, stops and notifies a list of (child, data) pairs, vtable 0x3A9AEC,
-// 0x50 bytes; src/cg1/render2d/refcounted_3a9aec.cpp. Instances are
+// 0x50 bytes; src/cg1/render2d/childgroup.cpp. Instances are
 // embedded in g_game (0x4A71A0 + 0x2D2C0) and 0x54FF30 + 0x60E0.
 // Must not include other headers: every widget file includes this one, and core/matrix.h would change the code of 0x5F0A0, 0x5FD30
 // and 0xBA6A0. The children and the placement's type are in cg1/groupchild.h.

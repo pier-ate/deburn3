@@ -39,7 +39,7 @@ const float krNearContactSq = 256.0f;
 #include "traffic/trafficcar.h"
 #include "app/racetask.h"
 #include "vehicle/vehiclesim.h"
-#include "gamemodes/modes007.h"
+#include "gamemodes/offlinemodes.h"
 #include "vehicle/vtcar.h"
 #include "vehicle/playercar.h"
 #include "render/water.h"
@@ -90,7 +90,7 @@ inline bool CEntitySlot::CanCollide(const CEntitySlot *other) const
 struct CRumbleSlot;
 struct CRumbleSlotB;
 void ResetRumbleSlot(CRumbleSlot *s);           // 0x00119F40 (src/vehicle/playercarrumble.cpp)
-void Func_1068A0(CRumbleSlotB *s);              // 0x001068A0 (src/vehicle/C_vt_003B1108.cpp)
+void Func_1068A0(CRumbleSlotB *s);              // 0x001068A0 (src/vehicle/rigidbody.cpp)
 
 // A car record as the group loops touch it: the kind byte at +0x215, the wheel count and its copy at
 // +0x1169/+0x116A and the tuning pointer at +0x13F8. The two groups differ only in the record size.
@@ -342,7 +342,7 @@ struct CNetRacerSlot { char pad0000[0x19BC]; signed char m_player; char pad19BD[
 #define NetRacerSlots() ((CNetRacerSlot *)&g_raceState.aiDrivers[5])
 extern int g_netStampWords[28];                 // 0x003EBDCC (image: all -1)
 #define NetStamp(i) (g_netStampWords[(i) - 3])  // i counts from 0x003EBDC0
-bool Func_122710(CVehicle *car);                // 0x00122710 (src/traffic/C_vt_003B1188.cpp)
+bool Func_122710(CVehicle *car);                // 0x00122710 (src/traffic/carbody.cpp)
 
 static __forceinline void Clear6(int *p)
 {
@@ -839,7 +839,7 @@ struct CMgrObj
     unsigned char m_kind;               // +0x2BA (unsigned, 0x111340)
     char          pad2BB[0x4E0 - 0x2BB];
 };
-// 0x001069C0 (C_vt_003B1108.cpp): binds the object to a car; returns true (the callers do not use it).
+// 0x001069C0 (rigidbody.cpp): binds the object to a car; returns true (the callers do not use it).
 bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CMgrObj *obj);
 struct CMgrView
 {
@@ -1207,7 +1207,7 @@ struct CHitResult
     bool          hit;                  // +0x2C
 };
 
-// 0x0010ABC0 GenerateContacts (vehicle_004.cpp), called with this file's view of its pair.
+// 0x0010ABC0 GenerateContacts (hullcollision.cpp), called with this file's view of its pair.
 struct CCollisionPair;
 bool GenerateContacts(CCollisionPair *pair);
 static __forceinline bool GenerateContactsCall(CHullPairBlock *block)
@@ -2807,7 +2807,7 @@ static __forceinline void SwapSlots(CSlotContact *c)
     c->b = t;
 }
 
-// 0x0012FA40 (physics_002.cpp): applies one hit to a car's parts.
+// 0x0012FA40 (partdamage.cpp): applies one hit to a car's parts.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2);

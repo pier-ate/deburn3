@@ -4,12 +4,12 @@
 # In the whole-program link the name of such a file is still a second object: it must be tied to the big one some other way.
 # q17x tested every row again (a scratch copy without the OWN_ line): the ones below still cost their function, 21 others are
 # gone. If a method of the place is then called by vtable, call it qualified (g_xnetLink.CXNetLink::Disconnect(), 0x6ECC0).
-g_textBank          frontend/online/C_vt_003ABF84 frontend/screens/screens_008 fx/fx_001 # 0x97520 (8) 0x759F0 (6) 0x17A720 (164)
-g_pickupState      ai/ai_016 ai/ai_r471 ai/ai_r472                           # 0x1772A0
-g_feFlagBoxTexture  frontend/render/render_r329          # 0xF2570
-g_feArrowTexture    net/net_004_panelex                 # 0xFAE00
-g_slotCars          gamemodes/C_vt_003A99A8             # 0x25500
-g_snapshot          gamemodes/gamemodes_013             # 0x2AEA0
-g_localSlotA        net/C_vt_003AC6E8                   # 0x102810
-g_flow47A134        race/race_003                       # 0x1674B0
-g_fxContactCount    vehicle/vehicle_006                 # 0x116310
+g_textBank          frontend/online/crashboard frontend/screens/scoreboard fx/crashrecorder # 0x97520 (8) 0x759F0 (6) 0x17A720 (164)
+g_pickupState      ai/aiplanner ai/b3aidriver ai/ailane                           # 0x1772A0
+g_feFlagBoxTexture  frontend/render/arrowbox          # 0xF2570
+g_feArrowTexture    frontend/render/panelexdraw                 # 0xFAE00
+g_slotCars          gamemodes/roadrage             # 0x25500
+g_snapshot          gamemodes/onlinemode             # 0x2AEA0
+g_localSlotA        net/networkplayer                   # 0x102810
+g_flow47A134        race/playerflow                       # 0x1674B0
+g_fxContactCount    vehicle/debugdisplay                 # 0x116310

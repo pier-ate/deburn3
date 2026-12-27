@@ -5,7 +5,7 @@ class __single_inheritance Unk;
 
 // PORT 0x00011000 func_00011000
 // VC's `vector constructor iterator' (??_H): calls the default constructor on each of `count` elements of `stride`
-// bytes. The matched source calls it explicitly (src/net/netsession.cpp, src/render/render_006.cpp).
+// bytes. The matched source calls it explicitly (src/net/netsession.cpp, src/render/lensflare.cpp).
 void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callback)())
 {
     char *p = (char *)base;

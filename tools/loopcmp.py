@@ -21,7 +21,7 @@ and writes build/reports/loopcmp.tsv (one row per function with a difference) pl
 
 Usage:
   python tools/loopcmp.py                 all NONMATCHING functions
-  python tools/loopcmp.py --tu ai_014     only TUs whose path contains the substring
+  python tools/loopcmp.py --tu ai/aiavoidance     only TUs whose path contains the substring
   python tools/loopcmp.py --va 0xBBB90    one function, with every loop head listed (game and ours)
   python tools/loopcmp.py --padrule       check the <= 8 padding rule on every game function (no build needed)
 """

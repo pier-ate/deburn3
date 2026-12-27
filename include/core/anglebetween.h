@@ -1,4 +1,4 @@
-// AngleBetween 0x000FF160: the angle in degrees between two vectors. Its address is marked in src/net/C_vt_003AC6E8.cpp.
+// AngleBetween 0x000FF160: the angle in degrees between two vectors. Its address is marked in src/net/networkplayer.cpp.
 #ifndef CORE_ANGLEBETWEEN_H
 #define CORE_ANGLEBETWEEN_H
 
@@ -6,7 +6,7 @@
 #include "core/maths.h"
 #include "core/vec4.h"
 
-// 0x000FF0E0 (src/net/C_vt_003AC6E8.cpp): clamped dot product. The parameters must be in this order (b, a).
+// 0x000FF0E0 (src/net/networkplayer.cpp): clamped dot product. The parameters must be in this order (b, a).
 float ClampedDotR(const CVec4 &b, const CVec4 &a);
 
 // Fast normalise (rsqrt estimate). Must take and return the vector by value.

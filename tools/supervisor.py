@@ -315,7 +315,7 @@ def pick(a):
     rows = [(va, size, latest_score(va, sc), tu) for va, size, sc, tu in rows]
     status = progress_status()
     # A TU whose subsystem directory holds anyone's uncommitted src/harness edits is skipped: the gate calls an
-    # unowned edit next to a batch's TU "outside the fence" (sv1_05 failed to land on paused work in race_001.cpp).
+    # unowned edit next to a batch's TU "outside the fence" (sv1_05 failed to land on paused work in crashcamera.cpp).
     dirty = {l[3:].strip().replace("\\", "/") for l in git("status", "--porcelain", "--", "src", "harness").splitlines()}
     busy = {os.path.dirname(p.split("/", 1)[1]) for p in dirty if "/" in p}
     # TUs held by in-flight batches (cut in the last 12 h, no filed report: tools/mkbatch.py's rule), including another

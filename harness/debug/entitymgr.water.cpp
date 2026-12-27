@@ -10,7 +10,7 @@
 static void (*volatile g_wFp)();
 static volatile int g_wA, g_wB, g_wC, g_wD, g_wE, g_wF, g_wG;
 
-// 0x39D60 / 0x39F60 (matched in render_009; no arguments).
+// 0x39D60 / 0x39F60 (matched in render/trackmesh; no arguments).
 void SetBlurPassStates() { g_wA = 1; g_wFp(); }
 void SetTrailPassStates() { g_wB = 1; g_wFp(); }
 

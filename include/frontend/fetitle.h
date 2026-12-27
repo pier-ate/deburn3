@@ -1,4 +1,4 @@
-// Sprite records and layout globals of the title widget CB3HeadingComponent (widgets/C_vt_003AB490.cpp,
+// Sprite records and layout globals of the title widget CB3HeadingComponent (widgets/heading.cpp,
 // 0xC7C60-0xC9870).
 #ifndef FRONTEND_FETITLE_H
 #define FRONTEND_FETITLE_H

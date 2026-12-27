@@ -1,5 +1,5 @@
 // Stand-in for 0x34E9A0 D3DDevice_SetPixelShaderConstant (count in EAX, register in ECX, data on the stack, ret 4);
-// the d3d8ltcg.lib copy is LTCG intermediate code that stays stdcall here, so (as in render_004.shaderconst.cpp) an LTCG stand-in gives the register convention.
+// the d3d8ltcg.lib copy is LTCG intermediate code that stays stdcall here, so (as in skydome.shaderconst.cpp) an LTCG stand-in gives the register convention.
 #include <xtl.h>
 #include "core/conv.h"
 

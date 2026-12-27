@@ -28,7 +28,7 @@ struct CPoolRec
     int          pad;
 };
 
-// h7d: a driver that links the real render2d_006.cpp (harness/hud/<tu>.r2d6.cpp) defines HUD_REAL_RENDER2D006 first, and
+// h7d: a driver that links the real batch2d.cpp (harness/hud/<tu>.r2d6.cpp) defines HUD_REAL_RENDER2D006 first, and
 // this header then leaves out Alloc / Free / Flush2D / Set2DMode.
 #ifndef HUD_REAL_RENDER2D006
 CFeSpriteDef *CFeTexDict::Alloc(int parentId, int pool)
@@ -204,7 +204,7 @@ void HudDrawText(CHudSprite *spr, void *ctx) { spr->v = 1.0f; }
 void HudDrawTextClipped(CHudSprite *spr, void *ctx) { spr->v = 2.0f; }
 void HudDrawNothing(CHudSprite *spr, void *ctx) {}
 
-#ifdef HUD_OWN_FTOL2            // the unit links the CRT-like _ftol2 from a .nogl.cpp (hud_004): this one is unused
+#ifdef HUD_OWN_FTOL2            // the unit links the CRT-like _ftol2 from a .nogl.cpp (hud/escapedistance): this one is unused
 #define _ftol2 HudUnusedFtol2
 #endif
 extern "C" __declspec(naked) void _ftol2()
@@ -337,7 +337,7 @@ void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
 void CB3HUDComponent::Slot2(bool on, int state, int prevState) {}
 #endif
 
-#ifndef HUD_OWN_LAPDISTANCE     // the unit's harness has its own LapDistance (hud_004)
+#ifndef HUD_OWN_LAPDISTANCE     // the unit's harness has its own LapDistance (hud/escapedistance)
 // ---- 0x194380 CRaceProgress::LapDistance (this=ECX, ret XMM0)
 float CRaceProgress::LapDistance()
 {
@@ -531,9 +531,9 @@ extern "C" __declspec(dllexport) void StandinHudCallers(CStandinWidget *a, CStan
 CVec2 g_polyPos[8];
 CVec4 g_polyColour;
 int   g_polyMode;
-// esc455: the faithful pair (esc451 hud_003, esc453 C_vt_003AB32C) is now the shared one. 0x1C69C0 Flush2D calls
+// esc455: the faithful pair (esc451 hud/aftertouchicon, esc453 C_vt_003AB32C) is now the shared one. 0x1C69C0 Flush2D calls
 // D3D/RW: an opaque call, so EAX/ECX/EDX do not survive it (the old leaf kept a Set2DTexture pointer in EAX across
-// it; the game keeps it in ESI). Only hud_003 and C_vt_003AB32C reach Set2DMode/Flush2D among the includers.
+// it; the game keeps it in ESI). Only hud/aftertouchicon and C_vt_003AB32C reach Set2DMode/Flush2D among the includers.
 static void (*volatile g_hud2dClob)();
 static volatile int g_hud2dModeSink;
 #ifndef HUD_REAL_RENDER2D006
@@ -544,7 +544,7 @@ void Flush2D()
 }
 #endif
 // The polygon 0x1C7710 (was HudDrawPoly here) is Draw2DTexturedStrip; esc100 moved its stand-in to the one
-// caller's harness (harness/hud/hud_003.standins.cpp), in the game's declaration order.
+// caller's harness (harness/hud/aftertouchicon.standins.cpp), in the game's declaration order.
 // esc230: HudFlush is a __forceinline view of Set2DMode 0x1C82E0. esc451: the game's mode=ESI, live across an
 // opaque call (as strikeout.drv.cpp).
 #ifndef HUD_REAL_RENDER2D006

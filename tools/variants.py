@@ -2,7 +2,7 @@
 
 usage: python tools/variants.py <tu> <va> <variants-file>
 
-  <tu>             TU path under src/ without extension, e.g. render/render_013
+  <tu>             TU path under src/ without extension, e.g. render/addshape
   <va>             the function's original address (its `// FUNCTION:` annotation)
   <variants-file>  blocks separated by lines `=== name`; each block replaces the function definition that
                    follows `// FUNCTION: <va>` in src/<tu>.cpp (up to the next `// FUNCTION:` or EOF, so
@@ -80,7 +80,7 @@ def copy_sibling_includes(src_dir, dest_dir):
     """Copy the TU's sibling include files (*.inc, *.h, *.hpp, *.inl next to the .cpp) into the scratch dir.
 
     A TU can `#include "vehicleids.inc"` relative to its own directory (src/assets/assets_010.cpp, src/camera/
-    camera_005.cpp); the copy under build/variants/ would not find them (w30a, f9c). Returns the copied names."""
+    cartables.cpp); the copy under build/variants/ would not find them (w30a, f9c). Returns the copied names."""
     done = []
     for ext in ("inc", "h", "hpp", "inl"):
         for f in glob.glob(os.path.join(src_dir, "*." + ext)):

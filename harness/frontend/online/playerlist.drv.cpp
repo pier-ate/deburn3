@@ -1,0 +1,202 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
+// Harness driver for src/frontend/online/playerlist.cpp.
+#include "core/inobject.h"
+#include "frontend/online/playerlist.h"
+#include "cg1/fenode.h"
+#include "frontend/fedraw.h"
+#define FE_STANDIN_PLAY
+#define FE_STANDIN_FADE
+#define FE_DEFINE_SCREEN_GLOBALS
+#include "../fe_standins.h"
+#define ONL_ALIGNED_CALLEE
+#define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
+#define ONL_WIDGETS
+#define ONL_SETUP_F0EA0
+#define ONL_WIDGETMGR
+#define ONL_CDDD0
+#define ONL_POLL
+#define ONL_CCC90
+#define ONL_PROMPTTEXTS
+#define ONL_FEFREE
+#define ONL_REL_AB558
+#define ONL_REL_AB4A8
+#define ONL_ESCAPE_SCREEN_GLOBALS
+#include "online_standins.h"
+#include "common/align.h"
+#include "frontend/onlineflowscreens.h"
+#include "render/graphicsmgr.h"
+
+// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_onlEscapeFr[] = { &g_fe_57C390, &g_feFade.m_strings.m_next };
+// 0xACB90 (Func_ACB90) is the real body in src/frontend/online/playerlist.cpp; the globals and
+// callbacks it uses:
+#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
+CFeUVRect g_iconRects[9];               // 0x005576B0
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
+void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
+#define g_fe_57C2F0 IN_OBJECT(g_netSession, 0x9970, char (*)[0x100])  // 0x0057C2F0 the friends' names
+void *volatile g_onlEscapeIcon[] = { &g_fe_464618, g_iconRects, g_fe_57C2F0, &g_graphicsManager.m_fontSmall };   // esc576: &g_46469C dropped (escprune: 0xACB90 1472 -> 1463)
+static volatile int g_onlSinkCell[4];
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSinkCell[0] = 1; g_onlClob(); }   // 0x1C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSinkCell[1] = 1; g_onlClob(); }       // 0x1C4750
+void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSinkCell[2] = a + b; g_onlClob(); }       // 0x1C4320
+void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSinkCell[3] = unused; g_onlClob(); }                   // 0x1C4A00
+PIN_FUNC(DrawFeCellFitB);
+PIN_FUNC(FeDrawCellText);
+PIN_FUNC(DrawFeIcon);
+PIN_FUNC(FeDrawIconTextAt);
+// 0xCD7F0: this=ECX, kept; calls out.
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
+static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[12] += *src + a; }
+PIN_FUNC(Utf8Sink);
+static void *volatile g_utfEsc;
+#define UTF8_REAL_XMM_CLOBBER
+#include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink + g_onlClob)
+void *volatile g_onlEscapeAC[] = { &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
+
+// 0xED140 CB3TableComponent::Func_ED140: this=ECX, calls out.
+void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 3; }
+// 0xECA20 CB3TableComponent::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
+bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+{
+    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
+    g_onlSink[0] = (int)a + (int)b + (int)c + (int)d;
+    g_onlClob();
+    return true;
+}
+// 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out.
+void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_10; g_onlClob(); }
+
+// 0x141440 CSfxPlayer::Func_141440 (this=EAX): the real body (src/audio/sfxplayer.cpp).
+void CSfxPlayer::Func_141440()
+{
+    if (!m_started) {
+        m_started = true;
+        if (m_enabled)
+            Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        else
+            Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+    }
+}
+
+// 0xAB9C0's callees (not decompiled): state handlers that hold aligned objects.
+// (Func_ABB90 0xABB90 is now the real body in src.)
+extern "C" char g_buddyClientStorage[0x124];
+char g_buddyClientStorage[0x124];
+#pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
+void *volatile g_budEscape[] = { g_buddyClientStorage };
+// Buddy library (EA, non-LTCG cdecl) and CBuddyClient pieces used by Func_AC760.
+static const void *volatile g_budEsc;
+extern "C" {
+BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_budEsc = n; g_onlSink[19] = (int)r; g_onlClob(); return (BuddyRosterT *)g_budEsc; }
+int BuddyApiMute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = u; g_onlSink[21] = (int)r + (int)cb; g_onlClob(); return g_onlSink[21]; }
+void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[22] = m; g_onlClob(); }
+int BuddyRosterIsAsked(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19]; }
+int BuddyRosterIsFriend(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[17]; }
+int BuddyRosterIsMuted(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[18]; }
+int BuddyRosterAskedUs(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 1; }
+int BuddyRosterHasMessage(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 2; }     // 0x211460
+int BuddyApiAnswerFriend(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + m + (int)cb; g_onlClob(); return g_onlSink[19]; }
+}
+int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = t; g_budEsc = u; g_onlSink[20] = (int)r + (int)cb; g_onlClob(); return g_onlSink[20]; }
+PIN_FUNC(BuddyApiSendText);
+PIN_FUNC(BuddyApiFind);
+PIN_FUNC(BuddyApiMute);
+PIN_FUNC(BuddyRosterSetMark);
+void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
+void LobbyPromptCb0(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
+PIN_FUNC(BuddyRosterIsAsked);
+PIN_FUNC(BuddyRosterIsFriend);
+PIN_FUNC(BuddyRosterIsMuted);
+PIN_FUNC(BuddyRosterAskedUs);
+PIN_FUNC(BuddyRosterHasMessage);
+PIN_FUNC(BuddyApiAnswerFriend);
+// online/buddyclient 0x1BE3A0: error code (EAX) -> game error; a leaf that only touches EAX.
+int BuddyTranslateError(int code)
+{
+    switch (code) {
+    case 0:   return 0;
+    case -1:  return 1;
+    case -2:  return 2;
+    case -3:  return 3;
+    case -4:  return 4;
+    case -5:  return 5;
+    case -10: return 6;
+    case -11: return 7;
+    default:  return 0x12;
+    }
+}
+void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
+void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
+void (*volatile g_onlPinCb2)(bool, int, int, void *);
+void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[19] = error; }
+// 0x141480 CSfxPlayer::Func_141480 (this=EAX).
+void CSfxPlayer::Func_141480() { g_onlSink[20] = m_started; g_onlClob(); }
+// 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
+extern "C" char g_netSessionStorage[0x30E00];
+char g_netSessionStorage[0x30E00];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+bool CNetSession::IsGameOwner() { g_onlClob(); g_onlSink[16] = m_numPlayers; g_onlSink[15] = m_localPlayerId; return m_isHost; }
+void COnlineScreen3AC0F0::Slot1() {}
+COnlineScreen3AC0F0 g_screenC0F0;
+
+
+void AlignedCallerA(int n)
+{
+    ONL_ALIGNED_FRAME();
+    g_screenC0F0.PollPrompt4();
+    g_screenC0F0.PollTab2();
+    g_screenC0F0.CloseWidgets();
+}
+void AlignedCallerB(int n)
+{
+    ONL_ALIGNED_FRAME();
+    g_screenC0F0.PollPrompt4();
+    g_screenC0F0.PollTab2();
+    g_screenC0F0.CloseWidgets();
+}
+__declspec(noinline) void AlignedRest(int arg)
+{
+    ONL_ALIGNED_FRAME();
+    COnlineScreen3AC0F0 *s = &g_screenC0F0;
+    s->PollPrompt4();
+    s->CloseWidgets();
+    s->PollTab2();
+    s->AddItem(arg, true, 0x4e);
+    OnlineFriendsActivate(&g_screenC0F0);      // 0x6E7F6: this=EAX
+    g_screenC0F0.ResumeFromState3();
+    g_screenC0F0.Func_ADD60();
+    // The lobby code takes the callbacks' addresses in aligned mode (R7c).
+    ALIGN_TAKE(g_onlPinCb2 = &OnlineShowPrompt);
+    ALIGN_TAKE((g_alignTaken = (void *)&PromptCallbackA, g_alignTaken = (void *)&PromptCallbackB));
+}
+// The state dispatcher (and so Func_AC170/Func_AC440) is not in an aligned chain in the game.
+__declspec(noinline) void PlainSlot()
+{
+    ((COnlineScreen3AC0F0 *)&g_screenC0F0)->COnlineScreen3AC0F0::Slot0();
+}
+extern "C" __declspec(dllexport) void HarnessEntry(int arg)
+{
+    AlignedCallerA(arg);
+    AlignedCallerB(arg);
+    AlignedRest(arg);
+    PlainSlot();
+}
+#include "frontend/online/lobbypage.h"
+// p376: callees of Func_AC170 / Func_AC440.
+// 0x1BE5E0 CBuddyClient::AskFriend: the real body (src/cg1/online/buddyclient.cpp) over a stubbed library call.
+extern "C" int BuddyApiAskFriend(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = u; g_onlSink[26] = (int)r + (int)cb; g_onlClob(); return g_onlSink[26]; }
+PIN_FUNC(BuddyApiAskFriend);
+int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
+{
+    m_blockDone = done;
+    m_blockUser = user;
+    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyBlockCallback, this));
+}
+// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
+void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_onlSink[27] = value; g_onlSink[28] = (int)this; g_onlClob(); }
