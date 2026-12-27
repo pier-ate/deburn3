@@ -1,5 +1,4 @@
-// Front-end widget C_vt_003AB5B0 (config/tu_split.csv tu 302, 0xCB470-0xCB5F0, .CRT$XCU segment
-// 287: headers H1 H2 H3 H5 H4 H6).
+// A few pictures anywhere on the screen (g_widgetMgr+0x6ED0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,10 +27,8 @@
 #include "frontend/feicons.h"
 
 // FUNCTION: 0x000cb470
-// (esc154: matched by the driver: two call sites with different pointer arguments, as the game has three;
-// one site let LTCG propagate the constant stack arguments and moved the prologue schedule, score 28.)
-// Builds `count` icon sprites: icon i is texture g_feIconTextures[ids[i]] placed at a[i] (CVec2)
-// with pivot b[i], size c[i] and the UV rectangle d[i]..e[i], tinted colours[i] (CVec4).
+// Shows `count` pictures. Picture i is the part d[i] to e[i] of texture g_feIconTextures[ids[i]], placed at a[i] with pivot
+// b[i] and size c[i] (all CVec2), in colour colours[i] (CVec4).
 bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const float *a,
                           const float *b, const float *c, const float *d, const float *e)
 {
@@ -54,8 +51,7 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
 }
 
 // FUNCTION: 0x000cb560
-// Slot 1: free the icon sprites. FeFree is expanded in the loop (FreeInline, W4D): with
-// g_feFade.m_texDict.Free the harness's inline stand-in expanded it, but the final link called 0x1C68C0 (esc227).
+// Slot 1: takes the pictures off the screen. Must use FreeInline, not Free (0x1C68C0).
 void C_vt_003AB5B0::Release()
 {
     m_active = false;

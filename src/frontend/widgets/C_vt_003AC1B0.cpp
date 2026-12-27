@@ -1,7 +1,5 @@
-// Menu-flow state C_vt_003AC1B0 (g_menuFlow+0x948) (config/tu_split.csv tu 280, 0xB50C0-0xB52A0,
-// .CRT$XCU segment 265: headers H1 H2 H3 H5 H4 H6). Only OnMessage is decompiled so far. The state
-// reacts to the lobby failing: it picks a flow state or an error prompt from the lobby's result
-// code, or hands over to the dashboard.
+// A state of the menus (g_menuFlow+0x948), not a widget: the online connection has failed. It shows a message that depends on
+// the error code; the answer leads back into the online menus or to the dashboard of the Xbox.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,8 +30,7 @@
 #include "core/conv.h"
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
-// Clears the lobby's request flags (as the failure paths do) and tests its result code. The game
-// repeats the flag stores in front of every test.
+// Clears the flags of the lobby's request and compares its error code. The game sets the flags anew before each test.
 static __forceinline bool LobbyResultIs(int code, int expected)
 {
     g_netSession.m_lobby.m_failed = false;
@@ -43,6 +40,8 @@ static __forceinline bool LobbyResultIs(int code, int expected)
 }
 
 // FUNCTION: 0x000b50c0
+// On entry (FLOW_MSG_ENTER) shows the message for the error code; on the answer (FLOW_MSG_RESULT, `b` = the button, 1 or 3)
+// goes to the next state or starts the dashboard.
 void C_vt_003AC1B0::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

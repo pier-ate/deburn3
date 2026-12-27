@@ -1,5 +1,6 @@
-// Widget CB3HeadingComponent (g_widgetMgr+0xA98), the title text (config/tu_split.csv tu 298,
-// 0xC7C60-0xC9870, .CRT$XCU segment 283: headers H1 H2 H3 H5 H4 H6 H7). Release and SetText so far.
+// CB3HeadingComponent (g_widgetMgr+0xA98): the heading at the top of nearly every front-end screen: the title at the
+// right, a dark band behind it, and at the left a caption, an icon or a medal. What the names here call the "arrow" is
+// the medal: it comes with the medal's sound and rolls along like a disc.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -57,7 +58,7 @@ const float krTitleShadowAlpha = 0.6f;
 #include "frontend/feicons.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 297 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 #include "core/vec4init.h"
 const float krBannerHeight      = 128.0f;
 const float krHeadingTextSize   = 42.0f;
@@ -84,7 +85,7 @@ extern const float krHeadingTextInsetY = krBandHeight + krArrowPixelInset; // 0x
 extern const float krBarTitleOutY = -krTitlePanelWidth;                 // 0x005707EC -176
 extern const float krBarTitleSlidePixels = krTitlePanelWidth;           // 0x005707B0 176
 const float krTitleTop = krScreenLeft;                                  // 0x00570748 0
-// (q28x) The compiler loads the second term of a sum first in a start-up function (0x2A7860, 0x2A7890).
+// the order of this sum and of the one below for krHiddenArrowTop must stay (0x2A7860, 0x2A7890)
 const float krOutNameTopY = krBarTitleOutY + krHeadingTextInsetY - krTitleTextSize * 0.4f; // 0x00570798 -152
 const CVec2 kTitlePanelSize(136.0f, 176.0f);                            // 0x00407240
 const CVec4F kTitlePanelColour(1.0f, 1.0f, 1.0f, 0.5f);                 // 0x00407250
@@ -103,10 +104,10 @@ const float krHeadingSmallArrowSpanX = krTitleTextSize * 0.5f;          // 0x005
 extern const float krPanelHeight = krTitlePanelWidth;                   // 0x00570744 176
 extern const float krTextHeadingIndent = krTitleTextSize * krTitleSlant; // 0x00570754 12
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants297(float r) { return r * krTitleShadowAlpha + r * krBandOffsetY + r * krBandLeftEnd + r * krBandRightEnd + r * krHiddenAlpha; }
 
-// 0xC8F10 FeTitleSetStyle: declared in frontend/widgetmgr.h (an 8-aligned frame).
+// 0xC8F10 FeTitleSetStyle: declared in frontend/widgetmgr.h.
 extern signed char g_feTitleIconIdx[];  // 0x003EBC58 (icon index of the title types 6 to 9)
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330 (the text bank after g_textBank)
 // 0xC8710: the text id of the current event's caption (10 = none); no arguments.
@@ -114,19 +115,18 @@ int FeTitleEventTextId();
 struct CTextSprite;
 void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
                                const wchar_t *text, float maxWidth);   // 0xF8590 (frontend/textsprite.h)
-// 0xC9370 (this=ESI, text on the stack, ret 4; an 8-aligned frame): lays the text out.
+// 0xC9370: lays the title text out.
 void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *text);
 
 extern const float g_k3A7964;  // 0x003A7964
-// 0xC8CD0 (style=EAX, this on the stack, ret 4; an 8-aligned frame): applies the title style.
+// 0xC8CD0: builds the caption that says who won.
 void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);
-// esc44 wrapper (esc72): Func_C8A60 and FeTitleSetStyle hold CVec2 objects; their direct calls into
-// FeTitleApplyStyle -> WStrFormat took EBX (WStrFormat's arg4) away in the whole program.
+// Must stay a wrapper: direct calls from Func_C8A60 and FeTitleSetStyle change the registers of WStrFormat.
 static __forceinline void FeTitleApplyStyleW(CB3HeadingComponent *w, int style)
 {
     FeTitleApplyStyle(w, style);
 }
-// AddChild with the parent stored first, then the rect (SetText's first node).
+// CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`. The pointers to size and colour must stay.
 static __forceinline CGt2dFrame *FeAddChildParentFirst(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
@@ -157,13 +157,13 @@ static __forceinline CGt2dFrame *FeAddChildParentFirst(CGt2dFrame *parent)
     col->w = 1.0f;
     return n;
 }
-// esc44 wrapper: FeTitleSetStyle's CVec2 locals would move SetupTextSprite's spr/pos/pivot (ESI/EBX/EDI) to the stack.
+// Must stay a wrapper: a direct call from FeTitleSetStyle changes the registers of SetupTextSprite.
 static __forceinline void FeTitleSetupTextW(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
                                             const unsigned short *text, float maxWidth)
 {
     SetupTextSprite(spr, pos, pivot, h, text, maxWidth);
 }
-// esc44 wrapper: FeTitleSetStyle's CVec2 locals otherwise push SetupFull's `this` to the stack (R11).
+// Must stay a wrapper: a direct call from FeTitleSetStyle changes the registers of SetupFull.
 static __forceinline void FeTitleSetupFullW(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot)
 {
     ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
@@ -172,6 +172,7 @@ static __forceinline void FeTitleSetupFullW(CFeSpriteDef *spr, const CVec2 *anch
 #include "core/vec2init.h"
 
 // FUNCTION: 0x000c7c60
+// Makes the sprite a picture that can be turned: `angle` in degrees.
 void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                 const CVec4 *colour, struct CTexture *texture, float angle)
 {
@@ -186,13 +187,13 @@ void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const C
 }
 
 extern const float g_k3A1248;  // 0x003A1248
-// The strip's origin is an expression temporary in the game (w50i: by-reference parameter, then the address).
+// Draw2DTexturedStrip with `origin` as a reference, which must stay.
 static __forceinline void ArrowStrip(const CVec4 *colour, const CVec2 &origin, const CVec2 *pts, int count,
                                      const CVec2 *uvs)
 {
     Draw2DTexturedStrip(colour, &origin, pts, count, uvs);
 }
-// The arrow's rotation (degrees already scaled to radians), no translation.
+// The rotation by `angle` (radians), no translation. The order of the stores must stay.
 static __forceinline CMatrix2D ArrowRotation(float angle)
 {
     float s = Sin(angle);
@@ -208,14 +209,7 @@ static __forceinline CMatrix2D ArrowRotation(float angle)
 }
 
 // FUNCTION: 0x000c7cf0
-// h7w 113 -> MATCH: the rotation comes from a helper returning a CMatrix2D by value, its y row set field by field before
-// x and t (that is the temporary at [ebp-0x28] the game copies into m), and the two negated half sizes are locals.
-// History: (w50i 114 -> 113: the strip origin as an expression temporary (ArrowStrip, const CVec2 &); frame 0x4C vs 0x40, the ctor temporaries still not shared; w27b 114 unchanged (read only, twin of 0xF9410): game temporaries: ctor CVec2 temps at [ebp-0x28..-0x14] in order (co,-s), (s,co), (0,0), copied into m = [ebp-0x40..-0x28], then m.t written over the zero copy; ours gives the (0,0) temp its own slot [0x40]/[0x3c] and keeps a cos copy in EBX. esc545 151 -> 114:TransformPoints 0x48090 made an `extern inline` COMDAT in
-// render_024.cpp, so the zero is no longer kept in XMM4 across it (game: xorps xmm0 again at 0xC7ED7); left: frame
-// 0x54+EBX vs 0x40 (ours keeps a cos copy in EBX and gives the CVec2 ctor temps their own slots; the game builds the
-// temporary matrix at [ebp-0x28] in place); tried esc545: six-float ctor (115), direct init m(..) (118), three-CVec2
-// ctor (115), m declared first (114), m.t.x/y written separately (135). Earlier: same maths and calls as DrawFeIconSprite 0xF9410; ours hoists the zero into XMM4 (game re-xors xmm0), frame 0x38 vs 0x40 (game keeps the half temp and an extra cos slot), uv stores scheduled after the corner/matrix stores; tried: texture read late, m.t zero-then-fields, half assignment forms, no named neg, uvs as CVec2 stores)
-// Draw callback of the arrow sprite: the textured quad (ctx = the sprite's invSize slot: texture, angle in
+// Draw callback of the medal: the textured quad (ctx = the sprite's invSize slot: texture, angle in
 // degrees), rotated about its centre.
 void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
 {
@@ -245,8 +239,7 @@ void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
 }
 
 // FUNCTION: 0x000c7f10
-// (this=EAX, pivot=ECX, anchor=EDX, caller-pop via the esc44 FeTitleSetupFullW wrapper in FeTitleSetStyle, R11;
-// matched in the ddc project.)
+// Makes the sprite the band behind the heading, as wide as the screen.
 void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 {
     CVec2 size(krTitleBandTotalWidth, krBandBoxHeight);
@@ -257,7 +250,7 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
     draw = FeTitleBackDraw;
 }
 
-void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);   // 0x1C7C90 (game order, esc100)
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);   // 0x1C7C90
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);   // 0x1C7EC0
 
 // The dark banner strip and the two lines along its top and bottom edges.
@@ -276,7 +269,7 @@ static __forceinline void DrawTitleBanner(CFeSpriteDef *spr, const CVec2 &s, con
     band[1].y = band[0].y;
     band[2].y = band[3].y;
     float x0 = band[0].x;
-    band[0].x = s.x * 161.0f + x0;      // krBandLeftEnd, krBandRightEnd: by name they change the instruction order
+    band[0].x = s.x * 161.0f + x0;      // krBandLeftEnd and krBandRightEnd, which must stand here as numbers
     band[2].x = s.x * 76.0f + x0;
     Draw2DStrip(&tint, &origin, band, 4);
 
@@ -320,7 +313,7 @@ static __forceinline void DrawTitleArc(CFeSpriteDef *spr, const CVec2 &s)
     g_2dCorners[20].y = 0.5f;
     g_2dCorners[21].x = 0.0f;
     g_2dCorners[21].y = 1.0f;
-    for (int i = 0; i < 4; i++)         // i3w: a loop over the uvs just set, which VC unrolls (113 -> 15)
+    for (int i = 0; i < 4; i++)         // must be a loop over the uvs just set
         q[i] = kTitlePanelSize * g_2dCorners[18 + i] * s;
     Set2DTexture(g_feTitleArcTexture);
     Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 4, &g_2dCorners[18]);
@@ -334,10 +327,7 @@ static __forceinline void DrawTitleArc(CFeSpriteDef *spr, const CVec2 &s)
     Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 3, &g_2dCorners[18]);
 }
 
-// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (MATCH i3w 113 -> 0: the arc's four points as a loop over the uvs just
-// stored (113 -> 15, every stack slot), q[1] of the second strip and the line centres through CVec2::Set (15 -> 0); i1w: the
-// banner with its two lines and the arc as inline helpers; h11w: the tint in two steps, off / ext assigned;
-// spr/ctx cdecl, EBP frame with `and esp, -16`)
+// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@
 // The title backdrop: the dark banner strip at the top, two horizontal lines (1 px half-thickness, fading from the
 // panel colour B at the ends to A at the screen centre) along its top and bottom edges, then the blue arc texture
 // drawn as a 4-point strip and its mirrored 3-point continuation. All in the 2D scratch g_2dCorners
@@ -413,11 +403,9 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
 #define g_feScr_55C524 IN_OBJECT(g_screenMgr, 0x3194, char (*)[])  // 0x0055C524
 #define g_feScr_559ED0 IN_OBJECT(g_screenMgr, 0xb40, char (*)[])  // 0x00559ED0
 #define g_feScr_5595A4 IN_OBJECT(g_screenMgr, 0x214, char (*)[])  // 0x005595A4
-// Text id of the current screen's caption (10 = none), picked by which front-end screen is active.
-// The screens are the global screen objects (addresses only).
 // FUNCTION: 0x000c8710
-// Picks the text id of the title/event header for the current front-end screen: grouped by screen
-// (3, 0, 4, 2), with the race-setup screens choosing by game mode and sub-mode. Defaults to 10.
+// The caption at the left of the heading for the active front-end screen, as a text id in the second text bank
+// (10 = none). It goes by group of screens; the race-setup screens choose by game mode and sub-mode.
 int FeTitleEventTextId()
 {
     void *screen = g_feFade.m_screen;
@@ -512,8 +500,8 @@ int FeTitleEventTextId()
 }
 
 // FUNCTION: 0x000c8a60
-// Applies the title style for state 10-12 (only while the widget sits in state 13) and, if the
-// backdrop sprite now runs past the arrow, shrinks it proportionally to fit the available width.
+// Adds the caption that says who won (10 = draw, 11 / 12 = player 1 / 2) to a heading opened with style 13, and shrinks
+// the title if the room beside the caption is too small for it.
 void Func_C8A60(int newState, CB3HeadingComponent *heading)
 {
     if (!heading->m_active) {
@@ -554,17 +542,15 @@ void Func_C8A60(int newState, CB3HeadingComponent *heading)
     }
 }
 
-// esc683: the medal cue through an inline candidate. SetArrow / FeTitleSetStyle are reached from realigned
-// frames in other objects (C_vt_003AC06C Show 0x86F70 -> SetText 0xC9240); their direct PlayMedal calls took
-// FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 3: no aligned function in this
-// object). esc568's rule, below the holder.
+// The sound of a medal. Must stay a wrapper: direct calls from SetArrow and FeTitleSetStyle change the registers of
+// FindSound (0x1C9E50).
 static __forceinline void HeadingMedalCue(int medal)
 {
     g_sfx.PlayMedal(medal, false);
 }
 
 // FUNCTION: 0x000c8bf0
-// Shows the arrow `dir` (0-2) once the title has reached state 3 and records the new state.
+// Shows the medal `dir` (0-2; 3 = none) in a heading opened with style 3, and changes the title to the text `value`.
 void CB3HeadingComponent::SetArrow(int dir, int value)
 {
     if (m_active && Raw<signed char>(0x26) == 3) {
@@ -590,7 +576,7 @@ void CB3HeadingComponent::SetArrow(int dir, int value)
     }
 }
 
-// 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
+// The same with plain stores.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
@@ -624,7 +610,7 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 {
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    CVec2 *sz = &n->size;               // esc612: keeps the pos zeros ahead of the size stores
+    CVec2 *sz = &n->size;               // must go through a pointer
     sz->x = 1.0f;
     sz->y = 1.0f;
     n->colour.x = 1.0f;
@@ -643,8 +629,7 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
     n->size = p;
 }
 
-// CNetSession::FindSlot (0xFE590) as the game inlines it here: an early return of &slots[i] (the found address is
-// rebuilt from the index, 0 after the loop), so the slot lands in EAX and no callee-saved register is spent on it.
+// CNetSession::FindSlot (0xFE590), inline.
 static __forceinline SNetSlot *FeTitleFindSlot(int id)
 {
     for (int i = 0; i < g_netSession.m_numSlots; i++) {
@@ -655,12 +640,11 @@ static __forceinline SNetSlot *FeTitleFindSlot(int id)
 }
 
 // FUNCTION: 0x000c8cd0
-// Builds the title text for `style` (0 / 1: the local / second player's name, else the stored title text),
-// formats it into the front-end text heap and lays it out in a new prompt sprite at the left of the screen.
+// Builds the caption at the left that says who won: text 752 ("%1 WINS!") with the name of player 1 / 2 for `style`
+// 0 / 1 (online: the local player / another one), else text 2569 ("DRAW").
 void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
 {
-    // matching: pin a copy of w, not w itself (CONV_STACK(w) scores 8: the `lea eax,&pivot` lands after the
-    // pivot.y store instead of between the two pivot stores)
+    // ONLY-MATCHING: a copy of w, not w itself
     CB3HeadingComponent *wPin = w;
     CONV_STACK(wPin);
     UTF16 *heapText = g_feFade.m_strings.m_next;
@@ -712,17 +696,8 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
 }
 
 // FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVCB3HeadingComponent@@H@Z
-// m33x: 21 -> 0 with the plain code, after c1x had linked the real SetupTextSprite 0xF8590. All forms below were tuned against
-// the wrong stand-in and are not needed. (History: m21w 2 unchanged, 11 builds: `x ? x : x` on img, icon or &at 2 with the img local, 42-62 without it. m16w 2 unchanged, 48 builds: the texture would take EDX if one more single-use value took ECX between Alloc and the
-// texture load (seen in a wrong form that sign-extends the icon there, 18); index / address / 64-bit / struct spellings, equal arms and changes in the other cases do not supply it (2-66). m12w 2 unchanged, 52 forms: icon kept alive past the load (an equal-arm store on `icon > (int)spr`) moves the texture from EDI to ECX (5-11), nothing gives EDX. m10w 2 unchanged, 8 forms: the texture by memcpy, volatile, equal arms 2-9. m9w 2 unchanged, 13 forms. f38s 17 -> 2: case 6-9 stores m_14 first and reads the icon texture through a `CTexture **icons = &g_feArrowTexture` local, `img = icons[icon]`; the m_14 store, the texture load, the &at lea and every push now sit as in the game. Left: the texture lands in EDI, the dead icon index's register, game EDX: `mov edx,[edi*4+0x464654]; push edx`. Still 2: icons / img / icon declared at function scope or on top of the case, icons shared with case 4, `*(icons + icon)`, `icons += icon`, unsigned icon, a uv or colour pointer local beside it, m_14 read back for spr; worse: img inline in the call 42, a `where = &at` pointer 42, `at` before the texture read 42, a slot pointer taken before Alloc 11, signed char icon 38; without the icons local the same order gives 21, with a real array declaration too. History: f6b 17 -> 17: with the m_14 store before the texture read the store and the read sit as in the game, but the texture takes ECX (game EDX) and that pushes &at's lea from before the colour push (game, ECX) to after it (EDX): 21 for img read inline in the call, img local after m_14 with size/pv after it, img local read after `at` with a named `const CVec2 *where = &at`; the sprite re-read as `w->m_14` for the call 52. The game has one more scratch temp between Alloc's this (ECX) and the texture; not found. esc627: 17; case 6-9's m_14 store sinks below the size/at stores (game: right after the uv1 push, img loaded after it into EDX); m_14 before the img read places the store but img takes ECX and the &at lea/colour push move (21), img inline in the call 21, img/at/m_14 order 17, m_14 through a `CFeSpriteDef **` slot 17 (does not pin it); older: XMM numbering and store schedule: game keeps zero in XMM4 and extra in XMM5 (ours XMM3/XMM4, SetupFull here is itself NONMATCHING and clobbers fewer XMMs), pushes esi/edi after the field stores, stores the pivot (0,0) pair at [ebp-8] before the (0,y) pair; the case bodies follow the disassembly and the byte-index table/dword table are reproduced; tried: FeTitleEventTextId stand-in as a clobber (spilled extra) vs a leaf, anchor/pivot declaration order. esc331: by 2026-11-02 only the case 6-9 tail differed (21): the game loads the icon texture into EDX after the m_14 store and computes &at (lea ecx) before pushing the colour; the `img` local loaded before the m_14 store gets the lea order right (17: the texture lands in EDI and the m_14 store sinks); img after the m_14 store or inline in the call 21. Class: register/schedule tie)
-// f38t (2, unchanged). Game argument order at 0xC9198: push 0, push uv1, m_14 store, texture load into EDX,
-// push, then &at into ECX before the colour push: the texture is an expression temporary there, with &at numbered
-// before it. Tried: the position as an inline `&CVec2(x, y)` temporary with the texture inline (27: own slot, frame
-// 0x24), texture inline + `where = &at` after the constructor (21: texture ECX, &at EDX after the colour push),
-// texture inline + `CVec2 at; at.Set(x, y)` (21, same code), `style = g_feTitleIconIdx[style]` as the index (2).
-// Activates the title widget in state `type` and builds the sprites for it: the backdrop always,
-// then (types 0-2) an arrow with its sound, (4) the banner icon, (6-9) an icon from the icon table,
-// (10-12) the caption of a style, (14) the caption text of the current event.
+// Opens the heading in `style` and builds what stands at its left: the band always, then (0-2) a medal with its sound,
+// (4) a wide picture, (6-9) an icon, (10-12) the caption that says who won, (14) the caption of the current screen.
 bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
 {
     CONV_STACK_ASM(w);
@@ -802,7 +777,6 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CVec2 size(krArrowSize, krArrowSize);
         CVec2 pv(0.0f, 0.0f);
         CVec2 at(krHeadingSmallArrowSpanX, krSecondArrowOriginYA);
-        // m33x: the texture as a plain argument, like case 4 (21 -> 0; no icons / img locals)
         ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white,
                                      g_feArrowTexture[icon], &g_iconRects[0].uv0,
                                      &g_iconRects[0].uv1, 0);
@@ -813,9 +787,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
 }
 
 // FUNCTION: 0x000c9240
-// esc612 MATCH (31 -> 0): FeAddChildParentFirst writes size through `CVec2 *sz` and colour through `CVec4 *col`,
-// FeResetRect size through `CVec2 *sz` (C_vt_003AB4E0 0xBD180's form); the pos zeros no longer sink. History: (NONMATCHING store order inside the two rect-reset groups (original pos stores first, parent store first; mine puts the xmm1 zero stores last) and the game returns bool (mov al,1; decl is void); tried: int-typed m_18 store, m_18-> per-field stores, forceinline helpers per group, parent-first order, reversed source order, AddChild's pos-before-parent order 37, `pos = CVec2(0,0)` 44; suspect: the scheduler sinks the xorps-zero stores, so the original likely reset the rects through another shape, e.g. a const CVec2/CVec4 copy or a CGt2dFrame reset helper; best score 31)
-// Sets the title text: style, then a root node under the front end's root with the text layer.
+// Opens the heading in `style` with the title `text`, which gets a node of its own so that it can slide.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     FeTitleSetStyle(this, style);
@@ -832,7 +804,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 }
 
 // FUNCTION: 0x000c9370
-// Lays the title text out right-aligned in the room left of the arrow, shrinking it to fit.
+// Lays the title out right-aligned in the room beside the medal, icon or caption, shrinking it to fit.
 void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *text)
 {
     CONV_STACK(text);
@@ -855,19 +827,19 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
 }
 
 
-// Per-frame update of the title widget: slides the title text / arrow sprite in and out by the screen
-// phase and fades the caption text over (dt = the frame time, passed as the 4-byte argument).
 extern const float g_k3A2928;  // 0x003A2928
 
-// Steps the timer and hands the flag back: the game reads the flag byte before the step (m12w; as a parameter of an
-// inlined helper it is read first without a local of Slot0's own, which turned the operands of the slide-out sums).
+// Steps the timer and hands the flag back. Must stay a helper: the flag has to be read before the step.
 static __forceinline char StepTitleTimer(char flag, float &timer, float dt)
 {
     timer += dt;
     return flag;
 }
 
-// FUNCTION: 0x000c9460 ?Slot0@CB3HeadingComponent@@UAEXH@Z (MATCH in the harness since m12w, 19 -> 0: StepTitleTimer, and the slide-out product's first factor read through volatile (4 -> 0, the factor order). Older: m9w 19 unchanged, 23 forms: the timer's step written in both arms of the +0x28 test puts the byte test in the game's place (34, only a `movaps xmm1,xmm0` missing). 19, h18w 34 -> 19: the timer stepped through a reference and tested through it, the slide product read from the member; left: the +0x28 byte is loaded and tested after the step (the game: before it), ~690 forms. h10w 63 -> 34: the UV pair through one named pointer (63 -> 38), the timer step written on the member, and `k = g * timer`. Left: the game copies the new time (`movaps xmm1,xmm0`) before adding dt, so its XMM0/XMM1 are swapped in that arm; nine forms of the step and a re-read of v, none better. Before h10w, h6w: 15 more forms, none better (members instead of the t / v locals 74-76, other orders of case 2 156-260, CONV_EXPOSE(slide) 110-133). f10d: the XMM numbering follows two things: (a) the game multiplies with g_fe_57070C as the MEMORY operand (movaps xmm0,xmm1; mulss xmm0,[g] and movss xmm2,[this+0x1c]; mulss xmm2,[g]) where ours loads the global first and multiplies by the other operand, for either source order, `x = t; x *= g` (63) and a symbol+offset spelling (130); (b) in case 2 the game loads g_fe_557A60 straight into k's register and stores slide from it, ours loads XMM0 and copies; `k = g; if (..) slide = k / = g` moves the whole layout (223 / 227). Older:block layout and logic match the game (cases 2-5 first, slide-out block last, shared colour store), but XMM numbering differs: game keeps k=XMM2, zero=XMM3, 0.4=XMM4, -1=XMM5 and re-reads g_fe_57070C from memory, ours hoists g_fe_57070C into XMM2 (k lands in XMM3, zero XMM4, -1 XMM6); tried: goto-structured switch with 0/1 first and last (last gives the game layout), literal 0.0f vs a zero local, k/slide declaration order, operand order of the g_fe_57070C product)
+// FUNCTION: 0x000c9460 ?Slot0@CB3HeadingComponent@@UAEXH@Z
+// Slot 0, the per-frame update. Moves the band down in phases 0 and 1, slides the title in and out from the right with
+// the screen (`k`) and rolls the medal in (`slide`). A new title (text id +0x24, or text +0x20) makes the old one slide
+// out over 0.4 s and the new one in. The order of the cases and the gotos must stay.
 void CB3HeadingComponent::Slot0(int arg)
 {
     float k = 1.0f;
@@ -913,7 +885,7 @@ void CB3HeadingComponent::Slot0(int arg)
                 goto place;
             }
             if (Raw < short > (0x24) >= 0xF90 && Raw < int > (0x20) == 0) {
-                float &timer = Raw < float > (0x1c);    // h18w: stepped through a reference (34 -> 19)
+                float &timer = Raw < float > (0x1c);    // must be a reference
                 if (StepTitleTimer(Raw < char > (0x28), timer, dt)) {
                     slide = Raw < float > (0x1c) * krInvFontScaleX;
                 }
@@ -968,7 +940,7 @@ place :
     return;
 slideOut :
     {
-        float f = *(MATCH_VOLATILE float *) &g_feFade.m_progress * krBarTitleSlidePixels;     // m12w: the game loads g_feFade.m_progress first
+        float f = *(MATCH_VOLATILE float *) &g_feFade.m_progress * krBarTitleSlidePixels;     // ONLY-MATCHING: volatile
         *(CVec2 *) m_10 = CVec2(0.0f, krBarTitleOutY + f);
         if (Raw < signed char > (0x26) == 4) {
             *(CVec2 *) m_14 = CVec2(30.0f, krOutNameTopY + f);
@@ -996,15 +968,8 @@ void CB3HeadingComponent::Release()
     }
 }
 
-// ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
-// Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
-// address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-// ==== end datadefs ====
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-// (q35x: the four titles 6-9 that have an icon. Until now ten entries from 0x3EBC52 on, whose first six were the end of g_c518Table.)
+// The icons of the styles 6-9, as indices into g_feArrowTexture.
 signed char g_feTitleIconIdx[4] = { 14, 22, 20, 21 };    // 0x003EBC58
-// ==== end of data ====

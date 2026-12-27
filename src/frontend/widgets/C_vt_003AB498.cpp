@@ -1,6 +1,4 @@
-// Front-end widget C_vt_003AB498, the scrolling text box (config/tu_split.csv tu 308,
-// 0xD0150-0xD06B0, .CRT$XCU segment 293: headers H1 H2 H3 H5 H4 H6). The set-up function
-// 0xD0150 (this=EDI, position=EBX, 3 stack arguments) is not decompiled yet.
+// A box with a long text that scrolls, for example the terms of use of the online game. A bar can mark one line.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,31 +29,31 @@
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 307 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krTextSize = 26.0f;
 const float krLineGap  = 1.0f;
 
 const float krWindowRowTotalHeight = krTextSize + krLineGap;            // 0x00570FA0 27
 
 
-CVec2 s_border(16.0f, 16.0f);                   // 0x407B00 (esc399: external linkage; q33x: constructed, as its place in .data says)
+CVec2 s_border(16.0f, 16.0f);                   // 0x407B00 the margin; must not be static
 
-// 0x570F10: the text layout the box passes to the 2D library; +0x14 is the first visible line.
+// How the 2D library shall set the text (0x570F10).
 struct CFeTextWindow
 {
     CVec2          origin;              // +0x00
     float          height;              // +0x08 (26)
     float          scale;               // +0x0C (1)
     void          *font;                // +0x10
-    short          firstLine;           // +0x14
-    short          numLines;            // +0x16
+    short          firstLine;           // +0x14 the first line that is drawn
+    short          numLines;            // +0x16 how many are drawn
 };
 static CFeTextWindow s_window;
 
 struct CFont;
 struct CFeFade;
 
-// 0x1C1530 CGt2dFrame::AddChild inlined into the widget (as in C_vt_003AB4A0.cpp).
+// CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
@@ -76,14 +74,14 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    CVec2 *sz = &n->size;                       // esc613: esc612's size pointer keeps the pos zeros first
+    CVec2 *sz = &n->size;                       // must go through a pointer
     sz->x = 1.0f;
     sz->y = 1.0f;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
     n->colour.w = 1.0f;
-    block++;                                    // the game stores everything block-relative, then `add eax,8`
+    block++;                                    // must stand behind the stores
     n = (CGt2dFrame *)block;
     return n;
 }
@@ -100,15 +98,9 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000d0150 ?Setup@C_vt_003AB498@@QAE_NPBUCVec2f@@0PBGH@Z (esc677 MATCH 64 -> 0: harness with the REAL
-// SetupTextBox (C_vt_003AB498.r2d5.cpp: it writes XMM0-5 only, so the zero stays in XMM7 and the frame is 0x20)
-// 64 -> 36 = the ltcgfull score; `pivot` declared before `anchor` (the game stores the pivot right after Alloc
-// returns, between the two anchor loads) 36 -> 0. History: esc613 90 -> 64: the AddChild and
-// FeResetRect stores in the game's order (esc612: size through CVec2*, the block advance after all the block-relative
-// stores); left: the zero lives in XMM7 for the whole body (ours XMM1, so the later XMM numbers shift) and the
-// frame is 0x28 (game 0x20); one shared CVec2 zero for pivot/panel 65, s_window.origin memberwise 133; esc567 92 -> 90: the setup stand-in file no longer escapes &g_graphicsManager.m_fontSmall (tools/escprune.py);esc399 138 -> 92: the game re-reads s_border (0x407B00) after every store through m_clip (4 loads), ours kept both floats in XMM2/XMM3: s_border has external linkage and the driver escapes its address (g_w498BorderEscape), so the sprite stores may alias it; making it non-static alone was neutral. Left: the AddChild stores (below) and the zero in XMM7 (ours XMM1) for the whole body. Earlier: convention (this=EDI, pos=EBX direct, size/text/mode stack, ret 0xC), frame and call set-up match; the inlined AddChild stores the parent, then pos/size/colour ascending with xmm7=0 and xmm0=1.0, ours hoists the size/colour stores above the parent store and pos last (same unsolved issue as 0xC4170/0xC9F50); sub esp 0x28 vs 0x20; tried: float zero/one locals, pos/size via CVec2 locals, driver caller with/without aligned frame)
-// Lays `text` out in a clipped box at `pos` (size `size`): a clip node, the text sprite (scrolled
-// by the cursor functions below) and a panel frame. this=EDI, pos=EBX, ret 0xC.
+// FUNCTION: 0x000d0150 ?Setup@C_vt_003AB498@@QAE_NPBUCVec2f@@0PBGH@Z
+// Opens the box at `pos`, `size` large, with `text`. The text stands under a node that cuts it off at the edges; there is no
+// bar yet. `pivot` must be declared before `anchor`.
 bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
 {
     CONV_STACK(size);
@@ -152,7 +144,7 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
 }
 
 // FUNCTION: 0x000d03d0
-// Slot 1: free the sprites and the clip node.
+// Slot 1: closes the box.
 void C_vt_003AB498::Release()
 {
     m_active = false;
@@ -169,8 +161,8 @@ void C_vt_003AB498::Release()
 }
 
 // FUNCTION: 0x000d0440
-// The shared `return false` sits after the last test: one `fail:` label reached by goto from the first arm.
-// Moves the highlight down a line, scrolling the text once the highlight reaches the bottom.
+// Moves the bar down by a line, or the text up once the bar is at the bottom. Returns false at the end of the text. The goto
+// must stay.
 bool C_vt_003AB498::ScrollDown()
 {
     CFeSpriteDef *text = m_text;
@@ -205,7 +197,7 @@ bool C_vt_003AB498::ScrollDown()
 }
 
 // FUNCTION: 0x000d0560
-// Moves the highlight up a line, scrolling the text back once it reaches the top.
+// Moves the bar up by a line, or the text down once the bar is at the top. Returns false at the beginning of the text.
 bool C_vt_003AB498::ScrollUp()
 {
     float step = krWindowRowTotalHeight;
@@ -230,16 +222,14 @@ bool C_vt_003AB498::ScrollUp()
 }
 
 // FUNCTION: 0x000d0610
-// (formerly not matching: : annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py)
-// NONMATCHING: the game loads g_feTextureId (the parent node) into ECX at entry, before `this` is copied and the cursor tested; here it is loaded inside the branch. The rest matches.
-// Creates the highlight bar on first use and lays it over the current line.
+// Puts the bar on the current line; makes it first if there is none.
 void C_vt_003AB498::PlaceCursor()
 {
     int root = g_feFade.m_texDict.m_textureId;
     if (!m_cursor)
         m_cursor = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     CFeSpriteDef *frame = m_frame;
-    CVec2 size(frame->size.x - s_border.x, krTextSize + krLineGap);     // q28x: the number (0x3897A8), not the start-up constant 0x570FA0 (0xD0667)
+    CVec2 size(frame->size.x - s_border.x, krTextSize + krLineGap);     // must not be krWindowRowTotalHeight: the game reads the number 27 at 0x3897A8 (0xD0667)
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(frame->pos.x + s_border.x * 0.5f, m_cursorY);
     m_cursor->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);

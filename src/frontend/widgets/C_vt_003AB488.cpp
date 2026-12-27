@@ -1,5 +1,6 @@
-// Front-end widget C_vt_003AB488 (config/tu_split.csv tu 282, 0xB5770-0xB5D80, .CRT$XCU segment
-// 267: headers H1 H2 H3 H5 H4 H6). (W4D)
+// The tally at the end of a crash event: the bonuses each player has collected stand as two rows of small icons at the
+// bottom, and are counted up one after another in the middle of the screen (CFeTallyObj, widgets_002.cpp).
+// Bonuses 1 to 7: 5000, 10000, 20000, crashbreaker (5000), x2, x4, heartbreaker.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,7 +39,7 @@ const float krLargePointStep  = 20000.0f;
 #include "hud/hudwidget.h"              // g_hudTextures
 #include "core/vec2.h"
 #include "core/conv.h"
-#include "core/assign.h"                // AssignRef (esc631/esc636)
+#include "core/assign.h"                // AssignRef
 #include "core/inobject.h"
 #include <float.h>
 #include "frontend/feicons.h"
@@ -61,7 +62,7 @@ const float krLargePointStep  = 20000.0f;
 #include "core/rdataconst.h"            // g_k3B1684
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 281 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 #include "core/vec4init.h"
 const float krTallyY       = 170.0f;
 const float krTallyX       = 320.0f;
@@ -73,7 +74,7 @@ const float krRowIconSize  = 38.0f;
 const float krRowValue2    = 2.0f;
 const float krRowShare     = 0.8f;
 const float krRowStart     = 0.0f;
-// Per-row duration of TallyStartRow's row types (.rdata 0x3953C8).
+// How long each step of the tally takes, by TallyStartRow's `type` (0x3953C8).
 static const float s_rowDuration[21] = {
     0.9f, 0.4f, 0.7f, 0.6f, 0.6f, 0.6f, 0.9f, 0.7f, 0.7f, 0.8f, 0.8f,
     1.5f, 1.0f, 0.9f, 1.0f, 1.0f, 1.5f, 2.0f, 2.0f, 1.2f, 1.2f,
@@ -82,10 +83,10 @@ static const float s_rowDuration[21] = {
 const float krRowTextSize = krFontScaleX;                               // 0x0056FB2C 0.4 no reader known
 const CVec4F kRowWhite(1.0f, 1.0f, 1.0f, 1.0f);                         // 0x00406440 no reader known
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants281(float r) { return r * krDoubleStep + r * krFourfoldStep + r * krSmallPointStep + r * krMiddlePointStep + r * krLargePointStep + r * krTallyY + r * krRowValue2 + r * krRowShare + r * krRowStart + r * krPopupWidth; }
 
-extern const char *g_tallyTextureNames[8];      // 0x003EB120 (.data: the HUD_crash_* texture names)
+extern const char *g_tallyTextureNames[8];      // 0x003EB120
 
 // Takes a block from the list's heap free list and links it in front of the used blocks.
 static __forceinline CFeBlock *FeTakeBlock(CFeBlockList *list)
@@ -106,21 +107,15 @@ static __forceinline CFeBlock *FeTakeBlock(CFeBlockList *list)
     list->used = block;
     return block;
 }
-// 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
+// CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(&parent->kids);
-    // the parent store comes first in the game, right after `add eax,8` (as [n+0x48]); a named slot gives that
-    // (esc612: 23 -> 6; the block-relative store (esc254) went before the add, a plain n->parent after pos.y)
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
-    CGt2dFrame **par = &n->parent;
+    CGt2dFrame **par = &n->parent;      // must be a pointer
     *par = parent;
     n->pos.x = 0.0f;
-    // matching (esc636, the esc631/esc633 dead-tuple lever): the discarded reference result of AssignRef is still a
-    // tuple when the block is scheduled; it raises this 0.0f store's height, so the `xorps` that makes the zero is
-    // scheduled before Open's 320.0 load as in the game (6 -> MATCH; same on any of the later size/colour stores,
-    // none on pos.x or the parent store)
-    AssignRef(n->pos.y, 0.0f);
+    AssignRef(n->pos.y, 0.0f);          // ONLY-MATCHING: a plain store changes the order of the instructions
     n->size.x = 1.0f;
     n->size.y = 1.0f;
     n->colour.x = 1.0f;
@@ -129,10 +124,8 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     n->colour.w = 1.0f;
     return n;
 }
-// The CVec2 is an expression temporary, not a named local (f38x): a named 8-aligned local makes Open a function
-// its aligned caller (C_vt_003AC0A4::Slot0 0x72CC0) aligns for, so in the whole-program link Open lost its own
-// `and esp,-8` and gave CFeTallyObj::Init 0xB79A0 an aligned entry too; a temporary is aligned on the frame but
-// asks nothing of the callers (the game realigns in both).
+// The CVec2 here and in FeSetSize must not get a name: that would change the stack frames of Open and of
+// CFeTallyObj::Init (0xB79A0).
 static __forceinline void FeSetPos(CGt2dFrame *n, float x, float y)
 {
     n->pos = CVec2(x, y);
@@ -142,7 +135,7 @@ static __forceinline void FeSetSize(CGt2dFrame *n, float x, float y)
     n->size = CVec2(x, y);
 }
 
-// Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
+// FeFreeRootSprite (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
 static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
     node->FreeChildren();
@@ -154,7 +147,7 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
+        list->used = block->next ? block->next : 0;     // ONLY-MATCHING: the test changes nothing
     }
     block->next = list->heap->freeList;
     if (block->next)
@@ -162,7 +155,7 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
     list->heap->freeList = block;
 }
 
-// The heap's block release (0x1C68C0's body).
+// The heap's release of a block (0x1C68C0), inline.
 static __forceinline void FreeBlockAt(CFeHeapLayer *layers, void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)((char *)mem - 8);
@@ -181,7 +174,7 @@ static __forceinline void FreeBlockAt(CFeHeapLayer *layers, void *mem, int layer
     list->heap->freeList = block;
 }
 
-// The row sprites' release: the same body, with the block header reached as `mem - 8` on an integer.
+// Frees one small icon and forgets it.
 static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 {
     FreeBlockAt(g_feFade.m_texDict.m_layers, slot, layer);
@@ -189,15 +182,9 @@ static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 }
 
 // FUNCTION: 0x000b5770 ?Open@C_vt_003AB488@@QAE_NXZ
-// esc636 6 -> MATCH: AssignRef on FeAddChildInline's pos.y zero store moves the xorps above the 320.0 load.
-// f38x whole-program MATCH (was 114 in the link: no `and esp,-8`, locals off EBP): FeSetPos / FeSetSize build
-// their CVec2 as a temporary (see there), and CFeTallyObj::Init 0xB79A0 does the same; relink f38x_final +2, 0 lost.
-// History (esc612 23 -> 6: FeAddChildInline's parent store
-// through a named slot (`CGt2dFrame **par = &n->parent; *par = parent;` before the pos stores) lands right after
-// `add eax,8` like the game's; left: the 320.0 load is hoisted above the xorps (game: after it); FeSetPos through a
-// CVec2 pointer 80. Earlier: best 23 (esc254 from ddc, was 92): the index texture loop, the row clear indexed from +0xC4/+0xCC reusing `layer` as the inner counter, m_layer read after the flag stores, n0 reused for the third node, and the inlined AddChild's parent store through the block (+0x50) fixed the frame and loops; left only scheduling: the parent store lands before `add eax,8` (game: right after, as [n+0x48]; a typed/n-based store goes after pos.x/y, 30) and the 320.0 load order; tried before: inline AddChild with block local, early-return FeTakeBlock, pointer-walk texture loops, cc[row-2] pointer-IV row clear; esc304: n->parent first through n (30: lands after pos.y like the out-of-line AddChild 0x1C1530), block store after pos.y (59: n gets its own register); score 23)
-// Builds the tally widget: the tally sub-object, three nodes (root at (320,170) scaled 0.8 and two
-// markers at (35,344) and (565,344)), the eight HUD_crash_* textures, and clears the sprite rows.
+// Opens the tally: its big texts and icons under a node at (320,170), scaled 0.8, a node for each player's row of small
+// icons at (35,344) and (565,344), the eight HUD_crash_* textures, and no icons yet.
+// `n0` and `layer` must be used twice as they are.
 bool C_vt_003AB488::Open()
 {
     char *self = (char *)this;
@@ -209,7 +196,7 @@ bool C_vt_003AB488::Open()
     CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     CGt2dFrame *n0 = FeAddChildInline(root);
     *(CGt2dFrame **)(self + 0x70) = n0;
-    FeSetPos(n0, krTallyX, 170.0f);     // literal: the value's address is the pool's (q24x)
+    FeSetPos(n0, krTallyX, 170.0f);     // krTallyY, which must stand here as a number
     FeSetSize(*(CGt2dFrame **)(self + 0x70), krTallyScale, krTallyScale);
     CGt2dFrame *n1 = FeAddChildInline(root);
     *(CGt2dFrame **)(self + 0x74) = n1;
@@ -232,12 +219,10 @@ bool C_vt_003AB488::Open()
 }
 
 // FUNCTION: 0x000b5a40
-// The `push ebp; and esp,-8; push ecx` frame: a deleted CVec2 (CONV_ALIGN_OBJ) in a virtual that calls the
-// aligned-entry 0xB7E60 (esc34).
-// Slot 0: update the tally and advance the clock of every row sprite.
+// Slot 0: updates the tally and advances the clock of every small icon.
 void C_vt_003AB488::Slot0(int arg)
 {
-    CONV_ALIGN_OBJ();
+    CONV_ALIGN_OBJ();                   // ONLY-MATCHING
     float dt = *(float *)&arg;
     m_tally.Update(dt);
     for (int row = 0; row < 2; row++) {
@@ -249,11 +234,8 @@ void C_vt_003AB488::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000b5ae0 ?Release@C_vt_003AB488@@UAEXXZ (i4w 11 -> MATCH: the null test in FeFreeNodeInline's unlink, `nodes++, row++`. Older: only register choice: game keeps the heap pointer chain in ECX/EDX swapped in the node unlink and in the row sprites' [layers + layer*16 + 4] address (ecx=layer<<4, edx=layers); structure, `sub eax,8` header step and the loop all match; tried: FreeBlockAt/FreeInline/(int)mem-8 row helpers, block-before-list order, integer SIB arithmetic, sv48_10: FreeRows' matched FreeBlockAt row form (same 11), freeList head local (same), list-before-block in the node free (31), indexed node read (29), row pointer local (42); suspect: whole-function ECX/EDX colouring tie, not a source shape; best score 11)
-// Widget slot 1: frees the root node, the two marker nodes, both rows of sprites and the tally.
-// esc326 class: register tie (ECX/EDX swapped across the list unlinks, one SIB order); skip class.
-// w20c (still 11): twin 0xB69E0 FreeRows is already ported (sv48_10); the two diff blocks are the same list->heap
-// ECX/EDX tie as 0xC3620 plus the row address's ecx/edx and the loop counter's ecx/edx: one colouring decision.
+// FUNCTION: 0x000b5ae0 ?Release@C_vt_003AB488@@UAEXXZ
+// Slot 1: closes the tally: frees the three nodes, both rows of small icons and the big texts and icons.
 void C_vt_003AB488::Release()
 {
     char *self = (char *)this;
@@ -278,25 +260,22 @@ void C_vt_003AB488::Release()
     m_active = false;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// The icons of the bonuses 1 to 7, and one more for a stolen score.
 const char *g_tallyTextureNames[8] = {                   // 0x003EB120
     "HUD_crash_score01", "HUD_crash_score02", "HUD_crash_score03", "HUD_crash_breaker", "HUD_crash_x2", "HUD_crash_x4",
     "HUD_crash_skull", "HUD_crash_stealer",
 };
-// ==== end of data ====
 
-// ---- from widgets_002.cpp (tools/filemerge.py --move) ----
-#define g_feWidget550C38 IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38 = g_widgetMgr.m_w0D08 (TODO(merge): use the member)
+#define g_feWidget550C38 IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38 = g_widgetMgr.m_w0D08
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
-// The tally's sprite state bytes as the row play-out writes them (TODO(merge): CFeSprite +0x2C/+0x2D are padding).
-// The animation block at +0x20 (case 4 of TallyStartRow addresses it through its own pointer, `add edi,0x20`).
+// The animation of an icon, at +0x20 of its sprite (see DrawTallySprite in widgets_002.cpp).
 struct STallyAnim
 {
     char          pad00[8];
     float         time;                 // +0x28 of the sprite
     unsigned char state;                // +0x2C
-    unsigned char flags : 1;            // +0x2D bit 0 (the game sets it with a load/or/store: a bitfield)
+    unsigned char flags : 1;            // +0x2D bit 0: with the strikeout ring
 };
 struct STallySpriteState
 {
@@ -305,7 +284,7 @@ struct STallySpriteState
 };
 
 
-// Restarts the sprite's animation clock in `state` (the game does it for every existing sprite of a row).
+// Starts the icon's animation `state` from the beginning.
 static __forceinline void RestartSprite(CFeSprite *spr, unsigned char state)
 {
     STallySpriteState *s = (STallySpriteState *)spr;
@@ -315,7 +294,7 @@ static __forceinline void RestartSprite(CFeSprite *spr, unsigned char state)
     }
 }
 
-// The tally's two halves take their rectangles from the sprite the Show* call made (or the first).
+// Keeps the rectangle of text `i` at rest; CFeTally::Update swells the text from it.
 static __forceinline void CopyRects(CFeTallyObj *t, int i, const CFeSpriteDef *sp)
 {
     const int *r = (const int *)sp;
@@ -325,7 +304,7 @@ static __forceinline void CopyRects(CFeTallyObj *t, int i, const CFeSpriteDef *s
     ((int *)&t->m_v[1][i])[1] = r[3];
 }
 
-// Cue for a tally mode 1..7 (cash bonus, circuit break, multi, heartbreak).
+// The sound of bonus `mode` (1-7).
 static __forceinline void PlayModeCue(int mode)
 {
     switch (mode) {
@@ -346,8 +325,7 @@ static __forceinline void PlayModeCue(int mode)
 
 static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour);
 
-// The tally sub-object of the widget (+0x10); TallyLayer(w) is its m_layerW (w+0x70), which the game
-// re-reads through w at every FeTallySetMode call.
+// The tally sub-object of the widget (+0x10), and the node its sprites go under (w+0x70; not a layer).
 static __forceinline CFeTallyObj *TallyOf(C_vt_003AB488 *w) { return (CFeTallyObj *)&w->m_tally; }
 static __forceinline int TallyLayer(C_vt_003AB488 *w) { return TallyOf(w)->m_layerW; }
 
@@ -401,9 +379,9 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
     }
 }
 
-struct STallySide { int row, player; };     // case 6's loop position; row is not used there
+struct STallySide { int row, player; };     // case 6's loop position; row is never used
 
-// Type 8's prompt. l2x: a helper of its own, so its text is read before its parent as in the game (39 -> 36).
+// The banner of step 8. Must stay a helper.
 static __forceinline void TallyShowPrompt(CFeTallyObj *t, int parent, const wchar_t *text)
 {
     TallySetParent(t, parent);
@@ -411,8 +389,7 @@ static __forceinline void TallyShowPrompt(CFeTallyObj *t, int parent, const wcha
     ShowPrompt(t, text, 4, &kTallyWhite);
 }
 
-// Types 19 and 20: the points total in the centre row. l2x: expanded in both cases, not shared after the switch (36 -> 1): VC
-// joins the two copies, but only after they have advanced the EAX / ECX / EDX rotation.
+// Steps 19 and 20: the total as a money amount in the middle. Must be called in both cases, not once after the switch.
 static __forceinline void TallyShowPoints(C_vt_003AB488 *w, int points)
 {
     unsigned short *s = g_feFade.m_strings.m_next;
@@ -425,23 +402,14 @@ static __forceinline void TallyShowPoints(C_vt_003AB488 *w, int points)
 void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2);
 
 // FUNCTION: 0x000b5d80 ?TallyStartRow@@
-// l2x 39 -> MATCH: the two helpers above, and cases 5 and 17 share `textL` (the slot case 17 reads unset). History:
-// k2x 59 -> 39: case 17's mode has no first value (945 insns as the game); k1x 175 -> 59: case 6's counter is a struct
-// member, see there; the notes on `imul i,0x27E0` below are answered by that.
-// i4x 191 -> 175 (case 6's idx set first, replaced under the flag); before: score 279 (w51h: the whole remaining diff is case 6 and what follows it (945 vs 944 insns, so every later jump / jump-table operand is shifted by 2: ~78 of the rows are only that); the cause is the game's EBX zero register, created before the loop (`xor ebx,ebx; xor esi,esi`, then `cmp esi,ebx`, `cmp ecx,ebx`, and after the loop `cmp eax,ebx`, `mov [edi+0x50],ebx`): with EBX taken, ESI = i has no free partner for a pointer IV, hence the `imul i,0x27E0`; ours has no zero register until after the loop (`test`, then `xor edx,edx`) and so strength-reduces; nothing in the source (index, accessor, row reference) changes that, see ltcg-matching esc50/esc192 on when a zero register exists); (f26a, was 340: FeTallySetMode declared (t, parent, text, ..): the game evaluates the text before the layer at all 9 sites), was 1525 before esc255's port of ddc's body (the 0x3B1684 pivot load in ShowPrompt, the case 4 `add edi,0x20` anim pointer, faithful sfx bodies + an aligned provider chain in the harness): entry convention, frame, case layout and the shared 19/20 tail follow the game; left: case 6 strength-reduces racerPool[i] into a pointer IV (game keeps `imul` and EBX=0 as a zero register; f26a: for-loop, an inline accessor, explicit `i * 0x27e0`, a copied index are all neutral), case 17 homes mode in EBX/text in [ebp+8] (game the reverse: mode stays in extra's home [ebp+8], text in EBX and read from [ebp-0x10] on the unset path; f26a: writing `extra` in place 406, a function-level text shared with case 5 / 18 neutral, mode declared at the top 411, mode before text neutral, a default arm 289), the register copies `mov ecx,esi; mov eax,ebx` at the last FeTallySetMode site are swapped ((parent, .., t) 371 and (parent, t, text) 314 do not fix it), register-allocation ties in cases 4, 9-11, 13)
-// i3x 279 -> 191: case 17's mode exposed (CONV_EXPOSE), case 18 with one text variable. Left: case 6's
-// `imul i,0x27E0` (~100 rows with the shifted jumps). ~75 more loop forms tried (goto, while, break, unsigned, enum,
-// index copies, two increments, __int64 / struct / pointer copies, folded arithmetic): all are strength-reduced. An
-// index VC cannot reduce proves the cause: with `racerPool[i & 1]` the whole case follows the game but for the extra
-// `and eax,1` and the function scores 92; not used, the game has no `and`.
-// Starts a tally row of type `type` on the tally widget w: stamps the row clock (+0xD4 time, +0xD8 duration)
-// and then, per type, sets the prompt text and sprites of the tally (FeTallySetMode / Rebuild / RebuildPair)
-// and plays the cue. arg and extra are the two counts/modes the caller (0x72FE0) reads from its row queue.
-// Declared (type, w, arg, extra): see frontend/C_vt_003AB488.h. Case 17's default arm passes an unset text
-// (the game reads an uninitialised local, [ebp-0x10]).
+// Starts step `type` of the tally: notes the start time (+0xD4) and the duration (+0xD8), shows the texts and icons of
+// the step and plays its sound. `arg` and `extra` come from the queue of the caller (0x72FE0): mostly the bonuses of
+// player 1 and 2. Steps: 3 adds two small icons, 4 / 5 count the points of a bonus, 6 pays them into the money bar,
+// 9 to 13 the multipliers, 14 to 16 a stolen score, 17 the medal, 18 who won, 19 / 20 the total; 0, 7, 8 are banners.
+// Step 17 passes an unset text for any other award, as the game does.
 void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
 {
-    bool breakerFlag = (&g_breakerState.m_4fa)[1];         // 0x73A15B (TODO(merge): CBreakerState +0x4FB is unnamed)
+    bool breakerFlag = (&g_breakerState.m_4fa)[1];         // 0x73A15B: CBreakerState +0x4FB, which has no name yet
 #if defined(_M_IX86) && _MSC_VER < 1400
     const wchar_t *textL;                                   // cases 5 and 17; case 17 passes it unset for some awards
 #else
@@ -467,7 +435,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         TallySetParent(t, parent);
         TallyShowCentre(t, parent, text);
         int row = ++*(int *)&w->m_a4[0xdc - 0xa4];
-        STallyAnim *anim = &((STallySpriteState *)w->m_rows[0][row])->anim;   // no null test here in the game
+        STallyAnim *anim = &((STallySpriteState *)w->m_rows[0][row])->anim;   // the game does not test for null here
         anim->state = 0x18;
         anim->time = 0.0f;
         g_sfx.PlayCashBonus();
@@ -502,8 +470,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         return;
     }
     case 6: {
-        // matching (k1x 175 -> 59): the player counter is the second member of a pair. VC does not strength-reduce an
-        // index built from a struct member (at an offset other than 0), so racerPool[i] stays `imul i,0x27E0`.
+        // ONLY-MATCHING: the counter is the second member of a struct; a plain int changes the loop
         STallySide side;
         for (side.player = 0; side.player < 2; side.player++) {
             int idx = breakerFlag ? side.player == 0 : side.player;
@@ -643,8 +610,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         return;
     case 17: {
 #if defined(_M_IX86) && _MSC_VER < 1400
-        int mode;                               // k2x: unset for other awards too (59 -> 39): it lives in extra's stack
-                                                // slot, so the game passes extra there
+        int mode;                               // unset for other awards too: the game then passes what is in extra
 #else
         int mode = extra;
 #endif
@@ -671,7 +637,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         return;
     }
     case 18: {
-        const wchar_t *text;                    // i3x: one variable for all three arms (ESI), no buffer local
+        const wchar_t *text;                    // must be one variable for all three arms
         if (arg == 10) {
             text = g_textBank->strings[0x2824 / 4];
         } else if (arg == 8) {
@@ -705,7 +671,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
 }
 
 // FUNCTION: 0x000b69a0
-// Frees the tally's sprites and zeroes the clock.
+// Takes the big texts and icons off the screen and zeroes the clock.
 void C_vt_003AB488::ResetTally()
 {
     *(float *)&m_a4[0xd4 - 0xa4] = 0.0f;
@@ -719,7 +685,7 @@ void C_vt_003AB488::ResetTally()
 }
 
 // FUNCTION: 0x000b69e0
-// Returns the two rows of five sprites to the heap.
+// Frees the two rows of five small icons.
 void C_vt_003AB488::FreeRows()
 {
     int layer = m_layer;
@@ -733,9 +699,8 @@ void C_vt_003AB488::FreeRows()
 }
 
 // FUNCTION: 0x000b6bb0
-// (esc123: matched by fixing the callee 0xB6D00's body, which now takes this=ECX, first=AL.)
-// Adds a tally row for each non-zero mode (A to the first column, B to the second, both with the
-// points step of mode A), plays the row cue and then the cue for each mode (4..7).
+// Adds a small icon for each player's bonus (A = player 1, B = player 2; 0 = none), plays the common sound and then
+// that of each bonus from 4 to 7. Player 2's icon gets the points of bonus A, as in the game.
 void FeTallyAwardRows(int modeA, int modeB, C_vt_003AB488 *w)
 {
     if (modeA)
@@ -769,7 +734,7 @@ void FeTallyAwardRows(int modeA, int modeB, C_vt_003AB488 *w)
     }
 }
 
-// Calls Setup from a frame with no aligned object (keeps Setup's this=EAX register entry, esc44).
+// Must stay a wrapper: a direct call changes the registers of Setup (0xB6ED0).
 static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
                                            const CVec2 *size, int invX, int invY)
 {
@@ -777,10 +742,8 @@ static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *ancho
 }
 
 // FUNCTION: 0x000b6d00
-// (esc123: this=ECX/first=AL once `this` is last used by the slot address, after the layer read:
-// layer local after parent, slot after the CVec2s (48 -> 12); col before sign in each arm (-> MATCH).
-// The convention fix also matches the caller 0xB6BB0.)
-// Adds a row sprite to the first or second tally column (the column's counter steps up).
+// Adds a small icon to the row of player 1 (`first`) or 2: `count` is really its texture, `points` the number that rises
+// from it. The rows grow from the edges of the screen inwards. The order of the locals must stay.
 void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
 {
     C_vt_003AB488 *const self = this;
@@ -812,7 +775,7 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
 }
 
 // FUNCTION: 0x000b6dc0
-// The count kept for a game mode (1-7).
+// The texture of bonus `mode` (1-7; +0xA4, filled by Open), despite the name.
 int C_vt_003AB488::GetCount(int mode)
 {
     int *counts = (int *)((char *)this + 0xa4);
@@ -829,7 +792,7 @@ int C_vt_003AB488::GetCount(int mode)
 }
 
 // FUNCTION: 0x000b6e20
-// The points step for a game mode.
+// The number to show for bonus `mode`: points, the factor of a multiplier, or -1 for "1/2" (heartbreaker).
 int FeTallyPoints(int mode)
 {
     switch (mode) {
@@ -852,7 +815,7 @@ int FeTallyPoints(int mode)
 }
 
 // FUNCTION: 0x000b6e70
-// Adds the mode's points to a slot's running score and returns it.
+// Adds the points of bonus `mode` to the bonus total of player `idx` (+0xCC) and returns the total.
 int C_vt_003AB488::AddPoints(int mode, int idx)
 {
     int *score = (int *)((char *)this + 0xcc) + idx;
@@ -871,10 +834,10 @@ int C_vt_003AB488::AddPoints(int mode, int idx)
     return *score;
 }
 
-// Prompt text on the tally's own sprite (m_0c): centred at the top, `style` picks the layout.
+// Shows `text` as the banner (sprite m_0c), centred at the top; `style` picks the colours.
 static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
 {
-    CVec2 pivot(g_k3B1684, 0.0f);           // the game loads its 0.5 from 0x3B1684 (esc255 from ddc)
+    CVec2 pivot(g_k3B1684, 0.0f);           // 0.5, which must come from 0x3B1684
     CVec2 pos(0.0f, 0.0f);
     ((CHudSprite *)t->m_0c)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, colour, style, 0, 0, 52.0f, text, 0, FLT_MAX);
 }

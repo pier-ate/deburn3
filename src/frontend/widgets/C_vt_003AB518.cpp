@@ -1,6 +1,6 @@
-// Front-end widget C_vt_003AB518 (config/tu_split.csv, 0xC3370-0xC4170, g_widgetMgr+0x7580): a
-// pool of 32 cached sprites (+0x0C), the current one (+0x8C), the root node (+0x90) and an
-// animated value (+0xA4 moving towards +0xA8). (p7_fe)
+// The credits at the end of the game (g_widgetMgr+0x7580): 706 lines of text scroll up over the last movie. A table gives
+// for each line its text and its kind (size, colour, gaps); at most 32 lines are on the screen, and their sprites are
+// used again in turn.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,7 +29,6 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "cg1/fenode.h"
-// 0xC3E90's callees
 #include <float.h>
 #include "frontend/feicons.h"
 #include "frontend/C_vt_003AB5D8.h"       // CFeSprite::SetImage, g_iconRects
@@ -38,7 +37,7 @@
 #include "core/textbank.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 293 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krPromptBarHeight = 64.0f;
 const float krLongestText     = 600.0f;
 const float krTextHeightShare = 0.9f;
@@ -61,7 +60,7 @@ extern const int knHintColours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; 
 const CVec2 kViewportOrigin(0.0f, 71.0f);                               // 0x00406EC0
 const CVec2 kViewEnd(krMenuTotalWidth, krLayoutSizeY - krPromptBarHeight); // 0x00570410 640 416
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants293(float r) { return r * krLongestText + r * krFullFade; }
 
 // The layout of m_data (the object starts at +0x0C).
@@ -70,16 +69,16 @@ struct C518Data
     CFeSpriteDef *sprites[32];          // +0x0C
     CFeSpriteDef *current;              // +0x8C
     CGt2dFrame      *root;                 // +0x90
-    int           m_94;
-    unsigned int  counter;              // +0x98
-    float         m_9C;
-    float         m_A0;                 // +0xA0
-    float         value;                // +0xA4
-    float         target;               // +0xA8
-    int           state;                // +0xAC
+    int           m_94;                 // the next line of the table, -1 = no more
+    unsigned int  counter;              // +0x98 lines so far
+    float         m_9C;                 // seconds until the next line
+    float         m_A0;                 // +0xA0 the clock of the end, -1 = not running
+    float         value;                // +0xA4 speed in pixels per second
+    float         target;               // +0xA8 the speed it changes to
+    int           state;                // +0xAC 0 scrolling, 1 waiting, 2 fading out, 3 done
 };
 
-// Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
+// FeFreeRootSprite (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
 static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
     node->FreeChildren();
@@ -91,7 +90,7 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
+        list->used = block->next ? block->next : 0;     // ONLY-MATCHING: the test changes nothing
     }
     block->next = list->heap->freeList;
     if (block->next)
@@ -100,15 +99,17 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 }
 
 #include "frontend/C_vt_003AB5D8.h"       // CFeSprite
-#define g_c518Clock IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x004D4234 (a millisecond counter inside g_game's input block)
+#define g_c518Clock IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x004D4234 the time of the movie in milliseconds
 
-// 0x3EB150: {id, style} per entry; 0x396384 / 0x3963B4: per-kind height and bank, indexed by style & 0xFF.
+// The lines: number of the text, and in `style` the kind (low byte: krHintTextHeights 0x396384, knHintColours 0x3963B4) and
+// flags: 0x100 / 0x200 a wide gap before / after the line, 0x400 two texts side by side, 0x1000 / 0x8000 slower / faster
+// from here on, 0x2000 an empty line after it.
 struct SC518Entry { unsigned short id, style; };
 extern SC518Entry g_c518Table[];        // 0x003EB150
 
 void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b);
 
-// 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
+// CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
 {
     CFeHeap *heap = parent->kids.heap;
@@ -130,8 +131,6 @@ static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
     }
     return block;
 }
-// The game's form (as 0xCA3A0's, ddc): the early-out null arm, the parent stored first, then the
-// block-relative pos/size and the colour past the 8-byte header.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(parent);
@@ -151,14 +150,11 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 }
 
 // FUNCTION: 0x000c3370
-// (esc244, ddc body: the aligned entry comes from the named `size` local: a CVec2 temporary gave `and esp,-8`;
-// the driver calls it from an aligned helper as the game's FlowStepA/B/C do)
-// Resets the widget (state 3 when `startInState3`), clears its sprite cache and builds the root node: the
-// viewport rectangle (0x406EC0 .. 0x570410), registered as the widget layer's root.
+// Opens the credits at their first line, or at the fourth when `startInState3` is set (the name is wrong: it sets m_94,
+// not the state). They are cut off by a node over the movie's picture (0x406EC0 to 0x570410).
 bool C_vt_003AB518::Func_C3370(bool startInState3)
 {
-    // Raw this-relative offsets (C518Data's fields; m_data is this+0x0C): a `C518Data &d` view biases the
-    // pointer by 0x0C, the game addresses everything from `this` (ECX).
+    // C518Data's members, but they must be reached from `this`, not through a C518Data reference.
     m_active = true;
     m_0B = false;
     CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
@@ -185,7 +181,8 @@ bool C_vt_003AB518::Func_C3370(bool startInState3)
     node->colour.y = 1.0f;
     node->colour.z = 1.0f;
     node->colour.w = 1.0f;
-    rootRef->pos = kViewportOrigin;     // 0x406EC0/4: the viewport origin, copied whole
+    rootRef->pos = kViewportOrigin;
+    // must be a local
     CVec2 size(kViewEnd.x - kViewportOrigin.x, kViewEnd.y - kViewportOrigin.y);
     rootRef->size = size;
     g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)rootRef;
@@ -193,6 +190,8 @@ bool C_vt_003AB518::Func_C3370(bool startInState3)
 }
 
 // FUNCTION: 0x000c3550
+// Slot 0: moves the credits on and changes the speed towards its target by one pixel per second each second. `arg` holds a
+// float.
 void C_vt_003AB518::Slot0(int arg)
 {
     float dt = *(float *)& arg;
@@ -209,13 +208,8 @@ void C_vt_003AB518::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000c3620 (i4w 4 -> MATCH: the null test in FeFreeNodeInline's unlink. Older: two register choices in the inlined root-block unlink: ecx reused for heap->freeList, mine edx then ecx; tried: loop forms, helper inline, heap local, freeList local, session hk1_18: inline unlink with node/parent re-reads (42), fl temp before/after unlink (4 / 38), else-arm first (15), slot pointer &heap->freeList (14), CFeBlockList reference (25) - the same ECX/EDX tie remains (best 4), FeFreeNodeInline helper as in C_vt_003AB488 with FreeChildren inside, list-before-block order = 24, d.root member access = 84; sv64_07 all 4: list-less node->parent->kids (21), next/prev/heap/freeList-slot locals, assignment-in-if, separate (list,mem) helper, node local, else-arm first (7); esc149: the real FreeChildren 0x1C1740 body in the driver instead of the stand-in: still 4 (reverted); the same ECX/EDX tie sits in 0xEA640, 0xB5AE0 and 0x1C9DE0 (one free-list push shape, robust to every local/order form); suspect: allocator tie in the join after the prev/next arms; esc318 class: scratch-register tie only (4 regalloc rows); esc563 (still 4): the game ALWAYS loads list->heap into the register of the else arm's `block->next` temp (201 free-list pushes scanned); ours picks EDX whenever the list sits in a callee-saved register, so the 10 game sites with else=ECX (0xB5AE0, 0xBF860 x2, 0xC3620, 0xC5670, 0xD9860, 0xE99A0, 0xEA640, 0xF0910, 0xF1DB0) all differ and no MATCH has that shape; tried: the real FeFreeRootSprite body inlined cross-module from the driver (list-first 24, block-first 4), bool-valued prev/next/fl tests, `&list` always-true tests, one shared void * for the else-arm next and heap (VC splits the webs: 4), heap local re-read; 600 s permuter --gen mix 4; esc640: ~110 probe variants (build/agent_esc640) prove the
-// choice source-invariant: VC rotates block-local scratch temps and the fall-through else arm's temp is the last
-// one before the push; only a different block order or an extra live temp flips it, both change the bytes
-// (ltcg-matching.md "esc640"); best score 4)
-// w20c (still 4): the twins 0xB8360/0xB8410 (CFeTallyObj::FreeSprites/FreeAll) have only the sprite FreeInline loop,
-// not the root-node unlink, so no new shape to port. The diff is the same two rows: the game keeps list->heap in the
-// register that then holds heap->freeList (ecx, the else arm's block->next temp), ours puts heap in edx.
+// FUNCTION: 0x000c3620
+// Slot 1: closes the credits.
 void C_vt_003AB518::Release()
 {
     C518Data &d = *(C518Data *)m_data;
@@ -234,6 +228,7 @@ void C_vt_003AB518::Release()
     rootRef = 0;
 }
 
+// Moves a line up by `step` pixels, until it is out of sight.
 static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
 {
     if (s) {
@@ -244,18 +239,16 @@ static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
     }
 }
 
-// esc44 wrapper: 0xC36F0 is a 16-class body (CVec4 copies); called straight from it, 0xC3D00's callee
-// 0xC3E90 lost its EBX `this` to the stack (two levels down).
+// Must stay a wrapper: a direct call from 0xC36F0 changes the registers of Func_C3E90 (0xC3E90), which 0xC3D00 calls.
 static __forceinline void C518UpdateTarget(C_vt_003AB518 *w)
 {
     Func_C3D00(w);
 }
 
 // FUNCTION: 0x000c36f0 ?Func_C36F0@C_vt_003AB518@@QAEXH@Z
-// (esc244, ddc body: both 32-sprite loops are plain loops VC unrolls by 8; the sprites are read through
-// this+0x0C, not m_data, for the game's pointer bias)
-// Per-frame update (dt is a float passed as int, this=EAX): state 0 scrolls the cached sprites up while
-// the next entry's height is worked out, 1 starts the fade, 2 fades the sprites' alpha out, 3 waits.
+// The credits' frame. State 0 scrolls the lines up and adds the next one when it is due; after the last line has had time
+// to come up, state 1 holds the picture for 3 s, state 2 fades the lines (and has the movie darkened: m_fadeTime of the
+// background) and state 3 is the end. `arg` holds a float. The sprites must be read from `this` + 0x0C, not m_data.
 void C_vt_003AB518::Func_C36F0(int arg)
 {
     C518Data &d = *(C518Data *)m_data;
@@ -324,10 +317,11 @@ bool C_vt_003AB518::IsDone()
 }
 
 // FUNCTION: 0x000c3ca0
+// Takes the next of the 32 sprites for a new line; the line it showed is long out of sight.
 void C_vt_003AB518::NextSprite()
 {
     C518Data &d = *(C518Data *)m_data;
-    int tex = g_feFade.m_texDict.m_textureId;  // esc70: the member keeps this load above the counter store
+    int tex = g_feFade.m_texDict.m_textureId;  // must be read here
     int slot = (int)d.counter % 32;
     d.counter++;
     if (!d.sprites[slot])
@@ -336,14 +330,11 @@ void C_vt_003AB518::NextSprite()
 }
 
 // FUNCTION: 0x000c3d00
-// (esc244, ddc body.) Convention (as the game): w on the stack, kept in EBX, so 0xC3E90 gets this=EBX. Two
-// harness/caller pieces give it: 0xC36F0 calls it through the esc44 wrapper C518UpdateTarget, and the driver
-// takes its address from an aligned helper.
-// Works out the animated value's target from the current entry of the text table: moves its nodes,
-// the pixel height it needs (per kind, plus extras for some styles) and the rate to get there.
+// Adds the next line at the bottom (with flag 0x400 two texts beside each other) and works out the wait until the one
+// after it: the height of this line plus the gaps that its flags and the kind of the next line ask for, over the speed.
 void __stdcall Func_C3D00(C_vt_003AB518 *w)
 {
-    CONV_STACK_ASM(w);      // esc692: w on the stack in the whole-program link too (it took EAX there, caller-pop)
+    CONV_STACK_ASM(w);      // ONLY-MATCHING: passes w on the stack
     C518Data &d = *(C518Data *)((char *)w + 0xC);
     int i = d.m_94;
     if (i != -1) {
@@ -397,31 +388,10 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
 // A CVec2 temporary built in a call's argument list.
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
 
-// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@ (NONMATCHING h5w: MATCH once SetPromptText takes (font, pos, pivot, colour, a, b, c, height, text, d, maxWidth) and both vectors are argument temporaries, as below (with the text second: 57, or 32 with the pivot as a local); earlier: 39 -> 32: the prompt's position as an argument temporary (both as temporaries 57, only the pivot 42); tried: 9 SetPromptText parameter orders x 3 forms (39-90), an inlined prompt helper with 10 parameter lists (66), string slot pointer (51-59); left: strings[id] is read before the pivot stores in the game and h / strings take EAX / EDX (ours EDX / EAX); esc344 66 -> 39: the kind 8/9 arm reads the height
-// and the g_textBank->strings base into locals first (the game loads both before the pivot/pos floats); left: the
-// game loads strings[id] right after pushing &pivot, before the pivot/pos stores (a text local before/after
-// pivot/pos: 54-56), and h/strings registers swapped (EAX/EDX); see below; esc228: not a declaration order case, this=EBX follows the caller 0xC3D00's stack param; best score 107)
-// f9d: no change (39) from strings declared before h, h inline in the call, a `bank` local, a `spr` local before or
-// after the vectors; no h/strings locals at all 66.
-// esc76: promoted out of B3_MVP. It used to cost FeCentreNodes 0xC40C0 its match: its CVec2 locals make
-// 0xC3D00 aligned (W) at the FeCentreNodes call, and FeCentreNodes, holding named CVec2 locals, then lost
-// its own `and esp,-8`. FeCentreNodes now stores temporaries into the members (esc75 rule) and keeps MATCH.
-// NONMATCHING: convention (this=EBX, style=EAX, id on the stack), block order, the font-text arm and the
-// tail match; the prompt arm and the banner arm schedule their loads differently (game: g_c518Heights[kind]
-// then g_textBank->strings before the two vectors are built and the text index after the pushes; ours
-// loads the strings base after the pushes; banner: g_fe_46465C / this->current loaded earlier in the game).
-// Tried: if/else order (id != 0xF90 first matches the game's layout), vector declaration order (pivot
-// before anchor matched the font arm; size, pivot, pos for the banner).
-// esc228 (mixconv "short": the game's extra register is `this`=EBX, ours pushes it): not a declaration-order
-// case (style is the only scratch param and already EAX). The caller is the cause: the game's 0xC3D00 keeps
-// its stdcall stack param (the game pushes w at 0xC3781), ours gets w=EDI/EAX. PIN_FUNC(Func_C3D00) in the
-// driver reproduces that (0xC36F0 450 -> 415, 0xC3D00 125 -> 115) but this function then realigns
-// (`and esp,-8`) and still takes this on the stack (107 -> 151): reverted; next step is R7d on the pinned
-// build (why our C3E90 is not entered aligned from C3D00).
-// Lays the next cached sprite out for text id `id` (style's low byte = kind): a banner icon (id
-// 0xF90, kind 10), a prompt text (kinds 8 and 9) or a font text in a g_feFade colour. Returns the
-// sprite, or 0 when nothing was laid out. this=EBX, style=EAX, id on the stack.
-// esc244: `style` is an unsigned short (0xC3D00 passes its table word unwidened, ddc's finding).
+// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@
+// Lays one text of the credits out at the lower edge of the picture and goes on to the next line of the table. Text 0xF90
+// stands for something else: a logo (kind 10) or, with any other kind, an empty line, for which it returns 0. Kinds 8 and 9
+// are texts with effects. After the last line it sets the clock that ends the credits.
 CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
 {
     C518Data &d = *(C518Data *)m_data;
@@ -459,20 +429,16 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
 }
 
 // FUNCTION: 0x000c40c0
-// Centres two nodes' x around half the screen width (a static computed on first use): a is placed
-// to end 16 before it, b 16 after.
+// Puts two texts side by side: a ends 16 pixels left of the middle of the screen, b begins 16 pixels right of it.
 void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b)
 {
     static float half = krMenuTotalWidth * 0.5f;
-    // Temporaries stored into the members, not named CVec2 locals: the game realigns here (and esp,-8)
-    // although 0xC3D00 calls it aligned; named locals make it W and the realign goes (esc75/esc76).
+    // The vectors must not get names: that would change the stack frame.
     a->pos = CVec2(half - 16.0f - a->size.x, a->pos.y);
     b->pos = CVec2(half + 16.0f, b->pos.y);
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-SC518Entry g_c518Table[706] = {                          // 0x003EB150 (q31x: from core/gamedata.cpp)
+SC518Entry g_c518Table[706] = {                          // 0x003EB150
 #include "menutextids.inc"
 };
 #include "core/startvalue.h"
-// ==== end of data ====

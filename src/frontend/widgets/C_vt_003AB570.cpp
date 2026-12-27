@@ -1,5 +1,5 @@
-// Widget C_vt_003AB570 (g_widgetMgr+0x5D20) (config/tu_split.csv tu 315, 0xD6160-0xD6600,
-// .CRT$XCU segment 300: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
+// The large picture of a collected reward on the screens C_vt_003AC03C and C_vt_003AC004: bright if the player has it, dark
+// if not. Also the texts that go with it. There are three kinds of rewards (`mode` 0 to 2) with ten entries each.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -37,7 +37,7 @@
 #include "frontend/feicons.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 314 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krFrameCornerU   = 0.0390625f;
 const float krFrameCornerV   = 0.0390625f;
 const float krFrameEdgeU     = 0.0390625f;
@@ -51,12 +51,12 @@ const float krFrameAxisYB = krLayoutCentreY - 5.0f;                     // 0x005
 const float krPromptLabelHomeXValue = krMenuPageCentreX + 110.0f;       // 0x005714A0 430
 const float krPromptTextOriginY = krLayoutCentreY + 138.0f;             // 0x005714C0 378
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants314(float r) { return r * krFrameCornerU + r * krFrameCornerV + r * krFrameEdgeU + r * krFrameEdgeV; }
 extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C total needed per milestone
 extern const int g_messageTextIds[];      // 0x0039E978 (hud/letterboxwidget.h)
 
-// Text-id tables in .rdata, one per mode (placeholder names, sizes unknown).
+// The texts per mode, for rewards the player has (On) and has not (Off).
 extern const int g_modeTextIdsOn0[];    // 0x0039DDF0
 extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
 extern const int g_modeTextIdsOff1[];   // 0x0039E8D0
@@ -64,7 +64,7 @@ extern const int g_modeTextIdsOff2[];   // 0x0039E9C8
 extern const int g_modeTextIds3[];      // 0x0039FB60 (shared by both)
 
 // FUNCTION: 0x000d6160
-// The text for list entry `index` in `mode` (index=EAX, mode=ECX); no default case.
+// The text for reward `index` when the player has it. There is no default case, as in the game.
 const unsigned short *ModeTextOn(int index, int mode)
 {
     const unsigned short *text;
@@ -78,7 +78,8 @@ const unsigned short *ModeTextOn(int index, int mode)
 }
 
 // FUNCTION: 0x000d61e0
-// The same for the other list (mode 0: the widget's own text pointers, +0x18).
+// The text while the player does not have it. In mode 0 that is one of the texts made by BuildMilestoneTexts (+0x18). For
+// other modes the result has no meaning; the code at the end must stay.
 const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget)
 {
     CONV_STACK(widget);
@@ -99,11 +100,8 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 
 }
 
 // FUNCTION: 0x000d6250
-// esc186: MATCH once the harness's Utf8ToUnicode 0x1B2C60 is the real leaf body (harness/cg1/string/utf8_real.h)
-// instead of an opaque clobber-call stand-in: the "two loads swapped" (text id before g_textBank->strings) was the
-// caller scheduling around a callee it believed writes memory. Needs PIN_METHOD for this=ECX in the driver.
-// Formats the ten milestone texts (text id of the list at g_modeTextIdsOn0 + 10, the needed amount
-// as its argument) into one block of the text heap, once.
+// Writes the ten texts that say what is needed for a reward of mode 0, with the number from g_milestoneNeed. Their text ids
+// follow the ten of g_modeTextIdsOn0. Does nothing if they are there already.
 void C_vt_003AB570::BuildMilestoneTexts()
 {
     const unsigned short **slots = (const unsigned short **)((char *)this + 0x18);
@@ -129,19 +127,15 @@ void C_vt_003AB570::BuildMilestoneTexts()
     }
 }
 
-// esc44 wrapper (esc72): Func_D6320 realigns; its direct call into BuildMilestoneTexts -> WStrFormat took EBX
-// (WStrFormat's arg4) away in the whole program.
+// Must stay a wrapper: a direct call from Func_D6320 changes the registers of WStrFormat.
 static __forceinline void BuildMilestoneTextsW(C_vt_003AB570 *w)
 {
     w->BuildMilestoneTexts();
 }
 
-// FUNCTION: 0x000d6320 (MATCH i1x 107 -> 0: the shade and the whole SetupIcon call written once per arm, and the id kept in its
-// argument slot (without that 92; SetupIcon with the id before the pivot also gives 0, but costs 0xBCBA0). Older: w50h 131 -> 107: the prompt block builds colour, then pivot, then textPos (the game's store order: colour xyz/w, pivot, textPos.x/y; 131 -> 109) and every vector component is its own forward store (x, y, z, w; the chained `x = y = z = v` stores z first: 109 -> 107, also in MilestoneShade); frame, slots and the prompt-text block now match; left (diff rows all follow from it): the game's SetupIcon set-up (false, &colour, &pos, this pushes and the EAX/ECX/ESI/EDI register arguments) sits BEFORE the `c` test and the colour / pivot stores come after it, ours emits the arms first. Tried w50h: MilestoneShade as a statement before the call (107, same), pivot declared after the colour fill (118), pivot through an inline `MilestoneOrigin(&pivot)` in the argument list (118); older w27b 147 -> 131: one `colour` local for the prompt text and the icon (the game shares the slot, 142; frame still 0x48 vs 0x38), and the icon colour chosen by an inline helper evaluated inside the SetupIcon argument list (MilestoneShade, 131); a `c ? 0.15f : 1.0f` ternary pair was 171, text colour shared with the pivot 221. Left: the game pushes SetupIcon's stack arguments before the `c` test, ours after the arms.
-// esc522 291 -> 147:real SetPromptText/GetFeIcon bodies in the harness (conv SAME; the symmetric GetFeIcon sink swapped id/kind), pos/size scaled memberwise (`pos.x = ..`, `size.x *= 1.3f`: no CVec2 copy-out), the anchor computed in place (`pos -= ext * 0.5f`, the game passes &pos), mode 2's goto into the halving, pivot after the colour; BEHAVIOUR FIX: mode 2's (20, 70) margin only moves the anchor, SetupIcon gets size * 0.8 (0xD654C stores the product, the adds stay in XMM0/1). Left: frame 0x48 vs 0x38 (the game shares the text block's slots with colour/pivot), the SetupIcon pushes before the `c` test (ours duplicates them per colour arm). Tried: ext *= in place (282), colour before the mode chain (217), text locals reversed (151), a switch with fall-through (186), the second `if (mode == 2)` add (192))
-// Builds the milestone icon (kind `mode`, id `index`) next to its anchor: allocates the sprite,
-// optionally puts the prompt text on it (when the 0x0C sprite exists) and scales/offsets the icon
-// by kind (1: x1.3, 2: x0.8, anchored as if 20 x 70 bigger).
+// FUNCTION: 0x000d6320
+// Shows picture `index` of kind `mode`, dark if `c` is set. `a` 0: at the right, else in the middle of the screen. Mode 1 is
+// 1.3 times as large, mode 2 0.8 times and moved to the left and up. m_0c is never allocated here.
 bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
 {
     BuildMilestoneTextsW(this);
@@ -156,7 +150,7 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
         pos.x = krTextX;
         pos.y = krTitleY;
     }
-    CONV_EXPOSE(index);                 // the game reads the id from its argument slot each time (0xD638C, 0xD64F4)
+    CONV_EXPOSE(index);                 // must stay: the game reads `index` from memory each time (0xD638C, 0xD64F4)
     int *icon = (int *)GetFeIcon(index, mode);
     CVec2 size((float)icon[0x38 / 4], (float)icon[0x3C / 4]);
     m_10 = g_feFade.m_texDict.Alloc(tex, m_layer);
@@ -170,8 +164,7 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
         CVec2 textPos(krPromptLabelHomeXValue, krPromptTextOriginY);
         ((CHudSprite *)m_0c)->SetPromptText(g_graphicsManager.m_font, &textPos, &textPivot, &colour, 1, 0, 0, krPromptTextSize, 0, 0, FLT_MAX);
     }
-    // The game lays mode 1 out falling into the `ext = size` copy shared with the default and jumps
-    // from mode 2 straight to the halving (0xD6533 -> 0xD64A7): a goto, not an if/else chain (esc522).
+    // The goto must stay: the game jumps from mode 2 straight to the halving (0xD6533 -> 0xD64A7).
     CVec2 ext;
     if (mode == 1) {
         size.x *= 1.3f;
@@ -179,14 +172,14 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
     } else if (mode == 2) {
         size.x *= 0.8f;
         size.y *= 0.8f;
-        ext.x = size.x + 20.0f;         // the (20, 70) margin only moves the anchor: SetupIcon gets size
+        ext.x = size.x + 20.0f;         // moves the picture only; its size stays `size`
         ext.y = size.y + 70.0f;
         goto half;
     }
     ext = size;
 half:
     pos -= ext * 0.5f;
-    // A whole call per shade: VC merges the common ends and moves the common argument set-up in front of the test.
+    // The call must be written out in both arms.
     if (c) {
         colour.x = 0.15f;
         colour.y = 0.15f;
@@ -217,8 +210,6 @@ void C_vt_003AB570::Release()
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 CVec2 g_fe57173C_4;                                      // 0x00571740
 CVec2 g_fe57173C_14;                                     // 0x00571750
-// ==== end of data ====

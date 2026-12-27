@@ -1,5 +1,5 @@
-// Widget C_vt_003AB4D8 (g_widgetMgr+0x7634): a masked four-character entry box (config/tu_split.csv
-// tu 309, 0xD06B0-0xD0853, .CRT$XCU segment 294: headers H1 H2 H3 H5 H4 H6).
+// The box for a code of four characters at the online sign-in (g_widgetMgr+0x7634), probably the pass code of Xbox Live. Each
+// character entered is shown as a star.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

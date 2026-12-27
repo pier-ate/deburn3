@@ -1,5 +1,5 @@
-// Widget C_vt_003AB510 (g_widgetMgr+0x4AD0) (config/tu_split.csv tu 329, 0xEE710-0xEEFD0,
-// .CRT$XCU segment 310: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
+// The contents of the title screen (g_widgetMgr+0x4AD0): the logo of the game, the lines of the makers above and below, and
+// the blinking text near the bottom (text 0, probably "press START").
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -33,7 +33,7 @@
 #include "audio/soundmgr.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 324 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krTitleY             = 26.0f;
 const float krSubtitleTextSize   = 21.0f;
 const float krTitleTextSize      = 26.0f;
@@ -62,8 +62,7 @@ extern SVec4Init g_fe_4088D0Data;  // 0x004088D0 (the inner node's pos and size)
 #define g_feTitleLogo4645D0 IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0 (the BURNOUT 3 logo texture)
 #include "frontend/feiconuvs.h"          // g_iconRects: [11] (0x00557760) is the logo
 
-// 0x1C1530 CGt2dFrame::AddChild inlined (as in C_vt_003AB4C8.cpp): the free-list take with the
-// early `return 0`.
+// CGt2dFrame::AddChild (0x1C1530), inline, in two parts: this one takes the memory for a new node under `parent`.
 static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
 {
     CFeHeap *heap = parent->kids.heap;
@@ -84,7 +83,7 @@ static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
     return block;
 }
 
-// The first node: parent, then the rect and colour.
+// The whole of it, for the first node.
 static __forceinline CGt2dFrame *FeAddChildNode(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(parent);
@@ -101,7 +100,7 @@ static __forceinline CGt2dFrame *FeAddChildNode(CGt2dFrame *parent)
     return n;
 }
 
-// The second node: parent, pos and size stored block-relative, the header added before the colour.
+// The same for the second node, which needs `block++` in the middle.
 static __forceinline CGt2dFrame *FeAddChildBlock(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(parent);
@@ -132,12 +131,10 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000ee710 ?Func_EE710@C_vt_003AB510@@ (esc250: decompdecomp's body and harness context (real AddChild /
-// SetupFontText / SetImage bodies, the data escaped); this=EBX, returns true)
-// Builds the title screen (the screen at 0x55A0xx, C_vt_003ABF14::Func_8D790): a root node under the front-end root
-// (white, alpha 0: Slot0 fades it in) and an inner node at 0x4088D0, then the texts "A Criterion Games Production"
-// (#188, 26 high), the EA line (#3395, 21 high), the prompt (#0, 27 high, drawn by Draw2DTextB in layer + 1), the
-// two-part line #189 + #190 (23 high, centred together in g_fe_571F2C, 30 to the right) and the logo (455x146).
+// FUNCTION: 0x000ee710 ?Func_EE710@C_vt_003AB510@@
+// Opens the title screen, still invisible; called from C_vt_003ABF14::Func_8D790. From the top: "A Criterion Games
+// Production" (text 188), the line of EA (3395), the logo, the blinking text (0), and at the bottom one line in two parts
+// (189 and 190), which are set up twice to find their widths.
 bool C_vt_003AB510::Func_EE710()
 {
     m_active = true;
@@ -245,8 +242,8 @@ bool C_vt_003AB510::Func_EE710()
 }
 
 // FUNCTION: 0x000eed30
-// Per-frame update (virtual slot 0): fades the camera-target colour in/out with the screen phase.
-// Phases 0-1 fade the centre sprite in (alpha 0), phases 2-4 out (alpha t), phase 5 pulses it.
+// Slot 0: fades everything with the screen while it opens or closes, and slides the text near the bottom in or out. When the
+// screen is open that text blinks once a second, beginning 2 s after the screen was opened.
 void C_vt_003AB510::Slot0(int arg)
 {
     CVec4 cam = g_feFade.m_white;
@@ -312,20 +309,18 @@ void C_vt_003AB510::Release()
 }
 
 // FUNCTION: 0x000eef50
-// Places the centre sprite: x from g_fe_571F40, y from t.
+// Places the blinking text: `t` 0 = its place, 1 = below the edge of its node, where it is not seen.
 void C_vt_003AB510::Func_EEF50(float t)
 {
     CFeSpriteDef *s = m_1c;
     CVec2 a;
-    a.y = g_fe_4088D0.w * t + krCameraNameY;        // q17x: 0x4088DC, the inner node's height, not a float of its own
+    a.y = g_fe_4088D0.w * t + krCameraNameY;        // 0x4088DC, the height of the inner node
     CVec2 half(s->size.x * 0.5f, s->size.y);
     CVec2 h2 = half;
     a.x = krNamePositionX;
     s->pos = a - h2;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 SVec4Init g_fe_4088D0Data(0.0f, 384.0f, 640.0f, 32.0f); // 0x004088D0
-// ==== end of data ====

@@ -1,6 +1,5 @@
-// Front-end widget C_vt_003AB598 (config/tu_split.csv tu 314, 0xD5DD0-0xD6160, .CRT$XCU segment
-// 299: headers H1 H2 H3 H5 H4 H6). Not decompiled yet: 0xD5DD0 (set-up, this=EBX), 0xD5F30
-// (slides the bars; this=ECX, the phase fraction in XMM4) and 0xD6070 (slot 0, which calls it).
+// Two black bars that slide in at the top and the bottom of the screen, with a small picture and a word (text 0x1AE) in the
+// upper left corner. In the crash events for two players there are no bars.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,7 +36,7 @@
 #include "frontend/C_vt_003AB5D8.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 313 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krTitleTextSize  = 22.0f;
 const float krTitleSlideTime = 0.6f;
 const float krBarSlideTime   = 0.3f;
@@ -52,7 +51,7 @@ const float krBarExtentX = krMenuTotalWidth;                            // 0x005
 
 
 // FUNCTION: 0x000d5dd0 ?Func_D5DD0@C_vt_003AB598@@QAE_NXZ
-// Builds the letterbox bars (not in the 2-player crash set-up), the icon and its caption.
+// Shows the bars, the picture (m_iconA) and the word (m_iconB).
 bool C_vt_003AB598::Func_D5DD0()
 {
     m_active = true;
@@ -85,11 +84,7 @@ bool C_vt_003AB598::Func_D5DD0()
 }
 
 // FUNCTION: 0x000d5f30 ?SlideBars@C_vt_003AB598@@QAEXM@Z
-// Matching notes: the bars are placed with the inline CFeSprite::Place, whose by-reference anchor/pivot/size
-// locals get their own slots (esc51). esc303: the layout globals are not escaped in the driver (the game
-// never takes their addresses: the g_fe_571450 load then moves above the draw store), and the XMM numbers
-// follow first use: 64.0 (size.y) first, then phase (pivot.y, the XMM4 param), then w read late.
-// Slides the two bars in from the top and bottom; phase 0 = fully in.
+// Places the two bars: `phase` 0 = just outside the screen, 1 = fully in.
 void C_vt_003AB598::SlideBars(float phase)
 {
     if (g_session && (void *)g_session == &g_game.crashSetup2P)
@@ -117,12 +112,13 @@ void C_vt_003AB598::SlideBars(float phase)
 }
 
 // FUNCTION: 0x000d6070
+// Slot 0: slides the bars while the screen opens or closes; the picture and the word are only seen once it is open.
 void C_vt_003AB598::Slot0(int arg)
 {
     CVec4 colour = g_feFade.m_white;
     int phase = g_feFade.m_phase;
     if (phase >= 2) {
-        if (phase > 4) {                // then-arm first: the slide call lands after these tests
+        if (phase > 4) {                // the order of the tests must stay
             if (phase != 5)
                 goto zero;
             goto keep;
@@ -137,7 +133,7 @@ keep:
 }
 
 // FUNCTION: 0x000d60f0
-// Slot 1: free the sprites; the bars exist only outside special events.
+// Slot 1: takes everything off the screen.
 void C_vt_003AB598::Release()
 {
     int layer = m_layer;
@@ -154,6 +150,4 @@ void C_vt_003AB598::Release()
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-// ==== end of data ====

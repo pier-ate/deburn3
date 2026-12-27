@@ -1,5 +1,5 @@
-// Front-end widget C_vt_003AB478 (config/tu_split.csv tu 284, 0xB8850-0xB9620, .CRT$XCU segment
-// 269: headers H1 H2 H3 H5 H4 H6). Only slot 0 is decompiled so far.
+// The text over the reward movies (g_widgetMgr+0x6868): "CONGRATULATIONS", one or two lines that say what was won, and for
+// a car (mode 7) its name with "UNLOCKED!". Each of the five texts comes in at its own time, with a sound.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,24 +38,24 @@
 #include <stddef.h>
 #include <float.h>
 #include "core/conv.h"                  // MATCH_VOLATILE
-#include "core/rdataconst.h"            // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
+#include "core/rdataconst.h"            // g_k3A1248 (pi/180)
 #include "render/graphicsmgr.h"
 #include "cg1/twod.h"                   // g_2dCorners
 
-// The file's own constants, in the game's order (row 283 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krTitleTextSize    = 40.0f;
 const float krLineTextSize     = 24.0f;
 const float krLineSpacing      = 26.0f;
 const float krUnlockedTextSize = 26.0f;
 const float krLateStart        = 4.0f;
 const float krFullLength       = 1.0f;
-extern const float krStayTimes[5] = { 2.5f, 2.0f, 2.0f, -1.0f, -1.0f }; // the numbers Setup writes at +0x5C; -1 = stays
-// Layout tables (.rdata 0x3956E0 / 0x395708): per-element fade duration and heap layer offset.
+extern const float krStayTimes[5] = { 2.5f, 2.0f, 2.0f, -1.0f, -1.0f }; // how long each text stays (Setup writes the same numbers at +0x5C); -1 = for good
+// For each text: how long it takes to appear (0x3956E0), and its layer (0x395708).
 static const float kLayoutFadeTime[5] = { 0.3f, 0.3f, 0.3f, 0.25f, 0.6f };
 extern const float krCarStayTimes[5] = { 2.5f, 2.0f, 2.0f, -1.0f, -1.0f }; // the same for mode 7
 static const unsigned char kLayoutLayer[5] = { 0, 0, 0, 1, 1 };
-extern const int g_fe395710[3][2] = { { 2871, 2872 }, { 2873, 2874 }, { 2875, 2876 } }; // 0x00395710 (b6x: a row per layout mode m_78, as g_fe395728)
-extern const int g_fe395728[3] = { 3126, 3127, 3984 };   // 0x00395728
+extern const int g_fe395710[3][2] = { { 2871, 2872 }, { 2873, 2874 }, { 2875, 2876 } }; // 0x00395710 mode 3: invited to an event in the USA, Europe, the Far East
+extern const int g_fe395728[3] = { 3126, 3127, 3984 };   // 0x00395728 mode 8: Race Tour or Crash Tour completed
 
 const CVec2 kTitlePosition(320.0f, 180.0f);                             // 0x004065A0
 const CVec2 kFirstLinePosition(320.0f, 220.0f);                         // 0x004065A8
@@ -68,22 +68,18 @@ const float krTotalWindow = krLateSpan + 2.0f;                          // 0x005
 const float krCarStartTimes[5] = { 0.5f, 1.0f, 1.0f, krLateSpan + 1.8f, krLateSpan + 1.0f }; // 0x0041919C, mode 7; the last two 8.8 8
 const float krStartTimes[5] = { 1.0f, 1.5f, 1.5f, krLateSpan + 1.8f, krLateSpan + 1.0f }; // 0x00419188; the last two 8.8 8
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+// Never called: it only keeps constants in the file that the game's file has too. Several of them stand as plain numbers
+// in the code below and must stay so.
 inline float UnplacedConstants283(float r) { return r * krLineSpacing + r * krLateStart + r * krPopupWidth; }
 
-extern const int g_fe395710[][2];       // 0x395710 (stride 8; text ids of the layout modes)
+extern const int g_fe395710[][2];       // 0x395710
 extern const int g_fe395728[];          // 0x395728
 extern const int g_carTextIds[];        // 0x39FFB8 text id per car index
 
 
 // FUNCTION: 0x000b8850
-// (esc325 9 -> MATCH: the five bytes at +0x20 are cleared by a byte loop. The loop's own zero (`xor ecx,ecx`,
-// stored as `mov [+0x20],ecx / mov [+0x24],cl`) is not shared with the bool `m_0B = false`, which stays
-// `mov byte,0`; with two separate constant-0 stores (int + char) the byte zeros were CSE'd and +0x0B took CL.
-// memset(.., 0, 5) gives the same split but addresses through `lea edx,[eax+0x20]` (21). esc252: the +0x48 block
-// written through a `float *c` and m_mode re-read from memory as in the game.)
-// Resets the widget for `mode` and loads that mode's colour/size tuning, then lays it out.
+// Opens the text for reward `mode` (1-11, see Func_B8BC0); `arg` = which car, event or lap. Sets when each text comes and
+// how long it stays: in modes 3, 9, 10 and 11 the first three come 4 s later.
 bool C_vt_003AB478::Setup(int mode, int arg)
 {
     m_mode = mode;
@@ -92,9 +88,9 @@ bool C_vt_003AB478::Setup(int mode, int arg)
     m_time = 0.0f;
     Raw<int>(0x78) = arg;
     for (int i = 0; i < 5; i++)
-        m_20[i] = 0;
+        m_20[i] = 0;                // must be a loop
     const float *d = krStartTimes;
-    float *c = &Raw<float>(0x48);   // five values at +0x48, their rates at +0x5C
+    float *c = &Raw<float>(0x48);   // five start times, from +0x5C on how long each stays; must go through a pointer
     if (m_mode == 7) {
         const float *e = krCarStartTimes;       // mode 7
         c[0] = e[0];
@@ -134,8 +130,8 @@ bool C_vt_003AB478::Setup(int mode, int arg)
 }
 
 // FUNCTION: 0x000b89e0
-// Slot 0: advance the timer and re-lay out in mode 7, or while 0x4D4244 is 0x17.
-// The I11 slot 0 argument is a float frame time (CFeWidget declares it int; merge item).
+// Slot 0: moves the texts on, but only once the movie is running (0x4D4244 == 0x17); mode 7 has no movie. `arg` holds the
+// frame time as a float.
 void C_vt_003AB478::Slot0(int arg)
 {
     if (m_mode == 7 || g_fe_4D4244 == 0x17) {
@@ -145,7 +141,7 @@ void C_vt_003AB478::Slot0(int arg)
 }
 
 // FUNCTION: 0x000b8a10
-// Slot 1: frees the widget's five heap blocks (four on its first layer, one on the next).
+// Slot 1: takes the five texts off the screen.
 void C_vt_003AB478::Release()
 {
     m_active = false;
@@ -165,8 +161,7 @@ void C_vt_003AB478::Release()
     }
 }
 
-// The text part of a HUD sprite (CHudSprite +0x20, src/game/game_010.cpp's CPromptTextView: same layout).
-// MERGE ITEM (game_010 owner): move CPromptTextView and krPromptSizeTable into a header.
+// The text part of a HUD sprite (CHudSprite +0x20).
 struct CPromptTextView
 {
     struct CFont  *font;                // +0x00
@@ -179,12 +174,11 @@ struct CPromptTextView
     unsigned char  m_13;                // +0x13
     float          tableValue;          // +0x14 krPromptSizeTable[index]
 };
-extern const float krPromptSizeTable[3];  // 0x0054FE20 (placeholder)
-int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0 (scale=EAX, view on the stack)
+extern const float krPromptSizeTable[3];  // 0x0054FE20
+int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0
 void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
 
-// CHudSprite::SetPromptText (0x5AA60, src/game/game_010.cpp) as the game inlines it here (same copy as
-// C_vt_003AB500.cpp's FeInlinePromptText).
+// CHudSprite::SetPromptText (0x5AA60), inline: sets up a text with effects, `height` high and at most `maxWidth` wide.
 static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView *view, CFont *font, const wchar_t *text, const CVec2 *pos,
                                              const CVec2 &pivot, const CVec4 *colour, int a, int b, int c,
                                              float height, float sizeY, int d, float maxWidth)
@@ -203,7 +197,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     int n = MeasurePromptText(&unit, view);
     float f;
     if (n > 0) {
-        f = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;     // (q35x) the text's last corner
+        f = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;     // from the text's last corner
         if (f <= 0.0f)
             f = 1.0f;
     } else
@@ -229,8 +223,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     spr->draw = fn;
 }
 
-// The calls' CVec2 arguments (pivot, a computed position) are expression temporaries in the game, packed into shared
-// frame slots: by-reference parameters, then the address (w50b, as BA1C0's SetImageRef).
+// The two kinds of text with the vectors as references, so that they need no names; that must stay.
 static __forceinline void PromptTextRef(CHudSprite *spr, const wchar_t *text, const CVec2 &pos, const CVec2 &pivot,
                                         int c, float height)
 {
@@ -241,16 +234,9 @@ static __forceinline void TitleTextRef(CFeSprite *spr, const CVec2 &pos, const C
     spr->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
 }
 
-// FUNCTION: 0x000b8bc0 ?Func_B8BC0@C_vt_003AB478@@QAEXXZ (MATCHING m4x 49 -> MATCH: the second prompt's text read as an equal-arm ternary, the sprite through a local. Older: h14w 53 -> 49: the third prompt's position is written `[1] + [2]`, the anchor first; older: w50b 395 -> 382: the SetPromptText / SetText calls' pivot and computed position are by-reference temporaries (PromptTextRef / TitleTextRef, one fresh CVec2(0.5, 0.5) per call as the game: its pivot temps share the slot of the final loop's `c` at 0x30) and the title's `p` is a copy-init of g_fe4065A0[3] (only x goes through memory); still frame 0x44 vs 0x34: our ints v0/v1/v2/root start 8 bytes higher (a CVec2-sized slot at the very bottom is allocated and never referenced) and size / offset sit 8 higher than the game's 0x20 / 0x28; tried w50b with no change: `*pos - pivot * size` without the `offset` local, FeInlinePromptText taking the pivot as a float (by-value CVec2 is C2719); older: frame 0x44 vs game 0x34: address-taken CVec2 locals do not share the game's slots, and the schedule of the inline SetPromptText block differs (~300 diff lines, mostly offset-shifted copies); control flow, switch table, callee conventions (font=EAX/this=EDI, text=ECX), layer=EBX, edi=&m_0C and the rolled alpha loop agree; tried: for vs do-while loop (do-while rolls it), function-scope pivot and pos (frame 0x54), by-reference temporary pivot for the inline block, block-scoped pivot per call)
-// h8w 346 -> 53: the driver links the real SetPromptText / MeasurePromptText / SetText bodies and escapes g_textBank and
-// g_graphicsManager.m_font (207: the old stand-ins kept their pointer arguments, so the caller's vectors escaped); the common stores of
-// case 7 and case 11 are written once after the if (VC duplicates the tail into both arms). Left: the second prompt's
-// block only. The game keeps v1 in EDI from the compare to the text load, the new sprite in EDX and copies it to EDI
-// last; ours reloads the sprite from m_sprites[2]. A sprite local or m_sprites[2] for the store takes EDI away from v1
-// (143); about 60 forms of the block tried (slot pointers, by-reference helpers, text / font locals, statement orders).
-// Builds the widget's prompt sprites for the current mode: a backdrop text (string 0x389) in m_0C,
-// the mode's prompt text in m_10 (and a second one in m_14), and an optional title pair in m_1C/m_18.
-// Then marks both heap layers and clears the alpha of all five sprites.
+// FUNCTION: 0x000b8bc0 ?Func_B8BC0@C_vt_003AB478@@QAEXXZ
+// Makes the texts, still invisible: "CONGRATULATIONS" (text 0x389), line 1 (v0), line 2 (v1), and for a car its name (v2)
+// with "UNLOCKED!" (text 0xB26). 0xF90 stands for no text.
 void C_vt_003AB478::Func_B8BC0()
 {
     int v2 = 0xF90;
@@ -258,28 +244,28 @@ void C_vt_003AB478::Func_B8BC0()
     int v1 = 0xF90;
     int root = g_feFade.m_texDict.m_textureId;
     switch (m_mode) {
-    case 1:
+    case 1:                             // a takedown trophy
         v0 = 0xB32;
         break;
-    case 2:
+    case 2:                             // a photo for the album
         v0 = 0xB33;
         v1 = 0xB34;
         break;
-    case 3:
+    case 3:                             // a special event
         v0 = g_fe395710[Raw<int>(0x78)][0];
         v1 = g_fe395710[Raw<int>(0x78)][1];
         break;
-    case 4:
+    case 4:                             // a postcard
         v0 = 0xB2F;
         v1 = 0xB30;
         break;
-    case 5:
+    case 5:                             // a crash headline
         v0 = 0xB31;
         break;
-    case 8:
+    case 8:                             // a tour completed
         v0 = g_fe395728[Raw<int>(0x78)];
         break;
-    case 7:
+    case 7:                             // a car
         if (Raw<int>(0x78) > -1)
             v2 = g_carTextIds[Raw<int>(0x78)];
         else
@@ -287,7 +273,7 @@ void C_vt_003AB478::Func_B8BC0()
         v0 = 0xB35;
         v1 = 0xB36;
         break;
-    case 11:
+    case 11:                            // a lap of the Crash Tour
         if (Raw<int>(0x78) == 3)
             v0 = 0xC9F;
         else
@@ -295,7 +281,7 @@ void C_vt_003AB478::Func_B8BC0()
         v1 = v0 + 1;
         break;
     case 9:
-    case 10:
+    case 10:                            // an event on another continent
         v0 = 0xCA1;
         v1 = 0xCA2;
         break;
@@ -317,8 +303,8 @@ void C_vt_003AB478::Func_B8BC0()
         m_sprites[2] = spr;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos;
-        pos = kFirstLinePosition + kLineStep;      // h14w: the anchor first (53 -> 49)
-        // Both arms read the same text: a plain read loads it too early and moves v1 out of its register (m4x 49 -> MATCH).
+        pos = kFirstLinePosition + kLineStep;      // the order must stay
+        // ONLY-MATCHING: equal arms
         PromptTextRef((CHudSprite *)spr,
                       (const wchar_t *)(root ? g_textBank->strings[v1] : g_textBank->strings[v1]), pos, pivot, 0, krLineTextSize);
         Raw<CVec2>(0x30) = m_sprites[2]->pos;
@@ -352,7 +338,7 @@ void C_vt_003AB478::Func_B8BC0()
 }
 
 
-// Scalar times vector, scalar first (Layout's pulse scale of an element's base size).
+// s * v; the scalar must stand first.
 static inline CVec2 ScaleVec2(float s, const CVec2 &v)
 {
     CVec2 r;
@@ -361,23 +347,23 @@ static inline CVec2 ScaleVec2(float s, const CVec2 &v)
     return r;
 }
 
-// The members of the widget Layout touches (offsets from `this`, which has the vptr and CFeWidget header).
+// The members that Layout uses, from `this` on. Texts: 0 "CONGRATULATIONS", 1 and 2 the lines, 3 "UNLOCKED!", 4 the car.
 struct SLayout478
 {
     char           hdr[0x0C];
     CFeSpriteDef  *spr[5];              // +0x0C
-    unsigned char  played[5];           // +0x20 (+0x24 is the cue flag of element 4)
+    unsigned char  played[5];           // +0x20 its sound has been played
     char           pad25[3];
     CVec2          pos[2];              // +0x28 base position of elements 1 and 2
     CVec2          size[2];             // +0x38 base size of elements 1 and 2
     float          start[5];            // +0x48 when the element starts fading in
-    float          end[5];              // +0x5C when it starts fading out (-1 = never)
+    float          end[5];              // +0x5C how long after that it starts fading out (-1 = never)
     float          time;                // +0x70
 };
 typedef char CheckLayout478Time[offsetof(SLayout478, time) == 0x70 ? 1 : -1];
 
-// esc683: the two cues through inline candidates. Layout is an aligned frame; its direct sound calls took
-// FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2). esc568's rule.
+// The sounds of a line and of the car's name. Must stay wrappers: direct calls from Layout change the registers of
+// FindSound (0x1C9E50).
 static __forceinline void LayoutCueA()
 {
     g_sfx.Func_1423F0();
@@ -387,9 +373,10 @@ static __forceinline void LayoutCueB()
     g_sfx.Func_142420();
 }
 
-// FUNCTION: 0x000b9180 ?Layout@C_vt_003AB478@@QAEXXZ (MATCH, g1: the constants in the game's order too, see the comment in the body. History: esc599: datacheck: the game multiplies by 360 (0x3B1C1C) BEFORE pi/180; the split form `ph = ph * 360.0f; ph = ph * g_k3A1248;` gives that order but flips the start + fadeTime add operands (30, swapped operands too), so the one-expression form (wrong constant order, 24) stays; esc257: ddc's pulse block, `* g_k3A1248 * 360.0f` (radians first), ns = ScaleVec2(s, size) by value, h = (ns - size) * 0.5f and pos = base - h in one expression, 210 -> 24 (= ddc): frame and XMM numbering now right; left only s * size.x (game copies s: movaps xmm2,xmm0; mulss xmm2,[x]; ours loads x first), v.x * s and mixed orders same 24. Before: control flow, jump table, Play/_ftol2 calls, ebx=1 and the per-iteration sprite re-reads match; differs in XMM numbering (game loads 1.0 into XMM1 at the top and keeps inv in XMM2, ours XMM3/XMM1), frame 0xa8 vs 0x88 (game has more distinct CVec2 temp slots and separate ClampF slots) and the stack offsets that follow; tried: sprite cached in a local (worse, ebx lost), re-read v->spr[i] each use (best), else-arm for c.w (219, worse), split clamp arg (210, tie), named one=1.0f constant (213), inv computed before the colour copy (210, tie); suspect: the ClampF inline stores its 0/1 bounds to stack slots before the division (game 0x1c/0x5c slots) and the CVec4 copy order; best score 210)
-// Animates the five elements (this=EDI): fades each in over its duration, runs the per-element effect
-// (sound cue, pulse, alpha) and fades it out again once its end time has passed.
+// FUNCTION: 0x000b9180 ?Layout@C_vt_003AB478@@QAEXXZ
+// Moves the texts: each appears at its time with a sound ("CONGRATULATIONS" and "UNLOCKED!" with a flash; the two lines
+// grow and then pulse slightly, once a second) and fades out within half a second when its time is over. The sprites must
+// be read anew at every use.
 void C_vt_003AB478::Layout()
 {
     SLayout478 *v = (SLayout478 *)this;
@@ -417,8 +404,8 @@ void C_vt_003AB478::Layout()
             break;
         case 1:
         case 2: {
-            // g1: 360 first, then pi/180, as the game (0xB930F): the inner parentheses keep that order. The volatile read
-            // keeps start[] loaded before the fade time (6 without it; 15 plain forms 6-30).
+            // The game multiplies by 360 first, then by pi/180 (0xB930F): the inner parentheses must stay.
+            // ONLY-MATCHING: volatile
             float s = (Sin(((v->time - (*(const MATCH_VOLATILE float *)&v->start[i] + kLayoutFadeTime[i])) * 360.0f) *
                            g_k3A1248) * 0.05f + 1.0f) *
                           (1.0f - inv) + 0.001f;
@@ -458,9 +445,9 @@ void C_vt_003AB478::Layout()
 }
 
 // FUNCTION: 0x000b95b0
-// Registers the widget (6 layers) and clears its state; the layout is still raw offsets.
-// esc48_constsched: the trailing +0x24/+0x38 clear is a 5-trip loop; with the (unrolled) loop in the function the
-// shared `mov dl,1` is loaded at its first use (after the 0x65 store), as in the game; written out it is hoisted.
+// In truth the Init of the background (CB3BackgroundComponent, C_vt_003AB4F0.cpp): 0x60570 calls it for the widget at
+// g_widgetMgr+0, and the members are the background's: two rows of five sprites (+0x24, +0x38), the movie's sprite (+0x20),
+// m_65 to m_67.
 void C_vt_003AB478::Init()
 {
     Register(6);
@@ -471,12 +458,10 @@ void C_vt_003AB478::Init()
     Raw<int>(0x58) = 0;
     Raw<bool>(0x65) = false;
     Raw<bool>(0x66) = Raw<bool>(0x67) = true;
-    for (int i = 0; i < 5; i++) {           // two 5-entry int arrays at +0x24 and +0x38
+    for (int i = 0; i < 5; i++) {           // must be a loop
         Raw<int>(0x24 + i * 4) = 0;
         Raw<int>(0x38 + i * 4) = 0;
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-// ==== end of data ====

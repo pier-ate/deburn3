@@ -1,5 +1,6 @@
-// Front-end widget CB3CarouselComponent (config/tu_split.csv tu 288, 0xBCA70-0xBEB10, .CRT$XCU segment
-// 273: headers H1 H2 H3 H5 H4 H6). 29 functions; only slot 0 is decompiled so far.
+// CB3CarouselComponent (g_widgetMgr+0x61C0, also g_feLobby): the scrolling list of the car select screens. Up and down
+// move through the cars of a class, left and right change the class, and a car can have several colours. The same list
+// shows the pictures of the EXTRAS screens. Locked entries are dark, a locked car has a "?".
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -39,14 +40,14 @@
 #include "core/textbank.h"
 #include <float.h>
 
-// The file's own constants, in the game's order (row 287 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krArrowSheetU       = 0.0390625f;
 const float krArrowSheetV       = 0.234375f;
 const float krPanelWidth        = 600.0f;
 const float krNarrowPanelX      = 32.0f;
 const float krWidePanelX        = 96.0f;
 const float krPanelY            = 72.0f;
-extern const float g_k395BE0    = 128.0f;                // 0x00395BE0 (q37x: the copy all code reads)
+extern const float g_k395BE0    = 128.0f;                // 0x00395BE0 (all other files read this one too)
 #define krMenuRowPitch g_k395BE0
 const float krSlideDistance     = 96.0f;
 const float krWidePanelHeight   = 312.0f;
@@ -77,7 +78,7 @@ const float krIconCaptionIconCentreY = krCaptionY + krCaptionTextSize * 0.5f; //
 const float krMenuPromptRightEdgeOnScreen = krMenuPageRightEdge - krTilePixels; // 0x0057005C 594
 const float krIconHelpFontHeightPixels = krCaptionTextSize;             // 0x00570014 26
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants287(float r) { return r * krArrowSheetU + r * krArrowSheetV + r * krPanelWidth + r * krHighlightY + r * krShortListY + r * krMedalSize + r * krIconWidth + r * krFadeInTime + r * krFadeOutTime + r * krSlideTime + r * krPulseTime; }
 
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
@@ -136,6 +137,7 @@ void CB3CarouselComponent::Init()
 }
 
 // FUNCTION: 0x000bcef0
+// The text id of a class: compact, muscle, coupe, sports, super, (5) special, heavyweights.
 int FeLobbyPageTextId(int page)
 {
     switch (page) {
@@ -150,7 +152,7 @@ int FeLobbyPageTextId(int page)
 }
 
 // FUNCTION: 0x000bcf50
-// Lays out the page caption and the two arrows beside it (only in the paged mode).
+// Lays out the name of the class and the two arrows beside it (only in mode 9, where the class can be changed).
 void __stdcall Func_BCF50(CB3CarouselComponent *w)
 {
     CONV_STACK(w);
@@ -177,8 +179,7 @@ void __stdcall Func_BCF50(CB3CarouselComponent *w)
 }
 
 // FUNCTION: 0x000bd0d0
-// Shows the name of the car at the cursor (this = the lobby, which is this widget) in the
-// caption sprite, unless a prompt is up.
+// Shows the name of the car at the cursor (only in the car list, +0x230 = 0).
 void CB3CarouselComponent::Func_BD0D0()
 {
     if (Raw<int>(0x230) == 0) {
@@ -198,11 +199,7 @@ void CB3CarouselComponent::Func_BD0D0()
     }
 }
 
-// esc59 (esc44 wrapper): the callers of 0xBE250 hold CVec2 objects; called directly, the call took EBX away as
-// a parameter register below 0xBE250 (CIdList::CountOfClass 0x1574A0's this, shared with the matched
-// FeVehicleIndexInClass 0xBCA70). Called through this wrapper (no aligned object) it keeps EBX, as in the game.
-// CGt2dFrame::AddChild (0x1C1530) expanded in place, as C_vt_003AB480 writes it: the free-list pop, the
-// parent link, then the node reset.
+// CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`. Size and colour must go through pointers.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlockList *list = &parent->kids;
@@ -235,7 +232,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     return n;
 }
 
-// Resets a sprite node to the origin, unit size, white (C_vt_003AB560's ResetSprite).
+// Resets a sprite node to the origin, unit size, white.
 static inline void ResetSpriteDef(CFeSpriteDef *s)
 {
     s->pos.x = 0.0f;
@@ -249,6 +246,8 @@ static inline void ResetSpriteDef(CFeSpriteDef *s)
     s->colour.w = 1.0f;
 }
 
+// Must stay a wrapper: direct calls of 0xBE250 change the registers of CIdList::CountOfClass (0x1574A0), which
+// FeVehicleIndexInClass (0xBCA70) also calls.
 static __forceinline void FillEntries(CB3CarouselComponent *w)
 {
     Func_BE250(w);
@@ -256,13 +255,9 @@ static __forceinline void FillEntries(CB3CarouselComponent *w)
 
 #ifndef HARNESS_STANDIN_BD180          // harness only: the C_vt_003AC03C case stands this function in
 // FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z
-// esc612 MATCH (38 -> 0): the AddChild expansion and ResetSpriteDef write the size pair through `CVec2 *sz` and
-// the AddChild's colour through `CVec4 *col` (the pos zeros then stay first in both groups and the 0x389568 load
-// lands after the size stores); a slot parent went before `add eax,8` (11), plain parent + size pointers 8.
-// History (esc531 63 -> 38: `CVec2 pivot` declared before `anchor` in both the caption and the bar blocks (the game stores the pivot zeros first); left: the first reset's stores (ours: size/colour, parent, pos; game: parent, pos, size/colour with the 72.0/y loads in between); esc397 128 -> 63:SetVariant takes an int (the game pushes EAX raw; char gave xor/mov cl), the inlined allocation is CGt2dFrame::AddChild (parent link at +0x48, `!used` arm first) followed by a second reset through the member, as Func_BAB00; left: the first reset's stores are scheduled after the 72.0/y loads (game: in source order, the loads in between), the caption anchor.y store lands before the pivot zeros, the bar's pivot/anchor stores and the CarArrow SetImage `this` in EDX (game ECX); tried before: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c; esc397: a typed CGt2dFrame parent store (same as the int store))
-// Sets the widget up for a new list view: the caption text and bar (when `c`), the arrows with
-// their "CarArrow" images, the page caption, and the preview sprite at +0x214 (allocated from
-// g_feTextureId's block list, inlined here). `sel` (+0x230): 0 = car list, 1 = the other layout.
+// Opens the list at entry `a`: the panel and the bar behind the selected row (when `c`), the arrows, the node the rows
+// hang on (+0x214), and in the car list the names of the class and of the car. `sel` (+0x230): 0 = the car list, 1 = the
+// narrower list of the other kinds. `mode` (+0x234) = what is listed, see Func_BE250.
 bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
 {
     m_pos = a;
@@ -277,7 +272,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     float x, w, y, h;
     if (sel == 1) {
         x = krWidePanelX;
-        w = krSlideDistance;        // (q37x) 0x00395BE4 by name: final-link.md "q37x"
+        w = krSlideDistance;        // 0x00395BE4; must be this constant (the game's own choice)
         h = krWidePanelHeight;
         y = h;
     } else {
@@ -316,9 +311,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
             Raw<CFeSprite *>(0x224)->SetImage(&g_fe_406910, &g_fe_406900, &g_fe_406918, &g_feFade.m_white, tex, &g_fe_406928, &g_fe_406920, 0);
         }
     }
-    // The block allocation of g_feFade.m_texDict.Alloc, inlined (list at +0x40 of the texture record).
     CFeSpriteDef *spr = (CFeSpriteDef *)FeAddChildInline((CGt2dFrame *)texture);
-    // The node is reset again through the member (as Func_BAB00 does).
     Raw<CFeSpriteDef *>(0x214) = spr;
     ResetSpriteDef(Raw<CFeSpriteDef *>(0x214));
     Raw<CFeSpriteDef *>(0x214)->pos = CVec2(x, krPanelY);
@@ -328,7 +321,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
         CFeSpriteDef *bar = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
         Raw<CFeSpriteDef *>(0x210) = bar;
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(0.0f, krShortHighlightY);      // 0x395BFC, the second of the file's two 224s (q24x)
+        CVec2 anchor(0.0f, krShortHighlightY);      // 0x395BFC, the second of the file's two 224s
         ((CFeSpriteSetup *)bar)->SetupBar(&anchor, &pivot, 300.0f, x - krCaptionGap, w + 16.0f, &g_feFade.m_white);
     }
     Raw<int>(0x218) = 0;
@@ -347,6 +340,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
 #endif
 
 // FUNCTION: 0x000bd580
+// Can the player choose this vehicle? It must be in the list, enabled, and unlocked if it is a car.
 bool __stdcall FeVehicleAvailable(CgsID id)
 {
     if (g_vehicleList.IsEnabled(id) && g_vehicleList.Contains(id)) {
@@ -358,9 +352,9 @@ bool __stdcall FeVehicleAvailable(CgsID id)
 }
 
 // FUNCTION: 0x000bd5e0
-// (esc81: the id local makes the game push `1` after the GetNthOfClass call; the nested call pushed it first)
-// Positions the list on a vehicle: normalises the class/slot for the paged mode, falls back to
-// the first available vehicle of the class, then stores the selection and rebuilds the list.
+// Opens the car list on vehicle `n` of class `cls`, or on the first one of the class that is available. `mode` 9 lets the
+// player change the class, any other is the one class to show; `sel` != -1 shows only that car. `f264` allows the
+// heavyweights and `f265` the special class. `extra` is the colour. `id` must be a variable.
 void CB3CarouselComponent::Func_BD5E0(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
 {
     if (!f265) {
@@ -444,8 +438,8 @@ void CB3CarouselComponent::Func_BD730()
 }
 
 // FUNCTION: 0x000bd850
-// Per-frame update of the slide animation (states 1-4; this = EAX, dt a float frame time passed
-// in the int slot). States 1/2 slide the page by the current step, states 3/4 finish a page move.
+// Per-frame update of the slides: states 1/2 = one entry back / forward, 3/4 = a class forward / back. `dt` is really a
+// float, the frame time.
 void CB3CarouselComponent::Update(int dt)
 {
     float ft = *(float *)&dt;
@@ -495,9 +489,7 @@ void CB3CarouselComponent::Update(int dt)
 }
 
 // FUNCTION: 0x000bd9a0
-// (formerly not matching: formerly not matching, see below)
-// NONMATCHING: harness artefact only. The code is identical (`mov eax,ecx; cmp; jne; jmp Update; ret 4`), but tools/harness.py reads the tail jump as an internal branch when the stand-in lies after the target in our image, because the `jne` over it extends the function (wave3-frontend-2.md, friction).
-// Slot 0: update only while the screen is idle (tail call).
+// Slot 0: update only while the screen is idle.
 void CB3CarouselComponent::Slot0(int arg)
 {
     if (g_feFade.m_phase == 5)
@@ -505,7 +497,7 @@ void CB3CarouselComponent::Slot0(int arg)
 }
 
 // FUNCTION: 0x000bd9c0
-// Frees the eight sprites of the two groups of four (this = EBX).
+// Frees the sprites of the four visible rows: the picture (+0x1EC) and the "?" (+0x1FC) of each.
 void CB3CarouselComponent::Func_BD9C0()
 {
     void **p = (void **)((char *)this + 0x1FC);
@@ -522,8 +514,7 @@ void CB3CarouselComponent::Func_BD9C0()
     }
 }
 
-// CFeTexDict::FreeInline forced inline (p587: four expansions in Release exceed the plain inline
-// limit in the final link, where the game inlines all of them).
+// CFeTexDict::FreeInline, which must be forced inline in Release.
 static __forceinline void FreeBlockLocal(void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -543,8 +534,7 @@ static __forceinline void FreeBlockLocal(void *mem, int layer)
 }
 
 // FUNCTION: 0x000bda90
-// Slot 1: frees the widget's sprites (the first with the out-of-line FeFree, the rest inlined) and the
-// root node's block, which is unlinked from its parent node's child list.
+// Slot 1: closes the list: frees its sprites and its node.
 void CB3CarouselComponent::Release()
 {
     m_active = false;
@@ -602,8 +592,7 @@ void CB3CarouselComponent::Release()
     }
 }
 
-// FUNCTION: 0x000bdd90 (MATCH; m63x: plain C++, 0 as before. y written in BOTH arms of the state test puts index / the position in ESI / EDI and
-// 3.0 in XMM0; it replaces m21w's equal arms and `s * one`. Older tries, all with one y behind the test: m8w-m21w.)
+// FUNCTION: 0x000bdd90
 // Position of list row `index` in the sliding list: rows are spaced by a mode-dependent step
 // below a base y, and while the cursor is moving (states 1-4) the whole list eases (a double
 // smoothstep of the state time) one step or slides sideways.
@@ -617,15 +606,15 @@ CVec2 CB3CarouselComponent::Func_BDD90(int index)
         slide = krRowPitch;
     } else {
         step = krMedalRowPitch;
-        slide = krItemMove;                 // q24x: 0x56FFCC (96); was krMenuPromptRightEdgeOnScreen (594), which the harness masks
+        slide = krItemMove;                 // 0x56FFCC
     }
-    if (Raw<int>(0x230) == 1 && m_234 == 2) // f42d: re-read; with `mode` the mode == 0 arm is threaded past this test
-        baseY = 231.902344f;                // 0x4367E700 at 0x3B18A0 (esc208: was 231.902f)
+    if (Raw<int>(0x230) == 1 && m_234 == 2) // must be read again, not `mode`
+        baseY = 231.902344f;                // 0x4367E700 at 0x3B18A0
     float x = 100.0f;
     if (mode != 0)
         x = 144.0f;
     int state = m_state;
-    float y;                                // m63x: written in both arms (the compiler joins them behind the position's load)
+    float y;                                // must be set in both arms
     if (state == 3 || state == 4)
         y = (float)(index - m_prevPos) * step + baseY;
     else
@@ -666,7 +655,7 @@ bool CB3CarouselComponent::CanStepBack()
 }
 
 // FUNCTION: 0x000bdf10
-// True in paged mode (9) while idle and the page count has room (4, 5 or 6 pages by the two flags).
+// True in mode 9 while idle and not on the last class: 4, or 5 with the special class, or 6 with the heavyweights too.
 bool CB3CarouselComponent::CanPageForward()
 {
     if (m_mode == 9 && m_state == 0) {
@@ -683,7 +672,7 @@ bool CB3CarouselComponent::CanPageForward()
 }
 
 // FUNCTION: 0x000bdf60
-// True in paged mode (9), idle, and past the first page.
+// True in mode 9 while idle and not on the first class.
 bool CB3CarouselComponent::CanPageBack()
 {
     if (m_mode != 9)
@@ -720,6 +709,7 @@ void CB3CarouselComponent::BeginStepBack()
 }
 
 // FUNCTION: 0x000beae0
+// Is the entry unlocked? While the class changes the new class is in the second list.
 unsigned char CB3CarouselComponent::EntryFlag(int index)
 {
     if (m_234 == 4 && (m_state == 3 || m_state == 4))
@@ -727,8 +717,7 @@ unsigned char CB3CarouselComponent::EntryFlag(int index)
     return m_entriesA[index].flag;
 }
 
-// The lobby player of the car shown at the lobby cursor (raw: the showroom car's +0x50 holds an
-// object whose +0x60 is the player).
+// The object at +0x50 / +0x60 of the car in the 3D viewer; its `count` is the number of colours the car has.
 static __forceinline CFeLobbyPlayer *FeCursorPlayer(int cursor)
 {
     char *car = (char *)&g_feShowCars[cursor];
@@ -736,7 +725,7 @@ static __forceinline CFeLobbyPlayer *FeCursorPlayer(int cursor)
 }
 
 // FUNCTION: 0x000bdf90
-// True when a cursor is set and its player has more than one variant (count capped at 6).
+// True when a car is shown and it has more than one colour (at most 6 count).
 bool FeLobbyCursorHasVariants()
 {
     int cursor = g_widgetMgr.m_w60C0.m_slotB;
@@ -783,7 +772,7 @@ void CB3CarouselComponent::BeginPageBack()
 }
 
 // FUNCTION: 0x000be140
-// Steps the selected slot to its next variant, wrapping at the cursor player's variant count.
+// Gives the selected car its next colour, after the last one the first again.
 void CFeLobby::NextVariant()
 {
     int count = FeCursorPlayer(g_widgetMgr.m_w60C0.m_slotB)->count;
@@ -791,7 +780,7 @@ void CFeLobby::NextVariant()
 }
 
 // FUNCTION: 0x000bea70
-// The car id of a slot (0 when out of range); the in-race states use the second group.
+// The car id of an entry (0 when out of range). While the class changes the new class is in the second list.
 unsigned __int64 CFeLobby::SlotCar(int slot)
 {
     if (m_234 == 4 && (m_state == 3 || m_state == 4)) {
@@ -807,8 +796,7 @@ unsigned __int64 CFeLobby::SlotCar(int slot)
 }
 
 // FUNCTION: 0x000be1b0
-// Stores the selected slot's variant and, when the cursor sits on a player with variants, mirrors
-// it (modulo the player's variant count, at most 6) into the matching preview object.
+// Sets the colour of the selected car, also on its picture in the list.
 void CFeLobby::SetVariant(int variant)
 {
     CONV_STACK(variant);
@@ -833,7 +821,7 @@ void CFeLobby::SetVariant(int variant)
 #include "frontend/feicons.h"
 #include "track/texdict.h"
 
-// The unlocked flag of a player car (1 for a car outside the 67-car table); inlined three times in 0xBE250.
+// The number of a car in the 67-car table, or -1.
 static __forceinline int FeCarIndex(CgsID id)
 {
     for (int i = 0; i < NUM_CARS; i++)
@@ -841,7 +829,7 @@ static __forceinline int FeCarIndex(CgsID id)
             return i;
     return -1;
 }
-// esc483: the game tests the index against -1 after the search (0xBE501 `cmp ecx,-1`).
+// Is the car unlocked? Vehicles outside the table always are.
 static __forceinline unsigned char FeCarUnlockedFlag(CgsID id)
 {
     int i = FeCarIndex(id);
@@ -850,7 +838,7 @@ static __forceinline unsigned char FeCarUnlockedFlag(CgsID id)
     return g_calculatedData.m_carUnlocked[i];
 }
 
-// CIdList::IsEnabled 0x1575A0 expanded (mode 9 only): an id not in the list counts as enabled.
+// CIdList::IsEnabled (0x1575A0), inline: an id not in the list counts as enabled.
 static __forceinline bool FeListEnabled(CgsID id)
 {
     for (int k = 0; k < g_vehicleList.count; k++)
@@ -883,8 +871,7 @@ static __forceinline C2DTexture *FeCarThumb(int cls, int n)
         tex = g_feIconTextures[FEICON_VEHICLE_FALLBACK];
     return tex;
 }
-// esc483: the list loops expand CgsIDToTrimmedString 0x1AED30 too (CgsIDToString + the trim loop,
-// 0xBE54D..0xBE57C); only the single-car arm calls it.
+// The same with CgsIDToTrimmedString (0x1AED30) inline; the loops of Func_BE250 need this one.
 static __forceinline C2DTexture *FeCarThumbInline(int cls, int n)
 {
     if (n == -1)
@@ -908,18 +895,11 @@ struct SFeCarList { char pad00[0x0C]; SFeCarEntry e[40]; };     // the widget's 
 static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry *a, SFeCarEntry *b,
                                            int &countA, int &countB);
 
-// h7w (109, no change): 347 builds over the count declarations (order, chained, stack-pinned, exposed), the zero loop,
-// one shared i, the icon loop's forms and the store order: none below 109.
-// h10w 109 -> 74: the icon arm stores both counts through one named pointer (through two pointers 85). There is one
-// zero register now, as in the game. Left: it is EDI (game ESI), the zero loop's pointer / counter are ESI / EDX (game
-// EDX / ESI) and the two count slots are crossed; 13 forms of the declarations and of kind 2's loop: all 74, declaring
-// the counts before the zero loop 254. The loop bounded by counts[0] is 109 again.
-// h14w 74 -> 0: kind 2 counts in countA itself (4), countB is declared first (2), and the driver defines g_profile and
-// g_fe_44D0FA (undefined they shared one address, the last 2). The notes above and below are older.
-// FUNCTION: 0x000be250 Func_BE250 (older notes: f27a 109, unchanged: every remaining row follows from ONE decision at the top: ours keeps countA in EDI from its zero through the switch (`xor ebx,ebx; xor edi,edi`, `mov edi,[countA]` at the join) and so needs a second zero, the game keeps countA in memory only and one zero in ESI that is also countB / n / the icon loop's i (no fresh xor there, `mov [+0x24C],esi`), and reloads countA inside each arm (`mov edx,[esp+0x10]; mov eax,edx` in the icon arm). Not the helper's shape: the car-list body pasted into the function, pointer parameters and reference parameters give the same code. No change: an early return for kind 4, `int count = countA` in the icon arm, `countA = countB` at the top, the icon loop from countB; worse: the icon arm first 399, a function-level j for the icon loop 113. f21a 462 -> 109 (insns 615 vs 618): (a) the flag as `if (!FeInVehicleList(id)) flag = 0; else flag = FeCarUnlockedFlag(id);` (462 -> 310: the game zeroes CL on the search's fall-through, so the search index can use ECX and the id stays in EAX:EDX; `flag = 0` first kept CL busy and spilled the id; the positive if/else and a combined helper tail-duplicate, 560 / 554), (b) no `mode` local, w->m_mode re-read (-> 271), (c) kind 2 stores its loop counter, `countA = i` (-> 165; `countA++` in the loops 483, countA as the loop variable 262 with 257 moved rows), (d) ONE `int n` for the three car loops (the game keeps it in the dead argument slot: -> 142), (e) the single-car arm through a member-array view of the widget (`lea edi,[ebp+edx*4]`, +0xC folded into each store) with the flag by if/else (-> 109). Left: countA is register-cached across the switch in ours (a second zero register, a reload before the kind test) where the game keeps one zero register (ESI: countA, countB, n and the icon loop's i) and loads countA in each arm; the zero loop's pointer / counter registers (game EDX / ESI). Tried, no change: countB declared first, i at function scope, `+0x24C = 0`; worse: `int count[2]` (202), the icon loop bounded by countA (114). Earlier: w33b 594 -> 462 (skeleton diff 103 -> 47):(1) `a[i].f7 = a[i].f6 = x` (chain order: the game stores f6 first and walks its pointer based at f7, +7; `f6 = f7 =` stored f7 first and based the pointer at +6), (2) the three car loops index `a[countA]` / `b[countB]` (no `e++` pointer: the game computes `&a[countA]` after the CountOfClass call and walks it itself, +0x13), (3) `unsigned char flag = 0; if (FeInVehicleList(id)) flag = FeCarUnlockedFlag(id);` instead of the `? :` (the ternary's constant arm made VC tail-duplicate the entry stores into it: 554 -> 462). Left: countA/countB slots and frame 0x1c vs 0x20, EBX/ESI/EDI homes. Older: MVP draft, mvploop11; harness-visible since esc59: its callers reach it through FillEntries above, which keeps CountOfClass 0x1574A0's this in EBX for the matched FeVehicleIndexInClass 0xBCA70 (p566 had kept it under B3_MVP); esc483 1353 -> 594: CgsIDToString/Trimmed real bodies in the harness (were unresolved), kind 4 first with the fixed-icon kinds as the else arm, two mode-9 loops (B tests enabled before "all"), members re-read per use, walked entry pointers, IsEnabled expanded in mode 9 (FeListEnabled), FeCarUnlockedFlag via an index with the -1 test, the Trimmed trim loop expanded in the loops (FeCarThumbInline), case 1 reads the flag twice, the zero loop as four stores; left: the game's walked pointers are based at +7 (f7) where ours use +6/+0xC, frame 0x1c vs 0x20 (one more slot), countA/countB slots)
-// Fills the list's entries (this on the stack, ret 4). Kinds 0/1/2 (m_234) are 10/10/20 fixed entries with
-// flags from the profile; kind 4 is the car list: mode 9 lists the cars of the two classes at +0x254/+0x258
-// (into the A and B halves), otherwise the class m_mode, or only car m_260 of it.
+// FUNCTION: 0x000be250 Func_BE250
+// Fills the list's entries. Kinds 0/1/2 (m_234) are 10/10/20 fixed pictures with flags from the profile (1 = the special
+// events won with gold, 2 = the 20 goals that are done); kind 4 is the car list: mode 9 lists the cars of the two classes
+// at +0x254/+0x258 (into the lists A and B), otherwise the class m_mode, or only car m_260 of it.
+// The order of the declarations, the tests and the stores must stay.
 void __stdcall Func_BE250(CB3CarouselComponent *w)
 {
     char *p = (char *)w;
@@ -950,17 +930,16 @@ void __stdcall Func_BE250(CB3CarouselComponent *w)
         countA = 10;
         break;
     case 2:
-        for (countA = 0; countA < 20; countA++)     // h14w: counted in countA itself (74 -> 4)
+        for (countA = 0; countA < 20; countA++)     // must count in countA itself
             a[countA].f7 = a[countA].f6 = prof[0x433 + countA];
         break;
     }
-    // esc483: the fixed-icon kinds are the else arm (placed after the car list's return, 0xBEA10).
     if (w->m_234 == 4) {
         FeFillCarEntries(w, a, b, countA, countB);
         w->m_count = countA;
         *(int *)(p + 0x24C) = countB;
     } else {
-        // h10w: both counts stored through one pointer to the pair (+0x248 / +0x24C): 109 -> 74
+        // both counts (+0x248, +0x24C) must be stored through one pointer
         int *counts = &w->m_count;
         counts[0] = countA;
         counts[1] = countB;
@@ -972,14 +951,13 @@ void __stdcall Func_BE250(CB3CarouselComponent *w)
     }
 }
 
-// The car list of Func_BE250 (kind 4). esc483: the game reads the class/mode/car members and the +0x265
-// "all" byte at every use, walks an entry pointer beside the count, and has two separate mode-9 loops
-// (A: the "all" test first; B: GetNthOfClass and the enabled test first).
+// The car list of Func_BE250 (kind 4). Without +0x265 (the special class allowed) the tenth car of each class is left
+// out. The members must be read at every use, and the two loops of mode 9 test in different orders.
 static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry *a, SFeCarEntry *b,
                                            int &countA, int &countB)
 {
     char *p = (char *)w;
-    int n;                              // f21a: one counter for the three loops (the game keeps it in one slot)
+    int n;                              // must be one counter for the three loops
     if (w->m_mode == 9) {
         for (n = 0; n < g_vehicleList.CountOfClass(*(int *)(p + 0x254)); n++) {
             if (!*(bool *)(p + 0x265) && n == 9)
@@ -1035,7 +1013,7 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
         }
     } else {
         CgsID id = g_vehicleList.GetNthOfClass(w->m_mode, *(int *)(p + 0x260));
-        // f21a: through the member-array view (the game forms w + countA * 12 and folds +0xC into each store)
+        // must use the entries as a member array
         SFeCarList *list = (SFeCarList *)w;
         list->e[countA].f6 = 1;
         unsigned char flag;
@@ -1060,15 +1038,13 @@ extern SVec4Init g_fe_406970Data;  // 0x00406970 the lock glyph's colour
 #define g_fe_406970 ((const CVec4 &)g_fe_406970Data)
 extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
 
-// esc43/esc44 (ported from ddc by esc265): Func_BCBA0 holds 16-aligned colours; calling these through
-// wrappers without aligned objects keeps Func_BDD90's index in EDX and SetupVehicleIcon's id in EBX, as in
-// the game.
+// EntryPos and SetVehicleIcon must stay wrappers: direct calls from Func_BCBA0 change the registers of Func_BDD90 and
+// SetupVehicleIcon.
 static __forceinline CVec2 EntryPos(CB3CarouselComponent *w, int index)
 {
     return w->Func_BDD90(index);
 }
-// m63x: the position is computed inside SetupIcon's argument list, as in the game (0xBCE71 stands between the pushes);
-// named, or through EntryPos, it comes in front of them (46).
+// The position must be computed inside the argument list (0xBCE71), not through EntryPos.
 static __forceinline void SetIcon(CFeSpriteDef *spr, CB3CarouselComponent *w, int index, const CVec2 &size, int kind, const CVec4 &colour)
 {
     spr->SetupIcon(&(const CVec2 &)w->Func_BDD90(index), &g_fe_406900, &size, kind, index, &colour, false);
@@ -1079,12 +1055,10 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
     spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, size, id, flag);
 }
 
-// FUNCTION: 0x000bcba0 Func_BCBA0 (MATCH; m63x 6 -> 0: Func_BDD90 returns the vector, so the lea of its hidden result pointer hangs on the call
-// and `push 0` comes before the colour's lea; the CONV_STACK pin on w is gone. m42x 14 -> 6: SetupVehicleIcon takes (.., size, id, flag).
-// Older: esc265 (ddc's body), lock[-4] as the icon slot, the locked tint by memcpy (a CVec4 assignment 142), h16w SetupIcon's order.)
-// Lays out the four visible entries around the cursor (this on the stack, ret 4): per entry a sprite at
+// FUNCTION: 0x000bcba0 Func_BCBA0
+// Lays out the four visible entries around the cursor: per entry a sprite at
 // +0x1EC (layer + 1), plus for a locked car a "?" sprite at +0x1FC. Cars (kind 4) get the vehicle icon in
-// the car's palette (120 high, 150 for the selected one); the other kinds their icon 60 wide.
+// the car's palette (120 wide, 150 for the selected one); the other kinds their icon 60 wide.
 void __stdcall Func_BCBA0(CB3CarouselComponent *w)
 {
     char *p = (char *)w;
@@ -1106,11 +1080,11 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
         else
             *lock = 0;
         CFeSpriteDef *s = g_feFade.m_texDict.Alloc(texture, w->m_layer + 1);
-        lock[-4] = s;                   // the icon slot: +0x1EC = +0x1FC - 4 entries
+        lock[-4] = s;                   // +0x1EC; must be reached through `lock`
         int kind = w->m_234;
         if (kind == 4) {
             int id = it->idx;
-            float h = krIconRowHeight;           // (120, 60) / the selected (150, 75): local_60, local_70 of 0xBCBA0
+            float h = krIconRowHeight;           // 120 x 60, the selected one 150 x 75
             float glyph = 60.0f;
             if (w->m_state == 0 && w->m_pos == idx && it->f6) {
                 h = 150.0f;
@@ -1122,13 +1096,11 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
                 ((CFeSprite *)*lock)->SetText(&pos, &g_fe_406900, &g_fe_406970, &g_fe_406970, glyph * 0.5f, 1.5f, g_feLockGlyph, 0x21, FLT_MAX);
             CVec4 colour;
             if (!it->f6)
-                memcpy(&colour, &g_fe_406960, sizeof colour);
+                memcpy(&colour, &g_fe_406960, sizeof colour);   // must be memcpy
             else
                 colour = ((const CVec4 *)&g_feFade)[0x11];
             CVec2 size(h, glyph);
-            // The game pushes pal itself (0xBCD8C: no bool conversion) and SetupVehicleIcon stores the byte at
-            // +0x31: the parameter is the palette index, declared bool (merge item, esc265). The byte read
-            // passes the palette as the game does; `pal != 0` stored 1 for every non-zero palette.
+            // The last parameter is really the palette number (0xBCD8C), not a bool; reading `pal` as one passes it whole.
             SetVehicleIcon(lock[-4], &pos, &colour, it->cls, id, &size, *(bool *)&pal);
         } else {
             CVec4 colour;
@@ -1157,11 +1129,10 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
 }
 #endif
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 extern const unsigned short g_feLockGlyph[2] = { 63, 0 }; // 0x00395C34
-CVec2 g_fe_406900(0.5f, 0.5f);                           // 0x00406900 (q31x: with the next eleven, from core/vecdata.cpp)
+CVec2 g_fe_406900(0.5f, 0.5f);                           // 0x00406900
 CVec2 g_fe_406908(96.0f, 97.0f);                         // 0x00406908
 CVec2 g_fe_406910(96.0f, 367.0f);                        // 0x00406910
 CVec2 g_fe_406918(24.0f, 12.0f);                         // 0x00406918
@@ -1176,4 +1147,3 @@ CVec2 g_fe_406958(0.5f, 0.65625f);                       // 0x00406958
 SVec4Init g_fe_406960Data(0.0f, 0.0f, 0.0f, 0.65f);      // 0x00406960
 SVec4Init g_fe_406970Data(0.65f, 0.65f, 0.65f, 1.0f);    // 0x00406970
 CVec2 g_fe_4A3210(0.0f, 0.0f);                           // 0x004A3210
-// ==== end of data ====

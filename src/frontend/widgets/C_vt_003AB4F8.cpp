@@ -1,6 +1,4 @@
-// Widget C_vt_003AB4F8 (g_widgetMgr+0xCE8): a caption showing the selected list entry
-// (config/tu_split.csv tu 301, 0xCB380-0xCB468, .CRT$XCU segment 286: headers H1 H2 H3 H5 H4 H6,
-// then this file's s_captionX).
+// The name of the chosen entry of a list, large at the top of the screen (g_widgetMgr+0xCE8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,7 +27,7 @@
 #include "frontend/feicons.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 300 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krEntryTop      = 120.0f;
 const float krEntryTextSize = 40.0f;
 const float krShadowLeft    = -3.0f;
@@ -37,12 +35,12 @@ const float krShadowRight   = 3.0f;
 
 const float krTextX = krMenuTotalWidth * 0.5f;                          // 0x005709D4 320
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants300(float r) { return r * krEntryTop + r * krShadowLeft + r * krShadowRight; }
 
 
 // FUNCTION: 0x000cb380
-// When the list moves, lays the selected entry's text out again, centred at (320, 120).
+// Slot 0: shows the name of the chosen entry, centred at (320, 120), whenever the choice has changed.
 void C_vt_003AB4F8::Slot0(int arg)
 {
     if (g_feFade.m_phase == 5) {

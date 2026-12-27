@@ -1,5 +1,5 @@
-// Widget C_vt_003AB508 (g_widgetMgr+0x5A80) (config/tu_split.csv tu 287, 0xBC4F0-0xBCA70,
-// .CRT$XCU segment 272: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
+// A message from another player in the online menus (g_widgetMgr+0x5A80): two short lines with a label and a name, and below
+// them the text in a panel.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,16 +35,16 @@
 
 #include "core/vec2init.h"
 
-// The file's own constants, in the game's order (row 286 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krMessageTextSize = 24.0f;
 
 const float krHintTextCentreLineX = krMenuCentreX;                      // 0x0056FF78 320
 const float krHintY = krTilePixels * 17.0f;                             // 0x0056FF00 272
-extern SVec2Init g_fe_406850Data;  // 0x00406850 (.data, 288 x 112: the root's position)
+extern SVec2Init g_fe_406850Data;  // 0x00406850 the upper left corner (288, 112)
 #define g_fe_406850 ((CVec2 &)g_fe_406850Data)
-extern CFeTextBoxParams g_fe_56FF58;    // 0x0056FF58 (offset 0,0; size 24; scale 1; g_graphicsManager.m_fontSmall; -1, -1)
+extern CFeTextBoxParams g_fe_56FF58;    // 0x0056FF58 how the text is set
 
-// 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
+// CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
@@ -79,9 +79,10 @@ static __forceinline void SetTextScale(CFeSpriteDef *s)
     *(CVec2 *)&s->textScale = CVec2(2.0f, 2.0f) / s->size;
 }
 
-// FUNCTION: 0x000bc4f0 ?Func_BC4F0@C_vt_003AB508@@QAE_NPBD00@Z (h5w MATCH 96 -> 0: each empty-string check is an if / else with the conversion called in both arms (39), the text scale is CVec2(2, 2) / size (31), and the panel's pivot member is written and passed as Raw<CVec2>(0x20), without a pointer local (0). History: w52i: returns bool true as the game (`mov al,1` at 0xBC9AC before the epilogue; the caller 0xAF946 ignores it), return type in the decorated name (`X` -> `_N`); f13d 245 -> 100: g_font escaped in the driver (the game reloads it per call; ours kept it in EBX and spilled &m_20), pivot declared before anchor, the panel's size before its anchor with m_items[4] re-read, text box params in BuildText's order. NOT kept (duplicated call, ruled out while NONMATCHING): each empty-string check as `if (*a) Utf8ToUnicodeChecked(a, ..); else Utf8ToUnicodeChecked("Unknown", ..);` scores 43: the game sets the other arguments up before the jne (`cmp byte [edx],0; mov eax,[edi+0xc]; push 0x10; jne; mov edx,"Unknown"`), the kept ternary (same code as a `name` local) picks the string first and also moves the SetTextScale stores before it (100). Left: (0) those three sites, (1) the game returns true (`mov al,1`): the header says void (merge item), (2) `xorps xmm7` at entry (ours 4 rows later), (3) the m_20 zero stores go through EBX after the `lea` (ours [edi+0x20] before it; AssignRef and a named zero CVec2 are the same code), (4) the first SetTextScale stores textScale.x after the second divide. Earlier: p0/p1/p2 string locals vs field re-reads, sprite locals vs m_items re-reads)
-// Online message box (this=EDI, three message strings on the stack, ret 0xC): a panel with two title
-// captions, two names (UTF-8 converted into the widget's text heap) and the message text box.
+// FUNCTION: 0x000bc4f0 ?Func_BC4F0@C_vt_003AB508@@QAE_NPBD00@Z
+// Shows the message: `a` behind the label text 0x30 (up to 15 characters, probably the sender), `b` behind the label text
+// 0x31 (up to 10, probably the date), `c` the message itself. Empty ones become "Unknown" and "Message is empty"; the calls
+// must be written out in both arms of these tests. The only caller (0xAF946) ignores the result.
 bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
 {
     m_active = true;
@@ -198,9 +199,7 @@ void C_vt_003AB508::Release()
     m_root = 0;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 SVec2Init g_fe_406850Data(288.0f, 112.0f);       // 0x00406850
 CFeTextBoxParams g_fe_56FF58;                            // 0x0056FF58
-// ==== end of data ====

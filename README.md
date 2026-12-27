@@ -48,7 +48,7 @@ tool, not the linker, puts much of the data at its address.
 | No functions, classes or globals named by address | 679 of 1,261 (53.8%) |
 | No fields named by offset | 740 of 1,261 (58.6%) |
 | No memory read through a cast and a number | 1,036 of 1,261 (82.1%) |
-| No matching diary in the comments | 817 of 1,261 (64.7%) |
+| No matching diary in the comments | 862 of 1,261 (68.3%) |
 | **All five** | **346 of 1,261 (27.4%)** |
 <!-- /quality -->
 

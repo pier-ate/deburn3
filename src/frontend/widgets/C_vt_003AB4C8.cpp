@@ -1,7 +1,5 @@
-// Front-end widget CB3VOptionsSelectComponent (config/tu_split.csv tu 331, 0xEF060-0xF0E70, g_widgetMgr+0xB9C):
-// the options-style menu with up to 9 items per column. Init (0xEF060) heads the TU (moved from
-// C_vt_003AB528.cpp by consolidation4); the virtuals (0xEFF90/0xF0910) and SetItem (0xEF600) aren't decompiled yet.
-// (p12_fe)
+// CB3VOptionsSelectComponent (g_widgetMgr+0xB9C): the options menu of the settings, profile and online screens. Up to nine
+// rows with a label on the left and a value on the right: a text, a number, Yes / No, or a volume or balance bar.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -46,10 +44,8 @@ const float krArrowHeight = 21.0f;
 
 #include "core/vec2init.h"
 
-// The file's own constants, in the game's order (row 326 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-// n6x: the labels' column. One named constant for the whole file: the game reads every loaded 68.0 of this file from 0x398DE0, outside the
-// literal pool, because C2 makes the first NAMED constant whose load it folds the home of that value.
-static const float kOptionLabelX = 68.0f;
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+static const float kOptionLabelX = 68.0f;       // 0x398DE0 the labels' column; must be named
 const float krFlashTime      = 0.4f;
 const float krValueInset30   = 30.0f;
 const float krLabelHeight    = 40.0f;
@@ -82,13 +78,13 @@ const CVec2 kVolumeFrameSize(248.0f, 16.0f);                            // 0x004
 const CVec2 kNotchSize(krLevelSpacing, 16.0f);                          // 0x00408A38 13.0526
 const CVec2 kSwitchBoxSize(48.0f, 24.0f);                               // 0x00408A40
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+// Never called: it only keeps constants in the file that the game's file has too. Several of them stand as plain
+// numbers in the code below and must stay so.
 inline float UnplacedConstants326(float r) { return r * krValueInset30 + r * krLabelHeight + r * krHalf + r * krLeaveRate + r * krFlashEnd + r * krPopupWidth; }
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 
-// Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
+// Frees a node's children, then the node itself from its parent's list.
 static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
     node->FreeChildren();
@@ -100,7 +96,7 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
+        list->used = block->next ? block->next : 0;     // ONLY-MATCHING: the test changes nothing
     }
     block->next = list->heap->freeList;
     if (block->next)
@@ -109,9 +105,6 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 }
 
 
-// ---------------------------------------------------------------------------------------------------
-// MVP drafts (mvploop11), written from the disassembly and build/decomp/frontend/widgets/C_vt_003AB4C8.c.
-// Slot0 0xEFF90 is harness-visible (p568); SetItem 0xEF600 too since esc494.
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "track/texdict.h"
@@ -138,9 +131,8 @@ void CB3VOptionsSelectComponent::Init()
 }
 
 
-// 0x1C1530 CGt2dFrame::AddChild inlined into the widget (as in C_vt_003AB490.cpp).
-// The block pop returns an explicit 0 when the free list is empty: the game materialises it
-// (`jne pop; xor eax,eax; jmp stores`) because the list head was compared with a zero register.
+// CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`. FePopBlock must return an explicit 0 when there is
+// no free block, and the sizes must go through a pointer.
 static __forceinline CFeBlock *FePopBlock(CFeBlockList *kids)
 {
     CFeBlock *block = kids->heap->freeList;
@@ -201,17 +193,8 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
 }
 
 // FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUSMenuBody@@@Z
-// (f6b 12 -> MATCH: the flag stores first, then root, then layer: root's load then precedes layer's spill, so the two
-// overlap and layer takes EDX with root in ECX (layer first: no overlap, both ECX); with that order m_10 is a plain
-// member store again (the `int *` slot put the +0xE0 store before the spill: 7). Formerly not matching, esc612 30 -> 12:
-// the AddChild's size pair through a CVec2 pointer and `block++; n = block` before the colour (the game's `add eax,8`
-// after the size stores; 21), FeResetRect's size pair through a CVec2 pointer (the `h + 64` add after it: 13), m_10
-// through an `int *` slot (12); a slot parent in the AddChild went one row too early (27); left: the prologue loads
-// body ([ebp+8]) before the m_active/m_0B stores and homes layer in ECX (game EDX, body after the root load);
-// layer after the flags 13, root first 19, header slot too 12. esc392 121 -> 89: FePopBlock returns an explicit 0 for an empty free list (the game's `jne pop; xor eax,eax; jmp stores`); esc395 89 -> 30: returns bool (`mov al,1`; header + 10 stand-ins changed together: 85), `g_feFade.m_strings.m_next += 6` (the game adds to the loaded copy: 45), `i++` before `item++` (30); left: the body param loaded at entry (game: after the m_0A/m_0B stores and the root load; an `item` local copied at the top: no change), the first AddChild's `add eax,8` (n) computed before the colour stores in the game, the h+64 addss placement; older notes: the body param loaded at entry (game: after the m_0A/m_0B stores), the first rect's `add eax,8` placed two stores later in ours, the text-heap bump `mov eax,ecx; add ecx,0xc` (ours lea) and the loop's column-count reload order; earlier tried: layer read at the top, layer read late; AddChild copied from 0x1C1530 as in C_vt_003AB490.cpp)
-// Opens the menu (this=ESI, header=EAX, centreX=XMM1, body on the stack): two root nodes under
-// the front end's root (the item column frame at m_D4, the item parent at m_D8), a label sprite
-// per column entry (SetItem / Func_EF450), the highlight bar (m_D0) and the bar's position.
+// Opens the menu, centred on the height `centreX`: the node of the value column (m_D4), the node of everything else (m_D8),
+// the label and value of each row, and the bar behind the selected row (m_D0).
 bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     m_active = true;
@@ -248,7 +231,7 @@ bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float cen
                 }
                 SetItem(i, false, krStartItemCentre);
             }
-            Func_EF450(i, *(const int *)&krFreshItemX, false);    // the word of a float: see labelBits below
+            Func_EF450(i, *(const int *)&krFreshItemX, false);    // the x of the label, passed as an int
             i++;
             item++;
         } while (i < ((SMenuHeader *)m_0C)->columns);
@@ -316,8 +299,8 @@ void CB3VOptionsSelectComponent::Func_EF450(int item, int firstWord, bool select
 extern const unsigned short g_feEllipsis[];  // 0x00398E18 L"\x2026"
 
 static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFade)[style]; }
-// A sprite's colour: the disabled shade, or `colour` (written as the default and then overridden, as the game loads both). n6x: the colours as
-// their own objects; indexed from g_feFade each entry is a symbol of its own to C2, and the constants of 0xEFF90 are then reloaded in another order.
+// Colours a sprite: grey when disabled, else `colour`. For 0xEFF90 it must be written as a default that is overridden, and
+// the colours must be named members.
 static __forceinline void SetShade(CFeSpriteDef *s, bool disabled, const CVec4 &colour)
 {
     __m128 c = g_feFade.m_highlight.v;
@@ -326,33 +309,13 @@ static __forceinline void SetShade(CFeSpriteDef *s, bool disabled, const CVec4 &
     s->colour.v = c;
 }
 
-// esc494: built everywhere. The last XMM5/XMM6 difference came from the harness's naked _stricmp (inside the real
-// CTexDict::Find): it wrote no XMM register, so Find looked XMM-preserving and LTCG gave x another register; the
-// game's Find calls the non-LTCG CRT _stricmp and clobbers all XMMs. With the stand-in clobbering XMM0-7: conv
-// SAME (x XMM5), SetItemOn/SetSeparatorOn MATCH, 552 -> 455.
-// esc600: IntToWStr written in an inline candidate. SetItem's direct call took IntToWStr's dst out of EAX for the
-// whole program (sublink string_001 + this TU; the game keeps EAX), although SetItem has no `and esp`; through the
-// helper the harness score went 450 -> 427 as well. Same rule as worldtime's RaceMsgDigits (esc598).
+// Must stay a wrapper: a direct call from SetItem changes the registers of IntToWStr.
 static __forceinline void OptionValueDigits(UTF16 *p, unsigned n)
 {
     IntToWStr(p, n, 1, 0);
 }
 
-// esc487 (drafts build): the real SetupText/WStrCopy/IntToWStr/CTexDict::Find bodies in the harness
-// (C_vt_003AB4C8.callees.cpp; they were opaque cdecl calls that clobber every XMM, so x went to the stack) plus
-// CONV_STACK_THIS/CONV_STACK_ASM(item/value): conv now this/item/value on the stack, ret 0xC as the game, x in
-// XMM6 (game XMM5); 767 -> 552, SetItemOn 0xF0CB0 30 -> 1, SetSeparatorOn 0xF0CF0 38 -> 1 (only movss xmm5/xmm6).
-// Left: ours cross-jumps the two SetupText calls into one (the game keeps both: arm 6 `call; jmp`, the else arm
-// `call; movss xmm4, 0.5`), and hoists the 0.5 into XMM5 before the branch, so x takes XMM6. Tried: arm-6
-// declaration order (no change; the slots already swap per arm as in the game), xr computed after the arms
-// (x back on the stack, 579).
-// i2w 333 -> 44: each SetImage call has a block of its own that writes its pairs in reverse parameter order (uv1, uv0,
-// size, pivot, pos), with pos / pivot / uv1 shared by the function; the style test indexes Items() itself and `it`
-// comes after it; the three layers are sums of the member; `text` is re-read from the item's buffer (it lives in ESI).
-// Left: frame 0x48 (game 0x40: one pair too many), the XMM reload order after the type 5 call, and the shortening
-// loop's `ell + w`, which the game adds in a copy of ell.
-
-// The length of a text (inlined in front of the shortening loop).
+// The length of a text.
 static __forceinline int TextLen(const unsigned short *s)
 {
     int n = 0;
@@ -361,26 +324,17 @@ static __forceinline int TextLen(const unsigned short *s)
     return n;
 }
 
-// m28w (rule 200): named constants, not literals: each name moves the pool constants' symbols and with them the order of
-// the reloads behind IntToWStr (0.5, xr, y). 6 to 12 names give 0, 5 or fewer 7 to 11.
-// (q37x) They are names of the function: the game's file has none of them among its constants, and a function's name leaves none.
-
-// FUNCTION: 0x000ef600 (MATCH m28w 11 -> 0: the named constants above, and in the harness storage for three undefined names. Older: m18w 11 unchanged, 22 builds: a BLOCK_BORDER after the text load 10 (not applied); equal arms on that load on `(int)this > item` put 0.5 first, but y before xr and their slots exchanged 21; equal-arm re-reads of a float 56-108. m15w 11 unchanged, 27 builds: dead 0.5 assignments, half locals, pool-object literals 11 or worse. m13w 11 unchanged, 22 builds: after IntToWStr the game reloads 0.5, xr, y, ours xr, y, 0.5; xr later
-// 191, equal arms on each of the three 11-226, 0.5 from the pool object 80. i3w 44 -> 14, frame 0x40 = game: uv0 is shared by the function and by the two value-box
-// arms, one width local for the test and the shortening loop. Left: the text pivot's slot ([ebp-0x2c], game -0x3c) and the
-// XMM4 / XMM6 / XMM3 reload order after the type 5 call. i2w 333 -> 44; older: h14w 341 -> 333:driver globals with storage of their own; older: h12w 412 -> 341: Find("volumebar") inside each SetImage argument list (412 -> 345),
-// text = 0 at its declaration, w + ell, y before the layers; the four CVec2 groups stay named locals (w51d). Left: frame
-// 0x50 vs 0x40 (the game shares slots between the arms), text in ESI in the game. Older: 412; w50i took it to 371 by passing the four volume-bar SetImage calls of cases 7/8 through a `static __forceinline SetImageRef(const CVec2 &..)` wrapper with expression temporaries, but that form costs DrawSplitBar 0x48430 its MATCH in the whole-program link (w51d bisect by relink.py: only this file restores it; both cases must be in the named-local form; a noinline wrapper loses too; mechanism not identified, DrawSplitBar has no direct callers): reverted to the named locals; docs/research/batches/w51d.md; older: MVP draft, mvploop11; p564: harness-visible with CONV_STACK_THIS + CONV_STACK_ASM(item/value), a forceinline bool overload and real callee stand-ins (string_001, render_010, track_006) it is only XMM5->XMM6 for x, but then 0xF0CB0 and 0xF0CF0 lose their match on the same movss xmm5/xmm6 at the call; esc69: two SetupText arms give x XMM5 (finallink_esc69: all 13 callers masked-equal); the body still differs: frame 0x50 vs 0x40 (the game shares slots: pivX with uv1.y, the layer+4 temp with size.y; case 7/8 look like one inline helper expanded twice, with Find("volumebar") evaluated inside the SetImage argument list), `text` lives in ESI in the game and in the value slot here, IntToWStr is called with 3 pushes (game: buf in EAX, 2 pushes))
-// The value column of item `item` (x = its column, krItemTextCentreX[type]; game: this on the stack, x in XMM5,
-// ret 0xC): the value box (m_lists[1]), then by type the value text (1/2 fixed string, 3 string table,
-// 4 text-bank id table, 5 a number, 6 Off/On), or for 7/8 the volume bar frame + level (m_lists[2]/[3]).
-// Long text is cut with an ellipsis into the item's buffer at +4.
+// FUNCTION: 0x000ef600
+// Shows `value` in row `item`, at the column `x`: the value box (m_lists[1]), then by type the text (1/2 a fixed string,
+// 3 from a string table, 4 from a table of text ids, 5 a number, 6 0 = Yes / 1 = No), or the bar and its level
+// (m_lists[2]/[3]; 7 volume 0..20, 8 balance -9..). A long text is cut with an ellipsis in the item's buffer at +4.
+// The constants must be named here, at least six of them, and the pairs of the sprite calls must be shared as they are.
 void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 {
     static const float kValueRowHeight = 32.0f;
     static const float kValueTextInset = 5.0f;
     static const float kVolumeFrameU = 0.9375f;     // the volume bar's frame in "volumebar"
-    static const float kVolumeStepU = 0.046875f;    // one volume step, also the width of the balance mark (the game reads g_k399524's 3/64)
+    static const float kVolumeStepU = 0.046875f;    // one volume step, also the width of the balance mark
     static const float kVolumeBarHeight = 16.0f;
     static const float kBalanceFrameU = 0.890625f;  // the frame of type 8
     static const float kBalanceSteps = 9.0f;        // steps left of the middle
@@ -390,19 +344,18 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     CONV_STACK_ASM(value);
     float y = (float)item * kValueRowHeight;
     y += Raw<float>(0xE4);
-    int layerLevel = m_layer + 4;       // esc69: the game computes all three layers up front (+4, +3, +2)
+    int layerLevel = m_layer + 4;
     int layerText = m_layer + 3;
     int layerBox = m_layer + 2;
     float pivX = 0.0f;
-    CVec2 pos;                          // i2w: the position, pivot and lower-right uv pairs the sprite calls share
+    CVec2 pos;                          // these four are shared by all sprite calls
     CVec2 uv1;
     CVec2 pivot;
-    CVec2 uv0;                          // i3w: shared too; the two value-box arms use pos and uv0 as their pivot / anchor pairs
+    CVec2 uv0;
     float xr = x + kValueTextInset;
     if (m_lists[1][item] == 0)
         m_lists[1][item] = g_feFade.m_texDict.Alloc(m_D8, layerBox);
-    // esc69: two arms, each with its own pivot/anchor and SetupText call (the game has two call sites). One
-    // shared call made x the second XMM value after xr (XMM6, game XMM5), which the callers see.
+    // must stay two calls
     if (Items()[item].type == 6) {
         pos.x = 0.0f;                   // the pivot
         pos.y = 0.5f;
@@ -419,7 +372,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     int style = Items()[item].disabled ? 2 : (Raw<int>(0xDC) == item);
     CItem4C8 *it = &Items()[item];
     const unsigned short *text = 0;
-    // The game tests the types one by one (cmp cl,1 / 2 / 3 ...), 7 and 8 each with their own copy.
+    // must be tests one by one, not a switch, with the bar written out for 7 and 8
     unsigned char type = it->type;
     if (type == 1 || type == 2) {
         text = *(const unsigned short **)((char *)it + 8);
@@ -508,7 +461,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
             m_lists[2][item] = g_feFade.m_texDict.Alloc(m_D8, layerText);
         float avail = ((CFeSpriteDef *)m_lists[1][item])->size.x - kValueTextMargin;
         const unsigned short *own = *(const unsigned short **)((char *)&Items()[item] + 4);
-        float w;                        // i3w: one width for the test and the loop (28 -> 14)
+        float w;                        // one variable for the test and the loop
         if (own != 0 && (w = HudFontTextWidth(g_graphicsManager.m_fontSmall, text) * kValueTextSize) > avail) {
             WStrCopy((UTF16 *)own, (const UTF16 *)text);
             text = *(const unsigned short **)((char *)&Items()[item] + 4);
@@ -536,12 +489,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 
 
 // FUNCTION: 0x000efc60
-// esc335: MATCH (78 -> 15 -> 0). The game re-stores size (12, 21) before the second SetImage and shares the
-// pivot/pos slots between the two calls (frame 0x20): each call has its own block with its own size/pivot/pos;
-// y is computed before layer.
-// Selector arrows of an item (this=ESI, item on the stack, x=XMM5): a selectable, enabled item
-// gets a left arrow at x - 5 and a right arrow behind its first label (right of the label's
-// width); anything else frees both. The 0xD80 widget is re-opened with the 0x100 flag.
+// The arrows on both sides of the value of the selected row: they show when the value can be changed. The prompt bar is
+// opened again with the matching prompt. Each arrow must have a block with pairs of its own.
 void CB3VOptionsSelectComponent::Func_EFC60(int item, float x)
 {
     CItem4C8 *it = &Items()[item];
@@ -597,6 +546,7 @@ void CB3VOptionsSelectComponent::Func_EFC60(int item, float x)
 }
 
 // FUNCTION: 0x000efed0
+// Puts the bar behind the selected row; `t` (0..1) goes from full width to the width of the label.
 void CB3VOptionsSelectComponent::MoveBar(float t)
 {
     int idx = ((CFeListPos *)m_0C)->pos;
@@ -610,9 +560,8 @@ void CB3VOptionsSelectComponent::MoveBar(float t)
     ((CFeSpriteSetup *)m_D0)->SetupBar(&anchor, &pivot, diff + krBarEndOffset, 68.0f, t, &g_feFade.m_white);
 }
 
-// A sprite's x position, written back as a whole CVec2 (the game reads the pair into a temporary, sets x and
-// copies it back). n6x: the sprite by reference, and the list read again for size.x / pos.y in the two helpers below: together they number
-// the item pointer so that the 3/4 loop adds up `offset + items + 0xD` in the game's order (0xF072E, 0xF07A7).
+// Sets a sprite's x through a copy of the whole pair. The sprite must be passed by reference, and the helpers below must
+// read the lists again where they do.
 static __forceinline void SetPosX(CFeSpriteDef *const &s, float x, CVec2 &p)
 {
     p = s->pos;
@@ -621,12 +570,11 @@ static __forceinline void SetPosX(CFeSpriteDef *const &s, float x, CVec2 &p)
 }
 
 // Slides the value column of item i (value box, value text, volume level) at its column x plus the offset x0, for the
-// phases 3 / 4. The selected item's arrows follow. i7w: the caller passes the box it tested, so m_lists[1][i] is named
-// once and VC bases the loop's pointer on m_lists[2] as in the game.
+// phases 3 / 4. The selected item's arrows follow. The caller must pass the box.
 static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSpriteDef *box, int i, float x0, CVec2 &bp)
 {
-    const float &col = krItemTextCentreX[w->Items()[i].type];     // i8w: by reference (10 -> 5)
-    float x = col + x0;                 // h13w: the column before the pair copy (108 -> 88)
+    const float &col = krItemTextCentreX[w->Items()[i].type];     // must be a reference
+    float x = col + x0;                 // must stand before the copy
     bp = box->pos;
     bp.x = x;
     box->pos = bp;
@@ -643,7 +591,7 @@ static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSprit
     bp.x = x;
     bp.y = y;
     val->pos = bp;
-    // n13x: a nested `if`, not an early return (0xEFF90's `cmp [i],keep`, 1 -> 0)
+    // must be a nested `if`, not an early return
     if (CFeSpriteDef *lvl = (CFeSpriteDef *)w->m_lists[3][i]) {
         if (w->Items()[i].type == 8)
             bp.x += (float)((unsigned char *)&w->Items()[i])[0xC] * krLevelSpacing;
@@ -678,14 +626,13 @@ static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, C
     lvl->pos = bp;
 }
 
-// The same placement for the slide-in (phase 2), working on the pair's x directly (h9w: the game's case 2 copy
-// adds the slide offset in place, 0xF0109).
+// The same for the slide-in (phase 2); here the offset must be added to the pair's x directly.
 static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i, float x0, CVec2 &bp)
 {
     CFeSpriteDef *box = (CFeSpriteDef *)w->m_lists[1][i];
     bp = box->pos;
     bp.x = krItemTextCentreX[w->Items()[i].type] + x0;
-    ((CFeSpriteDef *)w->m_lists[1][i])->pos = bp;       // i6w: written back through the list again, not `box` (58 -> 24)
+    ((CFeSpriteDef *)w->m_lists[1][i])->pos = bp;       // must not be `box`
     if (((CFeListPos *)w->m_0C)->pos == i)
         w->Func_EFC60(((CFeListPos *)w->m_0C)->pos, bp.x);
     CFeSpriteDef *val = (CFeSpriteDef *)w->m_lists[2][i];
@@ -724,33 +671,31 @@ static __forceinline void AdvanceTimer(float &timer, float dt)
     timer = dt + timer;
 }
 
-// The item list's cursor and count: the game re-reads the m_0C pointer at every use.
+// The menu's cursor and count; must be read again at every use.
 static __forceinline CFeListPos *ListOf(CB3VOptionsSelectComponent *w)
 {
     return (CFeListPos *)w->m_0C;
 }
 
-// esc683: the move cue through an inline candidate. Slot0 is an aligned frame; its direct call took FindSound
-// 0x1C9E50's id out of EBX for the whole program (hubscan depth 3). esc568's rule.
+// Must stay a wrapper: a direct call from Slot0 changes the registers of FindSound (0x1C9E50).
 static __forceinline void OptionsMoveCue()
 {
     g_sfx.Func_141400();
 }
 
-// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (MATCH; n13x 1 -> 0, plain C++: `i != keep`, and a nested `if` for the volume level in C4C8SlideValue; with an early `return` there VC reloads i in front of the compare and gives `mov edx,[i]; cmp edx,[keep]`.
-// What else the form rests on: ONE function-scope `CVec2 tmp` for the position writes, 68.0 from one named object, `(1.0f - t) * 320.0f` written out for the bar and in the 3/4 loop, the column through a reference,
-// C4C8SlideValue taking the box already tested (VC then walks the lists from m_lists[2]), ListOf(this) and Items()[sel] read again at every use, x0 inside case 2's loop, the arms in the order 2, 5, 3/4)
-// Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered) and the
+// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@
+// Slot 0, the per-frame update: phase 2 slides the labels in (staggered) and the
 // value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
 // redraws the old and new selection when it changes, then runs the label flash (+0xE0) and the arrow bob
 // (+0xE8/+0xEC).
+// `tmp` must be one variable for the function; Items()[sel] must be read at every use; the order of the cases must stay.
 void CB3VOptionsSelectComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
-    const int labelBits = 0x42880000;   // 68.0f, the label column, pushed as an integer immediate
+    const int labelBits = 0x42880000;   // 68.0f, the label column, passed as an int
     int &sel = Raw<int>(0xDC);
     int i;
-    CVec2 tmp;   // the one position temporary the label and value-box writes share (w60b)
+    CVec2 tmp;
     switch (g_feFade.m_phase) {
     case 2: {
         int n = ListOf(this)->count;
@@ -783,7 +728,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
                 Func_EF450(sel, labelBits, false);
             }
             {
-                // (runs for sel < 0 too: the game jumps here after the loop, 0xF0372, and reads the entry before the list)
+                // the game runs this for sel == -1 too, and reads the entry before the list (0xF0372)
                 CFeSpriteDef *v = (CFeSpriteDef *)m_lists[2][sel];
                 if (v && Items()[sel].type != 7 && Items()[sel].type != 8)
                     SetShade(v, Items()[sel].disabled, g_feFade.colour);
@@ -853,7 +798,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
         }
         float x0 = (1.0f - t) * 320.0f;
         CFeSpriteDef *bar = (CFeSpriteDef *)m_D4;
-        // i8w: the offset is written out here and in the loop; only labelX uses x0 (16 -> 10)
+        // the offset must be written out here and in the loop; only labelX uses x0
         bar->pos = CVec2((1.0f - t) * 320.0f + krItemTextCentreX[0], Raw<float>(0xE4) - 48.0f);
         float labelX = kOptionLabelX - x0;
         for (i = 0; i < ListOf(this)->count; i++) {
@@ -870,7 +815,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
             CVec4 c = *colour;
             c.w = b;
             *colour = c;
-            // The flash value +0x2C, through the sprite's draw data (+0x20), read again from the list (0xF08A8).
+            // the flash value +0x2C, which must go through the sprite's draw data (+0x20)
             float *drawData = (float *)&((CFeSpriteDef *)m_lists[0][keep])->invSize;
             if (a < 0.0f)
                 drawData[3] = -1.0f;
@@ -885,22 +830,9 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000f0910 (i4w 4 -> MATCH: the null test in FeFreeNodeInline's unlink. Older: esc409 164 -> 4: one local per layer offset (layer1..layer4; the allocator
-// rematerialises the unspilled ones as `lea ecx,[ebp+k]` before the shl instead of folding +k into the displacement),
-// m_active stored right after reading m_layer, and g_feFade.m_phase address-escaped in the driver (the game loads it
-// after the store). Left: the last FeFreeNodeInline (m_D8) takes EDX/ECX where the game takes ECX/EDX; permuter.
-// Earlier: plain layer locals, named layer2 = layer + 2 alone. esc563: still 4, the free-list tie class shared with
-// 0xC3620/0xEA640 (see 0xC3620's note: the game takes the heap in the else arm's next register; ours EDX whenever
-// the list is in a callee-saved register); no source form tried there moves it; f2d: 15 more forms of the helper,
-// all 4 unless noted (build/agent_f2d/gen_f0910*.py): heap local re-read, one variable for heap and head, a
-// `CFeHeap *&` / `CFeHeap **` to list->heap, `&list->heap->freeList` pointer (33; re-taken before the store 4),
-// the first or the second heap read through its own `*(CFeHeap **)list` cast, `void **` views of the list or of the
-// block, a `prev` local, a `next` local reused for the head, `heap->freeList` re-read for the test (29).
-// Only the m_D8 site differs (list = ESI, the dead node register); the m_D4 site (list = ECX) matches)
-// f38n: not part of the 0xCD560 hoist family: every free of the loop is conditional, the game hoists nothing here
-// and ours agrees; the 4 is only the tie above.
-// Virtual slot 1: frees every sprite the menu owns (the four item columns on layers +1..+4, the arrow
-// sprites, the two label nodes and the bar), unregisters the widget and clears its layer.
+// FUNCTION: 0x000f0910
+// Virtual slot 1: closes the menu: frees every sprite it owns (the four item columns on layers +1..+4, the arrow
+// sprites, the two nodes and the bar). Each layer must have a variable of its own.
 void CB3VOptionsSelectComponent::Release()
 {
     int layer = m_layer;
@@ -949,7 +881,7 @@ void CB3VOptionsSelectComponent::Release()
 }
 
 // FUNCTION: 0x000f0cb0
-// Switches an item on or off, unless it is an action or a separator.
+// Sets the value of an item, unless it is an action (type 0) or a Yes / No item (type 6).
 void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
 {
     unsigned char type = Items()[item].type;
@@ -958,6 +890,7 @@ void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
 }
 
 // FUNCTION: 0x000f0cf0
+// Sets a Yes / No item (type 6): true = Yes, which is value 0.
 void CB3VOptionsSelectComponent::SetSeparatorOn(int item, bool value)
 {
     unsigned char type = Items()[item].type;
@@ -965,7 +898,7 @@ void CB3VOptionsSelectComponent::SetSeparatorOn(int item, bool value)
     if (type == 6) {
         if (!value)
             off = 1;
-        SetItem(item, off, krItemTextCentreX[6]);   // the int 0/1 is passed as is (no setne)
+        SetItem(item, off, krItemTextCentreX[6]);
     }
 }
 
@@ -998,7 +931,5 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-// ==== end of data ====

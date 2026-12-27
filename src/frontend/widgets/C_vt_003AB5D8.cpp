@@ -1,6 +1,4 @@
-// Scroll-bar widget C_vt_003AB5D8 (config/tu_split.csv tu 320, 0xE2880-0xE2D30; no .CRT$XCU
-// segment). Init (0xE2880) heads the TU, as the widgets' Inits do (0xE2D30, 0xEF060); it and
-// SetupArrow (0xE2A60) were in widgets_006.cpp until consolidation4.
+// The scroll bar beside a list: an arrow at each end and a slider between them.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,12 +32,8 @@ const float krArrowSize  = 10.0f;
 
 
 // FUNCTION: 0x000e2880
-// (esc224: declared (anchor, pivot, list, height), the register params after the stack one with the EAX one
-// last, gives the game's entry (57 -> 12); the clamp then steps back by perEntry * the clamped thumb, which
-// re-reads m_step as the game does: MATCH. Earlier: esc49's (pivot, list, ...) gave list=ECX, pivot on the
-// stack; sv80_09's (list, pivot, anchor, height) 52.)
-// Sets the scroll bar up beside a list: two arrow sprites and a thumb sized to one entry (at
-// least 10 pixels high).
+// Opens the scroll bar for `list`, `height` high. The slider is as high as the share of one entry, but at least 10 pixels.
+// The order of the parameters must stay.
 bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list,
                          float height)
 {
@@ -64,7 +58,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     float thumb = (m_height - 32.0f) * perEntry;
     m_step = thumb;
     if (thumb < krThumbWidth) {
-        thumb = krThumbWidth;                  // clamp first, then step back by perEntry * the clamped size
+        thumb = krThumbWidth;                  // the order of the two statements must stay
         m_step -= perEntry * thumb;
     }
     m_thumb->Place(CVec2(m_left, m_list->pos * m_step + m_top + krTilePixels), CVec2(0.0f, 0.0f),
@@ -73,7 +67,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
 }
 
 // FUNCTION: 0x000e2a60
-// An arrow at the top (0) or bottom (1), lit while the list is at that end.
+// The arrow at the top (0) or at the bottom (1). It has another colour while the list is at that end.
 void C_vt_003AB5D8::SetupArrow(int which)
 {
     int icon = 15;
@@ -99,6 +93,8 @@ void C_vt_003AB5D8::SetupArrow(int which)
 
 
 // FUNCTION: 0x000e2b50
+// Slot 0: follows the list: another size of the slider when the number of entries has changed, another place and other
+// arrow colours when the position has.
 void C_vt_003AB5D8::Slot0(int arg)
 {
     if (g_feFade.m_phase == 5) {
@@ -134,7 +130,7 @@ void C_vt_003AB5D8::Slot0(int arg)
 }
 
 // FUNCTION: 0x000e2ce0
-// Frees the three sprites (called directly from many screens' exit code, this in ECX).
+// Slot 1: closes the scroll bar.
 void C_vt_003AB5D8::Release()
 {
     int layer = m_layer;

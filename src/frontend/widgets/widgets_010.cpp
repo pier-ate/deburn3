@@ -1,6 +1,5 @@
-// Front-end widgets C_vt_003AB590 / C_vt_003AB550 (config/tu_split.csv tu 326, 0xED960-0xEDDC0).
-// C_vt_003AB590 (g_widgetMgr+0x4A10) is a caret/highlight box under a text sprite; C_vt_003AB550
-// (g_widgetMgr+0x4A30) a two-sprite panel.
+// A single text of the menus (C_vt_003AB550, g_widgetMgr+0x4A30), with or without a panel behind it. +0x30 is the text,
+// +0x34 the panel.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,8 +36,7 @@
 #include "render/graphicsmgr.h"
 
 // FUNCTION: 0x000eda80 ?Func_EDA80@C_vt_003AB550@@
-// (esc5: the dead push ecx is the R7b alignment pad; the harness needs ALIGN_PROVIDER() in HarnessEntry)
-// Builds a text (0xEDAF0) and a panel sprite behind it.
+// Shows a text (see 0xEDAF0) with a panel behind it.
 bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                float height, bool mode, float unused, int a9, int a10)
@@ -52,11 +50,8 @@ bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *tex
 }
 
 // FUNCTION: 0x000edaf0 ?Func_EDAF0@C_vt_003AB550@@
-// (match_m24: needs CFeTexDict::Alloc declared (parent, layer) (feheap.h), the root local after the flag stores
-// (the game loads it once into ECX and pushes it in the entry block for all three arms), the stores in the
-// order offset, scale, font, size (also right for the inline copies in frontend/textpanel.h), and g_graphicsManager.m_font
-// escaped in the harness (it is g_graphicsManager+0x10))
-// Builds the text of the panel: a text box (mode), a prompt text (a10) or a caption text sprite.
+// Shows a text alone: with `mode` one of several lines, at most `a8` wide; with `a10` one with effects; else a plain line.
+// The order of the statements must stay.
 bool C_vt_003AB550::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
                                float height, float a8, int a9, int a10)
 {
@@ -90,9 +85,8 @@ bool C_vt_003AB550::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *tex
 }
 
 // FUNCTION: 0x000edc70 ?Func_EDC70@C_vt_003AB550@@
-// (match_m24: the flag/root register swap at entry was CFeTexDict::Alloc's parameter order, see feheap.h;
-// the SetupFontText stand-in must clobber XMM0-3, the constant 1.0 stays in XMM4)
-// Lays the string out in the (lazily allocated) caption sprite; +0x10..+0x2C is the draw callback's context.
+// Shows text `textId` in another way, drawn by DrawFeCaptionText: probably with a black shadow, whose colour (+0x10),
+// distance (+0x20) and scale (+0x28) are kept here. Can be called again to change the text.
 bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
 {
     int root = g_feFade.m_texDict.m_textureId;
@@ -133,6 +127,4 @@ void C_vt_003AB550::Release()
     Raw<void *>(0x30) = 0;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 CFeTextBoxParams g_feTextBoxParams;                      // 0x00571DA0
-// ==== end of data ====

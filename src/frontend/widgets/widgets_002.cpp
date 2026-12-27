@@ -1,5 +1,6 @@
-// Front-end widgets, second group (config/tu_split.csv tu 283, 0xB5D80-0xB8850, .CRT$XCU segment
-// 268: headers H1 H2 H3 H5 H4 H6). The tally widget C_vt_003AB488's helpers. (p13_fe)
+// CFeTallyObj: the pictures and texts of the tally at the end of a crash event: a banner at the top, one or two texts
+// that count up, and one or two round icons (70x70: medal or bonus) that swell, squash or fade. With two of them,
+// player 1 stands left of the middle and player 2 right. The widget that drives it is C_vt_003AB488.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -47,7 +48,7 @@
 #include "core/rdataconst.h"            // g_k3B1684
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 282 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 #include "core/vec4init.h"
 const float krHalf          = 0.5f;
 const float krCountTextSize = 52.0f;
@@ -71,7 +72,7 @@ const float krSwellEnd      = 0.75f;
 const float krPeakTime      = 0.4f;
 const float krDropEnd       = 0.3f;
 const float krSwingRate     = 4.0f;
-extern const char kStrikeTexture[] = "HUD_Strikeout";    // 0x00395580 (p5x: a constant array in the game)
+extern const char kStrikeTexture[] = "HUD_Strikeout";    // 0x00395580
 const float krBounceTop     = 1.0f;
 const float krDropDepth     = -0.3f;
 const float krDropRange     = -1.3f;
@@ -86,18 +87,17 @@ const float krNextRowTimeB = krRowTime * 0.62f;                         // 0x005
 const float krTallyShakeRate = krTwoPi * 2.5f;                          // 0x0056FB90 15.708
 const float krRowShadowScale = krShrunkScale * 0.05f;                   // 0x0056FC3C 0.035
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+// Never called: it only keeps constants in the file that the game's file has too. Several of them stand as plain
+// numbers in the code below and must stay so.
 inline float UnplacedConstants282(float r) { return r * krHalf + r * krColumnOffset + r * krCountY + r * krLowestY + r * krFullAlpha + r * krSlideTime + r * krStampHalf + r * krBounceHalf + r * krFlashRate + r * krFlashTop + r * krSwellHeight + r * krLargeScale + r * krShakeEnd + r * krSquashEnd + r * krSwellEnd + r * krDropEnd + r * krSwingRate + r * krBounceTop + r * krDropDepth + r * krDropRange + r * krNormalScale; }
 
-// The tally's sprite state bytes as the row play-out writes them (TODO(merge): CFeSprite +0x2C/+0x2D are padding).
-// The animation block at +0x20 (case 4 of TallyStartRow addresses it through its own pointer, `add edi,0x20`).
+// The animation of an icon, at +0x20 of its sprite.
 struct STallyAnim
 {
     char          pad00[8];
     float         time;                 // +0x28 of the sprite
     unsigned char state;                // +0x2C
-    unsigned char flags : 1;            // +0x2D bit 0 (the game sets it with a load/or/store: a bitfield)
+    unsigned char flags : 1;            // +0x2D bit 0
 };
 struct STallySpriteState
 {
@@ -105,19 +105,18 @@ struct STallySpriteState
     STallyAnim    anim;                 // +0x20
 };
 typedef char CheckOffset_STallyAnim_state[sizeof(STallySpriteState) == 0x30 ? 1 : -1];
-// The same +0x20 block as CFeTallySprite::Setup 0xB6ED0 fills it: the two words of the caller, then STallyAnim's
-// time / state / flag byte (written whole there).
+// The same block as CFeTallySprite::Setup (0xB6ED0) fills it.
 struct STallyData
 {
-    int           x;                    // +0x20
-    int           y;                    // +0x24
+    int           x;                    // +0x20 the texture
+    int           y;                    // +0x24 the number
     float         time;                 // +0x28
     unsigned char state;                // +0x2C
     unsigned char flags;                // +0x2D
 };
 
 
-// Restarts the sprite's animation clock in `state` (the game does it for every existing sprite of a row).
+// Starts the icon's animation `state` (the effect bits of DrawTallySprite) from the beginning.
 static __forceinline void RestartSprite(CFeSprite *spr, unsigned char state)
 {
     STallySpriteState *s = (STallySpriteState *)spr;
@@ -127,7 +126,7 @@ static __forceinline void RestartSprite(CFeSprite *spr, unsigned char state)
     }
 }
 
-// The tally's two halves take their rectangles from the sprite the Show* call made (or the first).
+// Keeps the rectangle of text `i` at rest; Update swells the text from it.
 static __forceinline void CopyRects(CFeTallyObj *t, int i, const CFeSpriteDef *sp)
 {
     const int *r = (const int *)sp;
@@ -189,7 +188,7 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
     }
 }
 
-// Calls Setup from a frame with no aligned object (keeps Setup's this=EAX register entry, esc44).
+// Must stay a wrapper: a direct call changes the registers of Setup (0xB6ED0).
 static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
                                            const CVec2 *size, int invX, int invY)
 {
@@ -197,19 +196,8 @@ static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *ancho
 }
 
 // FUNCTION: 0x000b6ed0
-// f3b 6 -> MATCH: all five tail stores (x, y, time, state, flags) go through ONE pointer to the sprite's +0x20 block
-// typed as its own struct (STallyData); with the pair pointer for x/y only and the sprite's own m_28/mode/kind
-// members the invX store came before `xor cl,cl`. 120 permutations of the five tail statements on the old form: none
-// below 6. History (NONMATCHING esc573 8 -> 6: invX/invY through one int-pair pointer local (colour, then draw)
-// puts the draw store after the xorps like the game; left: the invX store before `xor cl,cl` (game after); tried
-// esc573: three separate pointer locals (11), with draw after colour (7) / last (12), y first (9), m_28 pointer only
-// (8), pair + m_28 pointer / pair at the top (6), pair y-first (9), pair by value (8), `mode = kind = 0` (8), mode/kind
-// first (21) / between the pair stores (20), m_28 between (10); permuter 600 s on the old form: 8. Before: score 8,
-// only the draw (+0x3C) store's slot differs: the game stores it after xorps, before invY; draw after colour puts it after invY, draw before colour (current) puts it before the colour movaps; sv46: also tried draw first/last, after invX/invY, after m_28, invY before invX (all worse, 3-7 lines vs 2); esc274: SetupScaledRect's shape (pos local + fn local, 8), no CONV_STACK (8), m_28 before draw / invY first (worse), the real SetupRect body linked for cross-file inlining (29); suspect: the store run is the inlined sprite-init shape of another helper, scheduler tie; esc324: not re-tried (class: scheduler tie; game order colour, xorps, draw, invY, invX, m_28); best score 8. Earlier notes: this arrived on the stack once (ret 0xc), now EAX/ret 8 OK; esc81: +0x28 is stored as a float (xorps; was an int 0); tried: ALIGNED_FRAME callers for AddTallyRow/Rebuild in the driver (no change), draw/m_28 stores first or last, CONV_STACK on invX/invY on and off, named white vs c.x=c.y=.., static vs extern draw callback)
-// w20c (still 6): the twin 0x4B1C0 InitGlow has no inverse-size/byte stores, so nothing to port; also tried x stored
-// last (21), pair around m_28 (19), int[] pair with mode between (17); stmtsweep 0xB6ED0: 39 variants, none below 6
-// (8-9 worse). Only the xor cl,cl row vs the invX store differs (game: invY, xor, invX).
-// A sprite record at anchor - pivot * size, white, with the caller's inverse size words.
+// Makes the sprite a tally icon at anchor - pivot * size, white. `invX` is really the texture and `invY` the number
+// that DrawTallySprite shows.
 void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int invX,
                            int invY)
 {
@@ -224,7 +212,7 @@ void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 
     this->size = *size;
     colour = white;
     draw = DrawTallySprite;
-    // matching (f3b): the whole +0x20 block through one typed pointer (see the note above)
+    // must all go through one pointer
     STallyData *d = (STallyData *)&invSize;
     d->x = invX;
     d->y = invY;
@@ -233,8 +221,7 @@ void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 
     d->flags = 0;
 }
 
-// The tally sprite's animation (draw callback 0xB6F90, real extent 0xB6F90-0xB7996; 0xB7120 is the
-// middle of it, not a function). The context holds the texture, a number, the phase t (0 to 1) and
+// The tally icon's animation (draw callback 0xB6F90). The context holds the texture, a number, the phase t (0 to 1) and
 // the effect bits: 1 glow grows, 2 and 4 squash the quad with cos(), 8 swell, 0x10 slide up and show
 // the number, 0x20 shrink the ring, 0x40 fade out.
 struct STallyFx
@@ -270,8 +257,7 @@ struct SFontView
     }
 };
 
-// esc602: IntToWStr through an inline candidate. DrawTallySprite's direct call took IntToWStr 0x1B2EF0's dst out of
-// EAX for the whole program (keep-ddmin round 2 named this object, stubbing named this function). esc600's rule.
+// Must stay a wrapper: a direct call from DrawTallySprite changes the registers of IntToWStr (0x1B2EF0).
 static __forceinline void TallyDigits(UTF16 *p, int n)
 {
     IntToWStr(p, n, 1, 0);
@@ -283,7 +269,7 @@ static __forceinline void ScaleRef(float &v, float s)
     v *= s;
 }
 
-// The digits' size on screen: a returned value, which gives the text part the game's slots (m19w).
+// The digits' size on screen. Must stay a helper that returns the value.
 static __forceinline CVec2 GlyphScale(const CVec2 &texSize, const CVec2 &size)
 {
     CVec2 s = texSize * size;
@@ -291,7 +277,7 @@ static __forceinline CVec2 GlyphScale(const CVec2 &texSize, const CVec2 &size)
     return s;
 }
 
-// The sum of two vectors that are both in memory, the first one loaded first, as the game does (m21w, 0xB6F90).
+// The sum of two vectors. ONLY-MATCHING: volatile, so that `a` is read first (0xB6F90).
 static __forceinline CVec2 AddFirst(const CVec2 &a, const CVec2 &b)
 {
     CVec2 r;
@@ -300,29 +286,14 @@ static __forceinline CVec2 AddFirst(const CVec2 &a, const CVec2 &b)
     return r;
 }
 
-// FUNCTION: 0x000b6f90 (MATCH m21w 147 -> 0, 39 builds: g_font read volatile at the glyph loop and at the last texture, there as `tf ? tf : tf`, which takes it out of the EAX / ECX / EDX
-// rotation; `(sc.x * one)` in the cos and the bit-4 products; the ring fade's store after col1's; AddFirst; the glyph offset as `gl * offset`; `step` declared early. m19w: the glyph scale from an inlined helper.
-// History, all of it before the match: m10w 196 -> 190, 40 builds: glowOn is set before the two glow sizes. No change: the 2.5 product as a statement
-// of its own, ScaleRef for the fades; half / centre / offset / rect / uv locals split 190-458. m4x 199 -> 196: 2.5 read from g_k3A2D50. m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,
-// product * 0.7 component by component, `step + off`. Left: (1) slots: the game has `off` at [40] sharing with the head's `size * 0.5f`
-// temporary and ctr at [58], ours the other way round plus one slot more; its text buffer lies behind all 16-byte vectors; gl shares
-// sc's slot; (2) g_graphicsManager.m_font is loaded only where it is used in the game, ours hoists the loads of the glyph loop and of the texture onto the
-// loop's edges (both read through a volatile pointer: 194, not kept); the loop as an inlined TallyRects helper 429-527;
-// (3) sc.x * k and the two fades of bit 0x40. k3x 241 -> 217: the character is a plain local (no CONV_STACK), the text pointer set after the glyph scale, the font re-read per glyph; i7x 282 -> 241, ~620 forms: the text's drop as a named CVec2 before the sum, Cos through ScaleRef, a local font for the first glyph; i6x 691 -> 282 (missing / extra rows with slots masked: 265 -> 47): text part in a block
-// with its own locals, whole CVec2 expressions, sc scaled through ScaleRef; a named CVec2 for each intermediate value (half,
-// adv, pos) gives the game's slots (374 -> 282). Left: mostly slots, g_graphicsManager.m_font hoisted out of the glyph loop. Older: w48k: the harness CTexDict::Find stand-in had this=EDI (conv DIFF(regs); the game's is ESI, ret 4): now the real track_006.cpp body + widgets_002.stricmp.nogl.cpp (conv SAME), which scores 819 against the old source (the source had been tuned against EDI; w45b/t10 saw the same 761 -> 819); then cp / up declared BEFORE the text buffer (the game loads `mov esi, 0x49fad0; mov edi, 0x4a0ab0` right after the `cmp number, -1`) and the buffer written only in the `number == -1` arm (`"1/2"` stores) with the digits in the else arm (the game's two arms, no buffer init before the branch): 819 -> 766. Tried: `float ux = g->uv.x; if (!(ux < 0))` (the game compares a register copy of uv.x with the zero in XMM3: 768, reverted). With the faithful Find the remaining gap is spr = EBX in the game (ours EDI), the ring flag in a stack byte, ts.x * size.x operand order; the old 761 note follows. w45b re-measured 761 (insns 577, game 593), no change: the text part's gap is the allocation, the game keeps cp / up in ESI / EDI (`mov esi,0x49fad0; mov edi,0x4a0ab0` before the first glyph), n in [esp+0x2c], the text pointer in [esp+0x4c], reads ctx again from [ebp+0xc] for `number` and re-reads g_graphicsManager.m_font ([0x4d6180]) at every Find in the glyph loop; ours hoists font into EDI (cp in ECX, up in ESI) and fx into EDI before it; tried: `font` as a macro over g_graphicsManager.m_font at every use, `number` read through `(STallyFx *)ctx` (both 761: VC CSEs the global / the param load); left: those homes (the 16 insns ours lacks are the game's per-glyph reloads), the head 0.5 constant in XMM5; earlier w44b 946 -> 761 (insns 562 -> 577, game 593): every rectangle is built as `rc.lo = ctr - ring/glow/CVec2(sx, sy); rc.hi = ctr + ..` (CVec2 operators: the game's movss to a temp slot + dword copies; the scalar x/y form had none of them: 946 -> 850 -> 813 with the main rect, 892 when the uv rect stayed CVec2(0,0)/(1,1) temporaries: the game stores uv.lo/hi as four scalar movss, so uv is written field by field); `float sy; if (bits & 4 ..) { sy = sc.y * w } else sy = sc.y;` (the game loads sy after computing w: 813 -> 810); the strip loop writes `*cp++ = pos; *up++ = g->uv; *cp++ = b + pos; *up++ = uv1` (two pointer increments as BuildFeTextRects: 810 -> 770); `CVec2 ts = font->texSize; gl = ts * spr->size` (ts.x * size.x operand order: 770 -> 761); tried and reverted: a named `CVec2 anchor(ox, oy); off = anchor - CVec2(mid, h35)` (the game keeps the sum in memory slots [0x60]/[0x64], ours stays in registers: +8), g_graphicsManager.m_font re-read at every use instead of a `font` local (+4, the load stays hoisted); left: bit 1 / bit 2 / bit 4 arm register homes (game 0.5 in XMM5, spr=EBX ctx=ESI; ours 0.5 in XMM7, ctx=EDI), frame 0xc4 vs 0xb4)
-// i3x 766 -> 691 (~200 climb builds, build/agent_i3x/b6h.py): sc scaled in place instead of sx / sy locals (the
-// largest step), glowSz exposed, the text pass with locals of its own. Left: spr in EDI because the ring flag takes BL
-// (game: spr = EBX, the flag in a stack byte; CONV_EXPOSE(ringOn) moves the flag but not spr: 714-736), frame 0xA4 vs 0xC4.
-// Faithful transcription of the 593 instructions (harness window now spans the whole function). Differs in
-// register allocation (game: ebx=spr, esi=ctx, constants 0.5/1.0 in xmm5/xmm2; ours xmm7/xmm2, spr in edi) and the
-// frame (game 0xc4, ours 0xd4: the game shares the rect/uv/text-colour slots more). g_fe_56FB90 and g_fe_56FC3C are
-// set by initialisers (0.0 in the image): their real values are not read yet.
-// Tried: dword-copied half-size locals vs scalars, movaps colour copies, reusing col1/col3 for the text colours.
+// FUNCTION: 0x000b6f90
+// Draws a tally icon with the effects its bits ask for: the picture itself, a growing glow, the strikeout ring that
+// shrinks onto it, and the number (or "1/2") that rises from it with a soft black shadow.
+// The split sums and products and the many locals must stay as they are.
 void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
 {
     const STallyFx *fx = (const STallyFx *)ctx;
-    CONV_EXPOSE(ctx);                   // the game reads ctx again from the stack for the number
+    CONV_EXPOSE(ctx);                   // ONLY-MATCHING
     float t = fx->t;
     bool glowOn = false;
     bool ringOn = fx->ring & 1;
@@ -341,12 +312,12 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     col3 = spr->colour;
     CVec2 off = ctr;
     float lit = 1.0f;
-    float one = 1.0f;                   // `* one` picks the factor a product is formed in; no instruction (m19w)
+    float one = 1.0f;                   // ONLY-MATCHING: `* one` changes nothing
 
     if ((bits & 1) && t < 0.5f) {
         float u = t * 2.0f;
         float g = u + 1.0f;
-        glowOn = true;                  // m10w: before the two sizes (196 -> 190)
+        glowOn = true;                  // must stand before the two sizes
         glowSz.x = glowSz.x * g;
         glowSz.y = glowSz.y * g;
         col3.w *= 1.0f - u;
@@ -356,7 +327,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         q = q * q;
         float q4 = q * q;
         q4 *= krTallyShakeRate;
-        sc.x = (sc.x * one) * Cos(q4);  // i3x: the half extents are scaled in place
+        sc.x = (sc.x * one) * Cos(q4);
     }
     if ((bits & 4) && t < 0.6f) {
         float d = 1.0f - t * 1.6666666f;
@@ -385,7 +356,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         float t2 = t * t;
         textOn = true;
         lit = 1.0f - t2;
-        off.y += (t2 * (0.3f - 1.3f) - 0.3f) * spr->size.y;     // folded 0xBF7FFFFF at 0x3B1FB0, not -1.0f
+        off.y += (t2 * (0.3f - 1.3f) - 0.3f) * spr->size.y;     // must stay a difference: it is not exactly -1.0f (0x3B1FB0)
     }
     if ((bits & 0x20) && t < 0.4f) {
         float t25 = (t * one) * 2.5f;
@@ -434,9 +405,8 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         Set2DTexture(strike);
         Draw2DRects((const C2DColour *)&col2, &spr->pos, &rc.lo, 1, &uv.lo);
     }
-    // i6x: the number is drawn inside a block with locals of its own; the ring flag then leaves EBX to `spr`
     if (textOn) {
-        UTF16 buf[10];                  // the game's size: it ends the frame
+        UTF16 buf[10];
         CONV_EXPOSE(buf);
         CVec2 *cp = g_2dCorners;
         int number = ((const STallyFx *)ctx)->number;
@@ -454,7 +424,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         float pen = 0.0f;
         CVec2 ts = ((const SFontView *)g_graphicsManager.m_font)->texSize;
         CVec2 gl = GlyphScale(ts, spr->size);
-        const UTF16 *p = buf;           // k3x: after the glyph scale, as the game (0xB75F5)
+        const UTF16 *p = buf;           // must come after the glyph scale (0xB75F5)
         const SFontView *font = ((const SFontView *)g_graphicsManager.m_font);
         const SFontGlyph *g = font->Find(buf[0]);
         int n = 0;
@@ -476,7 +446,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
             if (!c)
                 break;
             pen = g->advance * gl.x + pen;
-            font = (*(const SFontView *MATCH_VOLATILE *)&g_graphicsManager.m_font);   // read again per glyph, not hoisted out of the loop
+            font = (*(const SFontView *MATCH_VOLATILE *)&g_graphicsManager.m_font);   // ONLY-MATCHING: read again for each glyph
             g = font->Find(c);
         } while (true);
 
@@ -494,7 +464,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         shadow.w = mainCol.w * lit;
         step = spr->size * krRowShadowScale;
         const SFontView *tf = (*(const SFontView *MATCH_VOLATILE *)&g_graphicsManager.m_font);
-        Set2DTexture((tf ? tf : tf)->texture);      // equal arms: tf leaves the scratch register rotation
+        Set2DTexture((tf ? tf : tf)->texture);      // ONLY-MATCHING: equal arms
         for (int i = 0; i < 4; i++) {
             CVec2 at = AddFirst(step, org);
             Draw2DRects((const C2DColour *)&shadow, &at, g_2dCorners, n, g_2dUVs);
@@ -515,14 +485,8 @@ static inline void SetVec2(CVec2 &dst, const CVec2 &v)
 }
 
 // FUNCTION: 0x000b79a0
-// esc307 MATCH: the m_v zeroes as a `for (j < 2)` loop over the two columns (the layer stores no longer sink past
-// them: 25 -> 9) and the driver's untrusted call moved out of the aligned HarnessEntry (R7c: the address-take
-// there made Init AE, so it got an EBP frame instead of `and esp,-8`).
-// f38x (whole-program MATCH): the zero is a CVec2 TEMPORARY passed to an inline setter, not a named local. Both
-// give the `and esp,-8` frame with no local here, but a named CVec2 also makes Init a callee its callers align
-// for, and in the link Open 0xB5770 (aligned through C_vt_003AC0A4::Slot0 0x72CC0) then gave it an aligned entry:
-// no `and esp` (score 9). With temporaries in both, Open and Init realign for themselves as in the game.
-// History: (the game's Init has an `and esp,-8` frame with no local: esc5 (R7b) its only caller 0xB5770 realigns for itself and gives it no aligned entry; the harness reproduces the frame with an address-taken caller (no aligned helpers) plus field-wise zero stores and a deleted CVec2 (score 16), but then m_layerA/m_layerB are stored after the float zeroes; tried: named CVec2 local (spills, sub esp,0xc), field-wise copies from a named local, dead CVec2 local, aligned caller helpers in the driver (one and two); esc254 from ddc 101 -> 25: driver reaches Init through ALIGN_UNTRUSTED_CALL with layers from m_layerW (registers) + `CVec2 zero` with component copies; left: no `and esp` and the m_layerA/m_layerB stores sink after the zeroes (= ddc 25))
+// Empties the tally: no sprites, nothing moving. `dict` and the two layers (texts, icons) are where its sprites come from.
+// The two zeros must not become a named variable: that would change the stack frame.
 void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
 {
     m_0c = 0;
@@ -546,18 +510,19 @@ void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
     m_b58 = 0;
 }
 
-// Prompt text on the tally's own sprite (m_0c): centred at the top, `style` picks the layout.
+// Shows `text` as the banner (sprite m_0c), centred at the top; `style` picks the colours.
 static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
 {
-    CVec2 pivot(g_k3B1684, 0.0f);           // the game loads its 0.5 from 0x3B1684 (esc255 from ddc)
+    CVec2 pivot(g_k3B1684, 0.0f);           // 0.5, which must come from 0x3B1684
     CVec2 pos(0.0f, 0.0f);
     ((CHudSprite *)t->m_0c)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, colour, style, 0, 0, krCountTextSize, text, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000b7a30 ?FeTallySetMode@@
-// h11w MATCH (394 -> 0): the cases stand in the order of the game's jump-table arms (9, 12, 13, 10, 11) and every one
-// ends in `return` (cases 2-4, 11 and 12 decide it: they pick which arm keeps the merged prompt tail).
-// Sets the tally's prompt state: `mode` selects the prompt style / the row-slide set-up (0-13).
+// The next step of the tally, by `mode`: 0-4 a banner in one of four styles, 5 one text in the middle, 6 a text for each
+// player, 7 / 8 one / two icons (`inv`, `inv2` = their textures), 9 the icons glow, 10 the two icons move to the middle,
+// 11 they glow or shrink away, 12 icon and banner, 13 the icon drops down.
+// The order of the cases, and that each ends in `return`, must stay.
 void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2)
 {
     TallySetParent(t, parent);
@@ -640,9 +605,7 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
     }
 }
 
-// Tally timing constants: dynamic .data initialisers, plain globals (the game reloads them after calls).
-
-// Frees a sprite and forgets it.
+// Frees a sprite and forgets it. `s` must be a reference.
 static __forceinline void FreeTallySprite(CFeTexDict *dict, int layer, CFeSpriteDef *&s)
 {
     dict->Free(layer, s);
@@ -650,11 +613,9 @@ static __forceinline void FreeTallySprite(CFeTexDict *dict, int layer, CFeSprite
 }
 
 // FUNCTION: 0x000b7e60 ?Update@CFeTally@@QAEXM@Z
-// h11w MATCH (210 -> 0): each new centre is a named CVec2 the half size is taken from, the free of the other sprite goes
-// through a helper with the slot by reference (the game reads the slot again after the test), the growth is scaled by -0.5
-// in place, and the first slide's half vector is a function-level local (with a temporary at all six places: 9).
-// Per-frame update of the tally's prompt rows: pops the row sprites in over time, then slides the
-// two extra sprites (m_extra) off screen.
+// Per-frame update: a new text swells for 0.4 s and shrinks back, and changes to its bright form and back while it
+// does; the icons' clocks run. Then the icon that drops (mode 13) moves down to y 255, or the two icons (mode 10) move
+// to the middle, where the first to arrive removes the other. `half` must stay a local for the first slide only.
 void CFeTally::Update(float dt)
 {
     CFeTallyObj *t = (CFeTallyObj *)this;
@@ -706,7 +667,7 @@ void CFeTally::Update(float dt)
         CVec2 grow = t->m_v[1][i] * half;
         CVec2 size = CVec2(grow.x + t->m_v[1][i].x, grow.y + t->m_v[1][i].y);
         t->m_sprite[i]->size = size;
-        // the growth itself becomes the offset (a product inside the sum folds the sign of -0.5 away)
+        // must be statements of their own
         grow.x *= -0.5f;
         grow.y *= -0.5f;
         t->m_sprite[i]->pos = grow + pos;
@@ -770,7 +731,7 @@ void CFeTally::Update(float dt)
 #undef TALLY_PARENT
 
 // FUNCTION: 0x000b8360
-// Returns the two row sprites to the heap.
+// Frees the two texts.
 void CFeTallyObj::FreeSprites()
 {
     for (int i = 0; i < 2; i++) {
@@ -782,7 +743,7 @@ void CFeTallyObj::FreeSprites()
 }
 
 // FUNCTION: 0x000b8410
-// Returns the two extra sprites to the heap.
+// Frees the two icons. The nested blocks must stay.
 void CFeTallyObj::FreeAll()
 {
     {
@@ -805,6 +766,7 @@ void CFeTallyObj::FreeAll()
 }
 
 // FUNCTION: 0x000b84c0
+// Shows `text` in the middle, `second` = in its bright form. ShowLeft and ShowRight do the same for player 1 and 2.
 void CFeTallyObj::ShowCentre(int parent, bool second, const wchar_t *text)
 {
     int style = (second != 0) + 1;
@@ -844,9 +806,10 @@ void CFeTallyObj::ShowRight(int parent, bool second, const wchar_t *text)
 }
 
 // FUNCTION: 0x000b8690 ?Rebuild@CFeTallyObj@@QAEXHH@Z
+// Shows the icon with the texture `inv` in the middle.
 void CFeTallyObj::Rebuild(int parent, int inv)
 {
-    if (*(CFeSpriteDef * MATCH_VOLATILE *)&m_extra[0]) {   // MATCH_VOLATILE: the game reloads m_extra[0] for the Free call, as in RebuildPair
+    if (*(CFeSpriteDef * MATCH_VOLATILE *)&m_extra[0]) {   // ONLY-MATCHING: volatile
         m_dict->Free(m_layerB, m_extra[0]);
         m_extra[0] = 0;
     }
@@ -863,14 +826,12 @@ void CFeTallyObj::Rebuild(int parent, int inv)
 }
 
 // FUNCTION: 0x000b8730 ?RebuildPair@CFeTallyObj@@QAEXHHH@Z
-// (formerly not matching:  only the call into 0xB6ED0: the game has this=EAX (the new sprite), ours (this-on-stack  Setup in this TU) pushes it; frame, constants, slots and Free/Alloc set-up otherwise agree; tried: size/pivot/anchor declaration order (size,pivot,anchor is right), volatile m_extra[0] check on the first half only)
-// Rebuilds the two extra sprites (m_extra[0] left of centre, m_extra[1] right of it) of the
-// tally when their inverse size word (`invLeft` / `invRight`) is non-zero.
+// Shows an icon for each player, left and right of the middle; `invLeft` / `invRight` = their textures, 0 = no change.
 void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
 {
-    CONV_STACK_ASM(parent);     // esc693: the game reads it from [ebp+8]; the whole-program link passed it in EBX
+    CONV_STACK_ASM(parent);     // ONLY-MATCHING: `parent` stays on the stack
     if (invLeft) {
-        if (*(CFeSpriteDef * MATCH_VOLATILE *)&m_extra[0]) {   // MATCH_VOLATILE: the game reloads m_extra[0] for the Free call; only form found (plain loses 0xB8730)
+        if (*(CFeSpriteDef * MATCH_VOLATILE *)&m_extra[0]) {   // ONLY-MATCHING: volatile
             m_dict->Free(m_layerB, m_extra[0]);
             m_extra[0] = 0;
         }
@@ -899,9 +860,5 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
     }
 }
 
-// ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
-// Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
-// address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 extern float g_fe_56FD58;
 float g_fe_56FD58 = 640.0f;                              // 0x0056fd58 (initialiser 0x2A2340)
-// ==== end datadefs ====

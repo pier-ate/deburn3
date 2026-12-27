@@ -1,5 +1,4 @@
-// widgets_r303. Part of C_vt_003AB5C0.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The position in a list (CFeListPos): one entry back or forward, without going past the ends.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,7 +34,7 @@
 #include "app/racetask.h"
 #include <float.h>
 
-// The file's own constants, in the game's order (row 303 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krBarScaleSmall  = 2.2f;
 const float krBarScaleMiddle = 3.0f;
 const float krBarScaleLarge  = 4.0f;

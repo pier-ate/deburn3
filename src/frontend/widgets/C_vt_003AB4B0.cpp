@@ -1,7 +1,5 @@
-// Front-end widget C_vt_003AB4B0 (config/tu_split.csv tu 295, .CRT$XCU segment 280: headers H1
-// H2 H3 H5 H4 H6). Split correction: the TU ends at 0xC4620; 0xC4620 is CB3EventSummaryComponent::Init
-// (called from the widget manager at 0x60A6B; it writes fields up to +0x60) and heads
-// C_vt_003AB480.cpp. Not decompiled yet: 0xC4170 (set-up) and 0xC4450 (Animate).
+// The large heading on the first screen after the finish line, with a smaller line below it. The heading comes in a little
+// too large and shrinks to its size, then the line below appears.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,7 +26,7 @@
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_feFade.m_phase
-#include "frontend/widgetmgr.h"         // g_widgetMgr (the row widget at +0x6620)
+#include "frontend/widgetmgr.h"         // g_widgetMgr (the table of results at +0x6620)
 #include "frontend/loadscreen.h"        // g_frontEndRequest
 #include "frontend/online/screens_C_vt_003ABF04.h"      // g_feFade.m_strings.m_next
 #include "hud/hudwidget.h"              // CHudSprite::SetPromptText
@@ -36,7 +34,7 @@
 #include <float.h>
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 294 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krBannerY          = 120.0f;
 const float krSubtitleDrop     = 22.0f;
 const float krTitleTextSize    = 42.0f;
@@ -59,10 +57,10 @@ const float krTitleSecondFadeStart = krMessageShrinkEndInPixels + krSubtitleDela
 const float krTextFadeDone = krTitleSecondFadeStart + krSubtitleFadeTime; // 0x005704C0 1.1
 const float krBannerTime = krTextFadeDone;                              // 0x005704D4 1.1
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants294(float r) { return r * krNormalScale + r * krPopupWidth; }
 
-// 0x1C1530 CGt2dFrame::AddChild inlined (as in C_vt_003AB4A0.cpp): parent, position, size, colour.
+// CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
@@ -83,7 +81,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    CVec2 *sz = &n->size;                       // esc613: esc612's size pointer keeps the pos zeros first
+    CVec2 *sz = &n->size;                       // must go through a pointer
     sz->x = 1.0f;
     sz->y = 1.0f;
     n->colour.x = 1.0f;
@@ -111,13 +109,10 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 }
 
 #include "core/vec4init.h"
-extern CVec4F g_fe_4A32C0;              // 0x004A32C0 colour of the root
+extern CVec4F g_fe_4A32C0;              // 0x004A32C0 invisible, the colour at the start
 
 // FUNCTION: 0x000c4170 ?Func_C4170@C_vt_003AB4B0@@QAE_NXZ
-// esc613 MATCH (24 -> 0): the size pair through `CVec2 *sz = &n->size` in both FeAddChildInline and FeResetRect
-// (esc612's lever). History: (NONMATCHING only the inlined AddChild's and FeResetRect's 8 node stores come out size/colour first then pos [game: pos first, ascending]; reading g_feRootNode before m_time = 0 fixed the load order; tried: store order in the helpers [no effect at all], m_time after the reset [worse], FeSetPos helper with a named CVec2 [neutral], CVec2 assignment for pos; suspect: scheduler tie on the zero xmm1 shared with m_time, the sibling 0xD3AF0 gets pos first with a fresh xorps; best score 24)
-// Set-up (this=ESI): the root node, then the two captions of the pending front-end request laid
-// out with SetPromptText on their own sprites.
+// Opens the heading with the texts of g_frontEndRequest: m_heading and, below it, m_caption (either may be missing).
 bool C_vt_003AB4B0::Func_C4170()
 {
     m_active = true;
@@ -161,7 +156,7 @@ bool C_vt_003AB4B0::Func_C4170()
 }
 
 // FUNCTION: 0x000c43c0
-// Slot 0: animate while the screen opens (2) or is idle (5); fade with the screen otherwise.
+// Slot 0: moves the heading while the screen opens (2) or is open (5), and lets it fade while the screen closes (3, 4).
 void C_vt_003AB4B0::Slot0(int arg)
 {
     switch (g_feFade.m_phase) {
@@ -180,9 +175,9 @@ void C_vt_003AB4B0::Slot0(int arg)
 }
 
 
-// FUNCTION: 0x000c4450 ?Animate@C_vt_003AB4B0@@QAEXH@Z (esc38: the XMM homes followed from two lerps: `k * 0.2f + scale` / `* -0.2f + 1.2f` gave VC the `1.2 - x*0.2` fold and an extra live register; LerpF (core/maths.h) with colour.w stored after it and g_fe_5704D4 read directly)
-// Per-frame animation (`dt` is a float passed as its bits): the root fades in and pops (scale 1.2 ->
-// 1), then the second sprite fades in; jumps to the end while the row widget is skipping.
+// FUNCTION: 0x000c4450 ?Animate@C_vt_003AB4B0@@QAEXH@Z
+// Moves the heading on by `dt` (it holds a float): it appears within 0.2 s and grows to 1.2 times its size, shrinks to its
+// size within 0.5 s, and 0.2 s later the line below appears. Jumps to the end when the player skips the table of results.
 void C_vt_003AB4B0::Animate(int dt)
 {
     if (m_time >= krBannerTime)
@@ -217,7 +212,7 @@ void C_vt_003AB4B0::Animate(int dt)
 }
 
 // FUNCTION: 0x000c45d0
-// Slot 1: free the sprites and the root node.
+// Slot 1: closes the heading.
 void C_vt_003AB4B0::Release()
 {
     int layer = m_layer;
@@ -234,7 +229,5 @@ void C_vt_003AB4B0::Release()
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-CVec4F g_fe_4A32C0(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A32C0 (q33x: a constructor with zeros: LTCG's block 0x4A1F70)
-// ==== end of data ====
+CVec4F g_fe_4A32C0(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A32C0 the constructor must stay
