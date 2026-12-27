@@ -66,6 +66,12 @@ class Layout(unittest.TestCase):
         self.assertIn("PLACE", kinds(variant("src/baraster", (line, ""), ("static RwInt32 rasterFreeListPreallocBlocks = 1;\n",
                                                                           "static RwInt32 rasterFreeListPreallocBlocks = 1;\n" + line))))
 
+    def test_two_equal_functions_of_one_object(self):
+        p = placed("rwaxboxwave")                                       # XboxWaveFree and XboxWaveFreeBlock are both 0x20E280
+        self.assertEqual(p.problems, [])
+        self.assertEqual(list(p.at.values()).count(0x20E280), 2)
+        self.assertEqual(p.folded(), {})                                # the linker folds them, no other object is asked
+
     def test_missing_function_of_the_map(self):
         p = placed("baraster")
         q = rwlink.Placed(p.f, {0x1DE6D0: p.rel, 0x1DEFFF: p.rel})

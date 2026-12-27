@@ -104,7 +104,7 @@ RwUInt32 _rwaSoundHeapGetOffset(RwaSoundHeap *heap, RwaSoundBlock block, RwaSoun
 
 /* one bit of _rwaSoundHeapAlloc's search */
 #define SCANBIT(k)                          \
-    if (!(byte & (1 << (k)))) {             \
+    if (!(bits & (1 << (k)))) {             \
         if (!length) {                      \
             first = i * 8 + (k);            \
         }                                   \
@@ -118,9 +118,6 @@ RwUInt32 _rwaSoundHeapGetOffset(RwaSoundHeap *heap, RwaSoundBlock block, RwaSoun
     }
 
 // FUNCTION: 0x0024D910
-// NONMATCHING: 6 rows, 390 bytes for the game's 391: the byte is in al, the game's in cl, and the store of its copy stands one instruction
-// earlier. Tried: about 1,300 variants (order of the declarations and of the cases, copies of numUnits and of the byte, ends of the loop). The
-// permuter came to 1 row only with an uninitialised variable in the last test
 RwBool _rwaSoundHeapAlloc(RwaSoundHeap *heap, RwUInt32 numUnits, RwaSoundBlock *block)
 {
     RwUInt32 first = 0;
@@ -137,7 +134,6 @@ RwBool _rwaSoundHeapAlloc(RwaSoundHeap *heap, RwUInt32 numUnits, RwaSoundBlock *
             }
             length += 8;
         } else if (bits != 0xFF) {
-            RwUInt32 byte = bits;
             RwUInt32 k;
 
             for (k = 0; k < 8; k += 4) {

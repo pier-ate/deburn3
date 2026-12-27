@@ -607,27 +607,18 @@ running:
 }
 
 // FUNCTION: 0x0020F030
-// NONMATCHING: 25 rows, the same 1,619 bytes; only the order: some stores stand earlier than in the game, which stores the zeros of `texts`
-// behind the pushes for the next call. Tried: about 1,200 orders of the stores to texts, samples, packets and release; 8 other flag sets; the
-// permuter (27 rows, from a form with 29)
 static RwaObject *WmaSourceConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {
     RwaWmaSource       *source = RwaObjectGetData(object, RwaWmaSource);
     RwaWmaSourceParams *sourceParams = (RwaWmaSourceParams *)params;
     RwaWmaPosition     *positions;
     RwaWmaPacket       *packets;
+    RwaBufferRelease   *release;
     RwaSubstream       *substream;
     RwUInt32            i;
     RwChar             *name;
     HANDLE              handle;
     WAVEFORMATEX        waveFormat;
-    WMAXMOFileHeader    fileHeader;
-    WMAXMOFileContDesc  texts;
-    struct {
-        WCHAR title[128];
-        WCHAR author[128];
-        WCHAR description[128];
-    } strings;                              /* one structure: it gives the game's order in the frame */
 
     if (!_rwaNodeConstruct(object, parent, params, alloc, data)) {
         return NULL;
@@ -664,8 +655,9 @@ static RwaObject *WmaSourceConstruct(RwaObject *object, RwaObject *parent, void 
     source->writePacket = 0;
     source->readPacket = 0;
     memset(source->packets, 0, source->numBuffers * sizeof(RwaWmaPacket));
-    source->release.function = WmaSourceReleaseBuffer;
-    source->release.data = object;
+    release = &source->release;
+    release->function = WmaSourceReleaseBuffer;
+    release->data = object;
     for (i = 0; i < source->numBuffers; i++) {
         source->buffers[i].flags = 0;
         source->buffers[i].data = object;
@@ -706,36 +698,48 @@ static RwaObject *WmaSourceConstruct(RwaObject *object, RwaObject *parent, void 
         _rwaNodeDeinitialize(object, NULL, NULL);
         return NULL;
     }
-    texts.pTitle = strings.title;
-    texts.pAuthor = strings.author;
-    texts.pCopyright = NULL;
-    texts.pDescription = strings.description;
-    texts.pRating = NULL;
-    texts.wTitleLength = 128;
-    texts.wAuthorLength = 128;
-    texts.wCopyrightLength = 0;
-    texts.wDescriptionLength = 128;
-    texts.wRatingLength = 0;
-    source->title[0] = 0;
-    source->author[0] = 0;
-    source->description[0] = 0;
-    if (SUCCEEDED(XWmaFileMediaObject_GetFileContentDescription(source->decoder, &texts))) {
-        WideCharToMultiByte(CP_ACP, 0, texts.pTitle, texts.wTitleLength, source->title, 128, NULL, NULL);
-        WideCharToMultiByte(CP_ACP, 0, texts.pAuthor, texts.wAuthorLength, source->author, 128, NULL, NULL);
-        /* the game's bug: the author's length */
-        WideCharToMultiByte(CP_ACP, 0, texts.pDescription, texts.wAuthorLength, source->description, 128, NULL, NULL);
+    /* these are the locals of a block: declared at the top of the function, the compiler takes them for something that source may point to, and
+     * keeps the order of the stores to both */
+    {
+        WMAXMOFileHeader   fileHeader;
+        WMAXMOFileContDesc texts;
+        struct {
+            WCHAR title[128];
+            WCHAR author[128];
+            WCHAR description[128];
+        } strings;                          /* one structure: it gives the game's order in the frame */
+
+        source->title[0] = 0;
+        source->author[0] = 0;
+        source->description[0] = 0;
+        texts.pTitle = strings.title;
+        texts.wTitleLength = 128;
+        texts.pAuthor = strings.author;
+        texts.wAuthorLength = 128;
+        texts.pCopyright = NULL;
+        texts.wCopyrightLength = 0;
+        texts.pDescription = strings.description;
+        texts.wDescriptionLength = 128;
+        texts.pRating = NULL;
+        texts.wRatingLength = 0;
+        if (SUCCEEDED(XWmaFileMediaObject_GetFileContentDescription(source->decoder, &texts))) {
+            WideCharToMultiByte(CP_ACP, 0, texts.pTitle, texts.wTitleLength, source->title, 128, NULL, NULL);
+            WideCharToMultiByte(CP_ACP, 0, texts.pAuthor, texts.wAuthorLength, source->author, 128, NULL, NULL);
+            /* the game's bug: the author's length */
+            WideCharToMultiByte(CP_ACP, 0, texts.pDescription, texts.wAuthorLength, source->description, 128, NULL, NULL);
+        }
+        if (FAILED(XWmaFileMediaObject_GetFileHeader(source->decoder, &fileHeader))) {
+            XWmaFileMediaObject_Release(source->decoder);
+            CloseHandle(source->lock);
+            RwaFree(source->buffers);
+            WmaThreadClose();
+            RwaImplementationRelease(source->implementation);
+            _rwaNodeDeinitialize(object, NULL, NULL);
+            return NULL;
+        }
+        source->duration = fileHeader.dwDuration;
+        source->bitRate = fileHeader.dwBitrate;
     }
-    if (FAILED(XWmaFileMediaObject_GetFileHeader(source->decoder, &fileHeader))) {
-        XWmaFileMediaObject_Release(source->decoder);
-        CloseHandle(source->lock);
-        RwaFree(source->buffers);
-        WmaThreadClose();
-        RwaImplementationRelease(source->implementation);
-        _rwaNodeDeinitialize(object, NULL, NULL);
-        return NULL;
-    }
-    source->duration = fileHeader.dwDuration;
-    source->bitRate = fileHeader.dwBitrate;
     source->position = 0;
     source->seekTime = 0;
     if (SUCCEEDED(XWmaFileMediaObject_GetLength(source->decoder, &source->length))) {

@@ -212,6 +212,8 @@ class Placed:
             if shared:
                 self.apart[i] = va
                 continue
+            if g == ".text" and self.is_extern(i) and any(rows[c][1] == va for c in chain):
+                continue                        # equal to another function of this object: /OPT:ICF makes one of the two, as in the game (0x20E280)
             where = f"the linker puts it at {want:#x}, behind {self.label(before[-1][0])}" if want else \
                 f"it is written in front of {self.label(rows[chain[0]][0])} ({a:#x})"
             self.problem("PLACE", f"{self.label(i)} stands at {va:#x} in the game; {where}")

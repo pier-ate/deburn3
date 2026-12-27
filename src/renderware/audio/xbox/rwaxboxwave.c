@@ -76,36 +76,40 @@ void *_rwaXboxWaveGetAddress(void *data)
     return GETADDRESS(data);
 }
 
+/* memory for a wave of size bytes, in the form that GetAddress takes; 0 = none left. It has to be a function of its own: with its lines in
+ * XboxWaveCreate the wave gets another register there */
+static __inline void *AllocData(RwUInt32 size)
+{
+    RwaSoundBlock block;
+
+    size = (size + 255) & ~255;
+    if (waveAllocFn) {
+        return waveAllocFn(size);
+    }
+    _rwaSoundHeapAlloc(&_rwaSoundHeap, (size + UNITSIZE - 1) / UNITSIZE, &block);
+    return (void *)block;
+}
+
 // FUNCTION: 0x0020E010
-// NONMATCHING: 22 rows, 237 bytes for the game's 242. The game loads the wave into edi while device still holds esi; here the wave takes esi
-// after device is done with it. A `format = &wave->targetFormat` used for the last dataSize gives the 242 bytes, but with esi and edi the
-// other way round. Tried: about 2,300 variants (order of the declarations, copies of the wave, format pointers, forms of the tests and ends)
 static RwaWave *XboxWaveCreate(RwaWave *wave, void *params)
 {
-    RwaDeviceData *device = RwaObjectGetData((RwaObject *)params, RwaDeviceData);
-    RwUInt32       size;
-    RwaSoundBlock  block;
+    const RwaWaveFormat *format = &wave->targetFormat;
+    RwaDeviceData       *device = RwaObjectGetData((RwaObject *)params, RwaDeviceData);
 
     if (!_rwaSoundHeap.memorySize && _rwaSoundHeapCreate(device->memorySize / UNITSIZE, &_rwaSoundHeap, _rwaSoundHeapBits)) {
         _rwaSoundHeap.memory = device->memory;
         _rwaSoundHeap.memorySize = device->memorySize;
         _rwaSoundHeap.unitSize = UNITSIZE;
     }
-    if (!RwaUUIDCompare(wave->targetFormat.codec, &rwaUUIDCodecPCM)) {
-        wave->pad48 = wave->targetFormat.dataSize;
-    } else if (!RwaUUIDCompare(wave->targetFormat.codec, &rwaUUIDCodecXboxADPCM)) {
-        wave->pad48 = wave->targetFormat.dataSize * 7 / 2;
+    if (!RwaUUIDCompare(format->codec, &rwaUUIDCodecPCM)) {
+        wave->pad48 = format->dataSize;
+    } else if (!RwaUUIDCompare(format->codec, &rwaUUIDCodecXboxADPCM)) {
+        wave->pad48 = format->dataSize * 7 / 2;
     } else {
         return NULL;
     }
-    size = (wave->targetFormat.dataSize + 255) & ~255;
-    if (waveAllocFn) {
-        wave->data = waveAllocFn(size);
-        return wave->data ? wave : NULL;
-    }
-    _rwaSoundHeapAlloc(&_rwaSoundHeap, (size + UNITSIZE - 1) / UNITSIZE, &block);
-    wave->data = (void *)block;
-    return block ? wave : NULL;
+    wave->data = AllocData(format->dataSize);
+    return wave->data ? wave : NULL;
 }
 
 // FUNCTION: 0x0020E110
@@ -169,9 +173,18 @@ static __inline void XboxWaveFree(RwaWave *wave)
 }
 
 /* the same for a dictionary's block. It is a function of its own, for the compiler loads its address apart from the one above, and the linker
- * folded the two. Its body has to stand in another object; which one is not known, and the name is a guess */
+ * folded the two */
 // EXTERN: 0x0020E280
-extern void XboxWaveFreeBlock(RwaWave *wave);
+static void XboxWaveFreeBlock(RwaWave *wave)
+{
+    RwaSoundBlock block = (RwaSoundBlock)wave->data;
+
+    if (waveFreeFn) {
+        waveFreeFn((void *)block);
+    } else {
+        _rwaSoundHeapFree(&_rwaSoundHeap, &block);
+    }
+}
 
 // FUNCTION: 0x0020E2B0
 static RwUInt32 XboxWaveReadBlock(void *file, void *block, RwUInt32 offset, RwUInt32 size)

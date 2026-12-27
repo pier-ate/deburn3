@@ -832,8 +832,8 @@ other way round: 17 rows), and in its other half the step of `targetData` in fro
 function that takes everything on the stack, though only its own file calls it, was not `static` (`GameCubeDecode` `0x206600` and others).
 
 **Equal functions are folded by the linker, not by the compiler.** `_rwaXboxWaveClassOpen` (`0x20E370`) loads `0x20E280` twice for two members, so
-the source had two functions. The second one cannot stand in the same file, or the linker puts the pair in its place (`PLACE` in `rwlink.py --check`).
-It is declared `extern` with an `// EXTERN:` line; where its body was is not known.
+the source had two functions. Both stand in the file; the second has `// EXTERN: 0x0020E280` above its body, which tells `rwlink.py` that the game has it
+folded into the first (rwaI: the link with both gives the original's image).
 
 **Smaller forms.**
 - `position * ((RwReal)a / (RwReal)b)` loads the integer behind the division, `a / b * position` in front of it (`0x204F90`).
@@ -849,9 +849,42 @@ It is declared `extern` with an `// EXTERN:` line; where its body was is not kno
 **Read the permuter's best before you believe its score.** Its 1 row for `0x24D910` and 5 for `0x20E010` both came from a variable that is
 read before it is set. Neither was taken over.
 
-**Open** (12 functions, each with a note in the source): one instruction or operand in `0x204720` and `0x205560`; registers in `0x206F50`,
-`0x24D910` and `0x20E010`; order of stores in `0x20F030`; `0x206600`, `0x206D30`, `0x206E80` and `0x2051F0` have the wrong frame or registers. `0x205D80`
-and `0x2068B0` were written once and not worked on, so the order of their declarations is the first thing to try.
+**Open** (9 functions, each with a note in the source): one instruction or operand in `0x204720` and `0x205560`; registers in `0x206F50`;
+`0x206600`, `0x206D30`, `0x206E80` and `0x2051F0` have the wrong frame or registers. `0x205D80` and `0x2068B0` were written once and not worked on, so
+the order of their declarations is the first thing to try. `0x24D910`, `0x20E010` and `0x20F030` are solved in the next section.
+
+## Rules from three audio files that hung on one function each (rwaI)
+
+`xbox/rwasoundheap.c` (`0x24D910`), `xbox/rwaxboxwave.c` (`0x20E010`) and `xbox/rwawmasource.c` (`0x20F030`) are complete. About 5,000 spellings and the permuter
+had not found them. All three answers are ordinary C, and each was read from `tools/rwtrace.py` first.
+
+**1. A variable declared in a block is not one that a pointer may point to.** The scheduler exchanges a store and a load only if the two cannot be
+the same memory. In `0x20F030` two structures whose addresses go to calls were declared at the top of the function. Then every store to them waited for the
+accesses through `source`, and the other way round. In the game they do not wait: `mov edx, [esp+60h]` stands in front of `mov [esi+278h], ecx`, and the zeros
+for the structure stand behind the pushes. As locals of a block `{ WMAXMOFileHeader fileHeader; .. }` they do the same: 25 rows to 12, and with the second
+structure in the same block 10. `waveFormat`, at the top of the same function, does wait in the game. So it can be told for each variable where it was
+declared. Two blocks one after the other share their stack places, one block does not; the size of the frame says which it was.
+Sign: `rwtrace.py --sched --edges` names an edge `mem` between `[esp+n]` and `[reg+n]` that the game's order breaks.
+
+**2. The reverse: a store through a named pointer into the structure waits, and makes others wait.** `release = &source->release; release->function = f;
+release->data = object;` against `source->release.function = f;`. The code of the stores is the same. But the compiler no longer knows that
+`release->data` and `source->numBuffers` are different memory: the `cmp` with `numBuffers` moves behind the stores, and earlier stores through `source` get
+one successor more each, so they rise above register instructions 15 rows further up (`0x20F030`: the last 10 rows).
+
+**3. Use the byte itself; do not name its widened value.** `0x24D910` tests the bits of `bits` (`RwUInt8`) in a loop. With `RwUInt32 byte = bits;` in front of the
+loop, `bits` is dead before `k = 0` and takes `al`, the first free register. With `bits & (1 << k)` in the loop the compiler moves the widening out of the
+loop itself, behind `k = 0`. Then `k` holds `eax`, and `bits` has to take `cl`. 6 rows, and one line less in the source.
+Sign in general: a value is in the second free register, so ask which variable held the first one, and extend that one's life.
+
+**4. A register given to the wrong one of two pointers: take uses away from the one that comes first.** In `0x20E010` `wave` had rank 52 and `device` 20, so `wave`
+took `esi`. `--keys device+40` gave the game's code. No form of `device` can gain 32, but the last three blocks gave 44 of `wave`'s 52: two ends with
+`wave->data = x; return x ? wave : NULL;` each. With the allocation in an inline function that returns the data there is one end, `wave` has rank 17, and the
+compiler copies the end into both arms after the registers are given. So **two equal ends in the game's code can be one end behind an inlined function**.
+The pointer `format = &wave->targetFormat` was the other half: it keeps the reload of `dataSize` and makes `wave` live from the start.
+
+**Traps.** A template for `rwtrace.py` needs a function in front of the one that is looked at, or it says "never compiled". In a `rwbatch.py` template every
+combination must compile: one bad alternative sends it into a search for the bad ones that takes minutes and prints nothing. For a function of 1,600 bytes a copy
+of the file with `#if` around the alternatives and one compile per `/D` combination was enough (400 combinations in half a minute).
 
 ## Rules from the audio streams (rwaC)
 
