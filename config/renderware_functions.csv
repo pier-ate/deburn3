@@ -1,0 +1,603 @@
+address,size,file,name,confidence,evidence
+0x001D7040,234,driver/xbox/xbcache.c,RwXbFlushRenderStates,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001D7130,23,driver/xbox/xbcache.c,RwXbSetRenderStateNow,guess,role from the code only
+0x001D7150,33,driver/xbox/xbcache.c,RwXbSetTextureStageStateNow,guess,role from the code only
+0x001D7180,2947,driver/xbox/xbcache.c,_rwXbCacheOpen,guess,role from the code only
+0x001D7D10,26,driver/xbox/xbcache.c,RwXbDrawIndexedPrimitive,guess,role from the code only
+0x001D7D30,26,driver/xbox/xbcache.c,RwXbDrawPrimitive,guess,role from the code only
+0x001D7D50,31,driver/xbox/xbcache.c,RwXbDrawPrimitiveUP,guess,role from the code only
+0x001D7D70,21,driver/xbox/xbcache.c,RwXbSetRenderTarget,guess,role from the code only
+0x001D7D90,2887,src/bacamera.c,CameraBuildPerspClipPlanes,exact,source in src/renderware
+0x001D88E0,410,src/bacamera.c,CameraBuildPerspViewMatrix,exact,source in src/renderware
+0x001D8A80,1306,src/bacamera.c,CameraBuildParallelClipPlanes,exact,source in src/renderware
+0x001D8FA0,400,src/bacamera.c,CameraBuildParallelViewMatrix,exact,source in src/renderware
+0x001D9130,65,src/bacamera.c,CameraSync,exact,source in src/renderware
+0x001D9180,42,src/bacamera.c,CameraEndUpdate,exact,source in src/renderware
+0x001D91B0,52,src/bacamera.c,CameraBeginUpdate,exact,source in src/renderware
+0x001D91F0,51,src/bacamera.c,_rwCameraClose,exact,source in src/renderware
+0x001D9230,77,src/bacamera.c,_rwCameraOpen,exact,source in src/renderware
+0x001D9280,11,src/bacamera.c,RwCameraEndUpdate,exact,source in src/renderware
+0x001D9290,11,src/bacamera.c,RwCameraBeginUpdate,exact,source in src/renderware
+0x001D92A0,180,src/bacamera.c,RwCameraSetNearClipPlane,exact,source in src/renderware
+0x001D9360,180,src/bacamera.c,RwCameraSetFarClipPlane,exact,source in src/renderware
+0x001D9420,35,src/bacamera.c,RwCameraShowRaster,exact,source in src/renderware
+0x001D9450,71,src/bacamera.c,RwCameraSetViewWindow,exact,source in src/renderware
+0x001D94A0,39,src/bacamera.c,RwCameraRegisterPlugin,exact,source in src/renderware
+0x001D94D0,51,src/bacamera.c,RwCameraDestroy,exact,source in src/renderware
+0x001D9510,290,src/bacamera.c,RwCameraCreate,exact,source in src/renderware
+0x001D9640,178,driver/xbox/xbrendst.c,_rwXbRenderStateOpen,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001D9700,624,driver/xbox/xbrendst.c,_rwXbRenderStateGet,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it); Ghidra splits it at 0x1d97c0
+0x001D9970,218,driver/xbox/xbrendst.c,rw_1D9970,none,no name known
+0x001D9A50,147,driver/xbox/xbrendst.c,rw_1D9A50,none,no name known
+0x001D9AF0,206,driver/xbox/xbrendst.c,rw_1D9AF0,none,no name known
+0x001D9BC0,374,driver/xbox/xbrendst.c,rw_1D9BC0,none,no name known
+0x001D9D40,1017,driver/xbox/xbrendst.c,rw_1D9D40,none,no name known
+0x001DA140,19,driver/xbox/xbrendst.c,rw_1DA140,none,no name known
+0x001DA160,145,driver/xbox/xbrendst.c,rw_1DA160,none,no name known
+0x001DA200,241,driver/xbox/xbrendst.c,rw_1DA200,none,no name known
+0x001DA300,232,driver/xbox/xbrendst.c,rw_1DA300,none,no name known
+0x001DA3F0,73,driver/xbox/xbrendst.c,rw_1DA3F0,none,no name known
+0x001DA440,73,driver/xbox/xbrendst.c,rw_1DA440,none,no name known
+0x001DA490,73,driver/xbox/xbrendst.c,rw_1DA490,none,no name known
+0x001DA4E0,239,driver/xbox/xbrendst.c,rw_1DA4E0,none,no name known
+0x001DA5D0,73,driver/xbox/xbrendst.c,rw_1DA5D0,none,no name known
+0x001DA620,77,driver/xbox/xbrendst.c,rw_1DA620,none,no name known
+0x001DA670,77,driver/xbox/xbrendst.c,rw_1DA670,none,no name known
+0x001DA6C0,77,driver/xbox/xbrendst.c,rw_1DA6C0,none,no name known
+0x001DA710,77,driver/xbox/xbrendst.c,rw_1DA710,none,no name known
+0x001DA760,1084,driver/xbox/xbrendst.c,_rwXbRenderStateSet,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it); Ghidra splits it at 0x1da820 0x1da940
+0x001DABA0,24,driver/xbox/xbrendst.c,RwXbSetVertexShader,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DABC0,6,driver/xbox/xbrendst.c,RwXbGetVertexShader,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DABD0,34,driver/xbox/xbrendst.c,RwXbSetPixelShader,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DAC00,16,src/badevice.c,MallocWrapper,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DAC10,19,src/badevice.c,FreeWrapper,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DAC30,6,src/badevice.c,_rwGetNumEngineInstances,exact,"100% like badevice's in RenderWare 3.7, in file order"
+0x001DAC40,36,src/badevice.c,RwEngineRegisterPlugin,exact,"100% like badevice's in RenderWare 3.7, in file order"
+0x001DAC70,114,src/badevice.c,RwEngineStop,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DACF0,195,src/badevice.c,RwEngineStart,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DADC0,91,src/badevice.c,RwEngineClose,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DAE20,49,src/badevice.c,RwEngineTerm,high,"93% like badevice's in RenderWare 3.7, in file order"
+0x001DAE60,560,src/badevice.c,_rwRegisterCorePlugins,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DB090,191,src/badevice.c,_rwDeviceOpen,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DB150,170,src/badevice.c,RwEngineOpen,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DB200,192,src/badevice.c,RwEngineInit,high,"92% like badevice's in RenderWare 3.7, in file order"
+0x001DB2C0,856,src/plcore/bavector.c,VectorTransformPoints,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DB620,168,src/plcore/bavector.c,VectorTransformPoint,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DB6D0,753,src/plcore/bavector.c,VectorTransformVectors,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DB9D0,145,src/plcore/bavector.c,VectorTransformVector,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DBA70,245,src/plcore/bavector.c,RwV3dNormalize,medium,role from the code; name after the same static of RenderWare 3.7
+0x001DBB70,94,src/plcore/bavector.c,RwV3dLength,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DBBD0,107,src/plcore/bavector.c,RwV3dTransformPoint,medium,role from the code; name after the same static of RenderWare 3.7
+0x001DBC40,39,src/plcore/bavector.c,RwV3dTransformPoints,medium,role from the code; name after the same static of RenderWare 3.7
+0x001DBC70,11,src/plcore/bavector.c,_rwVectorClose,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DBC80,60,src/plcore/bavector.c,_rwVectorOpen,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DBCC0,36,driver/xbox/xbraster.c,_rwXbRasterPluginAttach,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DBCF0,95,driver/xbox/xbraster.c,_rwXbRasterOpen,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DBD50,57,driver/xbox/xbraster.c,_rwXbRasterClose,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DBD90,79,driver/xbox/xbraster.c,rw_1DBD90,none,no name known
+0x001DBDE0,880,driver/xbox/xbraster.c,_rwXbRasterLock,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DC150,380,driver/xbox/xbraster.c,_rwXbRasterUnlock,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DC2D0,139,driver/xbox/xbraster.c,_rwXbRasterLockPalette,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DC360,93,driver/xbox/xbraster.c,_rwXbRasterUnlockPalette,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DC3C0,817,driver/xbox/xbraster.c,rw_1DC3C0,none,no name known
+0x001DC700,91,driver/xbox/xbraster.c,_rwXbTextureRelease,guess,role from the code only
+0x001DC760,328,driver/xbox/xbraster.c,rw_1DC760,none,no name known
+0x001DC8B0,80,driver/xbox/xbraster.c,_rwXbPaletteRelease,guess,role from the code only
+0x001DC900,57,driver/xbox/xbraster.c,rw_1DC900,none,no name known
+0x001DC940,103,driver/xbox/xbraster.c,rw_1DC940,none,no name known
+0x001DC9B0,333,driver/xbox/xbraster.c,rw_1DC9B0,none,no name known
+0x001DCB00,102,driver/xbox/xbraster.c,rw_1DCB00,none,no name known
+0x001DCB70,584,driver/xbox/xbraster.c,_rwXbRasterCreate,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name; Ghidra splits it at 0x1dcda0"
+0x001DCDC0,232,driver/xbox/xbraster.c,_rwXbRasterDestroy,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DCEB0,27,driver/xbox/xbraster.c,_rwXbRasterGetMipLevels,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DCED0,112,driver/xbox/xbraster.c,rw_1DCED0,none,no name known
+0x001DCF40,16,driver/xbox/xbraster.c,_rwXbTextureSetRaster,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DCF50,38,driver/xbox/xbraster.c,_rwXbRasterSubRaster,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DCF80,92,src/baframe.c,_rwFrameOpen,exact,source in src/renderware
+0x001DCFE0,51,src/baframe.c,_rwFrameClose,exact,source in src/renderware
+0x001DD020,55,src/baframe.c,rwSetHierarchyRoot,exact,source in src/renderware
+0x001DD060,19,src/baframe.c,RwFrameDirty,exact,source in src/renderware
+0x001DD080,218,src/baframe.c,_rwFrameInit,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001DD160,48,src/baframe.c,RwFrameCreate,exact,source in src/renderware
+0x001DD190,105,src/baframe.c,rwFrameDestroyRecurse,exact,source in src/renderware
+0x001DD200,19,src/baframe.c,RwFrameDestroyHierarchy,exact,source in src/renderware
+0x001DD220,93,src/baframe.c,RwFrameUpdateObjects,exact,source in src/renderware
+0x001DD280,31,src/baframe.c,RwFrameGetLTM,exact,source in src/renderware
+0x001DD2A0,105,src/baframe.c,RwFrameRemoveChild,exact,source in src/renderware
+0x001DD310,25,src/baframe.c,RwFrameSetStaticPluginsSize,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001DD330,98,src/baframe.c,_rwFrameDeInit,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001DD3A0,40,src/baframe.c,RwFrameDestroy,exact,source in src/renderware
+0x001DD3D0,80,driver/xbox/xbdevice.c,_rwXbFormatFlags,guess,role from the code only
+0x001DD420,109,driver/xbox/xbdevice.c,_rwXbModeFormatDepth,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DD490,89,driver/xbox/xbdevice.c,_rwXbEnumAdapterMode,guess,role from the code only
+0x001DD4F0,370,driver/xbox/xbdevice.c,_rwXbDeviceOpen,guess,role from the code only
+0x001DD670,226,driver/xbox/xbdevice.c,_rwXbDeviceStart,guess,role from the code only
+0x001DD760,5,driver/xbox/xbdevice.c,_rwXbDeviceRegisterPlugins,guess,role from the code only
+0x001DD770,51,driver/xbox/xbdevice.c,_rwXbSetRenderTarget,guess,role from the code only
+0x001DD7B0,51,driver/xbox/xbdevice.c,_rwXbReleaseRenderTarget,guess,role from the code only
+0x001DD7F0,287,driver/xbox/xbdevice.c,_rwXbSetCameraTarget,guess,role from the code only
+0x001DD910,454,driver/xbox/xbdevice.c,_rwXbCameraBeginUpdate,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DDAE0,16,driver/xbox/xbdevice.c,_rwXbCameraEndUpdate,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DDAF0,77,driver/xbox/xbdevice.c,_rwXbRasterShowRaster,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DDB40,1454,driver/xbox/xbdevice.c,_rwXbCameraClearDraw,guess,role from the code only
+0x001DE0F0,145,driver/xbox/xbdevice.c,_rwXbCameraClear,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001DE190,560,driver/xbox/xbdevice.c,_rwXbDeviceSystemStandards,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DE3C0,756,driver/xbox/xbdevice.c,_rwXbDeviceSystem,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it); Ghidra splits it at 0x1de5e0
+0x001DE6C0,6,driver/xbox/xbdevice.c,_rwDeviceGetHandle,medium,role from the code; name after the same static of RenderWare 3.7
+0x001DE6D0,23,src/baraster.c,RwRasterUnlock,exact,source in src/renderware
+0x001DE6F0,27,src/baraster.c,RwRasterUnlockPalette,exact,source in src/renderware
+0x001DE710,56,src/baraster.c,RwRasterDestroy,exact,source in src/renderware
+0x001DE750,39,src/baraster.c,RwRasterRegisterPlugin,exact,source in src/renderware
+0x001DE780,36,src/baraster.c,RwRasterLockPalette,exact,source in src/renderware
+0x001DE7B0,48,src/baraster.c,RwRasterGetNumLevels,exact,source in src/renderware
+0x001DE7E0,42,src/baraster.c,RwRasterShowRaster,exact,source in src/renderware
+0x001DE810,91,src/baraster.c,RwRasterSubRaster,exact,source in src/renderware
+0x001DE870,143,src/baraster.c,RwRasterCreate,exact,source in src/renderware
+0x001DE900,45,src/baraster.c,RwRasterLock,exact,source in src/renderware
+0x001DE930,51,src/baraster.c,_rwRasterClose,exact,source in src/renderware
+0x001DE970,160,src/baraster.c,_rwRasterOpen,exact,source in src/renderware
+0x001DEA10,73,src/plcore/bastream.c,_rwStreamModuleOpen,exact,source in src/renderware
+0x001DEA60,35,src/plcore/bastream.c,_rwStreamModuleClose,exact,source in src/renderware
+0x001DEA90,336,src/plcore/bastream.c,RwStreamRead,exact,source in src/renderware; Ghidra splits it at 0x1debd0
+0x001DEBE0,444,src/plcore/bastream.c,RwStreamWrite,exact,source in src/renderware
+0x001DEDA0,268,src/plcore/bastream.c,RwStreamSkip,exact,source in src/renderware
+0x001DEEB0,6,src/plcore/bafsys.c,RwOsGetFileInterface,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001DEEC0,47,src/plcore/bafsys.c,_rwFileFExist,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001DEEF0,116,src/plcore/bafsys.c,_rwFileSystemOpen,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001DEF70,46,src/baimras.c,RwImageSetFromRaster,exact,source in src/renderware
+0x001DEFA0,46,src/baimras.c,RwRasterSetFromImage,exact,source in src/renderware
+0x001DEFD0,95,src/baimras.c,RwImageFindRasterFormat,exact,source in src/renderware
+0x001DF030,216,src/baimage.c,_rwImageClose,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DF110,130,src/baimage.c,ImageCheckScratch,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001DF1A0,90,src/baimage.c,ImageGammaCorrectPixels,medium,role from the code; name after the same static of RenderWare 3.7
+0x001DF200,84,src/baimage.c,RwImageCreate,high,"94% like baimage's in RenderWare 3.7, in file order"
+0x001DF260,186,src/baimage.c,RwImageAllocatePixels,high,"86% like baimage's in RenderWare 3.7, in file order"
+0x001DF320,33,src/baimage.c,RwImageFreePixels,high,"92% like baimage's in RenderWare 3.7, in file order"
+0x001DF350,177,src/baimage.c,RwImageMakeMask,exact,"100% like baimage's in RenderWare 3.7, in file order"
+0x001DF410,291,src/baimage.c,ImagePathForAllFullNames,medium,role from the code; name after the same static of RenderWare 3.7
+0x001DF540,46,src/baimage.c,ImageAttempRead,high,"100% like baimage's in RenderWare 3.7, in file order"
+0x001DF570,196,src/baimage.c,ReadImage,medium,role from the code; name after the same static of RenderWare 3.7
+0x001DF640,123,src/baimage.c,ImageDetermineExtender,high,"92% like baimage's in RenderWare 3.7, in file order"
+0x001DF6C0,38,src/baimage.c,RwImageFindFileType,exact,"100% like baimage's in RenderWare 3.7, in file order"
+0x001DF6F0,162,src/baimage.c,ImageStraightCopy,exact,"100% like baimage's in RenderWare 3.7, in file order"
+0x001DF7A0,279,src/baimage.c,ImageConvertDepth,medium,role from the code; name after the same static of RenderWare 3.7
+0x001DF8C0,67,src/baimage.c,RwImageCopy,exact,"100% like baimage's in RenderWare 3.7, in file order"
+0x001DF910,259,src/baimage.c,RwImageGammaCorrect,high,"89% like baimage's in RenderWare 3.7, in file order"
+0x001DFA20,174,src/baimage.c,RwImageSetGamma,high,"81% like baimage's in RenderWare 3.7, in file order"
+0x001DFAD0,418,src/baimage.c,_rwImageOpen,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DFC80,79,src/baimage.c,RwImageDestroy,high,"80% like baimage's in RenderWare 3.7, in file order"
+0x001DFCD0,442,src/baimage.c,RwImageApplyMask,high,"87% like baimage's in RenderWare 3.7, in file order"
+0x001DFE90,128,src/baimage.c,RwImageReadMaskedImage,high,"92% like baimage's in RenderWare 3.7, in file order"
+0x001DFF10,536,src/plcore/bamatrix.c,MatrixMultiply,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E0130,560,src/plcore/bamatrix.c,MatrixInvertGeneric,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E0360,91,src/plcore/bamatrix.c,_rwMatrixOrthogonalError,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E03C0,209,src/plcore/bamatrix.c,_rwMatrixNormalError,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E04A0,51,src/plcore/bamatrix.c,_rwMatrixClose,high,"88% like bamatrix's in RenderWare 3.7, in file order"
+0x001E04E0,340,src/plcore/bamatrix.c,RwMatrixOptimize,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E0640,12,src/plcore/bamatrix.c,RwMatrixUpdate,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001E0650,239,src/plcore/bamatrix.c,_rwMatrixMultiply,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001E0740,280,src/plcore/bamatrix.c,RwMatrixInvert,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001E0860,152,src/plcore/bamatrix.c,_rwMatrixOpen,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001E0900,76,src/batypehf.c,_rwObjectHasFrameSetFrame,exact,source in src/renderware
+0x001E0950,29,src/batypehf.c,_rwObjectHasFrameReleaseFrame,exact,source in src/renderware
+0x001E0970,10,src/plcore/bamemory.c,_rwFreeListEnable,exact,source in src/renderware
+0x001E0980,88,src/plcore/bamemory.c,FreeListFree,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001E09E0,34,src/plcore/bamemory.c,RwFreeListDestroy,exact,source in src/renderware
+0x001E0A10,292,src/plcore/bamemory.c,_rwFreeListAllocReal,exact,source in src/renderware
+0x001E0B40,168,src/plcore/bamemory.c,_rwFreeListFreeReal,exact,source in src/renderware
+0x001E0BF0,138,src/plcore/bamemory.c,RwFreeListPurge,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001E0C80,250,src/plcore/bamemory.c,RwFreeListForAllUsed,exact,source in src/renderware
+0x001E0D80,51,src/plcore/bamemory.c,RwFreeListPurgeAllFreeLists,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001E0DC0,19,src/plcore/bamemory.c,ReallocNoHint,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001E0DE0,19,src/plcore/bamemory.c,CallocNoHint,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001E0E00,6,src/plcore/bamemory.c,RwOsGetMemoryInterface,exact,source in src/renderware
+0x001E0E10,94,src/plcore/bamemory.c,_rwFreeListClose,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001E0E70,315,src/plcore/bamemory.c,FreeListCreate,exact,source in src/renderware
+0x001E0FB0,32,src/plcore/bamemory.c,RwFreeListCreate,exact,source in src/renderware
+0x001E0FD0,37,src/plcore/bamemory.c,RwFreeListCreateAndPreallocateSpace,exact,source in src/renderware
+0x001E1000,5,src/plcore/bamemory.c,_rwMemoryClose,exact,source in src/renderware
+0x001E1010,92,src/plcore/bamemory.c,_rwFreeListOpen,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001E1070,105,src/plcore/bamemory.c,_rwMemoryOpen,exact,source in src/renderware
+0x001E10E0,180,src/plcore/babinary.c,_rwStreamReadChunkHeader,exact,source in src/renderware
+0x001E11A0,81,src/plcore/babinary.c,_rwStreamWriteVersionedChunkHeader,exact,source in src/renderware
+0x001E1200,249,src/plcore/babinary.c,RwStreamFindChunk,exact,source in src/renderware
+0x001E1300,28,src/plcore/babinary.c,RwStreamWriteInt32,exact,source in src/renderware
+0x001E1320,80,src/plcore/babinary.c,RwStreamReadInt32,exact,source in src/renderware
+0x001E1370,168,src/babbox.c,RwBBoxCalculate,exact,source in src/renderware
+0x001E1420,25,src/pipe/p2/bapipe.c,_rwRenderPipelineOpen,exact,source in src/renderware
+0x001E1440,10,src/pipe/p2/bapipe.c,_rwRenderPipelineClose,exact,source in src/renderware
+0x001E1450,119,src/basync.c,FrameSyncHierarchyRecurse,exact,source in src/renderware
+0x001E14D0,81,src/basync.c,FrameSyncHierarchyRecurseNoLTM,exact,source in src/renderware
+0x001E1530,162,src/basync.c,FrameSyncHierarchy,exact,source in src/renderware
+0x001E15E0,65,src/basync.c,_rwFrameSyncDirty,exact,source in src/renderware
+0x001E1630,88,src/basync.c,FrameSyncHierarchyLTMRecurse,exact,source in src/renderware
+0x001E1690,57,src/basync.c,_rwFrameSyncHierarchyLTM,exact,source in src/renderware
+0x001E16D0,47,src/plcore/baerr.c,_rwErrorOpen,exact,source in src/renderware
+0x001E1700,11,src/plcore/baerr.c,_rwErrorClose,exact,source in src/renderware
+0x001E1710,83,src/plcore/baerr.c,RwErrorSet,exact,source in src/renderware
+0x001E1770,61,src/plcore/batkreg.c,_rwPluginRegistryOpen,exact,source in src/renderware
+0x001E17B0,51,src/plcore/batkreg.c,rwDestroyEntry,exact,source in src/renderware
+0x001E17F0,187,src/plcore/batkreg.c,_rwPluginRegistryClose,exact,source in src/renderware
+0x001E18B0,57,src/plcore/batkreg.c,_rwPluginRegistrySetStaticPluginsSize,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001E18F0,511,src/plcore/batkreg.c,_rwPluginRegistryAddPlugin,exact,source in src/renderware
+0x001E1AF0,83,src/plcore/batkreg.c,_rwPluginRegistryInitObject,exact,source in src/renderware
+0x001E1B50,45,src/plcore/batkreg.c,_rwPluginRegistryDeInitObject,exact,source in src/renderware
+0x001E1B80,185,src/plcore/baresour.c,ResourcesInit,exact,source in src/renderware
+0x001E1C40,46,src/plcore/baresour.c,_rwResourcesOpen,exact,source in src/renderware
+0x001E1C70,96,src/plcore/baresour.c,RwResourcesFreeResEntry,exact,source in src/renderware
+0x001E1CD0,95,src/plcore/baresour.c,_rwResourcesPurge,exact,source in src/renderware
+0x001E1D30,365,src/plcore/baresour.c,RwResourcesAllocateResEntry,exact,source in src/renderware
+0x001E1EA0,184,src/plcore/baresour.c,RwResourcesEmptyArena,exact,source in src/renderware
+0x001E1F60,76,src/plcore/baresour.c,_rwResourcesClose,exact,source in src/renderware
+0x001E1FB0,49,src/pipe/p2/baim3d.c,RwIm3DSetTransformPipeline,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001E1FF0,468,src/pipe/p2/baim3d.c,RwIm3DSetRenderPipeline,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw); Ghidra splits it at 0x1e2100"
+0x001E21D0,54,src/pipe/p2/baim3d.c,_rwIm3DClose,high,"85% like baim3d's in RenderWare 3.7, in file order"
+0x001E2210,145,src/pipe/p2/baim3d.c,_rwIm3DOpen,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001E22B0,73,src/plcore/rwgrp.c,_rwChunkGroupOpen,exact,source in src/renderware
+0x001E2300,35,src/plcore/rwgrp.c,_rwChunkGroupClose,exact,source in src/renderware
+0x001E2330,95,src/batextur.c,TextureDefaultMipmapName,high,"91% like batextur's in RenderWare 3.7, in file order"
+0x001E2390,233,src/batextur.c,PalettizeImage,high,"94% like batextur's in RenderWare 3.7, in file order"
+0x001E2480,458,src/batextur.c,PalettizeMipmaps,high,"95% like batextur's in RenderWare 3.7, in file order"
+0x001E2650,734,src/batextur.c,TextureImageReadAndSize,high,"86% like batextur's in RenderWare 3.7, in file order"
+0x001E2930,628,src/batextur.c,TextureRasterDefaultBuildMipmaps,high,"98% like batextur's in RenderWare 3.7, in file order"
+0x001E2BB0,102,src/batextur.c,TextureAnnihilate,high,"97% like batextur's in RenderWare 3.7, in file order"
+0x001E2C20,73,src/batextur.c,StringCompare,exact,"100% like batextur's in RenderWare 3.7, in file order"
+0x001E2C70,106,src/batextur.c,RwTexDictionaryCreate,high,"81% like batextur's in RenderWare 3.7, in file order"
+0x001E2CE0,67,src/batextur.c,RwTexDictionaryForAllTextures,exact,"100% like batextur's in RenderWare 3.7, in file order"
+0x001E2D30,86,src/batextur.c,RwTextureCreate,high,"91% like batextur's in RenderWare 3.7, in file order"
+0x001E2D90,30,src/batextur.c,RwTextureDestroy,exact,"100% like batextur's in RenderWare 3.7, in file order"
+0x001E2DB0,98,src/batextur.c,RwTextureSetName,high,"94% like batextur's in RenderWare 3.7, in file order"
+0x001E2E20,98,src/batextur.c,RwTextureSetMaskName,high,"94% like batextur's in RenderWare 3.7, in file order"
+0x001E2E90,62,src/batextur.c,RwTexDictionaryFindNamedTexture,exact,"100% like batextur's in RenderWare 3.7, in file order"
+0x001E2ED0,32,src/batextur.c,RwTextureRasterGenerateMipmaps,high,"90% like batextur's in RenderWare 3.7, in file order"
+0x001E2EF0,581,src/batextur.c,TextureDefaultNormalRead,high,"86% like batextur's in RenderWare 3.7, in file order"
+0x001E3140,1270,src/batextur.c,TextureDefaultMipmapRead,high,"90% like batextur's in RenderWare 3.7, in file order"
+0x001E3640,40,src/batextur.c,TextureDefaultRead,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E3670,124,src/batextur.c,TextureDefaultFind,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E36F0,101,src/batextur.c,RwTexDictionaryDestroy,high,"93% like batextur's in RenderWare 3.7, in file order"
+0x001E3760,199,src/batextur.c,_rwTextureClose,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001E3830,328,src/batextur.c,_rwTextureOpen,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001E3980,11,src/plcore/bacolor.c,_rwColorOpen,exact,source in src/renderware
+0x001E3990,11,src/plcore/bacolor.c,_rwColorClose,exact,source in src/renderware
+0x001E39A0,72,src/plcore/rwstring.c,StrICmp,exact,source in src/renderware
+0x001E39F0,42,src/plcore/rwstring.c,StrUpr,exact,source in src/renderware
+0x001E3A20,42,src/plcore/rwstring.c,StrLwr,exact,source in src/renderware
+0x001E3A50,31,src/plcore/rwstring.c,StrChr,exact,source in src/renderware
+0x001E3A70,30,src/plcore/rwstring.c,StrRChr,exact,source in src/renderware
+0x001E3A90,176,src/plcore/rwstring.c,_rwStringOpen,exact,source in src/renderware
+0x001E3B40,141,driver/xbox/xbmemory.c,_rwXbMemoryOpen,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E3BD0,649,driver/xbox/xbmemory.c,_rwXbMemoryFree,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E3E60,91,driver/xbox/xbmemory.c,rw_1E3E60,none,no name known
+0x001E3EC0,163,driver/xbox/xbmemory.c,rw_1E3EC0,none,no name known
+0x001E3F70,303,driver/xbox/xbmemory.c,rw_1E3F70,none,no name known
+0x001E40A0,89,driver/xbox/xbmemory.c,rw_1E40A0,none,no name known
+0x001E4100,20,driver/xbox/xbmemory.c,rw_1E4100,none,no name known
+0x001E4120,141,driver/xbox/xbmemory.c,_rwXbMemoryClose,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E41B0,680,driver/xbox/xbmemory.c,_rwXbMemoryAlloc,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E4460,126,driver/xbox/xbmemory.c,rw_1E4460,none,no name known
+0x001E44E0,482,driver/xbox/xbmemory.c,rw_1E44E0,none,no name known
+0x001E46D0,155,driver/xbox/xbmemory.c,rw_1E46D0,none,no name known
+0x001E4770,24,driver/xbox/xbconvrt.c,rw_1E4770,none,no name known
+0x001E4790,42,driver/xbox/xbconvrt.c,rw_1E4790,none,no name known
+0x001E47C0,42,driver/xbox/xbconvrt.c,rw_1E47C0,none,no name known
+0x001E47F0,57,driver/xbox/xbconvrt.c,rw_1E47F0,none,no name known
+0x001E4830,55,driver/xbox/xbconvrt.c,rw_1E4830,none,no name known
+0x001E4870,31,driver/xbox/xbconvrt.c,rw_1E4870,none,no name known
+0x001E4890,30,driver/xbox/xbconvrt.c,rw_1E4890,none,no name known
+0x001E48B0,46,driver/xbox/xbconvrt.c,rw_1E48B0,none,no name known
+0x001E48E0,441,driver/xbox/xbconvrt.c,_rwXbRGBToPixel,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E4AA0,40,driver/xbox/xbconvrt.c,rw_1E4AA0,none,no name known
+0x001E4AD0,40,driver/xbox/xbconvrt.c,rw_1E4AD0,none,no name known
+0x001E4B00,57,driver/xbox/xbconvrt.c,rw_1E4B00,none,no name known
+0x001E4B40,44,driver/xbox/xbconvrt.c,rw_1E4B40,none,no name known
+0x001E4B70,31,driver/xbox/xbconvrt.c,rw_1E4B70,none,no name known
+0x001E4B90,35,driver/xbox/xbconvrt.c,rw_1E4B90,none,no name known
+0x001E4BC0,21,driver/xbox/xbconvrt.c,rw_1E4BC0,none,no name known
+0x001E4BE0,391,driver/xbox/xbconvrt.c,_rwXbPixelToRGB,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E4D70,187,driver/xbox/xbconvrt.c,rw_1E4D70,none,no name known
+0x001E4E30,585,driver/xbox/xbconvrt.c,rw_1E4E30,none,no name known; Ghidra splits it at 0x1e5020
+0x001E5080,569,driver/xbox/xbconvrt.c,rw_1E5080,none,no name known
+0x001E52C0,246,driver/xbox/xbconvrt.c,_rwXbImageGetFromRaster,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E53C0,174,driver/xbox/xbconvrt.c,rw_1E53C0,none,no name known
+0x001E5470,175,driver/xbox/xbconvrt.c,rw_1E5470,none,no name known
+0x001E5520,73,driver/xbox/xbconvrt.c,rw_1E5520,none,no name known
+0x001E5570,246,driver/xbox/xbconvrt.c,rw_1E5570,none,no name known
+0x001E5670,251,driver/xbox/xbconvrt.c,rw_1E5670,none,no name known
+0x001E5770,250,driver/xbox/xbconvrt.c,rw_1E5770,none,no name known
+0x001E5870,381,driver/xbox/xbconvrt.c,_rwXbRasterSetFromImage,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E59F0,227,driver/xbox/xbconvrt.c,rw_1E59F0,none,no name known
+0x001E5AE0,320,driver/xbox/xbconvrt.c,_rwXbImageFindRasterFormat,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name; Ghidra splits it at 0x1e5b70"
+0x001E5C20,82,driver/xbox/xb2drend.c,_rwXbIm2DOpen,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E5C80,76,driver/xbox/xb2drend.c,_rwXbIm2DClose,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E5CD0,147,driver/xbox/xb2drend.c,rw_1E5CD0,none,no name known
+0x001E5D70,521,driver/xbox/xb2drend.c,rw_1E5D70,none,no name known
+0x001E5F80,304,driver/xbox/xb2drend.c,_rwXbIm2DRenderLine,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E60B0,413,driver/xbox/xb2drend.c,_rwXbIm2DRenderTriangle,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E6250,576,driver/xbox/xb2drend.c,_rwXbIm2DRenderPrimitive,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E6490,634,driver/xbox/xb2drend.c,_rwXbIm2DRenderIndexedPrimitive,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001E6710,155,driver/xbox/xbtexdic.c,_rwXbNativeTextureGetSize,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E67B0,675,driver/xbox/xbtexdic.c,_rwXbNativeTextureWrite,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E6A60,1089,driver/xbox/xbtexdic.c,_rwXbNativeTextureRead,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E6EB0,1544,driver/xbox/xbsprite.c,rw_1E6EB0,none,no name known
+0x001E74C0,303,driver/xbox/xbsprite.c,rw_1E74C0,none,no name known
+0x001E75F0,312,driver/xbox/xbsprite.c,rw_1E75F0,none,no name known
+0x001E7730,21,driver/xbox/xbsprite.c,_rwXbRasterRender,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E7750,21,driver/xbox/xbsprite.c,_rwXbRasterRenderFast,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E7770,24,driver/xbox/xbsprite.c,_rwXbRasterRenderScaled,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E7790,797,driver/xbox/xbsprite.c,rw_1E7790,none,no name known; Ghidra splits it at 0x1e7820
+0x001E7AB0,19,driver/xbox/xbsprite.c,_rwXbRasterClearRect,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E7AD0,50,driver/xbox/xbsprite.c,_rwXbRasterClear,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E7B10,15,driver/xbox/xbsprite.c,_rwXbSetRasterContext,high,"entry of the standard function table built at 0x1DE190; role certain, spelling after the index's name"
+0x001E7B20,648,src/baresamp.c,ImageResampleGetSpan,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E7DB0,578,src/baresamp.c,ImageResampleGetAvgPixel,high,"82% like baresamp's in RenderWare 3.7, in file order"
+0x001E8000,352,src/baresamp.c,RwImageResample,high,"87% like baresamp's in RenderWare 3.7, in file order"
+0x001E8160,246,src/baresamp.c,RwImageCreateResample,exact,"100% like baresamp's in RenderWare 3.7, in file order"
+0x001E8260,41,os/xbox/osintf.c,_rwpathisabsolute,exact,source in src/renderware
+0x001E8290,82,src/pipe/p2/p2core.c,_rxPipelineClose,exact,source in src/renderware
+0x001E82F0,174,src/pipe/p2/p2core.c,_rxPipelineOpen,exact,source in src/renderware
+0x001E83A0,553,src/pipe/p2/p2core.c,PipelineNodeDestroy,exact,source in src/renderware
+0x001E85D0,99,src/pipe/p2/p2core.c,RxPipelineCreate,exact,source in src/renderware
+0x001E8640,103,src/pipe/p2/p2core.c,_rxPipelineDestroy,exact,source in src/renderware
+0x001E86B0,89,src/plcore/resmem.c,ResHeapSplitBlock,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001E8710,69,src/plcore/resmem.c,_rwResHeapInit,exact,source in src/renderware
+0x001E8760,6,src/plcore/resmem.c,_rwResHeapClose,exact,source in src/renderware
+0x001E8770,125,src/plcore/resmem.c,_rwResHeapFree,exact,source in src/renderware
+0x001E87F0,129,src/plcore/resmem.c,_rwResHeapAlloc,exact,source in src/renderware
+0x001E8880,154,src/pipe/p2/p2heap.c,HeapFreeBlocksNewEntry,exact,source in src/renderware
+0x001E8920,123,src/pipe/p2/p2heap.c,HeapSuperBlockReset,exact,source in src/renderware
+0x001E89A0,108,src/pipe/p2/p2heap.c,_rxHeapReset,exact,source in src/renderware
+0x001E8A10,80,src/pipe/p2/p2heap.c,RxHeapDestroy,exact,source in src/renderware
+0x001E8A60,176,src/pipe/p2/p2heap.c,RxHeapCreate,exact,source in src/renderware
+0x001E8B10,103,src/pipe/p2/xbox/im3dpipe.c,_rwIm3DCreatePlatformTransformPipeline,exact,source in src/renderware
+0x001E8B80,38,src/pipe/p2/xbox/im3dpipe.c,_rwIm3DDestroyPlatformTransformPipeline,exact,source in src/renderware
+0x001E8BB0,83,src/pipe/p2/xbox/im3dpipe.c,_rwIm3DDestroyPlatformRenderPipelines,exact,source in src/renderware
+0x001E8C10,153,src/pipe/p2/xbox/im3dpipe.c,_rwIm3DCreatePlatformRenderPipelines,exact,source in src/renderware
+0x001E8CB0,251,driver/common/palquant.c,LeafCalcStats,high,"82% like palquant's in RenderWare 3.7, in file order"
+0x001E8DB0,309,driver/common/palquant.c,StatsAdd,high,"96% like palquant's in RenderWare 3.7, in file order"
+0x001E8EF0,179,driver/common/palquant.c,RepresentativeColor,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E8FB0,88,driver/common/palquant.c,GetOctAdr,exact,"100% like palquant's in RenderWare 3.7, in file order"
+0x001E9010,166,driver/common/palquant.c,AllocateToLeaf,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E90C0,1017,driver/common/palquant.c,RwPalQuantAddImage,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001E94C0,351,driver/common/palquant.c,assignindex,exact,"100% like palquant's in RenderWare 3.7, in file order"
+0x001E9620,466,driver/common/palquant.c,addvolume,high,"93% like palquant's in RenderWare 3.7, in file order"
+0x001E9800,603,driver/common/palquant.c,FindBestCut,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E9A60,221,driver/common/palquant.c,nCut,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E9B40,530,driver/common/palquant.c,CalcNodeWeights,medium,role from the code; name after the same static of RenderWare 3.7
+0x001E9D60,67,driver/common/palquant.c,CountLeafs,exact,"100% like palquant's in RenderWare 3.7, in file order"
+0x001E9DB0,97,driver/common/palquant.c,ExtractNodes,high,"96% like palquant's in RenderWare 3.7, in file order"
+0x001E9E20,54,driver/common/palquant.c,GetIndex,high,"96% like palquant's in RenderWare 3.7, in file order"
+0x001E9E60,1212,driver/common/palquant.c,RwPalQuantResolvePalette,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001EA320,1148,driver/common/palquant.c,RwPalQuantMatchImage,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001EA7A0,213,driver/common/palquant.c,RwPalQuantInit,high,"81% like palquant's in RenderWare 3.7, in file order"
+0x001EA880,78,driver/common/palquant.c,DeleteOctTree,high,"97% like palquant's in RenderWare 3.7, in file order"
+0x001EA8D0,53,driver/common/palquant.c,RwPalQuantTerm,exact,"100% like palquant's in RenderWare 3.7, in file order"
+0x001EA910,236,src/pipe/p2/p2renderstate.c,RxRenderStateVectorSetDefaultRenderStateVector,exact,source in src/renderware
+0x001EAA00,84,src/pipe/p2/p2define.c,StalacTiteAlloc,exact,"100% like p2define's in RenderWare 3.7, in file order"
+0x001EAA60,90,src/pipe/p2/p2define.c,StalacMiteAlloc,exact,"100% like p2define's in RenderWare 3.7, in file order"
+0x001EAAC0,103,src/pipe/p2/p2define.c,PipelineCalcNumUniqueClusters,exact,"100% like p2define's in RenderWare 3.7, in file order"
+0x001EAB30,257,src/pipe/p2/p2define.c,ReallocAndFixupSuperBlock,high,"99% like p2define's in RenderWare 3.7, in file order"
+0x001EAC40,458,src/pipe/p2/p2define.c,LockPipelineExpandData,high,"95% like p2define's in RenderWare 3.7, in file order"
+0x001EAE10,72,src/pipe/p2/p2define.c,CalcUnlockPersistentMemSize,exact,"100% like p2define's in RenderWare 3.7, in file order"
+0x001EAE60,302,src/pipe/p2/p2define.c,_NodeCreate,high,"89% like p2define's in RenderWare 3.7, in file order"
+0x001EAF90,110,src/pipe/p2/p2define.c,PipelineTallyInputs,exact,"100% like p2define's in RenderWare 3.7, in file order"
+0x001EB000,480,src/pipe/p2/p2define.c,PipelineTopSort,exact,"100% like p2define's in RenderWare 3.7, in file order"
+0x001EB1E0,45,src/pipe/p2/p2define.c,PipelineNode2Index,exact,"100% like p2define's in RenderWare 3.7, in file order"
+0x001EB210,259,src/pipe/p2/p2define.c,PipelineUnlockTopSort,exact,"100% like p2define's in RenderWare 3.7, in file order"
+0x001EB320,967,src/pipe/p2/p2define.c,RxLockedPipeUnlock,high,"98% like p2define's in RenderWare 3.7, in file order"
+0x001EB6F0,268,src/pipe/p2/p2define.c,RxPipelineLock,high,"98% like p2define's in RenderWare 3.7, in file order"
+0x001EB800,486,src/pipe/p2/p2define.c,RxLockedPipeAddFragment,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EB9F0,1130,src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c,_rxXbSubmitNoLightNode,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001EBE60,18,src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c,_rxXbImmInstanceNode,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001EBE80,6,src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c,RxNodeDefinitionGetXboxImmInstance,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001EBE90,6,src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c,RxNodeDefinitionGetXboxSubmitNoLight,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001EBEA0,120,src/pipe/p2/p2dep.c,_ReqAddEntry,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EBF20,277,src/pipe/p2/p2dep.c,_PropDownElimPath,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EC040,109,src/pipe/p2/p2dep.c,_ReqCreateFromClusters,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001EC0B0,934,src/pipe/p2/p2dep.c,_PropagateDependenciesAndKillDeadPaths,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EC460,751,src/pipe/p2/p2dep.c,_ForAllNodeReqsAddOutputClustersAndBuildContinuityBitfields,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EC750,456,src/pipe/p2/p2dep.c,_TraceClusterScopes,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EC920,152,src/pipe/p2/p2dep.c,_AssignClusterSlots,high,"96% like p2dep_trace's in RenderWare 3.7, in file order"
+0x001EC9C0,85,src/pipe/p2/p2dep.c,_ForAllNodesWriteClusterAllocations_collect,medium,role from the code; name after the same static of RenderWare 3.7
+0x001ECA20,63,src/pipe/p2/p2dep.c,_ForAllNodesWriteClusterAllocations_count,medium,role from the code; name after the same static of RenderWare 3.7
+0x001ECA60,141,src/pipe/p2/p2dep.c,_ForAllNodesWriteClusterAllocations_sort,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001ECAF0,35,src/pipe/p2/p2dep.c,_MyEnumPipelineClustersCallBack,exact,"100% like p2dep_trace's in RenderWare 3.7, in file order"
+0x001ECB20,614,src/pipe/p2/p2dep.c,_ForAllNodesWriteClusterAllocations,high,"83% like p2dep_trace's in RenderWare 3.7, in file order"
+0x001ECD90,91,src/pipe/p2/p2dep.c,_rxChaseDependencies,high,"91% like p2dep_trace's in RenderWare 3.7, in file order"
+0x001ECDF0,285,src/pipe/p2/p2resort.c,_repartition,high,"94% like p2resort's in RenderWare 3.7, in file order"
+0x001ECF10,126,src/pipe/p2/p2resort.c,_swap_or_partition,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001ECF90,235,src/pipe/p2/p2resort.c,_rx_rxRadixExchangeSort,medium,role from the code; name after the same static of RenderWare 3.7
+0x001ED080,22,world/baworld.c,WorldFindSector,exact,source in src/renderware
+0x001ED0A0,56,world/baworld.c,WorldClose,exact,source in src/renderware
+0x001ED0E0,88,world/baworld.c,WorldOpen,exact,source in src/renderware
+0x001ED140,89,world/baworld.c,RpWorldForAllWorldSectors,exact,source in src/renderware
+0x001ED1A0,39,world/baworld.c,RpWorldRegisterPlugin,exact,source in src/renderware
+0x001ED1D0,34,world/baworld.c,RpWorldRegisterPluginStream,exact,source in src/renderware
+0x001ED200,235,world/baworld.c,RpWorldPluginAttach,exact,source in src/renderware
+0x001ED2F0,118,world/baworld.c,RpWorldSectorGetWorld,exact,source in src/renderware
+0x001ED370,60,world/baclump.c,_rpReadAtomicRights,exact,"100% like baclump's in RenderWare 3.7, in file order"
+0x001ED3B0,27,world/baclump.c,_rpSizeAtomicRights,exact,"100% like baclump's in RenderWare 3.7, in file order"
+0x001ED3D0,24,world/baclump.c,ClumpInitCameraExt,medium,role from the code; name after the same static of RenderWare 3.7
+0x001ED3F0,24,world/baclump.c,ClumpInitLightExt,medium,role from the code; name after the same static of RenderWare 3.7
+0x001ED410,341,world/baclump.c,_rpAtomicResyncInterpolatedSphere,high,"90% like baclump's in RenderWare 3.7, in file order"
+0x001ED570,330,world/baclump.c,RpAtomicGetWorldBoundingSphere,medium,role from the code; name after the same static of RenderWare 3.7
+0x001ED6C0,165,world/baclump.c,_rpClumpOpen,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001ED770,75,world/baclump.c,_rpClumpRegisterExtensions,high,"83% like baclump's in RenderWare 3.7, in file order"
+0x001ED7C0,63,world/baclump.c,RpClumpForAllAtomics,exact,"100% like baclump's in RenderWare 3.7, in file order"
+0x001ED800,73,world/baclump.c,RpClumpForAllCameras,high,"88% like baclump's in RenderWare 3.7, in file order"
+0x001ED850,73,world/baclump.c,RpClumpForAllLights,high,"88% like baclump's in RenderWare 3.7, in file order"
+0x001ED8A0,124,world/baclump.c,RpAtomicDestroy,high,"97% like baclump's in RenderWare 3.7, in file order"
+0x001ED920,39,world/baclump.c,RpAtomicRegisterPlugin,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001ED950,39,world/baclump.c,RpClumpRegisterPlugin,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001ED980,34,world/baclump.c,RpAtomicRegisterPluginStream,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001ED9B0,12,world/baclump.c,ClumpTidyDestroyAtomic,exact,"100% like baclump's in RenderWare 3.7, in file order"
+0x001ED9C0,67,world/baclump.c,DestroyClumpLight,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EDA10,67,world/baclump.c,DestroyClumpCamera,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EDA60,18,world/baclump.c,DestroyClumpAtomic,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EDA80,103,world/baclump.c,RpClumpDestroy,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001EDAF0,12,world/baclump.c,ClumpTidyDestroyClump,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EDB00,128,world/baclump.c,_rpClumpClose,high,"89% like baclump's in RenderWare 3.7, in file order"
+0x001EDB80,11,world/basector.c,_rpSectorOpen,exact,source in src/renderware
+0x001EDB90,11,world/basector.c,_rpSectorClose,exact,source in src/renderware
+0x001EDBA0,39,world/basector.c,RpWorldSectorRegisterPlugin,exact,source in src/renderware
+0x001EDBD0,34,world/basector.c,RpWorldSectorRegisterPluginStream,exact,source in src/renderware
+0x001EDC00,20,world/bamesh.c,_rpMeshHeaderCreate,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EDC20,41,world/bamesh.c,_rpMeshClose,exact,"100% like bamesh's in RenderWare 3.7, in file order"
+0x001EDC50,165,world/bamesh.c,_rpMeshOpen,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001EDD00,53,world/bamesh.c,_rpMeshDestroy,high,"94% like bamesh's in RenderWare 3.7, in file order"
+0x001EDD40,343,world/bamesh.c,_rpMeshWrite,high,"99% like bamesh's in RenderWare 3.7, in file order"
+0x001EDEA0,479,world/bamesh.c,_rpMeshRead,high,"94% like bamesh's in RenderWare 3.7, in file order"
+0x001EE080,69,world/bamesh.c,_rpMeshSize,exact,"100% like bamesh's in RenderWare 3.7, in file order"
+0x001EE0D0,338,world/bameshop.c,SortPolygons,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EE230,119,world/bameshop.c,AddEdge,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001EE2B0,121,world/bameshop.c,TriStripBinEntryArrayDestroy,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001EE330,271,world/bameshop.c,TriStripBinEntryArrayCreate,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EE440,250,world/bameshop.c,TriStripMarkTriUsed,high,"88% like bameshop's in RenderWare 3.7, in file order"
+0x001EE540,739,world/bameshop.c,TriStripFollow,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EE830,2094,world/bameshop.c,TriStripStripTris,high,"90% like bameshop's in RenderWare 3.7, in file order"
+0x001EF060,618,world/bameshop.c,TriStripJoin,high,"91% like bameshop's in RenderWare 3.7, in file order"
+0x001EF2D0,1081,world/bameshop.c,TriStripMeshGenerate,high,"85% like bameshop_generate's in RenderWare 3.7, in file order"
+0x001EF710,17,world/bameshop.c,RpBuildMeshGenerateDefaultTriStrip,high,"83% like bameshop_generate's in RenderWare 3.7, in file order"
+0x001EF730,181,world/baworobj.c,WorldObjectOpen,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001EF7F0,84,world/baworobj.c,WorldObjectClose,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001EF850,35,world/baworobj.c,WorldCameraBeginUpdate,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EF880,28,world/baworobj.c,WorldCameraEndUpdate,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EF8A0,73,world/baworobj.c,WorldDeInitCameraExt,high,"96% like baworobj's in RenderWare 3.7, in file order"
+0x001EF8F0,96,world/baworobj.c,_rpTieDestroy,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EF950,330,world/baworobj.c,WorldAttachAtomicSphere,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EFAA0,57,world/baworobj.c,WorldAtomicSync,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EFAE0,43,world/baworobj.c,WorldInitAtomicExt,high,"95% like baworobj's in RenderWare 3.7, in file order"
+0x001EFB10,32,world/baworobj.c,WorldDeInitAtomicExt,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EFB30,34,world/baworobj.c,WorldInitClumpExt,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EFB60,81,world/baworobj.c,clearLinks,high,"81% like baworobj's in RenderWare 3.7, in file order"
+0x001EFBC0,460,world/baworobj.c,WorldLightSync,high,"85% like baworobj's in RenderWare 3.7, in file order"
+0x001EFD90,32,world/baworobj.c,WorldInitLightExt,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001EFDB0,16,world/baworobj.c,WorldDeInitLightExt,medium,role from the code; name after the same static of RenderWare 3.7
+0x001EFDC0,586,world/baworobj.c,WorldSyncCamera,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F0010,27,world/baworobj.c,writeGeometryMesh,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F0030,36,world/baworobj.c,readGeometryMesh,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F0060,18,world/baworobj.c,sizeGeometryMesh,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F0080,19,world/baworobj.c,writeGeometryNative,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F00A0,27,world/baworobj.c,readGeometryNative,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F00C0,14,world/baworobj.c,sizeGeometryNative,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F00D0,19,world/baworobj.c,writeWorldSectorNative,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F00F0,27,world/baworobj.c,readWorldSectorNative,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F0110,14,world/baworobj.c,sizeWorldSectorNative,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F0120,35,world/baworobj.c,writeSectorMesh,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F0150,42,world/baworobj.c,readSectorMesh,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F0180,26,world/baworobj.c,sizeSectorMesh,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F01A0,14,world/baworobj.c,RpAtomicGetWorld,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F01B0,70,world/baworobj.c,RpWorldAddLight,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F0200,78,world/baworobj.c,WorldCameraSync,high,"97% like baworobj's in RenderWare 3.7, in file order"
+0x001F0250,72,world/baworobj.c,WorldInitCameraExt,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F02A0,62,world/baworobj.c,WorldCopyCameraExt,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F02E0,41,world/baworobj.c,WorldCopyLightExt,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F0310,52,world/baworobj.c,RpWorldAddAtomic,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001F0350,70,world/baworobj.c,RpWorldAddLight,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001F03A0,54,world/baworobj.c,RpWorldAddCamera,high,"public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001F03E0,140,world/baworobj.c,RpWorldAddClump,high,"96% like baworobj's in RenderWare 3.7, in file order"
+0x001F0470,41,world/baworobj.c,WorldCopyClumpExt,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F04A0,549,world/baworobj.c,_rpWorldObjRegisterExtensions,exact,"100% like baworobj's in RenderWare 3.7, in file order"
+0x001F06D0,27,world/pipe/p2/bapipew.c,RpWorldSetDefaultSectorPipeline,exact,source in src/renderware
+0x001F06F0,27,world/pipe/p2/bapipew.c,RpAtomicSetDefaultPipeline,exact,source in src/renderware
+0x001F0710,15,world/pipe/p2/bapipew.c,_rpWorldPipelineClose,exact,source in src/renderware
+0x001F0720,51,world/pipe/p2/bapipew.c,_rpWorldPipelineOpen,exact,source in src/renderware
+0x001F0760,88,world/bamatlst.c,_rpMaterialListDeinitialize,exact,source in src/renderware
+0x001F07C0,14,world/bamatlst.c,_rpMaterialListGetMaterial,exact,source in src/renderware
+0x001F07D0,39,world/bamatlst.c,_rpMaterialListFindMaterialIndex,exact,source in src/renderware
+0x001F0800,16,world/pipe/p2/xbox/wrldpipe.c,_rpWorldDevicePluginAttach,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001F0810,106,world/pipe/p2/xbox/wrldpipe.c,_rpCreatePlatformWorldSectorPipelines,exact,source in src/renderware
+0x001F0880,63,world/pipe/p2/xbox/wrldpipe.c,_rpDestroyPlatformWorldSectorPipelines,exact,source in src/renderware
+0x001F08C0,106,world/pipe/p2/xbox/wrldpipe.c,_rpCreatePlatformAtomicPipelines,exact,source in src/renderware
+0x001F0930,56,world/pipe/p2/xbox/wrldpipe.c,_rpDestroyPlatformAtomicPipelines,exact,source in src/renderware
+0x001F0970,60,world/babinwor.c,_rpReadWorldRights,exact,source in src/renderware
+0x001F09B0,62,world/babinwor.c,_rpWriteWorldRights,exact,source in src/renderware
+0x001F09F0,60,world/babinwor.c,_rpReadSectRights,exact,source in src/renderware
+0x001F0A30,62,world/babinwor.c,_rpWriteSectRights,exact,source in src/renderware
+0x001F0A70,27,world/babinwor.c,_rpSizeSectRights,exact,source in src/renderware
+0x001F0A90,11,world/babinwor.c,_rpBinaryWorldClose,exact,source in src/renderware
+0x001F0AA0,11,world/babinwor.c,_rpBinaryWorldOpen,exact,source in src/renderware
+0x001F0AB0,805,world/balight.c,RpLightGetConeAngle,exact,source in src/renderware
+0x001F0DE0,39,world/balight.c,RpLightRegisterPlugin,exact,source in src/renderware
+0x001F0E10,51,world/balight.c,RpLightDestroy,exact,source in src/renderware
+0x001F0E50,79,world/balight.c,_rpLightOpen,exact,source in src/renderware
+0x001F0EA0,46,world/balight.c,LightTidyDestroyLight,exact,source in src/renderware
+0x001F0ED0,77,world/balight.c,_rpLightClose,exact,source in src/renderware
+0x001F0F20,20,world/bageomet.c,_rpGeometryOpen,exact,source in src/renderware
+0x001F0F40,11,world/bageomet.c,_rpGeometryClose,exact,source in src/renderware
+0x001F0F50,39,world/bageomet.c,RpGeometryRegisterPlugin,exact,source in src/renderware
+0x001F0F80,34,world/bageomet.c,RpGeometryRegisterPluginStream,exact,source in src/renderware
+0x001F0FB0,100,world/bageomet.c,GeometryAnnihilate,exact,source in src/renderware; the name is not known from RenderWare 3.7
+0x001F1020,56,world/bageomet.c,RpGeometryDestroy,exact,source in src/renderware
+0x001F1060,60,world/bamateri.c,_rpReadMaterialRights,exact,source in src/renderware
+0x001F10A0,62,world/bamateri.c,_rpWriteMaterialRights,exact,source in src/renderware
+0x001F10E0,27,world/bamateri.c,_rpSizeMaterialRights,exact,source in src/renderware
+0x001F1100,77,world/bamateri.c,_rpMaterialOpen,exact,source in src/renderware
+0x001F1150,51,world/bamateri.c,_rpMaterialClose,exact,source in src/renderware
+0x001F1190,39,world/bamateri.c,RpMaterialRegisterPlugin,exact,source in src/renderware
+0x001F11C0,34,world/bamateri.c,RpMaterialRegisterPluginStream,exact,source in src/renderware
+0x001F11F0,91,world/bamateri.c,RpMaterialDestroy,exact,source in src/renderware
+0x001F1250,185,world/pipe/p2/xbox/native.c,_rpNativeWrite,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F1310,392,world/pipe/p2/xbox/native.c,_rpNativeRead,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F14A0,26,world/pipe/p2/xbox/native.c,_rpGeometryNativeWrite,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F14C0,35,world/pipe/p2/xbox/native.c,_rpGeometryNativeRead,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F14F0,41,world/pipe/p2/xbox/native.c,_rpGeometryNativeSize,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F1520,34,world/pipe/p2/xbox/native.c,_rpWorldSectorNativeWrite,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F1550,35,world/pipe/p2/xbox/native.c,_rpWorldSectorNativeRead,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F1580,52,world/pipe/p2/xbox/native.c,_rpWorldSectorNativeSize,medium,role from the code; name after the same static of RenderWare 3.7
+0x001F15C0,97,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F15C0,none,no name known
+0x001F1630,103,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F1630,none,no name known
+0x001F16A0,23,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F16A0,none,no name known
+0x001F16C0,161,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F16C0,none,no name known
+0x001F1770,640,world/pipe/p2/xbox/xbvtxfmt.c,_rpXbVertexFormatInstance,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F19F0,1040,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F19F0,none,no name known
+0x001F1E00,1332,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F1E00,none,no name known
+0x001F2340,512,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F2340,none,no name known
+0x001F2540,84,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F2540,none,no name known
+0x001F25A0,1376,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F25A0,none,no name known
+0x001F2B00,1375,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F2B00,none,no name known; Ghidra splits it at 0x1f2f40
+0x001F3060,16,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F3060,none,no name known
+0x001F3070,19,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F3070,none,no name known
+0x001F3090,26,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F3090,none,no name known
+0x001F30B0,18,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F30B0,none,no name known
+0x001F30D0,6,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F30D0,none,no name known
+0x001F30E0,27,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F30E0,none,no name known
+0x001F3100,204,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F3100,none,no name known
+0x001F31D0,13,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F31D0,none,no name known
+0x001F31E0,13,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F31E0,none,no name known
+0x001F31F0,99,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F31F0,none,no name known
+0x001F3260,652,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F3260,none,no name known
+0x001F34F0,669,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F34F0,none,no name known
+0x001F3790,83,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F3790,none,no name known
+0x001F37F0,54,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F37F0,none,no name known
+0x001F3830,58,world/pipe/p2/xbox/xbvtxfmt.c,rw_1F3830,none,no name known
+0x001F3870,169,world/pipe/p2/xbox/xbvtxfmt.c,_rpXbVertexFormatPluginAttach,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F3920,25,world/pipe/p2/xbox/xbpixelshader.c,rw_1F3920,none,no name known
+0x001F3940,54,world/pipe/p2/xbox/xbpixelshader.c,_rpXbPixelShaderClose,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F3980,87,world/pipe/p2/xbox/xbpixelshader.c,rw_1F3980,none,no name known
+0x001F39E0,73,world/pipe/p2/xbox/xbpixelshader.c,rw_1F39E0,none,no name known
+0x001F3A30,40,world/pipe/p2/xbox/xbpixelshader.c,rw_1F3A30,none,no name known
+0x001F3A60,36,world/pipe/p2/xbox/xbpixelshader.c,_rpXbPixelShaderPluginAttach,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F3A90,150,world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,_rxXbWorldSectorDefaultLightingCallback,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F3B30,116,world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,_rxXbWorldSectorDefaultInstanceCallback,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F3BB0,323,world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,_rxXbWorldSectorAllInOneNode,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F3D00,40,world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,_rxXbWorldSectorAllInOnePipelineInit,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F3D30,6,world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,RxNodeDefinitionGetXboxWorldSectorAllInOne,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F3D40,383,world/pipe/p2/xbox/xblights.c,rw_1F3D40,none,no name known
+0x001F3EC0,246,world/pipe/p2/xbox/xblights.c,rw_1F3EC0,none,no name known
+0x001F3FC0,387,world/pipe/p2/xbox/xblights.c,rw_1F3FC0,none,no name known
+0x001F4150,196,world/pipe/p2/xbox/xblights.c,_rwXbLightsEnable,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F4220,398,world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,_rxXbAtomicDefaultLightingCallback,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F43B0,612,world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,_rxXbAtomicDefaultReinstance,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F4620,136,world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,_rxXbAtomicDefaultInstance,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F46B0,82,world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,_rxXbAtomicDefaultInstanceCallback,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F4710,757,world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,_rxXbAtomicAllInOneNode,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F4A10,40,world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,_rxXbAtomicAllInOnePipelineInit,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F4A40,6,world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,RxNodeDefinitionGetXboxAtomicAllInOne,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F4A50,78,world/pipe/p2/xbox/xbpipe.c,rw_1F4A50,none,no name known
+0x001F4AA0,30,world/pipe/p2/xbox/xbpipe.c,_rxXbResEntryDestroyNotify,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F4AC0,125,world/pipe/p2/xbox/xbpipe.c,rw_1F4AC0,none,no name known
+0x001F4B40,860,world/pipe/p2/xbox/xbpipe.c,_rxXbInstance,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
+0x001F4EA0,337,world/pipe/p2/xbox/(unnamed after xbpipe.c),_rxXbSetColorSources,guess,role from the code only
+0x001F5000,392,world/pipe/p2/xbox/(unnamed after xbpipe.c),_rxXbSetMaterial,guess,role from the code only
+0x001F5190,1240,world/pipe/p2/xbox/(unnamed after xbpipe.c),_rxXbDefaultRender,guess,role from the code only
+0x0024D5A0,56,src/plcore/batkbin.c,_rwPluginRegistryAddPluginStream,exact,source in src/renderware

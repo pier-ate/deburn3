@@ -20,6 +20,12 @@ NOGL_DIRS = {
 }
 
 
+# src/ sub-folders of C code that the C++ tools leave alone (rw1, 2026-12-27): RenderWare 3.6's graphics half has its own
+# loop (tools/rwmatch.py, docs/research/renderware-matching.md) and stays in the b3rw blob of the links. The tools take
+# src/**/*.cpp and these files are .c, so nothing picks them up today; whole_program() drops them as well.
+OTHER_DIRS = {"renderware"}
+
+
 def _rel(path):
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     p = os.path.abspath(path)
@@ -43,9 +49,15 @@ def is_nogl_src(path):
     return nogl_dir(path) is not None
 
 
+def is_other_src(path):
+    """A file of a folder with its own tools (OTHER_DIRS), not game code."""
+    r = "/" + _rel(path)
+    return any(f"/src/{d}/" in r for d in OTHER_DIRS)
+
+
 def whole_program(srcs):
-    """The src TUs the whole-program LTCG links compile (every src file outside NOGL_DIRS)."""
-    return [s for s in srcs if not is_nogl_src(s)]
+    """The src TUs the whole-program LTCG links compile (every src file outside NOGL_DIRS and OTHER_DIRS)."""
+    return [s for s in srcs if not is_nogl_src(s) and not is_other_src(s)]
 
 
 def regions():
