@@ -410,7 +410,9 @@ def rw_text(st):
     if not rows:
         return "extracted from the original"
     m, t = sum(r[1] for r in rows if r[4] == "MATCH"), sum(r[1] for r in rows)
-    text = f"being decompiled: {m / 1024:,.0f} of {t / 1024:,.0f} KB match on their own"
+    if m == t and st["parts"].get("RenderWare", {}).get("copied", t) < 0x1000:
+        return "every function is decompiled and in the final file; small pieces of data are still a copy"
+    text = f"being decompiled:{m / 1024:,.0f} of {t / 1024:,.0f} KB match on their own"
     own = st["parts"].get("RenderWare", {}).get("done", 0)
     return text + (f"; {own / 1024:,.0f} KB are in the final file, the rest is a copy" if own else ", not in the final file yet")
 

@@ -186,7 +186,7 @@
 <rect x="44" y="498.0" width="12" height="12" rx="2.5" fill="#8b77c9"/>
 <text x="62.0" y="508.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="start">RenderWare</text>
 <text x="258.0" y="508.0" font-size="12" fill="#e6edf3" font-weight="400" text-anchor="end">0.9 KB</text>
-<text x="278.0" y="508.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start">being decompiled: 218 of 218 KB match on their own; 250 KB are in the final file, the rest is a copy</text>
+<text x="278.0" y="508.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start">every function is decompiled and in the final file; small pieces of data are still a copy</text>
 <rect x="44" y="518.0" width="12" height="12" rx="2.5" fill="#8b77c9"/>
 <text x="62.0" y="528.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="start">Title pictures</text>
 <text x="258.0" y="528.0" font-size="12" fill="#e6edf3" font-weight="400" text-anchor="end">14 KB</text>
